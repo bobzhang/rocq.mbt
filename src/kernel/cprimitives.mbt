@@ -211,3 +211,225 @@ pub(all) enum CPrimConst {
   Arraymaxlength
   Stringmaxlength
 }
+
+///|
+/// CPrimitives.arg_kind
+#derive(Eq, Debug)
+pub(all) enum ArgKind {
+  Kparam // not needed for the evaluation of the primitive when it reduces
+  Kwhnf // needs to be reduced in whnf before reducing the primitive
+  Karg // no need to be reduced in whnf
+}
+
+///|
+/// CPrimitives.ind_or_type (with the GADT indices erased).
+#derive(Eq, Debug)
+pub(all) enum IndOrType {
+  PITT_ind(PrimInd, Array[IndOrType])
+  PITT_type(PrimType, (Instance, IndOrType)?)
+  PITT_param(Int)
+}
+
+///|
+let int_ty : IndOrType = PITT_type(PT_int63, None)
+
+///|
+let float_ty : IndOrType = PITT_type(PT_float64, None)
+
+///|
+let string_ty : IndOrType = PITT_type(PT_string, None)
+
+///|
+let array_ty : IndOrType = PITT_type(
+  PT_array,
+  Some(({ quals: [], univs: [LVar(0)] }, PITT_param(1))),
+)
+
+///|
+fn prim_types(op : CPrimitive) -> (Array[IndOrType], IndOrType) {
+  let bool_ty = PITT_ind(PIT_bool, [])
+  match op {
+    Int63head0 | Int63tail0 => ([int_ty], int_ty)
+    Int63add
+    | Int63sub
+    | Int63mul
+    | Int63div
+    | Int63mod
+    | Int63divs
+    | Int63mods
+    | Int63lsr
+    | Int63lsl
+    | Int63asr
+    | Int63land
+    | Int63lor
+    | Int63lxor => ([int_ty, int_ty], int_ty)
+    Int63addc | Int63subc | Int63addCarryC | Int63subCarryC =>
+      ([int_ty, int_ty], PITT_ind(PIT_carry, [int_ty]))
+    Int63mulc | Int63diveucl =>
+      ([int_ty, int_ty], PITT_ind(PIT_pair, [int_ty, int_ty]))
+    Int63eq | Int63lt | Int63le | Int63lts | Int63les =>
+      ([int_ty, int_ty], bool_ty)
+    Int63compare | Int63compares =>
+      ([int_ty, int_ty], PITT_ind(PIT_cmp, []))
+    Int63div21 =>
+      ([int_ty, int_ty, int_ty], PITT_ind(PIT_pair, [int_ty, int_ty]))
+    Int63addMulDiv => ([int_ty, int_ty, int_ty], int_ty)
+    Float64opp | Float64abs | Float64sqrt | Float64next_up | Float64next_down =>
+      ([float_ty], float_ty)
+    Float64ofUint63 => ([int_ty], float_ty)
+    Float64normfr_mantissa => ([float_ty], int_ty)
+    Float64frshiftexp => ([float_ty], PITT_ind(PIT_pair, [float_ty, int_ty]))
+    Float64eq | Float64lt | Float64le | Float64equal =>
+      ([float_ty, float_ty], bool_ty)
+    Float64compare => ([float_ty, float_ty], PITT_ind(PIT_f_cmp, []))
+    Float64classify => ([float_ty], PITT_ind(PIT_f_class, []))
+    Float64add | Float64sub | Float64mul | Float64div =>
+      ([float_ty, float_ty], float_ty)
+    Float64ldshiftexp => ([float_ty, int_ty], float_ty)
+    Arraymake => ([int_ty, PITT_param(1)], array_ty)
+    Arrayget => ([array_ty, int_ty], PITT_param(1))
+    Arraydefault => ([array_ty], PITT_param(1))
+    Arrayset => ([array_ty, int_ty, PITT_param(1)], array_ty)
+    Arraycopy => ([array_ty], array_ty)
+    Arraylength => ([array_ty], int_ty)
+    Stringmake => ([int_ty, int_ty], string_ty)
+    Stringlength => ([string_ty], int_ty)
+    Stringget => ([string_ty, int_ty], int_ty)
+    Stringsub => ([string_ty, int_ty, int_ty], string_ty)
+    Stringcat => ([string_ty, string_ty], string_ty)
+    Stringcompare => ([string_ty, string_ty], PITT_ind(PIT_cmp, []))
+  }
+}
+
+///|
+fn is_array_op(op : CPrimitive) -> Bool {
+  op
+  is (Arraymake | Arrayget | Arraydefault | Arrayset | Arraycopy | Arraylength)
+}
+
+///|
+/// CPrimitives.params
+pub fn CPrimitive::params(self : CPrimitive) -> RelContext {
+  if is_array_op(self) {
+    let a_annot = BinderAnnot::make(Name("A"), Relevant)
+    let ty = mk_type(Universe::make(LVar(0)))
+    empty_rel_context.push(LocalAssum(a_annot, ty))
+  } else {
+    empty_rel_context
+  }
+}
+
+///|
+pub fn CPrimitive::nparams(self : CPrimitive) -> Int {
+  if is_array_op(self) {
+    1
+  } else {
+    0
+  }
+}
+
+///|
+/// CPrimitives.univs
+pub fn CPrimitive::univs(self : CPrimitive) -> AbstractContext {
+  if is_array_op(self) {
+    one_univ()
+  } else {
+    empty_abstract_context
+  }
+}
+
+///|
+fn one_univ() -> AbstractContext {
+  { names: { quals: [], univs: [Name("u")] }, constraints: empty_pconstraints }
+}
+
+///|
+pub fn typ_univs(t : PrimType) -> AbstractContext {
+  match t {
+    PT_array => one_univ()
+    _ => empty_abstract_context
+  }
+}
+
+///|
+/// CPrimitives.arity
+pub fn CPrimitive::arity(self : CPrimitive) -> Int {
+  self.nparams() + prim_types(self).0.length()
+}
+
+///|
+/// CPrimitives.kind
+pub fn CPrimitive::kind(self : CPrimitive) -> Array[ArgKind] {
+  let res = []
+  for _ in 0..<self.nparams() {
+    res.push(Kparam)
+  }
+  for a in prim_types(self).0 {
+    res.push(
+      match a {
+        PITT_type(_, _) | PITT_ind(_, _) => Kwhnf
+        PITT_param(_) => Karg
+      },
+    )
+  }
+  res
+}
+
+///|
+/// CPrimitives.types: parameters, argument types and return type.
+pub fn CPrimitive::types(
+  self : CPrimitive,
+) -> (RelContext, Array[IndOrType], IndOrType) {
+  let (args, ret) = prim_types(self)
+  (self.params(), args, ret)
+}
+
+///|
+pub fn PrimInd::to_string(self : PrimInd) -> String {
+  match self {
+    PIT_bool => "bool"
+    PIT_carry => "carry"
+    PIT_pair => "pair"
+    PIT_cmp => "cmp"
+    PIT_f_cmp => "f_cmp"
+    PIT_f_class => "f_class"
+  }
+}
+
+///|
+pub fn PrimType::to_string(self : PrimType) -> String {
+  match self {
+    PT_int63 => "int63_type"
+    PT_float64 => "float64_type"
+    PT_string => "string_type"
+    PT_array => "array_type"
+  }
+}
+
+///|
+pub fn prim_type_of_string(s : String) -> PrimType? {
+  match s {
+    "int63_type" => Some(PT_int63)
+    "float64_type" => Some(PT_float64)
+    "string_type" => Some(PT_string)
+    "array_type" => Some(PT_array)
+    _ => None
+  }
+}
+
+///|
+/// CPrimitives.op_or_type
+pub(all) enum OpOrType {
+  OT_op(CPrimitive)
+  OT_type(PrimType)
+  OT_const(CPrimConst)
+}
+
+///|
+pub fn OpOrType::univs(self : OpOrType) -> AbstractContext {
+  match self {
+    OT_op(t) => t.univs()
+    OT_type(t) => typ_univs(t)
+    OT_const(_) => empty_abstract_context
+  }
+}

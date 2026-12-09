@@ -1,0 +1,284 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/gramlib"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/immut/sorted_map",
+}
+
+// Values
+pub fn[P, A] add_extend_kws((A, P) -> A, A, ExtendStatement[P]) -> A
+
+pub fn curry_action(Int32, (Array[Obj], Loc) -> Obj raise) -> Obj
+
+pub fn g_assoc_eq(GAssoc, GAssoc) -> Bool
+
+pub fn[P] generalize_symbol(Symbol[P]) -> Symbol[P]?
+
+pub fn[P] level_of_nonterm(Symbol[P]) -> String?
+
+pub fn loc_raise(loc? : Loc, Error) -> Unit raise
+
+pub fn[K, T, P] unsafe_existing_entry(EState[K, T, P], Entry) -> EState[K, T, P]
+
+pub fn[K, T, P] unsafe_existing_of_parser(EState[K, T, P], Entry, (K, LStream[K, T]) -> Result[Obj, Unit] raise) -> EState[K, T, P]
+
+// Errors
+pub suberror GramFailure {
+  GramFailure(String)
+}
+pub impl Show for GramFailure
+
+pub suberror Located {
+  Located(Loc, Error)
+}
+pub impl Show for Located
+
+pub suberror ParseError {
+  ParseError(String)
+}
+pub impl Show for ParseError
+
+// Types and methods
+pub struct EState[K, T, P] {
+  // private fields
+}
+pub fn[K, T, P] EState::empty() -> Self[K, T, P]
+
+pub struct Entry {
+  ename : String
+  // private fields
+}
+pub fn[K, T, P] Entry::accumulate_in(Array[Self], GState[K, T, P]) -> @sorted_map.SortedMap[String, Array[Self]]
+pub fn[K, T, P] Entry::all_in(GState[K, T, P]) -> @sorted_map.SortedMap[String, Array[Self]]
+pub fn[K, T, P] Entry::is_empty(Self, GState[K, T, P]) -> Bool raise GramFailure
+pub fn[K, T, P] Entry::make(String, EState[K, T, P]) -> (EState[K, T, P], Self)
+pub fn Entry::name(Self) -> String
+pub fn[K, T, P] Entry::of_parser(String, (K, LStream[K, T]) -> Result[Obj, Unit] raise, EState[K, T, P]) -> (EState[K, T, P], Self)
+pub fn[K, T, P] Entry::parse_token_stream(Self, LStream[K, T], GState[K, T, P]) -> Result[Obj, Unit] raise
+pub fn[K, T, P] Entry::parser_fun(Self, GState[K, T, P]) -> ((K, LStream[K, T]) -> Result[Obj, Unit] raise)?
+pub impl Eq for Entry
+pub impl Show for Entry
+
+pub(all) enum ExtendStatement[P] {
+  Reuse(String?, Array[Production[P]])
+  Fresh(Position, Array[(String?, GAssoc?, Array[Production[P]])])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GAssoc {
+  NonA
+  RightA
+  LeftA
+  BothA
+}
+pub fn GAssoc::pr(Self) -> String
+pub fn GAssoc::self_on_the_left(Self) -> Bool
+pub fn GAssoc::self_on_the_right(Self) -> Bool
+
+pub(all) struct GState[K, T, P] {
+  estate : EState[K, T, P]
+  kwstate : K
+  has_non_assoc : Bool
+}
+
+pub struct Grammar[K, T, P, S] {
+  lexer : Lexer[K, T, P, S]
+}
+pub fn[K, T, P, S] Grammar::new(Lexer[K, T, P, S]) -> Self[K, T, P, S]
+pub fn[K, T, P, S] Grammar::parsable(Self[K, T, P, S], loc? : Loc, Stream[Unit, Char]) -> Parsable[K, T, S]
+pub fn[K, T, P, S] Grammar::parsable_comments(Self[K, T, P, S], Parsable[K, T, S]) -> Array[((Int32, Int32), String)]
+pub fn[K, T, P, S] Grammar::parsable_drop_comments(Self[K, T, P, S], Parsable[K, T, S]) -> Unit
+pub fn[K, T, P, S] Grammar::parse(Self[K, T, P, S], Entry, Parsable[K, T, S], GState[K, T, P]) -> Obj raise
+pub fn[K, T, P, S] Grammar::print(Self[K, T, P, S], flatten? : Bool, Entry, GState[K, T, P]) -> String
+pub fn[K, T, P, S] Grammar::rules(Self[K, T, P, S], Array[Rules[P]]) -> Symbol[P]
+pub fn[K, T, P, S] Grammar::safe_extend(Self[K, T, P, S], EState[K, T, P], Entry, ExtendStatement[P]) -> EState[K, T, P] raise GramFailure
+
+pub struct LPosition[E, A] {
+  // private fields
+}
+pub fn[E, A] LPosition::current(Self[E, A]) -> Loc
+pub fn[E, A] LPosition::next(Self[E, A]) -> Loc
+pub fn[E, A] LPosition::offset(Self[E, A]) -> Int32
+
+pub struct LStream[E, A] {
+  // private fields
+}
+pub fn[E, A] LStream::count(Self[E, A]) -> Int32
+pub fn[E, A] LStream::current(Self[E, A]) -> LPosition[E, A]
+pub fn[E, A] LStream::current_loc(Self[E, A]) -> Loc
+pub fn[E, A] LStream::from(loc? : Loc, (E) -> (A, Loc)? raise) -> Self[E, A]
+pub fn[E, A] LStream::get_relative_loc(Self[E, A], Int32) -> Loc
+pub fn[E, A] LStream::junk(Self[E, A], E) -> Unit raise
+pub fn[E, A] LStream::max_peek_loc(Self[E, A]) -> Loc
+pub fn[E, A] LStream::next(Self[E, A], E) -> A? raise
+pub fn[E, A] LStream::njunk(Self[E, A], E, Int32) -> Unit raise
+pub fn[E, A] LStream::npeek(Self[E, A], E, Int32) -> Array[A] raise
+pub fn[E, A] LStream::peek(Self[E, A], E) -> A? raise
+pub fn[E, A] LStream::peek_nth(Self[E, A], E, Int32) -> A? raise
+
+pub(all) struct Lexer[K, T, P, S] {
+  tok_pattern_eq : (P, P) -> Bool
+  tok_pattern_exact : (P) -> Bool
+  tok_pattern_strings : (K, P) -> (String, String?)
+  tok_func : (Loc?, Stream[Unit, Char]) -> LStream[K, T]
+  tok_match : (P, T) -> Obj?
+  tok_text : (P) -> String
+  state_init : () -> S
+  state_set : (S) -> Unit
+  state_get : () -> S
+  state_drop : () -> Unit
+  state_get_comments : (S) -> Array[((Int32, Int32), String)]
+  state_drop_comments : (S) -> S
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Loc {
+  fname : LocSource
+  line_nb : Int32
+  bol_pos : Int32
+  line_nb_last : Int32
+  bol_pos_last : Int32
+  bp : Int32
+  ep : Int32
+}
+pub fn Loc::after(Self, Int32, Int32) -> Self
+pub fn Loc::create(LocSource, Int32, Int32, Int32, Int32) -> Self
+pub fn Loc::initial(LocSource) -> Self
+pub fn Loc::make_loc(Int32, Int32) -> Self
+pub fn Loc::merge(Self, Self) -> Self
+pub fn Loc::unloc(Self) -> (Int32, Int32)
+pub impl Show for Loc
+
+#derive(Eq, @debug.Debug)
+pub(all) enum LocSource {
+  InFile(dirpath~ : String?, file~ : String)
+  ToplevelInput
+}
+
+pub(all) enum Obj {
+  Unit
+  Int(Int32)
+  Str(String)
+  Bool(Bool)
+  Loc(Loc)
+  List(Array[Obj])
+  Opt(Obj?)
+  Fun((Obj) -> Obj raise)
+  Dyn(Univ)
+}
+pub fn Obj::apply(Self, Self) -> Self raise
+pub fn Obj::to_int(Self) -> Int32 raise
+pub fn Obj::to_list(Self) -> Array[Self] raise
+pub fn Obj::to_loc(Self) -> Loc raise
+pub fn Obj::to_opt(Self) -> Self? raise
+pub fn Obj::to_str(Self) -> String raise
+pub impl Show for Obj
+
+pub struct Parsable[K, T, S] {
+  // private fields
+}
+pub fn[K, T, P, S] Parsable::consume(Self[K, T, S], Int32, GState[K, T, P]) -> Unit raise
+pub fn[K, T, S] Parsable::loc(Self[K, T, S]) -> Loc
+pub fn[K, T, S] Parsable::token_stream(Self[K, T, S]) -> LStream[K, T]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Position {
+  First
+  Last
+  Before(String)
+  After(String)
+}
+
+pub struct Production[P] {
+  // private fields
+}
+pub fn[P] Production::make(Rule[P], (Array[Obj], Loc) -> Obj raise) -> Self[P]
+pub fn[P] Production::make_curried(Rule[P], Obj) -> Self[P]
+
+pub(all) enum Rule[P] {
+  TStop
+  TNext(Rule[P], Symbol[P])
+}
+pub fn[P] Rule::next(Self[P], Symbol[P]) -> Self[P]
+pub fn[P] Rule::next_norec(Self[P], Symbol[P]) -> Self[P]
+pub fn[P] Rule::of_array(Array[Symbol[P]]) -> Self[P]
+pub fn[P] Rule::stop() -> Self[P]
+
+pub struct Rules[P] {
+  // private fields
+}
+pub fn[P] Rules::make(Rule[P], (Array[Obj], Loc) -> Obj raise) -> Self[P]
+pub fn[P] Rules::make_curried(Rule[P], Obj) -> Self[P]
+
+pub struct Stream[E, A] {
+  // private fields
+}
+pub fn[E, A] Stream::count(Self[E, A]) -> Int32
+pub fn[E, A] Stream::empty() -> Self[E, A]
+pub fn[E, A] Stream::from(offset? : Int32, (E) -> A?) -> Self[E, A]
+pub fn[E, A] Stream::is_empty(Self[E, A], E) -> Bool
+pub fn[E, A] Stream::junk(Self[E, A], E) -> Unit
+pub fn[E, A] Stream::next(Self[E, A], E) -> A?
+pub fn[E, A] Stream::njunk(Self[E, A], E, Int32) -> Unit
+pub fn[E, A] Stream::npeek(Self[E, A], E, Int32) -> Array[A]
+pub fn[E, A] Stream::nth(Self[E, A], E, Int32) -> A?
+pub fn Stream::of_string(offset? : Int32, String) -> Self[Unit, Char]
+pub fn[E, A] Stream::peek(Self[E, A], E) -> A?
+
+pub(all) enum Symbol[P] {
+  Stoken(P)
+  Stokens(Array[P])
+  Slist1(Symbol[P])
+  Slist1sep(Symbol[P], Symbol[P])
+  Slist0(Symbol[P])
+  Slist0sep(Symbol[P], Symbol[P])
+  Sopt(Symbol[P])
+  Sself
+  Snext
+  Snterm(Entry)
+  Snterml(Entry, String)
+  Stree(Tree[P])
+}
+pub fn[P] Symbol::list0(Self[P]) -> Self[P]
+pub fn[P] Symbol::list0sep(Self[P], Self[P]) -> Self[P]
+pub fn[P] Symbol::list1(Self[P]) -> Self[P]
+pub fn[P] Symbol::list1sep(Self[P], Self[P]) -> Self[P]
+pub fn[P] Symbol::next() -> Self[P]
+pub fn[P] Symbol::nterm(Entry) -> Self[P]
+pub fn[P] Symbol::nterml(Entry, String) -> Self[P]
+pub fn[P] Symbol::opt(Self[P]) -> Self[P]
+pub fn[P] Symbol::self_() -> Self[P]
+pub fn[P] Symbol::token(P) -> Self[P]
+pub fn[P] Symbol::tokens(Array[P]) -> Self[P]
+
+pub struct Tag[A] {
+  name : String
+  // private fields
+}
+pub fn[A] Tag::inj(Self[A], A) -> Univ
+pub fn[A] Tag::new(String) -> Self[A]
+pub fn[A] Tag::of_obj(Self[A], Obj) -> A?
+pub fn[A] Tag::prj(Self[A], Univ) -> A?
+pub fn[A] Tag::to_obj(Self[A], A) -> Obj
+
+pub(all) enum Tree[P] {
+  Node(Symbol[P], Tree[P], Tree[P])
+  LocAct(Obj)
+  DeadEnd
+}
+
+pub struct Univ {
+  // private fields
+}
+
+// Type aliases
+pub type ParserFun[K, T] = (K, LStream[K, T]) -> Result[Obj, Unit] raise
+
+pub type ParserT[K, T, P] = (GState[K, T, P], LStream[K, T]) -> Result[Obj, Unit] raise
+
+pub type ParserV = Result[Obj, Unit]
+
+pub type SingleExtendStatement[P] = (String?, GAssoc?, Array[Production[P]])
+
+// Traits

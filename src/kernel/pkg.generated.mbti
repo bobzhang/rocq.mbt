@@ -12,7 +12,11 @@ import {
 // Values
 pub fn abstract_universes(UContext) -> (Instance, AbstractContext)
 
+pub let all_quality_constants : Array[Quality]
+
 pub fn anon_relevant() -> BinderAnnot
+
+pub fn append_stack(Array[FConstr], @list.List[StackMember]) -> @list.List[StackMember]
 
 pub fn closed0(Constr) -> Bool
 
@@ -24,13 +28,21 @@ pub fn compare_head_gen(((GlobRef, Int32)?, Instance, Instance) -> Bool raise?, 
 
 pub fn compare_head_gen_leq_with(((GlobRef, Int32)?, Instance, Instance) -> Bool raise?, (Sort, Sort) -> Bool raise?, ((Int32, @clib.SList[Constr]), (Int32, @clib.SList[Constr])) -> Bool raise?, (Int32, Constr, Constr) -> Bool raise?, (Int32, Constr, Constr) -> Bool raise?, Int32, Constr, Constr) -> Bool raise?
 
+pub fn compose_lam(@list.List[(BinderAnnot, Constr)], Constr) -> Constr
+
+pub fn create_tab() -> ClosTab
+
 pub fn decompose_app(Constr) -> (Constr, Array[Constr])
+
+pub fn decompose_lambda(Constr) -> (@list.List[(BinderAnnot, Constr)], Constr)
 
 pub fn decompose_lambda_n_decls(Int32, Constr) -> (RelContext, Constr)
 
 pub fn decompose_prod_decls(Constr) -> (RelContext, Constr)
 
 pub fn decompose_prod_n_decls(Int32, Constr) -> (RelContext, Constr)
+
+pub fn default_evar_handler(Env) -> EvarHandler
 
 pub fn dest_arity(Constr) -> (RelContext, Sort)?
 
@@ -42,17 +54,25 @@ pub fn el_liftn(Int32, Lift) -> Lift
 
 pub fn el_shft(Int32, Lift) -> Lift
 
+pub fn eliminates_to_table(Quality, Quality) -> Bool
+
 pub let empty_abstract_context : AbstractContext
 
 pub let empty_bound_names : BoundNames
 
 pub let empty_instance : Instance
 
+pub let empty_named_context_val : NamedContextVal
+
 pub let empty_pconstraints : PConstraints
 
 pub let empty_rel_context : RelContext
 
+pub let empty_rel_context_val : RelContextVal
+
 pub let empty_sort_subst : SortLevelSubst
+
+pub let empty_stack : @list.List[StackMember]
 
 pub let empty_ucontext : UContext
 
@@ -76,13 +96,39 @@ pub fn eq_sizes((Int32, Int32), (Int32, Int32)) -> Bool
 
 pub fn exliftn(Lift, Constr) -> Constr
 
+pub fn expand_arity(MutualInductiveBody, OneInductiveBody, Inductive, Instance, Array[Constr], Array[BinderAnnot]) -> RelContext
+
+pub fn expand_branch_contexts(MutualInductiveBody, OneInductiveBody, Instance, Array[Constr], Array[CaseBranch]) -> Array[RelContext]
+
 pub fn[A] expand_rel(Int32, Subs[A]) -> Result[(Int32, A), (Int32, Int32?)]
+
+pub let fBETA : RedKind
+
+pub let fCOFIX : RedKind
+
+pub let fDELTA : RedKind
+
+pub let fFIX : RedKind
+
+pub let fMATCH : RedKind
+
+pub let fZETA : RedKind
+
+pub fn fapp_stack(FConstr, @list.List[StackMember]) -> FConstr
 
 pub fn float64_equal(Double, Double) -> Bool
 
 pub fn[A] fold_constr((A, Constr) -> A, A, Constr) -> A
 
 pub fn[L, A] fold_with_binders((L) -> L raise?, (L, A, Constr) -> A raise?, L, A, Constr) -> A raise?
+
+pub fn get_template_instance(MutualInductiveBody, Instance) -> Instance
+
+pub fn inject(Constr) -> FConstr
+
+pub fn injectu(Constr, Instance) -> FConstr
+
+pub fn instantiate_context(Instance, Array[Constr], Array[BinderAnnot], RelContext) -> RelContext
 
 pub fn is_arity(Constr) -> Bool
 
@@ -104,6 +150,8 @@ pub fn leq_constr_univs(UGraph, Constr, Constr) -> Bool
 
 pub fn lift(Int32, Constr) -> Constr
 
+pub fn lift_fconstr(Int32, FConstr) -> FConstr
+
 pub fn lift_rel_context(Int32, RelContext) -> RelContext
 
 pub fn[A, B] lift_subst((Lift, A) -> B, Lift, Subs[A]) -> Subs[B]
@@ -114,9 +162,13 @@ pub fn make_abstract_instance(AbstractContext) -> Instance
 
 pub fn make_instance_subst(Instance) -> SortLevelSubst
 
+pub fn make_judge(Constr, Constr) -> Judgment
+
 pub fn[A] map_branches_with_binders((A) -> A raise?, (A, Constr) -> Constr raise?, A, Array[CaseBranch]) -> Array[CaseBranch] raise?
 
 pub fn map_constr((Constr) -> Constr, Constr) -> Constr
+
+pub fn map_constr_relevance((Relevance) -> Relevance, Constr) -> Constr
 
 pub fn[A] map_return_with_binders((A) -> A raise?, (A, Constr) -> Constr raise?, A, CaseReturn) -> CaseReturn raise?
 
@@ -127,6 +179,8 @@ pub fn mk_app(Constr, Array[Constr]) -> Constr
 pub fn mk_arity(RelContext, Sort) -> Constr
 
 pub fn mk_arrow(Constr, Relevance, Constr) -> Constr
+
+pub fn mk_clos(USubs, Constr) -> FConstr
 
 pub fn mk_const(KerName) -> Constr
 
@@ -144,6 +198,12 @@ pub let mk_sprop : Constr
 
 pub fn mk_type(Universe) -> Constr
 
+pub fn mkflags(Array[RedKind]) -> Reds
+
+pub fn mkfullflags(Array[RedKind]) -> Reds
+
+pub let no_red : Reds
+
 pub fn noccur_between(Int32, Int32, Constr) -> Bool
 
 pub fn noccurn(Int32, Constr) -> Bool
@@ -151,6 +211,10 @@ pub fn noccurn(Int32, Constr) -> Bool
 pub let oracle_default : OracleLevel
 
 pub let oracle_empty : Oracle
+
+pub let parray_max_length : Int64
+
+pub fn prim_type_of_string(String) -> PrimType?
 
 pub fn prod_applist(Constr, Array[Constr]) -> Constr
 
@@ -164,9 +228,33 @@ pub let qtype : Quality
 
 pub fn quality_eq(Quality, Quality) -> Bool
 
+pub let red_all : Reds
+
+pub let red_allnolet : Reds
+
+pub let red_beta : Reds
+
+pub let red_betadeltazeta : Reds
+
+pub let red_betaiota : Reds
+
+pub let red_betaiotazeta : Reds
+
+pub let red_betazeta : Reds
+
+pub let red_delta : Reds
+
+pub let red_zeta : Reds
+
 pub fn reloc_rel(Int32, Lift) -> Int32
 
+pub let retroknowledge_empty : Retroknowledge
+
+pub fn safe_flags(Oracle) -> TypingFlags
+
 pub fn smart_map_array((Constr) -> Constr raise?, Array[Constr]) -> Array[Constr] raise?
+
+pub fn stack_args_size(@list.List[StackMember]) -> Int32
 
 pub fn strip_outer_cast(Constr) -> Constr
 
@@ -188,7 +276,11 @@ pub fn[A] subs_shft(Int32, Subs[A]) -> Subs[A]
 
 pub fn subst1(Constr, Constr) -> Constr
 
+pub fn subst_instance_constr(Instance, Constr) -> Constr
+
 pub fn subst_instance_constraints(Instance, PConstraints) -> PConstraints
+
+pub fn subst_instance_context(Instance, RelContext) -> RelContext
 
 pub fn subst_instance_instance(Instance, Instance) -> Instance
 
@@ -226,9 +318,17 @@ pub fn substn_vars(Int32, Array[String], Constr) -> Constr
 
 pub fn substnl(Array[Constr], Int32, Constr) -> Constr
 
+pub fn term_of_fconstr(FConstr) -> Constr
+
+pub fn term_of_process(FConstr, @list.List[StackMember]) -> Constr
+
+pub fn to_constr(Lift, FConstr) -> Constr
+
 pub let transparent_state_empty : TransparentState
 
 pub let transparent_state_full : TransparentState
+
+pub fn typ_univs(PrimType) -> AbstractContext
 
 pub let type0 : Universe
 
@@ -236,7 +336,23 @@ pub let type1 : Universe
 
 pub let type1_sort : Sort
 
+pub fn zip(FConstr, @list.List[StackMember]) -> FConstr
+
 // Errors
+pub suberror AlreadyDeclared
+
+pub suberror EliminationErrorExn {
+  EliminationErrorExn(EliminationError)
+}
+
+pub suberror NotEvaluableConst {
+  NotEvaluableConst(ConstEvaluationResult)
+}
+
+pub suberror RewriteRulesNotAllowed {
+  RewriteRulesNotAllowed(Bool)
+}
+
 pub suberror RtreeError {
   RtreeError(String)
 }
@@ -259,7 +375,14 @@ pub fn AbstractContext::is_empty(Self) -> Bool
 pub fn AbstractContext::repr(Self) -> UContext
 pub fn AbstractContext::size(Self) -> (Int32, Int32)
 
-#derive(@debug.Debug)
+#derive(Eq, @debug.Debug)
+pub(all) enum ArgKind {
+  Kparam
+  Kwhnf
+  Karg
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) struct Automaton[A] {
   init : Int32
   states : Array[(A, Array[Array[Int32]])]
@@ -285,6 +408,25 @@ pub(all) struct BoundNames {
   quals : Array[Name]
   univs : Array[Name]
 }
+
+pub struct CGraph[K] {
+  nodes : @sorted_set.SortedSet[K]
+  edges : @sorted_map.SortedMap[K, @sorted_map.SortedMap[K, Bool]]
+  root : K?
+}
+pub fn[K : Compare] CGraph::add(Self[K], K) -> Self[K] raise AlreadyDeclared
+pub fn[K : Compare + Hash + Eq] CGraph::check_eq(Self[K], K, K) -> Bool
+pub fn[K : Compare + Hash + Eq] CGraph::check_leq(Self[K], K, K) -> Bool
+pub fn[K : Compare + Hash + Eq] CGraph::check_lt(Self[K], K, K) -> Bool
+pub fn[K : Compare + Hash + Eq] CGraph::constraints_for(Self[K], @sorted_set.SortedSet[K]) -> Array[(K, Bool, K)]
+pub fn[K] CGraph::domain(Self[K]) -> @sorted_set.SortedSet[K]
+pub fn[K] CGraph::edges_list(Self[K]) -> Array[(K, Bool, K)]
+pub fn[K : Compare] CGraph::empty(root? : K) -> Self[K]
+pub fn[K : Compare + Hash + Eq] CGraph::enforce_eq(Self[K], K, K) -> Self[K]?
+pub fn[K : Compare + Hash + Eq] CGraph::enforce_leq(Self[K], K, K) -> Self[K]?
+pub fn[K : Compare + Hash + Eq] CGraph::enforce_lt(Self[K], K, K) -> Self[K]?
+pub fn[K : Compare] CGraph::mem(Self[K], K) -> Bool
+pub fn[K : Compare + Hash + Eq] CGraph::path(Self[K], K, K, Bool) -> Bool
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum CPrimConst {
@@ -356,8 +498,18 @@ pub(all) enum CPrimitive {
   Stringcat
   Stringcompare
 }
+pub fn CPrimitive::arity(Self) -> Int32
+pub fn CPrimitive::kind(Self) -> Array[ArgKind]
+pub fn CPrimitive::nparams(Self) -> Int32
+pub fn CPrimitive::params(Self) -> RelContext
 pub fn CPrimitive::parse(String) -> Self?
 pub fn CPrimitive::to_string(Self) -> String
+pub fn CPrimitive::types(Self) -> (RelContext, Array[IndOrType], IndOrType)
+pub fn CPrimitive::univs(Self) -> AbstractContext
+
+type CSubst
+
+type CUSubs
 
 #derive(Eq, @debug.Debug)
 pub(all) struct CaseBranch {
@@ -402,10 +554,61 @@ pub(all) enum CastKind {
   DEFAULTcast
 }
 
+pub(all) struct ClosInfos {
+  i_flags : Reds
+  i_relevances : @list.List[Relevance]
+  i_cache : InfosCache
+}
+pub fn ClosInfos::env(Self) -> Env
+pub fn ClosInfos::eq_quality(Self, Quality, Quality) -> Bool
+pub fn ClosInfos::flags(Self) -> Reds
+pub fn ClosInfos::is_irrelevant(Self, Relevance) -> Bool
+pub fn ClosInfos::push_relevance(Self, BinderAnnot) -> Self
+pub fn ClosInfos::push_relevances(Self, Array[BinderAnnot]) -> Self
+pub fn ClosInfos::set_relevances(Self, @list.List[Relevance]) -> Self
+pub fn ClosInfos::univs(Self) -> UGraph
+
+pub struct ClosTab {
+  tab : Map[Int32, Array[(TableKey, TableVal)]]
+}
+pub fn ClosTab::lookup(Self, ClosInfos, TableKey) -> TableVal
+
 #derive(Eq, @debug.Debug)
 pub(all) struct CoFixpoint {
   index : Int32
   decl : RecDecl
+}
+
+pub(all) enum ConstEvaluationResult {
+  NoBody
+  IsOpaque
+  IsPrimitive(Instance, CPrimitive)
+  HasRules(Instance, Bool, Array[MachineRewriteRule])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ConstantBody {
+  const_hyps : @list.List[NamedDecl]
+  const_univ_hyps : Instance
+  const_aliasing : KerName?
+  const_body : ConstantDef
+  const_type : Constr
+  const_relevance : Relevance
+  const_universes : Universes
+  const_inline_code : Bool
+  const_typing_flags : TypingFlags
+  const_def_height : Int32?
+}
+pub fn ConstantBody::is_polymorphic(Self) -> Bool
+pub fn ConstantBody::polymorphic_context(Self) -> AbstractContext
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ConstantDef {
+  Undef(Int32?)
+  Def(Constr)
+  OpaqueDef(OpaqueProof)
+  Primitive(CPrimitive)
+  Symbol(Bool)
 }
 
 #derive(Eq, @debug.Debug)
@@ -459,11 +662,172 @@ pub(all) struct ElimConstraint {
   right : Quality
 }
 
+#derive(@debug.Debug)
+pub(all) enum EliminationError {
+  IllegalConstraintFromSProp(Quality)
+  IllegalConstantConstraint(QConst, QConst)
+  CreatesForbiddenPath(Quality, Quality)
+  MultipleDominance(Quality, Quality, Quality)
+  QualityInconsistency(Quality, Quality)
+}
+
+pub(all) struct Env {
+  env_constants : @sorted_map.SortedMap[KerName, ConstantBody]
+  env_inductives : @sorted_map.SortedMap[KerName, MutualInductiveBody]
+  env_modules : @sorted_map.SortedMap[ModPath, ModuleBody]
+  env_modtypes : @sorted_map.SortedMap[ModPath, ModuleTypeBody]
+  env_named_context : NamedContextVal
+  env_rel_context : RelContextVal
+  env_universes : UGraph
+  env_qualities : QGraph
+  symb_pats : @sorted_map.SortedMap[KerName, Array[MachineRewriteRule]]
+  env_typing_flags : TypingFlags
+  retroknowledge : Retroknowledge
+  rewrite_rules_allowed : Bool
+  env_nb_rel : Int32
+  irr_constants : @sorted_map.SortedMap[KerName, Relevance]
+  irr_inds : @sorted_map.SortedMap[Inductive, Relevance]
+  constant_hyps : @sorted_map.SortedMap[KerName, @sorted_set.SortedSet[String]]
+  inductive_hyps : @sorted_map.SortedMap[KerName, @sorted_set.SortedSet[String]]
+}
+pub fn Env::add_constant(Self, KerName, ConstantBody) -> Self raise RewriteRulesNotAllowed
+pub fn Env::add_mind(Self, KerName, MutualInductiveBody) -> Self
+pub fn Env::add_modtype(Self, ModPath, ModuleTypeBody) -> Self
+pub fn Env::add_rewrite_rules(Self, Array[(KerName, MachineRewriteRule)]) -> Self raise RewriteRulesNotAllowed
+pub fn Env::allow_rewrite_rules(Self) -> Self
+pub fn Env::check_constraints(Self, PConstraints) -> Bool
+pub fn Env::check_univ_constraints(Self, @sorted_set.SortedSet[UnivConstraint]) -> Bool
+pub fn Env::constant_opt_value_in(Self, KerName, Instance) -> Constr?
+pub fn Env::constant_relevance(Self, KerName) -> Relevance
+pub fn Env::constant_type(Self, KerName, Instance) -> (Constr, PConstraints)
+pub fn Env::constant_type_in(Self, KerName, Instance) -> Constr
+pub fn Env::constant_value_in(Self, KerName, Instance) -> Constr raise NotEvaluableConst
+pub fn Env::deactivated_guard(Self) -> Bool
+pub fn Env::empty() -> Self
+pub fn Env::empty_context(Self) -> Bool
+pub fn Env::env_of_rel(Self, Int32) -> Self
+pub fn Env::evaluable_constant(Self, KerName) -> Bool
+pub fn Env::evaluable_named(Self, String) -> Bool
+pub fn Env::evaluable_rel(Self, Int32) -> Bool
+pub fn Env::get_primitive(Self, KerName) -> CPrimitive?
+pub fn Env::ignore_elim_constraints(Self) -> Bool
+pub fn Env::ind_relevance(Self, Inductive) -> Relevance
+pub fn Env::indices_matter(Self) -> Bool
+pub fn Env::is_array_type(Self, KerName) -> Bool
+pub fn Env::is_float64_type(Self, KerName) -> Bool
+pub fn Env::is_impredicative_set(Self) -> Bool
+pub fn Env::is_impredicative_sort(Self, Sort) -> Bool
+pub fn Env::is_int63_type(Self, KerName) -> Bool
+pub fn Env::is_primitive(Self, KerName) -> Bool
+pub fn Env::is_primitive_type(Self, KerName) -> Bool
+pub fn Env::is_string_type(Self, KerName) -> Bool
+pub fn Env::is_symbol(Self, KerName) -> Bool
+pub fn Env::lookup_constant(Self, KerName) -> ConstantBody
+pub fn Env::lookup_constant_opt(Self, KerName) -> ConstantBody?
+pub fn Env::lookup_mind(Self, KerName) -> MutualInductiveBody
+pub fn Env::lookup_mind_opt(Self, KerName) -> MutualInductiveBody?
+pub fn Env::lookup_modtype(Self, ModPath) -> ModuleTypeBody?
+pub fn Env::lookup_module(Self, ModPath) -> ModuleBody?
+pub fn Env::lookup_named(Self, String) -> NamedDecl?
+pub fn Env::lookup_projection(Self, Projection) -> (Relevance, Constr)
+pub fn Env::lookup_rel(Self, Int32) -> RelDecl
+pub fn Env::lookup_rel_opt(Self, Int32) -> RelDecl?
+pub fn Env::lookup_rewrite_rules(Self, KerName) -> Array[MachineRewriteRule]?
+pub fn Env::mem_constant(Self, KerName) -> Bool
+pub fn Env::mem_mind(Self, KerName) -> Bool
+pub fn Env::mem_named(Self, String) -> Bool
+pub fn Env::named_body(Self, String) -> Constr?
+pub fn Env::named_context(Self) -> @list.List[NamedDecl]
+pub fn Env::named_type(Self, String) -> Constr?
+pub fn Env::nb_rel(Self) -> Int32
+pub fn Env::oracle(Self) -> Oracle
+pub fn Env::polymorphic_constant(Self, KerName) -> Bool
+pub fn Env::polymorphic_ind(Self, Inductive) -> Bool
+pub fn Env::pop_rel_context(Self, Int32) -> Self
+pub fn Env::projection_repr_constant(Self, ProjRepr) -> KerName
+pub fn Env::projection_repr_label(Self, ProjRepr) -> String
+pub fn Env::push_context(Self, UContext, strict? : Bool) -> Self raise
+pub fn Env::push_context_set(Self, @sorted_set.SortedSet[Level], @sorted_set.SortedSet[UnivConstraint], strict? : Bool) -> Self raise UniverseInconsistency
+pub fn Env::push_named(Self, VarStatus, NamedDecl) -> Self
+pub fn Env::push_rec_types(Self, RecDecl) -> Self
+pub fn Env::push_rel(Self, RelDecl) -> Self
+pub fn Env::push_rel_context(Self, RelContext) -> Self
+pub fn Env::qualities(Self) -> QGraph
+pub fn Env::rel_context(Self) -> RelContext
+pub fn Env::reset_context(Self) -> Self
+pub fn Env::reset_with_named_context(Self, NamedContextVal) -> Self
+pub fn Env::set_allow_sprop(Self, Bool) -> Self
+pub fn Env::set_impredicative_set(Self, Bool) -> Self
+pub fn Env::set_oracle(Self, Oracle) -> Self
+pub fn Env::set_qualities(Self, QGraph) -> Self
+pub fn Env::set_rel_context(Self, RelContext) -> Self
+pub fn Env::set_retroknowledge(Self, Retroknowledge) -> Self
+pub fn Env::set_type_in_type(Self, Bool) -> Self
+pub fn Env::set_typing_flags(Self, TypingFlags) -> Self
+pub fn Env::set_universes(Self, UGraph) -> Self
+pub fn Env::shallow_add_module(Self, ModPath, ModuleBody) -> Self
+pub fn Env::sprop_allowed(Self) -> Bool
+pub fn Env::template_polymorphic_ind(Self, Inductive) -> Bool
+pub fn Env::template_polymorphic_pind(Self, Inductive, Instance) -> Bool
+pub fn Env::type_in_type(Self) -> Bool
+pub fn Env::type_in_type_constant(Self, KerName) -> Bool
+pub fn Env::type_in_type_ind(Self, Inductive) -> Bool
+pub fn Env::typing_flags(Self) -> TypingFlags
+pub fn Env::universes(Self) -> UGraph
+pub fn Env::var_status(Self, String) -> VarStatus
+
 #derive(Compare, Eq, @debug.Debug)
 pub(all) enum Evaluable {
   EvalVarRef(String)
   EvalConstRef(KerName)
   EvalProjectionRef(ProjRepr)
+}
+
+pub(all) enum EvarExpansion {
+  EvarDefined(Constr)
+  EvarUndefined(Int32, Array[Constr])
+}
+
+pub(all) struct EvarHandler {
+  evar_expand : (Int32, @clib.SList[Constr]) -> EvarExpansion
+  evar_repack : (Int32, Array[Constr]) -> Constr
+  evar_irrelevant : (Int32, @clib.SList[Constr]) -> Bool
+  qvar_irrelevant : (QVar) -> Bool
+  qual_equal : (Quality, Quality) -> Bool
+  abstr_const : (KerName) -> ConstantBody
+}
+
+pub(all) struct FConstr {
+  mut mark : RedState
+  mut term : FTerm
+}
+pub fn FConstr::fterm_of(Self) -> FTerm
+pub fn FConstr::set_ntrl(Self) -> Unit
+
+pub(all) enum FTerm {
+  FRel(Int32)
+  FAtom(Constr)
+  FFlex(TableKey)
+  FInd(Inductive, Instance)
+  FConstruct(Constructor, Instance, Array[FConstr])
+  FApp(FConstr, Array[FConstr])
+  FProj(Projection, Relevance, FConstr)
+  FFix(Fixpoint, USubs)
+  FCoFix(CoFixpoint, USubs)
+  FCaseT(CaseInfo, Instance, Array[Constr], CaseReturn, FConstr, Array[CaseBranch], USubs)
+  FCaseInvert(CaseInfo, Instance, Array[Constr], CaseReturn, Array[FConstr], FConstr, Array[CaseBranch], USubs)
+  FLambda(Int32, @list.List[(BinderAnnot, Constr)], Constr, USubs)
+  FProd(BinderAnnot, FConstr, Constr, USubs)
+  FLetIn(BinderAnnot, FConstr, FConstr, Constr, USubs)
+  FEvar(Int32, Array[Constr], USubs, (Int32, Array[Constr]) -> Constr)
+  FInt(Int64)
+  FFloat(Double)
+  FString(Bytes)
+  FArray(Instance, Parray[FConstr], FConstr, Int32)
+  FLIFT(Int32, FConstr)
+  FCLOS(Constr, USubs)
+  FIrrelevant
+  FLOCKED
 }
 
 #derive(Eq, @debug.Debug)
@@ -481,10 +845,52 @@ pub(all) enum GlobRef {
   ConstructRef(Constructor)
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) enum HasEta {
+  AlwaysEta
+  MaybeEta
+  NoEta
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct HeadElimination {
+  head : HeadPattern
+  elims : Array[PatternElimination]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum HeadPattern {
+  PHRel(Int32)
+  PHSort(SortPattern)
+  PHSymbol(KerName, InstanceMask)
+  PHInd(Inductive, InstanceMask)
+  PHConstr(Constructor, InstanceMask)
+  PHInt(Int64)
+  PHFloat(Double)
+  PHString(Bytes)
+  PHLambda(Array[PatternArgument], HeadElimination)
+  PHProd(Array[PatternArgument], PatternArgument)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum IndOrType {
+  PITT_ind(PrimInd, Array[IndOrType])
+  PITT_type(PrimType, (Instance, IndOrType)?)
+  PITT_param(Int32)
+}
+
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) struct Inductive {
   mind : KerName
   idx : Int32
+}
+
+pub(all) struct InfosCache {
+  i_env : Env
+  i_sigma : EvarHandler
+  i_share : Bool
+  i_univs : UGraph
+  i_mode : ReductionMode
 }
 
 #derive(Compare, Eq, Hash, @debug.Debug)
@@ -498,6 +904,18 @@ pub fn Instance::is_empty(Self) -> Bool
 pub fn Instance::length(Self) -> (Int32, Int32)
 pub fn Instance::to_string(Self) -> String
 
+#derive(Eq, @debug.Debug)
+pub(all) struct InstanceMask {
+  quals : Array[QualityPattern]
+  univs : Array[Int32?]
+}
+
+#derive(@debug.Debug)
+pub(all) struct Judgment {
+  uj_val : Constr
+  uj_type : Constr
+}
+
 #alias(Constant)
 #alias(MutInd)
 #derive(Compare, Eq, Hash, @debug.Debug)
@@ -507,6 +925,8 @@ pub(all) struct KerName {
 }
 pub fn KerName::make(ModPath, String) -> Self
 pub fn KerName::to_string(Self) -> String
+
+type LazyConstr
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum Level {
@@ -527,6 +947,15 @@ pub(all) enum Lift {
   ELLFT(Int32, Lift)
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) struct MachineRewriteRule {
+  nvars : (Int32, Int32, Int32)
+  auctx : AbstractContext
+  lhs_pat : (InstanceMask, Array[PatternElimination])
+  rhs : Constr
+  test_ : (@list.List[NamedDecl], Constr, Constr)
+}
+
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum ModPath {
   MPfile(DirPath)
@@ -534,12 +963,96 @@ pub(all) enum ModPath {
 }
 pub fn ModPath::to_string(Self) -> String
 
+pub(all) struct ModuleBody {
+  mod_mp : ModPath
+}
+
+pub(all) struct ModuleTypeBody {
+  mod_mp : ModPath
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MutualInductiveBody {
+  mind_aliasing : KerName?
+  mind_packets : Array[OneInductiveBody]
+  mind_finite : RecursivityKind
+  mind_hyps : @list.List[NamedDecl]
+  mind_univ_hyps : Instance
+  mind_nparams : Int32
+  mind_nparams_rec : Int32
+  mind_params_ctxt : RelContext
+  mind_universes : Universes
+  mind_template : TemplateUniverses?
+  mind_variance : Array[Variance]?
+  mind_sec_variance : Array[Variance]?
+  mind_private : Bool?
+  mind_typing_flags : TypingFlags
+}
+pub fn MutualInductiveBody::is_polymorphic(Self) -> Bool
+pub fn MutualInductiveBody::polymorphic_context(Self) -> AbstractContext
+
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum Name {
   Anonymous
   Name(String)
 }
 pub fn Name::to_string(Self) -> String
+
+#derive(@debug.Debug)
+pub(all) struct NamedContextVal {
+  env_named_ctx : @list.List[NamedDecl]
+  env_named_map : @sorted_map.SortedMap[String, NamedDecl]
+  env_named_secvars : @sorted_set.SortedSet[String]
+}
+pub fn NamedContextVal::push(Self, VarStatus, NamedDecl) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum NamedDecl {
+  NLocalAssum(String, Relevance, Constr)
+  NLocalDef(String, Relevance, Constr, Constr)
+}
+pub fn NamedDecl::get_type(Self) -> Constr
+pub fn NamedDecl::get_value(Self) -> Constr?
+pub fn NamedDecl::id(Self) -> String
+pub fn NamedDecl::map(Self, (Constr) -> Constr) -> Self
+pub fn NamedDecl::relevance(Self) -> Relevance
+
+#derive(Eq, @debug.Debug)
+pub(all) struct OneInductiveBody {
+  mind_typename : String
+  mind_arity_ctxt : RelContext
+  mind_sort : Sort
+  mind_user_arity : Constr
+  mind_record : RecordInfo
+  mind_consnames : Array[String]
+  mind_user_lc : Array[Constr]
+  mind_nrealargs : Int32
+  mind_nrealdecls : Int32
+  mind_squashed : SquashInfo?
+  mind_nf_lc : Array[(RelContext, Constr)]
+  mind_consnrealargs : Array[Int32]
+  mind_consnrealdecls : Array[Int32]
+  mind_recargs : Rtree[Recarg]
+  mind_automaton : Automaton[Recarg]
+  mind_relevance : Relevance
+  mind_relies_on_indices_not_mattering : Bool
+  mind_nb_constant : Int32
+  mind_nb_args : Int32
+}
+
+pub(all) enum OpOrType {
+  OT_op(CPrimitive)
+  OT_type(PrimType)
+  OT_const(CPrimConst)
+}
+pub fn OpOrType::univs(Self) -> AbstractContext
+
+#derive(@debug.Debug)
+pub(all) struct OpaqueProof {
+  mut body : Constr?
+  mut private_univs : (@sorted_set.SortedSet[Level], @sorted_set.SortedSet[UnivConstraint])
+}
+pub impl Eq for OpaqueProof
 
 pub(all) enum OrRel[A] {
   REL(Int32)
@@ -583,6 +1096,36 @@ pub fn PConstraints::is_empty(Self) -> Bool
 pub fn PConstraints::of_univs(@sorted_set.SortedSet[UnivConstraint]) -> Self
 pub fn PConstraints::union(Self, Self) -> Self
 
+pub struct Parray[A] {
+  // private fields
+}
+pub fn[A] Parray::copy(Self[A]) -> Self[A]
+pub fn[A] Parray::default(Self[A]) -> A
+pub fn[A, B] Parray::fold_left(Self[A], (B, A) -> B, B) -> B
+pub fn[A] Parray::get(Self[A], Int64) -> A
+pub fn[A] Parray::init(Int64, (Int32) -> A, A) -> Self[A]
+pub fn[A] Parray::length(Self[A]) -> Int64
+pub fn[A] Parray::length_int(Self[A]) -> Int32
+pub fn[A] Parray::make(Int64, A) -> Self[A]
+pub fn[A, B] Parray::map(Self[A], (A) -> B) -> Self[B]
+pub fn[A] Parray::of_array(Array[A], A) -> Self[A]
+pub fn[A] Parray::set(Self[A], Int64, A) -> Self[A]
+pub fn[A] Parray::to_array(Self[A]) -> (Array[A], A)
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PatternArgument {
+  EHole(Int32)
+  EHoleIgnored
+  ERigid(HeadElimination)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PatternElimination {
+  PEApp(Array[PatternArgument])
+  PECase(Inductive, PatternArgument, Array[PatternArgument])
+  PEProj(ProjRepr)
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) enum Pred[A] {
   Finite(@sorted_set.SortedSet[A])
@@ -594,6 +1137,26 @@ pub fn[A : Compare] Pred::full() -> Self[A]
 pub fn[A] Pred::is_empty(Self[A]) -> Bool
 pub fn[A : Compare] Pred::mem(Self[A], A) -> Bool
 pub fn[A : Compare] Pred::remove(Self[A], A) -> Self[A]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PrimInd {
+  PIT_bool
+  PIT_carry
+  PIT_pair
+  PIT_cmp
+  PIT_f_cmp
+  PIT_f_class
+}
+pub fn PrimInd::to_string(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PrimType {
+  PT_int63
+  PT_float64
+  PT_string
+  PT_array
+}
+pub fn PrimType::to_string(Self) -> String
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) struct ProjRepr {
@@ -628,6 +1191,30 @@ pub(all) struct QGlobal {
 }
 pub fn QGlobal::to_string(Self) -> String
 
+pub struct QGraph {
+  graph : CGraph[Quality]
+  rigid_paths : @sorted_map.SortedMap[Quality, Array[Quality]]
+  ground_and_global_sorts : @sorted_set.SortedSet[Quality]
+  dominant : @sorted_map.SortedMap[QVar, Quality]
+  delayed_check : @sorted_map.SortedMap[QVar, @sorted_set.SortedSet[QVar]]
+  ignore_constraints : Bool
+}
+pub fn QGraph::add_quality(Self, Quality) -> Self raise EliminationErrorExn
+pub fn QGraph::add_rigid_path(Self, Quality, Quality) -> Self raise EliminationErrorExn
+pub fn QGraph::check_constraint(Self, ElimConstraint) -> Bool
+pub fn QGraph::check_constraints(Self, @sorted_set.SortedSet[ElimConstraint]) -> Bool
+pub fn QGraph::check_rigid_paths(Self) -> Unit raise EliminationErrorExn
+pub fn QGraph::domain(Self) -> @sorted_set.SortedSet[Quality]
+pub fn QGraph::eliminates_to(Self, Quality, Quality) -> Bool
+pub fn QGraph::eliminates_to_prop(Self, Quality) -> Bool
+pub fn QGraph::enforce_constraint(Self, ElimConstraint) -> Self raise EliminationErrorExn
+pub fn QGraph::initial() -> Self
+pub fn QGraph::mem(Self, Quality) -> Bool
+pub fn QGraph::merge_constraints(Self, @sorted_set.SortedSet[ElimConstraint]) -> Self raise EliminationErrorExn
+pub fn QGraph::set_ignore_constraints(Self, Bool) -> Self
+pub fn QGraph::sort_eliminates_to(Self, Sort, Sort) -> Bool
+pub fn QGraph::update_rigids(Self, Self) -> Self
+
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum QVar {
   QV(Int32)
@@ -648,10 +1235,78 @@ pub fn Quality::subst(Self, (QVar) -> Self) -> Self
 pub fn Quality::to_string(Self) -> String
 
 #derive(Eq, @debug.Debug)
+pub(all) enum QualityPattern {
+  PQVar(Int32?)
+  PQConstant(QConst)
+  PQGlobal(QGlobal)
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) struct RecDecl {
   names : Array[BinderAnnot]
   types : Array[Constr]
   bodies : Array[Constr]
+}
+
+#derive(Compare, Eq, @debug.Debug)
+pub(all) enum Recarg {
+  Norec
+  Mrec(RecargType)
+}
+
+#derive(Compare, Eq, @debug.Debug)
+pub(all) enum RecargType {
+  RecArgInd(Inductive)
+  RecArgPrim(KerName)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RecordInfo {
+  NotRecord
+  FakeRecord
+  PrimRecord(id~ : String, projections~ : Array[String], relevances~ : Array[Relevance], tys~ : Array[Constr], has_eta~ : HasEta)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RecursivityKind {
+  Finite
+  CoFinite
+  BiFinite
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RedKind {
+  FLAG(Int32)
+  CONST(KerName)
+  PROJ(ProjRepr)
+  VAR(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RedState {
+  Ntrl
+  Cstr
+  Red
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Reds {
+  flags : Int32
+  ts : TransparentState
+}
+pub fn Reds::add(Self, RedKind) -> Self
+pub fn Reds::add_list(Self, Array[RedKind]) -> Self
+pub fn Reds::add_transparent(Self, TransparentState) -> Self
+pub fn Reds::red_projection(Self, Projection) -> Bool
+pub fn Reds::set(Self, RedKind) -> Bool
+pub fn Reds::sub(Self, RedKind) -> Self
+pub fn Reds::sub_list(Self, Array[RedKind]) -> Self
+pub fn Reds::transparent(Self) -> TransparentState
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ReductionMode {
+  Conversion
+  Reduction
 }
 
 #derive(Eq, @debug.Debug)
@@ -659,13 +1314,21 @@ pub(all) struct RelContext {
   decls : @list.List[RelDecl]
 }
 pub fn RelContext::append(Self, Self) -> Self
+pub fn RelContext::firstn(Self, Int32) -> Self
 pub fn RelContext::instance(Self, Int32) -> Array[Constr]
 pub fn RelContext::length(Self) -> Int32
 pub fn RelContext::nhyps(Self) -> Int32
 pub fn RelContext::of_oldest_first(Array[RelDecl]) -> Self
 pub fn RelContext::oldest_first(Self) -> Array[RelDecl]
 pub fn RelContext::push(Self, RelDecl) -> Self
+pub fn RelContext::skipn(Self, Int32) -> Self
 pub fn RelContext::to_array(Self) -> Array[RelDecl]
+
+#derive(@debug.Debug)
+pub(all) struct RelContextVal {
+  env_rel_ctx : RelContext
+  env_rel_len : Int32
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum RelDecl {
@@ -688,6 +1351,31 @@ pub(all) enum Relevance {
 }
 pub fn Relevance::is_relevant(Self) -> Bool
 pub fn Relevance::subst_fn(Self, (QVar) -> Quality) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RetroAction {
+  Register_ind(PrimInd, Inductive)
+  Register_type(PrimType, KerName)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Retroknowledge {
+  retro_int63 : KerName?
+  retro_float64 : KerName?
+  retro_string : KerName?
+  retro_array : KerName?
+  retro_bool : (Constructor, Constructor)?
+  retro_carry : (Constructor, Constructor)?
+  retro_pair : Constructor?
+  retro_cmp : (Constructor, Constructor, Constructor)?
+  retro_f_cmp : (Constructor, Constructor, Constructor, Constructor)?
+  retro_f_class : Array[Constructor]?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RewriteRulesBody {
+  rewrules_rules : Array[(KerName, MachineRewriteRule)]
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Rtree[A] {
@@ -749,10 +1437,64 @@ pub struct SortLevelSubst {
 }
 pub fn SortLevelSubst::is_empty(Self) -> Bool
 
+#derive(Eq, @debug.Debug)
+pub(all) enum SortPattern {
+  PSProp
+  PSSProp
+  PSSet
+  PSType(Int32?)
+  PSGlobal(QGlobal, Int32?)
+  PSQSort(Int32?, Int32?)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SquashInfo {
+  AlwaysSquashed
+  SometimesSquashed(@sorted_set.SortedSet[Quality])
+}
+
+pub(all) enum StackMember {
+  Zapp(Array[FConstr])
+  ZcaseT(CaseInfo, Instance, Array[Constr], CaseReturn, Array[CaseBranch], USubs)
+  Zproj(ProjRepr, Relevance)
+  Zfix(FConstr, @list.List[StackMember])
+  Zprimitive(CPrimitive, (KerName, Instance), @list.List[FConstr], @list.List[(ArgKind, FConstr)])
+  Zshift(Int32)
+  Zupdate(FConstr)
+}
+
 #derive(@debug.Debug)
 pub enum Subs[A] {
   Nil(Int32, Int32)
   Cons(Int32, Tree[A], Subs[A])
+}
+
+pub(all) enum SubsContent {
+  Regular(FConstr)
+  HigherOrder(Int32, FConstr)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TableKey {
+  ConstKey(KerName, Instance)
+  VarKey(String)
+  RelKey(Int32)
+}
+pub fn TableKey::hash_key(Self) -> Int32
+
+pub(all) enum TableVal {
+  TDef(FConstr, Array[Bool])
+  TUndef
+  TPrimitive(CPrimitive)
+  TSymbol(Instance, Bool, Array[MachineRewriteRule])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TemplateUniverses {
+  template_param_arguments : Array[Sort?]
+  template_concl : Sort
+  template_context : AbstractContext
+  template_defaults : Instance
 }
 
 #derive(Eq, @debug.Debug)
@@ -768,6 +1510,30 @@ pub fn TransparentState::is_transparent_variable(Self, String) -> Bool
 
 #derive(@debug.Debug)
 type Tree[A]
+
+#derive(@debug.Debug)
+pub(all) struct TypeJudgment {
+  utj_val : Constr
+  utj_type : Sort
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TypingFlags {
+  check_guarded : Bool
+  check_positive : Bool
+  check_universes : Bool
+  check_eliminations : Bool
+  conv_oracle : Oracle
+  share_reduction : Bool
+  unfold_dep_heuristic : Bool
+  unfold_height_heuristic : Bool
+  enable_VM : Bool
+  enable_native_compiler : Bool
+  indices_matter : Bool
+  impredicative_set : Bool
+  sprop_allowed : Bool
+  allow_uip : Bool
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct UContext {
@@ -793,6 +1559,7 @@ pub struct UGraph {
   above_prop_qvars : @sorted_set.SortedSet[QVar]
 }
 pub fn UGraph::add_universe(Self, Level) -> Self
+pub fn UGraph::add_universe_strict(Self, Level, Bool) -> Self raise UniverseInconsistency
 pub fn UGraph::check_constraint(Self, UnivConstraint) -> Bool
 pub fn UGraph::check_eq(Self, Universe, Universe) -> Bool
 pub fn UGraph::check_eq_instances(Self, (Quality, Quality) -> Bool, Instance, Instance) -> Bool
@@ -808,6 +1575,11 @@ pub fn UGraph::initial() -> Self
 pub fn UGraph::is_above_prop(Self, QVar) -> Bool
 pub fn UGraph::mem(Self, Level) -> Bool
 pub fn UGraph::set_type_in_type(Self, Bool) -> Self
+
+pub(all) struct USubs {
+  subs : Subs[SubsContent]
+  univs : Instance
+}
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) struct UnivConstraint {
@@ -832,6 +1604,18 @@ pub fn Universe::sup(Self, Self) -> Self
 pub fn Universe::super_(Self) -> Self
 pub fn Universe::to_string(Self) -> String
 
+#derive(Eq, @debug.Debug)
+pub(all) enum Universes {
+  Monomorphic
+  Polymorphic(AbstractContext)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum VarStatus {
+  SecVar
+  ProofVar
+}
+
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum Variance {
   VIrrelevant
@@ -844,12 +1628,22 @@ pub fn Variance::sup(Self, Self) -> Self
 // Type aliases
 pub type ElimConstraints = @sorted_set.SortedSet[ElimConstraint]
 
+pub type EvarRepack = (Int32, Array[Constr]) -> Constr
+
 pub type Id = String
+
+pub type MindSpecif = (MutualInductiveBody, OneInductiveBody)
+
+pub type NamedContext = @list.List[NamedDecl]
 
 pub type QPairSet = @sorted_set.SortedSet[(Quality, Quality)]
 
 pub type QualityEq = (Quality, Quality) -> Bool
 
+pub type Stack = @list.List[StackMember]
+
 pub type UnivConstraints = @sorted_set.SortedSet[UnivConstraint]
+
+pub type WfPaths = Rtree[Recarg]
 
 // Traits

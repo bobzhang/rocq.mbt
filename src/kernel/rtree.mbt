@@ -86,8 +86,8 @@ fn[A] expand0(sub : Subs[Clos[A]], t : Rtree[A]) -> Expansion[A] {
 }
 
 ///|
-fn[A] mk_clos(k : Int, j : Int, c : Clos[A]) -> Rtree[A] {
-  rtree_subst(mk_clos, subs_shft(k, c.sub), RRec(j, c.defs))
+fn[A] rtree_mk_clos(k : Int, j : Int, c : Clos[A]) -> Rtree[A] {
+  rtree_subst(rtree_mk_clos, subs_shft(k, c.sub), RRec(j, c.defs))
 }
 
 ///|
@@ -96,7 +96,7 @@ pub fn[A] Rtree::expand(self : Rtree[A]) -> Rtree[A] {
   match expand0(subs_id(0), self) {
     ExpVar(i, j) => RVar(i, j)
     ExpNode(l, sub, sons) =>
-      RNode(l, sons.map(v => v.map(t => rtree_subst(mk_clos, sub, t))))
+      RNode(l, sons.map(v => v.map(t => rtree_subst(rtree_mk_clos, sub, t))))
   }
 }
 

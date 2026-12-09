@@ -290,3 +290,134 @@ pub fn subst_instance_context(u : Instance, ctx : RelContext) -> RelContext {
   })
   RelContext::of_oldest_first(decls)
 }
+
+///|
+fn map_annot_relevance(
+  f : (Relevance) -> Relevance,
+  na : BinderAnnot,
+) -> BinderAnnot {
+  let r = f(na.relevance)
+  if r == na.relevance {
+    na
+  } else {
+    { name: na.name, relevance: r }
+  }
+}
+
+///|
+fn map_annots_relevance(
+  f : (Relevance) -> Relevance,
+  nas : Array[BinderAnnot],
+) -> Array[BinderAnnot] {
+  let mut changed = false
+  let res = nas.map(na => {
+    let na2 = map_annot_relevance(f, na)
+    if !physical_equal(na2, na) {
+      changed = true
+    }
+    na2
+  })
+  if changed {
+    res
+  } else {
+    nas
+  }
+}
+
+///|
+/// Vars.map_constr_relevance: apply [f] to the relevance annotations at the
+/// head of [c].
+pub fn map_constr_relevance(f : (Relevance) -> Relevance, c : Constr) -> Constr {
+  match c {
+    Prod(na, x, y) => {
+      let na2 = map_annot_relevance(f, na)
+      if physical_equal(na2, na) {
+        c
+      } else {
+        Prod(na2, x, y)
+      }
+    }
+    Lambda(na, x, y) => {
+      let na2 = map_annot_relevance(f, na)
+      if physical_equal(na2, na) {
+        c
+      } else {
+        Lambda(na2, x, y)
+      }
+    }
+    LetIn(na, x, y, z) => {
+      let na2 = map_annot_relevance(f, na)
+      if physical_equal(na2, na) {
+        c
+      } else {
+        LetIn(na2, x, y, z)
+      }
+    }
+    Case(ci, u, pms, ret, iv, v, brs) => {
+      let r = f(ret.relevance)
+      let nas = map_annots_relevance(f, ret.names)
+      let mut changed = false
+      let brs2 = brs.map(br => {
+        let bn = map_annots_relevance(f, br.names)
+        if physical_equal(bn, br.names) {
+          br
+        } else {
+          changed = true
+          { names: bn, body: br.body }
+        }
+      })
+      if r == ret.relevance && physical_equal(nas, ret.names) && !changed {
+        c
+      } else {
+        Case(
+          ci,
+          u,
+          pms,
+          { names: nas, body: ret.body, relevance: r },
+          iv,
+          v,
+          if changed {
+            brs2
+          } else {
+            brs
+          },
+        )
+      }
+    }
+    Fix(fx) => {
+      let nas = map_annots_relevance(f, fx.decl.names)
+      if physical_equal(nas, fx.decl.names) {
+        c
+      } else {
+        Fix({ ..fx, decl: { ..fx.decl, names: nas } })
+      }
+    }
+    CoFix(cfx) => {
+      let nas = map_annots_relevance(f, cfx.decl.names)
+      if physical_equal(nas, cfx.decl.names) {
+        c
+      } else {
+        CoFix({ ..cfx, decl: { ..cfx.decl, names: nas } })
+      }
+    }
+    Proj(p, r, v) => {
+      let r2 = f(r)
+      if r2 == r {
+        c
+      } else {
+        Proj(p, r2, v)
+      }
+    }
+    _ => c
+  }
+}
+
+///|
+/// Term.compose_lam: [l] lists binders innermost first.
+pub fn compose_lam(l : @list.List[(BinderAnnot, Constr)], b : Constr) -> Constr {
+  let mut b = b
+  for p in l {
+    b = Lambda(p.0, p.1, b)
+  }
+  b
+}

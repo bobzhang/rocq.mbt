@@ -88,7 +88,7 @@ pub fn[A] SList::to_array(self : SList[A]) -> Array[A?] {
 
 ///|
 pub fn[A] SList::of_full_array(a : Array[A]) -> SList[A] {
-  let mut l = Nil
+  let mut l : SList[A] = Nil
   for i = a.length() - 1; i >= 0; i = i - 1 {
     l = Cons(a[i], l)
   }
