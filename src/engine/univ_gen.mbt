@@ -258,16 +258,8 @@ fn init_univ_gen_handlers() -> Unit {
 }
 
 ///|
-let univ_gen_handlers_registered : Ref[Bool] = Ref(false)
-
-///|
-/// Register the CErrors printers of the engine errors (idempotent).
-pub fn register_engine_error_handlers() -> Unit {
-  if !univ_gen_handlers_registered.val {
-    univ_gen_handlers_registered.val = true
-    init_univ_gen_handlers()
-    init_ustate_handlers()
-  }
+fn init {
+  init_univ_gen_handlers()
 }
 
 ///|

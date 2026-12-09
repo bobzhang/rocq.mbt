@@ -470,7 +470,7 @@ pub(all) enum ConstEvaluationResult {
 }
 
 ///|
-pub suberror NotEvaluableConst {
+pub(all) suberror NotEvaluableConst {
   NotEvaluableConst(ConstEvaluationResult)
 }
 

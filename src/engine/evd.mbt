@@ -730,7 +730,8 @@ let future_goals_empty : FutureGoals = {
 ///|
 /// FutureGoals.comb: keys are reversed, highest number is last introduced.
 pub fn FutureGoals::comb(self : FutureGoals) -> Array[Int] {
-  self.comb.values().collect()
+  // Int.Map.fold conses in increasing order: most recent first
+  self.comb.values().collect().rev()
 }
 
 ///|

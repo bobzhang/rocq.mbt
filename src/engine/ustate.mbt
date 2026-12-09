@@ -88,31 +88,19 @@ fn cache_template_default_univs(
 }
 
 ///|
-let template_default_univs_obj : Ref[
-  ((@sorted_set.SortedSet[@kernel.Level]) -> @clib.Dyn)?,
-] = Ref(None)
-
-///|
-fn get_template_default_univs_obj() -> (@sorted_set.SortedSet[@kernel.Level]) -> @clib.Dyn {
-  match template_default_univs_obj.val {
-    Some(f) => f
-    None => {
-      let d : @library.ObjectDeclaration[
-        @sorted_set.SortedSet[@kernel.Level],
-        @sorted_set.SortedSet[@kernel.Level],
-        @sorted_set.SortedSet[@kernel.Level],
-      ] = @library.default_object("template default univs")
-      let f = @library.declare_object({
-        ..d,
-        cache_function: us => cache_template_default_univs(us),
-        load_function: (_, us) => cache_template_default_univs(us),
-        discharge_function: x => Some(x),
-        classify_function: _ => Escape,
-      })
-      template_default_univs_obj.val = Some(f)
-      f
-    }
-  }
+let template_default_univs_obj : (@sorted_set.SortedSet[@kernel.Level]) -> @clib.Dyn = {
+  let d : @library.ObjectDeclaration[
+    @sorted_set.SortedSet[@kernel.Level],
+    @sorted_set.SortedSet[@kernel.Level],
+    @sorted_set.SortedSet[@kernel.Level],
+  ] = @library.default_object("template default univs")
+  @library.declare_object({
+    ..d,
+    cache_function: us => cache_template_default_univs(us),
+    load_function: (_, us) => cache_template_default_univs(us),
+    discharge_function: x => Some(x),
+    classify_function: _ => Escape,
+  })
 }
 
 ///|
@@ -125,7 +113,7 @@ pub fn add_template_default_univs(
     None => ()
     Some(template) => {
       let (_, us) = template.template_defaults.levels()
-      @library.Lib::add_leaf((get_template_default_univs_obj())(us))
+      @library.Lib::add_leaf((template_default_univs_obj)(us))
     }
   }
 }
@@ -1275,21 +1263,21 @@ pub(all) suberror UniversesDiffer
 let weak_constraints_getter : Ref[@library.Getter[Bool]?] = Ref(None)
 
 ///|
+fn init {
+  weak_constraints_getter.val = Some(
+    @library.declare_bool_option_and_ref(
+      key=["Cumulativity", "Weak", "Constraints"],
+      value=true,
+    ) catch {
+      _ => abort("declaring Cumulativity Weak Constraints")
+    },
+  )
+}
+
+///|
 /// The option "Cumulativity Weak Constraints".
 pub fn weak_constraints() -> Bool {
-  match weak_constraints_getter.val {
-    Some(g) => (g.get)()
-    None => {
-      let g = @library.declare_bool_option_and_ref(
-        key=["Cumulativity", "Weak", "Constraints"],
-        value=true,
-      ) catch {
-        _ => { get: () => true }
-      }
-      weak_constraints_getter.val = Some(g)
-      (g.get)()
-    }
-  }
+  (weak_constraints_getter.val.unwrap().get)()
 }
 
 ///|
@@ -2198,6 +2186,11 @@ pub(all) suberror UnboundUnivs {
     @sorted_set.SortedSet[@kernel.Level],
     UStateNames
   )
+}
+
+///|
+fn init {
+  init_ustate_handlers()
 }
 
 ///|

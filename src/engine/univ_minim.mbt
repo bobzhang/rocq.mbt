@@ -2,25 +2,24 @@
 
 ///|
 /// To disallow minimization to Set: the option "Universe Minimization ToSet".
-/// Declared lazily (the OCaml declaration happens at module initialisation).
 let set_minimization_getter : Ref[@library.Getter[Bool]?] = Ref(None)
+
+///|
+fn init {
+  set_minimization_getter.val = Some(
+    @library.declare_bool_option_and_ref(
+      key=["Universe", "Minimization", "ToSet"],
+      value=true,
+    ) catch {
+      _ => abort("declaring Universe Minimization ToSet")
+    },
+  )
+}
 
 ///|
 /// UnivMinim.get_set_minimization
 pub fn get_set_minimization() -> Bool {
-  match set_minimization_getter.val {
-    Some(g) => (g.get)()
-    None => {
-      let g = @library.declare_bool_option_and_ref(
-        key=["Universe", "Minimization", "ToSet"],
-        value=true,
-      ) catch {
-        _ => { get: () => true }
-      }
-      set_minimization_getter.val = Some(g)
-      (g.get)()
-    }
-  }
+  (set_minimization_getter.val.unwrap().get)()
 }
 
 ///|

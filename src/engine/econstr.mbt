@@ -304,7 +304,11 @@ pub fn kind_upto(sigma : EvarMap, c : @kernel.Constr) -> @kernel.Constr {
 ///|
 /// EConstr.of_kind
 pub fn of_kind(k : @kernel.Constr) -> @kernel.Constr {
-  k
+  // smart constructor invariant on applications (Constr.of_kind)
+  match k {
+    App(f, a) => @kernel.mk_app(f, a)
+    _ => k
+  }
 }
 
 ///|
@@ -448,13 +452,13 @@ pub fn kind_of_type(sigma : EvarMap, t : @kernel.Constr) -> KindOfType {
     | Case(_, _, _, _, _, _, _)
     | Fix(_)
     | CoFix(_)
-    | Ind(_, _)
+    | Ind(_, _) as c => AtomicType(c, [])
+    Lambda(_, _, _)
     | Construct(_, _)
     | Int(_)
     | Float(_)
     | String(_)
-    | Array(_, _, _, _) as c => AtomicType(c, [])
-    Lambda(_, _, _) => abort("Invalid argument: kind_of_type: Not a type")
+    | Array(_, _, _, _) => abort("kind_of_type: Not a type")
   }
 }
 
@@ -1005,7 +1009,7 @@ pub fn is_lib_ref(
 pub fn is_arity_e(sigma : EvarMap, c : @kernel.Constr) -> Bool {
   match kind(sigma, c) {
     Prod(_, _, c) => is_arity_e(sigma, c)
-    LetIn(_, b, _, c) => is_arity_e(sigma, @kernel.subst1(b, c))
+    LetIn(_, _, _, c) => is_arity_e(sigma, c)
     Cast(c, _, _) => is_arity_e(sigma, c)
     Sort(_) => true
     _ => false
@@ -1707,6 +1711,9 @@ fn cmp_constructors(
         enforce_eq_instances_univs(false, u1, u2, cstrs)
       } else {
         let mut cstrs = enforce_eq_qualities(u1.quals, u2.quals, cstrs)
+        guard u1.univs.length() == u2.univs.length() else {
+          abort("cmp_constructors: instance length mismatch")
+        }
         for i, l1 in u1.univs {
           cstrs = cstrs.add(UWeak(l1, u2.univs[i]))
         }
@@ -2615,9 +2622,9 @@ pub fn named_context(env : @kernel.Env) -> @list.List[@kernel.NamedDecl] {
 }
 
 ///|
-/// EConstr.lookup_rel
-pub fn lookup_rel(n : Int, env : @kernel.Env) -> @kernel.RelDecl {
-  env.lookup_rel(n)
+/// EConstr.lookup_rel: [None] where OCaml raises [Not_found].
+pub fn lookup_rel(n : Int, env : @kernel.Env) -> @kernel.RelDecl? {
+  env.lookup_rel_opt(n)
 }
 
 ///|
@@ -2649,9 +2656,20 @@ pub fn constant_value_in(
   sigma : EvarMap,
   cu : (@kernel.KerName, @kernel.Instance),
 ) -> @kernel.Constr raise {
-  let (c, u) = cu
+  let (kn, u) = cu
   let u = EInstance::kind(sigma, u)
-  env.constant_value_in(c, u)
+  let cb = lookup_constant(env, sigma, kn)
+  match cb.const_body {
+    Def(b) => @kernel.subst_instance_constr(u, b)
+    OpaqueDef(_) => raise @kernel.NotEvaluableConst(IsOpaque)
+    Undef(_) => raise @kernel.NotEvaluableConst(NoBody)
+    Primitive(p) => raise @kernel.NotEvaluableConst(IsPrimitive(u, p))
+    Symbol(b) =>
+      match env.lookup_rewrite_rules(kn) {
+        Some(r) => raise @kernel.NotEvaluableConst(HasRules(u, b, r))
+        None => abort("constant_value_in: symbol without rules")
+      }
+  }
 }
 
 ///|
@@ -2673,10 +2691,10 @@ pub fn fresh_global_e(
 /// EConstr.expand_case
 pub fn expand_case_e(
   env : @kernel.Env,
-  _sigma : EvarMap,
+  sigma : EvarMap,
   case_ : @kernel.Constr,
 ) -> @kernel.ExpandedCase {
-  match case_ {
+  match kind(sigma, case_) {
     Case(ci, u, pms, p, iv, c, bl) =>
       @kernel.expand_case(env, ci, u, pms, p, iv, c, bl)
     _ => abort("expand_case: not a case")
