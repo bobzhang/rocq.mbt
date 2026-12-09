@@ -1,0 +1,277 @@
+// Port of clib/predicate.ml, kernel/transparentState.ml and kernel/conv_oracle.ml.
+
+///|
+/// Predicate.S: finite or co-finite sets.
+#derive(Eq, Debug)
+pub(all) enum Pred[A] {
+  Finite(@sorted_set.SortedSet[A])
+  Cofinite(@sorted_set.SortedSet[A])
+}
+
+///|
+pub fn[A : Compare] Pred::empty() -> Pred[A] {
+  Finite(@sorted_set.SortedSet([]))
+}
+
+///|
+pub fn[A : Compare] Pred::full() -> Pred[A] {
+  Cofinite(@sorted_set.SortedSet([]))
+}
+
+///|
+pub fn[A] Pred::is_empty(self : Pred[A]) -> Bool {
+  self is Finite(s) && s.is_empty()
+}
+
+///|
+pub fn[A : Compare] Pred::mem(self : Pred[A], x : A) -> Bool {
+  match self {
+    Finite(s) => s.contains(x)
+    Cofinite(s) => !s.contains(x)
+  }
+}
+
+///|
+pub fn[A : Compare] Pred::add(self : Pred[A], x : A) -> Pred[A] {
+  match self {
+    Finite(s) => Finite(s.insert(x))
+    Cofinite(s) => Cofinite(s.remove(x))
+  }
+}
+
+///|
+pub fn[A : Compare] Pred::remove(self : Pred[A], x : A) -> Pred[A] {
+  match self {
+    Finite(s) => Finite(s.remove(x))
+    Cofinite(s) => Cofinite(s.insert(x))
+  }
+}
+
+///|
+/// TransparentState.t
+#derive(Eq, Debug)
+pub(all) struct TransparentState {
+  tr_var : Pred[String]
+  tr_cst : Pred[KerName]
+  tr_prj : Pred[ProjRepr]
+}
+
+///|
+pub let transparent_state_empty : TransparentState = {
+  tr_var: Pred::empty(),
+  tr_cst: Pred::empty(),
+  tr_prj: Pred::empty(),
+}
+
+///|
+pub let transparent_state_full : TransparentState = {
+  tr_var: Pred::full(),
+  tr_cst: Pred::full(),
+  tr_prj: Pred::full(),
+}
+
+///|
+pub fn TransparentState::is_empty(self : TransparentState) -> Bool {
+  self.tr_var.is_empty() && self.tr_cst.is_empty() && self.tr_prj.is_empty()
+}
+
+///|
+pub fn TransparentState::is_transparent_variable(
+  self : TransparentState,
+  id : String,
+) -> Bool {
+  self.tr_var.mem(id)
+}
+
+///|
+pub fn TransparentState::is_transparent_constant(
+  self : TransparentState,
+  c : KerName,
+) -> Bool {
+  self.tr_cst.mem(c)
+}
+
+///|
+pub fn TransparentState::is_transparent_projection(
+  self : TransparentState,
+  p : ProjRepr,
+) -> Bool {
+  self.tr_prj.mem(p)
+}
+
+///|
+/// Conv_oracle.level: [Expand] is -oo, [Opaque] is +oo.
+#derive(Eq, Debug)
+pub(all) enum OracleLevel {
+  Expand
+  Level(Int)
+  Opaque
+}
+
+///|
+pub let oracle_default : OracleLevel = Level(0)
+
+///|
+/// Conv_oracle.evaluable
+#derive(Eq, Compare, Debug)
+pub(all) enum Evaluable {
+  EvalVarRef(String)
+  EvalConstRef(KerName)
+  EvalProjectionRef(ProjRepr)
+}
+
+///|
+/// Conv_oracle.oracle
+#derive(Eq, Debug)
+pub(all) struct Oracle {
+  var_opacity : @sorted_map.SortedMap[String, OracleLevel]
+  cst_opacity : @sorted_map.SortedMap[KerName, OracleLevel]
+  prj_opacity : @sorted_map.SortedMap[ProjRepr, OracleLevel]
+  var_trstate : Pred[String]
+  cst_trstate : Pred[KerName]
+  prj_trstate : Pred[ProjRepr]
+}
+
+///|
+pub let oracle_empty : Oracle = {
+  var_opacity: @sorted_map.SortedMap::empty(),
+  cst_opacity: @sorted_map.SortedMap::empty(),
+  prj_opacity: @sorted_map.SortedMap::empty(),
+  var_trstate: Pred::full(),
+  cst_trstate: Pred::full(),
+  prj_trstate: Pred::full(),
+}
+
+///|
+pub fn Oracle::get_strategy(self : Oracle, k : Evaluable) -> OracleLevel {
+  match k {
+    EvalVarRef(id) => self.var_opacity.get(id).unwrap_or(oracle_default)
+    EvalConstRef(c) => self.cst_opacity.get(c).unwrap_or(oracle_default)
+    EvalProjectionRef(p) => self.prj_opacity.get(p).unwrap_or(oracle_default)
+  }
+}
+
+///|
+pub fn Oracle::set_strategy(
+  self : Oracle,
+  k : Evaluable,
+  l : OracleLevel,
+) -> Oracle {
+  let is_default = l == oracle_default
+  match k {
+    EvalVarRef(id) => {
+      let var_opacity = if is_default {
+        self.var_opacity.remove(id)
+      } else {
+        self.var_opacity.insert(id, l)
+      }
+      let var_trstate = if l is Opaque {
+        self.var_trstate.remove(id)
+      } else {
+        self.var_trstate.add(id)
+      }
+      { ..self, var_opacity, var_trstate }
+    }
+    EvalConstRef(c) => {
+      let cst_opacity = if is_default {
+        self.cst_opacity.remove(c)
+      } else {
+        self.cst_opacity.insert(c, l)
+      }
+      let cst_trstate = if l is Opaque {
+        self.cst_trstate.remove(c)
+      } else {
+        self.cst_trstate.add(c)
+      }
+      { ..self, cst_opacity, cst_trstate }
+    }
+    EvalProjectionRef(p) => {
+      let prj_opacity = if is_default {
+        self.prj_opacity.remove(p)
+      } else {
+        self.prj_opacity.insert(p, l)
+      }
+      let prj_trstate = if l is Opaque {
+        self.prj_trstate.remove(p)
+      } else {
+        self.prj_trstate.add(p)
+      }
+      { ..self, prj_opacity, prj_trstate }
+    }
+  }
+}
+
+///|
+pub fn Oracle::get_transp_state(self : Oracle) -> TransparentState {
+  {
+    tr_var: self.var_trstate,
+    tr_cst: self.cst_trstate,
+    tr_prj: self.prj_trstate,
+  }
+}
+
+///|
+priv enum Order {
+  Left
+  Right
+  Same
+}
+
+///|
+fn dep_order(k1 : Evaluable?, k2 : Evaluable?) -> Order {
+  match (k1, k2) {
+    (None, None) => Same
+    (None, _) => Left
+    (Some(_), None) => Right
+    (Some(k1), Some(k2)) =>
+      match (k1, k2) {
+        (EvalVarRef(_), EvalVarRef(_)) => Same
+        (EvalVarRef(_), _) => Left
+        (_, EvalVarRef(_)) => Right
+        _ => Same
+      }
+  }
+}
+
+///|
+fn oracle_compare(o : Oracle, k1 : Evaluable?, k2 : Evaluable?) -> Order {
+  let s1 = match k1 {
+    None => Expand
+    Some(k) => o.get_strategy(k)
+  }
+  let s2 = match k2 {
+    None => Expand
+    Some(k) => o.get_strategy(k)
+  }
+  match (s1, s2) {
+    (Expand, Expand) => dep_order(k1, k2)
+    (Expand, _) => Left
+    (_, Expand) => Right
+    (Opaque, Opaque) => dep_order(k1, k2)
+    (Level(_), Opaque) => Left
+    (Opaque, Level(_)) => Right
+    (Level(n1), Level(n2)) =>
+      if n1 == n2 {
+        dep_order(k1, k2)
+      } else if n1 < n2 {
+        Left
+      } else {
+        Right
+      }
+  }
+}
+
+///|
+/// Conv_oracle.oracle_order: true means unfold the left-hand side first.
+pub fn Oracle::oracle_order(
+  self : Oracle,
+  l2r : Bool,
+  k1 : Evaluable?,
+  k2 : Evaluable?,
+) -> Bool {
+  match oracle_compare(self, k1, k2) {
+    Left => true
+    Right => false
+    Same => l2r
+  }
+}

@@ -148,6 +148,10 @@ pub fn noccur_between(Int32, Int32, Constr) -> Bool
 
 pub fn noccurn(Int32, Constr) -> Bool
 
+pub let oracle_default : OracleLevel
+
+pub let oracle_empty : Oracle
+
 pub fn prod_applist(Constr, Array[Constr]) -> Constr
 
 pub fn prod_applist_decls(Int32, Constr, Array[Constr]) -> Constr
@@ -222,6 +226,10 @@ pub fn substn_vars(Int32, Array[String], Constr) -> Constr
 
 pub fn substnl(Array[Constr], Int32, Constr) -> Constr
 
+pub let transparent_state_empty : TransparentState
+
+pub let transparent_state_full : TransparentState
+
 pub let type0 : Universe
 
 pub let type1 : Universe
@@ -229,6 +237,10 @@ pub let type1 : Universe
 pub let type1_sort : Sort
 
 // Errors
+pub suberror RtreeError {
+  RtreeError(String)
+}
+
 pub suberror UniverseInconsistency {
   UniverseInconsistency(ConstraintKind, Universe, Universe)
   UndeclaredLevel(Level)
@@ -247,6 +259,20 @@ pub fn AbstractContext::is_empty(Self) -> Bool
 pub fn AbstractContext::repr(Self) -> UContext
 pub fn AbstractContext::size(Self) -> (Int32, Int32)
 
+#derive(@debug.Debug)
+pub(all) struct Automaton[A] {
+  init : Int32
+  states : Array[(A, Array[Array[Int32]])]
+}
+pub fn[A] Automaton::data(Self[A], Int32) -> A
+pub fn[A] Automaton::equal((A, A) -> Bool, Self[A], Self[A]) -> Bool
+pub fn[A] Automaton::initial(Self[A]) -> Int32
+pub fn[A] Automaton::inter((A, A) -> A, Self[A], Self[A]) -> Self[A]
+pub fn[A] Automaton::make(Rtree[A]) -> Self[A]
+pub fn[A, B] Automaton::map(Self[A], (A) -> B) -> Self[B]
+pub fn[A] Automaton::move_to(Self[A], Int32) -> Self[A]
+pub fn[A] Automaton::transitions(Self[A], Int32) -> Array[Array[Int32]]
+
 #derive(Eq, @debug.Debug)
 pub(all) struct BinderAnnot {
   name : Name
@@ -259,6 +285,79 @@ pub(all) struct BoundNames {
   quals : Array[Name]
   univs : Array[Name]
 }
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum CPrimConst {
+  Arraymaxlength
+  Stringmaxlength
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum CPrimitive {
+  Int63head0
+  Int63tail0
+  Int63add
+  Int63sub
+  Int63mul
+  Int63div
+  Int63mod
+  Int63divs
+  Int63mods
+  Int63lsr
+  Int63lsl
+  Int63asr
+  Int63land
+  Int63lor
+  Int63lxor
+  Int63addc
+  Int63subc
+  Int63addCarryC
+  Int63subCarryC
+  Int63mulc
+  Int63diveucl
+  Int63div21
+  Int63addMulDiv
+  Int63eq
+  Int63lt
+  Int63le
+  Int63lts
+  Int63les
+  Int63compare
+  Int63compares
+  Float64opp
+  Float64abs
+  Float64eq
+  Float64lt
+  Float64le
+  Float64compare
+  Float64equal
+  Float64classify
+  Float64add
+  Float64sub
+  Float64mul
+  Float64div
+  Float64sqrt
+  Float64ofUint63
+  Float64normfr_mantissa
+  Float64frshiftexp
+  Float64ldshiftexp
+  Float64next_up
+  Float64next_down
+  Arraymake
+  Arrayget
+  Arraydefault
+  Arrayset
+  Arraycopy
+  Arraylength
+  Stringmake
+  Stringlength
+  Stringget
+  Stringsub
+  Stringcat
+  Stringcompare
+}
+pub fn CPrimitive::parse(String) -> Self?
+pub fn CPrimitive::to_string(Self) -> String
 
 #derive(Eq, @debug.Debug)
 pub(all) struct CaseBranch {
@@ -360,6 +459,13 @@ pub(all) struct ElimConstraint {
   right : Quality
 }
 
+#derive(Compare, Eq, @debug.Debug)
+pub(all) enum Evaluable {
+  EvalVarRef(String)
+  EvalConstRef(KerName)
+  EvalProjectionRef(ProjRepr)
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) struct Fixpoint {
   recindxs : Array[Int32]
@@ -447,6 +553,27 @@ pub(all) enum OrVar[A] {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct Oracle {
+  var_opacity : @sorted_map.SortedMap[String, OracleLevel]
+  cst_opacity : @sorted_map.SortedMap[KerName, OracleLevel]
+  prj_opacity : @sorted_map.SortedMap[ProjRepr, OracleLevel]
+  var_trstate : Pred[String]
+  cst_trstate : Pred[KerName]
+  prj_trstate : Pred[ProjRepr]
+}
+pub fn Oracle::get_strategy(Self, Evaluable) -> OracleLevel
+pub fn Oracle::get_transp_state(Self) -> TransparentState
+pub fn Oracle::oracle_order(Self, Bool, Evaluable?, Evaluable?) -> Bool
+pub fn Oracle::set_strategy(Self, Evaluable, OracleLevel) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OracleLevel {
+  Expand
+  Level(Int32)
+  Opaque
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) struct PConstraints {
   elims : @sorted_set.SortedSet[ElimConstraint]
   univs : @sorted_set.SortedSet[UnivConstraint]
@@ -455,6 +582,18 @@ pub fn PConstraints::add_univ(Self, UnivConstraint) -> Self
 pub fn PConstraints::is_empty(Self) -> Bool
 pub fn PConstraints::of_univs(@sorted_set.SortedSet[UnivConstraint]) -> Self
 pub fn PConstraints::union(Self, Self) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Pred[A] {
+  Finite(@sorted_set.SortedSet[A])
+  Cofinite(@sorted_set.SortedSet[A])
+}
+pub fn[A : Compare] Pred::add(Self[A], A) -> Self[A]
+pub fn[A : Compare] Pred::empty() -> Self[A]
+pub fn[A : Compare] Pred::full() -> Self[A]
+pub fn[A] Pred::is_empty(Self[A]) -> Bool
+pub fn[A : Compare] Pred::mem(Self[A], A) -> Bool
+pub fn[A : Compare] Pred::remove(Self[A], A) -> Self[A]
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) struct ProjRepr {
@@ -550,6 +689,27 @@ pub(all) enum Relevance {
 pub fn Relevance::is_relevant(Self) -> Bool
 pub fn Relevance::subst_fn(Self, (QVar) -> Quality) -> Self
 
+#derive(Eq, @debug.Debug)
+pub(all) enum Rtree[A] {
+  RVar(Int32, Int32)
+  RNode(A, Array[Array[Rtree[A]]])
+  RRec(Int32, Array[Rtree[A]])
+}
+pub fn[A] Rtree::dest_head(Self[A]) -> A raise RtreeError
+pub fn[A] Rtree::dest_node(Self[A]) -> (A, Array[Array[Self[A]]]) raise RtreeError
+pub fn[A] Rtree::dest_var(Self[A]) -> (Int32, Int32) raise RtreeError
+pub fn[A] Rtree::equal((A, A) -> Bool, Self[A], Self[A]) -> Bool
+pub fn[A] Rtree::expand(Self[A]) -> Self[A]
+pub fn[A] Rtree::incl((A, A) -> Bool, (A, A) -> A?, A, Self[A], Self[A]) -> Bool
+pub fn[A] Rtree::inter((A, A) -> Bool, (A, A) -> A?, A, Self[A], Self[A]) -> Self[A]
+pub fn[A] Rtree::is_infinite((A, A) -> Bool, Self[A]) -> Bool
+pub fn[A] Rtree::is_node(Self[A]) -> Bool
+pub fn[A] Rtree::lift(Self[A], Int32) -> Self[A]
+pub fn[A, B] Rtree::map(Self[A], (A) -> B) -> Self[B]
+pub fn[A] Rtree::mk_node(A, Array[Array[Self[A]]]) -> Self[A]
+pub fn[A] Rtree::mk_rec(Array[Self[A]]) -> Array[Self[A]] raise RtreeError
+pub fn[A] Rtree::mk_rec_calls(Int32) -> Array[Self[A]]
+
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum Sort {
   SProp
@@ -594,6 +754,17 @@ pub enum Subs[A] {
   Nil(Int32, Int32)
   Cons(Int32, Tree[A], Subs[A])
 }
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TransparentState {
+  tr_var : Pred[String]
+  tr_cst : Pred[KerName]
+  tr_prj : Pred[ProjRepr]
+}
+pub fn TransparentState::is_empty(Self) -> Bool
+pub fn TransparentState::is_transparent_constant(Self, KerName) -> Bool
+pub fn TransparentState::is_transparent_projection(Self, ProjRepr) -> Bool
+pub fn TransparentState::is_transparent_variable(Self, String) -> Bool
 
 #derive(@debug.Debug)
 type Tree[A]

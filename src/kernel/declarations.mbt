@@ -1,0 +1,304 @@
+// Port of kernel/declarations.mli (constants, inductives, rewrite rules).
+// Module declarations are in mod_declarations.mbt.
+
+///|
+/// Declarations.template_universes
+#derive(Eq, Debug)
+pub(all) struct TemplateUniverses {
+  template_param_arguments : Array[Sort?]
+  template_concl : Sort
+  template_context : AbstractContext
+  template_defaults : Instance
+}
+
+///|
+/// Opaqueproof.opaque: the body of an opaque constant, possibly not loaded.
+#derive(Debug)
+pub(all) struct OpaqueProof {
+  mut body : Constr?
+  mut private_univs : (@sorted_set.SortedSet[Level], @sorted_set.SortedSet[UnivConstraint])
+}
+
+///|
+pub impl Eq for OpaqueProof with equal(a, b) {
+  physical_equal(a, b)
+}
+
+///|
+/// Declarations.constant_def
+#derive(Eq, Debug)
+pub(all) enum ConstantDef {
+  Undef(Int?)
+  Def(Constr)
+  OpaqueDef(OpaqueProof)
+  Primitive(CPrimitive)
+  /// Symbol(unfold_fix)
+  Symbol(Bool)
+}
+
+///|
+/// Declarations.universes
+#derive(Eq, Debug)
+pub(all) enum Universes {
+  Monomorphic
+  Polymorphic(AbstractContext)
+}
+
+///|
+/// Declarations.typing_flags
+#derive(Eq, Debug)
+pub(all) struct TypingFlags {
+  check_guarded : Bool
+  check_positive : Bool
+  check_universes : Bool
+  check_eliminations : Bool
+  conv_oracle : Oracle
+  share_reduction : Bool
+  unfold_dep_heuristic : Bool
+  unfold_height_heuristic : Bool
+  enable_VM : Bool
+  enable_native_compiler : Bool
+  indices_matter : Bool
+  impredicative_set : Bool
+  sprop_allowed : Bool
+  allow_uip : Bool
+}
+
+///|
+/// Declareops.safe_flags
+pub fn safe_flags(oracle : Oracle) -> TypingFlags {
+  {
+    check_guarded: true,
+    check_positive: true,
+    check_universes: true,
+    check_eliminations: true,
+    conv_oracle: oracle,
+    share_reduction: true,
+    unfold_dep_heuristic: false,
+    unfold_height_heuristic: false,
+    enable_VM: true,
+    enable_native_compiler: true,
+    indices_matter: true,
+    impredicative_set: false,
+    sprop_allowed: true,
+    allow_uip: false,
+  }
+}
+
+///|
+/// Declarations.constant_body
+#derive(Eq, Debug)
+pub(all) struct ConstantBody {
+  const_hyps : NamedContext
+  const_univ_hyps : Instance
+  const_aliasing : KerName?
+  const_body : ConstantDef
+  const_type : Constr
+  const_relevance : Relevance
+  const_universes : Universes
+  const_inline_code : Bool
+  const_typing_flags : TypingFlags
+  const_def_height : Int?
+}
+
+///|
+/// Declarations.recarg_type
+#derive(Eq, Compare, Debug)
+pub(all) enum RecargType {
+  RecArgInd(Inductive)
+  RecArgPrim(KerName)
+}
+
+///|
+/// Declarations.recarg
+#derive(Eq, Compare, Debug)
+pub(all) enum Recarg {
+  Norec
+  Mrec(RecargType)
+}
+
+///|
+pub type WfPaths = Rtree[Recarg]
+
+///|
+/// Declarations.has_eta
+#derive(Eq, Debug)
+pub(all) enum HasEta {
+  AlwaysEta
+  MaybeEta
+  NoEta
+}
+
+///|
+/// Declarations.record_info
+#derive(Eq, Debug)
+pub(all) enum RecordInfo {
+  NotRecord
+  FakeRecord
+  PrimRecord(
+    id~ : String,
+    projections~ : Array[String],
+    relevances~ : Array[Relevance],
+    tys~ : Array[Constr],
+    has_eta~ : HasEta
+  )
+}
+
+///|
+/// Declarations.squash_info
+#derive(Eq, Debug)
+pub(all) enum SquashInfo {
+  AlwaysSquashed
+  SometimesSquashed(@sorted_set.SortedSet[Quality])
+}
+
+///|
+/// Declarations.one_inductive_body
+#derive(Eq, Debug)
+pub(all) struct OneInductiveBody {
+  mind_typename : String
+  mind_arity_ctxt : RelContext
+  mind_sort : Sort
+  mind_user_arity : Constr
+  mind_record : RecordInfo
+  mind_consnames : Array[String]
+  mind_user_lc : Array[Constr]
+  mind_nrealargs : Int
+  mind_nrealdecls : Int
+  mind_squashed : SquashInfo?
+  mind_nf_lc : Array[(RelContext, Constr)]
+  mind_consnrealargs : Array[Int]
+  mind_consnrealdecls : Array[Int]
+  mind_recargs : WfPaths
+  mind_automaton : Automaton[Recarg]
+  mind_relevance : Relevance
+  mind_relies_on_indices_not_mattering : Bool
+  mind_nb_constant : Int
+  mind_nb_args : Int
+}
+
+///|
+/// Declarations.recursivity_kind
+#derive(Eq, Debug)
+pub(all) enum RecursivityKind {
+  Finite
+  CoFinite
+  BiFinite
+}
+
+///|
+/// Declarations.mutual_inductive_body
+#derive(Eq, Debug)
+pub(all) struct MutualInductiveBody {
+  mind_aliasing : KerName?
+  mind_packets : Array[OneInductiveBody]
+  mind_finite : RecursivityKind
+  mind_hyps : NamedContext
+  mind_univ_hyps : Instance
+  mind_nparams : Int
+  mind_nparams_rec : Int
+  mind_params_ctxt : RelContext
+  mind_universes : Universes
+  mind_template : TemplateUniverses?
+  mind_variance : Array[Variance]?
+  mind_sec_variance : Array[Variance]?
+  mind_private : Bool?
+  mind_typing_flags : TypingFlags
+}
+
+///|
+/// Declarations.mind_specif
+pub type MindSpecif = (MutualInductiveBody, OneInductiveBody)
+
+///|
+// ------------------------------------------------------------------------
+// Rewrite rules
+// ------------------------------------------------------------------------
+
+///|
+/// Sorts.Quality.pattern
+#derive(Eq, Debug)
+pub(all) enum QualityPattern {
+  PQVar(Int?)
+  PQConstant(QConst)
+  PQGlobal(QGlobal)
+}
+
+///|
+/// UVars.Instance.mask
+#derive(Eq, Debug)
+pub(all) struct InstanceMask {
+  quals : Array[QualityPattern]
+  univs : Array[Int?]
+}
+
+///|
+/// Sorts.pattern
+#derive(Eq, Debug)
+pub(all) enum SortPattern {
+  PSProp
+  PSSProp
+  PSSet
+  PSType(Int?)
+  PSGlobal(QGlobal, Int?)
+  PSQSort(Int?, Int?)
+}
+
+///|
+/// Declarations.head_pattern
+#derive(Eq, Debug)
+pub(all) enum HeadPattern {
+  PHRel(Int)
+  PHSort(SortPattern)
+  PHSymbol(KerName, InstanceMask)
+  PHInd(Inductive, InstanceMask)
+  PHConstr(Constructor, InstanceMask)
+  PHInt(Int64)
+  PHFloat(Double)
+  PHString(Bytes)
+  PHLambda(Array[PatternArgument], HeadElimination)
+  PHProd(Array[PatternArgument], PatternArgument)
+}
+
+///|
+/// Declarations.pattern_elimination
+#derive(Eq, Debug)
+pub(all) enum PatternElimination {
+  PEApp(Array[PatternArgument])
+  PECase(Inductive, PatternArgument, Array[PatternArgument])
+  PEProj(ProjRepr)
+}
+
+///|
+#derive(Eq, Debug)
+pub(all) struct HeadElimination {
+  head : HeadPattern
+  elims : Array[PatternElimination]
+}
+
+///|
+/// Declarations.pattern_argument
+#derive(Eq, Debug)
+pub(all) enum PatternArgument {
+  EHole(Int)
+  EHoleIgnored
+  ERigid(HeadElimination)
+}
+
+///|
+/// Declarations.machine_rewrite_rule
+#derive(Eq, Debug)
+pub(all) struct MachineRewriteRule {
+  nvars : (Int, Int, Int)
+  auctx : AbstractContext
+  lhs_pat : (InstanceMask, Array[PatternElimination])
+  rhs : Constr
+  test_ : (NamedContext, Constr, Constr)
+}
+
+///|
+/// Declarations.rewrite_rules_body
+#derive(Eq, Debug)
+pub(all) struct RewriteRulesBody {
+  rewrules_rules : Array[(KerName, MachineRewriteRule)]
+}

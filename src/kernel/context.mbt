@@ -261,3 +261,52 @@ pub fn prod_applist_decls(n : Int, t : Constr, args : Array[Constr]) -> Constr {
   }
   substl(subst, t)
 }
+
+///|
+/// Context.Named.Declaration.t
+#derive(Eq, Debug)
+pub(all) enum NamedDecl {
+  NLocalAssum(String, Relevance, Constr)
+  NLocalDef(String, Relevance, Constr, Constr)
+}
+
+///|
+pub fn NamedDecl::id(self : NamedDecl) -> String {
+  match self {
+    NLocalAssum(id, _, _) | NLocalDef(id, _, _, _) => id
+  }
+}
+
+///|
+pub fn NamedDecl::relevance(self : NamedDecl) -> Relevance {
+  match self {
+    NLocalAssum(_, r, _) | NLocalDef(_, r, _, _) => r
+  }
+}
+
+///|
+pub fn NamedDecl::get_type(self : NamedDecl) -> Constr {
+  match self {
+    NLocalAssum(_, _, t) | NLocalDef(_, _, _, t) => t
+  }
+}
+
+///|
+pub fn NamedDecl::get_value(self : NamedDecl) -> Constr? {
+  match self {
+    NLocalAssum(_, _, _) => None
+    NLocalDef(_, _, b, _) => Some(b)
+  }
+}
+
+///|
+pub fn NamedDecl::map(self : NamedDecl, f : (Constr) -> Constr) -> NamedDecl {
+  match self {
+    NLocalAssum(id, r, t) => NLocalAssum(id, r, f(t))
+    NLocalDef(id, r, b, t) => NLocalDef(id, r, f(b), f(t))
+  }
+}
+
+///|
+/// Context.Named.t: most recent declaration first.
+pub type NamedContext = @list.List[NamedDecl]
