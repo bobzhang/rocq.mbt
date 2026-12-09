@@ -1053,7 +1053,12 @@ fn cint_dnp_in_patargs(
     cint_count(is_status_implicit, imps),
     tags,
   )
-  let res = []
+  // OCaml's [aux] builds [in_pat_sc ... p :: aux ...], evaluating the
+  // recursive call first: the shape is decided left to right (so the
+  // [assert false] fires before any subpattern is internalised), then the
+  // subpatterns are internalised right to left.
+  // [None] is [default].
+  let todo : Array[(Subscopes, CasesPatternExpr)?] = []
   let mut imps = imps
   let mut subscopes = subscopes
   let mut tags = tags
@@ -1061,18 +1066,18 @@ fn cint_dnp_in_patargs(
   while true {
     match (imps, subscopes, tags, pats) {
       (_, _, More(true, tail=tags2), More(p, tail=pats2)) if has_letin => {
-        res.push(cint_dnp_in_pat_sc(ctx, scopes, @list.List([]), p))
+        todo.push(Some((@list.List([]), p)))
         tags = tags2
         pats = pats2
       }
       (_, _, More(true, tail=tags2), _) => {
-        res.push(default)
+        todo.push(None)
         tags = tags2
       }
       (More(imp, tail=imps2), More(_, tail=subscopes2), More(false, tail=tags2), _) if is_status_implicit(
           imp,
         ) => {
-        res.push(default)
+        todo.push(None)
         imps = imps2
         subscopes = subscopes2
         tags = tags2
@@ -1083,7 +1088,7 @@ fn cint_dnp_in_patargs(
         More(false, tail=tags2),
         More(p, tail=pats2),
       ) => {
-        res.push(cint_dnp_in_pat_sc(ctx, scopes, sc, p))
+        todo.push(Some((sc, p)))
         imps = imps2
         subscopes = subscopes2
         tags = tags2
@@ -1091,6 +1096,13 @@ fn cint_dnp_in_patargs(
       }
       (_, _, Empty, Empty) => break
       _ => abort("Constrintern.in_patargs: assert")
+    }
+  }
+  let res = Array::make(todo.length(), default)
+  for i = todo.length() - 1; i >= 0; i = i - 1 {
+    match todo[i] {
+      None => ()
+      Some((sc, p)) => res[i] = cint_dnp_in_pat_sc(ctx, scopes, sc, p)
     }
   }
   ntnpats_with_letin.concat(@list.List(res))

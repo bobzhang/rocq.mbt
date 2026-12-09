@@ -1102,7 +1102,8 @@ fn cint_h_fix(
     let (env2, bl) = bl.fold(init=(env, @list.List([])), (acc, b) => cint_intern_local_binder(
       self, genv, acc, lvar, b,
     ))
-    let bl = bl.rev().map(cint_glob_local_binder_of_extended)
+    // [List.rev_map]: converts from the head (the last binder) first.
+    let bl = bl.map(cint_glob_local_binder_of_extended).rev()
     let n : Int? = match recarg {
       None => None
       Some(recarg) => {
