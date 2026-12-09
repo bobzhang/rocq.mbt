@@ -1,7 +1,12 @@
 // Port of kernel/reduction.ml: special-purpose reduction functions.
 
 ///|
-fn whd_with(flags : Reds, evars : EvarHandler?, env : Env, t : Constr) -> Constr {
+fn whd_with(
+  flags : Reds,
+  evars : EvarHandler?,
+  env : Env,
+  t : Constr,
+) -> Constr {
   let infos = match evars {
     Some(e) => create_clos_infos(evars=e, flags, env)
     None => create_clos_infos(flags, env)
@@ -42,7 +47,11 @@ pub fn Env::whd_all(self : Env, evars? : EvarHandler, t : Constr) -> Constr {
 
 ///|
 /// Reduction.whd_allnolet: like [whd_all] but without zeta at the head.
-pub fn Env::whd_allnolet(self : Env, evars? : EvarHandler, t : Constr) -> Constr {
+pub fn Env::whd_allnolet(
+  self : Env,
+  evars? : EvarHandler,
+  t : Constr,
+) -> Constr {
   match t {
     Sort(_)
     | Meta(_)
@@ -100,7 +109,7 @@ pub fn beta_app(c : Constr, a : Constr) -> Constr {
 ///|
 /// Term.lambda_appvect_decls (Reduction.betazeta_appvect): apply [n]
 /// lambdas/lets of [c] to [v].
-pub fn betazeta_appvect(n : Int, c : Constr, v : Array[Constr]) -> Constr {
+pub fn betazeta_appvect(n : Int32, c : Constr, v : Array[Constr]) -> Constr {
   let mut subst : @list.List[Constr] = @list.List([])
   let mut t = c
   let mut n = n
@@ -164,7 +173,7 @@ pub fn Env::hnf_prod_applist(
 pub fn Env::hnf_prod_applist_decls(
   self : Env,
   evars? : EvarHandler,
-  n : Int,
+  n : Int32,
   c : Constr,
   l : Array[Constr],
 ) -> Constr {
@@ -329,7 +338,7 @@ pub fn Env::whd_decompose_lambda_decls(
 pub fn Env::whd_decompose_lambda_n_assum(
   self : Env,
   evars? : EvarHandler,
-  n : Int,
+  n : Int32,
   c : Constr,
 ) -> (RelContext, Constr) {
   let mut env = self
@@ -383,7 +392,12 @@ pub fn Env::dest_arity(
 
 ///|
 pub fn Env::is_arity(self : Env, evars? : EvarHandler, c : Constr) -> Bool {
-  try { ignore(self.dest_arity(evars?, c)); true } catch { _ => false }
+  try {
+    ignore(self.dest_arity(evars?, c))
+    true
+  } catch {
+    _ => false
+  }
 }
 
 ///|

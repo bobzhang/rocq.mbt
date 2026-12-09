@@ -32,7 +32,7 @@ fn primred_check_same_inds(
 }
 
 ///|
-fn primred_cstr(ind : Inductive, idx : Int) -> Constructor {
+fn primred_cstr(ind : Inductive, idx : Int32) -> Constructor {
   { ind, idx, }
 }
 
@@ -255,9 +255,9 @@ pub(all) struct NativeEntries[E] {
   get_int : (E) -> Int64?
   get_float : (E) -> Double?
   get_string : (E) -> Bytes?
-  get_parray : (E) -> (Int, Parray[E])?
-  trivial_lift : (Int) -> Bool
-  lift : (Int, E) -> E
+  get_parray : (E) -> (Int32, Parray[E])?
+  trivial_lift : (Int32) -> Bool
+  lift : (Int32, E) -> E
   mk_int : (Env, Int64) -> E
   mk_float : (Env, Double) -> E
   mk_string : (Env, Bytes) -> E
@@ -290,7 +290,7 @@ pub(all) struct NativeEntries[E] {
 priv suberror PrimredNativeDestKO
 
 ///|
-fn[E] primred_arg(args : Array[E], i : Int) -> E raise PrimredNativeDestKO {
+fn[E] primred_arg(args : Array[E], i : Int32) -> E raise PrimredNativeDestKO {
   if i < args.length() {
     args[i]
   } else {
@@ -302,7 +302,7 @@ fn[E] primred_arg(args : Array[E], i : Int) -> E raise PrimredNativeDestKO {
 fn[E] primred_get_int(
   entries : NativeEntries[E],
   args : Array[E],
-  i : Int,
+  i : Int32,
 ) -> Int64 raise PrimredNativeDestKO {
   match (entries.get_int)(primred_arg(args, i)) {
     Some(x) => x
@@ -314,7 +314,7 @@ fn[E] primred_get_int(
 fn[E] primred_get_float(
   entries : NativeEntries[E],
   args : Array[E],
-  i : Int,
+  i : Int32,
 ) -> Double raise PrimredNativeDestKO {
   match (entries.get_float)(primred_arg(args, i)) {
     Some(x) => x
@@ -326,7 +326,7 @@ fn[E] primred_get_float(
 fn[E] primred_get_string(
   entries : NativeEntries[E],
   args : Array[E],
-  i : Int,
+  i : Int32,
 ) -> Bytes raise PrimredNativeDestKO {
   match (entries.get_string)(primred_arg(args, i)) {
     Some(x) => x
@@ -338,8 +338,8 @@ fn[E] primred_get_string(
 fn[E] primred_get_parray(
   entries : NativeEntries[E],
   args : Array[E],
-  i : Int,
-) -> (Int, Parray[E]) raise PrimredNativeDestKO {
+  i : Int32,
+) -> (Int32, Parray[E]) raise PrimredNativeDestKO {
   match (entries.get_parray)(primred_arg(args, i)) {
     Some(x) => x
     None => raise PrimredNativeDestKO
@@ -382,7 +382,7 @@ fn[E] primred_red_prim_aux(
     (e.mk_bool)(env, b)
   }
 
-  fn mk_cmp(c : Int) {
+  fn mk_cmp(c : Int32) {
     if c < 0 {
       (e.mk_lt)(env)
     } else if c == 0 {

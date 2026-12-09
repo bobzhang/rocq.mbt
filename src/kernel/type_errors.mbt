@@ -5,11 +5,15 @@
 ///|
 /// Type_errors.fix_guard_error
 pub(all) enum FixGuardError {
-  NotEnoughAbstractionInFixBody(Int)
+  NotEnoughAbstractionInFixBody(Int32)
   RecCallInFixBinderType
   RecursionNotOnInductiveType(Constr)
-  RecursionOnIllegalTerm(Int, (Env, Constr), () -> (Array[Int], Array[Int]))
-  NotEnoughArgumentsForFixCall(Int)
+  RecursionOnIllegalTerm(
+    Int32,
+    (Env, Constr),
+    () -> (Array[Int32], Array[Int32]),
+  )
+  NotEnoughArgumentsForFixCall(Int32)
   FixpointOnNonEliminable(Sort, Sort)
 }
 
@@ -40,7 +44,7 @@ pub(all) enum GuardError {
 ///|
 /// Type_errors.type_error
 pub(all) enum TypeErrorKind {
-  UnboundRel(Int)
+  UnboundRel(Int32)
   UnboundVar(String)
   NotAType(Judgment)
   BadAssumption(Judgment)
@@ -49,17 +53,17 @@ pub(all) enum TypeErrorKind {
   CaseNotInductive(Judgment)
   CaseOnPrivateInd(Inductive)
   WrongCaseInfo(Inductive, Instance, CaseInfo)
-  NumberBranches(Judgment, Int)
+  NumberBranches(Judgment, Int32)
   IllFormedCaseParams
   IllFormedBranch(Constr, Constructor, Instance, Constr, Constr)
   BadProjType(Judgment, Projection)
   Generalization((Name, Constr), Judgment)
   ActualType(Judgment, Constr)
   IncorrectPrimitive(OpOrType, Constr, Constr)
-  CantApplyBadType((Int, Constr, Constr), Judgment, Array[Judgment])
+  CantApplyBadType((Int32, Constr, Constr), Judgment, Array[Judgment])
   CantApplyNonFunctional(Judgment, Array[Judgment])
-  IllFormedRecBody(GuardError, Array[BinderAnnot], Int, Env, Array[Judgment])
-  IllTypedRecBody(Int, Array[BinderAnnot], Array[Judgment], Array[Constr])
+  IllFormedRecBody(GuardError, Array[BinderAnnot], Int32, Env, Array[Judgment])
+  IllTypedRecBody(Int32, Array[BinderAnnot], Array[Judgment], Array[Constr])
   UnsatisfiedUnivConstraints(@sorted_set.SortedSet[UnivConstraint])
   UnsatisfiedPConstraints(PConstraints)
   UndeclaredQualities(Array[Quality])
@@ -72,7 +76,7 @@ pub(all) enum TypeErrorKind {
   UndeclaredUsedVariables(Array[String], Array[String], Array[String]) // declared, type, inferred
   IllFormedConstant(KerName, KerName)
   IllFormedInductive(KerName, KerName)
-  TooLargeArrayLiteral(Int)
+  TooLargeArrayLiteral(Int32)
 }
 
 ///|
@@ -86,8 +90,8 @@ pub suberror TypeError {
 pub(all) enum InductiveErrorKind {
   NonPos(Constr, Constr)
   NotEnoughArgs(Constr, Constr)
-  NotConstructor(String, Constr, Constr, Int, Int)
-  NonPar(Constr, Int, Constr, Constr)
+  NotConstructor(String, Constr, Constr, Int32, Int32)
+  NonPar(Constr, Int32, Constr, Constr)
   SameNamesTypes(String)
   SameNamesConstructors(String)
   SameNamesOverlap(Array[String])
@@ -103,7 +107,7 @@ pub suberror InductiveError {
 }
 
 ///|
-pub fn error_unbound_rel(env : Env, n : Int) -> Unit raise TypeError {
+pub fn error_unbound_rel(env : Env, n : Int32) -> Unit raise TypeError {
   raise TypeError(env, UnboundRel(n))
 }
 
@@ -123,7 +127,11 @@ pub fn error_assumption(env : Env, j : Judgment) -> Unit raise TypeError {
 }
 
 ///|
-pub fn error_actual_type(env : Env, j : Judgment, expty : Constr) -> Unit raise TypeError {
+pub fn error_actual_type(
+  env : Env,
+  j : Judgment,
+  expty : Constr,
+) -> Unit raise TypeError {
   raise TypeError(env, ActualType(j, expty))
 }
 
@@ -139,7 +147,7 @@ pub fn error_cant_apply_not_functional(
 ///|
 pub fn error_cant_apply_bad_type(
   env : Env,
-  t : (Int, Constr, Constr),
+  t : (Int32, Constr, Constr),
   rator : Judgment,
   randl : Array[Judgment],
 ) -> Unit raise TypeError {
@@ -151,7 +159,7 @@ pub fn error_ill_formed_rec_body(
   env : Env,
   why : GuardError,
   lna : Array[BinderAnnot],
-  i : Int,
+  i : Int32,
   fixenv : Env,
   vdefj : Array[Judgment],
 ) -> Unit raise TypeError {
@@ -161,7 +169,7 @@ pub fn error_ill_formed_rec_body(
 ///|
 pub fn error_ill_typed_rec_body(
   env : Env,
-  i : Int,
+  i : Int32,
   lna : Array[BinderAnnot],
   vdefj : Array[Judgment],
   vargs : Array[Constr],

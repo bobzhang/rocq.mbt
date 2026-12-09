@@ -55,7 +55,7 @@ fn el_stack(el : Lift, stk : Stack) -> Lift {
 
 ///|
 fn compare_stack_shape(stk1 : Stack, stk2 : Stack) -> Bool {
-  fn compare_rec(bal : Int, stk1 : Stack, stk2 : Stack) -> Bool {
+  fn compare_rec(bal : Int32, stk1 : Stack, stk2 : Stack) -> Bool {
     match (stk1, stk2) {
       (Empty, Empty) => bal == 0
       (More(Zupdate(_) | Zshift(_), tail=s1), _) => compare_rec(bal, s1, stk2)
@@ -64,8 +64,10 @@ fn compare_stack_shape(stk1 : Stack, stk2 : Stack) -> Bool {
       (_, More(Zapp(l2), tail=s2)) => compare_rec(bal - l2.length(), stk1, s2)
       (More(Zproj(_, _), tail=s1), More(Zproj(_, _), tail=s2)) =>
         bal == 0 && compare_rec(0, s1, s2)
-      (More(ZcaseT(_, _, _, _, _, _), tail=s1), More(ZcaseT(_, _, _, _, _, _), tail=s2)) =>
-        bal == 0 && compare_rec(0, s1, s2)
+      (
+        More(ZcaseT(_, _, _, _, _, _), tail=s1),
+        More(ZcaseT(_, _, _, _, _, _), tail=s2),
+      ) => bal == 0 && compare_rec(0, s1, s2)
       (More(Zfix(_, a1), tail=s1), More(Zfix(_, a2), tail=s2)) =>
         bal == 0 && compare_rec(0, a1, a2) && compare_rec(0, s1, s2)
       (
@@ -95,13 +97,13 @@ priv enum LftStackElt {
     Array[Constr],
     CaseReturn,
     Array[CaseBranch],
-    USubs
+    USubs,
   )
   Zlprimitive(
     CPrimitive,
     (KerName, Instance),
     @list.List[(Lift, FConstr)],
-    @list.List[(ArgKind, (Lift, FConstr))]
+    @list.List[(ArgKind, (Lift, FConstr))],
   )
 }
 
@@ -168,7 +170,10 @@ priv struct ConvTab[S, E] {
 }
 
 ///|
-fn[S, E] fail_check(infos : ConvTab[S, E], r : Result[S, E?]) -> S raise NotConvertible {
+fn[S, E] fail_check(
+  infos : ConvTab[S, E],
+  r : Result[S, E?],
+) -> S raise NotConvertible {
   match r {
     Ok(s) => s
     Err(None) => raise NotConvertible
@@ -180,8 +185,11 @@ fn[S, E] fail_check(infos : ConvTab[S, E], r : Result[S, E?]) -> S raise NotConv
 }
 
 ///|
-fn[S, E] push_relevance_c(infos : ConvTab[S, E], x : BinderAnnot) -> ConvTab[S, E] {
-  { ..infos, cnv_inf: infos.cnv_inf.push_relevance(x) }
+fn[S, E] push_relevance_c(
+  infos : ConvTab[S, E],
+  x : BinderAnnot,
+) -> ConvTab[S, E] {
+  { ..infos, cnv_inf: infos.cnv_inf.push_relevance(x), }
 }
 
 ///|
@@ -189,7 +197,7 @@ fn[S, E] push_relevances_c(
   infos : ConvTab[S, E],
   nas : Array[BinderAnnot],
 ) -> ConvTab[S, E] {
-  { ..infos, cnv_inf: infos.cnv_inf.push_relevances(nas) }
+  { ..infos, cnv_inf: infos.cnv_inf.push_relevances(nas), }
 }
 
 ///|
@@ -213,8 +221,8 @@ pub fn get_cumulativity_constraints(
 ///|
 pub fn inductive_cumulativity_arguments(
   mind : MutualInductiveBody,
-  ind : Int,
-) -> Int {
+  ind : Int32,
+) -> Int32 {
   mind.mind_nparams + mind.mind_packets[ind].mind_nrealargs
 }
 
@@ -223,8 +231,8 @@ fn[S, E] convert_inductives(
   infos : ConvTab[S, E],
   cv_pb : ConvPb,
   mind : MutualInductiveBody,
-  ind : Int,
-  nargs : Int,
+  ind : Int32,
+  nargs : Int32,
   u1 : Instance,
   u2 : Instance,
   s : S,
@@ -249,9 +257,9 @@ fn[S, E] convert_inductives(
 ///|
 pub fn constructor_cumulativity_arguments(
   mind : MutualInductiveBody,
-  ind : Int,
-  ctor : Int,
-) -> Int {
+  ind : Int32,
+  ctor : Int32,
+) -> Int32 {
   mind.mind_nparams + mind.mind_packets[ind].mind_consnrealargs[ctor - 1]
 }
 
@@ -259,9 +267,9 @@ pub fn constructor_cumulativity_arguments(
 fn[S, E] convert_constructors(
   infos : ConvTab[S, E],
   mind : MutualInductiveBody,
-  ind : Int,
-  cns : Int,
-  nargs : Int,
+  ind : Int32,
+  cns : Int32,
+  nargs : Int32,
   u1 : Instance,
   u2 : Instance,
   s : S,
@@ -289,7 +297,7 @@ fn[S, E] convert_constructors(
 ///|
 fn[S, E] conv_table_key(
   infos : ConvTab[S, E],
-  nargs : Int,
+  nargs : Int32,
   k1 : TableKey,
   k2 : TableKey,
   cuniv : S,
@@ -315,7 +323,7 @@ fn[S, E] conv_table_key(
 }
 
 ///|
-fn same_args_size(sk1 : Stack, sk2 : Stack) -> Int raise NotConvertible {
+fn same_args_size(sk1 : Stack, sk2 : Stack) -> Int32 raise NotConvertible {
   let n = stack_args_size(sk1)
   if n == stack_args_size(sk2) {
     n
@@ -398,8 +406,10 @@ fn eq_universes(e1 : USubs, e2 : USubs, u1 : Instance, u2 : Instance) -> Bool {
 
 ///|
 fn eq_usubs_fast(e1 : USubs, e2 : USubs) -> Bool {
-  (physical_equal(e1.subs, e2.subs) ||
-  (is_subs_id(e1.subs) && is_subs_id(e2.subs))) &&
+  (
+    physical_equal(e1.subs, e2.subs) ||
+    (is_subs_id(e1.subs) && is_subs_id(e2.subs))
+  ) &&
   (physical_equal(e1.univs, e2.univs) || e1.univs == e2.univs)
 }
 
@@ -444,7 +454,8 @@ fn compare_under(e1 : USubs, c1 : Constr, e2 : USubs, c2 : Constr) -> Bool {
     (Float(f1), Float(f2)) => float64_equal(f1, f2)
     (String(s1), String(s2)) => s1 == s2
     (Sort(s1), Sort(s2)) => usubst_sort(e1, s1) == usubst_sort(e2, s2)
-    (Prod(_, t1, c1), Prod(_, t2, c2)) | (Lambda(_, t1, c1), Lambda(_, t2, c2)) =>
+    (Prod(_, t1, c1), Prod(_, t2, c2))
+    | (Lambda(_, t1, c1), Lambda(_, t2, c2)) =>
       compare_under(e1, t1, e2, t2) &&
       compare_under(usubs_lift(e1), c1, usubs_lift(e2), c2)
     (LetIn(_, b1, _, c1), LetIn(_, b2, _, c2)) =>
@@ -454,7 +465,8 @@ fn compare_under(e1 : USubs, c1 : Constr, e2 : USubs, c2 : Constr) -> Bool {
       l1.length() == l2.length() &&
       compare_under(e1, c1, e2, c2) &&
       compare_under_array(e1, l1, e2, l2)
-    (Proj(p1, _, c1), Proj(p2, _, c2)) => p1 == p2 && compare_under(e1, c1, e2, c2)
+    (Proj(p1, _, c1), Proj(p2, _, c2)) =>
+      p1 == p2 && compare_under(e1, c1, e2, c2)
     (Evar(_, _), Evar(_, _)) => false
     (Const(c1, u1), Const(c2, u2)) => c1 == c2 && eq_universes(e1, e2, u1, u2)
     (Ind(c1, u1), Ind(c2, u2)) => c1 == c2 && eq_universes(e1, e2, u1, u2)
@@ -478,7 +490,12 @@ fn compare_under(e1 : USubs, c1 : Constr, e2 : USubs, c2 : Constr) -> Bool {
         let m1 = b1.names.length()
         let m2 = b2.names.length()
         m1 == m2 &&
-        compare_under(usubs_liftn(m1, e1), b1.body, usubs_liftn(m2, e2), b2.body)
+        compare_under(
+          usubs_liftn(m1, e1),
+          b1.body,
+          usubs_liftn(m2, e2),
+          b2.body,
+        )
       })
     }
     (Fix(f1), Fix(f2)) => {
@@ -513,11 +530,17 @@ fn compare_under(e1 : USubs, c1 : Constr, e2 : USubs, c2 : Constr) -> Bool {
 }
 
 ///|
-fn fast_test(lft1 : Lift, term1 : FConstr, lft2 : Lift, term2 : FConstr) -> Bool {
+fn fast_test(
+  lft1 : Lift,
+  term1 : FConstr,
+  lft2 : Lift,
+  term2 : FConstr,
+) -> Bool {
   match (term1.term, term2.term) {
     (FLIFT(i, term1), FLIFT(_, _) | FCLOS(_, _)) =>
       fast_test(el_shft(i, lft1), term1, lft2, term2)
-    (FCLOS(_, _), FLIFT(j, term2)) => fast_test(lft1, term1, el_shft(j, lft2), term2)
+    (FCLOS(_, _), FLIFT(j, term2)) =>
+      fast_test(lft1, term1, el_shft(j, lft2), term2)
     (FCLOS(c1, e1), FCLOS(c2, e2)) =>
       eq_lift(lft1, lft2) && compare_under(e1, c1, e2, c2)
     _ => false
@@ -532,7 +555,7 @@ fn assert_reduced_constructor(s : Stack) -> Unit {
 }
 
 ///|
-fn rel_relevance(infos : ClosInfos, n : Int) -> Relevance {
+fn rel_relevance(infos : ClosInfos, n : Int32) -> Relevance {
   match infos.i_relevances.nth(n - 1) {
     Some(r) => r
     None => abort("conversion: unbound relevance")
@@ -554,7 +577,9 @@ fn[S, E] ccnv(
   if fast_test(lft1, term1, lft2, term2) {
     cuniv
   } else {
-    eqappr(cv_pb, l2r, infos, lft1, term1, empty_stack, lft2, term2, empty_stack, cuniv)
+    eqappr(
+      cv_pb, l2r, infos, lft1, term1, empty_stack, lft2, term2, empty_stack, cuniv,
+    )
   }
 }
 
@@ -754,11 +779,33 @@ fn[S, E] eqwhnf(
     (FProj(p1, r1, c1), FProj(p2, r2, c2)) =>
       match unfold_projection(cinf, p1, r1) {
         Some(s1) =>
-          eqappr(cv_pb, l2r, infos, lft1, c1, v1.prepend(s1), lft2, hd2, v2, cuniv)
+          eqappr(
+            cv_pb,
+            l2r,
+            infos,
+            lft1,
+            c1,
+            v1.prepend(s1),
+            lft2,
+            hd2,
+            v2,
+            cuniv,
+          )
         None =>
           match unfold_projection(cinf, p2, r2) {
             Some(s2) =>
-              eqappr(cv_pb, l2r, infos, lft1, hd1, v1, lft2, c2, v2.prepend(s2), cuniv)
+              eqappr(
+                cv_pb,
+                l2r,
+                infos,
+                lft1,
+                hd1,
+                v1,
+                lft2,
+                c2,
+                v2.prepend(s2),
+                cuniv,
+              )
             None =>
               if p1.repr == p2.repr && compare_stack_shape(v1, v2) {
                 let el1 = el_stack(lft1, v1)
@@ -773,7 +820,18 @@ fn[S, E] eqwhnf(
     (FProj(p1, r1, c1), t2) =>
       match unfold_projection(cinf, p1, r1) {
         Some(s1) =>
-          eqappr(cv_pb, l2r, infos, lft1, c1, v1.prepend(s1), lft2, hd2, v2, cuniv)
+          eqappr(
+            cv_pb,
+            l2r,
+            infos,
+            lft1,
+            c1,
+            v1.prepend(s1),
+            lft2,
+            hd2,
+            v2,
+            cuniv,
+          )
         None =>
           match t2 {
             FFlex(fl2) =>
@@ -788,7 +846,18 @@ fn[S, E] eqwhnf(
     (t1, FProj(p2, r2, c2)) =>
       match unfold_projection(cinf, p2, r2) {
         Some(s2) =>
-          eqappr(cv_pb, l2r, infos, lft1, hd1, v1, lft2, c2, v2.prepend(s2), cuniv)
+          eqappr(
+            cv_pb,
+            l2r,
+            infos,
+            lft1,
+            hd1,
+            v1,
+            lft2,
+            c2,
+            v2.prepend(s2),
+            cuniv,
+          )
         None =>
           match t1 {
             FFlex(fl1) =>
@@ -894,7 +963,8 @@ fn[S, E] eqwhnf(
           match c2 {
             FConstruct(c, u2, args2) if c.idx == 1 => {
               assert_reduced_constructor(v2)
-              match eta_expand_ind_stack(cinf.env(), c.ind, u2, args2, hd1, v1) {
+              match
+                eta_expand_ind_stack(cinf.env(), c.ind, u2, args2, hd1, v1) {
                 Some((v2, v1)) =>
                   convert_stacks([], l2r, infos, lft1, lft2, v1, v2, cuniv)
                 None => raise NotConvertible
@@ -918,7 +988,8 @@ fn[S, E] eqwhnf(
           match c1 {
             FConstruct(c, u1, args1) if c.idx == 1 => {
               assert_reduced_constructor(v1)
-              match eta_expand_ind_stack(cinf.env(), c.ind, u1, args1, hd2, v2) {
+              match
+                eta_expand_ind_stack(cinf.env(), c.ind, u1, args1, hd2, v2) {
                 Some((v1, v2)) =>
                   convert_stacks([], l2r, infos, lft1, lft2, v1, v2, cuniv)
                 None => raise NotConvertible
@@ -939,9 +1010,18 @@ fn[S, E] eqwhnf(
         } else {
           let mind = cinf.env().lookup_mind(ind1.mind)
           let nargs = same_args_size(v1, v2)
-          let r = try {
-            convert_inductives(infos, cv_pb, mind, ind1.idx, nargs, u1, u2, cuniv)
-          } catch {
+          let r = try
+            convert_inductives(
+              infos,
+              cv_pb,
+              mind,
+              ind1.idx,
+              nargs,
+              u1,
+              u2,
+              cuniv,
+            )
+          catch {
             MustExpand => None
           } noraise {
             r => Some(r)
@@ -980,9 +1060,18 @@ fn[S, E] eqwhnf(
           convert_stacks([], l2r, infos, lft1, lft2, v1, v2, cuniv)
         } else {
           let mind = cinf.env().lookup_mind(c1.ind.mind)
-          let r = try {
-            convert_constructors(infos, mind, c1.ind.idx, c1.idx, nargs, u1, u2, cuniv)
-          } catch {
+          let r = try
+            convert_constructors(
+              infos,
+              mind,
+              c1.ind.idx,
+              c1.idx,
+              nargs,
+              u1,
+              u2,
+              cuniv,
+            )
+          catch {
             MustExpand => None
           } noraise {
             r => Some(r)
@@ -1011,7 +1100,8 @@ fn[S, E] eqwhnf(
         raise NotConvertible
       }
       match eta_expand_ind_stack(cinf.env(), c1.ind, u1, args1, hd2, v2) {
-        Some((v1, v2)) => convert_stacks([], l2r, infos, lft1, lft2, v1, v2, cuniv)
+        Some((v1, v2)) =>
+          convert_stacks([], l2r, infos, lft1, lft2, v1, v2, cuniv)
         None => raise NotConvertible
       }
     }
@@ -1021,19 +1111,44 @@ fn[S, E] eqwhnf(
         raise NotConvertible
       }
       match eta_expand_ind_stack(cinf.env(), c2.ind, u2, args2, hd1, v1) {
-        Some((v2, v1)) => convert_stacks([], l2r, infos, lft1, lft2, v1, v2, cuniv)
+        Some((v2, v1)) =>
+          convert_stacks([], l2r, infos, lft1, lft2, v1, v2, cuniv)
         None => raise NotConvertible
       }
     }
     (FFix(f1, e1), FFix(f2, e2)) =>
       if f1.index == f2.index && f1.recindxs == f2.recindxs {
-        convert_recdecl(l2r, infos, lft1, lft2, v1, v2, f1.decl, e1, f2.decl, e2, cuniv)
+        convert_recdecl(
+          l2r,
+          infos,
+          lft1,
+          lft2,
+          v1,
+          v2,
+          f1.decl,
+          e1,
+          f2.decl,
+          e2,
+          cuniv,
+        )
       } else {
         raise NotConvertible
       }
     (FCoFix(f1, e1), FCoFix(f2, e2)) =>
       if f1.index == f2.index {
-        convert_recdecl(l2r, infos, lft1, lft2, v1, v2, f1.decl, e1, f2.decl, e2, cuniv)
+        convert_recdecl(
+          l2r,
+          infos,
+          lft1,
+          lft2,
+          v1,
+          v2,
+          f1.decl,
+          e1,
+          f2.decl,
+          e2,
+          cuniv,
+        )
       } else {
         raise NotConvertible
       }
@@ -1070,9 +1185,16 @@ fn[S, E] eqwhnf(
       let u2 = usubst_instance(e2, u2)
       let mut cuniv = {
         let nargs = inductive_cumulativity_arguments(mind, ci1.ind.idx)
-        let r = try {
-          convert_inductives(infos, CONV, mind, ci1.ind.idx, nargs, u1, u2, cuniv)
-        } catch {
+        let r = convert_inductives(
+          infos,
+          CONV,
+          mind,
+          ci1.ind.idx,
+          nargs,
+          u1,
+          u2,
+          cuniv,
+        ) catch {
           MustExpand => abort("convert_inductives: unexpected MustExpand")
         }
         fail_check(infos, r)
@@ -1161,9 +1283,24 @@ fn[S, E] eqwhnf(
     }
     (FIrrelevant, FIrrelevant) =>
       convert_stacks([], l2r, infos, lft1, lft2, v1, v2, cuniv)
-    (FLetIn(_, _, _, _, _) | FCaseT(_, _, _, _, _, _, _) | FApp(_, _) | FCLOS(_, _) | FLIFT(_, _) | FLOCKED, _)
-    | (_, FLetIn(_, _, _, _, _) | FCaseT(_, _, _, _, _, _, _) | FApp(_, _) | FCLOS(_, _) | FLIFT(_, _) | FLOCKED) =>
-      abort("eqwhnf: terms not in whnf")
+    (
+      FLetIn(_, _, _, _, _)
+      | FCaseT(_, _, _, _, _, _, _)
+      | FApp(_, _)
+      | FCLOS(_, _)
+      | FLIFT(_, _)
+      | FLOCKED,
+      _,
+    )
+    | (
+      _,
+      FLetIn(_, _, _, _, _)
+      | FCaseT(_, _, _, _, _, _, _)
+      | FApp(_, _)
+      | FCLOS(_, _)
+      | FLIFT(_, _)
+      | FLOCKED,
+    ) => abort("eqwhnf: terms not in whnf")
     _ => raise NotConvertible
   }
 }
@@ -1193,7 +1330,15 @@ fn[S, E] convert_recdecl(
   let cuniv = {
     let na1 = d1.names.map(x => usubst_binder(e1, x))
     let infos = push_relevances_c(infos, na1)
-    convert_vect(l2r, infos, el_liftn(n, el1), el_liftn(n, el2), fcl1, fcl2, cuniv)
+    convert_vect(
+      l2r,
+      infos,
+      el_liftn(n, el1),
+      el_liftn(n, el2),
+      fcl1,
+      fcl2,
+      cuniv,
+    )
   }
   convert_stacks([], l2r, infos, lft1, lft2, v1, v2, cuniv)
 }
@@ -1241,7 +1386,7 @@ fn[S, E] cmp_rec(
   mask : Array[Bool],
   l2r : Bool,
   infos : ConvTab[S, E],
-  nargs : Int,
+  nargs : Int32,
   pstk1 : @list.List[LftStackElt],
   pstk2 : @list.List[LftStackElt],
   cuniv : S,
@@ -1274,7 +1419,10 @@ fn[S, E] cmp_rec(
           let cu2 = conv_pair(l2r, infos, fx1, fx2, cu1)
           cmp_rec(mask, l2r, infos, -1, a1, a2, cu2)
         }
-        (Zlcase(ci1, l1, u1, pms1, p1, br1, e1), Zlcase(ci2, l2, u2, pms2, p2, br2, e2)) => {
+        (
+          Zlcase(ci1, l1, u1, pms1, p1, br1, e1),
+          Zlcase(ci2, l2, u2, pms2, p2, br2, e2),
+        ) => {
           if ci1.ind != ci2.ind {
             raise NotConvertible
           }
@@ -1288,7 +1436,13 @@ fn[S, E] cmp_rec(
             match mind.mind_variance {
               None => (infos.cmp.compare_instances)(false, u1, u2, cu1)
               Some(variances) =>
-                (infos.cmp.compare_cumul_instances)(CONV, variances, u1, u2, cu1)
+                (infos.cmp.compare_cumul_instances)(
+                  CONV,
+                  variances,
+                  u1,
+                  u2,
+                  cu1,
+                )
             }
           }
           let mut cu = fail_check(infos, r)
@@ -1301,10 +1455,14 @@ fn[S, E] cmp_rec(
             mind, mip, l2r, infos, e1, e2, l1, l2, u1, u2, pms1, pms2, p1, p2, cu,
           )
           convert_branches(
-            mind, mip, l2r, infos, e1, e2, l1, l2, u1, u2, pms1, pms2, br1, br2, cu,
+            mind, mip, l2r, infos, e1, e2, l1, l2, u1, u2, pms1, pms2, br1, br2,
+            cu,
           )
         }
-        (Zlprimitive(op1, _, rargs1, kargs1), Zlprimitive(op2, _, rargs2, kargs2)) => {
+        (
+          Zlprimitive(op1, _, rargs1, kargs1),
+          Zlprimitive(op2, _, rargs2, kargs2),
+        ) => {
           if op1 != op2 {
             raise NotConvertible
           }
@@ -1503,11 +1661,11 @@ fn[S, E] clos_gen_conv(
     lft_tab: create_tab(),
     rgt_tab: create_tab(),
     cmp,
-    err: { val: None },
+    err: { val: None, },
   }
-  try {
+  try
     ccnv(cv_pb, l2r, infos, el_id, el_id, inject(t1), inject(t2), state)
-  } catch {
+  catch {
     NotConvertible => Err(infos.err.val)
   } noraise {
     s => Ok(s)
@@ -1529,12 +1687,12 @@ pub fn checked_universes_gen(qeq : QualityEq) -> UniverseCompare[UGraph, Unit] {
         Err(None)
       }
     },
-    compare_instances: (_, u, u2, state) => if state.check_eq_instances(
-        qeq, u, u2,
-      ) {
-      Ok(state)
-    } else {
-      Err(None)
+    compare_instances: (_, u, u2, state) => {
+      if state.check_eq_instances(qeq, u, u2) {
+        Ok(state)
+      } else {
+        Err(None)
+      }
     },
     compare_cumul_instances: (cv_pb, variance, u1, u2, state) => {
       let (qcsts, ucsts) = get_cumulativity_constraints(cv_pb, variance, u1, u2)
@@ -1549,8 +1707,10 @@ pub fn checked_universes_gen(qeq : QualityEq) -> UniverseCompare[UGraph, Unit] {
 }
 
 ///|
-pub let checked_universes : UniverseCompare[UGraph, Unit] = checked_universes_gen(
-  (q1, q2) => q1 == q2,
+pub let checked_universes : UniverseCompare[UGraph, Unit] = checked_universes_gen((
+    q1,
+    q2,
+  ) => q1 == q2,
 )
 
 ///|
@@ -1564,7 +1724,7 @@ fn init {
       lft_tab: tab,
       rgt_tab: tab,
       cmp: checked_universes_gen(qual_equal),
-      err: { val: None },
+      err: { val: None, },
     }
     try {
       ignore(ccnv(CONV, false, cinfos, el_id, el_id, a, b, state))
@@ -1580,8 +1740,8 @@ fn init {
 pub fn gen_conv(
   typed~ : Bool,
   cv_pb : ConvPb,
-  l2r? : Bool = false,
-  reds? : TransparentState = transparent_state_full,
+  l2r~ : Bool = false,
+  reds~ : TransparentState = transparent_state_full,
   env : Env,
   evars? : EvarHandler,
   t1 : Constr,
@@ -1641,7 +1801,12 @@ pub fn[S, E] generic_conv(
 
 ///|
 /// Conversion.default_conv
-pub fn default_conv(cv_pb : ConvPb, env : Env, t1 : Constr, t2 : Constr) -> Bool {
+pub fn default_conv(
+  cv_pb : ConvPb,
+  env : Env,
+  t1 : Constr,
+  t2 : Constr,
+) -> Bool {
   gen_conv(typed=true, cv_pb, env, t1, t2)
 }
 

@@ -43,7 +43,7 @@ let float64_nan : Double = 0x7FF8000000000001L.reinterpret_as_double()
 let float64_mantissa_mask : Int64 = 0x000FFFFFFFFFFFFFL
 
 ///|
-fn float64_biased_exp(f : Double) -> Int {
+fn float64_biased_exp(f : Double) -> Int32 {
   ((f.reinterpret_as_int64() >> 52) & 0x7FFL).to_int()
 }
 
@@ -81,7 +81,7 @@ fn float64_to_string_raw(f : Double, fmt : (Double) -> String) -> String {
 }
 
 ///|
-fn float64_hex_digit(d : Int) -> Char {
+fn float64_hex_digit(d : Int32) -> Char {
   if d < 10 {
     (d + '0'.to_int()).unsafe_to_char()
   } else {
@@ -157,8 +157,8 @@ fn float64_big_mul_small(a : Array[Int64], k : Int64) -> Unit {
 
 ///|
 /// Decimal digits (most significant first) of a base-10^9 natural number.
-fn float64_big_to_digits(a : Array[Int64]) -> Array[Int] {
-  let out : Array[Int] = []
+fn float64_big_to_digits(a : Array[Int64]) -> Array[Int32] {
+  let out : Array[Int32] = []
   let mut top = a.length() - 1
   while top > 0 && a[top] == 0L {
     top = top - 1
@@ -166,7 +166,7 @@ fn float64_big_to_digits(a : Array[Int64]) -> Array[Int] {
   let mut first = true
   for i = top; i >= 0; i = i - 1 {
     let mut v = a[i]
-    let limb : Array[Int] = Array::make(9, 0)
+    let limb : Array[Int32] = Array::make(9, 0)
     for j = 8; j >= 0; j = j - 1 {
       limb[j] = (v % 10L).to_int()
       v = v / 10L
@@ -188,7 +188,7 @@ fn float64_big_to_digits(a : Array[Int64]) -> Array[Int] {
 ///|
 /// C's [printf("%.*g", prec, f)] on finite floats, with exact decimal
 /// expansion and round-half-to-even on exact ties.
-fn float64_format_g(f : Double, prec : Int) -> String {
+fn float64_format_g(f : Double, prec : Int32) -> String {
   let bits = f.reinterpret_as_int64()
   let sign = if bits < 0L { "-" } else { "" }
   let bexp = float64_biased_exp(f)
@@ -233,7 +233,7 @@ fn float64_format_g(f : Double, prec : Int) -> String {
   // decimal exponent of the leading digit
   let mut x = len - 1 - k
   // round to [prec] significant digits
-  let digits : Array[Int] = []
+  let digits : Array[Int32] = []
   for i in 0..<prec {
     digits.push(if i < len { all[i] } else { 0 })
   }
@@ -268,7 +268,7 @@ fn float64_format_g(f : Double, prec : Int) -> String {
   }
   let buf = StringBuilder()
   buf.write_string(sign)
-  fn digit(d : Int) -> Char {
+  fn digit(d : Int32) -> Char {
     (d + '0'.to_int()).unsafe_to_char()
   }
 
@@ -397,7 +397,7 @@ pub fn float64_compare(x : Double, y : Double) -> Float64Comparison {
 ///|
 /// OCaml's polymorphic [compare] on floats: NaNs are equal to each other and
 /// smaller than any other float; -0 and +0 are equal.
-fn float64_pervasives_compare(x : Double, y : Double) -> Int {
+fn float64_pervasives_compare(x : Double, y : Double) -> Int32 {
   if x < y {
     -1
   } else if x > y {
@@ -417,7 +417,7 @@ fn float64_pervasives_compare(x : Double, y : Double) -> Int {
 
 ///|
 /// Float64.total_compare: like OCaml's [compare] but with -0 < +0.
-pub fn float64_total_compare(f1 : Double, f2 : Double) -> Int {
+pub fn float64_total_compare(f1 : Double, f2 : Double) -> Int32 {
   if f1 == 0.0 && f2 == 0.0 {
     float64_pervasives_compare(1.0 / f1, 1.0 / f2)
   } else {
@@ -492,7 +492,7 @@ pub fn float64_of_uint63(x : Int64) -> Double {
 ///|
 /// C's [ldexp] / [scalbn]: x * 2^n with a single correct rounding (musl's
 /// algorithm, avoiding double rounding in the subnormal range).
-pub fn float64_ldexp(x : Double, n : Int) -> Double {
+pub fn float64_ldexp(x : Double, n : Int32) -> Double {
   let p1023 = 0x7FE0000000000000L.reinterpret_as_double() // 2^1023
   let pm1022_53 = 0x0360000000000000L.reinterpret_as_double() // 2^-969
   let mut y = x
@@ -525,7 +525,7 @@ pub fn float64_ldexp(x : Double, n : Int) -> Double {
 ///|
 /// C's [frexp] on finite non-zero floats: (m, e) with x = m * 2^e and
 /// 0.5 <= |m| < 1.
-fn float64_frexp(x : Double) -> (Double, Int) {
+fn float64_frexp(x : Double) -> (Double, Int32) {
   let bexp = float64_biased_exp(x)
   if bexp == 0 {
     // subnormal: scale by 2^64 first
@@ -540,7 +540,7 @@ fn float64_frexp(x : Double) -> (Double, Int) {
 }
 
 ///|
-pub let float64_prec : Int = 53
+pub let float64_prec : Int32 = 53
 
 ///|
 /// Float64.normfr_mantissa: if 0.5 <= |f| < 1, the 53-bit integer mantissa
@@ -556,7 +556,7 @@ pub fn float64_normfr_mantissa(f : Double) -> Int64 {
 
 ///|
 /// Float64.eshift = 2*emax + prec
-pub let float64_eshift : Int = 2101
+pub let float64_eshift : Int32 = 2101
 
 ///|
 /// Float64.frshiftexp: (m, e + eshift) where f = m * 2^e and
@@ -617,7 +617,7 @@ pub fn float64_next_down(x : Double) -> Double {
 
 ///|
 /// Float64.hash: all NaNs hash alike, and so do -0 and +0 (as OCaml's Hashtbl.hash does).
-pub fn float64_hash(f : Double) -> Int {
+pub fn float64_hash(f : Double) -> Int32 {
   if float64_is_nan(f) {
     float64_nan.reinterpret_as_int64().hash()
   } else if f == 0.0 {

@@ -18,12 +18,15 @@ fn collect_constant_dependencies(
     Some(body) =>
       match body.const_body {
         Def(c) => {
-          let mut accu : @sorted_set.SortedSet[KerName] = @sorted_set.SortedSet([])
+          let mut accu : @sorted_set.SortedSet[KerName] = @sorted_set.SortedSet([],
+          )
           fn go(c : Constr) -> Unit {
             match c {
               Const(kn2, _) => {
                 accu = accu.insert(kn2)
-                accu = accu.union(collect_constant_dependencies(env, cache, kn2))
+                accu = accu.union(
+                  collect_constant_dependencies(env, cache, kn2),
+                )
               }
               _ => iter_constr(go, c)
             }
@@ -50,13 +53,20 @@ pub fn Env::constant_dependencies(
 }
 
 ///|
-pub fn Env::constant_depends_on(self : Env, cst1 : KerName, cst2 : KerName) -> Bool {
+pub fn Env::constant_depends_on(
+  self : Env,
+  cst1 : KerName,
+  cst2 : KerName,
+) -> Bool {
   self.constant_dependencies(cst1).contains(cst2)
 }
 
 ///|
 /// Environ.constant_definitional_height
-pub fn Env::constant_definitional_height(self : Env, def : ConstantDef) -> Int {
+pub fn Env::constant_definitional_height(
+  self : Env,
+  def : ConstantDef,
+) -> Int32 {
   match def {
     Def(c) => {
       let mut acc = 0
@@ -84,7 +94,11 @@ pub fn Env::constant_definitional_height(self : Env, def : ConstantDef) -> Int {
 }
 
 ///|
-pub fn Env::constant_higher_than(self : Env, kn1 : KerName, kn2 : KerName) -> Bool {
+pub fn Env::constant_higher_than(
+  self : Env,
+  kn1 : KerName,
+  kn2 : KerName,
+) -> Bool {
   let cb1 = self.lookup_constant(kn1)
   let cb2 = self.lookup_constant(kn2)
   match (cb1.const_def_height, cb2.const_def_height) {

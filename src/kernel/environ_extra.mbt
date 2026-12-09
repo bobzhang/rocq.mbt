@@ -3,7 +3,9 @@
 // are not ported: there is no bytecode or native compiler.)
 
 ///|
-pub fn NamedContextVal::ids(self : NamedContextVal) -> @sorted_set.SortedSet[String] {
+pub fn NamedContextVal::ids(
+  self : NamedContextVal,
+) -> @sorted_set.SortedSet[String] {
   let mut s = @sorted_set.SortedSet::empty()
   for id, _ in self.env_named_map {
     s = s.insert(id)
@@ -12,12 +14,15 @@ pub fn NamedContextVal::ids(self : NamedContextVal) -> @sorted_set.SortedSet[Str
 }
 
 ///|
-pub fn NamedContextVal::length(self : NamedContextVal) -> Int {
+pub fn NamedContextVal::length(self : NamedContextVal) -> Int32 {
   self.env_named_ctx.length()
 }
 
 ///|
-pub fn NamedContextVal::var_status(self : NamedContextVal, id : String) -> VarStatus {
+pub fn NamedContextVal::var_status(
+  self : NamedContextVal,
+  id : String,
+) -> VarStatus {
   if self.env_named_secvars.contains(id) {
     SecVar
   } else {
@@ -97,7 +102,7 @@ pub fn Env::named_context_val(self : Env) -> NamedContextVal {
 }
 
 ///|
-pub fn Env::nb_named(self : Env) -> Int {
+pub fn Env::nb_named(self : Env) -> Int32 {
   self.env_named_context.length()
 }
 
@@ -230,7 +235,10 @@ pub fn Env::global_vars_set(
   self : Env,
   c : Constr,
 ) -> @sorted_set.SortedSet[String] {
-  fn filtrec(acc : @sorted_set.SortedSet[String], c : Constr) -> @sorted_set.SortedSet[String] {
+  fn filtrec(
+    acc : @sorted_set.SortedSet[String],
+    c : Constr,
+  ) -> @sorted_set.SortedSet[String] {
     match c {
       Var(id) => acc.insert(id)
       Const(kn, _) => self.lookup_constant_variables(kn).union(acc)
@@ -253,14 +261,16 @@ pub fn Env::really_needed(
   // fold_inside: from the most recent declaration
   self
   .named_context()
-  .fold(init=needed, (need, decl) => if need.contains(decl.id()) {
-    let globc = match decl {
-      NLocalAssum(_, _, _) => @sorted_set.SortedSet::empty()
-      NLocalDef(_, _, c, _) => self.global_vars_set(c)
+  .fold(init=needed, (need, decl) => {
+    if need.contains(decl.id()) {
+      let globc = match decl {
+        NLocalAssum(_, _, _) => @sorted_set.SortedSet::empty()
+        NLocalDef(_, _, c, _) => self.global_vars_set(c)
+      }
+      self.global_vars_set(decl.get_type()).union(globc.union(need))
+    } else {
+      need
     }
-    self.global_vars_set(decl.get_type()).union(globc.union(need))
-  } else {
-    need
   })
 }
 
@@ -288,7 +298,10 @@ pub fn apply_to_hyp(
     NamedDecl,
   ),
 ) -> NamedContextVal raise HypNotFound {
-  fn aux(rtail : @list.List[NamedDecl], ctxt : NamedContextVal) -> NamedContextVal raise HypNotFound {
+  fn aux(
+    rtail : @list.List[NamedDecl],
+    ctxt : NamedContextVal,
+  ) -> NamedContextVal raise HypNotFound {
     match ctxt.destruct() {
       Some((status, d, ctxt)) =>
         if d.id() == id {
@@ -413,7 +426,7 @@ pub fn Env::constant_value_and_type(
 pub fn Env::get_projection(
   self : Env,
   ind : Inductive,
-  proj_arg~ : Int,
+  proj_arg~ : Int32,
 ) -> (ProjRepr, Relevance) {
   inductive_make_projection(ind, self.lookup_mind(ind.mind), proj_arg~)
 }
@@ -427,12 +440,20 @@ pub fn Env::get_projections(
 }
 
 ///|
-pub fn Env::polymorphic_pconstant(self : Env, kn : KerName, _u : Instance) -> Bool {
+pub fn Env::polymorphic_pconstant(
+  self : Env,
+  kn : KerName,
+  _u : Instance,
+) -> Bool {
   self.polymorphic_constant(kn)
 }
 
 ///|
-pub fn Env::polymorphic_pind(self : Env, ind : Inductive, _u : Instance) -> Bool {
+pub fn Env::polymorphic_pind(
+  self : Env,
+  ind : Inductive,
+  _u : Instance,
+) -> Bool {
   self.polymorphic_ind(ind)
 }
 
@@ -456,7 +477,10 @@ pub fn Env::update_typing_flags(self : Env, typing_flags? : TypingFlags) -> Env 
 // ---------------- Qualities ----------------
 
 ///|
-pub fn Env::push_qualities(self : Env, qs : @sorted_set.SortedSet[Quality]) -> Env raise {
+pub fn Env::push_qualities(
+  self : Env,
+  qs : @sorted_set.SortedSet[Quality],
+) -> Env raise {
   let mut g = self.env_qualities
   for q in qs {
     guard! !g.mem(q)
@@ -485,15 +509,15 @@ pub fn Env::merge_elim_constraints(
 
 ///|
 pub fn on_judgment(f : (Constr) -> Constr, j : Judgment) -> Judgment {
-  { uj_val: f(j.uj_val), uj_type: f(j.uj_type) }
+  { uj_val: f(j.uj_val), uj_type: f(j.uj_type), }
 }
 
 ///|
 pub fn on_judgment_value(f : (Constr) -> Constr, j : Judgment) -> Judgment {
-  { ..j, uj_val: f(j.uj_val) }
+  { ..j, uj_val: f(j.uj_val), }
 }
 
 ///|
 pub fn on_judgment_type(f : (Constr) -> Constr, j : Judgment) -> Judgment {
-  { ..j, uj_type: f(j.uj_type) }
+  { ..j, uj_type: f(j.uj_type), }
 }

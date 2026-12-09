@@ -1,18 +1,18 @@
 ///|
 fn ind_t_kn(s : String) -> @kernel.KerName {
-  @kernel.KerName::make(MPfile({ ids: ["IndTest"] }), s)
+  @kernel.KerName::make(MPfile({ ids: ["IndTest"], }), s)
 }
 
 ///|
 fn ind_t_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
-let ind_t_nat_ind : @kernel.Inductive = { mind: ind_t_kn("nat"), idx: 0 }
+let ind_t_nat_ind : @kernel.Inductive = { mind: ind_t_kn("nat"), idx: 0, }
 
 ///|
-let ind_t_stream_ind : @kernel.Inductive = { mind: ind_t_kn("stream"), idx: 0 }
+let ind_t_stream_ind : @kernel.Inductive = { mind: ind_t_kn("stream"), idx: 0, }
 
 ///|
 let ind_t_nat : @kernel.Constr = @kernel.mk_ind(ind_t_nat_ind)
@@ -22,12 +22,12 @@ let ind_t_stream : @kernel.Constr = @kernel.mk_ind(ind_t_stream_ind)
 
 ///|
 fn ind_t_o() -> @kernel.Constr {
-  @kernel.mk_construct({ ind: ind_t_nat_ind, idx: 1 })
+  @kernel.mk_construct({ ind: ind_t_nat_ind, idx: 1, })
 }
 
 ///|
 fn ind_t_s() -> @kernel.Constr {
-  @kernel.mk_construct({ ind: ind_t_nat_ind, idx: 2 })
+  @kernel.mk_construct({ ind: ind_t_nat_ind, idx: 2, })
 }
 
 ///|
@@ -41,15 +41,15 @@ fn ind_t_oib(
   consnames : Array[String],
   user_lc : Array[@kernel.Constr],
   nf_lc : Array[(@kernel.RelContext, @kernel.Constr)],
-  consnrealargs : Array[Int],
+  consnrealargs : Array[Int32],
   recargs_of : (@kernel.WfPaths) -> Array[Array[@kernel.WfPaths]],
 ) -> @kernel.OneInductiveBody {
   let rc : Array[@kernel.WfPaths] = @kernel.Rtree::mk_rec_calls(1)
   let paths = @kernel.mk_paths(Mrec(RecArgInd(ind)), recargs_of(rc[0]))
-  let recargs = @kernel.Rtree::mk_rec([paths])[0] catch {
-    _ => abort("mk_rec")
-  }
-  let automaton = @kernel.Automaton::make(recargs).compact(@kernel.compare_recarg)
+  let recargs = @kernel.Rtree::mk_rec([paths])[0] catch { _ => abort("mk_rec") }
+  let automaton = @kernel.Automaton::make(recargs).compact(
+    @kernel.compare_recarg,
+  )
   {
     mind_typename: name,
     mind_arity_ctxt: @kernel.empty_rel_context,
@@ -100,7 +100,9 @@ fn ind_t_mib(
 /// An environment with [nat] (O, S) and [stream] (Cons : nat -> stream ->
 /// stream, coinductive).
 fn ind_t_env() -> @kernel.Env {
-  let nat_ctx = @kernel.empty_rel_context.push(LocalAssum(ind_t_na("n"), ind_t_nat))
+  let nat_ctx = @kernel.empty_rel_context.push(
+    LocalAssum(ind_t_na("n"), ind_t_nat),
+  )
   let nat_oib = ind_t_oib(
     "nat",
     ind_t_nat_ind,
@@ -151,10 +153,10 @@ fn ind_t_nat_case(
     },
     @kernel.empty_instance,
     [],
-    { names: [@kernel.anon_relevant()], body: ret, relevance: Relevant },
+    { names: [@kernel.anon_relevant()], body: ret, relevance: Relevant, },
     NoInvert,
     scrut,
-    [{ names: [], body: br_o }, { names: [ind_t_na(br_s_name)], body: br_s }],
+    [{ names: [], body: br_o, }, { names: [ind_t_na(br_s_name)], body: br_s, }],
   )
 }
 
@@ -162,13 +164,13 @@ fn ind_t_nat_case(
 fn ind_t_fix(
   name : String,
   ty : @kernel.Constr,
-  recarg : Int,
+  recarg : Int32,
   body : @kernel.Constr,
 ) -> @kernel.Fixpoint {
   {
     recindxs: [recarg],
     index: 0,
-    decl: { names: [ind_t_na(name)], types: [ty], bodies: [body] },
+    decl: { names: [ind_t_na(name)], types: [ty], bodies: [body], },
   }
 }
 
@@ -326,13 +328,13 @@ test "check_fix rejects recursion on a non-inductive argument" {
 fn ind_t_cofix(name : String, body : @kernel.Constr) -> @kernel.CoFixpoint {
   {
     index: 0,
-    decl: { names: [ind_t_na(name)], types: [ind_t_stream], bodies: [body] },
+    decl: { names: [ind_t_na(name)], types: [ind_t_stream], bodies: [body], },
   }
 }
 
 ///|
 fn ind_t_cons() -> @kernel.Constr {
-  @kernel.mk_construct({ ind: ind_t_stream_ind, idx: 1 })
+  @kernel.mk_construct({ ind: ind_t_stream_ind, idx: 1, })
 }
 
 ///|
@@ -374,7 +376,7 @@ test "type_of_constructor and build_branches_type" {
   let env = ind_t_env()
   let spec = @kernel.lookup_mind_specif(env, ind_t_nat_ind)
   let u = @kernel.empty_instance
-  let ty = @kernel.type_of_constructor({ ind: ind_t_nat_ind, idx: 2 }, u, spec)
+  let ty = @kernel.type_of_constructor({ ind: ind_t_nat_ind, idx: 2, }, u, spec)
   assert_eq(ty, Prod(ind_t_na("n"), ind_t_nat, ind_t_nat))
   assert_eq(@kernel.type_of_inductive(spec, u), @kernel.mk_set)
   // p := fun (x : nat) => nat
@@ -395,10 +397,10 @@ test "expand_case / contract_case roundtrip" {
   )
   guard c is Case(ci, u, pms, p, iv, scrut, br) else { abort("not a case") }
   let ec = @kernel.expand_case(env, ci, u, pms, p, iv, scrut, br)
-  assert_eq(
-    ec.branches,
-    [ind_t_o(), Lambda(ind_t_na("p"), ind_t_nat, App(ind_t_s(), [Rel(1)]))],
-  )
+  assert_eq(ec.branches, [
+    ind_t_o(),
+    Lambda(ind_t_na("p"), ind_t_nat, App(ind_t_s(), [Rel(1)])),
+  ])
   let (ci2, u2, pms2, p2, _, scrut2, br2) = @kernel.contract_case(env, ec)
   assert_eq(@kernel.Constr::Case(ci2, u2, pms2, p2, NoInvert, scrut2, br2), c)
   @kernel.check_case_info(env, ind_t_nat_ind, u, ci) catch {

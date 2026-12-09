@@ -45,13 +45,13 @@ pub fn DirPath::to_string(self : DirPath) -> String {
 /// which it was generated.
 #derive(Eq, Compare, Hash, Debug)
 pub(all) struct MBId {
-  uid : Int
+  uid : Int32
   id : String
   dp : DirPath
 }
 
 ///|
-let mbid_gen : Ref[Int] = { val: 0, }
+let mbid_gen : Ref[Int32] = { val: 0, }
 
 ///|
 /// Names.MBId.make: a fresh bound module identifier.
@@ -99,7 +99,7 @@ pub(all) struct KerName {
 
 ///|
 pub fn KerName::make(modpath : ModPath, label : String) -> KerName {
-  { modpath, label }
+  { modpath, label, }
 }
 
 ///|
@@ -119,7 +119,7 @@ pub type MutInd = KerName
 #derive(Eq, Compare, Hash, Debug)
 pub(all) struct Inductive {
   mind : KerName
-  idx : Int
+  idx : Int32
 }
 
 ///|
@@ -127,7 +127,7 @@ pub(all) struct Inductive {
 #derive(Eq, Compare, Hash, Debug)
 pub(all) struct Constructor {
   ind : Inductive
-  idx : Int
+  idx : Int32
 }
 
 ///|
@@ -135,8 +135,8 @@ pub(all) struct Constructor {
 #derive(Eq, Compare, Hash, Debug)
 pub(all) struct ProjRepr {
   ind : Inductive
-  npars : Int
-  arg : Int
+  npars : Int32
+  arg : Int32
 }
 
 ///|
@@ -148,8 +148,12 @@ pub(all) struct Projection {
 }
 
 ///|
-pub fn Projection::make(ind : Inductive, npars~ : Int, arg~ : Int) -> Projection {
-  { repr: { ind, npars, arg }, unfolded: false }
+pub fn Projection::make(
+  ind : Inductive,
+  npars~ : Int32,
+  arg~ : Int32,
+) -> Projection {
+  { repr: { ind, npars, arg, }, unfolded: false, }
 }
 
 ///|
@@ -158,18 +162,18 @@ pub fn Projection::inductive(self : Projection) -> Inductive {
 }
 
 ///|
-pub fn Projection::npars(self : Projection) -> Int {
+pub fn Projection::npars(self : Projection) -> Int32 {
   self.repr.npars
 }
 
 ///|
-pub fn Projection::arg(self : Projection) -> Int {
+pub fn Projection::arg(self : Projection) -> Int32 {
   self.repr.arg
 }
 
 ///|
 pub fn Projection::unfold(self : Projection) -> Projection {
-  { ..self, unfolded: true }
+  { ..self, unfolded: true, }
 }
 
 ///|

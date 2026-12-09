@@ -2,7 +2,7 @@
 // Characters (char63) and lengths/offsets are uint63 values (Int64).
 
 ///|
-pub let pstring_max_length_int : Int = 16777211
+pub let pstring_max_length_int : Int32 = 16777211
 
 ///|
 /// Pstring.max_length
@@ -100,7 +100,7 @@ pub fn pstring_cat(s1 : Bytes, s2 : Bytes) -> Bytes {
 ///|
 /// Pstring.compare (OCaml's String.compare): lexicographic on bytes, a
 /// proper prefix is smaller. Returns -1, 0 or 1.
-pub fn pstring_compare(s1 : Bytes, s2 : Bytes) -> Int {
+pub fn pstring_compare(s1 : Bytes, s2 : Bytes) -> Int32 {
   let l1 = s1.length()
   let l2 = s2.length()
   let n = if l1 < l2 { l1 } else { l2 }
@@ -120,7 +120,7 @@ pub fn pstring_equal(s1 : Bytes, s2 : Bytes) -> Bool {
 }
 
 ///|
-pub fn pstring_hash(s : Bytes) -> Int {
+pub fn pstring_hash(s : Bytes) -> Int32 {
   s.hash()
 }
 

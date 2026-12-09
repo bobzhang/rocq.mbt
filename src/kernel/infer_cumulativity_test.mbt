@@ -1,6 +1,6 @@
 ///|
 fn cbind(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
@@ -14,7 +14,11 @@ test "infer_inductive: irrelevant, covariant, invariant" {
   //  - u0 only occurs in the arity's parameter (CUMUL position): covariant
   //  - u1 occurs as an argument type of the constructor: covariant
   //  - u2 does not occur: irrelevant
-  let arity = @kernel.Constr::Prod(cbind("A"), ty(u0), @kernel.mk_type(@kernel.type1))
+  let arity = @kernel.Constr::Prod(
+    cbind("A"),
+    ty(u0),
+    @kernel.mk_type(@kernel.type1),
+  )
   let ctor = @kernel.Constr::Prod(cbind("x"), ty(u1), Rel(2))
   let env_ar = env.push_rel(LocalAssum(cbind("I"), arity))
   let res = @kernel.infer_inductive(

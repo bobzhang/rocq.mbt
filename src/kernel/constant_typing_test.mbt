@@ -1,12 +1,16 @@
 ///|
 fn ct_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
 test "infer_definition: closed definition" {
   let env = @kernel.Env::empty()
-  let id = @kernel.Constr::Lambda(ct_na("A"), Sort(Prop), Lambda(ct_na("x"), Rel(1), Rel(1)))
+  let id = @kernel.Constr::Lambda(
+    ct_na("A"),
+    Sort(Prop),
+    Lambda(ct_na("x"), Rel(1), Rel(1)),
+  )
   let cb = @kernel.infer_definition(sec_univs=None, env, {
     definition_entry_body: id,
     definition_entry_secctx: None,
@@ -14,7 +18,10 @@ test "infer_definition: closed definition" {
     definition_entry_universes: Monomorphic_entry,
     definition_entry_inline_code: false,
   })
-  assert_eq(cb.const_type, Prod(ct_na("A"), Sort(Prop), Prod(ct_na("x"), Rel(1), Rel(2))))
+  assert_eq(
+    cb.const_type,
+    Prod(ct_na("A"), Sort(Prop), Prod(ct_na("x"), Rel(1), Rel(2))),
+  )
   assert_eq(cb.const_body, Def(id))
   assert_true(cb.const_hyps.is_empty())
   // with a wrong declared type
@@ -74,7 +81,11 @@ test "section variables are computed and checked" {
 ///|
 test "opaque definitions are checked when the proof arrives" {
   let env = @kernel.Env::empty()
-  let typ = @kernel.Constr::Prod(ct_na("P"), Sort(Prop), Prod(ct_na("p"), Rel(1), Rel(2)))
+  let typ = @kernel.Constr::Prod(
+    ct_na("P"),
+    Sort(Prop),
+    Prod(ct_na("p"), Rel(1), Rel(2)),
+  )
   let (cb, ctx) = @kernel.infer_opaque(sec_univs=None, env, {
     opaque_entry_body: (),
     opaque_entry_secctx: @sorted_set.SortedSet::empty(),
@@ -82,13 +93,35 @@ test "opaque definitions are checked when the proof arrives" {
     opaque_entry_universes: Monomorphic_entry,
   })
   assert_eq(cb.const_type, typ)
-  let handle : @kernel.EffectHandler[Unit] = (_, b, _) => (b, @kernel.empty_context_set, 0)
-  let proof = @kernel.Constr::Lambda(ct_na("P"), Sort(Prop), Lambda(ct_na("p"), Rel(1), Rel(1)))
-  let (body, _) = @kernel.check_delayed(admit=false, handle, ctx, ((proof, @kernel.empty_context_set), ()))
+  let handle : @kernel.EffectHandler[Unit] = (_, b, _) => {
+    (b, @kernel.empty_context_set, 0)
+  }
+  let proof = @kernel.Constr::Lambda(
+    ct_na("P"),
+    Sort(Prop),
+    Lambda(ct_na("p"), Rel(1), Rel(1)),
+  )
+  let (body, _) = @kernel.check_delayed(
+    admit=false,
+    handle,
+    ctx,
+    ((proof, @kernel.empty_context_set), ()),
+  )
   assert_eq(body, proof)
-  let bad = @kernel.Constr::Lambda(ct_na("P"), Sort(Prop), Lambda(ct_na("p"), Rel(1), Rel(2)))
+  let bad = @kernel.Constr::Lambda(
+    ct_na("P"),
+    Sort(Prop),
+    Lambda(ct_na("p"), Rel(1), Rel(2)),
+  )
   let r = try {
-    ignore(@kernel.check_delayed(admit=false, handle, ctx, ((bad, @kernel.empty_context_set), ())))
+    ignore(
+      @kernel.check_delayed(
+        admit=false,
+        handle,
+        ctx,
+        ((bad, @kernel.empty_context_set), ()),
+      ),
+    )
     "ok"
   } catch {
     @kernel.TypeError(_, ActualType(_, _)) => "actual type"
@@ -139,8 +172,8 @@ test "panic push_subgraph: new transitive constraint" {
   let ctx = @kernel.ContextSet::{
     levels: @sorted_set.SortedSet::singleton(@kernel.Level::LVar(2)),
     constraints: @sorted_set.SortedSet::from_array([
-      { left: LVar(0), kind: Le, right: LVar(2) },
-      { left: LVar(2), kind: Le, right: LVar(1) },
+      { left: LVar(0), kind: Le, right: LVar(2), },
+      { left: LVar(2), kind: Le, right: LVar(1), },
     ]),
   }
   ignore(env.push_subgraph(ctx))

@@ -227,7 +227,7 @@ pub(all) enum ArgKind {
 pub(all) enum IndOrType {
   PITT_ind(PrimInd, Array[IndOrType])
   PITT_type(PrimType, (Instance, IndOrType)?)
-  PITT_param(Int)
+  PITT_param(Int32)
 }
 
 ///|
@@ -242,7 +242,7 @@ let string_ty : IndOrType = PITT_type(PT_string, None)
 ///|
 let array_ty : IndOrType = PITT_type(
   PT_array,
-  Some(({ quals: [], univs: [LVar(0)] }, PITT_param(1))),
+  Some(({ quals: [], univs: [LVar(0)], }, PITT_param(1))),
 )
 
 ///|
@@ -269,8 +269,7 @@ fn prim_types(op : CPrimitive) -> (Array[IndOrType], IndOrType) {
       ([int_ty, int_ty], PITT_ind(PIT_pair, [int_ty, int_ty]))
     Int63eq | Int63lt | Int63le | Int63lts | Int63les =>
       ([int_ty, int_ty], bool_ty)
-    Int63compare | Int63compares =>
-      ([int_ty, int_ty], PITT_ind(PIT_cmp, []))
+    Int63compare | Int63compares => ([int_ty, int_ty], PITT_ind(PIT_cmp, []))
     Int63div21 =>
       ([int_ty, int_ty, int_ty], PITT_ind(PIT_pair, [int_ty, int_ty]))
     Int63addMulDiv => ([int_ty, int_ty, int_ty], int_ty)
@@ -320,7 +319,7 @@ pub fn CPrimitive::params(self : CPrimitive) -> RelContext {
 }
 
 ///|
-pub fn CPrimitive::nparams(self : CPrimitive) -> Int {
+pub fn CPrimitive::nparams(self : CPrimitive) -> Int32 {
   if is_array_op(self) {
     1
   } else {
@@ -340,7 +339,10 @@ pub fn CPrimitive::univs(self : CPrimitive) -> AbstractContext {
 
 ///|
 fn one_univ() -> AbstractContext {
-  { names: { quals: [], univs: [Name("u")] }, constraints: empty_pconstraints }
+  {
+    names: { quals: [], univs: [Name("u")], },
+    constraints: empty_pconstraints,
+  }
 }
 
 ///|
@@ -353,7 +355,7 @@ pub fn typ_univs(t : PrimType) -> AbstractContext {
 
 ///|
 /// CPrimitives.arity
-pub fn CPrimitive::arity(self : CPrimitive) -> Int {
+pub fn CPrimitive::arity(self : CPrimitive) -> Int32 {
   self.nparams() + prim_types(self).0.length()
 }
 

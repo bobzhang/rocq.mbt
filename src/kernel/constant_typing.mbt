@@ -163,10 +163,10 @@ fn used_section_variables(
 /// [effect_handler]: turns a body with side effects of type [A] into a
 /// plain body, the universes it needs, and the number of trusted
 /// side-effect binders at its head.
-pub type EffectHandler[A] = (Env, Constr, A) -> (Constr, ContextSet, Int) raise
+pub type EffectHandler[A] = (Env, Constr, A) -> (Constr, ContextSet, Int32) raise
 
 ///|
-fn skip_trusted_seff(sl : Int, b : Constr, e : Env) -> (Constr, Env) {
+fn skip_trusted_seff(sl : Int32, b : Constr, e : Env) -> (Constr, Env) {
   let mut sl = sl
   let mut b = b
   let mut e = e
@@ -203,7 +203,10 @@ pub struct TypingContext {
 }
 
 ///|
-fn process_universes(env : Env, e : UniversesEntry) -> (Env, Instance, Universes) raise {
+fn process_universes(
+  env : Env,
+  e : UniversesEntry,
+) -> (Env, Instance, Universes) raise {
   match e {
     Monomorphic_entry => (env, empty_instance, Monomorphic)
     Polymorphic_entry(auctx) => {
@@ -266,9 +269,11 @@ pub fn AbstractContext::refine_names(
   names2 : BoundNames,
 ) -> AbstractContext {
   fn merge(old : Array[Name], refined : Array[Name]) -> Array[Name] {
-    old.mapi((i, o) => match refined[i] {
-      Anonymous => o
-      Name(_) as n => n
+    old.mapi((i, o) => {
+      match refined[i] {
+        Anonymous => o
+        Name(_) as n => n
+      }
     })
   }
 
@@ -291,7 +296,7 @@ fn new_constant_body(
   univs~ : Universes,
   relevance~ : Relevance,
   inline_code~ : Bool,
-  def_height~ : Int?,
+  def_height~ : Int32?,
 ) -> ConstantBody {
   {
     const_hyps: hyps,
@@ -415,10 +420,7 @@ pub fn infer_definition(
   env : Env,
   entry : DefinitionEntry,
 ) -> ConstantBody raise {
-  let (env, _, univs) = process_universes(
-    env,
-    entry.definition_entry_universes,
-  )
+  let (env, _, univs) = process_universes(env, entry.definition_entry_universes)
   let j = infer(env, entry.definition_entry_body)
   let typ = match entry.definition_entry_type {
     None => j.uj_type
@@ -461,15 +463,13 @@ pub fn infer_opaque(
   let (env, _, univs) = process_universes(env, entry.opaque_entry_universes)
   let typ = entry.opaque_entry_type
   let typj = infer_type(env, typ)
-  let context = {
-    env,
-    tyj: typj,
-    declared: entry.opaque_entry_secctx,
-    univs,
-  }
+  let context = { env, tyj: typj, declared: entry.opaque_entry_secctx, univs, }
   let def : ConstantDef = OpaqueDef({
     body: None,
-    private_univs: (@sorted_set.SortedSet::empty(), @sorted_set.SortedSet::empty()),
+    private_univs: (
+      @sorted_set.SortedSet::empty(),
+      @sorted_set.SortedSet::empty(),
+    ),
   })
   let typ = typj.utj_val
   let hyps = used_section_variables(
@@ -508,7 +508,7 @@ pub fn[A] check_delayed(
   tyenv : TypingContext,
   body : ProofOutput[A],
 ) -> (Constr, DelayedUniverses) raise {
-  let { env, tyj, declared, univs } = tyenv
+  let { env, tyj, declared, univs, } = tyenv
   let ((body, uctx), side_eff) = body
   let (body, uctx2, valid_signatures) = handle(env, body, side_eff)
   let uctx = uctx.union(uctx2)
@@ -527,7 +527,7 @@ pub fn[A] check_delayed(
   if !admit {
     let (eff_body, eff_env) = skip_trusted_seff(valid_signatures, body, env)
     let j = infer(eff_env, eff_body)
-    let j = { uj_val: body, uj_type: j.uj_type }
+    let j = { uj_val: body, uj_type: j.uj_type, }
     check_cast(eff_env, j, DEFAULTcast, tyj)
   }
   let declared = if env.named_context().is_empty() {
@@ -535,7 +535,12 @@ pub fn[A] check_delayed(
   } else {
     env.really_needed(declared.union(env.global_vars_set(tyj.utj_val)))
   }
-  let declared2 = check_section_variables(env, declared, Some(body), tyj.utj_val)
+  let declared2 = check_section_variables(
+    env,
+    declared,
+    Some(body),
+    tyj.utj_val,
+  )
   guard! declared == declared2
   (body, univs)
 }

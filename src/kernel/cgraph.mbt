@@ -16,7 +16,7 @@ pub fn[K : Compare] CGraph::empty(root? : K) -> CGraph[K] {
     Some(r) => @sorted_set.SortedSet([r])
     None => @sorted_set.SortedSet([])
   }
-  { nodes, edges: @sorted_map.SortedMap::empty(), root }
+  { nodes, edges: @sorted_map.SortedMap::empty(), root, }
 }
 
 ///|
@@ -33,11 +33,14 @@ pub fn[K] CGraph::domain(self : CGraph[K]) -> @sorted_set.SortedSet[K] {
 pub suberror AlreadyDeclared
 
 ///|
-pub fn[K : Compare] CGraph::add(self : CGraph[K], k : K) -> CGraph[K] raise AlreadyDeclared {
+pub fn[K : Compare] CGraph::add(
+  self : CGraph[K],
+  k : K,
+) -> CGraph[K] raise AlreadyDeclared {
   if self.nodes.contains(k) {
     raise AlreadyDeclared
   }
-  { ..self, nodes: self.nodes.insert(k) }
+  { ..self, nodes: self.nodes.insert(k), }
 }
 
 ///|
@@ -116,7 +119,7 @@ fn[K : Compare] CGraph::add_edge(
     Some(s) => s || strict
     None => strict
   }
-  { ..self, edges: self.edges.insert(u, m.insert(v, strict)) }
+  { ..self, edges: self.edges.insert(u, m.insert(v, strict)), }
 }
 
 ///|

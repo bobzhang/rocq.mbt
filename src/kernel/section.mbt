@@ -32,7 +32,7 @@ pub struct Section[A] {
 }
 
 ///|
-pub fn[A] Section::depth(self : Section[A]) -> Int {
+pub fn[A] Section::depth(self : Section[A]) -> Int32 {
   1 +
   (match self.prev {
     None => 0
@@ -51,7 +51,7 @@ pub fn[A] Section::all_poly_univs(self : Section[A]) -> Instance {
 }
 
 ///|
-pub fn[A] Section::qvar_count(self : Section[A]) -> Int {
+pub fn[A] Section::qvar_count(self : Section[A]) -> Int32 {
   self.all_poly_univs.length().0
 }
 
@@ -67,14 +67,14 @@ pub fn[A] Section::context(self : Section[A]) -> NamedContext {
 
 ///|
 pub fn[A] Section::map_custom(self : Section[A], f : (A) -> A) -> Section[A] {
-  { ..self, custom: f(self.custom) }
+  { ..self, custom: f(self.custom), }
 }
 
 ///|
 fn[A] add_emap(e : SectionEntry, v : A, m : EntryMap[A]) -> EntryMap[A] {
   match e {
-    SecDefinition(con) => { ..m, consts: m.consts.insert(con, v) }
-    SecInductive(ind) => { ..m, minds: m.minds.insert(ind, v) }
+    SecDefinition(con) => { ..m, consts: m.consts.insert(con, v), }
+    SecInductive(ind) => { ..m, minds: m.minds.insert(ind, v), }
   }
 }
 
@@ -108,15 +108,16 @@ pub fn[A] Section::push_level_constraints(
   if self.has_poly_univs &&
     uctx.constraints
     .iter()
-    .any(c => self.is_polymorphic_univ(c.left) ||
-      self.is_polymorphic_univ(c.right)) {
+    .any(c => {
+      self.is_polymorphic_univ(c.left) || self.is_polymorphic_univ(c.right)
+    }) {
     @lib.user_err(
       @lib.str(
         "Cannot add monomorphic constraints which refer to section polymorphic universes.",
       ),
     )
   }
-  { ..self, mono_universes: uctx.union(self.mono_universes) }
+  { ..self, mono_universes: uctx.union(self.mono_universes), }
 }
 
 ///|
@@ -150,7 +151,7 @@ pub fn[A] close_section(
 
 ///|
 pub fn[A] Section::push_local(self : Section[A], d : NamedDecl) -> Section[A] {
-  { ..self, context: self.context.prepend(d) }
+  { ..self, context: self.context.prepend(d), }
 }
 
 ///|

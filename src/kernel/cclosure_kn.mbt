@@ -9,13 +9,13 @@
 ///|
 /// Partial_subst.t, specialised to the closure machine.
 priv struct PSubst {
-  terms : Array[(Int, FConstr)?]
+  terms : Array[(Int32, FConstr)?]
   quals : Array[Quality?]
   univs : Array[Level?]
 }
 
 ///|
-fn psubst_make(n : (Int, Int, Int)) -> PSubst {
+fn psubst_make(n : (Int32, Int32, Int32)) -> PSubst {
   {
     terms: Array::make(n.0, None),
     quals: Array::make(n.1, None),
@@ -24,7 +24,7 @@ fn psubst_make(n : (Int, Int, Int)) -> PSubst {
 }
 
 ///|
-fn[A] write_once(a : Array[A?], i : Int, v : A) -> Array[A?] {
+fn[A] write_once(a : Array[A?], i : Int32, v : A) -> Array[A?] {
   guard a[i] is None else { abort("WriteOnceArray: already set") }
   let a = a.copy()
   a[i] = Some(v)
@@ -32,31 +32,33 @@ fn[A] write_once(a : Array[A?], i : Int, v : A) -> Array[A?] {
 }
 
 ///|
-fn PSubst::add_term(self : PSubst, i : Int, t : (Int, FConstr)) -> PSubst {
-  { ..self, terms: write_once(self.terms, i - 1, t) }
+fn PSubst::add_term(self : PSubst, i : Int32, t : (Int32, FConstr)) -> PSubst {
+  { ..self, terms: write_once(self.terms, i - 1, t), }
 }
 
 ///|
-fn PSubst::maybe_add_quality(self : PSubst, io : Int?, q : Quality) -> PSubst {
+fn PSubst::maybe_add_quality(self : PSubst, io : Int32?, q : Quality) -> PSubst {
   match io {
     None => self
-    Some(i) => { ..self, quals: write_once(self.quals, i, q) }
+    Some(i) => { ..self, quals: write_once(self.quals, i, q), }
   }
 }
 
 ///|
-fn PSubst::maybe_add_univ(self : PSubst, io : Int?, u : Level) -> PSubst {
+fn PSubst::maybe_add_univ(self : PSubst, io : Int32?, u : Level) -> PSubst {
   match io {
     None => self
-    Some(i) => { ..self, univs: write_once(self.univs, i, u) }
+    Some(i) => { ..self, univs: write_once(self.univs, i, u), }
   }
 }
 
 ///|
 fn[A] unwrap_all(a : Array[A?]) -> Array[A] {
-  a.map(x => match x {
-    Some(v) => v
-    None => abort("Partial_subst.to_arrays: missing value")
+  a.map(x => {
+    match x {
+      Some(v) => v
+      None => abort("Partial_subst.to_arrays: missing value")
+    }
   })
 }
 
@@ -155,7 +157,7 @@ priv enum Status[A] {
 }
 
 ///|
-fn[A] split_status_array(n : Int, s : Status[Array[A]]) -> Array[Status[A]] {
+fn[A] split_status_array(n : Int32, s : Status[Array[A]]) -> Array[Status[A]] {
   match s {
     Check(a) => {
       guard a.length() == n else { abort("Status.split_array") }
@@ -167,7 +169,7 @@ fn[A] split_status_array(n : Int, s : Status[Array[A]]) -> Array[Status[A]] {
 
 ///|
 /// [transpose(n, a)] where every [a[i]] has length [n].
-fn[A] transpose(n : Int, a : Array[Array[A]]) -> Array[Array[A]] {
+fn[A] transpose(n : Int32, a : Array[Array[A]]) -> Array[Array[A]] {
   Array::makei(n, j => a.map(row => row[j]))
 }
 
@@ -179,19 +181,14 @@ priv enum Next {
 
 ///|
 priv enum State {
-  LocStart(
-    Array[Status[@list.List[PatternElimination]]],
-    Int,
-    Stack,
-    Next
-  )
-  LocArg(Array[Status[PatternArgument]], Int, FConstr, State)
+  LocStart(Array[Status[@list.List[PatternElimination]]], Int32, Stack, Next)
+  LocArg(Array[Status[PatternArgument]], Int32, FConstr, State)
 }
 
 ///|
 priv struct ResumeState {
   states : Array[SubstStatus]
-  depth : Int
+  depth : Int32
   patterns : Array[Status[HeadElimination]]
   next : State
 }
@@ -209,14 +206,16 @@ fn[E] extract_or_kill(
   a : Array[Status[E]],
   status : Array[SubstStatus],
 ) -> Array[SubstStatus] {
-  Array::makei(a.length(), i => match (a[i], status[i]) {
-    (Ignore, s) => s
-    (_, Dead) => Dead
-    (Check(e), Live(s)) =>
-      match filter(e, s) {
-        None => Dead
-        Some(s) => Live(s)
-      }
+  Array::makei(a.length(), i => {
+    match (a[i], status[i]) {
+      (Ignore, s) => s
+      (_, Dead) => Dead
+      (Check(e), Live(s)) =>
+        match filter(e, s) {
+          None => Dead
+          Some(s) => Live(s)
+        }
+    }
   })
 }
 
@@ -259,13 +258,17 @@ fn[A, B] status_split2(
   a : Array[Status[(A, B)]],
 ) -> (Array[Status[A]], Array[Status[B]]) {
   (
-    a.map(x => match x {
-      Check(p) => Check(p.0)
-      Ignore => Ignore
+    a.map(x => {
+      match x {
+        Check(p) => Check(p.0)
+        Ignore => Ignore
+      }
     }),
-    a.map(x => match x {
-      Check(p) => Check(p.1)
-      Ignore => Ignore
+    a.map(x => {
+      match x {
+        Check(p) => Check(p.1)
+        Ignore => Ignore
+      }
     }),
   )
 }
@@ -275,17 +278,23 @@ fn[A, B, C] status_split3(
   a : Array[Status[(A, B, C)]],
 ) -> (Array[Status[A]], Array[Status[B]], Array[Status[C]]) {
   (
-    a.map(x => match x {
-      Check(p) => Check(p.0)
-      Ignore => Ignore
+    a.map(x => {
+      match x {
+        Check(p) => Check(p.0)
+        Ignore => Ignore
+      }
     }),
-    a.map(x => match x {
-      Check(p) => Check(p.1)
-      Ignore => Ignore
+    a.map(x => {
+      match x {
+        Check(p) => Check(p.1)
+        Ignore => Ignore
+      }
     }),
-    a.map(x => match x {
-      Check(p) => Check(p.2)
-      Ignore => Ignore
+    a.map(x => {
+      match x {
+        Check(p) => Check(p.2)
+        Ignore => Ignore
+      }
     }),
   )
 }
@@ -319,7 +328,7 @@ fn match_main(
         }
       }
       match found {
-        Some({ subst, rhs }) => {
+        Some({ subst, rhs, }) => {
           let terms = unwrap_all(subst.terms)
           let mut s : Subs[SubsContent] = subs_id(0)
           for i = terms.length() - 1; i >= 0; i = i - 1 {
@@ -330,13 +339,14 @@ fn match_main(
             quals: unwrap_all(subst.quals),
             univs: unwrap_all(subst.univs),
           }
-          let m2 = mk_clos({ subs: s, univs: usubst }, rhs)
+          let m2 = mk_clos({ subs: s, univs: usubst, }, rhs)
           match pat_state {
             PNil(true) => Some((m2, stack))
             _ => kni_p(info, tab, pat_state, m2, stack)
           }
         }
-        None => match_elim(info, tab, pat_state, next, depth, states, elims, stack)
+        None =>
+          match_elim(info, tab, pat_state, next, depth, states, elims, stack)
       }
     }
     LocArg(patterns, depth, arg, next) =>
@@ -407,7 +417,7 @@ fn match_elim(
   tab : ClosTab,
   pat_state : PatState,
   next : Next,
-  depth : Int,
+  depth : Int32,
   states : Array[SubstStatus],
   elims : Array[Status[@list.List[PatternElimination]]],
   stk : Stack,
@@ -415,9 +425,11 @@ fn match_elim(
   match stk {
     More(Zapp(args), tail=s) => {
       let (pargselims, states) = extract_or_kill2(
-        (es : @list.List[PatternElimination], subst : PartialSubst) => match es {
-          More(PEApp(pargs), tail=es) => Some(((pargs, es), subst))
-          _ => None
+        (es : @list.List[PatternElimination], subst : PartialSubst) => {
+          match es {
+            More(PEApp(pargs), tail=es) => Some(((pargs, es), subst))
+            _ => None
+          }
         },
         elims,
         states,
@@ -430,7 +442,10 @@ fn match_elim(
         }
       }
       let (r3, states) = extract_or_kill2(
-        (pe : (Array[PatternArgument], @list.List[PatternElimination]), subst : PartialSubst) => {
+        (
+          pe : (Array[PatternArgument], @list.List[PatternElimination]),
+          subst : PartialSubst,
+        ) => {
           let (pargs, elims) = pe
           if pargs.length() == np {
             Some(((pargs, elims), subst))
@@ -456,14 +471,16 @@ fn match_elim(
     }
     More(ZcaseT(ci, u, pms, ret, brs, e), tail=s) => {
       let (r, states) = extract_or_kill2(
-        (es : @list.List[PatternElimination], subst : PartialSubst) => match es {
-          More(PECase(pind, pret, pbrs), tail=es) =>
-            if pind != ci.ind {
-              None
-            } else {
-              Some(((pret, pbrs, es), subst))
-            }
-          _ => None
+        (es : @list.List[PatternElimination], subst : PartialSubst) => {
+          match es {
+            More(PECase(pind, pret, pbrs), tail=es) =>
+              if pind != ci.ind {
+                None
+              } else {
+                Some(((pret, pbrs, es), subst))
+              }
+            _ => None
+          }
         },
         elims,
         states,
@@ -501,14 +518,16 @@ fn match_elim(
     }
     More(Zproj(proj2, _), tail=s) => {
       let (elims, states) = extract_or_kill2(
-        (es : @list.List[PatternElimination], subst : PartialSubst) => match es {
-          More(PEProj(proj), tail=es) =>
-            if proj != proj2 {
-              None
-            } else {
-              Some((es, subst))
-            }
-          _ => None
+        (es : @list.List[PatternElimination], subst : PartialSubst) => {
+          match es {
+            More(PEProj(proj), tail=es) =>
+              if proj != proj2 {
+                None
+              } else {
+                Some((es, subst))
+              }
+            _ => None
+          }
         },
         elims,
         states,
@@ -523,7 +542,13 @@ fn match_elim(
     More(Zshift(_) | Zupdate(_), tail=_) => abort("match_elim")
     Empty => {
       let states = extract_or_kill(
-        (es : @list.List[PatternElimination], subst : PartialSubst) => if es.is_empty() { Some(subst) } else { None },
+        (es : @list.List[PatternElimination], subst : PartialSubst) => {
+          if es.is_empty() {
+            Some(subst)
+          } else {
+            None
+          }
+        },
         elims,
         states,
       )
@@ -538,7 +563,7 @@ fn match_arg(
   tab : ClosTab,
   pat_state : PatState,
   next : State,
-  depth : Int,
+  depth : Int32,
   states : Array[SubstStatus],
   patterns : Array[Status[PatternArgument]],
   t : FConstr,
@@ -558,7 +583,7 @@ fn match_arg(
       }
       (Live(ps), Check(EHole(k))) => {
         pats.push(Ignore)
-        sts.push(Live({ ..ps, subst: ps.subst.add_term(k, (depth, t)) }))
+        sts.push(Live({ ..ps, subst: ps.subst.add_term(k, (depth, t)), }))
       }
       (Live(_) as st, Check(EHoleIgnored)) => {
         pats.push(Ignore)
@@ -572,7 +597,10 @@ fn match_arg(
     }
   }
   if match_deeper {
-    let pat_state = PCons({ states: sts, depth, patterns: pats, next }, pat_state)
+    let pat_state = PCons(
+      { states: sts, depth, patterns: pats, next, },
+      pat_state,
+    )
     kni_p(info, tab, pat_state, t, empty_stack)
   } else {
     match_main(info, tab, pat_state, sts, next)
@@ -590,7 +618,7 @@ fn match_head(
   tab : ClosTab,
   pat_state : PatState,
   next : State,
-  depth : Int,
+  depth : Int32,
   states : Array[SubstStatus],
   patterns : Array[Status[HeadElimination]],
   t : FConstr,
@@ -601,9 +629,11 @@ fn match_head(
     stack : Stack,
   ) -> (FConstr, Stack)? {
     let (elims, states) = extract_or_kill2(
-      (h : HeadElimination, ps) => match filter(h.head, ps) {
-        Some(ps) => Some((head_elims(h), ps))
-        None => None
+      (h : HeadElimination, ps) => {
+        match filter(h.head, ps) {
+          Some(ps) => Some((head_elims(h), ps))
+          None => None
+        }
       },
       patterns,
       states,
@@ -626,29 +656,45 @@ fn match_head(
   match t.term {
     FInd(ind2, u) =>
       simple(
-        (h, ps) => match h {
-          PHInd(ind, pu) => if ind != ind2 { None } else { with_instance(ps, pu, u) }
-          _ => None
+        (h, ps) => {
+          match h {
+            PHInd(ind, pu) =>
+              if ind != ind2 {
+                None
+              } else {
+                with_instance(ps, pu, u)
+              }
+            _ => None
+          }
         },
         stack,
       )
     FConstruct(c2, u, args) =>
       simple(
-        (h, ps) => match h {
-          PHConstr(c, pu) => if c != c2 { None } else { with_instance(ps, pu, u) }
-          _ => None
+        (h, ps) => {
+          match h {
+            PHConstr(c, pu) =>
+              if c != c2 {
+                None
+              } else {
+                with_instance(ps, pu, u)
+              }
+            _ => None
+          }
         },
         append_stack(args, stack),
       )
     FAtom(Sort(s)) =>
       simple(
-        (h, ps) => match h {
-          PHSort(sp) =>
-            match sort_pattern_match(sp, s, ps.subst) {
-              Some(subst) => Some({ ..ps, subst, })
-              None => None
-            }
-          _ => None
+        (h, ps) => {
+          match h {
+            PHSort(sp) =>
+              match sort_pattern_match(sp, s, ps.subst) {
+                Some(subst) => Some({ ..ps, subst, })
+                None => None
+              }
+            _ => None
+          }
         },
         stack,
       )
@@ -656,63 +702,84 @@ fn match_head(
     FAtom(_) => abort("match_head: atom")
     FFlex(ConstKey(c2, u)) =>
       simple(
-        (h, ps) => match h {
-          PHSymbol(c, pu) => if c != c2 { None } else { with_instance(ps, pu, u) }
-          _ => None
+        (h, ps) => {
+          match h {
+            PHSymbol(c, pu) =>
+              if c != c2 {
+                None
+              } else {
+                with_instance(ps, pu, u)
+              }
+            _ => None
+          }
         },
         stack,
       )
     FRel(n) =>
       simple(
-        (h, ps) => match h {
-          PHRel(n2) => if n == n2 { Some(ps) } else { None }
-          _ => None
+        (h, ps) => {
+          match h {
+            PHRel(n2) => if n == n2 { Some(ps) } else { None }
+            _ => None
+          }
         },
         stack,
       )
     FInt(i2) =>
       simple(
-        (h, ps) => match h {
-          PHInt(i) => if i == i2 { Some(ps) } else { None }
-          _ => None
+        (h, ps) => {
+          match h {
+            PHInt(i) => if i == i2 { Some(ps) } else { None }
+            _ => None
+          }
         },
         stack,
       )
     FFloat(f2) =>
       simple(
-        (h, ps) => match h {
-          PHFloat(f) => if float64_equal(f, f2) { Some(ps) } else { None }
-          _ => None
+        (h, ps) => {
+          match h {
+            PHFloat(f) => if float64_equal(f, f2) { Some(ps) } else { None }
+            _ => None
+          }
         },
         stack,
       )
     FString(s2) =>
       simple(
-        (h, ps) => match h {
-          PHString(s) => if s == s2 { Some(ps) } else { None }
-          _ => None
+        (h, ps) => {
+          match h {
+            PHString(s) => if s == s2 { Some(ps) } else { None }
+            _ => None
+          }
         },
         stack,
       )
     FProd(_, ty, body, e) => {
       let (r, states) = extract_or_kill2(
-        (h : HeadElimination, ps) => match h.head {
-          PHProd(ptys, pbod) => {
-            let n = ptys.length()
-            guard! n > 0
-            if n == 1 {
-              Some(((ptys[0], pbod, head_elims(h)), ps))
-            } else {
-              let rem = ptys[1:].to_owned()
-              Some(
-                (
-                  (ptys[0], ERigid({ head: PHProd(rem, pbod), elims: [] }), head_elims(h)),
-                  ps,
-                ),
-              )
+        (h : HeadElimination, ps) => {
+          match h.head {
+            PHProd(ptys, pbod) => {
+              let n = ptys.length()
+              guard! n > 0
+              if n == 1 {
+                Some(((ptys[0], pbod, head_elims(h)), ps))
+              } else {
+                let rem = ptys[1:].to_owned()
+                Some(
+                  (
+                    (
+                      ptys[0],
+                      ERigid({ head: PHProd(rem, pbod), elims: [], }),
+                      head_elims(h),
+                    ),
+                    ps,
+                  ),
+                )
+              }
             }
+            _ => None
           }
-          _ => None
         },
         patterns,
         states,
@@ -725,10 +792,12 @@ fn match_head(
     }
     FLambda(na, ntys, body, e) => {
       let (tysbodyelims, states) = extract_or_kill2(
-        (h : HeadElimination, ps) => match h.head {
-          PHLambda(ptys, pbod) if ptys.length() <= na =>
-            Some(((ptys, pbod, head_elims(h)), ps))
-          _ => None
+        (h : HeadElimination, ps) => {
+          match h.head {
+            PHLambda(ptys, pbod) if ptys.length() <= na =>
+              Some(((ptys, pbod, head_elims(h)), ps))
+            _ => None
+          }
         },
         patterns,
         states,
@@ -742,14 +811,26 @@ fn match_head(
       guard! na > 0
       let na = na
       let (r, states) = extract_or_kill2(
-        (x : (Array[PatternArgument], HeadElimination, @list.List[PatternElimination]), ps : PartialSubst) => {
+        (
+          x : (
+            Array[PatternArgument],
+            HeadElimination,
+            @list.List[PatternElimination],
+          ),
+          ps : PartialSubst,
+        ) => {
           let (ptys, pbod, elims) = x
           if ptys.length() == na {
             Some(((ptys, ERigid(pbod), elims), ps))
           } else {
             let fst = ptys[0:na].to_owned()
             let lst = ptys[na:].to_owned()
-            Some(((fst, ERigid({ head: PHLambda(lst, pbod), elims: [] }), elims), ps))
+            Some(
+              (
+                (fst, ERigid({ head: PHLambda(lst, pbod), elims: [], }), elims),
+                ps,
+              ),
+            )
           }
         },
         tysbodyelims,
@@ -759,9 +840,16 @@ fn match_head(
       let ntys_a = ntys.to_array()
       let tys2 = @list.List(ntys_a[na:].to_owned())
       let body = compose_lam(tys2.rev(), body)
-      let tys = Array::makei(na, n => (n, mk_clos(usubs_liftn(n, e), ntys_a[n].1)))
+      let tys = Array::makei(na, n => {
+        (n, mk_clos(usubs_liftn(n, e), ntys_a[n].1))
+      })
       let mut loc = LocStart(elims, depth, stack, Continue(next))
-      loc = LocArg(pbody, tys.length() + depth, mk_clos(usubs_liftn(na, e), body), loc)
+      loc = LocArg(
+        pbody,
+        tys.length() + depth,
+        mk_clos(usubs_liftn(na, e), body),
+        loc,
+      )
       let cols = transpose(na, ptys.map(p => split_status_array(na, p)))
       for i = na - 1; i >= 0; i = i - 1 {
         let (ldepth, arg) = tys[i]
@@ -781,8 +869,11 @@ fn match_head(
       let states = extract_or_kill((_, _) => None, patterns, states)
       match_main(info, tab, pat_state, states, next)
     }
-    FLOCKED | FCLOS(_, _) | FApp(_, _) | FCaseT(_, _, _, _, _, _, _) | FLIFT(_, _) =>
-      abort("match_head")
+    FLOCKED
+    | FCLOS(_, _)
+    | FApp(_, _)
+    | FCaseT(_, _, _, _, _, _, _)
+    | FLIFT(_, _) => abort("match_head")
   }
 }
 
@@ -804,7 +895,7 @@ fn match_symbol(
     let (pu, es) = r.lhs_pat
     match instance_pattern_match(pu, u, psubst_make(r.nvars)) {
       Some(subst) => {
-        states.push(Live({ subst, rhs: r.rhs }))
+        states.push(Live({ subst, rhs: r.rhs, }))
         elims.push(Check(@list.List(es)))
       }
       None => {
@@ -813,7 +904,7 @@ fn match_symbol(
       }
     }
   }
-  let m = { mark: Red, term: FFlex(fl) }
+  let m = { mark: Red, term: FFlex(fl), }
   let (_, stack) = strip_update_shift(m, stk)
   let loc = LocStart(elims, 0, stack, Return(unfold_fix, m, stack))
   match_main(info, tab, pat_state, states, loc)
@@ -856,7 +947,13 @@ fn knr(
               _ => abort("knr: primitive")
             }
             let (rargs, a, nargs, stk) = get_native_args1(op, c, stk)
-            kni_p(info, tab, pat_state, a, stk.prepend(Zprimitive(op, c, rargs, nargs)))
+            kni_p(
+              info,
+              tab,
+              pat_state,
+              a,
+              stk.prepend(Zprimitive(op, c, rargs, nargs)),
+            )
           } else {
             knr_ret(info, tab, pat_state, false, m, stk)
           }
@@ -870,7 +967,8 @@ fn knr(
       let use_match = flags.set(fMATCH)
       let use_fix = flags.set(fFIX)
       match stk {
-        More(Zshift(_) | Zupdate(_) | Zapp(_), tail=_) => abort("knr: construct")
+        More(Zshift(_) | Zupdate(_) | Zapp(_), tail=_) =>
+          abort("knr: construct")
         More(ZcaseT(ci, _, pms, _, br, e), tail=s) if use_match => {
           let (br, e) = get_branch(info, ci, pms, c, u, args, br, e)
           knit_p(info, tab, pat_state, e, br, s)
@@ -913,7 +1011,12 @@ fn knr(
         )
       } else if flags.set(fCOFIX) {
         match strip_update_shift_app(m, stk) {
-          (_, _, args, More(ZcaseT(_, _, _, _, _, _) | Zproj(_, _), tail=_) as stk2) => {
+          (
+            _,
+            _,
+            args,
+            More(ZcaseT(_, _, _, _, _, _) | Zproj(_, _), tail=_) as stk2,
+          ) => {
             let (fxe, fxbd) = contract_fix_vect(m.term)
             knit_p(info, tab, pat_state, fxe, fxbd, args.concat(stk2))
           }
@@ -939,7 +1042,13 @@ fn knr(
             }
             More((kd, a), tail=nargs) => {
               guard! kd == Kwhnf
-              kni_p(info, tab, pat_state, a, s.prepend(Zprimitive(op, c, rargs, nargs)))
+              kni_p(
+                info,
+                tab,
+                pat_state,
+                a,
+                s.prepend(Zprimitive(op, c, rargs, nargs)),
+              )
             }
           }
         }
@@ -966,8 +1075,11 @@ fn knr(
     | FFlex(_)
     | FRel(_)
     | FLetIn(_, _, _, _, _) => knr_ret(info, tab, pat_state, false, m, stk)
-    FLOCKED | FCLOS(_, _) | FApp(_, _) | FCaseT(_, _, _, _, _, _, _) | FLIFT(_, _) =>
-      abort("knr: ruled out by knh")
+    FLOCKED
+    | FCLOS(_, _)
+    | FApp(_, _)
+    | FCaseT(_, _, _, _, _, _, _)
+    | FLIFT(_, _) => abort("knr: ruled out by knh")
   }
 }
 
@@ -1056,16 +1168,20 @@ fn case_inversion(
   let mip = mib.mind_packets[ci.ind.idx]
   let (_, indargs) = mip.mind_nf_lc[0]
   let (_, allargs) = decompose_app(indargs)
-  let branch_indices = allargs[ci.npar:].to_owned()
-    .map(c => mk_clos({ subs: psubst, univs: u }, c))
-  let branch_subs = usubs_cons(mk_irrelevant(), usubs_consv(branch_indices, env))
+  let branch_indices = allargs[ci.npar:]
+    .to_owned()
+    .map(c => mk_clos({ subs: psubst, univs: u, }, c))
+  let branch_subs = usubs_cons(
+    mk_irrelevant(),
+    usubs_consv(branch_indices, env),
+  )
   let external_subs = usubs_cons(mk_irrelevant(), usubs_consv(indices, env))
   let branch_type = mk_clos(branch_subs, p.body)
   let external_type = mk_clos(external_subs, p.body)
   let tab = if info.i_cache.i_mode == Conversion { tab } else { create_tab() }
   let info = {
     ..info,
-    i_cache: { ..info.i_cache, i_mode: Conversion },
+    i_cache: { ..info.i_cache, i_mode: Conversion, },
     i_flags: red_all,
   }
   if (conv_ref.val)(info, tab, branch_type, external_type) {
@@ -1139,7 +1255,11 @@ fn klt(info : ClosInfos, tab : ClosTab, e : USubs, t : Constr) -> Constr {
         }
         Err((k, None)) => if k == i { t } else { Rel(k) }
         Err((k, Some(p))) =>
-          kl(info, tab, lift_fconstr(k - p, { mark: Red, term: FFlex(RelKey(p)) }))
+          kl(
+            info,
+            tab,
+            lift_fconstr(k - p, { mark: Red, term: FFlex(RelKey(p)), }),
+          )
       }
     App(hd, args) => {
       let ts = info.i_flags.ts
@@ -1180,8 +1300,13 @@ fn klt(info : ClosInfos, tab : ClosTab, e : USubs, t : Constr) -> Constr {
     | LetIn(_, _, _, _)
     | Proj(_, _, _)
     | Array(_, _, _, _) => klt_reduce(info, tab, e, t)
-    Meta(_) | Sort(_) | Ind(_, _) | Construct(_, _) | Int(_) | Float(_) | String(_) =>
-      subst_instance_constr(e.univs, t)
+    Meta(_)
+    | Sort(_)
+    | Ind(_, _)
+    | Construct(_, _)
+    | Int(_)
+    | Float(_)
+    | String(_) => subst_instance_constr(e.univs, t)
   }
 }
 
@@ -1195,12 +1320,19 @@ fn klt_reduce(info : ClosInfos, tab : ClosTab, e : USubs, t : Constr) -> Constr 
 }
 
 ///|
-fn norm_recdecl(info : ClosInfos, tab : ClosTab, d : RecDecl, e : USubs) -> RecDecl {
+fn norm_recdecl(
+  info : ClosInfos,
+  tab : ClosTab,
+  d : RecDecl,
+  e : USubs,
+) -> RecDecl {
   let na = d.names.map(x => usubst_binder(e, x))
   let infobd = info.push_relevances(na)
   let ftys = d.types.map(ty => klt(info, tab, e, ty))
-  let fbds = d.bodies.map(bd => klt(infobd, tab, usubs_liftn(na.length(), e), bd))
-  { names: na, types: ftys, bodies: fbds }
+  let fbds = d.bodies.map(bd => {
+    klt(infobd, tab, usubs_liftn(na.length(), e), bd)
+  })
+  { names: na, types: ftys, bodies: fbds, }
 }
 
 ///|
@@ -1235,9 +1367,11 @@ fn norm_head(info : ClosInfos, tab : ClosTab, m : FConstr) -> Constr {
       let rng = klt(info.push_relevance(na), tab, usubs_lift(e), rng)
       Prod(na, kl(info, tab, dom), rng)
     }
-    FCoFix(cfx, e) => CoFix({ ..cfx, decl: norm_recdecl(info, tab, cfx.decl, e) })
-    FFix(fx, e) => Fix({ ..fx, decl: norm_recdecl(info, tab, fx.decl, e) })
-    FEvar(ev, args, env, repack) => repack(ev, args.map(a => klt(info, tab, env, a)))
+    FCoFix(cfx, e) =>
+      CoFix({ ..cfx, decl: norm_recdecl(info, tab, cfx.decl, e), })
+    FFix(fx, e) => Fix({ ..fx, decl: norm_recdecl(info, tab, fx.decl, e), })
+    FEvar(ev, args, env, repack) =>
+      repack(ev, args.map(a => klt(info, tab, env, a)))
     FProj(p, r, c) => Proj(p, r, kl(info, tab, c))
     FArray(u, a, ty, lft) => {
       let def = kl(info, tab, lift_fconstr(lft, a.default()))
@@ -1277,13 +1411,16 @@ fn zip_term(info : ClosInfos, tab : ClosTab, m : Constr, stk : Stack) -> Constr 
       let pbody = klt(info, tab, usubs_liftn(pnas.length(), e), p.body)
       let brs = br.map(b => {
         let nas = b.names.map(x => usubst_binder(e, x))
-        { names: nas, body: klt(info, tab, usubs_liftn(nas.length(), e), b.body) }
+        {
+          names: nas,
+          body: klt(info, tab, usubs_liftn(nas.length(), e), b.body),
+        }
       })
       let t = Case(
         ci,
         u,
         pms.map(c => klt(info, tab, e, c)),
-        { names: pnas, body: pbody, relevance: r },
+        { names: pnas, body: pbody, relevance: r, },
         NoInvert,
         m,
         brs,
@@ -1291,7 +1428,7 @@ fn zip_term(info : ClosInfos, tab : ClosTab, m : Constr, stk : Stack) -> Constr 
       zip_term(info, tab, t, s)
     }
     More(Zproj(p, r), tail=s) =>
-      zip_term(info, tab, Proj({ repr: p, unfolded: true }, r, m), s)
+      zip_term(info, tab, Proj({ repr: p, unfolded: true, }, r, m), s)
     More(Zfix(fx, par), tail=s) => {
       let h = mk_app(zip_term(info, tab, kl(info, tab, fx), par), [m])
       zip_term(info, tab, h, s)
@@ -1322,7 +1459,12 @@ pub fn norm_val(info : ClosInfos, tab : ClosTab, v : FConstr) -> Constr {
 }
 
 ///|
-pub fn norm_term(info : ClosInfos, tab : ClosTab, e : USubs, t : Constr) -> Constr {
+pub fn norm_term(
+  info : ClosInfos,
+  tab : ClosTab,
+  e : USubs,
+  t : Constr,
+) -> Constr {
   klt(info, tab, e, t)
 }
 
@@ -1368,7 +1510,7 @@ pub fn create_infos(
   {
     i_flags,
     i_relevances: @list.List([]),
-    i_cache: { i_env, i_sigma, i_share, i_univs, i_mode },
+    i_cache: { i_env, i_sigma, i_share, i_univs, i_mode, },
   }
 }
 
@@ -1399,7 +1541,7 @@ pub fn ClosInfos::oracle(self : ClosInfos) -> Oracle {
 
 ///|
 pub fn ClosInfos::with_reds(self : ClosInfos, reds : Reds) -> ClosInfos {
-  { ..self, i_flags: reds }
+  { ..self, i_flags: reds, }
 }
 
 ///|
@@ -1427,7 +1569,11 @@ pub fn unfold_ref_with_args(
 }
 
 ///|
-pub fn get_ref_mask(info : ClosInfos, tab : ClosTab, fl : TableKey) -> Array[Bool] {
+pub fn get_ref_mask(
+  info : ClosInfos,
+  tab : ClosTab,
+  fl : TableKey,
+) -> Array[Bool] {
   match tab.lookup(info, fl) {
     TDef(_, mask) => mask
     _ => []

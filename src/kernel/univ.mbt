@@ -5,7 +5,7 @@
 /// Univ.UGlobal.t: a global universe name.
 #derive(Eq, Compare, Hash, Debug)
 pub(all) struct UGlobal {
-  uid : Int
+  uid : Int32
   library : DirPath
   process : String
 }
@@ -24,8 +24,8 @@ pub fn UGlobal::to_string(self : UGlobal) -> String {
 pub(all) enum Level {
   LSet
   LGlobal(UGlobal)
-  LVar(Int)
-  LUnif(String, Int)
+  LVar(Int32)
+  LUnif(String, Int32)
 }
 
 ///|
@@ -49,7 +49,7 @@ pub fn Level::is_small(self : Level) -> Bool {
 }
 
 ///|
-pub fn Level::var_index(self : Level) -> Int? {
+pub fn Level::var_index(self : Level) -> Int32? {
   match self {
     LVar(i) => Some(i)
     _ => None
@@ -61,24 +61,24 @@ pub fn Level::var_index(self : Level) -> Int? {
 /// Invariant: non empty, sorted by level, without duplicate levels.
 #derive(Eq, Compare, Hash, Debug)
 pub(all) struct Universe {
-  exprs : Array[(Level, Int)]
+  exprs : Array[(Level, Int32)]
 }
 
 ///|
 pub fn Universe::make(l : Level) -> Universe {
-  { exprs: [(l, 0)] }
+  { exprs: [(l, 0)], }
 }
 
 ///|
-pub fn Universe::maken(l : Level, n : Int) -> Universe {
-  { exprs: [(l, n)] }
+pub fn Universe::maken(l : Level, n : Int32) -> Universe {
+  { exprs: [(l, n)], }
 }
 
 ///|
-pub let type0 : Universe = { exprs: [(LSet, 0)] }
+pub let type0 : Universe = { exprs: [(LSet, 0)], }
 
 ///|
-pub let type1 : Universe = { exprs: [(LSet, 1)] }
+pub let type1 : Universe = { exprs: [(LSet, 1)], }
 
 ///|
 pub fn Universe::is_small(self : Universe) -> Bool {
@@ -100,7 +100,7 @@ pub fn Universe::level(self : Universe) -> Level? {
 }
 
 ///|
-fn expr_successor(e : (Level, Int)) -> (Level, Int) {
+fn expr_successor(e : (Level, Int32)) -> (Level, Int32) {
   if e == (LSet, 0) {
     (LSet, 1)
   } else {
@@ -114,7 +114,7 @@ pub fn Universe::super_(self : Universe) -> Universe {
   if self.is_small() {
     type1
   } else {
-    { exprs: self.exprs.map(expr_successor) }
+    { exprs: self.exprs.map(expr_successor), }
   }
 }
 
@@ -123,7 +123,7 @@ pub fn Universe::super_(self : Universe) -> Universe {
 pub fn Universe::sup(self : Universe, other : Universe) -> Universe {
   let a = self.exprs
   let b = other.exprs
-  let out : Array[(Level, Int)] = []
+  let out : Array[(Level, Int32)] = []
   let mut i = 0
   let mut j = 0
   while i < a.length() && j < b.length() {
@@ -150,7 +150,7 @@ pub fn Universe::sup(self : Universe, other : Universe) -> Universe {
     out.push(b[j])
     j += 1
   }
-  { exprs: out }
+  { exprs: out, }
 }
 
 ///|
@@ -160,7 +160,7 @@ pub fn Universe::levels(self : Universe) -> Array[Level] {
 
 ///|
 pub fn Universe::to_string(self : Universe) -> String {
-  fn pe(e : (Level, Int)) -> String {
+  fn pe(e : (Level, Int32)) -> String {
     if e.1 == 0 {
       e.0.to_string()
     } else {

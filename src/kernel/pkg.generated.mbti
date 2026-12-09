@@ -91,9 +91,13 @@ pub fn check_fix(Env, Fixpoint, evars? : EvarHandler) -> Unit raise TypeError
 
 pub fn check_fix_pre_sorts(Env, Fixpoint, evars? : EvarHandler) -> Array[(Sort, Sort)]? raise TypeError
 
+pub fn check_inductive(Env, sec_univs~ : Instance?, KerName, MutualInductiveEntry) -> (MutualInductiveBody, NotPrimRecordReason?) raise
+
 pub fn check_inductive_alias(Env, user~ : KerName, canonical~ : KerName, MutualInductiveBody) -> Unit raise
 
 pub fn check_polymorphic_universes(Env, AbstractContext, AbstractContext) -> Bool raise
+
+pub fn check_positivity(chkpos~ : Bool, KerName, Array[(String, Array[String])], Env, RelContext, RecursivityKind, Array[(Int32, Array[Constr])]) -> (Int32, Array[Rtree[Recarg]]) raise
 
 pub fn check_relevance(Env, Relevance, Relevance) -> Bool
 
@@ -102,6 +106,8 @@ pub fn check_subtypes((UGraph, UniverseCompare[UGraph, Unit]), Env, ModPath, Mod
 pub fn check_type(Env, Constr, Constr) -> Sort raise TypeError
 
 pub fn check_wellformed_universes(Env, Constr) -> Unit raise TypeError
+
+pub fn check_with(UniverseCompare[UGraph, Unit], Env, ModPath, (Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver, UGraph), WithDeclaration) -> (Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver, UGraph) raise
 
 pub let checked_universes : UniverseCompare[UGraph, Unit]
 
@@ -128,6 +134,8 @@ pub fn compare_recarg(Recarg, Recarg) -> Int32
 pub fn compare_recarg_type(RecargType, RecargType) -> Int32
 
 pub fn compose_lam(@list.List[(BinderAnnot, Constr)], Constr) -> Constr
+
+pub fn compute_projections(Inductive, nparamargs~ : Int32, nf_lc~ : Array[(RelContext, Constr)], consnrealdecls~ : Array[Int32]) -> (Array[String], Array[Relevance], Array[Constr])
 
 pub fn constant_has_body(ConstantBody) -> Bool
 
@@ -346,6 +354,8 @@ pub let fMATCH : RedKind
 pub let fZETA : RedKind
 
 pub fn fapp_stack(FConstr, @list.List[StackMember]) -> FConstr
+
+pub fn finalize_module((UGraph, UniverseCompare[UGraph, Unit]), Env, ModPath, (Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver), ((Array[(MBId, ModuleAlgExpr, Int32?)], ModuleAlgExpr), Int32?)?) -> (GenericModuleBody, UGraph) raise
 
 pub fn find_coinductive(Env, Constr, evars? : EvarHandler) -> ((Inductive, Instance), Array[Constr])?
 
@@ -654,6 +664,8 @@ pub fn mk_const(KerName) -> Constr
 pub fn mk_construct(Constructor) -> Constr
 
 pub fn mk_ind(Inductive) -> Constr
+
+pub fn mk_modtype(Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver) -> GenericModuleBody
 
 pub fn mk_norec() -> Rtree[Recarg]
 
@@ -1029,6 +1041,14 @@ pub fn term_of_process(FConstr, @list.List[StackMember]) -> Constr
 
 pub fn to_constr(Lift, FConstr) -> Constr
 
+pub fn translate_apply(UniverseCompare[UGraph, Unit], Env, Int32?, ModPath, Substitution, (Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver, UGraph), ArrayView[ModPath]) -> (Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver, UGraph) raise
+
+pub fn translate_modtype((UGraph, UniverseCompare[UGraph, Unit]), Env, ModPath, Int32?, (Array[(MBId, ModuleAlgExpr, Int32?)], ModuleAlgExpr)) -> (GenericModuleBody, UGraph) raise
+
+pub fn translate_module((UGraph, UniverseCompare[UGraph, Unit]), Env, ModPath, Int32?, ModuleEntry) -> ((GenericModuleBody, DeltaResolver?), UGraph) raise
+
+pub fn translate_mse_include(Bool, (UGraph, UniverseCompare[UGraph, Unit]), Env, ModPath, GenericModuleBody, Int32?, ModuleAlgExpr) -> (Array[(String, StructureFieldBody)], DeltaResolver, UGraph) raise
+
 pub let transparent_state_empty : TransparentState
 
 pub let transparent_state_full : TransparentState
@@ -1084,6 +1104,8 @@ pub fn type_of_sort(Sort) -> Constr
 pub fn type_of_string(Env) -> Constr raise @lib.UserError
 
 pub fn type_of_variable(Env, String) -> Constr raise TypeError
+
+pub fn typecheck_inductive(Env, sec_univs~ : Instance?, MutualInductiveEntry) -> TypecheckedInductive raise
 
 pub fn uint63_a_sr(Int64, Int64) -> Int64
 
@@ -1998,10 +2020,26 @@ pub(all) enum IndOrType {
   PITT_param(Int32)
 }
 
+#derive(@debug.Debug)
+pub(all) struct IndTypingBlock {
+  arity : InductiveArity
+  lc : Array[Constr]
+  indices : RelContext
+  splayed_lc : Array[(RelContext, Constr)]
+  squashed : SquashInfo?
+  relies_on_indices_not_mattering : Bool
+}
+
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) struct Inductive {
   mind : KerName
   idx : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct InductiveArity {
+  user_arity : Constr
+  sort : Sort
 }
 
 pub(all) enum InductiveErrorKind {
@@ -2117,11 +2155,18 @@ pub fn ModPath::dummy() -> Self
 pub fn ModPath::print(Self) -> @lib.Pp
 pub fn ModPath::to_string(Self) -> String
 
+#alias(ModuleStructEntry)
 #derive(Eq, @debug.Debug)
 pub(all) enum ModuleAlgExpr {
   MEident(ModPath)
   MEapply(ModuleAlgExpr, ModPath)
   MEwith(ModuleAlgExpr, WithDeclaration)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ModuleEntry {
+  MType(Array[(MBId, ModuleAlgExpr, Int32?)], ModuleAlgExpr)
+  MExpr(Array[(MBId, ModuleAlgExpr, Int32?)], ModuleAlgExpr, ModuleAlgExpr?)
 }
 
 #derive(Eq, @debug.Debug)
@@ -2254,6 +2299,14 @@ pub(all) struct NativeEntries[E] {
   mk_ninf : (Env) -> E
   mk_nan : (Env) -> E
   mk_array : (Env, Instance, Parray[E], E) -> E
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum NotPrimRecordReason {
+  MustNotBeSquashed
+  MustHaveRelevantProj
+  MustHaveProj
+  MustNotHaveAnonProj
 }
 
 #derive(Eq, @debug.Debug)
@@ -2955,6 +3008,17 @@ pub(all) struct TypeJudgment {
   utj_type : Sort
 }
 
+pub(all) struct TypecheckedInductive {
+  env_ar_par : Env
+  univs : Universes
+  template : TemplateUniverses?
+  variance : Array[Variance]?
+  record : Array[String]??
+  not_prim_or_has_eta : Result[HasEta, NotPrimRecordReason]?
+  params : RelContext
+  data : Array[IndTypingBlock]
+}
+
 pub struct TypingContext {
   env : Env
   tyj : TypeJudgment
@@ -3144,7 +3208,11 @@ pub type Id = String
 
 pub type MindSpecif = (MutualInductiveBody, OneInductiveBody)
 
+pub type ModuleParamsEntry = Array[(MBId, ModuleAlgExpr, Int32?)]
+
 pub type ModuleSignature = Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]]
+
+pub type ModuleTypeEntry = (Array[(MBId, ModuleAlgExpr, Int32?)], ModuleAlgExpr)
 
 pub type NamedContext = @list.List[NamedDecl]
 

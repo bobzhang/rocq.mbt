@@ -103,13 +103,13 @@ pub fn UGraph::initial() -> UGraph {
 /// UGraph.initial_universes_with: initial universes, but keeping options
 /// such as type in type from the argument.
 pub fn UGraph::initial_with(self : UGraph) -> UGraph {
-  { ..self, graph: UGraph::initial().graph }
+  { ..self, graph: UGraph::initial().graph, }
 }
 
 ///|
 /// UGraph.set_type_in_type
 pub fn UGraph::set_type_in_type(self : UGraph, b : Bool) -> UGraph {
-  { ..self, type_in_type: b }
+  { ..self, type_in_type: b, }
 }
 
 ///|
@@ -167,8 +167,8 @@ pub fn UGraph::check_eq_level(self : UGraph, u : Level, v : Level) -> Bool {
 ///|
 fn UGraph::check_smaller_expr(
   self : UGraph,
-  e1 : (Level, Int),
-  e2 : (Level, Int),
+  e1 : (Level, Int32),
+  e2 : (Level, Int32),
 ) -> Bool {
   let (u, n) = e1
   let (v, m) = e2
@@ -185,7 +185,11 @@ fn UGraph::check_smaller_expr(
 }
 
 ///|
-fn UGraph::exists_bigger(self : UGraph, ul : (Level, Int), l : Universe) -> Bool {
+fn UGraph::exists_bigger(
+  self : UGraph,
+  ul : (Level, Int32),
+  l : Universe,
+) -> Bool {
   l.exprs.iter().any(ul2 => self.check_smaller_expr(ul, ul2))
 }
 
@@ -224,7 +228,7 @@ fn UGraph::enforce_constraint0(
   self : UGraph,
   c : UnivConstraint,
 ) -> UGraph? raise UniverseInconsistency {
-  let { left: u, kind, right: v } = c
+  let { left: u, kind, right: v, } = c
   let r = try {
     match kind {
       Le => self.graph.enforce_leq(u, v)
@@ -240,7 +244,7 @@ fn UGraph::enforce_constraint0(
       if physical_equal(g2, self.graph) {
         Some(self)
       } else {
-        Some({ ..self, graph: g2 })
+        Some({ ..self, graph: g2, })
       }
   }
 }
@@ -253,11 +257,9 @@ fn make_path_explanation(
   {
     cache: None,
     compute: () => {
-      let (u0, path) = graph.get_explanation((
-        c.left,
-        c.kind.to_graph(),
-        c.right,
-      )) catch {
+      let (u0, path) = graph.get_explanation(
+        (c.left, c.kind.to_graph(), c.right),
+      ) catch {
         _ => abort("UGraph: explanation of an undeclared universe")
       }
       (u0, path.map(p => (ConstraintKind::of_graph(p.0), p.1)))
@@ -286,7 +288,12 @@ pub fn UGraph::enforce_constraint(
   c : UnivConstraint,
 ) -> UGraph raise UniverseInconsistency {
   match self.enforce_constraint0(c) {
-    None => if !self.type_in_type { raise inconsistency_of(self.graph, c) } else { self }
+    None =>
+      if !self.type_in_type {
+        raise inconsistency_of(self.graph, c)
+      } else {
+        self
+      }
     Some(g) => g
   }
 }
@@ -308,13 +315,11 @@ pub fn UGraph::merge_constraints(
 /// UGraph.check_constraint
 pub fn UGraph::check_constraint(self : UGraph, c : UnivConstraint) -> Bool {
   self.type_in_type ||
-  (
-    match c.kind {
-      Le => self.g_check_leq(c.left, c.right)
-      Lt => self.g_check_lt(c.left, c.right)
-      Eq => self.g_check_eq(c.left, c.right)
-    }
-  )
+  (match c.kind {
+    Le => self.g_check_leq(c.left, c.right)
+    Lt => self.g_check_lt(c.left, c.right)
+    Eq => self.g_check_eq(c.left, c.right)
+  })
 }
 
 ///|
@@ -341,7 +346,8 @@ pub fn UGraph::check_eq_sort(
 ) -> Bool {
   let u1 = s1.univ()
   let u2 = s2.univ()
-  qeq(s1.quality(), s2.quality()) && (self.type_in_type || self.check_eq(u1, u2))
+  qeq(s1.quality(), s2.quality()) &&
+  (self.type_in_type || self.check_eq(u1, u2))
 }
 
 ///|
@@ -373,14 +379,15 @@ pub fn UGraph::check_leq_sort(
         qeq(QGlobal(q1), QVar(q2)) && self.check_leq(u1, u2)
       (VSort(q1, u1), GSort(q2, u2)) =>
         qeq(QVar(q1), QGlobal(q2)) && self.check_leq(u1, u2)
-      (VSort(q, u1), Type(u2)) => self.is_above_prop(q) && self.check_leq(u1, u2)
+      (VSort(q, u1), Type(u2)) =>
+        self.is_above_prop(q) && self.check_leq(u1, u2)
       _ => false
     }
   }
 }
 
 ///|
-fn leq_expr(e1 : (Level, Int), e2 : (Level, Int)) -> UnivConstraint {
+fn leq_expr(e1 : (Level, Int32), e2 : (Level, Int32)) -> UnivConstraint {
   let (u, m) = e1
   let (v, n) = e2
   let diff = m - n
@@ -392,7 +399,7 @@ fn leq_expr(e1 : (Level, Int), e2 : (Level, Int)) -> UnivConstraint {
     }
     Le
   }
-  { left: u, kind: d, right: v }
+  { left: u, kind: d, right: v, }
 }
 
 ///|
@@ -412,7 +419,7 @@ pub fn UGraph::enforce_leq_alg(
   v : Universe,
 ) -> (UnivConstraints, UGraph) raise UniverseInconsistency {
   fn enforce_one(
-    pair : ((Level, Int), (Level, Int)),
+    pair : ((Level, Int32), (Level, Int32)),
     orig : LeqAlgState,
   ) -> LeqAlgState raise UniverseInconsistency {
     match orig {
@@ -433,9 +440,9 @@ pub fn UGraph::enforce_leq_alg(
   }
 
   // max(us) <= max(vs) <-> forall u in us, exists v in vs, u <= v
-  let c : Array[Array[((Level, Int), (Level, Int))]] = u.exprs.map(ue => v.exprs.map(
-    ve => (ue, ve),
-  ))
+  let c : Array[Array[((Level, Int32), (Level, Int32))]] = u.exprs.map(ue => {
+    v.exprs.map(ve => (ue, ve))
+  })
   // List.cartesians enforce_one (Inl (empty, g)) c
   let mut accu : Array[LeqAlgState] = [Ok(@sorted_set.SortedSet::empty(), self)]
   for i = c.length() - 1; i >= 0; i = i - 1 {
@@ -449,7 +456,7 @@ pub fn UGraph::enforce_leq_alg(
   }
   // We pick a best constraint: smallest number of constraints, not an error
   // if possible.
-  fn order(x : LeqAlgState, y : LeqAlgState) -> Int {
+  fn order(x : LeqAlgState, y : LeqAlgState) -> Int32 {
     match (x, y) {
       (Failed(_), Failed(_)) => 0
       (Ok(_), Failed(_)) => -1
@@ -487,12 +494,12 @@ pub fn UGraph::enforce_leq(
 pub fn UGraph::add_universe(
   self : UGraph,
   u : Level,
-  strict? : Bool = false,
+  strict~ : Bool = false,
 ) -> UGraph raise @lib.AlreadyDeclared {
   let graph = self.graph.add(u)
   let d = if strict { Lt } else { Le }
   // Set <(=) u for a fresh u cannot fail.
-  { ..self, graph }.enforce_constraint({ left: LSet, kind: d, right: u }) catch {
+  { ..self, graph, }.enforce_constraint({ left: LSet, kind: d, right: u, }) catch {
     _ => abort("UGraph.add_universe")
   }
 }
@@ -508,7 +515,7 @@ pub fn UGraph::add_universe_strict(
   self.add_universe(l, strict~) catch {
     @lib.AlreadyDeclared =>
       if strict {
-        self.enforce_constraint({ left: LSet, kind: Lt, right: l })
+        self.enforce_constraint({ left: LSet, kind: Lt, right: l, })
       } else {
         self
       }
@@ -535,7 +542,7 @@ fn add_cst(
   v : Level,
   accu : UnivConstraints,
 ) -> UnivConstraints {
-  accu.insert({ left: u, kind: ConstraintKind::of_graph(k), right: v })
+  accu.insert({ left: u, kind: ConstraintKind::of_graph(k), right: v, })
 }
 
 ///|
@@ -556,7 +563,8 @@ pub fn UGraph::constraints_for(
   kept~ : @sorted_set.SortedSet[Level],
 ) -> UnivConstraints {
   self.graph.constraints_for(kept~, add_cst, @sorted_set.SortedSet::empty()) catch {
-    Anomaly(_, _, pp) => abort("UGraph.constraints_for: " + @lib.string_of_ppcmds(pp))
+    Anomaly(_, _, pp) =>
+      abort("UGraph.constraints_for: " + @lib.string_of_ppcmds(pp))
   }
 }
 
@@ -639,12 +647,9 @@ fn pr_arc(prl : (Level) -> @lib.Pp, arc : (Level, UGraphNode)) -> @lib.Pp {
           0,
           @lib.prlist_with_sep(
             @lib.spc,
-            (p : (Level, Bool)) => (if p.1 {
-              @lib.str("< ")
-            } else {
-              @lib.str("<= ")
-            }) +
-            prl(p.0),
+            (p : (Level, Bool)) => {
+              (if p.1 { @lib.str("< ") } else { @lib.str("<= ") }) + prl(p.0)
+            },
             @list.List(l),
           ),
         ) +
@@ -671,10 +676,12 @@ fn default_pr_level(l : Level) -> @lib.Pp {
 ///|
 /// Univ.Universe.pr
 fn pr_universe(prl : (Level) -> @lib.Pp, u : Universe) -> @lib.Pp {
-  let pr_with = (e : (Level, Int)) => if e.1 == 0 {
-    prl(e.0)
-  } else {
-    prl(e.0) + @lib.str("+") + @lib.int(e.1)
+  let pr_with = (e : (Level, Int32)) => {
+    if e.1 == 0 {
+      prl(e.0)
+    } else {
+      prl(e.0) + @lib.str("+") + @lib.int(e.1)
+    }
   }
   if u.exprs.length() == 1 {
     pr_with(u.exprs[0])
@@ -682,11 +689,7 @@ fn pr_universe(prl : (Level) -> @lib.Pp, u : Universe) -> @lib.Pp {
     @lib.str("max(") +
     @lib.hov(
       0,
-      @lib.prlist_with_sep(
-        @lib.pr_comma,
-        pr_with,
-        @list.List(u.exprs),
-      ),
+      @lib.prlist_with_sep(@lib.pr_comma, pr_with, @list.List(u.exprs)),
     ) +
     @lib.str(")")
   }
@@ -698,22 +701,26 @@ fn pr_universe(prl : (Level) -> @lib.Pp, u : Universe) -> @lib.Pp {
 /// [Sort::to_string].
 pub fn explain_universe_inconsistency(
   err : UniverseInconsistency,
-  pru? : (Level) -> @lib.Pp = default_pr_level,
+  pru~ : (Level) -> @lib.Pp = default_pr_level,
 ) -> @lib.Pp {
   match err {
     UndeclaredLevel(l) => @lib.str("Undeclared universe ") + pru(l)
     UniverseInconsistency(o, u, v, p) => {
-      let pr_uni = (s : Sort) => match s {
-        Set => @lib.str("Set")
-        Prop => @lib.str("Prop")
-        SProp => @lib.str("SProp")
-        Type(u) => pr_universe(pru, u)
-        VSort(_) | GSort(_) => @lib.str(s.to_string())
+      let pr_uni = (s : Sort) => {
+        match s {
+          Set => @lib.str("Set")
+          Prop => @lib.str("Prop")
+          SProp => @lib.str("SProp")
+          Type(u) => pr_universe(pru, u)
+          VSort(_) | GSort(_) => @lib.str(s.to_string())
+        }
       }
-      let pr_rel = (k : ConstraintKind) => match k {
-        Eq => @lib.str("=")
-        Lt => @lib.str("<")
-        Le => @lib.str("<=")
+      let pr_rel = (k : ConstraintKind) => {
+        match k {
+          Eq => @lib.str("=")
+          Lt => @lib.str("<")
+          Le => @lib.str("<=")
+        }
       }
       let reason = match p {
         None => @lib.mt()
@@ -753,5 +760,5 @@ pub fn UGraph::add_template_qvars(
   if !self.above_prop_qvars.is_empty() {
     abort("UGraph.Internal.add_template_qvars")
   }
-  { ..self, above_prop_qvars: qvars }
+  { ..self, above_prop_qvars: qvars, }
 }

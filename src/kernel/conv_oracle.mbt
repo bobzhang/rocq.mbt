@@ -104,7 +104,7 @@ pub fn TransparentState::is_transparent_projection(
 #derive(Eq, Debug)
 pub(all) enum OracleLevel {
   Expand
-  Level(Int)
+  Level(Int32)
   Opaque
 }
 
@@ -170,7 +170,7 @@ pub fn Oracle::set_strategy(
       } else {
         self.var_trstate.add(id)
       }
-      { ..self, var_opacity, var_trstate }
+      { ..self, var_opacity, var_trstate, }
     }
     EvalConstRef(c) => {
       let cst_opacity = if is_default {
@@ -183,7 +183,7 @@ pub fn Oracle::set_strategy(
       } else {
         self.cst_trstate.add(c)
       }
-      { ..self, cst_opacity, cst_trstate }
+      { ..self, cst_opacity, cst_trstate, }
     }
     EvalProjectionRef(p) => {
       let prj_opacity = if is_default {
@@ -196,7 +196,7 @@ pub fn Oracle::set_strategy(
       } else {
         self.prj_trstate.add(p)
       }
-      { ..self, prj_opacity, prj_trstate }
+      { ..self, prj_opacity, prj_trstate, }
     }
   }
 }
@@ -236,7 +236,11 @@ fn dep_order(k1 : Evaluable?, k2 : Evaluable?) -> OracleOrder {
 }
 
 ///|
-pub fn oracle_compare(o : Oracle, k1 : Evaluable?, k2 : Evaluable?) -> OracleOrder {
+pub fn oracle_compare(
+  o : Oracle,
+  k1 : Evaluable?,
+  k2 : Evaluable?,
+) -> OracleOrder {
   let s1 = match k1 {
     None => Expand
     Some(k) => o.get_strategy(k)

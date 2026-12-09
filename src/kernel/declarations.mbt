@@ -16,11 +16,14 @@ pub(all) struct TemplateUniverses {
 #derive(Debug)
 pub(all) struct OpaqueProof {
   mut body : Constr?
-  mut private_univs : (@sorted_set.SortedSet[Level], @sorted_set.SortedSet[UnivConstraint])
+  mut private_univs : (
+    @sorted_set.SortedSet[Level],
+    @sorted_set.SortedSet[UnivConstraint],
+  )
 }
 
 ///|
-pub impl Eq for OpaqueProof with equal(a, b) {
+pub impl Eq for OpaqueProof with fn equal(a, b) {
   physical_equal(a, b)
 }
 
@@ -28,7 +31,7 @@ pub impl Eq for OpaqueProof with equal(a, b) {
 /// Declarations.constant_def
 #derive(Eq, Debug)
 pub(all) enum ConstantDef {
-  Undef(Int?)
+  Undef(Int32?)
   Def(Constr)
   OpaqueDef(OpaqueProof)
   Primitive(CPrimitive)
@@ -98,7 +101,7 @@ pub(all) struct ConstantBody {
   const_universes : Universes
   const_inline_code : Bool
   const_typing_flags : TypingFlags
-  const_def_height : Int?
+  const_def_height : Int32?
 }
 
 ///|
@@ -140,7 +143,7 @@ pub(all) enum RecordInfo {
     projections~ : Array[String],
     relevances~ : Array[Relevance],
     tys~ : Array[Constr],
-    has_eta~ : HasEta
+    has_eta~ : HasEta,
   )
 }
 
@@ -163,18 +166,18 @@ pub(all) struct OneInductiveBody {
   mind_record : RecordInfo
   mind_consnames : Array[String]
   mind_user_lc : Array[Constr]
-  mind_nrealargs : Int
-  mind_nrealdecls : Int
+  mind_nrealargs : Int32
+  mind_nrealdecls : Int32
   mind_squashed : SquashInfo?
   mind_nf_lc : Array[(RelContext, Constr)]
-  mind_consnrealargs : Array[Int]
-  mind_consnrealdecls : Array[Int]
+  mind_consnrealargs : Array[Int32]
+  mind_consnrealdecls : Array[Int32]
   mind_recargs : WfPaths
   mind_automaton : Automaton[Recarg]
   mind_relevance : Relevance
   mind_relies_on_indices_not_mattering : Bool
-  mind_nb_constant : Int
-  mind_nb_args : Int
+  mind_nb_constant : Int32
+  mind_nb_args : Int32
 }
 
 ///|
@@ -195,8 +198,8 @@ pub(all) struct MutualInductiveBody {
   mind_finite : RecursivityKind
   mind_hyps : NamedContext
   mind_univ_hyps : Instance
-  mind_nparams : Int
-  mind_nparams_rec : Int
+  mind_nparams : Int32
+  mind_nparams_rec : Int32
   mind_params_ctxt : RelContext
   mind_universes : Universes
   mind_template : TemplateUniverses?
@@ -219,7 +222,7 @@ pub type MindSpecif = (MutualInductiveBody, OneInductiveBody)
 /// Sorts.Quality.pattern
 #derive(Eq, Debug)
 pub(all) enum QualityPattern {
-  PQVar(Int?)
+  PQVar(Int32?)
   PQConstant(QConst)
   PQGlobal(QGlobal)
 }
@@ -229,7 +232,7 @@ pub(all) enum QualityPattern {
 #derive(Eq, Debug)
 pub(all) struct InstanceMask {
   quals : Array[QualityPattern]
-  univs : Array[Int?]
+  univs : Array[Int32?]
 }
 
 ///|
@@ -239,16 +242,16 @@ pub(all) enum SortPattern {
   PSProp
   PSSProp
   PSSet
-  PSType(Int?)
-  PSGlobal(QGlobal, Int?)
-  PSQSort(Int?, Int?)
+  PSType(Int32?)
+  PSGlobal(QGlobal, Int32?)
+  PSQSort(Int32?, Int32?)
 }
 
 ///|
 /// Declarations.head_pattern
 #derive(Eq, Debug)
 pub(all) enum HeadPattern {
-  PHRel(Int)
+  PHRel(Int32)
   PHSort(SortPattern)
   PHSymbol(KerName, InstanceMask)
   PHInd(Inductive, InstanceMask)
@@ -280,7 +283,7 @@ pub(all) struct HeadElimination {
 /// Declarations.pattern_argument
 #derive(Eq, Debug)
 pub(all) enum PatternArgument {
-  EHole(Int)
+  EHole(Int32)
   EHoleIgnored
   ERigid(HeadElimination)
 }
@@ -289,7 +292,7 @@ pub(all) enum PatternArgument {
 /// Declarations.machine_rewrite_rule
 #derive(Eq, Debug)
 pub(all) struct MachineRewriteRule {
-  nvars : (Int, Int, Int)
+  nvars : (Int32, Int32, Int32)
   auctx : AbstractContext
   lhs_pat : (InstanceMask, Array[PatternElimination])
   rhs : Constr

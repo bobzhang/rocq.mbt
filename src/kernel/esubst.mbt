@@ -5,15 +5,15 @@
 #derive(Eq, Debug)
 pub(all) enum Lift {
   ELID
-  ELSHFT(Lift, Int)
-  ELLFT(Int, Lift)
+  ELSHFT(Lift, Int32)
+  ELLFT(Int32, Lift)
 }
 
 ///|
 pub let el_id : Lift = ELID
 
 ///|
-fn el_shft_rec(n : Int, el : Lift) -> Lift {
+fn el_shft_rec(n : Int32, el : Lift) -> Lift {
   match el {
     ELSHFT(el, k) => ELSHFT(el, k + n)
     el => ELSHFT(el, n)
@@ -21,7 +21,7 @@ fn el_shft_rec(n : Int, el : Lift) -> Lift {
 }
 
 ///|
-pub fn el_shft(n : Int, el : Lift) -> Lift {
+pub fn el_shft(n : Int32, el : Lift) -> Lift {
   if n == 0 {
     el
   } else {
@@ -30,7 +30,7 @@ pub fn el_shft(n : Int, el : Lift) -> Lift {
 }
 
 ///|
-fn el_liftn_rec(n : Int, el : Lift) -> Lift {
+fn el_liftn_rec(n : Int32, el : Lift) -> Lift {
   match el {
     ELID => ELID
     ELLFT(k, el) => ELLFT(n + k, el)
@@ -39,7 +39,7 @@ fn el_liftn_rec(n : Int, el : Lift) -> Lift {
 }
 
 ///|
-pub fn el_liftn(n : Int, el : Lift) -> Lift {
+pub fn el_liftn(n : Int32, el : Lift) -> Lift {
   if n == 0 {
     el
   } else {
@@ -53,7 +53,7 @@ pub fn el_lift(el : Lift) -> Lift {
 }
 
 ///|
-pub fn reloc_rel(n : Int, el : Lift) -> Int {
+pub fn reloc_rel(n : Int32, el : Lift) -> Int32 {
   match el {
     ELID => n
     ELLFT(k, el) => if n <= k { n } else { reloc_rel(n - k, el) + k }
@@ -74,26 +74,26 @@ pub fn is_lift_id(el : Lift) -> Bool {
 #derive(Debug)
 pub(all) enum OrVar[A] {
   Arg(A)
-  Var(Int)
+  Var(Int32)
 }
 
 ///|
 #derive(Debug)
 enum Tree[A] {
-  Leaf(Int, OrVar[A])
-  Node(Int, OrVar[A], Tree[A], Tree[A], Int)
+  Leaf(Int32, OrVar[A])
+  Node(Int32, OrVar[A], Tree[A], Tree[A], Int32)
 }
 
 ///|
 /// Esubst.subs: skewed lists of values interspersed with shifts.
 #derive(Debug)
 pub enum Subs[A] {
-  Nil(Int, Int)
-  Cons(Int, Tree[A], Subs[A])
+  Nil(Int32, Int32)
+  Cons(Int32, Tree[A], Subs[A])
 }
 
 ///|
-fn[A] tree_eval(t : Tree[A]) -> Int {
+fn[A] tree_eval(t : Tree[A]) -> Int32 {
   match t {
     Leaf(w, _) => w
     Node(w1, _, _, _, w2) => w1 + w2
@@ -113,12 +113,17 @@ fn[A] node(x : OrVar[A], t1 : Tree[A], t2 : Tree[A]) -> Tree[A] {
 ///|
 /// Result of a lookup: either a value found at shift [w], or a relative index.
 priv enum Got[A] {
-  Found(Int, OrVar[A])
-  Beyond(Int, Int)
+  Found(Int32, OrVar[A])
+  Beyond(Int32, Int32)
 }
 
 ///|
-fn[A] tree_get(h : Int, w : Int, t : Tree[A], i : Int) -> (Int, OrVar[A]) {
+fn[A] tree_get(
+  h : Int32,
+  w : Int32,
+  t : Tree[A],
+  i : Int32,
+) -> (Int32, OrVar[A]) {
   match t {
     Leaf(w2, x) => {
       let w = w + w2
@@ -145,7 +150,7 @@ fn[A] tree_get(h : Int, w : Int, t : Tree[A], i : Int) -> (Int, OrVar[A]) {
 }
 
 ///|
-fn[A] subs_get(w : Int, l : Subs[A], i : Int) -> Got[A] {
+fn[A] subs_get(w : Int32, l : Subs[A], i : Int32) -> Got[A] {
   match l {
     Nil(w2, n) => {
       let w = w + w2
@@ -166,7 +171,7 @@ fn[A] subs_get(w : Int, l : Subs[A], i : Int) -> Got[A] {
 }
 
 ///|
-fn[A] tree_write(w : Int, t : Tree[A]) -> Tree[A] {
+fn[A] tree_write(w : Int32, t : Tree[A]) -> Tree[A] {
   match t {
     Leaf(w2, x) => Leaf(w + w2, x)
     Node(w2, x, t1, t2, wt) => Node(w + w2, x, t1, t2, wt)
@@ -174,7 +179,7 @@ fn[A] tree_write(w : Int, t : Tree[A]) -> Tree[A] {
 }
 
 ///|
-fn[A] write(w : Int, l : Subs[A]) -> Subs[A] {
+fn[A] write(w : Int32, l : Subs[A]) -> Subs[A] {
   match l {
     Nil(w2, n) => Nil(w + w2, n)
     Cons(h, t, rem) => Cons(h, tree_write(w, t), rem)
@@ -198,7 +203,10 @@ fn[A] cons(x : OrVar[A], l : Subs[A]) -> Subs[A] {
 /// Esubst.expand_rel: [Ok((k, v))] means the value [v] lifted by [k];
 /// [Err((n, None))] a relative index [n] in a context with no value;
 /// [Err((n, Some(p)))] an index past the domain of the substitution.
-pub fn[A] expand_rel(n : Int, s : Subs[A]) -> Result[(Int, A), (Int, Int?)] {
+pub fn[A] expand_rel(
+  n : Int32,
+  s : Subs[A],
+) -> Result[(Int32, A), (Int32, Int32?)] {
   match subs_get(0, s, n - 1) {
     Found(k, Arg(v)) => Ok((k, v))
     Found(k, Var(i)) => Err((k + i, None))
@@ -220,7 +228,7 @@ pub fn[A] subs_cons(v : A, s : Subs[A]) -> Subs[A] {
 }
 
 ///|
-fn[A] push_vars_until(i : Int, k : Int, s : Subs[A]) -> Subs[A] {
+fn[A] push_vars_until(i : Int32, k : Int32, s : Subs[A]) -> Subs[A] {
   let mut k = k
   let mut s = s
   while k != i {
@@ -231,7 +239,7 @@ fn[A] push_vars_until(i : Int, k : Int, s : Subs[A]) -> Subs[A] {
 }
 
 ///|
-pub fn[A] subs_liftn(n : Int, s : Subs[A]) -> Subs[A] {
+pub fn[A] subs_liftn(n : Int32, s : Subs[A]) -> Subs[A] {
   if n == 0 {
     s
   } else {
@@ -251,23 +259,23 @@ pub fn[A] subs_lift(s : Subs[A]) -> Subs[A] {
 }
 
 ///|
-pub fn[A] subs_id(n : Int) -> Subs[A] {
+pub fn[A] subs_id(n : Int32) -> Subs[A] {
   Nil(0, n)
 }
 
 ///|
-pub fn[A] subs_shft(n : Int, s : Subs[A]) -> Subs[A] {
+pub fn[A] subs_shft(n : Int32, s : Subs[A]) -> Subs[A] {
   write(n, s)
 }
 
 ///|
 fn[A] tree_pop(
-  h : Int,
-  n : Int,
-  i : Int,
+  h : Int32,
+  n : Int32,
+  i : Int32,
   rem : Subs[A],
   s : Tree[A],
-) -> (Int, Subs[A]) {
+) -> (Int32, Subs[A]) {
   if n == 0 {
     return (i, Cons(h, s, rem))
   }
@@ -287,7 +295,7 @@ fn[A] tree_pop(
 }
 
 ///|
-fn[A] subs_pop_rec(n : Int, i : Int, s : Subs[A]) -> (Int, Subs[A]) {
+fn[A] subs_pop_rec(n : Int32, i : Int32, s : Subs[A]) -> (Int32, Subs[A]) {
   if n == 0 {
     return (i, s)
   }
@@ -303,7 +311,7 @@ fn[A] subs_pop_rec(n : Int, i : Int, s : Subs[A]) -> (Int, Subs[A]) {
 }
 
 ///|
-pub fn[A] subs_popn(n : Int, e : Subs[A]) -> Subs[A] {
+pub fn[A] subs_popn(n : Int32, e : Subs[A]) -> Subs[A] {
   let (k, e) = subs_pop_rec(n, 0, e)
   write(k, e)
 }
@@ -314,13 +322,18 @@ pub fn[A] subs_pop(e : Subs[A]) -> Subs[A] {
 }
 
 ///|
-fn pop_lift(n : Int, i : Int, e : Lift) -> (Int, Lift) {
+fn pop_lift(n : Int32, i : Int32, e : Lift) -> (Int32, Lift) {
   if n == 0 {
     return (i, e)
   }
   match e {
     ELID => (i, e)
-    ELLFT(k, e) => if k <= n { pop_lift(n - k, i, e) } else { (i, ELLFT(k - n, e)) }
+    ELLFT(k, e) =>
+      if k <= n {
+        pop_lift(n - k, i, e)
+      } else {
+        (i, ELLFT(k - n, e))
+      }
     ELSHFT(e, k) => pop_lift(n + k, i + k, e)
   }
 }
@@ -355,7 +368,7 @@ fn[A, B] lift_tree(
 }
 
 ///|
-fn[A] lift_id(e : Lift, i : Int, n : Int) -> Subs[A] {
+fn[A] lift_id(e : Lift, i : Int32, n : Int32) -> Subs[A] {
   match e {
     ELID => Nil(i, n - i)
     ELSHFT(e, k) => lift_id(e, i + k, n + k)
@@ -389,7 +402,7 @@ pub fn[A, B] lift_subst(mk : (Lift, A) -> B, e : Lift, s : Subs[A]) -> Subs[B] {
 }
 
 ///|
-fn[A] resize(m : Int, s : Subs[A]) -> Subs[A] {
+fn[A] resize(m : Int32, s : Subs[A]) -> Subs[A] {
   match s {
     Nil(w, _) => if m < 0 { abort("resize") } else { Nil(w, m) }
     Cons(h, t, rem) => Cons(h, t, resize(m - h, rem))
@@ -399,7 +412,7 @@ fn[A] resize(m : Int, s : Subs[A]) -> Subs[A] {
 ///|
 fn[A, B] apply_subs(
   mk : (Subs[A], B) -> A,
-  lft : (Int, A) -> A,
+  lft : (Int32, A) -> A,
   s1 : Subs[A],
   x : OrVar[B],
 ) -> OrVar[A] {
@@ -416,7 +429,7 @@ fn[A, B] apply_subs(
 ///|
 fn[A, B] tree_comp(
   mk : (Subs[A], B) -> A,
-  lft : (Int, A) -> A,
+  lft : (Int32, A) -> A,
   s1 : Subs[A],
   t : Tree[B],
 ) -> (Tree[A], Subs[A]) {
@@ -441,7 +454,7 @@ fn[A, B] tree_comp(
 /// applying [s2] then [s1].
 pub fn[A, B] comp(
   mk : (Subs[A], B) -> A,
-  lft : (Int, A) -> A,
+  lft : (Int32, A) -> A,
   s1 : Subs[A],
   s2 : Subs[B],
 ) -> Subs[A] {
@@ -461,12 +474,12 @@ pub fn[A, B] comp(
 ///|
 /// Esubst.Internal.or_rel
 pub(all) enum OrRel[A] {
-  REL(Int)
-  VAL(Int, A)
+  REL(Int32)
+  VAL(Int32, A)
 }
 
 ///|
-fn[A] to_rel(shift : Int, x : OrVar[A]) -> OrRel[A] {
+fn[A] to_rel(shift : Int32, x : OrVar[A]) -> OrRel[A] {
   match x {
     Var(i) => REL(i + shift)
     Arg(v) => VAL(shift, v)
@@ -475,7 +488,7 @@ fn[A] to_rel(shift : Int, x : OrVar[A]) -> OrRel[A] {
 
 ///|
 fn[A] get_tree_subst(
-  shift : Int,
+  shift : Int32,
   accu : @list.List[OrRel[A]],
   t : Tree[A],
 ) -> @list.List[OrRel[A]] {
@@ -491,7 +504,7 @@ fn[A] get_tree_subst(
 
 ///|
 fn[A] get_subst(
-  shift : Int,
+  shift : Int32,
   accu : @list.List[OrRel[A]],
   s : Subs[A],
 ) -> @list.List[OrRel[A]] {
@@ -508,7 +521,7 @@ fn[A] get_subst(
 }
 
 ///|
-fn[A] get_shift(accu : Int, s : Subs[A]) -> Int {
+fn[A] get_shift(accu : Int32, s : Subs[A]) -> Int32 {
   match s {
     Nil(w, n) => accu + w + n
     Cons(_, t, s) => get_shift(tree_eval(t) + accu, s)
@@ -517,7 +530,7 @@ fn[A] get_shift(accu : Int, s : Subs[A]) -> Int {
 
 ///|
 /// Esubst.Internal.repr: the list of values/indices and the final shift.
-pub fn[A] subs_repr(s : Subs[A]) -> (Array[OrRel[A]], Int) {
+pub fn[A] subs_repr(s : Subs[A]) -> (Array[OrRel[A]], Int32) {
   let shift = get_shift(0, s)
   let subs = get_subst(0, @list.List([]), s)
   (subs.to_array(), shift)

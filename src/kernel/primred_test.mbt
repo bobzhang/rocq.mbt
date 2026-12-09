@@ -4,7 +4,7 @@ enum PrimredTV {
   TInt(Int64)
   TFloat(Double)
   TStr(Bytes)
-  TArr(Int, @kernel.Parray[PrimredTV], PrimredTV)
+  TArr(Int32, @kernel.Parray[PrimredTV], PrimredTV)
   TBool(Bool)
   TCarry(Bool, PrimredTV)
   TPair(PrimredTV, PrimredTV)
@@ -208,7 +208,7 @@ test "red_prim string" {
 
 ///|
 test "red_prim array" {
-  let mk = (l : Int) => {
+  let mk = (l : Int32) => {
     TArr(l, @kernel.Parray::of_array([TInt(1L), TInt(2L)], TInt(0L)), TTy)
   }
   assert_eq(

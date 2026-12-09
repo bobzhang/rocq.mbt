@@ -74,7 +74,7 @@ fn infer_level_leq(u : Level, v : Variances) -> Variances raise InferCumulError 
       if !v.infer_mode {
         raise NotInferring
       }
-      { ..v, univs: v.univs.insert(u, (ModeInfer, CovariantI)) }
+      { ..v, univs: v.univs.insert(u, (ModeInfer, CovariantI)), }
     }
     Some((ModeCheck, IrrelevantI)) =>
       raise BadVarianceE(u, VIrrelevant, VCovariant)
@@ -94,7 +94,7 @@ fn infer_nested(v : Variances) -> Variances raise InferCumulError {
   if !v.infer_mode {
     raise NotInferring
   }
-  let mut v = { ..v, nested: true }
+  let mut v = { ..v, nested: true, }
   for u, x in v.univs {
     if x.1 is CovariantI {
       v = infer_level_eq(u, v)
@@ -120,14 +120,16 @@ fn variances_start(
   if univs.is_empty() {
     raise TrivialVariance
   }
-  { univs, orig_array: us, infer_mode: true, nested: false }
+  { univs, orig_array: us, infer_mode: true, nested: false, }
 }
 
 ///|
 fn variances_finish(v : Variances) -> Array[Variance] {
-  v.orig_array.map(x => match v.univs.get(x.0) {
-    None => VInvariant
-    Some((_, i)) => to_variance(i)
+  v.orig_array.map(x => {
+    match v.univs.get(x.0) {
+      None => VInvariant
+      Some((_, i)) => to_variance(i)
+    }
   })
 }
 
@@ -188,7 +190,7 @@ fn infer_inductive_instance(
   env : Env,
   v : Variances,
   ind : Inductive,
-  nargs : Int,
+  nargs : Int32,
   u : Instance,
 ) -> Variances raise InferCumulError {
   let mind = env.lookup_mind(ind.mind)
@@ -209,7 +211,7 @@ fn infer_constructor_instance_eq(
   env : Env,
   v : Variances,
   ctor : Constructor,
-  nargs : Int,
+  nargs : Int32,
   u : Instance,
 ) -> Variances raise InferCumulError {
   let mind = env.lookup_mind(ctor.ind.mind)
@@ -261,13 +263,13 @@ priv struct CumulInfos {
   /// [(lo, hi)]: the inductives of the block being defined are the
   /// declarations of de Bruijn levels [lo] (included) to [hi] (excluded) in
   /// the environment of [clos]. [(0, 0)] when they are not in scope.
-  inds : (Int, Int)
+  inds : (Int32, Int32)
 }
 
 ///|
 /// The variables of the environment of [infos] reach the stack machine as
 /// [FFlex (RelKey p)], where [p] is an index in that environment.
-fn is_block_rel(infos : CumulInfos, p : Int) -> Bool {
+fn is_block_rel(infos : CumulInfos, p : Int32) -> Bool {
   let lvl = infos.clos.env().nb_rel() - p
   let (lo, hi) = infos.inds
   lo <= lvl && lvl < hi
@@ -325,7 +327,7 @@ fn infer_fterm(
       }
       infer_stack(infos, v, stk)
     }
-    FFlex((RelKey(_) | VarKey(_)) as fl) =>
+    FFlex(RelKey(_) | VarKey(_) as fl) =>
       // We could try to lazily unfold but then we have to analyse the
       // universes in the bodies, not worth coding at least for now.
       match unfold_ref_with_args(infos.clos, infos.tab, fl, stk) {
@@ -336,12 +338,12 @@ fn infer_fterm(
       let def = unfold_ref_with_args(infos.clos, infos.tab, fl, stk)
       try {
         let infer_mode = v.infer_mode
-        let v = if def is Some(_) { { ..v, infer_mode: false } } else { v }
+        let v = if def is Some(_) { { ..v, infer_mode: false, } } else { v }
         let v = infer_constant(env, v, con, u)
         let v = infer_stack(infos, v, stk)
         { ..v, infer_mode, }
       } catch {
-        (BadVarianceE(_, _, _) | NotInferring) as e =>
+        BadVarianceE(_, _, _) | NotInferring as e =>
           match def {
             None => raise e
             Some((hd, stk)) => infer_fterm(cv_pb, infos, v, hd, stk)
@@ -358,7 +360,7 @@ fn infer_fterm(
       let v = infer_fterm(CONV, infos, v, ty, empty_stack)
       infer_fterm(
         CONV,
-        { ..infos, clos: infos.clos.push_relevance(na) },
+        { ..infos, clos: infos.clos.push_relevance(na), },
         v,
         bd,
         empty_stack,
@@ -369,7 +371,7 @@ fn infer_fterm(
       let v = infer_fterm(CONV, infos, v, dom, empty_stack)
       infer_fterm(
         cv_pb,
-        { ..infos, clos: infos.clos.push_relevance(na) },
+        { ..infos, clos: infos.clos.push_relevance(na), },
         v,
         mk_clos(usubs_lift(e), codom),
         empty_stack,
@@ -390,7 +392,7 @@ fn infer_fterm(
       let v = infer_vect(infos, v, decl.types.map(t => mk_clos(e, t)))
       let le = usubs_liftn(n, e)
       let na = decl.names.map(x => usubst_binder(e, x))
-      let infos2 = { ..infos, clos: infos.clos.push_relevances(na) }
+      let infos2 = { ..infos, clos: infos.clos.push_relevances(na), }
       let v = infer_vect(infos2, v, decl.bodies.map(c => mk_clos(le, c)))
       infer_stack(infos, v, stk)
     }
@@ -478,20 +480,20 @@ fn infer_vect(
 
 ///|
 fn infer_term(
-  inds : (Int, Int),
+  inds : (Int32, Int32),
   cv_pb : ConvPb,
   env : Env,
   v : Variances,
   c : Constr,
 ) -> Variances raise InferCumulError {
   let reds = red_betaiotazeta.add_transparent(transparent_state_full)
-  let infos = { clos: create_clos_infos(reds, env), tab: create_tab(), inds }
+  let infos = { clos: create_clos_infos(reds, env), tab: create_tab(), inds, }
   infer_fterm(cv_pb, infos, v, inject(c), empty_stack)
 }
 
 ///|
 fn infer_arity_constructor(
-  inds : (Int, Int),
+  inds : (Int32, Int32),
   is_arity : Bool,
   env : Env,
   v : Variances,
@@ -533,7 +535,7 @@ fn infer_arity_constructor(
 fn infer_inductive_core(
   env_params : Env,
   env_ar_par : Env,
-  nparams : Int,
+  nparams : Int32,
   arities : Array[Constr],
   ctors : Array[Array[Constr]],
   univs : Array[(Level, Variance?)],
@@ -563,16 +565,12 @@ fn infer_inductive_core(
 pub fn infer_inductive(
   env_params~ : Env,
   env_ar_par~ : Env,
-  nparams~ : Int,
+  nparams~ : Int32,
   arities~ : Array[Constr],
   ctors~ : Array[Array[Constr]],
   univs : Array[(Level, Variance?)],
 ) -> Array[Variance] raise TypeError {
-  try
-    infer_inductive_core(
-      env_params, env_ar_par, nparams, arities, ctors, univs,
-    )
-  catch {
+  infer_inductive_core(env_params, env_ar_par, nparams, arities, ctors, univs) catch {
     TrivialVariance => Array::make(univs.length(), VInvariant)
     BadVarianceE(lev, expected, actual) =>
       raise TypeError(env_params, BadVariance(lev, expected, actual))

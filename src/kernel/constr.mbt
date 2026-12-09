@@ -14,9 +14,9 @@ pub(all) enum CaseStyle {
 #derive(Eq, Debug)
 pub(all) struct CaseInfo {
   ind : Inductive
-  npar : Int
-  cstr_ndecls : Array[Int]
-  cstr_nargs : Array[Int]
+  npar : Int32
+  cstr_ndecls : Array[Int32]
+  cstr_nargs : Array[Int32]
   style : CaseStyle
 }
 
@@ -30,12 +30,12 @@ pub(all) struct BinderAnnot {
 
 ///|
 pub fn BinderAnnot::make(name : Name, relevance : Relevance) -> BinderAnnot {
-  { name, relevance }
+  { name, relevance, }
 }
 
 ///|
 pub fn anon_relevant() -> BinderAnnot {
-  { name: Anonymous, relevance: Relevant }
+  { name: Anonymous, relevance: Relevant, }
 }
 
 ///|
@@ -59,10 +59,10 @@ pub(all) enum CaseInvert {
 /// Constr.t
 #derive(Eq, Debug)
 pub(all) enum Constr {
-  Rel(Int)
+  Rel(Int32)
   Var(String)
-  Meta(Int)
-  Evar(Int, @clib.SList[Constr])
+  Meta(Int32)
+  Evar(Int32, @clib.SList[Constr])
   Sort(Sort)
   Cast(Constr, CastKind, Constr)
   Prod(BinderAnnot, Constr, Constr)
@@ -80,7 +80,7 @@ pub(all) enum Constr {
     CaseReturn,
     CaseInvert,
     Constr,
-    Array[CaseBranch]
+    Array[CaseBranch],
   )
   Fix(Fixpoint)
   CoFix(CoFixpoint)
@@ -122,15 +122,15 @@ pub(all) struct RecDecl {
 /// Fix((recindxs, i), decl)
 #derive(Eq, Debug)
 pub(all) struct Fixpoint {
-  recindxs : Array[Int]
-  index : Int
+  recindxs : Array[Int32]
+  index : Int32
   decl : RecDecl
 }
 
 ///|
 #derive(Eq, Debug)
 pub(all) struct CoFixpoint {
-  index : Int
+  index : Int32
   decl : RecDecl
 }
 
@@ -189,7 +189,7 @@ pub fn mk_app(f : Constr, args : Array[Constr]) -> Constr {
 
 ///|
 pub fn mk_arrow(a : Constr, r : Relevance, b : Constr) -> Constr {
-  Prod({ name: Anonymous, relevance: r }, a, b)
+  Prod({ name: Anonymous, relevance: r, }, a, b)
 }
 
 ///|
@@ -226,7 +226,10 @@ pub fn strip_outer_cast(c : Constr) -> Constr {
 
 ///|
 /// Array.Smart.map
-pub fn smart_map_array(f : (Constr) -> Constr raise?, a : Array[Constr]) -> Array[Constr] raise? {
+pub fn smart_map_array(
+  f : (Constr) -> Constr raise?,
+  a : Array[Constr],
+) -> Array[Constr] raise? {
   let mut out : Array[Constr]? = None
   for i, x in a {
     let y = f(x)
@@ -247,7 +250,7 @@ pub fn smart_map_array(f : (Constr) -> Constr raise?, a : Array[Constr]) -> Arra
 }
 
 ///|
-fn[A] iterate(g : (A) -> A raise?, n : Int, l : A) -> A raise? {
+fn[A] iterate(g : (A) -> A raise?, n : Int32, l : A) -> A raise? {
   let mut l = l
   for _ in 0..<n {
     l = g(l)
@@ -359,7 +362,7 @@ pub fn[A] map_branches_with_binders(
       bl2.push(br)
     } else {
       changed = true
-      bl2.push({ names: br.names, body })
+      bl2.push({ names: br.names, body, })
     }
   }
   if changed {
@@ -474,7 +477,7 @@ pub fn[A] map_with_binders(
       if physical_equal(tl, d.types) && physical_equal(bl, d.bodies) {
         c
       } else {
-        Fix({ ..fx, decl: { names: d.names, types: tl, bodies: bl } })
+        Fix({ ..fx, decl: { names: d.names, types: tl, bodies: bl, }, })
       }
     }
     CoFix(fx) => {
@@ -485,7 +488,7 @@ pub fn[A] map_with_binders(
       if physical_equal(tl, d.types) && physical_equal(bl, d.bodies) {
         c
       } else {
-        CoFix({ ..fx, decl: { names: d.names, types: tl, bodies: bl } })
+        CoFix({ ..fx, decl: { names: d.names, types: tl, bodies: bl, }, })
       }
     }
     Array(u, t, def, ty) => {
@@ -641,12 +644,12 @@ fn eq_array_norefl(
 ///|
 /// Constr.compare_head_gen_leq_with
 pub fn compare_head_gen_leq_with(
-  leq_universes : ((GlobRef, Int)?, Instance, Instance) -> Bool raise?,
+  leq_universes : ((GlobRef, Int32)?, Instance, Instance) -> Bool raise?,
   leq_sorts : (Sort, Sort) -> Bool raise?,
-  eq_evars : ((Int, @clib.SList[Constr]), (Int, @clib.SList[Constr])) -> Bool raise?,
-  eq : (Int, Constr, Constr) -> Bool raise?,
-  leq : (Int, Constr, Constr) -> Bool raise?,
-  nargs : Int,
+  eq_evars : ((Int32, @clib.SList[Constr]), (Int32, @clib.SList[Constr])) -> Bool raise?,
+  eq : (Int32, Constr, Constr) -> Bool raise?,
+  leq : (Int32, Constr, Constr) -> Bool raise?,
+  nargs : Int32,
   t1 : Constr,
   t2 : Constr,
 ) -> Bool raise? {
@@ -678,7 +681,10 @@ pub fn compare_head_gen_leq_with(
       c1 == c2 && leq_universes(Some((IndRef(c1), nargs)), u1, u2)
     (Construct(c1, u1), Construct(c2, u2)) =>
       c1 == c2 && leq_universes(Some((ConstructRef(c1), nargs)), u1, u2)
-    (Case(ci1, u1, pms1, p1, iv1, c1, bl1), Case(ci2, u2, pms2, p2, iv2, c2, bl2)) => {
+    (
+      Case(ci1, u1, pms1, p1, iv1, c1, bl1),
+      Case(ci2, u2, pms2, p2, iv2, c2, bl2),
+    ) => {
       if !(ci1.ind == ci2.ind &&
         leq_universes(Some((IndRef(ci1.ind), 0)), u1, u2) &&
         eq_array_norefl((a, b) => eq(0, a, b), pms1, pms2) &&
@@ -730,11 +736,11 @@ pub fn float64_equal(f1 : Double, f2 : Double) -> Bool {
 ///|
 /// Constr.compare_head_gen
 pub fn compare_head_gen(
-  eq_universes : ((GlobRef, Int)?, Instance, Instance) -> Bool raise?,
+  eq_universes : ((GlobRef, Int32)?, Instance, Instance) -> Bool raise?,
   eq_sorts : (Sort, Sort) -> Bool raise?,
-  eq_evars : ((Int, @clib.SList[Constr]), (Int, @clib.SList[Constr])) -> Bool raise?,
-  eq : (Int, Constr, Constr) -> Bool raise?,
-  nargs : Int,
+  eq_evars : ((Int32, @clib.SList[Constr]), (Int32, @clib.SList[Constr])) -> Bool raise?,
+  eq : (Int32, Constr, Constr) -> Bool raise?,
+  nargs : Int32,
   t1 : Constr,
   t2 : Constr,
 ) -> Bool raise? {
@@ -747,8 +753,8 @@ pub fn compare_head_gen(
 /// Constr.eq_existential
 pub fn eq_existential(
   eq : (Constr, Constr) -> Bool raise?,
-  e1 : (Int, @clib.SList[Constr]),
-  e2 : (Int, @clib.SList[Constr]),
+  e1 : (Int32, @clib.SList[Constr]),
+  e2 : (Int32, @clib.SList[Constr]),
 ) -> Bool raise? {
   e1.0 == e2.0 && slist_equal(eq, e1.1, e2.1)
 }
@@ -775,7 +781,7 @@ fn slist_equal(
 }
 
 ///|
-fn eq_constr_n(nargs : Int, m : Constr, n : Constr) -> Bool {
+fn eq_constr_n(nargs : Int32, m : Constr, n : Constr) -> Bool {
   physical_equal(m, n) ||
   compare_head_gen(
     (_, u1, u2) => u1 == u2,
@@ -797,7 +803,11 @@ pub fn eq_constr(t1 : Constr, t2 : Constr) -> Bool {
 ///|
 /// Constr.eq_constr_univs
 pub fn eq_constr_univs(g : UGraph, m : Constr, n : Constr) -> Bool {
-  fn eq_universes(_x : (GlobRef, Int)?, u1 : Instance, u2 : Instance) -> Bool {
+  fn eq_universes(
+    _x : (GlobRef, Int32)?,
+    u1 : Instance,
+    u2 : Instance,
+  ) -> Bool {
     g.check_eq_instances(quality_eq, u1, u2)
   }
 
@@ -805,7 +815,7 @@ pub fn eq_constr_univs(g : UGraph, m : Constr, n : Constr) -> Bool {
     s1 == s2 || g.check_eq_sort(quality_eq, s1, s2)
   }
 
-  fn eq(nargs : Int, m : Constr, n : Constr) -> Bool {
+  fn eq(nargs : Int32, m : Constr, n : Constr) -> Bool {
     physical_equal(m, n) ||
     compare_head_gen(
       eq_universes,
@@ -824,7 +834,11 @@ pub fn eq_constr_univs(g : UGraph, m : Constr, n : Constr) -> Bool {
 ///|
 /// Constr.leq_constr_univs
 pub fn leq_constr_univs(g : UGraph, m : Constr, n : Constr) -> Bool {
-  fn eq_universes(_x : (GlobRef, Int)?, u1 : Instance, u2 : Instance) -> Bool {
+  fn eq_universes(
+    _x : (GlobRef, Int32)?,
+    u1 : Instance,
+    u2 : Instance,
+  ) -> Bool {
     g.check_eq_instances(quality_eq, u1, u2)
   }
 
@@ -836,7 +850,7 @@ pub fn leq_constr_univs(g : UGraph, m : Constr, n : Constr) -> Bool {
     s1 == s2 || g.check_leq_sort(quality_eq, s1, s2)
   }
 
-  fn eq(nargs : Int, m : Constr, n : Constr) -> Bool {
+  fn eq(nargs : Int32, m : Constr, n : Constr) -> Bool {
     physical_equal(m, n) ||
     compare_head_gen(
       eq_universes,
@@ -849,7 +863,7 @@ pub fn leq_constr_univs(g : UGraph, m : Constr, n : Constr) -> Bool {
     )
   }
 
-  fn leq(nargs : Int, m : Constr, n : Constr) -> Bool {
+  fn leq(nargs : Int32, m : Constr, n : Constr) -> Bool {
     physical_equal(m, n) ||
     compare_head_gen_leq_with(
       eq_universes,

@@ -20,12 +20,12 @@ priv struct IndLazy[T] {
 
 ///|
 fn[T] IndLazy::from_val(v : T) -> IndLazy[T] {
-  { value: Some(v), thunk: None }
+  { value: Some(v), thunk: None, }
 }
 
 ///|
 fn[T] IndLazy::delay(f : () -> T) -> IndLazy[T] {
-  { value: None, thunk: Some(f) }
+  { value: None, thunk: Some(f), }
 }
 
 ///|
@@ -48,8 +48,8 @@ fn[T] IndLazy::force(self : IndLazy[T]) -> T {
 ///|
 /// Vars.noccur_with_meta: true iff no Rel in [n, n+m) occurs in [term],
 /// ignoring arguments of metas and evar instances.
-fn ind_noccur_with_meta(n : Int, m : Int, term : Constr) -> Bool {
-  fn occur_rec(n : Int, c : Constr) -> Bool {
+fn ind_noccur_with_meta(n : Int32, m : Int32, term : Constr) -> Bool {
+  fn occur_rec(n : Int32, c : Constr) -> Bool {
     let children = match c {
       Rel(p) => return n <= p && p < n + m
       App(f, _) =>
@@ -62,7 +62,13 @@ fn ind_noccur_with_meta(n : Int, m : Int, term : Constr) -> Bool {
       _ => true
     }
     children &&
-    fold_with_binders(k => k + 1, (k, acc, t) => acc || occur_rec(k, t), n, false, c)
+    fold_with_binders(
+      k => k + 1,
+      (k, acc, t) => acc || occur_rec(k, t),
+      n,
+      false,
+      c,
+    )
   }
 
   !occur_rec(n, term)
@@ -93,7 +99,7 @@ fn ind_decompose_lambda_decls(c : Constr) -> (RelContext, Constr) {
 ///|
 /// Term.decompose_lambda_n_decls_opt
 fn ind_decompose_lambda_n_decls_opt(
-  n : Int,
+  n : Int32,
   c : Constr,
 ) -> (RelContext, Constr)? {
   let mut ctx = empty_rel_context
@@ -145,7 +151,10 @@ fn[A] ind_list_sep_first(l : @list.List[A]) -> (A, @list.List[A]) {
 
 ///|
 /// CList.chop: fails if the list is too short.
-fn[A] ind_list_chop(n : Int, l : @list.List[A]) -> (@list.List[A], @list.List[A]) {
+fn[A] ind_list_chop(
+  n : Int32,
+  l : @list.List[A],
+) -> (@list.List[A], @list.List[A]) {
   if n < 0 || l.length() < n {
     abort("List.chop")
   }
@@ -153,12 +162,12 @@ fn[A] ind_list_chop(n : Int, l : @list.List[A]) -> (@list.List[A], @list.List[A]
 }
 
 ///|
-fn[A] ind_list_firstn(n : Int, l : @list.List[A]) -> @list.List[A] {
+fn[A] ind_list_firstn(n : Int32, l : @list.List[A]) -> @list.List[A] {
   ind_list_chop(n, l).0
 }
 
 ///|
-fn[A] ind_list_nth(l : @list.List[A], n : Int) -> A {
+fn[A] ind_list_nth(l : @list.List[A], n : Int32) -> A {
   if n < 0 {
     abort("List.nth")
   }
@@ -169,7 +178,7 @@ fn[A] ind_list_nth(l : @list.List[A], n : Int) -> A {
 }
 
 ///|
-fn[A] ind_array_chop(n : Int, a : Array[A]) -> (Array[A], Array[A]) {
+fn[A] ind_array_chop(n : Int32, a : Array[A]) -> (Array[A], Array[A]) {
   if n < 0 || a.length() < n {
     abort("List.chop")
   }
@@ -243,7 +252,7 @@ pub fn find_coinductive(
 
 ///|
 /// Inductive.inductive_params
-pub fn inductive_params(spec : MindSpecif) -> Int {
+pub fn inductive_params(spec : MindSpecif) -> Int32 {
   spec.0.mind_nparams
 }
 
@@ -259,14 +268,14 @@ pub fn inductive_paramdecls(
 
 ///|
 /// Inductive.inductive_nnonrecparams
-pub fn inductive_nnonrecparams(mib : MutualInductiveBody) -> Int {
+pub fn inductive_nnonrecparams(mib : MutualInductiveBody) -> Int32 {
   mib.mind_nparams - mib.mind_nparams_rec
 }
 
 ///|
 /// Context.Rel.chop_nhyps: splits off the [n] most recent assumptions (with
 /// the let-ins in between).
-fn ind_chop_nhyps(n : Int, ctx : RelContext) -> (RelContext, RelContext) {
+fn ind_chop_nhyps(n : Int32, ctx : RelContext) -> (RelContext, RelContext) {
   let acc : Array[RelDecl] = []
   let mut n = n
   let mut l = ctx.decls
@@ -282,7 +291,7 @@ fn ind_chop_nhyps(n : Int, ctx : RelContext) -> (RelContext, RelContext) {
       Empty => abort("chop_nhyps: not enough hypotheses")
     }
   }
-  ({ decls: @list.List(acc) }, { decls: l })
+  ({ decls: @list.List(acc), }, { decls: l, })
 }
 
 ///|
@@ -312,7 +321,7 @@ pub fn instantiate_inductive_constraints(
 fn split_struct_arg(
   evars : EvarHandler?,
   env : Env,
-  recindx : Int,
+  recindx : Int32,
   c : Constr,
 ) -> (RelContext, Constr)? {
   let mut env = env
@@ -359,7 +368,9 @@ pub fn instantiate_params(
         ty = t
       }
       (LocalDef(_, b, _), LetIn(_, _, _, t)) => {
-        subs = subs.prepend(substl(subs.to_array(), subst_instance_constr(u, b)))
+        subs = subs.prepend(
+          substl(subs.to_array(), subst_instance_constr(u, b)),
+        )
         ty = t
       }
       _ => fail()
@@ -403,8 +414,8 @@ pub type ParamUnivs = Array[(Sort) -> TemplateUniv raise TypeError]
 ///|
 /// Inductive.template_subst
 pub(all) struct TemplateSubst {
-  qsubst : @sorted_map.SortedMap[Int, Quality]
-  usubst : @sorted_map.SortedMap[Int, Universe]
+  qsubst : @sorted_map.SortedMap[Int32, Quality]
+  usubst : @sorted_map.SortedMap[Int32, Universe]
 }
 
 ///|
@@ -444,7 +455,7 @@ fn template_univ_universe(t : TemplateUniv) -> Universe {
 }
 
 ///|
-fn univ_bind_kind(u : Universe) -> Int? {
+fn univ_bind_kind(u : Universe) -> Int32? {
   match u.level() {
     None => None
     Some(l) => l.var_index()
@@ -453,7 +464,7 @@ fn univ_bind_kind(u : Universe) -> Int? {
 
 ///|
 /// Inductive.bind_kind (Template.bind_kind)
-pub fn template_bind_kind(s : Sort) -> (Int?, Int?) {
+pub fn template_bind_kind(s : Sort) -> (Int32?, Int32?) {
   match s {
     SProp | Prop | Set => abort("assert false")
     Type(u) | GSort(_, u) => {
@@ -474,7 +485,11 @@ pub fn template_bind_kind(s : Sort) -> (Int?, Int?) {
 
 ///|
 /// Adds a binding for a parameter binding qbind and ubind to su.
-fn cons_subst(bind : Sort, su : TemplateUniv, s : TemplateSubst) -> TemplateSubst {
+fn cons_subst(
+  bind : Sort,
+  su : TemplateUniv,
+  s : TemplateSubst,
+) -> TemplateSubst {
   let (qbind, ubind) = template_bind_kind(bind)
   let qsubst = match qbind {
     None => s.qsubst
@@ -496,7 +511,7 @@ fn cons_subst(bind : Sort, su : TemplateUniv, s : TemplateSubst) -> TemplateSubs
       }
     }
   }
-  { qsubst, usubst }
+  { qsubst, usubst, }
 }
 
 ///|
@@ -521,7 +536,7 @@ fn cons_default_subst(
       }
     }
   }
-  { qsubst, usubst }
+  { qsubst, usubst, }
 }
 
 ///|
@@ -561,7 +576,7 @@ fn make_subst(
                   Some((_, s)) => s
                   None => abort("destArity: not an arity")
                 }
-                let s = (args[k])(default)
+                let s = args[k](default)
                 subst = cons_subst(bind, s, subst)
                 k += 1
               } else {
@@ -662,7 +677,9 @@ fn template_subst_ctx(
               None => abort("destArity: not an arity")
             }
             let s = template_subst_sort(subst, s)
-            accu = accu.push(LocalAssum(na, it_mk_prod_or_letin(Sort(s), decls)))
+            accu = accu.push(
+              LocalAssum(na, it_mk_prod_or_letin(Sort(s), decls)),
+            )
           }
         }
         j += 1
@@ -682,21 +699,23 @@ pub fn instantiate_template_constraints(
   templ : TemplateUniverses,
 ) -> PConstraints {
   let cstrs = templ.template_context.constraints
-  let substq = (q : Quality) => match q {
-    QConstant(_) | QGlobal(_) => q
-    QVar(q1) =>
-      match q1.var_index() {
-        None => q
-        Some(i) =>
-          match subst.qsubst.get(i) {
-            Some(q) => q
-            None => abort("instantiate_template_constraints: unbound quality")
-          }
-      }
+  let substq = (q : Quality) => {
+    match q {
+      QConstant(_) | QGlobal(_) => q
+      QVar(q1) =>
+        match q1.var_index() {
+          None => q
+          Some(i) =>
+            match subst.qsubst.get(i) {
+              Some(q) => q
+              None => abort("instantiate_template_constraints: unbound quality")
+            }
+        }
+    }
   }
   let mut elims = empty_pconstraints.elims
   for c in cstrs.elims {
-    elims = elims.insert({ left: substq(c.left), right: substq(c.right) })
+    elims = elims.insert({ left: substq(c.left), right: substq(c.right), })
   }
   let mut univs = empty_pconstraints.univs
   for c in cstrs.univs {
@@ -713,14 +732,15 @@ pub fn instantiate_template_constraints(
     for e in u.exprs {
       let (ul, n) = e
       match (n, c.kind) {
-        (0, _) => univs = univs.insert({ left: ul, kind: c.kind, right: c.right })
-        (1, Le) => univs = univs.insert({ left: ul, kind: Lt, right: c.right })
+        (0, _) =>
+          univs = univs.insert({ left: ul, kind: c.kind, right: c.right, })
+        (1, Le) => univs = univs.insert({ left: ul, kind: Lt, right: c.right, })
         (1, Eq | Lt) => abort("assert false")
         _ => abort("assert false")
       }
     }
   }
-  { elims, univs }
+  { elims, univs, }
 }
 
 ///|
@@ -757,7 +777,11 @@ pub fn relevance_of_ind_body(mip : OneInductiveBody, u : Instance) -> Relevance 
 
 ///|
 /// Inductive.relevance_of_inductive
-pub fn relevance_of_inductive(env : Env, ind : Inductive, u : Instance) -> Relevance {
+pub fn relevance_of_inductive(
+  env : Env,
+  ind : Inductive,
+  u : Instance,
+) -> Relevance {
   let (_, mip) = lookup_mind_specif(env, ind)
   relevance_of_ind_body(mip, u)
 }
@@ -923,11 +947,11 @@ pub fn type_of_constructors(
 ///|
 /// Inductive.abstract_constructor_type_relatively_to_inductive_types_context
 pub fn abstract_constructor_type_relatively_to_inductive_types_context(
-  ntyps : Int,
+  ntyps : Int32,
   mind : MutInd,
   t : Constr,
 ) -> Constr {
-  fn replace_ind(k : Int, c : Constr) -> Constr {
+  fn replace_ind(k : Int32, c : Constr) -> Constr {
     let (hd, args) = decompose_app(c)
     match hd {
       Ind(ind, _) if ind.mind == mind =>
@@ -989,10 +1013,9 @@ pub fn is_squashed_gen(
         SometimesSquashed(squash) =>
           // impredicative set squashes are always squashed, so here if
           // inds=Set it is a sort poly squash
-          if squash.all(q => g.eliminates_to(
-              indq,
-              nf_quality(subst_instance_quality(u, q)),
-            )) {
+          if squash.all(q => {
+              g.eliminates_to(indq, nf_quality(subst_instance_quality(u, q)))
+            }) {
             None
           } else {
             Some(SquashToQuality(indq))
@@ -1183,8 +1206,7 @@ pub fn contract_case(
   let (arity, p) = match
     ind_decompose_lambda_n_decls_opt(mip.mind_nrealdecls + 1, ec.ret) {
     Some(v) => v
-    None =>
-      abort("contract_case: not enough abstractions in return predicate.")
+    None => abort("contract_case: not enough abstractions in return predicate.")
   }
   let (u, pms) = match arity.decls {
     More(LocalAssum(_, ty), ..) => {
@@ -1214,10 +1236,9 @@ pub fn contract_case(
     let (ctx, br) = match
       ind_decompose_lambda_n_decls_opt(mip.mind_consnrealdecls[i], br) {
       Some(v) => v
-      None =>
-        abort("contract_case: not enough abstractions in branch \{i}.")
+      None => abort("contract_case: not enough abstractions in branch \{i}.")
     }
-    { names: ctx.oldest_first().map(d => d.annot()), body: br }
+    { names: ctx.oldest_first().map(d => d.annot()), body: br, }
   })
   (ci, u, pms, p, ec.invert, ec.scrutinee, brs)
 }
@@ -1246,7 +1267,7 @@ pub fn build_branches_type(
     let (_, allargs) = decompose_app(ccl)
     let (lparams, vargs) = ind_array_chop(inductive_params(spec), allargs)
     let cargs = {
-      let cstr = { ind, idx: i + 1 }
+      let cstr = { ind, idx: i + 1, }
       let dep_cstr = mk_app(Construct(cstr, u), lparams + cstrsign.instance(0))
       vargs + [dep_cstr]
     }
@@ -1303,21 +1324,22 @@ fn ind_apply_branch(
 ///|
 fn ind_contract_fix(fix : Fixpoint) -> Constr {
   let nbodies = fix.decl.bodies.length()
-  let closure = Array::makei(nbodies, j => Constr::Fix({
-    recindxs: fix.recindxs,
-    index: nbodies - j - 1,
-    decl: fix.decl,
-  }))
+  let closure = Array::makei(nbodies, j => {
+    Constr::Fix({
+      recindxs: fix.recindxs,
+      index: nbodies - j - 1,
+      decl: fix.decl,
+    })
+  })
   substl(closure, fix.decl.bodies[fix.index])
 }
 
 ///|
 fn ind_contract_cofix(cofix : CoFixpoint) -> Constr {
   let nbodies = cofix.decl.bodies.length()
-  let closure = Array::makei(nbodies, j => Constr::CoFix({
-    index: nbodies - j - 1,
-    decl: cofix.decl,
-  }))
+  let closure = Array::makei(nbodies, j => {
+    Constr::CoFix({ index: nbodies - j - 1, decl: cofix.decl, })
+  })
   substl(closure, cofix.decl.bodies[cofix.index])
 }
 
@@ -1332,7 +1354,10 @@ fn wf_lookup_subterms(env : Env, ind : Inductive) -> Automaton[Recarg] {
 }
 
 ///|
-fn wf_lookup_mutual_subterms(env : Env, mind : MutInd) -> Array[Automaton[Recarg]] {
+fn wf_lookup_mutual_subterms(
+  env : Env,
+  mind : MutInd,
+) -> Array[Automaton[Recarg]] {
   let mib = env.lookup_mind(mind)
   mib.mind_packets.map(mip => mip.mind_automaton)
 }
@@ -1352,7 +1377,10 @@ fn wf_meet_recarg(r1 : Recarg, r2 : Recarg) -> Recarg {
 }
 
 ///|
-fn wf_inter(t1 : Automaton[Recarg], t2 : Automaton[Recarg]) -> Automaton[Recarg] {
+fn wf_inter(
+  t1 : Automaton[Recarg],
+  t2 : Automaton[Recarg],
+) -> Automaton[Recarg] {
   let automaton = Automaton::inter(wf_meet_recarg, t1, t2)
   if physical_equal(automaton, t1) {
     t1
@@ -1370,7 +1398,11 @@ fn wf_restrict(t : Automaton[Recarg], p : WfPaths) -> Automaton[Recarg] {
 }
 
 ///|
-fn wf_dest_subterm(t : Automaton[Recarg], i : Int, j : Int) -> Automaton[Recarg] {
+fn wf_dest_subterm(
+  t : Automaton[Recarg],
+  i : Int32,
+  j : Int32,
+) -> Automaton[Recarg] {
   let trans = t.transitions(t.initial())
   t.move_to(trans[i][j])
 }
@@ -1403,7 +1435,10 @@ fn wf_is_inductive(ind : Inductive, t : Automaton[Recarg]) -> Bool {
 }
 
 ///|
-fn wf_is_primitive_positive_container(cst : KerName, t : Automaton[Recarg]) -> Bool {
+fn wf_is_primitive_positive_container(
+  cst : KerName,
+  t : Automaton[Recarg],
+) -> Bool {
   match wf_dest_recarg(t) {
     Mrec(RecArgPrim(c)) => cst == c
     Norec | Mrec(_) => false
@@ -1432,13 +1467,13 @@ pub fn is_primitive_positive_container(env : Env, c : KerName) -> Bool {
 /// The implicit universe used to abstract parameters of nested types.
 let dummy_implicit_sort : Constr = mk_type(
   Universe::make(
-    LGlobal({ uid: 0, library: { ids: ["implicit"] }, process: "" }),
+    LGlobal({ uid: 0, library: { ids: ["implicit"], }, process: "", }),
   ),
 )
 
 ///|
-fn lambda_implicit(n : Int, a : Constr) -> Constr {
-  let anon = { name: Anonymous, relevance: Relevant }
+fn lambda_implicit(n : Int32, a : Constr) -> Constr {
+  let anon = { name: Anonymous, relevance: Relevant, }
   let mut a = a
   for _ in 0..<n {
     a = Lambda(anon, dummy_implicit_sort, a)
@@ -1451,14 +1486,14 @@ fn lambda_implicit(n : Int, a : Constr) -> Constr {
 /// inductive types in lc (for nested inductive types only).
 pub fn abstract_mind_lc(
   env : Env,
-  ntyps : Int,
-  npars : Int,
+  ntyps : Int32,
+  npars : Int32,
   mind : MutInd,
   lc : Array[(RelContext, Constr)],
 ) -> Array[Constr] {
   ignore(env)
   let lc = lc.map(p => it_mk_prod_or_letin(p.1, p.0))
-  fn replace_ind(k : Int, c : Constr) -> Constr {
+  fn replace_ind(k : Int32, c : Constr) -> Constr {
     let (hd, args) = decompose_app(c)
     match hd {
       Ind(ind, _) if ind.mind == mind => {
@@ -1505,8 +1540,8 @@ priv enum Size {
 /// - NotSubterm: not a subterm in any kind.
 priv enum SubtermSpec {
   DeadCode
-  Vars(@sorted_set.SortedSet[Int])
-  Subterm(Size, Automaton[Recarg], @sorted_set.SortedSet[Int])
+  Vars(@sorted_set.SortedSet[Int32])
+  Subterm(Size, Automaton[Recarg], @sorted_set.SortedSet[Int32])
   NotSubterm
 }
 
@@ -1522,7 +1557,7 @@ fn inter_size(s1 : Size, s2 : Size) -> Size {
 /// Constructor for Subterm, which possibly downgrades to NotSubterm.
 fn spec_of_tree(
   size : Size,
-  vars : @sorted_set.SortedSet[Int],
+  vars : @sorted_set.SortedSet[Int32],
   tree : Automaton[Recarg],
 ) -> SubtermSpec {
   if wf_is_norec(tree) {
@@ -1543,7 +1578,7 @@ fn spec_strict_subterm(tree : Automaton[Recarg]) -> SubtermSpec {
 }
 
 ///|
-fn spec_internal(n : Int) -> SubtermSpec {
+fn spec_internal(n : Int32) -> SubtermSpec {
   if n < 1 {
     abort("Subterm.internal: assert false")
   }
@@ -1551,10 +1586,15 @@ fn spec_internal(n : Int) -> SubtermSpec {
 }
 
 ///|
-fn spec_make_internal(n : Int, spec : IndLazy[SubtermSpec]) -> IndLazy[SubtermSpec] {
-  IndLazy::delay(() => match spec.force() {
-    NotSubterm => spec_internal(n)
-    spec => spec
+fn spec_make_internal(
+  n : Int32,
+  spec : IndLazy[SubtermSpec],
+) -> IndLazy[SubtermSpec] {
+  IndLazy::delay(() => {
+    match spec.force() {
+      NotSubterm => spec_internal(n)
+      spec => spec
+    }
   })
 }
 
@@ -1562,7 +1602,7 @@ fn spec_make_internal(n : Int, spec : IndLazy[SubtermSpec]) -> IndLazy[SubtermSp
 priv enum CheckSubtermResult {
   InvalidSubterm
   /// empty = NoNeedReduce
-  NeedReduceVars(@sorted_set.SortedSet[Int])
+  NeedReduceVars(@sorted_set.SortedSet[Int32])
 }
 
 ///|
@@ -1605,14 +1645,16 @@ fn inter_spec(a : Array[SubtermSpec]) -> SubtermSpec {
 ///|
 fn on_constructors(
   discr : IndLazy[SubtermSpec],
-  i : Int,
-  j : Int,
+  i : Int32,
+  j : Int32,
 ) -> IndLazy[SubtermSpec] {
-  IndLazy::delay(() => match discr.force() {
-    DeadCode | Vars(_) | NotSubterm as spec => spec
-    Subterm(_, tree, vars) => {
-      let subtree = wf_dest_subterm(tree, i, j)
-      spec_of_tree(Strict, vars, subtree)
+  IndLazy::delay(() => {
+    match discr.force() {
+      DeadCode | Vars(_) | NotSubterm as spec => spec
+      Subterm(_, tree, vars) => {
+        let subtree = wf_dest_subterm(tree, i, j)
+        spec_of_tree(Strict, vars, subtree)
+      }
     }
   })
 }
@@ -1622,16 +1664,14 @@ fn on_branches(
   env : Env,
   ind : Inductive,
   discr : IndLazy[SubtermSpec],
-) -> (Int) -> @list.List[IndLazy[SubtermSpec]] {
+) -> (Int32) -> @list.List[IndLazy[SubtermSpec]] {
   let (_, mip) = lookup_mind_specif(env, ind)
   let sizes = mip.mind_consnrealargs
-  i => @list.List(
-    Array::makei(sizes[i], j => on_constructors(discr, i, j)),
-  )
+  i => @list.List(Array::makei(sizes[i], j => on_constructors(discr, i, j)))
 }
 
 ///|
-fn on_projection(discr : SubtermSpec, n : Int) -> SubtermSpec {
+fn on_projection(discr : SubtermSpec, n : Int32) -> SubtermSpec {
   on_constructors(IndLazy::from_val(discr), 0, n).force()
 }
 
@@ -1650,7 +1690,12 @@ priv struct IEnv {
 }
 
 ///|
-fn ienv_push_var(ienv : IEnv, x : BinderAnnot, a : Constr, ra : WfPaths) -> IEnv {
+fn ienv_push_var(
+  ienv : IEnv,
+  x : BinderAnnot,
+  a : Constr,
+  ra : WfPaths,
+) -> IEnv {
   {
     env: ienv.env.push_rel(LocalAssum(x, a)),
     ra_env: ienv.ra_env.prepend((Norec, ra)),
@@ -1670,26 +1715,30 @@ fn ienv_push_inductive(
   let mut env = ienv.env
   for j, mip in mib.mind_packets {
     let lpar = lpar.map(c => lift(j, c))
-    let ty = env.hnf_prod_applist(evars?, type_of_inductive((mib, mip), u), lpar)
-    let decl = LocalAssum({ name: Anonymous, relevance: Relevant }, ty)
+    let ty = env.hnf_prod_applist(
+      evars?,
+      type_of_inductive((mib, mip), u),
+      lpar,
+    )
+    let decl = LocalAssum({ name: Anonymous, relevance: Relevant, }, ty)
     env = env.push_rel(decl)
   }
   let calls : Array[WfPaths] = Rtree::mk_rec_calls(ntypes)
-  let rc = calls.mapi((j, t) => (Mrec(RecArgInd({ mind, idx: j })), t))
+  let rc = calls.mapi((j, t) => (Mrec(RecArgInd({ mind, idx: j, })), t))
   let ra_env = ienv.ra_env.map(p => (p.0, p.1.lift(ntypes)))
   // Array.rev_to_list rc @ ra_env
   let mut l = ra_env
   for x in rc {
     l = l.prepend(x)
   }
-  { env, ra_env: l }
+  { env, ra_env: l, }
 }
 
 ///|
 fn ienv_decompose_prod(
   evars : EvarHandler?,
   ienv : IEnv,
-  n : Int,
+  n : Int32,
   c : Constr,
 ) -> (IEnv, Constr) {
   let mut ienv = ienv
@@ -1800,7 +1849,7 @@ fn ra_build_recargs_nested(
       let (ienv2, c1) = ienv_decompose_prod(evars, ienv1, nonrecpar, c1)
       ra_build_recargs_constructors(evars, ienv2, trees[j], k, c1)
     })
-    mk_paths(Mrec(RecArgInd({ mind, idx: j })), paths)
+    mk_paths(Mrec(RecArgInd({ mind, idx: j, })), paths)
   })
   ind_rtree_mk_rec(irecargs)[ind.idx]
 }
@@ -1819,7 +1868,7 @@ fn ra_build_recargs_nested_primitive(
   // Primitive types are modelled by non-mutual inductive types
   let ntypes = 1
   let ra_env = ienv.ra_env.map(p => (p.0, p.1.lift(ntypes)))
-  let ienv = { env: ienv.env, ra_env }
+  let ienv = { env: ienv.env, ra_env, }
   let subs = wf_dest_subterms(tree)[0]
   if subs.length() != largs.length() {
     abort("List.map2: length mismatch")
@@ -1834,7 +1883,7 @@ fn ra_build_recargs_constructors(
   evars : EvarHandler?,
   ienv : IEnv,
   trees : Automaton[Recarg],
-  k : Int,
+  k : Int32,
   c : Constr,
 ) -> Array[WfPaths] {
   let lrec : Array[WfPaths] = []
@@ -1848,7 +1897,12 @@ fn ra_build_recargs_constructors(
         if largs.length() != 0 {
           abort("build_recargs_constructors: assert false")
         }
-        let recarg = ra_build_recargs(evars, ienv, wf_dest_subterm(trees, k, i), b)
+        let recarg = ra_build_recargs(
+          evars,
+          ienv,
+          wf_dest_subterm(trees, k, i),
+          b,
+        )
         ienv = ienv_push_var(ienv, na, b, mk_norec())
         i += 1
         lrec.push(recarg)
@@ -1876,7 +1930,7 @@ fn get_recargs_approx(
   // assigned Norec
   ra_build_recargs_nested(
     evars,
-    { env, ra_env: @list.List([]) },
+    { env, ra_env: @list.List([]), },
     tree,
     ind,
     u,
@@ -1911,13 +1965,13 @@ fn prune_path(
 priv struct GuardEnv {
   env : Env
   /// dB of last fixpoint
-  rel_min : Int
+  rel_min : Int32
   /// dB of variables denoting subterms
   genv : @list.List[IndLazy[SubtermSpec]]
 }
 
 ///|
-fn make_renv(env : Env, recarg : Int, tree : Automaton[Recarg]) -> GuardEnv {
+fn make_renv(env : Env, recarg : Int32, tree : Automaton[Recarg]) -> GuardEnv {
   {
     env,
     rel_min: recarg + 2, // recarg = 0 ==> Rel 1 -> recarg; Rel 2 -> fix
@@ -1957,7 +2011,7 @@ fn push_let(
 ///|
 fn assign_var_spec(
   renv : GuardEnv,
-  i : Int,
+  i : Int32,
   spec : IndLazy[SubtermSpec],
 ) -> GuardEnv {
   let n = i - 1
@@ -1969,14 +2023,19 @@ fn assign_var_spec(
 }
 
 ///|
-fn push_var_renv(renv : GuardEnv, n : Int, x : BinderAnnot, ty : Constr) -> GuardEnv {
+fn push_var_renv(
+  renv : GuardEnv,
+  n : Int32,
+  x : BinderAnnot,
+  ty : Constr,
+) -> GuardEnv {
   let spec = IndLazy::from_val(spec_internal(n))
   push_var(renv, x, ty, spec)
 }
 
 ///|
 /// Fetch recursive information about a variable p.
-fn subterm_var(p : Int, renv : GuardEnv) -> SubtermSpec {
+fn subterm_var(p : Int32, renv : GuardEnv) -> SubtermSpec {
   let found = if p >= 1 { renv.genv.nth(p - 1) } else { None }
   match found {
     Some(s) => s.force()
@@ -1997,7 +2056,7 @@ fn push_ctxt_renv(renv : GuardEnv, ctxt : RelContext) -> GuardEnv {
   for _ in 0..<n {
     genv = genv.prepend(IndLazy::from_val(NotSubterm))
   }
-  { env: renv.env.push_rel_context(ctxt), rel_min: renv.rel_min + n, genv }
+  { env: renv.env.push_rel_context(ctxt), rel_min: renv.rel_min + n, genv, }
 }
 
 ///|
@@ -2007,7 +2066,7 @@ fn push_fix_renv(renv : GuardEnv, recdef : RecDecl) -> GuardEnv {
   for _ in 0..<n {
     genv = genv.prepend(IndLazy::from_val(NotSubterm))
   }
-  { env: renv.env.push_rec_types(recdef), rel_min: renv.rel_min + n, genv }
+  { env: renv.env.push_rec_types(recdef), rel_min: renv.rel_min + n, genv, }
 }
 
 ///|
@@ -2022,7 +2081,7 @@ priv enum StackElement {
   /// Arguments in the evaluation stack: [constr] is typed in [guard_env] and
   /// [int] is the number of binders added in the current env on top of
   /// [guard_env.env].
-  SClosure(FixCheckResult, GuardEnv, Int, Constr)
+  SClosure(FixCheckResult, GuardEnv, Int32, Constr)
   /// Arguments applied to a "match": only their spec traverse the match.
   SArg(IndLazy[SubtermSpec])
 }
@@ -2047,7 +2106,7 @@ fn needreduce_of_stack(stack : @list.List[StackElement]) -> FixCheckResult {
 }
 
 ///|
-fn redex_level(rs : @list.List[FixCheckResult]) -> Int {
+fn redex_level(rs : @list.List[FixCheckResult]) -> Int32 {
   rs.length()
 }
 
@@ -2088,10 +2147,15 @@ fn push_stack_args(
 }
 
 ///|
-fn lift_stack(k : Int, stack : @list.List[StackElement]) -> @list.List[StackElement] {
-  stack.map(x => match x {
-    SClosure(needreduce, s, n, c) => SClosure(needreduce, s, n + k, c)
-    x => x
+fn lift_stack(
+  k : Int32,
+  stack : @list.List[StackElement],
+) -> @list.List[StackElement] {
+  stack.map(x => {
+    match x {
+      SClosure(needreduce, s, n, c) => SClosure(needreduce, s, n + k, c)
+      x => x
+    }
   })
 }
 
@@ -2106,7 +2170,11 @@ fn lift1_stack(stack : @list.List[StackElement]) -> @list.List[StackElement] {
 // ===========================================================================
 
 ///|
-fn check_inductive_codomain(evars : EvarHandler?, env : Env, p : Constr) -> Bool {
+fn check_inductive_codomain(
+  evars : EvarHandler?,
+  env : Env,
+  p : Constr,
+) -> Bool {
   let (absctx, ar) = env.whd_decompose_lambda_decls(evars?, p)
   let env = env.push_rel_context(absctx)
   let (arctx, s) = env.whd_decompose_prod_decls(evars?, ar)
@@ -2122,8 +2190,8 @@ fn check_inductive_codomain(evars : EvarHandler?, env : Env, p : Constr) -> Bool
 /// computation in [get_recargs_approx].
 fn has_constant_parameters(
   env : Env,
-  nvars : Int,
-  k : Int,
+  nvars : Int32,
+  k : Int32,
   ind : Inductive,
   args : Array[Constr],
 ) -> Bool {
@@ -2214,14 +2282,9 @@ fn filter_stack_domain(
                   ) {
                   spec
                 } else {
-                  IndLazy::delay(() => prune_path(
-                    evars,
-                    env_a,
-                    spec.force(),
-                    ind,
-                    u,
-                    args,
-                  ))
+                  IndLazy::delay(() => {
+                    prune_path(evars, env_a, spec.force(), ind, u, args)
+                  })
                 }
               }
               _ => not_subterm
@@ -2444,28 +2507,34 @@ priv suberror FixGuardExn {
 }
 
 ///|
-fn illegal_rec_call(renv : GuardEnv, fx : Int, elt : StackElement) -> FixGuardError {
+fn illegal_rec_call(
+  renv : GuardEnv,
+  fx : Int32,
+  elt : StackElement,
+) -> FixGuardError {
   match elt {
     SClosure(_, arg_renv, _, arg) => {
       let genv = renv.genv
-      let memo : Ref[(Array[Int], Array[Int])?] = { val: None }
-      let le_lt_vars = () => match memo.val {
-        Some(v) => v
-        None => {
-          let mut le : @list.List[Int] = @list.List([])
-          let mut lt : @list.List[Int] = @list.List([])
-          let mut i = 1
-          for sbt in genv {
-            match sbt.force() {
-              Subterm(Strict, _, _) | DeadCode => lt = lt.prepend(i)
-              Subterm(Large, _, _) => le = le.prepend(i)
-              _ => ()
+      let memo : Ref[(Array[Int32], Array[Int32])?] = { val: None, }
+      let le_lt_vars = () => {
+        match memo.val {
+          Some(v) => v
+          None => {
+            let mut le : @list.List[Int32] = @list.List([])
+            let mut lt : @list.List[Int32] = @list.List([])
+            let mut i = 1
+            for sbt in genv {
+              match sbt.force() {
+                Subterm(Strict, _, _) | DeadCode => lt = lt.prepend(i)
+                Subterm(Large, _, _) => le = le.prepend(i)
+                _ => ()
+              }
+              i += 1
             }
-            i += 1
+            let v = (le.to_array(), lt.to_array())
+            memo.val = Some(v)
+            v
           }
-          let v = (le.to_array(), lt.to_array())
-          memo.val = Some(v)
-          v
         }
       }
       RecursionOnIllegalTerm(fx, (arg_renv.env, arg), le_lt_vars)
@@ -2480,7 +2549,7 @@ fn illegal_rec_call(renv : GuardEnv, fx : Int, elt : StackElement) -> FixGuardEr
 ///|
 fn set_need_reduce_one(
   env : Env,
-  nr : Int,
+  nr : Int32,
   err : FixGuardError,
   rs : @list.List[FixCheckResult],
 ) -> @list.List[FixCheckResult] {
@@ -2495,7 +2564,7 @@ fn set_need_reduce_one(
 ///|
 fn set_need_reduce(
   env : Env,
-  l : @sorted_set.SortedSet[Int],
+  l : @sorted_set.SortedSet[Int32],
   err : FixGuardError,
   rs : @list.List[FixCheckResult],
 ) -> @list.List[FixCheckResult] {
@@ -2517,7 +2586,12 @@ fn set_need_reduce_top(
 
 ///|
 /// The [aux] of [find_uniform_parameters].
-fn uniform_aux(nbodies : Int, k : Int, nuniformparams : Int, c : Constr) -> Int {
+fn uniform_aux(
+  nbodies : Int32,
+  k : Int32,
+  nuniformparams : Int32,
+  c : Constr,
+) -> Int32 {
   let (f, l) = decompose_app(c)
   match f {
     Rel(n) => {
@@ -2567,13 +2641,13 @@ fn uniform_aux(nbodies : Int, k : Int, nuniformparams : Int, c : Constr) -> Int 
 
 ///|
 fn find_uniform_parameters(
-  illformed : (Int) -> Unit raise TypeError,
+  illformed : (Int32) -> Unit raise TypeError,
   evars : EvarHandler?,
   env : Env,
-  recindx : Array[Int],
-  nargs : Int,
+  recindx : Array[Int32],
+  nargs : Int32,
   bodies : Array[Constr],
-) -> Int raise TypeError {
+) -> Int32 raise TypeError {
   let nbodies = bodies.length()
   // Ensure that the structural argument is not uniform, so that it stays in
   // [non_absorbed_stack]
@@ -2607,11 +2681,11 @@ fn find_uniform_parameters(
 /// u' t')] with [z] not uniform we build in context [x:A, y:B(x), z:C(x,y)]
 /// a term [fix f z n := phi(f u t, ..., f u' t')].
 fn drop_uniform_parameters(
-  nuniformparams : Int,
+  nuniformparams : Int32,
   bodies : Array[Constr],
 ) -> Array[Constr] {
   let nbodies = bodies.length()
-  fn aux(k : Int, c : Constr) -> Constr {
+  fn aux(k : Int32, c : Constr) -> Constr {
     let (f, l) = decompose_app(c)
     match f {
       Rel(n) => {
@@ -2637,10 +2711,10 @@ fn drop_uniform_parameters(
 ///|
 fn filter_fix_stack_domain(
   evars : EvarHandler?,
-  nr : Int,
-  decrarg : Int,
+  nr : Int32,
+  decrarg : Int32,
   stack : @list.List[StackElement],
-  nuniformparams : Int,
+  nuniformparams : Int32,
 ) -> @list.List[StackElement] {
   let out : Array[StackElement] = []
   let mut nuniformparams = nuniformparams
@@ -2704,7 +2778,7 @@ fn judgment_of_fixpoint(recdef : RecDecl) -> Array[Judgment] {
   if recdef.types.length() != recdef.bodies.length() {
     abort("Array.map2: length mismatch")
   }
-  recdef.bodies.mapi((i, body) => { uj_val: body, uj_type: recdef.types[i] })
+  recdef.bodies.mapi((i, body) => { uj_val: body, uj_type: recdef.types[i], })
 }
 
 ///|
@@ -2728,7 +2802,7 @@ fn reduce_and_contract_cofix(
 ///|
 priv struct FixCtx {
   evars : EvarHandler?
-  recpos : Array[Int]
+  recpos : Array[Int32]
   trees : Array[Automaton[Recarg]]
 }
 
@@ -2782,10 +2856,11 @@ fn check_rec_call_stack(
       } else {
         rs
       }
-      check_rec_call_state(cx, renv, NoNeedReduce, stack, rs, () => match
-        renv.env.lookup_rel(p) {
-        LocalAssum(_, _) => None
-        LocalDef(_, c, _) => Some((lift(p, c), @list.List([])))
+      check_rec_call_state(cx, renv, NoNeedReduce, stack, rs, () => {
+        match renv.env.lookup_rel(p) {
+          LocalAssum(_, _) => None
+          LocalDef(_, c, _) => Some((lift(p, c), @list.List([])))
+        }
       })
     }
     Case(ci, u, pms, ret, iv, c_0, br) => {
@@ -2879,14 +2954,16 @@ fn check_rec_call_stack(
         rs1 = check_inert_subterm_rec_call(cx, renv, rs1, ty)
       }
       let renv1 = push_fix_renv(renv, recdef)
-      let illformed = (k : Int) => error_ill_formed_rec_body(
-        renv.env,
-        FixGuardError(NotEnoughAbstractionInFixBody(recindxs[k])),
-        recdef.names,
-        k,
-        renv.env.push_rec_types(recdef),
-        judgment_of_fixpoint(recdef),
-      )
+      let illformed = (k : Int32) => {
+        error_ill_formed_rec_body(
+          renv.env,
+          FixGuardError(NotEnoughAbstractionInFixBody(recindxs[k])),
+          recdef.names,
+          k,
+          renv.env.push_rec_types(recdef),
+          judgment_of_fixpoint(recdef),
+        )
+      }
       let nuniformparams = find_uniform_parameters(
         illformed,
         evars,
@@ -2930,64 +3007,56 @@ fn check_rec_call_stack(
       }
       let (needreduce_fix, rs) = ind_list_sep_first(rs1)
       let (absorbed_stack, non_absorbed_stack) = ind_list_chop(
-        nuniformparams,
-        stack,
+        nuniformparams, stack,
       )
-      check_rec_call_state(
-        cx,
-        renv,
-        needreduce_fix,
-        non_absorbed_stack,
-        rs,
-        () => {
-          // we try hard to reduce the fix away by looking for a constructor
-          // in [decrArg] (we unfold definitions too)
-          if stack.length() <= decr_arg {
-            return None
-          }
-          match ind_list_nth(stack, decr_arg) {
-            SArg(_) => None // A match on the way
-            SClosure(_, _, n, rec_arg) => {
-              let c = renv.env.whd_all(evars?, lift(n, rec_arg))
-              let (hd, _) = decompose_app(c)
-              match hd {
-                Construct(_, _) => Some((ind_contract_fix(fix), absorbed_stack))
-                CoFix(_)
-                | Ind(_, _)
-                | Lambda(_, _, _)
-                | Prod(_, _, _)
-                | LetIn(_, _, _, _)
-                | Sort(_)
-                | Int(_)
-                | Float(_)
-                | String(_)
-                | Array(_, _, _, _) => abort("check_rec_call: assert false")
-                Rel(_)
-                | Var(_)
-                | Const(_, _)
-                | App(_, _)
-                | Case(_, _, _, _, _, _, _)
-                | Fix(_)
-                | Proj(_, _, _)
-                | Cast(_, _, _)
-                | Meta(_)
-                | Evar(_, _) => None
-              }
+      check_rec_call_state(cx, renv, needreduce_fix, non_absorbed_stack, rs, () => {
+        // we try hard to reduce the fix away by looking for a constructor
+        // in [decrArg] (we unfold definitions too)
+        if stack.length() <= decr_arg {
+          return None
+        }
+        match ind_list_nth(stack, decr_arg) {
+          SArg(_) => None // A match on the way
+          SClosure(_, _, n, rec_arg) => {
+            let c = renv.env.whd_all(evars?, lift(n, rec_arg))
+            let (hd, _) = decompose_app(c)
+            match hd {
+              Construct(_, _) => Some((ind_contract_fix(fix), absorbed_stack))
+              CoFix(_)
+              | Ind(_, _)
+              | Lambda(_, _, _)
+              | Prod(_, _, _)
+              | LetIn(_, _, _, _)
+              | Sort(_)
+              | Int(_)
+              | Float(_)
+              | String(_)
+              | Array(_, _, _, _) => abort("check_rec_call: assert false")
+              Rel(_)
+              | Var(_)
+              | Const(_, _)
+              | App(_, _)
+              | Case(_, _, _, _, _, _, _)
+              | Fix(_)
+              | Proj(_, _, _)
+              | Cast(_, _, _)
+              | Meta(_)
+              | Evar(_, _) => None
             }
           }
-        },
-      )
+        }
+      })
     }
     Const(kn, u) =>
-      check_rec_call_state(cx, renv, NoNeedReduce, stack, rs, () => if renv.env.evaluable_constant(
-          kn,
-        ) {
-        match renv.env.constant_opt_value_in(kn, u) {
-          Some(c) => Some((c, @list.List([])))
-          None => abort("constant_value_in: evaluable constant has no value")
+      check_rec_call_state(cx, renv, NoNeedReduce, stack, rs, () => {
+        if renv.env.evaluable_constant(kn) {
+          match renv.env.constant_opt_value_in(kn, u) {
+            Some(c) => Some((c, @list.List([])))
+            None => abort("constant_value_in: evaluable constant has no value")
+          }
+        } else {
+          None
         }
-      } else {
-        None
       })
     Lambda(x, a, b) => {
       let (needreduce, rs) = check_rec_call(cx, renv, rs, a)
@@ -3044,8 +3113,7 @@ fn check_rec_call_stack(
         // in c (we unfold definitions too)
         let (hd, args) = reduce_and_contract_cofix(evars, renv.env, c)
         match hd {
-          Construct(_, _) =>
-            Some((args[p.npars() + p.arg()], @list.List([])))
+          Construct(_, _) => Some((args[p.npars() + p.arg()], @list.List([])))
           CoFix(_)
           | Ind(_, _)
           | Lambda(_, _, _)
@@ -3070,11 +3138,12 @@ fn check_rec_call_stack(
       })
     }
     Var(id) =>
-      check_rec_call_state(cx, renv, NoNeedReduce, stack, rs, () => match
-        renv.env.lookup_named(id) {
-        Some(NLocalAssum(_, _, _)) => None
-        Some(NLocalDef(_, _, c, _)) => Some((c, @list.List([])))
-        None => abort("lookup_named: Not_found")
+      check_rec_call_state(cx, renv, NoNeedReduce, stack, rs, () => {
+        match renv.env.lookup_named(id) {
+          Some(NLocalAssum(_, _, _)) => None
+          Some(NLocalDef(_, _, c, _)) => Some((c, @list.List([])))
+          None => abort("lookup_named: Not_found")
+        }
       })
     LetIn(x, c, t, b) => {
       let (needreduce_c, rs) = check_rec_call(cx, renv, rs, c)
@@ -3120,7 +3189,7 @@ fn check_rec_call_stack(
 fn check_nested_fix_body(
   cx : FixCtx,
   renv : GuardEnv,
-  decr : Int,
+  decr : Int32,
   stack : @list.List[StackElement],
   rs : @list.List[FixCheckResult],
   body : Constr,
@@ -3219,11 +3288,11 @@ fn check_rec_call(
 fn check_one_fix(
   evars : EvarHandler?,
   renv : GuardEnv,
-  recpos : Array[Int],
+  recpos : Array[Int32],
   trees : Array[Automaton[Recarg]],
   def : Constr,
 ) -> Unit raise {
-  let cx = { evars, recpos, trees }
+  let cx = { evars, recpos, trees, }
   let (need_reduce, rs) = check_rec_call(cx, renv, @list.List([]), def)
   if !rs.is_empty() {
     abort("check_one_fix: assert false")
@@ -3238,7 +3307,7 @@ fn check_one_fix(
 fn raise_fix_guard_err(
   env : Env,
   recdef : RecDecl,
-  i : Int,
+  i : Int32,
   err_env : Env,
   err : FixGuardError,
 ) -> Unit raise TypeError {
@@ -3276,9 +3345,9 @@ pub fn inductive_of_mutfix(
     abort("Ill-formed fix term.")
   }
   let fixenv = env.push_rec_types(recdef)
-  let raise_err = (err_env : Env, i : Int, err : FixGuardError) => raise_fix_guard_err(
-    env, recdef, i, err_env, err,
-  )
+  let raise_err = (err_env : Env, i : Int32, err : FixGuardError) => {
+    raise_fix_guard_err(env, recdef, i, err_env, err)
+  }
   let minds : Array[(Inductive, Instance)] = []
   let rdef : Array[(Env, Constr)] = []
   // Check the i-th definition with recarg
@@ -3302,7 +3371,7 @@ pub fn inductive_of_mutfix(
     let ty = decl.get_type()
     // get the inductive type of the fixpoint
     let mind = {
-      let env = env.push_rel_context({ decls: ctx_tail })
+      let env = env.push_rel_context({ decls: ctx_tail, })
       match find_inductive(env, ty, evars?) {
         Some((mind, _)) => mind
         None => {
@@ -3461,10 +3530,10 @@ fn codomain_is_coind(
 ///|
 fn cofix_check_rec_call(
   evars : EvarHandler?,
-  nbfix : Int,
+  nbfix : Int32,
   env : Env,
   alreadygrd : Bool,
-  n : Int,
+  n : Int32,
   tree : Automaton[Recarg],
   t : Constr,
 ) -> Unit raise CoFixGuardExn {
@@ -3544,8 +3613,7 @@ fn cofix_check_rec_call(
       let p = ec.ret
       let tm = ec.scrutinee
       let vrest = ec.branches
-      let tree = match
-        restrict_spec(evars, env, spec_strict_subterm(tree), p) {
+      let tree = match restrict_spec(evars, env, spec_strict_subterm(tree), p) {
         Vars(_) | DeadCode => abort("check_one_cofix: assert false")
         Subterm(_, tree1, _) => tree1
         NotSubterm => raise CoFixGuardExn(env, ReturnPredicateNotCoInductive(c))
@@ -3593,7 +3661,7 @@ fn cofix_check_rec_call(
 fn check_one_cofix(
   evars : EvarHandler?,
   env : Env,
-  nbfix : Int,
+  nbfix : Int32,
   def : Constr,
   vlra : Automaton[Recarg],
 ) -> Unit raise CoFixGuardExn {

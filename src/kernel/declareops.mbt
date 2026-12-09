@@ -53,7 +53,7 @@ pub fn is_opaque(cb : ConstantBody) -> Bool {
 
 ///|
 /// Declareops.compare_recarg_type: RecArgInd < RecArgPrim.
-pub fn compare_recarg_type(t1 : RecargType, t2 : RecargType) -> Int {
+pub fn compare_recarg_type(t1 : RecargType, t2 : RecargType) -> Int32 {
   match (t1, t2) {
     (RecArgInd(ind1), RecArgInd(ind2)) => Compare::compare(ind1, ind2)
     (RecArgInd(_), RecArgPrim(_)) => -1
@@ -64,7 +64,7 @@ pub fn compare_recarg_type(t1 : RecargType, t2 : RecargType) -> Int {
 
 ///|
 /// Declareops.compare_recarg: Norec < Mrec.
-pub fn compare_recarg(r1 : Recarg, r2 : Recarg) -> Int {
+pub fn compare_recarg(r1 : Recarg, r2 : Recarg) -> Int32 {
   match (r1, r2) {
     (Norec, Norec) => 0
     (Norec, Mrec(_)) => -1
@@ -130,7 +130,7 @@ pub fn dest_subterms(p : WfPaths) -> Array[Array[WfPaths]] raise RtreeError {
 
 ///|
 /// Declareops.mind_ntypes
-pub fn mind_ntypes(mib : MutualInductiveBody) -> Int {
+pub fn mind_ntypes(mib : MutualInductiveBody) -> Int32 {
   mib.mind_packets.length()
 }
 
@@ -164,7 +164,7 @@ pub fn inductive_is_cumulative(mib : MutualInductiveBody) -> Bool {
 pub fn inductive_make_projection(
   ind : Inductive,
   mib : MutualInductiveBody,
-  proj_arg~ : Int,
+  proj_arg~ : Int32,
 ) -> (ProjRepr, Relevance) {
   match mib.mind_packets[ind.idx].mind_record {
     NotRecord | FakeRecord =>

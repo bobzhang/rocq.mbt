@@ -14,7 +14,7 @@ pub(all) struct NamedContextVal {
 #derive(Debug)
 pub(all) struct RelContextVal {
   env_rel_ctx : RelContext
-  env_rel_len : Int
+  env_rel_len : Int32
 }
 
 ///|
@@ -40,7 +40,7 @@ pub(all) struct Env {
   env_typing_flags : TypingFlags
   retroknowledge : Retroknowledge
   rewrite_rules_allowed : Bool
-  env_nb_rel : Int
+  env_nb_rel : Int32
   irr_constants : @sorted_map.SortedMap[KerName, Relevance]
   irr_inds : @sorted_map.SortedMap[Inductive, Relevance]
   constant_hyps : @sorted_map.SortedMap[KerName, @sorted_set.SortedSet[String]]
@@ -115,7 +115,7 @@ pub fn Env::push_rel_context(self : Env, ctx : RelContext) -> Env {
 
 ///|
 /// Environ.lookup_rel: [n] is 1-based. Aborts if out of range.
-pub fn Env::lookup_rel(self : Env, n : Int) -> RelDecl {
+pub fn Env::lookup_rel(self : Env, n : Int32) -> RelDecl {
   match self.env_rel_context.env_rel_ctx.decls.nth(n - 1) {
     Some(d) => d
     None => abort("Environ.lookup_rel: unbound index \{n}")
@@ -123,7 +123,7 @@ pub fn Env::lookup_rel(self : Env, n : Int) -> RelDecl {
 }
 
 ///|
-pub fn Env::lookup_rel_opt(self : Env, n : Int) -> RelDecl? {
+pub fn Env::lookup_rel_opt(self : Env, n : Int32) -> RelDecl? {
   if n < 1 {
     None
   } else {
@@ -132,7 +132,7 @@ pub fn Env::lookup_rel_opt(self : Env, n : Int) -> RelDecl? {
 }
 
 ///|
-pub fn Env::nb_rel(self : Env) -> Int {
+pub fn Env::nb_rel(self : Env) -> Int32 {
   self.env_nb_rel
 }
 
@@ -142,17 +142,17 @@ pub fn Env::rel_context(self : Env) -> RelContext {
 }
 
 ///|
-pub fn Env::evaluable_rel(self : Env, n : Int) -> Bool {
+pub fn Env::evaluable_rel(self : Env, n : Int32) -> Bool {
   self.lookup_rel(n) is LocalDef(_, _, _)
 }
 
 ///|
 /// Environ.env_of_rel: drop the [n] most recent rel declarations.
-pub fn Env::env_of_rel(self : Env, n : Int) -> Env {
+pub fn Env::env_of_rel(self : Env, n : Int32) -> Env {
   {
     ..self,
     env_rel_context: {
-      env_rel_ctx: { decls: self.env_rel_context.env_rel_ctx.decls.drop(n) },
+      env_rel_ctx: { decls: self.env_rel_context.env_rel_ctx.decls.drop(n), },
       env_rel_len: self.env_rel_context.env_rel_len - n,
     },
     env_nb_rel: self.env_nb_rel - n,
@@ -160,7 +160,7 @@ pub fn Env::env_of_rel(self : Env, n : Int) -> Env {
 }
 
 ///|
-pub fn Env::pop_rel_context(self : Env, n : Int) -> Env {
+pub fn Env::pop_rel_context(self : Env, n : Int32) -> Env {
   self.env_of_rel(n)
 }
 
@@ -169,7 +169,7 @@ pub fn Env::set_rel_context(self : Env, ctx : RelContext) -> Env {
   let len = ctx.length()
   {
     ..self,
-    env_rel_context: { env_rel_ctx: ctx, env_rel_len: len },
+    env_rel_context: { env_rel_ctx: ctx, env_rel_len: len, },
     env_nb_rel: len,
   }
 }
@@ -206,7 +206,7 @@ pub fn NamedContextVal::push(
 
 ///|
 pub fn Env::push_named(self : Env, status : VarStatus, d : NamedDecl) -> Env {
-  { ..self, env_named_context: self.env_named_context.push(status, d) }
+  { ..self, env_named_context: self.env_named_context.push(status, d), }
 }
 
 ///|
@@ -343,7 +343,10 @@ pub fn Env::add_rewrite_rules(
 }
 
 ///|
-pub fn Env::lookup_rewrite_rules(self : Env, c : KerName) -> Array[MachineRewriteRule]? {
+pub fn Env::lookup_rewrite_rules(
+  self : Env,
+  c : KerName,
+) -> Array[MachineRewriteRule]? {
   self.symb_pats.get(c)
 }
 
@@ -389,11 +392,15 @@ pub fn Env::add_constant(
 
 ///|
 /// Environ.add_mind
-pub fn Env::add_mind(self : Env, kn : KerName, mib : MutualInductiveBody) -> Env {
+pub fn Env::add_mind(
+  self : Env,
+  kn : KerName,
+  mib : MutualInductiveBody,
+) -> Env {
   let mut irr_inds = self.irr_inds
   for i, mip in mib.mind_packets {
     if mip.mind_relevance != Relevant {
-      irr_inds = irr_inds.insert({ mind: kn, idx: i }, mip.mind_relevance)
+      irr_inds = irr_inds.insert({ mind: kn, idx: i, }, mip.mind_relevance)
     }
   }
   let inductive_hyps = if mib.mind_hyps.is_empty() {
@@ -411,7 +418,9 @@ pub fn Env::add_mind(self : Env, kn : KerName, mib : MutualInductiveBody) -> Env
 
 ///|
 /// Declareops.constant_polymorphic_context
-pub fn ConstantBody::polymorphic_context(self : ConstantBody) -> AbstractContext {
+pub fn ConstantBody::polymorphic_context(
+  self : ConstantBody,
+) -> AbstractContext {
   match self.const_universes {
     Monomorphic => empty_abstract_context
     Polymorphic(ctx) => ctx
@@ -497,7 +506,7 @@ pub fn Env::constant_opt_value_in(
   kn : KerName,
   u : Instance,
 ) -> Constr? {
-  try Some(self.constant_value_in(kn, u)) catch {
+  Some(self.constant_value_in(kn, u)) catch {
     _ => None
   }
 }
@@ -594,7 +603,10 @@ pub fn Env::type_in_type_constant(self : Env, c : KerName) -> Bool {
 ///|
 /// Environ.lookup_projection: relevance and type (under params) of a
 /// primitive projection.
-pub fn Env::lookup_projection(self : Env, p : Projection) -> (Relevance, Constr) {
+pub fn Env::lookup_projection(
+  self : Env,
+  p : Projection,
+) -> (Relevance, Constr) {
   let ind = p.inductive()
   let mib = self.lookup_mind(ind.mind)
   if mib.mind_nparams != p.npars() {
@@ -618,7 +630,7 @@ pub fn Env::projection_repr_label(self : Env, p : ProjRepr) -> String {
 ///|
 /// Environ.projection_repr_constant
 pub fn Env::projection_repr_constant(self : Env, p : ProjRepr) -> KerName {
-  { modpath: p.ind.mind.modpath, label: self.projection_repr_label(p) }
+  { modpath: p.ind.mind.modpath, label: self.projection_repr_label(p), }
 }
 
 ///|
@@ -631,7 +643,7 @@ pub fn Env::oracle(self : Env) -> Oracle {
 
 ///|
 pub fn Env::set_oracle(self : Env, o : Oracle) -> Env {
-  { ..self, env_typing_flags: { ..self.env_typing_flags, conv_oracle: o } }
+  { ..self, env_typing_flags: { ..self.env_typing_flags, conv_oracle: o, }, }
 }
 
 ///|
@@ -685,14 +697,14 @@ pub fn Env::qualities(self : Env) -> QGraph {
 
 ///|
 pub fn Env::set_qualities(self : Env, g : QGraph) -> Env {
-  { ..self, env_qualities: g }
+  { ..self, env_qualities: g, }
 }
 
 ///|
 pub fn Env::set_universes(self : Env, g : UGraph) -> Env {
   let tit = !self.env_typing_flags.check_universes
   let g = if g.type_in_type != tit { g.set_type_in_type(tit) } else { g }
-  { ..self, env_universes: g }
+  { ..self, env_universes: g, }
 }
 
 ///|
@@ -717,17 +729,17 @@ pub fn Env::set_typing_flags(self : Env, c : TypingFlags) -> Env {
 
 ///|
 pub fn Env::set_impredicative_set(self : Env, b : Bool) -> Env {
-  self.set_typing_flags({ ..self.env_typing_flags, impredicative_set: b })
+  self.set_typing_flags({ ..self.env_typing_flags, impredicative_set: b, })
 }
 
 ///|
 pub fn Env::set_type_in_type(self : Env, b : Bool) -> Env {
-  self.set_typing_flags({ ..self.env_typing_flags, check_universes: !b })
+  self.set_typing_flags({ ..self.env_typing_flags, check_universes: !b, })
 }
 
 ///|
 pub fn Env::set_allow_sprop(self : Env, b : Bool) -> Env {
-  self.set_typing_flags({ ..self.env_typing_flags, sprop_allowed: b })
+  self.set_typing_flags({ ..self.env_typing_flags, sprop_allowed: b, })
 }
 
 ///|
@@ -737,7 +749,7 @@ pub fn Env::allow_rewrite_rules(self : Env) -> Env {
     enable_VM: false,
     enable_native_compiler: false,
   })
-  { ..env, rewrite_rules_allowed: true }
+  { ..env, rewrite_rules_allowed: true, }
 }
 
 ///|
@@ -759,7 +771,7 @@ pub fn Env::check_constraints(self : Env, csts : PConstraints) -> Bool {
 pub fn Env::push_context(
   self : Env,
   ctx : UContext,
-  strict? : Bool = false,
+  strict~ : Bool = false,
 ) -> Env raise {
   let mut qg = self.env_qualities
   for q in ctx.instance.quals {
@@ -771,7 +783,7 @@ pub fn Env::push_context(
     ug = ug.add_universe(l, strict~)
   }
   ug = ug.merge_constraints(ctx.constraints.univs)
-  { ..self, env_qualities: qg }.set_universes(ug)
+  { ..self, env_qualities: qg, }.set_universes(ug)
 }
 
 ///|
@@ -780,7 +792,7 @@ pub fn Env::push_context_set(
   self : Env,
   levels : @sorted_set.SortedSet[Level],
   csts : @sorted_set.SortedSet[UnivConstraint],
-  strict? : Bool = false,
+  strict~ : Bool = false,
 ) -> Env raise UniverseInconsistency {
   let mut ug = self.env_universes
   // Lenient on already declared levels (module typing may reintroduce
@@ -794,17 +806,21 @@ pub fn Env::push_context_set(
 
 ///|
 pub fn Env::set_retroknowledge(self : Env, r : Retroknowledge) -> Env {
-  { ..self, retroknowledge: r }
+  { ..self, retroknowledge: r, }
 }
 
 ///|
 pub fn Env::add_modtype(self : Env, mp : ModPath, mtb : ModuleTypeBody) -> Env {
-  { ..self, env_modtypes: self.env_modtypes.insert(mp, mtb) }
+  { ..self, env_modtypes: self.env_modtypes.insert(mp, mtb), }
 }
 
 ///|
-pub fn Env::shallow_add_module(self : Env, mp : ModPath, mb : ModuleBody) -> Env {
-  { ..self, env_modules: self.env_modules.insert(mp, mb) }
+pub fn Env::shallow_add_module(
+  self : Env,
+  mp : ModPath,
+  mb : ModuleBody,
+) -> Env {
+  { ..self, env_modules: self.env_modules.insert(mp, mb), }
 }
 
 ///|
@@ -822,7 +838,10 @@ pub fn Env::lookup_modtype(self : Env, mp : ModPath) -> ModuleTypeBody? {
 
 ///|
 /// Environ.get_template_instance
-pub fn get_template_instance(mib : MutualInductiveBody, u : Instance) -> Instance {
+pub fn get_template_instance(
+  mib : MutualInductiveBody,
+  u : Instance,
+) -> Instance {
   match mib.mind_template {
     None => u
     Some(templ) => templ.template_defaults
@@ -850,7 +869,9 @@ pub fn instantiate_context(
     }
     match d {
       LocalAssum(_, ty) =>
-        out.push(LocalAssum(na, substnl(subst, i, subst_instance_constr(u, ty))))
+        out.push(
+          LocalAssum(na, substnl(subst, i, subst_instance_constr(u, ty))),
+        )
       LocalDef(_, b, ty) =>
         out.push(
           LocalDef(
@@ -866,13 +887,13 @@ pub fn instantiate_context(
 
 ///|
 /// Takes the [n] most recent declarations of a context.
-pub fn RelContext::firstn(self : RelContext, n : Int) -> RelContext {
-  { decls: self.decls.take(n) }
+pub fn RelContext::firstn(self : RelContext, n : Int32) -> RelContext {
+  { decls: self.decls.take(n), }
 }
 
 ///|
-pub fn RelContext::skipn(self : RelContext, n : Int) -> RelContext {
-  { decls: self.decls.drop(n) }
+pub fn RelContext::skipn(self : RelContext, n : Int32) -> RelContext {
+  { decls: self.decls.drop(n), }
 }
 
 ///|
@@ -899,7 +920,7 @@ pub fn expand_arity(
     let args = mip.mind_arity_ctxt.instance(0)
     mk_app(Ind(ind, u), args)
   }
-  let na = { name: Anonymous, relevance: mip.mind_relevance }
+  let na = { name: Anonymous, relevance: mip.mind_relevance, }
   let realdecls = realdecls.push(LocalAssum(na, self_))
   instantiate_context(u, params, nas, realdecls)
 }
@@ -933,7 +954,7 @@ pub(all) struct Judgment {
 
 ///|
 pub fn make_judge(v : Constr, t : Constr) -> Judgment {
-  { uj_val: v, uj_type: t }
+  { uj_val: v, uj_type: t, }
 }
 
 ///|

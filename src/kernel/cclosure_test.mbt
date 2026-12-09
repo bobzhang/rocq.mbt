@@ -36,11 +36,19 @@ test "beta" {
 test "zeta and strong reduction under binders" {
   let set = @kernel.mk_set
   // let x := Set in fun y : Set => x
-  let t = @kernel.Constr::LetIn(anon(), set, @kernel.mk_type(@kernel.type1), Lambda(anon(), Rel(1), Rel(2)))
+  let t = @kernel.Constr::LetIn(
+    anon(),
+    set,
+    @kernel.mk_type(@kernel.type1),
+    Lambda(anon(), Rel(1), Rel(2)),
+  )
   assert_eq(nf(t), Lambda(anon(), set, set))
   // fun z => (fun x => x) z ~> fun z => z
   let id = @kernel.Constr::Lambda(anon(), set, Rel(1))
-  assert_eq(nf(Lambda(anon(), set, App(id, [Rel(1)]))), Lambda(anon(), set, Rel(1)))
+  assert_eq(
+    nf(Lambda(anon(), set, App(id, [Rel(1)]))),
+    Lambda(anon(), set, Rel(1)),
+  )
   // free variables are relocated correctly: (fun x => Rel 2) Set ~> Rel 1
   assert_eq(nf(App(Lambda(anon(), set, Rel(2)), [set])), Rel(1))
 }

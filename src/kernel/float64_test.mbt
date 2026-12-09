@@ -137,7 +137,7 @@ let float64_ref_frshiftexp : Array[(Int64, Int64, Int64)] = [
 ]
 
 ///|
-let float64_ref_ldexp : Array[(Int64, Int, Int64)] = [
+let float64_ref_ldexp : Array[(Int64, Int32, Int64)] = [
   (4607182418800017408L, -1100, 0L),
   (4607182418800017408L, -1075, 0L),
   (4607182418800017408L, -1074, 1L),

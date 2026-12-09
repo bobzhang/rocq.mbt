@@ -21,7 +21,7 @@ pub fn ContextSet::is_empty(self : ContextSet) -> Bool {
 
 ///|
 pub fn ContextSet::of_set(s : @sorted_set.SortedSet[Level]) -> ContextSet {
-  { levels: s, constraints: @sorted_set.SortedSet::empty() }
+  { levels: s, constraints: @sorted_set.SortedSet::empty(), }
 }
 
 ///|
@@ -47,7 +47,7 @@ pub fn ContextSet::diff(self : ContextSet, other : ContextSet) -> ContextSet {
 
 ///|
 pub fn ContextSet::add_universe(self : ContextSet, u : Level) -> ContextSet {
-  { ..self, levels: self.levels.insert(u) }
+  { ..self, levels: self.levels.insert(u), }
 }
 
 ///|
@@ -55,11 +55,11 @@ pub fn ContextSet::add_constraints(
   self : ContextSet,
   cst : UnivConstraints,
 ) -> ContextSet {
-  { ..self, constraints: self.constraints.union(cst) }
+  { ..self, constraints: self.constraints.union(cst), }
 }
 
 ///|
-pub fn ContextSet::size(self : ContextSet) -> Int {
+pub fn ContextSet::size(self : ContextSet) -> Int32 {
   self.levels.length()
 }
 

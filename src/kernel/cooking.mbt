@@ -46,7 +46,10 @@ pub(all) struct EntryMap[A] {
 
 ///|
 pub fn[A] EntryMap::empty() -> EntryMap[A] {
-  { consts: @sorted_map.SortedMap::empty(), minds: @sorted_map.SortedMap::empty() }
+  {
+    consts: @sorted_map.SortedMap::empty(),
+    minds: @sorted_map.SortedMap::empty(),
+  }
 }
 
 ///|
@@ -90,8 +93,8 @@ priv enum CookRef {
 /// arguments)
 priv struct InternalAbstrInstInfo {
   uinst : Instance
-  inst_rel : Array[Int]
-  inst_length : Int
+  inst_rel : Array[Int32]
+  inst_length : Int32
 }
 
 ///|
@@ -117,7 +120,7 @@ fn instantiate_my_gr(gr : CookRef, u : Instance) -> Constr {
 fn discharge_inst(
   top_abst_subst : NamedContext,
   sub_abst_rev_inst : Array[String],
-) -> Array[Int] {
+) -> Array[Int32] {
   let relargs = []
   let mut k = 1
   let mut j = 0
@@ -136,7 +139,7 @@ fn discharge_inst(
 }
 
 ///|
-fn find_var(k : Int, id : String, subst : NamedContext) -> Int? {
+fn find_var(k : Int32, id : String, subst : NamedContext) -> Int32? {
   let mut k = k
   for decl in subst {
     if decl.id() == id {
@@ -179,20 +182,21 @@ fn share(
 }
 
 ///|
-fn make_inst(k : Int, abstr_inst_rel : Array[Int]) -> Array[Constr] {
+fn make_inst(k : Int32, abstr_inst_rel : Array[Int32]) -> Array[Constr] {
   abstr_inst_rel.map(n => Rel(k + n))
 }
 
 ///|
 /// Cooking.discharge_proj_repr
 pub fn discharge_proj_repr(r : CookingInfo, p : ProjRepr) -> ProjRepr {
-  let nnewpars = r.abstr_info.abstr_ctx.fold(init=0, (n, d) => if d
-    is NLocalAssum(_, _, _) {
-    n + 1
-  } else {
-    n
+  let nnewpars = r.abstr_info.abstr_ctx.fold(init=0, (n, d) => {
+    if d is NLocalAssum(_, _, _) {
+      n + 1
+    } else {
+      n
+    }
   })
-  { ..p, npars: p.npars + nnewpars }
+  { ..p, npars: p.npars + nnewpars, }
 }
 
 ///|
@@ -202,7 +206,7 @@ fn expand_constr(
   top_abst_subst : NamedContext,
   c : Constr,
 ) -> Constr {
-  fn share_univs(k : Int, r : CookRef, u : Instance) -> Constr? {
+  fn share_univs(k : Int32, r : CookRef, u : Instance) -> Constr? {
     match share(cache, top_abst_subst, r, modlist) {
       None => None
       Some(x) =>
@@ -215,14 +219,14 @@ fn expand_constr(
     }
   }
 
-  fn substrec(k : Int, c : Constr) -> Constr {
+  fn substrec(k : Int32, c : Constr) -> Constr {
     match c {
       Case(ci, u, pms, p, iv, t, br) =>
         match share(cache, top_abst_subst, CRInd(ci.ind), modlist) {
           Some(x) => {
             let u = x.uinst.append(u)
             let pms = make_inst(k, x.inst_rel) + pms
-            let ci = { ..ci, npar: ci.npar + x.inst_length }
+            let ci = { ..ci, npar: ci.npar + x.inst_length, }
             map_with_binders(
               k => k + 1,
               substrec,
@@ -248,9 +252,10 @@ fn expand_constr(
           None => map_with_binders(k => k + 1, substrec, k, c)
         }
       Proj(p, r, c1) => {
-        let p2 = match share(cache, top_abst_subst, CRInd(p.repr.ind), modlist) {
+        let p2 = match
+          share(cache, top_abst_subst, CRInd(p.repr.ind), modlist) {
           Some(x) =>
-            { ..p, repr: { ..p.repr, npars: p.repr.npars + x.inst_length } }
+            { ..p, repr: { ..p.repr, npars: p.repr.npars + x.inst_length, }, }
           None => p
         }
         Proj(p2, r, substrec(k, c1))
@@ -291,8 +296,7 @@ pub fn subst_univs_level_constr(subst : SortLevelSubst, c : Constr) -> Constr {
         } else {
           map_constr(aux, Case(ci, f(u), pms, p, iv, c, br))
         }
-      Array(u, elems, def, ty) =>
-        Array(f(u), elems.map(aux), aux(def), aux(ty))
+      Array(u, elems, def, ty) => Array(f(u), elems.map(aux), aux(def), aux(ty))
       _ => map_constr(aux, t)
     }
   }
@@ -313,7 +317,7 @@ pub fn subst_univs_constraints(
     if c.kind != Lt && l == r {
       continue
     }
-    out = out.insert({ left: l, kind: c.kind, right: r })
+    out = out.insert({ left: l, kind: c.kind, right: r, })
   }
   out
 }
@@ -331,7 +335,7 @@ pub fn subst_poly_constraints(
       right: subst_sort_level_quality(s, c.right),
     })
   }
-  { elims, univs: subst_univs_constraints(s, csts.univs) }
+  { elims, univs: subst_univs_constraints(s, csts.univs), }
 }
 
 ///|
@@ -377,16 +381,21 @@ fn CookingCache::expand_subst(self : CookingCache, c : Constr) -> Constr {
 ///|
 /// Term.it_mkProd_wo_LetIn: let-ins are substituted.
 fn it_mk_prod_wo_letin(c : Constr, ctx : RelContext) -> Constr {
-  ctx.decls.fold(init=c, (c, d) => match d {
-    LocalAssum(na, t) => Prod(na, t, c)
-    LocalDef(_, b, _) => subst1(b, c)
+  ctx.decls.fold(init=c, (c, d) => {
+    match d {
+      LocalAssum(na, t) => Prod(na, t, c)
+      LocalDef(_, b, _) => subst1(b, c)
+    }
   })
 }
 
 ///|
 /// Adding the final abstraction step, type case.
 pub fn abstract_as_type(cache : CookingCache, t : Constr) -> Constr {
-  it_mk_prod_wo_letin(cache.expand_subst(t), rel_context_of_cooking_cache(cache))
+  it_mk_prod_wo_letin(
+    cache.expand_subst(t),
+    rel_context_of_cooking_cache(cache),
+  )
 }
 
 ///|
@@ -441,14 +450,14 @@ fn abstract_named_context(
 /// Context.Named.Declaration.to_rel_decl
 pub fn NamedDecl::to_rel_decl(self : NamedDecl) -> RelDecl {
   match self {
-    NLocalAssum(id, r, t) => LocalAssum({ name: Name(id), relevance: r }, t)
-    NLocalDef(id, r, b, t) => LocalDef({ name: Name(id), relevance: r }, b, t)
+    NLocalAssum(id, r, t) => LocalAssum({ name: Name(id), relevance: r, }, t)
+    NLocalDef(id, r, b, t) => LocalDef({ name: Name(id), relevance: r, }, b, t)
   }
 }
 
 ///|
 pub fn create_cache(info : CookingInfo) -> CookingCache {
-  { cache: Map([]), info, rel_ctx: None }
+  { cache: Map([]), info, rel_ctx: None, }
 }
 
 ///|
@@ -462,7 +471,7 @@ pub fn rel_context_of_cooking_cache(cache : CookingCache) -> RelContext {
         abstr_info.abstr_ausubst,
         abstr_info.abstr_ctx,
       )
-      let c = { decls: named_ctx.map(d => d.to_rel_decl()) }
+      let c = { decls: named_ctx.map(d => d.to_rel_decl()), }
       cache.rel_ctx = Some(c)
       c
     }
@@ -493,9 +502,9 @@ pub fn make_cooking_info(
 ) -> (CookingInfo, AbstrInstInfo) {
   let abstr_rev_inst = named_instance_ids(hyps).rev()
   let (abstr_ausubst, abstr_auctx) = abstract_universes(uctx)
-  let abstr_info = { abstr_ctx: hyps, abstr_auctx, abstr_ausubst }
-  let abstr_inst_info = { abstr_rev_inst, abstr_uinst: abstr_ausubst }
-  let info = { expand_info, abstr_info }
+  let abstr_info = { abstr_ctx: hyps, abstr_auctx, abstr_ausubst, }
+  let abstr_inst_info = { abstr_rev_inst, abstr_uinst: abstr_ausubst, }
+  let info = { expand_info, abstr_info, }
   let info = match recursive {
     None => info
     Some(ind) =>
@@ -512,10 +521,9 @@ pub fn make_cooking_info(
 
 ///|
 pub fn names_info(info : CookingInfo) -> @sorted_set.SortedSet[String] {
-  info.abstr_info.abstr_ctx.fold(init=@sorted_set.SortedSet::empty(), (
-    accu,
-    d,
-  ) => accu.insert(d.id()))
+  info.abstr_info.abstr_ctx.fold(init=@sorted_set.SortedSet::empty(), (accu, d) => {
+    accu.insert(d.id())
+  })
 }
 
 ///|
@@ -541,7 +549,7 @@ pub fn instance_of_cooking_cache(cache : CookingCache) -> Array[Constr] {
 fn discharge_abstract_universe_context(
   abstr : AbstrInfo,
   auctx : AbstractContext,
-) -> (AbstrInfo, (Int, Int), AbstractContext) {
+) -> (AbstrInfo, (Int32, Int32), AbstractContext) {
   let n = abstr.abstr_auctx.size()
   if n == (0, 0) {
     // Optimization: still need to take the union for the constraints
@@ -557,7 +565,7 @@ fn discharge_abstract_universe_context(
       constraints: subst_poly_constraints(substf, auctx.constraints),
     }
     let auctx2 = abstr.abstr_auctx.union(auctx)
-    ({ ..abstr, abstr_ausubst: ainst }, n, auctx2)
+    ({ ..abstr, abstr_ausubst: ainst, }, n, auctx2)
   }
 }
 
@@ -577,7 +585,7 @@ pub fn lift_mono_univs(
 pub fn lift_poly_univs(
   info : CookingInfo,
   auctx : AbstractContext,
-) -> (CookingInfo, (Int, Int), AbstractContext) {
+) -> (CookingInfo, (Int32, Int32), AbstractContext) {
   let (abstr_info, n, auctx) = discharge_abstract_universe_context(
     info.abstr_info,
     auctx,
@@ -595,7 +603,10 @@ pub fn[A] lift_private_mono_univs(info : CookingInfo, a : A) -> A {
 ///|
 /// Cooking.lift_private_poly_univs: the private universes of a polymorphic
 /// opaque proof.
-pub fn lift_private_poly_univs(info : CookingInfo, ctx : ContextSet) -> ContextSet {
+pub fn lift_private_poly_univs(
+  info : CookingInfo,
+  ctx : ContextSet,
+) -> ContextSet {
   {
     ..ctx,
     constraints: subst_univs_constraints(
@@ -607,7 +618,10 @@ pub fn lift_private_poly_univs(info : CookingInfo, ctx : ContextSet) -> ContextS
 
 ///|
 pub fn lift_quality(info : CookingInfo, q : Quality) -> Quality {
-  subst_sort_level_quality(make_instance_subst(info.abstr_info.abstr_ausubst), q)
+  subst_sort_level_quality(
+    make_instance_subst(info.abstr_info.abstr_ausubst),
+    q,
+  )
 }
 
 ///|

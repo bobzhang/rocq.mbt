@@ -6,13 +6,13 @@
 /// [RNode(lab, sons)] a node; [RRec(j, defs)] introduces an infinite tree.
 #derive(Eq, Debug)
 pub(all) enum Rtree[A] {
-  RVar(Int, Int)
+  RVar(Int32, Int32)
   RNode(A, Array[Array[Rtree[A]]])
-  RRec(Int, Array[Rtree[A]])
+  RRec(Int32, Array[Rtree[A]])
 }
 
 ///|
-pub fn[A] Rtree::mk_rec_calls(i : Int) -> Array[Rtree[A]] {
+pub fn[A] Rtree::mk_rec_calls(i : Int32) -> Array[Rtree[A]] {
   Array::makei(i, j => RVar(0, j))
 }
 
@@ -22,7 +22,7 @@ pub fn[A] Rtree::mk_node(lab : A, sons : Array[Array[Rtree[A]]]) -> Rtree[A] {
 }
 
 ///|
-fn[A] lift_rtree_rec(depth : Int, n : Int, t : Rtree[A]) -> Rtree[A] {
+fn[A] lift_rtree_rec(depth : Int32, n : Int32, t : Rtree[A]) -> Rtree[A] {
   match t {
     RVar(i, j) => if i < depth { t } else { RVar(i + n, j) }
     RNode(l, sons) =>
@@ -32,7 +32,7 @@ fn[A] lift_rtree_rec(depth : Int, n : Int, t : Rtree[A]) -> Rtree[A] {
 }
 
 ///|
-pub fn[A] Rtree::lift(self : Rtree[A], n : Int) -> Rtree[A] {
+pub fn[A] Rtree::lift(self : Rtree[A], n : Int32) -> Rtree[A] {
   if n == 0 {
     self
   } else {
@@ -48,7 +48,7 @@ priv struct Clos[A] {
 
 ///|
 fn[A] rtree_subst(
-  mk : (Int, Int, Clos[A]) -> Rtree[A],
+  mk : (Int32, Int32, Clos[A]) -> Rtree[A],
   sub : Subs[Clos[A]],
   t : Rtree[A],
 ) -> Rtree[A] {
@@ -58,14 +58,15 @@ fn[A] rtree_subst(
         Ok((k, v)) => mk(k, j, v)
         Err((m, _)) => RVar(m - 1, j)
       }
-    RNode(l, sons) => RNode(l, sons.map(a => a.map(x => rtree_subst(mk, sub, x))))
+    RNode(l, sons) =>
+      RNode(l, sons.map(a => a.map(x => rtree_subst(mk, sub, x))))
     RRec(j, defs) => RRec(j, defs.map(x => rtree_subst(mk, subs_lift(sub), x)))
   }
 }
 
 ///|
 priv enum Expansion[A] {
-  ExpVar(Int, Int)
+  ExpVar(Int32, Int32)
   ExpNode(A, Subs[Clos[A]], Array[Array[Rtree[A]]])
 }
 
@@ -78,7 +79,7 @@ fn[A] expand0(sub : Subs[Clos[A]], t : Rtree[A]) -> Expansion[A] {
         Err((m, _)) => ExpVar(m - 1, j)
       }
     RRec(j, defs) => {
-      let sub = subs_cons({ defs, sub }, sub)
+      let sub = subs_cons({ defs, sub, }, sub)
       expand0(sub, defs[j])
     }
     RNode(l, sons) => ExpNode(l, sub, sons)
@@ -86,7 +87,7 @@ fn[A] expand0(sub : Subs[Clos[A]], t : Rtree[A]) -> Expansion[A] {
 }
 
 ///|
-fn[A] rtree_mk_clos(k : Int, j : Int, c : Clos[A]) -> Rtree[A] {
+fn[A] rtree_mk_clos(k : Int32, j : Int32, c : Clos[A]) -> Rtree[A] {
   rtree_subst(rtree_mk_clos, subs_shft(k, c.sub), RRec(j, c.defs))
 }
 
@@ -108,8 +109,10 @@ pub suberror RtreeError {
 ///|
 /// Rtree.mk_rec: builds mutually recursive trees, checking that the bodies
 /// are not directly parameters.
-pub fn[A] Rtree::mk_rec(defs : Array[Rtree[A]]) -> Array[Rtree[A]] raise RtreeError {
-  fn check(histo : Array[Int], d : Rtree[A]) -> Unit raise RtreeError {
+pub fn[A] Rtree::mk_rec(
+  defs : Array[Rtree[A]],
+) -> Array[Rtree[A]] raise RtreeError {
+  fn check(histo : Array[Int32], d : Rtree[A]) -> Unit raise RtreeError {
     match d.expand() {
       RVar(0, j) =>
         if histo.contains(j) {
@@ -130,7 +133,7 @@ pub fn[A] Rtree::mk_rec(defs : Array[Rtree[A]]) -> Array[Rtree[A]] raise RtreeEr
 }
 
 ///|
-pub fn[A] Rtree::dest_var(self : Rtree[A]) -> (Int, Int) raise RtreeError {
+pub fn[A] Rtree::dest_var(self : Rtree[A]) -> (Int32, Int32) raise RtreeError {
   match expand0(subs_id(0), self) {
     ExpVar(i, j) => (i, j)
     _ => raise RtreeError("Rtree.dest_var")
@@ -138,7 +141,9 @@ pub fn[A] Rtree::dest_var(self : Rtree[A]) -> (Int, Int) raise RtreeError {
 }
 
 ///|
-pub fn[A] Rtree::dest_node(self : Rtree[A]) -> (A, Array[Array[Rtree[A]]]) raise RtreeError {
+pub fn[A] Rtree::dest_node(
+  self : Rtree[A],
+) -> (A, Array[Array[Rtree[A]]]) raise RtreeError {
   match self.expand() {
     RNode(l, sons) => (l, sons)
     _ => raise RtreeError("Rtree.dest_node")
@@ -177,8 +182,10 @@ fn[A] raw_eq(cmp : (A, A) -> Bool, t : Rtree[A], t2 : Rtree[A]) -> Bool {
       a
       .iter()
       .zip(a2.iter())
-      .all(p => p.0.length() == p.1.length() &&
-        p.0.iter().zip(p.1.iter()).all(q => raw_eq(cmp, q.0, q.1)))
+      .all(p => {
+        p.0.length() == p.1.length() &&
+        p.0.iter().zip(p.1.iter()).all(q => raw_eq(cmp, q.0, q.1))
+      })
     (RRec(i, a), RRec(i2, a2)) =>
       i == i2 &&
       a.length() == a2.length() &&
@@ -223,7 +230,11 @@ fn[A] equiv(
 
 ///|
 /// Rtree.equal
-pub fn[A] Rtree::equal(cmp : (A, A) -> Bool, t : Rtree[A], t2 : Rtree[A]) -> Bool {
+pub fn[A] Rtree::equal(
+  cmp : (A, A) -> Bool,
+  t : Rtree[A],
+  t2 : Rtree[A],
+) -> Bool {
   physical_equal(t, t2) ||
   raw_eq(cmp, t, t2) ||
   equiv(cmp, cmp, @list.List([]), t, t2)
@@ -234,8 +245,8 @@ fn[A] inter_rec(
   cmp : (A, A) -> Bool,
   interlbl : (A, A) -> A?,
   def : A,
-  n : Int,
-  histo : @list.List[((Rtree[A], Rtree[A]), (Int, Int))],
+  n : Int32,
+  histo : @list.List[((Rtree[A], Rtree[A]), (Int32, Int32))],
   t : Rtree[A],
   t2 : Rtree[A],
 ) -> Rtree[A] {
@@ -251,15 +262,11 @@ fn[A] inter_rec(
         Some(x3) =>
           RNode(
             x3,
-            Array::makei(a.length(), i => Array::makei(a[i].length(), j => inter_rec(
-              cmp,
-              interlbl,
-              def,
-              n,
-              histo,
-              a[i][j],
-              a2[i][j],
-            ))),
+            Array::makei(a.length(), i => {
+              Array::makei(a[i].length(), j => {
+                inter_rec(cmp, interlbl, def, n, histo, a[i][j], a2[i][j])
+              })
+            }),
           )
       }
     (RRec(i, v), RRec(i2, v2)) =>
@@ -267,15 +274,9 @@ fn[A] inter_rec(
         let histo = histo.prepend(((t, t2), (n, i)))
         RRec(
           i,
-          Array::makei(v.length(), k => inter_rec(
-            cmp,
-            interlbl,
-            def,
-            n + 1,
-            histo,
-            v[k],
-            v2[k],
-          )),
+          Array::makei(v.length(), k => {
+            inter_rec(cmp, interlbl, def, n + 1, histo, v[k], v2[k])
+          }),
         )
       } else {
         let histo = histo.prepend(((t, t2), (n, 0)))
@@ -338,37 +339,40 @@ pub fn[A] Rtree::is_infinite(cmp : (A, A) -> Bool, t : Rtree[A]) -> Bool {
 /// its arguments.
 #derive(Eq, Debug)
 pub(all) struct Automaton[A] {
-  init : Int
-  states : Array[(A, Array[Array[Int]])]
+  init : Int32
+  states : Array[(A, Array[Array[Int32]])]
 }
 
 ///|
-pub fn[A] Automaton::initial(self : Automaton[A]) -> Int {
+pub fn[A] Automaton::initial(self : Automaton[A]) -> Int32 {
   self.init
 }
 
 ///|
-pub fn[A] Automaton::data(self : Automaton[A], i : Int) -> A {
+pub fn[A] Automaton::data(self : Automaton[A], i : Int32) -> A {
   self.states[i].0
 }
 
 ///|
-pub fn[A] Automaton::transitions(self : Automaton[A], i : Int) -> Array[Array[Int]] {
+pub fn[A] Automaton::transitions(
+  self : Automaton[A],
+  i : Int32,
+) -> Array[Array[Int32]] {
   self.states[i].1
 }
 
 ///|
-pub fn[A] Automaton::move_to(self : Automaton[A], i : Int) -> Automaton[A] {
-  { init: i, states: self.states }
+pub fn[A] Automaton::move_to(self : Automaton[A], i : Int32) -> Automaton[A] {
+  { init: i, states: self.states, }
 }
 
 ///|
 /// Rtree.Automaton.make
 pub fn[A] Automaton::make(r : Rtree[A]) -> Automaton[A] {
-  let elt : Map[Int, A] = Map([])
-  let trs : Map[Int, Array[Array[Int]]] = Map([])
+  let elt : Map[Int32, A] = Map([])
+  let trs : Map[Int32, Array[Array[Int32]]] = Map([])
   let mut uid = 0
-  fn aux(env : @list.List[Array[Int]], r : Rtree[A]) -> Int {
+  fn aux(env : @list.List[Array[Int32]], r : Rtree[A]) -> Int32 {
     match r {
       RVar(i, j) =>
         match env.nth(i) {
@@ -385,9 +389,11 @@ pub fn[A] Automaton::make(r : Rtree[A]) -> Automaton[A] {
       }
       RRec(j, v) => {
         let base = uid
-        let v2 = v.map(t => match t {
-          RNode(lbl, args) => (lbl, args)
-          _ => abort("Automaton.make: unexpected rtree")
+        let v2 = v.map(t => {
+          match t {
+            RNode(lbl, args) => (lbl, args)
+            _ => abort("Automaton.make: unexpected rtree")
+          }
         })
         let self_ = Array::makei(v2.length(), i => base + i)
         for i, p in v2 {
@@ -406,7 +412,7 @@ pub fn[A] Automaton::make(r : Rtree[A]) -> Automaton[A] {
 
   let init = aux(@list.List([]), r)
   let states = Array::makei(uid, i => (elt[i], trs[i]))
-  { init, states }
+  { init, states, }
 }
 
 ///|
@@ -421,14 +427,17 @@ pub fn[A] Automaton::inter(
   }
   let st1 = a1.states
   let st2 = a2.states
-  let seen : Map[(Int, Int), (A, Array[Array[(Int, Int)]])] = Map([])
-  let order : Array[(Int, Int)] = []
-  fn merge_array(v1 : Array[Int], v2 : Array[Int]) -> Array[(Int, Int)] {
+  let seen : Map[(Int32, Int32), (A, Array[Array[(Int32, Int32)]])] = Map([])
+  let order : Array[(Int32, Int32)] = []
+  fn merge_array(
+    v1 : Array[Int32],
+    v2 : Array[Int32],
+  ) -> Array[(Int32, Int32)] {
     let len = if v1.length() < v2.length() { v1.length() } else { v2.length() }
     Array::makei(len, i => (v1[i], v2[i]))
   }
 
-  fn search(i1 : Int, i2 : Int) -> Unit {
+  fn search(i1 : Int32, i2 : Int32) -> Unit {
     if seen.contains((i1, i2)) {
       return
     }
@@ -454,7 +463,7 @@ pub fn[A] Automaton::inter(
   // number states in key order, as OCaml's IntPairMap.fold does
   let keys = order.copy()
   keys.sort()
-  let dir : Map[(Int, Int), Int] = Map([])
+  let dir : Map[(Int32, Int32), Int32] = Map([])
   for i, k in keys {
     dir[k] = i
   }
@@ -462,7 +471,7 @@ pub fn[A] Automaton::inter(
     let (v, tr) = seen[p]
     (v, tr.map(vv => vv.map(q => dir[q])))
   })
-  { init: dir[(a1.init, a2.init)], states }
+  { init: dir[(a1.init, a2.init)], states, }
 }
 
 ///|
@@ -477,10 +486,10 @@ pub fn[A] Automaton::equal(
   }
   let st1 = a1.states
   let st2 = a2.states
-  let seen1 : Map[Int, Unit] = Map([])
-  let seen2 : Map[Int, Unit] = Map([])
-  let equiv : Map[(Int, Int), Unit] = Map([])
-  fn search(i1 : Int, i2 : Int) -> Bool {
+  let seen1 : Map[Int32, Unit] = Map([])
+  let seen2 : Map[Int32, Unit] = Map([])
+  let equiv : Map[(Int32, Int32), Unit] = Map([])
+  fn search(i1 : Int32, i2 : Int32) -> Bool {
     if equiv.contains((i1, i2)) {
       return true
     }
@@ -516,7 +525,7 @@ pub fn[A] Automaton::equal(
 
 ///|
 pub fn[A, B] Automaton::map(self : Automaton[A], f : (A) -> B) -> Automaton[B] {
-  { init: self.init, states: self.states.map(p => (f(p.0), p.1)) }
+  { init: self.init, states: self.states.map(p => (f(p.0), p.1)), }
 }
 
 // ===========================================================================
@@ -526,13 +535,13 @@ pub fn[A, B] Automaton::map(self : Automaton[A], f : (A) -> B) -> Automaton[B] {
 /// states being initially partitioned by their data (compared with [cmp]).
 pub fn[A] Automaton::compact(
   self : Automaton[A],
-  cmp : (A, A) -> Int,
+  cmp : (A, A) -> Int32,
 ) -> Automaton[A] {
   let states = self.states
   // Partition states by label, as an ordered map from labels to the list of
   // states (built by prepending, hence in decreasing order).
   let labels : Array[A] = []
-  let members : Array[Array[Int]] = []
+  let members : Array[Array[Int32]] = []
   for i, st in states {
     let lbl = st.0
     let mut found = -1
@@ -553,11 +562,11 @@ pub fn[A] Automaton::compact(
   order.sort_by((a, b) => cmp(labels[a], labels[b]))
   let partitions = order.map(k => members[k])
   // Transitions, in the order OCaml builds its list (by prepending).
-  let transitions : Array[@lib.Transition[(Int, Int)]] = []
+  let transitions : Array[@lib.Transition[(Int32, Int32)]] = []
   for src, st in states {
     for i, v in st.1 {
       for j, dst in v {
-        transitions.push({ src, lbl: (i, j), dst })
+        transitions.push({ src, lbl: (i, j), dst, })
       }
     }
   }
@@ -568,7 +577,7 @@ pub fn[A] Automaton::compact(
     @lib.hopcroft_reduce(states=states.length(), partitions~, transitions~)
   }
   // Canonicalise transitions
-  let map : Array[Int] = Array::make(states.length(), -1)
+  let map : Array[Int32] = Array::make(states.length(), -1)
   for i, l in classes {
     for orig in l {
       map[orig] = i
@@ -578,18 +587,20 @@ pub fn[A] Automaton::compact(
     guard st.length() > 0 else { abort("Automaton.compact: empty class") }
     let can = st[0]
     let (v, tr) = states[can]
-    let ntr = tr.map(v => v.map(dst => {
-      let d = map[dst]
-      if d < 0 {
-        abort("Automaton.compact: unmapped state")
-      }
-      d
-    }))
+    let ntr = tr.map(v => {
+      v.map(dst => {
+        let d = map[dst]
+        if d < 0 {
+          abort("Automaton.compact: unmapped state")
+        }
+        d
+      })
+    })
     (v, ntr)
   })
   let ninit = map[self.init]
   if ninit < 0 {
     abort("Automaton.compact: unmapped initial state")
   }
-  { init: ninit, states: nstates }
+  { init: ninit, states: nstates, }
 }

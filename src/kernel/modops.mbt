@@ -38,9 +38,9 @@ pub(all) enum SignatureMismatchError {
   NotSameConstructorNamesField(Array[String], Array[String])
   NotSameInductiveNameInBlockField(String, String)
   FiniteInductiveFieldExpected(RecursivityKind)
-  InductiveNumbersFieldExpected(got~ : Int, expected~ : Int)
+  InductiveNumbersFieldExpected(got~ : Int32, expected~ : Int32)
   InductiveParams(env~ : Env, got~ : RelContext, expected~ : RelContext)
-  InductiveUniformParams(got~ : Int, expected~ : Int)
+  InductiveUniformParams(got~ : Int32, expected~ : Int32)
   RecordFieldExpected(Bool)
   RecordProjectionsExpected(expected~ : Array[Name], got~ : Array[Name])
   NotEqualInductiveAliases(MutInd, MutInd)
@@ -69,7 +69,7 @@ pub(all) enum WithConstraintError {
 #derive(Eq, Debug)
 pub(all) enum SubtypingTraceElt {
   Submodule(String)
-  FunctorArgument(Int)
+  FunctorArgument(Int32)
 }
 
 ///|
@@ -735,7 +735,7 @@ pub fn clean_bounded_mod_expr(sign : ModuleSignature) -> ModuleSignature {
 
 ///|
 fn inline_of_modtype_walk(
-  inl : Int,
+  inl : Int32,
   accu : @list.List[KerName],
   mp : ModPath,
   struc : StructureBody,
@@ -764,7 +764,7 @@ fn inline_of_modtype_walk(
 
 ///|
 fn inline_of_modtype(
-  inl : Int?,
+  inl : Int32?,
   mp : ModPath,
   mtb : ModuleTypeBody,
 ) -> @list.List[KerName] {
@@ -785,7 +785,7 @@ fn inline_of_modtype(
 /// (those declared [Parameter Inline(lev)] with [lev <= inl]).
 pub fn inline_delta_resolver(
   env : Env,
-  inl : Int?,
+  inl : Int32?,
   mp : ModPath,
   mtb : ModuleTypeBody,
   delta : DeltaResolver,

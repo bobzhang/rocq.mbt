@@ -4,7 +4,7 @@
 /// Sorts.QGlobal.t
 #derive(Eq, Compare, Hash, Debug)
 pub(all) struct QGlobal {
-  uid : Int
+  uid : Int32
   library : DirPath
 }
 
@@ -17,9 +17,9 @@ pub fn QGlobal::to_string(self : QGlobal) -> String {
 /// Sorts.QVar.t
 #derive(Eq, Compare, Hash, Debug)
 pub(all) enum QVar {
-  QV(Int)
-  QSecvar(Int)
-  QUnif(String, Int)
+  QV(Int32)
+  QSecvar(Int32)
+  QUnif(String, Int32)
 }
 
 ///|
@@ -32,7 +32,7 @@ pub fn QVar::to_string(self : QVar) -> String {
 }
 
 ///|
-pub fn QVar::var_index(self : QVar) -> Int? {
+pub fn QVar::var_index(self : QVar) -> Int32? {
   match self {
     QV(q) => Some(q)
     _ => None
@@ -241,7 +241,10 @@ pub fn Sort::relevance(self : Sort) -> Relevance {
 
 ///|
 /// Sorts.relevance_subst_fn
-pub fn Relevance::subst_fn(self : Relevance, f : (QVar) -> Quality) -> Relevance {
+pub fn Relevance::subst_fn(
+  self : Relevance,
+  f : (QVar) -> Quality,
+) -> Relevance {
   match self {
     Relevant | Irrelevant => self
     RelevanceVar(qv) =>

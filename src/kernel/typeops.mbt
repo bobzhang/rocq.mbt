@@ -29,7 +29,10 @@ fn check_pconstraints(
 }
 
 ///|
-fn check_poly_constraints(cst : PConstraints, env : Env) -> Unit raise TypeError {
+fn check_poly_constraints(
+  cst : PConstraints,
+  env : Env,
+) -> Unit raise TypeError {
   if !env.check_constraints(cst) {
     raise TypeError(env, UnsatisfiedPConstraints(cst))
   }
@@ -45,8 +48,12 @@ pub fn check_type(env : Env, c : Constr, t : Constr) -> Sort raise TypeError {
 }
 
 ///|
-pub fn infer_assumption(env : Env, t : Constr, ty : Constr) -> Relevance raise TypeError {
-  try check_type(env, t, ty).relevance() catch {
+pub fn infer_assumption(
+  env : Env,
+  t : Constr,
+  ty : Constr,
+) -> Relevance raise TypeError {
+  check_type(env, t, ty).relevance() catch {
     _ => raise TypeError(env, BadAssumption(make_judge(t, ty)))
   }
 }
@@ -121,10 +128,13 @@ fn typeops_instantiate_context(
   ctx : RelContext,
 ) -> RelContext raise {
   fn instantiate_relevance(na : BinderAnnot) -> BinderAnnot {
-    { name: na.name, relevance: subst_instance_relevance(u, na.relevance) }
+    { name: na.name, relevance: subst_instance_relevance(u, na.relevance), }
   }
 
-  fn instantiate(i : Int, ctx : @list.List[RelDecl]) -> @list.List[RelDecl] raise {
+  fn instantiate(
+    i : Int32,
+    ctx : @list.List[RelDecl],
+  ) -> @list.List[RelDecl] raise {
     match ctx {
       Empty => if 0 <= i { raise ArgumentsMismatch } else { @list.List([]) }
       More(LocalAssum(na, ty), tail=ctx) => {
@@ -135,7 +145,7 @@ fn typeops_instantiate_context(
         let subst = subs_liftn(i, subst)
         let na = instantiate_relevance(na)
         let ty = esubst_u(u, subst, ty)
-        check_binding_relevance(env, { decls: ctx }, na, nas[i], ty)
+        check_binding_relevance(env, { decls: ctx, }, na, nas[i], ty)
         ctx.prepend(LocalAssum(nas[i], ty))
       }
       More(LocalDef(na, bdy, ty), tail=ctx) => {
@@ -147,13 +157,13 @@ fn typeops_instantiate_context(
         let na = instantiate_relevance(na)
         let ty = esubst_u(u, subst, ty)
         let bdy = esubst_u(u, subst, bdy)
-        check_binding_relevance(env, { decls: ctx }, na, nas[i], ty)
+        check_binding_relevance(env, { decls: ctx, }, na, nas[i], ty)
         ctx.prepend(LocalDef(nas[i], bdy, ty))
       }
     }
   }
 
-  { decls: instantiate(nas.length() - 1, ctx.decls) }
+  { decls: instantiate(nas.length() - 1, ctx.decls), }
 }
 
 ///|
@@ -171,7 +181,7 @@ pub fn type_of_sort(s : Sort) -> Constr {
 }
 
 ///|
-pub fn type_of_relative(env : Env, n : Int) -> Constr raise TypeError {
+pub fn type_of_relative(env : Env, n : Int32) -> Constr raise TypeError {
   match env.lookup_rel_opt(n) {
     Some(d) => lift(n, d.get_type())
     None => raise TypeError(env, UnboundRel(n))
@@ -187,7 +197,11 @@ pub fn type_of_variable(env : Env, id : String) -> Constr raise TypeError {
 }
 
 ///|
-pub fn type_of_constant(env : Env, kn : KerName, u : Instance) -> Constr raise TypeError {
+pub fn type_of_constant(
+  env : Env,
+  kn : KerName,
+  u : Instance,
+) -> Constr raise TypeError {
   let (ty, cu) = env.constant_type(kn, u)
   check_poly_constraints(cu, env)
   ty
@@ -407,7 +421,7 @@ fn make_param_univs(
   argtys : Array[Constr],
 ) -> Array[(Sort) -> TemplateUniv raise TypeError] {
   argtys.mapi((i, argt) => {
-    let s : Sort? = try Some(env.dest_arity(argt).1) catch { _ => None }
+    let s : Sort? = Some(env.dest_arity(argt).1) catch { _ => None }
     fn(default : Sort) -> TemplateUniv raise TypeError {
       match s {
         None | Some(SProp) =>
@@ -478,9 +492,7 @@ pub fn Env::type_of_constructor_knowing_parameters(
   let spec = lookup_mind_specif(env, ind)
   guard! spec.0.mind_template is Some(_)
   let param_univs = make_param_univs(env, ind, u, spec, args, argst)
-  let (t, cst) = type_of_constructor_knowing_parameters(
-    c, u, spec, param_univs,
-  )
+  let (t, cst) = type_of_constructor_knowing_parameters(c, u, spec, param_univs)
   check_poly_constraints(cst, env)
   t
 }
@@ -500,13 +512,13 @@ pub fn Env::type_of_constructor(
 
 ///|
 /// [List.lastn n l]
-fn[A] array_lastn(n : Int, a : Array[A]) -> Array[A] {
+fn[A] array_lastn(n : Int32, a : Array[A]) -> Array[A] {
   a[a.length() - n:].to_owned()
 }
 
 ///|
 priv suberror NotConvertibleBranch {
-  NotConvertibleBranch(Int, RelContext, Constr, Constr)
+  NotConvertibleBranch(Int32, RelContext, Constr, Constr)
 }
 
 ///|
@@ -549,14 +561,14 @@ fn check_branch_types(
     subst
   }
 
-  let iter = fn(i : Int, x : (RelContext, Constr, Constr)) raise {
+  let iter = fn(i : Int32, x : (RelContext, Constr, Constr)) raise {
     let (brctx, brt, constrty) = x
     let brenv = env.push_rel_context(brctx)
     let nargs = brctx.length()
     let pms = pms.map(c => lift(nargs, c))
     let cargs = brctx.instance(0)
     let cstr = Constr::App(
-      Construct({ ind: ci.ind, idx: i + 1 }, u),
+      Construct({ ind: ci.ind, idx: i + 1, }, u),
       pms + cargs,
     )
     let retargs = match find_rectype(brenv, constrty) {
@@ -585,7 +597,7 @@ fn check_branch_types(
       let expbrt = it_mk_lambda_or_letin(expbrt, brctx)
       raise TypeError(
         env,
-        IllFormedBranch(c, { ind: ci.ind, idx: i + 1 }, u, brt, expbrt),
+        IllFormedBranch(c, { ind: ci.ind, idx: i + 1, }, u, brt, expbrt),
       )
     }
     TypeError(_) as e => raise e
@@ -597,7 +609,7 @@ fn check_branch_types(
 /// Typeops.should_invert_case
 pub fn should_invert_case(env : Env, r : Relevance, ci : CaseInfo) -> Bool {
   check_relevance(env, r, Relevant) &&
-  {
+  ({
     let (mib, mip) = lookup_mind_specif(env, ci.ind)
     mip.mind_relevance == Irrelevant &&
     (match mip.mind_nf_lc.length() {
@@ -605,7 +617,7 @@ pub fn should_invert_case(env : Env, r : Relevance, ci : CaseInfo) -> Bool {
       1 => mip.mind_nf_lc[0].0.length() == mib.mind_params_ctxt.length()
       _ => false
     })
-  }
+  })
 }
 
 ///|
@@ -875,7 +887,8 @@ fn execute(env : Env, cstr : Constr) -> Constr raise {
     // Inductive types
     Ind(ind, u) => env.type_of_inductive(ind, u)
     Construct(c, u) => env.type_of_constructor(c, u)
-    Case(ci, u, pms, p, iv, c, lf) => execute_case(env, ci, u, pms, p, iv, c, lf)
+    Case(ci, u, pms, p, iv, c, lf) =>
+      execute_case(env, ci, u, pms, p, iv, c, lf)
     Fix(fix) => {
       let fix_ty = execute_recdef(env, fix.decl, fix.index)
       check_fix(env, fix)
@@ -949,7 +962,7 @@ fn execute_case(
     }
   }
   check_poly_constraints(cst, env)
-  let paramsubst = try type_of_parameters(env, params, u, pms, pmst) catch {
+  let paramsubst = type_of_parameters(env, params, u, pms, pmst) catch {
     ArgumentsMismatch => raise TypeError(env, ElimArity(ci.ind, u, c, None))
     e => raise e
   }
@@ -962,9 +975,15 @@ fn execute_case(
       Constr::App(Ind(ci.ind, inst), args)
     }
     let realdecls = realdecls.push(
-      LocalAssum({ name: Anonymous, relevance: mip.mind_relevance }, self_),
+      LocalAssum({ name: Anonymous, relevance: mip.mind_relevance, }, self_),
     )
-    let realdecls = try typeops_instantiate_context(env, u, paramsubst, p.names, realdecls) catch {
+    let realdecls = typeops_instantiate_context(
+      env,
+      u,
+      paramsubst,
+      p.names,
+      realdecls,
+    ) catch {
       ArgumentsMismatch => raise TypeError(env, ElimArity(ci.ind, u, c, None))
       e => raise e
     }
@@ -980,7 +999,7 @@ fn execute_case(
   for i, br in lf {
     let (ctx, cty) = mip.mind_nf_lc[i]
     let ctx = ctx.firstn(mip.mind_consnrealdecls[i])
-    let ctx = try typeops_instantiate_context(env, u, paramsubst, br.names, ctx) catch {
+    let ctx = typeops_instantiate_context(env, u, paramsubst, br.names, ctx) catch {
       // Despite the name, the toplevel message is reasonable
       ArgumentsMismatch => raise TypeError(env, ElimArity(ci.ind, u, c, None))
       e => raise e
@@ -1004,7 +1023,7 @@ fn execute_is_type(env : Env, constr : Constr) -> Sort raise {
 }
 
 ///|
-fn execute_recdef(env : Env, decl : RecDecl, i : Int) -> Constr raise {
+fn execute_recdef(env : Env, decl : RecDecl, i : Int32) -> Constr raise {
   let lart = execute_array(env, decl.types)
   let lar = decl.types
   for j, na in decl.names {
@@ -1053,7 +1072,10 @@ pub fn sort_and_universes_of_constr(
 
   fn visit_sort(s : Sort) {
     match s {
-      Type(u) => for l in u.levels() { us = us.insert(l) }
+      Type(u) =>
+        for l in u.levels() {
+          us = us.insert(l)
+        }
       GSort(q, u) => {
         qs = qs.insert(QGlobal(q))
         for l in u.levels() {
@@ -1109,7 +1131,10 @@ fn check_declared_qualities(
 }
 
 ///|
-pub fn check_wellformed_universes(env : Env, c : Constr) -> Unit raise TypeError {
+pub fn check_wellformed_universes(
+  env : Env,
+  c : Constr,
+) -> Unit raise TypeError {
   let (qualities, univs) = sort_and_universes_of_constr(c)
   check_declared_qualities(env, qualities)
   let g = env.universes()
@@ -1128,7 +1153,10 @@ pub fn infer(env : Env, c : Constr) -> Judgment raise {
 }
 
 ///|
-pub fn assumption_of_judgment(env : Env, j : Judgment) -> Relevance raise TypeError {
+pub fn assumption_of_judgment(
+  env : Env,
+  j : Judgment,
+) -> Relevance raise TypeError {
   infer_assumption(env, j.uj_val, j.uj_type)
 }
 
@@ -1138,16 +1166,13 @@ pub fn infer_type(env : Env, constr : Constr) -> TypeJudgment raise {
   check_wellformed_universes(env, constr)
   let t = execute(env, constr)
   let s = check_type(env, constr, t)
-  { utj_val: constr, utj_type: s }
+  { utj_val: constr, utj_type: s, }
 }
 
 ///|
 /// Typeops.check_context: type a context, returning the extended environment
 /// and the checked context.
-pub fn check_context(
-  env : Env,
-  rels : RelContext,
-) -> (Env, RelContext) raise {
+pub fn check_context(env : Env, rels : RelContext) -> (Env, RelContext) raise {
   let mut env = env
   let mut out = empty_rel_context
   for d in rels.oldest_first() {
@@ -1219,21 +1244,25 @@ pub fn type_of_prim(
   }
 
   let retro = env.retroknowledge
-  fn tr_type(n : Int, t : IndOrType) -> Constr raise @lib.UserError {
+  fn tr_type(n : Int32, t : IndOrType) -> Constr raise @lib.UserError {
     match t {
       PITT_ind(i, a) =>
         match i {
           PIT_bool => ind_of(prim_need(retro.retro_bool, "bool").0)
           PIT_carry =>
-            App(ind_of(prim_need(retro.retro_carry, "carry").0), [tr_type(n, a[0])])
+            App(ind_of(prim_need(retro.retro_carry, "carry").0), [
+              tr_type(n, a[0]),
+            ])
           PIT_pair =>
             App(ind_of(prim_need(retro.retro_pair, "pair")), [
               tr_type(n, a[0]),
               tr_type(n, a[1]),
             ])
           PIT_cmp => ind_of(prim_need(retro.retro_cmp, "compare").0)
-          PIT_f_cmp => ind_of(prim_need(retro.retro_f_cmp, "float_comparison").0)
-          PIT_f_class => ind_of(prim_need(retro.retro_f_class, "float_class")[0])
+          PIT_f_cmp =>
+            ind_of(prim_need(retro.retro_f_cmp, "float_comparison").0)
+          PIT_f_class =>
+            ind_of(prim_need(retro.retro_f_class, "float_class")[0])
         }
       PITT_type(ty, arg) =>
         match ty {
@@ -1251,7 +1280,7 @@ pub fn type_of_prim(
   }
 
   fn nary_op(
-    n : Int,
+    n : Int32,
     ret_ty : IndOrType,
     args : ArrayView[IndOrType],
   ) -> Constr raise @lib.UserError {
@@ -1259,7 +1288,7 @@ pub fn type_of_prim(
       [] => tr_type(n, ret_ty)
       [arg_ty, .. r] =>
         Prod(
-          { name: Name("x"), relevance: Relevant },
+          { name: Name("x"), relevance: Relevant, },
           tr_type(n, arg_ty),
           nary_op(n + 1, ret_ty, r),
         )

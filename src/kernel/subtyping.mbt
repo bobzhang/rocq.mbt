@@ -499,7 +499,7 @@ fn subtyping_check_inductive(
   }
   let mind = kn1
   let check_cons_types = (
-    i : Int,
+    i : Int32,
     cst : UGraph,
     p1 : OneInductiveBody,
     p2 : OneInductiveBody,
@@ -947,7 +947,7 @@ fn check_modtypes_structure(
   mtb1 : ModuleTypeBody,
   mp2 : ModPath,
   mtb2 : ModuleTypeBody,
-  nargs : Int,
+  nargs : Int32,
   env : Env,
   struc1 : ModuleSignature,
   struc2 : ModuleSignature,

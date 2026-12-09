@@ -83,7 +83,7 @@ fn rigid_dfs(
 
 ///|
 pub fn QGraph::set_ignore_constraints(self : QGraph, b : Bool) -> QGraph {
-  { ..self, ignore_constraints: b }
+  { ..self, ignore_constraints: b, }
 }
 
 ///|
@@ -105,7 +105,7 @@ fn QGraph::get_new_rigid_paths(self : QGraph) -> (Quality, Quality)? {
 
 ///|
 fn QGraph::set_dominant(self : QGraph, qv : QVar, q : Quality) -> QGraph {
-  { ..self, dominant: self.dominant.insert(qv, q) }
+  { ..self, dominant: self.dominant.insert(qv, q), }
 }
 
 ///|
@@ -134,9 +134,11 @@ fn QGraph::update_dominance(self : QGraph, q : Quality, qv : QVar) -> QGraph? {
     None => g2
     Some(qs) => {
       let mut acc = g2
-      qs.each(v => acc = match acc {
-        None => None
-        Some(g) => g.update_dominance(q, v)
+      qs.each(v => {
+        acc = match acc {
+          None => None
+          Some(g) => g.update_dominance(q, v)
+        }
       })
       match acc {
         Some(graph) =>
@@ -165,8 +167,13 @@ fn QGraph::update_dominance_if_valid(
     (QVar(qv1), QVar(qv2)) =>
       match self.dominant.get(qv1) {
         None => {
-          let qs = self.delayed_check.get(qv1).unwrap_or(@sorted_set.SortedSet([]))
-          Some({ ..self, delayed_check: self.delayed_check.insert(qv1, qs.insert(qv2)) })
+          let qs = self.delayed_check
+            .get(qv1)
+            .unwrap_or(@sorted_set.SortedSet([]))
+          Some({
+            ..self,
+            delayed_check: self.delayed_check.insert(qv1, qs.insert(qv2)),
+          })
         }
         Some(q2_) => self.update_dominance(q2_, qv2)
       }
@@ -182,9 +189,11 @@ fn QGraph::dominance_check(
   match self.update_dominance_if_valid(q1, q2) {
     Some(g) => g
     None => {
-      let dom = (q : Quality) => match q {
-        QVar(qv) => self.dominant.get(qv).unwrap_or(q)
-        _ => q
+      let dom = (q : Quality) => {
+        match q {
+          QVar(qv) => self.dominant.get(qv).unwrap_or(q)
+          _ => q
+        }
       }
       raise EliminationErrorExn(MultipleDominance(dom(q2), q2, dom(q1)))
     }
@@ -192,7 +201,9 @@ fn QGraph::dominance_check(
 }
 
 ///|
-pub fn QGraph::check_rigid_paths(self : QGraph) -> Unit raise EliminationErrorExn {
+pub fn QGraph::check_rigid_paths(
+  self : QGraph,
+) -> Unit raise EliminationErrorExn {
   match self.get_new_rigid_paths() {
     None => ()
     Some((q1, q2)) => raise EliminationErrorExn(CreatesForbiddenPath(q1, q2))
@@ -210,7 +221,7 @@ pub fn QGraph::add_rigid_path(
       raise EliminationErrorExn(IllegalConstraintFromSProp(q2))
     (QConstant(c1), QConstant(c2)) =>
       raise EliminationErrorExn(IllegalConstantConstraint(c1, c2))
-    _ => { ..self, rigid_paths: rigid_add_elim_to(q1, q2, self.rigid_paths) }
+    _ => { ..self, rigid_paths: rigid_add_elim_to(q1, q2, self.rigid_paths), }
   }
 }
 
@@ -220,7 +231,7 @@ pub fn QGraph::enforce_constraint(
   self : QGraph,
   c : ElimConstraint,
 ) -> QGraph raise EliminationErrorExn {
-  let { left: q1, right: q2 } = c
+  let { left: q1, right: q2, } = c
   match self.graph.enforce_leq(q1, q2) {
     None =>
       if self.ignore_constraints {
@@ -263,10 +274,10 @@ pub fn QGraph::add_quality(
   self : QGraph,
   q : Quality,
 ) -> QGraph raise EliminationErrorExn {
-  let graph = try self.graph.add(q) catch {
+  let graph = self.graph.add(q) catch {
     AlreadyDeclared => abort("QGraph.add_quality: already declared")
   }
-  let g = { ..self, graph, }.enforce_constraint({ left: qtype, right: q })
+  let g = { ..self, graph, }.enforce_constraint({ left: qtype, right: q, })
   let is_global = match q {
     QGlobal(_) => true
     QVar(QSecvar(_)) => true
@@ -285,16 +296,14 @@ pub fn QGraph::add_quality(
     QVar(qv) => g.dominant.insert(qv, qtype)
     _ => g.dominant
   }
-  { ..g, rigid_paths: paths, ground_and_global_sorts: ground, dominant }
+  { ..g, rigid_paths: paths, ground_and_global_sorts: ground, dominant, }
 }
 
 ///|
 pub fn QGraph::initial() -> QGraph {
   let mut g : CGraph[Quality] = CGraph::empty()
   for q in all_quality_constants {
-    g = try g.add(q) catch {
-      _ => g
-    }
+    g = g.add(q) catch { _ => g }
   }
   let mut p = @sorted_map.SortedMap::empty()
   for q in all_quality_constants {
@@ -342,5 +351,5 @@ pub fn QGraph::domain(self : QGraph) -> @sorted_set.SortedSet[Quality] {
 
 ///|
 pub fn QGraph::update_rigids(self : QGraph, g2 : QGraph) -> QGraph {
-  { ..g2, rigid_paths: self.rigid_paths }
+  { ..g2, rigid_paths: self.rigid_paths, }
 }

@@ -1,6 +1,6 @@
 ///|
 fn dkn(s : String) -> @kernel.KerName {
-  @kernel.KerName::make(MPfile({ ids: ["Sec"] }), s)
+  @kernel.KerName::make(MPfile({ ids: ["Sec"], }), s)
 }
 
 ///|
@@ -27,20 +27,18 @@ fn dcb(
 test "cook_constant: generalize over section variables and expand globals" {
   let env = @kernel.Env::empty()
   let ty1 = @kernel.mk_type(@kernel.type1)
-  let x : @kernel.BinderAnnot = { name: Name("x"), relevance: Relevant }
-  let a : @kernel.BinderAnnot = { name: Name("A"), relevance: Relevant }
+  let x : @kernel.BinderAnnot = { name: Name("x"), relevance: Relevant, }
+  let a : @kernel.BinderAnnot = { name: Name("A"), relevance: Relevant, }
   // Section: Variable A : Type. Variable B : Type (unused by c).
   let hyps : @kernel.NamedContext = @list.List([
     NLocalAssum("B", Relevant, ty1),
     NLocalAssum("A", Relevant, ty1),
   ])
   // c := fun x : A => x  depends on A only
-  let c_hyps : @kernel.NamedContext = @list.List([NLocalAssum("A", Relevant, ty1)])
-  let c = dcb(
-    c_hyps,
-    Lambda(x, Var("A"), Rel(1)),
-    Prod(x, Var("A"), Var("A")),
-  )
+  let c_hyps : @kernel.NamedContext = @list.List([
+    NLocalAssum("A", Relevant, ty1),
+  ])
+  let c = dcb(c_hyps, Lambda(x, Var("A"), Rel(1)), Prod(x, Var("A"), Var("A")))
   let (c_info, c_inst) = @kernel.make_cooking_info(
     recursive=None,
     @kernel.EntryMap::empty(),
@@ -69,11 +67,17 @@ test "cook_constant: generalize over section variables and expand globals" {
   )
   let env = env.add_constant(dkn("c"), c2)
   let d2 = @kernel.cook_constant(env, d_info, d)
-  let b : @kernel.BinderAnnot = { name: Name("B"), relevance: Relevant }
+  let b : @kernel.BinderAnnot = { name: Name("B"), relevance: Relevant, }
   // fun A B => c A
   assert_eq(
     d2.const_body,
-    Def(Lambda(a, ty1, Lambda(b, ty1, App(Const(dkn("c"), @kernel.empty_instance), [Rel(2)])))),
+    Def(
+      Lambda(
+        a,
+        ty1,
+        Lambda(b, ty1, App(Const(dkn("c"), @kernel.empty_instance), [Rel(2)])),
+      ),
+    ),
   )
   assert_eq(d2.const_type, Prod(a, ty1, Prod(b, ty1, Prod(x, Rel(2), Rel(3)))))
 }
@@ -97,9 +101,9 @@ test "section: push_local, push_global and close" {
 ///|
 test "smash_rel_context" {
   let ty1 = @kernel.mk_type(@kernel.type1)
-  let a : @kernel.BinderAnnot = { name: Name("A"), relevance: Relevant }
-  let l : @kernel.BinderAnnot = { name: Name("L"), relevance: Relevant }
-  let x : @kernel.BinderAnnot = { name: Name("x"), relevance: Relevant }
+  let a : @kernel.BinderAnnot = { name: Name("A"), relevance: Relevant, }
+  let l : @kernel.BinderAnnot = { name: Name("L"), relevance: Relevant, }
+  let x : @kernel.BinderAnnot = { name: Name("x"), relevance: Relevant, }
   // (A : Type) (L := A) (x : L)  ~~>  (A : Type) (x : A)
   let ctx = @kernel.RelContext::of_oldest_first([
     LocalAssum(a, ty1),

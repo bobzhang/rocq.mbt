@@ -45,11 +45,11 @@ fn discharge_opaque(
     Monomorphic => lift_private_mono_univs(info, o.private_univs)
     Polymorphic(_) => {
       let (levels, constraints) = o.private_univs
-      let ctx = lift_private_poly_univs(info, { levels, constraints })
+      let ctx = lift_private_poly_univs(info, { levels, constraints, })
       (ctx.levels, ctx.constraints)
     }
   }
-  { body, private_univs }
+  { body, private_univs, }
 }
 
 ///|
@@ -209,7 +209,10 @@ pub fn cook_inductive(
     Some(t) => {
       let n = rel_context_of_cooking_cache(cache).nhyps()
       let sec_levels : Array[Sort?] = Array::make(n, None)
-      Some({ ..t, template_param_arguments: sec_levels + t.template_param_arguments })
+      Some({
+        ..t,
+        template_param_arguments: sec_levels + t.template_param_arguments,
+      })
     }
   }
   guard! mib.mind_aliasing is None

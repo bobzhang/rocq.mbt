@@ -34,8 +34,11 @@ pub fn PConstraints::is_empty(self : PConstraints) -> Bool {
 }
 
 ///|
-pub fn PConstraints::union(self : PConstraints, o : PConstraints) -> PConstraints {
-  { elims: self.elims.union(o.elims), univs: self.univs.union(o.univs) }
+pub fn PConstraints::union(
+  self : PConstraints,
+  o : PConstraints,
+) -> PConstraints {
+  { elims: self.elims.union(o.elims), univs: self.univs.union(o.univs), }
 }
 
 ///|
@@ -43,14 +46,14 @@ pub fn PConstraints::add_univ(
   self : PConstraints,
   c : UnivConstraint,
 ) -> PConstraints {
-  { ..self, univs: self.univs.insert(c) }
+  { ..self, univs: self.univs.insert(c), }
 }
 
 ///|
 pub fn PConstraints::of_univs(
   u : @sorted_set.SortedSet[UnivConstraint],
 ) -> PConstraints {
-  { elims: @sorted_set.SortedSet([]), univs: u }
+  { elims: @sorted_set.SortedSet([]), univs: u, }
 }
 
 ///|
@@ -63,7 +66,7 @@ pub fn enforce_eq_level(
   if u == v {
     c
   } else {
-    c.insert({ left: u, kind: Eq, right: v })
+    c.insert({ left: u, kind: Eq, right: v, })
   }
 }
 
@@ -76,7 +79,7 @@ pub fn enforce_leq_level(
   if u == v {
     c
   } else {
-    c.insert({ left: u, kind: Le, right: v })
+    c.insert({ left: u, kind: Le, right: v, })
   }
 }
 
@@ -118,7 +121,7 @@ pub(all) struct Instance {
 }
 
 ///|
-pub let empty_instance : Instance = { quals: [], univs: [] }
+pub let empty_instance : Instance = { quals: [], univs: [], }
 
 ///|
 pub fn Instance::is_empty(self : Instance) -> Bool {
@@ -126,7 +129,7 @@ pub fn Instance::is_empty(self : Instance) -> Bool {
 }
 
 ///|
-pub fn Instance::length(self : Instance) -> (Int, Int) {
+pub fn Instance::length(self : Instance) -> (Int32, Int32) {
   (self.quals.length(), self.univs.length())
 }
 
@@ -137,13 +140,13 @@ pub fn Instance::append(self : Instance, y : Instance) -> Instance {
   } else if y.is_empty() {
     self
   } else {
-    { quals: self.quals + y.quals, univs: self.univs + y.univs }
+    { quals: self.quals + y.quals, univs: self.univs + y.univs, }
   }
 }
 
 ///|
 /// UVars.Instance.abstract_instance
-pub fn Instance::abstract_instance(qlen : Int, ulen : Int) -> Instance {
+pub fn Instance::abstract_instance(qlen : Int32, ulen : Int32) -> Instance {
   {
     quals: Array::makei(qlen, i => QVar(QV(i))),
     univs: Array::makei(ulen, i => LVar(i)),
@@ -162,7 +165,7 @@ pub fn Instance::to_string(self : Instance) -> String {
 }
 
 ///|
-pub fn eq_sizes(a : (Int, Int), b : (Int, Int)) -> Bool {
+pub fn eq_sizes(a : (Int32, Int32), b : (Int32, Int32)) -> Bool {
   a == b
 }
 
@@ -300,7 +303,7 @@ pub fn subst_instance_instance(s : Instance, i : Instance) -> Instance {
 
 ///|
 /// Universe.unrepr: re-normalizes a list of expressions.
-pub fn Universe::of_exprs(es : Array[(Level, Int)]) -> Universe {
+pub fn Universe::of_exprs(es : Array[(Level, Int32)]) -> Universe {
   let mut u : Universe? = None
   for e in es {
     let v = Universe::maken(e.0, e.1)
@@ -341,7 +344,9 @@ pub fn subst_instance_universe(s : Instance, u : Universe) -> Universe {
 
 ///|
 pub fn subst_instance_sort(s : Instance, srt : Sort) -> Sort {
-  srt.subst_fn(q => subst_instance_qvar(s, q), u => subst_instance_universe(s, u))
+  srt.subst_fn(q => subst_instance_qvar(s, q), u => {
+    subst_instance_universe(s, u)
+  })
 }
 
 ///|
@@ -355,17 +360,21 @@ pub fn subst_instance_constraints(
   csts : PConstraints,
 ) -> PConstraints {
   let mut elims = @sorted_set.SortedSet([])
-  csts.elims.each(c => elims = elims.insert({
-    left: subst_instance_quality(s, c.left),
-    right: subst_instance_quality(s, c.right),
-  }))
+  csts.elims.each(c => {
+    elims = elims.insert({
+      left: subst_instance_quality(s, c.left),
+      right: subst_instance_quality(s, c.right),
+    })
+  })
   let mut univs = @sorted_set.SortedSet([])
-  csts.univs.each(c => univs = univs.insert({
-    left: subst_instance_level(s, c.left),
-    kind: c.kind,
-    right: subst_instance_level(s, c.right),
-  }))
-  { elims, univs }
+  csts.univs.each(c => {
+    univs = univs.insert({
+      left: subst_instance_level(s, c.left),
+      kind: c.kind,
+      right: subst_instance_level(s, c.right),
+    })
+  })
+  { elims, univs, }
 }
 
 ///|
@@ -377,7 +386,7 @@ pub(all) struct BoundNames {
 }
 
 ///|
-pub let empty_bound_names : BoundNames = { quals: [], univs: [] }
+pub let empty_bound_names : BoundNames = { quals: [], univs: [], }
 
 ///|
 /// UVars.UContext.t
@@ -401,7 +410,7 @@ pub fn UContext::is_empty(self : UContext) -> Bool {
 }
 
 ///|
-pub fn UContext::size(self : UContext) -> (Int, Int) {
+pub fn UContext::size(self : UContext) -> (Int32, Int32) {
   self.instance.length()
 }
 
@@ -420,7 +429,7 @@ pub let empty_abstract_context : AbstractContext = {
 }
 
 ///|
-pub fn AbstractContext::size(self : AbstractContext) -> (Int, Int) {
+pub fn AbstractContext::size(self : AbstractContext) -> (Int32, Int32) {
   (self.names.quals.length(), self.names.univs.length())
 }
 
@@ -480,20 +489,17 @@ pub fn abstract_universes(uctx : UContext) -> (Instance, AbstractContext) {
   let sq = (q : Quality) => qsubst.get(q).unwrap_or(q)
   let su = (l : Level) => usubst.get(l).unwrap_or(l)
   let mut elims = @sorted_set.SortedSet([])
-  uctx.constraints.elims.each(c => elims = elims.insert({
-    left: sq(c.left),
-    right: sq(c.right),
-  }))
+  uctx.constraints.elims.each(c => {
+    elims = elims.insert({ left: sq(c.left), right: sq(c.right), })
+  })
   let mut univs = @sorted_set.SortedSet([])
-  uctx.constraints.univs.each(c => univs = univs.insert({
-    left: su(c.left),
-    kind: c.kind,
-    right: su(c.right),
-  }))
+  uctx.constraints.univs.each(c => {
+    univs = univs.insert({ left: su(c.left), kind: c.kind, right: su(c.right), })
+  })
   let (qn, un) = inst.length()
   (
     Instance::abstract_instance(qn, un),
-    { names: uctx.names, constraints: { elims, univs } },
+    { names: uctx.names, constraints: { elims, univs, }, },
   )
 }
 
@@ -526,7 +532,7 @@ pub fn make_instance_subst(i : Instance) -> SortLevelSubst {
   for n, l in i.univs {
     levels = levels.insert(LVar(n), l)
   }
-  { quals, levels }
+  { quals, levels, }
 }
 
 ///|
@@ -552,12 +558,15 @@ pub fn subst_sort_level_instance(s : SortLevelSubst, i : Instance) -> Instance {
 
 ///|
 pub fn subst_sort_level_sort(s : SortLevelSubst, srt : Sort) -> Sort {
-  srt.subst_fn(q => subst_sort_level_quality(s, QVar(q)), u => u.map_levels(l => subst_univs_level_level(
-    s, l,
-  )))
+  srt.subst_fn(q => subst_sort_level_quality(s, QVar(q)), u => {
+    u.map_levels(l => subst_univs_level_level(s, l))
+  })
 }
 
 ///|
-pub fn subst_sort_level_relevance(s : SortLevelSubst, r : Relevance) -> Relevance {
+pub fn subst_sort_level_relevance(
+  s : SortLevelSubst,
+  r : Relevance,
+) -> Relevance {
   r.subst_fn(q => subst_sort_level_quality(s, QVar(q)))
 }

@@ -4,11 +4,11 @@ fn ugt_cst(
   k : @kernel.ConstraintKind,
   v : @kernel.Level,
 ) -> @kernel.UnivConstraint {
-  { left: u, kind: k, right: v }
+  { left: u, kind: k, right: v, }
 }
 
 ///|
-fn ugt_graph(n : Int) -> @kernel.UGraph raise {
+fn ugt_graph(n : Int32) -> @kernel.UGraph raise {
   let mut g = @kernel.UGraph::initial()
   for i in 0..<n {
     g = g.add_universe(LVar(i))
@@ -168,13 +168,12 @@ test "ugraph: constraints_for and constraints_of_universes" {
   let (_, partition) = g2.constraints_of_universes()
   // the classes mentioned by aliases (here {Set} and {Var(0), Var(1)})
   assert_true(
-    partition.iter().any(s => s.length() == 2 &&
-      s.contains(LVar(0)) &&
-      s.contains(LVar(1))),
+    partition
+    .iter()
+    .any(s => s.length() == 2 && s.contains(LVar(0)) && s.contains(LVar(1))),
   )
   assert_eq(g.domain().length(), 5)
-  match
-    g.check_declared_universes(@sorted_set.SortedSet([LVar(0), LVar(9)])) {
+  match g.check_declared_universes(@sorted_set.SortedSet([LVar(0), LVar(9)])) {
     Ok(_) => fail("expected undeclared")
     Err(s) => assert_true(s.contains(LVar(9)) && !s.contains(LVar(0)))
   }

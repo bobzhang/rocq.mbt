@@ -5,13 +5,13 @@
 ///|
 fn fnative_construct(c : Constructor) -> FConstr {
   // All constructors used in primitive functions are relevant.
-  { mark: Cstr, term: FConstruct(c, empty_instance, []) }
+  { mark: Cstr, term: FConstruct(c, empty_instance, []), }
 }
 
 ///|
 fn fnative_const(c : KerName?, what : String) -> FConstr {
   match c {
-    Some(c) => { mark: Ntrl, term: FFlex(ConstKey(c, empty_instance)) }
+    Some(c) => { mark: Ntrl, term: FFlex(ConstKey(c, empty_instance)), }
     None => abort("primitive reduction: \{what} not registered")
   }
 }
@@ -25,41 +25,49 @@ fn[A] retro_get(x : A?, what : String) -> A {
 }
 
 ///|
-fn f_class(env : Env, i : Int) -> FConstr {
+fn f_class(env : Env, i : Int32) -> FConstr {
   fnative_construct(retro_get(env.retroknowledge.retro_f_class, "f_class")[i])
 }
 
 ///|
 let fnative_entries : NativeEntries[FConstr] = {
-  get_int: e => match e.term {
-    FInt(i) => Some(i)
-    _ => abort("get_int")
+  get_int: e => {
+    match e.term {
+      FInt(i) => Some(i)
+      _ => abort("get_int")
+    }
   },
-  get_float: e => match e.term {
-    FFloat(f) => Some(f)
-    _ => abort("get_float")
+  get_float: e => {
+    match e.term {
+      FFloat(f) => Some(f)
+      _ => abort("get_float")
+    }
   },
-  get_string: e => match e.term {
-    FString(s) => Some(s)
-    _ => abort("get_string")
+  get_string: e => {
+    match e.term {
+      FString(s) => Some(s)
+      _ => abort("get_string")
+    }
   },
-  get_parray: e => match e.term {
-    FArray(_, t, _, lft) => Some((lft, t))
-    _ => abort("get_parray")
+  get_parray: e => {
+    match e.term {
+      FArray(_, t, _, lft) => Some((lft, t))
+      _ => abort("get_parray")
+    }
   },
   trivial_lift: n => n == 0,
   lift: (n, e) => lift_fconstr(n, e),
   mk_int: (env, i) => {
     ignore(fnative_const(env.retroknowledge.retro_int63, "int63"))
-    { mark: Cstr, term: FInt(i) }
+    { mark: Cstr, term: FInt(i), }
   },
   mk_float: (env, f) => {
     ignore(fnative_const(env.retroknowledge.retro_float64, "float64"))
-    { mark: Cstr, term: FFloat(f) }
+    { mark: Cstr, term: FFloat(f), }
   },
   mk_string: (env, s) => {
     ignore(fnative_const(env.retroknowledge.retro_string, "string"))
-    { mark: Cstr, term: FString(s) }
+    { mark: Cstr, term: FString(s), }
   },
   mk_bool: (env, b) => {
     let (ct, cf) = retro_get(env.retroknowledge.retro_bool, "bool")
@@ -81,15 +89,27 @@ let fnative_entries : NativeEntries[FConstr] = {
     let ffloat = fnative_const(env.retroknowledge.retro_float64, "float64")
     mk_fapp(fnative_construct(p), [ffloat, fint, f, i])
   },
-  mk_lt: env => fnative_construct(retro_get(env.retroknowledge.retro_cmp, "cmp").1),
-  mk_eq: env => fnative_construct(retro_get(env.retroknowledge.retro_cmp, "cmp").0),
-  mk_gt: env => fnative_construct(retro_get(env.retroknowledge.retro_cmp, "cmp").2),
-  mk_feq: env => fnative_construct(retro_get(env.retroknowledge.retro_f_cmp, "f_cmp").0),
-  mk_flt: env => fnative_construct(retro_get(env.retroknowledge.retro_f_cmp, "f_cmp").1),
-  mk_fgt: env => fnative_construct(retro_get(env.retroknowledge.retro_f_cmp, "f_cmp").2),
-  mk_fnot_comparable: env => fnative_construct(
-    retro_get(env.retroknowledge.retro_f_cmp, "f_cmp").3,
-  ),
+  mk_lt: env => {
+    fnative_construct(retro_get(env.retroknowledge.retro_cmp, "cmp").1)
+  },
+  mk_eq: env => {
+    fnative_construct(retro_get(env.retroknowledge.retro_cmp, "cmp").0)
+  },
+  mk_gt: env => {
+    fnative_construct(retro_get(env.retroknowledge.retro_cmp, "cmp").2)
+  },
+  mk_feq: env => {
+    fnative_construct(retro_get(env.retroknowledge.retro_f_cmp, "f_cmp").0)
+  },
+  mk_flt: env => {
+    fnative_construct(retro_get(env.retroknowledge.retro_f_cmp, "f_cmp").1)
+  },
+  mk_fgt: env => {
+    fnative_construct(retro_get(env.retroknowledge.retro_f_cmp, "f_cmp").2)
+  },
+  mk_fnot_comparable: env => {
+    fnative_construct(retro_get(env.retroknowledge.retro_f_cmp, "f_cmp").3)
+  },
   mk_pnormal: env => f_class(env, 0),
   mk_nnormal: env => f_class(env, 1),
   mk_psubn: env => f_class(env, 2),
@@ -101,7 +121,7 @@ let fnative_entries : NativeEntries[FConstr] = {
   mk_nan: env => f_class(env, 8),
   mk_array: (env, u, t, ty) => {
     ignore(retro_get(env.retroknowledge.retro_array, "array"))
-    { mark: Cstr, term: FArray(u, t, ty, 0) }
+    { mark: Cstr, term: FArray(u, t, ty, 0), }
   },
 }
 
@@ -147,7 +167,7 @@ fn eta_expand_ind_stack(
         {
           mark: Red,
           term: FProj(
-            { repr: p, unfolded: true },
+            { repr: p, unfolded: true, },
             subst_instance_relevance(u, r),
             right,
           ),

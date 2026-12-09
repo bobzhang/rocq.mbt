@@ -4,7 +4,7 @@
 /// RedFlags.reds
 #derive(Eq, Debug)
 pub(all) struct Reds {
-  flags : Int
+  flags : Int32
   ts : TransparentState
 }
 
@@ -12,7 +12,7 @@ pub(all) struct Reds {
 /// RedFlags.red_kind
 #derive(Eq, Debug)
 pub(all) enum RedKind {
-  FLAG(Int)
+  FLAG(Int32)
   CONST(KerName)
   PROJ(ProjRepr)
   VAR(String)
@@ -37,16 +37,16 @@ pub let fCOFIX : RedKind = FLAG(0b010000)
 pub let fZETA : RedKind = FLAG(0b100000)
 
 ///|
-pub let no_red : Reds = { flags: 0, ts: transparent_state_empty }
+pub let no_red : Reds = { flags: 0, ts: transparent_state_empty, }
 
 ///|
 pub fn Reds::add(self : Reds, k : RedKind) -> Reds {
   let ts = self.ts
   match k {
-    FLAG(f) => { ..self, flags: self.flags | f }
-    CONST(kn) => { ..self, ts: { ..ts, tr_cst: ts.tr_cst.add(kn) } }
-    PROJ(p) => { ..self, ts: { ..ts, tr_prj: ts.tr_prj.add(p) } }
-    VAR(id) => { ..self, ts: { ..ts, tr_var: ts.tr_var.add(id) } }
+    FLAG(f) => { ..self, flags: self.flags | f, }
+    CONST(kn) => { ..self, ts: { ..ts, tr_cst: ts.tr_cst.add(kn), }, }
+    PROJ(p) => { ..self, ts: { ..ts, tr_prj: ts.tr_prj.add(p), }, }
+    VAR(id) => { ..self, ts: { ..ts, tr_var: ts.tr_var.add(id), }, }
   }
 }
 
@@ -54,10 +54,10 @@ pub fn Reds::add(self : Reds, k : RedKind) -> Reds {
 pub fn Reds::sub(self : Reds, k : RedKind) -> Reds {
   let ts = self.ts
   match k {
-    FLAG(f) => { ..self, flags: self.flags & (0b111111 ^ f) }
-    CONST(kn) => { ..self, ts: { ..ts, tr_cst: ts.tr_cst.remove(kn) } }
-    PROJ(p) => { ..self, ts: { ..ts, tr_prj: ts.tr_prj.remove(p) } }
-    VAR(id) => { ..self, ts: { ..ts, tr_var: ts.tr_var.remove(id) } }
+    FLAG(f) => { ..self, flags: self.flags & (0b111111 ^ f), }
+    CONST(kn) => { ..self, ts: { ..ts, tr_cst: ts.tr_cst.remove(kn), }, }
+    PROJ(p) => { ..self, ts: { ..ts, tr_prj: ts.tr_prj.remove(p), }, }
+    VAR(id) => { ..self, ts: { ..ts, tr_var: ts.tr_var.remove(id), }, }
   }
 }
 
@@ -88,7 +88,7 @@ pub fn mkflags(l : Array[RedKind]) -> Reds {
 
 ///|
 pub fn mkfullflags(l : Array[RedKind]) -> Reds {
-  { ..no_red, ts: transparent_state_full }.add_list(l)
+  { ..no_red, ts: transparent_state_full, }.add_list(l)
 }
 
 ///|
@@ -108,7 +108,9 @@ pub fn Reds::red_projection(self : Reds, p : Projection) -> Bool {
 }
 
 ///|
-pub let red_all : Reds = mkfullflags([fBETA, fDELTA, fZETA, fMATCH, fFIX, fCOFIX])
+pub let red_all : Reds = mkfullflags([
+  fBETA, fDELTA, fZETA, fMATCH, fFIX, fCOFIX,
+])
 
 ///|
 pub let red_allnolet : Reds = mkfullflags([fBETA, fDELTA, fMATCH, fFIX, fCOFIX])

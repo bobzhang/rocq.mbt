@@ -2,7 +2,7 @@
 // information stored in the environment.
 
 ///|
-pub fn relevance_of_rel(env : Env, n : Int) -> Relevance {
+pub fn relevance_of_rel(env : Env, n : Int32) -> Relevance {
   env.lookup_rel(n).relevance()
 }
 
@@ -39,7 +39,8 @@ pub fn relevance_of_projection_repr(
   let mib = env.lookup_mind(p.ind.mind)
   match mib.mind_packets[p.ind.idx].mind_record {
     NotRecord | FakeRecord => abort("relevance_of_projection: not a projection")
-    PrimRecord(relevances~, ..) => subst_instance_relevance(u, relevances[p.arg])
+    PrimRecord(relevances~, ..) =>
+      subst_instance_relevance(u, relevances[p.arg])
   }
 }
 
@@ -58,7 +59,7 @@ pub fn relevance_of_projection(
 fn relevance_of_term_extra(
   env : Env,
   extra : @clib.Range[Relevance],
-  lft : Int,
+  lft : Int32,
   c : Constr,
 ) -> Relevance {
   match c {

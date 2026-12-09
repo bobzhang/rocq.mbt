@@ -2,15 +2,18 @@
 
 ///|
 /// Vars.noccur_between: true iff no Rel in [n, n+m) occurs free in [c].
-pub fn noccur_between(n : Int, m : Int, c : Constr) -> Bool {
-  fn occur_rec(k : Int, c : Constr) -> Bool {
+pub fn noccur_between(n : Int32, m : Int32, c : Constr) -> Bool {
+  fn occur_rec(k : Int32, c : Constr) -> Bool {
     match c {
       Rel(p) => n + k <= p && p < n + k + m
       _ => {
         let mut found = false
-        iter_with_binders(k => k + 1, (k, t) => if !found && occur_rec(k, t) {
-            found = true
-          }, k, c)
+        iter_with_binders(
+          k => k + 1,
+          (k, t) => if !found && occur_rec(k, t) { found = true },
+          k,
+          c,
+        )
         found
       }
     }
@@ -21,21 +24,24 @@ pub fn noccur_between(n : Int, m : Int, c : Constr) -> Bool {
 
 ///|
 /// Vars.noccurn: Rel(n) does not occur in c.
-pub fn noccurn(n : Int, c : Constr) -> Bool {
+pub fn noccurn(n : Int32, c : Constr) -> Bool {
   noccur_between(n, 1, c)
 }
 
 ///|
 /// Vars.closedn: all free Rels are <= n.
-pub fn closedn(n : Int, c : Constr) -> Bool {
-  fn closed_rec(k : Int, c : Constr) -> Bool {
+pub fn closedn(n : Int32, c : Constr) -> Bool {
+  fn closed_rec(k : Int32, c : Constr) -> Bool {
     match c {
       Rel(p) => p <= k
       _ => {
         let mut ok = true
-        iter_with_binders(k => k + 1, (k, t) => if ok && !closed_rec(k, t) {
-            ok = false
-          }, k, c)
+        iter_with_binders(
+          k => k + 1,
+          (k, t) => if ok && !closed_rec(k, t) { ok = false },
+          k,
+          c,
+        )
         ok
       }
     }
@@ -67,11 +73,11 @@ pub fn exliftn(el : Lift, c : Constr) -> Constr {
 
 ///|
 /// Vars.liftn: lift by [n] the free indices >= [k].
-pub fn liftn(n : Int, k : Int, c : Constr) -> Constr {
+pub fn liftn(n : Int32, k : Int32, c : Constr) -> Constr {
   if n == 0 {
     return c
   }
-  fn go(depth : Int, c : Constr) -> Constr {
+  fn go(depth : Int32, c : Constr) -> Constr {
     match c {
       Rel(i) => if i >= depth { Rel(i + n) } else { c }
       Sort(_) | Const(_) | Ind(_) | Construct(_) | Var(_) | Meta(_) => c
@@ -84,7 +90,7 @@ pub fn liftn(n : Int, k : Int, c : Constr) -> Constr {
 
 ///|
 /// Vars.lift
-pub fn lift(n : Int, c : Constr) -> Constr {
+pub fn lift(n : Int32, c : Constr) -> Constr {
   liftn(n, 1, c)
 }
 
@@ -92,12 +98,12 @@ pub fn lift(n : Int, c : Constr) -> Constr {
 /// Vars.substnl: [substnl(lamv, n, c)] substitutes [lamv[0]] for Rel(n+1),
 /// [lamv[1]] for Rel(n+2)... (the first element is the most recent binder)
 /// and lowers the indices above.
-pub fn substnl(lamv : Array[Constr], n : Int, c : Constr) -> Constr {
+pub fn substnl(lamv : Array[Constr], n : Int32, c : Constr) -> Constr {
   let lv = lamv.length()
   if lv == 0 {
     return c
   }
-  fn go(depth : Int, c : Constr) -> Constr {
+  fn go(depth : Int32, c : Constr) -> Constr {
     match c {
       Rel(k) =>
         if k <= depth {
@@ -128,12 +134,12 @@ pub fn subst1(lam : Constr, c : Constr) -> Constr {
 ///|
 /// Vars.substn_vars: replace named variables [vars[0]] by Rel(n+1)... where the
 /// first variable is the most recent (outermost index).
-pub fn substn_vars(p : Int, vars : Array[String], c : Constr) -> Constr {
+pub fn substn_vars(p : Int32, vars : Array[String], c : Constr) -> Constr {
   let nv = vars.length()
   if nv == 0 {
     return c
   }
-  fn go(depth : Int, c : Constr) -> Constr {
+  fn go(depth : Int32, c : Constr) -> Constr {
     match c {
       Var(id) =>
         match vars.search(id) {
@@ -178,7 +184,7 @@ pub fn subst_of_rel_context_instance(
 ///|
 /// Vars.substl_rel_context and friends: substitute in a context.
 pub fn subst_rel_context(
-  n : Int,
+  n : Int32,
   lamv : Array[Constr],
   ctx : RelContext,
 ) -> RelContext {
@@ -193,7 +199,7 @@ pub fn subst_rel_context(
 
 ///|
 /// Vars.lift_rel_context
-pub fn lift_rel_context(n : Int, ctx : RelContext) -> RelContext {
+pub fn lift_rel_context(n : Int32, ctx : RelContext) -> RelContext {
   let decls = ctx.to_array().rev()
   let out : Array[RelDecl] = []
   for i, d in decls {
@@ -214,7 +220,7 @@ pub fn subst_instance_constr(u : Instance, c : Constr) -> Constr {
 
   fn sa(na : BinderAnnot) -> BinderAnnot {
     match na.relevance {
-      RelevanceVar(_) => { name: na.name, relevance: sr(na.relevance) }
+      RelevanceVar(_) => { name: na.name, relevance: sr(na.relevance), }
       _ => na
     }
   }
@@ -235,12 +241,20 @@ pub fn subst_instance_constr(u : Instance, c : Constr) -> Constr {
           body: aux(p.body),
           relevance: sr(p.relevance),
         }
-        let bl2 = bl.map(br => { names: br.names.map(sa), body: aux(br.body) })
+        let bl2 = bl.map(br => { names: br.names.map(sa), body: aux(br.body), })
         let iv2 = match iv {
           NoInvert => NoInvert
           CaseInvert(i) => CaseInvert(i.map(aux))
         }
-        Case(ci, subst_instance_instance(u, v), pms.map(aux), p2, iv2, aux(b), bl2)
+        Case(
+          ci,
+          subst_instance_instance(u, v),
+          pms.map(aux),
+          p2,
+          iv2,
+          aux(b),
+          bl2,
+        )
       }
       Fix(fx) =>
         Fix({
@@ -275,19 +289,29 @@ pub fn subst_instance_context(u : Instance, ctx : RelContext) -> RelContext {
   if u.is_empty() {
     return ctx
   }
-  let decls = ctx.oldest_first().map(d => match d {
-    LocalAssum(na, t) =>
-      LocalAssum(
-        { name: na.name, relevance: subst_instance_relevance(u, na.relevance) },
-        subst_instance_constr(u, t),
-      )
-    LocalDef(na, b, t) =>
-      LocalDef(
-        { name: na.name, relevance: subst_instance_relevance(u, na.relevance) },
-        subst_instance_constr(u, b),
-        subst_instance_constr(u, t),
-      )
-  })
+  let decls = ctx
+    .oldest_first()
+    .map(d => {
+      match d {
+        LocalAssum(na, t) =>
+          LocalAssum(
+            {
+              name: na.name,
+              relevance: subst_instance_relevance(u, na.relevance),
+            },
+            subst_instance_constr(u, t),
+          )
+        LocalDef(na, b, t) =>
+          LocalDef(
+            {
+              name: na.name,
+              relevance: subst_instance_relevance(u, na.relevance),
+            },
+            subst_instance_constr(u, b),
+            subst_instance_constr(u, t),
+          )
+      }
+    })
   RelContext::of_oldest_first(decls)
 }
 
@@ -300,7 +324,7 @@ fn map_annot_relevance(
   if r == na.relevance {
     na
   } else {
-    { name: na.name, relevance: r }
+    { name: na.name, relevance: r, }
   }
 }
 
@@ -363,7 +387,7 @@ pub fn map_constr_relevance(f : (Relevance) -> Relevance, c : Constr) -> Constr 
           br
         } else {
           changed = true
-          { names: bn, body: br.body }
+          { names: bn, body: br.body, }
         }
       })
       if r == ret.relevance && physical_equal(nas, ret.names) && !changed {
@@ -373,7 +397,7 @@ pub fn map_constr_relevance(f : (Relevance) -> Relevance, c : Constr) -> Constr 
           ci,
           u,
           pms,
-          { names: nas, body: ret.body, relevance: r },
+          { names: nas, body: ret.body, relevance: r, },
           iv,
           v,
           if changed {
@@ -389,7 +413,7 @@ pub fn map_constr_relevance(f : (Relevance) -> Relevance, c : Constr) -> Constr 
       if physical_equal(nas, fx.decl.names) {
         c
       } else {
-        Fix({ ..fx, decl: { ..fx.decl, names: nas } })
+        Fix({ ..fx, decl: { ..fx.decl, names: nas, }, })
       }
     }
     CoFix(cfx) => {
@@ -397,7 +421,7 @@ pub fn map_constr_relevance(f : (Relevance) -> Relevance, c : Constr) -> Constr 
       if physical_equal(nas, cfx.decl.names) {
         c
       } else {
-        CoFix({ ..cfx, decl: { ..cfx.decl, names: nas } })
+        CoFix({ ..cfx, decl: { ..cfx.decl, names: nas, }, })
       }
     }
     Proj(p, r, v) => {

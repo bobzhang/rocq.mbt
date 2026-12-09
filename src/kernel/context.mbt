@@ -61,15 +61,15 @@ pub(all) struct RelContext {
 }
 
 ///|
-pub let empty_rel_context : RelContext = { decls: @list.List([]) }
+pub let empty_rel_context : RelContext = { decls: @list.List([]), }
 
 ///|
 pub fn RelContext::push(self : RelContext, d : RelDecl) -> RelContext {
-  { decls: self.decls.prepend(d) }
+  { decls: self.decls.prepend(d), }
 }
 
 ///|
-pub fn RelContext::length(self : RelContext) -> Int {
+pub fn RelContext::length(self : RelContext) -> Int32 {
   self.decls.length()
 }
 
@@ -85,7 +85,7 @@ pub fn RelContext::of_oldest_first(a : Array[RelDecl]) -> RelContext {
   for d in a {
     l = l.prepend(d)
   }
-  { decls: l }
+  { decls: l, }
 }
 
 ///|
@@ -96,18 +96,18 @@ pub fn RelContext::oldest_first(self : RelContext) -> Array[RelDecl] {
 ///|
 /// [c1.append(c2)]: c2 is pushed on top of c1 (c2 more recent).
 pub fn RelContext::append(self : RelContext, c2 : RelContext) -> RelContext {
-  { decls: c2.decls.concat(self.decls) }
+  { decls: c2.decls.concat(self.decls), }
 }
 
 ///|
 /// Context.Rel.nhyps: number of assumptions.
-pub fn RelContext::nhyps(self : RelContext) -> Int {
+pub fn RelContext::nhyps(self : RelContext) -> Int32 {
   self.decls.fold(init=0, (n, d) => if d.is_local_assum() { n + 1 } else { n })
 }
 
 ///|
 /// Context.Rel.instance: [Rel n; ...; Rel 1] skipping let-ins, shifted by [n].
-pub fn RelContext::instance(self : RelContext, n : Int) -> Array[Constr] {
+pub fn RelContext::instance(self : RelContext, n : Int32) -> Array[Constr] {
   let out : Array[Constr] = []
   let decls = self.to_array()
   for i, d in decls {
@@ -121,24 +121,28 @@ pub fn RelContext::instance(self : RelContext, n : Int) -> Array[Constr] {
 ///|
 /// Term.it_mkProd_or_LetIn
 pub fn it_mk_prod_or_letin(c : Constr, ctx : RelContext) -> Constr {
-  ctx.decls.fold(init=c, (acc, d) => match d {
-    LocalAssum(na, t) => Prod(na, t, acc)
-    LocalDef(na, b, t) => LetIn(na, b, t, acc)
+  ctx.decls.fold(init=c, (acc, d) => {
+    match d {
+      LocalAssum(na, t) => Prod(na, t, acc)
+      LocalDef(na, b, t) => LetIn(na, b, t, acc)
+    }
   })
 }
 
 ///|
 /// Term.it_mkLambda_or_LetIn
 pub fn it_mk_lambda_or_letin(c : Constr, ctx : RelContext) -> Constr {
-  ctx.decls.fold(init=c, (acc, d) => match d {
-    LocalAssum(na, t) => Lambda(na, t, acc)
-    LocalDef(na, b, t) => LetIn(na, b, t, acc)
+  ctx.decls.fold(init=c, (acc, d) => {
+    match d {
+      LocalAssum(na, t) => Lambda(na, t, acc)
+      LocalDef(na, b, t) => LetIn(na, b, t, acc)
+    }
   })
 }
 
 ///|
 /// Term.decompose_prod_n_decls: peel [n] declarations (including let-ins).
-pub fn decompose_prod_n_decls(n : Int, c : Constr) -> (RelContext, Constr) {
+pub fn decompose_prod_n_decls(n : Int32, c : Constr) -> (RelContext, Constr) {
   let mut ctx = empty_rel_context
   let mut c = c
   for _ in 0..<n {
@@ -158,7 +162,7 @@ pub fn decompose_prod_n_decls(n : Int, c : Constr) -> (RelContext, Constr) {
 }
 
 ///|
-pub fn decompose_lambda_n_decls(n : Int, c : Constr) -> (RelContext, Constr) {
+pub fn decompose_lambda_n_decls(n : Int32, c : Constr) -> (RelContext, Constr) {
   let mut ctx = empty_rel_context
   let mut c = c
   for _ in 0..<n {
@@ -241,7 +245,11 @@ pub fn prod_applist(t : Constr, args : Array[Constr]) -> Constr {
 ///|
 /// Term.prod_applist_decls: instantiate [n] declarations of [t] (let-ins
 /// included) with [args] for the assumptions.
-pub fn prod_applist_decls(n : Int, t : Constr, args : Array[Constr]) -> Constr {
+pub fn prod_applist_decls(
+  n : Int32,
+  t : Constr,
+  args : Array[Constr],
+) -> Constr {
   let mut t = t
   let subst : Array[Constr] = []
   let mut k = 0

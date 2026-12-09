@@ -8,7 +8,7 @@
 // operations (divs, rems, lts, les, compares, a_sr) work on.
 
 ///|
-pub let uint63_uint_size : Int = 63
+pub let uint63_uint_size : Int32 = 63
 
 ///|
 /// All 63 bits set (2^63 - 1), the largest uint63.
@@ -38,7 +38,7 @@ pub fn uint63_signed(x : Int64) -> Int64 {
 
 ///|
 /// Uint63.of_int: a (possibly negative) native integer, taken modulo 2^63.
-pub fn uint63_of_int(i : Int) -> Int64 {
+pub fn uint63_of_int(i : Int32) -> Int64 {
   uint63_norm(i.to_int64())
 }
 
@@ -76,7 +76,7 @@ pub fn uint63_to_float(i : Int64) -> Double {
 
 ///|
 /// Uint63.hash
-pub fn uint63_hash(i : Int64) -> Int {
+pub fn uint63_hash(i : Int64) -> Int32 {
   i.hash()
 }
 
@@ -95,7 +95,7 @@ pub fn uint63_compile(i : Int64) -> String {
 ///|
 /// Uint63.to_int_min n m: [n] if [n < m] (unsigned), otherwise [m].
 /// [m] must be in [0, 2^30 - 1].
-pub fn uint63_to_int_min(n : Int64, m : Int) -> Int {
+pub fn uint63_to_int_min(n : Int64, m : Int32) -> Int32 {
   if uint63_lt(n, m.to_int64()) {
     n.to_int()
   } else {
@@ -330,13 +330,13 @@ pub fn uint63_equal(x : Int64, y : Int64) -> Bool {
 
 ///|
 /// Uint63.compare: unsigned comparison, returning -1, 0 or 1.
-pub fn uint63_compare(x : Int64, y : Int64) -> Int {
+pub fn uint63_compare(x : Int64, y : Int64) -> Int32 {
   uint63_norm(x).compare(uint63_norm(y))
 }
 
 ///|
 /// Uint63.compares: signed comparison, returning -1, 0 or 1.
-pub fn uint63_compares(x : Int64, y : Int64) -> Int {
+pub fn uint63_compares(x : Int64, y : Int64) -> Int32 {
   uint63_signed(x).compare(uint63_signed(y))
 }
 

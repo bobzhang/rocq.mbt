@@ -13,7 +13,9 @@ test "conversion: beta and eta" {
   // Set != Prop
   assert_false(@kernel.conv(env, set(), @kernel.mk_prop))
   // eta: in context (f : Set -> Set), fun x => f x == f
-  let env2 = env.push_rel(LocalAssum(a, @kernel.mk_arrow(set(), Relevant, set())))
+  let env2 = env.push_rel(
+    LocalAssum(a, @kernel.mk_arrow(set(), Relevant, set())),
+  )
   let eta = @kernel.Constr::Lambda(a, set(), App(Rel(2), [Rel(1)]))
   assert_true(@kernel.conv(env2, eta, Rel(1)))
   assert_true(@kernel.conv(env2, Rel(1), eta))
@@ -40,7 +42,12 @@ test "conversion: let-in and local definitions" {
   let env = @kernel.Env::empty()
   let a = @kernel.anon_relevant()
   // let x := Set in x == Set
-  let t = @kernel.Constr::LetIn(a, set(), @kernel.mk_type(@kernel.type1), Rel(1))
+  let t = @kernel.Constr::LetIn(
+    a,
+    set(),
+    @kernel.mk_type(@kernel.type1),
+    Rel(1),
+  )
   assert_true(@kernel.conv(env, t, set()))
   // a local definition y := Set unfolds by delta
   let env2 = env.push_rel(LocalDef(a, set(), @kernel.mk_type(@kernel.type1)))

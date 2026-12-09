@@ -38,11 +38,11 @@ fn is_red(s : RedState) -> Bool {
 pub(all) enum TableKey {
   ConstKey(KerName, Instance)
   VarKey(String)
-  RelKey(Int)
+  RelKey(Int32)
 }
 
 ///|
-pub fn TableKey::hash_key(self : TableKey) -> Int {
+pub fn TableKey::hash_key(self : TableKey) -> Int32 {
   match self {
     ConstKey(c, _) => Hash::hash(c)
     VarKey(id) => Hash::hash(id) + 1
@@ -60,7 +60,7 @@ pub(all) struct FConstr {
 ///|
 /// CClosure.fterm
 pub(all) enum FTerm {
-  FRel(Int)
+  FRel(Int32)
   FAtom(Constr)
   FFlex(TableKey)
   FInd(Inductive, Instance)
@@ -76,7 +76,7 @@ pub(all) enum FTerm {
     CaseReturn,
     FConstr,
     Array[CaseBranch],
-    USubs
+    USubs,
   )
   FCaseInvert(
     CaseInfo,
@@ -86,30 +86,30 @@ pub(all) enum FTerm {
     Array[FConstr],
     FConstr,
     Array[CaseBranch],
-    USubs
+    USubs,
   )
-  FLambda(Int, @list.List[(BinderAnnot, Constr)], Constr, USubs)
+  FLambda(Int32, @list.List[(BinderAnnot, Constr)], Constr, USubs)
   FProd(BinderAnnot, FConstr, Constr, USubs)
   FLetIn(BinderAnnot, FConstr, FConstr, Constr, USubs)
-  FEvar(Int, Array[Constr], USubs, EvarRepack)
+  FEvar(Int32, Array[Constr], USubs, EvarRepack)
   FInt(Int64)
   FFloat(Double)
   FString(Bytes)
-  FArray(Instance, Parray[FConstr], FConstr, Int)
-  FLIFT(Int, FConstr)
+  FArray(Instance, Parray[FConstr], FConstr, Int32)
+  FLIFT(Int32, FConstr)
   FCLOS(Constr, USubs)
   FIrrelevant
   FLOCKED
 }
 
 ///|
-pub type EvarRepack = (Int, Array[Constr]) -> Constr
+pub type EvarRepack = (Int32, Array[Constr]) -> Constr
 
 ///|
 /// CClosure.subs_content
 pub(all) enum SubsContent {
   Regular(FConstr)
-  HigherOrder(Int, FConstr)
+  HigherOrder(Int32, FConstr)
 }
 
 ///|
@@ -139,15 +139,15 @@ fn update(v1 : FConstr, mark : RedState, t : FTerm) -> Unit {
 /// CClosure.evar_expansion
 pub(all) enum EvarExpansion {
   EvarDefined(Constr)
-  EvarUndefined(Int, Array[Constr])
+  EvarUndefined(Int32, Array[Constr])
 }
 
 ///|
 /// CClosure.evar_handler
 pub(all) struct EvarHandler {
-  evar_expand : (Int, @clib.SList[Constr]) -> EvarExpansion
-  evar_repack : (Int, Array[Constr]) -> Constr
-  evar_irrelevant : (Int, @clib.SList[Constr]) -> Bool
+  evar_expand : (Int32, @clib.SList[Constr]) -> EvarExpansion
+  evar_repack : (Int32, Array[Constr]) -> Constr
+  evar_irrelevant : (Int32, @clib.SList[Constr]) -> Bool
   qvar_irrelevant : (QVar) -> Bool
   qual_equal : (Quality, Quality) -> Bool
   abstr_const : (KerName) -> ConstantBody
@@ -203,8 +203,11 @@ pub fn ClosInfos::univs(self : ClosInfos) -> UGraph {
 }
 
 ///|
-pub fn ClosInfos::push_relevance(self : ClosInfos, x : BinderAnnot) -> ClosInfos {
-  { ..self, i_relevances: self.i_relevances.prepend(x.relevance) }
+pub fn ClosInfos::push_relevance(
+  self : ClosInfos,
+  x : BinderAnnot,
+) -> ClosInfos {
+  { ..self, i_relevances: self.i_relevances.prepend(x.relevance), }
 }
 
 ///|
@@ -216,7 +219,7 @@ pub fn ClosInfos::push_relevances(
   for x in nas {
     l = l.prepend(x.relevance)
   }
-  { ..self, i_relevances: l }
+  { ..self, i_relevances: l, }
 }
 
 ///|
@@ -224,23 +227,30 @@ pub fn ClosInfos::set_relevances(
   self : ClosInfos,
   r : @list.List[Relevance],
 ) -> ClosInfos {
-  { ..self, i_relevances: r }
+  { ..self, i_relevances: r, }
 }
 
 ///|
 /// CClosure.stack_member
 pub(all) enum StackMember {
   Zapp(Array[FConstr])
-  ZcaseT(CaseInfo, Instance, Array[Constr], CaseReturn, Array[CaseBranch], USubs)
+  ZcaseT(
+    CaseInfo,
+    Instance,
+    Array[Constr],
+    CaseReturn,
+    Array[CaseBranch],
+    USubs,
+  )
   Zproj(ProjRepr, Relevance)
   Zfix(FConstr, Stack)
   Zprimitive(
     CPrimitive,
     (KerName, Instance),
     @list.List[FConstr],
-    @list.List[(ArgKind, FConstr)]
+    @list.List[(ArgKind, FConstr)],
   )
-  Zshift(Int)
+  Zshift(Int32)
   Zupdate(FConstr)
 }
 
@@ -262,7 +272,7 @@ pub fn append_stack(v : Array[FConstr], s : Stack) -> Stack {
 }
 
 ///|
-fn zshift(n : Int, s : Stack) -> Stack {
+fn zshift(n : Int32, s : Stack) -> Stack {
   if n == 0 {
     return s
   }
@@ -273,7 +283,7 @@ fn zshift(n : Int, s : Stack) -> Stack {
 }
 
 ///|
-pub fn stack_args_size(s : Stack) -> Int {
+pub fn stack_args_size(s : Stack) -> Int32 {
   match s {
     More(Zapp(v), tail=s) => v.length() + stack_args_size(s)
     More(Zshift(_), tail=s) => stack_args_size(s)
@@ -283,23 +293,23 @@ pub fn stack_args_size(s : Stack) -> Int {
 }
 
 ///|
-fn usubs_shft(n : Int, e : USubs) -> USubs {
-  { subs: subs_shft(n, e.subs), univs: e.univs }
+fn usubs_shft(n : Int32, e : USubs) -> USubs {
+  { subs: subs_shft(n, e.subs), univs: e.univs, }
 }
 
 ///|
 fn usubs_lift(e : USubs) -> USubs {
-  { subs: subs_lift(e.subs), univs: e.univs }
+  { subs: subs_lift(e.subs), univs: e.univs, }
 }
 
 ///|
-fn usubs_liftn(n : Int, e : USubs) -> USubs {
-  { subs: subs_liftn(n, e.subs), univs: e.univs }
+fn usubs_liftn(n : Int32, e : USubs) -> USubs {
+  { subs: subs_liftn(n, e.subs), univs: e.univs, }
 }
 
 ///|
 /// CClosure.lft_fconstr: always creates a new cell.
-fn lft_fconstr(n : Int, ft : FConstr) -> FConstr {
+fn lft_fconstr(n : Int32, ft : FConstr) -> FConstr {
   match ft.term {
     FInd(_, _)
     | FFlex(ConstKey(_, _) | VarKey(_))
@@ -308,21 +318,22 @@ fn lft_fconstr(n : Int, ft : FConstr) -> FConstr {
     | FString(_)
     | FIrrelevant => ft
     FConstruct(_, _, args) if args.length() == 0 => ft
-    FRel(i) => { mark: ft.mark, term: FRel(i + n) }
-    FLambda(k, tys, f, e) => { mark: Cstr, term: FLambda(k, tys, f, usubs_shft(n, e)) }
-    FFix(fx, e) => { mark: Cstr, term: FFix(fx, usubs_shft(n, e)) }
-    FCoFix(cfx, e) => { mark: Cstr, term: FCoFix(cfx, usubs_shft(n, e)) }
+    FRel(i) => { mark: ft.mark, term: FRel(i + n), }
+    FLambda(k, tys, f, e) =>
+      { mark: Cstr, term: FLambda(k, tys, f, usubs_shft(n, e)), }
+    FFix(fx, e) => { mark: Cstr, term: FFix(fx, usubs_shft(n, e)), }
+    FCoFix(cfx, e) => { mark: Cstr, term: FCoFix(cfx, usubs_shft(n, e)), }
     FLIFT(k, m) => lft_fconstr(n + k, m)
     FConstruct(c, u, args) =>
-      { mark: Cstr, term: FConstruct(c, u, args.map(a => lft_fconstr(n, a))) }
-    FArray(u, ar, ty, l) => { mark: Cstr, term: FArray(u, ar, ty, l + n) }
+      { mark: Cstr, term: FConstruct(c, u, args.map(a => lft_fconstr(n, a))), }
+    FArray(u, ar, ty, l) => { mark: Cstr, term: FArray(u, ar, ty, l + n), }
     FLOCKED => abort("lft_fconstr: locked")
-    _ => { mark: ft.mark, term: FLIFT(n, ft) }
+    _ => { mark: ft.mark, term: FLIFT(n, ft), }
   }
 }
 
 ///|
-pub fn lift_fconstr(k : Int, f : FConstr) -> FConstr {
+pub fn lift_fconstr(k : Int32, f : FConstr) -> FConstr {
   if k == 0 {
     f
   } else {
@@ -333,7 +344,7 @@ pub fn lift_fconstr(k : Int, f : FConstr) -> FConstr {
 ///|
 fn relift_fconstr(el : Lift, v : FConstr) -> FConstr {
   match v.term {
-    FRel(i) => { mark: v.mark, term: FRel(reloc_rel(i, el)) }
+    FRel(i) => { mark: v.mark, term: FRel(reloc_rel(i, el)), }
     FFlex(RelKey(p)) => lift_fconstr(reloc_rel(p, el) - p, v)
     FApp(f, ve) =>
       {
@@ -343,7 +354,15 @@ fn relift_fconstr(el : Lift, v : FConstr) -> FConstr {
     FCaseT(ci, u, pms, p, c, ve, env) =>
       {
         mark: v.mark,
-        term: FCaseT(ci, u, pms, p, relift_fconstr(el, c), ve, lift_subs(el, env)),
+        term: FCaseT(
+          ci,
+          u,
+          pms,
+          p,
+          relift_fconstr(el, c),
+          ve,
+          lift_subs(el, env),
+        ),
       }
     FCaseInvert(ci, u, pms, p, indices, c, ve, env) =>
       {
@@ -359,13 +378,17 @@ fn relift_fconstr(el : Lift, v : FConstr) -> FConstr {
           lift_subs(el, env),
         ),
       }
-    FFix(fx, e) => { mark: v.mark, term: FFix(fx, lift_subs(el, e)) }
-    FCoFix(cfx, e) => { mark: v.mark, term: FCoFix(cfx, lift_subs(el, e)) }
-    FProj(p, r, c) => { mark: v.mark, term: FProj(p, r, relift_fconstr(el, c)) }
+    FFix(fx, e) => { mark: v.mark, term: FFix(fx, lift_subs(el, e)), }
+    FCoFix(cfx, e) => { mark: v.mark, term: FCoFix(cfx, lift_subs(el, e)), }
+    FProj(p, r, c) =>
+      { mark: v.mark, term: FProj(p, r, relift_fconstr(el, c)), }
     FLambda(len, tys, f, e) =>
-      { mark: v.mark, term: FLambda(len, tys, f, lift_subs(el, e)) }
+      { mark: v.mark, term: FLambda(len, tys, f, lift_subs(el, e)), }
     FProd(n, t, c, e) =>
-      { mark: v.mark, term: FProd(n, relift_fconstr(el, t), c, lift_subs(el, e)) }
+      {
+        mark: v.mark,
+        term: FProd(n, relift_fconstr(el, t), c, lift_subs(el, e)),
+      }
     FLetIn(n, b, t, f, e) =>
       {
         mark: v.mark,
@@ -378,20 +401,20 @@ fn relift_fconstr(el : Lift, v : FConstr) -> FConstr {
         ),
       }
     FEvar(ev, args, env, repack) =>
-      { mark: v.mark, term: FEvar(ev, args, lift_subs(el, env), repack) }
+      { mark: v.mark, term: FEvar(ev, args, lift_subs(el, env), repack), }
     FLIFT(lft, a) => relift_fconstr(el_shft(lft, el), a)
     FArray(u, t, ty, lft) => {
       let el = el_shft(lft, el)
       let t = t.map(x => relift_fconstr(el, x))
       let ty = relift_fconstr(el, ty)
-      { mark: v.mark, term: FArray(u, t, ty, 0) }
+      { mark: v.mark, term: FArray(u, t, ty, 0), }
     }
     FConstruct(c, u, args) =>
       {
         mark: v.mark,
         term: FConstruct(c, u, args.map(x => relift_fconstr(el, x))),
       }
-    FCLOS(t, env) => { mark: v.mark, term: FCLOS(t, lift_subs(el, env)) }
+    FCLOS(t, env) => { mark: v.mark, term: FCLOS(t, lift_subs(el, env)), }
     FFlex(ConstKey(_, _) | VarKey(_))
     | FInd(_, _)
     | FAtom(_)
@@ -405,7 +428,7 @@ fn relift_fconstr(el : Lift, v : FConstr) -> FConstr {
 
 ///|
 fn lift_subs(el : Lift, e : USubs) -> USubs {
-  { subs: lift_subst(relift_subs_content, el, e.subs), univs: e.univs }
+  { subs: lift_subst(relift_subs_content, el, e.subs), univs: e.univs, }
 }
 
 ///|
@@ -417,15 +440,15 @@ fn relift_subs_content(el : Lift, c : SubsContent) -> SubsContent {
 }
 
 ///|
-fn clos_rel(e : Subs[SubsContent], i : Int) -> SubsContent {
+fn clos_rel(e : Subs[SubsContent], i : Int32) -> SubsContent {
   match expand_rel(i, e) {
     Ok((n, Regular(mt))) | Ok((n, HigherOrder(0, mt))) =>
       Regular(lift_fconstr(n, mt))
     Ok((n, HigherOrder(nargs, mt))) =>
       HigherOrder(nargs, relift_fconstr(el_liftn(nargs, el_shft(n, el_id)), mt))
-    Err((k, None)) => Regular({ mark: Ntrl, term: FRel(k) })
+    Err((k, None)) => Regular({ mark: Ntrl, term: FRel(k), })
     Err((k, Some(p))) =>
-      Regular(lift_fconstr(k - p, { mark: Red, term: FFlex(RelKey(p)) }))
+      Regular(lift_fconstr(k - p, { mark: Red, term: FFlex(RelKey(p)), }))
   }
 }
 
@@ -494,13 +517,15 @@ fn usubst_binder(e : USubs, x : BinderAnnot) -> BinderAnnot {
   if r == x.relevance {
     x
   } else {
-    { name: x.name, relevance: r }
+    { name: x.name, relevance: r, }
   }
 }
 
 ///|
 /// Term.decompose_lambda
-pub fn decompose_lambda(c : Constr) -> (@list.List[(BinderAnnot, Constr)], Constr) {
+pub fn decompose_lambda(
+  c : Constr,
+) -> (@list.List[(BinderAnnot, Constr)], Constr) {
   let mut l = @list.List([])
   let mut c = c
   while true {
@@ -534,7 +559,7 @@ fn dest_flambda(
       (
         usubst_binder(e, na),
         clos_fun(e, ty),
-        { mark: t.mark, term: FLambda(n - 1, tys, b, usubs_lift(e)) },
+        { mark: t.mark, term: FLambda(n - 1, tys, b, usubs_lift(e)), },
       )
     _ => abort("destFLambda")
   }
@@ -549,23 +574,24 @@ pub fn mk_clos(e : USubs, t : Constr) -> FConstr {
         Regular(v) => v
         HigherOrder(_, _) => abort("Uncaught pattern variable")
       }
-    Var(x) => { mark: Red, term: FFlex(VarKey(x)) }
-    Const(c, u) => { mark: Red, term: FFlex(ConstKey(c, usubst_instance(e, u))) }
-    Sort(s) => { mark: Ntrl, term: FAtom(Sort(usubst_sort(e, s))) }
-    Meta(_) => { mark: Ntrl, term: FAtom(t) }
-    Ind(kn, u) => { mark: Ntrl, term: FInd(kn, usubst_instance(e, u)) }
+    Var(x) => { mark: Red, term: FFlex(VarKey(x)), }
+    Const(c, u) =>
+      { mark: Red, term: FFlex(ConstKey(c, usubst_instance(e, u))), }
+    Sort(s) => { mark: Ntrl, term: FAtom(Sort(usubst_sort(e, s))), }
+    Meta(_) => { mark: Ntrl, term: FAtom(t), }
+    Ind(kn, u) => { mark: Ntrl, term: FInd(kn, usubst_instance(e, u)), }
     Construct(kn, u) =>
-      { mark: Cstr, term: FConstruct(kn, usubst_instance(e, u), []) }
-    Int(i) => { mark: Cstr, term: FInt(i) }
-    Float(f) => { mark: Cstr, term: FFloat(f) }
-    String(s) => { mark: Cstr, term: FString(s) }
-    _ => { mark: Red, term: FCLOS(t, e) }
+      { mark: Cstr, term: FConstruct(kn, usubst_instance(e, u), []), }
+    Int(i) => { mark: Cstr, term: FInt(i), }
+    Float(f) => { mark: Cstr, term: FFloat(f), }
+    String(s) => { mark: Cstr, term: FString(s), }
+    _ => { mark: Red, term: FCLOS(t, e), }
   }
 }
 
 ///|
 pub fn injectu(c : Constr, u : Instance) -> FConstr {
-  mk_clos({ subs: subs_id(0), univs: u }, c)
+  mk_clos({ subs: subs_id(0), univs: u, }, c)
 }
 
 ///|
@@ -575,7 +601,7 @@ pub fn inject(c : Constr) -> FConstr {
 
 ///|
 fn mk_irrelevant() -> FConstr {
-  { mark: Cstr, term: FIrrelevant }
+  { mark: Cstr, term: FIrrelevant, }
 }
 
 ///|
@@ -592,7 +618,11 @@ pub fn ClosInfos::is_irrelevant(self : ClosInfos, r : Relevance) -> Bool {
 }
 
 ///|
-pub fn ClosInfos::eq_quality(self : ClosInfos, q1 : Quality, q2 : Quality) -> Bool {
+pub fn ClosInfos::eq_quality(
+  self : ClosInfos,
+  q1 : Quality,
+  q2 : Quality,
+) -> Bool {
   (self.i_cache.i_sigma.qual_equal)(q1, q2)
 }
 
@@ -608,12 +638,12 @@ pub(all) enum TableVal {
 ///|
 /// CClosure.Table.t
 pub struct ClosTab {
-  tab : Map[Int, Array[(TableKey, TableVal)]]
+  tab : Map[Int32, Array[(TableKey, TableVal)]]
 }
 
 ///|
 pub fn create_tab() -> ClosTab {
-  { tab: Map([]) }
+  { tab: Map([]), }
 }
 
 ///|
@@ -675,7 +705,11 @@ fn table_value_of(info : ClosInfos, r : TableKey) -> TableVal {
 
 ///|
 /// CClosure.Table.lookup
-pub fn ClosTab::lookup(self : ClosTab, info : ClosInfos, r : TableKey) -> TableVal {
+pub fn ClosTab::lookup(
+  self : ClosTab,
+  info : ClosInfos,
+  r : TableKey,
+) -> TableVal {
   let h = r.hash_key()
   match self.tab.get(h) {
     Some(bucket) =>
@@ -711,7 +745,7 @@ fn LazyConstr::force(self : LazyConstr) -> Constr {
   match self.value {
     Some(v) => v
     None => {
-      let v = (self.thunk.unwrap())()
+      let v = self.thunk.unwrap()()
       self.value = Some(v)
       self.thunk = None
       v
@@ -724,7 +758,7 @@ fn LazyConstr::force(self : LazyConstr) -> Constr {
 /// [Inr (nargs, term)] in the OCaml code.
 priv enum CSubst {
   CReg(LazyConstr)
-  CHO(Int, Constr)
+  CHO(Int32, Constr)
 }
 
 ///|
@@ -742,7 +776,7 @@ fn ubinder(u : Instance, x : BinderAnnot) -> BinderAnnot {
   if r == x.relevance {
     x
   } else {
-    { name: x.name, relevance: r }
+    { name: x.name, relevance: r, }
   }
 }
 
@@ -756,13 +790,13 @@ fn uinstance(u : Instance, u2 : Instance) -> Instance {
 }
 
 ///|
-fn cusubs_liftn(n : Int, e : CUSubs) -> CUSubs {
-  { subs: subs_liftn(n, e.subs), univs: e.univs }
+fn cusubs_liftn(n : Int32, e : CUSubs) -> CUSubs {
+  { subs: subs_liftn(n, e.subs), univs: e.univs, }
 }
 
 ///|
 fn cusubs_lift(e : CUSubs) -> CUSubs {
-  { subs: subs_lift(e.subs), univs: e.univs }
+  { subs: subs_lift(e.subs), univs: e.univs, }
 }
 
 ///|
@@ -837,13 +871,13 @@ pub fn to_constr(lfts : Lift, v : FConstr) -> Constr {
       if is_subs_id(e.subs) && is_lift_id(lfts) {
         subst_instance_constr(e.univs, Fix(fx))
       } else {
-        Fix({ ..fx, decl: to_constr_recdecl(lfts, fx.decl, e) })
+        Fix({ ..fx, decl: to_constr_recdecl(lfts, fx.decl, e), })
       }
     FCoFix(cfx, e) =>
       if is_subs_id(e.subs) && is_lift_id(lfts) {
         subst_instance_constr(e.univs, CoFix(cfx))
       } else {
-        CoFix({ ..cfx, decl: to_constr_recdecl(lfts, cfx.decl, e) })
+        CoFix({ ..cfx, decl: to_constr_recdecl(lfts, cfx.decl, e), })
       }
     FApp(f, ve) => mk_app(to_constr(lfts, f), ve.map(a => to_constr(lfts, a)))
     FProj(p, r, c) => Proj(p, r, to_constr(lfts, c))
@@ -960,10 +994,13 @@ fn to_constr_case(
       ci,
       uinstance(subs.univs, u),
       pms.map(x => subst_instance_constr(su, x)),
-      { names: p.names, body: subst_instance_constr(su, p.body), relevance: r },
+      { names: p.names, body: subst_instance_constr(su, p.body), relevance: r, },
       iv,
       to_constr(lfts, c),
-      ve.map(br => { names: br.names, body: subst_instance_constr(su, br.body) }),
+      ve.map(br => {
+        names: br.names,
+        body: subst_instance_constr(su, br.body),
+      }),
     )
   } else {
     fn f_names(nas : Array[BinderAnnot]) -> Array[BinderAnnot] {
@@ -992,14 +1029,14 @@ fn to_constr_case(
 ///|
 fn lift_to_constr(el : Lift, c : SubsContent) -> CSubst {
   match c {
-    Regular(v) => CReg({ value: None, thunk: Some(() => to_constr(el, v)) })
+    Regular(v) => CReg({ value: None, thunk: Some(() => to_constr(el, v)), })
     HigherOrder(n, v) => CHO(n, to_constr(el_liftn(n, el), v))
   }
 }
 
 ///|
 fn comp_subs_constr(el : Lift, e : USubs) -> CUSubs {
-  { subs: lift_subst(lift_to_constr, el, e.subs), univs: e.univs }
+  { subs: lift_subst(lift_to_constr, el, e.subs), univs: e.univs, }
 }
 
 ///|
@@ -1009,7 +1046,7 @@ pub fn term_of_fconstr(c : FConstr) -> Constr {
 }
 
 ///|
-fn lift_union(k : Int, c : SubsContent) -> SubsContent {
+fn lift_union(k : Int32, c : SubsContent) -> SubsContent {
   match c {
     Regular(v) => Regular(lift_fconstr(k, v))
     HigherOrder(n, v) =>
@@ -1030,14 +1067,14 @@ fn resubst(subs : Subs[SubsContent], v : FConstr) -> FConstr {
         FRel(i) => {
           let args = ve.map(x => resubst(subs, x))
           match clos_rel(subs, i) {
-            Regular(t) => { mark: v.mark, term: FApp(t, args) }
+            Regular(t) => { mark: v.mark, term: FApp(t, args), }
             HigherOrder(nargs, term) => {
               let mut s2 : Subs[SubsContent] = subs_id(0)
               for k in 0..<nargs {
                 s2 = subs_cons(Regular(args[k]), s2)
               }
               let head = resubst(s2, term)
-              { mark: v.mark, term: FApp(head, args[nargs:].to_owned()) }
+              { mark: v.mark, term: FApp(head, args[nargs:].to_owned()), }
             }
           }
         }
@@ -1068,12 +1105,12 @@ fn resubst(subs : Subs[SubsContent], v : FConstr) -> FConstr {
         term: FCaseInvert(ci, u, pms, p, indices, resubst(subs, c), ve, env),
       }
     }
-    FFix(fx, e) => { mark: v.mark, term: FFix(fx, comp_subs_resubst(subs, e)) }
+    FFix(fx, e) => { mark: v.mark, term: FFix(fx, comp_subs_resubst(subs, e)), }
     FCoFix(cfx, e) =>
-      { mark: v.mark, term: FCoFix(cfx, comp_subs_resubst(subs, e)) }
-    FProj(p, r, c) => { mark: v.mark, term: FProj(p, r, resubst(subs, c)) }
+      { mark: v.mark, term: FCoFix(cfx, comp_subs_resubst(subs, e)), }
+    FProj(p, r, c) => { mark: v.mark, term: FProj(p, r, resubst(subs, c)), }
     FLambda(len, tys, f, e) =>
-      { mark: v.mark, term: FLambda(len, tys, f, comp_subs_resubst(subs, e)) }
+      { mark: v.mark, term: FLambda(len, tys, f, comp_subs_resubst(subs, e)), }
     FProd(n, t, c, e) =>
       {
         mark: v.mark,
@@ -1081,7 +1118,10 @@ fn resubst(subs : Subs[SubsContent], v : FConstr) -> FConstr {
       }
     FLetIn(n, b, t, f, e) => {
       let e = comp_subs_resubst(subs, e)
-      { mark: v.mark, term: FLetIn(n, resubst(subs, b), resubst(subs, t), f, e) }
+      {
+        mark: v.mark,
+        term: FLetIn(n, resubst(subs, b), resubst(subs, t), f, e),
+      }
     }
     FEvar(ev, args, env, repack) =>
       {
@@ -1093,11 +1133,12 @@ fn resubst(subs : Subs[SubsContent], v : FConstr) -> FConstr {
       let subs = subs_popn(lft, subs)
       let t = t.map(x => resubst(subs, x))
       let ty = resubst(subs, ty)
-      { mark: v.mark, term: FArray(u, t, ty, 0) }
+      { mark: v.mark, term: FArray(u, t, ty, 0), }
     }
     FConstruct(c, u, args) =>
-      { mark: v.mark, term: FConstruct(c, u, args.map(x => resubst(subs, x))) }
-    FCLOS(t, env) => { mark: v.mark, term: FCLOS(t, comp_subs_resubst(subs, env)) }
+      { mark: v.mark, term: FConstruct(c, u, args.map(x => resubst(subs, x))), }
+    FCLOS(t, env) =>
+      { mark: v.mark, term: FCLOS(t, comp_subs_resubst(subs, env)), }
     FFlex(_) | FInd(_, _) | FAtom(_) | FInt(_) | FFloat(_) | FString(_) => v
     FIrrelevant | FLOCKED => v
   }
@@ -1113,7 +1154,7 @@ fn resubst_union(subs : Subs[SubsContent], c : SubsContent) -> SubsContent {
 
 ///|
 fn comp_subs_resubst(subs : Subs[SubsContent], s : USubs) -> USubs {
-  { subs: comp(resubst_union, lift_union, subs, s.subs), univs: s.univs }
+  { subs: comp(resubst_union, lift_union, subs, s.subs), univs: s.univs, }
 }
 
 ///|
@@ -1124,9 +1165,9 @@ fn mk_fapp(h : FConstr, args : Array[FConstr]) -> FConstr {
   match h.term {
     FConstruct(c, u, args0) => {
       let args = if args0.length() == 0 { args } else { args0 + args }
-      { mark: Cstr, term: FConstruct(c, u, args) }
+      { mark: Cstr, term: FConstruct(c, u, args), }
     }
-    _ => { mark: neutr(h.mark), term: FApp(h, args) }
+    _ => { mark: neutr(h.mark), term: FApp(h, args), }
   }
 }
 
@@ -1143,13 +1184,13 @@ pub fn zip(m : FConstr, stk : Stack) -> FConstr {
         stk = s
       }
       More(ZcaseT(ci, u, pms, p, br, e), tail=s) => {
-        m = { mark: neutr(m.mark), term: FCaseT(ci, u, pms, p, m, br, e) }
+        m = { mark: neutr(m.mark), term: FCaseT(ci, u, pms, p, m, br, e), }
         stk = s
       }
       More(Zproj(p, r), tail=s) => {
         m = {
           mark: neutr(m.mark),
-          term: FProj({ repr: p, unfolded: true }, r, m),
+          term: FProj({ repr: p, unfolded: true, }, r, m),
         }
         stk = s
       }
@@ -1173,8 +1214,8 @@ pub fn zip(m : FConstr, stk : Stack) -> FConstr {
         for ka in kargs {
           args.push(ka.1)
         }
-        let f = { mark: Red, term: FFlex(ConstKey(c.0, c.1)) }
-        m = { mark: neutr(m.mark), term: FApp(f, args) }
+        let f = { mark: Red, term: FFlex(ConstKey(c.0, c.1)), }
+        m = { mark: neutr(m.mark), term: FApp(f, args), }
         stk = s
       }
     }
@@ -1193,7 +1234,10 @@ pub fn term_of_process(c : FConstr, stk : Stack) -> Constr {
 }
 
 ///|
-fn strip_update_shift_absorb_app(head : FConstr, stk : Stack) -> (FConstr, Stack) {
+fn strip_update_shift_absorb_app(
+  head : FConstr,
+  stk : Stack,
+) -> (FConstr, Stack) {
   let mut h = head
   let mut s = stk
   while true {
@@ -1218,7 +1262,7 @@ fn strip_update_shift_absorb_app(head : FConstr, stk : Stack) -> (FConstr, Stack
 }
 
 ///|
-fn strip_update_shift_rec(h : FConstr, stk : Stack) -> (Int, Stack) {
+fn strip_update_shift_rec(h : FConstr, stk : Stack) -> (Int32, Stack) {
   match stk {
     More(Zapp(args) as z, tail=s) => {
       let (n, s) = strip_update_shift_rec(zip(h, @list.List([z])), s)
@@ -1274,7 +1318,10 @@ fn strip_update_shift(head : FConstr, stk : Stack) -> (FConstr, Stack) {
     | FCoFix(_, _)
     | FProj(_, _, _) => lift_fconstr(n, h)
     FProd(na, ty, c, e) =>
-      { mark: h.mark, term: FProd(na, lift_fconstr(n, ty), c, usubs_shft(n, e)) }
+      {
+        mark: h.mark,
+        term: FProd(na, lift_fconstr(n, ty), c, usubs_shft(n, e)),
+      }
     FArray(u, t, ty, lft) => {
       let n = n + lft
       if n == 0 {
@@ -1282,11 +1329,14 @@ fn strip_update_shift(head : FConstr, stk : Stack) -> (FConstr, Stack) {
       } else {
         let t = t.map(x => lft_fconstr(n, x))
         let ty = lft_fconstr(n, ty)
-        { mark: h.mark, term: FArray(u, t, ty, 0) }
+        { mark: h.mark, term: FArray(u, t, ty, 0), }
       }
     }
-    FLOCKED | FCLOS(_, _) | FApp(_, _) | FCaseT(_, _, _, _, _, _, _) | FLIFT(_, _) =>
-      abort("strip_update_shift")
+    FLOCKED
+    | FCLOS(_, _)
+    | FApp(_, _)
+    | FCaseT(_, _, _, _, _, _, _)
+    | FLIFT(_, _) => abort("strip_update_shift")
   }
   (h2, stk)
 }
@@ -1295,7 +1345,7 @@ fn strip_update_shift(head : FConstr, stk : Stack) -> (FConstr, Stack) {
 fn strip_update_shift_app_red(
   head : FConstr,
   stk : Stack,
-) -> (Int, FConstr, Stack, Stack) {
+) -> (Int32, FConstr, Stack, Stack) {
   let mut rstk = @list.List([])
   let mut h = head
   let mut depth = 0
@@ -1328,13 +1378,17 @@ fn strip_update_shift_app_red(
 fn strip_update_shift_app(
   head : FConstr,
   stk : Stack,
-) -> (Int, FConstr, Stack, Stack) {
+) -> (Int32, FConstr, Stack, Stack) {
   guard! !is_red(head.mark)
   strip_update_shift_app_red(head, stk)
 }
 
 ///|
-fn get_nth_arg(head : FConstr, n : Int, stk : Stack) -> ((Stack, FConstr)?, Stack) {
+fn get_nth_arg(
+  head : FConstr,
+  n : Int32,
+  stk : Stack,
+) -> ((Stack, FConstr)?, Stack) {
   guard! !is_red(head.mark)
   let mut rstk = @list.List([])
   let mut h = head
@@ -1374,16 +1428,16 @@ fn get_nth_arg(head : FConstr, n : Int, stk : Stack) -> ((Stack, FConstr)?, Stac
 
 ///|
 fn usubs_cons(x : FConstr, e : USubs) -> USubs {
-  { subs: subs_cons(Regular(x), e.subs), univs: e.univs }
+  { subs: subs_cons(Regular(x), e.subs), univs: e.univs, }
 }
 
 ///|
-fn usubs_consn(v : Array[FConstr], i : Int, n : Int, e : USubs) -> USubs {
+fn usubs_consn(v : Array[FConstr], i : Int32, n : Int32, e : USubs) -> USubs {
   let mut s = e.subs
   for k in i..<n {
     s = subs_cons(Regular(v[k]), s)
   }
-  { subs: s, univs: e.univs }
+  { subs: s, univs: e.univs, }
 }
 
 ///|
@@ -1402,7 +1456,7 @@ priv enum GetArgs {
 ///|
 /// Beta reduction: look for an applied argument in the stack.
 fn get_args(
-  n : Int,
+  n : Int32,
   tys : @list.List[(BinderAnnot, Constr)],
   f : Constr,
   e : USubs,
@@ -1426,21 +1480,25 @@ fn get_args(
         get_args(n - na, etys, f, usubs_consn(l, 0, na, e), s)
       }
     }
-    _ => (ArgsLam({ mark: Cstr, term: FLambda(n, tys, f, e) }), stk)
+    _ => (ArgsLam({ mark: Cstr, term: FLambda(n, tys, f, e), }), stk)
   }
 }
 
 ///|
 /// Eta expansion: add a reference to implicit surrounding lambda at end of
 /// stack.
-pub fn eta_expand_stack(info : ClosInfos, na : BinderAnnot, stk : Stack) -> Stack {
+pub fn eta_expand_stack(
+  info : ClosInfos,
+  na : BinderAnnot,
+  stk : Stack,
+) -> Stack {
   match stk {
     More(e, tail=s) => eta_expand_stack(info, na, s).prepend(e)
     Empty => {
       let arg = if info.is_irrelevant(na.relevance) {
         mk_irrelevant()
       } else {
-        { mark: Ntrl, term: FRel(1) }
+        { mark: Ntrl, term: FRel(1), }
       }
       @list.List([Zshift(1), Zapp([arg])])
     }
@@ -1472,7 +1530,7 @@ fn get_native_args(
 ) -> ((@list.List[FConstr], @list.List[(ArgKind, FConstr)]), Stack) {
   let mut rnargs : @list.List[(ArgKind, FConstr)] = @list.List([])
   let mut kargs = @list.List(op.kind())
-  let mut h = { mark: Red, term: FFlex(ConstKey(c.0, c.1)) }
+  let mut h = { mark: Red, term: FFlex(ConstKey(c.0, c.1)), }
   let mut s = stk
   while true {
     match s {
@@ -1501,7 +1559,7 @@ fn get_native_args(
             return (r, rest.prepend(Zapp(args[i:].to_owned())))
           }
         }
-        h = { mark: h.mark, term: FApp(h, args) }
+        h = { mark: h.mark, term: FApp(h, args), }
         s = rest
       }
       More(Zupdate(m), tail=rest) => {
@@ -1536,7 +1594,7 @@ fn check_native_args(op : CPrimitive, stk : Stack) -> Bool {
 }
 
 ///|
-fn try_drop_parameters(n : Int, args : Array[FConstr]) -> Array[FConstr]? {
+fn try_drop_parameters(n : Int32, args : Array[FConstr]) -> Array[FConstr]? {
   let q = args.length()
   if n > q {
     None
@@ -1548,13 +1606,11 @@ fn try_drop_parameters(n : Int, args : Array[FConstr]) -> Array[FConstr]? {
 }
 
 ///|
-fn drop_parameters(n : Int, args : Array[FConstr]) -> Array[FConstr] {
+fn drop_parameters(n : Int32, args : Array[FConstr]) -> Array[FConstr] {
   match try_drop_parameters(n, args) {
     Some(a) => a
     None =>
-      abort(
-        "ill-typed term: found a match on a partially applied constructor.",
-      )
+      abort("ill-typed term: found a match on a partially applied constructor.")
   }
 }
 
@@ -1564,7 +1620,7 @@ fn inductive_subst(
   u : Instance,
   pms : Array[FConstr],
 ) -> USubs {
-  fn mk_pms(i : Int, ctx : @list.List[RelDecl]) -> Subs[SubsContent] {
+  fn mk_pms(i : Int32, ctx : @list.List[RelDecl]) -> Subs[SubsContent] {
     match ctx {
       Empty => subs_id(0)
       More(LocalAssum(_, _), tail=ctx) => {
@@ -1573,12 +1629,12 @@ fn inductive_subst(
       }
       More(LocalDef(_, c, _), tail=ctx) => {
         let subs = mk_pms(i, ctx)
-        subs_cons(Regular(mk_clos({ subs, univs: u }, c)), subs)
+        subs_cons(Regular(mk_clos({ subs, univs: u, }, c)), subs)
       }
     }
   }
 
-  { subs: mk_pms(pms.length() - 1, mib.mind_params_ctxt.decls), univs: u }
+  { subs: mk_pms(pms.length() - 1, mib.mind_params_ctxt.decls), univs: u, }
 }
 
 ///|
@@ -1616,7 +1672,7 @@ pub fn esubst_of_context(
   ctx : @list.List[Constr?],
   args : USubs,
   e : USubs,
-) -> (Int, USubs) {
+) -> (Int32, USubs) {
   let mut lft = 0
   let mut e = e
   let mut args = args
@@ -1675,22 +1731,22 @@ fn contract_fix_vect(fix : FTerm) -> (USubs, Constr) {
       let mut s = env.subs
       for j in 0..<bds.length() {
         s = subs_cons(
-          Regular({ mark: Cstr, term: FFix({ ..fx, index: j }, env) }),
+          Regular({ mark: Cstr, term: FFix({ ..fx, index: j, }, env), }),
           s,
         )
       }
-      ({ subs: s, univs: env.univs }, bds[fx.index])
+      ({ subs: s, univs: env.univs, }, bds[fx.index])
     }
     FCoFix(cfx, env) => {
       let bds = cfx.decl.bodies
       let mut s = env.subs
       for j in 0..<bds.length() {
         s = subs_cons(
-          Regular({ mark: Cstr, term: FCoFix({ ..cfx, index: j }, env) }),
+          Regular({ mark: Cstr, term: FCoFix({ ..cfx, index: j, }, env), }),
           s,
         )
       }
-      ({ subs: s, univs: env.univs }, bds[cfx.index])
+      ({ subs: s, univs: env.univs, }, bds[cfx.index])
     }
     _ => abort("contract_fix_vect")
   }
@@ -1757,7 +1813,11 @@ fn knh(info : ClosInfos, m : FConstr, stk : Stack) -> (FConstr, Stack) {
       if info.is_irrelevant(r2) {
         (mk_irrelevant(), skip_irrelevant_stack(info, stk))
       } else {
-        knh(info, t, zupdate(info, m, stk).prepend(ZcaseT(ci, u, pms, p, br, e)))
+        knh(
+          info,
+          t,
+          zupdate(info, m, stk).prepend(ZcaseT(ci, u, pms, p, br, e)),
+        )
       }
     }
     FFix(fx, e) => {
@@ -1766,7 +1826,8 @@ fn knh(info : ClosInfos, m : FConstr, stk : Stack) -> (FConstr, Stack) {
         (mk_irrelevant(), skip_irrelevant_stack(info, stk))
       } else {
         match get_nth_arg(m, fx.recindxs[n], stk) {
-          (Some((pars, arg)), stk2) => knh(info, arg, stk2.prepend(Zfix(m, pars)))
+          (Some((pars, arg)), stk2) =>
+            knh(info, arg, stk2.prepend(Zfix(m, pars)))
           (None, stk2) => (m, stk2)
         }
       }
@@ -1801,7 +1862,12 @@ fn knh(info : ClosInfos, m : FConstr, stk : Stack) -> (FConstr, Stack) {
 
 ///|
 /// The same for pure terms.
-fn knht(info : ClosInfos, e : USubs, t : Constr, stk : Stack) -> (FConstr, Stack) {
+fn knht(
+  info : ClosInfos,
+  e : USubs,
+  t : Constr,
+  stk : Stack,
+) -> (FConstr, Stack) {
   match t {
     Rel(n) =>
       match clos_rel(e.subs, n) {
@@ -1848,14 +1914,14 @@ fn knht(info : ClosInfos, e : USubs, t : Constr, stk : Stack) -> (FConstr, Stack
           br,
           e,
         )
-        ({ mark: Red, term }, stk)
+        ({ mark: Red, term, }, stk)
       }
     Fix(fx) => {
       let n = fx.index
       if info.is_irrelevant(usubst_relevance(e, fx.decl.names[n].relevance)) {
         (mk_irrelevant(), skip_irrelevant_stack(info, stk))
       } else {
-        knh(info, { mark: Cstr, term: FFix(fx, e) }, stk)
+        knh(info, { mark: Cstr, term: FFix(fx, e), }, stk)
       }
     }
     Cast(a, _, _) => knht(info, e, a, stk)
@@ -1865,7 +1931,7 @@ fn knht(info : ClosInfos, e : USubs, t : Constr, stk : Stack) -> (FConstr, Stack
         (mk_irrelevant(), skip_irrelevant_stack(info, stk))
       } else {
         match unfold_projection(info, p, r) {
-          None => ({ mark: Red, term: FProj(p, r, mk_clos(e, c)) }, stk)
+          None => ({ mark: Red, term: FProj(p, r, mk_clos(e, c)), }, stk)
           Some(s) => knht(info, e, c, stk.prepend(s))
         }
       }
@@ -1879,11 +1945,11 @@ fn knht(info : ClosInfos, e : USubs, t : Constr, stk : Stack) -> (FConstr, Stack
     | Int(_)
     | Float(_)
     | String(_) => (mk_clos(e, t), stk)
-    CoFix(cfx) => ({ mark: Cstr, term: FCoFix(cfx, e) }, stk)
-    Lambda(_, _, _) => ({ mark: Cstr, term: mk_lambda(e, t) }, stk)
-    Prod(n, t, c) => ({ mark: Ntrl, term: FProd(n, mk_clos(e, t), c, e) }, stk)
+    CoFix(cfx) => ({ mark: Cstr, term: FCoFix(cfx, e), }, stk)
+    Lambda(_, _, _) => ({ mark: Cstr, term: mk_lambda(e, t), }, stk)
+    Prod(n, t, c) => ({ mark: Ntrl, term: FProd(n, mk_clos(e, t), c, e), }, stk)
     LetIn(n, b, t, c) =>
-      ({ mark: Red, term: FLetIn(n, mk_clos(e, b), mk_clos(e, t), c, e) }, stk)
+      ({ mark: Red, term: FLetIn(n, mk_clos(e, b), mk_clos(e, t), c, e), }, stk)
     Evar(evk, args) => {
       let sigma = info.i_cache.i_sigma
       match (sigma.evar_expand)(evk, args) {
@@ -1894,10 +1960,7 @@ fn knht(info : ClosInfos, e : USubs, t : Constr, stk : Stack) -> (FConstr, Stack
             (sigma.evar_irrelevant)(evk, @clib.SList::of_full_array(args)) {
             (mk_irrelevant(), skip_irrelevant_stack(info, stk))
           } else {
-            (
-              { mark: Ntrl, term: FEvar(evk, args, e, sigma.evar_repack) },
-              stk,
-            )
+            ({ mark: Ntrl, term: FEvar(evk, args, e, sigma.evar_repack), }, stk)
           }
         }
       }
@@ -1906,8 +1969,12 @@ fn knht(info : ClosInfos, e : USubs, t : Constr, stk : Stack) -> (FConstr, Stack
       let u = usubst_instance(e, u)
       let len = t.length()
       let ty = mk_clos(e, ty)
-      let t = Parray::init(len.to_int64(), i => mk_clos(e, t[i]), mk_clos(e, def))
-      knh(info, { mark: Cstr, term: FArray(u, t, ty, 0) }, stk)
+      let t = Parray::init(
+        len.to_int64(),
+        i => mk_clos(e, t[i]),
+        mk_clos(e, def),
+      )
+      knh(info, { mark: Cstr, term: FArray(u, t, ty, 0), }, stk)
     }
   }
 }

@@ -7,7 +7,7 @@ pub let parray_max_length : Int64 = 4194303L
 ///|
 priv enum PKind[A] {
   PArr(Array[A], A)
-  Updated(Int, A, Parray[A])
+  Updated(Int32, A, Parray[A])
 }
 
 ///|
@@ -16,7 +16,7 @@ pub struct Parray[A] {
 }
 
 ///|
-fn trunc_size(n : Int64) -> Int {
+fn trunc_size(n : Int64) -> Int32 {
   if 0L <= n && n < parray_max_length {
     n.to_int()
   } else {
@@ -26,7 +26,7 @@ fn trunc_size(n : Int64) -> Int {
 
 ///|
 pub fn[A] Parray::of_array(t : Array[A], def : A) -> Parray[A] {
-  { kind: PArr(t, def) }
+  { kind: PArr(t, def), }
 }
 
 ///|
@@ -66,7 +66,7 @@ fn[A] Parray::reroot(self : Parray[A]) -> Array[A] {
 }
 
 ///|
-pub fn[A] Parray::length_int(self : Parray[A]) -> Int {
+pub fn[A] Parray::length_int(self : Parray[A]) -> Int32 {
   self.reroot().length()
 }
 
@@ -101,7 +101,7 @@ pub fn[A] Parray::set(self : Parray[A], n : Int64, e : A) -> Parray[A] {
     let i = n.to_int()
     let v2 = a[i]
     a[i] = e
-    let t = { kind: self.kind }
+    let t = { kind: self.kind, }
     self.kind = Updated(i, v2, t)
     t
   } else {
@@ -111,25 +111,25 @@ pub fn[A] Parray::set(self : Parray[A], n : Int64, e : A) -> Parray[A] {
 
 ///|
 pub fn[A] Parray::make(n : Int64, def : A) -> Parray[A] {
-  { kind: PArr(Array::make(trunc_size(n), def), def) }
+  { kind: PArr(Array::make(trunc_size(n), def), def), }
 }
 
 ///|
-pub fn[A] Parray::init(n : Int64, f : (Int) -> A, def : A) -> Parray[A] {
-  { kind: PArr(Array::makei(trunc_size(n), f), def) }
+pub fn[A] Parray::init(n : Int64, f : (Int32) -> A, def : A) -> Parray[A] {
+  { kind: PArr(Array::makei(trunc_size(n), f), def), }
 }
 
 ///|
 pub fn[A] Parray::copy(self : Parray[A]) -> Parray[A] {
   let a = self.reroot()
-  { kind: PArr(a.copy(), self.default()) }
+  { kind: PArr(a.copy(), self.default()), }
 }
 
 ///|
 pub fn[A, B] Parray::map(self : Parray[A], f : (A) -> B) -> Parray[B] {
   let a = self.reroot()
   let def = self.default()
-  { kind: PArr(a.map(f), f(def)) }
+  { kind: PArr(a.map(f), f(def)), }
 }
 
 ///|
@@ -139,7 +139,11 @@ pub fn[A] Parray::to_array(self : Parray[A]) -> (Array[A], A) {
 }
 
 ///|
-pub fn[A, B] Parray::fold_left(self : Parray[A], f : (B, A) -> B, init : B) -> B {
+pub fn[A, B] Parray::fold_left(
+  self : Parray[A],
+  f : (B, A) -> B,
+  init : B,
+) -> B {
   let a = self.reroot()
   let mut acc = init
   for x in a {
