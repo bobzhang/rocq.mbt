@@ -1,0 +1,1423 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/engine"
+
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/library",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/immut/sorted_map",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
+}
+
+// Values
+pub fn abstraction_abstract_last(@list.List[Abstraction]) -> @list.List[Abstraction]
+
+pub let abstraction_identity : @list.List[Abstraction]
+
+pub fn add_prefix(String, String) -> String
+
+pub fn add_subscript(String, Subscript) -> String
+
+pub fn add_suffix(String, String) -> String
+
+pub fn add_template_default_univs(@kernel.Env, @kernel.KerName) -> Unit raise
+
+pub fn annot_r(@kernel.Name) -> @kernel.BinderAnnot
+
+pub let anon_r : @kernel.BinderAnnot
+
+pub fn applist(@kernel.Constr, @list.List[@kernel.Constr]) -> @kernel.Constr
+
+pub fn atompart_of_id(String) -> String
+
+pub fn compare_constr(EvarMap, (@kernel.Constr, @kernel.Constr) -> Bool, @kernel.Constr, @kernel.Constr) -> Bool
+
+pub fn compare_cumulative_instances(@kernel.ConvPb, Array[@kernel.Variance], @kernel.Instance, @kernel.Instance, UnivProblemSet) -> UnivProblemSet
+
+pub fn constant_value_in(@kernel.Env, EvarMap, (@kernel.KerName, @kernel.Instance)) -> @kernel.Constr raise
+
+pub fn constr_of_monomorphic_global(@kernel.Env, @kernel.GlobRef) -> @kernel.Constr raise @lib.UserError
+
+pub fn contract_case_e(@kernel.Env, EvarMap, @kernel.ExpandedCase) -> @kernel.Constr
+
+pub fn decompose_app_e(EvarMap, @kernel.Constr) -> (@kernel.Constr, Array[@kernel.Constr])
+
+pub fn decompose_app_list(EvarMap, @kernel.Constr) -> (@kernel.Constr, @list.List[@kernel.Constr])
+
+pub fn decompose_lambda_decls(EvarMap, @kernel.Constr) -> (@kernel.RelContext, @kernel.Constr)
+
+pub fn decompose_lambda_e(EvarMap, @kernel.Constr) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr)
+
+pub fn decompose_lambda_n(EvarMap, Int32, @kernel.Constr) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr)
+
+pub fn decompose_lambda_n_assum(EvarMap, Int32, @kernel.Constr) -> (@kernel.RelContext, @kernel.Constr)
+
+pub fn decompose_lambda_n_decls_e(EvarMap, Int32, @kernel.Constr) -> (@kernel.RelContext, @kernel.Constr)
+
+pub fn decompose_lambda_n_decls_opt(EvarMap, Int32, @kernel.Constr) -> (@kernel.RelContext, @kernel.Constr)?
+
+pub fn decompose_prod_decls_e(EvarMap, @kernel.Constr) -> (@kernel.RelContext, @kernel.Constr)
+
+pub fn decompose_prod_e(EvarMap, @kernel.Constr) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr)
+
+pub fn decompose_prod_n(EvarMap, Int32, @kernel.Constr) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr)
+
+pub fn decompose_prod_n_decls_e(EvarMap, Int32, @kernel.Constr) -> (@kernel.RelContext, @kernel.Constr)
+
+pub let default_question_mark : QuestionMark
+
+pub let default_univ_decl : UniverseDecl
+
+pub fn dest_app(EvarMap, @kernel.Constr) -> (@kernel.Constr, Array[@kernel.Constr]) raise DestKO
+
+pub fn dest_arity_e(EvarMap, @kernel.Constr) -> (@kernel.RelContext, @kernel.Sort)
+
+pub fn dest_case(EvarMap, @kernel.Constr) -> @kernel.Constr raise DestKO
+
+pub fn dest_cast(EvarMap, @kernel.Constr) -> (@kernel.Constr, @kernel.CastKind, @kernel.Constr) raise DestKO
+
+pub fn dest_cofix(EvarMap, @kernel.Constr) -> @kernel.CoFixpoint raise DestKO
+
+pub fn dest_const(EvarMap, @kernel.Constr) -> (@kernel.KerName, @kernel.Instance) raise DestKO
+
+pub fn dest_construct(EvarMap, @kernel.Constr) -> (@kernel.Constructor, @kernel.Instance) raise DestKO
+
+pub fn dest_evar(EvarMap, @kernel.Constr) -> (Int32, @clib.SList[@kernel.Constr]) raise DestKO
+
+pub fn dest_fix(EvarMap, @kernel.Constr) -> @kernel.Fixpoint raise DestKO
+
+pub fn dest_ind(EvarMap, @kernel.Constr) -> (@kernel.Inductive, @kernel.Instance) raise DestKO
+
+pub fn dest_lambda(EvarMap, @kernel.Constr) -> (@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr) raise DestKO
+
+pub fn dest_letin(EvarMap, @kernel.Constr) -> (@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr, @kernel.Constr) raise DestKO
+
+pub fn dest_meta(EvarMap, @kernel.Constr) -> Int32 raise DestKO
+
+pub fn dest_prod(EvarMap, @kernel.Constr) -> (@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr) raise DestKO
+
+pub fn dest_proj(EvarMap, @kernel.Constr) -> (@kernel.Projection, @kernel.Relevance, @kernel.Constr) raise DestKO
+
+pub fn dest_ref(EvarMap, @kernel.Constr) -> (@kernel.GlobRef, @kernel.Instance) raise DestKO
+
+pub fn dest_rel(EvarMap, @kernel.Constr) -> Int32 raise DestKO
+
+pub fn dest_sort(EvarMap, @kernel.Constr) -> @kernel.Sort raise DestKO
+
+pub fn dest_var(EvarMap, @kernel.Constr) -> String raise DestKO
+
+pub let empty_binders : UniverseBinders
+
+pub let empty_extra : MinimExtra
+
+pub let empty_rev_binders : RevBinders
+
+pub let empty_side_effects : SideEffects
+
+pub let empty_sort_context : SortContextSet
+
+pub fn enforce_eq_instances_univs(Bool, @kernel.Instance, @kernel.Instance, UnivProblemSet) -> UnivProblemSet
+
+pub fn enforce_eq_qualities(Array[@kernel.Quality], Array[@kernel.Quality], UnivProblemSet) -> UnivProblemSet
+
+pub fn entry_subst((UniversesEntry, UniverseBinders)) -> @sorted_map.SortedMap[@kernel.Level, @kernel.Level]
+
+pub fn eq_constr_e(EvarMap, @kernel.Constr, @kernel.Constr) -> Bool
+
+pub fn eq_constr_nounivs(EvarMap, @kernel.Constr, @kernel.Constr) -> Bool
+
+pub fn eq_constr_universes(@kernel.Env, EvarMap, nargs? : Int32, @kernel.Constr, @kernel.Constr) -> UnivProblemSet?
+
+pub fn eq_existential_e(EvarMap, (@kernel.Constr, @kernel.Constr) -> Bool, (Int32, @clib.SList[@kernel.Constr]), (Int32, @clib.SList[@kernel.Constr])) -> Bool
+
+pub fn evar_abstract_arguments(EvarInfo) -> @list.List[Abstraction]
+
+pub fn evar_body(EvarInfo) -> EvarBody
+
+pub fn evar_candidates(EvarInfo) -> Array[@kernel.Constr]?
+
+pub fn evar_concl(EvarInfo) -> @kernel.Constr
+
+pub fn evar_context(EvarInfo) -> @list.List[@kernel.NamedDecl]
+
+pub let evar_counter_summary_tag : @clib.DynTag[Int32]
+
+pub fn evar_env(@kernel.Env, EvarInfo) -> @kernel.Env
+
+pub fn evar_filter(EvarInfo) -> Filter
+
+pub fn evar_filtered_context(EvarInfo) -> @list.List[@kernel.NamedDecl]
+
+pub fn evar_filtered_env(@kernel.Env, EvarInfo) -> @kernel.Env
+
+pub fn evar_filtered_hyps(EvarInfo) -> @kernel.NamedContextVal
+
+pub fn evar_hyps(EvarInfo) -> @kernel.NamedContextVal
+
+pub fn evar_identity_subst(EvarInfo) -> @clib.SList[@kernel.Constr]
+
+pub let evar_names_empty : EvarNames
+
+pub fn evar_relevance(EvarInfo) -> @kernel.Relevance
+
+pub fn evar_source(EvarInfo) -> (@lib.Loc?, EvarKind)
+
+pub fn evars_of_filtered_evar_info(EvarMap, EvarInfo) -> @sorted_set.SortedSet[Int32]
+
+pub fn evars_of_named_context(EvarMap, @list.List[@kernel.NamedDecl]) -> @sorted_set.SortedSet[Int32]
+
+pub fn evars_of_term(EvarMap, @kernel.Constr) -> @sorted_set.SortedSet[Int32]
+
+pub let evd_empty : EvarMap
+
+pub fn existential_type(EvarMap, (Int32, @clib.SList[@kernel.Constr])) -> @kernel.Constr
+
+pub fn existing_instance(loc? : @lib.Loc, gref~ : @kernel.GlobRef, @kernel.AbstractContext, @kernel.Instance) -> (@kernel.Instance, SortContextSet) raise UniverseLengthMismatch
+
+pub fn expand_branch_e(@kernel.Env, EvarMap, @kernel.Instance, Array[@kernel.Constr], @kernel.Constructor, @kernel.CaseBranch) -> @kernel.RelContext
+
+pub fn expand_case_e(@kernel.Env, EvarMap, @kernel.Constr) -> @kernel.ExpandedCase
+
+pub let expand_empty_handle : ExpandHandle
+
+pub fn expand_existential(EvarMap, (Int32, @clib.SList[@kernel.Constr])) -> Array[@kernel.Constr]
+
+pub fn expand_existential0(EvarMap, (Int32, @clib.SList[@kernel.Constr])) -> Array[@kernel.Constr]
+
+pub fn expand_expand(EvarMap, ExpandHandle, @kernel.Constr) -> @kernel.Constr
+
+pub fn expand_instance(skip~ : Bool, EvarInfo, ExpandHandle, @clib.SList[@kernel.Constr]) -> @clib.SList[@kernel.Constr]
+
+pub fn[A, E : Error] expand_iter_with_binders(EvarMap, (A) -> A, (A, ExpandHandle, @kernel.Constr) -> Unit raise E, A, ExpandHandle, @kernel.Constr) -> Unit raise E
+
+pub fn expand_kind(EvarMap, ExpandHandle, @kernel.Constr) -> (ExpandHandle, @kernel.Constr)
+
+pub let filter_identity : Filter
+
+pub fn[A] fold_e(EvarMap, (A, @kernel.Constr) -> A, A, @kernel.Constr) -> A
+
+pub fn[A, B] fold_with_binders_e(EvarMap, (A) -> A, (A, B, @kernel.Constr) -> B, A, B, @kernel.Constr) -> B
+
+pub fn forget_subscript(String) -> String
+
+pub fn fresh_array_instance(Supply, @kernel.Env) -> (Supply, (@kernel.Instance, SortContextSet))
+
+pub fn fresh_constant_instance(Supply, @kernel.Env, @kernel.KerName) -> (Supply, ((@kernel.KerName, @kernel.Instance), SortContextSet))
+
+pub fn fresh_constructor_instance(Supply, @kernel.Env, @kernel.Constructor) -> (Supply, ((@kernel.Constructor, @kernel.Instance), SortContextSet))
+
+pub let fresh_empty : Fresh
+
+pub fn fresh_global_e(loc? : @lib.Loc, rigid? : Rigid, names? : @kernel.Instance, @kernel.Env, EvarMap, @kernel.GlobRef) -> (EvarMap, @kernel.Constr) raise
+
+pub fn fresh_global_instance(loc? : @lib.Loc, names? : @kernel.Instance, Supply, @kernel.Env, @kernel.GlobRef) -> (Supply, (@kernel.Constr, SortContextSet)) raise UniverseLengthMismatch
+
+pub fn fresh_inductive_instance(Supply, @kernel.Env, @kernel.Inductive) -> (Supply, ((@kernel.Inductive, @kernel.Instance), SortContextSet))
+
+pub fn fresh_instance(Supply, @kernel.AbstractContext) -> (Supply, (@kernel.Instance, SortContextSet))
+
+pub fn fresh_instance_from(loc? : @lib.Loc, Supply, @kernel.AbstractContext, (@kernel.GlobRef, @kernel.Instance)?) -> (Supply, (@kernel.Instance, SortContextSet)) raise UniverseLengthMismatch
+
+pub fn fresh_sort_context_instance(Supply, SortContextSet) -> (Supply, (@kernel.SortLevelSubst, SortContextSet))
+
+pub fn fresh_sort_in_quality(Supply, QualityOrSet) -> (Supply, (@kernel.Sort, SortContextSet))
+
+pub fn generate_goal_names() -> Bool
+
+pub fn get_abstract(@kernel.Env, EvarMap, @kernel.GlobRef) -> @kernel.AbstractContext raise
+
+pub fn get_senv_side_effects(SideEffects) -> @kernel.SafeEnvironment raise
+
+pub fn get_set_minimization() -> Bool
+
+pub fn get_subscript(String) -> (String, Subscript)
+
+pub fn globalize_context_set(subst? : @sorted_map.SortedMap[@kernel.Level, @kernel.Level], @kernel.ContextSet) -> (@kernel.ContextSet, @sorted_map.SortedMap[@kernel.Level, @kernel.Level])
+
+pub fn globalize_section_context(subst? : @sorted_map.SortedMap[@kernel.Level, @kernel.Level], @kernel.UContext) -> (@kernel.UContext, @sorted_map.SortedMap[@kernel.Level, @kernel.Level])
+
+pub fn has_subscript(String) -> Bool
+
+pub fn identity_subst_val(@kernel.NamedContextVal) -> @clib.SList[@kernel.Constr]
+
+pub fn increment_subscript(String) -> String
+
+pub fn instantiate_evar_array(EvarMap, EvarInfo, @kernel.Constr, @clib.SList[@kernel.Constr]) -> @kernel.Constr
+
+pub fn is_app(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_arity_e(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_case(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_cast(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_cofix(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_const(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_construct(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_evar(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_fix(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_ind(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_lambda(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_letin(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_lib_ref(@kernel.Env, EvarMap, String, @kernel.Constr) -> Bool
+
+pub fn is_meta(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_prod(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_proj(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_ref(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_ref_x(@kernel.Env, EvarMap, @kernel.GlobRef, @kernel.Constr) -> Bool
+
+pub fn is_rel(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_rel_n(EvarMap, Int32, @kernel.Constr) -> Bool
+
+pub fn is_sort_e(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_type(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_var(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_var_id_e(EvarMap, String, @kernel.Constr) -> Bool
+
+pub fn it_mk_lambda(@kernel.Constr, @list.List[(@kernel.BinderAnnot, @kernel.Constr)]) -> @kernel.Constr
+
+pub fn it_mk_lambda_or_letin_e(@kernel.Constr, @kernel.RelContext) -> @kernel.Constr
+
+pub fn it_mk_lambda_wo_letin(@kernel.Constr, @kernel.RelContext) -> @kernel.Constr
+
+pub fn it_mk_named_lambda_or_letin(EvarMap, @kernel.Constr, @list.List[@kernel.NamedDecl]) -> @kernel.Constr
+
+pub fn it_mk_named_prod_or_letin(EvarMap, @kernel.Constr, @list.List[@kernel.NamedDecl]) -> @kernel.Constr
+
+pub fn it_mk_named_prod_wo_letin(EvarMap, @kernel.Constr, @list.List[@kernel.NamedDecl]) -> @kernel.Constr
+
+pub fn it_mk_prod(@kernel.Constr, @list.List[(@kernel.BinderAnnot, @kernel.Constr)]) -> @kernel.Constr
+
+pub fn it_mk_prod_or_letin_e(@kernel.Constr, @kernel.RelContext) -> @kernel.Constr
+
+pub fn it_mk_prod_wo_letin(@kernel.Constr, @kernel.RelContext) -> @kernel.Constr
+
+pub fn iter_e(EvarMap, (@kernel.Constr) -> Unit, @kernel.Constr) -> Unit
+
+pub fn[A] iter_with_binders_e(EvarMap, (A) -> A, (A, @kernel.Constr) -> Unit, A, @kernel.Constr) -> Unit
+
+pub fn kind(EvarMap, @kernel.Constr) -> @kernel.Constr
+
+pub fn kind_of_type(EvarMap, @kernel.Constr) -> KindOfType
+
+pub fn kind_upto(EvarMap, @kernel.Constr) -> @kernel.Constr
+
+pub fn leq_constr_universes(@kernel.Env, EvarMap, nargs? : Int32, @kernel.Constr, @kernel.Constr) -> UnivProblemSet?
+
+pub fn level_subst_of((@kernel.Level) -> @kernel.Universe?) -> (@kernel.Level) -> @kernel.Level
+
+pub fn lookup_constant(@kernel.Env, EvarMap, @kernel.KerName) -> @kernel.ConstantBody raise
+
+pub fn lookup_named(String, @kernel.Env) -> @kernel.NamedDecl?
+
+pub fn lookup_rel(Int32, @kernel.Env) -> @kernel.RelDecl
+
+pub fn make_ident(String, Int32?) -> String
+
+pub fn map_branches((@kernel.Constr) -> @kernel.Constr, Array[@kernel.CaseBranch]) -> Array[@kernel.CaseBranch]
+
+pub fn map_e(EvarMap, (@kernel.Constr) -> @kernel.Constr, @kernel.Constr) -> @kernel.Constr
+
+pub fn map_evar_body((@kernel.Constr) -> @kernel.Constr, EvarBody) -> EvarBody
+
+pub fn map_evar_info((@kernel.Constr) -> @kernel.Constr, EvarInfo) -> EvarInfo
+
+pub fn map_existential(EvarMap, (@kernel.Constr) -> @kernel.Constr, (Int32, @clib.SList[@kernel.Constr])) -> (Int32, @clib.SList[@kernel.Constr])
+
+pub fn map_return_predicate((@kernel.Constr) -> @kernel.Constr, @kernel.CaseReturn) -> @kernel.CaseReturn
+
+pub fn[A] map_universes_opt_subst_with_binders((A) -> A, (A, @kernel.Constr) -> @kernel.Constr, (@kernel.Relevance) -> @kernel.Relevance, (@kernel.QVar) -> @kernel.Quality, (@kernel.Level) -> @kernel.Universe?, A, @kernel.Constr) -> @kernel.Constr
+
+pub fn[A] map_with_binders_e(EvarMap, (A) -> A, (A, @kernel.Constr) -> @kernel.Constr, A, @kernel.Constr) -> @kernel.Constr
+
+pub fn match_named_context_val(@kernel.NamedContextVal) -> (@kernel.VarStatus, @kernel.NamedDecl, @kernel.NamedContextVal)?
+
+pub fn mk_app_e(@kernel.Constr, Array[@kernel.Constr]) -> @kernel.Constr
+
+pub fn mk_arity_e(@kernel.RelContext, @kernel.Sort) -> @kernel.Constr
+
+pub fn mk_arrow(@kernel.Constr, @kernel.Relevance, @kernel.Constr) -> @kernel.Constr
+
+pub fn mk_arrow_r(@kernel.Constr, @kernel.Constr) -> @kernel.Constr
+
+pub fn mk_cast(@kernel.Constr, @kernel.CastKind, @kernel.Constr) -> @kernel.Constr
+
+pub fn mk_cofix(@kernel.CoFixpoint) -> @kernel.Constr
+
+pub fn mk_const_u(@kernel.KerName, @kernel.Instance) -> @kernel.Constr
+
+pub fn mk_construct_u(@kernel.Constructor, @kernel.Instance) -> @kernel.Constr
+
+pub fn mk_construct_ui(@kernel.Inductive, @kernel.Instance, Int32) -> @kernel.Constr
+
+pub fn mk_evar((Int32, @clib.SList[@kernel.Constr])) -> @kernel.Constr
+
+pub fn mk_fix(@kernel.Fixpoint) -> @kernel.Constr
+
+pub fn mk_ind_u(@kernel.Inductive, @kernel.Instance) -> @kernel.Constr
+
+pub fn mk_lambda(@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr) -> @kernel.Constr
+
+pub fn mk_lambda_or_letin(@kernel.RelDecl, @kernel.Constr) -> @kernel.Constr
+
+pub fn mk_lambda_wo_letin(@kernel.RelDecl, @kernel.Constr) -> @kernel.Constr
+
+pub fn mk_letin(@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr, @kernel.Constr) -> @kernel.Constr
+
+pub fn mk_levar(EvarMap, Int32, Array[@kernel.Constr]) -> @kernel.Constr
+
+pub fn mk_meta(Int32) -> @kernel.Constr
+
+pub fn mk_named_lambda(EvarMap, String, @kernel.Relevance, @kernel.Constr, @kernel.Constr) -> @kernel.Constr
+
+pub fn mk_named_lambda_or_letin(EvarMap, @kernel.NamedDecl, @kernel.Constr) -> @kernel.Constr
+
+pub fn mk_named_letin(EvarMap, String, @kernel.Relevance, @kernel.Constr, @kernel.Constr, @kernel.Constr) -> @kernel.Constr
+
+pub fn mk_named_prod(EvarMap, String, @kernel.Relevance, @kernel.Constr, @kernel.Constr) -> @kernel.Constr
+
+pub fn mk_named_prod_or_letin(EvarMap, @kernel.NamedDecl, @kernel.Constr) -> @kernel.Constr
+
+pub fn mk_named_prod_wo_letin(EvarMap, @kernel.NamedDecl, @kernel.Constr) -> @kernel.Constr
+
+pub fn mk_prod(@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr) -> @kernel.Constr
+
+pub fn mk_prod_or_letin(@kernel.RelDecl, @kernel.Constr) -> @kernel.Constr
+
+pub fn mk_prod_wo_letin(@kernel.RelDecl, @kernel.Constr) -> @kernel.Constr
+
+pub fn mk_proj(@kernel.Projection, @kernel.Relevance, @kernel.Constr) -> @kernel.Constr
+
+pub let mk_prop : @kernel.Constr
+
+pub fn mk_ref_e(@kernel.GlobRef, @kernel.Instance) -> @kernel.Constr
+
+pub fn mk_rel(Int32) -> @kernel.Constr
+
+pub let mk_set : @kernel.Constr
+
+pub fn mk_sort(@kernel.Sort) -> @kernel.Constr
+
+pub let mk_sprop : @kernel.Constr
+
+pub fn mk_type(@kernel.Universe) -> @kernel.Constr
+
+pub fn mk_var(String) -> @kernel.Constr
+
+pub fn monomorphic_entry(@kernel.ContextSet, UniverseBinders) -> (UniversesEntry, UniverseBinders)
+
+pub fn name_cons(@kernel.Name, @list.List[String]) -> @list.List[String]
+
+pub fn[A] name_fold_left((A, String) -> A raise?, A, @kernel.Name) -> A raise?
+
+pub fn[A] name_fold_left_map((A, String) -> (A, String) raise?, A, @kernel.Name) -> (A, @kernel.Name) raise?
+
+pub fn[A] name_fold_right((String, A) -> A raise?, @kernel.Name, A) -> A raise?
+
+pub fn[A] name_fold_right_map((String, A) -> (String, A) raise?, @kernel.Name, A) -> (@kernel.Name, A) raise?
+
+pub fn name_get_id(@kernel.Name) -> String raise IsAnonymous
+
+pub fn name_iter((String) -> Unit raise?, @kernel.Name) -> Unit raise?
+
+pub fn name_map((String) -> String raise?, @kernel.Name) -> @kernel.Name raise?
+
+pub fn name_pick(@kernel.Name, @kernel.Name) -> @kernel.Name
+
+pub fn name_pick_annot(@kernel.BinderAnnot, @kernel.BinderAnnot) -> @kernel.BinderAnnot
+
+pub fn name_r(String) -> @kernel.BinderAnnot
+
+pub fn name_to_option(@kernel.Name) -> String?
+
+pub fn named_context(@kernel.Env) -> @list.List[@kernel.NamedDecl]
+
+pub fn new_univ_global() -> @kernel.UGlobal
+
+pub fn nf_evar(EvarMap, @kernel.Constr) -> @kernel.Constr
+
+pub fn nf_evars_and_universes_opt_subst(((Int32, @clib.SList[@kernel.Constr])) -> @kernel.Constr?, (@kernel.Relevance) -> @kernel.Relevance, (@kernel.QVar) -> @kernel.Quality, (@kernel.Level) -> @kernel.Universe?, @kernel.Constr) -> @kernel.Constr
+
+pub fn normalize_context_set(@kernel.UGraph, @kernel.ContextSet, UnivFlex, MinimExtra) -> (UnivFlex, @kernel.ContextSet) raise
+
+pub fn of_binder_annot(@kernel.BinderAnnot) -> @kernel.BinderAnnot
+
+pub fn of_case_invert(@kernel.CaseInvert) -> @kernel.CaseInvert
+
+pub fn of_constr(@kernel.Constr) -> @kernel.Constr
+
+pub fn of_constr_array(Array[@kernel.Constr]) -> Array[@kernel.Constr]
+
+pub fn of_existential((Int32, @clib.SList[@kernel.Constr])) -> (Int32, @clib.SList[@kernel.Constr])
+
+pub fn of_kind(@kernel.Constr) -> @kernel.Constr
+
+pub fn of_named_context(@list.List[@kernel.NamedDecl]) -> @list.List[@kernel.NamedDecl]
+
+pub fn of_named_decl(@kernel.NamedDecl) -> @kernel.NamedDecl
+
+pub fn of_rel_context(@kernel.RelContext) -> @kernel.RelContext
+
+pub fn of_rel_decl(@kernel.RelDecl) -> @kernel.RelDecl
+
+pub let pcontext_set_empty : PContextSet
+
+pub let poly_flags_default : PolyFlags
+
+pub fn pr_error_unbound_universes(@sorted_set.SortedSet[@kernel.QVar], @sorted_set.SortedSet[@kernel.Level], UStateNames) -> @lib.Pp
+
+pub fn pr_level_with_global_universes(binders? : UniverseBinders, @kernel.Level) -> @lib.Pp
+
+pub fn pr_meta(Int32) -> @lib.Pp
+
+pub fn pr_quality(QualityPrinter, @kernel.Quality) -> @lib.Pp
+
+pub fn pr_quality_with_global_universes(binders? : UniverseBinders, @kernel.Quality) -> @lib.Pp
+
+pub fn pr_sort(SortPrinter, @kernel.Sort) -> @lib.Pp
+
+pub fn pr_universe((@kernel.Level) -> @lib.Pp, @kernel.Universe) -> @lib.Pp
+
+pub fn pr_universe_length_mismatch(UnivLengthMismatch) -> @lib.Pp
+
+pub fn pr_universe_subst((@kernel.Level) -> @lib.Pp, @sorted_map.SortedMap[@kernel.Level, @kernel.Universe]) -> @lib.Pp
+
+pub fn prod_decls(EvarMap, @kernel.Constr) -> @kernel.RelContext
+
+pub fn push_named(@kernel.VarStatus, @kernel.NamedDecl, @kernel.Env) -> @kernel.Env
+
+pub fn push_rel(@kernel.RelDecl, @kernel.Env) -> @kernel.Env
+
+pub fn push_rel_context(@kernel.RelContext, @kernel.Env) -> @kernel.Env
+
+pub fn push_side_effects(ts? : @kernel.Oracle, String, @kernel.SideEffectDeclaration, @kernel.ContextSet, SideEffects) -> (@kernel.KerName, SideEffects) raise
+
+pub fn qualid_of_level(UniverseBinders, @kernel.Level) -> @lib.CAst[@library.FullPath]?
+
+pub fn qualid_of_quality(UniverseBinders, @kernel.Quality) -> @lib.CAst[@library.FullPath]?
+
+pub let quality_or_set_all_constants : Array[QualityOrSet]
+
+pub let quality_or_set_prop : QualityOrSet
+
+pub let quality_or_set_qtype : QualityOrSet
+
+pub let quality_or_set_sprop : QualityOrSet
+
+pub fn quality_printer_of_binders(UniverseBinders) -> QualityPrinter
+
+pub let raw_quality_printer : QualityPrinter
+
+pub let raw_sort_printer : SortPrinter
+
+pub fn register_engine_error_handlers() -> Unit
+
+pub fn rel_context(@kernel.Env) -> @kernel.RelContext
+
+pub fn replace_vars_evd(EvarMap, @list.List[(String, @kernel.Constr)], @kernel.Constr) -> @kernel.Constr
+
+pub fn repr_ident(String) -> (String, Int32?)
+
+pub fn restrict_universe_context(@kernel.ContextSet, @sorted_set.SortedSet[@kernel.Level]) -> @kernel.ContextSet raise
+
+pub fn root_of_id(String) -> String
+
+pub fn seff_mem_label(String, SideEffects) -> Bool
+
+pub fn seff_private(SideEffects) -> @kernel.PrivateConstants
+
+pub fn seff_univs(SideEffects) -> @sorted_map.SortedMap[@kernel.KerName, (UniversesEntry, UniverseBinders)]
+
+pub fn sort_printer_of_binders(UniverseBinders) -> SortPrinter
+
+pub let store_empty : Store
+
+pub fn[A] store_field(String) -> @clib.DynTag[A]
+
+pub fn string_of_meta(Int32) -> String
+
+pub let subscript_zero : Subscript
+
+pub fn subst_univs_fn_constraints((@kernel.Level) -> @kernel.Universe?, @sorted_set.SortedSet[@kernel.UnivConstraint]) -> @sorted_set.SortedSet[@kernel.UnivConstraint] raise @lib.UserError
+
+pub fn subst_univs_universe((@kernel.Level) -> @kernel.Universe?, @kernel.Universe) -> @kernel.Universe
+
+pub let supply_empty : Supply
+
+pub fn to_binder_annot(EvarMap, @kernel.BinderAnnot) -> @kernel.BinderAnnot
+
+pub fn to_constr(abort_on_undefined_evars? : Bool, EvarMap, @kernel.Constr) -> @kernel.Constr
+
+pub fn to_constr_opt(EvarMap, @kernel.Constr) -> @kernel.Constr?
+
+pub fn to_lambda(EvarMap, Int32, @kernel.Constr) -> @kernel.Constr
+
+pub fn to_named_context(EvarMap, @list.List[@kernel.NamedDecl]) -> @list.List[@kernel.NamedDecl]
+
+pub fn to_named_decl(EvarMap, @kernel.NamedDecl) -> @kernel.NamedDecl
+
+pub fn to_rel_context(EvarMap, @kernel.RelContext) -> @kernel.RelContext
+
+pub fn to_rel_decl(EvarMap, @kernel.RelDecl) -> @kernel.RelDecl
+
+pub let type1_constr : @kernel.Constr
+
+pub let univ_flex_empty : UnivFlex
+
+pub let univ_flexible : Rigid
+
+pub let univ_flexible_alg : Rigid
+
+pub fn univ_problem_check_eq_level(@kernel.UGraph, @kernel.Level, @kernel.Level) -> Bool
+
+pub let univ_problem_set_empty : UnivProblemSet
+
+pub let univ_rigid : Rigid
+
+pub fn univ_subst_enforce_eq(@kernel.Universe, @kernel.Universe, @sorted_set.SortedSet[@kernel.UnivConstraint]) -> @sorted_set.SortedSet[@kernel.UnivConstraint]
+
+pub fn univ_subst_enforce_leq(@kernel.Universe, @kernel.Universe, @sorted_set.SortedSet[@kernel.UnivConstraint]) -> @sorted_set.SortedSet[@kernel.UnivConstraint] raise @lib.UserError
+
+pub fn universes_of_constr_e(init? : (@sorted_set.SortedSet[@kernel.Quality], @sorted_set.SortedSet[@kernel.Level]), EvarMap, @kernel.Constr) -> (@sorted_set.SortedSet[@kernel.Quality], @sorted_set.SortedSet[@kernel.Level])
+
+pub let upair_set_empty : UPairSet
+
+pub let ustate_empty : UState
+
+pub fn ustate_internal_reboot(subst~ : @sorted_map.SortedMap[@kernel.Level, @kernel.Level], @kernel.Env, UState) -> UState raise
+
+pub fn weak_constraints() -> Bool
+
+pub fn whd_evar(EvarMap, @kernel.Constr) -> @kernel.Constr
+
+// Errors
+pub(all) suberror DestKO
+
+pub(all) suberror IsAnonymous
+
+pub(all) suberror NotInstantiatedEvar
+
+pub(all) suberror UnboundUnivs {
+  UnboundUnivs(@lib.Loc?, @sorted_set.SortedSet[@kernel.QVar], @sorted_set.SortedSet[@kernel.Level], UStateNames)
+}
+
+pub(all) suberror UniverseLengthMismatch {
+  UniverseLengthMismatch(@lib.Loc?, UnivLengthMismatch)
+}
+
+pub(all) suberror UniversesDiffer
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum AboveProp {
+  AboveProp
+  BelowType
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Abstraction {
+  Abstract
+  Imitate
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ConstraintSource {
+  Internal
+  Rigid
+  Static
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ConstructionKind {
+  Assumption
+  Definition
+  Inductive
+}
+
+pub(all) struct EInstance {
+}
+pub fn EInstance::empty() -> @kernel.Instance
+pub fn EInstance::equal(EvarMap, @kernel.Instance, @kernel.Instance) -> Bool
+pub fn EInstance::is_empty(@kernel.Instance) -> Bool
+pub fn EInstance::kind(EvarMap, @kernel.Instance) -> @kernel.Instance
+pub fn EInstance::length(@kernel.Instance) -> (Int32, Int32)
+pub fn EInstance::make(@kernel.Instance) -> @kernel.Instance
+
+pub(all) struct ERelevance {
+}
+pub fn ERelevance::equal(EvarMap, @kernel.Relevance, @kernel.Relevance) -> Bool
+pub fn ERelevance::irrelevant() -> @kernel.Relevance
+pub fn ERelevance::is_irrelevant(EvarMap, @kernel.Relevance) -> Bool
+pub fn ERelevance::kind(EvarMap, @kernel.Relevance) -> @kernel.Relevance
+pub fn ERelevance::make(@kernel.Relevance) -> @kernel.Relevance
+pub fn ERelevance::relevant() -> @kernel.Relevance
+
+pub(all) struct ESorts {
+}
+pub fn ESorts::equal(EvarMap, @kernel.Sort, @kernel.Sort) -> Bool
+pub fn ESorts::is_prop(EvarMap, @kernel.Sort) -> Bool
+pub fn ESorts::is_set(EvarMap, @kernel.Sort) -> Bool
+pub fn ESorts::is_sprop(EvarMap, @kernel.Sort) -> Bool
+pub fn ESorts::kind(EvarMap, @kernel.Sort) -> @kernel.Sort
+pub fn ESorts::make(@kernel.Sort) -> @kernel.Sort
+pub fn ESorts::prop() -> @kernel.Sort
+pub fn ESorts::quality(EvarMap, @kernel.Sort) -> @kernel.Quality
+pub fn ESorts::quality_or_set(EvarMap, @kernel.Sort) -> QualityOrSet
+pub fn ESorts::relevance_of_sort(@kernel.Sort) -> @kernel.Relevance
+pub fn ESorts::set() -> @kernel.Sort
+pub fn ESorts::sprop() -> @kernel.Sort
+pub fn ESorts::super_(EvarMap, @kernel.Sort) -> @kernel.Sort
+pub fn ESorts::type1() -> @kernel.Sort
+
+pub(all) enum EvarBody {
+  EvarEmpty
+  EvarDefined(@kernel.Constr)
+}
+
+pub(all) struct EvarFlags {
+  obligation_evars : @sorted_set.SortedSet[Int32]
+  aliased_evars : @sorted_map.SortedMap[Int32, Int32]
+  typeclass_evars : @sorted_set.SortedSet[Int32]
+  impossible_case_evars : @sorted_set.SortedSet[Int32]
+  rewrite_rule_evars : @sorted_set.SortedSet[Int32]
+}
+
+pub(all) struct EvarInfo {
+  evar_concl : @kernel.Constr
+  evar_hyps : @kernel.NamedContextVal
+  evar_body : EvarBody
+  evar_filter : Filter
+  evar_abstract_arguments : @list.List[Abstraction]
+  evar_source : (@lib.Loc?, EvarKind)
+  evar_candidates : Array[@kernel.Constr]?
+  evar_relevance : @kernel.Relevance
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EvarKind {
+  ImplicitArg(@kernel.GlobRef, (Int32, String), Bool)
+  BinderType(@kernel.Name)
+  EvarType(String?, Int32)
+  NamedHole(String)
+  QuestionMark(QuestionMark)
+  CasesType(Bool)
+  InternalHole
+  TomatchTypeParameter(@kernel.Inductive, Int32)
+  GoalEvar
+  ImpossibleCase
+  MatchingVar(MatchingVarKind)
+  VarInstance(String)
+  SubEvar(SubevarKind?, Int32)
+  RewriteRulePattern(@kernel.Name)
+}
+
+pub struct EvarMap {
+  // private fields
+}
+pub fn EvarMap::add(Self, Int32, EvarInfo) -> Self
+pub fn EvarMap::add_constraints(Self, UnivProblemSet) -> Self raise
+pub fn EvarMap::add_conv_pb(Self, tail? : Bool, (@kernel.ConvPb, @kernel.Env, @kernel.Constr, @kernel.Constr)) -> Self
+pub fn EvarMap::add_forgotten_univ(Self, @kernel.Level) -> Self raise
+pub fn EvarMap::add_name(Self, Int32, String, parent? : Int32) -> Self
+pub fn EvarMap::add_poly_constraints(Self, src? : ConstraintSource, @kernel.PConstraints) -> Self raise
+pub fn EvarMap::add_univ_constraints(Self, @sorted_set.SortedSet[@kernel.UnivConstraint]) -> Self raise
+pub fn EvarMap::avoid_side_effect_label(Self, String) -> Self
+pub fn EvarMap::check_elim_constraints(Self, @sorted_set.SortedSet[@kernel.ElimConstraint]) -> Bool
+pub fn EvarMap::check_eq(Self, @kernel.Sort, @kernel.Sort) -> Bool
+pub fn EvarMap::check_leq(Self, @kernel.Sort, @kernel.Sort) -> Bool
+pub fn EvarMap::check_poly_constraints(Self, @kernel.PConstraints) -> Bool
+pub fn EvarMap::check_quality_constraints(Self, Array[(@kernel.Quality, @kernel.Quality)]) -> Bool
+pub fn EvarMap::check_univ_constraints(Self, @sorted_set.SortedSet[@kernel.UnivConstraint]) -> Bool
+pub fn EvarMap::check_univ_decl(Self, poly~ : PolyFlags, UniverseDecl) -> (UniversesEntry, UniverseBinders) raise
+pub fn EvarMap::check_univ_decl_early(Self, poly~ : PolyFlags, with_obls~ : Bool, UniverseDecl, Array[@kernel.Constr]) -> Unit raise
+pub fn EvarMap::cmap(Self, (@kernel.Constr) -> @kernel.Constr) -> Self
+pub fn EvarMap::collapse_sort_variables(Self, except? : @sorted_set.SortedSet[@kernel.QVar], only_above_prop~ : Bool) -> Self raise
+pub fn EvarMap::conv_pbs(Self) -> @list.List[(@kernel.ConvPb, @kernel.Env, @kernel.Constr, @kernel.Constr)]
+pub fn EvarMap::create_evar_defs(Self) -> Self
+pub fn EvarMap::declare_future_goal(Self, Int32) -> Self
+pub fn EvarMap::define(Self, Int32, @kernel.Constr) -> Self
+pub fn EvarMap::define_with_evar(Self, Int32, @kernel.Constr) -> Self
+pub fn EvarMap::defined_map(Self) -> @sorted_map.SortedMap[Int32, EvarInfo]
+pub fn EvarMap::dependent_evar_ident(Self, Int32) -> String
+pub fn EvarMap::downcast(Self, Int32, @kernel.Constr) -> Self
+pub fn EvarMap::drop_all_defined(Self) -> Self
+pub fn EvarMap::drop_new_defined(Self, original~ : Self) -> Self
+pub fn EvarMap::elim_graph(Self) -> @kernel.QGraph
+pub fn EvarMap::emit_side_effects(Self, SideEffects) -> Self raise
+pub fn EvarMap::empty() -> Self
+pub fn EvarMap::eval_side_effects(Self) -> SideEffects
+pub fn EvarMap::evar_handler(Self) -> @kernel.EvarHandler
+pub fn EvarMap::evar_has_name(Self, Int32) -> Bool
+pub fn EvarMap::evar_has_unambiguous_name(Self, Int32) -> Bool
+pub fn EvarMap::evar_ident(Self, Int32) -> @library.FullPath?
+pub fn EvarMap::evar_key(Self, @lib.CAst[@library.FullPath]) -> Int32? raise @lib.UserError
+pub fn EvarMap::existential_expand_value0(Self, (Int32, @clib.SList[@kernel.Constr])) -> @kernel.EvarExpansion
+pub fn EvarMap::existential_opt_value(Self, (Int32, @clib.SList[@kernel.Constr])) -> @kernel.Constr?
+pub fn EvarMap::existential_opt_value0(Self, (Int32, @clib.SList[@kernel.Constr])) -> @kernel.Constr?
+pub fn EvarMap::existential_type(Self, (Int32, @clib.SList[@kernel.Constr])) -> @kernel.Constr
+pub fn EvarMap::existential_type_opt(Self, (Int32, @clib.SList[@kernel.Constr])) -> @kernel.Constr?
+pub fn EvarMap::existential_value(Self, (Int32, @clib.SList[@kernel.Constr])) -> @kernel.Constr raise NotInstantiatedEvar
+pub fn EvarMap::extract_all_conv_pbs(Self) -> (Self, @list.List[(@kernel.ConvPb, @kernel.Env, @kernel.Constr, @kernel.Constr)])
+pub fn EvarMap::extract_changed_conv_pbs(Self) -> (Self, @list.List[(@kernel.ConvPb, @kernel.Env, @kernel.Constr, @kernel.Constr)])
+pub fn EvarMap::extract_changed_conv_pbs_from(Self, @sorted_set.SortedSet[Int32]?) -> (Self, @list.List[(@kernel.ConvPb, @kernel.Env, @kernel.Constr, @kernel.Constr)])
+pub fn EvarMap::extract_conv_pbs(Self, ((@kernel.ConvPb, @kernel.Env, @kernel.Constr, @kernel.Constr)) -> Bool) -> (Self, @list.List[(@kernel.ConvPb, @kernel.Env, @kernel.Constr, @kernel.Constr)])
+pub fn EvarMap::filter_shelf(Self, (Int32) -> Bool) -> Self
+pub fn EvarMap::find(Self, Int32) -> EvarInfo
+pub fn EvarMap::find_defined(Self, Int32) -> EvarInfo?
+pub fn EvarMap::find_opt(Self, Int32) -> EvarInfo?
+pub fn EvarMap::find_undefined(Self, Int32) -> EvarInfo
+pub fn EvarMap::find_undefined_opt(Self, Int32) -> EvarInfo?
+pub fn EvarMap::fix_undefined_variables(Self) -> Self
+pub fn[A] EvarMap::fold(Self, (Int32, EvarInfo, A) -> A raise?, A) -> A raise?
+pub fn EvarMap::fold_future_goals(Self, (Self, Int32) -> Self raise?) -> Self raise?
+pub fn[A] EvarMap::fold_undefined(Self, (Int32, EvarInfo, A) -> A raise?, A) -> A raise?
+pub fn EvarMap::fresh_abstract_instance(Self, loc? : @lib.Loc, rigid? : Rigid, @kernel.AbstractContext) -> (Self, @kernel.Instance) raise
+pub fn EvarMap::fresh_array_instance(Self, loc? : @lib.Loc, rigid? : Rigid, @kernel.Env) -> (Self, @kernel.Instance) raise
+pub fn EvarMap::fresh_constant_instance(Self, loc? : @lib.Loc, rigid? : Rigid, @kernel.Env, @kernel.KerName) -> (Self, (@kernel.KerName, @kernel.Instance)) raise
+pub fn EvarMap::fresh_constructor_instance(Self, loc? : @lib.Loc, rigid? : Rigid, @kernel.Env, @kernel.Constructor) -> (Self, (@kernel.Constructor, @kernel.Instance)) raise
+pub fn EvarMap::fresh_global(Self, loc? : @lib.Loc, rigid? : Rigid, names? : @kernel.Instance, @kernel.Env, @kernel.GlobRef) -> (Self, @kernel.Constr) raise
+pub fn EvarMap::fresh_inductive_instance(Self, loc? : @lib.Loc, sort_rigid? : Bool, rigid? : Rigid, @kernel.Env, @kernel.Inductive) -> (Self, (@kernel.Inductive, @kernel.Instance)) raise
+pub fn EvarMap::fresh_sort_context_instance(Self, loc? : @lib.Loc, rigid? : Rigid, SortContextSet) -> (Self, @kernel.SortLevelSubst) raise
+pub fn EvarMap::fresh_sort_in_quality(Self, loc? : @lib.Loc, rigid? : Rigid, QualityOrSet) -> (Self, @kernel.Sort) raise
+pub fn EvarMap::from_auctx(of_template? : Bool, @kernel.Env, @kernel.AbstractContext) -> Self raise
+pub fn EvarMap::from_ctx(UState) -> Self
+pub fn EvarMap::from_env(@kernel.Env) -> Self
+pub fn EvarMap::from_ustate(UState) -> Self
+pub fn EvarMap::get_aliased_evars(Self) -> @sorted_map.SortedMap[Int32, Int32]
+pub fn EvarMap::get_extra_data(Self) -> Store
+pub fn EvarMap::get_impossible_case_evars(Self) -> @sorted_set.SortedSet[Int32]
+pub fn EvarMap::get_obligation_evars(Self) -> @sorted_set.SortedSet[Int32]
+pub fn EvarMap::get_typeclass_evars(Self) -> @sorted_set.SortedSet[Int32]
+pub fn EvarMap::give_up(Self, Int32) -> Self
+pub fn EvarMap::given_up(Self) -> @sorted_set.SortedSet[Int32]
+pub fn EvarMap::globalize_levels(Self, @sorted_set.SortedSet[@kernel.Level]) -> (Self, @sorted_map.SortedMap[@kernel.Level, @kernel.Level]) raise
+pub fn EvarMap::has_given_up(Self) -> Bool
+pub fn EvarMap::has_shelved(Self) -> Bool
+pub fn EvarMap::has_undefined(Self) -> Bool
+pub fn EvarMap::is_aliased_evar(Self, Int32) -> Int32?
+pub fn EvarMap::is_defined(Self, Int32) -> Bool
+pub fn EvarMap::is_empty(Self) -> Bool
+pub fn EvarMap::is_evar(Self, Int32) -> Bool
+pub fn EvarMap::is_flexible_level(Self, @kernel.Level) -> Bool
+pub fn EvarMap::is_obligation_evar(Self, Int32) -> Bool
+pub fn EvarMap::is_relevance_irrelevant(Self, @kernel.Relevance) -> Bool
+pub fn EvarMap::is_rewrite_rule_evar(Self, Int32) -> Bool
+pub fn EvarMap::is_rigid_qvar(Self, @kernel.QVar) -> Bool
+pub fn EvarMap::is_typeclass_evar(Self, Int32) -> Bool
+pub fn EvarMap::is_undefined(Self, Int32) -> Bool
+pub fn EvarMap::loc_of_conv_pb(Self, (@kernel.ConvPb, @kernel.Env, @kernel.Constr, @kernel.Constr)) -> @lib.Loc?
+pub fn EvarMap::make_nonalgebraic_variable(Self, @kernel.Level) -> Self
+pub fn EvarMap::max_undefined_with_candidates(Self) -> Int32?
+pub fn EvarMap::mem(Self, Int32) -> Bool
+pub fn EvarMap::mem_shelf(Self, Int32) -> Bool
+pub fn EvarMap::merge_sort_context_set(Self, loc? : @lib.Loc, sort_rigid? : Bool, sideff? : Bool, src? : ConstraintSource, Rigid, SortContextSet) -> Self raise
+pub fn EvarMap::merge_universe_context_set(Self, loc? : @lib.Loc, sideff? : Bool, Rigid, @kernel.ContextSet) -> Self raise
+pub fn EvarMap::merge_ustate(Self, UState) -> Self raise
+pub fn EvarMap::minimize_universes(Self, poly? : PolyFlags) -> Self raise
+pub fn EvarMap::minimize_universes_no_collapse(Self) -> Self raise
+pub fn EvarMap::new_pure_evar(Self, src? : (@lib.Loc?, EvarKind), filter? : Filter, relevance~ : @kernel.Relevance, abstract_arguments? : @list.List[Abstraction], candidates? : Array[@kernel.Constr], name? : (String, Bool), parent? : Int32, typeclass_candidate? : Bool, rrpat? : Bool, @kernel.NamedContextVal, @kernel.Constr) -> (Self, Int32)
+pub fn EvarMap::new_quality_variable(Self, loc? : @lib.Loc, name? : String) -> (Self, @kernel.QVar) raise
+pub fn EvarMap::new_sort_info(Self, loc? : @lib.Loc, sort_rigid? : Bool, name? : String, Rigid) -> (Self, @kernel.QVar, @kernel.Universe) raise
+pub fn EvarMap::new_sort_variable(Self, loc? : @lib.Loc, sort_rigid? : Bool, name? : String, Rigid) -> (Self, @kernel.Sort) raise
+pub fn EvarMap::new_univ_level_variable(Self, loc? : @lib.Loc, name? : String, Rigid) -> (Self, @kernel.Level) raise
+pub fn EvarMap::new_univ_variable(Self, loc? : @lib.Loc, name? : String, Rigid) -> (Self, @kernel.Universe) raise
+pub fn EvarMap::nf_univ_variables(Self) -> Self raise
+pub fn EvarMap::normalize_universe_instance(Self, @kernel.Instance) -> @kernel.Instance
+pub fn EvarMap::pop_future_goals(Self) -> (FutureGoals, Self)
+pub fn EvarMap::pop_shelf(Self) -> (@list.List[Int32], Self)
+pub fn EvarMap::pr_future_goals_stack(Self) -> @lib.Pp
+pub fn EvarMap::pr_shelf(Self) -> @lib.Pp
+pub fn EvarMap::push_future_goals(Self) -> Self
+pub fn EvarMap::push_shelf(Self) -> Self
+pub fn EvarMap::quality_of_name(Self, String) -> @kernel.QVar?
+pub fn EvarMap::quality_printer(Self) -> QualityPrinter
+pub fn EvarMap::raw_map(Self, (Int32, EvarInfo) -> EvarInfo) -> Self
+pub fn EvarMap::raw_map_undefined(Self, (Int32, EvarInfo) -> EvarInfo) -> Self
+pub fn EvarMap::remove(Self, Int32) -> Self
+pub fn EvarMap::remove_future_goal(Self, Int32) -> Self
+pub fn EvarMap::restrict(Self, Int32, Filter, candidates? : Array[@kernel.Constr], src? : (@lib.Loc?, EvarKind)) -> (Self, Int32)
+pub fn EvarMap::restrict_ustate(Self, @sorted_set.SortedSet[@kernel.Level]) -> Self raise
+pub fn EvarMap::set_above_prop(Self, @kernel.QVar, AboveProp) -> Self raise
+pub fn EvarMap::set_elim_to(Self, @kernel.Quality, @kernel.Quality) -> Self raise
+pub fn EvarMap::set_eq_instances(Self, flex? : Bool, @kernel.Instance, @kernel.Instance) -> Self raise
+pub fn EvarMap::set_eq_level(Self, @kernel.Level, @kernel.Level) -> Self raise
+pub fn EvarMap::set_eq_qualities(Self, @kernel.Quality, @kernel.Quality) -> Self raise
+pub fn EvarMap::set_eq_sort(Self, @kernel.Sort, @kernel.Sort) -> Self raise
+pub fn EvarMap::set_extra_data(Self, Store) -> Self
+pub fn EvarMap::set_leq_level(Self, @kernel.Level, @kernel.Level) -> Self raise
+pub fn EvarMap::set_leq_sort(Self, @kernel.Sort, @kernel.Sort) -> Self raise
+pub fn EvarMap::set_obligation_evar(Self, Int32) -> Self
+pub fn EvarMap::set_side_effects(Self, SideEffects) -> Self
+pub fn EvarMap::set_supply_namespace(Self, String) -> Self
+pub fn EvarMap::set_typeclass_evars(Self, @sorted_set.SortedSet[Int32]) -> Self
+pub fn EvarMap::set_ustate(Self, ignore_namespace? : Bool, UState) -> Self
+pub fn EvarMap::shelf(Self) -> Array[Int32]
+pub fn EvarMap::shelve(Self, Array[Int32]) -> Self
+pub fn EvarMap::sort_context_set(Self) -> SortContextSet
+pub fn EvarMap::sort_printer(Self) -> SortPrinter
+pub fn EvarMap::to_universe_context(Self) -> @kernel.UContext
+pub fn EvarMap::transfer_name(Self, Int32, Int32) -> Self
+pub fn EvarMap::undefined_map(Self) -> @sorted_map.SortedMap[Int32, EvarInfo]
+pub fn EvarMap::univ_entry(Self, poly~ : PolyFlags) -> (UniversesEntry, UniverseBinders)
+pub fn EvarMap::universe_binders(Self) -> UniverseBinders
+pub fn EvarMap::universe_context_set(Self) -> @kernel.ContextSet
+pub fn EvarMap::universe_of_name(Self, String) -> @kernel.Level?
+pub fn EvarMap::universe_subst(Self) -> UnivFlex
+pub fn EvarMap::universes(Self) -> @kernel.UGraph
+pub fn EvarMap::unshelve(Self, Array[Int32]) -> Self
+pub fn EvarMap::update_sigma_univs(Self, @kernel.UGraph) -> Self raise
+pub fn EvarMap::update_source(Self, Int32, (@lib.Loc?, EvarKind)) -> Self
+pub fn EvarMap::ustate(Self) -> UState
+pub fn[A] EvarMap::with_sort_context_set(Self, loc? : @lib.Loc, sort_rigid? : Bool, src? : ConstraintSource, Rigid, (A, SortContextSet)) -> (Self, A) raise
+pub fn[A] EvarMap::with_supply(Self, (Supply) -> (Supply, A) raise?) -> (Self, A) raise?
+
+pub struct EvarNames {
+  // private fields
+}
+pub fn EvarNames::add(Self, String, Int32, parent? : Int32) -> Self
+pub fn EvarNames::add_fresh(Self, String, Int32, parent? : Int32) -> Self
+pub fn EvarNames::empty() -> Self
+pub fn EvarNames::has_name(Self, Int32) -> Bool
+pub fn EvarNames::has_unambiguous_name(Self, Int32) -> Bool
+pub fn EvarNames::name_of(Self, Int32) -> @library.FullPath?
+pub fn EvarNames::remove(Self, Int32) -> Self
+pub fn EvarNames::resolve(Self, @lib.CAst[@library.FullPath]) -> Int32? raise @lib.UserError
+pub fn EvarNames::transfer_name(Self, Int32, Int32) -> Self
+
+pub struct ExpandHandle {
+  // private fields
+}
+pub fn ExpandHandle::liftn(Self, Int32) -> Self
+
+pub struct Filter {
+  // private fields
+}
+pub fn Filter::apply_subfilter(Self, Array[Bool]) -> Self
+pub fn Filter::compose(Self, Self) -> Self
+pub fn Filter::equal(Self, Self) -> Bool
+pub fn Filter::extend_left(Int32, Self) -> Self
+pub fn[A] Filter::filter_array(Self, Array[A]) -> Array[A]
+pub fn[A] Filter::filter_list(Self, @list.List[A]) -> @list.List[A]
+pub fn[A] Filter::filter_slist(Self, @clib.SList[A]) -> @clib.SList[A]
+pub fn Filter::make(Array[Bool]) -> Self
+pub fn[A] Filter::map_along((Bool, A) -> Bool, Self, Array[A]) -> Self
+pub fn Filter::repr(Self) -> Array[Bool]?
+pub fn Filter::restrict_upon(Self, Int32, (Int32) -> Bool) -> Self?
+pub fn Filter::unfold(Self) -> FilterCompact?
+
+#derive(Eq, @debug.Debug)
+pub(all) enum FilterCompact {
+  FEmpty
+  FTCons(Int32, FilterCompact)
+  FFCons(Int32, FilterCompact)
+}
+
+pub struct Fresh {
+  // private fields
+}
+pub fn Fresh::add(Self, String) -> Self
+pub fn Fresh::empty() -> Self
+pub fn Fresh::fresh(Self, String) -> (String, Self)
+pub fn Fresh::max_map(Self) -> @sorted_map.SortedMap[String, Subscript]
+pub fn Fresh::mem(Self, String) -> Bool
+pub fn Fresh::next(Self, String) -> String
+pub fn Fresh::of_list(Array[String]) -> Self
+pub fn Fresh::of_named_context_val(@kernel.NamedContextVal) -> Self
+pub fn Fresh::of_set(@sorted_set.SortedSet[String]) -> Self
+pub fn Fresh::remove(Self, String) -> Self
+pub fn Fresh::union(Self, Self) -> Self
+
+pub struct FutureGoals {
+  // private fields
+}
+pub fn FutureGoals::comb(Self) -> Array[Int32]
+pub fn FutureGoals::filter(Self, (Int32) -> Bool) -> Self
+pub fn FutureGoals::map_filter(Self, (Int32) -> Int32?) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GlobEvarKind {
+  GImplicitArg(@kernel.GlobRef, (Int32, String), Bool)
+  GBinderType(@kernel.Name)
+  GNamedHole(Bool, String)
+  GQuestionMark(QuestionMark)
+  GCasesType
+  GInternalHole
+  GImpossibleCase
+}
+
+pub(all) enum KindOfType {
+  SortType(@kernel.Sort)
+  CastType(@kernel.Constr, @kernel.Constr)
+  ProdType(@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr)
+  LetInType(@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr, @kernel.Constr)
+  AtomicType(@kernel.Constr, Array[@kernel.Constr])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum MatchingVarKind {
+  FirstOrderPatVar(String)
+  SecondOrderPatVar(String)
+}
+
+pub(all) struct MinimExtra {
+  weak_constraints : UPairSet
+  above_prop : @sorted_set.SortedSet[@kernel.Level]
+}
+pub fn MinimExtra::union(Self, Self) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ObligationDefinitionStatus {
+  Define(Bool)
+  Expand
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PContextSet {
+  levels : @sorted_set.SortedSet[@kernel.Level]
+  csts : @kernel.PConstraints
+}
+pub fn PContextSet::add_level(Self, @kernel.Level) -> Self
+pub fn PContextSet::is_empty(Self) -> Bool
+pub fn PContextSet::pr(Self, SortPrinter) -> @lib.Pp
+pub fn PContextSet::union(Self, Self) -> Self
+pub fn PContextSet::univ_constraints(Self) -> @sorted_set.SortedSet[@kernel.UnivConstraint]
+pub fn PContextSet::univ_context_set(Self) -> @kernel.ContextSet
+
+#derive(Eq, @debug.Debug)
+pub struct PolyFlags {
+  univ_poly : Bool
+  collapse_sort_variables : Bool
+  cumulative : Bool
+}
+pub fn PolyFlags::collapse_sort_variables(Self) -> Bool
+pub fn PolyFlags::cumulative(Self) -> Bool
+pub fn PolyFlags::default() -> Self
+pub fn PolyFlags::make(univ_poly~ : Bool, collapse_sort_variables~ : Bool, cumulative~ : Bool) -> Self raise @lib.UserError
+pub fn PolyFlags::of_univ_poly(Bool) -> Self
+pub fn PolyFlags::pr(Self) -> @lib.Pp
+pub fn PolyFlags::univ_poly(Self) -> Bool
+
+pub struct QState {
+  // private fields
+}
+pub fn QState::add(Self, check_fresh~ : Bool, rigid~ : Bool, @kernel.QVar) -> Self raise @kernel.EliminationErrorExn
+pub fn QState::collapse(Self, except? : @sorted_set.SortedSet[@kernel.QVar], only_above_prop~ : Bool) -> Self raise @kernel.EliminationErrorExn
+pub fn QState::elims(Self) -> @kernel.QGraph
+pub fn QState::initial_elims(Self) -> @kernel.QGraph
+pub fn QState::is_above_prop(Self, @kernel.QVar) -> Bool
+pub fn QState::is_rigid(Self, @kernel.QVar) -> Bool
+pub fn QState::merge_constraints(Self, (@kernel.QGraph) -> @kernel.QGraph raise) -> Self raise
+pub fn QState::normalize_elim_constraints(Self, @sorted_set.SortedSet[@kernel.ElimConstraint]) -> @sorted_set.SortedSet[@kernel.ElimConstraint]
+pub fn QState::of_elims(@kernel.QGraph) -> Self
+pub fn QState::pr(Self, QualityPrinter, (@kernel.QVar) -> String?) -> @lib.Pp
+pub fn QState::repr(Self, @kernel.QVar) -> @kernel.Quality
+pub fn QState::set_elims(Self, @kernel.QGraph) -> Self
+pub fn QState::undefined(Self) -> @sorted_set.SortedSet[@kernel.QVar]
+pub fn QState::unify_quality(Self, () -> Self raise, @kernel.ConvPb, @kernel.Quality, @kernel.Quality) -> Self raise
+pub fn QState::union(Self, Self, fail~ : (Self, @kernel.Quality, @kernel.Quality) -> Self raise) -> Self raise
+
+#derive(Eq, @debug.Debug)
+pub(all) enum QualityOrSet {
+  Qual(@kernel.Quality)
+  QSet
+}
+pub fn QualityOrSet::eliminates_to(Self, Self) -> Bool
+pub fn QualityOrSet::is_prop(Self) -> Bool
+pub fn QualityOrSet::is_set(Self) -> Bool
+pub fn QualityOrSet::is_sprop(Self) -> Bool
+pub fn QualityOrSet::is_type(Self) -> Bool
+pub fn QualityOrSet::of_quality(@kernel.Quality) -> Self
+pub fn QualityOrSet::of_sort(@kernel.Sort) -> Self
+pub fn QualityOrSet::pr(Self, QualityPrinter) -> @lib.Pp
+pub fn QualityOrSet::quality(Self) -> @kernel.Quality
+pub fn QualityOrSet::raw_pr(Self) -> @lib.Pp
+pub impl Compare for QualityOrSet
+
+pub(all) struct QualityPrinter {
+  prvar : (@kernel.QVar) -> @lib.Pp
+  prglobal : (@kernel.QGlobal) -> @lib.Pp
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct QuestionMark {
+  qm_obligation : ObligationDefinitionStatus
+  qm_name : @kernel.Name
+  qm_record_field : RecordField?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RecordField {
+  field_idx : Int32
+  recordname : @kernel.Inductive
+}
+
+pub(all) struct RevBinders {
+  qrev : @sorted_map.SortedMap[@kernel.QVar, String]
+  urev : @sorted_map.SortedMap[@kernel.Level, String]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Rigid {
+  UnivRigid
+  UnivFlexible(Bool)
+}
+
+pub struct SideEffects {
+  // private fields
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SortContextSet {
+  qvars : @sorted_set.SortedSet[@kernel.QVar]
+  levels : @sorted_set.SortedSet[@kernel.Level]
+  csts : @kernel.PConstraints
+}
+pub fn SortContextSet::diff(Self, Self) -> Self
+pub fn SortContextSet::is_empty(Self) -> Bool
+pub fn SortContextSet::pr(Self, SortPrinter) -> @lib.Pp
+pub fn SortContextSet::union(Self, Self) -> Self
+
+pub(all) struct SortPrinter {
+  prq : QualityPrinter
+  pru : (@kernel.Level) -> @lib.Pp
+}
+
+pub struct Store {
+  // private fields
+}
+pub fn[A] Store::get(Self, @clib.DynTag[A]) -> A?
+pub fn Store::is_empty(Self) -> Bool
+pub fn Store::merge(Self, Self) -> Self
+pub fn[A] Store::remove(Self, @clib.DynTag[A]) -> Self
+pub fn[A] Store::set(Self, @clib.DynTag[A], A) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SubevarKind {
+  Domain
+  Codomain
+  Body
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Subscript {
+  ss_zero : Int32
+  ss_subs : Int32
+}
+pub fn Subscript::succ(Self) -> Self
+pub impl Compare for Subscript
+
+pub struct Substituend {
+  // private fields
+}
+
+#derive(Eq, @debug.Debug)
+pub struct Supply {
+  level : Int32
+  sort : Int32
+  ns : String
+}
+pub fn Supply::add_levels(Self, @sorted_set.SortedSet[@kernel.Level]) -> Self
+pub fn Supply::add_qvars(Self, @sorted_set.SortedSet[@kernel.QVar]) -> Self
+pub fn Supply::empty() -> Self
+pub fn Supply::fresh_level(Self) -> (Self, @kernel.Level)
+pub fn Supply::fresh_qvar(Self) -> (Self, @kernel.QVar)
+pub fn Supply::get_namespace(Self) -> String
+pub fn Supply::set_namespace(Self, String) -> Self
+pub fn Supply::union(Self, Self) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UInfo {
+  uname : String?
+  uloc : @lib.Loc?
+}
+
+pub struct UPairSet {
+  set : @sorted_set.SortedSet[(@kernel.Level, @kernel.Level)]
+}
+pub fn UPairSet::add(Self, @kernel.Level, @kernel.Level) -> Self
+pub fn UPairSet::elements(Self) -> Array[(@kernel.Level, @kernel.Level)]
+pub fn UPairSet::empty() -> Self
+pub fn UPairSet::filter(Self, ((@kernel.Level, @kernel.Level)) -> Bool) -> Self
+pub fn UPairSet::is_empty(Self) -> Bool
+pub fn UPairSet::union(Self, Self) -> Self
+
+pub struct UState {
+  // private fields
+}
+pub fn UState::add_constraints(Self, src? : ConstraintSource, UnivProblemSet) -> Self raise
+pub fn UState::add_forgotten_univ(Self, @kernel.Level) -> Self raise
+pub fn UState::add_poly_constraints(Self, src? : ConstraintSource, @kernel.PConstraints) -> Self raise
+pub fn UState::add_univ_constraints(Self, @sorted_set.SortedSet[@kernel.UnivConstraint]) -> Self raise
+pub fn UState::check_constraints(Self, UnivProblemSet) -> Bool
+pub fn UState::check_elim_constraints(Self, @sorted_set.SortedSet[@kernel.ElimConstraint]) -> Bool
+pub fn UState::check_eq_quality(Self, @kernel.Quality, @kernel.Quality) -> Bool
+pub fn UState::check_mono_sort_constraints(Self) -> @kernel.ContextSet
+pub fn UState::check_mono_univ_decl(Self, UniverseDecl) -> @kernel.ContextSet raise
+pub fn UState::check_template_univ_decl(Self, template_qvars~ : @sorted_set.SortedSet[@kernel.QVar], UniverseDecl) -> @kernel.ContextSet raise
+pub fn UState::check_uctx_impl(Self, fail~ : (@lib.Pp) -> Unit raise, Self) -> Unit raise
+pub fn UState::check_univ_decl(Self, poly~ : PolyFlags, UniverseDecl) -> (UniversesEntry, UniverseBinders) raise
+pub fn UState::check_univ_decl_rev(Self, UniverseDecl) -> (Self, @kernel.UContext) raise
+pub fn UState::collapse_sort_variables(Self, except? : @sorted_set.SortedSet[@kernel.QVar], only_above_prop~ : Bool) -> Self raise
+pub fn UState::compute_instance_binders(Self, @kernel.Instance) -> @kernel.BoundNames
+pub fn UState::constrain_variables(Self, @sorted_set.SortedSet[@kernel.Level]) -> Self
+pub fn UState::constraints(Self) -> @kernel.PConstraints
+pub fn UState::context(Self) -> @kernel.UContext
+pub fn UState::context_set(Self) -> PContextSet
+pub fn UState::demote_global_univ_entry(Self, UniversesEntry) -> Self raise
+pub fn UState::demote_global_univs(Self, @kernel.ContextSet) -> Self raise
+pub fn UState::elim_graph(Self) -> @kernel.QGraph
+pub fn UState::emit_side_effects(Self, @kernel.PrivateConstants) -> Self raise
+pub fn UState::empty() -> Self
+pub fn UState::fix_undefined_variables(Self) -> Self
+pub fn UState::fresh_instance(Self, Rigid, @kernel.AbstractContext) -> (Self, @kernel.Instance) raise
+pub fn UState::from_auctx(of_template? : Bool, @kernel.Env, @kernel.AbstractContext) -> Self raise
+pub fn UState::from_env(@kernel.Env) -> Self
+pub fn UState::globalize_levels(Self, @sorted_set.SortedSet[@kernel.Level]) -> (Self, @sorted_map.SortedMap[@kernel.Level, @kernel.Level]) raise
+pub fn UState::id_of_level(Self, @kernel.Level) -> String?
+pub fn UState::id_of_qvar(Self, @kernel.QVar) -> String?
+pub fn UState::is_above_prop(Self, @kernel.QVar) -> Bool
+pub fn UState::is_algebraic(Self, @kernel.Level) -> Bool
+pub fn UState::is_empty(Self) -> Bool
+pub fn UState::is_rigid_qvar(Self, @kernel.QVar) -> Bool
+pub fn UState::loc_of_level(Self, @kernel.Level) -> @lib.Loc?
+pub fn UState::make_flexible_nonalgebraic(Self) -> Self
+pub fn UState::make_nonalgebraic_variable(Self, @kernel.Level) -> Self
+pub fn UState::merge(Self, Self) -> Self raise
+pub fn UState::merge_sort_context_set(Self, loc? : @lib.Loc, sort_rigid? : Bool, src? : ConstraintSource, sideff~ : Bool, Rigid, SortContextSet) -> Self raise
+pub fn UState::merge_universe_context_set(Self, loc? : @lib.Loc, sideff~ : Bool, Rigid, @kernel.ContextSet) -> Self raise
+pub fn UState::minimize(Self) -> Self raise
+pub fn UState::name_level(Self, @kernel.Level, String) -> Self
+pub fn UState::new_quality_variable(Self, loc? : @lib.Loc, sort_rigid? : Bool, name? : String) -> (Self, @kernel.QVar) raise
+pub fn UState::new_univ_level_variable(Self, loc? : @lib.Loc, Rigid, String?) -> (Self, @kernel.Level) raise
+pub fn UState::nf_instance(Self, @kernel.Instance) -> @kernel.Instance
+pub fn UState::nf_level(Self, @kernel.Level) -> @kernel.Level
+pub fn UState::nf_quality(Self, @kernel.Quality) -> @kernel.Quality
+pub fn UState::nf_qvar(Self, @kernel.QVar) -> @kernel.Quality
+pub fn UState::nf_relevance(Self, @kernel.Relevance) -> @kernel.Relevance
+pub fn UState::nf_sort(Self, @kernel.Sort) -> @kernel.Sort
+pub fn UState::nf_universe(Self, @kernel.Universe) -> @kernel.Universe
+pub fn UState::nf_universes(Self, @kernel.Constr) -> @kernel.Constr
+pub fn UState::normalize_variables(Self) -> Self raise
+pub fn UState::of_names(UniverseBinders, RevBinders) -> Self raise
+pub fn UState::pr(Self) -> @lib.Pp
+pub fn UState::pr_sort_opt_subst(Self) -> @lib.Pp
+pub fn UState::pr_uctx_level(Self, @kernel.Level) -> @lib.Pp
+pub fn UState::pr_uctx_qglobal(Self, @kernel.QGlobal) -> @lib.Pp
+pub fn UState::pr_uctx_qvar(Self, @kernel.QVar) -> @lib.Pp
+pub fn UState::pr_weak(Self, (@kernel.Level) -> @lib.Pp) -> @lib.Pp
+pub fn UState::qualid_of_level(Self, @kernel.Level) -> @lib.CAst[@library.FullPath]?
+pub fn UState::quality_of_name(Self, String) -> @kernel.QVar?
+pub fn UState::quality_printer(Self) -> QualityPrinter
+pub fn UState::restrict(Self, @sorted_set.SortedSet[@kernel.Level]) -> Self raise
+pub fn UState::restrict_even_binders(Self, @sorted_set.SortedSet[@kernel.Level]) -> Self raise
+pub fn UState::set_above_prop(Self, @kernel.QVar, AboveProp) -> Self raise
+pub fn UState::set_supply_namespace(Self, String) -> Self
+pub fn UState::sort_context_set(Self) -> SortContextSet
+pub fn UState::sort_printer(Self) -> SortPrinter
+pub fn UState::subst(Self) -> UnivFlex
+pub fn UState::supply_namespace(Self) -> String
+pub fn UState::ugraph(Self) -> @kernel.UGraph
+pub fn UState::union(Self, Self) -> Self raise
+pub fn UState::univ_entry(Self, poly~ : PolyFlags) -> (UniversesEntry, UniverseBinders)
+pub fn UState::universe_binders(Self) -> UniverseBinders
+pub fn UState::universe_context_set(Self) -> @kernel.ContextSet
+pub fn UState::universe_of_name(Self, String) -> @kernel.Level?
+pub fn UState::update_sigma_univs(Self, @kernel.UGraph) -> Self raise
+pub fn[A] UState::with_fresh_context(Self, Rigid, (Supply) -> (Supply, (A, SortContextSet))) -> (Self, A) raise
+pub fn[A] UState::with_supply(Self, (Supply) -> (Supply, A) raise?) -> (Self, A) raise?
+
+pub(all) struct UStateNames {
+  binders : UniverseBinders
+  qrev : @sorted_map.SortedMap[@kernel.QVar, UInfo]
+  urev : @sorted_map.SortedMap[@kernel.Level, UInfo]
+}
+
+pub struct UnivFlex {
+  subst : @sorted_map.SortedMap[@kernel.Level, @kernel.Universe?]
+  algs : @sorted_set.SortedSet[@kernel.Level]
+}
+pub fn UnivFlex::add(Self, @kernel.Level, algebraic~ : Bool) -> Self
+pub fn UnivFlex::add_levels(Self, @sorted_set.SortedSet[@kernel.Level], algebraic~ : Bool) -> Self
+pub fn UnivFlex::biased_union(Self, Self) -> Self
+pub fn UnivFlex::constrain_variables(Self, @sorted_set.SortedSet[@kernel.Level], @kernel.ContextSet) -> (@kernel.ContextSet, Self)
+pub fn UnivFlex::define(Self, @kernel.Level, @kernel.Universe) -> Self
+pub fn UnivFlex::domain(Self) -> @sorted_set.SortedSet[@kernel.Level]
+pub fn UnivFlex::empty() -> Self
+pub fn UnivFlex::fix_undefined_variables(Self) -> Self
+pub fn[A] UnivFlex::fold(Self, (@kernel.Level, Bool, A) -> A raise?, A) -> A raise?
+pub fn UnivFlex::global_definitions(Self) -> @sorted_map.SortedMap[@kernel.Level, @kernel.Level]
+pub fn UnivFlex::is_algebraic(Self, @kernel.Level) -> Bool
+pub fn UnivFlex::is_empty(Self) -> Bool
+pub fn UnivFlex::make_all_undefined_nonalgebraic(Self) -> Self
+pub fn UnivFlex::make_nonalgebraic_variable(Self, @kernel.Level) -> Self
+pub fn UnivFlex::mem(Self, @kernel.Level) -> Bool
+pub fn UnivFlex::normalize(Self) -> Self
+pub fn UnivFlex::normalize_univ_variable(Self) -> (@kernel.Level) -> @kernel.Universe?
+pub fn UnivFlex::normalize_univ_variables(Self) -> (Self, @sorted_set.SortedSet[@kernel.Level], (@kernel.Level) -> @kernel.Universe?)
+pub fn UnivFlex::normalize_universe(Self, @kernel.Universe) -> @kernel.Universe
+pub fn UnivFlex::pr(Self, (@kernel.Level) -> @lib.Pp) -> @lib.Pp
+pub fn UnivFlex::remove(Self, @kernel.Level) -> Self
+pub fn UnivFlex::subst_levels(Self, @sorted_map.SortedMap[@kernel.Level, @kernel.Level]) -> Self
+
+#derive(@debug.Debug)
+pub(all) struct UnivLengthMismatch {
+  gref : @kernel.GlobRef
+  actual : (Int32, Int32)
+  expect : (Int32, Int32)
+}
+
+pub(all) struct UnivNameList {
+  qualities : Array[@lib.CAst[@kernel.Name]]
+  ext_ql : Bool
+  univlevels : Array[@lib.CAst[@kernel.Name]]
+  ext_ul : Bool
+}
+
+#derive(@debug.Debug)
+pub(all) enum UnivProblem {
+  QEq(@kernel.Quality, @kernel.Quality)
+  QLeq(@kernel.Quality, @kernel.Quality)
+  QElimTo(@kernel.Quality, @kernel.Quality)
+  ULe(@kernel.Sort, @kernel.Sort)
+  UEq(@kernel.Sort, @kernel.Sort)
+  ULub(@kernel.Level, @kernel.Level)
+  UWeak(@kernel.Level, @kernel.Level)
+}
+pub fn UnivProblem::force(Self) -> Self
+pub fn UnivProblem::is_trivial(Self) -> Bool
+pub fn UnivProblem::pr(Self) -> @lib.Pp
+pub impl Compare for UnivProblem
+pub impl Eq for UnivProblem
+
+pub struct UnivProblemSet {
+  set : @sorted_set.SortedSet[UnivProblem]
+}
+pub fn UnivProblemSet::add(Self, UnivProblem) -> Self
+pub fn UnivProblemSet::elements(Self) -> Array[UnivProblem]
+pub fn UnivProblemSet::empty() -> Self
+pub fn UnivProblemSet::equal(Self, Self) -> Bool
+pub fn[A] UnivProblemSet::fold(Self, (UnivProblem, A) -> A raise?, A) -> A raise?
+pub fn UnivProblemSet::for_all(Self, (UnivProblem) -> Bool raise?) -> Bool raise?
+pub fn UnivProblemSet::force(Self) -> Self
+pub fn UnivProblemSet::is_empty(Self) -> Bool
+pub fn UnivProblemSet::mem(Self, UnivProblem) -> Bool
+pub fn UnivProblemSet::pr(Self) -> @lib.Pp
+pub fn UnivProblemSet::singleton(UnivProblem) -> Self
+pub fn UnivProblemSet::union(Self, Self) -> Self
+
+pub(all) struct UniverseBinders {
+  qbinders : @sorted_map.SortedMap[String, @kernel.QVar]
+  ubinders : @sorted_map.SortedMap[String, @kernel.Level]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UniverseDecl {
+  univdecl_qualities : Array[@kernel.QVar]
+  univdecl_extensible_qualities : Bool
+  univdecl_elim_constraints : @sorted_set.SortedSet[@kernel.ElimConstraint]
+  univdecl_instance : Array[@kernel.Level]
+  univdecl_extensible_instance : Bool
+  univdecl_univ_constraints : @sorted_set.SortedSet[@kernel.UnivConstraint]
+  univdecl_extensible_constraints : Bool
+}
+
+pub(all) enum UniversesEntry {
+  MonomorphicEntry(@kernel.ContextSet, @sorted_map.SortedMap[@kernel.Level, @kernel.Level])
+  PolymorphicEntry(@kernel.UContext)
+}
+
+pub(all) struct Unsafe {
+}
+pub fn Unsafe::to_binder_annot(@kernel.BinderAnnot) -> @kernel.BinderAnnot
+pub fn Unsafe::to_case_invert(@kernel.CaseInvert) -> @kernel.CaseInvert
+pub fn Unsafe::to_constr(@kernel.Constr) -> @kernel.Constr
+pub fn Unsafe::to_constr_array(Array[@kernel.Constr]) -> Array[@kernel.Constr]
+pub fn Unsafe::to_instance(@kernel.Instance) -> @kernel.Instance
+pub fn Unsafe::to_named_context(@list.List[@kernel.NamedDecl]) -> @list.List[@kernel.NamedDecl]
+pub fn Unsafe::to_named_decl(@kernel.NamedDecl) -> @kernel.NamedDecl
+pub fn Unsafe::to_rel_context(@kernel.RelContext) -> @kernel.RelContext
+pub fn Unsafe::to_rel_decl(@kernel.RelDecl) -> @kernel.RelDecl
+pub fn Unsafe::to_relevance(@kernel.Relevance) -> @kernel.Relevance
+pub fn Unsafe::to_sorts(@kernel.Sort) -> @kernel.Sort
+
+pub(all) enum UnsolvabilityExplanation {
+  SeveralInstancesFound(Int32)
+}
+
+pub(all) struct Vars {
+}
+pub fn Vars::closed0(EvarMap, @kernel.Constr) -> Bool
+pub fn Vars::closedn(EvarMap, Int32, @kernel.Constr) -> Bool
+pub fn Vars::exliftn(@kernel.Lift, @kernel.Constr) -> @kernel.Constr
+pub fn Vars::lift(Int32, @kernel.Constr) -> @kernel.Constr
+pub fn Vars::lift_rel_context(Int32, @kernel.RelContext) -> @kernel.RelContext
+pub fn Vars::lift_substituend(Int32, Substituend) -> @kernel.Constr
+pub fn Vars::liftn(Int32, Int32, @kernel.Constr) -> @kernel.Constr
+pub fn Vars::liftn_rel_context(Int32, Int32, @kernel.RelContext) -> @kernel.RelContext
+pub fn Vars::make_substituend(@kernel.Constr) -> Substituend
+pub fn Vars::noccur_between(EvarMap, Int32, Int32, @kernel.Constr) -> Bool
+pub fn Vars::noccurn(EvarMap, Int32, @kernel.Constr) -> Bool
+pub fn Vars::replace_vars(EvarMap, @list.List[(String, @kernel.Constr)], @kernel.Constr) -> @kernel.Constr
+pub fn Vars::smash_rel_context(@kernel.RelContext) -> @kernel.RelContext
+pub fn Vars::subst1(@kernel.Constr, @kernel.Constr) -> @kernel.Constr
+pub fn Vars::subst1_decl(@kernel.Constr, @kernel.RelDecl) -> @kernel.RelDecl
+pub fn Vars::subst_instance_constr(@kernel.Instance, @kernel.Constr) -> @kernel.Constr
+pub fn Vars::subst_instance_context(@kernel.Instance, @kernel.RelContext) -> @kernel.RelContext
+pub fn Vars::subst_instance_relevance(@kernel.Instance, @kernel.Relevance) -> @kernel.Relevance
+pub fn Vars::subst_of_rel_context_instance(@kernel.RelContext, Array[@kernel.Constr]) -> Array[@kernel.Constr]
+pub fn Vars::subst_univs_level_constr(@kernel.SortLevelSubst, @kernel.Constr) -> @kernel.Constr
+pub fn Vars::subst_var(EvarMap, String, @kernel.Constr) -> @kernel.Constr
+pub fn Vars::subst_vars(EvarMap, Array[String], @kernel.Constr) -> @kernel.Constr
+pub fn Vars::substl(Array[@kernel.Constr], @kernel.Constr) -> @kernel.Constr
+pub fn Vars::substl_decl(Array[@kernel.Constr], @kernel.RelDecl) -> @kernel.RelDecl
+pub fn Vars::substl_rel_context(Array[@kernel.Constr], @kernel.RelContext) -> @kernel.RelContext
+pub fn Vars::substn_vars(EvarMap, Int32, Array[String], @kernel.Constr) -> @kernel.Constr
+pub fn Vars::substnl(Array[@kernel.Constr], Int32, @kernel.Constr) -> @kernel.Constr
+pub fn Vars::substnl_decl(Array[@kernel.Constr], Int32, @kernel.RelDecl) -> @kernel.RelDecl
+pub fn Vars::substnl_rel_context(Array[@kernel.Constr], Int32, @kernel.RelContext) -> @kernel.RelContext
+
+// Type aliases
+pub using @kernel {type Constr as EConstr}
+
+pub type EExistential = (Int32, @clib.SList[@kernel.Constr])
+
+pub type ENamedContext = @list.List[@kernel.NamedDecl]
+
+pub using @kernel {type RelContext as ERelContext}
+
+pub using @kernel {type Constr as ETypes}
+
+pub type EvarConstraint = (@kernel.ConvPb, @kernel.Env, @kernel.Constr, @kernel.Constr)
+
+pub type NamedUniversesEntry = (UniversesEntry, UniverseBinders)
+
+pub type QualitySubstFn = (@kernel.QVar) -> @kernel.Quality
+
+pub using @clib {type DynTag as StoreField}
+
+pub type UniverseLevelSubstFn = (@kernel.Level) -> @kernel.Level
+
+pub type UniverseSubstFn = (@kernel.Level) -> @kernel.Universe?
+
+// Traits

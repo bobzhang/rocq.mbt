@@ -1,0 +1,403 @@
+// Kernel-side helpers needed by the engine (src/engine): small operations of
+// the OCaml Univ / Sorts / UVars / QGraph APIs that the kernel itself did not
+// need. They live in a separate file so that the kernel port proper stays a
+// faithful image of kernel/*.ml.
+
+///|
+/// Univ.UGlobal.make
+pub fn UGlobal::make(library : DirPath, process : String, uid : Int32) -> UGlobal {
+  { uid, library, process }
+}
+
+///|
+/// Univ.Level.make: a global level.
+pub fn Level::make(g : UGlobal) -> Level {
+  LGlobal(g)
+}
+
+///|
+/// Univ.Level.var
+pub fn Level::make_var(i : Int32) -> Level {
+  LVar(i)
+}
+
+///|
+/// Univ.Level.make_unif: a unification level named [n] in namespace [name].
+pub fn Level::make_unif(name : String, n : Int32) -> Level {
+  LUnif(name, n)
+}
+
+///|
+/// Univ.Level.is_unif
+pub fn Level::is_unif(self : Level) -> Bool {
+  self is LUnif(_, _)
+}
+
+///|
+/// Univ.Level.unif_repr
+pub fn Level::unif_repr(self : Level) -> (String, Int32)? {
+  match self {
+    LUnif(s, n) => Some((s, n))
+    _ => None
+  }
+}
+
+///|
+/// Univ.Level.name: the global name of a global level.
+pub fn Level::name(self : Level) -> UGlobal? {
+  match self {
+    LGlobal(g) => Some(g)
+    _ => None
+  }
+}
+
+///|
+/// Univ.Level.raw_pr
+pub fn Level::raw_pr(self : Level) -> @lib.Pp {
+  @lib.str(self.to_string())
+}
+
+///|
+/// Univ.Universe.repr
+pub fn Universe::repr(self : Universe) -> Array[(Level, Int32)] {
+  self.exprs
+}
+
+///|
+/// Univ.Universe.is_levels: no increments.
+pub fn Universe::is_levels(self : Universe) -> Bool {
+  self.exprs.iter().all(e => e.1 == 0)
+}
+
+///|
+/// Univ.Universe.exists
+pub fn Universe::exists(
+  self : Universe,
+  f : ((Level, Int32)) -> Bool raise?,
+) -> Bool raise? {
+  for e in self.exprs {
+    if f(e) {
+      return true
+    }
+  }
+  false
+}
+
+///|
+/// Univ.Universe.for_all
+pub fn Universe::for_all(
+  self : Universe,
+  f : ((Level, Int32)) -> Bool raise?,
+) -> Bool raise? {
+  for e in self.exprs {
+    if !f(e) {
+      return false
+    }
+  }
+  true
+}
+
+///|
+/// Univ.Universe.raw_pr
+pub fn Universe::raw_pr(self : Universe) -> @lib.Pp {
+  @lib.str(self.to_string())
+}
+
+///|
+/// Univ.univ_level_mem: is [u] an expression [u+0] of [v]?
+pub fn univ_level_mem(u : Level, v : Universe) -> Bool {
+  v.exprs.iter().any(e => e.1 == 0 && e.0 == u)
+}
+
+///|
+/// Univ.univ_level_rem: remove the expression [u+0] from [v], returning [min]
+/// if [v] is exactly [u].
+pub fn univ_level_rem(u : Level, v : Universe, min : Universe) -> Universe {
+  match v.level() {
+    Some(u2) => if u == u2 { min } else { v }
+    None => { exprs: v.exprs.filter(e => !(e.1 == 0 && e.0 == u)) }
+  }
+}
+
+///|
+/// Sorts.QVar.make_unif
+pub fn QVar::make_unif(name : String, n : Int32) -> QVar {
+  QUnif(name, n)
+}
+
+///|
+/// Sorts.QVar.make_var
+pub fn QVar::make_var(i : Int32) -> QVar {
+  QV(i)
+}
+
+///|
+/// Sorts.QVar.is_unif
+pub fn QVar::is_unif(self : QVar) -> Bool {
+  self is QUnif(_, _)
+}
+
+///|
+/// Sorts.QVar.raw_pr
+pub fn QVar::raw_pr(self : QVar) -> @lib.Pp {
+  @lib.str(self.to_string())
+}
+
+///|
+/// Sorts.Quality.raw_pr
+pub fn Quality::raw_pr(self : Quality) -> @lib.Pp {
+  @lib.str(self.to_string())
+}
+
+///|
+/// Sorts.Quality.is_qconst
+pub fn Quality::is_qconst(self : Quality) -> Bool {
+  self is QConstant(_)
+}
+
+///|
+/// Sorts.Quality.is_qglobal
+pub fn Quality::is_qglobal(self : Quality) -> Bool {
+  self is QGlobal(_)
+}
+
+///|
+/// Sorts.debug_print
+pub fn Sort::debug_print(self : Sort) -> @lib.Pp {
+  @lib.str(self.to_string())
+}
+
+///|
+/// UVars.Instance.levels: the qualities and levels of an instance.
+pub fn Instance::levels(
+  self : Instance,
+) -> (@sorted_set.SortedSet[Quality], @sorted_set.SortedSet[Level]) {
+  let mut qs = @sorted_set.SortedSet::empty()
+  for q in self.quals {
+    qs = qs.insert(q)
+  }
+  let mut us = @sorted_set.SortedSet::empty()
+  for u in self.univs {
+    us = us.insert(u)
+  }
+  (qs, us)
+}
+
+///|
+/// UVars.Instance.subst_fn
+pub fn Instance::subst_fn(
+  self : Instance,
+  fq : (QVar) -> Quality,
+  fl : (Level) -> Level,
+) -> Instance {
+  let mut changed = false
+  let quals = self.quals.map(q => {
+    let q2 = q.subst(fq)
+    if q2 != q {
+      changed = true
+    }
+    q2
+  })
+  let univs = self.univs.map(l => {
+    let l2 = fl(l)
+    if l2 != l {
+      changed = true
+    }
+    l2
+  })
+  if changed {
+    { quals, univs }
+  } else {
+    self
+  }
+}
+
+///|
+/// UVars.UContext.make
+pub fn UContext::make(
+  names : BoundNames,
+  instance : Instance,
+  constraints : PConstraints,
+) -> UContext {
+  { names, instance, constraints }
+}
+
+///|
+/// UVars.UContext.sort_levels
+pub fn ucontext_sort_levels(a : Array[Level]) -> Array[Level] {
+  let a = a.copy()
+  a.sort()
+  a
+}
+
+///|
+/// UVars.UContext.sort_qualities
+pub fn ucontext_sort_qualities(a : Array[Quality]) -> Array[Quality] {
+  let a = a.copy()
+  a.sort()
+  a
+}
+
+///|
+/// UVars.UContext.of_context_set
+pub fn UContext::of_context_set(
+  f : (Instance) -> BoundNames,
+  qctx : @sorted_set.SortedSet[QVar],
+  qcst : @sorted_set.SortedSet[ElimConstraint],
+  levels : @sorted_set.SortedSet[Level],
+  lcst : @sorted_set.SortedSet[UnivConstraint],
+) -> UContext {
+  let quals = ucontext_sort_qualities(qctx.to_array().map(q => QVar(q)))
+  let univs = ucontext_sort_levels(levels.to_array())
+  let inst : Instance = { quals, univs }
+  { names: f(inst), instance: inst, constraints: { elims: qcst, univs: lcst } }
+}
+
+///|
+/// PConstraints.make
+pub fn PConstraints::make(
+  elims : @sorted_set.SortedSet[ElimConstraint],
+  univs : @sorted_set.SortedSet[UnivConstraint],
+) -> PConstraints {
+  { elims, univs }
+}
+
+///|
+/// PConstraints.of_qualities
+pub fn PConstraints::of_qualities(
+  elims : @sorted_set.SortedSet[ElimConstraint],
+) -> PConstraints {
+  { elims, univs: @sorted_set.SortedSet::empty() }
+}
+
+///|
+/// PConstraints.add_quality
+pub fn PConstraints::add_quality(
+  self : PConstraints,
+  c : ElimConstraint,
+) -> PConstraints {
+  { ..self, elims: self.elims.insert(c) }
+}
+
+///|
+/// UnivConstraints.pr
+pub fn pr_univ_constraints(
+  prl : (Level) -> @lib.Pp,
+  csts : @sorted_set.SortedSet[UnivConstraint],
+) -> @lib.Pp {
+  let mut pp = @lib.mt()
+  for c in csts {
+    pp = pp +
+      @lib.hov(
+        0,
+        prl(c.left) +
+        @lib.str(" " + c.kind.to_string() + " ") +
+        prl(c.right),
+      ) +
+      @lib.fnl()
+  }
+  pp
+}
+
+///|
+/// ElimConstraints.pr
+pub fn pr_elim_constraints(
+  prq : (Quality) -> @lib.Pp,
+  csts : @sorted_set.SortedSet[ElimConstraint],
+) -> @lib.Pp {
+  let mut pp = @lib.mt()
+  for c in csts {
+    pp = pp + @lib.hov(0, prq(c.left) + @lib.str(" -> ") + prq(c.right)) + @lib.fnl()
+  }
+  pp
+}
+
+///|
+/// QGraph.qvar_domain
+pub fn QGraph::qvar_domain(self : QGraph) -> @sorted_set.SortedSet[QVar] {
+  let mut s = @sorted_set.SortedSet::empty()
+  for q in self.domain() {
+    match q {
+      QVar(v) => s = s.insert(v)
+      _ => ()
+    }
+  }
+  s
+}
+
+///|
+/// QGraph.ignore_constraints
+pub fn QGraph::ignores_constraints(self : QGraph) -> Bool {
+  self.ignore_constraints
+}
+
+///|
+/// QGraph.enforce_eliminates_to
+pub fn QGraph::enforce_eliminates_to(
+  self : QGraph,
+  q1 : Quality,
+  q2 : Quality,
+) -> QGraph raise EliminationErrorExn {
+  self.enforce_constraint({ left: q1, right: q2 })
+}
+
+///|
+/// QGraph.add_quality, ignoring already declared qualities (the OCaml
+/// [try add_quality q g with AlreadyDeclared -> g] idiom).
+pub fn QGraph::add_quality_lenient(
+  self : QGraph,
+  q : Quality,
+) -> QGraph raise EliminationErrorExn {
+  if self.mem(q) {
+    self
+  } else {
+    self.add_quality(q)
+  }
+}
+
+///|
+/// QGraph.pr_qualities
+pub fn QGraph::pr_qualities(
+  self : QGraph,
+  prq : (Quality) -> @lib.Pp,
+) -> @lib.Pp {
+  let mut pp = @lib.mt()
+  for e in self.graph.edges_list() {
+    let (a, strict, b) = e
+    pp = pp +
+      prq(a) +
+      @lib.str(if strict { " < " } else { " -> " }) +
+      prq(b) +
+      @lib.fnl()
+  }
+  pp
+}
+
+///|
+/// Build a [sort_level_subst] (a pair of maps in OCaml).
+pub fn SortLevelSubst::make(
+  quals : @sorted_map.SortedMap[QVar, Quality],
+  levels : @sorted_map.SortedMap[Level, Level],
+) -> SortLevelSubst {
+  { quals, levels }
+}
+
+///|
+/// A level substitution (UVars.universe_level_subst) as a [SortLevelSubst].
+pub fn SortLevelSubst::of_levels(
+  levels : @sorted_map.SortedMap[Level, Level],
+) -> SortLevelSubst {
+  { quals: @sorted_map.SortedMap::empty(), levels }
+}
+
+///|
+/// Build a [UGraph.UniverseInconsistency] error (the suberror is read-only
+/// outside the kernel package).
+pub fn make_universe_inconsistency(
+  kind : ConstraintKind,
+  l : Sort,
+  r : Sort,
+  explain : UnivExplanation?,
+) -> UniverseInconsistency {
+  UniverseInconsistency(kind, l, r, explain)
+}

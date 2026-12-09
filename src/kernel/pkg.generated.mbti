@@ -8,6 +8,7 @@ import {
   "moonbitlang/core/immut/sorted_map",
   "moonbitlang/core/immut/sorted_set",
   "moonbitlang/core/list",
+  "moonbitlang/core/ref",
 }
 
 // Values
@@ -23,7 +24,11 @@ pub fn abstract_mind_lc(Env, Int32, Int32, KerName, Array[(RelContext, Constr)])
 
 pub fn abstract_universes(UContext) -> (Instance, AbstractContext)
 
+pub fn add_constant(String, ConstantEntry, SafeEnvironment, typing_flags? : TypingFlags) -> (KerName, SafeEnvironment) raise
+
 pub fn add_delta_resolver(DeltaResolver, DeltaResolver) -> DeltaResolver
+
+pub fn add_include(ModuleAlgExpr, Bool, Int32?, SafeEnvironment) -> (DeltaResolver, SafeEnvironment) raise
 
 pub fn add_inline_body_delta_resolver(KerName, UnivAbstracted[Constr], DeltaResolver) -> DeltaResolver
 
@@ -33,6 +38,10 @@ pub fn add_linked_module(ModPath, GenericModuleBody, Env) -> Env raise RewriteRu
 
 pub fn add_mbid(MBId, ModPath, DeltaResolver, Substitution) -> Substitution
 
+pub fn add_mind(String, MutualInductiveEntry, SafeEnvironment, typing_flags? : TypingFlags) -> ((KerName, NotPrimRecordReason?), SafeEnvironment) raise
+
+pub fn add_modtype(String, (Array[(MBId, ModuleAlgExpr, Int32?)], ModuleAlgExpr), Int32?, SafeEnvironment) -> (ModPath, SafeEnvironment) raise
+
 pub fn add_module(ModPath, GenericModuleBody, Env) -> Env raise RewriteRulesNotAllowed
 
 pub fn add_module_parameter(MBId, GenericModuleBody, Env) -> Env raise RewriteRulesNotAllowed
@@ -41,11 +50,17 @@ pub fn add_mp(ModPath, ModPath, DeltaResolver, Substitution) -> Substitution
 
 pub fn add_mp_delta_resolver(ModPath, ModPath, DeltaResolver) -> DeltaResolver
 
+pub fn add_private_constant(String, ContextSet, SideEffectDeclaration, SafeEnvironment) -> ((KerName, PrivateConstants), SafeEnvironment) raise
+
 pub fn add_retroknowledge(Env, RetroAction) -> Env raise IncompatibleDeclarations
+
+pub fn add_rewrite_rules(String, RewriteRulesBody, SafeEnvironment) -> SafeEnvironment raise
 
 pub fn add_structure(ModPath, Array[(String, StructureFieldBody)], DeltaResolver, Env) -> Env raise RewriteRulesNotAllowed
 
 pub let all_quality_constants : Array[Quality]
+
+pub let allow_delayed_constants : @ref.Ref[Bool]
 
 pub fn[B] allowed_elimination_gen(QGraph, (Quality) -> Quality, AllowEliminationActions[B], (MutualInductiveBody, OneInductiveBody), Instance, Sort) -> B
 
@@ -91,13 +106,19 @@ pub fn check_fix(Env, Fixpoint, evars? : EvarHandler) -> Unit raise TypeError
 
 pub fn check_fix_pre_sorts(Env, Fixpoint, evars? : EvarHandler) -> Array[(Sort, Sort)]? raise TypeError
 
+pub fn check_flags_for_library(CompiledLibrary, SafeEnvironment) -> SafeEnvironment
+
 pub fn check_inductive(Env, sec_univs~ : Instance?, KerName, MutualInductiveEntry) -> (MutualInductiveBody, NotPrimRecordReason?) raise
 
 pub fn check_inductive_alias(Env, user~ : KerName, canonical~ : KerName, MutualInductiveBody) -> Unit raise
 
+pub fn check_opaque(admit~ : Bool, SafeEnvironment, Int32, ((Constr, ContextSet), PrivateConstants)) -> OpaqueCertificate raise
+
 pub fn check_polymorphic_universes(Env, AbstractContext, AbstractContext) -> Bool raise
 
 pub fn check_positivity(chkpos~ : Bool, KerName, Array[(String, Array[String])], Env, RelContext, RecursivityKind, Array[(Int32, Array[Constr])]) -> (Int32, Array[Rtree[Recarg]]) raise
+
+pub fn check_register_ind(Inductive, PrimInd, (MutualInductiveBody, OneInductiveBody)) -> Unit raise
 
 pub fn check_relevance(Env, Relevance, Relevance) -> Bool
 
@@ -137,6 +158,8 @@ pub fn compose_lam(@list.List[(BinderAnnot, Constr)], Constr) -> Constr
 
 pub fn compute_projections(Inductive, nparamargs~ : Int32, nf_lc~ : Array[(RelContext, Constr)], consnrealdecls~ : Array[Int32]) -> (Array[String], Array[Relevance], Array[Constr])
 
+pub fn concat_private(PrivateConstants, PrivateConstants) -> PrivateConstants
+
 pub fn constant_has_body(ConstantBody) -> Bool
 
 pub fn constant_is_polymorphic(ConstantBody) -> Bool
@@ -144,6 +167,8 @@ pub fn constant_is_polymorphic(ConstantBody) -> Bool
 pub fn constant_of_delta_kn(DeltaResolver, KerName) -> KerName
 
 pub fn constant_polymorphic_context(ConstantBody) -> AbstractContext
+
+pub fn constants_of_private(PrivateConstants) -> @list.List[KerName]
 
 pub fn constrained_type_of_constructor(Constructor, Instance, (MutualInductiveBody, OneInductiveBody)) -> (Constr, PConstraints)
 
@@ -173,6 +198,12 @@ pub fn create_infos(ReductionMode, univs? : UGraph, evars? : EvarHandler, Reds, 
 
 pub fn create_tab() -> ClosTab
 
+pub fn current_dirpath(SafeEnvironment) -> DirPath
+
+pub fn current_modpath(SafeEnvironment) -> ModPath
+
+pub fn debug_print_private_constants(PrivateConstants) -> @lib.Pp
+
 pub fn debug_string_of_delta(DeltaResolver) -> String
 
 pub fn debug_string_of_subst(Substitution) -> String
@@ -197,6 +228,10 @@ pub fn default_conv_leq(Env, Constr, Constr) -> Bool
 
 pub fn default_evar_handler(Env) -> EvarHandler
 
+pub fn delta_of_senv(SafeEnvironment) -> DeltaResolver
+
+pub fn deps_of_library(CompiledLibrary) -> Array[(DirPath, VoDigest)]
+
 pub fn dest_arity(Constr) -> (RelContext, Sort)?
 
 pub fn dest_recarg(Rtree[Recarg]) -> Recarg raise RtreeError
@@ -206,6 +241,10 @@ pub fn dest_subterms(Rtree[Recarg]) -> Array[Array[Rtree[Recarg]]] raise RtreeEr
 pub fn[Ty, A] destr_functor(Functorize[Ty, A]) -> (MBId, Ty, Functorize[Ty, A]) raise ModuleTypingError
 
 pub fn[Ty, A] destr_nofunctor(ModPath, Functorize[Ty, A]) -> A raise ModuleTypingError
+
+pub fn digest_match(actual~ : VoDigest, required~ : VoDigest) -> Bool
+
+pub fn dirpath_of_library(CompiledLibrary) -> DirPath
 
 pub fn discharge_proj_repr(CookingInfo, ProjRepr) -> ProjRepr
 
@@ -231,11 +270,15 @@ pub let empty_cooking_info : CookingInfo
 
 pub fn empty_delta_resolver(ModPath) -> DeltaResolver
 
+pub fn empty_environment() -> SafeEnvironment
+
 pub let empty_instance : Instance
 
 pub let empty_named_context_val : NamedContextVal
 
 pub let empty_pconstraints : PConstraints
+
+pub fn empty_private_constants() -> PrivateConstants
 
 pub let empty_rel_context : RelContext
 
@@ -249,6 +292,10 @@ pub let empty_subst : Substitution
 
 pub let empty_ucontext : UContext
 
+pub fn end_modtype(String, SafeEnvironment) -> ((ModPath, Array[MBId]), SafeEnvironment) raise
+
+pub fn end_module(String, (ModuleAlgExpr, Int32?)?, SafeEnvironment) -> ((ModPath, Array[MBId], DeltaResolver), SafeEnvironment) raise
+
 pub fn enforce_eq_instances(Instance, Instance, (@sorted_set.SortedSet[(Quality, Quality)], @sorted_set.SortedSet[UnivConstraint])) -> (@sorted_set.SortedSet[(Quality, Quality)], @sorted_set.SortedSet[UnivConstraint])
 
 pub fn enforce_eq_level(Level, Level, @sorted_set.SortedSet[UnivConstraint]) -> @sorted_set.SortedSet[UnivConstraint]
@@ -258,6 +305,10 @@ pub fn enforce_eq_variance_instances(Array[Variance], Instance, Instance, (@sort
 pub fn enforce_leq_level(Level, Level, @sorted_set.SortedSet[UnivConstraint]) -> @sorted_set.SortedSet[UnivConstraint]
 
 pub fn enforce_leq_variance_instances(Array[Variance], Instance, Instance, (@sorted_set.SortedSet[(Quality, Quality)], @sorted_set.SortedSet[UnivConstraint])) -> (@sorted_set.SortedSet[(Quality, Quality)], @sorted_set.SortedSet[UnivConstraint])
+
+pub fn env_of_safe_env(SafeEnvironment) -> Env
+
+pub fn env_of_senv(SafeEnvironment) -> Env
 
 pub fn eq_constr(Constr, Constr) -> Bool
 
@@ -327,6 +378,8 @@ pub fn esubst_of_context(@list.List[Constr?], USubs, USubs) -> (Int32, USubs)
 
 pub fn eta_expand_stack(ClosInfos, BinderAnnot, @list.List[StackMember]) -> @list.List[StackMember]
 
+pub fn exists_objlabel(String, SafeEnvironment) -> Bool
+
 pub fn exliftn(Lift, Constr) -> Constr
 
 pub fn expand_arity(MutualInductiveBody, OneInductiveBody, Inductive, Instance, Array[Constr], Array[BinderAnnot]) -> RelContext
@@ -340,6 +393,8 @@ pub fn expand_case_specif(MutualInductiveBody, CaseInfo, Instance, Array[Constr]
 pub fn[A] expand_rel(Int32, Subs[A]) -> Result[(Int32, A), (Int32, Int32?)]
 
 pub fn explain_universe_inconsistency(UniverseInconsistency, pru? : (Level) -> @lib.Pp) -> @lib.Pp
+
+pub fn export_private_constants(PrivateConstants, SafeEnvironment) -> (Array[(KerName, ExportedOpaque?)], SafeEnvironment) raise
 
 pub let fBETA : RedKind
 
@@ -355,6 +410,8 @@ pub let fZETA : RedKind
 
 pub fn fapp_stack(FConstr, @list.List[StackMember]) -> FConstr
 
+pub fn fill_opaque(OpaqueCertificate, SafeEnvironment) -> SafeEnvironment raise
+
 pub fn finalize_module((UGraph, UniverseCompare[UGraph, Unit]), Env, ModPath, (Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver), ((Array[(MBId, ModuleAlgExpr, Int32?)], ModuleAlgExpr), Int32?)?) -> (GenericModuleBody, UGraph) raise
 
 pub fn find_coinductive(Env, Constr, evars? : EvarHandler) -> ((Inductive, Instance), Array[Constr])?
@@ -362,6 +419,8 @@ pub fn find_coinductive(Env, Constr, evars? : EvarHandler) -> ((Inductive, Insta
 pub fn find_inductive(Env, Constr, evars? : EvarHandler) -> ((Inductive, Instance), Array[Constr])?
 
 pub fn find_rectype(Env, Constr, evars? : EvarHandler) -> ((Inductive, Instance), Array[Constr])?
+
+pub fn flatten_env(SafeEnvironment) -> (ModPath, @list.List[(String, StructureFieldBody)]) raise
 
 pub fn float64_abs(Double) -> Double
 
@@ -527,6 +586,8 @@ pub fn injectu(Constr, Instance) -> FConstr
 
 pub fn inline_delta_resolver(Env, Int32?, ModPath, GenericModuleBody, DeltaResolver) -> DeltaResolver raise ModuleTypingError
 
+pub fn inline_private_constants(Env, ((Constr, ContextSet), PrivateConstants)) -> (Constr, ContextSet)
+
 pub fn instance_of_cooking_cache(CookingCache) -> Array[Constr]
 
 pub fn instance_of_cooking_info(CookingInfo) -> Array[Constr]
@@ -549,9 +610,17 @@ pub fn is_allowed_fixpoint((Quality, Quality) -> Bool, Sort, Sort) -> Bool
 
 pub fn is_arity(Constr) -> Bool
 
+pub fn is_curmod_library(SafeEnvironment) -> Bool
+
+pub fn is_empty_private_constants(PrivateConstants) -> Bool
+
 pub fn is_empty_subst(Substitution) -> Bool
 
+pub fn is_filled_opaque(Int32, SafeEnvironment) -> Bool
+
 pub fn[Ty, A] is_functor(Functorize[Ty, A]) -> Bool
+
+pub fn is_joined_environment(SafeEnvironment) -> Bool
 
 pub fn is_lift_id(Lift) -> Bool
 
@@ -590,6 +659,8 @@ pub fn kn_of_delta(DeltaResolver, KerName) -> KerName
 pub fn kni(ClosInfos, ClosTab, FConstr, @list.List[StackMember]) -> (FConstr, @list.List[StackMember])
 
 pub fn knit(ClosInfos, ClosTab, USubs, Constr, @list.List[StackMember]) -> (FConstr, @list.List[StackMember])
+
+pub fn length_private(PrivateConstants) -> Int32
 
 pub fn leq_constr_univs(UGraph, Constr, Constr) -> Bool
 
@@ -631,6 +702,8 @@ pub fn make_module_body(Functorize[GenericModuleBody, Array[(String, StructureFi
 
 pub fn make_module_type(Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver) -> GenericModuleBody
 
+pub fn make_universe_inconsistency(ConstraintKind, Sort, Sort, UnivExplanation?) -> UniverseInconsistency
+
 pub fn[A] map_branches_with_binders((A) -> A raise?, (A, Constr) -> Constr raise?, A, Array[CaseBranch]) -> Array[CaseBranch] raise?
 
 pub fn map_constr((Constr) -> Constr, Constr) -> Constr
@@ -646,6 +719,8 @@ pub fn[A] map_return_with_binders((A) -> A raise?, (A, Constr) -> Constr raise?,
 pub fn[A] map_with_binders((A) -> A raise?, (A, Constr) -> Constr raise?, A, Constr) -> Constr raise?
 
 pub fn max_template_quality(Quality, Quality) -> Quality
+
+pub fn merge_elim_constraints(@sorted_set.SortedSet[ElimConstraint], SafeEnvironment) -> SafeEnvironment raise
 
 pub fn mind_ntypes(MutualInductiveBody) -> Int32
 
@@ -703,6 +778,12 @@ pub fn modops_subst_structure(Substitution, ModPath, Array[(String, StructureFie
 
 pub fn module_body_of_type(GenericModuleBody) -> GenericModuleBody
 
+pub fn module_is_modtype(SafeEnvironment) -> Array[Bool]
+
+pub fn module_num_parameters(SafeEnvironment) -> Array[Int32]
+
+pub fn module_of_library(CompiledLibrary) -> GenericModuleBody
+
 pub fn module_type_of_module(GenericModuleBody) -> GenericModuleBody
 
 pub fn mp_bound(MBId) -> ModPath
@@ -716,6 +797,8 @@ pub fn mp_is_alias(DeltaResolver, ModPath) -> Bool
 pub fn mp_of_delta(DeltaResolver, ModPath) -> ModPath
 
 pub fn names_info(CookingInfo) -> @sorted_set.SortedSet[String]
+
+pub fn new_global_sort(SafeEnvironment) -> (QGlobal, SafeEnvironment) raise
 
 pub fn nf_relevance(Env, Relevance) -> Relevance
 
@@ -737,6 +820,8 @@ pub fn on_judgment_type((Constr) -> Constr, Judgment) -> Judgment
 
 pub fn on_judgment_value((Constr) -> Constr, Judgment) -> Judgment
 
+pub fn opaque_handle_of_constant(KerName, SafeEnvironment) -> Int32?
+
 pub fn[A] open_section(custom~ : A, Section[A]?) -> Section[A]
 
 pub fn oracle_compare(Oracle, Evaluable?, Evaluable?) -> OracleOrder
@@ -746,6 +831,12 @@ pub let oracle_default : OracleLevel
 pub let oracle_empty : Oracle
 
 pub let parray_max_length : Int64
+
+pub fn pop_private(PrivateConstants, Int32) -> (PrivateConstants, PrivateConstants)
+
+pub fn pr_elim_constraints((Quality) -> @lib.Pp, @sorted_set.SortedSet[ElimConstraint]) -> @lib.Pp
+
+pub fn pr_univ_constraints((Level) -> @lib.Pp, @sorted_set.SortedSet[UnivConstraint]) -> @lib.Pp
 
 pub fn pr_universes((Level) -> @lib.Pp, @sorted_map.SortedMap[Level, @lib.AcyclicGraphNode[Level]]) -> @lib.Pp
 
@@ -783,6 +874,16 @@ pub fn pstring_to_string(Bytes) -> Bytes
 
 pub fn pstring_unsafe_of_string(Bytes) -> Bytes
 
+pub fn push_context_set(strict~ : Bool, ContextSet, SafeEnvironment) -> SafeEnvironment raise
+
+pub fn push_named_assum((String, Constr), SafeEnvironment) -> SafeEnvironment raise
+
+pub fn push_named_def((String, SectionDefEntry), SafeEnvironment) -> SafeEnvironment raise
+
+pub fn push_private_constants(Env, PrivateConstants) -> Env raise
+
+pub fn push_section_context(UContext, SafeEnvironment) -> SafeEnvironment raise
+
 pub let qprop : Quality
 
 pub let qsprop : Quality
@@ -817,6 +918,10 @@ pub fn[E] red_prim(NativeEntries[E], Env, CPrimitive, Instance, Array[E]) -> E?
 
 pub let red_zeta : Reds
 
+pub fn register_inductive(Inductive, PrimInd, SafeEnvironment) -> SafeEnvironment raise
+
+pub fn register_inline(KerName, SafeEnvironment) -> SafeEnvironment raise
+
 pub fn rel_context_of_cooking_cache(CookingCache) -> RelContext
 
 pub fn relevance_of_constant(Env, KerName, Instance) -> Relevance
@@ -845,21 +950,75 @@ pub fn replace_module_body(Array[(String, StructureFieldBody)], DeltaResolver, G
 
 pub fn replace_mp_in_kn(ModPath, ModPath, KerName) -> KerName
 
+pub fn repr_certificate(OpaqueCertificate) -> (Constr, DelayedUniverses, Bool)
+
+pub fn repr_exported_opaque(ExportedOpaque) -> (Int32, (Constr, DelayedUniverses))
+
 pub fn retroknowledge_add(Retroknowledge, RetroAction) -> Retroknowledge raise IncompatibleDeclarations
 
 pub let retroknowledge_empty : Retroknowledge
 
+pub fn retroknowledge_of_library(CompiledLibrary) -> @list.List[RetroAction]
+
+pub fn safe_add_module(String, ModuleEntry, Int32?, SafeEnvironment) -> ((ModPath, DeltaResolver), SafeEnvironment) raise
+
+pub fn safe_add_module_parameter(MBId, ModuleAlgExpr, Int32?, SafeEnvironment) -> (GenericModuleBody, SafeEnvironment) raise
+
+pub fn safe_add_retroknowledge(RetroAction, SafeEnvironment) -> SafeEnvironment raise
+
+pub fn safe_close_section(SafeEnvironment) -> SafeEnvironment raise
+
+pub fn safe_export(SafeEnvironment, DirPath, output_native_objects? : Bool) -> (ModPath, CompiledLibrary)
+
 pub fn safe_flags(Oracle) -> TypingFlags
+
+pub fn safe_import(CompiledLibrary, VoDigest, SafeEnvironment) -> (ModPath, SafeEnvironment) raise
+
+pub fn safe_open_section(SafeEnvironment) -> SafeEnvironment
 
 pub fn same_flags(TypingFlags, TypingFlags) -> Bool
 
+pub fn sections_are_opened(SafeEnvironment) -> Bool
+
+pub fn sections_of_safe_env(SafeEnvironment) -> Section[SectionData]?
+
+pub fn set_VM(Bool, SafeEnvironment) -> SafeEnvironment raise
+
 pub fn set_algebraic_type(GenericModuleBody, ModuleExpression) -> GenericModuleBody
+
+pub fn set_allow_sprop(Bool, SafeEnvironment) -> SafeEnvironment
+
+pub fn set_check_guarded(Bool, SafeEnvironment) -> SafeEnvironment raise
+
+pub fn set_check_positive(Bool, SafeEnvironment) -> SafeEnvironment raise
+
+pub fn set_check_universes(Bool, SafeEnvironment) -> SafeEnvironment raise
 
 pub fn set_conv((ClosInfos, ClosTab, FConstr, FConstr) -> Bool) -> Unit
 
 pub fn set_implementation(ModuleImplementation, GenericModuleBody) -> GenericModuleBody
 
+pub fn set_impredicative_set(Bool, SafeEnvironment) -> SafeEnvironment raise
+
+pub fn set_indices_matter(Bool, SafeEnvironment) -> SafeEnvironment raise
+
+pub fn set_native_compiler(Bool, SafeEnvironment) -> SafeEnvironment raise
+
+pub fn set_oracle(Oracle, SafeEnvironment) -> SafeEnvironment
+
+pub fn set_rewrite_rules_allowed(Bool, SafeEnvironment) -> SafeEnvironment
+
+pub fn set_share_reduction(Bool, SafeEnvironment) -> SafeEnvironment raise
+
 pub fn set_signature(Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], GenericModuleBody) -> GenericModuleBody
+
+pub fn set_strategy(Evaluable, OracleLevel, SafeEnvironment) -> SafeEnvironment
+
+pub fn set_typing_flags(TypingFlags, SafeEnvironment) -> SafeEnvironment raise
+
+pub fn set_unfold_dep_heuristic(Bool, SafeEnvironment) -> SafeEnvironment raise
+
+pub fn set_unfold_height_heuristic(Bool, SafeEnvironment) -> SafeEnvironment raise
 
 pub fn should_invert_case(Env, Relevance, CaseInfo) -> Bool
 
@@ -873,6 +1032,12 @@ pub fn sort_of_product(Env, Sort, Sort) -> Sort
 
 pub fn stack_args_size(@list.List[StackMember]) -> Int32
 
+pub fn start_library(DirPath, SafeEnvironment) -> (ModPath, SafeEnvironment)
+
+pub fn start_modtype(String, SafeEnvironment) -> (ModPath, SafeEnvironment) raise
+
+pub fn start_module(String, SafeEnvironment) -> (ModPath, SafeEnvironment) raise
+
 pub fn strengthen(GenericModuleBody, ModPath) -> GenericModuleBody
 
 pub fn strengthen_and_subst_module_body(ModPath, GenericModuleBody, ModPath, Bool) -> GenericModuleBody
@@ -881,7 +1046,11 @@ pub fn strengthen_module_body(src~ : ModPath, Functorize[GenericModuleBody, Arra
 
 pub fn strengthen_module_type(Array[(String, StructureFieldBody)], DeltaResolver, GenericModuleBody) -> GenericModuleBody
 
+pub fn stricter_flags(TypingFlags, TypingFlags) -> Bool
+
 pub fn strip_outer_cast(Constr) -> Constr
+
+pub fn structure_body_of_safe_env(SafeEnvironment) -> @list.List[(String, StructureFieldBody)]
 
 pub fn[A] subs_cons(A, Subs[A]) -> Subs[A]
 
@@ -1107,6 +1276,12 @@ pub fn type_of_variable(Env, String) -> Constr raise TypeError
 
 pub fn typecheck_inductive(Env, sec_univs~ : Instance?, MutualInductiveEntry) -> TypecheckedInductive raise
 
+pub fn typing(SafeEnvironment, Constr) -> SafeJudgment raise
+
+pub fn ucontext_sort_levels(Array[Level]) -> Array[Level]
+
+pub fn ucontext_sort_qualities(Array[Quality]) -> Array[Quality]
+
 pub fn uint63_a_sr(Int64, Int64) -> Int64
 
 pub fn uint63_add(Int64, Int64) -> Int64
@@ -1203,9 +1378,17 @@ pub fn unfold_ref_with_args(ClosInfos, ClosTab, TableKey, @list.List[StackMember
 
 pub fn univ_instantiate_constr(Instance, UnivAbstracted[Constr]) -> Constr
 
+pub fn univ_level_mem(Level, Universe) -> Bool
+
+pub fn univ_level_rem(Level, Universe, Universe) -> Universe
+
 pub fn universe_context_of_cooking_info(CookingInfo) -> AbstractContext
 
 pub fn universes_context(Universes) -> AbstractContext
+
+pub fn universes_of_private(PrivateConstants) -> ContextSet
+
+pub fn univs_of_library(CompiledLibrary) -> ((@sorted_set.SortedSet[QGlobal], @sorted_set.SortedSet[ElimConstraint]), ContextSet)
 
 pub fn upcast_delta_resolver(ModPath, DeltaResolver) -> DeltaResolver
 
@@ -1521,6 +1704,9 @@ pub(all) struct CoFixpoint {
   decl : RecDecl
 }
 
+#derive(@debug.Debug)
+type CompiledLibrary
+
 pub(all) enum ConstEvaluationResult {
   NoBody
   IsOpaque
@@ -1808,6 +1994,7 @@ pub fn Env::projection_repr_constant(Self, ProjRepr) -> KerName
 pub fn Env::projection_repr_label(Self, ProjRepr) -> String
 pub fn Env::push_context(Self, UContext, strict? : Bool) -> Self raise
 pub fn Env::push_context_set(Self, @sorted_set.SortedSet[Level], @sorted_set.SortedSet[UnivConstraint], strict? : Bool) -> Self raise UniverseInconsistency
+pub fn Env::push_context_set_declared(Self, ContextSet, strict? : Bool) -> Self raise
 pub fn Env::push_named(Self, VarStatus, NamedDecl) -> Self
 pub fn Env::push_named_context(Self, @list.List[(VarStatus, NamedDecl)]) -> Self
 pub fn Env::push_qualities(Self, @sorted_set.SortedSet[Quality]) -> Self raise
@@ -1884,6 +2071,8 @@ pub(all) struct ExpandedCase {
   scrutinee : Constr
   branches : Array[Constr]
 }
+
+type ExportedOpaque
 
 pub(all) struct FConstr {
   mut mark : RedState
@@ -2080,6 +2269,8 @@ pub fn Instance::abstract_instance(Int32, Int32) -> Self
 pub fn Instance::append(Self, Self) -> Self
 pub fn Instance::is_empty(Self) -> Bool
 pub fn Instance::length(Self) -> (Int32, Int32)
+pub fn Instance::levels(Self) -> (@sorted_set.SortedSet[Quality], @sorted_set.SortedSet[Level])
+pub fn Instance::subst_fn(Self, (QVar) -> Quality, (Level) -> Level) -> Self
 pub fn Instance::to_string(Self) -> String
 
 #derive(Eq, @debug.Debug)
@@ -2116,7 +2307,14 @@ pub(all) enum Level {
 }
 pub fn Level::is_set(Self) -> Bool
 pub fn Level::is_small(Self) -> Bool
+pub fn Level::is_unif(Self) -> Bool
+pub fn Level::make(UGlobal) -> Self
+pub fn Level::make_unif(String, Int32) -> Self
+pub fn Level::make_var(Int32) -> Self
+pub fn Level::name(Self) -> UGlobal?
+pub fn Level::raw_pr(Self) -> @lib.Pp
 pub fn Level::to_string(Self) -> String
+pub fn Level::unif_repr(Self) -> (String, Int32)?
 pub fn Level::var_index(Self) -> Int32?
 
 #derive(Eq, @debug.Debug)
@@ -2349,6 +2547,8 @@ pub(all) enum OpOrType {
 pub fn OpOrType::to_string(Self) -> String
 pub fn OpOrType::univs(Self) -> AbstractContext
 
+type OpaqueCertificate
+
 #derive(Eq, @debug.Debug)
 pub(all) struct OpaqueEntry[A] {
   opaque_entry_body : A
@@ -2408,8 +2608,11 @@ pub(all) struct PConstraints {
   elims : @sorted_set.SortedSet[ElimConstraint]
   univs : @sorted_set.SortedSet[UnivConstraint]
 }
+pub fn PConstraints::add_quality(Self, ElimConstraint) -> Self
 pub fn PConstraints::add_univ(Self, UnivConstraint) -> Self
 pub fn PConstraints::is_empty(Self) -> Bool
+pub fn PConstraints::make(@sorted_set.SortedSet[ElimConstraint], @sorted_set.SortedSet[UnivConstraint]) -> Self
+pub fn PConstraints::of_qualities(@sorted_set.SortedSet[ElimConstraint]) -> Self
 pub fn PConstraints::of_univs(@sorted_set.SortedSet[UnivConstraint]) -> Self
 pub fn PConstraints::union(Self, Self) -> Self
 
@@ -2457,6 +2660,11 @@ pub(all) enum PatternElimination {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct PermanentFlags {
+  rewrite_rules_allowed : Bool
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) enum Pred[A] {
   Finite(@sorted_set.SortedSet[A])
   Cofinite(@sorted_set.SortedSet[A])
@@ -2493,6 +2701,8 @@ pub(all) struct PrimitiveEntry {
   prim_entry_type : (Constr, UniversesEntry)?
   prim_entry_content : OpOrType
 }
+
+type PrivateConstants
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) struct ProjRepr {
@@ -2536,6 +2746,7 @@ pub struct QGraph {
   ignore_constraints : Bool
 }
 pub fn QGraph::add_quality(Self, Quality) -> Self raise EliminationErrorExn
+pub fn QGraph::add_quality_lenient(Self, Quality) -> Self raise EliminationErrorExn
 pub fn QGraph::add_rigid_path(Self, Quality, Quality) -> Self raise EliminationErrorExn
 pub fn QGraph::check_constraint(Self, ElimConstraint) -> Bool
 pub fn QGraph::check_constraints(Self, @sorted_set.SortedSet[ElimConstraint]) -> Bool
@@ -2544,9 +2755,13 @@ pub fn QGraph::domain(Self) -> @sorted_set.SortedSet[Quality]
 pub fn QGraph::eliminates_to(Self, Quality, Quality) -> Bool
 pub fn QGraph::eliminates_to_prop(Self, Quality) -> Bool
 pub fn QGraph::enforce_constraint(Self, ElimConstraint) -> Self raise EliminationErrorExn
+pub fn QGraph::enforce_eliminates_to(Self, Quality, Quality) -> Self raise EliminationErrorExn
+pub fn QGraph::ignores_constraints(Self) -> Bool
 pub fn QGraph::initial() -> Self
 pub fn QGraph::mem(Self, Quality) -> Bool
 pub fn QGraph::merge_constraints(Self, @sorted_set.SortedSet[ElimConstraint]) -> Self raise EliminationErrorExn
+pub fn QGraph::pr_qualities(Self, (Quality) -> @lib.Pp) -> @lib.Pp
+pub fn QGraph::qvar_domain(Self) -> @sorted_set.SortedSet[QVar]
 pub fn QGraph::set_ignore_constraints(Self, Bool) -> Self
 pub fn QGraph::sort_eliminates_to(Self, Sort, Sort) -> Bool
 pub fn QGraph::update_rigids(Self, Self) -> Self
@@ -2557,6 +2772,10 @@ pub(all) enum QVar {
   QSecvar(Int32)
   QUnif(String, Int32)
 }
+pub fn QVar::is_unif(Self) -> Bool
+pub fn QVar::make_unif(String, Int32) -> Self
+pub fn QVar::make_var(Int32) -> Self
+pub fn QVar::raw_pr(Self) -> @lib.Pp
 pub fn QVar::to_string(Self) -> String
 pub fn QVar::var_index(Self) -> Int32?
 
@@ -2567,6 +2786,9 @@ pub(all) enum Quality {
   QGlobal(QGlobal)
 }
 pub fn Quality::is_impredicative(Self) -> Bool
+pub fn Quality::is_qconst(Self) -> Bool
+pub fn Quality::is_qglobal(Self) -> Bool
+pub fn Quality::raw_pr(Self) -> @lib.Pp
 pub fn Quality::subst(Self, (QVar) -> Self) -> Self
 pub fn Quality::to_string(Self) -> String
 
@@ -2734,6 +2956,14 @@ pub fn[A] Rtree::mk_node(A, Array[Array[Self[A]]]) -> Self[A]
 pub fn[A] Rtree::mk_rec(Array[Self[A]]) -> Array[Self[A]] raise RtreeError
 pub fn[A] Rtree::mk_rec_calls(Int32) -> Array[Self[A]]
 
+type SafeEnvironment
+
+pub struct SafeJudgment {
+  jdg_env : SafeEnvironment
+  jdg_val : Constr
+  jdg_type : Constr
+}
+
 pub struct Section[A] {
   prev : Section[A]?
   entries : @list.List[SectionEntry]
@@ -2762,6 +2992,8 @@ pub fn[A] Section::qvar_count(Self[A]) -> Int32
 pub fn[A] Section::segment_of_constant(Self[A], KerName) -> CookingInfo
 pub fn[A] Section::segment_of_inductive(Self[A], KerName) -> CookingInfo
 
+type SectionData
+
 #derive(Eq, @debug.Debug)
 pub(all) struct SectionDefEntry {
   secdef_body : Constr
@@ -2771,6 +3003,12 @@ pub(all) struct SectionDefEntry {
 pub(all) enum SectionEntry {
   SecDefinition(KerName)
   SecInductive(KerName)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SideEffectDeclaration {
+  DefinitionEff(DefinitionEntry)
+  OpaqueEff(OpaqueEntry[Constr])
 }
 
 pub(all) enum SignatureMismatchError {
@@ -2812,6 +3050,7 @@ pub(all) enum Sort {
   GSort(QGlobal, Universe)
   VSort(QVar, Universe)
 }
+pub fn Sort::debug_print(Self) -> @lib.Pp
 pub fn Sort::family(Self) -> SortFamily
 pub fn Sort::is_prop(Self) -> Bool
 pub fn Sort::is_set(Self) -> Bool
@@ -2841,6 +3080,8 @@ pub struct SortLevelSubst {
   levels : @sorted_map.SortedMap[Level, Level]
 }
 pub fn SortLevelSubst::is_empty(Self) -> Bool
+pub fn SortLevelSubst::make(@sorted_map.SortedMap[QVar, Quality], @sorted_map.SortedMap[Level, Level]) -> Self
+pub fn SortLevelSubst::of_levels(@sorted_map.SortedMap[Level, Level]) -> Self
 
 #derive(Eq, @debug.Debug)
 pub(all) enum SortPattern {
@@ -3051,6 +3292,8 @@ pub(all) struct UContext {
   constraints : PConstraints
 }
 pub fn UContext::is_empty(Self) -> Bool
+pub fn UContext::make(BoundNames, Instance, PConstraints) -> Self
+pub fn UContext::of_context_set((Instance) -> BoundNames, @sorted_set.SortedSet[QVar], @sorted_set.SortedSet[ElimConstraint], @sorted_set.SortedSet[Level], @sorted_set.SortedSet[UnivConstraint]) -> Self
 pub fn UContext::size(Self) -> (Int32, Int32)
 pub fn UContext::union(Self, Self) -> Self
 
@@ -3060,6 +3303,7 @@ pub(all) struct UGlobal {
   library : DirPath
   process : String
 }
+pub fn UGlobal::make(DirPath, String, Int32) -> Self
 pub fn UGlobal::to_string(Self) -> String
 
 pub struct UGraph {
@@ -3132,6 +3376,9 @@ pub(all) enum UnivExplanation {
 pub(all) struct Universe {
   exprs : Array[(Level, Int32)]
 }
+pub fn Universe::exists(Self, ((Level, Int32)) -> Bool raise?) -> Bool raise?
+pub fn Universe::for_all(Self, ((Level, Int32)) -> Bool raise?) -> Bool raise?
+pub fn Universe::is_levels(Self) -> Bool
 pub fn Universe::is_small(Self) -> Bool
 pub fn Universe::is_type0(Self) -> Bool
 pub fn Universe::level(Self) -> Level?
@@ -3140,6 +3387,8 @@ pub fn Universe::make(Level) -> Self
 pub fn Universe::maken(Level, Int32) -> Self
 pub fn Universe::map_levels(Self, (Level) -> Level) -> Self
 pub fn Universe::of_exprs(Array[(Level, Int32)]) -> Self
+pub fn Universe::raw_pr(Self) -> @lib.Pp
+pub fn Universe::repr(Self) -> Array[(Level, Int32)]
 pub fn Universe::sup(Self, Self) -> Self
 pub fn Universe::super_(Self) -> Self
 pub fn Universe::to_string(Self) -> String
@@ -3178,6 +3427,11 @@ pub fn Variance::check_subtype(Self, Self) -> Bool
 pub fn Variance::sup(Self, Self) -> Self
 
 #derive(Eq, @debug.Debug)
+pub(all) enum VoDigest {
+  Dvo_or_vi(String)
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) enum WhenModBody {
   ModBodyVal(ModuleImplementation)
   ModTypeNul
@@ -3204,9 +3458,15 @@ pub type EvarRepack = (Int32, Array[Constr]) -> Constr
 
 pub type ExpandInfo = EntryMap[AbstrInstInfo]
 
+pub type ExportedPrivateConstant = (KerName, ExportedOpaque?)
+
 pub type Id = String
 
+pub type LibraryInfo = (DirPath, VoDigest)
+
 pub type MindSpecif = (MutualInductiveBody, OneInductiveBody)
+
+pub type ModuleParameters = @list.List[(MBId, GenericModuleBody)]
 
 pub type ModuleParamsEntry = Array[(MBId, ModuleAlgExpr, Int32?)]
 
@@ -3216,6 +3476,8 @@ pub type ModuleTypeEntry = (Array[(MBId, ModuleAlgExpr, Int32?)], ModuleAlgExpr)
 
 pub type NamedContext = @list.List[NamedDecl]
 
+pub type OpaqueHandle = Int32
+
 pub type ParamUnivs = Array[(Sort) -> TemplateUniv raise TypeError]
 
 pub type ProofOutput[A] = ((Constr, ContextSet), A)
@@ -3223,6 +3485,8 @@ pub type ProofOutput[A] = ((Constr, ContextSet), A)
 pub type QPairSet = @sorted_set.SortedSet[(Quality, Quality)]
 
 pub type QualityEq = (Quality, Quality) -> Bool
+
+pub type RevStruct = @list.List[(String, StructureFieldBody)]
 
 pub type Stack = @list.List[StackMember]
 
