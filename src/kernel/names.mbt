@@ -40,10 +40,43 @@ pub fn DirPath::to_string(self : DirPath) -> String {
 }
 
 ///|
-/// Names.ModPath.t restricted to file and dotted module paths.
+/// Names.MBId.t: identifiers of bound modules (functor parameters). The
+/// [uid] makes each generated identifier unique; [dp] is the library in
+/// which it was generated.
+#derive(Eq, Compare, Hash, Debug)
+pub(all) struct MBId {
+  uid : Int
+  id : String
+  dp : DirPath
+}
+
+///|
+let mbid_gen : Ref[Int] = { val: 0, }
+
+///|
+/// Names.MBId.make: a fresh bound module identifier.
+pub fn MBId::make(dp : DirPath, id : String) -> MBId {
+  mbid_gen.val += 1
+  { uid: mbid_gen.val, id, dp, }
+}
+
+///|
+pub fn MBId::to_string(self : MBId) -> String {
+  self.dp.to_string() + "." + self.id
+}
+
+///|
+/// Names.MBId.debug_to_string
+pub fn MBId::debug_to_string(self : MBId) -> String {
+  "<" + self.dp.to_string() + "#" + self.id + "#" + self.uid.to_string() + ">"
+}
+
+///|
+/// Names.ModPath.t
 #derive(Eq, Compare, Hash, Debug)
 pub(all) enum ModPath {
   MPfile(DirPath)
+  MPbound(MBId)
   MPdot(ModPath, String)
 }
 
@@ -51,6 +84,7 @@ pub(all) enum ModPath {
 pub fn ModPath::to_string(self : ModPath) -> String {
   match self {
     MPfile(dp) => dp.to_string()
+    MPbound(uid) => uid.to_string()
     MPdot(mp, l) => mp.to_string() + "." + l
   }
 }

@@ -3,6 +3,7 @@ package "bobzhang/rocq/src/kernel"
 
 import {
   "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/lib",
   "moonbitlang/core/debug",
   "moonbitlang/core/immut/sorted_map",
   "moonbitlang/core/immut/sorted_set",
@@ -10,15 +11,57 @@ import {
 }
 
 // Values
+pub fn abstract_as_body(CookingCache, Constr) -> Constr
+
+pub fn abstract_as_sort(CookingCache, Sort) -> Sort
+
+pub fn abstract_as_type(CookingCache, Constr) -> Constr
+
+pub fn abstract_constructor_type_relatively_to_inductive_types_context(Int32, KerName, Constr) -> Constr
+
+pub fn abstract_mind_lc(Env, Int32, Int32, KerName, Array[(RelContext, Constr)]) -> Array[Constr]
+
 pub fn abstract_universes(UContext) -> (Instance, AbstractContext)
+
+pub fn add_delta_resolver(DeltaResolver, DeltaResolver) -> DeltaResolver
+
+pub fn add_inline_body_delta_resolver(KerName, UnivAbstracted[Constr], DeltaResolver) -> DeltaResolver
+
+pub fn add_kn_delta_resolver(KerName, KerName, DeltaResolver) -> DeltaResolver
+
+pub fn add_linked_module(ModPath, GenericModuleBody, Env) -> Env raise RewriteRulesNotAllowed
+
+pub fn add_mbid(MBId, ModPath, DeltaResolver, Substitution) -> Substitution
+
+pub fn add_module(ModPath, GenericModuleBody, Env) -> Env raise RewriteRulesNotAllowed
+
+pub fn add_module_parameter(MBId, GenericModuleBody, Env) -> Env raise RewriteRulesNotAllowed
+
+pub fn add_mp(ModPath, ModPath, DeltaResolver, Substitution) -> Substitution
+
+pub fn add_mp_delta_resolver(ModPath, ModPath, DeltaResolver) -> DeltaResolver
 
 pub fn add_retroknowledge(Env, RetroAction) -> Env raise IncompatibleDeclarations
 
+pub fn add_structure(ModPath, Array[(String, StructureFieldBody)], DeltaResolver, Env) -> Env raise RewriteRulesNotAllowed
+
 pub let all_quality_constants : Array[Quality]
+
+pub fn[B] allowed_elimination_gen(QGraph, (Quality) -> Quality, AllowEliminationActions[B], (MutualInductiveBody, OneInductiveBody), Instance, Sort) -> B
+
+pub fn annotate_module_expression(ModuleExpression, Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]]) -> Functorize[GenericModuleBody, ModuleAlgExpr]
+
+pub fn annotate_struct_body(Array[(String, StructureFieldBody)], Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]]) -> Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]]
 
 pub fn anon_relevant() -> BinderAnnot
 
 pub fn append_stack(Array[FConstr], @list.List[StackMember]) -> @list.List[StackMember]
+
+pub fn apply_to_hyp(NamedContextVal, String, (@list.List[NamedDecl], VarStatus, NamedDecl, @list.List[NamedDecl]) -> (VarStatus, NamedDecl)) -> NamedContextVal raise HypNotFound
+
+pub fn arities_of_constructors(Inductive, Instance, (MutualInductiveBody, OneInductiveBody)) -> Array[Constr]
+
+pub fn assumption_of_judgment(Env, Judgment) -> Relevance raise TypeError
 
 pub fn beta_app(Constr, Constr) -> Constr
 
@@ -26,9 +69,49 @@ pub fn beta_appvect(Constr, Array[Constr]) -> Constr
 
 pub fn betazeta_appvect(Int32, Constr, Array[Constr]) -> Constr
 
+pub fn body_of_prim_const(CPrimConst) -> Constr
+
+pub fn build_branches_type(Inductive, Instance, (MutualInductiveBody, OneInductiveBody), Array[Constr], Constr) -> Array[Constr]
+
+pub fn check_assumption(Env, BinderAnnot, Constr, Constr) -> Unit raise TypeError
+
+pub fn check_case_info(Env, Inductive, Instance, CaseInfo) -> Unit raise TypeError
+
+pub fn check_cast(Env, Judgment, CastKind, TypeJudgment) -> Unit raise TypeError
+
+pub fn check_cofix(Env, CoFixpoint, evars? : EvarHandler) -> Unit raise TypeError
+
+pub fn check_constant_alias(Env, user~ : KerName, canonical~ : KerName, ConstantBody) -> Unit raise
+
+pub fn check_context(Env, RelContext) -> (Env, RelContext) raise
+
+pub fn[A] check_delayed(admit~ : Bool, (Env, Constr, A) -> (Constr, ContextSet, Int32) raise, TypingContext, ((Constr, ContextSet), A)) -> (Constr, DelayedUniverses) raise
+
+pub fn check_fix(Env, Fixpoint, evars? : EvarHandler) -> Unit raise TypeError
+
+pub fn check_fix_pre_sorts(Env, Fixpoint, evars? : EvarHandler) -> Array[(Sort, Sort)]? raise TypeError
+
+pub fn check_inductive_alias(Env, user~ : KerName, canonical~ : KerName, MutualInductiveBody) -> Unit raise
+
+pub fn check_polymorphic_universes(Env, AbstractContext, AbstractContext) -> Bool raise
+
+pub fn check_relevance(Env, Relevance, Relevance) -> Bool
+
+pub fn check_subtypes((UGraph, UniverseCompare[UGraph, Unit]), Env, ModPath, ModPath, GenericModuleBody) -> UGraph raise
+
+pub fn check_type(Env, Constr, Constr) -> Sort raise TypeError
+
+pub fn check_wellformed_universes(Env, Constr) -> Unit raise TypeError
+
 pub let checked_universes : UniverseCompare[UGraph, Unit]
 
 pub fn checked_universes_gen((Quality, Quality) -> Bool) -> UniverseCompare[UGraph, Unit]
+
+pub fn clean_bounded_mod_expr(Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]]) -> Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]]
+
+pub fn clean_structure(@sorted_set.SortedSet[MBId], Array[(String, StructureFieldBody)]) -> Array[(String, StructureFieldBody)]
+
+pub fn[A] close_section(Section[A]) -> (Section[A]?, @list.List[SectionEntry], ContextSet, A)
 
 pub fn closed0(Constr) -> Bool
 
@@ -50,13 +133,29 @@ pub fn constant_has_body(ConstantBody) -> Bool
 
 pub fn constant_is_polymorphic(ConstantBody) -> Bool
 
+pub fn constant_of_delta_kn(DeltaResolver, KerName) -> KerName
+
 pub fn constant_polymorphic_context(ConstantBody) -> AbstractContext
 
+pub fn constrained_type_of_constructor(Constructor, Instance, (MutualInductiveBody, OneInductiveBody)) -> (Constr, PConstraints)
+
+pub fn constrained_type_of_inductive((MutualInductiveBody, OneInductiveBody), Instance) -> (Constr, PConstraints)
+
 pub fn constructor_cumulativity_arguments(MutualInductiveBody, Int32, Int32) -> Int32
+
+pub fn contract_case(Env, ExpandedCase) -> (CaseInfo, Instance, Array[Constr], CaseReturn, CaseInvert, Constr, Array[CaseBranch])
 
 pub fn conv(Env, Constr, Constr) -> Bool
 
 pub fn conv_leq(Env, Constr, Constr) -> Bool
+
+pub fn cook_constant(Env, CookingInfo, ConstantBody) -> ConstantBody
+
+pub fn cook_inductive(CookingInfo, MutualInductiveBody) -> MutualInductiveBody
+
+pub fn cook_rel_context(CookingInfo, RelContext) -> RelContext
+
+pub fn create_cache(CookingInfo) -> CookingCache
 
 pub fn create_clos_infos(univs? : UGraph, evars? : EvarHandler, Reds, Env) -> ClosInfos
 
@@ -65,6 +164,14 @@ pub fn create_conv_infos(univs? : UGraph, evars? : EvarHandler, Reds, Env) -> Cl
 pub fn create_infos(ReductionMode, univs? : UGraph, evars? : EvarHandler, Reds, Env) -> ClosInfos
 
 pub fn create_tab() -> ClosTab
+
+pub fn debug_string_of_delta(DeltaResolver) -> String
+
+pub fn debug_string_of_subst(Substitution) -> String
+
+pub fn declareops_subst_rel_context(Substitution, RelContext) -> RelContext
+
+pub fn declareops_subst_rel_declaration(Substitution, RelDecl) -> RelDecl
 
 pub fn decompose_app(Constr) -> (Constr, Array[Constr])
 
@@ -88,6 +195,14 @@ pub fn dest_recarg(Rtree[Recarg]) -> Recarg raise RtreeError
 
 pub fn dest_subterms(Rtree[Recarg]) -> Array[Array[Rtree[Recarg]]] raise RtreeError
 
+pub fn[Ty, A] destr_functor(Functorize[Ty, A]) -> (MBId, Ty, Functorize[Ty, A]) raise ModuleTypingError
+
+pub fn[Ty, A] destr_nofunctor(ModPath, Functorize[Ty, A]) -> A raise ModuleTypingError
+
+pub fn discharge_proj_repr(CookingInfo, ProjRepr) -> ProjRepr
+
+pub let dummy_module_name : String
+
 pub let el_id : Lift
 
 pub fn el_lift(Lift) -> Lift
@@ -102,6 +217,12 @@ pub let empty_abstract_context : AbstractContext
 
 pub let empty_bound_names : BoundNames
 
+pub let empty_context_set : ContextSet
+
+pub let empty_cooking_info : CookingInfo
+
+pub fn empty_delta_resolver(ModPath) -> DeltaResolver
+
 pub let empty_instance : Instance
 
 pub let empty_named_context_val : NamedContextVal
@@ -115,6 +236,8 @@ pub let empty_rel_context_val : RelContextVal
 pub let empty_sort_subst : SortLevelSubst
 
 pub let empty_stack : @list.List[StackMember]
+
+pub let empty_subst : Substitution
 
 pub let empty_ucontext : UContext
 
@@ -136,9 +259,13 @@ pub fn eq_existential((Constr, Constr) -> Bool raise?, (Int32, @clib.SList[Const
 
 pub fn eq_lift(Lift, Lift) -> Bool
 
+pub fn eq_named_context_val(NamedContextVal, NamedContextVal) -> Bool
+
 pub fn eq_recarg(Recarg, Recarg) -> Bool
 
 pub fn eq_sizes((Int32, Int32), (Int32, Int32)) -> Bool
+
+pub fn[A] error_abstract_module_expected(String) -> A raise ModuleTypingError
 
 pub fn error_actual_type(Env, Judgment, Constr) -> Unit raise TypeError
 
@@ -152,17 +279,41 @@ pub fn error_cant_apply_bad_type(Env, (Int32, Constr, Constr), Judgment, Array[J
 
 pub fn error_cant_apply_not_functional(Env, Judgment, Array[Judgment]) -> Unit raise TypeError
 
+pub fn[A] error_existing_label(String) -> A raise ModuleTypingError
+
 pub fn error_ill_formed_rec_body(Env, GuardError, Array[BinderAnnot], Int32, Env, Array[Judgment]) -> Unit raise TypeError
 
 pub fn error_ill_typed_rec_body(Env, Int32, Array[BinderAnnot], Array[Judgment], Array[Constr]) -> Unit raise TypeError
+
+pub fn[A] error_include_restricted_functor(ModPath) -> A raise ModuleTypingError
+
+pub fn[A] error_incompatible_modtypes(GenericModuleBody, GenericModuleBody) -> A raise ModuleTypingError
+
+pub fn[A] error_incorrect_with_constraint(String, WithConstraintError) -> A raise ModuleTypingError
+
+pub fn[A] error_is_a_functor(ModPath) -> A raise ModuleTypingError
+
+pub fn[A] error_no_such_label(String, ModPath) -> A raise ModuleTypingError
+
+pub fn[A] error_no_such_label_sub(String, String) -> A raise ModuleTypingError
+
+pub fn[A] error_not_a_constant(String) -> A raise ModuleTypingError
+
+pub fn[A] error_not_a_functor() -> A raise ModuleTypingError
+
+pub fn[A] error_not_a_module_label(String) -> A raise ModuleTypingError
 
 pub fn error_not_allowed_sprop(Env) -> Unit raise TypeError
 
 pub fn error_not_type(Env, Judgment) -> Unit raise TypeError
 
+pub fn[A] error_signature_mismatch(@list.List[SubtypingTraceElt], String, SignatureMismatchError) -> A raise ModuleTypingError
+
 pub fn error_unbound_rel(Env, Int32) -> Unit raise TypeError
 
 pub fn error_unbound_var(Env, String) -> Unit raise TypeError
+
+pub fn esubst_constr(Subs[Constr], Constr) -> Constr
 
 pub fn esubst_of_context(@list.List[Constr?], USubs, USubs) -> (Int32, USubs)
 
@@ -174,7 +325,13 @@ pub fn expand_arity(MutualInductiveBody, OneInductiveBody, Inductive, Instance, 
 
 pub fn expand_branch_contexts(MutualInductiveBody, OneInductiveBody, Instance, Array[Constr], Array[CaseBranch]) -> Array[RelContext]
 
+pub fn expand_case(Env, CaseInfo, Instance, Array[Constr], CaseReturn, CaseInvert, Constr, Array[CaseBranch]) -> ExpandedCase
+
+pub fn expand_case_specif(MutualInductiveBody, CaseInfo, Instance, Array[Constr], CaseReturn, CaseInvert, Constr, Array[CaseBranch]) -> ExpandedCase
+
 pub fn[A] expand_rel(Int32, Subs[A]) -> Result[(Int32, A), (Int32, Int32?)]
+
+pub fn explain_universe_inconsistency(UniverseInconsistency, pru? : (Level) -> @lib.Pp) -> @lib.Pp
 
 pub let fBETA : RedKind
 
@@ -189,6 +346,12 @@ pub let fMATCH : RedKind
 pub let fZETA : RedKind
 
 pub fn fapp_stack(FConstr, @list.List[StackMember]) -> FConstr
+
+pub fn find_coinductive(Env, Constr, evars? : EvarHandler) -> ((Inductive, Instance), Array[Constr])?
+
+pub fn find_inductive(Env, Constr, evars? : EvarHandler) -> ((Inductive, Instance), Array[Constr])?
+
+pub fn find_rectype(Env, Constr, evars? : EvarHandler) -> ((Inductive, Instance), Array[Constr])?
 
 pub fn float64_abs(Double) -> Double
 
@@ -258,7 +421,13 @@ pub fn float64_total_compare(Double, Double) -> Int32
 
 pub fn[A] fold_constr((A, Constr) -> A, A, Constr) -> A
 
+pub fn[B] fold_inline_body_delta_resolver((KerName, UnivAbstracted[Constr], B) -> B, DeltaResolver, B) -> B
+
 pub fn[L, A] fold_with_binders((L) -> L raise?, (L, A, Constr) -> A raise?, L, A, Constr) -> A raise?
+
+pub fn forget_inline_delta_resolver(DeltaResolver) -> DeltaResolver
+
+pub fn functorize_module(Array[(MBId, GenericModuleBody)], GenericModuleBody) -> GenericModuleBody
 
 pub fn gen_conv(typed~ : Bool, ConvPb, l2r? : Bool, reds? : TransparentState, Env, evars? : EvarHandler, Constr, Constr) -> Bool
 
@@ -280,6 +449,8 @@ pub fn get_f_cmp_constructors(Env) -> (Constructor, Constructor, Constructor, Co
 
 pub fn get_float_type(Env) -> KerName
 
+pub fn get_global_delta(GenericModuleBody) -> DeltaResolver
+
 pub fn get_int_type(Env) -> KerName
 
 pub fn get_pair_constructor(Env) -> Constructor
@@ -290,7 +461,11 @@ pub fn get_string_type(Env) -> KerName
 
 pub fn get_template_instance(MutualInductiveBody, Instance) -> Instance
 
+pub fn has_root_delta_resolver(ModPath, DeltaResolver) -> Bool
+
 pub fn has_valid_relevance(Instance, Relevance, Array[Relevance]) -> Bool
+
+pub fn include_applied_structure(ModPath, Array[(String, StructureFieldBody)], DeltaResolver, ModPath) -> (Array[(String, StructureFieldBody)], DeltaResolver)
 
 pub fn inductive_cumulativity_arguments(MutualInductiveBody, Int32) -> Int32
 
@@ -302,23 +477,89 @@ pub fn inductive_make_projection(Inductive, MutualInductiveBody, proj_arg~ : Int
 
 pub fn inductive_make_projections(Inductive, MutualInductiveBody) -> Array[(ProjRepr, Relevance)]?
 
+pub fn inductive_nnonrecparams(MutualInductiveBody) -> Int32
+
+pub fn inductive_nonrec_rec_paramdecls(MutualInductiveBody, Instance) -> (RelContext, RelContext)
+
+pub fn inductive_of_mutfix(Env, Fixpoint, evars? : EvarHandler) -> (Array[(Inductive, Instance)], Array[(Env, Constr)]) raise TypeError
+
+pub fn inductive_paramdecls(MutualInductiveBody, Instance) -> RelContext
+
+pub fn inductive_params((MutualInductiveBody, OneInductiveBody)) -> Int32
+
 pub fn inductive_polymorphic_context(MutualInductiveBody) -> AbstractContext
+
+pub fn infer(Env, Constr) -> Judgment raise
+
+pub fn infer_assumption(Env, Constr, Constr) -> Relevance raise TypeError
+
+pub fn infer_definition(sec_univs~ : Instance?, Env, DefinitionEntry) -> ConstantBody raise
+
+pub fn infer_inductive(env_params~ : Env, env_ar_par~ : Env, nparams~ : Int32, arities~ : Array[Constr], ctors~ : Array[Array[Constr]], Array[(Level, Variance?)]) -> Array[Variance] raise TypeError
+
+pub fn infer_local_assum(Env, Constr) -> (Constr, Relevance) raise
+
+pub fn infer_local_def(Env, String, SectionDefEntry) -> (Constr, Relevance, Constr) raise
+
+pub fn infer_opaque(sec_univs~ : Instance?, Env, OpaqueEntry[Unit]) -> (ConstantBody, TypingContext) raise
+
+pub fn infer_parameter(sec_univs~ : Instance?, Env, ParameterEntry) -> ConstantBody raise
+
+pub fn infer_primitive(Env, PrimitiveEntry) -> ConstantBody raise
+
+pub fn infer_symbol(Env, SymbolEntry) -> ConstantBody raise
+
+pub fn infer_type(Env, Constr) -> TypeJudgment raise
 
 pub fn inject(Constr) -> FConstr
 
 pub fn injectu(Constr, Instance) -> FConstr
 
+pub fn inline_delta_resolver(Env, Int32?, ModPath, GenericModuleBody, DeltaResolver) -> DeltaResolver raise ModuleTypingError
+
+pub fn instance_of_cooking_cache(CookingCache) -> Array[Constr]
+
+pub fn instance_of_cooking_info(CookingInfo) -> Array[Constr]
+
 pub fn instantiate_context(Instance, Array[Constr], Array[BinderAnnot], RelContext) -> RelContext
 
+pub fn instantiate_inductive_constraints(MutualInductiveBody, Instance) -> PConstraints
+
+pub fn instantiate_params(Constr, Instance, Array[Constr], RelContext) -> Constr
+
+pub fn instantiate_template_constraints(TemplateSubst, TemplateUniverses) -> PConstraints
+
+pub fn instantiate_template_universes(MutualInductiveBody, Array[(Sort) -> TemplateUniv raise TypeError]) -> (PConstraints, RelContext, TemplateSubst) raise TypeError
+
+pub fn is_allowed_elimination(Env, (MutualInductiveBody, OneInductiveBody), Instance, Sort) -> Bool
+
+pub fn is_allowed_elimination_actions(QGraph, Sort) -> AllowEliminationActions[Bool]
+
+pub fn is_allowed_fixpoint((Quality, Quality) -> Bool, Sort, Sort) -> Bool
+
 pub fn is_arity(Constr) -> Bool
+
+pub fn is_empty_subst(Substitution) -> Bool
+
+pub fn[Ty, A] is_functor(Functorize[Ty, A]) -> Bool
 
 pub fn is_lift_id(Lift) -> Bool
 
 pub fn is_opaque(ConstantBody) -> Bool
 
+pub fn is_primitive_positive_container(Env, KerName) -> Bool
+
+pub fn is_primitive_record((MutualInductiveBody, OneInductiveBody)) -> Bool
+
+pub fn is_private((MutualInductiveBody, OneInductiveBody)) -> Bool
+
 pub fn is_record_with_eta((MutualInductiveBody, OneInductiveBody), Instance) -> Bool
 
 pub fn is_sort(Constr) -> Bool
+
+pub fn is_squashed(Env, (MutualInductiveBody, OneInductiveBody), Instance) -> Squash?
+
+pub fn is_squashed_gen(QGraph, (Quality) -> Quality, (MutualInductiveBody, OneInductiveBody), Instance) -> Squash?
 
 pub fn[A] is_subs_id(Subs[A]) -> Bool
 
@@ -330,7 +571,11 @@ pub fn iter_constr((Constr) -> Unit, Constr) -> Unit
 
 pub fn[L] iter_with_binders((L) -> L, (L, Constr) -> Unit, L, Constr) -> Unit
 
+pub fn join(Substitution, Substitution) -> Substitution
+
 pub fn kh(ClosInfos, ClosTab, FConstr, @list.List[StackMember]) -> FConstr
+
+pub fn kn_of_delta(DeltaResolver, KerName) -> KerName
 
 pub fn kni(ClosInfos, ClosTab, FConstr, @list.List[StackMember]) -> (FConstr, @list.List[StackMember])
 
@@ -342,17 +587,39 @@ pub fn lift(Int32, Constr) -> Constr
 
 pub fn lift_fconstr(Int32, FConstr) -> FConstr
 
+pub fn lift_mono_univs(CookingInfo, UContext) -> (CookingInfo, UContext)
+
+pub fn lift_mp_delta_resolver(ModPath, DeltaResolver) -> DeltaResolver
+
+pub fn lift_poly_univs(CookingInfo, AbstractContext) -> (CookingInfo, (Int32, Int32), AbstractContext)
+
+pub fn[A] lift_private_mono_univs(CookingInfo, A) -> A
+
+pub fn lift_private_poly_univs(CookingInfo, ContextSet) -> ContextSet
+
+pub fn lift_quality(CookingInfo, Quality) -> Quality
+
 pub fn lift_rel_context(Int32, RelContext) -> RelContext
+
+pub fn lift_relevance(CookingInfo, Relevance) -> Relevance
 
 pub fn[A, B] lift_subst((Lift, A) -> B, Lift, Subs[A]) -> Subs[B]
 
 pub fn liftn(Int32, Int32, Constr) -> Constr
 
+pub fn lookup_mind_specif(Env, Inductive) -> (MutualInductiveBody, OneInductiveBody)
+
 pub fn make_abstract_instance(AbstractContext) -> Instance
+
+pub fn make_cooking_info(recursive~ : KerName?, EntryMap[AbstrInstInfo], @list.List[NamedDecl], UContext) -> (CookingInfo, AbstrInstInfo)
 
 pub fn make_instance_subst(Instance) -> SortLevelSubst
 
 pub fn make_judge(Constr, Constr) -> Judgment
+
+pub fn make_module_body(Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver) -> GenericModuleBody
+
+pub fn make_module_type(Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver) -> GenericModuleBody
 
 pub fn[A] map_branches_with_binders((A) -> A raise?, (A, Constr) -> Constr raise?, A, Array[CaseBranch]) -> Array[CaseBranch] raise?
 
@@ -360,11 +627,19 @@ pub fn map_constr((Constr) -> Constr, Constr) -> Constr
 
 pub fn map_constr_relevance((Relevance) -> Relevance, Constr) -> Constr
 
+pub fn map_mbid(MBId, ModPath, DeltaResolver) -> Substitution
+
+pub fn map_mp(ModPath, ModPath, DeltaResolver) -> Substitution
+
 pub fn[A] map_return_with_binders((A) -> A raise?, (A, Constr) -> Constr raise?, A, CaseReturn) -> CaseReturn raise?
 
 pub fn[A] map_with_binders((A) -> A raise?, (A, Constr) -> Constr raise?, A, Constr) -> Constr raise?
 
+pub fn max_template_quality(Quality, Quality) -> Quality
+
 pub fn mind_ntypes(MutualInductiveBody) -> Int32
+
+pub fn mind_of_delta_kn(DeltaResolver, KerName) -> KerName
 
 pub fn mk_app(Constr, Array[Constr]) -> Constr
 
@@ -398,6 +673,40 @@ pub fn mkflags(Array[RedKind]) -> Reds
 
 pub fn mkfullflags(Array[RedKind]) -> Reds
 
+pub fn mod_delta(GenericModuleBody) -> DeltaResolver
+
+pub fn mod_expr(GenericModuleBody) -> ModuleImplementation
+
+pub fn mod_global_delta(GenericModuleBody) -> DeltaResolver?
+
+pub fn mod_type(GenericModuleBody) -> Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]]
+
+pub fn mod_type_alg(GenericModuleBody) -> ModuleExpression?
+
+pub fn modops_add_retroknowledge(Array[RetroAction], Env) -> Env raise IncompatibleDeclarations
+
+pub fn modops_subst_signature(Substitution, ModPath, Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]]) -> Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]]
+
+pub fn modops_subst_structure(Substitution, ModPath, Array[(String, StructureFieldBody)]) -> Array[(String, StructureFieldBody)]
+
+pub fn module_body_of_type(GenericModuleBody) -> GenericModuleBody
+
+pub fn module_type_of_module(GenericModuleBody) -> GenericModuleBody
+
+pub fn mp_bound(MBId) -> ModPath
+
+pub fn mp_bound_id(ModPath) -> MBId?
+
+pub fn mp_in_mp(ModPath, ModPath) -> Bool
+
+pub fn mp_is_alias(DeltaResolver, ModPath) -> Bool
+
+pub fn mp_of_delta(DeltaResolver, ModPath) -> ModPath
+
+pub fn names_info(CookingInfo) -> @sorted_set.SortedSet[String]
+
+pub fn nf_relevance(Env, Relevance) -> Relevance
+
 pub let no_red : Reds
 
 pub fn noccur_between(Int32, Int32, Constr) -> Bool
@@ -408,6 +717,16 @@ pub fn norm_term(ClosInfos, ClosTab, USubs, Constr) -> Constr
 
 pub fn norm_val(ClosInfos, ClosTab, FConstr) -> Constr
 
+pub fn of_body_delta_resolver(DeltaResolver) -> DeltaResolver
+
+pub fn on_judgment((Constr) -> Constr, Judgment) -> Judgment
+
+pub fn on_judgment_type((Constr) -> Constr, Judgment) -> Judgment
+
+pub fn on_judgment_value((Constr) -> Constr, Judgment) -> Judgment
+
+pub fn[A] open_section(custom~ : A, Section[A]?) -> Section[A]
+
 pub fn oracle_compare(Oracle, Evaluable?, Evaluable?) -> OracleOrder
 
 pub let oracle_default : OracleLevel
@@ -415,6 +734,8 @@ pub let oracle_default : OracleLevel
 pub let oracle_empty : Oracle
 
 pub let parray_max_length : Int64
+
+pub fn pr_universes((Level) -> @lib.Pp, @sorted_map.SortedMap[Level, @lib.AcyclicGraphNode[Level]]) -> @lib.Pp
 
 pub fn prim_type_of_string(String) -> PrimType?
 
@@ -458,6 +779,8 @@ pub let qtype : Quality
 
 pub fn quality_eq(Quality, Quality) -> Bool
 
+pub fn raw_eliminates_to(Quality, Quality) -> Bool
+
 pub fn recarg_to_string(Recarg) -> String
 
 pub fn recarg_type_to_string(RecargType) -> String
@@ -482,7 +805,33 @@ pub fn[E] red_prim(NativeEntries[E], Env, CPrimitive, Instance, Array[E]) -> E?
 
 pub let red_zeta : Reds
 
+pub fn rel_context_of_cooking_cache(CookingCache) -> RelContext
+
+pub fn relevance_of_constant(Env, KerName, Instance) -> Relevance
+
+pub fn relevance_of_constructor(Env, Constructor, Instance) -> Relevance
+
+pub fn relevance_of_ind_body(OneInductiveBody, Instance) -> Relevance
+
+pub fn relevance_of_inductive(Env, Inductive, Instance) -> Relevance
+
+pub fn relevance_of_projection(Env, Projection, Instance) -> Relevance
+
+pub fn relevance_of_projection_repr(Env, ProjRepr, Instance) -> Relevance
+
+pub fn relevance_of_rel(Env, Int32) -> Relevance
+
+pub fn relevance_of_term(Env, Constr) -> Relevance
+
+pub fn relevance_of_var(Env, String) -> Relevance
+
 pub fn reloc_rel(Int32, Lift) -> Int32
+
+pub fn remove_hyps(@sorted_set.SortedSet[String], (VarStatus, NamedDecl) -> (VarStatus, NamedDecl), NamedContextVal) -> NamedContextVal
+
+pub fn replace_module_body(Array[(String, StructureFieldBody)], DeltaResolver, GenericModuleBody) -> GenericModuleBody
+
+pub fn replace_mp_in_kn(ModPath, ModPath, KerName) -> KerName
 
 pub fn retroknowledge_add(Retroknowledge, RetroAction) -> Retroknowledge raise IncompatibleDeclarations
 
@@ -490,11 +839,35 @@ pub let retroknowledge_empty : Retroknowledge
 
 pub fn safe_flags(Oracle) -> TypingFlags
 
+pub fn same_flags(TypingFlags, TypingFlags) -> Bool
+
+pub fn set_algebraic_type(GenericModuleBody, ModuleExpression) -> GenericModuleBody
+
 pub fn set_conv((ClosInfos, ClosTab, FConstr, FConstr) -> Bool) -> Unit
+
+pub fn set_implementation(ModuleImplementation, GenericModuleBody) -> GenericModuleBody
+
+pub fn set_signature(Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], GenericModuleBody) -> GenericModuleBody
+
+pub fn should_invert_case(Env, Relevance, CaseInfo) -> Bool
 
 pub fn smart_map_array((Constr) -> Constr raise?, Array[Constr]) -> Array[Constr] raise?
 
+pub fn smash_rel_context(RelContext) -> RelContext
+
+pub fn sort_and_universes_of_constr(Constr) -> (@sorted_set.SortedSet[Quality], @sorted_set.SortedSet[Level])
+
+pub fn sort_of_product(Env, Sort, Sort) -> Sort
+
 pub fn stack_args_size(@list.List[StackMember]) -> Int32
+
+pub fn strengthen(GenericModuleBody, ModPath) -> GenericModuleBody
+
+pub fn strengthen_and_subst_module_body(ModPath, GenericModuleBody, ModPath, Bool) -> GenericModuleBody
+
+pub fn strengthen_module_body(src~ : ModPath, Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver, GenericModuleBody) -> GenericModuleBody
+
+pub fn strengthen_module_type(Array[(String, StructureFieldBody)], DeltaResolver, GenericModuleBody) -> GenericModuleBody
 
 pub fn strip_outer_cast(Constr) -> Constr
 
@@ -516,6 +889,34 @@ pub fn[A] subs_shft(Int32, Subs[A]) -> Subs[A]
 
 pub fn subst1(Constr, Constr) -> Constr
 
+pub fn subst_automaton(Substitution, Automaton[Recarg]) -> Automaton[Recarg]
+
+pub let subst_codom : SubstKind
+
+pub fn subst_codom_delta_resolver(Substitution, DeltaResolver) -> DeltaResolver
+
+pub fn subst_con(Substitution, KerName) -> (KerName, UnivAbstracted[Constr]?)
+
+pub fn subst_const_body(Substitution, ConstantBody) -> ConstantBody
+
+pub fn subst_const_def(Substitution, ConstantDef) -> ConstantDef
+
+pub fn subst_const_type(Substitution, Constr) -> Constr
+
+pub fn subst_constant(Substitution, KerName) -> KerName
+
+pub fn subst_constructor(Substitution, Constructor) -> Constructor
+
+pub let subst_dom_codom : SubstKind
+
+pub fn subst_dom_codom_delta_resolver(Substitution, DeltaResolver) -> DeltaResolver
+
+pub fn subst_dom_delta_resolver(ModPath, ModPath, DeltaResolver) -> DeltaResolver
+
+pub fn subst_expression(Substitution, ModuleExpression) -> ModuleExpression
+
+pub fn subst_ind(Substitution, Inductive) -> Inductive
+
 pub fn subst_instance_constr(Instance, Constr) -> Constr
 
 pub fn subst_instance_constraints(Instance, PConstraints) -> PConstraints
@@ -536,9 +937,61 @@ pub fn subst_instance_sort(Instance, Sort) -> Sort
 
 pub fn subst_instance_universe(Instance, Universe) -> Universe
 
+pub fn subst_kn(Substitution, KerName) -> KerName
+
+pub fn subst_machine_pattern(Substitution, HeadElimination) -> HeadElimination
+
+pub fn subst_mind(Substitution, KerName) -> KerName
+
+pub fn subst_mind_body(Substitution, MutualInductiveBody) -> MutualInductiveBody
+
+pub fn subst_mind_packet(Substitution, OneInductiveBody) -> OneInductiveBody
+
+pub fn subst_mind_pair(Substitution, KerName, KerName) -> (KerName, KerName)
+
+pub fn subst_mind_record(Substitution, RecordInfo) -> RecordInfo
+
+pub fn subst_modtype(SubstKind, Substitution, ModPath, GenericModuleBody) -> GenericModuleBody
+
+pub fn subst_modtype_signature_and_resolver(ModPath, ModPath, Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver) -> (Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver)
+
+pub fn subst_module(SubstKind, Substitution, ModPath, GenericModuleBody) -> GenericModuleBody
+
+pub fn subst_mp(Substitution, ModPath) -> ModPath
+
+pub fn subst_mps(Substitution, Constr) -> Constr
+
+pub fn subst_mps_list(Array[Substitution], Constr) -> Constr
+
+pub fn subst_named_context(Substitution, @list.List[NamedDecl]) -> @list.List[NamedDecl]
+
+pub fn subst_named_declaration(Substitution, NamedDecl) -> NamedDecl
+
 pub fn subst_of_rel_context_instance(RelContext, Array[Constr]) -> Array[Constr]
 
+pub fn subst_opaque(Substitution, OpaqueProof) -> OpaqueProof
+
+pub fn subst_pcon(Substitution, (KerName, Instance)) -> (KerName, Instance)
+
+pub fn subst_pind(Substitution, (Inductive, Instance)) -> (Inductive, Instance)
+
+pub fn subst_poly_constraints(SortLevelSubst, PConstraints) -> PConstraints
+
+pub fn subst_proj(Substitution, Projection) -> Projection
+
+pub fn subst_proj_repr(Substitution, ProjRepr) -> ProjRepr
+
+pub fn subst_recarg(Substitution, Recarg) -> Recarg
+
+pub fn subst_recarg_type(Substitution, RecargType) -> RecargType
+
 pub fn subst_rel_context(Int32, Array[Constr], RelContext) -> RelContext
+
+pub fn subst_retro_action(Substitution, RetroAction) -> RetroAction
+
+pub fn subst_rewrite_rules(Substitution, RewriteRulesBody) -> RewriteRulesBody
+
+pub fn subst_signature(SubstKind, Substitution, ModPath, Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]]) -> Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]]
 
 pub fn subst_sort_level_instance(SortLevelSubst, Instance) -> Instance
 
@@ -548,15 +1001,27 @@ pub fn subst_sort_level_relevance(SortLevelSubst, Relevance) -> Relevance
 
 pub fn subst_sort_level_sort(SortLevelSubst, Sort) -> Sort
 
+pub fn subst_structure(SubstKind, Substitution, ModPath, Array[(String, StructureFieldBody)]) -> Array[(String, StructureFieldBody)]
+
+pub fn subst_univs_constraints(SortLevelSubst, @sorted_set.SortedSet[UnivConstraint]) -> @sorted_set.SortedSet[UnivConstraint]
+
+pub fn subst_univs_level_constr(SortLevelSubst, Constr) -> Constr
+
 pub fn subst_univs_level_level(SortLevelSubst, Level) -> Level
 
 pub fn subst_vars(Array[String], Constr) -> Constr
+
+pub fn subst_wf_paths(Substitution, Rtree[Recarg]) -> Rtree[Recarg]
 
 pub fn substl(Array[Constr], Constr) -> Constr
 
 pub fn substn_vars(Int32, Array[String], Constr) -> Constr
 
 pub fn substnl(Array[Constr], Int32, Constr) -> Constr
+
+pub fn template_bind_kind(Sort) -> (Int32?, Int32?)
+
+pub fn template_subst_sort(TemplateSubst, Sort) -> Sort
 
 pub fn term_of_fconstr(FConstr) -> Constr
 
@@ -575,6 +1040,50 @@ pub let type0 : Universe
 pub let type1 : Universe
 
 pub let type1_sort : Sort
+
+pub fn type_of_apply(Env, Constr, Constr, Array[Constr], Array[Constr]) -> Constr raise TypeError
+
+pub fn type_of_array(Env, Instance) -> Constr raise @lib.UserError
+
+pub fn type_of_constant(Env, KerName, Instance) -> Constr raise TypeError
+
+pub fn type_of_constant_in(Env, KerName, Instance) -> Constr
+
+pub fn type_of_constructor(Constructor, Instance, (MutualInductiveBody, OneInductiveBody)) -> Constr
+
+pub fn type_of_constructor_knowing_parameters(Constructor, Instance, (MutualInductiveBody, OneInductiveBody), Array[(Sort) -> TemplateUniv raise TypeError]) -> (Constr, PConstraints) raise TypeError
+
+pub fn type_of_constructors(Inductive, Instance, (MutualInductiveBody, OneInductiveBody)) -> Array[Constr]
+
+pub fn type_of_float(Env) -> Constr raise @lib.UserError
+
+pub fn type_of_global_in_context(Env, GlobRef) -> (Constr, AbstractContext)
+
+pub fn type_of_inductive((MutualInductiveBody, OneInductiveBody), Instance) -> Constr
+
+pub fn type_of_inductive_knowing_parameters((MutualInductiveBody, OneInductiveBody), Instance, Array[(Sort) -> TemplateUniv raise TypeError]) -> (Constr, PConstraints) raise TypeError
+
+pub fn type_of_int(Env) -> Constr raise @lib.UserError
+
+pub fn type_of_prim(Env, Instance, CPrimitive) -> Constr raise @lib.UserError
+
+pub fn type_of_prim_const(Env, Instance, CPrimConst) -> Constr raise @lib.UserError
+
+pub fn type_of_prim_or_type(Env, Instance, OpOrType) -> Constr raise @lib.UserError
+
+pub fn type_of_prim_type(Instance, PrimType) -> Constr
+
+pub fn type_of_product(Env, Sort, Sort) -> Constr
+
+pub fn type_of_projection(Env, Projection, Constr, Constr) -> (Relevance, Constr) raise TypeError
+
+pub fn type_of_relative(Env, Int32) -> Constr raise TypeError
+
+pub fn type_of_sort(Sort) -> Constr
+
+pub fn type_of_string(Env) -> Constr raise @lib.UserError
+
+pub fn type_of_variable(Env, String) -> Constr raise TypeError
 
 pub fn uint63_a_sr(Int64, Int64) -> Int64
 
@@ -670,7 +1179,15 @@ pub let uint63_zero : Int64
 
 pub fn unfold_ref_with_args(ClosInfos, ClosTab, TableKey, @list.List[StackMember]) -> (FConstr, @list.List[StackMember])?
 
+pub fn univ_instantiate_constr(Instance, UnivAbstracted[Constr]) -> Constr
+
+pub fn universe_context_of_cooking_info(CookingInfo) -> AbstractContext
+
 pub fn universes_context(Universes) -> AbstractContext
+
+pub fn upcast_delta_resolver(ModPath, DeltaResolver) -> DeltaResolver
+
+pub fn val_of_named_context(@list.List[(VarStatus, NamedDecl)]) -> NamedContextVal
 
 pub fn whd_stack(ClosInfos, ClosTab, FConstr, @list.List[StackMember]) -> (FConstr, @list.List[StackMember])
 
@@ -685,6 +1202,8 @@ pub suberror EliminationErrorExn {
   EliminationErrorExn(EliminationError)
 }
 
+pub suberror HypNotFound
+
 pub suberror IncompatibleDeclarations {
   IncompatTypes(PrimType, KerName, KerName)
   IncompatInd(PrimInd, Inductive, Inductive)
@@ -692,6 +1211,10 @@ pub suberror IncompatibleDeclarations {
 
 pub suberror InductiveError {
   InductiveError(Env, InductiveErrorKind)
+}
+
+pub suberror ModuleTypingError {
+  ModuleTypingError(ModuleTypingErrorKind)
 }
 
 pub suberror NotArity
@@ -715,12 +1238,23 @@ pub suberror TypeError {
 }
 
 pub suberror UniverseInconsistency {
-  UniverseInconsistency(ConstraintKind, Universe, Universe)
+  UniverseInconsistency(ConstraintKind, Sort, Sort, UnivExplanation?)
   UndeclaredLevel(Level)
 }
 pub fn UniverseInconsistency::message(Self) -> String
 
 // Types and methods
+pub(all) struct AbstrInfo {
+  abstr_ctx : @list.List[NamedDecl]
+  abstr_auctx : AbstractContext
+  abstr_ausubst : Instance
+}
+
+pub(all) struct AbstrInstInfo {
+  abstr_rev_inst : Array[String]
+  abstr_uinst : Instance
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) struct AbstractContext {
   names : BoundNames
@@ -729,8 +1263,23 @@ pub(all) struct AbstractContext {
 pub fn AbstractContext::instantiate(Self, Instance) -> PConstraints
 pub fn AbstractContext::is_constant(Self) -> Bool
 pub fn AbstractContext::is_empty(Self) -> Bool
+pub fn AbstractContext::refine_names(Self, BoundNames) -> Self
 pub fn AbstractContext::repr(Self) -> UContext
 pub fn AbstractContext::size(Self) -> (Int32, Int32)
+pub fn AbstractContext::union(Self, Self) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Aliasing {
+  AliasDef
+  AliasIncl(Bool)
+}
+
+pub(all) struct AllowEliminationActions[A] {
+  not_squashed : A
+  squashed_to_set_below : A
+  squashed_to_set_above : A
+  squashed_to_quality : (Quality) -> A
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ArgKind {
@@ -744,6 +1293,7 @@ pub(all) struct Automaton[A] {
   init : Int32
   states : Array[(A, Array[Array[Int32]])]
 }
+pub fn[A] Automaton::compact(Self[A], (A, A) -> Int32) -> Self[A]
 pub fn[A] Automaton::data(Self[A], Int32) -> A
 pub fn[A] Automaton::equal((A, A) -> Bool, Self[A], Self[A]) -> Bool
 pub fn[A] Automaton::initial(Self[A]) -> Int32
@@ -982,6 +1532,15 @@ pub(all) enum ConstantDef {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) enum ConstantEntry {
+  DefinitionEntry(DefinitionEntry)
+  OpaqueEntry(OpaqueEntry[Unit])
+  ParameterEntry(ParameterEntry)
+  PrimitiveEntry(PrimitiveEntry)
+  SymbolEntry(SymbolEntry)
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) enum Constr {
   Rel(Int32)
   Var(String)
@@ -1021,16 +1580,79 @@ pub(all) struct Constructor {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct ContextSet {
+  levels : @sorted_set.SortedSet[Level]
+  constraints : @sorted_set.SortedSet[UnivConstraint]
+}
+pub fn ContextSet::add_constraints(Self, @sorted_set.SortedSet[UnivConstraint]) -> Self
+pub fn ContextSet::add_universe(Self, Level) -> Self
+pub fn ContextSet::diff(Self, Self) -> Self
+pub fn ContextSet::is_empty(Self) -> Bool
+pub fn ContextSet::of_set(@sorted_set.SortedSet[Level]) -> Self
+pub fn ContextSet::singleton(Level) -> Self
+pub fn ContextSet::size(Self) -> Int32
+pub fn ContextSet::union(Self, Self) -> Self
+
+#derive(Eq, @debug.Debug)
 pub(all) enum ConvPb {
   CONV
   CUMUL
 }
 
+pub struct CookingCache {
+  info : CookingInfo
+  // private fields
+}
+
+pub(all) struct CookingInfo {
+  expand_info : EntryMap[AbstrInstInfo]
+  abstr_info : AbstrInfo
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DefinitionEntry {
+  definition_entry_body : Constr
+  definition_entry_secctx : @sorted_set.SortedSet[String]?
+  definition_entry_type : Constr?
+  definition_entry_universes : UniversesEntry
+  definition_entry_inline_code : Bool
+}
+
+pub(all) enum DelayedUniverses {
+  PrivateMonomorphic(ContextSet)
+  PrivatePolymorphic(ContextSet)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DeltaResolver {
+  root : ModPath
+  mmap : @sorted_map.SortedMap[ModPath, MpHint]
+  kmap : @sorted_map.SortedMap[KerName, KerName]
+  imap : @sorted_map.SortedMap[KerName, UnivAbstracted[Constr]]
+}
+pub fn DeltaResolver::add_inl(Self, KerName, UnivAbstracted[Constr]) -> Self
+pub fn DeltaResolver::add_kn(Self, KerName, KerName) -> Self
+pub fn DeltaResolver::add_mp_hint(Self, ModPath, MpHint) -> Self
+pub fn DeltaResolver::empty(ModPath) -> Self
+pub fn DeltaResolver::find_inl_opt(Self, KerName) -> UnivAbstracted[Constr]?
+pub fn DeltaResolver::find_kn_opt(Self, KerName) -> KerName?
+pub fn DeltaResolver::find_mp_opt(Self, ModPath) -> MpHint?
+pub fn[A] DeltaResolver::fold(Self, (ModPath, MpHint, A) -> A, (KerName, KerName, A) -> A, (KerName, UnivAbstracted[Constr], A) -> A, A) -> A
+pub fn DeltaResolver::forget_inline(Self) -> Self
+pub fn DeltaResolver::join(Self, Self) -> Self
+pub fn DeltaResolver::reroot(Self, ModPath) -> Self
+
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) struct DirPath {
   ids : Array[String]
 }
+pub fn DirPath::dummy() -> Self
+pub fn DirPath::empty() -> Self
+pub fn DirPath::is_empty(Self) -> Bool
+pub fn DirPath::make(Array[String]) -> Self
+pub fn DirPath::print(Self) -> @lib.Pp
 pub fn DirPath::to_string(Self) -> String
+pub fn DirPath::to_string_ocaml(Self) -> String
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) struct ElimConstraint {
@@ -1047,11 +1669,18 @@ pub(all) enum EliminationError {
   QualityInconsistency(Quality, Quality)
 }
 
+pub(all) struct EntryMap[A] {
+  consts : @sorted_map.SortedMap[KerName, A]
+  minds : @sorted_map.SortedMap[KerName, A]
+}
+pub fn[A] EntryMap::empty() -> Self[A]
+pub fn[A] EntryMap::is_empty(Self[A]) -> Bool
+
 pub(all) struct Env {
   env_constants : @sorted_map.SortedMap[KerName, ConstantBody]
   env_inductives : @sorted_map.SortedMap[KerName, MutualInductiveBody]
-  env_modules : @sorted_map.SortedMap[ModPath, ModuleBody]
-  env_modtypes : @sorted_map.SortedMap[ModPath, ModuleTypeBody]
+  env_modules : @sorted_map.SortedMap[ModPath, GenericModuleBody]
+  env_modtypes : @sorted_map.SortedMap[ModPath, GenericModuleBody]
   env_named_context : NamedContextVal
   env_rel_context : RelContextVal
   env_universes : UGraph
@@ -1068,11 +1697,13 @@ pub(all) struct Env {
 }
 pub fn Env::add_constant(Self, KerName, ConstantBody) -> Self raise RewriteRulesNotAllowed
 pub fn Env::add_mind(Self, KerName, MutualInductiveBody) -> Self
-pub fn Env::add_modtype(Self, ModPath, ModuleTypeBody) -> Self
+pub fn Env::add_modtype(Self, ModPath, GenericModuleBody) -> Self
 pub fn Env::add_rewrite_rules(Self, Array[(KerName, MachineRewriteRule)]) -> Self raise RewriteRulesNotAllowed
 pub fn Env::allow_rewrite_rules(Self) -> Self
 pub fn Env::check_constraints(Self, PConstraints) -> Bool
+pub fn Env::check_ucontext(Self, UContext) -> Unit raise
 pub fn Env::check_univ_constraints(Self, @sorted_set.SortedSet[UnivConstraint]) -> Bool
+pub fn Env::constant_context(Self, KerName) -> AbstractContext
 pub fn Env::constant_definitional_height(Self, ConstantDef) -> Int32
 pub fn Env::constant_dependencies(Self, KerName) -> @sorted_set.SortedSet[KerName]
 pub fn Env::constant_depends_on(Self, KerName, KerName) -> Bool
@@ -1081,6 +1712,7 @@ pub fn Env::constant_opt_value_in(Self, KerName, Instance) -> Constr?
 pub fn Env::constant_relevance(Self, KerName) -> Relevance
 pub fn Env::constant_type(Self, KerName, Instance) -> (Constr, PConstraints)
 pub fn Env::constant_type_in(Self, KerName, Instance) -> Constr
+pub fn Env::constant_value_and_type(Self, KerName, Instance) -> (Constr?, Constr, PConstraints)
 pub fn Env::constant_value_in(Self, KerName, Instance) -> Constr raise NotEvaluableConst
 pub fn Env::deactivated_guard(Self) -> Bool
 pub fn Env::dest_arity(Self, evars? : EvarHandler, Constr) -> (RelContext, Sort) raise NotArity
@@ -1091,7 +1723,15 @@ pub fn Env::eta_expand(Self, evars? : EvarHandler, Constr, Constr) -> Constr
 pub fn Env::evaluable_constant(Self, KerName) -> Bool
 pub fn Env::evaluable_named(Self, String) -> Bool
 pub fn Env::evaluable_rel(Self, Int32) -> Bool
+pub fn[A] Env::fold_constants(Self, (KerName, ConstantBody, A) -> A, A) -> A
+pub fn[A] Env::fold_inductives(Self, (KerName, MutualInductiveBody, A) -> A, A) -> A
+pub fn[A] Env::fold_named_context(Self, (Self, VarStatus, NamedDecl, A) -> A, init~ : A) -> A
+pub fn[A] Env::fold_named_context_reverse(Self, (A, NamedDecl) -> A, init~ : A) -> A
+pub fn[A] Env::fold_rel_context(Self, (Self, RelDecl, A) -> A, init~ : A) -> A
 pub fn Env::get_primitive(Self, KerName) -> CPrimitive?
+pub fn Env::get_projection(Self, Inductive, proj_arg~ : Int32) -> (ProjRepr, Relevance)
+pub fn Env::get_projections(Self, Inductive) -> Array[(ProjRepr, Relevance)]?
+pub fn Env::global_vars_set(Self, Constr) -> @sorted_set.SortedSet[String]
 pub fn Env::hnf_prod_app(Self, evars? : EvarHandler, Constr, Constr) -> Constr
 pub fn Env::hnf_prod_applist(Self, evars? : EvarHandler, Constr, Array[Constr]) -> Constr
 pub fn Env::hnf_prod_applist_decls(Self, evars? : EvarHandler, Int32, Constr, Array[Constr]) -> Constr
@@ -1104,16 +1744,22 @@ pub fn Env::is_float64_type(Self, KerName) -> Bool
 pub fn Env::is_impredicative_set(Self) -> Bool
 pub fn Env::is_impredicative_sort(Self, Sort) -> Bool
 pub fn Env::is_int63_type(Self, KerName) -> Bool
+pub fn Env::is_polymorphic(Self, GlobRef) -> Bool
 pub fn Env::is_primitive(Self, KerName) -> Bool
 pub fn Env::is_primitive_type(Self, KerName) -> Bool
 pub fn Env::is_string_type(Self, KerName) -> Bool
 pub fn Env::is_symbol(Self, KerName) -> Bool
+pub fn Env::is_template_polymorphic(Self, GlobRef) -> Bool
+pub fn Env::is_type_in_type(Self, GlobRef) -> Bool
+pub fn Env::keep_hyps(Self, @sorted_set.SortedSet[String]) -> @list.List[NamedDecl]
 pub fn Env::lookup_constant(Self, KerName) -> ConstantBody
 pub fn Env::lookup_constant_opt(Self, KerName) -> ConstantBody?
+pub fn Env::lookup_constant_variables(Self, KerName) -> @sorted_set.SortedSet[String]
+pub fn Env::lookup_inductive_variables(Self, Inductive) -> @sorted_set.SortedSet[String]
 pub fn Env::lookup_mind(Self, KerName) -> MutualInductiveBody
 pub fn Env::lookup_mind_opt(Self, KerName) -> MutualInductiveBody?
-pub fn Env::lookup_modtype(Self, ModPath) -> ModuleTypeBody?
-pub fn Env::lookup_module(Self, ModPath) -> ModuleBody?
+pub fn Env::lookup_modtype(Self, ModPath) -> GenericModuleBody?
+pub fn Env::lookup_module(Self, ModPath) -> GenericModuleBody?
 pub fn Env::lookup_named(Self, String) -> NamedDecl?
 pub fn Env::lookup_projection(Self, Projection) -> (Relevance, Constr)
 pub fn Env::lookup_rel(Self, Int32) -> RelDecl
@@ -1122,26 +1768,37 @@ pub fn Env::lookup_rewrite_rules(Self, KerName) -> Array[MachineRewriteRule]?
 pub fn Env::mem_constant(Self, KerName) -> Bool
 pub fn Env::mem_mind(Self, KerName) -> Bool
 pub fn Env::mem_named(Self, String) -> Bool
+pub fn Env::merge_elim_constraints(Self, rigid~ : Bool, @sorted_set.SortedSet[ElimConstraint]) -> Self raise
+pub fn Env::mind_context(Self, KerName) -> AbstractContext
 pub fn Env::named_body(Self, String) -> Constr?
 pub fn Env::named_context(Self) -> @list.List[NamedDecl]
+pub fn Env::named_context_val(Self) -> NamedContextVal
 pub fn Env::named_type(Self, String) -> Constr?
+pub fn Env::nb_named(Self) -> Int32
 pub fn Env::nb_rel(Self) -> Int32
 pub fn Env::oracle(Self) -> Oracle
 pub fn Env::polymorphic_constant(Self, KerName) -> Bool
 pub fn Env::polymorphic_ind(Self, Inductive) -> Bool
+pub fn Env::polymorphic_pconstant(Self, KerName, Instance) -> Bool
+pub fn Env::polymorphic_pind(Self, Inductive, Instance) -> Bool
 pub fn Env::pop_rel_context(Self, Int32) -> Self
 pub fn Env::projection_repr_constant(Self, ProjRepr) -> KerName
 pub fn Env::projection_repr_label(Self, ProjRepr) -> String
 pub fn Env::push_context(Self, UContext, strict? : Bool) -> Self raise
 pub fn Env::push_context_set(Self, @sorted_set.SortedSet[Level], @sorted_set.SortedSet[UnivConstraint], strict? : Bool) -> Self raise UniverseInconsistency
 pub fn Env::push_named(Self, VarStatus, NamedDecl) -> Self
+pub fn Env::push_named_context(Self, @list.List[(VarStatus, NamedDecl)]) -> Self
+pub fn Env::push_qualities(Self, @sorted_set.SortedSet[Quality]) -> Self raise
 pub fn Env::push_rec_types(Self, RecDecl) -> Self
 pub fn Env::push_rel(Self, RelDecl) -> Self
 pub fn Env::push_rel_context(Self, RelContext) -> Self
+pub fn Env::push_subgraph(Self, ContextSet) -> Self raise
 pub fn Env::qualities(Self) -> QGraph
+pub fn Env::really_needed(Self, @sorted_set.SortedSet[String]) -> @sorted_set.SortedSet[String]
 pub fn Env::rel_context(Self) -> RelContext
 pub fn Env::reset_context(Self) -> Self
 pub fn Env::reset_with_named_context(Self, NamedContextVal) -> Self
+pub fn Env::section_variables(Self) -> @sorted_set.SortedSet[String]
 pub fn Env::set_allow_sprop(Self, Bool) -> Self
 pub fn Env::set_impredicative_set(Self, Bool) -> Self
 pub fn Env::set_oracle(Self, Oracle) -> Self
@@ -1151,16 +1808,23 @@ pub fn Env::set_retroknowledge(Self, Retroknowledge) -> Self
 pub fn Env::set_type_in_type(Self, Bool) -> Self
 pub fn Env::set_typing_flags(Self, TypingFlags) -> Self
 pub fn Env::set_universes(Self, UGraph) -> Self
-pub fn Env::shallow_add_module(Self, ModPath, ModuleBody) -> Self
+pub fn Env::shallow_add_module(Self, ModPath, GenericModuleBody) -> Self
 pub fn Env::sprop_allowed(Self) -> Bool
 pub fn Env::template_polymorphic_ind(Self, Inductive) -> Bool
 pub fn Env::template_polymorphic_pind(Self, Inductive, Instance) -> Bool
 pub fn Env::type_in_type(Self) -> Bool
 pub fn Env::type_in_type_constant(Self, KerName) -> Bool
 pub fn Env::type_in_type_ind(Self, Inductive) -> Bool
+pub fn Env::type_of_constructor(Self, Constructor, Instance) -> Constr raise TypeError
+pub fn Env::type_of_constructor_knowing_parameters(Self, Constructor, Instance, Array[Constr], Array[Constr]) -> Constr raise TypeError
+pub fn Env::type_of_inductive(Self, Inductive, Instance) -> Constr raise TypeError
+pub fn Env::type_of_inductive_knowing_parameters(Self, Inductive, Instance, Array[Constr], Array[Constr]) -> Constr raise TypeError
 pub fn Env::typing_flags(Self) -> TypingFlags
 pub fn Env::universes(Self) -> UGraph
+pub fn Env::universes_of_global(Self, GlobRef) -> AbstractContext
+pub fn Env::update_typing_flags(Self, typing_flags? : TypingFlags) -> Self
 pub fn Env::var_status(Self, String) -> VarStatus
+pub fn Env::vars_of_global(Self, GlobRef) -> @sorted_set.SortedSet[String]
 pub fn Env::whd_all(Self, evars? : EvarHandler, Constr) -> Constr
 pub fn Env::whd_allnolet(Self, evars? : EvarHandler, Constr) -> Constr
 pub fn Env::whd_decompose_lambda(Self, evars? : EvarHandler, Constr) -> (RelContext, Constr)
@@ -1188,6 +1852,15 @@ pub(all) struct EvarHandler {
   qvar_irrelevant : (QVar) -> Bool
   qual_equal : (Quality, Quality) -> Bool
   abstr_const : (KerName) -> ConstantBody
+}
+
+pub(all) struct ExpandedCase {
+  ci : CaseInfo
+  ret : Constr
+  ret_relevance : Relevance
+  invert : CaseInvert
+  scrutinee : Constr
+  branches : Array[Constr]
 }
 
 pub(all) struct FConstr {
@@ -1260,6 +1933,22 @@ pub(all) enum Float64Comparison {
   FNotComparable
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) enum Functorize[Ty, A] {
+  NoFunctor(A)
+  MoreFunctor(MBId, Ty, Functorize[Ty, A])
+}
+
+#alias(ModuleBody)
+#alias(ModuleTypeBody)
+#derive(Eq, @debug.Debug)
+pub(all) struct GenericModuleBody {
+  mod_expr : WhenModBody
+  mod_type : Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]]
+  mod_type_alg : ModuleExpression?
+  mod_delta : DeltaResolver
+}
+
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum GlobRef {
   VarRef(String)
@@ -1267,6 +1956,8 @@ pub(all) enum GlobRef {
   IndRef(Inductive)
   ConstructRef(Constructor)
 }
+pub fn GlobRef::print(Self) -> @lib.Pp
+pub fn GlobRef::to_string(Self) -> String
 
 pub(all) enum GuardError {
   FixGuardError(FixGuardError)
@@ -1327,6 +2018,13 @@ pub(all) enum InductiveErrorKind {
   MissingUnivConstraints(Array[Sort], Sort)
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) enum InductiveUniversesEntry {
+  Monomorphic_ind_entry
+  Polymorphic_ind_entry(AbstractContext)
+  Template_ind_entry(uctx~ : AbstractContext, default_univs~ : Instance)
+}
+
 pub(all) struct InfosCache {
   i_env : Env
   i_sigma : EvarHandler
@@ -1365,7 +2063,10 @@ pub(all) struct KerName {
   modpath : ModPath
   label : String
 }
+pub fn KerName::get_label(Self) -> String
+pub fn KerName::get_modpath(Self) -> ModPath
 pub fn KerName::make(ModPath, String) -> Self
+pub fn KerName::print(Self) -> @lib.Pp
 pub fn KerName::to_string(Self) -> String
 
 #derive(Compare, Eq, Hash, @debug.Debug)
@@ -1387,6 +2088,16 @@ pub(all) enum Lift {
   ELLFT(Int32, Lift)
 }
 
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct MBId {
+  uid : Int32
+  id : String
+  dp : DirPath
+}
+pub fn MBId::debug_to_string(Self) -> String
+pub fn MBId::make(DirPath, String) -> Self
+pub fn MBId::to_string(Self) -> String
+
 #derive(Eq, @debug.Debug)
 pub(all) struct MachineRewriteRule {
   nvars : (Int32, Int32, Int32)
@@ -1399,16 +2110,53 @@ pub(all) struct MachineRewriteRule {
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum ModPath {
   MPfile(DirPath)
+  MPbound(MBId)
   MPdot(ModPath, String)
 }
+pub fn ModPath::dummy() -> Self
+pub fn ModPath::print(Self) -> @lib.Pp
 pub fn ModPath::to_string(Self) -> String
 
-pub(all) struct ModuleBody {
-  mod_mp : ModPath
+#derive(Eq, @debug.Debug)
+pub(all) enum ModuleAlgExpr {
+  MEident(ModPath)
+  MEapply(ModuleAlgExpr, ModPath)
+  MEwith(ModuleAlgExpr, WithDeclaration)
 }
 
-pub(all) struct ModuleTypeBody {
-  mod_mp : ModPath
+#derive(Eq, @debug.Debug)
+pub(all) enum ModuleExpression {
+  MENoFunctor(ModuleAlgExpr)
+  MEMoreFunctor(ModuleExpression)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ModuleImplementation {
+  Abstract
+  Algebraic(ModuleExpression)
+  Struct(DeltaResolver, Array[(String, StructureFieldBody)])
+  FullStruct
+}
+
+pub(all) enum ModuleTypingErrorKind {
+  SignatureMismatch(@list.List[SubtypingTraceElt], String, SignatureMismatchError)
+  LabelAlreadyDeclared(String)
+  NotAFunctor
+  IsAFunctor(ModPath)
+  IncompatibleModuleTypes(GenericModuleBody, GenericModuleBody)
+  NoSuchLabel(String, ModPath)
+  NotAModuleLabel(String)
+  NotAConstant(String)
+  IncorrectWithConstraint(String, WithConstraintError)
+  AbstractModuleExpected(String)
+  LabelMissing(String, String)
+  IncludeRestrictedFunctor(ModPath)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum MpHint {
+  MPequiv(ModPath)
+  MPlift
 }
 
 #derive(Eq, @debug.Debug)
@@ -1431,6 +2179,17 @@ pub(all) struct MutualInductiveBody {
 pub fn MutualInductiveBody::is_polymorphic(Self) -> Bool
 pub fn MutualInductiveBody::polymorphic_context(Self) -> AbstractContext
 
+#derive(Eq, @debug.Debug)
+pub(all) struct MutualInductiveEntry {
+  mind_entry_record : Array[String]??
+  mind_entry_finite : RecursivityKind
+  mind_entry_params : RelContext
+  mind_entry_inds : Array[OneInductiveEntry]
+  mind_entry_universes : InductiveUniversesEntry
+  mind_entry_variance : Array[Variance?]?
+  mind_entry_private : Bool?
+}
+
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum Name {
   Anonymous
@@ -1444,7 +2203,13 @@ pub(all) struct NamedContextVal {
   env_named_map : @sorted_map.SortedMap[String, NamedDecl]
   env_named_secvars : @sorted_set.SortedSet[String]
 }
+pub fn NamedContextVal::destruct(Self) -> (VarStatus, NamedDecl, Self)?
+pub fn NamedContextVal::ids(Self) -> @sorted_set.SortedSet[String]
+pub fn NamedContextVal::length(Self) -> Int32
+pub fn NamedContextVal::map(Self, (VarStatus, NamedDecl) -> (VarStatus, NamedDecl)) -> Self
+pub fn NamedContextVal::named_context_with_status(Self) -> @list.List[(VarStatus, NamedDecl)]
 pub fn NamedContextVal::push(Self, VarStatus, NamedDecl) -> Self
+pub fn NamedContextVal::var_status(Self, String) -> VarStatus
 
 #derive(Eq, @debug.Debug)
 pub(all) enum NamedDecl {
@@ -1456,6 +2221,7 @@ pub fn NamedDecl::get_value(Self) -> Constr?
 pub fn NamedDecl::id(Self) -> String
 pub fn NamedDecl::map(Self, (Constr) -> Constr) -> Self
 pub fn NamedDecl::relevance(Self) -> Relevance
+pub fn NamedDecl::to_rel_decl(Self) -> RelDecl
 
 pub(all) struct NativeEntries[E] {
   get_int : (E) -> Int64?
@@ -1513,12 +2279,30 @@ pub(all) struct OneInductiveBody {
   mind_nb_args : Int32
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) struct OneInductiveEntry {
+  mind_entry_typename : String
+  mind_entry_arity : Constr
+  mind_entry_consnames : Array[String]
+  mind_entry_lc : Array[Constr]
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) enum OpOrType {
   OT_op(CPrimitive)
   OT_type(PrimType)
   OT_const(CPrimConst)
 }
+pub fn OpOrType::to_string(Self) -> String
 pub fn OpOrType::univs(Self) -> AbstractContext
+
+#derive(Eq, @debug.Debug)
+pub(all) struct OpaqueEntry[A] {
+  opaque_entry_body : A
+  opaque_entry_secctx : @sorted_set.SortedSet[String]
+  opaque_entry_type : Constr
+  opaque_entry_universes : UniversesEntry
+}
 
 #derive(@debug.Debug)
 pub(all) struct OpaqueProof {
@@ -1576,6 +2360,14 @@ pub fn PConstraints::is_empty(Self) -> Bool
 pub fn PConstraints::of_univs(@sorted_set.SortedSet[UnivConstraint]) -> Self
 pub fn PConstraints::union(Self, Self) -> Self
 
+#derive(Eq, @debug.Debug)
+pub(all) struct ParameterEntry {
+  parameter_entry_secctx : @sorted_set.SortedSet[String]?
+  parameter_entry_type : Constr
+  parameter_entry_universes : UniversesEntry
+  parameter_entry_inline_code : Int32?
+}
+
 pub struct Parray[A] {
   // private fields
 }
@@ -1591,6 +2383,11 @@ pub fn[A, B] Parray::map(Self[A], (A) -> B) -> Self[B]
 pub fn[A] Parray::of_array(Array[A], A) -> Self[A]
 pub fn[A] Parray::set(Self[A], Int64, A) -> Self[A]
 pub fn[A] Parray::to_array(Self[A]) -> (Array[A], A)
+
+pub struct PathExplanation {
+  // private fields
+}
+pub fn PathExplanation::force(Self) -> (Level, Array[(ConstraintKind, Level)])
 
 #derive(Eq, @debug.Debug)
 pub(all) enum PatternArgument {
@@ -1637,6 +2434,12 @@ pub(all) enum PrimType {
   PT_array
 }
 pub fn PrimType::to_string(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PrimitiveEntry {
+  prim_entry_type : (Constr, UniversesEntry)?
+  prim_entry_content : OpOrType
+}
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) struct ProjRepr {
@@ -1878,6 +2681,75 @@ pub fn[A] Rtree::mk_node(A, Array[Array[Self[A]]]) -> Self[A]
 pub fn[A] Rtree::mk_rec(Array[Self[A]]) -> Array[Self[A]] raise RtreeError
 pub fn[A] Rtree::mk_rec_calls(Int32) -> Array[Self[A]]
 
+pub struct Section[A] {
+  prev : Section[A]?
+  entries : @list.List[SectionEntry]
+  context : @list.List[NamedDecl]
+  mono_universes : ContextSet
+  poly_universes : UContext
+  all_poly_univs : Instance
+  has_poly_univs : Bool
+  expand_info_map : EntryMap[AbstrInstInfo]
+  cooking_info_map : EntryMap[CookingInfo]
+  custom : A
+}
+pub fn[A] Section::all_poly_univs(Self[A]) -> Instance
+pub fn[A] Section::context(Self[A]) -> @list.List[NamedDecl]
+pub fn[A] Section::custom(Self[A]) -> A
+pub fn[A] Section::depth(Self[A]) -> Int32
+pub fn[A] Section::has_poly_univs(Self[A]) -> Bool
+pub fn[A] Section::is_in_section(Self[A], GlobRef) -> Bool
+pub fn[A] Section::is_polymorphic_univ(Self[A], Level) -> Bool
+pub fn[A] Section::map_custom(Self[A], (A) -> A) -> Self[A]
+pub fn[A] Section::push_global(Self[A], Env, poly~ : Bool, SectionEntry) -> Self[A] raise @lib.UserError
+pub fn[A] Section::push_level_constraints(Self[A], ContextSet) -> Self[A] raise @lib.UserError
+pub fn[A] Section::push_local(Self[A], NamedDecl) -> Self[A]
+pub fn[A] Section::push_local_universe_context(Self[A], UContext) -> Self[A]
+pub fn[A] Section::qvar_count(Self[A]) -> Int32
+pub fn[A] Section::segment_of_constant(Self[A], KerName) -> CookingInfo
+pub fn[A] Section::segment_of_inductive(Self[A], KerName) -> CookingInfo
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SectionDefEntry {
+  secdef_body : Constr
+  secdef_type : Constr?
+}
+
+pub(all) enum SectionEntry {
+  SecDefinition(KerName)
+  SecInductive(KerName)
+}
+
+pub(all) enum SignatureMismatchError {
+  InductiveFieldExpected(MutualInductiveBody)
+  DefinitionFieldExpected
+  ModuleFieldExpected
+  ModuleTypeFieldExpected
+  NotConvertibleInductiveField(String, (Env, Constr, Constr)?)
+  NotConvertibleConstructorField(String, (Env, Constr, Constr)?)
+  NotConvertibleBodyField((Env, Constr, Constr)?)
+  NotConvertibleTypeField(Env, Constr, Constr)
+  CumulativeStatusExpected(Bool)
+  PolymorphicStatusExpected(Bool)
+  TemplateStatusExpected(Bool)
+  PrivateStatusExpected(Bool?)
+  NotSameConstructorNamesField(Array[String], Array[String])
+  NotSameInductiveNameInBlockField(String, String)
+  FiniteInductiveFieldExpected(RecursivityKind)
+  InductiveNumbersFieldExpected(got~ : Int32, expected~ : Int32)
+  InductiveParams(env~ : Env, got~ : RelContext, expected~ : RelContext)
+  InductiveUniformParams(got~ : Int32, expected~ : Int32)
+  RecordFieldExpected(Bool)
+  RecordProjectionsExpected(expected~ : Array[Name], got~ : Array[Name])
+  NotEqualInductiveAliases(KerName, KerName)
+  IncompatibleUniverses(env~ : Env, t1~ : Constr, t2~ : Constr)
+  IncompatibleQualities(env~ : Env, t1~ : Constr, t2~ : Constr)
+  IncompatiblePolymorphism(Env, Constr, Constr)
+  IncompatibleUnivConstraints(env~ : Env, got~ : AbstractContext, expect~ : AbstractContext)
+  IncompatibleVariance
+  NotConvertibleRewriteRule(Env, Constr, Constr)
+}
+
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum Sort {
   SProp
@@ -1927,6 +2799,11 @@ pub(all) enum SortPattern {
   PSQSort(Int32?, Int32?)
 }
 
+pub(all) enum Squash {
+  SquashToSet
+  SquashToQuality(Quality)
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) enum SquashInfo {
   AlwaysSquashed
@@ -1943,6 +2820,15 @@ pub(all) enum StackMember {
   Zupdate(FConstr)
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) enum StructureFieldBody {
+  SFBconst(ConstantBody)
+  SFBmind(MutualInductiveBody)
+  SFBrules(RewriteRulesBody)
+  SFBmodule(GenericModuleBody)
+  SFBmodtype(GenericModuleBody)
+}
+
 #derive(@debug.Debug)
 pub enum Subs[A] {
   Nil(Int32, Int32)
@@ -1952,6 +2838,30 @@ pub enum Subs[A] {
 pub(all) enum SubsContent {
   Regular(FConstr)
   HigherOrder(Int32, FConstr)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SubstKind {
+  Codom
+  Both
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Substitution {
+  umap : @sorted_map.SortedMap[ModPath, DeltaResolver]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SubtypingTraceElt {
+  Submodule(String)
+  FunctorArgument(Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SymbolEntry {
+  symb_entry_type : Constr
+  symb_entry_unfold_fix : Bool
+  symb_entry_universes : UniversesEntry
 }
 
 #derive(Eq, @debug.Debug)
@@ -1967,6 +2877,17 @@ pub(all) enum TableVal {
   TUndef
   TPrimitive(CPrimitive)
   TSymbol(Instance, Bool, Array[MachineRewriteRule])
+}
+
+pub(all) struct TemplateSubst {
+  qsubst : @sorted_map.SortedMap[Int32, Quality]
+  usubst : @sorted_map.SortedMap[Int32, Universe]
+}
+
+pub(all) enum TemplateUniv {
+  TemplateProp
+  TemplateAboveProp(QVar, Universe)
+  TemplateUniv(Universe)
 }
 
 #derive(Eq, @debug.Debug)
@@ -2034,6 +2955,13 @@ pub(all) struct TypeJudgment {
   utj_type : Sort
 }
 
+pub struct TypingContext {
+  env : Env
+  tyj : TypeJudgment
+  declared : @sorted_set.SortedSet[String]
+  univs : Universes
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) struct TypingFlags {
   check_guarded : Bool
@@ -2060,6 +2988,7 @@ pub(all) struct UContext {
 }
 pub fn UContext::is_empty(Self) -> Bool
 pub fn UContext::size(Self) -> (Int32, Int32)
+pub fn UContext::union(Self, Self) -> Self
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) struct UGlobal {
@@ -2070,14 +2999,16 @@ pub(all) struct UGlobal {
 pub fn UGlobal::to_string(Self) -> String
 
 pub struct UGraph {
-  nodes : @sorted_set.SortedSet[Level]
-  edges : @sorted_map.SortedMap[Level, @sorted_map.SortedMap[Level, Bool]]
+  graph : @lib.AcyclicGraph[Level]
   type_in_type : Bool
   above_prop_qvars : @sorted_set.SortedSet[QVar]
 }
-pub fn UGraph::add_universe(Self, Level) -> Self
+pub fn UGraph::add_template_qvars(Self, @sorted_set.SortedSet[QVar]) -> Self
+pub fn UGraph::add_universe(Self, Level, strict? : Bool) -> Self raise @lib.AlreadyDeclared
 pub fn UGraph::add_universe_strict(Self, Level, Bool) -> Self raise UniverseInconsistency
 pub fn UGraph::check_constraint(Self, UnivConstraint) -> Bool
+pub fn UGraph::check_constraints(Self, @sorted_set.SortedSet[UnivConstraint]) -> Bool
+pub fn UGraph::check_declared_universes(Self, @sorted_set.SortedSet[Level]) -> Result[Unit, @sorted_set.SortedSet[Level]]
 pub fn UGraph::check_eq(Self, Universe, Universe) -> Bool
 pub fn UGraph::check_eq_instances(Self, (Quality, Quality) -> Bool, Instance, Instance) -> Bool
 pub fn UGraph::check_eq_level(Self, Level, Level) -> Bool
@@ -2086,11 +3017,21 @@ pub fn UGraph::check_leq(Self, Universe, Universe) -> Bool
 pub fn UGraph::check_leq_level(Self, Level, Level) -> Bool
 pub fn UGraph::check_leq_sort(Self, (Quality, Quality) -> Bool, Sort, Sort) -> Bool
 pub fn UGraph::check_lt_level(Self, Level, Level) -> Bool
+pub fn UGraph::check_universes_invariants(Self) -> Unit
+pub fn UGraph::constraints_for(Self, kept~ : @sorted_set.SortedSet[Level]) -> @sorted_set.SortedSet[UnivConstraint]
+pub fn UGraph::constraints_of_universes(Self) -> (@sorted_set.SortedSet[UnivConstraint], Array[@sorted_set.SortedSet[Level]])
+pub fn UGraph::domain(Self) -> @sorted_set.SortedSet[Level]
+pub fn UGraph::empty() -> Self
 pub fn UGraph::enforce_constraint(Self, UnivConstraint) -> Self raise UniverseInconsistency
 pub fn UGraph::enforce_leq(Self, Universe, Universe) -> Self raise UniverseInconsistency
+pub fn UGraph::enforce_leq_alg(Self, Universe, Universe) -> (@sorted_set.SortedSet[UnivConstraint], Self) raise UniverseInconsistency
 pub fn UGraph::initial() -> Self
+pub fn UGraph::initial_with(Self) -> Self
 pub fn UGraph::is_above_prop(Self, QVar) -> Bool
+pub fn UGraph::is_type_in_type(Self) -> Bool
 pub fn UGraph::mem(Self, Level) -> Bool
+pub fn UGraph::merge_constraints(Self, @sorted_set.SortedSet[UnivConstraint]) -> Self raise UniverseInconsistency
+pub fn UGraph::repr(Self) -> @sorted_map.SortedMap[Level, @lib.AcyclicGraphNode[Level]]
 pub fn UGraph::set_type_in_type(Self, Bool) -> Self
 
 pub(all) struct USubs {
@@ -2104,11 +3045,23 @@ pub(all) enum Uint63Carry {
   C1(Int64)
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) struct UnivAbstracted[A] {
+  univ_abstracted_value : A
+  univ_abstracted_binder : AbstractContext
+}
+pub fn[A, B] UnivAbstracted::map(Self[A], (A) -> B) -> Self[B]
+
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) struct UnivConstraint {
   left : Level
   kind : ConstraintKind
   right : Level
+}
+
+pub(all) enum UnivExplanation {
+  Path(PathExplanation)
+  Other(@lib.Pp)
 }
 
 #derive(Compare, Eq, Hash, @debug.Debug)
@@ -2140,6 +3093,12 @@ pub(all) enum Universes {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) enum UniversesEntry {
+  Monomorphic_entry
+  Polymorphic_entry(AbstractContext)
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) enum VarStatus {
   SecVar
   ProofVar
@@ -2154,16 +3113,44 @@ pub(all) enum Variance {
 pub fn Variance::check_subtype(Self, Self) -> Bool
 pub fn Variance::sup(Self, Self) -> Self
 
+#derive(Eq, @debug.Debug)
+pub(all) enum WhenModBody {
+  ModBodyVal(ModuleImplementation)
+  ModTypeNul
+}
+
+pub(all) enum WithConstraintError {
+  WithSignatureMismatch(SignatureMismatchError)
+  WithCannotConstrainPrimitive
+  WithCannotConstrainSymbol
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum WithDeclaration {
+  WithMod(Array[String], ModPath)
+  WithDef(Array[String], (Constr, AbstractContext?))
+}
+
 // Type aliases
+pub type EffectHandler[A] = (Env, Constr, A) -> (Constr, ContextSet, Int32) raise
+
 pub type ElimConstraints = @sorted_set.SortedSet[ElimConstraint]
 
 pub type EvarRepack = (Int32, Array[Constr]) -> Constr
+
+pub type ExpandInfo = EntryMap[AbstrInstInfo]
 
 pub type Id = String
 
 pub type MindSpecif = (MutualInductiveBody, OneInductiveBody)
 
+pub type ModuleSignature = Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]]
+
 pub type NamedContext = @list.List[NamedDecl]
+
+pub type ParamUnivs = Array[(Sort) -> TemplateUniv raise TypeError]
+
+pub type ProofOutput[A] = ((Constr, ContextSet), A)
 
 pub type QPairSet = @sorted_set.SortedSet[(Quality, Quality)]
 
@@ -2171,7 +3158,15 @@ pub type QualityEq = (Quality, Quality) -> Bool
 
 pub type Stack = @list.List[StackMember]
 
+pub type StructureBody = Array[(String, StructureFieldBody)]
+
+pub type SubtypingState = (UGraph, UniverseCompare[UGraph, Unit])
+
+pub type UGraphNode = @lib.AcyclicGraphNode[Level]
+
 pub type UnivConstraints = @sorted_set.SortedSet[UnivConstraint]
+
+pub type VarianceEntry = Array[Variance?]
 
 pub type WfPaths = Rtree[Recarg]
 
