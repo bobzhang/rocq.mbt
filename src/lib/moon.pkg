@@ -1,0 +1,11 @@
+import {
+  "bobzhang/rocq/src/clib",
+  "moonbitlang/core/immut/sorted_map",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
+}
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/immut/sorted_set",
+} for "test"

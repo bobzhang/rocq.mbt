@@ -1,0 +1,371 @@
+// Port of the Rocq-specific parts of clib/cString.ml. Functions already
+// provided by MoonBit's [String] (equality, hashing, sub, concat, ...) are
+// not duplicated.
+
+///|
+/// Namespace for the functions of the [CString] module.
+pub enum CString {}
+
+///|
+/// Test whether a string is empty.
+pub fn CString::is_empty(s : String) -> Bool {
+  s == ""
+}
+
+///|
+/// [explode("x1...xn")] returns [["x1", ..., "xn"]] (one string per
+/// character).
+pub fn CString::explode(s : String) -> Array[String] {
+  let res = []
+  for c in s {
+    res.push(c.to_string())
+  }
+  res
+}
+
+///|
+/// [implode([s1, ..., sn])] returns [s1 + ... + sn].
+pub fn CString::implode(l : Array[String]) -> String {
+  let b = StringBuilder()
+  for s in l {
+    b.write_string(s)
+  }
+  b.to_string()
+}
+
+///|
+/// Remove the eventual first surrounding simple quotes of a string.
+pub fn CString::drop_simple_quotes(s : String) -> String {
+  let n = s.length()
+  if n > 2 && s[0] == '\'' && s[n - 1] == '\'' {
+    s.unsafe_substring(start=1, end=n - 1)
+  } else {
+    s
+  }
+}
+
+///|
+/// Quote a string according to Rocq conventions (i.e. doubling double
+/// quotes and surrounding by double quotes).
+pub fn CString::quote_coq_string(s : String) -> String {
+  let b = StringBuilder()
+  b.write_char('"')
+  for c in s {
+    b.write_char(c)
+    if c == '"' {
+      b.write_char(c)
+    }
+  }
+  b.write_char('"')
+  b.to_string()
+}
+
+///|
+/// Unquote a quoted string according to Rocq conventions (removing
+/// surrounding double quotes and undoubling double quotes); returns [None]
+/// if not a quoted string.
+pub fn CString::unquote_coq_string(s : String) -> String? {
+  let n = s.length()
+  if n < 2 || s[0] != '"' || s[n - 1] != '"' {
+    return None
+  }
+  let b = StringBuilder()
+  let mut i = 1
+  while i < n - 1 {
+    let c = s[i]
+    b.write_char(c.unsafe_to_char())
+    if c == '"' {
+      if i < n - 2 && s[i + 1] == '"' {
+        i += 1
+      } else {
+        return None
+      }
+    }
+    i += 1
+  }
+  Some(b.to_string())
+}
+
+///|
+/// Replace HTML reserved characters with escape sequences, e.g. `&` ->
+/// "&#38;".
+pub fn CString::html_escape(msg : String) -> String {
+  let b = StringBuilder()
+  for c in msg {
+    match c {
+      '"' | '&' | '\'' | '<' | '>' => {
+        b.write_string("&#")
+        b.write_string(c.to_int().to_string())
+        b.write_char(';')
+      }
+      _ => b.write_char(c)
+    }
+  }
+  b.to_string()
+}
+
+///|
+/// [is_sub(p, s, off)] tests whether [s] contains [p] at offset [off].
+pub fn CString::is_sub(p : String, s : String, off : Int) -> Bool {
+  let lp = p.length()
+  let ls = s.length()
+  if off < 0 || ls < off + lp {
+    return false
+  }
+  for i in 0..<lp {
+    if p[i] != s[off + i] {
+      return false
+    }
+  }
+  true
+}
+
+///|
+/// [is_prefix(p, s)] tests whether [p] is a prefix of [s].
+pub fn CString::is_prefix(p : String, s : String) -> Bool {
+  CString::is_sub(p, s, 0)
+}
+
+///|
+/// [is_suffix(suf, s)] tests whether [suf] is a suffix of [s].
+pub fn CString::is_suffix(p : String, s : String) -> Bool {
+  CString::is_sub(p, s, s.length() - p.length())
+}
+
+///|
+/// As [index_from], but takes a string as pattern argument. Returns [None]
+/// when not found (OCaml raises [Not_found]).
+pub fn CString::string_index_from(where_ : String, i : Int, what : String) -> Int? {
+  if what == "" {
+    return Some(i)
+  }
+  let l = where_.length()
+  let cl = what.length()
+  let mut j = i
+  while j + cl <= l {
+    if CString::is_sub(what, where_, j) {
+      return Some(j)
+    }
+    j += 1
+  }
+  None
+}
+
+///|
+/// As [contains], but takes a string as pattern argument.
+pub fn CString::string_contains(where_~ : String, what~ : String) -> Bool {
+  CString::string_index_from(where_, 0, what) is Some(_)
+}
+
+///|
+/// [plural(n, s)] adds an optional 's' to [s] when [n != 1].
+pub fn CString::plural(n : Int, s : String) -> String {
+  if n != 1 {
+    s + "s"
+  } else {
+    s
+  }
+}
+
+///|
+/// [lplural(l, s)] is [plural(l.length(), s)].
+pub fn[A] CString::lplural(l : ArrayView[A], s : String) -> String {
+  CString::plural(l.length(), s)
+}
+
+///|
+/// Returns "is" when [n == 1] and "are" otherwise.
+pub fn CString::conjugate_verb_to_be(n : Int) -> String {
+  if n != 1 {
+    "are"
+  } else {
+    "is"
+  }
+}
+
+///|
+/// Ordinal suffix ("st", "nd", "rd", "th") of a number.
+pub fn CString::ordinal_suffix(n : Int) -> String {
+  if n / 10 % 10 == 1 {
+    "th"
+  } else {
+    match n % 10 {
+      1 => "st"
+      2 => "nd"
+      3 => "rd"
+      _ => "th"
+    }
+  }
+}
+
+///|
+/// Generate the ordinal number in English.
+pub fn CString::ordinal(n : Int) -> String {
+  n.to_string() + CString::ordinal_suffix(n)
+}
+
+///|
+fn uchars(s : String) -> Array[Int] {
+  let res = []
+  for c in s {
+    res.push(c.to_int())
+  }
+  res
+}
+
+///|
+fn min3(a : Int, b : Int, c : Int) -> Int {
+  let m = if a < b { a } else { b }
+  if m < c {
+    m
+  } else {
+    c
+  }
+}
+
+///|
+fn imin(a : Int, b : Int) -> Int {
+  if a < b {
+    a
+  } else {
+    b
+  }
+}
+
+///|
+fn imax(a : Int, b : Int) -> Int {
+  if a > b {
+    a
+  } else {
+    b
+  }
+}
+
+///|
+/// [edit_distance(s0, s1)] is the number of single character edits
+/// (insertion, deletion, substitution, transposition) needed to change [s0]
+/// into [s1]. If [limit] is provided, returns [limit] as soon as it was
+/// determined that the distance is at least [limit].
+pub fn CString::edit_distance(
+  s0 : String,
+  s1 : String,
+  limit? : Int = 2147483647,
+) -> Int {
+  if limit <= 1 {
+    return if s0 == s1 { 0 } else { limit }
+  }
+  let s0 = uchars(s0)
+  let s1 = uchars(s1)
+  let len0 = s0.length()
+  let len1 = s1.length()
+  let limit = imin(imax(len0, len1), limit)
+  if (len1 - len0).abs() >= limit {
+    return limit
+  }
+  let (s0, s1) = if len0 > len1 { (s0, s1) } else { (s1, s0) }
+  let (len0, len1) = if len0 > len1 { (len0, len1) } else { (len1, len0) }
+  let ignore_ = limit + 1
+  let mut row_minus2 = Array::make(len1 + 1, ignore_)
+  let mut row_minus1 = Array::makei(len1 + 1, x => x)
+  let mut row = Array::make(len1 + 1, ignore_)
+  let mut i = 1
+  let d = while true {
+    if i > len0 {
+      break row_minus1[row_minus1.length() - 1]
+    }
+    let mut row_min = 2147483647
+    row[0] = i
+    let jmax = {
+      let jmax = imin(len1, i + limit - 1)
+      if jmax < 0 {
+        len1
+      } else {
+        jmax
+      }
+    }
+    for j = imax(1, i - limit); j <= jmax; j = j + 1 {
+      let cost = if s0[i - 1] == s1[j - 1] { 0 } else { 1 }
+      let mut min = min3(
+        row_minus1[j - 1] + cost,
+        row_minus1[j] + 1,
+        row[j - 1] + 1,
+      )
+      if i > 1 && j > 1 && s0[i - 1] == s1[j - 2] && s0[i - 2] == s1[j - 1] {
+        min = imin(min, row_minus2[j - 2] + cost)
+      }
+      row[j] = min
+      row_min = imin(row_min, min)
+    }
+    if row_min >= limit {
+      break limit
+    }
+    let tmp = row_minus2
+    row_minus2 = row_minus1
+    row_minus1 = row
+    row = tmp
+    i += 1
+  } nobreak {
+    limit
+  }
+  if d > limit {
+    limit
+  } else {
+    d
+  }
+}
+
+///|
+/// [edit_distance_substring(pattern~, s1)] is the minimum
+/// [edit_distance(pattern, s2)] where [s2] is a substring of [s1].
+pub fn CString::edit_distance_substring(
+  pattern~ : String,
+  s1 : String,
+  limit? : Int = 2147483647,
+) -> Int {
+  let s0 = uchars(pattern)
+  let s1 = uchars(s1)
+  let len0 = s0.length()
+  let len1 = s1.length()
+  if len0 - len1 >= limit {
+    return limit
+  }
+  let ignore_ = limit + 1
+  let mut row_minus2 = Array::make(len1 + 1, ignore_)
+  let mut row_minus1 = Array::make(len1 + 1, 0)
+  let mut row = Array::make(len1 + 1, ignore_)
+  let mut i = 1
+  while true {
+    if i > len0 {
+      let mut m = 2147483647
+      for x in row_minus1 {
+        m = imin(m, x)
+      }
+      break m
+    }
+    let mut row_min = 2147483647
+    row[0] = i
+    for j in 1..=len1 {
+      let cost = if s0[i - 1] == s1[j - 1] { 0 } else { 1 }
+      let mut min = min3(
+        row_minus1[j - 1] + cost,
+        row_minus1[j] + 1,
+        row[j - 1] + 1,
+      )
+      if i > 1 && j > 1 && s0[i - 1] == s1[j - 2] && s0[i - 2] == s1[j - 1] {
+        min = imin(min, row_minus2[j - 2] + cost)
+      }
+      row[j] = min
+      row_min = imin(row_min, min)
+    }
+    if row_min >= limit {
+      break limit
+    }
+    let tmp = row_minus2
+    row_minus2 = row_minus1
+    row_minus1 = row
+    row = tmp
+    i += 1
+  } nobreak {
+    limit
+  }
+}

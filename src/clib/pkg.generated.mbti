@@ -3,13 +3,142 @@ package "bobzhang/rocq/src/clib"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/immut/sorted_set",
 }
 
 // Values
 
 // Errors
+pub(all) suberror DynAlreadyRegistered {
+  DynAlreadyRegistered(String)
+}
+
+pub(all) suberror Utf8Error {
+  EndOfInput
+  InvalidUtf8
+}
 
 // Types and methods
+pub enum CArray {
+}
+pub fn[A] CArray::chop(Int32, ArrayView[A]) -> (Array[A], Array[A])
+pub fn[A] CArray::compare((A, A) -> Int32 raise?, ArrayView[A], ArrayView[A]) -> Int32 raise?
+pub fn[A : Eq] CArray::distinct(ArrayView[A]) -> Bool
+pub fn[A] CArray::equal((A, A) -> Bool raise?, ArrayView[A], ArrayView[A]) -> Bool raise?
+pub fn[A, B] CArray::exists2((A, B) -> Bool raise?, ArrayView[A], ArrayView[B]) -> Bool raise?
+pub fn[A] CArray::filter_with(ArrayView[Bool], ArrayView[A]) -> Array[A]
+pub fn[A, B, C] CArray::find2_map((A, B) -> C? raise?, ArrayView[A], ArrayView[B]) -> C? raise?
+pub fn[A] CArray::findi((Int32, A) -> Bool raise?, ArrayView[A]) -> Int32? raise?
+pub fn[A, B, C] CArray::fold_left2((A, B, C) -> A raise?, A, ArrayView[B], ArrayView[C]) -> A raise?
+pub fn[A, B, C] CArray::fold_left2_i((Int32, A, B, C) -> A raise?, A, ArrayView[B], ArrayView[C]) -> A raise?
+pub fn[A, B, C, D] CArray::fold_left2_map((A, B, C) -> (A, D) raise?, A, ArrayView[B], ArrayView[C]) -> (A, Array[D]) raise?
+pub fn[A, B] CArray::fold_left_from(Int32, (A, B) -> A raise?, A, ArrayView[B]) -> A raise?
+pub fn[A, B] CArray::fold_left_i((Int32, A, B) -> A raise?, A, ArrayView[B]) -> A raise?
+pub fn[A, B, C] CArray::fold_left_map((A, B) -> (A, C) raise?, A, ArrayView[B]) -> (A, Array[C]) raise?
+pub fn[A, B, C] CArray::fold_left_map_i((Int32, A, B) -> (A, C) raise?, A, ArrayView[B]) -> (A, Array[C]) raise?
+pub fn[A, B, C] CArray::fold_right2((A, B, C) -> C raise?, ArrayView[A], ArrayView[B], C) -> C raise?
+pub fn[A, B, C, D] CArray::fold_right2_map((A, B, C) -> (D, C) raise?, ArrayView[A], ArrayView[B], C) -> (Array[D], C) raise?
+pub fn[A, B] CArray::fold_right_i((Int32, B, A) -> A raise?, ArrayView[B], A) -> A raise?
+pub fn[A, B, C] CArray::fold_right_map((A, C) -> (B, C) raise?, ArrayView[A], C) -> (Array[B], C) raise?
+pub fn[A, B] CArray::for_all2((A, B) -> Bool raise?, ArrayView[A], ArrayView[B]) -> Bool raise?
+pub fn[A, B, C] CArray::for_all3((A, B, C) -> Bool raise?, ArrayView[A], ArrayView[B], ArrayView[C]) -> Bool raise?
+pub fn[A] CArray::for_all_i((Int32, A) -> Bool raise?, Int32, ArrayView[A]) -> Bool raise?
+pub fn[A, B, C] CArray::map2_i((Int32, A, B) -> C raise?, ArrayView[A], ArrayView[B]) -> Array[C] raise?
+pub fn[A, B, C, D] CArray::map3((A, B, C) -> D raise?, ArrayView[A], ArrayView[B], ArrayView[C]) -> Array[D] raise?
+pub fn[A, B, C] CArray::smart_fold_left2_map((A, B, C) -> (A, C) raise?, A, Array[B], Array[C]) -> (A, Array[C]) raise?
+pub fn[A, B] CArray::smart_fold_left_map((A, B) -> (A, B) raise?, A, Array[B]) -> (A, Array[B]) raise?
+pub fn[A] CArray::smart_map((A) -> A raise?, Array[A]) -> Array[A] raise?
+pub fn[A, B] CArray::smart_map2((A, B) -> B raise?, Array[A], Array[B]) -> Array[B] raise?
+pub fn[A] CArray::smart_map_i((Int32, A) -> A raise?, Array[A]) -> Array[A] raise?
+pub fn[A] CArray::transpose(ArrayView[Array[A]]) -> Array[Array[A]]
+
+pub enum CString {
+}
+pub fn CString::conjugate_verb_to_be(Int32) -> String
+pub fn CString::drop_simple_quotes(String) -> String
+pub fn CString::edit_distance(String, String, limit? : Int32) -> Int32
+pub fn CString::edit_distance_substring(pattern~ : String, String, limit? : Int32) -> Int32
+pub fn CString::explode(String) -> Array[String]
+pub fn CString::html_escape(String) -> String
+pub fn CString::implode(Array[String]) -> String
+pub fn CString::is_empty(String) -> Bool
+pub fn CString::is_prefix(String, String) -> Bool
+pub fn CString::is_sub(String, String, Int32) -> Bool
+pub fn CString::is_suffix(String, String) -> Bool
+pub fn[A] CString::lplural(ArrayView[A], String) -> String
+pub fn CString::ordinal(Int32) -> String
+pub fn CString::ordinal_suffix(Int32) -> String
+pub fn CString::plural(Int32, String) -> String
+pub fn CString::quote_coq_string(String) -> String
+pub fn CString::string_contains(where_~ : String, what~ : String) -> Bool
+pub fn CString::string_index_from(String, Int32, String) -> Int32?
+pub fn CString::unquote_coq_string(String) -> String?
+
+pub struct Dyn {
+  // private fields
+}
+pub fn[A] Dyn::inj(A, DynTag[A]) -> Self
+pub fn[A] Dyn::prj(Self, DynTag[A]) -> A?
+pub fn Dyn::tag_id(Self) -> Int32
+
+pub struct DynRegistry {
+  // private fields
+}
+pub fn[A] DynRegistry::create(Self, String) -> DynTag[A] raise DynAlreadyRegistered
+pub fn DynRegistry::dump(Self) -> Array[(Int32, String)]
+pub fn[A] DynRegistry::make_dyn_tag(Self, String) -> ((A) -> Dyn, (Dyn) -> A, DynTag[A]) raise DynAlreadyRegistered
+pub fn DynRegistry::name(Self, String) -> Int32?
+pub fn DynRegistry::new() -> Self
+
+pub struct DynTag[A] {
+  // private fields
+}
+pub fn[A, B] DynTag::compare_tag(Self[A], Self[B]) -> Int32
+pub fn[A] DynTag::id(Self[A]) -> Int32
+pub fn[A] DynTag::repr(Self[A]) -> String
+pub fn[A, B] DynTag::same(Self[A], Self[B]) -> Bool
+
+pub struct IStream[A] {
+  // private fields
+}
+pub fn[A] IStream::app(Self[A], Self[A]) -> Self[A]
+pub fn[A] IStream::concat(Self[Self[A]]) -> Self[A]
+pub fn[A, B] IStream::concat_map(Self[A], (A) -> Self[B]) -> Self[B]
+pub fn[A] IStream::cons(A, Self[A]) -> Self[A]
+pub fn[A] IStream::empty() -> Self[A]
+pub fn[A, B] IStream::fold(Self[B], (A, B) -> A, A) -> A
+pub fn[A] IStream::force(Self[A]) -> Self[A]
+pub fn[A] IStream::is_empty(Self[A]) -> Bool
+pub fn[A] IStream::iter(Self[A], (A) -> Unit) -> Unit
+pub fn[A, B] IStream::map(Self[A], (A) -> B) -> Self[B]
+pub fn[A, B] IStream::map_filter(Self[A], (A) -> B?) -> Self[B]
+pub fn[A] IStream::of_array(ArrayView[A]) -> Self[A]
+pub fn[A] IStream::peek(Self[A]) -> IStreamNode[A]
+pub fn[A] IStream::thunk(() -> IStreamNode[A]) -> Self[A]
+pub fn[A] IStream::to_array(Self[A]) -> Array[A]
+
+pub enum IStreamNode[A] {
+  INil
+  ICons(A, IStream[A])
+}
+
+pub struct Range[A] {
+  // private fields
+}
+pub fn[A] Range::cons(A, Self[A]) -> Self[A]
+pub fn[A] Range::empty() -> Self[A]
+pub fn[A, B] Range::fold_left(Self[A], (B, A) -> B, B) -> B
+pub fn[A, B] Range::fold_right(Self[A], (A, B) -> B, B) -> B
+pub fn[A] Range::get(Self[A], Int32) -> A
+pub fn[A] Range::hd(Self[A]) -> A
+pub fn[A] Range::is_empty(Self[A]) -> Bool
+pub fn[A] Range::length(Self[A]) -> Int32
+pub fn[A, B] Range::map(Self[A], (A) -> B) -> Self[B]
+pub fn[A] Range::set(Self[A], Int32, A) -> Self[A]
+pub fn[A] Range::skipn(Self[A], Int32) -> Self[A]
+pub fn[A] Range::tl(Self[A]) -> Self[A]
+pub fn[A] Range::to_array(Self[A]) -> Array[A]
+
 #derive(Eq, @debug.Debug)
 pub(all) enum SList[A] {
   Nil
@@ -34,6 +163,69 @@ pub fn[A, B] SList::skip_map(Self[A], (A) -> B raise?) -> Self[B] raise?
 pub fn[A] SList::smart_map(Self[A], (A) -> A raise?) -> Self[A] raise?
 pub fn[A] SList::to_array(Self[A]) -> Array[A?]
 pub fn[A] SList::view(Self[A]) -> (A?, Self[A])?
+
+pub enum Unicode {
+}
+pub fn Unicode::ascii_of_ident(String) -> String
+pub fn Unicode::classify(Int32) -> UnicodeStatus
+pub fn Unicode::classify_char(Char) -> UnicodeStatus
+pub fn Unicode::escaped_if_non_utf8(String) -> String
+pub fn Unicode::escaped_non_utf8(String) -> String
+pub fn Unicode::ident_refutation(String) -> (Bool, String)?
+pub fn Unicode::is_basic_ascii(String) -> Bool
+pub fn Unicode::is_ident_part(UnicodeStatus) -> Bool
+pub fn Unicode::is_ident_sep(UnicodeStatus) -> Bool
+pub fn Unicode::is_letter(UnicodeStatus) -> Bool
+pub fn Unicode::is_unknown(UnicodeStatus) -> Bool
+pub fn Unicode::is_utf8(String) -> Bool
+pub fn Unicode::is_utf8_bytes(BytesView) -> Bool
+pub fn Unicode::is_valid_ident_initial(UnicodeStatus) -> Bool
+pub fn Unicode::is_valid_ident_trailing(UnicodeStatus) -> Bool
+pub fn Unicode::lowercase_first_char(String) -> String
+pub fn Unicode::lowercase_unicode(Int32) -> Int32
+pub fn Unicode::next_utf8(BytesView, Int32) -> (Int32, Int32) raise Utf8Error
+pub fn Unicode::split_at_first_letter(String) -> (String, String)?
+pub fn Unicode::utf8_length(String) -> Int32
+pub fn Unicode::utf8_length_bytes(BytesView) -> Int32
+pub fn Unicode::utf8_of_unicode(Int32) -> String
+pub fn Unicode::utf8_of_unicode_bytes(Int32) -> Bytes
+pub fn Unicode::utf8_sub(String, Int32, Int32) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum UnicodeStatus {
+  Letter
+  IdentPart
+  Symbol
+  IdentSep
+  Separator
+  Control
+  Unknown
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum Union[A, B] {
+  Inl(A)
+  Inr(B)
+}
+pub fn[A, B] Union::equal_with(Self[A, B], Self[A, B], (A, A) -> Bool, (B, B) -> Bool) -> Bool
+pub fn[A, B, C] Union::fold_left(Self[A, B], (C, A) -> C, (C, B) -> C, C) -> C
+pub fn[A, B, C, D] Union::map(Self[A, B], (A) -> C, (B) -> D) -> Self[C, D]
+
+pub struct UnionFind[A] {
+  // private fields
+}
+pub fn[A : Compare] UnionFind::add(Self[A], A) -> Unit
+pub fn[A : Compare] UnionFind::find(Self[A], A) -> A?
+pub fn[A] UnionFind::new() -> Self[A]
+pub fn[A] UnionFind::partition(Self[A]) -> Array[@sorted_set.SortedSet[A]]
+pub fn[A : Compare] UnionFind::union(Self[A], A, A) -> Unit
+pub fn[A : Compare] UnionFind::union_set(Self[A], @sorted_set.SortedSet[A]) -> Unit
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum Until[A] {
+  Stop(A)
+  Cont(A)
+}
 
 // Type aliases
 

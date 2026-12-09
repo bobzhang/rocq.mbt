@@ -1,0 +1,584 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/lib"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/immut/sorted_map",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
+  "moonbitlang/core/ref",
+}
+
+// Values
+pub fn align() -> Pp
+
+pub fn[T] anomaly(Pp, loc? : Loc, label? : String) -> T raise Anomaly
+
+pub fn app(Pp, Pp) -> Pp
+
+pub let async_proofs_worker_id : @ref.Ref[String]
+
+pub fn bool(Bool) -> Pp
+
+pub fn brk(Int32, Int32) -> Pp
+
+pub fn comment(@list.List[String]) -> Pp
+
+pub fn cut() -> Pp
+
+pub fn db_string_of_pp(Pp) -> String
+
+pub let default_route : Int32
+
+pub let end_pfx : String
+
+pub fn flatten(Pp) -> Pp
+
+pub fn fnl() -> Pp
+
+pub fn h(Pp) -> Pp
+
+pub fn[L : Compare] hopcroft_reduce(states~ : Int32, partitions~ : Array[Array[Int32]], transitions~ : Array[Transition[L]]) -> Array[Array[Int32]]
+
+pub fn hov(Int32, Pp) -> Pp
+
+pub fn hv(Int32, Pp) -> Pp
+
+pub let in_debugger : @ref.Ref[Bool]
+
+pub let in_ml_toplevel : @ref.Ref[Bool]
+
+pub let in_synterp_phase : @ref.Ref[Bool?]
+
+pub fn int(Int32) -> Pp
+
+pub fn int64(Int64) -> Pp
+
+pub let interrupt : @ref.Ref[Bool]
+
+pub fn ismt(Pp) -> Bool
+
+pub fn mt() -> Pp
+
+pub let override_unknown_warning : @ref.Ref[Bool]
+
+pub fn[A] pr_arg((A) -> Pp, A) -> Pp
+
+pub fn pr_bar() -> Pp
+
+pub fn[A] pr_choice((A) -> Pp, @list.List[A]) -> Pp
+
+pub fn pr_comma() -> Pp
+
+pub fn[A] pr_enum((A) -> Pp, @list.List[A]) -> Pp
+
+pub fn[A] pr_non_empty_arg((A) -> Pp, A) -> Pp
+
+pub fn pr_nth(Int32) -> Pp
+
+pub fn[A] pr_opt((A) -> Pp, A?) -> Pp
+
+pub fn[A] pr_opt_default(() -> Pp, (A) -> Pp, A?) -> Pp
+
+pub fn[A] pr_opt_no_spc((A) -> Pp, A?) -> Pp
+
+pub fn[A] pr_opt_no_spc_default(() -> Pp, (A) -> Pp, A?) -> Pp
+
+pub fn pr_semicolon() -> Pp
+
+pub fn[A] pr_sequence((A) -> Pp, @list.List[A]) -> Pp
+
+pub fn pr_spcbar() -> Pp
+
+pub fn[A] pr_vertical_list((A) -> Pp, @list.List[A]) -> Pp
+
+pub fn[A] prlist((A) -> Pp, @list.List[A]) -> Pp
+
+pub fn[A] prlist_sep_lastsep(Bool, () -> Pp, () -> Pp, (A) -> Pp, @list.List[A]) -> Pp
+
+pub fn[A] prlist_strict((A) -> Pp, @list.List[A]) -> Pp
+
+pub fn[A] prlist_with_sep(() -> Pp, (A) -> Pp, @list.List[A]) -> Pp
+
+pub fn[A] prvect((A) -> Pp, ArrayView[A]) -> Pp
+
+pub fn[A] prvect_with_sep(() -> Pp, (A) -> Pp, ArrayView[A]) -> Pp
+
+pub fn[A] prvecti((Int32, A) -> Pp, ArrayView[A]) -> Pp
+
+pub fn[A] prvecti_with_sep(() -> Pp, (Int32, A) -> Pp, ArrayView[A]) -> Pp
+
+pub fn qs(String) -> Pp
+
+pub fn qstring(String) -> Pp
+
+pub let quiet : @ref.Ref[Bool]
+
+pub fn quote(Pp) -> Pp
+
+pub fn real(Double) -> Pp
+
+pub fn seq(ArrayView[Pp]) -> Pp
+
+pub fn sized_str(Int32, String) -> Pp
+
+pub fn spc() -> Pp
+
+pub fn split_tag(String) -> (String, String)
+
+pub let start_pfx : String
+
+pub let stateid_dummy : Stateid
+
+pub let stateid_initial : Stateid
+
+pub fn str(String) -> Pp
+
+pub fn strbrk(String) -> Pp
+
+pub fn string_of_ppcmds(Pp) -> String
+
+pub fn surround(Pp) -> Pp
+
+pub fn tag(String, Pp) -> Pp
+
+pub let test_mode : @ref.Ref[Bool]
+
+pub fn[T] user_err(Pp, loc? : Loc) -> T raise UserError
+
+pub fn utf8_length(String) -> Int32
+
+pub fn v(Int32, Pp) -> Pp
+
+pub let warn_no_listeners : @ref.Ref[Bool]
+
+pub fn ws(Int32) -> Pp
+
+pub let wwwbugtracker : String
+
+// Errors
+pub(all) suberror AlreadyDeclared
+
+pub(all) suberror Anomaly {
+  Anomaly(Loc?, String?, Pp)
+}
+
+pub(all) suberror Break
+
+pub(all) suberror LocatedError {
+  LocatedError(Loc, Error)
+}
+
+pub(all) suberror Timeout
+
+pub(all) suberror UserError {
+  UserError(Loc?, Pp)
+}
+
+pub(all) suberror WarnError {
+  WarnError(Loc?, Pp, Array[Quickfix])
+}
+
+// Types and methods
+pub struct AcyclicGraph[P] {
+  // private fields
+}
+pub fn[P : Compare] AcyclicGraph::add(Self[P], P, rank? : Int32) -> Self[P] raise AlreadyDeclared
+pub fn[P : Compare] AcyclicGraph::check_declared(Self[P], @sorted_set.SortedSet[P]) -> @sorted_set.SortedSet[P]?
+pub fn[P : Compare] AcyclicGraph::check_eq(Self[P], P, P) -> Bool raise Anomaly
+pub fn[P] AcyclicGraph::check_invariants(Self[P], required_canonical~ : (P) -> Bool) -> Unit
+pub fn[P : Compare] AcyclicGraph::check_leq(Self[P], P, P) -> Bool raise Anomaly
+pub fn[P : Compare] AcyclicGraph::check_lt(Self[P], P, P) -> Bool raise Anomaly
+pub fn[P : Compare, A] AcyclicGraph::constraints_for(Self[P], kept~ : @sorted_set.SortedSet[P], (P, ConstraintType, P, A) -> A, A) -> A raise Anomaly
+pub fn[P : Compare, A] AcyclicGraph::constraints_of(Self[P], (P, ConstraintType, P, A) -> A, A) -> (A, Array[@sorted_set.SortedSet[P]])
+pub fn[P : Compare] AcyclicGraph::domain(Self[P]) -> @sorted_set.SortedSet[P]
+pub fn[P : Compare] AcyclicGraph::empty(root? : P, anomaly_err? : (P) -> Pp) -> Self[P]
+pub fn[P : Compare] AcyclicGraph::enforce_eq(Self[P], P, P) -> Self[P]? raise Anomaly
+pub fn[P : Compare] AcyclicGraph::enforce_leq(Self[P], P, P) -> Self[P]? raise Anomaly
+pub fn[P : Compare] AcyclicGraph::enforce_lt(Self[P], P, P) -> Self[P]? raise Anomaly
+pub fn[P : Compare] AcyclicGraph::get_explanation(Self[P], (P, ConstraintType, P)) -> (P, Array[(ConstraintType, P)]) raise Anomaly
+pub fn[P : Compare] AcyclicGraph::mem(Self[P], P) -> Bool
+pub fn[P : Compare] AcyclicGraph::repr(Self[P]) -> @sorted_map.SortedMap[P, AcyclicGraphNode[P]]
+pub fn[P] AcyclicGraph::stats(Self[P]) -> (Int32, Int32)
+
+#derive(Eq, @debug.Debug)
+pub(all) enum AcyclicGraphNode[P] {
+  Alias(P)
+  Node(@sorted_map.SortedMap[P, Bool])
+}
+
+#derive(@debug.Debug)
+pub(all) struct Automaton[L] {
+  states : Int32
+  partitions : Array[Array[Int32]]
+  transitions : Array[Transition[L]]
+}
+pub fn[L : Compare] Automaton::reduce(Self[L]) -> Array[Array[Int32]]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum BlockType {
+  Pp_hbox
+  Pp_vbox(Int32)
+  Pp_hvbox(Int32)
+  Pp_hovbox(Int32)
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub struct CAst[A] {
+  v : A
+  loc : Loc?
+}
+pub fn[A] CAst::eq_with(Self[A], Self[A], (A, A) -> Bool) -> Bool
+pub fn[A] CAst::make(A, loc? : Loc) -> Self[A]
+pub fn[A, B] CAst::map(Self[A], (A) -> B) -> Self[B]
+pub fn[A, B] CAst::map_from_loc((Loc?, A) -> B, (Loc?, A)) -> Self[B]
+pub fn[A, B] CAst::map_with_loc(Self[A], (Loc?, A) -> B) -> Self[B]
+pub fn[A] CAst::smart_map(Self[A], (A) -> A) -> Self[A]
+pub fn[A, B] CAst::with_loc_val(Self[A], (Loc?, A) -> B) -> B
+pub fn[A, B] CAst::with_val(Self[A], (A) -> B) -> B
+
+pub enum CErrors {
+}
+pub fn[T] CErrors::anomaly(Pp, loc? : Loc, label? : String) -> T raise Anomaly
+pub fn CErrors::exit_code(Error) -> Int32
+pub fn CErrors::is_async(Error) -> Bool
+pub fn CErrors::is_handled(Error) -> Bool
+pub fn CErrors::is_sync_anomaly(Error) -> Bool
+pub fn CErrors::noncritical(Error) -> Bool
+pub fn CErrors::print(Error) -> Pp
+pub fn CErrors::print_extra(Error) -> Pp
+pub fn CErrors::print_no_report(Error) -> Pp
+pub fn CErrors::register_additional_error_info((Error) -> Pp?) -> Unit
+pub fn CErrors::register_handler((Error) -> Pp?) -> Unit
+pub fn[T] CErrors::user_err(Pp, loc? : Loc) -> T raise UserError
+
+pub enum CWarnings {
+}
+pub fn CWarnings::all() -> WarnCategory
+pub fn CWarnings::check_unknown_warnings(String) -> Unit raise
+pub fn[A] CWarnings::create(name~ : String, category? : WarnCategory, default? : WarnStatus, quickfix? : (Loc, A) -> Array[Quickfix], (A) -> Pp) -> WarnMsg[A]
+pub fn CWarnings::create_category(from? : Array[WarnCategory], name~ : String) -> WarnCategory
+pub fn CWarnings::create_hybrid(from? : Array[WarnCategory], default? : WarnStatus, name~ : String) -> (WarnCategory, Warning)
+pub fn[A] CWarnings::create_in(Warning, (A) -> Pp, quickfix? : (Loc, A) -> Array[Quickfix]) -> WarnMsg[A]
+pub fn[A] CWarnings::create_msg(Warning) -> WarnMsg[A]
+pub fn CWarnings::create_warning(from? : Array[WarnCategory], default? : WarnStatus, name~ : String) -> Warning
+pub fn CWarnings::get_category(String) -> WarnElt[WarnCategory]
+pub fn CWarnings::get_flags() -> String
+pub fn CWarnings::get_warning(String) -> WarnElt[Warning]
+pub fn CWarnings::normalize_flags_string(String) -> String raise UserError
+pub fn CWarnings::set_flags(String) -> Unit raise UserError
+pub fn CWarnings::warning_status(Warning) -> WarnStatus
+pub fn[A, B] CWarnings::with_warn(String, (A) -> B raise, A) -> B raise
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum ConstraintType {
+  Lt
+  Le
+  Eq
+}
+
+pub enum Control {
+}
+pub fn Control::check_for_interrupt() -> Unit raise Break
+
+pub enum CoreCategories {
+}
+pub fn CoreCategories::automation() -> WarnCategory
+pub fn CoreCategories::bytecode_compiler() -> WarnCategory
+pub fn CoreCategories::coercions() -> WarnCategory
+pub fn CoreCategories::deprecated() -> WarnCategory
+pub fn CoreCategories::extraction() -> WarnCategory
+pub fn CoreCategories::filesystem() -> WarnCategory
+pub fn CoreCategories::fixpoints() -> WarnCategory
+pub fn CoreCategories::fragile() -> WarnCategory
+pub fn CoreCategories::funind() -> WarnCategory
+pub fn CoreCategories::implicits() -> WarnCategory
+pub fn CoreCategories::internal() -> WarnCategory
+pub fn CoreCategories::ltac() -> WarnCategory
+pub fn CoreCategories::ltac2() -> WarnCategory
+pub fn CoreCategories::native_compiler() -> WarnCategory
+pub fn CoreCategories::numbers() -> WarnCategory
+pub fn CoreCategories::parsing() -> WarnCategory
+pub fn CoreCategories::pedantic() -> WarnCategory
+pub fn CoreCategories::records() -> WarnCategory
+pub fn CoreCategories::rewrite_rules() -> WarnCategory
+pub fn CoreCategories::ssr() -> WarnCategory
+pub fn CoreCategories::syntax() -> WarnCategory
+pub fn CoreCategories::tactics() -> WarnCategory
+pub fn CoreCategories::user_warn() -> WarnCategory
+pub fn CoreCategories::vernacular() -> WarnCategory
+
+pub struct DAst[A] {
+  v : DAstThunk[A]
+  loc : Loc?
+}
+pub fn[A] DAst::delay(() -> A, loc? : Loc) -> Self[A]
+pub fn[A] DAst::force(Self[A]) -> Self[A]
+pub fn[A] DAst::get(Self[A]) -> A
+pub fn[A] DAst::get_thunk(DAstThunk[A]) -> A
+pub fn[A] DAst::make(A, loc? : Loc) -> Self[A]
+pub fn[A, B] DAst::map(Self[A], (A) -> B) -> Self[B]
+pub fn[A, B] DAst::map_from_loc((Loc?, A) -> B, (Loc?, A)) -> Self[B]
+pub fn[A, B] DAst::map_with_loc(Self[A], (Loc?, A) -> B) -> Self[B]
+pub fn[A, B] DAst::with_loc_val(Self[A], (Loc?, A) -> B) -> B
+pub fn[A, B] DAst::with_val(Self[A], (A) -> B) -> B
+
+pub struct DAstThunk[A] {
+  // private fields
+}
+pub fn[A] DAstThunk::get(Self[A]) -> A
+pub fn[A] DAstThunk::thunk(() -> A) -> Self[A]
+pub fn[A] DAstThunk::value(A) -> Self[A]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Deprecation {
+  since : String?
+  note : String?
+}
+pub fn[B] Deprecation::create_warning(default? : WarnStatus, object_name~ : String, warning_name_if_no_since~ : String, (B) -> Pp) -> DeprecationWarning[B, Unit]
+pub fn[B, Q] Deprecation::create_warning_with_qf(default? : WarnStatus, object_name~ : String, warning_name_if_no_since~ : String, pp_qf~ : (Q) -> Pp, (B) -> Pp) -> DeprecationWarning[B, Q]
+pub fn Deprecation::get_generic_cat(String) -> WarnCategory
+pub fn Deprecation::make(since? : String, note? : String) -> Self
+pub fn[Q] Deprecation::make_with_qf(Self, use_instead? : Q) -> DeprecationWithQf[Q]
+pub fn[Q] Deprecation::with_empty_qf(Self) -> DeprecationWithQf[Q]
+
+pub struct DeprecationWarning[B, Q] {
+  // private fields
+}
+pub fn[B, Q] DeprecationWarning::emit(Self[B, Q], B, DeprecationWithQf[Q], loc? : Loc) -> Unit raise WarnError
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DeprecationWithQf[Q] {
+  depr : Deprecation
+  use_instead : Q?
+}
+pub fn[Q] DeprecationWithQf::drop_qf(Self[Q]) -> Deprecation
+pub fn[Q, R] DeprecationWithQf::map_qf(Self[Q], (Q) -> R) -> Self[R]
+
+#derive(@debug.Debug)
+pub(all) struct Feedback {
+  doc_id : Int32
+  span_id : Stateid
+  route : Int32
+  contents : FeedbackContent
+}
+pub fn Feedback::add_feeder((Self) -> Unit) -> Int32
+pub fn Feedback::console_feedback_listener((String) -> Unit) -> (Self) -> Unit
+pub fn Feedback::del_feeder(Int32) -> Unit
+pub fn Feedback::feedback(FeedbackContent, did? : Int32, id? : Stateid, route? : Int32) -> Unit
+pub fn Feedback::format_message(FeedbackLevel, Loc?, Pp) -> String
+pub fn Feedback::msg_debug(Pp, loc? : Loc) -> Unit
+pub fn Feedback::msg_info(Pp, loc? : Loc) -> Unit
+pub fn Feedback::msg_notice(Pp, loc? : Loc) -> Unit
+pub fn Feedback::msg_warning(Pp, loc? : Loc, quickfix? : Array[Quickfix]) -> Unit
+pub fn Feedback::set_id_for_feedback(Int32, Stateid, route? : Int32) -> Unit
+
+#derive(@debug.Debug)
+pub(all) enum FeedbackContent {
+  Processed
+  Incomplete
+  Complete
+  ProcessingIn(String)
+  InProgress(Int32)
+  WorkerStatus(String, String)
+  AddedAxiom
+  GlobRef(Loc, String, String, String, String)
+  GlobDef(Loc, String, String, String)
+  FileDependency(String?, String)
+  FileLoaded(String, String)
+  Custom(Loc?, String, String)
+  Message(FeedbackLevel, Loc?, Array[Quickfix], Pp)
+}
+
+#derive(Compare, Eq, @debug.Debug)
+pub(all) enum FeedbackLevel {
+  Debug
+  Info
+  Notice
+  Warning
+  Error
+}
+pub fn FeedbackLevel::prefix(Self) -> String
+
+pub enum Flags {
+}
+pub fn Flags::async_proofs_is_worker() -> Bool
+pub fn[A] Flags::if_silent((A) -> Unit, A) -> Unit
+pub fn[A] Flags::if_verbose((A) -> Unit, A) -> Unit
+pub fn[A, B] Flags::silently((A) -> B raise?, A) -> B raise?
+pub fn[A, B] Flags::verbosely((A) -> B raise?, A) -> B raise?
+pub fn[C, A, B] Flags::with_modified_ref(@ref.Ref[C], (C) -> C, (A) -> B raise?, A) -> B raise?
+pub fn[A, B] Flags::with_option(@ref.Ref[Bool], (A) -> B raise?, A) -> B raise?
+pub fn[A, B] Flags::with_options(ArrayView[@ref.Ref[Bool]], (A) -> B raise?, A) -> B raise?
+pub fn[A, B] Flags::without_option(@ref.Ref[Bool], (A) -> B raise?, A) -> B raise?
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct Loc {
+  fname : LocSource
+  line_nb : Int32
+  bol_pos : Int32
+  line_nb_last : Int32
+  bol_pos_last : Int32
+  bp : Int32
+  ep : Int32
+}
+pub fn Loc::add_loc(Error, Self) -> Error
+pub fn Loc::after(Self, Int32, Int32) -> Self
+pub fn Loc::create(LocSource, Int32, Int32, Int32, Int32) -> Self
+pub fn Loc::finer(Self?, Self?) -> Bool
+pub fn Loc::get_current_command_loc() -> Self?
+pub fn Loc::get_loc(Error) -> Self?
+pub fn Loc::initial(LocSource) -> Self
+pub fn Loc::make_loc(Int32, Int32) -> Self
+pub fn[A, B] Loc::map_located((A) -> B, (Self?, A)) -> (Self?, B)
+pub fn Loc::merge(Self, Self) -> Self
+pub fn Loc::merge_opt(Self?, Self?) -> Self?
+pub fn Loc::mergeable(Self, Self) -> Bool
+pub fn Loc::pr(Self) -> Pp
+pub fn Loc::pr_use_dp(Self) -> Pp
+pub fn[T] Loc::raise_with_loc(Error, loc? : Self) -> T raise
+pub fn Loc::set_current_command_loc(Self?) -> Unit
+pub fn Loc::shift_loc(Self, Int32, Int32) -> Self
+pub fn Loc::strip(Error) -> Error
+pub fn Loc::sub(Self, Int32, Int32) -> Self
+pub fn[A] Loc::tag(A, loc? : Self) -> (Self?, A)
+pub fn Loc::unloc(Self) -> (Int32, Int32)
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum LocSource {
+  InFile(dirpath~ : String?, file~ : String)
+  ToplevelInput
+}
+
+pub struct Partition {
+  // private fields
+}
+pub fn[A] Partition::fold(Self, Int32, (Int32, A) -> A, A) -> A
+pub fn[A] Partition::fold_all(Self, (Int32, A) -> A, A) -> A
+pub fn Partition::is_marked(Self, Int32) -> Bool
+pub fn Partition::is_valid(Int32) -> Bool
+pub fn Partition::iter(Self, Int32, (Int32) -> Unit) -> Unit
+pub fn Partition::iter_all(Self, (Int32) -> Unit) -> Unit
+pub fn Partition::length(Self) -> Int32
+pub fn Partition::mark(Self, Int32) -> Unit
+pub fn Partition::new(Int32) -> Self
+pub fn Partition::partition(Self, Int32) -> Int32
+pub fn Partition::represent(Int32) -> Int32
+pub fn Partition::size(Self, Int32) -> Int32
+pub fn Partition::split(Self, Int32) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Pp {
+  Ppcmd_empty
+  Ppcmd_string(String)
+  Ppcmd_sized_string(Int32, String)
+  Ppcmd_glue(@list.List[Pp])
+  Ppcmd_box(BlockType, Pp)
+  Ppcmd_tag(String, Pp)
+  Ppcmd_print_break(Int32, Int32)
+  Ppcmd_force_newline
+  Ppcmd_comment(@list.List[String])
+}
+pub fn Pp::repr(Self) -> Self
+pub fn Pp::to_string_with(Self, margin? : Int32, max_indent? : Int32, open_tag? : (String) -> String, close_tag? : (String) -> String) -> String
+pub fn Pp::unrepr(Self) -> Self
+pub impl Add for Pp
+pub impl Show for Pp
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Quickfix {
+  loc : Loc
+  pp : Pp
+}
+pub fn Quickfix::from_exception(Error) -> Array[Self]
+pub fn Quickfix::make(loc~ : Loc, Pp) -> Self
+pub fn Quickfix::pp_wloc(Self) -> Pp
+pub fn Quickfix::print(Array[Self]) -> Pp
+pub fn Quickfix::register((Error) -> Array[Self]) -> Unit
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub struct Stateid {
+  // private fields
+}
+pub fn Stateid::dummy() -> Self
+pub fn Stateid::fresh() -> Self
+pub fn Stateid::initial() -> Self
+pub fn Stateid::newer_than(Self, Self) -> Bool
+pub fn Stateid::of_int(Int32) -> Self
+pub fn Stateid::print(Self) -> Pp
+pub fn Stateid::to_int(Self) -> Int32
+pub fn Stateid::to_string(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Transition[L] {
+  src : Int32
+  lbl : L
+  dst : Int32
+}
+
+pub enum Util {
+}
+pub fn[A] Util::app_opt(((A) -> A)?, A) -> A
+pub fn Util::compare_chain(ArrayView[() -> Int32]) -> Int32
+pub fn[A, B] Util::eq_pair((A, A) -> Bool, (B, B) -> Bool, (A, B), (A, B)) -> Bool
+pub fn[Acc, A, B, C] Util::fold_fst((Acc, A) -> (Acc, C), Acc, (A, B)) -> (Acc, (C, B))
+pub fn[Acc, A, B, C] Util::fold_snd((Acc, B) -> (Acc, C), Acc, (A, B)) -> (Acc, (A, C))
+pub fn Util::is_blank(Char) -> Bool
+pub fn Util::is_digit(Char) -> Bool
+pub fn Util::is_ident_tail(Char) -> Bool
+pub fn Util::is_letter(Char) -> Bool
+pub fn[A] Util::iterate((A) -> A, Int32, A) -> A
+pub fn[A, B] Util::map_pair((A) -> B, (A, A)) -> (B, B)
+pub fn[A] Util::matrix_transpose(Array[Array[A]]) -> Array[Array[A]]
+pub fn[A, B, C] Util::on_fst((A) -> C, (A, B)) -> (C, B)
+pub fn[A, B, C, D] Util::on_pi1((A) -> D, (A, B, C)) -> (D, B, C)
+pub fn[A, B, C, D] Util::on_pi2((B) -> D, (A, B, C)) -> (A, D, C)
+pub fn[A, B, C, D] Util::on_pi3((C) -> D, (A, B, C)) -> (A, B, D)
+pub fn[A, B, C] Util::on_snd((B) -> C, (A, B)) -> (A, C)
+pub fn[A, B, C] Util::pi1((A, B, C)) -> A
+pub fn[A, B, C] Util::pi2((A, B, C)) -> B
+pub fn[A, B, C] Util::pi3((A, B, C)) -> C
+pub fn[A] Util::repeat(Int32, (A) -> Unit, A) -> Unit
+pub fn Util::subst_command_placeholder(String, String) -> String
+
+pub struct WarnCategory {
+  name : String
+  parents : Array[WarnCategory]
+  warning : Warning?
+}
+
+pub(all) enum WarnElt[A] {
+  There(A)
+  NotThere
+  OtherType
+}
+
+pub struct WarnMsg[A] {
+  warning : Warning
+  // private fields
+}
+pub fn[A] WarnMsg::register_printer(Self[A], (A) -> Pp) -> Unit
+pub fn[A] WarnMsg::register_quickfix(Self[A], (Loc, A) -> Array[Quickfix]) -> Unit
+pub fn[A] WarnMsg::register_quickfix_gen(Self[A], (Loc?, A) -> Array[Quickfix]) -> Unit
+pub fn[A] WarnMsg::warn(Self[A], A, loc? : Loc) -> Unit raise WarnError
+
+#derive(Eq, @debug.Debug)
+pub(all) enum WarnStatus {
+  Disabled
+  Enabled
+  AsError
+}
+
+pub struct Warning {
+  wname : String
+  wparents : Array[WarnCategory]
+  pp : Pp
+  default : WarnStatus
+  hybrid : Bool
+  mut current : WarnStatus
+}
+
+// Type aliases
+pub type PpTag = String
+
+// Traits
