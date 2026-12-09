@@ -258,3 +258,22 @@ pub fn[T] Loc::raise_with_loc(e : Error, loc? : Loc) -> T raise {
     Some(loc) => raise Loc::add_loc(e, loc)
   }
 }
+
+///|
+pub impl Show for LocatedError with output(self, logger) {
+  match self {
+    LocatedError(loc, e) => logger.write_string("\{loc}: \{e}")
+  }
+}
+
+///|
+pub impl Show for Loc with output(self, logger) {
+  match self.fname {
+    ToplevelInput =>
+      logger.write_string("Toplevel input, characters \{self.bp}-\{self.ep}")
+    InFile(file~, ..) =>
+      logger.write_string(
+        "File \"\{file}\", line \{self.line_nb}, characters \{self.bp - self.bol_pos}-\{self.ep - self.bol_pos}",
+      )
+  }
+}

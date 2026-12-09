@@ -42,9 +42,9 @@ fn is_alpha(c : Char) -> Bool {
 fn lex_token(
   cs : @gramlib.Stream[Unit, Char],
   done : Ref[Bool],
-) -> (Tok, @gramlib.Loc)? {
+) -> (Tok, @lib.Loc)? {
   let mk = (bp : Int32, ep : Int32) => {
-    @gramlib.Loc::create(ToplevelInput, 1, 0, bp, ep)
+    @lib.Loc::create(ToplevelInput, 1, 0, bp, ep)
   }
   while true {
     match cs.peek(()) {
@@ -173,7 +173,7 @@ fn nt(e : @gramlib.Entry) -> Sym {
 ///|
 fn prod(
   syms : Array[Sym],
-  act : (Array[@gramlib.Obj], @gramlib.Loc) -> @gramlib.Obj raise,
+  act : (Array[@gramlib.Obj], @lib.Loc) -> @gramlib.Obj raise,
 ) -> @gramlib.Production[Pat] {
   @gramlib.Production::make(@gramlib.Rule::of_array(syms), act)
 }
@@ -181,7 +181,7 @@ fn prod(
 ///|
 fn int_op(
   f : (Int32, Int32) -> Int32,
-) -> (Array[@gramlib.Obj], @gramlib.Loc) -> @gramlib.Obj raise {
+) -> (Array[@gramlib.Obj], @lib.Loc) -> @gramlib.Obj raise {
   (args, _) => Int(f(args[0].to_int(), args[2].to_int()))
 }
 

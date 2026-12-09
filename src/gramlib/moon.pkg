@@ -1,4 +1,5 @@
 import {
+  "bobzhang/rocq/src/lib",
   "moonbitlang/core/immut/sorted_map",
   "moonbitlang/core/list",
 }

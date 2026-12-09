@@ -32,7 +32,7 @@
 //     are methods of [Grammar].
 //   * OCaml exceptions become MoonBit errors: [ParseError], [GramFailure]
 //     (for `failwith`), and the private `TokenListFailed`. Located errors
-//     (`Loc.raise`) are wrapped in [Located].
+//     (`Loc.raise`) go through `@lib.Loc::add_loc`.
 //
 // Minimal private stand-ins for `Loc` (loc.mbt) and printing (strings
 // instead of `Pp.t` / `Format`) are defined in this package until
@@ -1984,7 +1984,7 @@ fn[K, T, P, S] Grammar::parse_parsable0(
   }
 
   let r = start_parser_of_entry(gstate, entry, 0, ts) catch {
-    ParseError(_) as exn => raise Located(get_parsing_loc(), exn)
+    ParseError(_) as exn => raise @lib.Loc::add_loc(exn, get_parsing_loc())
     // An error produced by the evaluation of the right-hand side of a
     // rule; we leave to the error the responsibility of locating itself
     exc => raise exc
@@ -1993,7 +1993,7 @@ fn[K, T, P, S] Grammar::parse_parsable0(
     Ok(v) => v
     Err(_) => {
       let loc = get_parsing_loc()
-      raise Located(loc, ParseError("illegal begin of " + entry.ename))
+      raise @lib.Loc::add_loc(ParseError("illegal begin of " + entry.ename), loc)
     }
   }
 }

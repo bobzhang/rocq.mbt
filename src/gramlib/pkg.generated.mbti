@@ -2,6 +2,7 @@
 package "bobzhang/rocq/src/gramlib"
 
 import {
+  "bobzhang/rocq/src/lib",
   "moonbitlang/core/debug",
   "moonbitlang/core/immut/sorted_map",
 }
@@ -9,15 +10,13 @@ import {
 // Values
 pub fn[P, A] add_extend_kws((A, P) -> A, A, ExtendStatement[P]) -> A
 
-pub fn curry_action(Int32, (Array[Obj], Loc) -> Obj raise) -> Obj
+pub fn curry_action(Int32, (Array[Obj], @lib.Loc) -> Obj raise) -> Obj
 
 pub fn g_assoc_eq(GAssoc, GAssoc) -> Bool
 
 pub fn[P] generalize_symbol(Symbol[P]) -> Symbol[P]?
 
 pub fn[P] level_of_nonterm(Symbol[P]) -> String?
-
-pub fn loc_raise(loc? : Loc, Error) -> Unit raise
 
 pub fn[K, T, P] unsafe_existing_entry(EState[K, T, P], Entry) -> EState[K, T, P]
 
@@ -28,11 +27,6 @@ pub suberror GramFailure {
   GramFailure(String)
 }
 pub impl Show for GramFailure
-
-pub suberror Located {
-  Located(Loc, Error)
-}
-pub impl Show for Located
 
 pub suberror ParseError {
   ParseError(String)
@@ -86,7 +80,7 @@ pub struct Grammar[K, T, P, S] {
   lexer : Lexer[K, T, P, S]
 }
 pub fn[K, T, P, S] Grammar::new(Lexer[K, T, P, S]) -> Self[K, T, P, S]
-pub fn[K, T, P, S] Grammar::parsable(Self[K, T, P, S], loc? : Loc, Stream[Unit, Char]) -> Parsable[K, T, S]
+pub fn[K, T, P, S] Grammar::parsable(Self[K, T, P, S], loc? : @lib.Loc, Stream[Unit, Char]) -> Parsable[K, T, S]
 pub fn[K, T, P, S] Grammar::parsable_comments(Self[K, T, P, S], Parsable[K, T, S]) -> Array[((Int32, Int32), String)]
 pub fn[K, T, P, S] Grammar::parsable_drop_comments(Self[K, T, P, S], Parsable[K, T, S]) -> Unit
 pub fn[K, T, P, S] Grammar::parse(Self[K, T, P, S], Entry, Parsable[K, T, S], GState[K, T, P]) -> Obj raise
@@ -97,8 +91,8 @@ pub fn[K, T, P, S] Grammar::safe_extend(Self[K, T, P, S], EState[K, T, P], Entry
 pub struct LPosition[E, A] {
   // private fields
 }
-pub fn[E, A] LPosition::current(Self[E, A]) -> Loc
-pub fn[E, A] LPosition::next(Self[E, A]) -> Loc
+pub fn[E, A] LPosition::current(Self[E, A]) -> @lib.Loc
+pub fn[E, A] LPosition::next(Self[E, A]) -> @lib.Loc
 pub fn[E, A] LPosition::offset(Self[E, A]) -> Int32
 
 pub struct LStream[E, A] {
@@ -106,11 +100,11 @@ pub struct LStream[E, A] {
 }
 pub fn[E, A] LStream::count(Self[E, A]) -> Int32
 pub fn[E, A] LStream::current(Self[E, A]) -> LPosition[E, A]
-pub fn[E, A] LStream::current_loc(Self[E, A]) -> Loc
-pub fn[E, A] LStream::from(loc? : Loc, (E) -> (A, Loc)? raise) -> Self[E, A]
-pub fn[E, A] LStream::get_relative_loc(Self[E, A], Int32) -> Loc
+pub fn[E, A] LStream::current_loc(Self[E, A]) -> @lib.Loc
+pub fn[E, A] LStream::from(loc? : @lib.Loc, (E) -> (A, @lib.Loc)? raise) -> Self[E, A]
+pub fn[E, A] LStream::get_relative_loc(Self[E, A], Int32) -> @lib.Loc
 pub fn[E, A] LStream::junk(Self[E, A], E) -> Unit raise
-pub fn[E, A] LStream::max_peek_loc(Self[E, A]) -> Loc
+pub fn[E, A] LStream::max_peek_loc(Self[E, A]) -> @lib.Loc
 pub fn[E, A] LStream::next(Self[E, A], E) -> A? raise
 pub fn[E, A] LStream::njunk(Self[E, A], E, Int32) -> Unit raise
 pub fn[E, A] LStream::npeek(Self[E, A], E, Int32) -> Array[A] raise
@@ -121,7 +115,7 @@ pub(all) struct Lexer[K, T, P, S] {
   tok_pattern_eq : (P, P) -> Bool
   tok_pattern_exact : (P) -> Bool
   tok_pattern_strings : (K, P) -> (String, String?)
-  tok_func : (Loc?, Stream[Unit, Char]) -> LStream[K, T]
+  tok_func : (@lib.Loc?, Stream[Unit, Char]) -> LStream[K, T]
   tok_match : (P, T) -> Obj?
   tok_text : (P) -> String
   state_init : () -> S
@@ -132,36 +126,12 @@ pub(all) struct Lexer[K, T, P, S] {
   state_drop_comments : (S) -> S
 }
 
-#derive(Eq, @debug.Debug)
-pub(all) struct Loc {
-  fname : LocSource
-  line_nb : Int32
-  bol_pos : Int32
-  line_nb_last : Int32
-  bol_pos_last : Int32
-  bp : Int32
-  ep : Int32
-}
-pub fn Loc::after(Self, Int32, Int32) -> Self
-pub fn Loc::create(LocSource, Int32, Int32, Int32, Int32) -> Self
-pub fn Loc::initial(LocSource) -> Self
-pub fn Loc::make_loc(Int32, Int32) -> Self
-pub fn Loc::merge(Self, Self) -> Self
-pub fn Loc::unloc(Self) -> (Int32, Int32)
-pub impl Show for Loc
-
-#derive(Eq, @debug.Debug)
-pub(all) enum LocSource {
-  InFile(dirpath~ : String?, file~ : String)
-  ToplevelInput
-}
-
 pub(all) enum Obj {
   Unit
   Int(Int32)
   Str(String)
   Bool(Bool)
-  Loc(Loc)
+  Loc(@lib.Loc)
   List(Array[Obj])
   Opt(Obj?)
   Fun((Obj) -> Obj raise)
@@ -170,7 +140,7 @@ pub(all) enum Obj {
 pub fn Obj::apply(Self, Self) -> Self raise
 pub fn Obj::to_int(Self) -> Int32 raise
 pub fn Obj::to_list(Self) -> Array[Self] raise
-pub fn Obj::to_loc(Self) -> Loc raise
+pub fn Obj::to_loc(Self) -> @lib.Loc raise
 pub fn Obj::to_opt(Self) -> Self? raise
 pub fn Obj::to_str(Self) -> String raise
 pub impl Show for Obj
@@ -179,7 +149,7 @@ pub struct Parsable[K, T, S] {
   // private fields
 }
 pub fn[K, T, P, S] Parsable::consume(Self[K, T, S], Int32, GState[K, T, P]) -> Unit raise
-pub fn[K, T, S] Parsable::loc(Self[K, T, S]) -> Loc
+pub fn[K, T, S] Parsable::loc(Self[K, T, S]) -> @lib.Loc
 pub fn[K, T, S] Parsable::token_stream(Self[K, T, S]) -> LStream[K, T]
 
 #derive(Eq, @debug.Debug)
@@ -193,7 +163,7 @@ pub(all) enum Position {
 pub struct Production[P] {
   // private fields
 }
-pub fn[P] Production::make(Rule[P], (Array[Obj], Loc) -> Obj raise) -> Self[P]
+pub fn[P] Production::make(Rule[P], (Array[Obj], @lib.Loc) -> Obj raise) -> Self[P]
 pub fn[P] Production::make_curried(Rule[P], Obj) -> Self[P]
 
 pub(all) enum Rule[P] {
@@ -208,7 +178,7 @@ pub fn[P] Rule::stop() -> Self[P]
 pub struct Rules[P] {
   // private fields
 }
-pub fn[P] Rules::make(Rule[P], (Array[Obj], Loc) -> Obj raise) -> Self[P]
+pub fn[P] Rules::make(Rule[P], (Array[Obj], @lib.Loc) -> Obj raise) -> Self[P]
 pub fn[P] Rules::make_curried(Rule[P], Obj) -> Self[P]
 
 pub struct Stream[E, A] {

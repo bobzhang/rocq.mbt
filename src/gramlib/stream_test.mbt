@@ -28,7 +28,7 @@ test "LStream: locations and positions" {
     let k = i.val
     if k < toks.length() {
       i.val += 1
-      Some((toks[k], @gramlib.Loc::make_loc(2 * k, 2 * k + 1)))
+      Some((toks[k], @lib.Loc::make_loc(2 * k, 2 * k + 1)))
     } else {
       None
     }
@@ -67,7 +67,7 @@ test "curry_action: arguments are received in reverse order" {
     .apply(Int(3))
     .apply(Int(2))
     .apply(Int(1))
-    .apply(Loc(@gramlib.Loc::make_loc(7, 8)))
+    .apply(Loc(@lib.Loc::make_loc(7, 8)))
   inspect("\{r}", content="\"1,2,3@7\"")
 }
 
