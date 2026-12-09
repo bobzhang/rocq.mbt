@@ -698,7 +698,9 @@ pub fn[A] safe_extern_wrapper(
   c : A,
 ) -> @lib.Pp? raise {
   let orig_extern_ref = @interp.get_extern_reference()
-  let extern_ref = (loc : @lib.Loc?, vars, r) => orig_extern_ref(loc, vars, r) catch {
+  // OCaml: [try orig_extern_ref vars r with ...]: [?loc] only goes to the
+  // fallback.
+  let extern_ref = (loc : @lib.Loc?, vars, r) => orig_extern_ref(None, vars, r) catch {
     e =>
       if @lib.CErrors::noncritical(e) {
         qualid_of_global(loc?, env, r)

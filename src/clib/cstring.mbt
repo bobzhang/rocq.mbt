@@ -421,3 +421,23 @@ pub fn CString::compare(s1 : String, s2 : String) -> Int {
   }
   0
 }
+
+///|
+/// OCaml's [String.length]: the number of UTF-8 bytes of [s] (MoonBit's
+/// [String::length] counts UTF-16 code units).
+pub fn CString::byte_length(s : String) -> Int {
+  let mut n = 0
+  for c in s {
+    let k = c.to_int()
+    n += if k < 0x80 {
+      1
+    } else if k < 0x800 {
+      2
+    } else if k < 0x10000 {
+      3
+    } else {
+      4
+    }
+  }
+  n
+}

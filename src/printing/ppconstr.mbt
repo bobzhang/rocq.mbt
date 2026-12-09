@@ -815,7 +815,7 @@ pub fn[A] pr_record(
       @lib.hv(
         0,
         @lib.str(left) +
-        @lib.brk(1, left.length()) +
+        @lib.brk(1, @clib.CString::byte_length(left)) +
         pr_record_default(def) +
         @lib.hv(0, fields) +
         @lib.brk(1, 0) +

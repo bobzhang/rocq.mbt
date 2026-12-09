@@ -866,6 +866,9 @@ pub fn modular_constr_pr(
     CArray(u, t, def, ty) =>
       ret(
         _ => {
+          // OCaml's [++] chain evaluates right to left: the universe
+          // instance first.
+          let pu = pr_universe_instance_expr(u)
           let pty = pr_opt_type_spc(pr_mt, ty)
           let pdef = pr(@lib.mt, no_after, ltop, def)
           let pt = prvect_with_sep_r(
@@ -887,7 +890,7 @@ pub fn modular_constr_pr(
             pdef +
             pty +
             @lib.str(" |]") +
-            pr_universe_instance_expr(u),
+            pu,
           )
         },
         0,
