@@ -1,0 +1,340 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/vernac"
+
+import {
+  "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/interp",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/parsing",
+  "bobzhang/rocq/src/pretyping",
+  "bobzhang/rocq/src/printing",
+  "bobzhang/rocq/src/proofs",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/immut/sorted_map",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
+  "moonbitlang/core/ref",
+}
+
+// Values
+pub fn add_constraint_source(@kernel.GlobRef, @kernel.ContextSet) -> Unit raise
+
+pub fn add_vo_path(VoPath) -> Unit raise
+
+pub fn assumptions(add_opaque? : Bool, add_transparent? : Bool, @library.IndirectAccessor, @kernel.TransparentState, @list.List[@kernel.GlobRef]) -> (@printing.TheoryAssumptions, @sorted_map.SortedMap[@printing.ContextObject, @kernel.Constr]) raise
+
+pub fn canonical_path_name(String) -> String
+
+pub fn check_evars(@kernel.Env, @engine.EvarMap) -> Unit raise
+
+pub fn color_enabled() -> Bool
+
+pub fn constraint_sources() -> @list.List[(@kernel.GlobRef, @sorted_set.SortedSet[@kernel.UnivConstraint])]
+
+pub fn create_custom_entry(@kernel.KerName) -> Unit raise
+
+pub fn declare_canonical_structure(local_? : Bool, @kernel.GlobRef) -> Unit raise
+
+pub fn declare_defined_opaque(feedback_id? : @lib.Stateid, Int32, Future[((@kernel.Constr, @kernel.ContextSet), @kernel.PrivateConstants)]) -> Unit raise
+
+pub fn declare_extra_dep(loc? : @lib.Loc, from_~ : @kernel.DirPath, file~ : String, String?) -> Unit raise
+
+pub fn declare_private_opaque(@kernel.ExportedOpaque) -> Unit
+
+pub fn declare_univ_binders(@kernel.GlobRef, (@engine.UniversesEntry, @engine.UniverseBinders)) -> Unit raise
+
+pub fn diff_concl(og_s? : ProofDiffGoal, flags~ : @pretyping.PrintingFlags, ProofDiffGoal) -> @lib.Pp raise
+
+pub fn diff_goal(short? : Bool, og_s? : ProofDiffGoal, flags~ : @pretyping.PrintingFlags, ProofDiffGoal) -> (@list.List[@lib.Pp], @lib.Pp) raise
+
+pub fn diff_hyps(@list.List[@list.List[String]], @sorted_map.SortedMap[String, HypInfo], @list.List[@list.List[String]], @sorted_map.SortedMap[String, HypInfo]) -> @list.List[@lib.Pp] raise
+
+pub fn diff_proofs(diff_opt~ : DiffOpt, old? : @proofs.Proof, flags~ : @pretyping.PrintingFlags, @proofs.Proof) -> @lib.Pp raise
+
+pub fn do_constraint(poly~ : Bool, Array[@interp.SortConstraintExpr]) -> Unit raise
+
+pub fn do_sort(poly~ : Bool, Array[@lib.CAst[String]]) -> Unit raise
+
+pub fn do_universe(poly~ : Bool, Array[@lib.CAst[String]]) -> Unit raise
+
+pub fn dump(except? : @sorted_set.SortedSet[Int32]) -> (OpaqueDisk, @sorted_map.SortedMap[Int32, Int32]) raise @lib.Anomaly
+
+pub fn escaped_string_of_physical_path(String) -> String
+
+pub fn extend_constr_grammar(@parsing.OneNotationGrammar) -> Unit raise
+
+pub fn find_custom_entry(@kernel.KerName) -> (@parsing.Entry[@lib.CAst[@interp.ConstrExprR]], @parsing.Entry[@lib.CAst[@interp.CasesPatternExprR]]) raise @lib.Anomaly
+
+pub fn find_extra_dep_with_logical_path(loc? : @lib.Loc, from_~ : @kernel.DirPath, file~ : String) -> String raise
+
+pub fn find_load_path(String) -> LoadPath? raise @lib.Anomaly
+
+pub fn find_mutually_recursive_statements(@engine.EvarMap, @list.List[@kernel.RelContext], @list.List[@kernel.Constr]) -> @pretyping.PossibleGuard raise
+
+pub fn find_with_logical_path(@kernel.DirPath) -> @list.List[LoadPath]
+
+pub let future_uuid_invalid : Int32
+
+pub fn get_current_constraints(Int32) -> @kernel.ContextSet? raise
+
+pub fn get_current_opaque(Int32) -> ((@kernel.Constr, @kernel.DelayedUniverses), Bool)? raise
+
+pub fn get_file_system() -> FileSystem
+
+pub fn get_load_paths() -> @list.List[LoadPath]
+
+pub fn get_opaque_disk(Int32, OpaqueDisk) -> ((@kernel.Constr, @kernel.DelayedUniverses), Bool)?
+
+pub let load_vos_libraries : @ref.Ref[Bool]
+
+pub fn locate_absolute_library(@kernel.DirPath) -> Result[String, LoadpathError] raise
+
+pub fn locate_file(String) -> String raise
+
+pub fn locate_qualified_library(root? : @kernel.DirPath, @lib.CAst[@library.FullPath]) -> Result[(@kernel.DirPath, String), LoadpathError] raise
+
+pub let log_out_ch : @ref.Ref[(String) -> Unit]
+
+pub fn make_goal(@kernel.Env, @engine.EvarMap, Int32) -> ProofDiffGoal
+
+pub fn make_goal_map(@proofs.Proof, @proofs.Proof) -> GoalMap
+
+pub fn map_goal(Int32, GoalMap) -> ProofDiffGoal?
+
+pub fn name_mono_section_univs(@sorted_set.SortedSet[@kernel.Level]) -> Unit raise
+
+pub fn notify_proof_diff_failure(String) -> Unit
+
+pub let opt_name : Array[String]
+
+pub fn pr_goal_by_id(flags? : @pretyping.PrintingFlags, oldp? : @proofs.Proof??, proof~ : @proofs.Proof, @lib.CAst[@library.FullPath]) -> @lib.Pp raise
+
+pub fn pr_goal_emacs(flags? : @pretyping.PrintingFlags, proof~ : @proofs.Proof?, Int32, Int32) -> @lib.Pp raise
+
+pub fn pr_nth_open_subgoal(flags? : @pretyping.PrintingFlags, oldp? : @proofs.Proof??, proof~ : @proofs.Proof, Int32) -> @lib.Pp raise
+
+pub fn pr_open_subgoals(quiet? : Bool, oldp? : @proofs.Proof??, flags? : @pretyping.PrintingFlags, @proofs.Proof) -> @lib.Pp raise
+
+pub fn print_goal_name(@engine.EvarMap, Int32) -> Bool
+
+pub fn query_extra_dep(String) -> String raise @library.NotFound
+
+pub fn remove_load_path(String) -> Unit
+
+pub fn retrieve_obligations(@kernel.Env, String, @engine.EvarMap, Int32, @kernel.Constr, @kernel.Constr, deps? : @sorted_set.SortedSet[Int32], status? : @engine.ObligationDefinitionStatus) -> (Array[(String, @kernel.Constr, (@lib.Loc?, @engine.EvarKind), (Bool, @engine.ObligationDefinitionStatus), @sorted_set.SortedSet[Int32], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]?)], (Array[(Int32, String)], ((String) -> @kernel.Constr, @kernel.Constr) -> @kernel.Constr), @kernel.Constr, @kernel.Constr)
+
+pub fn set_file_system(FileSystem) -> Unit
+
+pub fn show_diffs() -> Bool
+
+pub fn show_removed() -> Bool
+
+pub fn string_to_diffs(String) -> DiffOpt raise @lib.UserError
+
+pub fn system_exclude_directory(String) -> Unit
+
+pub let system_trust_file_cache : @ref.Ref[Bool]
+
+pub fn tokenize_string(String) -> @list.List[String] raise
+
+pub fn traverse(@library.IndirectAccessor, @list.List[@kernel.GlobRef]) -> (@sorted_set.SortedSet[@kernel.GlobRef], @sorted_map.SortedMap[@kernel.GlobRef, @sorted_set.SortedSet[@kernel.GlobRef]?], @sorted_map.SortedMap[@kernel.GlobRef, @list.List[(@kernel.GlobRef, @kernel.RelContext, @kernel.Constr)]]) raise
+
+pub fn write_color_enabled(Bool) -> Unit
+
+// Errors
+pub(all) suberror AlreadyDeclared {
+  AlreadyDeclared(String?, String)
+}
+
+pub(all) suberror NotReady {
+  NotReady(String)
+}
+
+pub(all) suberror SysError {
+  SysError(String)
+}
+
+pub(all) suberror UnixError {
+  UnixError(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum DebugAction {
+  StepIn
+  StepOver
+  StepOut
+  Continue
+  Skip
+  Interrupt
+  Help
+  UpdBpts(Array[((String, Int32), Bool)])
+  Configd
+  GetStack
+  GetVars(Int32)
+  RunCnt(Int64)
+  RunBreakpoint(String)
+  Command(String)
+  Failed
+  Ignore
+}
+pub fn DebugAction::parse(String) -> Result[Self, String]
+
+pub(all) enum DebugAnswer {
+  Prompt(@lib.Pp)
+  Goal(@lib.Pp)
+  Output(@lib.Pp)
+  Init
+  Stack(Array[(String, (String, Array[Int32])?)])
+  Vars(Array[(String, @lib.Pp)])
+}
+
+pub(all) struct DebugIntf {
+  read_cmd : () -> DebugAction
+  submit_answer : (DebugAnswer) -> Unit
+  is_terminal : Bool
+}
+pub fn DebugIntf::get() -> Self?
+pub fn DebugIntf::set(Self) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DiffOpt {
+  DiffOff
+  DiffOn
+  DiffRemoved
+}
+
+pub(all) struct FileStat {
+  st_kind : FileStatKind
+  st_size : Int64
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum FileStatKind {
+  StatReg
+  StatDir
+  StatOther
+}
+
+pub(all) struct FileSystem {
+  getcwd : () -> String
+  chdir : (String) -> Unit raise SysError
+  file_exists : (String) -> Bool
+  is_directory : (String) -> Bool raise SysError
+  readdir : (String) -> Array[String] raise SysError
+  stat : (String) -> FileStat raise UnixError
+}
+
+pub struct Future[A] {
+  // private fields
+}
+pub fn[A, B] Future::chain(Self[A], (A) -> B raise) -> Self[B] raise
+pub fn[A] Future::compute(Self[A]) -> FutureValue[A] raise NotReady
+pub fn[A] Future::create(fix_exn~ : StateidExnInfo?, () -> A raise) -> Self[A]
+pub fn[A] Future::create_delegate(blocking? : Bool, name~ : String, StateidExnInfo?) -> (Self[A], (FutureAssignment[A]) -> Unit)
+pub fn[A] Future::force(Self[A]) -> A raise
+pub fn[A] Future::from_val(A) -> Self[A]
+pub fn[A] Future::is_exn(Self[A]) -> Bool
+pub fn[A] Future::is_over(Self[A]) -> Bool
+pub fn[A] Future::peek_val(Self[A]) -> A?
+pub fn[A] Future::print(Self[A], (A) -> @lib.Pp raise?) -> @lib.Pp raise?
+pub fn[A] Future::replace(Self[A], Self[A]) -> Unit raise @lib.Anomaly
+pub fn[A] Future::uuid(Self[A]) -> Int32
+
+pub(all) enum FutureAssignment[A] {
+  AssignVal(A)
+  AssignExn(FutureIExn)
+  AssignComp(() -> A raise)
+}
+
+pub(all) struct FutureIExn {
+  exn : Error
+  state_id : (@lib.Stateid, @lib.Stateid)?
+}
+
+pub(all) enum FutureValue[A] {
+  Val(A)
+  Exn(FutureIExn)
+}
+
+pub struct GoalMap {
+  // private fields
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct HypInfo {
+  idents : @list.List[String]
+  rhs_pp : @lib.Pp
+}
+
+#derive(Eq)
+pub struct LoadPath {
+  path_physical : String
+  path_logical : @kernel.DirPath
+  path_implicit : Bool
+  path_installed : Bool
+}
+pub fn LoadPath::logical(Self) -> @kernel.DirPath
+pub fn LoadPath::physical(Self) -> String
+pub fn LoadPath::pp(Self) -> @lib.Pp
+
+#derive(Eq, @debug.Debug)
+pub(all) enum LoadpathError {
+  LibUnmappedDir
+  LibNotFound
+}
+pub fn[T] LoadpathError::raise_(Self, @kernel.DirPath) -> T raise @lib.UserError
+
+pub struct OpaqueDisk {
+  // private fields
+}
+
+pub(all) enum OpaqueResult {
+  OpaqueCertif(Future[@kernel.OpaqueCertificate])
+  OpaqueValue((@kernel.Constr, @kernel.DelayedUniverses), Bool)
+}
+
+pub enum OpaquesSummary {
+}
+pub fn OpaquesSummary::freeze() -> OpaquesTable
+pub fn OpaquesSummary::init() -> Unit
+pub fn OpaquesSummary::inline(except? : @sorted_set.SortedSet[Int32]) -> Unit raise
+pub fn OpaquesSummary::join(except? : @sorted_set.SortedSet[Int32]) -> Unit raise
+pub fn OpaquesSummary::unfreeze(OpaquesTable) -> Unit
+
+pub struct OpaquesTable {
+  // private fields
+}
+
+pub struct ProofDiffGoal {
+  ty : @kernel.Constr
+  env : @kernel.Env
+  sigma : @engine.EvarMap
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StateidExnInfo {
+  id : @lib.Stateid
+  valid : @lib.Stateid
+}
+
+pub(all) struct VoPath {
+  unix_path : String
+  coq_path : @kernel.DirPath
+  implicit : Bool
+  recursive : Bool
+  installed : Bool
+}
+
+// Type aliases
+pub type ConstEntryBody[A] = Future[((@kernel.Constr, @kernel.ContextSet), A)]
+
+pub type FutureUUID = Int32
+
+pub type ObligationInfo = Array[(String, @kernel.Constr, (@lib.Loc?, @engine.EvarKind), (Bool, @engine.ObligationDefinitionStatus), @sorted_set.SortedSet[Int32], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]?)]
+
+pub type ObligationNameLifter = ((String) -> @kernel.Constr, @kernel.Constr) -> @kernel.Constr
+
+// Traits

@@ -2,6 +2,7 @@
 package "bobzhang/rocq/src/lib"
 
 import {
+  "bobzhang/rocq/src/clib",
   "moonbitlang/core/debug",
   "moonbitlang/core/immut/sorted_map",
   "moonbitlang/core/immut/sorted_set",
@@ -10,6 +11,8 @@ import {
 }
 
 // Values
+pub fn add_diff_tags(DiffType, Pp, @list.List[@clib.Diff2Edit[String]]) -> Pp raise DiffFailure
+
 pub fn align() -> Pp
 
 pub fn[T] anomaly(Pp, loc? : Loc, label? : String) -> T raise Anomaly
@@ -30,13 +33,25 @@ pub fn db_string_of_pp(Pp) -> String
 
 pub let default_route : Int32
 
+pub fn diff_pp(tokenize_string? : (String) -> @list.List[String] raise, Pp, Pp) -> (Pp, Pp) raise
+
+pub fn diff_pp_combined(tokenize_string? : (String) -> @list.List[String] raise, show_removed? : Bool, Pp, Pp) -> Pp raise
+
+pub fn diff_str(tokenize_string? : (String) -> @list.List[String] raise, String, String) -> @list.List[@clib.Diff2Edit[String]] raise
+
+pub fn diff_strs(Array[String], Array[String]) -> @list.List[@clib.Diff2Edit[String]]
+
 pub let end_pfx : String
 
 pub fn flatten(Pp) -> Pp
 
 pub fn fnl() -> Pp
 
+pub fn get_dinfo(@clib.Diff2Edit[String]) -> (DiffType, String)
+
 pub fn h(Pp) -> Pp
+
+pub fn has_changes(@list.List[@clib.Diff2Edit[String]]) -> (Bool, Bool)
 
 pub fn[L : Compare] hopcroft_reduce(states~ : Int32, partitions~ : Array[Array[Int32]], transitions~ : Array[Transition[L]]) -> Array[Array[Int32]]
 
@@ -136,6 +151,8 @@ pub fn str(String) -> Pp
 
 pub fn strbrk(String) -> Pp
 
+pub fn string_of_diffs(@list.List[@clib.Diff2Edit[String]]) -> String
+
 pub fn string_of_ppcmds(Pp) -> String
 
 pub fn surround(Pp) -> Pp
@@ -152,6 +169,8 @@ pub fn v(Int32, Pp) -> Pp
 
 pub let warn_no_listeners : @ref.Ref[Bool]
 
+pub fn wrap_in_bg(String, Pp) -> Pp
+
 pub fn ws(Int32) -> Pp
 
 pub let wwwbugtracker : String
@@ -164,6 +183,10 @@ pub(all) suberror Anomaly {
 }
 
 pub(all) suberror Break
+
+pub(all) suberror DiffFailure {
+  DiffFailure(String)
+}
 
 pub(all) suberror LocatedError {
   LocatedError(Loc, Error)
@@ -363,6 +386,13 @@ pub(all) struct DeprecationWithQf[Q] {
 }
 pub fn[Q] DeprecationWithQf::drop_qf(Self[Q]) -> Deprecation
 pub fn[Q, R] DeprecationWithQf::map_qf(Self[Q], (Q) -> R) -> Self[R]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DiffType {
+  Removed
+  Added
+  Common
+}
 
 #derive(@debug.Debug)
 pub(all) struct Feedback {
@@ -620,6 +650,8 @@ pub struct Warning {
 }
 
 // Type aliases
+pub type DiffList = @list.List[@clib.Diff2Edit[String]]
+
 pub type PpTag = String
 
 // Traits
