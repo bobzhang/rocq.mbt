@@ -1,0 +1,1724 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/interp"
+
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/gramlib",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/pretyping",
+  "moonbitlang/core/bigint",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/immut/sorted_map",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
+  "moonbitlang/core/ref",
+}
+
+// Values
+pub fn add_constant_kind(@kernel.Env, @kernel.KerName, LogicalKind) -> Unit
+
+pub fn add_glob(loc? : @lib.Loc, @kernel.GlobRef) -> Unit raise @library.NotFound
+
+pub fn add_glob_kn(loc? : @lib.Loc, @kernel.KerName) -> Unit raise @library.NotFound
+
+pub fn add_variable_data(String, VariableData) -> Unit
+
+pub let app_level : Int32
+
+pub fn apply_cases_pattern(loc? : @lib.Loc, ((@list.List[String], @list.List[@lib.DAst[@pretyping.CasesPatternR]]), String), @lib.DAst[@pretyping.GlobConstrR]) -> @lib.DAst[@pretyping.GlobConstrR]
+
+pub fn availability_of_entry_coercion(non_included? : Bool, NotationEntryRelativeLevel, NotationEntryLevel) -> @list.List[(NotationWithOptionalScope, Notation)]?
+
+pub fn availability_of_notation((NotationWithOptionalScope, Notation), @list.List[(DelimiterDepth, String)]) -> (@list.List[(DelimiterDepth, String)], String?)?
+
+pub fn availability_of_prim_token(PrimToken, String, @list.List[(DelimiterDepth, String)]) -> String??
+
+pub fn bigint_of_zarith_string(String) -> @bigint.BigInt
+
+pub fn binder_kind_eq(BinderKind, BinderKind) -> Bool
+
+pub fn binding_kind_of_status(ImplicitStatusInfo?) -> @pretyping.BindingKind
+
+pub fn can_interp(PrimTokenInterpInfo, PrimToken) -> Bool
+
+pub fn cases_pattern_expr_loc(@lib.CAst[CasesPatternExprR]) -> @lib.Loc?
+
+pub fn check_duplicate(loc? : @lib.Loc, @list.List[(@lib.CAst[@library.FullPath], @lib.CAst[ConstrExprR])]) -> Unit raise
+
+pub fn close_scope(String) -> Unit
+
+pub fn coerce_reference_to_id(@lib.CAst[@library.FullPath]) -> String raise @lib.UserError
+
+pub fn coerce_to_cases_pattern_expr(@lib.CAst[ConstrExprR]) -> @lib.CAst[CasesPatternExprR] raise @lib.UserError
+
+pub fn coerce_to_id(@lib.CAst[ConstrExprR]) -> @lib.CAst[String] raise @lib.UserError
+
+pub fn coerce_to_name(@lib.CAst[ConstrExprR]) -> @lib.CAst[@kernel.Name] raise @lib.UserError
+
+pub fn compute_arguments_scope(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @list.List[@list.List[(DelimiterDepth, String)]] raise
+
+pub fn compute_glob_type_scope(@lib.DAst[@pretyping.GlobConstrR]) -> @list.List[String]
+
+pub fn compute_implicits_names(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @list.List[(@kernel.Name, Int32, Int32?)]
+
+pub fn compute_implicits_with_manual(@kernel.Env, @engine.EvarMap, @kernel.Constr, Bool, @list.List[@lib.CAst[(@kernel.Name, Bool)?]], silent? : Bool) -> @list.List[ImplicitStatusInfo?] raise @lib.UserError
+
+pub fn compute_internalization_data(@kernel.Env, @engine.EvarMap, String, RefType, @kernel.Constr, @list.List[@lib.CAst[(@kernel.Name, Bool)?]], silent? : Bool) -> VarInternalizationData raise
+
+pub fn compute_internalization_env(@kernel.Env, @engine.EvarMap, RefType, @list.List[String], @list.List[@kernel.Constr], @list.List[@list.List[@lib.CAst[(@kernel.Name, Bool)?]]], impls? : @sorted_map.SortedMap[String, VarInternalizationData], force? : @list.List[@sorted_set.SortedSet[String]]) -> @sorted_map.SortedMap[String, VarInternalizationData] raise
+
+pub fn compute_type_scope(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @list.List[String] raise
+
+pub fn constant_kind(@kernel.Env, @kernel.KerName) -> LogicalKind raise @library.NotFound
+
+pub fn constr_expr_eq(@lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR]) -> Bool
+
+pub fn constr_expr_eq_gen((@lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR]) -> Bool raise?, @lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR]) -> Bool raise?
+
+pub fn constr_loc(@lib.CAst[ConstrExprR]) -> @lib.Loc?
+
+pub let constr_lowest_level : NotationEntryLevel
+
+pub let constr_some_level : NotationEntryRelativeLevel
+
+pub fn continue_() -> Unit
+
+pub fn[A, B] contract_curly_brackets(Notation, @list.List[NotationArgType[@lib.CAst[ConstrExprR], A, B]]) -> (Notation, @list.List[NotationArgType[@lib.CAst[ConstrExprR], A, B]])
+
+pub fn[A, B] contract_curly_brackets_pat(Notation, @list.List[NotationArgType[A, (@lib.CAst[CasesPatternExprR], @pretyping.BindingKind), B]]) -> (Notation, @list.List[NotationArgType[A, (@lib.CAst[CasesPatternExprR], @pretyping.BindingKind), B]])
+
+pub fn[A] create_uniform_genconstr(String) -> @pretyping.GenConstrTag[A, A]
+
+pub fn current_scopes() -> @list.List[ScopeItem]
+
+pub fn current_type_scope_names() -> @list.List[String]
+
+pub fn declare_arguments_scope(Bool, @kernel.GlobRef, @list.List[@list.List[(DelimiterDepth, String)]]) -> Unit raise
+
+pub fn declare_constant_implicits(@kernel.KerName) -> Unit raise
+
+pub fn declare_custom_entry_has_global(@kernel.KerName, Int32) -> Unit raise
+
+pub fn declare_custom_entry_has_ident(@kernel.KerName, Int32) -> Unit raise
+
+pub fn declare_delimiters(String, String) -> Unit raise
+
+pub fn declare_entry_coercion((NotationWithOptionalScope, Notation), NotationEntryLevel, NotationEntryRelativeLevel) -> Unit
+
+pub fn declare_generalizable(local_~ : Bool, @list.List[@lib.CAst[String]]?) -> Unit raise
+
+pub fn declare_implicits(Bool, @kernel.GlobRef) -> Unit raise
+
+pub fn declare_manual_implicits(Bool, @kernel.GlobRef, @list.List[@lib.CAst[(@kernel.Name, Bool)?]], enriching? : Bool) -> Unit raise
+
+pub fn declare_mib_implicits(@kernel.KerName) -> Unit raise
+
+pub fn declare_notation((NotationWithOptionalScope, Notation), (@list.List[(String, NotationVarType)], NotationConstr), ((@kernel.DirPath, @kernel.DirPath, @lib.Loc?), String), use_~ : NotationUse, EntryCoercionKind?, @lib.UserWarn?) -> Unit raise
+
+pub fn declare_notation_level(Notation, (NotationEntryLevel, @list.List[EntryRelativeLevel])) -> Unit
+
+pub fn declare_ntn_gram_loc(Notation, @lib.Loc?) -> Unit
+
+pub fn declare_ref_arguments_scope(@kernel.GlobRef) -> Unit raise
+
+pub fn declare_reserved_type(@list.List[@lib.CAst[String]], NotationConstr) -> Unit raise @lib.UserError
+
+pub fn declare_scope(String) -> Unit raise
+
+pub fn declare_scope_class(Bool, String, where_? : AddScopeWhere, @pretyping.ClTyp) -> Unit
+
+pub fn declare_uninterpretation(@kernel.Env, InterpRule, (@list.List[(String, NotationVarType)], NotationConstr)) -> Unit
+
+pub fn declare_var_implicits(String, impl_~ : @pretyping.BindingKind) -> Unit raise
+
+pub fn decompose_notation_key(Notation) -> (NotationEntryGen[@kernel.KerName], @list.List[Symbol])
+
+pub fn decompose_raw_notation(String) -> NotationSymbols raise @lib.UserError
+
+pub let default_binder_kind : BinderKind
+
+pub let default_interner : Interner
+
+pub fn do_interp(loc? : @lib.Loc, PrimTokenInterpInfo, PrimToken) -> @lib.DAst[@pretyping.GlobConstrR] raise
+
+pub fn do_uninterp(print_float~ : Bool, PrimTokenInterpInfo, @lib.DAst[@pretyping.GlobConstrR]) -> PrimToken? raise
+
+pub fn drop_first_implicits(Int32, (ImplicitSideCondition, @list.List[ImplicitStatusInfo?])) -> (ImplicitSideCondition, @list.List[ImplicitStatusInfo?])
+
+pub let dummy_subscopes : ((NotationEntryRelativeLevel, @list.List[(DelimiterDepth, String)]), @sorted_set.SortedSet[String])
+
+pub fn dump() -> Bool
+
+pub fn dump_binding(loc? : @lib.Loc, String) -> Unit
+
+pub fn dump_constraint(@lib.CAst[@kernel.Name], Bool, String) -> Unit
+
+pub fn dump_definition(@lib.CAst[String], Bool, String) -> Unit
+
+pub fn dump_end_section(loc? : @lib.Loc, String) -> Unit
+
+pub fn dump_libref(loc? : @lib.Loc, @kernel.DirPath, String) -> Unit
+
+pub fn dump_moddef(loc? : @lib.Loc, @kernel.ModPath, String) -> Unit
+
+pub fn dump_modref(loc? : @lib.Loc, @kernel.ModPath, String) -> Unit
+
+pub fn dump_notation(@lib.CAst[Notation], String?, Bool) -> Unit raise @library.NotFound
+
+pub fn dump_notation_location(@list.List[(Int32, Int32)], Notation, (((@kernel.DirPath, @kernel.DirPath, @lib.Loc?), String), String?)) -> Unit raise @library.NotFound
+
+pub fn dump_reference(loc? : @lib.Loc, String, RefType) -> Unit
+
+pub fn dump_secvar(loc? : @lib.Loc, String) -> Unit raise @library.NotFound
+
+pub fn dump_string(String) -> Unit
+
+pub fn empty_extern_env(flags~ : @pretyping.ExternFlags) -> ExternEnv
+
+pub fn empty_glob_sign(strict~ : Bool, @kernel.Env, @engine.UniverseBinders) -> GlobSign
+
+pub let empty_internalization_env : @sorted_map.SortedMap[String, VarInternalizationData]
+
+pub let empty_ltac_sign : LtacSign
+
+pub let empty_scope_stack : @list.List[ScopeItem]
+
+pub fn enable_prim_token_interpretation(PrimTokenInfos) -> Unit raise
+
+pub fn ensure_scope(String) -> Unit raise
+
+pub fn entry_has_global(NotationEntryRelativeLevel) -> Bool
+
+pub fn entry_has_ident(NotationEntryRelativeLevel) -> Bool
+
+pub fn entry_relative_level_eq(EntryRelativeLevel, EntryRelativeLevel) -> Bool
+
+pub fn eq_notation_constr((@list.List[String], @list.List[String]), NotationConstr, NotationConstr) -> Bool
+
+pub fn[T] error_invalid_pattern_notation(loc? : @lib.Loc) -> T raise @lib.UserError
+
+pub fn explicitation(ImplicitStatusInfo?) -> Explicitation
+
+pub fn explicitation_eq(Explicitation, Explicitation) -> Bool
+
+pub let expr_prop_sort : (QualityExpr?, @pretyping.GlobSortGen[@list.List[(SortNameExpr, Int32)]])
+
+pub let expr_set_sort : (QualityExpr?, @pretyping.GlobSortGen[@list.List[(SortNameExpr, Int32)]])
+
+pub let expr_sprop_sort : (QualityExpr?, @pretyping.GlobSortGen[@list.List[(SortNameExpr, Int32)]])
+
+pub let expr_type_sort : (QualityExpr?, @pretyping.GlobSortGen[@list.List[(SortNameExpr, Int32)]])
+
+pub let expr_univ_sort : (QualityExpr?, @pretyping.GlobSortGen[@list.List[(SortNameExpr, Int32)]])
+
+pub fn extern_cases_pattern(flags~ : @pretyping.ExternFlags, @sorted_set.SortedSet[String], @lib.DAst[@pretyping.CasesPatternR]) -> @lib.CAst[CasesPatternExprR] raise
+
+pub fn extern_closed_glob(flags~ : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @pretyping.ClosedGlobConstr, goal_concl_style? : Bool, inctx? : Bool, scope? : String) -> @lib.CAst[ConstrExprR] raise
+
+pub fn extern_constr(flags~ : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @kernel.Constr, inctx? : Bool, scope? : String) -> @lib.CAst[ConstrExprR] raise
+
+pub fn extern_constr_in_scope(String, flags~ : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @kernel.Constr, inctx? : Bool) -> @lib.CAst[ConstrExprR] raise
+
+pub fn extern_constr_pattern(flags~ : @pretyping.ExternFlags, @list.List[@kernel.Name], @engine.EvarMap, @pretyping.ConstrPatternR[@pretyping.Empty]) -> @lib.CAst[ConstrExprR] raise
+
+pub fn extern_env(flags~ : @pretyping.ExternFlags, @kernel.Env, @engine.EvarMap) -> ExternEnv
+
+pub fn extern_glob_constr(ExternEnv, @lib.DAst[@pretyping.GlobConstrR]) -> @lib.CAst[ConstrExprR] raise
+
+pub fn extern_glob_type(ExternEnv, @lib.DAst[@pretyping.GlobConstrR], impargs? : @list.List[@pretyping.BindingKind]) -> @lib.CAst[ConstrExprR] raise
+
+pub fn extern_reference(@sorted_set.SortedSet[String], @kernel.GlobRef, loc? : @lib.Loc) -> @lib.CAst[@library.FullPath] raise
+
+pub fn extern_rel_context(flags~ : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @kernel.RelContext) -> @list.List[LocalBinderExpr] raise
+
+pub fn extern_sort(universes~ : Bool, qualities~ : Bool, @engine.EvarMap, @kernel.Sort) -> (QualityExpr?, @pretyping.GlobSortGen[@list.List[(SortNameExpr, Int32)]])
+
+pub fn extern_type(flags~ : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @kernel.Constr, goal_concl_style? : Bool, impargs? : @list.List[@pretyping.BindingKind]) -> @lib.CAst[ConstrExprR] raise
+
+pub fn extern_uninstantiated_pattern(flags~ : @pretyping.ExternFlags, @list.List[@kernel.Name], @engine.EvarMap, @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]) -> @lib.CAst[ConstrExprR] raise
+
+pub fn extract_impargs_data(@list.List[(ImplicitSideCondition, @list.List[ImplicitStatusInfo?])]) -> @list.List[((Int32, Int32)?, @list.List[ImplicitStatusInfo?])]
+
+pub fn find_arguments_scope(@kernel.Env, @kernel.GlobRef) -> @list.List[@list.List[(DelimiterDepth, String)]]
+
+pub fn find_delimiters_scope(loc? : @lib.Loc, String) -> String raise @lib.UserError
+
+pub fn find_reserved_type(String) -> NotationConstr?
+
+pub fn find_scope(String) -> Scope raise
+
+pub fn[A, B] finer_interpretation_than((@list.List[(String, A)], NotationConstr), (@list.List[(String, B)], NotationConstr)) -> Bool
+
+pub fn[E, A] fold_constr_expr_with_binders((String, E) -> E raise?, (E, A, @lib.CAst[ConstrExprR]) -> A raise?, E, A, @lib.CAst[ConstrExprR]) -> A raise?
+
+pub fn force_inference_of(ImplicitStatusInfo?) -> Bool
+
+pub fn free_vars_of_cases_pattern_expr(@lib.CAst[CasesPatternExprR]) -> @sorted_set.SortedSet[String]
+
+pub fn free_vars_of_constr_expr(@lib.CAst[ConstrExprR]) -> @sorted_set.SortedSet[String]
+
+pub fn free_vars_of_local_binders(@list.List[LocalBinderExpr]) -> @sorted_set.SortedSet[String]
+
+pub fn generalizable_vars_of_glob_constr(bound? : @sorted_set.SortedSet[String], allowed? : @sorted_set.SortedSet[String], @lib.DAst[@pretyping.GlobConstrR]) -> @list.List[@lib.CAst[String]] raise
+
+pub fn generic_intern(GlobSign, @pretyping.GenericArgument[@pretyping.RLevel]) -> (GlobSign, @pretyping.GenericArgument[@pretyping.GLevel]) raise
+
+pub fn generic_intern_constr(GlobSign, @pretyping.GenConstrRaw, loc? : @lib.Loc) -> (@lib.DAst[@pretyping.GlobConstrR], ConstrInternInfo) raise
+
+pub fn generic_intern_pat(GlobSign, @pretyping.GenConstrRaw, loc? : @lib.Loc) -> (@lib.DAst[@pretyping.GlobConstrR], ConstrInternInfo) raise
+
+pub fn generic_substitute_notation(@sorted_map.SortedMap[String, NtnvarStatus], (String) -> @lib.DAst[@pretyping.GlobConstrR]? raise, @pretyping.GenConstrGlb) -> @pretyping.GenConstrGlb raise
+
+pub fn get_asymmetric_patterns() -> Bool
+
+pub fn get_asymmetric_patterns_no_implicits() -> Bool
+
+pub fn get_extern_reference() -> (@lib.Loc?, @sorted_set.SortedSet[String], @kernel.GlobRef) -> @lib.CAst[@library.FullPath] raise
+
+pub fn glob_buffer_contents(String) -> String?
+
+pub fn glob_constr_of_notation_constr(loc? : @lib.Loc, NotationConstr) -> @lib.DAst[@pretyping.GlobConstrR]
+
+pub fn[A] glob_constr_of_notation_constr_with_binders(loc? : @lib.Loc, (A, @kernel.Name, @lib.DAst[@pretyping.GlobConstrR]?) -> (A, ((@list.List[String], @list.List[@lib.DAst[@pretyping.CasesPatternR]]), String)?, @kernel.Name, @pretyping.BindingKind, @lib.DAst[@pretyping.GlobConstrR]?) raise, (A, NotationConstr) -> @lib.DAst[@pretyping.GlobConstrR] raise, h? : BinderStatusFun[A], A, NotationConstr) -> @lib.DAst[@pretyping.GlobConstrR] raise
+
+pub fn global_constant_with_alias(@lib.CAst[@library.FullPath]) -> @kernel.KerName raise
+
+pub fn global_constructor_with_alias(@lib.CAst[@library.FullPath]) -> @kernel.Constructor raise
+
+pub fn global_inductive_with_alias(@lib.CAst[@library.FullPath]) -> @kernel.Inductive raise
+
+pub fn global_of_extended_global(@library.ExtendedGlobalReference) -> @kernel.GlobRef?
+
+pub fn global_with_alias(head? : Bool, @lib.CAst[@library.FullPath]) -> @kernel.GlobRef raise
+
+pub fn impargs_for_proj(nexpectedparams~ : Int32, nextraargs~ : Int32, @list.List[ImplicitStatusInfo?]) -> (@list.List[ImplicitStatusInfo?], @list.List[ImplicitStatusInfo?])
+
+pub fn implicit_application(@sorted_set.SortedSet[String], @lib.CAst[ConstrExprR]) -> (@lib.CAst[ConstrExprR], @sorted_set.SortedSet[String]) raise
+
+pub fn implicit_quantifiers_free_vars_of_constr_expr(@lib.CAst[ConstrExprR], @list.List[String], bound? : @sorted_set.SortedSet[String]) -> @list.List[String] raise
+
+pub fn implicits_of_decl_in_internalization_env(String, @sorted_map.SortedMap[String, VarInternalizationData]) -> @list.List[ImplicitStatusInfo?] raise @library.NotFound
+
+pub fn implicits_of_glob_constr(with_products? : Bool, @lib.DAst[@pretyping.GlobConstrR]) -> @list.List[@lib.CAst[(@kernel.Name, Bool)?]] raise
+
+pub fn implicits_of_global(@kernel.GlobRef) -> @list.List[(ImplicitSideCondition, @list.List[ImplicitStatusInfo?])]
+
+pub fn int63_of_pos_bigint(@bigint.BigInt) -> Int64
+
+pub fn[R, G, T] intern(@pretyping.GenargType[R, G, T]) -> (GlobSign, R) -> (GlobSign, G) raise
+
+pub fn intern_constr(@kernel.Env, @engine.EvarMap, @lib.CAst[ConstrExprR]) -> @lib.DAst[@pretyping.GlobConstrR] raise
+
+pub fn intern_constr_pattern(@kernel.Env, @engine.EvarMap, @lib.CAst[ConstrExprR], as_type? : Bool, strict_check? : Bool, ltacvars? : LtacSign) -> (@sorted_set.SortedSet[String], @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]) raise
+
+pub fn intern_context(@kernel.Env, bound_univs~ : @engine.UniverseBinders, @sorted_map.SortedMap[String, VarInternalizationData], @list.List[LocalBinderExpr]) -> (@sorted_map.SortedMap[String, VarInternalizationData], @list.List[(@kernel.Name, @pretyping.GlobRelevance?, @pretyping.BindingKind, @lib.DAst[@pretyping.GlobConstrR]?, @lib.DAst[@pretyping.GlobConstrR])]) raise
+
+pub fn intern_core(@pretyping.TypingConstraint, GlobSign, @lib.CAst[ConstrExprR], pattern_mode? : Bool) -> @lib.DAst[@pretyping.GlobConstrR] raise
+
+pub fn intern_gen(@pretyping.TypingConstraint, @kernel.Env, @engine.EvarMap, @lib.CAst[ConstrExprR], self? : Interner, impls? : @sorted_map.SortedMap[String, VarInternalizationData], strict_check? : Bool, pattern_mode? : Bool, ltacvars? : LtacSign) -> @lib.DAst[@pretyping.GlobConstrR] raise
+
+pub fn intern_module_ast(ModuleKind, @lib.CAst[ModuleAstR]) -> (ModuleAlgExpr[(GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(QualityExpr, ElimConstraintKind, QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(SortNameExpr, @kernel.ConstraintKind, SortNameExpr)]]?, @lib.CAst[ConstrExprR])], @kernel.ModPath, ModuleKind) raise
+
+pub fn intern_name_alias(@lib.CAst[ConstrExprR]) -> (@kernel.GlobRef, @pretyping.GlobInstance?)? raise
+
+pub fn intern_pattern(@kernel.Env, @lib.CAst[CasesPatternExprR]) -> (@list.List[@lib.CAst[String]], @list.List[(@sorted_map.SortedMap[String, String], @lib.DAst[@pretyping.CasesPatternR])]) raise
+
+pub fn intern_reference(@lib.CAst[@library.FullPath]) -> @kernel.GlobRef? raise
+
+pub fn intern_subscopes(InternEnv) -> @list.List[(DelimiterDepth, String)]
+
+pub fn intern_type(@kernel.Env, @engine.EvarMap, @lib.CAst[ConstrExprR]) -> @lib.DAst[@pretyping.GlobConstrR] raise
+
+pub fn intern_unknown_if_term_or_type(@kernel.Env, @engine.EvarMap, @lib.CAst[ConstrExprR]) -> @lib.DAst[@pretyping.GlobConstrR] raise
+
+pub fn interp_binder(@kernel.Env, @engine.EvarMap, @kernel.Name, @lib.CAst[ConstrExprR]) -> (@kernel.Constr, @engine.UState) raise
+
+pub fn interp_binder_evars(@kernel.Env, @engine.EvarMap, @kernel.Name, @lib.CAst[ConstrExprR]) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn interp_casted_constr(@kernel.Env, @engine.EvarMap, @lib.CAst[ConstrExprR], @kernel.Constr, flags? : @pretyping.InferenceFlags, impls? : @sorted_map.SortedMap[String, VarInternalizationData]) -> (@kernel.Constr, @engine.UState) raise
+
+pub fn interp_casted_constr_evars(@kernel.Env, @engine.EvarMap, @lib.CAst[ConstrExprR], @kernel.Constr, flags? : @pretyping.InferenceFlags, program_mode? : Bool, impls? : @sorted_map.SortedMap[String, VarInternalizationData]) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn interp_casted_constr_evars_impls(@kernel.Env, @engine.EvarMap, @lib.CAst[ConstrExprR], @kernel.Constr, program_mode? : Bool, poly? : @engine.PolyFlags, impls? : @sorted_map.SortedMap[String, VarInternalizationData]) -> (@engine.EvarMap, (@kernel.Constr, @list.List[@lib.CAst[(@kernel.Name, Bool)?]])) raise
+
+pub fn interp_constr(@kernel.Env, @engine.EvarMap, @lib.CAst[ConstrExprR], flags? : @pretyping.InferenceFlags, expected_type? : @pretyping.TypingConstraint, impls? : @sorted_map.SortedMap[String, VarInternalizationData]) -> (@kernel.Constr, @engine.UState) raise
+
+pub fn interp_constr_evars(@kernel.Env, @engine.EvarMap, @lib.CAst[ConstrExprR], program_mode? : Bool, impls? : @sorted_map.SortedMap[String, VarInternalizationData]) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn interp_constr_evars_impls(@kernel.Env, @engine.EvarMap, @lib.CAst[ConstrExprR], program_mode? : Bool, poly? : @engine.PolyFlags, impls? : @sorted_map.SortedMap[String, VarInternalizationData]) -> (@engine.EvarMap, (@kernel.Constr, @list.List[@lib.CAst[(@kernel.Name, Bool)?]])) raise
+
+pub fn interp_constr_pattern(@kernel.Env, @engine.EvarMap, @lib.CAst[ConstrExprR], as_type? : Bool, strict_check? : Bool) -> (@sorted_set.SortedSet[String], @pretyping.ConstrPatternR[@pretyping.Empty]) raise
+
+pub fn interp_context_evars(@kernel.Env, @engine.EvarMap, @list.List[LocalBinderExpr], program_mode? : Bool, unconstrained_sorts? : Bool, poly? : @engine.PolyFlags, impl_env? : @sorted_map.SortedMap[String, VarInternalizationData]) -> (@engine.EvarMap, (@sorted_map.SortedMap[String, VarInternalizationData], ((@kernel.Env, @kernel.RelContext), @list.List[@lib.CAst[(@kernel.Name, Bool)?]], @list.List[@lib.Loc?]))) raise
+
+pub fn interp_cumul_univ_decl_opt(@kernel.Env, GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(QualityExpr, ElimConstraintKind, QualityExpr)], @list.List[(@lib.CAst[String], @kernel.Variance?)], @list.List[(SortNameExpr, @kernel.ConstraintKind, SortNameExpr)]]?) -> (@engine.EvarMap, @engine.UniverseDecl, Array[@kernel.Variance?]) raise
+
+pub fn interp_elim_constraint(@engine.EvarMap, (QualityExpr, ElimConstraintKind, QualityExpr)) -> @kernel.ElimConstraint raise
+
+pub fn interp_known_level(@engine.EvarMap, SortNameExpr) -> @kernel.Level raise
+
+pub fn interp_module_ast(@kernel.Env, ModuleKind, @kernel.ModPath, ModuleAlgExpr[(GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(QualityExpr, ElimConstraintKind, QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(SortNameExpr, @kernel.ConstraintKind, SortNameExpr)]]?, @lib.CAst[ConstrExprR])]) -> (@kernel.ModuleAlgExpr, @kernel.ContextSet) raise
+
+pub fn interp_mutual_univ_decl_opt(@kernel.Env, @list.List[GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(QualityExpr, ElimConstraintKind, QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(SortNameExpr, @kernel.ConstraintKind, SortNameExpr)]]?]) -> (@engine.EvarMap, @engine.UniverseDecl) raise
+
+pub fn interp_named_context_evars(@kernel.Env, @engine.EvarMap, @list.List[LocalBinderExpr], program_mode? : Bool, unconstrained_sorts? : Bool, poly? : @engine.PolyFlags, impl_env? : @sorted_map.SortedMap[String, VarInternalizationData], autoimp_enable? : Bool) -> (@engine.EvarMap, (@sorted_map.SortedMap[String, VarInternalizationData], ((@kernel.Env, @list.List[@kernel.NamedDecl]), @list.List[@lib.CAst[(@kernel.Name, Bool)?]], @list.List[@lib.Loc?]))) raise
+
+pub fn interp_notation(loc? : @lib.Loc, Notation, @list.List[(DelimiterDepth, String)]) -> ((@list.List[(String, NotationVarType)], NotationConstr), (((@kernel.DirPath, @kernel.DirPath, @lib.Loc?), String), String?)) raise
+
+pub fn interp_notation_as_global_reference(loc? : @lib.Loc, head~ : Bool, (@kernel.GlobRef) -> Bool, String, String?) -> @kernel.GlobRef raise
+
+pub fn interp_notation_as_global_reference_expanded(loc? : @lib.Loc, head~ : Bool, (@kernel.GlobRef) -> Bool, String, String?) -> (Notation, String, NotationWithOptionalScope, (@list.List[(String, NotationVarType)], NotationConstr), @kernel.GlobRef) raise
+
+pub fn interp_notation_constr(@kernel.Env, NotationInterpEnv, @lib.CAst[ConstrExprR], impls? : @sorted_map.SortedMap[String, VarInternalizationData]) -> (@sorted_map.SortedMap[String, (Bool, @list.List[(DelimiterDepth, String)], @sorted_set.SortedSet[String], Bool)], NotationConstr, ReversibilityStatus) raise
+
+pub fn interp_open_constr(@kernel.Env, @engine.EvarMap, @lib.CAst[ConstrExprR], expected_type? : @pretyping.TypingConstraint) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn interp_prim_token(loc? : @lib.Loc, PrimToken, @list.List[(DelimiterDepth, String)]) -> @lib.DAst[@pretyping.GlobConstrR] raise
+
+pub fn interp_prim_token_cases_pattern_expr(loc? : @lib.Loc, (@lib.DAst[@pretyping.GlobConstrR]) -> Unit raise, PrimToken, @list.List[(DelimiterDepth, String)]) -> @lib.DAst[@pretyping.GlobConstrR] raise
+
+pub fn interp_reference(LtacSign, @lib.CAst[@library.FullPath]) -> @lib.DAst[@pretyping.GlobConstrR] raise
+
+pub fn interp_type(@kernel.Env, @engine.EvarMap, @lib.CAst[ConstrExprR], flags? : @pretyping.InferenceFlags, impls? : @sorted_map.SortedMap[String, VarInternalizationData]) -> (@kernel.Constr, @engine.UState) raise
+
+pub fn interp_type_evars(@kernel.Env, @engine.EvarMap, @lib.CAst[ConstrExprR], program_mode? : Bool, impls? : @sorted_map.SortedMap[String, VarInternalizationData]) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn interp_type_evars_impls(@kernel.Env, @engine.EvarMap, @lib.CAst[ConstrExprR], flags? : @pretyping.InferenceFlags, impls? : @sorted_map.SortedMap[String, VarInternalizationData]) -> (@engine.EvarMap, (@kernel.Constr, @list.List[@lib.CAst[(@kernel.Name, Bool)?]])) raise
+
+pub fn interp_univ_constraint(@engine.EvarMap, (SortNameExpr, @kernel.ConstraintKind, SortNameExpr)) -> @kernel.UnivConstraint raise
+
+pub fn interp_univ_decl(@kernel.Env, GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(QualityExpr, ElimConstraintKind, QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(SortNameExpr, @kernel.ConstraintKind, SortNameExpr)]], sigma? : @engine.EvarMap) -> (@engine.EvarMap, @engine.UniverseDecl) raise
+
+pub fn interp_univ_decl_opt(@kernel.Env, GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(QualityExpr, ElimConstraintKind, QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(SortNameExpr, @kernel.ConstraintKind, SortNameExpr)]]?, sigma? : @engine.EvarMap) -> (@engine.EvarMap, @engine.UniverseDecl) raise
+
+pub fn interpret_notation_string(String) -> String raise @lib.UserError
+
+pub fn interpretation_eq((@list.List[(String, NotationVarType)], NotationConstr), (@list.List[(String, NotationVarType)], NotationConstr)) -> Bool
+
+pub fn is_coercion(NotationEntryLevel, NotationEntryRelativeLevel) -> Bool
+
+pub fn is_contextual_implicit_args() -> Bool
+
+pub fn is_csort(@lib.CAst[ConstrExprR]) -> Bool
+
+pub fn is_global(String) -> Bool raise
+
+pub fn is_implicit_args() -> Bool
+
+pub fn is_inferable_implicit(Bool, Int32, ImplicitStatusInfo?) -> Bool
+
+pub fn is_maximal_implicit_args() -> Bool
+
+pub fn is_nondep_implicit(Int32, @list.List[ImplicitStatusInfo?]) -> Bool
+
+pub fn is_prim_token_constant_in_constr((NotationEntryGen[@kernel.KerName], @list.List[Symbol])) -> Bool
+
+pub fn is_printing_inactive_rule(InterpRule, (@list.List[(String, NotationVarType)], NotationConstr)) -> Bool
+
+pub fn is_reversible_pattern_implicit_args() -> Bool
+
+pub fn is_status_implicit(ImplicitStatusInfo?) -> Bool
+
+pub fn is_strict_implicit_args() -> Bool
+
+pub fn is_strongly_strict_implicit_args() -> Bool
+
+pub let ldots_var : String
+
+pub fn level_eq((NotationEntryLevel, @list.List[EntryRelativeLevel]), (NotationEntryLevel, @list.List[EntryRelativeLevel])) -> Bool
+
+pub fn level_of_notation(Notation) -> (NotationEntryLevel, @list.List[EntryRelativeLevel]) raise @library.NotFound
+
+pub fn local_binder_eq(LocalBinderExpr, LocalBinderExpr) -> Bool
+
+pub fn local_binders_loc(@list.List[LocalBinderExpr]) -> @lib.Loc?
+
+pub fn locate_global_with_alias(head? : Bool, @lib.CAst[@library.FullPath]) -> @kernel.GlobRef raise
+
+pub fn locate_notation((@lib.DAst[@pretyping.GlobConstrR]) -> @lib.Pp raise, String, String?) -> @lib.Pp raise
+
+pub fn locate_reference(@lib.CAst[@library.FullPath]) -> @kernel.GlobRef? raise
+
+pub fn make_contextual_implicit_args(Bool) -> Unit
+
+pub fn make_fresh(@sorted_set.SortedSet[String], @kernel.Env, String) -> String raise
+
+pub fn make_implicit_args(Bool) -> Unit
+
+pub fn make_implicits_list(@list.List[ImplicitStatusInfo?]) -> @list.List[(ImplicitSideCondition, @list.List[ImplicitStatusInfo?])]
+
+pub fn make_maximal_implicit_args(Bool) -> Unit
+
+pub fn make_notation_key(NotationEntryGen[@kernel.KerName], @list.List[Symbol]) -> Notation
+
+pub fn make_reversible_pattern_implicit_args(Bool) -> Unit
+
+pub fn make_strict_implicit_args(Bool) -> Unit
+
+pub fn make_strongly_strict_implicit_args(Bool) -> Unit
+
+pub fn[E] map_constr_expr_with_binders((String, E) -> E raise?, (E, @lib.CAst[ConstrExprR]) -> @lib.CAst[ConstrExprR] raise?, E, @lib.CAst[ConstrExprR]) -> @lib.CAst[ConstrExprR] raise?
+
+pub fn match_implicit(ImplicitStatusInfo?, Explicitation) -> Bool
+
+pub fn match_notation_constr(print_parentheses~ : Bool, factorize_eqns~ : @pretyping.FactorizeEqnsFlags, @lib.DAst[@pretyping.GlobConstrR], vars~ : @sorted_set.SortedSet[String], (@list.List[(String, NotationVarType)], NotationConstr)) -> @sorted_map.SortedMap[String, NotationArgType[(@sorted_set.SortedSet[String], @list.List[(@kernel.Name, String)], @lib.DAst[@pretyping.GlobConstrR]), (@sorted_set.SortedSet[String], @list.List[(@kernel.Name, String)], @list.List[@lib.DAst[@pretyping.CasesPatternR]]), (@sorted_set.SortedSet[String], @list.List[(@kernel.Name, String)], @list.List[@lib.DAst[@pretyping.ExtendedGlobLocalBinderR]])]] raise
+
+pub fn match_notation_constr_cases_pattern(@lib.DAst[@pretyping.CasesPatternR], (@list.List[(String, NotationVarType)], NotationConstr)) -> (@sorted_map.SortedMap[String, NotationArgType[@lib.DAst[@pretyping.GlobConstrR], @lib.DAst[@pretyping.CasesPatternR], Unit]], (Bool, Int32, @list.List[@lib.DAst[@pretyping.CasesPatternR]])) raise
+
+pub fn match_notation_constr_ind_pattern(@kernel.Inductive, @list.List[@lib.DAst[@pretyping.CasesPatternR]], (@list.List[(String, NotationVarType)], NotationConstr)) -> (@sorted_map.SortedMap[String, NotationArgType[@lib.DAst[@pretyping.GlobConstrR], @lib.DAst[@pretyping.CasesPatternR], Unit]], (Bool, Int32, @list.List[@lib.DAst[@pretyping.CasesPatternR]])) raise
+
+pub fn maximal_insertion_of(ImplicitStatusInfo?) -> Bool
+
+pub fn may_capture_cont_after(Int32?, EntryRelativeLevel) -> Bool
+
+pub fn maybe_declare_manual_implicits(Bool, @kernel.GlobRef, @list.List[@lib.CAst[(@kernel.Name, Bool)?]], enriching? : Bool) -> Unit raise
+
+pub fn mk_app_c(@lib.CAst[ConstrExprR], @list.List[@lib.CAst[ConstrExprR]]) -> @lib.CAst[ConstrExprR]
+
+pub fn mk_app_pattern(loc? : @lib.Loc, @lib.CAst[CasesPatternExprR], @list.List[@lib.CAst[CasesPatternExprR]]) -> @lib.CAst[CasesPatternExprR] raise @lib.UserError
+
+pub fn mk_cast_c(@lib.CAst[ConstrExprR], @kernel.CastKind?, @lib.CAst[ConstrExprR]) -> @lib.CAst[ConstrExprR]
+
+pub fn mk_clambda_n(loc? : @lib.Loc, @list.List[LocalBinderExpr], @lib.CAst[ConstrExprR]) -> @lib.CAst[ConstrExprR]
+
+pub fn mk_cpat_or(loc? : @lib.Loc, @list.List[@lib.CAst[CasesPatternExprR]]) -> @lib.CAst[CasesPatternExprR]
+
+pub fn mk_cprod_n(loc? : @lib.Loc, @list.List[LocalBinderExpr], @lib.CAst[ConstrExprR]) -> @lib.CAst[ConstrExprR]
+
+pub fn mk_ident_c(String) -> @lib.CAst[ConstrExprR]
+
+pub fn mk_lambda_c(@list.List[@lib.CAst[@kernel.Name]], BinderKind, @lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR]) -> @lib.CAst[ConstrExprR]
+
+pub fn mk_lambda_cn(loc? : @lib.Loc, @list.List[LocalBinderExpr], @lib.CAst[ConstrExprR]) -> @lib.CAst[ConstrExprR]
+
+pub fn mk_let_in_c(@lib.CAst[@kernel.Name], @lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR]?, @lib.CAst[ConstrExprR]) -> @lib.CAst[ConstrExprR]
+
+pub fn mk_ntn(NotationEntryGen[@kernel.KerName], String) -> Notation
+
+pub fn mk_ntn_in_constr(String) -> Notation
+
+pub fn mk_prod_c(@list.List[@lib.CAst[@kernel.Name]], BinderKind, @lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR]) -> @lib.CAst[ConstrExprR]
+
+pub fn mk_prod_cn(loc? : @lib.Loc, @list.List[LocalBinderExpr], @lib.CAst[ConstrExprR]) -> @lib.CAst[ConstrExprR]
+
+pub fn mk_ref_c(@lib.CAst[@library.FullPath]) -> @lib.CAst[ConstrExprR]
+
+pub fn name_of_implicit(ImplicitStatusInfo?) -> String
+
+pub fn names_of_constr_expr(@lib.CAst[ConstrExprR]) -> @sorted_set.SortedSet[String]
+
+pub fn names_of_local_assums(@list.List[LocalBinderExpr]) -> @list.List[@lib.CAst[@kernel.Name]]
+
+pub fn names_of_local_binders(@list.List[LocalBinderExpr]) -> @list.List[@lib.CAst[@kernel.Name]]
+
+pub fn normalize_scope(String) -> String raise @lib.UserError
+
+pub fn[A, B, C, D, E] notation_arg_type_fold((A, B) -> A raise?, (A, C) -> A raise?, (A, D) -> A raise?, A, NotationArgType[B, (C, E), D]) -> A raise?
+
+pub fn[A, B, C, D, E, F, G, H] notation_arg_type_fold_map((A, B) -> (A, C) raise?, (A, D) -> (A, E) raise?, (A, F) -> (A, G) raise?, A, NotationArgType[B, (D, H), F]) -> (A, NotationArgType[C, (E, H), G]) raise?
+
+pub fn[A, B, C, D, E, F, G] notation_arg_type_map((A) -> B raise?, (C) -> D raise?, (E) -> F raise?, NotationArgType[A, (C, G), E]) -> NotationArgType[B, (D, G), F] raise?
+
+pub fn notation_binder_kind_eq(NotationBinderKind, NotationBinderKind) -> Bool
+
+pub let notation_cat : @library.Category
+
+pub fn notation_compare(Notation, Notation) -> Int32
+
+pub fn notation_constr_of_glob_constr(NotationInterpEnv, @lib.DAst[@pretyping.GlobConstrR]) -> (NotationConstr, ReversibilityStatus) raise
+
+pub fn notation_entry_compare(NotationEntryGen[@kernel.KerName], NotationEntryGen[@kernel.KerName]) -> Int32
+
+pub fn notation_entry_eq(NotationEntryGen[@kernel.KerName], NotationEntryGen[@kernel.KerName]) -> Bool
+
+pub fn notation_entry_level_eq(NotationEntryLevel, NotationEntryLevel) -> Bool
+
+pub fn notation_entry_relative_level_eq(NotationEntryRelativeLevel, NotationEntryRelativeLevel) -> Bool
+
+pub fn notation_eq(Notation, Notation) -> Bool
+
+pub fn notation_with_optional_scope_eq(NotationWithOptionalScope, NotationWithOptionalScope) -> Bool
+
+pub fn ntn_loc(loc? : @lib.Loc, @list.List[NotationArgType[@lib.CAst[ConstrExprR], (@lib.CAst[CasesPatternExprR], @pretyping.BindingKind), @list.List[LocalBinderExpr]]], Notation) -> @list.List[(Int32, Int32)]
+
+pub fn occur_var_constr_expr(String, @lib.CAst[ConstrExprR]) -> Bool
+
+pub fn open_scope(String) -> Unit
+
+pub let parsing_explicit : @ref.Ref[Bool]
+
+pub fn pause() -> Unit
+
+pub fn pop_output() -> Unit
+
+pub fn positions_of_implicits((ImplicitSideCondition, @list.List[ImplicitStatusInfo?])) -> @list.List[Int32]
+
+pub fn pr_notation(Notation) -> @lib.Pp raise @library.NotFound
+
+pub fn pr_notation_info((@lib.DAst[@pretyping.GlobConstrR]) -> @lib.Pp raise?, String, NotationConstr) -> @lib.Pp raise?
+
+pub fn pr_scope((@lib.DAst[@pretyping.GlobConstrR]) -> @lib.Pp raise, String) -> @lib.Pp raise
+
+pub fn pr_scope_class(@pretyping.ClTyp) -> @lib.Pp raise
+
+pub fn pr_scope_delimiter((DelimiterDepth, String)) -> @lib.Pp
+
+pub fn pr_scopes((@lib.DAst[@pretyping.GlobConstrR]) -> @lib.Pp raise) -> @lib.Pp raise
+
+pub fn pr_visibility((@lib.DAst[@pretyping.GlobConstrR]) -> @lib.Pp raise, String?) -> @lib.Pp raise
+
+pub fn prec_less(Int32, EntryRelativeLevel) -> Bool
+
+pub fn projection_implicits(@kernel.Env, @kernel.Projection, @list.List[ImplicitStatusInfo?]) -> @list.List[ImplicitStatusInfo?]
+
+pub fn push_output(GlobOutput) -> Unit
+
+pub fn push_scope(String, @list.List[ScopeItem]) -> @list.List[ScopeItem]
+
+pub fn register_bignumeral_interpretation(String, ((@lib.Loc?, @bigint.BigInt) -> @lib.DAst[@pretyping.GlobConstrR] raise, (@lib.DAst[@pretyping.GlobConstrR]) -> @bigint.BigInt? raise), allow_overwrite? : Bool) -> PrimTokenUid raise @lib.UserError
+
+pub fn[R, G, T] register_intern0(@pretyping.GenargType[R, G, T], (GlobSign, R) -> (GlobSign, G) raise) -> Unit
+
+pub fn[R, G] register_intern_constr(@pretyping.GenConstrTag[R, G], (@lib.Loc?, GlobSign, R) -> G raise) -> Unit
+
+pub fn[R] register_intern_constr_gen(@pretyping.GenConstrTag[R, @pretyping.Empty], (@lib.Loc?, GlobSign, R) -> (@lib.DAst[@pretyping.GlobConstrR], ConstrInternInfo) raise) -> Unit
+
+pub fn[R, G] register_intern_pat(@pretyping.GenConstrTag[R, G], (@lib.Loc?, GlobSign, R) -> G raise) -> Unit
+
+pub fn[R] register_intern_pat_gen(@pretyping.GenConstrTag[R, @pretyping.Empty], (@lib.Loc?, GlobSign, R) -> (@lib.DAst[@pretyping.GlobConstrR], ConstrInternInfo) raise) -> Unit
+
+pub fn[R, G] register_ntn_subst0(@pretyping.GenConstrTag[R, G], (@sorted_map.SortedMap[String, NtnvarStatus], (String) -> @lib.DAst[@pretyping.GlobConstrR]? raise, G) -> G raise) -> Unit
+
+pub fn register_rawnumeral_interpretation(String, ((@lib.Loc?, (Sign, NumUnsigned)) -> @lib.DAst[@pretyping.GlobConstrR] raise, (@lib.DAst[@pretyping.GlobConstrR]) -> (Sign, NumUnsigned)? raise), allow_overwrite? : Bool) -> PrimTokenUid raise @lib.UserError
+
+pub fn register_string_interpretation(String, ((@lib.Loc?, String) -> @lib.DAst[@pretyping.GlobConstrR] raise, (@lib.DAst[@pretyping.GlobConstrR]) -> String? raise), allow_overwrite? : Bool) -> PrimTokenUid raise @lib.UserError
+
+pub fn relevance_info_expr_eq(RelevanceExpr?, RelevanceExpr?) -> Bool
+
+pub fn remove_delimiters(String) -> Unit raise
+
+pub fn remove_uninterpretation(@kernel.Env, InterpRule, (@list.List[(String, NotationVarType)], NotationConstr)) -> Unit
+
+pub fn replace_vars_constr_expr(@sorted_map.SortedMap[String, String], @lib.CAst[ConstrExprR]) -> @lib.CAst[ConstrExprR]
+
+pub fn scope_class_compare(@pretyping.ClTyp, @pretyping.ClTyp) -> Int32
+
+pub fn scope_class_of_class(@pretyping.ClTyp) -> @pretyping.ClTyp
+
+pub fn scope_delimiters(Scope) -> String?
+
+pub fn scope_is_open(String) -> Bool
+
+pub fn scope_is_open_in_scopes(String, @list.List[ScopeItem]) -> Bool
+
+pub fn select_impargs_size(Int32, @list.List[(ImplicitSideCondition, @list.List[ImplicitStatusInfo?])]) -> @list.List[ImplicitStatusInfo?]
+
+pub fn select_impargs_size_for_proj(nexpectedparams~ : Int32, ngivenparams~ : Int32, nextraargs~ : Int32, @list.List[(ImplicitSideCondition, @list.List[ImplicitStatusInfo?])]) -> Result[(@list.List[ImplicitStatusInfo?], @list.List[ImplicitStatusInfo?]), () -> @list.List[Int32]]
+
+pub fn select_stronger_impargs(@list.List[(ImplicitSideCondition, @list.List[ImplicitStatusInfo?])]) -> @list.List[ImplicitStatusInfo?]
+
+pub fn set_extern_reference((@lib.Loc?, @sorted_set.SortedSet[String], @kernel.GlobRef) -> @lib.CAst[@library.FullPath] raise) -> Unit
+
+pub fn set_glob_digest_file((String) -> String) -> Unit
+
+pub fn set_glob_open_out((String) -> GlobChannel) -> Unit
+
+pub fn set_implicits(Bool, @kernel.GlobRef, @list.List[@list.List[(@kernel.Name, @pretyping.BindingKind)]]) -> Unit raise
+
+pub fn set_max_depth(Int32?) -> Unit
+
+pub fn signed_classify((Sign, NumUnsigned)) -> NumClass
+
+pub fn signed_equal((Sign, NumUnsigned), (Sign, NumUnsigned)) -> Bool
+
+pub fn signed_is_bigger_int_than((Sign, NumUnsigned), UnsignedNat) -> Bool
+
+pub fn signed_is_int((Sign, NumUnsigned)) -> Bool
+
+pub fn signed_is_zero((Sign, NumUnsigned)) -> Bool
+
+pub fn signed_nat_classify((Sign, UnsignedNat)) -> NumClass
+
+pub fn signed_nat_of_bigint(NumClass, @bigint.BigInt) -> (Sign, UnsignedNat)
+
+pub fn signed_nat_of_string(String) -> (Sign, UnsignedNat)
+
+pub fn signed_nat_to_bigint((Sign, UnsignedNat)) -> @bigint.BigInt
+
+pub fn signed_nat_to_string((Sign, UnsignedNat)) -> String
+
+pub fn signed_of_bigint(NumClass, @bigint.BigInt) -> (Sign, NumUnsigned)
+
+pub fn signed_of_bigint_and_exponent(@bigint.BigInt, Exp[@bigint.BigInt]) -> (Sign, NumUnsigned)
+
+pub fn signed_of_int((Sign, UnsignedNat)) -> (Sign, NumUnsigned)
+
+pub fn signed_of_int_frac_and_exponent((Sign, UnsignedNat), UnsignedNat?, (Sign, UnsignedNat)?) -> (Sign, NumUnsigned)
+
+pub fn signed_of_int_string(String) -> (Sign, NumUnsigned)
+
+pub fn signed_of_nat(UnsignedNat) -> (Sign, NumUnsigned)
+
+pub fn signed_of_string(String) -> (Sign, NumUnsigned)
+
+pub fn signed_parse_string(String) -> (Sign, NumUnsigned)?
+
+pub fn signed_print((Sign, NumUnsigned)) -> @lib.Pp
+
+pub fn signed_sprint((Sign, NumUnsigned)) -> String
+
+pub fn signed_to_bigint((Sign, NumUnsigned)) -> @bigint.BigInt?
+
+pub fn signed_to_bigint_and_exponent((Sign, NumUnsigned)) -> (@bigint.BigInt, Exp[@bigint.BigInt])
+
+pub fn signed_to_int((Sign, NumUnsigned)) -> (Sign, UnsignedNat)?
+
+pub fn signed_to_int_frac_and_exponent((Sign, NumUnsigned)) -> ((Sign, UnsignedNat), UnsignedNat?, (Sign, UnsignedNat)?)
+
+pub fn signed_to_string((Sign, NumUnsigned)) -> String
+
+pub fn smart_global(head? : Bool, @lib.CAst[OrByNotationR[@lib.CAst[@library.FullPath]]]) -> @kernel.GlobRef raise
+
+pub fn smart_global_constant(@lib.CAst[OrByNotationR[@lib.CAst[@library.FullPath]]]) -> @kernel.KerName raise
+
+pub fn smart_global_constructor(@lib.CAst[OrByNotationR[@lib.CAst[@library.FullPath]]]) -> @kernel.Constructor raise
+
+pub fn smart_global_inductive(@lib.CAst[OrByNotationR[@lib.CAst[@library.FullPath]]]) -> @kernel.Inductive raise
+
+pub fn sort_expr_eq((QualityExpr?, @pretyping.GlobSortGen[@list.List[(SortNameExpr, Int32)]]), (QualityExpr?, @pretyping.GlobSortGen[@list.List[(SortNameExpr, Int32)]])) -> Bool
+
+pub fn sort_name_expr_eq(SortNameExpr, SortNameExpr) -> Bool
+
+pub fn specific_notation_compare((NotationWithOptionalScope, Notation), (NotationWithOptionalScope, Notation)) -> Int32
+
+pub fn strictly_finer_interpretation_than((@list.List[(String, NotationVarType)], NotationConstr), (@list.List[(String, NotationVarType)], NotationConstr)) -> Bool
+
+pub fn strictly_finer_notation_constr((@list.List[String], @list.List[String]), NotationConstr, NotationConstr) -> Bool
+
+pub fn subscopes_eq(@list.List[(DelimiterDepth, String)], @list.List[(DelimiterDepth, String)]) -> Bool
+
+pub fn subscopes_mk_tmp(@list.List[String]) -> @list.List[(DelimiterDepth, String)]
+
+pub fn subscopes_unbounded(@list.List[(DelimiterDepth, String)]) -> @list.List[(DelimiterDepth, String)]
+
+pub fn subst_interpretation(@kernel.Substitution, (@list.List[(String, NotationVarType)], NotationConstr)) -> (@list.List[(String, NotationVarType)], NotationConstr)
+
+pub fn subst_prim_token_interp_info(@kernel.Substitution, PrimTokenInterpInfo) -> PrimTokenInterpInfo
+
+pub fn subst_scope_class(@kernel.Env, @kernel.Substitution, @pretyping.ClTyp) -> @pretyping.ClTyp? raise
+
+pub fn[R, G] substitute_notation(@pretyping.GenConstrTag[R, G]) -> (@sorted_map.SortedMap[String, NtnvarStatus], (String) -> @lib.DAst[@pretyping.GlobConstrR]? raise, G) -> G raise
+
+pub fn symbol_eq(Symbol, Symbol) -> Bool
+
+pub fn toggle_notations(on~ : Bool, all~ : Bool, verbose? : Bool, (@lib.DAst[@pretyping.GlobConstrR]) -> @lib.Pp raise, NotationQueryPatternGen[@lib.CAst[@library.FullPath]]) -> Unit raise
+
+pub fn type_of_global_ref(@kernel.GlobRef) -> String
+
+pub fn uninterp_cases_pattern_notations(@kernel.Env, @lib.DAst[@pretyping.CasesPatternR]) -> @list.List[NotationRule]
+
+pub fn uninterp_ind_pattern_notations(@kernel.Env, @kernel.Inductive) -> @list.List[NotationRule]
+
+pub fn uninterp_notations(@kernel.Env, @lib.DAst[@pretyping.GlobConstrR]) -> @list.List[NotationRule]
+
+pub fn uninterp_prim_token(print_float~ : Bool, @lib.DAst[@pretyping.GlobConstrR], @list.List[(DelimiterDepth, String)]) -> (PrimToken, String?) raise
+
+pub fn uninterp_prim_token_cases_pattern(print_float~ : Bool, @lib.DAst[@pretyping.CasesPatternR], @list.List[(DelimiterDepth, String)]) -> (@kernel.Name, PrimToken, String?) raise
+
+pub fn univ_level_expr_eq(@pretyping.GlobSortGen[SortNameExpr], @pretyping.GlobSortGen[SortNameExpr]) -> Bool
+
+pub fn variable_exists(String) -> Bool
+
+pub fn variable_kind(String) -> LogicalKind raise @library.NotFound
+
+pub fn variable_opacity(String) -> Bool raise @library.NotFound
+
+pub fn variable_secpath(String) -> @lib.CAst[@library.FullPath] raise @library.NotFound
+
+pub let warning_overridden_name : String
+
+pub fn[A] with_glob_output(GlobOutput, () -> A raise?) -> A raise?
+
+pub fn[A, B] with_implicit_protection((A) -> B raise?, A) -> B raise?
+
+pub fn[A, B] with_notation_protection((A) -> B raise?, A) -> B raise?
+
+pub fn[A, B] with_notation_uninterpretation_protection((A) -> B raise?, A) -> B raise?
+
+pub fn[A] with_used_ntnvars(@sorted_map.SortedMap[String, NtnvarStatus], () -> A raise?) -> (@sorted_set.SortedSet[String], A) raise?
+
+// Errors
+pub(all) suberror InternalizationError {
+  InternalizationError(InternalizationErrorKind)
+}
+
+pub(all) suberror ModuleInternalizationError {
+  ModuleInternalizationError(ModuleInternalizationErrorKind)
+}
+
+pub(all) suberror NoMatch
+
+pub(all) suberror NotationAsReferenceError {
+  NotationAsReferenceError(NotationAsReferenceErrorKind)
+}
+
+pub(all) suberror PrimTokenNotationError {
+  PrimTokenNotationError(String, @kernel.Env, @engine.EvarMap, PrimTokenNotationErrorKind)
+}
+
+// Types and methods
+type AbbrAbbreviation
+
+pub enum Abbreviation {
+}
+pub fn Abbreviation::declare_(local_~ : @library.Locality, @lib.UserWarnWithQf[@library.ExtendedGlobalReference]?, String, onlyparsing~ : Bool, (@list.List[(String, NotationVarType)], NotationConstr)) -> Unit raise
+pub fn Abbreviation::enabled(AbbreviationData) -> Bool
+pub fn Abbreviation::find_interp(@kernel.KerName) -> (@list.List[(String, NotationVarType)], NotationConstr) raise @library.NotFound
+pub fn Abbreviation::find_opt(@kernel.KerName) -> AbbreviationData?
+pub fn[A] Abbreviation::fold((@kernel.KerName, AbbreviationData, A) -> A raise?, A) -> A raise?
+pub fn Abbreviation::full_path(AbbreviationData) -> @library.FullPath
+pub fn Abbreviation::import_(Int32, @library.FullPath, @kernel.KerName) -> Unit raise
+pub fn Abbreviation::interp(AbbreviationData) -> (@list.List[(String, NotationVarType)], NotationConstr)
+pub fn Abbreviation::only_parsing(AbbreviationData) -> Bool
+pub fn Abbreviation::toggle(on~ : Bool, use_~ : NotationUse, @kernel.KerName) -> Unit raise
+pub fn Abbreviation::toggle_if(on~ : Bool, use_~ : NotationUse, (@kernel.KerName, AbbreviationData) -> Bool) -> Unit raise
+
+pub struct AbbreviationData {
+  path : @library.FullPath
+  abbrev : AbbrAbbreviation
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum AddScopeWhere {
+  AddScopeTop
+  AddScopeBottom
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ArgumentPosition {
+  Conclusion
+  Hyp(Int32)
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum AssumptionObjectKind {
+  Definitional
+  Logical
+  Conjectural
+  Context
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum BinderKind {
+  Default(@pretyping.BindingKind)
+  Generalized(@pretyping.BindingKind, Bool)
+}
+
+pub(all) struct BinderStatusFun[A] {
+  no : (A) -> A
+  restart_prod : (A) -> A
+  restart_lambda : (A) -> A
+  switch_prod : (A) -> A
+  switch_lambda : (A) -> A
+  slide : (A) -> A
+}
+
+pub(all) enum CasesPatternExprR {
+  CPatAlias(@lib.CAst[CasesPatternExprR], @lib.CAst[@kernel.Name])
+  CPatCstr(@lib.CAst[@library.FullPath], @list.List[@lib.CAst[CasesPatternExprR]]?, @list.List[@lib.CAst[CasesPatternExprR]])
+  CPatAtom(@lib.CAst[@library.FullPath]?)
+  CPatOr(@list.List[@lib.CAst[CasesPatternExprR]])
+  CPatNotation(NotationWithOptionalScope?, Notation, @list.List[NotationArgType[@lib.CAst[ConstrExprR], (@lib.CAst[CasesPatternExprR], @pretyping.BindingKind), @list.List[LocalBinderExpr]]], @list.List[@lib.CAst[CasesPatternExprR]])
+  CPatPrim(PrimToken)
+  CPatRecord(@list.List[(@lib.CAst[@library.FullPath], @lib.CAst[CasesPatternExprR])])
+  CPatDelimiters(DelimiterDepth, String, @lib.CAst[CasesPatternExprR])
+  CPatCast(@lib.CAst[CasesPatternExprR], @lib.CAst[ConstrExprR])
+}
+
+pub(all) enum ConstrExprR {
+  CRef(@lib.CAst[@library.FullPath], InstanceExpr?)
+  CFix(@lib.CAst[String], @list.List[(@lib.CAst[String], RelevanceExpr?, @lib.CAst[FixpointOrderExprR]?, @list.List[LocalBinderExpr], @lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR])])
+  CCoFix(@lib.CAst[String], @list.List[(@lib.CAst[String], RelevanceExpr?, @list.List[LocalBinderExpr], @lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR])])
+  CProdN(@list.List[LocalBinderExpr], @lib.CAst[ConstrExprR])
+  CLambdaN(@list.List[LocalBinderExpr], @lib.CAst[ConstrExprR])
+  CLetIn(@lib.CAst[@kernel.Name], @lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR]?, @lib.CAst[ConstrExprR])
+  CAppExpl((@lib.CAst[@library.FullPath], InstanceExpr?), @list.List[@lib.CAst[ConstrExprR]])
+  CApp(@lib.CAst[ConstrExprR], @list.List[(@lib.CAst[ConstrExprR], @lib.CAst[Explicitation]?)])
+  CProj(Bool, (@lib.CAst[@library.FullPath], InstanceExpr?), @list.List[(@lib.CAst[ConstrExprR], @lib.CAst[Explicitation]?)], @lib.CAst[ConstrExprR])
+  CRecord(@lib.CAst[ConstrExprR]?, @list.List[(@lib.CAst[@library.FullPath], @lib.CAst[ConstrExprR])])
+  CCases(@kernel.CaseStyle, @lib.CAst[ConstrExprR]?, @list.List[(@lib.CAst[ConstrExprR], @lib.CAst[@kernel.Name]?, @lib.CAst[CasesPatternExprR]?)], @list.List[@lib.CAst[(@list.List[@list.List[@lib.CAst[CasesPatternExprR]]], @lib.CAst[ConstrExprR])]])
+  CLetTuple(@list.List[@lib.CAst[@kernel.Name]], (@lib.CAst[@kernel.Name]?, @lib.CAst[ConstrExprR]?), @lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR])
+  CIf(@lib.CAst[ConstrExprR], (@lib.CAst[@kernel.Name]?, @lib.CAst[ConstrExprR]?), @lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR])
+  CHole(@engine.GlobEvarKind?)
+  CGenarg(@pretyping.GenConstrRaw)
+  CGenargGlob(@pretyping.GenConstrGlb)
+  CPatVar(String)
+  CEvar(@lib.CAst[String], @list.List[(@lib.CAst[String], @lib.CAst[ConstrExprR])])
+  CSort((QualityExpr?, @pretyping.GlobSortGen[@list.List[(SortNameExpr, Int32)]]))
+  CCast(@lib.CAst[ConstrExprR], @kernel.CastKind?, @lib.CAst[ConstrExprR])
+  CNotation(NotationWithOptionalScope?, Notation, @list.List[NotationArgType[@lib.CAst[ConstrExprR], (@lib.CAst[CasesPatternExprR], @pretyping.BindingKind), @list.List[LocalBinderExpr]]])
+  CGeneralization(@pretyping.BindingKind, @lib.CAst[ConstrExprR])
+  CPrim(PrimToken)
+  CDelimiters(DelimiterDepth, String, @lib.CAst[ConstrExprR])
+  CArray(InstanceExpr?, Array[@lib.CAst[ConstrExprR]], @lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ConstrInternInfo {
+  passthrough_impls : Bool
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum DefinitionObjectKind {
+  Definition
+  Coercion
+  SubClass
+  CanonicalStructure
+  Example
+  Fixpoint
+  CoFixpoint
+  Scheme
+  StructureComponent
+  IdentityCoercion
+  Instance
+  Method
+  Let
+  LetContext
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum DelimiterDepth {
+  DelimOnlyTmpScope
+  DelimUnboundedScope
+}
+
+#derive(Compare, Eq, @debug.Debug)
+pub(all) enum ElimConstraintKind {
+  ElimTo
+}
+
+pub(all) enum EntryCoercionKind {
+  IsEntryCoercion(NotationEntryLevel, NotationEntryRelativeLevel)
+  IsEntryGlobal(@kernel.KerName, Int32)
+  IsEntryIdent(@kernel.KerName, Int32)
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum EntryRelativeLevel {
+  LevelLt(Int32)
+  LevelLe(Int32)
+  LevelSome
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Exp[A] {
+  EDec(A)
+  EBin(A)
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum Explicitation {
+  ExplByName(String)
+  ExplByPos(Int32)
+}
+
+pub(all) struct ExternEnv {
+  vars : @sorted_set.SortedSet[String]
+  uvars : @engine.UniverseBinders
+  flags : @pretyping.ExternFlags
+}
+
+pub(all) enum FixpointOrderExprR {
+  CStructRec(@lib.CAst[String])
+  CWfRec(@lib.CAst[String], @lib.CAst[ConstrExprR])
+  CMeasureRec(@lib.CAst[String]?, @lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR]?)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Forgetfulness {
+  forget_ltac : Bool
+  forget_volatile_cast : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GenUniverseDecl[Q, E, U, C] {
+  univdecl_qualities : Q
+  univdecl_extensible_qualities : Bool
+  univdecl_elim_constraints : E
+  univdecl_instance : U
+  univdecl_extensible_instance : Bool
+  univdecl_univ_constraints : C
+  univdecl_extensible_constraints : Bool
+}
+
+pub(all) struct GlobChannel {
+  output_string : (String) -> Unit
+  close_out : () -> Unit
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GlobFile {
+  vfile : String
+  vofile : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GlobOutput {
+  NoGlob
+  Feedback
+  MultFiles(GlobFile)
+  File(String)
+}
+
+pub(all) struct GlobSign {
+  ltacvars : @sorted_set.SortedSet[String]
+  genv : @kernel.Env
+  extra : Store
+  intern_sign : InternVariableStatus
+  strict_check : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ImplicitExplanation {
+  DepRigid(ArgumentPosition)
+  DepFlex(ArgumentPosition)
+  DepFlexAndRigid(ArgumentPosition, ArgumentPosition)
+  Manual
+}
+
+#derive(Eq, @debug.Debug)
+type ImplicitSideCondition
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ImplicitStatusInfo {
+  impl_pos : (@kernel.Name, Int32, Int32?)
+  impl_expl : ImplicitExplanation
+  impl_max : Bool
+  impl_force : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct InstanceExpr {
+  univannot_qualities : @list.List[QualityExpr]
+  univannot_extensible_qualities : Bool
+  univannot_levels : @list.List[@pretyping.GlobSortGen[SortNameExpr]]
+  univannot_extensible_levels : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct IntTy {
+  dec_uint : @kernel.Inductive
+  dec_int : @kernel.Inductive
+  hex_uint : @kernel.Inductive
+  hex_int : @kernel.Inductive
+  uint : @kernel.Inductive
+  int : @kernel.Inductive
+}
+
+pub struct InternEnv {
+  // private fields
+}
+
+pub(all) struct InternVariableStatus {
+  intern_ids : @sorted_set.SortedSet[String]
+  intern_univs : @engine.UniverseBinders
+  notation_variable_status : @sorted_map.SortedMap[String, NtnvarStatus]
+}
+
+pub(all) enum InternalizationErrorKind {
+  VariableCapture(String, String)
+  IllegalMetavariable
+  NotAConstructor(@lib.CAst[@library.FullPath])
+  UnboundFixName(Bool, String)
+  NonLinearPattern(String)
+  BadPatternsNumber(Int32, Int32)
+  NotAProjection(@lib.CAst[@library.FullPath])
+  ProjectionsOfDifferentRecords(@pretyping.Structure, @pretyping.Structure)
+}
+
+pub(all) struct Interner {
+  ref_ : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, (@lib.CAst[@library.FullPath], InstanceExpr?)) -> @lib.DAst[@pretyping.GlobConstrR] raise
+  fix : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, (@lib.CAst[String], @list.List[(@lib.CAst[String], RelevanceExpr?, @lib.CAst[FixpointOrderExprR]?, @list.List[LocalBinderExpr], @lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR])])) -> @lib.DAst[@pretyping.GlobConstrR] raise
+  cofix : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, (@lib.CAst[String], @list.List[(@lib.CAst[String], RelevanceExpr?, @list.List[LocalBinderExpr], @lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR])])) -> @lib.DAst[@pretyping.GlobConstrR] raise
+  prodn : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, (@list.List[LocalBinderExpr], @lib.CAst[ConstrExprR])) -> @lib.DAst[@pretyping.GlobConstrR] raise
+  lambdan : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, (@list.List[LocalBinderExpr], @lib.CAst[ConstrExprR])) -> @lib.DAst[@pretyping.GlobConstrR] raise
+  letin : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, (@lib.CAst[@kernel.Name], @lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR]?, @lib.CAst[ConstrExprR])) -> @lib.DAst[@pretyping.GlobConstrR] raise
+  appexpl : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, ((@lib.CAst[@library.FullPath], InstanceExpr?), @list.List[@lib.CAst[ConstrExprR]])) -> @lib.DAst[@pretyping.GlobConstrR] raise
+  app : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, (@lib.CAst[ConstrExprR], @list.List[(@lib.CAst[ConstrExprR], @lib.CAst[Explicitation]?)])) -> @lib.DAst[@pretyping.GlobConstrR] raise
+  proj : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, (Bool, (@lib.CAst[@library.FullPath], InstanceExpr?), @list.List[(@lib.CAst[ConstrExprR], @lib.CAst[Explicitation]?)], @lib.CAst[ConstrExprR])) -> @lib.DAst[@pretyping.GlobConstrR] raise
+  record : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, (@lib.CAst[ConstrExprR]?, @list.List[(@lib.CAst[@library.FullPath], @lib.CAst[ConstrExprR])])) -> @lib.DAst[@pretyping.GlobConstrR] raise
+  cases : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, (@kernel.CaseStyle, @lib.CAst[ConstrExprR]?, @list.List[(@lib.CAst[ConstrExprR], @lib.CAst[@kernel.Name]?, @lib.CAst[CasesPatternExprR]?)], @list.List[@lib.CAst[(@list.List[@list.List[@lib.CAst[CasesPatternExprR]]], @lib.CAst[ConstrExprR])]])) -> @lib.DAst[@pretyping.GlobConstrR] raise
+  lettuple : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, (@list.List[@lib.CAst[@kernel.Name]], (@lib.CAst[@kernel.Name]?, @lib.CAst[ConstrExprR]?), @lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR])) -> @lib.DAst[@pretyping.GlobConstrR] raise
+  if_ : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, (@lib.CAst[ConstrExprR], (@lib.CAst[@kernel.Name]?, @lib.CAst[ConstrExprR]?), @lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR])) -> @lib.DAst[@pretyping.GlobConstrR] raise
+  hole : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, @engine.GlobEvarKind?) -> @lib.DAst[@pretyping.GlobConstrR] raise
+  genarg : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, @pretyping.GenConstrRaw) -> @lib.DAst[@pretyping.GlobConstrR] raise
+  genargglob : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, @pretyping.GenConstrGlb) -> @lib.DAst[@pretyping.GlobConstrR] raise
+  patvar : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, String) -> @lib.DAst[@pretyping.GlobConstrR] raise
+  evar : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, (@lib.CAst[String], @list.List[(@lib.CAst[String], @lib.CAst[ConstrExprR])])) -> @lib.DAst[@pretyping.GlobConstrR] raise
+  sort : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, (QualityExpr?, @pretyping.GlobSortGen[@list.List[(SortNameExpr, Int32)]])) -> @lib.DAst[@pretyping.GlobConstrR] raise
+  cast : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, (@lib.CAst[ConstrExprR], @kernel.CastKind?, @lib.CAst[ConstrExprR])) -> @lib.DAst[@pretyping.GlobConstrR] raise
+  notation : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, (NotationWithOptionalScope?, Notation, @list.List[NotationArgType[@lib.CAst[ConstrExprR], (@lib.CAst[CasesPatternExprR], @pretyping.BindingKind), @list.List[LocalBinderExpr]]])) -> @lib.DAst[@pretyping.GlobConstrR] raise
+  generalization : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, (@pretyping.BindingKind, @lib.CAst[ConstrExprR])) -> @lib.DAst[@pretyping.GlobConstrR] raise
+  prim : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, PrimToken) -> @lib.DAst[@pretyping.GlobConstrR] raise
+  delimiters : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, (DelimiterDepth, String, @lib.CAst[ConstrExprR])) -> @lib.DAst[@pretyping.GlobConstrR] raise
+  array : (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, (InstanceExpr?, Array[@lib.CAst[ConstrExprR]], @lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR])) -> @lib.DAst[@pretyping.GlobConstrR] raise
+}
+pub fn Interner::eval(Self, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, ConstrExprR) -> @lib.DAst[@pretyping.GlobConstrR] raise
+
+pub(all) enum InterpRule {
+  NotationRule((NotationWithOptionalScope, Notation))
+  AbbrevRule(@kernel.KerName)
+}
+
+pub(all) enum LocalBinderExpr {
+  CLocalAssum(@list.List[@lib.CAst[@kernel.Name]], RelevanceExpr?, BinderKind, @lib.CAst[ConstrExprR])
+  CLocalDef(@lib.CAst[@kernel.Name], RelevanceExpr?, @lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR]?)
+  CLocalPattern(@lib.CAst[CasesPatternExprR])
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum LogicalKind {
+  IsPrimitive
+  IsSymbol
+  IsAssumption(AssumptionObjectKind)
+  IsDefinition(DefinitionObjectKind)
+  IsProof(TheoremKind)
+}
+
+pub(all) struct LtacSign {
+  ltac_vars : @sorted_set.SortedSet[String]
+  ltac_bound : @sorted_set.SortedSet[String]
+  ltac_extra : Store
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ModuleAlgExpr[U] {
+  MEident(@kernel.ModPath)
+  MEapply(ModuleAlgExpr[U], @kernel.ModPath)
+  MEwith(ModuleAlgExpr[U], WithDeclaration[U])
+}
+
+pub(all) enum ModuleAstR {
+  CMident(@lib.CAst[@library.FullPath])
+  CMapply(@lib.CAst[ModuleAstR], @lib.CAst[@library.FullPath])
+  CMwith(@lib.CAst[ModuleAstR], WithDeclarationAst)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ModuleInternalizationErrorKind {
+  NotAModuleNorModtype(@lib.CAst[@library.FullPath])
+  NotAModuleType(@lib.CAst[@library.FullPath])
+  NotAModule(@lib.CAst[@library.FullPath])
+  IncorrectWithInModule
+  IncorrectModuleApplication
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ModuleKind {
+  Module
+  ModType
+  ModAny
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct Notation {
+  ntn_entry : NotationEntryGen[@kernel.KerName]
+  ntn_key : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum NotationApplicativeStatus {
+  AppBoundedNotation(Int32)
+  AppUnboundedNotation
+  NotAppNotation
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum NotationArgKind[C, P, B] {
+  NtnTypeArgConstr(C)
+  NtnTypeArgPattern(P)
+  NtnTypeArgBinders(B)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum NotationArgType[C, P, B] {
+  NtnTypeArg(NotationArgKind[C, P, B])
+  NtnTypeArgList(@list.List[NotationArgType[C, P, B]])
+  NtnTypeArgTuple(@list.List[NotationArgType[C, P, B]])
+}
+
+pub(all) enum NotationAsReferenceErrorKind {
+  AmbiguousNotationAsReference(String)
+  NotationNotReference(@kernel.Env, @engine.EvarMap, String, @list.List[(String, NotationConstr)])
+}
+
+#derive(Compare, Eq, @debug.Debug)
+pub(all) enum NotationBinderKind {
+  AsIdent
+  AsName
+  AsAnyPattern
+  AsStrictPattern
+}
+
+#derive(Compare, Eq, @debug.Debug)
+pub(all) enum NotationBinderSource {
+  NtnBinderParsedAsConstr(NotationBinderKind)
+  NtnBinderParsedAsSomeBinderKind(NotationBinderKind)
+  NtnBinderParsedAsBinder
+}
+
+pub(all) enum NotationConstr {
+  NRef(@kernel.GlobRef, @pretyping.GlobInstance?)
+  NVar(String)
+  NApp(NotationConstr, @list.List[NotationConstr])
+  NProj((@kernel.KerName, @pretyping.GlobInstance?), @list.List[NotationConstr], NotationConstr)
+  NHole(@engine.GlobEvarKind)
+  NGenarg(@pretyping.GenConstrGlb)
+  NList(String, String, NotationConstr, NotationConstr, Bool)
+  NLambda(@kernel.Name, NotationConstr?, NotationConstr)
+  NProd(@kernel.Name, NotationConstr?, NotationConstr)
+  NBinderList(String, String, NotationConstr, NotationConstr, Bool)
+  NLetIn(@kernel.Name, NotationConstr, NotationConstr?, NotationConstr)
+  NCases(@kernel.CaseStyle, NotationConstr?, @list.List[(NotationConstr, (@kernel.Name, (@kernel.Inductive, @list.List[@kernel.Name])?))], @list.List[(@list.List[@lib.DAst[@pretyping.CasesPatternR]], NotationConstr)])
+  NLetTuple(@list.List[@kernel.Name], (@kernel.Name, NotationConstr?), NotationConstr, NotationConstr)
+  NIf(NotationConstr, (@kernel.Name, NotationConstr?), NotationConstr, NotationConstr)
+  NRec(@pretyping.GlobFixKind, Array[String], Array[@list.List[(@kernel.Name, NotationConstr?, NotationConstr)]], Array[NotationConstr], Array[NotationConstr])
+  NSort((@pretyping.GlobQuality?, @pretyping.GlobSortGen[@list.List[(@pretyping.GlobSortName, Int32)]]))
+  NCast(NotationConstr, @kernel.CastKind?, NotationConstr)
+  NInt(Int64)
+  NFloat(Double)
+  NString(Bytes)
+  NArray(Array[NotationConstr], NotationConstr, NotationConstr)
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum NotationEntryGen[N] {
+  InConstrEntry
+  InCustomEntry(N)
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct NotationEntryLevel {
+  notation_entry : NotationEntryGen[@kernel.KerName]
+  notation_level : Int32
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct NotationEntryRelativeLevel {
+  notation_subentry : NotationEntryGen[@kernel.KerName]
+  notation_relative_level : EntryRelativeLevel
+  notation_position : Side?
+}
+
+pub(all) struct NotationInterpEnv {
+  ninterp_var_type : @sorted_map.SortedMap[String, NotationVarInternalizationType]
+  ninterp_raw_types : @list.List[NotationRawType[String]]
+}
+
+pub(all) struct NotationQueryPatternGen[A] {
+  notation_entry_pattern : @list.List[NotationEntryGen[@kernel.KerName]]
+  interp_rule_key_pattern : @clib.Union[String, A]?
+  use_pattern : NotationUse
+  scope_pattern : NotationWithOptionalScope?
+  interpretation_pattern : (@list.List[(String, NotationVarType)], NotationConstr)?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum NotationRawLeaf[A] {
+  NtnRawLeaf(A)
+  NtnRawPair(NotationRawLeaf[A], NotationRawLeaf[A])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum NotationRawType[A] {
+  NtnRawTypeVar(NotationRawLeaf[A])
+  NtnRawTypeVarList(NotationRawType[A])
+  NtnRawTypeVarTuple(@list.List[NotationRawType[A]])
+}
+
+pub(all) struct NotationRule {
+  not_rule : InterpRule
+  not_patt : (@list.List[(String, NotationVarType)], NotationConstr)
+  not_status : NotationApplicativeStatus
+}
+
+pub(all) struct NotationSymbols {
+  mainvars : @list.List[String]
+  maintypes : @list.List[NotationRawType[String]]
+  symbols : @list.List[Symbol]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum NotationUse {
+  OnlyPrinting
+  OnlyParsing
+  ParsingAndPrinting
+}
+
+#derive(Compare, Eq, @debug.Debug)
+pub(all) enum NotationVarConstrKind {
+  NtnAlwaysConstr
+  NtnConstrForConstrAndPatternForPattern
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum NotationVarInternalizationType {
+  NtnInternTypeAny(String?)
+  NtnInternTypeOnlyBinder
+}
+
+#derive(Compare, Eq, @debug.Debug)
+pub(all) enum NotationVarKind {
+  NtnTypeVarConstr(NotationVarConstrKind)
+  NtnTypeVarPattern(NotationBinderSource)
+  NtnTypeVarBinders(NotationBinderSource)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum NotationVarType {
+  NtnTypeVar(((NotationEntryRelativeLevel, @list.List[(DelimiterDepth, String)]), @sorted_set.SortedSet[String]), NotationVarKind)
+  NtnTypeVarList(NotationVarType)
+  NtnTypeVarTuple(@list.List[NotationVarType])
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum NotationWithOptionalScope {
+  LastLonelyNotation
+  NotationInScope(String)
+}
+
+pub(all) struct NtnvarStatus {
+  mut ntnvar_used : @list.List[Bool]
+  mut ntnvar_used_as_binder : Bool
+  mut ntnvar_scopes : @list.List[(DelimiterDepth, String)]?
+  mut ntnvar_binding_ids : @sorted_set.SortedSet[String]?
+  mut ntnvar_is_only_in_constr : Bool
+  ntnvar_typ : NotationVarInternalizationType
+}
+
+#derive(Compare, Eq, @debug.Debug)
+pub(all) enum NumClass {
+  CDec
+  CHex
+}
+
+#derive(Hash, @debug.Debug)
+pub struct NumUnsigned {
+  int : String
+  frac : String
+  exp : String
+}
+pub fn NumUnsigned::classify(Self) -> NumClass
+pub fn NumUnsigned::compare(Self, Self) -> Int32
+pub fn NumUnsigned::equal(Self, Self) -> Bool
+pub fn NumUnsigned::is_nat(Self) -> Bool
+pub fn NumUnsigned::parse(@gramlib.Stream[Unit, Char]) -> Self
+pub fn NumUnsigned::parse_string(String) -> Self?
+pub fn NumUnsigned::print(Self) -> @lib.Pp
+pub fn NumUnsigned::sprint(Self) -> String
+pub fn NumUnsigned::to_nat(Self) -> String?
+pub impl Compare for NumUnsigned
+pub impl Eq for NumUnsigned
+
+#derive(Eq, @debug.Debug)
+pub(all) struct NumberTy {
+  int : IntTy
+  decimal : @kernel.Inductive
+  hexadecimal : @kernel.Inductive
+  number : @kernel.Inductive
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum NumnotOption {
+  Nop
+  Warning(UnsignedNat)
+  Abstract(UnsignedNat)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OptionKind {
+  OptDirect
+  OptOption
+  OptError
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OrByNotationR[A] {
+  AN(A)
+  ByNotation((String, String?))
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PosNegInt63Ty {
+  pos_neg_int63_ty : @kernel.Inductive
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PrimToken {
+  Number((Sign, NumUnsigned))
+  String(String)
+}
+
+pub(all) struct PrimTokenInfos {
+  pt_local : Bool
+  pt_scope : String
+  pt_interp_info : PrimTokenInterpInfo
+  pt_required : (@library.FullPath, @list.List[String])
+  pt_refs : @list.List[@kernel.GlobRef]
+  pt_in_match : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PrimTokenInterpInfo {
+  Uid(PrimTokenUid)
+  NumberNotation(PrimTokenNotationObj[TargetKind, NumnotOption])
+  StringNotation(PrimTokenNotationObj[StringTargetKind, Unit])
+}
+
+#derive(@debug.Debug)
+pub(all) enum PrimTokenNotationErrorKind {
+  UnexpectedTerm(@kernel.Constr)
+  UnexpectedNonOptionTerm(@kernel.Constr)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PrimTokenNotationObj[T, W] {
+  to_kind : (T, OptionKind)
+  to_ty : @kernel.GlobRef
+  to_post : Array[@list.List[(@kernel.GlobRef, @kernel.GlobRef, @list.List[ToPostArg])]]
+  of_kind : (T, OptionKind)
+  of_ty : @kernel.GlobRef
+  ty_name : @lib.CAst[@library.FullPath]
+  warning : W
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub struct PrimTokenUid {
+  // private fields
+}
+pub fn PrimTokenUid::to_string(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum QualityExpr {
+  CQVar(@lib.CAst[@library.FullPath])
+  CQAnon(@lib.Loc?)
+  CQConstant(@kernel.QConst)
+  CRawQuality(@kernel.Quality)
+}
+
+#alias(VarInternalizationType)
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum RefType {
+  RefInductive
+  RefRecursive
+  RefMethod
+  RefVariable
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RelevanceExpr {
+  CRelevant
+  CIrrelevant
+  CRelevanceVar(QualityExpr)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ReversibilityStatus {
+  APrioriReversible
+  Forgetful(Forgetfulness)
+  NonInjective(@list.List[String])
+}
+
+pub struct Scope {
+  // private fields
+}
+
+pub enum ScopeItem {
+  OpenScopeItem(String)
+  LonelyNotationItem(Notation)
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum Side {
+  Left
+  Right
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum Sign {
+  SPlus
+  SMinus
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SortConstraintExpr {
+  UnivCst((SortNameExpr, @kernel.ConstraintKind, SortNameExpr))
+  ElimCst((QualityExpr, ElimConstraintKind, QualityExpr))
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SortNameExpr {
+  CSProp
+  CProp
+  CSet
+  CType(@lib.CAst[@library.FullPath])
+  CRawType(@kernel.Level)
+}
+
+pub struct Store {
+  // private fields
+}
+pub fn Store::empty() -> Self
+pub fn[A] Store::field(String) -> @clib.DynTag[A]
+pub fn[A] Store::get(Self, @clib.DynTag[A]) -> A?
+pub fn Store::is_empty(Self) -> Bool
+pub fn Store::merge(Self, Self) -> Self
+pub fn[A] Store::remove(Self, @clib.DynTag[A]) -> Self
+pub fn[A] Store::set(Self, @clib.DynTag[A], A) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum StringTargetKind {
+  ListByte
+  ByteTarget
+  PString
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Symbol {
+  Terminal(String)
+  NonTerminal(String)
+  SProdList(String, @list.List[Symbol])
+  Break(Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TargetKind {
+  TargetInt(IntTy)
+  TargetUInt(IntTy)
+  TargetZ(ZPosTy)
+  TargetInt63(PosNegInt63Ty)
+  TargetFloat64
+  TargetNumber(NumberTy)
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum TheoremKind {
+  Theorem
+  Lemma
+  Fact
+  Remark
+  Property
+  Proposition
+  Corollary
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ToPostArg {
+  ToPostCopy
+  ToPostAs(Int32)
+  ToPostHole(String)
+  ToPostCheck(@kernel.Constr)
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub struct UnsignedNat {
+  // private fields
+}
+pub fn UnsignedNat::classify(Self) -> NumClass
+pub fn UnsignedNat::compare(Self, Self) -> Int32
+pub fn UnsignedNat::of_string(String) -> Self
+pub fn UnsignedNat::print(Self) -> @lib.Pp
+pub fn UnsignedNat::sprint(Self) -> String
+pub fn UnsignedNat::to_string(Self) -> String
+
+pub struct VarInternalizationData {
+  var_intern_typ : RefType
+  var_impls : @list.List[ImplicitStatusInfo?]
+  var_scopes : @list.List[@list.List[(DelimiterDepth, String)]]
+  var_uid : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VariableData {
+  opaque_ : Bool
+  kind : LogicalKind
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum WithDeclaration[U] {
+  WithMod(Array[String], @kernel.ModPath)
+  WithDef(Array[String], U)
+}
+
+pub(all) enum WithDeclarationAst {
+  CWith_Module(@lib.CAst[@list.List[String]], @lib.CAst[@library.FullPath])
+  CWith_Definition(@lib.CAst[@list.List[String]], GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(QualityExpr, ElimConstraintKind, QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(SortNameExpr, @kernel.ConstraintKind, SortNameExpr)]]?, @lib.CAst[ConstrExprR])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ZPosTy {
+  z_ty : @kernel.Inductive
+  pos_ty : @kernel.Inductive
+}
+
+// Type aliases
+pub type BranchExpr = @lib.CAst[(@list.List[@list.List[@lib.CAst[CasesPatternExprR]]], @lib.CAst[ConstrExprR])]
+
+pub type CaseExpr = (@lib.CAst[ConstrExprR], @lib.CAst[@kernel.Name]?, @lib.CAst[CasesPatternExprR]?)
+
+pub type CasesPatternExpr = @lib.CAst[CasesPatternExprR]
+
+pub type CofixExpr = (@lib.CAst[String], RelevanceExpr?, @list.List[LocalBinderExpr], @lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR])
+
+pub type ConstrExpr = @lib.CAst[ConstrExprR]
+
+pub type ConstrInternFun[R, G] = (@lib.Loc?, GlobSign, R) -> G raise
+
+pub type ConstrPatternExpr = @lib.CAst[ConstrExprR]
+
+pub type ConversionKind[T] = (T, OptionKind)
+
+pub type CumulIdentDecl = (@lib.CAst[String], GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(QualityExpr, ElimConstraintKind, QualityExpr)], @list.List[(@lib.CAst[String], @kernel.Variance?)], @list.List[(SortNameExpr, @kernel.ConstraintKind, SortNameExpr)]]?)
+
+pub type CumulUnivDeclExpr = GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(QualityExpr, ElimConstraintKind, QualityExpr)], @list.List[(@lib.CAst[String], @kernel.Variance?)], @list.List[(SortNameExpr, @kernel.ConstraintKind, SortNameExpr)]]
+
+pub type Delimiters = String
+
+pub type ElimConstraintExpr = (QualityExpr, ElimConstraintKind, QualityExpr)
+
+pub type EntryCoercion = @list.List[(NotationWithOptionalScope, Notation)]
+
+pub type EntryLevel = Int32
+
+pub type ExplicitFlag = Bool
+
+pub type ExtendedSubscopes = (NotationEntryRelativeLevel, @list.List[(DelimiterDepth, String)])
+
+pub type FixExpr = (@lib.CAst[String], RelevanceExpr?, @lib.CAst[FixpointOrderExprR]?, @list.List[LocalBinderExpr], @lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR])
+
+pub type FixpointOrderExpr = @lib.CAst[FixpointOrderExprR]
+
+pub type ForceInference = Bool
+
+pub type GlobCasesPatternNotationSubstitution = @sorted_map.SortedMap[String, NotationArgType[@lib.DAst[@pretyping.GlobConstrR], @lib.DAst[@pretyping.CasesPatternR], Unit]]
+
+pub type GlobConstrAndExpr = (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[ConstrExprR]?)
+
+pub type GlobConstrNotationArg = NotationArgType[(@sorted_set.SortedSet[String], @list.List[(@kernel.Name, String)], @lib.DAst[@pretyping.GlobConstrR]), (@sorted_set.SortedSet[String], @list.List[(@kernel.Name, String)], @list.List[@lib.DAst[@pretyping.CasesPatternR]]), (@sorted_set.SortedSet[String], @list.List[(@kernel.Name, String)], @list.List[@lib.DAst[@pretyping.ExtendedGlobLocalBinderR]])]
+
+pub type GlobConstrNotationSubstitution = @sorted_map.SortedMap[String, NotationArgType[(@sorted_set.SortedSet[String], @list.List[(@kernel.Name, String)], @lib.DAst[@pretyping.GlobConstrR]), (@sorted_set.SortedSet[String], @list.List[(@kernel.Name, String)], @list.List[@lib.DAst[@pretyping.CasesPatternR]]), (@sorted_set.SortedSet[String], @list.List[(@kernel.Name, String)], @list.List[@lib.DAst[@pretyping.ExtendedGlobLocalBinderR]])]]
+
+pub type GlobConstrPatternAndExpr = (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb])
+
+pub type IdentDecl = (@lib.CAst[String], GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(QualityExpr, ElimConstraintKind, QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(SortNameExpr, @kernel.ConstraintKind, SortNameExpr)]]?)
+
+pub type ImplicitPosition = (@kernel.Name, Int32, Int32?)
+
+pub type ImplicitStatus = ImplicitStatusInfo?
+
+pub type ImplicitsList = (ImplicitSideCondition, @list.List[ImplicitStatusInfo?])
+
+pub type InternFun[R, G] = (GlobSign, R) -> (GlobSign, G) raise
+
+pub type InternalizationEnv = @sorted_map.SortedMap[String, VarInternalizationData]
+
+pub type InternerFn[A] = (Interner, @kernel.Env, InternEnv, (LtacSign, @sorted_map.SortedMap[String, NtnvarStatus]), @lib.Loc?, A) -> @lib.DAst[@pretyping.GlobConstrR] raise
+
+pub type Interpretation = (@list.List[(String, NotationVarType)], NotationConstr)
+
+pub type InterpretationGen[A] = (@list.List[(String, A)], NotationConstr)
+
+pub type KindedCasesPatternExpr = (@lib.CAst[CasesPatternExprR], @pretyping.BindingKind)
+
+pub type Level = (NotationEntryLevel, @list.List[EntryRelativeLevel])
+
+pub type ManualImplicits = @list.List[@lib.CAst[(@kernel.Name, Bool)?]]
+
+pub type MaximalInsertion = Bool
+
+pub type ModuleAst = @lib.CAst[ModuleAstR]
+
+pub type ModuleStructExpr = ModuleAlgExpr[(GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(QualityExpr, ElimConstraintKind, QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(SortNameExpr, @kernel.ConstraintKind, SortNameExpr)]]?, @lib.CAst[ConstrExprR])]
+
+pub type NameDecl = (@lib.CAst[@kernel.Name], GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(QualityExpr, ElimConstraintKind, QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(SortNameExpr, @kernel.ConstraintKind, SortNameExpr)]]?)
+
+pub type NotationArgTypeExpr = NotationArgType[@lib.CAst[ConstrExprR], (@lib.CAst[CasesPatternExprR], @pretyping.BindingKind), @list.List[LocalBinderExpr]]
+
+pub type NotationBinderFun[A] = (A, @kernel.Name, @lib.DAst[@pretyping.GlobConstrR]?) -> (A, ((@list.List[String], @list.List[@lib.DAst[@pretyping.CasesPatternR]]), String)?, @kernel.Name, @pretyping.BindingKind, @lib.DAst[@pretyping.GlobConstrR]?) raise
+
+pub type NotationEntry = NotationEntryGen[@kernel.KerName]
+
+pub type NotationInterpVarTypes = @sorted_map.SortedMap[String, NotationVarInternalizationType]
+
+pub type NotationKey = String
+
+pub type NotationLocation = ((@kernel.DirPath, @kernel.DirPath, @lib.Loc?), String)
+
+pub type NotationMap[V] = @sorted_map.SortedMap[Notation, V]
+
+pub type NotationQueryPattern = NotationQueryPatternGen[@lib.CAst[@library.FullPath]]
+
+pub type NotationSet = @sorted_set.SortedSet[Notation]
+
+pub type NotationSubstitution = @list.List[NotationArgType[@lib.CAst[ConstrExprR], (@lib.CAst[CasesPatternExprR], @pretyping.BindingKind), @list.List[LocalBinderExpr]]]
+
+pub type NotationVarBinders = @sorted_set.SortedSet[String]
+
+pub type NtnSubstFun[G] = (@sorted_map.SortedMap[String, NtnvarStatus], (String) -> @lib.DAst[@pretyping.GlobConstrR]? raise, G) -> G raise
+
+pub type NumberNotationObj = PrimTokenNotationObj[TargetKind, NumnotOption]
+
+pub type OrByNotation[A] = @lib.CAst[OrByNotationR[A]]
+
+pub type PrimTokenInterpretation[A] = ((@lib.Loc?, A) -> @lib.DAst[@pretyping.GlobConstrR] raise, (@lib.DAst[@pretyping.GlobConstrR]) -> A? raise)
+
+pub type PrimTokenInterpreter[A] = (@lib.Loc?, A) -> @lib.DAst[@pretyping.GlobConstrR] raise
+
+pub type PrimTokenUninterpreter[A] = (@lib.DAst[@pretyping.GlobConstrR]) -> A? raise
+
+pub type Rawnum = (Sign, NumUnsigned)
+
+pub type RelevanceInfoExpr = RelevanceExpr?
+
+pub type RequiredModule = (@library.FullPath, @list.List[String])
+
+pub using @pretyping {type ClTyp as ScopeClass}
+
+pub type ScopeDelimiter = (DelimiterDepth, String)
+
+pub type ScopeName = String
+
+pub type Scopes = @list.List[ScopeItem]
+
+pub type Signed = (Sign, NumUnsigned)
+
+pub type SignedNat = (Sign, UnsignedNat)
+
+pub type SortExpr = (QualityExpr?, @pretyping.GlobSortGen[@list.List[(SortNameExpr, Int32)]])
+
+pub type SpecificNotation = (NotationWithOptionalScope, Notation)
+
+pub type SpecificNotationMap[V] = @sorted_map.SortedMap[(NotationWithOptionalScope, Notation), V]
+
+pub type SpecificNotationSet = @sorted_set.SortedSet[(NotationWithOptionalScope, Notation)]
+
+pub using @clib {type DynTag as StoreField}
+
+pub type StringNotationObj = PrimTokenNotationObj[StringTargetKind, Unit]
+
+pub type Subscopes = @list.List[(DelimiterDepth, String)]
+
+pub type TmpScopeName = String
+
+pub type UnivConstraintExpr = (SortNameExpr, @kernel.ConstraintKind, SortNameExpr)
+
+pub type UnivLevelExpr = @pretyping.GlobSortGen[SortNameExpr]
+
+pub type UniverseDeclExpr = GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(QualityExpr, ElimConstraintKind, QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(SortNameExpr, @kernel.ConstraintKind, SortNameExpr)]]
+
+pub type WithVars[A] = (@sorted_set.SortedSet[String], @list.List[(@kernel.Name, String)], A)
+
+// Traits

@@ -21,7 +21,8 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `library/`    | `src/library`      | ported |
 | `engine/`     | `src/engine`       | in progress |
 | `pretyping/`  | `src/pretyping`    | ported (no nativenorm/vnorm) |
-| `interp/`, `parsing/`, `printing/`, `tactics/`, `vernac/`, `stm/`, `sysinit/`, `toplevel/`, `plugins/` | — | not started |
+| `interp/`    | `src/interp`       | ported |
+| `parsing/`, `printing/`, `tactics/`, `vernac/`, `stm/`, `sysinit/`, `toplevel/`, `plugins/` | — | not started |
 | `proofs/`    | `src/proofs`       | ported |
 | `coqpp/`      | `src/coqpp`        | ported (emits MoonBit; see `src/coqpp/README.md`) |
 | `ide/` (CoqIDE) | — | out of scope |
@@ -287,6 +288,82 @@ lists its own deviations; the main ones are:
   is a private helper of `subproof.mbt`.
 - **Typeclasses.** `res_pf`/`case_pf` call `resolve_typeclasses`; tests
   install a stub with `@pretyping.set_solve_all_instances`.
+
+### Interp
+
+Ported: every module of `interp/`: constrexpr, notation_term, numTok,
+constrexpr_ops, genintern, smartlocate, decls, dumpglob, reserve,
+abbreviation, notationextern, notation_ops, notation, impargs,
+implicit_quantifiers, modintern, primNotations, constrintern,
+constrextern. Large modules are split into `foo.mbt`, `foo_part2.mbt`, ...
+(`primNotations.ml` is `primnotations*.mbt`, `numTok.ml` is `numtok.mbt`).
+All modules share one package, so private top-level items carry a module
+prefix (`cops_`, `gint_`, `sloc_`, `decls_`, `dglob_`, `rsv_`, `abbr_`,
+`next_`, `nops_`, `ntn_`, `imp_`, `iq_`, `mint_`, `prim_`, `cint_`,
+`cext_`). Every file header lists its own deviations; the main ones are:
+
+- **Constructor names.** Constrexpr and notation_term constructors keep
+  their OCaml names (glob_term's live in src/pretyping, so they do not
+  clash). Renamed because of a clash inside the package or with a MoonBit
+  builtin name: Dumpglob `ref_type` (= Constrintern
+  `var_internalization_type`) is `RefInductive | RefRecursive | RefMethod |
+  RefVariable`; PrimNotations `target_kind` is `TargetInt | TargetUInt |
+  TargetZ | TargetInt63 | TargetFloat64 | TargetNumber`,
+  `string_target_kind` is `ListByte | ByteTarget | PString`, `option_kind`
+  is `OptDirect | OptOption | OptError`; Impargs' private `on_trailing` is
+  `ImpError | ImpInfo | ImpSilent`; Notation's private symbol tokens are
+  `NtnWhiteSpace | NtnString`. Exceptions with payloads become suberrors
+  over a `...Kind` enum (`InternalizationError(InternalizationErrorKind)`,
+  `NotationAsReferenceError`, `PrimTokenNotationError`,
+  `ModuleInternalizationError`); `No_match` is `NoMatch`.
+- **Names.** CamelCase OCaml functions are snake_case (`mkAppC` is
+  `mk_app_c`, `mkCLambdaN` is `mk_clambda_n`, ...).
+  `Implicit_quantifiers.free_vars_of_constr_expr` is
+  `implicit_quantifiers_free_vars_of_constr_expr` (Constrexpr_ops keeps the
+  name). Abbreviation functions are in the namespace `Abbreviation::`
+  (`Abbreviation::declare_`, `import_`, `find_interp`, ...). NumTok's
+  submodules are the structs `UnsignedNat` and `NumUnsigned` (=
+  `Unsigned.t`) and the tuple aliases `SignedNat` / `Signed` with top-level
+  `signed_nat_*` / `signed_*` functions. `UState.gen_universe_decl` (only
+  instantiated in src/engine) is the generic `GenUniverseDecl[Q, E, U, C]`.
+- **Big integers.** Zarith's `Z.t` is `@bigint.BigInt`
+  (moonbitlang/core/bigint); `Z.of_string` (which accepts a `0x` prefix) is
+  `bigint_of_zarith_string`.
+- **Non-regular type.** `'a notation_raw_type` has
+  `NtnRawTypeVarList of ('a * 'a) notation_raw_type`; MoonBit monomorphises
+  generics and the native linker does not terminate on such a type. It is
+  made regular: the pairing moves to the leaves (`NotationRawLeaf[A] =
+  NtnRawLeaf(A) | NtnRawPair(..)`), and `make_iterated_pairs` flattens the
+  leaves.
+- **String order.** MoonBit compares strings length-first. Where OCaml's
+  order is observable, the lexicographic `String.compare` is reimplemented
+  (`notation_compare`, `browse_notation`); fold orders over sorted maps of
+  strings (scope listings, coqdoc uid numbering) follow MoonBit's order.
+- **No VM.** PrimNotations evaluates the conversion functions of number and
+  string notations with `@pretyping.compute` (Tacred), as OCaml does when
+  the VM is disabled. Decimal float literals use `@string.parse_double`
+  (`Float64.of_string` is not ported in the kernel).
+- **No file I/O.** Dumpglob writes to output channels opened through the
+  hook `set_glob_open_out` (default: an in-memory buffer per file name,
+  `glob_buffer_contents`); the digest of `.v` files is the hook
+  `set_glob_digest_file` (default aborts).
+- **Hooks and forward references.** OCaml's own hooks are settable refs
+  (`set_extern_reference`, `Reserve` installs the engine's reserved-name
+  hook, ...). Forward references inside the package are direct calls
+  (Modintern calls Constrintern; `intern_cases_pattern_fwd`).
+  `Constrexpr_ops.is_constructor` cannot raise (its callers are
+  error-polymorphic): `NotFound` is `false`, any other error from
+  `Nametab.locate_extended` aborts.
+- **Options.** The implicit-argument options ("Implicit Arguments",
+  "Strict Implicit", ...) are declared in `vernac/vernacentries.ml`
+  upstream, not here; Impargs exports their setters/getters. "Asymmetric
+  Patterns" is declared by Constrintern; Constrextern's printing flags are
+  those of `src/pretyping/printing_flags.mbt`.
+- **Gramlib.** `Gramlib.Grammar.ParseError` cannot be constructed outside
+  src/gramlib; Constrintern raises a private error with the same message.
+- **Not present upstream.** This version of constrintern has no
+  `interp_constr_judgment_evars`, `interp_sort_name` or
+  `intern_uninstantiated_constr_pattern`.
 
 ### Grammar files (`.mlg`) and coqpp
 
