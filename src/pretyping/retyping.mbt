@@ -1,9 +1,4 @@
-// Port of pretyping/retyping.ml: partial — completed in stage 2.
-//
-// Ported here: retype errors, [get_type_of], [get_sort_of],
-// [get_sort_quality_of], [get_sort_quality_or_set_of],
-// [type_of_global_reference_knowing_parameters], [expand_projection] and
-// their helpers (needed by Patternops).
+// Port of pretyping/retyping.ml.
 //
 // Deviations:
 // * [retype] returns a triple of closures in OCaml; here the three
@@ -11,6 +6,10 @@
 // * [anomaly_on_error] turns [RetypeError] into an [abort] (an anomaly).
 // * [Not_found] of [get_type_from_constraints] is an option.
 // * [Reduction.NotArity] is [@kernel.NotArity].
+// * [relevance_of_term]: the [Range.t] of binder relevances is a list.
+// * [check_named] (of [reinterpret_get_type_of]) raises
+//   [RetypeError(BadVariable id)] directly ([lookup_named] returns an
+//   option).
 
 ///|
 /// [retype_error]
@@ -795,4 +794,206 @@ pub fn expand_projection(
     @engine.mk_const_u(env.projection_repr_constant(pr.repr), u),
     ind_args.concat(args.prepend(c)).to_array(),
   )
+}
+
+///|
+fn check_named(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  c : @kernel.Constr,
+) -> Unit raise RetypeError {
+  match @engine.kind(sigma, c) {
+    Var(id) =>
+      if @engine.lookup_named(id, env) is None {
+        retype_error(BadVariable(id))
+      }
+    // This is cheating, but some devs exploit that a dependency in the evar
+    // args may disappear
+    Evar(_) => ()
+    _ => {
+      let failure : Ref[RetypeError?] = { val: None }
+      @engine.iter_e(sigma, c2 => if failure.val is None {
+        check_named(env, sigma, c2) catch {
+          e => failure.val = Some(e)
+        }
+      }, c)
+      if failure.val is Some(e) {
+        raise e
+      }
+    }
+  }
+}
+
+///|
+/// [reinterpret_get_type_of ~src env sigma c]
+pub fn reinterpret_get_type_of(
+  src~ : String,
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  c : @kernel.Constr,
+) -> @kernel.Constr raise {
+  try {
+    check_named(env, sigma, c)
+    get_type_of(lax=true, env, sigma, c)
+  } catch {
+    RetypeError(e) =>
+      @lib.user_err(
+        @lib.str("Cannot reinterpret ") +
+        @lib.str(src) +
+        @lib.str(" bound to ") +
+        @lib.quote(@engine.Internal::print_constr_env(env, sigma, c)) +
+        @lib.str(" in the current environment") +
+        @lib.spc() +
+        @lib.surround(print_retype_error(e)),
+      )
+    e => raise e
+  }
+}
+
+///|
+/// [get_judgment_of env evc c]: makes an unsafe judgment from a term.
+pub fn get_judgment_of(
+  env : @kernel.Env,
+  evc : @engine.EvarMap,
+  c : @kernel.Constr,
+) -> @kernel.Judgment raise {
+  { uj_val: c, uj_type: get_type_of(env, evc, c) }
+}
+
+///|
+/// [get_type_of_constr ?polyprop ?lax env ?uctx c]
+pub fn get_type_of_constr(
+  polyprop? : Bool = true,
+  lax? : Bool = false,
+  env : @kernel.Env,
+  uctx? : @engine.UState,
+  c : @kernel.Constr,
+) -> @kernel.Constr raise {
+  let uctx = match uctx {
+    Some(u) => u
+    None => @engine.UState::from_env(env)
+  }
+  get_type_of(polyprop~, lax~, env, @engine.EvarMap::from_ustate(uctx), c)
+}
+
+///|
+/// [sorts_of_context env evc ctxt]: the sorts of a context (most recent
+/// first).
+pub fn sorts_of_context(
+  env : @kernel.Env,
+  evc : @engine.EvarMap,
+  ctxt : @kernel.RelContext,
+) -> @list.List[@kernel.Sort] raise {
+  let mut env = env
+  let sorts = []
+  for d in ctxt.oldest_first() {
+    let s = get_sort_of(env, evc, d.get_type())
+    env = @engine.push_rel(d, env)
+    sorts.push(s)
+  }
+  sorts.rev_in_place()
+  @list.List(sorts)
+}
+
+///|
+fn relevance_of_constant(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  c : @kernel.KerName,
+  u : @kernel.Instance,
+) -> @kernel.Relevance {
+  let decl = @engine.lookup_constant(env, sigma, c) catch {
+    e => abort("Retyping.relevance_of_constant: \{e}")
+  }
+  @kernel.subst_instance_relevance(u, decl.const_relevance)
+}
+
+///|
+/// [relevance_of_projection_repr env (p, u)]
+pub fn relevance_of_projection_repr(
+  env : @kernel.Env,
+  p : @kernel.ProjRepr,
+  u : @kernel.Instance,
+) -> @kernel.Relevance {
+  @kernel.relevance_of_projection_repr(env, p, u)
+}
+
+///|
+/// [relevance_of_term env sigma c]
+pub fn relevance_of_term(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  c : @kernel.Constr,
+) -> @kernel.Relevance {
+  if env.sprop_allowed() {
+    fn aux(
+      rels : @list.List[@kernel.Relevance],
+      len : Int,
+      c : @kernel.Constr,
+    ) -> @kernel.Relevance {
+      match @engine.kind(sigma, c) {
+        Rel(n) =>
+          if n <= len {
+            match rels.nth(n - 1) {
+              Some(r) => r
+              None => abort("Range.get")
+            }
+          } else {
+            @kernel.relevance_of_rel(env, n - len)
+          }
+        Var(x) => @kernel.relevance_of_var(env, x)
+        Sort(_) => Relevant
+        Cast(c, _, _) => aux(rels, len, c)
+        Prod(_) => Relevant
+        Lambda(na, _, bdy) => aux(rels.prepend(na.relevance), len + 1, bdy)
+        LetIn(na, _, _, bdy) => aux(rels.prepend(na.relevance), len + 1, bdy)
+        App(c, _) => aux(rels, len, c)
+        Const(c, u) => relevance_of_constant(env, sigma, c, u)
+        Ind(_) => Relevant
+        Construct(c, u) => @kernel.relevance_of_constructor(env, c, u)
+        Case(_, _, _, ret, _, _, _) => ret.relevance
+        Fix(f) => f.decl.names[f.index].relevance
+        CoFix(f) => f.decl.names[f.index].relevance
+        Proj(_, r, _) => r
+        Evar(evk, _) => {
+          let evi = sigma.find_undefined(evk)
+          @engine.evar_relevance(evi)
+        }
+        Int(_) | Float(_) | String(_) | Array(_) => Relevant
+        Meta(_) => Relevant
+      }
+    }
+
+    aux(@list.List([]), 0, c)
+  } else {
+    Relevant
+  }
+}
+
+///|
+/// [is_term_irrelevant env sigma c]
+pub fn is_term_irrelevant(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  c : @kernel.Constr,
+) -> Bool {
+  let r = relevance_of_term(env, sigma, c)
+  sigma.is_relevance_irrelevant(r)
+}
+
+///|
+/// [relevance_of_type env sigma t]
+pub fn relevance_of_type(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  t : @kernel.Constr,
+) -> @kernel.Relevance raise {
+  let s = get_sort_of(env, sigma, t)
+  @engine.ESorts::relevance_of_sort(s)
+}
+
+///|
+/// [relevance_of_sort]
+pub fn relevance_of_sort(s : @kernel.Sort) -> @kernel.Relevance {
+  @engine.ESorts::relevance_of_sort(s)
 }
