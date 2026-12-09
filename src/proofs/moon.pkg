@@ -1,0 +1,12 @@
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/pretyping",
+  "moonbitlang/core/immut/sorted_map",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
+  "moonbitlang/core/string",
+}

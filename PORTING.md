@@ -21,7 +21,8 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `library/`    | `src/library`      | ported |
 | `engine/`     | `src/engine`       | in progress |
 | `pretyping/`  | `src/pretyping`    | ported (no nativenorm/vnorm) |
-| `interp/`, `parsing/`, `printing/`, `proofs/`, `tactics/`, `vernac/`, `stm/`, `sysinit/`, `toplevel/`, `plugins/` | — | not started |
+| `interp/`, `parsing/`, `printing/`, `tactics/`, `vernac/`, `stm/`, `sysinit/`, `toplevel/`, `plugins/` | — | not started |
+| `proofs/`    | `src/proofs`       | ported |
 | `coqpp/`      | `src/coqpp`        | ported (emits MoonBit; see `src/coqpp/README.md`) |
 | `ide/` (CoqIDE) | — | out of scope |
 
@@ -239,6 +240,53 @@ Every file header lists its own deviations; the main ones are:
   `interp_univ_constraints` do not exist in the ported version of
   `pretyping.ml` (its universe functions are `glob_level`, `glob_quality`,
   `sort` (here `glob_sort_interp`) and `instance`).
+
+### Proofs
+
+Ported: every module of `proofs/` (`tactypes`, `miscprint`, `goal_select`,
+`logic`, `refine`, `tacmach`, `clenv` (split into `clenv.mbt` and
+`clenv_part2.mbt`), `proof`, `proof_bullet`, `subproof`). Every file header
+lists its own deviations; the main ones are:
+
+- **Names.** `Proof.t` is `Proof` (functions `Proof::start`, `Proof::focus`,
+  ... in OCaml argument order), `Proof.data` is `ProofData`,
+  `Goal_select.t` is `GoalSelect` (`tclSELECT` is `tcl_select`),
+  `Proof_bullet.t` is `Bullet` (`Bullet::put`, `Bullet::suggest`,
+  `Bullet::register_behavior`), `Logic.refiner_error` is
+  `RefinerErrorKind`, `Clenv.Internal` is the namespace `ClenvInternal`,
+  `cannot_move_hyp.from` is `from_`, `abstract_args.using` is `using_`,
+  `declare_abstract ~opaque` is `opaque_~` (reserved words).
+- **Focus kinds.** `'a Proof.focus_kind` is a `@clib.DynTag[A]` of a private
+  registry; the existential focus element erases the kind to the tag id and
+  stores the information as a `@clib.Dyn`. `Proof.unfocus kind pr ()` has
+  no trailing unit argument.
+- **Errors.** `RefinerError`, `CannotMoveHyp`, `SelfReferringHyp`,
+  `CannotUnfocusThisWay`, `NoSuchGoals`, `NoSuchGoal`, `FullyUnfocused`,
+  `NoSuchFocus`, `SuggestNoSuchGoals`, `FailedConstraints`,
+  `ProofUsingClearDependency`, `FailedBullet`, `OpenProof` and the clenv
+  unification error are `suberror`s; their printers are registered in
+  `fn init`. An error raised by `Bullet::suggest` inside the
+  `SuggestNoSuchGoals` printer is rendered as `<in exception printer>`
+  (as `CErrors.print_gen` does). `Exninfo` is dropped.
+- **Hooks.** `Proof.abstract_hook` is set with `set_abstract_hook` (the
+  tactics layer installs it); `Proof.end_subproof` on an `abstract` block
+  aborts if it is unset (`Hook.get`).
+- **Registration.** The options `Default Goal Selector`,
+  `Solve Unification Constraints` and `Bullet Behavior`, and the bullet
+  behaviours `None` and `Strict Subproofs`, are registered at
+  initialisation.
+- **Not present upstream.** This version of `clenv.ml` has no
+  `clenv_fchain` (it is `clenv_instantiate`), no `clenv_refine` (the legacy
+  refiner is `ClenvInternal::refiner` / `res_pf`) and no `NoSuchBinding`
+  exception (binding errors are the user errors "No such bound variable"
+  and "No such binder."); `make_evar_clause`/`solve_evar_clause` live in
+  `tactics/eClause.ml`; `Refine.refine_one` does not exist. `clenv_unify`
+  is exported (it is internal upstream) for tests.
+- **Private helpers.** `Inductiveops.Internal.should_invert_case` is reached
+  through `@pretyping.make_case_invert`; `Term.decompose_lambda_prod_n_decls`
+  is a private helper of `subproof.mbt`.
+- **Typeclasses.** `res_pf`/`case_pf` call `resolve_typeclasses`; tests
+  install a stub with `@pretyping.set_solve_all_instances`.
 
 ### Grammar files (`.mlg`) and coqpp
 

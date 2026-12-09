@@ -1,0 +1,387 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/proofs"
+
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/pretyping",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
+}
+
+// Values
+pub fn build_by_tactic(@kernel.Env, uctx~ : @engine.UState, poly~ : @engine.PolyFlags, typ~ : @kernel.Constr, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> (@kernel.Constr, @kernel.Constr, (@engine.UniversesEntry, @engine.UniverseBinders), @engine.UState) raise
+
+pub fn build_by_tactic_opt(@kernel.Env, uctx~ : @engine.UState, poly~ : @engine.PolyFlags, typ~ : @kernel.Constr, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> (@kernel.Constr, @kernel.Constr, (@engine.UniversesEntry, @engine.UniverseBinders), @engine.UState)? raise
+
+pub fn case_pf(with_evars? : Bool, dep~ : Bool, (@kernel.Constr, @kernel.Constr)) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn clenv_arguments(Clausenv) -> @list.List[Int32]
+
+pub fn clenv_evd(Clausenv) -> @engine.EvarMap
+
+pub fn clenv_independent(Clausenv) -> @list.List[Int32]
+
+pub fn clenv_instantiate(flags? : @pretyping.UnificationFlags, submetas? : (@list.List[Int32], @pretyping.Meta), Int32, Clausenv, (@kernel.Constr, @kernel.Constr)) -> Clausenv raise
+
+pub fn clenv_meta_list(Clausenv) -> @pretyping.Meta
+
+pub fn clenv_missing(Clausenv) -> (@list.List[@kernel.Name], Int32)
+
+pub fn clenv_pose_dependent_evars(with_evars? : Bool, Clausenv) -> Clausenv raise
+
+pub fn clenv_push_prod(Clausenv) -> (Int32, Bool, Clausenv)?
+
+pub fn clenv_refresh(@kernel.Env, @engine.EvarMap, @engine.SortContextSet?, Clausenv) -> Clausenv raise
+
+pub fn clenv_strip_proj_params(Clausenv) -> Clausenv
+
+pub fn clenv_type(Clausenv) -> @kernel.Constr
+
+pub fn clenv_unify(flags? : @pretyping.UnificationFlags, @kernel.ConvPb, @kernel.Constr, @kernel.Constr, Clausenv) -> Clausenv raise
+
+pub fn clenv_value(Clausenv) -> @kernel.Constr
+
+pub fn convert_hyp(check~ : Bool, reorder~ : Bool, @kernel.Env, @engine.EvarMap, @kernel.NamedDecl) -> @kernel.NamedContextVal raise
+
+pub fn declare_abstract(name~ : String, poly~ : @engine.PolyFlags, sign~ : @list.List[@kernel.NamedDecl], secsign~ : @kernel.NamedContextVal, opaque_~ : Bool, solve_tac~ : @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr, @list.List[@kernel.Constr], Bool) raise
+
+pub fn[A] done_cond(loose_end? : Bool, @clib.DynTag[A]) -> FocusCondition[A]
+
+pub fn[T] error_no_such_hypothesis(@kernel.Env, @engine.EvarMap, String) -> T raise RefinerError
+
+pub fn[A] generic_refine(typecheck~ : Bool, @engine.BackState[(A, @kernel.Constr, Int32?), @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @engine.Goal) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn get_default_goal_selector() -> GoalSelect
+
+pub fn goal_uid(Int32) -> String
+
+pub fn insert_decl_in_named_context(@kernel.Env, @engine.EvarMap, (@kernel.VarStatus, @kernel.NamedDecl), MoveLocation[String], @kernel.NamedContextVal) -> @kernel.NamedContextVal raise CannotMoveHyp
+
+pub fn make_clenv_binding(@kernel.Env, @engine.EvarMap, (@kernel.Constr, @kernel.Constr), Bindings[@kernel.Constr]) -> Clausenv raise
+
+pub fn make_clenv_binding_apply(@kernel.Env, @engine.EvarMap, Int32?, (@kernel.Constr, @kernel.Constr), Bindings[@kernel.Constr]) -> Clausenv raise
+
+pub fn mk_clenv_from(@kernel.Env, @engine.EvarMap, (@kernel.Constr, @kernel.Constr)) -> Clausenv raise
+
+pub fn mk_clenv_from_n(@kernel.Env, @engine.EvarMap, Int32, (@kernel.Constr, @kernel.Constr)) -> Clausenv raise
+
+pub fn move_hyp_in_named_context(@kernel.Env, @engine.EvarMap, String, MoveLocation[String], @kernel.NamedContextVal) -> @kernel.NamedContextVal raise
+
+pub fn[A] new_focus_kind(String) -> @clib.DynTag[A]
+
+pub fn[A] no_cond(loose_end? : Bool, @clib.DynTag[A]) -> FocusCondition[A]
+
+pub fn parse_goal_selector(String) -> GoalSelect raise @lib.UserError
+
+pub fn[A] pf_apply((@kernel.Env, @engine.EvarMap) -> A raise?, @engine.Goal) -> A raise?
+
+pub fn pf_compute(@engine.Goal, @kernel.Constr) -> @kernel.Constr raise
+
+pub fn pf_concl(@engine.Goal) -> @kernel.Constr
+
+pub fn pf_conv_x(@engine.Goal, @kernel.Constr, @kernel.Constr) -> Bool
+
+pub fn pf_env(@engine.Goal) -> @kernel.Env
+
+pub fn pf_get_hyp(String, @engine.Goal) -> @kernel.NamedDecl raise RefinerError
+
+pub fn pf_get_hyp_typ(String, @engine.Goal) -> @kernel.Constr raise RefinerError
+
+pub fn pf_get_new_id(String, @engine.Goal) -> String
+
+pub fn pf_get_type_of(@engine.Goal, @kernel.Constr) -> @kernel.Constr raise
+
+pub fn pf_hnf_constr(@engine.Goal, @kernel.Constr) -> @kernel.Constr raise
+
+pub fn pf_hnf_type_of(@engine.Goal, @kernel.Constr) -> @kernel.Constr raise
+
+pub fn pf_hyps_types(@engine.Goal) -> @list.List[(String, @kernel.Constr)]
+
+pub fn pf_ids_of_hyps(@engine.Goal) -> @list.List[String]
+
+pub fn pf_ids_set_of_hyps(@engine.Goal) -> @sorted_set.SortedSet[String]
+
+pub fn pf_last_hyp(@engine.Goal) -> @kernel.NamedDecl
+
+pub fn pf_nf_concl(@engine.Goal) -> @kernel.Constr
+
+pub fn pf_nf_evar(@engine.Goal, @kernel.Constr) -> @kernel.Constr
+
+pub fn pf_type_of(@engine.Goal, @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn pf_whd_compute(@engine.Goal, @kernel.Constr) -> @kernel.Constr raise
+
+pub fn[A] pr_bindings((A) -> @lib.Pp, (A) -> @lib.Pp, Bindings[A]) -> @lib.Pp
+
+pub fn[A] pr_bindings_no_with((A) -> @lib.Pp, (A) -> @lib.Pp, Bindings[A]) -> @lib.Pp
+
+pub fn pr_clenv(Clausenv) -> @lib.Pp raise
+
+pub fn pr_gls(@engine.Goal) -> @lib.Pp raise
+
+pub fn pr_goal_selector(GoalSelect) -> @lib.Pp
+
+pub fn[A] pr_intro_pattern((A) -> @lib.Pp, @lib.CAst[IntroPatternExpr[A]]) -> @lib.Pp
+
+pub fn pr_intro_pattern_naming(@engine.IntroPatternNamingExpr) -> @lib.Pp
+
+pub fn[A] pr_move_location((A) -> @lib.Pp, MoveLocation[A]) -> @lib.Pp
+
+pub fn[A] pr_or_and_intro_pattern((A) -> @lib.Pp, OrAndIntroPatternExpr[A]) -> @lib.Pp
+
+pub fn[A] pr_with_bindings((A) -> @lib.Pp, (A) -> @lib.Pp, (A, Bindings[A])) -> @lib.Pp
+
+pub fn project(@engine.Goal) -> @engine.EvarMap
+
+pub fn refine(typecheck~ : Bool, (@engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn refine_by_tactic(name~ : String, poly~ : @engine.PolyFlags, inline? : Bool, @kernel.Env, @engine.EvarMap, @kernel.Constr, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> (@kernel.Constr, @engine.EvarMap) raise
+
+pub fn refine_with_principal(typecheck~ : Bool, (@engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr, Int32?) raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn replace_clenv_metas(@kernel.Env, @engine.EvarMap, Clausenv) -> (@engine.EvarMap, (@kernel.Constr) -> @kernel.Constr)
+
+pub fn res_pf(with_evars? : Bool, with_classes? : Bool, flags? : @pretyping.UnificationFlags, Clausenv) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn select_nth(Int32) -> GoalSelect
+
+pub fn set_abstract_hook((AbstractArgs, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> Unit
+
+pub fn shrink_entry(@list.List[@kernel.NamedDecl], @kernel.Constr, @kernel.Constr) -> (@kernel.Constr, @kernel.Constr, @list.List[@kernel.Constr])
+
+pub fn solve_constraints() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let strict_behavior : BulletBehavior
+
+pub fn[A] tcl_select(nosuchgoal? : @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], GoalSelect, @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn unify(flags? : @pretyping.UnificationFlags, cv_pb~ : @kernel.ConvPb, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn update_clenv_evd(Clausenv, @engine.EvarMap, @pretyping.Meta) -> Clausenv raise
+
+pub fn use_unification_heuristics() -> Bool
+
+// Errors
+pub(all) suberror CannotMoveHyp {
+  CannotMoveHyp(CannotMoveHypInfo)
+}
+
+pub(all) suberror CannotUnfocusThisWay
+
+pub(all) suberror ClenvCannotUnify {
+  ClenvCannotUnify(@kernel.Env, @engine.EvarMap, Clausenv, @kernel.Constr, @kernel.Constr, @pretyping.UnificationError?)
+}
+
+pub(all) suberror FailedBullet {
+  FailedBullet(Bullet, StrictSuggestion)
+}
+
+pub(all) suberror FailedConstraints {
+  FailedConstraints(Error)
+}
+
+pub(all) suberror FullyUnfocused
+
+pub(all) suberror NoSuchFocus
+
+pub(all) suberror NoSuchGoal {
+  NoSuchGoal(@lib.CAst[@library.FullPath]?)
+}
+
+pub(all) suberror NoSuchGoals {
+  NoSuchGoals(Int32, Int32)
+}
+
+pub(all) suberror OpenProof
+
+pub(all) suberror ProofUsingClearDependency {
+  ProofUsingClearDependency(@kernel.Env, @engine.EvarMap, String, @engine.ClearDependencyErrorKind, @kernel.GlobRef?)
+}
+
+pub(all) suberror RefinerError {
+  RefinerError(@kernel.Env, @engine.EvarMap, RefinerErrorKind)
+}
+
+pub(all) suberror SelfReferringHyp {
+  SelfReferringHyp(String)
+}
+
+pub(all) suberror SuggestNoSuchGoals {
+  SuggestNoSuchGoals(Int32, Proof)
+}
+
+// Types and methods
+pub(all) struct AbstractArgs {
+  transparent : Bool
+  using_ : String?
+}
+
+pub(all) enum Bindings[A] {
+  ImplicitBindings(@list.List[A])
+  ExplicitBindings(@list.List[@lib.CAst[(QuantifiedHypothesis, A)]])
+  NoBindings
+}
+
+pub(all) enum Bullet {
+  Dash(Int32)
+  Star(Int32)
+  Plus(Int32)
+}
+pub fn Bullet::put(Proof, Self) -> Proof raise
+pub fn Bullet::register_behavior(BulletBehavior) -> Unit
+pub fn Bullet::suggest(Proof) -> @lib.Pp raise
+
+pub(all) struct BulletBehavior {
+  name : String
+  put : (Proof, Bullet) -> Proof raise
+  suggest : (Proof) -> @lib.Pp raise
+}
+
+pub(all) struct CannotMoveHypInfo {
+  from_ : String
+  hto : MoveLocation[String]
+  hyp : String
+}
+
+pub struct Clausenv {
+  // private fields
+}
+
+pub(all) struct ClenvInternal {
+}
+pub fn ClenvInternal::refiner(Clausenv) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub enum FocusCondition[A] {
+  CondNo(Bool, @clib.DynTag[A])
+  CondDone(Bool, @clib.DynTag[A])
+  CondEndStack(@clib.DynTag[A])
+}
+
+pub(all) enum GoalSelect {
+  SelectAlreadyFocused
+  SelectList(@list.List[@engine.GoalRangeSelector])
+  SelectAll
+}
+
+pub(all) enum IntroPatternActionExpr[C] {
+  IntroWildcard
+  IntroOrAndPattern(OrAndIntroPatternExpr[C])
+  IntroInjection(@list.List[@lib.CAst[IntroPatternExpr[C]]])
+  IntroApplyOn(@lib.CAst[C], @lib.CAst[IntroPatternExpr[C]])
+  IntroRewrite(Bool)
+}
+
+pub(all) enum IntroPatternExpr[C] {
+  IntroForthcoming(Bool)
+  IntroNaming(@engine.IntroPatternNamingExpr)
+  IntroAction(IntroPatternActionExpr[C])
+}
+
+pub(all) enum MoveLocation[Id] {
+  MoveAfter(Id)
+  MoveBefore(Id)
+  MoveFirst
+  MoveLast
+}
+
+pub(all) enum OrAndIntroPatternExpr[C] {
+  IntroOrPattern(@list.List[@list.List[@lib.CAst[IntroPatternExpr[C]]]])
+  IntroAndPattern(@list.List[@lib.CAst[IntroPatternExpr[C]]])
+}
+
+pub struct Proof {
+  // private fields
+}
+pub fn Proof::all_goals(Self) -> @sorted_set.SortedSet[Int32]
+pub fn Proof::background_subgoals(Self) -> @list.List[Int32]
+pub fn Proof::compact(Self) -> Self
+pub fn Proof::data(Self) -> ProofData
+pub fn Proof::dependent_start(name~ : String, poly~ : @engine.PolyFlags, typing_flags? : @kernel.TypingFlags, @engine.Telescope) -> Self raise @engine.IndexOutOfRange
+pub fn Proof::end_subproof(Self) -> Self raise
+pub fn[A] Proof::focus(FocusCondition[A], A, Int32, Self) -> Self raise NoSuchGoals
+pub fn[A] Proof::focus_id(FocusCondition[A], A, @lib.CAst[@library.FullPath], Self) -> Self raise
+pub fn[A] Proof::get_at_focus(@clib.DynTag[A], Self) -> A raise NoSuchFocus
+pub fn Proof::get_goal_context_gen(Self, Int32) -> (@engine.EvarMap, @kernel.Env) raise NoSuchGoal
+pub fn Proof::get_proof_context(Self) -> (@engine.EvarMap, @kernel.Env)
+pub fn Proof::is_done(Self) -> Bool
+pub fn[A] Proof::is_last_focus(@clib.DynTag[A], Self) -> Bool
+pub fn[A] Proof::maximal_unfocus(@clib.DynTag[A], Self) -> Self raise
+pub fn Proof::no_focused_goal(Self) -> Bool
+pub fn Proof::partial_proof(Self) -> @list.List[@kernel.Constr]
+pub fn Proof::pr_proof(Self) -> @lib.Pp
+pub fn Proof::purge_side_effects(Self) -> (Self, @engine.SideEffects)
+pub fn[A] Proof::run_tactic(@kernel.Env, @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], Self) -> (Self, (@kernel.Env, Bool, @list.List[@engine.TraceTree[@engine.InfoTag]]), A) raise
+pub fn Proof::set_used_variables(@kernel.Env, kept~ : @sorted_set.SortedSet[String], Self) -> Self raise
+pub fn Proof::solve(with_end_tac? : @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @kernel.Env, GoalSelect, Int32?, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], Self) -> (Self, Bool) raise
+pub fn Proof::start(name~ : String, poly~ : @engine.PolyFlags, typing_flags? : @kernel.TypingFlags, @engine.EvarMap, @list.List[(@kernel.Env, @kernel.Constr)]) -> Self raise @engine.IndexOutOfRange
+pub fn Proof::start_subproof(SubproofSelect, Self) -> Self raise
+pub fn[A] Proof::unfocus(@clib.DynTag[A], Self) -> Self raise
+pub fn Proof::unfocus_all(Self) -> Self raise
+pub fn Proof::unfocused(Self) -> Bool
+pub fn Proof::unshelve(Self) -> Self
+pub fn Proof::update_sigma_univs(@kernel.UGraph, Self) -> Self raise
+
+pub struct ProofData {
+  sigma : @engine.EvarMap
+  goals : @list.List[Int32]
+  entry : @list.List[(@kernel.NamedContextVal, @kernel.Constr, @kernel.Constr)]
+  stack : @list.List[(@list.List[Int32], @list.List[Int32])]
+  name : String
+  poly : @engine.PolyFlags
+}
+
+pub(all) enum QuantifiedHypothesis {
+  AnonHyp(Int32)
+  NamedHyp(@lib.CAst[String])
+}
+
+pub(all) enum RefinerErrorKind {
+  UnresolvedBindings(@list.List[@kernel.Name])
+  CannotApply(@kernel.Constr, @kernel.Constr)
+  NonLinearProof(@kernel.Constr)
+  IntroNeedsProduct
+  NoSuchHyp(String)
+}
+
+pub(all) enum StrictSuggestion {
+  Suggest(Bullet)
+  Unfinished(Bullet)
+  NoBulletInUse
+  NeedClosingBrace
+  ProofFinished
+}
+
+pub(all) enum SubproofSelect {
+  SubproofNth(Int32)
+  SubproofId(@lib.CAst[@library.FullPath])
+  SubproofAbstract(AbstractArgs)
+}
+
+// Type aliases
+pub type CaseNode = (@kernel.CaseInfo, @kernel.Instance, Array[@kernel.Constr], @kernel.CaseReturn, @kernel.CaseInvert, @kernel.Constr)
+
+pub type DelayedOpen[A] = (@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, A) raise
+
+pub type DelayedOpenConstr = (@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub type DelayedOpenConstrWithBindings = (@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, (@kernel.Constr, Bindings[@kernel.Constr])) raise
+
+pub type ExplicitBindingsList[A] = @list.List[@lib.CAst[(QuantifiedHypothesis, A)]]
+
+pub using @clib {type DynTag as FocusKind}
+
+pub type IntroPattern = @lib.CAst[IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]
+
+pub type IntroPatternNaming = @lib.CAst[@engine.IntroPatternNamingExpr]
+
+pub type IntroPatterns = @list.List[@lib.CAst[IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]]
+
+pub type OrAndIntroPattern = @lib.CAst[OrAndIntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]
+
+pub type WithBindings[A] = (A, Bindings[A])
+
+// Traits
