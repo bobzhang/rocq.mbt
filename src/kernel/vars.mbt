@@ -201,3 +201,92 @@ pub fn lift_rel_context(n : Int, ctx : RelContext) -> RelContext {
   }
   RelContext::of_oldest_first(out)
 }
+
+///|
+/// Vars.subst_instance_constr: instantiate universe/quality variables.
+pub fn subst_instance_constr(u : Instance, c : Constr) -> Constr {
+  if u.is_empty() {
+    return c
+  }
+  fn sr(r : Relevance) -> Relevance {
+    subst_instance_relevance(u, r)
+  }
+
+  fn sa(na : BinderAnnot) -> BinderAnnot {
+    match na.relevance {
+      RelevanceVar(_) => { name: na.name, relevance: sr(na.relevance) }
+      _ => na
+    }
+  }
+
+  fn aux(c : Constr) -> Constr {
+    match c {
+      Const(k, v) => Const(k, subst_instance_instance(u, v))
+      Ind(k, v) => Ind(k, subst_instance_instance(u, v))
+      Construct(k, v) => Construct(k, subst_instance_instance(u, v))
+      Sort(s) => Sort(subst_instance_sort(u, s))
+      Prod(na, t, b) => Prod(sa(na), aux(t), aux(b))
+      Lambda(na, t, b) => Lambda(sa(na), aux(t), aux(b))
+      LetIn(na, b, t, k) => LetIn(sa(na), aux(b), aux(t), aux(k))
+      Proj(p, r, t) => Proj(p, sr(r), aux(t))
+      Case(ci, v, pms, p, iv, b, bl) => {
+        let p2 = {
+          names: p.names.map(sa),
+          body: aux(p.body),
+          relevance: sr(p.relevance),
+        }
+        let bl2 = bl.map(br => { names: br.names.map(sa), body: aux(br.body) })
+        let iv2 = match iv {
+          NoInvert => NoInvert
+          CaseInvert(i) => CaseInvert(i.map(aux))
+        }
+        Case(ci, subst_instance_instance(u, v), pms.map(aux), p2, iv2, aux(b), bl2)
+      }
+      Fix(fx) =>
+        Fix({
+          ..fx,
+          decl: {
+            names: fx.decl.names.map(sa),
+            types: fx.decl.types.map(aux),
+            bodies: fx.decl.bodies.map(aux),
+          },
+        })
+      CoFix(fx) =>
+        CoFix({
+          ..fx,
+          decl: {
+            names: fx.decl.names.map(sa),
+            types: fx.decl.types.map(aux),
+            bodies: fx.decl.bodies.map(aux),
+          },
+        })
+      Array(v, t, d, ty) =>
+        Array(subst_instance_instance(u, v), t.map(aux), aux(d), aux(ty))
+      _ => map_constr(aux, c)
+    }
+  }
+
+  aux(c)
+}
+
+///|
+/// Vars.subst_instance_context
+pub fn subst_instance_context(u : Instance, ctx : RelContext) -> RelContext {
+  if u.is_empty() {
+    return ctx
+  }
+  let decls = ctx.oldest_first().map(d => match d {
+    LocalAssum(na, t) =>
+      LocalAssum(
+        { name: na.name, relevance: subst_instance_relevance(u, na.relevance) },
+        subst_instance_constr(u, t),
+      )
+    LocalDef(na, b, t) =>
+      LocalDef(
+        { name: na.name, relevance: subst_instance_relevance(u, na.relevance) },
+        subst_instance_constr(u, b),
+        subst_instance_constr(u, t),
+      )
+  })
+  RelContext::of_oldest_first(decls)
+}

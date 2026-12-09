@@ -352,6 +352,21 @@ pub fn UGraph::add_universe(self : UGraph, l : Level) -> UGraph {
 }
 
 ///|
+/// UGraph.add_universe ~strict: declares a level with Set <(=) l.
+pub fn UGraph::add_universe_strict(
+  self : UGraph,
+  l : Level,
+  strict : Bool,
+) -> UGraph raise UniverseInconsistency {
+  let g = self.add_universe(l)
+  if strict {
+    g.enforce_constraint({ left: LSet, kind: Lt, right: l })
+  } else {
+    g
+  }
+}
+
+///|
 fn UGraph::add_edge(
   self : UGraph,
   u : Level,
