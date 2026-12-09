@@ -390,12 +390,13 @@ fn program_coerce_application(
   c2 : @kernel.Constr,
   l : Array[@kernel.Constr],
   l2 : Array[@kernel.Constr],
+  orig_sigma~ : @engine.EvarMap,
 ) -> (@engine.EvarMap, CoeFun?) raise {
+  // closes over the sigma coerce' was entered with, as in OCaml
   fn whd_decompose_prod(
-    sigma : @engine.EvarMap,
     c : @kernel.Constr,
   ) -> ((@kernel.BinderAnnot, @kernel.Constr), @kernel.Constr) raise {
-    match whd_decompose_prod_n(env, sigma, 1, c) {
+    match whd_decompose_prod_n(env, orig_sigma, 1, c) {
       (More((na, t), tail=Empty), c) => ((na, t), c)
       // should not happen: there are arguments to consume
       _ => raise NoSubtacCoercion
@@ -416,8 +417,8 @@ fn program_coerce_application(
       let hdy = l2[i]
       try {
         let sigma = unify_leq_delay(env, sigma, hdx, hdy)
-        let (_, restT) = whd_decompose_prod(sigma, typ)
-        let (_, restT2) = whd_decompose_prod(sigma, typ2)
+        let (_, restT) = whd_decompose_prod(typ)
+        let (_, restT2) = whd_decompose_prod(typ2)
         aux(
           sigma,
           tele.prepend(hdx),
@@ -430,8 +431,8 @@ fn program_coerce_application(
         e =>
           match @lib.Loc::strip(e) {
             UnableToUnify(_) => {
-              let ((n, eqT), restT) = whd_decompose_prod(sigma, typ)
-              let ((_, eqT2), restT2) = whd_decompose_prod(sigma, typ2)
+              let ((n, eqT), restT) = whd_decompose_prod(typ)
+              let ((_, eqT2), restT2) = whd_decompose_prod(typ2)
               let sigma = unify_leq_delay(env, sigma, eqT, eqT2) catch {
                 e2 =>
                   match @lib.Loc::strip(e2) {
@@ -541,6 +542,7 @@ fn program_coerce_prime(
   x : @kernel.Constr,
   y : @kernel.Constr,
 ) -> (@engine.EvarMap, CoeFun?) raise {
+  let orig_sigma = sigma
   let subco = (sigma : @engine.EvarMap) => program_subset_inferred(
     loc,
     env,
@@ -676,7 +678,7 @@ fn program_coerce_prime(
                 let (sigma, typ) = type_of(env, sigma, c)
                 let (sigma, typ2) = type_of(env, sigma, c2)
                 program_coerce_application(
-                  loc, env, sigma, typ, typ2, c, c2, l, l2,
+                  loc, env, sigma, typ, typ2, c, c2, l, l2, orig_sigma~,
                 )
               }
               e => raise e
@@ -690,7 +692,7 @@ fn program_coerce_prime(
             let (sigma, lam_type) = type_of(env, sigma, c)
             let (sigma, lam_type2) = type_of(env, sigma, c2)
             program_coerce_application(
-              loc, env, sigma, lam_type, lam_type2, c, c2, l, l2,
+              loc, env, sigma, lam_type, lam_type2, c, c2, l, l2, orig_sigma~,
             )
           } else {
             subco(sigma)

@@ -1859,7 +1859,9 @@ fn invert_imitate(
             env2,
             sigma,
             k,
-            ev,
+            // the unlifted ev of the context: OCaml's lifted [ev] is local to
+            // the try block
+            ctx.ev,
             ty,
           )
           // materialize_evar may instantiate ev' by another evar; adjust it
