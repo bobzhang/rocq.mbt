@@ -19,7 +19,7 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `gramlib/`    | `src/gramlib`      | ported |
 | `kernel/`     | `src/kernel`       | ported (no VM/native) |
 | `library/`    | `src/library`      | ported |
-| `engine/`     | `src/engine`       | in progress |
+| `engine/`     | `src/engine`       | ported |
 | `pretyping/`  | `src/pretyping`    | ported (no nativenorm/vnorm) |
 | `interp/`    | `src/interp`       | ported |
 | `parsing/`, `printing/`, `tactics/`, `vernac/`, `stm/`, `sysinit/`, `toplevel/`, `plugins/` | — | not started |
