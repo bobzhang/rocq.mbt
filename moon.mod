@@ -12,4 +12,4 @@ keywords = [ "rocq", "coq", "proof-assistant", "type-theory", "kernel" ]
 
 preferred_target = "native"
 
-description = "A MoonBit port of the Rocq (formerly Coq) proof assistant kernel, with a small Gallina front-end"
+description = "A MoonBit port of the Rocq (formerly Coq) proof assistant"
