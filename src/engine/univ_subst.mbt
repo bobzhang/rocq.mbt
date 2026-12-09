@@ -205,9 +205,9 @@ pub fn level_subst_of(f : UniverseSubstFn) -> UniverseLevelSubstFn {
 
 ///|
 fn map_annot_relevance(
-  frel : (@kernel.Relevance) -> @kernel.Relevance,
+  frel : (@kernel.Relevance) -> @kernel.Relevance raise?,
   na : @kernel.BinderAnnot,
-) -> @kernel.BinderAnnot {
+) -> @kernel.BinderAnnot raise? {
   let r = frel(na.relevance)
   if r == na.relevance {
     na
@@ -218,9 +218,9 @@ fn map_annot_relevance(
 
 ///|
 fn map_annots_relevance(
-  frel : (@kernel.Relevance) -> @kernel.Relevance,
+  frel : (@kernel.Relevance) -> @kernel.Relevance raise?,
   nas : Array[@kernel.BinderAnnot],
-) -> Array[@kernel.BinderAnnot] {
+) -> Array[@kernel.BinderAnnot] raise? {
   let mut changed = false
   let out = nas.map(na => {
     let na2 = map_annot_relevance(frel, na)
@@ -237,7 +237,7 @@ fn map_annots_relevance(
 }
 
 ///|
-fn[A] iterate_next(next : (A) -> A, n : Int32, k : A) -> A {
+fn[A] iterate_next(next : (A) -> A raise?, n : Int32, k : A) -> A raise? {
   let mut k = k
   for _ in 0..<n {
     k = next(k)
@@ -247,10 +247,10 @@ fn[A] iterate_next(next : (A) -> A, n : Int32, k : A) -> A {
 
 ///|
 fn[A] smart_map_k(
-  aux : (A, @kernel.Constr) -> @kernel.Constr,
+  aux : (A, @kernel.Constr) -> @kernel.Constr raise?,
   k : A,
   a : Array[@kernel.Constr],
-) -> Array[@kernel.Constr] {
+) -> Array[@kernel.Constr] raise? {
   let mut changed = false
   let out = a.map(c => {
     let c2 = aux(k, c)
@@ -268,12 +268,12 @@ fn[A] smart_map_k(
 
 ///|
 fn[A] map_universes_rec_decl(
-  next : (A) -> A,
-  aux : (A, @kernel.Constr) -> @kernel.Constr,
-  frel : (@kernel.Relevance) -> @kernel.Relevance,
+  next : (A) -> A raise?,
+  aux : (A, @kernel.Constr) -> @kernel.Constr raise?,
+  frel : (@kernel.Relevance) -> @kernel.Relevance raise?,
   k : A,
   rc : @kernel.RecDecl,
-) -> @kernel.RecDecl {
+) -> @kernel.RecDecl raise? {
   let nas = map_annots_relevance(frel, rc.names)
   let tys = smart_map_k(aux, k, rc.types)
   let k2 = iterate_next(next, tys.length(), k)
@@ -290,14 +290,14 @@ fn[A] map_universes_rec_decl(
 ///|
 /// UnivSubst.map_universes_opt_subst_with_binders
 pub fn[A] map_universes_opt_subst_with_binders(
-  next : (A) -> A,
-  aux : (A, @kernel.Constr) -> @kernel.Constr,
-  frel : (@kernel.Relevance) -> @kernel.Relevance,
+  next : (A) -> A raise?,
+  aux : (A, @kernel.Constr) -> @kernel.Constr raise?,
+  frel : (@kernel.Relevance) -> @kernel.Relevance raise?,
   fqual : QualitySubstFn,
   funiv : UniverseSubstFn,
   k : A,
   c : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise? {
   let flevel = level_subst_of(funiv)
   let subst_inst = (u : @kernel.Instance) => u.subst_fn(fqual, flevel)
   match c {
@@ -461,13 +461,13 @@ pub fn[A] map_universes_opt_subst_with_binders(
 ///|
 /// UnivSubst.nf_evars_and_universes_opt_subst (deprecated upstream).
 pub fn nf_evars_and_universes_opt_subst(
-  fevar : ((Int32, @clib.SList[@kernel.Constr])) -> @kernel.Constr?,
-  frel : (@kernel.Relevance) -> @kernel.Relevance,
+  fevar : ((Int32, @clib.SList[@kernel.Constr])) -> @kernel.Constr? raise?,
+  frel : (@kernel.Relevance) -> @kernel.Relevance raise?,
   fqual : QualitySubstFn,
   funiv : UniverseSubstFn,
   c : @kernel.Constr,
-) -> @kernel.Constr {
-  fn self_(_u : Unit, c : @kernel.Constr) -> @kernel.Constr {
+) -> @kernel.Constr raise? {
+  fn self_(_u : Unit, c : @kernel.Constr) -> @kernel.Constr raise? {
     match c {
       Evar(evk, args) => {
         let args2 = args.smart_map(a => self_((), a))
@@ -476,9 +476,10 @@ pub fn nf_evars_and_universes_opt_subst(
           Some(c) => self_((), c)
         }
       }
-      _ =>
+      _ => {
+        let next : (Unit) -> Unit raise? = _ => ()
         map_universes_opt_subst_with_binders(
-          _ => (),
+          next,
           self_,
           frel,
           fqual,
@@ -486,6 +487,7 @@ pub fn nf_evars_and_universes_opt_subst(
           (),
           c,
         )
+      }
     }
   }
 

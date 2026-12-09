@@ -341,9 +341,9 @@ pub fn subst_instance_context(u : Instance, ctx : RelContext) -> RelContext {
 
 ///|
 fn map_annot_relevance(
-  f : (Relevance) -> Relevance,
+  f : (Relevance) -> Relevance raise?,
   na : BinderAnnot,
-) -> BinderAnnot {
+) -> BinderAnnot raise? {
   let r = f(na.relevance)
   if physical_equal(r, na.relevance) || r == na.relevance {
     na
@@ -354,9 +354,9 @@ fn map_annot_relevance(
 
 ///|
 fn map_annots_relevance(
-  f : (Relevance) -> Relevance,
+  f : (Relevance) -> Relevance raise?,
   nas : Array[BinderAnnot],
-) -> Array[BinderAnnot] {
+) -> Array[BinderAnnot] raise? {
   let mut changed = false
   let res = nas.map(na => {
     let na2 = map_annot_relevance(f, na)
@@ -375,7 +375,7 @@ fn map_annots_relevance(
 ///|
 /// Vars.map_constr_relevance: apply [f] to the relevance annotations at the
 /// head of [c].
-pub fn map_constr_relevance(f : (Relevance) -> Relevance, c : Constr) -> Constr {
+pub fn map_constr_relevance(f : (Relevance) -> Relevance raise?, c : Constr) -> Constr raise? {
   match c {
     Prod(na, x, y) => {
       let na2 = map_annot_relevance(f, na)

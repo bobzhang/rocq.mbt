@@ -508,8 +508,9 @@ pub fn[A] map_with_binders(
 
 ///|
 /// Constr.map
-pub fn map_constr(f : (Constr) -> Constr, c : Constr) -> Constr {
-  map_with_binders(_ => (), (_, x) => f(x), (), c)
+pub fn map_constr(f : (Constr) -> Constr raise?, c : Constr) -> Constr raise? {
+  let g : (Unit) -> Unit raise? = _ => ()
+  map_with_binders(g, (_, x) => f(x), (), c)
 }
 
 ///|
@@ -598,25 +599,31 @@ pub fn[L, A] fold_with_binders(
 
 ///|
 /// Constr.fold
-pub fn[A] fold_constr(f : (A, Constr) -> A, acc : A, c : Constr) -> A {
-  fold_with_binders(_ => (), (_, acc, x) => f(acc, x), (), acc, c)
+pub fn[A] fold_constr(
+  f : (A, Constr) -> A raise?,
+  acc : A,
+  c : Constr,
+) -> A raise? {
+  let g : (Unit) -> Unit raise? = _ => ()
+  fold_with_binders(g, (_, acc, x) => f(acc, x), (), acc, c)
 }
 
 ///|
 /// Constr.iter_with_binders
 pub fn[L] iter_with_binders(
-  g : (L) -> L,
-  f : (L, Constr) -> Unit,
+  g : (L) -> L raise?,
+  f : (L, Constr) -> Unit raise?,
   l : L,
   c : Constr,
-) -> Unit {
+) -> Unit raise? {
   fold_with_binders(g, (l, _, x) => f(l, x), l, (), c)
 }
 
 ///|
 /// Constr.iter
-pub fn iter_constr(f : (Constr) -> Unit, c : Constr) -> Unit {
-  iter_with_binders(_ => (), (_, x) => f(x), (), c)
+pub fn iter_constr(f : (Constr) -> Unit raise?, c : Constr) -> Unit raise? {
+  let g : (Unit) -> Unit raise? = _ => ()
+  iter_with_binders(g, (_, x) => f(x), (), c)
 }
 
 ///|

@@ -9,7 +9,11 @@
 // - [Evarutil.next_ident_away] (a private helper) is
 //   [evarutil_next_ident_away].
 // - The OCaml type [clear_dependency_error] is [ClearDependencyErrorKind];
-//   the exception [ClearDependencyError] keeps its name.
+//   the exception [ClearDependencyError] keeps its name. The clearing
+//   functions ([check_and_clear_in_constr], [clear_hyps_in_evi], ...) are
+//   declared with a plain [raise]: besides [ClearDependencyError], the
+//   errors of [vars_of_global] (exporting the private constants of the
+//   side effects) propagate, as in OCaml.
 // - [Evarutil.whd_evar] / [nf_evar] are the [EConstr] ones already defined
 //   by the package.
 
@@ -175,8 +179,10 @@ pub fn has_undefined_evars(evd : EvarMap, t : @kernel.Constr) -> Bool {
     let (h, knd) = expand_kind(evd, h, t)
     match knd {
       Evar(_) => raise NotInstantiatedEvar
-      _ =>
-        expand_iter_with_binders(evd, (_ : Unit) => (), (_, h, c) => f(h, c), (), h, knd)
+      _ => {
+        let g : (Unit) -> Unit raise NotInstantiatedEvar = _ => ()
+        expand_iter_with_binders(evd, g, (_, h, c) => f(h, c), (), h, knd)
+      }
     }
   }
 
@@ -194,7 +200,7 @@ pub fn has_undefined_evars_or_metas(evd : EvarMap, t : @kernel.Constr) -> Bool {
   fn has_ev(t : @kernel.Constr) -> Unit raise NotInstantiatedEvar {
     match kind(evd, t) {
       Evar(_) | Meta(_) => raise NotInstantiatedEvar
-      _ => iter_raise(evd, has_ev, t)
+      _ => iter_e(evd, has_ev, t)
     }
   }
 
@@ -937,17 +943,14 @@ pub fn vars_of_global(
   env : @kernel.Env,
   sigma : EvarMap,
   gr : @kernel.GlobRef,
-) -> @sorted_set.SortedSet[String] {
+) -> @sorted_set.SortedSet[String] raise {
   match gr {
     ConstRef(_) => {
       let eff = sigma.eval_side_effects()
       if @kernel.is_empty_private_constants(seff_private(eff)) {
         env.vars_of_global(gr)
       } else {
-        // TODO(raise?): propagate once the traversals accept raising callbacks
-        let senv = get_senv_side_effects(eff) catch {
-          _ => abort("vars_of_global: exporting private constants failed")
-        }
+        let senv = get_senv_side_effects(eff)
         @kernel.env_of_safe_env(senv).vars_of_global(gr)
       }
     }
@@ -976,7 +979,7 @@ fn decl_vars(
   env : @kernel.Env,
   sigma : EvarMap,
   decl : @kernel.NamedDecl,
-) -> @sorted_set.SortedSet[String] {
+) -> @sorted_set.SortedSet[String] raise {
   let id = decl.id()
   match cache.cache.get(id) {
     Some((decl2, vars)) if physical_equal(decl2, decl) => vars
@@ -985,7 +988,7 @@ fn decl_vars(
       fn vars(
         acc : @sorted_set.SortedSet[String],
         c : @kernel.Constr,
-      ) -> @sorted_set.SortedSet[String] {
+      ) -> @sorted_set.SortedSet[String] raise {
         match dest_ref_opt(sigma, c) {
           Some((gr, _)) => vars_of_global(env, sigma, gr).union(acc)
           None => {
@@ -1017,7 +1020,7 @@ fn check_decl_vars(
   sigma : EvarMap,
   ids : @sorted_map.SortedMap[String, String],
   decl : @kernel.NamedDecl,
-) -> Unit raise Depends {
+) -> Unit raise {
   let vars = decl_vars(cache, env, sigma, decl)
   for id, _ in ids {
     if vars.contains(id) {
@@ -1038,7 +1041,7 @@ fn check_and_clear_in_constr_main(
   ids : @sorted_set.SortedSet[String],
   global : Bool,
   c : @kernel.Constr,
-) -> @kernel.Constr raise ClearDependencyError {
+) -> @kernel.Constr raise {
   match kind(evdref.val, c) {
     Var(id2) =>
       if ids.contains(id2) {
@@ -1103,6 +1106,7 @@ fn check_and_clear_in_constr_main(
             ri = ri.insert(h.id(), id)
             filter[i] = false
           }
+          e => raise e
         }
       }
       if ri.is_empty() {
@@ -1135,6 +1139,7 @@ fn check_and_clear_in_constr_main(
               err,
               where_,
             )
+          e => raise e
         }
         let origfilter = evar_filter(evi)
         let filter = origfilter.apply_subfilter(filter)
@@ -1148,7 +1153,7 @@ fn check_and_clear_in_constr_main(
       }
     }
     _ =>
-      map_raise(
+      map_e(
         evdref.val,
         c => check_and_clear_in_constr_main(
           cache, env, evdref, err, ids, global, c,
@@ -1156,45 +1161,6 @@ fn check_and_clear_in_constr_main(
         c,
       )
   }
-}
-
-///|
-/// [Environ.remove_hyps] with a raising check.
-fn remove_hyps_raise(
-  ids : @sorted_set.SortedSet[String],
-  check_context : (@kernel.VarStatus, @kernel.NamedDecl) -> (
-    @kernel.VarStatus,
-    @kernel.NamedDecl,
-  ) raise ClearDependencyError,
-  ctxt : @kernel.NamedContextVal,
-) -> @kernel.NamedContextVal raise ClearDependencyError {
-  fn go(
-    ids : @sorted_set.SortedSet[String],
-    ctxt : @kernel.NamedContextVal,
-  ) -> (@kernel.NamedContextVal, Bool) raise ClearDependencyError {
-    if ids.is_empty() {
-      return (ctxt, false)
-    }
-    match ctxt.destruct() {
-      None => (@kernel.empty_named_context_val, false)
-      Some((status, d, rctxt)) => {
-        let id0 = d.id()
-        let removed = ids.contains(id0)
-        let ids = if removed { ids.remove(id0) } else { ids }
-        let (ans, seen) = go(ids, rctxt)
-        if removed {
-          (ans, true)
-        } else if !seen {
-          (ctxt, false)
-        } else {
-          let (status2, d2) = check_context(status, d)
-          (ans.push(status2, d2), true)
-        }
-      }
-    }
-  }
-
-  go(ids, ctxt).0
 }
 
 ///|
@@ -1207,7 +1173,7 @@ fn clear_hyps_in_evi_main(
   hyps : @kernel.NamedContextVal,
   terms : Array[@kernel.Constr],
   ids : @sorted_set.SortedSet[String],
-) -> (EvarMap, @kernel.NamedContextVal, Array[@kernel.Constr]) raise ClearDependencyError {
+) -> (EvarMap, @kernel.NamedContextVal, Array[@kernel.Constr]) raise {
   let evdref = Ref(sigma)
   let cache = make_clear_cache()
   let global = ids.iter().any(id => is_section_variable_env(env, id))
@@ -1230,16 +1196,9 @@ fn clear_hyps_in_evi_main(
     let f = (c : @kernel.Constr) => check_and_clear_in_constr_main(
       cache, env, evdref, err, ids, global, c,
     )
-    let decl2 : @kernel.NamedDecl = match decl {
-      NLocalAssum(id, r, t) => NLocalAssum(id, r, f(t))
-      NLocalDef(id, r, b, t) => {
-        let b2 = f(b)
-        NLocalDef(id, r, b2, f(t))
-      }
-    }
-    (status, decl2)
+    (status, decl.map(f))
   }
-  let nhyps = remove_hyps_raise(ids, check_context, hyps)
+  let nhyps = @kernel.remove_hyps(ids, check_context, hyps)
   (evdref.val, nhyps, terms2)
 }
 
@@ -1252,7 +1211,7 @@ pub fn check_and_clear_in_constr(
   err : ClearDependencyErrorKind,
   ids : @sorted_set.SortedSet[String],
   c : @kernel.Constr,
-) -> EvarMap raise ClearDependencyError {
+) -> EvarMap raise {
   let cache = match cache {
     None => make_clear_cache()
     Some(cache) => cache
@@ -1272,7 +1231,7 @@ pub fn clear_hyps_in_evi(
   hyps : @kernel.NamedContextVal,
   concl : @kernel.Constr,
   ids : @sorted_set.SortedSet[String],
-) -> (EvarMap, @kernel.NamedContextVal, @kernel.Constr) raise ClearDependencyError {
+) -> (EvarMap, @kernel.NamedContextVal, @kernel.Constr) raise {
   let (sigma, nhyps, terms) = clear_hyps_in_evi_main(
     env,
     sigma,
@@ -1292,7 +1251,7 @@ pub fn clear_hyps2_in_evi(
   t : @kernel.Constr,
   concl : @kernel.Constr,
   ids : @sorted_set.SortedSet[String],
-) -> (EvarMap, @kernel.NamedContextVal, @kernel.Constr, @kernel.Constr) raise ClearDependencyError {
+) -> (EvarMap, @kernel.NamedContextVal, @kernel.Constr, @kernel.Constr) raise {
   let (sigma, nhyps, terms) = clear_hyps_in_evi_main(
     env,
     sigma,
@@ -1487,7 +1446,7 @@ pub fn occur_evar_upto(sigma : EvarMap, n : Int, c : @kernel.Constr) -> Bool {
   fn occur_rec(c : @kernel.Constr) -> Unit raise TermopsOccur {
     match kind(sigma, c) {
       Evar(evk, _) => if evk == n { raise TermopsOccur }
-      _ => iter_raise(sigma, occur_rec, c)
+      _ => iter_e(sigma, occur_rec, c)
     }
   }
 

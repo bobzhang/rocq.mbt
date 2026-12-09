@@ -187,9 +187,9 @@ pub fn Instance::levels(
 /// UVars.Instance.subst_fn
 pub fn Instance::subst_fn(
   self : Instance,
-  fq : (QVar) -> Quality,
-  fl : (Level) -> Level,
-) -> Instance {
+  fq : (QVar) -> Quality raise?,
+  fl : (Level) -> Level raise?,
+) -> Instance raise? {
   let mut changed = false
   let quals = self.quals.map(q => {
     let q2 = q.subst(fq)

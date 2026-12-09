@@ -144,7 +144,7 @@ pub fn[A] Range::length(self : Range[A]) -> Int32 {
 }
 
 ///|
-fn[A, B] tree_map(f : (A) -> B, t : RangeTree[A]) -> RangeTree[B] {
+fn[A, B] tree_map(f : (A) -> B raise?, t : RangeTree[A]) -> RangeTree[B] raise? {
   match t {
     Leaf(x) => Leaf(f(x))
     Node(x, t1, t2) => {
@@ -155,7 +155,7 @@ fn[A, B] tree_map(f : (A) -> B, t : RangeTree[A]) -> RangeTree[B] {
 }
 
 ///|
-fn[A, B] repr_map(f : (A) -> B, l : RangeRepr[A]) -> RangeRepr[B] {
+fn[A, B] repr_map(f : (A) -> B raise?, l : RangeRepr[A]) -> RangeRepr[B] raise? {
   match l {
     RNil => RNil
     RCons(h, t, l) => {
@@ -166,12 +166,12 @@ fn[A, B] repr_map(f : (A) -> B, l : RangeRepr[A]) -> RangeRepr[B] {
 }
 
 ///|
-pub fn[A, B] Range::map(self : Range[A], f : (A) -> B) -> Range[B] {
+pub fn[A, B] Range::map(self : Range[A], f : (A) -> B raise?) -> Range[B] raise? {
   { repr: repr_map(f, self.repr), }
 }
 
 ///|
-fn[A, B] tree_fold_left(f : (B, A) -> B, acc : B, t : RangeTree[A]) -> B {
+fn[A, B] tree_fold_left(f : (B, A) -> B raise?, acc : B, t : RangeTree[A]) -> B raise? {
   match t {
     Leaf(x) => f(acc, x)
     Node(x, t1, t2) => tree_fold_left(f, tree_fold_left(f, f(acc, x), t1), t2)
@@ -180,7 +180,7 @@ fn[A, B] tree_fold_left(f : (B, A) -> B, acc : B, t : RangeTree[A]) -> B {
 
 ///|
 /// Left-to-right fold (index 0 first).
-pub fn[A, B] Range::fold_left(self : Range[A], f : (B, A) -> B, init : B) -> B {
+pub fn[A, B] Range::fold_left(self : Range[A], f : (B, A) -> B raise?, init : B) -> B raise? {
   for acc = init, l = self.repr {
     match l {
       RNil => break acc
@@ -190,7 +190,7 @@ pub fn[A, B] Range::fold_left(self : Range[A], f : (B, A) -> B, init : B) -> B {
 }
 
 ///|
-fn[A, B] tree_fold_right(f : (A, B) -> B, t : RangeTree[A], acc : B) -> B {
+fn[A, B] tree_fold_right(f : (A, B) -> B raise?, t : RangeTree[A], acc : B) -> B raise? {
   match t {
     Leaf(x) => f(x, acc)
     Node(x, t1, t2) => f(x, tree_fold_right(f, t1, tree_fold_right(f, t2, acc)))
@@ -198,7 +198,7 @@ fn[A, B] tree_fold_right(f : (A, B) -> B, t : RangeTree[A], acc : B) -> B {
 }
 
 ///|
-fn[A, B] repr_fold_right(f : (A, B) -> B, l : RangeRepr[A], acc : B) -> B {
+fn[A, B] repr_fold_right(f : (A, B) -> B raise?, l : RangeRepr[A], acc : B) -> B raise? {
   match l {
     RNil => acc
     RCons(_, t, l) => tree_fold_right(f, t, repr_fold_right(f, l, acc))
@@ -207,7 +207,7 @@ fn[A, B] repr_fold_right(f : (A, B) -> B, l : RangeRepr[A], acc : B) -> B {
 
 ///|
 /// Right-to-left fold (last index first).
-pub fn[A, B] Range::fold_right(self : Range[A], f : (A, B) -> B, init : B) -> B {
+pub fn[A, B] Range::fold_right(self : Range[A], f : (A, B) -> B raise?, init : B) -> B raise? {
   repr_fold_right(f, self.repr, init)
 }
 

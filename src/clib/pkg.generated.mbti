@@ -156,10 +156,10 @@ pub fn[A] IStream::concat(Self[Self[A]]) -> Self[A]
 pub fn[A, B] IStream::concat_map(Self[A], (A) -> Self[B]) -> Self[B]
 pub fn[A] IStream::cons(A, Self[A]) -> Self[A]
 pub fn[A] IStream::empty() -> Self[A]
-pub fn[A, B] IStream::fold(Self[B], (A, B) -> A, A) -> A
+pub fn[A, B] IStream::fold(Self[B], (A, B) -> A raise?, A) -> A raise?
 pub fn[A] IStream::force(Self[A]) -> Self[A]
 pub fn[A] IStream::is_empty(Self[A]) -> Bool
-pub fn[A] IStream::iter(Self[A], (A) -> Unit) -> Unit
+pub fn[A] IStream::iter(Self[A], (A) -> Unit raise?) -> Unit raise?
 pub fn[A, B] IStream::map(Self[A], (A) -> B) -> Self[B]
 pub fn[A, B] IStream::map_filter(Self[A], (A) -> B?) -> Self[B]
 pub fn[A] IStream::of_array(ArrayView[A]) -> Self[A]
@@ -177,13 +177,13 @@ pub struct Range[A] {
 }
 pub fn[A] Range::cons(A, Self[A]) -> Self[A]
 pub fn[A] Range::empty() -> Self[A]
-pub fn[A, B] Range::fold_left(Self[A], (B, A) -> B, B) -> B
-pub fn[A, B] Range::fold_right(Self[A], (A, B) -> B, B) -> B
+pub fn[A, B] Range::fold_left(Self[A], (B, A) -> B raise?, B) -> B raise?
+pub fn[A, B] Range::fold_right(Self[A], (A, B) -> B raise?, B) -> B raise?
 pub fn[A] Range::get(Self[A], Int32) -> A
 pub fn[A] Range::hd(Self[A]) -> A
 pub fn[A] Range::is_empty(Self[A]) -> Bool
 pub fn[A] Range::length(Self[A]) -> Int32
-pub fn[A, B] Range::map(Self[A], (A) -> B) -> Self[B]
+pub fn[A, B] Range::map(Self[A], (A) -> B raise?) -> Self[B] raise?
 pub fn[A] Range::set(Self[A], Int32, A) -> Self[A]
 pub fn[A] Range::skipn(Self[A], Int32) -> Self[A]
 pub fn[A] Range::tl(Self[A]) -> Self[A]
@@ -200,7 +200,7 @@ pub fn[A] SList::cons_opt(A?, Self[A]) -> Self[A]
 pub fn[A] SList::default(Self[A]) -> Self[A]
 pub fn[A] SList::defaultn(Int32, Self[A]) -> Self[A]
 pub fn[A] SList::empty() -> Self[A]
-pub fn[A] SList::equal(Self[A], Self[A], (A, A) -> Bool) -> Bool
+pub fn[A] SList::equal(Self[A], Self[A], (A, A) -> Bool raise?) -> Bool raise?
 pub fn[A] SList::is_default(Self[A]) -> Bool
 pub fn[A] SList::is_empty(Self[A]) -> Bool
 pub fn[A] SList::length(Self[A]) -> Int32
@@ -257,9 +257,9 @@ pub(all) enum Union[A, B] {
   Inl(A)
   Inr(B)
 }
-pub fn[A, B] Union::equal_with(Self[A, B], Self[A, B], (A, A) -> Bool, (B, B) -> Bool) -> Bool
-pub fn[A, B, C] Union::fold_left(Self[A, B], (C, A) -> C, (C, B) -> C, C) -> C
-pub fn[A, B, C, D] Union::map(Self[A, B], (A) -> C, (B) -> D) -> Self[C, D]
+pub fn[A, B] Union::equal_with(Self[A, B], Self[A, B], (A, A) -> Bool raise?, (B, B) -> Bool raise?) -> Bool raise?
+pub fn[A, B, C] Union::fold_left(Self[A, B], (C, A) -> C raise?, (C, B) -> C raise?, C) -> C raise?
+pub fn[A, B, C, D] Union::map(Self[A, B], (A) -> C raise?, (B) -> D raise?) -> Self[C, D] raise?
 
 pub struct UnionFind[A] {
   // private fields

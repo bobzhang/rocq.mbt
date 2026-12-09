@@ -19,9 +19,9 @@ pub(all) enum Until[A] {
 ///|
 pub fn[A, B, C, D] Union::map(
   self : Union[A, B],
-  f : (A) -> C,
-  g : (B) -> D,
-) -> Union[C, D] {
+  f : (A) -> C raise?,
+  g : (B) -> D raise?,
+) -> Union[C, D] raise? {
   match self {
     Inl(a) => Inl(f(a))
     Inr(b) => Inr(g(b))
@@ -33,9 +33,9 @@ pub fn[A, B, C, D] Union::map(
 pub fn[A, B] Union::equal_with(
   x : Union[A, B],
   y : Union[A, B],
-  f : (A, A) -> Bool,
-  g : (B, B) -> Bool,
-) -> Bool {
+  f : (A, A) -> Bool raise?,
+  g : (B, B) -> Bool raise?,
+) -> Bool raise? {
   match (x, y) {
     (Inl(x), Inl(y)) => f(x, y)
     (Inr(x), Inr(y)) => g(x, y)
@@ -46,10 +46,10 @@ pub fn[A, B] Union::equal_with(
 ///|
 pub fn[A, B, C] Union::fold_left(
   self : Union[A, B],
-  f : (C, A) -> C,
-  g : (C, B) -> C,
+  f : (C, A) -> C raise?,
+  g : (C, B) -> C raise?,
   a : C,
-) -> C {
+) -> C raise? {
   match self {
     Inl(y) => f(a, y)
     Inr(y) => g(a, y)

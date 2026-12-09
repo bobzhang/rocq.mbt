@@ -164,7 +164,7 @@ pub fn[A] Rtree::is_node(self : Rtree[A]) -> Bool {
 }
 
 ///|
-pub fn[A, B] Rtree::map(self : Rtree[A], f : (A) -> B) -> Rtree[B] {
+pub fn[A, B] Rtree::map(self : Rtree[A], f : (A) -> B raise?) -> Rtree[B] raise? {
   match self {
     RVar(i, j) => RVar(i, j)
     RNode(a, sons) => RNode(f(a), sons.map(v => v.map(t => t.map(f))))

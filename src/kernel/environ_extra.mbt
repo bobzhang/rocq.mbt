@@ -72,12 +72,12 @@ pub fn val_of_named_context(
 /// Environ.map_named_val
 pub fn NamedContextVal::map(
   self : NamedContextVal,
-  f : (VarStatus, NamedDecl) -> (VarStatus, NamedDecl),
-) -> NamedContextVal {
-  let decls = self.env_named_ctx.to_array().rev()
+  f : (VarStatus, NamedDecl) -> (VarStatus, NamedDecl) raise?,
+) -> NamedContextVal raise? {
+  // As in OCaml, [f] is applied from the most recent declaration.
   let mapped = []
   let mut changed = false
-  for d in decls {
+  for d in self.env_named_ctx {
     let status0 = self.var_status(d.id())
     let (status, d2) = f(status0, d)
     guard! d2.id() == d.id()
@@ -90,7 +90,7 @@ pub fn NamedContextVal::map(
     return self
   }
   let mut v = empty_named_context_val
-  for x in mapped {
+  for x in mapped.rev() {
     v = v.push(x.0, x.1)
   }
   v
@@ -141,9 +141,9 @@ pub fn Env::push_named_context(
 /// environment holding the declarations below.
 pub fn[A] Env::fold_named_context(
   self : Env,
-  f : (Env, VarStatus, NamedDecl, A) -> A,
+  f : (Env, VarStatus, NamedDecl, A) -> A raise?,
   init~ : A,
-) -> A {
+) -> A raise? {
   let mut acc = init
   let mut sign = empty_named_context_val
   for d in self.env_named_context.env_named_ctx.to_array().rev() {
@@ -158,9 +158,9 @@ pub fn[A] Env::fold_named_context(
 /// Environ.fold_named_context_reverse: from the most recent declaration.
 pub fn[A] Env::fold_named_context_reverse(
   self : Env,
-  f : (A, NamedDecl) -> A,
+  f : (A, NamedDecl) -> A raise?,
   init~ : A,
-) -> A {
+) -> A raise? {
   self.named_context().fold(init~, f)
 }
 
@@ -169,9 +169,9 @@ pub fn[A] Env::fold_named_context_reverse(
 /// environment holding the declarations below.
 pub fn[A] Env::fold_rel_context(
   self : Env,
-  f : (Env, RelDecl, A) -> A,
+  f : (Env, RelDecl, A) -> A raise?,
   init~ : A,
-) -> A {
+) -> A raise? {
   let mut acc = init
   let mut env = self.set_rel_context(empty_rel_context)
   for d in self.rel_context().oldest_first() {
@@ -184,9 +184,9 @@ pub fn[A] Env::fold_rel_context(
 ///|
 pub fn[A] Env::fold_constants(
   self : Env,
-  f : (KerName, ConstantBody, A) -> A,
+  f : (KerName, ConstantBody, A) -> A raise?,
   acc : A,
-) -> A {
+) -> A raise? {
   let mut acc = acc
   for kn, cb in self.env_constants {
     acc = f(kn, cb, acc)
@@ -197,9 +197,9 @@ pub fn[A] Env::fold_constants(
 ///|
 pub fn[A] Env::fold_inductives(
   self : Env,
-  f : (KerName, MutualInductiveBody, A) -> A,
+  f : (KerName, MutualInductiveBody, A) -> A raise?,
   acc : A,
-) -> A {
+) -> A raise? {
   let mut acc = acc
   for kn, mib in self.env_inductives {
     acc = f(kn, mib, acc)
@@ -334,13 +334,13 @@ pub fn apply_to_hyp(
 /// re-checking (with [check_context]) the declarations above them.
 pub fn remove_hyps(
   ids : @sorted_set.SortedSet[String],
-  check_context : (VarStatus, NamedDecl) -> (VarStatus, NamedDecl),
+  check_context : (VarStatus, NamedDecl) -> (VarStatus, NamedDecl) raise?,
   ctxt : NamedContextVal,
-) -> NamedContextVal {
+) -> NamedContextVal raise? {
   fn go(
     ids : @sorted_set.SortedSet[String],
     ctxt : NamedContextVal,
-  ) -> (NamedContextVal, Bool) {
+  ) -> (NamedContextVal, Bool) raise? {
     if ids.is_empty() {
       return (ctxt, false)
     }
@@ -520,16 +520,16 @@ pub fn Env::merge_elim_constraints(
 // ---------------- Judgments ----------------
 
 ///|
-pub fn on_judgment(f : (Constr) -> Constr, j : Judgment) -> Judgment {
+pub fn on_judgment(f : (Constr) -> Constr raise?, j : Judgment) -> Judgment raise? {
   { uj_val: f(j.uj_val), uj_type: f(j.uj_type), }
 }
 
 ///|
-pub fn on_judgment_value(f : (Constr) -> Constr, j : Judgment) -> Judgment {
+pub fn on_judgment_value(f : (Constr) -> Constr raise?, j : Judgment) -> Judgment raise? {
   { ..j, uj_val: f(j.uj_val), }
 }
 
 ///|
-pub fn on_judgment_type(f : (Constr) -> Constr, j : Judgment) -> Judgment {
+pub fn on_judgment_type(f : (Constr) -> Constr raise?, j : Judgment) -> Judgment raise? {
   { ..j, uj_type: f(j.uj_type), }
 }

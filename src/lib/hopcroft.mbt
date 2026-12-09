@@ -71,8 +71,8 @@ pub fn Partition::partition(self : Partition, i : Int32) -> Int32 {
 pub fn Partition::iter(
   self : Partition,
   s : Int32,
-  f : (Int32) -> Unit,
-) -> Unit {
+  f : (Int32) -> Unit raise?,
+) -> Unit raise? {
   for i in self.first[s]..<self.last[s] {
     f(self.elements[i])
   }
@@ -83,9 +83,9 @@ pub fn Partition::iter(
 pub fn[A] Partition::fold(
   self : Partition,
   s : Int32,
-  f : (Int32, A) -> A,
+  f : (Int32, A) -> A raise?,
   init : A,
-) -> A {
+) -> A raise? {
   let mut acc = init
   for i in self.first[s]..<self.last[s] {
     acc = f(self.elements[i], acc)
@@ -95,7 +95,7 @@ pub fn[A] Partition::fold(
 
 ///|
 /// Iterate on all partitions (indices 0 to length - 1).
-pub fn Partition::iter_all(self : Partition, f : (Int32) -> Unit) -> Unit {
+pub fn Partition::iter_all(self : Partition, f : (Int32) -> Unit raise?) -> Unit raise? {
   for i in 0..<=self.partitions {
     f(i)
   }
@@ -106,9 +106,9 @@ pub fn Partition::iter_all(self : Partition, f : (Int32) -> Unit) -> Unit {
 /// visits indices [0, partitions) (i.e. all but the last created partition).
 pub fn[A] Partition::fold_all(
   self : Partition,
-  f : (Int32, A) -> A,
+  f : (Int32, A) -> A raise?,
   init : A,
-) -> A {
+) -> A raise? {
   let mut acc = init
   for i in 0..<self.partitions {
     acc = f(i, acc)

@@ -83,7 +83,7 @@ pub fn Quality::is_impredicative(self : Quality) -> Bool {
 }
 
 ///|
-pub fn Quality::subst(self : Quality, f : (QVar) -> Quality) -> Quality {
+pub fn Quality::subst(self : Quality, f : (QVar) -> Quality raise?) -> Quality raise? {
   match self {
     QConstant(_) | QGlobal(_) => self
     QVar(qv) => f(qv)
@@ -191,9 +191,9 @@ pub fn Sort::levels(self : Sort) -> Array[Level] {
 /// Sorts.subst_fn
 pub fn Sort::subst_fn(
   self : Sort,
-  fq : (QVar) -> Quality,
-  fu : (Universe) -> Universe,
-) -> Sort {
+  fq : (QVar) -> Quality raise?,
+  fu : (Universe) -> Universe raise?,
+) -> Sort raise? {
   match self {
     SProp | Prop | Set => self
     Type(v) => {
@@ -264,8 +264,8 @@ pub fn Sort::relevance(self : Sort) -> Relevance {
 /// Sorts.relevance_subst_fn
 pub fn Relevance::subst_fn(
   self : Relevance,
-  f : (QVar) -> Quality,
-) -> Relevance {
+  f : (QVar) -> Quality raise?,
+) -> Relevance raise? {
   match self {
     Relevant | Irrelevant => self
     RelevanceVar(qv) =>

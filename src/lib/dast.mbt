@@ -67,6 +67,9 @@ pub fn[A] DAst::force(self : DAst[A]) -> DAst[A] {
 }
 
 ///|
+/// Lazy map. Unlike the eager helpers ([with_val], ...), [f] cannot raise:
+/// it is captured in a non-raising thunk (see src/pretyping/glob_ops.mbt
+/// for the eager raising variants).
 pub fn[A, B] DAst::map(self : DAst[A], f : (A) -> B) -> DAst[B] {
   let t = self.v
   { v: DAstThunk::thunk(() => f(t.get())), loc: self.loc, }
@@ -86,11 +89,11 @@ pub fn[A, B] DAst::map_from_loc(f : (Loc?, A) -> B, l : (Loc?, A)) -> DAst[B] {
 }
 
 ///|
-pub fn[A, B] DAst::with_val(self : DAst[A], f : (A) -> B) -> B {
+pub fn[A, B] DAst::with_val(self : DAst[A], f : (A) -> B raise?) -> B raise? {
   f(self.get())
 }
 
 ///|
-pub fn[A, B] DAst::with_loc_val(self : DAst[A], f : (Loc?, A) -> B) -> B {
+pub fn[A, B] DAst::with_loc_val(self : DAst[A], f : (Loc?, A) -> B raise?) -> B raise? {
   f(self.loc, self.get())
 }

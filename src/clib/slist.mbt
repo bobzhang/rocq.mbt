@@ -108,8 +108,8 @@ pub fn[A] SList::length(self : SList[A]) -> Int32 {
 pub fn[A] SList::equal(
   self : SList[A],
   other : SList[A],
-  eq : (A, A) -> Bool,
-) -> Bool {
+  eq : (A, A) -> Bool raise?,
+) -> Bool raise? {
   let a = self.to_array()
   let b = other.to_array()
   if a.length() != b.length() {

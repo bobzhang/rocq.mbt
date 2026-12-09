@@ -157,7 +157,7 @@ pub fn[A] Loc::tag(x : A, loc? : Loc) -> (Loc?, A) {
 
 ///|
 /// Map over a located value ([Loc.map]).
-pub fn[A, B] Loc::map_located(f : (A) -> B, l : (Loc?, A)) -> (Loc?, B) {
+pub fn[A, B] Loc::map_located(f : (A) -> B raise?, l : (Loc?, A)) -> (Loc?, B) raise? {
   (l.0, f(l.1))
 }
 

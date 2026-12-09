@@ -494,9 +494,9 @@ pub fn float64_to_string(Double) -> String
 
 pub fn float64_total_compare(Double, Double) -> Int32
 
-pub fn[A] fold_constr((A, Constr) -> A, A, Constr) -> A
+pub fn[A] fold_constr((A, Constr) -> A raise?, A, Constr) -> A raise?
 
-pub fn[B] fold_inline_body_delta_resolver((KerName, UnivAbstracted[Constr], B) -> B, DeltaResolver, B) -> B
+pub fn[B] fold_inline_body_delta_resolver((KerName, UnivAbstracted[Constr], B) -> B raise?, DeltaResolver, B) -> B raise?
 
 pub fn[L, A] fold_with_binders((L) -> L raise?, (L, A, Constr) -> A raise?, L, A, Constr) -> A raise?
 
@@ -680,9 +680,9 @@ pub fn it_mk_lambda_or_letin(Constr, RelContext) -> Constr
 
 pub fn it_mk_prod_or_letin(Constr, RelContext) -> Constr
 
-pub fn iter_constr((Constr) -> Unit, Constr) -> Unit
+pub fn iter_constr((Constr) -> Unit raise?, Constr) -> Unit raise?
 
-pub fn[L] iter_with_binders((L) -> L, (L, Constr) -> Unit, L, Constr) -> Unit
+pub fn[L] iter_with_binders((L) -> L raise?, (L, Constr) -> Unit raise?, L, Constr) -> Unit raise?
 
 pub fn join(Substitution, Substitution) -> Substitution
 
@@ -742,9 +742,9 @@ pub fn make_universe_inconsistency(ConstraintKind, Sort, Sort, UnivExplanation?)
 
 pub fn[A] map_branches_with_binders((A) -> A raise?, (A, Constr) -> Constr raise?, A, Array[CaseBranch]) -> Array[CaseBranch] raise?
 
-pub fn map_constr((Constr) -> Constr, Constr) -> Constr
+pub fn map_constr((Constr) -> Constr raise?, Constr) -> Constr raise?
 
-pub fn map_constr_relevance((Relevance) -> Relevance, Constr) -> Constr
+pub fn map_constr_relevance((Relevance) -> Relevance raise?, Constr) -> Constr raise?
 
 pub fn map_mbid(MBId, ModPath, DeltaResolver) -> Substitution
 
@@ -850,11 +850,11 @@ pub fn norm_val(ClosInfos, ClosTab, FConstr) -> Constr
 
 pub fn of_body_delta_resolver(DeltaResolver) -> DeltaResolver
 
-pub fn on_judgment((Constr) -> Constr, Judgment) -> Judgment
+pub fn on_judgment((Constr) -> Constr raise?, Judgment) -> Judgment raise?
 
-pub fn on_judgment_type((Constr) -> Constr, Judgment) -> Judgment
+pub fn on_judgment_type((Constr) -> Constr raise?, Judgment) -> Judgment raise?
 
-pub fn on_judgment_value((Constr) -> Constr, Judgment) -> Judgment
+pub fn on_judgment_value((Constr) -> Constr raise?, Judgment) -> Judgment raise?
 
 pub fn opaque_handle_of_constant(KerName, SafeEnvironment) -> Int32?
 
@@ -982,7 +982,7 @@ pub fn relevance_of_var(Env, String) -> Relevance
 
 pub fn reloc_rel(Int32, Lift) -> Int32
 
-pub fn remove_hyps(@sorted_set.SortedSet[String], (VarStatus, NamedDecl) -> (VarStatus, NamedDecl), NamedContextVal) -> NamedContextVal
+pub fn remove_hyps(@sorted_set.SortedSet[String], (VarStatus, NamedDecl) -> (VarStatus, NamedDecl) raise?, NamedContextVal) -> NamedContextVal raise?
 
 pub fn replace_module_body(Array[(String, StructureFieldBody)], DeltaResolver, GenericModuleBody) -> GenericModuleBody
 
@@ -1894,7 +1894,7 @@ pub fn DeltaResolver::empty(ModPath) -> Self
 pub fn DeltaResolver::find_inl_opt(Self, KerName) -> UnivAbstracted[Constr]?
 pub fn DeltaResolver::find_kn_opt(Self, KerName) -> KerName?
 pub fn DeltaResolver::find_mp_opt(Self, ModPath) -> MpHint?
-pub fn[A] DeltaResolver::fold(Self, (ModPath, MpHint, A) -> A, (KerName, KerName, A) -> A, (KerName, UnivAbstracted[Constr], A) -> A, A) -> A
+pub fn[A] DeltaResolver::fold(Self, (ModPath, MpHint, A) -> A raise?, (KerName, KerName, A) -> A raise?, (KerName, UnivAbstracted[Constr], A) -> A raise?, A) -> A raise?
 pub fn DeltaResolver::forget_inline(Self) -> Self
 pub fn DeltaResolver::join(Self, Self) -> Self
 pub fn DeltaResolver::reroot(Self, ModPath) -> Self
@@ -1983,11 +1983,11 @@ pub fn Env::eta_expand(Self, evars? : EvarHandler, Constr, Constr) -> Constr
 pub fn Env::evaluable_constant(Self, KerName) -> Bool
 pub fn Env::evaluable_named(Self, String) -> Bool
 pub fn Env::evaluable_rel(Self, Int32) -> Bool
-pub fn[A] Env::fold_constants(Self, (KerName, ConstantBody, A) -> A, A) -> A
-pub fn[A] Env::fold_inductives(Self, (KerName, MutualInductiveBody, A) -> A, A) -> A
-pub fn[A] Env::fold_named_context(Self, (Self, VarStatus, NamedDecl, A) -> A, init~ : A) -> A
-pub fn[A] Env::fold_named_context_reverse(Self, (A, NamedDecl) -> A, init~ : A) -> A
-pub fn[A] Env::fold_rel_context(Self, (Self, RelDecl, A) -> A, init~ : A) -> A
+pub fn[A] Env::fold_constants(Self, (KerName, ConstantBody, A) -> A raise?, A) -> A raise?
+pub fn[A] Env::fold_inductives(Self, (KerName, MutualInductiveBody, A) -> A raise?, A) -> A raise?
+pub fn[A] Env::fold_named_context(Self, (Self, VarStatus, NamedDecl, A) -> A raise?, init~ : A) -> A raise?
+pub fn[A] Env::fold_named_context_reverse(Self, (A, NamedDecl) -> A raise?, init~ : A) -> A raise?
+pub fn[A] Env::fold_rel_context(Self, (Self, RelDecl, A) -> A raise?, init~ : A) -> A raise?
 pub fn Env::get_primitive(Self, KerName) -> CPrimitive?
 pub fn Env::get_projection(Self, Inductive, proj_arg~ : Int32) -> (ProjRepr, Relevance)
 pub fn Env::get_projections(Self, Inductive) -> Array[(ProjRepr, Relevance)]?
@@ -2351,7 +2351,7 @@ pub fn Instance::hcons(Self) -> (Int32, Self)
 pub fn Instance::is_empty(Self) -> Bool
 pub fn Instance::length(Self) -> (Int32, Int32)
 pub fn Instance::levels(Self) -> (@sorted_set.SortedSet[Quality], @sorted_set.SortedSet[Level])
-pub fn Instance::subst_fn(Self, (QVar) -> Quality, (Level) -> Level) -> Self
+pub fn Instance::subst_fn(Self, (QVar) -> Quality raise?, (Level) -> Level raise?) -> Self raise?
 pub fn Instance::to_string(Self) -> String
 
 #derive(Eq, @debug.Debug)
@@ -2569,7 +2569,7 @@ pub(all) struct NamedContextVal {
 pub fn NamedContextVal::destruct(Self) -> (VarStatus, NamedDecl, Self)?
 pub fn NamedContextVal::ids(Self) -> @sorted_set.SortedSet[String]
 pub fn NamedContextVal::length(Self) -> Int32
-pub fn NamedContextVal::map(Self, (VarStatus, NamedDecl) -> (VarStatus, NamedDecl)) -> Self
+pub fn NamedContextVal::map(Self, (VarStatus, NamedDecl) -> (VarStatus, NamedDecl) raise?) -> Self raise?
 pub fn NamedContextVal::named_context_with_status(Self) -> @list.List[(VarStatus, NamedDecl)]
 pub fn NamedContextVal::push(Self, VarStatus, NamedDecl) -> Self
 pub fn NamedContextVal::var_status(Self, String) -> VarStatus
@@ -2582,7 +2582,7 @@ pub(all) enum NamedDecl {
 pub fn NamedDecl::get_type(Self) -> Constr
 pub fn NamedDecl::get_value(Self) -> Constr?
 pub fn NamedDecl::id(Self) -> String
-pub fn NamedDecl::map(Self, (Constr) -> Constr) -> Self
+pub fn NamedDecl::map(Self, (Constr) -> Constr raise?) -> Self raise?
 pub fn NamedDecl::relevance(Self) -> Relevance
 pub fn NamedDecl::to_rel_decl(Self) -> RelDecl
 
@@ -2750,13 +2750,13 @@ pub struct Parray[A] {
 }
 pub fn[A] Parray::copy(Self[A]) -> Self[A]
 pub fn[A] Parray::default(Self[A]) -> A
-pub fn[A, B] Parray::fold_left(Self[A], (B, A) -> B, B) -> B
+pub fn[A, B] Parray::fold_left(Self[A], (B, A) -> B raise?, B) -> B raise?
 pub fn[A] Parray::get(Self[A], Int64) -> A
-pub fn[A] Parray::init(Int64, (Int32) -> A, A) -> Self[A]
+pub fn[A] Parray::init(Int64, (Int32) -> A raise?, A) -> Self[A] raise?
 pub fn[A] Parray::length(Self[A]) -> Int64
 pub fn[A] Parray::length_int(Self[A]) -> Int32
 pub fn[A] Parray::make(Int64, A) -> Self[A]
-pub fn[A, B] Parray::map(Self[A], (A) -> B) -> Self[B]
+pub fn[A, B] Parray::map(Self[A], (A) -> B raise?) -> Self[B] raise?
 pub fn[A] Parray::of_array(Array[A], A) -> Self[A]
 pub fn[A] Parray::set(Self[A], Int64, A) -> Self[A]
 pub fn[A] Parray::to_array(Self[A]) -> (Array[A], A)
@@ -2920,7 +2920,7 @@ pub fn Quality::is_impredicative(Self) -> Bool
 pub fn Quality::is_qconst(Self) -> Bool
 pub fn Quality::is_qglobal(Self) -> Bool
 pub fn Quality::raw_pr(Self) -> @lib.Pp
-pub fn Quality::subst(Self, (QVar) -> Self) -> Self
+pub fn Quality::subst(Self, (QVar) -> Self raise?) -> Self raise?
 pub fn Quality::to_string(Self) -> String
 
 #derive(Eq, @debug.Debug)
@@ -3028,7 +3028,7 @@ pub fn RelDecl::annot(Self) -> BinderAnnot
 pub fn RelDecl::get_type(Self) -> Constr
 pub fn RelDecl::get_value(Self) -> Constr?
 pub fn RelDecl::is_local_assum(Self) -> Bool
-pub fn RelDecl::map(Self, (Constr) -> Constr) -> Self
+pub fn RelDecl::map(Self, (Constr) -> Constr raise?) -> Self raise?
 pub fn RelDecl::name(Self) -> Name
 pub fn RelDecl::relevance(Self) -> Relevance
 
@@ -3040,7 +3040,7 @@ pub(all) enum Relevance {
 }
 pub fn Relevance::hash(Self) -> Int32
 pub fn Relevance::is_relevant(Self) -> Bool
-pub fn Relevance::subst_fn(Self, (QVar) -> Quality) -> Self
+pub fn Relevance::subst_fn(Self, (QVar) -> Quality raise?) -> Self raise?
 
 #derive(Eq, @debug.Debug)
 pub(all) enum RetroAction {
@@ -3083,7 +3083,7 @@ pub fn[A] Rtree::inter((A, A) -> Bool, (A, A) -> A?, A, Self[A], Self[A]) -> Sel
 pub fn[A] Rtree::is_infinite((A, A) -> Bool, Self[A]) -> Bool
 pub fn[A] Rtree::is_node(Self[A]) -> Bool
 pub fn[A] Rtree::lift(Self[A], Int32) -> Self[A]
-pub fn[A, B] Rtree::map(Self[A], (A) -> B) -> Self[B]
+pub fn[A, B] Rtree::map(Self[A], (A) -> B raise?) -> Self[B] raise?
 pub fn[A] Rtree::mk_node(A, Array[Array[Self[A]]]) -> Self[A]
 pub fn[A] Rtree::mk_rec(Array[Self[A]]) -> Array[Self[A]] raise RtreeError
 pub fn[A] Rtree::mk_rec_calls(Int32) -> Array[Self[A]]
@@ -3115,7 +3115,7 @@ pub fn[A] Section::depth(Self[A]) -> Int32
 pub fn[A] Section::has_poly_univs(Self[A]) -> Bool
 pub fn[A] Section::is_in_section(Self[A], GlobRef) -> Bool
 pub fn[A] Section::is_polymorphic_univ(Self[A], Level) -> Bool
-pub fn[A] Section::map_custom(Self[A], (A) -> A) -> Self[A]
+pub fn[A] Section::map_custom(Self[A], (A) -> A raise?) -> Self[A] raise?
 pub fn[A] Section::push_global(Self[A], Env, poly~ : Bool, SectionEntry) -> Self[A] raise @lib.UserError
 pub fn[A] Section::push_level_constraints(Self[A], ContextSet) -> Self[A] raise @lib.UserError
 pub fn[A] Section::push_local(Self[A], NamedDecl) -> Self[A]
@@ -3195,7 +3195,7 @@ pub fn Sort::make(Quality, Universe) -> Self
 pub fn Sort::of_univ(Universe) -> Self
 pub fn Sort::quality(Self) -> Quality
 pub fn Sort::relevance(Self) -> Relevance
-pub fn Sort::subst_fn(Self, (QVar) -> Quality, (Universe) -> Universe) -> Self
+pub fn Sort::subst_fn(Self, (QVar) -> Quality raise?, (Universe) -> Universe raise?) -> Self raise?
 pub fn Sort::super_(Self) -> Self
 pub fn Sort::to_string(Self) -> String
 pub fn Sort::univ(Self) -> Universe
@@ -3494,7 +3494,7 @@ pub(all) struct UnivAbstracted[A] {
   univ_abstracted_value : A
   univ_abstracted_binder : AbstractContext
 }
-pub fn[A, B] UnivAbstracted::map(Self[A], (A) -> B) -> Self[B]
+pub fn[A, B] UnivAbstracted::map(Self[A], (A) -> B raise?) -> Self[B] raise?
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) struct UnivConstraint {
@@ -3524,7 +3524,7 @@ pub fn Universe::level(Self) -> Level?
 pub fn Universe::levels(Self) -> Array[Level]
 pub fn Universe::make(Level) -> Self
 pub fn Universe::maken(Level, Int32) -> Self
-pub fn Universe::map_levels(Self, (Level) -> Level) -> Self
+pub fn Universe::map_levels(Self, (Level) -> Level raise?) -> Self raise?
 pub fn Universe::of_exprs(Array[(Level, Int32)]) -> Self
 pub fn Universe::raw_pr(Self) -> @lib.Pp
 pub fn Universe::repr(Self) -> Array[(Level, Int32)]

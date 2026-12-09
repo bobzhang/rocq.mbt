@@ -1,11 +1,16 @@
 // Port of pretyping/glob_ops.ml: operations on untyped intermediate terms.
 //
 // Deviations:
-// * [DAst.map] is lazy in src/lib (and cannot raise), while OCaml's is
-//   eager on forced nodes. The maps below take functions that may raise
-//   ([raise?]) and are therefore evaluated eagerly ([dast_map_eager]); on
-//   delayed nodes (which only come from printing paths) this forces the
-//   node earlier than OCaml would.
+// * [DAst.map] / [DAst.map_with_loc]: OCaml's are eager on [Value] nodes
+//   and lazy on [Thunk] nodes (an exception of [f] then surfaces when the
+//   thunk is forced). In src/lib a delayed node is a non-raising closure
+//   [() -> A]: a [raise?] callback cannot be captured in it (it would make
+//   [DAst::get] raising everywhere), so [@lib.DAst::map] keeps a
+//   non-raising [f]. The maps below take functions that may raise, as in
+//   OCaml, and use [dast_map_eager] / [dast_map_with_loc_eager] instead:
+//   identical to OCaml on forced nodes; on a delayed node (only built by
+//   printing paths) the node is forced and [f] applied when mapping, so an
+//   error is raised by the map rather than by a later [DAst.get].
 // * [Not_found] (raised by [cases_pattern_of_glob_constr],
 //   [glob_constr_of_closed_cases_pattern],
 //   [add_patterns_for_params_remove_local_defs]) is [@library.NotFound];

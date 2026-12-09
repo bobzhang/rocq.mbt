@@ -237,8 +237,8 @@ pub fn Filter::apply_subfilter(
 pub fn Filter::restrict_upon(
   f : Filter,
   len : Int,
-  p : (Int) -> Bool,
-) -> Filter? {
+  p : (Int) -> Bool raise?,
+) -> Filter? raise? {
   let newfilter = Array::makei(len, p)
   if newfilter.iter().all(b => b) {
     None
@@ -251,10 +251,10 @@ pub fn Filter::restrict_upon(
 /// Filter.map_along: apply the function on the filter and the list. Sizes
 /// must coincide.
 pub fn[A] Filter::map_along(
-  f : (Bool, A) -> Bool,
+  f : (Bool, A) -> Bool raise?,
   flt : Filter,
   l : Array[A],
-) -> Filter {
+) -> Filter raise? {
   let ans = match flt.data {
     None => l.map(x => f(true, x))
     Some(d) => {
@@ -526,9 +526,9 @@ pub fn evar_identity_subst(evi : EvarInfo) -> @clib.SList[@kernel.Constr] {
 ///|
 /// Evd.map_evar_body
 pub fn map_evar_body(
-  f : (@kernel.Constr) -> @kernel.Constr,
+  f : (@kernel.Constr) -> @kernel.Constr raise?,
   b : EvarBody,
-) -> EvarBody {
+) -> EvarBody raise? {
   match b {
     EvarEmpty => EvarEmpty
     EvarDefined(d) => EvarDefined(f(d))
@@ -538,9 +538,9 @@ pub fn map_evar_body(
 ///|
 /// Evd.map_evar_info
 pub fn map_evar_info(
-  f : (@kernel.Constr) -> @kernel.Constr,
+  f : (@kernel.Constr) -> @kernel.Constr raise?,
   evi : EvarInfo,
-) -> EvarInfo {
+) -> EvarInfo raise? {
   let defined = evi.evar_body is EvarDefined(_)
   {
     ..evi,
@@ -738,8 +738,8 @@ pub fn FutureGoals::comb(self : FutureGoals) -> Array[Int] {
 /// FutureGoals.filter: applies a filter on the future goals.
 pub fn FutureGoals::filter(
   self : FutureGoals,
-  f : (Int) -> Bool,
-) -> FutureGoals {
+  f : (Int) -> Bool raise?,
+) -> FutureGoals raise? {
   let mut comb = self.comb
   let mut revmap = self.revmap
   for index, evk in self.comb {
@@ -755,8 +755,8 @@ pub fn FutureGoals::filter(
 /// FutureGoals.map_filter: applies a function on the future goals.
 pub fn FutureGoals::map_filter(
   self : FutureGoals,
-  f : (Int) -> Int?,
-) -> FutureGoals {
+  f : (Int) -> Int? raise?,
+) -> FutureGoals raise? {
   let mut comb = @sorted_map.SortedMap::empty()
   let mut revmap = @sorted_map.SortedMap::empty()
   for index, evk in self.comb {
@@ -1341,8 +1341,8 @@ pub fn[A] EvarMap::fold_undefined(
 /// function must preserve the kind of [evar_body].
 pub fn EvarMap::raw_map(
   self : EvarMap,
-  f : (Int, EvarInfo) -> EvarInfo,
-) -> EvarMap {
+  f : (Int, EvarInfo) -> EvarInfo raise?,
+) -> EvarMap raise? {
   {
     ..self,
     defn_evars: self.defn_evars.map(f),
@@ -1354,8 +1354,8 @@ pub fn EvarMap::raw_map(
 /// Evd.raw_map_undefined
 pub fn EvarMap::raw_map_undefined(
   self : EvarMap,
-  f : (Int, EvarInfo) -> EvarInfo,
-) -> EvarMap {
+  f : (Int, EvarInfo) -> EvarInfo raise?,
+) -> EvarMap raise? {
   { ..self, undf_evars: self.undf_evars.map(f) }
 }
 
@@ -1572,8 +1572,8 @@ pub fn EvarMap::is_empty(self : EvarMap) -> Bool {
 /// Evd.cmap: map the function on all terms in the evar map.
 pub fn EvarMap::cmap(
   self : EvarMap,
-  f : (@kernel.Constr) -> @kernel.Constr,
-) -> EvarMap {
+  f : (@kernel.Constr) -> @kernel.Constr raise?,
+) -> EvarMap raise? {
   {
     ..self,
     defn_evars: self.defn_evars.map((_, evi) => map_evar_info(f, evi)),
@@ -1802,8 +1802,8 @@ fn has_evar(evars : @sorted_set.SortedSet[Int]?, pb : EvarConstraint) -> Bool {
 /// [p]. Note: conv_pbs not satisying p are stored back in reverse order.
 pub fn EvarMap::extract_conv_pbs(
   self : EvarMap,
-  p : (EvarConstraint) -> Bool,
-) -> (EvarMap, @list.List[EvarConstraint]) {
+  p : (EvarConstraint) -> Bool raise?,
+) -> (EvarMap, @list.List[EvarConstraint]) raise? {
   let mut pbs = @list.List([])
   let mut pbs1 = @list.List([])
   for pb in self.conv_pbs {
@@ -2741,7 +2741,7 @@ pub fn EvarMap::pop_shelf(self : EvarMap) -> (@list.List[Int], EvarMap) {
 
 ///|
 /// Evd.filter_shelf
-pub fn EvarMap::filter_shelf(self : EvarMap, f : (Int) -> Bool) -> EvarMap {
+pub fn EvarMap::filter_shelf(self : EvarMap, f : (Int) -> Bool raise?) -> EvarMap raise? {
   { ..self, shelf: self.shelf.map(l => l.filter(f)) }
 }
 

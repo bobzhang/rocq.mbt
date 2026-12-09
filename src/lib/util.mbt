@@ -6,62 +6,62 @@
 pub enum Util {}
 
 ///|
-pub fn[A, B, C] Util::on_fst(f : (A) -> C, p : (A, B)) -> (C, B) {
+pub fn[A, B, C] Util::on_fst(f : (A) -> C raise?, p : (A, B)) -> (C, B) raise? {
   (f(p.0), p.1)
 }
 
 ///|
-pub fn[A, B, C] Util::on_snd(f : (B) -> C, p : (A, B)) -> (A, C) {
+pub fn[A, B, C] Util::on_snd(f : (B) -> C raise?, p : (A, B)) -> (A, C) raise? {
   (p.0, f(p.1))
 }
 
 ///|
-pub fn[A, B] Util::map_pair(f : (A) -> B, p : (A, A)) -> (B, B) {
+pub fn[A, B] Util::map_pair(f : (A) -> B raise?, p : (A, A)) -> (B, B) raise? {
   (f(p.0), f(p.1))
 }
 
 ///|
 pub fn[Acc, A, B, C] Util::fold_fst(
-  f : (Acc, A) -> (Acc, C),
+  f : (Acc, A) -> (Acc, C) raise?,
   acc : Acc,
   p : (A, B),
-) -> (Acc, (C, B)) {
+) -> (Acc, (C, B)) raise? {
   let (acc, a) = f(acc, p.0)
   (acc, (a, p.1))
 }
 
 ///|
 pub fn[Acc, A, B, C] Util::fold_snd(
-  f : (Acc, B) -> (Acc, C),
+  f : (Acc, B) -> (Acc, C) raise?,
   acc : Acc,
   p : (A, B),
-) -> (Acc, (A, C)) {
+) -> (Acc, (A, C)) raise? {
   let (acc, b) = f(acc, p.1)
   (acc, (p.0, b))
 }
 
 ///|
 pub fn[A, B] Util::eq_pair(
-  eq1 : (A, A) -> Bool,
-  eq2 : (B, B) -> Bool,
+  eq1 : (A, A) -> Bool raise?,
+  eq2 : (B, B) -> Bool raise?,
   p1 : (A, B),
   p2 : (A, B),
-) -> Bool {
+) -> Bool raise? {
   eq1(p1.0, p2.0) && eq2(p1.1, p2.1)
 }
 
 ///|
-pub fn[A, B, C, D] Util::on_pi1(f : (A) -> D, t : (A, B, C)) -> (D, B, C) {
+pub fn[A, B, C, D] Util::on_pi1(f : (A) -> D raise?, t : (A, B, C)) -> (D, B, C) raise? {
   (f(t.0), t.1, t.2)
 }
 
 ///|
-pub fn[A, B, C, D] Util::on_pi2(f : (B) -> D, t : (A, B, C)) -> (A, D, C) {
+pub fn[A, B, C, D] Util::on_pi2(f : (B) -> D raise?, t : (A, B, C)) -> (A, D, C) raise? {
   (t.0, f(t.1), t.2)
 }
 
 ///|
-pub fn[A, B, C, D] Util::on_pi3(f : (C) -> D, t : (A, B, C)) -> (A, B, D) {
+pub fn[A, B, C, D] Util::on_pi3(f : (C) -> D raise?, t : (A, B, C)) -> (A, B, D) raise? {
   (t.0, t.1, f(t.2))
 }
 
@@ -131,7 +131,7 @@ pub fn[A] Util::matrix_transpose(mat : Array[Array[A]]) -> Array[Array[A]] {
 
 ///|
 /// [iterate(f, n, x)] is [f(f(...f(x)))] ([n] times).
-pub fn[A] Util::iterate(f : (A) -> A, n : Int32, x : A) -> A {
+pub fn[A] Util::iterate(f : (A) -> A raise?, n : Int32, x : A) -> A raise? {
   let mut x = x
   for _ in 0..<n {
     x = f(x)
@@ -141,7 +141,7 @@ pub fn[A] Util::iterate(f : (A) -> A, n : Int32, x : A) -> A {
 
 ///|
 /// [repeat(n, f, x)] calls [f(x)] [n] times.
-pub fn[A] Util::repeat(n : Int32, f : (A) -> Unit, x : A) -> Unit {
+pub fn[A] Util::repeat(n : Int32, f : (A) -> Unit raise?, x : A) -> Unit raise? {
   for _ in 0..<n {
     f(x)
   }

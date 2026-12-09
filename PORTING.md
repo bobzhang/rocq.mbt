@@ -46,6 +46,22 @@ Not ported: nativelib/vm* (see below).
   callers handle (`TypeError`, `InductiveError`, `UserError`,
   `NotConvertible`, ...). Anomalies (`CErrors.anomaly`, `assert false`,
   `Invalid_argument` on internal invariants) become `abort`.
+- **Higher-order functions.** Traversals and other functions taking
+  callbacks (`Constr.map`/`fold`/`iter`(`_with_binders`), `compare_head_gen*`,
+  `Context` declaration maps, `Environ` folds, `EConstr.map`/`fold`/`iter`,
+  the `Termops` full-binder traversals, `Evd` maps/folds, `CArray`, `SList`,
+  `CAst`, ...) are error-polymorphic: callbacks have type `... raise?` and
+  the function is `raise?`, so a raising callback propagates its error out of
+  the traversal as an OCaml exception does, and a non-raising callback gives
+  a non-raising call. MoonBit infers one error type for all the `raise?`
+  callbacks of a call, in argument order, and an arrow lambda that does not
+  raise is inferred as non-raising: when a non-raising callback (typically
+  the binder function `g` of a `*_with_binders` traversal) precedes a
+  raising one, bind it with an explicit type first
+  (`let g : (Int) -> Int raise E = k => k + 1`). Closures stored in records
+  (`EvarHandler`, `TestingFunction`, ...) and lazy values cannot be
+  error-polymorphic; `DAst.map` therefore keeps a non-raising function (see
+  `src/pretyping/glob_ops.mbt` for its eager raising counterparts).
 - **Optional arguments.** `?evars`, `?l2r` etc. become MoonBit optional
   arguments (`evars? : EvarHandler`), usually placed last.
 

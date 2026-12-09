@@ -17,370 +17,12 @@
 // - [ConstrData.hash] uses MoonBit's hashing of the leaves, so hash values
 //   differ from OCaml's (only consistency with [equal] matters).
 
-// Raising traversals ---------------------------------------------------------
-// The EConstr iterators of econstr.mbt take non-raising callbacks; the occur
-// checks below need to escape with an exception, so they use these variants
-// (same traversal, raising callback).
-
-///|
-fn[A] iterate_binders(g : (A) -> A, k : Int, n : A) -> A {
-  let mut n = n
-  for _ in 0..<k {
-    n = g(n)
-  }
-  n
-}
-
-///|
-/// Constr.iter_with_binders with a raising callback (the head is not
-/// expanded).
-fn[A, E : Error] kiter_with_binders_raise(
-  g : (A) -> A,
-  f : (A, @kernel.Constr) -> Unit raise E,
-  n : A,
-  c : @kernel.Constr,
-) -> Unit raise E {
-  match c {
-    Rel(_)
-    | Meta(_)
-    | Var(_)
-    | Sort(_)
-    | Const(_)
-    | Ind(_)
-    | Construct(_)
-    | Int(_)
-    | Float(_)
-    | String(_) => ()
-    Cast(c, _, t) => {
-      f(n, c)
-      f(n, t)
-    }
-    Prod(_, t, c) | Lambda(_, t, c) => {
-      f(n, t)
-      f(g(n), c)
-    }
-    LetIn(_, b, t, c) => {
-      f(n, b)
-      f(n, t)
-      f(g(n), c)
-    }
-    App(c, l) => {
-      f(n, c)
-      for x in l {
-        f(n, x)
-      }
-    }
-    Proj(_, _, c) => f(n, c)
-    Evar(_, args) => args.skip_iter(fn(x) raise E { f(n, x) })
-    Case(_, _, pms, p, iv, c, bl) => {
-      for x in pms {
-        f(n, x)
-      }
-      f(iterate_binders(g, p.names.length(), n), p.body)
-      match iv {
-        NoInvert => ()
-        CaseInvert(indices) =>
-          for x in indices {
-            f(n, x)
-          }
-      }
-      f(n, c)
-      for br in bl {
-        f(iterate_binders(g, br.names.length(), n), br.body)
-      }
-    }
-    Fix({ decl, .. }) | CoFix({ decl, .. }) => {
-      for t in decl.types {
-        f(n, t)
-      }
-      let n2 = iterate_binders(g, decl.types.length(), n)
-      for b in decl.bodies {
-        f(n2, b)
-      }
-    }
-    Array(_, t, def, ty) => {
-      for x in t {
-        f(n, x)
-      }
-      f(n, def)
-      f(n, ty)
-    }
-  }
-}
-
-///|
-/// EConstr.iter with a raising callback.
-fn[E : Error] iter_raise(
-  sigma : EvarMap,
-  f : (@kernel.Constr) -> Unit raise E,
-  c : @kernel.Constr,
-) -> Unit raise E {
-  let c = whd_evar(sigma, c)
-  match c {
-    Evar(evk, args) =>
-      for a in expand_existential(sigma, (evk, args)) {
-        f(a)
-      }
-    _ => kiter_with_binders_raise((_ : Unit) => (), fn(_, x) raise E { f(x) }, (), c)
-  }
-}
-
-///|
-/// EConstr.iter_with_binders with a raising callback.
-fn[A, E : Error] iter_with_binders_raise(
-  sigma : EvarMap,
-  g : (A) -> A,
-  f : (A, @kernel.Constr) -> Unit raise E,
-  n : A,
-  c : @kernel.Constr,
-) -> Unit raise E {
-  let c = whd_evar(sigma, c)
-  match c {
-    Evar(evk, args) =>
-      for a in expand_existential(sigma, (evk, args)) {
-        f(n, a)
-      }
-    _ => kiter_with_binders_raise(g, f, n, c)
-  }
-}
-
-///|
-fn[E : Error] map_array_raise(
-  f : (@kernel.Constr) -> @kernel.Constr raise E,
-  a : Array[@kernel.Constr],
-) -> Array[@kernel.Constr] raise E {
-  let r = []
-  let mut changed = false
-  for x in a {
-    let y = f(x)
-    if !physical_equal(x, y) {
-      changed = true
-    }
-    r.push(y)
-  }
-  if changed {
-    r
-  } else {
-    a
-  }
-}
-
-///|
-/// Constr.map with a raising callback, preserving sharing.
-fn[E : Error] kmap_raise(
-  f : (@kernel.Constr) -> @kernel.Constr raise E,
-  c : @kernel.Constr,
-) -> @kernel.Constr raise E {
-  match c {
-    Rel(_)
-    | Meta(_)
-    | Var(_)
-    | Sort(_)
-    | Const(_)
-    | Ind(_)
-    | Construct(_)
-    | Int(_)
-    | Float(_)
-    | String(_)
-    | Evar(_) => c
-    Cast(b, k, t) => {
-      let b2 = f(b)
-      let t2 = f(t)
-      if physical_equal(b2, b) && physical_equal(t2, t) {
-        c
-      } else {
-        Cast(b2, k, t2)
-      }
-    }
-    Prod(na, t, b) => {
-      let t2 = f(t)
-      let b2 = f(b)
-      if physical_equal(t2, t) && physical_equal(b2, b) {
-        c
-      } else {
-        Prod(na, t2, b2)
-      }
-    }
-    Lambda(na, t, b) => {
-      let t2 = f(t)
-      let b2 = f(b)
-      if physical_equal(t2, t) && physical_equal(b2, b) {
-        c
-      } else {
-        Lambda(na, t2, b2)
-      }
-    }
-    LetIn(na, bo, t, b) => {
-      let bo2 = f(bo)
-      let t2 = f(t)
-      let b2 = f(b)
-      if physical_equal(bo2, bo) && physical_equal(t2, t) && physical_equal(b2, b) {
-        c
-      } else {
-        LetIn(na, bo2, t2, b2)
-      }
-    }
-    App(h, l) => {
-      let h2 = f(h)
-      let l2 = map_array_raise(f, l)
-      if physical_equal(h2, h) && physical_equal(l2, l) {
-        c
-      } else {
-        @kernel.mk_app(h2, l2)
-      }
-    }
-    Proj(p, r, b) => {
-      let b2 = f(b)
-      if physical_equal(b2, b) {
-        c
-      } else {
-        Proj(p, r, b2)
-      }
-    }
-    Case(ci, u, pms, p, iv, b, bl) => {
-      let pms2 = map_array_raise(f, pms)
-      let pb = f(p.body)
-      let iv2 = match iv {
-        NoInvert => iv
-        CaseInvert(indices) => {
-          let i2 = map_array_raise(f, indices)
-          if physical_equal(i2, indices) {
-            iv
-          } else {
-            CaseInvert(i2)
-          }
-        }
-      }
-      let b2 = f(b)
-      let mut bl_changed = false
-      let bl2 = []
-      for br in bl {
-        let body = f(br.body)
-        if physical_equal(body, br.body) {
-          bl2.push(br)
-        } else {
-          bl_changed = true
-          bl2.push(({ names: br.names, body } : @kernel.CaseBranch))
-        }
-      }
-      if physical_equal(pms2, pms) &&
-        physical_equal(pb, p.body) &&
-        physical_equal(iv2, iv) &&
-        physical_equal(b2, b) &&
-        !bl_changed {
-        c
-      } else {
-        Case(ci, u, pms2, { ..p, body: pb }, iv2, b2, if bl_changed {
-          bl2
-        } else {
-          bl
-        })
-      }
-    }
-    Fix(fx) => {
-      let tl = map_array_raise(f, fx.decl.types)
-      let bl = map_array_raise(f, fx.decl.bodies)
-      if physical_equal(tl, fx.decl.types) && physical_equal(bl, fx.decl.bodies) {
-        c
-      } else {
-        Fix({ ..fx, decl: { names: fx.decl.names, types: tl, bodies: bl } })
-      }
-    }
-    CoFix(fx) => {
-      let tl = map_array_raise(f, fx.decl.types)
-      let bl = map_array_raise(f, fx.decl.bodies)
-      if physical_equal(tl, fx.decl.types) && physical_equal(bl, fx.decl.bodies) {
-        c
-      } else {
-        CoFix({ ..fx, decl: { names: fx.decl.names, types: tl, bodies: bl } })
-      }
-    }
-    Array(u, t, def, ty) => {
-      let t2 = map_array_raise(f, t)
-      let def2 = f(def)
-      let ty2 = f(ty)
-      if physical_equal(t2, t) && physical_equal(def2, def) && physical_equal(ty2, ty) {
-        c
-      } else {
-        Array(u, t2, def2, ty2)
-      }
-    }
-  }
-}
-
-///|
-/// EConstr.map with a raising callback.
-fn[E : Error] map_raise(
-  sigma : EvarMap,
-  f : (@kernel.Constr) -> @kernel.Constr raise E,
-  c : @kernel.Constr,
-) -> @kernel.Constr raise E {
-  let c = whd_evar(sigma, c)
-  match c {
-    Evar(evk, args) => {
-      let evi = sigma.find(evk)
-      let ctx = evar_filtered_context(evi).to_array()
-      let vals : Array[(String, @kernel.Constr?)] = []
-      let mut args2 = args
-      let mut changed = false
-      for decl in ctx {
-        match args2.view() {
-          None => abort("map_raise: instance mismatch")
-          Some((o, rest)) => {
-            match o {
-              Some(a) => {
-                let a2 = f(a)
-                if !physical_equal(a2, a) {
-                  changed = true
-                }
-                vals.push((decl.id(), Some(a2)))
-              }
-              None => {
-                let v : @kernel.Constr = Var(decl.id())
-                let a2 = f(v)
-                if !(a2 is Var(id) && id == decl.id()) {
-                  changed = true
-                  vals.push((decl.id(), Some(a2)))
-                } else {
-                  vals.push((decl.id(), None))
-                }
-              }
-            }
-            args2 = rest
-          }
-        }
-      }
-      if args2.view() is Some(_) {
-        abort("map_raise: instance mismatch")
-      }
-      if !changed {
-        return c
-      }
-      let mut res = @clib.SList::empty()
-      for i = vals.length() - 1; i >= 0; i = i - 1 {
-        let (id, o) = vals[i]
-        res = match o {
-          None => @clib.SList::default(res)
-          Some(a) =>
-            if a is Var(id2) && id2 == id {
-              @clib.SList::default(res)
-            } else {
-              @clib.SList::cons(a, res)
-            }
-        }
-      }
-      Evar(evk, res)
-    }
-    _ => kmap_raise(f, c)
-  }
-}
-
 ///|
 /// Context.Named.Declaration.exists
 fn named_decl_exists(
-  f : (@kernel.Constr) -> Bool,
+  f : (@kernel.Constr) -> Bool raise?,
   d : @kernel.NamedDecl,
-) -> Bool {
+) -> Bool raise? {
   match d {
     NLocalAssum(_, _, ty) => f(ty)
     NLocalDef(_, _, c, ty) => f(c) || f(ty)
@@ -390,10 +32,10 @@ fn named_decl_exists(
 ///|
 /// Context.Rel.fold_outside: folds from the outermost declaration.
 fn[A] rel_fold_outside(
-  f : (@kernel.RelDecl, A) -> A,
+  f : (@kernel.RelDecl, A) -> A raise?,
   ctx : @kernel.RelContext,
   init~ : A,
-) -> A {
+) -> A raise? {
   let mut acc = init
   for d in ctx.oldest_first() {
     acc = f(d, acc)
@@ -1382,10 +1024,10 @@ pub fn annotate_case(
 ///|
 /// Termops.fold_rec_types
 fn[A] fold_rec_types(
-  g : (@kernel.RelDecl, A) -> A,
+  g : (@kernel.RelDecl, A) -> A raise?,
   decl : @kernel.RecDecl,
   e : A,
-) -> A {
+) -> A raise? {
   let mut e = e
   for i, na in decl.names {
     e = g(LocalAssum(na, @kernel.lift(i, decl.types[i])), e)
@@ -1395,10 +1037,10 @@ fn[A] fold_rec_types(
 
 ///|
 fn[A] fold_ctx_outside(
-  g : (@kernel.RelDecl, A) -> A,
+  g : (@kernel.RelDecl, A) -> A raise?,
   ctx : @kernel.RelContext,
   l : A,
-) -> A {
+) -> A raise? {
   rel_fold_outside(g, ctx, init=l)
 }
 
@@ -1417,9 +1059,9 @@ fn arrays_phys_eq(a : Array[@kernel.Constr], b : Array[@kernel.Constr]) -> Bool 
 
 ///|
 fn map_invert_e(
-  f : (@kernel.Constr) -> @kernel.Constr,
+  f : (@kernel.Constr) -> @kernel.Constr raise?,
   iv : @kernel.CaseInvert,
-) -> @kernel.CaseInvert {
+) -> @kernel.CaseInvert raise? {
   match iv {
     NoInvert => iv
     CaseInvert(indices) => {
@@ -1441,11 +1083,11 @@ fn map_invert_e(
 pub fn[A] map_constr_with_binders_left_to_right(
   env : @kernel.Env,
   sigma : EvarMap,
-  g : (@kernel.RelDecl, A) -> A,
-  f : (A, @kernel.Constr) -> @kernel.Constr,
+  g : (@kernel.RelDecl, A) -> A raise?,
+  f : (A, @kernel.Constr) -> @kernel.Constr raise?,
   l : A,
   c : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise? {
   let c = kind(sigma, c)
   match c {
     Rel(_)
@@ -1610,11 +1252,11 @@ pub fn[A] map_constr_with_binders_left_to_right(
 pub fn[A] map_constr_with_full_binders(
   env : @kernel.Env,
   sigma : EvarMap,
-  g : (@kernel.RelDecl, A) -> A,
-  f : (A, @kernel.Constr) -> @kernel.Constr,
+  g : (@kernel.RelDecl, A) -> A raise?,
+  f : (A, @kernel.Constr) -> @kernel.Constr raise?,
   l : A,
   cstr : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise? {
   let cstr = kind(sigma, cstr)
   match cstr {
     Rel(_)
@@ -1769,12 +1411,12 @@ pub fn[A] map_constr_with_full_binders(
 pub fn[A, B] fold_constr_with_full_binders(
   env : @kernel.Env,
   sigma : EvarMap,
-  g : (@kernel.RelDecl, A) -> A,
-  f : (A, B, @kernel.Constr) -> B,
+  g : (@kernel.RelDecl, A) -> A raise?,
+  f : (A, B, @kernel.Constr) -> B raise?,
   n : A,
   acc : B,
   c : @kernel.Constr,
-) -> B {
+) -> B raise? {
   let c = kind(sigma, c)
   match c {
     Rel(_)
@@ -1851,10 +1493,10 @@ pub fn[A, B] fold_constr_with_full_binders(
 
 ///|
 fn[A, B] fold_map_array(
-  f : (B, A) -> (B, A),
+  f : (B, A) -> (B, A) raise?,
   acc : B,
   a : Array[A],
-) -> (B, Array[A]) {
+) -> (B, Array[A]) raise? {
   let mut acc = acc
   let mut changed = false
   let r = []
@@ -1874,12 +1516,12 @@ fn[A, B] fold_map_array(
 pub fn[A, B] fold_map_constr_with_full_binders(
   env : @kernel.Env,
   sigma : EvarMap,
-  g : (@kernel.RelDecl, A) -> A,
-  f : (A, B, @kernel.Constr) -> (B, @kernel.Constr),
+  g : (@kernel.RelDecl, A) -> A raise?,
+  f : (A, B, @kernel.Constr) -> (B, @kernel.Constr) raise?,
   l : A,
   acc : B,
   cstr : @kernel.Constr,
-) -> (B, @kernel.Constr) {
+) -> (B, @kernel.Constr) raise? {
   let cstr = kind(sigma, cstr)
   match cstr {
     Rel(_)
@@ -2073,15 +1715,10 @@ pub fn occur_meta(sigma : EvarMap, c : @kernel.Constr) -> Bool {
         let args = expand_instance(skip=true, evi, h, args)
         args.skip_iter(c => occrec(h, c))
       }
-      _ =>
-        expand_iter_with_binders(
-          sigma,
-          (_ : Unit) => (),
-          (_, h, c) => occrec(h, c),
-          (),
-          h,
-          knd,
-        )
+      _ => {
+        let g : (Unit) -> Unit raise TermopsOccur = _ => ()
+        expand_iter_with_binders(sigma, g, (_, h, c) => occrec(h, c), (), h, knd)
+      }
     }
   }
 
@@ -2100,15 +1737,10 @@ pub fn occur_existential(sigma : EvarMap, c : @kernel.Constr) -> Bool {
     let (h, knd) = expand_kind(sigma, h, c)
     match knd {
       Evar(_) => raise TermopsOccur
-      _ =>
-        expand_iter_with_binders(
-          sigma,
-          (_ : Unit) => (),
-          (_, h, c) => occrec(h, c),
-          (),
-          h,
-          knd,
-        )
+      _ => {
+        let g : (Unit) -> Unit raise TermopsOccur = _ => ()
+        expand_iter_with_binders(sigma, g, (_, h, c) => occrec(h, c), (), h, knd)
+      }
     }
   }
 
@@ -2127,15 +1759,10 @@ pub fn occur_meta_or_existential(sigma : EvarMap, c : @kernel.Constr) -> Bool {
     let (h, knd) = expand_kind(sigma, h, c)
     match knd {
       Evar(_) | Meta(_) => raise TermopsOccur
-      _ =>
-        expand_iter_with_binders(
-          sigma,
-          (_ : Unit) => (),
-          (_, h, c) => occrec(h, c),
-          (),
-          h,
-          knd,
-        )
+      _ => {
+        let g : (Unit) -> Unit raise TermopsOccur = _ => ()
+        expand_iter_with_binders(sigma, g, (_, h, c) => occrec(h, c), (), h, knd)
+      }
     }
   }
 
@@ -2154,7 +1781,7 @@ pub fn occur_metavariable(sigma : EvarMap, m : Int, c : @kernel.Constr) -> Bool 
     match kind(sigma, c) {
       Meta(m2) => if m == m2 { raise TermopsOccur }
       Evar(_, args) => args.skip_iter(occrec)
-      _ => iter_raise(sigma, occrec, c)
+      _ => iter_e(sigma, occrec, c)
     }
   }
 
@@ -2179,7 +1806,7 @@ pub fn occur_evar(sigma : EvarMap, n : Int, c : @kernel.Constr) -> Bool {
         } else {
           args.skip_iter(occur_rec)
         }
-      _ => iter_raise(sigma, occur_rec, c)
+      _ => iter_e(sigma, occur_rec, c)
     }
   }
 
@@ -2223,7 +1850,7 @@ pub fn occur_var(
   fn occur_rec(c : @kernel.Constr) -> Unit raise TermopsOccur {
     match dest_ref_opt(sigma, c) {
       Some((gr, _)) => if occur_in_global(env, id, gr) { raise TermopsOccur }
-      None => iter_raise(sigma, occur_rec, c)
+      None => iter_e(sigma, occur_rec, c)
     }
   }
 
@@ -2251,7 +1878,7 @@ pub fn occur_vars(
           raise TermopsOccur
         }
       }
-      None => iter_raise(sigma, occur_rec, c)
+      None => iter_e(sigma, occur_rec, c)
     }
   }
 
@@ -2284,7 +1911,7 @@ pub fn occur_var_indirectly(
         if gr != var_ref && occur_in_global(env, id, gr) {
           raise OccurInGlobal(gr)
         }
-      None => iter_raise(sigma, occur_rec, c)
+      None => iter_e(sigma, occur_rec, c)
     }
   }
 
@@ -2325,7 +1952,7 @@ pub fn local_occur_var(sigma : EvarMap, id : String, c : @kernel.Constr) -> Bool
   fn occur(c : @kernel.Constr) -> Unit raise TermopsOccur {
     match kind(sigma, c) {
       Var(id2) => if id == id2 { raise TermopsOccur }
-      _ => iter_raise(sigma, occur, c)
+      _ => iter_e(sigma, occur, c)
     }
   }
 
@@ -2420,14 +2047,12 @@ fn dependent_main(
         }
         (_, Cast(c, _, _)) if noevar && is_meta(sigma, c) => ()
         (_, Evar(_)) if noevar => ()
-        _ =>
-          iter_with_binders_raise(
-            sigma,
-            (c : @kernel.Constr) => @kernel.lift(1, c),
-            deprec,
-            m,
-            t,
+        _ => {
+          let g : (@kernel.Constr) -> @kernel.Constr raise TermopsOccur = c => @kernel.lift(
+            1, c,
           )
+          iter_with_binders_e(sigma, g, deprec, m, t)
+        }
       }
     }
   }
@@ -2556,11 +2181,11 @@ pub fn strip_outer_cast(sigma : EvarMap, c : @kernel.Constr) -> @kernel.Constr {
 ///|
 fn prefix_application(
   sigma : EvarMap,
-  eq_fun : (EvarMap, Int, @kernel.Constr) -> Bool,
+  eq_fun : (EvarMap, Int, @kernel.Constr) -> Bool raise?,
   k : Int,
   l1 : Int,
   t : @kernel.Constr,
-) -> Array[@kernel.Constr]? {
+) -> Array[@kernel.Constr]? raise? {
   if 0 < l1 {
     match kind(sigma, t) {
       App(f2, cl2) => {
@@ -2584,19 +2209,20 @@ fn prefix_application(
 /// handled atomically.
 pub fn replace_term_gen(
   sigma : EvarMap,
-  eq_fun : (EvarMap, Int, @kernel.Constr) -> Bool,
+  eq_fun : (EvarMap, Int, @kernel.Constr) -> Bool raise?,
   ar : Int,
   by_c : @kernel.Constr,
   in_t : @kernel.Constr,
-) -> @kernel.Constr {
-  fn substrec(k : Int, t : @kernel.Constr) -> @kernel.Constr {
+) -> @kernel.Constr raise? {
+  fn substrec(k : Int, t : @kernel.Constr) -> @kernel.Constr raise? {
     match prefix_application(sigma, eq_fun, k, ar, t) {
       Some(args) => mk_app_e(Vars::lift(k, by_c), args)
       None =>
         if eq_fun(sigma, k, t) {
           Vars::lift(k, by_c)
         } else {
-          map_with_binders_e(sigma, k => k + 1, substrec, k, t)
+          let g : (Int) -> Int raise? = k => k + 1
+          map_with_binders_e(sigma, g, substrec, k, t)
         }
     }
   }
@@ -2850,11 +2476,11 @@ pub fn is_Type(sigma : EvarMap, c : @kernel.Constr) -> Bool {
 pub fn compare_constr_univ(
   _env : @kernel.Env,
   sigma : EvarMap,
-  f : (@kernel.ConvPb, @kernel.Constr, @kernel.Constr) -> Bool,
+  f : (@kernel.ConvPb, @kernel.Constr, @kernel.Constr) -> Bool raise?,
   cv_pb : @kernel.ConvPb,
   t1 : @kernel.Constr,
   t2 : @kernel.Constr,
-) -> Bool {
+) -> Bool raise? {
   match (kind(sigma, t1), kind(sigma, t2)) {
     (Sort(s1), Sort(s2)) =>
       base_sort_cmp(cv_pb, ESorts::kind(sigma, s1), ESorts::kind(sigma, s2))
@@ -3106,9 +2732,9 @@ pub fn env_rel_context_chop(
 ///|
 /// Termops.process_rel_context
 pub fn process_rel_context(
-  f : (@kernel.RelDecl, @kernel.Env) -> @kernel.Env,
+  f : (@kernel.RelDecl, @kernel.Env) -> @kernel.Env raise?,
   env : @kernel.Env,
-) -> @kernel.Env {
+) -> @kernel.Env raise? {
   let sign = env.named_context_val()
   let rels = rel_context(env)
   let env0 = env.reset_with_named_context(sign)
@@ -3134,10 +2760,10 @@ pub fn assums_of_rel_context(
 ///|
 /// Termops.map_rel_context_in_env
 pub fn map_rel_context_in_env(
-  f : (@kernel.Env, @kernel.Constr) -> @kernel.Constr,
+  f : (@kernel.Env, @kernel.Constr) -> @kernel.Constr raise?,
   env : @kernel.Env,
   sign : @kernel.RelContext,
-) -> @kernel.RelContext {
+) -> @kernel.RelContext raise? {
   let mut env = env
   let mut acc : @list.List[@kernel.RelDecl] = @list.List([])
   for d in sign.oldest_first() {
@@ -3152,10 +2778,10 @@ pub fn map_rel_context_in_env(
 /// Termops.fold_named_context_both_sides:
 /// [f (... (f (f init an [an-1..a1]) an-1 [an-2..a1]) ...) a1 []].
 pub fn[A] fold_named_context_both_sides(
-  f : (A, @kernel.NamedDecl, @list.List[@kernel.NamedDecl]) -> A,
+  f : (A, @kernel.NamedDecl, @list.List[@kernel.NamedDecl]) -> A raise?,
   l : @list.List[@kernel.NamedDecl],
   init~ : A,
-) -> A {
+) -> A raise? {
   // List.fold_right_and_left
   let arr = l.to_array()
   let mut acc = init

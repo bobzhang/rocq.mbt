@@ -115,7 +115,7 @@ pub fn[A] Parray::make(n : Int64, def : A) -> Parray[A] {
 }
 
 ///|
-pub fn[A] Parray::init(n : Int64, f : (Int32) -> A, def : A) -> Parray[A] {
+pub fn[A] Parray::init(n : Int64, f : (Int32) -> A raise?, def : A) -> Parray[A] raise? {
   { kind: PArr(Array::makei(trunc_size(n), f), def), }
 }
 
@@ -126,7 +126,7 @@ pub fn[A] Parray::copy(self : Parray[A]) -> Parray[A] {
 }
 
 ///|
-pub fn[A, B] Parray::map(self : Parray[A], f : (A) -> B) -> Parray[B] {
+pub fn[A, B] Parray::map(self : Parray[A], f : (A) -> B raise?) -> Parray[B] raise? {
   let a = self.reroot()
   let def = self.default()
   { kind: PArr(a.map(f), f(def)), }
@@ -141,9 +141,9 @@ pub fn[A] Parray::to_array(self : Parray[A]) -> (Array[A], A) {
 ///|
 pub fn[A, B] Parray::fold_left(
   self : Parray[A],
-  f : (B, A) -> B,
+  f : (B, A) -> B raise?,
   init : B,
-) -> B {
+) -> B raise? {
   let a = self.reroot()
   let mut acc = init
   for x in a {

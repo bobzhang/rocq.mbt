@@ -324,7 +324,7 @@ pub fn Universe::of_exprs(es : Array[(Level, Int32)]) -> Universe {
 }
 
 ///|
-pub fn Universe::map_levels(self : Universe, f : (Level) -> Level) -> Universe {
+pub fn Universe::map_levels(self : Universe, f : (Level) -> Level raise?) -> Universe raise? {
   let mut changed = false
   let es = self.exprs.map(e => {
     let l = f(e.0)

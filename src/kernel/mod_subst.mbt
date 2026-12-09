@@ -69,8 +69,8 @@ pub(all) struct UnivAbstracted[A] {
 /// UVars.map_univ_abstracted
 pub fn[A, B] UnivAbstracted::map(
   self : UnivAbstracted[A],
-  f : (A) -> B,
-) -> UnivAbstracted[B] {
+  f : (A) -> B raise?,
+) -> UnivAbstracted[B] raise? {
   {
     univ_abstracted_value: f(self.univ_abstracted_value),
     univ_abstracted_binder: self.univ_abstracted_binder,
@@ -208,11 +208,11 @@ pub fn DeltaResolver::find_inl_opt(
 /// Deltamap.fold: inlining data first, then kernames, then modpaths.
 pub fn[A] DeltaResolver::fold(
   self : DeltaResolver,
-  fmp : (ModPath, MpHint, A) -> A,
-  fkn : (KerName, KerName, A) -> A,
-  finl : (KerName, UnivAbstracted[Constr], A) -> A,
+  fmp : (ModPath, MpHint, A) -> A raise?,
+  fkn : (KerName, KerName, A) -> A raise?,
+  finl : (KerName, UnivAbstracted[Constr], A) -> A raise?,
   accu : A,
-) -> A {
+) -> A raise? {
   let accu = self.imap.fold(init=accu, (acc, k, v) => finl(k, v, acc))
   let accu = self.kmap.fold(init=accu, (acc, k, v) => fkn(k, v, acc))
   self.mmap.fold(init=accu, (acc, k, v) => fmp(k, v, acc))
@@ -451,10 +451,10 @@ pub fn mind_of_delta_kn(resolve : DeltaResolver, kn : KerName) -> MutInd {
 ///|
 /// Mod_subst.fold_inline_body_delta_resolver
 pub fn[B] fold_inline_body_delta_resolver(
-  f : (KerName, UnivAbstracted[Constr], B) -> B,
+  f : (KerName, UnivAbstracted[Constr], B) -> B raise?,
   resolver : DeltaResolver,
   accu : B,
-) -> B {
+) -> B raise? {
   resolver.imap.fold(init=accu, (acc, kn, c) => f(kn, c, acc))
 }
 

@@ -229,14 +229,14 @@ pub struct CAst[A] {
   v : A
   loc : Loc?
 }
-pub fn[A] CAst::eq_with(Self[A], Self[A], (A, A) -> Bool) -> Bool
+pub fn[A] CAst::eq_with(Self[A], Self[A], (A, A) -> Bool raise?) -> Bool raise?
 pub fn[A] CAst::make(A, loc? : Loc) -> Self[A]
-pub fn[A, B] CAst::map(Self[A], (A) -> B) -> Self[B]
-pub fn[A, B] CAst::map_from_loc((Loc?, A) -> B, (Loc?, A)) -> Self[B]
-pub fn[A, B] CAst::map_with_loc(Self[A], (Loc?, A) -> B) -> Self[B]
-pub fn[A] CAst::smart_map(Self[A], (A) -> A) -> Self[A]
-pub fn[A, B] CAst::with_loc_val(Self[A], (Loc?, A) -> B) -> B
-pub fn[A, B] CAst::with_val(Self[A], (A) -> B) -> B
+pub fn[A, B] CAst::map(Self[A], (A) -> B raise?) -> Self[B] raise?
+pub fn[A, B] CAst::map_from_loc((Loc?, A) -> B raise?, (Loc?, A)) -> Self[B] raise?
+pub fn[A, B] CAst::map_with_loc(Self[A], (Loc?, A) -> B raise?) -> Self[B] raise?
+pub fn[A] CAst::smart_map(Self[A], (A) -> A raise?) -> Self[A] raise?
+pub fn[A, B] CAst::with_loc_val(Self[A], (Loc?, A) -> B raise?) -> B raise?
+pub fn[A, B] CAst::with_val(Self[A], (A) -> B raise?) -> B raise?
 
 pub enum CErrors {
 }
@@ -321,8 +321,8 @@ pub fn[A] DAst::make(A, loc? : Loc) -> Self[A]
 pub fn[A, B] DAst::map(Self[A], (A) -> B) -> Self[B]
 pub fn[A, B] DAst::map_from_loc((Loc?, A) -> B, (Loc?, A)) -> Self[B]
 pub fn[A, B] DAst::map_with_loc(Self[A], (Loc?, A) -> B) -> Self[B]
-pub fn[A, B] DAst::with_loc_val(Self[A], (Loc?, A) -> B) -> B
-pub fn[A, B] DAst::with_val(Self[A], (A) -> B) -> B
+pub fn[A, B] DAst::with_loc_val(Self[A], (Loc?, A) -> B raise?) -> B raise?
+pub fn[A, B] DAst::with_val(Self[A], (A) -> B raise?) -> B raise?
 
 pub struct DAstThunk[A] {
   // private fields
@@ -439,7 +439,7 @@ pub fn Loc::get_current_command_loc() -> Self?
 pub fn Loc::get_loc(Error) -> Self?
 pub fn Loc::initial(LocSource) -> Self
 pub fn Loc::make_loc(Int32, Int32) -> Self
-pub fn[A, B] Loc::map_located((A) -> B, (Self?, A)) -> (Self?, B)
+pub fn[A, B] Loc::map_located((A) -> B raise?, (Self?, A)) -> (Self?, B) raise?
 pub fn Loc::merge(Self, Self) -> Self
 pub fn Loc::merge_opt(Self?, Self?) -> Self?
 pub fn Loc::mergeable(Self, Self) -> Bool
@@ -463,12 +463,12 @@ pub(all) enum LocSource {
 pub struct Partition {
   // private fields
 }
-pub fn[A] Partition::fold(Self, Int32, (Int32, A) -> A, A) -> A
-pub fn[A] Partition::fold_all(Self, (Int32, A) -> A, A) -> A
+pub fn[A] Partition::fold(Self, Int32, (Int32, A) -> A raise?, A) -> A raise?
+pub fn[A] Partition::fold_all(Self, (Int32, A) -> A raise?, A) -> A raise?
 pub fn Partition::is_marked(Self, Int32) -> Bool
 pub fn Partition::is_valid(Int32) -> Bool
-pub fn Partition::iter(Self, Int32, (Int32) -> Unit) -> Unit
-pub fn Partition::iter_all(Self, (Int32) -> Unit) -> Unit
+pub fn Partition::iter(Self, Int32, (Int32) -> Unit raise?) -> Unit raise?
+pub fn Partition::iter_all(Self, (Int32) -> Unit raise?) -> Unit raise?
 pub fn Partition::length(Self) -> Int32
 pub fn Partition::mark(Self, Int32) -> Unit
 pub fn Partition::new(Int32) -> Self
@@ -561,25 +561,25 @@ pub enum Util {
 }
 pub fn[A] Util::app_opt(((A) -> A)?, A) -> A
 pub fn Util::compare_chain(ArrayView[() -> Int32]) -> Int32
-pub fn[A, B] Util::eq_pair((A, A) -> Bool, (B, B) -> Bool, (A, B), (A, B)) -> Bool
-pub fn[Acc, A, B, C] Util::fold_fst((Acc, A) -> (Acc, C), Acc, (A, B)) -> (Acc, (C, B))
-pub fn[Acc, A, B, C] Util::fold_snd((Acc, B) -> (Acc, C), Acc, (A, B)) -> (Acc, (A, C))
+pub fn[A, B] Util::eq_pair((A, A) -> Bool raise?, (B, B) -> Bool raise?, (A, B), (A, B)) -> Bool raise?
+pub fn[Acc, A, B, C] Util::fold_fst((Acc, A) -> (Acc, C) raise?, Acc, (A, B)) -> (Acc, (C, B)) raise?
+pub fn[Acc, A, B, C] Util::fold_snd((Acc, B) -> (Acc, C) raise?, Acc, (A, B)) -> (Acc, (A, C)) raise?
 pub fn Util::is_blank(Char) -> Bool
 pub fn Util::is_digit(Char) -> Bool
 pub fn Util::is_ident_tail(Char) -> Bool
 pub fn Util::is_letter(Char) -> Bool
-pub fn[A] Util::iterate((A) -> A, Int32, A) -> A
-pub fn[A, B] Util::map_pair((A) -> B, (A, A)) -> (B, B)
+pub fn[A] Util::iterate((A) -> A raise?, Int32, A) -> A raise?
+pub fn[A, B] Util::map_pair((A) -> B raise?, (A, A)) -> (B, B) raise?
 pub fn[A] Util::matrix_transpose(Array[Array[A]]) -> Array[Array[A]]
-pub fn[A, B, C] Util::on_fst((A) -> C, (A, B)) -> (C, B)
-pub fn[A, B, C, D] Util::on_pi1((A) -> D, (A, B, C)) -> (D, B, C)
-pub fn[A, B, C, D] Util::on_pi2((B) -> D, (A, B, C)) -> (A, D, C)
-pub fn[A, B, C, D] Util::on_pi3((C) -> D, (A, B, C)) -> (A, B, D)
-pub fn[A, B, C] Util::on_snd((B) -> C, (A, B)) -> (A, C)
+pub fn[A, B, C] Util::on_fst((A) -> C raise?, (A, B)) -> (C, B) raise?
+pub fn[A, B, C, D] Util::on_pi1((A) -> D raise?, (A, B, C)) -> (D, B, C) raise?
+pub fn[A, B, C, D] Util::on_pi2((B) -> D raise?, (A, B, C)) -> (A, D, C) raise?
+pub fn[A, B, C, D] Util::on_pi3((C) -> D raise?, (A, B, C)) -> (A, B, D) raise?
+pub fn[A, B, C] Util::on_snd((B) -> C raise?, (A, B)) -> (A, C) raise?
 pub fn[A, B, C] Util::pi1((A, B, C)) -> A
 pub fn[A, B, C] Util::pi2((A, B, C)) -> B
 pub fn[A, B, C] Util::pi3((A, B, C)) -> C
-pub fn[A] Util::repeat(Int32, (A) -> Unit, A) -> Unit
+pub fn[A] Util::repeat(Int32, (A) -> Unit raise?, A) -> Unit raise?
 pub fn Util::subst_command_placeholder(String, String) -> String
 
 pub struct WarnCategory {

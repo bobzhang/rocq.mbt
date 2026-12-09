@@ -1560,10 +1560,10 @@ fn kind_nocast(sigma : EvarMap, c : @kernel.Constr) -> @kernel.Constr {
 /// EConstr.eq_existential
 pub fn eq_existential_e(
   sigma : EvarMap,
-  eq : (@kernel.Constr, @kernel.Constr) -> Bool,
+  eq : (@kernel.Constr, @kernel.Constr) -> Bool raise?,
   e1 : EExistential,
   e2 : EExistential,
-) -> Bool {
+) -> Bool raise? {
   if e1.0 == e2.0 {
     let args1 = expand_existential(sigma, e1)
     let args2 = expand_existential(sigma, e2)
@@ -1584,14 +1584,14 @@ pub fn eq_existential_e(
 ///|
 fn compare_gen(
   sigma : EvarMap,
-  eq_inst : ((@kernel.GlobRef, Int)?, @kernel.Instance, @kernel.Instance) -> Bool,
-  eq_sort : (@kernel.Sort, @kernel.Sort) -> Bool,
-  eq_evars : (EExistential, EExistential) -> Bool,
-  eq_constr : (Int, @kernel.Constr, @kernel.Constr) -> Bool,
+  eq_inst : ((@kernel.GlobRef, Int)?, @kernel.Instance, @kernel.Instance) -> Bool raise?,
+  eq_sort : (@kernel.Sort, @kernel.Sort) -> Bool raise?,
+  eq_evars : (EExistential, EExistential) -> Bool raise?,
+  eq_constr : (Int, @kernel.Constr, @kernel.Constr) -> Bool raise?,
   nargs : Int,
   c1 : @kernel.Constr,
   c2 : @kernel.Constr,
-) -> Bool {
+) -> Bool raise? {
   physical_equal(c1, c2) ||
   @kernel.compare_head_gen_leq_with(
     eq_inst,
@@ -1652,14 +1652,22 @@ pub fn eq_constr_nounivs(
 /// EConstr.compare_constr: compares the heads with [cmp] on subterms.
 pub fn compare_constr(
   sigma : EvarMap,
-  cmp : (@kernel.Constr, @kernel.Constr) -> Bool,
+  cmp : (@kernel.Constr, @kernel.Constr) -> Bool raise?,
   c1 : @kernel.Constr,
   c2 : @kernel.Constr,
-) -> Bool {
+) -> Bool raise? {
+  let eq_inst : (
+    (@kernel.GlobRef, Int)?,
+    @kernel.Instance,
+    @kernel.Instance,
+  ) -> Bool raise? = (_, i1, i2) => EInstance::equal(sigma, i1, i2)
+  let eq_sort : (@kernel.Sort, @kernel.Sort) -> Bool raise? = (s1, s2) => ESorts::equal(
+    sigma, s1, s2,
+  )
   compare_gen(
     sigma,
-    (_, i1, i2) => EInstance::equal(sigma, i1, i2),
-    (s1, s2) => ESorts::equal(sigma, s1, s2),
+    eq_inst,
+    eq_sort,
     (e1, e2) => eq_existential_e(sigma, cmp, e1, e2),
     (_, a, b) => cmp(a, b),
     0,
@@ -1910,13 +1918,16 @@ pub fn leq_constr_universes(
 ///|
 fn map_instance(
   sigma : EvarMap,
-  f : (@kernel.Constr) -> @kernel.Constr,
+  f : (@kernel.Constr) -> @kernel.Constr raise?,
   evk : Int,
   args : @clib.SList[@kernel.Constr],
-) -> @clib.SList[@kernel.Constr] {
+) -> @clib.SList[@kernel.Constr] raise? {
   let evi = sigma.find(evk)
   let ctx = evar_filtered_context(evi).to_array()
-  fn go(i : Int, args : @clib.SList[@kernel.Constr]) -> @clib.SList[@kernel.Constr] {
+  fn go(
+    i : Int,
+    args : @clib.SList[@kernel.Constr],
+  ) -> @clib.SList[@kernel.Constr] raise? {
     match (i < ctx.length(), args.view()) {
       (false, None) => @clib.SList::empty()
       (true, Some((Some(c), rem))) => {
@@ -1952,9 +1963,9 @@ fn map_instance(
 /// [c]; for an undefined evar, [f] is mapped on its (expanded) instance.
 pub fn map_e(
   sigma : EvarMap,
-  f : (@kernel.Constr) -> @kernel.Constr,
+  f : (@kernel.Constr) -> @kernel.Constr raise?,
   c : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise? {
   let c = whd_evar(sigma, c)
   match c {
     Evar(evk, args) => {
@@ -1973,11 +1984,11 @@ pub fn map_e(
 /// EConstr.map_with_binders
 pub fn[A] map_with_binders_e(
   sigma : EvarMap,
-  g : (A) -> A,
-  f : (A, @kernel.Constr) -> @kernel.Constr,
+  g : (A) -> A raise?,
+  f : (A, @kernel.Constr) -> @kernel.Constr raise?,
   l : A,
   c : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise? {
   let c = whd_evar(sigma, c)
   match c {
     Evar(evk, args) => {
@@ -1996,9 +2007,9 @@ pub fn[A] map_with_binders_e(
 /// EConstr.map_existential
 pub fn map_existential(
   sigma : EvarMap,
-  f : (@kernel.Constr) -> @kernel.Constr,
+  f : (@kernel.Constr) -> @kernel.Constr raise?,
   ev : EExistential,
-) -> EExistential {
+) -> EExistential raise? {
   let (evk, args) = ev
   let args2 = map_instance(sigma, f, evk, args)
   if physical_equal(args2, args) {
@@ -2012,9 +2023,9 @@ pub fn map_existential(
 /// EConstr.iter
 pub fn iter_e(
   sigma : EvarMap,
-  f : (@kernel.Constr) -> Unit,
+  f : (@kernel.Constr) -> Unit raise?,
   c : @kernel.Constr,
-) -> Unit {
+) -> Unit raise? {
   let c = whd_evar(sigma, c)
   match c {
     Evar(evk, args) =>
@@ -2029,11 +2040,11 @@ pub fn iter_e(
 /// EConstr.iter_with_binders
 pub fn[A] iter_with_binders_e(
   sigma : EvarMap,
-  g : (A) -> A,
-  f : (A, @kernel.Constr) -> Unit,
+  g : (A) -> A raise?,
+  f : (A, @kernel.Constr) -> Unit raise?,
   n : A,
   c : @kernel.Constr,
-) -> Unit {
+) -> Unit raise? {
   let c = whd_evar(sigma, c)
   match c {
     Evar(evk, args) =>
@@ -2048,10 +2059,10 @@ pub fn[A] iter_with_binders_e(
 /// EConstr.fold
 pub fn[A] fold_e(
   sigma : EvarMap,
-  f : (A, @kernel.Constr) -> A,
+  f : (A, @kernel.Constr) -> A raise?,
   acc : A,
   c : @kernel.Constr,
-) -> A {
+) -> A raise? {
   let c = whd_evar(sigma, c)
   match c {
     Evar(evk, args) => {
@@ -2069,12 +2080,12 @@ pub fn[A] fold_e(
 /// EConstr.fold_with_binders
 pub fn[A, B] fold_with_binders_e(
   sigma : EvarMap,
-  g : (A) -> A,
-  f : (A, B, @kernel.Constr) -> B,
+  g : (A) -> A raise?,
+  f : (A, B, @kernel.Constr) -> B raise?,
   e : A,
   acc : B,
   c : @kernel.Constr,
-) -> B {
+) -> B raise? {
   let c = whd_evar(sigma, c)
   match c {
     Evar(evk, args) => {
@@ -2091,18 +2102,18 @@ pub fn[A, B] fold_with_binders_e(
 ///|
 /// EConstr.map_branches
 pub fn map_branches(
-  f : (@kernel.Constr) -> @kernel.Constr,
+  f : (@kernel.Constr) -> @kernel.Constr raise?,
   br : Array[@kernel.CaseBranch],
-) -> Array[@kernel.CaseBranch] {
+) -> Array[@kernel.CaseBranch] raise? {
   br.map(b => { names: b.names, body: f(b.body) })
 }
 
 ///|
 /// EConstr.map_return_predicate
 pub fn map_return_predicate(
-  f : (@kernel.Constr) -> @kernel.Constr,
+  f : (@kernel.Constr) -> @kernel.Constr raise?,
   p : @kernel.CaseReturn,
-) -> @kernel.CaseReturn {
+) -> @kernel.CaseReturn raise? {
   { ..p, body: f(p.body) }
 }
 
@@ -2360,7 +2371,10 @@ fn occur_check(
         let l = expand_instance(skip=true, evi, h, l)
         l.skip_iter(c => occur_rec(n, h, c))
       }
-      _ => expand_iter_with_binders(sigma, n => n + 1, occur_rec, n, h, knd)
+      _ => {
+        let g : (Int) -> Int raise LocalOccur = n => n + 1
+        expand_iter_with_binders(sigma, g, occur_rec, n, h, knd)
+      }
     }
   }
 
@@ -2374,15 +2388,15 @@ fn occur_check(
 
 ///|
 /// EConstr.Expand.iter_with_binders
-pub fn[A, E : Error] expand_iter_with_binders(
+pub fn[A] expand_iter_with_binders(
   sigma : EvarMap,
-  g : (A) -> A,
-  f : (A, ExpandHandle, @kernel.Constr) -> Unit raise E,
+  g : (A) -> A raise?,
+  f : (A, ExpandHandle, @kernel.Constr) -> Unit raise?,
   l : A,
   h : ExpandHandle,
   knd : @kernel.Constr,
-) -> Unit raise E {
-  let iterate = (n : Int, l : A) => {
+) -> Unit raise? {
+  fn iterate(n : Int, l : A) -> A raise? {
     let mut l = l
     for _ in 0..<n {
       l = g(l)

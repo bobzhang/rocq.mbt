@@ -46,7 +46,7 @@ pub fn RelDecl::is_local_assum(self : RelDecl) -> Bool {
 }
 
 ///|
-pub fn RelDecl::map(self : RelDecl, f : (Constr) -> Constr) -> RelDecl {
+pub fn RelDecl::map(self : RelDecl, f : (Constr) -> Constr raise?) -> RelDecl raise? {
   match self {
     LocalAssum(na, t) => {
       let t2 = f(t)
@@ -323,7 +323,7 @@ pub fn NamedDecl::get_value(self : NamedDecl) -> Constr? {
 }
 
 ///|
-pub fn NamedDecl::map(self : NamedDecl, f : (Constr) -> Constr) -> NamedDecl {
+pub fn NamedDecl::map(self : NamedDecl, f : (Constr) -> Constr raise?) -> NamedDecl raise? {
   match self {
     NLocalAssum(id, r, t) => {
       let t2 = f(t)

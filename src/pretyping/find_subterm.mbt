@@ -5,13 +5,6 @@
 // * [exception SubtermUnificationError] is the suberror
 //   [SubtermUnificationErrorExn] (constructor [SubtermUnificationError]),
 //   since the payload type keeps the OCaml name [SubtermUnificationError].
-// * The engine traversal [map_constr_with_binders_left_to_right] takes a
-//   non-raising function: errors raised while visiting a subterm are
-//   stored and the remaining traversal is short-circuited (subterms are
-//   returned unchanged, without calling the tst), then the error is
-//   re-raised once the traversal returns. This is observationally the same
-//   as the OCaml exception aborting the traversal: no tst, counter or
-//   state update happens after the error.
 // * [Option.get tst.last_found] on [None] is an [abort].
 // * [make_eq_univs_test] only catches [UniversesDiffer] and
 //   [UniverseInconsistency] (as in OCaml); other errors propagate.
@@ -100,10 +93,9 @@ priv struct ReplaceCtx[A, B] {
   sigma : @engine.EvarMap
   like_first : Bool
   tst : TestingFunction[A, B]
-  bywhat : () -> @kernel.Constr
+  bywhat : () -> @kernel.Constr raise
   cl : Position
   count : Ref[OccurrencesCount]
-  failed : Ref[Error?]
 }
 
 ///|
@@ -164,28 +156,18 @@ fn[A, B] replace_subst_below(
   nk : (Bool, Int),
   t : @kernel.Constr,
 ) -> @kernel.Constr raise {
-  let failed = ctx.failed
-  let r = @engine.map_constr_with_binders_left_to_right(
+  let g : (@kernel.RelDecl, (Bool, Int)) -> (Bool, Int) raise = (_, nk) => (
+    nk.0,
+    nk.1 + 1,
+  )
+  @engine.map_constr_with_binders_left_to_right(
     ctx.env,
     ctx.sigma,
-    (_, nk) => (nk.0, nk.1 + 1),
-    (nk, t) => if failed.val is Some(_) {
-      t
-    } else {
-      replace_substrec(ctx, nk, t) catch {
-        e => {
-          failed.val = Some(e)
-          t
-        }
-      }
-    },
+    g,
+    (nk, t) => replace_substrec(ctx, nk, t),
     nk,
     t,
   )
-  match failed.val {
-    Some(e) => raise e
-    None => r
-  }
 }
 
 ///|
@@ -196,7 +178,7 @@ fn[A, B] replace_term_occ_gen_modulo(
   sigma : @engine.EvarMap,
   like_first : Bool,
   tst : TestingFunction[A, B],
-  bywhat : () -> @kernel.Constr,
+  bywhat : () -> @kernel.Constr raise,
   cl : Position,
   count : OccurrencesCount,
   t : @kernel.Constr,
@@ -209,7 +191,6 @@ fn[A, B] replace_term_occ_gen_modulo(
     bywhat,
     cl,
     count: Ref(count),
-    failed: Ref(None),
   }
   let t2 = replace_substrec(ctx, (false, 0), t)
   (ctx.count.val, t2)
@@ -222,7 +203,7 @@ pub fn[A, B] replace_term_occ_modulo(
   evd : @engine.EvarMap,
   occs : OrLikeFirst[Occurrences],
   tst : TestingFunction[A, B],
-  bywhat : () -> @kernel.Constr,
+  bywhat : () -> @kernel.Constr raise,
   t : @kernel.Constr,
 ) -> @kernel.Constr raise {
   let (occs2, like_first) = match occs {
@@ -245,7 +226,7 @@ pub fn[A, B] replace_term_occ_decl_modulo(
   evd : @engine.EvarMap,
   occs : OrLikeFirst[(Occurrences, HypLocationFlag)],
   tst : TestingFunction[A, B],
-  bywhat : () -> @kernel.Constr,
+  bywhat : () -> @kernel.Constr raise,
   d : @kernel.NamedDecl,
 ) -> @kernel.NamedDecl raise {
   let ((plocs, hyploc), like_first) = match occs {
@@ -301,7 +282,7 @@ pub fn subst_closed_term_occ(
   t : @kernel.Constr,
 ) -> (@kernel.Constr, @engine.EvarMap) raise {
   let tst = make_eq_univs_test(env, evd, c)
-  let bywhat = () => @engine.mk_rel(1)
+  let bywhat : () -> @kernel.Constr raise = () => @engine.mk_rel(1)
   let t2 = replace_term_occ_modulo(env, evd, occs, tst, bywhat, t)
   (t2, tst.testing_state)
 }
@@ -320,7 +301,7 @@ pub fn subst_closed_term_occ_decl(
     AtOccs(occs) => (occs, false)
     LikeFirst => ((AllOccurrences, InHyp), true)
   }
-  let bywhat = () => @engine.mk_rel(1)
+  let bywhat : () -> @kernel.Constr raise = () => @engine.mk_rel(1)
   let d2 = proceed_with_occurrences(
     (count, d) => map_named_declaration_with_hyploc(
       (_, count, t) => replace_term_occ_gen_modulo(
