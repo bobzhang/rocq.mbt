@@ -93,7 +93,7 @@ pub(all) struct ParameterEntry {
   parameter_entry_type : Constr
   parameter_entry_universes : UniversesEntry
   /// inlining level, None for no inlining
-  parameter_entry_inline_code : Int?
+  parameter_entry_inline_code : Int32?
 }
 
 ///|
@@ -126,4 +126,32 @@ pub(all) enum ConstantEntry {
   ParameterEntry(ParameterEntry)
   PrimitiveEntry(PrimitiveEntry)
   SymbolEntry(SymbolEntry)
+}
+
+// ---------------------------------------------------------------------------
+// Modules
+
+///|
+/// Entries.module_struct_entry: an algebraic module expression whose
+/// [with Definition] constraints carry [constr * AbstractContext option]
+/// (which is how [ModuleAlgExpr] is instantiated in this port).
+pub type ModuleStructEntry = ModuleAlgExpr
+
+///|
+/// Entries.module_params_entry: functor parameters with their inlining
+/// level, older first.
+pub type ModuleParamsEntry = Array[(MBId, ModuleStructEntry, Int32?)]
+
+///|
+/// Entries.module_type_entry
+pub type ModuleTypeEntry = (ModuleParamsEntry, ModuleStructEntry)
+
+///|
+/// Entries.module_entry
+#derive(Eq, Debug)
+pub(all) enum ModuleEntry {
+  /// [Declare Module M (params) : T]
+  MType(ModuleParamsEntry, ModuleStructEntry)
+  /// [Module M (params) [: T] := E]
+  MExpr(ModuleParamsEntry, ModuleStructEntry, ModuleStructEntry?)
 }

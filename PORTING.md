@@ -32,9 +32,9 @@ guard checker), typeops, relevanceops, inferCumulativity, cooking,
 section, discharge, entries, constant_typing.
 
 In progress: uGraph (on top of `lib/acyclicGraph`), mod_declarations,
-mod_subst, modops, subtyping, indTyping, indtypes.
+mod_subst, modops, subtyping, mod_typing, indTyping, indtypes.
 
-Not yet: mod_typing, safe_typing, nativelib/vm* (see below).
+Not yet: safe_typing, nativelib/vm* (see below).
 
 ## Deliberate differences
 
