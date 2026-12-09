@@ -18,8 +18,9 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `lib/`        | `src/lib`          | ported |
 | `gramlib/`    | `src/gramlib`      | ported |
 | `kernel/`     | `src/kernel`       | mostly ported (see below) |
-| `library/`    | `src/library`      | in progress |
-| `engine/`, `pretyping/`, `interp/`, `parsing/`, `printing/`, `proofs/`, `tactics/`, `vernac/`, `stm/`, `sysinit/`, `toplevel/`, `plugins/` | — | not started |
+| `library/`    | `src/library`      | ported except `global`, `lib`, `rocqlib`, `coqlib` (need `safe_typing`) |
+| `engine/`     | `src/engine`       | in progress |
+| `pretyping/`, `interp/`, `parsing/`, `printing/`, `proofs/`, `tactics/`, `vernac/`, `stm/`, `sysinit/`, `toplevel/`, `plugins/` | — | not started |
 | `ide/` (CoqIDE) | — | out of scope |
 
 ### Kernel
@@ -89,3 +90,17 @@ moon test
 Kernel tests build small environments by hand (natural numbers, streams,
 records) and check typing, conversion, reduction, guard checking and
 discharge against the expected results of the OCaml implementation.
+
+### Library
+
+- `DirPath` stores its identifiers outermost-first (`Corelib.Init.Nat` is
+  `["Corelib", "Init", "Nat"]`), the reverse of OCaml's `DirPath.repr`;
+  list operations in `libnames`/`nametab` are adjusted accordingly.
+- `Summary` keeps one registry per stage, keyed by `@clib.Dyn` tags;
+  frozen states are immutable maps. `Summary.ref` is `Summary::ref_`.
+- `Libobject` objects are stored as `@clib.Dyn` values with untyped
+  closures recovered from a per-tag declaration table.
+- OCaml functors (`Nametab.Make`, `Goptions.MakeTable`, ...) become generic
+  types or functions returning records of closures.
+- Until `lib.ml` is ported, `Lib.add_leaf` and `Lib.sections_are_opened`
+  are reached through hooks (`set_lib_hooks`).
