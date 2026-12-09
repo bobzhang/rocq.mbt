@@ -42,20 +42,47 @@ pub fn Env::check_ucontext(self : Env, ctx : UContext) -> Unit raise {
 }
 
 ///|
+/// Environ.restrict_subgraph: constraints [c'] between the levels not in
+/// [levels] implied by [univ_csts + (Set <= levels)], not mentioning
+/// [levels].
+fn restrict_subgraph(
+  levels : @sorted_set.SortedSet[Level],
+  univ_csts : UnivConstraints,
+) -> UnivConstraints raise {
+  // do not forget Set: if we have preexisting univ u and new univ v with
+  // v < u, this implies Set < u.
+  let mut mentioned = @sorted_set.SortedSet::singleton(LSet)
+  for c in univ_csts {
+    mentioned = mentioned.insert(c.left).insert(c.right)
+  }
+  let mut g = UGraph::initial()
+  for v in mentioned {
+    if !(v is LSet) {
+      g = g.add_universe(v, strict=false)
+    }
+  }
+  g = g.merge_constraints(univ_csts)
+  g.constraints_for(kept=mentioned.difference(levels))
+}
+
+///|
 /// Environ.push_subgraph: add the levels and constraints of a private
 /// universe context; the constraints must not imply new constraints between
 /// the levels already in the graph.
 pub fn Env::push_subgraph(self : Env, ctx : ContextSet) -> Env raise {
-  let mut g = self.universes()
+  let g = self.universes()
+  let mut newg = g
   for v in ctx.levels {
-    g = g.add_universe_strict(v, false)
+    newg = newg.add_universe(v, strict=false)
   }
-  for c in ctx.constraints {
-    g = g.enforce_constraint(c)
+  newg = newg.merge_constraints(ctx.constraints)
+  if !ctx.constraints.is_empty() {
+    let restricted = restrict_subgraph(ctx.levels, ctx.constraints)
+    if !g.check_constraints(restricted) {
+      abort("Local constraints imply new transitive constraints.")
+    }
   }
-  // TODO(ugraph): check, as OCaml's [restrict_subgraph] does, that the
-  // local constraints imply no new transitive constraints.
-  self.set_universes(g)
+  self.set_universes(newg)
 }
 
 ///|
