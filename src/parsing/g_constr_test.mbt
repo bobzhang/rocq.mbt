@@ -551,7 +551,7 @@ test "parse errors" {
   inspect(
     parse_error("x ∀ y"),
     content=(
-      #|2-3: Syntax Error: Lexer: Undefined token
+      #|2-5: Syntax Error: Lexer: Undefined token
     ),
   )
   inspect(

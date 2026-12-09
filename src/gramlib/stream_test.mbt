@@ -80,3 +80,46 @@ test "gramext" {
   assert_true(@gramlib.g_assoc_eq(LeftA, LeftA))
   assert_true(!@gramlib.g_assoc_eq(LeftA, NonA))
 }
+
+///|
+test "Stream: character streams count UTF-8 bytes" {
+  // a (1 byte), é (2), ∀ (3), 𝐀 (4), b (1)
+  let s = @gramlib.Stream::of_string("aé∀𝐀b")
+  let counts = []
+  while s.next(()) is Some(_) {
+    counts.push(s.count())
+  }
+  debug_inspect(counts, content="[1, 3, 6, 10, 11]")
+  // npeek/nth look ahead by characters and do not change the count
+  let s = @gramlib.Stream::of_string(offset=5, "é∀x")
+  debug_inspect(s.npeek((), 2), content="['é', '∀']")
+  debug_inspect(s.nth((), 2), content="Some('x')")
+  assert_eq(s.count(), 5)
+  s.njunk((), 2)
+  assert_eq(s.count(), 10)
+  debug_inspect(s.peek(()), content="Some('x')")
+  // from_chars: the Stream.from of a character stream
+  let i = Ref(0)
+  let f = @gramlib.Stream::from_chars(offset=1, _ => {
+    i.val += 1
+    if i.val <= 2 {
+      Some('∀')
+    } else {
+      None
+    }
+  })
+  f.njunk((), 2)
+  assert_eq(f.count(), 7)
+  // other streams count elements
+  let j = Ref(0)
+  let g : @gramlib.Stream[Unit, Char] = @gramlib.Stream::from(_ => {
+    j.val += 1
+    if j.val <= 2 {
+      Some('∀')
+    } else {
+      None
+    }
+  })
+  g.njunk((), 2)
+  assert_eq(g.count(), 2)
+}

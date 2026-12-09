@@ -4,9 +4,15 @@
 // * Character streams are gramlib's [@gramlib.Stream[Unit, Char]], whose
 //   elements are Unicode characters (code points), not bytes: the UTF-8
 //   decoding of OCaml ([lookup_utf8_char], [status_of_utf8]) reads one
-//   character, every "utf8 block" has length 1, and locations count
-//   characters instead of bytes. The only ill-formed input left is a lone
-//   UTF-16 surrogate, which raises [Illegal_character] as an ill-formed
+//   character, and every "utf8 block" is one stream element, so the block
+//   lengths ([n] of [Utf8Token], [nj] of [progress_further]) count
+//   elements, as the [njunk]/[npeek]/[nth] they are passed to do. The
+//   stream's [count] still advances by the UTF-8 length of each junked
+//   character (see gramlib's stream.mbt), so every location ([bp], [ep],
+//   [bol_pos]) is a byte offset exactly as upstream, and the remaining
+//   offset arithmetic ([bp + 1], [ep + 1], [ep - 2], ...) is upstream's,
+//   in bytes. The only ill-formed input left is a lone UTF-16 surrogate,
+//   which raises [Illegal_character] (at [bp, bp + 1]) as an ill-formed
 //   UTF-8 sequence does upstream.
 // * The keyword trie ([ttree], here [KeywordState]) is keyed by characters
 //   instead of bytes (same set of keywords, same longest-match behaviour).
@@ -273,7 +279,8 @@ fn error_utf8(
 }
 
 ///|
-/// Recognize one character (a "utf8 block" upstream) at offset [nj].
+/// Recognize one character (a "utf8 block" upstream) at element offset
+/// [nj].
 fn lookup_utf8_char(
   loc : @lib.Loc,
   nj : Int32,
@@ -723,8 +730,8 @@ fn comment(
 // Parse a special token, using the [token_tree]
 //
 // Below, [last] is the last valid token found in the table, [nj] is the
-// number of characters read since then, [tt] is the tree after having
-// taken these [nj] characters into account.
+// number of characters (stream elements; bytes upstream) read since then,
+// [tt] is the tree after having taken these [nj] characters into account.
 
 ///|
 fn update_longest_valid_token(

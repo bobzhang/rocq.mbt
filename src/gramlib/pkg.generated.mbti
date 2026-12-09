@@ -187,6 +187,7 @@ pub struct Stream[E, A] {
 pub fn[E, A] Stream::count(Self[E, A]) -> Int32
 pub fn[E, A] Stream::empty() -> Self[E, A]
 pub fn[E, A] Stream::from(offset? : Int32, (E) -> A?) -> Self[E, A]
+pub fn[E] Stream::from_chars(offset? : Int32, (E) -> Char?) -> Self[E, Char]
 pub fn[E, A] Stream::is_empty(Self[E, A], E) -> Bool
 pub fn[E, A] Stream::junk(Self[E, A], E) -> Unit
 pub fn[E, A] Stream::next(Self[E, A], E) -> A?

@@ -206,10 +206,11 @@ test "eoi_entry, parsable" {
 ///|
 test "lexer recovery: consume after a lexer error" {
   // as test-suite/unit-tests/parsing/lexer_recovery.ml: the lexer fails
-  // on ∀ at line 2 (after "f g" were consumed by the parser), then one
-  // token is consumed and the location of the next one ("A") is checked
-  // (positions in characters)
-  let doc = "f g\n  ∀ A"
+  // on ∀ at line 2 (after "f β" were consumed by the parser), then one
+  // token is consumed and the location of the next one ("A") is checked.
+  // As upstream, positions are UTF-8 byte offsets: β is 2 bytes, so line 2
+  // starts at byte 5; ∀ (3 bytes) is at 7-10 and "A" at 11-12.
+  let doc = "f β\n  ∀ A"
   let pa = @parsing.Procq::parsable_make(@gramlib.Stream::of_string(doc))
   let r = try {
     ignore(
@@ -233,7 +234,7 @@ test "lexer recovery: consume after a lexer error" {
   let loc = @parsing.Procq::parsable_loc(pa)
   @debug.debug_inspect(
     (loc.line_nb, loc.bol_pos, loc.bp, loc.ep),
-    content="(2, 4, 8, 9)",
+    content="(2, 5, 11, 12)",
   )
 }
 

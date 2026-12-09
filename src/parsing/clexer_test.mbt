@@ -1,7 +1,7 @@
 // Tests of the lexer (port of parsing/cLexer.ml).
 
 ///|
-/// The tokens of [s] (up to EOI) with their character positions, lexed
+/// The tokens of [s] (up to EOI) with their (UTF-8 byte) positions, lexed
 /// with the keywords of the initial grammar (or [kw]).
 fn lex(s : String, kw? : @parsing.KeywordState) -> String {
   let lexer = @parsing.CLexer::lexer()
@@ -46,10 +46,10 @@ test "identifiers and keywords" {
       #|KEYWORD "=>" @7-9
       #|IDENT "x_1" @10-13
       #|KEYWORD "forall" @14-20
-      #|IDENT "αβ" @21-23
-      #|KEYWORD "," @23-24
-      #|KEYWORD "Type" @25-29
-      #|EOI @29-30
+      #|IDENT "αβ" @21-25
+      #|KEYWORD "," @25-26
+      #|KEYWORD "Type" @27-31
+      #|EOI @31-32
     ),
   )
 }
@@ -124,8 +124,8 @@ test "strings" {
   inspect(
     lex("\"αβ\""),
     content=(
-      #|STRING "αβ" @0-4
-      #|EOI @4-5
+      #|STRING "αβ" @0-6
+      #|EOI @6-7
     ),
   )
 }
@@ -262,7 +262,7 @@ test "lexer errors" {
     lex("x ∀ y"),
     content=(
       #|IDENT "x" @0-1
-      #|ERROR Syntax Error: Lexer: Undefined token @2-3
+      #|ERROR Syntax Error: Lexer: Undefined token @2-5
     ),
   )
   inspect(
@@ -371,10 +371,154 @@ test "unicode identifiers" {
   inspect(
     lex("ℕ x₁ λ"),
     content=(
-      #|IDENT "ℕ" @0-1
-      #|IDENT "x₁" @2-4
-      #|IDENT "λ" @5-6
-      #|EOI @6-7
+      #|IDENT "ℕ" @0-3
+      #|IDENT "x₁" @4-8
+      #|IDENT "λ" @9-11
+      #|EOI @11-12
+    ),
+  )
+}
+
+///|
+/// As [lex], with the lines of each location: [line_nb/bol_pos] of its
+/// first and last line.
+fn lex_lines(s : String) -> String {
+  let lexer = @parsing.CLexer::lexer()
+  (lexer.state_set)((lexer.state_init)())
+  let kw = @parsing.Procq::get_keyword_state()
+  let strm = (lexer.tok_func)(None, @gramlib.Stream::of_string(s))
+  let out = []
+  let pr = (loc : @lib.Loc) => {
+    "@\{loc.bp}-\{loc.ep} L\{loc.line_nb}/\{loc.bol_pos}-L\{loc.line_nb_last}/\{loc.bol_pos_last}"
+  }
+  while true {
+    let t = strm.peek(kw) catch {
+      @lib.LocatedError(loc, @parsing.LexerErrorE(e)) => {
+        out.push("ERROR \{e.to_string()} \{pr(loc)}")
+        break
+      }
+      e => {
+        out.push("ERROR \{e}")
+        break
+      }
+    }
+    let loc = strm.get_relative_loc(0)
+    match t {
+      Some(EOI) | None => {
+        out.push("EOI \{pr(loc)}")
+        break
+      }
+      Some(t) => out.push("\{t} \{pr(loc)}")
+    }
+    strm.junk(kw) catch {
+      _ => abort("junk")
+    }
+  }
+  out.join("\n")
+}
+
+///|
+test "non-ASCII input: locations are UTF-8 byte offsets" {
+  // As upstream, positions count bytes: α, é are 2 bytes, ∀, ₁ are 3
+  // bytes, 𝐀 is 4 bytes.
+  let kw = @parsing.CLexer::add_keyword(
+    @parsing.Procq::get_keyword_state(),
+    "∀",
+  ) catch {
+    _ => abort("add_keyword")
+  }
+  let lexer = @parsing.CLexer::lexer()
+  @parsing.record_comments.val = true
+  let toks = lex("α x₁ ∀ \"é\" (* ∀ *) 𝐀 y", kw~)
+  let comments = (lexer.state_get_comments)((lexer.state_get)())
+  @parsing.record_comments.val = false
+  inspect(
+    toks,
+    content=(
+      #|IDENT "α" @0-2
+      #|IDENT "x₁" @3-7
+      #|KEYWORD "∀" @8-11
+      #|STRING "é" @12-16
+      #|IDENT "𝐀" @27-31
+      #|IDENT "y" @32-33
+      #|EOI @33-34
+    ),
+  )
+  // the comment "(* ∀ *)" spans bytes 17-26
+  @debug.debug_inspect(
+    comments,
+    content=(
+      #|[((17, 26), "(* ∀ *)")]
+    ),
+  )
+  // "∀" as a keyword followed by an identifier made of letters
+  inspect(
+    lex("∀α", kw~),
+    content=(
+      #|KEYWORD "∀" @0-3
+      #|IDENT "α" @3-5
+      #|EOI @5-6
+    ),
+  )
+}
+
+///|
+test "non-ASCII input: error locations" {
+  // unterminated string: from the opening quote (byte 3) to the end (6)
+  inspect(
+    lex("α \"é"),
+    content=(
+      #|IDENT "α" @0-2
+      #|ERROR Syntax Error: Lexer: Unterminated string @3-6
+    ),
+  )
+  // undefined token: the 3 bytes of ∀
+  inspect(
+    lex("α ∀ y"),
+    content=(
+      #|IDENT "α" @0-2
+      #|ERROR Syntax Error: Lexer: Undefined token @3-6
+    ),
+  )
+  // unterminated comment
+  inspect(
+    lex("α (* é"),
+    content=(
+      #|IDENT "α" @0-2
+      #|ERROR Syntax Error: Lexer: Unterminated comment @3-8
+    ),
+  )
+  // the keyword "." not followed by a blank: as upstream, the error
+  // covers the dot and one more byte (the first byte of ∀)
+  let kw = @parsing.CLexer::add_keyword(
+    @parsing.Procq::get_keyword_state(),
+    ".",
+  ) catch {
+    _ => abort("add_keyword")
+  }
+  inspect(
+    lex("α.∀", kw~),
+    content=(
+      #|IDENT "α" @0-2
+      #|ERROR Syntax Error: Lexer: Undefined token @2-4
+    ),
+  )
+}
+
+///|
+test "non-ASCII input: line numbers and beginning of lines" {
+  // line 2 starts at byte 3 (after "α\n"); the comment ends line 2, so line
+  // 3 starts at byte 15; the string spans lines 4 (from byte 22) and 5
+  // (from byte 26)
+  inspect(
+    lex_lines("α\n  β (* ∀\n *) γ\n\"é\nx\" δ"),
+    content=(
+      #|IDENT "α" @0-2 L1/0-L1/0
+      #|IDENT "β" @5-7 L2/3-L2/3
+      #|IDENT "γ" @19-21 L3/15-L3/15
+      #|STRING "é\nx" @22-28 L4/22-L5/26
+      #|IDENT "δ" @29-31 L5/26-L5/26
+      #|EOI @31-32 L5/26-L5/26
     ),
   )
 }
