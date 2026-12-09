@@ -557,14 +557,22 @@ fn prim_check_glob(
     (GApp(gc, gcl), App(gc_, gc_a)) => {
       let (sigma, c) = prim_check_glob(env, sigma, gc, gc_)
       let gcl = gcl.to_array()
-      guard gcl.length() == gc_a.length() else { raise PrimNotAValidPrimToken }
+      // [List.fold_left2_map] checks the common prefix first and only then
+      // fails ([Invalid_argument], here [NotAValidPrimToken]) on a length
+      // mismatch.
+      let n = if gcl.length() < gc_a.length() {
+        gcl.length()
+      } else {
+        gc_a.length()
+      }
       let mut sigma = sigma
       let cl = []
-      for i, g in gcl {
-        let (sigma_, c) = prim_check_glob(env, sigma, g, gc_a[i])
+      for i in 0..<n {
+        let (sigma_, c) = prim_check_glob(env, sigma, gcl[i], gc_a[i])
         sigma = sigma_
         cl.push(c)
       }
+      guard gcl.length() == gc_a.length() else { raise PrimNotAValidPrimToken }
       (sigma, @kernel.mk_app(c, cl))
     }
     (GInt(i), Int(i_)) if @kernel.uint63_equal(i, i_) => (sigma, Int(i))
