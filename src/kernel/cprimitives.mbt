@@ -419,6 +419,7 @@ pub fn prim_type_of_string(s : String) -> PrimType? {
 
 ///|
 /// CPrimitives.op_or_type
+#derive(Eq, Debug)
 pub(all) enum OpOrType {
   OT_op(CPrimitive)
   OT_type(PrimType)
