@@ -1,0 +1,40 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/clib"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum SList[A] {
+  Nil
+  Cons(A, SList[A])
+  Default(Int32, SList[A])
+}
+pub fn[A] SList::cons(A, Self[A]) -> Self[A]
+pub fn[A] SList::cons_opt(A?, Self[A]) -> Self[A]
+pub fn[A] SList::default(Self[A]) -> Self[A]
+pub fn[A] SList::defaultn(Int32, Self[A]) -> Self[A]
+pub fn[A] SList::empty() -> Self[A]
+pub fn[A] SList::equal(Self[A], Self[A], (A, A) -> Bool) -> Bool
+pub fn[A] SList::is_default(Self[A]) -> Bool
+pub fn[A] SList::is_empty(Self[A]) -> Bool
+pub fn[A] SList::length(Self[A]) -> Int32
+pub fn[A] SList::of_full_array(Array[A]) -> Self[A]
+pub fn[A] SList::skip_exists(Self[A], (A) -> Bool raise?) -> Bool raise?
+pub fn[A, B] SList::skip_fold(Self[A], init~ : B, (B, A) -> B raise?) -> B raise?
+pub fn[A] SList::skip_for_all(Self[A], (A) -> Bool raise?) -> Bool raise?
+pub fn[A] SList::skip_iter(Self[A], (A) -> Unit raise?) -> Unit raise?
+pub fn[A, B] SList::skip_map(Self[A], (A) -> B raise?) -> Self[B] raise?
+pub fn[A] SList::smart_map(Self[A], (A) -> A raise?) -> Self[A] raise?
+pub fn[A] SList::to_array(Self[A]) -> Array[A?]
+pub fn[A] SList::view(Self[A]) -> (A?, Self[A])?
+
+// Type aliases
+
+// Traits

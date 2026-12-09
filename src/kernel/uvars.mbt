@@ -1,0 +1,563 @@
+// Port of kernel/uVars.ml and kernel/pConstraints.ml.
+
+///|
+pub type UnivConstraints = @sorted_set.SortedSet[UnivConstraint]
+
+///|
+/// Sorts.ElimConstraint.t: [q1 -> q2] (q1 eliminates to q2).
+#derive(Eq, Compare, Hash, Debug)
+pub(all) struct ElimConstraint {
+  left : Quality
+  right : Quality
+}
+
+///|
+pub type ElimConstraints = @sorted_set.SortedSet[ElimConstraint]
+
+///|
+/// PConstraints.t
+#derive(Eq, Debug)
+pub(all) struct PConstraints {
+  elims : @sorted_set.SortedSet[ElimConstraint]
+  univs : @sorted_set.SortedSet[UnivConstraint]
+}
+
+///|
+pub let empty_pconstraints : PConstraints = {
+  elims: @sorted_set.SortedSet([]),
+  univs: @sorted_set.SortedSet([]),
+}
+
+///|
+pub fn PConstraints::is_empty(self : PConstraints) -> Bool {
+  self.elims.is_empty() && self.univs.is_empty()
+}
+
+///|
+pub fn PConstraints::union(self : PConstraints, o : PConstraints) -> PConstraints {
+  { elims: self.elims.union(o.elims), univs: self.univs.union(o.univs) }
+}
+
+///|
+pub fn PConstraints::add_univ(
+  self : PConstraints,
+  c : UnivConstraint,
+) -> PConstraints {
+  { ..self, univs: self.univs.insert(c) }
+}
+
+///|
+pub fn PConstraints::of_univs(
+  u : @sorted_set.SortedSet[UnivConstraint],
+) -> PConstraints {
+  { elims: @sorted_set.SortedSet([]), univs: u }
+}
+
+///|
+/// PConstraints.enforce_eq_univ
+pub fn enforce_eq_level(
+  u : Level,
+  v : Level,
+  c : @sorted_set.SortedSet[UnivConstraint],
+) -> @sorted_set.SortedSet[UnivConstraint] {
+  if u == v {
+    c
+  } else {
+    c.insert({ left: u, kind: Eq, right: v })
+  }
+}
+
+///|
+pub fn enforce_leq_level(
+  u : Level,
+  v : Level,
+  c : @sorted_set.SortedSet[UnivConstraint],
+) -> @sorted_set.SortedSet[UnivConstraint] {
+  if u == v {
+    c
+  } else {
+    c.insert({ left: u, kind: Le, right: v })
+  }
+}
+
+///|
+/// UVars.Variance.t
+#derive(Eq, Compare, Hash, Debug)
+pub(all) enum Variance {
+  VIrrelevant
+  VCovariant
+  VInvariant
+}
+
+///|
+pub fn Variance::sup(self : Variance, y : Variance) -> Variance {
+  match (self, y) {
+    (VIrrelevant, s) | (s, VIrrelevant) => s
+    (VInvariant, _) | (_, VInvariant) => VInvariant
+    (VCovariant, VCovariant) => VCovariant
+  }
+}
+
+///|
+pub fn Variance::check_subtype(self : Variance, y : Variance) -> Bool {
+  match (self, y) {
+    (_, VIrrelevant) => true
+    (VIrrelevant, VCovariant) => false
+    (VCovariant | VInvariant, VCovariant) => true
+    (VIrrelevant | VCovariant, VInvariant) => false
+    (VInvariant, VInvariant) => true
+  }
+}
+
+///|
+/// UVars.Instance.t
+#derive(Eq, Compare, Hash, Debug)
+pub(all) struct Instance {
+  quals : Array[Quality]
+  univs : Array[Level]
+}
+
+///|
+pub let empty_instance : Instance = { quals: [], univs: [] }
+
+///|
+pub fn Instance::is_empty(self : Instance) -> Bool {
+  self.quals.length() == 0 && self.univs.length() == 0
+}
+
+///|
+pub fn Instance::length(self : Instance) -> (Int, Int) {
+  (self.quals.length(), self.univs.length())
+}
+
+///|
+pub fn Instance::append(self : Instance, y : Instance) -> Instance {
+  if self.is_empty() {
+    y
+  } else if y.is_empty() {
+    self
+  } else {
+    { quals: self.quals + y.quals, univs: self.univs + y.univs }
+  }
+}
+
+///|
+/// UVars.Instance.abstract_instance
+pub fn Instance::abstract_instance(qlen : Int, ulen : Int) -> Instance {
+  {
+    quals: Array::makei(qlen, i => QVar(QV(i))),
+    univs: Array::makei(ulen, i => LVar(i)),
+  }
+}
+
+///|
+pub fn Instance::to_string(self : Instance) -> String {
+  let qs = self.quals.map(q => q.to_string()).join(" ")
+  let us = self.univs.map(u => u.to_string()).join(" ")
+  if self.quals.length() == 0 {
+    us
+  } else {
+    qs + " ; " + us
+  }
+}
+
+///|
+pub fn eq_sizes(a : (Int, Int), b : (Int, Int)) -> Bool {
+  a == b
+}
+
+///|
+/// UVars.QPairSet: pairs of qualities required to be equal.
+pub type QPairSet = @sorted_set.SortedSet[(Quality, Quality)]
+
+///|
+fn enforce_eq_cumul_quality(
+  a : Quality,
+  b : Quality,
+  csts : @sorted_set.SortedSet[(Quality, Quality)],
+) -> @sorted_set.SortedSet[(Quality, Quality)] {
+  if a == b {
+    csts
+  } else {
+    csts.insert((a, b))
+  }
+}
+
+///|
+pub fn enforce_eq_instances(
+  x : Instance,
+  y : Instance,
+  csts : (
+    @sorted_set.SortedSet[(Quality, Quality)],
+    @sorted_set.SortedSet[UnivConstraint],
+  ),
+) -> (
+  @sorted_set.SortedSet[(Quality, Quality)],
+  @sorted_set.SortedSet[UnivConstraint],
+) {
+  if x.quals.length() != y.quals.length() ||
+    x.univs.length() != y.univs.length() {
+    abort("enforce_eq_instances called with instances of different lengths")
+  }
+  let mut qcs = csts.0
+  let mut ucs = csts.1
+  for i in 0..<x.quals.length() {
+    qcs = enforce_eq_cumul_quality(x.quals[i], y.quals[i], qcs)
+  }
+  for i in 0..<x.univs.length() {
+    ucs = enforce_eq_level(x.univs[i], y.univs[i], ucs)
+  }
+  (qcs, ucs)
+}
+
+///|
+pub fn enforce_eq_variance_instances(
+  variances : Array[Variance],
+  x : Instance,
+  y : Instance,
+  csts : (
+    @sorted_set.SortedSet[(Quality, Quality)],
+    @sorted_set.SortedSet[UnivConstraint],
+  ),
+) -> (
+  @sorted_set.SortedSet[(Quality, Quality)],
+  @sorted_set.SortedSet[UnivConstraint],
+) {
+  let mut qcs = csts.0
+  let mut ucs = csts.1
+  for i in 0..<x.quals.length() {
+    qcs = enforce_eq_cumul_quality(x.quals[i], y.quals[i], qcs)
+  }
+  for i in 0..<x.univs.length() {
+    match variances[i] {
+      VIrrelevant => ()
+      VCovariant | VInvariant =>
+        ucs = enforce_eq_level(x.univs[i], y.univs[i], ucs)
+    }
+  }
+  (qcs, ucs)
+}
+
+///|
+pub fn enforce_leq_variance_instances(
+  variances : Array[Variance],
+  x : Instance,
+  y : Instance,
+  csts : (
+    @sorted_set.SortedSet[(Quality, Quality)],
+    @sorted_set.SortedSet[UnivConstraint],
+  ),
+) -> (
+  @sorted_set.SortedSet[(Quality, Quality)],
+  @sorted_set.SortedSet[UnivConstraint],
+) {
+  let mut qcs = csts.0
+  let mut ucs = csts.1
+  for i in 0..<x.quals.length() {
+    qcs = enforce_eq_cumul_quality(x.quals[i], y.quals[i], qcs)
+  }
+  for i in 0..<x.univs.length() {
+    match variances[i] {
+      VIrrelevant => ()
+      VCovariant => ucs = enforce_leq_level(x.univs[i], y.univs[i], ucs)
+      VInvariant => ucs = enforce_eq_level(x.univs[i], y.univs[i], ucs)
+    }
+  }
+  (qcs, ucs)
+}
+
+///|
+pub fn subst_instance_level(s : Instance, l : Level) -> Level {
+  match l {
+    LVar(n) => s.univs[n]
+    _ => l
+  }
+}
+
+///|
+pub fn subst_instance_qvar(s : Instance, v : QVar) -> Quality {
+  match v {
+    QV(n) => s.quals[n]
+    _ => QVar(v)
+  }
+}
+
+///|
+pub fn subst_instance_quality(s : Instance, q : Quality) -> Quality {
+  match q {
+    QVar(v) => subst_instance_qvar(s, v)
+    _ => q
+  }
+}
+
+///|
+pub fn subst_instance_instance(s : Instance, i : Instance) -> Instance {
+  {
+    quals: i.quals.map(q => subst_instance_quality(s, q)),
+    univs: i.univs.map(l => subst_instance_level(s, l)),
+  }
+}
+
+///|
+/// Universe.unrepr: re-normalizes a list of expressions.
+pub fn Universe::of_exprs(es : Array[(Level, Int)]) -> Universe {
+  let mut u : Universe? = None
+  for e in es {
+    let v = Universe::maken(e.0, e.1)
+    u = Some(
+      match u {
+        None => v
+        Some(u) => u.sup(v)
+      },
+    )
+  }
+  match u {
+    Some(u) => u
+    None => abort("Universe::of_exprs: empty")
+  }
+}
+
+///|
+pub fn Universe::map_levels(self : Universe, f : (Level) -> Level) -> Universe {
+  let mut changed = false
+  let es = self.exprs.map(e => {
+    let l = f(e.0)
+    if l != e.0 {
+      changed = true
+    }
+    (l, e.1)
+  })
+  if changed {
+    Universe::of_exprs(es)
+  } else {
+    self
+  }
+}
+
+///|
+pub fn subst_instance_universe(s : Instance, u : Universe) -> Universe {
+  u.map_levels(l => subst_instance_level(s, l))
+}
+
+///|
+pub fn subst_instance_sort(s : Instance, srt : Sort) -> Sort {
+  srt.subst_fn(q => subst_instance_qvar(s, q), u => subst_instance_universe(s, u))
+}
+
+///|
+pub fn subst_instance_relevance(s : Instance, r : Relevance) -> Relevance {
+  r.subst_fn(q => subst_instance_qvar(s, q))
+}
+
+///|
+pub fn subst_instance_constraints(
+  s : Instance,
+  csts : PConstraints,
+) -> PConstraints {
+  let mut elims = @sorted_set.SortedSet([])
+  csts.elims.each(c => elims = elims.insert({
+    left: subst_instance_quality(s, c.left),
+    right: subst_instance_quality(s, c.right),
+  }))
+  let mut univs = @sorted_set.SortedSet([])
+  csts.univs.each(c => univs = univs.insert({
+    left: subst_instance_level(s, c.left),
+    kind: c.kind,
+    right: subst_instance_level(s, c.right),
+  }))
+  { elims, univs }
+}
+
+///|
+/// UVars.bound_names
+#derive(Eq, Debug)
+pub(all) struct BoundNames {
+  quals : Array[Name]
+  univs : Array[Name]
+}
+
+///|
+pub let empty_bound_names : BoundNames = { quals: [], univs: [] }
+
+///|
+/// UVars.UContext.t
+#derive(Eq, Debug)
+pub(all) struct UContext {
+  names : BoundNames
+  instance : Instance
+  constraints : PConstraints
+}
+
+///|
+pub let empty_ucontext : UContext = {
+  names: empty_bound_names,
+  instance: empty_instance,
+  constraints: empty_pconstraints,
+}
+
+///|
+pub fn UContext::is_empty(self : UContext) -> Bool {
+  self.instance.is_empty() && self.constraints.is_empty()
+}
+
+///|
+pub fn UContext::size(self : UContext) -> (Int, Int) {
+  self.instance.length()
+}
+
+///|
+/// UVars.AbstractContext.t: universe binders in de Bruijn form.
+#derive(Eq, Debug)
+pub(all) struct AbstractContext {
+  names : BoundNames
+  constraints : PConstraints
+}
+
+///|
+pub let empty_abstract_context : AbstractContext = {
+  names: empty_bound_names,
+  constraints: empty_pconstraints,
+}
+
+///|
+pub fn AbstractContext::size(self : AbstractContext) -> (Int, Int) {
+  (self.names.quals.length(), self.names.univs.length())
+}
+
+///|
+pub fn AbstractContext::is_constant(self : AbstractContext) -> Bool {
+  self.names.quals.length() == 0 && self.names.univs.length() == 0
+}
+
+///|
+pub fn AbstractContext::is_empty(self : AbstractContext) -> Bool {
+  self.is_constant() && self.constraints.is_empty()
+}
+
+///|
+/// UVars.AbstractContext.instantiate
+pub fn AbstractContext::instantiate(
+  self : AbstractContext,
+  inst : Instance,
+) -> PConstraints {
+  if inst.quals.length() != self.names.quals.length() ||
+    inst.univs.length() != self.names.univs.length() {
+    abort("AbstractContext::instantiate: size mismatch")
+  }
+  subst_instance_constraints(inst, self.constraints)
+}
+
+///|
+/// UVars.AbstractContext.repr
+pub fn AbstractContext::repr(self : AbstractContext) -> UContext {
+  let (q, u) = self.size()
+  {
+    names: self.names,
+    instance: Instance::abstract_instance(q, u),
+    constraints: self.constraints,
+  }
+}
+
+///|
+/// UVars.make_abstract_instance
+pub fn make_abstract_instance(ctx : AbstractContext) -> Instance {
+  let (q, u) = ctx.size()
+  Instance::abstract_instance(q, u)
+}
+
+///|
+/// UVars.abstract_universes: turns named levels/qvars into de Bruijn variables.
+pub fn abstract_universes(uctx : UContext) -> (Instance, AbstractContext) {
+  let inst = uctx.instance
+  let qsubst : Map[Quality, Quality] = Map([])
+  for i, q in inst.quals {
+    qsubst[q] = QVar(QV(i))
+  }
+  let usubst : Map[Level, Level] = Map([])
+  for i, l in inst.univs {
+    usubst[l] = LVar(i)
+  }
+  let sq = (q : Quality) => qsubst.get(q).unwrap_or(q)
+  let su = (l : Level) => usubst.get(l).unwrap_or(l)
+  let mut elims = @sorted_set.SortedSet([])
+  uctx.constraints.elims.each(c => elims = elims.insert({
+    left: sq(c.left),
+    right: sq(c.right),
+  }))
+  let mut univs = @sorted_set.SortedSet([])
+  uctx.constraints.univs.each(c => univs = univs.insert({
+    left: su(c.left),
+    kind: c.kind,
+    right: su(c.right),
+  }))
+  let (qn, un) = inst.length()
+  (
+    Instance::abstract_instance(qn, un),
+    { names: uctx.names, constraints: { elims, univs } },
+  )
+}
+
+///|
+/// UVars.sort_level_subst
+pub struct SortLevelSubst {
+  quals : @sorted_map.SortedMap[QVar, Quality]
+  levels : @sorted_map.SortedMap[Level, Level]
+}
+
+///|
+pub let empty_sort_subst : SortLevelSubst = {
+  quals: @sorted_map.SortedMap::empty(),
+  levels: @sorted_map.SortedMap::empty(),
+}
+
+///|
+pub fn SortLevelSubst::is_empty(self : SortLevelSubst) -> Bool {
+  self.quals.is_empty() && self.levels.is_empty()
+}
+
+///|
+/// UVars.make_instance_subst
+pub fn make_instance_subst(i : Instance) -> SortLevelSubst {
+  let mut quals = @sorted_map.SortedMap::empty()
+  for n, q in i.quals {
+    quals = quals.insert(QV(n), q)
+  }
+  let mut levels = @sorted_map.SortedMap::empty()
+  for n, l in i.univs {
+    levels = levels.insert(LVar(n), l)
+  }
+  { quals, levels }
+}
+
+///|
+pub fn subst_sort_level_quality(s : SortLevelSubst, q : Quality) -> Quality {
+  match q {
+    QVar(v) => s.quals.get(v).unwrap_or(q)
+    _ => q
+  }
+}
+
+///|
+pub fn subst_univs_level_level(s : SortLevelSubst, l : Level) -> Level {
+  s.levels.get(l).unwrap_or(l)
+}
+
+///|
+pub fn subst_sort_level_instance(s : SortLevelSubst, i : Instance) -> Instance {
+  {
+    quals: i.quals.map(q => subst_sort_level_quality(s, q)),
+    univs: i.univs.map(l => subst_univs_level_level(s, l)),
+  }
+}
+
+///|
+pub fn subst_sort_level_sort(s : SortLevelSubst, srt : Sort) -> Sort {
+  srt.subst_fn(q => subst_sort_level_quality(s, QVar(q)), u => u.map_levels(l => subst_univs_level_level(
+    s, l,
+  )))
+}
+
+///|
+pub fn subst_sort_level_relevance(s : SortLevelSubst, r : Relevance) -> Relevance {
+  r.subst_fn(q => subst_sort_level_quality(s, QVar(q)))
+}

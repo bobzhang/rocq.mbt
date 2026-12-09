@@ -1,0 +1,203 @@
+// Port of kernel/vars.ml: de Bruijn index manipulation.
+
+///|
+/// Vars.noccur_between: true iff no Rel in [n, n+m) occurs free in [c].
+pub fn noccur_between(n : Int, m : Int, c : Constr) -> Bool {
+  fn occur_rec(k : Int, c : Constr) -> Bool {
+    match c {
+      Rel(p) => n + k <= p && p < n + k + m
+      _ => {
+        let mut found = false
+        iter_with_binders(k => k + 1, (k, t) => if !found && occur_rec(k, t) {
+            found = true
+          }, k, c)
+        found
+      }
+    }
+  }
+
+  !occur_rec(0, c)
+}
+
+///|
+/// Vars.noccurn: Rel(n) does not occur in c.
+pub fn noccurn(n : Int, c : Constr) -> Bool {
+  noccur_between(n, 1, c)
+}
+
+///|
+/// Vars.closedn: all free Rels are <= n.
+pub fn closedn(n : Int, c : Constr) -> Bool {
+  fn closed_rec(k : Int, c : Constr) -> Bool {
+    match c {
+      Rel(p) => p <= k
+      _ => {
+        let mut ok = true
+        iter_with_binders(k => k + 1, (k, t) => if ok && !closed_rec(k, t) {
+            ok = false
+          }, k, c)
+        ok
+      }
+    }
+  }
+
+  closed_rec(n, c)
+}
+
+///|
+pub fn closed0(c : Constr) -> Bool {
+  closedn(0, c)
+}
+
+///|
+/// Vars.exliftn: apply an explicit lift.
+pub fn exliftn(el : Lift, c : Constr) -> Constr {
+  match c {
+    Rel(i) => {
+      let j = reloc_rel(i, el)
+      if j == i {
+        c
+      } else {
+        Rel(j)
+      }
+    }
+    _ => map_with_binders(el_lift, exliftn, el, c)
+  }
+}
+
+///|
+/// Vars.liftn: lift by [n] the free indices >= [k].
+pub fn liftn(n : Int, k : Int, c : Constr) -> Constr {
+  if n == 0 {
+    return c
+  }
+  fn go(depth : Int, c : Constr) -> Constr {
+    match c {
+      Rel(i) => if i >= depth { Rel(i + n) } else { c }
+      Sort(_) | Const(_) | Ind(_) | Construct(_) | Var(_) | Meta(_) => c
+      _ => map_with_binders(d => d + 1, go, depth, c)
+    }
+  }
+
+  go(k, c)
+}
+
+///|
+/// Vars.lift
+pub fn lift(n : Int, c : Constr) -> Constr {
+  liftn(n, 1, c)
+}
+
+///|
+/// Vars.substnl: [substnl(lamv, n, c)] substitutes [lamv[0]] for Rel(n+1),
+/// [lamv[1]] for Rel(n+2)... (the first element is the most recent binder)
+/// and lowers the indices above.
+pub fn substnl(lamv : Array[Constr], n : Int, c : Constr) -> Constr {
+  let lv = lamv.length()
+  if lv == 0 {
+    return c
+  }
+  fn go(depth : Int, c : Constr) -> Constr {
+    match c {
+      Rel(k) =>
+        if k <= depth {
+          c
+        } else if k - depth <= lv {
+          lift(depth, lamv[k - depth - 1])
+        } else {
+          Rel(k - lv)
+        }
+      Sort(_) | Const(_) | Ind(_) | Construct(_) | Var(_) | Meta(_) => c
+      _ => map_with_binders(d => d + 1, go, depth, c)
+    }
+  }
+
+  go(n, c)
+}
+
+///|
+pub fn substl(lamv : Array[Constr], c : Constr) -> Constr {
+  substnl(lamv, 0, c)
+}
+
+///|
+pub fn subst1(lam : Constr, c : Constr) -> Constr {
+  substnl([lam], 0, c)
+}
+
+///|
+/// Vars.substn_vars: replace named variables [vars[0]] by Rel(n+1)... where the
+/// first variable is the most recent (outermost index).
+pub fn substn_vars(p : Int, vars : Array[String], c : Constr) -> Constr {
+  let nv = vars.length()
+  if nv == 0 {
+    return c
+  }
+  fn go(depth : Int, c : Constr) -> Constr {
+    match c {
+      Var(id) =>
+        match vars.search(id) {
+          Some(i) => Rel(depth + i + 1)
+          None => c
+        }
+      _ => map_with_binders(d => d + 1, go, depth, c)
+    }
+  }
+
+  go(p - 1, c)
+}
+
+///|
+pub fn subst_vars(vars : Array[String], c : Constr) -> Constr {
+  substn_vars(1, vars, c)
+}
+
+///|
+/// Vars.subst_of_rel_context_instance: from a context (most recent first) and
+/// the arguments in application order, builds the substitution for substl.
+pub fn subst_of_rel_context_instance(
+  ctx : RelContext,
+  args : Array[Constr],
+) -> Array[Constr] {
+  // ctx is most-recent-first; args are oldest-first (non-let declarations)
+  let decls = ctx.to_array().rev()
+  let subst : Array[Constr] = []
+  let mut k = 0
+  for d in decls {
+    match d {
+      LocalAssum(_, _) => {
+        subst.insert(0, args[k])
+        k += 1
+      }
+      LocalDef(_, b, _) => subst.insert(0, substl(subst, b))
+    }
+  }
+  subst
+}
+
+///|
+/// Vars.substl_rel_context and friends: substitute in a context.
+pub fn subst_rel_context(
+  n : Int,
+  lamv : Array[Constr],
+  ctx : RelContext,
+) -> RelContext {
+  // ctx is most-recent-first; the oldest declaration is at depth n
+  let decls = ctx.to_array().rev()
+  let out : Array[RelDecl] = []
+  for i, d in decls {
+    out.push(d.map(c => substnl(lamv, n + i, c)))
+  }
+  RelContext::of_oldest_first(out)
+}
+
+///|
+/// Vars.lift_rel_context
+pub fn lift_rel_context(n : Int, ctx : RelContext) -> RelContext {
+  let decls = ctx.to_array().rev()
+  let out : Array[RelDecl] = []
+  for i, d in decls {
+    out.push(d.map(c => liftn(n, i + 1, c)))
+  }
+  RelContext::of_oldest_first(out)
+}
