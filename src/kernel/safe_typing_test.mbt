@@ -1,0 +1,553 @@
+// Tests for safe_typing*.mbt: building a library through the safe
+// environment API (constants, delayed opaque proofs, inductive types,
+// sections, modules, functors), exporting it and importing it elsewhere.
+
+///|
+fn sft_na(s : String) -> @kernel.BinderAnnot {
+  { name: Name(s), relevance: Relevant, }
+}
+
+///|
+fn sft_dp() -> @kernel.DirPath {
+  @kernel.DirPath::make(["SafeLib"])
+}
+
+///|
+fn sft_kn(l : String) -> @kernel.KerName {
+  @kernel.KerName::make(MPfile(sft_dp()), l)
+}
+
+///|
+fn sft_const(kn : @kernel.KerName) -> @kernel.Constr {
+  @kernel.mk_const(kn)
+}
+
+///|
+fn sft_nat() -> @kernel.Constr {
+  @kernel.mk_ind({ mind: sft_kn("nat"), idx: 0, })
+}
+
+///|
+fn sft_cstr(i : Int32) -> @kernel.Constr {
+  @kernel.mk_construct({ ind: { mind: sft_kn("nat"), idx: 0, }, idx: i, })
+}
+
+///|
+fn sft_def(
+  body : @kernel.Constr,
+  ty? : @kernel.Constr,
+) -> @kernel.ConstantEntry {
+  DefinitionEntry({
+    definition_entry_body: body,
+    definition_entry_secctx: None,
+    definition_entry_type: ty,
+    definition_entry_universes: Monomorphic_entry,
+    definition_entry_inline_code: false,
+  })
+}
+
+///|
+fn sft_param(ty : @kernel.Constr) -> @kernel.ConstantEntry {
+  ParameterEntry({
+    parameter_entry_secctx: None,
+    parameter_entry_type: ty,
+    parameter_entry_universes: Monomorphic_entry,
+    parameter_entry_inline_code: None,
+  })
+}
+
+///|
+fn sft_opaque(
+  ty : @kernel.Constr,
+  secctx~ : Array[String] = [],
+) -> @kernel.ConstantEntry {
+  OpaqueEntry({
+    opaque_entry_body: (),
+    opaque_entry_secctx: @sorted_set.SortedSet(secctx),
+    opaque_entry_type: ty,
+    opaque_entry_universes: Monomorphic_entry,
+  })
+}
+
+///|
+/// Inductive nat : Set := O : nat | S : nat -> nat.
+fn sft_nat_entry() -> @kernel.MutualInductiveEntry {
+  {
+    mind_entry_record: None,
+    mind_entry_finite: Finite,
+    mind_entry_params: @kernel.RelContext::of_oldest_first([]),
+    mind_entry_inds: [
+      {
+        mind_entry_typename: "nat",
+        mind_entry_arity: @kernel.mk_set,
+        mind_entry_consnames: ["O", "S"],
+        mind_entry_lc: [Rel(1), Prod(sft_na("n"), Rel(1), Rel(2))],
+      },
+    ],
+    mind_entry_universes: Monomorphic_ind_entry,
+    mind_entry_variance: None,
+    mind_entry_private: None,
+  }
+}
+
+///|
+/// fix plus (n m : nat) {struct n} : nat :=
+///   match n with O => m | S p => S (plus p m) end
+fn sft_plus() -> @kernel.Constr {
+  let nat = sft_nat()
+  let case_ = @kernel.Constr::Case(
+    {
+      ind: { mind: sft_kn("nat"), idx: 0, },
+      npar: 0,
+      cstr_ndecls: [0, 1],
+      cstr_nargs: [0, 1],
+      style: MatchStyle,
+    },
+    @kernel.empty_instance,
+    [],
+    { names: [@kernel.anon_relevant()], body: nat, relevance: Relevant, },
+    NoInvert,
+    Rel(2),
+    [
+      { names: [], body: Rel(1), },
+      {
+        names: [sft_na("p")],
+        body: App(sft_cstr(2), [App(Rel(4), [Rel(1), Rel(2)])]),
+      },
+    ],
+  )
+  Fix({
+    recindxs: [0],
+    index: 0,
+    decl: {
+      names: [sft_na("plus")],
+      types: [Prod(sft_na("n"), nat, Prod(sft_na("m"), nat, nat))],
+      bodies: [Lambda(sft_na("n"), nat, Lambda(sft_na("m"), nat, case_))],
+    },
+  })
+}
+
+///|
+fn sft_no_eff(
+  body : @kernel.Constr,
+) -> @kernel.ProofOutput[@kernel.PrivateConstants] {
+  ((body, @kernel.empty_context_set), @kernel.empty_private_constants())
+}
+
+///|
+fn sft_type_of(
+  senv : @kernel.SafeEnvironment,
+  kn : @kernel.KerName,
+) -> @kernel.Constr {
+  @kernel.env_of_safe_env(senv).lookup_constant(kn).const_type
+}
+
+///|
+/// The library used by most tests: constants, an opaque proof, nat and
+/// plus.
+fn sft_library() -> (@kernel.SafeEnvironment, @kernel.ModPath) raise {
+  let senv = @kernel.empty_environment()
+  let (mp, senv) = @kernel.start_library(sft_dp(), senv)
+  // Definition id_set := fun (A : Set) (x : A) => x.
+  let id_body = @kernel.Constr::Lambda(
+    sft_na("A"),
+    @kernel.mk_set,
+    Lambda(sft_na("x"), Rel(1), Rel(1)),
+  )
+  let (_, senv) = @kernel.add_constant("id_set", sft_def(id_body), senv)
+  // Axiom P : Prop.
+  let (p, senv) = @kernel.add_constant("P", sft_param(@kernel.mk_prop), senv)
+  // Inductive nat; Definition plus := fix ...
+  let ((nat, why), senv) = @kernel.add_mind("nat", sft_nat_entry(), senv)
+  assert_eq(nat, sft_kn("nat"))
+  assert_true(why is None)
+  let (_, senv) = @kernel.add_constant("plus", sft_def(sft_plus()), senv)
+  // Lemma pp : P -> P. Proof. exact (fun x => x). Qed. (delayed)
+  let (pp, senv) = @kernel.add_constant(
+    "pp",
+    sft_opaque(Prod(sft_na("x"), sft_const(p), sft_const(p))),
+    senv,
+  )
+  let h = @kernel.opaque_handle_of_constant(pp, senv).unwrap()
+  assert_false(@kernel.is_filled_opaque(h, senv))
+  assert_false(@kernel.is_joined_environment(senv))
+  let cert = @kernel.check_opaque(
+    admit=false,
+    senv,
+    h,
+    sft_no_eff(Lambda(sft_na("x"), sft_const(p), Rel(1))),
+  )
+  let senv = @kernel.fill_opaque(cert, senv)
+  assert_true(@kernel.is_filled_opaque(h, senv))
+  assert_true(@kernel.is_joined_environment(senv))
+  (senv, mp)
+}
+
+///|
+test "safe_typing: constants, opaque certificate, inductive and fixpoint" {
+  let (senv, mp) = sft_library()
+  assert_eq(mp, MPfile(sft_dp()))
+  assert_true(@kernel.is_curmod_library(senv))
+  let env = @kernel.env_of_safe_env(senv)
+  assert_true(
+    @kernel.eq_constr(
+      sft_type_of(senv, sft_kn("id_set")),
+      Prod(sft_na("A"), @kernel.mk_set, Prod(sft_na("x"), Rel(1), Rel(2))),
+    ),
+  )
+  assert_true(env.lookup_constant(sft_kn("P")).const_body is Undef(None))
+  // the opaque proof was filled through the certificate
+  match env.lookup_constant(sft_kn("pp")).const_body {
+    OpaqueDef(o) =>
+      assert_true(
+        o.body.map(b => {
+          @kernel.eq_constr(
+            b,
+            Lambda(sft_na("x"), sft_const(sft_kn("P")), Rel(1)),
+          )
+        }) ==
+        Some(true),
+      )
+    _ => fail("pp should be opaque")
+  }
+  // plus 1 1 = 2
+  let nat = sft_nat()
+  let one = @kernel.Constr::App(sft_cstr(2), [sft_cstr(1)])
+  let two = @kernel.Constr::App(sft_cstr(2), [one])
+  let plus11 = @kernel.Constr::App(sft_const(sft_kn("plus")), [one, one])
+  let j = @kernel.typing(senv, plus11)
+  assert_true(@kernel.eq_constr(j.jdg_type, nat))
+  assert_true(@kernel.conv(env, plus11, two))
+  // labels are unique
+  assert_true(@kernel.exists_objlabel("S", senv))
+  let dup = try {
+    ignore(@kernel.add_constant("plus", sft_def(sft_cstr(1)), senv))
+    false
+  } catch {
+    @kernel.ModuleTypingError(LabelAlreadyDeclared("plus")) => true
+    _ => false
+  }
+  assert_true(dup)
+}
+
+///|
+test "safe_typing: a wrong opaque proof is rejected" {
+  let senv = @kernel.empty_environment()
+  let (_, senv) = @kernel.start_library(sft_dp(), senv)
+  let (p, senv) = @kernel.add_constant("P", sft_param(@kernel.mk_prop), senv)
+  let (q, senv) = @kernel.add_constant("Q", sft_param(@kernel.mk_prop), senv)
+  let (pq, senv) = @kernel.add_constant(
+    "pq",
+    sft_opaque(Prod(sft_na("x"), sft_const(p), sft_const(q))),
+    senv,
+  )
+  let h = @kernel.opaque_handle_of_constant(pq, senv).unwrap()
+  let bad = try {
+    ignore(
+      @kernel.check_opaque(
+        admit=false,
+        senv,
+        h,
+        sft_no_eff(Lambda(sft_na("x"), sft_const(p), Rel(1))),
+      ),
+    )
+    false
+  } catch {
+    _ => true
+  }
+  assert_true(bad)
+  // admitted proofs are not type-checked
+  let cert = @kernel.check_opaque(
+    admit=true,
+    senv,
+    h,
+    sft_no_eff(Lambda(sft_na("x"), sft_const(p), Rel(1))),
+  )
+  let (_, _, admitted) = @kernel.repr_certificate(cert)
+  assert_true(admitted)
+  let senv = @kernel.fill_opaque(cert, senv)
+  assert_true(@kernel.is_filled_opaque(h, senv))
+}
+
+///|
+test "safe_typing: section variables are discharged at section closing" {
+  let (senv, _) = sft_library()
+  let senv = @kernel.safe_open_section(senv)
+  assert_true(@kernel.sections_are_opened(senv))
+  // Variable A : Set.
+  let senv = @kernel.push_named_assum(("A", @kernel.mk_set), senv)
+  // Definition idA := fun x : A => x.
+  let (ida, senv) = @kernel.add_constant(
+    "idA",
+    sft_def(Lambda(sft_na("x"), Var("A"), Rel(1))),
+    senv,
+  )
+  assert_true(
+    @kernel.eq_constr(
+      sft_type_of(senv, ida),
+      Prod(sft_na("x"), Var("A"), Var("A")),
+    ),
+  )
+  // Definition useA := idA (uses the section variable through idA)
+  let (usea, senv) = @kernel.add_constant("useA", sft_def(sft_const(ida)), senv)
+  // Lemma oA : A -> A. (delayed, filled after the section is closed)
+  let (oa, senv) = @kernel.add_constant(
+    "oA",
+    sft_opaque(Prod(sft_na("x"), Var("A"), Var("A")), secctx=["A"]),
+    senv,
+  )
+  let h = @kernel.opaque_handle_of_constant(oa, senv).unwrap()
+  // changing the theory inside a section is forbidden
+  let forbidden = try {
+    ignore(@kernel.set_impredicative_set(true, senv))
+    false
+  } catch {
+    @lib.UserError(_) => true
+    _ => false
+  }
+  assert_true(forbidden)
+  let cert = @kernel.check_opaque(
+    admit=false,
+    senv,
+    h,
+    sft_no_eff(Lambda(sft_na("x"), Var("A"), Rel(1))),
+  )
+  let senv = @kernel.safe_close_section(senv)
+  assert_false(@kernel.sections_are_opened(senv))
+  let env = @kernel.env_of_safe_env(senv)
+  assert_true(env.lookup_named("A") is None)
+  // idA : forall A : Set, A -> A
+  let gen = @kernel.Constr::Prod(
+    sft_na("A"),
+    @kernel.mk_set,
+    Prod(sft_na("x"), Rel(1), Rel(2)),
+  )
+  assert_true(@kernel.eq_constr(sft_type_of(senv, ida), gen))
+  assert_true(@kernel.eq_constr(sft_type_of(senv, usea), gen))
+  // useA := fun A => idA A
+  match env.lookup_constant(usea).const_body {
+    Def(b) =>
+      assert_true(
+        @kernel.eq_constr(
+          b,
+          Lambda(sft_na("A"), @kernel.mk_set, App(sft_const(ida), [Rel(1)])),
+        ),
+      )
+    _ => fail("useA should be a definition")
+  }
+  assert_true(@kernel.eq_constr(sft_type_of(senv, oa), gen))
+  // filling the hole after the section: the discharged proof is updated
+  let senv = @kernel.fill_opaque(cert, senv)
+  match @kernel.env_of_safe_env(senv).lookup_constant(oa).const_body {
+    OpaqueDef(o) =>
+      assert_true(
+        o.body.map(b => {
+          @kernel.eq_constr(
+            b,
+            Lambda(
+              sft_na("A"),
+              @kernel.mk_set,
+              Lambda(sft_na("x"), Rel(1), Rel(1)),
+            ),
+          )
+        }) ==
+        Some(true),
+      )
+    _ => fail("oA should be opaque")
+  }
+}
+
+///|
+test "safe_typing: private constants" {
+  let (senv0, _) = sft_library()
+  // aux := O : nat, as a side effect of a proof
+  let decl : @kernel.SideEffectDeclaration = DefinitionEff({
+    definition_entry_body: sft_cstr(1),
+    definition_entry_secctx: None,
+    definition_entry_type: Some(sft_nat()),
+    definition_entry_universes: Monomorphic_entry,
+    definition_entry_inline_code: false,
+  })
+  let ((aux, eff), senv) = @kernel.add_private_constant(
+    "aux", @kernel.empty_context_set, decl, senv0,
+  )
+  assert_eq(@kernel.length_private(eff), 1)
+  assert_true(@kernel.env_of_safe_env(senv).mem_constant(aux))
+  // Inlining in the environment where aux is not declared
+  let (body, _) = @kernel.inline_private_constants(
+    @kernel.env_of_safe_env(senv0),
+    ((sft_const(aux), @kernel.empty_context_set), eff),
+  )
+  assert_true(
+    @kernel.eq_constr(
+      body,
+      LetIn(sft_na("aux"), sft_cstr(1), sft_nat(), Rel(1)),
+    ),
+  )
+  // Exporting into the original environment declares it for good
+  let (exported, senv1) = @kernel.export_private_constants(eff, senv0)
+  assert_eq(exported.length(), 1)
+  assert_eq(exported[0].0, aux)
+  assert_true(exported[0].1 is None)
+  assert_true(@kernel.env_of_safe_env(senv1).mem_constant(aux))
+}
+
+///|
+test "safe_typing: modules, module types and functors" {
+  let (senv, mp) = sft_library()
+  let nat = sft_nat()
+  // Module M. Definition c := O. End M.
+  let (m, senv) = @kernel.start_module("M", senv)
+  assert_eq(m, MPdot(mp, "M"))
+  assert_eq(@kernel.module_is_modtype(senv), [false])
+  let (c, senv) = @kernel.add_constant("c", sft_def(sft_cstr(1), ty=nat), senv)
+  assert_eq(c, @kernel.KerName::make(m, "c"))
+  let ((m2, mbids, _), senv) = @kernel.end_module("M", None, senv)
+  assert_eq(m2, m)
+  assert_eq(mbids.length(), 0)
+  assert_true(@kernel.env_of_safe_env(senv).mem_constant(c))
+  // Module Type T. Parameter c : nat. End T.
+  let (t, senv) = @kernel.start_modtype("T", senv)
+  assert_eq(@kernel.module_is_modtype(senv), [true])
+  let (_, senv) = @kernel.add_constant("c", sft_param(nat), senv)
+  let ((t2, _), senv) = @kernel.end_modtype("T", senv)
+  assert_eq(t2, t)
+  assert_true(@kernel.env_of_safe_env(senv).lookup_modtype(t) is Some(_))
+  // Module N : T := M.
+  let ((n, _), senv) = @kernel.safe_add_module(
+    "N",
+    MExpr([], MEident(m), Some(MEident(t))),
+    None,
+    senv,
+  )
+  assert_true(
+    @kernel.eq_constr(sft_type_of(senv, @kernel.KerName::make(n, "c")), nat),
+  )
+  // Module F (X : T). Definition d := S X.c. End F.
+  let (f, senv) = @kernel.start_module("F", senv)
+  let x = @kernel.MBId::make(sft_dp(), "X")
+  let (_, senv) = @kernel.safe_add_module_parameter(x, MEident(t), None, senv)
+  assert_eq(@kernel.module_num_parameters(senv), [1])
+  let xc = sft_const(@kernel.KerName::make(MPbound(x), "c"))
+  let (_, senv) = @kernel.add_constant(
+    "d",
+    sft_def(App(sft_cstr(2), [xc]), ty=nat),
+    senv,
+  )
+  let ((_, fparams, _), senv) = @kernel.end_module("F", None, senv)
+  assert_eq(fparams, [x])
+  // Module FM := F M.
+  let ((fm, _), senv) = @kernel.safe_add_module(
+    "FM",
+    MExpr([], MEapply(MEident(f), m), None),
+    None,
+    senv,
+  )
+  let env = @kernel.env_of_safe_env(senv)
+  let fmd = @kernel.KerName::make(fm, "d")
+  assert_true(@kernel.eq_constr(sft_type_of(senv, fmd), nat))
+  assert_true(
+    @kernel.conv(env, sft_const(fmd), App(sft_cstr(2), [sft_cstr(1)])),
+  )
+  // a functor application with an ill-typed argument is rejected
+  let bad = try {
+    ignore(
+      @kernel.safe_add_module(
+        "FB",
+        MExpr([], MEapply(MEident(f), f), None),
+        None,
+        senv,
+      ),
+    )
+    false
+  } catch {
+    _ => true
+  }
+  assert_true(bad)
+}
+
+///|
+test "safe_typing: export a library and import it elsewhere" {
+  let (senv, mp) = sft_library()
+  let (_, senv) = @kernel.start_module("M", senv)
+  let (_, senv) = @kernel.add_constant("c", sft_def(sft_cstr(1)), senv)
+  let (_, senv) = @kernel.end_module("M", None, senv)
+  let (mp2, lib) = @kernel.safe_export(senv, sft_dp())
+  assert_eq(mp2, mp)
+  assert_eq(@kernel.dirpath_of_library(lib), sft_dp())
+  // Import into a fresh environment
+  let fresh = @kernel.empty_environment()
+  let (imp, fresh) = @kernel.safe_import(lib, Dvo_or_vi("safe-lib-1"), fresh)
+  assert_eq(imp, mp)
+  let (_, fresh) = @kernel.start_library(
+    @kernel.DirPath::make(["Client"]),
+    fresh,
+  )
+  let env = @kernel.env_of_safe_env(fresh)
+  assert_true(
+    @kernel.eq_constr(
+      env.lookup_constant(sft_kn("plus")).const_type,
+      Prod(sft_na("n"), sft_nat(), Prod(sft_na("m"), sft_nat(), sft_nat())),
+    ),
+  )
+  assert_true(
+    env.lookup_constant(@kernel.KerName::make(MPdot(mp, "M"), "c")).const_body
+    is Def(_),
+  )
+  match env.lookup_constant(sft_kn("pp")).const_body {
+    OpaqueDef(o) => assert_true(o.body is Some(_))
+    _ => fail("pp should be opaque")
+  }
+  // The imported constants can be used
+  let (_, fresh) = @kernel.add_constant(
+    "two",
+    sft_def(App(sft_const(sft_kn("plus")), [sft_cstr(1), sft_cstr(1)])),
+    fresh,
+  )
+  // A library depending on SafeLib
+  let (_, lib2) = @kernel.safe_export(fresh, @kernel.DirPath::make(["Client"]))
+  assert_eq(@kernel.deps_of_library(lib2).length(), 1)
+  // ... cannot be loaded without SafeLib
+  let missing = try {
+    ignore(
+      @kernel.safe_import(
+        lib2,
+        Dvo_or_vi("client-1"),
+        @kernel.empty_environment(),
+      ),
+    )
+    false
+  } catch {
+    @lib.UserError(_, pp) =>
+      @lib.string_of_ppcmds(pp).has_prefix("Reference to unknown module")
+    _ => false
+  }
+  assert_true(missing)
+  // ... nor with a different digest of SafeLib
+  let (_, other) = @kernel.safe_import(
+    lib,
+    Dvo_or_vi("safe-lib-2"),
+    @kernel.empty_environment(),
+  )
+  let inconsistent = try {
+    ignore(@kernel.safe_import(lib2, Dvo_or_vi("client-1"), other))
+    false
+  } catch {
+    @lib.UserError(_, pp) =>
+      @lib.string_of_ppcmds(pp).has_prefix("Inconsistent assumptions")
+    _ => false
+  }
+  assert_true(inconsistent)
+  // ... but can be with the right one
+  let (_, ok) = @kernel.safe_import(
+    lib,
+    Dvo_or_vi("safe-lib-1"),
+    @kernel.empty_environment(),
+  )
+  let (_, ok) = @kernel.safe_import(lib2, Dvo_or_vi("client-1"), ok)
+  assert_true(
+    @kernel.env_of_safe_env(ok).mem_constant(
+      @kernel.KerName::make(MPfile(@kernel.DirPath::make(["Client"])), "two"),
+    ),
+  )
+}

@@ -17,7 +17,7 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `clib/`       | `src/clib`         | ported |
 | `lib/`        | `src/lib`          | ported |
 | `gramlib/`    | `src/gramlib`      | ported |
-| `kernel/`     | `src/kernel`       | mostly ported (see below) |
+| `kernel/`     | `src/kernel`       | ported (no VM/native) |
 | `library/`    | `src/library`      | ported except `global`, `lib`, `rocqlib`, `coqlib` (need `safe_typing`) |
 | `engine/`     | `src/engine`       | in progress |
 | `pretyping/`, `interp/`, `parsing/`, `printing/`, `proofs/`, `tactics/`, `vernac/`, `stm/`, `sysinit/`, `toplevel/`, `plugins/` | — | not started |
@@ -32,10 +32,10 @@ cClosure, conversion, reduction, type_errors, inductive (including the
 guard checker), typeops, relevanceops, inferCumulativity, cooking,
 section, discharge, entries, constant_typing.
 
-In progress: uGraph (on top of `lib/acyclicGraph`), mod_declarations,
-mod_subst, modops, subtyping, mod_typing, indTyping, indtypes.
+Also ported: uGraph, mod_subst, mod_declarations, modops, subtyping,
+indTyping, indtypes, mod_typing, safe_typing.
 
-Not yet: safe_typing, nativelib/vm* (see below).
+Not ported: nativelib/vm* (see below).
 
 ## Deliberate differences
 
@@ -76,6 +76,12 @@ Not yet: safe_typing, nativelib/vm* (see below).
   but proofs are not loaded lazily.
 - **Primitive floats.** `Float64.of_string` is not ported yet; printing
   (`%h`, `%.17g`) and all arithmetic are bit-exact ports.
+- **Opaque table in `safe_typing`.** Handles map to the `OpaqueProof`
+  records they created (and the records derived from them by section
+  discharge, with a closure re-cooking the filled body), so a delayed proof
+  can be filled after its section is closed.
+- **Library digests.** `vodigest` is an opaque string supplied by the
+  library layer; the kernel only compares digests.
 - **Template polymorphism.** The `default:Sorts.t -> template_univ` closures
   of `Inductive.param_univs` are `(Sort) -> TemplateUniv raise TypeError`.
 
