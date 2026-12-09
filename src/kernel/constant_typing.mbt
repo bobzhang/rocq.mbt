@@ -79,7 +79,7 @@ pub fn Env::push_subgraph(self : Env, ctx : ContextSet) -> Env raise {
   if !ctx.constraints.is_empty() {
     let restricted = restrict_subgraph(ctx.levels, ctx.constraints)
     if !g.check_constraints(restricted) {
-      abort("Local constraints imply new transitive constraints.")
+      @lib.anomaly(@lib.str("Local constraints imply new transitive constraints."))
     }
   }
   self.set_universes(newg)
@@ -269,6 +269,7 @@ pub fn AbstractContext::refine_names(
   names2 : BoundNames,
 ) -> AbstractContext {
   fn merge(old : Array[Name], refined : Array[Name]) -> Array[Name] {
+    guard! old.length() == refined.length()
     old.mapi((i, o) => {
       match refined[i] {
         Anonymous => o
@@ -515,7 +516,7 @@ pub fn[A] check_delayed(
   let (env, univs) = match univs {
     Monomorphic =>
       (
-        env.push_context_set(uctx.levels, uctx.constraints),
+        env.push_context_set_declared(uctx),
         PrivateMonomorphic(uctx),
       )
     Polymorphic(_) => {
@@ -571,4 +572,20 @@ pub fn infer_local_def(
   }
   let c = j.uj_val
   (c, relevance_of_term(env, c), typ)
+}
+
+///|
+/// Environ.push_context_set as in OCaml: already declared levels are
+/// rejected with [AlreadyDeclared] (the lenient [Env::push_context_set] is
+/// kept for module typing).
+pub fn Env::push_context_set_declared(
+  self : Env,
+  ctx : ContextSet,
+  strict? : Bool = false,
+) -> Env raise {
+  let mut g = self.universes()
+  for v in ctx.levels {
+    g = g.add_universe(v, strict~)
+  }
+  self.set_universes(g.merge_constraints(ctx.constraints))
 }

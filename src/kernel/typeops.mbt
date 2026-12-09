@@ -567,10 +567,7 @@ fn check_branch_types(
     let nargs = brctx.length()
     let pms = pms.map(c => lift(nargs, c))
     let cargs = brctx.instance(0)
-    let cstr = Constr::App(
-      Construct({ ind: ci.ind, idx: i + 1, }, u),
-      pms + cargs,
-    )
+    let cstr = mk_app(Construct({ ind: ci.ind, idx: i + 1, }, u), pms + cargs)
     let retargs = match find_rectype(brenv, constrty) {
       Some((_, args)) => args
       None => abort("check_branch_types: constructor type is not inductive")
@@ -846,7 +843,7 @@ fn execute(env : Env, cstr : Constr) -> Constr raise {
     App(f, args) => {
       let argst = execute_array(env, args)
       let ft = match f {
-        Ind(ind, u) if env.template_polymorphic_ind(ind) =>
+        Ind(ind, u) if env.template_polymorphic_pind(ind, u) =>
           env.type_of_inductive_knowing_parameters(ind, u, args, argst)
         Construct(c, u) if env.template_polymorphic_ind(c.ind) =>
           env.type_of_constructor_knowing_parameters(c, u, args, argst)
@@ -944,7 +941,7 @@ fn execute_case(
   match iv {
     NoInvert => ()
     CaseInvert(indices) => {
-      let ct2 = Constr::App(Ind(ci.ind, u), pms + indices)
+      let ct2 = mk_app(Ind(ci.ind, u), pms + indices)
       ignore(execute_is_type(env, ct2))
       if !conv_leq_k(env, ct, ct2) {
         raise TypeError(env, BadInvert)
@@ -972,7 +969,7 @@ fn execute_case(
       let args = mip.mind_arity_ctxt.instance(0)
       let (qn, un) = u.length()
       let inst = Instance::abstract_instance(qn, un)
-      Constr::App(Ind(ci.ind, inst), args)
+      mk_app(Ind(ci.ind, inst), args)
     }
     let realdecls = realdecls.push(
       LocalAssum({ name: Anonymous, relevance: mip.mind_relevance, }, self_),

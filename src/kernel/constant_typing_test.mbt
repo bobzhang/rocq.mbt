@@ -167,7 +167,7 @@ test "push_subgraph: private levels between existing ones" {
 }
 
 ///|
-test "panic push_subgraph: new transitive constraint" {
+test "push_subgraph: new transitive constraint is an anomaly" {
   let env = ct_env_with_levels()
   let ctx = @kernel.ContextSet::{
     levels: @sorted_set.SortedSet::singleton(@kernel.Level::LVar(2)),
@@ -176,5 +176,12 @@ test "panic push_subgraph: new transitive constraint" {
       { left: LVar(2), kind: Le, right: LVar(1), },
     ]),
   }
-  ignore(env.push_subgraph(ctx))
+  let r = try {
+    ignore(env.push_subgraph(ctx))
+    "ok"
+  } catch {
+    @lib.Anomaly(_, _, _) => "anomaly"
+    e => "other \{e}"
+  }
+  assert_eq(r, "anomaly")
 }
