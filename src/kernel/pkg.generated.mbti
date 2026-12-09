@@ -12,11 +12,17 @@ import {
 // Values
 pub fn abstract_universes(UContext) -> (Instance, AbstractContext)
 
+pub fn add_retroknowledge(Env, RetroAction) -> Env raise IncompatibleDeclarations
+
 pub let all_quality_constants : Array[Quality]
 
 pub fn anon_relevant() -> BinderAnnot
 
 pub fn append_stack(Array[FConstr], @list.List[StackMember]) -> @list.List[StackMember]
+
+pub let checked_universes : UniverseCompare[UGraph, Unit]
+
+pub fn checked_universes_gen((Quality, Quality) -> Bool) -> UniverseCompare[UGraph, Unit]
 
 pub fn closed0(Constr) -> Bool
 
@@ -28,7 +34,23 @@ pub fn compare_head_gen(((GlobRef, Int32)?, Instance, Instance) -> Bool raise?, 
 
 pub fn compare_head_gen_leq_with(((GlobRef, Int32)?, Instance, Instance) -> Bool raise?, (Sort, Sort) -> Bool raise?, ((Int32, @clib.SList[Constr]), (Int32, @clib.SList[Constr])) -> Bool raise?, (Int32, Constr, Constr) -> Bool raise?, (Int32, Constr, Constr) -> Bool raise?, Int32, Constr, Constr) -> Bool raise?
 
+pub fn compare_recarg(Recarg, Recarg) -> Int32
+
+pub fn compare_recarg_type(RecargType, RecargType) -> Int32
+
 pub fn compose_lam(@list.List[(BinderAnnot, Constr)], Constr) -> Constr
+
+pub fn constant_has_body(ConstantBody) -> Bool
+
+pub fn constant_is_polymorphic(ConstantBody) -> Bool
+
+pub fn constant_polymorphic_context(ConstantBody) -> AbstractContext
+
+pub fn constructor_cumulativity_arguments(MutualInductiveBody, Int32, Int32) -> Int32
+
+pub fn conv(Env, Constr, Constr) -> Bool
+
+pub fn conv_leq(Env, Constr, Constr) -> Bool
 
 pub fn create_clos_infos(univs? : UGraph, evars? : EvarHandler, Reds, Env) -> ClosInfos
 
@@ -48,9 +70,17 @@ pub fn decompose_prod_decls(Constr) -> (RelContext, Constr)
 
 pub fn decompose_prod_n_decls(Int32, Constr) -> (RelContext, Constr)
 
+pub fn default_conv(ConvPb, Env, Constr, Constr) -> Bool
+
+pub fn default_conv_leq(Env, Constr, Constr) -> Bool
+
 pub fn default_evar_handler(Env) -> EvarHandler
 
 pub fn dest_arity(Constr) -> (RelContext, Sort)?
+
+pub fn dest_recarg(Rtree[Recarg]) -> Recarg raise RtreeError
+
+pub fn dest_subterms(Rtree[Recarg]) -> Array[Array[Rtree[Recarg]]] raise RtreeError
 
 pub let el_id : Lift
 
@@ -97,6 +127,10 @@ pub fn eq_constr(Constr, Constr) -> Bool
 pub fn eq_constr_univs(UGraph, Constr, Constr) -> Bool
 
 pub fn eq_existential((Constr, Constr) -> Bool raise?, (Int32, @clib.SList[Constr]), (Int32, @clib.SList[Constr])) -> Bool raise?
+
+pub fn eq_lift(Lift, Lift) -> Bool
+
+pub fn eq_recarg(Recarg, Recarg) -> Bool
 
 pub fn eq_sizes((Int32, Int32), (Int32, Int32)) -> Bool
 
@@ -196,9 +230,49 @@ pub fn[A] fold_constr((A, Constr) -> A, A, Constr) -> A
 
 pub fn[L, A] fold_with_binders((L) -> L raise?, (L, A, Constr) -> A raise?, L, A, Constr) -> A raise?
 
+pub fn gen_conv(typed~ : Bool, ConvPb, l2r? : Bool, reds? : TransparentState, Env, evars? : EvarHandler, Constr, Constr) -> Bool
+
+pub fn[S, E] generic_conv(ConvPb, l2r~ : Bool, TransparentState, Env, evars? : EvarHandler, S, UniverseCompare[S, E], Constr, Constr) -> Result[S, E?]
+
+pub fn get_bool_constructors(Env) -> (Constructor, Constructor)
+
+pub fn get_carry_constructors(Env) -> (Constructor, Constructor)
+
+pub fn get_cmp_constructors(Env) -> (Constructor, Constructor, Constructor)
+
+pub fn get_cmp_type(Env) -> KerName
+
+pub fn get_cumulativity_constraints(ConvPb, Array[Variance], Instance, Instance) -> (@sorted_set.SortedSet[(Quality, Quality)], @sorted_set.SortedSet[UnivConstraint])
+
+pub fn get_f_class_constructors(Env) -> Array[Constructor]
+
+pub fn get_f_cmp_constructors(Env) -> (Constructor, Constructor, Constructor, Constructor)
+
+pub fn get_float_type(Env) -> KerName
+
+pub fn get_int_type(Env) -> KerName
+
+pub fn get_pair_constructor(Env) -> Constructor
+
 pub fn get_ref_mask(ClosInfos, ClosTab, TableKey) -> Array[Bool]
 
+pub fn get_string_type(Env) -> KerName
+
 pub fn get_template_instance(MutualInductiveBody, Instance) -> Instance
+
+pub fn has_valid_relevance(Instance, Relevance, Array[Relevance]) -> Bool
+
+pub fn inductive_cumulativity_arguments(MutualInductiveBody, Int32) -> Int32
+
+pub fn inductive_is_cumulative(MutualInductiveBody) -> Bool
+
+pub fn inductive_is_polymorphic(MutualInductiveBody) -> Bool
+
+pub fn inductive_make_projection(Inductive, MutualInductiveBody, proj_arg~ : Int32) -> (ProjRepr, Relevance)
+
+pub fn inductive_make_projections(Inductive, MutualInductiveBody) -> Array[(ProjRepr, Relevance)]?
+
+pub fn inductive_polymorphic_context(MutualInductiveBody) -> AbstractContext
 
 pub fn inject(Constr) -> FConstr
 
@@ -209,6 +283,10 @@ pub fn instantiate_context(Instance, Array[Constr], Array[BinderAnnot], RelConte
 pub fn is_arity(Constr) -> Bool
 
 pub fn is_lift_id(Lift) -> Bool
+
+pub fn is_opaque(ConstantBody) -> Bool
+
+pub fn is_record_with_eta((MutualInductiveBody, OneInductiveBody), Instance) -> Bool
 
 pub fn is_sort(Constr) -> Bool
 
@@ -256,6 +334,8 @@ pub fn[A] map_return_with_binders((A) -> A raise?, (A, Constr) -> Constr raise?,
 
 pub fn[A] map_with_binders((A) -> A raise?, (A, Constr) -> Constr raise?, A, Constr) -> Constr raise?
 
+pub fn mind_ntypes(MutualInductiveBody) -> Int32
+
 pub fn mk_app(Constr, Array[Constr]) -> Constr
 
 pub fn mk_arity(RelContext, Sort) -> Constr
@@ -269,6 +349,10 @@ pub fn mk_const(KerName) -> Constr
 pub fn mk_construct(Constructor) -> Constr
 
 pub fn mk_ind(Inductive) -> Constr
+
+pub fn mk_norec() -> Rtree[Recarg]
+
+pub fn mk_paths(Recarg, Array[Array[Rtree[Recarg]]]) -> Rtree[Recarg]
 
 pub let mk_prop : Constr
 
@@ -294,6 +378,8 @@ pub fn norm_term(ClosInfos, ClosTab, USubs, Constr) -> Constr
 
 pub fn norm_val(ClosInfos, ClosTab, FConstr) -> Constr
 
+pub fn oracle_compare(Oracle, Evaluable?, Evaluable?) -> OracleOrder
+
 pub let oracle_default : OracleLevel
 
 pub let oracle_empty : Oracle
@@ -306,6 +392,34 @@ pub fn prod_applist(Constr, Array[Constr]) -> Constr
 
 pub fn prod_applist_decls(Int32, Constr, Array[Constr]) -> Constr
 
+pub fn pstring_cat(Bytes, Bytes) -> Bytes
+
+pub fn pstring_compare(Bytes, Bytes) -> Int32
+
+pub fn pstring_compile(Bytes) -> String
+
+pub fn pstring_equal(Bytes, Bytes) -> Bool
+
+pub fn pstring_get(Bytes, Int64) -> Int64
+
+pub fn pstring_hash(Bytes) -> Int32
+
+pub fn pstring_length(Bytes) -> Int64
+
+pub fn pstring_make(Int64, Int64) -> Bytes
+
+pub let pstring_max_length : Int64
+
+pub let pstring_max_length_int : Int32
+
+pub fn pstring_of_string(Bytes) -> Bytes?
+
+pub fn pstring_sub(Bytes, Int64, Int64) -> Bytes
+
+pub fn pstring_to_string(Bytes) -> Bytes
+
+pub fn pstring_unsafe_of_string(Bytes) -> Bytes
+
 pub let qprop : Quality
 
 pub let qsprop : Quality
@@ -313,6 +427,10 @@ pub let qsprop : Quality
 pub let qtype : Quality
 
 pub fn quality_eq(Quality, Quality) -> Bool
+
+pub fn recarg_to_string(Recarg) -> String
+
+pub fn recarg_type_to_string(RecargType) -> String
 
 pub let red_all : Reds
 
@@ -330,9 +448,13 @@ pub let red_betazeta : Reds
 
 pub let red_delta : Reds
 
+pub fn[E] red_prim(NativeEntries[E], Env, CPrimitive, Instance, Array[E]) -> E?
+
 pub let red_zeta : Reds
 
 pub fn reloc_rel(Int32, Lift) -> Int32
+
+pub fn retroknowledge_add(Retroknowledge, RetroAction) -> Retroknowledge raise IncompatibleDeclarations
 
 pub let retroknowledge_empty : Retroknowledge
 
@@ -518,6 +640,8 @@ pub let uint63_zero : Int64
 
 pub fn unfold_ref_with_args(ClosInfos, ClosTab, TableKey, @list.List[StackMember]) -> (FConstr, @list.List[StackMember])?
 
+pub fn universes_context(Universes) -> AbstractContext
+
 pub fn whd_stack(ClosInfos, ClosTab, FConstr, @list.List[StackMember]) -> (FConstr, @list.List[StackMember])
 
 pub fn whd_val(ClosInfos, ClosTab, FConstr) -> Constr
@@ -530,6 +654,15 @@ pub suberror AlreadyDeclared
 pub suberror EliminationErrorExn {
   EliminationErrorExn(EliminationError)
 }
+
+pub suberror IncompatibleDeclarations {
+  IncompatTypes(PrimType, KerName, KerName)
+  IncompatInd(PrimInd, Inductive, Inductive)
+}
+
+type MustExpand
+
+pub suberror NotConvertible
 
 pub suberror NotEvaluableConst {
   NotEvaluableConst(ConstEvaluationResult)
@@ -834,6 +967,12 @@ pub(all) struct Constructor {
   idx : Int32
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) enum ConvPb {
+  CONV
+  CUMUL
+}
+
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) struct DirPath {
   ids : Array[String]
@@ -881,6 +1020,10 @@ pub fn Env::add_rewrite_rules(Self, Array[(KerName, MachineRewriteRule)]) -> Sel
 pub fn Env::allow_rewrite_rules(Self) -> Self
 pub fn Env::check_constraints(Self, PConstraints) -> Bool
 pub fn Env::check_univ_constraints(Self, @sorted_set.SortedSet[UnivConstraint]) -> Bool
+pub fn Env::constant_definitional_height(Self, ConstantDef) -> Int32
+pub fn Env::constant_dependencies(Self, KerName) -> @sorted_set.SortedSet[KerName]
+pub fn Env::constant_depends_on(Self, KerName, KerName) -> Bool
+pub fn Env::constant_higher_than(Self, KerName, KerName) -> Bool
 pub fn Env::constant_opt_value_in(Self, KerName, Instance) -> Constr?
 pub fn Env::constant_relevance(Self, KerName) -> Relevance
 pub fn Env::constant_type(Self, KerName, Instance) -> (Constr, PConstraints)
@@ -1220,6 +1363,39 @@ pub fn NamedDecl::id(Self) -> String
 pub fn NamedDecl::map(Self, (Constr) -> Constr) -> Self
 pub fn NamedDecl::relevance(Self) -> Relevance
 
+pub(all) struct NativeEntries[E] {
+  get_int : (E) -> Int64?
+  get_float : (E) -> Double?
+  get_string : (E) -> Bytes?
+  get_parray : (E) -> (Int32, Parray[E])?
+  trivial_lift : (Int32) -> Bool
+  lift : (Int32, E) -> E
+  mk_int : (Env, Int64) -> E
+  mk_float : (Env, Double) -> E
+  mk_string : (Env, Bytes) -> E
+  mk_bool : (Env, Bool) -> E
+  mk_carry : (Env, Bool, E) -> E
+  mk_int_pair : (Env, E, E) -> E
+  mk_float_int_pair : (Env, E, E) -> E
+  mk_lt : (Env) -> E
+  mk_eq : (Env) -> E
+  mk_gt : (Env) -> E
+  mk_flt : (Env) -> E
+  mk_feq : (Env) -> E
+  mk_fgt : (Env) -> E
+  mk_fnot_comparable : (Env) -> E
+  mk_pnormal : (Env) -> E
+  mk_nnormal : (Env) -> E
+  mk_psubn : (Env) -> E
+  mk_nsubn : (Env) -> E
+  mk_pzero : (Env) -> E
+  mk_nzero : (Env) -> E
+  mk_pinf : (Env) -> E
+  mk_ninf : (Env) -> E
+  mk_nan : (Env) -> E
+  mk_array : (Env, Instance, Parray[E], E) -> E
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) struct OneInductiveBody {
   mind_typename : String
@@ -1287,6 +1463,13 @@ pub(all) enum OracleLevel {
   Expand
   Level(Int32)
   Opaque
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OracleOrder {
+  Left
+  Right
+  Same
 }
 
 #derive(Eq, @debug.Debug)
@@ -1812,6 +1995,12 @@ pub fn Universe::of_exprs(Array[(Level, Int32)]) -> Self
 pub fn Universe::sup(Self, Self) -> Self
 pub fn Universe::super_(Self) -> Self
 pub fn Universe::to_string(Self) -> String
+
+pub(all) struct UniverseCompare[S, E] {
+  compare_sorts : (ConvPb, Sort, Sort, S) -> Result[S, E?]
+  compare_instances : (Bool, Instance, Instance, S) -> Result[S, E?]
+  compare_cumul_instances : (ConvPb, Array[Variance], Instance, Instance, S) -> Result[S, E?]
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Universes {

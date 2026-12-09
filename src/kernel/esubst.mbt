@@ -522,3 +522,14 @@ pub fn[A] subs_repr(s : Subs[A]) -> (Array[OrRel[A]], Int) {
   let subs = get_subst(0, @list.List([]), s)
   (subs.to_array(), shift)
 }
+
+///|
+/// Esubst.eq_lift: structural equality of lifts.
+pub fn eq_lift(a : Lift, b : Lift) -> Bool {
+  match (a, b) {
+    (ELID, ELID) => true
+    (ELSHFT(a, i), ELSHFT(b, j)) => i == j && eq_lift(a, b)
+    (ELLFT(i, a), ELLFT(j, b)) => i == j && eq_lift(a, b)
+    _ => false
+  }
+}

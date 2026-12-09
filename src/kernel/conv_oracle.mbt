@@ -211,14 +211,16 @@ pub fn Oracle::get_transp_state(self : Oracle) -> TransparentState {
 }
 
 ///|
-priv enum Order {
+/// Conv_oracle.oracle_compare result.
+#derive(Eq, Debug)
+pub(all) enum OracleOrder {
   Left
   Right
   Same
 }
 
 ///|
-fn dep_order(k1 : Evaluable?, k2 : Evaluable?) -> Order {
+fn dep_order(k1 : Evaluable?, k2 : Evaluable?) -> OracleOrder {
   match (k1, k2) {
     (None, None) => Same
     (None, _) => Left
@@ -234,7 +236,7 @@ fn dep_order(k1 : Evaluable?, k2 : Evaluable?) -> Order {
 }
 
 ///|
-fn oracle_compare(o : Oracle, k1 : Evaluable?, k2 : Evaluable?) -> Order {
+pub fn oracle_compare(o : Oracle, k1 : Evaluable?, k2 : Evaluable?) -> OracleOrder {
   let s1 = match k1 {
     None => Expand
     Some(k) => o.get_strategy(k)
