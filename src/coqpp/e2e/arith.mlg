@@ -1,0 +1,68 @@
+(* An arithmetic grammar, the end-to-end test of coqpp (see e2e_test.mbt).
+   The code blocks are MoonBit. Regenerate arith.mbt with
+
+     moon run src/coqpp -- --api Procq=Procq:: --api Tok=Tok:: src/coqpp/e2e/arith.mlg
+
+   (the reference Procq/Tok API lives in this package, hence the prefixes). *)
+
+{
+///|
+fn max_of(l : Array[Int]) -> Int {
+  let mut m = l[0]
+  for x in l {
+    if x > m {
+      m = x
+    }
+  }
+  m
+}
+
+///|
+fn ipow(a : Int, b : Int) -> Int {
+  let mut r = 1
+  for _ in 0..<b {
+    r = r * a
+  }
+  r
+}
+}
+
+DECLARE GLOBAL PLUGIN
+
+GRAMMAR EXTEND Gram
+  GLOBAL: expr arith_main;
+  expr:
+    [ "SUM" LEFTA
+      [ x = SELF; "+"; y = SELF -> { x + y }
+      | x = SELF; "-"; y = SELF -> { x - y } ]
+    | "PROD" LEFTA
+      [ x = SELF; "*"; y = SELF -> { x * y }
+      | x = SELF; "/"; y = SELF -> { x / y } ]
+    | "ATOM"
+      [ n = NUMBER -> { n }
+      | "("; e = SELF; ")" -> { e }
+      | "max"; "("; l = LIST1 expr SEP ","; ")" -> { max_of(l) }
+      | "sum"; l = LIST0 expr LEVEL "ATOM" ->
+        { let mut s = 0
+          for x in l { s += x }
+          s }
+      | "neg"; b = OPT "!"; e = atom ->
+        { match b {
+            Some(_) => e // "neg !" is the identity
+            None => -e
+          } }
+      | "abs"; v = [ "("; e = expr; ")" -> { e } | "["; e = expr; "]" -> { e } ] ->
+        { if v < 0 { -v } else { v } }
+      | "len"; i = IDENT -> { "\{i}".length() }
+      | "answer"; IDENT "please" -> { 42 } ] ]
+  ;
+  atom: [ [ n = NUMBER -> { n } | "("; e = expr; ")" -> { e } ] ];
+  arith_main: [ [ e = expr; EOI -> { e } ] ];
+END
+
+(* Extensions of existing levels. *)
+GRAMMAR EXTEND Gram2
+  GLOBAL: expr;
+  expr: LEVEL "PROD" [ [ x = SELF; "%"; y = SELF -> { x % y } ] ];
+  expr: AFTER "PROD" [ "POW" RIGHTA [ x = SELF; "^"; y = SELF -> { ipow(x, y) } ] ];
+END

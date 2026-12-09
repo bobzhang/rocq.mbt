@@ -1,0 +1,111 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/coqpp/e2e"
+
+import {
+  "bobzhang/rocq/src/gramlib",
+  "bobzhang/rocq/src/lib",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub let arith_main : Entry[Int32]
+
+pub let expr : Entry[Int32]
+
+// Errors
+#derive(@debug.Debug)
+pub suberror ProcqError {
+  ProcqError(String)
+}
+
+// Types and methods
+pub struct Entry[T] {
+  entry : @gramlib.Entry
+  tag : @gramlib.Tag[T]
+}
+
+pub struct ExtendStatement[R] {
+  make : (@gramlib.Tag[R]) -> @gramlib.ExtendStatement[Pat]
+}
+
+#derive(Eq, @debug.Debug)
+pub enum Pat {
+  PKW(String)
+  PIDENT(String?)
+  PINT(Int32?)
+  PEOI
+}
+
+pub enum Procq {
+}
+pub fn[T] Procq::entry_is_empty(Entry[T]) -> Bool
+pub fn[T] Procq::entry_make(String) -> Entry[T]
+pub fn[R] Procq::fresh(@gramlib.Position, Array[(String?, @gramlib.GAssoc?, Array[Production[R]])]) -> ExtendStatement[R]
+pub fn[T] Procq::grammar_extend(Entry[T], ExtendStatement[T], ignore_kw~ : Bool) -> Unit
+pub fn[T] Procq::parse_string(Entry[T], String) -> T raise
+pub fn[S, A] Procq::production_make(Rule[S, A, S], A) -> Production[S]
+pub fn[R] Procq::reuse(String?, Array[Production[R]]) -> ExtendStatement[R]
+pub fn[S, A, R, B] Procq::rule_next(Rule[S, A, R], Symbol[S, B]) -> Rule[S, (B) -> A raise, R]
+pub fn[S, A, R, B] Procq::rule_next_norec(Rule[S, A, R], Symbol[S, B]) -> Rule[S, (B) -> A raise, R]
+pub fn[S, R] Procq::rule_stop() -> Rule[S, (@lib.Loc) -> R raise, R]
+pub fn[A, R] Procq::rules_make(Rule[Unit, A, R], A) -> Rules[R]
+pub fn[S, T] Procq::symbol_list0(Symbol[S, T]) -> Symbol[S, Array[T]]
+pub fn[S, T, U] Procq::symbol_list0sep(Symbol[S, T], Symbol[S, U]) -> Symbol[S, Array[T]]
+pub fn[S, T] Procq::symbol_list1(Symbol[S, T]) -> Symbol[S, Array[T]]
+pub fn[S, T, U] Procq::symbol_list1sep(Symbol[S, T], Symbol[S, U]) -> Symbol[S, Array[T]]
+pub fn[S] Procq::symbol_next() -> Symbol[S, S]
+pub fn[S, T] Procq::symbol_nterm(Entry[T]) -> Symbol[S, T]
+pub fn[S, T] Procq::symbol_nterml(Entry[T], String) -> Symbol[S, T]
+pub fn[S, T] Procq::symbol_opt(Symbol[S, T]) -> Symbol[S, T?]
+pub fn[S, R] Procq::symbol_rules(Array[Rules[R]]) -> Symbol[S, R]
+pub fn[S] Procq::symbol_self() -> Symbol[S, S]
+pub fn[S, T] Procq::symbol_token(TokPattern[T]) -> Symbol[S, T]
+pub fn[S] Procq::symbol_tokens(Array[TPattern]) -> Symbol[S, Unit]
+pub fn[T] Procq::tpattern(TokPattern[T]) -> TPattern
+
+pub struct Production[R] {
+  make : (@gramlib.Tag[R]) -> @gramlib.Production[Pat]
+}
+
+pub struct Rule[S, A, R] {
+  rule : @gramlib.Rule[Pat]
+  conv : (@gramlib.Tag[S], @gramlib.Tag[R], A) -> @gramlib.Obj
+}
+
+pub struct Rules[R] {
+  make : (@gramlib.Tag[R]) -> @gramlib.Rules[Pat]
+}
+
+pub struct Symbol[S, T] {
+  sym : @gramlib.Symbol[Pat]
+  prj : (@gramlib.Tag[S], @gramlib.Obj) -> T raise
+}
+
+pub struct TPattern {
+  pat : Pat
+}
+
+pub enum Tok {
+}
+pub fn Tok::peoi() -> TokPattern[Unit]
+pub fn Tok::pident_any() -> TokPattern[String]
+pub fn Tok::pident_exact(String) -> TokPattern[Unit]
+pub fn Tok::pkeyword(String) -> TokPattern[Unit]
+pub fn Tok::pnumber(Int32?) -> TokPattern[Int32]
+
+pub struct TokPattern[T] {
+  pat : Pat
+  prj : (@gramlib.Obj) -> T raise
+}
+
+#derive(Eq, @debug.Debug)
+pub enum Token {
+  KW(String)
+  IDENT(String)
+  INT(Int32)
+  EOI
+}
+
+// Type aliases
+
+// Traits

@@ -21,6 +21,7 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `library/`    | `src/library`      | ported |
 | `engine/`     | `src/engine`       | in progress |
 | `pretyping/`, `interp/`, `parsing/`, `printing/`, `proofs/`, `tactics/`, `vernac/`, `stm/`, `sysinit/`, `toplevel/`, `plugins/` | — | not started |
+| `coqpp/`      | `src/coqpp`        | ported (emits MoonBit; see `src/coqpp/README.md`) |
 | `ide/` (CoqIDE) | — | out of scope |
 
 ### Kernel
@@ -123,3 +124,22 @@ discharge against the expected results of the OCaml implementation.
   `Lib::sections_are_opened` returns `false` when Lib is not initialized
   (OCaml: `assert false`). `Lib.add_leaf` on an uninitialized Lib is an
   anomaly as in OCaml, so tests start a compilation unit first.
+
+### Grammar files (`.mlg`) and coqpp
+
+Grammar and plugin extensions keep upstream's `.mlg` format: the grammar
+rules (`GRAMMAR EXTEND`, `VERNAC COMMAND EXTEND`, `TACTIC EXTEND`,
+`ARGUMENT EXTEND`, ...) are copied verbatim, and only the `{ ... }` code
+blocks are translated to MoonBit. `src/coqpp` (a port of upstream's
+`coqpp`) turns each `foo.mlg` into the `foo.mbt` committed next to it:
+
+```
+moon run src/coqpp -- path/to/foo.mlg
+```
+
+Differences: rule actions are curried closures (so MoonBit can infer the
+type of each binder without GADTs); registrations run in `fn init` blocks,
+and `ARGUMENT EXTEND` values are top-level `let`s, so they are registered
+before the package's `fn init` blocks rather than in file order; a file
+using `ARGUMENT EXTEND a` declares the types `Wit_a` and `Entry_a` in a
+code block.

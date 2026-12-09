@@ -1,0 +1,308 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/coqpp/lib"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn generate(Array[Node], file_name? : String, config? : Config) -> String raise CoqppError
+
+pub fn parse_string(String, fname? : String) -> Array[Node] raise CoqppError
+
+pub fn pr_loc(Loc) -> String
+
+pub fn tokenize(String, fname? : String) -> Array[Token] raise CoqppError
+
+pub fn translate(String, fname? : String, config? : Config) -> String raise CoqppError
+
+// Errors
+pub suberror CoqppError {
+  LexError(Loc, String)
+  SyntaxError(Loc)
+  Fatal(String)
+  Failure(String)
+}
+pub fn CoqppError::report(Self) -> (String, Int32)
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct ArgumentExt {
+  argext_name : String
+  argext_rules : Array[TacticRule]
+  argext_type : ArgumentType?
+  argext_interp : Code?
+  argext_glob : Code?
+  argext_subst : Code?
+  argext_rprinter : Code?
+  argext_gprinter : Code?
+  argext_tprinter : Code?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ArgumentType {
+  ListArgType(ArgumentType)
+  OptArgType(ArgumentType)
+  PairArgType(ArgumentType, ArgumentType)
+  ExtraArgType(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Assoc {
+  LeftA
+  RightA
+  NonA
+  BothA
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Classification {
+  ClassifDefault
+  ClassifCode(Code)
+  ClassifName(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Code {
+  code : String
+  loc : Loc?
+}
+
+pub struct Config {
+  api : Map[String, String]
+  qualid : Map[String, String]
+}
+pub fn Config::default() -> Self
+pub fn Config::set_api(Self, String, String) -> Unit
+pub fn Config::set_qualid(Self, String, String) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ExtToken {
+  ExtTerminal(String)
+  ExtNonTerminal(UserSymbol, TokenData)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GramProd {
+  gprod_symbs : Array[(String?, Array[GramSymbol])]
+  gprod_body : Code
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GramRule {
+  grule_label : String?
+  grule_assoc : Assoc?
+  grule_prods : Array[GramProd]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GramSymbol {
+  GSymbString(String)
+  GSymbQualid(String, String?)
+  GSymbParen(Array[GramSymbol])
+  GSymbProd(Array[GramProd])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GrammarEntry {
+  gentry_name : String
+  gentry_rules : GrammarRules
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GrammarExt {
+  gramext_name : String
+  gramext_globals : Array[String]
+  gramext_entries : Array[GrammarEntry]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GrammarRules {
+  GDataFresh(Position?, Array[GramRule])
+  GDataReuse(String?, Array[GramProd])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LexPos {
+  fname : String
+  lnum : Int32
+  bol : Int32
+  cnum : Int32
+}
+
+pub struct Lexer {
+  // private fields
+}
+pub fn Lexer::loc(Self) -> Loc
+pub fn Lexer::new(String, fname? : String) -> Self
+pub fn Lexer::token(Self) -> Token raise CoqppError
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Loc {
+  loc_start : LexPos
+  loc_end : LexPos
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Node {
+  Code(Code)
+  Comment(String)
+  DeclarePlugin(String?)
+  GramExt(GrammarExt)
+  VernacExt(VernacExt)
+  VernacArgumentExt(VernacArgumentExt)
+  TacticExt(TacticExt)
+  ArgumentExt(ArgumentExt)
+  IgnoreKeywords
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Position {
+  First
+  Last
+  Before(String)
+  After(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Symb {
+  SymbToken(String, String?)
+  SymbEntry(String, String?)
+  SymbSelf
+  SymbNext
+  SymbList0(Symb, Symb?)
+  SymbList1(Symb, Symb?)
+  SymbOpt(Symb)
+  SymbRules(Array[(Array[(String?, Symb)], Code)])
+  SymbQuote(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TacextDepr {
+  Depr(Code)
+  Warn(Code)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TacticExt {
+  tacext_name : String
+  tacext_level : Int32?
+  tacext_deprecated : TacextDepr?
+  tacext_rules : Array[TacticRule]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TacticRule {
+  tac_toks : Array[ExtToken]
+  tac_body : Code
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Token {
+  CODE(Code)
+  COMMENT(String)
+  IDENT(String)
+  QUALID(String)
+  STRING(String)
+  INT(Int32)
+  VERNAC
+  TACTIC
+  GRAMMAR
+  DOC_GRAMMAR
+  EXTEND
+  END
+  DECLARE
+  PLUGIN
+  DEPRECATED
+  WARN
+  ARGUMENT
+  RAW_PRINTED
+  GLOB_PRINTED
+  SYNTERP
+  COMMAND
+  CLASSIFIED
+  STATE
+  PRINTED
+  TYPED
+  INTERPRETED
+  GLOBALIZED
+  SUBSTITUTED
+  BY
+  AS
+  BANGBRACKET
+  HASHBRACKET
+  LBRACKET
+  RBRACKET
+  PIPE
+  ARROW
+  FUN
+  COMMA
+  EQUAL
+  STAR
+  LPAREN
+  RPAREN
+  COLON
+  SEMICOLON
+  GLOBAL
+  TOP
+  FIRST
+  LAST
+  BEFORE
+  AFTER
+  LEVEL
+  LEFTA
+  RIGHTA
+  NONA
+  BOTHA
+  IGNORE
+  KEYWORDS
+  EOF
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TokenData {
+  TokNone
+  TokName(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum UserSymbol {
+  Ulist1(UserSymbol)
+  Ulist1sep(UserSymbol, String)
+  Ulist0(UserSymbol)
+  Ulist0sep(UserSymbol, String)
+  Uopt(UserSymbol)
+  Uentry(String)
+  Uentryl(String, Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VernacArgumentExt {
+  vernacargext_name : String
+  vernacargext_printer : Code?
+  vernacargext_rules : Array[TacticRule]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VernacExt {
+  vernacext_name : String
+  vernacext_entry : Code?
+  vernacext_class : Classification
+  vernacext_state : String?
+  vernacext_rules : Array[VernacRule]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VernacRule {
+  vernac_atts : Array[(String, Code)]?
+  vernac_state : String?
+  vernac_toks : Array[ExtToken]
+  vernac_class : Code?
+  vernac_depr : Bool
+  vernac_body : Code
+  vernac_synterp : (String, Code)?
+}
+
+// Type aliases
+
+// Traits
