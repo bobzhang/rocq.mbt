@@ -431,7 +431,7 @@ fn init {
   mangle_names_prefix_getter.val = Some(
     @library.declare_interpreted_string_option_and_ref(
       x => match @clib.Unicode::ident_refutation(x) {
-        Some((true, _)) =>
+        Some(_) =>
           @lib.user_err(@lib.str("Not a valid identifier: \"" + x + "\"."))
         _ => x
       },
@@ -659,8 +659,13 @@ fn visible_ids(
           }
         }
       Evar(evk, args) =>
-        for a in expand_existential(sigma, (evk, args)) {
-          visible(n, a)
+        // Not_found is not fatal in the debugger
+        if @lib.in_debugger.val && sigma.find_opt(evk) is None {
+          args.skip_iter(a => visible(n, a))
+        } else {
+          for a in expand_existential(sigma, (evk, args)) {
+            visible(n, a)
+          }
         }
       _ => iter_with_binders_e(sigma, n => n + 1, visible, n, c)
     }

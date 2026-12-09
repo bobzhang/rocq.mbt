@@ -117,8 +117,8 @@ pub fn[A] NonLogical::seq(a : NonLogical[Unit], k : NonLogical[A]) -> NonLogical
 ///|
 /// NonLogical.map
 pub fn[A, B] NonLogical::map(
-  a : NonLogical[A],
   f : (A) -> B raise,
+  a : NonLogical[A],
 ) -> NonLogical[B] {
   { thunk: () => f((a.thunk)()) }
 }

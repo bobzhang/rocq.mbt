@@ -944,8 +944,9 @@ pub fn vars_of_global(
       if @kernel.is_empty_private_constants(seff_private(eff)) {
         env.vars_of_global(gr)
       } else {
+        // TODO(raise?): propagate once the traversals accept raising callbacks
         let senv = get_senv_side_effects(eff) catch {
-          _ => return env.vars_of_global(gr)
+          _ => abort("vars_of_global: exporting private constants failed")
         }
         @kernel.env_of_safe_env(senv).vars_of_global(gr)
       }
@@ -1552,6 +1553,10 @@ pub fn evarutil_compare_cumulative_instances(
   }
   let mut cstrs : @kernel.UnivConstraints = @sorted_set.SortedSet::empty()
   let mut soft = UnivProblemSet::empty()
+  guard variances.length() == u.univs.length() &&
+    u.univs.length() == u2.univs.length() else {
+    abort("compare_cumulative_instances: Array.fold_left3")
+  }
   for i, v in variances {
     let l = u.univs[i]
     let l2 = u2.univs[i]
@@ -1586,6 +1591,9 @@ pub fn compare_constructor_instances(
     Ok(evd) => evd
   }
   let mut soft = UnivProblemSet::empty()
+  guard u.univs.length() == u2.univs.length() else {
+    abort("compare_constructor_instances: Array.fold_left2")
+  }
   for i, l in u.univs {
     soft = soft.add(UWeak(l, u2.univs[i]))
   }
@@ -1594,8 +1602,14 @@ pub fn compare_constructor_instances(
 
 ///|
 fn kind_nocast_upto(sigma : EvarMap, c : @kernel.Constr) -> @kernel.Constr {
+  // Constr.kind_nocast_gen: also flattens applications through casts
   match kind_upto(sigma, c) {
     Cast(c, _, _) => kind_nocast_upto(sigma, c)
+    App(h, outer) as k =>
+      match kind_nocast_upto(sigma, h) {
+        App(h2, inner) => App(h2, inner + outer)
+        _ => k
+      }
     k => k
   }
 }

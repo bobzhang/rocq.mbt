@@ -418,9 +418,14 @@ pub fn[A, B, C] tac_list_fold_left2(
   l2 : @list.List[B],
 ) -> Tactic[C] {
   match (l1, l2) {
+    // unrolled by two, as Monad.List.fold_left2: a size mismatch is
+    // detected before running any tactic when min length is odd
     (Empty, Empty) => tcl_unit(x)
-    (More(a, tail=l1), More(b, tail=l2)) =>
-      tcl_bind(f(x, a, b), x2 => tac_list_fold_left2(err, f, x2, l1, l2))
+    (More(a, tail=Empty), More(b, tail=Empty)) => f(x, a, b)
+    (More(a1, tail=More(a2, tail=l1)), More(b1, tail=More(b2, tail=l2))) =>
+      tcl_bind(f(x, a1, b1), x2 => tcl_bind(f(x2, a2, b2), x3 => tac_list_fold_left2(
+        err, f, x3, l1, l2,
+      )))
     _ => err
   }
 }

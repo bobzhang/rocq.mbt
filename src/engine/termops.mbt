@@ -226,7 +226,7 @@ fn[E : Error] kmap_raise(
       if physical_equal(h2, h) && physical_equal(l2, l) {
         c
       } else {
-        App(h2, l2)
+        @kernel.mk_app(h2, l2)
       }
     }
     Proj(p, r, b) => {
@@ -349,6 +349,9 @@ fn[E : Error] map_raise(
             args2 = rest
           }
         }
+      }
+      if args2.view() is Some(_) {
+        abort("map_raise: instance mismatch")
       }
       if !changed {
         return c
@@ -692,7 +695,7 @@ fn pr_evar_source(
       let pp = match ido {
         Some(id) => @lib.str("?") + @lib.str(id)
         None =>
-          if sigma.mem(evk) {
+          if sigma.is_undefined(evk) {
             pr_existential_key(env, sigma, evk)
           } else {
             // defined
@@ -1667,7 +1670,7 @@ pub fn[A] map_constr_with_full_binders(
       if physical_equal(c, c2) && arrays_phys_eq(al, al2) {
         cstr
       } else {
-        App(c2, al2)
+        mk_app_e(c2, al2)
       }
     }
     Proj(p, r, c) => {
@@ -1932,7 +1935,7 @@ pub fn[A, B] fold_map_constr_with_full_binders(
       if physical_equal(c, c2) && arrays_phys_eq(al, al2) {
         (acc, cstr)
       } else {
-        (acc, App(c2, al2))
+        (acc, mk_app_e(c2, al2))
       }
     }
     Proj(p, r, c) => {
@@ -3086,6 +3089,9 @@ pub fn env_rel_context_chop(
   env : @kernel.Env,
 ) -> (@kernel.Env, @kernel.RelContext) {
   let rels = rel_context(env)
+  if k < 0 || k > rels.length() {
+    abort("List.chop")
+  }
   let ctx1 = rels.firstn(k)
   let ctx2 = rels.skipn(k)
   (
@@ -3285,8 +3291,9 @@ fn[A] carray_compare(f : (A, A) -> Int, a1 : Array[A], a2 : Array[A]) -> Int {
   if c != 0 {
     return c
   }
-  for i, x in a1 {
-    let c = f(x, a2[i])
+  // CArray.compare compares from the last element down
+  for i = a1.length() - 1; i >= 0; i = i - 1 {
+    let c = f(a1[i], a2[i])
     if c != 0 {
       return c
     }
@@ -3329,8 +3336,8 @@ pub fn ConstrData::compare(t1 : @kernel.Constr, t2 : @kernel.Constr) -> Int {
     (Cast(c1, _, _), _) => f(c1, t2)
     (_, Cast(c2, _, _)) => f(t1, c2)
     // Why this special case?
-    (App(Cast(c1, _, _), l1), _) => f(App(c1, l1), t2)
-    (_, App(Cast(c2, _, _), l2)) => f(t1, App(c2, l2))
+    (App(Cast(c1, _, _), l1), _) => f(@kernel.mk_app(c1, l1), t2)
+    (_, App(Cast(c2, _, _), l2)) => f(t1, @kernel.mk_app(c2, l2))
     (Rel(n1), Rel(n2)) => n1.compare(n2)
     (Var(id1), Var(id2)) => id1.compare(id2)
     (Meta(m1), Meta(m2)) => m1.compare(m2)
@@ -3455,7 +3462,7 @@ pub fn ConstrData::hash(t : @kernel.Constr) -> Int {
           hcombine(ConstrData::hash(t), ConstrData::hash(c)),
         ),
       )
-    App(Cast(c, _, _), l) => ConstrData::hash(App(c, l))
+    App(Cast(c, _, _), l) => ConstrData::hash(@kernel.mk_app(c, l))
     App(c, l) => hcombinesmall(7, hcombine(hash_term_array(l), ConstrData::hash(c)))
     Evar(e, l) =>
       hcombinesmall(
