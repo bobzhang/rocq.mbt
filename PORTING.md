@@ -20,7 +20,8 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `kernel/`     | `src/kernel`       | ported (no VM/native) |
 | `library/`    | `src/library`      | ported |
 | `engine/`     | `src/engine`       | in progress |
-| `pretyping/`, `interp/`, `parsing/`, `printing/`, `proofs/`, `tactics/`, `vernac/`, `stm/`, `sysinit/`, `toplevel/`, `plugins/` | — | not started |
+| `pretyping/`  | `src/pretyping`    | ported (no nativenorm/vnorm) |
+| `interp/`, `parsing/`, `printing/`, `proofs/`, `tactics/`, `vernac/`, `stm/`, `sysinit/`, `toplevel/`, `plugins/` | — | not started |
 | `coqpp/`      | `src/coqpp`        | ported (emits MoonBit; see `src/coqpp/README.md`) |
 | `ide/` (CoqIDE) | — | out of scope |
 
@@ -195,6 +196,49 @@ discharge against the expected results of the OCaml implementation.
   XML payload of the `ltacprof_results` feedback is a string (small private
   XML printer/parser); `Stateid.is_valid` is a hook (`set_stateid_is_valid`,
   default true); the tree node field `local` is `local_` (reserved word).
+
+### Pretyping
+
+Ported: every module of `pretyping/` except `nativenorm` and `vnorm`
+(bytecode/native compilation is out of scope), plus `tactics/indrec.ml`,
+`tactics/declareScheme.ml` and the scheme-independent part of
+`tactics/allScheme.ml` (in `indrec*.mbt`, used by pretyping tests).
+Large modules are split into `foo.mbt`, `foo_part2.mbt`, ...;
+`pretyping.ml` is `pretyping_main*.mbt` and `globEnv.ml` is `globenv.mbt`.
+Every file header lists its own deviations; the main ones are:
+
+- **Errors.** `PretypeError`, `PatternMatchingError`, `UnableToUnify`,
+  `RecursionSchemeError` are `suberror`s. Locations are attached by
+  wrapping in `@lib.LocatedError` (`Loc::raise_with_loc`), so handlers that
+  OCaml writes on the bare exception (`TypeError` in `esearch_guard`,
+  `UnableToUnify | PretypeError` in `path_convertible`, the catchable
+  errors of `Cases.list_try_compile`) look through `LocatedError`.
+- **Not_found.** A `Not_found` that callers catch becomes an `Option` (or a
+  named `@library.NotFound` where the OCaml `try` block also covers other
+  code, as in `pretype_instance`). `Cases.NotAdjustable` and
+  `try_find_ind` are `Option`s; `GlobEnv.interp_ltac_variable` returns
+  `None` for `Not_found`.
+- **Records of functions.** The `pretyper` record has uncurried fields
+  (`PretypeFn[A, R]` takes `self, args, loc, flags, tycon, env, sigma`);
+  the `Default` module functions are `default_pretype_*`. The local mutually
+  recursive functions of `Cases.compile` are top-level `cases_compile_*`.
+- **Template polymorphism.** The bound used while pretyping template
+  applications is a private struct (`PretypingTemplateBound`) instead of a
+  pair of `Int.Map`s.
+- **Registration.** Options (`Strict Universe Declaration`, `Program Mode`,
+  `Program Cases`, ...), warnings (`non-boolean-if`,
+  `unused-pattern-matching-variable`, ...), the bidirectionality-hint
+  summary and the coercion path comparator (`path_convertible`) are
+  registered at initialisation (top-level `let`s and `fn init`).
+- **Hooks set elsewhere in OCaml.** The typeclass resolution engine
+  (`Typeclasses.set_solve_all_instances`, installed by `Class_tactics`) is
+  not ported; the default asserts as in OCaml, and tests install a stub.
+- **Casts.** `VMcast`/`NATIVEcast` use the conversion fallbacks of
+  `vm_infer_conv`/`native_infer_conv` (no VM/native compiler).
+- **Not present upstream.** `interp_known_glob_level` and
+  `interp_univ_constraints` do not exist in the ported version of
+  `pretyping.ml` (its universe functions are `glob_level`, `glob_quality`,
+  `sort` (here `glob_sort_interp`) and `instance`).
 
 ### Grammar files (`.mlg`) and coqpp
 

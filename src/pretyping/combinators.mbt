@@ -1,16 +1,11 @@
-// Port of pretyping/combinators.ml: partial.
-//
-// Ported here: [get_sigmatypes], [telescope], [expand_let_rels].
-//
-// Deferred to stage 4 (they depend on Tacred.simpl, Typing.type_of,
-// Evarconv, Typeclasses and Inductiveops functions that are not ported
-// yet): [make_tuple], [minimal_free_rels], [minimal_free_rels_rec],
-// [sig_clausal_form], [make_iterated_tuple], [make_selector].
+// Port of pretyping/combinators.ml.
 //
 // Deviations:
-// * [assert false] is an [abort].
+// * [assert false] / [assert] and [anomaly] are [abort]s.
 // * OCaml's [telescope] record type is [Telescope]; the inner recursive
 //   [telescope] is [telescope_aux].
+// * [find_rectype] returns an option ([None] for OCaml's [Not_found]).
+// * [Int.Set.t] is [@sorted_set.SortedSet[Int]].
 
 ///|
 /// [get_sigmatypes sigma ~sort ~predsort]
@@ -180,4 +175,253 @@ pub fn expand_let_rels(
   }
 
   aux(0, c)
+}
+
+///|
+/// [make_tuple env sigma (rterm, rty) lind]: assumes [lind] is the lesser
+/// index bound in [rty]; builds [(existT A P (mkRel lind) rterm)] of type
+/// [(sigT A P)] where [A] is the type of [mkRel lind] and [P] is
+/// [fun na:A => rty{1/lind}].
+fn make_tuple(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  rt : (@kernel.Constr, @kernel.Constr),
+  lind : Int,
+) -> (@engine.EvarMap, (@kernel.Constr, @kernel.Constr)) raise {
+  let (rterm, rty) = rt
+  if @engine.Vars::noccurn(sigma, lind, rty) {
+    abort("Assert_failure: Combinators.make_tuple")
+  }
+  let sigdata = @library.build_sigma_type()
+  let (sigma, a) = type_of(refresh=true, env, sigma, @engine.mk_rel(lind))
+  let a = simpl(env, sigma, a)
+  let na = env.lookup_rel(lind).annot()
+  // We move [lind] to [1] and lift other rels > [lind] by 1
+  let rty = @engine.Vars::lift(
+    1 - lind,
+    @engine.Vars::liftn(lind, lind + 1, rty),
+  )
+  // Now [lind] is [mkRel 1] and we abstract on (na:a)
+  let p = @engine.mk_lambda(na, a, rty)
+  let (sigma, exist_term) = sigma.fresh_global(env, sigdata.intro)
+  let (sigma, sig_term) = sigma.fresh_global(env, sigdata.typ)
+  (
+    sigma,
+    (
+      @engine.applist(
+        exist_term,
+        @list.List([a, p, @engine.mk_rel(lind), rterm]),
+      ),
+      @engine.applist(sig_term, @list.List([a, p])),
+    ),
+  )
+}
+
+///|
+/// [minimal_free_rels env sigma (c, cty)]: checks that the free references
+/// of the type of [c] are contained in the free references of the
+/// normal form of that type (local definitions unfolded, then "simpl").
+fn minimal_free_rels(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  ccty : (@kernel.Constr, @kernel.Constr),
+) -> (@kernel.Constr, @sorted_set.SortedSet[Int]) raise {
+  let (_, cty) = ccty
+  let cty = expand_let_rels(env, sigma, cty)
+  let cty_rels = @engine.free_rels(sigma, cty)
+  let cty1 = simpl(env, sigma, cty)
+  let rels1 = @engine.free_rels(sigma, cty1)
+  if cty_rels.is_subset(rels1) {
+    (cty, cty_rels)
+  } else {
+    (cty1, rels1)
+  }
+}
+
+///|
+fn minimalrec_free_rels_rec(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  prev_rels : @sorted_set.SortedSet[Int],
+  ccty : (@kernel.Constr, @kernel.Constr),
+) -> (@kernel.Constr, @sorted_set.SortedSet[Int]) raise {
+  let (c, _) = ccty
+  let (cty, direct_rels) = minimal_free_rels(env, sigma, ccty)
+  let combined_rels = prev_rels.union(direct_rels)
+  let mut rels = combined_rels
+  for i in direct_rels.difference(prev_rels).to_array() {
+    rels = minimalrec_free_rels_rec(env, sigma, rels, (
+      c,
+      get_type_of(env, sigma, @engine.mk_rel(i)),
+    )).1
+  }
+  (cty, rels)
+}
+
+///|
+/// [minimal_free_rels_rec env sigma (c, cty)]: like [minimal_free_rels],
+/// but recurses over all the rels found until there are no more rels to be
+/// found.
+fn minimal_free_rels_rec(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  ccty : (@kernel.Constr, @kernel.Constr),
+) -> (@kernel.Constr, @sorted_set.SortedSet[Int]) raise {
+  minimalrec_free_rels_rec(env, sigma, @sorted_set.SortedSet::empty(), ccty)
+}
+
+///|
+fn sigrec_clausal_form(
+  env : @kernel.Env,
+  sigdata : @library.RocqSigmaData,
+  dflt : @kernel.Constr,
+  sigma : @engine.EvarMap,
+  siglen : Int,
+  p_i : @kernel.Constr,
+) -> (@engine.EvarMap, @kernel.Constr) raise {
+  if siglen == 0 {
+    // is the default value typable with the expected type
+    let dflt_typ = get_type_of(env, sigma, dflt)
+    try {
+      let sigma = unify_leq_delay(env, sigma, dflt_typ, p_i)
+      let sigma = solve_unif_constraints_with_heuristics(env, sigma)
+      (sigma, dflt)
+    } catch {
+      UnableToUnify(_) =>
+        @lib.user_err(@lib.str("Cannot solve a unification problem."))
+      e => raise e
+    }
+  } else {
+    let (a, p_i_minus_1) = match whd_beta_stack(env, sigma, p_i) {
+      (_, More(a, tail=More(p, tail=Empty))) => (a, p)
+      _ =>
+        abort(
+          "Anomaly: sig_clausal_form: should be a sigma type.",
+        )
+    }
+    let typeclass_candidate = is_maybe_class_type(env, sigma, a)
+    let (sigma, ev) = @engine.new_evar(typeclass_candidate~, env, sigma, a)
+    let rty = beta_applist(sigma, (p_i_minus_1, @list.List([ev])))
+    let (sigma, tuple_tail) = sigrec_clausal_form(
+      env,
+      sigdata,
+      dflt,
+      sigma,
+      siglen - 1,
+      rty,
+    )
+    if @engine.is_evar(sigma, ev) {
+      // This at least happens if what has been detected as a dependency is
+      // not one; use an evasive error message.
+      @lib.user_err(@lib.str("Cannot solve a unification problem."))
+    } else {
+      let (sigma, exist_term) = sigma.fresh_global(env, sigdata.intro)
+      (
+        sigma,
+        @engine.applist(
+          exist_term,
+          @list.List([a, p_i_minus_1, ev, tuple_tail]),
+        ),
+      )
+    }
+  }
+}
+
+///|
+/// [sig_clausal_form env sigma sort_of_ty siglen ty dflt]: explodes
+/// [siglen] [sigT]s on [ty] and builds the default tuple (see the OCaml
+/// documentation).
+fn sig_clausal_form(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  _sort_of_ty : @kernel.Sort,
+  siglen : Int,
+  ty : @kernel.Constr,
+  dflt : @kernel.Constr,
+) -> (@engine.EvarMap, @kernel.Constr) raise {
+  let sigdata = @library.build_sigma_type()
+  let (sigma, scf) = sigrec_clausal_form(env, sigdata, dflt, sigma, siglen, ty)
+  (sigma, @engine.nf_evar(sigma, scf))
+}
+
+///|
+/// [make_iterated_tuple env sigma ~default c cty]: encapsulates [c] (of
+/// inferred type [cty]) and its free variables into a right-associated
+/// nested tuple in a [sigT]-type; returns the type, the tuple and the
+/// default tuple.
+pub fn make_iterated_tuple(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  default~ : @kernel.Constr,
+  c : @kernel.Constr,
+  cty : @kernel.Constr,
+) -> (@engine.EvarMap, Telescope, @kernel.Constr) raise {
+  let (cty, rels) = minimal_free_rels_rec(env, sigma, (c, cty))
+  let sort_of_cty = get_sort_of(env, sigma, cty)
+  let sorted_rels = rels.to_array()
+  let mut sigma = sigma
+  let mut t = (c, cty)
+  for lind in sorted_rels {
+    let (sigma1, t1) = make_tuple(env, sigma, t, lind)
+    sigma = sigma1
+    t = t1
+  }
+  let (telescope_value, telescope_type) = t
+  if !@engine.Vars::closed0(sigma, telescope_type) {
+    abort("Assert_failure: Combinators.make_iterated_tuple")
+  }
+  let n = sorted_rels.length()
+  let (sigma, dfltval) = sig_clausal_form(
+    env,
+    sigma,
+    sort_of_cty,
+    n,
+    telescope_type,
+    default,
+  )
+  (sigma, { telescope_value, telescope_type }, dfltval)
+}
+
+///|
+/// [make_selector env sigma ~pos ~special ~default c ctype]: constructs a
+/// case-split on [c] (of inductive type [ctype]), with the [pos]-th branch
+/// returning [special], and all the other branches returning [default].
+pub fn make_selector(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  pos~ : Int,
+  special~ : @kernel.Constr,
+  default~ : @kernel.Constr,
+  c : @kernel.Constr,
+  ctype : @kernel.Constr,
+) -> @kernel.Constr raise {
+  let indt = match find_rectype(env, sigma, ctype) {
+    Some(indt) => indt
+    None =>
+      // one can find Rel(k) in case of dependent constructors like
+      // T := c : (A:Set)A->T and a discrimination on
+      // (c bool true) = (c bool false)
+      @lib.user_err(
+        @lib.str(
+          "Cannot discriminate on inductive constructors with dependent types.",
+        ),
+      )
+  }
+  let IndType(indf, _) = indt
+  let ((ind, _), _) = dest_ind_family(indf)
+  check_privacy(env, ind)
+  let typ = get_type_of(env, sigma, default)
+  let (_, mip) = @kernel.lookup_mind_specif(env, ind)
+  let deparsign = make_arity_signature(env, sigma, true, indf)
+  let p = @engine.it_mk_lambda_or_letin_e(typ, deparsign)
+  let cstrs = get_constructors(env, indf)
+  let brl = Array::makei(mip.mind_consnames.length(), i0 => {
+    let i = i0 + 1
+    let endpt = if i == pos { special } else { default }
+    let args = cstrs[i - 1].cs_args
+    @engine.it_mk_lambda_or_letin_e(endpt, args)
+  })
+  let rci = @kernel.Relevance::Relevant // TODO relevance
+  let ci = make_case_info(env, ind, MatchStyle)
+  make_case_or_project(env, sigma, indt, ci, (p, rci), c, brl)
 }

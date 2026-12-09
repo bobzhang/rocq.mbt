@@ -21,9 +21,13 @@ pub fn activate_hook(name~ : String) -> Unit
 
 pub let active_hooks : @ref.Ref[@list.List[String]]
 
+pub fn add_bidirectionality_hint(@kernel.Env, @kernel.GlobRef, Int32) -> Unit
+
 pub fn add_patterns_for_params_remove_local_defs(@kernel.Env, @kernel.Constructor, @list.List[@lib.DAst[CasesPatternR]]) -> @list.List[@lib.DAst[CasesPatternR]] raise @library.NotFound
 
 pub fn alias_of_pat(@lib.DAst[CasesPatternR]) -> @kernel.Name
+
+pub let all_and_fail_flags : InferenceFlags
 
 pub fn all_evars(Int32, () -> @engine.EvarKind) -> Bool
 
@@ -36,6 +40,12 @@ pub fn[A] all_hyps() -> ClauseExpr[A]
 pub fn[A] all_hyps_and_concl() -> ClauseExpr[A]
 
 pub fn all_instances() -> @list.List[Instance]
+
+pub let all_no_fail_flags : InferenceFlags
+
+pub fn all_schemes() -> @sorted_map.SortedMap[@kernel.GlobRef, @sorted_map.SortedMap[String, @kernel.GlobRef]]
+
+pub let allscheme_debug_strpos : @ref.Ref[Bool]
 
 pub fn always_dependent_elim((@kernel.MutualInductiveBody, @kernel.OneInductiveBody)) -> Bool
 
@@ -59,9 +69,15 @@ pub fn binding_kind_eq(BindingKind, BindingKind) -> Bool
 
 pub fn bound_glob_vars(@lib.DAst[GlobConstrR]) -> @sorted_set.SortedSet[String] raise @lib.WarnError
 
+pub fn build_case_analysis_scheme(@kernel.Env, @engine.EvarMap, (@kernel.Inductive, @kernel.Instance), Bool, @kernel.Sort) -> (@engine.EvarMap, @kernel.Constr, @kernel.Constr) raise
+
 pub fn build_dependent_constructor(ConstructorSummary) -> @kernel.Constr
 
 pub fn build_dependent_inductive(@kernel.Env, ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])) -> @kernel.Constr
+
+pub fn build_induction_scheme(@kernel.Env, @engine.EvarMap, (@kernel.Inductive, @kernel.Instance), Bool, @kernel.Sort) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn build_mutual_induction_scheme(@kernel.Env, @engine.EvarMap, force_mutual? : Bool, @list.List[(@kernel.Inductive, Bool, @kernel.Sort)], @kernel.Instance) -> (@engine.EvarMap, @list.List[@kernel.Constr]) raise
 
 pub fn case_info_pattern_eq(@kernel.Env, CaseInfoPattern, CaseInfoPattern) -> Bool
 
@@ -94,6 +110,10 @@ pub fn check_allowed_sort(@kernel.Env, @engine.EvarMap, (@kernel.Inductive, @ker
 pub fn check_conv_record(@kernel.Env, @engine.EvarMap, ((@kernel.KerName, @kernel.Instance), (@list.List[@kernel.Constr]?, @kernel.Constr, @list.List[StackMember])), (@kernel.Constr, @list.List[StackMember])) -> (@engine.EvarMap, (@kernel.Constr, @kernel.Constr), @kernel.Constr, @list.List[@kernel.Constr], (@list.List[@kernel.Constr], @list.List[@kernel.Constr]?), (@list.List[@kernel.Constr], @list.List[@kernel.Constr]), (@list.List[StackMember], @list.List[StackMember]), @kernel.Constr, (Int32?, @kernel.Constr))? raise
 
 pub fn check_evar_instance((UnifyFlags, UnificationKind, @kernel.Env, @engine.EvarMap, @kernel.ConvPb, @kernel.Constr, @kernel.Constr) -> UnificationResult raise, UnifyFlags, @kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> @engine.EvarMap raise
+
+pub fn check_evars(@kernel.Env, initial? : @engine.EvarMap, @engine.EvarMap, @kernel.Constr) -> Unit raise
+
+pub fn check_evars_are_solved(program_mode~ : Bool, @kernel.Env, initial? : @engine.EvarMap, @engine.EvarMap) -> Unit raise
 
 pub fn check_fix_with_elims(@kernel.Env, @engine.EvarMap, @kernel.Fixpoint) -> @engine.EvarMap raise
 
@@ -135,6 +155,8 @@ pub fn[A] clause_with_generic_context_selection(ClauseExpr[A]) -> Bool
 
 pub fn[A] clause_with_generic_occurrences(ClauseExpr[A]) -> Bool
 
+pub fn clear_bidirectionality_hint(@kernel.Env, @kernel.GlobRef) -> Unit
+
 pub fn clos_norm_flags(@kernel.Reds, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
 
 pub fn clos_whd_flags(@kernel.Reds, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
@@ -157,7 +179,13 @@ pub fn coercions() -> @list.List[CoeInfoTyp]
 
 pub fn compare_heads(@kernel.Env, @engine.EvarMap, nargs~ : Int32, @kernel.Constr, @kernel.Constr) -> UnificationResult raise
 
+pub fn[A] compile(program_mode~ : Bool, @engine.EvarMap, PatternMatchingProblem[A]) -> (@list.List[(Int32?, @list.List[@lib.CAst[String]])], @engine.EvarMap, @kernel.Judgment) raise
+
+pub fn compile_cases(loc? : @lib.Loc, program_mode~ : Bool, @kernel.CaseStyle, (@kernel.Constr?, GlobEnv, @engine.EvarMap, @lib.DAst[GlobConstrR]) -> (@engine.EvarMap, @kernel.Judgment) raise, @engine.EvarMap, @kernel.Constr?, GlobEnv, (@lib.DAst[GlobConstrR]?, @list.List[(@lib.DAst[GlobConstrR], (@kernel.Name, @lib.CAst[(@kernel.Inductive, @list.List[@kernel.Name])]?))], @list.List[@lib.CAst[(@list.List[String], @list.List[@lib.DAst[CasesPatternR]], @lib.DAst[GlobConstrR])]])) -> (@engine.EvarMap, @kernel.Judgment) raise
+
 pub fn compute(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
+
+pub fn compute_params_rec_strpos(@kernel.Env, @kernel.KerName, @kernel.MutualInductiveBody) -> @list.List[Bool]
 
 pub fn compute_projections(@kernel.Env, @kernel.Inductive) -> Array[(@kernel.Constr, @kernel.Constr)]
 
@@ -166,6 +194,8 @@ pub fn concrete_clause_of(() -> @list.List[String] raise, ClauseExpr[String]) ->
 pub fn constant_sorts_below(@engine.QualityOrSet) -> @list.List[@engine.QualityOrSet]
 
 pub fn constr_key(@kernel.Env, (@kernel.Constr) -> @kernel.Constr, @kernel.Constr) -> Key?
+
+pub fn constr_of_pat(@kernel.Env, @engine.EvarMap, @list.List[@kernel.RelDecl], @lib.DAst[CasesPatternR], @sorted_set.SortedSet[String]) -> (@engine.EvarMap, @lib.DAst[CasesPatternR], (@list.List[@kernel.RelDecl], @kernel.Constr, (@kernel.Constr, @list.List[@kernel.Constr]), @lib.DAst[CasesPatternR]), @sorted_set.SortedSet[String]) raise
 
 pub fn constr_pattern_eq(@kernel.Env, ConstrPatternR[Empty], ConstrPatternR[Empty]) -> Bool
 
@@ -227,11 +257,15 @@ pub fn declare_equiv_keys(Key, Key) -> Unit raise
 
 pub fn declare_reduction_effect(String, (@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Unit) -> Unit
 
+pub fn declare_scheme(@library.Locality, String, (@kernel.GlobRef, @kernel.GlobRef)) -> Unit raise
+
 pub fn decompose_proj(metas? : (Int32) -> @kernel.Constr?, @kernel.Env, @engine.EvarMap, (@kernel.Constr, @list.List[StackMember])) -> ((@kernel.KerName, @kernel.Instance), (@list.List[@kernel.Constr]?, @kernel.Constr, @list.List[StackMember]))? raise
 
 pub fn default_core_unify_flags() -> CoreUnifyFlags
 
 pub fn default_flags_of(subterm_ts? : @kernel.TransparentState, @kernel.TransparentState) -> UnifyFlags
+
+pub fn default_inference_flags(Bool) -> InferenceFlags
 
 pub fn default_no_delta_core_unify_flags() -> CoreUnifyFlags
 
@@ -242,6 +276,8 @@ pub let default_occurrence_selection : OccurrenceSelection
 pub fn default_occurrence_test(allowed_evars~ : AllowedEvars, @kernel.TransparentState) -> (@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> (Bool, @engine.EvarMap) raise
 
 pub fn default_occurrences_selection(allowed_evars? : AllowedEvars, @kernel.TransparentState, Int32) -> ((@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> (Bool, @engine.EvarMap) raise, @list.List[OccurrenceSelection])
+
+pub let default_pretyper : Pretyper
 
 pub fn default_unify_flags() -> UnificationFlags
 
@@ -363,11 +399,25 @@ pub fn[A] error_var_not_found(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, Str
 
 pub fn[A] error_wrong_abstraction_type(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, @kernel.Name, @kernel.Constr, @kernel.Constr, @kernel.Constr) -> A raise
 
+pub fn[A] error_wrong_numarg_constructor(loc? : @lib.Loc, @kernel.Env, cstr~ : @kernel.Constructor, expanded~ : Bool, nargs~ : Int32, expected_nassums~ : Int32, expected_ndecls~ : Int32) -> A raise
+
+pub fn[A] error_wrong_numarg_inductive(loc? : @lib.Loc, @kernel.Env, ind~ : @kernel.Inductive, expanded~ : Bool, nargs~ : Int32, expected_nassums~ : Int32, expected_ndecls~ : Int32) -> A raise
+
+pub fn esearch_cofix_guard(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, @kernel.RecDecl) -> Unit raise
+
+pub fn esearch_fix_guard(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, @list.List[@list.List[Int32]], @kernel.RecDecl) -> (@engine.EvarMap, Array[Int32]) raise
+
+pub fn esearch_guard(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, PossibleGuard, @kernel.RecDecl) -> (@engine.EvarMap, Array[Int32])? raise
+
 pub fn eta_expand(@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> @kernel.Constr
 
 pub fn eta_expand_instantiation(@kernel.Env, @engine.EvarMap, Array[@kernel.Constr], @kernel.RelContext) -> Array[@kernel.Constr]
 
+pub fn eval_pretyper(Pretyper, flags~ : PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap, @lib.DAst[GlobConstrR]) -> (@engine.EvarMap, @kernel.Judgment) raise
+
 pub fn eval_to_quantified_ind(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.Inductive, @kernel.Instance) raise
+
+pub fn eval_type_pretyper(Pretyper, flags~ : PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap, @lib.DAst[GlobConstrR]) -> (@engine.EvarMap, @kernel.TypeJudgment) raise
 
 pub fn evaluable_equal(@kernel.Env, EvaluableRef, EvaluableRef) -> Bool
 
@@ -443,6 +493,8 @@ pub fn fresh_glob_sort_in_quality(@engine.EvarMap, (GlobQuality?, GlobSortGen[@l
 
 pub fn get_arity(@kernel.Env, ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])) -> @kernel.RelContext
 
+pub fn get_bidirectionality_hint(@kernel.Env, @kernel.GlobRef) -> Int32?
+
 pub fn get_constructor((@kernel.Inductive, @kernel.Instance), @kernel.MutualInductiveBody, @kernel.OneInductiveBody, @list.List[@kernel.Constr], Int32) -> ConstructorSummary
 
 pub fn get_constructors(@kernel.Env, ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])) -> Array[ConstructorSummary]
@@ -483,9 +535,13 @@ pub fn glob_constr_of_cases_pattern(@kernel.Env, @lib.DAst[CasesPatternR]) -> @l
 
 pub fn glob_constr_of_closed_cases_pattern(@kernel.Env, @lib.DAst[CasesPatternR]) -> (@kernel.Name, @lib.DAst[GlobConstrR]) raise @library.NotFound
 
+pub fn glob_level(loc? : @lib.Loc, @engine.EvarMap, GlobSortGen[GlobSortName]) -> (@engine.EvarMap, @kernel.Level) raise
+
 pub fn glob_level_eq(GlobSortGen[GlobSortName], GlobSortGen[GlobSortName]) -> Bool
 
 pub let glob_prop_sort : (GlobQuality?, GlobSortGen[@list.List[(GlobSortName, Int32)]])
+
+pub fn glob_quality(loc? : @lib.Loc, @engine.EvarMap, GlobQuality) -> (@engine.EvarMap, @kernel.Quality) raise
 
 pub fn glob_quality_eq(GlobQuality, GlobQuality) -> Bool
 
@@ -496,6 +552,8 @@ pub let glob_set_sort : (GlobQuality?, GlobSortGen[@list.List[(GlobSortName, Int
 pub fn glob_sort_eq((GlobQuality?, GlobSortGen[@list.List[(GlobSortName, Int32)]]), (GlobQuality?, GlobSortGen[@list.List[(GlobSortName, Int32)]])) -> Bool
 
 pub fn[A] glob_sort_gen_eq((A, A) -> Bool, GlobSortGen[A], GlobSortGen[A]) -> Bool
+
+pub fn glob_sort_interp(loc? : @lib.Loc, flags~ : PretypeFlags, @engine.EvarMap, (GlobQuality?, GlobSortGen[@list.List[(GlobSortName, Int32)]])) -> (@engine.EvarMap, @kernel.Sort) raise
 
 pub fn glob_sort_quality((GlobQuality?, GlobSortGen[@list.List[(GlobSortName, Int32)]])) -> @engine.QualityOrSet raise ComplexSort
 
@@ -536,6 +594,8 @@ pub fn hnf_prod_appvect(@kernel.Env, @engine.EvarMap, @kernel.Constr, Array[@ker
 pub fn in_every_hyp(ClauseExpr[String]) -> Bool
 
 pub fn ind_of_ind_type(InductiveType) -> @kernel.Inductive
+
+pub let indrec_debug_generate_eliminators : @ref.Ref[Bool]
 
 pub fn inductive_alldecls(@kernel.Env, (@kernel.Inductive, @kernel.Instance)) -> @kernel.RelContext
 
@@ -601,6 +661,8 @@ pub fn interp_pat_mem(GenConstrAnyTag) -> Bool
 
 pub fn interp_pattern(@kernel.Env, @engine.EvarMap, LtacVarMap, ConstrPatternR[GenConstrGlb]) -> ConstrPatternR[Empty] raise
 
+pub fn irrefutable(@kernel.Env, @lib.DAst[CasesPatternR]) -> Bool
+
 pub fn[A] is_all_occurrences(OccurrencesGen[A]) -> Bool
 
 pub fn is_allowed_elimination(@engine.EvarMap, (@kernel.MutualInductiveBody, @kernel.OneInductiveBody), @kernel.Instance, @kernel.Sort) -> Bool
@@ -653,6 +715,8 @@ pub fn is_sort(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool
 
 pub fn is_squashed(@engine.EvarMap, (@kernel.MutualInductiveBody, @kernel.OneInductiveBody), @kernel.Instance) -> @kernel.Squash?
 
+pub fn is_strict_universe_declarations() -> Bool
+
 pub fn is_success(UnificationResult) -> Bool
 
 pub fn is_term_irrelevant(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool
@@ -662,6 +726,8 @@ pub fn is_transparent(@kernel.Env, EvaluableRef) -> Bool
 pub fn is_unification_pattern((@kernel.Env, Int32), @engine.EvarMap, @kernel.Constr, @list.List[@kernel.Constr], @kernel.Constr) -> @list.List[Alias]?
 
 pub fn is_unification_pattern_evar(@kernel.Env, @engine.EvarMap, (Int32, @clib.SList[@kernel.Constr]), @list.List[@kernel.Constr], @kernel.Constr) -> @list.List[Alias]?
+
+pub fn ise_pretype_gen(InferenceFlags, @kernel.Env, @engine.EvarMap, LtacVarMap, TypingConstraint, @lib.DAst[GlobConstrR]) -> (@engine.EvarMap, @kernel.Constr, @kernel.Constr) raise
 
 pub fn[I] it_mk_plambda_or_letin(ConstrPatternR[I], @list.List[(@kernel.Name, BindingKind, ConstrPatternR[I]?, ConstrPatternR[I])]) -> ConstrPatternR[I]
 
@@ -721,6 +787,10 @@ pub fn loc_of_glob_constr(@lib.DAst[GlobConstrR]) -> @lib.Loc?
 
 pub fn local_whd_state_gen(@kernel.Reds, @kernel.Env, @engine.EvarMap, (@kernel.Constr, @list.List[StackMember]), metas? : MetaHandler) -> (@kernel.Constr, @list.List[StackMember])
 
+pub fn lookup_all(@kernel.Inductive, @kernel.GlobRef, @list.List[Bool]) -> Result[(Bool, @kernel.GlobRef), (String, @kernel.Inductive, @kernel.GlobRef)]
+
+pub fn lookup_all_theorem(@kernel.Inductive, @kernel.GlobRef, @list.List[Bool]) -> Result[(Bool, @kernel.GlobRef, @kernel.GlobRef), (String, @kernel.Inductive, @kernel.GlobRef)]
+
 pub fn lookup_index_as_renamed(@kernel.Env, @engine.EvarMap, @kernel.Constr, Int32) -> Int32?
 
 pub fn lookup_name_as_displayed(@kernel.Env, @engine.EvarMap, @kernel.Constr, String) -> Int32?
@@ -735,7 +805,15 @@ pub fn lookup_path_to_sort_from(@kernel.Env, @engine.EvarMap, @kernel.Constr) ->
 
 pub fn lookup_pattern_path_between(@kernel.Env, (@kernel.Inductive, @kernel.Inductive)) -> @list.List[(@kernel.Constructor, Int32)]? raise
 
+pub fn lookup_scheme(String, @kernel.GlobRef) -> @kernel.GlobRef raise @library.NotFound
+
+pub fn lookup_scheme_opt(String, @kernel.GlobRef) -> @kernel.GlobRef?
+
 pub fn make_abstraction(@kernel.Env, @engine.EvarMap, @kernel.Constr, AbstractionRequest) -> (String, @kernel.NamedContextVal, @list.List[@kernel.NamedDecl], String?, @kernel.Constr, (@engine.EvarMap, @kernel.Constr)?) raise
+
+pub fn make_all_predicate(partial_nesting~ : Bool, @kernel.GlobRef, @list.List[Bool], Array[@kernel.Constr], Array[@kernel.Constr?], Array[@kernel.Constr], @kernel.Constr) -> (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn make_all_theorem(partial_nesting~ : Bool, @kernel.GlobRef, @list.List[Bool], Array[@kernel.Constr], Array[@kernel.Constr?], Array[@kernel.Constr?], Array[@kernel.Constr], @kernel.Constr) -> (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise
 
 pub fn make_allowed_elimination(@engine.EvarMap, (@kernel.MutualInductiveBody, @kernel.OneInductiveBody), @kernel.Instance, @kernel.Sort) -> @engine.EvarMap? raise
 
@@ -754,6 +832,12 @@ pub fn make_eq_univs_test(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Testi
 pub fn make_ind_family((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr]) -> ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])
 
 pub fn make_ind_type(((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr]), @list.List[@kernel.Constr]) -> InductiveType
+
+pub fn make_iterated_tuple(@kernel.Env, @engine.EvarMap, default~ : @kernel.Constr, @kernel.Constr, @kernel.Constr) -> (@engine.EvarMap, Telescope, @kernel.Constr) raise
+
+pub fn make_return_predicate_ltac_lvar(GlobEnv, @engine.EvarMap, @kernel.Name, @lib.DAst[GlobConstrR], @kernel.Constr) -> GlobEnv
+
+pub fn make_selector(@kernel.Env, @engine.EvarMap, pos~ : Int32, special~ : @kernel.Constr, default~ : @kernel.Constr, @kernel.Constr, @kernel.Constr) -> @kernel.Constr raise
 
 pub fn make_subterm_cache() -> SubtermCache
 
@@ -845,6 +929,8 @@ pub fn nf_evar(@engine.EvarMap, @kernel.Constr) -> @kernel.Constr
 
 pub fn nf_zeta(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
 
+pub let no_classes_no_fail_inference_flags : InferenceFlags
+
 pub fn no_goals(Int32, () -> @engine.EvarKind) -> Bool
 
 pub fn no_goals_or_obligations(Int32, () -> @engine.EvarKind) -> Bool
@@ -885,6 +971,8 @@ pub fn papp(@kernel.Env, @engine.EvarMap, () -> @kernel.GlobRef raise, Array[@ke
 
 pub fn paramdecls_fresh_template(@engine.EvarMap, @kernel.MutualInductiveBody, @kernel.Instance) -> (@engine.EvarMap, @kernel.RelContext, @kernel.TemplateSubst?) raise
 
+pub fn path_convertible(@kernel.Env, @engine.EvarMap, ClTyp, @list.List[CoeInfoTyp], @list.List[CoeInfoTyp]) -> Bool raise
+
 pub fn path_is_reversible(@list.List[CoeInfoTyp]) -> Bool
 
 pub fn pattern_occs(@list.List[(OccurrencesGen[Int32], @kernel.Constr)]) -> (@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Change[(@engine.EvarMap, @kernel.Constr)] raise
@@ -907,7 +995,13 @@ pub fn pr_tycon(@kernel.Env, @engine.EvarMap, @kernel.Constr?) -> @lib.Pp
 
 pub fn precatchable_exception(Error) -> Bool
 
+pub fn prepare_predicate(loc? : @lib.Loc, program_mode~ : Bool, (@kernel.Constr?, GlobEnv, @engine.EvarMap, @lib.DAst[GlobConstrR]) -> (@engine.EvarMap, @kernel.Judgment) raise, GlobEnv, @engine.EvarMap, @list.List[(@kernel.Constr, TomatchType)], @list.List[@kernel.RelContext], @kernel.Constr?, @lib.DAst[GlobConstrR]?) -> @list.List[(@engine.EvarMap, @list.List[(@kernel.Name, @list.List[@kernel.Name])], @kernel.Constr)] raise
+
 pub fn presplit(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn pretype(flags~ : PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap, @lib.DAst[GlobConstrR]) -> (@engine.EvarMap, @kernel.Judgment) raise
+
+pub fn pretype_type(flags~ : PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap, @lib.DAst[GlobConstrR]) -> (@engine.EvarMap, @kernel.TypeJudgment) raise
 
 pub let print_allow_match_default_clause : @ref.Ref[Bool]
 
@@ -1005,6 +1099,8 @@ pub fn reduction_effect_hook(@kernel.Env, @engine.EvarMap, @kernel.KerName, () -
 
 pub fn refresh_universes(allowed_evars? : AllowedEvars, status? : @engine.Rigid, onlyalg? : Bool, refreshset? : Bool, Bool?, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr) raise
 
+pub fn[R, G] register_constr_interp0(GenConstrTag[R, G], (@lib.Loc?, @engine.PolyFlags, GlobEnv, @engine.EvarMap, @kernel.Constr?, G) -> (@kernel.Judgment, @engine.EvarMap) raise) -> Unit
+
 pub fn register_hook(name~ : String, override_? : Bool, (@kernel.Env, @engine.EvarMap, ((@kernel.KerName, @kernel.Instance), @list.List[@kernel.Constr]?, @kernel.Constr), (@kernel.Constr, @list.List[@kernel.Constr])) -> (@engine.EvarMap, CanonicalSolution)? raise) -> Unit raise
 
 pub fn[R, G] register_interp_pat(GenConstrTag[R, G], (@kernel.Env, @engine.EvarMap, LtacVarMap, G) -> ConstrPatternR[Empty] raise) -> Unit
@@ -1052,6 +1148,8 @@ pub fn repr_context(MatchingContext) -> @kernel.Constr
 pub fn resolve_one_typeclass(unique? : Bool, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr) raise
 
 pub fn resolve_typeclasses(filter? : (Int32, () -> @engine.EvarKind) -> Bool, unique? : Bool, fail? : Bool, @kernel.Env, @engine.EvarMap) -> @engine.EvarMap raise
+
+pub fn search_guard(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, PossibleGuard, @kernel.RecDecl) -> (@engine.EvarMap, Array[Int32])? raise
 
 pub fn second_order_matching(UnifyFlags, @kernel.Env, @engine.EvarMap, (Int32, @clib.SList[@kernel.Constr]), ((@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> (Bool, @engine.EvarMap) raise, @list.List[OccurrenceSelection]), @kernel.Constr) -> (@engine.EvarMap, Bool) raise
 
@@ -1105,6 +1203,8 @@ pub fn solve_evars(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@engine.Eva
 pub fn solve_pattern_eqn(@kernel.Env, @engine.EvarMap, @list.List[Alias], @kernel.Constr) -> @kernel.Constr
 
 pub fn solve_refl(can_drop? : Bool, (UnifyFlags, UnificationKind, @kernel.Env, @engine.EvarMap, @kernel.ConvPb, @kernel.Constr, @kernel.Constr) -> Bool raise, UnifyFlags, @kernel.Env, @engine.EvarMap, Bool?, Int32, @clib.SList[@kernel.Constr], @clib.SList[@kernel.Constr]) -> @engine.EvarMap raise
+
+pub fn solve_remaining_evars(hook? : (@kernel.Env, @engine.EvarMap, Int32) -> (@engine.EvarMap, @kernel.Constr)? raise, InferenceFlags, @kernel.Env, initial? : @engine.EvarMap, @engine.EvarMap) -> @engine.EvarMap raise
 
 pub fn solve_simple_eqn((UnifyFlags, UnificationKind, @kernel.Env, @engine.EvarMap, @kernel.ConvPb, @kernel.Constr, @kernel.Constr) -> UnificationResult raise, UnifyFlags, choose? : Bool, imitate_defs? : Bool, @kernel.Env, @engine.EvarMap, (Bool?, (Int32, @clib.SList[@kernel.Constr]), @kernel.Constr)) -> UnificationResult raise
 
@@ -1226,6 +1326,18 @@ pub fn typeclasses() -> @list.List[Typeclass]
 
 pub fn[A] unbound_method(@kernel.Env, @engine.EvarMap, @kernel.GlobRef, @lib.CAst[String]) -> A raise TypeClassError
 
+pub fn understand(flags? : InferenceFlags, expected_type? : TypingConstraint, @kernel.Env, @engine.EvarMap, @lib.DAst[GlobConstrR]) -> (@kernel.Constr, @engine.UState) raise
+
+pub fn understand_ltac(InferenceFlags, @kernel.Env, @engine.EvarMap, LtacVarMap, TypingConstraint, @lib.DAst[GlobConstrR]) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn understand_ltac_ty(InferenceFlags, @kernel.Env, @engine.EvarMap, LtacVarMap, TypingConstraint, @lib.DAst[GlobConstrR]) -> (@engine.EvarMap, @kernel.Constr, @kernel.Constr) raise
+
+pub fn understand_tcc(flags? : InferenceFlags, @kernel.Env, @engine.EvarMap, expected_type? : TypingConstraint, @lib.DAst[GlobConstrR]) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn understand_tcc_ty(flags? : InferenceFlags, @kernel.Env, @engine.EvarMap, expected_type? : TypingConstraint, @lib.DAst[GlobConstrR]) -> (@engine.EvarMap, @kernel.Constr, @kernel.Constr) raise
+
+pub fn understand_uconstr(flags? : InferenceFlags, expected_type? : TypingConstraint, @kernel.Env, @engine.EvarMap, ClosedGlobConstr) -> (@engine.EvarMap, @kernel.Constr) raise
+
 pub fn unfoldn(@list.List[(OccurrencesGen[Int32], EvaluableRef)], @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
 
 pub let unif_debug_tactic_unification : @ref.Ref[Bool]
@@ -1243,6 +1355,8 @@ pub fn unsatisfiable_exception(Error) -> Bool
 pub fn update_occurrence_counter(OccurrencesCount) -> (Bool, OccurrencesCount)
 
 pub fn valcon_of_tycon(@kernel.Constr?) -> @kernel.Constr?
+
+pub fn view_argument(@kernel.KerName, @kernel.MutualInductiveBody, @list.List[AccessKey], @list.List[Bool], @kernel.Constr) -> (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, (@kernel.RelContext, HeadArgument)) raise
 
 pub fn vm_infer_conv(pb? : @kernel.ConvPb, @kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> @engine.EvarMap? raise
 
@@ -1375,12 +1489,20 @@ pub(all) suberror NotInductive {
 
 pub(all) suberror PatternFailure
 
+pub(all) suberror PatternMatchingError {
+  PatternMatchingError(@kernel.Env, @engine.EvarMap, PatternMatchingErrorKind)
+}
+
 pub(all) suberror PatternMatchingFailure
 
 pub(all) suberror PatternNotFound
 
 pub(all) suberror PretypeError {
   PretypeError(@kernel.Env, @engine.EvarMap, PretypeErrorKind)
+}
+
+pub(all) suberror RecursionSchemeError {
+  RecursionSchemeError(@kernel.Env, RecursionSchemeErrorKind)
 }
 
 pub(all) suberror ReductionTacticError {
@@ -1686,6 +1808,15 @@ pub enum Empty {
 }
 pub fn[A] Empty::abort(Self) -> A
 
+pub(all) struct Equation[A] {
+  patterns : @list.List[@lib.DAst[CasesPatternR]]
+  rhs : Rhs[A]
+  alias_stack : @list.List[@kernel.Name]
+  eqn_loc : @lib.Loc?
+  orig : Int32?
+  catch_all_vars : @list.List[@lib.CAst[String]]
+}
+
 #derive(Compare, Eq, @debug.Debug)
 pub(all) enum EvaluableRef {
   EvalVarRef(String)
@@ -1900,6 +2031,28 @@ pub(all) enum GlobConstrR {
   GArray(GlobInstance?, Array[@lib.DAst[GlobConstrR]], @lib.DAst[GlobConstrR], @lib.DAst[GlobConstrR])
 }
 
+pub struct GlobEnv {
+  // private fields
+}
+pub fn GlobEnv::env(Self) -> @kernel.Env
+pub fn GlobEnv::hide_variable(Self, String) -> Self
+pub fn GlobEnv::interp_glob_genarg(loc? : @lib.Loc, poly~ : @engine.PolyFlags, Self, @engine.EvarMap, @kernel.Constr?, GenConstrGlb) -> (@kernel.Judgment, @engine.EvarMap) raise
+pub fn GlobEnv::interp_ltac_id(Self, String) -> String raise
+pub fn GlobEnv::interp_ltac_variable(loc? : @lib.Loc, (Self, @lib.DAst[GlobConstrR]) -> (@engine.EvarMap, @kernel.Judgment) raise, Self, @engine.EvarMap, String) -> (@engine.EvarMap, @kernel.Judgment)? raise
+pub fn GlobEnv::lfun(Self) -> @sorted_map.SortedMap[String, Val]
+pub fn GlobEnv::lookup_renamed(Self, String) -> @kernel.Constr
+pub fn GlobEnv::lvar(Self) -> LtacVarMap
+pub fn GlobEnv::make(@kernel.Env, @engine.EvarMap, LtacVarMap) -> Self
+pub fn GlobEnv::new_evar(Self, @engine.EvarMap, src? : (@lib.Loc?, @engine.EvarKind), rrpat? : Bool, naming? : @engine.IntroPatternNamingExpr, relevance? : @kernel.Relevance, @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr) raise
+pub fn GlobEnv::new_type_evar(Self, @engine.EvarMap, src~ : (@lib.Loc?, @engine.EvarKind)) -> (@engine.EvarMap, @kernel.Constr) raise
+pub fn GlobEnv::push_rec_types(Self, @engine.EvarMap, (Array[@kernel.BinderAnnot], Array[@kernel.Constr])) -> (Array[@kernel.BinderAnnot], Self) raise
+pub fn GlobEnv::push_rel(Self, @engine.EvarMap, @kernel.RelDecl) -> (@kernel.RelDecl, Self) raise
+pub fn GlobEnv::push_rel_context(Self, force_names? : Bool, @engine.EvarMap, @kernel.RelContext) -> (@kernel.RelContext, Self) raise
+pub fn GlobEnv::renamed_env(Self) -> @kernel.Env
+pub fn GlobEnv::vars_of_env(Self) -> @sorted_set.SortedSet[String]
+
+type GlobEnvLazyExt
+
 #derive(Eq, @debug.Debug)
 pub(all) enum GlobFixKind {
   GFix(Array[Int32?], Int32)
@@ -1952,6 +2105,13 @@ pub(all) enum HeadApproximation {
   NotImmediatelyComputableHead
 }
 
+pub(all) enum HeadArgument {
+  ArgIsSPUparam(Int32, Array[@kernel.Constr])
+  ArgIsInd(Int32, Array[@kernel.Constr], Array[@kernel.Constr])
+  ArgIsNested(@kernel.GlobRef, @list.List[Bool], @kernel.RelContext, Array[@kernel.Constr], Array[@kernel.Constr])
+  ArgIsCst
+}
+
 pub(all) struct HintInfoGen[A] {
   hint_priority : Int32?
   hint_pattern : A?
@@ -1967,6 +2127,18 @@ pub(all) enum HypLocationFlag {
 #derive(@debug.Debug)
 pub(all) enum InductiveType {
   IndType(((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr]), @list.List[@kernel.Constr])
+}
+
+pub(all) struct InferenceFlags {
+  use_coercions : Bool
+  use_typeclasses : UseTypeclasses
+  solve_unification_constraints : Bool
+  fail_evar : Bool
+  expand_evars : Bool
+  program_mode : Bool
+  poly : @engine.PolyFlags
+  undeclared_evars_rr : Bool
+  unconstrained_sorts : Bool
 }
 
 pub(all) struct Instance {
@@ -2177,6 +2349,42 @@ pub(all) struct Orig {
   right : (@kernel.Constr, @list.List[StackMember])
 }
 
+pub(all) enum PatternContinuation {
+  Continuation(Int32, @list.List[@lib.DAst[CasesPatternR]], PatternHistory)
+  Result(@list.List[@lib.DAst[CasesPatternR]])
+}
+
+pub(all) enum PatternHistory {
+  Top
+  MakeConstructor(@kernel.Constructor, PatternContinuation)
+}
+
+pub(all) enum PatternMatchingErrorKind {
+  BadPattern(@kernel.Constructor, @kernel.Constr)
+  BadConstructor(@kernel.Constructor, @kernel.Inductive)
+  WrongNumargConstructor(cstr~ : @kernel.Constructor, expanded~ : Bool, nargs~ : Int32, expected_nassums~ : Int32, expected_ndecls~ : Int32)
+  WrongNumargInductive(ind~ : @kernel.Inductive, expanded~ : Bool, nargs~ : Int32, expected_nassums~ : Int32, expected_ndecls~ : Int32)
+  UnusedClause(@list.List[@lib.DAst[CasesPatternR]])
+  NonExhaustive(@list.List[@lib.DAst[CasesPatternR]])
+  CannotInferPredicate(Array[(@kernel.Constr, @kernel.Constr)])
+}
+
+pub(all) struct PatternMatchingProblem[A] {
+  env : GlobEnv
+  pred : @kernel.Constr
+  tomatch : @list.List[TomatchStatus]
+  history : PatternContinuation
+  mat : @list.List[Equation[A]]
+  caseloc : @lib.Loc?
+  casestyle : @kernel.CaseStyle
+  typing_function : (@kernel.Constr?, GlobEnv, @engine.EvarMap, A?) -> (@engine.EvarMap, @kernel.Judgment) raise
+}
+
+pub(all) struct PossibleGuard {
+  possibly_cofix : Bool
+  possible_fix_indices : @list.List[@list.List[Int32]]
+}
+
 pub(all) enum PretypeErrorKind {
   CantFindCaseType(@kernel.Constr)
   ActualTypeNotCoercible(@kernel.Judgment, @kernel.Constr, UnificationError)
@@ -2202,6 +2410,40 @@ pub(all) enum PretypeErrorKind {
   NotAllowedSProp
   NotAllowedElimination(Bool, @kernel.Sort, (@kernel.Inductive, @kernel.Instance))
   NotAllowedDependentElimination(Bool, @kernel.Inductive)
+}
+
+pub(all) struct PretypeFlags {
+  poly : @engine.PolyFlags
+  resolve_tc : Bool
+  program_mode : Bool
+  use_coercions : Bool
+  undeclared_evars_rr : Bool
+  unconstrained_sorts : Bool
+}
+
+pub(all) struct Pretyper {
+  pretype_ref : (Pretyper, (@kernel.GlobRef, GlobInstance?), @lib.Loc?, PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Judgment) raise
+  pretype_var : (Pretyper, String, @lib.Loc?, PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Judgment) raise
+  pretype_evar : (Pretyper, (@lib.CAst[String], @list.List[(@lib.CAst[String], @lib.DAst[GlobConstrR])]), @lib.Loc?, PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Judgment) raise
+  pretype_patvar : (Pretyper, @engine.MatchingVarKind, @lib.Loc?, PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Judgment) raise
+  pretype_app : (Pretyper, (@lib.DAst[GlobConstrR], @list.List[@lib.DAst[GlobConstrR]]), @lib.Loc?, PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Judgment) raise
+  pretype_proj : (Pretyper, ((@kernel.KerName, GlobInstance?), @list.List[@lib.DAst[GlobConstrR]], @lib.DAst[GlobConstrR]), @lib.Loc?, PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Judgment) raise
+  pretype_lambda : (Pretyper, (@kernel.Name, BindingKind, @lib.DAst[GlobConstrR], @lib.DAst[GlobConstrR]), @lib.Loc?, PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Judgment) raise
+  pretype_prod : (Pretyper, (@kernel.Name, BindingKind, @lib.DAst[GlobConstrR], @lib.DAst[GlobConstrR]), @lib.Loc?, PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Judgment) raise
+  pretype_letin : (Pretyper, (@kernel.Name, @lib.DAst[GlobConstrR], @lib.DAst[GlobConstrR]?, @lib.DAst[GlobConstrR]), @lib.Loc?, PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Judgment) raise
+  pretype_cases : (Pretyper, (@kernel.CaseStyle, @lib.DAst[GlobConstrR]?, @list.List[(@lib.DAst[GlobConstrR], (@kernel.Name, @lib.CAst[(@kernel.Inductive, @list.List[@kernel.Name])]?))], @list.List[@lib.CAst[(@list.List[String], @list.List[@lib.DAst[CasesPatternR]], @lib.DAst[GlobConstrR])]]), @lib.Loc?, PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Judgment) raise
+  pretype_lettuple : (Pretyper, (@list.List[@kernel.Name], (@kernel.Name, @lib.DAst[GlobConstrR]?), @lib.DAst[GlobConstrR], @lib.DAst[GlobConstrR]), @lib.Loc?, PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Judgment) raise
+  pretype_if : (Pretyper, (@lib.DAst[GlobConstrR], (@kernel.Name, @lib.DAst[GlobConstrR]?), @lib.DAst[GlobConstrR], @lib.DAst[GlobConstrR]), @lib.Loc?, PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Judgment) raise
+  pretype_rec : (Pretyper, (GlobFixKind, Array[String], Array[@list.List[(@kernel.Name, GlobRelevance?, BindingKind, @lib.DAst[GlobConstrR]?, @lib.DAst[GlobConstrR])]], Array[@lib.DAst[GlobConstrR]], Array[@lib.DAst[GlobConstrR]]), @lib.Loc?, PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Judgment) raise
+  pretype_sort : (Pretyper, (GlobQuality?, GlobSortGen[@list.List[(GlobSortName, Int32)]]), @lib.Loc?, PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Judgment) raise
+  pretype_hole : (Pretyper, @engine.GlobEvarKind, @lib.Loc?, PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Judgment) raise
+  pretype_genarg : (Pretyper, GenConstrGlb, @lib.Loc?, PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Judgment) raise
+  pretype_cast : (Pretyper, (@lib.DAst[GlobConstrR], @kernel.CastKind?, @lib.DAst[GlobConstrR]), @lib.Loc?, PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Judgment) raise
+  pretype_int : (Pretyper, Int64, @lib.Loc?, PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Judgment) raise
+  pretype_float : (Pretyper, Double, @lib.Loc?, PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Judgment) raise
+  pretype_string : (Pretyper, Bytes, @lib.Loc?, PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Judgment) raise
+  pretype_array : (Pretyper, (GlobInstance?, Array[@lib.DAst[GlobConstrR]], @lib.DAst[GlobConstrR], @lib.DAst[GlobConstrR]), @lib.Loc?, PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Judgment) raise
+  pretype_type : (Pretyper, @lib.DAst[GlobConstrR], @lib.Loc?, PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap) -> (@engine.EvarMap, @kernel.TypeJudgment) raise
 }
 
 pub enum PrimitiveProjections {
@@ -2234,6 +2476,12 @@ pub fn RecordsFlags::current() -> Self
 pub fn RecordsFlags::current_ignore_raw() -> Self
 pub fn RecordsFlags::make_raw(Self) -> Self
 pub fn RecordsFlags::use_record_syntax(Self, @kernel.Inductive) -> Bool
+
+#derive(@debug.Debug)
+pub(all) enum RecursionSchemeErrorKind {
+  NotMutualInScheme(@kernel.Inductive, @kernel.Inductive)
+  DuplicateInductiveBlock(@kernel.Inductive)
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ReductionBehaviour {
@@ -2276,6 +2524,13 @@ pub(all) enum RetypeErrorKind {
   BadMeta(Int32)
   BadRecursiveType
   NonFunctionalConstruction
+}
+
+pub(all) struct Rhs[A] {
+  rhs_env : GlobEnv
+  rhs_vars : @sorted_set.SortedSet[String]
+  avoid_ids : @sorted_set.SortedSet[String]
+  it : A?
 }
 
 #derive(Eq, @debug.Debug)
@@ -2360,6 +2615,18 @@ pub(all) struct TestingFunction[A, B] {
   mut last_found : (((String, HypLocationFlag)?, Int32), @kernel.Constr)?
 }
 
+pub(all) enum TomatchStatus {
+  Pushed(Bool, ((@kernel.Constr, TomatchType), @list.List[Int32], @kernel.Name))
+  Alias(Bool, (@kernel.Name, @kernel.Constr, (@kernel.Constr, @kernel.Constr)))
+  NonDepAlias
+  Abstract(Int32, @kernel.RelDecl)
+}
+
+pub(all) enum TomatchType {
+  IsInd(@kernel.Constr, InductiveType, @list.List[@kernel.Name])
+  NotInd(@kernel.Constr?, @kernel.Constr)
+}
+
 pub(all) struct Typeclass {
   cl_univs : @kernel.AbstractContext
   cl_impl : @kernel.GlobRef
@@ -2375,6 +2642,12 @@ pub(all) struct Typeclass {
 pub(all) enum TypeclassError {
   NotAClass(@kernel.Constr)
   UnboundMethod(@kernel.GlobRef, @lib.CAst[String])
+}
+
+pub(all) enum TypingConstraint {
+  IsType
+  OfType(@kernel.Constr)
+  WithoutTypeConstraint
 }
 
 pub(all) enum UnificationError {
@@ -2421,6 +2694,13 @@ pub(all) struct UnifyFlags {
   with_cs : Bool
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) enum UseTypeclasses {
+  NoUseTC
+  UseTCForConv
+  UseTC
+}
+
 pub struct Val {
   // private fields
 }
@@ -2463,6 +2743,15 @@ pub fn ValuePattern::of_constr(@engine.EvarMap, @kernel.Constr) -> (Self, Int32?
 pub fn ValuePattern::print(Self) -> @lib.Pp raise @library.NotFound
 pub impl Compare for ValuePattern
 
+pub enum WarningSchemeAll {
+}
+pub fn WarningSchemeAll::empty_cache() -> WarningSchemeAllCache
+pub fn WarningSchemeAll::warn((String, @kernel.Inductive, @kernel.GlobRef), WarningSchemeAllCache) -> Unit raise
+
+pub struct WarningSchemeAllCache {
+  mut set : @sorted_set.SortedSet[@kernel.GlobRef]
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) struct WhenFlags {
   recargs : @list.List[Int32]
@@ -2471,6 +2760,8 @@ pub(all) struct WhenFlags {
 
 // Type aliases
 pub type AbstractionResult = (String, @kernel.NamedContextVal, @list.List[@kernel.NamedDecl], String?, @kernel.Constr, (@engine.EvarMap, @kernel.Constr)?)
+
+pub type Argument = (@kernel.RelContext, HeadArgument)
 
 pub type BindingBoundVars = @sorted_set.SortedSet[String]
 
@@ -2505,6 +2796,8 @@ pub type ConversionCheck = (UnifyFlags, UnificationKind, @kernel.Env, @engine.Ev
 pub type ConversionTest = (@sorted_set.SortedSet[@kernel.UnivConstraint]) -> @sorted_set.SortedSet[@kernel.UnivConstraint]
 
 pub type DecomposedProj = ((@kernel.KerName, @kernel.Instance), (@list.List[@kernel.Constr]?, @kernel.Constr, @list.List[StackMember]))
+
+pub type DepFlag = Bool
 
 pub type DisjunctiveCasesClause = @lib.CAst[(@list.List[String], @list.List[@list.List[@lib.DAst[CasesPatternR]]], @lib.DAst[GlobConstrR])]
 
@@ -2550,17 +2843,23 @@ pub type InductiveFamily = ((@kernel.Inductive, @kernel.Instance), @list.List[@k
 
 pub type InferState = (@kernel.UGraph, @sorted_set.SortedSet[@kernel.UnivConstraint])
 
+pub type InferenceHook = (@kernel.Env, @engine.EvarMap, Int32) -> (@engine.EvarMap, @kernel.Constr)? raise
+
 pub type InheritancePath = @list.List[CoeInfoTyp]
 
 pub type InstanceStatus = (InstanceConstraint, InstanceTypingStatus)
 
 pub type LibBindingT[A] = (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, A) raise
 
+pub type Matrix[A] = @list.List[Equation[A]]
+
 pub type Metabinding = (Int32, @kernel.Constr, (InstanceConstraint, InstanceTypingStatus))
 
 pub type Metaset = @sorted_set.SortedSet[Int32]
 
 pub type NamingScheme = (@kernel.RelDecl) -> (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, @kernel.RelDecl) raise
+
+pub type ObjInterpFun[A] = (@lib.Loc?, @engine.PolyFlags, GlobEnv, @engine.EvarMap, @kernel.Constr?, A) -> (@kernel.Judgment, @engine.EvarMap) raise
 
 pub type OccurrenceMatchTest = (@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> (Bool, @engine.EvarMap) raise
 
@@ -2584,15 +2883,21 @@ pub type Position = (String, HypLocationFlag)?
 
 pub type PositionReporting = (((String, HypLocationFlag)?, Int32), @kernel.Constr)
 
+pub type PossibleFixIndices = @list.List[@list.List[Int32]]
+
 pub type PredicatePattern = (@kernel.Name, @lib.CAst[(@kernel.Inductive, @list.List[@kernel.Name])]?)
 
 pub type PrefixOfInductiveSupportFlag = Bool
+
+pub type PretypeFn[A, R] = (Pretyper, A, @lib.Loc?, PretypeFlags, @kernel.Constr?, GlobEnv, @engine.EvarMap) -> (@engine.EvarMap, R) raise
 
 pub type RawAbstractArgumentType[A] = AbstractArgumentType[A, RLevel]
 
 pub type RawGenericArgument = GenericArgument[RLevel]
 
 pub type RelevanceInfo = GlobRelevance?
+
+pub type SchemeAllWarning = (String, @kernel.Inductive, @kernel.GlobRef)
 
 pub type SimpleClause = @list.List[String?]
 
@@ -2605,6 +2910,8 @@ pub type StateReductionFunction = (@kernel.Env, @engine.EvarMap, (@kernel.Constr
 pub type SubstFun[G] = (@kernel.Substitution, G) -> G
 
 pub type SubtermUnificationError = (Bool, (((String, HypLocationFlag)?, Int32), @kernel.Constr), (((String, HypLocationFlag)?, Int32), @kernel.Constr))
+
+pub type TomatchStack = @list.List[TomatchStatus]
 
 pub type TomatchTuple = (@lib.DAst[GlobConstrR], (@kernel.Name, @lib.CAst[(@kernel.Inductive, @list.List[@kernel.Name])]?))
 
