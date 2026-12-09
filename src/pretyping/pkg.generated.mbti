@@ -1,0 +1,1285 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/pretyping"
+
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/library",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/immut/sorted_map",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
+  "moonbitlang/core/ref",
+}
+
+// Values
+pub fn add_patterns_for_params_remove_local_defs(@kernel.Env, @kernel.Constructor, @list.List[@lib.DAst[CasesPatternR]]) -> @list.List[@lib.DAst[CasesPatternR]] raise @library.NotFound
+
+pub fn alias_of_pat(@lib.DAst[CasesPatternR]) -> @kernel.Name
+
+pub fn[A] all_hyps() -> ClauseExpr[A]
+
+pub fn[A] all_hyps_and_concl() -> ClauseExpr[A]
+
+pub let always_print_regular_match_style : @ref.Ref[Bool]
+
+pub fn arguments_names(@kernel.Env, @kernel.GlobRef) -> @list.List[@kernel.Name]?
+
+pub fn binding_kind_eq(BindingKind, BindingKind) -> Bool
+
+pub fn bound_glob_vars(@lib.DAst[GlobConstrR]) -> @sorted_set.SortedSet[String] raise @lib.WarnError
+
+pub fn case_info_pattern_eq(@kernel.Env, CaseInfoPattern, CaseInfoPattern) -> Bool
+
+pub fn cases_pattern_eq(@lib.DAst[CasesPatternR], @lib.DAst[CasesPatternR]) -> Bool
+
+pub fn cases_pattern_loc(@lib.DAst[CasesPatternR]) -> @lib.Loc?
+
+pub fn cases_pattern_of_glob_constr(@kernel.Env, @kernel.Name, @lib.DAst[GlobConstrR]) -> @lib.DAst[CasesPatternR] raise @library.NotFound
+
+pub fn cases_predicate_names(@list.List[(@lib.DAst[GlobConstrR], (@kernel.Name, @lib.CAst[(@kernel.Inductive, @list.List[@kernel.Name])]?))]) -> @list.List[@kernel.Name]
+
+pub fn cast_kind_eq(@kernel.CastKind, @kernel.CastKind) -> Bool
+
+pub fn check_hyps_inclusion(@kernel.Env, @kernel.GlobRef, @list.List[@kernel.NamedDecl]) -> Unit raise @kernel.TypeError
+
+pub fn check_used_occurrences(OccurrencesCount) -> Unit raise @lib.UserError
+
+pub fn[A] clause_with_generic_context_selection(ClauseExpr[A]) -> Bool
+
+pub fn[A] clause_with_generic_occurrences(ClauseExpr[A]) -> Bool
+
+pub fn clos_norm_flags(@kernel.Reds, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
+
+pub fn clos_whd_flags(@kernel.Reds, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
+
+pub fn[A] coerce_pattern(ConstrPatternR[Empty]) -> ConstrPatternR[A]
+
+pub fn concrete_clause_of(() -> @list.List[String] raise, ClauseExpr[String]) -> @list.List[ClauseAtom] raise
+
+pub fn constr_key(@kernel.Env, (@kernel.Constr) -> @kernel.Constr, @kernel.Constr) -> Key?
+
+pub fn constr_pattern_eq(@kernel.Env, ConstrPatternR[Empty], ConstrPatternR[Empty]) -> Bool
+
+pub fn coq_JMeq_ind() -> @kernel.GlobRef raise @lib.UserError
+
+pub fn coq_JMeq_refl() -> @kernel.GlobRef raise @library.NotFoundRef
+
+pub fn coq_eq_ind() -> @kernel.GlobRef raise @library.NotFoundRef
+
+pub fn coq_eq_rect() -> @kernel.GlobRef raise @library.NotFoundRef
+
+pub fn coq_eq_refl() -> @kernel.GlobRef raise @library.NotFoundRef
+
+pub fn coq_eq_refl_ref() -> @kernel.GlobRef raise @library.NotFoundRef
+
+pub fn current_occurrence(OccurrencesCount) -> Int32
+
+pub fn declare_equiv_keys(Key, Key) -> Unit raise
+
+pub fn dest_arity(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.RelContext, @kernel.Sort) raise @kernel.NotArity
+
+pub fn dest_ind_family(((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])) -> ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])
+
+pub fn dest_ind_type(InductiveType) -> (((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr]), @list.List[@kernel.Constr])
+
+pub fn e_type_of_constructor(@kernel.Env, @engine.EvarMap, @kernel.Constructor, @kernel.Instance) -> @kernel.Constr raise @kernel.TypeError
+
+pub fn e_type_of_inductive(@kernel.Env, @engine.EvarMap, @kernel.Inductive, @kernel.Instance) -> @kernel.Constr raise @kernel.TypeError
+
+pub let empty_lvar : LtacVarMap
+
+pub fn equiv_keys(Key, Key) -> Bool
+
+pub fn[A] error_abstraction_over_meta(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, @kernel.Name, @kernel.Name) -> A raise
+
+pub fn[A] error_actual_type(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, @kernel.Judgment, @kernel.Constr, UnificationError) -> A raise
+
+pub fn[A] error_actual_type_core(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, @kernel.Judgment, @kernel.Constr) -> A raise
+
+pub fn[A] error_assumption(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, @kernel.Judgment) -> A raise
+
+pub fn[A] error_cannot_coerce(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, (@kernel.Constr, @kernel.Constr)) -> A raise
+
+pub fn[A] error_cannot_find_well_typed_abstraction(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, @kernel.Constr, @list.List[@kernel.Constr], (@kernel.Env, PretypeErrorKind)?) -> A raise
+
+pub fn[A] error_cannot_unify(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, reason? : UnificationError, (@kernel.Constr, @kernel.Constr)) -> A raise
+
+pub fn[A] error_cannot_unify_local(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, (@kernel.Constr, @kernel.Constr, @kernel.Constr)) -> A raise
+
+pub fn[A] error_cant_apply_bad_type(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, error? : UnificationError, (Int32, @kernel.Constr, @kernel.Constr), @kernel.Judgment, Array[@kernel.Judgment]) -> A raise
+
+pub fn[A] error_cant_apply_not_functional(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, @kernel.Judgment, Array[@kernel.Judgment]) -> A raise
+
+pub fn[A] error_cant_find_case_type(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> A raise
+
+pub fn[A] error_case_not_inductive(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, @kernel.Judgment) -> A raise
+
+pub fn[A] error_elim_arity(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, (@kernel.Inductive, @kernel.Instance), @kernel.Constr, @kernel.Sort?) -> A raise
+
+pub fn[A] error_evar_not_found(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, String) -> A raise
+
+pub fn[A] error_ill_formed_branch(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, @kernel.Constr, (@kernel.Constructor, @kernel.Instance), @kernel.Constr, @kernel.Constr) -> A raise
+
+pub fn[A] error_ill_typed_rec_body(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, Int32, Array[@kernel.BinderAnnot], Array[@kernel.Judgment], Array[@kernel.Constr]) -> A raise
+
+pub fn[A] error_invalid_occurrence(@list.List[Int32]) -> A raise @lib.UserError
+
+pub fn[A] error_non_linear_unification(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, @kernel.Name, @kernel.Constr) -> A raise
+
+pub fn[A] error_not_a_type(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, @kernel.Judgment) -> A raise
+
+pub fn[A] error_not_allowed_dependent_elimination(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, Bool, @kernel.Inductive) -> A raise
+
+pub fn[A] error_not_allowed_elimination(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, Bool, @kernel.Sort, (@kernel.Inductive, @kernel.Instance)) -> A raise
+
+pub fn[A] error_not_allowed_sprop(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap) -> A raise
+
+pub fn[A] error_not_product(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> A raise
+
+pub fn[A] error_number_branches(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, @kernel.Judgment, Int32) -> A raise
+
+pub fn[A] error_occur_check(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> A raise
+
+pub fn[A] error_unexpected_type(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr, UnificationError) -> A raise
+
+pub fn[A] error_unsolvable_implicit(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, Int32, @engine.UnsolvabilityExplanation?) -> A raise
+
+pub fn[A] error_var_not_found(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, String) -> A raise
+
+pub fn[A] error_wrong_abstraction_type(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, @kernel.Name, @kernel.Constr, @kernel.Constr, @kernel.Constr) -> A raise
+
+pub fn evaluable_equal(@kernel.Env, EvaluableRef, EvaluableRef) -> Bool
+
+pub fn evaluable_map((String) -> String, (@kernel.KerName) -> @kernel.KerName, (@kernel.ProjRepr) -> @kernel.ProjRepr, EvaluableRef) -> EvaluableRef
+
+pub fn evaluable_to_kevaluable(EvaluableRef) -> @kernel.Evaluable
+
+pub fn expand_let_rels(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
+
+pub fn expand_projection(@kernel.Env, @engine.EvarMap, @kernel.Projection, @kernel.Constr, @list.List[@kernel.Constr]) -> @kernel.Constr raise
+
+pub fn extern_depth() -> Int32?
+
+pub fn fast_name_generation() -> Bool
+
+pub fn find_mrectype(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])?
+
+pub fn find_mrectype_vect(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> ((@kernel.Inductive, @kernel.Instance), Array[@kernel.Constr])?
+
+pub fn find_rectype(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> InductiveType?
+
+pub fn[A] fold_glob_constr((A, @lib.DAst[GlobConstrR]) -> A raise?, A, @lib.DAst[GlobConstrR]) -> A raise?
+
+pub fn[A, B] fold_glob_constr_with_binders((String, A) -> A raise?, (A, B, @lib.DAst[GlobConstrR]) -> B raise?, A, B, @lib.DAst[GlobConstrR]) -> B raise?
+
+pub fn free_glob_vars(@lib.DAst[GlobConstrR]) -> @sorted_set.SortedSet[String]
+
+pub fn fresh_glob_sort_in_quality(@engine.EvarMap, (GlobQuality?, GlobSortGen[@list.List[(GlobSortName, Int32)]])) -> (@engine.EvarMap, @kernel.Sort) raise
+
+pub fn get_proofs_transparency() -> Bool
+
+pub fn get_record_print() -> Bool
+
+pub fn get_sort_of(polyprop? : Bool, lax? : Bool, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Sort raise
+
+pub fn get_sort_quality_of(polyprop? : Bool, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Quality raise
+
+pub fn get_sort_quality_or_set_of(polyprop? : Bool, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @engine.QualityOrSet raise
+
+pub fn get_template_arity(@kernel.Env, @kernel.Inductive, ctoropt~ : Int32?) -> TemplateArity
+
+pub fn get_type_of(metas? : (Int32) -> @kernel.Constr?, polyprop? : Bool, lax? : Bool, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
+
+pub fn glob_constr_eq(@lib.DAst[GlobConstrR], @lib.DAst[GlobConstrR]) -> Bool
+
+pub fn glob_constr_of_cases_pattern(@kernel.Env, @lib.DAst[CasesPatternR]) -> @lib.DAst[GlobConstrR] raise @library.NotFound
+
+pub fn glob_constr_of_closed_cases_pattern(@kernel.Env, @lib.DAst[CasesPatternR]) -> (@kernel.Name, @lib.DAst[GlobConstrR]) raise @library.NotFound
+
+pub fn glob_level_eq(GlobSortGen[GlobSortName], GlobSortGen[GlobSortName]) -> Bool
+
+pub let glob_prop_sort : (GlobQuality?, GlobSortGen[@list.List[(GlobSortName, Int32)]])
+
+pub fn glob_quality_eq(GlobQuality, GlobQuality) -> Bool
+
+pub fn[A] glob_rigid_univ() -> GlobSortGen[A]
+
+pub let glob_set_sort : (GlobQuality?, GlobSortGen[@list.List[(GlobSortName, Int32)]])
+
+pub fn glob_sort_eq((GlobQuality?, GlobSortGen[@list.List[(GlobSortName, Int32)]]), (GlobQuality?, GlobSortGen[@list.List[(GlobSortName, Int32)]])) -> Bool
+
+pub fn[A] glob_sort_gen_eq((A, A) -> Bool, GlobSortGen[A], GlobSortGen[A]) -> Bool
+
+pub fn glob_sort_quality((GlobQuality?, GlobSortGen[@list.List[(GlobSortName, Int32)]])) -> @engine.QualityOrSet raise ComplexSort
+
+pub let glob_sprop_sort : (GlobQuality?, GlobSortGen[@list.List[(GlobSortName, Int32)]])
+
+pub let glob_type_sort : (GlobQuality?, GlobSortGen[@list.List[(GlobSortName, Int32)]])
+
+pub let glob_univ_sort : (GlobQuality?, GlobSortGen[@list.List[(GlobSortName, Int32)]])
+
+pub fn glob_visible_short_qualid(@lib.DAst[GlobConstrR]) -> @sorted_set.SortedSet[String] raise
+
+pub fn head_pattern_bound(ConstrPatternR[Empty]) -> @kernel.GlobRef raise BoundPattern
+
+pub fn in_every_hyp(ClauseExpr[String]) -> Bool
+
+pub fn inductive_nparams(@kernel.Env, @kernel.Inductive) -> Int32
+
+pub fn inductive_nrealdecls(@kernel.Env, @kernel.Inductive) -> Int32
+
+pub fn initialize_occurrence_counter(OccurrencesGen[Int32]) -> OccurrencesCount raise @lib.UserError
+
+pub fn interp_pat(GenConstrAnyTag) -> (@kernel.Env, @engine.EvarMap, LtacVarMap, GenConstrGlb) -> ConstrPatternR[Empty] raise
+
+pub fn interp_pat_mem(GenConstrAnyTag) -> Bool
+
+pub fn interp_pattern(@kernel.Env, @engine.EvarMap, LtacVarMap, ConstrPatternR[GenConstrGlb]) -> ConstrPatternR[Empty] raise
+
+pub fn[A] is_all_occurrences(OccurrencesGen[A]) -> Bool
+
+pub fn is_conv(reds? : @kernel.TransparentState, @kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> Bool
+
+pub fn is_conv_leq(reds? : @kernel.TransparentState, @kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> Bool
+
+pub fn is_fconv(reds? : @kernel.TransparentState, @kernel.ConvPb, @kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> Bool
+
+pub fn[A] is_nowhere(ClauseExpr[A]) -> Bool
+
+pub fn is_program_cases() -> Bool
+
+pub fn is_program_generalized_coercion() -> Bool
+
+pub fn is_rigid(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_selected(Int32, OccurrencesGen[Int32]) -> Bool
+
+pub fn[I] it_mk_plambda_or_letin(ConstrPatternR[I], @list.List[(@kernel.Name, BindingKind, ConstrPatternR[I]?, ConstrPatternR[I])]) -> ConstrPatternR[I]
+
+pub fn[I] it_mk_pprod_or_letin(ConstrPatternR[I], @list.List[(@kernel.Name, BindingKind, ConstrPatternR[I]?, ConstrPatternR[I])]) -> ConstrPatternR[I]
+
+pub fn iter_glob_constr((@lib.DAst[GlobConstrR]) -> Unit raise?, @lib.DAst[GlobConstrR]) -> Unit raise?
+
+pub fn kind_of_glob_kind(@engine.GlobEvarKind) -> @engine.EvarKind
+
+pub fn kind_of_head(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> HeadApproximation
+
+pub fn legacy_bad_pattern_of_constr(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> ConstrPatternR[Empty] raise
+
+pub fn[I] lift_pattern(Int32, ConstrPatternR[I]) -> ConstrPatternR[I]
+
+pub fn[I] liftn_pattern(Int32, Int32, ConstrPatternR[I]) -> ConstrPatternR[I]
+
+pub fn loc_of_glob_constr(@lib.DAst[GlobConstrR]) -> @lib.Loc?
+
+pub fn make_eq_univs_test(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> TestingFunction[@engine.EvarMap, @engine.EvarMap]
+
+pub fn make_ind_family((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr]) -> ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])
+
+pub fn make_ind_type(((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr]), @list.List[@kernel.Constr]) -> InductiveType
+
+pub fn map_glob_constr((@lib.DAst[GlobConstrR]) -> @lib.DAst[GlobConstrR] raise?, @lib.DAst[GlobConstrR]) -> @lib.DAst[GlobConstrR] raise?
+
+pub fn map_glob_constr_left_to_right((@lib.DAst[GlobConstrR]) -> @lib.DAst[GlobConstrR] raise?, @lib.DAst[GlobConstrR]) -> @lib.DAst[GlobConstrR] raise?
+
+pub fn map_glob_constr_left_to_right_with_names((@lib.DAst[GlobConstrR]) -> @lib.DAst[GlobConstrR] raise?, (@kernel.Name) -> @kernel.Name raise?, @lib.DAst[GlobConstrR]) -> @lib.DAst[GlobConstrR] raise?
+
+pub fn[A, B] map_glob_sort_gen((A) -> B, GlobSortGen[A]) -> GlobSortGen[B]
+
+pub fn[A] map_named_declaration_with_hyploc(((String, HypLocationFlag)?, A, @kernel.Constr) -> (A, @kernel.Constr) raise, HypLocationFlag, A, @kernel.NamedDecl) -> (A, @kernel.NamedDecl) raise
+
+pub fn map_pattern((@lib.DAst[GlobConstrR]) -> @lib.DAst[GlobConstrR] raise?, @list.List[(@lib.DAst[GlobConstrR], (@kernel.Name, @lib.CAst[(@kernel.Inductive, @list.List[@kernel.Name])]?))], @list.List[@lib.CAst[(@list.List[String], @list.List[@lib.DAst[CasesPatternR]], @lib.DAst[GlobConstrR])]]) -> (@list.List[(@lib.DAst[GlobConstrR], (@kernel.Name, @lib.CAst[(@kernel.Inductive, @list.List[@kernel.Name])]?))], @list.List[@lib.CAst[(@list.List[String], @list.List[@lib.DAst[CasesPatternR]], @lib.DAst[GlobConstrR])]]) raise?
+
+pub fn map_pattern_binders((@kernel.Name) -> @kernel.Name raise?, @list.List[(@lib.DAst[GlobConstrR], (@kernel.Name, @lib.CAst[(@kernel.Inductive, @list.List[@kernel.Name])]?))], @list.List[@lib.CAst[(@list.List[String], @list.List[@lib.DAst[CasesPatternR]], @lib.DAst[GlobConstrR])]]) -> (@list.List[(@lib.DAst[GlobConstrR], (@kernel.Name, @lib.CAst[(@kernel.Inductive, @list.List[@kernel.Name])]?))], @list.List[@lib.CAst[(@list.List[String], @list.List[@lib.DAst[CasesPatternR]], @lib.DAst[GlobConstrR])]]) raise?
+
+pub fn[A, L] map_pattern_with_binders((@kernel.Name, L) -> L raise?, (L, ConstrPatternR[A]) -> ConstrPatternR[A] raise?, L, ConstrPatternR[A]) -> ConstrPatternR[A] raise?
+
+pub fn[A, B, L] map_pattern_with_binders_gen((@kernel.Name, L) -> L raise?, (L, ConstrPatternR[A]) -> ConstrPatternR[B] raise?, (L, A) -> ConstrPatternR[B] raise?, L, ConstrPatternR[A]) -> ConstrPatternR[B] raise?
+
+pub fn mk_coq_and(@kernel.Env, @engine.EvarMap, @list.List[@kernel.Constr]) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn mk_coq_not(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn mk_gapp(loc? : @lib.Loc, @lib.DAst[GlobConstrR], @list.List[@lib.DAst[GlobConstrR]]) -> @lib.DAst[GlobConstrR]
+
+pub fn mk_glob_constr_eq((@lib.DAst[GlobConstrR], @lib.DAst[GlobConstrR]) -> Bool raise?, (@kernel.Name, @kernel.Name, @lib.DAst[GlobConstrR]?, @lib.DAst[GlobConstrR]?) -> Bool raise?, @lib.DAst[GlobConstrR], @lib.DAst[GlobConstrR]) -> Bool raise?
+
+pub fn mk_kglob(@kernel.Env, @kernel.GlobRef) -> Key
+
+pub fn[I] mk_plambda(@kernel.Name, ConstrPatternR[I], ConstrPatternR[I]) -> ConstrPatternR[I]
+
+pub fn[I] mk_plambda_or_letin((@kernel.Name, BindingKind, ConstrPatternR[I]?, ConstrPatternR[I]), ConstrPatternR[I]) -> ConstrPatternR[I]
+
+pub fn[I] mk_pletin(@kernel.Name, ConstrPatternR[I], ConstrPatternR[I]?, ConstrPatternR[I]) -> ConstrPatternR[I]
+
+pub fn[I] mk_pprod(@kernel.Name, ConstrPatternR[I], ConstrPatternR[I]) -> ConstrPatternR[I]
+
+pub fn[I] mk_pprod_or_letin((@kernel.Name, BindingKind, ConstrPatternR[I]?, ConstrPatternR[I]), ConstrPatternR[I]) -> ConstrPatternR[I]
+
+pub fn[I] mk_pref(@kernel.Env, @kernel.GlobRef) -> ConstrPatternR[I]
+
+pub fn more_specific_occurrences(OccurrencesCount) -> Bool
+
+pub fn naming_of_glob_kind(@engine.GlobEvarKind) -> @engine.IntroPatternNamingExpr
+
+pub fn nf_all(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
+
+pub fn nf_beta(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
+
+pub fn nf_betaiotazeta(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
+
+pub fn[I] noccurn_pattern(Int32, ConstrPatternR[I]) -> Bool
+
+pub fn[A] not_a_class(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> A raise TypeClassError
+
+pub fn[A] nowhere() -> ClauseExpr[A]
+
+pub fn occur_glob_constr(String, @lib.DAst[GlobConstrR]) -> Bool
+
+pub fn[I] occurn_pattern(Int32, ConstrPatternR[I]) -> Bool
+
+pub fn occurrences_done(OccurrencesCount) -> Bool
+
+pub fn[A, B] occurrences_map((@list.List[A]) -> @list.List[B] raise?, OccurrencesGen[A]) -> OccurrencesGen[B] raise?
+
+pub fn occurrences_of_goal(ClauseExpr[String]) -> OccurrencesGen[Int32]
+
+pub fn occurrences_of_hyp(String, ClauseExpr[String]) -> (OccurrencesGen[Int32], HypLocationFlag)
+
+pub fn of_type_error(@kernel.TypeErrorKind) -> @kernel.TypeErrorKind
+
+pub fn[A] on_concl() -> ClauseExpr[A]
+
+pub fn[A] on_hyp(A) -> ClauseExpr[A]
+
+pub fn[A, B] or_var_map((A) -> B, OrVar[A]) -> OrVar[B]
+
+pub fn papp(@kernel.Env, @engine.EvarMap, () -> @kernel.GlobRef raise, Array[@kernel.Constr]) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn pattern_of_constr(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> ConstrPatternR[Empty] raise
+
+pub fn pattern_of_glob_constr(@kernel.Env, @lib.DAst[GlobConstrR]) -> (@sorted_set.SortedSet[String], ConstrPatternR[GenConstrGlb]) raise
+
+pub fn pr_key((@kernel.GlobRef) -> @lib.Pp, Key) -> @lib.Pp
+
+pub fn pr_keys((@kernel.GlobRef) -> @lib.Pp) -> @lib.Pp
+
+pub fn precatchable_exception(Error) -> Bool
+
+pub let print_allow_match_default_clause : @ref.Ref[Bool]
+
+pub let print_coercions : @ref.Ref[Bool]
+
+pub let print_evar_arguments : @ref.Ref[Bool]
+
+pub fn print_factorize_match_patterns() -> Bool
+
+pub fn print_float() -> Bool
+
+pub let print_implicits : @ref.Ref[Bool]
+
+pub let print_implicits_defensive : @ref.Ref[Bool]
+
+pub fn print_implicits_explicit_args() -> Bool
+
+pub fn print_match_paramunivs() -> Bool
+
+pub fn print_matching() -> Bool
+
+pub let print_no_symbol : @ref.Ref[Bool]
+
+pub let print_parentheses : @ref.Ref[Bool]
+
+pub fn print_primproj_params() -> Bool
+
+pub let print_projections : @ref.Ref[Bool]
+
+pub let print_raw_literal : @ref.Ref[Bool]
+
+pub fn print_relevances() -> Bool
+
+pub fn print_retype_error(RetypeErrorKind) -> @lib.Pp
+
+pub fn print_sort_quality() -> Bool
+
+pub fn print_unfolded_primproj_asmatch() -> Bool
+
+pub let print_universes : @ref.Ref[Bool]
+
+pub fn print_use_implicit_types() -> Bool
+
+pub fn print_wildcard() -> Bool
+
+pub let printing_constructor : @library.Table[@kernel.Inductive]
+
+pub let printing_record : @library.Table[@kernel.Inductive]
+
+pub fn[A] proceed_with_occurrences((OccurrencesCount, A) -> (OccurrencesCount, A) raise, OccurrencesGen[Int32], A) -> A raise
+
+pub fn prod_intro() -> @kernel.GlobRef raise @library.NotFoundRef
+
+pub fn prod_proj1() -> @kernel.GlobRef raise @library.NotFoundRef
+
+pub fn prod_proj2() -> @kernel.GlobRef raise @library.NotFoundRef
+
+pub fn prod_typ() -> @kernel.GlobRef raise @library.NotFoundRef
+
+pub fn[A] raise_pretype_error(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, PretypeErrorKind) -> A raise
+
+pub fn[A] raise_type_error(loc? : @lib.Loc, @kernel.Env, @engine.EvarMap, @kernel.TypeErrorKind) -> A raise
+
+pub let raw_print : @ref.Ref[Bool]
+
+pub fn[R, G] register_interp_pat(GenConstrTag[R, G], (@kernel.Env, @engine.EvarMap, LtacVarMap, G) -> ConstrPatternR[Empty] raise) -> Unit
+
+pub fn relevance_info_eq(GlobRelevance?, GlobRelevance?) -> Bool
+
+pub fn rename_arguments(Bool, @kernel.GlobRef, @list.List[@kernel.Name]) -> Unit raise
+
+pub fn rename_glob_vars(@list.List[(String, String)], @lib.DAst[GlobConstrR]) -> @lib.DAst[GlobConstrR] raise UnsoundRenaming
+
+pub fn rename_type(@kernel.Env, @kernel.Constr, @kernel.GlobRef) -> @kernel.Constr
+
+pub fn rename_typing(@kernel.Env, @kernel.Constr) -> @kernel.Judgment raise
+
+pub fn rename_var(@list.List[(String, String)], String) -> String raise UnsoundRenaming
+
+pub fn[A, B] replace_term_occ_decl_modulo(@kernel.Env, @engine.EvarMap, OrLikeFirst[(OccurrencesGen[Int32], HypLocationFlag)], TestingFunction[A, B], () -> @kernel.Constr, @kernel.NamedDecl) -> @kernel.NamedDecl raise
+
+pub fn[A, B] replace_term_occ_modulo(@kernel.Env, @engine.EvarMap, OrLikeFirst[OccurrencesGen[Int32]], TestingFunction[A, B], () -> @kernel.Constr, @kernel.Constr) -> @kernel.Constr raise
+
+pub fn set_extern_depth(Int32?) -> Unit
+
+pub fn set_pat_alias(String, @lib.DAst[CasesPatternR]) -> @lib.DAst[CasesPatternR]
+
+pub fn set_proofs_transparency(Bool) -> Unit
+
+pub fn sigT_intro() -> @kernel.GlobRef raise @library.NotFoundRef
+
+pub fn sigT_proj1() -> @kernel.GlobRef raise @library.NotFoundRef
+
+pub fn sigT_proj2() -> @kernel.GlobRef raise @library.NotFoundRef
+
+pub fn sigT_typ() -> @kernel.GlobRef raise @library.NotFoundRef
+
+pub fn sig_intro() -> @kernel.GlobRef raise @library.NotFoundRef
+
+pub fn sig_proj1() -> @kernel.GlobRef raise @library.NotFoundRef
+
+pub fn sig_typ() -> @kernel.GlobRef raise @library.NotFoundRef
+
+pub fn simple_clause_of(() -> @list.List[String] raise, ClauseExpr[String]) -> @list.List[String?] raise
+
+pub fn sort_of_arity(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Sort raise @kernel.NotArity
+
+pub fn subst_closed_term_occ(@kernel.Env, @engine.EvarMap, OrLikeFirst[OccurrencesGen[Int32]], @kernel.Constr, @kernel.Constr) -> (@kernel.Constr, @engine.EvarMap) raise
+
+pub fn subst_closed_term_occ_decl(@kernel.Env, @engine.EvarMap, OrLikeFirst[(OccurrencesGen[Int32], HypLocationFlag)], @kernel.Constr, @kernel.NamedDecl) -> (@kernel.NamedDecl, @engine.EvarMap) raise
+
+pub fn subst_pattern(@kernel.Env, @engine.EvarMap, @kernel.Substitution, ConstrPatternR[Empty]) -> ConstrPatternR[Empty] raise
+
+pub fn[A] subst_pattern_gen((@kernel.Substitution, A) -> A, @kernel.Env, @engine.EvarMap, @kernel.Substitution, ConstrPatternR[A]) -> ConstrPatternR[A] raise
+
+pub fn subst_uninstantiated_pattern(@kernel.Env, @engine.EvarMap, @kernel.Substitution, ConstrPatternR[GenConstrGlb]) -> ConstrPatternR[GenConstrGlb] raise
+
+pub fn synthetize_type() -> Bool
+
+pub fn telescope(@kernel.Env, @engine.EvarMap, @list.List[@kernel.RelDecl]) -> (@engine.EvarMap, @list.List[@kernel.RelDecl], Telescope) raise
+
+pub fn type_of_global_reference_knowing_parameters(@kernel.Env, @engine.EvarMap, @kernel.Constr, Array[@kernel.Constr]) -> @kernel.Constr raise
+
+pub fn type_of_projection_constant(@kernel.Env, @kernel.Projection, @kernel.Instance) -> @kernel.Constr
+
+pub fn type_of_projection_knowing_arg(@kernel.Env, @engine.EvarMap, @kernel.Projection, @kernel.Constr, @kernel.Constr) -> @kernel.Constr?
+
+pub fn[A] typeclass_error(@kernel.Env, @engine.EvarMap, TypeclassError) -> A raise TypeClassError
+
+pub fn[A] unbound_method(@kernel.Env, @engine.EvarMap, @kernel.GlobRef, @lib.CAst[String]) -> A raise TypeClassError
+
+pub fn[A] unsatisfiable_constraints(@kernel.Env, @engine.EvarMap, Int32?, @sorted_set.SortedSet[Int32]) -> A raise
+
+pub fn unsatisfiable_exception(Error) -> Bool
+
+pub fn update_occurrence_counter(OccurrencesCount) -> (Bool, OccurrencesCount)
+
+pub fn warn_variable_collision(loc? : @lib.Loc, String) -> Unit raise @lib.WarnError
+
+pub fn whd_all(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
+
+pub fn whd_beta(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
+
+// Errors
+pub(all) suberror AnomalyInConversion {
+  AnomalyInConversion(Error)
+}
+
+pub(all) suberror BoundPattern
+
+pub(all) suberror ComplexSort
+
+pub(all) suberror PretypeError {
+  PretypeError(@kernel.Env, @engine.EvarMap, PretypeErrorKind)
+}
+
+#derive(@debug.Debug)
+pub(all) suberror RetypeError {
+  RetypeError(RetypeErrorKind)
+}
+
+#derive(@debug.Debug)
+pub(all) suberror SingletonInductiveBecomesProp {
+  SingletonInductiveBecomesProp(@kernel.Inductive)
+}
+
+pub(all) suberror SubtermUnificationErrorExn {
+  SubtermUnificationError((Bool, (((String, HypLocationFlag)?, Int32), @kernel.Constr), (((String, HypLocationFlag)?, Int32), @kernel.Constr)))
+}
+
+pub(all) suberror TypeClassError {
+  TypeClassError(@kernel.Env, @engine.EvarMap, TypeclassError)
+}
+
+pub(all) suberror UnsoundRenaming
+
+// Types and methods
+pub struct AbstractArgumentType[A, L] {
+  // private fields
+}
+pub fn[A, L] AbstractArgumentType::level(Self[A, L]) -> ArgLevel
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ArgLevel {
+  Rawwit
+  Glbwit
+  Topwit
+}
+
+#derive(Compare, Eq, Hash)
+pub struct ArgTAny {
+  // private fields
+}
+pub fn ArgTAny::repr(Self) -> String
+pub impl Show for ArgTAny
+
+pub struct ArgTag[R, G, T] {
+  // private fields
+}
+pub fn[R1, G1, T1, R2, G2, T2] ArgTag::eq(Self[R1, G1, T1], Self[R2, G2, T2]) -> Bool
+pub fn[R, G, T] ArgTag::repr(Self[R, G, T]) -> String
+pub fn[R, G, T] ArgTag::to_any(Self[R, G, T]) -> ArgTAny
+
+#derive(Compare, Eq, Hash)
+pub(all) enum ArgumentType {
+  ExtraArgType(ArgTAny)
+  ListArgType(ArgumentType)
+  OptArgType(ArgumentType)
+  PairArgType(ArgumentType, ArgumentType)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum BindingKind {
+  Explicit
+  MaxImplicit
+  NonMaxImplicit
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CaseInfoPattern {
+  cip_style : @kernel.CaseStyle
+  cip_ind : @kernel.Inductive?
+  cip_extensible : Bool
+}
+
+pub(all) enum CasesPatternR {
+  PatVar(@kernel.Name)
+  PatCstr(@kernel.Constructor, @list.List[@lib.DAst[CasesPatternR]], @kernel.Name)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ClauseAtom {
+  OnHyp(String, OccurrencesGen[OrVar[Int32]], HypLocationFlag)
+  OnConcl(OccurrencesGen[OrVar[Int32]])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ClauseExpr[Id] {
+  onhyps : @list.List[((OccurrencesGen[OrVar[Int32]], Id), HypLocationFlag)]?
+  concl_occs : OccurrencesGen[OrVar[Int32]]
+}
+
+pub(all) struct ClosedGlobConstr {
+  closure : Closure
+  term : @lib.DAst[GlobConstrR]
+}
+
+pub(all) struct Closure {
+  idents : @sorted_map.SortedMap[String, String]
+  typed : @sorted_map.SortedMap[String, (@list.List[String], @kernel.Constr)]
+  untyped : @sorted_map.SortedMap[String, ClosedGlobConstr]
+  genargs : @sorted_map.SortedMap[String, Val]
+}
+
+pub(all) enum ConstrPatternR[I] {
+  PRef(@kernel.GlobRef)
+  PVar(String)
+  PEvar(Int32, @list.List[ConstrPatternR[I]])
+  PRel(Int32)
+  PApp(ConstrPatternR[I], Array[ConstrPatternR[I]])
+  PSoApp(String, @list.List[ConstrPatternR[I]])
+  PProj(@kernel.Projection, ConstrPatternR[I])
+  PLambda(@kernel.Name, ConstrPatternR[I], ConstrPatternR[I])
+  PProd(@kernel.Name, ConstrPatternR[I], ConstrPatternR[I])
+  PLetIn(@kernel.Name, ConstrPatternR[I], ConstrPatternR[I]?, ConstrPatternR[I])
+  PSort(@engine.QualityOrSet)
+  PMeta(String?)
+  PIf(ConstrPatternR[I], ConstrPatternR[I], ConstrPatternR[I])
+  PCase(CaseInfoPattern, (Array[@kernel.Name], ConstrPatternR[I])?, ConstrPatternR[I], @list.List[(Int32, Array[@kernel.Name], ConstrPatternR[I])])
+  PFix((Array[Int32], Int32), (Array[@kernel.Name], Array[ConstrPatternR[I]], Array[ConstrPatternR[I]]))
+  PCoFix(Int32, (Array[@kernel.Name], Array[ConstrPatternR[I]], Array[ConstrPatternR[I]]))
+  PInt(Int64)
+  PFloat(Double)
+  PString(Bytes)
+  PArray(Array[ConstrPatternR[I]], ConstrPatternR[I], ConstrPatternR[I])
+  PExtra(I)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DetypeFlags {
+  universes : Bool
+  qualities : Bool
+  relevances : Bool
+  evar_instances : Bool
+  wildcard : Bool
+  fast_names : Bool
+  synth_match_return : Bool
+  matching : Bool
+  primproj_params : Bool
+  unfolded_primproj_as_match : Bool
+  match_paramunivs : Bool
+  always_regular_match_style : Bool
+  nonpropositional_letin_types : Bool
+}
+pub fn DetypeFlags::current() -> Self
+pub fn DetypeFlags::current_ignore_raw() -> Self
+pub fn DetypeFlags::make_raw(Self) -> Self
+
+pub enum Empty {
+}
+pub fn[A] Empty::abort(Self) -> A
+
+#derive(Compare, Eq, @debug.Debug)
+pub(all) enum EvaluableRef {
+  EvalVarRef(String)
+  EvalConstRef(@kernel.KerName)
+  EvalProjectionRef(@kernel.ProjRepr)
+}
+
+pub(all) enum ExtendedGlobLocalBinderR {
+  GLocalAssum(@kernel.Name, GlobRelevance?, BindingKind, @lib.DAst[GlobConstrR])
+  GLocalDef(@kernel.Name, GlobRelevance?, @lib.DAst[GlobConstrR], @lib.DAst[GlobConstrR]?)
+  GLocalPattern((@list.List[@lib.DAst[CasesPatternR]], @list.List[String]), String, BindingKind, @lib.DAst[GlobConstrR])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ExternFlags {
+  use_implicit_types : Bool
+  records : RecordsFlags
+  implicits : Bool
+  implicits_explicit_args : Bool
+  implicits_defensive : Bool
+  coercions : Bool
+  parentheses : Bool
+  notations : Bool
+  raw_literals : Bool
+  projections : Bool
+  float : Bool
+  factorize_eqns : FactorizeEqnsFlags
+  depth : Int32?
+}
+pub fn ExternFlags::current() -> Self
+pub fn ExternFlags::current_ignore_raw() -> Self
+pub fn ExternFlags::make_raw(Self) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FactorizeEqnsFlags {
+  factorize_match_patterns : Bool
+  allow_match_default_clause : Bool
+}
+pub fn FactorizeEqnsFlags::current() -> Self
+pub fn FactorizeEqnsFlags::current_ignore_raw() -> Self
+pub fn FactorizeEqnsFlags::make_raw(Self) -> Self
+
+pub enum GLevel {
+}
+
+pub(all) enum GenArgView[L] {
+  GAExtra(ArgTAny)
+  GAList(ArgumentType, @list.List[GenericArgument[L]])
+  GAOpt(ArgumentType, GenericArgument[L]?)
+  GAPair(GenericArgument[L], GenericArgument[L])
+}
+
+pub enum GenConstr {
+}
+pub fn[R, G] GenConstr::create(String) -> GenConstrTag[R, G]
+pub fn[R1, G1, R2, G2] GenConstr::eq(GenConstrTag[R1, G1], GenConstrTag[R2, G2]) -> Bool
+pub fn[R, G] GenConstr::glb(GenConstrTag[R, G], G) -> GenConstrGlb
+pub fn GenConstr::name(String) -> GenConstrAnyTag?
+pub fn[R, G] GenConstr::raw(GenConstrTag[R, G], R) -> GenConstrRaw
+pub fn[R, G] GenConstr::repr(GenConstrTag[R, G]) -> String
+
+#derive(Compare, Eq, Hash)
+pub struct GenConstrAnyTag {
+  // private fields
+}
+pub fn GenConstrAnyTag::repr(Self) -> String
+
+pub struct GenConstrGlb {
+  // private fields
+}
+pub fn[R, G] GenConstrGlb::prj(Self, GenConstrTag[R, G]) -> G?
+pub fn GenConstrGlb::tag(Self) -> GenConstrAnyTag
+
+pub struct GenConstrRaw {
+  // private fields
+}
+pub fn[R, G] GenConstrRaw::prj(Self, GenConstrTag[R, G]) -> R?
+pub fn GenConstrRaw::tag(Self) -> GenConstrAnyTag
+
+pub struct GenConstrRegister[E] {
+  // private fields
+}
+pub fn[E] GenConstrRegister::find_opt(Self[E], GenConstrAnyTag) -> E?
+pub fn[E] GenConstrRegister::get(Self[E], GenConstrAnyTag) -> E
+pub fn[E] GenConstrRegister::mem(Self[E], GenConstrAnyTag) -> Bool
+pub fn[E] GenConstrRegister::new() -> Self[E]
+pub fn[E] GenConstrRegister::register(Self[E], GenConstrAnyTag, E) -> Unit
+
+pub struct GenConstrTag[R, G] {
+  // private fields
+}
+pub fn[R, G] GenConstrTag::to_any(Self[R, G]) -> GenConstrAnyTag
+
+pub struct GenRegister[E] {
+  // private fields
+}
+pub fn[E, Acc] GenRegister::fold_keys(Self[E], (ArgTAny, Acc) -> Acc, Acc) -> Acc
+pub fn[R, G, T, E] GenRegister::mem(Self[E], GenargType[R, G, T]) -> Bool
+pub fn[E] GenRegister::mem_tag(Self[E], ArgTAny) -> Bool
+pub fn[E] GenRegister::new(String, default? : (ArgTAny) -> E?) -> Self[E]
+pub fn[R, G, T, E] GenRegister::obj(Self[E], GenargType[R, G, T]) -> E
+pub fn[E] GenRegister::obj_of_tag(Self[E], ArgTAny) -> E
+pub fn[R, G, T, E] GenRegister::register0(Self[E], GenargType[R, G, T], E) -> Unit
+
+type GenVal
+
+pub enum Genarg {
+}
+pub fn[A, B, L] Genarg::abstract_argument_type_eq(AbstractArgumentType[A, L], AbstractArgumentType[B, L]) -> Bool
+pub fn Genarg::argt_dump() -> Array[(Int32, String)]
+pub fn Genarg::argt_name(String) -> ArgTAny?
+pub fn Genarg::argument_type_eq(ArgumentType, ArgumentType) -> Bool
+pub fn[R, G, T] Genarg::create_arg(String) -> GenargType[R, G, T]
+pub fn[L] Genarg::genarg_tag(GenericArgument[L]) -> ArgumentType
+pub fn[R1, G1, T1, R2, G2, T2] Genarg::genarg_type_eq(GenargType[R1, G1, T1], GenargType[R2, G2, T2]) -> Bool
+pub fn[R, G, T] Genarg::get_arg_tag(GenargType[R, G, T]) -> ArgTag[R, G, T]
+pub fn[R, G, T] Genarg::glbwit(GenargType[R, G, T]) -> AbstractArgumentType[G, GLevel]
+pub fn[A, L] Genarg::has_type(GenericArgument[L], AbstractArgumentType[A, L]) -> Bool
+pub fn[A, L] Genarg::in_gen(AbstractArgumentType[A, L], A) -> GenericArgument[L]
+pub fn[R, G, T] Genarg::list_arg(GenargType[R, G, T]) -> GenargType[@list.List[R], @list.List[G], @list.List[T]]
+pub fn[L] Genarg::list_of_genargs(ArgumentType, @list.List[GenericArgument[L]]) -> GenericArgument[L]
+pub fn[R, G, T] Genarg::make0(String) -> GenargType[R, G, T]
+pub fn[R, G, T] Genarg::opt_arg(GenargType[R, G, T]) -> GenargType[R?, G?, T?]
+pub fn[L] Genarg::opt_of_genarg(ArgumentType, GenericArgument[L]?) -> GenericArgument[L]
+pub fn[A, L] Genarg::out_gen(AbstractArgumentType[A, L], GenericArgument[L]) -> A
+pub fn[A, L] Genarg::out_gen_opt(AbstractArgumentType[A, L], GenericArgument[L]) -> A?
+pub fn[R1, G1, T1, R2, G2, T2] Genarg::pair_arg(GenargType[R1, G1, T1], GenargType[R2, G2, T2]) -> GenargType[(R1, R2), (G1, G2), (T1, T2)]
+pub fn[L] Genarg::pair_of_genargs(GenericArgument[L], GenericArgument[L]) -> GenericArgument[L]
+pub fn Genarg::pr_argument_type(ArgumentType) -> @lib.Pp
+pub fn[R, G, T] Genarg::rawwit(GenargType[R, G, T]) -> AbstractArgumentType[R, RLevel]
+pub fn[R, G, T] Genarg::topwit(GenargType[R, G, T]) -> AbstractArgumentType[T, TLevel]
+pub fn[A, L] Genarg::unquote(AbstractArgumentType[A, L]) -> ArgumentType
+pub fn[R, G, T] Genarg::wit_list(GenargType[R, G, T]) -> GenargType[@list.List[R], @list.List[G], @list.List[T]]
+pub fn[R, G, T] Genarg::wit_opt(GenargType[R, G, T]) -> GenargType[R?, G?, T?]
+pub fn[R1, G1, T1, R2, G2, T2] Genarg::wit_pair(GenargType[R1, G1, T1], GenargType[R2, G2, T2]) -> GenargType[(R1, R2), (G1, G2), (T1, T2)]
+
+pub struct GenargType[R, G, T] {
+  // private fields
+}
+pub fn[R, G, T] GenargType::argument_type(Self[R, G, T]) -> ArgumentType
+
+pub struct GenericArgument[L] {
+  // private fields
+}
+pub fn[L] GenericArgument::argument_type(Self[L]) -> ArgumentType
+pub fn[L] GenericArgument::view(Self[L]) -> GenArgView[L]
+
+pub enum Geninterp {
+}
+pub fn[R, G, T] Geninterp::register_val0(GenargType[R, G, T], ValTag[T]?) -> Unit
+pub fn Geninterp::val_any() -> ValTag[Val]
+pub fn[A] Geninterp::val_base(ValTyp[A]) -> ValTag[A]
+pub fn[A] Geninterp::val_create(String) -> ValTyp[A]
+pub fn[A, B] Geninterp::val_eq(ValTyp[A], ValTyp[B]) -> Bool
+pub fn[A] Geninterp::val_inject(ValTag[A], A) -> Val
+pub fn[A] Geninterp::val_list(ValTag[A]) -> ValTag[@list.List[A]]
+pub fn[A] Geninterp::val_opt(ValTag[A]) -> ValTag[A?]
+pub fn[A, B] Geninterp::val_pair(ValTag[A], ValTag[B]) -> ValTag[(A, B)]
+pub fn[A] Geninterp::val_pr(ValTyp[A]) -> @lib.Pp
+pub fn[A] Geninterp::val_project(ValTag[A], Val) -> A?
+pub fn[A] Geninterp::val_repr(ValTyp[A]) -> String
+pub fn[A] Geninterp::val_tag(AbstractArgumentType[A, TLevel]) -> ValTag[A]
+pub fn Geninterp::val_typ_list() -> ValTyp[@list.List[Val]]
+pub fn Geninterp::val_typ_opt() -> ValTyp[Val?]
+pub fn Geninterp::val_typ_pair() -> ValTyp[(Val, Val)]
+
+pub enum Gensubst {
+}
+pub fn Gensubst::constr_subst(@kernel.Substitution, GenConstrGlb) -> GenConstrGlb
+pub fn Gensubst::generic_substitute(@kernel.Substitution, GenericArgument[GLevel]) -> GenericArgument[GLevel]
+pub fn[R, G] Gensubst::register_constr_subst(GenConstrTag[R, G], (@kernel.Substitution, G) -> G) -> Unit
+pub fn[R, G, T] Gensubst::register_subst0(GenargType[R, G, T], (@kernel.Substitution, G) -> G) -> Unit
+pub fn[R, G, T] Gensubst::substitute(GenargType[R, G, T]) -> (@kernel.Substitution, G) -> G
+
+pub(all) enum GlobConstrR {
+  GRef(@kernel.GlobRef, GlobInstance?)
+  GVar(String)
+  GEvar(@lib.CAst[String], @list.List[(@lib.CAst[String], @lib.DAst[GlobConstrR])])
+  GPatVar(@engine.MatchingVarKind)
+  GApp(@lib.DAst[GlobConstrR], @list.List[@lib.DAst[GlobConstrR]])
+  GLambda(@kernel.Name, GlobRelevance?, BindingKind, @lib.DAst[GlobConstrR], @lib.DAst[GlobConstrR])
+  GProd(@kernel.Name, GlobRelevance?, BindingKind, @lib.DAst[GlobConstrR], @lib.DAst[GlobConstrR])
+  GLetIn(@kernel.Name, GlobRelevance?, @lib.DAst[GlobConstrR], @lib.DAst[GlobConstrR]?, @lib.DAst[GlobConstrR])
+  GCases(@kernel.CaseStyle, @lib.DAst[GlobConstrR]?, @list.List[(@lib.DAst[GlobConstrR], (@kernel.Name, @lib.CAst[(@kernel.Inductive, @list.List[@kernel.Name])]?))], @list.List[@lib.CAst[(@list.List[String], @list.List[@lib.DAst[CasesPatternR]], @lib.DAst[GlobConstrR])]])
+  GLetTuple(@list.List[@kernel.Name], (@kernel.Name, @lib.DAst[GlobConstrR]?), @lib.DAst[GlobConstrR], @lib.DAst[GlobConstrR])
+  GIf(@lib.DAst[GlobConstrR], (@kernel.Name, @lib.DAst[GlobConstrR]?), @lib.DAst[GlobConstrR], @lib.DAst[GlobConstrR])
+  GRec(GlobFixKind, Array[String], Array[@list.List[(@kernel.Name, GlobRelevance?, BindingKind, @lib.DAst[GlobConstrR]?, @lib.DAst[GlobConstrR])]], Array[@lib.DAst[GlobConstrR]], Array[@lib.DAst[GlobConstrR]])
+  GSort((GlobQuality?, GlobSortGen[@list.List[(GlobSortName, Int32)]]))
+  GHole(@engine.GlobEvarKind)
+  GGenarg(GenConstrGlb)
+  GCast(@lib.DAst[GlobConstrR], @kernel.CastKind?, @lib.DAst[GlobConstrR])
+  GProj((@kernel.KerName, GlobInstance?), @list.List[@lib.DAst[GlobConstrR]], @lib.DAst[GlobConstrR])
+  GInt(Int64)
+  GFloat(Double)
+  GString(Bytes)
+  GArray(GlobInstance?, Array[@lib.DAst[GlobConstrR]], @lib.DAst[GlobConstrR], @lib.DAst[GlobConstrR])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GlobFixKind {
+  GFix(Array[Int32?], Int32)
+  GCoFix(Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GlobInstance {
+  qualities : @list.List[GlobQuality]
+  extensible_qualities : Bool
+  univlevels : @list.List[GlobSortGen[GlobSortName]]
+  extensible_univlevels : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GlobQuality {
+  GLocalQVar(@lib.CAst[@kernel.Name])
+  GQuality(@kernel.Quality)
+  GRawQVar(@kernel.QVar)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GlobRelevance {
+  GRelevant
+  GIrrelevant
+  GRelevanceVar(GlobQuality)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GlobSortGen[A] {
+  UAnonymous(rigid~ : @engine.Rigid)
+  UNamed(A)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GlobSortName {
+  GSProp
+  GProp
+  GSet
+  GUniv(@kernel.Level)
+  GLocalUniv(@lib.CAst[String])
+  GRawUniv(@kernel.Level)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum HeadApproximation {
+  RigidHead(RigidHeadKind)
+  ConstructorHead
+  FlexibleHead(Int32, Int32, Int32, Bool)
+  NotImmediatelyComputableHead
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum HypLocationFlag {
+  InHyp
+  InHypTypeOnly
+  InHypValueOnly
+}
+
+#derive(@debug.Debug)
+pub(all) enum InductiveType {
+  IndType(((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr]), @list.List[@kernel.Constr])
+}
+
+#derive(@debug.Debug)
+pub(all) enum Key {
+  KGlob(@kernel.GlobRef)
+  KLam
+  KLet
+  KProd
+  KSort
+  KCase
+  KFix
+  KCoFix
+  KRel
+  KInt
+  KFloat
+  KString
+  KArray
+}
+pub impl Compare for Key
+pub impl Eq for Key
+pub impl Hash for Key
+
+pub(all) struct LtacVarMap {
+  ltac_constrs : @sorted_map.SortedMap[String, (@list.List[String], @kernel.Constr)]
+  ltac_uconstrs : @sorted_map.SortedMap[String, ClosedGlobConstr]
+  ltac_idents : @sorted_map.SortedMap[String, String]
+  ltac_genargs : @sorted_map.SortedMap[String, Val]
+}
+
+#derive(Eq, @debug.Debug)
+pub struct OccurrencesCount {
+  // private fields
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OccurrencesGen[A] {
+  AllOccurrences
+  AtLeastOneOccurrence
+  AllOccurrencesBut(@list.List[A])
+  NoOccurrences
+  OnlyOccurrences(@list.List[A])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OrLikeFirst[A] {
+  AtOccs(A)
+  LikeFirst
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OrVar[A] {
+  ArgArg(A)
+  ArgVar(@lib.CAst[String])
+}
+
+pub(all) enum PretypeErrorKind {
+  CantFindCaseType(@kernel.Constr)
+  ActualTypeNotCoercible(@kernel.Judgment, @kernel.Constr, UnificationError)
+  UnifOccurCheck(Int32, @kernel.Constr)
+  UnsolvableImplicit(Int32, @engine.UnsolvabilityExplanation?)
+  CannotUnify(@kernel.Constr, @kernel.Constr, UnificationError?)
+  CannotUnifyLocal(@kernel.Constr, @kernel.Constr, @kernel.Constr)
+  CannotUnifyBindingType(@kernel.Constr, @kernel.Constr)
+  CannotGeneralize(@kernel.Constr)
+  NoOccurrenceFound(@kernel.Constr, String?)
+  CannotFindWellTypedAbstraction(@kernel.Constr, @list.List[@kernel.Constr], (@kernel.Env, PretypeErrorKind)?)
+  WrongAbstractionType(@kernel.Name, @kernel.Constr, @kernel.Constr, @kernel.Constr)
+  AbstractionOverMeta(@kernel.Name, @kernel.Name)
+  NonLinearUnification(@kernel.Name, @kernel.Constr)
+  VarNotFound(String)
+  EvarNotFound(String)
+  UnexpectedType(@kernel.Constr, @kernel.Constr, UnificationError)
+  NotProduct(@kernel.Constr)
+  TypingError(@kernel.TypeErrorKind)
+  CantApplyBadTypeExplained(((Int32, @kernel.Constr, @kernel.Constr), @kernel.Judgment, Array[@kernel.Judgment]), UnificationError)
+  CannotUnifyOccurrences((Bool, (((String, HypLocationFlag)?, Int32), @kernel.Constr), (((String, HypLocationFlag)?, Int32), @kernel.Constr)))
+  UnsatisfiableConstraints((Int32, @engine.EvarKind)?, @sorted_set.SortedSet[Int32])
+  NotAllowedSProp
+  NotAllowedElimination(Bool, @kernel.Sort, (@kernel.Inductive, @kernel.Instance))
+  NotAllowedDependentElimination(Bool, @kernel.Inductive)
+}
+
+pub enum PrimitiveProjections {
+}
+pub fn PrimitiveProjections::find_opt(@kernel.KerName) -> @kernel.ProjRepr?
+pub fn PrimitiveProjections::is_transparent_constant(@kernel.TransparentState, @kernel.KerName) -> Bool
+pub fn PrimitiveProjections::mem(@kernel.KerName) -> Bool
+pub fn PrimitiveProjections::register(@kernel.ProjRepr, @kernel.KerName) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PrintingFlags {
+  detype : DetypeFlags
+  extern_ : ExternFlags
+}
+pub fn PrintingFlags::current() -> Self
+pub fn PrintingFlags::current_ignore_raw() -> Self
+pub fn PrintingFlags::make_raw(Self) -> Self
+
+pub enum RLevel {
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RecordsFlags {
+  default : Bool
+  force_record : @sorted_set.SortedSet[@kernel.Inductive]
+  force_constructor : @sorted_set.SortedSet[@kernel.Inductive]
+}
+pub fn RecordsFlags::current() -> Self
+pub fn RecordsFlags::current_ignore_raw() -> Self
+pub fn RecordsFlags::make_raw(Self) -> Self
+pub fn RecordsFlags::use_record_syntax(Self, @kernel.Inductive) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RenameReq {
+  ReqLocal
+  ReqGlobal
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RetypeErrorKind {
+  NotASort
+  NotAnArity
+  NotAType
+  BadRel
+  BadVariable(String)
+  BadEvar(Int32)
+  BadMeta(Int32)
+  BadRecursiveType
+  NonFunctionalConstruction
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RigidHeadKind {
+  RigidParameter(@kernel.KerName)
+  RigidOther
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Structure {
+  name : @kernel.Inductive
+  projections : @list.List[StructureProjection]
+  nparams : Int32
+}
+pub fn Structure::find(@kernel.Env, @kernel.Inductive) -> Self?
+pub fn Structure::find_from_projection(@kernel.Env, @kernel.KerName) -> Self?
+pub fn Structure::find_projections(@kernel.Env, @kernel.Inductive) -> @list.List[@kernel.KerName?]?
+pub fn Structure::is_projection(@kernel.KerName) -> Bool
+pub fn Structure::make(@kernel.Env, @kernel.Inductive, @list.List[StructureProjection]) -> Self
+pub fn Structure::mem(@kernel.Env, @kernel.Inductive) -> Bool
+pub fn Structure::projection_nparams(@kernel.Env, @kernel.KerName) -> Int32?
+pub fn Structure::projection_number(@kernel.Env, @kernel.KerName) -> Int32?
+pub fn Structure::rebuild(@kernel.Env, Self) -> Self
+pub fn Structure::register(Self) -> Unit
+pub fn Structure::subst(@kernel.Substitution, Self) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StructureProjection {
+  proj_name : @kernel.Name
+  proj_true : Bool
+  proj_canonical : Bool
+  proj_body : @kernel.KerName?
+}
+
+pub enum TLevel {
+}
+
+#derive(@debug.Debug)
+pub(all) struct Telescope {
+  telescope_type : @kernel.Constr
+  telescope_value : @kernel.Constr
+}
+
+#derive(@debug.Debug)
+pub(all) enum TemplateArity {
+  NonTemplateArg(@kernel.BinderAnnot, @kernel.Constr, TemplateArity)
+  TemplateArg(@kernel.BinderAnnot, @kernel.RelContext, TemplateBinder, TemplateArity)
+  DefParam(@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr, TemplateArity)
+  CtorType(@kernel.TemplateUniverses, @kernel.Constr)
+  TAIndType(@kernel.TemplateUniverses, @kernel.RelContext, @kernel.Sort)
+}
+
+#derive(@debug.Debug)
+pub(all) struct TemplateBinder {
+  bind_sort : @kernel.Sort
+  default : @kernel.Sort
+}
+
+pub(all) struct TestingFunction[A, B] {
+  match_fun : (Int32, A, @kernel.Constr) -> Result[B, Unit] raise
+  merge_fun : (B, A) -> Result[A, Unit] raise
+  mut testing_state : A
+  mut last_found : (((String, HypLocationFlag)?, Int32), @kernel.Constr)?
+}
+
+#derive(@debug.Debug)
+pub(all) enum TypeclassError {
+  NotAClass(@kernel.Constr)
+  UnboundMethod(@kernel.GlobRef, @lib.CAst[String])
+}
+
+pub(all) enum UnificationError {
+  OccurCheck(Int32, @kernel.Constr)
+  NotClean((Int32, @clib.SList[@kernel.Constr]), @kernel.Env, @kernel.Constr)
+  NotSameArgSize
+  NotSameHead
+  NoCanonicalStructure
+  ConversionFailed(@kernel.Env, @kernel.Constr, @kernel.Constr)
+  IncompatibleInstances(@kernel.Env, (Int32, @clib.SList[@kernel.Constr]), @kernel.Constr, @kernel.Constr)
+  MetaOccurInBody(Int32)
+  InstanceNotSameType(Int32, @kernel.Env, @kernel.Constr?, @kernel.Constr)
+  InstanceNotFunctionalType(Int32, @kernel.Env, @kernel.Constr, @kernel.Constr)
+  UnifUnivInconsistency(@kernel.UniverseInconsistency)
+  CannotSolveConstraint((@kernel.ConvPb, @kernel.Env, @kernel.Constr, @kernel.Constr), UnificationError)
+  ProblemBeyondCapabilities
+}
+
+pub struct Val {
+  // private fields
+}
+pub fn[A] Val::has_typ(Self, ValTyp[A]) -> Bool
+pub fn[A] Val::make(ValTyp[A], A) -> Self
+pub fn[A] Val::prj(Self, ValTyp[A]) -> A?
+pub fn Val::typ_id(Self) -> Int32
+pub fn Val::typ_repr(Self) -> String
+
+pub struct ValTag[A] {
+  // private fields
+}
+pub fn[A] ValTag::repr(Self[A]) -> ValTagRepr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ValTagRepr {
+  VBase(String, Int32)
+  VList(ValTagRepr)
+  VOpt(ValTagRepr)
+  VPair(ValTagRepr, ValTagRepr)
+  VAny
+}
+
+pub struct ValTyp[A] {
+  // private fields
+}
+pub fn[A] ValTyp::id(Self[A]) -> Int32
+pub fn[A] ValTyp::repr(Self[A]) -> String
+
+// Type aliases
+pub type CantApplyBadType = ((Int32, @kernel.Constr, @kernel.Constr), @kernel.Judgment, Array[@kernel.Judgment])
+
+pub type CasesClause = @lib.CAst[(@list.List[String], @list.List[@lib.DAst[CasesPatternR]], @lib.DAst[GlobConstrR])]
+
+pub type CasesClauses = @list.List[@lib.CAst[(@list.List[String], @list.List[@lib.DAst[CasesPatternR]], @lib.DAst[GlobConstrR])]]
+
+pub type CasesPattern = @lib.DAst[CasesPatternR]
+
+pub type CasesPatternDisjunction = @list.List[@lib.DAst[CasesPatternR]]
+
+pub type Clause = ClauseExpr[String]
+
+pub type ConcreteClause = @list.List[ClauseAtom]
+
+pub type ConstrPattern = ConstrPatternR[Empty]
+
+pub type ConstrUnderBinders = (@list.List[String], @kernel.Constr)
+
+pub type DisjunctiveCasesClause = @lib.CAst[(@list.List[String], @list.List[@list.List[@lib.DAst[CasesPatternR]]], @lib.DAst[GlobConstrR])]
+
+pub type DisjunctiveCasesClauses = @list.List[@lib.CAst[(@list.List[String], @list.List[@list.List[@lib.DAst[CasesPatternR]]], @lib.DAst[GlobConstrR])]]
+
+pub type ExistentialName = String
+
+pub type ExtendedGlobLocalBinder = @lib.DAst[ExtendedGlobLocalBinderR]
+
+pub type ExtendedPatvarMap = @sorted_map.SortedMap[String, (@list.List[String], @kernel.Constr)]
+
+pub type GlobAbstractArgumentType[A] = AbstractArgumentType[A, GLevel]
+
+pub type GlobConstr = @lib.DAst[GlobConstrR]
+
+pub type GlobConstraint = (GlobSortName, @kernel.ConstraintKind, GlobSortName)
+
+pub type GlobDecl = (@kernel.Name, GlobRelevance?, BindingKind, @lib.DAst[GlobConstrR]?, @lib.DAst[GlobConstrR])
+
+pub using @engine {type GlobEvarKind}
+
+pub type GlobGenericArgument = GenericArgument[GLevel]
+
+pub type GlobLevel = GlobSortGen[GlobSortName]
+
+pub type GlobRecarg = Int32?
+
+pub type GlobSort = (GlobQuality?, GlobSortGen[@list.List[(GlobSortName, Int32)]])
+
+pub type GoalLocation = (String, HypLocationFlag)?
+
+pub type HypLocation = (String, HypLocationFlag)
+
+pub type HypLocationExpr[A] = ((OccurrencesGen[OrVar[Int32]], A), HypLocationFlag)
+
+pub type InductiveFamily = ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])
+
+pub type Occurrences = OccurrencesGen[Int32]
+
+pub type OccurrencesExpr = OccurrencesGen[OrVar[Int32]]
+
+pub using @kernel {type TypeErrorKind as PTypeError}
+
+pub type PatInterpFun[G] = (@kernel.Env, @engine.EvarMap, LtacVarMap, G) -> ConstrPatternR[Empty] raise
+
+pub type PatVar = String
+
+pub type PatternDecl[I] = (@kernel.Name, BindingKind, ConstrPatternR[I]?, ConstrPatternR[I])
+
+pub type PatvarMap = @sorted_map.SortedMap[String, @kernel.Constr]
+
+pub type Position = (String, HypLocationFlag)?
+
+pub type PositionReporting = (((String, HypLocationFlag)?, Int32), @kernel.Constr)
+
+pub type PredicatePattern = (@kernel.Name, @lib.CAst[(@kernel.Inductive, @list.List[@kernel.Name])]?)
+
+pub type RawAbstractArgumentType[A] = AbstractArgumentType[A, RLevel]
+
+pub type RawGenericArgument = GenericArgument[RLevel]
+
+pub type RelevanceInfo = GlobRelevance?
+
+pub type SimpleClause = @list.List[String?]
+
+pub type SubstFun[G] = (@kernel.Substitution, G) -> G
+
+pub type SubtermUnificationError = (Bool, (((String, HypLocationFlag)?, Int32), @kernel.Constr), (((String, HypLocationFlag)?, Int32), @kernel.Constr))
+
+pub type TomatchTuple = (@lib.DAst[GlobConstrR], (@kernel.Name, @lib.CAst[(@kernel.Inductive, @list.List[@kernel.Name])]?))
+
+pub type TomatchTuples = @list.List[(@lib.DAst[GlobConstrR], (@kernel.Name, @lib.CAst[(@kernel.Inductive, @list.List[@kernel.Name])]?))]
+
+pub type TypedAbstractArgumentType[A] = AbstractArgumentType[A, TLevel]
+
+pub type TypedGenericArgument = GenericArgument[TLevel]
+
+pub type UconstrVarMap = @sorted_map.SortedMap[String, ClosedGlobConstr]
+
+pub type UnboundLtacVarMap = @sorted_map.SortedMap[String, Val]
+
+pub type UninstantiatedPattern = ConstrPatternR[GenConstrGlb]
+
+pub type VarMap = @sorted_map.SortedMap[String, (@list.List[String], @kernel.Constr)]
+
+pub type WithOccurrences[A] = (OccurrencesGen[Int32], A)
+
+pub type WithOccurrencesExpr[A] = (OccurrencesGen[OrVar[Int32]], A)
+
+// Traits
