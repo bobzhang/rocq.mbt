@@ -768,11 +768,9 @@ pub fn Env::push_context(
   qg = qg.merge_constraints(ctx.constraints.elims)
   let mut ug = self.env_universes
   for l in ctx.instance.univs {
-    ug = ug.add_universe_strict(l, strict)
+    ug = ug.add_universe(l, strict~)
   }
-  for c in ctx.constraints.univs {
-    ug = ug.enforce_constraint(c)
-  }
+  ug = ug.merge_constraints(ctx.constraints.univs)
   { ..self, env_qualities: qg }.set_universes(ug)
 }
 
@@ -785,12 +783,12 @@ pub fn Env::push_context_set(
   strict? : Bool = false,
 ) -> Env raise UniverseInconsistency {
   let mut ug = self.env_universes
+  // Lenient on already declared levels (module typing may reintroduce
+  // universes), unlike the current OCaml add_universes_set.
   for l in levels {
     ug = ug.add_universe_strict(l, strict)
   }
-  for c in csts {
-    ug = ug.enforce_constraint(c)
-  }
+  ug = ug.merge_constraints(csts)
   self.set_universes(ug)
 }
 

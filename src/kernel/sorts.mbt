@@ -285,58 +285,6 @@ pub fn Sort::family(self : Sort) -> SortFamily {
 pub type QualityEq = (Quality, Quality) -> Bool
 
 ///|
-/// UGraph.is_above_prop
-pub fn UGraph::is_above_prop(self : UGraph, q : QVar) -> Bool {
-  self.above_prop_qvars.contains(q)
-}
-
-///|
-/// UGraph.check_eq_sort
-pub fn UGraph::check_eq_sort(
-  self : UGraph,
-  qeq : QualityEq,
-  s1 : Sort,
-  s2 : Sort,
-) -> Bool {
-  let u1 = s1.univ()
-  let u2 = s2.univ()
-  qeq(s1.quality(), s2.quality()) && (self.type_in_type || self.check_eq(u1, u2))
-}
-
-///|
-/// UGraph.check_leq_sort
-pub fn UGraph::check_leq_sort(
-  self : UGraph,
-  qeq : QualityEq,
-  s1 : Sort,
-  s2 : Sort,
-) -> Bool {
-  if self.type_in_type {
-    match (s1.quality(), s2.quality()) {
-      (QConstant(QProp), QConstant(QType)) => true
-      (q1, q2) => qeq(q1, q2)
-    }
-  } else {
-    match (s1, s2) {
-      (SProp, SProp) | (Prop, Prop) | (Set, Set) => true
-      (Prop, Set | Type(_)) => true
-      (Prop, VSort(q, _)) => self.is_above_prop(q)
-      (Type(_) | Set, Set | Type(_)) => self.check_leq(s1.univ(), s2.univ())
-      (GSort(q1, u1), GSort(q2, u2)) =>
-        qeq(QGlobal(q1), QGlobal(q2)) && self.check_leq(u1, u2)
-      (VSort(q1, u1), VSort(q2, u2)) =>
-        qeq(QVar(q1), QVar(q2)) && self.check_leq(u1, u2)
-      (GSort(q1, u1), VSort(q2, u2)) =>
-        qeq(QGlobal(q1), QVar(q2)) && self.check_leq(u1, u2)
-      (VSort(q1, u1), GSort(q2, u2)) =>
-        qeq(QVar(q1), QGlobal(q2)) && self.check_leq(u1, u2)
-      (VSort(q, u1), Type(u2)) => self.is_above_prop(q) && self.check_leq(u1, u2)
-      _ => false
-    }
-  }
-}
-
-///|
 /// Syntactic quality equality.
 pub fn quality_eq(q1 : Quality, q2 : Quality) -> Bool {
   q1 == q2

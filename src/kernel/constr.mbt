@@ -795,31 +795,6 @@ pub fn eq_constr(t1 : Constr, t2 : Constr) -> Bool {
 }
 
 ///|
-/// UGraph.check_eq_instances
-pub fn UGraph::check_eq_instances(
-  self : UGraph,
-  qeq : QualityEq,
-  t1 : Instance,
-  t2 : Instance,
-) -> Bool {
-  if t1.quals.length() != t2.quals.length() ||
-    t1.univs.length() != t2.univs.length() {
-    return false
-  }
-  for i in 0..<t1.quals.length() {
-    if !qeq(t1.quals[i], t2.quals[i]) {
-      return false
-    }
-  }
-  for i in 0..<t1.univs.length() {
-    if !self.check_eq_level(t1.univs[i], t2.univs[i]) {
-      return false
-    }
-  }
-  true
-}
-
-///|
 /// Constr.eq_constr_univs
 pub fn eq_constr_univs(g : UGraph, m : Constr, n : Constr) -> Bool {
   fn eq_universes(_x : (GlobRef, Int)?, u1 : Instance, u2 : Instance) -> Bool {
