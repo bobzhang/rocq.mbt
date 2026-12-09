@@ -350,26 +350,34 @@ fn force_sections() -> @kernel.Section[@kernel.SectionData] raise @lib.UserError
 }
 
 ///|
-/// Global.section_segment_of_constant
+/// Global.section_segment_of_constant: [UserError] when no section is open,
+/// [NotFound] when [con] was not declared in the current section.
 pub fn Global::section_segment_of_constant(
   con : @kernel.Constant,
-) -> @kernel.CookingInfo raise @lib.UserError {
-  force_sections().segment_of_constant(con)
+) -> @kernel.CookingInfo raise {
+  match force_sections().segment_of_constant_opt(con) {
+    Some(i) => i
+    None => raise NotFound
+  }
 }
 
 ///|
-/// Global.section_segment_of_inductive
+/// Global.section_segment_of_inductive: [UserError] when no section is
+/// open, [NotFound] when [kn] was not declared in the current section.
 pub fn Global::section_segment_of_inductive(
   kn : @kernel.MutInd,
-) -> @kernel.CookingInfo raise @lib.UserError {
-  force_sections().segment_of_inductive(kn)
+) -> @kernel.CookingInfo raise {
+  match force_sections().segment_of_inductive_opt(kn) {
+    Some(i) => i
+    None => raise NotFound
+  }
 }
 
 ///|
 /// Global.section_segment_of_reference
 pub fn Global::section_segment_of_reference(
   r : @kernel.GlobRef,
-) -> @kernel.CookingInfo raise @lib.UserError {
+) -> @kernel.CookingInfo raise {
   match r {
     ConstRef(c) => Global::section_segment_of_constant(c)
     IndRef(ind) => Global::section_segment_of_inductive(ind.mind)
@@ -391,7 +399,7 @@ pub fn Global::is_in_section(r : @kernel.GlobRef) -> Bool {
 /// Global.section_instance
 pub fn Global::section_instance(
   r : @kernel.GlobRef,
-) -> Array[@kernel.Constr] raise @lib.UserError {
+) -> Array[@kernel.Constr] raise {
   @kernel.instance_of_cooking_info(Global::section_segment_of_reference(r))
 }
 

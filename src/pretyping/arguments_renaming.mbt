@@ -50,8 +50,7 @@ fn discharge_rename_args(
   match req {
     (ReqGlobal, (c, names)) if !(c is VarRef(_) &&
       @library.Global::is_in_section(c)) =>
-      // OCaml: [try ... with Not_found -> Some req]; [section_instance]
-      // reports the absence of a section instance as a user error.
+      // OCaml: [try ... with Not_found -> Some req].
       try {
         let inst = @library.Global::section_instance(c)
         let var_names = @list.List(
@@ -62,7 +61,8 @@ fn discharge_rename_args(
         )
         Some((ReqGlobal, (c, var_names.concat(names))))
       } catch {
-        _ => Some(req)
+        @library.NotFound => Some(req)
+        e => raise e
       }
     _ => None
   }

@@ -420,7 +420,10 @@ fn ntn_discharge_arguments_scope(
   } else {
     let n = @library.Global::section_instance(asc.asc_gref).length() catch {
       // Not a ref defined in this section
-      @lib.UserError(_) => 0
+      @library.NotFound => 0
+      // discharge only runs while closing a section, so "No open section."
+      // cannot happen here.
+      e => abort("discharge_arguments_scope: \{e}")
     }
     let asc_available_scopes = ntn_discharge_available_scopes(
       asc.asc_available_scopes,

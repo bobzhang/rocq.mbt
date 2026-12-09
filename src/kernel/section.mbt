@@ -216,6 +216,26 @@ pub fn[A] Section::push_global(
 }
 
 ///|
+/// [Section.segment_of_constant]; [None] is OCaml's [Not_found] (the
+/// constant was not declared in this section).
+pub fn[A] Section::segment_of_constant_opt(
+  self : Section[A],
+  con : KerName,
+) -> CookingInfo? {
+  self.cooking_info_map.consts.get(con)
+}
+
+///|
+/// [Section.segment_of_inductive]; [None] is OCaml's [Not_found].
+pub fn[A] Section::segment_of_inductive_opt(
+  self : Section[A],
+  mind : KerName,
+) -> CookingInfo? {
+  self.cooking_info_map.minds.get(mind)
+}
+
+///|
+/// [Section.segment_of_constant] where [Not_found] is not caught.
 pub fn[A] Section::segment_of_constant(
   self : Section[A],
   con : KerName,
@@ -227,6 +247,7 @@ pub fn[A] Section::segment_of_constant(
 }
 
 ///|
+/// [Section.segment_of_inductive] where [Not_found] is not caught.
 pub fn[A] Section::segment_of_inductive(
   self : Section[A],
   mind : KerName,

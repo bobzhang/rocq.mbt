@@ -32,10 +32,8 @@
 //   [int list Lazy.t] of [select_impargs_size_for_proj] is a thunk.
 // * [Not_found]: [implicits_of_global] uses the options returned by the
 //   table and by [@pretyping.arguments_names]; in [discharge_implicits] the
-//   [Not_found] of [Id.Map.get] (missing section variable status, here
-//   [@library.NotFound]) and of [Global.section_instance] (reported as
-//   [@lib.UserError] by the ported [Global::section_instance]) are caught as
-//   in OCaml. [Environ.lookup_named] failing ([Not_found], never caught by
+//   [Not_found] of [Global.section_instance] ([@library.NotFound]) is
+//   caught as in OCaml ([Id.Map.get] in [impls_of_context] is an assert). [Environ.lookup_named] failing ([Not_found], never caught by
 //   callers) is an abort.
 // * [List.chop]/[List.map2]/[List.combine]/[List.firstn] failures that OCaml
 //   does not catch ([Failure]/[Invalid_argument], i.e. anomalies) abort.
@@ -349,17 +347,16 @@ fn imp_is_reversible_pattern(
       if !(n < bound + depth && n >= depth) {
         return false
       }
-      let rels : Array[Int] = []
       for c in l {
         match @engine.kind(sigma, c) {
-          Rel(k) if k < depth => rels.push(k)
+          Rel(k) if k < depth => ()
           _ => return false
         }
       }
-      // Array.distinct
-      for i in 0..<rels.length() {
-        for j in (i + 1)..<rels.length() {
-          if rels[i] == rels[j] {
+      // [Array.distinct l] compares the raw (unexpanded) terms structurally.
+      for i in 0..<l.length() {
+        for j in (i + 1)..<l.length() {
+          if @kernel.eq_constr(l[i], l[j]) {
             return false
           }
         }
@@ -1196,17 +1193,18 @@ let imp_sec_implicits : Ref[
 )
 
 ///|
-/// [impls_of_context vars]: [Id.Map.get] raises [Not_found] on a variable
-/// without a recorded status.
+/// [impls_of_context vars]: [Id.Map.get] asserts that every variable has a
+/// recorded status.
 fn imp_impls_of_context(
   vars : @list.List[String],
-) -> @list.List[ImplicitStatus] raise @library.NotFound {
+) -> @list.List[ImplicitStatus] {
   let res = []
   let mut n = 1
   for id in vars {
     let impl_pos = (@kernel.Name::Name(id), n, None)
     let st : ImplicitStatus = match imp_sec_implicits.val.get(id) {
-      None => raise @library.NotFound
+      // [Id.Map.get] is [assert false] on a missing key.
+      None => abort("Assert_failure: Impargs.impls_of_context")
       Some(NonMaxImplicit) =>
         Some({ impl_pos, impl_expl: Manual, impl_max: false, impl_force: true })
       Some(MaxImplicit) =>
@@ -1291,9 +1289,8 @@ fn imp_discharge_implicits(o : ImpImplicitsObj) -> ImpImplicitsObj? raise {
   match req {
     ImplLocal => None
     ImplMutualInductive(_, _) | ImplInteractive(_, _) | ImplConstant(_) => {
-      // OCaml: [try ... with Not_found -> l]; the ported
-      // [Global::section_instance] reports a reference outside the section
-      // ([Not_found] in OCaml) as a [UserError].
+      // OCaml: [try ... with Not_found -> l]: [Global.section_instance]
+      // of a reference not declared in the closing section.
       let l2 = try {
         l.map(p => {
           let (gr, l) = p
@@ -1311,7 +1308,6 @@ fn imp_discharge_implicits(o : ImpImplicitsObj) -> ImpImplicitsObj? raise {
         })
       } catch {
         @library.NotFound => l
-        @lib.UserError(_) => l
         e => raise e
       }
       Some((req, l2))

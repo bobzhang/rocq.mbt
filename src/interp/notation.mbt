@@ -56,8 +56,8 @@
 //   uses a private copy [ntn_subst_cl_typ] of [Coercionops.subst_cl_typ]
 //   returning [None] where OCaml raises [Not_found] (the ported
 //   [@pretyping.subst_cl_typ] aborts there). [Global.section_instance]
-//   failing (a [Not_found] in OCaml, a [UserError] in the port) is caught
-//   as in [discharge_arguments_scope].
+//   failing with [@library.NotFound] is caught as in
+//   [discharge_arguments_scope].
 // * Anomalies ([CErrors.anomaly], [assert false], [List.firstn] failures)
 //   are [abort]s. Errors raised by [Coercionops.find_class_type] inside the
 //   (non-raising) substitution function of the ARGUMENTS-SCOPE object

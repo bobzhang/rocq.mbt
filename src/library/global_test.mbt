@@ -83,6 +83,7 @@ test "global: add a definition and look it up" {
     false
   } catch {
     @lib.UserError(_) => true
+    _ => false
   }
   assert_true(no_sec)
   // backtracking the global environment through the summary
