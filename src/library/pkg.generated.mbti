@@ -1,0 +1,759 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/library"
+
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/immut/sorted_map",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/ref",
+}
+
+// Values
+pub fn abbreviation_eq(@kernel.KerName, @kernel.KerName) -> Bool
+
+pub fn add_dirpath_suffix(@kernel.DirPath, String) -> @kernel.DirPath
+
+pub fn add_path_suffix(FullPath, String) -> FullPath
+
+pub fn append_dirpath(@kernel.DirPath, @kernel.DirPath) -> @kernel.DirPath
+
+pub fn append_path(FullPath, @kernel.DirPath) -> FullPath
+
+pub fn basename(FullPath) -> String
+
+pub let bool_kind : OptionKind[Bool]
+
+pub fn cache_object(ObjectPrefix, @clib.Dyn) -> Unit raise
+
+pub fn canonical_gr(@kernel.GlobRef) -> @kernel.GlobRef
+
+pub fn check_locality_nodischarge(Locality) -> Unit raise @lib.UserError
+
+pub fn classify_object(@clib.Dyn) -> Substitutivity
+
+pub fn compare_full_path(FullPath, FullPath) -> Int32
+
+pub fn create_category(String) -> Category
+
+pub let custom_entries : ImperativeNametab[@kernel.KerName]
+
+pub fn declare_append_only_option(preprocess? : (String) -> String, sep~ : String, OptionSig[String]) -> Unit raise @lib.UserError
+
+pub fn declare_bool_option(preprocess? : (Bool) -> Bool, OptionSig[Bool]) -> Unit raise @lib.UserError
+
+pub fn declare_bool_option_and_ref(stage? : Stage, depr? : @lib.Deprecation, key~ : Array[String], value~ : Bool) -> Getter[Bool] raise @lib.UserError
+
+pub fn declare_int_option(preprocess? : (Int32?) -> Int32?, OptionSig[Int32?]) -> Unit raise @lib.UserError
+
+pub fn declare_int_option_and_ref(stage? : Stage, depr? : @lib.Deprecation, key~ : Array[String], value~ : Int32) -> Getter[Int32] raise @lib.UserError
+
+pub fn[A, B] declare_interpreted_option_and_ref((A) -> B raise, (B) -> A, stage~ : Stage, depr? : @lib.Deprecation, key~ : Array[String], OptionKind[A], value~ : B) -> Getter[B] raise @lib.UserError
+
+pub fn[A] declare_interpreted_string_option_and_ref((String) -> A raise, (A) -> String, stage? : Stage, depr? : @lib.Deprecation, key~ : Array[String], value~ : A) -> Getter[A] raise @lib.UserError
+
+pub fn declare_intopt_option_and_ref(stage? : Stage, depr? : @lib.Deprecation, key~ : Array[String], value~ : Int32?) -> Getter[Int32?] raise @lib.UserError
+
+pub fn[A, D] declare_named_object(ObjectDeclaration[A, ((FullPath, @kernel.KerName), A), D]) -> (String, A) -> @clib.Dyn
+
+pub fn[A, D] declare_named_object_full(ObjectDeclaration[A, ((FullPath, @kernel.KerName), A), D]) -> @clib.DynTag[(String, A)]
+
+pub fn[A, D] declare_named_object_gen(ObjectDeclaration[A, (ObjectPrefix, A), D]) -> (A) -> @clib.Dyn
+
+pub fn declare_nat_option_and_ref(stage? : Stage, depr? : @lib.Deprecation, key~ : Array[String], value~ : Int32) -> Getter[Int32] raise @lib.UserError
+
+pub fn[A, D] declare_object(ObjectDeclaration[A, A, D]) -> (A) -> @clib.Dyn
+
+pub fn[A, D] declare_object_full(ObjectDeclaration[A, A, D]) -> @clib.DynTag[A]
+
+pub fn[A] declare_option(preprocess? : (A) -> A, no_summary? : Bool, kind~ : OptionKind[A], OptionSig[A]) -> Unit raise @lib.UserError
+
+pub fn declare_string_option(preprocess? : (String) -> String, OptionSig[String]) -> Unit raise @lib.UserError
+
+pub fn declare_string_option_and_ref(stage? : Stage, depr? : @lib.Deprecation, key~ : Array[String], value~ : String) -> Getter[String] raise @lib.UserError
+
+pub fn declare_stringopt_option(preprocess? : (String?) -> String?, OptionSig[String?]) -> Unit raise @lib.UserError
+
+pub fn declare_stringopt_option_and_ref(stage? : Stage, depr? : @lib.Deprecation, key~ : Array[String], value~ : String?) -> Getter[String?] raise @lib.UserError
+
+pub fn[A, B] default_object(stage? : Stage, String) -> ObjectDeclaration[A, B, A]
+
+pub let default_root_prefix : @kernel.DirPath
+
+pub let default_scope : DefinitionScope
+
+pub fn dest_const_ref(@kernel.GlobRef) -> @kernel.KerName raise Failure
+
+pub fn dest_construct_ref(@kernel.GlobRef) -> @kernel.Constructor raise Failure
+
+pub fn dest_ind_ref(@kernel.GlobRef) -> @kernel.Inductive raise Failure
+
+pub fn dest_var_ref(@kernel.GlobRef) -> String raise Failure
+
+pub fn dirpath_of_path(FullPath) -> @kernel.DirPath
+
+pub fn dirpath_of_string(String) -> @kernel.DirPath raise @lib.UserError
+
+pub fn discharge_object(@clib.Dyn) -> DischargedObj? raise
+
+pub fn drop_dirpath_prefix(@kernel.DirPath, @kernel.DirPath) -> @kernel.DirPath
+
+pub let dummy_full_path : FullPath
+
+pub fn enforce_locality(Bool?) -> Bool
+
+pub fn enforce_module_locality(Bool?) -> Bool raise @lib.UserError
+
+pub fn enforce_section_locality(Bool?) -> Bool
+
+pub fn eq_full_path(FullPath, FullPath) -> Bool
+
+pub fn eq_object_prefix(ObjectPrefix, ObjectPrefix) -> Bool
+
+pub fn[A] error_undeclared_key(Array[String]) -> A raise @lib.UserError
+
+pub fn filter_and(OpenFilter, OpenFilter) -> OpenFilter?
+
+pub fn filter_eq(OpenFilter, OpenFilter) -> Bool
+
+pub fn filter_or(OpenFilter, OpenFilter) -> OpenFilter
+
+pub fn[I, A] filtered_open(cat? : Category, (I, A) -> Unit raise) -> (OpenFilter, I, A) -> Unit raise
+
+pub fn get_option_value(Array[String]) -> (() -> OptionValue)?
+
+pub fn get_ref_table(Array[String]) -> TableOfA[@lib.CAst[FullPath]] raise NotFound
+
+pub fn get_string_table(Array[String]) -> TableOfA[String] raise NotFound
+
+pub fn get_table(Array[String]) -> TableOfA[TableValue] raise NotFound
+
+pub fn get_tables() -> Array[(Array[String], OptionState)]
+
+pub fn[A] global_object(cat? : Category, stage? : Stage, String, cache~ : (A) -> Unit raise, subst~ : ((@kernel.Substitution, A) -> A)?, discharge~ : (A) -> A? raise) -> ObjectDeclaration[A, A, A]
+
+pub fn[A] global_object_nodischarge(cat? : Category, stage? : Stage, String, cache~ : (A) -> Unit raise, subst~ : ((@kernel.Substitution, A) -> A)?) -> ObjectDeclaration[A, A, A]
+
+pub fn[A] ident_subst_function(@kernel.Substitution, A) -> A
+
+pub fn idset_mem_qualid(@lib.CAst[FullPath], @sorted_set.SortedSet[String]) -> Bool
+
+pub fn in_filter(cat~ : Category?, OpenFilter) -> Bool
+
+pub let int_kind : OptionKind[Int32?]
+
+pub fn is_const_ref(@kernel.GlobRef) -> Bool
+
+pub fn is_construct_ref(@kernel.GlobRef) -> Bool
+
+pub fn is_dirpath_prefix_of(@kernel.DirPath, @kernel.DirPath) -> Bool
+
+pub fn is_dirpath_suffix_of(@kernel.DirPath, @kernel.DirPath) -> Bool
+
+pub fn is_ind_ref(@kernel.GlobRef) -> Bool
+
+pub fn is_path_prefix_of(FullPath, @kernel.DirPath) -> Bool
+
+pub fn is_qualid_suffix_of_full_path(@lib.CAst[FullPath], FullPath) -> Bool
+
+pub fn is_var_ref(@kernel.GlobRef) -> Bool
+
+pub fn iter_table(@kernel.Env, (TableOfA[TableValue], @kernel.Env, TableValue) -> Unit raise, Array[String], Array[TableValue]) -> Unit raise
+
+pub fn lib_add_leaf(@clib.Dyn) -> Unit raise
+
+pub let lib_default_prefix : ObjectPrefix
+
+pub fn lib_sections_are_opened() -> Bool
+
+pub fn libobject_dump() -> Array[(Int32, String)]
+
+pub fn load_object(Int32, ObjectPrefix, @clib.Dyn) -> Unit raise
+
+pub fn[A] local_object(stage? : Stage, String, cache~ : (A) -> Unit raise, discharge~ : (A) -> A? raise) -> ObjectDeclaration[A, A, A]
+
+pub fn[A] local_object_nodischarge(stage? : Stage, String, cache~ : (A) -> Unit raise) -> ObjectDeclaration[A, A, A]
+
+pub fn make_filter(finite~ : Bool, Array[@lib.CAst[String]]) -> OpenFilter raise @lib.UserError
+
+pub fn make_locality(Bool?) -> Bool
+
+pub fn make_module_locality(Bool?) -> Bool raise @lib.UserError
+
+pub fn make_non_locality(Bool?) -> Bool
+
+pub fn make_path(@kernel.DirPath, String) -> FullPath
+
+pub fn make_qualid(loc? : @lib.Loc, @kernel.DirPath, String) -> @lib.CAst[FullPath]
+
+pub fn[T : Compare] make_ref_table(RefConvertArg[T]) -> Table[T]
+
+pub fn make_section_locality(Bool?) -> Bool
+
+pub fn make_string_table(key~ : Array[String], title~ : String, member_message~ : (String, Bool) -> @lib.Pp) -> Table[String]
+
+pub fn[T : Compare] make_table(TableArg[T]) -> Table[T]
+
+pub fn map_visibility((Int32) -> Int32, Visibility) -> Visibility
+
+pub let modtypes : ImperativeNametab[@kernel.ModPath]
+
+pub let modules : ImperativeNametab[@kernel.ModPath]
+
+pub fn object_name(@clib.Dyn) -> String
+
+pub fn object_stage(@clib.Dyn) -> Stage
+
+pub fn[A] object_with_locality(stage? : Stage, cat? : Category, String, cache~ : (A) -> Unit raise, subst~ : ((@kernel.Substitution, A) -> A)?, discharge~ : (A) -> A raise) -> ObjectDeclaration[(Locality, A), (Locality, A), (Locality, A)]
+
+pub fn open_object(OpenFilter, Int32, ObjectPrefix, @clib.Dyn) -> Unit raise
+
+pub let openmods : ImperativeNametab[GlobDirRef]
+
+pub fn path_of_string(String) -> FullPath raise
+
+pub fn path_pop_n_suffixes(Int32, FullPath) -> FullPath raise Failure
+
+pub fn path_pop_suffix(FullPath) -> FullPath raise Failure
+
+pub fn pop_dirpath(@kernel.DirPath) -> @kernel.DirPath raise Failure
+
+pub fn pop_dirpath_n(Int32, @kernel.DirPath) -> @kernel.DirPath raise Failure
+
+pub fn pr_path(FullPath) -> @lib.Pp
+
+pub fn pr_qualid(@lib.CAst[FullPath]) -> @lib.Pp
+
+pub fn print_option_value(Array[String]) -> Unit raise NotFound
+
+pub fn print_tables() -> @lib.Pp
+
+pub fn qualid_basename(@lib.CAst[FullPath]) -> String
+
+pub fn qualid_compare(@lib.CAst[FullPath], @lib.CAst[FullPath]) -> Int32
+
+pub fn qualid_eq(@lib.CAst[FullPath], @lib.CAst[FullPath]) -> Bool
+
+pub fn qualid_is_ident(@lib.CAst[FullPath]) -> Bool
+
+pub fn qualid_of_dirpath(loc? : @lib.Loc, @kernel.DirPath) -> @lib.CAst[FullPath] raise Failure
+
+pub fn qualid_of_ident(loc? : @lib.Loc, String) -> @lib.CAst[FullPath]
+
+pub fn qualid_of_lident(@lib.CAst[String]) -> @lib.CAst[FullPath]
+
+pub fn qualid_of_path(loc? : @lib.Loc, FullPath) -> @lib.CAst[FullPath]
+
+pub fn qualid_of_string(loc? : @lib.Loc, String) -> @lib.CAst[FullPath] raise
+
+pub fn qualid_path(@lib.CAst[FullPath]) -> @kernel.DirPath
+
+pub let quality : ImperativeNametab[@kernel.Quality]
+
+pub fn rebuild_object(DischargedObj) -> @clib.Dyn raise
+
+pub fn repr_path(FullPath) -> (@kernel.DirPath, String)
+
+pub fn repr_qualid(@lib.CAst[FullPath]) -> (@kernel.DirPath, String)
+
+pub let rocq_init_root : String
+
+pub let rocq_init_string : String
+
+pub fn set_bool_option_value(stage? : Stage, Array[String], Bool) -> Unit raise
+
+pub fn set_bool_option_value_gen(locality? : OptionLocality, stage? : Stage, Array[String], Bool) -> Unit raise
+
+pub fn set_int_option_value(stage? : Stage, Array[String], Int32?) -> Unit raise
+
+pub fn set_int_option_value_gen(locality? : OptionLocality, stage? : Stage, Array[String], Int32?) -> Unit raise
+
+pub fn set_lib_hooks(sections_are_opened~ : () -> Bool, add_leaf~ : (@clib.Dyn) -> Unit raise) -> Unit
+
+pub fn[A] set_option_value(locality? : OptionLocality, stage? : Stage, (A, OptionKindTag) -> OptionValue raise, Array[String], A) -> Unit raise
+
+pub fn set_string_option_value(stage? : Stage, Array[String], String) -> Unit raise
+
+pub fn set_string_option_value_gen(locality? : OptionLocality, stage? : Stage, Array[String], String) -> Unit raise
+
+pub fn[A] simple_open(cat? : Category, (A) -> Unit raise) -> (OpenFilter, Int32, A) -> Unit raise
+
+pub fn split_dirpath(@kernel.DirPath) -> (@kernel.DirPath, String) raise Failure
+
+pub let string_kind : OptionKind[String]
+
+pub fn string_of_path(FullPath) -> String
+
+pub fn string_of_qualid(@lib.CAst[FullPath]) -> String
+
+pub let string_opt_kind : OptionKind[String?]
+
+pub fn subst_extended_reference(@kernel.Substitution, ExtendedGlobalReference) -> ExtendedGlobalReference
+
+pub fn subst_global(@kernel.Substitution, @kernel.GlobRef) -> (@kernel.GlobRef, @kernel.UnivAbstracted[@kernel.Constr]?)
+
+pub fn subst_global_reference(@kernel.Substitution, @kernel.GlobRef) -> @kernel.GlobRef
+
+pub fn subst_object(@kernel.Substitution, @clib.Dyn) -> @clib.Dyn
+
+pub fn[A] superglobal_object(stage? : Stage, String, cache~ : (A) -> Unit raise, subst~ : ((@kernel.Substitution, A) -> A)?, discharge~ : (A) -> A? raise) -> ObjectDeclaration[A, A, A]
+
+pub fn[A] superglobal_object_nodischarge(stage? : Stage, String, cache~ : (A) -> Unit raise, subst~ : ((@kernel.Substitution, A) -> A)?) -> ObjectDeclaration[A, A, A]
+
+pub let unfiltered : OpenFilter
+
+pub let univs : ImperativeNametab[@kernel.UGlobal]
+
+pub fn unset_option_value_gen(locality? : OptionLocality, stage? : Stage, Array[String]) -> Unit raise
+
+pub fn warn_library_info(loc? : @lib.Loc, transitive? : Bool, @kernel.DirPath, @lib.UserWarn) -> Unit raise
+
+pub let xrefs : WarnedNametab[ExtendedGlobalReference, @lib.UserWarnWithQf[ExtendedGlobalReference]]
+
+// Errors
+pub(all) suberror GlobalizationError {
+  GlobalizationError(@lib.CAst[FullPath])
+}
+
+#derive(@debug.Debug)
+pub(all) suberror NotFound
+
+// Types and methods
+pub(all) enum AlgebraicObjects {
+  Objs(Array[ObjectView[(Array[@kernel.MBId], AlgebraicObjects), AlgebraicObjects, KeepObjects, EscapeObjects]])
+  RefObjs(@kernel.ModPath, @kernel.Substitution)
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub struct Category {
+  name : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DefinitionScope {
+  Discharge
+  Global(ImportStatus)
+}
+
+pub struct DischargedObj {
+  // private fields
+}
+
+pub(all) struct EscapeObjects {
+  escape_objects : Array[ObjectView[(Array[@kernel.MBId], AlgebraicObjects), AlgebraicObjects, KeepObjects, EscapeObjects]]
+}
+
+pub(all) struct ExportObj {
+  mpl : Array[(OpenFilter, @kernel.ModPath)]
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum ExtendedGlobalReference {
+  TrueGlobal(@kernel.GlobRef)
+  Abbrev(@kernel.KerName)
+}
+
+#alias(QualidR)
+#derive(Eq, Hash, @debug.Debug)
+pub struct FullPath {
+  dirpath : @kernel.DirPath
+  basename : String
+}
+pub fn FullPath::basename(Self) -> String
+pub fn FullPath::dirpath(Self) -> @kernel.DirPath
+pub impl Compare for FullPath
+pub impl Show for FullPath
+
+pub struct FunctionalNametab[E] {
+  // private fields
+}
+pub fn[E : Eq] FunctionalNametab::completion_candidates(Self[E], @lib.CAst[FullPath]) -> Array[E]
+pub fn[E] FunctionalNametab::empty((E) -> String?) -> Self[E]
+pub fn[E] FunctionalNametab::exists(Self[E], FullPath) -> Bool raise
+pub fn[E] FunctionalNametab::locate(Self[E], @lib.CAst[FullPath]) -> E raise
+pub fn[E : Eq] FunctionalNametab::locate_all(Self[E], @lib.CAst[FullPath]) -> Array[E]
+pub fn[E] FunctionalNametab::locate_upto(Self[E], limit~ : Int32, @lib.CAst[FullPath]) -> Array[(@lib.CAst[FullPath], E)]
+pub fn[E] FunctionalNametab::of_path(Self[E], FullPath) -> E raise
+pub fn[E : Compare] FunctionalNametab::pr(Self[E], E) -> @lib.Pp raise NotFound
+pub fn[E : Compare] FunctionalNametab::push(Self[E], Visibility, FullPath, E) -> Self[E] raise
+pub fn[E : Compare] FunctionalNametab::remove(Self[E], FullPath, E) -> Self[E]
+pub fn[E : Compare] FunctionalNametab::shortest_qualid(Self[E], loc? : @lib.Loc, force_short? : Bool, @sorted_set.SortedSet[String], E) -> @lib.CAst[FullPath] raise NotFound
+pub fn[E : Compare] FunctionalNametab::shortest_qualid_gen(Self[E], loc? : @lib.Loc, force_short? : Bool, (String) -> Bool, E) -> @lib.CAst[FullPath] raise NotFound
+pub fn[E : Compare] FunctionalNametab::to_path(Self[E], E) -> FullPath raise NotFound
+
+pub(all) struct Getter[A] {
+  get : () -> A
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum GlobDirRef {
+  DirOpenModule(@kernel.ModPath)
+  DirOpenModtype(@kernel.ModPath)
+  DirOpenSection(FullPath)
+}
+
+pub struct ImperativeNametab[E] {
+  // private fields
+}
+pub fn[E : Eq] ImperativeNametab::completion_candidates(Self[E], @lib.CAst[FullPath]) -> Array[E]
+pub fn[E] ImperativeNametab::easy_no_warn(is_var? : (E) -> String?, stage~ : Stage, summary_name~ : String) -> Self[E]
+pub fn[E] ImperativeNametab::exists(Self[E], FullPath) -> Bool raise
+pub fn[E] ImperativeNametab::locate(Self[E], @lib.CAst[FullPath]) -> E raise
+pub fn[E : Eq] ImperativeNametab::locate_all(Self[E], @lib.CAst[FullPath]) -> Array[E]
+pub fn[E] ImperativeNametab::locate_upto(Self[E], limit~ : Int32, @lib.CAst[FullPath]) -> Array[(@lib.CAst[FullPath], E)]
+pub fn[E] ImperativeNametab::of_path(Self[E], FullPath) -> E raise
+pub fn[E : Compare] ImperativeNametab::pr(Self[E], E) -> @lib.Pp raise NotFound
+pub fn[E : Compare] ImperativeNametab::push(Self[E], Visibility, FullPath, E) -> Unit raise
+pub fn[E : Compare] ImperativeNametab::remove(Self[E], FullPath, E) -> Unit
+pub fn[E : Compare] ImperativeNametab::shortest_qualid(Self[E], loc? : @lib.Loc, force_short? : Bool, @sorted_set.SortedSet[String], E) -> @lib.CAst[FullPath] raise NotFound
+pub fn[E : Compare] ImperativeNametab::shortest_qualid_gen(Self[E], loc? : @lib.Loc, force_short? : Bool, (String) -> Bool, E) -> @lib.CAst[FullPath] raise NotFound
+pub fn[E : Compare] ImperativeNametab::to_path(Self[E], E) -> FullPath raise NotFound
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ImportStatus {
+  ImportDefaultBehavior
+  ImportNeedQualified
+}
+
+pub struct InterpFrozen {
+  // private fields
+}
+pub fn InterpFrozen::empty_frozen() -> Self
+pub fn InterpFrozen::freeze_summaries() -> Self
+pub fn InterpFrozen::init_summaries() -> Unit raise
+pub fn InterpFrozen::make_marshallable(Self) -> Self
+pub fn[A] InterpFrozen::modify_summary(Self, @clib.DynTag[A], A) -> Self
+pub fn[A] InterpFrozen::project_from_summary(Self, @clib.DynTag[A]) -> A raise NotFound
+pub fn[A] InterpFrozen::remove_from_summary(Self, @clib.DynTag[A]) -> Self
+pub fn InterpFrozen::unfreeze_summaries(Self, partial? : Bool) -> Unit raise
+
+pub(all) struct KeepObjects {
+  keep_objects : Array[ObjectView[(Array[@kernel.MBId], AlgebraicObjects), AlgebraicObjects, KeepObjects, EscapeObjects]]
+}
+
+#derive(Compare, Eq, @debug.Debug)
+pub(all) enum Locality {
+  Local
+  Export
+  SuperGlobal
+}
+
+pub struct NameTree[E] {
+  // private fields
+}
+pub fn[E] NameTree::empty() -> Self[E]
+pub fn[E] NameTree::exists(Self[E], FullPath) -> Bool raise
+pub fn[E] NameTree::find(Self[E], FullPath) -> E raise
+pub fn[E : Eq] NameTree::find_prefixes(Self[E], @lib.CAst[FullPath]) -> Array[E]
+pub fn[E] NameTree::locate(Self[E], @lib.CAst[FullPath]) -> E raise
+pub fn[E] NameTree::locate_upto(Self[E], limit~ : Int32, @lib.CAst[FullPath]) -> Array[(@lib.CAst[FullPath], E)]
+pub fn[E : Eq] NameTree::match_prefixes(Self[E], @lib.CAst[FullPath]) -> Array[E]
+pub fn[E : Eq] NameTree::push(Self[E], Visibility, FullPath, E) -> Self[E] raise
+pub fn[E] NameTree::remove(Self[E], FullPath) -> Self[E]
+pub fn[E] NameTree::shortest_qualid_gen(Self[E], loc? : @lib.Loc, force_short? : Bool, (String) -> Bool, FullPath) -> @lib.CAst[FullPath] raise NotFound
+
+pub enum Nametab {
+}
+pub fn Nametab::basename_of_global(@kernel.GlobRef) -> String raise NotFound
+pub fn Nametab::cci_src_loc(ExtendedGlobalReference) -> @lib.Loc?
+pub fn Nametab::completion_canditates(@lib.CAst[FullPath]) -> Array[ExtendedGlobalReference]
+pub fn Nametab::dirpath_of_global(@kernel.GlobRef) -> @kernel.DirPath raise NotFound
+pub fn[A] Nametab::error_global_not_found(@lib.CAst[FullPath]) -> A raise GlobalizationError
+pub fn Nametab::exists_cci(FullPath) -> Bool raise
+pub fn Nametab::exists_dir(FullPath) -> Bool raise
+pub fn Nametab::exists_modtype(FullPath) -> Bool raise
+pub fn Nametab::exists_module(FullPath) -> Bool raise
+pub fn Nametab::exists_universe(FullPath) -> Bool raise
+pub fn Nametab::extended_global_of_path(FullPath) -> ExtendedGlobalReference raise
+pub fn Nametab::full_name_modtype(@lib.CAst[FullPath]) -> FullPath raise
+pub fn Nametab::full_name_module(@lib.CAst[FullPath]) -> FullPath raise
+pub fn Nametab::full_name_open_mod(@lib.CAst[FullPath]) -> FullPath raise
+pub fn Nametab::global(@lib.CAst[FullPath]) -> @kernel.GlobRef raise
+pub fn Nametab::global_inductive(@lib.CAst[FullPath]) -> @kernel.Inductive raise
+pub fn Nametab::global_of_path(FullPath) -> @kernel.GlobRef raise
+pub fn Nametab::is_warned_xref(ExtendedGlobalReference) -> @lib.UserWarnWithQf[ExtendedGlobalReference]?
+pub fn Nametab::locate(@lib.CAst[FullPath]) -> @kernel.GlobRef raise
+pub fn Nametab::locate_abbreviation(@lib.CAst[FullPath]) -> @kernel.KerName raise
+pub fn Nametab::locate_all(@lib.CAst[FullPath]) -> Array[@kernel.GlobRef]
+pub fn Nametab::locate_constant(@lib.CAst[FullPath]) -> @kernel.KerName raise
+pub fn Nametab::locate_dir(@lib.CAst[FullPath]) -> GlobDirRef raise
+pub fn Nametab::locate_extended(@lib.CAst[FullPath]) -> ExtendedGlobalReference raise
+pub fn Nametab::locate_extended_all(@lib.CAst[FullPath]) -> Array[ExtendedGlobalReference]
+pub fn Nametab::locate_extended_all_dir(@lib.CAst[FullPath]) -> Array[GlobDirRef]
+pub fn Nametab::locate_extended_all_modtype(@lib.CAst[FullPath]) -> Array[@kernel.ModPath]
+pub fn Nametab::locate_extended_all_module(@lib.CAst[FullPath]) -> Array[@kernel.ModPath]
+pub fn Nametab::locate_extended_nowarn(@lib.CAst[FullPath]) -> ExtendedGlobalReference raise
+pub fn Nametab::locate_modtype(@lib.CAst[FullPath]) -> @kernel.ModPath raise
+pub fn Nametab::locate_module(@lib.CAst[FullPath]) -> @kernel.ModPath raise
+pub fn Nametab::locate_section(@lib.CAst[FullPath]) -> FullPath raise
+pub fn Nametab::locate_universe(@lib.CAst[FullPath]) -> @kernel.UGlobal raise
+pub fn Nametab::path_of_abbreviation(@kernel.KerName) -> FullPath raise NotFound
+pub fn Nametab::path_of_global(@kernel.GlobRef) -> FullPath raise NotFound
+pub fn Nametab::path_of_modtype(@kernel.ModPath) -> FullPath raise NotFound
+pub fn Nametab::path_of_module(@kernel.ModPath) -> FullPath raise NotFound
+pub fn Nametab::path_of_universe(@kernel.UGlobal) -> FullPath raise NotFound
+pub fn Nametab::pr_global_env(@sorted_set.SortedSet[String], @kernel.GlobRef) -> @lib.Pp raise NotFound
+pub fn Nametab::print_fully_qualified() -> Bool
+pub fn Nametab::push(user_warns? : @lib.UserWarnWithQf[ExtendedGlobalReference], Visibility, FullPath, @kernel.GlobRef) -> Unit raise
+pub fn Nametab::push_abbreviation(user_warns? : @lib.UserWarnWithQf[ExtendedGlobalReference], Visibility, FullPath, @kernel.KerName) -> Unit raise
+pub fn Nametab::push_dir(Visibility, FullPath, GlobDirRef) -> Unit raise
+pub fn Nametab::push_modtype(Visibility, FullPath, @kernel.ModPath) -> Unit raise
+pub fn Nametab::push_module(Visibility, FullPath, @kernel.ModPath) -> Unit raise
+pub fn Nametab::push_universe(Visibility, FullPath, @kernel.UGlobal) -> Unit raise
+pub fn Nametab::remove_abbreviation(FullPath, @kernel.KerName) -> Unit
+pub fn Nametab::set_cci_src_loc(ExtendedGlobalReference, @lib.Loc) -> Unit
+pub fn Nametab::set_print_fully_qualified(Bool) -> Unit
+pub fn Nametab::shortest_qualid_of_abbreviation(loc? : @lib.Loc, force_short? : Bool, @sorted_set.SortedSet[String], @kernel.KerName) -> @lib.CAst[FullPath] raise NotFound
+pub fn Nametab::shortest_qualid_of_dir(loc? : @lib.Loc, force_short? : Bool, GlobDirRef) -> @lib.CAst[FullPath] raise NotFound
+pub fn Nametab::shortest_qualid_of_global(loc? : @lib.Loc, force_short? : Bool, @sorted_set.SortedSet[String], @kernel.GlobRef) -> @lib.CAst[FullPath] raise NotFound
+pub fn Nametab::shortest_qualid_of_modtype(loc? : @lib.Loc, force_short? : Bool, @kernel.ModPath) -> @lib.CAst[FullPath] raise NotFound
+pub fn Nametab::shortest_qualid_of_module(loc? : @lib.Loc, force_short? : Bool, @kernel.ModPath) -> @lib.CAst[FullPath] raise NotFound
+pub fn[U] Nametab::shortest_qualid_of_universe(loc? : @lib.Loc, force_short? : Bool, @sorted_map.SortedMap[String, U], @kernel.UGlobal) -> @lib.CAst[FullPath] raise NotFound
+pub fn Nametab::warn_user_warn_xref(loc? : @lib.Loc, @lib.UserWarnWithQf[ExtendedGlobalReference], ExtendedGlobalReference) -> Unit raise
+
+pub(all) struct ObjectDeclaration[A, B, D] {
+  object_name : String
+  object_stage : Stage
+  cache_function : (B) -> Unit raise
+  load_function : (Int32, B) -> Unit raise
+  open_function : (OpenFilter, Int32, B) -> Unit raise
+  classify_function : (A) -> Substitutivity
+  subst_function : (@kernel.Substitution, A) -> A
+  discharge_function : (A) -> D? raise
+  rebuild_function : (D) -> A raise
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ObjectPrefix {
+  obj_path : FullPath
+  obj_mp : @kernel.ModPath
+}
+
+pub(all) enum ObjectView[Subs, Alg, Keep, Esc] {
+  ModuleObject(String, Subs)
+  ModuleTypeObject(String, Subs)
+  IncludeObject(Alg)
+  KeepObject(String, Keep)
+  EscapeObject(String, Esc)
+  ExportObject(ExportObj)
+  AtomicObject(@clib.Dyn)
+}
+
+pub struct Observable[V] {
+  // private fields
+}
+pub fn[V] Observable::activate(Self[V], String) -> Unit
+pub fn[V] Observable::all_active(Self[V]) -> Array[(String, V)]
+pub fn[V] Observable::deactivate(Self[V], String) -> Unit
+pub fn[V] Observable::is_active(Self[V], String) -> Bool
+pub fn[V] Observable::new(stage~ : Stage, is_local~ : Bool, name~ : String) -> Self[V]
+pub fn[V] Observable::register(Self[V], name~ : String, override_? : Bool, V) -> String
+
+#derive(Eq, @debug.Debug)
+pub enum OpenFilter {
+  Unfiltered
+  Filtered(StringPred)
+}
+
+pub struct OptionKind[A] {
+  tag : OptionKindTag
+  // private fields
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OptionKindTag {
+  BoolKind
+  IntKind
+  StringKind
+  StringOptKind
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OptionLocality {
+  OptDefault
+  OptLocal
+  OptExport
+  OptGlobal
+}
+
+pub(all) struct OptionSig[A] {
+  optstage : Stage
+  optdepr : @lib.Deprecation?
+  optkey : Array[String]
+  optread : () -> A
+  optwrite : (A) -> Unit raise
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct OptionState {
+  opt_depr : @lib.Deprecation?
+  opt_value : OptionValue
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OptionValue {
+  BoolValue(Bool)
+  IntValue(Int32?)
+  StringValue(String)
+  StringOptValue(String?)
+}
+
+pub(all) struct RefConvertArg[T] {
+  encode : (@kernel.Env, @lib.CAst[FullPath]) -> T raise
+  subst : (@kernel.Substitution, T) -> T
+  check_local : (Locality, T) -> Unit raise
+  discharge : (T) -> T
+  printer : (T) -> @lib.Pp
+  key : Array[String]
+  title : String
+  member_message : (T, Bool) -> @lib.Pp
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum Stage {
+  Synterp
+  Interp
+}
+pub fn Stage::equal(Self, Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub struct StringPred {
+  finite : Bool
+  set : @sorted_set.SortedSet[String]
+}
+pub fn StringPred::add(Self, String) -> Self
+pub fn StringPred::complement(Self) -> Self
+pub fn StringPred::empty() -> Self
+pub fn StringPred::equal(Self, Self) -> Bool
+pub fn StringPred::inter(Self, Self) -> Self
+pub fn StringPred::is_empty(Self) -> Bool
+pub fn StringPred::is_finite(Self) -> Bool
+pub fn StringPred::mem(Self, String) -> Bool
+pub fn StringPred::union(Self, Self) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Substitutivity {
+  Dispose
+  Substitute
+  Keep
+  Escape
+  Anticipate
+}
+
+pub enum Summary {
+}
+pub fn Summary::declare_ml_modules_summary(SummaryDeclaration[Array[String]]) -> Unit
+pub fn[A] Summary::declare_summary(String, make_marshallable? : (A) -> A, SummaryDeclaration[A]) -> Unit
+pub fn[A] Summary::declare_summary_tag(String, make_marshallable? : (A) -> A, SummaryDeclaration[A]) -> @clib.DynTag[A]
+pub fn Summary::dump() -> Array[(Int32, String)]
+pub fn[A] Summary::local_ref(stage? : Stage, name~ : String, A) -> @ref.Ref[A]
+pub fn Summary::nop() -> Unit
+pub fn[A] Summary::ref_(stage? : Stage, name~ : String, A) -> @ref.Ref[A]
+pub fn[A] Summary::ref_tag(stage? : Stage, name~ : String, A) -> (@ref.Ref[A], @clib.DynTag[A])
+
+pub(all) struct SummaryDeclaration[A] {
+  stage : Stage
+  freeze_function : () -> A
+  unfreeze_function : (A) -> Unit raise
+  init_function : () -> Unit raise
+}
+
+pub struct SynterpFrozen {
+  // private fields
+}
+pub fn SynterpFrozen::empty_frozen() -> Self
+pub fn SynterpFrozen::freeze_summaries() -> Self
+pub fn SynterpFrozen::init_summaries() -> Unit raise
+pub fn SynterpFrozen::make_marshallable(Self) -> Self
+pub fn[A] SynterpFrozen::project_from_summary(Self, @clib.DynTag[A]) -> A raise NotFound
+pub fn SynterpFrozen::unfreeze_summaries(Self, partial? : Bool) -> Unit raise
+
+pub struct Table[T] {
+  // private fields
+}
+pub fn[T : Compare] Table::active(Self[T], T) -> Bool
+pub fn[T] Table::set(Self[T], Locality, T, Bool) -> Unit raise
+pub fn[T] Table::v(Self[T]) -> @sorted_set.SortedSet[T]
+
+pub(all) struct TableArg[T] {
+  encode : (@kernel.Env, TableValue) -> T raise
+  subst : (@kernel.Substitution, T) -> T
+  check_local : (Locality, T) -> Unit raise
+  discharge : (T) -> T
+  printer : (T) -> @lib.Pp
+  key : Array[String]
+  title : String
+  member_message : (T, Bool) -> @lib.Pp
+}
+
+pub(all) struct TableOfA[A] {
+  add : (@kernel.Env, Locality, A) -> Unit raise
+  remove : (@kernel.Env, Locality, A) -> Unit raise
+  mem : (@kernel.Env, A) -> Unit raise
+  print : () -> Unit
+}
+
+pub(all) enum TableValue {
+  StringRefValue(String)
+  QualidRefValue(@lib.CAst[FullPath])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Visibility {
+  Until(Int32)
+  Exactly(Int32)
+}
+
+pub struct WarnedNametab[E, W] {
+  // private fields
+}
+pub fn[E : Eq, W] WarnedNametab::completion_candidates(Self[E, W], @lib.CAst[FullPath]) -> Array[E]
+pub fn[E : Compare] WarnedNametab::easy(is_var? : (E) -> String?, stage~ : Stage, summary_name~ : String, object_name~ : String, warning_name_base~ : String, debug_pr~ : (E) -> String) -> Self[E, @lib.UserWarnWithQf[E]]
+pub fn[E, W] WarnedNametab::exists(Self[E, W], FullPath) -> Bool raise
+pub fn[E : Compare, W] WarnedNametab::is_warned(Self[E, W], E) -> W?
+pub fn[E : Compare, W] WarnedNametab::locate(Self[E, W], nowarn? : Bool, @lib.CAst[FullPath]) -> E raise
+pub fn[E : Eq, W] WarnedNametab::locate_all(Self[E, W], @lib.CAst[FullPath]) -> Array[E]
+pub fn[E, W] WarnedNametab::locate_upto(Self[E, W], limit~ : Int32, @lib.CAst[FullPath]) -> Array[(@lib.CAst[FullPath], E)]
+pub fn[E, W] WarnedNametab::make_warned(ImperativeNametab[E], stage~ : Stage, summary_name~ : String, warn~ : (@lib.Loc?, E, W) -> Unit raise) -> Self[E, W]
+pub fn[E, W] WarnedNametab::nowarn_tab(Self[E, W]) -> ImperativeNametab[E]
+pub fn[E, W] WarnedNametab::of_path(Self[E, W], FullPath) -> E raise
+pub fn[E : Compare, W] WarnedNametab::pr(Self[E, W], E) -> @lib.Pp raise NotFound
+pub fn[E : Compare, W] WarnedNametab::push(Self[E, W], wdata? : W, Visibility, FullPath, E) -> Unit raise
+pub fn[E : Compare, W] WarnedNametab::remove(Self[E, W], FullPath, E) -> Unit
+pub fn[E : Compare, W] WarnedNametab::shortest_qualid(Self[E, W], loc? : @lib.Loc, force_short? : Bool, @sorted_set.SortedSet[String], E) -> @lib.CAst[FullPath] raise NotFound
+pub fn[E : Compare, W] WarnedNametab::shortest_qualid_gen(Self[E, W], loc? : @lib.Loc, force_short? : Bool, (String) -> Bool, E) -> @lib.CAst[FullPath] raise NotFound
+pub fn[E : Compare, W] WarnedNametab::to_path(Self[E, W], E) -> FullPath raise NotFound
+pub fn[E, W] WarnedNametab::warn(Self[E, W], loc? : @lib.Loc, E, W) -> Unit raise
+
+// Type aliases
+pub using @kernel {type KerName as Abbreviation}
+
+pub type CheckAndCast[A] = (A, OptionKindTag) -> OptionValue raise
+
+pub using @kernel {type KerName as CustomName}
+
+pub type ExtRefMap[V] = @sorted_map.SortedMap[ExtendedGlobalReference, V]
+
+pub type ExtRefSet = @sorted_set.SortedSet[ExtendedGlobalReference]
+
+pub type LibObject = ObjectView[(Array[@kernel.MBId], AlgebraicObjects), AlgebraicObjects, KeepObjects, EscapeObjects]
+
+pub using @lib {type UserWarn as LibraryInfo}
+
+pub type MlModules = Array[String]
+
+pub using @clib {type Dyn as Obj}
+
+pub type ObjectName = (FullPath, @kernel.KerName)
+
+pub type OptionName = Array[String]
+
+pub type Qualid = @lib.CAst[FullPath]
+
+pub type Spmap[V] = @sorted_map.SortedMap[FullPath, V]
+
+pub type SubstitutiveObjects = (Array[@kernel.MBId], AlgebraicObjects)
+
+// Traits

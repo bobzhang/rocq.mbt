@@ -331,6 +331,14 @@ pub fn[A] DAstThunk::get(Self[A]) -> A
 pub fn[A] DAstThunk::thunk(() -> A) -> Self[A]
 pub fn[A] DAstThunk::value(A) -> Self[A]
 
+pub struct DeprAndUserWarnings[A, Q] {
+  // private fields
+}
+pub fn[A] DeprAndUserWarnings::create(default? : WarnStatus, object_name~ : String, warning_name_base~ : String, (A) -> Pp) -> Self[A, Unit]
+pub fn[A, Q] DeprAndUserWarnings::create_qf(default? : WarnStatus, object_name~ : String, warning_name_base~ : String, pp_qf~ : (Q) -> Pp, (A) -> Pp) -> Self[A, Q]
+pub fn[A] DeprAndUserWarnings::warn(Self[A, Unit], loc? : Loc, A, UserWarn) -> Unit raise
+pub fn[A, Q] DeprAndUserWarnings::warn_qf(Self[A, Q], loc? : Loc, A, UserWarnWithQf[Q]) -> Unit raise
+
 #derive(Eq, @debug.Debug)
 pub(all) struct Deprecation {
   since : String?
@@ -517,6 +525,37 @@ pub(all) struct Transition[L] {
   lbl : L
   dst : Int32
 }
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UserWarn {
+  depr : Deprecation?
+  warn : Array[UserWarnMsg]
+}
+pub fn UserWarn::empty() -> Self
+pub fn UserWarn::is_empty(Self) -> Bool
+pub fn[A] UserWarn::with_empty_qf(Self) -> UserWarnWithQf[A]
+
+#derive(Compare, Eq, @debug.Debug)
+pub struct UserWarnMsg {
+  note : String
+  cats : String
+}
+pub fn UserWarnMsg::make(note~ : String, cats? : String) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UserWarnWithQf[A] {
+  depr_qf : DeprecationWithQf[A]?
+  warn_qf : Array[UserWarnMsg]
+}
+pub fn[A] UserWarnWithQf::drop_qf(Self[A]) -> UserWarn
+pub fn[A] UserWarnWithQf::is_empty_qf(Self[A]) -> Bool
+pub fn[A, B] UserWarnWithQf::map_qf(Self[A], (A) -> B) -> Self[B]
+
+pub struct UserWarning {
+  // private fields
+}
+pub fn UserWarning::create(default? : WarnStatus, warning_name_if_no_cats~ : String) -> Self
+pub fn UserWarning::warn(Self, loc? : Loc, UserWarnMsg) -> Unit raise
 
 pub enum Util {
 }
