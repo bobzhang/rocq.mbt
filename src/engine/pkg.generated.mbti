@@ -10,12 +10,15 @@ import {
   "moonbitlang/core/immut/sorted_map",
   "moonbitlang/core/immut/sorted_set",
   "moonbitlang/core/list",
+  "moonbitlang/core/ref",
 }
 
 // Values
 pub fn abstraction_abstract_last(@list.List[Abstraction]) -> @list.List[Abstraction]
 
 pub let abstraction_identity : @list.List[Abstraction]
+
+pub fn add_name(@kernel.Name, @list.List[@kernel.Name]) -> @list.List[@kernel.Name]
 
 pub fn add_prefix(String, String) -> String
 
@@ -25,23 +28,77 @@ pub fn add_suffix(String, String) -> String
 
 pub fn add_template_default_univs(@kernel.Env, @kernel.KerName) -> Unit raise
 
+pub fn add_unification_pb(tail? : Bool, (@kernel.ConvPb, @kernel.Env, @kernel.Constr, @kernel.Constr), EvarMap) -> EvarMap
+
+pub fn add_vname(@sorted_set.SortedSet[String], @kernel.Name) -> @sorted_set.SortedSet[String]
+
+pub fn adjust_app_array_size(@kernel.Constr, Array[@kernel.Constr], @kernel.Constr, Array[@kernel.Constr]) -> (@kernel.Constr, Array[@kernel.Constr], @kernel.Constr, Array[@kernel.Constr])
+
+pub fn adjust_app_list_size(@kernel.Constr, @list.List[@kernel.Constr], @kernel.Constr, @list.List[@kernel.Constr]) -> (@kernel.Constr, @list.List[@kernel.Constr], @kernel.Constr, @list.List[@kernel.Constr])
+
+pub fn advance(EvarMap, Int32) -> Int32?
+
 pub fn annot_r(@kernel.Name) -> @kernel.BinderAnnot
+
+pub fn annotate_case(@kernel.Env, EvarMap, @kernel.Constr) -> (@kernel.CaseInfo, @kernel.Instance, Array[@kernel.Constr], ((@kernel.RelContext, @kernel.Constr), @kernel.Relevance), @kernel.CaseInvert, @kernel.Constr, Array[(@kernel.RelContext, @kernel.Constr)])
 
 pub let anon_r : @kernel.BinderAnnot
 
 pub fn applist(@kernel.Constr, @list.List[@kernel.Constr]) -> @kernel.Constr
 
+pub fn[A] apply(name~ : String, poly~ : PolyFlags, @kernel.Env, BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error], Proofview) -> (A, Proofview, @kernel.Env, Bool, @list.List[TraceTree[InfoTag]]) raise
+
+pub fn assums_of_rel_context(@kernel.RelContext) -> @list.List[(@kernel.BinderAnnot, @kernel.Constr)]
+
 pub fn atompart_of_id(String) -> String
+
+pub fn base_sort_cmp(@kernel.ConvPb, @kernel.Sort, @kernel.Sort) -> Bool
+
+pub fn check_and_clear_in_constr(cache? : ClearCache, @kernel.Env, EvarMap, ClearDependencyErrorKind, @sorted_set.SortedSet[String], @kernel.Constr) -> EvarMap raise ClearDependencyError
+
+pub fn clear_hyps2_in_evi(@kernel.Env, EvarMap, @kernel.NamedContextVal, @kernel.Constr, @kernel.Constr, @sorted_set.SortedSet[String]) -> (EvarMap, @kernel.NamedContextVal, @kernel.Constr, @kernel.Constr) raise ClearDependencyError
+
+pub fn clear_hyps_in_evi(@kernel.Env, EvarMap, @kernel.NamedContextVal, @kernel.Constr, @sorted_set.SortedSet[String]) -> (EvarMap, @kernel.NamedContextVal, @kernel.Constr) raise ClearDependencyError
+
+pub fn clear_named_body(String, @kernel.Env) -> @kernel.Env
+
+pub fn collect_metas(EvarMap, @kernel.Constr) -> Array[Int32]
+
+pub fn collect_vars(EvarMap, @kernel.Constr) -> @sorted_set.SortedSet[String]
+
+pub fn compact(@list.List[(@kernel.NamedContextVal, @kernel.Constr, @kernel.Constr)], Proofview) -> (@list.List[(@kernel.NamedContextVal, @kernel.Constr, @kernel.Constr)], Proofview)
 
 pub fn compare_constr(EvarMap, (@kernel.Constr, @kernel.Constr) -> Bool, @kernel.Constr, @kernel.Constr) -> Bool
 
+pub fn compare_constr_univ(@kernel.Env, EvarMap, (@kernel.ConvPb, @kernel.Constr, @kernel.Constr) -> Bool, @kernel.ConvPb, @kernel.Constr, @kernel.Constr) -> Bool
+
+pub fn compare_constructor_instances(EvarMap, @kernel.Instance, @kernel.Instance) -> Result[EvarMap, @kernel.UniverseInconsistency] raise
+
 pub fn compare_cumulative_instances(@kernel.ConvPb, Array[@kernel.Variance], @kernel.Instance, @kernel.Instance, UnivProblemSet) -> UnivProblemSet
 
+pub fn[A] compute_displayed_let_name_in(Generator[A], @kernel.Env, EvarMap, RenamingFlags, A, @kernel.Name) -> (@kernel.Name, A)
+
+pub fn[A] compute_displayed_name_in(Generator[A], @kernel.Env, EvarMap, RenamingFlags, A, @kernel.Name, @kernel.Constr) -> (@kernel.Name, A)
+
+pub fn[A] compute_displayed_name_in_gen(Generator[A], (EvarMap, Int32, @kernel.Constr) -> Bool, @kernel.Env, EvarMap, A, @kernel.Name, @kernel.Constr) -> (@kernel.Name, A)
+
 pub fn constant_value_in(@kernel.Env, EvarMap, (@kernel.KerName, @kernel.Instance)) -> @kernel.Constr raise
+
+pub fn constr_cmp(@kernel.Env, EvarMap, @kernel.ConvPb, @kernel.Constr, @kernel.Constr) -> Bool
 
 pub fn constr_of_monomorphic_global(@kernel.Env, @kernel.GlobRef) -> @kernel.Constr raise @lib.UserError
 
 pub fn contract_case_e(@kernel.Env, EvarMap, @kernel.ExpandedCase) -> @kernel.Constr
+
+pub fn count_occurrences(EvarMap, @kernel.Constr, @kernel.Constr) -> Int32
+
+pub fn create_clos_infos(@kernel.Env, EvarMap, @kernel.Reds) -> @kernel.ClosInfos
+
+pub fn create_undefined_evars_cache() -> UndefinedEvarsCache
+
+pub fn csubst_subst(EvarMap, CSubst, @kernel.Constr) -> @kernel.Constr
+
+pub fn cycle(Int32) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
 
 pub fn decompose_app_e(EvarMap, @kernel.Constr) -> (@kernel.Constr, Array[@kernel.Constr])
 
@@ -67,9 +124,33 @@ pub fn decompose_prod_n(EvarMap, Int32, @kernel.Constr) -> (@list.List[(@kernel.
 
 pub fn decompose_prod_n_decls_e(EvarMap, Int32, @kernel.Constr) -> (@kernel.RelContext, @kernel.Constr)
 
+pub let default_dependent_ident : String
+
+pub fn default_ext_instance(ExtNamedContext) -> @clib.SList[@kernel.Constr]
+
+pub let default_non_dependent_ident : String
+
+pub let default_prop_ident : String
+
 pub let default_question_mark : QuestionMark
 
+pub let default_small_ident : String
+
+pub let default_type_ident : String
+
 pub let default_univ_decl : UniverseDecl
+
+pub fn dependency_closure(@kernel.Env, EvarMap, @list.List[@kernel.NamedDecl], @sorted_set.SortedSet[String]) -> Array[String]
+
+pub fn dependent(EvarMap, @kernel.Constr, @kernel.Constr) -> Bool
+
+pub fn dependent_in_decl(EvarMap, @kernel.Constr, @kernel.NamedDecl) -> Bool
+
+pub fn dependent_init(Telescope) -> (@list.List[(@kernel.NamedContextVal, @kernel.Constr, @kernel.Constr)], Proofview)
+
+pub fn dependent_no_evar(EvarMap, @kernel.Constr, @kernel.Constr) -> Bool
+
+pub fn depends_on(EvarMap, Int32, Int32) -> Bool
 
 pub fn dest_app(EvarMap, @kernel.Constr) -> (@kernel.Constr, Array[@kernel.Constr]) raise DestKO
 
@@ -109,9 +190,21 @@ pub fn dest_sort(EvarMap, @kernel.Constr) -> @kernel.Sort raise DestKO
 
 pub fn dest_var(EvarMap, @kernel.Constr) -> String raise DestKO
 
+pub fn do_print_results_at_close() -> Unit
+
+pub fn[A, B] do_profile_gen((A) -> @lib.Pp?, A, count_call? : Bool, BackState[B, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[B, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn drop_extra_implicit_args(EvarMap, @kernel.Constr) -> @kernel.Constr
+
+pub fn drop_state((Int32, Store)) -> Int32
+
 pub let empty_binders : UniverseBinders
 
+pub let empty_csubst : CSubst
+
 pub let empty_extra : MinimExtra
+
+pub let empty_names_context : @list.List[@kernel.Name]
 
 pub let empty_rev_binders : RevBinders
 
@@ -125,13 +218,23 @@ pub fn enforce_eq_qualities(Array[@kernel.Quality], Array[@kernel.Quality], Univ
 
 pub fn entry_subst((UniversesEntry, UniverseBinders)) -> @sorted_map.SortedMap[@kernel.Level, @kernel.Level]
 
+pub fn env_rel_context_chop(Int32, @kernel.Env) -> (@kernel.Env, @kernel.RelContext)
+
+pub fn eq_constr(@kernel.Env, EvarMap, @kernel.Constr, @kernel.Constr) -> Bool
+
 pub fn eq_constr_e(EvarMap, @kernel.Constr, @kernel.Constr) -> Bool
 
 pub fn eq_constr_nounivs(EvarMap, @kernel.Constr, @kernel.Constr) -> Bool
 
 pub fn eq_constr_universes(@kernel.Env, EvarMap, nargs? : Int32, @kernel.Constr, @kernel.Constr) -> UnivProblemSet?
 
+pub fn eq_constr_univs_test(evd~ : EvarMap, extended_evd~ : EvarMap, @kernel.Constr, @kernel.Constr) -> Bool
+
 pub fn eq_existential_e(EvarMap, (@kernel.Constr, @kernel.Constr) -> Bool, (Int32, @clib.SList[@kernel.Constr]), (Int32, @clib.SList[@kernel.Constr])) -> Bool
+
+pub fn eta_expand_instantiation(evars? : @kernel.EvarHandler, @kernel.Env, Array[@kernel.Constr], @kernel.RelContext) -> Array[@kernel.Constr]
+
+pub fn eta_reduce_head(EvarMap, @kernel.Constr) -> @kernel.Constr
 
 pub fn evar_abstract_arguments(EvarInfo) -> @list.List[Abstraction]
 
@@ -165,11 +268,17 @@ pub fn evar_relevance(EvarInfo) -> @kernel.Relevance
 
 pub fn evar_source(EvarInfo) -> (@lib.Loc?, EvarKind)
 
+pub fn evar_string(@kernel.Env, EvarMap, Int32) -> String
+
+pub fn evar_suggested_name(@kernel.Env, EvarMap, Int32) -> String
+
 pub fn evars_of_filtered_evar_info(EvarMap, EvarInfo) -> @sorted_set.SortedSet[Int32]
 
 pub fn evars_of_named_context(EvarMap, @list.List[@kernel.NamedDecl]) -> @sorted_set.SortedSet[Int32]
 
 pub fn evars_of_term(EvarMap, @kernel.Constr) -> @sorted_set.SortedSet[Int32]
+
+pub fn evarutil_compare_cumulative_instances(@kernel.ConvPb, Array[@kernel.Variance], @kernel.Instance, @kernel.Instance, EvarMap) -> Result[EvarMap, @kernel.UniverseInconsistency] raise
 
 pub let evd_empty : EvarMap
 
@@ -195,13 +304,45 @@ pub fn[A, E : Error] expand_iter_with_binders(EvarMap, (A) -> A, (A, ExpandHandl
 
 pub fn expand_kind(EvarMap, ExpandHandle, @kernel.Constr) -> (ExpandHandle, @kernel.Constr)
 
+pub fn ext_csubst(ExtNamedContext) -> CSubst
+
+pub fn ext_named_context_of_env(@kernel.Env, EvarMap) -> ExtNamedContext
+
+pub fn ext_named_context_val(ExtNamedContext) -> @kernel.NamedContextVal
+
+pub fn ext_rev_subst(ExtNamedContext, String) -> @kernel.Constr
+
+pub fn feedback_results(TreeNode) -> Unit
+
 pub let filter_identity : Filter
 
+pub fn filter_shelf((Int32) -> Bool, Proofview) -> Proofview
+
+pub fn filtered_undefined_evars_of_evar_info(cache? : UndefinedEvarsCache, EvarMap, EvarInfo) -> @sorted_set.SortedSet[Int32]
+
+pub fn[A] finalize(abort_on_undefined_evars? : Bool, poly? : PolyFlags, EvarMap, ((@kernel.Constr) -> @kernel.Constr) -> A) -> (EvarMap, A) raise
+
+pub fn finish_timing(prefix~ : String, String?) -> Unit
+
+pub fn finished(Proofview) -> Bool
+
+pub fn focus(Int32, Int32, Proofview) -> (Proofview, (@list.List[(Int32, Store)], @list.List[(Int32, Store)])) raise IndexOutOfRange
+
+pub fn focus_context(EvarMap, (@list.List[(Int32, Store)], @list.List[(Int32, Store)])) -> (@list.List[Int32], @list.List[Int32])
+
+pub fn[A, B] fold_constr_with_full_binders(@kernel.Env, EvarMap, (@kernel.RelDecl, A) -> A, (A, B, @kernel.Constr) -> B, A, B, @kernel.Constr) -> B
+
 pub fn[A] fold_e(EvarMap, (A, @kernel.Constr) -> A, A, @kernel.Constr) -> A
+
+pub fn[A, B] fold_map_constr_with_full_binders(@kernel.Env, EvarMap, (@kernel.RelDecl, A) -> A, (A, B, @kernel.Constr) -> (B, @kernel.Constr), A, B, @kernel.Constr) -> (B, @kernel.Constr)
+
+pub fn[A] fold_named_context_both_sides((A, @kernel.NamedDecl, @list.List[@kernel.NamedDecl]) -> A, @list.List[@kernel.NamedDecl], init~ : A) -> A
 
 pub fn[A, B] fold_with_binders_e(EvarMap, (A) -> A, (A, B, @kernel.Constr) -> B, A, B, @kernel.Constr) -> B
 
 pub fn forget_subscript(String) -> String
+
+pub fn free_rels(EvarMap, @kernel.Constr) -> @sorted_set.SortedSet[Int32]
 
 pub fn fresh_array_instance(Supply, @kernel.Env) -> (Supply, (@kernel.Instance, SortContextSet))
 
@@ -225,27 +366,75 @@ pub fn fresh_sort_context_instance(Supply, SortContextSet) -> (Supply, (@kernel.
 
 pub fn fresh_sort_in_quality(Supply, QualityOrSet) -> (Supply, (@kernel.Sort, SortContextSet))
 
+pub fn generalize_evar_over_rels(EvarMap, (Int32, @clib.SList[@kernel.Constr])) -> (@kernel.Constr, @list.List[@kernel.Constr])
+
 pub fn generate_goal_names() -> Bool
 
 pub fn get_abstract(@kernel.Env, EvarMap, @kernel.GlobRef) -> @kernel.AbstractContext raise
+
+pub fn get_local_profiling_results() -> TreeNode
+
+pub fn get_mangle_names() -> Bool
+
+pub fn get_mangle_names_light() -> Bool
+
+pub fn get_profiling() -> Bool
 
 pub fn get_senv_side_effects(SideEffects) -> @kernel.SafeEnvironment raise
 
 pub fn get_set_minimization() -> Bool
 
+pub fn get_state((Int32, Store)) -> Store
+
 pub fn get_subscript(String) -> (String, Subscript)
+
+pub fn give_up() -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn global_app_of_constr(@kernel.Env, EvarMap, @kernel.Constr) -> ((@kernel.GlobRef, @kernel.Instance), @kernel.Constr?) raise @library.NotFound
+
+pub fn global_vars_set(@kernel.Env, EvarMap, @kernel.Constr) -> @sorted_set.SortedSet[String]
+
+pub fn global_vars_set_of_decl(@kernel.Env, EvarMap, @kernel.NamedDecl) -> @sorted_set.SortedSet[String]
 
 pub fn globalize_context_set(subst? : @sorted_map.SortedMap[@kernel.Level, @kernel.Level], @kernel.ContextSet) -> (@kernel.ContextSet, @sorted_map.SortedMap[@kernel.Level, @kernel.Level])
 
 pub fn globalize_section_context(subst? : @sorted_map.SortedMap[@kernel.Level, @kernel.Level], @kernel.UContext) -> (@kernel.UContext, @sorted_map.SortedMap[@kernel.Level, @kernel.Level])
 
+pub fn goal_with_state(Int32, Store) -> (Int32, Store)
+
+pub fn guard_no_unifiable() -> BackState[@list.List[@kernel.Name]?, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
 pub fn has_subscript(String) -> Bool
+
+pub fn has_undefined_evars(EvarMap, @kernel.Constr) -> Bool
+
+pub fn has_undefined_evars_or_metas(EvarMap, @kernel.Constr) -> Bool
+
+pub fn hdchar(@kernel.Env, EvarMap, @kernel.Constr) -> String
+
+pub fn id_of_name_using_hdchar(@kernel.Env, EvarMap, @kernel.Constr, @kernel.Name) -> String
 
 pub fn identity_subst_val(@kernel.NamedContextVal) -> @clib.SList[@kernel.Constr]
 
+pub fn ids_of_context(@kernel.Env) -> @list.List[String]
+
+pub fn ids_of_named_context(@list.List[@kernel.NamedDecl]) -> @list.List[String]
+
+pub fn ids_of_rel_context(@kernel.RelContext) -> @list.List[String]
+
 pub fn increment_subscript(String) -> String
 
+pub fn initial_goals(@list.List[(@kernel.NamedContextVal, @kernel.Constr, @kernel.Constr)]) -> @list.List[(@kernel.NamedContextVal, @kernel.Constr, @kernel.Constr)]
+
 pub fn instantiate_evar_array(EvarMap, EvarInfo, @kernel.Constr, @clib.SList[@kernel.Constr]) -> @kernel.Constr
+
+pub fn intro_pattern_naming_eq(IntroPatternNamingExpr, IntroPatternNamingExpr) -> Bool
+
+pub fn is_Prop(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_Set(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_Type(EvarMap, @kernel.Constr) -> Bool
 
 pub fn is_app(EvarMap, @kernel.Constr) -> Bool
 
@@ -261,9 +450,17 @@ pub fn is_const(EvarMap, @kernel.Constr) -> Bool
 
 pub fn is_construct(EvarMap, @kernel.Constr) -> Bool
 
+pub fn is_constructor(String) -> Bool
+
 pub fn is_evar(EvarMap, @kernel.Constr) -> Bool
 
 pub fn is_fix(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_global(String) -> Bool
+
+pub fn is_ground_env(EvarMap, @kernel.Env) -> Bool
+
+pub fn is_ground_term(EvarMap, @kernel.Constr) -> Bool
 
 pub fn is_ind(EvarMap, @kernel.Constr) -> Bool
 
@@ -274,6 +471,8 @@ pub fn is_letin(EvarMap, @kernel.Constr) -> Bool
 pub fn is_lib_ref(@kernel.Env, EvarMap, String, @kernel.Constr) -> Bool
 
 pub fn is_meta(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_meta_of(EvarMap, Int32, @kernel.Constr) -> Bool
 
 pub fn is_prod(EvarMap, @kernel.Constr) -> Bool
 
@@ -287,7 +486,17 @@ pub fn is_rel(EvarMap, @kernel.Constr) -> Bool
 
 pub fn is_rel_n(EvarMap, Int32, @kernel.Constr) -> Bool
 
+pub fn is_section_variable(@kernel.Env, String) -> Bool
+
+pub fn is_section_variable_env(check? : Bool, @kernel.Env, String) -> Bool
+
+pub fn is_section_variable_sign(check? : Bool, @kernel.NamedContextVal, String) -> Bool
+
 pub fn is_sort_e(EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_template_polymorphic_ind(@kernel.Env, EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_template_polymorphic_ref(@kernel.Env, EvarMap, @kernel.Constr) -> Bool
 
 pub fn is_type(EvarMap, @kernel.Constr) -> Bool
 
@@ -299,6 +508,10 @@ pub fn it_mk_lambda(@kernel.Constr, @list.List[(@kernel.BinderAnnot, @kernel.Con
 
 pub fn it_mk_lambda_or_letin_e(@kernel.Constr, @kernel.RelContext) -> @kernel.Constr
 
+pub fn it_mk_lambda_or_letin_from_no_letin(@kernel.Constr, @kernel.RelContext) -> @kernel.Constr
+
+pub fn it_mk_lambda_or_letin_name(@kernel.Env, EvarMap, @kernel.Constr, @kernel.RelContext) -> @kernel.Constr
+
 pub fn it_mk_lambda_wo_letin(@kernel.Constr, @kernel.RelContext) -> @kernel.Constr
 
 pub fn it_mk_named_lambda_or_letin(EvarMap, @kernel.Constr, @list.List[@kernel.NamedDecl]) -> @kernel.Constr
@@ -307,9 +520,13 @@ pub fn it_mk_named_prod_or_letin(EvarMap, @kernel.Constr, @list.List[@kernel.Nam
 
 pub fn it_mk_named_prod_wo_letin(EvarMap, @kernel.Constr, @list.List[@kernel.NamedDecl]) -> @kernel.Constr
 
+pub fn it_mk_named_prod_wo_letin_constr(@kernel.Constr, @list.List[@kernel.NamedDecl]) -> @kernel.Constr
+
 pub fn it_mk_prod(@kernel.Constr, @list.List[(@kernel.BinderAnnot, @kernel.Constr)]) -> @kernel.Constr
 
 pub fn it_mk_prod_or_letin_e(@kernel.Constr, @kernel.RelContext) -> @kernel.Constr
+
+pub fn it_mk_prod_or_letin_name(@kernel.Env, EvarMap, @kernel.Constr, @kernel.RelContext) -> @kernel.Constr
 
 pub fn it_mk_prod_wo_letin(@kernel.Constr, @kernel.RelContext) -> @kernel.Constr
 
@@ -317,25 +534,87 @@ pub fn iter_e(EvarMap, (@kernel.Constr) -> Unit, @kernel.Constr) -> Unit
 
 pub fn[A] iter_with_binders_e(EvarMap, (A) -> A, (A, @kernel.Constr) -> Unit, A, @kernel.Constr) -> Unit
 
+pub fn j_nf_evar(EvarMap, @kernel.Judgment) -> @kernel.Judgment
+
+pub fn jl_nf_evar(EvarMap, @list.List[@kernel.Judgment]) -> @list.List[@kernel.Judgment]
+
+pub fn judge_of_new_Type(EvarMap) -> (EvarMap, @kernel.Judgment) raise
+
+pub fn jv_nf_evar(EvarMap, Array[@kernel.Judgment]) -> Array[@kernel.Judgment]
+
 pub fn kind(EvarMap, @kernel.Constr) -> @kernel.Constr
+
+pub fn kind_of_term_upto(EvarMap, @kernel.Constr) -> @kernel.Constr
 
 pub fn kind_of_type(EvarMap, @kernel.Constr) -> KindOfType
 
 pub fn kind_upto(EvarMap, @kernel.Constr) -> @kernel.Constr
 
+pub fn lambda_create(@kernel.Env, EvarMap, (@kernel.Relevance, @kernel.Constr, @kernel.Constr)) -> @kernel.Constr
+
+pub fn lambda_name(@kernel.Env, EvarMap, (@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr)) -> @kernel.Constr
+
+pub fn last_arg(EvarMap, @kernel.Constr) -> @kernel.Constr
+
 pub fn leq_constr_universes(@kernel.Env, EvarMap, nargs? : Int32, @kernel.Constr, @kernel.Constr) -> UnivProblemSet?
 
 pub fn level_subst_of((@kernel.Level) -> @kernel.Universe?) -> (@kernel.Level) -> @kernel.Level
 
+pub fn local_occur_var(EvarMap, String, @kernel.Constr) -> Bool
+
+pub fn local_occur_var_in_decl(EvarMap, String, @kernel.NamedDecl) -> Bool
+
+pub fn[R, W, S, U] logical_current() -> BackState[R, LogicalState[R, W, S, U], LogicalState[R, W, S, U], Error]
+
+pub fn[R, W, S, U] logical_get() -> BackState[S, LogicalState[R, W, S, U], LogicalState[R, W, S, U], Error]
+
+pub fn[A, R, W, S, U] logical_local(R, BackState[A, LogicalState[R, W, S, U], LogicalState[R, W, S, U], Error]) -> BackState[A, LogicalState[R, W, S, U], LogicalState[R, W, S, U], Error]
+
+pub fn[R, W, S, U] logical_modify((S) -> S raise) -> BackState[Unit, LogicalState[R, W, S, U], LogicalState[R, W, S, U], Error]
+
+pub fn[R, W, S, U] logical_put(LogicalParam[W, U], W) -> BackState[Unit, LogicalState[R, W, S, U], LogicalState[R, W, S, U], Error]
+
+pub fn[A, R, W, S, U] logical_run(LogicalParam[W, U], BackState[A, LogicalState[R, W, S, U], LogicalState[R, W, S, U], Error], R, S) -> ListView[(A, S, W, U), Error] raise
+
+pub fn[R, W, S, U] logical_set(S) -> BackState[Unit, LogicalState[R, W, S, U], LogicalState[R, W, S, U], Error]
+
+pub fn[A, R, W, S, U] logical_unsafe_make(BackState[A, LogicalState[R, W, S, U], LogicalState[R, W, S, U], Error]) -> BackState[A, LogicalState[R, W, S, U], LogicalState[R, W, S, U], Error]
+
+pub fn[A, R, W, S, U] logical_unsafe_repr(BackState[A, LogicalState[R, W, S, U], LogicalState[R, W, S, U], Error]) -> BackState[A, LogicalState[R, W, S, U], LogicalState[R, W, S, U], Error]
+
+pub fn[R, W, S, U] logical_update((U) -> U raise) -> BackState[Unit, LogicalState[R, W, S, U], LogicalState[R, W, S, U], Error]
+
 pub fn lookup_constant(@kernel.Env, EvarMap, @kernel.KerName) -> @kernel.ConstantBody raise
+
+pub fn lookup_name_of_rel(Int32, @list.List[@kernel.Name]) -> @kernel.Name raise @library.NotFound
 
 pub fn lookup_named(String, @kernel.Env) -> @kernel.NamedDecl?
 
-pub fn lookup_rel(Int32, @kernel.Env) -> @kernel.RelDecl
+pub fn lookup_rel(Int32, @kernel.Env) -> @kernel.RelDecl?
+
+pub fn lookup_rel_id(String, @kernel.RelContext) -> (Int32, @kernel.Constr?, @kernel.Constr) raise @library.NotFound
+
+pub fn lookup_rel_of_name(String, @list.List[@kernel.Name]) -> Int32 raise @library.NotFound
+
+pub fn lowercase_first_char(String) -> String
+
+pub fn make_all_name_different(@kernel.Env, EvarMap) -> @kernel.Env
+
+pub fn make_all_rel_context_name_different(@kernel.Env, EvarMap, @kernel.RelContext) -> (@kernel.Env, @kernel.RelContext)
+
+pub fn make_clear_cache() -> ClearCache
 
 pub fn make_ident(String, Int32?) -> String
 
+pub fn mangle_id(String) -> String
+
+pub fn mangle_names_prefix() -> String
+
 pub fn map_branches((@kernel.Constr) -> @kernel.Constr, Array[@kernel.CaseBranch]) -> Array[@kernel.CaseBranch]
+
+pub fn[A] map_constr_with_binders_left_to_right(@kernel.Env, EvarMap, (@kernel.RelDecl, A) -> A, (A, @kernel.Constr) -> @kernel.Constr, A, @kernel.Constr) -> @kernel.Constr
+
+pub fn[A] map_constr_with_full_binders(@kernel.Env, EvarMap, (@kernel.RelDecl, A) -> A, (A, @kernel.Constr) -> @kernel.Constr, A, @kernel.Constr) -> @kernel.Constr
 
 pub fn map_e(EvarMap, (@kernel.Constr) -> @kernel.Constr, @kernel.Constr) -> @kernel.Constr
 
@@ -345,13 +624,23 @@ pub fn map_evar_info((@kernel.Constr) -> @kernel.Constr, EvarInfo) -> EvarInfo
 
 pub fn map_existential(EvarMap, (@kernel.Constr) -> @kernel.Constr, (Int32, @clib.SList[@kernel.Constr])) -> (Int32, @clib.SList[@kernel.Constr])
 
+pub fn map_goal_with_state((Int32) -> Int32, (Int32, Store)) -> (Int32, Store)
+
+pub fn map_rel_context_in_env((@kernel.Env, @kernel.Constr) -> @kernel.Constr, @kernel.Env, @kernel.RelContext) -> @kernel.RelContext
+
 pub fn map_return_predicate((@kernel.Constr) -> @kernel.Constr, @kernel.CaseReturn) -> @kernel.CaseReturn
 
 pub fn[A] map_universes_opt_subst_with_binders((A) -> A, (A, @kernel.Constr) -> @kernel.Constr, (@kernel.Relevance) -> @kernel.Relevance, (@kernel.QVar) -> @kernel.Quality, (@kernel.Level) -> @kernel.Universe?, A, @kernel.Constr) -> @kernel.Constr
 
 pub fn[A] map_with_binders_e(EvarMap, (A) -> A, (A, @kernel.Constr) -> @kernel.Constr, A, @kernel.Constr) -> @kernel.Constr
 
+pub fn mark_as_unsafe() -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
 pub fn match_named_context_val(@kernel.NamedContextVal) -> (@kernel.VarStatus, @kernel.NamedDecl, @kernel.NamedContextVal)?
+
+pub fn mem_named_context_val(String, @kernel.NamedContextVal) -> Bool
+
+pub let meta_counter_summary_tag : @clib.DynTag[Int32]
 
 pub fn mk_app_e(@kernel.Constr, Array[@kernel.Constr]) -> @kernel.Constr
 
@@ -379,7 +668,11 @@ pub fn mk_ind_u(@kernel.Inductive, @kernel.Instance) -> @kernel.Constr
 
 pub fn mk_lambda(@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr) -> @kernel.Constr
 
+pub fn mk_lambda_name(@kernel.Env, EvarMap, (@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr)) -> @kernel.Constr
+
 pub fn mk_lambda_or_letin(@kernel.RelDecl, @kernel.Constr) -> @kernel.Constr
+
+pub fn mk_lambda_or_letin_name(@kernel.Env, EvarMap, @kernel.Constr, @kernel.RelDecl) -> @kernel.Constr
 
 pub fn mk_lambda_wo_letin(@kernel.RelDecl, @kernel.Constr) -> @kernel.Constr
 
@@ -403,7 +696,11 @@ pub fn mk_named_prod_wo_letin(EvarMap, @kernel.NamedDecl, @kernel.Constr) -> @ke
 
 pub fn mk_prod(@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr) -> @kernel.Constr
 
+pub fn mk_prod_name(@kernel.Env, EvarMap, (@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr)) -> @kernel.Constr
+
 pub fn mk_prod_or_letin(@kernel.RelDecl, @kernel.Constr) -> @kernel.Constr
+
+pub fn mk_prod_or_letin_name(@kernel.Env, EvarMap, @kernel.Constr, @kernel.RelDecl) -> @kernel.Constr
 
 pub fn mk_prod_wo_letin(@kernel.RelDecl, @kernel.Constr) -> @kernel.Constr
 
@@ -427,7 +724,11 @@ pub fn mk_var(String) -> @kernel.Constr
 
 pub fn monomorphic_entry(@kernel.ContextSet, UniverseBinders) -> (UniversesEntry, UniverseBinders)
 
+pub fn name_assumption(@kernel.Env, EvarMap, @kernel.RelDecl) -> @kernel.RelDecl
+
 pub fn name_cons(@kernel.Name, @list.List[String]) -> @list.List[String]
+
+pub fn name_context(@kernel.Env, EvarMap, @kernel.RelContext) -> @kernel.RelContext
 
 pub fn[A] name_fold_left((A, String) -> A raise?, A, @kernel.Name) -> A raise?
 
@@ -453,13 +754,87 @@ pub fn name_to_option(@kernel.Name) -> String?
 
 pub fn named_context(@kernel.Env) -> @list.List[@kernel.NamedDecl]
 
+pub fn named_hd(@kernel.Env, EvarMap, @kernel.Constr, @kernel.Name) -> @kernel.Name
+
+pub fn names_of_rel_context(@kernel.Env) -> @list.List[@kernel.Name]
+
+pub fn nb_lam(EvarMap, @kernel.Constr) -> Int32
+
+pub fn nb_prod(EvarMap, @kernel.Constr) -> Int32
+
+pub fn nb_prod_modulo_zeta(EvarMap, @kernel.Constr) -> Int32
+
+pub fn new_Type(rigid? : Rigid, EvarMap) -> (EvarMap, @kernel.Constr) raise
+
+pub fn new_evar(src? : (@lib.Loc?, EvarKind), filter? : Filter, relevance? : @kernel.Relevance, abstract_arguments? : @list.List[Abstraction], candidates? : Array[@kernel.Constr], naming? : IntroPatternNamingExpr, parent? : Int32, typeclass_candidate? : Bool, rrpat? : Bool, @kernel.Env, EvarMap, @kernel.Constr) -> (EvarMap, @kernel.Constr)
+
+pub fn new_meta() -> Int32
+
+pub fn new_pure_evar(src? : (@lib.Loc?, EvarKind), filter? : Filter, relevance~ : @kernel.Relevance, abstract_arguments? : @list.List[Abstraction], candidates? : Array[@kernel.Constr], name? : (String, Bool), parent? : Int32, typeclass_candidate? : Bool, rrpat? : Bool, @kernel.NamedContextVal, EvarMap, @kernel.Constr) -> (EvarMap, Int32)
+
+pub fn new_type_evar(src? : (@lib.Loc?, EvarKind), filter? : Filter, naming? : IntroPatternNamingExpr, @kernel.Env, EvarMap, Rigid) -> (EvarMap, (@kernel.Constr, @kernel.Sort)) raise
+
 pub fn new_univ_global() -> @kernel.UGlobal
+
+pub fn next_evar_name(IntroPatternNamingExpr) -> (String, Bool)?
+
+pub fn next_global_ident_away(@kernel.SafeEnvironment, String, @sorted_set.SortedSet[String]) -> String
+
+pub fn next_ident_away(String, @sorted_set.SortedSet[String]) -> String
+
+pub fn next_ident_away_from(String, (String) -> Bool) -> String
+
+pub fn next_ident_away_in_goal(@kernel.Env, String, @sorted_set.SortedSet[String]) -> String
+
+pub fn next_name_away(@kernel.Name, @sorted_set.SortedSet[String]) -> String
+
+pub fn next_name_away_with_default(String, @kernel.Name, @sorted_set.SortedSet[String]) -> String
+
+pub fn next_name_away_with_default_using_types(@kernel.Env, EvarMap, String, @kernel.Name, @sorted_set.SortedSet[String], @kernel.Constr) -> String
+
+pub fn nf_env_evar(EvarMap, @kernel.Env) -> @kernel.Env
 
 pub fn nf_evar(EvarMap, @kernel.Constr) -> @kernel.Constr
 
+pub fn nf_evar_info(EvarMap, EvarInfo) -> EvarInfo
+
+pub fn nf_evar_map(EvarMap) -> EvarMap
+
+pub fn nf_evar_map_undefined(EvarMap) -> EvarMap
+
 pub fn nf_evars_and_universes_opt_subst(((Int32, @clib.SList[@kernel.Constr])) -> @kernel.Constr?, (@kernel.Relevance) -> @kernel.Relevance, (@kernel.QVar) -> @kernel.Quality, (@kernel.Level) -> @kernel.Universe?, @kernel.Constr) -> @kernel.Constr
 
+pub fn nf_evars_universes(EvarMap, @kernel.Constr) -> @kernel.Constr
+
+pub fn nf_rel_context_evar(EvarMap, @kernel.RelContext) -> @kernel.RelContext
+
+pub fn nf_relevance(EvarMap, @kernel.Relevance) -> @kernel.Relevance
+
 pub fn normalize_context_set(@kernel.UGraph, @kernel.ContextSet, UnivFlex, MinimExtra) -> (UnivFlex, @kernel.ContextSet) raise
+
+pub fn numgoals() -> BackState[Int32, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn occur_evar(EvarMap, Int32, @kernel.Constr) -> Bool
+
+pub fn occur_evar_upto(EvarMap, Int32, @kernel.Constr) -> Bool
+
+pub fn occur_existential(EvarMap, @kernel.Constr) -> Bool
+
+pub fn occur_meta(EvarMap, @kernel.Constr) -> Bool
+
+pub fn occur_meta_or_existential(EvarMap, @kernel.Constr) -> Bool
+
+pub fn occur_metavariable(EvarMap, Int32, @kernel.Constr) -> Bool
+
+pub fn occur_var(@kernel.Env, EvarMap, String, @kernel.Constr) -> Bool
+
+pub fn occur_var_in_decl(@kernel.Env, EvarMap, String, @kernel.NamedDecl) -> Bool
+
+pub fn occur_var_indirectly(@kernel.Env, EvarMap, String, @kernel.Constr) -> @kernel.GlobRef?
+
+pub fn occur_vars(@kernel.Env, EvarMap, @sorted_set.SortedSet[String], @kernel.Constr) -> Bool
+
+pub fn occur_vars_in_decl(@kernel.Env, EvarMap, @sorted_set.SortedSet[String], @kernel.NamedDecl) -> Bool
 
 pub fn of_binder_annot(@kernel.BinderAnnot) -> @kernel.BinderAnnot
 
@@ -481,11 +856,39 @@ pub fn of_rel_context(@kernel.RelContext) -> @kernel.RelContext
 
 pub fn of_rel_decl(@kernel.RelDecl) -> @kernel.RelDecl
 
+pub let p_param : LogicalParam[Bool, TraceIncr[InfoTag]]
+
+pub fn partial_proof(@list.List[(@kernel.NamedContextVal, @kernel.Constr, @kernel.Constr)], Proofview) -> @list.List[@kernel.Constr]
+
 pub let pcontext_set_empty : PContextSet
 
 pub let poly_flags_default : PolyFlags
 
+pub fn pop(@kernel.Constr) -> @kernel.Constr
+
 pub fn pr_error_unbound_universes(@sorted_set.SortedSet[@kernel.QVar], @sorted_set.SortedSet[@kernel.Level], UStateNames) -> @lib.Pp
+
+pub fn pr_evar_constraints(EvarMap, @list.List[(@kernel.ConvPb, @kernel.Env, @kernel.Constr, @kernel.Constr)]) -> @lib.Pp
+
+pub fn pr_evar_info(@kernel.Env, EvarMap, EvarInfo) -> @lib.Pp raise @library.NotFound
+
+pub fn pr_evar_map(with_univs? : Bool, Int32?, @kernel.Env, EvarMap) -> @lib.Pp raise @library.NotFound
+
+pub fn pr_evar_map_filter(with_univs? : Bool, (Int32, EvarInfo) -> Bool, @kernel.Env, EvarMap) -> @lib.Pp raise @library.NotFound
+
+pub fn pr_evar_universe_context(UState) -> @lib.Pp
+
+pub fn pr_evd_level(EvarMap, @kernel.Level) -> @lib.Pp
+
+pub fn pr_evd_qglobal(EvarMap, @kernel.QGlobal) -> @lib.Pp
+
+pub fn pr_evd_quality(EvarMap, @kernel.Quality) -> @lib.Pp
+
+pub fn pr_evd_qvar(EvarMap, @kernel.QVar) -> @lib.Pp
+
+pub fn pr_existential_key(@kernel.Env, EvarMap, Int32) -> @lib.Pp
+
+pub fn pr_global_env(@kernel.Env, @kernel.GlobRef) -> @lib.Pp raise @library.NotFound
 
 pub fn pr_level_with_global_universes(binders? : UniverseBinders, @kernel.Level) -> @lib.Pp
 
@@ -503,13 +906,41 @@ pub fn pr_universe_length_mismatch(UnivLengthMismatch) -> @lib.Pp
 
 pub fn pr_universe_subst((@kernel.Level) -> @lib.Pp, @sorted_map.SortedMap[@kernel.Level, @kernel.Universe]) -> @lib.Pp
 
+pub fn print_results(cutoff~ : Double?) -> Unit
+
+pub fn print_results_tactic(String) -> Unit
+
+pub fn process_rel_context((@kernel.RelDecl, @kernel.Env) -> @kernel.Env, @kernel.Env) -> @kernel.Env
+
+pub fn prod_applist(EvarMap, @kernel.Constr, Array[@kernel.Constr]) -> @kernel.Constr
+
+pub fn prod_applist_decls(EvarMap, Int32, @kernel.Constr, Array[@kernel.Constr]) -> @kernel.Constr
+
+pub fn prod_create(@kernel.Env, EvarMap, (@kernel.Relevance, @kernel.Constr, @kernel.Constr)) -> @kernel.Constr
+
 pub fn prod_decls(EvarMap, @kernel.Constr) -> @kernel.RelContext
+
+pub fn prod_name(@kernel.Env, EvarMap, (@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr)) -> @kernel.Constr
+
+pub fn proofview(Proofview) -> (@list.List[Int32], EvarMap)
+
+pub fn proofview_init(EvarMap, @list.List[(@kernel.Env, @kernel.Constr)]) -> (@list.List[(@kernel.NamedContextVal, @kernel.Constr, @kernel.Constr)], Proofview)
+
+pub fn proofview_return(Proofview) -> EvarMap
 
 pub fn push_named(@kernel.VarStatus, @kernel.NamedDecl, @kernel.Env) -> @kernel.Env
 
 pub fn push_rel(@kernel.RelDecl, @kernel.Env) -> @kernel.Env
 
+pub fn push_rel_assum((@kernel.BinderAnnot, @kernel.Constr), @kernel.Env) -> @kernel.Env
+
 pub fn push_rel_context(@kernel.RelContext, @kernel.Env) -> @kernel.Env
+
+pub fn push_rel_context_to_named_context(@kernel.Env, EvarMap, @kernel.Constr) -> (@kernel.NamedContextVal, @kernel.Constr, @clib.SList[@kernel.Constr], CSubst)
+
+pub fn push_rel_decl_to_named_context(@kernel.Env, EvarMap, @kernel.RelDecl, ExtNamedContext) -> ExtNamedContext
+
+pub fn push_rels_assum(@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Env) -> @kernel.Env
 
 pub fn push_side_effects(ts? : @kernel.Oracle, String, @kernel.SideEffectDeclaration, @kernel.ContextSet, SideEffects) -> (@kernel.KerName, SideEffects) raise
 
@@ -531,15 +962,33 @@ pub let raw_quality_printer : QualityPrinter
 
 pub let raw_sort_printer : SortPrinter
 
-pub fn register_engine_error_handlers() -> Unit
+pub fn reachable_from_evars(EvarMap, @sorted_set.SortedSet[Int32]) -> @sorted_set.SortedSet[Int32]
+
+pub fn reference_of_level(EvarMap, @kernel.Level) -> @lib.CAst[@library.FullPath]?
 
 pub fn rel_context(@kernel.Env) -> @kernel.RelContext
+
+pub fn rel_list(Int32, Int32) -> @list.List[@kernel.Constr]
+
+pub fn rel_vect(Int32, Int32) -> Array[@kernel.Constr]
+
+pub fn replace_term(EvarMap, @kernel.Constr, @kernel.Constr, @kernel.Constr) -> @kernel.Constr
+
+pub fn replace_term_gen(EvarMap, (EvarMap, Int32, @kernel.Constr) -> Bool, Int32, @kernel.Constr, @kernel.Constr) -> @kernel.Constr
 
 pub fn replace_vars_evd(EvarMap, @list.List[(String, @kernel.Constr)], @kernel.Constr) -> @kernel.Constr
 
 pub fn repr_ident(String) -> (String, Int32?)
 
+pub fn reset_profile() -> Unit
+
+pub fn restart_timer(String?) -> Unit
+
+pub fn restrict_evar(EvarMap, Int32, Filter, Array[@kernel.Constr]?) -> (EvarMap, Int32) raise ClearDependencyError
+
 pub fn restrict_universe_context(@kernel.ContextSet, @sorted_set.SortedSet[@kernel.Level]) -> @kernel.ContextSet raise
+
+pub fn revgoals() -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
 
 pub fn root_of_id(String) -> String
 
@@ -549,6 +998,22 @@ pub fn seff_private(SideEffects) -> @kernel.PrivateConstants
 
 pub fn seff_univs(SideEffects) -> @sorted_map.SortedMap[@kernel.KerName, (UniversesEntry, UniverseBinders)]
 
+pub fn set_get_printing_width(() -> Int32) -> Unit
+
+pub fn set_profiling(Bool) -> Unit
+
+pub fn set_reserved_typed_name((@kernel.Env, EvarMap, @kernel.Constr) -> @kernel.Name) -> Unit
+
+pub fn set_stateid_is_valid((Int32, @lib.Stateid) -> Bool) -> Unit
+
+pub fn shelve() -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn shelve_goals(@list.List[Int32]) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn shelve_unifiable() -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn sort_hdchar(@kernel.Sort) -> String
+
 pub fn sort_printer_of_binders(UniverseBinders) -> SortPrinter
 
 pub let store_empty : Store
@@ -557,13 +1022,105 @@ pub fn[A] store_field(String) -> @clib.DynTag[A]
 
 pub fn string_of_meta(Int32) -> String
 
+pub fn strip_head_cast(EvarMap, @kernel.Constr) -> @kernel.Constr
+
+pub fn strip_outer_cast(EvarMap, @kernel.Constr) -> @kernel.Constr
+
 pub let subscript_zero : Subscript
+
+pub fn subst_meta(Array[(Int32, @kernel.Constr)], @kernel.Constr) -> @kernel.Constr
+
+pub fn subst_term(EvarMap, @kernel.Constr, @kernel.Constr) -> @kernel.Constr
 
 pub fn subst_univs_fn_constraints((@kernel.Level) -> @kernel.Universe?, @sorted_set.SortedSet[@kernel.UnivConstraint]) -> @sorted_set.SortedSet[@kernel.UnivConstraint] raise @lib.UserError
 
 pub fn subst_univs_universe((@kernel.Level) -> @kernel.Universe?, @kernel.Universe) -> @kernel.Universe
 
+pub fn subterm_source(Int32, where_? : SubevarKind, (@lib.Loc?, EvarKind)) -> (@lib.Loc?, EvarKind)
+
 pub let supply_empty : Supply
+
+pub fn swap(Int32, Int32) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A, B] tac_list_fold_left((B, A) -> BackState[B, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error], B, @list.List[A]) -> BackState[B, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A, B, C] tac_list_fold_left2(BackState[C, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error], (C, A, B) -> BackState[C, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error], C, @list.List[A], @list.List[B]) -> BackState[C, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] tac_list_iter((A) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error], @list.List[A]) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A, B] tac_list_map((A) -> BackState[B, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error], @list.List[A]) -> BackState[@list.List[B], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] tcl_alloclimit(Int64, BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A, B] tcl_bind(BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error], (A) -> BackState[B, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error] raise) -> BackState[B, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] tcl_break((Error) -> Error? raise, BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] tcl_case(BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[Result[(A, (Error) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error] raise), Error], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn tcl_checkinterrupt() -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn tcl_dispatch(@list.List[BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]]) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] tcl_dispatchl(@list.List[BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]]) -> BackState[@list.List[A], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn tcl_env() -> BackState[@kernel.Env, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn tcl_evarmap() -> BackState[EvarMap, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] tcl_exactly_once(Error, BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn tcl_extend(@list.List[BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]], BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error], @list.List[BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]]) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] tcl_focus(nosuchgoal? : BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error], Int32, Int32, BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] tcl_focusid(nosuchgoal? : BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error], @lib.CAst[@library.FullPath], BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] tcl_focuslist(nosuchgoal? : BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error], @list.List[(Int32, Int32)], BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] tcl_focusselectorlist(nosuchgoal? : BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error], @list.List[GoalRangeSelector], BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A, B] tcl_ifcatch(BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error], (A) -> BackState[B, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error] raise, (Error) -> BackState[B, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error] raise) -> BackState[B, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] tcl_ignore(BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn tcl_independent(BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] tcl_independentl(BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[@list.List[A], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] tcl_lift(NonLogical[A]) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A, B] tcl_map((A) -> B raise, BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[B, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] tcl_once(BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] tcl_or(BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error], (Error) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error] raise) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] tcl_orelse(BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error], (Error) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error] raise) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] tcl_plus(BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error], BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] tcl_progress(BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn tcl_proof_info() -> BackState[(String, PolyFlags), LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] tcl_then(BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error], BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] tcl_time(String?, BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] tcl_timeout(Int32, BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] tcl_timeoutf(Double, BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn tcl_tryfocus(Int32, Int32, BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] tcl_unit(A) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A, B] tcl_wrapfinally(BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error], BackState[B, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error], (A) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[B, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] tcl_zero(Error) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn tj_nf_evar(EvarMap, @kernel.TypeJudgment) -> @kernel.TypeJudgment
 
 pub fn to_binder_annot(EvarMap, @kernel.BinderAnnot) -> @kernel.BinderAnnot
 
@@ -583,6 +1140,14 @@ pub fn to_rel_decl(EvarMap, @kernel.RelDecl) -> @kernel.RelDecl
 
 pub let type1_constr : @kernel.Constr
 
+pub fn undefined_evars_of_named_context(EvarMap, @list.List[@kernel.NamedDecl]) -> @sorted_set.SortedSet[Int32]
+
+pub fn undefined_evars_of_term(EvarMap, @kernel.Constr) -> @sorted_set.SortedSet[Int32]
+
+pub fn unfocus((@list.List[(Int32, Store)], @list.List[(Int32, Store)]), Proofview) -> Proofview
+
+pub fn unifiable(EvarMap, Int32, @list.List[Int32]) -> Bool
+
 pub let univ_flex_empty : UnivFlex
 
 pub let univ_flexible : Rigid
@@ -601,22 +1166,66 @@ pub fn univ_subst_enforce_leq(@kernel.Universe, @kernel.Universe, @sorted_set.So
 
 pub fn universes_of_constr_e(init? : (@sorted_set.SortedSet[@kernel.Quality], @sorted_set.SortedSet[@kernel.Level]), EvarMap, @kernel.Constr) -> (@sorted_set.SortedSet[@kernel.Quality], @sorted_set.SortedSet[@kernel.Level])
 
+pub fn unshelve(@list.List[Int32], Proofview) -> Proofview
+
 pub let upair_set_empty : UPairSet
 
 pub let ustate_empty : UState
 
 pub fn ustate_internal_reboot(subst~ : @sorted_map.SortedMap[@kernel.Level, @kernel.Level], @kernel.Env, UState) -> UState raise
 
+pub fn vars_of_env(@kernel.Env) -> @sorted_set.SortedSet[String]
+
+pub fn vars_of_global(@kernel.Env, EvarMap, @kernel.GlobRef) -> @sorted_set.SortedSet[String]
+
 pub fn weak_constraints() -> Bool
 
 pub fn whd_evar(EvarMap, @kernel.Constr) -> @kernel.Constr
 
+pub fn whd_head_evar(EvarMap, @kernel.Constr) -> @kernel.Constr
+
+pub fn with_empty_state(Int32) -> (Int32, Store)
+
+pub fn[A] with_shelf(BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[(@list.List[Int32], A), LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub fn[A] wrap_exceptions(() -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error] raise) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error] raise
+
 // Errors
+pub(all) suberror CannotSelectShelvedAndFocused
+
+pub(all) suberror ClearDependencyError {
+  ClearDependencyError(String, ClearDependencyErrorKind, @kernel.GlobRef?)
+}
+
 pub(all) suberror DestKO
+
+pub(all) suberror Exception {
+  Exception(Error)
+}
+
+pub(all) suberror IndexOutOfRange
 
 pub(all) suberror IsAnonymous
 
+pub(all) suberror MoreThanOneSuccess
+
+pub(all) suberror NoSuchGoals {
+  NoSuchGoals(Int32)
+}
+
 pub(all) suberror NotInstantiatedEvar
+
+pub(all) suberror SizeMismatch {
+  SizeMismatch(Int32, Int32)
+}
+
+pub(all) suberror TacAllocLimit
+
+pub(all) suberror TacTimeout
+
+pub(all) suberror TacticFailure {
+  TacticFailure(Error)
+}
 
 pub(all) suberror UnboundUnivs {
   UnboundUnivs(@lib.Loc?, @sorted_set.SortedSet[@kernel.QVar], @sorted_set.SortedSet[@kernel.Level], UStateNames)
@@ -640,6 +1249,53 @@ pub(all) enum Abstraction {
   Abstract
   Imitate
 }
+
+pub struct BackState[A, I, O, E] {
+  iolist : (I) -> ListView[(A, O), E] raise
+}
+pub fn[A, B, I, M, O, E] BackState::bind(Self[A, I, M, E], (A) -> Self[B, M, O, E] raise) -> Self[B, I, O, E]
+pub fn[A, I, O, E] BackState::break_((E) -> E? raise, Self[A, I, O, E]) -> Self[A, I, O, E]
+pub fn[S, E] BackState::get() -> Self[S, S, S, E]
+pub fn[A, I, O, E] BackState::ignore(Self[A, I, O, E]) -> Self[Unit, I, O, E]
+pub fn[A, I, O, E1, E2] BackState::interleave((E1) -> E2, (E2) -> E1, Self[A, I, O, E1]) -> Self[A, I, O, E2]
+pub fn[A, S, E] BackState::lift(NonLogical[A]) -> Self[A, S, S, E]
+pub fn[A, B, I, O, E] BackState::map((A) -> B raise, Self[A, I, O, E]) -> Self[B, I, O, E]
+pub fn[I, O, E] BackState::modify((I) -> O raise) -> Self[Unit, I, O, E]
+pub fn[A, I, O, E] BackState::once(Self[A, I, O, E]) -> Self[A, I, O, E]
+pub fn[A, I, O, E] BackState::plus(Self[A, I, O, E], (E) -> Self[A, I, O, E] raise) -> Self[A, I, O, E]
+pub fn[A, I, O, E] BackState::reflect(ListView[(A, O), E]) -> Self[A, I, O, E]
+pub fn[A, S, E] BackState::return_(A) -> Self[A, S, S, E]
+pub fn[A, I, O, E] BackState::run(Self[A, I, O, E], I) -> ListView[(A, O), E] raise
+pub fn[B, I, M, O, E] BackState::seq(Self[Unit, I, M, E], Self[B, M, O, E]) -> Self[B, I, O, E]
+pub fn[I, O, E] BackState::set(O) -> Self[Unit, I, O, E]
+pub fn[A, S, E] BackState::split(Self[A, S, S, E]) -> Self[Result[(A, (E) -> Self[A, S, S, E] raise), E], S, S, E]
+pub fn[A, I, O, E] BackState::zero(E) -> Self[A, I, O, E]
+
+pub struct CSubst {
+  // private fields
+}
+
+pub struct ClearCache {
+  // private fields
+}
+
+pub(all) enum ClearDependencyErrorKind {
+  OccurHypInSimpleClause(String?)
+  EvarTypingBreak((Int32, @clib.SList[@kernel.Constr]))
+  NoCandidatesLeft(Int32)
+}
+
+pub(all) struct Comb {
+}
+pub fn Comb::get() -> BackState[@list.List[(Int32, Store)], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn Comb::modify((@list.List[(Int32, Store)]) -> @list.List[(Int32, Store)] raise) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn Comb::set(@list.List[(Int32, Store)]) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub(all) struct ConstrData {
+}
+pub fn ConstrData::compare(@kernel.Constr, @kernel.Constr) -> Int32
+pub fn ConstrData::equal(@kernel.Constr, @kernel.Constr) -> Bool
+pub fn ConstrData::hash(@kernel.Constr) -> Int32
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ConstraintSource {
@@ -689,6 +1345,12 @@ pub fn ESorts::set() -> @kernel.Sort
 pub fn ESorts::sprop() -> @kernel.Sort
 pub fn ESorts::super_(EvarMap, @kernel.Sort) -> @kernel.Sort
 pub fn ESorts::type1() -> @kernel.Sort
+
+pub(all) struct EnvL {
+}
+pub fn EnvL::get() -> BackState[@kernel.Env, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn EnvL::modify((@kernel.Env) -> @kernel.Env raise) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn EnvL::set(@kernel.Env) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
 
 pub(all) enum EvarBody {
   EvarEmpty
@@ -910,6 +1572,10 @@ pub struct ExpandHandle {
 }
 pub fn ExpandHandle::liftn(Self, Int32) -> Self
 
+pub struct ExtNamedContext {
+  // private fields
+}
+
 pub struct Filter {
   // private fields
 }
@@ -955,6 +1621,16 @@ pub fn FutureGoals::comb(Self) -> Array[Int32]
 pub fn FutureGoals::filter(Self, (Int32) -> Bool) -> Self
 pub fn FutureGoals::map_filter(Self, (Int32) -> Int32?) -> Self
 
+pub struct Generator[A] {
+  // private fields
+}
+pub fn Generator::fresh() -> Self[Fresh]
+pub fn[A] Generator::gen_ident(Self[A], mangle? : Bool, filter? : (String) -> Bool, String, A) -> (String, A)
+pub fn Generator::idset() -> Self[@sorted_set.SortedSet[String]]
+pub fn[A] Generator::is_fresh(Self[A], String, A) -> Bool
+pub fn[A] Generator::max_map(Self[A], A) -> @sorted_map.SortedMap[String, Subscript]
+pub fn[A] Generator::next_name_away(Self[A], @kernel.Name, A) -> (String, A)
+
 #derive(Eq, @debug.Debug)
 pub(all) enum GlobEvarKind {
   GImplicitArg(@kernel.GlobRef, (Int32, String), Bool)
@@ -966,12 +1642,93 @@ pub(all) enum GlobEvarKind {
   GImpossibleCase
 }
 
+pub struct Goal {
+  // private fields
+}
+pub fn Goal::concl(Self) -> @kernel.Constr
+pub fn Goal::enter((Self) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error] raise) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn[A] Goal::enter_one(loc? : String, (Self) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error] raise) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn Goal::env(Self) -> @kernel.Env
+pub fn Goal::goal(Self) -> Int32
+pub fn Goal::goals() -> BackState[@list.List[BackState[Self, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn Goal::hyps(Self) -> @list.List[@kernel.NamedDecl]
+pub fn Goal::relevance(Self) -> @kernel.Relevance
+pub fn Goal::sigma(Self) -> EvarMap
+pub fn Goal::state(Self) -> Store
+pub fn Goal::unsolved(Self) -> BackState[Bool, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub(all) enum GoalRangeSelector {
+  NthSelector(Int32)
+  RangeSelector((Int32, Int32))
+  IdSelector(@lib.CAst[@library.FullPath])
+}
+
+pub(all) struct Info {
+}
+pub fn Info::collapse(Int32, @list.List[TraceTree[InfoTag]]) -> @list.List[TraceTree[InfoTag]]
+pub fn Info::print(@kernel.Env, EvarMap, @list.List[TraceTree[InfoTag]]) -> @lib.Pp
+
+pub(all) struct InfoL {
+}
+pub fn InfoL::close() -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn InfoL::if_recording(BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn InfoL::leaf(InfoTag) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn InfoL::opn(InfoTag) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn InfoL::raw_update((TraceIncr[InfoTag]) -> TraceIncr[InfoTag] raise) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn[A] InfoL::record_trace(BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn InfoL::recording() -> BackState[Bool, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn[A] InfoL::tag(InfoTag, BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn InfoL::update((TraceIncr[InfoTag]) -> TraceIncr[InfoTag] raise) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub(all) enum InfoTag {
+  Msg(() -> @lib.Pp)
+  Tactic(() -> @lib.Pp)
+  Dispatch
+  DBranch
+}
+
+pub(all) struct Internal {
+}
+pub fn Internal::debug_print_constr(EvarMap, @kernel.Constr) -> @lib.Pp
+pub fn Internal::pr_rel_decl(@kernel.Env, EvarMap, @kernel.RelDecl) -> @lib.Pp
+pub fn Internal::print_constr_env(@kernel.Env, EvarMap, @kernel.Constr) -> @lib.Pp
+pub fn Internal::print_env(@kernel.Env, EvarMap) -> @lib.Pp
+pub fn Internal::print_kconstr(@kernel.Env, EvarMap, @kernel.Constr) -> @lib.Pp
+pub fn Internal::print_named_context(@kernel.Env, EvarMap) -> @lib.Pp
+pub fn Internal::print_rel_context(@kernel.Env, EvarMap) -> @lib.Pp
+pub fn Internal::set_print_constr((@kernel.Env, EvarMap, @kernel.Constr) -> @lib.Pp) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) enum IntroPatternNamingExpr {
+  IntroIdentifier(String)
+  IntroFresh(String)
+  IntroAnonymous
+}
+
 pub(all) enum KindOfType {
   SortType(@kernel.Sort)
   CastType(@kernel.Constr, @kernel.Constr)
   ProdType(@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr)
   LetInType(@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr, @kernel.Constr)
   AtomicType(@kernel.Constr, Array[@kernel.Constr])
+}
+
+pub(all) enum ListView[A, E] {
+  Nil(E)
+  Cons(A, (E) -> ListView[A, E] raise)
+}
+
+pub struct LogicalParam[W, U] {
+  wunit : W
+  wprod : (W, W) -> W
+  uunit : U
+}
+
+pub struct LogicalState[R, W, S, U] {
+  rstate : R
+  ustate : U
+  wstate : W
+  sstate : S
 }
 
 #derive(Eq, @debug.Debug)
@@ -985,6 +1742,28 @@ pub(all) struct MinimExtra {
   above_prop : @sorted_set.SortedSet[@kernel.Level]
 }
 pub fn MinimExtra::union(Self, Self) -> Self
+
+pub struct NonLogical[A] {
+  // private fields
+}
+pub fn[A] NonLogical::alloc_limit(Int64, Self[A]) -> Self[Result[(A, Int64), Unit]]
+pub fn[A] NonLogical::assign(@ref.Ref[A], A) -> Self[Unit]
+pub fn[A, B] NonLogical::bind(Self[A], (A) -> Self[B] raise) -> Self[B]
+pub fn[A] NonLogical::catch_(Self[A], (Error) -> Self[A] raise) -> Self[A]
+pub fn[A] NonLogical::deref(@ref.Ref[A]) -> Self[A]
+pub fn[A] NonLogical::ignore(Self[A]) -> Self[Unit]
+pub fn[A] NonLogical::make(() -> A raise) -> Self[A]
+pub fn[A, B] NonLogical::map(Self[A], (A) -> B raise) -> Self[B]
+pub fn NonLogical::print_char(Char) -> Self[Unit]
+pub fn NonLogical::print_debug(@lib.Pp) -> Self[Unit]
+pub fn NonLogical::print_info(@lib.Pp) -> Self[Unit]
+pub fn NonLogical::print_notice(@lib.Pp) -> Self[Unit]
+pub fn[A] NonLogical::raise_(Error) -> Self[A]
+pub fn[A] NonLogical::ref_(A) -> Self[@ref.Ref[A]]
+pub fn[A] NonLogical::return_(A) -> Self[A]
+pub fn[A] NonLogical::run(Self[A]) -> A raise
+pub fn[A] NonLogical::seq(Self[Unit], Self[A]) -> Self[A]
+pub fn[A] NonLogical::timeout(Double, Self[A]) -> Self[Result[A, Unit]]
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ObligationDefinitionStatus {
@@ -1004,6 +1783,12 @@ pub fn PContextSet::union(Self, Self) -> Self
 pub fn PContextSet::univ_constraints(Self) -> @sorted_set.SortedSet[@kernel.UnivConstraint]
 pub fn PContextSet::univ_context_set(Self) -> @kernel.ContextSet
 
+pub(all) struct PEnv {
+  trace : Bool
+  name : String
+  poly : PolyFlags
+}
+
 #derive(Eq, @debug.Debug)
 pub struct PolyFlags {
   univ_poly : Bool
@@ -1017,6 +1802,53 @@ pub fn PolyFlags::make(univ_poly~ : Bool, collapse_sort_variables~ : Bool, cumul
 pub fn PolyFlags::of_univ_poly(Bool) -> Self
 pub fn PolyFlags::pr(Self) -> @lib.Pp
 pub fn PolyFlags::univ_poly(Self) -> Bool
+
+pub(all) struct Progress {
+}
+pub fn Progress::goal_equal(evd~ : EvarMap, extended_evd~ : EvarMap, Int32, Int32) -> Bool
+
+pub(all) struct Proofview {
+  solution : EvarMap
+  comb : @list.List[(Int32, Store)]
+}
+
+pub(all) struct Pv {
+}
+pub fn Pv::get() -> BackState[Proofview, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn Pv::modify((Proofview) -> Proofview raise) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn Pv::set(Proofview) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub(all) struct PvTrace {
+}
+pub fn PvTrace::log(() -> @lib.Pp) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn[A] PvTrace::name_tactic(() -> @lib.Pp, BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn PvTrace::pr_info(@kernel.Env, EvarMap, lvl? : Int32, @list.List[TraceTree[InfoTag]]) -> @lib.Pp
+pub fn[A] PvTrace::record_info_trace(BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub(all) struct PvUnsafe {
+}
+pub fn PvUnsafe::advance(EvarMap, Int32) -> Int32?
+pub fn PvUnsafe::mark_as_goals(EvarMap, @list.List[Int32]) -> EvarMap
+pub fn PvUnsafe::mark_as_unresolvables(Proofview, @list.List[Int32]) -> Proofview
+pub fn PvUnsafe::mark_unresolvables(EvarMap, @list.List[Int32]) -> EvarMap
+pub fn PvUnsafe::purge_side_effects(Proofview) -> (Proofview, SideEffects)
+pub fn PvUnsafe::push_future_goals(Proofview) -> Proofview
+pub fn PvUnsafe::tcl_evars(EvarMap) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn PvUnsafe::tcl_evarsadvance(EvarMap) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn PvUnsafe::tcl_evarunivcontext(UState) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn PvUnsafe::tcl_getgoals() -> BackState[@list.List[(Int32, Store)], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn PvUnsafe::tcl_getshelf() -> BackState[@list.List[Int32], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn PvUnsafe::tcl_newgoals(before? : Bool, @list.List[(Int32, Store)]) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn PvUnsafe::tcl_newshelved(@list.List[Int32]) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn PvUnsafe::tcl_setenv(@kernel.Env) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn PvUnsafe::tcl_setgoals(@list.List[(Int32, Store)]) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn PvUnsafe::undefined(EvarMap, @list.List[(Int32, Store)]) -> @list.List[(Int32, Store)]
+pub fn PvUnsafe::update_sigma_univs(@kernel.UGraph, Proofview) -> Proofview raise
+
+pub(all) struct PvUnsafeRepr {
+}
+pub fn[A] PvUnsafeRepr::make(BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn[A] PvUnsafeRepr::repr(BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
 
 pub struct QState {
   // private fields
@@ -1072,6 +1904,12 @@ pub(all) struct RecordField {
   recordname : @kernel.Inductive
 }
 
+pub(all) enum RenamingFlags {
+  RenamingForCasesPattern(@list.List[@kernel.Name], @kernel.Constr)
+  RenamingForGoal
+  RenamingElsewhereFor(@list.List[@kernel.Name], @kernel.Constr)
+}
+
 pub(all) struct RevBinders {
   qrev : @sorted_map.SortedMap[@kernel.QVar, String]
   urev : @sorted_map.SortedMap[@kernel.Level, String]
@@ -1086,6 +1924,12 @@ pub(all) enum Rigid {
 pub struct SideEffects {
   // private fields
 }
+
+pub(all) struct Solution {
+}
+pub fn Solution::get() -> BackState[EvarMap, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn Solution::modify((EvarMap) -> EvarMap raise) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn Solution::set(EvarMap) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
 
 #derive(Eq, @debug.Debug)
 pub(all) struct SortContextSet {
@@ -1102,6 +1946,10 @@ pub(all) struct SortPrinter {
   prq : QualityPrinter
   pru : (@kernel.Level) -> @lib.Pp
 }
+
+pub(all) struct Status {
+}
+pub fn Status::put(Bool) -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
 
 pub struct Store {
   // private fields
@@ -1145,6 +1993,37 @@ pub fn Supply::fresh_qvar(Self) -> (Self, @kernel.QVar)
 pub fn Supply::get_namespace(Self) -> String
 pub fn Supply::set_namespace(Self, String) -> Self
 pub fn Supply::union(Self, Self) -> Self
+
+pub(all) enum Telescope {
+  TNil(EvarMap)
+  TCons(@kernel.Env, EvarMap, @kernel.Constr, (EvarMap, @kernel.Constr) -> Telescope)
+}
+
+pub(all) struct Trace {
+}
+pub fn[A] Trace::close(TraceIncr[A]) -> TraceIncr[A]
+pub fn[A] Trace::empty_incr() -> TraceIncr[A]
+pub fn[A] Trace::leaf(A, TraceIncr[A]) -> TraceIncr[A]
+pub fn[A] Trace::opn(A, TraceIncr[A]) -> TraceIncr[A]
+pub fn[A] Trace::to_tree(TraceIncr[A]) -> @list.List[TraceTree[A]]
+
+pub struct TraceIncr[A] {
+  head : @list.List[TraceTree[A]]
+  opened : @list.List[TraceTree[A]]
+}
+
+pub(all) enum TraceTree[A] {
+  Seq(A, @list.List[TraceTree[A]])
+}
+
+pub(all) struct TreeNode {
+  name : String
+  total : Double
+  local_ : Double
+  ncalls : Int32
+  max_total : Double
+  children : @sorted_map.SortedMap[String, TreeNode]
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct UInfo {
@@ -1251,6 +2130,10 @@ pub(all) struct UStateNames {
   binders : UniverseBinders
   qrev : @sorted_map.SortedMap[@kernel.QVar, UInfo]
   urev : @sorted_map.SortedMap[@kernel.Level, UInfo]
+}
+
+pub struct UndefinedEvarsCache {
+  // private fields
 }
 
 pub struct UnivFlex {
@@ -1398,6 +2281,8 @@ pub fn Vars::substnl_decl(Array[@kernel.Constr], Int32, @kernel.RelDecl) -> @ker
 pub fn Vars::substnl_rel_context(Array[@kernel.Constr], Int32, @kernel.RelContext) -> @kernel.RelContext
 
 // Type aliases
+pub type Case[A] = Result[(A, (Error) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error] raise), Error]
+
 pub using @kernel {type Constr as EConstr}
 
 pub type EExistential = (Int32, @clib.SList[@kernel.Constr])
@@ -1408,13 +2293,45 @@ pub using @kernel {type RelContext as ERelContext}
 
 pub using @kernel {type Constr as ETypes}
 
+pub type Entry = @list.List[(@kernel.NamedContextVal, @kernel.Constr, @kernel.Constr)]
+
 pub type EvarConstraint = (@kernel.ConvPb, @kernel.Env, @kernel.Constr, @kernel.Constr)
+
+pub type FocusContext = (@list.List[(Int32, Store)], @list.List[(Int32, Store)])
+
+pub type GoalWithState = (Int32, Store)
+
+pub type InfoState = TraceIncr[InfoTag]
+
+pub type InfoTree = @list.List[TraceTree[InfoTag]]
+
+pub type LazyMsg = () -> @lib.Pp
+
+pub type Logical[A, R, W, S, U] = BackState[A, LogicalState[R, W, S, U], LogicalState[R, W, S, U], Error]
+
+pub type MetaTypeMap = Array[(Int32, @kernel.Constr)]
+
+pub type MetaValueMap = Array[(Int32, @kernel.Constr)]
 
 pub type NamedUniversesEntry = (UniversesEntry, UniverseBinders)
 
+pub type NamesContext = @list.List[@kernel.Name]
+
+pub type PState = (Proofview, @kernel.Env)
+
+pub type Proof[A] = BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
 pub type QualitySubstFn = (@kernel.QVar) -> @kernel.Quality
 
+pub type Reified[A] = ListView[A, Error]
+
 pub using @clib {type DynTag as StoreField}
+
+pub type Tactic[A] = BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+
+pub type TraceForest[A] = @list.List[TraceTree[A]]
+
+pub type UnificationPb = (@kernel.ConvPb, @kernel.Env, @kernel.Constr, @kernel.Constr)
 
 pub type UniverseLevelSubstFn = (@kernel.Level) -> @kernel.Level
 

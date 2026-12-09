@@ -1426,7 +1426,7 @@ pub suberror NotArity
 
 pub suberror NotConvertible
 
-pub suberror NotEvaluableConst {
+pub(all) suberror NotEvaluableConst {
   NotEvaluableConst(ConstEvaluationResult)
 }
 
@@ -1772,6 +1772,7 @@ pub(all) enum Constr {
   String(Bytes)
   Array(Instance, Array[Constr], Constr, Constr)
 }
+pub fn Constr::debug_print(Self) -> @lib.Pp
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum ConstraintKind {

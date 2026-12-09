@@ -125,6 +125,41 @@ discharge against the expected results of the OCaml implementation.
   (OCaml: `assert false`). `Lib.add_leaf` on an uninitialized Lib is an
   anomaly as in OCaml, so tests start a compilation unit first.
 
+### Engine: termops, namegen, evarutil, tactic monad, profiler
+
+- **Tactic monad.** `Logic_monad.BackState.t` is a rank-2 CPS record in
+  OCaml; MoonBit has no rank-2 types, so it is the concrete stream view
+  described in the OCaml comments: `BackState[A, I, O, E]` maps an input
+  state to a lazy `ListView[(A, O), E]` (`Nil(e)` or `Cons(x, e => rest)`).
+  `bind` is `concat_map`, `plus` is append, `split` is pattern matching;
+  alternatives are computed lazily and the state is backtracked. The
+  `Logical(P)` functor becomes `LogicalState[R, W, S, U]` plus a
+  `LogicalParam[W, U]` monoid record (`p_param` for the proof engine).
+  `Exninfo.iexn` is `Error` (no backtrace info). `NonLogical.timeout` /
+  `alloc_limit` (and so `tclTIMEOUT`, `tclALLOCLIMIT`) cannot interrupt a
+  computation and always run it to completion.
+- **Proofview names.** `tclFOO` is `tcl_foo`; tactic values (`shelve`,
+  `give_up`, `numgoals`, ...) are functions of no argument; `init`/`return`
+  are `proofview_init`/`proofview_return`; the modules `Unsafe`,
+  `UnsafeRepr`, `Trace` are the namespaces `PvUnsafe`, `PvUnsafeRepr`,
+  `PvTrace`; `Proofview_monad.Env` is `EnvL`; `Monad.List` is `tac_list_*`.
+  Goal lists are `@list.List`s. `tclZERO` on a critical error aborts.
+- **Namegen.** `Generator.t` (a GADT) is a record of operations
+  (`Generator::fresh()`, `Generator::idset()`). `hdchar` returns `"zz"` for
+  a global reference missing from the name table (OCaml: only in the
+  debugger).
+- **Termops.** Printers use `Constr::debug_print` unless a printer is
+  installed with `Internal::set_print_constr`; `pr_evar_list` is
+  `pr_evar_list_t`; `is_Prop`-style names are kept.
+- **Evarutil.** `Util.union` results are `Result[EvarMap,
+  UniverseInconsistency]`; `compare_cumulative_instances` is
+  `evarutil_compare_cumulative_instances`; the type `clear_dependency_error`
+  is `ClearDependencyErrorKind`.
+- **Profile_tactic.** Timing is wall-clock (`@env.now()`), not CPU time; the
+  XML payload of the `ltacprof_results` feedback is a string (small private
+  XML printer/parser); `Stateid.is_valid` is a hook (`set_stateid_is_valid`,
+  default true); the tree node field `local` is `local_` (reserved word).
+
 ### Grammar files (`.mlg`) and coqpp
 
 Grammar and plugin extensions keep upstream's `.mlg` format: the grammar
