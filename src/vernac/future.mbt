@@ -119,7 +119,11 @@ fn[T] fut_iraise(e : FutureIExn) -> T raise {
 ///|
 /// [Exninfo.capture]
 fn fut_capture(e : Error) -> FutureIExn {
-  match fut_current.val {
+  // [Exninfo.capture] uses [find_and_remove]: the stored entry is cleared
+  // whether or not it matches.
+  let cur = fut_current.val
+  fut_current.val = None
+  match cur {
     Some(ie) if physical_equal(ie.exn, e) => ie
     _ => { exn: e, state_id: None }
   }
@@ -303,7 +307,9 @@ pub fn[A] Future::compute(self : Future[A]) -> FutureValue[A] raise NotReady {
         e => {
           let e = fut_capture(e)
           let e = fut_eval_fix_exn(fix_exn, e)
-          match e.exn {
+          // OCaml keeps the location in the exception info, so a located
+          // [NotReady] still matches.
+          match @lib.Loc::strip(e.exn) {
             NotReady(_) => Exn(e)
             _ => {
               c.val = CompExn(e)
