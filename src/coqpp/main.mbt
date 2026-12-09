@@ -8,6 +8,8 @@
 //   --api Module=prefix      MoonBit prefix of an OCaml module of the
 //                            emitted API (e.g. --api Procq=Procq::)
 //   --qualid Module=prefix   translation of qualified identifiers Module.x
+//   --init NAME              emit the extension blocks as functions run by
+//                            `fn NAME()` instead of `fn init` blocks
 //
 // Errors are reported as upstream: `File "f", line l, characters b-e:` and
 // `Error: msg` on stderr with exit code 1 (2 for uncaught exceptions).
@@ -15,7 +17,7 @@
 ///|
 fn help() -> Unit {
   eprintln(
-    "Usage: rocq preprocess-mlg [-o output.mbt] [--api Module=prefix] [--qualid Module=prefix] file.mlg",
+    "Usage: rocq preprocess-mlg [-o output.mbt] [--api Module=prefix] [--qualid Module=prefix] [--init NAME] file.mlg",
   )
   @env.exit(1)
 }
@@ -67,6 +69,10 @@ async fn main {
       "-help" | "--help" => help()
       "-o" if i + 1 < args.length() => {
         output = Some(args[i + 1])
+        i += 1
+      }
+      "--init" if i + 1 < args.length() => {
+        config.set_init_fn(args[i + 1])
         i += 1
       }
       "--api" | "--qualid" if i + 1 < args.length() =>

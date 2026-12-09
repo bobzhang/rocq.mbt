@@ -1,0 +1,184 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of parsing/g_prim.mlg: the grammar rules are upstream's, the code
+   blocks are MoonBit. Regenerate g_prim.mbt with
+
+     moon run src/coqpp -- -o src/parsing/g_prim.mbt --api Procq=Procq:: \
+       --api Tok=Tok:: --api CLexer=CLexer:: --api NumTok=numtok_ \
+       --qualid Prim= --qualid Constr=constr_ --init g_prim_init \
+       src/parsing/g_prim.mlg
+
+   (checked by uptodate_test.mbt). The rules are run by [g_prim_init],
+   called from procq_part2.mbt before those of g_constr.mlg.
+
+   Deviations: [int_of_string] is [@string.parse_int] (it accepts the
+   0x/0o/0b prefixes and the _ separators of OCaml) and OCaml's 63-bit
+   [int] is MoonBit's 32-bit [Int], so "This number is too large." is
+   reported above 2^31-1; [Id.of_string] is [id_of_string]. *)
+
+DECLARE GLOBAL PLUGIN
+
+{
+// Port of parsing/g_prim.mlg (generated from g_prim.mlg by coqpp: the
+// code blocks are copied verbatim). See g_prim.mlg for the deviations.
+
+///|
+/// [Names.Id.of_string]: checks that the string is a valid identifier
+/// ([Id.check_valid ~strict:true]).
+fn id_of_string(s : String) -> String raise @lib.UserError {
+  match @clib.Unicode::ident_refutation(s) {
+    Some((_, x)) => @lib.user_err(@lib.str(x))
+    None => s
+  }
+}
+
+///|
+fn local_make_qualid(
+  loc : @lib.Loc,
+  l : @list.List[String],
+  id : String,
+) -> @library.Qualid {
+  // [l] is innermost-first (OCaml's [DirPath.make] order); our [DirPath]s
+  // are outermost-first.
+  @library.make_qualid(loc~, @kernel.DirPath::make(l.rev().to_array()), id)
+}
+
+///|
+fn my_int_of_string(loc? : @lib.Loc, s : String) -> Int raise {
+  @string.parse_int(s) catch {
+    _ => @lib.user_err(loc?, @lib.str("This number is too large."))
+  }
+}
+
+///|
+fn my_to_nat_string(loc? : @lib.Loc, s : @interp.NumUnsigned) -> String raise {
+  match s.to_nat() {
+    Some(n) => n
+    None => @lib.user_err(loc?, @lib.str("This number is not an integer."))
+  }
+}
+
+///|
+pub let test_pipe_closedcurly : Entry[Unit] = Lookahead::to_entry(
+  "test_pipe_closedcurly",
+  Lookahead::lk_kw("|").seq(Lookahead::lk_kw("}")).seq(Lookahead::check_no_space()),
+)
+
+///|
+pub let test_minus_nat : Entry[Unit] = Lookahead::to_entry(
+  "test_minus_nat",
+  Lookahead::lk_kw("-").seq(Lookahead::lk_nat()).seq(Lookahead::check_no_space()),
+)
+}
+
+GRAMMAR EXTEND Gram
+  GLOBAL:
+    bignat bigint natural integer identref name ident hyp preident
+    fullyqualid qualid reference dirpath ne_lstring
+    ne_string string lstring pattern_ident by_notation
+    smart_global bar_cbrace strategy_level fields;
+  preident:
+    [ [ s = IDENT -> { s } ] ]
+  ;
+  ident:
+    [ [ s = IDENT -> { id_of_string(s) } ] ]
+  ;
+  pattern_ident:
+    [ [ LEFTQMARK; id = ident -> { @lib.CAst::make(id, loc~) } ] ]
+  ;
+  identref:
+    [ [ id = ident -> { @lib.CAst::make(id, loc~) } ] ]
+  ;
+  hyp: (* as identref, but interpreted as an hypothesis in tactic notations *)
+    [ [ id = identref -> { id } ] ]
+  ;
+  field:
+    [ [ s = FIELD -> { id_of_string(s) } ] ]
+  ;
+  fields:
+    [ RIGHTA [ id = field; f = fields -> { let (l, id1) = f; (l.concat(@list.List([id])), id1) }
+      | id = field -> { (@list.List([]), id) }
+      ] ]
+  ;
+  fullyqualid:
+    [ [ id = ident; f=fields ->
+        { let (l, id1) = f
+          @lib.CAst::make(l.prepend(id1).rev().prepend(id), loc~) }
+      | id = ident -> { @lib.CAst::make(@list.List([id]), loc~) }
+      ] ]
+  ;
+  name:
+    [ [ IDENT "_"  -> { @lib.CAst::make(@kernel.Name::Anonymous, loc~) }
+      | id = ident -> { @lib.CAst::make(@kernel.Name::Name(id), loc~) } ] ]
+  ;
+  reference:
+    [ [ id = ident; f = fields -> {
+        let (l, id1) = f
+        local_make_qualid(loc, l.concat(@list.List([id])), id1) }
+      | id = ident -> { @library.qualid_of_ident(loc~, id) }
+      ] ]
+  ;
+  qualid: (* Synonymous to reference *)
+    [ [ qid = reference -> { qid } ] ]
+  ;
+  by_notation:
+    [ [ s = ne_string; sc = OPT ["%"; key = IDENT -> { key } ] -> { (s, sc) } ] ]
+  ;
+  smart_global:
+    [ [ c = reference -> { @lib.CAst::make(@interp.OrByNotationR::AN(c), loc~) }
+      | ntn = by_notation -> { @lib.CAst::make(@interp.OrByNotationR::ByNotation(ntn), loc~) } ] ]
+  ;
+  ne_string:
+    [ [ s = STRING ->
+        { if s == "" { @lib.user_err(loc~, @lib.str("Empty string.")) }
+          s }
+    ] ]
+  ;
+  ne_lstring:
+    [ [ s = ne_string -> { @lib.CAst::make(s, loc~) } ] ]
+  ;
+  dirpath:
+    [ [ id = ident; l = LIST0 field ->
+        { // OCaml: [DirPath.make (List.rev (id::l))]; our [DirPath]s are
+          // outermost-first.
+          @kernel.DirPath::make(l.prepend(id).to_array()) } ] ]
+  ;
+  string:
+    [ [ s = STRING -> { s } ] ]
+  ;
+  lstring:
+    [ [ s = string -> { @lib.CAst::make(s, loc~) } ] ]
+  ;
+  integer:
+    [ [ i = bigint -> { my_int_of_string(loc~, i) } ] ]
+  ;
+  natural:
+    [ [ i = bignat -> { my_int_of_string(loc~, i) } ] ]
+  ;
+  bigint:
+    [ [ i = bignat -> { i }
+      | test_minus_nat; "-"; i = bignat -> { "-" + i } ] ]
+  ;
+  bignat:
+    [ [ i = NUMBER -> { my_to_nat_string(loc~, i) } ] ]
+  ;
+  bar_cbrace:
+    [ [ test_pipe_closedcurly; "|"; "}" -> { () } ] ]
+  ;
+  strategy_level:
+    [ [ IDENT "expand" -> { @kernel.OracleLevel::Expand }
+      | IDENT "opaque" -> { @kernel.OracleLevel::Opaque }
+      | n=integer -> { @kernel.OracleLevel::Level(n) }
+      | IDENT "transparent" ->
+        { // Conv_oracle.transparent (= Conv_oracle.default)
+          @kernel.oracle_default } ] ]
+  ;
+END

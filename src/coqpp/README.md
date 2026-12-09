@@ -10,7 +10,7 @@ instead of OCaml. A `foo.mlg` file lives next to the `foo.mbt` file
 generated from it.
 
 ```
-moon run src/coqpp -- [-o out.mbt] [--api Module=prefix]... [--qualid Module=prefix]... foo.mlg
+moon run src/coqpp -- [-o out.mbt] [--api Module=prefix]... [--qualid Module=prefix]... [--init NAME] foo.mlg
 ```
 
 writes `foo.mbt` (or `out.mbt`). Errors are reported as upstream does
@@ -57,6 +57,12 @@ See the header of `lib/gen.mbt` for the full convention. In short:
   to gramlib's `Obj`-based productions.
 * `.mlg` qualified identifiers (`Prim.ident`) → `prim_ident`, or
   `prefix` + `ident` with `--qualid Prim=prefix`.
+* MoonBit runs the `fn init` blocks of a package's files in an unspecified
+  order (OCaml runs module initializers in link order). With `--init NAME`
+  the extension blocks become functions `NAME_0`, `NAME_1`, ... run in file
+  order by `fn NAME() -> Unit`, which the package calls explicitly (in
+  link order) from a single `fn init`; `src/parsing` uses it so that
+  g_constr.mlg extends `Prim.name` after g_prim.mlg created its levels.
 
 | `.mlg` construct          | generated MoonBit |
 |---------------------------|-------------------|
@@ -77,7 +83,7 @@ define the type aliases `Wit_a` and `Entry_a` in one of its code blocks
 
 * Generated code is MoonBit; there are no `# line "file"` directives in
   MoonBit, so locations only appear as comments for top-level code blocks.
-* The CLI accepts `-o`, `--api` and `--qualid`.
+* The CLI accepts `-o`, `--api`, `--qualid` and `--init`.
 * Lexer messages say "MoonBit code"/"MoonBit string" instead of
   "OCaml code"/"OCaml string".
 * String literals of the `.mlg` layer are re-escaped when printed (upstream

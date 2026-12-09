@@ -1,0 +1,769 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of parsing/g_constr.mlg: the grammar rules are upstream's, the code
+   blocks are MoonBit. Regenerate g_constr.mbt with
+
+     moon run src/coqpp -- -o src/parsing/g_constr.mbt --api Procq=Procq:: \
+       --api Tok=Tok:: --api CLexer=CLexer:: --api NumTok=numtok_ \
+       --qualid Prim= --qualid Constr=constr_ --init g_constr_init \
+       src/parsing/g_constr.mlg
+
+   (checked by uptodate_test.mbt). The rules are run by [g_constr_init],
+   called from procq_part2.mbt after those of g_prim.mlg.
+
+   Deviations: the primed binders of upstream ([l'], [ext'], [bl']) are
+   renamed ([l2], [ext2], [bl2]); [ldots_var] is [@interp.ldots_var] (upstream redefines it
+   to avoid a dependency on Notation_ops); the array of [CArray] is built
+   with [List.to_array] instead of [Array.make] + [List.iteri]. *)
+
+DECLARE GLOBAL PLUGIN
+
+{
+// Port of parsing/g_constr.mlg (generated from g_constr.mlg by coqpp: the
+// code blocks are copied verbatim). See g_constr.mlg for the deviations.
+
+///|
+/// [NumTok.Unsigned.parse_string] (the API used by coqpp for [NUMBER "n"]
+/// tokens).
+fn numtok_unsigned_parse_string(s : String) -> @interp.NumUnsigned? {
+  @interp.NumUnsigned::parse_string(s)
+}
+
+///|
+/// [CAst.make ?loc] on terms.
+fn ce(v : @interp.ConstrExprR, loc? : @lib.Loc) -> @interp.ConstrExpr {
+  @lib.CAst::make(v, loc?)
+}
+
+///|
+/// [CAst.make ?loc] on patterns.
+fn pe(v : @interp.CasesPatternExprR, loc? : @lib.Loc) -> @interp.CasesPatternExpr {
+  @lib.CAst::make(v, loc?)
+}
+
+///|
+/// [CAst.make ?loc] on names.
+fn ne(v : @kernel.Name, loc? : @lib.Loc) -> @lib.CAst[@kernel.Name] {
+  @lib.CAst::make(v, loc?)
+}
+
+///|
+fn binder_of_name(
+  expl : @pretyping.BindingKind,
+  na : @lib.CAst[@kernel.Name],
+) -> @interp.LocalBinderExpr {
+  CLocalAssum(
+    @list.List([ne(na.v, loc?=na.loc)]),
+    None,
+    Default(expl),
+    ce(CHole(Some(GBinderType(na.v))), loc?=na.loc),
+  )
+}
+
+///|
+fn binders_of_names(
+  l : @list.List[@lib.CAst[@kernel.Name]],
+) -> @list.List[@interp.LocalBinderExpr] {
+  l.map(na => binder_of_name(Explicit, na))
+}
+
+///|
+fn pat_of_name(na : @lib.CAst[@kernel.Name]) -> @interp.CasesPatternExpr {
+  match na.v {
+    Anonymous => pe(CPatAtom(None), loc?=na.loc)
+    Name(id) => pe(CPatAtom(Some(@library.qualid_of_ident(id))), loc?=na.loc)
+  }
+}
+
+///|
+/// Hack to parse "(x:=t)" as an explicit argument without conflicts with
+/// the admissible notation "(x t)"
+pub let test_lpar_id_coloneq : Entry[Unit] = Lookahead::to_entry(
+  "test_lpar_id_coloneq",
+  Lookahead::lk_kw("(").seq(Lookahead::lk_ident()).seq(Lookahead::lk_kw(":=")),
+)
+
+///|
+/// Hack to parse "(n:=t)" as an explicit argument without conflicts with
+/// the syntax "(n t)"
+pub let test_lpar_nat_coloneq : Entry[Unit] = Lookahead::to_entry(
+  "test_lpar_id_coloneq",
+  Lookahead::lk_kw("(").seq(Lookahead::lk_nat()).seq(Lookahead::lk_kw(":=")),
+)
+
+///|
+pub let ensure_fixannot : Entry[Unit] = Lookahead::to_entry(
+  "check_fixannot",
+  Lookahead::lk_kw("{").seq(
+    Lookahead::lk_kws(@list.List(["wf", "struct", "measure"])),
+  ),
+)
+
+///|
+pub let test_name_colon : Entry[Unit] = Lookahead::to_entry(
+  "test_name_colon",
+  Lookahead::lk_name().seq(Lookahead::lk_kw(":")),
+)
+
+///|
+fn aliasvar(p : @interp.CasesPatternExpr) -> @lib.CAst[@kernel.Name]? {
+  match p.v {
+    CPatAlias(_, na) => Some(na)
+    _ => None
+  }
+}
+
+///|
+pub let test_array_opening : Entry[Unit] = Lookahead::to_entry(
+  "test_array_opening",
+  Lookahead::lk_kw("[").seq(Lookahead::lk_kw("|")).seq(Lookahead::check_no_space()),
+)
+
+///|
+pub let test_array_closing : Entry[Unit] = Lookahead::to_entry(
+  "test_array_closing",
+  Lookahead::lk_kw("|").seq(Lookahead::lk_kw("]")).seq(Lookahead::check_no_space()),
+)
+
+///|
+let test_sort_qvar : Entry[Unit] = Lookahead::to_entry(
+  "test_sort_qvar",
+  Lookahead::lk_ident()
+  .seq(Lookahead::lk_list(Lookahead::lk_field()))
+  .seq(Lookahead::lk_kw(";")),
+)
+
+///|
+let test_record_nowith : Entry[Unit] = Lookahead::to_entry(
+  "test_record_nowith",
+  Lookahead::lk_kw("}")
+  .alt(Lookahead::lk_kw("|}"))
+  .alt(
+    Lookahead::lk_ident()
+    .seq(Lookahead::lk_list(Lookahead::lk_field()))
+    .seq(Lookahead::lk_except_kws(@list.List(["with", ".("]))),
+  ),
+)
+
+///|
+let warn_old_type_univ_syntax : @lib.WarnMsg[Unit] = @lib.CWarnings::create(
+  name="deprecated-type-sort-poly-syntax",
+  category=@lib.Deprecation::get_generic_cat("9.3"),
+  quickfix=(loc, _) => {
+    // 4 = length "Type"
+    let loc = loc.sub(0, 4)
+    [@lib.Quickfix::make(loc~, @lib.str("Univ"))]
+  },
+  _ => @lib.str("Support for Type@{s;l} is deprecated.") +
+    @lib.spc() +
+    @lib.str("Use \"Univ@{s;l}\" instead."),
+)
+
+///|
+priv enum UnivLevelOrQuality {
+  SProp
+  Prop
+  Set
+  Type
+  Anon(@lib.Loc)
+  Global(@library.Qualid)
+}
+
+///|
+fn force_univ_level(
+  loc? : @lib.Loc,
+  x : UnivLevelOrQuality,
+) -> @interp.UnivLevelExpr {
+  ignore(loc)
+  match x {
+    SProp => UNamed(CSProp)
+    Prop => UNamed(CProp)
+    Set => UNamed(CSet)
+    Type => UAnonymous(rigid=UnivRigid)
+    Anon(_) => UAnonymous(rigid=UnivFlexible(false))
+    Global(qid) => UNamed(CType(qid))
+  }
+}
+
+///|
+fn force_quality(
+  loc? : @lib.Loc,
+  x : UnivLevelOrQuality,
+) -> @interp.QualityExpr raise @lib.UserError {
+  match x {
+    SProp => CQConstant(QSProp)
+    Prop => CQConstant(QProp)
+    Set => @lib.user_err(loc?, @lib.str("Universe levels cannot be Set."))
+    Type => CQConstant(QType)
+    Anon(loc) => CQAnon(Some(loc))
+    Global(qid) => CQVar(qid)
+  }
+}
+
+///|
+/// XXX use registered ref? but currently constrexpr doesn't have a node for
+/// registered refs and we can't do [Rocqlib.lib_ref] at parsing time, it's
+/// only available in the interp phase.
+fn sigref(loc : @lib.Loc) -> @library.Qualid raise {
+  @library.qualid_of_string(loc~, "Corelib.Init.Specif.sig")
+}
+
+///|
+fn mk_delim(
+  loc : @lib.Loc,
+  c : @interp.ConstrExpr,
+  d : @interp.ScopeDelimiter,
+) -> @interp.ConstrExpr {
+  ce(CDelimiters(d.0, d.1, c), loc~)
+}
+}
+
+GRAMMAR EXTEND Gram
+  GLOBAL: lconstr constr term
+  universe_name sort sort_quality_or_set sort_quality_var
+  global constr_pattern cpattern Constr.ident
+  closed_binder open_binders binder binders binders_fixannot
+  record_declaration typeclass_constraint pattern arg type_cstr
+  one_closed_binder one_open_binder scope_delimiter;
+  Constr.ident:
+    [ [ id = Prim.ident -> { id } ] ]
+  ;
+  Prim.name: TOP
+    [ [ "_" -> { ne(Anonymous, loc~) } ] ]
+  ;
+  global:
+    [ [ r = Prim.reference -> { r } ] ]
+  ;
+  constr_pattern:
+    [ [ c = constr -> { c } ] ]
+  ;
+  cpattern:
+    [ [ c = lconstr -> { c } ] ]
+  ;
+  sort:
+    [ [ "Set"  -> { (None, UNamed(@list.List([(CSet, 0)]))) }
+      | "Prop" -> { (None, UNamed(@list.List([(CProp, 0)]))) }
+      | "SProp" -> { (None, UNamed(@list.List([(CSProp, 0)]))) }
+      | "Type" -> { (None, UAnonymous(rigid=UnivRigid)) }
+      | "Type"; "@{"; test_sort_qvar; q = reference; ";"; u = universe; "}" -> {
+          warn_old_type_univ_syntax.warn((), loc~)
+          (Some(CQVar(q)), u)
+        }
+      | "Type"; "@{"; u = universe; "}" -> { (None, u) }
+      | "Univ"; "@{"; test_sort_qvar; q = reference; ";"; u = universe; "}" -> { (Some(CQVar(q)), u) }
+      | "Univ"; "@{"; OPT [ "_"; ";" -> { () } ]; u = universe; "}" -> { (Some(CQAnon(Some(loc))), u) }
+      | "Univ" -> { (Some(CQAnon(Some(loc))), UAnonymous(rigid=UnivRigid)) }
+
+      ] ]
+  ;
+  sort_quality_or_set:
+    [ [ "Prop" -> { @engine.quality_or_set_prop }
+      | "SProp" -> { @engine.quality_or_set_sprop }
+      | "Set" -> { @engine.QualityOrSet::QSet }
+      | "Type" -> { @engine.quality_or_set_qtype } ] ]
+  ;
+  sort_quality_var:
+    [ [ "Prop" -> { CQConstant(QProp) }
+      | "SProp" -> { CQConstant(QSProp) }
+      | "Type" -> { CQConstant(QType) }
+      | v = reference -> { CQVar(v) } ] ]
+  ;
+  universe_increment:
+    [ [ "+"; n = natural -> { n }
+      | -> { 0 } ] ]
+  ;
+  universe_name:
+    [ [ id = global -> { CType(id) }
+      | "Set"  -> { CSet }
+      | "Prop" -> { CProp } ] ]
+  ;
+  universe_expr:
+    [ [ id = universe_name; n = universe_increment -> { (id, n) }
+      | n = natural -> { (@interp.SortNameExpr::CSet, n) } ] ]
+  ;
+  universe:
+    [ [ IDENT "max"; "("; ids = LIST1 universe_expr SEP ","; ")" -> { @pretyping.GlobSortGen::UNamed(ids) }
+      | "_" -> { @pretyping.GlobSortGen::UAnonymous(rigid=UnivFlexible(false)) }
+      | u = universe_expr -> { @pretyping.GlobSortGen::UNamed(@list.List([u])) } ] ]
+  ;
+  lconstr:
+    [ [ c = term LEVEL "200" -> { c } ] ]
+  ;
+  constr:
+    [ [ c = term LEVEL "8" -> { c }
+      | "@"; f=global; i = univ_annot -> { ce(CAppExpl((f, i), @list.List([])), loc~) } ] ]
+  ;
+  term:
+    [ "200" RIGHTA [ ]
+    | "100" RIGHTA
+      [ c1 = term; "<:"; c2 = term LEVEL "200" ->
+                 { ce(CCast(c1, Some(VMcast), c2), loc~) }
+      | c1 = term; "<<:"; c2 = term LEVEL "200" ->
+                 { ce(CCast(c1, Some(NATIVEcast), c2), loc~) }
+      | c1 = term; ":>"; c2 = term LEVEL "200" ->
+                 { ce(CCast(c1, None, c2), loc~) }
+      | c1 = term; ":"; c2 = term LEVEL "200" ->
+                 { ce(CCast(c1, Some(DEFAULTcast), c2), loc~) } ]
+    | "99" RIGHTA [ ]
+    | "90" RIGHTA [ ]
+    | "10" LEFTA
+      [ f = term; args = LIST1 arg -> { ce(CApp(f, args), loc~) }
+      | "@"; f = global; i = univ_annot; args = LIST0 NEXT -> { ce(CAppExpl((f, i), args), loc~) }
+      | "@"; lid = pattern_ident; args = LIST1 identref ->
+        { let locid = lid.loc
+          let id = lid.v
+          let args = args.map(x => {
+            (ce(CRef(@library.qualid_of_ident(loc?=x.loc, x.v), None)), None)
+          })
+          ce(CApp(ce(CPatVar(id), loc?=locid), args), loc~) }
+      | "forall"; bl = open_binders; ","; c = term LEVEL "200" ->
+        { @interp.mk_prod_cn(loc~, bl, c) }
+      | "fun"; bl = open_binders; "=>"; c = term LEVEL "200" ->
+        { @interp.mk_lambda_cn(loc~, bl, c) }
+      | "let"; id=name; bl = binders; ty = let_type_cstr; ":=";
+        c1 = term LEVEL "200"; "in"; c2 = term LEVEL "200" ->
+        { let (ty, c1) = match (ty, c1.v) {
+            // Tolerance, see G_vernac.def_body
+            ((_, None), CCast(c, Some(DEFAULTcast), t)) =>
+              ((@interp.constr_loc(t), Some(t)), c)
+            _ => (ty, c1)
+          }
+          ce(
+            CLetIn(
+              id,
+              @interp.mk_lambda_cn(loc?=@interp.constr_loc(c1), bl, c1),
+              ty.1.map(t => @interp.mk_prod_cn(loc?=ty.0, bl, t)),
+              c2,
+            ),
+            loc~,
+          ) }
+      | "let"; "fix"; fx = fix_decl; "in"; c = term LEVEL "200" ->
+        { let fx : @lib.CAst[@interp.FixExpr] = fx
+          let locf = fx.loc
+          let dcl = fx.v
+          let (lid, _, _, _, _, _) = dcl
+          let fix = ce(CFix(lid, @list.List([dcl])), loc?=locf)
+          ce(CLetIn(ne(Name(lid.v), loc?=lid.loc), fix, None, c), loc~) }
+      | "let"; "cofix"; fx = cofix_body; "in"; c = term LEVEL "200" ->
+        { let fx : @lib.CAst[@interp.CofixExpr] = fx
+          let locf = fx.loc
+          let dcl = fx.v
+          let (lid, _, _, _, _) = dcl
+          let cofix = ce(CCoFix(lid, @list.List([dcl])), loc?=locf)
+          ce(CLetIn(ne(Name(lid.v), loc?=lid.loc), cofix, None, c), loc~) }
+      | "let"; lb = ["("; l=LIST0 name SEP ","; ")" -> { l } | "()" -> { @list.List([]) } ];
+        po = as_return_type; ":="; c1 = term LEVEL "200"; "in";
+        c2 = term LEVEL "200" ->
+        { ce(CLetTuple(lb, po, c1, c2), loc~) }
+      | "let"; "'"; p = pattern LEVEL "200"; t = OPT [ "in"; t = pattern LEVEL "200" -> { t } ];
+        ":="; c1 = term LEVEL "200"; rt = OPT case_type;
+        "in"; c2 = term LEVEL "200" ->
+        { ce(
+            CCases(
+              LetPatternStyle,
+              rt,
+              @list.List([(c1, aliasvar(p), t)]),
+              @list.List([@lib.CAst::make((@list.List([@list.List([p])]), c2), loc~)]),
+            ),
+            loc~,
+          ) }
+      | "if"; c = term LEVEL "200"; po = as_return_type;
+        "then"; b1 = term LEVEL "200";
+        "else"; b2 = term LEVEL "200" ->
+        { ce(CIf(c, po, b1, b2), loc~) }
+      | "if"; c = term LEVEL "200"; "is"; db1 = if_dthen; b2 = if_else ->
+        { let (b1, (na, t), rt) = db1
+          ce(CCases(IfStyle, rt, @list.List([(c, na, t)]), @list.List([b1, b2])), loc~) }
+      | "fix"; c = fix_decls -> { let (id, dcls) = c; ce(CFix(id, dcls), loc~) }
+      | "cofix"; c = cofix_decls -> { let (id, dcls) = c; ce(CCoFix(id, dcls), loc~) } ]
+    | "9"
+      [ ".."; c = term LEVEL "0"; ".." ->
+        { ce(
+            CAppExpl(
+              (@library.qualid_of_ident(loc~, @interp.ldots_var), None),
+              @list.List([c]),
+            ),
+            loc~,
+          ) } ]
+    | "8" [ ]
+    | "1" LEFTA
+      [ c = term; ".("; f = global; i = univ_annot; args = LIST0 arg; ")" ->
+        { ce(CProj(false, (f, i), args, c), loc~) }
+      | c = term; ".("; "@"; f = global; i = univ_annot;
+        args = LIST0 (term LEVEL "9"); ")" ->
+        { ce(CProj(true, (f, i), args.map(a => (a, None)), c), loc~) }
+      | c = term; "%"; key = IDENT ->
+        { // we'd like to use `scope_delimiter` here but that would break
+          // left factoring with potential user defined notations
+          // (e.g., `Reserved Notation "x %" (at level 1).` in CoLoR)
+          ce(CDelimiters(DelimUnboundedScope, key, c), loc~) }
+      | c = term; "%_"; key = IDENT ->
+        { ce(CDelimiters(DelimOnlyTmpScope, key, c), loc~) } ]
+    | "0"
+      [ c = atomic_constr -> { c }
+      | c = term_match -> { c }
+      | id = reference; i = univ_annot ->
+        { ce(CRef(id, i), loc~) }
+      | n = NUMBER-> { ce(CPrim(Number((SPlus, n))), loc~) }
+      | s = string -> { ce(CPrim(@interp.PrimToken::String(s)), loc~) }
+      | "("; c = term LEVEL "200"; ")" ->
+        { // Preserve parentheses around numbers so that constrintern does
+          // not collapse -(3) into the number -3.
+          match c.v {
+            CPrim(Number((SPlus, _))) =>
+              ce(
+                CNotation(
+                  None,
+                  @interp.mk_ntn_in_constr("( _ )"),
+                  @list.List([NtnTypeArg(NtnTypeArgConstr(c))]),
+                ),
+                loc~,
+              )
+            _ => c
+          } }
+      | "{|"; c = full_record_declaration; bar_cbrace -> { c }
+      | "`{"; c = term LEVEL "200"; "}" ->
+        { ce(CGeneralization(MaxImplicit, c), loc~) }
+      | test_array_opening; "["; "|"; ls = array_elems; "|"; def = lconstr; ty = type_cstr; test_array_closing; "|"; "]"; u = univ_annot ->
+        { let ls : @list.List[@interp.ConstrExpr] = ls
+          let t = ls.to_array()
+          ce(CArray(u, t, def, ty), loc~)
+        }
+      | "`("; c = term LEVEL "200"; ")" ->
+        { ce(CGeneralization(Explicit, c), loc~) } ] ]
+  ;
+  if_dthen:
+    [ [ mp = pattern; t = OPT ["in"; t = pattern -> { t } ]; rt = OPT case_type; "then"; c = lconstr ->
+        { let ct = match (t, rt) {
+            (None, None) => None
+            _ => aliasvar(mp)
+          }
+          (@lib.CAst::make((@list.List([@list.List([mp])]), c), loc~), (ct, t), rt) } ]]
+  ;
+  if_else:
+    [ [ mp = [ "else" -> { pe(CPatAtom(None), loc~) } ]; c = lconstr ->
+        { @lib.CAst::make((@list.List([@list.List([mp])]), c), loc~) } ]]
+  ;
+  array_elems:
+    [ [ fs = LIST0 lconstr SEP ";" -> { fs } ]]
+  ;
+  full_record_declaration:
+    [ [ test_record_nowith; fs = record_declaration ->
+        { ce(CRecord(None, fs), loc~) }
+      | def = term LEVEL "1"; "with"; fs = record_declaration ->
+        { ce(CRecord(Some(def), fs), loc~) }
+    ] ]
+  ;
+  record_declaration:
+    [ RIGHTA [ f = field_def; ";"; fs = record_declaration -> { fs.prepend(f) }
+      | f = field_def -> { @list.List([f]) }
+      | -> { @list.List([]) } ] ]
+  ;
+  field_def:
+    [ [ id = global; bl = binders; ":="; c = lconstr ->
+        { (id, @interp.mk_lambda_cn(loc~, bl, c)) } ] ]
+  ;
+  scope_delimiter: [
+    [ "%"; key = IDENT -> { (DelimUnboundedScope, key) }
+    | "%_"; key = IDENT -> { (DelimOnlyTmpScope, key) }
+    ] ]
+  ;
+  arg:
+    [ [ test_lpar_id_coloneq; "("; id = identref; ":="; c = lconstr; ")"; d = LIST0 scope_delimiter ->
+        { (
+            d.fold(init=c, (c, d) => mk_delim(loc, c, d)),
+            Some(@lib.CAst::make(@interp.Explicitation::ExplByName(id.v), loc?=id.loc)),
+          ) }
+      | test_lpar_nat_coloneq; "("; n = natural; ":="; c = lconstr; ")"; d = LIST0 scope_delimiter ->
+        { (
+            d.fold(init=c, (c, d) => mk_delim(loc, c, d)),
+            Some(@lib.CAst::make(@interp.Explicitation::ExplByPos(n), loc~)),
+          ) }
+      | c=term LEVEL "9" -> { (c, None) } ] ]
+  ;
+  atomic_constr:
+    [ [ s = sort   -> { ce(CSort(s), loc~) }
+      | "_"      -> { ce(CHole(None), loc~) }
+      | "?"; "["; id = identref; "]"  -> { ce(CHole(Some(GNamedHole(false, id.v))), loc~) }
+      | "?"; "["; id = pattern_ident; "]"  -> { ce(CHole(Some(GNamedHole(true, id.v))), loc~) }
+      | id = pattern_ident; inst = evar_instance -> { ce(CEvar(id, inst), loc~) } ] ]
+  ;
+  inst:
+    [ [ id = identref; ":="; c = lconstr -> { (id, c) } ] ]
+  ;
+  evar_instance:
+    [ [ "@{"; l = LIST1 inst SEP ";"; "}" -> { l }
+      | -> { @list.List([]) } ] ]
+  ;
+  univ_annot:
+    [ [ "@{";
+            l = LIST0 univ_level_or_quality;
+            ext = OPT [ "+" -> { () } ];
+            optional_snd_instance = OPT [ ";";
+              l2 = LIST0 univ_level_or_quality ;
+              ext2 = OPT [ "+" -> { () } ] -> { (l2, ext2) } ];
+          "}" ->
+        {
+          let ((qual_list, qual_ext), (univ_list, univ_ext)) = match optional_snd_instance {
+            None =>
+              (
+                (@list.List([]), None),
+                (l.map(x => force_univ_level(loc~, x)), ext),
+              )
+            Some((l2, ext2)) =>
+              (
+                (l.map(x => force_quality(loc~, x)), ext),
+                (l2.map(x => force_univ_level(loc~, x)), ext2),
+              )
+          }
+          Some(@interp.InstanceExpr::{
+            univannot_qualities: qual_list,
+            univannot_extensible_qualities: qual_ext is Some(_),
+            univannot_levels: univ_list,
+            univannot_extensible_levels: univ_ext is Some(_),
+          })
+        }
+      | -> { None } ] ]
+  ;
+  univ_level_or_quality:
+    [ [ NUMBER "0" -> { UnivLevelOrQuality::Set }
+      | "Set" -> { UnivLevelOrQuality::Set }
+      | "SProp" -> { UnivLevelOrQuality::SProp }
+      | "Prop" -> { UnivLevelOrQuality::Prop }
+      | "Type" -> { UnivLevelOrQuality::Type }
+      | "_" -> { UnivLevelOrQuality::Anon(loc) }
+      | id = global -> { UnivLevelOrQuality::Global(id) } ] ]
+  ;
+  fix_decls:
+    [ [ dcl = fix_decl ->
+        { let dcl : @lib.CAst[@interp.FixExpr] = dcl
+          let (id, _, _, _, _, _) = dcl.v
+          (id, @list.List([dcl.v])) }
+      | dcl = fix_decl; "with"; dcls = LIST1 fix_decl SEP "with"; "for"; id = identref ->
+        { let dcls : @list.List[@lib.CAst[@interp.FixExpr]] = dcls
+          (id, dcls.prepend(dcl).map(x => x.v)) } ] ]
+  ;
+  cofix_decls:
+    [ [ dcl = cofix_body ->
+        { let dcl : @lib.CAst[@interp.CofixExpr] = dcl
+          let (id, _, _, _, _) = dcl.v
+          (id, @list.List([dcl.v])) }
+      | dcl = cofix_body; "with"; dcls = LIST1 cofix_body SEP "with"; "for"; id = identref ->
+        { let dcls : @list.List[@lib.CAst[@interp.CofixExpr]] = dcls
+          (id, dcls.prepend(dcl).map(x => x.v)) } ] ]
+  ;
+  fix_decl:
+    [ [ id = identref; bl = binders_fixannot; ty = type_cstr; ":=";
+        c = term LEVEL "200" ->
+        { let fx : @interp.FixExpr = (id, None, bl.1, bl.0, ty, c)
+          @lib.CAst::make(fx, loc~) } ] ]
+  ;
+  cofix_body:
+    [ [ id = identref; bl = binders; ty = type_cstr; ":=";
+        c = term LEVEL "200" ->
+        { let cfx : @interp.CofixExpr = (id, None, bl, ty, c)
+          @lib.CAst::make(cfx, loc~) } ] ]
+  ;
+  term_match:
+    [ [ "match"; ci = LIST1 case_item SEP ","; ty = OPT case_type; "with";
+        br = branches; "end" -> { ce(CCases(MatchStyle, ty, ci, br), loc~) } ] ]
+  ;
+  case_item:
+    [ [ c = term LEVEL "100";
+        ona = OPT ["as"; id = name -> { id } ];
+        ty = OPT ["in"; t = pattern LEVEL "200" -> { t } ] ->
+        { (c, ona, ty) } ] ]
+  ;
+  case_type:
+    [ [ "return"; ty = term LEVEL "100" -> { ty } ] ]
+  ;
+  as_return_type:
+    [ [ a = OPT [ na = OPT ["as"; na = name -> { na } ];
+                  ty = case_type -> { (na, ty) } ] ->
+        { match a {
+            None => (None, None)
+            Some((na, t)) => (na, Some(t))
+          } } ] ]
+  ;
+  branches:
+    [ [ OPT"|"; br = LIST0 eqn SEP "|" -> { br } ] ]
+  ;
+  mult_pattern:
+    [ [ pl = LIST1 pattern LEVEL "200" SEP "," -> { pl } ] ]
+  ;
+  eqn:
+    [ [ pll = LIST1 mult_pattern SEP "|";
+        "=>"; rhs = lconstr -> { @lib.CAst::make((pll, rhs), loc~) } ] ]
+  ;
+  record_pattern:
+    [ [ id = global; ":="; pat = pattern LEVEL "200" -> { (id, pat) } ] ]
+  ;
+  record_patterns:
+    [ RIGHTA [ p = record_pattern; ";"; ps = record_patterns -> { ps.prepend(p) }
+      | p = record_pattern-> { @list.List([p]) }
+      | -> { @list.List([]) } ] ]
+  ;
+  pattern:
+    [ "200" RIGHTA [ ]
+    | "100" RIGHTA
+      [ p = pattern; ":"; ty = term LEVEL "200" ->
+        { pe(CPatCast(p, ty), loc~) } ]
+    | "99" RIGHTA [ ]
+    | "90" RIGHTA [ ]
+    | "10" LEFTA
+      [ p = pattern; "as"; na = name ->
+        { pe(CPatAlias(p, na), loc~) }
+      | p = pattern; lp = LIST1 NEXT -> { @interp.mk_app_pattern(loc~, p, lp) }
+      | "@"; r = Prim.reference; lp = LIST0 NEXT ->
+        { pe(CPatCstr(r, Some(lp), @list.List([])), loc~) } ]
+    | "1" LEFTA
+      [ c = pattern; "%"; key = IDENT ->
+        { // we'd like to use `scope_delimiter` here but that would break
+          // left factoring with potential user defined notations
+          // (e.g., `Reserved Notation "x %" (at level 1).` in CoLoR)
+          pe(CPatDelimiters(DelimUnboundedScope, key, c), loc~) }
+      | c = pattern; "%_"; key = IDENT ->
+        { pe(CPatDelimiters(DelimOnlyTmpScope, key, c), loc~) } ]
+    | "0"
+      [ r = Prim.reference                -> { pe(CPatAtom(Some(r)), loc~) }
+      | "{|"; pat = record_patterns; bar_cbrace -> { pe(CPatRecord(pat), loc~) }
+      | "_" -> { pe(CPatAtom(None), loc~) }
+      | "("; p = pattern LEVEL "200"; ")" ->
+        { // Preserve parentheses around numbers so that constrintern does
+          // not collapse -(3) into the number -3.
+          match p.v {
+            CPatPrim(Number((SPlus, _))) =>
+              pe(
+                CPatNotation(
+                  None,
+                  @interp.mk_ntn_in_constr("( _ )"),
+                  @list.List([NtnTypeArg(NtnTypeArgPattern((p, Explicit)))]),
+                  @list.List([]),
+                ),
+                loc~,
+              )
+            _ => p
+          } }
+      | "("; p = pattern LEVEL "200"; "|" ; pl = LIST1 pattern LEVEL "200" SEP "|"; ")" ->
+        { pe(CPatOr(pl.prepend(p)), loc~) }
+      | n = NUMBER-> { pe(CPatPrim(Number((SPlus, n))), loc~) }
+      | s = string -> { pe(CPatPrim(@interp.PrimToken::String(s)), loc~) } ] ]
+  ;
+  fixannot:
+    [ [ "{"; IDENT "struct"; id = identref; "}" -> { @lib.CAst::make(@interp.FixpointOrderExprR::CStructRec(id), loc~) }
+      | "{"; IDENT "wf"; rel = constr; id = identref; "}" -> { @lib.CAst::make(@interp.FixpointOrderExprR::CWfRec(id, rel), loc~) }
+      | "{"; IDENT "measure"; m = constr; id = OPT identref; rel = OPT constr; "}" ->
+        { @lib.CAst::make(@interp.FixpointOrderExprR::CMeasureRec(id, m, rel), loc~) } ] ]
+  ;
+  binders_fixannot:
+    [ RIGHTA [ ensure_fixannot; f = fixannot -> { (@list.List([]), Some(f)) }
+      | b = binder; bl = binders_fixannot -> { (b.concat(bl.0), bl.1) }
+      | -> { (@list.List([]), None) } ] ]
+  ;
+  open_binders:
+    (* Same as binders but parentheses around a closed binder are optional if
+       the latter is unique *)
+    [ [ id = name; idl = LIST0 name; ":"; c = lconstr ->
+        { @list.List([CLocalAssum(idl.prepend(id), None, Default(Explicit), c)]) }
+        (* binders factorized with open binder *)
+      | id = name; idl = LIST0 name; bl = binders ->
+        { binders_of_names(idl.prepend(id)).concat(bl) }
+      | id1 = name; ".."; id2 = name ->
+        { @list.List([
+            CLocalAssum(
+              @list.List([id1, ne(Name(@interp.ldots_var), loc~), id2]),
+              None,
+              Default(Explicit),
+              ce(CHole(None), loc~),
+            ),
+          ]) }
+      | bl = closed_binder; bl2 = binders ->
+        { bl.concat(bl2) } ] ]
+  ;
+  binders:
+    [ [ l = LIST0 binder -> { l.flatten() } ] ]
+  ;
+  binder:
+    [ [ id = name -> { @list.List([CLocalAssum(@list.List([id]), None, Default(Explicit), ce(CHole(None), loc~))]) }
+      | bl = closed_binder -> { bl } ] ]
+  ;
+  closed_binder:
+    [ [ "("; id = name; idl = LIST1 name; ":"; c = lconstr; ")" ->
+        { @list.List([CLocalAssum(idl.prepend(id), None, Default(Explicit), c)]) }
+      | "("; id = name; ":"; c = lconstr; ")" ->
+        { @list.List([CLocalAssum(@list.List([id]), None, Default(Explicit), c)]) }
+      | "("; id = name; ":="; c = lconstr; ")" ->
+        { match c.v {
+            CCast(c, Some(DEFAULTcast), t) => @list.List([CLocalDef(id, None, c, Some(t))])
+            _ => @list.List([CLocalDef(id, None, c, None)])
+          } }
+      | "("; id = name; ":"; t = lconstr; ":="; c = lconstr; ")" ->
+        { @list.List([CLocalDef(id, None, c, Some(t))]) }
+      | "("; id=name; ":"; t=lconstr; "|"; c=lconstr; ")" -> {
+        let lambda = @interp.mk_lambda_c(@list.List([id]), @interp.default_binder_kind, t, c)
+        let typ = ce(CAppExpl((sigref(loc), None), @list.List([ce(CHole(None)), lambda])), loc~)
+        @list.List([CLocalAssum(@list.List([id]), None, @interp.default_binder_kind, typ)]) }
+      | "{"; id = name; "}" ->
+        { @list.List([CLocalAssum(@list.List([id]), None, Default(MaxImplicit), ce(CHole(None), loc~))]) }
+      | "{"; id = name; idl = LIST1 name; ":"; c = lconstr; "}" ->
+        { @list.List([CLocalAssum(idl.prepend(id), None, Default(MaxImplicit), c)]) }
+      | "{"; id = name; ":"; c = lconstr; "}" ->
+        { @list.List([CLocalAssum(@list.List([id]), None, Default(MaxImplicit), c)]) }
+      | "{"; id = name; idl = LIST1 name; "}" ->
+        { idl.prepend(id).map(id => CLocalAssum(@list.List([id]), None, Default(MaxImplicit), ce(CHole(None), loc~))) }
+      | "["; id = name; "]" ->
+        { @list.List([CLocalAssum(@list.List([id]), None, Default(NonMaxImplicit), ce(CHole(None), loc~))]) }
+      | "["; id = name; idl = LIST1 name; ":"; c = lconstr; "]" ->
+        { @list.List([CLocalAssum(idl.prepend(id), None, Default(NonMaxImplicit), c)]) }
+      | "["; id = name; ":"; c = lconstr; "]" ->
+        { @list.List([CLocalAssum(@list.List([id]), None, Default(NonMaxImplicit), c)]) }
+      | "["; id = name; idl = LIST1 name; "]" ->
+        { idl.prepend(id).map(id => CLocalAssum(@list.List([id]), None, Default(NonMaxImplicit), ce(CHole(None), loc~))) }
+      | "`("; tc = LIST1 typeclass_constraint SEP "," ; ")" ->
+        { tc.map(x => { let (n, b, t) = x; CLocalAssum(@list.List([n]), None, Generalized(Explicit, b), t) }) }
+      | "`{"; tc = LIST1 typeclass_constraint SEP "," ; "}" ->
+        { tc.map(x => { let (n, b, t) = x; CLocalAssum(@list.List([n]), None, Generalized(MaxImplicit, b), t) }) }
+      | "`["; tc = LIST1 typeclass_constraint SEP "," ; "]" ->
+        { tc.map(x => { let (n, b, t) = x; CLocalAssum(@list.List([n]), None, Generalized(NonMaxImplicit, b), t) }) }
+      | "'"; p = pattern LEVEL "0" -> { @list.List([CLocalPattern(p)]) }
+      | "&"; c = term LEVEL "99" ->
+        { @list.List([CLocalAssum(@list.List([ne(Anonymous, loc~)]), None, Default(Explicit), c)]) } ] ]
+  ;
+  one_open_binder:
+    [ [ na = name -> { (pat_of_name(na), Explicit) }
+      | na = name; ":"; t = lconstr -> { (pe(CPatCast(pat_of_name(na), t), loc~), Explicit) }
+      | b = one_closed_binder -> { b } ] ]
+  ;
+  one_closed_binder:
+    [ [ "("; na = name; ":"; t = lconstr; ")" -> { (pe(CPatCast(pat_of_name(na), t), loc~), Explicit) }
+      | "{"; na = name; "}" -> { (pat_of_name(na), MaxImplicit) }
+      | "{"; na = name; ":"; t = lconstr; "}" -> { (pe(CPatCast(pat_of_name(na), t), loc~), MaxImplicit) }
+      | "["; na = name; "]" -> { (pat_of_name(na), NonMaxImplicit) }
+      | "["; na = name; ":"; t = lconstr; "]" -> { (pe(CPatCast(pat_of_name(na), t), loc~), NonMaxImplicit) }
+      | "'"; p = pattern LEVEL "0" -> { (p, Explicit) } ] ]
+  ;
+  typeclass_constraint:
+    [ [ "!" ; c = term LEVEL "200" -> { (ne(Anonymous, loc~), true, c) }
+      | "{"; id = name; "}"; ":" ; expl = [ "!" -> { true } | -> { false } ] ; c = term LEVEL "200" ->
+          { (id, expl, c) }
+      | test_name_colon; iid = name; ":" ; expl = [ "!" -> { true } | -> { false } ] ; c = term LEVEL "200" ->
+          { (iid, expl, c) }
+      | c = term LEVEL "200" ->
+          { (ne(Anonymous, loc~), false, c) } ] ]
+  ;
+  type_cstr:
+    [ [ ":"; c = lconstr -> { c }
+      | -> { ce(CHole(None), loc~) } ] ]
+  ;
+  let_type_cstr:
+    [ [ c = OPT [":"; c = lconstr -> { c } ] -> { (Some(loc), c) } ] ]
+  ;
+  END

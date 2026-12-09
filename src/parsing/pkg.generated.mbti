@@ -1,0 +1,539 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/parsing"
+
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/gramlib",
+  "bobzhang/rocq/src/interp",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/pretyping",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/immut/sorted_map",
+  "moonbitlang/core/list",
+  "moonbitlang/core/ref",
+}
+
+// Values
+pub let arg : Entry[(@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.Explicitation]?)]
+
+pub let bar_cbrace : Entry[Unit]
+
+pub let bigint : Entry[String]
+
+pub let bignat : Entry[String]
+
+pub let binder : Entry[@list.List[@interp.LocalBinderExpr]]
+
+pub let binders : Entry[@list.List[@interp.LocalBinderExpr]]
+
+pub let binders_fixannot : Entry[(@list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.FixpointOrderExprR]?)]
+
+pub let by_notation : Entry[(String, String?)]
+
+pub let closed_binder : Entry[@list.List[@interp.LocalBinderExpr]]
+
+pub let comment_lexing_debug : @ref.Ref[Bool]
+
+pub let constr : Entry[@lib.CAst[@interp.ConstrExprR]]
+
+pub fn constr_entry_key_eq(ConstrEntryKeyGen[@kernel.KerName, (ProductionLevel, ProductionPosition)], ConstrEntryKeyGen[@kernel.KerName, (ProductionLevel, ProductionPosition)]) -> Bool
+
+pub fn constr_entry_key_visible_eq(ConstrEntryKeyGen[@kernel.KerName, (ProductionLevel, ProductionPosition)], ConstrEntryKeyGen[@kernel.KerName, (ProductionLevel, ProductionPosition)]) -> Bool
+
+pub let constr_eoi : Entry[@lib.CAst[@interp.ConstrExprR]]
+
+pub let constr_ident : Entry[String]
+
+pub let constr_pattern : Entry[@lib.CAst[@interp.ConstrExprR]]
+
+pub let cpattern : Entry[@lib.CAst[@interp.ConstrExprR]]
+
+pub fn declare_notation_grammar(@interp.Notation, @list.List[OneNotationGrammar]) -> Unit raise
+
+pub fn declare_notation_non_terminals(@interp.Notation, @list.List[ConstrEntryKeyGen[@kernel.KerName, (ProductionLevel, ProductionPosition)]]) -> Unit raise
+
+pub let dirpath : Entry[@kernel.DirPath]
+
+pub let ensure_fixannot : Entry[Unit]
+
+pub let fields : Entry[(@list.List[String], String)]
+
+pub let fullyqualid : Entry[@lib.CAst[@list.List[String]]]
+
+pub fn get_defined_notations() -> @list.List[@interp.Notation]
+
+pub let global : Entry[@lib.CAst[@library.FullPath]]
+
+pub fn grammar_of_notation(@interp.Notation) -> @list.List[OneNotationGrammar] raise @library.NotFound
+
+pub let hyp : Entry[@lib.CAst[String]]
+
+pub let ident : Entry[String]
+
+pub let ident_decl : Entry[(@lib.CAst[String], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?)]
+
+pub let identref : Entry[@lib.CAst[String]]
+
+pub let integer : Entry[Int32]
+
+pub let lconstr : Entry[@lib.CAst[@interp.ConstrExprR]]
+
+pub fn longest_common_prefix(@interp.Notation) -> (@interp.Notation, Int32)?
+
+pub let lstring : Entry[@lib.CAst[String]]
+
+pub let module_expr : Entry[@lib.CAst[@interp.ModuleAstR]]
+
+pub let module_type : Entry[@lib.CAst[@interp.ModuleAstR]]
+
+pub let name : Entry[@lib.CAst[@kernel.Name]]
+
+pub let natural : Entry[Int32]
+
+pub let ne_lstring : Entry[@lib.CAst[String]]
+
+pub let ne_string : Entry[String]
+
+pub fn non_terminals_of_notation(@interp.Notation) -> @list.List[ConstrEntryKeyGen[@kernel.KerName, (ProductionLevel, ProductionPosition)]] raise @library.NotFound
+
+pub let one_closed_binder : Entry[(@lib.CAst[@interp.CasesPatternExprR], @pretyping.BindingKind)]
+
+pub let one_open_binder : Entry[(@lib.CAst[@interp.CasesPatternExprR], @pretyping.BindingKind)]
+
+pub let open_binders : Entry[@list.List[@interp.LocalBinderExpr]]
+
+pub let parser_summary_tag : @clib.DynTag[FrozenT]
+
+pub let pattern : Entry[@lib.CAst[@interp.CasesPatternExprR]]
+
+pub let pattern_ident : Entry[@lib.CAst[String]]
+
+pub let preident : Entry[String]
+
+pub fn production_level_eq(ProductionLevel, ProductionLevel) -> Bool
+
+pub fn production_position_eq(ProductionPosition, ProductionPosition) -> Bool
+
+pub let qualid : Entry[@lib.CAst[@library.FullPath]]
+
+pub let record_comments : @ref.Ref[Bool]
+
+pub let record_declaration : Entry[@list.List[(@lib.CAst[@library.FullPath], @lib.CAst[@interp.ConstrExprR])]]
+
+pub let reference : Entry[@lib.CAst[@library.FullPath]]
+
+pub let scope_delimiter : Entry[(@interp.DelimiterDepth, String)]
+
+pub fn side_eq(@interp.Side, @interp.Side) -> Bool
+
+pub fn simple_constr_entry_key_eq(ConstrEntryKeyGen[@kernel.KerName, ProductionLevel], ConstrEntryKeyGen[@kernel.KerName, ProductionLevel]) -> Bool
+
+pub let smart_global : Entry[@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]]
+
+pub let sort : Entry[(@interp.QualityExpr?, @pretyping.GlobSortGen[@list.List[(@interp.SortNameExpr, Int32)]])]
+
+pub let sort_quality_or_set : Entry[@engine.QualityOrSet]
+
+pub let sort_quality_var : Entry[@interp.QualityExpr]
+
+pub let strategy_level : Entry[@kernel.OracleLevel]
+
+pub let string : Entry[String]
+
+pub fn string_compare(String, String) -> Int32
+
+pub let term : Entry[@lib.CAst[@interp.ConstrExprR]]
+
+pub let test_array_closing : Entry[Unit]
+
+pub let test_array_opening : Entry[Unit]
+
+pub let test_lpar_id_coloneq : Entry[Unit]
+
+pub let test_lpar_nat_coloneq : Entry[Unit]
+
+pub let test_minus_nat : Entry[Unit]
+
+pub let test_name_colon : Entry[Unit]
+
+pub let test_pipe_closedcurly : Entry[Unit]
+
+pub let type_cstr : Entry[@lib.CAst[@interp.ConstrExprR]]
+
+pub let typeclass_constraint : Entry[(@lib.CAst[@kernel.Name], Bool, @lib.CAst[@interp.ConstrExprR])]
+
+pub let univ_decl : Entry[@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]]
+
+pub let universe_name : Entry[@interp.SortNameExpr]
+
+// Errors
+pub(all) suberror LexerErrorE {
+  LexerErrorE(LexerError)
+}
+pub impl Show for LexerErrorE
+
+// Types and methods
+pub(all) enum BinderEntryKind {
+  ETBinderOpen
+  ETBinderClosed(ConstrProdEntryKey?, Array[TPattern])
+}
+
+pub(all) enum BinderTarget {
+  ForBinder
+  ForTerm
+}
+
+pub enum CLexer {
+}
+pub fn CLexer::add_keyword(quotation? : StartsQuotation, KeywordState, String) -> KeywordState raise
+pub fn CLexer::add_keyword_tok(KeywordState, TokPattern) -> KeywordState raise
+pub fn CLexer::after(@lib.Loc) -> @lib.Loc
+pub fn CLexer::check_ident(String) -> Unit raise
+pub fn CLexer::check_keyword(String) -> Unit raise
+pub fn CLexer::empty_keyword_state() -> KeywordState
+pub fn CLexer::is_ident(String) -> Bool
+pub fn CLexer::is_keyword(KeywordState, String) -> Bool
+pub fn CLexer::keywords(KeywordState) -> Array[String]
+pub fn CLexer::lexer() -> @gramlib.Lexer[KeywordState, Tok, TokPattern, LexerState]
+pub fn CLexer::lexer_diff() -> @gramlib.Lexer[KeywordState, Tok, TokPattern, LexerState]
+pub fn CLexer::terminal(String) -> TokP[Unit]
+pub fn CLexer::terminal_number(String) -> TokP[@interp.NumUnsigned]
+
+pub struct Codec[T] {
+  // private fields
+}
+
+pub(all) enum ConstrEntryKeyGen[C, A] {
+  ETIdent
+  ETName
+  ETGlobal
+  ETBigint
+  ETBinder(Bool)
+  ETConstr(@interp.NotationEntryGen[C], @interp.NotationBinderKind?, A)
+  ETPattern(Bool, Int32?)
+}
+
+pub(all) enum ConstrProdEntryKey {
+  ETProdIdent
+  ETProdName
+  ETProdGlobal
+  ETProdBigint
+  ETProdOneBinder(Bool)
+  ETProdConstr(@interp.NotationEntryGen[@kernel.KerName], (ProductionLevel, ProductionPosition))
+  ETProdPattern(Int32)
+  ETProdConstrList(@interp.NotationEntryGen[@kernel.KerName], (ProductionLevel, ProductionPosition), Array[TPattern])
+  ETProdBinderList(BinderEntryKind)
+}
+
+pub struct Entry[T] {
+  entry : @gramlib.Entry
+  // private fields
+}
+
+pub struct EntryCommand[A, B] {
+  // private fields
+}
+
+pub(all) struct EntryExtension[A, B] {
+  eext_fun : (A, Entry[B], GramState) -> GramState
+  eext_name : (A) -> String
+  eext_eq : (A, A) -> Bool
+}
+
+pub enum Extend {
+}
+pub fn[A, B, C] Extend::tuentry(@pretyping.ArgTag[A, B, C]) -> TyUserSymbol[A, B, C]
+pub fn[A, B, C] Extend::tuentryl(@pretyping.ArgTag[A, B, C], Int32) -> TyUserSymbol[A, B, C]
+pub fn[A, B, C] Extend::tulist0(TyUserSymbol[A, B, C]) -> TyUserSymbol[@list.List[A], @list.List[B], @list.List[C]]
+pub fn[A, B, C] Extend::tulist0sep(TyUserSymbol[A, B, C], String) -> TyUserSymbol[@list.List[A], @list.List[B], @list.List[C]]
+pub fn[A, B, C] Extend::tulist1(TyUserSymbol[A, B, C]) -> TyUserSymbol[@list.List[A], @list.List[B], @list.List[C]]
+pub fn[A, B, C] Extend::tulist1sep(TyUserSymbol[A, B, C], String) -> TyUserSymbol[@list.List[A], @list.List[B], @list.List[C]]
+pub fn[A, B, C] Extend::tuopt(TyUserSymbol[A, B, C]) -> TyUserSymbol[A?, B?, C?]
+
+pub struct ExtendRule {
+  // private fields
+}
+
+pub(all) enum ExtendStatement[R] {
+  Reuse(String?, Array[Production[R]])
+  Fresh(@gramlib.Position, Array[(String?, @gramlib.GAssoc?, Array[Production[R]])])
+}
+
+pub struct FrozenT {
+  // private fields
+}
+
+pub struct GramState {
+  // private fields
+}
+pub fn GramState::empty() -> Self
+pub fn[A] GramState::field(String) -> @clib.DynTag[A]
+pub fn[A] GramState::get(Self, @clib.DynTag[A]) -> A?
+pub fn GramState::merge(Self, Self) -> Self
+pub fn[A] GramState::remove(Self, @clib.DynTag[A]) -> Self
+pub fn[A] GramState::set(Self, @clib.DynTag[A], A) -> Self
+
+pub struct GrammarCommand[A] {
+  // private fields
+}
+
+pub(all) enum GrammarConstrProdItem {
+  GramConstrTerminal(TPattern)
+  GramConstrNonTerminal(ConstrProdEntryKey)
+  GramConstrListMark(Int32, Bool, Int32)
+}
+
+pub(all) struct GrammarExtension[A] {
+  gext_fun : (A, GramState) -> (@list.List[ExtendRule], GramState) raise
+  gext_eq : (A, A) -> Bool
+}
+
+pub struct KeywordState {
+  // private fields
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum LexerError {
+  Illegal_character
+  Unterminated_comment
+  Unterminated_string
+  Unterminated_quotation
+  Undefined_token
+  Bad_token(String)
+}
+pub fn LexerError::to_string(Self) -> String
+
+pub struct LexerState {
+  comment_begin : Int32?
+  current_comment : String
+  between_commands : Bool
+  comments : @list.List[((Int32, Int32), String)]
+}
+
+pub struct Lookahead {
+  run : (Int32, KeywordState, @gramlib.LStream[KeywordState, Tok]) -> Int32? raise
+}
+pub fn Lookahead::alt(Self, Self) -> Self
+pub fn Lookahead::check_no_space() -> Self
+pub fn Lookahead::lk_empty() -> Self
+pub fn Lookahead::lk_except_kws(@list.List[String]) -> Self
+pub fn Lookahead::lk_field() -> Self
+pub fn Lookahead::lk_ident() -> Self
+pub fn Lookahead::lk_ident_except(@list.List[String]) -> Self
+pub fn Lookahead::lk_ident_list() -> Self
+pub fn Lookahead::lk_kw(String) -> Self
+pub fn Lookahead::lk_kws(@list.List[String]) -> Self
+pub fn Lookahead::lk_list(Self) -> Self
+pub fn Lookahead::lk_name() -> Self
+pub fn Lookahead::lk_nat() -> Self
+pub fn Lookahead::lk_qualid() -> Self
+pub fn Lookahead::seq(Self, Self) -> Self
+pub fn Lookahead::to_entry(String, Self) -> Entry[Unit]
+
+pub(all) struct OneNotationGrammar {
+  notgram_level : (@interp.NotationEntryLevel, @list.List[@interp.EntryRelativeLevel])
+  notgram_needs_hack : Bool
+  notgram_assoc : @gramlib.GAssoc?
+  notgram_notation : @interp.Notation
+  notgram_prods : @list.List[@list.List[GrammarConstrProdItem]]
+  notgram_typs : @list.List[ConstrEntryKeyGen[@kernel.KerName, (ProductionLevel, ProductionPosition)]]
+}
+
+pub struct Parsable {
+  // private fields
+}
+
+#alias(Pcoq, deprecated)
+pub enum Procq {
+}
+pub fn[A, B] Procq::create_entry_command(String, EntryExtension[A, B]) -> EntryCommand[A, B]
+pub fn[A] Procq::create_generic_entry2(String, @pretyping.AbstractArgumentType[A, @pretyping.RLevel]) -> Entry[A]
+pub fn[A] Procq::create_grammar_command(String, GrammarExtension[A]) -> GrammarCommand[A]
+pub fn Procq::entry_accumulate_in(Array[@gramlib.Entry]) -> @sorted_map.SortedMap[String, Array[@gramlib.Entry]]
+pub fn Procq::entry_all_in() -> @sorted_map.SortedMap[String, Array[@gramlib.Entry]]
+pub fn[T] Procq::entry_any(Entry[T]) -> @gramlib.Entry
+pub fn[T] Procq::entry_is_empty(Entry[T]) -> Bool
+pub fn[T] Procq::entry_make(String) -> Entry[T]
+pub fn[T] Procq::entry_name(Entry[T]) -> String
+pub fn[T] Procq::entry_of_parser(String, (KeywordState, @gramlib.LStream[KeywordState, Tok]) -> Result[T, Unit] raise) -> Entry[T]
+pub fn[T] Procq::entry_parse(Entry[T], Parsable) -> T raise
+pub fn[T] Procq::entry_parse_token_stream(Entry[T], @gramlib.LStream[KeywordState, Tok]) -> Result[T, Unit] raise
+pub fn[T] Procq::entry_print(flatten~ : Bool, Entry[T]) -> String
+pub fn[T] Procq::eoi_entry(Entry[T]) -> Entry[T]
+pub fn[S, A] Procq::epsilon_value((A) -> S, Symbol[S, A]) -> S? raise
+pub fn[A, B] Procq::extend_entry_command(EntryCommand[A, B], A) -> Unit raise
+pub fn[A] Procq::extend_grammar_command(ignore_kw~ : Bool, GrammarCommand[A], A) -> Unit raise
+pub fn[T] Procq::extend_rule(Entry[T], ExtendStatement[T]) -> ExtendRule
+pub fn Procq::find_grammars_by_name(String) -> @list.List[@gramlib.Entry]
+pub fn Procq::freeze() -> FrozenT
+pub fn[R] Procq::fresh(@gramlib.Position, Array[(String?, @gramlib.GAssoc?, Array[Production[R]])]) -> ExtendStatement[R]
+pub fn[R, G, T] Procq::genarg_grammar(@pretyping.GenargType[R, G, T]) -> Entry[R]
+pub fn[A, B, C] Procq::generalize_symbol(Symbol[A, C]) -> Symbol[B, C]?
+pub fn Procq::get_keyword_state() -> KeywordState
+pub fn[T] Procq::grammar_extend(Entry[T], ExtendStatement[T], ignore_kw~ : Bool) -> Unit
+pub fn Procq::gramstate() -> GramState
+pub fn[S, T] Procq::level_of_nonterm(Symbol[S, T]) -> String?
+pub fn Procq::modify_keyword_state((KeywordState) -> KeywordState raise?) -> Unit raise?
+pub fn Procq::parsable_comments(Parsable) -> Array[((Int32, Int32), String)]
+pub fn Procq::parsable_consume(Parsable, Int32) -> Unit raise
+pub fn Procq::parsable_drop_comments(Parsable) -> Unit
+pub fn Procq::parsable_loc(Parsable) -> @lib.Loc
+pub fn Procq::parsable_make(loc? : @lib.Loc, @gramlib.Stream[Unit, Char]) -> Parsable
+pub fn[T] Procq::parse_string(Entry[T], loc? : @lib.Loc, String) -> T raise
+pub fn[S, A] Procq::production_make(Rule[S, A, S], A) -> Production[S]
+pub fn[R, G, T] Procq::register_grammar(@pretyping.GenargType[R, G, T], Entry[R]) -> Unit
+pub fn Procq::register_grammars_by_name(String, @list.List[@gramlib.Entry]) -> Unit
+pub fn[R] Procq::reuse(String?, Array[Production[R]]) -> ExtendStatement[R]
+pub fn[S, A, R, B] Procq::rule_next(Rule[S, A, R], Symbol[S, B]) -> Rule[S, (B) -> A raise, R]
+pub fn[S, A, R, B] Procq::rule_next_norec(Rule[S, A, R], Symbol[S, B]) -> Rule[S, (B) -> A raise, R]
+pub fn[S, R] Procq::rule_stop() -> Rule[S, (@lib.Loc) -> R raise, R]
+pub fn[A, R] Procq::rules_make(Rule[Unit, A, R], A) -> Rules[R]
+pub fn[S, T] Procq::symbol_list0(Symbol[S, T]) -> Symbol[S, @list.List[T]]
+pub fn[S, T, U] Procq::symbol_list0sep(Symbol[S, T], Symbol[S, U]) -> Symbol[S, @list.List[T]]
+pub fn[S, T] Procq::symbol_list1(Symbol[S, T]) -> Symbol[S, @list.List[T]]
+pub fn[S, T, U] Procq::symbol_list1sep(Symbol[S, T], Symbol[S, U]) -> Symbol[S, @list.List[T]]
+pub fn[S] Procq::symbol_next() -> Symbol[S, S]
+pub fn[S, T] Procq::symbol_nterm(Entry[T]) -> Symbol[S, T]
+pub fn[S, T] Procq::symbol_nterml(Entry[T], String) -> Symbol[S, T]
+pub fn[S, T] Procq::symbol_opt(Symbol[S, T]) -> Symbol[S, T?]
+pub fn[S, R] Procq::symbol_rules(Array[Rules[R]]) -> Symbol[S, R]
+pub fn[S] Procq::symbol_self() -> Symbol[S, S]
+pub fn[S, T] Procq::symbol_token(TokP[T]) -> Symbol[S, T]
+pub fn[S] Procq::symbol_tokens(Array[TPattern]) -> Symbol[S, Unit]
+pub fn[T] Procq::tpattern(TokP[T]) -> TPattern
+pub fn Procq::unfreeze(FrozenT) -> Unit raise
+pub fn[A, B] Procq::with_grammar_rule_protection((A) -> B raise, A) -> B raise
+
+pub struct Production[R] {
+  // private fields
+}
+
+pub(all) enum ProductionLevel {
+  NextLevel
+  NumLevel(Int32)
+  DefaultLevel
+}
+
+pub(all) enum ProductionPosition {
+  BorderProd(@interp.Side, @gramlib.GAssoc?)
+  InternalProd
+}
+
+pub struct Rule[S, A, R] {
+  rule : @gramlib.Rule[TokPattern]
+  // private fields
+}
+
+pub struct Rules[R] {
+  // private fields
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum StartsQuotation {
+  NoQuotation
+  Quotation
+}
+
+pub struct Symbol[S, T] {
+  sym : @gramlib.Symbol[TokPattern]
+  // private fields
+}
+
+pub struct TPattern {
+  pat : TokPattern
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Tok {
+  KEYWORD(String)
+  IDENT(String)
+  FIELD(String)
+  NUMBER(@interp.NumUnsigned)
+  STRING(String)
+  LEFTQMARK
+  BULLET(String)
+  QUOTATION(String, String)
+  EOI
+}
+pub fn[A, B] Tok::compare_p(TokP[A], TokP[B]) -> Int32
+pub fn[A, B] Tok::equal_p(TokP[A], TokP[B]) -> Bool
+pub fn Tok::extract_string(Bool, Self) -> String
+pub fn[T] Tok::match_pattern(TokP[T], Self) -> T?
+pub fn[T] Tok::pattern_exact(TokP[T]) -> Bool
+pub fn Tok::pbullet(String?) -> TokP[String]
+pub fn Tok::peoi() -> TokP[Unit]
+pub fn Tok::pfield(String?) -> TokP[String]
+pub fn Tok::pident_any() -> TokP[String]
+pub fn Tok::pident_exact(String) -> TokP[Unit]
+pub fn Tok::pkeyword(String) -> TokP[Unit]
+pub fn Tok::pleftqmark() -> TokP[Unit]
+pub fn Tok::pnumber(@interp.NumUnsigned?) -> TokP[@interp.NumUnsigned]
+pub fn Tok::pquotation(String) -> TokP[String]
+pub fn Tok::pstring(String?) -> TokP[String]
+pub fn[T] Tok::token_text(TokP[T]) -> String
+pub fn Tok::trim_quotation(String) -> (Char?, String)
+pub impl Show for Tok
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TokExact {
+  Any
+  Exact(String)
+}
+
+pub struct TokP[T] {
+  pat : TokPattern
+  prj : (@gramlib.Obj) -> T
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TokPattern {
+  PKEYWORD(String)
+  PIDENT(TokExact)
+  PFIELD(String?)
+  PNUMBER(@interp.NumUnsigned?)
+  PSTRING(String?)
+  PLEFTQMARK
+  PBULLET(String?)
+  PQUOTATION(String)
+  PEOI
+}
+pub fn TokPattern::compare_p(Self, Self) -> Int32
+pub fn TokPattern::equal_p(Self, Self) -> Bool
+pub fn TokPattern::match_pattern(Self, Tok) -> @gramlib.Obj?
+pub fn TokPattern::pattern_exact(Self) -> Bool
+pub fn TokPattern::token_text(Self) -> String
+
+pub struct TyUserSymbol[A, B, C] {
+  sym : UserSymbol[@pretyping.ArgTAny]
+  // private fields
+}
+
+pub(all) enum UserSymbol[A] {
+  Ulist1(UserSymbol[A])
+  Ulist1sep(UserSymbol[A], String)
+  Ulist0(UserSymbol[A])
+  Ulist0sep(UserSymbol[A], String)
+  Uopt(UserSymbol[A])
+  Uentry(A)
+  Uentryl(A, Int32)
+}
+
+// Type aliases
+pub type ConstrEntryKey = ConstrEntryKeyGen[@kernel.KerName, (ProductionLevel, ProductionPosition)]
+
+pub type EntryTypes = @list.List[ConstrEntryKeyGen[@kernel.KerName, (ProductionLevel, ProductionPosition)]]
+
+pub type GState = @gramlib.GState[KeywordState, Tok, TokPattern]
+
+pub type NotationGrammar = @list.List[OneNotationGrammar]
+
+pub type SimpleConstrProdEntryKey[C] = ConstrEntryKeyGen[C, ProductionLevel]
+
+pub type SingleExtendStatement[R] = (String?, @gramlib.GAssoc?, Array[Production[R]])
+
+pub type TokStream = @gramlib.LStream[KeywordState, Tok]
+
+// Traits

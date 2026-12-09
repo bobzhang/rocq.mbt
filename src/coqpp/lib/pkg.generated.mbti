@@ -71,9 +71,11 @@ pub(all) struct Code {
 pub struct Config {
   api : Map[String, String]
   qualid : Map[String, String]
+  mut init_fn : String?
 }
 pub fn Config::default() -> Self
 pub fn Config::set_api(Self, String, String) -> Unit
+pub fn Config::set_init_fn(Self, String) -> Unit
 pub fn Config::set_qualid(Self, String, String) -> Unit
 
 #derive(Eq, @debug.Debug)
