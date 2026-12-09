@@ -400,3 +400,24 @@ let cstring_hcons : (String) -> (Int, String) = simple_hcons(hstring)
 pub fn CString::hcons(s : String) -> (Int, String) {
   cstring_hcons(s)
 }
+
+///|
+/// OCaml's [String.compare]: lexicographic on the UTF-8 bytes, i.e. on
+/// Unicode scalar values (MoonBit's own [String] order is length-first and
+/// a code-unit comparison would misorder astral characters).
+pub fn CString::compare(s1 : String, s2 : String) -> Int {
+  let it1 = s1.iter()
+  let it2 = s2.iter()
+  while true {
+    match (it1.next(), it2.next()) {
+      (None, None) => return 0
+      (None, Some(_)) => return -1
+      (Some(_), None) => return 1
+      (Some(c1), Some(c2)) =>
+        if c1 != c2 {
+          return if c1.to_int() < c2.to_int() { -1 } else { 1 }
+        }
+    }
+  }
+  0
+}

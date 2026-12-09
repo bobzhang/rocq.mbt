@@ -125,19 +125,9 @@ pub fn notation_compare(ntn1 : Notation, ntn2 : Notation) -> Int {
 }
 
 ///|
-/// OCaml's [String.compare] (lexicographic on code units); MoonBit's
-/// [String::compare] compares lengths first.
+/// OCaml's [String.compare] (see [@clib.CString::compare]).
 fn next_string_compare(s1 : String, s2 : String) -> Int {
-  let n1 = s1.length()
-  let n2 = s2.length()
-  let n = if n1 < n2 { n1 } else { n2 }
-  for i in 0..<n {
-    let c = s1[i].to_int() - s2[i].to_int()
-    if c != 0 {
-      return if c < 0 { -1 } else { 1 }
-    }
-  }
-  Compare::compare(n1, n2)
+  @clib.CString::compare(s1, s2)
 }
 
 ///|

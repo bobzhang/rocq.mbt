@@ -53,13 +53,17 @@ fn check_len(n1 : Int32, n2 : Int32, name : String) -> Unit {
 }
 
 ///|
+/// [false] when the sizes differ.
 pub fn[A, B] CArray::exists2(
   f : (A, B) -> Bool raise?,
   v1 : ArrayView[A],
   v2 : ArrayView[B],
 ) -> Bool raise? {
-  check_len(v1.length(), v2.length(), "Array.exists2")
-  for i in 0..<v1.length() {
+  // CArray.exists2: [false] when the sizes differ; scans right to left.
+  if v1.length() != v2.length() {
+    return false
+  }
+  for i = v1.length() - 1; i >= 0; i = i - 1 {
     if f(v1[i], v2[i]) {
       return true
     }
@@ -77,7 +81,8 @@ pub fn[A, B] CArray::for_all2(
   if v1.length() != v2.length() {
     return false
   }
-  for i in 0..<v1.length() {
+  // Right to left, as CArray.for_all2.
+  for i = v1.length() - 1; i >= 0; i = i - 1 {
     if !f(v1[i], v2[i]) {
       return false
     }
@@ -96,7 +101,8 @@ pub fn[A, B, C] CArray::for_all3(
   if v1.length() != v2.length() || v1.length() != v3.length() {
     return false
   }
-  for i in 0..<v1.length() {
+  // Right to left, as CArray.for_all3.
+  for i = v1.length() - 1; i >= 0; i = i - 1 {
     if !f(v1[i], v2[i], v3[i]) {
       return false
     }

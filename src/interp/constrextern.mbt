@@ -925,10 +925,10 @@ fn cext_cases_pattern_default(
                   let c = extern_reference(vars, ConstructRef(cstrsp))
                   let full_args = cext_add_patt_for_params(cstrsp.ind, args)
                   let drop = (n : Int) => {
-                    let tags = @pretyping.constructor_alltags(
-                      @library.Global::env(),
-                      cstrsp,
-                    )
+                    // OCaml: [try constructor_alltags ... with _ when
+                    // !Flags.in_debugger -> []]; the lookups that would
+                    // raise are checked up front.
+                    let tags = cext_constructor_alltags_debug(cstrsp)
                     let tags = cext_skipn_at_best(n, tags)
                     let args = cext_skipn_at_best(n, full_args)
                     match
@@ -2161,4 +2161,26 @@ fn cext_insert_impargs(
         _ => r
       }
   }
+}
+
+///|
+/// [Inductiveops.constructor_alltags (Global.env ()) cstrsp], falling back
+/// to [[]] when [!Flags.in_debugger] and the constructor is not (validly)
+/// in the global environment, as constrextern.ml does with
+/// [with _ when !Flags.in_debugger -> []].
+fn cext_constructor_alltags_debug(
+  cstrsp : @kernel.Constructor,
+) -> @list.List[Bool] {
+  let env = @library.Global::env()
+  if @lib.in_debugger.val {
+    match env.lookup_mind_opt(cstrsp.ind.mind) {
+      Some(mib) if cstrsp.ind.idx >= 0 &&
+        cstrsp.ind.idx < mib.mind_packets.length() &&
+        cstrsp.idx >= 1 &&
+        cstrsp.idx <= mib.mind_packets[cstrsp.ind.idx].mind_nf_lc.length() =>
+        ()
+      _ => return @list.List([])
+    }
+  }
+  @pretyping.constructor_alltags(env, cstrsp)
 }

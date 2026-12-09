@@ -1437,12 +1437,15 @@ pub fn declare_entry_coercion(
   let all = toaddright
     .concat(toaddleft)
     .prepend(((entry, entry_), ((lev, sublev_), @list.List([ntn]))))
-  // [List.fold_right]: the last element is added first
+  // [List.fold_right]: the last element is added first. As in OCaml,
+  // [olds] is read from the map as it was before the fold, not from the
+  // accumulator.
+  let base = ntn_entry_coercion_map.val
   ntn_entry_coercion_map.val = all
     .rev()
-    .fold(init=ntn_entry_coercion_map.val, (map, item) => {
+    .fold(init=base, (map, item) => {
       let (pair, path) = item
-      let olds = map.get(pair).unwrap_or(@list.List([]))
+      let olds = base.get(pair).unwrap_or(@list.List([]))
       map.insert(pair, ntn_insert_coercion_path(path, olds))
     })
 }

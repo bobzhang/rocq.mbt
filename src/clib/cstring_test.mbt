@@ -187,3 +187,12 @@ test "carray" {
     content="-1",
   )
 }
+
+///|
+test "CString::compare is OCaml's byte order" {
+  assert_eq(@clib.CString::compare("b", "ab"), 1)
+  assert_eq(@clib.CString::compare("ab", "abc"), -1)
+  assert_eq(@clib.CString::compare("abc", "abc"), 0)
+  // U+FF0B (EF BC 8B) sorts before U+1D400 (F0 9D 90 80) in UTF-8.
+  assert_eq(@clib.CString::compare("\u{FF0B}", "\u{1D400}"), -1)
+}

@@ -62,6 +62,7 @@ pub fn[A] CArray::transpose(ArrayView[Array[A]]) -> Array[Array[A]]
 
 pub enum CString {
 }
+pub fn CString::compare(String, String) -> Int32
 pub fn CString::conjugate_verb_to_be(Int32) -> String
 pub fn CString::drop_simple_quotes(String) -> String
 pub fn CString::edit_distance(String, String, limit? : Int32) -> Int32

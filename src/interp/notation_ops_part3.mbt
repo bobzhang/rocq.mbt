@@ -1025,8 +1025,9 @@ fn nops_match_fix_kind(
       if n1 != n2 {
         return false
       }
+      // CArray.for_all2: a length mismatch is [false].
       if nl1.length() != nl2.length() {
-        abort("Invalid_argument: Array.for_all2")
+        return false
       }
       for i in 0..<nl1.length() {
         if !test_(nl1[i], nl2[i]) {
@@ -1894,8 +1895,9 @@ fn[A, B] nops_array_for_all2(
   a1 : Array[A],
   a2 : Array[B],
 ) -> Bool {
+  // CArray.for_all2: a length mismatch is [false].
   if a1.length() != a2.length() {
-    abort("Invalid_argument: Array.for_all2")
+    return false
   }
   for i in 0..<a1.length() {
     if !f(a1[i], a2[i]) {
