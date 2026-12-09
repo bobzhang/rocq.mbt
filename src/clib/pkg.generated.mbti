@@ -4,9 +4,17 @@ package "bobzhang/rocq/src/clib"
 import {
   "moonbitlang/core/debug",
   "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
 }
 
 // Values
+pub fn clear_hashcons_tables() -> Unit
+
+pub fn[V] hashcons_array((V) -> (Int32, V), Array[V]) -> (Int32, Array[V])
+
+pub fn register_hashcons_table(() -> Unit) -> Unit
+
+pub fn[T] simple_hcons(Hashcons[T]) -> (T) -> (Int32, T)
 
 // Errors
 pub(all) suberror DynAlreadyRegistered {
@@ -59,6 +67,8 @@ pub fn CString::drop_simple_quotes(String) -> String
 pub fn CString::edit_distance(String, String, limit? : Int32) -> Int32
 pub fn CString::edit_distance_substring(pattern~ : String, String, limit? : Int32) -> Int32
 pub fn CString::explode(String) -> Array[String]
+pub fn CString::hash(String) -> Int32
+pub fn CString::hcons(String) -> (Int32, String)
 pub fn CString::html_escape(String) -> String
 pub fn CString::implode(Array[String]) -> String
 pub fn CString::is_empty(String) -> Bool
@@ -73,6 +83,14 @@ pub fn CString::quote_coq_string(String) -> String
 pub fn CString::string_contains(where_~ : String, what~ : String) -> Bool
 pub fn CString::string_index_from(String, Int32, String) -> Int32?
 pub fn CString::unquote_coq_string(String) -> String?
+
+pub enum Combine {
+}
+pub fn Combine::combine(Int32, Int32) -> Int32
+pub fn Combine::combine3(Int32, Int32, Int32) -> Int32
+pub fn Combine::combine4(Int32, Int32, Int32, Int32) -> Int32
+pub fn Combine::combine5(Int32, Int32, Int32, Int32, Int32) -> Int32
+pub fn Combine::combinesmall(Int32, Int32) -> Int32
 
 pub struct Dyn {
   // private fields
@@ -97,6 +115,38 @@ pub fn[A, B] DynTag::compare_tag(Self[A], Self[B]) -> Int32
 pub fn[A] DynTag::id(Self[A]) -> Int32
 pub fn[A] DynTag::repr(Self[A]) -> String
 pub fn[A, B] DynTag::same(Self[A], Self[B]) -> Bool
+
+pub struct Hashcons[T] {
+  hashcons : ((T) -> (Int32, T), T) -> (Int32, T)
+  tab : Hashset[T]
+}
+pub fn[T] Hashcons::clear(Self[T]) -> Unit
+pub fn[T] Hashcons::hcons(Self[T], T) -> (Int32, T)
+pub fn[A] Hashcons::hlist((A) -> (Int32, A)) -> Self[@list.List[A]]
+pub fn[T] Hashcons::make((T) -> (Int32, T), (T, T) -> Bool) -> Self[T]
+pub fn[T] Hashcons::make_rec(((T) -> (Int32, T), T) -> (Int32, T), (T, T) -> Bool) -> Self[T]
+pub fn[T : Compare] Hashcons::set((T) -> (Int32, T)) -> Self[@sorted_set.SortedSet[T]]
+pub fn[T] Hashcons::stats(Self[T]) -> HashsetStats
+
+pub struct Hashset[T] {
+  eq : (T, T) -> Bool
+  mut table : Array[Array[T]]
+  mut hashes : Array[Array[Int32]]
+  mut count : Int32
+}
+pub fn[T] Hashset::clear(Self[T]) -> Unit
+pub fn[T] Hashset::count(Self[T]) -> Int32
+pub fn[T] Hashset::create(Int32, (T, T) -> Bool) -> Self[T]
+pub fn[T] Hashset::repr(Self[T], Int32, T) -> T
+pub fn[T] Hashset::stats(Self[T]) -> HashsetStats
+
+#derive(Eq, @debug.Debug)
+pub(all) struct HashsetStats {
+  num_bindings : Int32
+  num_buckets : Int32
+  max_bucket_length : Int32
+  bucket_histogram : Array[Int32]
+}
 
 pub struct IStream[A] {
   // private fields

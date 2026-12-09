@@ -196,11 +196,32 @@ pub fn Sort::subst_fn(
 ) -> Sort {
   match self {
     SProp | Prop | Set => self
-    Type(v) => Sort::of_univ(fu(v))
-    GSort(q, v) => GSort(q, fu(v))
+    Type(v) => {
+      let v2 = fu(v)
+      if physical_equal(v2, v) {
+        self
+      } else {
+        Sort::of_univ(v2)
+      }
+    }
+    GSort(q, v) => {
+      let v2 = fu(v)
+      if physical_equal(v2, v) {
+        self
+      } else {
+        GSort(q, v2)
+      }
+    }
     VSort(q, v) =>
       match fq(q) {
-        QVar(q2) => VSort(q2, fu(v))
+        QVar(q2) => {
+          let v2 = fu(v)
+          if physical_equal(q2, q) && physical_equal(v2, v) {
+            self
+          } else {
+            VSort(q2, v2)
+          }
+        }
         QConstant(QSProp) => SProp
         QConstant(QProp) => Prop
         q2 => Sort::make(q2, fu(v))
@@ -251,7 +272,7 @@ pub fn Relevance::subst_fn(
       match f(qv) {
         QConstant(QSProp) => Irrelevant
         QConstant(QProp | QType) | QGlobal(_) => Relevant
-        QVar(qv2) => RelevanceVar(qv2)
+        QVar(qv2) => if physical_equal(qv2, qv) { self } else { RelevanceVar(qv2) }
       }
   }
 }
@@ -291,4 +312,241 @@ pub type QualityEq = (Quality, Quality) -> Bool
 /// Syntactic quality equality.
 pub fn quality_eq(q1 : Quality, q2 : Quality) -> Bool {
   q1 == q2
+}
+
+// ------------------------------------------------------------------------
+// Hashing and hash-consing (Sorts.*.hash / Sorts.*.hcons)
+// ------------------------------------------------------------------------
+
+///|
+/// Sorts.QGlobal.hash
+pub fn QGlobal::hash(self : QGlobal) -> Int {
+  combine(int_hash(self.uid), self.library.hash())
+}
+
+///|
+let qglobal_hcons_fn : (QGlobal) -> (Int, QGlobal) = @clib.simple_hcons(
+  @clib.Hashcons::make(
+    v => {
+      let (hl, l) = v.library.hcons()
+      let v2 = if physical_equal(l, v.library) {
+        v
+      } else {
+        { library: l, uid: v.uid }
+      }
+      (combine(hl, v.uid), v2)
+    },
+    (a, b) => physical_equal(a.library, b.library) && a.uid == b.uid,
+  ),
+)
+
+///|
+/// Sorts.QGlobal.hcons
+pub fn QGlobal::hcons(self : QGlobal) -> (Int, QGlobal) {
+  qglobal_hcons_fn(self)
+}
+
+///|
+/// Sorts.QVar.hash
+pub fn QVar::hash(self : QVar) -> Int {
+  match self {
+    QV(q) => combinesmall(1, q)
+    QSecvar(q) => combinesmall(2, q)
+    QUnif(s, q) => combinesmall(3, combine(id_hash(s), q))
+  }
+}
+
+///|
+let qvar_hcons_fn : (QVar) -> (Int, QVar) = @clib.simple_hcons(
+  @clib.Hashcons::make(
+    q => match q {
+      QV(qv) => (combinesmall(1, qv), q)
+      QSecvar(qv) => (combinesmall(2, qv), q)
+      QUnif(s, i) => {
+        let (hs, s2) = @clib.CString::hcons(s)
+        (
+          combinesmall(3, combine(hs, i)),
+          if physical_equal(s, s2) { q } else { QUnif(s2, i) },
+        )
+      }
+    },
+    (a, b) => match (a, b) {
+      (QV(a), QV(b)) => a == b
+      (QSecvar(a), QSecvar(b)) => a == b
+      (QUnif(sa, ia), QUnif(sb, ib)) => physical_equal(sa, sb) && ia == ib
+      _ => false
+    },
+  ),
+)
+
+///|
+/// Sorts.QVar.hcons
+pub fn QVar::hcons(self : QVar) -> (Int, QVar) {
+  qvar_hcons_fn(self)
+}
+
+///|
+/// Sorts.Quality.Constants.hash
+fn qconst_hash(q : QConst) -> Int {
+  match q {
+    QSProp => 0
+    QProp => 1
+    QType => 2
+  }
+}
+
+///|
+/// Sorts.Quality.hash
+pub fn Quality::hash(self : Quality) -> Int {
+  match self {
+    QConstant(q) => qconst_hash(q)
+    // combinesmall 3 because constants.hash in [0;2]
+    QVar(q) => combinesmall(3, q.hash())
+    QGlobal(q) => combinesmall(4, q.hash())
+  }
+}
+
+///|
+let quality_hcons_fn : (Quality) -> (Int, Quality) = @clib.simple_hcons(
+  @clib.Hashcons::make(
+    q => match q {
+      QConstant(c) => (qconst_hash(c), q)
+      QVar(qv) => {
+        let (hqv, qv2) = qv.hcons()
+        (
+          combinesmall(3, hqv),
+          if physical_equal(qv, qv2) { q } else { QVar(qv2) },
+        )
+      }
+      // XXX (upstream) hashcons qglobals
+      QGlobal(qv) => (combinesmall(4, qv.hash()), q)
+    },
+    (a, b) => match (a, b) {
+      (QVar(a), QVar(b)) => physical_equal(a, b)
+      (QVar(_), _) => false
+      _ => a == b
+    },
+  ),
+)
+
+///|
+/// Sorts.Quality.hcons
+pub fn Quality::hcons(self : Quality) -> (Int, Quality) {
+  quality_hcons_fn(self)
+}
+
+///|
+let elim_constraint_hcons_fn : (ElimConstraint) -> (Int, ElimConstraint) = @clib.simple_hcons(
+  @clib.Hashcons::make(
+    c => {
+      let (hq1, q1) = c.left.hcons()
+      let (hq2, q2) = c.right.hcons()
+      // the only kind, [ElimTo], hashes to 0
+      (
+        combinesmall(0, combine(hq1, hq2)),
+        if physical_equal(q1, c.left) && physical_equal(q2, c.right) {
+          c
+        } else {
+          { left: q1, right: q2 }
+        },
+      )
+    },
+    (c1, c2) => physical_equal(c1.left, c2.left) &&
+      physical_equal(c1.right, c2.right),
+  ),
+)
+
+///|
+/// Sorts.ElimConstraint.hcons
+pub fn ElimConstraint::hcons(self : ElimConstraint) -> (Int, ElimConstraint) {
+  elim_constraint_hcons_fn(self)
+}
+
+///|
+let elim_constraints_hcons_fn : (@sorted_set.SortedSet[ElimConstraint]) -> (
+  Int,
+  @sorted_set.SortedSet[ElimConstraint],
+) = @clib.simple_hcons(@clib.Hashcons::set(c => c.hcons()))
+
+///|
+/// Sorts.ElimConstraints.hcons
+pub fn elim_constraints_hcons(
+  c : @sorted_set.SortedSet[ElimConstraint],
+) -> (Int, @sorted_set.SortedSet[ElimConstraint]) {
+  elim_constraints_hcons_fn(c)
+}
+
+///|
+/// Sorts.hash
+pub fn Sort::hash(self : Sort) -> Int {
+  match self {
+    SProp => combinesmall(1, 0)
+    Prop => combinesmall(1, 1)
+    Set => combinesmall(1, 2)
+    Type(u) => combinesmall(2, u.hash())
+    GSort(q, u) => combinesmall(3, combine(u.hash(), q.hash()))
+    VSort(q, u) => combinesmall(4, combine(u.hash(), q.hash()))
+  }
+}
+
+///|
+let sort_hcons_fn : (Sort) -> (Int, Sort) = @clib.simple_hcons(
+  @clib.Hashcons::make(
+    c => match c {
+      Type(u) => {
+        let (hu, u2) = u.hcons()
+        (combinesmall(2, hu), if physical_equal(u, u2) { c } else { Type(u2) })
+      }
+      GSort(q, u) => {
+        let (hq, q2) = q.hcons()
+        let (hu, u2) = u.hcons()
+        (
+          combinesmall(3, combine(hu, hq)),
+          if physical_equal(u, u2) && physical_equal(q, q2) {
+            c
+          } else {
+            GSort(q2, u2)
+          },
+        )
+      }
+      VSort(q, u) => {
+        let (hq, q2) = q.hcons()
+        let (hu, u2) = u.hcons()
+        (
+          combinesmall(4, combine(hu, hq)),
+          if physical_equal(u, u2) && physical_equal(q, q2) {
+            c
+          } else {
+            VSort(q2, u2)
+          },
+        )
+      }
+      SProp | Prop | Set => (c.hash(), c)
+    },
+    (s1, s2) => match (s1, s2) {
+      (SProp, SProp) | (Prop, Prop) | (Set, Set) => true
+      (Type(u1), Type(u2)) => physical_equal(u1, u2)
+      (GSort(q1, u1), GSort(q2, u2)) =>
+        physical_equal(q1, q2) && physical_equal(u1, u2)
+      (VSort(q1, u1), VSort(q2, u2)) =>
+        physical_equal(q1, q2) && physical_equal(u1, u2)
+      _ => false
+    },
+  ),
+)
+
+///|
+/// Sorts.hcons
+pub fn Sort::hcons(self : Sort) -> (Int, Sort) {
+  sort_hcons_fn(self)
+}
+
+///|
+/// Sorts.relevance_hash
+pub fn Relevance::hash(self : Relevance) -> Int {
+  match self {
+    Relevant => 0
+    Irrelevant => 1
+    RelevanceVar(q) => combinesmall(2, q.hash())
+  }
 }

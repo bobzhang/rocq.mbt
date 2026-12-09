@@ -11,7 +11,7 @@ test "infer_definition: closed definition" {
     Sort(Prop),
     Lambda(ct_na("x"), Rel(1), Rel(1)),
   )
-  let cb = @kernel.infer_definition(sec_univs=None, env, {
+  let (_, cb) = @kernel.infer_definition(sec_univs=None, env, {
     definition_entry_body: id,
     definition_entry_secctx: None,
     definition_entry_type: None,
@@ -51,7 +51,7 @@ test "section variables are computed and checked" {
     .push_named(SecVar, NLocalAssum("a", Relevant, Var("A")))
     .push_named(SecVar, NLocalAssum("B", Relevant, ty1))
   // Definition d := a. depends on a, hence on A
-  let cb = @kernel.infer_definition(sec_univs=None, env, {
+  let (_, cb) = @kernel.infer_definition(sec_univs=None, env, {
     definition_entry_body: Var("a"),
     definition_entry_secctx: None,
     definition_entry_type: None,
@@ -101,7 +101,7 @@ test "opaque definitions are checked when the proof arrives" {
     Sort(Prop),
     Lambda(ct_na("p"), Rel(1), Rel(1)),
   )
-  let (body, _) = @kernel.check_delayed(
+  let (_, body, _) = @kernel.check_delayed(
     admit=false,
     handle,
     ctx,

@@ -288,16 +288,19 @@ pub fn subst_instance_qvar(s : Instance, v : QVar) -> Quality {
 ///|
 pub fn subst_instance_quality(s : Instance, q : Quality) -> Quality {
   match q {
-    QVar(v) => subst_instance_qvar(s, v)
+    QVar(QV(n)) => s.quals[n]
     _ => q
   }
 }
 
 ///|
 pub fn subst_instance_instance(s : Instance, i : Instance) -> Instance {
-  {
-    quals: i.quals.map(q => subst_instance_quality(s, q)),
-    univs: i.univs.map(l => subst_instance_level(s, l)),
+  let qs = @clib.CArray::smart_map(q => subst_instance_quality(s, q), i.quals)
+  let us = @clib.CArray::smart_map(l => subst_instance_level(s, l), i.univs)
+  if physical_equal(qs, i.quals) && physical_equal(us, i.univs) {
+    i
+  } else {
+    { quals: qs, univs: us }
   }
 }
 
@@ -325,7 +328,7 @@ pub fn Universe::map_levels(self : Universe, f : (Level) -> Level) -> Universe {
   let mut changed = false
   let es = self.exprs.map(e => {
     let l = f(e.0)
-    if l != e.0 {
+    if !physical_equal(l, e.0) && l != e.0 {
       changed = true
     }
     (l, e.1)
@@ -569,4 +572,102 @@ pub fn subst_sort_level_relevance(
   r : Relevance,
 ) -> Relevance {
   r.subst_fn(q => subst_sort_level_quality(s, QVar(q)))
+}
+
+// ------------------------------------------------------------------------
+// Hashing and hash-consing (UVars.*.hcons, PConstraints.hcons)
+// ------------------------------------------------------------------------
+
+///|
+let pconstraints_hcons_fn : (PConstraints) -> (Int, PConstraints) = @clib.simple_hcons(
+  @clib.Hashcons::make(
+    c => {
+      let (hqf, qf) = elim_constraints_hcons(c.elims)
+      let (huf, uf) = univ_constraints_hcons(c.univs)
+      (
+        combine(hqf, huf),
+        if physical_equal(qf, c.elims) && physical_equal(uf, c.univs) {
+          c
+        } else {
+          { elims: qf, univs: uf }
+        },
+      )
+    },
+    (c1, c2) => physical_equal(c1.elims, c2.elims) &&
+      physical_equal(c1.univs, c2.univs),
+  ),
+)
+
+///|
+/// PConstraints.hcons
+pub fn PConstraints::hcons(self : PConstraints) -> (Int, PConstraints) {
+  pconstraints_hcons_fn(self)
+}
+
+///|
+let instance_hcons_fn : (Instance) -> (Int, Instance) = @clib.simple_hcons(
+  @clib.Hashcons::make(
+    a => if a.quals.length() == 0 && a.univs.length() == 0 {
+      (0, empty_instance)
+    } else {
+      let (hq, aq) = @clib.hashcons_array(Quality::hcons, a.quals)
+      let (hu, au) = @clib.hashcons_array(Level::hcons, a.univs)
+      let a2 = if physical_equal(aq, a.quals) && physical_equal(au, a.univs) {
+        a
+      } else {
+        { quals: aq, univs: au }
+      }
+      (combine(hq, hu), a2)
+    },
+    (t1, t2) => array_eqeq(t1.quals, t2.quals) && array_eqeq(t1.univs, t2.univs),
+  ),
+)
+
+///|
+/// UVars.Instance.hcons
+pub fn Instance::hcons(self : Instance) -> (Int, Instance) {
+  instance_hcons_fn(self)
+}
+
+///|
+/// UVars.Instance.hash
+pub fn Instance::hash(self : Instance) -> Int {
+  let mut accu = 0
+  for q in self.quals {
+    accu = combine(accu, q.hash())
+  }
+  for l in self.univs {
+    accu = combine(accu, l.hash())
+  }
+  // [h] must be positive (XXX (upstream) why?).
+  accu & 0x3FFFFFFF
+}
+
+///|
+/// UVars.UContext.hcons
+pub fn UContext::hcons(self : UContext) -> (Int, UContext) {
+  let (hqnames, qnames) = @clib.hashcons_array(Name::hcons, self.names.quals)
+  let (hunames, unames) = @clib.hashcons_array(Name::hcons, self.names.univs)
+  let (hunivs, univs) = self.instance.hcons()
+  let (hcsts, csts) = self.constraints.hcons()
+  (
+    combine4(hqnames, hunames, hunivs, hcsts),
+    {
+      names: { quals: qnames, univs: unames },
+      instance: univs,
+      constraints: csts,
+    },
+  )
+}
+
+///|
+/// UVars.AbstractContext.hcons
+pub fn AbstractContext::hcons(self : AbstractContext) -> (Int, AbstractContext) {
+  let (hqnames, qnames) = @clib.hashcons_array(Name::hcons, self.names.quals)
+  let (hunames, unames) = @clib.hashcons_array(Name::hcons, self.names.univs)
+  let (hcst, cst) = self.constraints.hcons()
+  (
+    combine3(hqnames, hunames, hcst),
+    { names: { quals: qnames, univs: unames }, constraints: cst },
+  )
 }

@@ -124,6 +124,7 @@ pub fn add_modtype(
     inl,
     params_mte,
   )
+  let mtb = hcons_module_type(mtb)
   let senv = add_field((l, SFBmodtype(mtb)), MT(mp), senv)
   (mp, senv)
 }
@@ -144,6 +145,7 @@ pub fn safe_add_module(
     inl,
     me,
   )
+  let mb = hcons_module_body(mb)
   let senv = add_field((l, SFBmodule(mb)), M(mp), senv)
   let senv = match gdelta {
     None => senv

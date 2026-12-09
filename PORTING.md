@@ -55,8 +55,28 @@ Not ported: nativelib/vm* (see below).
   user/canonical pair, and equality is structural. Canonical-name checks
   (`Typeops.check_constant`, `check_mind`) are therefore trivial, and
   delta-resolution of canonical names collapses to the identity.
-- **No hash-consing.** Terms are ordinary immutable values; `HConstr` and
-  the sharing table of `Typeops.execute` are not ported.
+- **Hash-consing uses strong tables.** `clib/hashset.mbt` and
+  `clib/hashcons.mbt` port `Hashset`/`Hashcons`, with the same hash
+  formulas as OCaml computed on 32-bit `Int`. MoonBit has no weak
+  references or ephemerons, so the tables hold their elements strongly:
+  memory only grows until `@clib.clear_hashcons_tables()` (or
+  `Hashset::clear` on one table) is called. Clearing is always sound, since
+  it only loses sharing; nothing calls it automatically. The kernel
+  `hcons` functions (Names, Sorts, Univ, UVars, `Constr.hcons`,
+  `Declareops.hcons_const_body`/`hcons_mind`, the `Mod_declarations` ones)
+  are applied at the same places as in OCaml: `Safe_typing` (adding
+  constants outside sections, opaque bodies, inductives without hyps,
+  modules and module types). `Constr::hash` is the hash computed by
+  `Constr::hcons`.
+- **HConstr.** `kernel/hconstr.mbt` ports `HConstr`: every node carries a
+  unique tag, its hash and a refcount (the number of occurrences in the
+  term). It is built per call of `Typeops.infer`/`infer_type`, whose
+  `execute` uses an `HConstr` table to type every shared subterm once.
+  Deviation: a `Rel` that is unbound in the environment gets a fresh
+  identity instead of an anomaly, so `infer` still reports the
+  `UnboundRel` type error. `Constant_typing.infer_definition` and
+  `check_delayed` also return the `HConstr` of the body, as in OCaml, so
+  `Safe_typing` can hash-cons it without traversing the term again.
 - **Closures.** `CClosure.fconstr` is a mutable struct
   `{ mut mark, mut term }` for call-by-need sharing. The GADT-typed
   `depth`/`escape` machinery of the rewrite-rule matcher is replaced by

@@ -75,3 +75,11 @@ pub fn UContext::union(self : UContext, other : UContext) -> UContext {
     constraints: self.constraints.union(other.constraints),
   }
 }
+
+///|
+/// Univ.ContextSet.hcons
+pub fn ContextSet::hcons(self : ContextSet) -> (Int, ContextSet) {
+  let (hv, v) = level_set_hcons(self.levels)
+  let (hc, c) = univ_constraints_hcons(self.constraints)
+  (combine(hv, hc), { levels: v, constraints: c })
+}

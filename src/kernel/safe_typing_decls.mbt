@@ -331,12 +331,35 @@ fn update_resolver(
 }
 
 ///|
-/// Safe_typing.add_constant_aux (no bytecode, no hash-consing).
+/// Safe_typing.make_hbody: hash-cons a body through its reified version.
+fn make_hbody(hbody : HConstr?) -> ((Constr) -> Constr)? {
+  match hbody {
+    None => None
+    Some(hc) =>
+      Some(c => {
+        guard physical_equal(c, hc.self_()) else { abort("make_hbody") }
+        hc.hcons().1
+      })
+  }
+}
+
+///|
+/// Safe_typing.add_constant_aux (no bytecode). This is the only place where
+/// the contents of a constant body are hash-consed.
 fn add_constant_aux(
   senv : SafeEnvironment,
   kn : Constant,
   cb : ConstantBody,
+  hbody? : HConstr? = None,
 ) -> SafeEnvironment raise {
+  let cb = if senv.sections is Some(_) {
+    cb
+  } else {
+    match make_hbody(hbody) {
+      None => hcons_const_body(cb)
+      Some(hbody) => hcons_const_body(cb, hbody~)
+    }
+  }
   add_field((kn.label, SFBconst(cb)), C(kn), senv)
 }
 
@@ -661,7 +684,7 @@ fn infer_direct_opaque(
   sec_univs : Instance?,
   env : Env,
   ce : OpaqueEntry[Constr],
-) -> ConstantBody raise {
+) -> (HConstr?, ConstantBody) raise {
   let ce0 : OpaqueEntry[Unit] = {
     opaque_entry_body: (),
     opaque_entry_secctx: ce.opaque_entry_secctx,
@@ -671,23 +694,26 @@ fn infer_direct_opaque(
   let (cb, ctx) = infer_opaque(sec_univs~, env, ce0)
   let body = ((ce.opaque_entry_body, empty_context_set), ())
   let handle : EffectHandler[Unit] = (_env, c, _u) => (c, empty_context_set, 0)
-  let (c, u) = check_delayed(admit=false, handle, ctx, body)
+  let (hbody, c, u) = check_delayed(admit=false, handle, ctx, body)
   // No constraints can be generated, we set it empty everywhere
   guard is_empty_private(u) else { abort("infer_direct_opaque") }
-  {
-    ..cb,
-    const_body: OpaqueDef({
-      body: Some(c),
-      private_univs: empty_private_univs(),
-    }),
-  }
+  (
+    hbody,
+    {
+      ..cb,
+      const_body: OpaqueDef({
+        body: Some(c),
+        private_univs: empty_private_univs(),
+      }),
+    },
+  )
 }
 
 ///|
 fn export_side_effects(
   senv : SafeEnvironment,
   eff : PrivateConstants,
-) -> (ContextSet, Array[(Constant, ConstantBody)]) raise {
+) -> (ContextSet, Array[(Constant, (HConstr?, ConstantBody))]) raise {
   let sec_univs = senv.sections.map(s => s.all_poly_univs())
   let env = senv.env
   // oldest first
@@ -701,7 +727,10 @@ fn export_side_effects(
   }
   match safe_check_signatures(senv, signatures) {
     Some(univs) =>
-      (univs, seff.map(e => (e.seff_constant, e.seff_body)).to_array())
+      (
+        univs,
+        seff.map(e => (e.seff_constant, (e.seff_hbody, e.seff_body))).to_array(),
+      )
     None => {
       let mut env = env
       let mut univs = empty_context_set
@@ -710,12 +739,12 @@ fn export_side_effects(
         let uctx = undeclared_universes(env, e.seff_univs)
         env = env.push_context_set(uctx.levels, uctx.constraints, strict=true)
         univs = uctx.union(univs)
-        let cb = match constant_entry_of_side_effect(e) {
+        let (hbody, cb) = match constant_entry_of_side_effect(e) {
           DefinitionEff(ce) => infer_definition(sec_univs~, env, ce)
           OpaqueEff(ce) => infer_direct_opaque(sec_univs, env, ce)
         }
         env = env.add_constant(e.seff_constant, lift_constant(cb))
-        acc.push((e.seff_constant, cb))
+        acc.push((e.seff_constant, (hbody, cb)))
       }
       (univs, acc)
     }
@@ -757,7 +786,7 @@ pub fn export_private_constants(
   let mut senv = push_context_set(strict=true, uctx, senv)
   let bodies = []
   for p in exported {
-    let (kn, c) = p
+    let (kn, (hbody, c)) = p
     match c.const_body {
       OpaqueDef(o) => {
         // The body has been checked by [infer_direct_opaque]; the record
@@ -765,6 +794,16 @@ pub fn export_private_constants(
         let body = match o.body {
           Some(b) => b
           None => abort("export_private_constants: missing body")
+        }
+        // Hashcons now, before storing in the opaque table
+        let body = match hbody {
+          None => body.hcons()
+          Some(hbody) => {
+            guard physical_equal(hbody.self_(), body) else {
+              abort("export_private_constants: hbody")
+            }
+            hbody.hcons().1
+          }
         }
         let o : OpaqueProof = {
           body: Some(body),
@@ -777,15 +816,17 @@ pub fn export_private_constants(
           Polymorphic(auctx) => Some(auctx.size())
         }
         let exp = { exp_body: body, exp_handle: h, exp_univs: univs, }
-        bodies.push((kn, { ..c, const_body: OpaqueDef(o), }, Some(exp)))
+        bodies.push((kn, { ..c, const_body: OpaqueDef(o), }, Some(exp), None))
       }
-      Def(_) | Undef(_) | Primitive(_) | Symbol(_) => bodies.push((kn, c, None))
+      // Hashconsing is handled by [add_constant_aux], propagate hbody
+      Def(_) | Undef(_) | Primitive(_) | Symbol(_) =>
+        bodies.push((kn, c, None, hbody))
     }
   }
   let exported : Array[ExportedPrivateConstant] = bodies.map(b => (b.0, b.2))
   // No delayed constants to declare
   for b in bodies {
-    senv = add_constant_aux(senv, b.0, b.1)
+    senv = add_constant_aux(senv, b.0, b.1, hbody=b.3)
   }
   (exported, senv)
 }
@@ -811,7 +852,7 @@ fn add_constant_gen(
 ) -> (Constant, SafeEnvironment) raise {
   let kn = KerName::make(senv.modpath, l)
   let sec_univs = senv.sections.map(s => s.all_poly_univs())
-  let (senv, cb) = match decl {
+  let (senv, (hbody, cb)) = match decl {
     OpaqueEntry(ce) => {
       let (cb, ctx) = infer_opaque(sec_univs~, senv.env, ce)
       guard cb.const_body is OpaqueDef(o) else { abort("add_constant") }
@@ -819,22 +860,22 @@ fn add_constant_gen(
       // Push the delayed data in the environment
       let nonce = fresh_nonce()
       let future_cst = senv.future_cst.insert(i, { ctx, trust: senv, nonce, })
-      ({ ..senv, future_cst, }, cb)
+      ({ ..senv, future_cst, }, (None, cb))
     }
     DefinitionEntry(entry) =>
       (senv, infer_definition(sec_univs~, senv.env, entry))
     ParameterEntry(entry) =>
-      (senv, infer_parameter(sec_univs~, senv.env, entry))
+      (senv, (None, infer_parameter(sec_univs~, senv.env, entry)))
     PrimitiveEntry(entry) => {
       let senv = match entry.prim_entry_content {
         OT_type(t) => safe_add_retroknowledge(Register_type(t, kn), senv)
         _ => senv
       }
-      (senv, infer_primitive(senv.env, entry))
+      (senv, (None, infer_primitive(senv.env, entry)))
     }
-    SymbolEntry(entry) => (senv, infer_symbol(senv.env, entry))
+    SymbolEntry(entry) => (senv, (None, infer_symbol(senv.env, entry)))
   }
-  let senv = add_constant_aux(senv, kn, cb)
+  let senv = add_constant_aux(senv, kn, cb, hbody~)
   (kn, senv)
 }
 
@@ -882,7 +923,18 @@ pub fn check_opaque(
       Some(univs) => (body, univs.union(uctx), skip)
     }
   }
-  let (c, ctx) = check_delayed(admit~, handle, fc.ctx, pf)
+  let (hbody, c, ctx) = check_delayed(admit~, handle, fc.ctx, pf)
+  let c = match hbody {
+    Some(hbody) => {
+      guard physical_equal(c, hbody.self_()) else { abort("check_opaque") }
+      hbody.hcons().1
+    }
+    None => c.hcons()
+  }
+  let ctx : DelayedUniverses = match ctx {
+    PrivateMonomorphic(u) => PrivateMonomorphic(u.hcons().1)
+    PrivatePolymorphic(u) => PrivatePolymorphic(u.hcons().1)
+  }
   {
     opq_body: c,
     opq_univs: ctx,
@@ -973,7 +1025,7 @@ pub fn add_private_constant(
   let kn = KerName::make(senv.modpath, l)
   let senv = push_context_set(strict=true, uctx, senv)
   let sec_univs = senv.sections.map(s => s.all_poly_univs())
-  let cb = match decl {
+  let (hbody, cb) = match decl {
     OpaqueEff(ce) => {
       guard check_constraints_entry(uctx, ce.opaque_entry_universes) else {
         abort("add_private_constant")
@@ -996,10 +1048,11 @@ pub fn add_private_constant(
     OpaqueDef(_) => { ..cb, const_body: Undef(None), }
     Undef(_) | Primitive(_) | Symbol(_) => abort("add_private_constant")
   }
-  let senv = add_constant_aux(senv, kn, dcb)
+  let senv = add_constant_aux(senv, kn, dcb, hbody~)
   let eff : SideEffect = {
     seff_certif: Certificate::make(senv),
     seff_constant: kn,
+    seff_hbody: hbody,
     seff_body: cb,
     seff_univs: uctx,
   }
@@ -1040,6 +1093,7 @@ fn add_checked_mind(
   mib : MutualInductiveBody,
   senv : SafeEnvironment,
 ) -> SafeEnvironment raise {
+  let mib = if mib.mind_hyps.is_empty() { hcons_mind(mib) } else { mib }
   add_field((kn.label, SFBmind(mib)), I(kn), senv)
 }
 

@@ -373,3 +373,30 @@ pub fn CString::edit_distance_substring(
     limit
   }
 }
+
+///|
+/// CString.hash: [accu * 19 + c] over the characters (UTF-16 code units
+/// here, bytes in OCaml).
+pub fn CString::hash(s : String) -> Int {
+  let mut accu = 0
+  for i in 0..<s.length() {
+    accu = accu * 19 + s.code_unit_at(i).to_int()
+  }
+  accu
+}
+
+///|
+/// CString.Hstring: the table of hash-consed strings.
+let hstring : Hashcons[String] = Hashcons::make(s => (CString::hash(s), s), (
+  s1,
+  s2,
+) => s1 == s2)
+
+///|
+let cstring_hcons : (String) -> (Int, String) = simple_hcons(hstring)
+
+///|
+/// CString.hcons: hash-consing of strings.
+pub fn CString::hcons(s : String) -> (Int, String) {
+  cstring_hcons(s)
+}

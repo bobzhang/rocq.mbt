@@ -75,11 +75,23 @@ pub fn NamedContextVal::map(
   f : (VarStatus, NamedDecl) -> (VarStatus, NamedDecl),
 ) -> NamedContextVal {
   let decls = self.env_named_ctx.to_array().rev()
-  let mut v = empty_named_context_val
+  let mapped = []
+  let mut changed = false
   for d in decls {
-    let (status, d2) = f(self.var_status(d.id()), d)
+    let status0 = self.var_status(d.id())
+    let (status, d2) = f(status0, d)
     guard! d2.id() == d.id()
-    v = v.push(status, d2)
+    if !physical_equal(d, d2) || status != status0 {
+      changed = true
+    }
+    mapped.push((status, d2))
+  }
+  if !changed {
+    return self
+  }
+  let mut v = empty_named_context_val
+  for x in mapped {
+    v = v.push(x.0, x.1)
   }
   v
 }

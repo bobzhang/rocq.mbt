@@ -13,7 +13,6 @@
 //   [constr * AbstractContext option] as in [Declarations.module_expression].
 // * Structures ([structure_body]) are arrays of labelled fields instead of
 //   lists; they are never mutated.
-// * Hash-consing ([hcons_*]) is not ported (it is the identity semantically).
 // * Physical-equality sharing in the [smart_map]s is dropped.
 
 ///|
@@ -294,9 +293,23 @@ fn functor_smart_map(
   funct : ModuleSignature,
 ) -> ModuleSignature {
   match funct {
-    MoreFunctor(mbid, ty, e) =>
-      MoreFunctor(mbid, fty(mbid, ty), functor_smart_map(fty, f0, e))
-    NoFunctor(a) => NoFunctor(f0(a))
+    MoreFunctor(mbid, ty, e) => {
+      let ty2 = fty(mbid, ty)
+      let e2 = functor_smart_map(fty, f0, e)
+      if physical_equal(ty, ty2) && physical_equal(e, e2) {
+        funct
+      } else {
+        MoreFunctor(mbid, ty2, e2)
+      }
+    }
+    NoFunctor(a) => {
+      let a2 = f0(a)
+      if physical_equal(a, a2) {
+        funct
+      } else {
+        NoFunctor(a2)
+      }
+    }
   }
 }
 
@@ -312,9 +325,20 @@ fn implem_smart_map(
       match impl_ {
         Struct(reso, e) => {
           let (reso2, e2) = fs(reso, e)
-          ModBodyVal(Struct(reso2, e2))
+          if physical_equal(reso, reso2) && physical_equal(e, e2) {
+            expr
+          } else {
+            ModBodyVal(Struct(reso2, e2))
+          }
         }
-        Algebraic(a) => ModBodyVal(Algebraic(fa(a)))
+        Algebraic(a) => {
+          let a2 = fa(a)
+          if physical_equal(a, a2) {
+            expr
+          } else {
+            ModBodyVal(Algebraic(a2))
+          }
+        }
         Abstract | FullStruct => expr
       }
   }
@@ -395,13 +419,20 @@ fn subst_with_body(
   match w {
     WithMod(id, mp) => {
       let mp2 = subst_mp(subst, mp)
-      if mp == mp2 {
+      if physical_equal(mp, mp2) || mp == mp2 {
         w
       } else {
         WithMod(id, mp2)
       }
     }
-    WithDef(id, (c, ctx)) => WithDef(id, (subst_mps(subst, c), ctx))
+    WithDef(id, (c, ctx)) => {
+      let c2 = subst_mps(subst, c)
+      if physical_equal(c, c2) {
+        w
+      } else {
+        WithDef(id, (c2, ctx))
+      }
+    }
   }
 }
 
@@ -413,18 +444,54 @@ pub fn subst_structure(
   mp : ModPath,
   sign : StructureBody,
 ) -> StructureBody {
-  sign.map(orig => {
-    let (l, body) = orig
-    match body {
-      SFBconst(cb) => (l, SFBconst(subst_const_body(subst, cb)))
-      SFBmind(mib) => (l, SFBmind(subst_mind_body(subst, mib)))
-      SFBrules(rrb) => (l, SFBrules(subst_rewrite_rules(subst, rrb)))
-      SFBmodule(mb) =>
-        (l, SFBmodule(subst_module(skind, subst, MPdot(mp, l), mb)))
-      SFBmodtype(mtb) =>
-        (l, SFBmodtype(subst_modtype(skind, subst, MPdot(mp, l), mtb)))
-    }
-  })
+  @clib.CArray::smart_map(
+    (orig : (String, StructureFieldBody)) => {
+      let (l, body) = orig
+      match body {
+        SFBconst(cb) => {
+          let cb2 = subst_const_body(subst, cb)
+          if physical_equal(cb, cb2) {
+            orig
+          } else {
+            (l, SFBconst(cb2))
+          }
+        }
+        SFBmind(mib) => {
+          let mib2 = subst_mind_body(subst, mib)
+          if physical_equal(mib, mib2) {
+            orig
+          } else {
+            (l, SFBmind(mib2))
+          }
+        }
+        SFBrules(rrb) => {
+          let rrb2 = subst_rewrite_rules(subst, rrb)
+          if physical_equal(rrb, rrb2) {
+            orig
+          } else {
+            (l, SFBrules(rrb2))
+          }
+        }
+        SFBmodule(mb) => {
+          let mb2 = subst_module(skind, subst, MPdot(mp, l), mb)
+          if physical_equal(mb, mb2) {
+            orig
+          } else {
+            (l, SFBmodule(mb2))
+          }
+        }
+        SFBmodtype(mtb) => {
+          let mtb2 = subst_modtype(skind, subst, MPdot(mp, l), mtb)
+          if physical_equal(mtb, mtb2) {
+            orig
+          } else {
+            (l, SFBmodtype(mtb2))
+          }
+        }
+      }
+    },
+    sign,
+  )
 }
 
 ///|
@@ -445,9 +512,27 @@ fn subst_module_body(
   }
   let ty2 = subst_signature(skind, subst, mp, mb.mod_type)
   let me2 = subst_impl(skind, subst, mp, mb.mod_expr)
-  let aty2 = mb.mod_type_alg.map(e => subst_expression(subst, e))
+  let aty2 = match mb.mod_type_alg {
+    None => mb.mod_type_alg
+    Some(e) => {
+      let e2 = subst_expression(subst, e)
+      if physical_equal(e, e2) {
+        mb.mod_type_alg
+      } else {
+        Some(e2)
+      }
+    }
+  }
   let delta2 = apply_subst(skind, subst, mb.mod_delta)
-  { mod_expr: me2, mod_type: ty2, mod_type_alg: aty2, mod_delta: delta2, }
+  if physical_equal(mp, mp2) &&
+    physical_equal(me2, mb.mod_expr) &&
+    physical_equal(ty2, mb.mod_type) &&
+    physical_equal(aty2, mb.mod_type_alg) &&
+    physical_equal(delta2, mb.mod_delta) {
+    mb
+  } else {
+    { mod_expr: me2, mod_type: ty2, mod_type_alg: aty2, mod_delta: delta2 }
+  }
 }
 
 ///|
@@ -493,15 +578,30 @@ fn subst_expr(subst : Substitution, seb : ModuleAlgExpr) -> ModuleAlgExpr {
   match seb {
     MEident(mp) => {
       let mp2 = subst_mp(subst, mp)
-      if mp == mp2 {
+      if physical_equal(mp, mp2) || mp == mp2 {
         seb
       } else {
         MEident(mp2)
       }
     }
-    MEapply(meb1, mp2) => MEapply(subst_expr(subst, meb1), subst_mp(subst, mp2))
-    MEwith(meb, wdb) =>
-      MEwith(subst_expr(subst, meb), subst_with_body(subst, wdb))
+    MEapply(meb1, mp2) => {
+      let meb1_ = subst_expr(subst, meb1)
+      let mp2_ = subst_mp(subst, mp2)
+      if physical_equal(meb1, meb1_) && physical_equal(mp2, mp2_) {
+        seb
+      } else {
+        MEapply(meb1_, mp2_)
+      }
+    }
+    MEwith(meb, wdb) => {
+      let meb2 = subst_expr(subst, meb)
+      let wdb2 = subst_with_body(subst, wdb)
+      if physical_equal(meb, meb2) && physical_equal(wdb, wdb2) {
+        seb
+      } else {
+        MEwith(meb2, wdb2)
+      }
+    }
   }
 }
 
@@ -512,8 +612,22 @@ pub fn subst_expression(
   me : ModuleExpression,
 ) -> ModuleExpression {
   match me {
-    MENoFunctor(malg) => MENoFunctor(subst_expr(subst, malg))
-    MEMoreFunctor(mf) => MEMoreFunctor(subst_expression(subst, mf))
+    MENoFunctor(malg) => {
+      let malg2 = subst_expr(subst, malg)
+      if physical_equal(malg, malg2) {
+        me
+      } else {
+        MENoFunctor(malg2)
+      }
+    }
+    MEMoreFunctor(mf) => {
+      let mf2 = subst_expression(subst, mf)
+      if physical_equal(mf, mf2) {
+        me
+      } else {
+        MEMoreFunctor(mf2)
+      }
+    }
   }
 }
 
@@ -609,4 +723,187 @@ fn clean_mod_expr(
     _ =>
       implem_smart_map((reso, v) => (reso, clean_structure(l, v)), e => e, me)
   }
+}
+
+// ---------------------------------------------------------------------------
+// Hash-consing of modules
+
+///|
+fn hcons_when_mod_body(
+  f : (ModuleImplementation) -> ModuleImplementation,
+  w : WhenModBody,
+) -> WhenModBody {
+  match w {
+    ModBodyVal(v) => {
+      let v2 = f(v)
+      if physical_equal(v, v2) {
+        w
+      } else {
+        ModBodyVal(v2)
+      }
+    }
+    ModTypeNul => ModTypeNul
+  }
+}
+
+///|
+fn hcons_module_alg_expr(me : ModuleAlgExpr) -> ModuleAlgExpr {
+  me
+}
+
+///|
+fn hcons_module_expression(me : ModuleExpression) -> ModuleExpression {
+  match me {
+    MENoFunctor(malg) => {
+      let malg2 = hcons_module_alg_expr(malg)
+      if physical_equal(malg, malg2) {
+        me
+      } else {
+        MENoFunctor(malg2)
+      }
+    }
+    MEMoreFunctor(mf) => {
+      let mf2 = hcons_module_expression(mf)
+      if physical_equal(mf, mf2) {
+        me
+      } else {
+        MEMoreFunctor(mf2)
+      }
+    }
+  }
+}
+
+///|
+fn hcons_structure_field_body(sb : StructureFieldBody) -> StructureFieldBody {
+  match sb {
+    SFBconst(cb) => {
+      let cb2 = hcons_const_body(cb)
+      if physical_equal(cb, cb2) {
+        sb
+      } else {
+        SFBconst(cb2)
+      }
+    }
+    SFBmind(mib) => {
+      let mib2 = hcons_mind(mib)
+      if physical_equal(mib, mib2) {
+        sb
+      } else {
+        SFBmind(mib2)
+      }
+    }
+    SFBmodule(mb) => {
+      let mb2 = hcons_generic_module_body(mb)
+      if physical_equal(mb, mb2) {
+        sb
+      } else {
+        SFBmodule(mb2)
+      }
+    }
+    SFBmodtype(mb) => {
+      let mb2 = hcons_generic_module_body(mb)
+      if physical_equal(mb, mb2) {
+        sb
+      } else {
+        SFBmodtype(mb2)
+      }
+    }
+    // TODO (upstream)?
+    SFBrules(_) => sb
+  }
+}
+
+///|
+fn hcons_structure_body(sb : StructureBody) -> StructureBody {
+  @clib.CArray::smart_map(
+    (fb : (String, StructureFieldBody)) => {
+      let (l, sfb) = fb
+      let (_, l2) = id_hcons(l)
+      let sfb2 = hcons_structure_field_body(sfb)
+      if physical_equal(l, l2) && physical_equal(sfb, sfb2) {
+        fb
+      } else {
+        (l2, sfb2)
+      }
+    },
+    sb,
+  )
+}
+
+///|
+fn hcons_module_signature(ms : ModuleSignature) -> ModuleSignature {
+  match ms {
+    NoFunctor(e) => {
+      let e2 = hcons_structure_body(e)
+      if physical_equal(e, e2) {
+        ms
+      } else {
+        NoFunctor(e2)
+      }
+    }
+    MoreFunctor(mid, ty, nf) => {
+      // FIXME (upstream)
+      let ty2 = hcons_generic_module_body(ty)
+      let nf2 = hcons_module_signature(nf)
+      if physical_equal(ty, ty2) && physical_equal(nf, nf2) {
+        ms
+      } else {
+        MoreFunctor(mid, ty2, nf2)
+      }
+    }
+  }
+}
+
+///|
+fn hcons_module_implementation(
+  mip : ModuleImplementation,
+) -> ModuleImplementation {
+  match mip {
+    Abstract => Abstract
+    Algebraic(me) => {
+      let me2 = hcons_module_expression(me)
+      if physical_equal(me, me2) {
+        mip
+      } else {
+        Algebraic(me2)
+      }
+    }
+    Struct(reso, ms) => {
+      let ms2 = hcons_structure_body(ms)
+      if physical_equal(ms, ms2) {
+        mip
+      } else {
+        Struct(reso, ms2)
+      }
+    }
+    FullStruct => FullStruct
+  }
+}
+
+///|
+fn hcons_generic_module_body(mb : GenericModuleBody) -> GenericModuleBody {
+  let expr2 = hcons_when_mod_body(hcons_module_implementation, mb.mod_expr)
+  let type2 = hcons_module_signature(mb.mod_type)
+  if physical_equal(mb.mod_expr, expr2) && physical_equal(mb.mod_type, type2) {
+    mb
+  } else {
+    {
+      mod_expr: expr2,
+      mod_type: type2,
+      mod_type_alg: mb.mod_type_alg,
+      mod_delta: mb.mod_delta,
+    }
+  }
+}
+
+///|
+/// Mod_declarations.hcons_module_body
+pub fn hcons_module_body(mb : ModuleBody) -> ModuleBody {
+  hcons_generic_module_body(mb)
+}
+
+///|
+/// Mod_declarations.hcons_module_type
+pub fn hcons_module_type(mb : ModuleTypeBody) -> ModuleTypeBody {
+  hcons_generic_module_body(mb)
 }

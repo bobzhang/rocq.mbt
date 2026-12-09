@@ -100,7 +100,7 @@ pub fn check_constant_alias(Env, user~ : KerName, canonical~ : KerName, Constant
 
 pub fn check_context(Env, RelContext) -> (Env, RelContext) raise
 
-pub fn[A] check_delayed(admit~ : Bool, (Env, Constr, A) -> (Constr, ContextSet, Int32) raise, TypingContext, ((Constr, ContextSet), A)) -> (Constr, DelayedUniverses) raise
+pub fn[A] check_delayed(admit~ : Bool, (Env, Constr, A) -> (Constr, ContextSet, Int32) raise, TypingContext, ((Constr, ContextSet), A)) -> (HConstr?, Constr, DelayedUniverses) raise
 
 pub fn check_fix(Env, Fixpoint, evars? : EvarHandler) -> Unit raise TypeError
 
@@ -169,6 +169,8 @@ pub fn constant_of_delta_kn(DeltaResolver, KerName) -> KerName
 pub fn constant_polymorphic_context(ConstantBody) -> AbstractContext
 
 pub fn constants_of_private(PrivateConstants) -> @list.List[KerName]
+
+pub fn constr_hasheq(Constr, Constr) -> Bool
 
 pub fn constrained_type_of_constructor(Constructor, Instance, (MutualInductiveBody, OneInductiveBody)) -> (Constr, PConstraints)
 
@@ -257,6 +259,8 @@ pub fn el_lift(Lift) -> Lift
 pub fn el_liftn(Int32, Lift) -> Lift
 
 pub fn el_shft(Int32, Lift) -> Lift
+
+pub fn elim_constraints_hcons(@sorted_set.SortedSet[ElimConstraint]) -> (Int32, @sorted_set.SortedSet[ElimConstraint])
 
 pub fn eliminates_to_table(Quality, Quality) -> Bool
 
@@ -365,6 +369,8 @@ pub fn[A] error_not_a_module_label(String) -> A raise ModuleTypingError
 pub fn error_not_allowed_sprop(Env) -> Unit raise TypeError
 
 pub fn error_not_type(Env, Judgment) -> Unit raise TypeError
+
+pub fn error_reference_variables(Env, String, GlobRef) -> Unit raise TypeError
 
 pub fn[A] error_signature_mismatch(@list.List[SubtypingTraceElt], String, SignatureMismatchError) -> A raise ModuleTypingError
 
@@ -534,6 +540,32 @@ pub fn has_root_delta_resolver(ModPath, DeltaResolver) -> Bool
 
 pub fn has_valid_relevance(Instance, Relevance, Array[Relevance]) -> Bool
 
+pub fn hash_cast_kind(CastKind) -> Int32
+
+pub fn[T] hasheq_kind(KindOfTerm[T], KindOfTerm[T]) -> Bool
+
+pub fn hcons_annot(BinderAnnot) -> (Int32, BinderAnnot)
+
+pub fn hcons_caseinfo(CaseInfo) -> (Int32, CaseInfo)
+
+pub fn hcons_const_body(ConstantBody, hbody? : (Constr) -> Constr) -> ConstantBody
+
+pub fn hcons_construct(Constructor) -> (Int32, Constructor)
+
+pub fn hcons_ind(Inductive) -> (Int32, Inductive)
+
+pub fn hcons_mind(MutualInductiveBody) -> MutualInductiveBody
+
+pub fn hcons_module_body(GenericModuleBody) -> GenericModuleBody
+
+pub fn hcons_module_type(GenericModuleBody) -> GenericModuleBody
+
+pub fn hcons_rel_context(RelContext) -> RelContext
+
+pub fn id_hash(String) -> Int32
+
+pub fn id_hcons(String) -> (Int32, String)
+
 pub fn include_applied_structure(ModPath, Array[(String, StructureFieldBody)], DeltaResolver, ModPath) -> (Array[(String, StructureFieldBody)], DeltaResolver)
 
 pub fn inductive_cumulativity_arguments(MutualInductiveBody, Int32) -> Int32
@@ -562,7 +594,9 @@ pub fn infer(Env, Constr) -> Judgment raise
 
 pub fn infer_assumption(Env, Constr, Constr) -> Relevance raise TypeError
 
-pub fn infer_definition(sec_univs~ : Instance?, Env, DefinitionEntry) -> ConstantBody raise
+pub fn infer_definition(sec_univs~ : Instance?, Env, DefinitionEntry) -> (HConstr?, ConstantBody) raise
+
+pub fn infer_hconstr(Env, HConstr) -> Judgment raise
 
 pub fn infer_inductive(env_params~ : Env, env_ar_par~ : Env, nparams~ : Int32, arities~ : Array[Constr], ctors~ : Array[Array[Constr]], Array[(Level, Variance?)]) -> Array[Variance] raise TypeError
 
@@ -663,6 +697,8 @@ pub fn knit(ClosInfos, ClosTab, USubs, Constr, @list.List[StackMember]) -> (FCon
 pub fn length_private(PrivateConstants) -> Int32
 
 pub fn leq_constr_univs(UGraph, Constr, Constr) -> Bool
+
+pub fn level_set_hcons(@sorted_set.SortedSet[Level]) -> (Int32, @sorted_set.SortedSet[Level])
 
 pub fn lift(Int32, Constr) -> Constr
 
@@ -891,6 +927,8 @@ pub let qsprop : Quality
 pub let qtype : Quality
 
 pub fn quality_eq(Quality, Quality) -> Bool
+
+pub fn[A] raise_type_error(Env, TypeErrorKind) -> A raise TypeError
 
 pub fn raw_eliminates_to(Quality, Quality) -> Bool
 
@@ -1376,6 +1414,8 @@ pub let uint63_zero : Int64
 
 pub fn unfold_ref_with_args(ClosInfos, ClosTab, TableKey, @list.List[StackMember]) -> (FConstr, @list.List[StackMember])?
 
+pub fn univ_constraints_hcons(@sorted_set.SortedSet[UnivConstraint]) -> (Int32, @sorted_set.SortedSet[UnivConstraint])
+
 pub fn univ_instantiate_constr(Instance, UnivAbstracted[Constr]) -> Constr
 
 pub fn univ_level_mem(Level, Universe) -> Bool
@@ -1465,6 +1505,7 @@ pub(all) struct AbstractContext {
   names : BoundNames
   constraints : PConstraints
 }
+pub fn AbstractContext::hcons(Self) -> (Int32, Self)
 pub fn AbstractContext::instantiate(Self, Instance) -> PConstraints
 pub fn AbstractContext::is_constant(Self) -> Bool
 pub fn AbstractContext::is_empty(Self) -> Bool
@@ -1513,6 +1554,7 @@ pub(all) struct BinderAnnot {
   name : Name
   relevance : Relevance
 }
+pub fn BinderAnnot::hash(Self) -> Int32
 pub fn BinderAnnot::make(Name, Relevance) -> Self
 
 #derive(Eq, @debug.Debug)
@@ -1773,6 +1815,10 @@ pub(all) enum Constr {
   Array(Instance, Array[Constr], Constr, Constr)
 }
 pub fn Constr::debug_print(Self) -> @lib.Pp
+pub fn Constr::hash(Self) -> Int32
+pub fn Constr::hcons(Self) -> Self
+pub fn Constr::hcons_with_hash(Self) -> (Int32, Self)
+pub fn Constr::kind(Self) -> KindOfTerm[Self]
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum ConstraintKind {
@@ -1787,6 +1833,7 @@ pub(all) struct Constructor {
   ind : Inductive
   idx : Int32
 }
+pub fn Constructor::hash(Self) -> Int32
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ContextSet {
@@ -1796,6 +1843,7 @@ pub(all) struct ContextSet {
 pub fn ContextSet::add_constraints(Self, @sorted_set.SortedSet[UnivConstraint]) -> Self
 pub fn ContextSet::add_universe(Self, Level) -> Self
 pub fn ContextSet::diff(Self, Self) -> Self
+pub fn ContextSet::hcons(Self) -> (Int32, Self)
 pub fn ContextSet::is_empty(Self) -> Bool
 pub fn ContextSet::of_set(@sorted_set.SortedSet[Level]) -> Self
 pub fn ContextSet::singleton(Level) -> Self
@@ -1857,6 +1905,8 @@ pub(all) struct DirPath {
 }
 pub fn DirPath::dummy() -> Self
 pub fn DirPath::empty() -> Self
+pub fn DirPath::hash(Self) -> Int32
+pub fn DirPath::hcons(Self) -> (Int32, Self)
 pub fn DirPath::is_empty(Self) -> Bool
 pub fn DirPath::make(Array[String]) -> Self
 pub fn DirPath::print(Self) -> @lib.Pp
@@ -1868,6 +1918,7 @@ pub(all) struct ElimConstraint {
   left : Quality
   right : Quality
 }
+pub fn ElimConstraint::hcons(Self) -> (Int32, Self)
 
 #derive(@debug.Debug)
 pub(all) enum EliminationError {
@@ -2181,6 +2232,27 @@ pub(all) enum GuardError {
   CoFixGuardError(CoFixGuardError)
 }
 
+pub struct HConstr {
+  // private fields
+}
+pub fn HConstr::equal(Self, Self) -> Bool
+pub fn HConstr::hash(Self) -> Int32
+pub fn HConstr::hcons(Self) -> (Int32, Constr)
+pub fn HConstr::kind(Self) -> KindOfTerm[Self]
+pub fn HConstr::of_constr(Env, Constr) -> Self
+pub fn HConstr::of_kind_nohashcons(KindOfTerm[Self]) -> Self
+pub fn HConstr::refcount(Self) -> Int32
+pub fn HConstr::self_(Self) -> Constr
+pub fn HConstr::tag(Self) -> Int32
+
+pub struct HConstrTbl[V] {
+  // private fields
+}
+pub fn[V] HConstrTbl::add(Self[V], HConstr, V) -> Unit
+pub fn[V] HConstrTbl::create() -> Self[V]
+pub fn[V] HConstrTbl::find_opt(Self[V], HConstr) -> V?
+pub fn[V] HConstrTbl::stats(Self[V]) -> (Int32, Int32, Int32)
+
 #derive(Eq, @debug.Debug)
 pub(all) enum HasEta {
   AlwaysEta
@@ -2230,6 +2302,7 @@ pub(all) struct Inductive {
   mind : KerName
   idx : Int32
 }
+pub fn Inductive::hash(Self) -> Int32
 
 #derive(Eq, @debug.Debug)
 pub(all) struct InductiveArity {
@@ -2273,6 +2346,8 @@ pub(all) struct Instance {
 }
 pub fn Instance::abstract_instance(Int32, Int32) -> Self
 pub fn Instance::append(Self, Self) -> Self
+pub fn Instance::hash(Self) -> Int32
+pub fn Instance::hcons(Self) -> (Int32, Self)
 pub fn Instance::is_empty(Self) -> Bool
 pub fn Instance::length(Self) -> (Int32, Int32)
 pub fn Instance::levels(Self) -> (@sorted_set.SortedSet[Quality], @sorted_set.SortedSet[Level])
@@ -2300,9 +2375,40 @@ pub(all) struct KerName {
 }
 pub fn KerName::get_label(Self) -> String
 pub fn KerName::get_modpath(Self) -> ModPath
+pub fn KerName::hash(Self) -> Int32
+pub fn KerName::hcons(Self) -> (Int32, Self)
 pub fn KerName::make(ModPath, String) -> Self
 pub fn KerName::print(Self) -> @lib.Pp
 pub fn KerName::to_string(Self) -> String
+
+pub(all) enum KindInvert[T] {
+  KNoInvert
+  KCaseInvert(Array[T])
+}
+
+pub(all) enum KindOfTerm[T] {
+  KRel(Int32)
+  KVar(String)
+  KMeta(Int32)
+  KEvar(Int32, @clib.SList[T])
+  KSort(Sort)
+  KCast(T, CastKind, T)
+  KProd(BinderAnnot, T, T)
+  KLambda(BinderAnnot, T, T)
+  KLetIn(BinderAnnot, T, T, T)
+  KApp(T, Array[T])
+  KConst(KerName, Instance)
+  KInd(Inductive, Instance)
+  KConstruct(Constructor, Instance)
+  KCase(CaseInfo, Instance, Array[T], (Array[BinderAnnot], T), Relevance, KindInvert[T], T, Array[(Array[BinderAnnot], T)])
+  KFix(Array[Int32], Int32, Array[BinderAnnot], Array[T], Array[T])
+  KCoFix(Int32, Array[BinderAnnot], Array[T], Array[T])
+  KProj(Projection, Relevance, T)
+  KInt(Int64)
+  KFloat(Double)
+  KString(Bytes)
+  KArray(Instance, Array[T], T, T)
+}
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum Level {
@@ -2311,6 +2417,8 @@ pub(all) enum Level {
   LVar(Int32)
   LUnif(String, Int32)
 }
+pub fn Level::hash(Self) -> Int32
+pub fn Level::hcons(Self) -> (Int32, Self)
 pub fn Level::is_set(Self) -> Bool
 pub fn Level::is_small(Self) -> Bool
 pub fn Level::is_unif(Self) -> Bool
@@ -2337,6 +2445,8 @@ pub(all) struct MBId {
   dp : DirPath
 }
 pub fn MBId::debug_to_string(Self) -> String
+pub fn MBId::hash(Self) -> Int32
+pub fn MBId::hcons(Self) -> (Int32, Self)
 pub fn MBId::make(DirPath, String) -> Self
 pub fn MBId::to_string(Self) -> String
 
@@ -2356,6 +2466,8 @@ pub(all) enum ModPath {
   MPdot(ModPath, String)
 }
 pub fn ModPath::dummy() -> Self
+pub fn ModPath::hash(Self) -> Int32
+pub fn ModPath::hcons(Self) -> (Int32, Self)
 pub fn ModPath::print(Self) -> @lib.Pp
 pub fn ModPath::to_string(Self) -> String
 
@@ -2444,6 +2556,8 @@ pub(all) enum Name {
   Anonymous
   Name(String)
 }
+pub fn Name::hash(Self) -> Int32
+pub fn Name::hcons(Self) -> (Int32, Self)
 pub fn Name::to_string(Self) -> String
 
 #derive(@debug.Debug)
@@ -2616,6 +2730,7 @@ pub(all) struct PConstraints {
 }
 pub fn PConstraints::add_quality(Self, ElimConstraint) -> Self
 pub fn PConstraints::add_univ(Self, UnivConstraint) -> Self
+pub fn PConstraints::hcons(Self) -> (Int32, Self)
 pub fn PConstraints::is_empty(Self) -> Bool
 pub fn PConstraints::make(@sorted_set.SortedSet[ElimConstraint], @sorted_set.SortedSet[UnivConstraint]) -> Self
 pub fn PConstraints::of_qualities(@sorted_set.SortedSet[ElimConstraint]) -> Self
@@ -2716,6 +2831,8 @@ pub(all) struct ProjRepr {
   npars : Int32
   arg : Int32
 }
+pub fn ProjRepr::hash(Self) -> Int32
+pub fn ProjRepr::hcons(Self) -> (Int32, Self)
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) struct Projection {
@@ -2723,6 +2840,8 @@ pub(all) struct Projection {
   unfolded : Bool
 }
 pub fn Projection::arg(Self) -> Int32
+pub fn Projection::hash(Self) -> Int32
+pub fn Projection::hcons(Self) -> (Int32, Self)
 pub fn Projection::inductive(Self) -> Inductive
 pub fn Projection::make(Inductive, npars~ : Int32, arg~ : Int32) -> Self
 pub fn Projection::npars(Self) -> Int32
@@ -2741,6 +2860,8 @@ pub(all) struct QGlobal {
   uid : Int32
   library : DirPath
 }
+pub fn QGlobal::hash(Self) -> Int32
+pub fn QGlobal::hcons(Self) -> (Int32, Self)
 pub fn QGlobal::to_string(Self) -> String
 
 pub struct QGraph {
@@ -2778,6 +2899,8 @@ pub(all) enum QVar {
   QSecvar(Int32)
   QUnif(String, Int32)
 }
+pub fn QVar::hash(Self) -> Int32
+pub fn QVar::hcons(Self) -> (Int32, Self)
 pub fn QVar::is_unif(Self) -> Bool
 pub fn QVar::make_unif(String, Int32) -> Self
 pub fn QVar::make_var(Int32) -> Self
@@ -2791,6 +2914,8 @@ pub(all) enum Quality {
   QConstant(QConst)
   QGlobal(QGlobal)
 }
+pub fn Quality::hash(Self) -> Int32
+pub fn Quality::hcons(Self) -> (Int32, Self)
 pub fn Quality::is_impredicative(Self) -> Bool
 pub fn Quality::is_qconst(Self) -> Bool
 pub fn Quality::is_qglobal(Self) -> Bool
@@ -2913,6 +3038,7 @@ pub(all) enum Relevance {
   Irrelevant
   RelevanceVar(QVar)
 }
+pub fn Relevance::hash(Self) -> Int32
 pub fn Relevance::is_relevant(Self) -> Bool
 pub fn Relevance::subst_fn(Self, (QVar) -> Quality) -> Self
 
@@ -3058,6 +3184,8 @@ pub(all) enum Sort {
 }
 pub fn Sort::debug_print(Self) -> @lib.Pp
 pub fn Sort::family(Self) -> SortFamily
+pub fn Sort::hash(Self) -> Int32
+pub fn Sort::hcons(Self) -> (Int32, Self)
 pub fn Sort::is_prop(Self) -> Bool
 pub fn Sort::is_set(Self) -> Bool
 pub fn Sort::is_small(Self) -> Bool
@@ -3297,6 +3425,7 @@ pub(all) struct UContext {
   instance : Instance
   constraints : PConstraints
 }
+pub fn UContext::hcons(Self) -> (Int32, Self)
 pub fn UContext::is_empty(Self) -> Bool
 pub fn UContext::make(BoundNames, Instance, PConstraints) -> Self
 pub fn UContext::of_context_set((Instance) -> BoundNames, @sorted_set.SortedSet[QVar], @sorted_set.SortedSet[ElimConstraint], @sorted_set.SortedSet[Level], @sorted_set.SortedSet[UnivConstraint]) -> Self
@@ -3309,6 +3438,7 @@ pub(all) struct UGlobal {
   library : DirPath
   process : String
 }
+pub fn UGlobal::hash(Self) -> Int32
 pub fn UGlobal::make(DirPath, String, Int32) -> Self
 pub fn UGlobal::to_string(Self) -> String
 
@@ -3372,6 +3502,7 @@ pub(all) struct UnivConstraint {
   kind : ConstraintKind
   right : Level
 }
+pub fn UnivConstraint::hcons(Self) -> (Int32, Self)
 
 pub(all) enum UnivExplanation {
   Path(PathExplanation)
@@ -3384,6 +3515,8 @@ pub(all) struct Universe {
 }
 pub fn Universe::exists(Self, ((Level, Int32)) -> Bool raise?) -> Bool raise?
 pub fn Universe::for_all(Self, ((Level, Int32)) -> Bool raise?) -> Bool raise?
+pub fn Universe::hash(Self) -> Int32
+pub fn Universe::hcons(Self) -> (Int32, Self)
 pub fn Universe::is_levels(Self) -> Bool
 pub fn Universe::is_small(Self) -> Bool
 pub fn Universe::is_type0(Self) -> Bool

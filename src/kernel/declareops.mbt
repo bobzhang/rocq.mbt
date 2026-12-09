@@ -1,7 +1,7 @@
 // Port of kernel/declareops.ml: operations on the types of declarations.mbt.
 //
-// [safe_flags] lives in declarations.mbt. Hash-consing and substitution
-// (Mod_subst) functions are not ported.
+// [safe_flags] lives in declarations.mbt; the substitution functions are in
+// declareops_subst.mbt.
 
 ///|
 /// Declareops.universes_context
@@ -236,5 +236,173 @@ pub fn is_record_with_eta(specif : MindSpecif, u : Instance) -> Bool {
         MaybeEta => has_valid_relevance(u, mip.mind_relevance, relevances)
         AlwaysEta => true
       }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Hash-consing
+
+///|
+/// Declareops.hcons_template_universe
+fn hcons_template_universe(ar : TemplateUniverses) -> TemplateUniverses {
+  let args = @clib.CArray::smart_map(
+    (o : Sort?) => match o {
+      None => o
+      Some(s) => {
+        let s2 = s.hcons().1
+        if physical_equal(s, s2) {
+          o
+        } else {
+          Some(s2)
+        }
+      }
+    },
+    ar.template_param_arguments,
+  )
+  {
+    template_param_arguments: args,
+    template_concl: ar.template_concl.hcons().1,
+    template_context: ar.template_context.hcons().1,
+    template_defaults: ar.template_defaults.hcons().1,
+  }
+}
+
+///|
+/// [List.Smart.map] on rel contexts.
+fn rel_context_smart_map(
+  f : (RelDecl) -> RelDecl,
+  ctx : RelContext,
+) -> RelContext {
+  let decls = ctx.decls.to_array()
+  let decls2 = @clib.CArray::smart_map(f, decls)
+  if physical_equal(decls, decls2) {
+    ctx
+  } else {
+    { decls: @list.List(decls2) }
+  }
+}
+
+///|
+fn hcons_annot_name(na : BinderAnnot) -> BinderAnnot {
+  let n = na.name.hcons().1
+  if physical_equal(n, na.name) {
+    na
+  } else {
+    { name: n, relevance: na.relevance }
+  }
+}
+
+///|
+/// Declareops.hcons_rel_decl: hash-conses the name, the value and the type.
+fn hcons_rel_decl(d : RelDecl) -> RelDecl {
+  match d {
+    LocalAssum(na, t) => {
+      let na2 = hcons_annot_name(na)
+      let t2 = t.hcons()
+      if physical_equal(na, na2) && physical_equal(t, t2) {
+        d
+      } else {
+        LocalAssum(na2, t2)
+      }
+    }
+    LocalDef(na, b, t) => {
+      let na2 = hcons_annot_name(na)
+      let b2 = b.hcons()
+      let t2 = t.hcons()
+      if physical_equal(na, na2) && physical_equal(b, b2) && physical_equal(t, t2) {
+        d
+      } else {
+        LocalDef(na2, b2, t2)
+      }
+    }
+  }
+}
+
+///|
+/// Declareops.hcons_rel_context
+pub fn hcons_rel_context(l : RelContext) -> RelContext {
+  rel_context_smart_map(hcons_rel_decl, l)
+}
+
+///|
+/// Declareops.hcons_const_def: [hbody] hash-conses the body of a
+/// definition (default: [Constr::hcons]). Opaque bodies are hash-consed when
+/// they are filled.
+fn hcons_const_def(hbody : (Constr) -> Constr, d : ConstantDef) -> ConstantDef {
+  match d {
+    Undef(_) | Primitive(_) | Symbol(_) => d
+    Def(c) => Def(hbody(c))
+    // hashconsed when turned indirect
+    OpaqueDef(_) => d
+  }
+}
+
+///|
+/// Declareops.hcons_universes
+fn hcons_universes(cbu : Universes) -> Universes {
+  match cbu {
+    Monomorphic => Monomorphic
+    Polymorphic(ctx) => Polymorphic(ctx.hcons().1)
+  }
+}
+
+///|
+/// Declareops.hcons_const_body: hash-conses the body, the type and the
+/// universes of a constant (this hash-consing is quite partial: only
+/// internal fields are shared, not the record itself).
+pub fn hcons_const_body(
+  cb : ConstantBody,
+  hbody? : (Constr) -> Constr = Constr::hcons,
+) -> ConstantBody {
+  {
+    ..cb,
+    const_body: hcons_const_def(hbody, cb.const_body),
+    const_type: cb.const_type.hcons(),
+    const_universes: hcons_universes(cb.const_universes),
+  }
+}
+
+///|
+/// Declareops.hcons_mind_packet
+fn hcons_mind_packet(oib : OneInductiveBody) -> OneInductiveBody {
+  let user = @clib.CArray::smart_map(Constr::hcons, oib.mind_user_lc)
+  let nf = @clib.CArray::smart_map(
+    (p : (RelContext, Constr)) => {
+      let (ctx, c) = p
+      (
+        rel_context_smart_map(d => d.map(Constr::hcons), ctx),
+        c.hcons(),
+      )
+    },
+    oib.mind_nf_lc,
+  )
+  {
+    ..oib,
+    mind_typename: id_hcons(oib.mind_typename).1,
+    mind_arity_ctxt: hcons_rel_context(oib.mind_arity_ctxt),
+    mind_user_arity: oib.mind_user_arity.hcons(),
+    mind_sort: oib.mind_sort.hcons().1,
+    mind_consnames: @clib.CArray::smart_map(
+      id => id_hcons(id).1,
+      oib.mind_consnames,
+    ),
+    mind_user_lc: user,
+    mind_nf_lc: nf,
+  }
+}
+
+///|
+/// Declareops.hcons_mind (just as for constants, this hash-consing is
+/// quite partial).
+pub fn hcons_mind(mib : MutualInductiveBody) -> MutualInductiveBody {
+  {
+    ..mib,
+    mind_packets: @clib.CArray::smart_map(hcons_mind_packet, mib.mind_packets),
+    mind_params_ctxt: hcons_rel_context(mib.mind_params_ctxt),
+    mind_template: match mib.mind_template {
+      None => None
+      Some(t) => Some(hcons_template_universe(t))
+    },
+    mind_universes: hcons_universes(mib.mind_universes),
   }
 }

@@ -201,13 +201,14 @@ fn UGraph::real_check_leq(self : UGraph, u : Universe, v : Universe) -> Bool {
 ///|
 /// UGraph.check_leq
 pub fn UGraph::check_leq(self : UGraph, u : Universe, v : Universe) -> Bool {
-  self.type_in_type || u == v || self.real_check_leq(u, v)
+  self.type_in_type || physical_equal(u, v) || u == v || self.real_check_leq(u, v)
 }
 
 ///|
 /// UGraph.check_eq
 pub fn UGraph::check_eq(self : UGraph, u : Universe, v : Universe) -> Bool {
   self.type_in_type ||
+  physical_equal(u, v) ||
   u == v ||
   (self.real_check_leq(u, v) && self.real_check_leq(v, u))
 }

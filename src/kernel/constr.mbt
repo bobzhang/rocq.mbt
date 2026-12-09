@@ -812,7 +812,7 @@ pub fn eq_constr_univs(g : UGraph, m : Constr, n : Constr) -> Bool {
   }
 
   fn eq_sorts(s1 : Sort, s2 : Sort) -> Bool {
-    s1 == s2 || g.check_eq_sort(quality_eq, s1, s2)
+    physical_equal(s1, s2) || s1 == s2 || g.check_eq_sort(quality_eq, s1, s2)
   }
 
   fn eq(nargs : Int32, m : Constr, n : Constr) -> Bool {
@@ -843,11 +843,11 @@ pub fn leq_constr_univs(g : UGraph, m : Constr, n : Constr) -> Bool {
   }
 
   fn eq_sorts(s1 : Sort, s2 : Sort) -> Bool {
-    s1 == s2 || g.check_eq_sort(quality_eq, s1, s2)
+    physical_equal(s1, s2) || s1 == s2 || g.check_eq_sort(quality_eq, s1, s2)
   }
 
   fn leq_sorts(s1 : Sort, s2 : Sort) -> Bool {
-    s1 == s2 || g.check_leq_sort(quality_eq, s1, s2)
+    physical_equal(s1, s2) || s1 == s2 || g.check_leq_sort(quality_eq, s1, s2)
   }
 
   fn eq(nargs : Int32, m : Constr, n : Constr) -> Bool {
@@ -878,4 +878,659 @@ pub fn leq_constr_univs(g : UGraph, m : Constr, n : Constr) -> Bool {
   }
 
   leq(0, m, n)
+}
+
+// ------------------------------------------------------------------------
+// The view of a term node parameterised by the type of its children
+// (Constr.kind_of_term), used by [HConstr] and by hash-consing.
+// ------------------------------------------------------------------------
+
+///|
+/// Constr.pcase_invert, with children of type [T].
+pub(all) enum KindInvert[T] {
+  KNoInvert
+  KCaseInvert(Array[T])
+}
+
+///|
+/// Constr.kind_of_term, with children of type [T]. The constructors are
+/// those of [Constr] prefixed with [K]; [KCase] carries the return clause as
+/// its binders, its body and its relevance, and each branch as its binders
+/// and its body; [KFix] carries [(recindxs, index)] and the declaration
+/// [(names, types, bodies)], [KCoFix] the index and the declaration.
+pub(all) enum KindOfTerm[T] {
+  KRel(Int)
+  KVar(String)
+  KMeta(Int)
+  KEvar(Int, @clib.SList[T])
+  KSort(Sort)
+  KCast(T, CastKind, T)
+  KProd(BinderAnnot, T, T)
+  KLambda(BinderAnnot, T, T)
+  KLetIn(BinderAnnot, T, T, T)
+  KApp(T, Array[T])
+  KConst(KerName, Instance)
+  KInd(Inductive, Instance)
+  KConstruct(Constructor, Instance)
+  KCase(
+    CaseInfo,
+    Instance,
+    Array[T],
+    (Array[BinderAnnot], T),
+    Relevance,
+    KindInvert[T],
+    T,
+    Array[(Array[BinderAnnot], T)],
+  )
+  KFix(Array[Int], Int, Array[BinderAnnot], Array[T], Array[T])
+  KCoFix(Int, Array[BinderAnnot], Array[T], Array[T])
+  KProj(Projection, Relevance, T)
+  KInt(Int64)
+  KFloat(Double)
+  KString(Bytes)
+  KArray(Instance, Array[T], T, T)
+}
+
+///|
+/// Constr.kind
+pub fn Constr::kind(self : Constr) -> KindOfTerm[Constr] {
+  match self {
+    Rel(n) => KRel(n)
+    Var(id) => KVar(id)
+    Meta(n) => KMeta(n)
+    Evar(e, l) => KEvar(e, l)
+    Sort(s) => KSort(s)
+    Cast(c, k, t) => KCast(c, k, t)
+    Prod(na, t, c) => KProd(na, t, c)
+    Lambda(na, t, c) => KLambda(na, t, c)
+    LetIn(na, b, t, c) => KLetIn(na, b, t, c)
+    App(f, args) => KApp(f, args)
+    Const(c, u) => KConst(c, u)
+    Ind(i, u) => KInd(i, u)
+    Construct(c, u) => KConstruct(c, u)
+    Case(ci, u, pms, p, iv, c, bl) =>
+      KCase(
+        ci,
+        u,
+        pms,
+        (p.names, p.body),
+        p.relevance,
+        match iv {
+          NoInvert => KNoInvert
+          CaseInvert(indices) => KCaseInvert(indices)
+        },
+        c,
+        bl.map(br => (br.names, br.body)),
+      )
+    Fix(f) =>
+      KFix(f.recindxs, f.index, f.decl.names, f.decl.types, f.decl.bodies)
+    CoFix(f) => KCoFix(f.index, f.decl.names, f.decl.types, f.decl.bodies)
+    Proj(p, r, c) => KProj(p, r, c)
+    Int(i) => KInt(i)
+    Float(f) => KFloat(f)
+    String(s) => KString(s)
+    Array(u, t, def, ty) => KArray(u, t, def, ty)
+  }
+}
+
+// ------------------------------------------------------------------------
+// Hash-consing (constr.ml)
+//
+// As in OCaml, terms are not hash-consed with the generic [Hashcons]
+// tables: the hash is computed incrementally while hash-consing the
+// children ([sh_rec] returns the canonical term and its hash), and the
+// canonical terms (resp. term arrays) live in [term_table] (resp.
+// [term_array_table]), compared with [hasheq], i.e. physical equality of
+// the (already hash-consed) children.
+// ------------------------------------------------------------------------
+
+///|
+/// Constr.hash_cast_kind
+pub fn hash_cast_kind(k : CastKind) -> Int {
+  match k {
+    VMcast => 0
+    NATIVEcast => 1
+    DEFAULTcast => 2
+  }
+}
+
+///|
+/// Physical equality of binder annotation arrays.
+fn hasheq_ctx(
+  nas1 : Array[BinderAnnot],
+  c1 : Constr,
+  nas2 : Array[BinderAnnot],
+  c2 : Constr,
+) -> Bool {
+  array_eqeq(nas1, nas2) && physical_equal(c1, c2)
+}
+
+///|
+fn hasheq_slist(l1 : @clib.SList[Constr], l2 : @clib.SList[Constr]) -> Bool {
+  l1.equal(l2, (x, y) => physical_equal(x, y))
+}
+
+///|
+/// Constr.hasheq: equality of the head constructors, with physical equality
+/// on the sub-terms (which are hash-consed before the comparison).
+pub fn constr_hasheq(t1 : Constr, t2 : Constr) -> Bool {
+  match (t1, t2) {
+    (Rel(n1), Rel(n2)) => n1 == n2
+    (Meta(m1), Meta(m2)) => m1 == m2
+    (Var(id1), Var(id2)) => physical_equal(id1, id2)
+    (Sort(s1), Sort(s2)) => physical_equal(s1, s2)
+    (Cast(c1, k1, t1), Cast(c2, k2, t2)) =>
+      physical_equal(c1, c2) && k1 == k2 && physical_equal(t1, t2)
+    (Prod(n1, t1, c1), Prod(n2, t2, c2))
+    | (Lambda(n1, t1, c1), Lambda(n2, t2, c2)) =>
+      physical_equal(n1, n2) && physical_equal(t1, t2) && physical_equal(c1, c2)
+    (LetIn(n1, b1, t1, c1), LetIn(n2, b2, t2, c2)) =>
+      physical_equal(n1, n2) &&
+      physical_equal(b1, b2) &&
+      physical_equal(t1, t2) &&
+      physical_equal(c1, c2)
+    (App(c1, l1), App(c2, l2)) => physical_equal(c1, c2) && array_eqeq(l1, l2)
+    (Proj(p1, r1, c1), Proj(p2, r2, c2)) =>
+      physical_equal(p1, p2) && r1 == r2 && physical_equal(c1, c2)
+    (Evar(e1, l1), Evar(e2, l2)) => e1 == e2 && hasheq_slist(l1, l2)
+    (Const(c1, u1), Const(c2, u2)) =>
+      physical_equal(c1, c2) && physical_equal(u1, u2)
+    (Ind(c1, u1), Ind(c2, u2)) =>
+      physical_equal(c1, c2) && physical_equal(u1, u2)
+    (Construct(c1, u1), Construct(c2, u2)) =>
+      physical_equal(c1, c2) && physical_equal(u1, u2)
+    (
+      Case(ci1, u1, pms1, p1, iv1, c1, bl1),
+      Case(ci2, u2, pms2, p2, iv2, c2, bl2),
+    ) =>
+      // FIXME (upstream): use deeper equality for contexts
+      physical_equal(u1, u2) &&
+      array_eqeq(pms1, pms2) &&
+      physical_equal(ci1, ci2) &&
+      hasheq_ctx(p1.names, p1.body, p2.names, p2.body) &&
+      p1.relevance == p2.relevance &&
+      (match (iv1, iv2) {
+        (NoInvert, NoInvert) => true
+        (CaseInvert(i1), CaseInvert(i2)) => physical_equal(i1, i2)
+        _ => false
+      }) &&
+      physical_equal(c1, c2) &&
+      bl1.length() == bl2.length() &&
+      @clib.CArray::for_all2(
+        (b1 : CaseBranch, b2 : CaseBranch) => hasheq_ctx(
+          b1.names,
+          b1.body,
+          b2.names,
+          b2.body,
+        ),
+        bl1,
+        bl2,
+      )
+    (Fix(f1), Fix(f2)) =>
+      f1.index == f2.index &&
+      f1.recindxs == f2.recindxs &&
+      array_eqeq(f1.decl.names, f2.decl.names) &&
+      array_eqeq(f1.decl.types, f2.decl.types) &&
+      array_eqeq(f1.decl.bodies, f2.decl.bodies)
+    (CoFix(f1), CoFix(f2)) =>
+      f1.index == f2.index &&
+      array_eqeq(f1.decl.names, f2.decl.names) &&
+      array_eqeq(f1.decl.types, f2.decl.types) &&
+      array_eqeq(f1.decl.bodies, f2.decl.bodies)
+    (Int(i1), Int(i2)) => i1 == i2
+    (Float(f1), Float(f2)) => float64_equal(f1, f2)
+    (String(s1), String(s2)) => pstring_equal(s1, s2)
+    (Array(u1, t1, def1, ty1), Array(u2, t2, def2, ty2)) =>
+      physical_equal(u1, u2) &&
+      physical_equal(def1, def2) &&
+      physical_equal(ty1, ty2) &&
+      array_eqeq(t1, t2)
+    _ => false
+  }
+}
+
+///|
+fn[T] hasheq_kctx(
+  p1 : (Array[BinderAnnot], T),
+  p2 : (Array[BinderAnnot], T),
+) -> Bool {
+  array_eqeq(p1.0, p2.0) && physical_equal(p1.1, p2.1)
+}
+
+///|
+/// Constr.hasheq_kind on kinds with children of type [T] (compared
+/// physically).
+pub fn[T] hasheq_kind(t1 : KindOfTerm[T], t2 : KindOfTerm[T]) -> Bool {
+  match (t1, t2) {
+    (KRel(n1), KRel(n2)) => n1 == n2
+    (KMeta(m1), KMeta(m2)) => m1 == m2
+    (KVar(id1), KVar(id2)) => physical_equal(id1, id2)
+    (KSort(s1), KSort(s2)) => physical_equal(s1, s2)
+    (KCast(c1, k1, t1), KCast(c2, k2, t2)) =>
+      physical_equal(c1, c2) && k1 == k2 && physical_equal(t1, t2)
+    (KProd(n1, t1, c1), KProd(n2, t2, c2))
+    | (KLambda(n1, t1, c1), KLambda(n2, t2, c2)) =>
+      physical_equal(n1, n2) && physical_equal(t1, t2) && physical_equal(c1, c2)
+    (KLetIn(n1, b1, t1, c1), KLetIn(n2, b2, t2, c2)) =>
+      physical_equal(n1, n2) &&
+      physical_equal(b1, b2) &&
+      physical_equal(t1, t2) &&
+      physical_equal(c1, c2)
+    (KApp(c1, l1), KApp(c2, l2)) => physical_equal(c1, c2) && array_eqeq(l1, l2)
+    (KProj(p1, r1, c1), KProj(p2, r2, c2)) =>
+      physical_equal(p1, p2) && r1 == r2 && physical_equal(c1, c2)
+    (KEvar(e1, l1), KEvar(e2, l2)) =>
+      e1 == e2 && l1.equal(l2, (x, y) => physical_equal(x, y))
+    (KConst(c1, u1), KConst(c2, u2)) =>
+      physical_equal(c1, c2) && physical_equal(u1, u2)
+    (KInd(c1, u1), KInd(c2, u2)) =>
+      physical_equal(c1, c2) && physical_equal(u1, u2)
+    (KConstruct(c1, u1), KConstruct(c2, u2)) =>
+      physical_equal(c1, c2) && physical_equal(u1, u2)
+    (
+      KCase(ci1, u1, pms1, p1, r1, iv1, c1, bl1),
+      KCase(ci2, u2, pms2, p2, r2, iv2, c2, bl2),
+    ) =>
+      physical_equal(u1, u2) &&
+      array_eqeq(pms1, pms2) &&
+      physical_equal(ci1, ci2) &&
+      hasheq_kctx(p1, p2) &&
+      r1 == r2 &&
+      (match (iv1, iv2) {
+        (KNoInvert, KNoInvert) => true
+        (KCaseInvert(i1), KCaseInvert(i2)) => physical_equal(i1, i2)
+        _ => false
+      }) &&
+      physical_equal(c1, c2) &&
+      bl1.length() == bl2.length() &&
+      @clib.CArray::for_all2(hasheq_kctx, bl1, bl2)
+    (KFix(ln1, i1, lna1, tl1, bl1), KFix(ln2, i2, lna2, tl2, bl2)) =>
+      i1 == i2 &&
+      ln1 == ln2 &&
+      array_eqeq(lna1, lna2) &&
+      array_eqeq(tl1, tl2) &&
+      array_eqeq(bl1, bl2)
+    (KCoFix(ln1, lna1, tl1, bl1), KCoFix(ln2, lna2, tl2, bl2)) =>
+      ln1 == ln2 &&
+      array_eqeq(lna1, lna2) &&
+      array_eqeq(tl1, tl2) &&
+      array_eqeq(bl1, bl2)
+    (KInt(i1), KInt(i2)) => i1 == i2
+    (KFloat(f1), KFloat(f2)) => float64_equal(f1, f2)
+    (KString(s1), KString(s2)) => pstring_equal(s1, s2)
+    (KArray(u1, t1, def1, ty1), KArray(u2, t2, def2, ty2)) =>
+      physical_equal(u1, u2) &&
+      physical_equal(def1, def2) &&
+      physical_equal(ty1, ty2) &&
+      array_eqeq(t1, t2)
+    _ => false
+  }
+}
+
+///|
+/// The associative table to hash-cons terms.
+let term_table : @clib.Hashset[Constr] = {
+  let t = @clib.Hashset::create(19991, constr_hasheq)
+  @clib.register_hashcons_table(() => t.clear())
+  t
+}
+
+///|
+/// The associative table to hash-cons term arrays.
+let term_array_table : @clib.Hashset[Array[Constr]] = {
+  let t = @clib.Hashset::create(4999, array_eqeq)
+  @clib.register_hashcons_table(() => t.clear())
+  t
+}
+
+///|
+/// Constr.CaseinfoHash.hash
+fn caseinfo_hash(hind : Int, ci : CaseInfo) -> Int {
+  let h1 = hind
+  let h2 = int_hash(ci.npar)
+  let h3 = ci.cstr_ndecls.fold(init=0, combine)
+  let h4 = ci.cstr_nargs.fold(init=0, combine)
+  let h5 = match ci.style {
+    LetStyle => 0
+    IfStyle => 1
+    LetPatternStyle => 2
+    MatchStyle => 3
+  }
+  combine5(h1, h2, h3, h4, h5)
+}
+
+///|
+let caseinfo_hcons_fn : (CaseInfo) -> (Int, CaseInfo) = @clib.simple_hcons(
+  @clib.Hashcons::make(
+    ci => {
+      let (hind, ind) = hcons_ind(ci.ind)
+      (
+        caseinfo_hash(hind, ci),
+        if physical_equal(ind, ci.ind) {
+          ci
+        } else {
+          { ..ci, ind, }
+        },
+      )
+    },
+    (ci1, ci2) => physical_equal(ci1.ind, ci2.ind) &&
+      ci1.npar == ci2.npar &&
+      ci1.cstr_ndecls == ci2.cstr_ndecls &&
+      ci1.cstr_nargs == ci2.cstr_nargs &&
+      ci1.style == ci2.style,
+  ),
+)
+
+///|
+/// Constr.hcons_caseinfo
+pub fn hcons_caseinfo(ci : CaseInfo) -> (Int, CaseInfo) {
+  caseinfo_hcons_fn(ci)
+}
+
+///|
+/// Context.hash_annot Name.hash
+pub fn BinderAnnot::hash(self : BinderAnnot) -> Int {
+  combinesmall(self.relevance.hash(), self.name.hash())
+}
+
+///|
+let annot_hcons_fn : (BinderAnnot) -> (Int, BinderAnnot) = @clib.simple_hcons(
+  @clib.Hashcons::make(
+    a => {
+      let (hna, na) = a.name.hcons()
+      let h = combinesmall(a.relevance.hash(), hna)
+      (
+        h,
+        if physical_equal(na, a.name) {
+          a
+        } else {
+          { name: na, relevance: a.relevance }
+        },
+      )
+    },
+    (a1, a2) => physical_equal(a1.name, a2.name) && a1.relevance == a2.relevance,
+  ),
+)
+
+///|
+/// Constr.hcons_annot
+pub fn hcons_annot(a : BinderAnnot) -> (Int, BinderAnnot) {
+  annot_hcons_fn(a)
+}
+
+///|
+/// The nodes the generic hash-consing ([GenHCons]) can traverse: plain
+/// terms (each subterm counted once, no table) and [HConstr]s.
+priv trait HConsNode {
+  hc_kind(Self) -> KindOfTerm[Self]
+  hc_self(Self) -> Constr
+  hc_refcount(Self) -> Int
+}
+
+///|
+impl HConsNode for Constr with hc_kind(self) {
+  self.kind()
+}
+
+///|
+impl HConsNode for Constr with hc_self(self) {
+  self
+}
+
+///|
+impl HConsNode for Constr with hc_refcount(_) {
+  1
+}
+
+///|
+/// The parameters of the [GenHCons] functor: a table of the already
+/// hash-consed nodes occurring more than once.
+priv struct GenHCons[T] {
+  find_opt : (T) -> (Int, Constr)?
+  add : (T, (Int, Constr)) -> Unit
+}
+
+///|
+fn[A, B] hashcons_array2(
+  hcons : (B) -> (Int, A),
+  a : Array[A],
+  a2 : Array[B],
+) -> (Int, Array[A]) {
+  guard a.length() == a2.length() else { abort("hashcons_array2") }
+  let mut h = 0
+  let mut res = a
+  for i in 0..<a.length() {
+    let (hx, x) = hcons(a2[i])
+    h = combine(hx, h)
+    if !physical_equal(x, a[i]) {
+      if physical_equal(res, a) {
+        res = a.copy()
+      }
+      res[i] = x
+    }
+  }
+  (h, res)
+}
+
+///|
+fn[T : HConsNode] hash_term_array(
+  g : GenHCons[T],
+  ct : Array[Constr],
+  t : Array[T],
+) -> (Int, Array[Constr]) {
+  let (h, ct) = hashcons_array2(x => sh_rec(g, x), ct, t)
+  (h, term_array_table.repr(h, ct))
+}
+
+///|
+fn[T : HConsNode] sh_rec_main(g : GenHCons[T], t : T) -> (Int, Constr) {
+  let (h, y) = hash_term(g, t)
+  (h, term_table.repr(h, y))
+}
+
+///|
+fn[T : HConsNode] sh_rec(g : GenHCons[T], t : T) -> (Int, Constr) {
+  if t.hc_refcount() == 1 {
+    sh_rec_main(g, t)
+  } else {
+    match (g.find_opt)(t) {
+      Some(res) => res
+      None => {
+        let res = sh_rec_main(g, t)
+        (g.add)(t, res)
+        res
+      }
+    }
+  }
+}
+
+///|
+fn[T : HConsNode] hcons_ctx(
+  g : GenHCons[T],
+  orig : Array[BinderAnnot],
+  lna : Array[BinderAnnot],
+  c : T,
+) -> (Int, Array[BinderAnnot], Constr) {
+  let (hna, lna) = hashcons_array2(hcons_annot, orig, lna)
+  let (hc, c) = sh_rec(g, c)
+  (combine(hna, hc), lna, c)
+}
+
+///|
+fn[T : HConsNode] hash_term(g : GenHCons[T], t : T) -> (Int, Constr) {
+  match t.hc_kind() {
+    KVar(i) => {
+      let (hi, i) = id_hcons(i)
+      (combinesmall(1, hi), Var(i))
+    }
+    KSort(s) => {
+      let (hs, s) = s.hcons()
+      (combinesmall(2, hs), Sort(s))
+    }
+    KCast(c, k, ty) => {
+      let (hc, c) = sh_rec(g, c)
+      let (ht, ty) = sh_rec(g, ty)
+      (combinesmall(3, combine3(hc, hash_cast_kind(k), ht)), Cast(c, k, ty))
+    }
+    KProd(na, ty, c) => {
+      let (hna, na) = hcons_annot(na)
+      let (ht, ty) = sh_rec(g, ty)
+      let (hc, c) = sh_rec(g, c)
+      (combinesmall(4, combine3(hna, ht, hc)), Prod(na, ty, c))
+    }
+    KLambda(na, ty, c) => {
+      let (hna, na) = hcons_annot(na)
+      let (ht, ty) = sh_rec(g, ty)
+      let (hc, c) = sh_rec(g, c)
+      (combinesmall(5, combine3(hna, ht, hc)), Lambda(na, ty, c))
+    }
+    KLetIn(na, b, ty, c) => {
+      let (hna, na) = hcons_annot(na)
+      let (hb, b) = sh_rec(g, b)
+      let (ht, ty) = sh_rec(g, ty)
+      let (hc, c) = sh_rec(g, c)
+      (combinesmall(6, combine4(hna, hb, ht, hc)), LetIn(na, b, ty, c))
+    }
+    KApp(c, l) => {
+      guard t.hc_self() is App(_, cl) else { abort("hash_term: App") }
+      let (hc, c) = sh_rec(g, c)
+      let (hl, l) = hash_term_array(g, cl, l)
+      (combinesmall(7, combine(hl, hc)), App(c, l))
+    }
+    KEvar(_, _) => abort("hash_term: Evar")
+    KConst(c, u) => {
+      let (hc, c) = c.hcons()
+      let (hu, u) = u.hcons()
+      (combinesmall(9, combine(hc, hu)), Const(c, u))
+    }
+    KInd(ind, u) => {
+      let (hind, ind) = hcons_ind(ind)
+      let (hu, u) = u.hcons()
+      (combinesmall(10, combine(hind, hu)), Ind(ind, u))
+    }
+    KConstruct(c, u) => {
+      let (hc, c) = hcons_construct(c)
+      let (hu, u) = u.hcons()
+      (combinesmall(11, combine(hc, hu)), Construct(c, u))
+    }
+    KCase(ci, u, pms, p, r, iv, c, bl) => {
+      guard t.hc_self() is Case(_, _, cpms, cp, civ, _, cbl) else {
+        abort("hash_term: Case")
+      }
+      // XXX (upstream) use hci?
+      let (_, ci) = hcons_caseinfo(ci)
+      let (hu, u) = u.hcons()
+      let (hpms, pms) = hash_term_array(g, cpms, pms)
+      let (hp, pnas, pbody) = hcons_ctx(g, cp.names, p.0, p.1)
+      let p = if physical_equal(pnas, cp.names) && physical_equal(pbody, cp.body) {
+        cp
+      } else {
+        { names: pnas, body: pbody, relevance: r }
+      }
+      let (hiv, iv) = match (civ, iv) {
+        (NoInvert, KNoInvert) => (0, civ)
+        (CaseInvert(cindices), KCaseInvert(indices)) => {
+          let (ha, indices) = hash_term_array(g, cindices, indices)
+          (combinesmall(1, ha), CaseInvert(indices))
+        }
+        _ => abort("hash_term: CaseInvert")
+      }
+      let (hc, c) = sh_rec(g, c)
+      let (hbl, cbl) = hashcons_array2(
+        (ib : (CaseBranch, (Array[BinderAnnot], T))) => {
+          let (cbr, br) = ib
+          let (h, nas, body) = hcons_ctx(g, cbr.names, br.0, br.1)
+          if physical_equal(nas, cbr.names) && physical_equal(body, cbr.body) {
+            (h, cbr)
+          } else {
+            (h, { names: nas, body })
+          }
+        },
+        cbl,
+        Array::makei(bl.length(), i => (cbl[i], bl[i])),
+      )
+      let hbl = combine(
+        combine(hc, combine(hiv, combine(hpms, combine(hu, hp)))),
+        hbl,
+      )
+      (combinesmall(12, hbl), Case(ci, u, pms, p, iv, c, cbl))
+    }
+    KFix(ln, i, lna, tl, bl) => {
+      guard t.hc_self() is Fix(cfix) else { abort("hash_term: Fix") }
+      let (hbl, bl) = hash_term_array(g, cfix.decl.bodies, bl)
+      let (htl, tl) = hash_term_array(g, cfix.decl.types, tl)
+      let (hna, lna) = @clib.hashcons_array(hcons_annot, lna)
+      let h = combine3(hna, hbl, htl)
+      (
+        combinesmall(13, h),
+        Fix({
+          recindxs: ln,
+          index: i,
+          decl: { names: lna, types: tl, bodies: bl },
+        }),
+      )
+    }
+    KCoFix(ln, lna, tl, bl) => {
+      guard t.hc_self() is CoFix(cfix) else { abort("hash_term: CoFix") }
+      let (hbl, bl) = hash_term_array(g, cfix.decl.bodies, bl)
+      let (htl, tl) = hash_term_array(g, cfix.decl.types, tl)
+      let (hna, lna) = @clib.hashcons_array(hcons_annot, lna)
+      let h = combine3(hna, hbl, htl)
+      (
+        combinesmall(14, h),
+        CoFix({ index: ln, decl: { names: lna, types: tl, bodies: bl } }),
+      )
+    }
+    KMeta(n) => (combinesmall(15, n), Meta(n))
+    KRel(n) => (combinesmall(16, n), Rel(n))
+    KProj(p, r, c) => {
+      let (hc, c) = sh_rec(g, c)
+      let (hp, p) = p.hcons()
+      (combinesmall(17, combine(hp, hc)), Proj(p, r, c))
+    }
+    KInt(i) =>
+      // Uint63.to_int2 of a 32-bit OCaml: the high and low halves
+      (combinesmall(18, combine((i >> 32).to_int(), i.to_int())), Int(i))
+    KFloat(f) => (combinesmall(19, float64_hash(f)), Float(f))
+    KString(s) => (combinesmall(20, pstring_hash(s)), String(s))
+    KArray(u, ar, def, ty) => {
+      guard t.hc_self() is Array(_, car, _, _) else { abort("hash_term: Array") }
+      let (hu, u) = u.hcons()
+      let (ht, ar) = hash_term_array(g, car, ar)
+      let (hdef, def) = sh_rec(g, def)
+      let (hty, ty) = sh_rec(g, ty)
+      let h = combine4(hu, ht, hdef, hty)
+      (combinesmall(21, h), Array(u, ar, def, ty))
+    }
+  }
+}
+
+///|
+/// The [GenHCons] instance on plain terms: every subterm counts once, so
+/// there is no table of already hash-consed nodes.
+let plain_hcons : GenHCons[Constr] = {
+  find_opt: _ => None,
+  add: (_, _) => abort("Constr.hcons: add"),
+}
+
+///|
+/// Constr.hcons: the canonical representative of [c] (shared with every
+/// structurally equal term hash-consed before) together with its hash.
+/// Evars are not supported (as in OCaml).
+pub fn Constr::hcons_with_hash(self : Constr) -> (Int, Constr) {
+  sh_rec(plain_hcons, self)
+}
+
+///|
+/// Constr.hcons
+pub fn Constr::hcons(self : Constr) -> Constr {
+  sh_rec(plain_hcons, self).1
+}
+
+///|
+/// The hash computed by [Constr::hcons] (a function of the term only, so
+/// structurally equal terms have the same hash). As a side effect, [c] is
+/// hash-consed.
+pub fn Constr::hash(self : Constr) -> Int {
+  sh_rec(plain_hcons, self).0
 }

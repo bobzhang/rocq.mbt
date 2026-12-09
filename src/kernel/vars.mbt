@@ -210,73 +210,87 @@ pub fn lift_rel_context(n : Int32, ctx : RelContext) -> RelContext {
 
 ///|
 /// Vars.subst_instance_constr: instantiate universe/quality variables.
+/// Subterms that are not changed are shared with [c].
 pub fn subst_instance_constr(u : Instance, c : Constr) -> Constr {
   if u.is_empty() {
     return c
   }
+  let has_quals = u.quals.length() > 0
   fn sr(r : Relevance) -> Relevance {
     subst_instance_relevance(u, r)
   }
 
-  fn sa(na : BinderAnnot) -> BinderAnnot {
-    match na.relevance {
-      RelevanceVar(_) => { name: na.name, relevance: sr(na.relevance), }
-      _ => na
-    }
+  fn f(v : Instance) -> Instance {
+    subst_instance_instance(u, v)
   }
 
-  fn aux(c : Constr) -> Constr {
-    match c {
-      Const(k, v) => Const(k, subst_instance_instance(u, v))
-      Ind(k, v) => Ind(k, subst_instance_instance(u, v))
-      Construct(k, v) => Construct(k, subst_instance_instance(u, v))
-      Sort(s) => Sort(subst_instance_sort(u, s))
-      Prod(na, t, b) => Prod(sa(na), aux(t), aux(b))
-      Lambda(na, t, b) => Lambda(sa(na), aux(t), aux(b))
-      LetIn(na, b, t, k) => LetIn(sa(na), aux(b), aux(t), aux(k))
-      Proj(p, r, t) => Proj(p, sr(r), aux(t))
-      Case(ci, v, pms, p, iv, b, bl) => {
-        let p2 = {
-          names: p.names.map(sa),
-          body: aux(p.body),
-          relevance: sr(p.relevance),
+  fn aux(t : Constr) -> Constr {
+    let t = if has_quals { map_constr_relevance(sr, t) } else { t }
+    match t {
+      Const(k, v) =>
+        if v.is_empty() {
+          t
+        } else {
+          let v2 = f(v)
+          if physical_equal(v2, v) {
+            t
+          } else {
+            Const(k, v2)
+          }
         }
-        let bl2 = bl.map(br => { names: br.names.map(sa), body: aux(br.body), })
-        let iv2 = match iv {
-          NoInvert => NoInvert
-          CaseInvert(i) => CaseInvert(i.map(aux))
+      Ind(k, v) =>
+        if v.is_empty() {
+          t
+        } else {
+          let v2 = f(v)
+          if physical_equal(v2, v) {
+            t
+          } else {
+            Ind(k, v2)
+          }
         }
-        Case(
-          ci,
-          subst_instance_instance(u, v),
-          pms.map(aux),
-          p2,
-          iv2,
-          aux(b),
-          bl2,
-        )
+      Construct(k, v) =>
+        if v.is_empty() {
+          t
+        } else {
+          let v2 = f(v)
+          if physical_equal(v2, v) {
+            t
+          } else {
+            Construct(k, v2)
+          }
+        }
+      Sort(s) => {
+        let s2 = subst_instance_sort(u, s)
+        if physical_equal(s2, s) {
+          t
+        } else {
+          Sort(s2)
+        }
       }
-      Fix(fx) =>
-        Fix({
-          ..fx,
-          decl: {
-            names: fx.decl.names.map(sa),
-            types: fx.decl.types.map(aux),
-            bodies: fx.decl.bodies.map(aux),
-          },
-        })
-      CoFix(fx) =>
-        CoFix({
-          ..fx,
-          decl: {
-            names: fx.decl.names.map(sa),
-            types: fx.decl.types.map(aux),
-            bodies: fx.decl.bodies.map(aux),
-          },
-        })
-      Array(v, t, d, ty) =>
-        Array(subst_instance_instance(u, v), t.map(aux), aux(d), aux(ty))
-      _ => map_constr(aux, c)
+      Case(ci, v, pms, p, iv, b, bl) => {
+        let v2 = f(v)
+        if physical_equal(v2, v) {
+          map_constr(aux, t)
+        } else {
+          map_constr(aux, Case(ci, v2, pms, p, iv, b, bl))
+        }
+      }
+      Array(v, elems, def, ty) => {
+        let v2 = f(v)
+        let elems2 = smart_map_array(aux, elems)
+        let def2 = aux(def)
+        let ty2 = aux(ty)
+        if physical_equal(v, v2) &&
+          physical_equal(elems, elems2) &&
+          physical_equal(def, def2) &&
+          physical_equal(ty, ty2) {
+          t
+        } else {
+          Array(v2, elems2, def2, ty2)
+        }
+      }
+      _ => map_constr(aux, t)
     }
   }
 
@@ -289,30 +303,40 @@ pub fn subst_instance_context(u : Instance, ctx : RelContext) -> RelContext {
   if u.is_empty() {
     return ctx
   }
-  let decls = ctx
-    .oldest_first()
-    .map(d => {
+  let decls = ctx.oldest_first()
+  let decls2 = @clib.CArray::smart_map(
+    (d : RelDecl) => {
+      let na = d.annot()
+      let na2 = map_annot_relevance(r => subst_instance_relevance(u, r), na)
       match d {
-        LocalAssum(na, t) =>
-          LocalAssum(
-            {
-              name: na.name,
-              relevance: subst_instance_relevance(u, na.relevance),
-            },
-            subst_instance_constr(u, t),
-          )
-        LocalDef(na, b, t) =>
-          LocalDef(
-            {
-              name: na.name,
-              relevance: subst_instance_relevance(u, na.relevance),
-            },
-            subst_instance_constr(u, b),
-            subst_instance_constr(u, t),
-          )
+        LocalAssum(_, t) => {
+          let t2 = subst_instance_constr(u, t)
+          if physical_equal(na, na2) && physical_equal(t, t2) {
+            d
+          } else {
+            LocalAssum(na2, t2)
+          }
+        }
+        LocalDef(_, b, t) => {
+          let b2 = subst_instance_constr(u, b)
+          let t2 = subst_instance_constr(u, t)
+          if physical_equal(na, na2) &&
+            physical_equal(b, b2) &&
+            physical_equal(t, t2) {
+            d
+          } else {
+            LocalDef(na2, b2, t2)
+          }
+        }
       }
-    })
-  RelContext::of_oldest_first(decls)
+    },
+    decls,
+  )
+  if physical_equal(decls, decls2) {
+    ctx
+  } else {
+    RelContext::of_oldest_first(decls2)
+  }
 }
 
 ///|
@@ -321,7 +345,7 @@ fn map_annot_relevance(
   na : BinderAnnot,
 ) -> BinderAnnot {
   let r = f(na.relevance)
-  if r == na.relevance {
+  if physical_equal(r, na.relevance) || r == na.relevance {
     na
   } else {
     { name: na.name, relevance: r, }

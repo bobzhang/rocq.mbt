@@ -2,10 +2,9 @@
 // type-checking basic declarations (definitions, axioms, opaque proofs,
 // primitives, symbols, section variables).
 //
-// Terms are not hash-consed, so the [HConstr.t] bodies returned by the
-// OCaml functions are dropped. Opaque bodies are not delayed through an
-// opaque table: [infer_opaque] returns an [OpaqueDef] whose body is not yet
-// known, and [check_delayed] checks and returns it.
+// Opaque bodies are not delayed through an opaque table: [infer_opaque]
+// returns an [OpaqueDef] whose body is not yet known, and [check_delayed]
+// checks and returns it.
 
 ///|
 /// CPrimitives.op_or_type_to_string
@@ -166,21 +165,21 @@ fn used_section_variables(
 pub type EffectHandler[A] = (Env, Constr, A) -> (Constr, ContextSet, Int32) raise
 
 ///|
-fn skip_trusted_seff(sl : Int32, b : Constr, e : Env) -> (Constr, Env) {
+fn skip_trusted_seff(sl : Int32, b : HConstr, e : Env) -> (HConstr, Env) {
   let mut sl = sl
   let mut b = b
   let mut e = e
   while sl != 0 {
-    match b {
-      LetIn(n, c, ty, bo) => {
-        e = e.push_rel(LocalDef(n, c, ty))
+    match b.kind() {
+      KLetIn(n, c, ty, bo) => {
+        e = e.push_rel(LocalDef(n, c.self_(), ty.self_()))
         b = bo
       }
-      App(hd, args) => {
+      KApp(hd, args) => {
         guard! args.length() == 1
-        match hd {
-          Lambda(n, ty, bo) => {
-            e = e.push_rel(LocalAssum(n, ty))
+        match hd.kind() {
+          KLambda(n, ty, bo) => {
+            e = e.push_rel(LocalAssum(n, ty.self_()))
             b = bo
           }
           _ => abort("skip_trusted_seff")
@@ -415,14 +414,17 @@ pub fn infer_parameter(
 }
 
 ///|
-/// Constant_typing.infer_definition
+/// Constant_typing.infer_definition: also returns the reified body, to be
+/// reused when hash-consing it.
 pub fn infer_definition(
   sec_univs~ : Instance?,
   env : Env,
   entry : DefinitionEntry,
-) -> ConstantBody raise {
+) -> (HConstr?, ConstantBody) raise {
   let (env, _, univs) = process_universes(env, entry.definition_entry_universes)
-  let j = infer(env, entry.definition_entry_body)
+  let body = entry.definition_entry_body
+  let hbody = HConstr::of_constr(env, body)
+  let j = infer_hconstr(env, hbody)
   let typ = match entry.definition_entry_type {
     None => j.uj_type
     Some(t) => {
@@ -440,7 +442,7 @@ pub fn infer_definition(
     typ,
   )
   let def_h = env.constant_definitional_height(def)
-  new_constant_body(
+  let cb = new_constant_body(
     env,
     hyps~,
     univ_hyps=make_univ_hyps(sec_univs),
@@ -451,6 +453,7 @@ pub fn infer_definition(
     inline_code=entry.definition_entry_inline_code,
     def_height=Some(def_h),
   )
+  (Some(hbody), cb)
 }
 
 ///|
@@ -502,13 +505,14 @@ pub(all) enum DelayedUniverses {
 
 ///|
 /// Constant_typing.check_delayed: check the delayed body of an opaque
-/// definition; returns the body and its private universes.
+/// definition; returns the reified body, the body and its private
+/// universes.
 pub fn[A] check_delayed(
   admit~ : Bool,
   handle : EffectHandler[A],
   tyenv : TypingContext,
   body : ProofOutput[A],
-) -> (Constr, DelayedUniverses) raise {
+) -> (HConstr?, Constr, DelayedUniverses) raise {
   let { env, tyj, declared, univs, } = tyenv
   let ((body, uctx), side_eff) = body
   let (body, uctx2, valid_signatures) = handle(env, body, side_eff)
@@ -524,11 +528,15 @@ pub fn[A] check_delayed(
       (env.push_subgraph(uctx), PrivatePolymorphic(uctx))
     }
   }
+  let hbody = HConstr::of_constr(env, body)
   // Note: non-trivial trusted side-effects only in monomorphic case
   if !admit {
-    let (eff_body, eff_env) = skip_trusted_seff(valid_signatures, body, env)
-    let j = infer(eff_env, eff_body)
-    let j = { uj_val: body, uj_type: j.uj_type, }
+    let (eff_body, eff_env) = skip_trusted_seff(valid_signatures, hbody, env)
+    let j = infer_hconstr(eff_env, eff_body)
+    guard physical_equal(eff_body.self_(), j.uj_val) else {
+      abort("check_delayed")
+    }
+    let j = { uj_val: hbody.self_(), uj_type: j.uj_type }
     check_cast(eff_env, j, DEFAULTcast, tyj)
   }
   let declared = if env.named_context().is_empty() {
@@ -543,7 +551,8 @@ pub fn[A] check_delayed(
     tyj.utj_val,
   )
   guard! declared == declared2
-  (body, univs)
+  let def = hbody.self_()
+  (Some(hbody), def, univs)
 }
 
 ///|

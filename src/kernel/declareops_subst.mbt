@@ -13,7 +13,8 @@
 //   substituting them is [subst_constant]/[subst_mind] (see mod_subst.mbt).
 // * [mind_recargs] (absent from recent OCaml versions, which only keep the
 //   automaton) is substituted with [subst_wf_paths].
-// * Physical-equality sharing is dropped.
+// * Physical-equality sharing is kept as in OCaml (unchanged parts are
+//   returned as is), see [list_smart_map].
 
 ///|
 /// Declareops.subst_rel_declaration
@@ -30,7 +31,28 @@ pub fn declareops_subst_rel_context(
   subst : Substitution,
   ctx : RelContext,
 ) -> RelContext {
-  { decls: ctx.decls.map(d => declareops_subst_rel_declaration(subst, d)), }
+  let decls = list_smart_map(
+    d => declareops_subst_rel_declaration(subst, d),
+    ctx.decls,
+  )
+  if physical_equal(decls, ctx.decls) {
+    ctx
+  } else {
+    { decls, }
+  }
+}
+
+///|
+/// List.Smart.map: returns [l] itself when [f] returns all its elements
+/// unchanged (physically).
+fn[A] list_smart_map(f : (A) -> A, l : @list.List[A]) -> @list.List[A] {
+  let a = l.to_array()
+  let a2 = @clib.CArray::smart_map(f, a)
+  if physical_equal(a, a2) {
+    l
+  } else {
+    @list.List(a2)
+  }
 }
 
 ///|
@@ -48,7 +70,7 @@ pub fn subst_named_context(
   subst : Substitution,
   ctx : NamedContext,
 ) -> NamedContext {
-  ctx.map(d => subst_named_declaration(subst, d))
+  list_smart_map(d => subst_named_declaration(subst, d), ctx)
 }
 
 // ---------------------------------------------------------------------------
@@ -73,9 +95,16 @@ pub fn subst_const_type(subst : Substitution, arity : Constr) -> Constr {
 ///|
 /// Opaqueproof.subst_opaque (eager, see header).
 pub fn subst_opaque(subst : Substitution, o : OpaqueProof) -> OpaqueProof {
-  {
-    body: o.body.map(c => subst_mps(subst, c)),
-    private_univs: o.private_univs,
+  match o.body {
+    None => o
+    Some(c) => {
+      let c2 = subst_mps(subst, c)
+      if physical_equal(c, c2) {
+        o
+      } else {
+        { body: Some(c2), private_univs: o.private_univs }
+      }
+    }
   }
 }
 
@@ -101,13 +130,32 @@ pub fn subst_const_body(
   if is_empty_subst(subst) {
     return cb
   }
-  {
-    ..cb,
-    const_hyps: @list.List([]),
-    const_univ_hyps: empty_instance,
-    const_aliasing: cb.const_aliasing.map(a => subst_const_aliasing(subst, a)),
-    const_body: subst_const_def(subst, cb.const_body),
-    const_type: subst_const_type(subst, cb.const_type),
+  let aliasing = match cb.const_aliasing {
+    None => cb.const_aliasing
+    Some(a) => {
+      let a2 = subst_const_aliasing(subst, a)
+      if physical_equal(a, a2) {
+        cb.const_aliasing
+      } else {
+        Some(a2)
+      }
+    }
+  }
+  let body = subst_const_def(subst, cb.const_body)
+  let type_ = subst_const_type(subst, cb.const_type)
+  if physical_equal(aliasing, cb.const_aliasing) &&
+    physical_equal(body, cb.const_body) &&
+    physical_equal(type_, cb.const_type) {
+    cb
+  } else {
+    {
+      ..cb,
+      const_hyps: @list.List([]),
+      const_univ_hyps: empty_instance,
+      const_aliasing: aliasing,
+      const_body: body,
+      const_type: type_,
+    }
   }
 }
 
@@ -120,7 +168,7 @@ pub fn subst_recarg_type(subst : Substitution, ty : RecargType) -> RecargType {
   match ty {
     RecArgInd(ind) => {
       let ind2 = subst_ind(subst, ind)
-      if ind2 == ind {
+      if physical_equal(ind2, ind) || ind2 == ind {
         ty
       } else {
         RecArgInd(ind2)
@@ -128,7 +176,7 @@ pub fn subst_recarg_type(subst : Substitution, ty : RecargType) -> RecargType {
     }
     RecArgPrim(c) => {
       let (c2, _) = subst_con(subst, c)
-      if c2 == c {
+      if physical_equal(c2, c) || c2 == c {
         ty
       } else {
         RecArgPrim(c2)
@@ -142,7 +190,14 @@ pub fn subst_recarg_type(subst : Substitution, ty : RecargType) -> RecargType {
 pub fn subst_recarg(subst : Substitution, r : Recarg) -> Recarg {
   match r {
     Norec => r
-    Mrec(ty) => Mrec(subst_recarg_type(subst, ty))
+    Mrec(ty) => {
+      let ty2 = subst_recarg_type(subst, ty)
+      if physical_equal(ty, ty2) {
+        r
+      } else {
+        Mrec(ty2)
+      }
+    }
   }
 }
 
@@ -175,14 +230,14 @@ fn subst_mind_aliasing(subst : Substitution, a : KerName) -> KerName {
 pub fn subst_mind_record(subst : Substitution, r : RecordInfo) -> RecordInfo {
   match r {
     NotRecord | FakeRecord => r
-    PrimRecord(id~, projections~, relevances~, tys~, has_eta~) =>
-      PrimRecord(
-        id~,
-        projections~,
-        relevances~,
-        tys=tys.map(c => subst_mps(subst, c)),
-        has_eta~,
-      )
+    PrimRecord(id~, projections~, relevances~, tys~, has_eta~) => {
+      let tys2 = smart_map_array(c => subst_mps(subst, c), tys)
+      if physical_equal(tys, tys2) {
+        r
+      } else {
+        PrimRecord(id~, projections~, relevances~, tys=tys2, has_eta~)
+      }
+    }
   }
 }
 

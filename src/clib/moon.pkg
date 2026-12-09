@@ -1,8 +1,11 @@
 import {
   "moonbitlang/core/immut/sorted_map",
   "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
 }
 
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/list",
+  "moonbitlang/core/immut/sorted_set",
 } for "test"

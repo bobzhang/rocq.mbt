@@ -48,8 +48,23 @@ pub fn RelDecl::is_local_assum(self : RelDecl) -> Bool {
 ///|
 pub fn RelDecl::map(self : RelDecl, f : (Constr) -> Constr) -> RelDecl {
   match self {
-    LocalAssum(na, t) => LocalAssum(na, f(t))
-    LocalDef(na, b, t) => LocalDef(na, f(b), f(t))
+    LocalAssum(na, t) => {
+      let t2 = f(t)
+      if physical_equal(t, t2) {
+        self
+      } else {
+        LocalAssum(na, t2)
+      }
+    }
+    LocalDef(na, b, t) => {
+      let b2 = f(b)
+      let t2 = f(t)
+      if physical_equal(b, b2) && physical_equal(t, t2) {
+        self
+      } else {
+        LocalDef(na, b2, t2)
+      }
+    }
   }
 }
 
@@ -310,8 +325,23 @@ pub fn NamedDecl::get_value(self : NamedDecl) -> Constr? {
 ///|
 pub fn NamedDecl::map(self : NamedDecl, f : (Constr) -> Constr) -> NamedDecl {
   match self {
-    NLocalAssum(id, r, t) => NLocalAssum(id, r, f(t))
-    NLocalDef(id, r, b, t) => NLocalDef(id, r, f(b), f(t))
+    NLocalAssum(id, r, t) => {
+      let t2 = f(t)
+      if physical_equal(t, t2) {
+        self
+      } else {
+        NLocalAssum(id, r, t2)
+      }
+    }
+    NLocalDef(id, r, b, t) => {
+      let b2 = f(b)
+      let t2 = f(t)
+      if physical_equal(b, b2) && physical_equal(t, t2) {
+        self
+      } else {
+        NLocalDef(id, r, b2, t2)
+      }
+    }
   }
 }
 

@@ -1,7 +1,6 @@
 // Port of kernel/typeops.ml: the type inference engine of the kernel.
 //
 // Differences with the OCaml implementation:
-// - terms are not hash-consed, so [execute] has no sharing table;
 // - constants and inductives have a single (canonical) name, so the
 //   [check_constant] / [check_mind] canonicity checks are trivial;
 // - only the default conversion is available for casts (no VM / native
@@ -819,137 +818,172 @@ fn check_let_annot(
 }
 
 ///|
-/// The typing machine (Typeops.execute). Terms are not hash-consed, so
-/// there is no table of already-typed shared subterms.
-fn execute(env : Env, cstr : Constr) -> Constr raise {
-  match cstr {
+/// The table of the types of the already typed subterms occurring more
+/// than once (Typeops.execute's [HConstr.Tbl.t]).
+type ExecTbl = HConstrTbl[Constr]
+
+///|
+/// The typing machine (Typeops.execute). The term is an [HConstr]: the
+/// types of subterms occurring more than once ([refcount > 1]) are cached
+/// in [tbl], so shared subterms are typed once.
+fn execute(tbl : ExecTbl, env : Env, cstr : HConstr) -> Constr raise {
+  if cstr.refcount() == 1 {
+    execute_aux(tbl, env, cstr)
+  } else {
+    match tbl.find_opt(cstr) {
+      Some(v) => v
+      None => {
+        let v = execute_aux(tbl, env, cstr)
+        tbl.add(cstr, v)
+        v
+      }
+    }
+  }
+}
+
+///|
+fn execute_aux(tbl : ExecTbl, env : Env, cstr : HConstr) -> Constr raise {
+  match cstr.kind() {
     // Atomic terms
-    Sort(s) => {
+    KSort(s) => {
       if s is SProp && !env.sprop_allowed() {
         raise TypeError(env, NotAllowedSProp)
       }
       type_of_sort(s)
     }
-    Rel(n) => type_of_relative(env, n)
-    Var(id) => type_of_variable(env, id)
-    Const(kn, u) => type_of_constant(env, kn, u)
-    Proj(p, r, c) => {
-      let ct = execute(env, c)
-      let (r2, ty) = type_of_projection(env, p, c, ct)
+    KRel(n) => type_of_relative(env, n)
+    KVar(id) => type_of_variable(env, id)
+    KConst(kn, u) => type_of_constant(env, kn, u)
+    KProj(p, r, c) => {
+      let ct = execute(tbl, env, c)
+      let (r2, ty) = type_of_projection(env, p, c.self_(), ct)
       guard! check_relevance(env, r, r2)
       ty
     }
     // Lambda calculus operators
-    App(f, args) => {
-      let argst = execute_array(env, args)
-      let ft = match f {
-        Ind(ind, u) if env.template_polymorphic_pind(ind, u) =>
+    KApp(f, args) => {
+      let argst = execute_array(tbl, env, args)
+      guard cstr.self_() is App(_, args) else { abort("execute: App") }
+      let ft = match f.kind() {
+        KInd(ind, u) if env.template_polymorphic_pind(ind, u) =>
           env.type_of_inductive_knowing_parameters(ind, u, args, argst)
-        Construct(c, u) if env.template_polymorphic_ind(c.ind) =>
+        KConstruct(c, u) if env.template_polymorphic_ind(c.ind) =>
           env.type_of_constructor_knowing_parameters(c, u, args, argst)
         // No template polymorphism
-        _ => execute(env, f)
+        _ => execute(tbl, env, f)
       }
-      type_of_apply(env, f, ft, args, argst)
+      type_of_apply(env, f.self_(), ft, args, argst)
     }
-    Lambda(name, c1, c2) => {
-      let s = execute_is_type(env, c1)
-      check_assum_annot(env, s, name, c1)
-      let env1 = env.push_rel(LocalAssum(name, c1))
-      let c2t = execute(env1, c2)
-      Prod(name, c1, c2t)
+    KLambda(name, c1, c2) => {
+      let s = execute_is_type(tbl, env, c1)
+      check_assum_annot(env, s, name, c1.self_())
+      let env1 = env.push_rel(LocalAssum(name, c1.self_()))
+      let c2t = execute(tbl, env1, c2)
+      Prod(name, c1.self_(), c2t)
     }
-    Prod(name, c1, c2) => {
-      let vars = execute_is_type(env, c1)
-      check_assum_annot(env, vars, name, c1)
-      let env1 = env.push_rel(LocalAssum(name, c1))
-      let vars2 = execute_is_type(env1, c2)
+    KProd(name, c1, c2) => {
+      let vars = execute_is_type(tbl, env, c1)
+      check_assum_annot(env, vars, name, c1.self_())
+      let env1 = env.push_rel(LocalAssum(name, c1.self_()))
+      let vars2 = execute_is_type(tbl, env1, c2)
       type_of_product(env, vars, vars2)
     }
-    LetIn(name, c1, c2, c3) => {
-      let c1t = execute(env, c1)
-      let c2s = execute_is_type(env, c2)
+    KLetIn(name, c1, c2, c3) => {
+      let c1t = execute(tbl, env, c1)
+      let c2s = execute_is_type(tbl, env, c2)
+      let c1 = c1.self_()
+      let c2 = c2.self_()
       check_let_annot(env, c2s, name, c1, c2)
       check_cast_k(env, c1, c1t, c2)
       let env1 = env.push_rel(LocalDef(name, c1, c2))
-      let c3t = execute(env1, c3)
+      let c3t = execute(tbl, env1, c3)
       subst1(c1, c3t)
     }
-    Cast(c, _, t) => {
-      let ct = execute(env, c)
-      ignore(execute_is_type(env, t))
-      check_cast_k(env, c, ct, t)
-      t
+    KCast(c, _, t) => {
+      let ct = execute(tbl, env, c)
+      ignore(execute_is_type(tbl, env, t))
+      check_cast_k(env, c.self_(), ct, t.self_())
+      t.self_()
     }
     // Inductive types
-    Ind(ind, u) => env.type_of_inductive(ind, u)
-    Construct(c, u) => env.type_of_constructor(c, u)
-    Case(ci, u, pms, p, iv, c, lf) =>
-      execute_case(env, ci, u, pms, p, iv, c, lf)
-    Fix(fix) => {
-      let fix_ty = execute_recdef(env, fix.decl, fix.index)
+    KInd(ind, u) => env.type_of_inductive(ind, u)
+    KConstruct(c, u) => env.type_of_constructor(c, u)
+    KCase(ci, u, pms, p, _, iv, c, lf) =>
+      execute_case(tbl, env, cstr, ci, u, pms, p, iv, c, lf)
+    KFix(_, i, names, types, bodies) => {
+      let fix_ty = execute_recdef(tbl, env, names, types, bodies, i)
+      guard cstr.self_() is Fix(fix) else { abort("execute: Fix") }
       check_fix(env, fix)
       fix_ty
     }
-    CoFix(cofix) => {
-      let fix_ty = execute_recdef(env, cofix.decl, cofix.index)
+    KCoFix(i, names, types, bodies) => {
+      let fix_ty = execute_recdef(tbl, env, names, types, bodies, i)
+      guard cstr.self_() is CoFix(cofix) else { abort("execute: CoFix") }
       check_cofix(env, cofix)
       fix_ty
     }
     // Primitive types
-    Int(_) => type_of_int(env)
-    Float(_) => type_of_float(env)
-    String(_) => type_of_string(env)
-    Array(u, t, def, ty) => {
+    KInt(_) => type_of_int(env)
+    KFloat(_) => type_of_float(env)
+    KString(_) => type_of_string(env)
+    KArray(u, t, def, ty) => {
       // ty : Type@{u} and all of t,def : ty
       let ulev = match (u.quals, u.univs) {
         ([], [l]) => l
         _ => abort("execute: bad universe instance for array literal")
       }
-      let tyty = execute(env, ty)
+      let tyty = execute(tbl, env, ty)
+      let ty = ty.self_()
       check_cast_k(env, ty, tyty, mk_type(Universe::make(ulev)))
-      let def_ty = execute(env, def)
-      check_cast_k(env, def, def_ty, ty)
+      let def_ty = execute(tbl, env, def)
+      check_cast_k(env, def.self_(), def_ty, ty)
       let ta = type_of_array(env, u)
       if parray_max_length < t.length().to_int64() {
         raise TypeError(env, TooLargeArrayLiteral(t.length()))
       }
       for x in t {
-        let xt = execute(env, x)
-        check_cast_k(env, x, xt, ty)
+        let xt = execute(tbl, env, x)
+        check_cast_k(env, x.self_(), xt, ty)
       }
       App(ta, [ty])
     }
     // Partial proofs: unsupported by the kernel
-    Meta(_) => abort("the kernel does not support metavariables.")
-    Evar(_, _) => abort("the kernel does not support existential variables.")
+    KMeta(_) => abort("the kernel does not support metavariables.")
+    KEvar(_, _) => abort("the kernel does not support existential variables.")
   }
 }
 
 ///|
 fn execute_case(
+  tbl : ExecTbl,
   env : Env,
+  cstr : HConstr,
   ci : CaseInfo,
   u : Instance,
-  pms : Array[Constr],
-  p : CaseReturn,
-  iv : CaseInvert,
-  c : Constr,
-  lf : Array[CaseBranch],
+  pms : Array[HConstr],
+  p : (Array[BinderAnnot], HConstr),
+  iv : KindInvert[HConstr],
+  c : HConstr,
+  lf : Array[(Array[BinderAnnot], HConstr)],
 ) -> Constr raise {
-  let ct = execute(env, c)
+  let ct = execute(tbl, env, c)
   match iv {
-    NoInvert => ()
-    CaseInvert(indices) => {
-      let ct2 = mk_app(Ind(ci.ind, u), pms + indices)
-      ignore(execute_is_type(env, ct2))
-      if !conv_leq_k(env, ct, ct2) {
+    KNoInvert => ()
+    KCaseInvert(indices) => {
+      let args = pms + indices
+      let ct2 = {
+        let mk = HConstr::of_kind_nohashcons
+        mk(KApp(mk(KInd(ci.ind, u)), args))
+      }
+      ignore(execute_is_type(tbl, env, ct2))
+      if !conv_leq_k(env, ct, ct2.self_()) {
         raise TypeError(env, BadInvert)
       }
     }
   }
   let (mib, mip) = lookup_mind_specif(env, ci.ind)
-  let pmst = execute_array(env, pms)
+  let pmst = execute_array(tbl, env, pms)
+  let pms = pms.map(hself)
   let (cst, params) = match mib.mind_template {
     None => (instantiate_inductive_constraints(mib, u), mib.mind_params_ctxt)
     Some(_) => {
@@ -960,10 +994,12 @@ fn execute_case(
   }
   check_poly_constraints(cst, env)
   let paramsubst = type_of_parameters(env, params, u, pms, pmst) catch {
-    ArgumentsMismatch => raise TypeError(env, ElimArity(ci.ind, u, c, None))
+    ArgumentsMismatch =>
+      raise TypeError(env, ElimArity(ci.ind, u, c.self_(), None))
     e => raise e
   }
   let (pctx, pt) = {
+    let (nas, p) = p
     let realdecls = mip.mind_arity_ctxt.firstn(mip.mind_nrealdecls)
     let self_ = {
       let args = mip.mind_arity_ctxt.instance(0)
@@ -978,31 +1014,34 @@ fn execute_case(
       env,
       u,
       paramsubst,
-      p.names,
+      nas,
       realdecls,
     ) catch {
-      ArgumentsMismatch => raise TypeError(env, ElimArity(ci.ind, u, c, None))
+      ArgumentsMismatch =>
+        raise TypeError(env, ElimArity(ci.ind, u, c.self_(), None))
       e => raise e
     }
     let p_env = env.push_rel_context(realdecls)
-    let pt = execute(p_env, p.body)
+    let pt = execute(tbl, p_env, p)
     (realdecls, pt)
   }
   let nbranches = mip.mind_nf_lc.length()
   if lf.length() != nbranches {
-    raise TypeError(env, NumberBranches(make_judge(c, ct), nbranches))
+    raise TypeError(env, NumberBranches(make_judge(c.self_(), ct), nbranches))
   }
   let lft = []
   for i, br in lf {
+    let (nas, br) = br
     let (ctx, cty) = mip.mind_nf_lc[i]
     let ctx = ctx.firstn(mip.mind_consnrealdecls[i])
-    let ctx = typeops_instantiate_context(env, u, paramsubst, br.names, ctx) catch {
+    let ctx = typeops_instantiate_context(env, u, paramsubst, nas, ctx) catch {
       // Despite the name, the toplevel message is reasonable
-      ArgumentsMismatch => raise TypeError(env, ElimArity(ci.ind, u, c, None))
+      ArgumentsMismatch =>
+        raise TypeError(env, ElimArity(ci.ind, u, c.self_(), None))
       e => raise e
     }
     let br_env = env.push_rel_context(ctx)
-    let brt = execute(br_env, br.body)
+    let brt = execute(tbl, br_env, br)
     let cty = esubst_u(
       u,
       subs_liftn(mip.mind_consnrealdecls[i], paramsubst),
@@ -1010,31 +1049,53 @@ fn execute_case(
     )
     lft.push((ctx, brt, cty))
   }
+  // easier than mapping self over various shapes of arrays
+  guard cstr.self_() is Case(ci, u, pms, p, iv, c, lf) else {
+    abort("execute_case")
+  }
   type_of_case(env, (mib, mip), ci, u, pms, pctx, p, pt, iv, c, ct, lf, lft)
 }
 
 ///|
-fn execute_is_type(env : Env, constr : Constr) -> Sort raise {
-  let t = execute(env, constr)
-  check_type(env, constr, t)
+fn execute_is_type(tbl : ExecTbl, env : Env, constr : HConstr) -> Sort raise {
+  let t = execute(tbl, env, constr)
+  check_type(env, constr.self_(), t)
 }
 
 ///|
-fn execute_recdef(env : Env, decl : RecDecl, i : Int32) -> Constr raise {
-  let lart = execute_array(env, decl.types)
-  let lar = decl.types
-  for j, na in decl.names {
+fn execute_recdef(
+  tbl : ExecTbl,
+  env : Env,
+  names : Array[BinderAnnot],
+  lar : Array[HConstr],
+  vdef : Array[HConstr],
+  i : Int32,
+) -> Constr raise {
+  let lart = execute_array(tbl, env, lar)
+  let lar = lar.map(hself)
+  for j, na in names {
     check_assumption(env, na, lar[j], lart[j])
   }
-  let env1 = env.push_rec_types(decl)
-  let vdeft = execute_array(env1, decl.bodies)
-  check_fixpoint(env1, decl.names, lar, decl.bodies, vdeft)
+  let vdef_c = vdef.map(hself)
+  // vdef is ignored
+  let env1 = env.push_rec_types({ names, types: lar, bodies: vdef_c })
+  let vdeft = execute_array(tbl, env1, vdef)
+  check_fixpoint(env1, names, lar, vdef_c, vdeft)
   lar[i]
 }
 
 ///|
-fn execute_array(env : Env, cs : Array[Constr]) -> Array[Constr] raise {
-  cs.map(c => execute(env, c))
+fn execute_array(
+  tbl : ExecTbl,
+  env : Env,
+  cs : Array[HConstr],
+) -> Array[Constr] raise {
+  cs.map(c => execute(tbl, env, c))
+}
+
+///|
+fn execute_top(env : Env, c : HConstr) -> Constr raise {
+  execute(HConstrTbl::create(), env, c)
 }
 
 ///|
@@ -1142,11 +1203,19 @@ pub fn check_wellformed_universes(
 }
 
 ///|
+/// Typeops.infer_hconstr: the judgment of an already reified term.
+pub fn infer_hconstr(env : Env, hconstr : HConstr) -> Judgment raise {
+  let constr = hconstr.self_()
+  check_wellformed_universes(env, constr)
+  let t = execute_top(env, hconstr)
+  make_judge(constr, t)
+}
+
+///|
 /// Typeops.infer: the judgment of a closed (w.r.t. [env]) term.
 pub fn infer(env : Env, c : Constr) -> Judgment raise {
-  check_wellformed_universes(env, c)
-  let t = execute(env, c)
-  make_judge(c, t)
+  let c = HConstr::of_constr(env, c)
+  infer_hconstr(env, c)
 }
 
 ///|
@@ -1161,7 +1230,9 @@ pub fn assumption_of_judgment(
 /// Typeops.infer_type
 pub fn infer_type(env : Env, constr : Constr) -> TypeJudgment raise {
   check_wellformed_universes(env, constr)
-  let t = execute(env, constr)
+  let hconstr = HConstr::of_constr(env, constr)
+  let constr = hconstr.self_()
+  let t = execute_top(env, hconstr)
   let s = check_type(env, constr, t)
   { utj_val: constr, utj_type: s, }
 }

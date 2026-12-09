@@ -13,7 +13,6 @@
 //   ported; [import] takes no [Vmlibrary.on_disk] argument and [export]
 //   returns no VM/native objects. [set_VM]/[set_native_compiler] only set
 //   the typing flags.
-// * No hash-consing ([hcons_const_body], [HConstr]).
 // * [CEphemeron] keys are replaced by the plain certificate (they never
 //   become invalid here).
 // * Opaque proofs are eager [OpaqueProof] records (body stored inline). The
@@ -526,6 +525,8 @@ fn Certificate::universes(c : Certificate) -> ContextSet {
 priv struct SideEffect {
   seff_certif : Certificate
   seff_constant : Constant
+  /// the reified body of a definition (to be reused when hash-consing it)
+  seff_hbody : HConstr?
   seff_body : ConstantBody
   seff_univs : ContextSet
 }

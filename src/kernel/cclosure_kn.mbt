@@ -1271,9 +1271,13 @@ fn klt(info : ClosInfos, tab : ClosTab, e : USubs, t : Constr) -> Constr {
         _ => false
       }
       if is_stuck {
-        let args2 = args.map(c => klt(info, tab, e, c))
+        let args2 = smart_map_array(c => klt(info, tab, e, c), args)
         let hd2 = subst_instance_constr(e.univs, hd)
-        App(hd2, args2)
+        if physical_equal(hd2, hd) && physical_equal(args2, args) {
+          t
+        } else {
+          App(hd2, args2)
+        }
       } else {
         klt_reduce(info, tab, e, t)
       }
@@ -1282,13 +1286,21 @@ fn klt(info : ClosInfos, tab : ClosTab, e : USubs, t : Constr) -> Constr {
       let na2 = usubst_binder(e, na)
       let u2 = klt(info, tab, e, u)
       let c2 = klt(info.push_relevance(na2), tab, usubs_lift(e), c)
-      Lambda(na2, u2, c2)
+      if physical_equal(na2, na) && physical_equal(u2, u) && physical_equal(c2, c) {
+        t
+      } else {
+        Lambda(na2, u2, c2)
+      }
     }
     Prod(na, u, v) => {
       let na2 = usubst_binder(e, na)
       let u2 = klt(info, tab, e, u)
       let v2 = klt(info.push_relevance(na2), tab, usubs_lift(e), v)
-      Prod(na2, u2, v2)
+      if physical_equal(na2, na) && physical_equal(u2, u) && physical_equal(v2, v) {
+        t
+      } else {
+        Prod(na2, u2, v2)
+      }
     }
     Cast(t, _, _) => klt(info, tab, e, t)
     Var(_)

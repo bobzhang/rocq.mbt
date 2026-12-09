@@ -399,7 +399,11 @@ pub fn mp_is_alias(resolve : DeltaResolver, mp : ModPath) -> Bool {
 
 ///|
 fn kn_of_delta_opt(resolve : DeltaResolver, kn : KerName) -> KerName? {
-  let answer = (kn2 : KerName) => if kn == kn2 { None } else { Some(kn2) }
+  let answer = (kn2 : KerName) => if physical_equal(kn, kn2) || kn == kn2 {
+    None
+  } else {
+    Some(kn2)
+  }
   match resolve.find_kn_opt(kn) {
     Some(kn1) => answer(kn1)
     None =>
@@ -659,7 +663,7 @@ pub fn subst_mind(subst : Substitution, mind : MutInd) -> MutInd {
 /// Mod_subst.subst_ind
 pub fn subst_ind(subst : Substitution, ind : Inductive) -> Inductive {
   let mind = subst_mind(subst, ind.mind)
-  if mind == ind.mind {
+  if physical_equal(mind, ind.mind) || mind == ind.mind {
     ind
   } else {
     { mind, idx: ind.idx, }
@@ -670,7 +674,7 @@ pub fn subst_ind(subst : Substitution, ind : Inductive) -> Inductive {
 /// Mod_subst.subst_constructor
 pub fn subst_constructor(subst : Substitution, c : Constructor) -> Constructor {
   let ind = subst_ind(subst, c.ind)
-  if ind == c.ind {
+  if physical_equal(ind, c.ind) || ind == c.ind {
     c
   } else {
     { ind, idx: c.idx, }
@@ -738,7 +742,7 @@ pub fn subst_constant(subst : Substitution, con : Constant) -> Constant {
 /// Mod_subst.subst_proj_repr
 pub fn subst_proj_repr(subst : Substitution, p : ProjRepr) -> ProjRepr {
   let ind = subst_ind(subst, p.ind)
-  if ind == p.ind {
+  if physical_equal(ind, p.ind) || ind == p.ind {
     p
   } else {
     { ..p, ind, }
@@ -749,7 +753,7 @@ pub fn subst_proj_repr(subst : Substitution, p : ProjRepr) -> ProjRepr {
 /// Mod_subst.subst_proj
 pub fn subst_proj(subst : Substitution, p : Projection) -> Projection {
   let repr = subst_proj_repr(subst, p.repr)
-  if repr == p.repr {
+  if physical_equal(repr, p.repr) || repr == p.repr {
     p
   } else {
     { ..p, repr, }
@@ -765,7 +769,7 @@ pub fn subst_retro_action(
   match action {
     Register_ind(prim, ind) => {
       let ind2 = subst_ind(subst, ind)
-      if ind == ind2 {
+      if physical_equal(ind, ind2) || ind == ind2 {
         action
       } else {
         Register_ind(prim, ind2)
@@ -773,7 +777,7 @@ pub fn subst_retro_action(
     }
     Register_type(prim, c) => {
       let c2 = subst_constant(subst, c)
-      if c == c2 {
+      if physical_equal(c, c2) || c == c2 {
         action
       } else {
         Register_type(prim, c2)
@@ -799,7 +803,7 @@ fn map_kn(
       }
     Proj(p, r, t) => {
       let mind = f(p.repr.ind.mind)
-      let p2 = if mind == p.repr.ind.mind {
+      let p2 = if physical_equal(mind, p.repr.ind.mind) || mind == p.repr.ind.mind {
         p
       } else {
         { ..p, repr: { ..p.repr, ind: { ..p.repr.ind, mind, }, }, }
@@ -813,7 +817,7 @@ fn map_kn(
     }
     Ind(ind, u) => {
       let kn2 = f(ind.mind)
-      if kn2 == ind.mind {
+      if physical_equal(kn2, ind.mind) || kn2 == ind.mind {
         c
       } else {
         Ind({ ..ind, mind: kn2, }, u)
@@ -821,7 +825,7 @@ fn map_kn(
     }
     Construct(cstr, u) => {
       let kn2 = f(cstr.ind.mind)
-      if kn2 == cstr.ind.mind {
+      if physical_equal(kn2, cstr.ind.mind) || kn2 == cstr.ind.mind {
         c
       } else {
         Construct({ ..cstr, ind: { ..cstr.ind, mind: kn2, }, }, u)
@@ -830,7 +834,7 @@ fn map_kn(
     Case(ci, _, _, _, _, _, _) => {
       let kn2 = f(ci.ind.mind)
       let c2 = map_constr(func, c)
-      if kn2 == ci.ind.mind {
+      if physical_equal(kn2, ci.ind.mind) || kn2 == ci.ind.mind {
         c2
       } else {
         match c2 {
@@ -891,7 +895,12 @@ pub fn subst_mps_list(substs : Array[Substitution], c : Constr) -> Constr {
   let cache_ind : Map[KerName, KerName] = Map([])
   let subst_const = (con : Constant, u : Instance) => {
     match cache_const.get(con) {
-      Some(ans) => if ans == con { None } else { Some(Const(ans, u)) }
+      Some(ans) =>
+        if physical_equal(ans, con) || ans == con {
+          None
+        } else {
+          Some(Const(ans, u))
+        }
       None => {
         let mut ans = SMConst(con, u)
         for i = substs.length() - 1; i >= 0; i = i - 1 {
@@ -900,7 +909,7 @@ pub fn subst_mps_list(substs : Array[Substitution], c : Constr) -> Constr {
         match ans {
           SMConst(con2, u2) => {
             cache_const.set(con, con2)
-            if con2 == con {
+            if physical_equal(con2, con) || con2 == con {
               None
             } else {
               Some(Const(con2, u2))
@@ -929,7 +938,7 @@ pub fn subst_mps_list(substs : Array[Substitution], c : Constr) -> Constr {
 
 ///|
 fn replace_mp_in_mp(mpfrom : ModPath, mpto : ModPath, mp : ModPath) -> ModPath {
-  if mp == mpfrom {
+  if physical_equal(mp, mpfrom) || mp == mpfrom {
     mpto
   } else {
     match mp {
@@ -1020,7 +1029,7 @@ fn subst_mp_delta(
       let mp1 = mp_of_delta(resolve, mp2)
       let resolve1 = subset_prefixed_by(mp1, resolve)
       let reso = subst_dom_delta_resolver(mp1, mkey, resolve1)
-      let reso = if mp1 == mp2 {
+      let reso = if physical_equal(mp1, mp2) || mp1 == mp2 {
         reso
       } else {
         // [mp1] is the canonical form of [mp2]: transfer the equivalences
@@ -1214,7 +1223,8 @@ pub fn subst_mind_pair(
   canonical : KerName,
 ) -> (KerName, KerName) {
   let o1 = subst_mp_opt(subst, user.modpath)
-  let o2 = if user.modpath == canonical.modpath {
+  let o2 = if physical_equal(user.modpath, canonical.modpath) ||
+    user.modpath == canonical.modpath {
     o1
   } else {
     subst_mp_opt(subst, canonical.modpath)

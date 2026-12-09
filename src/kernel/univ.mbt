@@ -201,3 +201,214 @@ pub(all) struct UnivConstraint {
   kind : ConstraintKind
   right : Level
 }
+
+// ------------------------------------------------------------------------
+// Hashing and hash-consing (Univ.*.hash / Univ.*.hcons)
+// ------------------------------------------------------------------------
+
+///|
+/// Univ.UGlobal.hash
+pub fn UGlobal::hash(self : UGlobal) -> Int {
+  combine3(self.uid, id_hash(self.process), self.library.hash())
+}
+
+///|
+/// Univ.RawLevel.hash, which OCaml caches in every [Level.t].
+pub fn Level::hash(self : Level) -> Int {
+  match self {
+    LSet => combinesmall(1, 2)
+    LVar(n) => combinesmall(2, n)
+    LGlobal(l) => combinesmall(3, l.hash())
+    LUnif(s, n) => combinesmall(4, combine(n, id_hash(s)))
+  }
+}
+
+///|
+/// Univ.RawLevel.hcons: shares the strings and directory paths.
+fn rawlevel_hcons(x : Level) -> (Int, Level) {
+  match x {
+    LSet => (combinesmall(1, 2), x)
+    LGlobal(g) => {
+      let (hs, s) = @clib.CString::hcons(g.process)
+      let (hd, d) = g.library.hcons()
+      let x2 = if physical_equal(s, g.process) && physical_equal(d, g.library) {
+        x
+      } else {
+        LGlobal({ library: d, process: s, uid: g.uid })
+      }
+      (combinesmall(3, combine3(g.uid, hs, hd)), x2)
+    }
+    LVar(n) => (combinesmall(2, n), x)
+    LUnif(s, n) => {
+      let (hs, s2) = @clib.CString::hcons(s)
+      let x2 = if physical_equal(s, s2) { x } else { LUnif(s2, n) }
+      (combinesmall(4, combine(n, hs)), x2)
+    }
+  }
+}
+
+///|
+/// Univ.RawLevel.hequal
+fn rawlevel_hequal(x : Level, y : Level) -> Bool {
+  physical_equal(x, y) ||
+  (match (x, y) {
+    (LSet, LSet) => true
+    (LGlobal(g1), LGlobal(g2)) =>
+      g1.uid == g2.uid &&
+      physical_equal(g1.process, g2.process) &&
+      physical_equal(g1.library, g2.library)
+    (LVar(n), LVar(m)) => n == m
+    (LUnif(s, n), LUnif(s2, m)) => n == m && physical_equal(s, s2)
+    _ => false
+  })
+}
+
+///|
+let level_hcons_fn : (Level) -> (Int, Level) = @clib.simple_hcons(
+  @clib.Hashcons::make(
+    x => {
+      let (_, x2) = rawlevel_hcons(x)
+      (x.hash(), x2)
+    },
+    rawlevel_hequal,
+  ),
+)
+
+///|
+/// Univ.Level.hcons
+pub fn Level::hcons(self : Level) -> (Int, Level) {
+  level_hcons_fn(self)
+}
+
+///|
+let level_set_hcons_fn : (@sorted_set.SortedSet[Level]) -> (
+  Int,
+  @sorted_set.SortedSet[Level],
+) = @clib.simple_hcons(
+  @clib.Hashcons::make(
+    s => {
+      let mut h = 0
+      let mut acc = @sorted_set.SortedSet::empty()
+      for x in s {
+        let (hx, x) = x.hcons()
+        h = combine(h, hx)
+        acc = acc.insert(x)
+      }
+      (h, acc)
+    },
+    (s1, s2) => s1 == s2,
+  ),
+)
+
+///|
+/// Univ.Level.Set.hcons
+pub fn level_set_hcons(
+  s : @sorted_set.SortedSet[Level],
+) -> (Int, @sorted_set.SortedSet[Level]) {
+  level_set_hcons_fn(s)
+}
+
+///|
+/// Univ.Universe.Expr.ExprHash.hash
+fn universe_expr_hash(e : (Level, Int)) -> Int {
+  e.1 + e.0.hash()
+}
+
+///|
+/// Univ.Universe.Expr.hcons
+let universe_expr_hcons : ((Level, Int)) -> (Int, (Level, Int)) = @clib.simple_hcons(
+  @clib.Hashcons::make(
+    x => {
+      let (b, n) = x
+      let (hb, b2) = b.hcons()
+      (n + hb, if physical_equal(b, b2) { x } else { (b2, n) })
+    },
+    (l1, l2) => physical_equal(l1, l2) ||
+      (physical_equal(l1.0, l2.0) && l1.1 == l2.1),
+  ),
+)
+
+///|
+/// Univ.Universe.hash (on the list of expressions).
+pub fn Universe::hash(self : Universe) -> Int {
+  let mut h = 0
+  for i = self.exprs.length() - 1; i >= 0; i = i - 1 {
+    h = combinesmall(universe_expr_hash(self.exprs[i]), h)
+  }
+  h
+}
+
+///|
+/// Univ.Universe.hcons: OCaml uses [Hashcons.Hlist(Expr)]; the hash is the
+/// one [Hlist] computes on the list of expressions, which are shared.
+let universe_hcons_fn : (Universe) -> (Int, Universe) = @clib.simple_hcons(
+  @clib.Hashcons::make(
+    u => {
+      let exprs = @clib.CArray::smart_map(e => universe_expr_hcons(e).1, u.exprs)
+      let mut h = 0
+      for i = exprs.length() - 1; i >= 0; i = i - 1 {
+        let e = exprs[i]
+        h = combine(e.1 + e.0.hash(), h)
+      }
+      (h, if physical_equal(exprs, u.exprs) { u } else { { exprs, } })
+    },
+    (u1, u2) => physical_equal(u1, u2) || array_eqeq(u1.exprs, u2.exprs),
+  ),
+)
+
+///|
+/// Univ.Universe.hcons
+pub fn Universe::hcons(self : Universe) -> (Int, Universe) {
+  universe_hcons_fn(self)
+}
+
+///|
+/// Univ.UnivConstraint.hash_kind
+fn constraint_kind_hash(k : ConstraintKind) -> Int {
+  match k {
+    Lt => 0
+    Le => 1
+    Eq => 2
+  }
+}
+
+///|
+let univ_constraint_hcons_fn : (UnivConstraint) -> (Int, UnivConstraint) = @clib.simple_hcons(
+  @clib.Hashcons::make(
+    c => {
+      let (hl1, l1) = c.left.hcons()
+      let (hl2, l2) = c.right.hcons()
+      (
+        combinesmall(constraint_kind_hash(c.kind), combine(hl1, hl2)),
+        if physical_equal(l1, c.left) && physical_equal(l2, c.right) {
+          c
+        } else {
+          { left: l1, kind: c.kind, right: l2 }
+        },
+      )
+    },
+    (c1, c2) => c1.kind == c2.kind &&
+      physical_equal(c1.left, c2.left) &&
+      physical_equal(c1.right, c2.right),
+  ),
+)
+
+///|
+/// Univ.UnivConstraint.hcons
+pub fn UnivConstraint::hcons(self : UnivConstraint) -> (Int, UnivConstraint) {
+  univ_constraint_hcons_fn(self)
+}
+
+///|
+let univ_constraints_hcons_fn : (@sorted_set.SortedSet[UnivConstraint]) -> (
+  Int,
+  @sorted_set.SortedSet[UnivConstraint],
+) = @clib.simple_hcons(@clib.Hashcons::set(c => c.hcons()))
+
+///|
+/// Univ.UnivConstraints.hcons
+pub fn univ_constraints_hcons(
+  c : @sorted_set.SortedSet[UnivConstraint],
+) -> (Int, @sorted_set.SortedSet[UnivConstraint]) {
+  univ_constraints_hcons_fn(c)
+}

@@ -514,7 +514,7 @@ fn usubst_relevance(e : USubs, r : Relevance) -> Relevance {
 ///|
 fn usubst_binder(e : USubs, x : BinderAnnot) -> BinderAnnot {
   let r = usubst_relevance(e, x.relevance)
-  if r == x.relevance {
+  if physical_equal(r, x.relevance) || r == x.relevance {
     x
   } else {
     { name: x.name, relevance: r, }
@@ -839,12 +839,12 @@ fn subst_constr(e : CUSubs, c : Constr) -> Constr {
       subst_instance_constr(u, c)
     Case(ci, u0, pms, p, iv, discr, br) => {
       let u1 = uinstance(u, u0)
-      let c = if u1 == u0 { c } else { Case(ci, u1, pms, p, iv, discr, br) }
+      let c = if physical_equal(u1, u0) || u1 == u0 { c } else { Case(ci, u1, pms, p, iv, discr, br) }
       map_with_binders(cusubs_lift, subst_constr, e, c)
     }
     Array(u0, elems, def, ty) => {
       let u1 = uinstance(u, u0)
-      let c = if u1 == u0 { c } else { Array(u1, elems, def, ty) }
+      let c = if physical_equal(u1, u0) || u1 == u0 { c } else { Array(u1, elems, def, ty) }
       map_with_binders(cusubs_lift, subst_constr, e, c)
     }
     _ => map_with_binders(cusubs_lift, subst_constr, e, c)
@@ -993,13 +993,24 @@ fn to_constr_case(
     Case(
       ci,
       uinstance(subs.univs, u),
-      pms.map(x => subst_instance_constr(su, x)),
-      { names: p.names, body: subst_instance_constr(su, p.body), relevance: r, },
+      smart_map_array(x => subst_instance_constr(su, x), pms),
+      {
+        let body = subst_instance_constr(su, p.body)
+        if physical_equal(body, p.body) && physical_equal(r, p.relevance) {
+          p
+        } else {
+          { names: p.names, body, relevance: r }
+        }
+      },
       iv,
       to_constr(lfts, c),
       ve.map(br => {
-        names: br.names,
-        body: subst_instance_constr(su, br.body),
+        let body = subst_instance_constr(su, br.body)
+        if physical_equal(body, br.body) {
+          br
+        } else {
+          { names: br.names, body }
+        }
       }),
     )
   } else {
