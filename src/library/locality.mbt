@@ -1,5 +1,4 @@
 // Port of library/locality.ml: managing locality attributes of commands.
-// [Lib.sections_are_opened] is reached through lib_hooks.mbt.
 
 ///|
 /// Locality.import_status
@@ -52,7 +51,7 @@ pub fn enforce_locality(flag : Bool?) -> Bool {
 pub fn make_section_locality(flag : Bool?) -> Bool {
   match flag {
     Some(b) => b
-    None => lib_sections_are_opened()
+    None => Lib::sections_are_opened()
   }
 }
 
@@ -68,7 +67,7 @@ pub fn enforce_section_locality(flag : Bool?) -> Bool {
 pub fn make_module_locality(flag : Bool?) -> Bool raise @lib.UserError {
   match flag {
     Some(false) => {
-      if lib_sections_are_opened() {
+      if Lib::sections_are_opened() {
         @lib.user_err(
           @lib.str(
             "This command does not support the Global option in sections.",
@@ -95,7 +94,7 @@ pub fn check_locality_nodischarge(l : Locality) -> Unit raise @lib.UserError {
   match l {
     Local => ()
     Export =>
-      if lib_sections_are_opened() {
+      if Lib::sections_are_opened() {
         @lib.user_err(
           @lib.str(
             "This command does not support the export attribute in sections.",
@@ -103,7 +102,7 @@ pub fn check_locality_nodischarge(l : Locality) -> Unit raise @lib.UserError {
         )
       }
     SuperGlobal =>
-      if lib_sections_are_opened() {
+      if Lib::sections_are_opened() {
         @lib.user_err(
           @lib.str(
             "This command does not support the global attribute in sections.",

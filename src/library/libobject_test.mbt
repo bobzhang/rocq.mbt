@@ -15,18 +15,18 @@ test "libobject: declare, cache, classify, discharge" {
   let o = inj(5)
   assert_eq(@library.object_name(o), "test-libobject-int")
   assert_eq(@library.object_stage(o), Interp)
-  @library.cache_object(@library.lib_default_prefix, o)
-  @library.load_object(2, @library.lib_default_prefix, o)
+  @library.cache_object(lo_dummy_prefix(), o)
+  @library.load_object(2, lo_dummy_prefix(), o)
   assert_eq(log, ["cache 5", "load 2 5"])
   assert_eq(@library.classify_object(o), Substitute)
   assert_eq(@library.classify_object(inj(0)), Dispose)
   let o2 = @library.subst_object(@kernel.empty_subst, o)
-  @library.cache_object(@library.lib_default_prefix, o2)
+  @library.cache_object(lo_dummy_prefix(), o2)
   assert_eq(log[2], "cache 105")
   match @library.discharge_object(o) {
     Some(d) => {
       let o3 = @library.rebuild_object(d)
-      @library.cache_object(@library.lib_default_prefix, o3)
+      @library.cache_object(lo_dummy_prefix(), o3)
       assert_eq(log[3], "cache 50")
     }
     None => fail("expected a discharged object")
@@ -91,7 +91,7 @@ test "libobject: object_with_locality" {
       discharge=n => n,
     ),
   )
-  let p = @library.lib_default_prefix
+  let p = lo_dummy_prefix()
   @library.cache_object(p, inj((Local, 1)))
   assert_eq(@library.classify_object(inj((Local, 1))), Dispose)
   assert_eq(@library.classify_object(inj((Export, 1))), Keep)
@@ -104,4 +104,10 @@ test "libobject: object_with_locality" {
   @library.open_object(@library.unfiltered, 1, p, inj((SuperGlobal, 6)))
   assert_eq(cached, [1, 3, 4])
   assert_true(@library.discharge_object(inj((Local, 1))) is None)
+}
+
+///|
+/// The prefix of objects cached outside any library segment.
+fn lo_dummy_prefix() -> @library.ObjectPrefix {
+  { obj_path: @library.dummy_full_path, obj_mp: @kernel.ModPath::dummy(), }
 }

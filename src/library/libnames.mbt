@@ -8,15 +8,12 @@
 //   (lib/userWarn.ml is in src/lib/user_warn.mbt)
 //   summary.mbt       library/summary.ml
 //   libobject.mbt     library/libobject.ml
-//   lib_hooks.mbt     forward hooks standing for the (not yet ported) Lib
 //   goptions.mbt      library/goptions.ml
 //   nametab.mbt       library/nametab.ml
-//
-// Not ported yet (they need Safe_typing / the global environment):
-// library/global.ml, library/lib.ml, library/rocqlib.ml, and library/coqlib.ml
-// (which is only a deprecated alias of Rocqlib). Until Lib exists, the few
-// uses of [Lib.add_leaf] / [Lib.sections_are_opened] in this package go
-// through the hooks of lib_hooks.mbt.
+//   global.mbt        library/global.ml
+//   lib.mbt           library/lib.ml
+//   rocqlib.mbt       library/rocqlib.ml
+//   coqlib.mbt        library/coqlib.ml (deprecated alias of Rocqlib)
 //
 // Representation of dirpaths: [@kernel.DirPath.ids] is stored
 // *outermost-first* ("Corelib.Init" is ["Corelib", "Init"]), whereas OCaml's

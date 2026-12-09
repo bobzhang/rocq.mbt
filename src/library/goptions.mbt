@@ -17,7 +17,6 @@
 // * [OptionMap] is keyed by [OptionName] compared lexicographically
 //   (OCaml's [List.compare String.compare]); [get_tables] returns the
 //   bindings as a sorted array.
-// * [Lib.add_leaf] is called through lib_hooks.mbt.
 
 ///|
 /// Goptions.option_name
@@ -279,11 +278,11 @@ pub fn[T : Compare] make_table(a : TableArg[T]) -> Table[T] {
   )
   let add_option = (lcl : Locality, c : T) => {
     (a.check_local)(lcl, c)
-    lib_add_leaf(in_go((lcl, (true, c))))
+    Lib::add_leaf(in_go((lcl, (true, c))))
   }
   let remove_option = (lcl : Locality, c : T) => {
     (a.check_local)(lcl, c)
-    lib_add_leaf(in_go((lcl, (false, c))))
+    Lib::add_leaf(in_go((lcl, (false, c))))
   }
   let print_table = () => {
     let table = t.val
@@ -552,7 +551,7 @@ fn[A] declare_option_gen(
   let options = declare_object(option_object(nickname(key), osig.optstage, act))
   let change = (l : OptionLocality, v : A) => {
     let v = preprocess(v)
-    lib_add_leaf(options((l, v)))
+    Lib::add_leaf(options((l, v)))
   }
   let depr = osig.optdepr
   let cwrite = (l : OptionLocality, v : A) => {

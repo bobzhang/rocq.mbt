@@ -1,5 +1,6 @@
 ///|
 test "goptions: bool option declare / set / get" {
+  lt_ensure_started()
   let key = ["Test", "Goptions", "Flag"]
   let g = @library.declare_bool_option_and_ref(key~, value=false)
   assert_false((g.get)())
@@ -32,6 +33,7 @@ test "goptions: bool option declare / set / get" {
 
 ///|
 test "goptions: int / string options and summary" {
+  lt_ensure_started()
   let ikey = ["Test", "Goptions", "Int"]
   let skey = ["Test", "Goptions", "String"]
   let nkey = ["Test", "Goptions", "Nat"]
@@ -88,6 +90,7 @@ test "goptions: int / string options and summary" {
 
 ///|
 test "goptions: append-only option" {
+  lt_ensure_started()
   let v = Ref("a")
   @library.declare_append_only_option(sep=",", {
     optstage: Interp,
@@ -103,6 +106,7 @@ test "goptions: append-only option" {
 
 ///|
 test "goptions: string tables" {
+  lt_ensure_started()
   let key = ["Test", "Table"]
   let t = @library.make_string_table(key~, title="Test table", member_message=(
     s,

@@ -8,6 +8,7 @@ import {
   "moonbitlang/core/debug",
   "moonbitlang/core/immut/sorted_map",
   "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
   "moonbitlang/core/ref",
 }
 
@@ -26,11 +27,38 @@ pub fn basename(FullPath) -> String
 
 pub let bool_kind : OptionKind[Bool]
 
+#deprecated
+pub fn build_coq_eq_data() -> RocqEqData raise NotFoundRef
+
+#deprecated
+pub fn build_coq_identity_data() -> RocqEqData raise NotFoundRef
+
+#deprecated
+pub fn build_coq_jmeq_data() -> RocqEqData raise NotFoundRef
+
+pub fn build_prod() -> RocqSigmaData raise NotFoundRef
+
+pub fn build_rocq_eq_data() -> RocqEqData raise NotFoundRef
+
+pub fn build_rocq_identity_data() -> RocqEqData raise NotFoundRef
+
+pub fn build_rocq_jmeq_data() -> RocqEqData raise NotFoundRef
+
+pub fn build_sigma() -> RocqSigmaData raise NotFoundRef
+
+pub fn build_sigma_type() -> RocqSigmaData raise NotFoundRef
+
 pub fn cache_object(ObjectPrefix, @clib.Dyn) -> Unit raise
 
 pub fn canonical_gr(@kernel.GlobRef) -> @kernel.GlobRef
 
+pub fn check_ind_ref(String, @kernel.Inductive) -> Bool
+
 pub fn check_locality_nodischarge(Locality) -> Unit raise @lib.UserError
+
+pub fn check_ref(String, @kernel.GlobRef) -> Bool
+
+pub fn check_required_library(Array[String]) -> Unit raise @lib.UserError
 
 pub fn classify_object(@clib.Dyn) -> Substitutivity
 
@@ -39,6 +67,8 @@ pub fn compare_full_path(FullPath, FullPath) -> Int32
 pub fn create_category(String) -> Category
 
 pub let custom_entries : ImperativeNametab[@kernel.KerName]
+
+pub let datatypes_module_name : Array[String]
 
 pub fn declare_append_only_option(preprocess? : (String) -> String, sep~ : String, OptionSig[String]) -> Unit raise @lib.UserError
 
@@ -122,6 +152,8 @@ pub fn filter_or(OpenFilter, OpenFilter) -> OpenFilter
 
 pub fn[I, A] filtered_open(cat? : Category, (I, A) -> Unit raise) -> (OpenFilter, I, A) -> Unit raise
 
+pub fn get_lib_refs() -> Array[(String, @kernel.GlobRef)]
+
 pub fn get_option_value(Array[String]) -> (() -> OptionValue)?
 
 pub fn get_ref_table(Array[String]) -> TableOfA[@lib.CAst[FullPath]] raise NotFound
@@ -132,9 +164,13 @@ pub fn get_table(Array[String]) -> TableOfA[TableValue] raise NotFound
 
 pub fn get_tables() -> Array[(Array[String], OptionState)]
 
+pub let global_env_summary_tag : @clib.DynTag[@kernel.SafeEnvironment]
+
 pub fn[A] global_object(cat? : Category, stage? : Stage, String, cache~ : (A) -> Unit raise, subst~ : ((@kernel.Substitution, A) -> A)?, discharge~ : (A) -> A? raise) -> ObjectDeclaration[A, A, A]
 
 pub fn[A] global_object_nodischarge(cat? : Category, stage? : Stage, String, cache~ : (A) -> Unit raise, subst~ : ((@kernel.Substitution, A) -> A)?) -> ObjectDeclaration[A, A, A]
+
+pub fn has_ref(String) -> Bool
 
 pub fn[A] ident_subst_function(@kernel.Substitution, A) -> A
 
@@ -162,11 +198,11 @@ pub fn is_var_ref(@kernel.GlobRef) -> Bool
 
 pub fn iter_table(@kernel.Env, (TableOfA[TableValue], @kernel.Env, TableValue) -> Unit raise, Array[String], Array[TableValue]) -> Unit raise
 
-pub fn lib_add_leaf(@clib.Dyn) -> Unit raise
+pub let jmeq_module_name : Array[String]
 
-pub let lib_default_prefix : ObjectPrefix
+pub fn lib_ref(String) -> @kernel.GlobRef raise NotFoundRef
 
-pub fn lib_sections_are_opened() -> Bool
+pub fn lib_ref_opt(String) -> @kernel.GlobRef?
 
 pub fn libobject_dump() -> Array[(Int32, String)]
 
@@ -175,6 +211,8 @@ pub fn load_object(Int32, ObjectPrefix, @clib.Dyn) -> Unit raise
 pub fn[A] local_object(stage? : Stage, String, cache~ : (A) -> Unit raise, discharge~ : (A) -> A? raise) -> ObjectDeclaration[A, A, A]
 
 pub fn[A] local_object_nodischarge(stage? : Stage, String, cache~ : (A) -> Unit raise) -> ObjectDeclaration[A, A, A]
+
+pub let logic_module_name : Array[String]
 
 pub fn make_filter(finite~ : Bool, Array[@lib.CAst[String]]) -> OpenFilter raise @lib.UserError
 
@@ -254,6 +292,8 @@ pub let quality : ImperativeNametab[@kernel.Quality]
 
 pub fn rebuild_object(DischargedObj) -> @clib.Dyn raise
 
+pub fn register_ref(Locality, String, @kernel.GlobRef) -> Unit raise
+
 pub fn repr_path(FullPath) -> (@kernel.DirPath, String)
 
 pub fn repr_qualid(@lib.CAst[FullPath]) -> (@kernel.DirPath, String)
@@ -269,8 +309,6 @@ pub fn set_bool_option_value_gen(locality? : OptionLocality, stage? : Stage, Arr
 pub fn set_int_option_value(stage? : Stage, Array[String], Int32?) -> Unit raise
 
 pub fn set_int_option_value_gen(locality? : OptionLocality, stage? : Stage, Array[String], Int32?) -> Unit raise
-
-pub fn set_lib_hooks(sections_are_opened~ : () -> Bool, add_leaf~ : (@clib.Dyn) -> Unit raise) -> Unit
 
 pub fn[A] set_option_value(locality? : OptionLocality, stage? : Stage, (A, OptionKindTag) -> OptionValue raise, Array[String], A) -> Unit raise
 
@@ -320,6 +358,14 @@ pub(all) suberror GlobalizationError {
 #derive(@debug.Debug)
 pub(all) suberror NotFound
 
+pub(all) suberror NotFoundRef {
+  NotFoundRef(String)
+}
+
+pub(all) suberror WrongClosingBlockName {
+  WrongClosingBlockName(String, @lib.Loc?)
+}
+
 // Types and methods
 pub(all) enum AlgebraicObjects {
   Objs(Array[ObjectView[(Array[@kernel.MBId], AlgebraicObjects), AlgebraicObjects, KeepObjects, EscapeObjects]])
@@ -331,10 +377,28 @@ pub struct Category {
   name : String
 }
 
+pub(all) struct ClassifiedObjects {
+  substobjs : Array[ObjectView[(Array[@kernel.MBId], AlgebraicObjects), AlgebraicObjects, KeepObjects, EscapeObjects]]
+  keepobjs : KeepObjects
+  escapeobjs : EscapeObjects
+  anticipateobjs : Array[ObjectView[(Array[@kernel.MBId], AlgebraicObjects), AlgebraicObjects, KeepObjects, EscapeObjects]]
+}
+
+pub(all) struct CompilationResult {
+  info : @lib.UserWarn
+  synterp_objects : ClassifiedObjects
+  interp_objects : ClassifiedObjects
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) enum DefinitionScope {
   Discharge
   Global(ImportStatus)
+}
+
+pub(all) enum DischargedItem {
+  DischargedExport(ExportObj)
+  DischargedLeaf(DischargedObj)
 }
 
 pub struct DischargedObj {
@@ -343,6 +407,12 @@ pub struct DischargedObj {
 
 pub(all) struct EscapeObjects {
   escape_objects : Array[ObjectView[(Array[@kernel.MBId], AlgebraicObjects), AlgebraicObjects, KeepObjects, EscapeObjects]]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ExportFlag {
+  Export
+  Import
 }
 
 pub(all) struct ExportObj {
@@ -394,6 +464,88 @@ pub(all) enum GlobDirRef {
   DirOpenSection(FullPath)
 }
 
+pub enum Global {
+}
+pub fn Global::add_constant(typing_flags? : @kernel.TypingFlags, String, @kernel.ConstantEntry) -> @kernel.KerName raise
+pub fn Global::add_include(@kernel.ModuleAlgExpr, Bool, Int32?) -> @kernel.DeltaResolver raise
+pub fn Global::add_mind(typing_flags? : @kernel.TypingFlags, String, @kernel.MutualInductiveEntry) -> (@kernel.KerName, @kernel.NotPrimRecordReason?) raise
+pub fn Global::add_modtype(String, (Array[(@kernel.MBId, @kernel.ModuleAlgExpr, Int32?)], @kernel.ModuleAlgExpr), Int32?) -> @kernel.ModPath raise
+pub fn Global::add_module(String, @kernel.ModuleEntry, Int32?) -> (@kernel.ModPath, @kernel.DeltaResolver) raise
+pub fn Global::add_module_parameter(@kernel.MBId, @kernel.ModuleAlgExpr, Int32?) -> @kernel.GenericModuleBody raise
+pub fn Global::add_rewrite_rules(String, @kernel.RewriteRulesBody) -> Unit raise
+pub fn Global::add_univ_constraints(@sorted_set.SortedSet[@kernel.UnivConstraint]) -> Unit raise
+pub fn Global::body_of_constant(IndirectAccessor, @kernel.KerName) -> (@kernel.Constr, @kernel.DelayedUniverses, @kernel.AbstractContext)? raise @lib.UserError
+pub fn Global::body_of_constant_body(IndirectAccessor, @kernel.ConstantBody) -> (@kernel.Constr, @kernel.DelayedUniverses, @kernel.AbstractContext)? raise @lib.UserError
+pub fn Global::close_section(InterpFrozen) -> Unit raise
+pub fn Global::constant_of_kn(lax? : Bool, @kernel.KerName) -> @kernel.KerName
+pub fn Global::current_dirpath() -> @kernel.DirPath
+pub fn Global::current_modpath() -> @kernel.ModPath
+pub fn Global::discharge_proj_repr(@kernel.ProjRepr) -> @kernel.ProjRepr
+pub fn Global::elim_graph() -> @kernel.QGraph
+pub fn Global::end_modtype(InterpFrozen, String) -> (@kernel.ModPath, Array[@kernel.MBId]) raise
+pub fn Global::end_module(InterpFrozen, String, (@kernel.ModuleAlgExpr, Int32?)?) -> (@kernel.ModPath, Array[@kernel.MBId], @kernel.DeltaResolver) raise
+pub fn Global::env() -> @kernel.Env
+pub fn Global::env_of_context(@kernel.NamedContextVal) -> @kernel.Env
+pub fn Global::exists_objlabel(String) -> Bool
+pub fn Global::export_(output_native_objects~ : Bool, @kernel.DirPath) -> (@kernel.ModPath, @kernel.CompiledLibrary)
+pub fn Global::export_private_constants(@kernel.PrivateConstants) -> Array[(@kernel.KerName, @kernel.ExportedOpaque?)] raise
+pub fn Global::fill_opaque(@kernel.OpaqueCertificate) -> Unit raise
+pub fn Global::force_proof(IndirectAccessor, @kernel.OpaqueProof) -> (@kernel.Constr, @kernel.DelayedUniverses) raise @lib.UserError
+pub fn Global::import_(@kernel.CompiledLibrary, @kernel.VoDigest) -> @kernel.ModPath raise
+pub fn Global::is_curmod_library() -> Bool
+pub fn Global::is_in_section(@kernel.GlobRef) -> Bool
+pub fn Global::is_joined_environment() -> Bool
+pub fn Global::is_polymorphic(@kernel.GlobRef) -> Bool
+pub fn Global::is_template_polymorphic(@kernel.GlobRef) -> Bool
+pub fn Global::is_type_in_type(@kernel.GlobRef) -> Bool
+pub fn Global::lookup_constant(@kernel.KerName) -> @kernel.ConstantBody
+pub fn Global::lookup_inductive(@kernel.Inductive) -> (@kernel.MutualInductiveBody, @kernel.OneInductiveBody)
+pub fn Global::lookup_mind(@kernel.KerName) -> @kernel.MutualInductiveBody
+pub fn Global::lookup_modtype(@kernel.ModPath) -> @kernel.GenericModuleBody raise NotFound
+pub fn Global::lookup_module(@kernel.ModPath) -> @kernel.GenericModuleBody raise NotFound
+pub fn Global::lookup_named(String) -> @kernel.NamedDecl raise NotFound
+pub fn Global::lookup_pinductive((@kernel.Inductive, @kernel.Instance)) -> (@kernel.MutualInductiveBody, @kernel.OneInductiveBody)
+pub fn Global::merge_elim_constraints(@sorted_set.SortedSet[@kernel.ElimConstraint]) -> Unit raise
+pub fn Global::mind_of_kn(lax? : Bool, @kernel.KerName) -> @kernel.KerName
+pub fn Global::named_context() -> @list.List[@kernel.NamedDecl]
+pub fn Global::named_context_val() -> @kernel.NamedContextVal
+pub fn Global::new_global_sort() -> @kernel.QGlobal raise
+pub fn Global::open_section() -> Unit
+pub fn Global::push_context_set(@kernel.ContextSet) -> Unit raise
+pub fn Global::push_named_assum((String, @kernel.Constr)) -> Unit raise
+pub fn Global::push_named_def((String, @kernel.SectionDefEntry)) -> Unit raise
+pub fn Global::push_section_context(@kernel.UContext) -> Unit raise
+pub fn Global::register_inductive(@kernel.Inductive, @kernel.PrimInd) -> Unit raise
+pub fn Global::register_inline(@kernel.KerName) -> Unit raise
+pub fn Global::reset_safe_env(@kernel.SafeEnvironment) -> Unit
+pub fn Global::rewrite_rules_allowed() -> Bool
+pub fn Global::safe_env() -> @kernel.SafeEnvironment
+pub fn Global::section_instance(@kernel.GlobRef) -> Array[@kernel.Constr] raise @lib.UserError
+pub fn Global::section_segment_of_constant(@kernel.KerName) -> @kernel.CookingInfo raise @lib.UserError
+pub fn Global::section_segment_of_inductive(@kernel.KerName) -> @kernel.CookingInfo raise @lib.UserError
+pub fn Global::section_segment_of_reference(@kernel.GlobRef) -> @kernel.CookingInfo raise @lib.UserError
+pub fn Global::sections_are_opened() -> Bool
+pub fn Global::set_VM(Bool) -> Unit raise
+pub fn Global::set_allow_sprop(Bool) -> Unit
+pub fn Global::set_check_guarded(Bool) -> Unit raise
+pub fn Global::set_check_positive(Bool) -> Unit raise
+pub fn Global::set_check_universes(Bool) -> Unit raise
+pub fn Global::set_impredicative_set(Bool) -> Unit raise
+pub fn Global::set_indices_matter(Bool) -> Unit raise
+pub fn Global::set_native_compiler(Bool) -> Unit raise
+pub fn Global::set_rewrite_rules_allowed(Bool) -> Unit
+pub fn Global::set_share_reduction(Bool) -> Unit raise
+pub fn Global::set_strategy(@kernel.Evaluable, @kernel.OracleLevel) -> Unit
+pub fn Global::set_typing_flags(@kernel.TypingFlags) -> Unit raise
+pub fn Global::set_unfold_dep_heuristic(Bool) -> Unit raise
+pub fn Global::set_unfold_height_heuristic(Bool) -> Unit raise
+pub fn Global::sprop_allowed() -> Bool
+pub fn Global::start_library(@kernel.DirPath) -> @kernel.ModPath
+pub fn Global::start_modtype(String) -> @kernel.ModPath raise
+pub fn Global::start_module(String) -> @kernel.ModPath raise
+pub fn Global::typing_flags() -> @kernel.TypingFlags
+pub fn Global::universes() -> @kernel.UGraph
+
 pub struct ImperativeNametab[E] {
   // private fields
 }
@@ -417,6 +569,11 @@ pub(all) enum ImportStatus {
   ImportNeedQualified
 }
 
+pub(all) struct IndirectAccessor {
+  access_proof : (@kernel.OpaqueProof) -> (@kernel.Constr, @kernel.DelayedUniverses)?
+  access_unchecked : (@kernel.OpaqueProof) -> Bool
+}
+
 pub struct InterpFrozen {
   // private fields
 }
@@ -431,6 +588,75 @@ pub fn InterpFrozen::unfreeze_summaries(Self, partial? : Bool) -> Unit raise
 
 pub(all) struct KeepObjects {
   keep_objects : Array[ObjectView[(Array[@kernel.MBId], AlgebraicObjects), AlgebraicObjects, KeepObjects, EscapeObjects]]
+}
+
+pub enum Lib {
+}
+pub fn Lib::add_discharged_leaf(DischargedObj) -> Unit raise
+pub fn Lib::add_leaf(@clib.Dyn) -> Unit raise
+pub fn Lib::contents() -> @list.List[(Node[InterpFrozen], @list.List[ObjectView[(Array[@kernel.MBId], AlgebraicObjects), AlgebraicObjects, KeepObjects, EscapeObjects]])]
+pub fn Lib::current_dirpath(Bool) -> @kernel.DirPath
+pub fn Lib::current_mp() -> @kernel.ModPath
+pub fn Lib::cwd() -> FullPath
+pub fn Lib::cwd_except_section() -> FullPath
+pub fn Lib::end_compilation(@kernel.DirPath) -> CompilationResult raise
+pub fn Lib::init() -> Unit raise
+pub fn Lib::is_modtype() -> Bool
+pub fn Lib::is_modtype_strict() -> Bool
+pub fn Lib::is_module() -> Bool
+pub fn Lib::is_module_or_modtype() -> Bool
+pub fn Lib::library_dp() -> @kernel.DirPath
+pub fn Lib::library_part(@kernel.GlobRef) -> @kernel.DirPath
+pub fn Lib::make_foname(String) -> (FullPath, @kernel.KerName)
+pub fn Lib::make_kn(String) -> @kernel.KerName
+pub fn Lib::make_oname(ObjectPrefix, String) -> (FullPath, @kernel.KerName)
+pub fn Lib::make_path(String) -> FullPath
+pub fn Lib::make_path_except_section(String) -> FullPath
+pub fn[S] Lib::node_prefix(Node[S]) -> ObjectPrefix
+pub fn Lib::prefix() -> ObjectPrefix
+pub fn Lib::sections_are_opened() -> Bool
+pub fn Lib::sections_depth() -> Int32
+pub fn Lib::split_modpath(@kernel.ModPath) -> (@kernel.DirPath, Array[String])
+pub fn Lib::start_compilation(@kernel.DirPath, @kernel.ModPath) -> Unit raise
+
+pub enum LibInterp {
+}
+pub fn LibInterp::add_entry(Node[InterpFrozen]) -> Unit
+pub fn LibInterp::add_leaf_entry(ObjectView[(Array[@kernel.MBId], AlgebraicObjects), AlgebraicObjects, KeepObjects, EscapeObjects]) -> Unit
+pub fn LibInterp::close_section() -> Array[DischargedItem] raise
+pub fn LibInterp::declare_info(@lib.UserWarn) -> Unit raise
+pub fn LibInterp::drop_objects(@list.List[(Node[InterpFrozen], @list.List[ObjectView[(Array[@kernel.MBId], AlgebraicObjects), AlgebraicObjects, KeepObjects, EscapeObjects]])]) -> @list.List[(Node[InterpFrozen], @list.List[ObjectView[(Array[@kernel.MBId], AlgebraicObjects), AlgebraicObjects, KeepObjects, EscapeObjects]])]
+pub fn LibInterp::end_modtype() -> (ObjectPrefix, InterpFrozen, ClassifiedObjects) raise
+pub fn LibInterp::end_module() -> (ObjectPrefix, InterpFrozen, ClassifiedObjects) raise
+pub fn LibInterp::find_opening_node(loc? : @lib.Loc, String) -> Node[InterpFrozen] raise
+pub fn LibInterp::freeze() -> @list.List[(Node[InterpFrozen], @list.List[ObjectView[(Array[@kernel.MBId], AlgebraicObjects), AlgebraicObjects, KeepObjects, EscapeObjects]])]
+pub fn LibInterp::init() -> Unit
+pub fn LibInterp::open_section(String) -> Unit raise
+pub fn LibInterp::start_modtype(String, @kernel.ModPath, InterpFrozen) -> ObjectPrefix
+pub fn LibInterp::start_module((ExportFlag, OpenFilter)?, String, @kernel.ModPath, InterpFrozen) -> ObjectPrefix
+pub fn LibInterp::unfreeze(@list.List[(Node[InterpFrozen], @list.List[ObjectView[(Array[@kernel.MBId], AlgebraicObjects), AlgebraicObjects, KeepObjects, EscapeObjects]])]) -> Unit
+
+pub enum LibSynterp {
+}
+pub fn LibSynterp::add_entry(Node[SynterpFrozen]) -> Unit
+pub fn LibSynterp::add_leaf_entry(ObjectView[(Array[@kernel.MBId], AlgebraicObjects), AlgebraicObjects, KeepObjects, EscapeObjects]) -> Unit
+pub fn LibSynterp::close_section() -> Array[DischargedItem] raise
+pub fn LibSynterp::declare_info(@lib.UserWarn) -> Unit raise
+pub fn LibSynterp::drop_objects(LibSynterpState) -> LibSynterpState
+pub fn LibSynterp::end_modtype() -> (ObjectPrefix, SynterpFrozen, ClassifiedObjects) raise
+pub fn LibSynterp::end_module() -> (ObjectPrefix, SynterpFrozen, ClassifiedObjects) raise
+pub fn LibSynterp::find_opening_node(loc? : @lib.Loc, String) -> Node[SynterpFrozen] raise
+pub fn LibSynterp::freeze() -> LibSynterpState
+pub fn LibSynterp::init() -> Unit
+pub fn LibSynterp::open_section(String) -> Unit raise
+pub fn LibSynterp::start_modtype(String, @kernel.ModPath, SynterpFrozen) -> ObjectPrefix
+pub fn LibSynterp::start_module((ExportFlag, OpenFilter)?, String, @kernel.ModPath, SynterpFrozen) -> ObjectPrefix
+pub fn LibSynterp::unfreeze(LibSynterpState) -> Unit
+
+pub struct LibSynterpState {
+  comp_name : @kernel.DirPath?
+  lib_stk : @list.List[(Node[SynterpFrozen], @list.List[ObjectView[(Array[@kernel.MBId], AlgebraicObjects), AlgebraicObjects, KeepObjects, EscapeObjects]])]
+  path_prefix : ObjectPrefix
 }
 
 #derive(Compare, Eq, @debug.Debug)
@@ -512,6 +738,12 @@ pub fn Nametab::shortest_qualid_of_modtype(loc? : @lib.Loc, force_short? : Bool,
 pub fn Nametab::shortest_qualid_of_module(loc? : @lib.Loc, force_short? : Bool, @kernel.ModPath) -> @lib.CAst[FullPath] raise NotFound
 pub fn[U] Nametab::shortest_qualid_of_universe(loc? : @lib.Loc, force_short? : Bool, @sorted_map.SortedMap[String, U], @kernel.UGlobal) -> @lib.CAst[FullPath] raise NotFound
 pub fn Nametab::warn_user_warn_xref(loc? : @lib.Loc, @lib.UserWarnWithQf[ExtendedGlobalReference], ExtendedGlobalReference) -> Unit raise
+
+pub(all) enum Node[S] {
+  CompilingLibrary(ObjectPrefix)
+  OpenedModule(Bool, (ExportFlag, OpenFilter)?, ObjectPrefix, S)
+  OpenedSection(ObjectPrefix, S)
+}
 
 pub(all) struct ObjectDeclaration[A, B, D] {
   object_name : String
@@ -609,6 +841,25 @@ pub(all) struct RefConvertArg[T] {
   key : Array[String]
   title : String
   member_message : (T, Bool) -> @lib.Pp
+}
+
+#alias(CoqEqData)
+pub(all) struct RocqEqData {
+  eq : @kernel.GlobRef
+  ind : @kernel.GlobRef
+  refl : @kernel.GlobRef
+  sym : @kernel.GlobRef
+  trans : @kernel.GlobRef
+  congr : @kernel.GlobRef
+}
+
+#alias(CoqSigmaData)
+pub(all) struct RocqSigmaData {
+  proj1 : @kernel.GlobRef
+  proj2 : @kernel.GlobRef
+  elim : @kernel.GlobRef
+  intro : @kernel.GlobRef
+  typ : @kernel.GlobRef
 }
 
 #derive(Compare, Eq, Hash, @debug.Debug)
@@ -738,9 +989,13 @@ pub type ExtRefMap[V] = @sorted_map.SortedMap[ExtendedGlobalReference, V]
 
 pub type ExtRefSet = @sorted_set.SortedSet[ExtendedGlobalReference]
 
+pub type LibExport = (ExportFlag, OpenFilter)?
+
 pub type LibObject = ObjectView[(Array[@kernel.MBId], AlgebraicObjects), AlgebraicObjects, KeepObjects, EscapeObjects]
 
 pub using @lib {type UserWarn as LibraryInfo}
+
+pub type LibrarySegment[S] = @list.List[(Node[S], @list.List[ObjectView[(Array[@kernel.MBId], AlgebraicObjects), AlgebraicObjects, KeepObjects, EscapeObjects]])]
 
 pub type MlModules = Array[String]
 

@@ -18,7 +18,7 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `lib/`        | `src/lib`          | ported |
 | `gramlib/`    | `src/gramlib`      | ported |
 | `kernel/`     | `src/kernel`       | ported (no VM/native) |
-| `library/`    | `src/library`      | ported except `global`, `lib`, `rocqlib`, `coqlib` (need `safe_typing`) |
+| `library/`    | `src/library`      | ported |
 | `engine/`     | `src/engine`       | in progress |
 | `pretyping/`, `interp/`, `parsing/`, `printing/`, `proofs/`, `tactics/`, `vernac/`, `stm/`, `sysinit/`, `toplevel/`, `plugins/` | — | not started |
 | `ide/` (CoqIDE) | — | out of scope |
@@ -108,5 +108,18 @@ discharge against the expected results of the OCaml implementation.
   closures recovered from a per-tag declaration table.
 - OCaml functors (`Nametab.Make`, `Goptions.MakeTable`, ...) become generic
   types or functions returning records of closures.
-- Until `lib.ml` is ported, `Lib.add_leaf` and `Lib.sections_are_opened`
-  are reached through hooks (`set_lib_hooks`).
+- OCaml modules whose function names clash inside the package are
+  namespaces: `Global::env()`, `Lib::add_leaf(..)`; `Lib.Synterp` /
+  `Lib.Interp` are `LibSynterp` / `LibInterp` (the `StagedLib` functor is a
+  record of closures). `Rocqlib`/`Coqlib` functions are top-level
+  (`register_ref`, `lib_ref`, `has_ref`, ...).
+- `Global.export` / `Global.import` are `Global::export_` / `Global::import_`
+  (reserved words); there is no VM/native segment. `Global.constant_of_kn`
+  and `mind_of_kn` are the identity (names are plain `KerName`s).
+  `Global.lookup_named`/`lookup_module`/`lookup_modtype` raise `NotFound`;
+  `lookup_constant`/`lookup_mind` abort like their kernel counterparts.
+- `Lib` segments are immutable `@list.List`s (most recent first); the
+  classified objects of a closed module/library are arrays, oldest first.
+  `Lib::sections_are_opened` returns `false` when Lib is not initialized
+  (OCaml: `assert false`). `Lib.add_leaf` on an uninitialized Lib is an
+  anomaly as in OCaml, so tests start a compilation unit first.
