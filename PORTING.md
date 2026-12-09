@@ -1,0 +1,91 @@
+# Porting notes
+
+This file tracks the port of the Rocq Prover sources (`.repos/rocq`, OCaml)
+to MoonBit, module by module, and records every place where the MoonBit code
+deliberately differs from upstream.
+
+## Layout
+
+Each upstream directory becomes a MoonBit package under `src/`, and each
+upstream `foo.ml` becomes `foo.mbt` (sometimes split into several files when
+it is large). Public functions keep their OCaml names in `snake_case`; OCaml
+module-level functions on a type become methods (`Env::whd_all`,
+`UGraph::check_leq`) when that avoids name clashes inside a package.
+
+| Upstream      | Package            | Status |
+|---------------|--------------------|--------|
+| `clib/`       | `src/clib`         | ported |
+| `lib/`        | `src/lib`          | ported |
+| `gramlib/`    | `src/gramlib`      | ported |
+| `kernel/`     | `src/kernel`       | mostly ported (see below) |
+| `library/`    | `src/library`      | in progress |
+| `engine/`, `pretyping/`, `interp/`, `parsing/`, `printing/`, `proofs/`, `tactics/`, `vernac/`, `stm/`, `sysinit/`, `toplevel/`, `plugins/` | — | not started |
+| `ide/` (CoqIDE) | — | out of scope |
+
+### Kernel
+
+Ported: names, univ/sorts/uvars/qgraph, constr, vars, context, term,
+esubst, environ, declarations, declareops, retroknowledge, cPrimitives,
+uint63, float64, pstring, parray, primred, redFlags, conv_oracle,
+cClosure, conversion, reduction, type_errors, inductive (including the
+guard checker), typeops, relevanceops, inferCumulativity, cooking,
+section, discharge, entries, constant_typing.
+
+In progress: uGraph (on top of `lib/acyclicGraph`), mod_declarations,
+mod_subst, modops, subtyping, indTyping, indtypes.
+
+Not yet: mod_typing, safe_typing, nativelib/vm* (see below).
+
+## Deliberate differences
+
+### Whole port
+
+- **Errors.** OCaml exceptions become MoonBit `suberror`s for errors that
+  callers handle (`TypeError`, `InductiveError`, `UserError`,
+  `NotConvertible`, ...). Anomalies (`CErrors.anomaly`, `assert false`,
+  `Invalid_argument` on internal invariants) become `abort`.
+- **Optional arguments.** `?evars`, `?l2r` etc. become MoonBit optional
+  arguments (`evars? : EvarHandler`), usually placed last.
+
+### Kernel
+
+- **Names.** `Constant.t` and `MutInd.t` are a single `KerName`: there is no
+  user/canonical pair, and equality is structural. Canonical-name checks
+  (`Typeops.check_constant`, `check_mind`) are therefore trivial, and
+  delta-resolution of canonical names collapses to the identity.
+- **No hash-consing.** Terms are ordinary immutable values; `HConstr` and
+  the sharing table of `Typeops.execute` are not ported.
+- **Closures.** `CClosure.fconstr` is a mutable struct
+  `{ mut mark, mut term }` for call-by-need sharing. The GADT-typed
+  `depth`/`escape` machinery of the rewrite-rule matcher is replaced by
+  functions returning `(FConstr, Stack)?`.
+- **Conversion.** The universe-state parameter of `Conversion.generic_conv`
+  is a type parameter `[S, E]`; the error payload is carried in a shared
+  cell instead of an exception argument.
+- **Type errors** are specialised to kernel terms (OCaml parameterises them
+  so the pretyper can reuse them with `EConstr`).
+- **Casts.** There is no bytecode VM and no native compiler, so `VMcast`
+  and `NATIVEcast` are checked with the default conversion, and
+  `Vconv`/`Nativeconv`, `vm*.ml`, `native*.ml`, `genlambda.ml` and the C
+  bytecode interpreter (`kernel/byterun`) are not ported.
+- **Opaque proofs.** `Opaqueproof.opaque` (an indirect handle into a
+  per-library table, with delayed substitutions and discharges) is
+  represented by an `OpaqueProof` record holding the body directly;
+  discharge and substitution are applied eagerly. The result is the same,
+  but proofs are not loaded lazily.
+- **Primitive floats.** `Float64.of_string` is not ported yet; printing
+  (`%h`, `%.17g`) and all arithmetic are bit-exact ports.
+- **Template polymorphism.** The `default:Sorts.t -> template_univ` closures
+  of `Inductive.param_univs` are `(Sort) -> TemplateUniv raise TypeError`.
+
+## Tests
+
+Each package has `*_test.mbt` files; run them with
+
+```
+moon test
+```
+
+Kernel tests build small environments by hand (natural numbers, streams,
+records) and check typing, conversion, reduction, guard checking and
+discharge against the expected results of the OCaml implementation.
