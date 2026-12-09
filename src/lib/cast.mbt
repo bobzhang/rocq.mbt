@@ -10,22 +10,22 @@ pub struct CAst[A] {
 
 ///|
 pub fn[A] CAst::make(v : A, loc? : Loc) -> CAst[A] {
-  { v, loc }
+  { v, loc, }
 }
 
 ///|
 pub fn[A, B] CAst::map(self : CAst[A], f : (A) -> B) -> CAst[B] {
-  { v: f(self.v), loc: self.loc }
+  { v: f(self.v), loc: self.loc, }
 }
 
 ///|
 pub fn[A, B] CAst::map_with_loc(self : CAst[A], f : (Loc?, A) -> B) -> CAst[B] {
-  { v: f(self.loc, self.v), loc: self.loc }
+  { v: f(self.loc, self.v), loc: self.loc, }
 }
 
 ///|
 pub fn[A, B] CAst::map_from_loc(f : (Loc?, A) -> B, l : (Loc?, A)) -> CAst[B] {
-  { v: f(l.0, l.1), loc: l.0 }
+  { v: f(l.0, l.1), loc: l.0, }
 }
 
 ///|
@@ -40,7 +40,11 @@ pub fn[A, B] CAst::with_loc_val(self : CAst[A], f : (Loc?, A) -> B) -> B {
 
 ///|
 /// Equality of the values, ignoring locations.
-pub fn[A] CAst::eq_with(self : CAst[A], other : CAst[A], f : (A, A) -> Bool) -> Bool {
+pub fn[A] CAst::eq_with(
+  self : CAst[A],
+  other : CAst[A],
+  f : (A, A) -> Bool,
+) -> Bool {
   f(self.v, other.v)
 }
 
@@ -51,6 +55,6 @@ pub fn[A] CAst::smart_map(self : CAst[A], f : (A) -> A) -> CAst[A] {
   if physical_equal(v, self.v) {
     self
   } else {
-    { v, loc: self.loc }
+    { v, loc: self.loc, }
   }
 }

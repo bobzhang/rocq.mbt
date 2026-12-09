@@ -74,10 +74,10 @@ let cw_state : CWState = {
 
 ///|
 let core_category_names : Array[String] = [
-  "automation", "bytecode-compiler", "coercions", "deprecated", "extraction",
-  "filesystem", "fixpoints", "fragile", "funind", "implicits", "ltac", "ltac2",
-  "native-compiler", "numbers", "parsing", "pedantic", "records", "rewrite-rules",
-  "ssr", "syntax", "tactics", "user-warn", "vernacular", "internal",
+  "automation", "bytecode-compiler", "coercions", "deprecated", "extraction", "filesystem",
+  "fixpoints", "fragile", "funind", "implicits", "ltac", "ltac2", "native-compiler",
+  "numbers", "parsing", "pedantic", "records", "rewrite-rules", "ssr", "syntax",
+  "tactics", "user-warn", "vernacular", "internal",
 ]
 
 ///|
@@ -96,7 +96,7 @@ fn cw_init() -> Unit {
 
 ///|
 fn category_of_warning(w : Warning) -> WarnCategory {
-  { name: w.wname, parents: w.wparents, warning: Some(w) }
+  { name: w.wname, parents: w.wparents, warning: Some(w), }
 }
 
 ///|
@@ -155,7 +155,7 @@ pub struct WarnMsg[A] {
 ///|
 /// A message with data [A] in the given warning.
 pub fn[A] CWarnings::create_msg(warning : Warning) -> WarnMsg[A] {
-  { warning, printer: Ref(None), quickfixes: Ref([]) }
+  { warning, printer: Ref(None), quickfixes: Ref([]), }
 }
 
 ///|
@@ -184,9 +184,11 @@ pub fn[A] WarnMsg::register_quickfix(
   self : WarnMsg[A],
   qf : (Loc, A) -> Array[Quickfix],
 ) -> Unit {
-  self.register_quickfix_gen((loc, v) => match loc {
-    None => []
-    Some(loc) => qf(loc, v)
+  self.register_quickfix_gen((loc, v) => {
+    match loc {
+      None => []
+      Some(loc) => qf(loc, v)
+    }
   })
 }
 
@@ -199,7 +201,11 @@ fn[A] WarnMsg::print(self : WarnMsg[A], x : A) -> Pp {
 }
 
 ///|
-fn[A] WarnMsg::quickfix(self : WarnMsg[A], loc : Loc?, x : A) -> Array[Quickfix] {
+fn[A] WarnMsg::quickfix(
+  self : WarnMsg[A],
+  loc : Loc?,
+  x : A,
+) -> Array[Quickfix] {
   let res = []
   for f in self.quickfixes.val {
     for q in f(loc, x) {
@@ -212,7 +218,11 @@ fn[A] WarnMsg::quickfix(self : WarnMsg[A], loc : Loc?, x : A) -> Array[Quickfix]
 ///|
 /// Emit a message in its warning: nothing if disabled, a warning message
 /// through [Feedback] if enabled, a [WarnError] if set as an error.
-pub fn[A] WarnMsg::warn(self : WarnMsg[A], x : A, loc? : Loc) -> Unit raise WarnError {
+pub fn[A] WarnMsg::warn(
+  self : WarnMsg[A],
+  x : A,
+  loc? : Loc,
+) -> Unit raise WarnError {
   match self.warning.current {
     Disabled => ()
     AsError => raise WarnError(loc, self.print(x), self.quickfix(loc, x))
@@ -223,13 +233,17 @@ pub fn[A] WarnMsg::warn(self : WarnMsg[A], x : A, loc? : Loc) -> Unit raise Warn
 
 ///|
 fn init {
-  CErrors::register_handler(e => match e {
-    WarnError(_, pp, _) => Some(pp)
-    _ => None
+  CErrors::register_handler(e => {
+    match e {
+      WarnError(_, pp, _) => Some(pp)
+      _ => None
+    }
   })
-  Quickfix::register(e => match e {
-    WarnError(_, _, qf) => qf
-    _ => []
+  Quickfix::register(e => {
+    match e {
+      WarnError(_, _, qf) => qf
+      _ => []
+    }
   })
 }
 
@@ -395,7 +409,10 @@ fn uniquize_flags_rev(
       Other(name) =>
         if !visited.contains(name) {
           match cw_state.revgraph.get(name) {
-            Some(contents) => for w in contents { visited[w.name] = () }
+            Some(contents) =>
+              for w in contents {
+                visited[w.name] = ()
+              }
             None => ()
           }
           acc.push(flag)
@@ -415,7 +432,9 @@ fn normalize_flags(
 }
 
 ///|
-fn flags_of_string(s : String) -> Array[(WarnStatus, WarnFlagName)] raise UserError {
+fn flags_of_string(
+  s : String,
+) -> Array[(WarnStatus, WarnFlagName)] raise UserError {
   let res = []
   for f in split_flags(s) {
     res.push(parse_flag(f))
@@ -469,12 +488,8 @@ pub fn[A, B] CWarnings::with_warn(
 ) -> B raise {
   let s = CWarnings::get_flags()
   CWarnings::set_flags(s + "," + warn)
-  defer {
-    // [s] was accepted before, so restoring it cannot fail
-    CWarnings::set_flags(s) catch {
-      _ => ()
-    }
-  }
+  // [s] was accepted before, so restoring it cannot fail
+  defer (CWarnings::set_flags(s) catch { _ => () })
   f(x)
 }
 
@@ -519,8 +534,11 @@ fn check_cat_list(cats : Array[WarnCategory]) -> Unit {
 }
 
 ///|
-fn create_category_raw(from : Array[WarnCategory], name : String) -> WarnCategory {
-  let v = { name, parents: from, warning: None }
+fn create_category_raw(
+  from : Array[WarnCategory],
+  name : String,
+) -> WarnCategory {
+  let v = { name, parents: from, warning: None, }
   cw_state.graph[name] = v
   cw_state.revgraph[name] = []
   add_in_categories(v, from)
@@ -566,7 +584,11 @@ fn make_cats_pp(
 }
 
 ///|
-fn make_cat_pp(visited : Map[String, Unit], suffix : Pp, cat : WarnCategory) -> Pp {
+fn make_cat_pp(
+  visited : Map[String, Unit],
+  suffix : Pp,
+  cat : WarnCategory,
+) -> Pp {
   let name = cat.name
   if visited.contains(name) {
     suffix
@@ -632,7 +654,7 @@ fn create_gen(
 /// "default" category.
 pub fn CWarnings::create_warning(
   from? : Array[WarnCategory],
-  default? : WarnStatus = Enabled,
+  default~ : WarnStatus = Enabled,
   name~ : String,
 ) -> Warning {
   create_gen(from, default, name, false).1
@@ -642,7 +664,7 @@ pub fn CWarnings::create_warning(
 /// As [create_warning], but the warning can also be used as a category.
 pub fn CWarnings::create_hybrid(
   from? : Array[WarnCategory],
-  default? : WarnStatus = Enabled,
+  default~ : WarnStatus = Enabled,
   name~ : String,
 ) -> (WarnCategory, Warning) {
   create_gen(from, default, name, true)
@@ -668,7 +690,7 @@ pub fn[A] CWarnings::create_in(
 pub fn[A] CWarnings::create(
   name~ : String,
   category? : WarnCategory,
-  default? : WarnStatus = Enabled,
+  default~ : WarnStatus = Enabled,
   quickfix? : (Loc, A) -> Array[Quickfix],
   pp : (A) -> Pp,
 ) -> WarnMsg[A] {

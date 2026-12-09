@@ -10,10 +10,10 @@ pub enum CArray {}
 ///|
 /// First size comparison, then lexicographic order.
 pub fn[A] CArray::compare(
-  cmp : (A, A) -> Int raise?,
+  cmp : (A, A) -> Int32 raise?,
   v1 : ArrayView[A],
   v2 : ArrayView[A],
-) -> Int raise? {
+) -> Int32 raise? {
   let c = v1.length().compare(v2.length())
   if c != 0 {
     return c
@@ -46,7 +46,7 @@ pub fn[A] CArray::equal(
 }
 
 ///|
-fn check_len(n1 : Int, n2 : Int, name : String) -> Unit {
+fn check_len(n1 : Int32, n2 : Int32, name : String) -> Unit {
   if n1 != n2 {
     abort("Invalid_argument " + name)
   }
@@ -107,8 +107,8 @@ pub fn[A, B, C] CArray::for_all3(
 ///|
 /// [for_all_i(f, i0, v)]: [f(i0 + k, v[k])] holds for all [k].
 pub fn[A] CArray::for_all_i(
-  f : (Int, A) -> Bool raise?,
-  i0 : Int,
+  f : (Int32, A) -> Bool raise?,
+  i0 : Int32,
   v : ArrayView[A],
 ) -> Bool raise? {
   for i in 0..<v.length() {
@@ -120,7 +120,10 @@ pub fn[A] CArray::for_all_i(
 }
 
 ///|
-pub fn[A] CArray::findi(f : (Int, A) -> Bool raise?, v : ArrayView[A]) -> Int? raise? {
+pub fn[A] CArray::findi(
+  f : (Int32, A) -> Bool raise?,
+  v : ArrayView[A],
+) -> Int32? raise? {
   for i in 0..<v.length() {
     if f(i, v[i]) {
       return Some(i)
@@ -148,7 +151,7 @@ pub fn[A, B, C] CArray::find2_map(
 
 ///|
 /// [chop(i, a)] returns [(a1, a2)] with [a = a1 + a2] and [a1.length() = i].
-pub fn[A] CArray::chop(n : Int, v : ArrayView[A]) -> (Array[A], Array[A]) {
+pub fn[A] CArray::chop(n : Int32, v : ArrayView[A]) -> (Array[A], Array[A]) {
   if n < 0 || n > v.length() {
     abort("Failure Array.chop")
   }
@@ -157,7 +160,7 @@ pub fn[A] CArray::chop(n : Int, v : ArrayView[A]) -> (Array[A], Array[A]) {
 
 ///|
 pub fn[A, B] CArray::fold_left_i(
-  f : (Int, A, B) -> A raise?,
+  f : (Int32, A, B) -> A raise?,
   init : A,
   v : ArrayView[B],
 ) -> A raise? {
@@ -170,7 +173,7 @@ pub fn[A, B] CArray::fold_left_i(
 
 ///|
 pub fn[A, B] CArray::fold_right_i(
-  f : (Int, B, A) -> A raise?,
+  f : (Int32, B, A) -> A raise?,
   v : ArrayView[B],
   init : A,
 ) -> A raise? {
@@ -198,7 +201,7 @@ pub fn[A, B, C] CArray::fold_left2(
 
 ///|
 pub fn[A, B, C] CArray::fold_left2_i(
-  f : (Int, A, B, C) -> A raise?,
+  f : (Int32, A, B, C) -> A raise?,
   init : A,
   v1 : ArrayView[B],
   v2 : ArrayView[C],
@@ -229,7 +232,7 @@ pub fn[A, B, C] CArray::fold_right2(
 ///|
 /// Fold starting at index [n].
 pub fn[A, B] CArray::fold_left_from(
-  n : Int,
+  n : Int32,
   f : (A, B) -> A raise?,
   init : A,
   v : ArrayView[B],
@@ -243,7 +246,7 @@ pub fn[A, B] CArray::fold_left_from(
 
 ///|
 pub fn[A, B, C] CArray::map2_i(
-  f : (Int, A, B) -> C raise?,
+  f : (Int32, A, B) -> C raise?,
   v1 : ArrayView[A],
   v2 : ArrayView[B],
 ) -> Array[C] raise? {
@@ -291,7 +294,7 @@ pub fn[A, B, C] CArray::fold_left_map(
 
 ///|
 pub fn[A, B, C] CArray::fold_left_map_i(
-  f : (Int, A, B) -> (A, C) raise?,
+  f : (Int32, A, B) -> (A, C) raise?,
   init : A,
   v : ArrayView[B],
 ) -> (A, Array[C]) raise? {
@@ -385,7 +388,10 @@ pub fn[A] CArray::transpose(a : ArrayView[Array[A]]) -> Array[Array[A]] {
 ///|
 /// [filter_with(b, a)] selects the elements of [a] whose corresponding
 /// element in [b] is [true].
-pub fn[A] CArray::filter_with(filter : ArrayView[Bool], v : ArrayView[A]) -> Array[A] {
+pub fn[A] CArray::filter_with(
+  filter : ArrayView[Bool],
+  v : ArrayView[A],
+) -> Array[A] {
   check_len(filter.length(), v.length(), "Array.filter_with")
   let res = []
   for i in 0..<v.length() {
@@ -399,7 +405,10 @@ pub fn[A] CArray::filter_with(filter : ArrayView[Bool], v : ArrayView[A]) -> Arr
 ///|
 /// [Array.Smart.map]: if no element is changed (physically) by [f], return
 /// the array itself.
-pub fn[A] CArray::smart_map(f : (A) -> A raise?, v : Array[A]) -> Array[A] raise? {
+pub fn[A] CArray::smart_map(
+  f : (A) -> A raise?,
+  v : Array[A],
+) -> Array[A] raise? {
   let len = v.length()
   let mut i = 0
   while i < len {
@@ -427,7 +436,10 @@ pub fn[A] CArray::smart_map(f : (A) -> A raise?, v : Array[A]) -> Array[A] raise
 
 ///|
 /// [Array.Smart.map_i].
-pub fn[A] CArray::smart_map_i(f : (Int, A) -> A raise?, v : Array[A]) -> Array[A] raise? {
+pub fn[A] CArray::smart_map_i(
+  f : (Int32, A) -> A raise?,
+  v : Array[A],
+) -> Array[A] raise? {
   let mut res = v
   for i in 0..<v.length() {
     let x = v[i]

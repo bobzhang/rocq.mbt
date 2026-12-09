@@ -17,7 +17,7 @@ pub(all) struct DeprecationWithQf[Q] {
 
 ///|
 pub fn Deprecation::make(since? : String, note? : String) -> Deprecation {
-  { since, note }
+  { since, note, }
 }
 
 ///|
@@ -25,17 +25,21 @@ pub fn[Q] Deprecation::make_with_qf(
   depr : Deprecation,
   use_instead? : Q,
 ) -> DeprecationWithQf[Q] {
-  { depr, use_instead }
+  { depr, use_instead, }
 }
 
 ///|
-pub fn[Q] DeprecationWithQf::drop_qf(self : DeprecationWithQf[Q]) -> Deprecation {
+pub fn[Q] DeprecationWithQf::drop_qf(
+  self : DeprecationWithQf[Q],
+) -> Deprecation {
   self.depr
 }
 
 ///|
-pub fn[Q] Deprecation::with_empty_qf(depr : Deprecation) -> DeprecationWithQf[Q] {
-  { depr, use_instead: None }
+pub fn[Q] Deprecation::with_empty_qf(
+  depr : Deprecation,
+) -> DeprecationWithQf[Q] {
+  { depr, use_instead: None, }
 }
 
 ///|
@@ -43,7 +47,7 @@ pub fn[Q, R] DeprecationWithQf::map_qf(
   self : DeprecationWithQf[Q],
   f : (Q) -> R,
 ) -> DeprecationWithQf[R] {
-  { depr: self.depr, use_instead: self.use_instead.map(f) }
+  { depr: self.depr, use_instead: self.use_instead.map(f), }
 }
 
 ///|
@@ -92,7 +96,7 @@ pub struct DeprecationWarning[B, Q] {
 
 ///|
 pub fn[B, Q] Deprecation::create_warning_with_qf(
-  default? : WarnStatus = Enabled,
+  default~ : WarnStatus = Enabled,
   object_name~ : String,
   warning_name_if_no_since~ : String,
   pp_qf~ : (Q) -> Pp,
@@ -113,10 +117,11 @@ pub fn[B, Q] Deprecation::create_warning_with_qf(
     str(".") +
     pr_opt(x => x, note)
   }
-  let quickfix = (loc : Loc, arg : (B, DeprecationWithQf[Q])) => match
-    arg.1.use_instead {
-    None => []
-    Some(r) => [Quickfix::make(loc~, pp_qf(r))]
+  let quickfix = (loc : Loc, arg : (B, DeprecationWithQf[Q])) => {
+    match arg.1.use_instead {
+      None => []
+      Some(r) => [Quickfix::make(loc~, pp_qf(r))]
+    }
   }
   let (main_cat, main_w) = CWarnings::create_hybrid(
     default~,
@@ -166,7 +171,7 @@ pub fn[B, Q] DeprecationWarning::emit(
 ///|
 /// A deprecation warning without replacement information.
 pub fn[B] Deprecation::create_warning(
-  default? : WarnStatus = Enabled,
+  default~ : WarnStatus = Enabled,
   object_name~ : String,
   warning_name_if_no_since~ : String,
   pp : (B) -> Pp,

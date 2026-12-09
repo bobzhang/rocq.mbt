@@ -19,9 +19,9 @@ pub type PpTag = String
 #derive(Eq, Debug)
 pub(all) enum BlockType {
   Pp_hbox
-  Pp_vbox(Int)
-  Pp_hvbox(Int)
-  Pp_hovbox(Int)
+  Pp_vbox(Int32)
+  Pp_hvbox(Int32)
+  Pp_hovbox(Int32)
 }
 
 ///|
@@ -30,11 +30,11 @@ pub(all) enum BlockType {
 pub(all) enum Pp {
   Ppcmd_empty
   Ppcmd_string(String)
-  Ppcmd_sized_string(Int, String)
+  Ppcmd_sized_string(Int32, String)
   Ppcmd_glue(@list.List[Pp])
   Ppcmd_box(BlockType, Pp)
   Ppcmd_tag(String, Pp)
-  Ppcmd_print_break(Int, Int)
+  Ppcmd_print_break(Int32, Int32)
   Ppcmd_force_newline
   Ppcmd_comment(@list.List[String])
 }
@@ -53,7 +53,7 @@ pub fn Pp::unrepr(d : Pp) -> Pp {
 
 ///|
 /// Display width of a string: its number of Unicode code points.
-pub fn utf8_length(s : String) -> Int {
+pub fn utf8_length(s : String) -> Int32 {
   let mut n = 0
   for _ in s {
     n += 1
@@ -80,7 +80,7 @@ pub fn app(d1 : Pp, d2 : Pp) -> Pp {
 
 ///|
 /// [a + b] is [app(a, b)] ([a ++ b] in OCaml).
-pub impl Add for Pp with add(self, other) {
+pub impl Add for Pp with fn add(self, other) {
   app(self, other)
 }
 
@@ -98,7 +98,7 @@ pub fn str(s : String) -> Pp {
 
 ///|
 /// A string with an explicit display width.
-pub fn sized_str(n : Int, s : String) -> Pp {
+pub fn sized_str(n : Int32, s : String) -> Pp {
   Ppcmd_sized_string(n, s)
 }
 
@@ -106,7 +106,7 @@ pub fn sized_str(n : Int, s : String) -> Pp {
 /// [brk(nspaces, offset)]: a break hint printing [nspaces] spaces if the
 /// line is not split, and otherwise splitting the line and indenting by
 /// [offset] relative to the enclosing box.
-pub fn brk(nspaces : Int, offset : Int) -> Pp {
+pub fn brk(nspaces : Int32, offset : Int32) -> Pp {
   Ppcmd_print_break(nspaces, offset)
 }
 
@@ -118,7 +118,7 @@ pub fn fnl() -> Pp {
 
 ///|
 /// [ws(n)] is [brk(n, 0)].
-pub fn ws(n : Int) -> Pp {
+pub fn ws(n : Int32) -> Pp {
   Ppcmd_print_break(n, 0)
 }
 
@@ -155,7 +155,7 @@ pub fn align() -> Pp {
 }
 
 ///|
-pub fn int(n : Int) -> Pp {
+pub fn int(n : Int32) -> Pp {
   str(n.to_string())
 }
 
@@ -220,19 +220,19 @@ pub fn h(s : Pp) -> Pp {
 
 ///|
 /// Vertical box with indentation [n].
-pub fn v(n : Int, s : Pp) -> Pp {
+pub fn v(n : Int32, s : Pp) -> Pp {
   Ppcmd_box(Pp_vbox(n), s)
 }
 
 ///|
 /// Horizontal-vertical box with indentation [n].
-pub fn hv(n : Int, s : Pp) -> Pp {
+pub fn hv(n : Int32, s : Pp) -> Pp {
   Ppcmd_box(Pp_hvbox(n), s)
 }
 
 ///|
 /// Horizontal-or-vertical (packing) box with indentation [n].
-pub fn hov(n : Int, s : Pp) -> Pp {
+pub fn hov(n : Int32, s : Pp) -> Pp {
   Ppcmd_box(Pp_hovbox(n), s)
 }
 
@@ -300,8 +300,8 @@ pub fn string_of_ppcmds(c : Pp) -> String {
 /// documents (as Format's [mark_tags]).
 pub fn Pp::to_string_with(
   self : Pp,
-  margin? : Int = 78,
-  max_indent? : Int,
+  margin~ : Int32 = 78,
+  max_indent? : Int32,
   open_tag? : (String) -> String,
   close_tag? : (String) -> String,
 ) -> String {
@@ -314,7 +314,7 @@ pub fn Pp::to_string_with(
 }
 
 ///|
-pub impl Show for Pp with output(self, logger) {
+pub impl Show for Pp with fn output(self, logger) {
   logger.write_string(string_of_ppcmds(self))
 }
 
@@ -437,7 +437,7 @@ pub fn[A] pr_opt_no_spc_default(prdf : () -> Pp, pr : (A) -> Pp, x : A?) -> Pp {
 
 ///|
 /// [pr_nth(n)] prints "1st", "2nd", "3rd", "4th", ...
-pub fn pr_nth(n : Int) -> Pp {
+pub fn pr_nth(n : Int32) -> Pp {
   int(n) + str(@clib.CString::ordinal_suffix(n))
 }
 
@@ -521,7 +521,7 @@ pub fn[A] pr_vertical_list(pr : (A) -> Pp, l : @list.List[A]) -> Pp {
 /// [pr(0, a0) + sep() + ... + sep() + pr(n, an)].
 pub fn[A] prvecti_with_sep(
   sep : () -> Pp,
-  elem : (Int, A) -> Pp,
+  elem : (Int32, A) -> Pp,
   v : ArrayView[A],
 ) -> Pp {
   let res = []
@@ -534,7 +534,7 @@ pub fn[A] prvecti_with_sep(
 
 ///|
 /// [prvecti(pr, [a0, ..., an])] outputs [pr(0, a0) + ... + pr(n, an)].
-pub fn[A] prvecti(elem : (Int, A) -> Pp, v : ArrayView[A]) -> Pp {
+pub fn[A] prvecti(elem : (Int32, A) -> Pp, v : ArrayView[A]) -> Pp {
   prvecti_with_sep(mt, elem, v)
 }
 
@@ -569,7 +569,10 @@ pub fn flatten(pp : Pp) -> Pp {
       let res = []
       for x in l {
         match flatten(x) {
-          Ppcmd_glue(l2) => for y in l2 { res.push(y) }
+          Ppcmd_glue(l2) =>
+            for y in l2 {
+              res.push(y)
+            }
           p => res.push(p)
         }
       }
@@ -593,7 +596,7 @@ pub fn db_string_of_pp(pp : Pp) -> String {
       Pp_hovbox(v) => "Pp_hovbox \{v}"
     }
   }
-  fn go(indent : Int, pp : Pp) -> Unit {
+  fn go(indent : Int32, pp : Pp) -> Unit {
     let ind = " ".repeat(2 * indent)
     b.write_string(ind)
     match pp {

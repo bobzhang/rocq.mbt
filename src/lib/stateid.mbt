@@ -4,17 +4,17 @@
 ///|
 #derive(Eq, Compare, Hash, Debug)
 pub struct Stateid {
-  priv id : Int
+  priv id : Int32
 }
 
 ///|
-pub let stateid_initial : Stateid = { id: 1 }
+pub let stateid_initial : Stateid = { id: 1, }
 
 ///|
-pub let stateid_dummy : Stateid = { id: 0 }
+pub let stateid_dummy : Stateid = { id: 0, }
 
 ///|
-let stateid_cur : Ref[Int] = Ref(1)
+let stateid_cur : Ref[Int32] = Ref(1)
 
 ///|
 pub fn Stateid::initial() -> Stateid {
@@ -30,7 +30,7 @@ pub fn Stateid::dummy() -> Stateid {
 /// A fresh state identifier.
 pub fn Stateid::fresh() -> Stateid {
   stateid_cur.val += 1
-  { id: stateid_cur.val }
+  { id: stateid_cur.val, }
 }
 
 ///|
@@ -44,12 +44,12 @@ pub fn Stateid::print(self : Stateid) -> Pp {
 }
 
 ///|
-pub fn Stateid::of_int(id : Int) -> Stateid {
+pub fn Stateid::of_int(id : Int32) -> Stateid {
   { id, }
 }
 
 ///|
-pub fn Stateid::to_int(self : Stateid) -> Int {
+pub fn Stateid::to_int(self : Stateid) -> Int32 {
   self.id
 }
 

@@ -17,18 +17,24 @@ pub struct UnionFind[A] {
 ///|
 /// Initialise an empty partition.
 pub fn[A] UnionFind::new() -> UnionFind[A] {
-  { map: @sorted_map.SortedMap::empty() }
+  { map: @sorted_map.SortedMap::empty(), }
 }
 
 ///|
-fn[A : Compare] UnionFind::fresh(self : UnionFind[A], x : A) -> (A, Ref[UFNode[A]]) {
+fn[A : Compare] UnionFind::fresh(
+  self : UnionFind[A],
+  x : A,
+) -> (A, Ref[UFNode[A]]) {
   let node = Ref(Canon(@sorted_set.SortedSet::singleton(x)))
   self.map = self.map.insert(x, node)
   (x, node)
 }
 
 ///|
-fn[A : Compare] UnionFind::lookup(self : UnionFind[A], x : A) -> (A, Ref[UFNode[A]])? {
+fn[A : Compare] UnionFind::lookup(
+  self : UnionFind[A],
+  x : A,
+) -> (A, Ref[UFNode[A]])? {
   guard self.map.get(x) is Some(node) else { return None }
   match node.val {
     Canon(_) => Some((x, node))
@@ -61,7 +67,10 @@ pub fn[A : Compare] UnionFind::find(self : UnionFind[A], x : A) -> A? {
 }
 
 ///|
-fn[A : Compare] UnionFind::canonical(self : UnionFind[A], x : A) -> (A, Ref[UFNode[A]]) {
+fn[A : Compare] UnionFind::canonical(
+  self : UnionFind[A],
+  x : A,
+) -> (A, Ref[UFNode[A]]) {
   match self.lookup(x) {
     Some(r) => r
     None => self.fresh(x)
@@ -101,14 +110,19 @@ pub fn[A : Compare] UnionFind::union_set(
 ) -> Unit {
   match s.min_option() {
     None => ()
-    Some(x) => for y in s { self.union(x, y) }
+    Some(x) =>
+      for y in s {
+        self.union(x, y)
+      }
   }
 }
 
 ///|
 /// List the different components of the partition (ordered by
 /// representative).
-pub fn[A] UnionFind::partition(self : UnionFind[A]) -> Array[@sorted_set.SortedSet[A]] {
+pub fn[A] UnionFind::partition(
+  self : UnionFind[A],
+) -> Array[@sorted_set.SortedSet[A]] {
   let res = []
   for _, node in self.map {
     if node.val is Canon(lx) {

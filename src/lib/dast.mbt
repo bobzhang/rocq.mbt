@@ -21,12 +21,12 @@ pub struct DAst[A] {
 
 ///|
 pub fn[A] DAstThunk::value(x : A) -> DAstThunk[A] {
-  { state: Ref(Forced(x)) }
+  { state: Ref(Forced(x)), }
 }
 
 ///|
 pub fn[A] DAstThunk::thunk(f : () -> A) -> DAstThunk[A] {
-  { state: Ref(Delayed(f)) }
+  { state: Ref(Delayed(f)), }
 }
 
 ///|
@@ -53,36 +53,36 @@ pub fn[A] DAst::get_thunk(t : DAstThunk[A]) -> A {
 
 ///|
 pub fn[A] DAst::make(v : A, loc? : Loc) -> DAst[A] {
-  { v: DAstThunk::value(v), loc }
+  { v: DAstThunk::value(v), loc, }
 }
 
 ///|
 pub fn[A] DAst::delay(f : () -> A, loc? : Loc) -> DAst[A] {
-  { v: DAstThunk::thunk(f), loc }
+  { v: DAstThunk::thunk(f), loc, }
 }
 
 ///|
 pub fn[A] DAst::force(self : DAst[A]) -> DAst[A] {
-  { v: DAstThunk::value(self.get()), loc: self.loc }
+  { v: DAstThunk::value(self.get()), loc: self.loc, }
 }
 
 ///|
 pub fn[A, B] DAst::map(self : DAst[A], f : (A) -> B) -> DAst[B] {
   let t = self.v
-  { v: DAstThunk::thunk(() => f(t.get())), loc: self.loc }
+  { v: DAstThunk::thunk(() => f(t.get())), loc: self.loc, }
 }
 
 ///|
 pub fn[A, B] DAst::map_with_loc(self : DAst[A], f : (Loc?, A) -> B) -> DAst[B] {
   let t = self.v
   let loc = self.loc
-  { v: DAstThunk::thunk(() => f(loc, t.get())), loc }
+  { v: DAstThunk::thunk(() => f(loc, t.get())), loc, }
 }
 
 ///|
 pub fn[A, B] DAst::map_from_loc(f : (Loc?, A) -> B, l : (Loc?, A)) -> DAst[B] {
   let (loc, x) = l
-  { v: DAstThunk::thunk(() => f(loc, x)), loc }
+  { v: DAstThunk::thunk(() => f(loc, x)), loc, }
 }
 
 ///|

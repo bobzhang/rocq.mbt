@@ -131,7 +131,7 @@ pub fn[A] Util::matrix_transpose(mat : Array[Array[A]]) -> Array[Array[A]] {
 
 ///|
 /// [iterate(f, n, x)] is [f(f(...f(x)))] ([n] times).
-pub fn[A] Util::iterate(f : (A) -> A, n : Int, x : A) -> A {
+pub fn[A] Util::iterate(f : (A) -> A, n : Int32, x : A) -> A {
   let mut x = x
   for _ in 0..<n {
     x = f(x)
@@ -141,7 +141,7 @@ pub fn[A] Util::iterate(f : (A) -> A, n : Int, x : A) -> A {
 
 ///|
 /// [repeat(n, f, x)] calls [f(x)] [n] times.
-pub fn[A] Util::repeat(n : Int, f : (A) -> Unit, x : A) -> Unit {
+pub fn[A] Util::repeat(n : Int32, f : (A) -> Unit, x : A) -> Unit {
   for _ in 0..<n {
     f(x)
   }
@@ -157,7 +157,7 @@ pub fn[A] Util::app_opt(f : ((A) -> A)?, x : A) -> A {
 
 ///|
 /// Lexicographic combination of comparison results ([Util.Compare]).
-pub fn Util::compare_chain(cmps : ArrayView[() -> Int]) -> Int {
+pub fn Util::compare_chain(cmps : ArrayView[() -> Int32]) -> Int32 {
   for c in cmps {
     let r = c()
     if r != 0 {

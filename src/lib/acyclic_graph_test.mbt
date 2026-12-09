@@ -1,8 +1,8 @@
 ///|
 fn ag_points(names : Array[String]) -> @lib.AcyclicGraph[String] raise {
-  let mut g : @lib.AcyclicGraph[String] = @lib.AcyclicGraph::empty(
-    anomaly_err=p => @lib.str("Undeclared " + p),
-  )
+  let mut g : @lib.AcyclicGraph[String] = @lib.AcyclicGraph::empty(anomaly_err=p => {
+    @lib.str("Undeclared " + p)
+  })
   for n in names {
     g = g.add(n)
   }
@@ -44,14 +44,20 @@ test "acyclic graph: leq chain and cycles" {
   inspect(g2.check_eq("a", "c"), content="true")
   inspect(g2.check_eq("b", "c"), content="true")
   inspect(g2.check_eq("a", "d"), content="false")
-  inspect(ag_constraints(g2), content=(
-    #| | a=b=c
-  ))
+  inspect(
+    ag_constraints(g2),
+    content=(
+      #| | a=b=c
+    ),
+  )
   // the original graph is unchanged (persistence)
   inspect(g.check_eq("a", "c"), content="false")
-  inspect(ag_constraints(g), content=(
-    #|a <= b, b <= c | 
-  ))
+  inspect(
+    ag_constraints(g),
+    content=(
+      #|a <= b, b <= c | 
+    ),
+  )
 }
 
 ///|
@@ -66,13 +72,19 @@ test "acyclic graph: strict constraints" {
   inspect(g.enforce_eq("b", "c") is Some(_), content="true")
   inspect(g.enforce_lt("b", "b") is None, content="true")
   let (u0, path) = g.get_explanation(("c", Le, "a"))
-  @debug.debug_inspect((u0, path), content=(
-    #|("a", [(Lt, "b"), (Le, "c")])
-  ))
+  @debug.debug_inspect(
+    (u0, path),
+    content=(
+      #|("a", [(Lt, "b"), (Le, "c")])
+    ),
+  )
   let (u0, path) = g.get_explanation(("c", Lt, "a"))
-  @debug.debug_inspect((u0, path), content=(
-    #|("a", [(Lt, "b"), (Le, "c")])
-  ))
+  @debug.debug_inspect(
+    (u0, path),
+    content=(
+      #|("a", [(Lt, "b"), (Le, "c")])
+    ),
+  )
 }
 
 ///|
@@ -91,17 +103,23 @@ test "acyclic graph: root" {
   let g2 = g.add("c")
   let g2 = g2.enforce_leq("c", "Set").unwrap()
   inspect(g2.check_eq("c", "Set"), content="true")
-  inspect(ag_constraints(g2), content=(
-    #|a <= b, Set < a, Set <= b | c=Set
-  ))
-  @debug.debug_inspect(g2.repr().to_array(), content=(
-    #|[
-    #|  ("a", Node(<SortedMap: { "b": false }>)),
-    #|  ("b", Node(<SortedMap: {}>)),
-    #|  ("c", Alias("Set")),
-    #|  ("Set", Node(<SortedMap: { "a": true, "b": false }>)),
-    #|]
-  ))
+  inspect(
+    ag_constraints(g2),
+    content=(
+      #|a <= b, Set < a, Set <= b | c=Set
+    ),
+  )
+  @debug.debug_inspect(
+    g2.repr().to_array(),
+    content=(
+      #|[
+      #|  ("a", Node(<SortedMap: { "b": false }>)),
+      #|  ("b", Node(<SortedMap: {}>)),
+      #|  ("c", Alias("Set")),
+      #|  ("Set", Node(<SortedMap: { "a": true, "b": false }>)),
+      #|]
+    ),
+  )
 }
 
 ///|
@@ -120,7 +138,9 @@ test "acyclic graph: errors" {
   }
   inspect(r, content="Undeclared zz")
   @debug.debug_inspect(
-    g.check_declared(@sorted_set.SortedSet(["a", "x", "y"])).map(s => s.to_array()),
+    g
+    .check_declared(@sorted_set.SortedSet(["a", "x", "y"]))
+    .map(s => s.to_array()),
     content=(
       #|Some(["x", "y"])
     ),
@@ -129,7 +149,10 @@ test "acyclic graph: errors" {
 
 ///|
 /// Naive model: closure matrix, 0 = no path, 1 = weak path, 2 = strict path.
-fn naive_closure(n : Int, edges : Array[(Int, Int, Bool)]) -> Array[Array[Int]] {
+fn naive_closure(
+  n : Int32,
+  edges : Array[(Int32, Int32, Bool)],
+) -> Array[Array[Int32]] {
   let d = Array::makei(n, i => Array::makei(n, j => if i == j { 1 } else { 0 }))
   for e in edges {
     let (u, v, s) = e
@@ -166,7 +189,7 @@ test "acyclic graph: random consistency against naive closure" {
   let mut rejected = 0
   for round in 0..<60 {
     let mut g = ag_points(names)
-    let edges : Array[(Int, Int, Bool)] = []
+    let edges : Array[(Int32, Int32, Bool)] = []
     for _ in 0..<25 {
       let u = next() % n
       let v = next() % n
@@ -183,7 +206,9 @@ test "acyclic graph: random consistency against naive closure" {
         _ => g.enforce_eq(names[u], names[v])
       }
       if consistent != (res is Some(_)) {
-        fail("round \{round}: enforce kind \{kind} \{u} \{v}: expected \{consistent}")
+        fail(
+          "round \{round}: enforce kind \{kind} \{u} \{v}: expected \{consistent}",
+        )
       }
       match res {
         Some(g2) => {

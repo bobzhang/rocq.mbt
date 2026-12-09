@@ -106,7 +106,7 @@ pub fn CString::html_escape(msg : String) -> String {
 
 ///|
 /// [is_sub(p, s, off)] tests whether [s] contains [p] at offset [off].
-pub fn CString::is_sub(p : String, s : String, off : Int) -> Bool {
+pub fn CString::is_sub(p : String, s : String, off : Int32) -> Bool {
   let lp = p.length()
   let ls = s.length()
   if off < 0 || ls < off + lp {
@@ -135,7 +135,11 @@ pub fn CString::is_suffix(p : String, s : String) -> Bool {
 ///|
 /// As [index_from], but takes a string as pattern argument. Returns [None]
 /// when not found (OCaml raises [Not_found]).
-pub fn CString::string_index_from(where_ : String, i : Int, what : String) -> Int? {
+pub fn CString::string_index_from(
+  where_ : String,
+  i : Int32,
+  what : String,
+) -> Int32? {
   if what == "" {
     return Some(i)
   }
@@ -159,7 +163,7 @@ pub fn CString::string_contains(where_~ : String, what~ : String) -> Bool {
 
 ///|
 /// [plural(n, s)] adds an optional 's' to [s] when [n != 1].
-pub fn CString::plural(n : Int, s : String) -> String {
+pub fn CString::plural(n : Int32, s : String) -> String {
   if n != 1 {
     s + "s"
   } else {
@@ -175,7 +179,7 @@ pub fn[A] CString::lplural(l : ArrayView[A], s : String) -> String {
 
 ///|
 /// Returns "is" when [n == 1] and "are" otherwise.
-pub fn CString::conjugate_verb_to_be(n : Int) -> String {
+pub fn CString::conjugate_verb_to_be(n : Int32) -> String {
   if n != 1 {
     "are"
   } else {
@@ -185,7 +189,7 @@ pub fn CString::conjugate_verb_to_be(n : Int) -> String {
 
 ///|
 /// Ordinal suffix ("st", "nd", "rd", "th") of a number.
-pub fn CString::ordinal_suffix(n : Int) -> String {
+pub fn CString::ordinal_suffix(n : Int32) -> String {
   if n / 10 % 10 == 1 {
     "th"
   } else {
@@ -200,12 +204,12 @@ pub fn CString::ordinal_suffix(n : Int) -> String {
 
 ///|
 /// Generate the ordinal number in English.
-pub fn CString::ordinal(n : Int) -> String {
+pub fn CString::ordinal(n : Int32) -> String {
   n.to_string() + CString::ordinal_suffix(n)
 }
 
 ///|
-fn uchars(s : String) -> Array[Int] {
+fn uchars(s : String) -> Array[Int32] {
   let res = []
   for c in s {
     res.push(c.to_int())
@@ -214,7 +218,7 @@ fn uchars(s : String) -> Array[Int] {
 }
 
 ///|
-fn min3(a : Int, b : Int, c : Int) -> Int {
+fn min3(a : Int32, b : Int32, c : Int32) -> Int32 {
   let m = if a < b { a } else { b }
   if m < c {
     m
@@ -224,7 +228,7 @@ fn min3(a : Int, b : Int, c : Int) -> Int {
 }
 
 ///|
-fn imin(a : Int, b : Int) -> Int {
+fn imin(a : Int32, b : Int32) -> Int32 {
   if a < b {
     a
   } else {
@@ -233,7 +237,7 @@ fn imin(a : Int, b : Int) -> Int {
 }
 
 ///|
-fn imax(a : Int, b : Int) -> Int {
+fn imax(a : Int32, b : Int32) -> Int32 {
   if a > b {
     a
   } else {
@@ -249,8 +253,8 @@ fn imax(a : Int, b : Int) -> Int {
 pub fn CString::edit_distance(
   s0 : String,
   s1 : String,
-  limit? : Int = 2147483647,
-) -> Int {
+  limit~ : Int32 = 2147483647,
+) -> Int32 {
   if limit <= 1 {
     return if s0 == s1 { 0 } else { limit }
   }
@@ -320,8 +324,8 @@ pub fn CString::edit_distance(
 pub fn CString::edit_distance_substring(
   pattern~ : String,
   s1 : String,
-  limit? : Int = 2147483647,
-) -> Int {
+  limit~ : Int32 = 2147483647,
+) -> Int32 {
   let s0 = uchars(pattern)
   let s1 = uchars(s1)
   let len0 = s0.length()
@@ -344,7 +348,7 @@ pub fn CString::edit_distance_substring(
     }
     let mut row_min = 2147483647
     row[0] = i
-    for j in 1..=len1 {
+    for j in 1..<=len1 {
       let cost = if s0[i - 1] == s1[j - 1] { 0 } else { 1 }
       let mut min = min3(
         row_minus1[j - 1] + cost,

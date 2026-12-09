@@ -6,7 +6,7 @@
 pub(all) enum SList[A] {
   Nil
   Cons(A, SList[A])
-  Default(Int, SList[A])
+  Default(Int32, SList[A])
 }
 
 ///|
@@ -20,7 +20,7 @@ pub fn[A] SList::cons(x : A, l : SList[A]) -> SList[A] {
 }
 
 ///|
-pub fn[A] SList::defaultn(n : Int, l : SList[A]) -> SList[A] {
+pub fn[A] SList::defaultn(n : Int32, l : SList[A]) -> SList[A] {
   if n == 0 {
     l
   } else {
@@ -96,7 +96,7 @@ pub fn[A] SList::of_full_array(a : Array[A]) -> SList[A] {
 }
 
 ///|
-pub fn[A] SList::length(self : SList[A]) -> Int {
+pub fn[A] SList::length(self : SList[A]) -> Int32 {
   match self {
     Nil => 0
     Cons(_, l) => 1 + l.length()
@@ -127,7 +127,10 @@ pub fn[A] SList::equal(
 
 ///|
 /// SList.Skip.iter
-pub fn[A] SList::skip_iter(self : SList[A], f : (A) -> Unit raise?) -> Unit raise? {
+pub fn[A] SList::skip_iter(
+  self : SList[A],
+  f : (A) -> Unit raise?,
+) -> Unit raise? {
   match self {
     Nil => ()
     Cons(x, l) => {
@@ -140,7 +143,10 @@ pub fn[A] SList::skip_iter(self : SList[A], f : (A) -> Unit raise?) -> Unit rais
 
 ///|
 /// SList.Skip.map
-pub fn[A, B] SList::skip_map(self : SList[A], f : (A) -> B raise?) -> SList[B] raise? {
+pub fn[A, B] SList::skip_map(
+  self : SList[A],
+  f : (A) -> B raise?,
+) -> SList[B] raise? {
   match self {
     Nil => Nil
     Cons(x, l) => Cons(f(x), l.skip_map(f))
@@ -163,7 +169,10 @@ pub fn[A, B] SList::skip_fold(
 }
 
 ///|
-pub fn[A] SList::skip_for_all(self : SList[A], f : (A) -> Bool raise?) -> Bool raise? {
+pub fn[A] SList::skip_for_all(
+  self : SList[A],
+  f : (A) -> Bool raise?,
+) -> Bool raise? {
   match self {
     Nil => true
     Cons(x, l) => f(x) && l.skip_for_all(f)
@@ -172,7 +181,10 @@ pub fn[A] SList::skip_for_all(self : SList[A], f : (A) -> Bool raise?) -> Bool r
 }
 
 ///|
-pub fn[A] SList::skip_exists(self : SList[A], f : (A) -> Bool raise?) -> Bool raise? {
+pub fn[A] SList::skip_exists(
+  self : SList[A],
+  f : (A) -> Bool raise?,
+) -> Bool raise? {
   match self {
     Nil => false
     Cons(x, l) => f(x) || l.skip_exists(f)
@@ -182,7 +194,10 @@ pub fn[A] SList::skip_exists(self : SList[A], f : (A) -> Bool raise?) -> Bool ra
 
 ///|
 /// SList.Smart.map: preserves sharing when [f] returns physically equal values.
-pub fn[A] SList::smart_map(self : SList[A], f : (A) -> A raise?) -> SList[A] raise? {
+pub fn[A] SList::smart_map(
+  self : SList[A],
+  f : (A) -> A raise?,
+) -> SList[A] raise? {
   match self {
     Nil => self
     Cons(x, r) => {

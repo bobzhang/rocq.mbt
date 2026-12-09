@@ -71,15 +71,24 @@ test "unicode ident_refutation" {
 
 ///|
 test "unicode misc" {
-  inspect(@clib.Unicode::lowercase_first_char("Éa"), content=(
-    #|é
-  ))
-  inspect(@clib.Unicode::lowercase_first_char("Abc"), content=(
-    #|a
-  ))
-  inspect(@clib.Unicode::lowercase_first_char("Σx"), content=(
-    #|σ
-  ))
+  inspect(
+    @clib.Unicode::lowercase_first_char("Éa"),
+    content=(
+      #|é
+    ),
+  )
+  inspect(
+    @clib.Unicode::lowercase_first_char("Abc"),
+    content=(
+      #|a
+    ),
+  )
+  inspect(
+    @clib.Unicode::lowercase_first_char("Σx"),
+    content=(
+      #|σ
+    ),
+  )
   @debug.debug_inspect(
     [
       @clib.Unicode::split_at_first_letter("__x1"),
@@ -92,20 +101,32 @@ test "unicode misc" {
   )
   inspect(@clib.Unicode::is_basic_ascii("abc"), content="true")
   inspect(@clib.Unicode::is_basic_ascii("abé"), content="false")
-  inspect(@clib.Unicode::ascii_of_ident("aé_UUb𝔸"), content=(
-    #|a_UU00e9__UUUb_UU1d538_
-  ))
+  inspect(
+    @clib.Unicode::ascii_of_ident("aé_UUb𝔸"),
+    content=(
+      #|a_UU00e9__UUUb_UU1d538_
+    ),
+  )
   inspect(@clib.Unicode::utf8_length("∀x𝔸"), content="3")
-  inspect(@clib.Unicode::utf8_sub("a∀x𝔸b", 1, 3), content=(
-    #|∀x𝔸
-  ))
-  @debug.debug_inspect(@clib.Unicode::utf8_of_unicode_bytes(0x2200), content=(
-    #|<Bytes: [0xe2, 0x88, 0x80]>
-  ))
+  inspect(
+    @clib.Unicode::utf8_sub("a∀x𝔸b", 1, 3),
+    content=(
+      #|∀x𝔸
+    ),
+  )
+  @debug.debug_inspect(
+    @clib.Unicode::utf8_of_unicode_bytes(0x2200),
+    content=(
+      #|<Bytes: [0xe2, 0x88, 0x80]>
+    ),
+  )
   let b = @clib.Unicode::utf8_of_unicode_bytes(0x1D538)
-  @debug.debug_inspect(@clib.Unicode::next_utf8(b, 0), content=(
-    #|(4, 120120)
-  ))
+  @debug.debug_inspect(
+    @clib.Unicode::next_utf8(b, 0),
+    content=(
+      #|(4, 120120)
+    ),
+  )
   inspect(@clib.Unicode::is_utf8_bytes(b), content="true")
   inspect(@clib.Unicode::is_utf8_bytes(b"\xff\x41"), content="false")
   inspect(@clib.Unicode::utf8_length_bytes(b"a\xe2\x88\x80b"), content="3")

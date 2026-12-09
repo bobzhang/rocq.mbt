@@ -32,7 +32,7 @@ pub(all) enum FeedbackContent {
   Complete
   // STM optional data
   ProcessingIn(String)
-  InProgress(Int)
+  InProgress(Int32)
   WorkerStatus(String, String)
   // Generally useful metadata
   AddedAxiom
@@ -50,24 +50,24 @@ pub(all) enum FeedbackContent {
 #derive(Debug)
 pub(all) struct Feedback {
   /// The document being concerned
-  doc_id : Int
+  doc_id : Int32
   /// The document part concerned
   span_id : Stateid
   /// Extra routing info
-  route : Int
+  route : Int32
   /// The payload
   contents : FeedbackContent
 }
 
 ///|
-let feeders : Map[Int, (Feedback) -> Unit] = Map([])
+let feeders : Map[Int32, (Feedback) -> Unit] = Map([])
 
 ///|
-let feeder_id : Ref[Int] = Ref(0)
+let feeder_id : Ref[Int32] = Ref(0)
 
 ///|
 /// Register a feeder, returning its identifier.
-pub fn Feedback::add_feeder(f : (Feedback) -> Unit) -> Int {
+pub fn Feedback::add_feeder(f : (Feedback) -> Unit) -> Int32 {
   feeder_id.val += 1
   feeders[feeder_id.val] = f
   feeder_id.val
@@ -75,27 +75,27 @@ pub fn Feedback::add_feeder(f : (Feedback) -> Unit) -> Int {
 
 ///|
 /// Unregister a feeder.
-pub fn Feedback::del_feeder(fid : Int) -> Unit {
+pub fn Feedback::del_feeder(fid : Int32) -> Unit {
   feeders.remove(fid)
 }
 
 ///|
-pub let default_route : Int = 0
+pub let default_route : Int32 = 0
 
 ///|
 let feedback_span_id : Ref[Stateid] = Ref(stateid_dummy)
 
 ///|
-let feedback_doc_id : Ref[Int] = Ref(0)
+let feedback_doc_id : Ref[Int32] = Ref(0)
 
 ///|
-let feedback_route : Ref[Int] = Ref(0)
+let feedback_route : Ref[Int32] = Ref(0)
 
 ///|
 pub fn Feedback::set_id_for_feedback(
-  doc_id : Int,
+  doc_id : Int32,
   span_id : Stateid,
-  route? : Int = 0,
+  route~ : Int32 = 0,
 ) -> Unit {
   feedback_doc_id.val = doc_id
   feedback_span_id.val = span_id
@@ -112,9 +112,9 @@ pub let warn_no_listeners : Ref[Bool] = Ref(true)
 /// ones set by [set_id_for_feedback].
 pub fn Feedback::feedback(
   what : FeedbackContent,
-  did? : Int,
+  did? : Int32,
   id? : Stateid,
-  route? : Int,
+  route? : Int32,
 ) -> Unit {
   let m = {
     contents: what,
@@ -165,7 +165,7 @@ pub fn Feedback::msg_notice(x : Pp, loc? : Loc) -> Unit {
 pub fn Feedback::msg_warning(
   x : Pp,
   loc? : Loc,
-  quickfix? : Array[Quickfix] = [],
+  quickfix~ : Array[Quickfix] = [],
 ) -> Unit {
   feedback_logger(Warning, x, loc~, quickfix~)
 }
@@ -196,8 +196,11 @@ pub fn Feedback::format_message(
 pub fn Feedback::console_feedback_listener(
   print : (String) -> Unit,
 ) -> (Feedback) -> Unit {
-  fb => match fb.contents {
-    Message(lvl, loc, _, msg) => print(Feedback::format_message(lvl, loc, msg))
-    _ => ()
+  fb => {
+    match fb.contents {
+      Message(lvl, loc, _, msg) =>
+        print(Feedback::format_message(lvl, loc, msg))
+      _ => ()
+    }
   }
 }

@@ -1993,7 +1993,10 @@ fn[K, T, P, S] Grammar::parse_parsable0(
     Ok(v) => v
     Err(_) => {
       let loc = get_parsing_loc()
-      raise @lib.Loc::add_loc(ParseError("illegal begin of " + entry.ename), loc)
+      raise @lib.Loc::add_loc(
+        ParseError("illegal begin of " + entry.ename),
+        loc,
+      )
     }
   }
 }

@@ -7,20 +7,20 @@
 ///|
 /// A registry of dynamic tags ([Dyn.Make ()] in OCaml).
 pub struct DynRegistry {
-  priv names : Map[String, Int]
-  priv by_id : Map[Int, String]
-  priv mut next : Int
+  priv names : Map[String, Int32]
+  priv by_id : Map[Int32, String]
+  priv mut next : Int32
 }
 
 ///|
 pub fn DynRegistry::new() -> DynRegistry {
-  { names: Map([]), by_id: Map([]), next: 0 }
+  { names: Map([]), by_id: Map([]), next: 0, }
 }
 
 ///|
 /// Type of dynamic tags for values of type [A].
 pub struct DynTag[A] {
-  priv id : Int
+  priv id : Int32
   priv name : String
   priv slot : Ref[A?]
 }
@@ -28,7 +28,7 @@ pub struct DynTag[A] {
 ///|
 /// Type of dynamic values.
 pub struct Dyn {
-  priv tag : Int
+  priv tag : Int32
   priv store : () -> Unit
 }
 
@@ -51,7 +51,7 @@ pub fn[A] DynRegistry::create(
   self.next = id + 1
   self.names[name] = id
   self.by_id[id] = name
-  { id, name, slot: Ref(None) }
+  { id, name, slot: Ref(None), }
 }
 
 ///|
@@ -62,7 +62,7 @@ pub fn[A] DynTag::repr(self : DynTag[A]) -> String {
 
 ///|
 /// Unique integer of a tag.
-pub fn[A] DynTag::id(self : DynTag[A]) -> Int {
+pub fn[A] DynTag::id(self : DynTag[A]) -> Int32 {
   self.id
 }
 
@@ -73,13 +73,13 @@ pub fn[A, B] DynTag::same(self : DynTag[A], other : DynTag[B]) -> Bool {
 }
 
 ///|
-pub fn[A, B] DynTag::compare_tag(self : DynTag[A], other : DynTag[B]) -> Int {
+pub fn[A, B] DynTag::compare_tag(self : DynTag[A], other : DynTag[B]) -> Int32 {
   self.id.compare(other.id)
 }
 
 ///|
 /// List of (tag, name) pairs for every registered tag.
-pub fn DynRegistry::dump(self : DynRegistry) -> Array[(Int, String)] {
+pub fn DynRegistry::dump(self : DynRegistry) -> Array[(Int32, String)] {
   let res = []
   for id, name in self.by_id {
     res.push((id, name))
@@ -90,7 +90,7 @@ pub fn DynRegistry::dump(self : DynRegistry) -> Array[(Int, String)] {
 
 ///|
 /// Integer of the tag registered with the given name, if any.
-pub fn DynRegistry::name(self : DynRegistry, n : String) -> Int? {
+pub fn DynRegistry::name(self : DynRegistry, n : String) -> Int32? {
   self.names.get(n)
 }
 
@@ -98,7 +98,7 @@ pub fn DynRegistry::name(self : DynRegistry, n : String) -> Int? {
 /// Inject a value.
 pub fn[A] Dyn::inj(x : A, tag : DynTag[A]) -> Dyn {
   let slot = tag.slot
-  { tag: tag.id, store: () => slot.val = Some(x) }
+  { tag: tag.id, store: () => slot.val = Some(x), }
 }
 
 ///|
@@ -115,7 +115,7 @@ pub fn[A] Dyn::prj(self : Dyn, tag : DynTag[A]) -> A? {
 
 ///|
 /// Integer of the tag of a dynamic value.
-pub fn Dyn::tag_id(self : Dyn) -> Int {
+pub fn Dyn::tag_id(self : Dyn) -> Int32 {
   self.tag
 }
 
@@ -128,9 +128,11 @@ pub fn[A] DynRegistry::make_dyn_tag(
 ) -> ((A) -> Dyn, (Dyn) -> A, DynTag[A]) raise DynAlreadyRegistered {
   let tag : DynTag[A] = self.create(name)
   let inj = (x : A) => Dyn::inj(x, tag)
-  let prj = (d : Dyn) => match d.prj(tag) {
-    Some(x) => x
-    None => abort("Dyn.Easy.make_dyn: wrong tag")
+  let prj = (d : Dyn) => {
+    match d.prj(tag) {
+      Some(x) => x
+      None => abort("Dyn.Easy.make_dyn: wrong tag")
+    }
   }
   (inj, prj, tag)
 }

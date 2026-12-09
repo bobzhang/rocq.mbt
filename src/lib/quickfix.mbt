@@ -10,7 +10,7 @@ pub(all) struct Quickfix {
 
 ///|
 pub fn Quickfix::make(loc~ : Loc, txt : Pp) -> Quickfix {
-  { loc, pp: txt }
+  { loc, pp: txt, }
 }
 
 ///|

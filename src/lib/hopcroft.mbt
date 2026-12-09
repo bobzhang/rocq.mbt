@@ -8,30 +8,34 @@
 /// (result of a failed split) is a negative integer.
 pub struct Partition {
   /// number of partitions minus one
-  priv mut partitions : Int
+  priv mut partitions : Int32
   /// index of the first element of a partition
-  priv mut first : Array[Int]
+  priv mut first : Array[Int32]
   /// successor index of the last element of a partition
-  priv mut last : Array[Int]
+  priv mut last : Array[Int32]
   /// index of the last marked element of a partition
-  priv mut marked : Array[Int]
+  priv mut marked : Array[Int32]
   /// associate a partition to an element
-  priv index : Array[Int]
+  priv index : Array[Int32]
   /// contain elements in a contiguous way w.r.t. partitions
-  priv elements : Array[Int]
+  priv elements : Array[Int32]
   /// keep the location of an element in [elements]
-  priv location : Array[Int]
+  priv location : Array[Int32]
 }
 
 ///|
-fn partition_initial_size(n : Int) -> Int {
-  if n / 100 > 7 { n / 100 } else { 7 }
+fn partition_initial_size(n : Int32) -> Int32 {
+  if n / 100 > 7 {
+    n / 100
+  } else {
+    7
+  }
 }
 
 ///|
 /// Create a partition structure of the given size, with a single partition
 /// containing every element.
-pub fn Partition::new(n : Int) -> Partition {
+pub fn Partition::new(n : Int32) -> Partition {
   let sz = partition_initial_size(n)
   {
     partitions: 0,
@@ -46,25 +50,29 @@ pub fn Partition::new(n : Int) -> Partition {
 
 ///|
 /// Number of partitions.
-pub fn Partition::length(self : Partition) -> Int {
+pub fn Partition::length(self : Partition) -> Int32 {
   self.partitions + 1
 }
 
 ///|
 /// Number of elements of partition [s].
-pub fn Partition::size(self : Partition, s : Int) -> Int {
+pub fn Partition::size(self : Partition, s : Int32) -> Int32 {
   self.last[s] - self.first[s]
 }
 
 ///|
 /// [t.partition(i)] returns the index of the partition which contains [i].
-pub fn Partition::partition(self : Partition, i : Int) -> Int {
+pub fn Partition::partition(self : Partition, i : Int32) -> Int32 {
   self.index[i]
 }
 
 ///|
 /// Iterate on the elements of a partition. Don't [mark] and [split] in the loop!
-pub fn Partition::iter(self : Partition, s : Int, f : (Int) -> Unit) -> Unit {
+pub fn Partition::iter(
+  self : Partition,
+  s : Int32,
+  f : (Int32) -> Unit,
+) -> Unit {
   for i in self.first[s]..<self.last[s] {
     f(self.elements[i])
   }
@@ -74,8 +82,8 @@ pub fn Partition::iter(self : Partition, s : Int, f : (Int) -> Unit) -> Unit {
 /// Fold left to right on the elements of a partition.
 pub fn[A] Partition::fold(
   self : Partition,
-  s : Int,
-  f : (Int, A) -> A,
+  s : Int32,
+  f : (Int32, A) -> A,
   init : A,
 ) -> A {
   let mut acc = init
@@ -87,8 +95,8 @@ pub fn[A] Partition::fold(
 
 ///|
 /// Iterate on all partitions (indices 0 to length - 1).
-pub fn Partition::iter_all(self : Partition, f : (Int) -> Unit) -> Unit {
-  for i in 0..=self.partitions {
+pub fn Partition::iter_all(self : Partition, f : (Int32) -> Unit) -> Unit {
+  for i in 0..<=self.partitions {
     f(i)
   }
 }
@@ -96,7 +104,11 @@ pub fn Partition::iter_all(self : Partition, f : (Int) -> Unit) -> Unit {
 ///|
 /// Fold left to right on partitions. NB: as in the OCaml original, this
 /// visits indices [0, partitions) (i.e. all but the last created partition).
-pub fn[A] Partition::fold_all(self : Partition, f : (Int, A) -> A, init : A) -> A {
+pub fn[A] Partition::fold_all(
+  self : Partition,
+  f : (Int32, A) -> A,
+  init : A,
+) -> A {
   let mut acc = init
   for i in 0..<self.partitions {
     acc = f(i, acc)
@@ -126,7 +138,7 @@ fn Partition::resize(self : Partition) -> Unit {
 ///|
 /// Perform splitting of [s] and return the (new) set of marked elements, or
 /// an invalid set if there was nothing to split.
-pub fn Partition::split(self : Partition, s : Int) -> Int {
+pub fn Partition::split(self : Partition, s : Int32) -> Int32 {
   if self.marked[s] == self.last[s] {
     self.marked[s] = self.first[s]
   }
@@ -149,7 +161,7 @@ pub fn Partition::split(self : Partition, s : Int) -> Int {
 
 ///|
 /// Mark an element for splitting.
-pub fn Partition::mark(self : Partition, i : Int) -> Unit {
+pub fn Partition::mark(self : Partition, i : Int32) -> Unit {
   let set = self.index[i]
   let loc = self.location[i]
   let mark = self.marked[set]
@@ -164,20 +176,20 @@ pub fn Partition::mark(self : Partition, i : Int) -> Unit {
 
 ///|
 /// Returns [true] if some element of the set is marked.
-pub fn Partition::is_marked(self : Partition, s : Int) -> Bool {
+pub fn Partition::is_marked(self : Partition, s : Int32) -> Bool {
   self.marked[s] != self.first[s]
 }
 
 ///|
 /// Test whether a splitting succeeded.
-pub fn Partition::is_valid(s : Int) -> Bool {
+pub fn Partition::is_valid(s : Int32) -> Bool {
   0 <= s
 }
 
 ///|
 /// Associate a unique number to each partition, between 0 and length - 1
 /// for valid partitions.
-pub fn Partition::represent(s : Int) -> Int {
+pub fn Partition::represent(s : Int32) -> Int32 {
   s
 }
 
@@ -185,9 +197,9 @@ pub fn Partition::represent(s : Int) -> Int {
 /// A labelled transition of an automaton whose states are integers.
 #derive(Eq, Debug)
 pub(all) struct Transition[L] {
-  src : Int
+  src : Int32
   lbl : L
-  dst : Int
+  dst : Int32
 }
 
 ///|
@@ -195,11 +207,11 @@ pub(all) struct Transition[L] {
 #derive(Debug)
 pub(all) struct Automaton[L] {
   /// The number of states of the automaton.
-  states : Int
+  states : Int32
   /// A set of state partitions initially known to be observationally
   /// distinct. For instance, if the automaton has [l] as accepting states,
   /// one can set [partitions = [l]].
-  partitions : Array[Array[Int]]
+  partitions : Array[Array[Int32]]
   /// The transitions of the automaton, without duplicates.
   transitions : Array[Transition[L]]
 }
@@ -208,14 +220,14 @@ pub(all) struct Automaton[L] {
 priv struct HopcroftEnv {
   state_partition : Partition
   splitter_partition : Partition
-  transition_source : Array[Int]
+  transition_source : Array[Int32]
 }
 
 ///|
 /// For each state, the list of indices of transitions ending in it (most
 /// recent index first, as in the OCaml original).
-fn[L] hopcroft_reverse(a : Automaton[L]) -> Array[@list.List[Int]] {
-  let ans : Array[@list.List[Int]] = Array::make(a.states, @list.List([]))
+fn[L] hopcroft_reverse(a : Automaton[L]) -> Array[@list.List[Int32]] {
+  let ans : Array[@list.List[Int32]] = Array::make(a.states, @list.List([]))
   for i, trans in a.transitions {
     ans[trans.dst] = ans[trans.dst].prepend(i)
   }
@@ -223,7 +235,9 @@ fn[L] hopcroft_reverse(a : Automaton[L]) -> Array[@list.List[Int]] {
 }
 
 ///|
-fn[L : Compare] hopcroft_init(a : Automaton[L]) -> (HopcroftEnv, @list.List[Int]) {
+fn[L : Compare] hopcroft_init(
+  a : Automaton[L],
+) -> (HopcroftEnv, @list.List[Int32]) {
   let transitions = a.transitions
   let len = transitions.length()
   let env = {
@@ -235,7 +249,7 @@ fn[L : Compare] hopcroft_init(a : Automaton[L]) -> (HopcroftEnv, @list.List[Int]
     env.transition_source[i] = trans.src
   }
   // Split splitters according to their label
-  let mut lblmap : @sorted_map.SortedMap[L, @list.List[Int]] = @sorted_map.SortedMap::empty()
+  let mut lblmap : @sorted_map.SortedMap[L, @list.List[Int32]] = @sorted_map.SortedMap::empty()
   for i, trans in transitions {
     let l = match lblmap.get(trans.lbl) {
       None => @list.List::singleton(i)
@@ -250,17 +264,20 @@ fn[L : Compare] hopcroft_init(a : Automaton[L]) -> (HopcroftEnv, @list.List[Int]
     ignore(p.split(pt))
   })
   // Push every splitter in the todo stack
-  let splitter_todo = p.fold_all((pt, todo : @list.List[Int]) => todo.prepend(pt), (@list.List([]) : @list.List[Int]))
+  let splitter_todo = p.fold_all(
+    (pt, todo : @list.List[Int32]) => todo.prepend(pt),
+    (@list.List([]) : @list.List[Int32]),
+  )
   (env, splitter_todo)
 }
 
 ///|
 fn hopcroft_split_partition(
-  s : Int,
-  inv : Array[@list.List[Int]],
+  s : Int32,
+  inv : Array[@list.List[Int32]],
   env : HopcroftEnv,
-  todo : @list.List[Int],
-) -> @list.List[Int] {
+  todo : @list.List[Int32],
+) -> @list.List[Int32] {
   let p = env.state_partition
   let r = p.split(s)
   if Partition::is_valid(r) {
@@ -268,15 +285,15 @@ fn hopcroft_split_partition(
     let sp = env.splitter_partition
     let splitter_touched = p.fold(
       r,
-      (state, accu : @list.List[Int]) => {
-        inv[state].fold(init=accu, (accu : @list.List[Int], trans) => {
+      (state, accu : @list.List[Int32]) => {
+        inv[state].fold(init=accu, (accu : @list.List[Int32], trans) => {
           let pt = sp.partition(trans)
           let accu = if sp.is_marked(pt) { accu } else { accu.prepend(pt) }
           sp.mark(trans)
           accu
         })
       },
-      (@list.List([]) : @list.List[Int]),
+      (@list.List([]) : @list.List[Int32]),
     )
     splitter_touched.fold(init=todo, (todo, pt) => {
       let npt = sp.split(pt)
@@ -310,7 +327,7 @@ fn[L : Compare] hopcroft_reduce_aux(a : Automaton[L]) -> HopcroftEnv {
   while todo is More(pt, tail=rest) {
     let state_touched = env.splitter_partition.fold(
       pt,
-      (t, state_touched : @list.List[Int]) => {
+      (t, state_touched : @list.List[Int32]) => {
         let previous = env.transition_source[t]
         let equiv = sp.partition(previous)
         let state_touched = if sp.is_marked(equiv) {
@@ -321,7 +338,7 @@ fn[L : Compare] hopcroft_reduce_aux(a : Automaton[L]) -> HopcroftEnv {
         sp.mark(previous)
         state_touched
       },
-      (@list.List([]) : @list.List[Int]),
+      (@list.List([]) : @list.List[Int32]),
     )
     todo = state_touched.fold(init=rest, (todo, equiv) => {
       hopcroft_split_partition(equiv, inv, env, todo)
@@ -333,10 +350,12 @@ fn[L : Compare] hopcroft_reduce_aux(a : Automaton[L]) -> HopcroftEnv {
 ///|
 /// Compute the array of equivalence classes of the states of an automaton.
 /// Each class is listed in the same order as the OCaml [state list].
-pub fn[L : Compare] Automaton::reduce(self : Automaton[L]) -> Array[Array[Int]] {
+pub fn[L : Compare] Automaton::reduce(
+  self : Automaton[L],
+) -> Array[Array[Int32]] {
   let env = hopcroft_reduce_aux(self)
   let sp = env.state_partition
-  let mapping : Array[Array[Int]] = Array::makei(sp.length(), _ => [])
+  let mapping : Array[Array[Int32]] = Array::makei(sp.length(), _ => [])
   sp.iter_all(set => {
     let pi = Partition::represent(set)
     sp.iter(set, i => mapping[pi].push(i))
@@ -349,9 +368,9 @@ pub fn[L : Compare] Automaton::reduce(self : Automaton[L]) -> Array[Array[Int]] 
 ///|
 /// Convenience wrapper around [Automaton::reduce].
 pub fn[L : Compare] hopcroft_reduce(
-  states~ : Int,
-  partitions~ : Array[Array[Int]],
+  states~ : Int32,
+  partitions~ : Array[Array[Int32]],
   transitions~ : Array[Transition[L]],
-) -> Array[Array[Int]] {
-  { states, partitions, transitions }.reduce()
+) -> Array[Array[Int32]] {
+  { states, partitions, transitions, }.reduce()
 }

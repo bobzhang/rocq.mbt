@@ -23,7 +23,7 @@ pub(all) enum UnicodeStatus {
 }
 
 ///|
-fn status_of_code(v : Int) -> UnicodeStatus {
+fn status_of_code(v : Int32) -> UnicodeStatus {
   match v {
     1 => Letter
     2 => IdentPart
@@ -37,7 +37,7 @@ fn status_of_code(v : Int) -> UnicodeStatus {
 
 ///|
 /// Classify a Unicode code point into its lexical class.
-pub fn Unicode::classify(c : Int) -> UnicodeStatus {
+pub fn Unicode::classify(c : Int32) -> UnicodeStatus {
   let t = unicode_class_ranges
   let n = t.length() / 3
   let mut lo = 0
@@ -99,7 +99,7 @@ pub fn Unicode::is_letter(s : UnicodeStatus) -> Bool {
 
 ///|
 /// Code points of a string (lone surrogates are kept as their code unit).
-fn code_points(s : String) -> Array[Int] {
+fn code_points(s : String) -> Array[Int32] {
   let res = []
   for c in s {
     res.push(c.to_int())
@@ -119,8 +119,8 @@ fn has_lone_surrogate(s : String) -> Bool {
 }
 
 ///|
-fn char_string(n : Int) -> String {
-  Int::unsafe_to_char(n).to_string()
+fn char_string(n : Int32) -> String {
+  Int32::unsafe_to_char(n).to_string()
 }
 
 ///|
@@ -171,7 +171,7 @@ pub fn Unicode::ident_refutation(s : String) -> (Bool, String)? {
 
 ///|
 /// Lowercase a code point following the (simple) Unicode lowercase mapping.
-pub fn Unicode::lowercase_unicode(c : Int) -> Int {
+pub fn Unicode::lowercase_unicode(c : Int32) -> Int32 {
   let t = unicode_to_lower
   let n = t.length() / 4
   let mut lo = 0
@@ -215,24 +215,34 @@ pub fn Unicode::split_at_first_letter(s : String) -> (String, String)? {
   let mut n = 1
   while n < cps.length() {
     let c = cps[n]
-    let not_letter = (c < 128 && (c == '_'.to_int() || c == '\''.to_int())) || {
+    let not_letter = (c < 128 && (c == '_'.to_int() || c == '\''.to_int())) ||
+      ({
         let st = Unicode::classify(c)
         Unicode::is_ident_sep(st) || Unicode::is_ident_part(st)
-      }
+      })
     if not_letter {
       n += 1
     } else {
       break
     }
   }
-  Some((code_points_to_string(cps, 0, n), code_points_to_string(cps, n, cps.length())))
+  Some(
+    (
+      code_points_to_string(cps, 0, n),
+      code_points_to_string(cps, n, cps.length()),
+    ),
+  )
 }
 
 ///|
-fn code_points_to_string(cps : Array[Int], from : Int, to : Int) -> String {
+fn code_points_to_string(
+  cps : Array[Int32],
+  from : Int32,
+  to : Int32,
+) -> String {
   let b = StringBuilder()
   for i in from..<to {
-    b.write_char(Int::unsafe_to_char(cps[i]))
+    b.write_char(Int32::unsafe_to_char(cps[i]))
   }
   b.to_string()
 }
@@ -249,7 +259,7 @@ pub fn Unicode::is_basic_ascii(s : String) -> Bool {
 }
 
 ///|
-fn hex_lower(n : Int, min_digits : Int) -> String {
+fn hex_lower(n : Int32, min_digits : Int32) -> String {
   let digits = "0123456789abcdef"
   let b = []
   let mut n = n
@@ -272,10 +282,12 @@ fn hex_lower(n : Int, min_digits : Int) -> String {
 pub fn Unicode::ascii_of_ident(s : String) -> String {
   let cps = code_points(s)
   let len = cps.length()
-  let has_uu = (i : Int) => i + 2 < len &&
+  let has_uu = (i : Int32) => {
+    i + 2 < len &&
     cps[i] == '_'.to_int() &&
     cps[i + 1] == 'U'.to_int() &&
     cps[i + 2] == 'U'.to_int()
+  }
   let mut i = 0
   while i < len && cps[i] < 128 && !has_uu(i) {
     i += 1
@@ -294,7 +306,7 @@ pub fn Unicode::ascii_of_ident(s : String) -> String {
       out.write_string("_UUU")
       i += 3
     } else {
-      out.write_char(Int::unsafe_to_char(n))
+      out.write_char(Int32::unsafe_to_char(n))
       i += 1
     }
   }
@@ -335,7 +347,7 @@ pub fn Unicode::escaped_if_non_utf8(s : String) -> String {
 
 ///|
 /// Number of characters (code points) of a string.
-pub fn Unicode::utf8_length(s : String) -> Int {
+pub fn Unicode::utf8_length(s : String) -> Int32 {
   let mut n = 0
   for _ in s {
     n += 1
@@ -345,7 +357,7 @@ pub fn Unicode::utf8_length(s : String) -> Int {
 
 ///|
 /// Variant of [String.sub] for character (code point) positions.
-pub fn Unicode::utf8_sub(s : String, start : Int, len : Int) -> String {
+pub fn Unicode::utf8_sub(s : String, start : Int32, len : Int32) -> String {
   let cps = code_points(s)
   let from = if start > cps.length() { cps.length() } else { start }
   let to = if start + len > cps.length() { cps.length() } else { start + len }
@@ -357,7 +369,7 @@ pub fn Unicode::utf8_sub(s : String, start : Int, len : Int) -> String {
 
 ///|
 /// Encode a code point as UTF-8 bytes.
-pub fn Unicode::utf8_of_unicode_bytes(n : Int) -> Bytes {
+pub fn Unicode::utf8_of_unicode_bytes(n : Int32) -> Bytes {
   if n < 128 {
     Bytes::make(1, n.to_byte())
   } else {
@@ -377,7 +389,7 @@ pub fn Unicode::utf8_of_unicode_bytes(n : Int) -> Bytes {
 
 ///|
 /// Encode a code point as a string.
-pub fn Unicode::utf8_of_unicode(n : Int) -> String {
+pub fn Unicode::utf8_of_unicode(n : Int32) -> String {
   char_string(n)
 }
 
@@ -393,7 +405,10 @@ pub(all) suberror Utf8Error {
 ///|
 /// [next_utf8(s, i)] decodes the UTF-8 character at byte position [i] of
 /// [s] and returns [(size, code_point)] where [size] is its length in bytes.
-pub fn Unicode::next_utf8(s : BytesView, i : Int) -> (Int, Int) raise Utf8Error {
+pub fn Unicode::next_utf8(
+  s : BytesView,
+  i : Int32,
+) -> (Int32, Int32) raise Utf8Error {
   let l = s.length() - i
   if l <= 0 {
     raise EndOfInput
@@ -452,7 +467,7 @@ pub fn Unicode::is_utf8_bytes(s : BytesView) -> Bool {
 ///|
 /// Number of UTF-8 characters of a byte sequence (same algorithm as the
 /// OCaml [utf8_length], tolerant to invalid sequences).
-pub fn Unicode::utf8_length_bytes(s : BytesView) -> Int {
+pub fn Unicode::utf8_length_bytes(s : BytesView) -> Int32 {
   let len = s.length()
   let mut cnt = 0
   let mut p = 0

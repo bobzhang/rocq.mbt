@@ -39,13 +39,16 @@ priv suberror CycleDetected
 
 ///|
 priv struct IndexTable[P] {
-  tab_len : Int
-  tab_fwd : @sorted_map.SortedMap[Int, P]
-  tab_bwd : @sorted_map.SortedMap[P, Int]
+  tab_len : Int32
+  tab_fwd : @sorted_map.SortedMap[Int32, P]
+  tab_bwd : @sorted_map.SortedMap[P, Int32]
 }
 
 ///|
-fn[P : Compare] IndexTable::fresh(self : IndexTable[P], x : P) -> (Int, IndexTable[P]) {
+fn[P : Compare] IndexTable::fresh(
+  self : IndexTable[P],
+  x : P,
+) -> (Int32, IndexTable[P]) {
   let n = self.tab_len
   (
     n,
@@ -58,7 +61,7 @@ fn[P : Compare] IndexTable::fresh(self : IndexTable[P], x : P) -> (Int, IndexTab
 }
 
 ///|
-fn[P] IndexTable::repr(self : IndexTable[P], n : Int) -> P {
+fn[P] IndexTable::repr(self : IndexTable[P], n : Int32) -> P {
   match self.tab_fwd.get(n) {
     Some(p) => p
     None => abort("AcyclicGraph: unknown index")
@@ -70,33 +73,36 @@ fn[P] IndexTable::repr(self : IndexTable[P], n : Int) -> P {
 /// constraint, [false] for a weak (le) one. [gtge]: nodes below at the same
 /// k-level.
 priv struct CanNode {
-  canon : Int
-  ltle : @sorted_map.SortedMap[Int, Bool]
-  gtge : @sorted_set.SortedSet[Int]
-  rank : Int
-  klvl : Int
-  ilvl : Int
+  canon : Int32
+  ltle : @sorted_map.SortedMap[Int32, Bool]
+  gtge : @sorted_set.SortedSet[Int32]
+  rank : Int32
+  klvl : Int32
+  ilvl : Int32
 }
 
 ///|
 priv enum AGEntry {
   Canonical(CanNode)
-  Equiv(Int)
+  Equiv(Int32)
   Root // special case of Equiv to the root node
 }
 
 ///|
 /// A persistent acyclic graph over points of type [P].
 pub struct AcyclicGraph[P] {
-  priv entries : @sorted_map.SortedMap[Int, AGEntry]
-  priv index : Int
-  priv n_nodes : Int
-  priv n_edges : Int
+  priv entries : @sorted_map.SortedMap[Int32, AGEntry]
+  priv index : Int32
+  priv n_nodes : Int32
+  priv n_edges : Int32
   priv table : IndexTable[P]
   /// elements ordered topologically, by k-level then i-level
-  priv components : @sorted_map.SortedMap[Int, @sorted_map.SortedMap[Int, Int]]
+  priv components : @sorted_map.SortedMap[
+    Int32,
+    @sorted_map.SortedMap[Int32, Int32],
+  ]
   /// nodes strictly above the root
-  priv rootlt : @sorted_set.SortedSet[Int]
+  priv rootlt : @sorted_set.SortedSet[Int32]
   priv root : P?
   priv anomaly_err : (P) -> Pp
 }
@@ -108,7 +114,7 @@ pub struct AcyclicGraph[P] {
 /// undeclared point is used.
 pub fn[P : Compare] AcyclicGraph::empty(
   root? : P,
-  anomaly_err? : (P) -> Pp = _ => str("Undeclared point in acyclic graph."),
+  anomaly_err~ : (P) -> Pp = _ => str("Undeclared point in acyclic graph."),
 ) -> AcyclicGraph[P] {
   let table = {
     tab_len: 0,
@@ -147,10 +153,10 @@ pub fn[P : Compare] AcyclicGraph::empty(
 
 ///|
 fn remove_component(
-  k : Int,
-  i : Int,
-  comp : @sorted_map.SortedMap[Int, @sorted_map.SortedMap[Int, Int]],
-) -> @sorted_map.SortedMap[Int, @sorted_map.SortedMap[Int, Int]] {
+  k : Int32,
+  i : Int32,
+  comp : @sorted_map.SortedMap[Int32, @sorted_map.SortedMap[Int32, Int32]],
+) -> @sorted_map.SortedMap[Int32, @sorted_map.SortedMap[Int32, Int32]] {
   let imap = match comp.get(k) {
     Some(m) => m
     None => abort("AcyclicGraph.remove_component")
@@ -165,11 +171,11 @@ fn remove_component(
 
 ///|
 fn add_component(
-  k : Int,
-  i : Int,
-  index : Int,
-  comp : @sorted_map.SortedMap[Int, @sorted_map.SortedMap[Int, Int]],
-) -> @sorted_map.SortedMap[Int, @sorted_map.SortedMap[Int, Int]] {
+  k : Int32,
+  i : Int32,
+  index : Int32,
+  comp : @sorted_map.SortedMap[Int32, @sorted_map.SortedMap[Int32, Int32]],
+) -> @sorted_map.SortedMap[Int32, @sorted_map.SortedMap[Int32, Int32]] {
   let imap = comp.get(k).unwrap_or(@sorted_map.SortedMap::empty())
   comp.insert(k, imap.insert(i, index))
 }
@@ -178,8 +184,8 @@ fn add_component(
 fn update_component(
   ov : CanNode,
   nv : CanNode,
-  comp : @sorted_map.SortedMap[Int, @sorted_map.SortedMap[Int, Int]],
-) -> @sorted_map.SortedMap[Int, @sorted_map.SortedMap[Int, Int]] {
+  comp : @sorted_map.SortedMap[Int32, @sorted_map.SortedMap[Int32, Int32]],
+) -> @sorted_map.SortedMap[Int32, @sorted_map.SortedMap[Int32, Int32]] {
   if ov.klvl == nv.klvl && ov.ilvl == nv.ilvl {
     comp
   } else {
@@ -197,8 +203,8 @@ fn update_component(
 /// Does not remove edges from n_edges, but decrements n_nodes.
 fn[P] AcyclicGraph::enter_equiv(
   self : AcyclicGraph[P],
-  u : Int,
-  v : Int?,
+  u : Int32,
+  v : Int32?,
 ) -> AcyclicGraph[P] {
   let ucan = match self.entries.get(u) {
     Some(Canonical(n)) => n
@@ -236,7 +242,7 @@ fn[P] AcyclicGraph::change_node(
 
 ///|
 /// Canonical representative: we follow the Equiv links.
-fn[P] AcyclicGraph::repr_idx(self : AcyclicGraph[P], u : Int) -> CanNode {
+fn[P] AcyclicGraph::repr_idx(self : AcyclicGraph[P], u : Int32) -> CanNode {
   for u = u {
     match self.entries.get(u) {
       Some(Equiv(v)) => continue v
@@ -247,7 +253,7 @@ fn[P] AcyclicGraph::repr_idx(self : AcyclicGraph[P], u : Int) -> CanNode {
 }
 
 ///|
-fn[P] AcyclicGraph::repr_or_root(self : AcyclicGraph[P], u : Int) -> CanNode? {
+fn[P] AcyclicGraph::repr_or_root(self : AcyclicGraph[P], u : Int32) -> CanNode? {
   for u = u {
     match self.entries.get(u) {
       Some(Equiv(v)) => continue v
@@ -259,7 +265,10 @@ fn[P] AcyclicGraph::repr_or_root(self : AcyclicGraph[P], u : Int) -> CanNode? {
 }
 
 ///|
-fn[P : Compare] AcyclicGraph::find_index(self : AcyclicGraph[P], u : P) -> Int raise Anomaly {
+fn[P : Compare] AcyclicGraph::find_index(
+  self : AcyclicGraph[P],
+  u : P,
+) -> Int32 raise Anomaly {
   match self.table.tab_bwd.get(u) {
     Some(i) => i
     None => raise Anomaly(None, None, (self.anomaly_err)(u))
@@ -267,7 +276,10 @@ fn[P : Compare] AcyclicGraph::find_index(self : AcyclicGraph[P], u : P) -> Int r
 }
 
 ///|
-fn[P : Compare] AcyclicGraph::repr_node(self : AcyclicGraph[P], u : P) -> CanNode raise Anomaly {
+fn[P : Compare] AcyclicGraph::repr_node(
+  self : AcyclicGraph[P],
+  u : P,
+) -> CanNode raise Anomaly {
   self.repr_idx(self.find_index(u))
 }
 
@@ -281,16 +293,19 @@ fn[P : Compare] AcyclicGraph::repr_or_root_node(
 
 ///|
 /// Reindexes the given point, using the next available index.
-fn[P] AcyclicGraph::use_index(self : AcyclicGraph[P], u : Int) -> AcyclicGraph[P] {
+fn[P] AcyclicGraph::use_index(
+  self : AcyclicGraph[P],
+  u : Int32,
+) -> AcyclicGraph[P] {
   let u = self.repr_idx(u)
-  let g = self.change_node({ ..u, ilvl: self.index })
-  { ..g, index: g.index - 1 }
+  let g = self.change_node({ ..u, ilvl: self.index, })
+  { ..g, index: g.index - 1, }
 }
 
 ///|
 /// 1 if [u] is higher than [v] in topological order, -1 if lower, 0 if
 /// [u = v].
-fn topo_compare(u : CanNode, v : CanNode) -> Int {
+fn topo_compare(u : CanNode, v : CanNode) -> Int32 {
   if u.klvl > v.klvl {
     1
   } else if u.klvl < v.klvl {
@@ -315,8 +330,10 @@ pub fn[P] AcyclicGraph::check_invariants(
   required_canonical~ : (P) -> Bool,
 ) -> Unit {
   let g = self
-  let check = (b : Bool, msg : String) => if !b {
-    abort("AcyclicGraph.check_invariants: " + msg)
+  let check = (b : Bool, msg : String) => {
+    if !b {
+      abort("AcyclicGraph.check_invariants: " + msg)
+    }
   }
   let mut n_edges = 0
   let mut n_nodes = 0
@@ -354,7 +371,8 @@ pub fn[P] AcyclicGraph::check_invariants(
         check(!u.ltle.contains(u.canon), "self loop")
         n_nodes += 1
       }
-      Equiv(_) => check(!required_canonical(g.table.repr(l)), "required canonical")
+      Equiv(_) =>
+        check(!required_canonical(g.table.repr(l)), "required canonical")
       Root => ()
     }
   }
@@ -365,8 +383,8 @@ pub fn[P] AcyclicGraph::check_invariants(
 ///|
 fn[P] AcyclicGraph::clean_ltle(
   self : AcyclicGraph[P],
-  ltle : @sorted_map.SortedMap[Int, Bool],
-) -> (@sorted_map.SortedMap[Int, Bool], Bool) {
+  ltle : @sorted_map.SortedMap[Int32, Bool],
+) -> (@sorted_map.SortedMap[Int32, Bool], Bool) {
   let mut acc = ltle
   let mut chg = false
   for u, strict in ltle {
@@ -386,8 +404,8 @@ fn[P] AcyclicGraph::clean_ltle(
 ///|
 fn[P] AcyclicGraph::clean_gtge(
   self : AcyclicGraph[P],
-  gtge : @sorted_set.SortedSet[Int],
-) -> (@sorted_set.SortedSet[Int], Bool) {
+  gtge : @sorted_set.SortedSet[Int32],
+) -> (@sorted_set.SortedSet[Int32], Bool) {
   let mut acc = gtge
   let mut chg = false
   for u in gtge {
@@ -413,7 +431,7 @@ fn[P] AcyclicGraph::clean_gtge(
 fn[P] AcyclicGraph::get_ltle(
   self : AcyclicGraph[P],
   u : CanNode,
-) -> (@sorted_map.SortedMap[Int, Bool], CanNode, AcyclicGraph[P]) {
+) -> (@sorted_map.SortedMap[Int32, Bool], CanNode, AcyclicGraph[P]) {
   let (ltle, chgt_ltle) = self.clean_ltle(u.ltle)
   if !chgt_ltle {
     (u.ltle, u, self)
@@ -422,7 +440,7 @@ fn[P] AcyclicGraph::get_ltle(
     let sz2 = ltle.length()
     let u = { ..u, ltle, }
     let g = self.change_node(u)
-    let g = { ..g, n_edges: g.n_edges + sz2 - sz }
+    let g = { ..g, n_edges: g.n_edges + sz2 - sz, }
     (u.ltle, u, g)
   }
 }
@@ -431,7 +449,7 @@ fn[P] AcyclicGraph::get_ltle(
 fn[P] AcyclicGraph::get_gtge(
   self : AcyclicGraph[P],
   u : CanNode,
-) -> (@sorted_set.SortedSet[Int], CanNode, AcyclicGraph[P]) {
+) -> (@sorted_set.SortedSet[Int32], CanNode, AcyclicGraph[P]) {
   let (gtge, chgt_gtge) = self.clean_gtge(u.gtge)
   if !chgt_gtge {
     (u.gtge, u, self)
@@ -447,9 +465,9 @@ fn[P] AcyclicGraph::get_gtge(
 
 ///|
 priv struct BackwardState[P] {
-  status : Map[Int, Unit]
-  mut b_traversed : @list.List[Int]
-  mut count : Int
+  status : Map[Int32, Unit]
+  mut b_traversed : @list.List[Int32]
+  mut count : Int32
   mut g : AcyclicGraph[P]
 }
 
@@ -479,11 +497,11 @@ fn[P] backward_traverse_rec(st : BackwardState[P], x : CanNode) -> Bool {
 ///|
 fn[P] AcyclicGraph::forward_traverse(
   self : AcyclicGraph[P],
-  f_traversed : @list.List[Int],
-  v_klvl : Int,
+  f_traversed : @list.List[Int32],
+  v_klvl : Int32,
   x : CanNode,
-  y : Int,
-) -> (@list.List[Int], AcyclicGraph[P]) {
+  y : Int32,
+) -> (@list.List[Int32], AcyclicGraph[P]) {
   let g = self
   let y = g.repr_idx(y)
   if y.klvl < v_klvl {
@@ -507,7 +525,7 @@ fn[P] AcyclicGraph::forward_traverse(
     }
     (f_traversed.prepend(y.canon), g)
   } else if y.klvl == v_klvl && x.canon != y.canon {
-    let g = g.change_node({ ..y, gtge: y.gtge.insert(x.canon) })
+    let g = g.change_node({ ..y, gtge: y.gtge.insert(x.canon), })
     (f_traversed, g)
   } else {
     (f_traversed, g)
@@ -517,9 +535,9 @@ fn[P] AcyclicGraph::forward_traverse(
 ///|
 fn[P] AcyclicGraph::find_to_merge_rec(
   self : AcyclicGraph[P],
-  status : Map[Int, (CanNode, Bool)],
-  x : Int,
-  v : Int,
+  status : Map[Int32, (CanNode, Bool)],
+  x : Int32,
+  v : Int32,
 ) -> Bool {
   let x = self.repr_idx(x)
   match status.get(x.canon) {
@@ -563,7 +581,7 @@ fn find_max_rank(
 fn[P] AcyclicGraph::get_new_edges(
   self : AcyclicGraph[P],
   to_merge : @list.List[CanNode],
-) -> (@sorted_map.SortedMap[Int, Bool], @sorted_set.SortedSet[Int], Bool) raise CycleDetected {
+) -> (@sorted_map.SortedMap[Int32, Bool], @sorted_set.SortedSet[Int32], Bool) raise CycleDetected {
   let g = self
   // Computing edge sets.
   let (max, rem) = match to_merge {
@@ -606,8 +624,8 @@ fn[P] AcyclicGraph::get_new_edges(
 ///|
 fn[P] AcyclicGraph::reorder(
   self : AcyclicGraph[P],
-  u : Int,
-  v : Int,
+  u : Int32,
+  v : Int32,
 ) -> AcyclicGraph[P] raise CycleDetected {
   // STEP 2: backward search in the k-level of u.
   // [v_klvl] is the chosen future level for u, v and all traversed nodes.
@@ -637,12 +655,14 @@ fn[P] AcyclicGraph::reorder(
   )
   // STEP 4: merge nodes if needed.
   let (to_merge, b_reindex, f_reindex) = if g.repr_idx(u).klvl == v_klvl {
-    let status : Map[Int, (CanNode, Bool)] = Map([])
+    let status : Map[Int32, (CanNode, Bool)] = Map([])
     let merge = g.find_to_merge_rec(status, u, v)
     if merge {
-      let not_merged = (u : Int) => match status.get(g.repr_idx(u).canon) {
-        Some((_, m)) => !m
-        None => true
+      let not_merged = (u : Int32) => {
+        match status.get(g.repr_idx(u).canon) {
+          Some((_, m)) => !m
+          None => true
+        }
       }
       // Status.fold: we visit the nodes by increasing index and prepend
       let keys = status.keys().collect()
@@ -680,7 +700,7 @@ fn[P] AcyclicGraph::reorder(
       } else {
         rank_rest + 1
       }
-      let mut g = g.change_node({ ..root, ltle, gtge, rank: new_rank })
+      let mut g = g.change_node({ ..root, ltle, gtge, rank: new_rank, })
       // Inserting shortcuts for old nodes.
       for n in to_merge {
         if n.canon != root.canon {
@@ -693,7 +713,7 @@ fn[P] AcyclicGraph::reorder(
         for n in to_merge {
           rootlt = rootlt.remove(n.canon)
         }
-        g = { ..g, rootlt: rootlt.insert(root.canon) }
+        g = { ..g, rootlt: rootlt.insert(root.canon), }
       }
       // Updating g.n_edges
       let mut oldsz = 0
@@ -701,7 +721,7 @@ fn[P] AcyclicGraph::reorder(
         oldsz += u.ltle.length()
       }
       let sz = ltle.length()
-      let g = { ..g, n_edges: g.n_edges + sz - oldsz }
+      let g = { ..g, n_edges: g.n_edges + sz - oldsz, }
       // Not clear in the paper: we have to put the newly created component
       // just between B and F.
       (f_reindex.rev_concat(b_reindex.prepend(root.canon)), g)
@@ -741,19 +761,19 @@ fn[P] AcyclicGraph::insert_edge(
     let g = match u.ltle.get(v.canon) {
       Some(oldstrict) =>
         if strict && !oldstrict {
-          g.change_node({ ..u, ltle: u.ltle.insert(v.canon, true) })
+          g.change_node({ ..u, ltle: u.ltle.insert(v.canon, true), })
         } else {
           g
         }
       None => {
-        let g2 = g.change_node({ ..u, ltle: u.ltle.insert(v.canon, strict) })
-        { ..g2, n_edges: g.n_edges + 1 }
+        let g2 = g.change_node({ ..u, ltle: u.ltle.insert(v.canon, strict), })
+        { ..g2, n_edges: g.n_edges + 1, }
       }
     }
     if u.klvl != v.klvl || v.gtge.contains(u.canon) {
       g
     } else {
-      g.change_node({ ..v, gtge: v.gtge.insert(u.canon) })
+      g.change_node({ ..v, gtge: v.gtge.insert(u.canon), })
     }
   }
 }
@@ -763,8 +783,11 @@ fn[P] AcyclicGraph::insert_edge(
 fn[P] AcyclicGraph::next_by_topological_order(
   self : AcyclicGraph[P],
   ucan : CanNode,
-  cur : @sorted_map.SortedMap[Int, @sorted_map.SortedMap[Int, Int]],
-) -> (@sorted_map.SortedMap[Int, @sorted_map.SortedMap[Int, Int]], CanNode)? {
+  cur : @sorted_map.SortedMap[Int32, @sorted_map.SortedMap[Int32, Int32]],
+) -> (
+  @sorted_map.SortedMap[Int32, @sorted_map.SortedMap[Int32, Int32]],
+  CanNode,
+)? {
   guard cur.iter().nth(0) is Some((klvl, imap)) else { return None }
   guard imap.iter().nth(0) is Some((ilvl, v)) else { return None }
   let vcan = self.repr_idx(v)
@@ -772,7 +795,11 @@ fn[P] AcyclicGraph::next_by_topological_order(
     None
   } else {
     let imap = imap.remove(ilvl)
-    let cur = if imap.is_empty() { cur.remove(klvl) } else { cur.insert(klvl, imap) }
+    let cur = if imap.is_empty() {
+      cur.remove(klvl)
+    } else {
+      cur.insert(klvl, imap)
+    }
     Some((cur, vcan))
   }
 }
@@ -786,7 +813,7 @@ fn[P] AcyclicGraph::merge_with_root(
   if g.rootlt.contains(ucan.canon) {
     raise CycleDetected
   }
-  let status : Map[Int, Bool] = Map([])
+  let status : Map[Int32, Bool] = Map([])
   fn forward(
     accu : @list.List[CanNode],
     strict : Bool,
@@ -852,7 +879,7 @@ fn[P] AcyclicGraph::is_gt_set(self : AcyclicGraph[P], ucan : CanNode) -> Bool {
   if g.rootlt.contains(ucan.canon) {
     return true
   }
-  let status : Map[Int, Bool] = Map([])
+  let status : Map[Int32, Bool] = Map([])
   fn forward(strict : Bool, vcan : CanNode) -> Bool raise CycleDetected {
     if ucan.canon == vcan.canon {
       if strict {
@@ -901,7 +928,7 @@ fn[P] AcyclicGraph::is_gt_set(self : AcyclicGraph[P], ucan : CanNode) -> Bool {
 pub fn[P : Compare] AcyclicGraph::add(
   self : AcyclicGraph[P],
   v : P,
-  rank? : Int = 0,
+  rank~ : Int32 = 0,
 ) -> AcyclicGraph[P] raise AlreadyDeclared {
   let g = self
   if g.table.tab_bwd.contains(v) {
@@ -957,8 +984,11 @@ fn[P : Compare] AcyclicGraph::get_explanation_path(
       @list.List([(if islt { Lt } else { Le }, pv)])
     }
     (Some(u), Some(v)) => {
-      let visited_strict : Map[Int, Bool] = Map([])
-      fn traverse(strict : Bool, u : CanNode) -> @list.List[(ConstraintType, P)]? {
+      let visited_strict : Map[Int32, Bool] = Map([])
+      fn traverse(
+        strict : Bool,
+        u : CanNode,
+      ) -> @list.List[(ConstraintType, P)]? {
         if u.canon == v.canon {
           if strict {
             None
@@ -1024,7 +1054,7 @@ fn[P] AcyclicGraph::search_path(
     return !strict
   }
   // value: true = Visited, false = WeakVisited
-  let status : Map[Int, Bool] = Map([])
+  let status : Map[Int32, Bool] = Map([])
   let mut todo : @list.List[(CanNode, Bool)] = @list.List([(u, strict)])
   let mut next_todo : @list.List[(CanNode, Bool)] = @list.List([])
   while true {
@@ -1079,13 +1109,11 @@ pub fn[P : Compare] AcyclicGraph::check_eq(
   v : P,
 ) -> Bool raise Anomaly {
   u == v ||
-  (
-    match (self.repr_or_root_node(u), self.repr_or_root_node(v)) {
-      (None, None) => true
-      (Some(a), Some(b)) => a.canon == b.canon
-      _ => false
-    }
-  )
+  (match (self.repr_or_root_node(u), self.repr_or_root_node(v)) {
+    (None, None) => true
+    (Some(a), Some(b)) => a.canon == b.canon
+    _ => false
+  })
 }
 
 ///|
@@ -1226,7 +1254,7 @@ pub fn[P : Compare] AcyclicGraph::enforce_lt(
   match (g.repr_or_root_node(u), g.repr_or_root_node(v)) {
     (None, None) => None
     (Some(_), None) => None
-    (None, Some(u)) => Some({ ..g, rootlt: g.rootlt.insert(u.canon) })
+    (None, Some(u)) => Some({ ..g, rootlt: g.rootlt.insert(u.canon), })
     (Some(ucan), Some(vcan)) =>
       try g.insert_edge(true, ucan, vcan) catch {
         CycleDetected => None
@@ -1281,18 +1309,15 @@ pub fn[P : Compare, A] AcyclicGraph::constraints_for(
   accu : A,
 ) -> A raise Anomaly {
   let g = self
-  let add_cst = (u : Int, knd : ConstraintType, v : Int, cst : A) => fold(
-    g.table.repr(u),
-    knd,
-    g.table.repr(v),
-    cst,
-  )
+  let add_cst = (u : Int32, knd : ConstraintType, v : Int32, cst : A) => {
+    fold(g.table.repr(u), knd, g.table.repr(v), cst)
+  }
   let mut kept_idx = @sorted_set.SortedSet::empty()
   for u in kept {
     kept_idx = kept_idx.insert(g.find_index(u))
   }
   // rmap: partial map from canonical points to kept points
-  let mut rmap : @sorted_map.SortedMap[Int, Int] = @sorted_map.SortedMap::empty()
+  let mut rmap : @sorted_map.SortedMap[Int32, Int32] = @sorted_map.SortedMap::empty()
   let mut csts = accu
   for u in kept_idx {
     let canon = match g.repr_or_root(u) {
@@ -1315,11 +1340,11 @@ pub fn[P : Compare, A] AcyclicGraph::constraints_for(
   // whether a path with a strict constraint reached them.
   let rmap = rmap
   fn add_from(
-    u : Int,
+    u : Int32,
     csts : A,
-    seen : @sorted_map.SortedMap[Int, Bool],
-    todo : @list.List[(Int, Bool)],
-  ) -> (@sorted_map.SortedMap[Int, Bool], A) {
+    seen : @sorted_map.SortedMap[Int32, Bool],
+    todo : @list.List[(Int32, Bool)],
+  ) -> (@sorted_map.SortedMap[Int32, Bool], A) {
     for csts = csts, seen = seen, todo = todo {
       match todo {
         Empty => break (seen, csts)
@@ -1390,7 +1415,9 @@ pub fn[P : Compare] AcyclicGraph::mem(self : AcyclicGraph[P], q : P) -> Bool {
 
 ///|
 /// The set of declared points.
-pub fn[P : Compare] AcyclicGraph::domain(self : AcyclicGraph[P]) -> @sorted_set.SortedSet[P] {
+pub fn[P : Compare] AcyclicGraph::domain(
+  self : AcyclicGraph[P],
+) -> @sorted_set.SortedSet[P] {
   let mut s = @sorted_set.SortedSet::empty()
   for u, _ in self.entries {
     s = s.insert(self.table.repr(u))
@@ -1448,6 +1475,6 @@ pub fn[P : Compare] AcyclicGraph::repr(
 
 ///|
 /// Number of canonical nodes and of edges (for debugging).
-pub fn[P] AcyclicGraph::stats(self : AcyclicGraph[P]) -> (Int, Int) {
+pub fn[P] AcyclicGraph::stats(self : AcyclicGraph[P]) -> (Int32, Int32) {
   (self.n_nodes, self.n_edges)
 }

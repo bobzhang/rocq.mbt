@@ -10,7 +10,7 @@
 
 ///|
 /// Value used for sizes when the size of a token cannot fit the line anyway.
-const PP_INFINITY : Int = 1000000010
+const PP_INFINITY : Int32 = 1000000010
 
 ///|
 priv enum FBox {
@@ -25,8 +25,8 @@ priv enum FBox {
 ///|
 priv enum Token {
   Text(String)
-  Break(Int, Int) // width (spaces when not breaking), offset
-  Begin(Int, FBox) // indentation, box type
+  Break(Int32, Int32) // width (spaces when not breaking), offset
+  Begin(Int32, FBox) // indentation, box type
   End
   Newline
   OpenTag(String)
@@ -35,35 +35,35 @@ priv enum Token {
 
 ///|
 priv struct QElem {
-  mut size : Int // negative means unknown
+  mut size : Int32 // negative means unknown
   token : Token
-  length : Int
+  length : Int32
 }
 
 ///|
 priv struct ScanElem {
-  left_total : Int
+  left_total : Int32
   elem : QElem
 }
 
 ///|
 priv struct FmtElem {
   box_type : FBox
-  width : Int
+  width : Int32
 }
 
 ///|
 priv struct FormatState {
-  margin : Int
-  max_indent : Int
-  mut space_left : Int
-  mut current_indent : Int
+  margin : Int32
+  max_indent : Int32
+  mut space_left : Int32
+  mut current_indent : Int32
   mut is_new_line : Bool
-  mut left_total : Int
-  mut right_total : Int
-  mut curr_depth : Int
+  mut left_total : Int32
+  mut right_total : Int32
+  mut curr_depth : Int32
   queue : Array[QElem]
-  mut qhead : Int
+  mut qhead : Int32
   scan_stack : Array[ScanElem]
   format_stack : Array[FmtElem]
   mark_stack : Array[String]
@@ -75,7 +75,7 @@ priv struct FormatState {
 ///|
 /// Compute the maximal indentation for a margin as [Format.pp_set_margin]
 /// does from the default state (margin 78, max indent 68, min space left 10).
-fn default_max_indent(margin : Int) -> Int {
+fn default_max_indent(margin : Int32) -> Int32 {
   let max_indent = 68
   let min_space_left = 10
   let m = if max_indent <= margin {
@@ -102,8 +102,8 @@ fn default_max_indent(margin : Int) -> Int {
 
 ///|
 fn FormatState::new(
-  margin~ : Int,
-  max_indent? : Int,
+  margin~ : Int32,
+  max_indent? : Int32,
   open_tag? : (String) -> String,
   close_tag? : (String) -> String,
 ) -> FormatState {
@@ -112,7 +112,7 @@ fn FormatState::new(
     Some(m) => m
     None => default_max_indent(margin)
   }
-  let sys_tok = { size: -1, token: Begin(0, Hovbox), length: 0 }
+  let sys_tok = { size: -1, token: Begin(0, Hovbox), length: 0, }
   let st = {
     margin,
     max_indent,
@@ -132,7 +132,7 @@ fn FormatState::new(
     mark_close: close_tag,
   }
   st.initialize_scan_stack()
-  st.scan_stack.push({ left_total: 1, elem: sys_tok })
+  st.scan_stack.push({ left_total: 1, elem: sys_tok, })
   st
 }
 
@@ -152,7 +152,7 @@ fn FormatState::output_newline(self : FormatState) -> Unit {
 }
 
 ///|
-fn FormatState::display_blanks(self : FormatState, n : Int) -> Unit {
+fn FormatState::display_blanks(self : FormatState, n : Int32) -> Unit {
   for _ in 0..<n {
     self.buf.write_char(' ')
   }
@@ -167,7 +167,7 @@ fn FormatState::enqueue(self : FormatState, e : QElem) -> Unit {
 ///|
 fn FormatState::format_pp_text(
   self : FormatState,
-  size : Int,
+  size : Int32,
   text : String,
 ) -> Unit {
   self.space_left = self.space_left - size
@@ -178,8 +178,8 @@ fn FormatState::format_pp_text(
 ///|
 fn FormatState::break_new_line(
   self : FormatState,
-  offset : Int,
-  width : Int,
+  offset : Int32,
+  width : Int32,
 ) -> Unit {
   self.output_newline()
   self.is_new_line = true
@@ -196,12 +196,12 @@ fn FormatState::break_new_line(
 }
 
 ///|
-fn FormatState::break_line(self : FormatState, width : Int) -> Unit {
+fn FormatState::break_line(self : FormatState, width : Int32) -> Unit {
   self.break_new_line(0, width)
 }
 
 ///|
-fn FormatState::break_same_line(self : FormatState, width : Int) -> Unit {
+fn FormatState::break_same_line(self : FormatState, width : Int32) -> Unit {
   self.space_left = self.space_left - width
   self.display_blanks(width)
 }
@@ -210,7 +210,7 @@ fn FormatState::break_same_line(self : FormatState, width : Int) -> Unit {
 fn FormatState::force_break_line(self : FormatState) -> Unit {
   match self.format_stack.last() {
     None => self.output_newline()
-    Some({ box_type, width }) =>
+    Some({ box_type, width, }) =>
       if width > self.space_left {
         match box_type {
           Fits | Hbox => ()
@@ -223,7 +223,7 @@ fn FormatState::force_break_line(self : FormatState) -> Unit {
 ///|
 fn FormatState::format_pp_token(
   self : FormatState,
-  size : Int,
+  size : Int32,
   tok : Token,
 ) -> Unit {
   match tok {
@@ -239,7 +239,7 @@ fn FormatState::format_pp_token(
         Vbox => Vbox
         _ => if size > self.space_left { ty } else { Fits }
       }
-      self.format_stack.push({ box_type, width })
+      self.format_stack.push({ box_type, width, })
     }
     End => ignore(self.format_stack.pop())
     Newline =>
@@ -250,7 +250,7 @@ fn FormatState::format_pp_token(
     Break(fits_width, off) =>
       match self.format_stack.last() {
         None => ()
-        Some({ box_type, width }) =>
+        Some({ box_type, width, }) =>
           match box_type {
             Hovbox =>
               if size > self.space_left {
@@ -282,10 +282,7 @@ fn FormatState::format_pp_token(
     }
     CloseTag =>
       match self.mark_stack.pop() {
-        Some(t) =>
-          if self.mark_close is Some(f) {
-            self.output_string(f(t))
-          }
+        Some(t) => if self.mark_close is Some(f) { self.output_string(f(t)) }
         None => ()
       }
   }
@@ -321,8 +318,8 @@ fn FormatState::enqueue_advance(self : FormatState, e : QElem) -> Unit {
 ///|
 fn FormatState::initialize_scan_stack(self : FormatState) -> Unit {
   self.scan_stack.clear()
-  let elem = { size: -1, token: Text(""), length: 0 }
-  self.scan_stack.push({ left_total: -1, elem })
+  let elem = { size: -1, token: Text(""), length: 0, }
+  self.scan_stack.push({ left_total: -1, elem, })
 }
 
 ///|
@@ -331,7 +328,7 @@ fn FormatState::initialize_scan_stack(self : FormatState) -> Unit {
 fn FormatState::set_size(self : FormatState, ty : Bool) -> Unit {
   match self.scan_stack.last() {
     None => ()
-    Some({ left_total, elem }) => {
+    Some({ left_total, elem, }) => {
       let size = elem.size
       // test if the scan stack contains any data that is not obsolete.
       if left_total < self.left_total {
@@ -361,20 +358,20 @@ fn FormatState::scan_push(self : FormatState, b : Bool, e : QElem) -> Unit {
   if b {
     self.set_size(true)
   }
-  self.scan_stack.push({ left_total: self.right_total, elem: e })
+  self.scan_stack.push({ left_total: self.right_total, elem: e, })
 }
 
 ///|
-fn FormatState::open_box(self : FormatState, indent : Int, ty : FBox) -> Unit {
+fn FormatState::open_box(self : FormatState, indent : Int32, ty : FBox) -> Unit {
   self.curr_depth = self.curr_depth + 1
-  let e = { size: -self.right_total, token: Begin(indent, ty), length: 0 }
+  let e = { size: -self.right_total, token: Begin(indent, ty), length: 0, }
   self.scan_push(false, e)
 }
 
 ///|
 fn FormatState::close_box(self : FormatState) -> Unit {
   if self.curr_depth > 1 {
-    self.enqueue({ size: 0, token: End, length: 0 })
+    self.enqueue({ size: 0, token: End, length: 0, })
     self.set_size(true)
     self.set_size(false)
     self.curr_depth = self.curr_depth - 1
@@ -382,20 +379,20 @@ fn FormatState::close_box(self : FormatState) -> Unit {
 }
 
 ///|
-fn FormatState::print_as(self : FormatState, size : Int, s : String) -> Unit {
-  self.enqueue_advance({ size, token: Text(s), length: size })
+fn FormatState::print_as(self : FormatState, size : Int32, s : String) -> Unit {
+  self.enqueue_advance({ size, token: Text(s), length: size, })
 }
 
 ///|
 fn FormatState::force_newline(self : FormatState) -> Unit {
-  self.enqueue_advance({ size: 0, token: Newline, length: 0 })
+  self.enqueue_advance({ size: 0, token: Newline, length: 0, })
 }
 
 ///|
 fn FormatState::print_break(
   self : FormatState,
-  width : Int,
-  offset : Int,
+  width : Int32,
+  offset : Int32,
 ) -> Unit {
   let e = {
     size: -self.right_total,
@@ -408,14 +405,14 @@ fn FormatState::print_break(
 ///|
 fn FormatState::open_tag(self : FormatState, t : String) -> Unit {
   if self.mark_open is Some(_) || self.mark_close is Some(_) {
-    self.enqueue({ size: 0, token: OpenTag(t), length: 0 })
+    self.enqueue({ size: 0, token: OpenTag(t), length: 0, })
   }
 }
 
 ///|
 fn FormatState::close_tag(self : FormatState) -> Unit {
   if self.mark_open is Some(_) || self.mark_close is Some(_) {
-    self.enqueue({ size: 0, token: CloseTag, length: 0 })
+    self.enqueue({ size: 0, token: CloseTag, length: 0, })
   }
 }
 

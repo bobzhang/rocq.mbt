@@ -23,7 +23,11 @@ pub let wwwbugtracker : String = "http://rocq-prover.org/bugs/"
 ///|
 /// Raise an anomaly, with an optional location and an optional label
 /// identifying the anomaly.
-pub fn[T] CErrors::anomaly(pp : Pp, loc? : Loc, label? : String) -> T raise Anomaly {
+pub fn[T] CErrors::anomaly(
+  pp : Pp,
+  loc? : Loc,
+  label? : String,
+) -> T raise Anomaly {
   raise Anomaly(loc, label, pp)
 }
 
@@ -87,7 +91,7 @@ pub fn CErrors::register_handler(h : (Error) -> Pp?) -> Unit {
 ///|
 fn handlers_print(e : Error) -> Pp? {
   for i = handle_stack.length() - 1; i >= 0; i = i - 1 {
-    match (handle_stack[i])(e) {
+    match handle_stack[i](e) {
       Some(pp) => return Some(pp)
       None => ()
     }
@@ -118,7 +122,7 @@ pub fn CErrors::is_async(e : Error) -> Bool {
 ///|
 /// [1] for most errors, [129] for errors which would print the "Please
 /// report" message.
-pub fn CErrors::exit_code(e : Error) -> Int {
+pub fn CErrors::exit_code(e : Error) -> Int32 {
   if CErrors::is_handled(e) {
     1
   } else {
@@ -146,7 +150,7 @@ pub fn CErrors::register_additional_error_info(f : (Error) -> Pp?) -> Unit {
 pub fn CErrors::print_extra(e : Error) -> Pp {
   let pp = []
   for i = additional_error_info_handler.length() - 1; i >= 0; i = i - 1 {
-    match (additional_error_info_handler[i])(e) {
+    match additional_error_info_handler[i](e) {
       Some(x) => pp.push(x)
       None => ()
     }

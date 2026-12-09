@@ -21,19 +21,19 @@ pub struct IStream[A] {
 
 ///|
 pub fn[A] IStream::empty() -> IStream[A] {
-  { cell: Ref(Forced(INil)) }
+  { cell: Ref(Forced(INil)), }
 }
 
 ///|
 /// Append an element in front of a stream.
 pub fn[A] IStream::cons(x : A, s : IStream[A]) -> IStream[A] {
-  { cell: Ref(Forced(ICons(x, s))) }
+  { cell: Ref(Forced(ICons(x, s))), }
 }
 
 ///|
 /// Internalize the laziness of a stream.
 pub fn[A] IStream::thunk(f : () -> IStreamNode[A]) -> IStream[A] {
-  { cell: Ref(Delayed(f)) }
+  { cell: Ref(Delayed(f)), }
 }
 
 ///|
@@ -58,18 +58,22 @@ pub fn[A] IStream::is_empty(self : IStream[A]) -> Bool {
 ///|
 /// Append two streams (lazily).
 pub fn[A] IStream::app(self : IStream[A], s2 : IStream[A]) -> IStream[A] {
-  IStream::thunk(() => match self.peek() {
-    INil => s2.peek()
-    ICons(x, tl) => ICons(x, tl.app(s2))
+  IStream::thunk(() => {
+    match self.peek() {
+      INil => s2.peek()
+      ICons(x, tl) => ICons(x, tl.app(s2))
+    }
   })
 }
 
 ///|
 /// Mapping of streams (lazily).
 pub fn[A, B] IStream::map(self : IStream[A], f : (A) -> B) -> IStream[B] {
-  IStream::thunk(() => match self.peek() {
-    INil => INil
-    ICons(x, tl) => ICons(f(x), tl.map(f))
+  IStream::thunk(() => {
+    match self.peek() {
+      INil => INil
+      ICons(x, tl) => ICons(f(x), tl.map(f))
+    }
   })
 }
 
@@ -98,15 +102,20 @@ pub fn[A, B] IStream::fold(self : IStream[B], f : (A, B) -> A, init : A) -> A {
 ///|
 /// Appends recursively a stream of streams.
 pub fn[A] IStream::concat(s : IStream[IStream[A]]) -> IStream[A] {
-  IStream::thunk(() => match s.peek() {
-    INil => INil
-    ICons(s1, tl) => s1.app(IStream::concat(tl)).peek()
+  IStream::thunk(() => {
+    match s.peek() {
+      INil => INil
+      ICons(s1, tl) => s1.app(IStream::concat(tl)).peek()
+    }
   })
 }
 
 ///|
 /// Mixing [map] and [filter].
-pub fn[A, B] IStream::map_filter(self : IStream[A], f : (A) -> B?) -> IStream[B] {
+pub fn[A, B] IStream::map_filter(
+  self : IStream[A],
+  f : (A) -> B?,
+) -> IStream[B] {
   IStream::thunk(() => {
     let mut s = self
     while true {
@@ -126,7 +135,10 @@ pub fn[A, B] IStream::map_filter(self : IStream[A], f : (A) -> B?) -> IStream[B]
 
 ///|
 /// [concat_map(f, l)] is [concat(map(f, l))].
-pub fn[A, B] IStream::concat_map(self : IStream[A], f : (A) -> IStream[B]) -> IStream[B] {
+pub fn[A, B] IStream::concat_map(
+  self : IStream[A],
+  f : (A) -> IStream[B],
+) -> IStream[B] {
   IStream::concat(self.map(f))
 }
 

@@ -18,7 +18,7 @@ pub struct Range[A] {
 ///|
 priv enum RangeRepr[A] {
   RNil
-  RCons(Int, RangeTree[A], RangeRepr[A])
+  RCons(Int32, RangeTree[A], RangeRepr[A])
 }
 
 ///|
@@ -29,7 +29,7 @@ fn oob() -> Unit {
 ///|
 /// The empty skewed list.
 pub fn[A] Range::empty() -> Range[A] {
-  { repr: RNil }
+  { repr: RNil, }
 }
 
 ///|
@@ -53,7 +53,7 @@ pub fn[A] Range::is_empty(self : Range[A]) -> Bool {
 }
 
 ///|
-fn[A] tree_get(h : Int, t : RangeTree[A], i : Int) -> A {
+fn[A] tree_get(h : Int32, t : RangeTree[A], i : Int32) -> A {
   match t {
     Leaf(x) => {
       if i != 0 {
@@ -77,7 +77,7 @@ fn[A] tree_get(h : Int, t : RangeTree[A], i : Int) -> A {
 
 ///|
 /// O(log n) lookup. Aborts when the index is out of bounds.
-pub fn[A] Range::get(self : Range[A], i : Int) -> A {
+pub fn[A] Range::get(self : Range[A], i : Int32) -> A {
   for l = self.repr, i = i {
     match l {
       RNil => abort("index out of bounds")
@@ -92,7 +92,7 @@ pub fn[A] Range::get(self : Range[A], i : Int) -> A {
 }
 
 ///|
-fn[A] tree_set(h : Int, t : RangeTree[A], i : Int, v : A) -> RangeTree[A] {
+fn[A] tree_set(h : Int32, t : RangeTree[A], i : Int32, v : A) -> RangeTree[A] {
   match t {
     Leaf(_) => {
       if i != 0 {
@@ -115,7 +115,7 @@ fn[A] tree_set(h : Int, t : RangeTree[A], i : Int, v : A) -> RangeTree[A] {
 }
 
 ///|
-fn[A] repr_set(l : RangeRepr[A], i : Int, v : A) -> RangeRepr[A] {
+fn[A] repr_set(l : RangeRepr[A], i : Int32, v : A) -> RangeRepr[A] {
   match l {
     RNil => abort("index out of bounds")
     RCons(h, t, rem) =>
@@ -129,12 +129,12 @@ fn[A] repr_set(l : RangeRepr[A], i : Int, v : A) -> RangeRepr[A] {
 
 ///|
 /// Functional update in O(log n).
-pub fn[A] Range::set(self : Range[A], i : Int, v : A) -> Range[A] {
-  { repr: repr_set(self.repr, i, v) }
+pub fn[A] Range::set(self : Range[A], i : Int32, v : A) -> Range[A] {
+  { repr: repr_set(self.repr, i, v), }
 }
 
 ///|
-pub fn[A] Range::length(self : Range[A]) -> Int {
+pub fn[A] Range::length(self : Range[A]) -> Int32 {
   for acc = 0, l = self.repr {
     match l {
       RNil => break acc
@@ -167,7 +167,7 @@ fn[A, B] repr_map(f : (A) -> B, l : RangeRepr[A]) -> RangeRepr[B] {
 
 ///|
 pub fn[A, B] Range::map(self : Range[A], f : (A) -> B) -> Range[B] {
-  { repr: repr_map(f, self.repr) }
+  { repr: repr_map(f, self.repr), }
 }
 
 ///|
@@ -237,7 +237,7 @@ pub fn[A] Range::tl(self : Range[A]) -> Range[A] {
 
 ///|
 /// Drop the first [n] elements. Aborts if the list is too short.
-pub fn[A] Range::skipn(self : Range[A], n : Int) -> Range[A] {
+pub fn[A] Range::skipn(self : Range[A], n : Int32) -> Range[A] {
   for n = n, l = self {
     if n == 0 {
       break l

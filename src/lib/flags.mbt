@@ -77,11 +77,9 @@ pub fn[A, B] Flags::with_options(
   for o in os {
     o.val = true
   }
-  defer {
-    for i, o in os {
-      o.val = olds[i]
-    }
-  }
+  defer (for i, o in os {
+    o.val = olds[i]
+  })
   f(x)
 }
 

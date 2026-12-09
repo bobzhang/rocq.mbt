@@ -168,6 +168,7 @@ pub(all) suberror Break
 pub(all) suberror LocatedError {
   LocatedError(Loc, Error)
 }
+pub impl Show for LocatedError
 
 pub(all) suberror Timeout
 
@@ -443,6 +444,7 @@ pub fn Loc::strip(Error) -> Error
 pub fn Loc::sub(Self, Int32, Int32) -> Self
 pub fn[A] Loc::tag(A, loc? : Self) -> (Self?, A)
 pub fn Loc::unloc(Self) -> (Int32, Int32)
+pub impl Show for Loc
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum LocSource {

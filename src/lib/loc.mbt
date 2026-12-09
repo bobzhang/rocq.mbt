@@ -15,28 +15,36 @@ pub(all) struct Loc {
   /// filename or toplevel input
   fname : LocSource
   /// start line number
-  line_nb : Int
+  line_nb : Int32
   /// position of the beginning of start line
-  bol_pos : Int
+  bol_pos : Int32
   /// end line number
-  line_nb_last : Int
+  line_nb_last : Int32
   /// position of the beginning of end line
-  bol_pos_last : Int
+  bol_pos_last : Int32
   /// start position
-  bp : Int
+  bp : Int32
   /// end position
-  ep : Int
+  ep : Int32
 }
 
 ///|
 pub fn Loc::create(
   fname : LocSource,
-  line_nb : Int,
-  bol_pos : Int,
-  bp : Int,
-  ep : Int,
+  line_nb : Int32,
+  bol_pos : Int32,
+  bp : Int32,
+  ep : Int32,
 ) -> Loc {
-  { fname, line_nb, bol_pos, line_nb_last: line_nb, bol_pos_last: bol_pos, bp, ep }
+  {
+    fname,
+    line_nb,
+    bol_pos,
+    line_nb_last: line_nb,
+    bol_pos_last: bol_pos,
+    bp,
+    ep,
+  }
 }
 
 ///|
@@ -47,7 +55,7 @@ pub fn Loc::initial(source : LocSource) -> Loc {
 
 ///|
 /// Make a toplevel location from a pair of character positions.
-pub fn Loc::make_loc(bp : Int, ep : Int) -> Loc {
+pub fn Loc::make_loc(bp : Int32, ep : Int32) -> Loc {
   {
     fname: ToplevelInput,
     line_nb: -1,
@@ -111,14 +119,14 @@ pub fn Loc::merge_opt(l1 : Loc?, l2 : Loc?) -> Loc? {
 
 ///|
 /// [loc.sub(sh, len)] is the location [loc.bp + sh, loc.bp + sh + len].
-pub fn Loc::sub(self : Loc, sh : Int, len : Int) -> Loc {
-  { ..self, bp: self.bp + sh, ep: self.bp + sh + len }
+pub fn Loc::sub(self : Loc, sh : Int32, len : Int32) -> Loc {
+  { ..self, bp: self.bp + sh, ep: self.bp + sh + len, }
 }
 
 ///|
 /// [loc.after(sh, len)] is the location [loc.ep + sh, loc.ep + sh + len].
-pub fn Loc::after(self : Loc, sh : Int, len : Int) -> Loc {
-  { ..self, bp: self.ep + sh, ep: self.ep + sh + len }
+pub fn Loc::after(self : Loc, sh : Int32, len : Int32) -> Loc {
+  { ..self, bp: self.ep + sh, ep: self.ep + sh + len, }
 }
 
 ///|
@@ -132,13 +140,13 @@ pub fn Loc::finer(l1 : Loc?, l2 : Loc?) -> Bool {
 }
 
 ///|
-pub fn Loc::unloc(self : Loc) -> (Int, Int) {
+pub fn Loc::unloc(self : Loc) -> (Int32, Int32) {
   (self.bp, self.ep)
 }
 
 ///|
-pub fn Loc::shift_loc(self : Loc, kb : Int, kp : Int) -> Loc {
-  { ..self, bp: self.bp + kb, ep: self.ep + kp }
+pub fn Loc::shift_loc(self : Loc, kb : Int32, kp : Int32) -> Loc {
+  { ..self, bp: self.bp + kb, ep: self.ep + kp, }
 }
 
 ///|
@@ -260,14 +268,14 @@ pub fn[T] Loc::raise_with_loc(e : Error, loc? : Loc) -> T raise {
 }
 
 ///|
-pub impl Show for LocatedError with output(self, logger) {
+pub impl Show for LocatedError with fn output(self, logger) {
   match self {
     LocatedError(loc, e) => logger.write_string("\{loc}: \{e}")
   }
 }
 
 ///|
-pub impl Show for Loc with output(self, logger) {
+pub impl Show for Loc with fn output(self, logger) {
   match self.fname {
     ToplevelInput =>
       logger.write_string("Toplevel input, characters \{self.bp}-\{self.ep}")
