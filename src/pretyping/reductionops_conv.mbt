@@ -206,6 +206,10 @@ fn sigma_univ_state(
 ) -> @kernel.UniverseCompare[@engine.EvarMap, Error] {
   {
     compare_sorts: (pb, s0, s1, sigma) => {
+      // an escaping error stops the conversion at once in OCaml: keep the first
+      if pending.val is Some(_) {
+        return Err(None)
+      }
       let r = try {
         match pb {
           CONV => sigma.set_eq_sort(s0, s1)
@@ -223,6 +227,10 @@ fn sigma_univ_state(
       Ok(r)
     },
     compare_instances: (flex, i0, i1, sigma) => {
+      // an escaping error stops the conversion at once in OCaml: keep the first
+      if pending.val is Some(_) {
+        return Err(None)
+      }
       let r = try sigma.set_eq_instances(flex~, i0, i1) catch {
         @engine.UniversesDiffer => return Err(None)
         err =>
@@ -236,6 +244,10 @@ fn sigma_univ_state(
       Ok(r)
     },
     compare_cumul_instances: (cv_pb, variance, u1, u2, sigma) => {
+      // an escaping error stops the conversion at once in OCaml: keep the first
+      if pending.val is Some(_) {
+        return Err(None)
+      }
       let r = try
         @engine.evarutil_compare_cumulative_instances(
           cv_pb, variance, u1, u2, sigma,
@@ -308,7 +320,7 @@ pub(all) struct Genconv {
 ///|
 fn is_universe_error(e : Error) -> Bool {
   match e {
-    @kernel.UniverseInconsistency(_) | @kernel.UndeclaredLevel(_) => true
+    @kernel.UniverseInconsistency(_) => true
     _ => false
   }
 }
@@ -619,12 +631,15 @@ pub fn whd_decompose_prod_n(
   let mut env = env
   let mut hyps = @list.List([])
   let mut c = c
-  for _ in 0..<n {
+  // as OCaml: a negative n never reaches 0 and fails on the first non-prod
+  let mut m = n
+  while m != 0 {
     match @engine.kind(sigma, whd_all(env, sigma, c)) {
       Prod(na, a, c0) => {
         env = @engine.push_rel(LocalAssum(na, a), env)
         hyps = hyps.prepend((na, a))
         c = c0
+        m -= 1
       }
       _ => raise InvalidArgument("whd_decompose_prod_n")
     }
@@ -644,12 +659,15 @@ pub fn whd_decompose_lambda_n(
   let mut env = env
   let mut hyps = @list.List([])
   let mut c = c
-  for _ in 0..<n {
+  // as OCaml: a negative n never reaches 0 and fails on the first non-lambda
+  let mut m = n
+  while m != 0 {
     match @engine.kind(sigma, whd_all(env, sigma, c)) {
       Lambda(na, a, c0) => {
         env = @engine.push_rel(LocalAssum(na, a), env)
         hyps = hyps.prepend((na, a))
         c = c0
+        m -= 1
       }
       _ => raise InvalidArgument("whd_decompose_lambda_n")
     }
@@ -1073,7 +1091,7 @@ fn infer_enforce_leq_alg_sort(
   s1 : @kernel.Sort,
   s2 : @kernel.Sort,
   g : @kernel.UGraph,
-) -> (@sorted_set.SortedSet[@kernel.UnivConstraint], @kernel.UGraph) raise @kernel.UniverseInconsistency {
+) -> (@sorted_set.SortedSet[@kernel.UnivConstraint], @kernel.UGraph) raise {
   match (s1, s2) {
     (Prop, Set | Type(_)) => (@sorted_set.SortedSet::empty(), g)
     _ =>
@@ -1106,7 +1124,10 @@ fn infer_eq(
       let ucstrs2 = infer_enforce_eq_sort(s, s2, @sorted_set.SortedSet::empty())
       Ok((univs.merge_constraints(ucstrs2), cstrs.union(ucstrs2)))
     } catch {
-      err => Err(Some(Univ(err)))
+      @kernel.UniverseInconsistency(_) as err => Err(Some(Univ(err)))
+      // the anomaly upstream lets escape (undeclared level); these record
+      // callbacks cannot raise
+      err => abort("Infer: \{err}")
     }
   }
 }
@@ -1122,7 +1143,10 @@ fn infer_leq(
     Ok(cuniv)
   } else {
     try infer_enforce_leq_alg_sort(s, s2, univs) catch {
-      err => Err(Some(Univ(err)))
+      @kernel.UniverseInconsistency(_) as err => Err(Some(Univ(err)))
+      // the anomaly upstream lets escape (undeclared level); these record
+      // callbacks cannot raise
+      err => abort("Infer: \{err}")
     } noraise {
       (ucsts, _) => Ok((univs, cstrs.union(ucsts)))
     }
@@ -1150,7 +1174,10 @@ fn infer_convert_instances(
     ))
     if infer_check_eq_qualities(qcstrs) {
       try Ok((univs.merge_constraints(ucstrs), cstrs.union(ucstrs))) catch {
-        err => Err(Some(Univ(err)))
+        @kernel.UniverseInconsistency(_) as err => Err(Some(Univ(err)))
+      // the anomaly upstream lets escape (undeclared level); these record
+      // callbacks cannot raise
+      err => abort("Infer: \{err}")
       }
     } else {
       Err(None)
@@ -1172,7 +1199,10 @@ fn infer_inductive_instances(
   )
   if infer_check_eq_qualities(qcsts) {
     try Ok((univs.merge_constraints(csts2), csts.union(csts2))) catch {
-      err => Err(Some(Univ(err)))
+      @kernel.UniverseInconsistency(_) as err => Err(Some(Univ(err)))
+      // the anomaly upstream lets escape (undeclared level); these record
+      // callbacks cannot raise
+      err => abort("Infer: \{err}")
     }
   } else {
     Err(None)

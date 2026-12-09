@@ -289,7 +289,8 @@ fn red_behaviour_print_from_db(
     @sorted_set.SortedSet::empty(),
     ConstRef(r),
   ) catch {
-    _ => @lib.str(r.to_string())
+    // Not_found escapes in OCaml (no debugger fallback here)
+    _ => abort("ReductionBehaviour.print: Not_found (constant not in the name table)")
   }
   match ReductionBehaviour::get_from_db(table, r) {
     None => @lib.mt()
@@ -1568,12 +1569,14 @@ pub fn whd_state_gen(
       Rel(n) if flags.set(@kernel.fDELTA) =>
         match @engine.lookup_rel(n, env) {
           Some(LocalDef(_, body, _)) => x = @kernel.lift(n, body)
-          _ => return fold(c0, stack)
+          Some(_) => return fold(c0, stack)
+          None => abort("whd_state_gen: Not_found (lookup_rel)")
         }
       Var(id) if flags.set(VAR(id)) =>
         match @engine.lookup_named(id, env) {
           Some(NLocalDef(_, _, body, _)) => x = body
-          _ => return fold(c0, stack)
+          Some(_) => return fold(c0, stack)
+          None => abort("whd_state_gen: Not_found (lookup_named)")
         }
       Evar(_) => return fold(c0, stack)
       Meta(ev) =>

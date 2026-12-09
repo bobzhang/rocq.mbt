@@ -1071,7 +1071,14 @@ fn typing_recheck_against(
       let glf = gexp.branches
       let lf = cexp.branches
       let (sigma, changedlf, lfj) = if glf.length() != lf.length() {
-        let (sigma, lfj) = typing_execute_array(env, sigma, lf)
+        // a fresh table per branch, as [execute] in typing.ml
+        let mut sigma = sigma
+        let lfj = []
+        for b in lf {
+          let (sigma2, j) = typing_execute(env, sigma, b)
+          sigma = sigma2
+          lfj.push(j)
+        }
         (sigma, TypingChanged(typing_lazy_val(false)), lfj)
       } else {
         let (sigma, changed, res) = rec_fold2(sigma, glf, lf)

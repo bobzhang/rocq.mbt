@@ -793,7 +793,7 @@ pub fn Env::push_context_set(
   levels : @sorted_set.SortedSet[Level],
   csts : @sorted_set.SortedSet[UnivConstraint],
   strict~ : Bool = false,
-) -> Env raise UniverseInconsistency {
+) -> Env raise {
   let mut ug = self.env_universes
   // Lenient on already declared levels (module typing may reintroduce
   // universes), unlike the current OCaml add_universes_set.

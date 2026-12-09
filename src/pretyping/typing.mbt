@@ -506,6 +506,8 @@ fn typing_is_correct_arity(
     true,
     make_ind_family(ind, params),
   )
+  // [error] of typing.ml captures the original env and sigma
+  let env0 = env
   let sigma0 = sigma
   let ar = arsign.oldest_first()
   let mut env = env
@@ -518,7 +520,7 @@ fn typing_is_correct_arity(
     match @engine.kind(sigma, pt_) {
       Prod(na1, a1, t) if rest > 0 && ar[k] is LocalAssum(_, a1_) => {
         sigma = evarconv_unify_leq_delay(env, sigma, a1, a1_) catch {
-          UnableToUnify(_) => error_elim_arity(env, sigma0, ind, c, None)
+          UnableToUnify(_) => error_elim_arity(env0, sigma0, ind, c, None)
           e => raise e
         }
         env = env.push_rel(LocalAssum(na1, a1))
@@ -531,7 +533,7 @@ fn typing_is_correct_arity(
           Some(squash) => {
             let sigma = squash_elim_sort(sigma, squash, s) catch {
               @kernel.UniverseInconsistency(_) =>
-                error_elim_arity(env, sigma0, ind, c, Some(s))
+                error_elim_arity(env0, sigma0, ind, c, Some(s))
               e => raise e
             }
             return (sigma, s)
@@ -548,7 +550,7 @@ fn typing_is_correct_arity(
           pt = @engine.Vars::lift(1, pt_)
           k += 1
         } else {
-          error_elim_arity(env, sigma0, ind, c, None)
+          error_elim_arity(env0, sigma0, ind, c, None)
         }
     }
   }

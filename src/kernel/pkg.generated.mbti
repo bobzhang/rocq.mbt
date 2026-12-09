@@ -1484,7 +1484,6 @@ pub suberror TypeError {
 
 pub suberror UniverseInconsistency {
   UniverseInconsistency(ConstraintKind, Sort, Sort, UnivExplanation?)
-  UndeclaredLevel(Level)
 }
 pub fn UniverseInconsistency::message(Self) -> String
 
@@ -2045,7 +2044,7 @@ pub fn Env::pop_rel_context(Self, Int32) -> Self
 pub fn Env::projection_repr_constant(Self, ProjRepr) -> KerName
 pub fn Env::projection_repr_label(Self, ProjRepr) -> String
 pub fn Env::push_context(Self, UContext, strict? : Bool) -> Self raise
-pub fn Env::push_context_set(Self, @sorted_set.SortedSet[Level], @sorted_set.SortedSet[UnivConstraint], strict? : Bool) -> Self raise UniverseInconsistency
+pub fn Env::push_context_set(Self, @sorted_set.SortedSet[Level], @sorted_set.SortedSet[UnivConstraint], strict? : Bool) -> Self raise
 pub fn Env::push_context_set_declared(Self, ContextSet, strict? : Bool) -> Self raise
 pub fn Env::push_named(Self, VarStatus, NamedDecl) -> Self
 pub fn Env::push_named_context(Self, @list.List[(VarStatus, NamedDecl)]) -> Self
@@ -3449,7 +3448,7 @@ pub struct UGraph {
 }
 pub fn UGraph::add_template_qvars(Self, @sorted_set.SortedSet[QVar]) -> Self
 pub fn UGraph::add_universe(Self, Level, strict? : Bool) -> Self raise @lib.AlreadyDeclared
-pub fn UGraph::add_universe_strict(Self, Level, Bool) -> Self raise UniverseInconsistency
+pub fn UGraph::add_universe_strict(Self, Level, Bool) -> Self raise
 pub fn UGraph::check_constraint(Self, UnivConstraint) -> Bool
 pub fn UGraph::check_constraints(Self, @sorted_set.SortedSet[UnivConstraint]) -> Bool
 pub fn UGraph::check_declared_universes(Self, @sorted_set.SortedSet[Level]) -> Result[Unit, @sorted_set.SortedSet[Level]]
@@ -3466,15 +3465,15 @@ pub fn UGraph::constraints_for(Self, kept~ : @sorted_set.SortedSet[Level]) -> @s
 pub fn UGraph::constraints_of_universes(Self) -> (@sorted_set.SortedSet[UnivConstraint], Array[@sorted_set.SortedSet[Level]])
 pub fn UGraph::domain(Self) -> @sorted_set.SortedSet[Level]
 pub fn UGraph::empty() -> Self
-pub fn UGraph::enforce_constraint(Self, UnivConstraint) -> Self raise UniverseInconsistency
-pub fn UGraph::enforce_leq(Self, Universe, Universe) -> Self raise UniverseInconsistency
-pub fn UGraph::enforce_leq_alg(Self, Universe, Universe) -> (@sorted_set.SortedSet[UnivConstraint], Self) raise UniverseInconsistency
+pub fn UGraph::enforce_constraint(Self, UnivConstraint) -> Self raise
+pub fn UGraph::enforce_leq(Self, Universe, Universe) -> Self raise
+pub fn UGraph::enforce_leq_alg(Self, Universe, Universe) -> (@sorted_set.SortedSet[UnivConstraint], Self) raise
 pub fn UGraph::initial() -> Self
 pub fn UGraph::initial_with(Self) -> Self
 pub fn UGraph::is_above_prop(Self, QVar) -> Bool
 pub fn UGraph::is_type_in_type(Self) -> Bool
 pub fn UGraph::mem(Self, Level) -> Bool
-pub fn UGraph::merge_constraints(Self, @sorted_set.SortedSet[UnivConstraint]) -> Self raise UniverseInconsistency
+pub fn UGraph::merge_constraints(Self, @sorted_set.SortedSet[UnivConstraint]) -> Self raise
 pub fn UGraph::repr(Self) -> @sorted_map.SortedMap[Level, @lib.AcyclicGraphNode[Level]]
 pub fn UGraph::set_type_in_type(Self, Bool) -> Self
 

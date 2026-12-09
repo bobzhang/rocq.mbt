@@ -45,7 +45,7 @@ test "ugraph: Set <= u and strict add" {
     g.enforce_constraint(ugt_cst(LVar(1), Le, LSet)) |> ignore
     false
   } catch {
-    UniverseInconsistency(Le, _, _, _) => true
+    UniverseInconsistency::UniverseInconsistency(Le, _, _, _) => true
     _ => false
   }
   assert_true(r)
@@ -74,7 +74,7 @@ test "ugraph: consistency detection and Lt cycles" {
     g.enforce_constraint(ugt_cst(LVar(2), Le, LVar(0))) |> ignore
     ""
   } catch {
-    UniverseInconsistency(_) as e => e.message()
+    UniverseInconsistency::UniverseInconsistency(_) as e => e.message()
     _ => "other"
   }
   inspect(
@@ -85,7 +85,7 @@ test "ugraph: consistency detection and Lt cycles" {
     g.enforce_constraint(ugt_cst(LVar(0), Lt, LVar(0))) |> ignore
     false
   } catch {
-    UniverseInconsistency(Lt, _, _, Some(Path(_))) => true
+    UniverseInconsistency::UniverseInconsistency(Lt, _, _, Some(Path(_))) => true
     _ => false
   }
   assert_true(r)
@@ -95,11 +95,12 @@ test "ugraph: consistency detection and Lt cycles" {
     .enforce_constraint(ugt_cst(LVar(2), Le, LVar(0)))
   assert_true(g3.check_lt_level(LVar(2), LVar(0)))
   // undeclared levels
+  // undeclared levels are an anomaly, as in OCaml
   let r = try {
     g.enforce_constraint(ugt_cst(LVar(0), Le, LVar(7))) |> ignore
     false
   } catch {
-    UndeclaredLevel(LVar(7)) => true
+    @lib.Anomaly(_, Some("Univ.repr"), _) => true
     _ => false
   }
   assert_true(r)
@@ -138,7 +139,7 @@ test "ugraph: enforce_leq_alg on max universes" {
     g3.enforce_leq_alg(u2, u0.sup(u1)) |> ignore
     false
   } catch {
-    UniverseInconsistency(Le, _, _, _) => true
+    UniverseInconsistency::UniverseInconsistency(Le, _, _, _) => true
     _ => false
   }
   assert_true(r)

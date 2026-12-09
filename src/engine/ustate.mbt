@@ -873,7 +873,7 @@ fn merge_univ_constraints(
   _uctx : UState,
   cstrs : @kernel.UnivConstraints,
   g : @kernel.UGraph,
-) -> @kernel.UGraph raise @kernel.UniverseInconsistency {
+) -> @kernel.UGraph raise {
   g.merge_constraints(cstrs)
 }
 

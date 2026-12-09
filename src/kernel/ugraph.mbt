@@ -61,11 +61,10 @@ pub(all) enum UnivExplanation {
 /// UGraph.UniverseInconsistency. The OCaml payload also carries an optional
 /// [Sorts.printer], which is a UI concern and always [None] in the kernel; it
 /// is omitted here (see [explain_universe_inconsistency]).
-/// [UndeclaredLevel] replaces the anomaly raised by the acyclic graph when a
-/// constraint mentions an undeclared level.
+/// A constraint on an undeclared level is an anomaly, as in OCaml
+/// ([@lib.Anomaly], see [enforce_constraint0]), not an inconsistency.
 pub suberror UniverseInconsistency {
   UniverseInconsistency(ConstraintKind, Sort, Sort, UnivExplanation?)
-  UndeclaredLevel(Level)
 }
 
 ///|
@@ -74,7 +73,6 @@ pub fn UniverseInconsistency::message(self : UniverseInconsistency) -> String {
     UniverseInconsistency(_) =>
       "Universe inconsistency. " +
       @lib.string_of_ppcmds(explain_universe_inconsistency(self))
-    UndeclaredLevel(l) => "Undeclared universe \{l.to_string()}"
   }
 }
 
@@ -224,11 +222,11 @@ fn undeclared_of(g : UGraph, c : UnivConstraint) -> Level {
 
 ///|
 /// [enforce_constraint0]: [None] on inconsistency. Undeclared levels raise
-/// [UndeclaredLevel].
+/// an anomaly ([AcyclicGraph.repr]: "Universe ... undefined.").
 fn UGraph::enforce_constraint0(
   self : UGraph,
   c : UnivConstraint,
-) -> UGraph? raise UniverseInconsistency {
+) -> UGraph? raise {
   let { left: u, kind, right: v, } = c
   let r = try {
     match kind {
@@ -237,7 +235,13 @@ fn UGraph::enforce_constraint0(
       Eq => self.graph.enforce_eq(u, v)
     }
   } catch {
-    _ => raise UndeclaredLevel(undeclared_of(self, c))
+    _ =>
+      @lib.CErrors::anomaly(
+        label="Univ.repr",
+        @lib.str("Universe ") +
+        @lib.str(undeclared_of(self, c).to_string()) +
+        @lib.str(" undefined."),
+      )
   }
   match r {
     None => None
@@ -287,7 +291,7 @@ fn inconsistency_of(
 pub fn UGraph::enforce_constraint(
   self : UGraph,
   c : UnivConstraint,
-) -> UGraph raise UniverseInconsistency {
+) -> UGraph raise {
   match self.enforce_constraint0(c) {
     None =>
       if !self.type_in_type {
@@ -304,7 +308,7 @@ pub fn UGraph::enforce_constraint(
 pub fn UGraph::merge_constraints(
   self : UGraph,
   csts : UnivConstraints,
-) -> UGraph raise UniverseInconsistency {
+) -> UGraph raise {
   let mut g = self
   for c in csts {
     g = g.enforce_constraint(c)
@@ -418,11 +422,11 @@ pub fn UGraph::enforce_leq_alg(
   self : UGraph,
   u : Universe,
   v : Universe,
-) -> (UnivConstraints, UGraph) raise UniverseInconsistency {
+) -> (UnivConstraints, UGraph) raise {
   fn enforce_one(
     pair : ((Level, Int32), (Level, Int32)),
     orig : LeqAlgState,
-  ) -> LeqAlgState raise UniverseInconsistency {
+  ) -> LeqAlgState raise {
     match orig {
       Failed(_) => orig
       Ok(cstrs, g) => {
@@ -485,7 +489,7 @@ pub fn UGraph::enforce_leq(
   self : UGraph,
   u : Universe,
   v : Universe,
-) -> UGraph raise UniverseInconsistency {
+) -> UGraph raise {
   self.enforce_leq_alg(u, v).1
 }
 
@@ -512,7 +516,7 @@ pub fn UGraph::add_universe_strict(
   self : UGraph,
   l : Level,
   strict : Bool,
-) -> UGraph raise UniverseInconsistency {
+) -> UGraph raise {
   self.add_universe(l, strict~) catch {
     @lib.AlreadyDeclared =>
       if strict {
@@ -705,7 +709,6 @@ pub fn explain_universe_inconsistency(
   pru~ : (Level) -> @lib.Pp = default_pr_level,
 ) -> @lib.Pp {
   match err {
-    UndeclaredLevel(l) => @lib.str("Undeclared universe ") + pru(l)
     UniverseInconsistency(o, u, v, p) => {
       let pr_uni = (s : Sort) => {
         match s {
