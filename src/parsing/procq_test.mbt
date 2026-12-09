@@ -139,6 +139,11 @@ let x_strategy_level : @parsing.Entry[@kernel.OracleLevel] = after_x(
 test "g_prim: numbers and strings" {
   inspect(prim(@parsing.natural, "42", x => x.to_string()), content="42")
   inspect(prim(@parsing.integer, "42", x => x.to_string()), content="42")
+  // OCaml's int_of_string ignores underscores, trailing or doubled ones too
+  inspect(prim(@parsing.natural, "1_", x => x.to_string()), content="1")
+  inspect(prim(@parsing.natural, "1__0", x => x.to_string()), content="10")
+  inspect(prim(@parsing.natural, "0x1__0", x => x.to_string()), content="16")
+  inspect(prim(x_integer, "x -1_", x => x.to_string()), content="-1")
   inspect(prim(x_integer, "x -42", x => x.to_string()), content="-42")
   inspect(
     prim(x_bigint, "x -123456789012345678901234567890", x => x),

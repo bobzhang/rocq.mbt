@@ -27,7 +27,10 @@ fn local_make_qualid(
 
 ///|
 fn my_int_of_string(loc? : @lib.Loc, s : String) -> Int raise {
-  @string.parse_int(s) catch {
+  // OCaml's [int_of_string] ignores every ['_'] after the first digit
+  // ([1_], [1__0]); [@string.parse_int] rejects trailing or doubled ones.
+  // Tokens from [NumTok] start with a digit (after [0x], a hex digit).
+  @string.parse_int(s.replace_all(old="_", new="")) catch {
     _ => @lib.user_err(loc?, @lib.str("This number is too large."))
   }
 }
