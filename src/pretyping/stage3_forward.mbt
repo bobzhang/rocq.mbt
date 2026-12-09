@@ -9,13 +9,11 @@
 // * [evarconv_unify_leq_delay_ref] — [Evarconv.unify_leq_delay env sigma
 //   c1 c2] (default flags); raises [UnableToUnify(sigma, err)] on failure.
 // * [evarsolve_refresh_universes_ref] — [Evarsolve.refresh_universes
-//   ?status ?onlyalg ?refreshset pbty env sigma t] (the [?allowed_evars]
-//   argument, of the not-yet-ported type [Evarsolve.AllowedEvars.t], is
-//   always [AllowedEvars.all] here).
+//   ?allowed_evars ?status ?onlyalg ?refreshset pbty env sigma t].
 //
-// The port of evarconv.ml / evarsolve.ml (stage 3) must set both references
-// in a [fn init] block. Until then they are anomalies ([abort]); tests set
-// them to simple implementations.
+// The port of evarconv.ml / evarsolve.ml (stage 3) sets both references in
+// [fn init] blocks (evarconv.mbt / evarsolve.mbt). Tests may still override
+// them with simple implementations.
 //
 // [Evarconv.UnableToUnify] is defined here (it is raised by evarconv and
 // caught by typing); stage 3 must reuse this definition.
@@ -55,10 +53,11 @@ pub fn evarconv_unify_leq_delay(
 
 ///|
 /// Forward reference to [Evarsolve.refresh_universes] (set by stage 3).
-/// Arguments: [status], [onlyalg], [refreshset], [pbty], [env], [sigma],
-/// [t].
+/// Arguments: [allowed_evars], [status], [onlyalg], [refreshset], [pbty],
+/// [env], [sigma], [t].
 pub let evarsolve_refresh_universes_ref : Ref[
   (
+    AllowedEvars,
     @engine.Rigid,
     Bool,
     Bool,
@@ -68,15 +67,16 @@ pub let evarsolve_refresh_universes_ref : Ref[
     @kernel.Constr,
   ) -> (@engine.EvarMap, @kernel.Constr) raise,
 ] = {
-  val: (_, _, _, _, _, _, _) => abort(
+  val: (_, _, _, _, _, _, _, _) => abort(
     "Anomaly: Evarsolve.refresh_universes is not linked yet (pretyping stage 3)",
   ),
 }
 
 ///|
-/// [Evarsolve.refresh_universes ?status ?onlyalg ?refreshset pbty env sigma
-/// t] (through [evarsolve_refresh_universes_ref]).
+/// [Evarsolve.refresh_universes ?allowed_evars ?status ?onlyalg ?refreshset
+/// pbty env sigma t] (through [evarsolve_refresh_universes_ref]).
 pub fn evarsolve_refresh_universes(
+  allowed_evars? : AllowedEvars = AllowedEvars::all(),
   status? : @engine.Rigid = @engine.univ_rigid,
   onlyalg? : Bool = false,
   refreshset? : Bool = false,
@@ -86,6 +86,6 @@ pub fn evarsolve_refresh_universes(
   t : @kernel.Constr,
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
   (evarsolve_refresh_universes_ref.val)(
-    status, onlyalg, refreshset, pbty, env, sigma, t,
+    allowed_evars, status, onlyalg, refreshset, pbty, env, sigma, t,
   )
 }

@@ -3,18 +3,6 @@
 // The environment is [pt_env()] of pretyping_ops_test.mbt (nat, opt).
 
 ///|
-/// Sets the stage-3 forward reference [Evarconv.unify_leq_delay] to a
-/// conversion-based approximation.
-fn typing_t_setup() -> Unit {
-  @pretyping.evarconv_unify_leq_delay_ref.val = (env, sigma, c1, c2) => match
-    @pretyping.infer_conv(pb=CUMUL, env, sigma, c1, c2) {
-    Some(sigma) => sigma
-    None =>
-      raise @pretyping.UnableToUnify(sigma, ConversionFailed(env, c1, c2))
-  }
-}
-
-///|
 let typing_t_names_pushed : Ref[Bool] = Ref(false)
 
 ///|
@@ -68,7 +56,6 @@ fn typing_t_pred_case(env : @kernel.Env, c : @kernel.Constr) -> @kernel.Constr {
 
 ///|
 test "typing: type_of on well-typed terms" {
-  typing_t_setup()
   let env = typing_t_env()
   let sigma = @engine.EvarMap::from_env(env)
   // constructors and applications
@@ -154,7 +141,6 @@ test "typing: type_of on well-typed terms" {
 
 ///|
 test "typing: check and sort_of" {
-  typing_t_setup()
   let env = typing_t_env()
   let sigma = @engine.EvarMap::from_env(env)
   let _ = @pretyping.check(env, sigma, pt_s(pt_o()), pt_nat())
@@ -238,7 +224,6 @@ test "typing: check and sort_of" {
 
 ///|
 test "typing: ill-typed terms" {
-  typing_t_setup()
   let env = typing_t_env()
   let sigma = @engine.EvarMap::from_env(env)
   // S S: bad argument type (explained by the unifier)
@@ -334,7 +319,6 @@ test "typing: ill-typed terms" {
 
 ///|
 test "typing: terms with evars" {
-  typing_t_setup()
   let env = typing_t_env()
   let sigma = @engine.EvarMap::from_env(env)
   // ?x : nat
@@ -378,7 +362,6 @@ test "typing: terms with evars" {
 
 ///|
 test "evardefine: define_evar_as_product and define_evar_as_sort" {
-  typing_t_setup()
   let env = typing_t_env()
   let sigma = @engine.EvarMap::from_env(env)
   // ?T : Type, refined to a product
