@@ -421,3 +421,42 @@ pub fn compose_lam(l : @list.List[(BinderAnnot, Constr)], b : Constr) -> Constr 
   }
   b
 }
+
+///|
+/// Vars.esubst with [lift_substituend]: apply an explicit substitution of
+/// terms.
+pub fn esubst_constr(subst : Subs[Constr], c : Constr) -> Constr {
+  fn go(subst : Subs[Constr], c : Constr) -> Constr {
+    match c {
+      Rel(i) =>
+        match expand_rel(i, subst) {
+          Ok((k, v)) => lift(k, v)
+          Err((m, _)) => Rel(m)
+        }
+      _ => map_with_binders(subs_lift, go, subst, c)
+    }
+  }
+
+  if is_subs_id(subst) {
+    c
+  } else {
+    go(subst, c)
+  }
+}
+
+///|
+/// Vars.smash_rel_context: expand the let-ins of a context.
+pub fn smash_rel_context(sign : RelContext) -> RelContext {
+  let mut subst : Subs[Constr] = subs_id(0)
+  let out = []
+  for d in sign.oldest_first() {
+    match d {
+      LocalDef(_, b, _) => subst = subs_cons(esubst_constr(subst, b), subst)
+      LocalAssum(_, _) => {
+        out.push(d.map(c => esubst_constr(subst, c)))
+        subst = subs_lift(subst)
+      }
+    }
+  }
+  RelContext::of_oldest_first(out)
+}
