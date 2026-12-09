@@ -30,6 +30,12 @@ pub fn compare_head_gen_leq_with(((GlobRef, Int32)?, Instance, Instance) -> Bool
 
 pub fn compose_lam(@list.List[(BinderAnnot, Constr)], Constr) -> Constr
 
+pub fn create_clos_infos(univs? : UGraph, evars? : EvarHandler, Reds, Env) -> ClosInfos
+
+pub fn create_conv_infos(univs? : UGraph, evars? : EvarHandler, Reds, Env) -> ClosInfos
+
+pub fn create_infos(ReductionMode, univs? : UGraph, evars? : EvarHandler, Reds, Env) -> ClosInfos
+
 pub fn create_tab() -> ClosTab
 
 pub fn decompose_app(Constr) -> (Constr, Array[Constr])
@@ -94,6 +100,10 @@ pub fn eq_existential((Constr, Constr) -> Bool raise?, (Int32, @clib.SList[Const
 
 pub fn eq_sizes((Int32, Int32), (Int32, Int32)) -> Bool
 
+pub fn esubst_of_context(@list.List[Constr?], USubs, USubs) -> (Int32, USubs)
+
+pub fn eta_expand_stack(ClosInfos, BinderAnnot, @list.List[StackMember]) -> @list.List[StackMember]
+
 pub fn exliftn(Lift, Constr) -> Constr
 
 pub fn expand_arity(MutualInductiveBody, OneInductiveBody, Inductive, Instance, Array[Constr], Array[BinderAnnot]) -> RelContext
@@ -116,11 +126,77 @@ pub let fZETA : RedKind
 
 pub fn fapp_stack(FConstr, @list.List[StackMember]) -> FConstr
 
+pub fn float64_abs(Double) -> Double
+
+pub fn float64_add(Double, Double) -> Double
+
+pub fn float64_classify(Double) -> Float64Class
+
+pub fn float64_compare(Double, Double) -> Float64Comparison
+
+pub fn float64_compile(Double) -> String
+
+pub fn float64_div(Double, Double) -> Double
+
+pub fn float64_eq(Double, Double) -> Bool
+
 pub fn float64_equal(Double, Double) -> Bool
+
+pub let float64_eshift : Int32
+
+pub fn float64_frshiftexp(Double) -> (Double, Int64)
+
+pub fn float64_hash(Double) -> Int32
+
+pub fn float64_is_infinity(Double) -> Bool
+
+pub fn float64_is_nan(Double) -> Bool
+
+pub fn float64_is_neg_infinity(Double) -> Bool
+
+pub fn float64_ldexp(Double, Int32) -> Double
+
+pub fn float64_ldshiftexp(Double, Int64) -> Double
+
+pub fn float64_le(Double, Double) -> Bool
+
+pub fn float64_lt(Double, Double) -> Bool
+
+pub fn float64_mul(Double, Double) -> Double
+
+pub fn float64_next_down(Double) -> Double
+
+pub fn float64_next_up(Double) -> Double
+
+pub fn float64_normfr_mantissa(Double) -> Int64
+
+pub fn float64_of_float(Double) -> Double
+
+pub fn float64_of_uint63(Int64) -> Double
+
+pub fn float64_opp(Double) -> Double
+
+pub let float64_prec : Int32
+
+pub fn float64_sign(Double) -> Bool
+
+pub fn float64_sqrt(Double) -> Double
+
+pub fn float64_sub(Double, Double) -> Double
+
+pub fn float64_to_float(Double) -> Double
+
+pub fn float64_to_hex_string(Double) -> String
+
+pub fn float64_to_string(Double) -> String
+
+pub fn float64_total_compare(Double, Double) -> Int32
 
 pub fn[A] fold_constr((A, Constr) -> A, A, Constr) -> A
 
 pub fn[L, A] fold_with_binders((L) -> L raise?, (L, A, Constr) -> A raise?, L, A, Constr) -> A raise?
+
+pub fn get_ref_mask(ClosInfos, ClosTab, TableKey) -> Array[Bool]
 
 pub fn get_template_instance(MutualInductiveBody, Instance) -> Instance
 
@@ -145,6 +221,12 @@ pub fn it_mk_prod_or_letin(Constr, RelContext) -> Constr
 pub fn iter_constr((Constr) -> Unit, Constr) -> Unit
 
 pub fn[L] iter_with_binders((L) -> L, (L, Constr) -> Unit, L, Constr) -> Unit
+
+pub fn kh(ClosInfos, ClosTab, FConstr, @list.List[StackMember]) -> FConstr
+
+pub fn kni(ClosInfos, ClosTab, FConstr, @list.List[StackMember]) -> (FConstr, @list.List[StackMember])
+
+pub fn knit(ClosInfos, ClosTab, USubs, Constr, @list.List[StackMember]) -> (FConstr, @list.List[StackMember])
 
 pub fn leq_constr_univs(UGraph, Constr, Constr) -> Bool
 
@@ -208,6 +290,10 @@ pub fn noccur_between(Int32, Int32, Constr) -> Bool
 
 pub fn noccurn(Int32, Constr) -> Bool
 
+pub fn norm_term(ClosInfos, ClosTab, USubs, Constr) -> Constr
+
+pub fn norm_val(ClosInfos, ClosTab, FConstr) -> Constr
+
 pub let oracle_default : OracleLevel
 
 pub let oracle_empty : Oracle
@@ -251,6 +337,8 @@ pub fn reloc_rel(Int32, Lift) -> Int32
 pub let retroknowledge_empty : Retroknowledge
 
 pub fn safe_flags(Oracle) -> TypingFlags
+
+pub fn set_conv((ClosInfos, ClosTab, FConstr, FConstr) -> Bool) -> Unit
 
 pub fn smart_map_array((Constr) -> Constr raise?, Array[Constr]) -> Array[Constr] raise?
 
@@ -335,6 +423,104 @@ pub let type0 : Universe
 pub let type1 : Universe
 
 pub let type1_sort : Sort
+
+pub fn uint63_a_sr(Int64, Int64) -> Int64
+
+pub fn uint63_add(Int64, Int64) -> Int64
+
+pub fn uint63_addc(Int64, Int64) -> Uint63Carry
+
+pub fn uint63_addcarryc(Int64, Int64) -> Uint63Carry
+
+pub fn uint63_addmuldiv(Int64, Int64, Int64) -> Int64
+
+pub fn uint63_compare(Int64, Int64) -> Int32
+
+pub fn uint63_compares(Int64, Int64) -> Int32
+
+pub fn uint63_compile(Int64) -> String
+
+pub fn uint63_div(Int64, Int64) -> Int64
+
+pub fn uint63_div21(Int64, Int64, Int64) -> (Int64, Int64)
+
+pub fn uint63_diveucl(Int64, Int64) -> (Int64, Int64)
+
+pub fn uint63_divs(Int64, Int64) -> Int64
+
+pub fn uint63_equal(Int64, Int64) -> Bool
+
+pub fn uint63_hash(Int64) -> Int32
+
+pub fn uint63_head0(Int64) -> Int64
+
+pub fn uint63_l_and(Int64, Int64) -> Int64
+
+pub fn uint63_l_or(Int64, Int64) -> Int64
+
+pub fn uint63_l_sl(Int64, Int64) -> Int64
+
+pub fn uint63_l_sr(Int64, Int64) -> Int64
+
+pub fn uint63_l_xor(Int64, Int64) -> Int64
+
+pub fn uint63_le(Int64, Int64) -> Bool
+
+pub fn uint63_les(Int64, Int64) -> Bool
+
+pub fn uint63_lt(Int64, Int64) -> Bool
+
+pub fn uint63_lts(Int64, Int64) -> Bool
+
+pub let uint63_maxuint31 : Int64
+
+pub let uint63_maxuint63 : Int64
+
+pub fn uint63_mul(Int64, Int64) -> Int64
+
+pub fn uint63_mulc(Int64, Int64) -> (Int64, Int64)
+
+pub fn uint63_of_float(Double) -> Int64
+
+pub fn uint63_of_int(Int32) -> Int64
+
+pub fn uint63_of_int64(Int64) -> Int64
+
+pub let uint63_one : Int64
+
+pub fn uint63_rem(Int64, Int64) -> Int64
+
+pub fn uint63_rems(Int64, Int64) -> Int64
+
+pub fn uint63_signed(Int64) -> Int64
+
+pub fn uint63_sub(Int64, Int64) -> Int64
+
+pub fn uint63_subc(Int64, Int64) -> Uint63Carry
+
+pub fn uint63_subcarryc(Int64, Int64) -> Uint63Carry
+
+pub fn uint63_tail0(Int64) -> Int64
+
+pub fn uint63_to_float(Int64) -> Double
+
+pub fn uint63_to_int2(Int64) -> (Int64, Int64)
+
+pub fn uint63_to_int64(Int64) -> Int64
+
+pub fn uint63_to_int_min(Int64, Int32) -> Int32
+
+pub fn uint63_to_string(Int64) -> String
+
+pub let uint63_uint_size : Int32
+
+pub let uint63_zero : Int64
+
+pub fn unfold_ref_with_args(ClosInfos, ClosTab, TableKey, @list.List[StackMember]) -> (FConstr, @list.List[StackMember])?
+
+pub fn whd_stack(ClosInfos, ClosTab, FConstr, @list.List[StackMember]) -> (FConstr, @list.List[StackMember])
+
+pub fn whd_val(ClosInfos, ClosTab, FConstr) -> Constr
 
 pub fn zip(FConstr, @list.List[StackMember]) -> FConstr
 
@@ -507,10 +693,6 @@ pub fn CPrimitive::to_string(Self) -> String
 pub fn CPrimitive::types(Self) -> (RelContext, Array[IndOrType], IndOrType)
 pub fn CPrimitive::univs(Self) -> AbstractContext
 
-type CSubst
-
-type CUSubs
-
 #derive(Eq, @debug.Debug)
 pub(all) struct CaseBranch {
   names : Array[BinderAnnot]
@@ -563,10 +745,12 @@ pub fn ClosInfos::env(Self) -> Env
 pub fn ClosInfos::eq_quality(Self, Quality, Quality) -> Bool
 pub fn ClosInfos::flags(Self) -> Reds
 pub fn ClosInfos::is_irrelevant(Self, Relevance) -> Bool
+pub fn ClosInfos::oracle(Self) -> Oracle
 pub fn ClosInfos::push_relevance(Self, BinderAnnot) -> Self
 pub fn ClosInfos::push_relevances(Self, Array[BinderAnnot]) -> Self
 pub fn ClosInfos::set_relevances(Self, @list.List[Relevance]) -> Self
 pub fn ClosInfos::univs(Self) -> UGraph
+pub fn ClosInfos::with_reds(Self, Reds) -> Self
 
 pub struct ClosTab {
   tab : Map[Int32, Array[(TableKey, TableVal)]]
@@ -837,6 +1021,27 @@ pub(all) struct Fixpoint {
   decl : RecDecl
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) enum Float64Class {
+  PNormal
+  NNormal
+  PSubn
+  NSubn
+  PZero
+  NZero
+  PInf
+  NInf
+  NaN
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Float64Comparison {
+  FEq
+  FLt
+  FGt
+  FNotComparable
+}
+
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum GlobRef {
   VarRef(String)
@@ -925,8 +1130,6 @@ pub(all) struct KerName {
 }
 pub fn KerName::make(ModPath, String) -> Self
 pub fn KerName::to_string(Self) -> String
-
-type LazyConstr
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum Level {
@@ -1579,6 +1782,12 @@ pub fn UGraph::set_type_in_type(Self, Bool) -> Self
 pub(all) struct USubs {
   subs : Subs[SubsContent]
   univs : Instance
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Uint63Carry {
+  C0(Int64)
+  C1(Int64)
 }
 
 #derive(Compare, Eq, Hash, @debug.Debug)
