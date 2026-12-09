@@ -520,10 +520,10 @@ pub fn Global::register_inline(@kernel.KerName) -> Unit raise
 pub fn Global::reset_safe_env(@kernel.SafeEnvironment) -> Unit
 pub fn Global::rewrite_rules_allowed() -> Bool
 pub fn Global::safe_env() -> @kernel.SafeEnvironment
-pub fn Global::section_instance(@kernel.GlobRef) -> Array[@kernel.Constr] raise @lib.UserError
-pub fn Global::section_segment_of_constant(@kernel.KerName) -> @kernel.CookingInfo raise @lib.UserError
-pub fn Global::section_segment_of_inductive(@kernel.KerName) -> @kernel.CookingInfo raise @lib.UserError
-pub fn Global::section_segment_of_reference(@kernel.GlobRef) -> @kernel.CookingInfo raise @lib.UserError
+pub fn Global::section_instance(@kernel.GlobRef) -> Array[@kernel.Constr] raise
+pub fn Global::section_segment_of_constant(@kernel.KerName) -> @kernel.CookingInfo raise
+pub fn Global::section_segment_of_inductive(@kernel.KerName) -> @kernel.CookingInfo raise
+pub fn Global::section_segment_of_reference(@kernel.GlobRef) -> @kernel.CookingInfo raise
 pub fn Global::sections_are_opened() -> Bool
 pub fn Global::set_VM(Bool) -> Unit raise
 pub fn Global::set_allow_sprop(Bool) -> Unit

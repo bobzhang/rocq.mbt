@@ -1,0 +1,18 @@
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/pretyping",
+  "bobzhang/rocq/src/interp",
+  "bobzhang/rocq/src/parsing",
+  "moonbitlang/core/immut/sorted_map",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
+}
+
+import {
+  "bobzhang/rocq/src/proofs",
+  "moonbitlang/core/bigint",
+} for "test"

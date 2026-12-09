@@ -1,0 +1,459 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/printing"
+
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/interp",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/pretyping",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/immut/sorted_map",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
+  "moonbitlang/core/ref",
+}
+
+// Values
+pub let beautify_comments : @ref.Ref[@list.List[((Int32, Int32), String)]]
+
+pub fn checked_extern(flags~ : @pretyping.PrintingFlags, extern_~ : (@pretyping.PrintingFlags) -> @lib.CAst[@interp.ConstrExprR] raise, kind~ : ReversibleKind, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@pretyping.PrintingFlags, @lib.CAst[@interp.ConstrExprR]) raise
+
+pub fn compact_named_context(@engine.EvarMap, @kernel.NamedContextVal) -> @list.List[CompactedDecl]
+
+pub fn current_flags() -> PpFlags
+
+pub fn debug_goal_repr(@engine.EvarMap, Int32) -> (@kernel.Env, @kernel.Constr) raise
+
+pub fn debug_pr_goal(flags? : @pretyping.PrintingFlags, @engine.Goal) -> @lib.Pp raise
+
+pub fn declare_generic_notation_printing_rules(@interp.Notation, GenericNotationPrintingRules) -> Unit
+
+pub fn declare_specific_notation_printing_rules((@interp.NotationWithOptionalScope, @interp.Notation), NotationPrintingRules) -> Unit
+
+pub let default_term_pr : TermPr
+
+pub fn dirpath_of_mp(@kernel.ModPath) -> @kernel.DirPath
+
+pub fn extract_comments(Int32) -> @list.List[String]
+
+pub fn fill_names(user_names? : (@kernel.GlobRef, @engine.UnivNameList), @kernel.AbstractContext) -> @kernel.AbstractContext raise @engine.UniverseLengthMismatch
+
+pub fn find_generic_notation_printing_rule(@interp.Notation) -> GenericNotationPrintingRules?
+
+pub fn find_notation_printing_rule(@interp.NotationWithOptionalScope?, @interp.Notation) -> NotationPrintingRules
+
+pub fn find_specific_notation_printing_rule((@interp.NotationWithOptionalScope, @interp.Notation)) -> NotationPrintingRules?
+
+pub fn generic_glb_print(@pretyping.GenericArgument[@pretyping.GLevel]) -> PrinterResult raise
+
+pub fn generic_raw_print(@pretyping.GenericArgument[@pretyping.RLevel]) -> PrinterResult raise
+
+pub fn generic_val_print(@pretyping.Val) -> TopPrinterResult raise
+
+pub fn[R, G, T] glb_print(@pretyping.GenargType[R, G, T]) -> (G) -> PrinterResult raise
+
+pub fn glb_print_constr(@pretyping.GenConstrGlb) -> PrinterResult raise
+
+pub fn has_generic_notation_printing_rule(@interp.Notation) -> Bool
+
+pub fn id_of_global(@kernel.Env, @kernel.GlobRef) -> String raise @library.NotFound
+
+pub let lsimpleconstr : @interp.EntryRelativeLevel
+
+pub let ltop : @interp.EntryRelativeLevel
+
+pub fn modular_constr_pr(flags~ : PpFlags, (() -> @lib.Pp, Int32?, @interp.EntryRelativeLevel, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise, () -> @lib.Pp, Int32?, @interp.EntryRelativeLevel, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise
+
+pub fn of_extern_flags(@pretyping.ExternFlags) -> PpFlags
+
+pub fn of_printing_flags(@pretyping.PrintingFlags) -> PpFlags
+
+pub fn ppcmd_of_box(PpBox, @lib.Pp) -> @lib.Pp
+
+pub fn ppcmd_of_cut(PpCut) -> @lib.Pp
+
+pub fn pr_abstract_universe_binder(@engine.EvarMap, @kernel.AbstractContext) -> @lib.Pp
+
+pub fn pr_abstract_universe_ctx(@engine.EvarMap, variance? : Array[@kernel.Variance], private_? : @kernel.ContextSet, @kernel.AbstractContext) -> @lib.Pp
+
+pub fn pr_assumptionset(flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, TheoryAssumptions, @sorted_map.SortedMap[ContextObject, @kernel.Constr]) -> @lib.Pp raise
+
+pub fn[A] pr_ast((A) -> @lib.Pp raise?, @lib.CAst[A]) -> @lib.Pp raise?
+
+pub fn pr_binders(flags~ : PpFlags, @kernel.Env, @engine.EvarMap, @list.List[@interp.LocalBinderExpr]) -> @lib.Pp raise
+
+pub fn pr_cases_pattern(flags? : @pretyping.ExternFlags, @lib.DAst[@pretyping.CasesPatternR]) -> @lib.Pp raise
+
+pub fn pr_cases_pattern_expr(flags~ : PpFlags, @lib.CAst[@interp.CasesPatternExprR]) -> @lib.Pp raise
+
+pub fn pr_closed_glob_env(goal_concl_style? : Bool, inctx? : Bool, scope? : String, flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @pretyping.ClosedGlobConstr) -> @lib.Pp raise
+
+pub fn pr_closed_glob_n_env(goal_concl_style? : Bool, inctx? : Bool, scope? : String, flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, @pretyping.ClosedGlobConstr) -> @lib.Pp raise
+
+pub fn pr_closed_lglob_env(goal_concl_style? : Bool, inctx? : Bool, scope? : String, flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @pretyping.ClosedGlobConstr) -> @lib.Pp raise
+
+pub fn pr_com_at(Int32) -> @lib.Pp
+
+pub fn pr_constant(@kernel.Env, @kernel.KerName) -> @lib.Pp raise @library.NotFound
+
+pub fn pr_constr_env(inctx? : Bool, scope? : String, flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise
+
+pub fn pr_constr_expr(flags~ : PpFlags, @kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise
+
+pub fn pr_constr_expr_n(flags~ : PpFlags, @kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise
+
+pub fn pr_constr_n_env(inctx? : Bool, scope? : String, flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, @kernel.Constr) -> @lib.Pp raise
+
+pub fn pr_constr_pattern_env(flags? : @pretyping.ExternFlags, @kernel.Env, @engine.EvarMap, @pretyping.ConstrPatternR[@pretyping.Empty]) -> @lib.Pp raise
+
+pub fn pr_constr_pattern_expr(flags~ : PpFlags, @kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise
+
+pub fn pr_constr_under_binders_env(flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, (@list.List[String], @kernel.Constr)) -> @lib.Pp raise
+
+pub fn pr_constructor(@kernel.Env, @kernel.Constructor) -> @lib.Pp raise @library.NotFound
+
+pub fn pr_context_limit_compact(n? : Int32, flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap) -> @lib.Pp raise
+
+pub fn pr_context_of(flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap) -> @lib.Pp raise
+
+pub fn pr_context_unlimited(flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap) -> @lib.Pp raise
+
+pub fn pr_cpred(@kernel.Pred[@kernel.KerName]) -> @lib.Pp raise
+
+pub fn pr_ecompacted_decl(flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, CompactedDecl) -> @lib.Pp raise
+
+pub fn pr_econstr_env(inctx? : Bool, scope? : String, flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise
+
+pub fn pr_econstr_n_env(inctx? : Bool, scope? : String, flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, @kernel.Constr) -> @lib.Pp raise
+
+pub fn pr_enamed_decl(flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @kernel.VarStatus?, @kernel.NamedDecl) -> @lib.Pp raise
+
+pub fn pr_erel_decl(flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @kernel.RelDecl) -> @lib.Pp raise
+
+pub fn pr_etype_env(goal_concl_style? : Bool, flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise
+
+pub fn pr_evaluable_reference(@kernel.Env, @pretyping.EvaluableRef) -> @lib.Pp raise @library.NotFound
+
+pub fn pr_evar(flags? : @pretyping.PrintingFlags, @engine.EvarMap, (Int32, @engine.EvarInfo)) -> @lib.Pp raise
+
+pub fn pr_evars(flags? : @pretyping.PrintingFlags, @engine.EvarMap, @sorted_map.SortedMap[Int32, @engine.EvarInfo]) -> @lib.Pp raise
+
+pub fn pr_evars_int(flags? : @pretyping.PrintingFlags, @engine.EvarMap, shelf~ : @list.List[Int32], given_up~ : @list.List[Int32], Int32, @sorted_map.SortedMap[Int32, @engine.EvarInfo]) -> @lib.Pp raise
+
+pub fn pr_evgl_sign(flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @engine.EvarInfo) -> @lib.Pp raise
+
+pub fn pr_existential(flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, (Int32, @clib.SList[@kernel.Constr])) -> @lib.Pp raise
+
+pub fn pr_existential_key(@kernel.Env, @engine.EvarMap, Int32) -> @lib.Pp
+
+pub fn pr_glb_generic(@kernel.Env, @engine.EvarMap, level? : @interp.EntryRelativeLevel, @pretyping.GenericArgument[@pretyping.GLevel]) -> @lib.Pp raise
+
+pub fn pr_glob_constr_env(flags? : @pretyping.ExternFlags, @kernel.Env, @engine.EvarMap, @lib.DAst[@pretyping.GlobConstrR]) -> @lib.Pp raise
+
+pub fn pr_global(@kernel.GlobRef) -> @lib.Pp raise @library.NotFound
+
+pub fn pr_global_env(@sorted_set.SortedSet[String], @kernel.GlobRef) -> @lib.Pp raise @library.NotFound
+
+pub fn pr_guard_annot((@lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise?, @list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.FixpointOrderExprR]?) -> @lib.Pp raise?
+
+pub fn pr_id(String) -> @lib.Pp
+
+pub fn pr_idpred(@kernel.Pred[String]) -> @lib.Pp
+
+pub fn pr_in_comment(@lib.Pp) -> @lib.Pp
+
+pub fn pr_inductive(@kernel.Env, @kernel.Inductive) -> @lib.Pp raise @library.NotFound
+
+pub fn pr_lconstr_env(inctx? : Bool, scope? : String, flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise
+
+pub fn pr_lconstr_expr(flags~ : PpFlags, @kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise
+
+pub fn pr_lconstr_pattern_env(flags? : @pretyping.ExternFlags, @kernel.Env, @engine.EvarMap, @pretyping.ConstrPatternR[@pretyping.Empty]) -> @lib.Pp raise
+
+pub fn pr_lconstr_pattern_expr(flags~ : PpFlags, @kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise
+
+pub fn pr_lconstr_under_binders_env(flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, (@list.List[String], @kernel.Constr)) -> @lib.Pp raise
+
+pub fn pr_leconstr_env(inctx? : Bool, scope? : String, flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise
+
+pub fn pr_letype_env(goal_concl_style? : Bool, flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, impargs? : @list.List[@pretyping.BindingKind], @kernel.Constr) -> @lib.Pp raise
+
+pub fn pr_lglob_constr_env(flags? : @pretyping.ExternFlags, @kernel.Env, @engine.EvarMap, @lib.DAst[@pretyping.GlobConstrR]) -> @lib.Pp raise
+
+pub fn pr_lident(@lib.CAst[String]) -> @lib.Pp
+
+pub fn pr_ljudge_env(flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @kernel.Judgment) -> (@lib.Pp, @lib.Pp) raise
+
+pub fn pr_lname(@lib.CAst[@kernel.Name]) -> @lib.Pp
+
+pub fn[A] pr_located((A) -> @lib.Pp raise?, (@lib.Loc?, A)) -> @lib.Pp raise?
+
+pub fn pr_ltype_env(goal_concl_style? : Bool, flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, impargs? : @list.List[@pretyping.BindingKind], @kernel.Constr) -> @lib.Pp raise
+
+pub fn pr_named_context(flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @list.List[@kernel.NamedDecl]) -> @lib.Pp raise
+
+pub fn pr_named_context_of(flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap) -> @lib.Pp raise
+
+pub fn pr_named_decl(flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @kernel.VarStatus?, @kernel.NamedDecl) -> @lib.Pp raise
+
+pub fn pr_ne_context_of(@lib.Pp, flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap) -> @lib.Pp raise
+
+pub fn pr_ne_evar_set(flags? : @pretyping.PrintingFlags, @lib.Pp, @lib.Pp, @engine.EvarMap, @sorted_set.SortedSet[Int32]) -> @lib.Pp raise
+
+pub fn pr_notation_interpretation_env(@kernel.Env, @engine.EvarMap, @lib.DAst[@pretyping.GlobConstrR]) -> @lib.Pp raise
+
+pub fn[A] pr_or_by_notation((A) -> @lib.Pp raise?, @lib.CAst[@interp.OrByNotationR[A]]) -> @lib.Pp raise?
+
+pub fn[A] pr_or_var((A) -> @lib.Pp raise?, @pretyping.OrVar[A]) -> @lib.Pp raise?
+
+pub fn pr_patvar(String) -> @lib.Pp
+
+pub fn pr_pconstant(@kernel.Env, @engine.EvarMap, (@kernel.KerName, @kernel.Instance)) -> @lib.Pp raise
+
+pub fn pr_pconstructor(@kernel.Env, @engine.EvarMap, (@kernel.Constructor, @kernel.Instance)) -> @lib.Pp raise
+
+pub fn pr_pinductive(@kernel.Env, @engine.EvarMap, (@kernel.Inductive, @kernel.Instance)) -> @lib.Pp raise
+
+pub fn[A] pr_predicate((A) -> @lib.Pp raise?, (Bool, @list.List[A])) -> @lib.Pp raise?
+
+pub fn pr_prpred(@kernel.Pred[@kernel.ProjRepr]) -> @lib.Pp
+
+pub fn[A] pr_puniverses((@kernel.Env, A) -> @lib.Pp raise, @kernel.Env, @engine.EvarMap, (A, @kernel.Instance)) -> @lib.Pp raise
+
+pub fn pr_qualid(@lib.CAst[@library.FullPath]) -> @lib.Pp
+
+pub fn pr_quality_expr(@interp.QualityExpr) -> @lib.Pp
+
+pub fn pr_raw_generic(@kernel.Env, @engine.EvarMap, level? : @interp.EntryRelativeLevel, @pretyping.GenericArgument[@pretyping.RLevel]) -> @lib.Pp raise
+
+pub fn[A] pr_record(String, String, @lib.Pp?, (A) -> @lib.Pp raise?, @list.List[A]) -> @lib.Pp raise?
+
+pub fn[A] pr_record_body(String, String, (A) -> @lib.Pp raise?, @lib.Pp?, @list.List[(@lib.CAst[@library.FullPath], A)]) -> @lib.Pp raise?
+
+pub fn pr_rel_context(flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @kernel.RelContext) -> @lib.Pp raise
+
+pub fn pr_rel_context_of(flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap) -> @lib.Pp raise
+
+pub fn pr_rel_decl(flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @kernel.RelDecl) -> @lib.Pp raise
+
+pub fn pr_sep_com(() -> @lib.Pp, (@lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise?, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise?
+
+pub fn pr_simpleconstr(flags~ : PpFlags, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise
+
+pub fn pr_sort(universes? : Bool, qualities? : Bool, @engine.EvarMap, @kernel.Sort) -> @lib.Pp
+
+pub fn pr_sort_context_set(@engine.EvarMap, @engine.SortContextSet) -> @lib.Pp
+
+pub fn pr_sort_expr((@interp.QualityExpr?, @pretyping.GlobSortGen[@list.List[(@interp.SortNameExpr, Int32)]])) -> @lib.Pp
+
+pub fn pr_sort_name_expr(@interp.SortNameExpr) -> @lib.Pp
+
+pub fn pr_tight_coma() -> @lib.Pp
+
+pub fn pr_top(flags~ : PpFlags, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise
+
+pub fn pr_transparent_state(@kernel.TransparentState) -> @lib.Pp raise
+
+pub fn pr_type_env(goal_concl_style? : Bool, flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise
+
+pub fn pr_typing_flags(@kernel.TypingFlags) -> @lib.Pp
+
+pub fn pr_uninstantiated_constr_pattern_env(flags? : @pretyping.ExternFlags, @kernel.Env, @engine.EvarMap, @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]) -> @lib.Pp raise
+
+pub fn pr_uninstantiated_lconstr_pattern_env(flags? : @pretyping.ExternFlags, @kernel.Env, @engine.EvarMap, @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]) -> @lib.Pp raise
+
+pub fn pr_univ_level_expr(@pretyping.GlobSortGen[@interp.SortNameExpr]) -> @lib.Pp
+
+pub fn pr_universe_ctx(@engine.EvarMap, variance? : Array[@kernel.Variance], @kernel.UContext) -> @lib.Pp
+
+pub fn pr_universe_instance(@engine.EvarMap, @kernel.Instance) -> @lib.Pp
+
+pub fn pr_universes(@engine.EvarMap, variance? : Array[@kernel.Variance], private_? : @kernel.ContextSet, @kernel.Universes) -> @lib.Pp
+
+pub fn pr_var_list_decl(flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, CompactedDecl) -> @lib.Pp raise
+
+pub fn pr_with_comments(loc? : @lib.Loc, @lib.Pp) -> @lib.Pp
+
+pub fn qualid_of_global(loc? : @lib.Loc, @kernel.Env, @kernel.GlobRef) -> @lib.CAst[@library.FullPath] raise @library.NotFound
+
+pub fn[R, G, T] raw_print(@pretyping.GenargType[R, G, T]) -> (R) -> PrinterResult raise
+
+pub fn raw_print_constr(@pretyping.GenConstrRaw) -> PrinterResult raise
+
+pub fn[R, G] register_constr_print(@pretyping.GenConstrTag[R, G], (R) -> PrinterResult raise, (G) -> PrinterResult raise) -> Unit
+
+pub fn[R, G] register_noval_print0(@pretyping.GenargType[R, G, @pretyping.Empty], (R) -> PrinterResult raise, (G) -> PrinterResult raise) -> Unit
+
+pub fn[R, G, T] register_print0(@pretyping.GenargType[R, G, T], (R) -> PrinterResult raise, (G) -> PrinterResult raise, (T) -> TopPrinterResult raise) -> Unit
+
+pub fn[A] register_val_print0(@pretyping.ValTyp[A], (A) -> TopPrinterResult raise) -> Unit
+
+pub fn[R] register_vernac_print0(@pretyping.GenargType[R, @pretyping.Empty, @pretyping.Empty], (R) -> PrinterResult raise) -> Unit
+
+pub fn[A] safe_extern_wrapper((@kernel.Env, @engine.EvarMap, A) -> @lib.Pp raise, @kernel.Env, @engine.EvarMap, A) -> @lib.Pp? raise
+
+pub fn[A] safe_gen((@kernel.Env, @engine.EvarMap, A) -> @lib.Pp raise, @kernel.Env, @engine.EvarMap, A) -> @lib.Pp raise
+
+pub fn safe_pr_constr_env(flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise
+
+pub fn safe_pr_lconstr_env(flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise
+
+pub fn set_term_pr(TermPr) -> Unit
+
+pub let tag_evar_name : String
+
+pub let tag_keyword_name : String
+
+pub let tag_notation_name : String
+
+pub let tag_path_name : String
+
+pub let tag_reference_name : String
+
+pub let tag_univ_name : String
+
+pub let tag_variable_name : String
+
+pub fn unparsing_eq(Unparsing, Unparsing) -> Bool
+
+// Errors
+
+// Types and methods
+#derive(@debug.Debug)
+pub(all) enum Axiom {
+  Constant(@kernel.KerName)
+  Positive(@kernel.KerName)
+  Guarded(@kernel.GlobRef)
+  TypeInType(@kernel.GlobRef)
+  UncheckedEliminations(@kernel.GlobRef)
+  UIP(@kernel.KerName)
+  IndicesNotMattering(@kernel.KerName)
+  ImpredicativeSet(@kernel.GlobRef)
+  UncheckedOpaque(@kernel.KerName)
+}
+
+pub(all) enum CompactedDecl {
+  LocalAssum(@list.List[(@kernel.VarStatus?, (String, @kernel.Relevance))], @kernel.Constr)
+  LocalDef(@list.List[(@kernel.VarStatus?, (String, @kernel.Relevance))], @kernel.Constr, @kernel.Constr)
+}
+pub fn CompactedDecl::of_named_decl(@kernel.VarStatus?, @kernel.NamedDecl) -> Self
+pub fn CompactedDecl::to_tuple(Self) -> (@list.List[(String, @kernel.Relevance)], @kernel.Constr?, @kernel.Constr)
+
+#derive(@debug.Debug)
+pub(all) enum ContextObject {
+  Variable(String)
+  Axiom(Axiom, @list.List[(@kernel.GlobRef, @kernel.RelContext, @kernel.Constr)])
+  Opaque(@kernel.KerName)
+  UnreachableOpaque(@kernel.KerName)
+  Transparent(@kernel.KerName)
+}
+pub impl Compare for ContextObject
+pub impl Eq for ContextObject
+
+pub(all) struct GenericNotationPrintingRules {
+  notation_printing_reserved : Bool
+  notation_printing_rules : NotationPrintingRules
+}
+
+pub(all) struct NotationPrintingRules {
+  notation_printing_unparsing : @list.List[Unparsing]
+  notation_printing_level : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PatternQuoteStyle {
+  QuotedPattern
+  NotQuotedPattern
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PpBox {
+  PpHB
+  PpHOVB(Int32)
+  PpHVB(Int32)
+  PpVB(Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PpCut {
+  PpBrk(Int32, Int32)
+  PpFnl
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PpFlags {
+  parentheses : Bool
+}
+
+pub(all) enum PrinterResult {
+  PrinterBasic((@kernel.Env, @engine.EvarMap) -> @lib.Pp raise)
+  PrinterNeedsLevel(WithLevel[(@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel) -> @lib.Pp raise])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ReversibleKind {
+  RTerm
+  RType
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ReversibleMode {
+  UpToUnification
+  UpToConversionModuloSortsAndUniverses
+  UpToConversionModuloUniverses
+  UpToConversionModuloUniverseUnification
+  UpToConversion
+}
+
+pub(all) struct TermPr {
+  pr_constr_expr : (PpFlags, @kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise
+  pr_lconstr_expr : (PpFlags, @kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise
+  pr_constr_pattern_expr : (PpFlags, @kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise
+  pr_lconstr_pattern_expr : (PpFlags, @kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise
+}
+
+pub(all) struct TheoryAssumptions {
+  has_impredicative_set : Bool
+  has_rewrite_rules : Bool
+  has_type_in_type : Bool
+  has_unchecked_eliminations : Bool
+}
+
+pub(all) enum TopPrinterResult {
+  TopPrinterBasic(() -> @lib.Pp raise)
+  TopPrinterNeedsContext((@kernel.Env, @engine.EvarMap) -> @lib.Pp raise)
+  TopPrinterNeedsContextAndLevel(WithLevel[(@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel) -> @lib.Pp raise])
+}
+
+#derive(@debug.Debug)
+pub(all) enum Unparsing {
+  UnpMetaVar(@interp.NotationEntryRelativeLevel)
+  UnpBinderMetaVar(@interp.NotationEntryRelativeLevel, PatternQuoteStyle)
+  UnpListMetaVar(@interp.NotationEntryRelativeLevel, @list.List[Unparsing])
+  UnpBinderListMetaVar(Bool, Bool, @list.List[Unparsing])
+  UnpTerminal(String)
+  UnpBox(PpBox, @list.List[(@lib.Loc?, Unparsing)])
+  UnpCut(PpCut)
+}
+
+pub(all) struct WithLevel[A] {
+  default_already_surrounded : @interp.EntryRelativeLevel
+  default_ensure_surrounded : @interp.EntryRelativeLevel
+  printer : A
+}
+
+// Type aliases
+pub type GenPrinter[A] = (A) -> PrinterResult raise
+
+pub type PrFun = (() -> @lib.Pp, Int32?, @interp.EntryRelativeLevel, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise
+
+pub type PrinterFunWithLevel = (@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel) -> @lib.Pp raise
+
+pub type TopPrinter[A] = (A) -> TopPrinterResult raise
+
+pub type UnparsingRule = @list.List[Unparsing]
+
+// Traits

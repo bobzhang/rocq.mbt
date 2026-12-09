@@ -3121,7 +3121,9 @@ pub fn[A] Section::push_local(Self[A], NamedDecl) -> Self[A]
 pub fn[A] Section::push_local_universe_context(Self[A], UContext) -> Self[A]
 pub fn[A] Section::qvar_count(Self[A]) -> Int32
 pub fn[A] Section::segment_of_constant(Self[A], KerName) -> CookingInfo
+pub fn[A] Section::segment_of_constant_opt(Self[A], KerName) -> CookingInfo?
 pub fn[A] Section::segment_of_inductive(Self[A], KerName) -> CookingInfo
+pub fn[A] Section::segment_of_inductive_opt(Self[A], KerName) -> CookingInfo?
 
 type SectionData
 
