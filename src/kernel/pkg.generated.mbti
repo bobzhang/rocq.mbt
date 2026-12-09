@@ -20,6 +20,12 @@ pub fn anon_relevant() -> BinderAnnot
 
 pub fn append_stack(Array[FConstr], @list.List[StackMember]) -> @list.List[StackMember]
 
+pub fn beta_app(Constr, Constr) -> Constr
+
+pub fn beta_appvect(Constr, Array[Constr]) -> Constr
+
+pub fn betazeta_appvect(Int32, Constr, Array[Constr]) -> Constr
+
 pub let checked_universes : UniverseCompare[UGraph, Unit]
 
 pub fn checked_universes_gen((Quality, Quality) -> Bool) -> UniverseCompare[UGraph, Unit]
@@ -133,6 +139,30 @@ pub fn eq_lift(Lift, Lift) -> Bool
 pub fn eq_recarg(Recarg, Recarg) -> Bool
 
 pub fn eq_sizes((Int32, Int32), (Int32, Int32)) -> Bool
+
+pub fn error_actual_type(Env, Judgment, Constr) -> Unit raise TypeError
+
+pub fn error_assumption(Env, Judgment) -> Unit raise TypeError
+
+pub fn error_bad_binder_relevance(Env, Relevance, RelDecl) -> Unit raise TypeError
+
+pub fn error_bad_case_relevance(Env, Relevance, Constr) -> Unit raise TypeError
+
+pub fn error_cant_apply_bad_type(Env, (Int32, Constr, Constr), Judgment, Array[Judgment]) -> Unit raise TypeError
+
+pub fn error_cant_apply_not_functional(Env, Judgment, Array[Judgment]) -> Unit raise TypeError
+
+pub fn error_ill_formed_rec_body(Env, GuardError, Array[BinderAnnot], Int32, Env, Array[Judgment]) -> Unit raise TypeError
+
+pub fn error_ill_typed_rec_body(Env, Int32, Array[BinderAnnot], Array[Judgment], Array[Constr]) -> Unit raise TypeError
+
+pub fn error_not_allowed_sprop(Env) -> Unit raise TypeError
+
+pub fn error_not_type(Env, Judgment) -> Unit raise TypeError
+
+pub fn error_unbound_rel(Env, Int32) -> Unit raise TypeError
+
+pub fn error_unbound_var(Env, String) -> Unit raise TypeError
 
 pub fn esubst_of_context(@list.List[Constr?], USubs, USubs) -> (Int32, USubs)
 
@@ -660,7 +690,11 @@ pub suberror IncompatibleDeclarations {
   IncompatInd(PrimInd, Inductive, Inductive)
 }
 
-type MustExpand
+pub suberror InductiveError {
+  InductiveError(Env, InductiveErrorKind)
+}
+
+pub suberror NotArity
 
 pub suberror NotConvertible
 
@@ -674,6 +708,10 @@ pub suberror RewriteRulesNotAllowed {
 
 pub suberror RtreeError {
   RtreeError(String)
+}
+
+pub suberror TypeError {
+  TypeError(Env, TypeErrorKind)
 }
 
 pub suberror UniverseInconsistency {
@@ -890,6 +928,21 @@ pub struct ClosTab {
 }
 pub fn ClosTab::lookup(Self, ClosInfos, TableKey) -> TableVal
 
+pub(all) enum CoFixGuardError {
+  CodomainNotInductiveType(Constr)
+  NestedRecursiveOccurrences
+  UnguardedRecursiveCall(Constr)
+  RecCallInTypeOfAbstraction(Constr)
+  RecCallInNonRecArgOfConstructor(Constr)
+  RecCallInTypeOfDef(Constr)
+  RecCallInNonMainMutual(Constr)
+  RecCallInCaseFun(Constr)
+  RecCallInCaseArg(Constr)
+  RecCallInCasePred(Constr)
+  NotGuardedForm(Constr)
+  ReturnPredicateNotCoInductive(Constr)
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) struct CoFixpoint {
   index : Int32
@@ -1030,16 +1083,22 @@ pub fn Env::constant_type(Self, KerName, Instance) -> (Constr, PConstraints)
 pub fn Env::constant_type_in(Self, KerName, Instance) -> Constr
 pub fn Env::constant_value_in(Self, KerName, Instance) -> Constr raise NotEvaluableConst
 pub fn Env::deactivated_guard(Self) -> Bool
+pub fn Env::dest_arity(Self, evars? : EvarHandler, Constr) -> (RelContext, Sort) raise NotArity
 pub fn Env::empty() -> Self
 pub fn Env::empty_context(Self) -> Bool
 pub fn Env::env_of_rel(Self, Int32) -> Self
+pub fn Env::eta_expand(Self, evars? : EvarHandler, Constr, Constr) -> Constr
 pub fn Env::evaluable_constant(Self, KerName) -> Bool
 pub fn Env::evaluable_named(Self, String) -> Bool
 pub fn Env::evaluable_rel(Self, Int32) -> Bool
 pub fn Env::get_primitive(Self, KerName) -> CPrimitive?
+pub fn Env::hnf_prod_app(Self, evars? : EvarHandler, Constr, Constr) -> Constr
+pub fn Env::hnf_prod_applist(Self, evars? : EvarHandler, Constr, Array[Constr]) -> Constr
+pub fn Env::hnf_prod_applist_decls(Self, evars? : EvarHandler, Int32, Constr, Array[Constr]) -> Constr
 pub fn Env::ignore_elim_constraints(Self) -> Bool
 pub fn Env::ind_relevance(Self, Inductive) -> Relevance
 pub fn Env::indices_matter(Self) -> Bool
+pub fn Env::is_arity(Self, evars? : EvarHandler, Constr) -> Bool
 pub fn Env::is_array_type(Self, KerName) -> Bool
 pub fn Env::is_float64_type(Self, KerName) -> Bool
 pub fn Env::is_impredicative_set(Self) -> Bool
@@ -1102,6 +1161,13 @@ pub fn Env::type_in_type_ind(Self, Inductive) -> Bool
 pub fn Env::typing_flags(Self) -> TypingFlags
 pub fn Env::universes(Self) -> UGraph
 pub fn Env::var_status(Self, String) -> VarStatus
+pub fn Env::whd_all(Self, evars? : EvarHandler, Constr) -> Constr
+pub fn Env::whd_allnolet(Self, evars? : EvarHandler, Constr) -> Constr
+pub fn Env::whd_decompose_lambda(Self, evars? : EvarHandler, Constr) -> (RelContext, Constr)
+pub fn Env::whd_decompose_lambda_decls(Self, evars? : EvarHandler, Constr) -> (RelContext, Constr)
+pub fn Env::whd_decompose_lambda_n_assum(Self, evars? : EvarHandler, Int32, Constr) -> (RelContext, Constr)
+pub fn Env::whd_decompose_prod(Self, evars? : EvarHandler, Constr) -> (RelContext, Constr)
+pub fn Env::whd_decompose_prod_decls(Self, evars? : EvarHandler, Constr) -> (RelContext, Constr)
 
 #derive(Compare, Eq, @debug.Debug)
 pub(all) enum Evaluable {
@@ -1157,6 +1223,15 @@ pub(all) enum FTerm {
   FLOCKED
 }
 
+pub(all) enum FixGuardError {
+  NotEnoughAbstractionInFixBody(Int32)
+  RecCallInFixBinderType
+  RecursionNotOnInductiveType(Constr)
+  RecursionOnIllegalTerm(Int32, (Env, Constr), () -> (Array[Int32], Array[Int32]))
+  NotEnoughArgumentsForFixCall(Int32)
+  FixpointOnNonEliminable(Sort, Sort)
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) struct Fixpoint {
   recindxs : Array[Int32]
@@ -1191,6 +1266,11 @@ pub(all) enum GlobRef {
   ConstRef(KerName)
   IndRef(Inductive)
   ConstructRef(Constructor)
+}
+
+pub(all) enum GuardError {
+  FixGuardError(FixGuardError)
+  CoFixGuardError(CoFixGuardError)
 }
 
 #derive(Eq, @debug.Debug)
@@ -1231,6 +1311,20 @@ pub(all) enum IndOrType {
 pub(all) struct Inductive {
   mind : KerName
   idx : Int32
+}
+
+pub(all) enum InductiveErrorKind {
+  NonPos(Constr, Constr)
+  NotEnoughArgs(Constr, Constr)
+  NotConstructor(String, Constr, Constr, Int32, Int32)
+  NonPar(Constr, Int32, Constr, Constr)
+  SameNamesTypes(String)
+  SameNamesConstructors(String)
+  SameNamesOverlap(Array[String])
+  NotAnArity(Constr)
+  BadEntry
+  LargeNonPropInductiveNotInType
+  MissingUnivConstraints(Array[Sort], Sort)
 }
 
 pub(all) struct InfosCache {
@@ -1896,6 +1990,43 @@ pub fn TransparentState::is_transparent_variable(Self, String) -> Bool
 
 #derive(@debug.Debug)
 type Tree[A]
+
+pub(all) enum TypeErrorKind {
+  UnboundRel(Int32)
+  UnboundVar(String)
+  NotAType(Judgment)
+  BadAssumption(Judgment)
+  ReferenceVariables(String, GlobRef)
+  ElimArity(Inductive, Instance, Constr, Sort?)
+  CaseNotInductive(Judgment)
+  CaseOnPrivateInd(Inductive)
+  WrongCaseInfo(Inductive, Instance, CaseInfo)
+  NumberBranches(Judgment, Int32)
+  IllFormedCaseParams
+  IllFormedBranch(Constr, Constructor, Instance, Constr, Constr)
+  BadProjType(Judgment, Projection)
+  Generalization((Name, Constr), Judgment)
+  ActualType(Judgment, Constr)
+  IncorrectPrimitive(OpOrType, Constr, Constr)
+  CantApplyBadType((Int32, Constr, Constr), Judgment, Array[Judgment])
+  CantApplyNonFunctional(Judgment, Array[Judgment])
+  IllFormedRecBody(GuardError, Array[BinderAnnot], Int32, Env, Array[Judgment])
+  IllTypedRecBody(Int32, Array[BinderAnnot], Array[Judgment], Array[Constr])
+  UnsatisfiedUnivConstraints(@sorted_set.SortedSet[UnivConstraint])
+  UnsatisfiedPConstraints(PConstraints)
+  UndeclaredQualities(Array[Quality])
+  UndeclaredUniverses(Array[Level])
+  NotAllowedSProp
+  BadBinderRelevance(Relevance, RelDecl)
+  BadCaseRelevance(Relevance, Constr)
+  BadInvert
+  BadVariance(Level, Variance, Variance)
+  UndeclaredUsedVariables(Array[String], Array[String], Array[String])
+  IllFormedConstant(KerName, KerName)
+  IllFormedInductive(KerName, KerName)
+  TooLargeArrayLiteral(Int32)
+}
+pub fn TypeErrorKind::name(Self) -> String
 
 #derive(@debug.Debug)
 pub(all) struct TypeJudgment {
