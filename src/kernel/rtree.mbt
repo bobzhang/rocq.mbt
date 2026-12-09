@@ -518,3 +518,78 @@ pub fn[A] Automaton::equal(
 pub fn[A, B] Automaton::map(self : Automaton[A], f : (A) -> B) -> Automaton[B] {
   { init: self.init, states: self.states.map(p => (f(p.0), p.1)) }
 }
+
+// ===========================================================================
+
+///|
+/// Rtree.Automaton.compact: minimises an automaton with Hopcroft's algorithm,
+/// states being initially partitioned by their data (compared with [cmp]).
+pub fn[A] Automaton::compact(
+  self : Automaton[A],
+  cmp : (A, A) -> Int,
+) -> Automaton[A] {
+  let states = self.states
+  // Partition states by label, as an ordered map from labels to the list of
+  // states (built by prepending, hence in decreasing order).
+  let labels : Array[A] = []
+  let members : Array[Array[Int]] = []
+  for i, st in states {
+    let lbl = st.0
+    let mut found = -1
+    for k, l in labels {
+      if cmp(l, lbl) == 0 {
+        found = k
+        break
+      }
+    }
+    if found < 0 {
+      labels.push(lbl)
+      members.push([i])
+    } else {
+      members[found].insert(0, i)
+    }
+  }
+  let order = Array::makei(labels.length(), k => k)
+  order.sort_by((a, b) => cmp(labels[a], labels[b]))
+  let partitions = order.map(k => members[k])
+  // Transitions, in the order OCaml builds its list (by prepending).
+  let transitions : Array[@lib.Transition[(Int, Int)]] = []
+  for src, st in states {
+    for i, v in st.1 {
+      for j, dst in v {
+        transitions.push({ src, lbl: (i, j), dst })
+      }
+    }
+  }
+  transitions.rev_in_place()
+  let classes = if transitions.length() == 0 {
+    partitions
+  } else {
+    @lib.hopcroft_reduce(states=states.length(), partitions~, transitions~)
+  }
+  // Canonicalise transitions
+  let map : Array[Int] = Array::make(states.length(), -1)
+  for i, l in classes {
+    for orig in l {
+      map[orig] = i
+    }
+  }
+  let nstates = classes.map(st => {
+    guard st.length() > 0 else { abort("Automaton.compact: empty class") }
+    let can = st[0]
+    let (v, tr) = states[can]
+    let ntr = tr.map(v => v.map(dst => {
+      let d = map[dst]
+      if d < 0 {
+        abort("Automaton.compact: unmapped state")
+      }
+      d
+    }))
+    (v, ntr)
+  })
+  let ninit = map[self.init]
+  if ninit < 0 {
+    abort("Automaton.compact: unmapped initial state")
+  }
+  { init: ninit, states: nstates }
+}
