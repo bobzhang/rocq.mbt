@@ -41,7 +41,7 @@ fn mt_def(
 }
 
 ///|
-fn mt_state(env : @kernel.Env) -> @kernel.SubtypingState {
+fn mt_state(env : @kernel.Env) -> @kernel.SubtypingState[@kernel.UGraph] {
   (env.universes(), @kernel.checked_universes)
 }
 

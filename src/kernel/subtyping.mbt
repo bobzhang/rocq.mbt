@@ -2,11 +2,8 @@
 // implementation's) is a subtype of another one (the signature's).
 //
 // Simplifications with respect to the OCaml code:
-// * The universe state of the conversion is fixed to the checked universes
-//   of conversion.mbt: [SubtypingState = (UGraph, UniverseCompare[UGraph,
-//   Unit])] (OCaml is polymorphic in the state). Since that comparison
-//   reports no inconsistency payload, [Err(Some(_))] is mapped to
-//   [IncompatibleUniverses] without the inconsistency.
+// * The universe state is generic as in OCaml:
+//   [SubtypingState[S] = (S, UniverseCompare[S, GraphInconsistency])].
 // * The local types [namedobject]/[namedmodule] have their constructors
 //   prefixed ([SubConstant], [SubIndType], ...) to avoid clashing with other
 //   names of the package; most helpers are prefixed with [subtyping_].
@@ -21,7 +18,7 @@
 
 ///|
 /// The universe state threaded through subtyping checks.
-pub type SubtypingState = (UGraph, UniverseCompare[UGraph, Unit])
+pub type SubtypingState[S] = (S, UniverseCompare[S, GraphInconsistency])
 
 ///|
 /// Subtyping.namedobject
@@ -123,17 +120,17 @@ fn sig_mismatch(
 
 ///|
 /// Subtyping.check_conv_error
-fn subtyping_check_conv(
+fn[S] subtyping_check_conv(
   trace : @list.List[SubtypingTraceElt],
   l : String,
   why : SignatureMismatchError,
-  state : SubtypingState,
+  state : SubtypingState[S],
   poly : Bool,
   pb : ConvPb,
   env : Env,
   a1 : Constr,
   a2 : Constr,
-) -> UGraph raise ModuleTypingError {
+) -> S raise ModuleTypingError {
   if poly {
     if default_conv(pb, env, a1, a2) {
       state.0
@@ -154,8 +151,18 @@ fn subtyping_check_conv(
       ) {
       Ok(s) => s
       Err(None) => raise sig_mismatch(trace, l, why)
-      Err(Some(_)) =>
-        raise sig_mismatch(trace, l, IncompatibleUniverses(env~, t1=a1, t2=a2))
+      Err(Some(Univ(e))) =>
+        raise sig_mismatch(
+          trace,
+          l,
+          IncompatibleUniverses(err=e, env~, t1=a1, t2=a2),
+        )
+      Err(Some(Qual(e))) =>
+        raise sig_mismatch(
+          trace,
+          l,
+          IncompatibleQualities(err=e, env~, t1=a1, t2=a2),
+        )
     }
   }
 }
@@ -317,17 +324,17 @@ fn names_prod_letin(t : Constr) -> Array[Name] {
 ///|
 /// Check two rel contexts pairwise (oldest declaration first), pushing the
 /// declarations of [ctx1].
-fn subtyping_check_rel_ctx(
+fn[S] subtyping_check_rel_ctx(
   trace : @list.List[SubtypingTraceElt],
   l : String,
   err : SignatureMismatchError,
-  ustate : UniverseCompare[UGraph, Unit],
+  ustate : UniverseCompare[S, GraphInconsistency],
   poly : Bool,
   env : Env,
-  cst : UGraph,
+  cst : S,
   ctx1 : RelContext,
   ctx2 : RelContext,
-) -> (Env, UGraph) raise ModuleTypingError {
+) -> (Env, S) raise ModuleTypingError {
   let a1 = ctx1.oldest_first()
   let a2 = ctx2.oldest_first()
   if a1.length() != a2.length() {
@@ -382,8 +389,8 @@ fn subtyping_check_rel_ctx(
 
 ///|
 /// Subtyping.check_inductive (no reordering allowed).
-fn subtyping_check_inductive(
-  state : SubtypingState,
+fn[S] subtyping_check_inductive(
+  state : SubtypingState[S],
   trace : @list.List[SubtypingTraceElt],
   env : Env,
   mp1 : ModPath,
@@ -395,7 +402,7 @@ fn subtyping_check_inductive(
   subst2 : Substitution,
   reso1 : DeltaResolver,
   reso2 : DeltaResolver,
-) -> UGraph raise {
+) -> S raise {
   let (cst, ustate) = state
   let kn1 = KerName::make(mp1, l)
   let kn2 = KerName::make(mp2, l)
@@ -420,7 +427,7 @@ fn subtyping_check_inductive(
   let mib2 = subst_mind_body(subst2, mib2)
   let check_inductive_type = (
     is_ctor : Bool,
-    cst : UGraph,
+    cst : S,
     name : String,
     t1 : Constr,
     t2 : Constr,
@@ -439,7 +446,7 @@ fn subtyping_check_inductive(
     subtyping_check_conv(trace, l, err, (cst, ustate), poly, pb, env, o1, o2)
   }
   let check_packet = (
-    cst : UGraph,
+    cst : S,
     p1 : OneInductiveBody,
     p2 : OneInductiveBody,
   ) => {
@@ -500,7 +507,7 @@ fn subtyping_check_inductive(
   let mind = kn1
   let check_cons_types = (
     i : Int32,
-    cst : UGraph,
+    cst : S,
     p1 : OneInductiveBody,
     p2 : OneInductiveBody,
   ) => {
@@ -585,8 +592,8 @@ fn subtyping_check_inductive(
 
 ///|
 /// Subtyping.check_constant
-fn subtyping_check_constant(
-  state : SubtypingState,
+fn[S] subtyping_check_constant(
+  state : SubtypingState[S],
   trace : @list.List[SubtypingTraceElt],
   env : Env,
   l : String,
@@ -594,7 +601,7 @@ fn subtyping_check_constant(
   cb2 : ConstantBody,
   subst1 : Substitution,
   subst2 : Substitution,
-) -> UGraph raise {
+) -> S raise {
   let (cst, ustate) = state
   match info1 {
     SubIndType(_) | SubIndConstr | SubRules =>
@@ -738,14 +745,14 @@ pub fn check_inductive_alias(
 }
 
 ///|
-fn subtyping_check_rewrite_rules(
-  state : SubtypingState,
+fn[S] subtyping_check_rewrite_rules(
+  state : SubtypingState[S],
   trace : @list.List[SubtypingTraceElt],
   env : Env,
   l : String,
   rrb : RewriteRulesBody,
   subst2 : Substitution,
-) -> UGraph raise {
+) -> S raise {
   let (cst, ustate) = state
   let rrb = subst_rewrite_rules(subst2, rrb)
   let mut cst = cst
@@ -775,8 +782,8 @@ fn subtyping_check_rewrite_rules(
 
 ///|
 /// Subtyping.check_modules
-fn check_modules(
-  state : SubtypingState,
+fn[S] check_modules(
+  state : SubtypingState[S],
   trace : @list.List[SubtypingTraceElt],
   env : Env,
   mp1 : ModPath,
@@ -785,7 +792,7 @@ fn check_modules(
   msb2 : ModuleBody,
   subst1 : Substitution,
   subst2 : Substitution,
-) -> UGraph raise {
+) -> S raise {
   let mty1 = module_type_of_module(msb1)
   let mty2 = module_type_of_module(msb2)
   check_modtypes(state, trace, env, mp1, mty1, mp2, mty2, subst1, subst2)
@@ -794,8 +801,8 @@ fn check_modules(
 ///|
 /// Subtyping.check_signatures: every field of [sig2] must be implemented by
 /// a field of [sig1].
-fn check_signatures(
-  state : SubtypingState,
+fn[S] check_signatures(
+  state : SubtypingState[S],
   trace : @list.List[SubtypingTraceElt],
   env : Env,
   mp1 : ModPath,
@@ -806,7 +813,7 @@ fn check_signatures(
   subst2 : Substitution,
   reso1 : DeltaResolver,
   reso2 : DeltaResolver,
-) -> UGraph raise {
+) -> S raise {
   let (cst, ustate) = state
   let map1 = make_labmap(mp1, sig1)
   let mut cst = cst
@@ -903,8 +910,8 @@ fn check_signatures(
 ///|
 /// Subtyping.check_modtypes: [mtb1] (at [mp1]) is a subtype of [mtb2] (at
 /// [mp2]).
-fn check_modtypes(
-  state : SubtypingState,
+fn[S] check_modtypes(
+  state : SubtypingState[S],
   trace : @list.List[SubtypingTraceElt],
   env : Env,
   mp1 : ModPath,
@@ -913,7 +920,7 @@ fn check_modtypes(
   mtb2 : ModuleTypeBody,
   subst1 : Substitution,
   subst2 : Substitution,
-) -> UGraph raise {
+) -> S raise {
   if physical_equal(mtb1, mtb2) ||
     physical_equal(mod_type(mtb1), mod_type(mtb2)) {
     state.0
@@ -940,8 +947,8 @@ fn check_modtypes(
 /// The local [check_structure] of Subtyping.check_modtypes. Invariant:
 /// [delta1] is [mod_delta mtb1] transported into the name space of [env],
 /// and [subst2] sends [mp2] to [mp1] with [delta1] as resolver.
-fn check_modtypes_structure(
-  state : SubtypingState,
+fn[S] check_modtypes_structure(
+  state : SubtypingState[S],
   trace : @list.List[SubtypingTraceElt],
   mp1 : ModPath,
   mtb1 : ModuleTypeBody,
@@ -954,7 +961,7 @@ fn check_modtypes_structure(
   subst1 : Substitution,
   subst2 : Substitution,
   delta1 : DeltaResolver,
-) -> UGraph raise {
+) -> S raise {
   let (cst, ustate) = state
   match (struc1, struc2) {
     (NoFunctor(list1), NoFunctor(list2)) => {
@@ -1040,13 +1047,13 @@ fn check_modtypes_structure(
 /// Subtyping.check_subtypes: the module at [mp_sup] in [env] is a subtype
 /// of the module type [super_] living at [mp_super]. Returns the universe
 /// state.
-pub fn check_subtypes(
-  state : SubtypingState,
+pub fn[S] check_subtypes(
+  state : SubtypingState[S],
   env : Env,
   mp_sup : ModPath,
   mp_super : ModPath,
   super_ : ModuleTypeBody,
-) -> UGraph raise {
+) -> S raise {
   let sup = match env.lookup_module(mp_sup) {
     Some(mb) => module_type_of_module(mb)
     None => abort("check_subtypes: module not found")

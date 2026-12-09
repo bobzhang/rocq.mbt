@@ -122,17 +122,17 @@ pub fn check_register_ind(Inductive, PrimInd, (MutualInductiveBody, OneInductive
 
 pub fn check_relevance(Env, Relevance, Relevance) -> Bool
 
-pub fn check_subtypes((UGraph, UniverseCompare[UGraph, Unit]), Env, ModPath, ModPath, GenericModuleBody) -> UGraph raise
+pub fn[S] check_subtypes((S, UniverseCompare[S, GraphInconsistency]), Env, ModPath, ModPath, GenericModuleBody) -> S raise
 
 pub fn check_type(Env, Constr, Constr) -> Sort raise TypeError
 
 pub fn check_wellformed_universes(Env, Constr) -> Unit raise TypeError
 
-pub fn check_with(UniverseCompare[UGraph, Unit], Env, ModPath, (Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver, UGraph), WithDeclaration) -> (Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver, UGraph) raise
+pub fn[S] check_with(UniverseCompare[S, GraphInconsistency], Env, ModPath, (Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver, S), WithDeclaration) -> (Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver, S) raise
 
-pub let checked_universes : UniverseCompare[UGraph, Unit]
+pub let checked_universes : UniverseCompare[UGraph, GraphInconsistency]
 
-pub fn checked_universes_gen((Quality, Quality) -> Bool) -> UniverseCompare[UGraph, Unit]
+pub fn[E] checked_universes_gen((Quality, Quality) -> Bool) -> UniverseCompare[UGraph, E]
 
 pub fn clean_bounded_mod_expr(Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]]) -> Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]]
 
@@ -412,7 +412,7 @@ pub fn fapp_stack(FConstr, @list.List[StackMember]) -> FConstr
 
 pub fn fill_opaque(OpaqueCertificate, SafeEnvironment) -> SafeEnvironment raise
 
-pub fn finalize_module((UGraph, UniverseCompare[UGraph, Unit]), Env, ModPath, (Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver), ((Array[(MBId, ModuleAlgExpr, Int32?)], ModuleAlgExpr), Int32?)?) -> (GenericModuleBody, UGraph) raise
+pub fn[S] finalize_module((S, UniverseCompare[S, GraphInconsistency]), Env, ModPath, (Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver), ((Array[(MBId, ModuleAlgExpr, Int32?)], ModuleAlgExpr), Int32?)?) -> (GenericModuleBody, S) raise
 
 pub fn find_coinductive(Env, Constr, evars? : EvarHandler) -> ((Inductive, Instance), Array[Constr])?
 
@@ -1210,13 +1210,13 @@ pub fn term_of_process(FConstr, @list.List[StackMember]) -> Constr
 
 pub fn to_constr(Lift, FConstr) -> Constr
 
-pub fn translate_apply(UniverseCompare[UGraph, Unit], Env, Int32?, ModPath, Substitution, (Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver, UGraph), ArrayView[ModPath]) -> (Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver, UGraph) raise
+pub fn[S] translate_apply(UniverseCompare[S, GraphInconsistency], Env, Int32?, ModPath, Substitution, (Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver, S), ArrayView[ModPath]) -> (Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver, S) raise
 
-pub fn translate_modtype((UGraph, UniverseCompare[UGraph, Unit]), Env, ModPath, Int32?, (Array[(MBId, ModuleAlgExpr, Int32?)], ModuleAlgExpr)) -> (GenericModuleBody, UGraph) raise
+pub fn[S] translate_modtype((S, UniverseCompare[S, GraphInconsistency]), Env, ModPath, Int32?, (Array[(MBId, ModuleAlgExpr, Int32?)], ModuleAlgExpr)) -> (GenericModuleBody, S) raise
 
-pub fn translate_module((UGraph, UniverseCompare[UGraph, Unit]), Env, ModPath, Int32?, ModuleEntry) -> ((GenericModuleBody, DeltaResolver?), UGraph) raise
+pub fn[S] translate_module((S, UniverseCompare[S, GraphInconsistency]), Env, ModPath, Int32?, ModuleEntry) -> ((GenericModuleBody, DeltaResolver?), S) raise
 
-pub fn translate_mse_include(Bool, (UGraph, UniverseCompare[UGraph, Unit]), Env, ModPath, GenericModuleBody, Int32?, ModuleAlgExpr) -> (Array[(String, StructureFieldBody)], DeltaResolver, UGraph) raise
+pub fn[S] translate_mse_include(Bool, (S, UniverseCompare[S, GraphInconsistency]), Env, ModPath, GenericModuleBody, Int32?, ModuleAlgExpr) -> (Array[(String, StructureFieldBody)], DeltaResolver, S) raise
 
 pub let transparent_state_empty : TransparentState
 
@@ -2170,6 +2170,11 @@ pub(all) enum GlobRef {
 pub fn GlobRef::print(Self) -> @lib.Pp
 pub fn GlobRef::to_string(Self) -> String
 
+pub(all) enum GraphInconsistency {
+  Univ(UniverseInconsistency)
+  Qual(EliminationError)
+}
+
 pub(all) enum GuardError {
   FixGuardError(FixGuardError)
   CoFixGuardError(CoFixGuardError)
@@ -3033,8 +3038,8 @@ pub(all) enum SignatureMismatchError {
   RecordFieldExpected(Bool)
   RecordProjectionsExpected(expected~ : Array[Name], got~ : Array[Name])
   NotEqualInductiveAliases(KerName, KerName)
-  IncompatibleUniverses(env~ : Env, t1~ : Constr, t2~ : Constr)
-  IncompatibleQualities(env~ : Env, t1~ : Constr, t2~ : Constr)
+  IncompatibleUniverses(err~ : UniverseInconsistency, env~ : Env, t1~ : Constr, t2~ : Constr)
+  IncompatibleQualities(err~ : EliminationError, env~ : Env, t1~ : Constr, t2~ : Constr)
   IncompatiblePolymorphism(Env, Constr, Constr)
   IncompatibleUnivConstraints(env~ : Env, got~ : AbstractContext, expect~ : AbstractContext)
   IncompatibleVariance
@@ -3492,7 +3497,7 @@ pub type Stack = @list.List[StackMember]
 
 pub type StructureBody = Array[(String, StructureFieldBody)]
 
-pub type SubtypingState = (UGraph, UniverseCompare[UGraph, Unit])
+pub type SubtypingState[S] = (S, UniverseCompare[S, GraphInconsistency])
 
 pub type UGraphNode = @lib.AcyclicGraphNode[Level]
 

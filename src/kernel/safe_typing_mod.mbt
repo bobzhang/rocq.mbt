@@ -104,7 +104,7 @@ pub fn check_flags_for_library(
 // Insertion of module types and modules
 
 ///|
-fn check_state(senv : SafeEnvironment) -> SubtypingState {
+fn check_state(senv : SafeEnvironment) -> SubtypingState[UGraph] {
   (senv.env.universes(), checked_universes)
 }
 

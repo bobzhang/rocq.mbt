@@ -12,8 +12,6 @@
 // * The OCaml exception [ModuleTypingError] is the suberror
 //   [ModuleTypingError]; [error_*] functions are generic in their (never
 //   returned) result type.
-// * [IncompatibleUniverses]/[IncompatibleQualities] do not carry the
-//   underlying universe/quality inconsistency (our conversion reports none).
 // * Adding a structure to the environment may raise
 //   [RewriteRulesNotAllowed] (from [Env::add_constant]/[add_rewrite_rules]).
 
@@ -44,8 +42,13 @@ pub(all) enum SignatureMismatchError {
   RecordFieldExpected(Bool)
   RecordProjectionsExpected(expected~ : Array[Name], got~ : Array[Name])
   NotEqualInductiveAliases(MutInd, MutInd)
-  IncompatibleUniverses(env~ : Env, t1~ : Constr, t2~ : Constr)
-  IncompatibleQualities(env~ : Env, t1~ : Constr, t2~ : Constr)
+  IncompatibleUniverses(
+    err~ : UniverseInconsistency,
+    env~ : Env,
+    t1~ : Constr,
+    t2~ : Constr,
+  )
+  IncompatibleQualities(err~ : EliminationError, env~ : Env, t1~ : Constr, t2~ : Constr)
   IncompatiblePolymorphism(Env, Constr, Constr)
   IncompatibleUnivConstraints(
     env~ : Env,

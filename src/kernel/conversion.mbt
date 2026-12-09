@@ -1673,8 +1673,16 @@ fn[S, E] clos_gen_conv(
 }
 
 ///|
+/// Conversion.graph_inconsistency
+pub(all) enum GraphInconsistency {
+  Univ(UniverseInconsistency)
+  Qual(EliminationError)
+}
+
+///|
 /// Conversion.checked_universes_gen: universe comparison against a graph.
-pub fn checked_universes_gen(qeq : QualityEq) -> UniverseCompare[UGraph, Unit] {
+/// Generic in the error type, which it never produces (OCaml: [Empty.t]).
+pub fn[E] checked_universes_gen(qeq : QualityEq) -> UniverseCompare[UGraph, E] {
   {
     compare_sorts: (pb, s0, s1, state) => {
       let ok = match pb {
@@ -1707,7 +1715,7 @@ pub fn checked_universes_gen(qeq : QualityEq) -> UniverseCompare[UGraph, Unit] {
 }
 
 ///|
-pub let checked_universes : UniverseCompare[UGraph, Unit] = checked_universes_gen((
+pub let checked_universes : UniverseCompare[UGraph, GraphInconsistency] = checked_universes_gen((
     q1,
     q2,
   ) => q1 == q2,

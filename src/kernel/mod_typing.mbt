@@ -5,10 +5,8 @@
 // Simplifications with respect to the OCaml code:
 // * There is no VM: the ['b vm_state] argument and result (bytecode of
 //   [with Definition] bodies, [const_body_code]) are dropped.
-// * The universe state is fixed to [SubtypingState] (the one of
-//   subtyping.mbt) instead of being polymorphic; the functions return the
-//   updated graph. Since the conversion reports no inconsistency payload,
-//   universe failures are reported as [IncompatibleUniverses] without it.
+// * The universe state is generic as in OCaml ([SubtypingState[S]]);
+//   universe/quality failures carry their [GraphInconsistency].
 // * [Not_found] from looking up a structure label is reported as
 //   [NoSuchLabel] exactly where OCaml catches it (in [check_with_def] and
 //   [check_with_mod]). Elsewhere a missing module path (which OCaml lets
@@ -89,12 +87,12 @@ fn discr_resolver(mp : ModPath, mtb : ModuleBody) -> DeltaResolver {
 }
 
 ///|
-fn infer_gen_conv(
-  state : SubtypingState,
+fn[S] infer_gen_conv(
+  state : SubtypingState[S],
   env : Env,
   c1 : Constr,
   c2 : Constr,
-) -> Result[UGraph, Unit?] {
+) -> Result[S, GraphInconsistency?] {
   generic_conv(
     CONV,
     l2r=false,
@@ -108,12 +106,12 @@ fn infer_gen_conv(
 }
 
 ///|
-fn infer_gen_conv_leq(
-  state : SubtypingState,
+fn[S] infer_gen_conv_leq(
+  state : SubtypingState[S],
   env : Env,
   c1 : Constr,
   c2 : Constr,
-) -> Result[UGraph, Unit?] {
+) -> Result[S, GraphInconsistency?] {
   generic_conv(
     CUMUL,
     l2r=false,
@@ -134,17 +132,44 @@ priv struct WithBody {
 }
 
 ///|
+/// Mod_typing.error_univ_mismatch
+fn[A] error_univ_mismatch(
+  lab : String,
+  env : Env,
+  t1 : Constr,
+  t2 : Constr,
+  e : GraphInconsistency,
+) -> A raise ModuleTypingError {
+  match e {
+    Univ(err) =>
+      raise ModuleTypingError(
+        IncorrectWithConstraint(
+          lab,
+          WithSignatureMismatch(IncompatibleUniverses(err~, env~, t1~, t2~)),
+        ),
+      )
+    Qual(err) =>
+      raise ModuleTypingError(
+        IncorrectWithConstraint(
+          lab,
+          WithSignatureMismatch(IncompatibleQualities(err~, env~, t1~, t2~)),
+        ),
+      )
+  }
+}
+
+///|
 /// Mod_typing.check_with_def: [with Definition idl := wth] in the structure
 /// [struc] living at [mp] with resolver [reso].
-fn check_with_def(
-  state : SubtypingState,
+fn[S] check_with_def(
+  state : SubtypingState[S],
   env : Env,
   struc : StructureBody,
   idl : ArrayView[String],
   wth : WithBody,
   mp : ModPath,
   reso : DeltaResolver,
-) -> (StructureBody, UGraph) raise {
+) -> (StructureBody, S) raise {
   let (cst, ustate) = state
   guard idl is [lab, .. idl] else { abort("check_with_def: empty path") }
   let error = (why : WithConstraintError) => {
@@ -178,12 +203,7 @@ fn check_with_def(
                     NotConvertibleTypeField(env1, j.uj_type, typ),
                   ),
                 )
-              Err(Some(_)) =>
-                raise error(
-                  WithSignatureMismatch(
-                    IncompatibleUniverses(env=env1, t1=j.uj_type, t2=typ),
-                  ),
-                )
+              Err(Some(e)) => error_univ_mismatch(lab, env1, j.uj_type, typ, e)
             }
           }
           Def(c2) =>
@@ -195,12 +215,7 @@ fn check_with_def(
                     NotConvertibleBodyField(Some((env1, wth.w_def, c2))),
                   ),
                 )
-              Err(Some(_)) =>
-                raise error(
-                  WithSignatureMismatch(
-                    IncompatibleUniverses(env=env1, t1=wth.w_def, t2=c2),
-                  ),
-                )
+              Err(Some(e)) => error_univ_mismatch(lab, env1, wth.w_def, c2, e)
             }
           Primitive(_) => raise error(WithCannotConstrainPrimitive)
           Symbol(_) => raise error(WithCannotConstrainSymbol)
@@ -294,15 +309,15 @@ fn check_with_def(
 ///|
 /// Mod_typing.check_with_mod: [mp] is the ambient modpath of [struc],
 /// [new_mp] is the path of the module to replace [idl] with.
-fn check_with_mod(
-  state : SubtypingState,
+fn[S] check_with_mod(
+  state : SubtypingState[S],
   env : Env,
   struc : StructureBody,
   idl : ArrayView[String],
   new_mp : ModPath,
   mp : ModPath,
   reso : DeltaResolver,
-) -> (StructureBody, DeltaResolver, UGraph) raise {
+) -> (StructureBody, DeltaResolver, S) raise {
   let (cst, ustate) = state
   guard idl is [lab, .. idl] else { abort("check_with_mod: empty path") }
   guard split_struc(lab, true, struc) is Some((before, spec, after)) else {
@@ -386,13 +401,13 @@ fn check_with_mod(
 ///|
 /// Mod_typing.check_with: apply the [with] constraint [wd] to the
 /// signature [sign] living at [mp].
-pub fn check_with(
-  ustate : UniverseCompare[UGraph, Unit],
+pub fn[S] check_with(
+  ustate : UniverseCompare[S, GraphInconsistency],
   env : Env,
   mp : ModPath,
-  acc : (ModuleSignature, DeltaResolver, UGraph),
+  acc : (ModuleSignature, DeltaResolver, S),
   wd : WithDeclaration,
-) -> (ModuleSignature, DeltaResolver, UGraph) raise {
+) -> (ModuleSignature, DeltaResolver, S) raise {
   let (sign, reso, cst) = acc
   match wd {
     WithDef(idl, (c, ctx)) => {
@@ -431,13 +446,13 @@ pub fn check_with(
 }
 
 ///|
-fn check_with_alg(
-  ustate : UniverseCompare[UGraph, Unit],
+fn[S] check_with_alg(
+  ustate : UniverseCompare[S, GraphInconsistency],
   env : Env,
   mp : ModPath,
-  acc : (ModuleSignature, ModuleAlgExpr, DeltaResolver, UGraph),
+  acc : (ModuleSignature, ModuleAlgExpr, DeltaResolver, S),
   wd : WithDeclaration,
-) -> (ModuleSignature, ModuleAlgExpr, DeltaResolver, UGraph) raise {
+) -> (ModuleSignature, ModuleAlgExpr, DeltaResolver, S) raise {
   let (sign, alg, reso, cst) = acc
   let (struc, reso, cst) = check_with(ustate, env, mp, (sign, reso, cst), wd)
   (struc, MEwith(alg, wd), reso, cst)
@@ -447,15 +462,15 @@ fn check_with_alg(
 /// Mod_typing.translate_apply: apply the functor signature [sign] (living
 /// at [mp]) to the module paths [args], checking each argument against the
 /// corresponding parameter.
-pub fn translate_apply(
-  ustate : UniverseCompare[UGraph, Unit],
+pub fn[S] translate_apply(
+  ustate : UniverseCompare[S, GraphInconsistency],
   env : Env,
   inl : Int32?,
   mp : ModPath,
   subst : Substitution,
-  acc : (ModuleSignature, DeltaResolver, UGraph),
+  acc : (ModuleSignature, DeltaResolver, S),
   args : ArrayView[ModPath],
-) -> (ModuleSignature, DeltaResolver, UGraph) raise {
+) -> (ModuleSignature, DeltaResolver, S) raise {
   let (sign, reso, cst) = acc
   match args {
     [] => {
@@ -505,13 +520,13 @@ fn decompose_apply(me : ModuleAlgExpr) -> (ModuleAlgExpr, Array[ModPath]) {
 /// translate to a module when a module path [mpo] is given, otherwise to a
 /// module type. The first output is the expanded signature, the second the
 /// algebraic expression (kept for extraction).
-fn translate_mse(
-  state : SubtypingState,
+fn[S] translate_mse(
+  state : SubtypingState[S],
   env : Env,
   mpo : ModPath?,
   inl : Int32?,
   me : ModuleStructEntry,
-) -> (ModuleSignature, ModuleAlgExpr, DeltaResolver, UGraph) raise {
+) -> (ModuleSignature, ModuleAlgExpr, DeltaResolver, S) raise {
   let (cst, ustate) = state
   match me {
     MEident(mp1) => {
@@ -584,15 +599,15 @@ pub fn mk_modtype(
 }
 
 ///|
-fn translate_mse_funct(
-  state : SubtypingState,
+fn[S] translate_mse_funct(
+  state : SubtypingState[S],
   env : Env,
   is_mod~ : Bool,
   mp : ModPath,
   inl : Int32?,
   mse : ModuleStructEntry,
   params : ArrayView[(MBId, ModuleStructEntry, Int32?)],
-) -> (ModuleSignature, ModuleExpression, DeltaResolver, UGraph) raise {
+) -> (ModuleSignature, ModuleExpression, DeltaResolver, S) raise {
   let (cst, ustate) = state
   match params {
     [] => {
@@ -641,13 +656,13 @@ fn translate_mse_funct(
 ///|
 /// Mod_typing.translate_modtype: produces a [module_type_body] whose
 /// [mod_type_alg] is never [None].
-pub fn translate_modtype(
-  state : SubtypingState,
+pub fn[S] translate_modtype(
+  state : SubtypingState[S],
   env : Env,
   mp : ModPath,
   inl : Int32?,
   entry : ModuleTypeEntry,
-) -> (ModuleTypeBody, UGraph) raise {
+) -> (ModuleTypeBody, S) raise {
   let (params, mte) = entry
   let (sign, alg, reso, cst) = translate_mse_funct(
     state,
@@ -666,13 +681,13 @@ pub fn translate_modtype(
 /// Mod_typing.finalize_module_alg: from an already-translated (or
 /// interactive) implementation and an optional signature entry, produces a
 /// final [module_body].
-fn finalize_module_alg(
-  state : SubtypingState,
+fn[S] finalize_module_alg(
+  state : SubtypingState[S],
   env : Env,
   mp : ModPath,
   impl_ : (ModuleSignature, ModuleExpression?, DeltaResolver),
   restype : (ModuleTypeEntry, Int32?)?,
-) -> (ModuleBody, UGraph) raise {
+) -> (ModuleBody, S) raise {
   let (cst, ustate) = state
   let (sign, alg, reso) = impl_
   match restype {
@@ -723,13 +738,13 @@ fn finalize_module_alg(
 /// Mod_typing.finalize_module: from an already-translated (or interactive)
 /// implementation and an (optional) signature entry, produces a final
 /// [module_body].
-pub fn finalize_module(
-  state : SubtypingState,
+pub fn[S] finalize_module(
+  state : SubtypingState[S],
   env : Env,
   mp : ModPath,
   impl_ : (ModuleSignature, DeltaResolver),
   typ : (ModuleTypeEntry, Int32?)?,
-) -> (ModuleBody, UGraph) raise {
+) -> (ModuleBody, S) raise {
   let (sign, reso) = impl_
   finalize_module_alg(state, env, mp, (sign, None, reso), typ)
 }
@@ -743,13 +758,13 @@ pub fn finalize_module(
 /// The second component is the resolver an enclosing module type inherits
 /// from this declaration, or [None] if the module is a functor. It is the
 /// resolver of the module's type rather than of its body.
-pub fn translate_module(
-  state : SubtypingState,
+pub fn[S] translate_module(
+  state : SubtypingState[S],
   env : Env,
   mp : ModPath,
   inl : Int32?,
   entry : ModuleEntry,
-) -> ((ModuleBody, DeltaResolver?), UGraph) raise {
+) -> ((ModuleBody, DeltaResolver?), S) raise {
   let (cst, ustate) = state
   match entry {
     MType(params, ty) => {
@@ -841,13 +856,13 @@ fn forbid_incl_signed_functor(env : Env, me : ModuleAlgExpr) -> Unit raise {
 /// Mod_typing.translate_mse_include_module. An [Include] must never make the
 /// includer the key of a delta-equivalence, it is not the module it
 /// includes.
-fn translate_mse_include_module(
-  state : SubtypingState,
+fn[S] translate_mse_include_module(
+  state : SubtypingState[S],
   env : Env,
   mp : ModPath,
   inl : Int32?,
   me : ModuleStructEntry,
-) -> (ModuleSignature, ModPath?, DeltaResolver, UGraph) raise {
+) -> (ModuleSignature, ModPath?, DeltaResolver, S) raise {
   let (cst, ustate) = state
   match me {
     MEident(mp1) => {
@@ -896,15 +911,15 @@ fn translate_mse_include_module(
 /// Mod_typing.translate_mse_include [is_mod state env mp self inl me]:
 /// translates the module ([is_mod]) or module type expression [me] given
 /// to an [Include] inside the module [mp] whose current body is [self_mb].
-pub fn translate_mse_include(
+pub fn[S] translate_mse_include(
   is_mod : Bool,
-  state : SubtypingState,
+  state : SubtypingState[S],
   env : Env,
   mp : ModPath,
   self_mb : ModuleBody,
   inl : Int32?,
   me : ModuleStructEntry,
-) -> (StructureBody, DeltaResolver, UGraph) raise {
+) -> (StructureBody, DeltaResolver, S) raise {
   let (cst, ustate) = state
   let (sign, origin, reso, cst) = if is_mod {
     forbid_incl_signed_functor(env, me)
