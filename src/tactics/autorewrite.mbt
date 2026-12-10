@@ -24,6 +24,10 @@
 //   ([arw_raw_find_base]). The summary [rewtab] is a [SortedMap] keyed by
 //   [String] (only looked up, never iterated). [List.sort] is a stable sort.
 // * [Exninfo.reify] / [~info] of [tclZEROMSG] are dropped.
+// * Non-raising closure: [subst_hintrewrite] is a Libobject
+//   [subst_function], which cannot raise; the [Not_found] that
+//   [Gentactic.subst] raises for an unregistered generic tactic (OCaml
+//   propagates it) aborts there.
 // * [one_base], [autorewrite], [gen_auto_multi_rewrite],
 //   [auto_multi_rewrite], [auto_multi_rewrite_with] raise: as in OCaml,
 //   [find_rewrites] raises the "Rewriting base ... does not exist." user
@@ -929,7 +933,10 @@ fn arw_subst_hintrewrite(
     let cst = @kernel.subst_mps(subst, hint.rew_lemma)
     let typ = @kernel.subst_mps(subst, hint.rew_type)
     let pat = @kernel.subst_mps(subst, hint.rew_pat)
-    let t = hint.rew_tac.map(t => Gentactic::subst(subst, t))
+    // non-raising closure (Libobject [subst_function])
+    let t = hint.rew_tac.map(t => Gentactic::subst(subst, t) catch {
+      e => abort("subst_hintrewrite: " + e.to_string())
+    })
     { ..hint, rew_lemma: cst, rew_type: typ, rew_pat: pat, rew_tac: t }
   }
   (rbase, list.map(subst_hint))

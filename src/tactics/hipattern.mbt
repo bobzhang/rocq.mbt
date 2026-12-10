@@ -17,10 +17,11 @@
 // * The lazy patterns ([rocq_sig_pattern], [rocq_eqdec_*]) are cached in
 //   [HipatLazy] cells which, like OCaml's [Lazy.t], remember the exception
 //   ([Rocqlib.NotFoundRef]) raised the first time they are forced.
-// * Uncaught OCaml exceptions on internal invariants ([destProd] /
-//   [destInd] failing with [DestKO], an applied equality with too few
-//   arguments ([Invalid_argument "index out of bounds"]), [List.chop]
-//   failing, [assert]) abort.
+// * [destInd] / [destConstruct] on the registered [core.*] references
+//   ([find_eq_data], [match_sigma]) and the [List.chop] of
+//   [match_with_nodep_ind] raise [DestKO] / [Failure("List.chop")], as
+//   upstream. The [destRel] / [destInd] / [destProd] / [destApp] failures
+//   that cannot happen (see the sites), [assert] and anomalies abort.
 // * [matches] raises only [PatternMatchingFailure] (see
 //   src/pretyping/constr_matching.mbt); [Id.Map.bindings] on its result is
 //   the [@sorted_map.SortedMap] in key order (the keys used here, "X1",
@@ -776,7 +777,7 @@ pub fn match_with_nodep_ind(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> (@kernel.Constr, @list.List[@kernel.Constr], Int)? {
+) -> (@kernel.Constr, @list.List[@kernel.Constr], Int)? raise {
   let (hdapp, args) = @engine.decompose_app_list(sigma, t)
   match @engine.kind(sigma, hdapp) {
     Ind(ind, _) => {
@@ -799,7 +800,7 @@ pub fn match_with_nodep_ind(
             args
           } else {
             if args.length() < mib.mind_nparams {
-              abort("Failure: List.chop")
+              raise Failure("List.chop")
             }
             args.take(mib.mind_nparams)
           }
@@ -891,7 +892,7 @@ pub fn find_eq_data(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   eqn : @kernel.Constr,
-) -> (@library.RocqEqData, @kernel.Instance, EquationKind) raise @pretyping.PatternMatchingFailure {
+) -> (@library.RocqEqData, @kernel.Instance, EquationKind) raise {
   let mut found : (@library.RocqEqData, EquationKind)? = None
   for e in hipat_equalities {
     match hipat_match_eq(env, sigma, eqn, e.0, e.1) {
@@ -903,15 +904,13 @@ pub fn find_eq_data(
     }
   }
   let (d, k) = match found {
-    None => raise PatternMatchingFailure
+    None => raise @pretyping.PatternMatchingFailure
     Some(v) => v
   }
   let (hd, _) = @engine.dest_app(sigma, eqn) catch {
     _ => abort("EConstr.destApp")
   }
-  let (_, u) = @engine.dest_ind(sigma, hd) catch {
-    _ => abort("EConstr.destInd")
-  }
+  let (_, u) = @engine.dest_ind(sigma, hd)
   (d, u, k)
 }
 
@@ -965,8 +964,9 @@ pub fn find_this_eq_data_decompose(
   (@kernel.Constr, @kernel.Constr, @kernel.Constr),
 ) raise {
   let (lbeq, u, eq_args) = find_eq_data(env, sigma, eqn) catch {
-    PatternMatchingFailure =>
+    @pretyping.PatternMatchingFailure =>
       @lib.user_err(@lib.str("No primitive equality found."))
+    e => raise e
   }
   let eq_args = hipat_extract_eq_args(env, sigma, eq_args) catch {
     @pretyping.PatternMatchingFailure =>
@@ -1004,9 +1004,7 @@ fn hipat_match_sigma_data(
         "core.sig.intro",
         f,
       ) => {
-      let (_, u) = @engine.dest_construct(sigma, f) catch {
-        _ => abort("EConstr.destConstruct")
-      }
+      let (_, u) = @engine.dest_construct(sigma, f)
       (@library.build_sigma(), (u, a, p, car, cdr))
     }
     App(f, [a, p, car, cdr]) if @engine.is_lib_ref(
@@ -1015,9 +1013,7 @@ fn hipat_match_sigma_data(
         "core.sigT.intro",
         f,
       ) => {
-      let (_, u) = @engine.dest_construct(sigma, f) catch {
-        _ => abort("EConstr.destConstruct")
-      }
+      let (_, u) = @engine.dest_construct(sigma, f)
       (@library.build_sigma_type(), (u, a, p, car, cdr))
     }
     _ => raise @pretyping.PatternMatchingFailure

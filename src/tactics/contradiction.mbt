@@ -103,7 +103,7 @@ fn contra_seek_neg(
                   }
                   let nparams = @pretyping.inductive_nparams(env, ind)
                   if args.length() < nparams {
-                    abort("Failure: List.firstn")
+                    raise Failure("firstn")
                   }
                   let params = args.take(nparams)
                   let p = @engine.applist(

@@ -47,9 +47,10 @@
 // * [Evar.Set.t] is [@sorted_set.SortedSet[Int]], [Id.Set.t] is
 //   [@sorted_set.SortedSet[String]].
 // * The inline-record field [rel'] of [PrfSub] is the label [rel_].
-// * [Option.get] on an unregistered [Proper] / [ProperProxy] class,
-//   [invalid_arg] ([apply_pointwise], [resolve_morphism]) and
-//   [assert false] abort.
+// * [apply_pointwise]'s [invalid_arg] raises [@clib.InvalidArgument].
+//   [Option.get] on an unregistered [Proper] / [ProperProxy] class, the
+//   [invalid_arg]s of [resolve_morphism] (which cannot happen, see the
+//   sites) and [assert false] abort.
 // * The [Lazy.t] / [unit ->] constants ([bind_global_ref], the [_ref]
 //   functions) are functions recomputed at each call, as upstream.
 
@@ -1327,7 +1328,7 @@ fn rew_gb_decomp_pointwise(
 }
 
 ///|
-/// [apply_pointwise env sigma rel args] ([invalid_arg] aborts)
+/// [apply_pointwise env sigma rel args]
 fn rew_gb_apply_pointwise(
   prop : Bool,
   env : @kernel.Env,
@@ -1357,7 +1358,7 @@ fn rew_gb_apply_pointwise(
             @pretyping.beta_applist(sigma, (arelb, @list.singleton(arg))),
             args,
           )
-        _ => abort("Invalid_argument: apply_pointwise")
+        _ => raise @clib.InvalidArgument("apply_pointwise")
       }
     Empty => rel
   }

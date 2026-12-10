@@ -529,7 +529,7 @@ fn ctac_search_fixpoint(
       let gla = gls.to_array()
       let tacsa = tacs.to_array()
       if gla.length() != tacsa.length() {
-        abort("Invalid_argument: List.map2_i")
+        raise @clib.InvalidArgument("List.map2_i")
       }
       let wrapped : Array[CtacSearchGoal] = []
       for i in 0..<gla.length() {

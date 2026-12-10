@@ -1101,7 +1101,7 @@ pub fn letin_pat_tac(
     let sigma = gl.sigma()
     let env = gl.env()
     let ccl = gl.concl()
-    let check = (_ : @kernel.Constr) => true
+    let check : (@kernel.Constr) -> Bool raise = _ => true
     let abs = @pretyping.AbstractionRequest::AbstractPattern(
       false,
       check,

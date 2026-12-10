@@ -2,8 +2,9 @@
 //
 // Deviations:
 // * Printers raise (as the printers of src/printing do): the element
-//   printers given to [pr_with_occurrences], [pr_short_red_flag] and
-//   [pr_red_flag] are error-polymorphic ([raise?]); the tuples of printers
+//   printers given to [pr_short_red_flag] and [pr_red_flag] are
+//   error-polymorphic ([raise?]); [pr_with_occurrences] raises itself
+//   (see below) and takes raising printers; the tuples of printers
 //   of [pr_red_expr] / [pr_red_expr_env] hold raising closures. The
 //   [keyword] printer does not raise. The list combinators of [@lib.Pp] take
 //   non-raising functions, so the private [ppred_prlist*] helpers apply the
@@ -16,8 +17,8 @@
 // * The private exception [ComplexRedFlag] is the private suberror
 //   [PpredComplexRedFlag]; as in OCaml it escapes [pr_short_red_flag] and
 //   the [Simpl] case of [pr_red_expr].
-// * [failwith "pr_with_occurrences: no occurrences"] (an uncaught
-//   [Failure]) is an [abort].
+// * [failwith "pr_with_occurrences: no occurrences"] raises
+//   [Failure("pr_with_occurrences: no occurrences")].
 
 ///|
 /// [exception ComplexRedFlag]
@@ -53,11 +54,11 @@ fn[A] ppred_prlist(
 ///|
 /// [pr_with_occurrences prvar pr keyword (occs, c)]
 pub fn[V, A] pr_with_occurrences(
-  prvar : (V) -> @lib.Pp raise?,
-  pr : (A) -> @lib.Pp raise?,
+  prvar : (V) -> @lib.Pp raise,
+  pr : (A) -> @lib.Pp raise,
   keyword : (String) -> @lib.Pp,
   occs_c : (@pretyping.OccurrencesGen[V], A),
-) -> @lib.Pp raise? {
+) -> @lib.Pp raise {
   let (occs, c) = occs_c
   match occs {
     AtLeastOneOccurrence => {
@@ -65,7 +66,7 @@ pub fn[V, A] pr_with_occurrences(
       @lib.hov(1, pr(c) + @lib.spc() + kw + @lib.str(" +"))
     }
     AllOccurrences => pr(c)
-    NoOccurrences => abort("pr_with_occurrences: no occurrences")
+    NoOccurrences => raise Failure("pr_with_occurrences: no occurrences")
     OnlyOccurrences(nl) => {
       let pnl = @lib.hov(0, ppred_prlist_with_sep(@lib.spc, prvar, nl))
       let kw = keyword("at")

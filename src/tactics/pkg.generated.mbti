@@ -305,7 +305,7 @@ pub fn exfalso() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, B
 
 pub fn[T] explain_no_such_bound_variable(@list.List[String], @lib.CAst[String]) -> T raise @lib.UserError
 
-pub fn find_eq_data(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@library.RocqEqData, @kernel.Instance, EquationKind) raise @pretyping.PatternMatchingFailure
+pub fn find_eq_data(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@library.RocqEqData, @kernel.Instance, EquationKind) raise
 
 pub fn find_eq_data_decompose(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@library.RocqEqData, @kernel.Instance, (@kernel.Constr, @kernel.Constr, @kernel.Constr)) raise
 
@@ -557,7 +557,7 @@ pub fn match_with_forall_term(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (
 
 pub fn match_with_imp_term(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.Constr, @kernel.Constr)?
 
-pub fn match_with_nodep_ind(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.Constr, @list.List[@kernel.Constr], Int32)?
+pub fn match_with_nodep_ind(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.Constr, @list.List[@kernel.Constr], Int32)? raise
 
 pub fn match_with_non_recursive_type(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.Constr, @list.List[@kernel.Constr])?
 
@@ -589,7 +589,7 @@ pub fn[T] no_constructors(loc? : @lib.Loc) -> T raise
 
 pub fn[T] no_quantified_hypothesis(@proofs.QuantifiedHypothesis, Bool, loc? : @lib.Loc) -> T raise
 
-pub fn norm_cbn(@kernel.Reds, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
+pub fn norm_cbn(@kernel.Reds, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
 
 pub fn normalise_in_concl() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
@@ -699,7 +699,7 @@ pub fn pr_searchtable(@kernel.Env, @engine.EvarMap) -> @lib.Pp raise
 
 pub fn[A] pr_short_red_flag((A) -> @lib.Pp raise?, GlobRedFlag[A]) -> @lib.Pp raise
 
-pub fn[V, A] pr_with_occurrences((V) -> @lib.Pp raise?, (A) -> @lib.Pp raise?, (String) -> @lib.Pp, (@pretyping.OccurrencesGen[V], A)) -> @lib.Pp raise?
+pub fn[V, A] pr_with_occurrences((V) -> @lib.Pp raise, (A) -> @lib.Pp raise, (String) -> @lib.Pp, (@pretyping.OccurrencesGen[V], A)) -> @lib.Pp raise
 
 pub fn print_rewrite_hintdb(String) -> @lib.Pp raise
 
@@ -1003,7 +1003,7 @@ pub fn[T] variable_has_no_value(String, loc? : @lib.Loc) -> T raise
 
 pub fn vm_cast_no_check(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
-pub fn whd_cbn(@kernel.Reds, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
+pub fn whd_cbn(@kernel.Reds, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
 
 pub let wit_bool : @pretyping.GenargType[Bool, Bool, Bool]
 
@@ -1299,7 +1299,7 @@ pub fn[R, G] Gentactic::register_interp(GentacticTag[R, G], (@sorted_map.SortedM
 pub fn[R, G] Gentactic::register_print(GentacticTag[R, G], (R) -> @printing.PrinterResult raise, (G) -> @printing.PrinterResult raise) -> Unit
 pub fn[R, G] Gentactic::register_subst(GentacticTag[R, G], (@kernel.Substitution, G) -> G) -> Unit
 pub fn[R, G] Gentactic::repr(GentacticTag[R, G]) -> String
-pub fn Gentactic::subst(@kernel.Substitution, GlobGenericTactic) -> GlobGenericTactic
+pub fn Gentactic::subst(@kernel.Substitution, GlobGenericTactic) -> GlobGenericTactic raise
 
 pub struct GentacticAnyTag {
   // private fields

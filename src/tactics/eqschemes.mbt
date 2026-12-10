@@ -10,8 +10,10 @@
 //   cannot fail at initialisation, so an error there aborts.
 // * Terms are kernel terms built with the kernel constructors;
 //   [mkNamedLambda]/[mkNamedProd] are private helpers ([Term.mkNamed*]).
-// * [List.chop], [List.nth], [destProd], [destConst], [assert false] and
-//   [anomaly] failures abort.
+// * [Globnames.destIndRef] on [core.eq.type] and [destProd] on the type of
+//   a scheme constant raise [Failure("destIndRef")] / [DestKO], as
+//   upstream. The [List.chop], [List.nth] and [destConst] failures, which
+//   cannot happen (see the sites), [assert false] and [anomaly] abort.
 // * [Inductiveops.Internal.should_invert_case] is reached through
 //   [@pretyping.make_case_invert], which builds the same [CaseInvert] from
 //   the given indices.
@@ -312,7 +314,7 @@ fn eqsch_get_rocq_eq(
 ) -> (@kernel.Constr, @kernel.Constr, @engine.UState) raise {
   let eq = match @library.lib_ref("core.eq.type") {
     IndRef(ind) => ind
-    _ => abort("Globnames.destIndRef")
+    _ => raise Failure("destIndRef")
   }
   let (uctx, eq) = eqsch_fresh_in(uctx, s => {
     @engine.fresh_inductive_instance(s, env, eq)
@@ -602,7 +604,7 @@ fn eqsch_enforce_scheme_param_univs(
       LocalAssum(_, ty) => {
         let (cty, t1) = match t {
           Prod(_, cty, t1) => (cty, t1)
-          _ => abort("Constr.destProd")
+          _ => raise @kernel.DestKO
         }
         t = t1
         match (univ_of_param(ty), univ_of_param(cty)) {

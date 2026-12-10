@@ -22,7 +22,10 @@
 // * [exception MissingScheme] (not exported) is the private suberror
 //   [EqMissingScheme] over [EqSchemeKind]; its printer is registered in
 //   [fn init]. [Pp.fmt] messages are built with the same pieces ([@ ] is a
-//   [spc ()]).
+//   [spc ()]). Non-raising closure: that printer
+//   ([CErrors.register_handler]) cannot raise, so a [Not_found] of
+//   [Nametab.pr_global_env] in it aborts (OCaml's printer machinery prints
+//   it as an error inside the exception printer).
 // * [Sorts.raw_pr] is [@engine.pr_sort(@engine.raw_sort_printer, _)];
 //   [Sorts.univ_of_sort] is [Sort::univ].
 // * The [Not_found] of [lookup_eq_eliminator_tc] (from [Hints.searchtable_map]

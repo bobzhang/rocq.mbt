@@ -951,7 +951,7 @@ type UnifPatState = (@engine.EvarMap, @kernel.Constr, @list.List[@kernel.Constr]
 /// (pending, c)]: supports search of occurrences of term from a pattern.
 fn unif_make_pattern_test(
   from_prefix_of_ind : Bool,
-  is_correct_type : (@kernel.Constr) -> Bool,
+  is_correct_type : (@kernel.Constr) -> Bool raise,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   pc : (@engine.EvarMap?, @kernel.Constr),
@@ -1147,7 +1147,7 @@ pub type PrefixOfInductiveSupportFlag = Bool
 pub(all) enum AbstractionRequest {
   AbstractPattern(
     PrefixOfInductiveSupportFlag,
-    (@kernel.Constr) -> Bool,
+    (@kernel.Constr) -> Bool raise,
     @kernel.Name,
     (@engine.EvarMap?, @kernel.Constr),
     Clause

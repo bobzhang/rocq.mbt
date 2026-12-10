@@ -13,15 +13,16 @@
 // * [Partial_subst], [Sorts.pattern_match], [Sorts.Quality.pattern_match]
 //   and [UVars.Instance.pattern_match] are private in the MoonBit kernel:
 //   they are ported here ([CbnPSubst], [cbn_sort_pattern_match], ...).
-//   Their [Invalid_argument]s (never caught) are anomalies.
+//   Their [Invalid_argument]s are [@clib.InvalidArgument] errors.
 //   [PatternFailure] is [@pretyping.PatternFailure].
 // * [reduce_array_primitive]: the [Invalid_argument] of an out-of-bounds
 //   [args.(i)] is a private error caught as in OCaml.
 // * [Reductionops.reduction_effect_hook] takes a thunk instead of a
 //   [Lazy.t]. [debug_RAKAM] is the flag [@pretyping.debug_RAKAM] (messages
 //   through [Feedback.msg_debug]).
-// * [lookup_rel] / [lookup_named] / [constant_value_in] failures other than
-//   [NotEvaluableConst] ([Not_found], never caught) are anomalies.
+// * [lookup_rel] / [lookup_named] failures raise [@clib.NotFound];
+//   [constant_value_in] failures other than [NotEvaluableConst] propagate,
+//   as upstream.
 // * [CErrors.anomaly "Instance and signature do not match."] is [abort].
 
 // Beta reduction tools ---------------------------------------------------------
@@ -504,7 +505,7 @@ fn cbn_apply_branch(
   args : CbnStack,
   subs : CbnSubs,
   cs : @pretyping.CaseStk,
-) -> CbnClos {
+) -> CbnClos raise {
   let i = cstr.idx
   let ci = cs.ci
   let args = cbn_stack_tail(ci.npar, args)
@@ -549,10 +550,10 @@ fn cbn_psubst_make(n : (Int, Int, Int)) -> CbnPSubst {
 }
 
 ///|
-/// [WriteOnceArray.add] ([Invalid_argument] on a duplicate: never caught).
-fn[A] cbn_write_once(a : Array[A?], i : Int, v : A) -> Array[A?] {
+/// [WriteOnceArray.add]
+fn[A] cbn_write_once(a : Array[A?], i : Int, v : A) -> Array[A?] raise {
   guard a[i] is None else {
-    abort("Invalid_argument: Tried to add duplicate in NoDupArray.")
+    raise @clib.InvalidArgument("Tried to add duplicate in NoDupArray.")
   }
   let a = a.copy()
   a[i] = Some(v)
@@ -561,7 +562,7 @@ fn[A] cbn_write_once(a : Array[A?], i : Int, v : A) -> Array[A?] {
 
 ///|
 /// [Partial_subst.add_term]
-fn CbnPSubst::add_term(self : CbnPSubst, i : Int, t : @kernel.Constr) -> CbnPSubst {
+fn CbnPSubst::add_term(self : CbnPSubst, i : Int, t : @kernel.Constr) -> CbnPSubst raise {
   { ..self, terms: cbn_write_once(self.terms, i - 1, t) }
 }
 
@@ -571,7 +572,7 @@ fn CbnPSubst::maybe_add_quality(
   self : CbnPSubst,
   io : Int?,
   q : @kernel.Quality,
-) -> CbnPSubst {
+) -> CbnPSubst raise {
   match io {
     None => self
     Some(i) => { ..self, quals: cbn_write_once(self.quals, i, q) }
@@ -584,7 +585,7 @@ fn CbnPSubst::maybe_add_univ(
   self : CbnPSubst,
   io : Int?,
   u : @kernel.Level,
-) -> CbnPSubst {
+) -> CbnPSubst raise {
   match io {
     None => self
     Some(i) => { ..self, univs: cbn_write_once(self.univs, i, u) }
@@ -592,12 +593,11 @@ fn CbnPSubst::maybe_add_univ(
 }
 
 ///|
-/// [WriteOnceArray.to_array] ([Invalid_argument] if not full: never
-/// caught).
-fn[A] cbn_write_once_to_array(a : Array[A?]) -> Array[A] {
+/// [WriteOnceArray.to_array]
+fn[A] cbn_write_once_to_array(a : Array[A?]) -> Array[A] raise {
   a.map(x => match x {
     Some(v) => v
-    None => abort("Invalid_argument: Tried to cast non-full NoDupArray.")
+    None => raise @clib.InvalidArgument("Tried to cast non-full NoDupArray.")
   })
 }
 
@@ -607,7 +607,7 @@ fn cbn_quality_pattern_match(
   ps : @kernel.QualityPattern,
   q : @kernel.Quality,
   s : CbnPSubst,
-) -> CbnPSubst? {
+) -> CbnPSubst? raise {
   match (ps, q) {
     (PQConstant(qc), QConstant(qc2)) => if qc == qc2 { Some(s) } else { None }
     (PQGlobal(qg), QGlobal(qg2)) => if qg == qg2 { Some(s) } else { None }
@@ -640,7 +640,7 @@ fn cbn_sort_pattern_match(
   ps : @kernel.SortPattern,
   s : @kernel.Sort,
   qs : CbnPSubst,
-) -> CbnPSubst? {
+) -> CbnPSubst? raise {
   match (ps, s) {
     (PSProp, Prop) => Some(qs)
     (PSSProp, SProp) => Some(qs)
@@ -670,18 +670,18 @@ fn cbn_match_einstance(
   pu : @kernel.InstanceMask,
   u : @kernel.Instance,
   psubst : CbnPSubst,
-) -> CbnPSubst raise @pretyping.PatternFailure {
+) -> CbnPSubst raise {
   // UVars.Instance.pattern_match
   let u = @engine.EInstance::kind(sigma, u)
   guard pu.univs.length() == u.univs.length() else {
-    abort("Invalid_argument: Array.fold_left2 (UVars.Instance.pattern_match)")
+    raise @clib.InvalidArgument("Array.fold_left2")
   }
   let mut s = psubst
   for i, m in pu.univs {
     s = s.maybe_add_univ(m, u.univs[i])
   }
   guard pu.quals.length() == u.quals.length() else {
-    abort("Invalid_argument: Array.fold_left2 (UVars.Instance.pattern_match)")
+    raise @clib.InvalidArgument("Array.fold_left2")
   }
   for i, m in pu.quals {
     match cbn_quality_pattern_match(m, u.quals[i], s) {
@@ -698,7 +698,7 @@ fn cbn_match_sort(
   ps : @kernel.SortPattern,
   s : @kernel.Sort,
   psubst : CbnPSubst,
-) -> CbnPSubst raise @pretyping.PatternFailure {
+) -> CbnPSubst raise {
   match cbn_sort_pattern_match(ps, s, psubst) {
     Some(psubst) => psubst
     None => raise @pretyping.PatternFailure
@@ -707,7 +707,7 @@ fn cbn_match_sort(
 
 ///|
 /// The reduction function used by the matcher: [whrec ctx (t, stk)].
-type CbnRedFun = (@list.List[@kernel.RelDecl], CbnState) -> CbnState
+type CbnRedFun = (@list.List[@kernel.RelDecl], CbnState) -> CbnState raise
 
 ///|
 /// [match_arg_pattern whrec env sigma ctx psubst p t]
@@ -719,7 +719,7 @@ fn cbn_match_arg_pattern(
   psubst : CbnPSubst,
   p : @kernel.PatternArgument,
   t : CbnClos,
-) -> CbnPSubst raise @pretyping.PatternFailure {
+) -> CbnPSubst raise {
   match p {
     EHole(i) => {
       let t = t.force()
@@ -761,7 +761,7 @@ fn cbn_match_binder_types(
   psubst : CbnPSubst,
   ptys : Array[@kernel.PatternArgument],
   ntys : @list.List[(@kernel.BinderAnnot, @kernel.Constr)],
-) -> (CbnPSubst, @list.List[@kernel.RelDecl]) raise @pretyping.PatternFailure {
+) -> (CbnPSubst, @list.List[@kernel.RelDecl]) raise {
   let ctx2 : @list.List[@kernel.RelDecl] = ntys.map(nt => LocalAssum(nt.0, nt.1))
   let tys = ntys.rev_map(nt => nt.1).to_array()
   let na = tys.length()
@@ -795,7 +795,7 @@ fn cbn_match_rigid_arg_pattern(
   psubst : CbnPSubst,
   p : @kernel.HeadPattern,
   t : CbnClos,
-) -> CbnPSubst raise @pretyping.PatternFailure {
+) -> CbnPSubst raise {
   let (_, kt) = CbnClos::kind(sigma, t)
   match (p, kt) {
     (PHInd(ind, pu), Ind(ind2, u)) =>
@@ -890,7 +890,7 @@ fn cbn_match_rigid_arg_pattern(
 fn cbn_extract_n_stack(
   n : Int,
   s : CbnStack,
-) -> (Array[CbnClos], CbnStack) raise @pretyping.PatternFailure {
+) -> (Array[CbnClos], CbnStack) raise {
   let args = []
   let mut s = s
   for _ in 0..<n {
@@ -915,7 +915,7 @@ fn cbn_apply_rule(
   psubst : CbnPSubst,
   es : @list.List[@kernel.PatternElimination],
   stk : CbnStack,
-) -> (CbnPSubst, CbnStack) raise @pretyping.PatternFailure {
+) -> (CbnPSubst, CbnStack) raise {
   match (es, stk) {
     (Empty, _) => (psubst, stk)
     (More(PEApp(pargs), tail=e), s) => {
@@ -950,7 +950,7 @@ fn cbn_apply_rule(
         CbnClos::inject(ret),
       )
       guard pbrs.length() == brs.length() else {
-        abort("Invalid_argument: Array.fold_left2 (Cbn.apply_rule)")
+        raise @clib.InvalidArgument("Array.fold_left2")
       }
       for i, pat in pbrs {
         let (ctx2, br) = brs[i]
@@ -985,7 +985,7 @@ fn cbn_apply_rules(
   u : @kernel.Instance,
   r : Array[@kernel.MachineRewriteRule],
   stk : CbnStack,
-) -> CbnState raise @pretyping.PatternFailure {
+) -> CbnState raise {
   for rule in r {
     let (pu, elims) = rule.lhs_pat
     let result = try {
@@ -1012,6 +1012,7 @@ fn cbn_apply_rules(
       Some((CbnClos::inject(rhs2), stk))
     } catch {
       @pretyping.PatternFailure => None
+      e => raise e
     }
     if result is Some(r) {
       return r
@@ -1055,7 +1056,7 @@ fn cbn_whd_state_gen(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   xs : CbnState,
-) -> CbnState {
+) -> CbnState raise {
   let (s, cst_l) = cbn_whrec(
     flags,
     env,
@@ -1074,7 +1075,7 @@ fn cbn_whrec(
   sigma : @engine.EvarMap,
   cst_l : CbnCstStack,
   s : CbnState,
-) -> (CbnState, CbnCstStack) {
+) -> (CbnState, CbnCstStack) raise {
   let mut cst_l = cst_l
   let mut x = s.0
   let mut stack = s.1
@@ -1272,7 +1273,7 @@ fn cbn_whrec_const(
   stack : CbnStack,
   c : @kernel.KerName,
   u : @kernel.Instance,
-) -> CbnStep {
+) -> CbnStep raise {
   @pretyping.reduction_effect_hook(env, sigma, c, () => cbn_stack_zip(
     sigma,
     (x, cbn_stack_strip_app(stack).0),
@@ -1285,7 +1286,7 @@ fn cbn_whrec_const(
     @engine.constant_value_in(env, sigma, (c, u))
   catch {
     @kernel.NotEvaluableConst(r) => Err(r)
-    e => abort("Cbn.whd_state_gen: \{e}")
+    e => raise e
   } noraise {
     body => Ok(body)
   }
@@ -1414,6 +1415,7 @@ fn cbn_whrec_const(
       }
       let res = try cbn_apply_rules(red_fun, env, sigma, u, r, stack) catch {
         @pretyping.PatternFailure => None
+        e => raise e
       } noraise {
         rhs_stack => Some(rhs_stack)
       }
@@ -1452,7 +1454,7 @@ fn cbn_whrec_proj(
   p : @kernel.Projection,
   r : @kernel.Relevance,
   c : @kernel.Constr,
-) -> CbnStep {
+) -> CbnStep raise {
   let npars = p.npars()
   let c = cbn_mk_clos(subs, c)
   match
@@ -1524,7 +1526,7 @@ fn cbn_whrec_step(
   cst_l : CbnCstStack,
   x : CbnClos,
   stack : CbnStack,
-) -> CbnStep {
+) -> CbnStep raise {
   let c0 = CbnClos::kind(sigma, x)
   match c0 {
     (_, Rel(n)) if flags.set(@kernel.fDELTA) =>
@@ -1536,7 +1538,7 @@ fn cbn_whrec_step(
             stack,
           )
         Some(_) => CbnFold
-        None => abort("Not_found: Cbn.whd_state_gen (lookup_rel)")
+        None => raise @clib.NotFound
       }
     (_, Var(id)) if flags.set(VAR(id)) =>
       match @engine.lookup_named(id, env) {
@@ -1547,7 +1549,7 @@ fn cbn_whrec_step(
             stack,
           )
         Some(_) => CbnFold
-        None => abort("Not_found: Cbn.whd_state_gen (lookup_named)")
+        None => raise @clib.NotFound
       }
     (_, Evar(_)) | (_, Meta(_)) => CbnFold
     (_, Const(c, u)) =>
@@ -1654,7 +1656,7 @@ pub fn whd_cbn(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   let state = cbn_whd_state_gen(flags, env, sigma, (
     CbnClos::inject(t),
     cbn_stack_empty(),
@@ -1669,8 +1671,11 @@ pub fn norm_cbn(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> @kernel.Constr {
-  let push_rel_check_zeta = (d : @kernel.RelDecl, env : @kernel.Env) => {
+) -> @kernel.Constr raise {
+  let push_rel_check_zeta : (@kernel.RelDecl, @kernel.Env) -> @kernel.Env raise = (
+    d,
+    env,
+  ) => {
     let d : @kernel.RelDecl = match d {
       LocalDef(na, _, t) if !flags.set(@kernel.fZETA) => LocalAssum(na, t)
       d => d
@@ -1680,7 +1685,7 @@ pub fn norm_cbn(
   // Refold the weak-head state before descending recursively. If we map
   // over the delayed stack directly, application arguments are normalized
   // before enclosing case/fix/constant frames can refold or discard them.
-  fn strongrec(env : @kernel.Env, t : @kernel.Constr) -> @kernel.Constr {
+  fn strongrec(env : @kernel.Env, t : @kernel.Constr) -> @kernel.Constr raise {
     @engine.map_constr_with_full_binders(
       env,
       sigma,

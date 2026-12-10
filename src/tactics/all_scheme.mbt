@@ -26,10 +26,12 @@
 //   [@pretyping.allscheme_debug_strpos] (resp. [allscheme_debug_scheme_all])
 //   is set.
 // * [type ('a, 'b) vars_or_kn] is the private enum [AllschVarsOrKn].
-// * [List.nth], [List.chop], [List.combine], [List.assign], [Array.map2]
-//   failures and [assert false] abort. Strict-positivity lists are
-//   [@list.List[Bool]]; [Pp.fmt] is written out with [str]/[spc].
-// * [EConstr.destSort] on a non-sort (uncaught [DestKO] upstream) aborts.
+// * [List.nth] / [List.combine] failures raise [Failure("nth")] /
+//   [@clib.InvalidArgument]; [EConstr.destSort] on a non-sort raises
+//   [DestKO], as upstream. The [List.chop] and [List.assign] failures,
+//   which cannot happen (see the sites), and [assert false] abort.
+//   Strict-positivity lists are [@list.List[Bool]]; [Pp.fmt] is written
+//   out with [str]/[spc].
 // * The unused [m] argument of [rebind_applied_arity] is dropped.
 
 ///|
@@ -62,10 +64,10 @@ fn[A] allsch_return(x : A) -> AllschT[A] {
 }
 
 ///|
-fn[A] allsch_list_nth(l : @list.List[A], n : Int) -> A {
+fn[A] allsch_list_nth(l : @list.List[A], n : Int) -> A raise {
   match l.nth(n) {
     Some(x) => x
-    None => abort("Failure: List.nth")
+    None => raise Failure("nth")
   }
 }
 
@@ -210,7 +212,7 @@ fn allsch_compute_user_strpos(
   let uparams_decl_name = uparams_decl.map(d => d.name())
   let names_rev = uparams_decl_name.rev()
   if names_rev.length() != default_strpos.length() {
-    abort("Invalid_argument: List.combine")
+    raise @clib.InvalidArgument("List.combine")
   }
   let allowed_uparams = names_rev
     .zip(default_strpos)
@@ -609,9 +611,7 @@ fn allsch_rebind_applied_arity(
         )
         let head = @engine.mk_app_e(arg_tm, locs_tm)
         // rebind the arity apply to the local variables
-        let hd_sort = @engine.dest_sort(sigma, hd) catch {
-          _ => abort("EConstr.destSort")
-        }
+        let hd_sort = @engine.dest_sort(sigma, hd)
         let head_rev = @engine.ESorts::relevance_of_sort(hd_sort)
         let head_name = @kernel.BinderAnnot::make(Anonymous, head_rev)
         @pretyping.LibBinding::build_binder(
@@ -724,8 +724,13 @@ fn[A] allsch_closure_uparams_preds_hold_gen(
           ),
         )
       More(decl, tail=tel) =>
-        binder(Old, @pretyping.LibBinding::naming_id, decl, key_up => {
-          if decl.get_value() is Some(_) {
+        // the [List.nth] failures are raised when the continuation runs,
+        // as upstream
+        binder(Old, @pretyping.LibBinding::naming_id, decl, key_up => (
+          s0,
+          sigma0,
+        ) => {
+          let k : AllschT[A] = if decl.get_value() is Some(_) {
             aux(i, key_uparams, key_preds, key_uparams_preds, key_preds_hold, tel)
           } else if !allsch_list_nth(strpos, i) {
             aux(
@@ -800,6 +805,7 @@ fn[A] allsch_closure_uparams_preds_hold_gen(
               )(s, sigma)
             }
           }
+          k(s0, sigma0)
         })
     }
   }

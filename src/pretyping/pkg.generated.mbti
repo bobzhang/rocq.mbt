@@ -1536,7 +1536,7 @@ pub struct AbstractArgumentType[A, L] {
 pub fn[A, L] AbstractArgumentType::level(Self[A, L]) -> ArgLevel
 
 pub(all) enum AbstractionRequest {
-  AbstractPattern(Bool, (@kernel.Constr) -> Bool, @kernel.Name, (@engine.EvarMap?, @kernel.Constr), ClauseExpr[String])
+  AbstractPattern(Bool, (@kernel.Constr) -> Bool raise, @kernel.Name, (@engine.EvarMap?, @kernel.Constr), ClauseExpr[String])
   AbstractExact(@kernel.Name, @kernel.Constr, @kernel.Constr?, ClauseExpr[String], Bool)
 }
 
