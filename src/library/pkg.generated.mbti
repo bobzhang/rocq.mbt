@@ -70,13 +70,13 @@ pub let custom_entries : ImperativeNametab[@kernel.KerName]
 
 pub let datatypes_module_name : Array[String]
 
-pub fn declare_append_only_option(preprocess? : (String) -> String, sep~ : String, OptionSig[String]) -> Unit raise @lib.UserError
+pub fn declare_append_only_option(preprocess? : (String) -> String raise, sep~ : String, OptionSig[String]) -> Unit raise @lib.UserError
 
-pub fn declare_bool_option(preprocess? : (Bool) -> Bool, OptionSig[Bool]) -> Unit raise @lib.UserError
+pub fn declare_bool_option(preprocess? : (Bool) -> Bool raise, OptionSig[Bool]) -> Unit raise @lib.UserError
 
 pub fn declare_bool_option_and_ref(stage? : Stage, depr? : @lib.Deprecation, key~ : Array[String], value~ : Bool) -> Getter[Bool] raise @lib.UserError
 
-pub fn declare_int_option(preprocess? : (Int32?) -> Int32?, OptionSig[Int32?]) -> Unit raise @lib.UserError
+pub fn declare_int_option(preprocess? : (Int32?) -> Int32? raise, OptionSig[Int32?]) -> Unit raise @lib.UserError
 
 pub fn declare_int_option_and_ref(stage? : Stage, depr? : @lib.Deprecation, key~ : Array[String], value~ : Int32) -> Getter[Int32] raise @lib.UserError
 
@@ -98,13 +98,13 @@ pub fn[A, D] declare_object(ObjectDeclaration[A, A, D]) -> (A) -> @clib.Dyn
 
 pub fn[A, D] declare_object_full(ObjectDeclaration[A, A, D]) -> @clib.DynTag[A]
 
-pub fn[A] declare_option(preprocess? : (A) -> A, no_summary? : Bool, kind~ : OptionKind[A], OptionSig[A]) -> Unit raise @lib.UserError
+pub fn[A] declare_option(preprocess? : (A) -> A raise, no_summary? : Bool, kind~ : OptionKind[A], OptionSig[A]) -> Unit raise @lib.UserError
 
-pub fn declare_string_option(preprocess? : (String) -> String, OptionSig[String]) -> Unit raise @lib.UserError
+pub fn declare_string_option(preprocess? : (String) -> String raise, OptionSig[String]) -> Unit raise @lib.UserError
 
 pub fn declare_string_option_and_ref(stage? : Stage, depr? : @lib.Deprecation, key~ : Array[String], value~ : String) -> Getter[String] raise @lib.UserError
 
-pub fn declare_stringopt_option(preprocess? : (String?) -> String?, OptionSig[String?]) -> Unit raise @lib.UserError
+pub fn declare_stringopt_option(preprocess? : (String?) -> String? raise, OptionSig[String?]) -> Unit raise @lib.UserError
 
 pub fn declare_stringopt_option_and_ref(stage? : Stage, depr? : @lib.Deprecation, key~ : Array[String], value~ : String?) -> Getter[String?] raise @lib.UserError
 
@@ -689,7 +689,7 @@ pub fn Nametab::basename_of_global(@kernel.GlobRef) -> String raise NotFound
 pub fn Nametab::cci_src_loc(ExtendedGlobalReference) -> @lib.Loc?
 pub fn Nametab::completion_canditates(@lib.CAst[FullPath]) -> Array[ExtendedGlobalReference]
 pub fn Nametab::dirpath_of_global(@kernel.GlobRef) -> @kernel.DirPath raise NotFound
-pub fn[A] Nametab::error_global_not_found(@lib.CAst[FullPath]) -> A raise GlobalizationError
+pub fn[A] Nametab::error_global_not_found(@lib.CAst[FullPath]) -> A raise
 pub fn Nametab::exists_cci(FullPath) -> Bool raise
 pub fn Nametab::exists_dir(FullPath) -> Bool raise
 pub fn Nametab::exists_modtype(FullPath) -> Bool raise

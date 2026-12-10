@@ -349,6 +349,7 @@ pub struct Parsable {
 #alias(Pcoq, deprecated)
 pub enum Procq {
 }
+pub fn Procq::any_entry_print(flatten~ : Bool, @gramlib.Entry) -> String
 pub fn[A, B] Procq::create_entry_command(String, EntryExtension[A, B]) -> EntryCommand[A, B]
 pub fn[A] Procq::create_generic_entry2(String, @pretyping.AbstractArgumentType[A, @pretyping.RLevel]) -> Entry[A]
 pub fn[A] Procq::create_grammar_command(String, GrammarExtension[A]) -> GrammarCommand[A]
@@ -371,6 +372,7 @@ pub fn Procq::find_grammars_by_name(String) -> @list.List[@gramlib.Entry]
 pub fn Procq::freeze() -> FrozenT
 pub fn[R] Procq::fresh(@gramlib.Position, Array[(String?, @gramlib.GAssoc?, Array[Production[R]])]) -> ExtendStatement[R]
 pub fn[R, G, T] Procq::genarg_grammar(@pretyping.GenargType[R, G, T]) -> Entry[R]
+pub fn Procq::genarg_grammar_any(@pretyping.ArgTAny) -> Entry[@pretyping.GenericArgument[@pretyping.RLevel]]
 pub fn[A, B, C] Procq::generalize_symbol(Symbol[A, C]) -> Symbol[B, C]?
 pub fn Procq::get_keyword_state() -> KeywordState
 pub fn[T] Procq::grammar_extend(Entry[T], ExtendStatement[T], ignore_kw~ : Bool) -> Unit
@@ -511,7 +513,7 @@ pub fn TokPattern::token_text(Self) -> String
 
 pub struct TyUserSymbol[A, B, C] {
   sym : UserSymbol[@pretyping.ArgTAny]
-  // private fields
+  wit : @pretyping.GenargType[A, B, C]
 }
 
 pub(all) enum UserSymbol[A] {

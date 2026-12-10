@@ -192,8 +192,7 @@ pub fn find_extra_dep_with_logical_path(
 /// Remove the current logical path binding associated to a given physical
 /// path, if any.
 pub fn remove_load_path(dir : String) -> Unit {
-  lpath_load_paths.val = lpath_load_paths.val.filter(p => p.path_physical !=
-    dir)
+  lpath_load_paths.val = lpath_load_paths.val.filter(p => p.path_physical != dir)
 }
 
 ///|
@@ -232,7 +231,7 @@ fn lpath_add_load_path(
     Empty => lpath_load_paths.val = lpath_load_paths.val.prepend(binding)
     More(
       { path_logical: old_path, path_implicit: old_implicit, .. },
-      tail=Empty
+      tail=Empty,
     ) => {
       let replace = if rocq_path == old_path {
         implicit != old_implicit
@@ -258,10 +257,12 @@ fn lpath_add_load_path(
 fn lpath_filter_path(
   f : (@kernel.DirPath) -> Bool,
 ) -> @list.List[(String, @kernel.DirPath)] {
-  lpath_load_paths.val.filter_map(p => if f(p.path_logical) {
-    Some((p.path_physical, p.path_logical))
-  } else {
-    None
+  lpath_load_paths.val.filter_map(p => {
+    if f(p.path_logical) {
+      Some((p.path_physical, p.path_logical))
+    } else {
+      None
+    }
   })
 }
 
@@ -322,7 +323,7 @@ fn lpath_expand_path(
       }
     }
   }
-  { full_installed, full_local, installed, local_ }
+  { full_installed, full_local, installed, local_, }
 }
 
 ///|
@@ -330,11 +331,7 @@ fn lpath_expand_path(
 /// it does not respect the visibility of paths.
 pub fn locate_file(fname : String) -> String raise {
   let paths = lpath_load_paths.val.map(p => p.physical())
-  let (_, longfname) = sys_find_file_in_path(
-    warn=!@lib.quiet.val,
-    paths,
-    fname,
-  )
+  let (_, longfname) = sys_find_file_in_path(warn=!@lib.quiet.val, paths, fname)
   longfname
 }
 
@@ -527,7 +524,8 @@ let lpath_warn_deprecated_missing_stdlib : @lib.WarnMsg[
 ] = @lib.CWarnings::create(
   name="deprecated-missing-stdlib",
   category=@lib.Deprecation::get_generic_cat("9.0"),
-  qid => @lib.str("Loading Stdlib without prefix is deprecated.") +
+  qid => {
+    @lib.str("Loading Stdlib without prefix is deprecated.") +
     @lib.spc() +
     @lib.str("Use \"From Stdlib Require ") +
     @library.pr_qualid(qid) +
@@ -537,7 +535,8 @@ let lpath_warn_deprecated_missing_stdlib : @lib.WarnMsg[
     @library.pr_qualid(qid) +
     @lib.str("\"") +
     @lib.spc() +
-    @lib.str("for compatibility with older Coq versions."),
+    @lib.str("for compatibility with older Coq versions.")
+  },
 )
 
 ///|
@@ -555,7 +554,7 @@ pub fn locate_qualified_library(
   )
   let r = lpath_locate_qualified_library_gen(root?, qid)
   match (root, r) {
-    (Some(_), r) | (None, (Ok(_) as r)) => r
+    (Some(_), r) | (None, Ok(_) as r) => r
     (None, Err(_) as e) =>
       match lpath_locate_qualified_library_gen(root=root_stdlib, qid) {
         Err(_) => e
@@ -599,9 +598,11 @@ let lpath_warn_cannot_open_path : @lib.WarnMsg[String] = @lib.CWarnings::create(
 let lpath_warn_cannot_use_directory : @lib.WarnMsg[String] = @lib.CWarnings::create(
   name="cannot-use-directory",
   category=@lib.CoreCategories::filesystem(),
-  d => @lib.str("Directory ") +
+  d => {
+    @lib.str("Directory ") +
     @lib.str(d) +
-    @lib.strbrk(" cannot be used as a Rocq identifier (skipped)"),
+    @lib.strbrk(" cannot be used as a Rocq identifier (skipped)")
+  },
 )
 
 ///|

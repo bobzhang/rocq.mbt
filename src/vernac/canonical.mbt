@@ -46,19 +46,20 @@ let canon_cat : @library.Category = @library.create_category("canonicals")
 
 ///|
 let canon_in_canon_struc : ((@pretyping.StructureInstance, Bool)) -> @clib.Dyn = @library.declare_object({
-  ..@library.default_object("CANONICAL-STRUCTURE"),
-  open_function: @library.simple_open(
-    cat=canon_cat,
-    canon_open_canonical_structure,
-  ),
-  cache_function: canon_cache_canonical_structure,
-  subst_function: (subst, x) => {
-    let (c, local_) = x
-    (@pretyping.StructureInstance::subst(subst, c), local_)
+    ..@library.default_object("CANONICAL-STRUCTURE"),
+    open_function: @library.simple_open(
+      cat=canon_cat,
+      canon_open_canonical_structure,
+    ),
+    cache_function: canon_cache_canonical_structure,
+    subst_function: (subst, x) => {
+      let (c, local_) = x
+      (@pretyping.StructureInstance::subst(subst, c), local_)
+    },
+    classify_function: _ => Substitute,
+    discharge_function: x => canon_discharge_canonical_structure(x),
   },
-  classify_function: _ => Substitute,
-  discharge_function: x => canon_discharge_canonical_structure(x),
-})
+)
 
 ///|
 fn canon_add_canonical_structure(
@@ -73,7 +74,7 @@ fn canon_add_canonical_structure(
 /// [@pretyping.CSTable]); a local declaration does not survive the
 /// closing of its section.
 pub fn declare_canonical_structure(
-  local_? : Bool = false,
+  local_~ : Bool = false,
   ref_ : @kernel.GlobRef,
 ) -> Unit raise {
   let env = @library.Global::env()

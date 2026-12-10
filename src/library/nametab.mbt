@@ -64,11 +64,13 @@ pub(all) suberror GlobalizationError {
 }
 
 ///|
-/// Nametab.error_global_not_found (the location is carried by the qualid).
-pub fn[A] Nametab::error_global_not_found(
-  qid : Qualid,
-) -> A raise GlobalizationError {
-  raise GlobalizationError(qid)
+/// Nametab.error_global_not_found: the location of the qualid, if any, is
+/// attached to the error ([Loc.add_loc info qid.loc]).
+pub fn[A] Nametab::error_global_not_found(qid : Qualid) -> A raise {
+  match qid.loc {
+    Some(loc) => raise @lib.LocatedError(loc, GlobalizationError(qid))
+    None => raise GlobalizationError(qid)
+  }
 }
 
 ///|

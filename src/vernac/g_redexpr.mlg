@@ -1,0 +1,173 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of vernac/g_redexpr.mlg: the grammar rules are upstream's, the code
+   blocks are MoonBit. Regenerate g_redexpr.mbt with
+
+     moon run src/coqpp -- -o src/vernac/g_redexpr.mbt \
+       --api Procq=@parsing.Procq:: --api Tok=@parsing.Tok:: \
+       --api CLexer=@parsing.CLexer:: --qualid Constr=@parsing. \
+       --init g_redexpr_init src/vernac/g_redexpr.mlg
+
+   (checked by uptodate_test.mbt). The rules are run by [g_redexpr_init],
+   called from grammar_init.mbt.
+
+   Deviations: the entries of [Procq.Prim] and [Procq.Constr] that upstream
+   opens ([integer], [identref], [constr], [smart_global], ...) are
+   package-level aliases defined in grammar_init.mbt. [all_with] is the
+   private [grx_all_with]; it raises (as [Redops.make_red_flag]) instead of
+   being total, which it is on these inputs. *)
+
+DECLARE GLOBAL PLUGIN
+
+{
+// Port of vernac/g_redexpr.mlg (generated from g_redexpr.mlg by coqpp: the
+// code blocks are copied verbatim). See g_redexpr.mlg for the deviations.
+
+///|
+/// [all_with ~head delta]
+fn grx_all_with(
+  head~ : Bool,
+  delta : @tactics.RedAtom[@tactics.RCst],
+) -> @tactics.GlobRedFlag[@tactics.RCst] raise {
+  let all : @list.List[@tactics.RedAtom[@tactics.RCst]] = @list.List([
+    FBeta, FMatch, FFix, FCofix, FZeta, delta,
+  ])
+  @tactics.make_red_flag(if head { all.prepend(FHead) } else { all })
+}
+
+///|
+/// [G_redexpr.int_or_var]
+pub let int_or_var : @parsing.Entry[@pretyping.OrVar[Int]] = @parsing.Procq::entry_make(
+  "int_or_var",
+)
+
+///|
+/// [G_redexpr.nat_or_var]
+pub let nat_or_var : @parsing.Entry[@pretyping.OrVar[Int]] = @parsing.Procq::entry_make(
+  "nat_or_var",
+)
+
+///|
+/// [G_redexpr.pattern_occ]
+pub let pattern_occ : @parsing.Entry[
+  @pretyping.WithOccurrencesExpr[@tactics.RTrm],
+] = @parsing.Procq::entry_make("pattern_occ")
+
+///|
+/// [G_redexpr.unfold_occ]
+pub let unfold_occ : @parsing.Entry[
+  @pretyping.WithOccurrencesExpr[@tactics.RCst],
+] = @parsing.Procq::entry_make("unfold_occ")
+
+///|
+/// [G_redexpr.ref_or_pattern_occ]
+pub let ref_or_pattern_occ : @parsing.Entry[
+  @pretyping.WithOccurrencesExpr[@clib.Union[@tactics.RCst, @tactics.RPat]],
+] = @parsing.Procq::entry_make("ref_or_pattern_occ")
+
+///|
+/// [G_redexpr.occs_nums]
+pub let occs_nums : @parsing.Entry[@pretyping.OccurrencesExpr] = @parsing.Procq::entry_make(
+  "occs_nums",
+)
+
+///|
+/// [G_redexpr.occs]
+pub let occs : @parsing.Entry[@pretyping.OccurrencesExpr] = @parsing.Procq::entry_make(
+  "occs",
+)
+
+///|
+/// [G_redexpr.delta_flag]
+pub let delta_flag : @parsing.Entry[@tactics.RedAtom[@tactics.RCst]] = @parsing.Procq::entry_make(
+  "delta_flag",
+)
+
+///|
+/// [G_redexpr.strategy_flag]
+pub let strategy_flag : @parsing.Entry[@tactics.GlobRedFlag[@tactics.RCst]] = @parsing.Procq::entry_make(
+  "strategy_flag",
+)
+}
+
+
+GRAMMAR EXTEND Gram
+  GLOBAL: int_or_var nat_or_var occs occs_nums unfold_occ pattern_occ
+    delta_flag strategy_flag ref_or_pattern_occ red_expr;
+
+  int_or_var:
+    [ [ n = integer  -> { ArgArg(n) }
+      | id = identref -> { ArgVar(id) } ] ]
+  ;
+  nat_or_var:
+    [ [ n = natural  -> { ArgArg(n) }
+      | id = identref -> { ArgVar(id) } ] ]
+  ;
+
+  occs_nums:
+    [ [ nl = LIST1 nat_or_var -> { OnlyOccurrences(nl) }
+      | "-"; nl = LIST1 nat_or_var -> { AllOccurrencesBut(nl) } ] ]
+  ;
+  occs:
+    [ [ "at"; occs = occs_nums -> { occs } | -> { AllOccurrences } ] ]
+  ;
+  pattern_occ:
+    [ [ c = constr; nl = occs -> { (nl, c) } ] ]
+  ;
+  ref_or_pattern_occ:
+    (* If a string, it is interpreted as a ref
+       (anyway a Rocq string does not reduce) *)
+    [ [ c = smart_global; nl = occs -> { (nl, Inl(c)) }
+      | c = constr; nl = occs -> { (nl, Inr(c)) } ] ]
+  ;
+  unfold_occ:
+    [ [ c = smart_global; nl = occs -> { (nl, c) } ] ]
+  ;
+  red_flag:
+    [ [ IDENT "beta" -> { @list.List([FBeta]) }
+      | IDENT "iota" -> { @list.List([FMatch, FFix, FCofix]) }
+      | IDENT "match" -> { @list.List([FMatch]) }
+      | IDENT "fix" -> { @list.List([FFix]) }
+      | IDENT "cofix" -> { @list.List([FCofix]) }
+      | IDENT "zeta" -> { @list.List([FZeta]) }
+      | IDENT "delta"; d = delta_flag -> { @list.List([d]) }
+      | IDENT "head" -> { @list.List([@tactics.RedAtom::FHead]) }
+    ] ]
+  ;
+  delta_flag:
+    [ [ "-"; "["; idl = LIST1 smart_global; "]" -> { FDeltaBut(idl) }
+      | "["; idl = LIST1 smart_global; "]" -> { FConst(idl) }
+      | -> { FDeltaBut(@list.List([])) }
+    ] ]
+  ;
+  strategy_flag:
+    [ [ s = LIST1 red_flag -> { @tactics.make_red_flag(s.flatten()) }
+      | h = OPT [ IDENT "head" -> { () } ]; d = delta_flag -> { grx_all_with(head=h is Some(_), d) }
+    ] ]
+  ;
+
+  red_expr:
+    [ [ IDENT "red" -> { Red }
+      | IDENT "hnf" -> { Hnf }
+      | IDENT "simpl"; h = OPT [ IDENT "head" -> { () } ];
+        d = delta_flag; po = OPT ref_or_pattern_occ -> { Simpl(grx_all_with(head=h is Some(_), d), po) }
+      | IDENT "cbv"; s = strategy_flag -> { Cbv(s) }
+      | IDENT "cbn"; s = strategy_flag -> { Cbn(s) }
+      | IDENT "lazy"; s = strategy_flag -> { Lazy(s) }
+      | IDENT "compute"; delta = delta_flag -> { Cbv(grx_all_with(head=false, delta)) }
+      | IDENT "vm_compute"; po = OPT ref_or_pattern_occ -> { CbvVm(po) }
+      | IDENT "native_compute"; po = OPT ref_or_pattern_occ -> { CbvNative(po) }
+      | IDENT "unfold"; ul = LIST1 unfold_occ SEP "," -> { Unfold(ul) }
+      | IDENT "fold"; cl = LIST1 constr -> { Fold(cl) }
+      | IDENT "pattern"; pl = LIST1 pattern_occ SEP"," -> { Pattern(pl) }
+      | s = IDENT -> { ExtraRedExpr(s) } ] ]
+  ;
+END

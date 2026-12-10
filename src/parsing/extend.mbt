@@ -7,8 +7,9 @@
 // * [binder_entry_kind] and [constr_prod_entry_key] hold [Array]s of
 //   [TPattern] for OCaml's [Procq.ty_pattern list].
 // * [ty_user_symbol] is a GADT indexed by the three types of the generic
-//   argument; [TyUserSymbol[A, B, C]] is a phantom-typed wrapper over the
-//   untyped [UserSymbol[@pretyping.ArgTAny]], built only by the typed
+//   argument; [TyUserSymbol[A, B, C]] pairs the untyped
+//   [UserSymbol[@pretyping.ArgTAny]] with the generic type of its values
+//   ([wit], what [Egramml.proj_symbol] computes), built only by the typed
 //   smart constructors [Extend::tulist1], ... (the names used by coqpp),
 //   which enforce the typing of the OCaml constructors. [TyUserSymbol::sym]
 //   gives the underlying symbol to match on.
@@ -239,11 +240,11 @@ pub(all) enum UserSymbol[A] {
 ///|
 /// [('a,'b,'c) ty_user_symbol]: a user symbol whose values have the raw,
 /// globalized and interpreted types [A], [B], [C].
-#warnings("-unused_field")
 pub struct TyUserSymbol[A, B, C] {
   sym : UserSymbol[@pretyping.ArgTAny]
-  /// Phantom: records the three types of the symbol.
-  priv phantom : ((A, B, C)) -> Unit
+  /// The generic type of the values of the symbol ([Egramml.proj_symbol]),
+  /// built structurally by the constructors.
+  wit : @pretyping.GenargType[A, B, C]
 }
 
 ///|
@@ -251,7 +252,7 @@ pub struct TyUserSymbol[A, B, C] {
 pub fn[A, B, C] Extend::tulist1(
   s : TyUserSymbol[A, B, C],
 ) -> TyUserSymbol[@list.List[A], @list.List[B], @list.List[C]] {
-  { sym: Ulist1(s.sym), phantom: _ => (), }
+  { sym: Ulist1(s.sym), wit: @pretyping.Genarg::list_arg(s.wit) }
 }
 
 ///|
@@ -260,7 +261,7 @@ pub fn[A, B, C] Extend::tulist1sep(
   s : TyUserSymbol[A, B, C],
   sep : String,
 ) -> TyUserSymbol[@list.List[A], @list.List[B], @list.List[C]] {
-  { sym: Ulist1sep(s.sym, sep), phantom: _ => (), }
+  { sym: Ulist1sep(s.sym, sep), wit: @pretyping.Genarg::list_arg(s.wit) }
 }
 
 ///|
@@ -268,7 +269,7 @@ pub fn[A, B, C] Extend::tulist1sep(
 pub fn[A, B, C] Extend::tulist0(
   s : TyUserSymbol[A, B, C],
 ) -> TyUserSymbol[@list.List[A], @list.List[B], @list.List[C]] {
-  { sym: Ulist0(s.sym), phantom: _ => (), }
+  { sym: Ulist0(s.sym), wit: @pretyping.Genarg::list_arg(s.wit) }
 }
 
 ///|
@@ -277,7 +278,7 @@ pub fn[A, B, C] Extend::tulist0sep(
   s : TyUserSymbol[A, B, C],
   sep : String,
 ) -> TyUserSymbol[@list.List[A], @list.List[B], @list.List[C]] {
-  { sym: Ulist0sep(s.sym, sep), phantom: _ => (), }
+  { sym: Ulist0sep(s.sym, sep), wit: @pretyping.Genarg::list_arg(s.wit) }
 }
 
 ///|
@@ -285,7 +286,7 @@ pub fn[A, B, C] Extend::tulist0sep(
 pub fn[A, B, C] Extend::tuopt(
   s : TyUserSymbol[A, B, C],
 ) -> TyUserSymbol[A?, B?, C?] {
-  { sym: Uopt(s.sym), phantom: _ => (), }
+  { sym: Uopt(s.sym), wit: @pretyping.Genarg::opt_arg(s.wit) }
 }
 
 ///|
@@ -293,7 +294,7 @@ pub fn[A, B, C] Extend::tuopt(
 pub fn[A, B, C] Extend::tuentry(
   tag : @pretyping.ArgTag[A, B, C],
 ) -> TyUserSymbol[A, B, C] {
-  { sym: Uentry(tag.to_any()), phantom: _ => (), }
+  { sym: Uentry(tag.to_any()), wit: @pretyping.Genarg::extra_arg(tag) }
 }
 
 ///|
@@ -302,5 +303,5 @@ pub fn[A, B, C] Extend::tuentryl(
   tag : @pretyping.ArgTag[A, B, C],
   level : Int32,
 ) -> TyUserSymbol[A, B, C] {
-  { sym: Uentryl(tag.to_any(), level), phantom: _ => (), }
+  { sym: Uentryl(tag.to_any(), level), wit: @pretyping.Genarg::extra_arg(tag) }
 }

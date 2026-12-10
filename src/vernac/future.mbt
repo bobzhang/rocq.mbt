@@ -81,10 +81,12 @@ priv suberror FutNotHere {
 
 ///|
 fn init {
-  @lib.CErrors::register_handler(e => match e {
-    NotReady(name) => Some(fut_not_ready_msg(name))
-    FutNotHere(name) => Some(fut_not_here_msg(name))
-    _ => None
+  @lib.CErrors::register_handler(e => {
+    match e {
+      NotReady(name) => Some(fut_not_ready_msg(name))
+      FutNotHere(name) => Some(fut_not_here_msg(name))
+      _ => None
+    }
   })
 }
 
@@ -125,7 +127,7 @@ fn fut_capture(e : Error) -> FutureIExn {
   fut_current.val = None
   match cur {
     Some(ie) if physical_equal(ie.exn, e) => ie
-    _ => { exn: e, state_id: None }
+    _ => { exn: e, state_id: None, }
   }
 }
 
@@ -133,7 +135,7 @@ fn fut_capture(e : Error) -> FutureIExn {
 fn fut_eval_fix_exn(f : StateidExnInfo?, e : FutureIExn) -> FutureIExn {
   match f {
     None => e
-    Some({ id, valid }) =>
+    Some({ id, valid, }) =>
       match e.state_id {
         Some(_) => e
         None => {
@@ -144,7 +146,7 @@ fn fut_eval_fix_exn(f : StateidExnInfo?, e : FutureIExn) -> FutureIExn {
             Message(@lib.FeedbackLevel::Error, loc, qf, msg),
             id~,
           )
-          { exn: e.exn, state_id: Some((valid, id)) }
+          { exn: e.exn, state_id: Some((valid, id)), }
         }
       }
   }
@@ -153,14 +155,14 @@ fn fut_eval_fix_exn(f : StateidExnInfo?, e : FutureIExn) -> FutureIExn {
 ///|
 /// [Future.UUID.t]: each computation has a unique id that is inherited by
 /// each offspring computation (chain, ...).
-pub type FutureUUID = Int
+pub type FutureUUID = Int32
 
 ///|
 /// [UUID.invalid]
 pub let future_uuid_invalid : FutureUUID = 0
 
 ///|
-let fut_uuid_count : Ref[Int] = Ref(future_uuid_invalid)
+let fut_uuid_count : Ref[Int32] = Ref(future_uuid_invalid)
 
 ///|
 fn fut_uuid_fresh() -> FutureUUID {
@@ -218,7 +220,7 @@ fn[A] fut_create(
     Some(u) => u
     None => fut_uuid_fresh()
   }
-  { name, uuid, fix_exn, comp: Ref(x) }
+  { name, uuid, fix_exn, comp: Ref(x), }
 }
 
 ///|
@@ -398,7 +400,11 @@ pub fn[A] Future::print(
   let uid = if uid == future_uuid_invalid {
     @lib.str("[#:") + @lib.str(name) + @lib.str("]")
   } else {
-    @lib.str("[") + @lib.int(uid) + @lib.str(":") + @lib.str(name) + @lib.str("]")
+    @lib.str("[") +
+    @lib.int(uid) +
+    @lib.str(":") +
+    @lib.str(name) +
+    @lib.str("]")
   }
   match self.comp.val {
     CompDelegated(_) => @lib.str("Delegated") + uid

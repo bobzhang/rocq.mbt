@@ -7,6 +7,12 @@
 // which is unknown for boxes and breaks until the matching end or the next
 // break is reached (the scan stack keeps the pending ones). Tokens are
 // printed as soon as their size is known or when they cannot fit anyway.
+//
+// The maximal number of open boxes ([pp_max_boxes], with its ellipsis
+// text), the printing of tags ([pp_print_tags], with print functions
+// returning a zero-width text) and the output functions ([out_string],
+// [out_newline]) are those of OCaml's Format; by default there is no box
+// limit, tags are not printed and the output goes to a buffer.
 
 ///|
 /// Value used for sizes when the size of a token cannot fit the line anyway.
@@ -70,6 +76,13 @@ priv struct FormatState {
   buf : StringBuilder
   mark_open : ((String) -> String)?
   mark_close : ((String) -> String)?
+  max_boxes : Int32
+  ellipsis : String
+  print_open : ((String) -> String?)?
+  print_close : ((String) -> String?)?
+  tag_stack : Array[String]
+  out_string : ((String) -> Unit)?
+  out_newline : (() -> Unit)?
 }
 
 ///|
@@ -106,6 +119,12 @@ fn FormatState::new(
   max_indent? : Int32,
   open_tag? : (String) -> String,
   close_tag? : (String) -> String,
+  max_boxes? : Int32,
+  ellipsis? : String,
+  print_open_tag? : (String) -> String?,
+  print_close_tag? : (String) -> String?,
+  out_string? : (String) -> Unit,
+  out_newline? : () -> Unit,
 ) -> FormatState {
   let margin = if margin < 1 { 1 } else { margin }
   let max_indent = match max_indent {
@@ -130,6 +149,13 @@ fn FormatState::new(
     buf: StringBuilder(),
     mark_open: open_tag,
     mark_close: close_tag,
+    max_boxes: max_boxes.unwrap_or(0x7fffffff),
+    ellipsis: ellipsis.unwrap_or("."),
+    print_open: print_open_tag,
+    print_close: print_close_tag,
+    tag_stack: [],
+    out_string,
+    out_newline,
   }
   st.initialize_scan_stack()
   st.scan_stack.push({ left_total: 1, elem: sys_tok, })
@@ -143,18 +169,30 @@ fn FormatState::contents(self : FormatState) -> String {
 
 ///|
 fn FormatState::output_string(self : FormatState, s : String) -> Unit {
-  self.buf.write_string(s)
+  match self.out_string {
+    Some(f) => f(s)
+    None => self.buf.write_string(s)
+  }
 }
 
 ///|
 fn FormatState::output_newline(self : FormatState) -> Unit {
-  self.buf.write_char('\n')
+  match self.out_newline {
+    Some(f) => f()
+    None => self.buf.write_char('\n')
+  }
 }
 
 ///|
 fn FormatState::display_blanks(self : FormatState, n : Int32) -> Unit {
-  for _ in 0..<n {
-    self.buf.write_char(' ')
+  if self.out_string is Some(f) {
+    if n > 0 {
+      f(" ".repeat(n))
+    }
+  } else {
+    for _ in 0..<n {
+      self.buf.write_char(' ')
+    }
   }
 }
 
@@ -364,28 +402,39 @@ fn FormatState::scan_push(self : FormatState, b : Bool, e : QElem) -> Unit {
 ///|
 fn FormatState::open_box(self : FormatState, indent : Int32, ty : FBox) -> Unit {
   self.curr_depth = self.curr_depth + 1
-  let e = { size: -self.right_total, token: Begin(indent, ty), length: 0, }
-  self.scan_push(false, e)
+  if self.curr_depth < self.max_boxes {
+    let e = { size: -self.right_total, token: Begin(indent, ty), length: 0, }
+    self.scan_push(false, e)
+  } else if self.curr_depth == self.max_boxes {
+    let len = utf8_length(self.ellipsis)
+    self.enqueue_advance({ size: len, token: Text(self.ellipsis), length: len })
+  }
 }
 
 ///|
 fn FormatState::close_box(self : FormatState) -> Unit {
   if self.curr_depth > 1 {
-    self.enqueue({ size: 0, token: End, length: 0, })
-    self.set_size(true)
-    self.set_size(false)
+    if self.curr_depth < self.max_boxes {
+      self.enqueue({ size: 0, token: End, length: 0, })
+      self.set_size(true)
+      self.set_size(false)
+    }
     self.curr_depth = self.curr_depth - 1
   }
 }
 
 ///|
 fn FormatState::print_as(self : FormatState, size : Int32, s : String) -> Unit {
-  self.enqueue_advance({ size, token: Text(s), length: size, })
+  if self.curr_depth < self.max_boxes {
+    self.enqueue_advance({ size, token: Text(s), length: size, })
+  }
 }
 
 ///|
 fn FormatState::force_newline(self : FormatState) -> Unit {
-  self.enqueue_advance({ size: 0, token: Newline, length: 0, })
+  if self.curr_depth < self.max_boxes {
+    self.enqueue_advance({ size: 0, token: Newline, length: 0, })
+  }
 }
 
 ///|
@@ -394,16 +443,24 @@ fn FormatState::print_break(
   width : Int32,
   offset : Int32,
 ) -> Unit {
-  let e = {
-    size: -self.right_total,
-    token: Break(width, offset),
-    length: width,
+  if self.curr_depth < self.max_boxes {
+    let e = {
+      size: -self.right_total,
+      token: Break(width, offset),
+      length: width,
+    }
+    self.scan_push(true, e)
   }
-  self.scan_push(true, e)
 }
 
 ///|
 fn FormatState::open_tag(self : FormatState, t : String) -> Unit {
+  if self.print_open is Some(_) || self.print_close is Some(_) {
+    self.tag_stack.push(t)
+    if self.print_open is Some(f) && f(t) is Some(s) {
+      self.print_as(0, s)
+    }
+  }
   if self.mark_open is Some(_) || self.mark_close is Some(_) {
     self.enqueue({ size: 0, token: OpenTag(t), length: 0, })
   }
@@ -414,14 +471,113 @@ fn FormatState::close_tag(self : FormatState) -> Unit {
   if self.mark_open is Some(_) || self.mark_close is Some(_) {
     self.enqueue({ size: 0, token: CloseTag, length: 0, })
   }
+  if self.print_open is Some(_) || self.print_close is Some(_) {
+    match self.tag_stack.pop() {
+      None => ()
+      Some(t) =>
+        if self.print_close is Some(f) && f(t) is Some(s) {
+          self.print_as(0, s)
+        }
+    }
+  }
 }
 
 ///|
 /// Close all open boxes and print everything pending.
 fn FormatState::flush(self : FormatState) -> Unit {
+  for _ in 0..<self.tag_stack.length() {
+    self.close_tag()
+  }
   while self.curr_depth > 1 {
     self.close_box()
   }
   self.right_total = PP_INFINITY
   self.advance_left()
 }
+
+///|
+/// The geometry of an OCaml [Format.formatter]: its margin, minimal space
+/// left and maximal indentation, with the semantics of [Format.pp_set_margin]
+/// / [pp_set_max_indent] / [pp_set_min_space_left] (initially margin 78,
+/// minimal space left 10, maximal indentation 68).
+pub struct FormatGeometry {
+  mut margin : Int32
+  mut min_space_left : Int32
+  mut max_indent : Int32
+}
+
+///|
+/// The geometry of a fresh formatter ([Format.pp_make_formatter]).
+pub fn FormatGeometry::new() -> FormatGeometry {
+  { margin: 78, min_space_left: 10, max_indent: 68 }
+}
+
+///|
+/// [pp_limit]
+fn format_pp_limit(n : Int32) -> Int32 {
+  if n < PP_INFINITY {
+    n
+  } else {
+    PP_INFINITY - 1
+  }
+}
+
+///|
+/// [Format.pp_set_min_space_left]
+pub fn FormatGeometry::set_min_space_left(
+  self : FormatGeometry,
+  n : Int32,
+) -> Unit {
+  if n >= 1 {
+    let n = format_pp_limit(n)
+    self.min_space_left = n
+    self.max_indent = self.margin - self.min_space_left
+  }
+}
+
+///|
+/// [Format.pp_set_max_indent]
+pub fn FormatGeometry::set_max_indent(self : FormatGeometry, n : Int32) -> Unit {
+  if n > 1 {
+    self.set_min_space_left(self.margin - n)
+  }
+}
+
+///|
+/// [Format.pp_set_margin]
+pub fn FormatGeometry::set_margin(self : FormatGeometry, n : Int32) -> Unit {
+  if n >= 1 {
+    let n = format_pp_limit(n)
+    self.margin = n
+    let new_max_indent = if self.max_indent <= self.margin {
+      self.max_indent
+    } else {
+      let a = self.margin - self.min_space_left
+      let b = self.margin / 2
+      let m = if a > b { a } else { b }
+      if m > 1 {
+        m
+      } else {
+        1
+      }
+    }
+    self.set_max_indent(new_max_indent)
+  }
+}
+
+///|
+/// [Format.pp_get_margin]
+pub fn FormatGeometry::margin(self : FormatGeometry) -> Int32 {
+  self.margin
+}
+
+///|
+/// [Format.pp_get_max_indent]
+pub fn FormatGeometry::max_indent(self : FormatGeometry) -> Int32 {
+  self.max_indent
+}
+
+///|
+/// The geometry of [Format.str_formatter], used by [string_of_ppcmds]
+/// (changed by [Topfmt.set_margin]).
+pub let str_formatter_geometry : FormatGeometry = FormatGeometry::new()

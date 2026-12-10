@@ -82,7 +82,7 @@ pub fn OpaquesSummary::init() -> Unit {
 
 ///|
 pub fn OpaquesSummary::freeze() -> OpaquesTable {
-  { map: opq_state.val }
+  { map: opq_state.val, }
 }
 
 ///|
@@ -265,7 +265,8 @@ pub fn dump(
     }
   }
   let opaque_table : Array[((@kernel.Constr, @kernel.DelayedUniverses), Bool)?] = Array::make(
-    n, None,
+    n,
+    None,
   )
   let mut f2t_map : @sorted_map.SortedMap[FutureUUID, @kernel.OpaqueHandle] = @sorted_map.SortedMap::empty()
   for h, cu in cur {
@@ -290,5 +291,5 @@ pub fn dump(
       }
     }
   }
-  ({ table: opaque_table }, f2t_map)
+  ({ table: opaque_table, }, f2t_map)
 }

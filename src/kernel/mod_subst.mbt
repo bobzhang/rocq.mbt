@@ -573,6 +573,43 @@ pub fn debug_string_of_delta(resolve : DeltaResolver) -> String {
 }
 
 ///|
+/// Mod_subst.debug_pr_delta: prints the statements of a resolver, the
+/// inlined bodies with [pr].
+pub fn debug_pr_delta(
+  pr : (UnivAbstracted[Constr]) -> @lib.Pp raise?,
+  resolve : DeltaResolver,
+) -> @lib.Pp raise? {
+  // [Deltamap.fold]: inlining data first, then kernames, then modpaths;
+  // each item is prepended
+  let mut l : @list.List[@lib.Pp] = @list.List([])
+  for kn, inl in resolve.imap {
+    let pinl = @lib.str("inline(") + pr(inl) + @lib.str(")")
+    l = l.prepend(@lib.hov(2, kn.print() + @lib.str(" =>") + @lib.spc() + pinl))
+  }
+  for kn, kn2 in resolve.kmap {
+    l = l.prepend(
+      @lib.hov(
+        2,
+        kn.print() +
+        @lib.str(" =>") +
+        @lib.spc() +
+        @lib.str("equiv(") +
+        kn2.print() +
+        @lib.str(")"),
+      ),
+    )
+  }
+  for mp, hint in resolve.mmap {
+    let ph = match hint {
+      MPequiv(mp) => mp.print()
+      MPlift => @lib.str("<lift>")
+    }
+    l = l.prepend(@lib.hov(2, mp.print() + @lib.str(" =>") + @lib.spc() + ph))
+  }
+  @lib.v(0, @lib.prlist_with_sep(@lib.pr_comma, p => p, l.rev()))
+}
+
+///|
 /// Mod_subst.debug_string_of_subst
 pub fn debug_string_of_subst(subst : Substitution) -> String {
   let l : Array[String] = []

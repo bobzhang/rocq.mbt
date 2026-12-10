@@ -350,6 +350,22 @@ pub fn QGraph::domain(self : QGraph) -> @sorted_set.SortedSet[Quality] {
 }
 
 ///|
+/// QGraph.constraints_for ~kept: the elimination constraints between the
+/// qualities [kept] implied by the graph ([Eq] edges, i.e. paths in both
+/// directions, give both constraints).
+pub fn QGraph::constraints_for(
+  self : QGraph,
+  kept~ : @sorted_set.SortedSet[Quality],
+) -> ElimConstraints {
+  let mut accu : ElimConstraints = @sorted_set.SortedSet::empty()
+  for c in self.graph.constraints_for(kept) {
+    let (q1, _, q2) = c
+    accu = accu.add({ left: q1, right: q2 })
+  }
+  accu
+}
+
+///|
 pub fn QGraph::update_rigids(self : QGraph, g2 : QGraph) -> QGraph {
   { ..g2, rigid_paths: self.rigid_paths, }
 }

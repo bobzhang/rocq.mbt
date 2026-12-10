@@ -49,17 +49,17 @@ fn[A, B] reclem_cartesians_filter(
 
 ///|
 fn reclem_of_same_mutind(
-  hyp : (@kernel.Inductive, Int),
-  other : (@kernel.Inductive, Int),
+  hyp : (@kernel.Inductive, Int32),
+  other : (@kernel.Inductive, Int32),
 ) -> Bool {
   hyp.0.mind == other.0.mind
 }
 
 ///|
 fn reclem_same_filter(
-  hyp : (@kernel.Inductive, Int),
-  oks : @list.List[(@kernel.Inductive, Int)],
-) -> @list.List[(@kernel.Inductive, Int)]? {
+  hyp : (@kernel.Inductive, Int32),
+  oks : @list.List[(@kernel.Inductive, Int32)],
+) -> @list.List[(@kernel.Inductive, Int32)]? {
   if oks.iter().all(ok => reclem_of_same_mutind(hyp, ok)) {
     Some(oks.prepend(hyp))
   } else {
@@ -81,18 +81,21 @@ pub fn find_mutually_recursive_statements(
     abort("Invalid_argument: List.map2")
   }
   let inds : Array[
-    (@list.List[(@kernel.Inductive, Int)], @list.List[(@kernel.Inductive, Int)]),
+    (
+      @list.List[(@kernel.Inductive, Int32)],
+      @list.List[(@kernel.Inductive, Int32)],
+    ),
   ] = []
   for pair in ctxs.zip(ccls) {
     let (ctx, ccl) = pair
     let (hyps, ccl) = @engine.decompose_prod_decls_e(sigma, ccl)
-    let hyps : @kernel.RelContext = { decls: hyps.decls.concat(ctx.decls) }
+    let hyps : @kernel.RelContext = { decls: hyps.decls.concat(ctx.decls), }
     let whnf_hyp_hds = @engine.map_rel_context_in_env(
       (env, c) => @pretyping.whd_all_stack(env, sigma, c).0,
       @library.Global::env(),
       hyps,
     )
-    let ind_hyps : Array[(@kernel.Inductive, Int)] = []
+    let ind_hyps : Array[(@kernel.Inductive, Int32)] = []
     let assums = whnf_hyp_hds.decls.filter(d => d.is_local_assum()).rev()
     for i, decl in assums {
       let t = decl.get_type()
@@ -142,5 +145,5 @@ pub fn find_mutually_recursive_statements(
       ),
     )
   }
-  { possibly_cofix, possible_fix_indices }
+  { possibly_cofix, possible_fix_indices, }
 }

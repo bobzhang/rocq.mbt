@@ -48,7 +48,7 @@ fn LptFs::mkdir(self : LptFs, p : String) -> Unit {
 }
 
 ///|
-fn LptFs::touch(self : LptFs, p : String, size? : Int64 = 10L) -> Unit {
+fn LptFs::touch(self : LptFs, p : String, size~ : Int64 = 10L) -> Unit {
   let p = self.norm(p)
   let parts = lpt_split(p)
   let name = parts.pop().unwrap()
@@ -84,17 +84,19 @@ fn LptFs::install(self : LptFs) -> Unit {
         raise @vernac.SysError(p + ": No such file or directory")
       }
     },
-    readdir: p => match self.dirs.get(self.norm(p)) {
-      Some(l) => l.copy()
-      None => raise @vernac.SysError(p + ": No such file or directory")
+    readdir: p => {
+      match self.dirs.get(self.norm(p)) {
+        Some(l) => l.copy()
+        None => raise @vernac.SysError(p + ": No such file or directory")
+      }
     },
     stat: p => {
       let p = self.norm(p)
       if self.dirs.contains(p) {
-        { st_kind: StatDir, st_size: 4096L }
+        { st_kind: StatDir, st_size: 4096L, }
       } else {
         match self.files.get(p) {
-          Some(size) => { st_kind: StatReg, st_size: size }
+          Some(size) => { st_kind: StatReg, st_size: size, }
           None => raise @vernac.UnixError("ENOENT")
         }
       }
@@ -104,7 +106,7 @@ fn LptFs::install(self : LptFs) -> Unit {
 
 ///|
 fn lpt_fs(cwd : String) -> LptFs {
-  let fs = { dirs: {}, files: {}, cwd: Ref("/") }
+  let fs = { dirs: {}, files: {}, cwd: Ref("/"), }
   fs.mkdir(cwd)
   fs.cwd.val = cwd
   fs.install()
@@ -133,9 +135,11 @@ fn lpt_paths() -> String {
 /// Run [f] and return the warnings it emits.
 fn lpt_warnings(f : () -> Unit raise) -> Array[String] raise {
   let msgs : Array[String] = []
-  let id = @lib.Feedback::add_feeder(fb => match fb.contents {
-    Message(Warning, _, _, pp) => msgs.push(@lib.string_of_ppcmds(pp))
-    _ => ()
+  let id = @lib.Feedback::add_feeder(fb => {
+    match fb.contents {
+      Message(Warning, _, _, pp) => msgs.push(@lib.string_of_ppcmds(pp))
+      _ => ()
+    }
   })
   defer @lib.Feedback::del_feeder(id)
   f()
@@ -156,11 +160,11 @@ fn lpt_err(f : () -> Unit raise) -> String {
 fn lpt_vo_path(
   unix_path : String,
   coq_path : String,
-  implicit? : Bool = true,
-  recursive? : Bool = true,
-  installed? : Bool = false,
+  implicit~ : Bool = true,
+  recursive~ : Bool = true,
+  installed~ : Bool = false,
 ) -> @vernac.VoPath {
-  { unix_path, coq_path: lpt_dp(coq_path), implicit, recursive, installed }
+  { unix_path, coq_path: lpt_dp(coq_path), implicit, recursive, installed, }
 }
 
 ///|
@@ -192,9 +196,7 @@ test "loadpath: add_vo_path scans subdirectories" {
   fs.touch("/proj/theories/A/x.vo")
   // a file whose name looks like a directory is not a subdirectory
   fs.touch("/proj/theories/D")
-  let w = lpt_warnings(() => @vernac.add_vo_path(
-    lpt_vo_path("theories", "Foo"),
-  ))
+  let w = lpt_warnings(() => @vernac.add_vo_path(lpt_vo_path("theories", "Foo")))
   // "bad-name" is not an identifier: ok_dirname rejects it, so it is
   // silently skipped by System.all_subdirs.
   assert_eq(w, [])
@@ -244,9 +246,11 @@ test "loadpath: non-recursive, installed, missing path and overriding" {
   assert_eq(w, ["Cannot open /missing [cannot-open-path,filesystem,default]"])
   assert_eq(lpt_paths(), "i Bar /lib/user-contrib/Bar")
   // remapping a physical path to another logical path warns
-  let w = lpt_warnings(() => @vernac.add_vo_path(
-    lpt_vo_path("/lib/user-contrib/Bar", "Baz", recursive=false),
-  ))
+  let w = lpt_warnings(() => {
+    @vernac.add_vo_path(
+      lpt_vo_path("/lib/user-contrib/Bar", "Baz", recursive=false),
+    )
+  })
   assert_eq(w, [
     "/lib/user-contrib/Bar was previously bound to Bar; it is remapped to Baz\n[overriding-logical-loadpath,filesystem,default]",
   ])
@@ -336,9 +340,7 @@ test "loadpath: locate_qualified_library and locate_absolute_library" {
   )
   // error messages of Loadpath.Error.raise
   assert_eq(
-    lpt_err(() => @vernac.LoadpathError::LibUnmappedDir.raise_(
-      lpt_dp("Nope.w"),
-    )),
+    lpt_err(() => @vernac.LoadpathError::LibUnmappedDir.raise_(lpt_dp("Nope.w"))),
     "Cannot load Nope.w: no physical path bound to Nope\n",
   )
   assert_eq(
@@ -446,48 +448,42 @@ test "com_extra_deps: declare and query extra dependencies" {
   fs.touch("/proj/b/other.txt")
   @vernac.add_vo_path(lpt_vo_path("/proj/a", "D", recursive=false))
   @vernac.add_vo_path(lpt_vo_path("/proj/b", "D", recursive=false))
-  let w = lpt_warnings(() => @vernac.declare_extra_dep(
-    from_=lpt_dp("D"),
-    file="data/file.txt",
-    Some("f"),
-  ))
+  let w = lpt_warnings(() => {
+    @vernac.declare_extra_dep(
+      from_=lpt_dp("D"),
+      file="data/file.txt",
+      Some("f"),
+    )
+  })
   // the most recent binding is selected
   assert_eq(w, [
     "File data/file.txt found twice in D: /proj/b/data/file.txt (selected),\n/proj/a/data/file.txt. [ambiguous-extra-dep,filesystem,default]",
   ])
   assert_eq(@vernac.query_extra_dep("f"), "/proj/b/data/file.txt")
   assert_true(
-    (try {
+    try {
       @vernac.query_extra_dep("g") |> ignore
       false
     } catch {
       @library.NotFound => true
-    }),
+    },
   )
   assert_eq(
-    lpt_err(() => @vernac.declare_extra_dep(
-      from_=lpt_dp("D"),
-      file="other.txt",
-      Some("f"),
-    )),
+    lpt_err(() => {
+      @vernac.declare_extra_dep(from_=lpt_dp("D"), file="other.txt", Some("f"))
+    }),
     "Extra dependency f already bound to /proj/b/data/file.txt.",
   )
   // no identifier: only checks that the file exists
   @vernac.declare_extra_dep(from_=lpt_dp("D"), file="other.txt", None)
   assert_eq(
-    lpt_err(() => @vernac.declare_extra_dep(
-      from_=lpt_dp("D"),
-      file="nope.txt",
-      None,
-    )),
+    lpt_err(() => {
+      @vernac.declare_extra_dep(from_=lpt_dp("D"), file="nope.txt", None)
+    }),
     "File nope.txt not found in D.",
   )
   assert_eq(
-    lpt_err(() => @vernac.declare_extra_dep(
-      from_=lpt_dp("E"),
-      file="x",
-      None,
-    )),
+    lpt_err(() => @vernac.declare_extra_dep(from_=lpt_dp("E"), file="x", None)),
     "No LoadPath found for E.",
   )
 }

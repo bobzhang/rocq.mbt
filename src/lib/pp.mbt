@@ -287,10 +287,14 @@ pub fn split_tag(tag : String) -> (String, String) {
 
 ///|
 /// Render a document to a string, like OCaml's [string_of_ppcmds]
-/// ([Format.str_formatter], margin 78, max indent 68). The document is
-/// wrapped in a hovbox of indentation 0.
+/// ([Format.str_formatter]: margin 78 and max indent 68 unless changed
+/// through [str_formatter_geometry]). The document is wrapped in a hovbox of
+/// indentation 0.
 pub fn string_of_ppcmds(c : Pp) -> String {
-  c.to_string_with()
+  c.to_string_with(
+    margin=str_formatter_geometry.margin,
+    max_indent=str_formatter_geometry.max_indent,
+  )
 }
 
 ///|
@@ -311,6 +315,46 @@ pub fn Pp::to_string_with(
   st.close_box()
   st.flush()
   st.contents()
+}
+
+///|
+/// Print a document on a formatter given by its parameters and output
+/// functions, then flush it (OCaml's [pp_with ft d; Format.pp_print_flush
+/// ft ()] on a formatter whose margin, maximal indentation, maximal number
+/// of boxes and ellipsis are given). The document is not wrapped in a box
+/// (the formatter's own root box is a hovbox). [mark_open_tag] /
+/// [mark_close_tag] are Format's [mark_open_stag] / [mark_close_stag]
+/// (enabled when given, as [pp_set_mark_tags]); [print_open_tag] /
+/// [print_close_tag] are its [print_open_stag] / [print_close_stag]
+/// (enabled when given, as [pp_set_print_tags]), returning the text to
+/// print with width 0 ([pp_print_as ft 0 s]), if any.
+pub fn Pp::print_with_formatter(
+  self : Pp,
+  margin~ : Int32,
+  max_indent~ : Int32,
+  max_boxes~ : Int32,
+  ellipsis~ : String,
+  mark_open_tag? : (String) -> String,
+  mark_close_tag? : (String) -> String,
+  print_open_tag? : (String) -> String?,
+  print_close_tag? : (String) -> String?,
+  out_string~ : (String) -> Unit,
+  out_newline~ : () -> Unit,
+) -> Unit {
+  let st = FormatState::new(
+    margin~,
+    max_indent~,
+    open_tag?=mark_open_tag,
+    close_tag?=mark_close_tag,
+    max_boxes~,
+    ellipsis~,
+    print_open_tag?,
+    print_close_tag?,
+    out_string~,
+    out_newline~,
+  )
+  pp_with(st, self)
+  st.flush()
 }
 
 ///|

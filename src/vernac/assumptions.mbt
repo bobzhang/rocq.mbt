@@ -272,7 +272,7 @@ fn asm_lookup_constant_in_impl(
   cst : @kernel.Constant,
   fallback : @kernel.ConstantBody?,
 ) -> @kernel.ConstantBody raise {
-  {
+  try {
     let mp = cst.modpath
     let lab = cst.label
     let fields = asm_memoize_fields_of_mp(mp)
@@ -317,7 +317,7 @@ fn asm_lookup_constant(cst : @kernel.Constant) -> @kernel.ConstantBody raise {
 fn asm_lookup_mind_in_impl(
   mind : @kernel.MutInd,
 ) -> @kernel.MutualInductiveBody raise {
-  {
+  try {
     let mp = mind.modpath
     let lab = mind.label
     let fields = asm_memoize_fields_of_mp(mp)
@@ -354,9 +354,9 @@ fn asm_fold_with_full_binders(
   acc : AsmAccu,
   c : @kernel.Constr,
 ) -> AsmAccu raise {
-  let f = (n : @kernel.RelContext, acc : AsmAccu, c : @kernel.Constr) => asm_traverse(
-    access, current, n, acc, c,
-  )
+  let f = (n : @kernel.RelContext, acc : AsmAccu, c : @kernel.Constr) => {
+    asm_traverse(access, current, n, acc, c)
+  }
   match c {
     Rel(_)
     | Meta(_)
@@ -400,8 +400,8 @@ fn asm_fold_with_full_binders(
       }
       acc
     }
-    Fix({ decl: { names: lna, types: tl, bodies: bl }, .. })
-    | CoFix({ decl: { names: lna, types: tl, bodies: bl }, .. }) => {
+    Fix({ decl: { names: lna, types: tl, bodies: bl, }, .. })
+    | CoFix({ decl: { names: lna, types: tl, bodies: bl, }, .. }) => {
       if lna.length() != tl.length() || tl.length() != bl.length() {
         abort("Invalid_argument: arrays must have the same length")
       }
@@ -480,15 +480,15 @@ fn asm_traverse(
 ) -> AsmAccu raise {
   match t {
     Var(id) => {
-      let body : () -> @kernel.Constr? raise = () => @library.Global::lookup_named(
-        id,
-      ).get_value()
+      let body : () -> @kernel.Constr? raise = () => {
+        @library.Global::lookup_named(id).get_value()
+      }
       asm_traverse_object(access, accu, body, VarRef(id))
     }
     Const(kn, _) => {
-      let body : () -> @kernel.Constr? raise = () => asm_get_constant_body(
-        access, kn,
-      )
+      let body : () -> @kernel.Constr? raise = () => {
+        asm_get_constant_body(access, kn)
+      }
       asm_traverse_object(access, accu, body, ConstRef(kn))
     }
     Ind(ind, _) => asm_traverse_inductive(access, accu, ind.mind, IndRef(ind))
@@ -600,59 +600,57 @@ fn asm_traverse_inductive(
   obj : @kernel.GlobRef,
 ) -> AsmAccu raise {
   let (curr, data, ax2ty) = accu
-  let firstind_ref : @kernel.GlobRef = IndRef({ mind, idx: 0 })
-  let (data, ax2ty) =
+  let firstind_ref : @kernel.GlobRef = IndRef({ mind, idx: 0, })
+  let (
+    data,
     // Invariant : I_0 \in data iff I_i \in data iff c_ij \in data
     // where I_0, I_1, ... are in the same mutual definition and c_ij
     // are all their constructors.
-    if curr.contains(firstind_ref) || // recursive call
-      data.contains(firstind_ref) { // already in
-      (data, ax2ty)
-    } else {
-      // Take into account potential recursivity of ind in itself
-      let curr = @sorted_set.SortedSet::empty().insert(firstind_ref)
-      let accu = (curr, data, ax2ty)
-      let mib = asm_lookup_mind(mind)
-      // Collects references of parameters
-      let param_ctx = mib.mind_params_ctxt
-      let nparam = param_ctx.length()
-      let accu = asm_traverse_context(
-        access,
-        obj,
-        @kernel.empty_rel_context,
-        accu,
-        param_ctx,
-      )
-      // For each inductive, collects references in their arity and in the
-      // type of constructors
-      let mut accu = accu
-      for oib in mib.mind_packets {
-        let arity_len = oib.mind_arity_ctxt.length()
-        if nparam > arity_len {
-          abort("Failure: List.skipn")
-        }
-        let arity_wo_param = oib.mind_arity_ctxt.firstn(arity_len - nparam)
-        accu = asm_traverse_context(access, obj, param_ctx, accu, arity_wo_param)
-        for cst_typ in oib.mind_user_lc {
-          let (param_ctx, cst_typ_wo_param) = @kernel.decompose_prod_n_decls(
-            nparam, cst_typ,
-          )
-          accu = asm_traverse(access, obj, param_ctx, accu, cst_typ_wo_param)
-        }
+    ax2ty,
+  ) = if curr.contains(firstind_ref) || // recursive call
+    data.contains(firstind_ref) { // already in
+    (data, ax2ty)
+  } else {
+    // Take into account potential recursivity of ind in itself
+    let curr = @sorted_set.SortedSet::empty().insert(firstind_ref)
+    let accu = (curr, data, ax2ty)
+    let mib = asm_lookup_mind(mind)
+    // Collects references of parameters
+    let param_ctx = mib.mind_params_ctxt
+    let nparam = param_ctx.length()
+    let accu = asm_traverse_context(
+      access, obj, @kernel.empty_rel_context, accu, param_ctx,
+    )
+    // For each inductive, collects references in their arity and in the
+    // type of constructors
+    let mut accu = accu
+    for oib in mib.mind_packets {
+      let arity_len = oib.mind_arity_ctxt.length()
+      if nparam > arity_len {
+        abort("Failure: List.skipn")
       }
-      let (contents, data, ax2ty) = accu
-      // Maps all these dependencies to inductives and constructors
-      let contents = contents.remove(firstind_ref)
-      let mut data = data
-      for n, oib in mib.mind_packets {
-        let ind : @kernel.Inductive = { mind, idx: n }
-        data = data.insert(IndRef(ind), Some(contents))
-        for k in 0..<oib.mind_consnames.length() {
-          data = data.insert(ConstructRef({ ind, idx: k + 1 }), Some(contents))
-        }
+      let arity_wo_param = oib.mind_arity_ctxt.firstn(arity_len - nparam)
+      accu = asm_traverse_context(access, obj, param_ctx, accu, arity_wo_param)
+      for cst_typ in oib.mind_user_lc {
+        let (param_ctx, cst_typ_wo_param) = @kernel.decompose_prod_n_decls(
+          nparam, cst_typ,
+        )
+        accu = asm_traverse(access, obj, param_ctx, accu, cst_typ_wo_param)
       }
-      (data, ax2ty)
     }
+    let (contents, data, ax2ty) = accu
+    // Maps all these dependencies to inductives and constructors
+    let contents = contents.remove(firstind_ref)
+    let mut data = data
+    for n, oib in mib.mind_packets {
+      let ind : @kernel.Inductive = { mind, idx: n, }
+      data = data.insert(IndRef(ind), Some(contents))
+      for k in 0..<oib.mind_consnames.length() {
+        data = data.insert(ConstructRef({ ind, idx: k + 1, }), Some(contents))
+      }
+    }
+    (data, ax2ty)
+  }
   (curr.insert(obj), data, ax2ty)
 }
 
@@ -741,10 +739,14 @@ fn asm_type_of_constant(cb : @kernel.ConstantBody) -> @kernel.Constr {
 
 ///|
 fn asm_uses_uip(mib : @kernel.MutualInductiveBody) -> Bool {
-  mib.mind_packets.iter().any(mip => mip.mind_squashed is None &&
+  mib.mind_packets
+  .iter()
+  .any(mip => {
+    mip.mind_squashed is None &&
     mip.mind_relevance == Irrelevant &&
     mip.mind_nf_lc.length() == 1 &&
-    mip.mind_nf_lc[0].0.length() == mib.mind_params_ctxt.length())
+    mip.mind_nf_lc[0].0.length() == mib.mind_params_ctxt.length()
+  })
 }
 
 ///|
@@ -767,8 +769,8 @@ fn asm_find_ax2ty(
 /// on which terms rely (together with their type). The warning of
 /// [traverse] also applies.
 pub fn assumptions(
-  add_opaque? : Bool = false,
-  add_transparent? : Bool = false,
+  add_opaque~ : Bool = false,
+  add_transparent~ : Bool = false,
   access : @library.IndirectAccessor,
   st : @kernel.TransparentState,
   grs : @list.List[@kernel.GlobRef],

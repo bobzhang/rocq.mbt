@@ -41,7 +41,7 @@
 ///|
 /// Raised by parsers when the first component of a stream pattern is
 /// accepted, but one of the following components is rejected.
-pub suberror ParseError {
+pub(all) suberror ParseError {
   ParseError(String)
 }
 

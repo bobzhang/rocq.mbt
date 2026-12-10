@@ -149,6 +149,8 @@ pub let stateid_initial : Stateid
 
 pub fn str(String) -> Pp
 
+pub let str_formatter_geometry : FormatGeometry
+
 pub fn strbrk(String) -> Pp
 
 pub fn string_of_diffs(@list.List[@clib.Diff2Edit[String]]) -> String
@@ -260,6 +262,17 @@ pub fn[A, B] CAst::map_with_loc(Self[A], (Loc?, A) -> B raise?) -> Self[B] raise
 pub fn[A] CAst::smart_map(Self[A], (A) -> A raise?) -> Self[A] raise?
 pub fn[A, B] CAst::with_loc_val(Self[A], (Loc?, A) -> B raise?) -> B raise?
 pub fn[A, B] CAst::with_val(Self[A], (A) -> B raise?) -> B raise?
+
+pub enum CDebug {
+}
+pub fn CDebug::create(name~ : String) -> ((() -> Pp raise) -> Unit raise) raise Anomaly
+pub fn CDebug::create_full(name~ : String) -> (@ref.Ref[Bool], (() -> Pp raise) -> Unit raise) raise Anomaly
+pub fn CDebug::get_flag(@ref.Ref[Bool]) -> Bool
+pub fn CDebug::get_flags() -> String
+pub fn CDebug::misc() -> @ref.Ref[Bool]
+pub fn CDebug::pp_misc(() -> Pp raise) -> Unit raise
+pub fn CDebug::set_flag(@ref.Ref[Bool], Bool) -> Unit
+pub fn CDebug::set_flags(String) -> Unit raise
 
 pub enum CErrors {
 }
@@ -451,6 +464,18 @@ pub fn[A, B] Flags::with_option(@ref.Ref[Bool], (A) -> B raise?, A) -> B raise?
 pub fn[A, B] Flags::with_options(ArrayView[@ref.Ref[Bool]], (A) -> B raise?, A) -> B raise?
 pub fn[A, B] Flags::without_option(@ref.Ref[Bool], (A) -> B raise?, A) -> B raise?
 
+pub struct FormatGeometry {
+  mut margin : Int32
+  mut min_space_left : Int32
+  mut max_indent : Int32
+}
+pub fn FormatGeometry::margin(Self) -> Int32
+pub fn FormatGeometry::max_indent(Self) -> Int32
+pub fn FormatGeometry::new() -> Self
+pub fn FormatGeometry::set_margin(Self, Int32) -> Unit
+pub fn FormatGeometry::set_max_indent(Self, Int32) -> Unit
+pub fn FormatGeometry::set_min_space_left(Self, Int32) -> Unit
+
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) struct Loc {
   fname : LocSource
@@ -519,6 +544,7 @@ pub(all) enum Pp {
   Ppcmd_force_newline
   Ppcmd_comment(@list.List[String])
 }
+pub fn Pp::print_with_formatter(Self, margin~ : Int32, max_indent~ : Int32, max_boxes~ : Int32, ellipsis~ : String, mark_open_tag? : (String) -> String, mark_close_tag? : (String) -> String, print_open_tag? : (String) -> String?, print_close_tag? : (String) -> String?, out_string~ : (String) -> Unit, out_newline~ : () -> Unit) -> Unit
 pub fn Pp::repr(Self) -> Self
 pub fn Pp::to_string_with(Self, margin? : Int32, max_indent? : Int32, open_tag? : (String) -> String, close_tag? : (String) -> String) -> String
 pub fn Pp::unrepr(Self) -> Self
@@ -650,6 +676,10 @@ pub struct Warning {
 }
 
 // Type aliases
+pub type CDebugFlag = @ref.Ref[Bool]
+
+pub type CDebugT = (() -> Pp raise) -> Unit raise
+
 pub type DiffList = @list.List[@clib.Diff2Edit[String]]
 
 pub type PpTag = String

@@ -1,0 +1,846 @@
+// End-to-end tests of the vernacular: sentences are parsed with the real
+// grammar ([Pvernac.main_entry]) and run through [Vernacinterp.interp]
+// (synterp, then Vernacentries), and the feedback messages / errors are
+// compared with what Rocq prints (test-suite/output/*.out, himsg.ml).
+//
+// Tactic sentences need the Ltac plugin, which is not ported: proofs are
+// conducted through [ComTactic.solve] (the function behind Ltac's
+// [VernacSolve]) with tactics of src/tactics, registered under a tactic
+// interpreter of these tests; everything else ([Lemma], [Proof], [Show],
+// [Qed], [Defined], [Admitted], [Abort]) is real vernacular.
+
+///|
+/// The interpretation state of a test.
+struct E2e {
+  mut st : @vernac.Vernacstate
+}
+
+///|
+/// A new compilation unit [name], with the grammar restored after the test
+/// (grammar extensions by notations are global to the test binary).
+fn e2e_new(name : String) -> E2e raise {
+  @library.Lib::init()
+  @vernac.start_library(@kernel.DirPath::make([name]))
+  // a fresh opaque table, as in a fresh process
+  @vernac.OpaquesSummary::init()
+  { st: @vernac.freeze_full_state(), }
+}
+
+///|
+fn e2e_no_intern(
+  dp : @kernel.DirPath,
+) -> (Result[@vernac.LibraryT, Error], @vernac.LibraryProvenance) raise {
+  @lib.user_err(@lib.str("e2e: no library ") + @lib.str(dp.to_string()))
+}
+
+///|
+/// The messages printed by [f] ("Level|text", "|text" for notices).
+fn e2e_msgs(f : () -> Unit raise) -> Array[String] raise {
+  let msgs : Array[String] = []
+  let id = @lib.Feedback::add_feeder(fb => {
+    match fb.contents {
+      Message(lvl, _, _, pp) =>
+        msgs.push(lvl.prefix() + "|" + @lib.string_of_ppcmds(pp))
+      _ => ()
+    }
+  })
+  defer @lib.Feedback::del_feeder(id)
+  f()
+  msgs
+}
+
+///|
+/// Parse and interpret one sentence; return the messages it printed.
+fn E2e::run(self : E2e, s : String) -> String raise {
+  let cmd = match @parsing.Procq::parse_string(@vernac.main_entry(None), s) {
+    Some(cmd) => cmd
+    None => fail("\{s}: end of input")
+  }
+  let msgs = e2e_msgs(() => {
+    self.st = @vernac.interp(intern=e2e_no_intern, st=self.st, cmd)
+  })
+  msgs.join("\n")
+}
+
+///|
+/// Run sentences that print nothing.
+fn E2e::quiet(self : E2e, sentences : Array[String]) -> Unit raise {
+  for s in sentences {
+    let out = self.run(s)
+    if out != "" {
+      fail("\{s} printed: \{out}")
+    }
+  }
+}
+
+///|
+/// The error raised by [self.run(s)], with its location.
+fn E2e::err(self : E2e, s : String) -> String {
+  try self.run(s) catch {
+    e => {
+      let loc = match @lib.Loc::get_loc(e) {
+        Some(loc) => "[\{loc.bp}-\{loc.ep}] "
+        None => ""
+      }
+      loc + @lib.string_of_ppcmds(@lib.CErrors::print(@lib.Loc::strip(e)))
+    }
+  } noraise {
+    _ => "no error"
+  }
+}
+
+///|
+/// The tactic interpreter of these tests: the interpretable value of a
+/// tactic is the tactic itself.
+let e2e_tactic_interpreter : @vernac.TacticInterpreter[@engine.Tactic[Unit]] = @vernac.register_tactic_interpreter(
+  "e2e_test_tactic",
+  t => t,
+) catch {
+  _ => abort("e2e: tactic interpreter registered twice")
+}
+
+///|
+/// Run [tac] on the first goal of the current proof, as Ltac's
+/// [VernacSolve] does ([ComTactic.solve]).
+fn E2e::tac(self : E2e, tac : @engine.Tactic[Unit]) -> Unit raise {
+  guard self.st.interp.lemmas is Some(lemmas) else { fail("no open proof") }
+  let Interpreter(mk) = e2e_tactic_interpreter
+  let lemmas = lemmas.map_top(f=pstate => {
+    @vernac.solve(pstate~, @proofs.select_nth(1), info=None, mk(tac))
+  })
+  self.st = { ..self.st, interp: { ..self.st.interp, lemmas: Some(lemmas), }, }
+}
+
+///|
+/// [exact c] where [c] is parsed and interpreted in the goal's context.
+fn e2e_exact(s : String) -> @engine.Tactic[Unit] {
+  @engine.Goal::enter(gl => {
+    let ast = @parsing.Procq::parse_string(@parsing.lconstr, s)
+    let (c, uctx) = @interp.interp_constr(
+      gl.env(),
+      gl.sigma(),
+      ast,
+      expected_type=OfType(gl.concl()),
+    )
+    @tactics.tcl_then(
+      @engine.PvUnsafe::tcl_evarunivcontext(uctx),
+      @tactics.exact_check(c),
+    )
+  })
+}
+
+///|
+/// The prelude of these tests, as in Corelib's Init (Notations.v,
+/// Logic.v, Datatypes.v, Peano.v): scopes, the arrow, nat with addition,
+/// eq with its notation and arguments.
+fn E2e::prelude(self : E2e) -> Unit raise {
+  self.quiet([
+    "Reserved Notation \"x -> y\" (at level 99, right associativity, y at level 200).",
+    "Reserved Notation \"x = y\" (at level 70, no associativity).", "Reserved Notation \"x + y\" (at level 50, left associativity).",
+    "Declare Scope core_scope.", "Delimit Scope core_scope with core.", "Declare Scope function_scope.",
+    "Delimit Scope function_scope with function.", "Bind Scope function_scope with Funclass.",
+    "Declare Scope type_scope.", "Delimit Scope type_scope with type.", "Bind Scope type_scope with Sortclass.",
+    "Open Scope core_scope.", "Open Scope function_scope.", "Open Scope type_scope.",
+    "Notation \"A -> B\" := (forall (_ : A), B) : type_scope.", "Create HintDb typeclass_instances discriminated.",
+    "Declare Scope nat_scope.", "Delimit Scope nat_scope with nat.",
+  ])
+  ignore(self.run("Inductive nat : Set := O : nat | S : nat -> nat."))
+  inspect(
+    self.run(
+      "Fixpoint add n m := match n with | O => m | S p => S (add p m) end.",
+    ),
+    content=(
+      #|Info: |add is defined
+      #|Info: |add is recursively defined (guarded on 1st argument)
+    ),
+  )
+  self.quiet([
+    "Bind Scope nat_scope with nat.", "Infix \"+\" := add : nat_scope.", "Open Scope nat_scope.",
+  ])
+  ignore(
+    self.run("Inductive eq (A:Type) (x:A) : A -> Prop := eq_refl : eq A x x."),
+  )
+  self.quiet([
+    "Arguments eq {A} x _.", "Arguments eq_refl {A x} , [A] x.", "Notation \"x = y\" := (eq x y) : type_scope.",
+  ])
+}
+
+///|
+test "e2e: prelude, Check, Print, About" {
+  let gram = @parsing.Procq::freeze()
+  defer @parsing.Procq::unfreeze(gram)
+  // the summaries (notation tables, ...) are global to the test binary
+  let s0 = @vernac.freeze_full_state()
+  defer (@vernac.unfreeze_full_state(s0) catch { _ => () })
+  let t = e2e_new("E2eA")
+  t.prelude()
+  inspect(
+    t.run("Check (S O + O = S O)."),
+    content=(
+      #||S O + O = S O
+      #|     : Prop
+    ),
+  )
+  inspect(
+    t.run("Print add."),
+    content=(
+      #||add =
+      #|fix add (n m : nat) {struct n} : nat :=
+      #|  match n with
+      #|  | O => m
+      #|  | S p => S (add p m)
+      #|  end
+      #|     : nat -> nat -> nat
+      #|
+      #|Arguments add (n m)%_nat_scope
+    ),
+  )
+  inspect(
+    t.run("About add."),
+    content=(
+      #||add : nat -> nat -> nat
+      #|
+      #|add is not universe polymorphic
+      #|Arguments add (n m)%_nat_scope
+      #|add is transparent
+      #|Expands to: Constant E2eA.add
+      #|Declared in toplevel input, characters 9-12
+    ),
+  )
+  inspect(
+    t.run("Print eq."),
+    content=(
+      #||Inductive eq (A : Type) (x : A) : A -> Prop :=  eq_refl : x = x.
+      #|
+      #|Arguments eq {A}%_type_scope x _
+      #|Arguments eq_refl {A}%_type_scope {x}, [_] _
+    ),
+  )
+  inspect(
+    t.run("Check eq_refl."),
+    content=(
+      #||eq_refl
+      #|     : ?x = ?x
+      #|where
+      #|?A : [ |- Type]
+      #|?x : [ |- ?A]
+    ),
+  )
+  inspect(
+    t.run("Check nat -> nat."),
+    content=(
+      #||nat -> nat
+      #|     : Set
+    ),
+  )
+}
+
+///|
+test "e2e: Lemma proved with tactics, Qed, Show, Defined, Admitted, Abort" {
+  let gram = @parsing.Procq::freeze()
+  defer @parsing.Procq::unfreeze(gram)
+  // the summaries (notation tables, ...) are global to the test binary
+  let s0 = @vernac.freeze_full_state()
+  defer (@vernac.unfreeze_full_state(s0) catch { _ => () })
+  let t = e2e_new("E2eB")
+  t.prelude()
+  inspect(t.run("Lemma add_O_n : forall n : nat, O + n = n."), content="")
+  inspect(t.run("Proof."), content="")
+  t.tac(@tactics.intro())
+  inspect(
+    t.run("Show."),
+    content=(
+      #||1 goal
+      #|  
+      #|  n : nat
+      #|  ============================
+      #|  O + n = n
+    ),
+  )
+  t.tac(@tactics.simpl_in_concl())
+  inspect(
+    t.run("Show."),
+    content=(
+      #||1 goal
+      #|  
+      #|  n : nat
+      #|  ============================
+      #|  n = n
+    ),
+  )
+  t.tac(@tactics.reflexivity())
+  inspect(
+    t.run("Qed."),
+    content=(
+      #|Info: |add_O_n is defined
+    ),
+  )
+  inspect(
+    t.run("Print add_O_n."),
+    content=(
+      #||add_O_n = fun n : nat => eq_refl : O + n = n
+      #|     : forall n : nat, O + n = n
+      #|
+      #|Arguments add_O_n n%_nat_scope
+    ),
+  )
+  // induction
+  inspect(t.run("Lemma add_n_O : forall n : nat, n + O = n."), content="")
+  t.tac(@tactics.intro())
+  t.tac(@tactics.simplest_elim(Var("n")))
+  inspect(
+    t.run("Show."),
+    content=(
+      #||2 goals
+      #|  
+      #|  n : nat
+      #|  ============================
+      #|  O + O = O
+      #|
+      #|goal 2 is:
+      #| forall n0 : nat, n0 + O = n0 -> S n0 + O = S n0
+    ),
+  )
+  t.tac(e2e_exact("eq_refl"))
+  t.tac(@tactics.intros())
+  t.tac(@tactics.simpl_in_concl())
+  inspect(
+    t.run("Show."),
+    content=(
+      #||1 goal
+      #|  
+      #|  n, n0 : nat
+      #|  H : n0 + O = n0
+      #|  ============================
+      #|  S (n0 + O) = S n0
+    ),
+  )
+  t.tac(
+    e2e_exact(
+      "match H in _ = m return S (n0 + O) = S m with eq_refl => eq_refl end",
+    ),
+  )
+  inspect(
+    t.run("Defined."),
+    content=(
+      #|Warning: |This interactive proof is not started by the "Proof" command.
+      #|[missing-proof-command,fragile,default]
+      #|Info: |add_n_O is defined
+    ),
+  )
+  inspect(
+    t.run("Eval compute in add_n_O (S O)."),
+    content=(
+      #||     = eq_refl
+      #|     : S O + O = S O
+    ),
+  )
+  // incomplete proofs
+  inspect(t.run("Theorem th : forall n : nat, n = n."), content="")
+  inspect(
+    t.err("Qed."),
+    content=(
+      #|[0-4]  (in proof th): Attempt to save an incomplete proof
+      #|(there are remaining open goals).
+    ),
+  )
+  inspect(
+    t.run("Admitted."),
+    content=(
+      #|Warning: |This interactive proof is not started by the "Proof" command.
+      #|[missing-proof-command,fragile,default]
+      #|Info: |th is declared
+    ),
+  )
+  inspect(
+    t.run("Print Assumptions th."),
+    content=(
+      #||Axioms:
+      #|th : forall n : nat, n = n
+    ),
+  )
+  inspect(t.run("Goal O = O."), content="")
+  inspect(t.run("Abort."), content="")
+  inspect(
+    t.err("Qed."),
+    content=(
+      #|[0-4] Command not supported (No proof-editing in progress).
+    ),
+  )
+  // a proof given by a term
+  inspect(t.run("Lemma l2 : S O = S O."), content="")
+  inspect(
+    t.run("Proof eq_refl."),
+    content=(
+      #|Warning: |"Proof term." is deprecated. Use "Proof. exact term. Qed." instead.
+      #|[deprecated-exact-proof,deprecated-since-9.2,deprecated,default]
+      #|Info: |l2 is defined
+    ),
+  )
+  inspect(
+    t.run("Check l2."),
+    content=(
+      #||l2
+      #|     : S O = S O
+    ),
+  )
+}
+
+///|
+test "e2e: Inductive, Record, Class, Instance" {
+  let gram = @parsing.Procq::freeze()
+  defer @parsing.Procq::unfreeze(gram)
+  // the summaries (notation tables, ...) are global to the test binary
+  let s0 = @vernac.freeze_full_state()
+  defer (@vernac.unfreeze_full_state(s0) catch { _ => () })
+  let t = e2e_new("E2eC")
+  t.prelude()
+  inspect(
+    t.run(
+      "Inductive list (A : Type) : Type := nil : list A | cons : A -> list A -> list A.",
+    ),
+    content=(
+      #|Info: |list is defined
+      #|Info: |list_rect is defined
+      #|Info: |list_ind is defined
+      #|Info: |list_rec is defined
+      #|Info: |list_sind is defined
+    ),
+  )
+  inspect(t.run("Arguments nil {A}."), content="")
+  inspect(t.run("Arguments cons {A} _ _."), content="")
+  inspect(
+    t.run("Check cons O nil."),
+    content=(
+      #||cons O nil
+      #|     : list nat
+    ),
+  )
+  inspect(
+    t.run("Record point := mkPoint { px : nat; py : nat }."),
+    content=(
+      #|Info: |point is defined
+      #|Info: |px is defined
+      #|Info: |py is defined
+    ),
+  )
+  inspect(
+    t.run("Check px."),
+    content=(
+      #||px
+      #|     : point -> nat
+    ),
+  )
+  inspect(
+    t.run("Eval compute in py (mkPoint O (S O))."),
+    content=(
+      #||     = S O
+      #|     : nat
+    ),
+  )
+  inspect(
+    t.run("Print point."),
+    content=(
+      #||Record point : Set := mkPoint { px : nat;  py : nat }.
+      #|
+      #|Arguments mkPoint (px py)%_nat_scope
+      #|Arguments px p
+      #|Arguments py p
+    ),
+  )
+  inspect(
+    t.run("Class Inhabited (A : Type) := { inhabitant : A }."),
+    content=(
+      #|Info: |Inhabited is defined
+      #|Info: |inhabitant is defined
+    ),
+  )
+  inspect(
+    t.run("Instance nat_inhabited : Inhabited nat := { inhabitant := O }."),
+    content=(
+      #|Info: |nat_inhabited is defined
+    ),
+  )
+  inspect(
+    t.run("Check (inhabitant : nat)."),
+    content=(
+      #||inhabitant : nat
+      #|     : nat
+    ),
+  )
+  inspect(
+    t.run("Eval compute in (inhabitant : nat)."),
+    content=(
+      #||     = O
+      #|     : nat
+    ),
+  )
+  inspect(
+    t.run("Print Instances Inhabited."),
+    content=(
+      #||nat_inhabited : Inhabited nat
+    ),
+  )
+  inspect(
+    t.err("Inductive bad : Type := c : (bad -> nat) -> bad."),
+    content=(
+      #|[0-48] Non strictly positive occurrence of "bad" in "(bad -> nat) -> bad".
+    ),
+  )
+  inspect(
+    t.err("Record r := { f : nat; f : nat }."),
+    content=(
+      #|[0-33] Two objects have the same name "f".
+    ),
+  )
+}
+
+///|
+test "e2e: Section, Variable, Module, Module Type" {
+  let gram = @parsing.Procq::freeze()
+  defer @parsing.Procq::unfreeze(gram)
+  // the summaries (notation tables, ...) are global to the test binary
+  let s0 = @vernac.freeze_full_state()
+  defer (@vernac.unfreeze_full_state(s0) catch { _ => () })
+  let t = e2e_new("E2eD")
+  t.prelude()
+  t.quiet(["Section S."])
+  inspect(
+    t.run("Variable A : Type."),
+    content=(
+      #|Info: |A is declared
+    ),
+  )
+  inspect(
+    t.run("Variable a : A."),
+    content=(
+      #|Info: |a is declared
+    ),
+  )
+  inspect(
+    t.run("Definition const (n : nat) := a."),
+    content=(
+      #|Info: |const is defined
+    ),
+  )
+  inspect(
+    t.run("Check const."),
+    content=(
+      #||const
+      #|     : nat -> A
+    ),
+  )
+  inspect(t.run("End S."), content="")
+  inspect(
+    t.run("Check const."),
+    content=(
+      #||const
+      #|     : forall A : Type, A -> nat -> A
+    ),
+  )
+  inspect(
+    t.err("End S."),
+    content=(
+      #|There is nothing to end.
+    ),
+  )
+  inspect(
+    t.run("Module Type T."),
+    content=(
+      #|Info: |Interactive Module Type T started
+    ),
+  )
+  inspect(
+    t.run("Parameter t : Type."),
+    content=(
+      #|Info: |t is declared
+    ),
+  )
+  inspect(
+    t.run("End T."),
+    content=(
+      #|Info: |Module Type T is defined
+    ),
+  )
+  inspect(
+    t.run("Module M <: T."),
+    content=(
+      #|Info: |Interactive Module M started
+    ),
+  )
+  inspect(
+    t.run("Definition t := nat."),
+    content=(
+      #|Info: |t is defined
+    ),
+  )
+  inspect(
+    t.run("End M."),
+    content=(
+      #|Info: |Module M is defined
+    ),
+  )
+  inspect(
+    t.run("Module N : T := M."),
+    content=(
+      #|Info: |Module N is defined
+    ),
+  )
+  inspect(
+    t.run("Print Module N."),
+    content=(
+      #||Module N : T := M
+    ),
+  )
+  inspect(
+    t.run("Print M.t."),
+    content=(
+      #||M.t = nat
+      #|     : Set
+    ),
+  )
+  inspect(
+    t.err("Check N.u."),
+    content=(
+      #|[6-9] The reference N.u was not found in the current environment. Did you mean N.t?
+    ),
+  )
+  inspect(
+    t.run("Module F (X : T)."),
+    content=(
+      #|Info: |Interactive Module F started
+    ),
+  )
+  inspect(
+    t.run("Definition u := X.t."),
+    content=(
+      #|Info: |u is defined
+    ),
+  )
+  inspect(
+    t.run("End F."),
+    content=(
+      #|Info: |Module F is defined
+    ),
+  )
+  inspect(
+    t.run("Module G := F M."),
+    content=(
+      #|Info: |Module G is defined
+    ),
+  )
+  inspect(
+    t.run("Print G.u."),
+    content=(
+      #||G.u = M.t
+      #|     : Type
+    ),
+  )
+}
+
+///|
+test "e2e: Notation, Arguments, Hint, Scheme, Fixpoint" {
+  let gram = @parsing.Procq::freeze()
+  defer @parsing.Procq::unfreeze(gram)
+  // the summaries (notation tables, ...) are global to the test binary
+  let s0 = @vernac.freeze_full_state()
+  defer (@vernac.unfreeze_full_state(s0) catch { _ => () })
+  let t = e2e_new("E2eE")
+  t.prelude()
+  inspect(
+    t.run(
+      "Notation \"x ++ y\" := (add x y) (at level 60, right associativity).",
+    ),
+    content="",
+  )
+  inspect(
+    t.run("Check (O ++ S O ++ O)."),
+    content=(
+      #||O ++ S O ++ O
+      #|     : nat
+    ),
+  )
+  inspect(
+    t.run("Print Notation \"_ ++ _\"."),
+    content=(
+      #||Notation "_ ++ _" at level 60 with arguments constr at next level, constr
+      #|at level 60, right associativity.
+    ),
+  )
+  inspect(
+    t.run("Definition double (n : nat) := n + n."),
+    content=(
+      #|Info: |double is defined
+    ),
+  )
+  inspect(t.run("Arguments double !n /."), content="")
+  inspect(
+    t.run("About double."),
+    content=(
+      #||double : nat -> nat
+      #|
+      #|double is not universe polymorphic
+      #|Arguments double !n%_nat_scope /
+      #|The reduction tactics unfold double
+      #|  when the 1st argument evaluates to a constructor and
+      #|  when applied to 1 argument
+      #|double is transparent
+      #|Expands to: Constant E2eE.double
+      #|Declared in toplevel input, characters 11-17
+    ),
+  )
+  inspect(
+    t.err("Arguments double n m."),
+    content=(
+      #|[0-21] Extra arguments: m.
+    ),
+  )
+  inspect(t.run("Create HintDb mydb."), content="")
+  inspect(t.run("Hint Unfold double : mydb."), content="")
+  inspect(
+    t.run("Print HintDb mydb."),
+    content=(
+      #||Non-discriminated database
+      #|Unfoldable variable definitions: all
+      #|Unfoldable constant definitions: all
+      #|Unfoldable projection definitions: all
+      #|Cut: emp
+      #|For any goal ->   
+      #|For double ->   unfold double (cost 4, id 0)
+      #|
+    ),
+  )
+  inspect(
+    t.run("Inductive tree : Set := leaf : tree | node : tree -> tree -> tree."),
+    content=(
+      #|Info: |tree is defined
+      #|Info: |tree_rect is defined
+      #|Info: |tree_ind is defined
+      #|Info: |tree_rec is defined
+      #|Info: |tree_sind is defined
+    ),
+  )
+  inspect(
+    t.run("Scheme tree_rec' := Induction for tree Sort Set."),
+    content=(
+      #|Info: |tree_rec' is defined
+      #|Info: |tree_rec' is recursively defined
+    ),
+  )
+  inspect(
+    t.run("Check tree_rec'."),
+    content=(
+      #||tree_rec'
+      #|     : forall P : tree -> Set,
+      #|       P leaf ->
+      #|       (forall t : tree, P t -> forall t0 : tree, P t0 -> P (node t t0)) ->
+      #|       forall t : tree, P t
+    ),
+  )
+  inspect(
+    t.run(
+      "Fixpoint size (t : tree) : nat := match t with leaf => S O | node l r => size l + size r end.",
+    ),
+    content=(
+      #|Info: |size is defined
+      #|Info: |size is recursively defined (guarded on 1st argument)
+    ),
+  )
+  inspect(
+    t.err("Fixpoint loop (n : nat) : nat := loop n."),
+    content=(
+      #|[0-40] Recursive definition of loop is ill-formed.
+      #|In environment
+      #|loop : nat -> nat
+      #|n : nat
+      #|Recursive call to loop has principal argument equal to 
+      #|"n" instead of a subterm of "n".
+      #|Recursive definition is: "fun n : nat => loop n".
+    ),
+  )
+  inspect(
+    t.run("Eval compute in size (node leaf leaf)."),
+    content=(
+      #||     = S (S O)
+      #|     : nat
+    ),
+  )
+}
+
+///|
+test "e2e: error messages" {
+  let gram = @parsing.Procq::freeze()
+  defer @parsing.Procq::unfreeze(gram)
+  // the summaries (notation tables, ...) are global to the test binary
+  let s0 = @vernac.freeze_full_state()
+  defer (@vernac.unfreeze_full_state(s0) catch { _ => () })
+  let t = e2e_new("E2eF")
+  t.prelude()
+  inspect(
+    t.err("Check (S S)."),
+    content=(
+      #|[9-10] The term "S" has type "nat -> nat" while it is expected to have type "nat".
+    ),
+  )
+  inspect(
+    t.err("Definition x : nat := eq_refl."),
+    content=(
+      #|[22-29] The term "eq_refl" has type "?x = ?x" while it is expected to have type
+      #| "nat".
+    ),
+  )
+  inspect(
+    t.err("Check unknown_ref."),
+    content=(
+      #|[6-17] The reference unknown_ref was not found in the current environment.
+    ),
+  )
+  inspect(
+    t.run("Check (fun x => x)."),
+    content=(
+      #||fun x : ?T => x
+      #|     : ?T -> ?T
+      #|where
+      #|?T : [ |- Univ]
+    ),
+  )
+  inspect(
+    t.err("Definition add := O."),
+    content=(
+      #|[11-14] add already exists.
+    ),
+  )
+  inspect(
+    t.err("Check (match O with S p => p end)."),
+    content=(
+      #|[0-34] Non exhaustive pattern-matching: no clause found for pattern O
+    ),
+  )
+  inspect(
+    t.err("Inductive I : Type := C : nat."),
+    content=(
+      #|[0-30] In environment
+      #|I : Univ
+      #|Unable to unify "nat" with "I".
+    ),
+  )
+  inspect(
+    t.err("Qed."),
+    content=(
+      #|[0-4] Command not supported (No proof-editing in progress).
+    ),
+  )
+  inspect(
+    t.run("Fail Check (S S)."),
+    content=(
+      #||The command has indeed failed with message:
+      #|The term "S" has type "nat -> nat" while it is expected to have type "nat".
+    ),
+  )
+  inspect(
+    t.err("Fail Check O."),
+    content=(
+      #|[0-13] The command has not failed!
+    ),
+  )
+}

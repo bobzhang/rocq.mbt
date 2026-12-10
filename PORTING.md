@@ -24,7 +24,7 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `interp/`    | `src/interp`       | ported |
 | `parsing/`    | `src/parsing`      | ported |
 | `printing/`  | `src/printing`     | ported |
-| `vernac/`    | `src/vernac`       | in progress (modules independent of tactics) |
+| `vernac/`    | `src/vernac`       | ported |
 | `tactics/`    | `src/tactics`      | ported |
 | `stm/`, `sysinit/`, `toplevel/`, `plugins/` | — | not started |
 | `proofs/`    | `src/proofs`       | ported |
@@ -544,26 +544,84 @@ declarations, contexts, evars, assumptions and goals).
   src/vernac; the printing tests emulate it with
   `Printer.debug_goal_repr`, `pr_context_of` and `pr_letype_env`.
 
-### Vernac (first part: modules independent of tactics)
-Ported so far: egramrocq, assumptions, recLemmas, canonical, proof_diffs
-(with clib/diff2 and lib/pp_diff), vernacgoal, declareUniv, retrieveObl,
-loadpath, comExtraDeps, future, opaques, debugHook. Each file header lists
-its deviations; the ones that matter across modules:
-- **File system.** No file I/O in MoonBit core: Loadpath reaches the file
-  system through `set_file_system(FileSystem{...})` (default: abort "no
-  file system installed"); the needed parts of `System`/`CUnix` and the
-  Unix `Filename` functions are private ports in `loadpath_system.mbt`
-  (Unix branches only). `Sys_error`/`Unix_error` are `SysError`/`UnixError`.
+### Vernac
+All of `vernac/` is ported into `src/vernac` (one package; large modules
+are split into `foo.mbt`, `foo_part2.mbt`, ...; the grammar files
+`g_vernac.mlg`, `g_redexpr.mlg`, `g_proofs.mlg`, `g_obligations.mlg` are
+kept as `.mlg` with MoonBit code blocks and their generated `.mbt` files
+are checked by `uptodate_test.mbt`). Each file header lists its deviations;
+the ones that matter across modules:
+- **Names.** Public functions keep their OCaml names as package-level
+  functions, except where two vernac modules export the same name:
+  `ComAssumption::declare_variable`, `DeclareInd::do_scheme_all`,
+  `Synterp::get_default_proof_mode`, `Prettyp::inspect` (the plain name
+  would shadow the builtin `inspect` of the tests), and Vernacentries'
+  `ve_smart_global`, `ve_print_module`, `ve_print_modtype`,
+  `ve_locate_file`. A submodule with a type `t` is a MoonBit type with
+  methods (`Declare.Proof.t` is `DeclareProof`, `Vernacstate.LemmaStack.t`
+  is `LemmaStack`, `Proof.proof_object` is `ProofObject`), a submodule
+  without type an empty `pub enum` namespace (`Obls::`, `DeclareInternal::`,
+  `DeclaremodsSynterp::`/`DeclaremodsInterp::`, `VernacstateSystem::`,
+  `RecordInternal::`, `ComInductiveInternal::`, ...). The modules used by
+  coqpp-generated code are namespaces fixed by src/coqpp (`Vernacextend::`,
+  `Vernactypes::`, `Attributes::`, `Egramml::`, `Mltop::`). Constructors
+  that would clash are prefixed (`EVernac*` for synterp entries, `EControl*`
+  for control entries, `DeclareSchemes::{NoSchemes, DefaultSchemes}` for
+  `None | Default`). Reserved words get a trailing underscore (`local_~`,
+  `opaque_~`, `using_?`, `impl_~`, ...).
+- **Typed vernac extensions.** `Vernacextend.ty_sig`/`ty_ml` and
+  `Vernactypes.typed_vernac` (GADTs upstream) are generic types built by
+  curried smart constructors (`ty_terminal`, `ty_non_terminal`, `vtdefault`,
+  `vtmodifyproof`, ...) that erase to gramlib `Obj`s; `TyUserSymbol`
+  carries its typed witness.
+- **File system, channels, time.** No file I/O in MoonBit core: Loadpath
+  reaches the file system through `set_file_system(FileSystem{...})`, Library
+  stores compiled libraries (an in-memory `LibraryVo`, no marshalling, the
+  segment digest is a fresh stamp) through `Library::set_library_store`,
+  `Load` reads sources through `set_source_file_reader`, `Redirect` and
+  Print Universes to a file go through `set_output_file_system` /
+  `set_dump_universes_writer` (all default to an abort). The needed parts of
+  `System`/`CUnix` and the Unix `Filename` functions are private ports
+  (Unix branches only); `Sys_error`/`Unix_error` are `SysError`/`UnixError`.
+  OCaml out_channels and `Format` formatters of Topfmt are replaceable
+  output functions (`OutChannel`, `Formatter` over src/lib's format engine);
+  the default stdout/stderr are line-buffered `println`/`eprintln`.
+  `Timeout` is checked after the command completes (no signals), the
+  instruction counter reports "not supported", `Optimize Heap` does nothing
+  (no GC control), NewProfile produces no events.
+- **Plugins.** No dynamic linking: `Declare ML Module` loads statically
+  linked plugins registered with `Mltop::declare_static_plugin` (Findlib is
+  a registry of them).
 - **No threads, no marshalling.** `Future` forcing an unassigned blocking
-  delegate aborts (it would wait forever upstream); ephemeron keys are plain
-  references. `Exninfo` keeps only the stateid part.
+  delegate aborts (it would wait forever upstream); `CEphemeron` keys are
+  plain values. `Exninfo` keeps only the stateid part and the location
+  (`@lib.LocatedError`); Vernacinterp relocates errors as upstream
+  (`real_error_loc`), and errors raised by Synterp reach
+  `Vernacinterp.interp`'s caller unlocated, as upstream.
 - **Orders.** GlobRef/ModPath sets in Assumptions are traversed in the
   derived MoonBit order (the printed result uses the OCaml order, see
   Printing); DeclareUniv's invented `u0`, `u1`, ... follow the sorted Level
-  order where OCaml uses a hash set.
-- **Not yet.** comArguments, vernacoptions, vernacprop and egramml need
-  Vernacexpr, which depends on tactics modules; they come with the rest of
-  vernac.
+  order where OCaml uses a hash set; identifier maps that are printed use
+  `id_map_bindings`.
+- **Formatting.** Topfmt's `set_margin` (option Printing Width) also sets
+  the margin and maximal indentation of `string_of_ppcmds` (OCaml's
+  `Format.str_formatter`, `@lib.str_formatter_geometry`): once the
+  summaries are initialized, messages are printed with max indent 49 as
+  upstream (e.g. the line break before the expected type in "should be a
+  subtype of").
+- **Tests.** The `*_test.mbt` files run in one process and share the global
+  state (summaries, grammar, opaque table): tests start a fresh library
+  (`start_library`, `OpaquesSummary::init()`) and restore the grammar
+  (`Procq::freeze`/`unfreeze`) and the summaries (`freeze_full_state` /
+  `unfreeze_full_state`) they extend. `vernac_e2e_test.mbt` parses real
+  vernacular with `main_entry` and runs it through `Vernacinterp.interp`
+  (Corelib's notations, Inductive/Record/Class/Instance, Fixpoint,
+  Section/Variable, Module/Module Type/functors, Notation, Arguments, Hint,
+  Scheme, Lemma/Qed/Defined/Admitted/Abort, Check/Print/About/Eval and
+  error messages compared with upstream outputs). Tactic sentences need
+  the Ltac plugin (not ported): proofs run tactics of src/tactics through
+  `ComTactic.solve` (the entry point of Ltac's `VernacSolve`) with a tactic
+  interpreter registered by the tests.
 
 ### Tactics
 All of `tactics/` is ported into `src/tactics` (one package; large modules
@@ -603,10 +661,11 @@ deviations; the ones that matter across modules:
   `class_tactics` installs the typeclass resolution hooks
   (`@pretyping.set_solve_all_instances` / `set_solve_one_instance`) and
   `abstract` installs `@proofs.set_abstract_hook` in `fn init`.
-- **Printers not yet available.** Himsg (vernac) is not ported, so
-  `PretypeError`, `RefinerError` and unification errors print as an
-  "Uncaught exception" anomaly; `RewriteFailure` prints "setoid rewrite
-  failed: " followed by that. Tests check these errors structurally.
+- **Printers.** The error printers of `PretypeError`, `RefinerError` and
+  unification errors are Himsg's (src/vernac): in src/tactics tests, where
+  vernac is not linked, they print as an "Uncaught exception" anomaly
+  (`RewriteFailure` prints "setoid rewrite failed: " followed by that), so
+  these tests check the errors structurally.
 - **Not here.** `add_morphism`/`add_setoid` live in
   `plugins/ltac/comRewrite.ml` upstream and are not part of this port.
   Tactic notations and Ltac interpretation (plugins/ltac) are not ported;

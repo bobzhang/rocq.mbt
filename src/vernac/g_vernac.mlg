@@ -1,0 +1,1792 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of vernac/g_vernac.mlg: the grammar rules are upstream's, the code
+   blocks are MoonBit. Regenerate g_vernac.mbt with
+
+     moon run src/coqpp -- -o src/vernac/g_vernac.mbt \
+       --api Procq=@parsing.Procq:: --api Tok=@parsing.Tok:: \
+       --api CLexer=@parsing.CLexer:: --qualid Constr=@parsing. \
+       --init g_vernac_init src/vernac/g_vernac.mlg
+
+   (checked by uptodate_test.mbt). The rules are run by [g_vernac_init],
+   called from grammar_init.mbt.
+
+   Deviations:
+   - The entries of [Procq.Prim], [Procq.Constr] and [Procq.Module] that
+     upstream opens ([identref], [lconstr], [binders], [module_expr], ...)
+     are package-level aliases defined in grammar_init.mbt.
+   - Binders that are MoonBit keywords are renamed: [export] is [export_],
+     [using] is [using_], [is] is [is_], [impl] is [impl_], [where] is
+     [where_]; primed binders ([a'], [g'], [l'], [ext']) are renamed
+     ([a2], [g2], [l2], [ext2]).
+   - The entries exported by g_vernac.mli are [pub]; the private helpers
+     are prefixed by [gv_] ([gv_lname_of_lident], [gv_mk_ctor_type],
+     [gv_warn_chdir_pwd], ...).
+   - [warn_plural_command] is a [@lib.WarnMsg[String]] (called with
+     [.warn(kwd, loc~)]).
+   - [CPrimitives.parse_op_or_type] is not ported in src/kernel; it is
+     [gv_parse_op_or_type] below (same messages).
+   - The [Goptions.option_name]s built by the grammar ([setting_name],
+     [Add], [Remove], [Debug On]) are Arrays, as [@library.OptionName].
+   - [UnivNames.univ_name_list] holds Arrays ([@engine.UnivNameList]).
+   - [Pp.fmt "...,@ ..."] is spelled with [str] and [spc]. *)
+
+DECLARE GLOBAL PLUGIN
+
+{
+// Port of vernac/g_vernac.mlg (generated from g_vernac.mlg by coqpp: the
+// code blocks are copied verbatim). See g_vernac.mlg for the deviations.
+
+// Rem: do not join the different GEXTEND into one, it breaks native
+// compilation on PowerPC and Sun architectures
+
+///|
+/// [G_vernac.query_command]
+pub let query_command : @parsing.Entry[
+  (@proofs.GoalSelect?) -> SynpureVernacExpr,
+] = @parsing.Procq::entry_make("query_command")
+
+///|
+/// [G_vernac.search_query]
+pub let search_query : @parsing.Entry[(Bool, SearchRequest)] = @parsing.Procq::entry_make(
+  "search_query",
+)
+
+///|
+/// [G_vernac.search_queries]
+pub let search_queries : @parsing.Entry[
+  (
+    @list.List[(Bool, SearchRequest)],
+    SearchRestriction[@list.List[@library.Qualid]],
+  ),
+] = @parsing.Procq::entry_make("search_queries")
+
+///|
+/// [G_vernac.subprf]
+pub let subprf : @parsing.Entry[SynpureVernacExpr] = @parsing.Procq::entry_make(
+  "subprf",
+)
+
+///|
+/// [G_vernac.subprf_with_selector]
+pub let subprf_with_selector : @parsing.Entry[
+  (@proofs.GoalSelect?) -> SynpureVernacExpr,
+] = @parsing.Procq::entry_make("subprf_with_selector")
+
+///|
+/// [G_vernac.quoted_attributes]
+pub let quoted_attributes : @parsing.Entry[VernacFlags] = @parsing.Procq::entry_make(
+  "quoted_attributes",
+)
+
+///|
+let attribute_list : @parsing.Entry[VernacFlags] = @parsing.Procq::entry_make(
+  "attribute_list",
+)
+
+///|
+/// [G_vernac.coercion_class]
+pub let coercion_class : @parsing.Entry[CoercionClass] = @parsing.Procq::entry_make(
+  "coercion_class",
+)
+
+///|
+/// [G_vernac.thm_token]
+pub let thm_token : @parsing.Entry[@interp.TheoremKind] = @parsing.Procq::entry_make(
+  "thm_token",
+)
+
+///|
+/// [G_vernac.def_token]
+pub let def_token : @parsing.Entry[(Discharge, @interp.DefinitionObjectKind)] = @parsing.Procq::entry_make(
+  "def_token",
+)
+
+///|
+/// [G_vernac.assumption_token]
+pub let assumption_token : @parsing.Entry[
+  (Discharge, @interp.AssumptionObjectKind),
+] = @parsing.Procq::entry_make("assumption_token")
+
+///|
+/// [G_vernac.def_body]
+pub let def_body : @parsing.Entry[DefinitionExpr] = @parsing.Procq::entry_make(
+  "def_body",
+)
+
+///|
+/// [G_vernac.notation_declaration]
+pub let notation_declaration : @parsing.Entry[NotationDeclaration] = @parsing.Procq::entry_make(
+  "notation_declaration",
+)
+
+///|
+/// [G_vernac.decl_notations]
+pub let decl_notations : @parsing.Entry[@list.List[NotationDeclaration]] = @parsing.Procq::entry_make(
+  "decl_notations",
+)
+
+///|
+/// [G_vernac.record_field]
+pub let record_field : @parsing.Entry[(LocalDeclExpr, RecordFieldAttrUnparsed)] = @parsing.Procq::entry_make(
+  "record_field",
+)
+
+///|
+/// [G_vernac.of_type]
+pub let of_type : @parsing.Entry[CoercionFlag] = @parsing.Procq::entry_make(
+  "of_type",
+)
+
+///|
+/// [G_vernac.of_type_inst]
+pub let of_type_inst : @parsing.Entry[(CoercionFlag, InstanceFlag)] = @parsing.Procq::entry_make(
+  "of_type_inst",
+)
+
+///|
+/// [G_vernac.section_subset_expr]
+pub let section_subset_expr : @parsing.Entry[SectionSubsetExpr] = @parsing.Procq::entry_make(
+  "section_subset_expr",
+)
+
+///|
+/// [G_vernac.syntax_modifiers]
+pub let syntax_modifiers : @parsing.Entry[@list.List[@lib.CAst[SyntaxModifier]]] = @parsing.Procq::entry_make(
+  "syntax_modifiers",
+)
+
+///|
+/// [G_vernac.goal_selector]
+pub let goal_selector : @parsing.Entry[@proofs.GoalSelect] = @parsing.Procq::entry_make(
+  "goal_selector",
+)
+
+///|
+/// [G_vernac.toplevel_selector]
+pub let toplevel_selector : @parsing.Entry[@proofs.GoalSelect] = @parsing.Procq::entry_make(
+  "toplevel_selector",
+)
+
+///|
+/// [G_vernac.make_bullet]
+pub fn make_bullet(s : String) -> @proofs.Bullet {
+  // bullets are ASCII: the length in characters is OCaml's byte length
+  let n = s.length()
+  match s.get_char(0) {
+    Some('-') => Dash(n)
+    Some('+') => Plus(n)
+    Some('*') => Star(n)
+    _ => abort("assert false")
+  }
+}
+
+///|
+/// [G_vernac.test_hash_ident]
+pub let test_hash_ident : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "test_hash_ident",
+  @parsing.Lookahead::lk_kw("#")
+  .seq(@parsing.Lookahead::lk_ident())
+  .seq(@parsing.Lookahead::check_no_space()),
+)
+
+///|
+/// [G_vernac.test_id_colon]
+pub let test_id_colon : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "test_id_colon",
+  @parsing.Lookahead::lk_ident().seq(@parsing.Lookahead::lk_kw(":")),
+)
+
+///|
+let gv_warn_chdir_pwd : @lib.WarnMsg[Unit] = @lib.CWarnings::create(
+  name="change-dir-pwd-deprecated",
+  category=@lib.Deprecation::get_generic_cat("8.20"),
+  _ => @lib.strbrk("Command \"Cd\" as a synonym of \"Pwd\" is deprecated.") +
+    @lib.spc() +
+    @lib.strbrk("Use \"Pwd\" instead."),
+)
+
+///|
+/// [Names.Id.of_string]: checks that the string is a valid identifier.
+fn gv_id_of_string(s : String) -> String raise @lib.UserError {
+  match @clib.Unicode::ident_refutation(s) {
+    Some((_, x)) => @lib.user_err(@lib.str(x))
+    None => s
+  }
+}
+}
+
+GRAMMAR EXTEND Gram
+  GLOBAL: vernac_control quoted_attributes attribute_list gallina_ext noedit_mode subprf subprf_with_selector qualid;
+  vernac_control: FIRST
+    [ [ control = LIST0 control_flag; v = decorated_vernac ->
+        { let (attrs, expr) = v
+          @lib.CAst::make({ control, attrs, expr }, loc~) } ]
+    ]
+  ;
+  control_flag:
+    [ [ IDENT "Time" -> { @lib.CAst::make(ControlTime, loc~) }
+      | IDENT "Instructions" -> { @lib.CAst::make(ControlInstructions, loc~) }
+      | IDENT "Profile"; f = OPT STRING -> { @lib.CAst::make(ControlProfile(f), loc~) }
+      | IDENT "Redirect"; s = ne_string -> { @lib.CAst::make(ControlRedirect(s), loc~) }
+      | IDENT "Timeout"; n = natural -> { @lib.CAst::make(ControlTimeout(n), loc~) }
+      | IDENT "AllocLimit"; n = natural; mult = [ IDENT "Mw" -> { 1000L } | IDENT "kw" -> { 1L } ] ->
+        { @lib.CAst::make(ControlAllocLimit(n.to_int64() * mult), loc~) }
+      | IDENT "Fail" -> { @lib.CAst::make(ControlFail, loc~) }
+      | IDENT "Succeed" -> { @lib.CAst::make(ControlSucceed, loc~) }
+    ] ]
+  ;
+  decorated_vernac:
+    [ [ a = quoted_attributes ; a2 = LIST0 legacy_attr; v = vernac_aux ->
+        { (a.concat(a2), v) } ] ]
+  ;
+  quoted_attributes:
+    [ [ l = LIST0 [ "#[" ; a = attribute_list ; "]" -> { a } ] -> { l.flatten() } ]
+    ]
+  ;
+  attribute_list:
+    [ [ a = LIST1 attribute SEP "," -> { a } ]
+    ]
+  ;
+  attribute:
+    [ [ k = ident ; v = attr_value -> { @lib.CAst::make((k, v), loc~) }
+      (* Required because "ident" is declared a keyword when loading Ltac. *)
+      | IDENT "using" ; v = attr_value -> { @lib.CAst::make(("using", v), loc~) } ]
+    ]
+  ;
+  attr_value:
+    [ [ "=" ; v = string -> { VernacFlagLeaf(FlagString(v)) }
+      | "=" ; v = qualid -> { VernacFlagLeaf(FlagQualid(v)) }
+      | "(" ; a = attribute_list ; ")" -> { VernacFlagList(a) }
+      | -> { VernacFlagEmpty } ]
+    ]
+  ;
+  legacy_attr:
+    [ [ IDENT "Local" ->
+        { @lib.CAst::make(("local", VernacFlagEmpty), loc~) }
+      | IDENT "Global" ->
+        { @lib.CAst::make(("global", VernacFlagEmpty), loc~) }
+      | IDENT "Polymorphic" ->
+        { vernac_polymorphic_flag(Some(loc)) }
+      | IDENT "Monomorphic" ->
+        { vernac_monomorphic_flag(Some(loc)) }
+      | IDENT "Cumulative" ->
+        { @lib.CAst::make(("universes", VernacFlagList(@list.List([@lib.CAst::make(("cumulative", VernacFlagEmpty), loc~)]))), loc~) }
+      | IDENT "NonCumulative" ->
+        { @lib.CAst::make(("universes", VernacFlagList(@list.List([@lib.CAst::make(("cumulative", VernacFlagLeaf(FlagQualid(@library.qualid_of_string("no")))), loc~)]))), loc~) }
+      | IDENT "Private" ->
+        { @lib.CAst::make(("private", VernacFlagList(@list.List([@lib.CAst::make(("matching", VernacFlagEmpty), loc~)]))), loc~) }
+      | IDENT "Program" ->
+        { @lib.CAst::make(("program", VernacFlagEmpty), loc~) }
+      ] ]
+  ;
+  vernac_aux:
+    (* Better to parse "." here: in case of failure (e.g. in coerce_to_var), *)
+    (* "." is still in the stream and discard_to_dot works correctly         *)
+    [ [ g = gallina; "." -> { VernacSynPure(g) }
+      | g = gallina_ext; "." -> { g }
+      | c = command; "." -> { c }
+      | c = syntax; "." -> { c }
+    ] ]
+  ;
+  vernac_aux: LAST
+    [ [ prfcom = command_entry -> { prfcom } ] ]
+  ;
+
+  noedit_mode: [ [ c = query_command -> { VernacSynPure(c(None)) } ] ]
+  ;
+
+  subprf_abstract_args: [
+    [ transp = OPT [ IDENT "transparent" -> { () } ];
+      IDENT "abstract"; using_ = OPT [ IDENT "using"; id = ident -> { id } ] ->
+      { @proofs.AbstractArgs::{ transparent: transp is Some(_), using_ } }
+    ] ]
+  ;
+
+  subprf:
+  [ [ s = BULLET -> { VernacBullet(make_bullet(s)) }
+    | "}" -> { VernacEndSubproof }
+    | "["; ":"; args = subprf_abstract_args; "]"; ":"; "{" ->
+      { VernacSubproof(AbstractSubproof(args)) }
+    ] ]
+  ;
+  subprf_with_selector:
+  [ [ "{" -> { g => VernacSubproof(GoalSubproof(g)) }
+    (* query_command needs to be here to factor with VernacSubproof *)
+    | c = query_command -> { c }
+    ] ]
+  ;
+
+END
+
+{
+
+///|
+/// [G_vernac.warn_plural_command]
+pub let warn_plural_command : @lib.WarnMsg[String] = @lib.CWarnings::create(
+  name="plural-command",
+  category=@lib.CoreCategories::pedantic(),
+  default=Disabled,
+  kwd => @lib.strbrk("Command \"\{kwd}\" expects more than one assumption."),
+)
+
+///|
+fn[A, B, C] gv_test_plural_form(
+  loc : @lib.Loc,
+  kwd : String,
+  l : @list.List[(A, (@list.List[B], C))],
+) -> Unit raise {
+  match l {
+    More((_, (More(_, tail=Empty), _)), tail=Empty) =>
+      warn_plural_command.warn(kwd, loc~)
+    _ => ()
+  }
+}
+
+///|
+fn[B, C] gv_test_plural_form_types(
+  loc : @lib.Loc,
+  kwd : String,
+  l : @list.List[(@list.List[B], C)],
+) -> Unit raise {
+  match l {
+    More((More(_, tail=Empty), _), tail=Empty) =>
+      warn_plural_command.warn(kwd, loc~)
+    _ => ()
+  }
+}
+
+///|
+fn[A] gv_test_plural_form_rules(
+  loc : @lib.Loc,
+  kwd : String,
+  l : @list.List[A],
+) -> Unit raise {
+  match l {
+    More(_, tail=Empty) => warn_plural_command.warn(kwd, loc~)
+    _ => ()
+  }
+}
+
+///|
+/// [lname_of_lident]
+fn gv_lname_of_lident(id : Lident) -> Lname {
+  id.map(s => Name(s))
+}
+
+///|
+/// [name_of_ident_decl]
+fn gv_name_of_ident_decl(d : @interp.IdentDecl) -> @interp.NameDecl {
+  (gv_lname_of_lident(d.0), d.1)
+}
+
+///|
+/// [G_vernac.test_variance_ident]
+pub let test_variance_ident : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "test_variance_ident",
+  @parsing.Lookahead::lk_kws(@list.List(["=", "+", "*"])).seq(
+    @parsing.Lookahead::lk_ident(),
+  ),
+)
+
+///|
+let test_semicolon_cumul_univ_decl : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "test_semicolon_cumul_univ_decl",
+  @parsing.Lookahead::lk_ident_list()
+  .seq(
+    @parsing.Lookahead::lk_kw("+").alt(@parsing.Lookahead::lk_empty()),
+  )
+  .seq(@parsing.Lookahead::lk_kw(";")),
+)
+
+///|
+let test_univ_cst : @parsing.Entry[Unit] = {
+  let univ = @parsing.Lookahead::lk_qualid().alt(
+    @parsing.Lookahead::lk_kws(@list.List(["Set", "Prop"])),
+  )
+  @parsing.Lookahead::to_entry(
+    "test_univ_cst",
+    univ
+    .seq(@parsing.Lookahead::lk_kws(@list.List(["<", "=", "<="])))
+    .seq(univ),
+  )
+}
+
+///|
+/// [elim_constraints]
+fn gv_elim_constraints(
+  l : @list.List[@interp.SortConstraintExpr],
+) -> @list.List[@interp.ElimConstraintExpr] {
+  match l {
+    Empty => @list.List([])
+    More(ElimCst((q1, k, q2)), tail=t) =>
+      gv_elim_constraints(t).prepend((q1, k, q2))
+    More(_, tail=t) => gv_elim_constraints(t)
+  }
+}
+
+///|
+/// [univ_constraints]
+fn gv_univ_constraints(
+  l : @list.List[@interp.SortConstraintExpr],
+) -> @list.List[@interp.UnivConstraintExpr] {
+  match l {
+    Empty => @list.List([])
+    More(UnivCst((l1, k, l2)), tail=t) =>
+      gv_univ_constraints(t).prepend((l1, k, l2))
+    More(_, tail=t) => gv_univ_constraints(t)
+  }
+}
+
+///|
+/// The type of the values of [constructor_type].
+type GvConstructorType = @lib.CAst[
+  (
+    @list.List[@interp.LocalBinderExpr],
+    ((CoercionFlag, InstanceFlag), @interp.ConstrExpr)?,
+  ),
+]
+
+///|
+/// [mk_ctor_type]
+fn gv_mk_ctor_type(
+  attr : VernacFlags,
+  id : Lident,
+  ct : GvConstructorType,
+) -> ConstructorExpr {
+  let loc = ct.loc
+  let (l, t) = ct.v
+  match t {
+    None =>
+      (
+        (attr, NoCoercion, NoInstance),
+        (id, @interp.mk_prod_cn(loc?, l, @lib.CAst::make(CHole(None), loc?))),
+      )
+    Some((coe, c)) =>
+      ((attr, coe.0, coe.1), (id, @interp.mk_prod_cn(loc?, l, c)))
+  }
+}
+
+///|
+/// [CPrimitives.parse_op_or_type ?loc s]
+fn gv_parse_op_or_type(
+  loc? : @lib.Loc,
+  s : String,
+) -> @kernel.OpOrType raise @lib.UserError {
+  match @kernel.prim_type_of_string(s) {
+    Some(ty) => OT_type(ty)
+    None =>
+      match @kernel.CPrimitive::parse(s) {
+        Some(op) => OT_op(op)
+        None =>
+          match s {
+            "array_max_length" => OT_const(Arraymaxlength)
+            "string_max_length" => OT_const(Stringmaxlength)
+            _ =>
+              @lib.user_err(
+                loc?,
+                @lib.str("Built-in #" + s + " does not exist."),
+              )
+          }
+      }
+  }
+}
+}
+
+(* Gallina declarations *)
+GRAMMAR EXTEND Gram
+  GLOBAL: gallina gallina_ext thm_token def_token assumption_token def_body of_type of_type_inst
+    record_field notation_declaration decl_notations fix_definition ident_decl univ_decl inductive_or_record_definition;
+
+  gallina:
+      (* Definition, Theorem, Variable, Axiom, ... *)
+    [ [ thm = thm_token; id = ident_decl; bl = binders; ":"; c = lconstr;
+        l = LIST0
+          [ "with"; id = ident_decl; bl = binders; ":"; c = lconstr ->
+          { (id, (bl, c)) } ] ->
+          { VernacStartTheoremProof(thm, l.prepend((id, (bl, c)))) }
+      | stre = assumption_token; nl = inline; bl = assum_list ->
+          { VernacAssumption(stre, nl, bl) }
+      | tk = assumptions_token; nl = inline; bl = assum_list ->
+          { let (kwd, stre) = tk
+            gv_test_plural_form(loc, kwd, bl)
+            VernacAssumption(stre, nl, bl) }
+      | d = def_token; id = ident_decl; b = def_body ->
+          { VernacDefinition(d, gv_name_of_ident_decl(id), b) }
+      | IDENT "Symbol"; bl = assum_list ->
+          { VernacSymbol(bl) }
+      | IDENT "Symbols"; bl = assum_list ->
+          { gv_test_plural_form(loc, "Symbols", bl)
+            VernacSymbol(bl) }
+      | IDENT "Let"; id = ident_decl; b = def_body ->
+          { VernacDefinition((DoDischarge, Let), gv_name_of_ident_decl(id), b) }
+      (* Gallina inductive declarations *)
+      | f = finite_token; ind = inductive_or_record_definition ->
+          { VernacInductive(f, @list.List([ind])) }
+      | f = inductive_token; indl = LIST1 inductive_or_record_definition SEP "with" ->
+          { VernacInductive(f, indl) }
+      | "Fixpoint"; recs = LIST1 fix_definition SEP "with" ->
+          { VernacFixpoint(NoDischarge, recs.unzip()) }
+      | IDENT "Let"; "Fixpoint"; recs = LIST1 fix_definition SEP "with" ->
+          { VernacFixpoint(DoDischarge, recs.unzip()) }
+      | "CoFixpoint"; corecs = LIST1 cofix_definition SEP "with" ->
+          { VernacCoFixpoint(NoDischarge, corecs) }
+      | IDENT "Let"; "CoFixpoint"; corecs = LIST1 cofix_definition SEP "with" ->
+          { VernacCoFixpoint(DoDischarge, corecs) }
+      | IDENT "Scheme"; IDENT "All"; IDENT "for" ; id = smart_global ; strpos = OPT [IDENT "over" ; l = LIST1 ident SEP "," -> {l}] ->
+          { VernacSchemeAll(id, strpos) }
+      | IDENT "Scheme"; l = LIST1 scheme SEP "with" -> { VernacScheme(l) }
+      | IDENT "Scheme"; IDENT "Equality"; IDENT "for" ; id = smart_global ->
+          { VernacSchemeEquality(SchemeEquality, id) }
+      | IDENT "Scheme"; IDENT "Boolean"; IDENT "Equality"; IDENT "for" ; id = smart_global ->
+          { VernacSchemeEquality(SchemeBooleanEquality, id) }
+      | IDENT "Scheme"; IDENT "Rewriting"; IDENT "for" ; id = smart_global ->
+        { VernacSchemeEquality(SchemeRewriting, id) }
+      | IDENT "Combined"; IDENT "Scheme"; id = identref; IDENT "from";
+              l = LIST1 identref SEP "," -> { VernacCombinedScheme(id, l) }
+      | IDENT "Register"; g = global; "as"; quid = qualid ->
+          { VernacRegister(g, RegisterCoqlib(quid)) }
+      | IDENT "Register"; IDENT "Scheme"; g = global; "as"; qid = qualid; IDENT "for"; g2 = global ->
+        { VernacRegister(g, RegisterScheme(ref_=g2, scheme_kind=qid)) }
+      | IDENT "Register"; IDENT "Inline"; g = global ->
+          { VernacRegister(g, RegisterInline) }
+      | IDENT "Primitive"; id = ident_decl; typopt = OPT [ ":"; typ = lconstr -> { typ } ]; ":="; r = register_token ->
+          { VernacPrimitive(id, r, typopt) }
+      | IDENT "Universe"; l = LIST1 identref -> { VernacUniverse(l) }
+      | IDENT "Universes"; l = LIST1 identref -> { VernacUniverse(l) }
+      | IDENT "Sort"; l = LIST1 identref -> { VernacSort(l) }
+      | IDENT "Sorts"; l = LIST1 identref -> { VernacSort(l) }
+      | IDENT "Constraint"; l = LIST1 sort_constraint SEP "," -> { VernacConstraint(l) }
+      | IDENT "Rewrite"; IDENT "Rule"; id = identref; ":="; OPT"|"; rules = LIST1 rewrite_rule SEP "|" ->
+          { VernacAddRewRule(id, rules) }
+      | IDENT "Rewrite"; IDENT "Rules"; id = identref; ":="; OPT"|"; rules = LIST1 rewrite_rule SEP "|" ->
+          { gv_test_plural_form_rules(loc, "Rewrite Rules", rules)
+            VernacAddRewRule(id, rules) }
+  ] ]
+  ;
+  register_token:
+    [ [ test_hash_ident; "#"; r = IDENT -> { gv_parse_op_or_type(loc~, r) } ] ]
+  ;
+  thm_token:
+    [ [ "Theorem" -> { Theorem }
+      | IDENT "Lemma" -> { Lemma }
+      | IDENT "Fact" -> { Fact }
+      | IDENT "Remark" -> { Remark }
+      | IDENT "Corollary" -> { Corollary }
+      | IDENT "Proposition" -> { Proposition }
+      | IDENT "Property" -> { Property } ] ]
+  ;
+  def_token:
+    [ [ "Definition" -> { (NoDischarge, Definition) }
+      | IDENT "Example" -> { (NoDischarge, Example) }
+      | IDENT "SubClass" -> { (NoDischarge, SubClass) } ] ]
+  ;
+  assumption_token:
+    [ [ "Hypothesis" -> { (DoDischarge, Logical) }
+      | "Variable" -> { (DoDischarge, Definitional) }
+      | "Axiom" -> { (NoDischarge, Logical) }
+      | "Parameter" -> { (NoDischarge, Definitional) }
+      | IDENT "Conjecture" -> { (NoDischarge, Conjectural) } ] ]
+  ;
+  assumptions_token:
+    [ [ IDENT "Hypotheses" -> { ("Hypotheses", (DoDischarge, Logical)) }
+      | IDENT "Variables" -> { ("Variables", (DoDischarge, Definitional)) }
+      | IDENT "Axioms" -> { ("Axioms", (NoDischarge, Logical)) }
+      | IDENT "Parameters" -> { ("Parameters", (NoDischarge, Definitional)) }
+      | IDENT "Conjectures" -> { ("Conjectures", (NoDischarge, Conjectural)) } ] ]
+  ;
+  inline:
+    [ [ IDENT "Inline"; "("; i = natural; ")" -> { InlineAt(i) }
+      | IDENT "Inline" -> { DefaultInline }
+      | -> { NoInline } ] ]
+  ;
+  sort_constraint:
+    [ [ test_univ_cst; l = universe_name;
+        ord = [ "<" -> { @kernel.ConstraintKind::Lt } | "=" -> { @kernel.ConstraintKind::Eq } | "<=" -> { @kernel.ConstraintKind::Le } ];
+        r = universe_name -> { UnivCst((l, ord, r)) }
+        | l = sort_quality_var; "->"; r = sort_quality_var
+          -> { ElimCst((l, ElimTo, r)) } ] ]
+  ;
+  univ_decl_constraints:
+    [ [ "|"; l2 = LIST0 sort_constraint SEP ",";
+        ext = [ "+" -> { true } | -> { false } ]; "}" -> { (l2, ext) }
+      | ext = [ "}" -> { true } | bar_cbrace -> { false } ] -> { (@list.List([]), ext) } ] ]
+  ;
+  univ_decl:
+    [ [ "@{" ; l0 = LIST0 identref; qext = OPT "+"; ";";
+        l = LIST0 identref; ext = OPT "+";
+        cs = univ_decl_constraints
+        ->
+         { { univdecl_qualities: l0,
+             univdecl_extensible_qualities: qext is Some(_),
+             univdecl_elim_constraints: gv_elim_constraints(cs.0),
+             univdecl_instance: l,
+             univdecl_extensible_instance: ext is Some(_),
+             univdecl_univ_constraints: gv_univ_constraints(cs.0),
+             univdecl_extensible_constraints: cs.1 } }
+    | "@{" ; l = LIST0 identref; ext = OPT "+";
+         cs = univ_decl_constraints
+         ->
+         { { univdecl_qualities: @list.List([]),
+             univdecl_extensible_qualities: false,
+             univdecl_elim_constraints: gv_elim_constraints(cs.0),
+             univdecl_instance: l,
+             univdecl_extensible_instance: ext is Some(_),
+             univdecl_univ_constraints: gv_univ_constraints(cs.0),
+             univdecl_extensible_constraints: cs.1 } }
+    ] ]
+  ;
+  variance:
+    [ [ "+" -> { @kernel.Variance::VCovariant }
+      | "=" -> { @kernel.Variance::VInvariant }
+      | "*" -> { @kernel.Variance::VIrrelevant }
+    ] ]
+  ;
+  variance_identref:
+    [ [ id = identref -> { (id, None) }
+      | test_variance_ident; v = variance; id = identref -> { (id, Some(v)) }
+        (* We need this test to help the parser avoid the conflict
+           between "+" before ident (covariance) and trailing "+" (extra univs allowed) *)
+    ] ]
+  ;
+  cumul_univ_decl:
+    [ [ "@{" ; test_semicolon_cumul_univ_decl;
+        l0 = LIST0 identref; qext = OPT "+"; ";";
+        l = LIST0 variance_identref; ext = OPT "+";
+         cs = univ_decl_constraints
+         ->
+         { @interp.GenUniverseDecl::{
+             univdecl_qualities: l0,
+             univdecl_extensible_qualities: qext is Some(_),
+             univdecl_elim_constraints: gv_elim_constraints(cs.0),
+             univdecl_instance: l,
+             univdecl_extensible_instance: ext is Some(_),
+             univdecl_univ_constraints: gv_univ_constraints(cs.0),
+             univdecl_extensible_constraints: cs.1 } }
+
+       | "@{" ; l = LIST0 variance_identref; ext = OPT "+";
+         cs = univ_decl_constraints
+         ->
+         { @interp.GenUniverseDecl::{
+             univdecl_qualities: @list.List([]),
+             univdecl_extensible_qualities: false,
+             univdecl_elim_constraints: gv_elim_constraints(cs.0),
+             univdecl_instance: l,
+             univdecl_extensible_instance: ext is Some(_),
+             univdecl_univ_constraints: gv_univ_constraints(cs.0),
+             univdecl_extensible_constraints: cs.1 } }
+    ] ]
+  ;
+  ident_decl:
+    [ [ i = identref; l = OPT univ_decl -> { (i, l) }
+  ] ]
+  ;
+  cumul_ident_decl:
+    [ [ i = identref; l = OPT cumul_univ_decl -> { (i, l) }
+  ] ]
+  ;
+  inductive_token:
+    [ [ IDENT "Inductive" -> { Inductive_kw }
+      | IDENT "CoInductive" -> { CoInductive } ] ]
+  ;
+  finite_token:
+    [ [ IDENT "Variant" -> { Variant }
+      | IDENT "Record" -> { Record }
+      | IDENT "Structure" -> { Structure }
+      | IDENT "Class" -> { Class(true) } ] ]
+  ;
+  (* Simple definitions *)
+  def_body:
+    [ [ bl = binders; ":="; red = reduce; c = lconstr ->
+        { match c.v {
+            CCast(c, Some(DEFAULTcast), t) => DefineBody(bl, red, c, Some(t))
+            _ => DefineBody(bl, red, c, None)
+          } }
+    | bl = binders; ":"; t = lconstr; ":="; red = reduce; c = lconstr ->
+        { DefineBody(bl, red, c, Some(t)) }
+    | bl = binders; ":"; t = lconstr ->
+        { ProveBody(bl, t) } ] ]
+  ;
+  reduce:
+    [ [ IDENT "Eval"; r = red_expr; "in" -> { Some(r) }
+      | -> { None } ] ]
+  ;
+  notation_declaration:
+    [ [ ntn = lstring; ":="; c = constr;
+        modl = syntax_modifiers;
+        scopt = OPT [ ":"; sc = IDENT -> { sc } ] ->
+      { { ntn_decl_string: ntn, ntn_decl_interp: c,
+          ntn_decl_scope: scopt,
+          ntn_decl_modifiers: modl,
+          ntn_decl_loc: Some(loc),
+      } } ] ]
+  ;
+  decl_sep:
+    [ [ IDENT "and" -> { () } ] ]
+  ;
+  decl_notations:
+    [ [ "where"; l = LIST1 notation_declaration SEP decl_sep -> { l }
+    | -> { @list.List([]) } ] ]
+  ;
+  (* Inductives and records *)
+  opt_constructors_or_fields:
+    [ [ ":="; lc = constructors_or_record -> { lc }
+      | ":=" -> { Constructors(@list.List([])) }
+      | -> { RecordDecl(None, @list.List([]), None) } ] ]
+  ;
+  inductive_or_record_definition:
+    [ [ oc = opt_coercion; id = cumul_ident_decl; indpar = binders;
+        extrapar = OPT [ "|"; p = binders -> { p } ];
+        c = OPT [ ":"; c = lconstr -> { c } ];
+        lc=opt_constructors_or_fields; ntn = decl_notations ->
+           { (((oc, id), (indpar, extrapar), c, lc), ntn) } ] ]
+  ;
+  constructors_or_record:
+    [ [ "|"; l = LIST1 constructor SEP "|" -> { Constructors(l) }
+      | attr = quoted_attributes ; id = identref ; c = constructor_type;
+        "|"; l = LIST1 constructor SEP "|" ->
+          { Constructors(l.prepend(gv_mk_ctor_type(attr, id, c))) }
+      | attr = quoted_attributes ; id = identref ; c = constructor_type ->
+          { Constructors(@list.List([gv_mk_ctor_type(attr, id, c)])) }
+      | attr = quoted_attributes ;
+        cstr = identref; "{"; fs = record_fields; "}"; cc = constructor_type;
+        id = default_inhabitant_ident -> {
+          let cc : GvConstructorType = cc
+          match cc.v {
+            (Empty, None) => ()
+            _ =>
+              @lib.user_err(
+                loc~,
+                @lib.str("Inductive body starting with \":= name {\" is interpreted as a record,") +
+                @lib.spc() +
+                @lib.str("use \":= | name {\" for a constructor whose first argument is implicit."),
+              )
+          }
+          Attributes::unsupported_attributes(attr)
+          RecordDecl(Some(cstr), fs, id)
+        }
+      | "{";fs = record_fields; "}"; id = default_inhabitant_ident -> { RecordDecl(None, fs, id) } ] ]
+  ;
+  default_inhabitant_ident:
+    [ [ "as"; id = identref -> { Some(id) }
+      | -> { None } ] ]
+  ;
+(*
+  csort:
+    [ [ s = sort -> CSort (loc,s) ] ]
+  ;
+*)
+  opt_coercion:
+    [ [ ">" -> { AddCoercion }
+      |  -> { NoCoercion } ] ]
+  ;
+  (* (co)-fixpoints *)
+  fix_definition:
+    [ [ id_decl = ident_decl;
+        bl = binders_fixannot;
+        rtype = type_cstr;
+        body_def = OPT [":="; def = lconstr -> { def } ]; notations = decl_notations ->
+          { let (binders, rec_order) = bl
+            (rec_order, { fname: id_decl.0, univs: id_decl.1, binders, rtype, body_def, notations })
+          } ] ]
+  ;
+  cofix_definition:
+    [ [ id_decl = ident_decl; binders = binders; rtype = type_cstr;
+        body_def = OPT [":="; def = lconstr -> { def }]; notations = decl_notations ->
+        { RecursiveExprGen::{ fname: id_decl.0, univs: id_decl.1, binders, rtype, body_def, notations }
+        } ]]
+  ;
+  (* Rewrite Rules *)
+  rw_pattern:
+    [ [ p = lconstr -> { p } ] ];
+  rewrite_rule:
+    [ [ u = OPT [ u = univ_decl; "|-" -> { u }];
+        lhs = rw_pattern; "=>" ; rhs = lconstr ->
+        { (u, lhs, rhs)
+        } ] ]
+  ;
+  (* Inductive schemes *)
+  scheme:
+    [ [ kind = scheme_kind -> { (None, kind) }
+      | id = identref; ":="; kind = scheme_kind -> { (Some(id), kind) } ] ]
+  ;
+  scheme_kind:
+    [ [sch_type = scheme_type; "for"; sch_qualid = smart_global; IDENT "Sort"; sch_sort = sort_quality_or_set
+      -> { Scheme::{ sch_type, sch_qualid, sch_sort } }
+    ] ]
+  ;
+  scheme_type:
+    [ [ IDENT "Induction" -> { SchemeInduction }
+      | IDENT "Minimality" -> { SchemeMinimality }
+      | IDENT "Elimination" -> { SchemeElimination }
+      | IDENT "Case" -> { SchemeCase }
+    ] ]
+  ;
+  (* Various Binders *)
+(*
+  (* ... without coercions *)
+  binder_nodef:
+    [ [ b = binder_let ->
+      (match b with
+          CLocalAssum(l,ty) -> (l,ty)
+        | CLocalDef _ ->
+            user_err ~loc
+              (Pp.str"defined binder not allowed here.")) ] ]
+  ;
+*)
+  (* ... with coercions *)
+  record_field:
+  [ [ rfu_attrs = quoted_attributes ;
+      bd = record_binder; rfu_priority = OPT [ "|"; n = natural -> { n } ];
+      rfu_notation = decl_notations -> {
+      let ((rfu_coercion, rfu_instance), rf_decl) = bd
+      (rf_decl,
+      { rfu_attrs, rfu_coercion, rfu_instance, rfu_priority,
+        rfu_notation }) } ] ]
+  ;
+  record_fields:
+    [ RIGHTA [ f = record_field; ";"; fs = record_fields -> { fs.prepend(f) }
+      | f = record_field -> { @list.List([f]) }
+      | -> { @list.List([]) }
+    ] ]
+  ;
+  field_body:
+    [ [ l = binders; oc = of_type_inst;
+         t = lconstr -> { (id : Lname) => (oc, AssumExpr(id, l, t)) }
+      | l = binders; oc = of_type_inst;
+         t = lconstr; ":="; b = lconstr -> { (id : Lname) =>
+           (oc, DefExpr(id, l, b, Some(t))) }
+      | l = binders; ":="; b = lconstr -> { (id : Lname) => {
+         // Why are we dropping cast info here?
+         match b.v {
+           CCast(b2, _, t) =>
+             ((NoCoercion, NoInstance), DefExpr(id, l, b2, Some(t)))
+           _ =>
+             ((NoCoercion, NoInstance), DefExpr(id, l, b, None))
+         } } } ] ]
+  ;
+  record_binder:
+    [ [ id = name -> { ((NoCoercion, NoInstance), AssumExpr(id, @list.List([]), @lib.CAst::make(@interp.ConstrExprR::CHole(None), loc~))) }
+      | id = name; f = field_body -> { f(id) } ] ]
+  ;
+  assum_list:
+    [ [ bl = LIST1 assum_coe -> { bl } | b = assumpt -> { @list.List([b]) } ] ]
+  ;
+  assum_coe:
+    [ [ "("; a = assumpt; ")" -> { a } ] ]
+  ;
+  assumpt:
+    [ [ idl = LIST1 ident_decl; oc = of_type; c = lconstr ->
+        { (oc, (idl, c)) } ] ]
+  ;
+
+  constructor_binders:
+    [ [ l1 = binders; l2 = OPT [ "of"; l = LIST1 term LEVEL "99" SEP "&" -> { l } ] ->
+        { let anon = (c : @interp.ConstrExpr) => {
+            let n = @lib.CAst::make(@kernel.Name::Anonymous, loc?=c.loc)
+            @interp.LocalBinderExpr::CLocalAssum(@list.List([n]), None, Default(Explicit), c)
+          }
+          l1.concat(l2.unwrap_or(@list.List([])).map(anon)) } ] ]
+  ;
+
+  constructor_type:
+    [[ l = constructor_binders;
+       t = OPT [ coe = of_type_inst; c = lconstr -> { (coe, c) } ]
+         -> { @lib.CAst::make((l, t), loc~) }
+     ]]
+;
+
+  constructor:
+    [ [ attr = quoted_attributes ;
+        id = identref; c=constructor_type -> { gv_mk_ctor_type(attr, id, c) } ] ]
+  ;
+  of_type:
+    [ [   ":>" -> { AddCoercion }
+        | ":"; ">" -> { AddCoercion }
+        | ":" -> { NoCoercion } ] ]
+  ;
+  of_type_inst:
+    [ [   ":>" -> { (AddCoercion, NoInstance) }
+        | ":"; ">" -> { (AddCoercion, NoInstance) }
+        | "::" -> { (NoCoercion, BackInstance) }
+        | "::>" -> { (AddCoercion, BackInstance) }
+        | ":" -> { (NoCoercion, NoInstance) } ] ]
+  ;
+END
+
+{
+
+///|
+/// [G_vernac.test_only_starredidentrefs]
+pub let test_only_starredidentrefs : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "test_only_starredidentrefs",
+  @parsing.Lookahead::lk_list(
+    @parsing.Lookahead::lk_ident().alt(
+      @parsing.Lookahead::lk_kws(@list.List(["Type", "*"])),
+    ),
+  ).seq(@parsing.Lookahead::lk_kws(@list.List([".", ")"]))),
+)
+
+///|
+/// [starredidentreflist_to_expr]
+fn gv_starredidentreflist_to_expr(
+  l : @list.List[SectionSubsetExpr],
+) -> SectionSubsetExpr {
+  match l {
+    Empty => SsEmpty
+    More(x, tail=xs) => xs.rev().fold(init=x, (acc, i) => SsUnion(i, acc))
+  }
+}
+
+///|
+let gv_warn_deprecated_include_type : @lib.WarnMsg[Unit] = @lib.CWarnings::create(
+  name="deprecated-include-type",
+  category=@lib.Deprecation::get_generic_cat("8.3"),
+  _ => @lib.strbrk("Include Type is deprecated; use Include instead"),
+)
+}
+
+(* Modules and Sections *)
+GRAMMAR EXTEND Gram
+  GLOBAL: gallina_ext module_expr module_type section_subset_expr;
+
+  gallina_ext:
+    [ [ (* Interactive module declaration *)
+        IDENT "Module"; export_ = export_token; id = identref;
+        bl = LIST0 module_binder; sign = of_module_type;
+        body = is_module_expr ->
+          { VernacSynterp(VernacDefineModule(export_, id, bl, sign, body)) }
+      | IDENT "Module"; "Type"; id = identref;
+        bl = LIST0 module_binder; sign = check_module_types;
+        body = is_module_type ->
+          { VernacSynterp(VernacDeclareModuleType(id, bl, sign, body)) }
+      | IDENT "Declare"; IDENT "Module"; export_ = export_token; id = identref;
+        bl = LIST0 module_binder; ":"; mty = module_type_inl ->
+          { VernacSynterp(VernacDeclareModule(export_, id, bl, mty)) }
+      (* Section beginning *)
+      | IDENT "Section"; id = identref -> { VernacSynterp(VernacBeginSection(id)) }
+
+      (* This end a Section a Module or a Module Type *)
+      | IDENT "End"; id = identref -> { VernacSynterp(VernacEndSegment(id)) }
+
+      (* Naming a set of section hyps *)
+      | IDENT "Collection"; id = identref; ":="; expr = section_subset_expr ->
+          { VernacSynPure(VernacNameSectionHypSet(id, expr)) }
+
+      (* Requiring an external file *)
+      | IDENT "From" ; ns = global ;
+        IDENT "Extra"; IDENT "Dependency"; f = ne_string ;
+        id = OPT [ "as"; id = IDENT -> { id } ] ->
+          { VernacSynterp(VernacExtraDependency(ns, f, id.map(gv_id_of_string))) }
+
+      (* Requiring an already compiled module *)
+      | IDENT "Require"; export_ = export_token; qidl = LIST1 filtered_import ->
+          { VernacSynterp(VernacRequire(None, export_, qidl)) }
+      | IDENT "From" ; ns = global ; IDENT "Require"; export_ = export_token
+        ; qidl = LIST1 filtered_import ->
+        { VernacSynterp(VernacRequire(Some(ns), export_, qidl)) }
+      | IDENT "Import"; cats = OPT import_categories; qidl = LIST1 filtered_import ->
+        { VernacSynterp(VernacImport((Import, cats), qidl)) }
+      | IDENT "Export"; cats = OPT import_categories; qidl = LIST1 filtered_import ->
+        { VernacSynterp(VernacImport((Export, cats), qidl)) }
+      | IDENT "Include"; e = module_type_inl; l = LIST0 ext_module_type ->
+          { VernacSynterp(VernacInclude(l.prepend(e))) }
+      | IDENT "Include"; "Type"; e = module_type_inl; l = LIST0 ext_module_type ->
+         { gv_warn_deprecated_include_type.warn((), loc~)
+        VernacSynterp(VernacInclude(l.prepend(e))) } ] ]
+  ;
+  import_categories:
+  [ [ negative = OPT "-"; "("; cats = LIST1 qualid SEP ","; ")" ->
+      { let cats = cats.map(cat => @lib.CAst::make(@library.string_of_qualid(cat), loc?=cat.loc))
+        ImportCategories::{ negative: negative is Some(_), import_cats: cats } }
+  ] ]
+  ;
+  filtered_import:
+    [ [ m = global -> { (m, ImportAll) }
+      | m = global; "("; ns = LIST1 one_import_filter_name SEP ","; ")" -> { (m, ImportNames(ns)) } ] ]
+  ;
+  one_import_filter_name:
+    [ [ n = global; etc = OPT [ "("; ".."; ")" -> { () } ] -> { (n, etc is Some(_)) } ] ]
+  ;
+  export_token:
+    [ [ IDENT "Import"; cats = OPT import_categories -> { Some((@library.ExportFlag::Import, cats)) }
+      | IDENT "Export"; cats = OPT import_categories -> { Some((@library.ExportFlag::Export, cats)) }
+      |  -> { None } ] ]
+  ;
+  ext_module_type:
+    [ [ "<+"; mty = module_type_inl -> { mty } ] ]
+  ;
+  ext_module_expr:
+    [ [ "<+"; mexpr = module_expr_inl -> { mexpr } ] ]
+  ;
+  check_module_type:
+    [ [ "<:"; mty = module_type_inl -> { mty } ] ]
+  ;
+  check_module_types:
+    [ [ mtys = LIST0 check_module_type -> { mtys } ] ]
+  ;
+  of_module_type:
+    [ [ ":"; mty = module_type_inl -> { Enforce(mty) }
+      | mtys = check_module_types -> { Check(mtys) } ] ]
+  ;
+  is_module_type:
+    [ [ ":="; mty = module_type_inl ; l = LIST0 ext_module_type -> { l.prepend(mty) }
+      | -> { @list.List([]) } ] ]
+  ;
+  is_module_expr:
+    [ [ ":="; mexpr = module_expr_inl; l = LIST0 ext_module_expr -> { l.prepend(mexpr) }
+      | -> { @list.List([]) } ] ]
+  ;
+  functor_app_annot:
+    [ [ "["; IDENT "inline"; "at"; IDENT "level"; i = natural; "]" ->
+        { InlineAt(i) }
+      | "["; IDENT "no"; IDENT "inline"; "]" -> { NoInline }
+      | -> { DefaultInline }
+      ] ]
+  ;
+  module_expr_inl:
+    [ [ "!"; me = module_expr -> { (me, NoInline) }
+      | me = module_expr; a = functor_app_annot -> { (me, a) } ] ]
+  ;
+  module_type_inl:
+    [ [ "!"; me = module_type -> { (me, NoInline) }
+      | me = module_type; a = functor_app_annot -> { (me, a) } ] ]
+  ;
+  (* Module binder  *)
+  module_binder:
+    [ [ "("; export_ = export_token; idl = LIST1 identref; ":";
+         mty = module_type_inl; ")" -> { (export_, idl, mty) } ] ]
+  ;
+  (* Module expressions *)
+  module_expr:
+    [ [ me = module_expr_atom -> { @lib.CAst::make(CMident(me), loc~) }
+      | me1 = module_expr; me2 = module_expr_atom -> { @lib.CAst::make(CMapply(me1, me2), loc~) }
+      ] ]
+  ;
+  module_expr_atom:
+    [ [ qid = qualid -> { qid } | "("; me = module_expr_atom; ")" -> { me } ] ]
+  ;
+  with_declaration:
+    [ [ "Definition"; fqid = fullyqualid; udecl = OPT univ_decl; ":="; c = Constr.lconstr ->
+          { @interp.WithDeclarationAst::CWith_Definition(fqid, udecl, c) }
+      | IDENT "Module"; fqid = fullyqualid; ":="; qid = qualid ->
+          { @interp.WithDeclarationAst::CWith_Module(fqid, qid) }
+      ] ]
+  ;
+  module_type:
+    [ [ qid = qualid -> { @lib.CAst::make(CMident(qid), loc~) }
+      | "("; mt = module_type; ")" -> { mt }
+      | mty = module_type; me = module_expr_atom ->
+          { @lib.CAst::make(CMapply(mty, me), loc~) }
+      | mty = module_type; "with"; decl = with_declaration ->
+          { @lib.CAst::make(CMwith(mty, decl), loc~) }
+      ] ]
+  ;
+  (* Proof using *)
+  section_subset_expr:
+    [ [ test_only_starredidentrefs; l = LIST0 starredidentref ->
+          { gv_starredidentreflist_to_expr(l) }
+      | e = ssexpr -> { e } ]]
+  ;
+  starredidentref:
+    [ [ i = identref -> { SsSingl(i) }
+      | i = identref; "*" -> { SsFwdClose(SsSingl(i)) }
+      | "Type" -> { SsType }
+      | "Type"; "*" -> { SsFwdClose(SsType) } ]]
+  ;
+  ssexpr:
+    [ "2"
+      [ "-"; e = ssexpr -> { SsCompl(e) } ]
+    | "1"
+      [ e1 = ssexpr; "-"; e2 = ssexpr-> { SsSubstr(e1, e2) }
+      | e1 = ssexpr; "+"; e2 = ssexpr-> { SsUnion(e1, e2) } ]
+    | "0"
+      [ i = starredidentref -> { i }
+      | "()" -> { SsEmpty }
+      | "("; test_only_starredidentrefs; l = LIST0 starredidentref; ")"->
+          { gv_starredidentreflist_to_expr(l) }
+      | "("; test_only_starredidentrefs; l = LIST0 starredidentref; ")"; "*" ->
+          { SsFwdClose(gv_starredidentreflist_to_expr(l)) }
+      | "("; e = ssexpr; ")"-> { e }
+      | "("; e = ssexpr; ")"; "*" -> { SsFwdClose(e) } ] ]
+  ;
+END
+
+(* Extensions: implicits, coercions, etc. *)
+GRAMMAR EXTEND Gram
+  GLOBAL: gallina_ext hint_info;
+
+  gallina_ext: TOP
+    [ [ (* Transparent and Opaque *)
+        IDENT "Transparent"; o = OPT [ "!" -> {()} ]; l = LIST1 smart_global ->
+          { VernacSynPure(VernacSetOpacity((@kernel.oracle_default, l), o is Some(_))) }
+      | IDENT "Opaque"; o = OPT [ "!" -> {()} ]; l = LIST1 smart_global ->
+          { VernacSynPure(VernacSetOpacity((@kernel.OracleLevel::Opaque, l), o is Some(_))) }
+      | IDENT "Strategy"; l =
+          LIST1 [ v=strategy_level; "["; q=LIST1 smart_global; "]" -> { (v, q) } ] ->
+            { VernacSynPure(VernacSetStrategy(l)) }
+      (* Canonical structure *)
+      | IDENT "Canonical"; OPT [ IDENT "Structure" -> {()} ]; qid = global; ud = OPT [ u = OPT univ_decl; d = def_body -> { (u, d) } ] ->
+          { match ud {
+              None =>
+                VernacSynPure(VernacCanonical(@lib.CAst::make(AN(qid), loc?=qid.loc)))
+              Some((u, d)) => {
+                let s = @interp.coerce_reference_to_id(qid)
+                VernacSynPure(VernacDefinition((NoDischarge, CanonicalStructure), (@lib.CAst::make(Name(s), loc?=qid.loc), u), d))
+              }
+            } }
+      | IDENT "Canonical"; OPT [ IDENT "Structure" -> {()} ]; ntn = by_notation ->
+          { VernacSynPure(VernacCanonical(@lib.CAst::make(ByNotation(ntn), loc~))) }
+
+      (* Coercions *)
+      | IDENT "Coercion"; qid = global; ud = OPT [ u = OPT univ_decl; d = def_body -> { (u, d) } ] ->
+          { match ud {
+              Some((u, d)) => {
+                let s = @interp.coerce_reference_to_id(qid)
+                VernacSynPure(VernacDefinition((NoDischarge, Coercion), (@lib.CAst::make(Name(s), loc?=qid.loc), u), d))
+              }
+              None => VernacSynPure(VernacCoercion(@lib.CAst::make(AN(qid), loc~), None))
+            } }
+      | IDENT "Identity"; IDENT "Coercion"; f = identref; ":";
+         s = coercion_class; ">->"; t = coercion_class ->
+           { VernacSynPure(VernacIdentityCoercion(f, s, t)) }
+      | IDENT "Coercion"; qid = global; ":"; s = coercion_class; ">->";
+         t = coercion_class ->
+          { VernacSynPure(VernacCoercion(@lib.CAst::make(AN(qid), loc~), Some((s, t)))) }
+      | IDENT "Coercion"; ntn = by_notation; ":"; s = coercion_class; ">->";
+         t = coercion_class ->
+          { VernacSynPure(VernacCoercion(@lib.CAst::make(ByNotation(ntn), loc~), Some((s, t)))) }
+
+      | IDENT "Context"; c = LIST1 binder ->
+          { VernacSynPure(VernacContext(c.flatten())) }
+
+      | IDENT "Instance"; namesup = instance_name; ":";
+         t = term LEVEL "200";
+         info = hint_info ;
+         props = [ ":="; "{"; r = record_declaration; "}" -> { Some((true, @lib.CAst::make(@interp.ConstrExprR::CRecord(None, r), loc~))) } |
+             ":="; c = lconstr -> { Some((false, c)) } | -> { None } ] ->
+           { let (name_decl, bl) = namesup
+             VernacSynPure(VernacInstance(name_decl, bl, t, props, info)) }
+
+      | IDENT "Existing"; IDENT "Instance"; id = global;
+          info = hint_info ->
+          { VernacSynPure(VernacExistingInstance(@list.List([(id, info)]))) }
+
+      | IDENT "Existing"; IDENT "Instances"; ids = LIST1 global;
+        pri = OPT [ "|"; i = natural -> { i } ] ->
+         { let info : HintInfoExpr = { hint_priority: pri, hint_pattern: None }
+           let insts = ids.map(i => (i, info))
+           VernacSynPure(VernacExistingInstance(insts)) }
+
+      | IDENT "Existing"; IDENT "Class"; is_ = global -> { VernacSynPure(VernacExistingClass(is_)) }
+
+      (* Arguments *)
+      | IDENT "Arguments"; qid = smart_global;
+        args = LIST0 arg_specs;
+        more_implicits = OPT
+          [ ","; impl_ = LIST1
+            [ impl_ = LIST0 implicits_alt -> { impl_.flatten() } ]
+            SEP "," -> { impl_ }
+          ];
+        mods = OPT [ ":"; l = LIST1 args_modifier SEP "," -> { l } ] ->
+         { let mods = match mods { None => @list.List([]); Some(l) => l.flatten() }
+           let more_implicits = more_implicits.unwrap_or(@list.List([]))
+           VernacSynPure(VernacArguments(qid, args.flatten(), more_implicits, mods)) }
+
+      | IDENT "Implicit"; "Type"; bl = reserv_list ->
+           { VernacSynPure(VernacReserve(bl)) }
+
+      | IDENT "Implicit"; IDENT "Types"; bl = reserv_list ->
+          { gv_test_plural_form_types(loc, "Implicit Types", bl)
+            VernacSynPure(VernacReserve(bl)) }
+
+      | IDENT "Generalizable";
+           gen = [IDENT "All"; IDENT "Variables" -> { Some(@list.List([])) }
+             | IDENT "No"; IDENT "Variables" -> { None }
+             | ["Variable" -> { () } | IDENT "Variables" -> { () } ];
+                  idl = LIST1 identref -> { Some(idl) } ] ->
+             { VernacSynPure(VernacGeneralizable(gen)) } ] ]
+  ;
+  args_modifier:
+    [ [ IDENT "simpl"; IDENT "nomatch" -> { @list.List([SimplDontExposeCase]) }
+      | IDENT "simpl"; IDENT "never" -> { @list.List([SimplNeverUnfold]) }
+      | IDENT "clear"; IDENT "simpl" -> { @list.List([ClearReduction]) }
+      | IDENT "default"; IDENT "implicits" -> { @list.List([DefaultImplicits]) }
+      | IDENT "clear"; IDENT "implicits" -> { @list.List([ClearImplicits]) }
+      | IDENT "clear"; IDENT "scopes" -> { @list.List([ClearScopes]) }
+      | IDENT "clear"; IDENT "bidirectionality"; IDENT "hint" -> { @list.List([ClearBidiHint]) }
+      | IDENT "rename" -> { @list.List([Rename]) }
+      | IDENT "assert" -> { @list.List([Assert]) }
+      | IDENT "extra"; IDENT "scopes" -> { @list.List([ExtraScopes]) }
+      | IDENT "clear"; IDENT "scopes"; IDENT "and"; IDENT "implicits" ->
+          { @list.List([ClearImplicits, ClearScopes]) }
+      | IDENT "clear"; IDENT "implicits"; IDENT "and"; IDENT "scopes" ->
+          { @list.List([ClearImplicits, ClearScopes]) }
+      ] ]
+  ;
+  argument_spec: [
+       [ b = OPT "!"; id = name ; s = LIST0 scope_delimiter ->
+       { (id.v, b is Some(_), s.map(x => @lib.CAst::make(x, loc~))) }
+    ]
+  ];
+  (* List of arguments implicit status, scope, modifiers *)
+  arg_specs: [
+    [ item = argument_spec ->
+      { let (name, recarg_like, notation_scope) = item
+        @list.List([RealArg({ name, recarg_like,
+             notation_scope,
+             implicit_status: Explicit })]) }
+    | "/" -> { @list.List([VolatileArg]) }
+    | "&" -> { @list.List([BidiArg]) }
+    | "("; items = LIST1 argument_spec; ")"; scl = LIST0 scope_delimiter ->
+       { let scl = scl.map(x => @lib.CAst::make(x, loc~))
+         items.map(item => {
+           let (name, recarg_like, notation_scope) = item
+           RealArg({ name, recarg_like,
+                 notation_scope: notation_scope.concat(scl),
+                 implicit_status: Explicit }) }) }
+    | "["; items = LIST1 argument_spec; "]"; scl = LIST0 scope_delimiter ->
+       { let scl = scl.map(x => @lib.CAst::make(x, loc~))
+         items.map(item => {
+           let (name, recarg_like, notation_scope) = item
+           RealArg({ name, recarg_like,
+                 notation_scope: notation_scope.concat(scl),
+                 implicit_status: NonMaxImplicit }) }) }
+    | "{"; items = LIST1 argument_spec; "}"; scl = LIST0 scope_delimiter ->
+       { let scl = scl.map(x => @lib.CAst::make(x, loc~))
+         items.map(item => {
+           let (name, recarg_like, notation_scope) = item
+           RealArg({ name, recarg_like,
+                 notation_scope: notation_scope.concat(scl),
+                 implicit_status: MaxImplicit }) }) }
+    ]
+  ];
+  (* Same as [arg_specs], but with only implicit status and names *)
+  implicits_alt: [
+    [ name = name -> { @list.List([(name.v, @pretyping.BindingKind::Explicit)]) }
+    | "["; items = LIST1 name; "]" ->
+       { items.map(name => (name.v, @pretyping.BindingKind::NonMaxImplicit)) }
+    | "{"; items = LIST1 name; "}" ->
+       { items.map(name => (name.v, @pretyping.BindingKind::MaxImplicit)) }
+    ]
+  ];
+  instance_name:
+    [ [ name = ident_decl; bl = binders ->
+          { ((name.0.map(id => @kernel.Name::Name(id)), name.1), bl) }
+      | -> { ((@lib.CAst::make(@kernel.Name::Anonymous, loc~), None), @list.List([])) } ] ]
+  ;
+  hint_info:
+    [ [ "|"; i = OPT natural; pat = OPT constr_pattern ->
+         { { hint_priority: i, hint_pattern: pat } }
+      | -> { { hint_priority: None, hint_pattern: None } } ] ]
+  ;
+  reserv_list:
+    [ [ bl = LIST1 reserv_tuple -> { bl } | b = simple_reserv -> { @list.List([b]) } ] ]
+  ;
+  reserv_tuple:
+    [ [ "("; a = simple_reserv; ")" -> { a } ] ]
+  ;
+  simple_reserv:
+    [ [ idl = LIST1 identref; ":"; c = lconstr -> { (idl, c) } ] ]
+  ;
+
+END
+
+{
+
+///|
+/// Hack to parse "[ id" without dropping [
+let test_bracket_ident : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "test_bracket_ident",
+  @parsing.Lookahead::lk_kw("[").seq(@parsing.Lookahead::lk_ident()),
+)
+}
+
+GRAMMAR EXTEND Gram
+  GLOBAL: toplevel_selector goal_selector;
+  range_selector:
+    [ [ n = natural ; "-" ; m = natural -> { @engine.GoalRangeSelector::RangeSelector((n, m)) }
+      | n = natural -> { @engine.GoalRangeSelector::NthSelector(n) }
+      | test_bracket_ident; "["; id = qualid; "]" -> { @engine.GoalRangeSelector::IdSelector(id) } ] ]
+  ;
+  goal_selector:
+  [ [ l = LIST1 range_selector SEP "," -> { SelectList(l) } ] ]
+  ;
+  toplevel_selector:
+    [ [ sel = goal_selector; ":" -> { sel }
+    |   "!"; ":" -> { SelectAlreadyFocused }
+    |   IDENT "all"; ":" -> { SelectAll } ] ]
+  ;
+END
+
+GRAMMAR EXTEND Gram
+  GLOBAL: command query_command coercion_class gallina_ext search_query search_queries;
+
+  gallina_ext: TOP
+    [ [ IDENT "Export"; "Set"; table = setting_name; v = option_setting ->
+        { VernacSynterp(VernacSetOption(true, table, v)) }
+      | IDENT "Export"; IDENT "Unset"; table = setting_name ->
+          { VernacSynterp(VernacSetOption(true, table, OptionUnset)) }
+    ] ];
+
+  command:
+    [ [ IDENT "Comments"; l = LIST0 comment -> { VernacSynPure(VernacComments(l)) }
+
+      | IDENT "Attributes"; attr = attribute_list ->
+        { VernacSynPure(VernacAttributes(attr)) }
+
+      (* Hack! Should be in grammar_ext, but camlp5 factorizes badly *)
+      | IDENT "Declare"; IDENT "Instance"; id = ident_decl; bl = binders; ":";
+         t = term LEVEL "200";
+         info = hint_info ->
+           { VernacSynPure(VernacDeclareInstance(id, bl, t, info)) }
+
+      (* Should be in syntax, but camlp5 would not factorize *)
+      | IDENT "Declare"; IDENT "Scope"; sc = IDENT ->
+          { VernacSynPure(VernacDeclareScope(sc)) }
+
+      (* System directory *)
+      | IDENT "Pwd" -> { VernacSynterp(VernacChdir(None)) }
+      | IDENT "Cd" -> { gv_warn_chdir_pwd.warn(()); VernacSynterp(VernacChdir(None)) }
+      | IDENT "Cd"; dir = ne_string -> { VernacSynterp(VernacChdir(Some(dir))) }
+
+      | IDENT "Load"; verbosely = [ IDENT "Verbose" -> { true } | -> { false } ];
+        s = [ s = ne_string -> { s } | s = IDENT -> { s } ] ->
+          { VernacSynterp(VernacLoad(verbosely, s)) }
+      | IDENT "Declare"; IDENT "ML"; IDENT "Module"; l = LIST1 ne_string ->
+          { VernacSynterp(VernacDeclareMLModule(l)) }
+
+      | IDENT "Locate"; l = locatable -> { VernacSynPure(VernacLocate(l)) }
+
+      (* Type-Checking *)
+      | "Type"; c = lconstr -> { VernacSynPure(VernacGlobalCheck(c)) }
+
+      (* Printing (careful factorization of entries) *)
+      | IDENT "Print"; p = printable -> { VernacSynPure(VernacPrint(p)) }
+      | IDENT "Print"; items = LIST1 [ qid = smart_global; l = OPT univ_name_list -> { (qid, l) } ] SEP "," ->
+          { VernacSynPure(VernacPrint(PrintName(items))) }
+      | IDENT "Print"; IDENT "Module"; "Type"; qid = global ->
+          { VernacSynPure(VernacPrint(PrintModuleType(qid))) }
+      | IDENT "Print"; IDENT "Module"; qid = global ->
+          { VernacSynPure(VernacPrint(PrintModule(qid))) }
+      | IDENT "Print"; IDENT "Namespace" ; ns = dirpath ->
+          { VernacSynPure(VernacPrint(PrintNamespace(ns))) }
+      | IDENT "Inspect"; n = natural -> { VernacSynPure(VernacPrint(PrintInspect(n))) }
+
+      (* For acting on parameter tables *)
+      | "Set"; table = setting_name; v = option_setting ->
+          { VernacSynterp(VernacSetOption(false, table, v)) }
+      | IDENT "Unset"; table = setting_name ->
+          { VernacSynterp(VernacSetOption(false, table, OptionUnset)) }
+
+      | IDENT "Print"; IDENT "Table"; table = setting_name ->
+          { VernacSynPure(VernacPrintOption(table)) }
+
+      | IDENT "Add"; table = IDENT; field = IDENT; v = LIST1 table_value
+        -> { VernacSynPure(VernacAddOption([table, field], v)) }
+      (* A global value below will be hidden by a field above! *)
+      (* In fact, we give priority to secondary tables *)
+      (* No syntax for tertiary tables due to conflict *)
+      (* (but they are unused anyway) *)
+      | IDENT "Add"; table = IDENT; v = LIST1 table_value ->
+          { VernacSynPure(VernacAddOption([table], v)) }
+
+      | IDENT "Test"; table = setting_name; "for"; v = LIST1 table_value
+        -> { VernacSynPure(VernacMemOption(table, v)) }
+      | IDENT "Test"; table = setting_name ->
+          { VernacSynPure(VernacPrintOption(table)) }
+
+      | IDENT "Remove"; table = IDENT; field = IDENT; v= LIST1 table_value
+        -> { VernacSynPure(VernacRemoveOption([table, field], v)) }
+      | IDENT "Remove"; table = IDENT; v = LIST1 table_value ->
+          { VernacSynPure(VernacRemoveOption([table], v)) } ]]
+  ;
+  query_command:
+    [ [ IDENT "Eval"; r = red_expr; "in"; c = lconstr; "." ->
+          { g => VernacCheckMayEval(Some(r), g, c) }
+      | IDENT "Compute"; c = lconstr; "." ->
+          { g => VernacCheckMayEval(Some(CbvVm(None)), g, c) }
+      | IDENT "Check"; c = lconstr; "." ->
+         { g => VernacCheckMayEval(None, g, c) }
+      (* Searching the environment *)
+      | IDENT "About";
+        items = LIST1 [ qid = smart_global; l = OPT univ_name_list -> { (qid, l) } ] SEP ","; "." ->
+         { g => VernacPrint(PrintAbout(items, g)) }
+      | IDENT "SearchPattern"; c = constr_pattern; l = in_or_out_modules; "." ->
+          { g => VernacSearch(SearchPattern(c), g, l) }
+      | IDENT "SearchRewrite"; c = constr_pattern; l = in_or_out_modules; "." ->
+          { g => VernacSearch(SearchRewrite(c), g, l) }
+      | IDENT "Search"; s = search_query; l = search_queries; "." ->
+          { let (sl, m) = l
+            g => VernacSearch(Search(sl.prepend(s)), g, m) }
+      ] ]
+  ;
+  printable:
+    [ [ IDENT "Term"; items = LIST1 [ qid = smart_global; l = OPT univ_name_list -> { (qid, l) } ] SEP "," -> { PrintName(items) }
+      | IDENT "All" -> { PrintFullContext }
+      | IDENT "Section"; s = global -> { PrintSectionContext(s) }
+      | IDENT "Grammar"; tree = OPT [ IDENT "Tree" -> { () } ]; ent = LIST0 IDENT ->
+          (* This should be in "syntax" section but is here for factorization*)
+          { let flatten = tree is None
+            PrintGrammar(flatten~, ent~) }
+      | IDENT "Custom"; IDENT "Grammar"; tree = OPT [ IDENT "Tree" -> { () } ]; ent = qualid ->
+          (* Should also be in "syntax" section *)
+          { let flatten = tree is None
+            PrintCustomGrammar(flatten~, ent~) }
+      | IDENT "Keywords" ->
+          { PrintKeywords }
+      | IDENT "LoadPath"; dir = OPT dirpath -> { PrintLoadPath(dir) }
+      | IDENT "Libraries" -> { PrintLibraries }
+
+      | IDENT "Notation"; ntn = string ->
+        { PrintNotation(InConstrEntry, ntn) }
+      | IDENT "Notation"; ntn = string; IDENT "in"; IDENT "custom"; ent = qualid ->
+        { PrintNotation(InCustomEntry(ent), ntn) }
+
+      | IDENT "ML"; IDENT "Path" -> { PrintMLLoadPath }
+      | IDENT "ML"; IDENT "Modules" -> { PrintMLModules }
+      | IDENT "Debug"; IDENT "GC" -> { PrintDebugGC }
+      | IDENT "Debug"; IDENT "Delta"; qid = OPT qualid -> { PrintDebugDelta(qid) }
+      | IDENT "Graph" -> { PrintGraph }
+      | IDENT "Classes" -> {  PrintClasses }
+      | IDENT "Typeclasses" -> { PrintTypeclasses }
+      | IDENT "Instances"; qid = smart_global -> { PrintInstances(qid) }
+      | IDENT "Coercions" -> { PrintCoercions }
+      | IDENT "Coercion"; IDENT "Paths"; s = coercion_class; t = coercion_class ->
+          { PrintCoercionPaths(s, t) }
+      | IDENT "Canonical"; IDENT "Projections"; qids = LIST0 smart_global ->
+          { PrintCanonicalConversions(qids) }
+      | IDENT "Typing"; IDENT "Flags" -> { PrintTypingFlags }
+      | IDENT "Tables" -> { PrintTables }
+      | IDENT "Options" -> (* A Synonymous to Tables *) { PrintTables }
+      | IDENT "Hint" -> { PrintHintGoal }
+      | IDENT "Hint"; qid = smart_global -> { PrintHint(qid) }
+      | IDENT "Hint"; "*" -> { PrintHintDb }
+      | IDENT "HintDb"; s = IDENT -> { PrintHintDbName(s) }
+      | IDENT "Scopes" -> { PrintScopes }
+      | IDENT "Scope"; s = IDENT -> { PrintScope(s) }
+      | IDENT "Visibility"; s = OPT IDENT -> { PrintVisibility(s) }
+      | IDENT "Implicit"; qid = smart_global -> { PrintImplicit(qid) }
+      | b = [ IDENT "Sorted" -> { true } | -> { false } ]; IDENT "Universes";
+        g = OPT printunivs_subgraph;
+        with_sources = OPT [
+          b = [ IDENT "With" -> { true } | IDENT "Without" -> { false } ];
+          IDENT "Constraint"; IDENT "Sources" -> { b } ];
+        fopt = OPT ne_string ->
+        { PrintUniverses({ sort: b, subgraph: g, with_sources, file: fopt }) }
+      | IDENT "Sorts" -> { PrintSorts }
+      | IDENT "Assumptions"; qids = LIST1 smart_global -> { PrintAssumptions(false, false, qids) }
+      | IDENT "Opaque"; IDENT "Dependencies"; qids = LIST1 smart_global -> { PrintAssumptions(true, false, qids) }
+      | IDENT "Transparent"; IDENT "Dependencies"; qids = LIST1 smart_global -> { PrintAssumptions(false, true, qids) }
+      | IDENT "All"; IDENT "Dependencies"; qids = LIST1 smart_global -> { PrintAssumptions(true, true, qids) }
+      | IDENT "Strategy"; qid = smart_global -> { PrintStrategy(Some(qid)) }
+      | IDENT "Strategies" -> { PrintStrategy(None) }
+      | IDENT "Height"; qid = smart_global -> { PrintHeight(Some(qid)) }
+      | IDENT "Heights" -> { PrintHeight(None) }
+      | IDENT "Registered" -> { PrintRegistered }
+      | IDENT "Registered"; IDENT "Schemes" -> { PrintRegisteredSchemes }
+    ] ]
+  ;
+  debug_univ_name:
+    [ [ x = reference -> { NamedUniv(x) }
+      | x = STRING -> { RawUniv(@lib.CAst::make(x, loc~)) }
+    ] ]
+  ;
+  printunivs_subgraph:
+    [ [ IDENT "Subgraph"; "("; l = LIST0 debug_univ_name; ")" -> { l } ] ]
+  ;
+  coercion_class:
+    [ [ IDENT "Funclass" -> { FunClass }
+      | IDENT "Sortclass" -> { SortClass }
+      | qid = smart_global -> { RefClass(qid) } ] ]
+  ;
+  locatable:
+    [ [ qid = smart_global -> { LocateAny(qid) }
+      | IDENT "Term"; qid = smart_global -> { LocateTerm(qid) }
+      | IDENT "File"; f = ne_string -> { LocateFile(f) }
+      | IDENT "Library"; qid = global -> { LocateLibrary(qid) }
+      | IDENT "Module"; qid = global -> { LocateModule(qid) } ] ]
+  ;
+  option_setting:
+    [ [ -> { OptionSetTrue }
+      | n  = integer   -> { OptionSetInt(n) }
+      | s  = STRING    -> { OptionSetString(s) } ] ]
+  ;
+  table_value:
+    [ [ id = global   -> { @library.TableValue::QualidRefValue(id) }
+      | s  = STRING   -> { @library.TableValue::StringRefValue(s) } ] ]
+  ;
+  setting_name:
+    [ [ fl = LIST1 [ x = IDENT -> { x } ] -> { fl.to_array() } ]]
+  ;
+  ne_in_or_out_modules:
+    [ [ IDENT "inside"; l = LIST1 global -> { SearchInside(l) }
+      | "in"; l = LIST1 global -> { SearchInside(l) }
+      | IDENT "outside"; l = LIST1 global -> { SearchOutside(l) } ] ]
+  ;
+  in_or_out_modules:
+    [ [ m = ne_in_or_out_modules -> { m }
+      | -> { SearchOutside(@list.List([])) } ] ]
+  ;
+  comment:
+    [ [ c = constr -> { CommentConstr(c) }
+      | s = STRING -> { CommentString(s) }
+      | n = natural -> { CommentInt(n) } ] ]
+  ;
+  positive_search_mark:
+    [ [ "-" -> { false } | -> { true } ] ]
+  ;
+  search_query:
+    [ [ b = positive_search_mark; s = search_item -> { (b, SearchLiteral(s)) }
+      | b = positive_search_mark; "["; l = LIST1 (LIST1 search_query) SEP "|"; "]" -> { (b, SearchDisjConj(l)) }
+      ] ]
+  ;
+  search_item:
+    [ [ test_id_colon; where_ = search_where; ":"; s = ne_string; sc = OPT scope_delimiter ->
+            { SearchString(where_, s, sc) }
+      | IDENT "is"; ":"; kl = logical_kind ->
+            { SearchKind(kl) }
+      | s = ne_string; sc = OPT scope_delimiter ->
+            { SearchString((Anywhere, false), s, sc) }
+      | test_id_colon; where_ = search_where; ":"; p = constr_pattern ->
+            { SearchSubPattern(where_, p) }
+      | p = constr_pattern ->
+            { SearchSubPattern((Anywhere, false), p) }
+      ] ]
+  ;
+  logical_kind:
+    [ [ k = thm_token -> { (NoDischarge, @interp.LogicalKind::IsProof(k)) }
+      | k = assumption_token -> { (k.0, @interp.LogicalKind::IsAssumption(k.1)) }
+      | k = IDENT "Context" -> { (NoDischarge, @interp.LogicalKind::IsAssumption(Context)) }
+      | k = extended_def_token -> { (NoDischarge, @interp.LogicalKind::IsDefinition(k)) }
+      | IDENT "Primitive" -> { (NoDischarge, @interp.LogicalKind::IsPrimitive) }
+      | IDENT "Symbol" -> { (NoDischarge, @interp.LogicalKind::IsSymbol) } ] ]
+  ;
+  extended_def_token:
+    [ [ k = def_token -> { k.1 }
+      | IDENT "Coercion" -> { @interp.DefinitionObjectKind::Coercion }
+      | IDENT "Fixpoint" -> { @interp.DefinitionObjectKind::Fixpoint }
+      | IDENT "CoFixpoint" -> { @interp.DefinitionObjectKind::CoFixpoint }
+      | IDENT "Instance" -> { @interp.DefinitionObjectKind::Instance }
+      | IDENT "Scheme" -> { @interp.DefinitionObjectKind::Scheme }
+      | IDENT "Canonical" -> { @interp.DefinitionObjectKind::CanonicalStructure }
+      | IDENT "Field" -> { @interp.DefinitionObjectKind::StructureComponent }
+      | IDENT "Method" -> { @interp.DefinitionObjectKind::Method } ] ]
+  ;
+  search_where:
+    [ [ IDENT "head" -> { (Anywhere, true) }
+      | IDENT "hyp" -> { (InHyp, false) }
+      | IDENT "concl" -> { (InConcl, false) }
+      | IDENT "headhyp" -> { (InHyp, true) }
+      | IDENT "headconcl" -> { (InConcl, true) } ] ]
+  ;
+  search_queries:
+    [ RIGHTA [ m = ne_in_or_out_modules -> { (@list.List([]), m) }
+      | s = search_query; l = search_queries ->
+        { let (sl, m) = l
+          (sl.prepend(s), m) }
+      | -> { (@list.List([]), SearchOutside(@list.List([]))) }
+      ] ]
+  ;
+  univ_name_list:
+    [ [  "@{" ; l = LIST0 name;
+                ext = OPT [ "+" -> { () } ];
+                optional_snd_instance = OPT [ ";" ;
+                  l2 = LIST0 name;
+                  ext2 = OPT [ "+" -> { () } ] ->
+                { (l2, ext2) } ] ; "}" ->
+    { match optional_snd_instance {
+        None =>
+          @engine.UnivNameList::{
+            qualities: [],
+            ext_ql: false,
+            univlevels: l.to_array(),
+            ext_ul: ext is Some(_),
+          }
+        Some((l2, ext2)) =>
+          @engine.UnivNameList::{
+            qualities: l.to_array(),
+            ext_ql: ext is Some(_),
+            univlevels: l2.to_array(),
+            ext_ul: ext2 is Some(_),
+          }
+      }
+    } ] ]
+  ;
+END
+
+GRAMMAR EXTEND Gram
+  GLOBAL: command;
+
+  command: TOP
+    [ [
+(* Resetting *)
+        IDENT "Reset"; IDENT "Initial" -> { VernacSynPure(VernacResetInitial) }
+      | IDENT "Reset"; id = identref -> { VernacSynPure(VernacResetName(id)) }
+      | IDENT "Back" -> { VernacSynPure(VernacBack(1)) }
+      | IDENT "Back"; n = natural -> { VernacSynPure(VernacBack(n)) }
+
+(* Tactic Debugger *)
+      |	IDENT "Debug"; IDENT "On" ->
+          { VernacSynterp(VernacSetOption(false, ["Ltac", "Debug"], OptionSetTrue)) }
+
+      |	IDENT "Debug"; IDENT "Off" ->
+          { VernacSynterp(VernacSetOption(false, ["Ltac", "Debug"], OptionUnset)) }
+
+(* registration of a custom reduction *)
+
+      | IDENT "Declare"; IDENT "Reduction"; s = IDENT; ":=";
+         r = red_expr ->
+           { VernacSynPure(VernacDeclareReduction(s, r)) }
+
+(* factorized here, though relevant for syntax extensions *)
+
+      | IDENT "Declare"; IDENT "Custom"; IDENT "Entry"; s = ident ->
+           { VernacSynterp(VernacDeclareCustomEntry(s)) }
+
+ ] ];
+    END
+
+(* Grammar extensions *)
+
+GRAMMAR EXTEND Gram
+  GLOBAL: syntax syntax_modifiers;
+
+  syntax:
+   [ [ IDENT "Open"; IDENT "Scope"; sc = IDENT ->
+         { VernacSynPure(VernacOpenCloseScope(true, sc)) }
+
+     | IDENT "Close"; IDENT "Scope"; sc = IDENT ->
+         { VernacSynPure(VernacOpenCloseScope(false, sc)) }
+
+     | IDENT "Delimit"; IDENT "Scope"; sc = IDENT; "with"; key = IDENT ->
+         { VernacSynPure(VernacDelimiters(sc, Some(key))) }
+     | IDENT "Undelimit"; IDENT "Scope"; sc = IDENT ->
+         { VernacSynPure(VernacDelimiters(sc, None)) }
+
+     | IDENT "Bind"; IDENT "Scope"; sc = IDENT; "with";
+       refl = LIST1 coercion_class -> { VernacSynPure(VernacBindScope(sc, refl)) }
+
+     | IDENT "Infix"; ntn_decl = notation_declaration ->
+         { VernacSynterp(VernacNotation(true, ntn_decl)) }
+     | lnot = located_notation; id = identref; idl = LIST0 ident;
+         ":="; c = constr; modl = syntax_modifiers ->
+           { VernacSynPure(VernacAbbreviation(id, (idl, c), modl, Some(lnot))) }
+     | IDENT "Abbreviation"; id = identref; idl = LIST0 ident;
+         ":="; c = constr; modl = syntax_modifiers ->
+           { VernacSynPure(VernacAbbreviation(id, (idl, c), modl, None)) }
+     | located_notation; ntn_decl = notation_declaration ->
+           { VernacSynterp(VernacNotation(false, ntn_decl)) }
+
+     | IDENT "Reserved"; IDENT "Infix"; s = ne_lstring; l = syntax_modifiers ->
+           { VernacSynterp(VernacReservedNotation(true, (s, l))) }
+     | IDENT "Reserved"; IDENT "Notation"; s = ne_lstring; l = syntax_modifiers ->
+           { VernacSynterp(VernacReservedNotation(false, (s, l))) }
+
+     | on = enable_enable_disable; IDENT "Notation";
+       rule = enable_notation_rule; interp = enable_notation_interpretation;
+       flags = enable_notation_flags; scope = opt_scope ->
+           { VernacSynPure(VernacEnableNotation(on, rule, interp, flags, scope)) }
+
+     (* "Print" "Grammar" and "Declare" "Scope" should be here but are in "command" entry in order
+        to factorize with other "Print"-based or "Declare"-based vernac entries *)
+  ] ]
+  ;
+  located_notation:
+    [ [ IDENT "Notation" -> { loc } ] ]
+  ;
+  enable_enable_disable:
+    [ [ IDENT "Enable" -> { true }
+      | IDENT "Disable" -> { false } ] ]
+  ;
+  enable_notation_rule:
+    [ [ s = ne_string -> { Some(@clib.Union::Inl(s)) }
+      | qid = global; idl = LIST0 ident -> { Some(@clib.Union::Inr((idl, qid))) }
+      | -> { None } ] ]
+  ;
+  enable_notation_interpretation:
+    [ [ ":="; c = constr -> { Some(c) }
+      | -> { None } ] ]
+  ;
+  enable_notation_flags:
+    [ [ "("; l = LIST1 enable_notation_flag SEP ","; ")" -> { l }
+      | -> { @list.List([]) } ] ]
+  ;
+  enable_notation_flag:
+    [ [ IDENT "all" -> { EnableNotationAll }
+      | IDENT "only"; IDENT "parsing" -> { EnableNotationOnly(OnlyParsing) }
+      | IDENT "only"; IDENT "printing" -> { EnableNotationOnly(OnlyPrinting) }
+      | "in"; IDENT "custom"; x = qualid -> { EnableNotationEntry(InCustomEntry(x)) }
+      | "in"; IDENT "constr" -> { EnableNotationEntry(InConstrEntry) } ] ]
+  ;
+  opt_scope:
+    [ [ ":"; sc = IDENT -> { Some(@interp.NotationWithOptionalScope::NotationInScope(sc)) }
+      | ":"; IDENT "no"; IDENT "scope" -> { Some(@interp.NotationWithOptionalScope::LastLonelyNotation) }
+      | -> { None } ] ]
+  ;
+  level:
+    [ [ IDENT "level"; n = natural -> { @parsing.ProductionLevel::NumLevel(n) }
+      | IDENT "next"; IDENT "level" -> { @parsing.ProductionLevel::NextLevel } ] ]
+  ;
+  syntax_modifier:
+    [ [ "at"; IDENT "level"; n = natural -> { SetLevel(n) }
+      | "in"; IDENT "custom"; x = qualid -> { SetCustomEntry(x, None) }
+      | "in"; IDENT "custom"; x = qualid; "at"; IDENT "level"; n = natural ->
+         { SetCustomEntry(x, Some(n)) }
+      | IDENT "left"; IDENT "associativity" -> { SetAssoc(@gramlib.GAssoc::LeftA) }
+      | IDENT "right"; IDENT "associativity" -> { SetAssoc(@gramlib.GAssoc::RightA) }
+      | IDENT "no"; IDENT "associativity" -> { SetAssoc(@gramlib.GAssoc::NonA) }
+      | IDENT "only"; IDENT "printing" -> { SetOnlyPrinting }
+      | IDENT "only"; IDENT "parsing" -> { SetOnlyParsing }
+      | IDENT "format"; s = lstring -> { SetFormat(TextFormat(s)) }
+      | x = IDENT; ","; l = LIST1 IDENT SEP ","; v =
+          [ "at"; lev = level -> { (x : String, l : @list.List[String]) => SetItemLevel(l.prepend(x), None, lev) }
+          | "in"; IDENT "scope"; k = IDENT -> { (x : String, l : @list.List[String]) => SetItemScope(l.prepend(x), k) } ] -> { v(x, l) }
+      | x = IDENT; "at"; lev = level; b = OPT binder_interp ->
+        { SetItemLevel(@list.List([x]), b, lev) }
+      | x = IDENT; "in"; IDENT "scope"; k = IDENT -> { SetItemScope(@list.List([x]), k) }
+      | x = IDENT; b = binder_interp -> { SetItemLevel(@list.List([x]), Some(b), DefaultLevel) }
+      | x = IDENT; typ = explicit_subentry -> { SetEntryType(x, typ) }
+    ] ]
+  ;
+  syntax_modifiers:
+    [ [ "("; l = LIST1 [ s = syntax_modifier -> { @lib.CAst::make(s, loc~) } ] SEP ","; ")" -> { l }
+      | -> { @list.List([]) }
+    ] ]
+  ;
+  explicit_subentry:
+    [ [ IDENT "ident" -> { ETIdent }
+      | IDENT "name" -> { ETName }
+      | IDENT "global" -> { ETGlobal }
+      | IDENT "bigint" -> { ETBigint }
+      | IDENT "binder" -> { ETBinder(true) }
+      | IDENT "constr" -> { ETConstr(InConstrEntry, None, DefaultLevel) }
+      | IDENT "constr"; n = at_level_opt; b = OPT binder_interp -> { ETConstr(InConstrEntry, b, n) }
+      | IDENT "pattern" -> { ETPattern(false, None) }
+      | IDENT "pattern"; "at"; IDENT "level"; n = natural -> { ETPattern(false, Some(n)) }
+      | IDENT "strict"; IDENT "pattern" -> { ETPattern(true, None) }
+      | IDENT "strict"; IDENT "pattern"; "at"; IDENT "level"; n = natural -> { ETPattern(true, Some(n)) }
+      | IDENT "closed"; IDENT "binder" -> { ETBinder(false) }
+      | IDENT "custom"; x = qualid; n = at_level_opt; b = OPT binder_interp ->
+           { ETConstr(InCustomEntry(x), b, n) }
+    ] ]
+  ;
+  at_level_opt:
+    [ [ "at"; n = level -> { n }
+      | -> { DefaultLevel } ] ]
+  ;
+  binder_interp:
+    [ [ "as"; IDENT "ident" -> { @interp.NotationBinderKind::AsIdent }
+      | "as"; IDENT "name" -> { @interp.NotationBinderKind::AsName }
+      | "as"; IDENT "pattern" -> { @interp.NotationBinderKind::AsAnyPattern }
+      | "as"; IDENT "strict"; IDENT "pattern" -> { @interp.NotationBinderKind::AsStrictPattern } ] ]
+  ;
+END

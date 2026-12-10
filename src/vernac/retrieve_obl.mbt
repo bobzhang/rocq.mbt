@@ -33,7 +33,7 @@ pub type ObligationInfo = Array[
     @kernel.Constr,
     (@lib.Loc?, @engine.EvarKind),
     (Bool, @engine.ObligationDefinitionStatus),
-    @sorted_set.SortedSet[Int],
+    @sorted_set.SortedSet[Int32],
     @engine.Tactic[Unit]?,
   ),
 ]
@@ -58,26 +58,26 @@ pub fn check_evars(env : @kernel.Env, evm : @engine.EvarMap) -> Unit raise {
 
 ///|
 priv struct RoblOblinfo {
-  ev_name : (Int, String)
+  ev_name : (Int32, String)
   ev_hyps : @list.List[@kernel.NamedDecl]
   ev_status : (Bool, @engine.ObligationDefinitionStatus)
-  ev_chop : Int?
+  ev_chop : Int32?
   ev_src : (@lib.Loc?, @engine.EvarKind)
   ev_typ : @kernel.Constr
   ev_tac : @engine.Tactic[Unit]?
-  ev_deps : @sorted_set.SortedSet[Int]
+  ev_deps : @sorted_set.SortedSet[Int32]
 }
 
 ///|
-fn robl_succfix(p : (Int, @list.List[Int])) -> (Int, @list.List[Int]) {
+fn robl_succfix(p : (Int32, @list.List[Int32])) -> (Int32, @list.List[Int32]) {
   let (depth, fixrels) = p
   (depth + 1, fixrels.map(x => x + 1))
 }
 
 ///|
 fn robl_assoc_evar(
-  id : Int,
-  evs : @list.List[(Int, RoblOblinfo)],
+  id : Int32,
+  evs : @list.List[(Int32, RoblOblinfo)],
 ) -> RoblOblinfo? {
   for p in evs {
     if p.0 == id {
@@ -94,17 +94,23 @@ fn robl_assoc_evar(
 /// obligations applied to a recursive call (to be made transparent).
 fn robl_subst_evar_constr(
   evm : @engine.EvarMap,
-  evs : @list.List[(Int, RoblOblinfo)],
-  _n : Int,
+  evs : @list.List[(Int32, RoblOblinfo)],
+  _n : Int32,
   idf : (String) -> @kernel.Constr,
   t : @kernel.Constr,
-) -> (@kernel.Constr, @sorted_set.SortedSet[Int], @sorted_set.SortedSet[String]) {
-  let seen : Ref[@sorted_set.SortedSet[Int]] = Ref(@sorted_set.SortedSet::empty())
+) -> (
+  @kernel.Constr,
+  @sorted_set.SortedSet[Int32],
+  @sorted_set.SortedSet[String],
+) {
+  let seen : Ref[@sorted_set.SortedSet[Int32]] = Ref(
+    @sorted_set.SortedSet::empty(),
+  )
   let transparent : Ref[@sorted_set.SortedSet[String]] = Ref(
     @sorted_set.SortedSet::empty(),
   )
   fn substrec(
-    acc : (Int, @list.List[Int]),
+    acc : (Int32, @list.List[Int32]),
     c : @kernel.Constr,
   ) -> @kernel.Constr {
     let (depth, fixrels) = acc
@@ -159,9 +165,13 @@ fn robl_subst_evar_constr(
           }
           acc.rev()
         }
-        if args.iter().any(x => match @engine.kind(evm, x) {
-            Rel(n) => fixrels.contains(n)
-            _ => false
+        if args
+          .iter()
+          .any(x => {
+            match @engine.kind(evm, x) {
+              Rel(n) => fixrels.contains(n)
+              _ => false
+            }
           }) {
           transparent.val = transparent.val.insert(idstr)
         }
@@ -188,10 +198,10 @@ fn robl_subst_evar_constr(
 /// Bruijn indices, where [n] binders were passed through.
 fn robl_subst_vars(
   acc : @list.List[String],
-  _n : Int,
+  _n : Int32,
   t : @kernel.Constr,
 ) -> @kernel.Constr {
-  fn var_index(id : String) -> Int? {
+  fn var_index(id : String) -> Int32? {
     let mut i = 1
     for x in acc {
       if x == id {
@@ -202,7 +212,7 @@ fn robl_subst_vars(
     None
   }
 
-  fn substrec(depth : Int, c : @kernel.Constr) -> @kernel.Constr {
+  fn substrec(depth : Int32, c : @kernel.Constr) -> @kernel.Constr {
     match c {
       Var(v) =>
         match var_index(v) {
@@ -224,9 +234,14 @@ fn robl_mk_named_prod_or_letin(
 ) -> @kernel.Constr {
   match decl {
     NLocalAssum(id, r, t) =>
-      Prod({ name: Name(id), relevance: r }, t, @kernel.subst_vars([id], c))
+      Prod({ name: Name(id), relevance: r, }, t, @kernel.subst_vars([id], c))
     NLocalDef(id, r, b, t) =>
-      LetIn({ name: Name(id), relevance: r }, b, t, @kernel.subst_vars([id], c))
+      LetIn(
+        { name: Name(id), relevance: r, },
+        b,
+        t,
+        @kernel.subst_vars([id], c),
+      )
   }
 }
 
@@ -237,22 +252,30 @@ fn robl_mk_named_prod_or_letin(
 /// variable references.
 fn robl_etype_of_evar(
   evm : @engine.EvarMap,
-  evs : @list.List[(Int, RoblOblinfo)],
+  evs : @list.List[(Int32, RoblOblinfo)],
   hyps : @list.List[@kernel.NamedDecl],
   concl : @kernel.Constr,
-) -> (@kernel.Constr, @sorted_set.SortedSet[Int], @sorted_set.SortedSet[String]) {
+) -> (
+  @kernel.Constr,
+  @sorted_set.SortedSet[Int32],
+  @sorted_set.SortedSet[String],
+) {
   robl_etype_aux(evm, evs, concl, @list.List([]), 0, hyps.rev())
 }
 
 ///|
 fn robl_etype_aux(
   evm : @engine.EvarMap,
-  evs : @list.List[(Int, RoblOblinfo)],
+  evs : @list.List[(Int32, RoblOblinfo)],
   concl : @kernel.Constr,
   acc : @list.List[String],
-  n : Int,
+  n : Int32,
   l : @list.List[@kernel.NamedDecl],
-) -> (@kernel.Constr, @sorted_set.SortedSet[Int], @sorted_set.SortedSet[String]) {
+) -> (
+  @kernel.Constr,
+  @sorted_set.SortedSet[Int32],
+  @sorted_set.SortedSet[String],
+) {
   match l {
     More(decl, tail=tl) => {
       let (t1, s, trans) = robl_subst_evar_constr(
@@ -276,11 +299,7 @@ fn robl_etype_aux(
       match decl {
         NLocalDef(id, r, c, _) => {
           let (c1, s2, trans2) = robl_subst_evar_constr(
-            evm,
-            evs,
-            n,
-            @engine.mk_var,
-            c,
+            evm, evs, n, @engine.mk_var, c,
           )
           let c1 = robl_subst_vars(acc, 0, c1)
           (
@@ -299,11 +318,7 @@ fn robl_etype_aux(
     }
     Empty => {
       let (t1, s, trans) = robl_subst_evar_constr(
-        evm,
-        evs,
-        n,
-        @engine.mk_var,
-        concl,
+        evm, evs, n, @engine.mk_var, concl,
       )
       (robl_subst_vars(acc, 0, t1), s, trans)
     }
@@ -313,7 +328,7 @@ fn robl_etype_aux(
 ///|
 /// [trunc_named_context n ctx]: drop the [n] oldest declarations.
 fn robl_trunc_named_context(
-  n : Int,
+  n : Int32,
   ctx : @list.List[@kernel.NamedDecl],
 ) -> @list.List[@kernel.NamedDecl] {
   let len = ctx.length()
@@ -326,7 +341,7 @@ fn robl_trunc_named_context(
 }
 
 ///|
-fn robl_chop_product(n : Int, t : @kernel.Constr) -> @kernel.Constr? {
+fn robl_chop_product(n : Int32, t : @kernel.Constr) -> @kernel.Constr? {
   if n == 0 {
     Some(t)
   } else {
@@ -345,9 +360,11 @@ fn robl_chop_product(n : Int, t : @kernel.Constr) -> @kernel.Constr? {
 ///|
 fn robl_evar_dependencies(
   evm : @engine.EvarMap,
-  oev : Int,
-) -> @sorted_set.SortedSet[Int] {
-  fn one_step(deps : @sorted_set.SortedSet[Int]) -> @sorted_set.SortedSet[Int] {
+  oev : Int32,
+) -> @sorted_set.SortedSet[Int32] {
+  fn one_step(
+    deps : @sorted_set.SortedSet[Int32],
+  ) -> @sorted_set.SortedSet[Int32] {
     deps.fold(init=deps, (s, ev) => {
       let evi = evm.find_undefined(ev)
       let deps1 = @engine.evars_of_filtered_evar_info(evm, evi)
@@ -375,19 +392,19 @@ fn robl_evar_dependencies(
 
 ///|
 fn robl_move_after(
-  obl : (Int, @engine.EvarInfo, @sorted_set.SortedSet[Int]),
-  l : @list.List[(Int, @engine.EvarInfo, @sorted_set.SortedSet[Int])],
-) -> @list.List[(Int, @engine.EvarInfo, @sorted_set.SortedSet[Int])] {
+  obl : (Int32, @engine.EvarInfo, @sorted_set.SortedSet[Int32]),
+  l : @list.List[(Int32, @engine.EvarInfo, @sorted_set.SortedSet[Int32])],
+) -> @list.List[(Int32, @engine.EvarInfo, @sorted_set.SortedSet[Int32])] {
   let (id, _, deps) = obl
   robl_move_after_aux(obl, deps.remove(id), l)
 }
 
 ///|
 fn robl_move_after_aux(
-  obl : (Int, @engine.EvarInfo, @sorted_set.SortedSet[Int]),
-  restdeps : @sorted_set.SortedSet[Int],
-  l : @list.List[(Int, @engine.EvarInfo, @sorted_set.SortedSet[Int])],
-) -> @list.List[(Int, @engine.EvarInfo, @sorted_set.SortedSet[Int])] {
+  obl : (Int32, @engine.EvarInfo, @sorted_set.SortedSet[Int32]),
+  restdeps : @sorted_set.SortedSet[Int32],
+  l : @list.List[(Int32, @engine.EvarInfo, @sorted_set.SortedSet[Int32])],
+) -> @list.List[(Int32, @engine.EvarInfo, @sorted_set.SortedSet[Int32])] {
   match l {
     More(obl1, tail=tl) => {
       let restdeps1 = restdeps.remove(obl1.0)
@@ -403,13 +420,13 @@ fn robl_move_after_aux(
 
 ///|
 fn robl_sort_dependencies(
-  evl : @list.List[(Int, @engine.EvarInfo, @sorted_set.SortedSet[Int])],
-) -> @list.List[(Int, @engine.EvarInfo, @sorted_set.SortedSet[Int])] {
+  evl : @list.List[(Int32, @engine.EvarInfo, @sorted_set.SortedSet[Int32])],
+) -> @list.List[(Int32, @engine.EvarInfo, @sorted_set.SortedSet[Int32])] {
   let mut l = evl
-  let mut found : @sorted_set.SortedSet[Int] = @sorted_set.SortedSet::empty()
-  let mut list : @list.List[(Int, @engine.EvarInfo, @sorted_set.SortedSet[Int])] = @list.List(
-    [],
-  )
+  let mut found : @sorted_set.SortedSet[Int32] = @sorted_set.SortedSet::empty()
+  let mut list : @list.List[
+    (Int32, @engine.EvarInfo, @sorted_set.SortedSet[Int32]),
+  ] = @list.List([])
   while true {
     match l {
       More(obl, tail=tl) => {
@@ -443,14 +460,14 @@ pub fn retrieve_obligations(
   env : @kernel.Env,
   name : String,
   evm : @engine.EvarMap,
-  fs : Int,
+  fs : Int32,
   t : @kernel.Constr,
   ty : @kernel.Constr,
-  deps? : @sorted_set.SortedSet[Int],
+  deps? : @sorted_set.SortedSet[Int32],
   status? : @engine.ObligationDefinitionStatus,
 ) -> (
   ObligationInfo,
-  (Array[(Int, String)], ObligationNameLifter),
+  (Array[(Int32, String)], ObligationNameLifter),
   @kernel.Constr,
   @kernel.Constr,
 ) {
@@ -470,8 +487,7 @@ pub fn retrieve_obligations(
   let evn = {
     // List.rev_map with a counter incremented in list order
     let mut i = -1
-    let mut res : @list.List[(Int, (Int, String), @engine.EvarInfo)] = @list.List(
-      [],
+    let mut res : @list.List[(Int32, (Int32, String), @engine.EvarInfo)] = @list.List([],
     )
     for p in evl {
       let (id, ev) = p
@@ -485,7 +501,7 @@ pub fn retrieve_obligations(
   let evts = {
     // Remove existential variables in types and build the corresponding
     // products. List.fold_right: the last element of [evn] first.
-    let mut evs : @list.List[(Int, RoblOblinfo)] = @list.List([])
+    let mut evs : @list.List[(Int32, RoblOblinfo)] = @list.List([])
     for p in evn.to_array().rev() {
       let (id, (n, nstr), ev) = p
       let hyps = @engine.evar_filtered_context(ev)
@@ -535,11 +551,7 @@ pub fn retrieve_obligations(
     evs
   }
   let (t1, _, transparent) = robl_subst_evar_constr(
-    evm,
-    evts,
-    0,
-    @engine.mk_var,
-    t,
+    evm, evts, 0, @engine.mk_var, t,
   )
   // Substitute evar refs in the term by variables
   let (ty, _, _) = robl_subst_evar_constr(evm, evts, 0, @engine.mk_var, ty)
@@ -552,15 +564,18 @@ pub fn retrieve_obligations(
         (true, @engine.ObligationDefinitionStatus::Define(false))
       _ => (force_status, status)
     }
-    (name, info.ev_typ, info.ev_src, (force_status, status), info.ev_deps, info.ev_tac)
+    (
+      name,
+      info.ev_typ,
+      info.ev_src,
+      (force_status, status),
+      info.ev_deps,
+      info.ev_tac,
+    )
   })
   let evnames = evts.map(p => (p.0, p.1.ev_name.1)).to_array()
-  let evmap : ObligationNameLifter = (f, c) => robl_subst_evar_constr(
-    evm,
-    evts,
-    0,
-    f,
-    c,
-  ).0
+  let evmap : ObligationNameLifter = (f, c) => {
+    robl_subst_evar_constr(evm, evts, 0, f, c).0
+  }
   (evars.rev().to_array(), (evnames, evmap), t1, ty)
 }

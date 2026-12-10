@@ -73,7 +73,9 @@ pub(all) struct FileSystem {
 ///|
 fn[T] sys_no_fs(what : String) -> T {
   abort(
-    "Loadpath: no file system installed (" + what + "); use @vernac.set_file_system",
+    "Loadpath: no file system installed (" +
+    what +
+    "); use @vernac.set_file_system",
   )
 }
 
@@ -110,12 +112,12 @@ pub fn get_file_system() -> FileSystem {
 let sys_current_dir_name : String = "."
 
 ///|
-fn sys_is_dir_sep(s : String, i : Int) -> Bool {
+fn sys_is_dir_sep(s : String, i : Int32) -> Bool {
   s[i] == '/'
 }
 
 ///|
-fn sys_sub(s : String, start : Int, len : Int) -> String {
+fn sys_sub(s : String, start : Int32, len : Int32) -> String {
   s.unsafe_substring(start~, end=start + len)
 }
 
@@ -215,7 +217,7 @@ fn sys_dirname(name : String) -> String {
 
 ///|
 /// [Filename.extension_len]
-fn sys_extension_len(name : String) -> Int {
+fn sys_extension_len(name : String) -> Int32 {
   let mut i = name.length() - 1
   while i >= 0 && !sys_is_dir_sep(name, i) && name[i] != '.' {
     i = i - 1
@@ -262,7 +264,7 @@ pub fn escaped_string_of_physical_path(p : String) -> String {
 
 ///|
 /// [CUnix.cut_after_dirsep]: cut [p] after all the [/] at position [pos].
-fn sys_cut_after_dirsep(p : String, pos : Int) -> String {
+fn sys_cut_after_dirsep(p : String, pos : Int32) -> String {
   let mut pos = pos
   while @clib.CString::is_sub("/", p, pos) {
     pos = pos + 1
@@ -396,7 +398,9 @@ fn sys_all_subdirs_traverse(
     let ok = sys_ok_dirname(base)
     if ok {
       let p = if path == "." { name } else { sys_slash(path, name) }
-      let kind = (sys_fs.val.stat)(p).st_kind catch { UnixError(_) => StatOther }
+      let kind = (sys_fs.val.stat)(p).st_kind catch {
+          UnixError(_) => StatOther
+        }
       if kind == StatDir && name == base {
         let newrel = rel.copy()
         newrel.push(name)
@@ -409,7 +413,8 @@ fn sys_all_subdirs_traverse(
 
 ///|
 /// Directory contents cache ([System.dirmap]).
-let sys_dirmap : @hashmap.HashMap[String, @hashset.HashSet[String]] = @hashmap.HashMap([])
+let sys_dirmap : @hashmap.HashMap[String, @hashset.HashSet[String]] = @hashmap.HashMap([],
+)
 
 ///|
 fn sys_make_dir_table(dir : String) -> @hashset.HashSet[String] raise {
@@ -448,9 +453,11 @@ fn sys_exists_in_dir_respecting_case(dir : String, bf : String) -> Bool raise {
       }
   }
   contents.contains(bf) ||
-  (!fresh &&
-  // rescan, there is a new file we don't know about
-  cache_dir(dir).contains(bf))
+  (
+    !fresh &&
+    // rescan, there is a new file we don't know about
+    cache_dir(dir).contains(bf)
+  )
 }
 
 ///|
@@ -458,8 +465,10 @@ fn sys_exists_in_dir_respecting_case(dir : String, bf : String) -> Bool raise {
 /// expected lowercase/uppercase is the correct one, even on
 /// case-insensitive file systems.
 fn sys_file_exists_respecting_case(path : String, f : String) -> Bool raise {
-  (system_trust_file_cache.val ||
-  (sys_fs.val.file_exists)(sys_filename_concat(path, f))) &&
+  (
+    system_trust_file_cache.val ||
+    (sys_fs.val.file_exists)(sys_filename_concat(path, f))
+  ) &&
   sys_file_exists_aux(path, f)
 }
 

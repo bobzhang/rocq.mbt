@@ -178,7 +178,6 @@ fn vgt_declare_eq_notation() -> Unit raise {
 fn vgt_setup() -> @kernel.Env raise {
   if !vgt_started.val {
     vgt_started.val = true
-    @pretyping.set_solve_all_instances((_, evd, _, _, _) => evd)
     @library.Lib::init()
     @library.Lib::start_compilation(vgt_dp(), MPfile(vgt_dp()))
     ignore(@library.Global::start_library(vgt_dp()))

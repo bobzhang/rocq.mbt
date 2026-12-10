@@ -43,7 +43,7 @@ fn canon_t_setup() -> @kernel.DirPath raise {
       Prod(asm_t_na("n"), Rel(1), Rel(2)),
     ]),
   )
-  let nat_ind : @kernel.Inductive = { mind: nat_kn, idx: 0 }
+  let nat_ind : @kernel.Inductive = { mind: nat_kn, idx: 0, }
   let nat = @kernel.mk_ind(nat_ind)
   asm_t_push(dp, "nat", IndRef(nat_ind))
   let (r_kn, _) = @library.Global::add_mind(
@@ -52,11 +52,17 @@ fn canon_t_setup() -> @kernel.DirPath raise {
       Prod(asm_t_na("x"), nat, Prod(asm_t_na("y"), nat, Rel(3))),
     ]),
   )
-  let r_ind : @kernel.Inductive = { mind: r_kn, idx: 0 }
+  let r_ind : @kernel.Inductive = { mind: r_kn, idx: 0, }
   asm_t_push(dp, "R", IndRef(r_ind))
   let r = @kernel.mk_ind(r_ind)
-  let px = @library.Global::add_constant("px", asm_t_param(Prod(asm_t_na("r"), r, nat)))
-  let py = @library.Global::add_constant("py", asm_t_param(Prod(asm_t_na("r"), r, nat)))
+  let px = @library.Global::add_constant(
+    "px",
+    asm_t_param(Prod(asm_t_na("r"), r, nat)),
+  )
+  let py = @library.Global::add_constant(
+    "py",
+    asm_t_param(Prod(asm_t_na("r"), r, nat)),
+  )
   asm_t_push(dp, "px", ConstRef(px))
   asm_t_push(dp, "py", ConstRef(py))
   let proj = (name : String, kn : @kernel.KerName) => @pretyping.StructureProjection::{
@@ -67,11 +73,15 @@ fn canon_t_setup() -> @kernel.DirPath raise {
   }
   let env = @library.Global::env()
   @pretyping.Structure::register(
-    @pretyping.Structure::make(env, r_ind, @list.List([proj("x", px), proj("y", py)])),
+    @pretyping.Structure::make(
+      env,
+      r_ind,
+      @list.List([proj("x", px), proj("y", py)]),
+    ),
   )
-  let o = @kernel.mk_construct({ ind: nat_ind, idx: 1 })
-  let s = @kernel.mk_construct({ ind: nat_ind, idx: 2 })
-  let mk_r = @kernel.mk_construct({ ind: r_ind, idx: 1 })
+  let o = @kernel.mk_construct({ ind: nat_ind, idx: 1, })
+  let s = @kernel.mk_construct({ ind: nat_ind, idx: 2, })
+  let mk_r = @kernel.mk_construct({ ind: r_ind, idx: 1, })
   ignore(@library.Global::add_constant("d0", asm_t_def(o)))
   ignore(@library.Global::add_constant("d1", asm_t_def(o)))
   let inst = @library.Global::add_constant(
@@ -96,7 +106,9 @@ test "canonical: declare a canonical instance" {
   assert_eq(canon_t_entries(py), ["CanonTest.nat,0,1 => CanonTest.inst"])
   // Not an instance of a structure.
   let msg = try {
-    @vernac.declare_canonical_structure(IndRef({ mind: canon_t_kn(dp, "R"), idx: 0 }))
+    @vernac.declare_canonical_structure(
+      IndRef({ mind: canon_t_kn(dp, "R"), idx: 0, }),
+    )
     "no error"
   } catch {
     @lib.UserError(_, pp) => @lib.string_of_ppcmds(pp)
@@ -122,12 +134,12 @@ test "canonical: instances declared in a section" {
   let dp = canon_t_setup()
   let px = canon_t_kn(dp, "px")
   let py = canon_t_kn(dp, "py")
-  let nat_ind : @kernel.Inductive = { mind: canon_t_kn(dp, "nat"), idx: 0 }
+  let nat_ind : @kernel.Inductive = { mind: canon_t_kn(dp, "nat"), idx: 0, }
   let nat = @kernel.mk_ind(nat_ind)
-  let o = @kernel.mk_construct({ ind: nat_ind, idx: 1 })
-  let s = @kernel.mk_construct({ ind: nat_ind, idx: 2 })
+  let o = @kernel.mk_construct({ ind: nat_ind, idx: 1, })
+  let s = @kernel.mk_construct({ ind: nat_ind, idx: 2, })
   let mk_r = @kernel.mk_construct({
-    ind: { mind: canon_t_kn(dp, "R"), idx: 0 },
+    ind: { mind: canon_t_kn(dp, "R"), idx: 0, },
     idx: 1,
   })
   let d0 = @kernel.mk_const(canon_t_kn(dp, "d0"))
@@ -140,10 +152,12 @@ test "canonical: instances declared in a section" {
     asm_t_def(@kernel.mk_app(mk_r, [o, @kernel.mk_app(s, [Var("v")])])),
   )
   asm_t_push(dp, "sinst", ConstRef(sinst))
-  @library.Global::push_named_def(("linst", {
-    secdef_body: @kernel.mk_app(mk_r, [d0, d0]),
-    secdef_type: None,
-  }))
+  @library.Global::push_named_def(
+    (
+      "linst",
+      { secdef_body: @kernel.mk_app(mk_r, [d0, d0]), secdef_type: None, },
+    ),
+  )
   let ginst = @library.Global::add_constant(
     "ginst",
     asm_t_def(@kernel.mk_app(mk_r, [d1, d1])),
@@ -178,10 +192,11 @@ test "canonical: instances declared in a section" {
   // sinst is now abstracted over v, and still canonical.
   let env = @library.Global::env()
   let sigma = @engine.EvarMap::from_env(env)
-  guard @pretyping.CanonicalSolution::find(env, sigma, (
-      ConstRef(py),
-      Const_cs(ConstructRef({ ind: nat_ind, idx: 2 })),
-    ))
+  guard @pretyping.CanonicalSolution::find(
+      env,
+      sigma,
+      (ConstRef(py), Const_cs(ConstructRef({ ind: nat_ind, idx: 2, }))),
+    )
     is Some((_, sol)) else {
     fail("no canonical solution for py")
   }

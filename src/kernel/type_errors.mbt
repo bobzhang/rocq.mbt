@@ -102,7 +102,7 @@ pub(all) enum InductiveErrorKind {
 }
 
 ///|
-pub suberror InductiveError {
+pub(all) suberror InductiveError {
   InductiveError(Env, InductiveErrorKind)
 }
 

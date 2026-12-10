@@ -222,8 +222,12 @@ pub fn constr_key(
 }
 
 ///|
-/// [pr_key pr_global k]
-pub fn pr_key(pr_global : (@kernel.GlobRef) -> @lib.Pp, k : Key) -> @lib.Pp {
+/// [pr_key pr_global k] (error-polymorphic in [pr_global], as the OCaml
+/// printer propagates its exceptions).
+pub fn pr_key(
+  pr_global : (@kernel.GlobRef) -> @lib.Pp raise?,
+  k : Key,
+) -> @lib.Pp raise? {
   match k {
     KGlob(gr) => pr_global(gr)
     KLam => @lib.str("Lambda")
@@ -242,32 +246,42 @@ pub fn pr_key(pr_global : (@kernel.GlobRef) -> @lib.Pp, k : Key) -> @lib.Pp {
 }
 
 ///|
+/// [pr_keyset pr_global v] ([prlist_with_sep spc], printing the elements
+/// from the first one).
 fn pr_keyset(
-  pr_global : (@kernel.GlobRef) -> @lib.Pp,
+  pr_global : (@kernel.GlobRef) -> @lib.Pp raise?,
   v : @sorted_set.SortedSet[Key],
-) -> @lib.Pp {
+) -> @lib.Pp raise? {
   // [Keyset.elements] lists the HMap in reverse iteration order
-  @lib.prlist_with_sep(@lib.spc, k => pr_key(pr_global, k), @list.List(
-    v.to_array().rev(),
-  ))
+  let elts = v.to_array().rev()
+  let docs = []
+  for k in elts {
+    docs.push(pr_key(pr_global, k))
+  }
+  @lib.prlist_with_sep(@lib.spc, d => d, @list.List(docs))
 }
 
 ///|
 fn pr_mapping(
-  pr_global : (@kernel.GlobRef) -> @lib.Pp,
+  pr_global : (@kernel.GlobRef) -> @lib.Pp raise?,
   k : Key,
   v : @sorted_set.SortedSet[Key],
-) -> @lib.Pp {
-  pr_key(pr_global, k) + @lib.str(" <-> ") + pr_keyset(pr_global, v)
+) -> @lib.Pp raise? {
+  // OCaml evaluates the operands of [++] right to left
+  let set = pr_keyset(pr_global, v)
+  pr_key(pr_global, k) + @lib.str(" <-> ") + set
 }
 
 ///|
 /// [pr_keys pr_global]
-pub fn pr_keys(pr_global : (@kernel.GlobRef) -> @lib.Pp) -> @lib.Pp {
-  keys.val.fold(
-    (acc, k, v) => pr_mapping(pr_global, k, v) + @lib.fnl() + acc,
-    init=@lib.mt(),
-  )
+pub fn pr_keys(
+  pr_global : (@kernel.GlobRef) -> @lib.Pp raise?,
+) -> @lib.Pp raise? {
+  let mut acc = @lib.mt()
+  for k, v in keys.val {
+    acc = pr_mapping(pr_global, k, v) + @lib.fnl() + acc
+  }
+  acc
 }
 
 ///|

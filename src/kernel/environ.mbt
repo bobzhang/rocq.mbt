@@ -84,7 +84,7 @@ pub fn Env::empty() -> Env {
 }
 
 ///|
-pub suberror RewriteRulesNotAllowed {
+pub(all) suberror RewriteRulesNotAllowed {
   /// true: symbol, false: rule
   RewriteRulesNotAllowed(Bool)
 }
@@ -821,6 +821,62 @@ pub fn Env::shallow_add_module(
   mb : ModuleBody,
 ) -> Env {
   { ..self, env_modules: self.env_modules.insert(mp, mb), }
+}
+
+///|
+/// [Environ.Internal.shallow_overwrite_module]
+pub fn Env::shallow_overwrite_module(
+  self : Env,
+  mp : ModPath,
+  mb : ModuleBody,
+) -> Env {
+  { ..self, env_modules: self.env_modules.insert(mp, mb), }
+}
+
+///|
+/// [Environ.Internal.overwrite_structure]: add (or replace) the fields of
+/// [sign] living at [mp], constants and inductives under their user names.
+pub fn Env::overwrite_structure(
+  self : Env,
+  mp : ModPath,
+  sign : StructureBody,
+) -> Env raise RewriteRulesNotAllowed {
+  let mut env = self
+  for field in sign {
+    let (l, elem) = field
+    env = match elem {
+      SFBconst(cb) => env.add_constant(KerName::make(mp, l), cb)
+      SFBmind(mib) => env.add_mind(KerName::make(mp, l), mib)
+      SFBmodule(mb) => env.overwrite_module(MPdot(mp, l), mb)
+      SFBmodtype(mtb) => env.add_modtype(MPdot(mp, l), mtb)
+      SFBrules(r) => env.add_rewrite_rules(r.rewrules_rules)
+    }
+  }
+  env
+}
+
+///|
+/// [Environ.Internal.overwrite_module]
+pub fn Env::overwrite_module(
+  self : Env,
+  mp : ModPath,
+  mb : ModuleBody,
+) -> Env raise RewriteRulesNotAllowed {
+  let env = self.shallow_overwrite_module(mp, mb)
+  match mod_type(mb) {
+    NoFunctor(struc) => env.overwrite_structure(mp, struc)
+    MoreFunctor(_, _, _) => env
+  }
+}
+
+///|
+/// [Environ.Internal.overwrite_module_parameter]
+pub fn Env::overwrite_module_parameter(
+  self : Env,
+  mbid : MBId,
+  mtb : ModuleTypeBody,
+) -> Env raise RewriteRulesNotAllowed {
+  self.overwrite_module(mp_bound(mbid), module_body_of_type(mtb))
 }
 
 ///|

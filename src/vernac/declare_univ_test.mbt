@@ -60,9 +60,7 @@ fn dunv_t_univ(s : String) -> @kernel.UGlobal raise {
 
 ///|
 fn dunv_t_univ_path(s : String) -> String raise {
-  @library.string_of_path(
-    @library.Nametab::path_of_universe(dunv_t_univ(s)),
-  )
+  @library.string_of_path(@library.Nametab::path_of_universe(dunv_t_univ(s)))
 }
 
 ///|
@@ -157,10 +155,7 @@ test "declare_univ: Constraint adds constraints to the global graph" {
       )
     e => dunv_t_err(e)
   }
-  assert_eq(
-    msg,
-    "Cannot enforce w <= u because u < v <= w",
-  )
+  assert_eq(msg, "Cannot enforce w <= u because u < v <= w")
   // an undeclared universe
   let msg = try {
     @vernac.do_constraint(poly=false, [dunv_t_lt("u", "nope")])
@@ -214,10 +209,7 @@ test "declare_univ: Sort declares global sort names" {
   assert_true(qs is QGlobal(_))
   assert_true(qt is QGlobal(_))
   assert_true(qs != qt)
-  assert_eq(
-    @library.string_of_path(@library.quality.to_path(qs)),
-    "DunvD.s",
-  )
+  assert_eq(@library.string_of_path(@library.quality.to_path(qs)), "DunvD.s")
   let msg = try {
     @vernac.do_sort(poly=false, dunv_t_ids(["s"]))
     "no error"
@@ -254,9 +246,11 @@ test "declare_univ: Sort declares global sort names" {
 test "declare_univ: elimination constraints" {
   let _ = dunv_t_fresh("DunvE")
   let msgs : Array[String] = []
-  let id = @lib.Feedback::add_feeder(fb => match fb.contents {
-    Message(Warning, _, _, pp) => msgs.push(@lib.string_of_ppcmds(pp))
-    _ => ()
+  let id = @lib.Feedback::add_feeder(fb => {
+    match fb.contents {
+      Message(Warning, _, _, pp) => msgs.push(@lib.string_of_ppcmds(pp))
+      _ => ()
+    }
   })
   // Type eliminates into Prop already: the constraint is dropped
   @vernac.do_constraint(poly=false, [
@@ -269,7 +263,7 @@ test "declare_univ: elimination constraints" {
   // a new global sort eliminating into Prop
   @vernac.do_sort(poly=false, dunv_t_ids(["s"]))
   let qs = @library.quality.locate(@library.qualid_of_string("s"))
-  let c : @kernel.ElimConstraint = { left: qs, right: QConstant(QProp) }
+  let c : @kernel.ElimConstraint = { left: qs, right: QConstant(QProp), }
   assert_false(@library.Global::elim_graph().check_constraint(c))
   @vernac.do_constraint(poly=false, [
     ElimCst((CQVar(@library.qualid_of_string("s")), ElimTo, CQConstant(QProp))),
@@ -292,16 +286,17 @@ test "declare_univ: declare_univ_binders names the universes of a constant" {
     ubinders: @sorted_map.SortedMap([("foo", l2)]),
   }
   let kn = @kernel.KerName::make(MPfile(dp), "c")
-  @vernac.declare_univ_binders(ConstRef(kn), (
-    MonomorphicEntry(
-      { levels, constraints: @sorted_set.SortedSet::empty() },
-      @sorted_map.SortedMap::empty(),
+  @vernac.declare_univ_binders(
+    ConstRef(kn),
+    (
+      MonomorphicEntry(
+        { levels, constraints: @sorted_set.SortedSet::empty(), },
+        @sorted_map.SortedMap::empty(),
+      ),
+      binders,
     ),
-    binders,
-  ))
-  let path = u => @library.string_of_path(
-    @library.Nametab::path_of_universe(u),
   )
+  let path = u => @library.string_of_path(@library.Nametab::path_of_universe(u))
   assert_eq(path(u2), "DunvF.c.foo")
   assert_eq(path(u1), "DunvF.c.u0")
   assert_eq(path(u3), "DunvF.c.u1")
@@ -318,16 +313,19 @@ test "declare_univ: declare_univ_binders names the universes of a constant" {
   assert_eq(msg, "not found")
   // a polymorphic entry is ignored
   let u4 = @engine.new_univ_global()
-  @vernac.declare_univ_binders(ConstRef(kn), (
-    PolymorphicEntry(
-      @kernel.UContext::make(
-        { quals: [], univs: [Name("bar")] },
-        { quals: [], univs: [@kernel.Level::make(u4)] },
-        @kernel.empty_pconstraints,
+  @vernac.declare_univ_binders(
+    ConstRef(kn),
+    (
+      PolymorphicEntry(
+        @kernel.UContext::make(
+          { quals: [], univs: [Name("bar")], },
+          { quals: [], univs: [@kernel.Level::make(u4)], },
+          @kernel.empty_pconstraints,
+        ),
       ),
+      binders,
     ),
-    binders,
-  ))
+  )
   let msg = try {
     ignore(path(u4))
     "found"
@@ -338,10 +336,10 @@ test "declare_univ: declare_univ_binders names the universes of a constant" {
   // a constructor reference is an anomaly
   let msg = try {
     @vernac.declare_univ_binders(
-      ConstructRef({ ind: { mind: kn, idx: 0 }, idx: 1 }),
+      ConstructRef({ ind: { mind: kn, idx: 0, }, idx: 1, }),
       (
         MonomorphicEntry(
-          { levels, constraints: @sorted_set.SortedSet::empty() },
+          { levels, constraints: @sorted_set.SortedSet::empty(), },
           @sorted_map.SortedMap::empty(),
         ),
         binders,
@@ -351,9 +349,7 @@ test "declare_univ: declare_univ_binders names the universes of a constant" {
   } catch {
     e => dunv_t_err(e)
   }
-  assert_true(
-    msg.contains("declare_univ_binders on a constructor reference"),
-  )
+  assert_true(msg.contains("declare_univ_binders on a constructor reference"))
 }
 
 ///|

@@ -2,7 +2,9 @@
 package "bobzhang/rocq/src/vernac"
 
 import {
+  "bobzhang/rocq/src/clib",
   "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/gramlib",
   "bobzhang/rocq/src/interp",
   "bobzhang/rocq/src/kernel",
   "bobzhang/rocq/src/lib",
@@ -11,6 +13,7 @@ import {
   "bobzhang/rocq/src/pretyping",
   "bobzhang/rocq/src/printing",
   "bobzhang/rocq/src/proofs",
+  "bobzhang/rocq/src/tactics",
   "moonbitlang/core/debug",
   "moonbitlang/core/immut/sorted_map",
   "moonbitlang/core/immut/sorted_set",
@@ -19,31 +22,221 @@ import {
 }
 
 // Values
+pub fn activate_observer(ClassesObserver) -> Unit
+
+pub fn add_abbreviation(local_~ : @library.Locality, @lib.UserWarnWithQf[@library.ExtendedGlobalReference]?, @kernel.Env, String, (@list.List[String], @lib.CAst[@interp.ConstrExprR]), @list.List[@lib.CAst[SyntaxModifier]]) -> Unit raise
+
+pub fn add_class(mode? : @list.List[@tactics.HintMode], @pretyping.Typeclass) -> Unit raise
+
+pub fn add_class_scope(Bool, String, @interp.AddScopeWhere?, @list.List[@pretyping.ClTyp]) -> Unit raise
+
 pub fn add_constraint_source(@kernel.GlobRef, @kernel.ContextSet) -> Unit raise
+
+pub fn add_delimiters(Bool, String, String) -> Unit raise
+
+pub fn add_inversion_lemma_exn(poly~ : @engine.PolyFlags, @lib.CAst[String], @lib.CAst[@interp.ConstrExprR], @engine.QualityOrSet, Bool, (String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> Unit raise
+
+pub fn add_notation_interpretation(local_~ : Bool, @kernel.Env, NotationInterpretationDecl) -> Unit raise
+
+pub fn add_notation_syntax(local_~ : Bool, infix~ : Bool, @lib.UserWarn?, NotationDeclaration) -> NotationInterpretationDecl raise
+
+pub fn add_reserved_notation(local_~ : Bool, infix~ : Bool, (@lib.CAst[String], @list.List[@lib.CAst[SyntaxModifier]])) -> Unit raise
 
 pub fn add_vo_path(VoPath) -> Unit raise
 
+pub fn[S] after_last_phase(loc~ : @lib.Loc?, @list.List[ControlEntry[S]]) -> Bool raise
+
+pub fn append_end_library_hook(() -> Unit raise) -> Unit
+
+pub fn assert_empty(loc? : @lib.Loc, String, VernacFlagValue) -> Unit raise
+
+pub fn[A] assert_once(loc? : @lib.Loc, name~ : String, A?) -> Unit raise
+
+pub fn assumption_message(String) -> Unit
+
+pub let assumption_token : @parsing.Entry[(Discharge, @interp.AssumptionObjectKind)]
+
 pub fn assumptions(add_opaque? : Bool, add_transparent? : Bool, @library.IndirectAccessor, @kernel.TransparentState, @list.List[@kernel.GlobRef]) -> (@printing.TheoryAssumptions, @sorted_map.SortedMap[@printing.ContextObject, @kernel.Constr]) raise
+
+pub fn assumptions_for_print(@list.List[@kernel.Name]) -> @list.List[@kernel.Name]
+
+pub let attr_bind_scope_where : Attribute[@interp.AddScopeWhere?]
+
+pub let attr_canonical_field : Attribute[Bool]
+
+pub let attr_canonical_instance : Attribute[Bool]
+
+pub let attr_collapse_sort_variables : Attribute[Bool?]
+
+pub let attr_deprecation : Attribute[@lib.Deprecation?]
+
+pub let attr_deprecation_with_use_globref_instead : Attribute[@lib.DeprecationWithQf[@library.ExtendedGlobalReference]?]
+
+pub let attr_explicit_hint_locality : Attribute[@library.Locality?]
+
+pub let attr_hint_locality : Attribute[@library.Locality]
+
+pub let attr_hint_locality_default_superglobal : Attribute[@library.Locality]
+
+pub let attr_hint_locality_no_sections : Attribute[@library.Locality]
+
+pub let attr_locality : Attribute[Bool?]
+
+pub let attr_option_locality : Attribute[@library.OptionLocality]
+
+pub fn attr_poly(@engine.ConstructionKind) -> Attribute[@engine.PolyFlags]
+
+pub let attr_poly_def : Attribute[@engine.PolyFlags]
+
+pub let attr_polymorphic : Attribute[Bool]
+
+pub let attr_program : Attribute[Bool]
+
+pub let attr_raw_attributes : Attribute[@list.List[@lib.CAst[(String, VernacFlagValue)]]]
+
+pub let attr_reversible : Attribute[Bool?]
+
+pub let attr_template : Attribute[Bool?]
+
+pub let attr_template_poly : Attribute[(Bool?, @engine.PolyFlags)]
+
+pub let attr_typing_flags : Attribute[@kernel.TypingFlags?]
+
+pub let attr_unfold_fix : Attribute[Bool]
+
+pub let attr_user_warn_warn : Attribute[@list.List[@lib.UserWarnMsg]]
+
+pub let attr_user_warns : Attribute[@lib.UserWarn?]
+
+pub let attr_user_warns_with_use_globref_instead : Attribute[@lib.UserWarnWithQf[@library.ExtendedGlobalReference]?]
+
+pub let attr_using : Attribute[String?]
+
+pub fn[A] attribute_of_list(Array[(String, (@lib.Loc?, A?, VernacFlagValue) -> A raise)]) -> Attribute[A?]
+
+pub let beq_scheme_kind : @tactics.SchemeKind[@tactics.Mutual]
+
+pub let bl_scheme_kind : @tactics.SchemeKind[@tactics.Mutual]
+
+pub fn blacklist_filter(@kernel.GlobRef, (Discharge, @interp.LogicalKind)?, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool raise
+
+pub fn bool_attribute(name~ : String) -> Attribute[Bool?]
+
+pub fn canonical_inhabitant_id(isclass~ : Bool, String) -> String
 
 pub fn canonical_path_name(String) -> String
 
+pub fn change_reverse(@kernel.GlobRef, reversible~ : Bool) -> Unit raise
+
 pub fn check_evars(@kernel.Env, @engine.EvarMap) -> Unit raise
 
+pub fn check_exists(String) -> Unit raise
+
+pub fn check_may_eval(@kernel.Env, @engine.EvarMap, @tactics.RedExprGen0[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@interp.ConstrExprR], @pretyping.OrVar[Int32], @tactics.GlobRedFlag[@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]], @tactics.UserRedExpr[@pretyping.RLevel]]?, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise
+
+pub fn class_of_global(@kernel.GlobRef) -> @pretyping.ClTyp raise
+
+pub fn classify_vernac(@lib.CAst[VernacControlGenR[@lib.CAst[ControlFlagR], SynterpVernacExpr]]) -> VernacClassification raise
+
+pub let coercion_class : @parsing.Entry[CoercionClass]
+
+pub fn coercion_hook(reversible~ : Bool) -> DeclareHook
+
+pub fn cofixpoint_message(@list.List[String]) -> Unit raise
+
 pub fn color_enabled() -> Bool
+
+pub let command : @parsing.Entry[VernacExprGen[SynterpVernacExpr]]
+
+pub let command_entry : @parsing.Entry[VernacExprGen[SynterpVernacExpr]]
+
+pub let command_focus : @clib.DynTag[Unit]
 
 pub fn constraint_sources() -> @list.List[(@kernel.GlobRef, @sorted_set.SortedSet[@kernel.UnivConstraint])]
 
 pub fn create_custom_entry(@kernel.KerName) -> Unit raise
 
+pub fn deactivate_observer(ClassesObserver) -> Unit
+
+pub let debug : @parsing.Entry[Bool]
+
+pub fn debug_print_modtab() -> @lib.Pp
+
+pub let decl_notations : @parsing.Entry[@list.List[NotationDeclaration]]
+
+pub fn declare_axiom(coe~ : CoercionFlag, local_~ : @library.ImportStatus, kind~ : @interp.AssumptionObjectKind, user_warns? : @lib.UserWarnWithQf[@library.ExtendedGlobalReference], univs~ : (@engine.UniversesEntry, @engine.UniverseBinders), impargs~ : @list.List[@lib.CAst[(@kernel.Name, Bool)?]], inline~ : Inline, name~ : @lib.CAst[String], @kernel.Constr) -> (@kernel.GlobRef, @kernel.Instance) raise
+
+pub fn declare_beq_scheme(locmap? : @tactics.Locmap, poly~ : @engine.PolyFlags, @kernel.KerName) -> Unit raise
+
 pub fn declare_canonical_structure(local_? : Bool, @kernel.GlobRef) -> Unit raise
+
+pub fn declare_constant(loc? : @lib.Loc, local? : @library.ImportStatus, name~ : String, kind~ : @interp.LogicalKind, typing_flags? : @kernel.TypingFlags, user_warns? : @lib.UserWarnWithQf[@library.ExtendedGlobalReference], DeclareConstantEntry) -> @kernel.KerName raise
+
+pub fn declare_custom_entry(Bool, String) -> Unit raise
+
+pub fn declare_default_schemes(locmap? : @tactics.Locmap, poly~ : @engine.PolyFlags, all_depth? : Int32, declare_mind~ : (Int32?, @engine.PolyFlags, @kernel.MutualInductiveEntry, (@engine.UniversesEntry, @engine.UniverseBinders)) -> @kernel.KerName raise, @kernel.KerName) -> Unit raise
 
 pub fn declare_defined_opaque(feedback_id? : @lib.Stateid, Int32, Future[((@kernel.Constr, @kernel.ContextSet), @kernel.PrivateConstants)]) -> Unit raise
 
+pub fn declare_definition(info~ : DeclareInfo, cinfo~ : CInfo[@kernel.Constr?], opaque_~ : Bool, body~ : @kernel.Constr, using_? : SectionSubsetExpr, @engine.EvarMap) -> @kernel.GlobRef raise
+
+pub fn declare_definition_full(info~ : DeclareInfo, cinfo~ : CInfo[@kernel.Constr?], opaque_~ : Bool, body~ : @kernel.Constr, using_? : SectionSubsetExpr, @engine.EvarMap) -> (@kernel.GlobRef, @engine.UniversesEntry) raise
+
+pub fn declare_entry(loc? : @lib.Loc, name~ : String, scope? : @library.DefinitionScope, kind~ : @interp.LogicalKind, user_warns? : @lib.UserWarnWithQf[@library.ExtendedGlobalReference], hook? : DeclareHook, impargs~ : @list.List[@lib.CAst[(@kernel.Name, Bool)?]], uctx~ : @engine.UState, PProofEntry[DclProofBody[DclSideEff]]) -> @kernel.GlobRef raise
+
+pub fn declare_eq_decidability(locmap? : @tactics.Locmap, poly~ : @engine.PolyFlags, @kernel.KerName) -> Unit raise
+
+pub fn declare_existing_class(@kernel.GlobRef) -> Unit raise
+
 pub fn declare_extra_dep(loc? : @lib.Loc, from_~ : @kernel.DirPath, file~ : String, String?) -> Unit raise
+
+pub fn declare_global(coe~ : CoercionFlag, try_assum_as_instance~ : Bool, local_~ : @library.ImportStatus, kind~ : @interp.LogicalKind, user_warns? : @lib.UserWarnWithQf[@library.ExtendedGlobalReference], univs~ : (@engine.UniversesEntry, @engine.UniverseBinders), impargs~ : @list.List[@lib.CAst[(@kernel.Name, Bool)?]], inline~ : Inline, name~ : @lib.CAst[String], @kernel.Constr?, @kernel.Constr) -> (@kernel.GlobRef, @kernel.Instance) raise
+
+pub fn declare_instance(warn? : Bool, @kernel.Env, @engine.EvarMap, @pretyping.HintInfoGen[(@sorted_set.SortedSet[String], @pretyping.ConstrPatternR[@pretyping.Empty])]?, @library.Locality, @kernel.GlobRef) -> Unit raise
+
+pub fn declare_local(coe~ : CoercionFlag, try_assum_as_instance~ : Bool, kind~ : @interp.LogicalKind, univs~ : (@engine.UniversesEntry, @engine.UniverseBinders), impargs~ : @list.List[@lib.CAst[(@kernel.Name, Bool)?]], impl_~ : @pretyping.BindingKind, name~ : String, @kernel.Constr?, @kernel.Constr) -> (@kernel.GlobRef, @kernel.Instance) raise
+
+pub fn declare_mutual_definitions(info~ : DeclareInfo, cinfo~ : @list.List[CInfo[@kernel.Constr]], opaque_~ : Bool, eff~ : @engine.SideEffects, uctx~ : @engine.UState, bodies~ : @list.List[@kernel.Constr], possible_guard~ : (@pretyping.PossibleGuard, @list.List[@kernel.Relevance]), using_? : SectionSubsetExpr) -> @list.List[@kernel.GlobRef] raise
+
+pub fn declare_mutual_inductive_with_eliminations(typing_flags? : @kernel.TypingFlags, indlocs? : @list.List[(@lib.Loc?, @list.List[@lib.Loc?])], default_dep_elim? : @list.List[DefaultDepElim], schemes? : DeclareSchemes, all_depth? : Int32, poly~ : @engine.PolyFlags, @kernel.MutualInductiveEntry, (@engine.UniversesEntry, @engine.UniverseBinders), @list.List[(@list.List[@lib.CAst[(@kernel.Name, Bool)?]], @list.List[@list.List[@lib.CAst[(@kernel.Name, Bool)?]]])]) -> @kernel.KerName raise
+
+pub fn declare_new_instance(locality~ : @library.Locality, program_mode~ : Bool, poly~ : @engine.PolyFlags, (@lib.CAst[String], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?), @list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.ConstrExprR], @pretyping.HintInfoGen[@lib.CAst[@interp.ConstrExprR]]) -> Unit raise
+
+pub fn declare_notation_toggle(Bool, on~ : Bool, all~ : Bool, @interp.NotationQueryPatternGen[@lib.CAst[@library.FullPath]]) -> Unit raise
+
+pub fn declare_primitive_projection(@kernel.ProjRepr, @kernel.KerName) -> Unit raise
 
 pub fn declare_private_opaque(@kernel.ExportedOpaque) -> Unit
 
+pub fn declare_rewriting_schemes(loc? : @lib.Loc, poly~ : @engine.PolyFlags, @kernel.Inductive) -> Unit raise
+
+pub fn declare_scope(Bool, String) -> Unit raise
+
+pub fn declare_tactic_option(default? : @tactics.GlobGenericTactic, String) -> TacticOption
+
 pub fn declare_univ_binders(@kernel.GlobRef, (@engine.UniversesEntry, @engine.UniverseBinders)) -> Unit raise
+
+pub fn declare_variable(name~ : String, kind~ : @interp.LogicalKind, typing_flags~ : @kernel.TypingFlags?, VariableDeclaration) -> Unit raise
+
+pub let deep_gp : PpGlobalParams
+
+pub let def_body : @parsing.Entry[DefinitionExpr]
+
+pub let def_token : @parsing.Entry[(Discharge, @interp.DefinitionObjectKind)]
+
+pub fn default_inline_level() -> Int32?
+
+pub fn default_styles() -> Unit
+
+pub fn definition_entry(opaque_? : Bool, using_? : @sorted_set.SortedSet[String], inline? : Bool, types? : @kernel.Constr, univs? : (@engine.UniversesEntry, @engine.UniverseBinders), @kernel.Constr) -> PProofEntry[DclProofBody[DclSideEff]]
+
+pub fn definition_message(String) -> Unit
+
+pub fn definition_structure(flags~ : ComInductiveFlags, @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[(@lib.CAst[String], @kernel.Variance?)], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, InductiveKind, primitive_proj~ : Bool, @list.List[RecordAst]) -> @list.List[@kernel.GlobRef] raise
+
+pub let delta_flag : @parsing.Entry[@tactics.RedAtom[@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]]]
+
+pub let dflt_gp : PpGlobalParams
 
 pub fn diff_concl(og_s? : ProofDiffGoal, flags~ : @pretyping.PrintingFlags, ProofDiffGoal) -> @lib.Pp raise
 
@@ -53,15 +246,83 @@ pub fn diff_hyps(@list.List[@list.List[String]], @sorted_map.SortedMap[String, H
 
 pub fn diff_proofs(diff_opt~ : DiffOpt, old? : @proofs.Proof, flags~ : @pretyping.PrintingFlags, @proofs.Proof) -> @lib.Pp raise
 
+pub fn do_assumptions(program_mode~ : Bool, poly~ : @engine.PolyFlags, scope~ : @library.DefinitionScope, kind~ : @interp.AssumptionObjectKind, user_warns? : @lib.UserWarnWithQf[@library.ExtendedGlobalReference], inline~ : Inline, @list.List[(CoercionFlag, (@list.List[(@lib.CAst[String], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?)], @lib.CAst[@interp.ConstrExprR]))]) -> Unit raise
+
+pub fn do_combined_scheme(@lib.CAst[String], @list.List[@kernel.KerName]) -> Unit raise
+
 pub fn do_constraint(poly~ : Bool, Array[@interp.SortConstraintExpr]) -> Unit raise
 
+pub fn do_context(program_mode~ : Bool, poly~ : @engine.PolyFlags, @list.List[@interp.LocalBinderExpr]) -> Unit raise
+
+pub fn do_definition(loc? : @lib.Loc, hook? : DeclareHook, name~ : String, sealed_~ : Bool, scope? : @library.DefinitionScope, clearbody? : Bool, poly~ : @engine.PolyFlags, typing_flags? : @kernel.TypingFlags, kind~ : @interp.DefinitionObjectKind, using_? : SectionSubsetExpr, user_warns? : @lib.UserWarnWithQf[@library.ExtendedGlobalReference], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @list.List[@interp.LocalBinderExpr], @tactics.RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, @tactics.GlobRedFlag[@pretyping.EvaluableRef], @tactics.UserRedExpr[@pretyping.GLevel]]?, @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR]?) -> Unit raise
+
+pub fn do_definition_interactive(loc? : @lib.Loc, program_mode~ : Bool, hook? : DeclareHook, name~ : String, scope~ : @library.DefinitionScope, clearbody? : Bool, poly~ : @engine.PolyFlags, typing_flags~ : @kernel.TypingFlags?, kind~ : @interp.LogicalKind, using_? : SectionSubsetExpr, user_warns? : @lib.UserWarnWithQf[@library.ExtendedGlobalReference], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.ConstrExprR]) -> DeclareProof raise
+
+pub fn do_definition_program(loc? : @lib.Loc, hook? : DeclareHook, pm~ : OblState, name~ : String, sealed_~ : Bool, scope~ : @library.DefinitionScope, clearbody? : Bool, poly~ : @engine.PolyFlags, typing_flags? : @kernel.TypingFlags, kind~ : @interp.LogicalKind, using_? : SectionSubsetExpr, user_warns? : @lib.UserWarnWithQf[@library.ExtendedGlobalReference], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @list.List[@interp.LocalBinderExpr], @tactics.RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, @tactics.GlobRedFlag[@pretyping.EvaluableRef], @tactics.UserRedExpr[@pretyping.GLevel]]?, @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR]?) -> OblState raise
+
+pub fn do_definition_refine(loc? : @lib.Loc, hook? : DeclareHook, name~ : String, scope~ : @library.DefinitionScope, clearbody? : Bool, poly~ : @engine.PolyFlags, typing_flags~ : @kernel.TypingFlags?, kind~ : @interp.LogicalKind, using_? : SectionSubsetExpr, user_warns? : @lib.UserWarnWithQf[@library.ExtendedGlobalReference], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR]?) -> DeclareProof raise
+
+pub fn do_mutual_induction_scheme(register~ : Bool, force_mutual? : Bool, @kernel.Env, isrec? : Bool, @list.List[(@lib.CAst[String], Bool, @kernel.Inductive, @engine.QualityOrSet)]) -> Unit raise
+
+pub fn do_mutual_inductive(flags~ : ComInductiveFlags, typing_flags? : @kernel.TypingFlags, @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[(@lib.CAst[String], @kernel.Variance?)], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @list.List[((@lib.CAst[String], (@list.List[@interp.LocalBinderExpr], @list.List[@interp.LocalBinderExpr]?), @lib.CAst[@interp.ConstrExprR]?, @list.List[((@list.List[@lib.CAst[(String, VernacFlagValue)]], CoercionFlag, InstanceFlag), (@lib.CAst[String], @lib.CAst[@interp.ConstrExprR]))]), @list.List[NotationDeclaration])], private_ind~ : Bool, uniform~ : UniformInductiveFlag) -> Unit raise
+
+pub fn do_mutually_recursive(pm? : OblState, refine~ : Bool, sealed_~ : Bool, program_mode~ : Bool, use_inference_hook? : Bool, scope? : @library.DefinitionScope, clearbody? : Bool, kind~ : @interp.LogicalKind, hook? : DeclareHook, poly~ : @engine.PolyFlags, typing_flags? : @kernel.TypingFlags, user_warns? : @lib.UserWarnWithQf[@library.ExtendedGlobalReference], using_? : SectionSubsetExpr, (RecursionOrderExpr, @list.List[RecursiveExprGen])) -> (OblState?, DeclareProof?) raise
+
+pub fn do_primitive(@lib.CAst[String], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @kernel.OpOrType, @lib.CAst[@interp.ConstrExprR]?) -> Unit raise
+
+pub fn do_rules(collapse_sort_variables? : Bool, String, @list.List[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR])]) -> Unit raise
+
+pub fn do_scheme(register~ : Bool, @kernel.Env, @list.List[(@lib.CAst[String]?, Scheme)]) -> Unit raise
+
+pub fn do_scheme_all(user_call_scheme~ : Bool, declare_mind~ : (Int32?, @engine.PolyFlags, @kernel.MutualInductiveEntry, (@engine.UniversesEntry, @engine.UniverseBinders)) -> @kernel.KerName raise, @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @list.List[String]?) -> Unit raise
+
+pub fn do_scheme_equality(locmap? : @tactics.Locmap, poly~ : @engine.PolyFlags, EqualitySchemeType, @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]) -> Unit raise
+
 pub fn do_sort(poly~ : Bool, Array[@lib.CAst[String]]) -> Unit raise
+
+pub fn do_symbols(poly~ : @engine.PolyFlags, unfold_fix~ : Bool, @list.List[(CoercionFlag, (@list.List[(@lib.CAst[String], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?)], @lib.CAst[@interp.ConstrExprR]))]) -> Unit raise
 
 pub fn do_universe(poly~ : Bool, Array[@lib.CAst[String]]) -> Unit raise
 
 pub fn dump(except? : @sorted_set.SortedSet[Int32]) -> (OpaqueDisk, @sorted_map.SortedMap[Int32, Int32]) raise @lib.Anomaly
 
+pub fn dump_tags() -> @list.List[(String, TerminalStyle)]
+
+pub let eauto_search_strategy : @parsing.Entry[@tactics.SearchStrategy?]
+
+pub let eauto_search_strategy_name : @parsing.Entry[@tactics.SearchStrategy]
+
+pub fn emacs_logger(qf? : Array[@lib.Quickfix], pre_hdr? : @lib.Pp, @lib.FeedbackLevel, @lib.Pp) -> Unit
+
+pub fn end_library(output_native_objects~ : Bool, @kernel.DirPath) -> (@kernel.CompiledLibrary, LibraryObjects, LibraryObjects, @lib.UserWarn) raise
+
+pub let eq_dec_scheme_kind : @tactics.SchemeKind[@tactics.Mutual]
+
+pub let err_ft : @ref.Ref[Formatter]
+
 pub fn escaped_string_of_physical_path(String) -> String
+
+pub fn existing_instance(loc? : @lib.Loc, @library.Locality, @kernel.GlobRef, @pretyping.HintInfoGen[@lib.CAst[@interp.ConstrExprR]]?) -> Unit raise
+
+pub fn explain_inductive_error(@kernel.Env, @kernel.InductiveErrorKind) -> @lib.Pp raise
+
+pub fn explain_module_error(@kernel.ModuleTypingErrorKind) -> @lib.Pp raise
+
+pub fn explain_module_internalization_error(@interp.ModuleInternalizationErrorKind) -> @lib.Pp
+
+pub fn explain_not_guarded(@kernel.Env, @engine.EvarMap, (@kernel.Env, Int32, @kernel.CoFixGuardError)?, @list.List[(@kernel.Env, Int32, @list.List[Int32], @kernel.FixGuardError)], @kernel.RecDecl) -> @lib.Pp raise
+
+pub fn explain_pattern_matching_error(@kernel.Env, @engine.EvarMap, @pretyping.PatternMatchingErrorKind) -> @lib.Pp raise
+
+pub fn explain_pretype_error(@kernel.Env, @engine.EvarMap, @pretyping.PretypeErrorKind) -> @lib.Pp raise
+
+pub fn explain_recursion_scheme_error(@kernel.Env, @pretyping.RecursionSchemeErrorKind) -> @lib.Pp raise
+
+pub fn explain_refiner_error(@kernel.Env, @engine.EvarMap, @proofs.RefinerErrorKind) -> @lib.Pp raise
+
+pub fn explain_type_error(@kernel.Env, @engine.EvarMap, @kernel.TypeErrorKind) -> @lib.Pp raise
+
+pub fn explain_typeclass_error(@kernel.Env, @engine.EvarMap, @pretyping.TypeclassError) -> @lib.Pp raise
 
 pub fn extend_constr_grammar(@parsing.OneNotationGrammar) -> Unit raise
 
@@ -75,17 +336,123 @@ pub fn find_mutually_recursive_statements(@engine.EvarMap, @list.List[@kernel.Re
 
 pub fn find_with_logical_path(@kernel.DirPath) -> @list.List[LoadPath]
 
+pub let fix_definition : @parsing.Entry[(@lib.CAst[@interp.FixpointOrderExprR]?, RecursiveExprGen)]
+
+pub fn fixpoint_message(Array[Int32]?, @list.List[String]) -> Unit raise
+
+pub fn freeze_full_state() -> Vernacstate
+
+pub fn from_syntax(@list.List[@lib.CAst[ControlFlagR]]) -> @list.List[ControlEntry[Unit]]
+
+pub fn fs_intern(@kernel.DirPath) -> (Result[LibraryT, Error], (String, String)) raise
+
 pub let future_uuid_invalid : Int32
+
+pub let gallina : @parsing.Entry[SynpureVernacExpr]
+
+pub let gallina_ext : @parsing.Entry[VernacExprGen[SynterpVernacExpr]]
+
+pub fn generic_search(@kernel.Env, @engine.EvarMap, (@kernel.GlobRef, (Discharge, @interp.LogicalKind)?, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> Unit raise) -> Unit raise
+
+pub let generic_tactic : @parsing.Entry[@tactics.RawGenericTactic]
 
 pub fn get_current_constraints(Int32) -> @kernel.ContextSet? raise
 
 pub fn get_current_opaque(Int32) -> ((@kernel.Constr, @kernel.DelayedUniverses), Bool)? raise
 
+pub fn get_current_poly() -> @engine.PolyFlags
+
+pub fn get_default_proof_mode() -> String
+
+pub fn get_depth_boxes() -> Int32?
+
 pub fn get_file_system() -> FileSystem
+
+pub fn get_gp(Formatter) -> PpGlobalParams
 
 pub fn get_load_paths() -> @list.List[LoadPath]
 
+pub fn get_margin() -> Int32?
+
 pub fn get_opaque_disk(Int32, OpaqueDisk) -> ((@kernel.Constr, @kernel.DelayedUniverses), Bool)?
+
+pub let goal_selector : @parsing.Entry[@proofs.GoalSelect]
+
+pub fn has_query_control(@lib.CAst[VernacControlGenR[@lib.CAst[ControlFlagR], SynterpVernacExpr]]) -> Bool
+
+pub let hint : @parsing.Entry[HintsExpr]
+
+pub let hint_info : @parsing.Entry[@pretyping.HintInfoGen[@lib.CAst[@interp.ConstrExprR]]]
+
+pub let hints_path : @parsing.Entry[@tactics.HintsPathGen[@lib.CAst[@library.FullPath]]]
+
+pub let hints_path_entry : @parsing.Entry[@tactics.HintsPathGen[@lib.CAst[@library.FullPath]]]
+
+pub let ignore_state : StateGen[Prog[Unit, Unit], VernactypesProof[Unit, Unit], OpaqueAccess[Unit]]
+
+pub fn[A, B] in_phase(phase~ : ExecutionPhase, (A) -> B raise?, A) -> B raise?
+
+pub let indschemes_debug : @ref.Ref[Bool]
+
+pub let inductive_or_record_definition : @parsing.Entry[(((CoercionFlag, (@lib.CAst[String], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[(@lib.CAst[String], @kernel.Variance?)], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?)), (@list.List[@interp.LocalBinderExpr], @list.List[@interp.LocalBinderExpr]?), @lib.CAst[@interp.ConstrExprR]?, ConstructorListOrRecordDeclExpr), @list.List[NotationDeclaration])]
+
+pub fn init_terminal_output(color~ : Bool) -> Unit
+
+pub let int_or_var : @parsing.Entry[@pretyping.OrVar[Int32]]
+
+pub fn interface_search(@kernel.Env, @engine.EvarMap, @list.List[(SearchConstraint, Bool)]) -> @list.List[CoqObject[@kernel.Constr]] raise
+
+pub fn intern_custom_name(@lib.CAst[@library.FullPath]) -> @kernel.KerName raise
+
+pub fn intern_notation_entry(@interp.NotationEntryGen[@lib.CAst[@library.FullPath]]) -> @interp.NotationEntryGen[@kernel.KerName] raise
+
+pub fn interp(intern~ : (@kernel.DirPath) -> (Result[LibraryT, Error], (String, String)) raise, verbosely? : Bool, st~ : Vernacstate, @lib.CAst[VernacControlGenR[@lib.CAst[ControlFlagR], SynterpVernacExpr]]) -> Vernacstate raise
+
+pub fn interp_assumption(program_mode~ : Bool, poly~ : @engine.PolyFlags, @kernel.Env, @engine.EvarMap, @sorted_map.SortedMap[String, @interp.VarInternalizationData], @list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.ConstrExprR]) -> (@engine.EvarMap, @kernel.Constr, @list.List[@lib.CAst[(@kernel.Name, Bool)?]]) raise
+
+pub fn interp_context(@kernel.Env, @engine.EvarMap, @list.List[@interp.LocalBinderExpr]) -> (@engine.EvarMap, @list.List[(String, @kernel.Constr?, @kernel.Constr, @pretyping.BindingKind)]) raise
+
+pub fn interp_definition(program_mode~ : Bool, poly~ : @engine.PolyFlags, @kernel.Env, @engine.EvarMap, @sorted_map.SortedMap[String, @interp.VarInternalizationData], @list.List[@interp.LocalBinderExpr], @tactics.RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, @tactics.GlobRedFlag[@pretyping.EvaluableRef], @tactics.UserRedExpr[@pretyping.GLevel]]?, @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR]?) -> (@engine.EvarMap, (@kernel.Constr, @kernel.Constr?), @list.List[@lib.CAst[(@kernel.Name, Bool)?]]) raise
+
+pub fn interp_entry(verbosely? : Bool, st~ : Vernacstate, @lib.CAst[VernacControlGenR[ControlEntry[VernacstateSynterp], SynterpEntry]]) -> VernacstateInterp raise
+
+pub fn interp_fixpoint_short(@list.List[@lib.CAst[@interp.FixpointOrderExprR]?], @list.List[RecursiveExprGen]) -> (@list.List[@kernel.Constr], @engine.EvarMap) raise
+
+pub fn interp_hints(poly~ : @engine.PolyFlags, HintsExpr) -> @tactics.HintsEntry raise
+
+pub fn interp_mutual_inductive(env~ : @kernel.Env, flags~ : ComInductiveFlags, typing_flags? : @kernel.TypingFlags, @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[(@lib.CAst[String], @kernel.Variance?)], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @list.List[((@lib.CAst[String], (@list.List[@interp.LocalBinderExpr], @list.List[@interp.LocalBinderExpr]?), @lib.CAst[@interp.ConstrExprR]?, @list.List[((@list.List[@lib.CAst[(String, VernacFlagValue)]], CoercionFlag, InstanceFlag), (@lib.CAst[String], @lib.CAst[@interp.ConstrExprR]))]), @list.List[NotationDeclaration])], private_ind~ : Bool, uniform~ : UniformInductiveFlag) -> MindDecl raise
+
+pub fn interp_mutual_inductive_constr(sigma~ : @engine.EvarMap, flags~ : ComInductiveFlags, udecl~ : @engine.UniverseDecl, variances~ : Array[@kernel.Variance?], ctx_params~ : @kernel.RelContext, indnames~ : @list.List[String], arities_explicit~ : @list.List[Bool], arities~ : @list.List[@kernel.Constr], template_syntax~ : @list.List[SyntaxAllowsTemplatePoly], constructors~ : @list.List[(@list.List[String], @list.List[@kernel.Constr])], env_ar~ : @kernel.Env, private_ind~ : Bool) -> (@list.List[DefaultDepElim], @kernel.MutualInductiveEntry, (@engine.UniversesEntry, @engine.UniverseBinders), @kernel.ContextSet) raise
+
+pub fn interp_qed_delayed_proof(proof~ : ProofObject, st~ : Vernacstate, control~ : @list.List[ControlEntry[Unit]], @lib.CAst[ProofEnd]) -> VernacstateInterp raise
+
+pub fn interp_search(@kernel.Env, @engine.EvarMap, Searchable, SearchRestriction[@list.List[@lib.CAst[@library.FullPath]]]) -> Unit raise
+
+pub fn interp_structure(flags~ : ComInductiveFlags, @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[(@lib.CAst[String], @kernel.Variance?)], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, InductiveKind, primitive_proj~ : Bool, @list.List[RecordAst]) -> RecordDecl raise
+
+pub fn is_debug(VernacExprGen[SynterpVernacExpr]) -> Bool
+
+pub fn is_local_constant(@kernel.KerName) -> Bool
+
+pub fn is_navigation_vernac(VernacExprGen[SynterpVernacExpr]) -> Bool
+
+pub fn is_polymorphic_inductive_cumulativity() -> Bool
+
+pub fn is_reset(VernacExprGen[SynterpVernacExpr]) -> Bool
+
+pub fn is_undo(VernacExprGen[SynterpVernacExpr]) -> Bool
+
+pub fn is_universe_polymorphism() -> Bool
+
+pub fn iter_all_interp_segments((@library.ObjectPrefix, @library.ObjectView[(Array[@kernel.MBId], @library.AlgebraicObjects), @library.AlgebraicObjects, @library.KeepObjects, @library.EscapeObjects]) -> Unit raise) -> Unit raise
+
+pub fn[A] key_value_attribute(key~ : String, empty? : A, values~ : Array[(String, A)]) -> Attribute[A?]
+
+pub let lb_scheme_kind : @tactics.SchemeKind[@tactics.Mutual]
+
+pub fn lem_inv_clause(@proofs.QuantifiedHypothesis, @kernel.Constr, @list.List[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn list_proof_modes() -> @sorted_map.SortedMap[String, ProofModeEntry]
 
 pub let load_vos_libraries : @ref.Ref[Bool]
 
@@ -97,70 +464,754 @@ pub fn locate_qualified_library(root? : @kernel.DirPath, @lib.CAst[@library.Full
 
 pub let log_out_ch : @ref.Ref[(String) -> Unit]
 
+pub fn lookup_proof_mode(String) -> String?
+
+pub fn main_entry(String?) -> @parsing.Entry[@lib.CAst[VernacControlGenR[@lib.CAst[ControlFlagR], SynterpVernacExpr]]?]
+
+pub fn make_bullet(String) -> @proofs.Bullet
+
+pub fn make_cases(@kernel.Inductive) -> @list.List[@list.List[String]] raise
+
 pub fn make_goal(@kernel.Env, @engine.EvarMap, Int32) -> ProofDiffGoal
 
 pub fn make_goal_map(@proofs.Proof, @proofs.Proof) -> GoalMap
 
+pub fn make_search_item_filter((@kernel.GlobRef) -> Bool raise) -> GlobSearchItem
+
+pub fn make_search_item_kind((Discharge, @interp.LogicalKind)) -> GlobSearchItem
+
+pub fn make_search_item_string(String) -> GlobSearchItem
+
+pub fn make_search_item_sub_pattern(GlobSearchWhere, Bool, @pretyping.ConstrPatternR[@pretyping.Empty]) -> GlobSearchItem
+
 pub fn map_goal(Int32, GoalMap) -> ProofDiffGoal?
+
+pub fn maybe_unify_params_in(@kernel.Env, @engine.EvarMap, ninds~ : Int32, nparams~ : Int32, binders~ : Int32, @kernel.Constr) -> @engine.EvarMap raise
+
+pub let mltop_debug_dynlink : @ref.Ref[Bool]
+
+pub let mltop_debug_init : @ref.Ref[Bool]
+
+pub let mltop_has_dynlink : Bool
+
+pub fn module_filter(SearchRestriction[@list.List[@library.FullPath]]) -> (@kernel.GlobRef, (Discharge, @interp.LogicalKind)?, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool raise
+
+pub let module_locality : Attribute[Bool]
 
 pub fn name_mono_section_univs(@sorted_set.SortedSet[@kernel.Level]) -> Unit raise
 
+pub let nat_or_var : @parsing.Entry[@pretyping.OrVar[Int32]]
+
+pub fn new_instance(locality~ : @library.Locality, poly~ : @engine.PolyFlags, sealed~ : Bool, (@lib.CAst[@kernel.Name], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?), @list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.ConstrExprR], (Bool, @lib.CAst[@interp.ConstrExprR]), hook? : (@kernel.GlobRef) -> Unit raise, @pretyping.HintInfoGen[@lib.CAst[@interp.ConstrExprR]]) -> @lib.CAst[String] raise
+
+pub fn new_instance_interactive(locality~ : @library.Locality, poly~ : @engine.PolyFlags, (@lib.CAst[@kernel.Name], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?), @list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.ConstrExprR], tac? : @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], hook? : (@kernel.GlobRef) -> Unit raise, @pretyping.HintInfoGen[@lib.CAst[@interp.ConstrExprR]], (Bool, @lib.CAst[@interp.ConstrExprR])?) -> (@lib.CAst[String], DeclareProof) raise
+
+pub fn new_instance_program(locality~ : @library.Locality, pm~ : OblState, poly~ : @engine.PolyFlags, sealed~ : Bool, (@lib.CAst[@kernel.Name], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?), @list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.ConstrExprR], (Bool, @lib.CAst[@interp.ConstrExprR])?, hook? : (@kernel.GlobRef) -> Unit raise, @pretyping.HintInfoGen[@lib.CAst[@interp.ConstrExprR]]) -> (OblState, @lib.CAst[String]) raise
+
+pub let no_state : StateGen[Unit, Unit, Unit]
+
+pub let noedit_mode : @parsing.Entry[VernacExprGen[SynterpVernacExpr]]
+
+pub let notation_declaration : @parsing.Entry[NotationDeclaration]
+
 pub fn notify_proof_diff_failure(String) -> Unit
 
+pub let occs : @parsing.Entry[@pretyping.OccurrencesGen[@pretyping.OrVar[Int32]]]
+
+pub let occs_nums : @parsing.Entry[@pretyping.OccurrencesGen[@pretyping.OrVar[Int32]]]
+
+pub let of_type : @parsing.Entry[CoercionFlag]
+
+pub let of_type_inst : @parsing.Entry[(CoercionFlag, InstanceFlag)]
+
+pub fn only_locality(@list.List[@lib.CAst[(String, VernacFlagValue)]]) -> Bool? raise
+
+pub fn only_polymorphism(@list.List[@lib.CAst[(String, VernacFlagValue)]]) -> Bool raise
+
+pub fn open_close_scope(Bool, to_open~ : Bool, String) -> Unit raise
+
 pub let opt_name : Array[String]
+
+pub let opthints : @parsing.Entry[@list.List[String]?]
+
+pub fn parameter_entry(inline? : Int32, univs? : (@engine.UniversesEntry, @engine.UniverseBinders), @kernel.Constr) -> DeclareParameterEntry
+
+pub fn parse_color_config(String) -> Unit
+
+pub let pattern_occ : @parsing.Entry[(@pretyping.OccurrencesGen[@pretyping.OrVar[Int32]], @lib.CAst[@interp.ConstrExprR])]
+
+pub fn payload_attribute(cat? : (String, String) -> String, name~ : String) -> Attribute[String?]
+
+pub fn payload_parser(cat? : (String, String) -> String, name~ : String) -> (@lib.Loc?, String?, VernacFlagValue) -> String raise
+
+pub fn pr_cmd_header(@lib.CAst[VernacControlGenR[@lib.CAst[ControlFlagR], SynterpVernacExpr]]) -> @lib.Pp
+
+pub fn pr_custom_grammar(flatten~ : Bool, @lib.CAst[@library.FullPath]) -> @lib.Pp raise
 
 pub fn pr_goal_by_id(flags? : @pretyping.PrintingFlags, oldp? : @proofs.Proof??, proof~ : @proofs.Proof, @lib.CAst[@library.FullPath]) -> @lib.Pp raise
 
 pub fn pr_goal_emacs(flags? : @pretyping.PrintingFlags, proof~ : @proofs.Proof?, Int32, Int32) -> @lib.Pp raise
 
+pub fn pr_grammar(flatten~ : Bool, @list.List[String]) -> @lib.Pp raise
+
+pub fn pr_keywords() -> @lib.Pp
+
+pub fn pr_level((@interp.NotationEntryLevel, @list.List[@interp.EntryRelativeLevel]), @list.List[@parsing.ConstrEntryKeyGen[@kernel.KerName, (@parsing.ProductionLevel, @parsing.ProductionPosition)]]) -> @lib.Pp
+
+pub fn pr_mutual_inductive_body(@kernel.Env, @kernel.KerName, @kernel.MutualInductiveBody, @engine.UnivNameList?) -> @lib.Pp raise
+
 pub fn pr_nth_open_subgoal(flags? : @pretyping.PrintingFlags, oldp? : @proofs.Proof??, proof~ : @proofs.Proof, Int32) -> @lib.Pp raise
+
+pub fn pr_onescheme((@lib.CAst[String]?, Scheme)) -> @lib.Pp
 
 pub fn pr_open_subgoals(quiet? : Bool, oldp? : @proofs.Proof??, flags? : @pretyping.PrintingFlags, @proofs.Proof) -> @lib.Pp raise
 
+pub fn pr_phase(loc? : @lib.Loc) -> @lib.Pp?
+
+pub fn pr_rec_definition((@lib.CAst[@interp.FixpointOrderExprR]?, RecursiveExprGen)) -> @lib.Pp raise
+
+pub fn[C, A] pr_set_entry_type((C) -> @lib.Pp, (A) -> @lib.Pp, @parsing.ConstrEntryKeyGen[C, A]) -> @lib.Pp
+
+pub fn pr_syntax_modifier(@lib.CAst[SyntaxModifier]) -> @lib.Pp
+
+pub fn pr_using(SectionSubsetExpr) -> @lib.Pp
+
+pub fn pr_vernac(@lib.CAst[VernacControlGenR[@lib.CAst[ControlFlagR], SynterpVernacExpr]]) -> @lib.Pp raise
+
+pub fn pr_vernac_attributes(@list.List[@lib.CAst[(String, VernacFlagValue)]]) -> @lib.Pp
+
+pub fn pr_vernac_expr(VernacExprGen[SynterpVernacExpr]) -> @lib.Pp raise
+
+pub fn pr_vernac_flag(@lib.CAst[(String, VernacFlagValue)]) -> @lib.Pp
+
+pub fn pr_vernac_flag_r((String, VernacFlagValue)) -> @lib.Pp
+
+pub fn pr_vernac_flag_value(VernacFlagValue) -> @lib.Pp
+
+pub fn prepare_obligations(name~ : String, @engine.PolyFlags, types? : @kernel.Constr, body~ : @kernel.Constr, @kernel.Env, @engine.EvarMap) -> (@kernel.Constr, @kernel.Constr, @engine.UState, ((String) -> @kernel.Constr, @kernel.Constr) -> @kernel.Constr, Array[(String, @kernel.Constr, (@lib.Loc?, @engine.EvarKind), (Bool, @engine.ObligationDefinitionStatus), @sorted_set.SortedSet[Int32], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]?)]) raise
+
+pub fn prepare_parameter(poly~ : @engine.PolyFlags, udecl~ : @engine.UniverseDecl, types~ : @kernel.Constr, @engine.EvarMap) -> (@engine.EvarMap, DeclareParameterEntry) raise
+
+pub fn prepare_where_notation(NotationDeclaration) -> NotationInterpretationDecl raise
+
+pub fn preprocess_inductive_decl(atts~ : @list.List[@lib.CAst[(String, VernacFlagValue)]], InductiveKind, @list.List[(((CoercionFlag, (@lib.CAst[String], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[(@lib.CAst[String], @kernel.Variance?)], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?)), (@list.List[@interp.LocalBinderExpr], @list.List[@interp.LocalBinderExpr]?), @lib.CAst[@interp.ConstrExprR]?, ConstructorListOrRecordDeclExpr), @list.List[NotationDeclaration])]) -> PreprocessedMindDecl raise
+
+pub fn primitive_entry(types? : (@kernel.Constr, (@engine.UniversesEntry, @engine.UniverseBinders)), @kernel.OpOrType) -> DeclarePrimitiveEntry
+
+pub fn print_abbreviation(@library.IndirectAccessor, @kernel.Env, @engine.EvarMap, @kernel.KerName) -> @lib.Pp raise
+
+pub fn print_about(@kernel.Env, @engine.EvarMap, @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @engine.UnivNameList?) -> @lib.Pp raise
+
+pub fn print_all_instances() -> @lib.Pp raise
+
+pub fn print_canonical_projections(@kernel.Env, @engine.EvarMap, @list.List[@kernel.GlobRef]) -> @lib.Pp raise
+
+pub fn print_classes() -> @lib.Pp raise
+
+pub let print_closed_sections : @ref.Ref[Bool]
+
+pub fn print_coercion_paths(@pretyping.ClTyp, @pretyping.ClTyp) -> @lib.Pp raise
+
+pub fn print_coercions() -> @lib.Pp raise
+
+pub fn[S] print_context(@kernel.Env, @engine.EvarMap, with_values~ : @library.IndirectAccessor?, Int32?, @list.List[(@library.Node[S], @list.List[@library.ObjectView[(Array[@kernel.MBId], @library.AlgebraicObjects), @library.AlgebraicObjects, @library.KeepObjects, @library.EscapeObjects]])]) -> @lib.Pp raise
+
+pub fn print_err_exn(Error) -> Unit
+
+pub fn print_full_context(@library.IndirectAccessor, @kernel.Env, @engine.EvarMap) -> @lib.Pp raise
+
+pub fn print_full_context_typ(@kernel.Env, @engine.EvarMap) -> @lib.Pp raise
+
+pub fn print_full_pure_context(@library.IndirectAccessor, @kernel.Env, @engine.EvarMap) -> @lib.Pp raise
+
 pub fn print_goal_name(@engine.EvarMap, Int32) -> Bool
 
+pub fn print_graph() -> @lib.Pp raise
+
+pub fn print_impargs(@kernel.Env, @kernel.GlobRef) -> @lib.Pp raise
+
+pub fn print_instances(@kernel.GlobRef) -> @lib.Pp raise
+
+pub fn print_judgment(@kernel.Env, @engine.EvarMap, @kernel.Judgment) -> @lib.Pp raise
+
+pub fn print_library_leaf(@kernel.Env, @engine.EvarMap, with_values~ : @library.IndirectAccessor?, @kernel.ModPath, @library.ObjectView[(Array[@kernel.MBId], @library.AlgebraicObjects), @library.AlgebraicObjects, @library.KeepObjects, @library.EscapeObjects]) -> @lib.Pp? raise
+
+pub fn[S] print_library_node(@library.Node[S]) -> @lib.Pp
+
+pub fn print_located_module(@kernel.Env, @lib.CAst[@library.FullPath]) -> @lib.Pp raise
+
+pub fn print_located_other(@kernel.Env, String, @lib.CAst[@library.FullPath]) -> @lib.Pp raise
+
+pub fn print_located_qualid(@kernel.Env, @lib.CAst[@library.FullPath]) -> @lib.Pp raise
+
+pub fn print_located_term(@kernel.Env, @lib.CAst[@library.FullPath]) -> @lib.Pp raise
+
+pub fn print_modtype(@kernel.ModPath) -> @lib.Pp raise
+
+pub fn print_module(with_body~ : Bool, @kernel.ModPath) -> @lib.Pp raise
+
+pub fn print_name(@library.IndirectAccessor, @kernel.Env, @engine.EvarMap, @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @engine.UnivNameList?) -> @lib.Pp raise
+
+pub fn print_notation(@kernel.Env, @engine.EvarMap, @interp.NotationEntryGen[@lib.CAst[@library.FullPath]], String) -> @lib.Pp raise
+
+pub fn print_safe_judgment(@kernel.SafeJudgment) -> @lib.Pp raise
+
+pub fn print_sec_context(@library.IndirectAccessor, @kernel.Env, @engine.EvarMap, @lib.CAst[@library.FullPath]) -> @lib.Pp raise
+
+pub fn print_sec_context_typ(@kernel.Env, @engine.EvarMap, @lib.CAst[@library.FullPath]) -> @lib.Pp raise
+
+pub fn print_typeclasses() -> @lib.Pp raise
+
+pub fn prioritize_search(((@kernel.GlobRef, (Discharge, @interp.LogicalKind)?, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> Unit raise) -> Unit raise, (@kernel.GlobRef, (Discharge, @interp.LogicalKind)?, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> Unit raise) -> Unit raise
+
+pub fn process_module_binding(@kernel.MBId, @kernel.ModuleAlgExpr) -> Unit raise
+
+pub let program_mode_option_name : Array[String]
+
+pub let proof_mode_opt_name : Array[String]
+
+pub fn proof_mode_to_string(String) -> String
+
+pub let proof_using_debug : @ref.Ref[Bool]
+
+pub let proof_using_opt_name : Array[String]
+
+pub fn pvernac_unsafe_set_tactic_entry(String?) -> Unit
+
+pub fn[A] qualify_attribute(String, Attribute[A]) -> Attribute[A]
+
+pub let query_command : @parsing.Entry[(@proofs.GoalSelect?) -> SynpureVernacExpr]
+
 pub fn query_extra_dep(String) -> String raise @library.NotFound
+
+pub let quoted_attributes : @parsing.Entry[@list.List[@lib.CAst[(String, VernacFlagValue)]]]
+
+pub let record_field : @parsing.Entry[(LocalDeclExpr, RecordFieldAttrUnparsed)]
+
+pub fn recursive_message(Array[Int32]?, @list.List[String]) -> Unit raise
+
+pub let red_expr : @parsing.Entry[@tactics.RedExprGen0[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@interp.ConstrExprR], @pretyping.OrVar[Int32], @tactics.GlobRedFlag[@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]], @tactics.UserRedExpr[@pretyping.RLevel]]]
+
+pub let ref_or_pattern_occ : @parsing.Entry[(@pretyping.OccurrencesGen[@pretyping.OrVar[Int32]], @clib.Union[@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@interp.ConstrExprR]])]
+
+pub let refine_att : Attribute[Bool]
+
+pub fn register_custom_grammar_for_print((@lib.CAst[@library.FullPath]) -> @list.List[@gramlib.Entry]? raise) -> Unit
+
+pub fn[A] register_locatable(String, LocatableInfo[A]) -> Unit
+
+pub fn register_observer(name~ : String, override_? : Bool, (ClassesEvent) -> Unit raise) -> ClassesObserver raise
+
+pub fn register_proof_mode(String, ProofModeEntry) -> String
+
+pub fn[A] register_tactic_interpreter(String, (A) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> TacticInterpreter[A] raise @clib.DynAlreadyRegistered
+
+pub fn remove_delimiters(Bool, String) -> Unit raise
 
 pub fn remove_load_path(String) -> Unit
 
 pub fn retrieve_obligations(@kernel.Env, String, @engine.EvarMap, Int32, @kernel.Constr, @kernel.Constr, deps? : @sorted_set.SortedSet[Int32], status? : @engine.ObligationDefinitionStatus) -> (Array[(String, @kernel.Constr, (@lib.Loc?, @engine.EvarKind), (Bool, @engine.ObligationDefinitionStatus), @sorted_set.SortedSet[Int32], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]?)], (Array[(Int32, String)], ((String) -> @kernel.Constr, @kernel.Constr) -> @kernel.Constr), @kernel.Constr, @kernel.Constr)
 
+pub let schemes_attr : Attribute[DeclareSchemes]
+
+pub fn search(@kernel.Env, @engine.EvarMap, @list.List[(Bool, GlobSearchRequest)], SearchRestriction[@list.List[@library.FullPath]], (@kernel.GlobRef, (Discharge, @interp.LogicalKind)?, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> Unit raise) -> Unit raise
+
+pub fn search_filter(GlobSearchItem) -> (@kernel.GlobRef, (Discharge, @interp.LogicalKind)?, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool raise
+
+pub fn search_pattern(@kernel.Env, @engine.EvarMap, @pretyping.ConstrPatternR[@pretyping.Empty], SearchRestriction[@list.List[@library.FullPath]], (@kernel.GlobRef, (Discharge, @interp.LogicalKind)?, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> Unit raise) -> Unit raise
+
+pub let search_queries : @parsing.Entry[(@list.List[(Bool, SearchRequest)], SearchRestriction[@list.List[@lib.CAst[@library.FullPath]]])]
+
+pub let search_query : @parsing.Entry[(Bool, SearchRequest)]
+
+pub fn search_rewrite(@kernel.Env, @engine.EvarMap, @pretyping.ConstrPatternR[@pretyping.Empty], SearchRestriction[@list.List[@library.FullPath]], (@kernel.GlobRef, (Discharge, @interp.LogicalKind)?, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> Unit raise) -> Unit raise
+
+pub let section_subset_expr : @parsing.Entry[SectionSubsetExpr]
+
+pub fn select_command_entry(String?) -> @parsing.Entry[VernacExprGen[SynterpVernacExpr]]
+
+pub fn set_aux_file_recorder(((String, String) -> Unit)?) -> Unit
+
+pub fn set_depth_boxes(Int32?) -> Unit
+
+pub fn set_dflt_gp(Formatter) -> Unit
+
+pub fn set_dump_universes_writer((String, String) -> Unit raise) -> Unit
+
+pub fn set_emacs_print_strings() -> Unit
+
 pub fn set_file_system(FileSystem) -> Unit
+
+pub fn set_gp(Formatter, PpGlobalParams) -> Unit
+
+pub fn set_margin(Int32?) -> Unit
+
+pub fn set_notation_for_interpretation(@kernel.Env, @sorted_map.SortedMap[String, @interp.VarInternalizationData], NotationInterpretationDecl) -> Unit raise
+
+pub fn set_output_file_system(OutputFileSystem) -> Unit
+
+pub fn set_par_implementation((DeclareProof, Int32?, Interpretable, Bool) -> DeclareProof raise) -> Unit
+
+pub fn set_source_file_reader((String) -> String raise) -> Unit
+
+pub fn set_typeclass_mode(typeclasses_db? : String, locality~ : @library.Locality, @kernel.GlobRef, @list.List[@tactics.HintMode]) -> Unit raise
+
+pub fn set_typeclass_transparency(typeclasses_db? : String, locality~ : @library.Locality, @list.List[@pretyping.EvaluableRef], Bool) -> Unit raise
+
+pub fn set_typeclass_transparency_com(locality~ : @library.Locality, @list.List[@lib.CAst[@library.FullPath]], Bool) -> Unit raise
+
+pub fn should_collapse_sort_variables() -> Bool
 
 pub fn show_diffs() -> Bool
 
+pub fn show_goal(GoalReference, @proofs.Proof, @proofs.Proof??) -> @lib.Pp raise
+
 pub fn show_removed() -> Bool
+
+pub fn[A] single_key_parser(name~ : String, key~ : String, A) -> (@lib.Loc?, A?, VernacFlagValue) -> A raise
+
+pub fn solve(pstate~ : DeclareProof, @proofs.GoalSelect, info~ : Int32?, with_end_tac? : @lib.CAst[Bool], Interpretable) -> DeclareProof raise
+
+pub fn solve_parallel(pstate~ : DeclareProof, info~ : Int32?, Interpretable, abstract_~ : Bool) -> DeclareProof raise
+
+pub fn start_library(@kernel.DirPath) -> Unit raise
+
+pub let std_ft : @ref.Ref[Formatter]
+
+pub fn std_logger(qf? : Array[@lib.Quickfix], pre_hdr? : @lib.Pp, @lib.FeedbackLevel, @lib.Pp) -> Unit
+
+pub let stderr_channel : OutChannel
+
+pub let stdout_channel : OutChannel
+
+pub let stm_allow_nested_proofs_option_name : Array[String]
+
+pub let strategy_flag : @parsing.Entry[@tactics.GlobRedFlag[@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]]]
+
+pub fn string_of_assumption_kind(@interp.AssumptionObjectKind) -> String
+
+pub fn string_of_definition_object_kind(@interp.DefinitionObjectKind) -> String raise @lib.Anomaly
+
+pub fn string_of_logical_kind(@interp.LogicalKind) -> String raise @lib.Anomaly
+
+pub fn string_of_theorem_kind(@interp.TheoremKind) -> String
+
+pub fn string_of_vernac_classification(VernacClassification) -> String
 
 pub fn string_to_diffs(String) -> DiffOpt raise @lib.UserError
 
+pub fn subclass_hook(poly~ : @engine.PolyFlags, reversible~ : Bool) -> DeclareHook
+
+pub let subprf : @parsing.Entry[SynpureVernacExpr]
+
+pub let subprf_with_selector : @parsing.Entry[(@proofs.GoalSelect?) -> SynpureVernacExpr]
+
+pub fn symbol_entry(univs? : (@engine.UniversesEntry, @engine.UniverseBinders), unfold_fix~ : Bool, @kernel.Constr) -> DeclareSymbolEntry
+
+pub let syntax : @parsing.Entry[VernacExprGen[SynterpVernacExpr]]
+
+pub let syntax_modifiers : @parsing.Entry[@list.List[@lib.CAst[SyntaxModifier]]]
+
+pub fn synterp_control(intern~ : (@kernel.DirPath) -> (Result[LibraryT, Error], (String, String)) raise, @lib.CAst[VernacControlGenR[@lib.CAst[ControlFlagR], SynterpVernacExpr]]) -> @lib.CAst[VernacControlGenR[ControlEntry[VernacstateSynterp], SynterpEntry]] raise
+
+pub fn synterp_require(intern~ : (@kernel.DirPath) -> (Result[LibraryT, Error], (String, String)) raise, @lib.CAst[@library.FullPath]?, (@library.ExportFlag, ImportCategories?)?, @list.List[(@lib.CAst[@library.FullPath], ImportFilterExpr)]) -> (@list.List[LibraryT], @list.List[@kernel.DirPath]) raise
+
 pub fn system_exclude_directory(String) -> Unit
+
+pub fn system_fmt_time_difference(SystemDuration, SystemDuration) -> @lib.Pp
+
+pub fn system_get_time() -> SystemDuration
+
+pub let system_output_directory : @ref.Ref[String?]
 
 pub let system_trust_file_cache : @ref.Ref[Bool]
 
+pub let tac_option_locality : Attribute[TacOptionLocality]
+
+pub let terminal_default : TerminalStyle
+
+pub let terminal_reset : String
+
+pub let terminal_reset_style : TerminalStyle
+
+pub let test_hash_ident : @parsing.Entry[Unit]
+
+pub let test_id_colon : @parsing.Entry[Unit]
+
+pub let test_only_starredidentrefs : @parsing.Entry[Unit]
+
+pub let test_variance_ident : @parsing.Entry[Unit]
+
+pub let thm_token : @parsing.Entry[@interp.TheoremKind]
+
 pub fn tokenize_string(String) -> @list.List[String] raise
 
+pub let toplevel_selector : @parsing.Entry[@proofs.GoalSelect]
+
+pub fn translate_vernac(loc? : @lib.Loc, atts~ : @list.List[@lib.CAst[(String, VernacFlagValue)]], VernacExprGen[SynterpEntry]) -> TypedVernacGen[Unit] raise
+
 pub fn traverse(@library.IndirectAccessor, @list.List[@kernel.GlobRef]) -> (@sorted_set.SortedSet[@kernel.GlobRef], @sorted_map.SortedMap[@kernel.GlobRef, @sorted_set.SortedSet[@kernel.GlobRef]?], @sorted_map.SortedMap[@kernel.GlobRef, @list.List[(@kernel.GlobRef, @kernel.RelContext, @kernel.Constr)]]) raise
+
+pub fn trivial_state() -> WithLocalState[Unit, Unit]
+
+pub fn try_add_new_coercion(@kernel.GlobRef, local_~ : Bool, reversible~ : Bool) -> Unit raise
+
+pub fn try_add_new_coercion_subclass(loc? : @lib.Loc, @pretyping.ClTyp, local_~ : Bool, poly~ : @engine.PolyFlags, reversible~ : Bool) -> Unit raise
+
+pub fn try_add_new_coercion_with_source(@kernel.GlobRef, local_~ : Bool, reversible~ : Bool, source~ : @pretyping.ClTyp) -> Unit raise
+
+pub fn try_add_new_coercion_with_target(@kernel.GlobRef, local_~ : Bool, reversible~ : Bool, source~ : @pretyping.ClTyp, target~ : @pretyping.ClTyp) -> Unit raise
+
+pub fn try_add_new_identity_coercion(@lib.CAst[String], local_~ : Bool, poly~ : @engine.PolyFlags, source~ : @pretyping.ClTyp, target~ : @pretyping.ClTyp) -> Unit raise
+
+pub fn[S0, S, B] under_control(loc~ : @lib.Loc?, with_local_state~ : WithLocalState[S0, S], @list.List[ControlEntry[S0]], noop~ : B, () -> B raise) -> (@list.List[ControlEntry[S]], B) raise
+
+pub let unfold_occ : @parsing.Entry[(@pretyping.OccurrencesGen[@pretyping.OrVar[Int32]], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]])]
+
+pub fn unfreeze_full_state(Vernacstate) -> Unit raise
+
+pub let universe_polymorphism_option_name : Array[String]
+
+pub fn universe_subgraph(@list.List[DebugUnivName], @kernel.UGraph) -> @kernel.UGraph raise
+
+pub fn variance_of_entry(cumulative~ : Bool, variances~ : Array[@kernel.Variance?], @kernel.InductiveUniversesEntry) -> Array[@kernel.Variance?]? raise
+
+pub fn vernac_add_option(@library.Locality, Array[String], Array[@library.TableValue]) -> Unit raise
+
+pub fn vernac_arguments(section_local~ : Bool, @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @list.List[VernacArgumentStatus], @list.List[@list.List[(@kernel.Name, @pretyping.BindingKind)]], @list.List[ArgumentsModifier]) -> Unit raise
+
+pub let vernac_control : @parsing.Entry[@lib.CAst[VernacControlGenR[@lib.CAst[ControlFlagR], SynterpVernacExpr]]]
+
+pub fn vernac_import((@library.ExportFlag, @library.OpenFilter), @list.List[(@lib.CAst[@kernel.ModPath], ImportFilterExpr)]) -> Unit raise
+
+pub let vernac_main_entry : @parsing.Entry[@lib.CAst[VernacControlGenR[@lib.CAst[ControlFlagR], SynterpVernacExpr]]?]
+
+pub fn vernac_mem_option(Array[String], Array[@library.TableValue]) -> Unit raise
+
+pub fn vernac_monomorphic_flag(@lib.Loc?) -> @lib.CAst[(String, VernacFlagValue)]
+
+pub fn vernac_polymorphic_flag(@lib.Loc?) -> @lib.CAst[(String, VernacFlagValue)]
+
+pub fn vernac_print_option(Array[String]) -> Unit raise
+
+pub fn vernac_remove_option(@library.Locality, Array[String], Array[@library.TableValue]) -> Unit raise
+
+pub fn vernac_require(intern~ : (@kernel.DirPath) -> (Result[LibraryT, Error], (String, String)) raise, @lib.CAst[@library.FullPath]?, (@library.ExportFlag, ImportCategories?)?, @list.List[(@lib.CAst[@library.FullPath], ImportFilterExpr)]) -> Unit raise
+
+pub fn vernac_require_interp(@list.List[LibraryT], @list.List[@kernel.DirPath], (@library.ExportFlag, ImportCategories?)?, @list.List[(@lib.CAst[@library.FullPath], ImportFilterExpr)]) -> Unit raise
+
+pub fn vernac_set_option(locality~ : @library.OptionLocality, stage~ : @library.Stage, Array[String], OptionSetting) -> Unit raise
+
+pub let warn_default_mode : @lib.WarnMsg[(@kernel.GlobRef, @list.List[@tactics.HintMode])]
+
+pub let warn_plural_command : @lib.WarnMsg[String]
+
+pub let wit_debug : @pretyping.GenargType[Bool, @pretyping.Empty, @pretyping.Empty]
+
+pub let wit_eauto_search_strategy : @pretyping.GenargType[@tactics.SearchStrategy?, @pretyping.Empty, @pretyping.Empty]
+
+pub let wit_eauto_search_strategy_name : @pretyping.GenargType[@tactics.SearchStrategy, @pretyping.Empty, @pretyping.Empty]
+
+pub let wit_hints_path_entry : @pretyping.GenargType[@tactics.HintsPathGen[@lib.CAst[@library.FullPath]], @pretyping.Empty, @pretyping.Empty]
+
+pub let wit_opthints : @pretyping.GenargType[@list.List[String]?, @pretyping.Empty, @pretyping.Empty]
+
+pub let wit_withtac : @pretyping.GenargType[@tactics.RawGenericTactic?, @pretyping.Empty, @pretyping.Empty]
+
+pub fn[A] with_generic_atts(check~ : Bool, @list.List[@lib.CAst[(String, VernacFlagValue)]], (@list.List[@lib.CAst[(String, VernacFlagValue)]]) -> A raise) -> A raise
+
+pub fn[A] with_locality(atts~ : @list.List[@lib.CAst[(String, VernacFlagValue)]], (Bool?) -> A raise) -> A raise
+
+pub fn[A] with_module_locality(atts~ : @list.List[@lib.CAst[(String, VernacFlagValue)]], (Bool) -> A raise) -> A raise
+
+pub fn with_output_to(OutChannel) -> Formatter
+
+pub fn[A, B] with_output_to_file(truncate~ : Bool, String, (A) -> B raise?, A) -> B raise
+
+pub fn[A, B] with_syntax_protection((A) -> B raise, A) -> B raise
+
+pub let withtac : @parsing.Entry[@tactics.RawGenericTactic?]
 
 pub fn write_color_enabled(Bool) -> Unit
 
 // Errors
+pub(all) suberror AllocLimit
+
 pub(all) suberror AlreadyDeclared {
   AlreadyDeclared(String?, String)
+}
+
+pub(all) suberror CmdTimeout
+
+pub(all) suberror ConstructorWithNonParametricInductiveType {
+  ConstructorWithNonParametricInductiveType(@kernel.Inductive)
+}
+
+pub(all) suberror DecidabilityIndicesNotSupported
+
+pub(all) suberror DecidabilityMutualNotSupported
+
+pub(all) suberror DeclareOpenProof {
+  DeclareOpenProof(String, DeclareOpenProofKind)
+}
+
+pub(all) suberror EqNotFound {
+  EqNotFound(@kernel.Inductive)
+}
+
+pub(all) suberror EqUnknown {
+  EqUnknown(String)
+}
+
+pub(all) suberror InductiveWithProduct
+
+pub(all) suberror InductiveWithSort
+
+pub(all) suberror InternalDependencies
+
+pub(all) suberror LibraryInternError {
+  LibraryInternError(Error, (String, String), @kernel.DirPath)
+}
+
+pub(all) suberror MltopError {
+  DynlinkError(String)
+  NoSuchPackage(String, String)
+}
+
+pub(all) suberror NoCurrentProof
+
+pub(all) suberror NoDecidabilityCoInductive
+
+pub(all) suberror NonSingletonProp {
+  NonSingletonProp(@kernel.Inductive)
+}
+
+pub(all) suberror NotFoundLibrary {
+  NotFoundLibrary(@kernel.DirPath?, @lib.CAst[@library.FullPath])
+}
+
+pub(all) suberror NotGuarded {
+  NotGuarded(@kernel.Env, @engine.EvarMap, (@kernel.Env, Int32, @kernel.CoFixGuardError)?, @list.List[(@kernel.Env, Int32, @list.List[Int32], @kernel.FixGuardError)], @kernel.RecDecl)
 }
 
 pub(all) suberror NotReady {
   NotReady(String)
 }
 
+pub(all) suberror ParameterWithoutEquality {
+  ParameterWithoutEquality(@kernel.GlobRef)
+}
+
 pub(all) suberror SysError {
   SysError(String)
+}
+
+pub(all) suberror UndefinedCst {
+  UndefinedCst(String)
 }
 
 pub(all) suberror UnixError {
   UnixError(String)
 }
 
+pub(all) suberror UnknownCustomEntry {
+  UnknownCustomEntry(@lib.CAst[@library.FullPath])
+}
+
+pub(all) suberror UnmappedLibrary {
+  UnmappedLibrary(@kernel.DirPath?, @lib.CAst[@library.FullPath])
+}
+
 // Types and methods
+pub(all) enum ArgumentRule[A] {
+  ArgAlias(@parsing.Entry[A])
+  ArgRules(Array[@parsing.Production[A]])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ArgumentsModifier {
+  Assert
+  ClearBidiHint
+  ClearImplicits
+  ClearReduction
+  ClearScopes
+  DefaultImplicits
+  ExtraScopes
+  SimplDontExposeCase
+  SimplNeverUnfold
+  Rename
+}
+
+pub struct Attribute[A] {
+  run : (@list.List[@lib.CAst[(String, VernacFlagValue)]]) -> (@list.List[@lib.CAst[(String, VernacFlagValue)]], A) raise
+}
+
+pub enum Attributes {
+}
+pub fn[A, B] Attributes::bind(Attribute[A], (A) -> Attribute[B] raise) -> Attribute[B]
+pub fn[A, B] Attributes::combine(Attribute[A], Attribute[B]) -> Attribute[(A, B)]
+pub fn[A] Attributes::make_attribute((@list.List[@lib.CAst[(String, VernacFlagValue)]]) -> (@list.List[@lib.CAst[(String, VernacFlagValue)]], A) raise) -> Attribute[A]
+pub fn[A, B] Attributes::map((A) -> B raise, Attribute[A]) -> Attribute[B]
+pub fn[A] Attributes::parse(Attribute[A], @list.List[@lib.CAst[(String, VernacFlagValue)]]) -> A raise
+pub fn[A] Attributes::parse_drop_extra(Attribute[A], @list.List[@lib.CAst[(String, VernacFlagValue)]]) -> A raise
+pub fn[A] Attributes::parse_with_extra(Attribute[A], @list.List[@lib.CAst[(String, VernacFlagValue)]]) -> (@list.List[@lib.CAst[(String, VernacFlagValue)]], A) raise
+pub fn[A] Attributes::return_(A) -> Attribute[A]
+pub fn[B] Attributes::seq(Attribute[Unit], Attribute[B]) -> Attribute[B]
+pub fn Attributes::unsupported_attributes(@list.List[@lib.CAst[(String, VernacFlagValue)]]) -> Unit raise
+
+pub struct CInfo[C] {
+  name : String
+  typ : C
+  args : @list.List[@kernel.Name]
+  impargs : @list.List[@lib.CAst[(@kernel.Name, Bool)?]]
+  loc : @lib.Loc?
+}
+pub fn[C] CInfo::get_name(Self[C]) -> String
+pub fn[C] CInfo::get_typ(Self[C]) -> C
+pub fn[C] CInfo::make(loc? : @lib.Loc, name~ : String, typ~ : C, args? : @list.List[@kernel.Name], impargs? : @list.List[@lib.CAst[(@kernel.Name, Bool)?]]) -> Self[C] raise
+pub fn CInfo::to_constr(@engine.EvarMap, Self[@kernel.Constr]) -> Self[@kernel.Constr]
+
+pub struct CacheObj {
+  // private fields
+}
+pub fn[A] CacheObj::make(synterp~ : () -> A raise, interp~ : (A) -> Unit raise) -> Self
+
+pub(all) enum ClassesEvent {
+  NewClass((@list.List[@tactics.HintMode]?, @pretyping.Typeclass))
+  NewInstance(ClassesInstance)
+}
+
+pub(all) struct ClassesInstance {
+  class_name : @kernel.GlobRef
+  instance : @kernel.GlobRef
+  info : @pretyping.HintInfoGen[(@sorted_set.SortedSet[String], @pretyping.ConstrPatternR[@pretyping.Empty])]
+  locality : @library.Locality
+}
+
+pub enum ClassesInternal {
+}
+pub fn ClassesInternal::add_instance(@pretyping.Typeclass, @pretyping.HintInfoGen[(@sorted_set.SortedSet[String], @pretyping.ConstrPatternR[@pretyping.Empty])], @library.Locality, @kernel.GlobRef) -> Unit raise
+
+pub struct ClassesObserver {
+  name : String
+}
+
+pub struct ClosedProofOutput {
+  output_entries : @list.List[(@kernel.Constr, @kernel.Constr?)]
+  output_ustate : @engine.UState
+  output_sideff : DclSideEff
+}
+
+pub(all) enum CoercionClass {
+  FunClass
+  SortClass
+  RefClass(@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CoercionFlag {
+  AddCoercion
+  NoCoercion
+}
+
+pub enum ComAssumption {
+}
+pub fn ComAssumption::declare_variable(coe~ : CoercionFlag, kind~ : @interp.AssumptionObjectKind, univs~ : (@engine.UniversesEntry, @engine.UniverseBinders), impargs~ : @list.List[@lib.CAst[(@kernel.Name, Bool)?]], impl_~ : @pretyping.BindingKind, name~ : String, @kernel.Constr) -> (@kernel.GlobRef, @kernel.Instance) raise
+
+pub(all) struct ComInductiveFlags {
+  poly : @engine.PolyFlags
+  template : Bool?
+  finite : @kernel.RecursivityKind
+  mode : @list.List[@tactics.HintMode]?
+  schemes : DeclareSchemes
+}
+
+pub enum ComInductiveInternal {
+}
+pub fn[T] ComInductiveInternal::error_differing_params(kind~ : String, (@lib.CAst[String], (@list.List[@interp.LocalBinderExpr], @list.List[@interp.LocalBinderExpr]?)), (@lib.CAst[String], (@list.List[@interp.LocalBinderExpr], @list.List[@interp.LocalBinderExpr]?))) -> T raise
+pub fn ComInductiveInternal::make_anonymous_conclusion_flexible(@lib.DAst[@pretyping.GlobConstrR]) -> @lib.DAst[@pretyping.GlobConstrR]?
+
+pub(all) enum Comment {
+  CommentConstr(@lib.CAst[@interp.ConstrExprR])
+  CommentString(String)
+  CommentInt(Int32)
+}
+
+pub(all) enum ConstructorListOrRecordDeclExpr {
+  Constructors(@list.List[((@list.List[@lib.CAst[(String, VernacFlagValue)]], CoercionFlag, InstanceFlag), (@lib.CAst[String], @lib.CAst[@interp.ConstrExprR]))])
+  RecordDecl(@lib.CAst[String]?, @list.List[(LocalDeclExpr, RecordFieldAttrUnparsed)], @lib.CAst[String]?)
+}
+
+type ControlEntry[S]
+
+pub(all) enum ControlFlagR {
+  ControlTime
+  ControlInstructions
+  ControlProfile(String?)
+  ControlRedirect(String)
+  ControlTimeout(Int32)
+  ControlAllocLimit(Int64)
+  ControlFail
+  ControlSucceed
+}
+
+pub(all) struct CoqObject[A] {
+  coq_object_prefix : @list.List[String]
+  coq_object_qualid : @list.List[String]
+  coq_object_object : A
+}
+
+type DclBodyOpacity
+
+pub struct DclConstantObj {
+  cst_kind : @interp.LogicalKind
+  cst_locl : @library.ImportStatus
+  cst_warn : @lib.UserWarnWithQf[@library.ExtendedGlobalReference]?
+  cst_loc : @lib.Loc?
+}
+
+type DclEffectBody
+
+pub(all) enum DclOblCheckFinal {
+  AllFinal
+  SpecificFinal(String)
+}
+
+pub struct DclObligation {
+  obl_name : String
+  obl_type : @kernel.Constr
+  obl_location : (@lib.Loc?, @engine.EvarKind)
+  obl_body : DclObligationBody?
+  obl_status : (Bool, @engine.ObligationDefinitionStatus)
+  obl_deps : @sorted_set.SortedSet[Int32]
+  obl_tac : @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]?
+}
+
+pub(all) enum DclObligationBody {
+  DefinedObl(@kernel.KerName, @kernel.Instance)
+  TermObl(@kernel.Constr)
+}
+
+pub struct DclObligationQedInfo {
+  name : String
+  num : Int32
+  auto : (OblState, String?, @sorted_set.SortedSet[Int32], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]?) -> OblState raise
+  check_final : DclOblCheckFinal?
+}
+
+pub struct DclObligations {
+  obls : Array[DclObligation]
+  remaining : Int32
+}
+
+type DclProofBody[E]
+
+type DclProofObject
+
+type DclProofUsing
+
+type DclSideEff
+
 #derive(Eq, @debug.Debug)
 pub(all) enum DebugAction {
   StepIn
@@ -199,11 +1250,240 @@ pub(all) struct DebugIntf {
 pub fn DebugIntf::get() -> Self?
 pub fn DebugIntf::set(Self) -> Unit
 
+pub(all) enum DebugUnivName {
+  NamedUniv(@lib.CAst[@library.FullPath])
+  RawUniv(@lib.CAst[String])
+}
+
+pub(all) enum DeclareConstantEntry {
+  DefinitionEntry(PProofEntry[DclProofBody[DclSideEff]])
+  ParameterEntry(DeclareParameterEntry)
+  PrimitiveEntry(DeclarePrimitiveEntry)
+  SymbolEntry(DeclareSymbolEntry)
+}
+
+pub struct DeclareHook {
+  // private fields
+}
+pub fn DeclareHook::call(hook? : Self, DeclareHookS) -> Unit raise
+pub fn DeclareHook::make((DeclareHookS) -> Unit raise) -> Self
+pub fn DeclareHook::seq(Self, Self) -> Self
+pub fn DeclareHook::seqs(@list.List[Self]) -> Self
+
+pub struct DeclareHookG[A] {
+  // private fields
+}
+pub fn[A] DeclareHookG::call_g(hook? : Self[A], DeclareHookS, A) -> A raise
+pub fn[A] DeclareHookG::make_g((DeclareHookS, A) -> A raise) -> Self[A]
+
+pub(all) struct DeclareHookS {
+  uctx : @engine.UState
+  obls : @list.List[(String, @kernel.Constr)]
+  scope : @library.DefinitionScope
+  dref : @kernel.GlobRef
+}
+
+pub enum DeclareInd {
+}
+pub fn DeclareInd::do_scheme_all(@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @list.List[String]?) -> Unit raise
+
+pub enum DeclareIndInternal {
+}
+pub fn DeclareIndInternal::obj_inductive() -> @clib.DynTag[(String, InductiveObj)]
+
+pub struct DeclareInfo {
+  poly : @engine.PolyFlags
+  kind : @interp.LogicalKind
+  udecl : @engine.UniverseDecl
+  scope : @library.DefinitionScope
+  clearbody : Bool
+  hook : DeclareHook?
+  typing_flags : @kernel.TypingFlags?
+  user_warns : @lib.UserWarnWithQf[@library.ExtendedGlobalReference]?
+  ntns : @list.List[NotationInterpretationDecl]
+}
+pub fn DeclareInfo::make(poly? : @engine.PolyFlags, kind? : @interp.LogicalKind, udecl? : @engine.UniverseDecl, scope? : @library.DefinitionScope, clearbody? : Bool, hook? : DeclareHook, typing_flags? : @kernel.TypingFlags, user_warns? : @lib.UserWarnWithQf[@library.ExtendedGlobalReference], ntns? : @list.List[NotationInterpretationDecl]) -> Self
+
+pub enum DeclareInternal {
+}
+pub fn DeclareInternal::constant_kind(DclConstantObj) -> @interp.LogicalKind
+pub fn DeclareInternal::constant_tag() -> @clib.DynTag[(String, DclConstantObj)]
+pub fn DeclareInternal::export_side_effects(@engine.SideEffects) -> Unit raise
+pub fn DeclareInternal::obj_variable() -> @clib.DynTag[String]
+pub fn DeclareInternal::register_side_effects(DeclareProof) -> DeclareProof raise
+
+pub(all) enum DeclareOpenProofKind {
+  OpenGoals
+  NonGroundResult(Bool)
+}
+
+pub struct DeclareParameterEntry {
+  parameter_entry_secctx : @sorted_set.SortedSet[String]?
+  parameter_entry_type : @kernel.Constr
+  parameter_entry_universes : (@engine.UniversesEntry, @engine.UniverseBinders)
+  parameter_entry_inline_code : Int32?
+}
+
+pub struct DeclarePrimitiveEntry {
+  prim_entry_type : (@kernel.Constr, (@engine.UniversesEntry, @engine.UniverseBinders))?
+  prim_entry_content : @kernel.OpOrType
+}
+
+#alias(ProofState)
+pub struct DeclareProof {
+  // private fields
+}
+pub fn DeclareProof::by(@kernel.Env, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], Self) -> (Self, Bool) raise
+pub fn DeclareProof::close_future_proof(feedback_id~ : @lib.Stateid, Self, Future[ClosedProofOutput]) -> ProofObject
+pub fn DeclareProof::close_proof(warn_incomplete? : Bool, opaque_~ : OpacityFlag, keep_body_ucst_separate~ : Bool, Self) -> ProofObject raise
+pub fn DeclareProof::compact(Self) -> Self
+pub fn DeclareProof::control_only_guard(Self) -> Unit raise
+pub fn DeclareProof::definition_scope(Self) -> @library.DefinitionScope
+pub fn DeclareProof::finish_late_init(Self, LateInit) -> Self
+pub fn[A] DeclareProof::fold(f~ : (@proofs.Proof) -> A raise, Self) -> A raise
+pub fn DeclareProof::get(Self) -> @proofs.Proof
+pub fn DeclareProof::get_current_context(Self) -> (@engine.EvarMap, @kernel.Env)
+pub fn DeclareProof::get_goal_context(Self, Int32) -> (@engine.EvarMap, @kernel.Env) raise
+pub fn DeclareProof::get_name(Self) -> String
+pub fn DeclareProof::get_open_goals(Self) -> Int32
+pub fn DeclareProof::get_used_variables(Self) -> @sorted_set.SortedSet[String]?
+pub fn DeclareProof::has_late_init(Self) -> LateInit?
+pub fn DeclareProof::map(f~ : (@proofs.Proof) -> @proofs.Proof raise, Self) -> Self raise
+pub fn[A] DeclareProof::map_fold(f~ : (@proofs.Proof) -> (@proofs.Proof, A) raise, Self) -> (Self, A) raise
+pub fn[A] DeclareProof::map_fold_endline(f~ : (@tactics.GlobGenericTactic?, @proofs.Proof) -> (@proofs.Proof, A) raise, Self) -> (Self, A) raise
+pub fn DeclareProof::return_proof(Self) -> ClosedProofOutput raise
+pub fn DeclareProof::save(pm~ : OblState, proof~ : Self, opaque_~ : OpacityFlag, idopt~ : @lib.CAst[String]?) -> (OblState, @list.List[@kernel.GlobRef]) raise
+pub fn DeclareProof::save_admitted(pm~ : OblState, proof~ : Self) -> OblState raise
+pub fn DeclareProof::save_lemma_admitted_delayed(pm~ : OblState, proof~ : ProofObject) -> OblState raise
+pub fn DeclareProof::save_lemma_proved_delayed(pm~ : OblState, proof~ : ProofObject, idopt~ : @lib.CAst[String]?) -> OblState raise
+pub fn DeclareProof::save_regular(proof~ : Self, opaque_~ : OpacityFlag, idopt~ : @lib.CAst[String]?) -> @list.List[@kernel.GlobRef] raise
+pub fn DeclareProof::set_endline_tactic(@tactics.GlobGenericTactic, Self) -> Self
+pub fn DeclareProof::set_proof_using(Self, SectionSubsetExpr?) -> Self raise
+pub fn DeclareProof::set_used_variables(Self, using_~ : @sorted_set.SortedSet[String]?) -> Self raise
+pub fn DeclareProof::start(info~ : DeclareInfo, cinfo~ : CInfo[@kernel.Constr], using_? : @sorted_set.SortedSet[String], @engine.EvarMap) -> Self raise
+pub fn DeclareProof::start_definition(info~ : DeclareInfo, cinfo~ : CInfo[@kernel.Constr], using_? : SectionSubsetExpr, @engine.EvarMap) -> Self raise
+pub fn DeclareProof::start_derive(name~ : String, info~ : DeclareInfo, cinfo~ : @list.List[CInfo[Unit]], @engine.Telescope) -> Self raise
+pub fn DeclareProof::start_equations(name~ : String, info~ : DeclareInfo, hook~ : (OblState, @list.List[@kernel.KerName], @engine.EvarMap) -> OblState raise, types~ : @list.List[(@kernel.Env, Int32, @engine.EvarInfo, @list.List[@kernel.NamedDecl], @kernel.Constr)], @engine.EvarMap, @engine.Telescope) -> Self raise
+pub fn DeclareProof::start_mutual_definitions(info~ : DeclareInfo, cinfo~ : @list.List[CInfo[@kernel.Constr]], bodies~ : @list.List[@kernel.Constr?], possible_guard~ : (@pretyping.PossibleGuard, @list.List[@kernel.Relevance]), using_? : SectionSubsetExpr, @engine.EvarMap) -> Self raise
+pub fn DeclareProof::start_mutual_definitions_refine(info~ : DeclareInfo, cinfo~ : @list.List[CInfo[@kernel.Constr]], bodies~ : @list.List[@kernel.Constr?], possible_guard~ : (@pretyping.PossibleGuard, @list.List[@kernel.Relevance]), using_? : SectionSubsetExpr, @engine.EvarMap) -> Self raise
+pub fn DeclareProof::update_sigma_univs(@kernel.UGraph, Self) -> Self raise
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DeclareSchemes {
+  NoSchemes
+  DefaultSchemes
+}
+
+pub struct DeclareSymbolEntry {
+  symb_entry_type : @kernel.Constr
+  symb_entry_unfold_fix : Bool
+  symb_entry_universes : (@engine.UniversesEntry, @engine.UniverseBinders)
+}
+
+pub enum DeclaremodsInterp {
+}
+pub fn DeclaremodsInterp::close_section() -> Unit raise
+pub fn DeclaremodsInterp::declare_include(@list.List[(@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?)]) -> Unit raise
+pub fn DeclaremodsInterp::declare_modtype(String, @list.List[(@list.List[@kernel.MBId], (@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?))], @list.List[(@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?)], @list.List[(@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?)]) -> @kernel.ModPath raise
+pub fn DeclaremodsInterp::declare_module(String, @list.List[(@list.List[@kernel.MBId], (@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?))], ModuleSignature[(@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?)], @list.List[(@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?)]) -> @kernel.ModPath raise
+pub fn DeclaremodsInterp::end_modtype() -> @kernel.ModPath raise
+pub fn DeclaremodsInterp::end_module() -> @kernel.ModPath raise
+pub fn DeclaremodsInterp::import_module(@library.OpenFilter, export_flag~ : @library.ExportFlag, @kernel.ModPath) -> Unit raise
+pub fn DeclaremodsInterp::import_modules(export_flag~ : @library.ExportFlag, @list.List[(@library.OpenFilter, @kernel.ModPath)]) -> Unit raise
+pub fn DeclaremodsInterp::register_library(@kernel.DirPath, LibraryObjects) -> Unit raise
+pub fn DeclaremodsInterp::start_modtype(String, @list.List[(@list.List[@kernel.MBId], (@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?))], @list.List[(@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?)]) -> @kernel.ModPath raise
+pub fn DeclaremodsInterp::start_module((@library.ExportFlag, @library.OpenFilter)?, String, @list.List[(@list.List[@kernel.MBId], (@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?))], ModuleSignature[(@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?)]) -> @kernel.ModPath raise
+
+pub enum DeclaremodsSynterp {
+}
+pub fn DeclaremodsSynterp::close_section() -> Unit raise
+pub fn DeclaremodsSynterp::declare_include(@list.List[(@lib.CAst[@interp.ModuleAstR], Inline)]) -> @list.List[(@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?)] raise
+pub fn DeclaremodsSynterp::declare_modtype(String, @list.List[(@list.List[@lib.CAst[String]], (@lib.CAst[@interp.ModuleAstR], Inline))], @list.List[(@lib.CAst[@interp.ModuleAstR], Inline)], @list.List[(@lib.CAst[@interp.ModuleAstR], Inline)]) -> (@kernel.ModPath, @list.List[(@list.List[@kernel.MBId], (@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?))], @list.List[(@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?)], @list.List[(@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?)]) raise
+pub fn DeclaremodsSynterp::declare_module(String, @list.List[(@list.List[@lib.CAst[String]], (@lib.CAst[@interp.ModuleAstR], Inline))], ModuleSignature[(@lib.CAst[@interp.ModuleAstR], Inline)], @list.List[(@lib.CAst[@interp.ModuleAstR], Inline)]) -> (@kernel.ModPath, @list.List[(@list.List[@kernel.MBId], (@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?))], @list.List[(@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?)], ModuleSignature[(@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?)]) raise
+pub fn DeclaremodsSynterp::end_modtype() -> @kernel.ModPath raise
+pub fn DeclaremodsSynterp::end_module() -> @kernel.ModPath raise
+pub fn DeclaremodsSynterp::import_module(@library.OpenFilter, export_flag~ : @library.ExportFlag, @kernel.ModPath) -> Unit raise
+pub fn DeclaremodsSynterp::import_modules(export_flag~ : @library.ExportFlag, @list.List[(@library.OpenFilter, @kernel.ModPath)]) -> Unit raise
+pub fn DeclaremodsSynterp::register_library(@kernel.DirPath, LibraryObjects) -> Unit raise
+pub fn DeclaremodsSynterp::start_modtype(String, @list.List[(@list.List[@lib.CAst[String]], (@lib.CAst[@interp.ModuleAstR], Inline))], @list.List[(@lib.CAst[@interp.ModuleAstR], Inline)]) -> (@kernel.ModPath, @list.List[(@list.List[@kernel.MBId], (@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?))], @list.List[(@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?)]) raise
+pub fn DeclaremodsSynterp::start_module((@library.ExportFlag, @library.OpenFilter)?, String, @list.List[(@list.List[@lib.CAst[String]], (@lib.CAst[@interp.ModuleAstR], Inline))], ModuleSignature[(@lib.CAst[@interp.ModuleAstR], Inline)]) -> (@kernel.ModPath, @list.List[(@list.List[@kernel.MBId], (@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?))], ModuleSignature[(@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?)]) raise
+
+pub(all) struct DefAttributes {
+  hooks : @list.List[DeclareHook]
+  sealed_ : Bool
+  scope : @library.DefinitionScope
+  locality : Bool?
+  poly : @engine.PolyFlags
+  program : Bool
+  user_warns : @lib.UserWarnWithQf[@library.ExtendedGlobalReference]?
+  canonical_instance : Bool
+  typing_flags : @kernel.TypingFlags?
+  using_ : SectionSubsetExpr?
+  reversible : Bool
+  clearbody : Bool?
+}
+pub fn DefAttributes::def_attributes() -> Attribute[Self]
+pub fn DefAttributes::observer() -> @library.Observable[Attribute[@list.List[DeclareHook]]]
+pub fn DefAttributes::parse(coercion? : Bool, discharge? : (Discharge, String, String), mayseal? : Bool, @list.List[@lib.CAst[(String, VernacFlagValue)]]) -> Self raise
+pub fn DefAttributes::reject_sealed() -> Attribute[Bool]
+pub fn DefAttributes::sealed() -> Attribute[Bool]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DefaultDepElim {
+  DefaultElim
+  PropButDepElim
+}
+
+pub(all) enum DefinitionExpr {
+  ProveBody(@list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.ConstrExprR])
+  DefineBody(@list.List[@interp.LocalBinderExpr], @tactics.RedExprGen0[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@interp.ConstrExprR], @pretyping.OrVar[Int32], @tactics.GlobRedFlag[@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]], @tactics.UserRedExpr[@pretyping.RLevel]]?, @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR]?)
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) enum DiffOpt {
   DiffOff
   DiffOn
   DiffRemoved
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Discharge {
+  DoDischarge
+  NoDischarge
+}
+
+pub enum Egramml {
+}
+pub fn Egramml::declare_vernac_command_grammar(allow_override~ : Bool, ExtendName, @parsing.Entry[VernacExprGen[SynterpVernacExpr]]?, @list.List[GrammarProdItem[VernacExprGen[SynterpVernacExpr]]]) -> Unit raise @lib.Anomaly
+pub fn Egramml::extend_vernac_command_grammar(undoable~ : Bool, ignore_kw~ : Bool, ExtendName) -> Unit raise
+pub fn Egramml::get_extend_vernac_rule(ExtendName) -> @list.List[GrammarProdItem[VernacExprGen[SynterpVernacExpr]]]?
+pub fn[S, A] Egramml::gram_non_terminal(loc? : @lib.Loc, @pretyping.AbstractArgumentType[A, @pretyping.RLevel], @parsing.Symbol[S, A]) -> GrammarProdItem[S]
+pub fn[A] Egramml::grammar_extend(@parsing.Entry[A], @parsing.ExtendStatement[A], plugin_uid? : (String, String), ignore_kw~ : Bool) -> Unit
+pub fn[R] Egramml::make_rule((@lib.Loc, @list.List[@pretyping.GenericArgument[@pretyping.RLevel]]) -> R raise, @list.List[GrammarProdItem[R]]) -> @parsing.Production[R]
+pub fn[A, B, C] Egramml::proj_symbol(@parsing.TyUserSymbol[A, B, C]) -> @pretyping.GenargType[A, B, C]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EqualitySchemeType {
+  SchemeBooleanEquality
+  SchemeEquality
+  SchemeRewriting
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ExecutionPhase {
+  ParsingCommandLine
+  Initialization
+  LoadingPrelude
+  LoadingRcFile
+  InteractiveLoop
+  CompilationPhase
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ExtendName {
+  ext_plugin : String
+  ext_entry : String
+  ext_index : Int32
 }
 
 pub(all) struct FileStat {
@@ -225,6 +1505,46 @@ pub(all) struct FileSystem {
   is_directory : (String) -> Bool raise SysError
   readdir : (String) -> Array[String] raise SysError
   stat : (String) -> FileStat raise UnixError
+}
+
+pub struct Formatter {
+  geometry : @lib.FormatGeometry
+  mut max_boxes : Int32
+  mut ellipsis : String
+  mut mark_tags : Bool
+  mut print_tags : Bool
+  mut stag_functions : FormatterStagFunctions
+  mut out_functions : FormatterOutFunctions
+}
+pub fn Formatter::flush(Self) -> Unit
+pub fn Formatter::get_ellipsis_text(Self) -> String
+pub fn Formatter::get_margin(Self) -> Int32
+pub fn Formatter::get_max_boxes(Self) -> Int32
+pub fn Formatter::get_max_indent(Self) -> Int32
+pub fn Formatter::get_out_functions(Self) -> FormatterOutFunctions
+pub fn Formatter::make((String) -> Unit, () -> Unit) -> Self
+pub fn Formatter::of_out_channel(OutChannel) -> Self
+pub fn Formatter::print_flush(Self, @lib.Pp) -> Unit
+pub fn Formatter::set_ellipsis_text(Self, String) -> Unit
+pub fn Formatter::set_margin(Self, Int32) -> Unit
+pub fn Formatter::set_mark_tags(Self, Bool) -> Unit
+pub fn Formatter::set_max_boxes(Self, Int32) -> Unit
+pub fn Formatter::set_max_indent(Self, Int32) -> Unit
+pub fn Formatter::set_out_functions(Self, FormatterOutFunctions) -> Unit
+pub fn Formatter::set_print_tags(Self, Bool) -> Unit
+pub fn Formatter::set_stag_functions(Self, FormatterStagFunctions) -> Unit
+
+pub(all) struct FormatterOutFunctions {
+  out_string : (String) -> Unit
+  out_flush : () -> Unit
+  out_newline : () -> Unit
+}
+
+pub(all) struct FormatterStagFunctions {
+  mark_open_stag : (String) -> String
+  mark_close_stag : (String) -> String
+  print_open_stag : (String) -> String?
+  print_close_stag : (String) -> String?
 }
 
 pub struct Future[A] {
@@ -259,14 +1579,177 @@ pub(all) enum FutureValue[A] {
   Exn(FutureIExn)
 }
 
+pub enum GlobSearchItem {
+  GlobSearchSubPattern(GlobSearchWhere, Bool, @pretyping.ConstrPatternR[@pretyping.Empty], @pretyping.SubtermCache?)
+  GlobSearchString(String)
+  GlobSearchKind((Discharge, @interp.LogicalKind))
+  GlobSearchFilter((@kernel.GlobRef) -> Bool raise)
+}
+
+pub(all) enum GlobSearchRequest {
+  GlobSearchLiteral(GlobSearchItem)
+  GlobSearchDisjConj(@list.List[@list.List[(Bool, GlobSearchRequest)]])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GlobSearchWhere {
+  InHyp
+  InConcl
+  Anywhere
+}
+
 pub struct GoalMap {
   // private fields
+}
+
+pub(all) enum GoalReference {
+  OpenSubgoals
+  NthGoal(Int32)
+  GoalId(@lib.CAst[@library.FullPath])
+}
+
+pub(all) enum GrammarProdItem[S] {
+  GramTerminal(String)
+  GramNonTerminal(@lib.Loc?, @pretyping.ArgumentType, @parsing.Symbol[S, @pretyping.GenericArgument[@pretyping.RLevel]])
+}
+
+pub(all) enum HintsExpr {
+  HintsResolve(@list.List[(@pretyping.HintInfoGen[@lib.CAst[@interp.ConstrExprR]], Bool, ReferenceOrConstr)])
+  HintsResolveIFF(Bool, @list.List[@lib.CAst[@library.FullPath]], Int32?)
+  HintsImmediate(@list.List[ReferenceOrConstr])
+  HintsUnfold(@list.List[@lib.CAst[@library.FullPath]])
+  HintsTransparency(@tactics.HintsTransparencyTarget[@lib.CAst[@library.FullPath]], Bool)
+  HintsMode(@lib.CAst[@library.FullPath], @list.List[@tactics.HintMode])
+  HintsConstructors(@list.List[@lib.CAst[@library.FullPath]])
+  HintsExtern(Int32, @lib.CAst[@interp.ConstrExprR]?, @tactics.RawGenericTactic)
 }
 
 #derive(Eq, @debug.Debug)
 pub(all) struct HypInfo {
   idents : @list.List[String]
   rhs_pp : @lib.Pp
+}
+
+pub(all) struct ImportCategories {
+  negative : Bool
+  import_cats : @list.List[@lib.CAst[String]]
+}
+
+pub(all) enum ImportFilterExpr {
+  ImportAll
+  ImportNames(@list.List[(@lib.CAst[@library.FullPath], Bool)])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum InductiveKind {
+  Inductive_kw
+  CoInductive
+  Variant
+  Record
+  Structure
+  Class(Bool)
+}
+
+type InductiveObj
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Inline {
+  NoInline
+  DefaultInline
+  InlineAt(Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum InstanceFlag {
+  BackInstance
+  NoInstance
+}
+
+pub struct InterpFun {
+  // private fields
+}
+
+pub struct InterpSystem {
+  // private fields
+}
+
+pub struct Interpretable {
+  // private fields
+}
+
+pub(all) enum LateInit {
+  Explicit(@lib.Loc?)
+  Implicit
+  NotRequired
+}
+
+pub struct LemmaStack {
+  // private fields
+}
+pub fn LemmaStack::get_all_proof_names(Self) -> @list.List[String]
+pub fn LemmaStack::get_top(Self) -> DeclareProof
+pub fn LemmaStack::map(Self, f~ : (DeclareProof) -> DeclareProof raise?) -> Self raise?
+pub fn LemmaStack::map_top(Self, f~ : (DeclareProof) -> DeclareProof raise?) -> Self raise?
+pub fn LemmaStack::pop(Self) -> (DeclareProof, Self?)
+pub fn LemmaStack::push(Self?, DeclareProof) -> Self
+pub fn[A] LemmaStack::with_top(Self, f~ : (DeclareProof) -> A raise?) -> A raise?
+
+pub enum Library {
+}
+pub fn Library::get_library_store() -> LibraryStore
+pub fn Library::get_used_load_paths() -> Array[String]
+pub fn Library::indirect_accessor() -> @library.IndirectAccessor
+pub fn Library::intern_from_file(String) -> (Result[LibraryT, Error], (String, String)) raise
+pub fn Library::library_compiled(@kernel.DirPath) -> @kernel.CompiledLibrary
+pub fn Library::library_is_loaded(@kernel.DirPath) -> Bool
+pub fn Library::loaded_libraries() -> @list.List[@kernel.DirPath]
+pub fn Library::require_library_from_dirpath(@list.List[LibraryT]) -> Unit raise
+pub fn Library::require_library_syntax_from_dirpath(intern~ : (@kernel.DirPath) -> (Result[LibraryT, Error], (String, String)) raise, @list.List[(@lib.Loc?, @kernel.DirPath)]) -> @list.List[LibraryT] raise
+pub fn Library::save_library(@kernel.DirPath) -> LibraryT raise
+pub fn Library::save_library_to(TodoProofs, output_native_objects~ : Bool, @kernel.DirPath, String) -> Unit raise
+pub fn Library::set_library_store(LibraryStore) -> Unit
+
+pub struct LibraryDisk {
+  md_compiled : @kernel.CompiledLibrary
+  md_syntax_objects : LibraryObjects
+  md_objects : LibraryObjects
+}
+
+pub struct LibraryMemStore {
+  // private fields
+}
+pub fn LibraryMemStore::files(Self) -> Array[String]
+pub fn LibraryMemStore::find(Self, String) -> LibraryVo?
+pub fn LibraryMemStore::mem(Self, String) -> Bool
+pub fn LibraryMemStore::new() -> Self
+pub fn LibraryMemStore::remove(Self, String) -> Unit
+pub fn LibraryMemStore::store(Self) -> LibraryStore
+
+pub struct LibraryObjects {
+  // private fields
+}
+
+pub(all) struct LibraryStore {
+  save : (String, LibraryVo) -> Unit raise
+  load : (String) -> LibraryVo raise
+}
+
+pub struct LibrarySummaryDisk {
+  md_name : @kernel.DirPath
+  md_deps : Array[(@kernel.DirPath, @kernel.VoDigest)]
+  md_ocaml : String
+  md_info : @lib.UserWarn
+}
+
+pub struct LibraryT {
+  // private fields
+}
+
+pub struct LibraryVo {
+  vo_summary : LibrarySummaryDisk
+  vo_library : LibraryDisk
+  vo_library_digest : String
+  vo_opaques : OpaqueDisk
 }
 
 #derive(Eq)
@@ -286,6 +1769,178 @@ pub(all) enum LoadpathError {
   LibNotFound
 }
 pub fn[T] LoadpathError::raise_(Self, @kernel.DirPath) -> T raise @lib.UserError
+
+pub(all) enum LocalDeclExpr {
+  AssumExpr(@lib.CAst[@kernel.Name], @list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.ConstrExprR])
+  DefExpr(@lib.CAst[@kernel.Name], @list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR]?)
+}
+
+pub(all) enum Locatable {
+  LocateAny(@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]])
+  LocateTerm(@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]])
+  LocateLibrary(@lib.CAst[@library.FullPath])
+  LocateModule(@lib.CAst[@library.FullPath])
+  LocateOther(String, @lib.CAst[@library.FullPath])
+  LocateFile(String)
+}
+
+pub(all) struct LocatableInfo[A] {
+  locate : (@lib.CAst[@library.FullPath]) -> A? raise
+  locate_all : (@lib.CAst[@library.FullPath]) -> @list.List[A] raise
+  shortest_qualid : (A) -> @lib.CAst[@library.FullPath] raise
+  name : (A) -> @lib.Pp raise
+  print : (A) -> @lib.Pp raise
+  about : (A) -> @lib.Pp raise
+}
+
+pub(all) struct MindDecl {
+  mie : @kernel.MutualInductiveEntry
+  default_dep_elim : @list.List[DefaultDepElim]
+  nuparams : Int32?
+  univ_binders : (@engine.UniversesEntry, @engine.UniverseBinders)
+  implicits : @list.List[(@list.List[@lib.CAst[(@kernel.Name, Bool)?]], @list.List[@list.List[@lib.CAst[(@kernel.Name, Bool)?]]])]
+  uctx : @kernel.ContextSet
+  where_notations : @list.List[NotationInterpretationDecl]
+  coercions : @list.List[@lib.CAst[@library.FullPath]]
+  indlocs : @list.List[(@lib.Loc?, @list.List[@lib.Loc?])]
+}
+
+pub enum Mltop {
+}
+pub fn Mltop::add_init_function(String, () -> Unit raise) -> Unit
+pub fn Mltop::add_ml_dir(String) -> Unit raise
+pub fn Mltop::declare_cache_obj(() -> Unit raise, String) -> Unit
+pub fn Mltop::declare_cache_obj_full(CacheObj, String) -> Unit
+pub fn Mltop::declare_ml_modules(Bool, @list.List[String]) -> InterpFun raise
+pub fn Mltop::declare_static_plugin(String, deps? : Array[String]) -> Unit
+pub fn Mltop::interp_only_obj(() -> Unit raise) -> CacheObj
+pub fn Mltop::is_ocaml_top() -> Bool
+pub fn Mltop::load_module(String) -> Unit raise
+pub fn Mltop::ocaml_toploop(init_file? : String) -> Unit raise
+pub fn Mltop::print_gc() -> @lib.Pp
+pub fn Mltop::print_ml_modules() -> @lib.Pp
+pub fn Mltop::remove() -> Unit
+pub fn Mltop::run_interp_fun(InterpFun) -> Unit raise
+pub fn Mltop::set_gc_stat(() -> MltopGcStat) -> Unit
+pub fn Mltop::set_top(MltopToplevel) -> Unit
+
+pub(all) struct MltopGcStat {
+  minor_words : Double
+  promoted_words : Double
+  major_words : Double
+  minor_collections : Int32
+  major_collections : Int32
+  heap_words : Int32
+  heap_chunks : Int32
+  live_words : Int32
+  live_blocks : Int32
+  free_words : Int32
+  free_blocks : Int32
+  largest_free : Int32
+  fragments : Int32
+  compactions : Int32
+  top_heap_words : Int32
+  stack_size : Int32
+}
+
+pub(all) struct MltopToplevel {
+  load_plugin : (PluginSpec) -> Unit raise
+  load_module : (String) -> Unit raise
+  add_dir : (String) -> Unit raise
+  ml_loop : (String?) -> Unit raise
+}
+
+pub(all) enum ModuleSignature[A] {
+  Enforce(A)
+  Check(@list.List[A])
+}
+
+pub(all) struct NotationDeclaration {
+  ntn_decl_string : @lib.CAst[String]
+  ntn_decl_interp : @lib.CAst[@interp.ConstrExprR]
+  ntn_decl_scope : String?
+  ntn_decl_modifiers : @list.List[@lib.CAst[SyntaxModifier]]
+  ntn_decl_loc : @lib.Loc?
+}
+
+pub(all) enum NotationEnableModifier {
+  EnableNotationEntry(@interp.NotationEntryGen[@lib.CAst[@library.FullPath]])
+  EnableNotationOnly(@interp.NotationUse)
+  EnableNotationAll
+}
+
+pub(all) enum NotationFormat {
+  TextFormat(@lib.CAst[String])
+}
+
+type NotationInterpretationDecl
+
+#alias(ProgState)
+pub struct OblState {
+  // private fields
+}
+pub fn OblState::empty() -> Self
+pub fn OblState::view(Self) -> @sorted_map.SortedMap[String, OblStateView]
+
+pub struct OblStateView {
+  opaque_ : Bool
+  remaining : Int32
+  obligations : Array[OblStateViewObl]
+}
+
+pub struct OblStateViewObl {
+  name : String
+  loc : @lib.Loc?
+  status : (Bool, @engine.ObligationDefinitionStatus)
+  solved : Bool
+}
+
+pub enum Obls {
+}
+pub fn Obls::add_definition(pm~ : OblState, info~ : DeclareInfo, cinfo~ : CInfo[@kernel.Constr], opaque_~ : Bool, uctx~ : @engine.UState, body? : @kernel.Constr, tactic? : @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], reduce? : (@kernel.Constr) -> @kernel.Constr raise, using_? : SectionSubsetExpr, obl_hook? : DeclareHookG[OblState], Array[(String, @kernel.Constr, (@lib.Loc?, @engine.EvarKind), (Bool, @engine.ObligationDefinitionStatus), @sorted_set.SortedSet[Int32], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]?)]) -> OblState raise
+pub fn Obls::add_mutual_definitions(pm~ : OblState, info~ : DeclareInfo, cinfo~ : @list.List[CInfo[@kernel.Constr]], opaque_~ : Bool, uctx~ : @engine.UState, bodies~ : @list.List[@kernel.Constr], possible_guard~ : (@pretyping.PossibleGuard, @list.List[@kernel.Relevance]), tactic? : @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], reduce? : (@kernel.Constr) -> @kernel.Constr raise, using_? : SectionSubsetExpr, obl_hook? : DeclareHookG[OblState], @list.List[Array[(String, @kernel.Constr, (@lib.Loc?, @engine.EvarKind), (Bool, @engine.ObligationDefinitionStatus), @sorted_set.SortedSet[Int32], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]?)]]) -> OblState raise
+pub fn Obls::admit_obligations(pm~ : OblState, String?) -> OblState raise
+pub fn Obls::check_program_libraries() -> Unit raise
+pub fn Obls::check_solved_obligations(pm~ : OblState, what_for~ : @lib.Pp) -> Unit raise
+pub fn Obls::default_tactic() -> @ref.Ref[@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]]
+pub fn Obls::next_obligation(pm~ : OblState, final_? : Bool, String?, @tactics.GlobGenericTactic?) -> DeclareProof raise
+pub fn Obls::obligation((Int32, String?), pm~ : OblState, @tactics.GlobGenericTactic?) -> DeclareProof raise
+pub fn Obls::prepare_obligations(name~ : String, @engine.PolyFlags, types? : @kernel.Constr, body~ : @kernel.Constr, @kernel.Env, @engine.EvarMap) -> (@kernel.Constr, @kernel.Constr, @engine.UState, ((String) -> @kernel.Constr, @kernel.Constr) -> @kernel.Constr, Array[(String, @kernel.Constr, (@lib.Loc?, @engine.EvarKind), (Bool, @engine.ObligationDefinitionStatus), @sorted_set.SortedSet[Int32], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]?)]) raise
+pub fn Obls::program_inference_hook(@kernel.Env, @engine.EvarMap, Int32) -> (@engine.EvarMap, @kernel.Constr)? raise
+pub fn Obls::show_obligations(pm~ : OblState, msg? : Bool, String?) -> Unit raise
+pub fn Obls::show_term(pm~ : OblState, String?) -> @lib.Pp raise
+pub fn Obls::solve_all_obligations(pm~ : OblState, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]?) -> OblState raise
+pub fn Obls::solve_obligations(pm~ : OblState, String?, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]?) -> OblState raise
+
+pub(all) enum OblsFixpointKind {
+  IsFixpoint(@list.List[@lib.CAst[String]?])
+  IsCoFixpoint
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OpacityFlag {
+  Opaque
+  Transparent
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OpacityGuarantee {
+  GuaranteesOpacity
+  DoesntGuaranteeOpacity
+}
+
+pub struct OpaqueAccess[A] {
+  kind : OpaqueAccessKind
+  // private fields
+}
+pub fn OpaqueAccess::access() -> Self[@library.IndirectAccessor]
+pub fn OpaqueAccess::ignore() -> Self[Unit]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OpaqueAccessKind {
+  Ignore
+  Access
+}
 
 pub struct OpaqueDisk {
   // private fields
@@ -308,10 +1963,382 @@ pub struct OpaquesTable {
   // private fields
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) enum OptionSetting {
+  OptionUnset
+  OptionSetTrue
+  OptionSetInt(Int32)
+  OptionSetString(String)
+}
+
+pub(all) struct OutChannel {
+  output_string : (String) -> Unit
+  flush : () -> Unit
+  close : () -> Unit
+}
+pub fn OutChannel::of_buffer(StringBuilder) -> Self
+
+pub(all) struct OutputFileSystem {
+  mkdir : (String) -> Unit raise
+  open_out : (String, Bool) -> OutChannel raise
+}
+
+type PProofEntry[B]
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub struct PluginSpec {
+  // private fields
+}
+pub fn PluginSpec::add_deps(@list.List[Self]) -> @list.List[(Bool, Self)] raise MltopError
+pub fn PluginSpec::digest(Self) -> @list.List[String]
+pub fn PluginSpec::is_loaded(Self) -> Bool
+pub fn PluginSpec::load(Self) -> Unit raise MltopError
+pub fn PluginSpec::of_package(String) -> Self
+pub fn PluginSpec::pp(Self) -> String
+pub fn PluginSpec::to_package(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PpGlobalParams {
+  margin : Int32
+  max_indent : Int32
+  max_depth : Int32
+  ellipsis : String
+}
+
+pub(all) enum PreprocessedMindDecl {
+  Record(PreprocessedMindDeclRecord)
+  Inductive(PreprocessedMindDeclInductive)
+}
+
+pub(all) struct PreprocessedMindDeclInductive {
+  flags : ComInductiveFlags
+  udecl : @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[(@lib.CAst[String], @kernel.Variance?)], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?
+  typing_flags : @kernel.TypingFlags?
+  private_ind : Bool
+  uniform : UniformInductiveFlag
+  inductives : @list.List[((@lib.CAst[String], (@list.List[@interp.LocalBinderExpr], @list.List[@interp.LocalBinderExpr]?), @lib.CAst[@interp.ConstrExprR]?, @list.List[((@list.List[@lib.CAst[(String, VernacFlagValue)]], CoercionFlag, InstanceFlag), (@lib.CAst[String], @lib.CAst[@interp.ConstrExprR]))]), @list.List[NotationDeclaration])]
+}
+
+pub(all) struct PreprocessedMindDeclRecord {
+  flags : ComInductiveFlags
+  udecl : @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[(@lib.CAst[String], @kernel.Variance?)], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?
+  primitive_proj : Bool
+  kind : InductiveKind
+  records : @list.List[RecordAst]
+}
+
+pub enum Prettyp {
+}
+pub fn Prettyp::inspect(@kernel.Env, @engine.EvarMap, Int32) -> @lib.Pp raise
+
+pub(all) struct PrintUniverses {
+  sort : Bool
+  subgraph : @list.List[DebugUnivName]?
+  with_sources : Bool?
+  file : String?
+}
+
+pub(all) enum Printable {
+  PrintTypingFlags
+  PrintTables
+  PrintFullContext
+  PrintSectionContext(@lib.CAst[@library.FullPath])
+  PrintInspect(Int32)
+  PrintGrammar(flatten~ : Bool, ent~ : @list.List[String])
+  PrintCustomGrammar(flatten~ : Bool, ent~ : @lib.CAst[@library.FullPath])
+  PrintKeywords
+  PrintLoadPath(@kernel.DirPath?)
+  PrintLibraries
+  PrintModule(@lib.CAst[@library.FullPath])
+  PrintModuleType(@lib.CAst[@library.FullPath])
+  PrintNamespace(@kernel.DirPath)
+  PrintMLLoadPath
+  PrintMLModules
+  PrintDebugGC
+  PrintDebugDelta(@lib.CAst[@library.FullPath]?)
+  PrintName(@list.List[(@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @engine.UnivNameList?)])
+  PrintGraph
+  PrintClasses
+  PrintTypeclasses
+  PrintInstances(@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]])
+  PrintCoercions
+  PrintCoercionPaths(CoercionClass, CoercionClass)
+  PrintCanonicalConversions(@list.List[@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]])
+  PrintUniverses(PrintUniverses)
+  PrintSorts
+  PrintHint(@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]])
+  PrintHintGoal
+  PrintHintDbName(String)
+  PrintHintDb
+  PrintScopes
+  PrintScope(String)
+  PrintVisibility(String?)
+  PrintAbout(@list.List[(@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @engine.UnivNameList?)], @proofs.GoalSelect?)
+  PrintImplicit(@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]])
+  PrintAssumptions(Bool, Bool, @list.List[@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]])
+  PrintStrategy(@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]?)
+  PrintHeight(@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]?)
+  PrintRegistered
+  PrintRegisteredSchemes
+  PrintNotation(@interp.NotationEntryGen[@lib.CAst[@library.FullPath]], String)
+}
+
+pub struct Prog[I, O] {
+  kind : ProgKind
+  // private fields
+}
+pub fn Prog::ignore() -> Self[Unit, Unit]
+pub fn Prog::modify() -> Self[OblState, OblState]
+pub fn Prog::pop() -> Self[OblState, Unit]
+pub fn Prog::push() -> Self[Unit, Unit]
+pub fn Prog::read() -> Self[OblState, Unit]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ProgKind {
+  Ignore
+  Modify
+  Read
+  Push
+  Pop
+}
+
+pub struct ProgramDecl {
+  prg_cinfo : CInfo[@kernel.Constr]
+  prg_info : DeclareInfo
+  prg_using : SectionSubsetExpr?
+  prg_opaque : Bool
+  prg_hook : DeclareHookG[OblState]?
+  prg_body : @kernel.Constr
+  prg_uctx : @engine.UState
+  prg_obligations : DclObligations
+  prg_deps : @list.List[String]
+  prg_possible_guard : (@pretyping.PossibleGuard, @list.List[@kernel.Relevance])?
+  prg_reduce : (@kernel.Constr) -> @kernel.Constr raise
+}
+pub fn ProgramDecl::get_name(Self) -> String
+pub fn ProgramDecl::get_obligations(Self) -> DclObligations
+pub fn ProgramDecl::get_poly(Self) -> @engine.PolyFlags
+pub fn ProgramDecl::get_uctx(Self) -> @engine.UState
+pub fn ProgramDecl::get_using(Self) -> SectionSubsetExpr?
+pub fn ProgramDecl::make(info~ : DeclareInfo, cinfo~ : CInfo[@kernel.Constr], opaque_~ : Bool, reduce~ : (@kernel.Constr) -> @kernel.Constr raise, deps~ : @list.List[String], uctx~ : @engine.UState, body~ : @kernel.Constr?, possible_guard~ : (@pretyping.PossibleGuard, @list.List[@kernel.Relevance])?, obl_hook? : DeclareHookG[OblState], using_? : SectionSubsetExpr, Array[(String, @kernel.Constr, (@lib.Loc?, @engine.EvarKind), (Bool, @engine.ObligationDefinitionStatus), @sorted_set.SortedSet[Int32], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]?)]) -> Self raise
+pub fn ProgramDecl::set_uctx(uctx~ : @engine.UState, Self) -> Self
+pub fn ProgramDecl::show(Self) -> @lib.Pp raise
+
 pub struct ProofDiffGoal {
   ty : @kernel.Constr
   env : @kernel.Env
   sigma : @engine.EvarMap
+}
+
+pub(all) enum ProofEnd {
+  Admitted
+  Proved(OpacityFlag, @lib.CAst[String]?)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ProofKind {
+  Ignore
+  Modify(check_late_init~ : Bool)
+  Read
+  ReadOpt
+  Reject
+  Close(check_late_init~ : Bool)
+  Open
+}
+
+pub struct ProofModeEntry {
+  command_entry : @parsing.Entry[VernacExprGen[SynterpVernacExpr]]
+  parse_generic_tactic : (@gramlib.LStream[@parsing.KeywordState, @parsing.Tok]) -> Result[@tactics.RawGenericTactic, Unit] raise
+}
+pub fn[R, G] ProofModeEntry::make(command_entry~ : @parsing.Entry[VernacExprGen[SynterpVernacExpr]], wit_tactic_expr~ : @tactics.GentacticTag[R, G], tactic_expr_entry~ : @parsing.Entry[R]) -> Self
+
+pub struct ProofObject {
+  // private fields
+}
+
+pub enum ProofUsing {
+}
+pub fn ProofUsing::definition_using(@kernel.Env, @engine.EvarMap, using_~ : SectionSubsetExpr, terms~ : @list.List[@kernel.Constr]) -> @sorted_set.SortedSet[String] raise
+pub fn ProofUsing::get_default_proof_using() -> SectionSubsetExpr?
+pub fn ProofUsing::name_set(String, SectionSubsetExpr) -> Unit raise
+pub fn ProofUsing::process_expr(@kernel.Env, @engine.EvarMap, SectionSubsetExpr, @list.List[@kernel.Constr]) -> Array[String] raise
+pub fn ProofUsing::set_aux_recorder(((String) -> Unit)?) -> Unit
+pub fn ProofUsing::suggest_constant(proofloc~ : @lib.Loc?, @kernel.Env, @kernel.KerName) -> Unit raise
+pub fn ProofUsing::suggest_variable(proofloc~ : @lib.Loc?, @kernel.Env, String) -> Unit raise
+pub fn ProofUsing::using_from_string(String) -> SectionSubsetExpr raise
+pub fn ProofUsing::using_to_string(SectionSubsetExpr) -> String
+pub fn ProofUsing::valid_exprs(@kernel.Env, type_vars~ : @sorted_set.SortedSet[String], used~ : @sorted_set.SortedSet[String]) -> @list.List[@lib.Pp]
+
+pub(all) struct RecordAst {
+  name : @lib.CAst[String]
+  is_coercion : CoercionFlag
+  binders : @list.List[@interp.LocalBinderExpr]
+  cfs : @list.List[(LocalDeclExpr, RecordProjectionFlags, @list.List[NotationDeclaration])]
+  idbuild : @lib.CAst[String]
+  sort : @lib.CAst[@interp.ConstrExprR]?
+  default_inhabitant_id : String?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RecordCoercionFlags {
+  coe_local : Bool
+  coe_reversible : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RecordData {
+  is_coercion : CoercionFlag
+  proj_flags : @list.List[RecordProjectionFlags]
+}
+
+pub(all) struct RecordDecl {
+  entry : RecordEntry
+  records : @list.List[RecordData]
+  projections_kind : @interp.DefinitionObjectKind
+  indlocs : @list.List[(@lib.Loc?, @list.List[@lib.Loc?])]
+}
+
+pub(all) struct RecordEntry {
+  global_univs : @kernel.ContextSet
+  ubinders : (@engine.UniversesEntry, @engine.UniverseBinders)
+  mie : @kernel.MutualInductiveEntry
+  ind_infos : @list.List[RecordOneIndInfo]
+  param_impls : @list.List[@lib.CAst[(@kernel.Name, Bool)?]]
+}
+
+pub(all) struct RecordFieldAttrUnparsed {
+  rfu_attrs : @list.List[@lib.CAst[(String, VernacFlagValue)]]
+  rfu_coercion : CoercionFlag
+  rfu_instance : InstanceFlag
+  rfu_priority : Int32?
+  rfu_notation : @list.List[NotationDeclaration]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RecordInstanceFlags {
+  inst_locality : @library.Locality
+  inst_priority : Int32?
+}
+
+pub enum RecordInternal {
+}
+pub fn RecordInternal::declare_projections(@kernel.Inductive, kind~ : @interp.DefinitionObjectKind, inhabitant_id~ : String, @list.List[RecordProjectionFlags], fieldlocs? : @list.List[@lib.Loc?], @list.List[@list.List[@lib.CAst[(@kernel.Name, Bool)?]]]) -> @list.List[@pretyping.StructureProjection] raise
+pub fn RecordInternal::declare_structure_entry(@pretyping.Structure) -> Unit raise
+
+pub(all) struct RecordOneIndInfo {
+  inhabitant_id : String
+  default_dep_elim : DefaultDepElim
+  implfs : @list.List[@list.List[@lib.CAst[(@kernel.Name, Bool)?]]]
+  fieldlocs : @list.List[@lib.Loc?]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RecordProjectionFlags {
+  pf_coercion : RecordCoercionFlags?
+  pf_instance : RecordInstanceFlags?
+  pf_canonical : Bool
+}
+
+pub(all) enum RecursionOrderExpr {
+  CFixRecOrder(@list.List[@lib.CAst[@interp.FixpointOrderExprR]?])
+  CCoFixRecOrder
+  CUnknownRecOrder
+}
+
+pub(all) struct RecursiveExprGen {
+  fname : @lib.CAst[String]
+  univs : @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?
+  binders : @list.List[@interp.LocalBinderExpr]
+  rtype : @lib.CAst[@interp.ConstrExprR]
+  body_def : @lib.CAst[@interp.ConstrExprR]?
+  notations : @list.List[NotationDeclaration]
+}
+
+pub(all) enum ReferenceOrConstr {
+  HintsReference(@lib.CAst[@library.FullPath])
+  HintsConstr(@lib.CAst[@interp.ConstrExprR])
+}
+
+pub(all) enum RegisterKind {
+  RegisterInline
+  RegisterCoqlib(@lib.CAst[@library.FullPath])
+  RegisterScheme(ref_~ : @lib.CAst[@library.FullPath], scheme_kind~ : @lib.CAst[@library.FullPath])
+}
+
+pub(all) struct Scheme {
+  sch_type : SchemeType
+  sch_qualid : @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]
+  sch_sort : @engine.QualityOrSet
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SchemeType {
+  SchemeInduction
+  SchemeMinimality
+  SchemeElimination
+  SchemeCase
+}
+
+pub(all) enum SearchConstraint {
+  NamePattern(SearchRegexp)
+  TypePattern(@pretyping.ConstrPatternR[@pretyping.Empty])
+  SubTypePattern(@pretyping.ConstrPatternR[@pretyping.Empty])
+  InModule(@library.FullPath)
+  IncludeBlacklist
+}
+
+pub(all) enum SearchItem {
+  SearchSubPattern((GlobSearchWhere, Bool), @lib.CAst[@interp.ConstrExprR])
+  SearchString((GlobSearchWhere, Bool), String, (@interp.DelimiterDepth, String)?)
+  SearchKind((Discharge, @interp.LogicalKind))
+}
+
+pub struct SearchRegexp {
+  // private fields
+}
+pub fn SearchRegexp::regexp(String) -> Self raise Failure
+pub fn SearchRegexp::string_match(Self, String, Int32) -> Bool
+
+pub(all) enum SearchRequest {
+  SearchLiteral(SearchItem)
+  SearchDisjConj(@list.List[@list.List[(Bool, SearchRequest)]])
+}
+
+pub(all) enum SearchRestriction[A] {
+  SearchInside(A)
+  SearchOutside(A)
+}
+
+pub(all) enum Searchable {
+  SearchPattern(@lib.CAst[@interp.ConstrExprR])
+  SearchRewrite(@lib.CAst[@interp.ConstrExprR])
+  Search(@list.List[(Bool, SearchRequest)])
+}
+
+pub(all) enum SectionSubsetExpr {
+  SsEmpty
+  SsType
+  SsSingl(@lib.CAst[String])
+  SsCompl(SectionSubsetExpr)
+  SsUnion(SectionSubsetExpr, SectionSubsetExpr)
+  SsSubstr(SectionSubsetExpr, SectionSubsetExpr)
+  SsFwdClose(SectionSubsetExpr)
+}
+
+pub(all) enum Showable {
+  ShowGoal(GoalReference)
+  ShowProof
+  ShowExistentials
+  ShowUniverses
+  ShowProofNames
+  ShowIntros(Bool)
+  ShowMatch(@lib.CAst[@library.FullPath])
+}
+
+pub(all) struct StateGen[P, Pf, A] {
+  prog : P
+  proof : Pf
+  opaque_access : A
 }
 
 #derive(Eq, @debug.Debug)
@@ -319,6 +2346,424 @@ pub(all) struct StateidExnInfo {
   id : @lib.Stateid
   valid : @lib.Stateid
 }
+
+pub(all) enum SubproofKind {
+  AbstractSubproof(@proofs.AbstractArgs)
+  GoalSubproof(@proofs.GoalSelect?)
+}
+
+pub(all) enum SynpureVernacExpr {
+  VernacOpenCloseScope(Bool, String)
+  VernacDeclareScope(String)
+  VernacDelimiters(String, String?)
+  VernacBindScope(String, @list.List[CoercionClass])
+  VernacEnableNotation(Bool, @clib.Union[String, (@list.List[String], @lib.CAst[@library.FullPath])]?, @lib.CAst[@interp.ConstrExprR]?, @list.List[NotationEnableModifier], @interp.NotationWithOptionalScope?)
+  VernacDefinition((Discharge, @interp.DefinitionObjectKind), (@lib.CAst[@kernel.Name], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?), DefinitionExpr)
+  VernacStartTheoremProof(@interp.TheoremKind, @list.List[((@lib.CAst[String], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?), (@list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.ConstrExprR]))])
+  VernacEndProof(ProofEnd)
+  VernacExactProof(@lib.CAst[@interp.ConstrExprR])
+  VernacAssumption((Discharge, @interp.AssumptionObjectKind), Inline, @list.List[(CoercionFlag, (@list.List[(@lib.CAst[String], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?)], @lib.CAst[@interp.ConstrExprR]))])
+  VernacSymbol(@list.List[(CoercionFlag, (@list.List[(@lib.CAst[String], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?)], @lib.CAst[@interp.ConstrExprR]))])
+  VernacInductive(InductiveKind, @list.List[(((CoercionFlag, (@lib.CAst[String], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[(@lib.CAst[String], @kernel.Variance?)], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?)), (@list.List[@interp.LocalBinderExpr], @list.List[@interp.LocalBinderExpr]?), @lib.CAst[@interp.ConstrExprR]?, ConstructorListOrRecordDeclExpr), @list.List[NotationDeclaration])])
+  VernacFixpoint(Discharge, (@list.List[@lib.CAst[@interp.FixpointOrderExprR]?], @list.List[RecursiveExprGen]))
+  VernacCoFixpoint(Discharge, @list.List[RecursiveExprGen])
+  VernacSchemeAll(@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @list.List[String]?)
+  VernacScheme(@list.List[(@lib.CAst[String]?, Scheme)])
+  VernacSchemeEquality(EqualitySchemeType, @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]])
+  VernacCombinedScheme(@lib.CAst[String], @list.List[@lib.CAst[String]])
+  VernacUniverse(@list.List[@lib.CAst[String]])
+  VernacSort(@list.List[@lib.CAst[String]])
+  VernacConstraint(@list.List[@interp.SortConstraintExpr])
+  VernacAddRewRule(@lib.CAst[String], @list.List[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR])])
+  VernacCanonical(@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]])
+  VernacCoercion(@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], (CoercionClass, CoercionClass)?)
+  VernacIdentityCoercion(@lib.CAst[String], CoercionClass, CoercionClass)
+  VernacNameSectionHypSet(@lib.CAst[String], SectionSubsetExpr)
+  VernacInstance((@lib.CAst[@kernel.Name], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?), @list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.ConstrExprR], (Bool, @lib.CAst[@interp.ConstrExprR])?, @pretyping.HintInfoGen[@lib.CAst[@interp.ConstrExprR]])
+  VernacDeclareInstance((@lib.CAst[String], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?), @list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.ConstrExprR], @pretyping.HintInfoGen[@lib.CAst[@interp.ConstrExprR]])
+  VernacContext(@list.List[@interp.LocalBinderExpr])
+  VernacExistingInstance(@list.List[(@lib.CAst[@library.FullPath], @pretyping.HintInfoGen[@lib.CAst[@interp.ConstrExprR]])])
+  VernacExistingClass(@lib.CAst[@library.FullPath])
+  VernacResetName(@lib.CAst[String])
+  VernacResetInitial
+  VernacBack(Int32)
+  VernacCreateHintDb(String, Bool)
+  VernacRemoveHints(@list.List[String], @list.List[@lib.CAst[@library.FullPath]])
+  VernacHints(@list.List[String], HintsExpr)
+  VernacAbbreviation(@lib.CAst[String], (@list.List[String], @lib.CAst[@interp.ConstrExprR]), @list.List[@lib.CAst[SyntaxModifier]], @lib.Loc?)
+  VernacArguments(@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @list.List[VernacArgumentStatus], @list.List[@list.List[(@kernel.Name, @pretyping.BindingKind)]], @list.List[ArgumentsModifier])
+  VernacReserve(@list.List[(@list.List[@lib.CAst[String]], @lib.CAst[@interp.ConstrExprR])])
+  VernacGeneralizable(@list.List[@lib.CAst[String]]?)
+  VernacSetOpacity((@kernel.OracleLevel, @list.List[@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]]), Bool)
+  VernacSetStrategy(@list.List[(@kernel.OracleLevel, @list.List[@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]])])
+  VernacMemOption(Array[String], @list.List[@library.TableValue])
+  VernacPrintOption(Array[String])
+  VernacCheckMayEval(@tactics.RedExprGen0[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@interp.ConstrExprR], @pretyping.OrVar[Int32], @tactics.GlobRedFlag[@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]], @tactics.UserRedExpr[@pretyping.RLevel]]?, @proofs.GoalSelect?, @lib.CAst[@interp.ConstrExprR])
+  VernacGlobalCheck(@lib.CAst[@interp.ConstrExprR])
+  VernacDeclareReduction(String, @tactics.RedExprGen0[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@interp.ConstrExprR], @pretyping.OrVar[Int32], @tactics.GlobRedFlag[@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]], @tactics.UserRedExpr[@pretyping.RLevel]])
+  VernacPrint(Printable)
+  VernacSearch(Searchable, @proofs.GoalSelect?, SearchRestriction[@list.List[@lib.CAst[@library.FullPath]]])
+  VernacLocate(Locatable)
+  VernacRegister(@lib.CAst[@library.FullPath], RegisterKind)
+  VernacPrimitive((@lib.CAst[String], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?), @kernel.OpOrType, @lib.CAst[@interp.ConstrExprR]?)
+  VernacComments(@list.List[Comment])
+  VernacAttributes(@list.List[@lib.CAst[(String, VernacFlagValue)]])
+  VernacAbort
+  VernacAbortAll
+  VernacRestart
+  VernacUndo(Int32)
+  VernacUndoTo(Int32)
+  VernacFocus(Int32?)
+  VernacUnfocus
+  VernacUnfocused
+  VernacBullet(@proofs.Bullet)
+  VernacSubproof(SubproofKind)
+  VernacEndSubproof
+  VernacShow(Showable)
+  VernacCheckGuard
+  VernacValidateProof
+  VernacProof(@tactics.RawGenericTactic?, SectionSubsetExpr?)
+  VernacAddOption(Array[String], @list.List[@library.TableValue])
+  VernacRemoveOption(Array[String], @list.List[@library.TableValue])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SyntaxAllowsTemplatePoly {
+  SyntaxAllowsTemplatePoly
+  SyntaxNoTemplatePoly
+}
+
+pub(all) enum SyntaxModifier {
+  SetItemLevel(@list.List[String], @interp.NotationBinderKind?, @parsing.ProductionLevel)
+  SetItemScope(@list.List[String], String)
+  SetLevel(Int32)
+  SetCustomEntry(@lib.CAst[@library.FullPath], Int32?)
+  SetAssoc(@gramlib.GAssoc)
+  SetEntryType(String, @parsing.ConstrEntryKeyGen[@lib.CAst[@library.FullPath], @parsing.ProductionLevel])
+  SetOnlyParsing
+  SetOnlyPrinting
+  SetFormat(NotationFormat)
+}
+
+pub enum Synterp {
+}
+pub fn Synterp::get_default_proof_mode() -> String
+
+pub(all) enum SynterpEntry {
+  EVernacNoop
+  EVernacNotation(local_~ : Bool, decl~ : NotationInterpretationDecl)
+  EVernacBeginSection(@lib.CAst[String])
+  EVernacEndSegment(@lib.CAst[String])
+  EVernacRequire(@list.List[LibraryT], @list.List[@kernel.DirPath], (@library.ExportFlag, ImportCategories?)?, @list.List[(@lib.CAst[@library.FullPath], ImportFilterExpr)])
+  EVernacImport((@library.ExportFlag, @library.OpenFilter), @list.List[(@lib.CAst[@kernel.ModPath], ImportFilterExpr)])
+  EVernacDeclareMLModule(InterpFun)
+  EVernacDeclareModule((@library.ExportFlag, @library.OpenFilter)?, @lib.CAst[String], @list.List[(@list.List[@kernel.MBId], (@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?))], (@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?))
+  EVernacDefineModule((@library.ExportFlag, @library.OpenFilter)?, @lib.CAst[String], @list.List[(@list.List[@kernel.MBId], (@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?))], @list.List[((@library.ExportFlag, @library.OpenFilter), @kernel.ModPath)], ModuleSignature[(@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?)], @list.List[(@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?)])
+  EVernacDeclareModuleType(@lib.CAst[String], @list.List[(@list.List[@kernel.MBId], (@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?))], @list.List[((@library.ExportFlag, @library.OpenFilter), @kernel.ModPath)], @list.List[(@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?)], @list.List[(@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?)])
+  EVernacInclude(@list.List[(@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?)])
+  EVernacSetOption(export_~ : Bool, key~ : Array[String], value~ : OptionSetting)
+  EVernacLoad(Bool, @list.List[(@lib.CAst[VernacControlGenR[ControlEntry[VernacstateSynterp], SynterpEntry]], VernacstateSynterp)])
+  EVernacExtend(TypedVernacGen[Unit])
+}
+
+pub(all) enum SynterpVernacExpr {
+  VernacLoad(Bool, String)
+  VernacReservedNotation(Bool, (@lib.CAst[String], @list.List[@lib.CAst[SyntaxModifier]]))
+  VernacNotation(Bool, NotationDeclaration)
+  VernacDeclareCustomEntry(String)
+  VernacBeginSection(@lib.CAst[String])
+  VernacEndSegment(@lib.CAst[String])
+  VernacRequire(@lib.CAst[@library.FullPath]?, (@library.ExportFlag, ImportCategories?)?, @list.List[(@lib.CAst[@library.FullPath], ImportFilterExpr)])
+  VernacImport((@library.ExportFlag, ImportCategories?), @list.List[(@lib.CAst[@library.FullPath], ImportFilterExpr)])
+  VernacDeclareModule((@library.ExportFlag, ImportCategories?)?, @lib.CAst[String], @list.List[((@library.ExportFlag, ImportCategories?)?, @list.List[@lib.CAst[String]], (@lib.CAst[@interp.ModuleAstR], Inline))], (@lib.CAst[@interp.ModuleAstR], Inline))
+  VernacDefineModule((@library.ExportFlag, ImportCategories?)?, @lib.CAst[String], @list.List[((@library.ExportFlag, ImportCategories?)?, @list.List[@lib.CAst[String]], (@lib.CAst[@interp.ModuleAstR], Inline))], ModuleSignature[(@lib.CAst[@interp.ModuleAstR], Inline)], @list.List[(@lib.CAst[@interp.ModuleAstR], Inline)])
+  VernacDeclareModuleType(@lib.CAst[String], @list.List[((@library.ExportFlag, ImportCategories?)?, @list.List[@lib.CAst[String]], (@lib.CAst[@interp.ModuleAstR], Inline))], @list.List[(@lib.CAst[@interp.ModuleAstR], Inline)], @list.List[(@lib.CAst[@interp.ModuleAstR], Inline)])
+  VernacInclude(@list.List[(@lib.CAst[@interp.ModuleAstR], Inline)])
+  VernacDeclareMLModule(@list.List[String])
+  VernacChdir(String?)
+  VernacExtraDependency(@lib.CAst[@library.FullPath], String, String?)
+  VernacSetOption(Bool, Array[String], OptionSetting)
+  VernacProofMode(String)
+  VernacExtend(ExtendName, @list.List[@pretyping.GenericArgument[@pretyping.RLevel]])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SystemDuration {
+  real : Double
+  user : Double
+  system : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TacOptionLocality {
+  Default
+  Global
+  Local
+  Export
+  GlobalAndExport
+}
+
+pub enum TacticInterpreter[A] {
+  Interpreter((A) -> Interpretable)
+}
+
+pub struct TacticOption {
+  put : (@lib.Loc?, TacOptionLocality, @tactics.GlobGenericTactic) -> Unit raise
+  get : () -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+  print : () -> @lib.Pp raise
+}
+
+pub enum Terminal {
+}
+pub fn Terminal::diff(TerminalStyle, TerminalStyle) -> TerminalStyle
+pub fn Terminal::eval(TerminalStyle) -> String
+pub fn Terminal::has_style() -> Bool
+pub fn Terminal::make(fg_color? : TerminalColor, bg_color? : TerminalColor, bold? : Bool, italic? : Bool, underline? : Bool, negative? : Bool, style? : TerminalStyle, prefix? : String, suffix? : String) -> TerminalStyle
+pub fn Terminal::merge(TerminalStyle, TerminalStyle) -> TerminalStyle
+pub fn Terminal::parse(String) -> @list.List[(String, TerminalStyle)]
+pub fn Terminal::set_has_style(() -> Bool) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TerminalColor {
+  DEFAULT
+  BLACK
+  RED
+  GREEN
+  YELLOW
+  BLUE
+  MAGENTA
+  CYAN
+  WHITE
+  LIGHT_BLACK
+  LIGHT_RED
+  LIGHT_GREEN
+  LIGHT_YELLOW
+  LIGHT_BLUE
+  LIGHT_MAGENTA
+  LIGHT_CYAN
+  LIGHT_WHITE
+  INDEX(Int32)
+  RGB(Int32, Int32, Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TerminalStyle {
+  fg_color : TerminalColor?
+  bg_color : TerminalColor?
+  bold : Bool?
+  italic : Bool?
+  underline : Bool?
+  negative : Bool?
+  prefix : String?
+  suffix : String?
+}
+
+pub(all) enum TodoProofs {
+  ProofsTodoNone
+  ProofsTodoSomeEmpty(@sorted_set.SortedSet[Int32])
+}
+
+pub struct TyML {
+  // private fields
+}
+
+pub struct TySig[R, S] {
+  // private fields
+}
+
+pub struct TypedVernacGen[R] {
+  spec : StateGen[ProgKind, ProofKind, OpaqueAccessKind]
+  // private fields
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum UniformInductiveFlag {
+  UniformParameters
+  NonUniformParameters
+}
+
+pub(all) enum VariableDeclaration {
+  SectionLocalDef(clearbody~ : Bool, entry~ : PProofEntry[DclProofBody[DclSideEff]])
+  SectionLocalAssum(typ~ : @kernel.Constr, impl_~ : @pretyping.BindingKind, univs~ : (@engine.UniversesEntry, @engine.UniverseBinders))
+}
+
+pub struct VernacArgument[A] {
+  arg_printer : (@kernel.Env) -> (@engine.EvarMap) -> (A) -> @lib.Pp raise
+  arg_parsing : ArgumentRule[A]
+}
+
+pub(all) enum VernacArgumentStatus {
+  VolatileArg
+  BidiArg
+  RealArg(VernacOneArgumentStatus)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum VernacClassification {
+  VtStartProof((OpacityGuarantee, @list.List[String]))
+  VtSideff((@list.List[String], VernacWhen))
+  VtQed(VernacQedType)
+  VtProofStep(proof_block_detection~ : String?)
+  VtQuery
+  VtProofMode(String)
+  VtMeta
+}
+
+pub(all) struct VernacControlGenR[A, B] {
+  control : @list.List[A]
+  attrs : @list.List[@lib.CAst[(String, VernacFlagValue)]]
+  expr : VernacExprGen[B]
+}
+
+pub(all) enum VernacExprGen[A] {
+  VernacSynterp(A)
+  VernacSynPure(SynpureVernacExpr)
+}
+
+pub(all) enum VernacFlagType {
+  FlagQualid(@lib.CAst[@library.FullPath])
+  FlagString(String)
+}
+
+pub(all) enum VernacFlagValue {
+  VernacFlagEmpty
+  VernacFlagLeaf(VernacFlagType)
+  VernacFlagList(@list.List[@lib.CAst[(String, VernacFlagValue)]])
+}
+pub fn VernacFlagValue::equal(Self, Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) enum VernacKeepAs {
+  VtKeepAxiom
+  VtKeepDefined
+  VtKeepOpaque
+}
+
+pub(all) struct VernacOneArgumentStatus {
+  name : @kernel.Name
+  recarg_like : Bool
+  notation_scope : @list.List[@lib.CAst[(@interp.DelimiterDepth, String)]]
+  implicit_status : @pretyping.BindingKind
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum VernacQedType {
+  VtKeep(VernacKeepAs)
+  VtDrop
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum VernacWhen {
+  VtNow
+  VtLater
+}
+
+pub enum Vernacextend {
+}
+pub fn[A] Vernacextend::arg_alias(@parsing.Entry[A]) -> ArgumentRule[A]
+pub fn[A] Vernacextend::arg_rules(Array[@parsing.Production[A]]) -> ArgumentRule[A]
+pub fn Vernacextend::classify_as_proofstep() -> VernacClassification
+pub fn Vernacextend::classify_as_query() -> VernacClassification
+pub fn Vernacextend::classify_as_sideeff() -> VernacClassification
+pub fn[R, S] Vernacextend::declare_dynamic_vernac_extend(command~ : ExtendName, entry? : @parsing.Entry[VernacExprGen[SynterpVernacExpr]], depr~ : Bool, S, TySig[R, S], R) -> ExtendName raise
+pub fn Vernacextend::get_vernac_classifier(ExtendName) -> ((@list.List[@pretyping.GenericArgument[@pretyping.RLevel]]) -> ((@list.List[@lib.CAst[(String, VernacFlagValue)]]) -> VernacClassification raise)) raise @library.NotFound
+pub fn Vernacextend::static_linking_done() -> Unit
+pub fn Vernacextend::static_vernac_extend(plugin~ : String?, command~ : String, classifier? : (@list.List[@lib.CAst[(String, VernacFlagValue)]]) -> (String) -> VernacClassification raise, entry? : @parsing.Entry[VernacExprGen[SynterpVernacExpr]], ignore_kw~ : Bool, Array[TyML]) -> Unit
+pub fn[R, S] Vernacextend::ty_ml(Bool, TySig[R, S], R, S?) -> TyML
+pub fn Vernacextend::ty_nil() -> TySig[(@lib.Loc?) -> (@list.List[@lib.CAst[(String, VernacFlagValue)]]) -> () -> TypedVernacGen[Unit] raise, (@list.List[@lib.CAst[(String, VernacFlagValue)]]) -> VernacClassification raise]
+pub fn[A, B, C, R, S] Vernacextend::ty_non_terminal(@parsing.TyUserSymbol[A, B, C], TySig[R, S]) -> TySig[(A) -> R, (A) -> S]
+pub fn[R, S] Vernacextend::ty_terminal(String, TySig[R, S]) -> TySig[R, S]
+pub fn Vernacextend::type_vernac(ExtendName, @list.List[@pretyping.GenericArgument[@pretyping.RLevel]], loc? : @lib.Loc, atts~ : @list.List[@lib.CAst[(String, VernacFlagValue)]]) -> (() -> TypedVernacGen[Unit] raise) raise
+pub fn[A] Vernacextend::vernac_argument(arg_parsing~ : ArgumentRule[A], arg_printer~ : (@kernel.Env) -> (@engine.EvarMap) -> (A) -> @lib.Pp raise) -> VernacArgument[A]
+pub fn[A] Vernacextend::vernac_argument_extend(plugin~ : String?, name~ : String, ignore_kw~ : Bool, VernacArgument[A]) -> (@pretyping.GenargType[A, @pretyping.Empty, @pretyping.Empty], @parsing.Entry[A])
+
+pub(all) struct Vernacstate {
+  synterp : VernacstateSynterp
+  interp : VernacstateInterp
+}
+
+pub enum VernacstateDeclare {
+}
+pub fn VernacstateDeclare::close_future_proof(feedback_id~ : @lib.Stateid, Future[ClosedProofOutput]) -> ProofObject raise
+pub fn VernacstateDeclare::close_proof(opaque_~ : OpacityFlag, keep_body_ucst_separate~ : Bool) -> ProofObject raise
+pub fn VernacstateDeclare::copy_terminators(src~ : LemmaStack?, tgt~ : LemmaStack?) -> LemmaStack? raise
+pub fn VernacstateDeclare::discard_all() -> Unit
+pub fn VernacstateDeclare::get_all_proof_names() -> @list.List[String]
+pub fn VernacstateDeclare::get_current_context() -> (@engine.EvarMap, @kernel.Env) raise
+pub fn VernacstateDeclare::get_current_proof_name() -> String raise
+pub fn VernacstateDeclare::get_open_goals() -> Int32 raise
+pub fn VernacstateDeclare::get_program() -> @clib.NeList[OblState]
+pub fn VernacstateDeclare::get_pstate() -> DeclareProof?
+pub fn VernacstateDeclare::give_me_the_proof() -> @proofs.Proof raise
+pub fn VernacstateDeclare::give_me_the_proof_opt() -> @proofs.Proof?
+pub fn VernacstateDeclare::map_proof((@proofs.Proof) -> @proofs.Proof raise) -> Unit raise
+pub fn VernacstateDeclare::return_proof() -> ClosedProofOutput raise
+pub fn VernacstateDeclare::set((LemmaStack?, @clib.NeList[OblState])) -> Unit
+pub fn VernacstateDeclare::there_are_pending_proofs() -> Bool
+pub fn VernacstateDeclare::unfreeze(LemmaStack) -> Unit
+pub fn VernacstateDeclare::update_sigma_univs(@kernel.UGraph) -> Unit raise
+pub fn[A] VernacstateDeclare::with_current_proof((@proofs.Proof) -> (@proofs.Proof, A) raise) -> A raise
+
+pub(all) struct VernacstateInterp {
+  system : InterpSystem
+  lemmas : LemmaStack?
+  program : @clib.NeList[OblState]
+  opaques : OpaquesTable
+}
+pub fn VernacstateInterp::freeze_interp_state() -> Self
+pub fn VernacstateInterp::invalidate_cache() -> Unit
+pub fn VernacstateInterp::unfreeze_interp_state(Self) -> Unit raise
+
+pub enum VernacstateStm {
+}
+pub fn VernacstateStm::make_shallow(Vernacstate) -> Vernacstate
+pub fn VernacstateStm::non_pstate(Vernacstate) -> (@library.SynterpFrozen, @library.LibSynterpState, @library.InterpFrozen, @list.List[(@library.Node[@library.InterpFrozen], @list.List[@library.ObjectView[(Array[@kernel.MBId], @library.AlgebraicObjects), @library.AlgebraicObjects, @library.KeepObjects, @library.EscapeObjects]])])
+pub fn VernacstateStm::pstate(Vernacstate) -> (LemmaStack?, Int32, Int32) raise @library.NotFound
+pub fn VernacstateStm::same_env(Vernacstate, Vernacstate) -> Bool raise @library.NotFound
+pub fn VernacstateStm::set_pstate(Vernacstate, (LemmaStack?, Int32, Int32)) -> Vernacstate raise
+
+pub struct VernacstateSynterp {
+  // private fields
+}
+pub fn VernacstateSynterp::freeze() -> Self
+pub fn VernacstateSynterp::init() -> Self
+pub fn VernacstateSynterp::parsing(Self) -> @parsing.FrozenT raise @library.NotFound
+pub fn VernacstateSynterp::unfreeze(Self) -> Unit raise
+
+pub enum VernacstateSystem {
+}
+pub fn[A, B] VernacstateSystem::protect((A) -> B raise, A) -> B raise
+
+pub enum Vernactypes {
+}
+pub fn[A, B] Vernactypes::map_typed_vernac((A) -> B raise, TypedVernacGen[A]) -> TypedVernacGen[B]
+pub fn[R] Vernactypes::run(loc? : @lib.Loc, TypedVernacGen[R], StateGen[@clib.NeList[OblState], LemmaStack?, Unit]) -> (StateGen[@clib.NeList[OblState], LemmaStack?, Unit], R) raise
+pub fn[IP, OP, IPf, OPf, IA] Vernactypes::typed_vernac(StateGen[Prog[IP, OP], VernactypesProof[IPf, OPf], OpaqueAccess[IA]], (StateGen[IP, IPf, IA]) -> StateGen[OP, OPf, Unit] raise) -> TypedVernacGen[Unit]
+pub fn[IP, OP, IPf, OPf, IA, R] Vernactypes::typed_vernac_gen(StateGen[Prog[IP, OP], VernactypesProof[IPf, OPf], OpaqueAccess[IA]], (StateGen[IP, IPf, IA]) -> (StateGen[OP, OPf, Unit], R) raise) -> TypedVernacGen[R]
+pub fn Vernactypes::vtcloseproof(check_late_init? : Bool, (DeclareProof) -> (OblState) -> OblState raise) -> TypedVernacGen[Unit]
+pub fn Vernactypes::vtdeclareprogram((OblState) -> DeclareProof raise) -> TypedVernacGen[Unit]
+pub fn Vernactypes::vtdefault(() -> Unit raise) -> TypedVernacGen[Unit]
+pub fn Vernactypes::vtmodifyprogram((OblState) -> OblState raise) -> TypedVernacGen[Unit]
+pub fn Vernactypes::vtmodifyproof(check_late_init? : Bool, (DeclareProof) -> DeclareProof raise) -> TypedVernacGen[Unit]
+pub fn Vernactypes::vtnoproof(() -> Unit raise) -> TypedVernacGen[Unit]
+pub fn Vernactypes::vtopaqueaccess((@library.IndirectAccessor) -> Unit raise) -> TypedVernacGen[Unit]
+pub fn Vernactypes::vtopenproof(() -> DeclareProof raise) -> TypedVernacGen[Unit]
+pub fn Vernactypes::vtopenproofprogram((OblState) -> (OblState, DeclareProof) raise) -> TypedVernacGen[Unit]
+pub fn Vernactypes::vtreadprogram((OblState) -> Unit raise) -> TypedVernacGen[Unit]
+pub fn Vernactypes::vtreadproof((DeclareProof) -> Unit raise) -> TypedVernacGen[Unit]
+pub fn Vernactypes::vtreadproofopt((DeclareProof?) -> Unit raise) -> TypedVernacGen[Unit]
+
+pub struct VernactypesProof[I, O] {
+  kind : ProofKind
+  // private fields
+}
+pub fn VernactypesProof::close(check_late_init~ : Bool) -> Self[DeclareProof, Unit]
+pub fn VernactypesProof::ignore() -> Self[Unit, Unit]
+pub fn VernactypesProof::modify(check_late_init~ : Bool) -> Self[DeclareProof, DeclareProof]
+pub fn VernactypesProof::open_() -> Self[Unit, DeclareProof]
+pub fn VernactypesProof::read() -> Self[DeclareProof, Unit]
+pub fn VernactypesProof::read_opt() -> Self[DeclareProof?, Unit]
+pub fn VernactypesProof::reject() -> Self[Unit, Unit]
 
 pub(all) struct VoPath {
   unix_path : String
@@ -328,13 +2773,162 @@ pub(all) struct VoPath {
   installed : Bool
 }
 
+pub struct WithLocalState[S0, S] {
+  with_local_state : (S0, () -> Unit raise) -> S raise
+}
+pub fn[S0, S] WithLocalState::new((S0, () -> Unit raise) -> S raise) -> Self[S0, S]
+
 // Type aliases
+pub type AnonAbstractingTac = Bool
+
+pub type ClassBinder = (@lib.CAst[String], @list.List[@lib.CAst[@interp.ConstrExprR]])
+
+pub type Classifier = (@list.List[@pretyping.GenericArgument[@pretyping.RLevel]]) -> (@list.List[@lib.CAst[(String, VernacFlagValue)]]) -> VernacClassification raise
+
+pub type CofixpointsExpr = @list.List[RecursiveExprGen]
+
 pub type ConstEntryBody[A] = Future[((@kernel.Constr, @kernel.ContextSet), A)]
 
+pub type ConstructorExpr = ((@list.List[@lib.CAst[(String, VernacFlagValue)]], CoercionFlag, InstanceFlag), (@lib.CAst[String], @lib.CAst[@interp.ConstrExprR]))
+
+pub type ControlEntries[S] = @list.List[ControlEntry[S]]
+
+pub type ControlFlag = @lib.CAst[ControlFlagR]
+
+pub type DclObligationResolver = (OblState, String?, @sorted_set.SortedSet[Int32], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]?) -> OblState raise
+
+pub type DeclareMindFunction = (Int32?, @engine.PolyFlags, @kernel.MutualInductiveEntry, (@engine.UniversesEntry, @engine.UniverseBinders)) -> @kernel.KerName raise
+
+pub using @library {type ExportFlag}
+
+pub type ExportWithCats = (@library.ExportFlag, ImportCategories?)
+
+pub type FixpointExpr = (@lib.CAst[@interp.FixpointOrderExprR]?, RecursiveExprGen)
+
+pub type FixpointsExpr = (@list.List[@lib.CAst[@interp.FixpointOrderExprR]?], @list.List[RecursiveExprGen])
+
+pub type FullState = StateGen[@clib.NeList[OblState], LemmaStack?, Unit]
+
 pub type FutureUUID = Int32
+
+pub type GoalIdentifier = String
+
+pub type HintInfoExpr = @pretyping.HintInfoGen[@lib.CAst[@interp.ConstrExprR]]
+
+pub type Indlocs = @list.List[(@lib.Loc?, @list.List[@lib.Loc?])]
+
+pub type InductiveExpr = ((CoercionFlag, (@lib.CAst[String], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[(@lib.CAst[String], @kernel.Variance?)], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?)), (@list.List[@interp.LocalBinderExpr], @list.List[@interp.LocalBinderExpr]?), @lib.CAst[@interp.ConstrExprR]?, ConstructorListOrRecordDeclExpr)
+
+pub type InductiveParamsExpr = (@list.List[@interp.LocalBinderExpr], @list.List[@interp.LocalBinderExpr]?)
+
+pub type InfixFlag = Bool
+
+pub type KeyParser[A] = (@lib.Loc?, A?, VernacFlagValue) -> A raise
+
+pub type LibraryIntern = (@kernel.DirPath) -> (Result[LibraryT, Error], (String, String)) raise
+
+pub using @kernel {type DirPath as LibraryName}
+
+pub type LibraryProvenance = (String, String)
+
+pub type Lident = @lib.CAst[String]
+
+pub type Lname = @lib.CAst[@kernel.Name]
+
+pub type LocalityFlag = Bool
+
+pub type Lstring = @lib.CAst[String]
+
+pub type ModuleAstInl = (@lib.CAst[@interp.ModuleAstR], Inline)
+
+pub type ModuleBinder = ((@library.ExportFlag, ImportCategories?)?, @list.List[@lib.CAst[String]], (@lib.CAst[@interp.ModuleAstR], Inline))
+
+pub type ModuleEntry = (@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?)
+
+pub type ModuleExpr = (@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?)
+
+pub type ModuleParams = @list.List[(@list.List[@lib.CAst[String]], (@lib.CAst[@interp.ModuleAstR], Inline))]
+
+pub type ModuleParamsExpr = @list.List[(@list.List[@kernel.MBId], (@interp.ModuleAlgExpr[(@interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?, @lib.CAst[@interp.ConstrExprR])], @kernel.ModPath, @interp.ModuleKind, Int32?))]
+
+pub type NoState = StateGen[Unit, Unit, Unit]
 
 pub type ObligationInfo = Array[(String, @kernel.Constr, (@lib.Loc?, @engine.EvarKind), (Bool, @engine.ObligationDefinitionStatus), @sorted_set.SortedSet[Int32], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]?)]
 
 pub type ObligationNameLifter = ((String) -> @kernel.Constr, @kernel.Constr) -> @kernel.Constr
+
+pub type OneImportFilterName = (@lib.CAst[@library.FullPath], Bool)
+
+pub type OneInductiveExpr = (@lib.CAst[String], (@list.List[@interp.LocalBinderExpr], @list.List[@interp.LocalBinderExpr]?), @lib.CAst[@interp.ConstrExprR]?, @list.List[((@list.List[@lib.CAst[(String, VernacFlagValue)]], CoercionFlag, InstanceFlag), (@lib.CAst[String], @lib.CAst[@interp.ConstrExprR]))])
+
+pub type OneInductiveImpls = (@list.List[@lib.CAst[(@kernel.Name, Bool)?]], @list.List[@list.List[@lib.CAst[(@kernel.Name, Bool)?]]])
+
+pub type ParallelSolver = (DeclareProof, Int32?, Interpretable, Bool) -> DeclareProof raise
+
+pub type PluginArgs = @list.List[@pretyping.GenericArgument[@pretyping.RLevel]]
+
+pub type ProgStack = @clib.NeList[OblState]
+
+pub type ProofBlockName = String
+
+pub type ProofEntry = PProofEntry[DclProofBody[DclSideEff]]
+
+pub type ProofExpr = ((@lib.CAst[String], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?), (@list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.ConstrExprR]))
+
+pub type ProofMode = String
+
+pub type ProofStack = LemmaStack?
+
+pub type RecursivesExpr = (RecursionOrderExpr, @list.List[RecursiveExprGen])
+
+pub type ResolvedScheme = (@lib.CAst[String], Bool, @kernel.Inductive, @engine.QualityOrSet)
+
+pub type ScopeName = String
+
+pub type SearchDisplayFunction = (@kernel.GlobRef, (Discharge, @interp.LogicalKind)?, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> Unit raise
+
+pub type SearchFilterFunction = (@kernel.GlobRef, (Discharge, @interp.LogicalKind)?, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool raise
+
+pub type SimpleBinder = (@list.List[@lib.CAst[String]], @lib.CAst[@interp.ConstrExprR])
+
+pub type SolvingTac = Bool
+
+pub type SystemInstructionCount = Result[Int64, String]
+
+pub type TypeclassConstraint = ((@lib.CAst[@kernel.Name], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?), @pretyping.BindingKind, @lib.CAst[@interp.ConstrExprR])
+
+pub type TypeclassContext = @list.List[((@lib.CAst[@kernel.Name], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?), @pretyping.BindingKind, @lib.CAst[@interp.ConstrExprR])]
+
+pub type TypedVernac = TypedVernacGen[Unit]
+
+pub type VerboseFlag = Bool
+
+pub type VernacCommand = (@lib.Loc?) -> (@list.List[@lib.CAst[(String, VernacFlagValue)]]) -> () -> TypedVernacGen[Unit] raise
+
+pub type VernacControl = @lib.CAst[VernacControlGenR[@lib.CAst[ControlFlagR], SynterpVernacExpr]]
+
+pub type VernacControlEntry = @lib.CAst[VernacControlGenR[ControlEntry[VernacstateSynterp], SynterpEntry]]
+
+pub type VernacControlGen[A] = @lib.CAst[VernacControlGenR[@lib.CAst[ControlFlagR], A]]
+
+pub type VernacEntry = VernacExprGen[SynterpEntry]
+
+pub type VernacExpr = VernacExprGen[SynterpVernacExpr]
+
+pub type VernacFlag = @lib.CAst[(String, VernacFlagValue)]
+
+pub type VernacFlags = @list.List[@lib.CAst[(String, VernacFlagValue)]]
+
+pub type VernacSideffType = (@list.List[String], VernacWhen)
+
+pub type VernacStart = (OpacityGuarantee, @list.List[String])
+
+pub type VernacstateNonPstate = (@library.SynterpFrozen, @library.LibSynterpState, @library.InterpFrozen, @list.List[(@library.Node[@library.InterpFrozen], @list.List[@library.ObjectView[(Array[@kernel.MBId], @library.AlgebraicObjects), @library.AlgebraicObjects, @library.KeepObjects, @library.EscapeObjects]])])
+
+pub type VernacstatePstate = (LemmaStack?, Int32, Int32)
+
+pub type WithCoercion[A] = (CoercionFlag, A)
+
+pub type WithCoercionInstance[A] = ((@list.List[@lib.CAst[(String, VernacFlagValue)]], CoercionFlag, InstanceFlag), A)
 
 // Traits

@@ -28,7 +28,7 @@ pub suberror GramFailure {
 }
 pub impl Show for GramFailure
 
-pub suberror ParseError {
+pub(all) suberror ParseError {
   ParseError(String)
 }
 pub impl Show for ParseError

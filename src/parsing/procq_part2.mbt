@@ -103,6 +103,22 @@ pub fn[R, G, T] Procq::genarg_grammar(
 }
 
 ///|
+/// [genarg_grammar (ExtraArg a)] at the erased level: the entry registered
+/// for the base type [a], its values injected into raw generic arguments
+/// (used to build the symbols of the untyped [Extend.user_symbol]s of
+/// Vernacextend, whose base types are [ArgTAny]s). An anomaly if there is
+/// none.
+pub fn Procq::genarg_grammar_any(
+  a : @pretyping.ArgTAny,
+) -> Entry[@pretyping.RawGenericArgument] {
+  let obj = match grammar_objs.val.get(a) {
+    Some(o) => o
+    None => abort("Anomaly: grammar function not found: " + a.repr() + ".")
+  }
+  { entry: obj.entry, codec: { inj: obj.of_gen, prj: obj.to_gen } }
+}
+
+///|
 /// [create_generic_entry2 s etyp]
 pub fn[A] Procq::create_generic_entry2(
   s : String,

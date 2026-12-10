@@ -1,0 +1,490 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of vernac/g_proofs.mlg: the grammar rules are upstream's, the code
+   blocks are MoonBit. Regenerate g_proofs.mbt with
+
+     moon run src/coqpp -- -o src/vernac/g_proofs.mbt \
+       --api Procq=@parsing.Procq:: --api Tok=@parsing.Tok:: \
+       --api CLexer=@parsing.CLexer:: --qualid Constr=@parsing. \
+       --api Vernacextend=Vernacextend:: --api Vernactypes=Vernactypes:: \
+       --api Attributes=Attributes:: --api Egramml=Egramml:: \
+       --qualid Attributes=attr_ --qualid G_vernac= --qualid Synterp= \
+       --init g_proofs_init src/vernac/g_proofs.mlg
+
+   (checked by uptodate_test.mbt). The grammar rules are run by
+   [g_proofs_init], called from grammar_init.mbt after [g_vernac_init].
+
+   Deviations:
+   - The entries of [Procq.Prim], [Procq.Constr] and [Pvernac.Vernac_] that
+     upstream opens, and the witnesses of [Stdarg] it opens, are the
+     package-level aliases of grammar_init.mbt (or the values of
+     pvernac.mbt); [G_vernac.section_subset_expr] is g_vernac's
+     [section_subset_expr] ([--qualid G_vernac=]) and
+     [Synterp.module_locality] is synterp's [module_locality].
+   - [let thm_token = G_vernac.thm_token] is not repeated (the package
+     already defines [thm_token]).
+   - [warn_deprecated_focus ?loc ()] and [warn_deprecated_focus_n ?loc n]
+     are [gp_warn_deprecated_focus(loc)] and
+     [gp_warn_deprecated_focus_n(loc, n)] (the shared warning is
+     [gp_warn_deprecated_focus_gen]); [warn_deprecated_unfocus] is
+     [gp_warn_deprecated_unfocus].
+   - [Gc.compact ()] (Optimize Heap): MoonBit has no garbage collector
+     control, the command does nothing.
+   - [Keys.pr_keys Printer.pr_global]: [pr_keys] is error-polymorphic in
+     its printer (src/pretyping/keys.mbt).
+   - The printers of the VERNAC ARGUMENTs are eta-expanded ([PRINTED BY
+     { b => gp_pr_debug(b) }]): a named function is not a raising closure
+     in MoonBit. The types of the arguments are given by the type aliases
+     [Wit_x] / [Entry_x] (see src/coqpp/README.md).
+   - The binder [c'] of Declare_keys is [c2] (MoonBit identifiers have no
+     primes).
+   - [seff], [pr_debug], [pr_search_strategy_name], [pr_search_strategy],
+     [pr_pre_hints_path], [pr_opthints] and [declare_equivalent_keys] are
+     prefixed by [gp_]. *)
+
+DECLARE GLOBAL PLUGIN
+
+{
+// Port of vernac/g_proofs.mlg (generated from g_proofs.mlg by coqpp: the
+// code blocks are copied verbatim). See g_proofs.mlg for the deviations.
+
+///|
+/// [G_proofs.hint]
+pub let hint : @parsing.Entry[HintsExpr] = @parsing.Procq::entry_make("hint")
+
+///|
+/// [warn_deprecated_focus]
+let gp_warn_deprecated_focus_gen : @lib.WarnMsg[Int?] = @lib.CWarnings::create(
+  name="deprecated-focus",
+  category=@lib.Deprecation::get_generic_cat("8.8"),
+  o => match o {
+    None =>
+      @lib.strbrk(
+        "The Focus command is deprecated; use bullets or focusing brackets instead.",
+      )
+    Some(n) =>
+      @lib.str("The Focus command is deprecated;") +
+      @lib.spc() +
+      @lib.str("use '") +
+      @lib.int(n) +
+      @lib.str(": {' instead.")
+  },
+)
+
+///|
+/// [warn_deprecated_focus_n ?loc n]
+fn gp_warn_deprecated_focus_n(loc : @lib.Loc, n : Int) -> Unit raise {
+  gp_warn_deprecated_focus_gen.warn(Some(n), loc~)
+}
+
+///|
+/// [warn_deprecated_focus ?loc ()]
+fn gp_warn_deprecated_focus(loc : @lib.Loc) -> Unit raise {
+  gp_warn_deprecated_focus_gen.warn(None, loc~)
+}
+
+///|
+/// [warn_deprecated_unfocus]
+let gp_warn_deprecated_unfocus : @lib.WarnMsg[Unit] = @lib.CWarnings::create(
+  name="deprecated-unfocus",
+  category=@lib.Deprecation::get_generic_cat("8.8"),
+  _ => @lib.strbrk("The Unfocus command is deprecated"),
+)
+
+}
+
+(* Proof commands *)
+GRAMMAR EXTEND Gram
+  GLOBAL: hint command;
+
+  opt_hintbases:
+  [ [ -> { @list.List([]) }
+    | ":"; l = LIST1 [id = IDENT -> { id } ] -> { l } ] ]
+  ;
+  command: TOP
+    [ [ IDENT "Goal"; c = lconstr ->
+        { VernacSynPure(VernacDefinition((NoDischarge, Definition), (@lib.CAst::make(@kernel.Name::Anonymous, loc~), None), ProveBody(@list.List([]), c))) }
+      | IDENT "Proof" -> { VernacSynPure(VernacProof(None, None)) }
+      | IDENT "Proof"; IDENT "using"; l = G_vernac.section_subset_expr ->
+        { VernacSynPure(VernacProof(None, Some(l))) }
+      | IDENT "Proof"; "with"; ta = generic_tactic;
+        l = OPT [ IDENT "using"; l = G_vernac.section_subset_expr -> { l } ] ->
+          { VernacSynPure(VernacProof(Some(ta), l)) }
+      | IDENT "Proof"; IDENT "using"; l = G_vernac.section_subset_expr;
+        "with"; ta = generic_tactic ->
+          { VernacSynPure(VernacProof(Some(ta), Some(l))) }
+      | IDENT "Proof" ; IDENT "Mode" ; mn = string -> { VernacSynterp(VernacProofMode(mn)) }
+      | IDENT "Proof"; c = lconstr -> { VernacSynPure(VernacExactProof(c)) }
+      | IDENT "Abort" -> { VernacSynPure(VernacAbort) }
+      | IDENT "Abort"; IDENT "All" -> { VernacSynPure(VernacAbortAll) }
+      | IDENT "Admitted" -> { VernacSynPure(VernacEndProof(Admitted)) }
+      | IDENT "Qed" -> { VernacSynPure(VernacEndProof(Proved(Opaque, None))) }
+      | IDENT "Save"; id = identref ->
+          { VernacSynPure(VernacEndProof(Proved(Opaque, Some(id)))) }
+      | IDENT "Defined" -> { VernacSynPure(VernacEndProof(Proved(Transparent, None))) }
+      |	IDENT "Defined"; id=identref ->
+          { VernacSynPure(VernacEndProof(Proved(Transparent, Some(id)))) }
+      | IDENT "Restart" -> { VernacSynPure(VernacRestart) }
+      | IDENT "Undo" -> { VernacSynPure(VernacUndo(1)) }
+      | IDENT "Undo"; n = natural -> { VernacSynPure(VernacUndo(n)) }
+      | IDENT "Undo"; IDENT "To"; n = natural -> { VernacSynPure(VernacUndoTo(n)) }
+      | IDENT "Focus" ->
+         { gp_warn_deprecated_focus(loc)
+         VernacSynPure(VernacFocus(None)) }
+      | IDENT "Focus"; n = natural ->
+         { gp_warn_deprecated_focus_n(loc, n)
+         VernacSynPure(VernacFocus(Some(n))) }
+      | IDENT "Unfocus" ->
+         { gp_warn_deprecated_unfocus.warn((), loc~)
+         VernacSynPure(VernacUnfocus) }
+      | IDENT "Unfocused" -> { VernacSynPure(VernacUnfocused) }
+      | IDENT "Show" -> { VernacSynPure(VernacShow(ShowGoal(OpenSubgoals))) }
+      | IDENT "Show"; n = natural -> { VernacSynPure(VernacShow(ShowGoal(NthGoal(n)))) }
+      | IDENT "Show"; id = qualid -> { VernacSynPure(VernacShow(ShowGoal(GoalId(id)))) }
+      | IDENT "Show"; IDENT "Existentials" -> { VernacSynPure(VernacShow(ShowExistentials)) }
+      | IDENT "Show"; IDENT "Universes" -> { VernacSynPure(VernacShow(ShowUniverses)) }
+      | IDENT "Show"; IDENT "Conjectures" -> { VernacSynPure(VernacShow(ShowProofNames)) }
+      | IDENT "Show"; IDENT "Proof" -> { VernacSynPure(VernacShow(ShowProof)) }
+      | IDENT "Show"; IDENT "Intro" -> { VernacSynPure(VernacShow(ShowIntros(false))) }
+      | IDENT "Show"; IDENT "Intros" -> { VernacSynPure(VernacShow(ShowIntros(true))) }
+      | IDENT "Show"; IDENT "Match"; id = reference -> { VernacSynPure(VernacShow(ShowMatch(id))) }
+      | IDENT "Guarded" -> { VernacSynPure(VernacCheckGuard) }
+      | IDENT "Validate"; IDENT "Proof" -> { VernacSynPure(VernacValidateProof) }
+      (* Hints for Auto and EAuto *)
+      | IDENT "Create"; IDENT "HintDb" ;
+          id = IDENT ; b = [ IDENT "discriminated" -> { true } | -> { false } ] ->
+            { VernacSynPure(VernacCreateHintDb(id, b)) }
+      | IDENT "Remove"; IDENT "Hints"; ids = LIST1 global; dbnames = opt_hintbases ->
+          { VernacSynPure(VernacRemoveHints(dbnames, ids)) }
+      | IDENT "Hint"; h = hint; dbnames = opt_hintbases ->
+          { VernacSynPure(VernacHints(dbnames, h)) }
+      ] ];
+  reference_or_constr:
+   [ [ r = global -> { HintsReference(r) }
+     | c = constr -> { HintsConstr(c) } ] ]
+  ;
+  hint:
+    [ [ IDENT "Resolve"; lc = LIST1 reference_or_constr; info = hint_info ->
+          { HintsResolve(lc.map(x => (info, true, x))) }
+      | IDENT "Resolve"; "->"; lc = LIST1 global; n = OPT natural ->
+          { HintsResolveIFF(true, lc, n) }
+      | IDENT "Resolve"; "<-"; lc = LIST1 global; n = OPT natural ->
+          { HintsResolveIFF(false, lc, n) }
+      | IDENT "Immediate"; lc = LIST1 reference_or_constr -> { HintsImmediate(lc) }
+      | IDENT "Variables"; IDENT "Transparent" -> { HintsTransparency(HintsVariables, true) }
+      | IDENT "Variables"; IDENT "Opaque" -> { HintsTransparency(HintsVariables, false) }
+      | IDENT "Constants"; IDENT "Transparent" -> { HintsTransparency(HintsConstants, true) }
+      | IDENT "Constants"; IDENT "Opaque" -> { HintsTransparency(HintsConstants, false) }
+      | IDENT "Projections"; IDENT "Transparent" -> { HintsTransparency(HintsProjections, true) }
+      | IDENT "Projections"; IDENT "Opaque" -> { HintsTransparency(HintsProjections, false) }
+      | IDENT "Transparent"; lc = LIST1 global -> { HintsTransparency(HintsReferences(lc), true) }
+      | IDENT "Opaque"; lc = LIST1 global -> { HintsTransparency(HintsReferences(lc), false) }
+      | IDENT "Mode"; l = global; m = mode -> { HintsMode(l, m) }
+      | IDENT "Unfold"; lqid = LIST1 global -> { HintsUnfold(lqid) }
+      | IDENT "Constructors"; lc = LIST1 global -> { HintsConstructors(lc) }
+      | IDENT "Extern"; n = natural; c = OPT Constr.constr_pattern ; "=>";
+        tac = generic_tactic ->
+        { HintsExtern(n, c, tac) }
+  ] ]
+    ;
+  mode:
+    [ [ l = LIST1 [ "+" -> { @tactics.HintMode::ModeInput }
+                  | "=" -> { @tactics.HintMode::ModeFrozen }
+                  | "!" -> { @tactics.HintMode::ModeNoHeadEvar }
+                  | "-" -> { @tactics.HintMode::ModeOutput } ] -> { l } ] ]
+  ;
+END
+
+VERNAC COMMAND EXTEND OptimizeProof
+| ![ proof ] [ "Optimize" "Proof" ] => { Vernacextend::classify_as_proofstep() } ->
+  { (pstate) => DeclareProof::compact(pstate) }
+| [ "Optimize" "Heap" ] => { Vernacextend::classify_as_proofstep() } ->
+  { () }
+END
+
+VERNAC COMMAND EXTEND Unshelve STATE proof
+| [ "Unshelve" ]
+  => { Vernacextend::classify_as_proofstep() }
+  -> { (pstate) => DeclareProof::map(f=p => @proofs.Proof::unshelve(p), pstate) }
+END
+
+{
+
+///|
+/// [seff id]
+fn gp_seff(id : @lib.CAst[String]) -> VernacClassification {
+  VtSideff((@list.List([id.v]), VtLater))
+}
+
+}
+
+VERNAC COMMAND EXTEND DeriveInversionClear
+| #[ polymorphic = Attributes.polymorphic; ] [ "Derive" "Inversion_clear" identref(na) "with" constr(c) "Sort" sort_quality_or_set(s) ]
+  => { gp_seff(na) }
+  -> { let poly = @engine.PolyFlags::of_univ_poly(polymorphic)
+       add_inversion_lemma_exn(poly~, na, c, s, false, @tactics.inv_clear_tac) }
+
+| #[ polymorphic = Attributes.polymorphic; ] [ "Derive" "Inversion_clear" identref(na) "with" constr(c) ] => { gp_seff(na) }
+  -> { let poly = @engine.PolyFlags::of_univ_poly(polymorphic)
+       add_inversion_lemma_exn(poly~, na, c, @engine.quality_or_set_prop, false, @tactics.inv_clear_tac) }
+END
+
+VERNAC COMMAND EXTEND DeriveInversion
+| #[ polymorphic = Attributes.polymorphic; ] [ "Derive" "Inversion" identref(na) "with" constr(c) "Sort" sort_quality_or_set(s) ]
+  => { gp_seff(na) }
+  -> { let poly = @engine.PolyFlags::of_univ_poly(polymorphic)
+       add_inversion_lemma_exn(poly~, na, c, s, false, @tactics.inv_tac) }
+
+| #[ polymorphic = Attributes.polymorphic; ] [ "Derive" "Inversion" identref(na) "with" constr(c) ] => { gp_seff(na) }
+  -> { let poly = @engine.PolyFlags::of_univ_poly(polymorphic)
+       add_inversion_lemma_exn(poly~, na, c, @engine.quality_or_set_prop, false, @tactics.inv_tac) }
+END
+
+VERNAC COMMAND EXTEND DeriveDependentInversion
+| #[ polymorphic = Attributes.polymorphic; ] [ "Derive" "Dependent" "Inversion" identref(na) "with" constr(c) "Sort" sort_quality_or_set(s) ]
+  => { gp_seff(na) }
+  -> { let poly = @engine.PolyFlags::of_univ_poly(polymorphic)
+       add_inversion_lemma_exn(poly~, na, c, s, true, @tactics.dinv_tac) }
+END
+
+VERNAC COMMAND EXTEND DeriveDependentInversionClear
+| #[ polymorphic = Attributes.polymorphic; ] [ "Derive" "Dependent" "Inversion_clear" identref(na) "with" constr(c) "Sort" sort_quality_or_set(s) ]
+  => { gp_seff(na) }
+  -> { let poly = @engine.PolyFlags::of_univ_poly(polymorphic)
+       add_inversion_lemma_exn(poly~, na, c, s, true, @tactics.dinv_clear_tac) }
+END
+
+VERNAC COMMAND EXTEND Typeclasses_Unfold_Settings CLASSIFIED AS SIDEFF
+| #[ locality = Attributes.hint_locality ]
+  [ "Typeclasses" "Transparent" ne_reference_list(cl) ] -> {
+    set_typeclass_transparency_com(locality~, cl, true)
+  }
+END
+
+VERNAC COMMAND EXTEND Typeclasses_Rigid_Settings CLASSIFIED AS SIDEFF
+| #[ locality = Attributes.hint_locality ]
+  [ "Typeclasses" "Opaque" ne_reference_list(cl) ] -> {
+    set_typeclass_transparency_com(locality~, cl, false)
+  }
+END
+
+{
+
+///|
+/// [pr_debug b]
+fn gp_pr_debug(b : Bool) -> @lib.Pp {
+  if b {
+    @lib.str("debug")
+  } else {
+    @lib.mt()
+  }
+}
+
+///|
+/// [pr_search_strategy_name]
+fn gp_pr_search_strategy_name(s : @tactics.SearchStrategy) -> @lib.Pp {
+  match s {
+    Dfs => @lib.str("dfs")
+    Bfs => @lib.str("bfs")
+  }
+}
+
+///|
+/// [pr_search_strategy]
+fn gp_pr_search_strategy(s : @tactics.SearchStrategy?) -> @lib.Pp {
+  match s {
+    Some(s) => gp_pr_search_strategy_name(s)
+    None => @lib.mt()
+  }
+}
+
+///|
+type Wit_debug = @pretyping.GenargType[Bool, @pretyping.Empty, @pretyping.Empty]
+
+///|
+type Entry_debug = @parsing.Entry[Bool]
+
+///|
+type Wit_eauto_search_strategy_name = @pretyping.GenargType[
+  @tactics.SearchStrategy,
+  @pretyping.Empty,
+  @pretyping.Empty,
+]
+
+///|
+type Entry_eauto_search_strategy_name = @parsing.Entry[@tactics.SearchStrategy]
+
+///|
+type Wit_eauto_search_strategy = @pretyping.GenargType[
+  @tactics.SearchStrategy?,
+  @pretyping.Empty,
+  @pretyping.Empty,
+]
+
+///|
+type Entry_eauto_search_strategy = @parsing.Entry[@tactics.SearchStrategy?]
+
+}
+
+VERNAC ARGUMENT EXTEND debug PRINTED BY { b => gp_pr_debug(b) }
+| [ "debug" ] -> { true }
+| [ ] -> { false }
+END
+
+VERNAC ARGUMENT EXTEND eauto_search_strategy_name PRINTED BY { s => gp_pr_search_strategy_name(s) }
+| [ "bfs" ] -> { @tactics.SearchStrategy::Bfs }
+| [ "dfs" ] -> { @tactics.SearchStrategy::Dfs }
+END
+
+VERNAC ARGUMENT EXTEND eauto_search_strategy PRINTED BY { s => gp_pr_search_strategy(s) }
+| [ "(" eauto_search_strategy_name(s) ")" ] -> { Some(s) }
+| [ ] -> { None }
+END
+
+VERNAC COMMAND EXTEND Typeclasses_Settings CLASSIFIED AS SIDEFF
+ | [ "Typeclasses" "eauto" ":=" debug(d) eauto_search_strategy(s) natural_opt(depth) ] -> {
+     @tactics.set_typeclasses_debug(d)
+     if s is Some(s) {
+       @tactics.set_typeclasses_strategy(s)
+     }
+     @tactics.set_typeclasses_depth(depth)
+   }
+END
+
+{
+
+///|
+/// [pr_pre_hints_path c]
+fn gp_pr_pre_hints_path(c : @tactics.HintsPathGen[@library.Qualid]) -> @lib.Pp {
+  @tactics.pp_hints_path_gen(@library.pr_qualid, c)
+}
+
+///|
+/// [G_proofs.hints_path]
+pub let hints_path : @parsing.Entry[@tactics.HintsPathGen[@library.Qualid]] = @parsing.Procq::entry_make(
+  "hints_path",
+)
+
+///|
+/// [pr_opthints]
+fn gp_pr_opthints(o : @list.List[String]?) -> @lib.Pp {
+  match o {
+    None => @lib.mt()
+    Some(l) => @lib.str(":") + @lib.prlist(s => @lib.spc() + @lib.str(s), l)
+  }
+}
+
+///|
+type Wit_hints_path_entry = @pretyping.GenargType[
+  @tactics.HintsPathGen[@library.Qualid],
+  @pretyping.Empty,
+  @pretyping.Empty,
+]
+
+///|
+type Entry_hints_path_entry = @parsing.Entry[@tactics.HintsPathGen[@library.Qualid]]
+
+///|
+type Wit_opthints = @pretyping.GenargType[
+  @list.List[String]?,
+  @pretyping.Empty,
+  @pretyping.Empty,
+]
+
+///|
+type Entry_opthints = @parsing.Entry[@list.List[String]?]
+
+}
+
+VERNAC ARGUMENT EXTEND hints_path_entry
+PRINTED BY { c => gp_pr_pre_hints_path(c) }
+| [ hints_path(p) ] -> { p }
+END
+
+GRAMMAR EXTEND Gram
+  GLOBAL: hints_path;
+  hints_path:
+    [ "1" LEFTA
+      [ p = hints_path; "*" -> { @tactics.HintsPathGen::PathStar(p) }
+      | p = hints_path; "|"; q = hints_path LEVEL "0" -> { @tactics.HintsPathGen::PathOr(p, q) }
+      | p = hints_path; q = hints_path LEVEL "0" -> { @tactics.HintsPathGen::PathSeq(p, q) }
+      ]
+    | "0" NONA
+      [ "("; p = hints_path; ")" -> { p }
+      | IDENT "emp" -> { @tactics.HintsPathGen::PathEmpty }
+      | IDENT "eps" -> { @tactics.HintsPathGen::PathEpsilon }
+      | g = LIST1 global -> { @tactics.HintsPathGen::PathAtom(PathHints(g)) }
+      | "_" -> { @tactics.HintsPathGen::PathAtom(PathAny) }
+      ]
+    ];
+END
+
+VERNAC ARGUMENT EXTEND opthints PRINTED BY { o => gp_pr_opthints(o) }
+| [ ":" ne_preident_list(l) ] -> { Some(l) }
+| [ ] -> { None }
+END
+
+VERNAC COMMAND EXTEND HintCut CLASSIFIED AS SIDEFF
+| #[ locality = Attributes.hint_locality; ] [ "Hint" "Cut" "[" hints_path_entry(p) "]" opthints(dbnames) ] -> {
+  let entry = @tactics.HintsEntry::HintsCutEntry(@tactics.glob_hints_path(p))
+  @tactics.add_hints(
+    locality~,
+    match dbnames {
+      None => @list.List(["core"])
+      Some(l) => l
+    },
+    entry,
+  )
+ }
+END
+
+VERNAC COMMAND EXTEND HintCreateRewriteDb CLASSIFIED AS SIDEFF
+| #[ locality = Synterp.module_locality ] [ "Create" "Rewrite" "HintDb" ident(id) ] ->
+  { @tactics.create_rewrite_hint_db(local_=locality, name=id) }
+END
+
+VERNAC COMMAND EXTEND PrintRewriteHintDb CLASSIFIED AS QUERY
+| [ "Print" "Rewrite" "HintDb" preident(s) ] ->
+  { @lib.Feedback::msg_notice(@tactics.print_rewrite_hintdb(s)) }
+END
+
+{
+
+///|
+/// [declare_equivalent_keys c c']
+fn gp_declare_equivalent_keys(
+  c : @interp.ConstrExpr,
+  c2 : @interp.ConstrExpr,
+) -> Unit raise {
+  let get_key = (c : @interp.ConstrExpr) => {
+    let env = @library.Global::env()
+    let evd = @engine.EvarMap::from_env(env)
+    let (evd, c) = @interp.interp_open_constr(env, evd, c)
+    let kind = (c : @kernel.Constr) => @engine.kind(evd, c)
+    @pretyping.constr_key(env, kind, c)
+  }
+  let k1 = get_key(c)
+  let k2 = get_key(c2)
+  match (k1, k2) {
+    (Some(k1), Some(k2)) => @pretyping.declare_equiv_keys(k1, k2)
+    _ => ()
+  }
+}
+
+}
+
+VERNAC COMMAND EXTEND Declare_keys CLASSIFIED AS SIDEFF
+| [ "Declare" "Equivalent" "Keys" constr(c) constr(c2) ] -> { gp_declare_equivalent_keys(c, c2) }
+END
+
+VERNAC COMMAND EXTEND Print_keys CLASSIFIED AS QUERY
+| [ "Print" "Equivalent" "Keys" ] -> { @lib.Feedback::msg_notice(@pretyping.pr_keys(gr => @printing.pr_global(gr))) }
+END

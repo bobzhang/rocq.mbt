@@ -204,6 +204,8 @@ pub fn current_dirpath(SafeEnvironment) -> DirPath
 
 pub fn current_modpath(SafeEnvironment) -> ModPath
 
+pub fn debug_pr_delta((UnivAbstracted[Constr]) -> @lib.Pp raise?, DeltaResolver) -> @lib.Pp raise?
+
 pub fn debug_print_private_constants(PrivateConstants) -> @lib.Pp
 
 pub fn debug_string_of_delta(DeltaResolver) -> String
@@ -1466,7 +1468,7 @@ pub suberror IncompatibleDeclarations {
   IncompatInd(PrimInd, Inductive, Inductive)
 }
 
-pub suberror InductiveError {
+pub(all) suberror InductiveError {
   InductiveError(Env, InductiveErrorKind)
 }
 
@@ -1482,7 +1484,7 @@ pub(all) suberror NotEvaluableConst {
   NotEvaluableConst(ConstEvaluationResult)
 }
 
-pub suberror RewriteRulesNotAllowed {
+pub(all) suberror RewriteRulesNotAllowed {
   RewriteRulesNotAllowed(Bool)
 }
 
@@ -2052,6 +2054,9 @@ pub fn Env::named_type(Self, String) -> Constr?
 pub fn Env::nb_named(Self) -> Int32
 pub fn Env::nb_rel(Self) -> Int32
 pub fn Env::oracle(Self) -> Oracle
+pub fn Env::overwrite_module(Self, ModPath, GenericModuleBody) -> Self raise RewriteRulesNotAllowed
+pub fn Env::overwrite_module_parameter(Self, MBId, GenericModuleBody) -> Self raise RewriteRulesNotAllowed
+pub fn Env::overwrite_structure(Self, ModPath, Array[(String, StructureFieldBody)]) -> Self raise RewriteRulesNotAllowed
 pub fn Env::polymorphic_constant(Self, KerName) -> Bool
 pub fn Env::polymorphic_ind(Self, Inductive) -> Bool
 pub fn Env::polymorphic_pconstant(Self, KerName, Instance) -> Bool
@@ -2085,6 +2090,7 @@ pub fn Env::set_type_in_type(Self, Bool) -> Self
 pub fn Env::set_typing_flags(Self, TypingFlags) -> Self
 pub fn Env::set_universes(Self, UGraph) -> Self
 pub fn Env::shallow_add_module(Self, ModPath, GenericModuleBody) -> Self
+pub fn Env::shallow_overwrite_module(Self, ModPath, GenericModuleBody) -> Self
 pub fn Env::sprop_allowed(Self) -> Bool
 pub fn Env::template_polymorphic_ind(Self, Inductive) -> Bool
 pub fn Env::template_polymorphic_pind(Self, Inductive, Instance) -> Bool
@@ -2911,6 +2917,7 @@ pub fn QGraph::add_rigid_path(Self, Quality, Quality) -> Self raise EliminationE
 pub fn QGraph::check_constraint(Self, ElimConstraint) -> Bool
 pub fn QGraph::check_constraints(Self, @sorted_set.SortedSet[ElimConstraint]) -> Bool
 pub fn QGraph::check_rigid_paths(Self) -> Unit raise EliminationErrorExn
+pub fn QGraph::constraints_for(Self, kept~ : @sorted_set.SortedSet[Quality]) -> @sorted_set.SortedSet[ElimConstraint]
 pub fn QGraph::domain(Self) -> @sorted_set.SortedSet[Quality]
 pub fn QGraph::eliminates_to(Self, Quality, Quality) -> Bool
 pub fn QGraph::eliminates_to_prop(Self, Quality) -> Bool

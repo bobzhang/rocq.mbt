@@ -235,10 +235,11 @@ test "level declared with another associativity" {
     r,
     content="Level 50 is already declared to have left associativity while it is now expected to have right associativity.",
   )
-  // the failed extension left the grammar unchanged
+  // the failed extension left the grammar unchanged ("*" is a keyword of
+  // the vernacular grammar, g_vernac.mlg, so "***" is lexed as keywords)
   inspect(
     egrt_parse("a *** b"),
-    content="error: 2-3: LexerError: Syntax Error: Lexer: Undefined token",
+    content="error: 2-3: ParseError: end of input expected after [lconstr] (in [lconstr_eoi])",
   )
   // a notation at the same level without associativity reuses the level
   let eq3 = egrt_grammar(InConstrEntry, 50, None, "_ === _", [

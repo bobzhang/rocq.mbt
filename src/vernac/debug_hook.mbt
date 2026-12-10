@@ -40,7 +40,7 @@ pub(all) enum DebugAction {
   Help
   /// sets or clears breakpoints: absolute pathname of the file, byte offset
   /// in the UTF-8 representation of the file, true to set, false to clear
-  UpdBpts(Array[((String, Int), Bool)])
+  UpdBpts(Array[((String, Int32), Bool)])
   /// "config done": the debugger has been configured, debugger does a
   /// Continue
   Configd
@@ -48,7 +48,7 @@ pub(all) enum DebugAction {
   GetStack
   /// request the variables defined for stack frame N, returned as
   /// Answer.Vars. 0 is the topmost frame, followed by 1,2,3, ...
-  GetVars(Int)
+  GetVars(Int32)
   /// legacy: run for N steps
   RunCnt(Int64)
   /// legacy: run until an idtac prints the string
@@ -62,7 +62,7 @@ pub(all) enum DebugAction {
 }
 
 ///|
-fn dbgh_sub(s : String, start : Int, len : Int) -> String {
+fn dbgh_sub(s : String, start : Int32, len : Int32) -> String {
   s.unsafe_substring(start~, end=start + len)
 }
 
@@ -100,7 +100,7 @@ fn dbgh_trim(s : String) -> String {
 }
 
 ///|
-fn dbgh_parse_digit(c : UInt16) -> Int {
+fn dbgh_parse_digit(c : UInt16) -> Int32 {
   let c = c.to_int()
   if c >= '0'.to_int() && c <= '9'.to_int() {
     c - '0'.to_int()
@@ -258,7 +258,7 @@ pub(all) enum DebugAnswer {
   /// The call stack, starting from TOS: description of the frame, absolute
   /// pathname of the file, array containing Loc.bp and Loc.ep of the
   /// corresponding code
-  Stack(Array[(String, (String, Array[Int])?)])
+  Stack(Array[(String, (String, Array[Int32])?)])
   /// The variable values for the specified stack frame: variable name and
   /// variable value
   Vars(Array[(String, @lib.Pp)])

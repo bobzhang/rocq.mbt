@@ -3,17 +3,19 @@
 ///|
 fn fut_t_feedback(f : () -> Unit raise) -> Array[String] raise {
   let msgs : Array[String] = []
-  let id = @lib.Feedback::add_feeder(fb => match fb.contents {
-    Message(lvl, _, _, pp) =>
-      msgs.push(
-        "[" +
-        fb.span_id.to_string() +
-        "] " +
-        lvl.prefix() +
-        @lib.string_of_ppcmds(pp),
-      )
-    Complete => msgs.push("[" + fb.span_id.to_string() + "] Complete")
-    _ => ()
+  let id = @lib.Feedback::add_feeder(fb => {
+    match fb.contents {
+      Message(lvl, _, _, pp) =>
+        msgs.push(
+          "[" +
+          fb.span_id.to_string() +
+          "] " +
+          lvl.prefix() +
+          @lib.string_of_ppcmds(pp),
+        )
+      Complete => msgs.push("[" + fb.span_id.to_string() + "] Complete")
+      _ => ()
+    }
   })
   defer @lib.Feedback::del_feeder(id)
   f()
@@ -31,7 +33,7 @@ fn fut_t_err(f : () -> Unit raise) -> String {
 }
 
 ///|
-fn fut_t_pp(c : @vernac.Future[Int]) -> String {
+fn fut_t_pp(c : @vernac.Future[Int32]) -> String {
   @lib.string_of_ppcmds(c.print(x => @lib.int(x)))
 }
 
@@ -81,9 +83,9 @@ test "future: values, closures and chaining" {
 test "future: exceptions, fix_exn and replace" {
   let id = @lib.Stateid::of_int(7)
   let valid = @lib.Stateid::of_int(5)
-  let fix : @vernac.StateidExnInfo? = Some({ id, valid })
+  let fix : @vernac.StateidExnInfo? = Some({ id, valid, })
   let calls = Ref(0)
-  let c : @vernac.Future[Int] = @vernac.Future::create(fix_exn=fix, () => {
+  let c : @vernac.Future[Int32] = @vernac.Future::create(fix_exn=fix, () => {
     calls.val += 1
     @lib.user_err(@lib.str("boom"))
   })
@@ -107,14 +109,18 @@ test "future: exceptions, fix_exn and replace" {
     }
     Val(_) => fail("expected an exception")
   }
-  assert_true(fut_t_pp(c).has_prefix("Exn[" + c.uuid().to_string() + ":unnamed] "))
+  assert_true(
+    fut_t_pp(c).has_prefix("Exn[" + c.uuid().to_string() + ":unnamed] "),
+  )
   // without fix_exn there is no feedback and no state id
-  let c2 : @vernac.Future[Int] = @vernac.Future::create(fix_exn=None, () => @lib.user_err(
-    @lib.str("bang"),
-  ))
-  let msgs = fut_t_feedback(() => match c2.compute() {
-    Exn(e) => assert_eq(e.state_id, None)
-    Val(_) => fail("expected an exception")
+  let c2 : @vernac.Future[Int32] = @vernac.Future::create(fix_exn=None, () => {
+    @lib.user_err(@lib.str("bang"))
+  })
+  let msgs = fut_t_feedback(() => {
+    match c2.compute() {
+      Exn(e) => assert_eq(e.state_id, None)
+      Val(_) => fail("expected an exception")
+    }
   })
   assert_eq(msgs, [])
   // a computation in error can be replaced
@@ -161,14 +167,19 @@ test "future: delegated computations" {
   assert_eq(d2.force(), 5)
   // assignment of an exception, fixed with the state of the delegate
   let id = @lib.Stateid::of_int(12)
-  let (d3, assign3) : (@vernac.Future[Int], _) = @vernac.Future::create_delegate(
+  let (d3, assign3) : (@vernac.Future[Int32], _) = @vernac.Future::create_delegate(
     blocking=false,
     name="d3",
-    Some({ id, valid: id }),
+    Some({ id, valid: id, }),
   )
-  let msgs = fut_t_feedback(() => assign3(
-    AssignExn({ exn: @lib.UserError(None, @lib.str("remote failure")), state_id: None }),
-  ))
+  let msgs = fut_t_feedback(() => {
+    assign3(
+      AssignExn({
+        exn: @lib.UserError(None, @lib.str("remote failure")),
+        state_id: None,
+      }),
+    )
+  })
   assert_eq(msgs, ["[12] Error: remote failure"])
   assert_true(d3.is_exn())
   assert_eq(fut_t_err(() => d3.force() |> ignore), "remote failure")
@@ -179,7 +190,7 @@ test "future: delegated computations" {
 
 ///|
 fn fut_t_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
@@ -195,7 +206,7 @@ fn fut_t_opaque(ty : @kernel.Constr) -> @kernel.ConstantEntry {
 ///|
 /// A library with [nat] and three opaque constants [p1 p2 p3 : nat];
 /// returns [O] and the opaque handles.
-fn fut_t_setup() -> (@kernel.Constr, Array[Int]) raise {
+fn fut_t_setup() -> (@kernel.Constr, Array[Int32]) raise {
   @library.Lib::init()
   let dp = @kernel.DirPath::make(["FutOpaques"])
   @library.Lib::start_compilation(dp, MPfile(dp))
@@ -216,9 +227,9 @@ fn fut_t_setup() -> (@kernel.Constr, Array[Int]) raise {
     mind_entry_variance: None,
     mind_entry_private: None,
   })
-  let nat_ind : @kernel.Inductive = { mind: nat_kn, idx: 0 }
+  let nat_ind : @kernel.Inductive = { mind: nat_kn, idx: 0, }
   let nat = @kernel.mk_ind(nat_ind)
-  let o = @kernel.mk_construct({ ind: nat_ind, idx: 1 })
+  let o = @kernel.mk_construct({ ind: nat_ind, idx: 1, })
   let handles = []
   for name in ["p1", "p2", "p3"] {
     let kn = @library.Global::add_constant(name, fut_t_opaque(nat))
@@ -249,7 +260,13 @@ fn fut_t_show(
           "mono" + (if ctx.is_empty() { "" } else { "+ctx" })
         PrivatePolymorphic(_) => "poly"
       }
-      "Some(" + @lib.string_of_ppcmds(c.debug_print()) + ", " + u + ", " + unchecked.to_string() + ")"
+      "Some(" +
+      @lib.string_of_ppcmds(c.debug_print()) +
+      ", " +
+      u +
+      ", " +
+      unchecked.to_string() +
+      ")"
     }
   }
 }
@@ -260,11 +277,13 @@ test "opaques: declare, join, dump and inline" {
   let senv = () => @library.Global::safe_env()
   // an already computed proof is checked and filled eagerly
   let fb = Ref([])
-  fb.val = fut_t_feedback(() => @vernac.declare_defined_opaque(
-    feedback_id=@lib.Stateid::of_int(3),
-    h[0],
-    @vernac.Future::from_val(fut_t_body(o)),
-  ))
+  fb.val = fut_t_feedback(() => {
+    @vernac.declare_defined_opaque(
+      feedback_id=@lib.Stateid::of_int(3),
+      h[0],
+      @vernac.Future::from_val(fut_t_body(o)),
+    )
+  })
   assert_eq(fb.val, ["[3] Complete"])
   assert_true(@kernel.is_filled_opaque(h[0], senv()))
   let p1 = fut_t_show(@vernac.get_current_opaque(h[0]))
@@ -329,7 +348,9 @@ test "opaques: Skip Qed Typecheck records unchecked proofs" {
   @library.set_bool_option_value(["Skip", "Qed", "Typecheck"], true)
   @vernac.declare_defined_opaque(h[2], @vernac.Future::from_val(fut_t_body(o)))
   @library.set_bool_option_value(["Skip", "Qed", "Typecheck"], false)
-  assert_true(fut_t_show(@vernac.get_current_opaque(h[2])).has_suffix(", mono, true)"))
+  assert_true(
+    fut_t_show(@vernac.get_current_opaque(h[2])).has_suffix(", mono, true)"),
+  )
   // a body that fails to type is reported when forced
   @vernac.declare_defined_opaque(
     h[0],
@@ -370,9 +391,11 @@ test "debug_hook: Action.parse" {
   let answers : Array[String] = []
   @vernac.DebugIntf::set({
     read_cmd: () => Continue,
-    submit_answer: a => match a {
-      Output(pp) => answers.push(@lib.string_of_ppcmds(pp))
-      _ => ()
+    submit_answer: a => {
+      match a {
+        Output(pp) => answers.push(@lib.string_of_ppcmds(pp))
+        _ => ()
+      }
     },
     is_terminal: true,
   })

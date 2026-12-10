@@ -4,7 +4,14 @@
 fn robl_t_qm(
   o : @engine.ObligationDefinitionStatus,
 ) -> (@lib.Loc?, @engine.EvarKind) {
-  (None, QuestionMark({ qm_obligation: o, qm_name: Anonymous, qm_record_field: None }))
+  (
+    None,
+    QuestionMark({
+      qm_obligation: o,
+      qm_name: Anonymous,
+      qm_record_field: None,
+    }),
+  )
 }
 
 ///|
@@ -13,7 +20,7 @@ fn robl_t_implicit(kn : @kernel.KerName) -> (@lib.Loc?, @engine.EvarKind) {
 }
 
 ///|
-fn robl_t_evar(c : @kernel.Constr) -> Int {
+fn robl_t_evar(c : @kernel.Constr) -> Int32 {
   match c {
     Evar(ev, _) => ev
     _ => abort("not an evar")
@@ -68,12 +75,7 @@ test "retrieve_obl: obligations are sorted by dependencies and named" {
   // ?X : Set, ?Y : ?X (an obligation), ?Z : Set; then ?X := ?Z, so that ?Y,
   // created before ?Z, depends on it.
   let (sigma, x) = @engine.new_evar(env, sigma, @kernel.mk_set)
-  let (sigma, y) = @engine.new_evar(
-    env,
-    sigma,
-    x,
-    src=robl_t_qm(Define(false)),
-  )
+  let (sigma, y) = @engine.new_evar(env, sigma, x, src=robl_t_qm(Define(false)))
   let (sigma, z) = @engine.new_evar(
     env,
     sigma,
@@ -84,12 +86,7 @@ test "retrieve_obl: obligations are sorted by dependencies and named" {
   let sigma = sigma.define(robl_t_evar(x), z)
   // the term ?Y : ?X
   let (obls, (evnames, evmap), body, typ) = @vernac.retrieve_obligations(
-    env,
-    "f",
-    sigma,
-    0,
-    y,
-    x,
+    env, "f", sigma, 0, y, x,
   )
   assert_eq(robl_t_show(obls), [
     "f_obligation_1 deps=[] force=false Define false src=ImplicitArg 1 A tac=true",
@@ -124,21 +121,16 @@ test "retrieve_obl: obligations are sorted by dependencies and named" {
     status=Expand,
   )
   assert_eq(robl_t_show(obls), [
-    "g_obligation_1 deps=[] force=false Expand src=ImplicitArg 1 A tac=true",
-    "g_obligation_2 deps=[0] force=false Define false src=QuestionMark tac=true",
+    "g_obligation_1 deps=[] force=false Expand src=ImplicitArg 1 A tac=true", "g_obligation_2 deps=[0] force=false Define false src=QuestionMark tac=true",
   ])
   // opaque obligations by default
   @pretyping.set_proofs_transparency(false)
-  let (obls, _, _, _) = @vernac.retrieve_obligations(
-    env,
-    "h",
-    sigma,
-    0,
-    y,
-    x,
-  )
+  let (obls, _, _, _) = @vernac.retrieve_obligations(env, "h", sigma, 0, y, x)
   @pretyping.set_proofs_transparency(true)
-  assert_eq(robl_t_show(obls)[0], "h_obligation_1 deps=[] force=false Define true src=ImplicitArg 1 A tac=true")
+  assert_eq(
+    robl_t_show(obls)[0],
+    "h_obligation_1 deps=[] force=false Define true src=ImplicitArg 1 A tac=true",
+  )
   // restricting to some evars
   let (obls, (evnames, _), _, _) = @vernac.retrieve_obligations(
     env,
@@ -162,7 +154,10 @@ test "retrieve_obl: hypotheses, applied obligations and recursive calls" {
   let kn = @kernel.KerName::make(MPfile(dp), "f")
   let sigma = @engine.EvarMap::from_env(env)
   // ?W : Set in the context [h : Set]
-  let env_h = env.push_named(ProofVar, NLocalAssum("h", Relevant, @kernel.mk_set))
+  let env_h = env.push_named(
+    ProofVar,
+    NLocalAssum("h", Relevant, @kernel.mk_set),
+  )
   let (sigma, w) = @engine.new_evar(
     env_h,
     sigma,
@@ -170,7 +165,7 @@ test "retrieve_obl: hypotheses, applied obligations and recursive calls" {
     src=robl_t_implicit(kn),
   )
   let wk = robl_t_evar(w)
-  let na : @kernel.BinderAnnot = { name: Name("g"), relevance: Relevant }
+  let na : @kernel.BinderAnnot = { name: Name("g"), relevance: Relevant, }
   // fun g : Set => ?W@{h := g}
   let inst = @clib.SList::of_full_array([@kernel.Constr::Rel(1)])
   let t = @kernel.Constr::Lambda(na, @kernel.mk_set, Evar(wk, inst))
@@ -187,7 +182,7 @@ test "retrieve_obl: hypotheses, applied obligations and recursive calls" {
     "f_obligation_1 deps=[] force=false Define true src=ImplicitArg 1 A tac=true",
   ])
   // forall h : Set, h
-  let hna : @kernel.BinderAnnot = { name: Name("h"), relevance: Relevant }
+  let hna : @kernel.BinderAnnot = { name: Name("h"), relevance: Relevant, }
   assert_true(@kernel.eq_constr(obls[0].1, Prod(hna, @kernel.mk_set, Rel(1))))
   assert_true(
     @kernel.eq_constr(
@@ -197,12 +192,12 @@ test "retrieve_obl: hypotheses, applied obligations and recursive calls" {
   )
   // under a fixpoint, an obligation applied to the recursive variable is
   // made transparent (forced to [Define false])
-  let fna : @kernel.BinderAnnot = { name: Name("rec"), relevance: Relevant }
+  let fna : @kernel.BinderAnnot = { name: Name("rec"), relevance: Relevant, }
   let inst2 = @clib.SList::of_full_array([@kernel.Constr::Rel(2)])
   let fix : @kernel.Constr = Fix({
     recindxs: [0],
     index: 0,
-    decl: { names: [fna], types: [@kernel.mk_set], bodies: [Evar(wk, inst2)] },
+    decl: { names: [fna], types: [@kernel.mk_set], bodies: [Evar(wk, inst2)], },
   })
   let t = @kernel.Constr::Lambda(na, @kernel.mk_set, fix)
   let (obls, _, body, _) = @vernac.retrieve_obligations(
@@ -265,7 +260,10 @@ test "retrieve_obl: chopping recursive prototypes" {
   let kn = @kernel.KerName::make(MPfile(dp), "f")
   let sigma = @engine.EvarMap::from_env(env)
   // ?V : Set in the context [h : Set] (h does not occur)
-  let env_h = env.push_named(ProofVar, NLocalAssum("h", Relevant, @kernel.mk_set))
+  let env_h = env.push_named(
+    ProofVar,
+    NLocalAssum("h", Relevant, @kernel.mk_set),
+  )
   let (sigma, v) = @engine.new_evar(
     env_h,
     sigma,
@@ -274,7 +272,7 @@ test "retrieve_obl: chopping recursive prototypes" {
   )
   let vk = robl_t_evar(v)
   let inst = @clib.SList::of_full_array([@kernel.Constr::Rel(1)])
-  let na : @kernel.BinderAnnot = { name: Name("g"), relevance: Relevant }
+  let na : @kernel.BinderAnnot = { name: Name("g"), relevance: Relevant, }
   let t = @kernel.Constr::Lambda(na, @kernel.mk_set, Evar(vk, inst))
   let (obls, _, body, _) = @vernac.retrieve_obligations(
     env,

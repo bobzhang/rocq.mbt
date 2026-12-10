@@ -21,12 +21,12 @@ fn reclem_t_setup() -> (
       Prod(asm_t_na("n"), Rel(1), Rel(2)),
     ]),
   )
-  let nat = @kernel.mk_ind({ mind: nat_kn, idx: 0 })
+  let nat = @kernel.mk_ind({ mind: nat_kn, idx: 0, })
   let (bool_kn, _) = @library.Global::add_mind(
     "bool",
     asm_t_ind_entry("bool", @kernel.mk_set, ["true", "false"], [Rel(1), Rel(1)]),
   )
-  let bool = @kernel.mk_ind({ mind: bool_kn, idx: 0 })
+  let bool = @kernel.mk_ind({ mind: bool_kn, idx: 0, })
   let (stream_kn, _) = @library.Global::add_mind(
     "stream",
     asm_t_ind_entry(
@@ -37,10 +37,10 @@ fn reclem_t_setup() -> (
       finite=CoFinite,
     ),
   )
-  let stream = @kernel.mk_ind({ mind: stream_kn, idx: 0 })
+  let stream = @kernel.mk_ind({ mind: stream_kn, idx: 0, })
   let mynat = @library.Global::add_constant("mynat", asm_t_def(nat))
   ignore(dp)
-  (nat, bool, stream, @kernel.mk_const(mynat), { mind: stream_kn, idx: 0 })
+  (nat, bool, stream, @kernel.mk_const(mynat), { mind: stream_kn, idx: 0, })
 }
 
 ///|
@@ -69,13 +69,15 @@ test "rec_lemmas: fixpoint indices and coinductive conclusions" {
   let (nat, bool, stream, mynat, _) = reclem_t_setup()
   let sigma = @engine.EvarMap::from_env(@library.Global::env())
   let empty = @kernel.empty_rel_context
-  let find = (ctxs : Array[@kernel.RelContext], ccls : Array[@kernel.Constr]) => reclem_t_guard(
-    @vernac.find_mutually_recursive_statements(
-      sigma,
-      @list.List(ctxs),
-      @list.List(ccls),
-    ),
-  )
+  let find = (ctxs : Array[@kernel.RelContext], ccls : Array[@kernel.Constr]) => {
+    reclem_t_guard(
+      @vernac.find_mutually_recursive_statements(
+        sigma,
+        @list.List(ctxs),
+        @list.List(ccls),
+      ),
+    )
+  }
   // Lemma a : forall (n m : nat), nat
   // with b : forall (b : bool) (n : nat), nat.
   assert_eq(
@@ -127,7 +129,10 @@ test "rec_lemmas: no common inductive premise" {
       @vernac.find_mutually_recursive_statements(
         sigma,
         @list.List([empty, empty]),
-        @list.List([reclem_t_arrows([bool], nat), reclem_t_arrows([nat], stream)]),
+        @list.List([
+          reclem_t_arrows([bool], nat),
+          reclem_t_arrows([nat], stream),
+        ]),
       ),
     )
     "no error"

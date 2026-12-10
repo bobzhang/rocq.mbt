@@ -15,7 +15,7 @@
 
 ///|
 fn asm_t_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
@@ -24,7 +24,7 @@ fn asm_t_ind_entry(
   arity : @kernel.Constr,
   cons : Array[String],
   lc : Array[@kernel.Constr],
-  finite? : @kernel.RecursivityKind = Finite,
+  finite~ : @kernel.RecursivityKind = Finite,
 ) -> @kernel.MutualInductiveEntry {
   {
     mind_entry_record: None,
@@ -86,7 +86,11 @@ fn asm_t_fresh(name : String) -> @kernel.DirPath raise {
 }
 
 ///|
-fn asm_t_push(dp : @kernel.DirPath, name : String, gr : @kernel.GlobRef) -> Unit raise {
+fn asm_t_push(
+  dp : @kernel.DirPath,
+  name : String,
+  gr : @kernel.GlobRef,
+) -> Unit raise {
   @library.Nametab::push(Until(1), @library.make_path(dp, name), gr)
 }
 
@@ -123,9 +127,9 @@ fn asm_t_print(
 
 ///|
 fn asm_t_print_assumptions(
-  add_opaque? : Bool = false,
-  add_transparent? : Bool = false,
-  access? : @library.IndirectAccessor = asm_t_accessor,
+  add_opaque~ : Bool = false,
+  add_transparent~ : Bool = false,
+  access~ : @library.IndirectAccessor = asm_t_accessor,
   grs : Array[@kernel.GlobRef],
 ) -> String raise {
   let (theory, m) = @vernac.assumptions(
@@ -150,17 +154,17 @@ fn asm_t_setup() -> @kernel.DirPath raise {
       Prod(asm_t_na("n"), Rel(1), Rel(2)),
     ]),
   )
-  let nat_ind : @kernel.Inductive = { mind: nat_kn, idx: 0 }
+  let nat_ind : @kernel.Inductive = { mind: nat_kn, idx: 0, }
   let nat = @kernel.mk_ind(nat_ind)
-  let s = @kernel.mk_construct({ ind: nat_ind, idx: 2 })
+  let s = @kernel.mk_construct({ ind: nat_ind, idx: 2, })
   asm_t_push(dp, "nat", IndRef(nat_ind))
-  asm_t_push(dp, "O", ConstructRef({ ind: nat_ind, idx: 1 }))
-  asm_t_push(dp, "S", ConstructRef({ ind: nat_ind, idx: 2 }))
+  asm_t_push(dp, "O", ConstructRef({ ind: nat_ind, idx: 1, }))
+  asm_t_push(dp, "S", ConstructRef({ ind: nat_ind, idx: 2, }))
   let (empty_kn, _) = @library.Global::add_mind(
     "Empty0",
     asm_t_ind_entry("Empty0", @kernel.mk_prop, [], []),
   )
-  let empty_ind : @kernel.Inductive = { mind: empty_kn, idx: 0 }
+  let empty_ind : @kernel.Inductive = { mind: empty_kn, idx: 0, }
   asm_t_push(dp, "Empty0", IndRef(empty_ind))
   let ax = @library.Global::add_constant("ax", asm_t_param(nat))
   asm_t_push(dp, "ax", ConstRef(ax))
@@ -184,7 +188,10 @@ fn asm_t_setup() -> @kernel.DirPath raise {
   )
   @library.Global::fill_opaque(cert)
   // th_delayed: never filled
-  let th_delayed = @library.Global::add_constant("th_delayed", asm_t_opaque(nat))
+  let th_delayed = @library.Global::add_constant(
+    "th_delayed",
+    asm_t_opaque(nat),
+  )
   asm_t_push(dp, "th_delayed", ConstRef(th_delayed))
   let both = @library.Global::add_constant(
     "both",
@@ -213,7 +220,7 @@ fn asm_t_setup() -> @kernel.DirPath raise {
         },
         @kernel.empty_instance,
         [],
-        { names: [@kernel.anon_relevant()], body: nat, relevance: Relevant },
+        { names: [@kernel.anon_relevant()], body: nat, relevance: Relevant, },
         NoInvert,
         @kernel.mk_const(f_ax),
         [],
@@ -223,15 +230,21 @@ fn asm_t_setup() -> @kernel.DirPath raise {
   asm_t_push(dp, "from_false", ConstRef(from_false))
   let flags = @library.Global::typing_flags()
   let (unit_np, _) = @library.Global::add_mind(
-    typing_flags={ ..flags, check_positive: false },
+    typing_flags={ ..flags, check_positive: false, },
     "unit_np",
     asm_t_ind_entry("unit_np", @kernel.mk_set, ["tt_np"], [Rel(1)]),
   )
-  asm_t_push(dp, "unit_np", IndRef({ mind: unit_np, idx: 0 }))
-  asm_t_push(dp, "tt_np", ConstructRef({ ind: { mind: unit_np, idx: 0 }, idx: 1 }))
+  asm_t_push(dp, "unit_np", IndRef({ mind: unit_np, idx: 0, }))
+  asm_t_push(
+    dp,
+    "tt_np",
+    ConstructRef({ ind: { mind: unit_np, idx: 0, }, idx: 1, }),
+  )
   let closed = @library.Global::add_constant(
     "closed",
-    asm_t_def(@kernel.mk_app(s, [@kernel.mk_construct({ ind: nat_ind, idx: 1 })])),
+    asm_t_def(
+      @kernel.mk_app(s, [@kernel.mk_construct({ ind: nat_ind, idx: 1, })]),
+    ),
   )
   asm_t_push(dp, "closed", ConstRef(closed))
   ignore(kn)
@@ -241,9 +254,9 @@ fn asm_t_setup() -> @kernel.DirPath raise {
 ///|
 test "assumptions: axioms, opaque and transparent constants" {
   let dp = asm_t_setup()
-  let c = (s : String) => @kernel.GlobRef::ConstRef(
-    @kernel.KerName::make(MPfile(dp), s),
-  )
+  let c = (s : String) => {
+    @kernel.GlobRef::ConstRef(@kernel.KerName::make(MPfile(dp), s))
+  }
   // Print Assumptions closed.
   assert_eq(
     asm_t_print_assumptions([c("closed")]),
@@ -288,7 +301,9 @@ test "assumptions: axioms, opaque and transparent constants" {
   // An inductive type declared without the positivity check.
   let unit_np : @kernel.MutInd = @kernel.KerName::make(MPfile(dp), "unit_np")
   assert_eq(
-    asm_t_print_assumptions([ConstructRef({ ind: { mind: unit_np, idx: 0 }, idx: 1 })]),
+    asm_t_print_assumptions([
+      ConstructRef({ ind: { mind: unit_np, idx: 0, }, idx: 1, }),
+    ]),
     "Axioms:\nunit_np is assumed to be positive.",
   )
   // Several references at once.
@@ -301,9 +316,9 @@ test "assumptions: axioms, opaque and transparent constants" {
 ///|
 test "assumptions: the dependency graph of traverse" {
   let dp = asm_t_setup()
-  let c = (s : String) => @kernel.GlobRef::ConstRef(
-    @kernel.KerName::make(MPfile(dp), s),
-  )
+  let c = (s : String) => {
+    @kernel.GlobRef::ConstRef(@kernel.KerName::make(MPfile(dp), s))
+  }
   let nat_ind : @kernel.Inductive = {
     mind: @kernel.KerName::make(MPfile(dp), "nat"),
     idx: 0,
@@ -318,15 +333,22 @@ test "assumptions: the dependency graph of traverse" {
   guard graph.get(c("both")) is Some(Some(deps)) else { fail("no both") }
   assert_eq(deps.to_array(), [c("d"), c("th"), IndRef(nat_ind)])
   guard graph.get(c("d")) is Some(Some(deps)) else { fail("no d") }
-  assert_eq(deps.to_array(), [c("ax"), IndRef(nat_ind), ConstructRef({ ind: nat_ind, idx: 2 })])
+  assert_eq(deps.to_array(), [
+    c("ax"),
+    IndRef(nat_ind),
+    ConstructRef({ ind: nat_ind, idx: 2, }),
+  ])
   guard graph.get(c("th")) is Some(Some(deps)) else { fail("no th") }
   assert_eq(deps.to_array(), [c("ax"), IndRef(nat_ind)])
   // axioms have no contents
   assert_eq(graph.get(c("ax")), Some(None))
   // the inductive and its constructors share their (empty) dependencies
-  assert_eq(graph.get(IndRef(nat_ind)), Some(Some(@sorted_set.SortedSet::empty())))
   assert_eq(
-    graph.get(ConstructRef({ ind: nat_ind, idx: 1 })),
+    graph.get(IndRef(nat_ind)),
+    Some(Some(@sorted_set.SortedSet::empty())),
+  )
+  assert_eq(
+    graph.get(ConstructRef({ ind: nat_ind, idx: 1, })),
     Some(Some(@sorted_set.SortedSet::empty())),
   )
   assert_true(ax2ty.is_empty())
@@ -353,27 +375,29 @@ test "assumptions: section variables" {
       Prod(asm_t_na("n"), Rel(1), Rel(2)),
     ]),
   )
-  let nat_ind : @kernel.Inductive = { mind: nat_kn, idx: 0 }
+  let nat_ind : @kernel.Inductive = { mind: nat_kn, idx: 0, }
   let nat = @kernel.mk_ind(nat_ind)
   asm_t_push(dp, "nat", IndRef(nat_ind))
   @library.LibInterp::open_section("Sec")
   // Variable v : nat.  Let w : nat := S v.
   @library.Global::push_named_assum(("v", nat))
-  @library.Global::push_named_def((
-    "w",
-    {
-      secdef_body: @kernel.mk_app(
-        @kernel.mk_construct({ ind: nat_ind, idx: 2 }),
-        [Var("v")],
-      ),
-      secdef_type: None,
-    },
-  ))
+  @library.Global::push_named_def(
+    (
+      "w",
+      {
+        secdef_body: @kernel.mk_app(
+          @kernel.mk_construct({ ind: nat_ind, idx: 2, }),
+          [Var("v")],
+        ),
+        secdef_type: None,
+      },
+    ),
+  )
   // Definition dv : nat := S w.
   let dv = @library.Global::add_constant(
     "dv",
     asm_t_def(
-      @kernel.mk_app(@kernel.mk_construct({ ind: nat_ind, idx: 2 }), [Var("w")]),
+      @kernel.mk_app(@kernel.mk_construct({ ind: nat_ind, idx: 2, }), [Var("w")]),
     ),
   )
   // Print Assumptions dv: the Let is not an assumption, the variable is.

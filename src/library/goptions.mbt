@@ -556,7 +556,7 @@ fn[A] option_object(
 
 ///|
 fn[A] declare_option_gen(
-  preprocess : (A) -> A,
+  preprocess : (A) -> A raise,
   kind : OptionKind[A],
   osig : OptionSig[A],
   act : (A) -> Unit raise,
@@ -590,7 +590,7 @@ fn[A] declare_option_gen(
 /// Goptions.declare_option. Unless [no_summary] is set, a summary entry
 /// synchronizes the option through [optread]/[optwrite].
 pub fn[A] declare_option(
-  preprocess~ : (A) -> A = x => x,
+  preprocess~ : (A) -> A raise = x => x,
   no_summary~ : Bool = false,
   kind~ : OptionKind[A],
   osig : OptionSig[A],
@@ -613,7 +613,7 @@ pub fn[A] declare_option(
 /// Goptions.declare_append_only_option: setting the option appends
 /// [sep ^ value] to the current value.
 pub fn declare_append_only_option(
-  preprocess~ : (String) -> String = x => x,
+  preprocess~ : (String) -> String raise = x => x,
   sep~ : String,
   osig : OptionSig[String],
 ) -> Unit raise @lib.UserError {
@@ -1120,7 +1120,7 @@ pub fn print_tables() -> @lib.Pp {
 ///|
 /// Goptions.declare_int_option
 pub fn declare_int_option(
-  preprocess~ : (Int32?) -> Int32? = x => x,
+  preprocess~ : (Int32?) -> Int32? raise = x => x,
   osig : OptionSig[Int32?],
 ) -> Unit raise @lib.UserError {
   declare_option(preprocess~, kind=int_kind, osig)
@@ -1129,7 +1129,7 @@ pub fn declare_int_option(
 ///|
 /// Goptions.declare_bool_option
 pub fn declare_bool_option(
-  preprocess~ : (Bool) -> Bool = x => x,
+  preprocess~ : (Bool) -> Bool raise = x => x,
   osig : OptionSig[Bool],
 ) -> Unit raise @lib.UserError {
   declare_option(preprocess~, kind=bool_kind, osig)
@@ -1138,7 +1138,7 @@ pub fn declare_bool_option(
 ///|
 /// Goptions.declare_string_option
 pub fn declare_string_option(
-  preprocess~ : (String) -> String = x => x,
+  preprocess~ : (String) -> String raise = x => x,
   osig : OptionSig[String],
 ) -> Unit raise @lib.UserError {
   declare_option(preprocess~, kind=string_kind, osig)
@@ -1147,7 +1147,7 @@ pub fn declare_string_option(
 ///|
 /// Goptions.declare_stringopt_option
 pub fn declare_stringopt_option(
-  preprocess~ : (String?) -> String? = x => x,
+  preprocess~ : (String?) -> String? raise = x => x,
   osig : OptionSig[String?],
 ) -> Unit raise @lib.UserError {
   declare_option(preprocess~, kind=string_opt_kind, osig)

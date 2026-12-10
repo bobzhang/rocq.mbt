@@ -985,9 +985,9 @@ pub fn pose_all_metas_as_evars(metas~ : Meta, @kernel.Env, @engine.EvarMap, @ker
 
 pub fn pr_class(ClTyp) -> @lib.Pp raise
 
-pub fn pr_key((@kernel.GlobRef) -> @lib.Pp, Key) -> @lib.Pp
+pub fn pr_key((@kernel.GlobRef) -> @lib.Pp raise?, Key) -> @lib.Pp raise?
 
-pub fn pr_keys((@kernel.GlobRef) -> @lib.Pp) -> @lib.Pp
+pub fn pr_keys((@kernel.GlobRef) -> @lib.Pp raise?) -> @lib.Pp raise?
 
 pub fn pr_state(@kernel.Env, @engine.EvarMap, (@kernel.Constr, @list.List[StackMember])) -> @lib.Pp
 
@@ -1942,6 +1942,7 @@ pub fn Genarg::argt_dump() -> Array[(Int32, String)]
 pub fn Genarg::argt_name(String) -> ArgTAny?
 pub fn Genarg::argument_type_eq(ArgumentType, ArgumentType) -> Bool
 pub fn[R, G, T] Genarg::create_arg(String) -> GenargType[R, G, T]
+pub fn[R, G, T] Genarg::extra_arg(ArgTag[R, G, T]) -> GenargType[R, G, T]
 pub fn[L] Genarg::genarg_tag(GenericArgument[L]) -> ArgumentType
 pub fn[R1, G1, T1, R2, G2, T2] Genarg::genarg_type_eq(GenargType[R1, G1, T1], GenargType[R2, G2, T2]) -> Bool
 pub fn[R, G, T] Genarg::get_arg_tag(GenargType[R, G, T]) -> ArgTag[R, G, T]

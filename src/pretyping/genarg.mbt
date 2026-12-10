@@ -321,6 +321,21 @@ pub fn[R, G, T] Genarg::create_arg(name : String) -> GenargType[R, G, T] {
 }
 
 ///|
+/// [ExtraArg tag]: the base generic type of a tag.
+pub fn[R, G, T] Genarg::extra_arg(tag : ArgTag[R, G, T]) -> GenargType[R, G, T] {
+  {
+    repr: ExtraArgType(tag.any),
+    tag: Some(tag),
+    raw_inj: base_inj(tag.raw),
+    raw_prj: base_prj(tag.raw),
+    glb_inj: base_inj(tag.glb),
+    glb_prj: base_prj(tag.glb),
+    top_inj: base_inj(tag.top),
+    top_prj: base_prj(tag.top),
+  }
+}
+
+///|
 /// [make0]: alias of [create_arg].
 pub fn[R, G, T] Genarg::make0(name : String) -> GenargType[R, G, T] {
   Genarg::create_arg(name)

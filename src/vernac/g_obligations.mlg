@@ -1,0 +1,228 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(*
+  Syntax for the subtac terms and types.
+  Elaborated from correctness/psyntax.ml4 by Jean-Christophe Filliâtre *)
+
+(* Port of vernac/g_obligations.mlg: the grammar rules are upstream's, the
+   code blocks are MoonBit. Regenerate g_obligations.mbt with
+
+     moon run src/coqpp -- -o src/vernac/g_obligations.mbt \
+       --api Procq=@parsing.Procq:: --api Tok=@parsing.Tok:: \
+       --api CLexer=@parsing.CLexer:: --qualid Constr=@parsing. \
+       --api Vernacextend=Vernacextend:: --api Vernactypes=Vernactypes:: \
+       --api Attributes=Attributes:: --api Egramml=Egramml:: \
+       --qualid Attributes=attr_ --qualid Tactic_option= \
+       --init g_obligations_init src/vernac/g_obligations.mlg
+
+   (checked by uptodate_test.mbt). The grammar rules are run by
+   [g_obligations_init], called from grammar_init.mbt.
+
+   Deviations:
+   - The witnesses of [Stdarg] that upstream opens are the package-level
+     aliases of grammar_init.mbt; [let generic_tactic =
+     Pvernac.Vernac_.generic_tactic] is not repeated (pvernac.mbt defines
+     [generic_tactic] in this package); [Tactic_option.tac_option_locality]
+     is tactic_option.mbt's [tac_option_locality] ([--qualid
+     Tactic_option=]).
+   - The triple [(set_default_tactic, get_default_tactic,
+     print_default_tactic)] is the record [go_program_tactic] (fields [put],
+     [get], [print]); the module-initialisation [let () = ...] setting
+     [Declare.Obls.default_tactic] is a [fn init] block.
+   - [open Declare.Obls] is not available: the functions of [Obls] are
+     qualified ([Obls::solve_obligations], ...), and the local
+     [obligation], [next_obligation], [with_tac], [interp_gen],
+     [pr_withtac] and [classify_obbl] are prefixed by [go_]. The bodies of
+     the commands use the helpers [go_some_name] ([Some name.CAst.v]) and
+     [go_map_interp_gen] ([Option.map interp_gen]), whose parameters are
+     typed (the parameters of a command body are not annotated by coqpp);
+     upstream's partial applications missing [~pm] are [pm => ...].
+   - The classifier and the printer are eta-expanded ([CLASSIFIED BY
+     { s => go_classify_obbl(s) }]): a named function is not a raising
+     closure in MoonBit. The types of the VERNAC ARGUMENT are given by the
+     type aliases [Wit_withtac] / [Entry_withtac]. *)
+
+DECLARE GLOBAL PLUGIN
+
+{
+// Port of vernac/g_obligations.mlg (generated from g_obligations.mlg by
+// coqpp: the code blocks are copied verbatim). See g_obligations.mlg for
+// the deviations.
+
+///|
+/// [(set_default_tactic, get_default_tactic, print_default_tactic)]
+let go_program_tactic : TacticOption = declare_tactic_option("Program tactic")
+
+///|
+/// [let () = Declare.Obls.default_tactic := tac]
+fn init {
+  // Delay to recover the tactic imperatively
+  let tac = @engine.tcl_bind(@engine.tcl_unit(()), _ => (go_program_tactic.get)())
+  Obls::default_tactic().val = tac
+}
+
+///|
+/// [with_tac f tac]
+fn[A] go_with_tac(
+  f : (@tactics.GlobGenericTactic?) -> A raise,
+  tac : @tactics.RawGenericTactic?,
+) -> A raise {
+  let tac = match tac {
+    None => None
+    Some(tac) => Some(@tactics.Gentactic::intern(@library.Global::env(), tac))
+  }
+  f(tac)
+}
+
+///|
+/// [interp_gen tac]
+fn go_interp_gen(tac : @tactics.RawGenericTactic) -> @engine.Tactic[Unit] {
+  @engine.Goal::enter(gl => {
+    let tac = @tactics.Gentactic::intern(strict=false, gl.env(), tac)
+    @tactics.Gentactic::interp(tac)
+  })
+}
+
+// We define new entries for programs, with the use of this module
+// Subtac. These entries are named Subtac.<foo>
+
+///|
+/// [pr_withtac env sigma]
+fn go_pr_withtac(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  o : @tactics.RawGenericTactic?,
+) -> @lib.Pp raise {
+  match o {
+    None => @lib.mt()
+    Some(tac) =>
+      @lib.str("with") +
+      @lib.spc() +
+      @tactics.Gentactic::print_raw(env, sigma, tac)
+  }
+}
+
+///|
+type Wit_withtac = @pretyping.GenargType[
+  @tactics.RawGenericTactic?,
+  @pretyping.Empty,
+  @pretyping.Empty,
+]
+
+///|
+type Entry_withtac = @parsing.Entry[@tactics.RawGenericTactic?]
+
+}
+
+VERNAC ARGUMENT EXTEND withtac PRINTED BY { o => go_pr_withtac(env, sigma, o) }
+| [ ] -> { None }
+| [ "with" generic_tactic(tac) ] -> { Some(tac) }
+END
+
+{
+
+///|
+/// [obligation ~pm obl tac]
+fn go_obligation(
+  pm~ : OblState,
+  obl : (Int, String?),
+  tac : @tactics.RawGenericTactic?,
+) -> DeclareProof raise {
+  go_with_tac(t => Obls::obligation(pm~, obl, t), tac)
+}
+
+///|
+/// [next_obligation ~pm ?final obl tac]
+fn go_next_obligation(
+  pm~ : OblState,
+  final_? : Bool,
+  obl : String?,
+  tac : @tactics.RawGenericTactic?,
+) -> DeclareProof raise {
+  go_with_tac(t => Obls::next_obligation(pm~, final_?, obl, t), tac)
+}
+
+///|
+/// [classify_obbl _]
+fn go_classify_obbl(_ : String) -> VernacClassification {
+  VtStartProof((DoesntGuaranteeOpacity, @list.List([])))
+}
+
+///|
+/// [Some name.CAst.v]
+fn go_some_name(name : @lib.CAst[String]) -> String? {
+  Some(name.v)
+}
+
+///|
+/// [Option.map interp_gen t]
+fn go_map_interp_gen(
+  t : @tactics.RawGenericTactic?,
+) -> @engine.Tactic[Unit]? {
+  t.map(go_interp_gen)
+}
+
+}
+
+VERNAC COMMAND EXTEND Obligations CLASSIFIED BY { s => go_classify_obbl(s) } STATE declare_program
+| [ "Obligation" natural(num) "of" identref(name) withtac(tac) ] ->
+    { pm => go_obligation(pm~, (num, go_some_name(name)), tac) }
+| [ "Obligation" natural(num) withtac(tac) ] ->
+    { pm => go_obligation(pm~, (num, None), tac) }
+| [ "Next" "Obligation" "of" identref(name) withtac(tac) ] ->
+    { pm => go_next_obligation(pm~, go_some_name(name), tac) }
+| [ "Next" "Obligation" withtac(tac) ] -> { pm => go_next_obligation(pm~, None, tac) }
+| [ "Final" "Obligation" "of" identref(name) withtac(tac) ] ->
+    { pm => go_next_obligation(pm~, final_=true, go_some_name(name), tac) }
+| [ "Final" "Obligation" withtac(tac) ] -> { pm => go_next_obligation(pm~, final_=true, None, tac) }
+END
+
+VERNAC COMMAND EXTEND Solve_Obligations CLASSIFIED AS SIDEFF STATE program
+| [ "Solve" "Obligations" "of" identref(name) withtac(t) ] ->
+    { pm => Obls::solve_obligations(pm~, go_some_name(name), go_map_interp_gen(t)) }
+| [ "Solve" "Obligations" withtac(t) ] ->
+    { pm => Obls::solve_obligations(pm~, None, go_map_interp_gen(t)) }
+END
+
+VERNAC COMMAND EXTEND Solve_All_Obligations CLASSIFIED AS SIDEFF STATE program
+| [ "Solve" "All" "Obligations" withtac(t) ] ->
+    { pm => Obls::solve_all_obligations(pm~, go_map_interp_gen(t)) }
+END
+
+VERNAC COMMAND EXTEND Admit_Obligations CLASSIFIED AS SIDEFF STATE program
+| [ "Admit" "Obligations" "of" identref(name) ] -> { pm => Obls::admit_obligations(pm~, go_some_name(name)) }
+| [ "Admit" "Obligations" ] -> { pm => Obls::admit_obligations(pm~, None) }
+END
+
+VERNAC COMMAND EXTEND Set_Solver CLASSIFIED AS SIDEFF
+| #[ locality = Tactic_option.tac_option_locality; ] [ "Obligation" "Tactic" ":=" generic_tactic(t) ] -> {
+        (go_program_tactic.put)(
+          None,
+          locality,
+          @tactics.Gentactic::intern(@library.Global::env(), t),
+        )
+  }
+END
+
+VERNAC COMMAND EXTEND Show_Solver CLASSIFIED AS QUERY
+| [ "Show" "Obligation" "Tactic" ] -> {
+    @lib.Feedback::msg_notice(@lib.str("Program obligation tactic is ") + (go_program_tactic.print)()) }
+END
+
+VERNAC COMMAND EXTEND Show_Obligations CLASSIFIED AS QUERY STATE read_program
+| [ "Obligations" "of" identref(name) ] -> { pm => Obls::show_obligations(pm~, go_some_name(name)) }
+| [ "Obligations" ] -> { pm => Obls::show_obligations(pm~, None) }
+END
+
+VERNAC COMMAND EXTEND Show_Preterm CLASSIFIED AS QUERY STATE read_program
+| [ "Preterm" "of" identref(name) ] -> { pm => @lib.Feedback::msg_notice(Obls::show_term(pm~, go_some_name(name))) }
+| [ "Preterm" ] -> { pm => @lib.Feedback::msg_notice(Obls::show_term(pm~, None)) }
+END

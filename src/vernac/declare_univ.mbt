@@ -34,16 +34,18 @@ pub(all) suberror AlreadyDeclared {
 
 ///|
 fn init {
-  @lib.CErrors::register_handler(e => match e {
-    AlreadyDeclared(kind, id) =>
-      Some(
-        @lib.seq([
-          @lib.pr_opt_no_spc(s => @lib.str(s) + @lib.spc(), kind),
-          @lib.str(id),
-          @lib.str(" already exists."),
-        ]),
-      )
-    _ => None
+  @lib.CErrors::register_handler(e => {
+    match e {
+      AlreadyDeclared(kind, id) =>
+        Some(
+          @lib.seq([
+            @lib.pr_opt_no_spc(s => @lib.str(s) + @lib.spc(), kind),
+            @lib.str(id),
+            @lib.str(" already exists."),
+          ]),
+        )
+      _ => None
+    }
   })
 }
 
@@ -58,7 +60,10 @@ priv enum DunvUniverseSource {
 }
 
 ///|
-type DunvUniverseNameDecl = (DunvUniverseSource, Array[(String, @kernel.UGlobal)])
+type DunvUniverseNameDecl = (
+  DunvUniverseSource,
+  Array[(String, @kernel.UGlobal)],
+)
 
 ///|
 priv enum DunvSortSource {
@@ -131,7 +136,7 @@ fn dunv_cache_univ_names(
 
 ///|
 fn dunv_load_univ_names(
-  i : Int,
+  i : Int32,
   p : (@library.ObjectPrefix, DunvUniverseNameDecl),
 ) -> Unit raise {
   let (prefix, (src, univs)) = p
@@ -142,7 +147,7 @@ fn dunv_load_univ_names(
 
 ///|
 fn dunv_open_univ_names(
-  i : Int,
+  i : Int32,
   p : (@library.ObjectPrefix, DunvUniverseNameDecl),
 ) -> Unit raise {
   let (prefix, (src, univs)) = p
@@ -152,9 +157,7 @@ fn dunv_open_univ_names(
 }
 
 ///|
-fn dunv_discharge_univ_names(
-  x : DunvUniverseNameDecl,
-) -> DunvUniverseNameDecl? {
+fn dunv_discharge_univ_names(x : DunvUniverseNameDecl) -> DunvUniverseNameDecl? {
   match x.0 {
     BoundUniv => None
     QualifiedUniv(_) | UnqualifiedUniv => Some(x)
@@ -163,13 +166,14 @@ fn dunv_discharge_univ_names(
 
 ///|
 let dunv_input_univ_names_obj : (DunvUniverseNameDecl) -> @clib.Dyn = @library.declare_named_object_gen({
-  ..@library.default_object("Global universe name state"),
-  cache_function: dunv_cache_univ_names,
-  load_function: dunv_load_univ_names,
-  open_function: @library.filtered_open((i, p) => dunv_open_univ_names(i, p)),
-  discharge_function: x => dunv_discharge_univ_names(x),
-  classify_function: _ => Escape,
-})
+    ..@library.default_object("Global universe name state"),
+    cache_function: dunv_cache_univ_names,
+    load_function: dunv_load_univ_names,
+    open_function: @library.filtered_open((i, p) => dunv_open_univ_names(i, p)),
+    discharge_function: x => dunv_discharge_univ_names(x),
+    classify_function: _ => Escape,
+  },
+)
 
 ///|
 fn dunv_input_univ_names(
@@ -188,9 +192,9 @@ fn dunv_input_univ_names(
 /// neither in [named] nor an existing universe name under [prefix].
 fn dunv_invent_name(
   prefix : @library.FullPath,
-  aux : (@sorted_map.SortedMap[String, @kernel.Level], Int),
+  aux : (@sorted_map.SortedMap[String, @kernel.Level], Int32),
   u : @kernel.Level,
-) -> (String, (@sorted_map.SortedMap[String, @kernel.Level], Int)) raise {
+) -> (String, (@sorted_map.SortedMap[String, @kernel.Level], Int32)) raise {
   let (named, cnt) = aux
   let mut i = cnt
   while true {
@@ -252,7 +256,7 @@ fn dunv_cache_sort_names(
 
 ///|
 fn dunv_load_sort_names(
-  i : Int,
+  i : Int32,
   p : (@library.ObjectPrefix, DunvSortNameDecl),
 ) -> Unit raise {
   let (prefix, decl) = p
@@ -263,7 +267,7 @@ fn dunv_load_sort_names(
 
 ///|
 fn dunv_open_sort_names(
-  i : Int,
+  i : Int32,
   p : (@library.ObjectPrefix, DunvSortNameDecl),
 ) -> Unit raise {
   let (prefix, decl) = p
@@ -282,13 +286,14 @@ fn dunv_discharge_sort_names(decl : DunvSortNameDecl) -> DunvSortNameDecl? {
 
 ///|
 let dunv_input_sort_names_obj : (DunvSortNameDecl) -> @clib.Dyn = @library.declare_named_object_gen({
-  ..@library.default_object("Global sort name state"),
-  cache_function: dunv_cache_sort_names,
-  load_function: dunv_load_sort_names,
-  open_function: @library.filtered_open((i, p) => dunv_open_sort_names(i, p)),
-  discharge_function: x => dunv_discharge_sort_names(x),
-  classify_function: _ => Escape,
-})
+    ..@library.default_object("Global sort name state"),
+    cache_function: dunv_cache_sort_names,
+    load_function: dunv_load_sort_names,
+    open_function: @library.filtered_open((i, p) => dunv_open_sort_names(i, p)),
+    discharge_function: x => dunv_discharge_sort_names(x),
+    classify_function: _ => Escape,
+  },
+)
 
 ///|
 fn dunv_input_sort_names(
@@ -299,7 +304,7 @@ fn dunv_input_sort_names(
     ()
   } else {
     @library.Lib::add_leaf(
-      dunv_input_sort_names_obj({ sdecl_src: src, sdecl_named: l }),
+      dunv_input_sort_names_obj({ sdecl_src: src, sdecl_named: l, }),
     )
   }
 }
@@ -400,7 +405,7 @@ pub fn name_mono_section_univs(
       @library.dirpath_of_path(@library.Lib::cwd_except_section()),
       @library.dirpath_of_path(prefix),
     )
-    let mut aux : (@sorted_map.SortedMap[String, @kernel.Level], Int) = (
+    let mut aux : (@sorted_map.SortedMap[String, @kernel.Level], Int32) = (
       @sorted_map.SortedMap::empty(),
       0,
     )
@@ -420,10 +425,7 @@ pub fn name_mono_section_univs(
 
 ///|
 /// DeclareUniv.do_universe: command [Universe].
-pub fn do_universe(
-  poly~ : Bool,
-  l : Array[@lib.CAst[String]],
-) -> Unit raise {
+pub fn do_universe(poly~ : Bool, l : Array[@lib.CAst[String]]) -> Unit raise {
   let in_section = @library.Lib::sections_are_opened()
   if poly && !in_section {
     @lib.CErrors::user_err(
@@ -446,8 +448,8 @@ pub fn do_universe(
     let names = l.map(p => @kernel.Name::Name(p.0))
     let us = l.map(p => @kernel.Level::make(p.1))
     let ctx = @kernel.UContext::make(
-      { quals: [], univs: names },
-      { quals: [], univs: us },
+      { quals: [], univs: names, },
+      { quals: [], univs: us, },
       @kernel.empty_pconstraints,
     )
     @library.Global::push_section_context(ctx)
@@ -489,8 +491,8 @@ fn dunv_do_sort_poly(l : Array[@lib.CAst[String]]) -> Unit raise {
   let names = l.map(p => @kernel.Name::Name(p.0))
   let qs = l.map(p => p.1)
   let ctx = @kernel.UContext::make(
-    { quals: names, univs: [] },
-    { quals: qs, univs: [] },
+    { quals: names, univs: [], },
+    { quals: qs, univs: [], },
     @kernel.empty_pconstraints,
   )
   @library.Global::push_section_context(ctx)
@@ -509,16 +511,18 @@ pub fn do_sort(poly~ : Bool, l : Array[@lib.CAst[String]]) -> Unit raise {
 ///|
 let dunv_redundant_elim_warning : @lib.WarnMsg[@kernel.ElimConstraint] = @lib.CWarnings::create(
   name="redundant-elimination-constraint",
-  q => @lib.hov(
-    1,
-    @lib.str("Redundant elimination constraint: ") +
-    @engine.pr_quality_with_global_universes(q.left) +
-    @lib.spc() +
-    // Sorts.ElimConstraint.pr_kind ElimTo
-    @lib.str("->") +
-    @lib.spc() +
-    @engine.pr_quality_with_global_universes(q.right),
-  ),
+  q => {
+    @lib.hov(
+      1,
+      @lib.str("Redundant elimination constraint: ") +
+      @engine.pr_quality_with_global_universes(q.left) +
+      @lib.spc() +
+      // Sorts.ElimConstraint.pr_kind ElimTo
+      @lib.str("->") +
+      @lib.spc() +
+      @engine.pr_quality_with_global_universes(q.right),
+    )
+  },
 )
 
 ///|

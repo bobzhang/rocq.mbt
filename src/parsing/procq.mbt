@@ -936,6 +936,13 @@ pub fn[T] Procq::entry_print(flatten~ : Bool, e : Entry[T]) -> String {
 }
 
 ///|
+/// [Entry.print ~flatten fmt e] on an erased entry ([Entry.Any e]), as a
+/// string (used by Metasyntax's [Print Grammar]).
+pub fn Procq::any_entry_print(flatten~ : Bool, e : @gramlib.Entry) -> String {
+  grammar.print(flatten~, e, gstate())
+}
+
+///|
 /// [Entry.is_empty]. Aborts on an entry defined by a parser
 /// ([Failure "Arbitrary parser entry"] in OCaml).
 pub fn[T] Procq::entry_is_empty(e : Entry[T]) -> Bool {
