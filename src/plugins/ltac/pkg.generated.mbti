@@ -265,6 +265,8 @@ pub fn ltac_entries() -> @sorted_map.SortedMap[@kernel.KerName, LtacEntry]
 
 pub let ltac_expr : @parsing.Entry[@lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]]
 
+pub let ltac_plugin_name : String
+
 pub fn ltac_trace_get(Error) -> @list.List[(@lib.Loc?, LtacCallKind)]?
 
 pub fn[T] ltac_trace_iraise(Error, @list.List[(@lib.Loc?, LtacCallKind)]) -> T raise
