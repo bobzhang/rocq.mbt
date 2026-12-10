@@ -1,0 +1,945 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/plugins/ltac"
+
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/interp",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/parsing",
+  "bobzhang/rocq/src/pretyping",
+  "bobzhang/rocq/src/printing",
+  "bobzhang/rocq/src/proofs",
+  "bobzhang/rocq/src/tactics",
+  "bobzhang/rocq/src/vernac",
+  "moonbitlang/core/immut/sorted_map",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
+  "moonbitlang/core/ref",
+}
+
+// Values
+pub fn add_tactic_notation(deprecation? : @lib.Deprecation, TacticGrammarObj, @lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]) -> Unit raise
+
+pub fn add_tactic_notation_syntax(Bool, Int32, @list.List[GrammarTacticProdItemExpr[(String, String?)]]) -> TacticGrammarObj raise
+
+pub fn alloc_limit(loc? : @lib.Loc, InterpSign, Int32, TacValue) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn assert_succeeds(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let bindings : @parsing.Entry[@proofs.Bindings[@lib.CAst[@interp.ConstrExprR]]]
+
+pub fn check_alias(@kernel.KerName) -> Bool
+
+pub let clause_dft_concl : @parsing.Entry[@pretyping.ClauseExpr[@lib.CAst[String]]]
+
+pub fn clause_of_ty_ml(TyML) -> @list.List[GrammarTacticProdItemExpr[@parsing.UserSymbol[@pretyping.ArgTAny]]]
+
+pub fn coerce_to_closed_constr(@kernel.Env, @pretyping.Val) -> @kernel.Constr raise
+
+pub fn coerce_to_constr(@kernel.Env, @pretyping.Val) -> (@list.List[String], @kernel.Constr) raise
+
+pub fn coerce_to_constr_context(@pretyping.Val) -> @pretyping.MatchingContext raise
+
+pub fn coerce_to_constr_list(@kernel.Env, @pretyping.Val) -> @list.List[@kernel.Constr] raise
+
+pub fn coerce_to_decl_or_quant_hyp(@engine.EvarMap, @pretyping.Val) -> @proofs.QuantifiedHypothesis raise
+
+pub fn coerce_to_evaluable_ref(@kernel.Env, @engine.EvarMap, @pretyping.Val) -> @pretyping.EvaluableRef raise
+
+pub fn coerce_to_hint_base(@pretyping.Val) -> String raise
+
+pub fn coerce_to_hyp(@kernel.Env, @engine.EvarMap, @pretyping.Val) -> String raise
+
+pub fn coerce_to_hyp_list(@kernel.Env, @engine.EvarMap, @pretyping.Val) -> @list.List[String] raise
+
+pub fn coerce_to_ident_not_fresh(@engine.EvarMap, @pretyping.Val) -> String raise
+
+pub fn coerce_to_int(@pretyping.Val) -> Int32 raise
+
+pub fn coerce_to_int_list(@pretyping.Val) -> @list.List[Int32] raise
+
+pub fn coerce_to_intro_pattern(@engine.EvarMap, @pretyping.Val) -> @proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise] raise
+
+pub fn coerce_to_intro_pattern_list(loc? : @lib.Loc, @engine.EvarMap, @pretyping.Val) -> @list.List[@lib.CAst[@proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]] raise
+
+pub fn coerce_to_intro_pattern_naming(@engine.EvarMap, @pretyping.Val) -> @engine.IntroPatternNamingExpr raise
+
+pub fn coerce_to_quantified_hypothesis(@engine.EvarMap, @pretyping.Val) -> @proofs.QuantifiedHypothesis raise
+
+pub fn coerce_to_reference(@engine.EvarMap, @pretyping.Val) -> @kernel.GlobRef raise
+
+pub fn coerce_to_uconstr(@pretyping.Val) -> @pretyping.ClosedGlobConstr raise
+
+pub fn coerce_var_to_ident(Bool, @kernel.Env, @engine.EvarMap, @pretyping.Val) -> String raise
+
+pub let constr_eval : @parsing.Entry[MayEval[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@interp.ConstrExprR], @pretyping.OrVar[Int32], @tactics.UserRedExpr[@pretyping.RLevel]]]
+
+pub let constr_with_bindings : @parsing.Entry[(@lib.CAst[@interp.ConstrExprR], @proofs.Bindings[@lib.CAst[@interp.ConstrExprR]])]
+
+pub fn[G] create_ltac_quotation(plugin~ : String, String, ((@lib.Loc?, G)) -> GenTacticArg[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel] raise, (@parsing.Entry[G], Int32?)) -> Unit
+
+pub fn db_breakpoint(DebugInfo, @list.List[MessageToken[@lib.CAst[String]]]) -> @engine.NonLogical[Unit]
+
+pub fn db_constr(DebugInfo, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @engine.NonLogical[Unit]
+
+pub fn db_initialize(Bool) -> @engine.NonLogical[Unit]
+
+pub fn[A] debug_prompt(Int32, @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]], (DebugInfo) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, @sorted_map.SortedMap[String, @pretyping.Val], (@list.List[(@lib.Loc?, LtacCallKind)], @list.List[@sorted_map.SortedMap[String, @pretyping.Val]])?) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn[A, B, C] declare_extra_genarg_pprule(@pretyping.GenargType[A, B, C], (@kernel.Env) -> (@engine.EvarMap) -> ((@kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, @lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]) -> @lib.Pp raise) -> (A) -> @lib.Pp raise, (@kernel.Env) -> (@engine.EvarMap) -> ((@kernel.Env, @engine.EvarMap, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]) -> @lib.Pp raise) -> (B) -> @lib.Pp raise, (@kernel.Env) -> (@engine.EvarMap) -> ((@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, TacValue) -> @lib.Pp raise) -> (C) -> @lib.Pp raise) -> Unit
+
+pub fn[A, B, C] declare_extra_genarg_pprule_with_level(@pretyping.GenargType[A, B, C], (@kernel.Env) -> (@engine.EvarMap) -> ((@kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, @lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]) -> @lib.Pp raise) -> (@interp.EntryRelativeLevel) -> (A) -> @lib.Pp raise, (@kernel.Env) -> (@engine.EvarMap) -> ((@kernel.Env, @engine.EvarMap, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]) -> @lib.Pp raise) -> (@interp.EntryRelativeLevel) -> (B) -> @lib.Pp raise, (@kernel.Env) -> (@engine.EvarMap) -> ((@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, TacValue) -> @lib.Pp raise) -> (@interp.EntryRelativeLevel) -> (C) -> @lib.Pp raise, @interp.EntryRelativeLevel, @interp.EntryRelativeLevel) -> Unit
+
+pub fn declare_notation_tactic_pprule(@kernel.KerName, PpTactic) -> Unit
+
+pub fn decompose(@list.List[@kernel.Constr], @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn default_ist() -> InterpSign
+
+pub fn defer_output(() -> @lib.Pp) -> @engine.NonLogical[Unit]
+
+pub let destruction_arg : @parsing.Entry[(Bool?, @tactics.CoreDestructionArg[(@lib.CAst[@interp.ConstrExprR], @proofs.Bindings[@lib.CAst[@interp.ConstrExprR]])])]
+
+pub fn discr_hyp(String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] error_ltac_variable(loc? : @lib.Loc, String, (@kernel.Env, @engine.EvarMap)?, @pretyping.Val, String) -> A raise
+
+pub fn eval_of_ty_ml(TyML, @list.List[@pretyping.Val], InterpSign) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn eval_tactic(@lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn eval_tactic_ist(InterpSign, @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn exact(InterpSign, @pretyping.ClosedGlobConstr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn exists_tactic(@library.FullPath) -> Bool
+
+pub fn explain_logic_error(Error) -> @lib.Pp
+
+pub fn explain_logic_error_no_anomaly(Error) -> @lib.Pp
+
+pub fn extract_loc(InterpSign) -> @lib.Loc?
+
+pub fn extract_ltac_constr_values(InterpSign, @kernel.Env) -> @sorted_map.SortedMap[String, (@list.List[String], @kernel.Constr)] raise
+
+pub let f_avoid_ids : @clib.DynTag[@sorted_set.SortedSet[String]]
+
+pub let f_debug : @clib.DynTag[DebugInfo]
+
+pub let for_each_goal : @parsing.Entry[(@list.List[@lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]], (@lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]], Array[@lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]])?)]
+
+pub fn[A, B] ftactic_bind(@engine.BackState[Focus[A], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], (A) -> @engine.BackState[Focus[B], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Focus[B], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] ftactic_enter((@engine.Goal) -> @engine.BackState[Focus[A], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Focus[A], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn ftactic_goals() -> @engine.BackState[Focus[@engine.BackState[@engine.Goal, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] ftactic_lift(@engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Focus[A], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A, B] ftactic_list_map((A) -> @engine.BackState[Focus[B], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, @list.List[A]) -> @engine.BackState[Focus[@list.List[B]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn[A, B] ftactic_list_map_right((A) -> @engine.BackState[Focus[B], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, @list.List[A]) -> @engine.BackState[Focus[@list.List[B]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn[A, B] ftactic_map((A) -> B raise, @engine.BackState[Focus[A], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Focus[B], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] ftactic_return(A) -> @engine.BackState[Focus[A], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] ftactic_run(@engine.BackState[Focus[A], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], (A) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] ftactic_seq(@engine.BackState[Focus[Unit], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @engine.BackState[Focus[A], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Focus[A], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] ftactic_with_env(@engine.BackState[Focus[A], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Focus[(@kernel.Env, A)], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn generic_interp_genarg(InterpSign, @pretyping.GenericArgument[@pretyping.GLevel]) -> @engine.BackState[Focus[@pretyping.Val], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn get_debug() -> DebugInfo
+
+pub fn glob_tactic(@lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]) -> @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]] raise
+
+pub fn glob_tactic_env(@list.List[String], @kernel.Env, @engine.UniverseBinders, @lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]) -> @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]] raise
+
+pub fn has_evar(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn hide_interp(LtacExpr) -> @vernac.Interpretable
+
+pub let hypident : @parsing.Entry[(@lib.CAst[String], @pretyping.HypLocationFlag)]
+
+pub let in_clause : @parsing.Entry[@pretyping.ClauseExpr[@lib.CAst[String]]]
+
+pub fn info_h(pstate~ : @vernac.DeclareProof, @lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]) -> Unit raise
+
+pub fn inj_hyp(String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn intern_check_ml_tac_alias(loc? : @lib.Loc, MlTacticEntry) -> Unit raise
+
+pub fn intern_constr(@interp.GlobSign, @lib.CAst[@interp.ConstrExprR]) -> (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?) raise
+
+pub fn intern_constr_with_bindings(@interp.GlobSign, (@lib.CAst[@interp.ConstrExprR], @proofs.Bindings[@lib.CAst[@interp.ConstrExprR]])) -> ((@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @proofs.Bindings[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)]) raise
+
+pub fn intern_genarg(@interp.GlobSign, @pretyping.GenericArgument[@pretyping.RLevel]) -> @pretyping.GenericArgument[@pretyping.GLevel] raise
+
+pub fn intern_hyp(@interp.GlobSign, @lib.CAst[String]) -> @lib.CAst[String] raise
+
+pub fn intern_pure_tactic(@interp.GlobSign, @lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]) -> @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]] raise
+
+pub fn intern_red_expr(@interp.GlobSign, @tactics.RedExprGen0[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@interp.ConstrExprR], @pretyping.OrVar[Int32], @tactics.GlobRedFlag[@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]], @tactics.UserRedExpr[@pretyping.RLevel]]) -> @tactics.RedExprGen0[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[Int32], @tactics.GlobRedFlag[@pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)]], @tactics.UserRedExpr[@pretyping.GLevel]] raise
+
+pub fn intern_strategy(@interp.GlobSign, StrategyAst[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @tactics.RedExprGen0[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@interp.ConstrExprR], @pretyping.OrVar[Int32], @tactics.GlobRedFlag[@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]], @tactics.UserRedExpr[@pretyping.RLevel]], @lib.CAst[String], @lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]]) -> StrategyAst[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), @tactics.RedExprGen0[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[Int32], @tactics.GlobRedFlag[@pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)]], @tactics.UserRedExpr[@pretyping.GLevel]], String, @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]] raise
+
+pub fn intern_tactic_or_tacarg(@interp.GlobSign, @lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]) -> @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]] raise
+
+pub fn interp(@lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn interp_alias(@kernel.KerName) -> AliasTactic raise
+
+pub fn interp_bindings(InterpSign, @kernel.Env, @engine.EvarMap, @proofs.Bindings[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)]) -> (@engine.EvarMap, @proofs.Bindings[@kernel.Constr]) raise
+
+pub fn interp_constr_gen(@pretyping.TypingConstraint, InterpSign, @kernel.Env, @engine.EvarMap, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn[R, G, T] interp_genarg(@pretyping.GenargType[R, G, T], InterpSign, G) -> @engine.BackState[Focus[T], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn interp_glob_closure(InterpSign, @kernel.Env, @engine.EvarMap, kind? : @pretyping.TypingConstraint, pattern_mode? : Bool, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)) -> @pretyping.ClosedGlobConstr raise
+
+pub fn interp_hyp(InterpSign, @kernel.Env, @engine.EvarMap, @lib.CAst[String]) -> String raise
+
+pub fn interp_ident(InterpSign, @kernel.Env, @engine.EvarMap, String) -> String raise
+
+pub fn interp_int(InterpSign, @lib.CAst[String]) -> Int32 raise
+
+pub fn interp_int_or_var(InterpSign, @pretyping.OrVar[Int32]) -> Int32 raise
+
+pub fn interp_intro_pattern(InterpSign, @kernel.Env, @engine.EvarMap, @lib.CAst[@proofs.IntroPatternExpr[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)]]) -> @lib.CAst[@proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]] raise
+
+pub fn interp_ltac(@kernel.KerName) -> @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]] raise
+
+pub fn interp_ltac_constr(InterpSign, @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]], (@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn[A] interp_ltac_var((@pretyping.Val) -> A raise, InterpSign, (@kernel.Env, @engine.EvarMap)?, @lib.CAst[String]) -> A raise
+
+pub fn interp_ml_tactic(MlTacticEntry) -> ((@list.List[@pretyping.Val], InterpSign) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) raise
+
+pub fn interp_open_constr(expected_type? : @pretyping.TypingConstraint, flags? : @pretyping.InferenceFlags, InterpSign, @kernel.Env, @engine.EvarMap, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn interp_open_constr_with_bindings(InterpSign, @kernel.Env, @engine.EvarMap, ((@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @proofs.Bindings[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)])) -> (@engine.EvarMap, (@kernel.Constr, @proofs.Bindings[@kernel.Constr])) raise
+
+pub fn interp_open_constr_with_classes(expected_type? : @pretyping.TypingConstraint, InterpSign, @kernel.Env, @engine.EvarMap, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn interp_red_expr(InterpSign, @kernel.Env, @engine.EvarMap, @tactics.RedExprGen0[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[Int32], @tactics.GlobRedFlag[@pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)]], @tactics.UserRedExpr[@pretyping.GLevel]]) -> (@engine.EvarMap, @tactics.RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, @tactics.GlobRedFlag[@pretyping.EvaluableRef], @tactics.UserRedExpr[@pretyping.GLevel]]) raise
+
+pub fn interp_strategy(InterpSign, @kernel.Env, @engine.EvarMap, StrategyAst[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), @tactics.RedExprGen0[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[Int32], @tactics.GlobRedFlag[@pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)]], @tactics.UserRedExpr[@pretyping.GLevel]], String, @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]]) -> @tactics.PureStrategy[Unit] raise
+
+pub fn interp_tac_gen(@sorted_map.SortedMap[String, @pretyping.Val], @sorted_set.SortedSet[String], DebugInfo, @lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn interp_uconstr(InterpSign, @kernel.Env, @engine.EvarMap, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)) -> @pretyping.ClosedGlobConstr raise
+
+pub let intropattern : @parsing.Entry[@lib.CAst[@proofs.IntroPatternExpr[@lib.CAst[@interp.ConstrExprR]]]]
+
+pub fn is_cofix(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn is_const(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn is_constructor(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn is_evar(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn is_fix(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn is_ind(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn is_ltac_for_ml_tactic(@kernel.KerName) -> Bool raise
+
+pub fn is_proj(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn is_section_var(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn is_var(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn locate_extended_all_tactic(@lib.CAst[@library.FullPath]) -> @list.List[@kernel.KerName]
+
+pub fn locate_tactic(@lib.CAst[@library.FullPath]) -> @kernel.KerName raise
+
+pub fn ltac_entries() -> @sorted_map.SortedMap[@kernel.KerName, LtacEntry]
+
+pub let ltac_expr : @parsing.Entry[@lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]]
+
+pub fn ltac_trace_get(Error) -> @list.List[(@lib.Loc?, LtacCallKind)]?
+
+pub fn[T] ltac_trace_iraise(Error, @list.List[(@lib.Loc?, LtacCallKind)]) -> T raise
+
+pub fn ltac_trace_set(Error, @list.List[(@lib.Loc?, LtacCallKind)]) -> Unit
+
+pub let ltop : @interp.EntryRelativeLevel
+
+pub fn[A] make_constr_printer((@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, A) -> @lib.Pp raise) -> (A) -> @printing.TopPrinterResult raise
+
+pub fn make_empty_glob_sign(strict~ : Bool) -> @interp.GlobSign
+
+pub fn[A, B, C, D, E, F, G, H, I, J] map_strategy((A) -> B raise?, (C) -> D raise?, (E) -> F raise?, (G) -> H raise?, (I) -> J raise?, StrategyAst[A, C, E, G, I]) -> StrategyAst[B, D, F, H, J] raise?
+
+pub fn match_goal(@kernel.Env, @engine.EvarMap, @list.List[@kernel.NamedDecl], @kernel.Constr, @list.List[MatchRule[(@sorted_set.SortedSet[String], @pretyping.ConstrPatternR[@pretyping.Empty]), @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]]]) -> @engine.BackState[TacMatchResult[@lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn match_term(@kernel.Env, @engine.EvarMap, @kernel.Constr, @list.List[MatchRule[(@sorted_set.SortedSet[String], @pretyping.ConstrPatternR[@pretyping.Empty]), @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]]]) -> @engine.BackState[TacMatchResult[@lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn[R] ml_tactic_extend(plugin~ : String, name~ : String, local_~ : Bool, deprecation? : @lib.Deprecation, MlTySig[R, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]], R) -> Unit
+
+pub fn[R] ml_val_tactic_extend(plugin~ : String, name~ : String, local_~ : Bool, deprecation? : @lib.Deprecation, MlTySig[R, @engine.BackState[Focus[@pretyping.Val], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]], R) -> Unit
+
+pub fn my_tcl_with_holes((Bool, (Bool?, @tactics.CoreDestructionArg[(@kernel.Constr, @proofs.Bindings[@kernel.Constr])])?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, Bool, (Bool?, @tactics.CoreDestructionArg[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, (@kernel.Constr, @proofs.Bindings[@kernel.Constr])) raise])) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let nat_or_var : @parsing.Entry[@pretyping.OrVar[Int32]]
+
+pub fn[A] on_some_with_holes((A?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, ((@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, A) raise)?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let open_constr : @parsing.Entry[@lib.CAst[@interp.ConstrExprR]]
+
+pub fn path_of_tactic(@kernel.KerName) -> @library.FullPath raise
+
+pub fn pop_chunk() -> Unit
+
+pub fn pp_ltac_call_kind(LtacCallKind) -> @lib.Pp raise
+
+pub let pptactic_pr_tacvalue_ref : @ref.Ref[(@kernel.Env, TacValue) -> @lib.Pp raise]
+
+pub fn pr_alias((@pretyping.Val) -> @lib.Pp raise, Int32, @kernel.KerName, @list.List[@pretyping.Val]) -> @lib.Pp raise
+
+pub fn pr_alias_key(@kernel.KerName) -> @lib.Pp raise
+
+pub fn[A] pr_and_short_name((A) -> @lib.Pp raise?, (A, @lib.CAst[String]?)) -> @lib.Pp raise?
+
+pub fn pr_atomic_tactic(@kernel.Env, @engine.EvarMap, GenAtomicTacticExpr[@kernel.Constr, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.Empty], @pretyping.ConstrPatternR[@pretyping.Empty], @pretyping.EvaluableRef, (@lib.Loc?, @kernel.KerName), String, Int32, Unit, @pretyping.TLevel]) -> @lib.Pp raise
+
+pub fn[C] pr_auto_using((C) -> @lib.Pp raise?, @list.List[C]) -> @lib.Pp raise?
+
+pub fn[A] pr_clauses(Bool?, (A) -> @lib.Pp raise?, @pretyping.ClauseExpr[A]) -> @lib.Pp raise?
+
+pub fn pr_evaluable_reference_env(@kernel.Env, @pretyping.EvaluableRef) -> @lib.Pp raise
+
+pub fn pr_extend((@pretyping.Val) -> @lib.Pp raise, Int32, MlTacticEntry, @list.List[@pretyping.Val]) -> @lib.Pp raise
+
+pub fn pr_glob_extend(@kernel.Env, Int32, MlTacticEntry, @list.List[GenTacticArg[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]) -> @lib.Pp raise
+
+pub fn pr_glob_tactic(@kernel.Env, @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]) -> @lib.Pp raise
+
+pub fn pr_goal_selector(toplevel~ : Bool, @proofs.GoalSelect) -> @lib.Pp
+
+pub fn pr_hintbases(@list.List[String]?) -> @lib.Pp
+
+pub fn[A] pr_in_clause((A) -> @lib.Pp raise?, @pretyping.ClauseExpr[A]) -> @lib.Pp raise?
+
+pub fn pr_ltac_constant(@kernel.KerName) -> @lib.Pp raise
+
+pub fn[A] pr_match_pattern((A) -> @lib.Pp raise?, MatchPattern[A]) -> @lib.Pp raise?
+
+pub fn[A, B] pr_match_rule(Bool, (A) -> @lib.Pp raise?, (B) -> @lib.Pp raise?, MatchRule[B, A]) -> @lib.Pp raise?
+
+pub fn[A, B, C, O, U] pr_may_eval(@kernel.Env, @engine.EvarMap, (@kernel.Env, @engine.EvarMap, A) -> @lib.Pp raise, (@kernel.Env, @engine.EvarMap, A) -> @lib.Pp raise, (B) -> @lib.Pp raise, (@kernel.Env, @engine.EvarMap, C) -> @lib.Pp raise, (O) -> @lib.Pp raise, (@kernel.Env, @engine.EvarMap, U) -> @lib.Pp raise, MayEval[A, B, C, O, U]) -> @lib.Pp raise
+
+pub fn pr_quantified_hypothesis(@proofs.QuantifiedHypothesis) -> @lib.Pp
+
+pub fn pr_raw_extend(@kernel.Env, @engine.EvarMap, Int32, MlTacticEntry, @list.List[GenTacticArg[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]) -> @lib.Pp raise
+
+pub fn pr_raw_tactic(@kernel.Env, @engine.EvarMap, @lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]) -> @lib.Pp raise
+
+pub fn pr_raw_tactic_level(@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, @lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]) -> @lib.Pp raise
+
+pub fn[A, B, C, O, U] pr_red_expr(@kernel.Env, @engine.EvarMap, ((@kernel.Env, @engine.EvarMap, A) -> @lib.Pp raise, (@kernel.Env, @engine.EvarMap, A) -> @lib.Pp raise, (B) -> @lib.Pp raise, (@kernel.Env, @engine.EvarMap, C) -> @lib.Pp raise, (O) -> @lib.Pp raise, (@kernel.Env, @engine.EvarMap, U) -> @lib.Pp raise), @tactics.RedExprGen0[A, B, C, O, @tactics.GlobRedFlag[B], U]) -> @lib.Pp raise
+
+pub fn[C, P, R, I, T] pr_strategy((C) -> @lib.Pp raise?, (P) -> @lib.Pp raise?, (R) -> @lib.Pp raise?, (I) -> @lib.Pp raise?, (T) -> @lib.Pp raise?, StrategyAst[C, P, R, I, T]) -> @lib.Pp raise?
+
+pub fn pr_tacvalue(@kernel.Env, TacValue) -> @lib.Pp raise
+
+pub fn pr_value(@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, @pretyping.Val) -> @lib.Pp raise
+
+pub fn[V, A] pr_with_occurrences((V) -> @lib.Pp raise?, (A) -> @lib.Pp raise?, (@pretyping.OccurrencesGen[V], A)) -> @lib.Pp raise?
+
+pub fn print_located_tactic(@lib.CAst[@library.FullPath]) -> Unit raise
+
+pub fn print_ltac(@lib.CAst[@library.FullPath]) -> @lib.Pp raise
+
+pub fn print_ltacs() -> Unit raise
+
+pub fn push_chunk((@list.List[(@lib.Loc?, LtacCallKind)], @list.List[@sorted_map.SortedMap[String, @pretyping.Val]])) -> Unit
+
+pub fn push_tactic(@library.Visibility, @library.FullPath, @kernel.KerName) -> Unit
+
+pub let quantified_hypothesis : @parsing.Entry[@proofs.QuantifiedHypothesis]
+
+pub fn redefine_ltac(@library.Locality, @kernel.KerName, @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]) -> Unit raise
+
+pub fn refine_tac(InterpSign, simple~ : Bool, with_classes~ : Bool, @pretyping.ClosedGlobConstr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn register_alias(@kernel.KerName, AliasTactic) -> Unit
+
+pub fn[R, G, T] register_interp0(@pretyping.GenargType[R, G, T], (InterpSign, G) -> @engine.BackState[Focus[T], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> Unit
+
+pub fn register_ltac(@list.List[@lib.CAst[(String, @vernac.VernacFlagValue)]], @list.List[TacdefBody]) -> Unit raise
+
+pub fn register_ml_tactic(overwrite? : Bool, warn? : (@lib.Loc?) -> Unit, MlTacticName, Array[(@list.List[@pretyping.Val], InterpSign) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise]) -> Unit
+
+pub fn[R, G, T] register_tactic_notation_entry(String, @pretyping.GenargType[R, G, T]) -> Unit
+
+pub fn replace_in_clause_maybe_by(InterpSign, Bool?, @pretyping.ClosedGlobConstr, @kernel.Constr, @pretyping.ClauseExpr[String], TacValue?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn replace_term(InterpSign, Bool?, @pretyping.ClosedGlobConstr, @pretyping.ClauseExpr[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn set_debug(DebugInfo) -> Unit
+
+pub fn shortest_qualid_of_tactic(@kernel.KerName) -> @lib.CAst[@library.FullPath] raise
+
+pub let simple_intropattern : @parsing.Entry[@lib.CAst[@proofs.IntroPatternExpr[@lib.CAst[@interp.ConstrExprR]]]]
+
+pub let simple_tactic : @parsing.Entry[@lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]]
+
+pub fn ssr_rewrite_loaded() -> Bool
+
+pub fn strategy_of_ast(StrategyAst[(@lib.DAst[@pretyping.GlobConstrR], (@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise), @pretyping.ConstrPatternR[@pretyping.Empty], (@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @tactics.RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, @tactics.GlobRedFlag[@pretyping.EvaluableRef], @tactics.UserRedExpr[@pretyping.GLevel]]) raise, String, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]]) -> @tactics.PureStrategy[Unit] raise
+
+pub fn subst_genarg(@kernel.Substitution, @pretyping.GenericArgument[@pretyping.GLevel]) -> @pretyping.GenericArgument[@pretyping.GLevel]
+
+pub fn subst_glob_constr_and_expr(@kernel.Substitution, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)) -> (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)
+
+pub fn subst_glob_red_expr(@kernel.Substitution, @tactics.RedExprGen0[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[Int32], @tactics.GlobRedFlag[@pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)]], @tactics.UserRedExpr[@pretyping.GLevel]]) -> @tactics.RedExprGen0[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[Int32], @tactics.GlobRedFlag[@pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)]], @tactics.UserRedExpr[@pretyping.GLevel]]
+
+pub fn subst_glob_with_bindings(@kernel.Substitution, ((@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @proofs.Bindings[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)])) -> ((@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @proofs.Bindings[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)])
+
+pub fn subst_tactic(@kernel.Substitution, @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]) -> @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]
+
+pub fn tac_deprecation(@kernel.KerName) -> @lib.Deprecation?
+
+pub fn taccoerce_pr_value((@kernel.Env, @engine.EvarMap)?, @pretyping.Val) -> @lib.Pp raise
+
+pub fn tacenv_register_ltac(Bool, Bool, deprecation? : @lib.Deprecation, String, @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]) -> Unit raise
+
+pub let tactic : @parsing.Entry[@lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]]
+
+pub let tactic_eoi : @parsing.Entry[@lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]]
+
+pub fn tactic_of_val(InterpSign, @pretyping.Val) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn tactic_of_value(InterpSign, TacValue) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub let tactic_then_locality : @parsing.Entry[Bool]
+
+pub let tactic_value : @parsing.Entry[GenTacticArg[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]
+
+pub fn tcl_optimize_heap() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn type_uconstr(flags? : @pretyping.InferenceFlags, expected_type? : @pretyping.TypingConstraint, InterpSign, @pretyping.ClosedGlobConstr) -> (@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub let uconstr : @parsing.Entry[@lib.CAst[@interp.ConstrExprR]]
+
+pub fn unshelve(InterpSign, TacValue) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn val_interp(InterpSign, @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]], (@pretyping.Val) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub let wit_bindings : @pretyping.GenargType[@proofs.Bindings[@lib.CAst[@interp.ConstrExprR]], @proofs.Bindings[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)], (@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @proofs.Bindings[@kernel.Constr]) raise]
+
+pub let wit_constr_with_bindings : @pretyping.GenargType[(@lib.CAst[@interp.ConstrExprR], @proofs.Bindings[@lib.CAst[@interp.ConstrExprR]]), ((@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @proofs.Bindings[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)]), (@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, (@kernel.Constr, @proofs.Bindings[@kernel.Constr])) raise]
+
+pub let wit_destruction_arg : @pretyping.GenargType[(Bool?, @tactics.CoreDestructionArg[(@lib.CAst[@interp.ConstrExprR], @proofs.Bindings[@lib.CAst[@interp.ConstrExprR]])]), (Bool?, @tactics.CoreDestructionArg[((@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @proofs.Bindings[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)])]), (Bool?, @tactics.CoreDestructionArg[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, (@kernel.Constr, @proofs.Bindings[@kernel.Constr])) raise])]
+
+pub let wit_intropattern : @pretyping.GenargType[@lib.CAst[@proofs.IntroPatternExpr[@lib.CAst[@interp.ConstrExprR]]], @lib.CAst[@proofs.IntroPatternExpr[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)]], @lib.CAst[@proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]]
+
+pub let wit_ltac : @tactics.GentacticTag[@lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]], @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]]
+
+pub let wit_ltac_in_term : @pretyping.GenConstrTag[@lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]], (@sorted_set.SortedSet[String], @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]])]
+
+pub let wit_open_constr_with_bindings : @pretyping.GenargType[(@lib.CAst[@interp.ConstrExprR], @proofs.Bindings[@lib.CAst[@interp.ConstrExprR]]), ((@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @proofs.Bindings[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)]), (@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, (@kernel.Constr, @proofs.Bindings[@kernel.Constr])) raise]
+
+pub let wit_quant_hyp : @pretyping.GenargType[@proofs.QuantifiedHypothesis, @proofs.QuantifiedHypothesis, @proofs.QuantifiedHypothesis]
+
+pub let wit_quantified_hypothesis : @pretyping.GenargType[@proofs.QuantifiedHypothesis, @proofs.QuantifiedHypothesis, @proofs.QuantifiedHypothesis]
+
+pub let wit_simple_intropattern : @pretyping.GenargType[@lib.CAst[@proofs.IntroPatternExpr[@lib.CAst[@interp.ConstrExprR]]], @lib.CAst[@proofs.IntroPatternExpr[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)]], @lib.CAst[@proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]]
+
+pub let wit_tactic : @pretyping.GenargType[@lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]], @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]], TacValue]
+
+pub fn with_delayed_uconstr(InterpSign, @pretyping.ClosedGlobConstr, (@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+// Errors
+pub(all) suberror CannotCoerceTo {
+  CannotCoerceTo(String)
+}
+
+// Types and methods
+pub(all) struct AliasTactic {
+  alias_args : @list.List[String]
+  alias_body : @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]
+  alias_deprecation : @lib.Deprecation?
+  alias_is_ml : MlTacticEntry?
+}
+
+pub struct ArgumentIntern[A, B] {
+  // private fields
+}
+
+pub struct ArgumentInterp[B, C] {
+  // private fields
+}
+
+pub struct ArgumentSubst[B] {
+  // private fields
+}
+
+#derive(Eq, Show)
+pub(all) enum BinaryStrategy {
+  Compose
+}
+
+#derive(Eq, Show)
+pub(all) enum DebugInfo {
+  DebugOn(Int32)
+  DebugOff
+}
+
+pub(all) enum Focus[A] {
+  Uniform(A)
+  Depends(@list.List[A])
+}
+
+pub(all) struct GTacexpr(@lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]])
+
+pub(all) enum GenAtomicTacticExpr[T, D, P, RP, C, R, N, O, X, L] {
+  TacIntroPattern(Bool, @list.List[@lib.CAst[@proofs.IntroPatternExpr[D]]])
+  TacApply(Bool, Bool, @list.List[(Bool?, (T, @proofs.Bindings[T]))], @list.List[(N, @lib.CAst[@proofs.IntroPatternExpr[D]]?)])
+  TacElim(Bool, (Bool?, (T, @proofs.Bindings[T])), (T, @proofs.Bindings[T])?)
+  TacCase(Bool, (Bool?, (T, @proofs.Bindings[T])))
+  TacMutualFix(String, Int32, @list.List[(String, Int32, T)])
+  TacMutualCofix(String, @list.List[(String, T)])
+  TacAssert(Bool, Bool, X??, @lib.CAst[@proofs.IntroPatternExpr[D]]?, T)
+  TacGeneralize(@list.List[((@pretyping.OccurrencesGen[O], T), @kernel.Name)])
+  TacLetTac(Bool, @kernel.Name, T, @pretyping.ClauseExpr[N], Bool, @lib.CAst[@engine.IntroPatternNamingExpr]?)
+  TacInductionDestruct(Bool, Bool, (@list.List[((Bool?, @tactics.CoreDestructionArg[(D, @proofs.Bindings[D])]), (@lib.CAst[@engine.IntroPatternNamingExpr]?, @pretyping.OrVar[@lib.CAst[@proofs.OrAndIntroPatternExpr[D]]]?), @pretyping.ClauseExpr[N]?)], (T, @proofs.Bindings[T])?))
+  TacReduce(@tactics.RedExprGen0[T, C, RP, O, @tactics.GlobRedFlag[C], @tactics.UserRedExpr[L]], @pretyping.ClauseExpr[N])
+  TacChange(Bool, RP?, D, @pretyping.ClauseExpr[N])
+  TacRewrite(Bool, @list.List[(Bool, @tactics.Multi, (Bool?, (D, @proofs.Bindings[D])))], @pretyping.ClauseExpr[N], X?)
+  TacInversion(InversionStrength[T, D, N], @proofs.QuantifiedHypothesis)
+}
+
+pub(all) enum GenTacticArg[T, D, P, RP, C, R, N, O, X, L] {
+  TacGeneric(String?, @pretyping.GenericArgument[L])
+  ConstrMayEval(MayEval[T, C, RP, O, @tactics.UserRedExpr[L]])
+  Reference(R)
+  TacCall(@lib.CAst[(R, @list.List[GenTacticArg[T, D, P, RP, C, R, N, O, X, L]])])
+  TacFreshId(@list.List[@pretyping.OrVar[String]])
+  Tacexp(X)
+  TacPretype(T)
+  TacNumgoals
+}
+
+pub(all) enum GenTacticExprR[T, D, P, RP, C, R, N, O, X, L] {
+  TacAtom(GenAtomicTacticExpr[T, D, P, RP, C, R, N, O, X, L])
+  TacThen(@lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]], @lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]])
+  TacDispatch(@list.List[@lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]]])
+  TacExtendTac(Array[@lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]]], @lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]], Array[@lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]]])
+  TacThens(@lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]], @list.List[@lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]]])
+  TacThens3parts(@lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]], Array[@lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]]], @lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]], Array[@lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]]])
+  TacFirst(@list.List[@lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]]])
+  TacSolve(@list.List[@lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]]])
+  TacTry(@lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]])
+  TacOr(@lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]], @lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]])
+  TacOnce(@lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]])
+  TacExactlyOnce(@lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]])
+  TacIfThenCatch(@lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]], @lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]], @lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]])
+  TacOrelse(@lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]], @lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]])
+  TacDo(@pretyping.OrVar[Int32], @lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]])
+  TacTimeout(@pretyping.OrVar[Int32], @lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]])
+  TacTime(String?, @lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]])
+  TacRepeat(@lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]])
+  TacProgress(@lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]])
+  TacAbstract(@lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]], String?)
+  TacId(@list.List[MessageToken[N]])
+  TacFail(GlobalFlag, @pretyping.OrVar[Int32], @list.List[MessageToken[N]])
+  TacLetIn(Bool, @list.List[(@lib.CAst[@kernel.Name], GenTacticArg[T, D, P, RP, C, R, N, O, X, L])], @lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]])
+  TacMatch(LazyFlag, @lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]], @list.List[MatchRule[P, @lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]]]])
+  TacMatchGoal(LazyFlag, Bool, @list.List[MatchRule[P, @lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]]]])
+  TacFun((@list.List[@kernel.Name], @lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]]))
+  TacArg(GenTacticArg[T, D, P, RP, C, R, N, O, X, L])
+  TacSelect(@proofs.GoalSelect, @lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]])
+  TacML(MlTacticEntry, @list.List[GenTacticArg[T, D, P, RP, C, R, N, O, X, L]])
+  TacAlias(@kernel.KerName, @list.List[GenTacticArg[T, D, P, RP, C, R, N, O, X, L]])
+}
+
+#derive(Eq, Show)
+pub(all) enum GlobalFlag {
+  TacGlobal
+  TacLocal
+}
+
+pub(all) enum GrammarTacticProdItemExpr[A] {
+  TacTerm(String)
+  TacNonTerm(@lib.Loc?, (A, String?))
+}
+
+pub(all) struct InterpSign {
+  lfun : @sorted_map.SortedMap[String, @pretyping.Val]
+  poly : @engine.PolyFlags
+  extra : TacStore
+}
+
+pub(all) enum InversionStrength[C, D, Id] {
+  NonDepInversion(@tactics.InversionKind, @list.List[Id], @pretyping.OrVar[@lib.CAst[@proofs.OrAndIntroPatternExpr[D]]]?)
+  DepInversion(@tactics.InversionKind, C?, @pretyping.OrVar[@lib.CAst[@proofs.OrAndIntroPatternExpr[D]]]?)
+  InversionUsing(C, @list.List[Id])
+}
+
+#derive(Eq, Show)
+pub(all) enum LazyFlag {
+  General
+  Select
+  Once
+}
+
+pub(all) enum LtacCallKind {
+  LtacMLCall(@lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]])
+  LtacNotationCall(@kernel.KerName)
+  LtacNameCall(@kernel.KerName)
+  LtacAtomCall(GenAtomicTacticExpr[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel])
+  LtacVarCall(@kernel.KerName?, String, @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]])
+  LtacConstrInterp(@kernel.Env, @engine.EvarMap, @lib.DAst[@pretyping.GlobConstrR], @pretyping.LtacVarMap)
+}
+
+pub(all) struct LtacEntry {
+  tac_for_ml : Bool
+  tac_body : @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]
+  tac_redef : @list.List[@kernel.ModPath]
+  tac_deprecation : @lib.Deprecation?
+}
+
+pub(all) struct LtacExpr {
+  global : Bool
+  ast : @lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]
+}
+
+pub(all) enum MatchContextHyps[A] {
+  Hyp(@lib.CAst[@kernel.Name], MatchPattern[A])
+  Def(@lib.CAst[@kernel.Name], MatchPattern[A], MatchPattern[A])
+}
+
+pub(all) enum MatchPattern[A] {
+  Term(A)
+  Subterm(String?, A)
+}
+
+pub(all) enum MatchRule[A, T] {
+  Pat(@list.List[MatchContextHyps[A]], MatchPattern[A], T)
+  All(T)
+}
+
+pub(all) enum MayEval[A, B, C, O, U] {
+  ConstrTerm(A)
+  ConstrEval(@tactics.RedExprGen0[A, B, C, O, @tactics.GlobRedFlag[B], U], A)
+  ConstrContext(@lib.CAst[String], A)
+  ConstrTypeOf(A)
+}
+
+pub(all) enum MessageToken[Id] {
+  MsgString(String)
+  MsgInt(Int32)
+  MsgIdent(Id)
+}
+
+#derive(Eq, Hash, Show)
+pub(all) struct MlTacticEntry {
+  mltac_name : MlTacticName
+  mltac_index : Int32
+}
+
+#derive(Eq, Hash, Show)
+pub(all) struct MlTacticName {
+  mltac_plugin : String
+  mltac_tactic : String
+}
+
+pub struct MlTySig[R, A] {
+  // private fields
+}
+
+#derive(Eq, Show)
+pub(all) enum NaryStrategy {
+  Choice
+}
+
+pub(all) struct PpTactic {
+  pptac_level : Int32
+  pptac_prods : @list.List[GrammarTacticProdItemExpr[@parsing.UserSymbol[@pretyping.ArgTAny]]]
+}
+
+pub(all) struct RTacexpr(@lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]])
+
+pub(all) enum StrategyAst[C, P, R, I, T] {
+  StratId
+  StratFail
+  StratRefl
+  StratUnary(UnaryStrategy, StrategyAst[C, P, R, I, T])
+  StratBinary(BinaryStrategy, StrategyAst[C, P, R, I, T], StrategyAst[C, P, R, I, T])
+  StratNAry(NaryStrategy, @list.List[StrategyAst[C, P, R, I, T]])
+  StratConstr(C, Bool)
+  StratTerms(@list.List[C])
+  StratHints(Bool, String)
+  StratEval(R)
+  StratFold(C)
+  StratVar(I)
+  StratFix(I, StrategyAst[C, P, R, I, T])
+  StratMatches(P)
+  StratTactic(T)
+}
+
+pub(all) struct TacMatchResult[A] {
+  subst : (@sorted_map.SortedMap[String, String], @sorted_map.SortedMap[String, (@list.List[String], @kernel.Constr)])
+  context : @sorted_map.SortedMap[String, @pretyping.MatchingContext]
+  terms : @sorted_map.SortedMap[String, @kernel.Constr]
+  lhs : A
+}
+
+pub struct TacStore {
+  // private fields
+}
+pub fn TacStore::empty() -> Self
+pub fn[A] TacStore::field(String) -> @clib.DynTag[A]
+pub fn[A] TacStore::get(Self, @clib.DynTag[A]) -> A?
+pub fn TacStore::is_empty(Self) -> Bool
+pub fn TacStore::merge(Self, Self) -> Self
+pub fn[A] TacStore::remove(Self, @clib.DynTag[A]) -> Self
+pub fn[A] TacStore::set(Self, @clib.DynTag[A], A) -> Self
+
+pub struct TacValue {
+  // private fields
+}
+
+pub enum TacargInternal {
+}
+pub fn[A] TacargInternal::define_tacvalue() -> ((A) -> TacValue, (TacValue) -> A)
+
+pub(all) enum TacdefBody {
+  TacticDefinition(@lib.CAst[String], @lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]])
+  TacticRedefinition(@lib.CAst[@library.FullPath], @lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]])
+}
+
+pub enum Tacentries {
+}
+pub fn[A, B] Tacentries::arg_intern_fun((@interp.GlobSign) -> (A) -> (@interp.GlobSign, B) raise) -> ArgumentIntern[A, B]
+pub fn[A, B, C] Tacentries::arg_intern_wit(@pretyping.GenargType[A, B, C]) -> ArgumentIntern[A, B]
+pub fn[B, C] Tacentries::arg_interp_fun((InterpSign, B) -> @engine.BackState[Focus[C], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> ArgumentInterp[B, C]
+pub fn[C] Tacentries::arg_interp_ret() -> ArgumentInterp[C, C]
+pub fn[B, C] Tacentries::arg_interp_simple((InterpSign) -> (@kernel.Env) -> (@engine.EvarMap) -> (B) -> C raise) -> ArgumentInterp[B, C]
+pub fn[A, B, C] Tacentries::arg_interp_wit(@pretyping.GenargType[A, B, C]) -> ArgumentInterp[B, C]
+pub fn[B] Tacentries::arg_subst_fun((@kernel.Substitution) -> (B) -> B) -> ArgumentSubst[B]
+pub fn[A, B, C] Tacentries::arg_subst_wit(@pretyping.GenargType[A, B, C]) -> ArgumentSubst[B]
+pub fn[A, B, C] Tacentries::argument_extend(plugin~ : String, name~ : String, ignore_kw~ : Bool, TacticArgument[A, B, C]) -> (@pretyping.GenargType[A, B, C], @parsing.Entry[A])
+pub fn[R, A] Tacentries::ml_ty_arg(MlTySig[R, A]) -> MlTySig[(@pretyping.Val) -> R, A]
+pub fn[A] Tacentries::ml_ty_nil() -> MlTySig[A, A]
+pub fn[A, B, C] Tacentries::tactic_argument(arg_parsing~ : @vernac.ArgumentRule[A], arg_tag~ : @pretyping.ValTag[C]?, arg_intern~ : ArgumentIntern[A, B], arg_subst~ : ArgumentSubst[B], arg_interp~ : ArgumentInterp[B, C], arg_printer~ : ((@kernel.Env) -> (@engine.EvarMap) -> ((@kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, @lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]) -> @lib.Pp raise) -> (A) -> @lib.Pp raise, (@kernel.Env) -> (@engine.EvarMap) -> ((@kernel.Env, @engine.EvarMap, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]) -> @lib.Pp raise) -> (B) -> @lib.Pp raise, (@kernel.Env) -> (@engine.EvarMap) -> ((@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, TacValue) -> @lib.Pp raise) -> (C) -> @lib.Pp raise)) -> TacticArgument[A, B, C]
+pub fn Tacentries::tactic_extend(String, String, level~ : Int32, warn? : (@lib.Loc?) -> Unit, deprecation? : @lib.Deprecation, Array[TyML]) -> Unit
+pub fn[A, B, C, R] Tacentries::ty_arg(@parsing.TyUserSymbol[A, B, C], TySig[R]) -> TySig[(C) -> R]
+pub fn[R] Tacentries::ty_ident(String, TySig[R]) -> TySig[R]
+pub fn[R] Tacentries::ty_ml(TySig[R], R) -> TyML
+pub fn Tacentries::ty_nil() -> TySig[(InterpSign) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise]
+
+pub struct TacticArgument[A, B, C] {
+  // private fields
+}
+
+pub struct TacticGrammarObj {
+  // private fields
+}
+
+pub struct TyML {
+  // private fields
+}
+
+pub struct TySig[R] {
+  // private fields
+}
+
+#derive(Eq, Show)
+pub(all) enum UnaryStrategy {
+  USubterms
+  USubterm
+  UInnermost
+  UOutermost
+  UBottomup
+  UTopdown
+  UProgress
+  UTry
+  UAny
+  URepeat
+}
+
+pub enum Value {
+}
+pub fn Value::apply(TacValue, @list.List[@pretyping.Val]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+pub fn Value::apply_val(TacValue, @list.List[@pretyping.Val]) -> @engine.BackState[Focus[@pretyping.Val], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+pub fn[A] Value::cast(@pretyping.AbstractArgumentType[A, @pretyping.TLevel], @pretyping.Val) -> A raise
+pub fn Value::closure(InterpSign, @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]) -> TacValue
+pub fn Value::of_closure(InterpSign, @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]) -> @pretyping.Val
+pub fn Value::of_constr(@kernel.Constr) -> @pretyping.Val
+pub fn Value::of_constr_context(@pretyping.MatchingContext) -> @pretyping.Val
+pub fn Value::of_constr_under_binders((@list.List[String], @kernel.Constr)) -> @pretyping.Val
+pub fn Value::of_ident(String) -> @pretyping.Val
+pub fn Value::of_int(Int32) -> @pretyping.Val
+pub fn Value::of_tacvalue(TacValue) -> @pretyping.Val
+pub fn Value::of_uconstr(@pretyping.ClosedGlobConstr) -> @pretyping.Val
+pub fn Value::to_constr(@pretyping.Val) -> @kernel.Constr?
+pub fn Value::to_constr_context(@pretyping.Val) -> @pretyping.MatchingContext?
+pub fn Value::to_ident(@pretyping.Val) -> String?
+pub fn Value::to_int(@pretyping.Val) -> Int32?
+pub fn Value::to_list(@pretyping.Val) -> @list.List[@pretyping.Val]?
+pub fn Value::to_option(@pretyping.Val) -> @pretyping.Val??
+pub fn Value::to_pair(@pretyping.Val) -> (@pretyping.Val, @pretyping.Val)?
+pub fn Value::to_tacvalue(@pretyping.Val) -> TacValue?
+pub fn Value::to_uconstr(@pretyping.Val) -> @pretyping.ClosedGlobConstr?
+
+// Type aliases
+pub type AdvancedFlag = Bool
+
+pub using @kernel {type KerName as Alias}
+
+pub type Argument = @parsing.UserSymbol[@pretyping.ArgTAny]
+
+pub type ArgumentPrinter[A, B, C] = ((@kernel.Env) -> (@engine.EvarMap) -> ((@kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, @lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]) -> @lib.Pp raise) -> (A) -> @lib.Pp raise, (@kernel.Env) -> (@engine.EvarMap) -> ((@kernel.Env, @engine.EvarMap, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]) -> @lib.Pp raise) -> (B) -> @lib.Pp raise, (@kernel.Env) -> (@engine.EvarMap) -> ((@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, TacValue) -> @lib.Pp raise) -> (C) -> @lib.Pp raise)
+
+pub type AtomicTacticExpr = GenAtomicTacticExpr[@kernel.Constr, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.Empty], @pretyping.ConstrPatternR[@pretyping.Empty], @pretyping.EvaluableRef, (@lib.Loc?, @kernel.KerName), String, Int32, Unit, @pretyping.TLevel]
+
+pub type CheckFlag = Bool
+
+pub type ClearFlag = Bool?
+
+pub type ConstrPrinter = (@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise
+
+pub type DirectionFlag = Bool
+
+pub type EvarsFlag = Bool
+
+pub type ExtraGenargPrinter[A] = (@kernel.Env) -> (@engine.EvarMap) -> ((@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, TacValue) -> @lib.Pp raise) -> (A) -> @lib.Pp raise
+
+pub type ExtraGenargPrinterWithLevel[A] = (@kernel.Env) -> (@engine.EvarMap) -> ((@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, TacValue) -> @lib.Pp raise) -> (@interp.EntryRelativeLevel) -> (A) -> @lib.Pp raise
+
+pub type Ftactic[A] = @engine.BackState[Focus[A], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub type GCst = @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)]
+
+pub type GNam = @lib.CAst[String]
+
+pub type GOccvar = @pretyping.OrVar[Int32]
+
+pub type GPat = (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb])
+
+pub type GRef = @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)]
+
+pub type GTrm = (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)
+
+pub type GenTacticExpr[T, D, P, RP, C, R, N, O, X, L] = @lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]]
+
+pub type GenTacticFunAst[T, D, P, RP, C, R, N, O, X, L] = (@list.List[@kernel.Name], @lib.CAst[GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]])
+
+pub type GlobAtomicTacticExpr = GenAtomicTacticExpr[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]
+
+pub type GlobConstrPrinter = (@kernel.Env, @engine.EvarMap, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)) -> @lib.Pp raise
+
+pub type GlobExtraGenargPrinter[A] = (@kernel.Env) -> (@engine.EvarMap) -> ((@kernel.Env, @engine.EvarMap, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]) -> @lib.Pp raise) -> (A) -> @lib.Pp raise
+
+pub type GlobExtraGenargPrinterWithLevel[A] = (@kernel.Env) -> (@engine.EvarMap) -> ((@kernel.Env, @engine.EvarMap, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]) -> @lib.Pp raise) -> (@interp.EntryRelativeLevel) -> (A) -> @lib.Pp raise
+
+pub using @interp {type GlobSign}
+
+pub type GlobStrategy = StrategyAst[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), @tactics.RedExprGen0[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[Int32], @tactics.GlobRedFlag[@pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)]], @tactics.UserRedExpr[@pretyping.GLevel]], String, @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]]
+
+pub type GlobTacticArg = GenTacticArg[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]
+
+pub type GlobTacticExpr = @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]
+
+pub type GlobTacticExprR = GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]
+
+pub type GlobTacticPrinter = (@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]) -> @lib.Pp raise
+
+pub type GrammarTerminals = @list.List[GrammarTacticProdItemExpr[@parsing.UserSymbol[@pretyping.ArgTAny]]]
+
+pub type InductionClause[D, Id] = ((Bool?, @tactics.CoreDestructionArg[(D, @proofs.Bindings[D])]), (@lib.CAst[@engine.IntroPatternNamingExpr]?, @pretyping.OrVar[@lib.CAst[@proofs.OrAndIntroPatternExpr[D]]]?), @pretyping.ClauseExpr[Id]?)
+
+pub type InductionClauseList[C, D, Id] = (@list.List[((Bool?, @tactics.CoreDestructionArg[(D, @proofs.Bindings[D])]), (@lib.CAst[@engine.IntroPatternNamingExpr]?, @pretyping.OrVar[@lib.CAst[@proofs.OrAndIntroPatternExpr[D]]]?), @pretyping.ClauseExpr[Id]?)], (C, @proofs.Bindings[C])?)
+
+pub type InterpFun[G, T] = (InterpSign, G) -> @engine.BackState[Focus[T], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub type InterpStrategyAst = StrategyAst[(@lib.DAst[@pretyping.GlobConstrR], (@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise), @pretyping.ConstrPatternR[@pretyping.Empty], (@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @tactics.RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, @tactics.GlobRedFlag[@pretyping.EvaluableRef], @tactics.UserRedExpr[@pretyping.GLevel]]) raise, String, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]]
+
+pub type IntroPattern = @lib.CAst[@proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]
+
+pub type IntroPatternNaming = @lib.CAst[@engine.IntroPatternNamingExpr]
+
+pub type IntroPatterns = @list.List[@lib.CAst[@proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]]
+
+pub type LetinFlag = Bool
+
+pub using @kernel {type KerName as LtacConstant}
+
+pub type LtacStack = @list.List[(@lib.Loc?, LtacCallKind)]
+
+pub type LtacTrace = (@list.List[(@lib.Loc?, LtacCallKind)], @list.List[@sorted_map.SortedMap[String, @pretyping.Val]])
+
+pub type MlTactic = (@list.List[@pretyping.Val], InterpSign) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub type OpenConstrExpr = (Unit, @lib.CAst[@interp.ConstrExprR])
+
+pub type OpenGlobConstr = (Unit, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))
+
+pub type OrAndIntroPattern = @lib.CAst[@proofs.OrAndIntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]
+
+pub type RCst = @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]
+
+pub type RNam = @lib.CAst[String]
+
+pub type ROccvar = @pretyping.OrVar[Int32]
+
+pub type RPat = @lib.CAst[@interp.ConstrExprR]
+
+pub type RRef = @lib.CAst[@library.FullPath]
+
+pub type RTrm = @lib.CAst[@interp.ConstrExprR]
+
+pub type RawArgument = (String, String?)
+
+pub type RawAtomicTacticExpr = GenAtomicTacticExpr[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]
+
+pub type RawConstrPrinter = (@kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise
+
+pub type RawExtraGenargPrinter[A] = (@kernel.Env) -> (@engine.EvarMap) -> ((@kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, @lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]) -> @lib.Pp raise) -> (A) -> @lib.Pp raise
+
+pub type RawExtraGenargPrinterWithLevel[A] = (@kernel.Env) -> (@engine.EvarMap) -> ((@kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, @lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]) -> @lib.Pp raise) -> (@interp.EntryRelativeLevel) -> (A) -> @lib.Pp raise
+
+pub type RawStrategy = StrategyAst[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @tactics.RedExprGen0[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@interp.ConstrExprR], @pretyping.OrVar[Int32], @tactics.GlobRedFlag[@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]], @tactics.UserRedExpr[@pretyping.RLevel]], @lib.CAst[String], @lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]]
+
+pub type RawTacticArg = GenTacticArg[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]
+
+pub type RawTacticExpr = @lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]
+
+pub type RawTacticExprR = GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]
+
+pub type RawTacticPrinter = (@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, @lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]) -> @lib.Pp raise
+
+pub type RecFlag = Bool
+
+pub type RedExprPrinters[A, B, C, O, U] = ((@kernel.Env, @engine.EvarMap, A) -> @lib.Pp raise, (@kernel.Env, @engine.EvarMap, A) -> @lib.Pp raise, (B) -> @lib.Pp raise, (@kernel.Env, @engine.EvarMap, C) -> @lib.Pp raise, (O) -> @lib.Pp raise, (@kernel.Env, @engine.EvarMap, U) -> @lib.Pp raise)
+
+pub using @pretyping {type EvaluableRef as TCst}
+
+pub type TNam = String
+
+pub type TOccvar = Int32
+
+pub type TPat = @pretyping.ConstrPatternR[@pretyping.Empty]
+
+pub type TRef = (@lib.Loc?, @kernel.KerName)
+
+pub using @kernel {type Constr as TTrm}
+
+pub type TacMatchRules = @list.List[MatchRule[(@sorted_set.SortedSet[String], @pretyping.ConstrPatternR[@pretyping.Empty]), @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]]]
+
+pub type TacValuePrinter = (@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, TacValue) -> @lib.Pp raise
+
+pub type WithBindingsArg[A] = (Bool?, (A, @proofs.Bindings[A]))
+
+// Traits
