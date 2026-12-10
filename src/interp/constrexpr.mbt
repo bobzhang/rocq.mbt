@@ -161,8 +161,9 @@ pub type NameDecl = (@lib.CAst[@kernel.Name], UniverseDeclExpr?)
 // Notations
 
 ///|
-/// [notation_with_optional_scope]
-#derive(Eq, Compare, Hash, Debug)
+/// [notation_with_optional_scope]. Its [Compare] is
+/// [notation_with_optional_scope_compare] (interp/notationextern.ml:28).
+#derive(Eq, Hash, Debug)
 pub(all) enum NotationWithOptionalScope {
   LastLonelyNotation
   NotationInScope(String)
@@ -225,8 +226,10 @@ pub(all) struct NotationEntryRelativeLevel {
 pub type NotationKey = String
 
 ///|
-/// [notation]: a notation associated to a given parsing rule.
-#derive(Eq, Compare, Hash, Debug)
+/// [notation]: a notation associated to a given parsing rule. Its [Compare]
+/// is [notation_compare] (interp/notationextern.ml:65), the order of
+/// [NotationSet]/[NotationMap].
+#derive(Eq, Hash, Debug)
 pub(all) struct Notation {
   ntn_entry : NotationEntryGen[@library.CustomName]
   ntn_key : String

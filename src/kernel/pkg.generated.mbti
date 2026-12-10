@@ -566,6 +566,10 @@ pub fn id_hash(String) -> Int32
 
 pub fn id_hcons(String) -> (Int32, String)
 
+pub fn[V] id_map_bindings(@sorted_map.SortedMap[String, V]) -> Array[(String, V)]
+
+pub fn id_set_elements(@sorted_set.SortedSet[String]) -> Array[String]
+
 pub fn include_applied_structure(ModPath, Array[(String, StructureFieldBody)], DeltaResolver, ModPath) -> (Array[(String, StructureFieldBody)], DeltaResolver)
 
 pub fn inductive_cumulativity_arguments(MutualInductiveBody, Int32) -> Int32

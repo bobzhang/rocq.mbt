@@ -1022,7 +1022,9 @@ fn check_decl_vars(
   decl : @kernel.NamedDecl,
 ) -> Unit raise {
   let vars = decl_vars(cache, env, sigma, decl)
-  for id, _ in ids {
+  // [Id.Map.iter]: in [Id.compare] order
+  for b in @kernel.id_map_bindings(ids) {
+    let id = b.0
     if vars.contains(id) {
       raise Depends(id)
     }
@@ -1057,7 +1059,8 @@ fn check_and_clear_in_constr_main(
           Construct(c, _) => ConstructRef(c)
           _ => abort("check_and_clear_in_constr")
         }
-        for id2 in vars_of_global(env, evdref.val, r) {
+        // [Id.Set.iter]: in [Id.compare] order
+        for id2 in @kernel.id_set_elements(vars_of_global(env, evdref.val, r)) {
           if ids.contains(id2) {
             raise ClearDependencyError(id2, err, Some(r))
           }
@@ -1089,7 +1092,8 @@ fn check_and_clear_in_constr_main(
             None => @sorted_set.SortedSet::singleton(h.id())
             Some(a) => collect_vars(evdref.val, a)
           }
-          for id in a {
+          // [Id.Set.iter]: in [Id.compare] order
+          for id in @kernel.id_set_elements(a) {
             if ids.contains(id) {
               raise Depends(id)
             }

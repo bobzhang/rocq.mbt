@@ -912,7 +912,9 @@ pub fn pr_scopes(
 ) -> @lib.Pp raise {
   let mut pp = @lib.mt()
   let mut first = true
-  for scope, sc in ntn_scope_map.val {
+  // [String.Map.bindings]: in [String.compare] order
+  for b in @kernel.id_map_bindings(ntn_scope_map.val) {
+    let (scope, sc) = b
     if !first {
       pp = pp + @lib.fnl() + @lib.fnl()
     }
@@ -1394,7 +1396,10 @@ fn ntn_browse_notation(
     ntn,
     ntn1.ntn_key,
   )
-  let l = map.fold(init=@list.List([]), (l, scope_name, sc) => sc.notations.fold(
+  // [String.Map.fold]: in [String.compare] order
+  let l = @kernel.id_map_bindings(map).fold(init=@list.List([]), (l, b) => {
+    let (scope_name, sc) = b
+    sc.notations.fold(
     init=l,
     (l, ntn, data) => if find(ntn) {
       ntn_extract_notation_data(data)
@@ -1403,7 +1408,8 @@ fn ntn_browse_notation(
     } else {
       l
     },
-  ))
+  )
+  })
   // [List.sort] is a stable merge sort
   let a = l.to_array()
   for i in 1..<a.length() {

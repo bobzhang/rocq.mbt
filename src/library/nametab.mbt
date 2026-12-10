@@ -493,7 +493,9 @@ fn[E] search_upto_raw(
     }
   } else if i < path.length() {
     let modid = path[i]
-    for modid2, subtree in tree.map {
+    // [Id.Map.fold]: in [Id.compare] order
+    for b in @kernel.id_map_bindings(tree.map) {
+      let (modid2, subtree) = b
       let dist = @clib.CString::edit_distance(modid, modid2, limit=limit + 1)
       if dist <= limit - cur_dist {
         search_upto_raw(
@@ -549,7 +551,9 @@ pub fn[E] NameTree::locate_upto(
   let dir = repr_ids(dir)
   // [acc] in insertion order; the OCaml list is in reverse order.
   let acc : Array[UptoHit[E]] = []
-  for id2, tree in self.tab {
+  // [Id.Map.fold]: in [Id.compare] order
+  for b in @kernel.id_map_bindings(self.tab) {
+    let (id2, tree) = b
     let dist = @clib.CString::edit_distance(id, id2, limit=limit + 1)
     if dist <= limit {
       for cand in mangle_deprecated_path(dir) {
@@ -651,8 +655,9 @@ fn[E : Eq] push_node(node : Array[PathStatus[E]], l : Array[E]) -> Unit {
 ///|
 fn[E : Eq] flatten_tree(tree : Nametree[E], l : Array[E]) -> Unit {
   push_node(tree.path, l)
-  for _, t in tree.map {
-    flatten_tree(t, l)
+  // [Id.Map.fold]: in [Id.compare] order
+  for b in @kernel.id_map_bindings(tree.map) {
+    flatten_tree(b.1, l)
   }
 }
 

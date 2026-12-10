@@ -874,3 +874,30 @@ pub fn DirPath::ocaml_hash(self : DirPath) -> Int64 {
   }
   @clib.ocaml_int(accu)
 }
+
+// ------------------------------------------------------------------------
+// Identifier sets and maps. [Id.t] is [String], so [Id.Set]/[Id.Map] are
+// [SortedSet[String]]/[SortedMap[String, _]], which iterate in MoonBit's
+// length-first [String] order, not OCaml's [Id.compare] ([String.compare],
+// byte-lexicographic). Where the iteration order is observable, use the
+// helpers below.
+// ------------------------------------------------------------------------
+
+///|
+/// Id.Set.elements: the identifiers in [Id.compare] order.
+pub fn id_set_elements(s : @sorted_set.SortedSet[String]) -> Array[String] {
+  let a = s.to_array()
+  a.sort_by(@clib.CString::compare)
+  a
+}
+
+///|
+/// Id.Map.bindings: the bindings in [Id.compare] order of the keys (the
+/// order of [Id.Map.fold]/[iter]).
+pub fn[V] id_map_bindings(
+  m : @sorted_map.SortedMap[String, V],
+) -> Array[(String, V)] {
+  let a = m.to_array()
+  a.sort_by((x, y) => @clib.CString::compare(x.0, y.0))
+  a
+}

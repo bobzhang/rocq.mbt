@@ -1046,7 +1046,7 @@ pub let printing_coercion : @library.Table[@kernel.GlobRef] = @library.make_ref_
   member_message: (x, b) => @lib.str("Explicit printing of coercion ") +
     coercionops_printer(x) +
     @lib.str(if b { " is set" } else { " is unset" }),
-})
+}, elements=s => s.to_array().rev()) // [GlobRef.Set.elements] (an HMap)
 
 ///|
 /// [hide_coercion coe]: the number of params to skip if the coercion must

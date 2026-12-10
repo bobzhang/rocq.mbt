@@ -82,7 +82,8 @@ pub fn UserWarnMsg::make(note~ : String, cats? : String) -> UserWarnMsg {
     }
     l.push(b.to_string())
   }
-  l.sort()
+  // [List.sort String.compare] (lib/userWarn.ml:33)
+  l.sort_by(@clib.CString::compare)
   { note, cats: l.join(","), }
 }
 

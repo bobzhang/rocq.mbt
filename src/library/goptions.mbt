@@ -248,7 +248,13 @@ pub struct Table[T] {
 
 ///|
 /// Goptions.MakeTable: declares a table (aborts if the name is taken).
-pub fn[T : Compare] make_table(a : TableArg[T]) -> Table[T] {
+/// [elements] is [A.Set.elements] (the elements in the order of the OCaml
+/// set; by default the [SortedSet] order, which is the OCaml order of
+/// ordered sets of kernel objects but not of [String] sets or [HMap]s).
+pub fn[T : Compare] make_table(
+  a : TableArg[T],
+  elements? : (@sorted_set.SortedSet[T]) -> Array[T],
+) -> Table[T] {
   let nick = nickname(a.key)
   for entry in tables.val {
     if entry.0 == nick {
@@ -289,7 +295,10 @@ pub fn[T : Compare] make_table(a : TableArg[T]) -> Table[T] {
     let pp = if table.is_empty() {
       @lib.str(a.title) + @lib.str(" is empty.")
     } else {
-      let elts : Array[T] = table.to_array()
+      let elts : Array[T] = match elements {
+        Some(f) => f(table)
+        None => table.to_array()
+      }
       @lib.str(a.title) +
       @lib.str(":") +
       @lib.spc() +
@@ -361,7 +370,7 @@ pub fn make_string_table(
     key,
     title,
     member_message,
-  })
+  }, elements=@kernel.id_set_elements) // [CString.Set.elements]
 }
 
 ///|
@@ -378,9 +387,13 @@ pub(all) struct RefConvertArg[T] {
 }
 
 ///|
-/// Goptions.MakeRefTable
-pub fn[T : Compare] make_ref_table(a : RefConvertArg[T]) -> Table[T] {
-  make_table({
+/// Goptions.MakeRefTable ([elements] is [A.Set.elements], see
+/// [make_table]).
+pub fn[T : Compare] make_ref_table(
+  a : RefConvertArg[T],
+  elements? : (@sorted_set.SortedSet[T]) -> Array[T],
+) -> Table[T] {
+  make_table(elements?, {
     encode: (env, v) => {
       match v {
         QualidRefValue(qid) => (a.encode)(env, qid)
@@ -425,10 +438,11 @@ impl Eq for OptKey with fn equal(a, b) {
 }
 
 ///|
+/// [OptionOrd.compare] (library/goptions.ml:258): [List.compare String.compare].
 impl Compare for OptKey with fn compare(a, b) {
   let n = if a.0.length() < b.0.length() { a.0.length() } else { b.0.length() }
   for i in 0..<n {
-    let c = Compare::compare(a.0[i], b.0[i])
+    let c = @clib.CString::compare(a.0[i], b.0[i])
     if c != 0 {
       return c
     }

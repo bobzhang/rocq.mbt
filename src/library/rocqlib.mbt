@@ -41,7 +41,8 @@ let rocqlib_table : Ref[@sorted_map.SortedMap[String, @kernel.GlobRef]] = Summar
 ///|
 /// Rocqlib.get_lib_refs: all currently bound names, in name order.
 pub fn get_lib_refs() -> Array[(String, @kernel.GlobRef)] {
-  rocqlib_table.val.to_array()
+  // [CString.Map.bindings]: in [String.compare] order
+  @kernel.id_map_bindings(rocqlib_table.val)
 }
 
 ///|

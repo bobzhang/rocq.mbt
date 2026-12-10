@@ -1871,7 +1871,7 @@ fn dt_detype_eqns(
         let (ids, pat, ((avoid, env), c)) = x
         @lib.CAst::make(
           (
-            @list.List(ids.to_array()),
+            @list.List(@kernel.id_set_elements(ids)),
             @list.List([pat]),
             dt_detype(d, flags, avoid, env, sigma, c),
           ),
@@ -1958,7 +1958,7 @@ fn dt_detype_eqn(
   }
   @lib.CAst::make(
     (
-      @list.List(ids.to_array()),
+      @list.List(@kernel.id_set_elements(ids)),
       @list.List([@lib.DAst::make(PatCstr(constr, patlist.rev(), Anonymous))]),
       dt_detype(d, flags, avoid, env, sigma, b),
     ),

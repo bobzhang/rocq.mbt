@@ -783,7 +783,8 @@ fn check_objlabels(
   ls : @sorted_set.SortedSet[String],
   senv : SafeEnvironment,
 ) -> Unit raise {
-  for l in ls {
+  // [Id.Set.iter] (kernel/safe_typing.ml:617): in [Id.compare] order
+  for l in id_set_elements(ls) {
     check_objlabel(l, senv)
   }
 }
