@@ -26,7 +26,9 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `printing/`  | `src/printing`     | ported |
 | `vernac/`    | `src/vernac`       | ported |
 | `tactics/`    | `src/tactics`      | ported |
-| `stm/`, `sysinit/`, `toplevel/`, `plugins/` | — | not started |
+| `plugins/ltac/` | `src/plugins/ltac`, `src/plugins/tauto` | ported (see Plugins) |
+| `plugins/syntax/` | `src/plugins/syntax` | ported (see Plugins) |
+| `stm/`, `sysinit/`, `toplevel/`, other `plugins/` | — | not started |
 | `proofs/`    | `src/proofs`       | ported |
 | `coqpp/`      | `src/coqpp`        | ported (emits MoonBit; see `src/coqpp/README.md`) |
 | `ide/` (CoqIDE) | — | out of scope |
@@ -726,3 +728,54 @@ grammar file of a package extends an entry created by another
 `coqpp --init NAME` emits the extension blocks as functions `NAME_0`,
 `NAME_1`, ... run in file order by `fn NAME()`, and the package calls these
 functions in link order from a single `fn init` (src/parsing/procq_part2.mbt).
+
+### Plugins
+
+`plugins/ltac` is `src/plugins/ltac` (dune library `ltac_plugin`, findlib
+name `rocq-runtime.plugins.ltac`), except `tauto.ml` (its own dune library
+`tauto_plugin`), which is `src/plugins/tauto`; `plugins/syntax` (Number
+Notation / String Notation, `rocq-runtime.plugins.number_string_notation`)
+is `src/plugins/syntax`. Every module and grammar file is ported (the
+`.mlg` files are next to their generated `.mbt`, checked by the
+`uptodate_*_test.mbt` files).
+
+- **Loading.** Each plugin declares itself to Mltop
+  (`Mltop::declare_static_plugin`, standing for Findlib; tauto depends on
+  ltac); its grammar rules, TACTIC EXTENDs and VERNAC EXTENDs are activated
+  by `Declare ML Module "rocq-runtime.plugins.ltac"` (resp. `...tauto`,
+  `...number_string_notation`) as upstream. A program must import the
+  package for its initialisation to run (no package links the plugins yet).
+- **Initialisation order.** The grammar files are generated with
+  `coqpp --init NAME_init`; `src/plugins/ltac/ltac_plugin.mbt` runs them in
+  dune's link order of the library (documented there). The plugin grammar
+  of the ARGUMENT EXTENDs (top-level `let`s, evaluated before the `fn init`s)
+  and their Ltac quotations are deferred until g_ltac's grammar is registered
+  (`ltac_plugin_defer_static`). Other `let () =` blocks are `fn init`s of
+  their file (coretactics' and g_class's trailing registrations therefore
+  run before, not after, the file's TACTIC EXTENDs; their names are
+  disjoint).
+- **Ltac AST.** `Tacexpr`'s generic expressions take the ten type parameters
+  of upstream's `'a gen_tactic_expr` record of types in a fixed order; the
+  recursive `tacexpr` positions are the boxes `RTacexpr` / `GTacexpr`.
+- **Exninfo.** The Ltac call trace that upstream attaches to exceptions
+  (`ltac_trace_info`) is kept in a slot keyed by the identity of the error up
+  to its location (`ltac_trace_info.mbt`); the toplevel printer
+  (`Tactic_debug`'s additional error info) reads it and clears it once printed.
+  `Proofview.apply` raises `TacticFailure e` located at `e`'s location (as
+  OCaml's `Exninfo.iraise`), so its handlers look through `LocatedError`.
+- **GADTs.** `Tacentries.ty_sig`, `ml_ty_sig`, `argument_intern/subst/interp`
+  are structs of closures built by smart constructors with the types of
+  the OCaml constructors (the coqpp API: `Tacentries::ty_arg`, ...); the
+  Ltac value tags (`Taccoerce`, `Tacinterp`'s generic-argument registry) are
+  checked through `Val` tags and `GenericArgument::view`.
+- **Printing.** Printers raise; the extra genarg printers are curried as
+  coqpp emits them. Odd spacings of upstream's printers (`rewrite H  at 1`,
+  `auto  3`, `[>a | b ]`) are kept.
+- **Shared names.** The Stdarg witnesses and Prim/Constr entries that the
+  grammar files use unqualified are package aliases in `stdarg_aliases.mbt`;
+  `Pltac.in_clause` is `pltac_in_clause` (extraargs' `ARGUMENT EXTEND
+  in_clause` defines `in_clause`, the same entry); `Tacenv.register_ltac` is
+  `tacenv_register_ltac`; `Taccoerce.pr_value` is `taccoerce_pr_value`.
+- **Not available.** No signals (the debugger's SIGUSR1 break), no GC control
+  (`Optimize Heap`, `optimize_heap` do nothing), no memprof (`alloc_limit`
+  warns as without memprof-limits).
