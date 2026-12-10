@@ -947,7 +947,7 @@ fn[A] isch_list_split_rev_at(
 ///|
 fn[A] isch_fold_left_prime(f : (A, A) -> A, l : @list.List[A]) -> A raise {
   match l {
-    Empty => raise @pretyping.InvalidArgument("fold_left'")
+    Empty => raise @clib.InvalidArgument("fold_left'")
     More(hd, tail=tl) => tl.fold(init=hd, f)
   }
 }

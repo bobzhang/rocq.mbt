@@ -781,7 +781,7 @@ pub fn cases_pattern_expr_loc(cp : CasesPatternExpr) -> @lib.Loc? {
 
 ///|
 /// [local_binder_loc]
-fn cops_local_binder_loc(b : LocalBinderExpr) -> @lib.Loc? {
+fn cops_local_binder_loc(b : LocalBinderExpr) -> @lib.Loc? raise {
   match b {
     CLocalAssum(More({ loc, .. }, tail=_), _, _, t) | CLocalDef({ loc, .. }, _, t, None) =>
       @lib.Loc::merge_opt(loc, constr_loc(t))
@@ -798,7 +798,7 @@ fn cops_local_binder_loc(b : LocalBinderExpr) -> @lib.Loc? {
 
 ///|
 /// [local_binders_loc]
-pub fn local_binders_loc(bll : @list.List[LocalBinderExpr]) -> @lib.Loc? {
+pub fn local_binders_loc(bll : @list.List[LocalBinderExpr]) -> @lib.Loc? raise {
   match bll {
     Empty => None
     More(h, tail=_) =>
@@ -1020,9 +1020,14 @@ pub fn ntn_loc(
   loc? : @lib.Loc,
   subst : NotationSubstitution,
   ntn : Notation,
-) -> @list.List[(Int, Int)] {
+) -> @list.List[(Int, Int)] raise {
+  // [local_binders_loc] raises: the first callback is typed as raising
+  let k1 : (@list.List[@lib.Loc?], ConstrExpr) -> @list.List[@lib.Loc?] raise = (
+    acc,
+    c,
+  ) => acc.prepend(constr_loc(c))
   let locs = subst.fold(init=@list.List([]), (acc, x) => notation_arg_type_fold(
-    (acc : @list.List[@lib.Loc?], c) => acc.prepend(constr_loc(c)),
+    k1,
     (acc, x) => acc.prepend(cases_pattern_expr_loc(x)),
     (acc, bl) => acc.prepend(local_binders_loc(bl)),
     acc,

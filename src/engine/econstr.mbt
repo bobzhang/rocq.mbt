@@ -36,8 +36,9 @@ pub type ENamedContext = @list.List[@kernel.NamedDecl]
 
 ///|
 /// Raised by the [dest_*] functions when the term has not the expected
-/// shape (Constr.DestKO).
-pub(all) suberror DestKO
+/// shape (Constr.DestKO, defined in the kernel and re-exported here as
+/// [@engine.DestKO]).
+pub using @kernel {type DestKO}
 
 // ERelevance ----------------------------------------------------------------
 

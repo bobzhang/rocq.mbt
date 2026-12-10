@@ -152,43 +152,43 @@ pub fn dependent_no_evar(EvarMap, @kernel.Constr, @kernel.Constr) -> Bool
 
 pub fn depends_on(EvarMap, Int32, Int32) -> Bool
 
-pub fn dest_app(EvarMap, @kernel.Constr) -> (@kernel.Constr, Array[@kernel.Constr]) raise DestKO
+pub fn dest_app(EvarMap, @kernel.Constr) -> (@kernel.Constr, Array[@kernel.Constr]) raise @kernel.DestKO
 
 pub fn dest_arity_e(EvarMap, @kernel.Constr) -> (@kernel.RelContext, @kernel.Sort)
 
-pub fn dest_case(EvarMap, @kernel.Constr) -> @kernel.Constr raise DestKO
+pub fn dest_case(EvarMap, @kernel.Constr) -> @kernel.Constr raise @kernel.DestKO
 
-pub fn dest_cast(EvarMap, @kernel.Constr) -> (@kernel.Constr, @kernel.CastKind, @kernel.Constr) raise DestKO
+pub fn dest_cast(EvarMap, @kernel.Constr) -> (@kernel.Constr, @kernel.CastKind, @kernel.Constr) raise @kernel.DestKO
 
-pub fn dest_cofix(EvarMap, @kernel.Constr) -> @kernel.CoFixpoint raise DestKO
+pub fn dest_cofix(EvarMap, @kernel.Constr) -> @kernel.CoFixpoint raise @kernel.DestKO
 
-pub fn dest_const(EvarMap, @kernel.Constr) -> (@kernel.KerName, @kernel.Instance) raise DestKO
+pub fn dest_const(EvarMap, @kernel.Constr) -> (@kernel.KerName, @kernel.Instance) raise @kernel.DestKO
 
-pub fn dest_construct(EvarMap, @kernel.Constr) -> (@kernel.Constructor, @kernel.Instance) raise DestKO
+pub fn dest_construct(EvarMap, @kernel.Constr) -> (@kernel.Constructor, @kernel.Instance) raise @kernel.DestKO
 
-pub fn dest_evar(EvarMap, @kernel.Constr) -> (Int32, @clib.SList[@kernel.Constr]) raise DestKO
+pub fn dest_evar(EvarMap, @kernel.Constr) -> (Int32, @clib.SList[@kernel.Constr]) raise @kernel.DestKO
 
-pub fn dest_fix(EvarMap, @kernel.Constr) -> @kernel.Fixpoint raise DestKO
+pub fn dest_fix(EvarMap, @kernel.Constr) -> @kernel.Fixpoint raise @kernel.DestKO
 
-pub fn dest_ind(EvarMap, @kernel.Constr) -> (@kernel.Inductive, @kernel.Instance) raise DestKO
+pub fn dest_ind(EvarMap, @kernel.Constr) -> (@kernel.Inductive, @kernel.Instance) raise @kernel.DestKO
 
-pub fn dest_lambda(EvarMap, @kernel.Constr) -> (@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr) raise DestKO
+pub fn dest_lambda(EvarMap, @kernel.Constr) -> (@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr) raise @kernel.DestKO
 
-pub fn dest_letin(EvarMap, @kernel.Constr) -> (@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr, @kernel.Constr) raise DestKO
+pub fn dest_letin(EvarMap, @kernel.Constr) -> (@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr, @kernel.Constr) raise @kernel.DestKO
 
-pub fn dest_meta(EvarMap, @kernel.Constr) -> Int32 raise DestKO
+pub fn dest_meta(EvarMap, @kernel.Constr) -> Int32 raise @kernel.DestKO
 
-pub fn dest_prod(EvarMap, @kernel.Constr) -> (@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr) raise DestKO
+pub fn dest_prod(EvarMap, @kernel.Constr) -> (@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr) raise @kernel.DestKO
 
-pub fn dest_proj(EvarMap, @kernel.Constr) -> (@kernel.Projection, @kernel.Relevance, @kernel.Constr) raise DestKO
+pub fn dest_proj(EvarMap, @kernel.Constr) -> (@kernel.Projection, @kernel.Relevance, @kernel.Constr) raise @kernel.DestKO
 
-pub fn dest_ref(EvarMap, @kernel.Constr) -> (@kernel.GlobRef, @kernel.Instance) raise DestKO
+pub fn dest_ref(EvarMap, @kernel.Constr) -> (@kernel.GlobRef, @kernel.Instance) raise @kernel.DestKO
 
-pub fn dest_rel(EvarMap, @kernel.Constr) -> Int32 raise DestKO
+pub fn dest_rel(EvarMap, @kernel.Constr) -> Int32 raise @kernel.DestKO
 
-pub fn dest_sort(EvarMap, @kernel.Constr) -> @kernel.Sort raise DestKO
+pub fn dest_sort(EvarMap, @kernel.Constr) -> @kernel.Sort raise @kernel.DestKO
 
-pub fn dest_var(EvarMap, @kernel.Constr) -> String raise DestKO
+pub fn dest_var(EvarMap, @kernel.Constr) -> String raise @kernel.DestKO
 
 pub fn do_print_results_at_close() -> Unit
 
@@ -392,7 +392,7 @@ pub fn get_subscript(String) -> (String, Subscript)
 
 pub fn give_up() -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
 
-pub fn global_app_of_constr(@kernel.Env, EvarMap, @kernel.Constr) -> ((@kernel.GlobRef, @kernel.Instance), @kernel.Constr?) raise @library.NotFound
+pub fn global_app_of_constr(@kernel.Env, EvarMap, @kernel.Constr) -> ((@kernel.GlobRef, @kernel.Instance), @kernel.Constr?) raise @clib.NotFound
 
 pub fn global_vars_set(@kernel.Env, EvarMap, @kernel.Constr) -> @sorted_set.SortedSet[String]
 
@@ -588,15 +588,15 @@ pub fn[R, W, S, U] logical_update((U) -> U raise) -> BackState[Unit, LogicalStat
 
 pub fn lookup_constant(@kernel.Env, EvarMap, @kernel.KerName) -> @kernel.ConstantBody raise
 
-pub fn lookup_name_of_rel(Int32, @list.List[@kernel.Name]) -> @kernel.Name raise @library.NotFound
+pub fn lookup_name_of_rel(Int32, @list.List[@kernel.Name]) -> @kernel.Name raise @clib.NotFound
 
 pub fn lookup_named(String, @kernel.Env) -> @kernel.NamedDecl?
 
 pub fn lookup_rel(Int32, @kernel.Env) -> @kernel.RelDecl?
 
-pub fn lookup_rel_id(String, @kernel.RelContext) -> (Int32, @kernel.Constr?, @kernel.Constr) raise @library.NotFound
+pub fn lookup_rel_id(String, @kernel.RelContext) -> (Int32, @kernel.Constr?, @kernel.Constr) raise @clib.NotFound
 
-pub fn lookup_rel_of_name(String, @list.List[@kernel.Name]) -> Int32 raise @library.NotFound
+pub fn lookup_rel_of_name(String, @list.List[@kernel.Name]) -> Int32 raise @clib.NotFound
 
 pub fn lowercase_first_char(String) -> String
 
@@ -872,11 +872,11 @@ pub fn pr_error_unbound_universes(@sorted_set.SortedSet[@kernel.QVar], @sorted_s
 
 pub fn pr_evar_constraints(EvarMap, @list.List[(@kernel.ConvPb, @kernel.Env, @kernel.Constr, @kernel.Constr)]) -> @lib.Pp
 
-pub fn pr_evar_info(@kernel.Env, EvarMap, EvarInfo) -> @lib.Pp raise @library.NotFound
+pub fn pr_evar_info(@kernel.Env, EvarMap, EvarInfo) -> @lib.Pp raise @clib.NotFound
 
-pub fn pr_evar_map(with_univs? : Bool, Int32?, @kernel.Env, EvarMap) -> @lib.Pp raise @library.NotFound
+pub fn pr_evar_map(with_univs? : Bool, Int32?, @kernel.Env, EvarMap) -> @lib.Pp raise @clib.NotFound
 
-pub fn pr_evar_map_filter(with_univs? : Bool, (Int32, EvarInfo) -> Bool, @kernel.Env, EvarMap) -> @lib.Pp raise @library.NotFound
+pub fn pr_evar_map_filter(with_univs? : Bool, (Int32, EvarInfo) -> Bool, @kernel.Env, EvarMap) -> @lib.Pp raise @clib.NotFound
 
 pub fn pr_evar_universe_context(UState) -> @lib.Pp
 
@@ -890,7 +890,7 @@ pub fn pr_evd_qvar(EvarMap, @kernel.QVar) -> @lib.Pp
 
 pub fn pr_existential_key(@kernel.Env, EvarMap, Int32) -> @lib.Pp
 
-pub fn pr_global_env(@kernel.Env, @kernel.GlobRef) -> @lib.Pp raise @library.NotFound
+pub fn pr_global_env(@kernel.Env, @kernel.GlobRef) -> @lib.Pp raise @clib.NotFound
 
 pub fn pr_level_with_global_universes(binders? : UniverseBinders, @kernel.Level) -> @lib.Pp
 
@@ -1198,8 +1198,6 @@ pub(all) suberror CannotSelectShelvedAndFocused
 pub(all) suberror ClearDependencyError {
   ClearDependencyError(String, ClearDependencyErrorKind, @kernel.GlobRef?)
 }
-
-pub(all) suberror DestKO
 
 pub(all) suberror Exception {
   Exception(Error)
@@ -2291,6 +2289,8 @@ pub fn Vars::substnl_rel_context(Array[@kernel.Constr], Int32, @kernel.RelContex
 
 // Type aliases
 pub type Case[A] = Result[(A, (Error) -> BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error] raise), Error]
+
+pub using @kernel {type DestKO}
 
 pub using @kernel {type Constr as EConstr}
 

@@ -238,7 +238,7 @@ fn bump_loc_line(loc : @lib.Loc, bol_pos : Int32) -> @lib.Loc {
 ///|
 /// Same as [bump_loc_line], but for the last line in location. Warning:
 /// changes the end position; [set_loc_pos] may be needed to fix it.
-fn bump_loc_line_last(loc : @lib.Loc, bol_pos : Int32) -> @lib.Loc {
+fn bump_loc_line_last(loc : @lib.Loc, bol_pos : Int32) -> @lib.Loc raise {
   let loc1 : @lib.Loc = {
     ..loc,
     line_nb: loc.line_nb_last + 1,

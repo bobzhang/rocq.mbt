@@ -66,6 +66,12 @@ fn raw_anomaly(e : Error) -> Pp {
       str("Uncaught exception ") +
       str("Failure(\"" + @clib.CString::escaped(msg) + "\")") +
       str(".")
+    @clib.NotFound => str("Uncaught exception Not_found.")
+    @clib.InvalidArgument(msg) =>
+      str("Uncaught exception ") +
+      str("Invalid_argument(\"" + @clib.CString::escaped(msg) + "\")") +
+      str(".")
+    @clib.Exit => str("Uncaught exception Stdlib.Exit.")
     e => str("Uncaught exception ") + str(e.to_string()) + str(".")
   }
 }

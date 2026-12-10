@@ -1199,7 +1199,7 @@ pub fn is_homogeneous_relation(
     )
   }
   let (ctx, ar) = @pretyping.whd_decompose_prod_n(env, sigma, 2, relty) catch {
-    @pretyping.InvalidArgument(_) => return error()
+    @clib.InvalidArgument(_) => return error()
   }
   match (ctx, @engine.kind(sigma, ar)) {
     (More((_, t), tail=More((_, u), tail=Empty)), Sort(s)) if @engine.ESorts::kind(

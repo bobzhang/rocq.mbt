@@ -1665,7 +1665,7 @@ fn[A] msyn_last(l : @list.List[A]) -> A {
 fn msyn_find_prod_list_loc(
   sfmt : @list.List[MsynLocUnp],
   fmt : @list.List[MsynLocUnp],
-) -> @lib.Loc? {
+) -> @lib.Loc? raise {
   // [fmt] is some [UnpTerminal x :: sfmt @ UnpTerminal ".." :: sfmt @
   // UnpTerminal y :: rest]
   if sfmt.is_empty() {

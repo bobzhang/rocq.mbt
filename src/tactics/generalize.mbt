@@ -567,7 +567,7 @@ fn gen_decompose_indapp(
   sigma : @engine.EvarMap,
   f : @kernel.Constr,
   args : Array[@kernel.Constr],
-) -> (@kernel.Constr, Array[@kernel.Constr]) {
+) -> (@kernel.Constr, Array[@kernel.Constr]) raise {
   match @engine.kind(sigma, f) {
     Construct({ ind, .. }, _) | Ind(ind, _) => {
       let (mib, _) = @kernel.lookup_mind_specif(env, ind)

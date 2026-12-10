@@ -1186,7 +1186,8 @@ fn[K, T] interval_loc(bpos : LPosition[K, T], epos : LPosition[K, T]) -> Loc {
   } else {
     let next = bpos.next()
     let last = epos.current()
-    next.merge(last)
+    // both locations come from the same stream: mergeable
+    next.merge(last) catch { _ => abort("unreachable") }
   }
 }
 
@@ -1980,7 +1981,8 @@ fn[K, T, P, S] Grammar::parse_parsable0(
     let _ = ts.peek(gstate.kwstate) catch { _ => None }
     let loc1 = ts.max_peek_loc()
     let loc = relative_loc0(ts)
-    loc.merge(loc1)
+    // both locations come from the same stream: mergeable
+    loc.merge(loc1) catch { _ => abort("unreachable") }
   }
 
   let r = start_parser_of_entry(gstate, entry, 0, ts) catch {

@@ -345,7 +345,7 @@ fn inv_generalize_rewrite_intros(
 /// [error_too_many_names pats]
 fn inv_error_too_many_names(
   pats : @list.List[@proofs.IntroPattern],
-) -> @engine.Tactic[Unit] {
+) -> @engine.Tactic[Unit] raise {
   let first = match pats {
     More(p, ..) => p
     Empty => abort("Failure: hd")

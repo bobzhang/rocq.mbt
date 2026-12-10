@@ -627,7 +627,7 @@ pub fn whd_decompose_prod_n(
   sigma : @engine.EvarMap,
   n : Int,
   c : @kernel.Constr,
-) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise InvalidArgument {
+) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise @clib.InvalidArgument {
   let mut env = env
   let mut hyps = @list.List([])
   let mut c = c
@@ -641,7 +641,7 @@ pub fn whd_decompose_prod_n(
         c = c0
         m -= 1
       }
-      _ => raise InvalidArgument("whd_decompose_prod_n")
+      _ => raise @clib.InvalidArgument("whd_decompose_prod_n")
     }
   }
   (hyps, c)
@@ -655,7 +655,7 @@ pub fn whd_decompose_lambda_n(
   sigma : @engine.EvarMap,
   n : Int,
   c : @kernel.Constr,
-) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise InvalidArgument {
+) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise @clib.InvalidArgument {
   let mut env = env
   let mut hyps = @list.List([])
   let mut c = c
@@ -669,7 +669,7 @@ pub fn whd_decompose_lambda_n(
         c = c0
         m -= 1
       }
-      _ => raise InvalidArgument("whd_decompose_lambda_n")
+      _ => raise @clib.InvalidArgument("whd_decompose_lambda_n")
     }
   }
   (hyps, c)
@@ -785,7 +785,7 @@ fn whd_decompose_n_decls_gen(
   sigma : @engine.EvarMap,
   n : Int,
   c : @kernel.Constr,
-) -> (@kernel.RelContext, @kernel.Constr) raise InvalidArgument {
+) -> (@kernel.RelContext, @kernel.Constr) raise @clib.InvalidArgument {
   let mut env = env
   let mut m = n
   let mut ctx = @kernel.empty_rel_context
@@ -825,7 +825,7 @@ fn whd_decompose_n_decls_gen(
         // or even "(let x:=fun y => u in x) v", ...
         let c2 = whd_all(env, sigma, c)
         if @engine.eq_constr_e(sigma, c, c2) {
-          raise InvalidArgument(what)
+          raise @clib.InvalidArgument(what)
         } else {
           c = c2
         }
@@ -843,7 +843,7 @@ pub fn whd_decompose_prod_n_assum(
   sigma : @engine.EvarMap,
   n : Int,
   c : @kernel.Constr,
-) -> (@kernel.RelContext, @kernel.Constr) raise InvalidArgument {
+) -> (@kernel.RelContext, @kernel.Constr) raise @clib.InvalidArgument {
   whd_decompose_n_decls_gen(
     "whd_decompose_prod_n_assum",
     false,
@@ -864,7 +864,7 @@ pub fn whd_decompose_prod_n_decls(
   sigma : @engine.EvarMap,
   n : Int,
   c : @kernel.Constr,
-) -> (@kernel.RelContext, @kernel.Constr) raise InvalidArgument {
+) -> (@kernel.RelContext, @kernel.Constr) raise @clib.InvalidArgument {
   whd_decompose_n_decls_gen(
     "whd_decompose_prod_n_decls",
     true,
@@ -885,7 +885,7 @@ pub fn whd_decompose_lambda_n_assum(
   sigma : @engine.EvarMap,
   n : Int,
   c : @kernel.Constr,
-) -> (@kernel.RelContext, @kernel.Constr) raise InvalidArgument {
+) -> (@kernel.RelContext, @kernel.Constr) raise @clib.InvalidArgument {
   whd_decompose_n_decls_gen(
     "whd_decompose_lambda_n_assum",
     false,

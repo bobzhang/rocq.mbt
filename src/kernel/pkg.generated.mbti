@@ -1457,6 +1457,9 @@ pub fn zip(FConstr, @list.List[StackMember]) -> FConstr
 // Errors
 pub suberror AlreadyDeclared
 
+#derive(@debug.Debug)
+pub(all) suberror DestKO
+
 pub suberror EliminationErrorExn {
   EliminationErrorExn(EliminationError)
 }

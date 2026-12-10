@@ -795,7 +795,7 @@ pub fn[A] scheme_kind_name(SchemeKind[A]) -> String
 
 pub fn searchtable_add((String, HintDb)) -> Unit
 
-pub fn searchtable_map(String) -> HintDb raise @library.NotFound
+pub fn searchtable_map(String) -> HintDb raise @clib.NotFound
 
 pub fn secvars_of_hyps(@kernel.NamedContextVal) -> @kernel.Pred[String]
 
@@ -1312,7 +1312,7 @@ pub struct GentacticMap[V] {
 }
 pub fn[R, G, V] GentacticMap::add(Self[V], GentacticTag[R, G], V) -> Self[V]
 pub fn[V] GentacticMap::empty() -> Self[V]
-pub fn[R, G, V] GentacticMap::find(Self[V], GentacticTag[R, G]) -> V raise @library.NotFound
+pub fn[R, G, V] GentacticMap::find(Self[V], GentacticTag[R, G]) -> V raise @clib.NotFound
 pub fn[R, G, V] GentacticMap::mem(Self[V], GentacticTag[R, G]) -> Bool
 
 pub struct GentacticTag[R, G] {
@@ -1366,7 +1366,7 @@ pub fn HintDb::add_cut(Self, @kernel.Env, HintsPathGen[@kernel.GlobRef]) -> Self
 pub fn HintDb::add_modes(Self, HintModes) -> Self
 pub fn HintDb::cut(Self) -> HintsPathGen[@kernel.GlobRef]
 pub fn HintDb::empty(name? : String, @kernel.TransparentState, Bool) -> Self
-pub fn HintDb::find_mode(Self, @kernel.Env, @kernel.GlobRef) -> @list.List[Array[HintMode]] raise @library.NotFound
+pub fn HintDb::find_mode(Self, @kernel.Env, @kernel.GlobRef) -> @list.List[Array[HintMode]] raise @clib.NotFound
 pub fn[A] HintDb::fold(Self, (@kernel.GlobRef?, @list.List[Array[HintMode]], @list.List[FullHint], A) -> A raise?, A) -> A raise?
 pub fn HintDb::iter(Self, (@kernel.GlobRef?, @list.List[Array[HintMode]], @list.List[FullHint]) -> Unit raise?) -> Unit raise?
 pub fn HintDb::map_all(Self, @kernel.Env, secvars~ : @kernel.Pred[String], @kernel.GlobRef) -> @list.List[FullHint]

@@ -23,7 +23,7 @@ pub let active_hooks : @ref.Ref[@list.List[String]]
 
 pub fn add_bidirectionality_hint(@kernel.Env, @kernel.GlobRef, Int32) -> Unit
 
-pub fn add_patterns_for_params_remove_local_defs(@kernel.Env, @kernel.Constructor, @list.List[@lib.DAst[CasesPatternR]]) -> @list.List[@lib.DAst[CasesPatternR]] raise @library.NotFound
+pub fn add_patterns_for_params_remove_local_defs(@kernel.Env, @kernel.Constructor, @list.List[@lib.DAst[CasesPatternR]]) -> @list.List[@lib.DAst[CasesPatternR]] raise @clib.NotFound
 
 pub fn alias_of_pat(@lib.DAst[CasesPatternR]) -> @kernel.Name
 
@@ -85,7 +85,7 @@ pub fn cases_pattern_eq(@lib.DAst[CasesPatternR], @lib.DAst[CasesPatternR]) -> B
 
 pub fn cases_pattern_loc(@lib.DAst[CasesPatternR]) -> @lib.Loc?
 
-pub fn cases_pattern_of_glob_constr(@kernel.Env, @kernel.Name, @lib.DAst[GlobConstrR]) -> @lib.DAst[CasesPatternR] raise @library.NotFound
+pub fn cases_pattern_of_glob_constr(@kernel.Env, @kernel.Name, @lib.DAst[GlobConstrR]) -> @lib.DAst[CasesPatternR] raise @clib.NotFound
 
 pub fn cases_predicate_names(@list.List[(@lib.DAst[GlobConstrR], (@kernel.Name, @lib.CAst[(@kernel.Inductive, @list.List[@kernel.Name])]?))]) -> @list.List[@kernel.Name]
 
@@ -531,9 +531,9 @@ pub fn get_typeclasses_unique_solutions() -> Bool
 
 pub fn glob_constr_eq(@lib.DAst[GlobConstrR], @lib.DAst[GlobConstrR]) -> Bool
 
-pub fn glob_constr_of_cases_pattern(@kernel.Env, @lib.DAst[CasesPatternR]) -> @lib.DAst[GlobConstrR] raise @library.NotFound
+pub fn glob_constr_of_cases_pattern(@kernel.Env, @lib.DAst[CasesPatternR]) -> @lib.DAst[GlobConstrR] raise @clib.NotFound
 
-pub fn glob_constr_of_closed_cases_pattern(@kernel.Env, @lib.DAst[CasesPatternR]) -> (@kernel.Name, @lib.DAst[GlobConstrR]) raise @library.NotFound
+pub fn glob_constr_of_closed_cases_pattern(@kernel.Env, @lib.DAst[CasesPatternR]) -> (@kernel.Name, @lib.DAst[GlobConstrR]) raise @clib.NotFound
 
 pub fn glob_level(loc? : @lib.Loc, @engine.EvarMap, GlobSortGen[GlobSortName]) -> (@engine.EvarMap, @kernel.Level) raise
 
@@ -571,7 +571,7 @@ pub fn has_dependent_elim(@engine.EvarMap, (@kernel.MutualInductiveBody, @kernel
 
 pub fn head_pattern_bound(ConstrPatternR[Empty]) -> @kernel.GlobRef raise BoundPattern
 
-pub fn hide_coercion(@kernel.GlobRef) -> Int32? raise @library.NotFound
+pub fn hide_coercion(@kernel.GlobRef) -> Int32? raise @clib.NotFound
 
 pub fn hint_priority(Instance) -> Int32?
 
@@ -805,7 +805,7 @@ pub fn lookup_path_to_sort_from(@kernel.Env, @engine.EvarMap, @kernel.Constr) ->
 
 pub fn lookup_pattern_path_between(@kernel.Env, (@kernel.Inductive, @kernel.Inductive)) -> @list.List[(@kernel.Constructor, Int32)]? raise
 
-pub fn lookup_scheme(String, @kernel.GlobRef) -> @kernel.GlobRef raise @library.NotFound
+pub fn lookup_scheme(String, @kernel.GlobRef) -> @kernel.GlobRef raise @clib.NotFound
 
 pub fn lookup_scheme_opt(String, @kernel.GlobRef) -> @kernel.GlobRef?
 
@@ -1418,19 +1418,19 @@ pub fn whd_const(@kernel.KerName, @kernel.Env, @engine.EvarMap, @kernel.Constr) 
 
 pub fn whd_decompose_lambda(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr)
 
-pub fn whd_decompose_lambda_n(@kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise InvalidArgument
+pub fn whd_decompose_lambda_n(@kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise @clib.InvalidArgument
 
-pub fn whd_decompose_lambda_n_assum(@kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> (@kernel.RelContext, @kernel.Constr) raise InvalidArgument
+pub fn whd_decompose_lambda_n_assum(@kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> (@kernel.RelContext, @kernel.Constr) raise @clib.InvalidArgument
 
 pub fn whd_decompose_prod(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr)
 
 pub fn whd_decompose_prod_decls(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.RelContext, @kernel.Constr)
 
-pub fn whd_decompose_prod_n(@kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise InvalidArgument
+pub fn whd_decompose_prod_n(@kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise @clib.InvalidArgument
 
-pub fn whd_decompose_prod_n_assum(@kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> (@kernel.RelContext, @kernel.Constr) raise InvalidArgument
+pub fn whd_decompose_prod_n_assum(@kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> (@kernel.RelContext, @kernel.Constr) raise @clib.InvalidArgument
 
-pub fn whd_decompose_prod_n_decls(@kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> (@kernel.RelContext, @kernel.Constr) raise InvalidArgument
+pub fn whd_decompose_prod_n_decls(@kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> (@kernel.RelContext, @kernel.Constr) raise @clib.InvalidArgument
 
 pub fn whd_delta(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
 
@@ -1474,10 +1474,6 @@ pub(all) suberror IllTypedInstanceFun {
 }
 
 pub(all) suberror IncompatibleFold2
-
-pub(all) suberror InvalidArgument {
-  InvalidArgument(String)
-}
 
 pub(all) suberror NotEvaluableRef {
   NotEvaluableRef(@kernel.GlobRef)
@@ -2741,8 +2737,8 @@ pub(all) enum ValuePattern {
   Default_cs
 }
 pub fn ValuePattern::equal(@kernel.Env, Self, Self) -> Bool
-pub fn ValuePattern::of_constr(@engine.EvarMap, @kernel.Constr) -> (Self, Int32?, @list.List[@kernel.Constr]) raise @engine.DestKO
-pub fn ValuePattern::print(Self) -> @lib.Pp raise @library.NotFound
+pub fn ValuePattern::of_constr(@engine.EvarMap, @kernel.Constr) -> (Self, Int32?, @list.List[@kernel.Constr]) raise @kernel.DestKO
+pub fn ValuePattern::print(Self) -> @lib.Pp raise @clib.NotFound
 pub impl Compare for ValuePattern
 
 pub enum WarningSchemeAll {
@@ -2850,6 +2846,8 @@ pub type InferenceHook = (@kernel.Env, @engine.EvarMap, Int32) -> (@engine.EvarM
 pub type InheritancePath = @list.List[CoeInfoTyp]
 
 pub type InstanceStatus = (InstanceConstraint, InstanceTypingStatus)
+
+pub using @clib {type InvalidArgument}
 
 pub type LibBindingT[A] = (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, A) raise
 

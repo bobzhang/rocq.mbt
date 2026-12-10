@@ -156,11 +156,11 @@ pub fn get_lib_refs() -> Array[(String, @kernel.GlobRef)]
 
 pub fn get_option_value(Array[String]) -> (() -> OptionValue)?
 
-pub fn get_ref_table(Array[String]) -> TableOfA[@lib.CAst[FullPath]] raise NotFound
+pub fn get_ref_table(Array[String]) -> TableOfA[@lib.CAst[FullPath]] raise @clib.NotFound
 
-pub fn get_string_table(Array[String]) -> TableOfA[String] raise NotFound
+pub fn get_string_table(Array[String]) -> TableOfA[String] raise @clib.NotFound
 
-pub fn get_table(Array[String]) -> TableOfA[TableValue] raise NotFound
+pub fn get_table(Array[String]) -> TableOfA[TableValue] raise @clib.NotFound
 
 pub fn get_tables() -> Array[(Array[String], OptionState)]
 
@@ -264,7 +264,7 @@ pub fn pr_path(FullPath) -> @lib.Pp
 
 pub fn pr_qualid(@lib.CAst[FullPath]) -> @lib.Pp
 
-pub fn print_option_value(Array[String]) -> Unit raise NotFound
+pub fn print_option_value(Array[String]) -> Unit raise @clib.NotFound
 
 pub fn print_tables() -> @lib.Pp
 
@@ -354,9 +354,6 @@ pub let xrefs : WarnedNametab[ExtendedGlobalReference, @lib.UserWarnWithQf[Exten
 pub(all) suberror GlobalizationError {
   GlobalizationError(@lib.CAst[FullPath])
 }
-
-#derive(@debug.Debug)
-pub(all) suberror NotFound
 
 pub(all) suberror NotFoundRef {
   NotFoundRef(String)
@@ -449,12 +446,12 @@ pub fn[E] FunctionalNametab::locate(Self[E], @lib.CAst[FullPath]) -> E raise
 pub fn[E : Eq] FunctionalNametab::locate_all(Self[E], @lib.CAst[FullPath]) -> Array[E]
 pub fn[E] FunctionalNametab::locate_upto(Self[E], limit~ : Int32, @lib.CAst[FullPath]) -> Array[(@lib.CAst[FullPath], E)]
 pub fn[E] FunctionalNametab::of_path(Self[E], FullPath) -> E raise
-pub fn[E : Compare] FunctionalNametab::pr(Self[E], E) -> @lib.Pp raise NotFound
+pub fn[E : Compare] FunctionalNametab::pr(Self[E], E) -> @lib.Pp raise @clib.NotFound
 pub fn[E : Compare] FunctionalNametab::push(Self[E], Visibility, FullPath, E) -> Self[E] raise
 pub fn[E : Compare] FunctionalNametab::remove(Self[E], FullPath, E) -> Self[E]
-pub fn[E : Compare] FunctionalNametab::shortest_qualid(Self[E], loc? : @lib.Loc, force_short? : Bool, @sorted_set.SortedSet[String], E) -> @lib.CAst[FullPath] raise NotFound
-pub fn[E : Compare] FunctionalNametab::shortest_qualid_gen(Self[E], loc? : @lib.Loc, force_short? : Bool, (String) -> Bool, E) -> @lib.CAst[FullPath] raise NotFound
-pub fn[E : Compare] FunctionalNametab::to_path(Self[E], E) -> FullPath raise NotFound
+pub fn[E : Compare] FunctionalNametab::shortest_qualid(Self[E], loc? : @lib.Loc, force_short? : Bool, @sorted_set.SortedSet[String], E) -> @lib.CAst[FullPath] raise @clib.NotFound
+pub fn[E : Compare] FunctionalNametab::shortest_qualid_gen(Self[E], loc? : @lib.Loc, force_short? : Bool, (String) -> Bool, E) -> @lib.CAst[FullPath] raise @clib.NotFound
+pub fn[E : Compare] FunctionalNametab::to_path(Self[E], E) -> FullPath raise @clib.NotFound
 
 pub(all) struct Getter[A] {
   get : () -> A
@@ -504,9 +501,9 @@ pub fn Global::is_type_in_type(@kernel.GlobRef) -> Bool
 pub fn Global::lookup_constant(@kernel.KerName) -> @kernel.ConstantBody
 pub fn Global::lookup_inductive(@kernel.Inductive) -> (@kernel.MutualInductiveBody, @kernel.OneInductiveBody)
 pub fn Global::lookup_mind(@kernel.KerName) -> @kernel.MutualInductiveBody
-pub fn Global::lookup_modtype(@kernel.ModPath) -> @kernel.GenericModuleBody raise NotFound
-pub fn Global::lookup_module(@kernel.ModPath) -> @kernel.GenericModuleBody raise NotFound
-pub fn Global::lookup_named(String) -> @kernel.NamedDecl raise NotFound
+pub fn Global::lookup_modtype(@kernel.ModPath) -> @kernel.GenericModuleBody raise @clib.NotFound
+pub fn Global::lookup_module(@kernel.ModPath) -> @kernel.GenericModuleBody raise @clib.NotFound
+pub fn Global::lookup_named(String) -> @kernel.NamedDecl raise @clib.NotFound
 pub fn Global::lookup_pinductive((@kernel.Inductive, @kernel.Instance)) -> (@kernel.MutualInductiveBody, @kernel.OneInductiveBody)
 pub fn Global::merge_elim_constraints(@sorted_set.SortedSet[@kernel.ElimConstraint]) -> Unit raise
 pub fn Global::mind_of_kn(lax? : Bool, @kernel.KerName) -> @kernel.KerName
@@ -559,12 +556,12 @@ pub fn[E] ImperativeNametab::locate(Self[E], @lib.CAst[FullPath]) -> E raise
 pub fn[E : Eq] ImperativeNametab::locate_all(Self[E], @lib.CAst[FullPath]) -> Array[E]
 pub fn[E] ImperativeNametab::locate_upto(Self[E], limit~ : Int32, @lib.CAst[FullPath]) -> Array[(@lib.CAst[FullPath], E)]
 pub fn[E] ImperativeNametab::of_path(Self[E], FullPath) -> E raise
-pub fn[E : Compare] ImperativeNametab::pr(Self[E], E) -> @lib.Pp raise NotFound
+pub fn[E : Compare] ImperativeNametab::pr(Self[E], E) -> @lib.Pp raise @clib.NotFound
 pub fn[E : Compare] ImperativeNametab::push(Self[E], Visibility, FullPath, E) -> Unit raise
 pub fn[E : Compare] ImperativeNametab::remove(Self[E], FullPath, E) -> Unit
-pub fn[E : Compare] ImperativeNametab::shortest_qualid(Self[E], loc? : @lib.Loc, force_short? : Bool, @sorted_set.SortedSet[String], E) -> @lib.CAst[FullPath] raise NotFound
-pub fn[E : Compare] ImperativeNametab::shortest_qualid_gen(Self[E], loc? : @lib.Loc, force_short? : Bool, (String) -> Bool, E) -> @lib.CAst[FullPath] raise NotFound
-pub fn[E : Compare] ImperativeNametab::to_path(Self[E], E) -> FullPath raise NotFound
+pub fn[E : Compare] ImperativeNametab::shortest_qualid(Self[E], loc? : @lib.Loc, force_short? : Bool, @sorted_set.SortedSet[String], E) -> @lib.CAst[FullPath] raise @clib.NotFound
+pub fn[E : Compare] ImperativeNametab::shortest_qualid_gen(Self[E], loc? : @lib.Loc, force_short? : Bool, (String) -> Bool, E) -> @lib.CAst[FullPath] raise @clib.NotFound
+pub fn[E : Compare] ImperativeNametab::to_path(Self[E], E) -> FullPath raise @clib.NotFound
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ImportStatus {
@@ -585,7 +582,7 @@ pub fn InterpFrozen::freeze_summaries() -> Self
 pub fn InterpFrozen::init_summaries() -> Unit raise
 pub fn InterpFrozen::make_marshallable(Self) -> Self
 pub fn[A] InterpFrozen::modify_summary(Self, @clib.DynTag[A], A) -> Self
-pub fn[A] InterpFrozen::project_from_summary(Self, @clib.DynTag[A]) -> A raise NotFound
+pub fn[A] InterpFrozen::project_from_summary(Self, @clib.DynTag[A]) -> A raise @clib.NotFound
 pub fn[A] InterpFrozen::remove_from_summary(Self, @clib.DynTag[A]) -> Self
 pub fn InterpFrozen::unfreeze_summaries(Self, partial? : Bool) -> Unit raise
 
@@ -681,14 +678,14 @@ pub fn[E] NameTree::locate_upto(Self[E], limit~ : Int32, @lib.CAst[FullPath]) ->
 pub fn[E : Eq] NameTree::match_prefixes(Self[E], @lib.CAst[FullPath]) -> Array[E]
 pub fn[E : Eq] NameTree::push(Self[E], Visibility, FullPath, E) -> Self[E] raise
 pub fn[E] NameTree::remove(Self[E], FullPath) -> Self[E]
-pub fn[E] NameTree::shortest_qualid_gen(Self[E], loc? : @lib.Loc, force_short? : Bool, (String) -> Bool, FullPath) -> @lib.CAst[FullPath] raise NotFound
+pub fn[E] NameTree::shortest_qualid_gen(Self[E], loc? : @lib.Loc, force_short? : Bool, (String) -> Bool, FullPath) -> @lib.CAst[FullPath] raise @clib.NotFound
 
 pub enum Nametab {
 }
-pub fn Nametab::basename_of_global(@kernel.GlobRef) -> String raise NotFound
+pub fn Nametab::basename_of_global(@kernel.GlobRef) -> String raise @clib.NotFound
 pub fn Nametab::cci_src_loc(ExtendedGlobalReference) -> @lib.Loc?
 pub fn Nametab::completion_canditates(@lib.CAst[FullPath]) -> Array[ExtendedGlobalReference]
-pub fn Nametab::dirpath_of_global(@kernel.GlobRef) -> @kernel.DirPath raise NotFound
+pub fn Nametab::dirpath_of_global(@kernel.GlobRef) -> @kernel.DirPath raise @clib.NotFound
 pub fn[A] Nametab::error_global_not_found(@lib.CAst[FullPath]) -> A raise
 pub fn Nametab::exists_cci(FullPath) -> Bool raise
 pub fn Nametab::exists_dir(FullPath) -> Bool raise
@@ -718,12 +715,12 @@ pub fn Nametab::locate_modtype(@lib.CAst[FullPath]) -> @kernel.ModPath raise
 pub fn Nametab::locate_module(@lib.CAst[FullPath]) -> @kernel.ModPath raise
 pub fn Nametab::locate_section(@lib.CAst[FullPath]) -> FullPath raise
 pub fn Nametab::locate_universe(@lib.CAst[FullPath]) -> @kernel.UGlobal raise
-pub fn Nametab::path_of_abbreviation(@kernel.KerName) -> FullPath raise NotFound
-pub fn Nametab::path_of_global(@kernel.GlobRef) -> FullPath raise NotFound
-pub fn Nametab::path_of_modtype(@kernel.ModPath) -> FullPath raise NotFound
-pub fn Nametab::path_of_module(@kernel.ModPath) -> FullPath raise NotFound
-pub fn Nametab::path_of_universe(@kernel.UGlobal) -> FullPath raise NotFound
-pub fn Nametab::pr_global_env(@sorted_set.SortedSet[String], @kernel.GlobRef) -> @lib.Pp raise NotFound
+pub fn Nametab::path_of_abbreviation(@kernel.KerName) -> FullPath raise @clib.NotFound
+pub fn Nametab::path_of_global(@kernel.GlobRef) -> FullPath raise @clib.NotFound
+pub fn Nametab::path_of_modtype(@kernel.ModPath) -> FullPath raise @clib.NotFound
+pub fn Nametab::path_of_module(@kernel.ModPath) -> FullPath raise @clib.NotFound
+pub fn Nametab::path_of_universe(@kernel.UGlobal) -> FullPath raise @clib.NotFound
+pub fn Nametab::pr_global_env(@sorted_set.SortedSet[String], @kernel.GlobRef) -> @lib.Pp raise @clib.NotFound
 pub fn Nametab::print_fully_qualified() -> Bool
 pub fn Nametab::push(user_warns? : @lib.UserWarnWithQf[ExtendedGlobalReference], Visibility, FullPath, @kernel.GlobRef) -> Unit raise
 pub fn Nametab::push_abbreviation(user_warns? : @lib.UserWarnWithQf[ExtendedGlobalReference], Visibility, FullPath, @kernel.KerName) -> Unit raise
@@ -734,12 +731,12 @@ pub fn Nametab::push_universe(Visibility, FullPath, @kernel.UGlobal) -> Unit rai
 pub fn Nametab::remove_abbreviation(FullPath, @kernel.KerName) -> Unit
 pub fn Nametab::set_cci_src_loc(ExtendedGlobalReference, @lib.Loc) -> Unit
 pub fn Nametab::set_print_fully_qualified(Bool) -> Unit
-pub fn Nametab::shortest_qualid_of_abbreviation(loc? : @lib.Loc, force_short? : Bool, @sorted_set.SortedSet[String], @kernel.KerName) -> @lib.CAst[FullPath] raise NotFound
-pub fn Nametab::shortest_qualid_of_dir(loc? : @lib.Loc, force_short? : Bool, GlobDirRef) -> @lib.CAst[FullPath] raise NotFound
-pub fn Nametab::shortest_qualid_of_global(loc? : @lib.Loc, force_short? : Bool, @sorted_set.SortedSet[String], @kernel.GlobRef) -> @lib.CAst[FullPath] raise NotFound
-pub fn Nametab::shortest_qualid_of_modtype(loc? : @lib.Loc, force_short? : Bool, @kernel.ModPath) -> @lib.CAst[FullPath] raise NotFound
-pub fn Nametab::shortest_qualid_of_module(loc? : @lib.Loc, force_short? : Bool, @kernel.ModPath) -> @lib.CAst[FullPath] raise NotFound
-pub fn[U] Nametab::shortest_qualid_of_universe(loc? : @lib.Loc, force_short? : Bool, @sorted_map.SortedMap[String, U], @kernel.UGlobal) -> @lib.CAst[FullPath] raise NotFound
+pub fn Nametab::shortest_qualid_of_abbreviation(loc? : @lib.Loc, force_short? : Bool, @sorted_set.SortedSet[String], @kernel.KerName) -> @lib.CAst[FullPath] raise @clib.NotFound
+pub fn Nametab::shortest_qualid_of_dir(loc? : @lib.Loc, force_short? : Bool, GlobDirRef) -> @lib.CAst[FullPath] raise @clib.NotFound
+pub fn Nametab::shortest_qualid_of_global(loc? : @lib.Loc, force_short? : Bool, @sorted_set.SortedSet[String], @kernel.GlobRef) -> @lib.CAst[FullPath] raise @clib.NotFound
+pub fn Nametab::shortest_qualid_of_modtype(loc? : @lib.Loc, force_short? : Bool, @kernel.ModPath) -> @lib.CAst[FullPath] raise @clib.NotFound
+pub fn Nametab::shortest_qualid_of_module(loc? : @lib.Loc, force_short? : Bool, @kernel.ModPath) -> @lib.CAst[FullPath] raise @clib.NotFound
+pub fn[U] Nametab::shortest_qualid_of_universe(loc? : @lib.Loc, force_short? : Bool, @sorted_map.SortedMap[String, U], @kernel.UGlobal) -> @lib.CAst[FullPath] raise @clib.NotFound
 pub fn Nametab::warn_user_warn_xref(loc? : @lib.Loc, @lib.UserWarnWithQf[ExtendedGlobalReference], ExtendedGlobalReference) -> Unit raise
 
 pub(all) enum Node[S] {
@@ -921,7 +918,7 @@ pub fn SynterpFrozen::empty_frozen() -> Self
 pub fn SynterpFrozen::freeze_summaries() -> Self
 pub fn SynterpFrozen::init_summaries() -> Unit raise
 pub fn SynterpFrozen::make_marshallable(Self) -> Self
-pub fn[A] SynterpFrozen::project_from_summary(Self, @clib.DynTag[A]) -> A raise NotFound
+pub fn[A] SynterpFrozen::project_from_summary(Self, @clib.DynTag[A]) -> A raise @clib.NotFound
 pub fn SynterpFrozen::unfreeze_summaries(Self, partial? : Bool) -> Unit raise
 
 pub struct Table[T] {
@@ -973,12 +970,12 @@ pub fn[E, W] WarnedNametab::locate_upto(Self[E, W], limit~ : Int32, @lib.CAst[Fu
 pub fn[E, W] WarnedNametab::make_warned(ImperativeNametab[E], stage~ : Stage, summary_name~ : String, warn~ : (@lib.Loc?, E, W) -> Unit raise) -> Self[E, W]
 pub fn[E, W] WarnedNametab::nowarn_tab(Self[E, W]) -> ImperativeNametab[E]
 pub fn[E, W] WarnedNametab::of_path(Self[E, W], FullPath) -> E raise
-pub fn[E : Compare, W] WarnedNametab::pr(Self[E, W], E) -> @lib.Pp raise NotFound
+pub fn[E : Compare, W] WarnedNametab::pr(Self[E, W], E) -> @lib.Pp raise @clib.NotFound
 pub fn[E : Compare, W] WarnedNametab::push(Self[E, W], wdata? : W, Visibility, FullPath, E) -> Unit raise
 pub fn[E : Compare, W] WarnedNametab::remove(Self[E, W], FullPath, E) -> Unit
-pub fn[E : Compare, W] WarnedNametab::shortest_qualid(Self[E, W], loc? : @lib.Loc, force_short? : Bool, @sorted_set.SortedSet[String], E) -> @lib.CAst[FullPath] raise NotFound
-pub fn[E : Compare, W] WarnedNametab::shortest_qualid_gen(Self[E, W], loc? : @lib.Loc, force_short? : Bool, (String) -> Bool, E) -> @lib.CAst[FullPath] raise NotFound
-pub fn[E : Compare, W] WarnedNametab::to_path(Self[E, W], E) -> FullPath raise NotFound
+pub fn[E : Compare, W] WarnedNametab::shortest_qualid(Self[E, W], loc? : @lib.Loc, force_short? : Bool, @sorted_set.SortedSet[String], E) -> @lib.CAst[FullPath] raise @clib.NotFound
+pub fn[E : Compare, W] WarnedNametab::shortest_qualid_gen(Self[E, W], loc? : @lib.Loc, force_short? : Bool, (String) -> Bool, E) -> @lib.CAst[FullPath] raise @clib.NotFound
+pub fn[E : Compare, W] WarnedNametab::to_path(Self[E, W], E) -> FullPath raise @clib.NotFound
 pub fn[E, W] WarnedNametab::warn(Self[E, W], loc? : @lib.Loc, E, W) -> Unit raise
 
 // Type aliases
@@ -1001,6 +998,8 @@ pub using @lib {type UserWarn as LibraryInfo}
 pub type LibrarySegment[S] = @list.List[(Node[S], @list.List[ObjectView[(Array[@kernel.MBId], AlgebraicObjects), AlgebraicObjects, KeepObjects, EscapeObjects]])]
 
 pub type MlModules = Array[String]
+
+pub using @clib {type NotFound}
 
 pub using @clib {type Dyn as Obj}
 

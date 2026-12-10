@@ -279,7 +279,7 @@ pub fn add_diff_tags(
   which : DiffType,
   pp : Pp,
   diffs : DiffList,
-) -> Pp raise DiffFailure {
+) -> Pp raise {
   let diff_tag = if which == Added { "diff.added" } else { "diff.removed" }
   let diffs : Ref[DiffList] = Ref(diffs)
   let in_diff = Ref(false) // true = buf chars need a tag
@@ -402,7 +402,7 @@ pub fn add_diff_tags(
     } else {
       if diff_ind.val >= diff_len.val {
         // [!diff_str.[!diff_ind]] raises Invalid_argument upstream
-        abort("index out of bounds")
+        raise @clib.InvalidArgument("index out of bounds")
       }
       pp_diff_cprintf(
         "mismatch: expected '\{diff_str.val[diff_ind.val]}' but got '\{c}'\n",
@@ -432,7 +432,7 @@ pub fn add_diff_tags(
       _ => tag(pp_tag, child)
     }
   }
-  fn add_tags_r(pp : Pp) -> Pp raise DiffFailure {
+  fn add_tags_r(pp : Pp) -> Pp raise {
     match pp.repr() {
       Ppcmd_string(s) => {
         for c in s {

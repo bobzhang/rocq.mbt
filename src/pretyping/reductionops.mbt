@@ -39,12 +39,9 @@ pub(all) suberror Elimconst
 pub(all) suberror PatternFailure
 
 ///|
-/// OCaml's [Invalid_argument msg], raised by the [whd_decompose_*_n*]
-/// functions when there are not enough products / lambdas (callers catch
-/// it).
-pub(all) suberror InvalidArgument {
-  InvalidArgument(String)
-}
+/// OCaml's [Invalid_argument msg] is [@clib.InvalidArgument] (re-exported
+/// here as a type; build and match it as [@clib.InvalidArgument(msg)]).
+pub using @clib {type InvalidArgument}
 
 ///|
 /// [AnomalyInConversion]

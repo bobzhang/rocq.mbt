@@ -20,7 +20,7 @@
 //   [physical_equal].
 // * [List.nth]/[List.firstn] failures caught by [nthDecl]/[nLastDecls] are
 //   explicit length checks ([List.nth]'s [Invalid_argument] on a negative
-//   index is [@pretyping.InvalidArgument]); [option_of_failure List.sep_last] is a match
+//   index is [@clib.InvalidArgument]); [option_of_failure List.sep_last] is a match
 //   on the empty list; [compute_constructor_signatures]' anomaly is an
 //   [abort].
 // * [check_evar_list] returns the evars in the order of OCaml's
@@ -1052,7 +1052,7 @@ fn tacl_nth_decl(m : Int, gl : @engine.Goal) -> @kernel.NamedDecl raise {
   let hyps = gl.hyps()
   if m < 1 {
     // [List.nth]'s [Invalid_argument], not caught by [nthDecl]
-    raise @pretyping.InvalidArgument("List.nth")
+    raise @clib.InvalidArgument("List.nth")
   }
   match hyps.nth(m - 1) {
     Some(d) => d

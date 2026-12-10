@@ -105,7 +105,7 @@ test "tacticals: nth hypothesis 0 is a catchable Invalid_argument" {
     ignore(tt_run(pr, tac))
     "success"
   } catch {
-    @engine.TacticFailure(@pretyping.InvalidArgument(s)) =>
+    @engine.TacticFailure(@clib.InvalidArgument(s)) =>
       "Invalid_argument " + s
     e => "other: " + e.to_string()
   }
