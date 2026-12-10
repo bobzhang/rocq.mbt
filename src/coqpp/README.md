@@ -78,6 +78,9 @@ Top-level MoonBit values need type annotations, which coqpp cannot infer:
 a file declaring `ARGUMENT EXTEND a` (or `VERNAC ARGUMENT EXTEND a`) must
 define the type aliases `Wit_a` and `Entry_a` in one of its code blocks
 (`type Wit_a = ...`).
+If `a` is a reserved word of MoonBit (`ARGUMENT EXTEND test` in
+extratactics.mlg), the entry is `pub let a_` (the witness keeps its name
+`wit_a`).
 
 ## Differences with upstream
 

@@ -1281,11 +1281,18 @@ fn Gen::print_arg_rules(
 
 ///|
 /// The declarations of `wit_name` and `name` from the result `value` of
-/// the extension.
+/// the extension. An entry `name` that is a reserved word of MoonBit (e.g.
+/// `ARGUMENT EXTEND test`) is named `name_`.
 fn arg_decls(name : String, value : String) -> String {
+  let entry = match name {
+    "test" | "var" | "extend" | "import" | "export" | "define" | "downcast"
+    | "guard" | "ref" | "from" | "using" | "alias" | "local" | "init" | "return"
+    | "priv" | "sealed" => name + "_"
+    _ => name
+  }
   "///|\n#warnings(\"-unused_value\")\nlet coqpp_arg_\{name} : (Wit_\{name}, Entry_\{name}) = " +
   value +
-  "\n\n///|\npub let wit_\{name} : Wit_\{name} = coqpp_arg_\{name}.0\n\n///|\npub let \{name} : Entry_\{name} = coqpp_arg_\{name}.1\n"
+  "\n\n///|\npub let wit_\{name} : Wit_\{name} = coqpp_arg_\{name}.0\n\n///|\npub let \{entry} : Entry_\{name} = coqpp_arg_\{name}.1\n"
 }
 
 ///|
@@ -1348,9 +1355,12 @@ fn Gen::print_argext(self : Gen, arg : ArgumentExt) -> String raise CoqppError {
     Some(ty) => "Some(\{self.print_argtype(ty)})"
   }
   let intern = match (arg.argext_glob, arg.argext_type) {
+    // `f` is annotated: without it MoonBit infers non-raising arrows for
+    // the parameter of the lambda, and the GLOBALIZED BY function (which
+    // may raise) does not type.
     (Some(f), _) =>
       call(t("arg_intern_fun"), [
-        "((f) => (ist) => (v) => (ist, f(ist)(v)))(\{code_expr(f)})",
+        "((f : (_) -> (_) -> _ raise) => (ist) => (v) => (ist, f(ist)(v)))(\{code_expr(f)})",
       ])
     (None, Some(ty)) => call(t("arg_intern_wit"), [self.print_wit(ty)])
     (None, None) => call(t("arg_intern_fun"), ["(ist) => (v) => (ist, v)"])

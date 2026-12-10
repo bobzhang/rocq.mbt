@@ -643,7 +643,7 @@ test "VERNAC ARGUMENT EXTEND" {
       #|pub let wit_alias : Wit_alias = coqpp_arg_alias.0
       #|
       #|///|
-      #|pub let alias : Entry_alias = coqpp_arg_alias.1
+      #|pub let alias_ : Entry_alias = coqpp_arg_alias.1
       #|
     ),
   )
@@ -759,7 +759,7 @@ test "ARGUMENT EXTEND" {
       #|      ),
       #|    )),
       #|    arg_intern=@ltac.Tacentries::arg_intern_fun(
-      #|      ((f) => (ist) => (v) => (ist, f(ist)(v)))(glob_occs),
+      #|      ((f : (_) -> (_) -> _ raise) => (ist) => (v) => (ist, f(ist)(v)))(glob_occs),
       #|    ),
       #|    arg_subst=@ltac.Tacentries::arg_subst_fun(subst_occs),
       #|    arg_interp=@ltac.Tacentries::arg_interp_simple(interp_occs),
