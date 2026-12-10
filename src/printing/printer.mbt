@@ -1024,7 +1024,7 @@ pub fn pr_existential_key(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   evk : Int,
-) -> @lib.Pp {
+) -> @lib.Pp raise {
   @engine.pr_existential_key(env, sigma, evk)
 }
 

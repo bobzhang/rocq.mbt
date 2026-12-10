@@ -315,6 +315,7 @@ fn eval_flexible_term(
               Some(rhs_stack)
             } catch {
               PatternFailure => None
+              e => raise e
             }
             // TODO: try unfold fix
           }
@@ -412,7 +413,7 @@ fn apprec_nohdbeta(
   env : @kernel.Env,
   evd : @engine.EvarMap,
   c : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   let appr = whd_nored_state(env, evd, (c, stack_empty()))
   let (_, sk) = appr
   if flags.modulo_betaiota && stack_not_purely_applicative(sk) {

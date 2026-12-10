@@ -361,11 +361,12 @@ fn robl_chop_product(n : Int32, t : @kernel.Constr) -> @kernel.Constr? {
 fn robl_evar_dependencies(
   evm : @engine.EvarMap,
   oev : Int32,
-) -> @sorted_set.SortedSet[Int32] {
+) -> @sorted_set.SortedSet[Int32] raise {
   fn one_step(
     deps : @sorted_set.SortedSet[Int32],
-  ) -> @sorted_set.SortedSet[Int32] {
-    deps.fold(init=deps, (s, ev) => {
+  ) -> @sorted_set.SortedSet[Int32] raise {
+    let mut s = deps
+    for ev in deps {
       let evi = evm.find_undefined(ev)
       let deps1 = @engine.evars_of_filtered_evar_info(evm, evi)
       if deps1.contains(oev) {
@@ -374,9 +375,10 @@ fn robl_evar_dependencies(
           @lib.string_of_ppcmds(@lib.str("?X" + oev.to_string())),
         )
       } else {
-        deps1.union(s)
+        s = deps1.union(s)
       }
-    })
+    }
+    s
   }
 
   let mut deps = @sorted_set.SortedSet::singleton(oev)
@@ -470,7 +472,7 @@ pub fn retrieve_obligations(
   (Array[(Int32, String)], ObligationNameLifter),
   @kernel.Constr,
   @kernel.Constr,
-) {
+) raise {
   // 'Serialize' the evars
   let nc = env.named_context()
   let nc_len = nc.length()

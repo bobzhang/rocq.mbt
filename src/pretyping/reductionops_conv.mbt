@@ -505,7 +505,7 @@ pub fn hnf_prod_app(
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
   n : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   match @engine.kind(sigma, whd_all(env, sigma, t)) {
     Prod(_, _, b) => @kernel.subst1(n, b)
     _ => abort("Anomaly: hnf_prod_app: Need a product.")
@@ -519,7 +519,7 @@ pub fn hnf_prod_appvect(
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
   nl : Array[@kernel.Constr],
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   nl.fold(init=t, (acc, t) => hnf_prod_app(env, sigma, acc, t))
 }
 
@@ -530,7 +530,7 @@ pub fn hnf_prod_applist(
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
   nl : @list.List[@kernel.Constr],
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   nl.fold(init=t, (acc, t) => hnf_prod_app(env, sigma, acc, t))
 }
 
@@ -541,7 +541,7 @@ pub fn hnf_lam_app(
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
   n : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   match @engine.kind(sigma, whd_all(env, sigma, t)) {
     Lambda(_, _, b) => @kernel.subst1(n, b)
     _ => abort("Anomaly: hnf_lam_app: Need an abstraction.")
@@ -555,7 +555,7 @@ pub fn hnf_lam_appvect(
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
   nl : Array[@kernel.Constr],
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   nl.fold(init=t, (acc, t) => hnf_lam_app(env, sigma, acc, t))
 }
 
@@ -566,7 +566,7 @@ pub fn hnf_lam_applist(
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
   nl : @list.List[@kernel.Constr],
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   nl.fold(init=t, (acc, t) => hnf_lam_app(env, sigma, acc, t))
 }
 
@@ -577,7 +577,7 @@ pub fn whd_decompose_prod(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) {
+) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise {
   let mut env = env
   let mut hyps = @list.List([])
   let mut c = c
@@ -601,7 +601,7 @@ pub fn whd_decompose_lambda(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) {
+) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise {
   let mut env = env
   let mut hyps = @list.List([])
   let mut c = c
@@ -627,7 +627,7 @@ pub fn whd_decompose_prod_n(
   sigma : @engine.EvarMap,
   n : Int,
   c : @kernel.Constr,
-) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise InvalidArgument {
+) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise {
   let mut env = env
   let mut hyps = @list.List([])
   let mut c = c
@@ -641,7 +641,7 @@ pub fn whd_decompose_prod_n(
         c = c0
         m -= 1
       }
-      _ => raise InvalidArgument("whd_decompose_prod_n")
+      _ => raise @clib.InvalidArgument("whd_decompose_prod_n")
     }
   }
   (hyps, c)
@@ -655,7 +655,7 @@ pub fn whd_decompose_lambda_n(
   sigma : @engine.EvarMap,
   n : Int,
   c : @kernel.Constr,
-) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise InvalidArgument {
+) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise {
   let mut env = env
   let mut hyps = @list.List([])
   let mut c = c
@@ -669,7 +669,7 @@ pub fn whd_decompose_lambda_n(
         c = c0
         m -= 1
       }
-      _ => raise InvalidArgument("whd_decompose_lambda_n")
+      _ => raise @clib.InvalidArgument("whd_decompose_lambda_n")
     }
   }
   (hyps, c)
@@ -690,7 +690,7 @@ pub fn whd_decompose_prod_decls(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> (@kernel.RelContext, @kernel.Constr) {
+) -> (@kernel.RelContext, @kernel.Constr) raise {
   let mut env = env
   let mut l = @kernel.empty_rel_context
   let mut c = c
@@ -733,7 +733,7 @@ pub fn splay_arity(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Sort) raise @kernel.NotArity {
+) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Sort) raise {
   let (l, c) = whd_decompose_prod(env, sigma, c)
   match @engine.kind(sigma, c) {
     Sort(s) => (l, s)
@@ -757,7 +757,7 @@ pub fn dest_arity(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> (@kernel.RelContext, @kernel.Sort) raise @kernel.NotArity {
+) -> (@kernel.RelContext, @kernel.Sort) raise {
   let (l, c) = whd_decompose_prod_decls(env, sigma, c)
   match @engine.kind(sigma, c) {
     Sort(s) => (l, s)
@@ -771,7 +771,7 @@ pub fn sort_of_arity(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> @kernel.Sort raise @kernel.NotArity {
+) -> @kernel.Sort raise {
   dest_arity(env, sigma, c).1
 }
 
@@ -785,7 +785,7 @@ fn whd_decompose_n_decls_gen(
   sigma : @engine.EvarMap,
   n : Int,
   c : @kernel.Constr,
-) -> (@kernel.RelContext, @kernel.Constr) raise InvalidArgument {
+) -> (@kernel.RelContext, @kernel.Constr) raise {
   let mut env = env
   let mut m = n
   let mut ctx = @kernel.empty_rel_context
@@ -825,7 +825,7 @@ fn whd_decompose_n_decls_gen(
         // or even "(let x:=fun y => u in x) v", ...
         let c2 = whd_all(env, sigma, c)
         if @engine.eq_constr_e(sigma, c, c2) {
-          raise InvalidArgument(what)
+          raise @clib.InvalidArgument(what)
         } else {
           c = c2
         }
@@ -843,7 +843,7 @@ pub fn whd_decompose_prod_n_assum(
   sigma : @engine.EvarMap,
   n : Int,
   c : @kernel.Constr,
-) -> (@kernel.RelContext, @kernel.Constr) raise InvalidArgument {
+) -> (@kernel.RelContext, @kernel.Constr) raise {
   whd_decompose_n_decls_gen(
     "whd_decompose_prod_n_assum",
     false,
@@ -864,7 +864,7 @@ pub fn whd_decompose_prod_n_decls(
   sigma : @engine.EvarMap,
   n : Int,
   c : @kernel.Constr,
-) -> (@kernel.RelContext, @kernel.Constr) raise InvalidArgument {
+) -> (@kernel.RelContext, @kernel.Constr) raise {
   whd_decompose_n_decls_gen(
     "whd_decompose_prod_n_decls",
     true,
@@ -885,7 +885,7 @@ pub fn whd_decompose_lambda_n_assum(
   sigma : @engine.EvarMap,
   n : Int,
   c : @kernel.Constr,
-) -> (@kernel.RelContext, @kernel.Constr) raise InvalidArgument {
+) -> (@kernel.RelContext, @kernel.Constr) raise {
   whd_decompose_n_decls_gen(
     "whd_decompose_lambda_n_assum",
     false,
@@ -904,7 +904,7 @@ pub fn is_sort(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   match @engine.kind(sigma, whd_all(env, sigma, t)) {
     Sort(_) => true
     _ => false
@@ -916,10 +916,8 @@ fn is_symbol(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.KerName,
-) -> Bool {
-  let cb = @engine.lookup_constant(env, sigma, c) catch {
-    e => abort("Reductionops.is_symbol: \{e}")
-  }
+) -> Bool raise {
+  let cb = @engine.lookup_constant(env, sigma, c)
   match cb.const_body {
     Symbol(_) => true
     _ => false
@@ -936,7 +934,7 @@ pub fn whd_betaiota_deltazeta_for_iota_state(
   sigma : @engine.EvarMap,
   s : State,
   metas? : MetaHandler,
-) -> State {
+) -> State raise {
   let all2 = @kernel.red_all.add_transparent(ts)
   // Unset the sharing flag to get a call-by-name reduction. This matters
   // for the shape of the generated term.
@@ -992,6 +990,7 @@ pub fn whd_betaiota_deltazeta_for_iota_state(
         )
         try Some(apply_rules(red_fun, env, sigma, u, r, stack)) catch {
           PatternFailure => None
+          e => raise e
         }
       }
       _ => None
@@ -1034,7 +1033,7 @@ pub fn find_conclusion(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   let mut env = env
   let mut c = c
   while true {
@@ -1056,7 +1055,7 @@ pub fn is_arity(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   match find_conclusion(env, sigma, c) {
     Sort(_) => true
     _ => false

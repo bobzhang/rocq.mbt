@@ -1,6 +1,12 @@
 // Port of kernel/constr.ml: the type of kernel terms.
 
 ///|
+/// Constr.DestKO: raised by the destructors when the term has not the
+/// expected shape (re-exported as [@engine.DestKO]).
+#derive(Debug)
+pub(all) suberror DestKO
+
+///|
 #derive(Eq, Debug)
 pub(all) enum CaseStyle {
   LetStyle

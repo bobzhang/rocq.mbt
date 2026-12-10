@@ -1482,7 +1482,7 @@ fn cfix_collect_evars(
   recname : Lident,
   def : @kernel.Constr,
   typ : @kernel.Constr,
-) -> (@kernel.Constr?, @kernel.Constr, ObligationInfo) {
+) -> (@kernel.Constr?, @kernel.Constr, ObligationInfo) raise {
   // Generalize by the recursive prototypes
   let deps = cfix_collect_evars_of_term(sigma, def, typ)
   let (evars, _, def, typ) = retrieve_obligations(

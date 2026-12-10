@@ -3,7 +3,8 @@
 // Deviations:
 // * [delayed_force r] is [r ()]: the [lib_ref] thunks raise
 //   [@library.NotFoundRef] when the reference is not registered.
-// * [unsafe_fold_right] on an empty list ([invalid_arg]) is an [abort].
+// * [unsafe_fold_right] on an empty list raises
+//   [@clib.InvalidArgument("unsafe_fold_right")], as in OCaml.
 // * The options are declared at initialisation ([fn init]); a failure to
 //   declare one is an [abort].
 
@@ -147,7 +148,7 @@ pub fn mk_coq_and(
         sigma,
         tl.rev().fold(init=hd, (conj, c) => @engine.mk_app_e(and_typ, [c, conj])),
       )
-    Empty => abort("Invalid_argument: unsafe_fold_right")
+    Empty => raise @clib.InvalidArgument("unsafe_fold_right")
   }
 }
 

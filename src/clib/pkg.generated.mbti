@@ -23,6 +23,17 @@ pub(all) suberror DynAlreadyRegistered {
   DynAlreadyRegistered(String)
 }
 
+#derive(@debug.Debug)
+pub(all) suberror Exit
+
+#derive(@debug.Debug)
+pub(all) suberror InvalidArgument {
+  InvalidArgument(String)
+}
+
+#derive(@debug.Debug)
+pub(all) suberror NotFound
+
 pub(all) suberror Utf8Error {
   EndOfInput
   InvalidUtf8
@@ -31,34 +42,34 @@ pub(all) suberror Utf8Error {
 // Types and methods
 pub enum CArray {
 }
-pub fn[A] CArray::chop(Int32, ArrayView[A]) -> (Array[A], Array[A])
+pub fn[A] CArray::chop(Int32, ArrayView[A]) -> (Array[A], Array[A]) raise Failure
 pub fn[A] CArray::compare((A, A) -> Int32 raise?, ArrayView[A], ArrayView[A]) -> Int32 raise?
 pub fn[A : Eq] CArray::distinct(ArrayView[A]) -> Bool
 pub fn[A] CArray::equal((A, A) -> Bool raise?, ArrayView[A], ArrayView[A]) -> Bool raise?
 pub fn[A, B] CArray::exists2((A, B) -> Bool raise?, ArrayView[A], ArrayView[B]) -> Bool raise?
-pub fn[A] CArray::filter_with(ArrayView[Bool], ArrayView[A]) -> Array[A]
-pub fn[A, B, C] CArray::find2_map((A, B) -> C? raise?, ArrayView[A], ArrayView[B]) -> C? raise?
+pub fn[A] CArray::filter_with(ArrayView[Bool], ArrayView[A]) -> Array[A] raise
+pub fn[A, B, C] CArray::find2_map((A, B) -> C? raise?, ArrayView[A], ArrayView[B]) -> C? raise
 pub fn[A] CArray::findi((Int32, A) -> Bool raise?, ArrayView[A]) -> Int32? raise?
-pub fn[A, B, C] CArray::fold_left2((A, B, C) -> A raise?, A, ArrayView[B], ArrayView[C]) -> A raise?
-pub fn[A, B, C] CArray::fold_left2_i((Int32, A, B, C) -> A raise?, A, ArrayView[B], ArrayView[C]) -> A raise?
-pub fn[A, B, C, D] CArray::fold_left2_map((A, B, C) -> (A, D) raise?, A, ArrayView[B], ArrayView[C]) -> (A, Array[D]) raise?
+pub fn[A, B, C] CArray::fold_left2((A, B, C) -> A raise?, A, ArrayView[B], ArrayView[C]) -> A raise
+pub fn[A, B, C] CArray::fold_left2_i((Int32, A, B, C) -> A raise?, A, ArrayView[B], ArrayView[C]) -> A raise
+pub fn[A, B, C, D] CArray::fold_left2_map((A, B, C) -> (A, D) raise?, A, ArrayView[B], ArrayView[C]) -> (A, Array[D]) raise
 pub fn[A, B] CArray::fold_left_from(Int32, (A, B) -> A raise?, A, ArrayView[B]) -> A raise?
 pub fn[A, B] CArray::fold_left_i((Int32, A, B) -> A raise?, A, ArrayView[B]) -> A raise?
 pub fn[A, B, C] CArray::fold_left_map((A, B) -> (A, C) raise?, A, ArrayView[B]) -> (A, Array[C]) raise?
 pub fn[A, B, C] CArray::fold_left_map_i((Int32, A, B) -> (A, C) raise?, A, ArrayView[B]) -> (A, Array[C]) raise?
-pub fn[A, B, C] CArray::fold_right2((A, B, C) -> C raise?, ArrayView[A], ArrayView[B], C) -> C raise?
-pub fn[A, B, C, D] CArray::fold_right2_map((A, B, C) -> (D, C) raise?, ArrayView[A], ArrayView[B], C) -> (Array[D], C) raise?
+pub fn[A, B, C] CArray::fold_right2((A, B, C) -> C raise?, ArrayView[A], ArrayView[B], C) -> C raise
+pub fn[A, B, C, D] CArray::fold_right2_map((A, B, C) -> (D, C) raise?, ArrayView[A], ArrayView[B], C) -> (Array[D], C) raise
 pub fn[A, B] CArray::fold_right_i((Int32, B, A) -> A raise?, ArrayView[B], A) -> A raise?
 pub fn[A, B, C] CArray::fold_right_map((A, C) -> (B, C) raise?, ArrayView[A], C) -> (Array[B], C) raise?
 pub fn[A, B] CArray::for_all2((A, B) -> Bool raise?, ArrayView[A], ArrayView[B]) -> Bool raise?
 pub fn[A, B, C] CArray::for_all3((A, B, C) -> Bool raise?, ArrayView[A], ArrayView[B], ArrayView[C]) -> Bool raise?
 pub fn[A] CArray::for_all_i((Int32, A) -> Bool raise?, Int32, ArrayView[A]) -> Bool raise?
-pub fn[A, B, C] CArray::map2_i((Int32, A, B) -> C raise?, ArrayView[A], ArrayView[B]) -> Array[C] raise?
-pub fn[A, B, C, D] CArray::map3((A, B, C) -> D raise?, ArrayView[A], ArrayView[B], ArrayView[C]) -> Array[D] raise?
-pub fn[A, B, C] CArray::smart_fold_left2_map((A, B, C) -> (A, C) raise?, A, Array[B], Array[C]) -> (A, Array[C]) raise?
+pub fn[A, B, C] CArray::map2_i((Int32, A, B) -> C raise?, ArrayView[A], ArrayView[B]) -> Array[C] raise
+pub fn[A, B, C, D] CArray::map3((A, B, C) -> D raise?, ArrayView[A], ArrayView[B], ArrayView[C]) -> Array[D] raise
+pub fn[A, B, C] CArray::smart_fold_left2_map((A, B, C) -> (A, C) raise?, A, Array[B], Array[C]) -> (A, Array[C]) raise
 pub fn[A, B] CArray::smart_fold_left_map((A, B) -> (A, B) raise?, A, Array[B]) -> (A, Array[B]) raise?
 pub fn[A] CArray::smart_map((A) -> A raise?, Array[A]) -> Array[A] raise?
-pub fn[A, B] CArray::smart_map2((A, B) -> B raise?, Array[A], Array[B]) -> Array[B] raise?
+pub fn[A, B] CArray::smart_map2((A, B) -> B raise?, Array[A], Array[B]) -> Array[B] raise
 pub fn[A] CArray::smart_map_i((Int32, A) -> A raise?, Array[A]) -> Array[A] raise?
 pub fn[A] CArray::transpose(ArrayView[Array[A]]) -> Array[Array[A]]
 
@@ -210,7 +221,7 @@ pub struct NeList[A] {
 pub fn[A] NeList::head(Self[A]) -> A
 pub fn[A] NeList::iter(Self[A], (A) -> Unit raise?) -> Unit raise?
 pub fn[A, B] NeList::map(Self[A], (A) -> B raise?) -> Self[B] raise?
-pub fn[A, B, C] NeList::map2((A, B) -> C raise?, Self[A], Self[B]) -> Self[C] raise?
+pub fn[A, B, C] NeList::map2((A, B) -> C raise, Self[A], Self[B]) -> Self[C] raise
 pub fn[A] NeList::map_head(Self[A], (A) -> A raise?) -> Self[A] raise?
 pub fn[A] NeList::of_list(@list.List[A]) -> Self[A]
 pub fn[A] NeList::of_repr((A, @list.List[A])) -> Self[A]

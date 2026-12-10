@@ -20,7 +20,7 @@ type U0Evars = @list.List[
 ]
 
 ///|
-/// [Array.fold_left2 f init a1 a2] ([Invalid_argument] is an [abort]).
+/// [Array.fold_left2 f init a1 a2] (raises [Invalid_argument]).
 fn[A, B, C] unif_array_fold2(
   a1 : Array[A],
   a2 : Array[B],
@@ -28,7 +28,7 @@ fn[A, B, C] unif_array_fold2(
   f : (C, A, B) -> C raise,
 ) -> C raise {
   guard a1.length() == a2.length() else {
-    abort("Invalid_argument: Array.fold_left2 (Unification)")
+    raise @clib.InvalidArgument("Array.fold_left2")
   }
   let mut acc = init
   for i in 0..<a1.length() {

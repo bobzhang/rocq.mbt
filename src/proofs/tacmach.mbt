@@ -2,8 +2,8 @@
 // typing context (the [pf_*] accessors on [Proofview.Goal.t]).
 //
 // Deviations:
-// - [pf_last_hyp] on a goal without hypotheses ([List.hd] raising
-//   [Failure "hd"], an uncaught exception in OCaml) aborts.
+// - [pf_last_hyp] on a goal without hypotheses raises [Failure("hd")]
+//   ([List.hd]).
 // - [pr_gls] propagates the [@library.NotFound] of the evar-map printer.
 
 ///|
@@ -107,10 +107,10 @@ pub fn pf_hyps_types(gl : @engine.Goal) -> @list.List[(String, @kernel.Constr)] 
 
 ///|
 /// Tacmach.pf_last_hyp
-pub fn pf_last_hyp(gl : @engine.Goal) -> @kernel.NamedDecl {
+pub fn pf_last_hyp(gl : @engine.Goal) -> @kernel.NamedDecl raise {
   match @engine.Goal::hyps(gl) {
     More(d, ..) => d
-    Empty => abort("Tacmach.pf_last_hyp: no hypothesis (List.hd)")
+    Empty => raise Failure("hd")
   }
 }
 
@@ -123,7 +123,7 @@ pub fn pf_nf_concl(gl : @engine.Goal) -> @kernel.Constr {
 }
 
 ///|
-fn pf_whd_all(gl : @engine.Goal, t : @kernel.Constr) -> @kernel.Constr {
+fn pf_whd_all(gl : @engine.Goal, t : @kernel.Constr) -> @kernel.Constr raise {
   @pretyping.whd_all(pf_env(gl), project(gl), t)
 }
 

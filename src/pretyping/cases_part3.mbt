@@ -8,8 +8,11 @@
 // * [find_rectype] failing in [constr_of_pat] after typing the constructor
 //   application (an uncaught [Not_found] in OCaml) raises
 //   [@library.NotFound].
-// * [List.fold_left2]/[List.map2]/[List.map3]/[List.for_all2] length
-//   mismatches ([Invalid_argument]) and [assert] failures are [abort]s.
+// * [List.fold_left2]/[List.fold_right2]/[List.map2]/[List.for_all2]
+//   length mismatches raise [@clib.InvalidArgument] and [List.hd]/[List.tl]
+//   of an empty list [Failure], as in OCaml; the [fold_right2] of
+//   [constr_of_pat] and the [List.map3] of [cases_initial_pushed] are
+//   provably safe ([abort]), as are [assert] failures.
 
 ///|
 /// [string_of_name name]
@@ -344,7 +347,7 @@ pub fn constr_of_pat(
 
   let (hd, tl) = match arsign {
     More(hd, tail=tl) => (hd, tl)
-    Empty => abort("Failure: hd")
+    Empty => raise Failure("tl")
   }
   let (sigma, pat2, sign, patc, patty, args, _z, avoid) = typ(
     env, sigma, hd, tl, pat, avoid,
@@ -411,14 +414,14 @@ fn vars_of_ctx(
 
 ///|
 /// [is_included x y]
-fn is_included(x : CasesPattern, y : CasesPattern) -> Bool {
+fn is_included(x : CasesPattern, y : CasesPattern) -> Bool raise {
   match (x.get(), y.get()) {
     (PatVar(_), _) => true
     (_, PatVar(_)) => true
     (PatCstr(c, args, _), PatCstr(c2, args2, _)) =>
       if c.idx == c2.idx {
         if args.length() != args2.length() {
-          abort("Invalid_argument: List.for_all2")
+          raise @clib.InvalidArgument("List.for_all2")
         }
         let a1 = args.to_array()
         let a2 = args2.to_array()
@@ -452,7 +455,7 @@ fn build_ineqs(
   for ppats in prevpatterns {
     let pp = ppats.to_array()
     if pp.length() != cur.length() {
-      abort("Invalid_argument: List.fold_left2")
+      raise @clib.InvalidArgument("List.fold_left2")
     }
     let mut acc : (@list.List[@kernel.RelDecl], Int, @list.List[@kernel.Constr])? = Some(
       (@list.List([]), 0, @list.List([])),
@@ -568,7 +571,7 @@ fn constrs_of_pats(
   for eqn in eqns {
     let epats = eqn.patterns.to_array()
     if epats.length() != rsign.length() {
-      abort("Invalid_argument: List.fold_left2")
+      raise @clib.InvalidArgument("List.fold_left2")
     }
     let mut idents = @sorted_set.SortedSet::empty()
     let mut newpatterns : @list.List[CasesPattern] = @list.List([])
@@ -806,7 +809,7 @@ fn build_dependent_signature(
   let tma = tomatchs.to_array()
   let asa = arsign.to_array()
   if tma.length() != asa.length() {
-    abort("Invalid_argument: List.fold_left2")
+    raise @clib.InvalidArgument("List.fold_left2")
   }
   let mut sigma = sigma
   let mut eqs : @list.List[@list.List[@kernel.RelDecl]] = @list.List([])
@@ -823,7 +826,7 @@ fn build_dependent_signature(
         // as much as possible
         let (app_decl, argsign) = match arsign {
           More(d, tail=rest) => (d, rest) // the matched argument / arguments in inverse application order
-          Empty => abort("Failure: hd")
+          Empty => raise Failure("tl")
         }
         let subst = @engine.Vars::subst_of_rel_context_instance(
           cases_rc(argsign),
@@ -831,7 +834,7 @@ fn build_dependent_signature(
         )
         let argsa = argsign.to_array()
         if subst.length() != argsa.length() {
-          abort("Invalid_argument: List.fold_right2")
+          raise @clib.InvalidArgument("List.fold_right2")
         }
         let mut nargeqs = 0
         let mut argeqs : @list.List[@kernel.RelDecl] = @list.List([])
@@ -921,7 +924,7 @@ fn build_dependent_signature(
         // equality
         let (decl, argsign) = match arsign {
           More(d, tail=rest) => (d, rest) // the matched argument / rest of signature (necessarily only letins)
-          Empty => abort("Failure: hd")
+          Empty => raise Failure("hd")
         }
         let name = decl.name()
         let (previd, id) = make_prime(avoid, name)
@@ -999,7 +1002,7 @@ fn cases_initial_pushed(
   sigma : @engine.EvarMap,
   nal : @list.List[(@kernel.Name, @list.List[@kernel.Name])],
   tomatchs : @list.List[(@kernel.Constr, TomatchType)],
-) -> @list.List[TomatchStatus] {
+) -> @list.List[TomatchStatus] raise {
   let typs = cases_map2(
     (x : (@kernel.Name, @list.List[@kernel.Name]), y : (
       @kernel.Constr,

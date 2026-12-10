@@ -774,17 +774,12 @@ pub let attr_poly_def : Attribute[@engine.PolyFlags] = attr_poly(Definition)
 
 ///|
 /// [Attributes.get_current_poly]
-pub fn get_current_poly() -> @engine.PolyFlags {
+pub fn get_current_poly() -> @engine.PolyFlags raise @lib.UserError {
   @engine.PolyFlags::make(
     univ_poly=is_universe_polymorphism(),
     collapse_sort_variables=should_collapse_sort_variables(),
     cumulative=is_polymorphic_inductive_cumulativity(),
-  ) catch {
-    e =>
-      abort(
-        "get_current_poly: " + @lib.string_of_ppcmds(@lib.CErrors::print(e)),
-      )
-  }
+  )
 }
 
 ///|

@@ -310,7 +310,7 @@ pub fn vernac_arguments(
       (More(prev, tail=prev_names), More(Name(_) as name, tail=names)) => {
         if prev != name {
           // save_example_renaming
-          rename_flag_required = rename_flag_required || name != Anonymous
+          rename_flag_required = rename_flag_required || prev != Anonymous
           if example_renaming is None {
             example_renaming = Some((prev, name))
           }

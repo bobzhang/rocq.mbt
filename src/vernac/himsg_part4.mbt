@@ -31,6 +31,11 @@ fn himsg_print_anomaly(askreport : Bool, e : Error) -> @lib.Pp {
         Some(s) => @lib.str("in ") + @lib.str(s) + @lib.str(":") + @lib.spc()
       }) +
       pps
+    // OCaml's [Printexc.to_string (Failure msg)]: [Failure("msg")]
+    Failure(msg) =>
+      @lib.str("Uncaught exception ") +
+      @lib.str("Failure(\"" + @clib.CString::escaped(msg) + "\")") +
+      @lib.str(".")
     e =>
       @lib.str("Uncaught exception ") + @lib.str(e.to_string()) + @lib.str(".")
   }

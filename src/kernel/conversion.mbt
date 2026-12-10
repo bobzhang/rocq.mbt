@@ -382,12 +382,19 @@ fn irr_flex(infos : ClosInfos, k : TableKey) -> Bool {
       infos.is_irrelevant(
         subst_instance_relevance(u, env.constant_relevance(con)),
       )
+    // OCaml lets [Not_found] escape for an unbound variable (ill-scoped
+    // terms only); the conversion entry points of the port are
+    // non-raising, so this stays an [abort].
     VarKey(x) =>
       match env.lookup_named(x) {
         Some(d) => infos.is_irrelevant(d.relevance())
         None => abort("irr_flex: unbound variable")
       }
-    RelKey(x) => infos.is_irrelevant(env.lookup_rel(x).relevance())
+    RelKey(x) =>
+      match env.lookup_rel_opt(x) {
+        Some(d) => infos.is_irrelevant(d.relevance())
+        None => abort("irr_flex: unbound rel")
+      }
   }
 }
 

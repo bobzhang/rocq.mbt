@@ -49,7 +49,7 @@ fn eq_make_tuple_ctx(
   @list.List[
     (@library.RocqSigmaData, @kernel.Instance, @kernel.Constr, @kernel.Constr),
   ],
-) {
+) raise {
   let mut env = env
   let mut ctx : @list.List[@kernel.RelDecl] = @list.List([])
   let tele = []

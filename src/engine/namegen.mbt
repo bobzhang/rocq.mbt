@@ -161,24 +161,25 @@ pub fn sort_hdchar(s : @kernel.Sort) -> String {
 }
 
 ///|
-fn basename_of_global_or_zz(r : @kernel.GlobRef) -> String {
+fn basename_of_global_or_zz(
+  r : @kernel.GlobRef,
+) -> String raise @library.NotFound {
   lowercase_first_char(@library.Nametab::basename_of_global(r)) catch {
-    _ =>
-      if @lib.in_debugger.val {
-        "zz"
-      } else {
-        // OCaml lets Not_found escape, which surfaces as an anomaly: every
-        // global of the environment is in the name table.
-        abort("Namegen.hdchar: global not in the name table")
-      }
+    @library.NotFound if @lib.in_debugger.val => "zz"
+    // OCaml lets Not_found escape (a noncritical error)
+    e => raise e
   }
 }
 
 ///|
 /// Namegen.hdchar: a suggested (lowercase) name for an object of type [c],
 /// computed from the head of [c].
-pub fn hdchar(env : @kernel.Env, sigma : EvarMap, c : @kernel.Constr) -> String {
-  fn hdrec(k : Int, c : @kernel.Constr) -> String {
+pub fn hdchar(
+  env : @kernel.Env,
+  sigma : EvarMap,
+  c : @kernel.Constr,
+) -> String raise @library.NotFound {
+  fn hdrec(k : Int, c : @kernel.Constr) -> String raise @library.NotFound {
     match kind(sigma, c) {
       Prod(_, _, c) | Lambda(_, _, c) | LetIn(_, _, _, c) => hdrec(k + 1, c)
       Cast(c, _, _) | App(c, _) => hdrec(k, c)
@@ -198,7 +199,11 @@ pub fn hdchar(env : @kernel.Env, sigma : EvarMap, c : @kernel.Constr) -> String 
             Some(d) =>
               match d.name() {
                 Name(id) => lowercase_first_char(id)
-                Anonymous => hdrec(0, Vars::lift(n - k, d.get_type()))
+                // the OCaml handler [with Not_found -> "y"] also covers this
+                Anonymous =>
+                  hdrec(0, Vars::lift(n - k, d.get_type())) catch {
+                    @library.NotFound => "y"
+                  }
               }
           }
         }
@@ -230,7 +235,7 @@ pub fn id_of_name_using_hdchar(
   sigma : EvarMap,
   a : @kernel.Constr,
   na : @kernel.Name,
-) -> String {
+) -> String raise @library.NotFound {
   match na {
     Anonymous => hdchar(env, sigma, a)
     Name(id) => id
@@ -244,7 +249,7 @@ pub fn named_hd(
   sigma : EvarMap,
   a : @kernel.Constr,
   na : @kernel.Name,
-) -> @kernel.Name {
+) -> @kernel.Name raise @library.NotFound {
   match na {
     Anonymous => Name(hdchar(env, sigma, a))
     x => x
@@ -253,9 +258,9 @@ pub fn named_hd(
 
 ///|
 fn map_annot_name(
-  f : (@kernel.Name) -> @kernel.Name,
+  f : (@kernel.Name) -> @kernel.Name raise?,
   na : @kernel.BinderAnnot,
-) -> @kernel.BinderAnnot {
+) -> @kernel.BinderAnnot raise? {
   { name: f(na.name), relevance: na.relevance }
 }
 
@@ -265,7 +270,7 @@ pub fn mk_prod_name(
   env : @kernel.Env,
   sigma : EvarMap,
   nab : (@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr),
-) -> @kernel.Constr {
+) -> @kernel.Constr raise @library.NotFound {
   let (n, a, b) = nab
   mk_prod(map_annot_name(na => named_hd(env, sigma, a, na), n), a, b)
 }
@@ -276,7 +281,7 @@ pub fn mk_lambda_name(
   env : @kernel.Env,
   sigma : EvarMap,
   nab : (@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr),
-) -> @kernel.Constr {
+) -> @kernel.Constr raise @library.NotFound {
   let (n, a, b) = nab
   mk_lambda(map_annot_name(na => named_hd(env, sigma, a, na), n), a, b)
 }
@@ -287,7 +292,7 @@ pub fn lambda_name(
   env : @kernel.Env,
   sigma : EvarMap,
   nab : (@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr),
-) -> @kernel.Constr {
+) -> @kernel.Constr raise @library.NotFound {
   mk_lambda_name(env, sigma, nab)
 }
 
@@ -297,7 +302,7 @@ pub fn prod_name(
   env : @kernel.Env,
   sigma : EvarMap,
   nab : (@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr),
-) -> @kernel.Constr {
+) -> @kernel.Constr raise @library.NotFound {
   mk_prod_name(env, sigma, nab)
 }
 
@@ -307,7 +312,7 @@ pub fn prod_create(
   env : @kernel.Env,
   sigma : EvarMap,
   rab : (@kernel.Relevance, @kernel.Constr, @kernel.Constr),
-) -> @kernel.Constr {
+) -> @kernel.Constr raise @library.NotFound {
   let (r, a, b) = rab
   mk_prod({ name: named_hd(env, sigma, a, Anonymous), relevance: r }, a, b)
 }
@@ -318,7 +323,7 @@ pub fn lambda_create(
   env : @kernel.Env,
   sigma : EvarMap,
   rab : (@kernel.Relevance, @kernel.Constr, @kernel.Constr),
-) -> @kernel.Constr {
+) -> @kernel.Constr raise @library.NotFound {
   let (r, a, b) = rab
   mk_lambda({ name: named_hd(env, sigma, a, Anonymous), relevance: r }, a, b)
 }
@@ -329,7 +334,7 @@ pub fn name_assumption(
   env : @kernel.Env,
   sigma : EvarMap,
   d : @kernel.RelDecl,
-) -> @kernel.RelDecl {
+) -> @kernel.RelDecl raise @library.NotFound {
   match d {
     LocalAssum(na, t) =>
       LocalAssum(map_annot_name(n => named_hd(env, sigma, t, n), na), t)
@@ -344,7 +349,7 @@ pub fn name_context(
   env : @kernel.Env,
   sigma : EvarMap,
   hyps : @kernel.RelContext,
-) -> @kernel.RelContext {
+) -> @kernel.RelContext raise @library.NotFound {
   let mut env = env
   let mut acc : @list.List[@kernel.RelDecl] = @list.List([])
   for d in hyps.oldest_first() {
@@ -362,7 +367,7 @@ pub fn mk_prod_or_letin_name(
   sigma : EvarMap,
   b : @kernel.Constr,
   d : @kernel.RelDecl,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise @library.NotFound {
   mk_prod_or_letin(name_assumption(env, sigma, d), b)
 }
 
@@ -373,7 +378,7 @@ pub fn mk_lambda_or_letin_name(
   sigma : EvarMap,
   b : @kernel.Constr,
   d : @kernel.RelDecl,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise @library.NotFound {
   mk_lambda_or_letin(name_assumption(env, sigma, d), b)
 }
 
@@ -384,7 +389,7 @@ pub fn it_mk_prod_or_letin_name(
   sigma : EvarMap,
   b : @kernel.Constr,
   hyps : @kernel.RelContext,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise @library.NotFound {
   it_mk_prod_or_letin_e(b, name_context(env, sigma, hyps))
 }
 
@@ -395,7 +400,7 @@ pub fn it_mk_lambda_or_letin_name(
   sigma : EvarMap,
   b : @kernel.Constr,
   hyps : @kernel.RelContext,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise @library.NotFound {
   it_mk_lambda_or_letin_e(b, name_context(env, sigma, hyps))
 }
 
@@ -824,7 +829,7 @@ pub fn make_all_rel_context_name_different(
   env : @kernel.Env,
   sigma : EvarMap,
   ctx : @kernel.RelContext,
-) -> (@kernel.Env, @kernel.RelContext) {
+) -> (@kernel.Env, @kernel.RelContext) raise @library.NotFound {
   let mut avoid = env.named_context_val().ids()
   for d in env.rel_context().decls {
     match d.name() {
@@ -850,7 +855,7 @@ pub fn make_all_rel_context_name_different(
 
 ///|
 /// Namegen.make_all_name_different
-pub fn make_all_name_different(env : @kernel.Env, sigma : EvarMap) -> @kernel.Env {
+pub fn make_all_name_different(env : @kernel.Env, sigma : EvarMap) -> @kernel.Env raise @library.NotFound {
   // FIXME: this is inefficient, but only used in printing
   let sign = env.named_context_val()
   let rels = rel_context(env)

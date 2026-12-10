@@ -13,8 +13,9 @@
 //   [unify_leq_delay] and declares the debug options.
 // * [IllTypedInstance] / [NoOccurrenceFound] handlers look through
 //   [@lib.LocatedError] ([@lib.Loc::strip]).
-// * [List.last] on an empty occurrence list and [List.map2] length
-//   mismatches abort.
+// * [List.last] on an empty occurrence list raises [Failure "List.last"]
+//   as in OCaml; the [List.map2] of [second_order_matching] is provably
+//   safe ([abort]).
 
 ///|
 /// [first_order_unification flags env evd (ev1,l1) (term2,l2)]: we assume
@@ -66,7 +67,7 @@ fn choose_less_dependent_instance(
   evd : @engine.EvarMap,
   term : @kernel.Constr,
   ev : (Int, @clib.SList[@kernel.Constr]),
-) -> @engine.EvarMap? {
+) -> @engine.EvarMap? raise {
   let (evk, args) = ev
   let evi = evd.find_undefined(evk)
   fn get_subst(
@@ -355,7 +356,7 @@ fn check_selected_occs(
 ) -> Unit raise {
   let last = (l : @list.List[Int]) => match l.last() {
     Some(x) => x
-    None => abort("Evarconv.check_selected_occs: List.last")
+    None => raise Failure("List.last")
   }
   let notfound = match occs {
     AtOccurrences(occs) =>
@@ -832,7 +833,7 @@ fn default_evar_selection(
   _flags : UnifyFlags,
   evd : @engine.EvarMap,
   ev : (Int, @clib.SList[@kernel.Constr]),
-) -> @list.List[OccurrenceSelection] {
+) -> @list.List[OccurrenceSelection] raise {
   let evi = evd.find_undefined(ev.0)
   let args = @list.List(@engine.expand_existential(evd, ev))
   fn aux(
@@ -907,7 +908,7 @@ fn is_constant_instance(
   sigma : @engine.EvarMap,
   ev : (Int, @clib.SList[@kernel.Constr]),
   als : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   let (evk, _) = ev
   let args = @list.List(@engine.expand_existential(sigma, ev))
   remove_instance_local_defs(sigma, evk, args).all(a => @engine.eq_constr_e(

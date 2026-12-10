@@ -18,6 +18,7 @@ import {
   "moonbitlang/core/hashset",
   "moonbitlang/core/string",
   "moonbitlang/core/env",
+  "moonbitlang/core/bigint",
 }
 
 import {

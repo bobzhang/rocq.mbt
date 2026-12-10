@@ -100,7 +100,7 @@ fn[A] cint_adjust_to_down(
 /// [loc_of_multiple_pattern pl]
 fn cint_loc_of_multiple_pattern(
   pl : @list.List[CasesPatternExpr],
-) -> @lib.Loc? {
+) -> @lib.Loc? raise {
   @lib.Loc::merge_opt(
     cases_pattern_expr_loc(cint_hd(pl)),
     cases_pattern_expr_loc(cint_last(pl)),

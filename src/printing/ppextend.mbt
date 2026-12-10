@@ -10,9 +10,8 @@
 // * [find_generic_notation_printing_rule] and
 //   [find_specific_notation_printing_rule] raise [Not_found] in OCaml, which
 //   callers catch: they return an [Option]. [find_notation_printing_rule]
-//   raises [Not_found] when no rule exists, which no caller catches (the
-//   printers are only called on notations that have a printing rule): it is
-//   an [abort] here.
+//   raises [Not_found] when no rule exists, which no caller catches: it
+//   raises [@library.NotFound] here.
 
 ///|
 /// [ppbox]
@@ -199,12 +198,12 @@ pub fn find_specific_notation_printing_rule(
 
 ///|
 /// [find_notation_printing_rule]: the specific rule of the notation in its
-/// scope if any, otherwise its generic rule. No rule at all ([Not_found],
-/// uncaught in OCaml) is an [abort].
+/// scope if any, otherwise its generic rule. No rule at all raises
+/// [@library.NotFound] (uncaught in OCaml).
 pub fn find_notation_printing_rule(
   which : @interp.NotationWithOptionalScope?,
   ntn : @interp.Notation,
-) -> NotationPrintingRules {
+) -> NotationPrintingRules raise @library.NotFound {
   let specific = match which {
     None => None // Normally not the case
     Some(which) => find_specific_notation_printing_rule((which, ntn))
@@ -214,10 +213,7 @@ pub fn find_notation_printing_rule(
     None =>
       match find_generic_notation_printing_rule(ntn) {
         Some(r) => r.notation_printing_rules
-        None =>
-          abort(
-            "Not_found: Ppextend.find_notation_printing_rule: " + ntn.ntn_key,
-          )
+        None => raise @library.NotFound
       }
   }
 }

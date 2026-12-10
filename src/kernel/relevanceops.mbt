@@ -2,15 +2,15 @@
 // information stored in the environment.
 
 ///|
-pub fn relevance_of_rel(env : Env, n : Int32) -> Relevance {
+pub fn relevance_of_rel(env : Env, n : Int32) -> Relevance raise @clib.NotFound {
   env.lookup_rel(n).relevance()
 }
 
 ///|
-pub fn relevance_of_var(env : Env, x : String) -> Relevance {
+pub fn relevance_of_var(env : Env, x : String) -> Relevance raise @clib.NotFound {
   match env.lookup_named(x) {
     Some(d) => d.relevance()
-    None => abort("relevance_of_var: unbound variable \{x}")
+    None => raise @clib.NotFound
   }
 }
 
@@ -61,7 +61,7 @@ fn relevance_of_term_extra(
   extra : @clib.Range[Relevance],
   lft : Int32,
   c : Constr,
-) -> Relevance {
+) -> Relevance raise @clib.NotFound {
   match c {
     Rel(n) =>
       if n <= lft {
@@ -94,6 +94,6 @@ fn relevance_of_term_extra(
 }
 
 ///|
-pub fn relevance_of_term(env : Env, c : Constr) -> Relevance {
+pub fn relevance_of_term(env : Env, c : Constr) -> Relevance raise @clib.NotFound {
   relevance_of_term_extra(env, @clib.Range::empty(), 0, c)
 }

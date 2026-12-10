@@ -27,14 +27,15 @@
 //   [program_subset_inferred], taking [?loc] explicitly.
 // * [delayed_force r] is [r ()]: the [Program] references raise
 //   [@library.NotFoundRef] when not registered, as in OCaml.
-//   [Globnames.destIndRef] on a non-inductive reference ([Failure] in
-//   OCaml) is an [abort]; [Environ.QInd.equal] is [==] (names are
-//   canonical here).
+//   [Globnames.destIndRef] on a non-inductive reference raises
+//   [Failure "destIndRef"] as in OCaml; [Environ.QInd.equal] is [==]
+//   (names are canonical here).
 // * Identifiers reserved in MoonBit: the optional argument [?opaque] of
 //   [make_existential] is [opaque_?], and [?override] of [register_hook]
 //   is [override_?] (coercion_part2.mbt).
-// * [anomaly] stays the catchable [@lib.Anomaly]; [assert false] and
-//   [CList.skipn] on a too short list ([Failure]) are [abort]s.
+// * [anomaly] stays the catchable [@lib.Anomaly]; [assert false] is an
+//   [abort]; [CList.skipn] on a too short list raises
+//   [Failure "List.skipn"].
 // * [Reductionops.whd_decompose_prod_n] raising [Invalid_argument] (not
 //   caught by [coerce]) propagates as [InvalidArgument].
 // * The option [Typeclass Resolution For Conversion] is the ref
@@ -92,16 +93,16 @@ type CoeFun = (@engine.EvarMap, @kernel.Constr) -> (
 ) raise
 
 ///|
-/// [CList.skipn]; aborts on a too short list.
+/// [CList.skipn]; raises [Failure "List.skipn"] on a too short list.
 fn coe_skipn(
   n : Int,
   l : @list.List[@kernel.Constr],
-) -> @list.List[@kernel.Constr] {
+) -> @list.List[@kernel.Constr] raise {
   let mut n = n
   let mut l = l
   while n > 0 {
     match l {
-      Empty => abort("Coercion: List.skipn")
+      Empty => raise Failure("List.skipn")
       More(_, tail=rest) => {
         l = rest
         n = n - 1
@@ -113,10 +114,10 @@ fn coe_skipn(
 
 ///|
 /// [Globnames.destIndRef]
-fn coe_dest_ind_ref(gr : @kernel.GlobRef) -> @kernel.Inductive {
+fn coe_dest_ind_ref(gr : @kernel.GlobRef) -> @kernel.Inductive raise {
   match gr {
     IndRef(i) => i
-    _ => abort("Coercion: destIndRef")
+    _ => raise Failure("destIndRef")
   }
 }
 
@@ -310,7 +311,7 @@ fn hnf(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   whd_all(env, sigma, c)
 }
 
@@ -320,7 +321,7 @@ fn hnf_nodelta(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   whd_betaiota(env, sigma, c)
 }
 

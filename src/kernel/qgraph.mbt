@@ -269,14 +269,9 @@ pub fn QGraph::check_constraints(
 }
 
 ///|
-/// QGraph.add_quality
-pub fn QGraph::add_quality(
-  self : QGraph,
-  q : Quality,
-) -> QGraph raise EliminationErrorExn {
-  let graph = self.graph.add(q) catch {
-    AlreadyDeclared => abort("QGraph.add_quality: already declared")
-  }
+/// QGraph.add_quality: [AlreadyDeclared] if [q] is already in the graph.
+pub fn QGraph::add_quality(self : QGraph, q : Quality) -> QGraph raise {
+  let graph = self.graph.add(q)
   let g = { ..self, graph, }.enforce_constraint({ left: qtype, right: q, })
   let is_global = match q {
     QGlobal(_) => true

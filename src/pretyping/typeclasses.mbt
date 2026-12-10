@@ -456,7 +456,13 @@ fn typeclasses_lazy_source(
   () => match cell.val {
     Some(k) => k
     None => {
-      let k = @engine.evar_source(evd.find_undefined(ev)).1
+      // OCaml: [Not_found] from a lazy of the filter; the filters of
+      // [EvarFilter] are non-raising closures, kept as an abort.
+      let k = @engine.evar_source(
+          evd.find_undefined(ev) catch {
+            _ => abort("typeclasses: unknown typeclass evar (Not_found)")
+          },
+        ).1
       cell.val = Some(k)
       k
     }

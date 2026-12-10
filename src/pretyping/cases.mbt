@@ -218,9 +218,9 @@ fn cases_set_name(na : @kernel.Name, d : @kernel.RelDecl) -> @kernel.RelDecl {
 ///|
 /// [Context.Rel.Declaration.map_type]
 fn cases_map_type(
-  f : (@kernel.Constr) -> @kernel.Constr,
+  f : (@kernel.Constr) -> @kernel.Constr raise?,
   d : @kernel.RelDecl,
-) -> @kernel.RelDecl {
+) -> @kernel.RelDecl raise? {
   match d {
     LocalAssum(a, t) => LocalAssum(a, f(t))
     LocalDef(a, b, t) => LocalDef(a, b, f(t))
@@ -230,9 +230,9 @@ fn cases_map_type(
 ///|
 /// [Context.Rel.Declaration.map_constr]
 fn cases_map_constr(
-  f : (@kernel.Constr) -> @kernel.Constr,
+  f : (@kernel.Constr) -> @kernel.Constr raise?,
   d : @kernel.RelDecl,
-) -> @kernel.RelDecl {
+) -> @kernel.RelDecl raise? {
   match d {
     LocalAssum(a, t) => LocalAssum(a, f(t))
     LocalDef(a, b, t) => LocalDef(a, f(b), f(t))
@@ -246,16 +246,17 @@ fn cases_annot(na : @kernel.Name, r : @kernel.Relevance) -> @kernel.BinderAnnot 
 }
 
 ///|
-/// [List.map2] (lengths must agree).
+/// [List.map2]: raises [Invalid_argument "List.map2"] when the lengths
+/// differ.
 fn[A, B, C] cases_map2(
   f : (A, B) -> C raise?,
   l1 : @list.List[A],
   l2 : @list.List[B],
-) -> @list.List[C] raise? {
+) -> @list.List[C] raise {
   let a1 = l1.to_array()
   let a2 = l2.to_array()
   if a1.length() != a2.length() {
-    abort("Invalid_argument: List.map2")
+    raise @clib.InvalidArgument("List.map2")
   }
   let out = []
   for i in 0..<a1.length() {
@@ -268,7 +269,7 @@ fn[A, B, C] cases_map2(
 /// [Util.matrix_transpose]
 fn[A] cases_matrix_transpose(
   mat : @list.List[@list.List[A]],
-) -> @list.List[@list.List[A]] {
+) -> @list.List[@list.List[A]] raise {
   match mat {
     Empty => @list.List([])
     More(hd, tail=_) => {
@@ -612,7 +613,7 @@ fn try_find_ind(
   sigma : @engine.EvarMap,
   typ : @kernel.Constr,
   realnames : @list.List[@kernel.Name]?,
-) -> TomatchType? {
+) -> TomatchType? raise {
   guard find_rectype(env, sigma, typ) is Some(IndType(indf, _) as ind) else {
     return None
   }
@@ -677,7 +678,7 @@ fn extract_inductive_data(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   decl : @kernel.RelDecl,
-) -> (TomatchType, @list.List[@kernel.Constr]) {
+) -> (TomatchType, @list.List[@kernel.Constr]) raise {
   match decl {
     LocalAssum(_, t) => {
       let tmtyp = match try_find_ind(env, sigma, t, None) {
@@ -830,7 +831,7 @@ fn[A] coerce_to_indtype(
   let a1 = matx2.to_array()
   let a2 = tomatchl.to_array()
   if a1.length() != a2.length() {
-    abort("Invalid_argument: List.fold_left2_map")
+    raise @clib.InvalidArgument("List.fold_left2_map")
   }
   let mut env = env
   let mut sigma = sigma
@@ -897,7 +898,7 @@ fn[A] adjust_tomatch_to_pattern(
     NotInd(None, typ) => {
       let tm1 = pb.mat.map(eqn => match eqn.patterns {
         More(p, tail=_) => p
-        Empty => abort("Failure: hd")
+        Empty => raise Failure("hd")
       })
       match find_row_ind(tm1) {
         None => (sigma, (current, tmtyp))
@@ -1285,7 +1286,7 @@ fn[A] dependencies_in_pure_rhs(
   program_mode~ : Bool,
   nargs : Int,
   eqns : @list.List[(@list.List[CasesPattern], @kernel.Name, Equation[A])],
-) -> @list.List[Bool] {
+) -> @list.List[Bool] raise {
   if eqns.is_empty() {
     @list.List::repeat(nargs, !program_mode) // Only "_" patts
   } else {
@@ -1341,7 +1342,7 @@ fn[A] dependencies_in_rhs(
   current : @kernel.Constr,
   tms : @list.List[TomatchStatus],
   eqns : @list.List[(@list.List[CasesPattern], @kernel.Name, Equation[A])],
-) -> @list.List[Bool] {
+) -> @list.List[Bool] raise {
   match @engine.kind(sigma, current) {
     Rel(n) if dep_in_tomatch(sigma, n, tms) => @list.List::repeat(nargs, true)
     _ => dependencies_in_pure_rhs(program_mode~, nargs, eqns)
@@ -1404,11 +1405,11 @@ fn find_dependencies_signature(
   sigma : @engine.EvarMap,
   deps_in_rhs : @list.List[Bool],
   typs : @list.List[CasesTypedTm],
-) -> @list.List[@list.List[Int]] {
+) -> @list.List[@list.List[Int]] raise {
   let a1 = deps_in_rhs.to_array()
   let a2 = typs.to_array()
   if a1.length() != a2.length() {
-    abort("Invalid_argument: List.fold_right2")
+    raise @clib.InvalidArgument("List.fold_right2")
   }
   let mut l = @list.List([])
   for i = a1.length() - 1; i >= 0; i = i - 1 {
@@ -1619,7 +1620,7 @@ fn[A] get_names(
   sigma : @engine.EvarMap,
   sign : @list.List[@kernel.RelDecl],
   eqns : @list.List[(@list.List[CasesPattern], @kernel.Name, Equation[A])],
-) -> (@list.List[@kernel.Name], @kernel.Name) {
+) -> (@list.List[@kernel.Name], @kernel.Name) raise {
   let names1 : @list.List[@kernel.Name] = @list.List::repeat(
     sign.length(),
     Anonymous,
@@ -1644,7 +1645,7 @@ fn[A] get_names(
   let sa = sign.rev().to_array()
   let na2 = names2.to_array()
   if sa.length() != na2.length() {
-    abort("Invalid_argument: List.fold_left2")
+    raise @clib.InvalidArgument("List.fold_left2")
   }
   let mut l : @list.List[@kernel.Name] = @list.List([])
   let mut av = allvars
@@ -1677,7 +1678,7 @@ fn[A] get_names(
 fn recover_initial_subpattern_names(
   names : @list.List[@kernel.Name],
   sign : @list.List[@kernel.RelDecl],
-) -> @list.List[@kernel.RelDecl] {
+) -> @list.List[@kernel.RelDecl] raise {
   cases_map2(cases_set_name, names, sign)
 }
 
@@ -1765,10 +1766,10 @@ fn[A] push_generalized_decl_eqn(
 
 ///|
 /// [drop_alias_eqn eqn]
-fn[A] drop_alias_eqn(eqn : Equation[A]) -> Equation[A] {
+fn[A] drop_alias_eqn(eqn : Equation[A]) -> Equation[A] raise {
   match eqn.alias_stack {
     More(_, tail=rest) => { ..eqn, alias_stack: rest }
-    Empty => abort("Failure: tl")
+    Empty => raise Failure("tl")
   }
 }
 
@@ -1781,7 +1782,7 @@ fn[A] push_alias_eqn(
 ) -> Equation[A] raise {
   let aliasname = match eqn.alias_stack {
     More(a, tail=_) => a
-    Empty => abort("Failure: hd")
+    Empty => raise Failure("hd")
   }
   let eqn = drop_alias_eqn(eqn)
   let alias = cases_set_name(aliasname, alias)

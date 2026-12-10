@@ -565,13 +565,21 @@ pub(all) suberror LibraryInternError {
 }
 
 ///|
-/// [error_in_intern]
+/// [error_in_intern]: the error is re-raised with the info (location) of
+/// [exn], as [Exninfo.iraise].
 fn[T] lib_error_in_intern(
   provenance : LibraryProvenance,
   dir : @kernel.DirPath,
   exn : Error,
-) -> T raise LibraryInternError {
-  raise LibraryInternError(exn, provenance, dir)
+) -> T raise {
+  match @lib.Loc::get_loc(exn) {
+    None => raise LibraryInternError(exn, provenance, dir)
+    Some(loc) =>
+      raise @lib.Loc::add_loc(
+        LibraryInternError(@lib.Loc::strip(exn), provenance, dir),
+        loc,
+      )
+  }
 }
 
 ///|

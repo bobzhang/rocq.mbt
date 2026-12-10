@@ -1605,6 +1605,15 @@ priv suberror VeNoHyp {
 }
 
 ///|
+/// [List.nth_opt l n]: raises [Invalid_argument "List.nth"] when [n < 0].
+fn[A] ve_list_nth_opt(l : @list.List[A], n : Int32) -> A? raise {
+  if n < 0 {
+    raise @clib.InvalidArgument("List.nth")
+  }
+  l.nth(n)
+}
+
+///|
 /// [print_about_hyp_globs ~pstate ?loc ref_or_by_not udecl glopt]: printing
 /// "About" information of a hypothesis of the current goal. We only print
 /// the type and a small statement to this comes from the goal.
@@ -1639,7 +1648,7 @@ fn ve_print_about_hyp_globs(
       (Some(n), AN(qid)) if @library.qualid_is_ident(qid) =>
         // goal number given, catch if wong
         (
-          match goals.nth(n - 1) {
+          match ve_list_nth_opt(goals, n - 1) {
             None =>
               @lib.user_err(
                 loc?,

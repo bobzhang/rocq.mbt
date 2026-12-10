@@ -20,7 +20,9 @@
 //   fixed type [V]; [find] raises [@library.NotFound]. The internal
 //   registries (printers, substitutions, interning and interpretation
 //   functions) store functions erased to [@clib.Dyn] arguments; a missing
-//   entry ([Not_found], uncaught upstream) aborts.
+//   entry raises [@clib.NotFound], as upstream ([subst] therefore raises;
+//   its callers inside Libobject [subst_function]s, which cannot raise,
+//   abort on it: autorewrite.mbt, src/vernac/tactic_option.mbt).
 // * [Dyn.create] on an already used name ([assert false] upstream) and the
 //   [assert (not mem)] of the [register_*] functions abort.
 // * [Genprint.printer] is [@printing.GenPrinter], [Gensubst.subst_fun] is
@@ -261,10 +263,10 @@ pub fn[R, G, V] GentacticMap::mem(
 fn[V] gtac_find_any(
   m : @sorted_map.SortedMap[Int, V],
   tag : GentacticAnyTag,
-) -> V {
+) -> V raise {
   match m.get(tag.id) {
     Some(x) => x
-    None => abort("Not_found: Gentactic: " + tag.name)
+    None => raise @clib.NotFound
   }
 }
 
@@ -368,7 +370,7 @@ pub fn[R, G] Gentactic::register_subst(
 pub fn Gentactic::subst(
   s : @kernel.Substitution,
   t : GlobGenericTactic,
-) -> GlobGenericTactic {
+) -> GlobGenericTactic raise {
   let f = gtac_find_any(gtac_substs.val, t.tag)
   { tag: t.tag, value: f(s, t.value) }
 }

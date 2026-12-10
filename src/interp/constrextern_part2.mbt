@@ -351,9 +351,11 @@ fn cext_extern_no_notation(
             let n : FixpointOrderExpr? = match nv[i] {
               None => None
               Some(x) => {
+                // Name.get_id (List.nth assums x): IsAnonymous / Failure "nth"
                 let id = match assums.nth(x) {
                   Some(Name(id)) => id
-                  _ => abort("Constrextern: Name.get_id")
+                  Some(Anonymous) => raise @engine.IsAnonymous
+                  None => raise Failure("nth")
                 }
                 Some(@lib.CAst::make(CStructRec(@lib.CAst::make(id))))
               }
@@ -1402,7 +1404,7 @@ fn[G, I] cext_glob_of_pat_under_context(
   env : @list.List[@kernel.Name],
   sigma : @engine.EvarMap,
   nas_pat : (Array[@kernel.Name], @pretyping.ConstrPatternR[I]),
-) -> (Array[@kernel.Name], @pretyping.GlobConstr) {
+) -> (Array[@kernel.Name], @pretyping.GlobConstr) raise {
   let (nas, pat) = nas_pat
   let mut epat = pat
   for i = nas.length() - 1; i >= 0; i = i - 1 {
@@ -1439,7 +1441,7 @@ fn[G, I] cext_glob_of_pat(
   env : @list.List[@kernel.Name],
   sigma : @engine.EvarMap,
   pat : @pretyping.ConstrPatternR[I],
-) -> @pretyping.GlobConstr {
+) -> @pretyping.GlobConstr raise {
   let rec_ = (p : @pretyping.ConstrPatternR[I]) => cext_glob_of_pat(
     of_extra, avoid, env, sigma, p,
   )
@@ -1701,7 +1703,7 @@ fn[G, I] cext_share_pattern_names(
   sigma : @engine.EvarMap,
   c : @pretyping.ConstrPatternR[I],
   t : @pretyping.ConstrPatternR[I],
-) -> (@list.List[@pretyping.GlobDecl], @pretyping.GlobConstr, @pretyping.GlobConstr) {
+) -> (@list.List[@pretyping.GlobDecl], @pretyping.GlobConstr, @pretyping.GlobConstr) raise {
   let l : @list.List[@pretyping.GlobDecl] = @list.List([])
   @pretyping.share_pattern_names(
     (avoid, env, sigma, p) => cext_glob_of_pat(of_extra, avoid, env, sigma, p),

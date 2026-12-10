@@ -11,6 +11,9 @@
 //   argument), [get] and [print] instead of a triple; they raise.
 // - The [assert false] of [load] / [import] on a [Local] object (not
 //   allowed by [classify]) aborts.
+// - Non-raising closure: the libobject's [subst_function] cannot raise; a
+//   [Not_found] of [Gentactic.subst] (unregistered generic tactic) aborts
+//   there.
 
 ///|
 /// [Tactic_option.tac_option_locality]
@@ -134,7 +137,11 @@ pub fn declare_tactic_option(
     o : (TacOptionLocality, @tactics.GlobGenericTactic?),
   ) => {
     let (local_, tac) = o
-    (local_, tac.map(t => @tactics.Gentactic::subst(s, t)))
+    // non-raising closure (Libobject [subst_function]): [Gentactic.subst]'s
+    // [Not_found] aborts here
+    (local_, tac.map(t => @tactics.Gentactic::subst(s, t) catch {
+      e => abort("Tactic_option: " + e.to_string())
+    }))
   }
   let input : ((TacOptionLocality, @tactics.GlobGenericTactic?)) -> @clib.Dyn = @library.declare_object({
       ..@library.default_object(name),

@@ -152,17 +152,21 @@ fn himsg_pr_binder(
         himsg_pr_leconstr_env(env, sigma, t) +
         @lib.str(")"),
       )
-    LocalDef(na, b, t) =>
+    LocalDef(na, b, t) => {
+      // OCaml evaluates the operands of [++] right to left
+      let pb = himsg_pr_leconstr_env(env, sigma, b)
+      let pt = himsg_pr_leconstr_env(env, sigma, t)
       @lib.hov(
         2,
         @lib.str("(") +
         @lib.str(na.name.to_string()) +
         @lib.str(" : ") +
-        himsg_pr_leconstr_env(env, sigma, t) +
+        pt +
         @lib.str(" := ") +
-        himsg_pr_leconstr_env(env, sigma, b) +
+        pb +
         @lib.str(")"),
       )
+    }
   }
 }
 
@@ -541,7 +545,7 @@ fn himsg_explain_evar_kind(
       @lib.str(" for the variable ") +
       @lib.str(id)
     SubEvar(_, evk_) => {
-      fn find_source(evk : Int32) -> (@engine.EvarInfo, @engine.EvarKind) {
+      fn find_source(evk : Int32) -> (@engine.EvarInfo, @engine.EvarKind) raise {
         let evi = sigma.find(evk)
         match @engine.evar_source(evi).1 {
           SubEvar(_, evk) => find_source(evk)
@@ -558,17 +562,20 @@ fn himsg_explain_evar_kind(
         EvarEmpty => @engine.evar_concl(evi)
         EvarDefined(b) => @pretyping.get_type_of(env, sigma, b)
       }
-      @printing.pr_existential_key(env, sigma, evk) +
-      @lib.strbrk(" in the partial instance ") +
-      pc +
-      @lib.strbrk(" found for ") +
-      himsg_explain_evar_kind(
+      // OCaml evaluates the operands of [++] (and the arguments of
+      // [explain_evar_kind]) right to left
+      let pkind = himsg_explain_evar_kind(
         env,
         sigma,
         evk,
         himsg_pr_leconstr_env(env, sigma, ty_),
         src,
       )
+      @printing.pr_existential_key(env, sigma, evk) +
+      @lib.strbrk(" in the partial instance ") +
+      pc +
+      @lib.strbrk(" found for ") +
+      pkind
     }
     RewriteRulePattern(Anonymous) =>
       @lib.strbrk("an anonymous pattern variable of type ") + ty
@@ -620,10 +627,21 @@ fn himsg_explain_unsolvable_implicit(
   evk : Int32,
   explain : @engine.UnsolvabilityExplanation?,
 ) -> @lib.Pp raise {
-  let evi = @engine.nf_evar_info(sigma, sigma.find_undefined(evk))
+  // [Evd.find_undefined] raises [Not_found] on an unknown or defined evar
+  let evi = match sigma.find_undefined_opt(evk) {
+    Some(evi) => @engine.nf_evar_info(sigma, evi)
+    None => raise @library.NotFound
+  }
   let env = @engine.evar_filtered_env(env, evi)
   let type_of_hole = himsg_pr_leconstr_env(env, sigma, @engine.evar_concl(evi))
   let pe = himsg_pr_trailing_ne_context_of(env, sigma)
+  // OCaml evaluates the operands of [++] right to left
+  let pkind = himsg_explain_placeholder_kind(
+    env,
+    sigma,
+    @engine.evar_concl(evi),
+    explain,
+  )
   @lib.strbrk("Cannot infer ") +
   himsg_explain_evar_kind(
     env,
@@ -632,7 +650,7 @@ fn himsg_explain_unsolvable_implicit(
     type_of_hole,
     @engine.evar_source(evi).1,
   ) +
-  himsg_explain_placeholder_kind(env, sigma, @engine.evar_concl(evi), explain) +
+  pkind +
   pe
 }
 
@@ -655,7 +673,7 @@ fn himsg_explain_evar_not_found(
   _env : @kernel.Env,
   sigma : @engine.EvarMap,
   id : String,
-) -> @lib.Pp {
+) -> @lib.Pp raise {
   let genv = @library.Global::env()
   let generated = sigma
     .undefined_map()
@@ -810,6 +828,8 @@ fn himsg_explain_cannot_find_well_typed_abstraction(
   l : @list.List[@kernel.Constr],
   e : @lib.Pp?,
 ) -> @lib.Pp raise {
+  // OCaml evaluates the operands of [++] right to left
+  let pp = @printing.pr_letype_env(goal_concl_style=true, env, sigma, p)
   @lib.str("Abstracting over the ") +
   @lib.str(@clib.CString::plural(l.length(), "term")) +
   @lib.spc() +
@@ -817,7 +837,7 @@ fn himsg_explain_cannot_find_well_typed_abstraction(
   @lib.spc() +
   @lib.str("leads to a term") +
   @lib.spc() +
-  @printing.pr_letype_env(goal_concl_style=true, env, sigma, p) +
+  pp +
   @lib.spc() +
   @lib.str("which is ill-typed.") +
   (match e {
@@ -839,14 +859,17 @@ fn himsg_explain_wrong_abstraction_type(
     Name(id) => @lib.str(id) + @lib.spc()
     _ => @lib.mt()
   }
+  // OCaml evaluates the operands of [++] right to left
+  let presult = himsg_pr_leconstr_env(env, sigma, result)
+  let pabs = himsg_pr_leconstr_env(env, sigma, abs)
   @lib.str("Cannot instantiate metavariable ") +
   ppname +
   @lib.strbrk("of type ") +
   himsg_pr_leconstr_env(env, sigma, expected) +
   @lib.strbrk(" with abstraction ") +
-  himsg_pr_leconstr_env(env, sigma, abs) +
+  pabs +
   @lib.strbrk(" of incompatible type ") +
-  himsg_pr_leconstr_env(env, sigma, result) +
+  presult +
   @lib.str(".")
 }
 
@@ -914,6 +937,8 @@ fn himsg_explain_cannot_unify_occurrences(
     himsg_pr_position((cl2, pos2)) +
     @lib.str(".")
   } else {
+    // OCaml evaluates the operands of [++] right to left
+    let pt1 = himsg_pr_leconstr_env(env, sigma, t1)
     @lib.str("Found incompatible occurrences of the pattern") +
     @lib.str(":") +
     @lib.spc() +
@@ -922,7 +947,7 @@ fn himsg_explain_cannot_unify_occurrences(
     @lib.strbrk(" at position ") +
     himsg_pr_position((cl2, pos2)) +
     @lib.strbrk(" is not compatible with matched term ") +
-    himsg_pr_leconstr_env(env, sigma, t1) +
+    pt1 +
     @lib.strbrk(" at position ") +
     himsg_pr_position((cl1, pos1)) +
     @lib.str(".")
@@ -963,12 +988,18 @@ fn himsg_pr_constraints(
     let evs = himsg_prlist_with_sep(
       () => @lib.fnl() + @lib.fnl(),
       (b : (Int32, @engine.EvarInfo)) => {
+        // OCaml evaluates the operands of [++] right to left
+        let pconcl = @printing.pr_leconstr_env(
+          env_,
+          sigma,
+          @engine.evar_concl(b.1),
+        )
         @lib.hov(
           2,
           @printing.pr_existential_key(env, sigma, b.0) +
           @lib.str(" :") +
           @lib.spc() +
-          @printing.pr_leconstr_env(env_, sigma, @engine.evar_concl(b.1)),
+          pconcl,
         )
       },
       @list.List(l),

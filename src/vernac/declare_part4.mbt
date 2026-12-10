@@ -782,15 +782,22 @@ fn init {
     }
   })
   @lib.CErrors::register_handler(e => {
-    match e {
-      NotGuarded(env, sigma, cofix_err, fix_errs, rec_declaration) =>
-        Some(
-          explain_not_guarded(env, sigma, cofix_err, fix_errs, rec_declaration),
-        ) catch {
-          _ => None
-        }
-      _ => None
-    }
+    himsg_wrap_unhandled(
+      e => match e {
+        NotGuarded(env, sigma, cofix_err, fix_errs, rec_declaration) =>
+          Some(
+            explain_not_guarded(
+              env,
+              sigma,
+              cofix_err,
+              fix_errs,
+              rec_declaration,
+            ),
+          )
+        _ => None
+      },
+      e,
+    )
   })
   // [Ind_tables.declare_definition_scheme := declare_definition_scheme]
   @tactics.declare_definition_scheme.val = (univs, name, effs, c) => {
@@ -881,6 +888,9 @@ fn dcl_prepare_proof(
       )
       let fixbodies = proofs.map(p => p.0)
       let fixtypes = proofs.map(p => p.1)
+      let fixrelevances = fixrelevances.map(r => {
+        @engine.ERelevance::kind(evd, r)
+      })
       let rec_declaration = dcl_prepare_recursive_declaration(
         pinfo.cinfo,
         fixtypes,
@@ -1126,7 +1136,7 @@ pub fn DeclareProof::get_goal_context(
 /// [Proof.get_current_context pf]: the context of the current focused goal.
 pub fn DeclareProof::get_current_context(
   pf : DeclareProof,
-) -> (@engine.EvarMap, @kernel.Env) {
+) -> (@engine.EvarMap, @kernel.Env) raise {
   let p = DeclareProof::get(pf)
   p.get_proof_context()
 }

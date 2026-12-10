@@ -20,9 +20,9 @@ import {
 // Values
 pub fn add_constant_kind(@kernel.Env, @kernel.KerName, LogicalKind) -> Unit
 
-pub fn add_glob(loc? : @lib.Loc, @kernel.GlobRef) -> Unit raise @library.NotFound
+pub fn add_glob(loc? : @lib.Loc, @kernel.GlobRef) -> Unit raise @clib.NotFound
 
-pub fn add_glob_kn(loc? : @lib.Loc, @kernel.KerName) -> Unit raise @library.NotFound
+pub fn add_glob_kn(loc? : @lib.Loc, @kernel.KerName) -> Unit raise @clib.NotFound
 
 pub fn add_variable_data(String, VariableData) -> Unit
 
@@ -72,7 +72,7 @@ pub fn compute_internalization_env(@kernel.Env, @engine.EvarMap, RefType, @list.
 
 pub fn compute_type_scope(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @list.List[String] raise
 
-pub fn constant_kind(@kernel.Env, @kernel.KerName) -> LogicalKind raise @library.NotFound
+pub fn constant_kind(@kernel.Env, @kernel.KerName) -> LogicalKind raise @clib.NotFound
 
 pub fn constr_expr_eq(@lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR]) -> Bool
 
@@ -166,13 +166,13 @@ pub fn dump_moddef(loc? : @lib.Loc, @kernel.ModPath, String) -> Unit
 
 pub fn dump_modref(loc? : @lib.Loc, @kernel.ModPath, String) -> Unit
 
-pub fn dump_notation(@lib.CAst[Notation], String?, Bool) -> Unit raise @library.NotFound
+pub fn dump_notation(@lib.CAst[Notation], String?, Bool) -> Unit raise @clib.NotFound
 
-pub fn dump_notation_location(@list.List[(Int32, Int32)], Notation, (((@kernel.DirPath, @kernel.DirPath, @lib.Loc?), String), String?)) -> Unit raise @library.NotFound
+pub fn dump_notation_location(@list.List[(Int32, Int32)], Notation, (((@kernel.DirPath, @kernel.DirPath, @lib.Loc?), String), String?)) -> Unit raise @clib.NotFound
 
 pub fn dump_reference(loc? : @lib.Loc, String, RefType) -> Unit
 
-pub fn dump_secvar(loc? : @lib.Loc, String) -> Unit raise @library.NotFound
+pub fn dump_secvar(loc? : @lib.Loc, String) -> Unit raise @clib.NotFound
 
 pub fn dump_string(String) -> Unit
 
@@ -250,7 +250,7 @@ pub fn find_reserved_type(String) -> NotationConstr?
 
 pub fn find_scope(String) -> Scope raise
 
-pub fn[A, B] finer_interpretation_than((@list.List[(String, A)], NotationConstr), (@list.List[(String, B)], NotationConstr)) -> Bool
+pub fn[A, B] finer_interpretation_than((@list.List[(String, A)], NotationConstr), (@list.List[(String, B)], NotationConstr)) -> Bool raise
 
 pub fn[E, A] fold_constr_expr_with_binders((String, E) -> E raise?, (E, A, @lib.CAst[ConstrExprR]) -> A raise?, E, A, @lib.CAst[ConstrExprR]) -> A raise?
 
@@ -300,7 +300,7 @@ pub fn implicit_application(@sorted_set.SortedSet[String], @lib.CAst[ConstrExprR
 
 pub fn implicit_quantifiers_free_vars_of_constr_expr(@lib.CAst[ConstrExprR], @list.List[String], bound? : @sorted_set.SortedSet[String]) -> @list.List[String] raise
 
-pub fn implicits_of_decl_in_internalization_env(String, @sorted_map.SortedMap[String, VarInternalizationData]) -> @list.List[ImplicitStatusInfo?] raise @library.NotFound
+pub fn implicits_of_decl_in_internalization_env(String, @sorted_map.SortedMap[String, VarInternalizationData]) -> @list.List[ImplicitStatusInfo?] raise @clib.NotFound
 
 pub fn implicits_of_glob_constr(with_products? : Bool, @lib.DAst[@pretyping.GlobConstrR]) -> @list.List[@lib.CAst[(@kernel.Name, Bool)?]] raise
 
@@ -430,11 +430,11 @@ pub let ldots_var : String
 
 pub fn level_eq((NotationEntryLevel, @list.List[EntryRelativeLevel]), (NotationEntryLevel, @list.List[EntryRelativeLevel])) -> Bool
 
-pub fn level_of_notation(Notation) -> (NotationEntryLevel, @list.List[EntryRelativeLevel]) raise @library.NotFound
+pub fn level_of_notation(Notation) -> (NotationEntryLevel, @list.List[EntryRelativeLevel]) raise @clib.NotFound
 
 pub fn local_binder_eq(LocalBinderExpr, LocalBinderExpr) -> Bool
 
-pub fn local_binders_loc(@list.List[LocalBinderExpr]) -> @lib.Loc?
+pub fn local_binders_loc(@list.List[LocalBinderExpr]) -> @lib.Loc? raise
 
 pub fn locate_global_with_alias(head? : Bool, @lib.CAst[@library.FullPath]) -> @kernel.GlobRef raise
 
@@ -542,7 +542,7 @@ pub fn notation_eq(Notation, Notation) -> Bool
 
 pub fn notation_with_optional_scope_eq(NotationWithOptionalScope, NotationWithOptionalScope) -> Bool
 
-pub fn ntn_loc(loc? : @lib.Loc, @list.List[NotationArgType[@lib.CAst[ConstrExprR], (@lib.CAst[CasesPatternExprR], @pretyping.BindingKind), @list.List[LocalBinderExpr]]], Notation) -> @list.List[(Int32, Int32)]
+pub fn ntn_loc(loc? : @lib.Loc, @list.List[NotationArgType[@lib.CAst[ConstrExprR], (@lib.CAst[CasesPatternExprR], @pretyping.BindingKind), @list.List[LocalBinderExpr]]], Notation) -> @list.List[(Int32, Int32)] raise
 
 pub fn occur_var_constr_expr(String, @lib.CAst[ConstrExprR]) -> Bool
 
@@ -556,7 +556,7 @@ pub fn pop_output() -> Unit
 
 pub fn positions_of_implicits((ImplicitSideCondition, @list.List[ImplicitStatusInfo?])) -> @list.List[Int32]
 
-pub fn pr_notation(Notation) -> @lib.Pp raise @library.NotFound
+pub fn pr_notation(Notation) -> @lib.Pp raise @clib.NotFound
 
 pub fn pr_notation_info((@lib.DAst[@pretyping.GlobConstrR]) -> @lib.Pp raise?, String, NotationConstr) -> @lib.Pp raise?
 
@@ -694,9 +694,9 @@ pub fn sort_name_expr_eq(SortNameExpr, SortNameExpr) -> Bool
 
 pub fn specific_notation_compare((NotationWithOptionalScope, Notation), (NotationWithOptionalScope, Notation)) -> Int32
 
-pub fn strictly_finer_interpretation_than((@list.List[(String, NotationVarType)], NotationConstr), (@list.List[(String, NotationVarType)], NotationConstr)) -> Bool
+pub fn strictly_finer_interpretation_than((@list.List[(String, NotationVarType)], NotationConstr), (@list.List[(String, NotationVarType)], NotationConstr)) -> Bool raise
 
-pub fn strictly_finer_notation_constr((@list.List[String], @list.List[String]), NotationConstr, NotationConstr) -> Bool
+pub fn strictly_finer_notation_constr((@list.List[String], @list.List[String]), NotationConstr, NotationConstr) -> Bool raise
 
 pub fn subscopes_eq(@list.List[(DelimiterDepth, String)], @list.List[(DelimiterDepth, String)]) -> Bool
 
@@ -718,11 +718,11 @@ pub fn toggle_notations(on~ : Bool, all~ : Bool, verbose? : Bool, (@lib.DAst[@pr
 
 pub fn type_of_global_ref(@kernel.GlobRef) -> String
 
-pub fn uninterp_cases_pattern_notations(@kernel.Env, @lib.DAst[@pretyping.CasesPatternR]) -> @list.List[NotationRule]
+pub fn uninterp_cases_pattern_notations(@kernel.Env, @lib.DAst[@pretyping.CasesPatternR]) -> @list.List[NotationRule] raise
 
-pub fn uninterp_ind_pattern_notations(@kernel.Env, @kernel.Inductive) -> @list.List[NotationRule]
+pub fn uninterp_ind_pattern_notations(@kernel.Env, @kernel.Inductive) -> @list.List[NotationRule] raise
 
-pub fn uninterp_notations(@kernel.Env, @lib.DAst[@pretyping.GlobConstrR]) -> @list.List[NotationRule]
+pub fn uninterp_notations(@kernel.Env, @lib.DAst[@pretyping.GlobConstrR]) -> @list.List[NotationRule] raise
 
 pub fn uninterp_prim_token(print_float~ : Bool, @lib.DAst[@pretyping.GlobConstrR], @list.List[(DelimiterDepth, String)]) -> (PrimToken, String?) raise
 
@@ -732,11 +732,11 @@ pub fn univ_level_expr_eq(@pretyping.GlobSortGen[SortNameExpr], @pretyping.GlobS
 
 pub fn variable_exists(String) -> Bool
 
-pub fn variable_kind(String) -> LogicalKind raise @library.NotFound
+pub fn variable_kind(String) -> LogicalKind raise @clib.NotFound
 
-pub fn variable_opacity(String) -> Bool raise @library.NotFound
+pub fn variable_opacity(String) -> Bool raise @clib.NotFound
 
-pub fn variable_secpath(String) -> @lib.CAst[@library.FullPath] raise @library.NotFound
+pub fn variable_secpath(String) -> @lib.CAst[@library.FullPath] raise @clib.NotFound
 
 pub let warning_overridden_name : String
 
@@ -776,7 +776,7 @@ pub enum Abbreviation {
 }
 pub fn Abbreviation::declare_(local_~ : @library.Locality, @lib.UserWarnWithQf[@library.ExtendedGlobalReference]?, String, onlyparsing~ : Bool, (@list.List[(String, NotationVarType)], NotationConstr)) -> Unit raise
 pub fn Abbreviation::enabled(AbbreviationData) -> Bool
-pub fn Abbreviation::find_interp(@kernel.KerName) -> (@list.List[(String, NotationVarType)], NotationConstr) raise @library.NotFound
+pub fn Abbreviation::find_interp(@kernel.KerName) -> (@list.List[(String, NotationVarType)], NotationConstr) raise @clib.NotFound
 pub fn Abbreviation::find_opt(@kernel.KerName) -> AbbreviationData?
 pub fn[A] Abbreviation::fold((@kernel.KerName, AbbreviationData, A) -> A raise?, A) -> A raise?
 pub fn Abbreviation::full_path(AbbreviationData) -> @library.FullPath
@@ -784,7 +784,7 @@ pub fn Abbreviation::import_(Int32, @library.FullPath, @kernel.KerName) -> Unit 
 pub fn Abbreviation::interp(AbbreviationData) -> (@list.List[(String, NotationVarType)], NotationConstr)
 pub fn Abbreviation::only_parsing(AbbreviationData) -> Bool
 pub fn Abbreviation::toggle(on~ : Bool, use_~ : NotationUse, @kernel.KerName) -> Unit raise
-pub fn Abbreviation::toggle_if(on~ : Bool, use_~ : NotationUse, (@kernel.KerName, AbbreviationData) -> Bool) -> Unit raise
+pub fn Abbreviation::toggle_if(on~ : Bool, use_~ : NotationUse, (@kernel.KerName, AbbreviationData) -> Bool raise) -> Unit raise
 
 pub struct AbbreviationData {
   path : @library.FullPath

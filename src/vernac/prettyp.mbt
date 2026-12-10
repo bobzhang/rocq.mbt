@@ -96,7 +96,7 @@ fn ppr_print_basename(cst : @kernel.KerName) -> @lib.Pp raise {
 fn ppr_type_of_global_for_print(
   env : @kernel.Env,
   r : @kernel.GlobRef,
-) -> (@kernel.Constr, @kernel.AbstractContext) {
+) -> (@kernel.Constr, @kernel.AbstractContext) raise {
   if !env.is_template_polymorphic(r) {
     @kernel.type_of_global_in_context(env, r)
   } else {
@@ -278,7 +278,7 @@ fn ppr_need_expansion(
   env : @kernel.Env,
   impl_l : @list.List[@interp.ImplicitStatusInfo?],
   r : @kernel.GlobRef,
-) -> Bool {
+) -> Bool raise {
   let (typ, _) = @kernel.type_of_global_in_context(env, r)
   let ctx = @kernel.decompose_prod_decls(typ).0
   let nprods = ctx.to_array().filter(d => d.is_local_assum()).length()
@@ -314,7 +314,7 @@ pub fn print_impargs(env : @kernel.Env, r : @kernel.GlobRef) -> @lib.Pp raise {
 // Printing reduction behavior
 
 ///|
-fn ppr_print_reduction_behaviour(r : @kernel.GlobRef) -> Array[@lib.Pp] {
+fn ppr_print_reduction_behaviour(r : @kernel.GlobRef) -> Array[@lib.Pp] raise {
   match r {
     ConstRef(r) => {
       let p = @pretyping.ReductionBehaviour::print(r)
@@ -652,11 +652,19 @@ fn ppr_print_projection(
         }
         None =>
           match @pretyping.Structure::find_from_projection(env, cst) {
-            Some(s) => {
-              let ind = s.name
-              let pind = @printing.pr_global(IndRef(ind))
-              [@printing.pr_global(r) + @lib.str(" is a projection of ") + pind]
-            }
+            // [Not_found] (of [pr_global] too) is caught, as upstream
+            Some(s) =>
+              try {
+                let ind = s.name
+                let pind = @printing.pr_global(IndRef(ind))
+                [
+                  @printing.pr_global(r) +
+                  @lib.str(" is a projection of ") +
+                  pind,
+                ]
+              } catch {
+                @library.NotFound => []
+              }
             None => []
           }
       }
@@ -740,7 +748,7 @@ fn ppr_needs_extra_scopes(
   env : @kernel.Env,
   r : @kernel.GlobRef,
   scopes : @list.List[@list.List[@interp.ScopeDelimiter]],
-) -> Bool {
+) -> Bool raise {
   let (ty, _ctx) = @kernel.type_of_global_in_context(env, r)
   let mut env = env
   let mut t = ty

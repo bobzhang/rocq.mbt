@@ -19,8 +19,10 @@
 // - [CDebug] is not ported: the debug flag "indschemes" is the plain flag
 //   [indschemes_debug] (messages are printed with [Feedback.msg_debug]).
 // - [Exninfo]: the error re-raised by [try_declare_scheme] keeps the
-//   location of the original error ([Loc.get_loc]); the original error is
-//   looked at through [LocatedError] wrappers and [TacticFailure].
+//   location of the original error ([Loc.get_loc]), looking through
+//   [TacticFailure] (whose info is the info of the error it carries
+//   upstream); the original error is looked at through [LocatedError]
+//   wrappers and [TacticFailure].
 // - The optional [?all_depth] of [declare_mind_function] is an explicit
 //   [Int?] argument of [DeclareMindFunction].
 // - [Term.decompose_prod]/[decompose_prod_n] (not exported by src/kernel)
@@ -166,6 +168,21 @@ fn isch_extract_exn(e : Error) -> Error {
 }
 
 ///|
+/// The location of the [Exninfo.info] of [e]: [Proofview.apply] re-raises
+/// the info of the tactic's error on [TacticFailure], so the location of
+/// an error carried by [TacticFailure] is the location of the failure.
+fn isch_exn_loc(e : Error) -> @lib.Loc? {
+  match @lib.Loc::get_loc(e) {
+    Some(loc) => Some(loc)
+    None =>
+      match @lib.Loc::strip(e) {
+        @engine.TacticFailure(e) => isch_exn_loc(e)
+        _ => None
+      }
+  }
+}
+
+///|
 fn isch_try_declare_scheme(
   locmap? : @tactics.Locmap,
   poly~ : @engine.PolyFlags,
@@ -288,11 +305,7 @@ fn isch_try_declare_scheme(
       }
       match msg {
         None => ()
-        Some(msg) =>
-          match @lib.Loc::get_loc(e) {
-            Some(loc) => raise @lib.UserError(Some(loc), msg)
-            None => raise @lib.UserError(None, msg)
-          }
+        Some(msg) => raise @lib.UserError(isch_exn_loc(e), msg)
       }
     }
     e => raise e
@@ -947,7 +960,7 @@ fn[A] isch_list_split_rev_at(
 ///|
 fn[A] isch_fold_left_prime(f : (A, A) -> A, l : @list.List[A]) -> A raise {
   match l {
-    Empty => raise @pretyping.InvalidArgument("fold_left'")
+    Empty => raise @clib.InvalidArgument("fold_left'")
     More(hd, tail=tl) => tl.fold(init=hd, f)
   }
 }

@@ -764,14 +764,6 @@ fn ind_pose_induction_arg_then(
     let env = gl.env()
     let ccl = gl.concl()
     let check = ind_check_enough_applied(env, sigma, elim)
-    let check_nr = (u : @kernel.Constr) => check(u) catch {
-      e =>
-        if @lib.CErrors::noncritical(e) {
-          false
-        } else {
-          abort(@lib.string_of_ppcmds(@lib.CErrors::print(e)))
-        }
-    }
     let (sigma2, c, _) = ind_use_bindings(
       env,
       sigma,
@@ -782,7 +774,7 @@ fn ind_pose_induction_arg_then(
     )
     let abs = @pretyping.AbstractPattern(
       from_prefix,
-      check_nr,
+      check,
       Name(id),
       (pending, c),
       cls,

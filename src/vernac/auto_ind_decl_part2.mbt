@@ -36,6 +36,16 @@ let aid_lb_scheme_kind_aux : Ref[
 // so from Ai we can find the correct eq_Ai bl_ai or lb_ai
 
 ///|
+/// OCaml's [a.(i)]: raises [Invalid_argument "index out of bounds"]
+/// (noncritical) when [i] is out of bounds.
+fn[T] aid_array_get(a : Array[T], i : Int32) -> T raise {
+  if i < 0 || i >= a.length() {
+    raise @clib.InvalidArgument("index out of bounds")
+  }
+  a[i]
+}
+
+///|
 /// The local [do_arg] of [do_replace_lb] ([suffix] = "_lb") and
 /// [do_replace_bl] ([suffix] = "_bl").
 fn aid_do_arg(
@@ -53,8 +63,8 @@ fn aid_do_arg(
       let x = narg * offset
       let n = avoid.length()
       fn find(i : Int32) -> String raise {
-        if avoid[n - i] == s {
-          avoid[n - i - x]
+        if aid_array_get(avoid, n - i) == s {
+          aid_array_get(avoid, n - i - x)
         } else if i < n {
           find(i + 1)
         } else {
@@ -150,7 +160,7 @@ fn aid_replace_bl_aux(
       @engine.Goal::enter(gl => {
         let env = gl.env()
         let sigma = gl.sigma()
-        if @engine.eq_constr(env, sigma, t1, t2) {
+        if @engine.eq_constr_e(sigma, t1, t2) {
           aid_replace_bl_aux(handle, indu0, avoid, narg, q1, q2)
         } else {
           let tt1 = @pretyping.get_type_of(env, sigma, t1)
@@ -634,8 +644,8 @@ fn aid_compute_bl_tact(
                                 indu,
                                 fresh_first_intros.rev(),
                                 nparrec,
-                                ca[2],
-                                ca[1],
+                                aid_array_get(ca, 2),
+                                aid_array_get(ca, 1),
                               ),
                               @tactics.default_auto(),
                             )
@@ -864,15 +874,15 @@ fn aid_compute_lb_tact(
                   // assume the goal to be eq (eq_type ...) = true
                   match @engine.kind(sigma, concl) {
                     App(_, ca) =>
-                      match @engine.kind(sigma, ca[1]) {
+                      match @engine.kind(sigma, aid_array_get(ca, 1)) {
                         App(_, ca_) => {
                           let n = ca_.length()
                           aid_do_replace_lb(
                             handle,
                             fresh_first_intros.rev(),
                             nparrec,
-                            ca_[n - 2],
-                            ca_[n - 1],
+                            aid_array_get(ca_, n - 2),
+                            aid_array_get(ca_, n - 1),
                           )
                         }
                         _ =>

@@ -1043,12 +1043,8 @@ fn make_project(
   guard branches.length() == 1 else {
     abort("assert false: Inductiveops.make_project")
   }
-  let (na, ty, t) = @engine.dest_lambda(sigma, pred) catch {
-    _ => abort("DestKO: Inductiveops.make_project")
-  }
-  let (_, u) = @engine.dest_ind(sigma, @engine.decompose_app_e(sigma, ty).0) catch {
-    _ => abort("DestKO: Inductiveops.make_project")
-  }
+  let (na, ty, t) = @engine.dest_lambda(sigma, pred)
+  let (_, u) = @engine.dest_ind(sigma, @engine.decompose_app_e(sigma, ty).0)
   let (_, mip) as specif = @kernel.lookup_mind_specif(env, ind)
   if !@engine.Vars::noccurn(sigma, 1, t) && !has_dependent_elim(sigma, specif, u) {
     error_not_allowed_dependent_elimination(env, sigma, false, ind)
@@ -1254,7 +1250,7 @@ pub fn make_arity_signature(
   sigma : @engine.EvarMap,
   dep : Bool,
   indf : InductiveFamily,
-) -> @kernel.RelContext {
+) -> @kernel.RelContext raise {
   let arsign = get_arity(env, indf)
   let r = relevance_of_inductive(env, indf.0)
   let anon : @kernel.BinderAnnot = { name: Anonymous, relevance: r }
@@ -1279,7 +1275,7 @@ pub fn make_arity(
   dep : Bool,
   indf : InductiveFamily,
   s : @kernel.Sort,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   @engine.it_mk_prod_or_letin_e(
     @engine.mk_sort(s),
     make_arity_signature(env, sigma, dep, indf),
@@ -1390,8 +1386,13 @@ pub fn find_mrectype_vect(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> ((@kernel.Inductive, @kernel.Instance), Array[@kernel.Constr])? {
-  let (t, l) = @engine.decompose_app_e(sigma, whd_all(env, sigma, c))
+) -> ((@kernel.Inductive, @kernel.Instance), Array[@kernel.Constr])? raise {
+  // a [Not_found] of the reduction is the [Not_found] of this function
+  let c = whd_all(env, sigma, c) catch {
+    @library.NotFound => return None
+    e => raise e
+  }
+  let (t, l) = @engine.decompose_app_e(sigma, c)
   match @engine.kind(sigma, t) {
     Ind(ind, u) => Some(((ind, u), l))
     _ => None
@@ -1404,7 +1405,7 @@ pub fn find_mrectype(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])? {
+) -> ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])? raise {
   find_mrectype_vect(env, sigma, c).map(p => (p.0, @list.List(p.1)))
 }
 
@@ -1414,8 +1415,13 @@ pub fn find_rectype(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> InductiveType? {
-  let (t, l) = @engine.decompose_app_list(sigma, whd_all(env, sigma, c))
+) -> InductiveType? raise {
+  // a [Not_found] of the reduction is the [Not_found] of this function
+  let c = whd_all(env, sigma, c) catch {
+    @library.NotFound => return None
+    e => raise e
+  }
+  let (t, l) = @engine.decompose_app_list(sigma, c)
   match @engine.kind(sigma, t) {
     Ind(ind, u) => {
       let (mib, _) = @kernel.lookup_mind_specif(env, ind)
@@ -1451,7 +1457,7 @@ pub fn type_of_projection_knowing_arg(
   p : @kernel.Projection,
   c : @kernel.Constr,
   ty : @kernel.Constr,
-) -> @kernel.Constr? {
+) -> @kernel.Constr? raise {
   guard find_rectype(env, sigma, ty) is Some(IndType(pars, _)) else {
     return None
   }
@@ -1466,8 +1472,13 @@ pub fn find_inductive(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])? {
-  let (t, l) = @engine.decompose_app_list(sigma, whd_all(env, sigma, c))
+) -> ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])? raise {
+  // a [Not_found] of the reduction is the [Not_found] of this function
+  let c = whd_all(env, sigma, c) catch {
+    @library.NotFound => return None
+    e => raise e
+  }
+  let (t, l) = @engine.decompose_app_list(sigma, c)
   match @engine.kind(sigma, t) {
     Ind(ind, u) if !(@kernel.lookup_mind_specif(env, ind).0.mind_finite
       is CoFinite) => Some(((ind, u), l))
@@ -1481,8 +1492,13 @@ pub fn find_coinductive(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])? {
-  let (t, l) = @engine.decompose_app_list(sigma, whd_all(env, sigma, c))
+) -> ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])? raise {
+  // a [Not_found] of the reduction is the [Not_found] of this function
+  let c = whd_all(env, sigma, c) catch {
+    @library.NotFound => return None
+    e => raise e
+  }
+  let (t, l) = @engine.decompose_app_list(sigma, c)
   match @engine.kind(sigma, t) {
     Ind(ind, u) if @kernel.lookup_mind_specif(env, ind).0.mind_finite
       is CoFinite => Some(((ind, u), l))
@@ -1517,7 +1533,7 @@ pub fn control_only_guard(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> Unit raise PretypeError {
+) -> Unit raise {
   let evars = sigma.evar_handler()
   let c = @engine.nf_evar(sigma, c)
   let failure : Ref[(@kernel.Env, @kernel.TypeErrorKind)?] = { val: None }
@@ -1531,9 +1547,14 @@ pub fn control_only_guard(
       }
     } catch {
       @kernel.TypeError(env, err) => failure.val = Some((env, err))
+      err => raise err
     }
   }
-  fn iter(env : @kernel.Env, c : @kernel.Constr) -> Unit {
+  let push_rel : (@kernel.RelDecl, @kernel.Env) -> @kernel.Env raise = (
+    d,
+    env,
+  ) => @engine.push_rel(d, env)
+  fn iter(env : @kernel.Env, c : @kernel.Constr) -> Unit raise {
     if failure.val is Some(_) {
       return
     }
@@ -1541,7 +1562,7 @@ pub fn control_only_guard(
     @engine.fold_constr_with_full_binders(
       env,
       sigma,
-      (d, env) => @engine.push_rel(d, env),
+      push_rel,
       (env, _, c) => iter(env, c),
       env,
       (),

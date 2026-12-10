@@ -204,7 +204,7 @@ fn abstract_predicate(
   let pars = realargs.concat(@list.List::singleton(cur)).to_array()
   let args = sign.instance(0)
   if pars.length() != args.length() {
-    abort("Invalid_argument: List.fold_right2")
+    raise @clib.InvalidArgument("List.fold_right2")
   }
   let mut tms = lift_tomatch_stack(n, tms)
   for i = pars.length() - 1; i >= 0; i = i - 1 {
@@ -344,7 +344,7 @@ fn specialize_predicate(
   cs : ConstructorSummary,
   tms : @list.List[TomatchStatus],
   ccl : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   // Assume some gamma st: gamma |- PI [X,x:I(X)]. PI tms. ccl
   let (names, depna) = names_depna
   let nrealargs = names.length()
@@ -546,7 +546,7 @@ fn postprocess_dependencies(
   @list.List[TomatchStatus],
   @kernel.Constr,
   @list.List[@kernel.Constr],
-) {
+) raise {
   fn aux(
     k : Int,
     brs : Array[(@kernel.RelContext, @kernel.Constr)],
@@ -559,7 +559,7 @@ fn postprocess_dependencies(
     @list.List[TomatchStatus],
     @kernel.Constr,
     @list.List[@kernel.Constr],
-  ) {
+  ) raise {
     match (deps, tomatch) {
       (Empty, _) => (brs, tomatch, pred, @list.List([]))
       (More(n, tail=deps), More(Abstract(i, d), tail=tomatch)) => {
@@ -593,7 +593,7 @@ fn postprocess_dependencies(
           let tomatch = relocate_index_tomatch(evd, 1, n + 1, tomatch)
           let tomatch = lift_tomatch_stack(-1, tomatch)
           if brs.length() != cs.length() {
-            abort("Invalid_argument: Array.map2")
+            raise @clib.InvalidArgument("Array.map2")
           }
           let brs = brs.mapi((j, b) => ungeneralize_branch(evd, n, k, b, cs[j]))
           aux(k, brs, tomatch, pred, tocheck, deps)
@@ -701,7 +701,7 @@ fn[A] generalize_problem(
   sigma : @engine.EvarMap,
   pb : PatternMatchingProblem[A],
   deps : @list.List[Int],
-) -> (PatternMatchingProblem[A], @list.List[Int]) {
+) -> (PatternMatchingProblem[A], @list.List[Int]) raise {
   match deps {
     Empty => (pb, @list.List([]))
     More(i, tail=l) => {
@@ -866,7 +866,7 @@ fn[A] build_branch(
   let pars = realargs.prepend(current).to_array()
   let args = cirealargs.prepend(ci).to_array()
   if pars.length() != args.length() {
-    abort("Invalid_argument: List.fold_right2")
+    raise @clib.InvalidArgument("List.fold_right2")
   }
   let mut tomatch = lift_tomatch_stack(const_info.cs_nargs, pb.tomatch)
   for i = pars.length() - 1; i >= 0; i = i - 1 {
@@ -1688,7 +1688,7 @@ fn build_inversion_problem(
   ) -> (
     CasesPattern,
     (@list.List[(String, @kernel.Constr)], @sorted_set.SortedSet[String]),
-  ) {
+  ) raise {
     match @engine.kind(sigma, whd_all(genv, sigma, t)) {
       Construct(cstr, _) =>
         (@lib.DAst::make(PatCstr(cstr, @list.List([]), Anonymous)), acc)
@@ -2057,7 +2057,7 @@ fn prepare_predicate_from_arsign_tycon(
   let tma = tomatchs.rev().to_array()
   let asa = arsign.to_array()
   if tma.length() != asa.length() {
-    abort("Invalid_argument: List.fold_right2")
+    raise @clib.InvalidArgument("List.fold_right2")
   }
   let mut subst : (@list.List[(Int, Int)], @list.List[(String, Int)]) = (
     @list.List([]),

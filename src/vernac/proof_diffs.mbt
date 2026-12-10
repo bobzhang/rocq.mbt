@@ -393,7 +393,7 @@ pub fn make_goal(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   g : Int32,
-) -> ProofDiffGoal {
+) -> ProofDiffGoal raise {
   let evi = sigma.find_undefined(g)
   let env = @engine.evar_filtered_env(env, evi)
   let ty = @engine.evar_concl(evi)
@@ -611,7 +611,7 @@ pub fn diff_goal(
 // Code to determine which calls to compare between the old and new proofs
 
 ///|
-fn pdiff_goal_to_evar(g : Int32, sigma : @engine.EvarMap) -> String {
+fn pdiff_goal_to_evar(g : Int32, sigma : @engine.EvarMap) -> String raise {
   @engine.evar_string(@library.Global::env(), sigma, g)
 }
 
@@ -622,7 +622,7 @@ fn pdiff_db_goal_map(
   op : @proofs.Proof?,
   np : @proofs.Proof,
   ng_to_og : @sorted_map.SortedMap[Int32, Int32],
-) -> Unit {
+) -> Unit raise {
   let printf = (s : String) => (pdiff_stdout.val)(s)
   let pr_goals = (title : String, prf : @proofs.Proof) => {
     printf("\{title}: ")
@@ -667,7 +667,7 @@ pub struct GoalMap {
 ///|
 /// [Proof_diffs.map_goal]: if not found, returning [None] treats the goal
 /// as new and it will be diff highlighted.
-pub fn map_goal(g : Int32, gm : GoalMap) -> ProofDiffGoal? {
+pub fn map_goal(g : Int32, gm : GoalMap) -> ProofDiffGoal? raise {
   match gm.map.get(g) {
     None => None
     Some(g) => Some(make_goal(@library.Global::env(), gm.osigma, g))

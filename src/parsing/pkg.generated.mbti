@@ -67,7 +67,7 @@ pub fn get_defined_notations() -> @list.List[@interp.Notation]
 
 pub let global : Entry[@lib.CAst[@library.FullPath]]
 
-pub fn grammar_of_notation(@interp.Notation) -> @list.List[OneNotationGrammar] raise @library.NotFound
+pub fn grammar_of_notation(@interp.Notation) -> @list.List[OneNotationGrammar] raise @clib.NotFound
 
 pub let hyp : Entry[@lib.CAst[String]]
 
@@ -97,7 +97,7 @@ pub let ne_lstring : Entry[@lib.CAst[String]]
 
 pub let ne_string : Entry[String]
 
-pub fn non_terminals_of_notation(@interp.Notation) -> @list.List[ConstrEntryKeyGen[@kernel.KerName, (ProductionLevel, ProductionPosition)]] raise @library.NotFound
+pub fn non_terminals_of_notation(@interp.Notation) -> @list.List[ConstrEntryKeyGen[@kernel.KerName, (ProductionLevel, ProductionPosition)]] raise @clib.NotFound
 
 pub let one_closed_binder : Entry[(@lib.CAst[@interp.CasesPatternExprR], @pretyping.BindingKind)]
 
@@ -200,6 +200,7 @@ pub fn CLexer::keywords(KeywordState) -> Array[String]
 pub fn CLexer::lexer() -> @gramlib.Lexer[KeywordState, Tok, TokPattern, LexerState]
 pub fn CLexer::lexer_diff() -> @gramlib.Lexer[KeywordState, Tok, TokPattern, LexerState]
 pub fn CLexer::terminal(String) -> TokP[Unit]
+pub fn CLexer::terminal_exn(String) -> TokP[Unit] raise
 pub fn CLexer::terminal_number(String) -> TokP[@interp.NumUnsigned]
 
 pub struct Codec[T] {

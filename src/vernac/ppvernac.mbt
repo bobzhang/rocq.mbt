@@ -26,6 +26,9 @@
 //   [Not_found] the printers of the arguments may raise is
 //   [@library.NotFound].
 // - [tag_keyword]/[tag_vernac] are the identity, as upstream.
+// - Upstream quirk reproduced: [Pp.pr_non_empty_arg] prints its argument
+//   twice (the first result is only tested for emptiness), so comments
+//   extracted while beautifying by the first call are lost.
 
 ///|
 fn ppv_keyword(s : String) -> @lib.Pp {
@@ -129,13 +132,16 @@ fn[A] ppv_pr_opt(pr : (A) -> @lib.Pp raise?, x : A?) -> @lib.Pp raise? {
 }
 
 ///|
-/// [Pp.pr_non_empty_arg]
+/// [Pp.pr_non_empty_arg]: as upstream, [pr x] is computed a second time
+/// when it is not empty (observable through the comments that
+/// [pr_located] extracts when beautifying: the second call no longer sees
+/// the comments extracted by the first one).
 fn[A] ppv_pr_non_empty_arg(pr : (A) -> @lib.Pp raise?, x : A) -> @lib.Pp raise? {
   let pp = pr(x)
   if @lib.ismt(pp) {
     @lib.mt()
   } else {
-    @lib.spc() + pp
+    @lib.spc() + pr(x)
   }
 }
 
@@ -495,7 +501,8 @@ fn ppv_pr_lfqid(x : @lib.CAst[@list.List[String]]) -> @lib.Pp {
     None => ppv_pr_fqid(fqid)
     Some(loc) => {
       let (b, _) = loc.unloc()
-      let len = @lib.utf8_length(ppv_string_of_fqid(fqid))
+      // [String.length]: the length in bytes
+      let len = @clib.CString::byte_length(ppv_string_of_fqid(fqid))
       @printing.pr_located(
         ppv_pr_fqid,
         (Some(@lib.Loc::make_loc(b, b + len)), fqid),

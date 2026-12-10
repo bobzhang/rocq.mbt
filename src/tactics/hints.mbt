@@ -438,7 +438,7 @@ fn hints_pri_order_int(a : (Int, FullHint), b : (Int, FullHint)) -> Int {
 /// [get_default_pattern h]
 fn hints_get_default_pattern(
   h : HintAst,
-) -> (@engine.EvarMap, @kernel.Constr) {
+) -> (@engine.EvarMap, @kernel.Constr) raise {
   match h {
     Give_exact(h) => (@proofs.clenv_evd(h.hint_clnv), h.hint_type)
     Res_pf(h) | ERes_pf(h) | Res_pf_THEN_trivial_fail(h) =>
@@ -597,7 +597,7 @@ fn hints_bnet_add0(
   p : HintsPattern,
   v : FullHint,
   acc : (BtermdnSyntactic, Btermdn[HintsUid]),
-) -> (BtermdnSyntactic, Btermdn[HintsUid]) {
+) -> (BtermdnSyntactic, Btermdn[HintsUid]) raise {
   let (syn, dn) = acc
   let (syn, p) = match p {
     ConstrPattern(p) => (syn, btermdn_pattern(env, st, p))

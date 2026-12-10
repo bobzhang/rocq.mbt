@@ -1864,10 +1864,10 @@ fn ntn_toggle_main_notation(
   on : Bool,
   use_ : NotationUse,
   found : Ref[NtnFound],
-  test_ : (Interpretation) -> Bool,
+  test_ : (Interpretation) -> Bool raise,
   ntn_data : SpecificNotation,
   main : NtnParsingNotationData,
-) -> NtnParsingNotationData raise @lib.UserError {
+) -> NtnParsingNotationData raise {
   let found_ = (d : NtnNotationData) => found.val = found.val.prepend(
     (Inl((d.not_location, ntn_data)), d.not_interp),
   )
@@ -1916,10 +1916,10 @@ fn ntn_toggle_extra_only_printing_notation(
   on : Bool,
   use_ : NotationUse,
   found : Ref[NtnFound],
-  test_ : (Interpretation) -> Bool,
+  test_ : (Interpretation) -> Bool raise,
   ntn_data : SpecificNotation,
   x : (Bool, NtnNotationData),
-) -> (Bool, NtnNotationData) raise @lib.UserError {
+) -> (Bool, NtnNotationData) raise {
   let (is_on, d) = x
   match use_ {
     OnlyParsing =>
@@ -1947,10 +1947,10 @@ fn ntn_toggle_notation_data(
   on : Bool,
   use_ : NotationUse,
   found : Ref[NtnFound],
-  test_ : (Interpretation) -> Bool,
+  test_ : (Interpretation) -> Bool raise,
   ntn_data : SpecificNotation,
   data : (NtnParsingNotationData, @list.List[(Bool, NtnNotationData)]),
-) -> (NtnParsingNotationData, @list.List[(Bool, NtnNotationData)]) raise @lib.UserError {
+) -> (NtnParsingNotationData, @list.List[(Bool, NtnNotationData)]) raise {
   let (main, extra) = data
   let main1 = ntn_toggle_main_notation(on, use_, found, test_, ntn_data, main)
   // List.Smart.map
@@ -1990,7 +1990,7 @@ pub type NotationQueryPattern = NotationQueryPatternGen[@library.Qualid]
 fn ntn_match_notation_interpretation(
   notation_interpretation : Interpretation?,
   pat : Interpretation,
-) -> Bool {
+) -> Bool raise {
   match notation_interpretation {
     None => true
     Some(pat1) => finer_interpretation_than(pat, pat1)
@@ -2010,7 +2010,7 @@ fn ntn_match_notation_entry(
 fn ntn_match_notation_rule(
   interp_rule_key_pattern : @clib.Union[String, @library.Qualid]?,
   notation_key : String,
-) -> Bool raise @lib.UserError {
+) -> Bool raise {
   match interp_rule_key_pattern {
     None => true
     Some(Inl(ntn)) => ntn_match_notation_key(false, ntn, notation_key)
@@ -2025,7 +2025,7 @@ fn ntn_toggle_notations_by_interpretation(
   ntn_pattern : NotationQueryPattern,
   ntn_data : SpecificNotation,
   data : (NtnParsingNotationData, @list.List[(Bool, NtnNotationData)]),
-) -> (NtnParsingNotationData, @list.List[(Bool, NtnNotationData)]) raise @lib.UserError {
+) -> (NtnParsingNotationData, @list.List[(Bool, NtnNotationData)]) raise {
   let use_ = ntn_pattern.use_pattern
   let test_ = (pat : Interpretation) => ntn_match_notation_interpretation(
     ntn_pattern.interpretation_pattern,
@@ -2047,7 +2047,7 @@ fn ntn_toggle_notations_in_scope(
 ) -> @sorted_map.SortedMap[
   Notation,
   (NtnParsingNotationData, @list.List[(Bool, NtnNotationData)]),
-] raise @lib.UserError {
+] raise {
   match (ntn_pattern.notation_entry_pattern, ntn_pattern.interp_rule_key_pattern) {
     // This is the table of notations, not of abbreviations
     (_, Some(Inr(_))) => ntns

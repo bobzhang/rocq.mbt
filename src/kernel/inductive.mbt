@@ -2,9 +2,13 @@
 // representation changes of Case nodes, and the guard conditions for
 // fixpoints and cofixpoints.
 //
-// Exceptions: [Not_found] becomes an Option; anomalies and [assert false]
-// become [abort]; the local exceptions [FixGuardError] / [CoFixGuardError]
-// are private suberrors; type errors are raised through [TypeError].
+// Exceptions: [Not_found] that OCaml catches locally becomes an Option;
+// [Failure] / [Invalid_argument] / [Not_found] that OCaml lets escape (from
+// [List.chop], [List.nth], [split_struct_arg], [lookup_named], ...) are
+// raised as [Failure] / [@clib.InvalidArgument] / [@clib.NotFound];
+// anomalies and [assert false] become [abort]; the local exceptions
+// [FixGuardError] / [CoFixGuardError] are private suberrors; type errors are
+// raised through [TypeError].
 
 // ===========================================================================
 // Small private helpers (duplicated from other modules, prefixed [ind_])
@@ -12,10 +16,12 @@
 
 ///|
 /// Lazy.t: call-by-need suspension. Forcing a suspension while it is being
-/// forced aborts (OCaml raises [CamlinternalLazy.Undefined]).
+/// forced aborts (OCaml raises [CamlinternalLazy.Undefined]). As in OCaml, a
+/// suspension whose computation raised re-raises the same error when forced
+/// again.
 priv struct IndLazy[T] {
   mut value : T?
-  mut thunk : (() -> T)?
+  mut thunk : (() -> T raise)?
 }
 
 ///|
@@ -24,19 +30,24 @@ fn[T] IndLazy::from_val(v : T) -> IndLazy[T] {
 }
 
 ///|
-fn[T] IndLazy::delay(f : () -> T) -> IndLazy[T] {
+fn[T] IndLazy::delay(f : () -> T raise) -> IndLazy[T] {
   { value: None, thunk: Some(f), }
 }
 
 ///|
-fn[T] IndLazy::force(self : IndLazy[T]) -> T {
+fn[T] IndLazy::force(self : IndLazy[T]) -> T raise {
   match self.value {
     Some(v) => v
     None =>
       match self.thunk {
         Some(f) => {
           self.thunk = None
-          let v = f()
+          let v = f() catch {
+            e => {
+              self.thunk = Some(() => raise e)
+              raise e
+            }
+          }
           self.value = Some(v)
           v
         }
@@ -142,45 +153,57 @@ fn ind_ignores_elim_constraints(env : Env, ind : Inductive) -> Bool {
 }
 
 ///|
-fn[A] ind_list_sep_first(l : @list.List[A]) -> (A, @list.List[A]) {
+/// CList.sep_first: [Failure] on the empty list.
+fn[A] ind_list_sep_first(l : @list.List[A]) -> (A, @list.List[A]) raise {
   match l {
     More(x, tail=r) => (x, r)
-    Empty => abort("List.sep_first")
+    Empty => raise Failure("sep_first")
   }
 }
 
 ///|
-/// CList.chop: fails if the list is too short.
+/// CList.chop: [Failure] if the list is too short.
 fn[A] ind_list_chop(
   n : Int32,
   l : @list.List[A],
-) -> (@list.List[A], @list.List[A]) {
+) -> (@list.List[A], @list.List[A]) raise {
   if n < 0 || l.length() < n {
-    abort("List.chop")
+    raise Failure("List.chop")
   }
   (l.take(n), l.drop(n))
 }
 
 ///|
-fn[A] ind_list_firstn(n : Int32, l : @list.List[A]) -> @list.List[A] {
-  ind_list_chop(n, l).0
+/// CList.firstn: [Failure] if the list is too short.
+fn[A] ind_list_firstn(n : Int32, l : @list.List[A]) -> @list.List[A] raise {
+  if n < 0 || l.length() < n {
+    raise Failure("firstn")
+  }
+  l.take(n)
 }
 
 ///|
-fn[A] ind_list_nth(l : @list.List[A], n : Int32) -> A {
+/// List.nth: [Invalid_argument] on a negative index, [Failure] if the list
+/// is too short.
+fn[A] ind_list_nth(l : @list.List[A], n : Int32) -> A raise {
   if n < 0 {
-    abort("List.nth")
+    raise @clib.InvalidArgument("List.nth")
   }
   match l.nth(n) {
     Some(x) => x
-    None => abort("List.nth")
+    None => raise Failure("nth")
   }
 }
 
 ///|
-fn[A] ind_array_chop(n : Int32, a : Array[A]) -> (Array[A], Array[A]) {
+/// CList.chop on the list of an array (OCaml chops the argument list):
+/// [Failure] if the array is too short.
+fn[A] ind_array_chop(
+  n : Int32,
+  a : Array[A],
+) -> (Array[A], Array[A]) raise {
   if n < 0 || a.length() < n {
-    abort("List.chop")
+    raise Failure("List.chop")
   }
   (a[0:n].to_owned(), a[n:].to_owned())
 }
@@ -1265,7 +1288,11 @@ pub fn build_branches_type(
     let (cstrsign, ccl) = decompose_prod_decls(typi)
     let nargs = cstrsign.length()
     let (_, allargs) = decompose_app(ccl)
-    let (lparams, vargs) = ind_array_chop(inductive_params(spec), allargs)
+    // [ccl] is the conclusion of a constructor type of [spec]: it is applied
+    // to all the parameters, so [List.chop] cannot fail.
+    let (lparams, vargs) = ind_array_chop(inductive_params(spec), allargs) catch {
+      _ => abort("unreachable")
+    }
     let cargs = {
       let cstr = { ind, idx: i + 1, }
       let dep_cstr = mk_app(Construct(cstr, u), lparams + cstrsign.instance(0))
@@ -1309,10 +1336,10 @@ fn ind_apply_branch(
   args : Array[Constr],
   ci : CaseInfo,
   lf : Array[Constr],
-) -> Constr {
+) -> Constr raise {
   let i = cstr.idx
   if args.length() < ci.npar {
-    abort("List.skipn")
+    raise Failure("List.skipn")
   }
   let args = args[ci.npar:].to_owned()
   let br = lf[i - 1]
@@ -1671,12 +1698,12 @@ fn on_branches(
 }
 
 ///|
-fn on_projection(discr : SubtermSpec, n : Int32) -> SubtermSpec {
+fn on_projection(discr : SubtermSpec, n : Int32) -> SubtermSpec raise {
   on_constructors(IndLazy::from_val(discr), 0, n).force()
 }
 
 ///|
-fn on_array(discr : SubtermSpec) -> SubtermSpec {
+fn on_array(discr : SubtermSpec) -> SubtermSpec raise {
   on_constructors(IndLazy::from_val(discr), 0, 0).force()
 }
 
@@ -1765,7 +1792,7 @@ fn ra_build_recargs(
   ienv : IEnv,
   tree : Automaton[Recarg],
   c : Constr,
-) -> WfPaths {
+) -> WfPaths raise {
   let (x, largs) = decompose_app(ienv.env.whd_all(evars?, c))
   match x {
     Prod(na, b, d) => {
@@ -1810,7 +1837,7 @@ fn ra_build_recargs_nested(
   ind : Inductive,
   u : Instance,
   largs : Array[Constr],
-) -> WfPaths {
+) -> WfPaths raise {
   // If the inferred tree already disallows recursion, no need to go further
   if wf_is_norec(tree) {
     return mk_norec()
@@ -1861,7 +1888,7 @@ fn ra_build_recargs_nested_primitive(
   tree : Automaton[Recarg],
   c : KerName,
   largs : Array[Constr],
-) -> WfPaths {
+) -> WfPaths raise {
   if wf_is_norec(tree) {
     return mk_norec()
   }
@@ -1871,7 +1898,7 @@ fn ra_build_recargs_nested_primitive(
   let ienv = { env: ienv.env, ra_env, }
   let subs = wf_dest_subterms(tree)[0]
   if subs.length() != largs.length() {
-    abort("List.map2: length mismatch")
+    raise @clib.InvalidArgument("List.map2")
   }
   let paths = subs.mapi((k, t) => ra_build_recargs(evars, ienv, t, largs[k]))
   let recargs = [mk_paths(Mrec(RecArgPrim(c)), [paths])]
@@ -1885,7 +1912,7 @@ fn ra_build_recargs_constructors(
   trees : Automaton[Recarg],
   k : Int32,
   c : Constr,
-) -> Array[WfPaths] {
+) -> Array[WfPaths] raise {
   let lrec : Array[WfPaths] = []
   let mut ienv = ienv
   let mut i = 0
@@ -1925,7 +1952,7 @@ fn get_recargs_approx(
   ind : Inductive,
   u : Instance,
   args : Array[Constr],
-) -> WfPaths {
+) -> WfPaths raise {
   // starting with ra_env = [] seems safe because any unbounded Rel will be
   // assigned Norec
   ra_build_recargs_nested(
@@ -1946,7 +1973,7 @@ fn prune_path(
   ind : Inductive,
   u : Instance,
   args : Array[Constr],
-) -> SubtermSpec {
+) -> SubtermSpec raise {
   match spec {
     DeadCode | Vars(_) | NotSubterm => spec
     Subterm(size, tree, vars) => {
@@ -2013,10 +2040,10 @@ fn assign_var_spec(
   renv : GuardEnv,
   i : Int32,
   spec : IndLazy[SubtermSpec],
-) -> GuardEnv {
+) -> GuardEnv raise {
   let n = i - 1
   if n < 0 || n >= renv.genv.length() {
-    abort("List.assign")
+    raise Failure("List.assign")
   }
   let genv = renv.genv.mapi((k, s) => if k == n { spec } else { s })
   { ..renv, genv, }
@@ -2035,7 +2062,7 @@ fn push_var_renv(
 
 ///|
 /// Fetch recursive information about a variable p.
-fn subterm_var(p : Int32, renv : GuardEnv) -> SubtermSpec {
+fn subterm_var(p : Int32, renv : GuardEnv) -> SubtermSpec raise {
   let found = if p >= 1 { renv.genv.nth(p - 1) } else { None }
   match found {
     Some(s) => s.force()
@@ -2194,7 +2221,7 @@ fn has_constant_parameters(
   k : Int32,
   ind : Inductive,
   args : Array[Constr],
-) -> Bool {
+) -> Bool raise {
   let mib = env.lookup_mind(ind.mind)
   let auxnpar = mib.mind_nparams_rec
   let (lpar, _) = ind_array_chop(auxnpar, args)
@@ -2209,7 +2236,7 @@ fn restrict_spec(
   env : Env,
   spec : SubtermSpec,
   p : Constr,
-) -> SubtermSpec {
+) -> SubtermSpec raise {
   match spec {
     NotSubterm | Vars(_) => return spec
     _ => ()
@@ -2246,7 +2273,7 @@ fn filter_stack_domain(
   env : Env,
   p : Constr,
   stack : @list.List[StackElement],
-) -> @list.List[StackElement] {
+) -> @list.List[StackElement] raise {
   let (absctx, ar) = ind_decompose_lambda_decls(p)
   let absctxlen = absctx.length()
   // Optimization: if the predicate is not dependent, no restriction is
@@ -2316,7 +2343,7 @@ fn subterm_specif(
   renv : GuardEnv,
   stack : @list.List[StackElement],
   t : Constr,
-) -> SubtermSpec {
+) -> SubtermSpec raise {
   // maybe reduction is not always necessary!
   let (f, l) = decompose_app(renv.env.whd_all(evars?, t))
   match f {
@@ -2383,7 +2410,7 @@ fn subterm_specif(
           let (sign, stripped_body) = match
             split_struct_arg(evars, renv.env, decr_arg, the_body) {
             Some(v) => v
-            None => abort("split_struct_arg")
+            None => raise @clib.InvalidArgument("split_struct_arg")
           }
           // pushing the fix parameters
           let renv = push_ctxt_renv(renv, sign)
@@ -2482,7 +2509,7 @@ fn primitive_specif(
   renv : GuardEnv,
   op : CPrimitive,
   args : Array[Constr],
-) -> SubtermSpec {
+) -> SubtermSpec raise {
   match op {
     Arrayget | Arraydefault => {
       // t.[i] and default t can be seen as strict subterms of t, with a
@@ -2524,7 +2551,13 @@ fn illegal_rec_call(
             let mut lt : @list.List[Int32] = @list.List([])
             let mut i = 1
             for sbt in genv {
-              match sbt.force() {
+              // Kept as [abort]: the [le_lt_vars] closure stored in the
+              // public [RecursionOnIllegalTerm] error cannot raise (OCaml
+              // would re-raise the subterm computation's exception here).
+              let spec = sbt.force() catch {
+                e => abort("illegal_rec_call: \{e}")
+              }
+              match spec {
                 Subterm(Strict, _, _) | DeadCode => lt = lt.prepend(i)
                 Subterm(Large, _, _) => le = le.prepend(i)
                 _ => ()
@@ -2683,9 +2716,10 @@ fn find_uniform_parameters(
 fn drop_uniform_parameters(
   nuniformparams : Int32,
   bodies : Array[Constr],
-) -> Array[Constr] {
+) -> Array[Constr] raise {
   let nbodies = bodies.length()
-  fn aux(k : Int32, c : Constr) -> Constr {
+  let succ : (Int32) -> Int32 raise = k => k + 1
+  fn aux(k : Int32, c : Constr) -> Constr raise {
     let (f, l) = decompose_app(c)
     match f {
       Rel(n) => {
@@ -2693,7 +2727,7 @@ fn drop_uniform_parameters(
         // A recursive reference to any one of the mutual fixpoints
         if n > k && n <= k + nbodies {
           if l.length() < nuniformparams {
-            abort("List.skipn")
+            raise Failure("List.skipn")
           }
           let new_args = l[nuniformparams:].to_owned()
           mk_app(f, new_args)
@@ -2701,7 +2735,7 @@ fn drop_uniform_parameters(
           mk_app(f, l)
         }
       }
-      _ => map_with_binders(k => k + 1, aux, k, c)
+      _ => map_with_binders(succ, aux, k, c)
     }
   }
 
@@ -3142,7 +3176,7 @@ fn check_rec_call_stack(
         match renv.env.lookup_named(id) {
           Some(NLocalAssum(_, _, _)) => None
           Some(NLocalDef(_, _, c, _)) => Some((c, @list.List([])))
-          None => abort("lookup_named: Not_found")
+          None => raise @clib.NotFound
         }
       })
     LetIn(x, c, t, b) => {
@@ -3234,7 +3268,7 @@ fn check_rec_call_state(
   needreduce_of_head : FixCheckResult,
   stack : @list.List[StackElement],
   rs : @list.List[FixCheckResult],
-  expand_head : () -> (Constr, @list.List[StackElement])?,
+  expand_head : () -> (Constr, @list.List[StackElement])? raise,
 ) -> @list.List[FixCheckResult] raise {
   match fcr_or(needreduce_of_head, needreduce_of_stack(stack)) {
     NoNeedReduce => rs
@@ -3331,7 +3365,7 @@ pub fn inductive_of_mutfix(
   env : Env,
   fix : Fixpoint,
   evars? : EvarHandler,
-) -> (Array[(Inductive, Instance)], Array[(Env, Constr)]) raise TypeError {
+) -> (Array[(Inductive, Instance)], Array[(Env, Constr)]) raise {
   let nvect = fix.recindxs
   let bodynum = fix.index
   let recdef = fix.decl
@@ -3441,7 +3475,7 @@ pub fn check_fix_pre_sorts(
   env : Env,
   fix : Fixpoint,
   evars? : EvarHandler,
-) -> Array[(Sort, Sort)]? raise TypeError {
+) -> Array[(Sort, Sort)]? raise {
   let nvect = fix.recindxs
   let recdef = fix.decl
   let (minds, rdef) = inductive_of_mutfix(env, fix, evars?)
@@ -3455,8 +3489,7 @@ pub fn check_fix_pre_sorts(
       check_one_fix(evars, renv, nvect, trees, body) catch {
         FixGuardExn(err_env, err) =>
           raise_fix_guard_err(env, recdef, i, err_env, err)
-        TypeError(e, k) => raise TypeError(e, k)
-        _ => abort("check_fix: unexpected exception")
+        e => raise e
       }
     }
   }
@@ -3470,7 +3503,7 @@ pub fn check_fix(
   env : Env,
   fix : Fixpoint,
   evars? : EvarHandler,
-) -> Unit raise TypeError {
+) -> Unit raise {
   let sorts_opts = check_fix_pre_sorts(env, fix, evars?)
   let g = env.qualities()
   let elim_to = (q1 : Quality, q2 : Quality) => g.eliminates_to(q1, q2)
@@ -3507,7 +3540,7 @@ fn codomain_is_coind(
   evars : EvarHandler?,
   env : Env,
   c : Constr,
-) -> ((Inductive, Instance), Array[Constr]) raise CoFixGuardExn {
+) -> ((Inductive, Instance), Array[Constr]) raise {
   let mut env = env
   let mut c = c
   while true {
@@ -3536,7 +3569,7 @@ fn cofix_check_rec_call(
   n : Int32,
   tree : Automaton[Recarg],
   t : Constr,
-) -> Unit raise CoFixGuardExn {
+) -> Unit raise {
   if ind_noccur_with_meta(n, nbfix, t) {
     return
   }
@@ -3554,7 +3587,7 @@ fn cofix_check_rec_call(
       let m_i = cstr_kn.ind
       let (mib, _) = lookup_mind_specif(env, m_i)
       if args.length() < mib.mind_nparams {
-        abort("List.skipn")
+        raise Failure("List.skipn")
       }
       let realargs = args[mib.mind_nparams:].to_owned()
       for j, t in realargs {
@@ -3664,7 +3697,7 @@ fn check_one_cofix(
   nbfix : Int32,
   def : Constr,
   vlra : Automaton[Recarg],
-) -> Unit raise CoFixGuardExn {
+) -> Unit raise {
   cofix_check_rec_call(evars, nbfix, env, false, 1, vlra, def)
 }
 
@@ -3675,7 +3708,7 @@ pub fn check_cofix(
   env : Env,
   cofix : CoFixpoint,
   evars? : EvarHandler,
-) -> Unit raise TypeError {
+) -> Unit raise {
   let recdef = cofix.decl
   let flags = env.typing_flags()
   if flags.check_guarded {
@@ -3696,6 +3729,7 @@ pub fn check_cofix(
             fixenv,
             judgment_of_fixpoint(recdef),
           )
+        e => raise e
       }
     }
   }

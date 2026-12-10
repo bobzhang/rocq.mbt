@@ -100,7 +100,7 @@ fn fixtac_test_run(
 
 ///|
 /// The names of the hypotheses of each focused goal.
-fn fixtac_test_hyps(pr : @proofs.Proof) -> String {
+fn fixtac_test_hyps(pr : @proofs.Proof) -> String raise {
   let { goals, sigma, .. } = pr.data()
   goals
   .map(g => @engine.evar_context(sigma.find_undefined(g))

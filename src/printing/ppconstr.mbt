@@ -18,7 +18,7 @@
 // * [Sorts.Quality.Constants.pr] has no kernel counterpart; it is the
 //   private [pr_qconst].
 // * [Not_found] from [find_notation_printing_rule] (no printing rule for a
-//   notation) aborts, as an uncaught OCaml exception would.
+//   notation) is [@library.NotFound], propagated as in OCaml.
 
 ///|
 /// [Tag] module: the tags of term documents.
@@ -199,7 +199,7 @@ fn overlap_right_left(
   which : @interp.NotationWithOptionalScope?,
   s : @interp.Notation,
   lev_after : Int?,
-) -> Bool {
+) -> Bool raise @library.NotFound {
   let unpl = find_notation_printing_rule(which, s).notation_printing_unparsing
   fn aux(l : @list.List[Unparsing]) -> Bool {
     match l {
@@ -292,13 +292,13 @@ fn print_hunks(
   unps : @list.List[Unparsing],
 ) -> @lib.Pp raise {
   let env : Ref[@interp.NotationSubstitution] = Ref(subst)
-  fn pop() -> @interp.NotationArgTypeExpr {
+  fn pop() -> @interp.NotationArgTypeExpr raise {
     match env.val {
       More(a, tail=r) => {
         env.val = r
         a
       }
-      Empty => abort("Failure: hd")
+      Empty => raise Failure("hd")
     }
   }
 

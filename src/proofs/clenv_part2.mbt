@@ -367,7 +367,7 @@ pub(all) struct ClenvInternal {}
 
 ///|
 /// Clenv.Internal.refiner: the legacy refiner. Do not use.
-pub fn ClenvInternal::refiner(clenv : Clausenv) -> @engine.Tactic[Unit] {
+pub fn ClenvInternal::refiner(clenv : Clausenv) -> @engine.Tactic[Unit] raise {
   let r = clenv_value(clenv)
   refiner_gen(Std(clenv.metam, r))
 }
@@ -438,7 +438,7 @@ fn build_case_analysis(
   indarg : @kernel.Constr,
   dep : Bool,
   knd : @kernel.Sort,
-) -> CaseAnalysis {
+) -> CaseAnalysis raise {
   let (ind, u) = indu
   // Assumes that the arguments do not contain free rels
   let indf = @pretyping.make_ind_family((ind, u), @list.List(params))
@@ -639,7 +639,7 @@ pub fn case_pf(
     let sigma = @pretyping.make_unresolvables(_ => true, sigma)
     // Note that the environment rel context does not matter for betaiota
     let mh = meta_handler(metas)
-    fn nf_betaiota(c : @kernel.Constr) -> @kernel.Constr {
+    fn nf_betaiota(c : @kernel.Constr) -> @kernel.Constr raise {
       @engine.map_e(
         sigma,
         nf_betaiota,

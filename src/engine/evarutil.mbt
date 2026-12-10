@@ -369,7 +369,9 @@ fn csubst_subst_rec(
         None => c
       }
     Evar(evk, args) => {
-      let evi = sigma.find(evk)
+      let evi = sigma.find(evk) catch {
+        _ => abort("unknown evar in a term (ill-scoped term)")
+      }
       let args2 = csubst_subst_instance(
         sigma,
         cs,
@@ -528,7 +530,7 @@ pub fn push_rel_decl_to_named_context(
   sigma : EvarMap,
   decl : @kernel.RelDecl,
   ext : ExtNamedContext,
-) -> ExtNamedContext {
+) -> ExtNamedContext raise @library.NotFound {
   fn replace_var_named_declaration(
     id0 : String,
     id : String,
@@ -628,12 +630,15 @@ fn csubst_instance(
 
 ///|
 /// Evarutil.ext_rev_subst
-pub fn ext_rev_subst(ext : ExtNamedContext, id0 : String) -> @kernel.Constr {
+pub fn ext_rev_subst(
+  ext : ExtNamedContext,
+  id0 : String,
+) -> @kernel.Constr raise @library.NotFound {
   let subst = ext.ext_subst
   match subst.csubst_rev.get(id0) {
     Some(SRel(n)) => mk_rel(subst.csubst_len - n)
     Some(SVar(id)) => mk_var(id)
-    None => abort("ext_rev_subst: Not_found")
+    None => raise @library.NotFound
   }
 }
 
@@ -650,7 +655,7 @@ pub fn push_rel_context_to_named_context(
   env : @kernel.Env,
   sigma : EvarMap,
   typ : @kernel.Constr,
-) -> (@kernel.NamedContextVal, @kernel.Constr, @clib.SList[@kernel.Constr], CSubst) {
+) -> (@kernel.NamedContextVal, @kernel.Constr, @clib.SList[@kernel.Constr], CSubst) raise @library.NotFound {
   let ctx = env.named_context_val()
   if env.rel_context().decls.is_empty() {
     let inst = @clib.SList::defaultn(ctx.length(), @clib.SList::empty())
@@ -676,7 +681,7 @@ pub fn push_rel_context_to_named_context(
 pub fn ext_named_context_of_env(
   env : @kernel.Env,
   sigma : EvarMap,
-) -> ExtNamedContext {
+) -> ExtNamedContext raise @library.NotFound {
   let avoid = env.named_context_val().ids()
   let init = {
     ext_subst: empty_csubst,
@@ -749,7 +754,7 @@ pub fn new_evar(
   env : @kernel.Env,
   evd : EvarMap,
   typ : @kernel.Constr,
-) -> (EvarMap, @kernel.Constr) {
+) -> (EvarMap, @kernel.Constr) raise @library.NotFound {
   let name = next_evar_name(naming)
   let (sign, typ2, instance, subst) = push_rel_context_to_named_context(
     env, evd, typ,
@@ -859,7 +864,7 @@ pub fn add_unification_pb(
 pub fn generalize_evar_over_rels(
   sigma : EvarMap,
   ev : (Int, @clib.SList[@kernel.Constr]),
-) -> (@kernel.Constr, @list.List[@kernel.Constr]) {
+) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise @library.NotFound {
   let evi = sigma.find_undefined(ev.0)
   let args = expand_existential(sigma, ev)
   let sign = evar_hyps(evi).env_named_ctx.to_array()
@@ -925,7 +930,7 @@ pub fn restrict_evar(
   evk : Int,
   filter : Filter,
   candidates : Array[@kernel.Constr]?,
-) -> (EvarMap, Int) raise ClearDependencyError {
+) -> (EvarMap, Int) raise {
   let evar_info = evd.find_undefined(evk)
   let candidates = match candidates {
     None => None

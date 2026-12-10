@@ -103,7 +103,7 @@ fn contra_seek_neg(
                   }
                   let nparams = @pretyping.inductive_nparams(env, ind)
                   if args.length() < nparams {
-                    abort("Failure: List.firstn")
+                    raise Failure("firstn")
                   }
                   let params = args.take(nparams)
                   let p = @engine.applist(
@@ -156,7 +156,7 @@ fn contra_is_negation_of(
   sigma : @engine.EvarMap,
   typ : @kernel.Constr,
   t : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   match @engine.kind(sigma, @pretyping.whd_all(env, sigma, t)) {
     Prod(_, t, u) =>
       is_empty_type(env, sigma, u) && @pretyping.is_conv_leq(env, sigma, typ, t)

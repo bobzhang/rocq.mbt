@@ -40,7 +40,10 @@ pub fn vernac_set_option(
   table : Array[String],
   v : OptionSetting,
 ) -> Unit raise {
-  let table = if table.length() > 0 && table[table.length() - 1] == "Append" {
+  if table.length() == 0 {
+    raise Failure("List.last")
+  }
+  let table = if table[table.length() - 1] == "Append" {
     let table = table[:table.length() - 1].to_array()
     match table {
       ["Warnings"] | ["Debug"] => ()
@@ -54,9 +57,6 @@ pub fn vernac_set_option(
     vopt_warn_set_append_deprecated.warn(())
     table
   } else {
-    if table.length() == 0 {
-      abort("List.last")
-    }
     table
   }
   vopt_set_option_base(locality~, stage~, table, v)

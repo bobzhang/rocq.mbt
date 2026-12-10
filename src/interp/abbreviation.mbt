@@ -144,7 +144,7 @@ pub fn Abbreviation::toggle(
 pub fn Abbreviation::toggle_if(
   on~ : Bool,
   use_~ : NotationUse,
-  filter : (@kernel.KerName, AbbreviationData) -> Bool,
+  filter : (@kernel.KerName, AbbreviationData) -> Bool raise,
 ) -> Unit raise {
   Abbreviation::fold(
     (k, abbr : AbbreviationData, _) => if abbr.abbrev.abbrev_activated != on &&

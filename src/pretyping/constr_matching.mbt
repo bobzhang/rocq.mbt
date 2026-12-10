@@ -18,16 +18,14 @@
 // * [binding_bound_vars] is [@sorted_set.SortedSet[String]],
 //   [bound_ident_map] is [@sorted_map.SortedMap[String, String]]
 //   ([BindingBoundVars] / [BoundIdentMap]); [metavariable] is [Int].
-// * [matches] and [matches_head] have the signature
-//   [... raise PatternMatchingFailure] (required by the other modules of the
-//   port). The only other errors the matching can raise are the user errors
-//   about ill-formed second-order patterns ("Non linear second-order
-//   pattern", "Only bound indices allowed ...") and the [meta-collision] /
-//   [variable-collision] warnings turned into errors; inside [matches] /
-//   [matches_head] (hence [is_matching] / [is_matching_head]) they are an
-//   [abort] carrying the error message. [extended_matches] and
-//   [is_matching_appsubterm_cached] propagate them (generic [raise]), as in
-//   OCaml.
+// * [matches], [matches_head], [is_matching] and [is_matching_head] raise
+//   [PatternMatchingFailure] when the term does not match, and propagate
+//   the other errors of the matching (the user errors about ill-formed
+//   second-order patterns, "Non linear second-order pattern", "Only bound
+//   indices allowed ...", the [meta-collision] / [variable-collision]
+//   warnings turned into errors, the [Failure] / [Invalid_argument] of
+//   [List.chop] / [List.nth] / [List.fold_left2] / [Array.fold_left3]) as
+//   OCaml does.
 // * [match_subterm] returns a lazy [@clib.IStream], whose thunks cannot
 //   raise: an error other than [PatternMatchingFailure] raised while
 //   computing an element of the stream (same errors as above, or an
@@ -41,8 +39,9 @@
 //   with physical equality.
 // * [Environ.QConstant/QInd/QConstruct/QProjection.equal] are structural
 //   equalities (kernel names have no canonical part).
-// * [assert false] / [List.nth] or [List.chop] out of range / mismatched
-//   [fold_left2] lengths (uncaught exceptions in OCaml) are [abort]s.
+// * [assert false] is an [abort]; so are the [List.chop] / [Array.map2] of
+//   the [mk_ctx] functions of [sub_match], which rebuild lists of the
+//   lengths they split (provably safe).
 
 ///|
 /// [binding_bound_vars]
@@ -167,7 +166,7 @@ fn cm_build_lambda(
   vars : @list.List[Int],
   ctx : Array[CmBinder],
   m : @kernel.Constr,
-) -> @kernel.Constr raise PatternMatchingFailure {
+) -> @kernel.Constr raise {
   match vars {
     Empty =>
       if @engine.Vars::closed0(sigma, m) {
@@ -179,7 +178,7 @@ fn cm_build_lambda(
       // change [ x1 ... xn y z1 ... zm |- t ] into
       // [ x1 ... xn z1 ... zm |- lam y. t ]
       if n - 1 < 0 || n - 1 > ctx.length() {
-        abort("Constr_matching.build_lambda: List.chop")
+        raise Failure("List.chop")
       }
       let pre = ctx[0:n - 1].to_owned()
       let suf0 = ctx[n - 1:].to_owned()
@@ -245,7 +244,7 @@ fn cm_build_lambda(
           vars2.push(i - n + keep)
         } else {
           if i - 1 < 0 || i - 1 >= shift.length() {
-            abort("Constr_matching.build_lambda: List.nth")
+            raise Failure("nth")
           }
           match shift[i - 1] {
             // We cleared a variable that we wanted to abstract!
@@ -431,7 +430,7 @@ fn cm_fold_left2(
   ts : ArrayView[@kernel.Constr],
 ) -> CmSubst raise {
   if ps.length() != ts.length() {
-    abort("Constr_matching: Array.fold_left2: Invalid_argument")
+    raise @clib.InvalidArgument("List.fold_left2")
   }
   let mut subst = subst
   for i in 0..<ps.length() {
@@ -895,7 +894,7 @@ fn cm_match_rec(
     tl1.length() != n ||
     bl1.length() != n ||
     bl2.length() != n {
-    abort("Constr_matching: Array.fold_left3: Invalid_argument")
+    raise @clib.InvalidArgument("Array.fold_left3")
   }
   let mut ctx2 = ctx
   for i in 0..<n {
@@ -986,14 +985,8 @@ pub fn matches(
   sigma : @engine.EvarMap,
   pat : ConstrPattern,
   c : @kernel.Constr,
-) -> PatvarMap raise PatternMatchingFailure {
-  cm_matches_core_closed(env, sigma, (@sorted_set.SortedSet::empty(), pat), c).1 catch {
-    PatternMatchingFailure => raise PatternMatchingFailure
-    e =>
-      abort(
-        "Constr_matching: " + @lib.string_of_ppcmds(@lib.CErrors::print(e)),
-      )
-  }
+) -> PatvarMap raise {
+  cm_matches_core_closed(env, sigma, (@sorted_set.SortedSet::empty(), pat), c).1
 }
 
 ///|
@@ -1062,7 +1055,7 @@ pub fn matches_head(
   sigma : @engine.EvarMap,
   pat : ConstrPattern,
   c : @kernel.Constr,
-) -> PatvarMap raise PatternMatchingFailure {
+) -> PatvarMap raise {
   let head = match (pat, @engine.kind(sigma, c)) {
     (PApp(c1, arg1), App(c2, arg2)) =>
       if cm_is_pmeta(c1) {
@@ -1423,9 +1416,10 @@ pub fn is_matching(
   sigma : @engine.EvarMap,
   pat : ConstrPattern,
   c : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   try matches(env, sigma, pat, c) catch {
     PatternMatchingFailure => false
+    e => raise e
   } noraise {
     _ => true
   }
@@ -1439,9 +1433,10 @@ pub fn is_matching_head(
   sigma : @engine.EvarMap,
   pat : ConstrPattern,
   c : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   try matches_head(env, sigma, pat, c) catch {
     PatternMatchingFailure => false
+    e => raise e
   } noraise {
     _ => true
   }

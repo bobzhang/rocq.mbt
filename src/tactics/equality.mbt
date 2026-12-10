@@ -15,11 +15,17 @@
 //   in Tactics ([Tactics.general_rewrite_clause], [Tactics.subst_one]) are
 //   direct calls from Tactics to [general_rewrite_clause] / [subst_one];
 //   [Tactics.declare_intro_decomp_eq] is called in [fn init].
-// * [Lazy.t] sets of new evars are memoised thunks.
+// * [Lazy.t] sets of new evars are memoised thunks. They cannot raise
+//   (they are stored in the unification flags): an error of [clenv_type]
+//   inside the thunk of [general_elim_clause] is an [abort] (non-raising
+//   closure).
 // * [exception MissingScheme] (not exported) is the private suberror
 //   [EqMissingScheme] over [EqSchemeKind]; its printer is registered in
 //   [fn init]. [Pp.fmt] messages are built with the same pieces ([@ ] is a
-//   [spc ()]).
+//   [spc ()]). Non-raising closure: that printer
+//   ([CErrors.register_handler]) cannot raise, so a [Not_found] of
+//   [Nametab.pr_global_env] in it aborts (OCaml's printer machinery prints
+//   it as an error inside the exception printer).
 // * [Sorts.raw_pr] is [@engine.pr_sort(@engine.raw_sort_printer, _)];
 //   [Sorts.univ_of_sort] is [Sort::univ].
 // * The [Not_found] of [lookup_eq_eliminator_tc] (from [Hints.searchtable_map]
@@ -348,9 +354,17 @@ fn eq_general_elim_clause(
       // We take evars of the type: this may include old evars! For excluding
       // all old evars, including the ones occurring in the rewriting lemma,
       // we would have to take the clenv_value
+      // kept: non-raising closure type (the lazy evar set is stored in the
+      // unification flags)
       let newevars = eq_lazy_evars(() => @engine.undefined_evars_of_term(
         sigma,
-        @proofs.clenv_type(rew),
+        @proofs.clenv_type(rew) catch {
+          e =>
+            abort(
+              "Equality.general_elim_clause: " +
+              @lib.string_of_ppcmds(@lib.CErrors::print(e)),
+            )
+        },
       ))
       let flags = eq_make_flags(frzevars, sigma, flags, newevars)
       let metas = @proofs.clenv_meta_list(rew)

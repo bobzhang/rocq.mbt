@@ -27,10 +27,10 @@
 //   is the private struct [EqdecDectype].
 // * [compare] raises: as in OCaml, [Rocqlib.lib_ref "core.sumbool.type"] is
 //   evaluated when the tactic is built. [solveArg] on argument lists of
-//   different lengths raises [@pretyping.InvalidArgument] (OCaml's
+//   different lengths raises [@clib.InvalidArgument] (OCaml's
 //   [invalid_arg "List.fold_right2"]). [List.skipn] on too short an argument
-//   list (impossible: both sides are constructors of [rectype]) aborts, as
-//   do the [assert false] of [match_eqdec] and [destEvar] of a fresh evar.
+//   list raises [Failure("List.skipn")] as upstream. The [assert false] of
+//   [match_eqdec] and [destEvar] of a fresh evar abort.
 // * The [PatternMatchingFailure] of [Hipattern.match_eqdec] is
 //   [@pretyping.PatternMatchingFailure]; [Exninfo] is dropped.
 
@@ -414,7 +414,7 @@ fn eqdec_solve_arg(
           tcl_thens(eqdec_elim_type(dty, rectype, a1, a2), subtacs),
         )
       })
-    _ => raise @pretyping.InvalidArgument("List.fold_right2")
+    _ => raise @clib.InvalidArgument("List.fold_right2")
   }
 }
 
@@ -433,7 +433,7 @@ fn eqdec_solve_eq_branch(rectype : @kernel.Inductive) -> @engine.Tactic[Unit] {
         let getargs = (l : @kernel.Constr) => {
           let args = @engine.decompose_app_list(sigma, l).1
           if args.length() < nparams {
-            abort("Failure: List.skipn")
+            raise Failure("List.skipn")
           }
           args.drop(nparams)
         }

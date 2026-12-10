@@ -33,8 +33,11 @@
 //   [HIDEDIFFFAILUREMSG] test behaves as if the variable were unset (the
 //   failure is always notified).
 // * Evaluation order: where OCaml evaluates the components of a tuple
-//   built from two printer calls right to left ([pr_explicit_aux]), the
-//   right one is computed first (as in src/printing).
+//   built from two printer calls right to left ([pr_explicit_aux]), or the
+//   operands of [++] / the arguments of [::] right to left and several of
+//   them may raise or warn (e.g. [explain_unification_error],
+//   [explain_evar_kind]), the right one is computed first (as in
+//   src/printing).
 // * [UGraph.explain_universe_inconsistency] takes a [Sorts.printer]
 //   upstream; the kernel port takes a level printer and prints the other
 //   sorts with [Sort::to_string]. [himsg_explain_universe_inconsistency]
@@ -57,7 +60,7 @@ fn himsg_contract(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   lc : Array[@kernel.Constr],
-) -> (@kernel.Env, Array[@kernel.Constr]) {
+) -> (@kernel.Env, Array[@kernel.Constr]) raise {
   let l : Ref[Array[@kernel.Constr]] = Ref([])
   let contract_context = (decl : @kernel.RelDecl, env : @kernel.Env) => {
     match decl {
@@ -95,7 +98,7 @@ fn himsg_contract2(
   sigma : @engine.EvarMap,
   a : @kernel.Constr,
   b : @kernel.Constr,
-) -> (@kernel.Env, @kernel.Constr, @kernel.Constr) {
+) -> (@kernel.Env, @kernel.Constr, @kernel.Constr) raise {
   match himsg_contract(env, sigma, [a, b]) {
     (env, [a, b]) => (env, a, b)
     _ => abort("Himsg.contract2")
@@ -109,7 +112,7 @@ fn himsg_contract3(
   a : @kernel.Constr,
   b : @kernel.Constr,
   c : @kernel.Constr,
-) -> (@kernel.Env, @kernel.Constr, @kernel.Constr, @kernel.Constr) {
+) -> (@kernel.Env, @kernel.Constr, @kernel.Constr, @kernel.Constr) raise {
   match himsg_contract(env, sigma, [a, b, c]) {
     (env, [a, b, c]) => (env, a, b, c)
     _ => abort("Himsg.contract3")
@@ -127,7 +130,7 @@ fn himsg_contract4(
 ) -> (
   (@kernel.Env, @kernel.Constr, @kernel.Constr, @kernel.Constr),
   @kernel.Constr,
-) {
+) raise {
   match himsg_contract(env, sigma, [a, b, c, d]) {
     (env, [a, b, c, d]) => ((env, a, b, c), d)
     _ => abort("Himsg.contract4")
@@ -140,7 +143,7 @@ fn himsg_contract1(
   sigma : @engine.EvarMap,
   a : @kernel.Constr,
   v : Array[@kernel.Constr],
-) -> (@kernel.Env, @kernel.Constr, Array[@kernel.Constr]) {
+) -> (@kernel.Env, @kernel.Constr, Array[@kernel.Constr]) raise {
   match himsg_contract(env, sigma, [a] + v) {
     (env, [a, .. l]) => (env, a, l.to_owned())
     _ => abort("Himsg.contract1")
@@ -159,7 +162,7 @@ fn himsg_contract3_prime(
 ) -> (
   (@kernel.Env, @kernel.Constr, @kernel.Constr, @kernel.Constr),
   @pretyping.UnificationError,
-) {
+) raise {
   match e {
     OccurCheck(evk, d) => {
       let (x, d) = himsg_contract4(env, sigma, a, b, c, d)
@@ -183,9 +186,7 @@ fn himsg_contract3_prime(
         t1,
         t2,
       )
-      let ev = @engine.dest_evar(sigma, ev) catch {
-        _ => abort("Himsg.contract3': not an evar")
-      }
+      let ev = @engine.dest_evar(sigma, ev)
       (
         himsg_contract3(env, sigma, a, b, c),
         IncompatibleInstances(env_, ev, t1, t2),
@@ -684,9 +685,9 @@ fn himsg_qgraph_merge(
   let mut g = g
   for q in qs {
     // [try add_quality q acc with _ -> acc]: the kernel port aborts where
-    // OCaml raises [AlreadyDeclared] (a quality of [g]'s domain, which
-    // includes the constants) or fails an assertion ([QConstant]), so these
-    // cases are skipped before the call
+    // OCaml fails an assertion ([QConstant]), so these are skipped before
+    // the call, as are the qualities of [g]'s domain ([AlreadyDeclared],
+    // caught below)
     if q is QConstant(_) || g.domain().contains(q) {
       continue
     }
@@ -1143,32 +1144,40 @@ fn himsg_unification_error_aux(
   e : @pretyping.UnificationError,
 ) -> @list.List[@lib.Pp] raise {
   match e {
-    OccurCheck(evk, rhs) =>
+    OccurCheck(evk, rhs) => {
+      // OCaml evaluates the operands of [++] right to left
+      let prhs = himsg_pr_leconstr_env(env, sigma, rhs)
+      let pevk = @printing.pr_existential_key(env, sigma, evk)
       @list.List([
         @lib.str("cannot define ") +
-        @lib.quote(@printing.pr_existential_key(env, sigma, evk)) +
+        @lib.quote(pevk) +
         @lib.strbrk(" with term ") +
-        himsg_pr_leconstr_env(env, sigma, rhs) +
+        prhs +
         @lib.strbrk(" that would depend on itself"),
       ])
+    }
     NotClean((evk, args), env, c) => {
       let args = @engine.expand_existential(sigma, (evk, args))
       let env = @engine.make_all_name_different(env, sigma)
+      // OCaml evaluates the operands of [++] right to left
+      let pargs = if args.is_empty() {
+        @lib.mt()
+      } else {
+        @lib.strbrk(": available arguments are ") +
+        himsg_pr_sequence(
+          c => himsg_pr_leconstr_env(env, sigma, c),
+          @list.List(args).rev(),
+        )
+      }
+      let pc = himsg_pr_leconstr_env(env, sigma, c)
+      let pevk = @printing.pr_existential_key(env, sigma, evk)
       @list.List([
         @lib.str("cannot instantiate ") +
-        @lib.quote(@printing.pr_existential_key(env, sigma, evk)) +
+        @lib.quote(pevk) +
         @lib.strbrk(" because ") +
-        himsg_pr_leconstr_env(env, sigma, c) +
+        pc +
         @lib.strbrk(" is not in its scope") +
-        (if args.is_empty() {
-          @lib.mt()
-        } else {
-          @lib.strbrk(": available arguments are ") +
-          himsg_pr_sequence(
-            c => himsg_pr_leconstr_env(env, sigma, c),
-            @list.List(args).rev(),
-          )
-        }),
+        pargs,
       ])
     }
     NotSameArgSize | NotSameHead | NoCanonicalStructure =>
@@ -1253,11 +1262,16 @@ fn himsg_unification_error_aux(
       ])
     CannotSolveConstraint((_, env_, t, u), e) => {
       let env_ = @engine.make_all_name_different(env_, sigma)
+      // OCaml evaluates the arguments of [::] and the operands of [++]
+      // right to left
+      let rest = himsg_unification_error_aux(env, sigma, t, u, e)
+      let pu = himsg_pr_leconstr_env(env_, sigma, u)
+      let pt = himsg_pr_leconstr_env(env_, sigma, t)
       let pp = @lib.strbrk("cannot satisfy constraint ") +
-        himsg_pr_leconstr_env(env_, sigma, t) +
+        pt +
         @lib.str(" == ") +
-        himsg_pr_leconstr_env(env_, sigma, u)
-      himsg_unification_error_aux(env, sigma, t, u, e).prepend(pp)
+        pu
+      rest.prepend(pp)
     }
     ProblemBeyondCapabilities => @list.List([])
   }

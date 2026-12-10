@@ -86,18 +86,18 @@ fn[A] nops_chop(
 }
 
 ///|
-/// [List.fold_left2], whose [Invalid_argument] on lists of different
-/// lengths is an anomaly.
+/// [List.fold_left2]: [Invalid_argument "List.fold_left2"] on lists of
+/// different lengths.
 fn[A, B, C] nops_fold_left2(
-  f : (A, B, C) -> A raise?,
+  f : (A, B, C) -> A raise,
   acc : A,
   l1 : @list.List[B],
   l2 : @list.List[C],
-) -> A raise? {
+) -> A raise {
   match (l1, l2) {
     (Empty, Empty) => acc
     (More(a, tail=r1), More(b, tail=r2)) => nops_fold_left2(f, f(acc, a, b), r1, r2)
-    _ => abort("Invalid_argument: List.fold_left2")
+    _ => raise @clib.InvalidArgument("List.fold_left2")
   }
 }
 
@@ -557,7 +557,7 @@ fn nops_unify_binder_upto(
   alp : NopsAlpha,
   b : @pretyping.ExtendedGlobLocalBinder,
   b2 : @pretyping.ExtendedGlobLocalBinder,
-) -> (NopsAlpha, @pretyping.ExtendedGlobLocalBinder) raise NoMatch {
+) -> (NopsAlpha, @pretyping.ExtendedGlobLocalBinder) raise {
   let loc = b.loc
   match (b.get(), b2.get()) {
     (GLocalAssum(na, r, bk, t), GLocalAssum(na2, r2, bk2, t2)) => {
@@ -595,7 +595,7 @@ fn nops_unify_binder_upto(
       GLocalPattern((disjpat2, _), _, bk2, t2),
     ) if disjpat.length() == disjpat2.length() => {
       let (alp2, p) = nops_fold_left2_map(
-        nops_unify_pat_upto,
+        (a, p, p2) => nops_unify_pat_upto(a, p, p2),
         alp,
         disjpat,
         disjpat2,
@@ -618,13 +618,14 @@ fn nops_unify_binder_upto(
 }
 
 ///|
-/// [List.fold_left2_map]
+/// [List.fold_left2_map]: [Invalid_argument "List.fold_left2"] on lists
+/// of different lengths.
 fn[E, A, B, C] nops_fold_left2_map(
-  f : (E, A, B) -> (E, C) raise?,
+  f : (E, A, B) -> (E, C) raise,
   e : E,
   l1 : @list.List[A],
   l2 : @list.List[B],
-) -> (E, @list.List[C]) raise? {
+) -> (E, @list.List[C]) raise {
   let acc = []
   let mut e = e
   let mut l1 = l1
@@ -639,7 +640,7 @@ fn[E, A, B, C] nops_fold_left2_map(
         l1 = r1
         l2 = r2
       }
-      _ => abort("Invalid_argument: List.fold_left2")
+      _ => raise @clib.InvalidArgument("List.fold_left2")
     }
   }
   (e, @list.List(acc))
@@ -666,7 +667,7 @@ fn nops_unify_binders_upto(
   alp : NopsAlpha,
   bl : @list.List[@pretyping.ExtendedGlobLocalBinder],
   bl2 : @list.List[@pretyping.ExtendedGlobLocalBinder],
-) -> (NopsAlpha, @list.List[@pretyping.ExtendedGlobLocalBinder]) raise NoMatch {
+) -> (NopsAlpha, @list.List[@pretyping.ExtendedGlobLocalBinder]) raise {
   match (bl, bl2) {
     (Empty, Empty) => (alp, @list.List([]))
     (More(b, tail=bl), More(b2, tail=bl2)) => {
@@ -902,10 +903,15 @@ fn nops_bind_pattern_as_term_env(
   match nops_find_pattern(sigma, vr) {
     // If already bound to a binder, unify the term and the binder
     Some((vars, _, disjpatl2)) => {
+      // List.map2 (unify_pat alp) [pat] disjpatl2
       let disjpatl3 = match disjpatl2 {
         More(p2, tail=Empty) =>
           @list.List([nops_unify_pat(alp.renaming, pat, p2)])
-        _ => abort("Invalid_argument: List.map2")
+        More(p2, tail=_) => {
+          ignore(nops_unify_pat(alp.renaming, pat, p2))
+          raise @clib.InvalidArgument("List.map2")
+        }
+        Empty => raise @clib.InvalidArgument("List.map2")
       }
       if physical_equal(disjpatl2, disjpatl3) {
         sigma
@@ -925,7 +931,7 @@ fn nops_bind_pattern_env(
   sigma : GlobConstrNotationSubstitution,
   vr : String,
   disjpat : @list.List[@pretyping.CasesPattern],
-) -> (NopsAlpha, GlobConstrNotationSubstitution) raise NoMatch {
+) -> (NopsAlpha, GlobConstrNotationSubstitution) raise {
   match nops_find_pattern(sigma, vr) {
     // If already bound to a binder possibly generating an alpha-renaming
     // from unifying the new binder
@@ -935,7 +941,7 @@ fn nops_bind_pattern_env(
       // occur
       let alp2 = { ..alp, actualvars: vars.union(alp.actualvars) }
       let (alp, disjpat) = nops_fold_left2_map(
-        nops_unify_pat_upto,
+        (a, p, p2) => nops_unify_pat_upto(a, p, p2),
         alp,
         disjpat,
         disjpat2,
@@ -965,7 +971,7 @@ fn nops_bind_binders_env(
   sigma : GlobConstrNotationSubstitution,
   vr : String,
   bl : @list.List[@pretyping.ExtendedGlobLocalBinder],
-) -> (NopsAlpha, GlobConstrNotationSubstitution) raise NoMatch {
+) -> (NopsAlpha, GlobConstrNotationSubstitution) raise {
   let bl = bl.rev()
   match nops_find_binders(sigma, vr) {
     // If already bound to a list of binders possibly generating an
@@ -1105,7 +1111,7 @@ fn nops_match_names_var(
   na1 : @kernel.Name,
   id2 : String,
   typ : NotationVarType,
-) -> (NopsAlpha, GlobConstrNotationSubstitution) raise NoMatch {
+) -> (NopsAlpha, GlobConstrNotationSubstitution) raise {
   let (alp, sigma) = acc
   if nops_is_pattern_meta(strict=false, binder=true, isvar=true, typ) {
     nops_bind_pattern_env(
@@ -1140,7 +1146,7 @@ fn nops_match_names(
   acc : (NopsAlpha, GlobConstrNotationSubstitution),
   na1 : @kernel.Name,
   na2 : @kernel.Name,
-) -> (NopsAlpha, GlobConstrNotationSubstitution) raise NoMatch {
+) -> (NopsAlpha, GlobConstrNotationSubstitution) raise {
   match nops_is_meta_variable_name(na2, metas) {
     Some((id2, typ)) => nops_match_names_var(acc, na1, id2, typ)
     None => nops_match_names_non_var(acc, na1, na2)
@@ -1154,7 +1160,7 @@ fn nops_match_cases_pattern_binders(
   acc : (NopsAlpha, GlobConstrNotationSubstitution),
   pat1 : @pretyping.CasesPattern,
   pat2 : @pretyping.CasesPattern,
-) -> (NopsAlpha, GlobConstrNotationSubstitution) raise NoMatch {
+) -> (NopsAlpha, GlobConstrNotationSubstitution) raise {
   let (alp, sigma) = acc
   let pat = pat1.get()
   let pat2 = pat2.get()

@@ -870,7 +870,7 @@ fn crr_evar_subst(
   evd : @engine.EvarMap,
   k : Int32,
   t : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   match @engine.kind(evd, t) {
     Evar(evk, inst) =>
       match evmap.get(evk) {
@@ -883,14 +883,16 @@ fn crr_evar_subst(
           @engine.instantiate_evar_array(evd, evi, body, inst)
         }
       }
-    _ =>
+    _ => {
+      let succ : (Int) -> Int raise = k => k + 1
       @engine.map_with_binders_e(
         evd,
-        k => k + 1,
+        succ,
         (k, c) => crr_evar_subst(evmap, evd, k, c),
         k,
         t,
       )
+    }
   }
 }
 
@@ -1030,11 +1032,17 @@ fn crr_id_of_string_soft(s : String) -> String raise {
 
 ///|
 /// [Context.Named.instance mkVar ctx]: the variables of a named context,
-/// oldest first.
+/// oldest first, local definitions skipped.
 fn crr_named_instance(
   ctx : @list.List[@kernel.NamedDecl],
 ) -> Array[@kernel.Constr] {
-  ctx.to_array().rev().map(d => Var(d.id()))
+  let out : Array[@kernel.Constr] = []
+  for d in ctx.to_array().rev() {
+    if d is NLocalAssum(_) {
+      out.push(Var(d.id()))
+    }
+  }
+  out
 }
 
 ///|
@@ -1044,7 +1052,7 @@ fn crr_originals_evar_subst(
   evmap : @sorted_map.SortedMap[Int32, @kernel.Constr],
   evd : @engine.EvarMap,
   t : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   match @engine.kind(evd, t) {
     Evar(evk, inst) =>
       match evmap.get(evk) {

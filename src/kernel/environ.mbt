@@ -114,11 +114,11 @@ pub fn Env::push_rel_context(self : Env, ctx : RelContext) -> Env {
 }
 
 ///|
-/// Environ.lookup_rel: [n] is 1-based. Aborts if out of range.
-pub fn Env::lookup_rel(self : Env, n : Int32) -> RelDecl {
-  match self.env_rel_context.env_rel_ctx.decls.nth(n - 1) {
+/// Environ.lookup_rel: [n] is 1-based. [NotFound] if out of range.
+pub fn Env::lookup_rel(self : Env, n : Int32) -> RelDecl raise @clib.NotFound {
+  match self.lookup_rel_opt(n) {
     Some(d) => d
-    None => abort("Environ.lookup_rel: unbound index \{n}")
+    None => raise @clib.NotFound
   }
 }
 
@@ -142,7 +142,7 @@ pub fn Env::rel_context(self : Env) -> RelContext {
 }
 
 ///|
-pub fn Env::evaluable_rel(self : Env, n : Int32) -> Bool {
+pub fn Env::evaluable_rel(self : Env, n : Int32) -> Bool raise @clib.NotFound {
   self.lookup_rel(n) is LocalDef(_, _, _)
 }
 
