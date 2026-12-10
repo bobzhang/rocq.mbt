@@ -132,6 +132,20 @@ fn fut_capture(e : Error) -> FutureIExn {
 }
 
 ///|
+/// [Exninfo.capture e], restricted to the state ids: the slot is shared
+/// with the document manager (src/stm), which attaches state ids to the
+/// errors it raises ([Stateid.add]) and reads the ones attached here.
+pub fn FutureIExn::capture(e : Error) -> FutureIExn {
+  fut_capture(e)
+}
+
+///|
+/// [Exninfo.iraise ie] (see [FutureIExn::capture]).
+pub fn[T] FutureIExn::iraise(self : FutureIExn) -> T raise {
+  fut_iraise(self)
+}
+
+///|
 fn fut_eval_fix_exn(f : StateidExnInfo?, e : FutureIExn) -> FutureIExn {
   match f {
     None => e

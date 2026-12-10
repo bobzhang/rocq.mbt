@@ -1,0 +1,380 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/stm"
+
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/parsing",
+  "bobzhang/rocq/src/proofs",
+  "bobzhang/rocq/src/sysinit",
+  "bobzhang/rocq/src/vernac",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
+  "moonbitlang/core/ref",
+}
+
+// Values
+pub let branch_master : Branch
+
+pub fn[A] crawl(DocumentView, init~ : DocumentNode?, (A, DocumentNode) -> Until[A] raise, A) -> StaticBlockDeclaration? raise
+
+pub fn is_focused_goal_simple(doc~ : Doc, @lib.Stateid) -> FocusedGoal raise
+
+pub fn simple_goal(@engine.EvarMap, Int32, @list.List[Int32]) -> Bool raise
+
+pub let stm_debug : @ref.Ref[Bool]
+
+pub fn stm_default_opts(spawn_args~ : @list.List[String]) -> StmOpt
+
+pub let stmargs_usage : String
+
+// Errors
+pub(all) suberror VcsExpired
+
+// Types and methods
+pub struct Aast {
+  // private fields
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum AddFocus {
+  NewAddTip
+  Unfocus(@lib.Stateid)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum AsyncProofs {
+  APoff
+  APonLazy
+  APon
+}
+
+type Backtrack
+
+pub struct Backup {
+  // private fields
+}
+
+pub(all) enum BlockClassification {
+  ValidBlock(RecoveryAction)
+  Leaks
+}
+
+pub enum Box {
+  ProofTask(Pt)
+  ProofBlock(StaticBlockDeclaration, String)
+}
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct Branch {
+  // private fields
+}
+pub fn Branch::equal(Self, Self) -> Bool
+pub fn Branch::make(String) -> Self
+pub fn Branch::master() -> Self
+pub fn Branch::to_string(Self) -> String
+
+pub(all) struct BranchInfo[N, K] {
+  kind : K
+  root : N
+  pos : N
+}
+
+type BranchResult
+
+pub(all) enum BranchType {
+  Master
+  Proof(Int32)
+  Edit(@lib.Stateid, @lib.Stateid, @vernac.VernacQedType, Branch)
+}
+
+type BtCont[A, B]
+
+#derive(Eq)
+type CQueue
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Cache {
+  Force
+}
+
+pub enum CachedState {
+  EmptyState
+  ParsingState(@parsing.FrozenT)
+  FullState(@vernac.Vernacstate)
+  ErrorState(@parsing.FrozenT?, @vernac.FutureIExn)
+}
+
+pub struct CmdT {
+  // private fields
+}
+
+pub struct Dag[N, E, I, D] {
+  // private fields
+}
+pub fn[N : Compare, E, I, D] Dag::add_edge(Self[N, E, I, D], N, E, N) -> Self[N, E, I, D]
+pub fn[N : Compare, E, I, D] Dag::all_nodes(Self[N, E, I, D]) -> @sorted_set.SortedSet[N]
+pub fn[N : Compare, E, I, D] Dag::clear_info(Self[N, E, I, D], N) -> Self[N, E, I, D]
+pub fn[N : Compare, E, I, D] Dag::create_property(Self[N, E, I, D], @list.List[N], D) -> Self[N, E, I, D]
+pub fn[N : Compare, E, I, D] Dag::del_edge(Self[N, E, I, D], N, N) -> Self[N, E, I, D]
+pub fn[N : Compare, E, I, D] Dag::del_nodes(Self[N, E, I, D], @sorted_set.SortedSet[N]) -> Self[N, E, I, D]
+pub fn[N : Compare, E, I, D] Dag::del_property(Self[N, E, I, D], DagProperty[N, D]) -> Self[N, E, I, D]
+pub fn[N, E, I, D] Dag::empty() -> Self[N, E, I, D]
+pub fn[N : Compare, E, I, D] Dag::from_node(Self[N, E, I, D], N) -> @list.List[(N, E)]?
+pub fn[N : Compare, E, I, D] Dag::get_info(Self[N, E, I, D], N) -> I?
+pub fn[N : Compare, E, I, D] Dag::iter(Self[N, E, I, D], (N, @list.List[DagProperty[N, D]], I?, @list.List[(N, E)]) -> Unit raise?) -> Unit raise?
+pub fn[N : Compare, E, I, D] Dag::mem(Self[N, E, I, D], N) -> Bool
+pub fn[N : Compare, E, I, D] Dag::property_of(Self[N, E, I, D], N) -> @list.List[DagProperty[N, D]]
+pub fn[N : Compare, E, I, D] Dag::set_info(Self[N, E, I, D], N, I) -> Self[N, E, I, D]
+
+pub struct DagProperty[N, D] {
+  // private fields
+}
+pub fn[N, D] DagProperty::compare(Self[N, D], Self[N, D]) -> Int32
+pub fn[N, D] DagProperty::data(Self[N, D]) -> D
+pub fn[N, D] DagProperty::equal(Self[N, D], Self[N, D]) -> Bool
+pub fn[N, D] DagProperty::having_it(Self[N, D]) -> @sorted_set.SortedSet[N]
+pub fn[N, D] DagProperty::to_string(Self[N, D]) -> String
+
+#derive(Eq, @debug.Debug)
+pub struct Doc {
+  // private fields
+}
+pub fn Doc::dummy() -> Self
+pub fn Doc::to_int(Self) -> Int32
+
+pub(all) struct DocumentNode {
+  indentation : Int32
+  ast : @lib.CAst[@vernac.VernacControlGenR[@lib.CAst[@vernac.ControlFlagR], @vernac.SynterpVernacExpr]]
+  id : @lib.Stateid
+}
+
+pub(all) struct DocumentView {
+  entry_point : DocumentNode
+  prev_node : (DocumentNode) -> DocumentNode? raise
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EditFocus {
+  NewTip
+  Focus(StmFocus)
+}
+
+pub(all) enum FocusedGoal {
+  Simple(@list.List[Int32])
+  NotSimple
+}
+
+type ProofTask
+
+type ProofTaskBuild
+
+pub struct Pt {
+  // private fields
+}
+
+pub struct QedT {
+  // private fields
+}
+
+type Reach
+
+type Reason
+
+pub(all) struct RecoveryAction {
+  base_state : @lib.Stateid
+  goals_to_admit : @list.List[Int32]
+  recovery_command : @lib.CAst[@vernac.VernacControlGenR[@lib.CAst[@vernac.ControlFlagR], @vernac.SynterpVernacExpr]]?
+}
+
+pub enum SeffT {
+  ReplayCommand(Aast)
+  CherryPickEnv
+}
+
+type Slaves
+
+#derive(Eq, @debug.Debug)
+type SpawnedChandescr
+
+type State
+
+pub struct StateInfo {
+  // private fields
+}
+
+pub(all) struct StaticBlockDeclaration {
+  block_start : @lib.Stateid
+  block_stop : @lib.Stateid
+  dynamic_switch : @lib.Stateid
+  carry_on_data : @clib.Dyn
+}
+
+type Step
+
+pub enum Stm {
+}
+pub fn Stm::add(doc~ : Doc, ontop~ : @lib.Stateid, newtip? : @lib.Stateid, Bool, @lib.CAst[@vernac.VernacControlGenR[@lib.CAst[@vernac.ControlFlagR], @vernac.SynterpVernacExpr]]) -> (Doc, @lib.Stateid, AddFocus) raise
+pub fn Stm::backup() -> Vcs[@lib.Stateid, BranchType, Transaction, StateInfo, Box]
+pub fn Stm::current_proof_depth(doc~ : Doc) -> Int32 raise
+pub fn Stm::document_add_hook((@lib.CAst[@vernac.VernacControlGenR[@lib.CAst[@vernac.ControlFlagR], @vernac.SynterpVernacExpr]], @lib.Stateid) -> Unit raise) -> Unit
+pub fn Stm::document_edit_hook((@lib.Stateid) -> Unit raise) -> Unit
+pub fn Stm::edit_at(doc~ : Doc, @lib.Stateid) -> (Doc, EditFocus) raise
+pub fn Stm::finish(doc~ : Doc) -> @vernac.Vernacstate raise
+pub fn Stm::forward_feedback_hook((@lib.Feedback) -> Unit raise) -> Unit
+pub fn Stm::get_all_proof_names(doc~ : Doc) -> @list.List[String] raise
+pub fn Stm::get_ast(doc~ : Doc, @lib.Stateid) -> @lib.CAst[@vernac.VernacControlGenR[@lib.CAst[@vernac.ControlFlagR], @vernac.SynterpVernacExpr]]? raise
+pub fn Stm::get_current_state(doc~ : Doc) -> @lib.Stateid raise
+pub fn Stm::get_doc(Int32) -> Doc
+pub fn Stm::get_ldir(doc~ : Doc) -> @kernel.DirPath
+pub fn Stm::get_prev_proof(doc~ : Doc, @lib.Stateid) -> @proofs.Proof? raise
+pub fn Stm::get_proof(doc~ : Doc, @lib.Stateid) -> @proofs.Proof? raise
+pub fn Stm::init_core() -> Unit
+pub fn Stm::init_process(StmOpt) -> Unit raise
+pub fn Stm::join(doc~ : Doc) -> Unit raise
+pub fn Stm::new_doc(StmInitOptions) -> (Doc, @lib.Stateid) raise
+pub fn Stm::observe(doc~ : Doc, @lib.Stateid) -> Unit raise
+pub fn[A] Stm::parse_sentence(doc~ : Doc, @lib.Stateid, entry~ : (String?) -> @parsing.Entry[A], @parsing.Parsable) -> A raise
+pub fn Stm::query(doc~ : Doc, at~ : @lib.Stateid, route~ : Int32, @parsing.Parsable) -> Unit raise
+pub fn Stm::register_proof_block_delimiter(String, (DocumentView) -> StaticBlockDeclaration? raise, (Doc, StaticBlockDeclaration) -> BlockClassification raise) -> Unit raise @lib.UserError
+pub fn Stm::reset_task_queue() -> Unit
+pub fn Stm::restore(Vcs[@lib.Stateid, BranchType, Transaction, StateInfo, Box]) -> Unit
+pub fn Stm::sentence_exec_hook((@lib.Stateid) -> Unit raise) -> Unit
+pub fn Stm::set_compilation_hints(String) -> Unit
+pub fn Stm::snapshot_vos(doc~ : Doc, output_native_objects~ : Bool, @kernel.DirPath, String) -> Unit raise
+pub fn Stm::state_computed_hook((Doc, @lib.Stateid, Bool) -> Unit raise) -> Unit
+pub fn Stm::state_of_id(doc~ : Doc, @lib.Stateid) -> StmState
+pub fn Stm::state_ready_hook((Doc, @lib.Stateid) -> Unit raise) -> Unit
+pub fn Stm::stop_worker(String) -> Unit
+pub fn Stm::unreachable_state_hook((Doc, @lib.Stateid, @vernac.FutureIExn) -> Unit raise) -> Unit
+pub fn Stm::wait(doc~ : Doc) -> Unit raise
+
+#derive(Eq, @debug.Debug)
+pub(all) enum StmDocType {
+  VoDoc(String)
+  VosDoc(String)
+  Interactive(@sysinit.Top)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StmFocus {
+  start : @lib.Stateid
+  stop : @lib.Stateid
+  tip : @lib.Stateid
+}
+
+type StmFrozen
+
+pub(all) struct StmInitOptions {
+  doc_type : StmDocType
+  injections : @list.List[@sysinit.InjectionCommand]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StmOpt {
+  spawn_args : @list.List[String]
+  async_proofs_n_workers : Int32
+  async_proofs_n_tacworkers : Int32
+  async_proofs_cache : Cache?
+  async_proofs_mode : AsyncProofs
+  async_proofs_private_flags : String?
+  async_proofs_never_reopen_branch : Bool
+  async_proofs_tac_error_resilience : TacErrorFilter
+  async_proofs_cmd_error_resilience : Bool
+  async_proofs_delegation_threshold : Double
+  async_proofs_worker_priority : WorkerPriority
+}
+
+pub struct StmRequest {
+  // private fields
+}
+
+pub enum StmState {
+  Valid(@vernac.Vernacstate?)
+  Expired
+  Error(Error)
+}
+
+pub enum Stmargs {
+}
+pub fn Stmargs::parse_args(@sysinit.Coqargs, @list.List[String]) -> (StmOpt, @list.List[String])
+
+type SyncKind
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TacErrorFilter {
+  FNone
+  FOnly(@list.List[String])
+  FAll
+}
+
+pub enum Transaction {
+  Cmd(CmdT)
+  Fork((Aast, Branch, @vernac.OpacityGuarantee, @list.List[String]))
+  Qed(QedT)
+  Sideff(SeffT)
+  Alias((@lib.Stateid, Aast))
+  Noop
+}
+
+pub(all) enum Until[A] {
+  UStop
+  UFound(StaticBlockDeclaration)
+  UCont(A)
+}
+
+type VCS
+
+pub struct Vcs[N, K, E, I, D] {
+  // private fields
+}
+pub fn[N, K, E, I, D] Vcs::branch(Self[N, K, E, I, D], root? : N, pos? : N, Branch, K) -> Self[N, K, E, I, D] raise @lib.Anomaly
+pub fn[N, K, E, I, D] Vcs::branches(Self[N, K, E, I, D]) -> @list.List[Branch]
+pub fn[N, K, E, I, D] Vcs::checkout(Self[N, K, E, I, D], Branch) -> Self[N, K, E, I, D]
+pub fn[N : Compare, K, E, I, D] Vcs::commit(Self[N, K, E, I, D], N, E) -> Self[N, K, E, I, D] raise @lib.Anomaly
+pub fn[N : Compare, K, E, I, D] Vcs::create_property(Self[N, K, E, I, D], @list.List[N], D) -> Self[N, K, E, I, D]
+pub fn[N, K, E, I, D] Vcs::current_branch(Self[N, K, E, I, D]) -> Branch
+pub fn[N, K, E, I, D] Vcs::dag(Self[N, K, E, I, D]) -> Dag[N, E, I, D]
+pub fn[N, K, E, I, D] Vcs::delete_branch(Self[N, K, E, I, D], Branch) -> Self[N, K, E, I, D]
+pub fn[N : Compare, K, E, I, D] Vcs::delete_property(Self[N, K, E, I, D], DagProperty[N, D]) -> Self[N, K, E, I, D]
+pub fn[N, K, E, I, D] Vcs::empty(N, K) -> Self[N, K, E, I, D]
+pub fn[N : Compare, K, E, I, D] Vcs::gc(Self[N, K, E, I, D]) -> (Self[N, K, E, I, D], @sorted_set.SortedSet[N])
+pub fn[N, K, E, I, D] Vcs::get_branch(Self[N, K, E, I, D], Branch) -> BranchInfo[N, K] raise @lib.Anomaly
+pub fn[N : Compare, K, E, I, D] Vcs::get_info(Self[N, K, E, I, D], N) -> I?
+pub fn[N : Compare, K, E, I, D] Vcs::merge(Self[N, K, E, I, D], N, ours~ : E, theirs~ : E, into? : Branch, Branch) -> Self[N, K, E, I, D] raise @lib.Anomaly
+pub fn[N : Compare, K, E, I, D] Vcs::property_of(Self[N, K, E, I, D], N) -> @list.List[DagProperty[N, D]]
+pub fn[N : Compare, K, E, I, D] Vcs::reachable(Self[N, K, E, I, D], N) -> @sorted_set.SortedSet[N]
+pub fn[N, K, E, I, D] Vcs::reset_branch(Self[N, K, E, I, D], Branch, N) -> Self[N, K, E, I, D]
+pub fn[N : Compare, K, E, I, D] Vcs::rewrite_merge(Self[N, K, E, I, D], N, ours~ : E, theirs~ : E, at~ : N, Branch) -> Self[N, K, E, I, D] raise
+pub fn[N : Compare, K, E, I, D] Vcs::set_info(Self[N, K, E, I, D], N, I) -> Self[N, K, E, I, D]
+
+type VcsAux
+
+type Visit
+
+#derive(Eq, @debug.Debug)
+pub(all) enum WorkerPriority {
+  Low
+  High
+}
+pub fn WorkerPriority::of_string(String) -> Self raise @clib.InvalidArgument
+
+// Type aliases
+pub type AliasT = (@lib.Stateid, Aast)
+
+pub type BranchPair = (Branch, BranchInfo[@lib.Stateid, BranchType])
+
+pub type DynamicBlockErrorRecovery = (Doc, StaticBlockDeclaration) -> BlockClassification raise
+
+pub type ForkT = (Aast, Branch, @vernac.OpacityGuarantee, @list.List[String])
+
+pub type FutureProof = @vernac.Future[@vernac.ClosedProofOutput?]
+
+pub type StaticBlockDetection = (DocumentView) -> StaticBlockDeclaration? raise
+
+pub type StmVcs = Vcs[@lib.Stateid, BranchType, Transaction, StateInfo, Box]
+
+// Traits

@@ -1,0 +1,23 @@
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/parsing",
+  "bobzhang/rocq/src/proofs",
+  "bobzhang/rocq/src/vernac",
+  "bobzhang/rocq/src/sysinit",
+  "bobzhang/rocq/src/boot",
+  "moonbitlang/core/immut/sorted_map",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
+  "moonbitlang/core/env",
+  "moonbitlang/core/string",
+}
+
+import {
+  "bobzhang/rocq/src/gramlib",
+  "bobzhang/rocq/src/plugins/ltac",
+  "moonbitlang/core/debug",
+} for "wbtest"

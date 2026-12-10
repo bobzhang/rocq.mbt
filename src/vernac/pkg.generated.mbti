@@ -1575,6 +1575,8 @@ pub(all) struct FutureIExn {
   exn : Error
   state_id : (@lib.Stateid, @lib.Stateid)?
 }
+pub fn FutureIExn::capture(Error) -> Self
+pub fn[T] FutureIExn::iraise(Self) -> T raise
 
 pub(all) enum FutureValue[A] {
   Val(A)
