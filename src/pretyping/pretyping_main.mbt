@@ -10,8 +10,9 @@
 // * The local exception [Found] of [search_guard] is an early [return].
 // * Locations are attached to errors by wrapping them in [LocatedError]; the
 //   handlers that OCaml writes on the bare exception ([TypeError] in
-//   [esearch_guard], [UnableToUnify | PretypeError] in [path_convertible])
-//   also look through [LocatedError] ([pretyping_unlocated]).
+//   [esearch_guard], [UnableToUnify | PretypeError] in [path_convertible],
+//   the [Not_found] of [pretype_instance], whose [try] covers the
+//   pretyper) also look through [LocatedError] ([pretyping_unlocated]).
 // * [Evd.universe_of_name] / [Evd.quality_of_name] / [Evd.evar_key] /
 //   [lookup_named] return [Option]s ([None] is [Not_found]).
 // * [frozen_and_pending]: the existential type is dropped; the lazy pending
@@ -1515,7 +1516,8 @@ fn pretype_instance(
           update,
         ))
     } catch {
-      @library.NotFound =>
+      // the [Not_found] may come from the pretyper, hence be located
+      e if pretyping_unlocated(e) is @library.NotFound =>
         try {
           let (n, b2, t2) = @engine.lookup_rel_id(id, genv.rel_context())
           let sigma = check_type(sigma, id, @kernel.lift(n, t2))

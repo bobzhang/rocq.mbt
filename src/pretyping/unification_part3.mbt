@@ -2151,11 +2151,11 @@ fn unif_w_unify_to_subterm_list(
           unif_w_unify_to_subterm_table(metas, env, evd, None, flags, t1)
         }
       } catch {
-        PretypeError(_, _, NoOccurrenceFound(_)) if allow_K ||
-          // w_unify_to_subterm does not go through evars, so the next step,
-          // which was already in <= 8.4, is needed at least for
-          // compatibility of rewrite
-          @engine.dependent(evd, op, t) => ((metas, evd), op)
+        // w_unify_to_subterm does not go through evars, so the next step,
+        // which was already in <= 8.4, is needed at least for compatibility
+        // of rewrite
+        e if @lib.Loc::strip(e) is PretypeError(_, _, NoOccurrenceFound(_)) &&
+          (allow_K || @engine.dependent(evd, op, t)) => ((metas, evd), op)
         e => raise e
       }
       if !allow_K &&
@@ -2322,7 +2322,7 @@ fn unif_w_unify(
     (Meta(_), true, _, _) | (_, _, Meta(_), true) =>
       unif_w_unify2(metas, env, evd, flags, false, cv_pb, ty1, ty2) catch {
         ex =>
-          if ex is PretypeError(_, _, NoOccurrenceFound(_)) {
+          if @lib.Loc::strip(ex) is PretypeError(_, _, NoOccurrenceFound(_)) {
             raise ex
           } else if precatchable_exception(ex) {
             unif_w_typed_unify_array(metas, env, evd, flags, hd1, l1, hd2, l2) catch {

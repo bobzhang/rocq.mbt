@@ -419,6 +419,49 @@ test "constrintern: pattern matching" {
 }
 
 ///|
+test "constrintern: located NotAConstructor in an \"in\" clause" {
+  let env = cit_setup()
+  let sigma = @engine.EvarMap::from_env(env)
+  // match O in cit_nope _ return nat with _ => O end: [cit_nope] is not a
+  // constructor, so dropping the notations of the "in" pattern raises a
+  // located [NotAConstructor], which [intern_ind_pattern] must turn into
+  // the "inductive type" error at the same location
+  let loc = @lib.Loc::make_loc(12, 23)
+  let in_pat : @interp.CasesPatternExpr = @lib.CAst::make(
+    @interp.CasesPatternExprR::CPatCstr(
+      @library.qualid_of_ident("cit_nope"),
+      None,
+      @list.List([cit_pat_atom("_")]),
+    ),
+    loc~,
+  )
+  let m = @lib.CAst::make(
+    @interp.ConstrExprR::CCases(
+      MatchStyle,
+      Some(cit_ref("nat")),
+      @list.List([(cit_ref("O"), None, Some(in_pat))]),
+      @list.List([
+        @lib.CAst::make(
+          (@list.List([@list.List([cit_pat_atom("_")])]), cit_ref("O")),
+        ),
+      ]),
+    ),
+  )
+  let err = try {
+    ignore(@interp.intern_constr(env, sigma, m))
+    None
+  } catch {
+    e => Some(e)
+  }
+  guard err is Some(err) else { fail("no error") }
+  assert_eq(
+    cit_msg(err),
+    "This should be an inductive type applied to patterns.",
+  )
+  assert_eq(@lib.Loc::get_loc(err), Some(loc))
+}
+
+///|
 test "constrintern: fixpoints" {
   let env = cit_setup()
   let sigma = @engine.EvarMap::from_env(env)

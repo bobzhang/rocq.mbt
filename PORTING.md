@@ -52,6 +52,17 @@ Not ported: nativelib/vm* (see below).
   callers handle (`TypeError`, `InductiveError`, `UserError`,
   `NotConvertible`, ...). Anomalies (`CErrors.anomaly`, `assert false`,
   `Invalid_argument` on internal invariants) become `abort`.
+- **Located errors.** OCaml attaches a location to any exception through
+  `Exninfo`; here `Loc::raise_with_loc` / `Loc::add_loc` store it in the
+  error (`UserError`, `Anomaly`) or wrap the error as
+  `@lib.LocatedError(loc, e)`. A handler that OCaml writes on a bare
+  exception which may be raised located therefore looks through the wrapper
+  (`match @lib.Loc::strip(e) { ... }`, or a guard
+  `e if @lib.Loc::strip(e) is ...`), runs its branch on the unwrapped
+  error, re-raises the original (still located) error when it does not
+  apply, and re-attaches the location (`loc?=@lib.Loc::get_loc(e)`) where
+  OCaml re-raises with the same info. `CErrors` printers, `noncritical` and
+  quickfix generators see the unwrapped error.
 - **Higher-order functions.** Traversals and other functions taking
   callbacks (`Constr.map`/`fold`/`iter`(`_with_binders`), `compare_head_gen*`,
   `Context` declaration maps, `Environ` folds, `EConstr.map`/`fold`/`iter`,

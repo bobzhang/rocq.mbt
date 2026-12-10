@@ -30,8 +30,10 @@ pub fn Quickfix::register(h : (Error) -> Array[Quickfix]) -> Unit {
 
 ///|
 /// All quickfixes for an error (most recently registered generator last,
-/// as in the OCaml original).
+/// as in the OCaml original). Generators see the error without its
+/// [LocatedError] wrapper (OCaml keeps the location in the exception info).
 pub fn Quickfix::from_exception(e : Error) -> Array[Quickfix] {
+  let e = Loc::strip(e)
   let res = []
   for h in quickfix_handle_stack {
     for q in h(e) {

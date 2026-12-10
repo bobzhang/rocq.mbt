@@ -45,9 +45,11 @@
 //   compared with the derived structural equality instead of [UserOrd]
 //   (only affects how much hash-consing shares), and the hash of leaves is
 //   [Constr::hash] instead of [ConstrData.hash].
-// * [Typing.recheck_against] errors are caught by constructor
-//   ([@lib.UserError], [@kernel.TypeError], [PretypeError]) exactly as in
-//   OCaml; located errors are not looked through (as everywhere else).
+// * Handlers of [PretypeError] (and of the other errors OCaml catches by
+//   constructor: [Typing.recheck_against]'s [@kernel.TypeError], the
+//   [NoOccurrenceFound] tests of subterm unification) look through
+//   [@lib.LocatedError] ([@lib.Loc::strip]), since a location is attached
+//   by wrapping; an unhandled error is re-raised with its location.
 // * [set_occurrences_of_last_arg 0] ([List.tl []]) is an [abort].
 // * [w_unify_to_subterm] (the variant taking an [AConstr] table) is the
 //   private [unif_w_unify_to_subterm_table].
@@ -715,14 +717,23 @@ pub fn abstract_list_all(
     let c = @engine.it_mk_lambda(@engine.Vars::lift(ctxt.length(), c), ctxt)
     recheck_against(env, evd, c, p)
   } catch {
-    @lib.UserError(_) =>
-      error_cannot_find_well_typed_abstraction(env, evd, p, l, None)
-    @kernel.TypeError(_) =>
-      // FIXME: plug back the typing information
-      error_cannot_find_well_typed_abstraction(env, evd, p, l, None)
-    PretypeError(env1, evd, e) =>
-      error_cannot_find_well_typed_abstraction(env, evd, p, l, Some((env1, e)))
-    e => raise e
+    err =>
+      match @lib.Loc::strip(err) {
+        @lib.UserError(_) =>
+          error_cannot_find_well_typed_abstraction(env, evd, p, l, None)
+        @kernel.TypeError(_) =>
+          // FIXME: plug back the typing information
+          error_cannot_find_well_typed_abstraction(env, evd, p, l, None)
+        PretypeError(env1, evd, e) =>
+          error_cannot_find_well_typed_abstraction(
+            env,
+            evd,
+            p,
+            l,
+            Some((env1, e)),
+          )
+        _ => raise err
+      }
   }
   (evd, (p, typp))
 }

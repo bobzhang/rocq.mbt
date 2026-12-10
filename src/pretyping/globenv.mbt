@@ -410,7 +410,8 @@ pub fn GlobEnv::interp_ltac_variable(
       // but I want to avoid refactoring this function too much for now.
       return Some(
         typing_fun({ ..self, lvar, static_env: self.renamed_env }, term) catch {
-          @library.NotFound => return None
+          // a [Not_found] escaping the pretyper may have been located
+          e if @lib.Loc::strip(e) is @library.NotFound => return None
           e => raise e
         },
       )

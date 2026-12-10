@@ -614,3 +614,42 @@ test "pretyping: bidirectionality hints and inference flags" {
   )
   assert_true(t == @kernel.mk_set)
 }
+
+///|
+test "pretyping: esearch_guard sees the located TypeError of search_guard" {
+  // fix f (n : nat) : nat := f n, which is not guarded
+  let env = cbvt_env()
+  let sigma = @engine.EvarMap::from_env(env)
+  let nat = cbvt_nat()
+  let fix : @kernel.RecDecl = {
+    names: [cbvt_na("f")],
+    types: [Prod(cbvt_na("n"), nat, nat)],
+    bodies: [Lambda(cbvt_na("n"), nat, cbvt_app(Rel(2), [Rel(1)]))],
+  }
+  let loc = @lib.Loc::make_loc(10, 20)
+  let guard_ : @pretyping.PossibleGuard = {
+    possibly_cofix: false,
+    possible_fix_indices: @list.List([@list.List([0])]),
+  }
+  // [search_guard] attaches [loc] to the kernel's [TypeError] ...
+  let e1 = try {
+    ignore(@pretyping.search_guard(loc~, env, sigma, guard_, fix))
+    None
+  } catch {
+    e => Some(e)
+  }
+  guard e1 is Some(e1) else { fail("search_guard: no error") }
+  assert_eq(@lib.Loc::get_loc(e1), Some(loc))
+  assert_true(@lib.Loc::strip(e1) is @kernel.TypeError(_))
+  // ... which [esearch_guard] catches and turns into a located
+  // [PretypeError]
+  let e2 = try {
+    ignore(@pretyping.esearch_guard(loc~, env, sigma, guard_, fix))
+    None
+  } catch {
+    e => Some(e)
+  }
+  guard e2 is Some(e2) else { fail("esearch_guard: no error") }
+  assert_eq(@lib.Loc::get_loc(e2), Some(loc))
+  assert_true(@lib.Loc::strip(e2) is @pretyping.PretypeError(_, _, TypingError(_)))
+}

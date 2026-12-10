@@ -1822,7 +1822,8 @@ pub fn[A] PvUnsafeRepr::make(
 
 ///|
 fn catchable_exception(e : Error) -> Bool {
-  match e {
+  // looks through [LocatedError], as [CErrors::noncritical] does
+  match @lib.Loc::strip(e) {
     Exception(_) => false
     e => @lib.CErrors::noncritical(e)
   }

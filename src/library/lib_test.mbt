@@ -115,6 +115,25 @@ test "lib: modules" {
     _ => None
   }
   assert_eq(wrong, Some("M"))
+  // with a location, the error is wrapped in [LocatedError]: the printer and
+  // the quickfix generator still see [WrongClosingBlockName]
+  let loc = @lib.Loc::make_loc(4, 5)
+  let located = try {
+    ignore(@library.LibInterp::find_opening_node(loc~, "N"))
+    None
+  } catch {
+    e => Some(e)
+  }
+  guard located is Some(located) else { fail("no error") }
+  assert_eq(@lib.Loc::get_loc(located), Some(loc))
+  assert_eq(
+    @lib.string_of_ppcmds(@lib.CErrors::print(located)),
+    "Last block to end has name M.",
+  )
+  let qf = @lib.Quickfix::from_exception(located)
+  assert_eq(qf.length(), 1)
+  assert_eq(qf[0].loc, loc)
+  assert_eq(@lib.string_of_ppcmds(qf[0].pp), "M")
   assert_true(
     @library.LibInterp::find_opening_node("M") is OpenedModule(false, _, _, _),
   )

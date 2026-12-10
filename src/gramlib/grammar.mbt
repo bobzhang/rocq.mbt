@@ -1984,7 +1984,10 @@ fn[K, T, P, S] Grammar::parse_parsable0(
   }
 
   let r = start_parser_of_entry(gstate, entry, 0, ts) catch {
-    ParseError(_) as exn => raise @lib.Loc::add_loc(exn, get_parsing_loc())
+    // a [ParseError] already located (by a nested parse) is relocated, as
+    // [Loc.add_loc] does on the exception info
+    exn if @lib.Loc::strip(exn) is ParseError(_) =>
+      raise @lib.Loc::add_loc(exn, get_parsing_loc())
     // An error produced by the evaluation of the right-hand side of a
     // rule; we leave to the error the responsibility of locating itself
     exc => raise exc
