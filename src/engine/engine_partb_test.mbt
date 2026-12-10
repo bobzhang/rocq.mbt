@@ -64,7 +64,7 @@ fn[A] pb_all(
 
 ///|
 /// A proofview with two goals [Set] and [Prop] in [pb_env_x()].
-fn pb_pv2() -> (@engine.Proofview, @kernel.Env) {
+fn pb_pv2() -> (@engine.Proofview, @kernel.Env) raise {
   let env = pb_env_x()
   let (_, pv) = @engine.proofview_init(
     @engine.EvarMap::from_env(env),

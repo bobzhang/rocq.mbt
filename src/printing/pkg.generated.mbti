@@ -147,7 +147,7 @@ pub fn pr_evgl_sign(flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.Evar
 
 pub fn pr_existential(flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, (Int32, @clib.SList[@kernel.Constr])) -> @lib.Pp raise
 
-pub fn pr_existential_key(@kernel.Env, @engine.EvarMap, Int32) -> @lib.Pp
+pub fn pr_existential_key(@kernel.Env, @engine.EvarMap, Int32) -> @lib.Pp raise
 
 pub fn pr_glb_generic(@kernel.Env, @engine.EvarMap, level? : @interp.EntryRelativeLevel, @pretyping.GenericArgument[@pretyping.GLevel]) -> @lib.Pp raise
 

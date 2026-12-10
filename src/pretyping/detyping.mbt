@@ -1778,10 +1778,25 @@ fn dt_detype_evar(
         n => @engine.is_rel_n(sigma, n, c)
       }
   }
+  let fallback = () => {
+    let cl = @list.List(
+      cl
+      .to_array()
+      .map(c => match c {
+        None => @engine.mk_meta(0) // FIXME?
+        Some(c) => c
+      }),
+    )
+    ("X" + evk.to_string(), cl.map(c => (@lib.CAst::make("__"), c)))
+  }
+  // OCaml: [try ... with Not_found -> <fallback>] around the whole branch
   let (id, l) = match sigma.find_undefined_opt(evk) {
     Some(info) => {
       let id = match sigma.evar_ident(evk) {
-        None => @engine.evar_suggested_name(env.1, sigma, evk)
+        None =>
+          @engine.evar_suggested_name(env.1, sigma, evk) catch {
+            @library.NotFound => return dt_detype_evar_finish(d, flags, avoid, env, sigma, fallback())
+          }
         Some(id) => @library.basename(id) // XXX: is this reasonable?
       }
       let cl = @engine.expand_existential(sigma, (evk, cl))
@@ -1821,18 +1836,21 @@ fn dt_detype_evar(
         }))
       (id, l.map(x => (@lib.CAst::make(x.0), x.1)))
     }
-    None => {
-      let cl = @list.List(
-        cl
-        .to_array()
-        .map(c => match c {
-          None => @engine.mk_meta(0) // FIXME?
-          Some(c) => c
-        }),
-      )
-      ("X" + evk.to_string(), cl.map(c => (@lib.CAst::make("__"), c)))
-    }
+    None => fallback()
   }
+  dt_detype_evar_finish(d, flags, avoid, env, sigma, (id, l))
+}
+
+///|
+fn dt_detype_evar_finish(
+  d : Delay,
+  flags : DetypingFlg,
+  avoid : DetypingAvoid,
+  env : DtEnv,
+  sigma : @engine.EvarMap,
+  idl : (String, @list.List[(@lib.CAst[String], @kernel.Constr)]),
+) -> GlobConstrR {
+  let (id, l) = idl
   GEvar(
     @lib.CAst::make(id),
     l.map(x => (x.0, dt_detype(d, flags, avoid, env, sigma, x.1))),

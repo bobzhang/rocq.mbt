@@ -348,9 +348,9 @@ fn materialize_evar(
 fn[A] restrict_upon_filter(
   evd : @engine.EvarMap,
   evk : Int,
-  p : (A) -> Bool raise?,
+  p : (A) -> Bool raise,
   args : Array[A],
-) -> @engine.Filter? raise? {
+) -> @engine.Filter? raise {
   let oldfullfilter = @engine.evar_filter(evd.find_undefined(evk))
   let len = args.length()
   oldfullfilter.restrict_upon(len, i => p(args[i]))
@@ -485,7 +485,7 @@ fn find_projectable_vars(
   sigma : @engine.EvarMap,
   y : Alias,
   subst : ESubst,
-) -> @list.List[(String, EvarProjection)] {
+) -> @list.List[(String, EvarProjection)] raise @library.NotFound {
   let indices = subst.eindex.get(y).unwrap_or(@sorted_set.SortedSet::empty())
   fn is_projectable_var(
     subst1 : @list.List[(String, EvarProjection)],
@@ -504,7 +504,7 @@ fn find_projectable_vars(
     subst2 : @list.List[(String, EvarProjection)],
     i : Int,
     cid : ((Int, @clib.SList[@kernel.Constr]), String),
-  ) -> @list.List[(String, EvarProjection)] {
+  ) -> @list.List[(String, EvarProjection)] raise @library.NotFound {
     let (c, id) = cid
     // Then test if [idc] is (indirectly) bound in [subst] to some evar
     // projectable on [y]
@@ -807,7 +807,7 @@ fn filter_candidates(
   evk : Int,
   filter : @engine.Filter?,
   candidates_update : Update[Array[@kernel.Constr]],
-) -> Update[Array[@kernel.Constr]] {
+) -> Update[Array[@kernel.Constr]] raise {
   let evi = evd.find_undefined(evk)
   let candidates = match candidates_update {
     NoUpdate => @engine.evar_candidates(evi)
@@ -834,7 +834,7 @@ fn closure_of_filter(
   evd : @engine.EvarMap,
   evk : Int,
   filter : @engine.Filter?,
-) -> @engine.Filter? {
+) -> @engine.Filter? raise {
   guard filter is Some(filter) else { None }
   let evi = evd.find_undefined(evk)
   let ctxt = @engine.evar_context(evi)
@@ -895,7 +895,7 @@ fn restrict_hyps(
   evk : Int,
   filter : @engine.Filter,
   candidates : Update[Array[@kernel.Constr]],
-) -> (@engine.Filter?, Update[Array[@kernel.Constr]]) {
+) -> (@engine.Filter?, Update[Array[@kernel.Constr]]) raise {
   // What to do with dependencies? (see the OCaml comment)
   let candidates = filter_candidates(evd, evk, Some(filter), candidates)
   let typablefilter = closure_of_filter(can_drop~, evd, evk, Some(filter))
@@ -951,7 +951,7 @@ fn postpone_non_unique_projection(
   }
 
   let argsv = @engine.expand_existential(evd, ev)
-  let filter = restrict_upon_filter(evd, evk, filter, argsv)
+  let filter = restrict_upon_filter(evd, evk, c => filter(c), argsv)
   // Keep only variables that occur in rhs (see the OCaml comment about
   // the safety of this restriction)
   let filter = closure_of_filter(can_drop=false, evd, evk, filter)
@@ -1209,7 +1209,7 @@ fn update_evar_info(
   ev1 : Int,
   ev2 : Int,
   evd : @engine.EvarMap,
-) -> @engine.EvarMap {
+) -> @engine.EvarMap raise {
   let evi1 = evd.find(ev1)
   let (loc, evs1) = @engine.evar_source(evi1)
   evd.update_source(ev2, (loc, evs1))
@@ -1243,7 +1243,10 @@ fn solve_evar_evar_l2r(
       evd
     }
     define_and_check_evar_instance(
-      (evd, evk, c) => evd.define_with_evar(evk, c),
+      // [c] is the evar built above: [DestKO] cannot be raised
+      (evd, evk, c) => evd.define_with_evar(evk, c) catch {
+        _ => abort("unreachable")
+      },
       unify,
       flags,
       env,
@@ -1700,7 +1703,7 @@ fn project_variable(
       let test_ = (c : @kernel.Constr) => @engine.is_evar(sigma, c) ||
         ts.any(a => is_alias(sigma, c, a))
       let argsv2e = @engine.expand_existential(sigma, (evk, argsv2))
-      let filter = restrict_upon_filter(sigma, evk, test_, argsv2e)
+      let filter = restrict_upon_filter(sigma, evk, c => test_(c), argsv2e)
       let filter = closure_of_filter(can_drop=choose, sigma, evk2, filter)
       let candidates = extract_candidates(sols)
       let sigma = match candidates {

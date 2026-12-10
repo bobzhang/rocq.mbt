@@ -93,10 +93,12 @@ fn map_telescope_evd(f : (EvarMap) -> EvarMap, t : Telescope) -> Telescope {
 
 ///|
 /// Proofview.dependent_init
-pub fn dependent_init(t : Telescope) -> (Entry, Proofview) {
+pub fn dependent_init(
+  t : Telescope,
+) -> (Entry, Proofview) raise @library.NotFound {
   // Goals don't have a source location.
   let src : (@lib.Loc?, EvarKind) = (None, GoalEvar)
-  fn aux(t : Telescope) -> (Entry, Proofview) {
+  fn aux(t : Telescope) -> (Entry, Proofview) raise @library.NotFound {
     match t {
       TNil(sigma) =>
         (@list.List([]), { solution: sigma, comb: @list.List([]) })
@@ -132,7 +134,7 @@ pub fn dependent_init(t : Telescope) -> (Entry, Proofview) {
 pub fn proofview_init(
   sigma : EvarMap,
   l : @list.List[(@kernel.Env, @kernel.Constr)],
-) -> (Entry, Proofview) {
+) -> (Entry, Proofview) raise @library.NotFound {
   fn aux(sigma : EvarMap, l : @list.List[(@kernel.Env, @kernel.Constr)]) -> Telescope {
     match l {
       Empty => TNil(sigma)
@@ -1068,7 +1070,7 @@ pub fn shelve_goals(l : @list.List[Int]) -> Tactic[Unit] {
 ///|
 /// Proofview.depends_on: whether the goal [src] appears as an existential
 /// variable in the definition of the goal [tgt] in [sigma].
-pub fn depends_on(sigma : EvarMap, src : Int, tgt : Int) -> Bool {
+pub fn depends_on(sigma : EvarMap, src : Int, tgt : Int) -> Bool raise @library.NotFound {
   let evi = sigma.find_undefined(tgt)
   evars_of_filtered_evar_info(sigma, nf_evar_info(sigma, evi)).contains(src)
 }
@@ -1098,7 +1100,7 @@ fn unifiable_delayed(g : Int, l : @list.List[(Int, LazyEvars)]) -> Bool {
 }
 
 ///|
-fn free_evars(sigma : EvarMap, l : @list.List[Int]) -> @list.List[(Int, LazyEvars)] {
+fn free_evars(sigma : EvarMap, l : @list.List[Int]) -> @list.List[(Int, LazyEvars)] raise @library.NotFound {
   let cache = create_undefined_evars_cache()
   l.map(ev => {
     // the set of evars appearing in the hypotheses, the conclusion or the
@@ -1114,7 +1116,7 @@ fn free_evars(sigma : EvarMap, l : @list.List[Int]) -> @list.List[(Int, LazyEvar
 
 ///|
 /// Proofview.unifiable: whether [g] appears in another subgoal of [l].
-pub fn unifiable(sigma : EvarMap, g : Int, l : @list.List[Int]) -> Bool {
+pub fn unifiable(sigma : EvarMap, g : Int, l : @list.List[Int]) -> Bool raise @library.NotFound {
   unifiable_delayed(g, free_evars(sigma, l))
 }
 
@@ -1124,7 +1126,7 @@ pub fn unifiable(sigma : EvarMap, g : Int, l : @list.List[Int]) -> Bool {
 fn partition_unifiable(
   sigma : EvarMap,
   l : @list.List[GoalWithState],
-) -> (@list.List[GoalWithState], @list.List[GoalWithState]) {
+) -> (@list.List[GoalWithState], @list.List[GoalWithState]) raise @library.NotFound {
   let fevs = free_evars(sigma, l.map(drop_state))
   let u = []
   let n = []
@@ -1200,7 +1202,7 @@ pub fn filter_shelf(f : (Int) -> Bool, pv : Proofview) -> Proofview {
 }
 
 ///|
-fn mark_in_evm(goal~ : Bool, evd : EvarMap, evars : @list.List[Int]) -> EvarMap {
+fn mark_in_evm(goal~ : Bool, evd : EvarMap, evars : @list.List[Int]) -> EvarMap raise @library.NotFound {
   let evd = if goal {
     evars.fold(init=evd, (evd, content) => {
       let info = evd.find(content)
@@ -1386,10 +1388,10 @@ fn progress_eq_constr(
 
 ///|
 fn[A, B] list_for_all2eq(
-  f : (A, B) -> Bool,
+  f : (A, B) -> Bool raise?,
   l1 : @list.List[A],
   l2 : @list.List[B],
-) -> Bool {
+) -> Bool raise? {
   match (l1, l2) {
     (Empty, Empty) => true
     (More(a, tail=l1), More(b, tail=l2)) => f(a, b) && list_for_all2eq(f, l1, l2)
@@ -1488,7 +1490,7 @@ pub fn Progress::goal_equal(
   extended_evd~ : EvarMap,
   evar : Int,
   extended_evar : Int,
-) -> Bool {
+) -> Bool raise @library.NotFound {
   let evi = evd.find(evar)
   let extended_evi = extended_evd.find(extended_evar)
   if progress_fast_eq_evar_info(evi, extended_evi) {
@@ -1738,7 +1740,7 @@ pub fn PvUnsafe::push_future_goals(p : Proofview) -> Proofview {
 
 ///|
 /// Unsafe.mark_as_goals
-pub fn PvUnsafe::mark_as_goals(evd : EvarMap, content : @list.List[Int]) -> EvarMap {
+pub fn PvUnsafe::mark_as_goals(evd : EvarMap, content : @list.List[Int]) -> EvarMap raise @library.NotFound {
   mark_in_evm(goal=true, evd, content)
 }
 
@@ -1759,7 +1761,7 @@ pub fn PvUnsafe::undefined(
 
 ///|
 /// Unsafe.mark_unresolvables
-pub fn PvUnsafe::mark_unresolvables(evm : EvarMap, evs : @list.List[Int]) -> EvarMap {
+pub fn PvUnsafe::mark_unresolvables(evm : EvarMap, evs : @list.List[Int]) -> EvarMap raise @library.NotFound {
   mark_in_evm(goal=false, evm, evs)
 }
 
@@ -1768,7 +1770,7 @@ pub fn PvUnsafe::mark_unresolvables(evm : EvarMap, evs : @list.List[Int]) -> Eva
 pub fn PvUnsafe::mark_as_unresolvables(
   p : Proofview,
   evs : @list.List[Int],
-) -> Proofview {
+) -> Proofview raise @library.NotFound {
   { ..p, solution: mark_in_evm(goal=false, p.solution, evs) }
 }
 
@@ -1871,7 +1873,7 @@ pub fn Goal::concl(gl : Goal) -> @kernel.Constr {
 
 ///|
 /// Goal.relevance
-pub fn Goal::relevance(gl : Goal) -> @kernel.Relevance {
+pub fn Goal::relevance(gl : Goal) -> @kernel.Relevance raise @library.NotFound {
   evar_relevance(gl.sigma.find_undefined(gl.self_))
 }
 
@@ -1899,7 +1901,7 @@ fn goal_gmake_with(
 }
 
 ///|
-fn goal_gmake(env : @kernel.Env, sigma : EvarMap, goal : GoalWithState) -> Goal {
+fn goal_gmake(env : @kernel.Env, sigma : EvarMap, goal : GoalWithState) -> Goal raise @library.NotFound {
   let state = get_state(goal)
   let goal = drop_state(goal)
   let info = sigma.find_undefined(goal)

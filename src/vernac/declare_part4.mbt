@@ -1126,7 +1126,7 @@ pub fn DeclareProof::get_goal_context(
 /// [Proof.get_current_context pf]: the context of the current focused goal.
 pub fn DeclareProof::get_current_context(
   pf : DeclareProof,
-) -> (@engine.EvarMap, @kernel.Env) {
+) -> (@engine.EvarMap, @kernel.Env) raise {
   let p = DeclareProof::get(pf)
   p.get_proof_context()
 }

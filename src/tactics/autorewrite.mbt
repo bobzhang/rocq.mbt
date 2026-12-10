@@ -961,7 +961,7 @@ fn arw_decompose_applied_relation(
   sigma : @engine.EvarMap,
   ctype : @kernel.Constr,
   left2right : Bool,
-) -> ArwHypinfo? {
+) -> ArwHypinfo? raise {
   let find_rel = (ty : @kernel.Constr) => {
     // FIXME: this is nonsense, we generate evars and then we drop the
     // corresponding evarmap. This sometimes works because [Term_dnet]

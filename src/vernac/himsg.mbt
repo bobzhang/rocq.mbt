@@ -57,7 +57,7 @@ fn himsg_contract(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   lc : Array[@kernel.Constr],
-) -> (@kernel.Env, Array[@kernel.Constr]) {
+) -> (@kernel.Env, Array[@kernel.Constr]) raise {
   let l : Ref[Array[@kernel.Constr]] = Ref([])
   let contract_context = (decl : @kernel.RelDecl, env : @kernel.Env) => {
     match decl {
@@ -95,7 +95,7 @@ fn himsg_contract2(
   sigma : @engine.EvarMap,
   a : @kernel.Constr,
   b : @kernel.Constr,
-) -> (@kernel.Env, @kernel.Constr, @kernel.Constr) {
+) -> (@kernel.Env, @kernel.Constr, @kernel.Constr) raise {
   match himsg_contract(env, sigma, [a, b]) {
     (env, [a, b]) => (env, a, b)
     _ => abort("Himsg.contract2")
@@ -109,7 +109,7 @@ fn himsg_contract3(
   a : @kernel.Constr,
   b : @kernel.Constr,
   c : @kernel.Constr,
-) -> (@kernel.Env, @kernel.Constr, @kernel.Constr, @kernel.Constr) {
+) -> (@kernel.Env, @kernel.Constr, @kernel.Constr, @kernel.Constr) raise {
   match himsg_contract(env, sigma, [a, b, c]) {
     (env, [a, b, c]) => (env, a, b, c)
     _ => abort("Himsg.contract3")
@@ -127,7 +127,7 @@ fn himsg_contract4(
 ) -> (
   (@kernel.Env, @kernel.Constr, @kernel.Constr, @kernel.Constr),
   @kernel.Constr,
-) {
+) raise {
   match himsg_contract(env, sigma, [a, b, c, d]) {
     (env, [a, b, c, d]) => ((env, a, b, c), d)
     _ => abort("Himsg.contract4")
@@ -140,7 +140,7 @@ fn himsg_contract1(
   sigma : @engine.EvarMap,
   a : @kernel.Constr,
   v : Array[@kernel.Constr],
-) -> (@kernel.Env, @kernel.Constr, Array[@kernel.Constr]) {
+) -> (@kernel.Env, @kernel.Constr, Array[@kernel.Constr]) raise {
   match himsg_contract(env, sigma, [a] + v) {
     (env, [a, .. l]) => (env, a, l.to_owned())
     _ => abort("Himsg.contract1")
@@ -159,7 +159,7 @@ fn himsg_contract3_prime(
 ) -> (
   (@kernel.Env, @kernel.Constr, @kernel.Constr, @kernel.Constr),
   @pretyping.UnificationError,
-) {
+) raise {
   match e {
     OccurCheck(evk, d) => {
       let (x, d) = himsg_contract4(env, sigma, a, b, c, d)

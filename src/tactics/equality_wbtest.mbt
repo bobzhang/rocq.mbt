@@ -2,7 +2,7 @@
 
 ///|
 /// Runs [tac] on an empty proofview and returns the error it fails with.
-fn eqwb_fail(tac : @engine.Tactic[Unit]) -> Error {
+fn eqwb_fail(tac : @engine.Tactic[Unit]) -> Error raise {
   let env = @kernel.Env::empty()
   let (_, pv) = @engine.proofview_init(
     @engine.EvarMap::from_env(env),

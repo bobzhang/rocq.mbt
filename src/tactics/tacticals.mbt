@@ -810,7 +810,7 @@ pub fn check_evar_list(
   sigma : @engine.EvarMap,
   evars : @sorted_set.SortedSet[Int],
   origsigma : @engine.EvarMap,
-) -> @list.List[Int] {
+) -> @list.List[Int] raise @library.NotFound {
   ignore(env)
   // origsigma ⊆ sigma, evars ⊆ sigma
   let mut reachable : @sorted_set.SortedSet[Int]? = None
@@ -826,7 +826,7 @@ pub fn check_evar_list(
       r
     }
   }
-  fn is_undefined_up_to_restriction(evk : Int) -> Int? {
+  fn is_undefined_up_to_restriction(evk : Int) -> Int? raise @library.NotFound {
     if origsigma.mem(evk) {
       return None
     }
@@ -844,19 +844,20 @@ pub fn check_evar_list(
     }
   }
 
-  evars.fold(init=@list.List([]), (acc, evk) => match
-    is_undefined_up_to_restriction(evk) {
-    Some(evk2) =>
-      // If [evk2] descends from [evk] which descends itself from an
-      // originally undefined evar in [origsigma], it is a not a fresh
-      // undefined hole from [sigma].
-      if force_reachable().contains(evk) {
-        acc
-      } else {
-        acc.prepend(evk2)
-      }
-    None => acc
-  })
+  let mut acc = @list.List([])
+  for evk in evars {
+    match is_undefined_up_to_restriction(evk) {
+      Some(evk2) =>
+        // If [evk2] descends from [evk] which descends itself from an
+        // originally undefined evar in [origsigma], it is a not a fresh
+        // undefined hole from [sigma].
+        if !force_reachable().contains(evk) {
+          acc = acc.prepend(evk2)
+        }
+      None => ()
+    }
+  }
+  acc
 }
 
 ///|

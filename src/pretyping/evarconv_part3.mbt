@@ -66,7 +66,7 @@ fn choose_less_dependent_instance(
   evd : @engine.EvarMap,
   term : @kernel.Constr,
   ev : (Int, @clib.SList[@kernel.Constr]),
-) -> @engine.EvarMap? {
+) -> @engine.EvarMap? raise {
   let (evk, args) = ev
   let evi = evd.find_undefined(evk)
   fn get_subst(
@@ -832,7 +832,7 @@ fn default_evar_selection(
   _flags : UnifyFlags,
   evd : @engine.EvarMap,
   ev : (Int, @clib.SList[@kernel.Constr]),
-) -> @list.List[OccurrenceSelection] {
+) -> @list.List[OccurrenceSelection] raise {
   let evi = evd.find_undefined(ev.0)
   let args = @list.List(@engine.expand_existential(evd, ev))
   fn aux(
@@ -907,7 +907,7 @@ fn is_constant_instance(
   sigma : @engine.EvarMap,
   ev : (Int, @clib.SList[@kernel.Constr]),
   als : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   let (evk, _) = ev
   let args = @list.List(@engine.expand_existential(sigma, ev))
   remove_instance_local_defs(sigma, evk, args).all(a => @engine.eq_constr_e(

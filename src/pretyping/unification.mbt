@@ -315,7 +315,7 @@ fn Meta::use_meta_source(
   evd : @engine.EvarMap,
   mv : Int,
   v : @kernel.Constr,
-) -> @engine.EvarMap {
+) -> @engine.EvarMap raise {
   match v {
     Evar(evk, _) =>
       match evd.find_undefined_opt(evk) {
@@ -337,7 +337,7 @@ fn Meta::meta_assign0(
   vpb : (@kernel.Constr, InstanceStatus),
   metas : Meta,
   evd : @engine.EvarMap,
-) -> (@engine.EvarMap, Meta) {
+) -> (@engine.EvarMap, Meta) raise {
   let (v, pb) = vpb
   let cl = match metas.map.get(mv) {
     Some(Cltyp(na, ty)) => Clval(na, (unif_mk_freelisted(v), pb), ty)
@@ -356,7 +356,7 @@ pub fn Meta::meta_assign(
   vpb : (@kernel.Constr, InstanceTypingStatus),
   metas : Meta,
   evd : @engine.EvarMap,
-) -> (@engine.EvarMap, Meta) {
+) -> (@engine.EvarMap, Meta) raise {
   let (v, pb) = vpb
   Meta::meta_assign0(mv, (v, (Conv, pb)), metas, evd)
 }
@@ -856,10 +856,10 @@ pub fn pose_all_metas_as_evars(
   env : @kernel.Env,
   evd : @engine.EvarMap,
   t : @kernel.Constr,
-) -> (@engine.EvarMap, Meta, @kernel.Constr) {
+) -> (@engine.EvarMap, Meta, @kernel.Constr) raise {
   let evdref : Ref[@engine.EvarMap] = { val: evd }
   let metasref : Ref[Meta] = { val: metas }
-  fn aux(t : @kernel.Constr) -> @kernel.Constr {
+  fn aux(t : @kernel.Constr) -> @kernel.Constr raise {
     match @engine.kind(evdref.val, t) {
       Meta(mv) =>
         match metasref.val.meta_opt_fvalue(mv) {

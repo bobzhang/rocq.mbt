@@ -536,7 +536,7 @@ fn restrict_instance(
   evk : Int,
   filter : @engine.Filter?,
   argsv : @clib.SList[@kernel.Constr],
-) -> @clib.SList[@kernel.Constr] {
+) -> @clib.SList[@kernel.Constr] raise {
   match filter {
     None => argsv
     Some(filter) => {
@@ -1196,7 +1196,7 @@ pub fn[A] remove_instance_local_defs(
   evd : @engine.EvarMap,
   evk : Int,
   args : @list.List[A],
-) -> @list.List[A] {
+) -> @list.List[A] raise {
   let evi = evd.find(evk)
   let out = []
   let mut sign = @engine.evar_filtered_context(evi)

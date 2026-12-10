@@ -596,7 +596,7 @@ pub fn Proof::start(
   typing_flags? : @kernel.TypingFlags,
   sigma : @engine.EvarMap,
   goals : @list.List[(@kernel.Env, @kernel.Constr)],
-) -> Proof raise @engine.IndexOutOfRange {
+) -> Proof raise {
   let (entry, proofview) = @engine.proofview_init(sigma, goals)
   let pr : Proof = {
     proofview,
@@ -616,7 +616,7 @@ pub fn Proof::dependent_start(
   poly~ : @engine.PolyFlags,
   typing_flags? : @kernel.TypingFlags,
   goals : @engine.Telescope,
-) -> Proof raise @engine.IndexOutOfRange {
+) -> Proof raise {
   let (entry, proofview) = @engine.dependent_init(goals)
   let pr : Proof = {
     proofview,
@@ -875,7 +875,7 @@ pub fn Proof::solve(
 pub fn Proof::get_goal_context_gen(
   self : Proof,
   i : Int,
-) -> (@engine.EvarMap, @kernel.Env) raise NoSuchGoal {
+) -> (@engine.EvarMap, @kernel.Env) raise {
   let { sigma, goals, .. } = self.data()
   if i - 1 < 0 {
     abort("Proof.get_goal_context_gen: List.nth (Invalid_argument)")
@@ -894,13 +894,16 @@ pub fn Proof::get_goal_context_gen(
 ///|
 /// Proof.get_proof_context: the goal context for the first subgoal of the
 /// proof.
-pub fn Proof::get_proof_context(self : Proof) -> (@engine.EvarMap, @kernel.Env) {
+pub fn Proof::get_proof_context(
+  self : Proof,
+) -> (@engine.EvarMap, @kernel.Env) raise {
   self.get_goal_context_gen(1) catch {
     NoSuchGoal(_) => {
       // No more focused goals
       let { sigma, .. } = self.data()
       (sigma, @library.Global::env())
     }
+    e => raise e
   }
 }
 

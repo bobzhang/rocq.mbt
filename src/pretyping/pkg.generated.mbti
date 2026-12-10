@@ -817,9 +817,9 @@ pub fn make_all_theorem(partial_nesting~ : Bool, @kernel.GlobRef, @list.List[Boo
 
 pub fn make_allowed_elimination(@engine.EvarMap, (@kernel.MutualInductiveBody, @kernel.OneInductiveBody), @kernel.Instance, @kernel.Sort) -> @engine.EvarMap? raise
 
-pub fn make_arity(@kernel.Env, @engine.EvarMap, Bool, ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr]), @kernel.Sort) -> @kernel.Constr
+pub fn make_arity(@kernel.Env, @engine.EvarMap, Bool, ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr]), @kernel.Sort) -> @kernel.Constr raise
 
-pub fn make_arity_signature(@kernel.Env, @engine.EvarMap, Bool, ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])) -> @kernel.RelContext
+pub fn make_arity_signature(@kernel.Env, @engine.EvarMap, Bool, ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])) -> @kernel.RelContext raise
 
 pub fn make_case_info(@kernel.Env, @kernel.Inductive, @kernel.CaseStyle) -> @kernel.CaseInfo
 
@@ -981,7 +981,7 @@ pub fn pattern_of_constr(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Constr
 
 pub fn pattern_of_glob_constr(@kernel.Env, @lib.DAst[GlobConstrR]) -> (@sorted_set.SortedSet[String], ConstrPatternR[GenConstrGlb]) raise
 
-pub fn pose_all_metas_as_evars(metas~ : Meta, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@engine.EvarMap, Meta, @kernel.Constr)
+pub fn pose_all_metas_as_evars(metas~ : Meta, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@engine.EvarMap, Meta, @kernel.Constr) raise
 
 pub fn pr_class(ClTyp) -> @lib.Pp raise
 
@@ -1125,7 +1125,7 @@ pub fn relevance_of_type(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kerne
 
 pub fn remove_instance(@kernel.Env, Instance) -> Unit
 
-pub fn[A] remove_instance_local_defs(@engine.EvarMap, Int32, @list.List[A]) -> @list.List[A]
+pub fn[A] remove_instance_local_defs(@engine.EvarMap, Int32, @list.List[A]) -> @list.List[A] raise
 
 pub fn remove_subset(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
 
@@ -2038,7 +2038,7 @@ pub fn GlobEnv::interp_glob_genarg(loc? : @lib.Loc, poly~ : @engine.PolyFlags, S
 pub fn GlobEnv::interp_ltac_id(Self, String) -> String raise
 pub fn GlobEnv::interp_ltac_variable(loc? : @lib.Loc, (Self, @lib.DAst[GlobConstrR]) -> (@engine.EvarMap, @kernel.Judgment) raise, Self, @engine.EvarMap, String) -> (@engine.EvarMap, @kernel.Judgment)? raise
 pub fn GlobEnv::lfun(Self) -> @sorted_map.SortedMap[String, Val]
-pub fn GlobEnv::lookup_renamed(Self, String) -> @kernel.Constr
+pub fn GlobEnv::lookup_renamed(Self, String) -> @kernel.Constr raise
 pub fn GlobEnv::lvar(Self) -> LtacVarMap
 pub fn GlobEnv::make(@kernel.Env, @engine.EvarMap, LtacVarMap) -> Self
 pub fn GlobEnv::new_evar(Self, @engine.EvarMap, src? : (@lib.Loc?, @engine.EvarKind), rrpat? : Bool, naming? : @engine.IntroPatternNamingExpr, relevance? : @kernel.Relevance, @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr) raise
@@ -2296,7 +2296,7 @@ pub fn Meta::empty() -> Self
 pub fn Meta::evar_source_of_meta(Int32, Self) -> (@lib.Loc?, @engine.EvarKind)
 pub fn[A] Meta::fold(Self, (Int32, A) -> A raise?, A) -> A raise?
 pub fn Meta::map_metas((@kernel.Constr) -> @kernel.Constr raise?, Self) -> Self raise?
-pub fn Meta::meta_assign(Int32, (@kernel.Constr, InstanceTypingStatus), Self, @engine.EvarMap) -> (@engine.EvarMap, Self)
+pub fn Meta::meta_assign(Int32, (@kernel.Constr, InstanceTypingStatus), Self, @engine.EvarMap) -> (@engine.EvarMap, Self) raise
 pub fn Meta::meta_declare(Int32, @kernel.Constr, name? : @kernel.Name, Self) -> Self
 pub fn Meta::meta_ftype(Self, Int32) -> Freelisted[@kernel.Constr]?
 pub fn Meta::meta_instance(Self, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr

@@ -1254,7 +1254,7 @@ pub fn make_arity_signature(
   sigma : @engine.EvarMap,
   dep : Bool,
   indf : InductiveFamily,
-) -> @kernel.RelContext {
+) -> @kernel.RelContext raise {
   let arsign = get_arity(env, indf)
   let r = relevance_of_inductive(env, indf.0)
   let anon : @kernel.BinderAnnot = { name: Anonymous, relevance: r }
@@ -1279,7 +1279,7 @@ pub fn make_arity(
   dep : Bool,
   indf : InductiveFamily,
   s : @kernel.Sort,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   @engine.it_mk_prod_or_letin_e(
     @engine.mk_sort(s),
     make_arity_signature(env, sigma, dep, indf),

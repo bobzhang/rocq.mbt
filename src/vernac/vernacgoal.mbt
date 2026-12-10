@@ -187,7 +187,7 @@ fn vgoal_pr_goal_tag(g : Int32) -> @lib.Pp {
 
 ///|
 /// display a goal name
-fn vgoal_pr_goal_name(sigma : @engine.EvarMap, g : Int32) -> @lib.Pp {
+fn vgoal_pr_goal_name(sigma : @engine.EvarMap, g : Int32) -> @lib.Pp raise {
   if print_goal_name(sigma, g) {
     @lib.str(" ") +
     @lib.surround(
@@ -203,7 +203,7 @@ fn vgoal_pr_goal_header(
   nme : @lib.Pp,
   sigma : @engine.EvarMap,
   g : Int32,
-) -> @lib.Pp {
+) -> @lib.Pp raise {
   @lib.str("goal ") +
   nme +
   (if vgoal_should_tag_get() { vgoal_pr_goal_tag(g) } else { @lib.str("") }) +
@@ -253,7 +253,7 @@ fn vgoal_get_goal_map(
 }
 
 ///|
-fn vgoal_get_ogoal(goal_map : GoalMap??, g : Int32) -> ProofDiffGoal?? {
+fn vgoal_get_ogoal(goal_map : GoalMap??, g : Int32) -> ProofDiffGoal?? raise {
   let get_ogs = (map : GoalMap?, g : Int32) => {
     match map {
       None => None

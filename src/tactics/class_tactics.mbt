@@ -873,11 +873,11 @@ fn ctac_is_unique(
 fn ctac_top_sort(
   evm : @engine.EvarMap,
   undefs : @sorted_set.SortedSet[Int],
-) -> @list.List[Int] {
+) -> @list.List[Int] raise @library.NotFound {
   let l : Ref[@list.List[Int]] = Ref(@list.List([]))
   let tosee = Ref(undefs)
   let cache = @engine.create_undefined_evars_cache()
-  fn visit(ev : Int, evi : @engine.EvarInfo) -> Unit {
+  fn visit(ev : Int, evi : @engine.EvarInfo) -> Unit raise @library.NotFound {
     let evs = @engine.filtered_undefined_evars_of_evar_info(cache~, evm, evi)
     tosee.val = tosee.val.remove(ev)
     for ev in evs {

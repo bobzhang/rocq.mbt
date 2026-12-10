@@ -1688,7 +1688,7 @@ fn build_inversion_problem(
   ) -> (
     CasesPattern,
     (@list.List[(String, @kernel.Constr)], @sorted_set.SortedSet[String]),
-  ) {
+  ) raise @library.NotFound {
     match @engine.kind(sigma, whd_all(genv, sigma, t)) {
       Construct(cstr, _) =>
         (@lib.DAst::make(PatCstr(cstr, @list.List([]), Anonymous)), acc)

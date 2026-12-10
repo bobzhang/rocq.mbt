@@ -535,14 +535,16 @@ pub fn QState::add(
   check_fresh~ : Bool,
   rigid~ : Bool,
   q : @kernel.QVar,
-) -> QState raise @kernel.EliminationErrorExn {
+) -> QState raise {
   if check_fresh && self.qmap.contains(q) {
     abort("QState.add: variable already declared")
   }
   let add_quality = (g : @kernel.QGraph) => {
     if g.mem(QVar(q)) {
       if check_fresh {
-        abort("QState.add: quality already declared")
+        // OCaml re-raises [QGraph.AlreadyDeclared], which [add_quality]
+        // raises on a quality of the graph.
+        return g.add_quality(QVar(q))
       }
       g
     } else {

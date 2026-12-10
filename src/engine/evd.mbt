@@ -866,11 +866,14 @@ pub struct EvarMap {
 }
 
 ///|
-/// Evd.find: recover the data associated to an evar (aborts if absent).
-pub fn EvarMap::find(self : EvarMap, e : Int) -> EvarInfo {
+/// Evd.find: recover the data associated to an evar ([NotFound] if absent).
+pub fn EvarMap::find(
+  self : EvarMap,
+  e : Int,
+) -> EvarInfo raise @library.NotFound {
   match self.find_opt(e) {
     Some(i) => i
-    None => abort("Evd.find: unknown evar ?X\{e}")
+    None => raise @library.NotFound
   }
 }
 
@@ -931,7 +934,9 @@ pub fn replace_vars_evd(
           None => c
         }
       Evar(evk, args) => {
-        let evi = sigma.find(evk)
+        let evi = sigma.find(evk) catch {
+          _ => abort("unknown evar in a term (ill-scoped term)")
+        }
   fn substrec_instance(
             n : Int,
             ctx : @list.List[@kernel.NamedDecl],
@@ -994,7 +999,9 @@ pub fn expand_existential(
   ev : (Int, @clib.SList[@kernel.Constr]),
 ) -> Array[@kernel.Constr] {
   let (evk, args) = ev
-  let evi = sigma.find(evk)
+  let evi = sigma.find(evk) catch {
+    _ => abort("unknown evar in a term (ill-scoped term)")
+  }
   let out : Array[@kernel.Constr] = []
   let mut ctx = evar_filtered_context(evi)
   let mut args = args
@@ -1262,11 +1269,14 @@ pub fn EvarMap::find_defined(self : EvarMap, e : Int) -> EvarInfo? {
 
 ///|
 /// Evd.find_undefined: same as [find] but restricted to undefined evars
-/// (aborts if absent).
-pub fn EvarMap::find_undefined(self : EvarMap, e : Int) -> EvarInfo {
+/// ([NotFound] if absent).
+pub fn EvarMap::find_undefined(
+  self : EvarMap,
+  e : Int,
+) -> EvarInfo raise @library.NotFound {
   match self.undf_evars.get(e) {
     Some(i) => i
-    None => abort("Evd.find_undefined: unknown evar ?X\{e}")
+    None => raise @library.NotFound
   }
 }
 
@@ -1435,7 +1445,9 @@ pub fn mk_levar(
   evk : Int,
   args : Array[@kernel.Constr],
 ) -> @kernel.Constr {
-  let evi = sigma.find(evk)
+  let evi = sigma.find(evk) catch {
+    _ => abort("unknown evar in a term (ill-scoped term)")
+  }
   let ctx = evar_filtered_context(evi).to_array()
   if ctx.length() != args.length() {
     abort("Invalid argument: List.fold_right2")
@@ -1768,7 +1780,7 @@ pub fn EvarMap::downcast(
   self : EvarMap,
   evk : Int,
   ccl : @kernel.Constr,
-) -> EvarMap {
+) -> EvarMap raise @library.NotFound {
   if self.is_rewrite_rule_evar(evk) {
     abort("Anomaly: Tried to define or restrict a rewrite rule evar.")
   }
@@ -1844,7 +1856,7 @@ pub fn EvarMap::extract_all_conv_pbs(
 
 ///|
 /// Evd.loc_of_conv_pb
-pub fn EvarMap::loc_of_conv_pb(self : EvarMap, pb : EvarConstraint) -> @lib.Loc? {
+pub fn EvarMap::loc_of_conv_pb(self : EvarMap, pb : EvarConstraint) -> @lib.Loc? raise @library.NotFound {
   match @kernel.decompose_app(pb.2).0 {
     Evar(evk1, _) => self.find(evk1).evar_source.0
     _ =>
@@ -2922,10 +2934,10 @@ pub fn EvarMap::define_with_evar(
   self : EvarMap,
   evk : Int,
   body : @kernel.Constr,
-) -> EvarMap {
+) -> EvarMap raise @kernel.DestKO {
   let evk2 = match body {
     Evar(e, _) => e
-    _ => abort("destEvar")
+    _ => raise @kernel.DestKO
   }
   let evar_flags = inherit_evar_flags(self.evar_flags, evk, evk2)
   let evd = self.unshelve([evk])
@@ -2943,7 +2955,7 @@ pub fn EvarMap::restrict(
   filter : Filter,
   candidates? : Array[@kernel.Constr],
   src? : (@lib.Loc?, EvarKind),
-) -> (EvarMap, Int) {
+) -> (EvarMap, Int) raise @library.NotFound {
   let evd = self
   let evk2 = new_untyped_evar()
   let evar_info = evd.find_undefined(evk)
@@ -3025,17 +3037,17 @@ pub fn EvarMap::update_source(
   self : EvarMap,
   evk : Int,
   src : (@lib.Loc?, EvarKind),
-) -> EvarMap {
+) -> EvarMap raise @library.NotFound {
   match self.undf_evars.get(evk) {
     Some(info) =>
       { ..self, undf_evars: self.undf_evars.insert(evk, { ..info, evar_source: src }) }
-    None => abort("Evd.update_source: Not_found")
+    None => raise @library.NotFound
   }
 }
 
 ///|
 /// Evd.dependent_evar_ident
-pub fn EvarMap::dependent_evar_ident(self : EvarMap, ev : Int) -> String {
+pub fn EvarMap::dependent_evar_ident(self : EvarMap, ev : Int) -> String raise @library.NotFound {
   match self.find(ev).evar_source {
     (_, VarInstance(id)) => id
     _ => abort("Anomaly: Not an evar resulting of a dependent binding.")
@@ -3236,7 +3248,9 @@ fn expand0(
         }
       Evar(evk, args) => {
         // for efficiency do not expand evars, just their instance
-        let evi = sigma.find(evk)
+        let evi = sigma.find(evk) catch {
+          _ => abort("unknown evar in a term (ill-scoped term)")
+        }
         let ctx = evar_filtered_context(evi).to_array()
         let vals : Array[(String, @kernel.Constr)] = []
         let mut args = args

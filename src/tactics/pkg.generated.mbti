@@ -139,7 +139,7 @@ pub fn[A] check_bindings(@list.List[@lib.CAst[(@proofs.QuantifiedHypothesis, A)]
 
 pub fn check_evar_clause(@kernel.Env, @engine.EvarMap, @engine.EvarMap, EClause) -> Unit raise
 
-pub fn check_evar_list(@kernel.Env, @engine.EvarMap, @sorted_set.SortedSet[Int32], @engine.EvarMap) -> @list.List[Int32]
+pub fn check_evar_list(@kernel.Env, @engine.EvarMap, @sorted_set.SortedSet[Int32], @engine.EvarMap) -> @list.List[Int32] raise @clib.NotFound
 
 pub fn check_typeclasses_db(loc? : @lib.Loc) -> Unit raise
 
@@ -531,7 +531,7 @@ pub fn make_db_list(@list.List[String]) -> @list.List[HintDb] raise
 
 pub fn make_elimination_ident(String, @engine.QualityOrSet) -> String raise
 
-pub fn make_evar_clause(@kernel.Env, @engine.EvarMap, ext? : @engine.ExtNamedContext, len? : Int32, @kernel.Constr) -> (@engine.EvarMap, EClause)
+pub fn make_evar_clause(@kernel.Env, @engine.EvarMap, ext? : @engine.ExtNamedContext, len? : Int32, @kernel.Constr) -> (@engine.EvarMap, EClause) raise
 
 pub fn make_local_hint_db(@kernel.Env, @engine.EvarMap, ts? : @kernel.TransparentState, Bool, @list.List[@kernel.GlobRef]) -> HintDb raise
 

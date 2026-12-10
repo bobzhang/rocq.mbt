@@ -1157,7 +1157,7 @@ pub fn TcSearch::eauto_tac(
 fn ctac_preprocess_goals(
   evm : @engine.EvarMap,
   goals : @sorted_set.SortedSet[Int],
-) -> (@engine.EvarMap, @list.List[Int]) {
+) -> (@engine.EvarMap, @list.List[Int]) raise {
   let sorted_goals = if ctac_get_typeclasses_dependency_order() {
     ctac_top_sort(evm, goals)
   } else {

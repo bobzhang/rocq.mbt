@@ -101,7 +101,7 @@ fn aid_named_hd(
   env : @kernel.Env,
   t : @kernel.Constr,
   na : @kernel.Name,
-) -> @kernel.Name {
+) -> @kernel.Name raise {
   @engine.named_hd(env, @engine.EvarMap::from_env(env), t, na)
 }
 
@@ -109,7 +109,7 @@ fn aid_named_hd(
 fn aid_name_assumption(
   env : @kernel.Env,
   d : @kernel.RelDecl,
-) -> @kernel.RelDecl {
+) -> @kernel.RelDecl raise {
   match d {
     LocalAssum(na, t) =>
       LocalAssum({ ..na, name: aid_named_hd(env, t, na.name), }, t)
@@ -122,7 +122,7 @@ fn aid_name_assumption(
 fn aid_name_context(
   env : @kernel.Env,
   ctxt : @kernel.RelContext,
-) -> @kernel.RelContext {
+) -> @kernel.RelContext raise {
   let mut env = env
   let mut hyps : @list.List[@kernel.RelDecl] = @list.List([])
   for d in ctxt.oldest_first() {

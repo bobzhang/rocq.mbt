@@ -438,7 +438,7 @@ fn build_case_analysis(
   indarg : @kernel.Constr,
   dep : Bool,
   knd : @kernel.Sort,
-) -> CaseAnalysis {
+) -> CaseAnalysis raise {
   let (ind, u) = indu
   // Assumes that the arguments do not contain free rels
   let indf = @pretyping.make_ind_family((ind, u), @list.List(params))

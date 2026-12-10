@@ -246,7 +246,7 @@ fn eqsch_named_hd(
   env : @kernel.Env,
   t : @kernel.Constr,
   na : @kernel.Name,
-) -> @kernel.Name {
+) -> @kernel.Name raise {
   @engine.named_hd(env, @engine.EvarMap::from_env(env), t, na)
 }
 
@@ -254,7 +254,7 @@ fn eqsch_named_hd(
 fn eqsch_name_assumption(
   env : @kernel.Env,
   d : @kernel.RelDecl,
-) -> @kernel.RelDecl {
+) -> @kernel.RelDecl raise {
   match d {
     LocalAssum(na, t) =>
       LocalAssum({ ..na, name: eqsch_named_hd(env, t, na.name) }, t)
@@ -267,7 +267,7 @@ fn eqsch_name_assumption(
 fn eqsch_name_context(
   env : @kernel.Env,
   hyps : @kernel.RelContext,
-) -> @kernel.RelContext {
+) -> @kernel.RelContext raise {
   let mut env = env
   let mut acc : @list.List[@kernel.RelDecl] = @list.List([])
   for d in hyps.decls.rev() {
@@ -299,7 +299,7 @@ fn eqsch_my_it_mk_lambda_or_letin_name(
   env : @kernel.Env,
   s : @kernel.RelContext,
   c : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   s.decls.fold(init=c, (c, d) => {
     eqsch_mk_lambda_or_letin(eqsch_name_assumption(env, d), c)
   })

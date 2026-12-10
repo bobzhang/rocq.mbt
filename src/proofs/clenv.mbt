@@ -591,7 +591,7 @@ fn clenv_assign(
   sigma : @engine.EvarMap,
   mv : Int,
   rhs : @kernel.Constr,
-) -> (@engine.EvarMap, @pretyping.Meta) raise @lib.UserError {
+) -> (@engine.EvarMap, @pretyping.Meta) raise {
   let rhs_metas = @pretyping.metavars_of(rhs)
   if rhs_metas.iter().any(m => mentions(metas, mv, m)) {
     @lib.user_err(@lib.str("clenv_assign: circularity in unification"))
@@ -760,7 +760,7 @@ pub fn replace_clenv_metas(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   clnv : Clausenv,
-) -> (@engine.EvarMap, (@kernel.Constr) -> @kernel.Constr) {
+) -> (@engine.EvarMap, (@kernel.Constr) -> @kernel.Constr) raise {
   let metam = clenv_meta_list(clnv)
   let mut sigma = sigma
   let mut metamap : @sorted_map.SortedMap[Int, @kernel.Constr] = @sorted_map.SortedMap::empty()

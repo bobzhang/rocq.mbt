@@ -302,7 +302,7 @@ fn cind_model_conclusion(
   params : @kernel.RelContext,
   n : Int32,
   arity_indices : @list.List[(@kernel.BinderAnnot, @kernel.Constr)],
-) -> (@engine.EvarMap, @kernel.Constr) {
+) -> (@engine.EvarMap, @kernel.Constr) raise {
   let model_head = @engine.mk_rel(n + params.length() + ind_rel)
   let model_params = params.instance(n)
   // List.fold_right

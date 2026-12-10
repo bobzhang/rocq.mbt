@@ -1619,7 +1619,7 @@ fn[A] get_names(
   sigma : @engine.EvarMap,
   sign : @list.List[@kernel.RelDecl],
   eqns : @list.List[(@list.List[CasesPattern], @kernel.Name, Equation[A])],
-) -> (@list.List[@kernel.Name], @kernel.Name) {
+) -> (@list.List[@kernel.Name], @kernel.Name) raise {
   let names1 : @list.List[@kernel.Name] = @list.List::repeat(
     sign.length(),
     Anonymous,

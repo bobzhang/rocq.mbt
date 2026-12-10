@@ -143,7 +143,7 @@ pub fn refine_by_tactic(name~ : String, poly~ : @engine.PolyFlags, inline? : Boo
 
 pub fn refine_with_principal(typecheck~ : Bool, (@engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr, Int32?) raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
-pub fn replace_clenv_metas(@kernel.Env, @engine.EvarMap, Clausenv) -> (@engine.EvarMap, (@kernel.Constr) -> @kernel.Constr)
+pub fn replace_clenv_metas(@kernel.Env, @engine.EvarMap, Clausenv) -> (@engine.EvarMap, (@kernel.Constr) -> @kernel.Constr) raise
 
 pub fn res_pf(with_evars? : Bool, with_classes? : Bool, flags? : @pretyping.UnificationFlags, Clausenv) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
@@ -300,13 +300,13 @@ pub fn Proof::all_goals(Self) -> @sorted_set.SortedSet[Int32]
 pub fn Proof::background_subgoals(Self) -> @list.List[Int32]
 pub fn Proof::compact(Self) -> Self
 pub fn Proof::data(Self) -> ProofData
-pub fn Proof::dependent_start(name~ : String, poly~ : @engine.PolyFlags, typing_flags? : @kernel.TypingFlags, @engine.Telescope) -> Self raise @engine.IndexOutOfRange
+pub fn Proof::dependent_start(name~ : String, poly~ : @engine.PolyFlags, typing_flags? : @kernel.TypingFlags, @engine.Telescope) -> Self raise
 pub fn Proof::end_subproof(Self) -> Self raise
 pub fn[A] Proof::focus(FocusCondition[A], A, Int32, Self) -> Self raise NoSuchGoals
 pub fn[A] Proof::focus_id(FocusCondition[A], A, @lib.CAst[@library.FullPath], Self) -> Self raise
 pub fn[A] Proof::get_at_focus(@clib.DynTag[A], Self) -> A raise NoSuchFocus
-pub fn Proof::get_goal_context_gen(Self, Int32) -> (@engine.EvarMap, @kernel.Env) raise NoSuchGoal
-pub fn Proof::get_proof_context(Self) -> (@engine.EvarMap, @kernel.Env)
+pub fn Proof::get_goal_context_gen(Self, Int32) -> (@engine.EvarMap, @kernel.Env) raise
+pub fn Proof::get_proof_context(Self) -> (@engine.EvarMap, @kernel.Env) raise
 pub fn Proof::is_done(Self) -> Bool
 pub fn[A] Proof::is_last_focus(@clib.DynTag[A], Self) -> Bool
 pub fn[A] Proof::maximal_unfocus(@clib.DynTag[A], Self) -> Self raise
@@ -317,7 +317,7 @@ pub fn Proof::purge_side_effects(Self) -> (Self, @engine.SideEffects)
 pub fn[A] Proof::run_tactic(@kernel.Env, @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], Self) -> (Self, (@kernel.Env, Bool, @list.List[@engine.TraceTree[@engine.InfoTag]]), A) raise
 pub fn Proof::set_used_variables(@kernel.Env, kept~ : @sorted_set.SortedSet[String], Self) -> Self raise
 pub fn Proof::solve(with_end_tac? : @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @kernel.Env, GoalSelect, Int32?, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], Self) -> (Self, Bool) raise
-pub fn Proof::start(name~ : String, poly~ : @engine.PolyFlags, typing_flags? : @kernel.TypingFlags, @engine.EvarMap, @list.List[(@kernel.Env, @kernel.Constr)]) -> Self raise @engine.IndexOutOfRange
+pub fn Proof::start(name~ : String, poly~ : @engine.PolyFlags, typing_flags? : @kernel.TypingFlags, @engine.EvarMap, @list.List[(@kernel.Env, @kernel.Constr)]) -> Self raise
 pub fn Proof::start_subproof(SubproofSelect, Self) -> Self raise
 pub fn[A] Proof::unfocus(@clib.DynTag[A], Self) -> Self raise
 pub fn Proof::unfocus_all(Self) -> Self raise
