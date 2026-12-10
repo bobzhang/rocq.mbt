@@ -70,6 +70,38 @@ Not ported: nativelib/vm* (see below).
   `src/pretyping/glob_ops.mbt` for its eager raising counterparts).
 - **Optional arguments.** `?evars`, `?l2r` etc. become MoonBit optional
   arguments (`evars? : EvarHandler`), usually placed last.
+- **Orders.** Sets and maps are `@immut/sorted_set`/`sorted_map`, which
+  iterate in the `Compare` order of their keys, so `Compare` instances
+  are chosen to reproduce OCaml's iteration orders. MoonBit's own `String`
+  and `Array` orders are length-first; hand-written compares use
+  `@clib.CString::compare` (OCaml's byte-lexicographic `String.compare`).
+  - Types whose sets/maps are ordered (`Set.Make`/`CMap`) upstream have
+    `Compare` = OCaml's `compare`: `Name`, `DirPath` (innermost-first),
+    `MBId`, `ModPath`, `Inductive`/`Constructor` (index first),
+    `Projection`, `UGlobal`, `Universe` (increments first), `UnivConstraint`
+    (kind first), `QGlobal`, `QVar` (`Unif` by number first), `Quality`,
+    `ElimConstraint`, `Sort`, `Recarg`, `FullPath`, `Notation`,
+    `NotationWithOptionalScope`, option names.
+  - Types whose sets/maps are `HMap`s upstream (clib/hMap.ml: `Level.Set`/
+    `Map`, `KerName.Map`, `Cmap`, `Mindmap`, `PRmap`, `GlobRef.Map`,
+    `ExtRefMap`, `Keymap`) have `Compare` = the HMap key order: OCaml's hash
+    computed with 63-bit native integers (`T::ocaml_hash`, using
+    `@clib.ocaml_int`/`Combine::*64`; `CString.hash` hashes UTF-8 bytes),
+    then OCaml's `compare` (available as `T::raw_compare`, and used where
+    upstream calls `Level.compare`, `KerName.compare`,
+    `GlobRef.UserOrd.compare`, ... directly). `SortedSet`/`SortedMap`
+    iteration, `fold`, `min` (= `HMap.choose`) therefore visit keys as the
+    HMap does. `HMap.elements`/`bindings` return the REVERSE order (they
+    prepend): use `level_set_elements`, `level_map_bindings`,
+    `level_set_pr`, `level_map_pr` (or `.rev()`) where upstream calls them.
+  - Remaining deviation: identifiers are `String` (`type Id = String`), so
+    `Id.Set`/`Id.Map`/`String.Map` iterate length-first. Where the order is
+    observable (printing, first error raised, bound-variable order,
+    completions, `Print Scopes`, `Print Table`, registered references) the
+    code uses `id_set_elements`/`id_map_bindings` (OCaml order); other
+    iterations over identifier sets (building sets/maps, order-independent
+    checks) keep the MoonBit order. Builtin `Map` (insertion order) is used
+    for some private tables whose order is not observable.
 
 ### Kernel
 
@@ -79,7 +111,8 @@ Not ported: nativelib/vm* (see below).
   delta-resolution of canonical names collapses to the identity.
 - **Hash-consing uses strong tables.** `clib/hashset.mbt` and
   `clib/hashcons.mbt` port `Hashset`/`Hashcons`, with the same hash
-  formulas as OCaml computed on 32-bit `Int`. MoonBit has no weak
+  formulas as OCaml computed on 32-bit `Int` (the HMap orders use the
+  63-bit `ocaml_hash` variants, see *Orders*). MoonBit has no weak
   references or ephemerons, so the tables hold their elements strongly:
   memory only grows until `@clib.clear_hashcons_tables()` (or
   `Hashset::clear` on one table) is called. Clearing is always sound, since

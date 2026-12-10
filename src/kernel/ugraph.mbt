@@ -626,11 +626,13 @@ fn pr_pmap(
   pr : ((Level, UGraphNode)) -> @lib.Pp,
   map : @sorted_map.SortedMap[Level, UGraphNode],
 ) -> @lib.Pp {
-  // SortedMap iterates in key order
+  // [List.sort cmp (Level.Map.bindings map)] with [Level.compare]
+  // (kernel/uGraph.ml:228); the map iterates in the HMap key order
   let l : Array[(Level, UGraphNode)] = []
   for k, v in map {
     l.push((k, v))
   }
+  l.sort_by((a, b) => Level::raw_compare(a.0, b.0))
   @lib.prlist_with_sep(sep, pr, @list.List(l))
 }
 
@@ -642,10 +644,12 @@ fn pr_arc(prl : (Level) -> @lib.Pp, arc : (Level, UGraphNode)) -> @lib.Pp {
       if ltle.is_empty() {
         @lib.mt()
       } else {
+        // [pr_pmap]: sorted with [Level.compare]
         let l : Array[(Level, Bool)] = []
         for k, s in ltle {
           l.push((k, s))
         }
+        l.sort_by((a, b) => Level::raw_compare(a.0, b.0))
         prl(u) +
         @lib.str(" ") +
         @lib.v(
