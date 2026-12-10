@@ -43,7 +43,8 @@
 // * Formats. MoonBit strings are UTF-16; [parse_format] scans code units
 //   (it only looks for ASCII characters, so tokens are the same as OCaml's)
 //   and converts positions to UTF-8 byte offsets for the locations of its
-//   errors (as OCaml's byte positions).
+//   errors (as OCaml's byte positions; OCaml's [j - 1] after a token is
+//   the last byte of its last character, [msyn_fmt_make_loc_before]).
 // * The structural equality [(=)] of [read_recursive_format] on
 //   [unparsing] values (which compares locations inside boxes) is
 //   [msyn_unparsing_struct_eq].
@@ -161,17 +162,36 @@ fn[A] msyn_firstn(n : Int32, l : @list.List[A]) -> @list.List[A]? {
 }
 
 ///|
-/// The head of [List.duplicates eq l]: the first element of [l] which
-/// occurs again later in [l].
-fn[A] msyn_first_duplicate(eq : (A, A) -> Bool, l : @list.List[A]) -> A? {
-  let mut l = l
-  while l is More(x, tail~) {
-    if tail.any(y => eq(x, y)) {
-      return Some(x)
+/// [CList.duplicates eq l]: computed on the tail first, an element is
+/// added (in front, unless already there) when it occurs again later.
+fn[A] msyn_duplicates(
+  eq : (A, A) -> Bool,
+  l : @list.List[A],
+) -> @list.List[A] {
+  // iterate from the end, as the recursion on the tail does
+  let arr = l.to_array()
+  let mut res : @list.List[A] = @list.List([])
+  for i = arr.length() - 1; i >= 0; i = i - 1 {
+    let x = arr[i]
+    let mut occurs = false
+    for j in (i + 1)..<arr.length() {
+      if eq(x, arr[j]) {
+        occurs = true
+        break
+      }
     }
-    l = tail
+    if occurs && !res.any(y => eq(x, y)) {
+      res = res.prepend(x)
+    }
   }
-  None
+  res
+}
+
+///|
+/// The head of [List.duplicates eq l] (not necessarily the first element
+/// of [l] occurring twice: see [msyn_duplicates]).
+fn[A] msyn_first_duplicate(eq : (A, A) -> Bool, l : @list.List[A]) -> A? {
+  msyn_duplicates(eq, l).head()
 }
 
 ///|
@@ -600,6 +620,26 @@ fn msyn_fmt_make_loc(f : MsynFormat, i : Int32, j : Int32) -> @lib.Loc? {
 }
 
 ///|
+/// [make_loc i (j - 1)] where [j] is a code-unit position: OCaml's [j - 1]
+/// is the last byte before [j] (the last byte of a multi-byte character).
+fn msyn_fmt_make_loc_before(
+  f : MsynFormat,
+  i : Int32,
+  j : Int32,
+) -> @lib.Loc? {
+  match f.loc {
+    None => None
+    Some(loc) =>
+      Some(
+        loc.shift_loc(
+          msyn_fmt_off(f, i) + 1,
+          msyn_fmt_off(f, j) - 1 - f.offs[f.len],
+        ),
+      )
+  }
+}
+
+///|
 /// [push_token loc a l]
 fn msyn_fmt_push_token(
   loc : @lib.Loc?,
@@ -672,7 +712,7 @@ fn msyn_fmt_close_quotation(
     }
   } else {
     @lib.user_err(
-      loc?=msyn_fmt_make_loc(f, start, i - 1),
+      loc?=msyn_fmt_make_loc_before(f, start, i),
       @lib.str(
         "Beginning of quoted expression expected to be ended by a quote.",
       ),
@@ -737,7 +777,7 @@ fn msyn_fmt_parse_non_format(f : MsynFormat, i : Int32) -> MsynFmtStack raise {
   let n = msyn_fmt_nonspaces(f, false, 0, i)
   let rest = msyn_fmt_parse_token(f, 1, i + n)
   msyn_fmt_push_token(
-    msyn_fmt_make_loc(f, i, i + n - 1),
+    msyn_fmt_make_loc_before(f, i, i + n),
     UnpTerminal(f.str.unsafe_substring(start=i, end=i + n)),
     rest,
   )
@@ -821,7 +861,7 @@ fn msyn_fmt_parse_quoted(
           msyn_fmt_close_quotation(f, i, i + n),
         )
         msyn_fmt_push_token(
-          msyn_fmt_make_loc(f, i, i + n - 1),
+          msyn_fmt_make_loc_before(f, i, i + n),
           UnpTerminal(f.str.unsafe_substring(start=i - 1, end=i - 1 + n + 2)),
           rest,
         )

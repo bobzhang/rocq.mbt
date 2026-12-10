@@ -1030,11 +1030,17 @@ fn crr_id_of_string_soft(s : String) -> String raise {
 
 ///|
 /// [Context.Named.instance mkVar ctx]: the variables of a named context,
-/// oldest first.
+/// oldest first, local definitions skipped.
 fn crr_named_instance(
   ctx : @list.List[@kernel.NamedDecl],
 ) -> Array[@kernel.Constr] {
-  ctx.to_array().rev().map(d => Var(d.id()))
+  let out : Array[@kernel.Constr] = []
+  for d in ctx.to_array().rev() {
+    if d is NLocalAssum(_) {
+      out.push(Var(d.id()))
+    }
+  }
+  out
 }
 
 ///|

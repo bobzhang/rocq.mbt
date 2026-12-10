@@ -841,7 +841,10 @@ fn dcl_obls_declare_mutual_definitions(
     let sigma = @engine.EvarMap::from_ustate(x.prg_uctx)
     let term = @engine.to_constr(sigma, subs)
     let typ = @engine.to_constr(sigma, typ)
-    let def = ((x.prg_reduce)(term), (x.prg_reduce)(typ), x.prg_cinfo.impargs)
+    // OCaml evaluates the components of the triple right to left
+    let rtyp = (x.prg_reduce)(typ)
+    let rterm = (x.prg_reduce)(term)
+    let def = (rterm, rtyp, x.prg_cinfo.impargs)
     let oblsubst = oblsubst.map(y => (y.0, y.1.1))
     (def, oblsubst)
   }

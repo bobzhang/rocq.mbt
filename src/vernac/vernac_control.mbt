@@ -34,7 +34,8 @@
 //   [Counters.get] reads OCaml's [Gc.quick_stat] through Mltop's GC
 //   statistics hook ([Mltop::set_gc_stat]).
 // - Format's [%.3G], [%03.0f] and [%04x] conversions are written out
-//   ([vctl_sprintf_g3], [vctl_sprintf_03_0f]).
+//   ([vctl_sprintf_g3], [vctl_sprintf_03_0f]); as C's [printf], [%.3G]
+//   rounds the exact decimal value of the double, ties to even.
 
 // ---------------------------------------------------------------------------
 // System: durations and instruction counts
@@ -288,7 +289,28 @@ fn vctl_fixed(r : Int64, dec : Int32) -> String {
 }
 
 ///|
-/// [Printf.sprintf "%.3G" x]
+/// The exact decimal expansion of a finite [a >= 0]: [(n, scale)] with
+/// [a = n / 10^scale].
+fn vctl_exact_decimal(a : Double) -> (@bigint.BigInt, Int) {
+  let bits = a.reinterpret_as_uint64()
+  let biased = ((bits >> 52) & 0x7FFUL).to_int()
+  let frac = bits & ((1UL << 52) - 1UL)
+  let (m, k) = if biased == 0 {
+    (frac, -1074)
+  } else {
+    (frac | (1UL << 52), biased - 1075)
+  }
+  let m = @bigint.BigInt::from_uint64(m)
+  if k >= 0 {
+    (m * @bigint.BigInt::from_int(2).pow(@bigint.BigInt::from_int(k)), 0)
+  } else {
+    (m * @bigint.BigInt::from_int(5).pow(@bigint.BigInt::from_int(-k)), -k)
+  }
+}
+
+///|
+/// [Printf.sprintf "%.3G" x]: the exact value of [x] rounded to 3
+/// significant digits, ties to even (as C's [printf]).
 fn vctl_sprintf_g3(x : Double) -> String {
   if x.is_nan() {
     return "NAN"
@@ -296,48 +318,57 @@ fn vctl_sprintf_g3(x : Double) -> String {
   if x.is_inf() {
     return if x > 0.0 { "INF" } else { "-INF" }
   }
+  let sign = if x < 0.0 || (x == 0.0 && 1.0 / x < 0.0) { "-" } else { "" }
   if x == 0.0 {
-    return "0"
+    return sign + "0"
   }
-  let sign = if x < 0.0 { "-" } else { "" }
-  let a = x.abs()
-  // the decimal exponent of [a]
-  let mut e = 0
-  let mut m = a
-  while m >= 10.0 {
-    m = m / 10.0
-    e = e + 1
-  }
-  while m < 1.0 {
-    m = m * 10.0
-    e = e - 1
-  }
+  let (n, scale) = vctl_exact_decimal(x.abs())
+  let digits = n.to_string()
+  let len = digits.length()
+  // the decimal exponent of the first digit
+  let mut e = len - 1 - scale
   // 3 significant digits: r in [100, 1000)
-  let mut scale = 1.0
-  for _ in 0..<(if 2 - e > 0 { 2 - e } else { e - 2 }) {
-    scale = scale * 10.0
+  let mut r = if len <= 3 {
+    @string.parse_int64(digits + "0".repeat(3 - len)) catch {
+      _ => abort("sprintf_g3")
+    }
+  } else {
+    let head = @string.parse_int64(digits.unsafe_substring(start=0, end=3)) catch {
+      _ => abort("sprintf_g3")
+    }
+    let c = digits[3]
+    let rest_nonzero = digits
+      .unsafe_substring(start=4, end=len)
+      .iter()
+      .any(ch => ch != '0')
+    let up = if c > '5' {
+      true
+    } else if c < '5' {
+      false
+    } else if rest_nonzero {
+      true
+    } else {
+      head % 2L == 1L
+    }
+    if up {
+      head + 1L
+    } else {
+      head
+    }
   }
-  if 2 - e < 0 {
-    scale = 1.0 / scale
-  }
-  let mut r = (a * scale).round()
-  if r >= 1000.0 {
-    r = (r / 10.0).round()
+  if r >= 1000L {
+    r = r / 10L
     e = e + 1
-  } else if r < 100.0 {
-    r = (a * scale * 10.0).round()
-    e = e - 1
   }
-  let ri = r.to_int64()
   if e < -4 || e >= 3 {
-    let mant = vctl_strip_trailing_zeros(vctl_fixed(ri, 2))
+    let mant = vctl_strip_trailing_zeros(vctl_fixed(r, 2))
     let es = e.abs().to_string()
     let es = if es.length() < 2 { "0" + es } else { es }
     sign + mant + "E" + (if e < 0 { "-" } else { "+" }) + es
   } else {
     // fixed notation with 2 - e decimals
     let dec = 2 - e
-    sign + vctl_strip_trailing_zeros(vctl_fixed(ri, dec))
+    sign + vctl_strip_trailing_zeros(vctl_fixed(r, dec))
   }
 }
 

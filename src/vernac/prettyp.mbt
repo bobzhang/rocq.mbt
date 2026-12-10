@@ -652,11 +652,19 @@ fn ppr_print_projection(
         }
         None =>
           match @pretyping.Structure::find_from_projection(env, cst) {
-            Some(s) => {
-              let ind = s.name
-              let pind = @printing.pr_global(IndRef(ind))
-              [@printing.pr_global(r) + @lib.str(" is a projection of ") + pind]
-            }
+            // [Not_found] (of [pr_global] too) is caught, as upstream
+            Some(s) =>
+              try {
+                let ind = s.name
+                let pind = @printing.pr_global(IndRef(ind))
+                [
+                  @printing.pr_global(r) +
+                  @lib.str(" is a projection of ") +
+                  pind,
+                ]
+              } catch {
+                @library.NotFound => []
+              }
             None => []
           }
       }

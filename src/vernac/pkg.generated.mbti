@@ -360,7 +360,7 @@ pub fn get_current_constraints(Int32) -> @kernel.ContextSet? raise
 
 pub fn get_current_opaque(Int32) -> ((@kernel.Constr, @kernel.DelayedUniverses), Bool)? raise
 
-pub fn get_current_poly() -> @engine.PolyFlags
+pub fn get_current_poly() -> @engine.PolyFlags raise @lib.UserError
 
 pub fn get_default_proof_mode() -> String
 

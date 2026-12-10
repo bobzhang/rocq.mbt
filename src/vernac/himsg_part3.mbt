@@ -170,6 +170,8 @@ fn himsg_explain_not_match_error(
       @lib.int(got)
     InductiveParams(env~, got~, expected~) => {
       let sigma = @engine.EvarMap::from_env(env)
+      // OCaml evaluates the operands of [++] right to left
+      let pgot = @printing.pr_rel_context(env, sigma, got)
       @lib.str("parameters differs:") +
       @lib.spc() +
       @lib.str("expected") +
@@ -178,7 +180,7 @@ fn himsg_explain_not_match_error(
       @lib.spc() +
       @lib.str("but found") +
       @lib.spc() +
-      @printing.pr_rel_context(env, sigma, got)
+      pgot
     }
     InductiveUniformParams(got~, expected~) =>
       @lib.str("number of uniform parameters differ:") +
@@ -634,15 +636,18 @@ pub fn explain_refiner_error(
         l,
       ) +
       @lib.str(".")
-    CannotApply(t, harg) =>
+    CannotApply(t, harg) => {
+      // OCaml evaluates the operands of [++] right to left
+      let pharg = himsg_pr_leconstr_env(env, sigma, harg)
       @lib.str("In refiner, a term of type") +
       @lib.brk(1, 1) +
       himsg_pr_leconstr_env(env, sigma, t) +
       @lib.spc() +
       @lib.str("could not be applied to") +
       @lib.brk(1, 1) +
-      himsg_pr_leconstr_env(env, sigma, harg) +
+      pharg +
       @lib.str(".")
+    }
     IntroNeedsProduct => @lib.str("Introduction tactics needs products.")
     NonLinearProof(c) =>
       @lib.str("Cannot refine with term") +
@@ -1029,10 +1034,12 @@ fn himsg_explain_cannot_infer_predicate(
   let pr_branch = (b : (@kernel.Constr, @kernel.Constr)) => {
     let (cstr, typ) = b
     let (cstr, _) = @engine.decompose_app_e(sigma, cstr)
+    // OCaml evaluates the operands of [++] right to left
+    let ptyp = himsg_pr_leconstr_env(env, sigma, typ)
     @lib.str("For ") +
     himsg_pr_leconstr_env(env, sigma, cstr) +
     @lib.str(": ") +
-    himsg_pr_leconstr_env(env, sigma, typ)
+    ptyp
   }
   @lib.str("Unable to unify the types found in the branches:") +
   @lib.spc() +
@@ -1089,14 +1096,17 @@ fn himsg_explain_reduction_tactic_error(
   e : @pretyping.ReductionTacticErrorKind,
 ) -> @lib.Pp raise {
   match e {
-    InvalidAbstraction(env, sigma, c, (env_, e)) =>
+    InvalidAbstraction(env, sigma, c, (env_, e)) => {
+      // OCaml evaluates the operands of [++] right to left
+      let pe = explain_type_error(env_, @engine.EvarMap::from_env(env_), e)
       @lib.str("The abstracted term") +
       @lib.spc() +
       @lib.quote(@printing.pr_letype_env(goal_concl_style=true, env, sigma, c)) +
       @lib.spc() +
       @lib.str("is not well typed.") +
       @lib.fnl() +
-      explain_type_error(env_, @engine.EvarMap::from_env(env_), e)
+      pe
+    }
   }
 }
 
@@ -1106,11 +1116,13 @@ fn himsg_explain_not_inductive(
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
 ) -> @lib.Pp raise {
+  // OCaml evaluates the operands of [++] right to left
+  let pt = himsg_pr_leconstr_env(env, sigma, t)
   @lib.str("Not an inductive product: ") +
   @printing.pr_ne_context_of(@lib.str("In environment"), env, sigma) +
   @lib.str("the type") +
   @lib.spc() +
-  himsg_pr_leconstr_env(env, sigma, t) +
+  pt +
   @lib.spc() +
   @lib.str("does not reduce to an applied inductive.")
 }

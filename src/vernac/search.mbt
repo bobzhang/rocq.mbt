@@ -600,7 +600,8 @@ let search_limit : @library.Getter[Int32] = @library.declare_int_option_and_ref(
 fn search_string_contains_upto(pattern~ : String, s : String) -> Bool {
   let limit = (search_limit.get)()
   // for small patterns, allowing edits produces bad results
-  if pattern.length() <= 4 || limit == 0 {
+  // [String.length]: the length in bytes
+  if @clib.CString::byte_length(pattern) <= 4 || limit == 0 {
     @clib.CString::string_contains(where_=s, what=pattern)
   } else {
     let d = @clib.CString::edit_distance_substring(limit=limit + 1, pattern~, s)

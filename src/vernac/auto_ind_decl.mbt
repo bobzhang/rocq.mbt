@@ -31,7 +31,10 @@
 //   scheme handle as a private struct [AidBeq]; [eq_status] and [env_lift]
 //   are the private types [AidEqStatus] and [AidEnvLift].
 // * The [assert false]s, [Option.get None], [Array.sub]/[List.chop] out of
-//   bounds and [get_scheme] on a missing scheme abort.
+//   bounds and [get_scheme] on a missing scheme abort. The array accesses
+//   [avoid.(n-i)] of [do_arg] and [ca.(i)] of the "dec_bl"/"dec_lb" tactics
+//   raise [@pretyping.InvalidArgument("index out of bounds")] (noncritical,
+//   as OCaml's [Invalid_argument]) via [aid_array_get].
 // * Where OCaml evaluates the components of a tuple right to left and both
 //   may raise ([translate_context_eq], the [Cast] case of
 //   [translate_term_eq], the argument arrays of [do_replace_lb]/
@@ -951,7 +954,8 @@ fn aid_translate_type_eq(
         lbr_.push(
           match aid_translate_type_eq(b, env_lift_, na, Rel(1), br.body) {
             None => None
-            Some(t_eq) => Some({ names: br.names, body: Lambda(na, t, t_eq), })
+            Some(t_eq) =>
+              Some({ names: br.names, body: Lambda(na, br.body, t_eq) })
           },
         )
       }
