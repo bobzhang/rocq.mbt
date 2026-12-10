@@ -446,10 +446,11 @@ pub fn[A] TacStore::remove(
 }
 
 ///|
-/// [TacStore.merge]: the bindings of the second store take precedence.
+/// [TacStore.merge s1 s2]: adds all the fields of [s1] (= [self]) into
+/// [s2] (= [other]), so the bindings of the first store take precedence.
 pub fn TacStore::merge(self : TacStore, other : TacStore) -> TacStore {
-  let mut m = self.map
-  for k, v in other.map {
+  let mut m = other.map
+  for k, v in self.map {
     m = m.insert(k, v)
   }
   { map: m, }

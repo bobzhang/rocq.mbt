@@ -27,6 +27,15 @@
 // [TacticFailure] in Logic_monad, which prints [e] with [Exninfo.info e],
 // finds no info: [ltac_trace_get_printed] (the error printer's lookup)
 // clears the slot when it reads the trace of a [TacticFailure].
+// The Ltac debugger prints the errors it reports with
+// [explain_logic_error e] = [CErrors.print e] = [iprint (e, Exninfo.info
+// e)]: upstream, the info of such an [e] is never in the global slot (the
+// errors of the tactic monad carry their info as a value, given by
+// [Proofview.tclZERO ~info], and the synchronous handlers have already
+// captured it, clearing the slot), so the debugger's messages show no Ltac
+// trace. [ltac_trace_without_printing(f)] runs such a printer with the
+// error printer's lookup disabled (and the slot left untouched, so the
+// trace is still printed when the error reaches the toplevel).
 
 ///|
 let ltac_trace_current : Ref[(Error, LtacStack)?] = Ref(None)
@@ -68,9 +77,27 @@ pub fn ltac_trace_get(e : Error) -> LtacStack? {
 }
 
 ///|
+/// Set while the Ltac debugger prints an error (no info is found).
+let ltac_trace_printing_suppressed : Ref[Bool] = Ref(false)
+
+///|
+/// Runs the error printer [f] as [CErrors.print e] of an [e] whose info
+/// is not in the global slot: [ltac_trace_get_printed] finds no trace.
+fn[T] ltac_trace_without_printing(f : () -> T) -> T {
+  let saved = ltac_trace_printing_suppressed.val
+  ltac_trace_printing_suppressed.val = true
+  let r = f()
+  ltac_trace_printing_suppressed.val = saved
+  r
+}
+
+///|
 /// [ltac_trace_get(e)] for the error printers: the info of a
 /// [TacticFailure] is captured (the slot is cleared).
 pub fn ltac_trace_get_printed(e : Error) -> LtacStack? {
+  if ltac_trace_printing_suppressed.val {
+    return None
+  }
   let trace = ltac_trace_get(e)
   if trace is Some(_) && @lib.Loc::strip(e) is @engine.TacticFailure(_) {
     ltac_trace_current.val = None

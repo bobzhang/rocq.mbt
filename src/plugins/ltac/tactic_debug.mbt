@@ -10,6 +10,9 @@
 //   printing the trace (an uncaught exception of the error printer
 //   upstream, e.g. [Not_found] of [Tacenv.is_ltac_for_ml_tactic] or
 //   [Failure "sep_last"] on an empty trace) aborts.
+// * [explain_logic_error e] ([CErrors.print e]) prints no Ltac trace: the
+//   info of the errors the debugger reports is never in [Exninfo]'s global
+//   slot upstream ([ltac_trace_without_printing], ltac_trace_info.mbt).
 // * [DebugHook] is src/vernac's debug_hook.mbt ([DebugAction],
 //   [DebugAnswer], [DebugIntf]); [Comm.hook ()] on an unset interface
 //   ([Option.get None], [Invalid_argument]) aborts. [failwith] in the
@@ -29,6 +32,11 @@
 // * The breakpoint set ([BPSet], ordered by offset then [String.compare])
 //   and [bad_dirpaths] are only used for membership; they are
 //   [@sorted_set.SortedSet]s in MoonBit's order.
+// * [Id.of_string] (breakpoint file names, module paths of locations)
+//   checks the identifier ([tdbg_id_of_string]), raising [UserError].
+// * The answers submitted to the debugger hook are computed before the
+//   hook is read ([(hook ()).submit_answer (Output (f ()))] evaluates the
+//   argument first).
 // * [Filename.dirname]/[basename]/[remove_extension]/[concat] are private
 //   ports ([tdbg_dirname], ...); [Sys.file_exists] is the [file_exists] of
 //   src/vernac's file system hook ([@vernac.get_file_system()]).
@@ -55,9 +63,10 @@ pub(all) enum DebugInfo {
 }
 
 ///|
-/// [explain_logic_error e]: an exception handler.
+/// [explain_logic_error e]: an exception handler. [Exninfo.info e] is
+/// empty upstream (see ltac_trace_info.mbt): no Ltac trace is printed.
 pub fn explain_logic_error(e : Error) -> @lib.Pp {
-  @lib.CErrors::print(e)
+  ltac_trace_without_printing(() => @lib.CErrors::print(e))
 }
 
 ///|
@@ -65,7 +74,7 @@ pub fn explain_logic_error(e : Error) -> @lib.Pp {
 /// exceptions that are usually considered anomalies are acceptable because
 /// they are caught later in the process that is being debugged.
 pub fn explain_logic_error_no_anomaly(e : Error) -> @lib.Pp {
-  @lib.CErrors::print_no_report(e)
+  ltac_trace_without_printing(() => @lib.CErrors::print_no_report(e))
 }
 
 // Breakpoints -----------------------------------------------------------------
@@ -185,14 +194,19 @@ fn tdbg_filename_concat(dirname : String, filename : String) -> String {
 }
 
 ///|
+/// [Id.of_string s]: checks that [s] is a valid identifier.
+fn tdbg_id_of_string(s : String) -> String raise {
+  match @clib.Unicode::ident_refutation(s) {
+    None => s
+    Some((_, msg)) => @lib.user_err(@lib.str(msg))
+  }
+}
+
+///|
 /// [update_bpt fname offset opt]: add or remove a single breakpoint. Maps
 /// the breakpoint from IDE format (absolute path name, offset) to (module
 /// dirpath, offset). [opt]: true to add, false to remove.
-fn tdbg_update_bpt(
-  fname : String,
-  offset : Int32,
-  opt : Bool,
-) -> Unit raise @lib.Anomaly {
+fn tdbg_update_bpt(fname : String, offset : Int32, opt : Bool) -> Unit raise {
   let dp = if fname == "ToplevelInput" {
     // todo: or None?
     @kernel.DirPath::make(["Top"])
@@ -200,7 +214,7 @@ fn tdbg_update_bpt(
     // find the DirPath matching the absolute pathname of the file
     let dirname = tdbg_dirname(fname)
     let basename = tdbg_basename(fname)
-    let base_id = tdbg_remove_extension(basename)
+    let base_id = tdbg_id_of_string(tdbg_remove_extension(basename))
     // CUnix.physical_path_of_string is the identity
     let prefix = match @vernac.find_load_path(dirname) {
       Some(p) => p.logical().ids
@@ -220,9 +234,7 @@ fn tdbg_update_bpt(
 
 ///|
 /// [upd_bpts updates]
-fn tdbg_upd_bpts(
-  updates : Array[((String, Int32), Bool)],
-) -> Unit raise @lib.Anomaly {
+fn tdbg_upd_bpts(updates : Array[((String, Int32), Bool)]) -> Unit raise {
   for op in updates {
     let ((file, offset), opt) = op
     tdbg_update_bpt(file, offset, opt)
@@ -278,7 +290,7 @@ let tdbg_bad_dirpaths : Ref[@sorted_set.SortedSet[@kernel.DirPath]] = Ref(
 
 ///|
 /// [cvt_loc loc]
-fn tdbg_cvt_loc(loc : @lib.Loc?) -> (String, Array[Int32])? {
+fn tdbg_cvt_loc(loc : @lib.Loc?) -> (String, Array[Int32])? raise {
   match loc {
     Some({ fname: ToplevelInput, bp, ep, .. }) =>
       Some(("ToplevelInput", [bp, ep]))
@@ -287,7 +299,10 @@ fn tdbg_cvt_loc(loc : @lib.Loc?) -> (String, Array[Int32])? {
     Some({ fname: InFile(dirpath=Some(dirpath), ..), bp, ep, .. }) => {
       // String.split_on_char '.', reversed into an (innermost-first)
       // OCaml dirpath; MoonBit's DirPath is outermost-first.
-      let ids = dirpath.split(".").map(s => s.to_owned()).to_array()
+      let ids = []
+      for i in dirpath.split(".") {
+        ids.push(tdbg_id_of_string(i.to_owned()))
+      }
       let dirpath = @kernel.DirPath::make(ids)
       let pfx = if ids.length() == 0 {
         abort("Failure: tl")
@@ -555,7 +570,9 @@ fn tdbg_print_deferred() -> @engine.NonLogical[Unit] {
   @engine.NonLogical::make(() => {
     while !tdbg_out_queue.is_empty() {
       let f = tdbg_out_queue.remove(0)
-      (tdbg_hook().submit_answer)(Output(f()))
+      // the answer is computed before [hook ()] is read
+      let answer : @vernac.DebugAnswer = Output(f())
+      (tdbg_hook().submit_answer)(answer)
     }
   })
 }
@@ -582,13 +599,15 @@ let tdbg_comm_read : @engine.NonLogical[@vernac.DebugAction] = @engine.NonLogica
           continue
         }
         GetStack => {
-          (tdbg_hook().submit_answer)(
-            Stack(tdbg_format_stack(tdbg_get_stack())),
+          let answer : @vernac.DebugAnswer = Stack(
+            tdbg_format_stack(tdbg_get_stack()),
           )
+          (tdbg_hook().submit_answer)(answer)
           continue
         }
         GetVars(framenum) => {
-          (tdbg_hook().submit_answer)(Vars(tdbg_get_vars(framenum)))
+          let answer : @vernac.DebugAnswer = Vars(tdbg_get_vars(framenum))
+          (tdbg_hook().submit_answer)(answer)
           continue
         }
         _ => {

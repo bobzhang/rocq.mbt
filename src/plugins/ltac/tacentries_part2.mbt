@@ -445,16 +445,18 @@ fn init {
     Some(@pretyping.Geninterp::val_any()),
   )
   let interp_fun = (ist : InterpSign, tac : TentMlLtacVal) => {
+    // [Id.Map.get] and [MLTacMap.get] are [CMap.get]: [assert false] on a
+    // missing key
     let args = []
     for id in tac.tacval_var {
       match ist.lfun.get(id) {
         Some(v) => args.push(v)
-        None => raise @library.NotFound
+        None => abort("Assert_failure: Tacentries.in_tacval (Id.Map.get)")
       }
     }
     let tac = match tent_ml_table.get(tac.tacval_tac) {
       Some(t) => t
-      None => raise @library.NotFound
+      None => abort("Assert_failure: Tacentries.in_tacval (MLTacMap.get)")
     }
     tac(@list.List(args))
   }
