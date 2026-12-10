@@ -1,0 +1,148 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/boot"
+
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/vernac",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/list",
+}
+
+// Values
+pub fn at_exit(() -> Unit) -> Unit
+
+pub let coq_config : CoqConfig
+
+pub fn executable_name() -> String
+
+pub fn[T] exit(Int32) -> T
+
+pub let filename_current_dir_name : String
+
+pub fn[A] gc_ramp_up(() -> A raise?) -> A raise?
+
+pub let ignored_coqlib_msg : String
+
+pub fn set_exit_hook((Int32) -> Unit) -> (Int32) -> Unit
+
+// Errors
+
+// Types and methods
+pub(all) struct CoqConfig {
+  install_prefix : RelocatablePath
+  coqlib : RelocatablePath
+  configdir : RelocatablePath
+  datadir : RelocatablePath
+  docdir : RelocatablePath
+  coqlibsuffix : String
+  configdirsuffix : String
+  datadirsuffix : String
+  docdirsuffix : String
+  ocamlfind : String
+  caml_flags : String
+  arch : String
+  arch_is_win32 : Bool
+  version : String
+  caml_version : String
+  caml_version_nums : Array[Int32]
+  vo_version : Int32
+  core_src_dirs : Array[String]
+  plugins_dirs : Array[String]
+  all_src_dirs : Array[String]
+  exec_extension : String
+  browser : String
+  has_natdynlink : Bool
+  wwwcoq : String
+  wwwcorelib : String
+  wwwrefman : String
+  wwwbugtracker : String
+  bytecode_compiler : Bool
+  native_compiler : NativeCompiler
+}
+
+#derive(Eq, @debug.Debug)
+type Env
+pub fn Env::coqlib(Self) -> Path
+pub fn Env::corelib(Self) -> Path
+pub fn Env::init_with(coqlib~ : String?) -> Self raise
+pub fn Env::initialized() -> MaybeEnv?
+pub fn Env::maybe_init(warn_ignored_coqlib~ : () -> Unit raise, boot~ : Bool, coqlib~ : String?) -> MaybeEnv raise
+pub fn Env::native_cmi(Self, String) -> Path
+pub fn Env::ocamlfind() -> String
+pub fn Env::plugins(Self) -> Path
+pub fn Env::print_config(prefix_var_name? : String, Self, @vernac.OutChannel) -> Unit
+pub fn Env::print_queries_maybe_init(warn_ignored_coqlib~ : () -> Unit raise, boot~ : Bool, coqlib~ : String?, SpecificUsage?, @list.List[Query]) -> Result[MaybeEnv, String] raise
+pub fn Env::relocate(RelocatablePath) -> String
+pub fn Env::revision(Self) -> Path
+pub fn Env::rocqbin() -> String
+pub fn Env::runtimelib(Self) -> Path
+pub fn Env::tool(Self, String) -> Path
+pub fn Env::user_contrib(Self) -> Path
+
+pub enum Filename {
+}
+pub fn Filename::basename(String) -> String
+pub fn Filename::check_suffix(String, String) -> Bool
+pub fn Filename::chop_extension(String) -> String raise @clib.InvalidArgument
+pub fn Filename::concat(String, String) -> String
+pub fn Filename::dirname(String) -> String
+pub fn Filename::is_implicit(String) -> Bool
+pub fn Filename::is_relative(String) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) enum MaybeEnv {
+  Env(Env)
+  Boot
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum NativeCompiler {
+  NativeOff
+  NativeOn(ondemand~ : Bool)
+}
+
+#derive(Eq, @debug.Debug)
+type Path
+pub fn Path::exists(Self) -> Bool
+pub fn Path::relative(Self, String) -> Self
+pub fn Path::to_string(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Query {
+  PrintWhere
+  PrintConfig
+  PrintVersion
+  PrintMachineReadableVersion
+  PrintHelp
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RelocatablePath {
+  NotRelocatable(String)
+  Relocatable(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SpecificUsage {
+  executable_name : String
+  extra_args : String
+  extra_options : String
+}
+
+pub enum Usage {
+}
+pub fn Usage::machine_readable_version() -> Unit
+pub fn Usage::print_usage(@vernac.OutChannel, SpecificUsage) -> Unit
+pub fn Usage::version() -> Unit
+
+pub enum Util {
+}
+pub fn Util::getenv_opt(String) -> String?
+pub fn Util::getenv_rocq(String) -> String? raise
+pub fn Util::getenv_rocq_gen(rocq~ : String, coq~ : String) -> String? raise
+pub fn Util::set_file_reader((String) -> String raise @vernac.SysError) -> (String) -> String raise @vernac.SysError
+pub fn Util::set_warn_deprecated_coq_var((String, String) -> Unit raise) -> Unit
+
+// Type aliases
+
+// Traits

@@ -452,6 +452,8 @@ pub let lb_scheme_kind : @tactics.SchemeKind[@tactics.Mutual]
 
 pub fn lem_inv_clause(@proofs.QuantifiedHypothesis, @kernel.Constr, @list.List[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
 
+pub let lib_caml_version : String
+
 pub fn list_proof_modes() -> @sorted_map.SortedMap[String, ProofModeEntry]
 
 pub let load_vos_libraries : @ref.Ref[Bool]

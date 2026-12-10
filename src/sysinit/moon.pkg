@@ -1,0 +1,15 @@
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/vernac",
+  "bobzhang/rocq/src/boot",
+  "moonbitlang/core/list",
+  "moonbitlang/core/string",
+  "moonbitlang/core/env",
+}
+
+import {
+  "bobzhang/rocq/src/clib",
+} for "test"

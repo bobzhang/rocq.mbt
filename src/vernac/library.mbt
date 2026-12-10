@@ -208,8 +208,9 @@ pub fn LibraryMemStore::remove(self : LibraryMemStore, f : String) -> Unit {
 }
 
 ///|
-/// [Coq_config.caml_version] (the toolchain that produced the library).
-let lib_caml_version : String = "MoonBit"
+/// [Coq_config.caml_version] (the toolchain that produced the library;
+/// also [@boot.coq_config.caml_version]).
+pub let lib_caml_version : String = "MoonBit"
 
 ///|
 /// [System.check_caml_version]
