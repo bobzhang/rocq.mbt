@@ -13,3 +13,7 @@ keywords = [ "rocq", "coq", "proof-assistant", "type-theory", "kernel" ]
 preferred_target = "native"
 
 description = "A MoonBit port of the Rocq (formerly Coq) proof assistant"
+
+import {
+  "moonbitlang/x@0.5.10",
+}
