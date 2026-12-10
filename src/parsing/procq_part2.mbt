@@ -612,6 +612,18 @@ pub let parser_summary_tag : @clib.DynTag[FrozenT] = @library.Summary::declare_s
 )
 
 ///|
+/// Upstream declares the summary when [Procq] is initialised, whether or not
+/// the tag is used. MoonBit drops a top-level [let] that the program never
+/// reads (with its side effect): without this reference, a program that does
+/// not call [Vernacstate.Synterp.parsing] has no "GRAMMAR_LEXER" summary,
+/// and freezing / unfreezing the synterp state leaves the grammar (and the
+/// keywords) as they are, e.g. with the rules of a plugin activated in a
+/// state that is then backtracked.
+fn init {
+  ignore(parser_summary_tag)
+}
+
+///|
 /// [with_grammar_rule_protection f x]: run [f x] and restore the grammar
 /// state afterwards (whether [f] returns or raises).
 pub fn[A, B] Procq::with_grammar_rule_protection(

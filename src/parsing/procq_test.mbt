@@ -181,6 +181,16 @@ test "g_prim: numbers and strings" {
     content="Level(0)",
   )
   inspect(prim(x_strategy_level, "x -3", show_level), content="Level(-3)")
+  // as upstream: a parsable starts between commands (CLexer's
+  // [between_commands] is true in [State.init]), where "-" is a bullet, so
+  // the entry alone cannot parse a negative level (Strategy, with_strategy
+  // and strategy_level:(...) never have it first)
+  inspect(
+    prim(@parsing.strategy_level, "-3", show_level),
+    content=(
+      #|error 0-1: ParseError: illegal begin of strategy_level_eoi
+    ),
+  )
   inspect(prim(@parsing.strategy_level, "opaque", show_level), content="Opaque")
   inspect(prim(@parsing.strategy_level, "expand", show_level), content="Expand")
 }
@@ -404,6 +414,37 @@ test "synchronized grammar extensions" {
   }
   inspect(r.has_prefix("error"), content="true")
   inspect(parses("#y"), content="false")
+}
+
+///|
+test "the grammar is restored with the synterp summaries" {
+  // regression: the "GRAMMAR_LEXER" summary was only declared in programs
+  // reading [parser_summary_tag] (which this test must not mention), so
+  // unfreezing the synterp summaries kept the grammar extensions made since
+  // the freeze, and replaying them (e.g. reactivating a plugin) duplicated
+  // their levels
+  @library.Summary::declare_ml_modules_summary({
+    stage: Synterp,
+    freeze_function: () => [],
+    unfreeze_function: _ => (),
+    init_function: () => (),
+  })
+  let fs = @library.SynterpFrozen::freeze_summaries()
+  inspect(parses("#x"), content="false")
+  @parsing.Procq::extend_grammar_command(ignore_kw=false, hash_command, "#")
+  inspect(parses("#x"), content="true")
+  fs.unfreeze_summaries()
+  inspect(parses("#x"), content="false")
+  @debug.debug_inspect(
+    @parsing.Procq::gramstate().get(count_field),
+    content="None",
+  )
+  // the init function keeps the grammar
+  @parsing.Procq::extend_grammar_command(ignore_kw=false, hash_command, "#")
+  @library.SynterpFrozen::init_summaries()
+  inspect(parses("#x"), content="true")
+  fs.unfreeze_summaries()
+  inspect(parses("#x"), content="false")
 }
 
 ///|

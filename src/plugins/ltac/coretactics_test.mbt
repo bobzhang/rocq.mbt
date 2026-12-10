@@ -314,8 +314,6 @@ fn CoretacE2e::script(self : CoretacE2e, sentences : Array[String]) -> String {
 
 ///|
 test "coretactics: end-to-end proofs" {
-  let gram = @parsing.Procq::freeze()
-  defer @parsing.Procq::unfreeze(gram)
   let st0 = @vernac.freeze_full_state()
   defer (@vernac.unfreeze_full_state(st0) catch { _ => () })
   let t = coretac_e2e_new()

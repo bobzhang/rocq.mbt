@@ -687,7 +687,7 @@ fn nstr_elaborate_to_post_params(
   @list.List[@kernel.GlobRef],
 ) raise {
   let to_post_for_constructor = (indc : @kernel.GlobRef) => {
-    let (_, c) = match indc {
+    let (sigma, c) = match indc {
       ConstructRef(_) => nstr_mk_ref(env, sigma, indc)
       _ => abort("Assert_failure: number_string.ml elaborate_to_post_params") // c.f. get_constructors
     }

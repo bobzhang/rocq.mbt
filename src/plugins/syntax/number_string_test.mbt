@@ -155,8 +155,6 @@ fn nstr_test_prelude() -> Array[String] {
 /// in it, then the grammar and the state are restored (tests share the
 /// process).
 fn nstr_test_with(name : String, f : (NstrT) -> Unit raise) -> Unit raise {
-  let gram = @parsing.Procq::freeze()
-  defer @parsing.Procq::unfreeze(gram)
   let st0 = @vernac.freeze_full_state()
   defer (@vernac.unfreeze_full_state(st0) catch { _ => () })
   @library.Lib::init()
@@ -327,9 +325,12 @@ test "number notation: option targets and errors (NumberNotations.v Test3, Test4
 }
 
 ///|
-/// [I] of NumberNotations.v (Test via) with small conversion functions.
+/// [Test23] of NumberNotations.v (Test via): its [sum] (in [Set], shadowing
+/// the template [sum] of the prelude) and [I], with small conversion
+/// functions.
 fn nstr_test_via_prelude() -> Array[String] {
   [
+    "Module Test23.", "Inductive sum (A : Set) (B : Set) : Set := pair : A -> B -> sum A B.",
     "Inductive I := Iempty : I | Iunit : I | Isum : I -> I -> I.", "Import Decimal.",
     "Definition of_uint (x : Number.uint) : I := match x with Number.UIntDecimal (D1 Nil) => Iunit | Number.UIntDecimal (D2 Nil) => Isum Iunit Iunit | Number.UIntDecimal (D3 Nil) => Isum Iunit (Isum Iunit Iunit) | _ => Iempty end.",
     "Fixpoint count (i : I) : nat := match i with Iempty => O | Iunit => S O | Isum i1 i2 => add (count i1) (count i2) end.",
@@ -341,7 +342,12 @@ fn nstr_test_via_prelude() -> Array[String] {
 ///|
 test "number notation: via (NumberNotations.v)" {
   nstr_test_with("NstrVia", t => {
-    inspect(t.script(nstr_test_via_prelude()), content="")
+    inspect(
+      t.script(nstr_test_via_prelude()),
+      content=(
+        #|Module Test23. => Info: |Interactive Module Test23 started
+      ),
+    )
     inspect(
       t.script([
         "Number Notation nSet of_uint to_uint (via I mapping [Empty_set => Iempty, unit => Iunit, sum => Isum]) : type_scope.",
@@ -377,12 +383,6 @@ test "number notation: via (NumberNotations.v)" {
         #|Number Notation nSet of_uint to_uint (via I mapping [Empty_set => O, unit => S]) : type_scope. => error: [0-94] Missing mapping for constructor Iempty.
       ),
     )
-    // Upstream's NumberNotations.out prints "Expected type is: (I' -> I' ->
-    // I')", i.e. there Retyping gives the unapplied template inductive [sum]
-    // the type Set -> Set -> Set (mapped to I' by [ty2ind]); here it gives
-    // Type@{sum.u0} -> Type@{sum.u1} -> ..., from the template default
-    // universes of the lower packages (not investigated further: outside
-    // this plugin).
     inspect(
       t.script([
         "Inductive I' := I'empty : I' | I'unit : I' | I'sum : I -> I' -> I'.", "Definition of_uint' (x : Number.uint) : I' := I'empty.",
@@ -392,8 +392,8 @@ test "number notation: via (NumberNotations.v)" {
       ]),
       content=(
         #|Number Notation nSet of_uint' to_uint' (via I' mapping [Empty_set => I'empty, unit => I'unit, sum => I'sum]) : type_scope. => [101-106] Warning: |Type of I'sum seems incompatible with the type of sum.
-        #|Expected type is: (Type -> Type -> I') instead of 
-        #|(I -> I' -> I'). This might yield ill typed terms when using the notation.
+        #|Expected type is: (I' -> I' -> I') instead of (I -> I' -> I').
+        #|This might yield ill typed terms when using the notation.
         #|[via-type-mismatch,numbers,default]
         #|Number Notation nSet of_uint to_uint (via I mapping [Empty_set => Iempty, O => Iunit, sum => Isum]) : type_scope. => [74-75] Warning: |I was already mapped to Set, mapping it also to
         #|nat might yield ill typed terms when using the notation.

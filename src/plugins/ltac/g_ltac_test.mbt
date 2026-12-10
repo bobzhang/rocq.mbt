@@ -75,8 +75,6 @@ fn GltacE2e::script(self : GltacE2e, sentences : Array[String]) -> String {
 /// Ltac.v), and a small prelude; [f] runs in it, then the grammar and the
 /// state are restored (tests share the process).
 fn gltac_with_e2e(name : String, f : (GltacE2e) -> Unit raise) -> Unit raise {
-  let gram = @parsing.Procq::freeze()
-  defer @parsing.Procq::unfreeze(gram)
   let st0 = @vernac.freeze_full_state()
   defer (@vernac.unfreeze_full_state(st0) catch { _ => () })
   @library.Lib::init()

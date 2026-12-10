@@ -201,8 +201,6 @@ fn ExtacT::show(self : ExtacT) -> String raise {
 /// (tests share the process: activating the plugin again on top of its
 /// grammar would extend the grammar twice).
 fn extac_test_with(name : String, f : (ExtacT) -> Unit raise) -> Unit raise {
-  let gram = @parsing.Procq::freeze()
-  defer @parsing.Procq::unfreeze(gram)
   let s0 = @vernac.freeze_full_state()
   defer (@vernac.unfreeze_full_state(s0) catch { _ => () })
   let t = extac_test_new(name)

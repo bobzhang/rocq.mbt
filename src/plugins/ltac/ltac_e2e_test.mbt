@@ -210,8 +210,6 @@ let le2e_prelude : Array[String] = [
 /// plugin), in Rocq's test mode; [f] runs in it, then the grammar, the
 /// state and the test mode are restored (tests share the process).
 fn le2e_with(name : String, f : (Le2e) -> Unit raise) -> Unit raise {
-  let gram = @parsing.Procq::freeze()
-  defer @parsing.Procq::unfreeze(gram)
   let st0 = @vernac.freeze_full_state()
   defer (@vernac.unfreeze_full_state(st0) catch { _ => () })
   let test_mode = @lib.test_mode.val
