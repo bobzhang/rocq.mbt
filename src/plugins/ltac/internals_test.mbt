@@ -4,7 +4,7 @@
 ///|
 /// Runs [tac] on an empty proof view: ["success"] or the message of the
 /// failure.
-fn tinternals_test_run(tac : @engine.Tactic[Unit]) -> String {
+fn tinternals_test_run(tac : @engine.Tactic[Unit]) -> String raise {
   let env = @kernel.Env::empty()
   let sigma = @engine.EvarMap::from_env(env)
   let (_, pv) = @engine.proofview_init(sigma, @list.List([]))

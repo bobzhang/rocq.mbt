@@ -1181,18 +1181,18 @@ pub fn interp_open_constr_with_bindings(
 /// [loc_of_bindings bl]
 fn tinterp_loc_of_bindings(
   bl : @proofs.Bindings[@interp.GlobConstrAndExpr],
-) -> @lib.Loc? {
+) -> @lib.Loc? raise {
   match bl {
     NoBindings => None
     ImplicitBindings(l) =>
       match l.last() {
         Some(c) => @pretyping.loc_of_glob_constr(c.0)
-        None => abort("Failure: List.last")
+        None => raise Failure("List.last")
       }
     ExplicitBindings(l) =>
       match l.last() {
         Some(b) => b.loc
-        None => abort("Failure: List.last")
+        None => raise Failure("List.last")
       }
   }
 }
@@ -1202,7 +1202,7 @@ fn tinterp_loc_of_bindings(
 fn tinterp_interp_open_constr_with_bindings_loc(
   ist : InterpSign,
   cb : @proofs.WithBindings[@interp.GlobConstrAndExpr],
-) -> (@lib.Loc?, @proofs.DelayedOpenConstrWithBindings) {
+) -> (@lib.Loc?, @proofs.DelayedOpenConstrWithBindings) raise {
   let ((c, _), bl) = cb
   let loc1 = @pretyping.loc_of_glob_constr(c)
   let loc2 = tinterp_loc_of_bindings(bl)

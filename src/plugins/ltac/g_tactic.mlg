@@ -363,7 +363,7 @@ fn gtac_mk_clambdan_simple_loc(
   loc : @lib.Loc?,
   bll : @list.List[GtacSimpleBinder],
   c : @interp.ConstrExpr,
-) -> @interp.ConstrExpr {
+) -> @interp.ConstrExpr raise {
   match bll {
     More((idl, bk, t), tail=bll) =>
       match idl {

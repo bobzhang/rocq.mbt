@@ -13,7 +13,7 @@
 //   is the private functions [crw_respectful_ref], [crw_proper_class],
 //   [crw_proper_proj]. [Rocqlib.lib_ref] raises [@library.NotFoundRef];
 //   the [Option.get] of [proper_class] raises
-//   [@pretyping.InvalidArgument("option is None")].
+//   [@clib.InvalidArgument("option is None")].
 // * [Array.chop] with a negative length (an [App] of [respectful] with fewer
 //   than two arguments) raises [Failure("Array.chop")] as upstream.
 // * The [assert false] of the hook of [add_morphism_interactive] (a
@@ -82,7 +82,7 @@ fn crw_proper_class() -> @pretyping.Typeclass raise {
       @library.lib_ref("rewrite.prop.Proper"),
     ) {
     Some(c) => c
-    None => raise @pretyping.InvalidArgument("option is None")
+    None => raise @clib.InvalidArgument("option is None")
   }
 }
 

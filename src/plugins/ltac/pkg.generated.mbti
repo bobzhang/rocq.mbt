@@ -391,7 +391,7 @@ pub fn[C] pr_auto_using((C) -> @lib.Pp raise?, @list.List[C]) -> @lib.Pp raise?
 
 pub fn[T] pr_by_arg_tac(@kernel.Env, @engine.EvarMap, (@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, T) -> @lib.Pp raise, T?) -> @lib.Pp raise
 
-pub fn[A] pr_clauses(Bool?, (A) -> @lib.Pp raise?, @pretyping.ClauseExpr[A]) -> @lib.Pp raise?
+pub fn[A] pr_clauses(Bool?, (A) -> @lib.Pp raise, @pretyping.ClauseExpr[A]) -> @lib.Pp raise
 
 pub fn pr_evaluable_reference_env(@kernel.Env, @pretyping.EvaluableRef) -> @lib.Pp raise
 
@@ -407,7 +407,7 @@ pub fn pr_hintbases(@list.List[String]?) -> @lib.Pp
 
 pub fn pr_hloc((@lib.CAst[String], @pretyping.HypLocationFlag)?) -> @lib.Pp
 
-pub fn[A] pr_in_clause((A) -> @lib.Pp raise?, @pretyping.ClauseExpr[A]) -> @lib.Pp raise?
+pub fn[A] pr_in_clause((A) -> @lib.Pp raise, @pretyping.ClauseExpr[A]) -> @lib.Pp raise
 
 pub fn pr_ltac_constant(@kernel.KerName) -> @lib.Pp raise
 
@@ -437,7 +437,7 @@ pub fn pr_tacvalue(@kernel.Env, TacValue) -> @lib.Pp raise
 
 pub fn pr_value(@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, @pretyping.Val) -> @lib.Pp raise
 
-pub fn[V, A] pr_with_occurrences((V) -> @lib.Pp raise?, (A) -> @lib.Pp raise?, (@pretyping.OccurrencesGen[V], A)) -> @lib.Pp raise?
+pub fn[V, A] pr_with_occurrences((V) -> @lib.Pp raise, (A) -> @lib.Pp raise, (@pretyping.OccurrencesGen[V], A)) -> @lib.Pp raise
 
 pub fn print_located_tactic(@lib.CAst[@library.FullPath]) -> Unit raise
 

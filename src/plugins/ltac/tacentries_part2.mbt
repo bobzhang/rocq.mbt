@@ -563,10 +563,14 @@ pub fn[A, B, C] Tacentries::arg_subst_wit(
   {
     subst: (s, v) => {
       let gw = @pretyping.Genarg::glbwit(wit)
+      // [out_gen] cannot fail on the value [subst_genarg] rebuilt from
+      // [in_gen gw v] (same witness); substitutions cannot raise.
       @pretyping.Genarg::out_gen(
         gw,
         subst_genarg(s, @pretyping.Genarg::in_gen(gw, v)),
-      )
+      ) catch {
+        e => abort("Tacentries.arg_subst_wit: " + e.to_string())
+      }
     },
   }
 }

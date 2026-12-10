@@ -25,7 +25,7 @@
      are qualified ([@tactics.typeclasses_eauto], ...); the witnesses of
      Stdarg are the package-level aliases of stdarg_aliases.mbt.
    - [Option.get] on [None] raises [Invalid_argument "option is None"]
-     ([@pretyping.InvalidArgument]).
+     ([@clib.InvalidArgument]).
    - [head_of_constr] is [gclass_head_of_constr]; [ml_tactic_extend]'s
      [~local] is [local_] (reserved word).
    - The toplevel [let () = Tacentries.ml_tactic_extend ...] is a
@@ -75,7 +75,7 @@ fn gclass_head_of_constr(
     let id = coerce_to_ident_not_fresh(sigma, id)
     let c = match Value::to_constr(c) {
       Some(c) => c
-      None => raise @pretyping.InvalidArgument("option is None")
+      None => raise @clib.InvalidArgument("option is None")
     }
     @tactics.head_of_constr(id, c)
   })

@@ -197,7 +197,7 @@ fn gclass_head_of_constr(
     let id = coerce_to_ident_not_fresh(sigma, id)
     let c = match Value::to_constr(c) {
       Some(c) => c
-      None => raise @pretyping.InvalidArgument("option is None")
+      None => raise @clib.InvalidArgument("option is None")
     }
     @tactics.head_of_constr(id, c)
   })

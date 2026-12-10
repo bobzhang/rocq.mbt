@@ -1731,8 +1731,8 @@ fn init {
   )
   @printing.register_print0(
     @tactics.wit_clause_dft_concl,
-    pptac_lift(c => pr_clauses(Some(true), @printing.pr_lident, c)),
-    pptac_lift(c => pr_clauses(Some(true), @printing.pr_lident, c)),
+    pptac_lift(c => pr_clauses(Some(true), x => @printing.pr_lident(x), c)),
+    pptac_lift(c => pr_clauses(Some(true), x => @printing.pr_lident(x), c)),
     c => TopPrinterBasic(fn() {
       pr_clauses(
         Some(true),

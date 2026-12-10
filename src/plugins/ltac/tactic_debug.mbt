@@ -439,7 +439,7 @@ fn[V] tdbg_id_map_bindings(
 fn tdbg_get_vars(framenum : Int) -> Array[(String, @lib.Pp)] raise {
   // List.nth: [Failure "nth"] / [Invalid_argument "List.nth"]
   if framenum < 0 {
-    raise @pretyping.InvalidArgument("List.nth")
+    raise @clib.InvalidArgument("List.nth")
   }
   let vars = match tdbg_debugger_state.varmaps.nth(framenum) {
     Some(v) => v

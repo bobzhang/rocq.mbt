@@ -5,7 +5,8 @@
 // * Substitution functions cannot raise (they are the [subst_function]s of
 //   library objects and the generic-argument substitutions of [Gensubst]):
 //   an error raised by [Patternops.subst_uninstantiated_pattern] (in
-//   [subst_glob_constr_or_pattern]) aborts, as in src/tactics/hints_part3.mbt.
+//   [subst_glob_constr_or_pattern]) or by [Detyping.subst_glob_constr] (in
+//   [subst_glob_constr_and_expr]) aborts, as in src/tactics/hints_part3.mbt.
 // * The [tacexpr] positions of glob tactics ([TacAssert], [TacRewrite],
 //   [Tacexp]) are the boxes [GTacexpr(_)] (see tacexpr.mbt).
 // * [subst_genarg] traverses composite generic arguments with
@@ -42,7 +43,14 @@ pub fn subst_glob_constr_and_expr(
   c : @interp.GlobConstrAndExpr,
 ) -> @interp.GlobConstrAndExpr {
   let (c, e) = c
-  (@pretyping.subst_glob_constr(@library.Global::env(), subst, c), e)
+  let c = @pretyping.subst_glob_constr(@library.Global::env(), subst, c) catch {
+    e =>
+      abort(
+        "Tacsubst: substitution of a term failed: " +
+        @lib.string_of_ppcmds(@lib.CErrors::print(e)),
+      )
+  }
+  (c, e)
 }
 
 ///|

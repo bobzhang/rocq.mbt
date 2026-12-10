@@ -853,13 +853,13 @@ pub let by_arg_tac : Entry_by_arg_tac = coqpp_arg_by_arg_tac.1
 /// [pr_in_clause _ _ _ cl]
 fn eargs_pr_in_clause(
   cl : @pretyping.ClauseExpr[@lib.CAst[String]],
-) -> @lib.Pp {
+) -> @lib.Pp raise {
   pr_in_clause(lid => @printing.pr_lident(lid), cl)
 }
 
 ///|
 /// [pr_in_top_clause _ _ _ cl]
-fn eargs_pr_in_top_clause(cl : @pretyping.ClauseExpr[String]) -> @lib.Pp {
+fn eargs_pr_in_top_clause(cl : @pretyping.ClauseExpr[String]) -> @lib.Pp raise {
   pr_in_clause(id => @printing.pr_id(id), cl)
 }
 

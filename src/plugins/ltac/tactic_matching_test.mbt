@@ -78,7 +78,7 @@ fn tmatch_test_all(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   tac : @engine.Tactic[@ltac.TacMatchResult[@ltac.GlobTacticExpr]],
-) -> (Array[@ltac.TacMatchResult[@ltac.GlobTacticExpr]], String) {
+) -> (Array[@ltac.TacMatchResult[@ltac.GlobTacticExpr]], String) raise {
   let res = []
   let t : @engine.Tactic[Unit] = @engine.tcl_bind(tac, r => {
     res.push(r)

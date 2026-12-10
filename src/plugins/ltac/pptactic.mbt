@@ -39,8 +39,9 @@
 // * [get_list]/[get_opt] of [pr_any_arg] use [GenericArgument::view]
 //   (the printer is only called on raw and globalized arguments, where
 //   OCaml's [Rawwit]/[Glbwit] cases apply).
-// * [pr_with_occurrences] on [NoOccurrences] ([failwith] upstream, never
-//   caught) aborts, as [@tactics.pr_with_occurrences] does.
+// * [pr_with_occurrences] on [NoOccurrences] ([failwith] upstream) raises
+//   [Failure], as [@tactics.pr_with_occurrences] does; the printers of
+//   occurrences and clauses therefore raise.
 
 ///|
 /// ['a grammar_tactic_prod_item_expr]
@@ -482,10 +483,10 @@ pub fn pr_value(
 ///|
 /// [pr_with_occurrences prvar pr (occs, c)]
 pub fn[V, A] pr_with_occurrences(
-  prvar : (V) -> @lib.Pp raise?,
-  pr : (A) -> @lib.Pp raise?,
+  prvar : (V) -> @lib.Pp raise,
+  pr : (A) -> @lib.Pp raise,
   oc : (@pretyping.OccurrencesGen[V], A),
-) -> @lib.Pp raise? {
+) -> @lib.Pp raise {
   @tactics.pr_with_occurrences(prvar, pr, pptac_keyword, oc)
 }
 
@@ -1268,7 +1269,7 @@ fn[X] pptac_pr_by_tactic(
 fn pptac_pr_occs_around(
   occs : @pretyping.OccurrencesGen[@pretyping.OrVar[Int]],
   p : @lib.Pp,
-) -> @lib.Pp {
+) -> @lib.Pp raise {
   @tactics.pr_with_occurrences(
     x => @printing.pr_or_var(@lib.int, x),
     (x : @lib.Pp) => x,
@@ -1283,12 +1284,12 @@ fn pptac_pr_occs_around(
 /// fails on [NoOccurrences] first: the hypothesis is printed beforehand
 /// unless the occurrences are [NoOccurrences].
 fn[A] pptac_pr_hyp_location(
-  pr_id : (A) -> @lib.Pp raise?,
+  pr_id : (A) -> @lib.Pp raise,
   h : ((@pretyping.OccurrencesGen[@pretyping.OrVar[Int]], A), @pretyping.HypLocationFlag),
-) -> @lib.Pp raise? {
+) -> @lib.Pp raise {
   let ((occs, id), flag) = h
   if occs is NoOccurrences {
-    abort("pr_with_occurrences: no occurrences")
+    raise Failure("pr_with_occurrences: no occurrences")
   }
   let p = pr_id(id)
   let p = match flag {
@@ -1354,11 +1355,11 @@ fn[D, N] pptac_pr_in_hyp_as(
 fn[A] pptac_pr_hyp_locations(
   sep : String,
   spc_before : Bool,
-  pr_id : (A) -> @lib.Pp raise?,
+  pr_id : (A) -> @lib.Pp raise,
   l : @list.List[
     ((@pretyping.OccurrencesGen[@pretyping.OrVar[Int]], A), @pretyping.HypLocationFlag),
   ],
-) -> @lib.Pp raise? {
+) -> @lib.Pp raise {
   let res = []
   for h in l {
     let p = pptac_pr_hyp_location(pr_id, h)
@@ -1370,9 +1371,9 @@ fn[A] pptac_pr_hyp_locations(
 ///|
 /// [pr_in_clause pr cl]
 pub fn[A] pr_in_clause(
-  pr : (A) -> @lib.Pp raise?,
+  pr : (A) -> @lib.Pp raise,
   cl : @pretyping.ClauseExpr[A],
-) -> @lib.Pp raise? {
+) -> @lib.Pp raise {
   match cl {
     { onhyps: None, concl_occs: NoOccurrences } => @lib.str("* |-")
     { onhyps: None, concl_occs: occs } => pptac_pr_occs_around(occs, @lib.str("*"))
@@ -1391,9 +1392,9 @@ pub fn[A] pr_in_clause(
 /// false] = default is all; [None] = no default.
 pub fn[A] pr_clauses(
   default : Bool?,
-  pr : (A) -> @lib.Pp raise?,
+  pr : (A) -> @lib.Pp raise,
   cl : @pretyping.ClauseExpr[A],
-) -> @lib.Pp raise? {
+) -> @lib.Pp raise {
   match cl {
     { onhyps: Some(Empty), concl_occs: occs } if default is Some(true) =>
       pptac_pr_occs_around(occs, @lib.mt())

@@ -472,7 +472,7 @@ fn tinterp_fold_right2_add(
   lfun : @sorted_map.SortedMap[String, @pretyping.Val],
 ) -> @sorted_map.SortedMap[String, @pretyping.Val] raise {
   if xs.length() != vs.length() {
-    raise @pretyping.InvalidArgument("List.fold_right2")
+    raise @clib.InvalidArgument("List.fold_right2")
   }
   let mut acc = lfun
   for p in xs.zip(vs).rev() {
