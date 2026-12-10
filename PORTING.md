@@ -25,7 +25,8 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `parsing/`    | `src/parsing`      | ported |
 | `printing/`  | `src/printing`     | ported |
 | `vernac/`    | `src/vernac`       | in progress (modules independent of tactics) |
-| `tactics/`, `stm/`, `sysinit/`, `toplevel/`, `plugins/` | — | not started |
+| `tactics/`    | `src/tactics`      | ported |
+| `stm/`, `sysinit/`, `toplevel/`, `plugins/` | — | not started |
 | `proofs/`    | `src/proofs`       | ported |
 | `coqpp/`      | `src/coqpp`        | ported (emits MoonBit; see `src/coqpp/README.md`) |
 | `ide/` (CoqIDE) | — | out of scope |
@@ -548,6 +549,58 @@ its deviations; the ones that matter across modules:
 - **Not yet.** comArguments, vernacoptions, vernacprop and egramml need
   Vernacexpr, which depends on tactics modules; they come with the rest of
   vernac.
+
+### Tactics
+All of `tactics/` is ported into `src/tactics` (one package; large modules
+are split into `foo.mbt`, `foo_part2.mbt`, ...). Each file header lists its
+deviations; the ones that matter across modules:
+- **Tactics and failure.** A tactic is `@engine.Tactic[A]` (the Proofview
+  monad). Tactic failure is a MoonBit error passed to `tcl_zero`; errors
+  raised while running a tactic closure are caught by `Goal::enter` /
+  `wrap_exceptions` exactly where OCaml catches exceptions, and
+  `Proofview.apply` raises `TacticFailure(e)`. `Tacticals.FailError` is the
+  suberror `FailError(level, () -> Pp)`; backtracking (`tcl_or`,
+  `tcl_orelse`, `tcl_ifcatch`, `tcl_once`, `tcl_exactly_once`, ...) is the
+  engine's stream-based backtracking. A handler that catches only some
+  errors re-raises the others explicitly.
+- **Names.** OCaml modules that would clash inside one package get a
+  namespace or a prefix: `Strategies::`, `RewriteResult`, `RewriteInternal`,
+  `RewRule::`, `TcSearch::`, `PropGlobal::`/`TypeGlobal::` (rewrite's
+  `GlobalBindings` functor, written once with a `prop` flag); private
+  helpers carry a per-module prefix (`tacl_`, `tac_`, `eq_`, `ind_`,
+  `hints_`, `rew_`, `rew2_`, `arw_`, `inv_`, `eqdec_`, `ctac_`, ...).
+  `Not_found` is an `Option` where it does not escape and
+  `@library.NotFound` where callers catch it.
+- **Discrimination nets.** `Dn` and `Btermdn` are generic structs
+  (`Dn[Y, Z]`, `Btermdn[Z]`) instead of functors; `Z.compare` is the
+  `Compare` instance. Btermdn's `compare_term_label` uses
+  `GlobRef::raw_compare` / `ProjRepr::raw_compare`, and the
+  `Stdlib.compare` fallback on labels follows OCaml's runtime
+  representation order.
+- **Hint databases.** `Hints` keeps the search table and the hint libobjects
+  as `Summary` refs and eagerly registered libobjects; hint db names, hint
+  lists and `Print HintDb` follow OCaml's `String.Map`/HMap orders. The
+  `nelist` helper type is `@clib.NeList` (src/clib/nelist.mbt).
+- **Hooks.** Hooks between tactics modules (`Tactics` ↔ `Equality`,
+  `Rewrite`'s setoid reflexivity/symmetry/transitivity, `general_s_rewrite`,
+  `intro_decomp_eq`) are direct calls inside the package, except
+  `declare_intro_decomp_eq`, kept as a setter as upstream.
+  `class_tactics` installs the typeclass resolution hooks
+  (`@pretyping.set_solve_all_instances` / `set_solve_one_instance`) and
+  `abstract` installs `@proofs.set_abstract_hook` in `fn init`.
+- **Printers not yet available.** Himsg (vernac) is not ported, so
+  `PretypeError`, `RefinerError` and unification errors print as an
+  "Uncaught exception" anomaly; `RewriteFailure` prints "setoid rewrite
+  failed: " followed by that. Tests check these errors structurally.
+- **Not here.** `add_morphism`/`add_setoid` live in
+  `plugins/ltac/comRewrite.ml` upstream and are not part of this port.
+  Tactic notations and Ltac interpretation (plugins/ltac) are not ported;
+  `Gentactic`/`Stdarg` provide the generic-argument plumbing tactics need.
+- **Tests.** `tactics_env_test.mbt` builds a small prelude (`tt_setup()`:
+  nat, bool, list, True, False, eq, and, or, ex, sumbool, le, their schemes
+  and the `Rocqlib` registrations) shared by the end-to-end tests of every
+  module (intro/apply/destruct/induction/rewrite/inversion/auto/eauto/
+  autorewrite/typeclasses/setoid rewriting/schemes/reduction).
 
 ### Grammar files (`.mlg`) and coqpp
 

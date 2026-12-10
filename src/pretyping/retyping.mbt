@@ -247,10 +247,13 @@ fn betazetaevar_applist(
 ///|
 fn type_of_constant(
   env : @kernel.Env,
+  sigma : @engine.EvarMap,
   c : @kernel.KerName,
   u : @kernel.Instance,
-) -> @kernel.Constr raise @kernel.TypeError {
-  let cb = env.lookup_constant(c)
+) -> @kernel.Constr raise {
+  // [lookup_constant env sigma c]: also looks in the private constants
+  // (side effects) of [sigma]
+  let cb = @engine.lookup_constant(env, sigma, c)
   check_hyps_inclusion(env, ConstRef(c), cb.const_hyps)
   let ty = @kernel.subst_instance_constr(u, cb.const_type)
   rename_type(env, ty, ConstRef(c))
@@ -404,7 +407,7 @@ fn retype_type_of(
       @kernel.lift(n, ty)
     }
     Var(id) => type_of_var(env, id)
-    Const(c, u) => type_of_constant(env, c, u)
+    Const(c, u) => type_of_constant(env, sigma, c, u)
     Evar(evk, args) =>
       match sigma.existential_type_opt((evk, args)) {
         Some(t) => t

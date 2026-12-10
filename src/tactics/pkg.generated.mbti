@@ -1,0 +1,1865 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/tactics"
+
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/interp",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/pretyping",
+  "bobzhang/rocq/src/printing",
+  "bobzhang/rocq/src/proofs",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/immut/sorted_map",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
+  "moonbitlang/core/ref",
+}
+
+// Values
+pub fn abstract_generalize(generalize_vars? : Bool, force_dep? : Bool, String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn absurd(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn activate_solver(name~ : String) -> Unit
+
+pub fn add_hints(locality~ : @library.Locality, @list.List[String], HintsEntry) -> Unit raise
+
+pub fn add_rew_rules(locality~ : @library.Locality, String, @list.List[@lib.CAst[((@kernel.Constr, @engine.SortContextSet), Bool, RawGenericTactic?)]]) -> Unit raise
+
+pub fn add_rewrite_hint(locality~ : @library.Locality, poly~ : @engine.PolyFlags, @list.List[String], Bool, RawGenericTactic?, @list.List[@lib.CAst[@interp.ConstrExprR]]) -> Unit raise
+
+pub fn after_hyp(String, (@list.List[@kernel.NamedDecl]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] all_flags() -> GlobRedFlag[A]
+
+pub fn[T] all_methods_in_coinductive_type(loc? : @lib.Loc) -> T raise
+
+pub let allscheme_debug_scheme_all : @ref.Ref[Bool]
+
+pub fn[T] already_used(String, loc? : @lib.Loc) -> T raise
+
+pub fn any_constructor(Bool, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn apply(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn apply_clear_request(Bool?, Bool, String?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn apply_delayed_in(Bool, Bool, String, @list.List[(Bool?, @lib.CAst[@engine.BackState[(@kernel.Constr, @proofs.Bindings[@kernel.Constr]), @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]])], @lib.CAst[@proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]?, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn apply_in(Bool, Bool, String, @list.List[(Bool?, @lib.CAst[(@kernel.Constr, @proofs.Bindings[@kernel.Constr])])], @lib.CAst[@proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn apply_strategy(PureStrategy[Unit], @kernel.Env, @engine.ExtNamedContext, @sorted_set.SortedSet[String], @kernel.Constr, (Bool, @kernel.Constr), (@engine.EvarMap, @sorted_set.SortedSet[Int32])) -> RewResult raise
+
+pub fn apply_type(typecheck~ : Bool, @kernel.Constr, @list.List[@kernel.Constr]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn apply_with_bindings((@kernel.Constr, @proofs.Bindings[@kernel.Constr])) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn apply_with_bindings_gen(with_classes? : Bool, Bool, Bool, @list.List[(Bool?, @lib.CAst[(@kernel.Constr, @proofs.Bindings[@kernel.Constr])])]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn apply_with_delayed_bindings_gen(Bool, Bool, @list.List[(Bool?, @lib.CAst[@engine.BackState[(@kernel.Constr, @proofs.Bindings[@kernel.Constr]), @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]])]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn assert_after(@kernel.Name, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn assert_after_replacing(String, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn assert_before(@kernel.Name, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn assert_before_replacing(String, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn assert_by(@kernel.Name, @kernel.Constr, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn assumption() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn auto_flags_of_state(@kernel.TransparentState) -> @pretyping.UnificationFlags
+
+pub fn auto_intros_tac(@list.List[@kernel.Name]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn auto_multi_rewrite(conds? : Conditions, forward? : Bool, @list.List[String], @pretyping.ClauseExpr[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn auto_multi_rewrite_with(conds? : Conditions, forward? : Bool, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @list.List[String], @pretyping.ClauseExpr[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn autoapply(@kernel.Constr, String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn autorewrite(conds? : Conditions, forward? : Bool, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @list.List[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn autorewrite_in(conds? : Conditions, forward? : Bool, String, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @list.List[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn autounfold(@list.List[String], @pretyping.ClauseExpr[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn autounfold_one(@list.List[String], (String, @pretyping.HypLocationFlag)?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn autounfold_tac(@list.List[String]?, @pretyping.ClauseExpr[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn bring_hyps(@list.List[@kernel.NamedDecl]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let btdn_debug_flag : @ref.Ref[Bool]
+
+pub fn btermdn_constr_pattern(approximate~ : BtermdnCache?, @kernel.Env, @engine.EvarMap, @kernel.TransparentState?, @kernel.Constr) -> BtermdnPattern
+
+pub fn btermdn_empty_cache() -> BtermdnCache
+
+pub let btermdn_empty_syntactic : BtermdnSyntactic
+
+pub fn btermdn_pattern(@kernel.Env, @kernel.TransparentState?, @pretyping.ConstrPatternR[@pretyping.Empty]) -> BtermdnPattern
+
+pub fn btermdn_pattern_syntactic(@kernel.Env, BtermdnSyntactic, @pretyping.ConstrPatternR[@pretyping.Empty]) -> (BtermdnSyntactic, BtermdnPattern)
+
+pub fn cache_term_by_tactic_then(opaque_~ : Bool, name_op~ : String?, goal_type? : @kernel.Constr?, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], (@kernel.Constr, @list.List[@kernel.Constr]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[T] cannot_find_inductive_argument(loc? : @lib.Loc) -> T raise
+
+pub fn[T] cannot_find_instance(String, loc? : @lib.Loc) -> T raise
+
+pub let case_dep : SchemeKind[Individual]
+
+pub let case_nodep : SchemeKind[Individual]
+
+pub fn case_tac(Bool, @lib.CAst[@proofs.OrAndIntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]?, (@list.List[@lib.CAst[@proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]], @list.List[@kernel.NamedDecl]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, (@kernel.Inductive, @kernel.Instance, Array[@kernel.Constr]), String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let casep_dep : SchemeKind[Individual]
+
+pub let casep_nodep : SchemeKind[Individual]
+
+pub fn catch_failerror(Error) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn cbv_vm(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
+
+pub fn change(check~ : Bool, @pretyping.ConstrPatternR[@pretyping.Empty]?, (@sorted_map.SortedMap[String, @kernel.Constr], @kernel.Env, @engine.EvarMap) -> @pretyping.Change[(@engine.EvarMap, @kernel.Constr)] raise, @pretyping.ClauseExpr[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn change_concl(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn change_in_concl(check~ : Bool, (@pretyping.OccurrencesGen[Int32], @pretyping.ConstrPatternR[@pretyping.Empty])?, (@sorted_map.SortedMap[String, @kernel.Constr], @kernel.Env, @engine.EvarMap) -> @pretyping.Change[(@engine.EvarMap, @kernel.Constr)] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn change_in_hyp(check~ : Bool, (@pretyping.OccurrencesGen[Int32], @pretyping.ConstrPatternR[@pretyping.Empty])?, (@sorted_map.SortedMap[String, @kernel.Constr], @kernel.Env, @engine.EvarMap) -> @pretyping.Change[(@engine.EvarMap, @kernel.Constr)] raise, (String, @pretyping.HypLocationFlag)) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] check_bindings(@list.List[@lib.CAst[(@proofs.QuantifiedHypothesis, A)]]) -> Unit raise @lib.UserError
+
+pub fn check_evar_clause(@kernel.Env, @engine.EvarMap, @engine.EvarMap, EClause) -> Unit raise
+
+pub fn check_evar_list(@kernel.Env, @engine.EvarMap, @sorted_set.SortedSet[Int32], @engine.EvarMap) -> @list.List[Int32]
+
+pub fn check_typeclasses_db(loc? : @lib.Loc) -> Unit raise
+
+pub fn cl_rewrite_clause((@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, (@kernel.Constr, @proofs.Bindings[@kernel.Constr])) raise, Bool, @pretyping.OccurrencesGen[Int32], String?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn cl_rewrite_clause_strat(PureStrategy[Unit], String?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn clear(@list.List[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn clear_body(@list.List[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[T] clear_dependency(@kernel.Env, @engine.EvarMap, String?, @engine.ClearDependencyErrorKind, @kernel.GlobRef?, loc? : @lib.Loc) -> T raise
+
+pub fn clear_dependency_msg(@kernel.Env, @engine.EvarMap, String?, @engine.ClearDependencyErrorKind, @kernel.GlobRef?) -> @lib.Pp raise
+
+pub fn cofix(String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn compare(@kernel.Constr, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn[U] compute_constructor_signatures(@kernel.Env, rec_flag~ : Bool, (@kernel.Inductive, U)) -> Array[@list.List[Bool]]
+
+pub fn compute_elim_sig(@engine.EvarMap, @kernel.Constr) -> ElimScheme raise
+
+pub fn compute_induction_names(Bool, Array[@list.List[Bool]], @lib.CAst[@proofs.OrAndIntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]?) -> Array[@list.List[@lib.CAst[@proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]]] raise
+
+pub fn compute_positive_uparams_and_suffix(@kernel.Env, @kernel.KerName, @kernel.MutualInductiveBody, @list.List[String]?) -> (@list.List[Bool], (String, String), (String, String)) raise
+
+pub fn compute_secvars(@engine.Goal) -> @kernel.Pred[String]
+
+pub fn concl_pattern(@kernel.Constr, @pretyping.ConstrPatternR[@pretyping.Empty]?, GlobGenericTactic) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let congr_scheme_kind : SchemeKind[Individual]
+
+pub fn constr_eq(strict~ : Bool, @kernel.Constr, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn constructor_tac(Bool, Int32?, Int32, @proofs.Bindings[@kernel.Constr]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[T] constructors_numbered_from_one(loc? : @lib.Loc) -> T raise
+
+pub fn contradiction((@kernel.Constr, @proofs.Bindings[@kernel.Constr])?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn convert(@kernel.Constr, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn convert_concl(cast~ : Bool, check~ : Bool, @kernel.Constr, @kernel.CastKind) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn convert_hyp(check~ : Bool, reorder~ : Bool, @kernel.NamedDecl) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[T] convert_incompatible_types(@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr, loc? : @lib.Loc) -> T raise
+
+pub fn convert_leq(@kernel.Constr, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[T] convert_not_a_type(loc? : @lib.Loc) -> T raise
+
+pub fn create_hint_db(Bool, String, @kernel.TransparentState, Bool) -> Unit raise
+
+pub fn create_rewrite_hint_db(local_~ : Bool, name~ : String) -> Unit raise
+
+pub fn current_db_names() -> @sorted_set.SortedSet[String]
+
+pub fn current_pure_db() -> @list.List[HintDb]
+
+pub fn cut(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn cut_and_apply(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn d_eq(keep_proofs~ : Bool?, Bool, (Bool?, CoreDestructionArg[(@kernel.Constr, @proofs.Bindings[@kernel.Constr])])?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn d_eq_then(keep_proofs~ : Bool?, Bool, (Int32) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, (Bool?, CoreDestructionArg[(@kernel.Constr, @proofs.Bindings[@kernel.Constr])])?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn deactivate_solver(name~ : String) -> Unit
+
+pub fn decide_equality_goal() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let declare_definition_scheme : @ref.Ref[((@engine.UniversesEntry, @engine.UniverseBinders), String, @engine.SideEffects, @kernel.Constr) -> (@kernel.KerName, @engine.SideEffects) raise]
+
+pub fn declare_individual_scheme_object(String, suff? : String, deps? : (@kernel.Env, @kernel.Inductive) -> @list.List[SchemeDependency] raise, (@kernel.Env, Handle, @kernel.Inductive) -> (@kernel.Constr, @engine.UState) raise) -> SchemeKind[Individual] raise
+
+pub fn declare_intro_decomp_eq(((Int32) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, (@kernel.Constr, @kernel.GlobRef, @kernel.Constr, (@kernel.Constr, @kernel.Constr, @kernel.Constr)), (@kernel.Constr, @kernel.Constr)) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> Unit
+
+pub fn declare_mutual_scheme_object(String, suff? : String, deps? : (@kernel.Env, @kernel.KerName) -> @list.List[SchemeDependency] raise, (@kernel.Env, Handle, @kernel.KerName) -> (Array[@kernel.Constr], @engine.UState) raise) -> SchemeKind[Mutual] raise
+
+pub fn declare_prop_but_default_dependent_elim(@kernel.Inductive) -> Unit raise
+
+pub fn declare_red_expr(Bool, String, RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, GlobRedFlag[@pretyping.EvaluableRef], UserRedExpr[@pretyping.GLevel]]) -> Unit raise
+
+pub fn declare_reduction(String, (@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise) -> Unit raise @lib.UserError
+
+pub fn decompose_app_bound(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.GlobRef, Array[@kernel.Constr]) raise Bound
+
+pub fn default_auto() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn default_case_analysis_dependence(@kernel.Env, @kernel.Inductive) -> Bool
+
+pub fn default_elim(Bool, Bool?, (@kernel.Constr, @proofs.Bindings[@kernel.Constr])) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let default_search_depth : Int32
+
+pub fn define_individual_scheme(loc? : @lib.Loc, poly~ : @engine.PolyFlags, SchemeKind[Individual], String?, @kernel.Inductive) -> Unit raise
+
+pub fn define_mutual_scheme(locmap? : Locmap, poly~ : @engine.PolyFlags, SchemeKind[Mutual], @list.List[(Int32, String)], @kernel.KerName) -> Unit raise
+
+pub fn[T] depends_on_body(@list.List[String], @sorted_set.SortedSet[String], String?, loc? : @lib.Loc) -> T raise
+
+pub fn destruct(Bool, Bool?, @kernel.Constr, @lib.CAst[@proofs.OrAndIntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]?, (@kernel.Constr, @proofs.Bindings[@kernel.Constr])?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn dinv(InversionKind, @kernel.Constr?, @lib.CAst[@proofs.OrAndIntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]?, @proofs.QuantifiedHypothesis) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn dinv_clear_tac(String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn dinv_tac(String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn discr(Bool, (@kernel.Constr, @proofs.Bindings[@kernel.Constr])) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn discr_concl() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn discr_everywhere(Bool) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn discr_hyp(String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn discr_tac(Bool, (Bool?, CoreDestructionArg[(@kernel.Constr, @proofs.Bindings[@kernel.Constr])])?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub let dnet_depth : @ref.Ref[Int32]
+
+pub fn e_assumption() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn e_give_exact(flags? : @pretyping.UnificationFlags, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn e_reduct_in_concl(cast~ : Bool, check~ : Bool, ((@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr) raise, @kernel.CastKind)) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn eapply(with_classes? : Bool, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn eapply_with_bindings(with_classes? : Bool, (@kernel.Constr, @proofs.Bindings[@kernel.Constr])) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn eauto_with_bases(debug? : HintsDebug, depth? : Int32, @list.List[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise], @list.List[HintDb]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn elim(Bool, Bool?, (@kernel.Constr, @proofs.Bindings[@kernel.Constr]), (@kernel.Constr, @proofs.Bindings[@kernel.Constr])?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn elim_scheme(dep~ : Bool, to_kind~ : @engine.QualityOrSet) -> SchemeKind[Individual] raise
+
+pub fn elimination_suffix(@engine.QualityOrSet) -> String raise
+
+pub fn[A] empty_hint_info() -> @pretyping.HintInfoGen[A]
+
+pub fn enough_by(@kernel.Name, @kernel.Constr, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[T] error_not_right_number_missing_arguments(Int32) -> T raise @lib.UserError
+
+pub fn etransitivity() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn eval_red_expr(@kernel.Env, RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, GlobRedFlag[@pretyping.EvaluableRef], UserRedExpr[@pretyping.GLevel]]) -> RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, (Strength, @kernel.Reds), UserRedExpr[@pretyping.GLevel]] raise
+
+pub fn eval_user_red_expr(UserRedExpr[@pretyping.GLevel]) -> ((@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr) raise, @kernel.CastKind) raise
+
+pub fn evarconv_unify(state? : @kernel.TransparentState, with_ho? : Bool, @kernel.Constr, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn exact_check(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn exact_no_check(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn exact_proof(@lib.CAst[@interp.ConstrExprR]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn exfalso() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[T] explain_no_such_bound_variable(@list.List[String], @lib.CAst[String]) -> T raise @lib.UserError
+
+pub fn find_eq_data(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@library.RocqEqData, @kernel.Instance, EquationKind) raise @pretyping.PatternMatchingFailure
+
+pub fn find_eq_data_decompose(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@library.RocqEqData, @kernel.Instance, (@kernel.Constr, @kernel.Constr, @kernel.Constr)) raise
+
+pub fn find_intro_names(@kernel.Env, @engine.EvarMap, @kernel.RelContext) -> @list.List[String] raise
+
+pub fn find_matches(@kernel.Env, String, @kernel.Constr) -> @list.List[RewRule] raise
+
+pub fn find_rewrites(String) -> @list.List[RewRule] raise
+
+pub fn find_sigma_data_decompose(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@library.RocqSigmaData, (@kernel.Instance, @kernel.Constr, @kernel.Constr, @kernel.Constr, @kernel.Constr)) raise
+
+pub fn find_this_eq_data_decompose(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@library.RocqEqData, @kernel.Instance, (@kernel.Constr, @kernel.Constr, @kernel.Constr)) raise
+
+pub fn finish_evar_resolution(flags? : @pretyping.InferenceFlags, @kernel.Env, @engine.EvarMap, (@engine.EvarMap?, @kernel.Constr)) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn fix(String, Int32) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn fix_empty_or_and_pattern(Int32, @proofs.OrAndIntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]) -> @proofs.OrAndIntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]
+
+pub fn[T] fixpoint_on_non_inductive_type(loc? : @lib.Loc) -> T raise
+
+pub fn force_destruction_arg(Bool, @kernel.Env, @engine.EvarMap, (Bool?, CoreDestructionArg[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, (@kernel.Constr, @proofs.Bindings[@kernel.Constr])) raise])) -> (@engine.EvarMap, (Bool?, CoreDestructionArg[(@kernel.Constr, @proofs.Bindings[@kernel.Constr])])) raise
+
+pub fn forward(Bool, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]??, @lib.CAst[@proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]?, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn fresh_hint(@kernel.Env, @engine.EvarMap, Hint) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn fresh_id_in_env(@sorted_set.SortedSet[String], String, @kernel.Env) -> String
+
+pub fn gen_auto(debug? : HintsDebug, Int32?, @list.List[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise], @list.List[String]?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn gen_eauto(debug? : HintsDebug, depth? : Int32, @list.List[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise], @list.List[String]?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn gen_trivial(debug? : HintsDebug, @list.List[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise], @list.List[String]?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn general_case_analysis(Bool, Bool?, (@kernel.Constr, @proofs.Bindings[@kernel.Constr])) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn general_elim_clause(Bool, @pretyping.UnificationFlags, String?, ((@list.List[Int32], @pretyping.Meta), @kernel.Constr, @kernel.Constr), @kernel.Constr, EqualityPositionOnElim) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn general_multi_rewrite(Bool, @list.List[(Bool, Multi, Bool?, (@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, (@kernel.Constr, @proofs.Bindings[@kernel.Constr])) raise)], @pretyping.ClauseExpr[String], (@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], Conditions)?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn general_rewrite(where_~ : String?, l2r~ : Bool, @pretyping.OccurrencesGen[Int32], freeze~ : Bool, dep~ : Bool, with_evars~ : Bool, tac? : (@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], Conditions), (@kernel.Constr, @proofs.Bindings[@kernel.Constr])) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn general_rewrite_clause(Bool, Bool, tac? : (@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], Conditions), (@kernel.Constr, @proofs.Bindings[@kernel.Constr]), @pretyping.ClauseExpr[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn general_s_rewrite(String?, Bool, @pretyping.OccurrencesGen[Int32], (@kernel.Constr, @proofs.Bindings[@kernel.Constr]), new_goals~ : @list.List[@kernel.Constr]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn generalize(@list.List[@kernel.Constr]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn generalize_dep(with_let? : Bool, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn generalize_gen(@list.List[((@pretyping.OccurrencesGen[Int32], @kernel.Constr), @kernel.Name)]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn generate_all_predicate(@kernel.Env, @engine.EvarMap, @kernel.KerName, @kernel.Instance, @kernel.MutualInductiveBody, @list.List[Bool], String) -> (@engine.UState, @kernel.MutualInductiveEntry) raise
+
+pub fn generate_all_theorem(@kernel.Env, @engine.EvarMap, @kernel.KerName, @kernel.KerName, Int32, @kernel.Instance, @kernel.MutualInductiveBody, @list.List[Bool]) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn get_and_check_or_and_pattern(loc? : @lib.Loc, @proofs.OrAndIntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise], Array[@list.List[Bool]]) -> Array[@list.List[@lib.CAst[@proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]]] raise
+
+pub fn get_inline_abstract_subproof() -> Bool
+
+pub fn get_reference_hints(@kernel.Env, @engine.EvarMap, @list.List[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]) -> @list.List[@kernel.GlobRef] raise
+
+pub fn get_reflexive_proof(@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn get_symmetric_proof(@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn get_transitive_proof(@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn glob_hints_path(HintsPathGen[@lib.CAst[@library.FullPath]]) -> HintsPathGen[@kernel.GlobRef] raise
+
+pub fn h_decompose(@list.List[@kernel.Inductive], @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn h_decompose_and(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn h_decompose_or(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn head_of_constr(String, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn hint_as_term(Hint) -> (@engine.SortContextSet?, @kernel.Constr)
+
+pub let hint_cat : @library.Category
+
+pub fn hint_res_pf(with_evars? : Bool, with_classes? : Bool, flags? : @pretyping.UnificationFlags, Hint) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn hnf_in_concl() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn hnf_in_hyp((String, @pretyping.HypLocationFlag)) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn hnf_option((String, @pretyping.HypLocationFlag)?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn if_on_hyp((@kernel.Env, @engine.EvarMap, (String, @kernel.Constr)) -> Bool raise, (String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, (String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[T] ill_formed_elimination_type(loc? : @lib.Loc) -> T raise
+
+pub fn induction(Bool, Bool?, @kernel.Constr, @lib.CAst[@proofs.OrAndIntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]?, (@kernel.Constr, @proofs.Bindings[@kernel.Constr])?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn induction_destruct(Bool, Bool, (@list.List[((Bool?, CoreDestructionArg[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, (@kernel.Constr, @proofs.Bindings[@kernel.Constr])) raise]), (@lib.CAst[@engine.IntroPatternNamingExpr]?, @lib.CAst[@proofs.OrAndIntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]?), @pretyping.ClauseExpr[String]?)], (@kernel.Constr, @proofs.Bindings[@kernel.Constr])?)) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn inj(InjFlags?, injection_in_context? : Bool, @list.List[@lib.CAst[@proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]]?, Bool, Bool?, (@kernel.Constr, @proofs.Bindings[@kernel.Constr])) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn inj_clause(InjFlags?, injection_in_context? : Bool, @list.List[@lib.CAst[@proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]]?, Bool, (Bool?, CoreDestructionArg[(@kernel.Constr, @proofs.Bindings[@kernel.Constr])])?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn inj_concl(InjFlags?, injection_in_context? : Bool) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn inj_hyp(InjFlags?, injection_in_context? : Bool, Bool?, String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn instantiate_tac(Int32, @pretyping.ClosedGlobConstr, (String, @pretyping.HypLocationFlag)?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn instantiate_tac_by_name(String, @pretyping.ClosedGlobConstr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn interp_redexp_no_ltac(@kernel.Env, @engine.EvarMap, RedExprGen0[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@interp.ConstrExprR], @pretyping.OrVar[Int32], GlobRedFlag[@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]], UserRedExpr[@pretyping.RLevel]]) -> (@engine.EvarMap, RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, GlobRedFlag[@pretyping.EvaluableRef], UserRedExpr[@pretyping.GLevel]]) raise
+
+pub fn intro() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[T] intro_already_declared(String, loc? : @lib.Loc) -> T raise
+
+pub fn intro_avoiding(@sorted_set.SortedSet[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn intro_move(String?, @proofs.MoveLocation[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn intro_move_avoid(String?, @sorted_set.SortedSet[String], @proofs.MoveLocation[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn intro_mustbe_force(String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn intro_pattern_to(Bool, @proofs.MoveLocation[String], @proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn intro_patterns(Bool, @list.List[@lib.CAst[@proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn intro_patterns_bound_to(Bool, Int32, @proofs.MoveLocation[String], @list.List[@lib.CAst[@proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn intro_patterns_to(Bool, @proofs.MoveLocation[String], @list.List[@lib.CAst[@proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn intro_replacing(String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn intro_then((String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn intro_using_then(String, (String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn introduction(String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn introf() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn intros() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn intros_clearing(@list.List[Bool]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn intros_move(@list.List[(String, @proofs.MoveLocation[String])]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn intros_mustbe_force(@list.List[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn intros_patterns(Bool, @list.List[@lib.CAst[@proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn intros_possibly_replacing(@list.List[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn intros_reflexivity() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn intros_replacing(@list.List[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn intros_symmetry(@pretyping.ClauseExpr[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn intros_transitivity(@kernel.Constr?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn intros_until(@proofs.QuantifiedHypothesis) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn intros_using_then(@list.List[String], (@list.List[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn inv_clause(InversionKind, @lib.CAst[@proofs.OrAndIntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]?, @list.List[String], @proofs.QuantifiedHypothesis) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn inv_clear_tac(String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn inv_tac(String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn is_applied_rewrite_relation(@kernel.Env, @engine.EvarMap, @kernel.RelContext, @kernel.Constr) -> @kernel.Constr? raise
+
+pub fn is_conjunction(@kernel.Env, @engine.EvarMap, @kernel.Constr, strict? : Bool, onlybinary? : Bool) -> Bool
+
+pub fn is_declared_scheme_object(String) -> Bool
+
+pub fn is_disjunction(@kernel.Env, @engine.EvarMap, @kernel.Constr, strict? : Bool, onlybinary? : Bool) -> Bool
+
+pub fn is_empty_type(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_ground(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn is_homogeneous_relation(@kernel.Env, @engine.EvarMap, @kernel.Constr, loc? : @lib.Loc) -> @kernel.Constr raise
+
+pub fn is_inductive_equality(@kernel.Env, @kernel.Inductive) -> Bool
+
+pub fn is_prop_but_default_dependent_elim(@kernel.Inductive) -> Bool
+
+pub fn is_quantified_hypothesis(String, @engine.Goal) -> Bool
+
+pub fn is_record(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_unit_or_eq_type(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool
+
+pub fn keep(@list.List[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[T] keep_and_clear_modifier_only_for_hypotheses(loc? : @lib.Loc) -> T raise
+
+pub fn left(@proofs.Bindings[@kernel.Constr]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn left_with_bindings(Bool, @proofs.Bindings[@kernel.Constr]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn let_evar(@kernel.Name, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn letin_pat_tac(Bool, (Bool, @lib.CAst[@engine.IntroPatternNamingExpr])?, @kernel.Name, (@engine.EvarMap?, @kernel.Constr), @pretyping.ClauseExpr[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn letin_tac((Bool, @lib.CAst[@engine.IntroPatternNamingExpr])?, @kernel.Name, @kernel.Constr, @kernel.Constr?, @pretyping.ClauseExpr[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] local_lookup_scheme(Handle, SchemeKind[A], @kernel.Inductive) -> @kernel.GlobRef?
+
+pub fn lookup_eliminator(@kernel.Env, @kernel.Inductive, @engine.QualityOrSet) -> @kernel.GlobRef raise
+
+pub fn lookup_eq_eliminator_with_error(het_eq? : Bool, @kernel.Env, @engine.EvarMap, @kernel.Constr, dep~ : Bool, inccl~ : Bool, l2r~ : Bool, c_sort~ : @kernel.Sort, e_sort~ : @kernel.Sort, p_sort~ : @kernel.Sort) -> ((@engine.EvarMap, @kernel.Constr), EqualityPositionOnElim) raise
+
+pub fn[A] lookup_scheme(SchemeKind[A], @kernel.Inductive) -> @kernel.GlobRef?
+
+pub fn make_change_arg(@kernel.Constr) -> (@sorted_map.SortedMap[String, @kernel.Constr], @kernel.Env, @engine.EvarMap) -> @pretyping.Change[(@engine.EvarMap, @kernel.Constr)] raise
+
+pub fn make_db_list(@list.List[String]) -> @list.List[HintDb] raise
+
+pub fn make_elimination_ident(String, @engine.QualityOrSet) -> String raise
+
+pub fn make_evar_clause(@kernel.Env, @engine.EvarMap, ext? : @engine.ExtNamedContext, len? : Int32, @kernel.Constr) -> (@engine.EvarMap, EClause)
+
+pub fn make_local_hint_db(@kernel.Env, @engine.EvarMap, ts? : @kernel.TransparentState, Bool, @list.List[@kernel.GlobRef]) -> HintDb raise
+
+pub fn[A : Eq] make_red_flag(@list.List[RedAtom[A]]) -> GlobRedFlag[A] raise @lib.UserError
+
+pub fn[A1, A2, B1, B2, C1, C2, O, D1, D2] map_red_expr_gen((A1) -> A2 raise?, (B1) -> B2 raise?, (C1) -> C2 raise?, (D1) -> D2 raise?, RedExprGen0[A1, B1, C1, O, GlobRedFlag[B1], D1]) -> RedExprGen0[A2, B2, C2, O, GlobRedFlag[B2], D2] raise?
+
+pub fn match_eqdec(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (Bool, @kernel.GlobRef, @kernel.Constr, @kernel.Constr, @kernel.Constr) raise
+
+pub fn match_sigma(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.Constr, @kernel.Constr) raise
+
+pub fn match_with_conjunction(@kernel.Env, @engine.EvarMap, @kernel.Constr, strict? : Bool, onlybinary? : Bool) -> (@kernel.Constr, @list.List[@kernel.Constr])?
+
+pub fn match_with_disjunction(@kernel.Env, @engine.EvarMap, @kernel.Constr, strict? : Bool, onlybinary? : Bool) -> (@kernel.Constr, @list.List[@kernel.Constr])?
+
+pub fn match_with_empty_type(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr?
+
+pub fn match_with_equality_type(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.Constr, @list.List[@kernel.Constr])?
+
+pub fn match_with_equation(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@library.RocqEqData?, @kernel.Constr, EquationKind) raise
+
+pub fn match_with_forall_term(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.BinderAnnot, @kernel.Constr, @kernel.Constr)?
+
+pub fn match_with_imp_term(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.Constr, @kernel.Constr)?
+
+pub fn match_with_nodep_ind(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.Constr, @list.List[@kernel.Constr], Int32)?
+
+pub fn match_with_non_recursive_type(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.Constr, @list.List[@kernel.Constr])?
+
+pub fn match_with_nottype(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.Constr, @kernel.Constr)?
+
+pub fn match_with_record(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.Constr, @list.List[@kernel.Constr])?
+
+pub fn match_with_sigma_type(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.Constr, @list.List[@kernel.Constr])?
+
+pub fn match_with_tuple(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.Constr, @list.List[@kernel.Constr], Bool)?
+
+pub fn match_with_unit_or_eq_type(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr?
+
+pub fn move_hyp(String, @proofs.MoveLocation[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn mutual_cofix(String, @list.List[(String, @kernel.Constr)]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn mutual_fix(String, Int32, @list.List[(String, Int32, @kernel.Constr)]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn n_last_decls(@engine.Goal, Int32) -> @list.List[@kernel.NamedDecl] raise
+
+pub fn native_cast_no_check(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[T] need_dependent_product(loc? : @lib.Loc) -> T raise
+
+pub fn new_generalize_gen(@list.List[((@pretyping.OccurrencesGen[Int32], @kernel.Constr), @kernel.Name)]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[T] no_constructors(loc? : @lib.Loc) -> T raise
+
+pub fn[T] no_quantified_hypothesis(@proofs.QuantifiedHypothesis, Bool, loc? : @lib.Loc) -> T raise
+
+pub fn norm_cbn(@kernel.Reds, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
+
+pub fn normalise_in_concl() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn normalise_in_hyp((String, @pretyping.HypLocationFlag)) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn normalise_option((String, @pretyping.HypLocationFlag)?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn normalise_vm_in_concl() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn normalize_path(@kernel.Env, HintsPathGen[@kernel.GlobRef]) -> HintsPathGen[@kernel.GlobRef]
+
+pub fn[T] not_convertible(loc? : @lib.Loc) -> T raise
+
+pub fn[T] not_convertible_terms(@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr, loc? : @lib.Loc) -> T raise
+
+pub fn[T] not_enough_constructors(loc? : @lib.Loc) -> T raise
+
+pub fn[T] not_enough_premises(loc? : @lib.Loc) -> T raise
+
+pub fn[T] not_enough_products(loc? : @lib.Loc) -> T raise
+
+pub fn not_evar(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[T] not_right_number_constructors(Int32, loc? : @lib.Loc) -> T raise
+
+pub fn[T] not_unfoldable(loc? : @lib.Loc) -> T raise
+
+pub fn[T] nothing_to_rewrite(String, loc? : @lib.Loc) -> T raise
+
+pub fn on_all_hyps((String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn on_all_hyps_and_concl((String?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn on_clause((String?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, @pretyping.ClauseExpr[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn on_hyps((@engine.Goal) -> @list.List[@kernel.NamedDecl] raise, (@list.List[@kernel.NamedDecl]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn on_induction_arg((Bool?, (@kernel.Constr, @proofs.Bindings[@kernel.Constr])) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, (Bool?, CoreDestructionArg[(@kernel.Constr, @proofs.Bindings[@kernel.Constr])])) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn on_last_decl((@kernel.NamedDecl) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn on_last_hyp((@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn on_last_hyp_id((String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn on_n_last_decls(Int32, (@list.List[@kernel.NamedDecl]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn on_n_last_hyps(Int32, (@list.List[@kernel.Constr]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn on_n_last_hyps_id(Int32, (@list.List[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn on_nth_decl(Int32, (@kernel.NamedDecl) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn on_nth_hyp(Int32, (@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn on_nth_hyp_id(Int32, (String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn one_constructor(Int32, @proofs.Bindings[@kernel.Constr]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[T] one_intro_pattern_expected(loc? : @lib.Loc) -> T raise
+
+pub fn out_occurrences(@pretyping.OccurrencesGen[@pretyping.OrVar[Int32]]) -> @pretyping.OccurrencesGen[Int32] raise
+
+pub fn[A] out_with_occurrences((@pretyping.OccurrencesGen[@pretyping.OrVar[Int32]], A)) -> (@pretyping.OccurrencesGen[Int32], A) raise
+
+pub fn parse_mode(String) -> HintMode raise
+
+pub fn parse_modes(String) -> @list.List[HintMode] raise
+
+pub fn path_derivate(@kernel.Env, HintsPathGen[@kernel.GlobRef], @kernel.GlobRef?) -> HintsPathGen[@kernel.GlobRef]
+
+pub fn path_matches_epsilon(HintsPathGen[@kernel.GlobRef]) -> Bool
+
+pub fn pattern_option(@list.List[(@pretyping.OccurrencesGen[Int32], @kernel.Constr)], (String, @pretyping.HypLocationFlag)?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn pf_constr_of_global(@kernel.GlobRef) -> @engine.BackState[@kernel.Constr, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn pose_proof(@kernel.Name, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn pose_tac(@kernel.Name, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn pp_hint_mode(HintMode) -> @lib.Pp
+
+pub fn[A] pp_hints_path_gen((A) -> @lib.Pp raise?, HintsPathGen[A]) -> @lib.Pp raise?
+
+pub fn pr_applicable_hint(@proofs.Proof) -> @lib.Pp raise
+
+pub fn pr_glob_user_red_expr(@kernel.Env, @engine.EvarMap, UserRedExpr[@pretyping.GLevel]) -> @lib.Pp raise
+
+pub fn pr_hint_db_by_name(@kernel.Env, @engine.EvarMap, String) -> @lib.Pp raise
+
+pub fn pr_hint_db_env(@kernel.Env, @engine.EvarMap, HintDb) -> @lib.Pp raise
+
+pub fn pr_hint_ref(@kernel.Env, @engine.EvarMap, @kernel.GlobRef) -> @lib.Pp raise
+
+pub fn pr_raw_user_red_expr(@kernel.Env, @engine.EvarMap, UserRedExpr[@pretyping.RLevel]) -> @lib.Pp raise
+
+pub fn[A, B, C, V, U] pr_red_expr(((A) -> @lib.Pp raise, (A) -> @lib.Pp raise, (B) -> @lib.Pp raise, (C) -> @lib.Pp raise, (V) -> @lib.Pp raise, (U) -> @lib.Pp raise), (String) -> @lib.Pp, RedExprGen0[A, B, C, V, GlobRedFlag[B], U]) -> @lib.Pp raise
+
+pub fn[E, S, A, B, C, V, U] pr_red_expr_env(E, S, ((E, S, A) -> @lib.Pp raise, (E, S, A) -> @lib.Pp raise, (B) -> @lib.Pp raise, (E, S, C) -> @lib.Pp raise, (V) -> @lib.Pp raise, (E, S, U) -> @lib.Pp raise), (String) -> @lib.Pp, RedExprGen0[A, B, C, V, GlobRedFlag[B], U]) -> @lib.Pp raise
+
+pub fn[A] pr_red_flag((A) -> @lib.Pp raise?, GlobRedFlag[A]) -> @lib.Pp raise
+
+pub fn[A] pr_scheme_kind(SchemeKind[A]) -> @lib.Pp
+
+pub fn pr_searchtable(@kernel.Env, @engine.EvarMap) -> @lib.Pp raise
+
+pub fn[A] pr_short_red_flag((A) -> @lib.Pp raise?, GlobRedFlag[A]) -> @lib.Pp raise
+
+pub fn[V, A] pr_with_occurrences((V) -> @lib.Pp raise?, (A) -> @lib.Pp raise?, (String) -> @lib.Pp, (@pretyping.OccurrencesGen[V], A)) -> @lib.Pp raise?
+
+pub fn print_rewrite_hintdb(String) -> @lib.Pp raise
+
+pub fn pseudo_sort_quality_for_elim(@kernel.Inductive, @kernel.OneInductiveBody) -> @kernel.Quality
+
+pub fn push_handle(Handle) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn push_resolve_hyp(@kernel.Env, @engine.EvarMap, String, HintDb) -> HintDb raise
+
+pub fn push_resolves(@kernel.Env, @engine.EvarMap, @kernel.GlobRef, HintDb) -> HintDb raise
+
+pub fn red_in_concl() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn red_in_hyp((String, @pretyping.HypLocationFlag)) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn red_option((String, @pretyping.HypLocationFlag)?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn reduce(RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, GlobRedFlag[@pretyping.EvaluableRef], UserRedExpr[@pretyping.GLevel]], @pretyping.ClauseExpr[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn reduce_after_refine() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn reduct_in_concl(cast~ : Bool, check~ : Bool, ((@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise, @kernel.CastKind)) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn reduct_in_hyp(check~ : Bool, reorder~ : Bool, (@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise, (String, @pretyping.HypLocationFlag)) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn reduct_option(check~ : Bool, ((@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise, @kernel.CastKind), (String, @pretyping.HypLocationFlag)?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn reduction_of_red_expr(@kernel.Env, RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, GlobRedFlag[@pretyping.EvaluableRef], UserRedExpr[@pretyping.GLevel]]) -> ((@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr) raise, @kernel.CastKind) raise
+
+pub fn reduction_of_red_expr_val(occs? : (@pretyping.OccurrencesGen[Int32], Int32), RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, (Strength, @kernel.Reds), UserRedExpr[@pretyping.GLevel]]) -> ((@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr) raise, @kernel.CastKind) raise
+
+pub fn refine(typecheck~ : Bool, (@engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn reflexivity() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn reflexivity_red(Bool) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let register_definition_scheme : @ref.Ref[(Bool, String, @kernel.KerName, (@engine.UniversesEntry, @engine.UniverseBinders), @lib.Loc?) -> Unit raise]
+
+pub fn register_solver(name~ : String, override_? : Bool, (Solver, (@kernel.Env, @engine.EvarMap, @sorted_set.SortedSet[Int32]) -> Bool raise)) -> Unit raise
+
+pub fn remove_hints(locality~ : @library.Locality, @list.List[String], @list.List[@kernel.GlobRef]) -> Unit raise
+
+pub fn rename_hyp(@list.List[(String, String)]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn replace(@kernel.Constr, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn replace_by(@kernel.Constr, @kernel.Constr, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn replace_in_clause_maybe_by(Bool?, @kernel.Constr, @kernel.Constr, @pretyping.ClauseExpr[String], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn replace_term(Bool?, @kernel.Constr, @pretyping.ClauseExpr[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[T] replacement_ill_typed(Error, loc? : @lib.Loc) -> T raise
+
+pub fn[T] replacing_dependency(@kernel.Env, @engine.EvarMap, String, @engine.ClearDependencyErrorKind, @kernel.GlobRef?, loc? : @lib.Loc) -> T raise
+
+pub fn resolve_one_typeclass(db? : HintDb, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn resolve_tc(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn revert(@list.List[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let rew_l2r_dep_scheme_kind : SchemeKind[Individual]
+
+pub let rew_l2r_forward_dep_scheme_kind : SchemeKind[Individual]
+
+pub let rew_l2r_scheme_kind : SchemeKind[Individual]
+
+pub let rew_r2l_dep_scheme_kind : SchemeKind[Individual]
+
+pub let rew_r2l_forward_dep_scheme_kind : SchemeKind[Individual]
+
+pub let rew_r2l_scheme_kind : SchemeKind[Individual]
+
+pub fn rewrite_in_concl(Bool, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn rewrite_in_hyp(Bool, @kernel.Constr, String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn rewrite_lr(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn rewrite_rl(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn right(@proofs.Bindings[@kernel.Constr]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn right_with_bindings(Bool, @proofs.Bindings[@kernel.Constr]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let scase_dep : SchemeKind[Individual]
+
+pub let scase_nodep : SchemeKind[Individual]
+
+pub fn[A] scheme_kind_name(SchemeKind[A]) -> String
+
+pub fn searchtable_add((String, HintDb)) -> Unit
+
+pub fn searchtable_map(String) -> HintDb raise @library.NotFound
+
+pub fn secvars_of_hyps(@kernel.NamedContextVal) -> @kernel.Pred[String]
+
+pub fn set_eq_dec_scheme_kind(SchemeKind[Mutual]) -> Unit
+
+pub fn set_keep_equality(@library.Locality, @kernel.Inductive, Bool) -> Unit raise
+
+pub fn set_strategy(Bool, @list.List[(@kernel.OracleLevel, @list.List[@pretyping.EvaluableRef])]) -> Unit raise
+
+pub fn set_typeclasses_debug(Bool) -> Unit
+
+pub fn set_typeclasses_depth(Int32?) -> Unit raise
+
+pub fn set_typeclasses_strategy(SearchStrategy) -> Unit raise
+
+pub fn setoid_reflexivity() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn setoid_symmetry() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn setoid_symmetry_in(String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn setoid_transitivity(@kernel.Constr?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn simpl_in_concl() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn simpl_in_hyp((String, @pretyping.HypLocationFlag)) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn simpl_option((String, @pretyping.HypLocationFlag)?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn simple_inj_clause(InjFlags?, Bool, (Bool?, CoreDestructionArg[(@kernel.Constr, @proofs.Bindings[@kernel.Constr])])?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn simplest_case(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn simplest_elim(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn simplest_left() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn simplest_right() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn simplest_split() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn solve_evar_clause(@kernel.Env, @engine.EvarMap, Bool, EClause, @proofs.Bindings[@kernel.Constr]) -> @engine.EvarMap raise
+
+pub fn specialize((@kernel.Constr, @proofs.Bindings[@kernel.Constr]), @lib.CAst[@proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn specialize_eqs(String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn split(@proofs.Bindings[@kernel.Constr]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn split_with_bindings(Bool, @list.List[@proofs.Bindings[@kernel.Constr]]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn split_with_delayed_bindings(Bool, @list.List[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @proofs.Bindings[@kernel.Constr]) raise]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn string_of_mode(HintMode) -> String
+
+pub fn subst(@list.List[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn subst_all(flags? : SubstTacticFlags) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn subst_gen(Bool, @list.List[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn subst_one(Bool, String, (String, @kernel.Constr, Bool)) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn subst_red_expr(@kernel.Substitution, RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, GlobRedFlag[@pretyping.EvaluableRef], UserRedExpr[@pretyping.GLevel]]) -> RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, GlobRedFlag[@pretyping.EvaluableRef], UserRedExpr[@pretyping.GLevel]] raise
+
+pub fn subst_user_red_expr(@kernel.Substitution, UserRedExpr[@pretyping.GLevel]) -> UserRedExpr[@pretyping.GLevel]
+
+pub let sym_involutive_scheme_kind : SchemeKind[Individual]
+
+pub let sym_scheme_kind : SchemeKind[Individual]
+
+pub fn symmetry() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn symmetry_red(Bool) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] tactic_of_delayed((@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, A) raise) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_abstract(opaque_? : Bool, String?, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A, B] tcl_bindfirst(@engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], (A) -> @engine.BackState[B, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[B, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A, B] tcl_bindlast(@engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], (A) -> @engine.BackState[B, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[B, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] tcl_complete(@engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] tcl_delayedwithholes(Bool, (@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, A) raise, (A) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_do(Int32, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_exactly_once(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] tcl_fail(@lib.Pp) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] tcl_failn(Int32, @lib.Pp) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_first(@list.List[@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_idtac() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_ifcatch(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], () -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, () -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_ifthenelse(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_ifthenfirsttryelsemust(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_ifthensvelse(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], Array[@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_ifthentryelsemust(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] tcl_map((A) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise?, @list.List[A]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise?
+
+pub fn[A] tcl_mapdelayedwithholes(Bool, @list.List[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, A) raise], (A) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_once(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_or(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_ord(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], () -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_orelse(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_orelse0(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_progress(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_repeat(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_repeat_main(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A, B] tcl_runwithholes(Bool, @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], (A) -> @engine.BackState[B, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[B, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_solve(@list.List[@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_then(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_thenfirst(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_thenfirstn(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], Array[@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_thenlast(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_thenlastn(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], Array[@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_thenlist(@list.List[@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_thens(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @list.List[@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_thens3parts(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], Array[@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], Array[@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_thensfirstn(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], Array[@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_thenslastn(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], Array[@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] tcl_time(String?, @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_timeout(Int32, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_try(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_tryb(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[@list.List[Bool], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_typeofthen(refresh? : Bool, @kernel.Constr, (@engine.EvarMap, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] tcl_withholes(Bool, @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @engine.EvarMap) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] tcl_zeromsg(loc? : @lib.Loc, @lib.Pp) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn transitivity(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn transitivity_red(Bool, @kernel.Constr?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn try_all_hyps((String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn try_all_hyps_and_concl((String?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn try_intros_until((String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, @proofs.QuantifiedHypothesis) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub let typeclasses_db : String
+
+pub fn typeclasses_eauto(only_classes? : Bool, best_effort? : Bool, st? : @kernel.TransparentState, strategy? : SearchStrategy, depth~ : Int32?, @list.List[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[T] unable_to_apply_lemma(@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr, loc? : @lib.Loc) -> T raise
+
+pub fn[T] unexpected_extra_pattern(Int32?, @proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise], loc? : @lib.Loc) -> T raise
+
+pub fn unfold_body(String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn unfold_constr(@kernel.GlobRef) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn unfold_in_concl(@list.List[(@pretyping.OccurrencesGen[Int32], @pretyping.EvaluableRef)]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn unfold_in_hyp(@list.List[(@pretyping.OccurrencesGen[Int32], @pretyping.EvaluableRef)], (String, @pretyping.HypLocationFlag)) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn unfold_option(@list.List[(@pretyping.OccurrencesGen[Int32], @pretyping.EvaluableRef)], (String, @pretyping.HypLocationFlag)?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn unify(state? : @kernel.TransparentState, @kernel.Constr, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn unify_resolve(@pretyping.UnificationFlags, Hint) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn use_clear_hyp_by_default() -> Bool
+
+pub fn[T] used_twice(String, loc? : @lib.Loc) -> T raise
+
+pub fn[T] variable_has_no_value(String, loc? : @lib.Loc) -> T raise
+
+pub fn vm_cast_no_check(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn whd_cbn(@kernel.Reds, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
+
+pub let wit_bool : @pretyping.GenargType[Bool, Bool, Bool]
+
+pub let wit_clause : @pretyping.GenargType[@pretyping.ClauseExpr[@lib.CAst[String]], @pretyping.ClauseExpr[@lib.CAst[String]], @pretyping.ClauseExpr[String]]
+
+pub let wit_clause_dft_concl : @pretyping.GenargType[@pretyping.ClauseExpr[@lib.CAst[String]], @pretyping.ClauseExpr[@lib.CAst[String]], @pretyping.ClauseExpr[String]]
+
+pub let wit_constr : @pretyping.GenargType[@lib.CAst[@interp.ConstrExprR], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @kernel.Constr]
+
+pub let wit_generic_tactic : @pretyping.GenargType[RawGenericTactic, @pretyping.Empty, @pretyping.Empty]
+
+pub let wit_global : @pretyping.GenargType[@lib.CAst[@library.FullPath], @pretyping.OrVar[(@lib.Loc?, @kernel.GlobRef)], @kernel.GlobRef]
+
+pub let wit_hyp : @pretyping.GenargType[@lib.CAst[String], @lib.CAst[String], String]
+
+pub let wit_ident : @pretyping.GenargType[String, String, String]
+
+pub let wit_identref : @pretyping.GenargType[@lib.CAst[String], @pretyping.Empty, @pretyping.Empty]
+
+pub let wit_int : @pretyping.GenargType[Int32, Int32, Int32]
+
+pub let wit_int_or_var : @pretyping.GenargType[@pretyping.OrVar[Int32], @pretyping.OrVar[Int32], Int32]
+
+pub let wit_integer : @pretyping.GenargType[Int32, Int32, Int32]
+
+pub let wit_nat : @pretyping.GenargType[Int32, Int32, Int32]
+
+pub let wit_nat_or_var : @pretyping.GenargType[@pretyping.OrVar[Int32], @pretyping.OrVar[Int32], Int32]
+
+pub let wit_natural : @pretyping.GenargType[Int32, Int32, Int32]
+
+pub let wit_open_binders : @pretyping.GenargType[@list.List[@interp.LocalBinderExpr], @list.List[@interp.LocalBinderExpr], @list.List[@interp.LocalBinderExpr]]
+
+pub let wit_open_constr : @pretyping.GenargType[@lib.CAst[@interp.ConstrExprR], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @kernel.Constr]
+
+pub let wit_pre_ident : @pretyping.GenargType[String, String, String]
+
+pub let wit_preident : @pretyping.GenargType[String, String, String]
+
+pub let wit_red_expr : @pretyping.GenargType[RedExprGen0[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@interp.ConstrExprR], @pretyping.OrVar[Int32], GlobRedFlag[@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]], UserRedExpr[@pretyping.RLevel]], RedExprGen0[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[Int32], GlobRedFlag[@pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)]], UserRedExpr[@pretyping.GLevel]], RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, GlobRedFlag[@pretyping.EvaluableRef], UserRedExpr[@pretyping.GLevel]]]
+
+pub let wit_ref : @pretyping.GenargType[@lib.CAst[@library.FullPath], @pretyping.OrVar[(@lib.Loc?, @kernel.GlobRef)], @kernel.GlobRef]
+
+pub let wit_reference : @pretyping.GenargType[@lib.CAst[@library.FullPath], @pretyping.OrVar[(@lib.Loc?, @kernel.GlobRef)], @kernel.GlobRef]
+
+pub let wit_smart_global : @pretyping.GenargType[@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @pretyping.OrVar[(@lib.Loc?, @kernel.GlobRef)], @kernel.GlobRef]
+
+pub let wit_sort_quality_or_set : @pretyping.GenargType[@engine.QualityOrSet, Unit, Unit]
+
+pub let wit_string : @pretyping.GenargType[String, String, String]
+
+pub let wit_uconstr : @pretyping.GenargType[@lib.CAst[@interp.ConstrExprR], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ClosedGlobConstr]
+
+pub let wit_unit : @pretyping.GenargType[Unit, Unit, Unit]
+
+pub fn[A] with_set_strategy(@list.List[(@kernel.OracleLevel, @list.List[@kernel.GlobRef])], @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+// Errors
+pub(all) suberror AllMethodsInCoinductiveType
+
+pub(all) suberror AlreadyUsed {
+  AlreadyUsed(String)
+}
+
+pub(all) suberror Bound
+
+pub(all) suberror CannotFindInductiveArgument
+
+pub(all) suberror CannotFindInstance {
+  CannotFindInstance(String)
+}
+
+pub(all) suberror ClearDependency {
+  ClearDependency(@kernel.Env, @engine.EvarMap, String?, @engine.ClearDependencyErrorKind, @kernel.GlobRef?)
+}
+
+pub(all) suberror ConstructorNumberedFromOne
+
+pub(all) suberror ConvertIncompatibleTypes {
+  ConvertIncompatibleTypes(@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr)
+}
+
+pub(all) suberror ConvertNotAType
+
+pub(all) suberror DependsOnBody {
+  DependsOnBody(@list.List[String], @sorted_set.SortedSet[String], String?)
+}
+
+pub(all) suberror FailError {
+  FailError(Int32, () -> @lib.Pp)
+}
+
+pub(all) suberror FixpointOnNonInductiveType
+
+pub(all) suberror GeneralizeAlreadyUsed {
+  GeneralizeAlreadyUsed(String)
+}
+
+pub(all) suberror IllFormedEliminationType
+
+pub(all) suberror IntroAlreadyDeclared {
+  IntroAlreadyDeclared(String)
+}
+
+pub(all) suberror KeepAndClearModifierOnlyForHypotheses
+
+pub(all) suberror NeedDependentProduct
+
+pub(all) suberror NoConstructors
+
+pub(all) suberror NoEquationFound
+
+pub(all) suberror NoQuantifiedHypothesis {
+  NoQuantifiedHypothesis(@proofs.QuantifiedHypothesis, Bool)
+}
+
+pub(all) suberror NotConvertible {
+  NotConvertible((@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr)?)
+}
+
+pub(all) suberror NotEnoughConstructors
+
+pub(all) suberror NotEnoughPremises
+
+pub(all) suberror NotEnoughProducts
+
+pub(all) suberror NotRightNumberConstructors {
+  NotRightNumberConstructors(Int32)
+}
+
+pub(all) suberror NotUnfoldable
+
+pub(all) suberror NothingToInject
+
+pub(all) suberror NothingToRewrite {
+  NothingToRewrite(String)
+}
+
+pub(all) suberror OneIntroPatternExpected
+
+pub(all) suberror ReplacementIllTyped {
+  ReplacementIllTyped(Error)
+}
+
+pub(all) suberror ReplacingDependency {
+  ReplacingDependency(@kernel.Env, @engine.EvarMap, String, @engine.ClearDependencyErrorKind, @kernel.GlobRef?)
+}
+
+pub(all) suberror RewriteFailure {
+  RewriteFailure(@kernel.Env, @engine.EvarMap, @pretyping.PretypeErrorKind)
+}
+
+pub(all) suberror UnableToApplyLemma {
+  UnableToApplyLemma(@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr)
+}
+
+pub(all) suberror UnexpectedExtraPattern {
+  UnexpectedExtraPattern(Int32?, @proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise])
+}
+
+pub(all) suberror UsedTwice {
+  UsedTwice(String)
+}
+
+pub(all) suberror VariableHasNoValue {
+  VariableHasNoValue(String)
+}
+
+// Types and methods
+pub struct Btermdn[Z] {
+  // private fields
+}
+pub fn[Z : Compare] Btermdn::add(Self[Z], BtermdnPattern, Z) -> Self[Z]
+pub fn[Z] Btermdn::empty() -> Self[Z]
+pub fn[Z] Btermdn::lookup(Self[Z], approximate~ : (BtermdnCache, BtermdnSyntactic)?, @kernel.Env, @engine.EvarMap, @kernel.TransparentState?, @kernel.Constr) -> @list.List[Z]
+pub fn[Z : Compare] Btermdn::rmv(Self[Z], BtermdnPattern, Z) -> Self[Z]
+
+pub struct BtermdnCache {
+  // private fields
+}
+
+pub struct BtermdnPattern {
+  // private fields
+}
+
+pub struct BtermdnSyntactic {
+  // private fields
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Conditions {
+  Naive
+  FirstSolved
+  AllMatches
+}
+
+pub(all) enum CoreDestructionArg[A] {
+  ElimOnConstr(A)
+  ElimOnIdent(@lib.CAst[String])
+  ElimOnAnonHyp(Int32)
+}
+
+pub struct Dn[Y, Z] {
+  // private fields
+}
+pub fn[Y : Compare, Z : Compare] Dn::add(Self[Y, Z], DnPattern[Y], Z) -> Self[Y, Z]
+pub fn[Y, Z] Dn::empty() -> Self[Y, Z]
+pub fn[Y : Compare, Z, T] Dn::lookup(Self[Y, Z], (T) -> DnLookupRes[(Y, @list.List[T])] raise?, T) -> @list.List[Z] raise?
+pub fn[Y, A] Dn::pattern((A) -> (Y, @list.List[A])? raise?, A) -> DnPattern[Y] raise?
+pub fn[Y : Compare, Z : Compare] Dn::rmv(Self[Y, Z], DnPattern[Y], Z) -> Self[Y, Z]
+
+pub(all) enum DnLookupRes[R] {
+  Label(R)
+  Nothing
+  Everything
+}
+
+pub struct DnPattern[Y] {
+  // private fields
+}
+
+pub(all) struct EClause {
+  cl_holes : @list.List[EClauseHole]
+  cl_concl : @kernel.Constr
+}
+
+pub(all) struct EClauseHole {
+  hole_evar : @kernel.Constr
+  hole_type : @kernel.Constr
+  hole_deps : Bool
+  hole_name : @kernel.Name
+  hole_evar_key : Int32
+}
+
+pub(all) struct ElimScheme {
+  elimt : @kernel.Constr
+  indref : @kernel.GlobRef?
+  params : @kernel.RelContext
+  nparams : Int32
+  predicates : @kernel.RelContext
+  npredicates : Int32
+  branches : @kernel.RelContext
+  nbranches : Int32
+  args : @kernel.RelContext
+  nargs : Int32
+  indarg : @kernel.RelDecl?
+  concl : @kernel.Constr
+  indarg_in_concl : Bool
+  farg_in_concl : Bool
+}
+
+pub(all) enum EqualityPositionOnElim {
+  UnknownPosition
+  AtPosition(Int32)
+}
+
+pub(all) enum EquationKind {
+  MonomorphicLeibnizEq(@kernel.Constr, @kernel.Constr)
+  PolymorphicLeibnizEq(@kernel.Constr, @kernel.Constr, @kernel.Constr)
+  HeterogenousEq(@kernel.Constr, @kernel.Constr, @kernel.Constr, @kernel.Constr)
+}
+
+pub struct FullHint {
+  pri : Int32
+  name : @kernel.GlobRef?
+  db : String?
+  secvars : @kernel.Pred[String]
+  // private fields
+}
+pub fn FullHint::database(Self) -> String?
+pub fn FullHint::name(Self) -> @kernel.GlobRef?
+pub fn FullHint::pattern(Self) -> @pretyping.ConstrPatternR[@pretyping.Empty]?
+pub fn FullHint::print(Self, @kernel.Env, @engine.EvarMap) -> @lib.Pp raise
+pub fn FullHint::priority(Self) -> Int32
+pub fn FullHint::repr(Self) -> HintAstGen[Hint]
+pub fn[R] FullHint::run(Self, (HintAstGen[Hint]) -> @engine.BackState[R, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise?) -> @engine.BackState[R, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise?
+pub fn FullHint::subgoals(Self) -> Int32?
+
+pub(all) struct Gentactic {
+}
+pub fn Gentactic::empty() -> GentacticTag[@pretyping.Empty, @pretyping.Empty]
+pub fn[R1, G1, R2, G2] Gentactic::equal(GentacticTag[R1, G1], GentacticTag[R2, G2]) -> Bool
+pub fn[R, G] Gentactic::glb(GentacticTag[R, G], G) -> GlobGenericTactic
+pub fn Gentactic::intern(strict? : Bool, @kernel.Env, ltacvars? : @sorted_set.SortedSet[String], RawGenericTactic) -> GlobGenericTactic raise
+pub fn Gentactic::interp(lfun? : @sorted_map.SortedMap[String, @pretyping.Val], GlobGenericTactic) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+pub fn[R, G] Gentactic::make(String) -> GentacticTag[R, G]
+pub fn Gentactic::name(String) -> GentacticAnyTag?
+pub fn[R, G] Gentactic::of_raw(GentacticTag[R, G], R) -> RawGenericTactic
+pub fn Gentactic::print_glob(@kernel.Env, @engine.EvarMap, level? : @interp.EntryRelativeLevel, GlobGenericTactic) -> @lib.Pp raise
+pub fn Gentactic::print_raw(@kernel.Env, @engine.EvarMap, level? : @interp.EntryRelativeLevel, RawGenericTactic) -> @lib.Pp raise
+pub fn[R, G] Gentactic::register_intern(GentacticTag[R, G], (@interp.GlobSign, R) -> (@interp.GlobSign, G) raise) -> Unit
+pub fn[R, G] Gentactic::register_interp(GentacticTag[R, G], (@sorted_map.SortedMap[String, @pretyping.Val], G) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> Unit
+pub fn[R, G] Gentactic::register_print(GentacticTag[R, G], (R) -> @printing.PrinterResult raise, (G) -> @printing.PrinterResult raise) -> Unit
+pub fn[R, G] Gentactic::register_subst(GentacticTag[R, G], (@kernel.Substitution, G) -> G) -> Unit
+pub fn[R, G] Gentactic::repr(GentacticTag[R, G]) -> String
+pub fn Gentactic::subst(@kernel.Substitution, GlobGenericTactic) -> GlobGenericTactic
+
+pub struct GentacticAnyTag {
+  // private fields
+}
+pub fn GentacticAnyTag::id(Self) -> Int32
+pub fn GentacticAnyTag::repr(Self) -> String
+
+pub struct GentacticMap[V] {
+  // private fields
+}
+pub fn[R, G, V] GentacticMap::add(Self[V], GentacticTag[R, G], V) -> Self[V]
+pub fn[V] GentacticMap::empty() -> Self[V]
+pub fn[R, G, V] GentacticMap::find(Self[V], GentacticTag[R, G]) -> V raise @library.NotFound
+pub fn[R, G, V] GentacticMap::mem(Self[V], GentacticTag[R, G]) -> Bool
+
+pub struct GentacticTag[R, G] {
+  // private fields
+}
+pub fn[R, G] GentacticTag::to_any(Self[R, G]) -> GentacticAnyTag
+
+pub struct GlobGenericTactic {
+  // private fields
+}
+pub fn[R, G] GlobGenericTactic::prj(Self, GentacticTag[R, G]) -> G?
+pub fn GlobGenericTactic::tag(Self) -> GentacticAnyTag
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GlobRedFlag[A] {
+  r_strength : Strength
+  r_beta : Bool
+  r_match : Bool
+  r_fix : Bool
+  r_cofix : Bool
+  r_zeta : Bool
+  r_delta : Bool
+  r_const : @list.List[A]
+}
+
+pub struct Handle {
+  // private fields
+}
+
+pub struct Hint {
+  hint_term : (@kernel.GlobRef, @kernel.Instance)
+  hint_type : @kernel.Constr
+  hint_uctx : @engine.SortContextSet?
+  hint_clnv : @proofs.Clausenv
+  hint_arty : Int32
+}
+
+pub(all) enum HintAstGen[A] {
+  Res_pf(A)
+  ERes_pf(A)
+  Give_exact(A)
+  Res_pf_THEN_trivial_fail(A)
+  Unfold_nth(@pretyping.EvaluableRef)
+  Extern(@pretyping.ConstrPatternR[@pretyping.Empty]?, GlobGenericTactic)
+}
+
+pub struct HintDb {
+  // private fields
+}
+pub fn HintDb::add_cut(Self, @kernel.Env, HintsPathGen[@kernel.GlobRef]) -> Self
+pub fn HintDb::add_modes(Self, HintModes) -> Self
+pub fn HintDb::cut(Self) -> HintsPathGen[@kernel.GlobRef]
+pub fn HintDb::empty(name? : String, @kernel.TransparentState, Bool) -> Self
+pub fn HintDb::find_mode(Self, @kernel.Env, @kernel.GlobRef) -> @list.List[Array[HintMode]] raise @library.NotFound
+pub fn[A] HintDb::fold(Self, (@kernel.GlobRef?, @list.List[Array[HintMode]], @list.List[FullHint], A) -> A raise?, A) -> A raise?
+pub fn HintDb::iter(Self, (@kernel.GlobRef?, @list.List[Array[HintMode]], @list.List[FullHint]) -> Unit raise?) -> Unit raise?
+pub fn HintDb::map_all(Self, @kernel.Env, secvars~ : @kernel.Pred[String], @kernel.GlobRef) -> @list.List[FullHint]
+pub fn HintDb::map_auto(Self, @kernel.Env, @engine.EvarMap, secvars~ : @kernel.Pred[String], (@kernel.GlobRef, Array[@kernel.Constr]), @kernel.Constr) -> @list.List[FullHint] raise
+pub fn HintDb::map_eauto(Self, @kernel.Env, @engine.EvarMap, secvars~ : @kernel.Pred[String], (@kernel.GlobRef, Array[@kernel.Constr]), @kernel.Constr) -> WithMode[@list.List[FullHint]] raise
+pub fn HintDb::map_eauto_modes(Self, approximate? : Bool, @kernel.Env, @engine.EvarMap, secvars~ : @kernel.Pred[String], (@kernel.GlobRef, Array[@kernel.Constr]), @kernel.Constr) -> (@clib.NeList[ModeRestriction]?, @list.List[FullHint])? raise
+pub fn HintDb::map_none(Self, secvars~ : @kernel.Pred[String]) -> @list.List[FullHint]
+pub fn HintDb::modes(Self) -> HintModes
+pub fn HintDb::remove_list(Self, @kernel.Env, @list.List[@kernel.GlobRef]) -> Self
+pub fn HintDb::remove_one(Self, @kernel.Env, @kernel.GlobRef) -> Self
+pub fn HintDb::set_transparent_state(Self, @kernel.TransparentState) -> Self
+pub fn HintDb::transparent_state(Self) -> @kernel.TransparentState
+pub fn HintDb::unfolds(Self) -> (@sorted_set.SortedSet[String], @sorted_set.SortedSet[@kernel.KerName], @sorted_set.SortedSet[@kernel.ProjRepr])
+pub fn HintDb::use_dn(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) enum HintMode {
+  ModeInput
+  ModeFrozen
+  ModeNoHeadEvar
+  ModeOutput
+}
+
+pub struct HintModes {
+  modes : @sorted_map.SortedMap[@kernel.GlobRef, @list.List[Array[HintMode]]]
+}
+pub fn HintModes::empty() -> Self
+pub fn HintModes::union(Self, Self) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum HintsDebug {
+  Debug
+  Info
+  Off
+}
+
+pub(all) enum HintsEntry {
+  HintsResolveEntry(@list.List[(@pretyping.HintInfoGen[(@sorted_set.SortedSet[String], @pretyping.ConstrPatternR[@pretyping.Empty])], Bool, @kernel.GlobRef)])
+  HintsImmediateEntry(@list.List[@kernel.GlobRef])
+  HintsCutEntry(HintsPathGen[@kernel.GlobRef])
+  HintsUnfoldEntry(@list.List[@pretyping.EvaluableRef])
+  HintsTransparencyEntry(HintsTransparencyTarget[@pretyping.EvaluableRef], Bool)
+  HintsModeEntry(@kernel.GlobRef, @list.List[HintMode])
+  HintsExternEntry(@pretyping.HintInfoGen[(@sorted_set.SortedSet[String], @pretyping.ConstrPatternR[@pretyping.Empty])], GlobGenericTactic)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum HintsPathAtomGen[A] {
+  PathHints(@list.List[A])
+  PathAny
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum HintsPathGen[A] {
+  PathAtom(HintsPathAtomGen[A])
+  PathStar(HintsPathGen[A])
+  PathSeq(HintsPathGen[A], HintsPathGen[A])
+  PathOr(HintsPathGen[A], HintsPathGen[A])
+  PathEmpty
+  PathEpsilon
+}
+
+type HintsPattern
+
+#derive(Eq, @debug.Debug)
+pub(all) enum HintsTransparencyTarget[A] {
+  HintsVariables
+  HintsConstants
+  HintsProjections
+  HintsReferences(@list.List[A])
+}
+
+#derive(Eq, Hash, @debug.Debug)
+type HintsUid
+
+type HintsWithUid[A]
+
+pub(all) struct HypInfo {
+  prf : RewProof
+  car : @kernel.Constr
+  rel : @kernel.Constr
+  sort : Bool
+  c1 : @kernel.Constr
+  c2 : @kernel.Constr
+  holes : @list.List[EClauseHole]
+}
+
+pub enum Individual {
+}
+
+pub(all) struct InjFlags {
+  keep_proof_equalities : Bool
+  injection_pattern_l2r_order : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum InversionKind {
+  SimpleInversion
+  FullInversion
+  FullInversionClear
+}
+
+pub(all) enum InversionStatus {
+  Dep(@kernel.Constr?)
+  NoDep
+}
+
+pub struct Locmap {
+  // private fields
+}
+pub fn Locmap::default(@lib.Loc?) -> Self
+pub fn Locmap::lookup(locmap~ : Self, @kernel.Inductive) -> @lib.Loc?
+pub fn Locmap::make(default_? : @lib.Loc, @kernel.KerName, @list.List[@lib.Loc?]) -> Self
+
+pub(all) struct ModeRestriction {
+  mode_match : @pretyping.AllowedEvars
+  mode_frozen_evars : @sorted_set.SortedSet[Int32]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Multi {
+  Precisely(Int32)
+  UpTo(Int32)
+  RepeatStar
+  RepeatPlus
+}
+
+pub enum Mutual {
+}
+
+pub(all) struct PureStrategy[A] {
+  strategy : (StrategyInput[A]) -> (A, RewResult) raise
+}
+
+pub struct RawGenericTactic {
+  // private fields
+}
+pub fn[R, G] RawGenericTactic::prj(Self, GentacticTag[R, G]) -> R?
+pub fn RawGenericTactic::tag(Self) -> GentacticAnyTag
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RedAtom[A] {
+  FBeta
+  FMatch
+  FFix
+  FCofix
+  FZeta
+  FConst(@list.List[A])
+  FDeltaBut(@list.List[A])
+  FHead
+}
+
+pub(all) enum RedExprGen0[A, B, C, O, F, U] {
+  Red
+  Hnf
+  Simpl(F, (@pretyping.OccurrencesGen[O], @clib.Union[B, C])?)
+  Cbv(F)
+  Cbn(F)
+  Lazy(F)
+  Unfold(@list.List[(@pretyping.OccurrencesGen[O], B)])
+  Fold(@list.List[A])
+  Pattern(@list.List[(@pretyping.OccurrencesGen[O], A)])
+  ExtraRedExpr(String)
+  CbvVm((@pretyping.OccurrencesGen[O], @clib.Union[B, C])?)
+  CbvNative((@pretyping.OccurrencesGen[O], @clib.Union[B, C])?)
+  UserRed(U)
+}
+
+pub enum RedexprIntern {
+}
+pub fn RedexprIntern::from_env(@kernel.Env) -> RedexprInternEnv[@lib.DAst[@pretyping.GlobConstrR], @pretyping.EvaluableRef, @lib.DAst[@pretyping.GlobConstrR]]
+pub fn[C, R, P] RedexprIntern::intern_red_expr(RedexprInternEnv[C, R, P], RedExprGen0[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@interp.ConstrExprR], @pretyping.OrVar[Int32], GlobRedFlag[@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]], UserRedExpr[@pretyping.RLevel]]) -> RedExprGen0[C, R, P, @pretyping.OrVar[Int32], GlobRedFlag[R], UserRedExpr[@pretyping.GLevel]] raise
+
+pub(all) struct RedexprInternEnv[C, R, P] {
+  strict_check : Bool
+  local_ref : (@lib.CAst[@library.FullPath]) -> R? raise
+  global_ref : (@lib.CAst[String]?, @pretyping.EvaluableRef) -> R raise
+  intern_constr : (@lib.CAst[@interp.ConstrExprR]) -> C raise
+  ltac_sign : @interp.LtacSign
+  intern_pattern : (@lib.CAst[@interp.ConstrExprR]) -> P raise
+  pattern_of_glob : (@lib.DAst[@pretyping.GlobConstrR]) -> P raise
+}
+
+pub enum RedexprInterp {
+}
+pub fn[C, E, P] RedexprInterp::interp_red_expr(RedexprInterpEnv[C, E, P], @kernel.Env, @engine.EvarMap, RedExprGen0[C, E, P, @pretyping.OrVar[Int32], GlobRedFlag[E], UserRedExpr[@pretyping.GLevel]]) -> (@engine.EvarMap, RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, GlobRedFlag[@pretyping.EvaluableRef], UserRedExpr[@pretyping.GLevel]]) raise
+pub fn RedexprInterp::without_ltac() -> RedexprInterpEnv[@lib.DAst[@pretyping.GlobConstrR], @pretyping.EvaluableRef, @lib.DAst[@pretyping.GlobConstrR]]
+
+pub(all) struct RedexprInterpEnv[C, E, P] {
+  interp_occurrence_var : (@lib.CAst[String]) -> @list.List[Int32] raise
+  interp_constr : (@kernel.Env, @engine.EvarMap, C) -> (@engine.EvarMap, @kernel.Constr) raise
+  interp_constr_list : (@kernel.Env, @engine.EvarMap, C) -> (@engine.EvarMap, @list.List[@kernel.Constr]) raise
+  interp_evaluable : (@kernel.Env, @engine.EvarMap, E) -> @pretyping.EvaluableRef raise
+  interp_pattern : (@kernel.Env, @engine.EvarMap, P) -> @pretyping.ConstrPatternR[@pretyping.Empty] raise
+  interp_evaluable_or_pattern : (@kernel.Env, @engine.EvarMap, E) -> @clib.Union[@pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty]] raise
+}
+
+pub enum RedexprUser {
+}
+pub fn[R, G] RedexprUser::create(String, UserRedSpec[R, G]) -> UserRed[R, G]
+pub fn[R, G] RedexprUser::make(UserRed[R, G], R) -> UserRedExpr[@pretyping.RLevel]
+
+pub(all) struct ResultRewriteResultInfo {
+  rew_rel : @kernel.Constr
+  rew_to : @kernel.Constr
+  rew_prf : @kernel.Constr
+}
+
+pub(all) enum RewAppProof[S] {
+  AppPrfProper(car~ : @kernel.Constr, rel~ : @kernel.Constr, trm~ : @kernel.Constr)
+  AppPrfNode(prf~ : S, rfrom~ : @kernel.Constr, rto~ : @kernel.Constr)
+  AppPrfArg(arg~ : @kernel.Constr)
+}
+
+pub(all) enum RewProof {
+  PrfLemma(@kernel.Constr)
+  PrfRefl(car~ : @kernel.Constr, rel~ : @kernel.Constr, cast~ : @kernel.CastKind, rfrom~ : @kernel.Constr, rto~ : @kernel.Constr)
+  PrfSym(car~ : @kernel.Constr, rel~ : @kernel.Constr, rfrom~ : @kernel.Constr, rto~ : @kernel.Constr, prf~ : RewProof, sym~ : @kernel.Constr)
+  PrfSub(car~ : @kernel.Constr, rel~ : @kernel.Constr, rel_~ : @kernel.Constr, rfrom~ : @kernel.Constr, rto~ : @kernel.Constr, prf~ : RewProof)
+  PrfProperProxy(car~ : @kernel.Constr, rel~ : @kernel.Constr, trm~ : @kernel.Constr)
+  PrfApp(cl_args~ : Array[@kernel.Constr], app~ : @list.List[RewAppProof[RewProof]])
+  PrfCongr(car~ : @kernel.Constr, rfrom~ : @kernel.Constr, rto~ : @kernel.Constr, prf~ : RewProof, body~ : @kernel.Constr, typ~ : @kernel.Constr)
+  PrfFun(prf~ : RewProof, args~ : Array[@kernel.Constr])
+  PrfLam(name~ : @kernel.BinderAnnot, dom~ : @kernel.Constr, prf~ : RewProof)
+  PrfTrans(car~ : @kernel.Constr, rel~ : @kernel.Constr, lft~ : @kernel.Constr, mid~ : @kernel.Constr, rgt~ : @kernel.Constr, fst~ : RewProof, snd~ : RewProof)
+  PrfRel1
+  PrfExtern(@kernel.Constr)
+}
+
+pub(all) enum RewResult {
+  Fail
+  Identity
+  Success(RewriteResultInfo)
+}
+
+pub struct RewRule {
+  rew_id : @kernel.KerName
+  rew_lemma : @kernel.Constr
+  rew_type : @kernel.Constr
+  rew_pat : @kernel.Constr
+  rew_ctx : @engine.SortContextSet
+  rew_vars : @sorted_set.SortedSet[String]
+  rew_l2r : Bool
+  rew_tac : GlobGenericTactic?
+}
+pub fn RewRule::rew_l2r(Self) -> Bool
+pub fn RewRule::rew_lemma(Self) -> (@engine.SortContextSet, @kernel.Constr)
+pub fn RewRule::rew_tac(Self) -> GlobGenericTactic?
+
+pub(all) struct RewriteFlags {
+  under_lambdas : Bool
+  on_morphisms : Bool
+}
+
+pub(all) struct RewriteInternal {
+}
+pub fn RewriteInternal::build_morphism_signature(@kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> (@engine.EvarMap, @kernel.Constr) raise
+pub fn RewriteInternal::build_signature(@kernel.Env, @engine.EvarMap, @kernel.Constr, @list.List[(@kernel.Constr, @kernel.Constr?)?], (@kernel.Constr, @kernel.Constr?)?) -> (@engine.EvarMap, @kernel.Constr, @list.List[(@kernel.Constr, @kernel.Constr?)]) raise
+pub fn RewriteInternal::default_morphism(@kernel.Env, @engine.EvarMap, (@list.List[(@kernel.Constr, @kernel.Constr?)?], (@kernel.Constr, @kernel.Constr?)?), @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr, @kernel.Constr) raise
+
+pub(all) enum RewriteProof {
+  RewPrf(@kernel.Constr, RewProof)
+  RewCast(@kernel.CastKind)
+}
+
+pub(all) enum RewriteResult {
+  Fail
+  Identity
+  Success(ResultRewriteResultInfo)
+}
+pub fn RewriteResult::fail() -> Self
+pub fn RewriteResult::identity() -> Self
+pub fn RewriteResult::subst(@engine.EvarMap, (String) -> @kernel.Constr?, Self) -> Self
+pub fn RewriteResult::success(ResultRewriteResultInfo) -> Self
+
+pub(all) struct RewriteResultInfo {
+  rew_car : @kernel.Constr
+  rew_from : @kernel.Constr
+  rew_to : @kernel.Constr
+  rew_prf : RewriteProof
+  rew_evars : (@engine.EvarMap, @sorted_set.SortedSet[Int32])
+}
+
+pub(all) enum SchemeDependency {
+  SchemeMutualDep(@kernel.KerName, SchemeKind[Mutual])
+  SchemeIndividualDep(@kernel.Inductive, SchemeKind[Individual])
+}
+
+#derive(Eq, @debug.Debug)
+pub struct SchemeKind[A] {
+  // private fields
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SearchStrategy {
+  Dfs
+  Bfs
+}
+
+pub(all) struct Simple {
+}
+pub fn Simple::apply(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+pub fn Simple::apply_in(String, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+pub fn Simple::case(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+pub fn Simple::eapply(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+pub fn Simple::elim(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+pub fn Simple::intro(String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub(all) struct Solver {
+  solver : (HintDb?, @kernel.Env, @engine.EvarMap, Int32?, Bool, Bool, @list.List[Int32]) -> (Bool, @engine.EvarMap) raise
+}
+
+pub(all) struct Strategies {
+}
+pub fn[A] Strategies::all_subterms(PureStrategy[A]) -> PureStrategy[A]
+pub fn[A] Strategies::any(PureStrategy[A]) -> PureStrategy[A]
+pub fn[A] Strategies::bottomup(PureStrategy[A]) -> PureStrategy[A]
+pub fn[A] Strategies::choice(PureStrategy[A], PureStrategy[A]) -> PureStrategy[A]
+pub fn[A] Strategies::choices(@list.List[PureStrategy[A]]) -> PureStrategy[A]
+pub fn[A] Strategies::fail() -> PureStrategy[A]
+pub fn[A] Strategies::fix((PureStrategy[A]) -> PureStrategy[A]) -> PureStrategy[A]
+pub fn[A] Strategies::fix_tac((PureStrategy[A]) -> @engine.BackState[PureStrategy[A], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[PureStrategy[A], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+pub fn[A] Strategies::fold(@kernel.Constr) -> PureStrategy[A]
+pub fn[A] Strategies::fold_glob(@lib.DAst[@pretyping.GlobConstrR]) -> PureStrategy[A]
+pub fn Strategies::hints(String) -> PureStrategy[Unit]
+pub fn[A] Strategies::id() -> PureStrategy[A]
+pub fn[A] Strategies::innermost(PureStrategy[A]) -> PureStrategy[A]
+pub fn Strategies::lemmas(@list.List[((@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise, Bool, GlobGenericTactic?)]) -> PureStrategy[Unit]
+pub fn[A] Strategies::ltac1_tactic_call(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> PureStrategy[A]
+pub fn Strategies::matches(@pretyping.ConstrPatternR[@pretyping.Empty]) -> PureStrategy[Unit]
+pub fn Strategies::old_hints(String) -> PureStrategy[Unit] raise
+pub fn Strategies::one_lemma((@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise, Bool, GlobGenericTactic?, @pretyping.OccurrencesGen[Int32]) -> PureStrategy[Unit] raise
+pub fn[A] Strategies::one_subterm(PureStrategy[A]) -> PureStrategy[A]
+pub fn[A] Strategies::outermost(PureStrategy[A]) -> PureStrategy[A]
+pub fn[A] Strategies::progress(PureStrategy[A]) -> PureStrategy[A]
+pub fn[A] Strategies::reduce(RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, GlobRedFlag[@pretyping.EvaluableRef], UserRedExpr[@pretyping.GLevel]]) -> PureStrategy[A]
+pub fn[A] Strategies::refl() -> PureStrategy[A]
+pub fn[A] Strategies::repeat(PureStrategy[A]) -> PureStrategy[A]
+pub fn[A] Strategies::seq(PureStrategy[A], PureStrategy[A]) -> PureStrategy[A]
+pub fn[A] Strategies::seqs(@list.List[PureStrategy[A]]) -> PureStrategy[A]
+pub fn[A] Strategies::tactic_call((@kernel.Env, @kernel.Constr, @kernel.Constr, @kernel.Constr?) -> @engine.BackState[RewriteResult, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> PureStrategy[A]
+pub fn[A] Strategies::topdown(PureStrategy[A]) -> PureStrategy[A]
+pub fn[A] Strategies::try_(PureStrategy[A]) -> PureStrategy[A]
+pub fn Strategies::with_env((@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, PureStrategy[Unit]) raise) -> PureStrategy[Unit]
+
+pub(all) struct StrategyInput[A] {
+  state : A
+  env : @kernel.Env
+  ext_ctx : @engine.ExtNamedContext
+  unfresh : @sorted_set.SortedSet[String]
+  term1 : @kernel.Constr
+  ty1 : @kernel.Constr
+  cstr : (Bool, @kernel.Constr?)
+  evars : (@engine.EvarMap, @sorted_set.SortedSet[Int32])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Strength {
+  Norm
+  Head
+}
+
+pub(all) struct SubstTacticFlags {
+  only_leibniz : Bool
+  rewrite_dependent_proof : Bool
+}
+
+pub(all) enum TacEliminator {
+  ElimConstant(@kernel.Constr, EqualityPositionOnElim)
+  ElimClause((@kernel.Constr, @proofs.Bindings[@kernel.Constr]))
+}
+
+#derive(Eq)
+type TacHypConversion
+
+pub(all) enum TacNameFlag {
+  NamingAvoid(@sorted_set.SortedSet[String])
+  NamingBasedOn(String, @sorted_set.SortedSet[String])
+  NamingMustBe(@lib.CAst[String])
+}
+
+pub(all) struct TacticsInternal {
+}
+pub fn[C] TacticsInternal::check_name_unicity(@kernel.Env, @list.List[String], @list.List[String], @list.List[@lib.CAst[@proofs.IntroPatternExpr[C]]]) -> Unit raise
+pub fn TacticsInternal::clear_gen((@kernel.Env, @engine.EvarMap, String, @engine.ClearDependencyErrorKind, @kernel.GlobRef?) -> (@engine.EvarMap, @kernel.NamedContextVal, @kernel.Constr) raise, @list.List[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+pub fn TacticsInternal::clear_wildcards(@list.List[@lib.CAst[String]]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+pub fn TacticsInternal::dest_intro_patterns(Bool, @sorted_set.SortedSet[String], @list.List[@lib.CAst[String]], @proofs.MoveLocation[String], @list.List[@lib.CAst[@proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]], (@list.List[String], @list.List[@lib.CAst[String]]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+pub fn[C] TacticsInternal::explicit_intro_names(@list.List[@lib.CAst[@proofs.IntroPatternExpr[C]]]) -> @sorted_set.SortedSet[String]
+
+pub(all) struct TcSearch {
+}
+pub fn TcSearch::eauto_tac((HintModes, @kernel.TransparentState), unique? : Bool, only_classes~ : Bool, best_effort~ : Bool, strategy? : SearchStrategy, depth~ : Int32?, dep~ : Bool, @list.List[HintDb]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub struct UserRed[R, G] {
+  // private fields
+}
+
+pub struct UserRedExpr[L] {
+  // private fields
+}
+
+pub(all) struct UserRedSpec[R, G] {
+  ured_intern : (@interp.LtacSign, R) -> G raise
+  ured_subst : (@kernel.Substitution, G) -> G
+  ured_eval : (G) -> ((@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr) raise, @kernel.CastKind) raise
+  ured_rprint : (@kernel.Env, @engine.EvarMap, R) -> @lib.Pp raise
+  ured_gprint : (@kernel.Env, @engine.EvarMap, G) -> @lib.Pp raise
+}
+
+pub(all) enum WithMode[A] {
+  ModeMatch(@pretyping.AllowedEvars?, A)
+  ModeMismatch
+}
+
+// Type aliases
+pub type AdvancedFlag = Bool
+
+pub type AndShortName[A] = (A, @lib.CAst[String]?)
+
+pub type ChangeArg = (@sorted_map.SortedMap[String, @kernel.Constr], @kernel.Env, @engine.EvarMap) -> @pretyping.Change[(@engine.EvarMap, @kernel.Constr)] raise
+
+pub type ClearFlag = Bool?
+
+pub type Condition = (@kernel.Env, @engine.EvarMap, @sorted_set.SortedSet[Int32]) -> Bool raise
+
+pub type DestructionArg[A] = (Bool?, CoreDestructionArg[A])
+
+pub type EReductionFunction = (@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub type ETacticReduction = (@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub type Evars = (@engine.EvarMap, @sorted_set.SortedSet[Int32])
+
+pub type EvarsFlag = Bool
+
+pub type GCst = @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)]
+
+pub type GPat = (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb])
+
+pub type GTrm = (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)
+
+pub type GlobRedExpr = RedExprGen0[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[Int32], GlobRedFlag[@pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)]], UserRedExpr[@pretyping.GLevel]]
+
+pub type GlobRedExprGen[U] = RedExprGen0[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[Int32], GlobRedFlag[@pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)]], U]
+
+pub type HintAst = HintAstGen[Hint]
+
+pub type HintDbName = String
+
+pub type HintsPath = HintsPathGen[@kernel.GlobRef]
+
+pub type HintsPathAtom = HintsPathAtomGen[@kernel.GlobRef]
+
+pub type IndividualSchemeObjectFunction = (@kernel.Env, Handle, @kernel.Inductive) -> (@kernel.Constr, @engine.UState) raise
+
+pub type MatchingFunction[A] = (@kernel.Env, @engine.EvarMap, @kernel.Constr) -> A?
+
+pub type MutualSchemeObjectFunction = (@kernel.Env, Handle, @kernel.KerName) -> (Array[@kernel.Constr], @engine.UState) raise
+
+pub type PreHintsPath = HintsPathGen[@lib.CAst[@library.FullPath]]
+
+pub type RCst = @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]
+
+pub type RPat = @lib.CAst[@interp.ConstrExprR]
+
+pub type RTrm = @lib.CAst[@interp.ConstrExprR]
+
+pub type RawRedExpr = RedExprGen0[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@interp.ConstrExprR], @pretyping.OrVar[Int32], GlobRedFlag[@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]], UserRedExpr[@pretyping.RLevel]]
+
+pub type RawRedExprGen[U] = RedExprGen0[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@interp.ConstrExprR], @pretyping.OrVar[Int32], GlobRedFlag[@lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]], U]
+
+pub type RawRewRule = @lib.CAst[((@kernel.Constr, @engine.SortContextSet), Bool, RawGenericTactic?)]
+
+pub type RecFlag = Bool
+
+pub type RedContext[B, C, O] = (@pretyping.OccurrencesGen[O], @clib.Union[B, C])?
+
+pub type RedExpr = RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, GlobRedFlag[@pretyping.EvaluableRef], UserRedExpr[@pretyping.GLevel]]
+
+pub type RedExprGen[A, B, C, O, U] = RedExprGen0[A, B, C, O, GlobRedFlag[B], U]
+
+pub type RedExprVal = RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, (Strength, @kernel.Reds), UserRedExpr[@pretyping.GLevel]]
+
+pub type ReductionFunction = (@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
+
+pub type Strategy = PureStrategy[Unit]
+
+pub type StrategyObj = (Bool, @list.List[(@kernel.OracleLevel, @list.List[@pretyping.EvaluableRef])])
+
+pub type TacticReduction = (@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
+
+pub type TcSolver = (Solver, (@kernel.Env, @engine.EvarMap, @sorted_set.SortedSet[Int32]) -> Bool raise)
+
+pub type TestingFunction = (@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool
+
+// Traits

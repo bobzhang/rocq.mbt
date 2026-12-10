@@ -201,6 +201,24 @@ pub enum IStreamNode[A] {
   ICons(A, IStream[A])
 }
 
+#derive(Eq, @debug.Debug)
+pub struct NeList[A] {
+  hd : A
+  tl : @list.List[A]
+}
+pub fn[A] NeList::head(Self[A]) -> A
+pub fn[A] NeList::iter(Self[A], (A) -> Unit raise?) -> Unit raise?
+pub fn[A, B] NeList::map(Self[A], (A) -> B raise?) -> Self[B] raise?
+pub fn[A, B, C] NeList::map2((A, B) -> C raise?, Self[A], Self[B]) -> Self[C] raise?
+pub fn[A] NeList::map_head(Self[A], (A) -> A raise?) -> Self[A] raise?
+pub fn[A] NeList::of_list(@list.List[A]) -> Self[A]
+pub fn[A] NeList::of_repr((A, @list.List[A])) -> Self[A]
+pub fn[A] NeList::push(A, Self[A]?) -> Self[A]
+pub fn[A] NeList::repr(Self[A]) -> (A, @list.List[A])
+pub fn[A] NeList::singleton(A) -> Self[A]
+pub fn[A] NeList::tail(Self[A]) -> Self[A]?
+pub fn[A] NeList::to_list(Self[A]) -> @list.List[A]
+
 pub struct Range[A] {
   // private fields
 }
