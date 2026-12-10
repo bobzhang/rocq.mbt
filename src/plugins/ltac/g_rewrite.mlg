@@ -1,0 +1,598 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Syntax for rewriting with strategies *)
+
+(* Port of plugins/ltac/g_rewrite.mlg: the grammar rules are upstream's, the
+   code blocks are MoonBit. Regenerate g_rewrite.mbt with
+
+     moon run src/coqpp -- -o src/plugins/ltac/g_rewrite.mbt \
+       --api Procq=@parsing.Procq:: --api Tok=@parsing.Tok:: \
+       --api CLexer=@parsing.CLexer:: --api Tacentries=Tacentries:: \
+       --qualid Constr=@parsing. --qualid Prim=@parsing. --qualid Pltac= \
+       --qualid Procq.Constr=@parsing. \
+       --init g_rewrite_init src/plugins/ltac/g_rewrite.mlg
+
+   (checked by uptodate_g_rewrite_test.mbt). The extension blocks are run
+   by [g_rewrite_init], called from ltac_plugin.mbt in link order.
+
+   Deviations:
+   - The witnesses of [Stdarg] and the entries that the grammar rules name
+     through the modules upstream opens ([identref], [constr], [preident],
+     [red_expr]) are the package-level aliases of stdarg_aliases.mbt
+     ([tactic] is pltac.mbt's); those of [Extraargs] ([wit_orient],
+     [wit_occurrences], [wit_lconstr]) and [occurrences_of] are
+     extraargs.mbt's; the functions of [Rewrite] are qualified
+     ([@tactics.cl_rewrite_clause_strat], ...).
+   - The type abbreviations [constr_expr_with_bindings],
+     [glob_constr_with_bindings], [glob_constr_with_bindings_sign] and
+     [binders_argtype] are [ConstrExprWithBindings], ...; the types of the
+     ARGUMENT EXTENDs are given by [Wit_x] / [Entry_x] (see
+     src/coqpp/README.md).
+   - The printers and the interpretation functions of the ARGUMENT EXTENDs
+     are curried as coqpp calls them: [pr_glob_constr_with_bindings_sign
+     env sigma] returns the printer of the remaining arguments, ...;
+     [Tacinterp.interp_strategy] (uncurried in tacinterp) is eta-expanded.
+   - [let x, h = match h with [] -> assert false | ...] aborts with
+     [Assert_failure].
+   - The local [cl_rewrite_clause] (shadowing [Rewrite.cl_rewrite_clause])
+     is [grw_cl_rewrite_clause]; the other local definitions are prefixed
+     by [grw_] too ([grw_db_strat], [grw_clsubstitute],
+     [grw_morphism_tactic], ...), except [wit_binders] and [binders], whose
+     names are fixed by the [binders(b)] symbols.
+   - [cl_rewrite_clause_db ist db] (partially applied to the clause by
+     the TACTIC EXTEND) takes the clause as a third argument.
+   - [morphism_tactic] (a module-level value: [Tacinterp.interp] reads the
+     debug flag when the module is initialised) is a top-level [let]; the
+     errors of [Libnames.qualid_of_string] / [Tacinterp.interp] (none for
+     this constant name) abort.
+   - [Pp.pr_non_empty_arg] is inlined in the printer of [wit_binders]
+     ([Ppconstr.pr_binders] raises); the [let () = Genprint.register_vernac_print0
+     ...] is a [fn init] block. *)
+
+{
+
+// Port of plugins/ltac/g_rewrite.mlg (generated from g_rewrite.mlg by coqpp:
+// the code blocks are copied verbatim). See g_rewrite.mlg for the
+// deviations.
+
+}
+
+DECLARE PLUGIN "rocq-runtime.plugins.ltac"
+
+{
+
+///|
+/// [constr_expr_with_bindings]
+pub type ConstrExprWithBindings = @proofs.WithBindings[@interp.ConstrExpr]
+
+///|
+/// [glob_constr_with_bindings]
+pub type GlobConstrWithBindings = @proofs.WithBindings[@interp.GlobConstrAndExpr]
+
+///|
+/// [glob_constr_with_bindings_sign]
+pub type GlobConstrWithBindingsSign = (
+  InterpSign,
+  @proofs.WithBindings[@interp.GlobConstrAndExpr],
+)
+
+///|
+type Wit_glob_constr_with_bindings = @pretyping.GenargType[
+  ConstrExprWithBindings,
+  GlobConstrWithBindings,
+  GlobConstrWithBindingsSign,
+]
+
+///|
+type Entry_glob_constr_with_bindings = @parsing.Entry[ConstrExprWithBindings]
+
+///|
+/// [pr_glob_constr_with_bindings_sign env sigma _ _ _ ge]
+fn grw_pr_glob_constr_with_bindings_sign(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+) -> (ConstrPrinter) -> (ConstrPrinter) -> (TacValuePrinter) -> (
+  GlobConstrWithBindingsSign,
+) -> @lib.Pp raise {
+  _ => _ => _ => ge => @printing.pr_glob_constr_env(env, sigma, ge.1.0.0)
+}
+
+///|
+/// [pr_glob_constr_with_bindings env sigma _ _ _ ge]
+fn grw_pr_glob_constr_with_bindings(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+) -> (GlobConstrPrinter) -> (GlobConstrPrinter) -> (GlobTacticPrinter) -> (
+  GlobConstrWithBindings,
+) -> @lib.Pp raise {
+  _ => _ => _ => ge => @printing.pr_glob_constr_env(env, sigma, ge.0.0)
+}
+
+///|
+/// [pr_constr_expr_with_bindings env sigma prc _ _ ge]
+fn grw_pr_constr_expr_with_bindings(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+) -> (RawConstrPrinter) -> (RawConstrPrinter) -> (RawTacticPrinter) -> (
+  ConstrExprWithBindings,
+) -> @lib.Pp raise {
+  prc => _ => _ => ge => prc(env, sigma, ge.0)
+}
+
+///|
+/// [interp_glob_constr_with_bindings ist _ _ c]
+fn grw_interp_glob_constr_with_bindings(
+  ist : InterpSign,
+) -> (@kernel.Env) -> (@engine.EvarMap) -> (GlobConstrWithBindings) -> GlobConstrWithBindingsSign raise {
+  _ => _ => c => (ist, c)
+}
+
+///|
+/// [glob_glob_constr_with_bindings ist l]
+fn grw_glob_glob_constr_with_bindings(
+  ist : @interp.GlobSign,
+) -> (ConstrExprWithBindings) -> GlobConstrWithBindings raise {
+  l => intern_constr_with_bindings(ist, l)
+}
+
+///|
+/// [subst_glob_constr_with_bindings s c]
+fn grw_subst_glob_constr_with_bindings(
+  s : @kernel.Substitution,
+) -> (GlobConstrWithBindings) -> GlobConstrWithBindings {
+  c => subst_glob_with_bindings(s, c)
+}
+
+}
+
+ARGUMENT EXTEND glob_constr_with_bindings
+    PRINTED BY { grw_pr_glob_constr_with_bindings_sign(env, sigma) }
+
+    INTERPRETED BY { grw_interp_glob_constr_with_bindings }
+    GLOBALIZED BY { grw_glob_glob_constr_with_bindings }
+    SUBSTITUTED BY { grw_subst_glob_constr_with_bindings }
+
+    RAW_PRINTED BY { grw_pr_constr_expr_with_bindings(env, sigma) }
+    GLOB_PRINTED BY { grw_pr_glob_constr_with_bindings(env, sigma) }
+
+| [ constr_with_bindings(bl) ] -> { bl }
+END
+
+{
+
+///|
+type Wit_rewstrategy = @pretyping.GenargType[
+  RawStrategy,
+  GlobStrategy,
+  @tactics.Strategy,
+]
+
+///|
+type Entry_rewstrategy = @parsing.Entry[RawStrategy]
+
+///|
+/// [subst_strategy sub]
+fn grw_subst_strategy(
+  sub : @kernel.Substitution,
+) -> (GlobStrategy) -> GlobStrategy {
+  s => map_strategy(
+    x => subst_glob_constr_and_expr(sub, x),
+    xyz => {
+      let (x, y, z) = xyz
+      (x, subst_glob_constr_and_expr(sub, y), z)
+    },
+    r => subst_glob_red_expr(sub, r),
+    x => x,
+    t => subst_tactic(sub, t),
+    s,
+  )
+}
+
+///|
+/// [pr_strategy _ _ _ (s : strategy)]
+fn grw_pr_strategy(
+  _prc : ConstrPrinter,
+) -> (ConstrPrinter) -> (TacValuePrinter) -> (@tactics.Strategy) -> @lib.Pp raise {
+  _ => _ => _ => @lib.str("<strategy>")
+}
+
+///|
+/// [pr_raw_strategy env sigma prc prlc prt s]
+fn grw_pr_raw_strategy(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+) -> (RawConstrPrinter) -> (RawConstrPrinter) -> (RawTacticPrinter) -> (
+  RawStrategy,
+) -> @lib.Pp raise {
+  prc => prlc => prt => s => {
+    let prr = (r : @tactics.RawRedExpr) => pr_red_expr(
+      env,
+      sigma,
+      (
+        prc,
+        prlc,
+        c => @printing.pr_or_by_notation(@printing.pr_qualid, c),
+        prc,
+        x => @printing.pr_or_var(@lib.int, x),
+        (env, sigma, u) => @tactics.pr_raw_user_red_expr(env, sigma, u),
+      ),
+      r,
+    )
+    pr_strategy(
+      c => prc(env, sigma, c),
+      c => prc(env, sigma, c),
+      prr,
+      id => @printing.pr_lident(id),
+      t => prt(env, sigma, LevelSome, t),
+      s,
+    )
+  }
+}
+
+///|
+/// [pr_glob_strategy env sigma prc prlc prt s]
+fn grw_pr_glob_strategy(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+) -> (GlobConstrPrinter) -> (GlobConstrPrinter) -> (GlobTacticPrinter) -> (
+  GlobStrategy,
+) -> @lib.Pp raise {
+  prc => prlc => prt => s => {
+    let prcst = (c : @pretyping.OrVar[@tactics.AndShortName[@pretyping.EvaluableRef]]) => @printing.pr_or_var(
+      x => pr_and_short_name(r => pr_evaluable_reference_env(env, r), x),
+      c,
+    )
+    let prr = (r : @tactics.GlobRedExpr) => pr_red_expr(
+      env,
+      sigma,
+      (
+        prc,
+        prlc,
+        prcst,
+        prc,
+        x => @printing.pr_or_var(@lib.int, x),
+        (env, sigma, u) => @tactics.pr_glob_user_red_expr(env, sigma, u),
+      ),
+      r,
+    )
+    let prpat = (p : @interp.GlobConstrPatternAndExpr) => {
+      let (_, c, _) = p
+      prc(env, sigma, c)
+    }
+    let prt = (t : GlobTacticExpr) => prt(env, sigma, LevelSome, t)
+    pr_strategy(
+      c => prc(env, sigma, c),
+      prpat,
+      prr,
+      id => @printing.pr_id(id),
+      prt,
+      s,
+    )
+  }
+}
+
+}
+
+ARGUMENT EXTEND rewstrategy
+    PRINTED BY { grw_pr_strategy }
+
+    INTERPRETED BY { ist => env => sigma => s => interp_strategy(ist, env, sigma, s) }
+    GLOBALIZED BY { ist => s => intern_strategy(ist, s) }
+    SUBSTITUTED BY { grw_subst_strategy }
+
+    RAW_PRINTED BY { grw_pr_raw_strategy(env, sigma) }
+    GLOB_PRINTED BY { grw_pr_glob_strategy(env, sigma) }
+END
+
+GRAMMAR EXTEND Gram
+  GLOBAL: rewstrategy;
+  rewstrategy:
+    [ "2" NONA
+      [ IDENT "fix"; id = identref; ":="; s = rewstrategy LEVEL "1" -> { StratFix(id, s) }
+      | h = LIST1 rewstrategy LEVEL "1" SEP ";" -> {
+          let (x, h) = match h {
+            Empty => abort("Assert_failure: g_rewrite.mlg")
+            More(x, tail=h) => (x, h)
+          }
+          h.fold(init=x, (a, b) => StratBinary(Compose, a, b)) } ]
+    | "1" RIGHTA
+      [ "<-"; c = constr -> { StratConstr(c, false) }
+      | IDENT "subterms"; h = SELF -> { StratUnary(USubterms, h) }
+      | IDENT "subterm"; h = SELF -> { StratUnary(USubterm, h) }
+      | IDENT "innermost"; h = SELF -> { StratUnary(UInnermost, h) }
+      | IDENT "outermost"; h = SELF -> { StratUnary(UOutermost, h) }
+      | IDENT "bottomup"; h = SELF -> { StratUnary(UBottomup, h) }
+      | IDENT "topdown"; h = SELF -> { StratUnary(UTopdown, h) }
+      | IDENT "progress"; h = SELF -> { StratUnary(UProgress, h) }
+      | IDENT "try"; h = SELF -> { StratUnary(UTry, h) }
+      | IDENT "any"; h = SELF -> { StratUnary(UAny, h) }
+      | IDENT "repeat"; h = SELF -> { StratUnary(URepeat, h) }
+      | IDENT "choice"; h = LIST1 rewstrategy LEVEL "0" -> { StratNAry(Choice, h) }
+      | IDENT "old_hints"; h = preident -> { StratHints(true, h) }
+      | IDENT "hints"; h = preident -> { StratHints(false, h) }
+      | IDENT "terms"; h = LIST0 constr -> { StratTerms(h) }
+      | IDENT "eval"; r = red_expr -> { StratEval(r) }
+      | IDENT "fold"; c = constr -> { StratFold(c) }
+      | IDENT "matches"; c = constr -> { StratMatches(c) }
+      | IDENT "tactic"; c = tactic -> { StratTactic(c) } ]
+    | "0" NONA
+      [ c = constr -> { StratConstr(c, true) }
+      | IDENT "id" -> { StratId }
+      | IDENT "fail" -> { StratFail }
+      | IDENT "refl" -> { StratRefl }
+      | "("; h = rewstrategy; ")" -> { h } ] ]
+  ;
+END
+
+(* By default the strategy for "rewrite_db" is top-down *)
+
+{
+
+///|
+/// [db_strat db]
+fn[C, P, R, I, T] grw_db_strat(db : String) -> StrategyAst[C, P, R, I, T] {
+  StratUnary(UTopdown, StratHints(false, db))
+}
+
+///|
+/// [cl_rewrite_clause_db ist db]
+fn grw_cl_rewrite_clause_db(
+  _ist : InterpSign,
+  db : String,
+  cl : String?,
+) -> @engine.Tactic[Unit] raise {
+  @tactics.cl_rewrite_clause_strat(strategy_of_ast(grw_db_strat(db)), cl)
+}
+
+///|
+/// [cl_rewrite_clause (ist, c) b occ cl]
+fn grw_cl_rewrite_clause(
+  ic : GlobConstrWithBindingsSign,
+  b : Bool,
+  occ : @pretyping.Occurrences,
+  cl : String?,
+) -> @engine.Tactic[Unit] raise {
+  let (ist, c) = ic
+  let c : @proofs.DelayedOpen[(@kernel.Constr, @proofs.Bindings[@kernel.Constr])] = (
+    env,
+    sigma,
+  ) => interp_open_constr_with_bindings(ist, env, sigma, c)
+  @tactics.cl_rewrite_clause(c, b, occ, cl)
+}
+
+}
+
+TACTIC EXTEND rewrite_strat
+| [ "rewrite_strat" rewstrategy(s) "in" hyp(id) ] -> { @tactics.cl_rewrite_clause_strat(s, Some(id)) }
+| [ "rewrite_strat" rewstrategy(s) ] -> { @tactics.cl_rewrite_clause_strat(s, None) }
+| [ "rewrite_db" preident(db) "in" hyp(id) ] -> { grw_cl_rewrite_clause_db(ist, db, Some(id)) }
+| [ "rewrite_db" preident(db) ] -> { grw_cl_rewrite_clause_db(ist, db, None) }
+END
+
+{
+
+///|
+/// [clsubstitute o c]
+fn grw_clsubstitute(
+  o : Bool,
+  c : GlobConstrWithBindingsSign,
+) -> @engine.Tactic[Unit] {
+  @engine.Goal::enter(gl => {
+    let is_tac = (id : String) => match c.1.0.0.get() {
+      GVar(id1) if id1 == id => true
+      _ => false
+    }
+    let hyps = @proofs.pf_ids_of_hyps(gl)
+    @tactics.tcl_map(
+      (cl : String?) => match cl {
+        Some(id) if is_tac(id) => @tactics.tcl_idtac()
+        _ => grw_cl_rewrite_clause(c, o, AllOccurrences, cl)
+      },
+      hyps.map(id => Some(id)).prepend(None),
+    )
+  })
+}
+
+}
+
+TACTIC EXTEND substitute
+| [ "substitute" orient(o) glob_constr_with_bindings(c) ] -> { grw_clsubstitute(o, c) }
+END
+
+
+(* Compatibility with old Setoids *)
+
+TACTIC EXTEND setoid_rewrite
+ | [ "setoid_rewrite" orient(o) glob_constr_with_bindings(c) ]
+   -> { grw_cl_rewrite_clause(c, o, AllOccurrences, None) }
+ | [ "setoid_rewrite" orient(o) glob_constr_with_bindings(c) "in" hyp(id) ] ->
+      { grw_cl_rewrite_clause(c, o, AllOccurrences, Some(id)) }
+ | [ "setoid_rewrite" orient(o) glob_constr_with_bindings(c) "at" occurrences(occ) ] ->
+      { grw_cl_rewrite_clause(c, o, occurrences_of(occ), None) }
+ | [ "setoid_rewrite" orient(o) glob_constr_with_bindings(c) "at" occurrences(occ) "in" hyp(id)] ->
+      { grw_cl_rewrite_clause(c, o, occurrences_of(occ), Some(id)) }
+ | [ "setoid_rewrite" orient(o) glob_constr_with_bindings(c) "in" hyp(id) "at" occurrences(occ)] ->
+      { grw_cl_rewrite_clause(c, o, occurrences_of(occ), Some(id)) }
+END
+
+VERNAC COMMAND EXTEND AddRelation CLASSIFIED AS SIDEFF
+  | #[ atts = rewrite_attributes; ] [ "Add" "Relation" constr(a) constr(aeq) "reflexivity" "proved" "by" constr(lemma1)
+        "symmetry" "proved" "by" constr(lemma2) "as" identref(n) ] ->
+      { declare_relation(atts, a, aeq, n, Some(lemma1), Some(lemma2), None) }
+
+  | #[ atts = rewrite_attributes; ] [ "Add" "Relation" constr(a) constr(aeq) "reflexivity" "proved" "by" constr(lemma1)
+        "as" identref(n) ] ->
+      { declare_relation(atts, a, aeq, n, Some(lemma1), None, None) }
+  | #[ atts = rewrite_attributes; ] [ "Add" "Relation" constr(a) constr(aeq)  "as" identref(n) ] ->
+      { declare_relation(atts, a, aeq, n, None, None, None) }
+END
+
+VERNAC COMMAND EXTEND AddRelation2 CLASSIFIED AS SIDEFF
+  | #[ atts = rewrite_attributes; ] [ "Add" "Relation" constr(a) constr(aeq) "symmetry" "proved" "by" constr(lemma2)
+      "as" identref(n) ] ->
+      { declare_relation(atts, a, aeq, n, None, Some(lemma2), None) }
+  | #[ atts = rewrite_attributes; ] [ "Add" "Relation" constr(a) constr(aeq) "symmetry" "proved" "by" constr(lemma2) "transitivity" "proved" "by" constr(lemma3)  "as" identref(n) ] ->
+      { declare_relation(atts, a, aeq, n, None, Some(lemma2), Some(lemma3)) }
+END
+
+VERNAC COMMAND EXTEND AddRelation3 CLASSIFIED AS SIDEFF
+  | #[ atts = rewrite_attributes; ] [ "Add" "Relation" constr(a) constr(aeq) "reflexivity" "proved" "by" constr(lemma1)
+      "transitivity" "proved" "by" constr(lemma3) "as" identref(n) ] ->
+      { declare_relation(atts, a, aeq, n, Some(lemma1), None, Some(lemma3)) }
+  | #[ atts = rewrite_attributes; ] [ "Add" "Relation" constr(a) constr(aeq) "reflexivity" "proved" "by" constr(lemma1)
+      "symmetry" "proved" "by" constr(lemma2) "transitivity" "proved" "by" constr(lemma3)
+      "as" identref(n) ] ->
+      { declare_relation(atts, a, aeq, n, Some(lemma1), Some(lemma2), Some(lemma3)) }
+  | #[ atts = rewrite_attributes; ] [ "Add" "Relation" constr(a) constr(aeq) "transitivity" "proved" "by" constr(lemma3)
+        "as" identref(n) ] ->
+      { declare_relation(atts, a, aeq, n, None, None, Some(lemma3)) }
+END
+
+{
+
+///|
+/// [binders_argtype]
+pub type BindersArgtype = @list.List[@interp.LocalBinderExpr]
+
+///|
+/// [wit_binders]
+pub let wit_binders : @pretyping.GenargType[
+  BindersArgtype,
+  @pretyping.Empty,
+  @pretyping.Empty,
+] = @pretyping.Genarg::create_arg("binders")
+
+///|
+/// [binders]
+pub let binders : @parsing.Entry[BindersArgtype] = @parsing.Procq::create_generic_entry2(
+  "binders",
+  @pretyping.Genarg::rawwit(wit_binders),
+)
+
+///|
+fn init {
+  let raw_printer : (BindersArgtype) -> @printing.PrinterResult raise = l => @printing.PrinterResult::PrinterBasic((
+    env,
+    sigma,
+  ) => {
+    // [Pp.pr_non_empty_arg]
+    let pp = @printing.pr_binders(flags=@printing.current_flags(), env, sigma, l)
+    if @lib.ismt(pp) {
+      @lib.mt()
+    } else {
+      @lib.spc() + pp
+    }
+  })
+  @printing.register_vernac_print0(wit_binders, raw_printer)
+}
+
+}
+
+GRAMMAR EXTEND Gram
+  GLOBAL: binders;
+    binders:
+    [ [ b = Procq.Constr.binders -> { b } ] ];
+END
+
+VERNAC COMMAND EXTEND AddParametricRelation CLASSIFIED AS SIDEFF
+  | #[ atts = rewrite_attributes; ] [ "Add" "Parametric" "Relation" binders(b) ":" constr(a) constr(aeq)
+        "reflexivity" "proved" "by" constr(lemma1)
+        "symmetry" "proved" "by" constr(lemma2) "as" identref(n) ] ->
+      { declare_relation(atts, binders=b, a, aeq, n, Some(lemma1), Some(lemma2), None) }
+  | #[ atts = rewrite_attributes; ] [ "Add" "Parametric" "Relation" binders(b) ":" constr(a) constr(aeq)
+        "reflexivity" "proved" "by" constr(lemma1)
+        "as" identref(n) ] ->
+      { declare_relation(atts, binders=b, a, aeq, n, Some(lemma1), None, None) }
+  | #[ atts = rewrite_attributes; ] [ "Add" "Parametric" "Relation" binders(b) ":" constr(a) constr(aeq)  "as" identref(n) ] ->
+      { declare_relation(atts, binders=b, a, aeq, n, None, None, None) }
+END
+
+VERNAC COMMAND EXTEND AddParametricRelation2 CLASSIFIED AS SIDEFF
+  | #[ atts = rewrite_attributes; ] [ "Add" "Parametric" "Relation" binders(b) ":" constr(a) constr(aeq) "symmetry" "proved" "by" constr(lemma2)
+      "as" identref(n) ] ->
+      { declare_relation(atts, binders=b, a, aeq, n, None, Some(lemma2), None) }
+  | #[ atts = rewrite_attributes; ] [ "Add" "Parametric" "Relation" binders(b) ":" constr(a) constr(aeq) "symmetry" "proved" "by" constr(lemma2) "transitivity" "proved" "by" constr(lemma3)  "as" identref(n) ] ->
+      { declare_relation(atts, binders=b, a, aeq, n, None, Some(lemma2), Some(lemma3)) }
+END
+
+VERNAC COMMAND EXTEND AddParametricRelation3 CLASSIFIED AS SIDEFF
+  | #[ atts = rewrite_attributes; ] [ "Add" "Parametric" "Relation" binders(b) ":" constr(a) constr(aeq) "reflexivity" "proved" "by" constr(lemma1)
+      "transitivity" "proved" "by" constr(lemma3) "as" identref(n) ] ->
+      { declare_relation(atts, binders=b, a, aeq, n, Some(lemma1), None, Some(lemma3)) }
+  | #[ atts = rewrite_attributes; ] [ "Add" "Parametric" "Relation" binders(b) ":" constr(a) constr(aeq) "reflexivity" "proved" "by" constr(lemma1)
+      "symmetry" "proved" "by" constr(lemma2) "transitivity" "proved" "by" constr(lemma3)
+      "as" identref(n) ] ->
+      { declare_relation(atts, binders=b, a, aeq, n, Some(lemma1), Some(lemma2), Some(lemma3)) }
+  | #[ atts = rewrite_attributes; ] [ "Add" "Parametric" "Relation" binders(b) ":" constr(a) constr(aeq) "transitivity" "proved" "by" constr(lemma3)
+        "as" identref(n) ] ->
+      { declare_relation(atts, binders=b, a, aeq, n, None, None, Some(lemma3)) }
+END
+
+{
+
+///|
+/// [morphism_tactic]
+let grw_morphism_tactic : @engine.Tactic[Unit] = {
+  let name = "Corelib.Classes.SetoidTactics.add_morphism_tactic"
+  let tac = try {
+    let tacqid = @library.qualid_of_string(name)
+    let tac : RawTacticExpr = @lib.CAst::make(
+      TacArg(TacCall(@lib.CAst::make((tacqid, @list.List([]))))),
+    )
+    interp(tac)
+  } catch {
+    e => abort("g_rewrite: morphism_tactic: " + e.to_string())
+  }
+  tac
+}
+
+}
+
+VERNAC COMMAND EXTEND AddSetoid1 CLASSIFIED AS SIDEFF
+  | #[ atts = rewrite_attributes; ] [ "Add" "Setoid" constr(a) constr(aeq) constr(t) "as" identref(n) ] ->
+     {
+         add_setoid(atts, @list.List([]), a, aeq, t, n)
+     }
+  | #[ atts = rewrite_attributes; ] [ "Add" "Parametric" "Setoid" binders(binders) ":" constr(a) constr(aeq) constr(t) "as" identref(n) ] ->
+     {
+         add_setoid(atts, binders, a, aeq, t, n)
+     }
+  | #[ atts = rewrite_attributes; ] ![ open_proof ] [ "Add" "Morphism" constr(m) ":" identref(n) ]
+    => { VtStartProof((GuaranteesOpacity, @list.List([n.v]))) }
+    -> { if @library.Lib::is_modtype() {
+           @lib.user_err(@lib.str("Add Morphism cannot be used in a module type. Use Parameter Morphism instead."))
+         }
+         add_morphism_interactive(atts, tactic=grw_morphism_tactic, m, n) }
+  | #[ atts = rewrite_attributes; ] [ "Declare" "Morphism" constr(m) ":" identref(n) ]
+    => { VtSideff((@list.List([n.v]), VtLater)) }
+    -> { add_morphism_as_parameter(atts, m, n) }
+  | #[ atts = rewrite_attributes; ] ![ open_proof ] [ "Add" "Morphism" constr(m) "with" "signature" lconstr(s) "as" identref(n) ]
+    => { VtStartProof((GuaranteesOpacity, @list.List([n.v]))) }
+    -> { add_morphism(atts, tactic=grw_morphism_tactic, @list.List([]), m, s, n) }
+  | #[ atts = rewrite_attributes; ] ![ open_proof ] [ "Add" "Parametric" "Morphism" binders(binders) ":" constr(m)
+        "with" "signature" lconstr(s) "as" identref(n) ]
+    => { VtStartProof((GuaranteesOpacity, @list.List([n.v]))) }
+    -> { add_morphism(atts, tactic=grw_morphism_tactic, binders, m, s, n) }
+END
+
+TACTIC EXTEND setoid_symmetry
+ | [ "setoid_symmetry" ] -> { @tactics.setoid_symmetry() }
+ | [ "setoid_symmetry" "in" hyp(n) ] -> { @tactics.setoid_symmetry_in(n) }
+END
+
+TACTIC EXTEND setoid_reflexivity
+| [ "setoid_reflexivity" ] -> { @tactics.setoid_reflexivity() }
+END
+
+TACTIC EXTEND setoid_transitivity
+| [ "setoid_transitivity" constr(t) ] -> { @tactics.setoid_transitivity(Some(t)) }
+| [ "setoid_etransitivity" ] -> { @tactics.setoid_transitivity(None) }
+END

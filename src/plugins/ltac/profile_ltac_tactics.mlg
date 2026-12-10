@@ -1,0 +1,135 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of plugins/ltac/profile_ltac_tactics.mlg: the grammar rules are
+   upstream's, the code blocks are MoonBit. Regenerate
+   profile_ltac_tactics.mbt with
+
+     moon run src/coqpp -- -o src/plugins/ltac/profile_ltac_tactics.mbt \
+       --api Procq=@parsing.Procq:: --api Tok=@parsing.Tok:: \
+       --api CLexer=@parsing.CLexer:: --api Tacentries=Tacentries:: \
+       --qualid Constr=@parsing. --qualid Prim=@parsing. --qualid Pltac= \
+       --init profile_ltac_tactics_init \
+       src/plugins/ltac/profile_ltac_tactics.mlg
+
+   (checked by uptodate_profile_ltac_tactics_test.mbt).
+
+   Deviations:
+   - [Profile_tactic] (opened upstream) is src/engine/profile_tactic.mbt
+     ([@engine.set_profiling], ...); the witnesses of [Stdarg] are the
+     aliases of stdarg_aliases.mbt.
+   - [tclSET_PROFILING], [tclRESET_PROFILE], [tclSHOW_PROFILE],
+     [tclSHOW_PROFILE_TACTIC], [tclRESTART_TIMER] and [tclFINISH_TIMING]
+     are [profltac_tcl_set_profiling], ... ([tclRESET_PROFILE], a
+     module-level tactic, is a zero-argument function); the optional
+     argument [?(prefix="Timer")] is [prefix? : String = "Timer"].
+   - [float_of_int n] is [n.to_double()] ([(n : Int).to_double()] in the
+     VERNAC EXTEND, whose binders are not typed by the generated code). *)
+
+{
+
+// Port of plugins/ltac/profile_ltac_tactics.mlg (generated from
+// profile_ltac_tactics.mlg by coqpp: the code blocks are copied verbatim).
+// See profile_ltac_tactics.mlg for the deviations.
+
+// Ltac profiling entrypoints
+
+}
+
+DECLARE PLUGIN "rocq-runtime.plugins.ltac"
+
+{
+
+///|
+/// [tclSET_PROFILING b]
+fn profltac_tcl_set_profiling(b : Bool) -> @engine.Tactic[Unit] {
+  @engine.tcl_lift(@engine.NonLogical::make(() => @engine.set_profiling(b)))
+}
+
+///|
+/// [tclRESET_PROFILE]
+fn profltac_tcl_reset_profile() -> @engine.Tactic[Unit] {
+  @engine.tcl_lift(@engine.NonLogical::make(() => @engine.reset_profile()))
+}
+
+///|
+/// [tclSHOW_PROFILE ~cutoff]
+fn profltac_tcl_show_profile(cutoff~ : Double?) -> @engine.Tactic[Unit] {
+  @engine.tcl_lift(
+    @engine.NonLogical::make(() => @engine.print_results(cutoff~)),
+  )
+}
+
+///|
+/// [tclSHOW_PROFILE_TACTIC s]
+fn profltac_tcl_show_profile_tactic(s : String) -> @engine.Tactic[Unit] {
+  @engine.tcl_lift(
+    @engine.NonLogical::make(() => @engine.print_results_tactic(s)),
+  )
+}
+
+///|
+/// [tclRESTART_TIMER s]
+fn profltac_tcl_restart_timer(s : String?) -> @engine.Tactic[Unit] {
+  @engine.tcl_lift(@engine.NonLogical::make(() => @engine.restart_timer(s)))
+}
+
+///|
+/// [tclFINISH_TIMING ?(prefix="Timer") s]
+fn profltac_tcl_finish_timing(
+  prefix? : String = "Timer",
+  s : String?,
+) -> @engine.Tactic[Unit] {
+  @engine.tcl_lift(
+    @engine.NonLogical::make(() => @engine.finish_timing(prefix~, s)),
+  )
+}
+
+}
+
+TACTIC EXTEND start_ltac_profiling
+| [ "start" "ltac" "profiling" ] -> { profltac_tcl_set_profiling(true) }
+END
+
+TACTIC EXTEND stop_ltac_profiling
+| [ "stop" "ltac" "profiling" ] -> { profltac_tcl_set_profiling(false) }
+END
+
+TACTIC EXTEND reset_ltac_profile
+| [ "reset" "ltac" "profile" ] -> { profltac_tcl_reset_profile() }
+END
+
+TACTIC EXTEND show_ltac_profile
+| [ "show" "ltac" "profile" ] -> { profltac_tcl_show_profile(cutoff=None) }
+| [ "show" "ltac" "profile" "cutoff" integer(n) ] -> { profltac_tcl_show_profile(cutoff=Some(n.to_double())) }
+| [ "show" "ltac" "profile" string(s) ] -> { profltac_tcl_show_profile_tactic(s) }
+END
+
+TACTIC EXTEND restart_timer
+| [ "restart_timer" string_opt(s) ] -> { profltac_tcl_restart_timer(s) }
+END
+
+TACTIC EXTEND finish_timing
+| [ "finish_timing" string_opt(s) ] -> { profltac_tcl_finish_timing(prefix="Timer", s) }
+| [ "finish_timing" "(" string(prefix) ")" string_opt(s) ] -> { profltac_tcl_finish_timing(prefix~, s) }
+END
+
+VERNAC COMMAND EXTEND ResetLtacProfiling CLASSIFIED AS SIDEFF
+| [ "Reset" "Ltac" "Profile" ] -> { @engine.reset_profile() }
+END
+
+VERNAC COMMAND EXTEND ShowLtacProfile CLASSIFIED AS QUERY
+| [ "Show" "Ltac" "Profile" ] -> { @engine.print_results(cutoff=None) }
+| [ "Show" "Ltac" "Profile" "CutOff" integer(n) ] -> { @engine.print_results(cutoff=Some((n : Int).to_double())) }
+END
+
+VERNAC COMMAND EXTEND ShowLtacProfileTactic CLASSIFIED AS QUERY
+| [ "Show" "Ltac" "Profile" string(s) ] -> { @engine.print_results_tactic(s) }
+END

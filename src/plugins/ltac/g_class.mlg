@@ -1,0 +1,107 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of plugins/ltac/g_class.mlg: the grammar rules are upstream's, the
+   code blocks are MoonBit. Regenerate g_class.mbt with
+
+     moon run src/coqpp -- -o src/plugins/ltac/g_class.mbt \
+       --api Procq=@parsing.Procq:: --api Tok=@parsing.Tok:: \
+       --api CLexer=@parsing.CLexer:: --api Tacentries=Tacentries:: \
+       --qualid Constr=@parsing. --qualid Prim=@parsing. --qualid Pltac= \
+       --init g_class_init src/plugins/ltac/g_class.mlg
+
+   (checked by uptodate_g_class_test.mbt). The extension blocks are run by
+   [g_class_init], called from ltac_plugin.mbt in link order.
+
+   Deviations:
+   - [open Class_tactics] / [open Stdarg]: the functions of Class_tactics
+     are qualified ([@tactics.typeclasses_eauto], ...); the witnesses of
+     Stdarg are the package-level aliases of stdarg_aliases.mbt.
+   - [Option.get] on [None] raises [Invalid_argument "option is None"]
+     ([@pretyping.InvalidArgument]).
+   - [head_of_constr] is [gclass_head_of_constr]; [ml_tactic_extend]'s
+     [~local] is [local_] (reserved word).
+   - The toplevel [let () = Tacentries.ml_tactic_extend ...] is a
+     [fn init] of the package (MoonBit has no toplevel statements): it runs
+     at program start, before [g_class_init], so the cache object defining
+     the Ltac function [head_of_constr] is declared before (not between)
+     the ones of the TACTIC EXTENDs of this file. The definitions are
+     independent, so the order does not matter. *)
+
+{
+
+// Port of plugins/ltac/g_class.mlg (generated from g_class.mlg by coqpp:
+// the code blocks are copied verbatim). See g_class.mlg for the deviations.
+
+}
+
+DECLARE PLUGIN "rocq-runtime.plugins.ltac"
+
+TACTIC EXTEND typeclasses_eauto
+ | [ "typeclasses" "eauto" "dfs" nat_or_var_opt(d) "with" ne_preident_list(l) ] ->
+    { @tactics.typeclasses_eauto(depth=d, strategy=Dfs, l) }
+ | [ "typeclasses" "eauto" "bfs" nat_or_var_opt(d) "with" ne_preident_list(l) ] ->
+    { @tactics.typeclasses_eauto(depth=d, strategy=Bfs, l) }
+ | [ "typeclasses" "eauto" "best_effort" nat_or_var_opt(d) "with" ne_preident_list(l) ] ->
+    { @tactics.typeclasses_eauto(depth=d, best_effort=true, l) }
+ | [ "typeclasses" "eauto" nat_or_var_opt(d) "with" ne_preident_list(l) ] ->
+    { @tactics.typeclasses_eauto(depth=d, l) }
+ | [ "typeclasses" "eauto" "bfs" nat_or_var_opt(d) ] -> {
+     @tactics.typeclasses_eauto(depth=d, strategy=Bfs, only_classes=true, @list.List([@tactics.typeclasses_db])) }
+ | [ "typeclasses" "eauto" "dfs" nat_or_var_opt(d) ] -> {
+     @tactics.typeclasses_eauto(depth=d, strategy=Dfs, only_classes=true, @list.List([@tactics.typeclasses_db])) }
+ | [ "typeclasses" "eauto" "best_effort" nat_or_var_opt(d) ] -> {
+      @tactics.typeclasses_eauto(depth=d, only_classes=true, best_effort=true, @list.List([@tactics.typeclasses_db])) }
+ | [ "typeclasses" "eauto" nat_or_var_opt(d) ] -> {
+     @tactics.typeclasses_eauto(depth=d, only_classes=true, @list.List([@tactics.typeclasses_db])) }
+END
+
+{
+
+///|
+/// [head_of_constr id c]
+fn gclass_head_of_constr(
+  id : @pretyping.Val,
+  c : @pretyping.Val,
+) -> @engine.Tactic[Unit] {
+  @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+    let id = coerce_to_ident_not_fresh(sigma, id)
+    let c = match Value::to_constr(c) {
+      Some(c) => c
+      None => raise @pretyping.InvalidArgument("option is None")
+    }
+    @tactics.head_of_constr(id, c)
+  })
+}
+
+///|
+fn init {
+  ml_tactic_extend(
+    plugin="rocq-runtime.plugins.ltac",
+    name="head_of_constr",
+    local_=true,
+    Tacentries::ml_ty_arg(Tacentries::ml_ty_arg(Tacentries::ml_ty_nil())),
+    id => c => gclass_head_of_constr(id, c),
+  )
+}
+
+}
+
+TACTIC EXTEND not_evar
+| [ "not_evar" constr(ty) ] -> { @tactics.not_evar(ty) }
+END
+
+TACTIC EXTEND is_ground
+| [ "is_ground" constr(ty) ] -> { @tactics.is_ground(ty) }
+END
+
+TACTIC EXTEND autoapply
+| [ "autoapply" constr(c) "with" preident(i) ] -> { @tactics.autoapply(c, i) }
+END

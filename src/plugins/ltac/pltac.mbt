@@ -96,8 +96,12 @@ pub let tactic_then_locality : @parsing.Entry[Bool] = @parsing.Procq::entry_make
 )
 
 ///|
-/// [in_clause]
-pub let in_clause : @parsing.Entry[@pretyping.ClauseExpr[@lib.CAst[String]]] = @parsing.Procq::entry_make(
+/// [in_clause]. Named [pltac_in_clause]: the ARGUMENT EXTEND [in_clause] of
+/// extraargs.mlg defines the package-level [in_clause], an alias of this
+/// same entry ([Arg_alias]), which the grammar files name [Pltac.in_clause].
+pub let pltac_in_clause : @parsing.Entry[
+  @pretyping.ClauseExpr[@lib.CAst[String]],
+] = @parsing.Procq::entry_make(
   "in_clause",
 )
 

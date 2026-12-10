@@ -1,0 +1,956 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of plugins/ltac/g_tactic.mlg: the grammar rules are upstream's, the
+   code blocks are MoonBit. Regenerate g_tactic.mbt with
+
+     moon run src/coqpp -- -o src/plugins/ltac/g_tactic.mbt \
+       --api Procq=@parsing.Procq:: --api Tok=@parsing.Tok:: \
+       --api CLexer=@parsing.CLexer:: --api Tacentries=Tacentries:: \
+       --qualid Constr=@parsing. --qualid Prim=@parsing. --qualid Pltac= \
+       --init g_tactic_init src/plugins/ltac/g_tactic.mlg
+
+   (checked by uptodate_g_tactic_test.mbt). The extension blocks are run by
+   [g_tactic_init], called from ltac_plugin.mbt in link order.
+
+   Deviations:
+   - The entries of [Procq.Prim], [Procq.Constr] and [G_redexpr] that
+     upstream opens ([identref], [constr], [ident], [name], [occs], ...)
+     are the package-level aliases of stdarg_aliases.mbt; [natural],
+     [lconstr] and [test_lpar_id_colon] are extraargs' ([natural] and
+     [lconstr] are aliases of [Prim.natural] and [Constr.lconstr], which
+     upstream's [open Constr] / [open Prim] after [open Extraargs] select).
+   - The lookahead entries keep their names ([test_lpar_id_coloneq],
+     [test_lpar_id_rpar], [test_lpar_idnum_coloneq],
+     [test_leftsquarebracket_equal], [check_for_coloneq],
+     [lookup_at_as_comma]: the grammar rules name them); the other private
+     helpers are prefixed by [gtac_] ([all_with], [mk_fix_tac],
+     [mk_cofix_tac], [destruction_arg_of_constr], [mkNumber], [mkTacCase],
+     [mkCLambdaN_simple_loc], [mkCLambdaN_simple], [loc_of_ne_list],
+     [all_concl_occs_clause], [merge_occurrences],
+     [intro_naming_of_lident], [deprecated_conversion_at_with]); the local
+     [pairify] of [or_and_intropattern] is [gtac_pairify] and the local
+     functions of [check_for_coloneq] are [gtac_skip_to_rpar],
+     [gtac_skip_names], [gtac_skip_binders] ([List.last] of an empty list,
+     unreachable, is [Failure "List.last"]).
+   - [all_with] raises (as [Redops.make_red_flag]) instead of being total,
+     which it is on these inputs.
+   - [by_tactic] returns the box [RTacexpr] of the tactic (the [tacexpr]
+     component of [TacAssert] / [TacRewrite], see tacexpr.mbt).
+   - [assert false] in [as_or_and_ipat] aborts; [List.hd] / [List.last] of
+     an empty list (unreachable) raise [Failure "hd"] / [Failure
+     "List.last"].
+   - [List.fold_right f l pat] is a fold over the reversed list. *)
+
+DECLARE PLUGIN "rocq-runtime.plugins.ltac"
+
+{
+// Port of plugins/ltac/g_tactic.mlg (generated from g_tactic.mlg by coqpp:
+// the code blocks are copied verbatim). See g_tactic.mlg for the
+// deviations.
+
+///|
+/// [all_with ~head delta]
+fn gtac_all_with(
+  head~ : Bool,
+  delta : @tactics.RedAtom[@tactics.RCst],
+) -> @tactics.GlobRedFlag[@tactics.RCst] raise {
+  let all : @list.List[@tactics.RedAtom[@tactics.RCst]] = @list.List([
+    FBeta, FMatch, FFix, FCofix, FZeta, delta,
+  ])
+  @tactics.make_red_flag(if head { all.prepend(FHead) } else { all })
+}
+
+///|
+/// [test_lpar_id_coloneq]: hack to parse "(x:=t)" as an explicit argument
+/// without conflicts with the admissible notation "(x t)".
+let test_lpar_id_coloneq : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "lpar_id_coloneq",
+  @parsing.Lookahead::lk_kw("(")
+  .seq(@parsing.Lookahead::lk_ident())
+  .seq(@parsing.Lookahead::lk_kw(":=")),
+)
+
+///|
+/// [test_lpar_id_rpar]: hack to recognize "(x)".
+let test_lpar_id_rpar : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "lpar_id_coloneq",
+  @parsing.Lookahead::lk_kw("(")
+  .seq(@parsing.Lookahead::lk_ident())
+  .seq(@parsing.Lookahead::lk_kw(")")),
+)
+
+///|
+/// [test_lpar_idnum_coloneq]: idem for (x:=t) and (1:=t).
+let test_lpar_idnum_coloneq : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "test_lpar_idnum_coloneq",
+  @parsing.Lookahead::lk_kw("(")
+  .seq(@parsing.Lookahead::lk_ident().alt(@parsing.Lookahead::lk_nat()))
+  .seq(@parsing.Lookahead::lk_kw(":=")),
+)
+
+///|
+/// [test_leftsquarebracket_equal]
+let test_leftsquarebracket_equal : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "test_leftsquarebracket_equal",
+  @parsing.Lookahead::lk_kw("[")
+  .seq(@parsing.Lookahead::lk_kw("="))
+  .seq(@parsing.Lookahead::check_no_space()),
+)
+
+// idem for (x:t): [Extraargs.test_lpar_id_colon]
+
+///|
+/// [List.last (Gramlib.LStream.npeek kwstate n strm)]
+fn gtac_last_npeek(
+  kwstate : @parsing.KeywordState,
+  strm : @parsing.TokStream,
+  n : Int,
+) -> @parsing.Tok raise {
+  match strm.npeek(kwstate, n).last() {
+    Some(t) => t
+    None => raise Failure("List.last")
+  }
+}
+
+///|
+/// [skip_to_rpar p n] (local to [check_for_coloneq])
+fn gtac_skip_to_rpar(
+  kwstate : @parsing.KeywordState,
+  strm : @parsing.TokStream,
+  p : Int,
+  n : Int,
+) -> Result[Int, Unit] raise {
+  match gtac_last_npeek(kwstate, strm, n) {
+    KEYWORD("(") => gtac_skip_to_rpar(kwstate, strm, p + 1, n + 1)
+    KEYWORD(")") =>
+      if p == 0 {
+        Ok(n + 1)
+      } else {
+        gtac_skip_to_rpar(kwstate, strm, p - 1, n + 1)
+      }
+    KEYWORD(".") => Err(())
+    _ => gtac_skip_to_rpar(kwstate, strm, p, n + 1)
+  }
+}
+
+///|
+/// [skip_names n] (local to [check_for_coloneq])
+fn gtac_skip_names(
+  kwstate : @parsing.KeywordState,
+  strm : @parsing.TokStream,
+  n : Int,
+) -> Result[Int, Unit] raise {
+  match gtac_last_npeek(kwstate, strm, n) {
+    IDENT(_) | KEYWORD("_") => gtac_skip_names(kwstate, strm, n + 1)
+    KEYWORD(":") => gtac_skip_to_rpar(kwstate, strm, 0, n + 1) // skip a constr
+    _ => Err(())
+  }
+}
+
+///|
+/// [skip_binders n] (local to [check_for_coloneq])
+fn gtac_skip_binders(
+  kwstate : @parsing.KeywordState,
+  strm : @parsing.TokStream,
+  n : Int,
+) -> Result[Unit, Unit] raise {
+  match gtac_last_npeek(kwstate, strm, n) {
+    KEYWORD("(") =>
+      match gtac_skip_names(kwstate, strm, n + 1) {
+        Ok(n) => gtac_skip_binders(kwstate, strm, n)
+        Err(e) => Err(e)
+      }
+    IDENT(_) | KEYWORD("_") => gtac_skip_binders(kwstate, strm, n + 1)
+    KEYWORD(":=") => Ok(())
+    _ => Err(())
+  }
+}
+
+///|
+/// [check_for_coloneq]: idem for (x1..xn:t) [n^2 complexity but
+/// exceptional use].
+let check_for_coloneq : @parsing.Entry[Unit] = @parsing.Procq::entry_of_parser(
+  "lpar_id_colon",
+  (kwstate, strm) => {
+    match strm.peek_nth(kwstate, 0) {
+      Some(KEYWORD("(")) => gtac_skip_binders(kwstate, strm, 2)
+      _ => Err(())
+    }
+  },
+)
+
+///|
+/// [lookup_at_as_comma]
+let lookup_at_as_comma : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "lookup_at_as_comma",
+  @parsing.Lookahead::lk_kws(@list.List([",", "at", "as"])),
+)
+
+///|
+/// A [simple_binder]: names, binding kind and type.
+type GtacSimpleBinder = (
+  @list.List[@lib.CAst[@kernel.Name]],
+  @interp.BinderKind,
+  @interp.ConstrExpr,
+)
+
+///|
+/// A [fixdecl] / [cofixdecl].
+type GtacFixDecl = (
+  @lib.Loc,
+  String,
+  @list.List[GtacSimpleBinder],
+  @lib.CAst[@kernel.Name]?,
+  @interp.ConstrExpr,
+)
+
+///|
+/// [mk_fix_tac (loc,id,bl,ann,ty)]
+fn gtac_mk_fix_tac(
+  d : GtacFixDecl,
+) -> (String, Int, @interp.ConstrExpr) raise {
+  let (loc, id, bl, ann, ty) = d
+  let n = match (bl, ann) {
+    (More((More(_, tail=Empty), _, _), tail=Empty), None) => 1
+    (_, Some(x)) => {
+      let ids = bl.map(b => b.0).flatten().map(x => x.v)
+      let mut i = 1
+      let mut res = None
+      for na in ids {
+        if na == x.v {
+          res = Some(i)
+          break
+        }
+        i = i + 1
+      }
+      match res {
+        Some(i) => i
+        None => @lib.CErrors::user_err(loc~, @lib.str("No such fix variable."))
+      }
+    }
+    _ =>
+      @lib.CErrors::user_err(
+        loc~,
+        @lib.str("Cannot guess decreasing argument of fix."),
+      )
+  }
+  let bl = bl.map(b => {
+    let (nal, bk, t) = b
+    @interp.LocalBinderExpr::CLocalAssum(nal, None, bk, t)
+  })
+  (id, n, @lib.CAst::make(@interp.ConstrExprR::CProdN(bl, ty), loc~))
+}
+
+///|
+/// [mk_cofix_tac (loc,id,bl,ann,ty)]
+fn gtac_mk_cofix_tac(d : GtacFixDecl) -> (String, @interp.ConstrExpr) raise {
+  let (loc, id, bl, ann, ty) = d
+  if ann is Some({ loc: aloc, .. }) {
+    @lib.CErrors::user_err(
+      loc?=aloc,
+      @lib.str("Annotation forbidden in cofix expression."),
+    )
+  }
+  let bl = bl.map(b => {
+    let (nal, bk, t) = b
+    @interp.LocalBinderExpr::CLocalAssum(nal, None, bk, t)
+  })
+  (
+    id,
+    if bl.is_empty() {
+      ty
+    } else {
+      @lib.CAst::make(@interp.ConstrExprR::CProdN(bl, ty), loc~)
+    },
+  )
+}
+
+///|
+/// [destruction_arg_of_constr (c,lbind as clbind)]: functions overloaded
+/// by quotifier.
+fn gtac_destruction_arg_of_constr(
+  clbind : @proofs.WithBindings[@interp.ConstrExpr],
+) -> @tactics.CoreDestructionArg[@proofs.WithBindings[@interp.ConstrExpr]] raise {
+  let (c, lbind) = clbind
+  match lbind {
+    NoBindings =>
+      try {
+        let id = @interp.coerce_to_id(c).v
+        @tactics.CoreDestructionArg::ElimOnIdent(
+          @lib.CAst::make(id, loc?=@interp.constr_loc(c)),
+        )
+      } catch {
+        e =>
+          if @lib.CErrors::noncritical(e) {
+            ElimOnConstr(clbind)
+          } else {
+            raise e
+          }
+      }
+    _ => ElimOnConstr(clbind)
+  }
+}
+
+///|
+/// [mkNumber n]
+fn gtac_mk_number(n : Int) -> @interp.PrimToken {
+  Number(@interp.signed_of_int_string(n.to_string()))
+}
+
+///|
+/// [mkTacCase with_evar]
+fn gtac_mk_tac_case(
+  with_evar : Bool,
+  ic : InductionClauseList[RTrm, RTrm, RNam],
+) -> RawAtomicTacticExpr raise {
+  match ic {
+    (More(((clear, ElimOnConstr(cl)), (None, None), None), tail=Empty), None) =>
+      TacCase(with_evar, (clear, cl))
+    // Reinterpret numbers as a notation for terms
+    (More(((clear, ElimOnAnonHyp(n)), (None, None), None), tail=Empty), None) =>
+      TacCase(
+        with_evar,
+        (
+          clear,
+          (
+            @lib.CAst::make(@interp.ConstrExprR::CPrim(gtac_mk_number(n))),
+            NoBindings,
+          ),
+        ),
+      )
+    // Reinterpret ident as notations for variables in the context
+    // because we don't know if they are quantified or not
+    (More(((clear, ElimOnIdent(id)), (None, None), None), tail=Empty), None) =>
+      TacCase(
+        with_evar,
+        (
+          clear,
+          (
+            @lib.CAst::make(
+              @interp.ConstrExprR::CRef(
+                @library.qualid_of_ident(loc?=id.loc, id.v),
+                None,
+              ),
+            ),
+            NoBindings,
+          ),
+        ),
+      )
+    ic => {
+      if ic.0.any(c => c is ((_, ElimOnAnonHyp(_)), _, _)) {
+        @lib.CErrors::user_err(
+          @lib.str(
+            "Use of numbers as direct arguments of 'case' is not supported.",
+          ),
+        )
+      }
+      TacInductionDestruct(false, with_evar, ic)
+    }
+  }
+}
+
+///|
+/// [mkCLambdaN_simple_loc ?loc bll c]
+fn gtac_mk_clambdan_simple_loc(
+  loc : @lib.Loc?,
+  bll : @list.List[GtacSimpleBinder],
+  c : @interp.ConstrExpr,
+) -> @interp.ConstrExpr {
+  match bll {
+    More((idl, bk, t), tail=bll) =>
+      match idl {
+        More({ loc: loc1, .. }, tail=_) =>
+          @lib.CAst::make(
+            loc?,
+            @interp.ConstrExprR::CLambdaN(
+              @list.List([CLocalAssum(idl, None, bk, t)]),
+              gtac_mk_clambdan_simple_loc(
+                @lib.Loc::merge_opt(loc1, loc),
+                bll,
+                c,
+              ),
+            ),
+          )
+        Empty => gtac_mk_clambdan_simple_loc(loc, bll, c)
+      }
+    Empty => c
+  }
+}
+
+///|
+/// [mkCLambdaN_simple bl c]
+fn gtac_mk_clambdan_simple(
+  bl : @list.List[GtacSimpleBinder],
+  c : @interp.ConstrExpr,
+) -> @interp.ConstrExpr raise {
+  match bl {
+    Empty => c
+    More(h, tail=_) => {
+      let hd = match h.0 {
+        More(x, tail=_) => x
+        Empty => raise Failure("hd")
+      }
+      let loc = @lib.Loc::merge_opt(hd.loc, @interp.constr_loc(c))
+      gtac_mk_clambdan_simple_loc(loc, bl, c)
+    }
+  }
+}
+
+///|
+/// [loc_of_ne_list l]
+fn[A] gtac_loc_of_ne_list(l : @list.List[@lib.CAst[A]]) -> @lib.Loc? raise {
+  let last = match l.last() {
+    Some(x) => x
+    None => raise Failure("List.last")
+  }
+  let hd = match l {
+    More(x, tail=_) => x
+    Empty => raise Failure("hd")
+  }
+  @lib.Loc::merge_opt(hd.loc, last.loc)
+}
+
+///|
+/// [all_concl_occs_clause]
+let gtac_all_concl_occs_clause : @pretyping.ClauseExpr[@lib.CAst[String]] = {
+  onhyps: Some(@list.List([])),
+  concl_occs: AllOccurrences,
+}
+
+///|
+/// [merge_occurrences loc cl]
+fn gtac_merge_occurrences(
+  loc : @lib.Loc,
+  cl : @pretyping.ClauseExpr[@lib.CAst[String]],
+  oc : (@pretyping.OccurrencesExpr, @interp.ConstrExpr)?,
+) -> (@interp.ConstrExpr?, @pretyping.ClauseExpr[@lib.CAst[String]]) raise {
+  match oc {
+    None =>
+      if @pretyping.clause_with_generic_occurrences(cl) {
+        (None, cl)
+      } else {
+        @lib.CErrors::user_err(
+          loc~,
+          @lib.str("Found an \"at\" clause without \"with\" clause."),
+        )
+      }
+    Some((occs, p)) => {
+      let ans = match occs {
+        AllOccurrences => cl
+        _ =>
+          match cl {
+            { onhyps: Some(Empty), concl_occs: AllOccurrences } =>
+              { onhyps: Some(@list.List([])), concl_occs: occs }
+            {
+              onhyps: Some(More(((AllOccurrences, id), l), tail=Empty)),
+              concl_occs: NoOccurrences,
+            } => { ..cl, onhyps: Some(@list.List([((occs, id), l)])) }
+            _ =>
+              if @pretyping.clause_with_generic_occurrences(cl) {
+                @lib.CErrors::user_err(
+                  loc~,
+                  @lib.str(
+                    "Unable to interpret the \"at\" clause; move it in the \"in\" clause.",
+                  ),
+                )
+              } else {
+                @lib.CErrors::user_err(
+                  loc~,
+                  @lib.str("Cannot use clause \"at\" twice."),
+                )
+              }
+          }
+      }
+      (Some(p), ans)
+    }
+  }
+}
+
+///|
+/// [intro_naming_of_lident]
+fn gtac_intro_naming_of_lident(
+  lid : @lib.CAst[String],
+) -> @lib.CAst[@proofs.IntroPatternExpr[@interp.ConstrExpr]] {
+  @lib.CAst::make(loc?=lid.loc, IntroNaming(@engine.IntroPatternNamingExpr::IntroIdentifier(lid.v)))
+}
+
+///|
+/// [deprecated_conversion_at_with]
+let gtac_deprecated_conversion_at_with : @lib.WarnMsg[Unit] = @lib.CWarnings::create(
+  name="conversion_at_with",
+  category=@lib.Deprecation::get_generic_cat("8.14"),
+  _ => @lib.str(
+    "The syntax [at ... with ...] is deprecated. Use [with ... at ...] instead.",
+  ),
+)
+
+///|
+/// [pairify] (local to the rule of [or_and_intropattern] for [&]):
+/// (A & B & C) is translated into (A,(B,C)).
+fn gtac_pairify(
+  l : @list.List[@lib.CAst[@proofs.IntroPatternExpr[@interp.ConstrExpr]]],
+) -> @list.List[@lib.CAst[@proofs.IntroPatternExpr[@interp.ConstrExpr]]] raise {
+  match l {
+    Empty | More(_, tail=Empty) | More(_, tail=More(_, tail=Empty)) => l
+    More(t, tail=q) => {
+      let p = gtac_pairify(q)
+      @list.List([
+        t,
+        @lib.CAst::make(
+          loc?=gtac_loc_of_ne_list(q),
+          IntroAction(IntroOrAndPattern(@proofs.OrAndIntroPatternExpr::IntroAndPattern(p))),
+        ),
+      ])
+    }
+  }
+}
+
+// Auxiliary grammar rules
+
+}
+
+GRAMMAR EXTEND Gram
+  GLOBAL: simple_tactic constr_with_bindings quantified_hypothesis
+  bindings open_constr uconstr
+  intropattern simple_intropattern
+  in_clause clause_dft_concl hypident destruction_arg;
+
+  (* An identifier or a quotation meta-variable *)
+  id_or_meta:
+    [ [ id = identref -> { id } ] ]
+  ;
+  open_constr:
+    [ [ c = constr -> { c } ] ]
+  ;
+  uconstr:
+    [ [ c = constr -> { c } ] ]
+  ;
+  destruction_arg:
+    [ [ n = natural -> { (None, ElimOnAnonHyp(n)) }
+      | test_lpar_id_rpar; c = constr_with_bindings ->
+        { (Some(false), gtac_destruction_arg_of_constr(c)) }
+      | c = constr_with_bindings_arg -> {
+          let (cl, c) : WithBindingsArg[@interp.ConstrExpr] = c
+          (cl, gtac_destruction_arg_of_constr(c)) }
+    ] ]
+  ;
+  constr_with_bindings_arg:
+    [ [ c = constr_with_bindings -> { (None, c) } ] ]
+  ;
+  quantified_hypothesis:
+    [ [ id = ident -> { NamedHyp(@lib.CAst::make(id, loc~)) }
+      | n = natural -> { AnonHyp(n) } ] ]
+  ;
+  conversion:
+    [ [ c = constr -> { (None, c) }
+      | c1 = constr; "with"; c2 = constr -> { (Some((@pretyping.OccurrencesGen::AllOccurrences, c1)), c2) }
+      | c1 = constr; "at"; occs = occs_nums; "with"; c2 = constr ->
+          { gtac_deprecated_conversion_at_with.warn(()) // 8.14
+            (Some((occs, c1)), c2) } ] ]
+  ;
+  intropatterns:
+    [ [ l = LIST0 intropattern -> { l } ] ]
+  ;
+  ne_intropatterns:
+    [ [ l = LIST1 intropattern -> { l } ] ]
+  ;
+  or_and_intropattern:
+    [ [ "["; tc = LIST1 intropatterns SEP "|"; "]" -> { @proofs.OrAndIntroPatternExpr::IntroOrPattern(tc) }
+      | "()" -> { @proofs.OrAndIntroPatternExpr::IntroAndPattern(@list.List([])) }
+      | "("; si = simple_intropattern; ")" -> { @proofs.OrAndIntroPatternExpr::IntroAndPattern(@list.List([si])) }
+      | "("; si = simple_intropattern; ",";
+             tc = LIST1 simple_intropattern SEP "," ; ")" ->
+             { @proofs.OrAndIntroPatternExpr::IntroAndPattern(tc.prepend(si)) }
+      | "("; si = simple_intropattern; "&";
+             tc = LIST1 simple_intropattern SEP "&" ; ")" ->
+          (* (A & B & C) is translated into (A,(B,C)) *)
+          { @proofs.OrAndIntroPatternExpr::IntroAndPattern(gtac_pairify(tc.prepend(si))) } ] ]
+  ;
+  equality_intropattern:
+    [ [ "->" -> { @proofs.IntroPatternActionExpr::IntroRewrite(true) }
+      | "<-" -> { @proofs.IntroPatternActionExpr::IntroRewrite(false) }
+      | test_leftsquarebracket_equal; "["; "="; tc = intropatterns; "]" -> { @proofs.IntroPatternActionExpr::IntroInjection(tc) } ] ]
+  ;
+  naming_intropattern:
+    [ [ prefix = pattern_ident -> { @engine.IntroPatternNamingExpr::IntroFresh(prefix.v) }
+      | "?" -> { @engine.IntroPatternNamingExpr::IntroAnonymous }
+      | id = ident -> { @engine.IntroPatternNamingExpr::IntroIdentifier(id) } ] ]
+  ;
+  intropattern:
+    [ [ l = simple_intropattern -> { l }
+      | "*"  -> { @lib.CAst::make(@proofs.IntroPatternExpr::IntroForthcoming(true), loc~) }
+      | "**" -> { @lib.CAst::make(@proofs.IntroPatternExpr::IntroForthcoming(false), loc~) } ] ]
+  ;
+  simple_intropattern:
+    [ [ pat = simple_intropattern_closed;
+        l = LIST0 ["%"; c = term LEVEL "0" -> { c } ] ->
+          { let { loc: loc0, v: pat } : @lib.CAst[@proofs.IntroPatternExpr[@interp.ConstrExpr]] = pat
+            let f = (c : @interp.ConstrExpr, pat : @proofs.IntroPatternExpr[@interp.ConstrExpr]) => {
+              let loc1 = @interp.constr_loc(c)
+              let loc = @lib.Loc::merge_opt(loc0, loc1)
+              @proofs.IntroPatternExpr::IntroAction(
+                IntroApplyOn(@lib.CAst::make(c, loc?=loc1), @lib.CAst::make(pat, loc?)),
+              )
+            }
+            @lib.CAst::make(l.rev().fold(init=pat, (pat, c) => f(c, pat)), loc~) } ] ]
+  ;
+  simple_intropattern_closed:
+    [ [ pat = equality_intropattern -> { @lib.CAst::make(@proofs.IntroPatternExpr::IntroAction(pat), loc~) }
+      | pat = or_and_intropattern   -> { @lib.CAst::make(@proofs.IntroPatternExpr::IntroAction(IntroOrAndPattern(pat)), loc~) }
+      | "_" -> { @lib.CAst::make(@proofs.IntroPatternExpr::IntroAction(IntroWildcard), loc~) }
+      | pat = naming_intropattern -> { @lib.CAst::make(@proofs.IntroPatternExpr::IntroNaming(pat), loc~) } ] ]
+  ;
+  simple_binding:
+    [ [ "("; id = identref; ":="; c = lconstr; ")" -> { @lib.CAst::make((@proofs.QuantifiedHypothesis::NamedHyp(id), c), loc~) }
+      | "("; n = natural; ":="; c = lconstr; ")" -> { @lib.CAst::make((@proofs.QuantifiedHypothesis::AnonHyp(n), c), loc~) } ] ]
+  ;
+  bindings:
+    [ [ test_lpar_idnum_coloneq; bl = LIST1 simple_binding ->
+          { ExplicitBindings(bl) }
+      | bl = LIST1 constr -> { ImplicitBindings(bl) } ] ]
+  ;
+  constr_with_bindings:
+    [ [ c = constr; l = with_bindings -> { (c, l) } ] ]
+  ;
+  with_bindings:
+    [ [ "with"; bl = bindings -> { bl } | -> { @proofs.Bindings::NoBindings } ] ]
+  ;
+  hypident:
+    [ [ id = id_or_meta ->
+        { (id, @pretyping.HypLocationFlag::InHyp) }
+      | "("; IDENT "type"; IDENT "of"; id = id_or_meta; ")" ->
+        { (id, @pretyping.HypLocationFlag::InHypTypeOnly) }
+      | "("; IDENT "value"; IDENT "of"; id = id_or_meta; ")" ->
+        { (id, @pretyping.HypLocationFlag::InHypValueOnly) }
+    ] ]
+  ;
+  hypident_occ:
+    [ [ h=hypident; occs=occs ->
+        { let (id, l) = h
+          ((occs, id), l) } ] ]
+  ;
+  in_clause:
+    [ [ "*"; occs=occs ->
+          { { onhyps: None, concl_occs: occs } }
+      | "*"; "|-"; occs=concl_occ ->
+          { { onhyps: None, concl_occs: occs } }
+      | "|-"; occs=concl_occ ->
+          { { onhyps: Some(@list.List([])), concl_occs: occs } }
+      | hl = LIST1 hypident_occ SEP ","; "|-"; occs=concl_occ ->
+          { { onhyps: Some(hl), concl_occs: occs } }
+      | hl = LIST1 hypident_occ SEP "," ->
+          { { onhyps: Some(hl), concl_occs: NoOccurrences } } ] ]
+  ;
+  clause_dft_concl:
+    [ [ "in"; cl = in_clause -> { cl }
+      | occs=occs -> { { onhyps: Some(@list.List([])), concl_occs: occs } }
+      | -> { gtac_all_concl_occs_clause } ] ]
+  ;
+  clause_dft_all:
+    [ [ "in"; cl = in_clause -> { cl }
+      | -> { @pretyping.ClauseExpr::{ onhyps: None, concl_occs: AllOccurrences } } ] ]
+  ;
+  opt_clause:
+    [ [ "in"; cl = in_clause -> { Some(cl) }
+      | "at"; occs = occs_nums -> { Some(@pretyping.ClauseExpr::{ onhyps: Some(@list.List([])), concl_occs: occs }) }
+      | -> { None } ] ]
+  ;
+  concl_occ:
+    [ [ "*"; occs = occs -> { occs }
+      | -> { @pretyping.OccurrencesGen::NoOccurrences } ] ]
+  ;
+  in_hyp_list:
+    [ [ "in"; idl = LIST1 id_or_meta -> { idl }
+      | -> { @list.List([]) } ] ]
+  ;
+  in_hyp_as:
+    [ [ "in"; l = LIST1 [id = id_or_meta; ipat = as_ipat -> { (id, ipat) } ] SEP "," -> { l }
+      | -> { @list.List([]) } ] ]
+  ;
+  orient_rw:
+    [ [ "->" -> { true }
+      | "<-" -> { false }
+      | -> { true } ] ]
+  ;
+  simple_binder:
+    [ [ na=name -> { (@list.List([na]), @interp.BinderKind::Default(Explicit), @lib.CAst::make(
+                    @interp.ConstrExprR::CHole(Some(GBinderType(na.v))), loc~)) }
+      | "("; nal=LIST1 name; ":"; c=lconstr; ")" -> { (nal, @interp.BinderKind::Default(Explicit), c) }
+    ] ]
+  ;
+  fixdecl:
+    [ [ "("; id = ident; bl=LIST0 simple_binder; ann=struct_annot;
+        ":"; ty=lconstr; ")" -> { (loc, id, bl, ann, ty) } ] ]
+  ;
+  struct_annot:
+    [ [ "{"; IDENT "struct"; id=name; "}" -> { Some(id) }
+      | -> { None } ] ]
+  ;
+  cofixdecl:
+    [ [ "("; id = ident; bl=LIST0 simple_binder; ":"; ty=lconstr; ")" ->
+        { (loc, id, bl, None, ty) } ] ]
+  ;
+  bindings_with_parameters:
+    [ [ check_for_coloneq; "(";  id = ident; bl = LIST0 simple_binder;
+        ":="; c = lconstr; ")" -> { (id, gtac_mk_clambdan_simple(bl, c)) } ] ]
+  ;
+  eliminator:
+    [ [ "using"; el = constr_with_bindings -> { el } ] ]
+  ;
+  as_ipat:
+    [ [ "as"; ipat = simple_intropattern -> { Some(ipat) }
+      | -> { None } ] ]
+  ;
+  or_and_intropattern_loc:
+    [ [ ipat = or_and_intropattern -> { @pretyping.OrVar::ArgArg(@lib.CAst::make(ipat, loc~)) }
+      | locid = identref -> { @pretyping.OrVar::ArgVar(locid) } ] ]
+  ;
+  as_or_and_ipat:
+    [ [ "as"; ipat = equality_intropattern ->
+        { match ipat {
+            @proofs.IntroPatternActionExpr::IntroRewrite(_) => @lib.CErrors::user_err(loc~, @lib.str("Disjunctive/conjunctive pattern expected."))
+            @proofs.IntroPatternActionExpr::IntroInjection(_) => @lib.CErrors::user_err(loc~, @lib.strbrk("Found an injection pattern while a disjunctive/conjunctive pattern was expected; use ") + @lib.str("\"injection as pattern\"") + @lib.strbrk(" instead."))
+            _ => abort("assert false")
+          } }
+      | "as"; ipat = or_and_intropattern_loc -> { Some(ipat) }
+      | -> { None } ] ]
+  ;
+  eqn_ipat:
+    [ [ IDENT "eqn"; ":"; pat = naming_intropattern -> { Some(@lib.CAst::make(pat, loc~)) }
+      | -> { None } ] ]
+  ;
+  as_name:
+    [ [ "as"; id = ident -> { @kernel.Name::Name(id) } | -> { @kernel.Name::Anonymous } ] ]
+  ;
+  by_tactic:
+    [ [ "by"; tac = ltac_expr LEVEL "3" -> { Some(RTacexpr(tac)) }
+    | -> { None } ] ]
+  ;
+  rewriter :
+    [ [ "!"; c = constr_with_bindings_arg -> { (@tactics.Multi::RepeatPlus, c) }
+      | ["?" -> { () } | LEFTQMARK -> { () } ]; c = constr_with_bindings_arg -> { (@tactics.Multi::RepeatStar, c) }
+      | n = natural; "!"; c = constr_with_bindings_arg -> { (@tactics.Multi::Precisely(n), c) }
+      |	n = natural; ["?" -> { () } | LEFTQMARK -> { () } ]; c = constr_with_bindings_arg -> { (@tactics.Multi::UpTo(n), c) }
+      | n = natural; c = constr_with_bindings_arg -> { (@tactics.Multi::Precisely(n), c) }
+      | c = constr_with_bindings_arg -> { (@tactics.Multi::Precisely(1), c) }
+      ] ]
+  ;
+  oriented_rewriter :
+    [ [ b = orient_rw; p = rewriter -> {
+          let (m, c) = p
+          (b, m, c) } ] ]
+  ;
+  induction_clause:
+    [ [ c = destruction_arg; pat = as_or_and_ipat; eq = eqn_ipat;
+        cl = opt_clause -> { (c, (eq, pat), cl) } ] ]
+  ;
+  induction_clause_list:
+    [ [ ic = LIST1 induction_clause SEP ","; el = OPT eliminator;
+        cl_tolerance = opt_clause ->
+        (* Condition for accepting "in" at the end by compatibility *)
+        { match (ic, el, cl_tolerance) {
+            (More((c, pat, None), tail=Empty), Some(_), Some(_)) => (@list.List([(c, pat, cl_tolerance)]), el)
+            (_, _, Some(_)) => @lib.CErrors::user_err(loc~, @lib.str("Unsupported syntax."))
+            (_, _, None) => (ic, el)
+          } } ] ]
+  ;
+  simple_tactic:
+    [ [
+      (* Basic tactics *)
+        IDENT "intros"; pl = ne_intropatterns ->
+          { @lib.CAst::make(TacAtom(TacIntroPattern(false, pl)), loc~) }
+      | IDENT "intros" ->
+          { @lib.CAst::make(TacAtom(TacIntroPattern(false, @list.List([@lib.CAst::make(@proofs.IntroPatternExpr::IntroForthcoming(false), loc~)]))), loc~) }
+      | IDENT "eintros"; pl = ne_intropatterns ->
+          { @lib.CAst::make(TacAtom(TacIntroPattern(true, pl)), loc~) }
+      | IDENT "eintros" ->
+          { @lib.CAst::make(TacAtom(TacIntroPattern(true, @list.List([@lib.CAst::make(@proofs.IntroPatternExpr::IntroForthcoming(false), loc~)]))), loc~) }
+
+      | IDENT "apply"; cl = LIST1 constr_with_bindings_arg SEP ",";
+          inhyp = in_hyp_as -> { @lib.CAst::make(TacAtom(TacApply(true, false, cl, inhyp)), loc~) }
+      | IDENT "eapply"; cl = LIST1 constr_with_bindings_arg SEP ",";
+          inhyp = in_hyp_as -> { @lib.CAst::make(TacAtom(TacApply(true, true, cl, inhyp)), loc~) }
+      | IDENT "simple"; IDENT "apply";
+          cl = LIST1 constr_with_bindings_arg SEP ",";
+          inhyp = in_hyp_as -> { @lib.CAst::make(TacAtom(TacApply(false, false, cl, inhyp)), loc~) }
+      | IDENT "simple"; IDENT "eapply";
+          cl = LIST1 constr_with_bindings_arg SEP",";
+          inhyp = in_hyp_as -> { @lib.CAst::make(TacAtom(TacApply(false, true, cl, inhyp)), loc~) }
+      | IDENT "elim"; cl = constr_with_bindings_arg; el = OPT eliminator ->
+          { @lib.CAst::make(TacAtom(TacElim(false, cl, el)), loc~) }
+      | IDENT "eelim"; cl = constr_with_bindings_arg; el = OPT eliminator ->
+          { @lib.CAst::make(TacAtom(TacElim(true, cl, el)), loc~) }
+      | IDENT "case"; icl = induction_clause_list -> { @lib.CAst::make(TacAtom(gtac_mk_tac_case(false, icl)), loc~) }
+      | IDENT "ecase"; icl = induction_clause_list -> { @lib.CAst::make(TacAtom(gtac_mk_tac_case(true, icl)), loc~) }
+      | "fix"; id = ident; n = natural; "with"; fd = LIST1 fixdecl ->
+          { @lib.CAst::make(TacAtom(TacMutualFix(id, n, fd.map(d => gtac_mk_fix_tac(d)))), loc~) }
+      | "cofix"; id = ident; "with"; fd = LIST1 cofixdecl ->
+          { @lib.CAst::make(TacAtom(TacMutualCofix(id, fd.map(d => gtac_mk_cofix_tac(d)))), loc~) }
+
+      | IDENT "pose"; bl = bindings_with_parameters ->
+          { let (id, b) = bl
+            @lib.CAst::make(TacAtom(TacLetTac(false, @kernel.Name::Name(id), b, @pretyping.nowhere(), true, None)), loc~) }
+      | IDENT "pose"; b = constr; na = as_name ->
+          { @lib.CAst::make(TacAtom(TacLetTac(false, na, b, @pretyping.nowhere(), true, None)), loc~) }
+      | IDENT "epose"; bl = bindings_with_parameters ->
+          { let (id, b) = bl
+            @lib.CAst::make(TacAtom(TacLetTac(true, @kernel.Name::Name(id), b, @pretyping.nowhere(), true, None)), loc~) }
+      | IDENT "epose"; b = constr; na = as_name ->
+          { @lib.CAst::make(TacAtom(TacLetTac(true, na, b, @pretyping.nowhere(), true, None)), loc~) }
+      | IDENT "set"; bl = bindings_with_parameters; p = clause_dft_concl ->
+          { let (id, c) = bl
+            @lib.CAst::make(TacAtom(TacLetTac(false, @kernel.Name::Name(id), c, p, true, None)), loc~) }
+      | IDENT "set"; c = constr; na = as_name; p = clause_dft_concl ->
+          { @lib.CAst::make(TacAtom(TacLetTac(false, na, c, p, true, None)), loc~) }
+      | IDENT "eset"; bl = bindings_with_parameters; p = clause_dft_concl ->
+          { let (id, c) = bl
+            @lib.CAst::make(TacAtom(TacLetTac(true, @kernel.Name::Name(id), c, p, true, None)), loc~) }
+      | IDENT "eset"; c = constr; na = as_name; p = clause_dft_concl ->
+          { @lib.CAst::make(TacAtom(TacLetTac(true, na, c, p, true, None)), loc~) }
+      | IDENT "remember"; c = constr; na = as_name; e = eqn_ipat;
+          p = clause_dft_all ->
+          { @lib.CAst::make(TacAtom(TacLetTac(false, na, c, p, false, e)), loc~) }
+      | IDENT "eremember"; c = constr; na = as_name; e = eqn_ipat;
+          p = clause_dft_all ->
+          { @lib.CAst::make(TacAtom(TacLetTac(true, na, c, p, false, e)), loc~) }
+
+      (* Alternative syntax for "pose proof c as id" *)
+      | IDENT "assert"; test_lpar_id_coloneq; "("; lid = identref; ":=";
+          c = lconstr; ")" ->
+          { @lib.CAst::make(TacAtom(TacAssert(false, true, None, Some(gtac_intro_naming_of_lident(lid)), c)), loc~) }
+      | IDENT "eassert"; test_lpar_id_coloneq; "("; lid = identref; ":=";
+          c = lconstr; ")" ->
+          { @lib.CAst::make(TacAtom(TacAssert(true, true, None, Some(gtac_intro_naming_of_lident(lid)), c)), loc~) }
+
+      (* Alternative syntax for "assert c as id by tac" *)
+      | IDENT "assert"; test_lpar_id_colon; "("; lid = identref; ":";
+          c = lconstr; ")"; tac=by_tactic ->
+          { @lib.CAst::make(TacAtom(TacAssert(false, true, Some(tac), Some(gtac_intro_naming_of_lident(lid)), c)), loc~) }
+      | IDENT "eassert"; test_lpar_id_colon; "("; lid = identref; ":";
+          c = lconstr; ")"; tac=by_tactic ->
+          { @lib.CAst::make(TacAtom(TacAssert(true, true, Some(tac), Some(gtac_intro_naming_of_lident(lid)), c)), loc~) }
+
+      (* Alternative syntax for "enough c as id by tac" *)
+      | IDENT "enough"; test_lpar_id_colon; "("; lid = identref; ":";
+          c = lconstr; ")"; tac=by_tactic ->
+          { @lib.CAst::make(TacAtom(TacAssert(false, false, Some(tac), Some(gtac_intro_naming_of_lident(lid)), c)), loc~) }
+      | IDENT "eenough"; test_lpar_id_colon; "("; lid = identref; ":";
+          c = lconstr; ")"; tac=by_tactic ->
+          { @lib.CAst::make(TacAtom(TacAssert(true, false, Some(tac), Some(gtac_intro_naming_of_lident(lid)), c)), loc~) }
+
+      | IDENT "assert"; c = constr; ipat = as_ipat; tac = by_tactic ->
+          { @lib.CAst::make(TacAtom(TacAssert(false, true, Some(tac), ipat, c)), loc~) }
+      | IDENT "eassert"; c = constr; ipat = as_ipat; tac = by_tactic ->
+          { @lib.CAst::make(TacAtom(TacAssert(true, true, Some(tac), ipat, c)), loc~) }
+
+      (* Alternative syntax for "pose proof c as id by tac" *)
+      | IDENT "pose"; IDENT "proof"; test_lpar_id_coloneq; "("; lid = identref; ":=";
+          c = lconstr; ")" ->
+          { @lib.CAst::make(TacAtom(TacAssert(false, true, None, Some(gtac_intro_naming_of_lident(lid)), c)), loc~) }
+      | IDENT "epose"; IDENT "proof"; test_lpar_id_coloneq; "("; lid = identref; ":=";
+          c = lconstr; ")" ->
+          { @lib.CAst::make(TacAtom(TacAssert(true, true, None, Some(gtac_intro_naming_of_lident(lid)), c)), loc~) }
+      | IDENT "pose"; IDENT "proof"; c = lconstr; ipat = as_ipat ->
+          { @lib.CAst::make(TacAtom(TacAssert(false, true, None, ipat, c)), loc~) }
+      | IDENT "epose"; IDENT "proof"; c = lconstr; ipat = as_ipat ->
+          { @lib.CAst::make(TacAtom(TacAssert(true, true, None, ipat, c)), loc~) }
+      | IDENT "enough"; c = constr; ipat = as_ipat; tac = by_tactic ->
+          { @lib.CAst::make(TacAtom(TacAssert(false, false, Some(tac), ipat, c)), loc~) }
+      | IDENT "eenough"; c = constr; ipat = as_ipat; tac = by_tactic ->
+          { @lib.CAst::make(TacAtom(TacAssert(true, false, Some(tac), ipat, c)), loc~) }
+
+      | IDENT "generalize"; c = constr ->
+          { @lib.CAst::make(TacAtom(TacGeneralize(@list.List([((@pretyping.OccurrencesGen::AllOccurrences, c), @kernel.Name::Anonymous)]))), loc~) }
+      | IDENT "generalize"; c = constr; l = LIST1 constr ->
+          { let gen_everywhere = (c : @interp.ConstrExpr) => ((@pretyping.OccurrencesGen::AllOccurrences, c), @kernel.Name::Anonymous)
+            @lib.CAst::make(TacAtom(TacGeneralize(l.prepend(c).map(gen_everywhere))), loc~) }
+      | IDENT "generalize"; c = constr; lookup_at_as_comma; nl = occs;
+          na = as_name;
+          l = LIST0 [","; c = pattern_occ; na = as_name -> { (c, na) } ] ->
+          { @lib.CAst::make(TacAtom(TacGeneralize(l.prepend(((nl, c), na)))), loc~) }
+
+      (* Derived basic tactics *)
+      | IDENT "induction"; ic = induction_clause_list ->
+          { @lib.CAst::make(TacAtom(TacInductionDestruct(true, false, ic)), loc~) }
+      | IDENT "einduction"; ic = induction_clause_list ->
+          { @lib.CAst::make(TacAtom(TacInductionDestruct(true, true, ic)), loc~) }
+      | IDENT "destruct"; icl = induction_clause_list ->
+          { @lib.CAst::make(TacAtom(TacInductionDestruct(false, false, icl)), loc~) }
+      | IDENT "edestruct";  icl = induction_clause_list ->
+          { @lib.CAst::make(TacAtom(TacInductionDestruct(false, true, icl)), loc~) }
+
+      (* Equality and inversion *)
+      | IDENT "rewrite"; l = LIST1 oriented_rewriter SEP ",";
+          cl = clause_dft_concl; t=by_tactic -> { @lib.CAst::make(TacAtom(TacRewrite(false, l, cl, t)), loc~) }
+      | IDENT "erewrite"; l = LIST1 oriented_rewriter SEP ",";
+          cl = clause_dft_concl; t=by_tactic -> { @lib.CAst::make(TacAtom(TacRewrite(true, l, cl, t)), loc~) }
+      | IDENT "dependent"; k =
+          [ IDENT "simple"; IDENT "inversion" -> { @tactics.InversionKind::SimpleInversion }
+          | IDENT "inversion" -> { @tactics.InversionKind::FullInversion }
+          | IDENT "inversion_clear" -> { @tactics.InversionKind::FullInversionClear } ];
+          hyp = quantified_hypothesis;
+          ids = as_or_and_ipat; co = OPT ["with"; c = constr -> { c } ] ->
+            { @lib.CAst::make(TacAtom(TacInversion(DepInversion(k, co, ids), hyp)), loc~) }
+      | IDENT "simple"; IDENT "inversion";
+          hyp = quantified_hypothesis; ids = as_or_and_ipat;
+          cl = in_hyp_list ->
+            { @lib.CAst::make(TacAtom(TacInversion(NonDepInversion(SimpleInversion, cl, ids), hyp)), loc~) }
+      | IDENT "inversion";
+          hyp = quantified_hypothesis; ids = as_or_and_ipat;
+          cl = in_hyp_list ->
+            { @lib.CAst::make(TacAtom(TacInversion(NonDepInversion(FullInversion, cl, ids), hyp)), loc~) }
+      | IDENT "inversion_clear";
+          hyp = quantified_hypothesis; ids = as_or_and_ipat;
+          cl = in_hyp_list ->
+            { @lib.CAst::make(TacAtom(TacInversion(NonDepInversion(FullInversionClear, cl, ids), hyp)), loc~) }
+      | IDENT "inversion"; hyp = quantified_hypothesis;
+          "using"; c = constr; cl = in_hyp_list ->
+            { @lib.CAst::make(TacAtom(TacInversion(InversionUsing(c, cl), hyp)), loc~) }
+
+      (* Conversion *)
+      | IDENT "red"; cl = clause_dft_concl ->
+          { @lib.CAst::make(TacAtom(TacReduce(Red, cl)), loc~) }
+      | IDENT "hnf"; cl = clause_dft_concl ->
+          { @lib.CAst::make(TacAtom(TacReduce(Hnf, cl)), loc~) }
+      | IDENT "simpl"; h = OPT [ IDENT "head" -> { () } ]; d = delta_flag;
+        po = OPT ref_or_pattern_occ; cl = clause_dft_concl ->
+          { @lib.CAst::make(TacAtom(TacReduce(Simpl(gtac_all_with(head=h is Some(_), d), po), cl)), loc~) }
+      | IDENT "cbv"; s = strategy_flag; cl = clause_dft_concl ->
+          { @lib.CAst::make(TacAtom(TacReduce(Cbv(s), cl)), loc~) }
+      | IDENT "cbn"; s = strategy_flag; cl = clause_dft_concl ->
+          { @lib.CAst::make(TacAtom(TacReduce(Cbn(s), cl)), loc~) }
+      | IDENT "lazy"; s = strategy_flag; cl = clause_dft_concl ->
+          { @lib.CAst::make(TacAtom(TacReduce(Lazy(s), cl)), loc~) }
+      | IDENT "compute"; delta = delta_flag; cl = clause_dft_concl ->
+          { @lib.CAst::make(TacAtom(TacReduce(Cbv(gtac_all_with(head=false, delta)), cl)), loc~) }
+      | IDENT "vm_compute"; po = OPT ref_or_pattern_occ; cl = clause_dft_concl ->
+          { @lib.CAst::make(TacAtom(TacReduce(CbvVm(po), cl)), loc~) }
+      | IDENT "native_compute"; po = OPT ref_or_pattern_occ; cl = clause_dft_concl ->
+          { @lib.CAst::make(TacAtom(TacReduce(CbvNative(po), cl)), loc~) }
+      | IDENT "unfold"; ul = LIST1 unfold_occ SEP ","; cl = clause_dft_concl ->
+          { @lib.CAst::make(TacAtom(TacReduce(Unfold(ul), cl)), loc~) }
+      | IDENT "fold"; l = LIST1 constr; cl = clause_dft_concl ->
+          { @lib.CAst::make(TacAtom(TacReduce(Fold(l), cl)), loc~) }
+      | IDENT "pattern"; pl = LIST1 pattern_occ SEP","; cl = clause_dft_concl ->
+          { @lib.CAst::make(TacAtom(TacReduce(Pattern(pl), cl)), loc~) }
+
+      (* Change ne doit pas s'appliquer dans un Definition t := Eval ... *)
+      | IDENT "change"; c = conversion; cl = clause_dft_concl ->
+          { let (oc, c) = c
+            let (p, cl) = gtac_merge_occurrences(loc, cl, oc)
+            @lib.CAst::make(TacAtom(TacChange(true, p, c, cl)), loc~) }
+      | IDENT "change_no_check"; c = conversion; cl = clause_dft_concl ->
+          { let (oc, c) = c
+            let (p, cl) = gtac_merge_occurrences(loc, cl, oc)
+            @lib.CAst::make(TacAtom(TacChange(false, p, c, cl)), loc~) }
+    ] ]
+  ;
+END

@@ -1,0 +1,902 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of plugins/ltac/extratactics.mlg (+ extratactics.mli): the grammar
+   rules are upstream's, the code blocks are MoonBit. Regenerate
+   extratactics.mbt with
+
+     moon run src/coqpp -- -o src/plugins/ltac/extratactics.mbt \
+       --api Procq=@parsing.Procq:: --api Tok=@parsing.Tok:: \
+       --api CLexer=@parsing.CLexer:: --api Tacentries=Tacentries:: \
+       --qualid Constr=@parsing. --qualid Prim=@parsing. --qualid Pltac= \
+       --init extratactics_init src/plugins/ltac/extratactics.mlg
+
+   (checked by uptodate_extratactics_test.mbt). The extension blocks are
+   run by [extratactics_init], called from ltac_plugin.mbt in link order.
+
+   Deviations:
+   - The [open]s: the functions of Pp, Equality, Contradiction,
+     Autorewrite, Evar_tactics, Tactics, Proofview, ... are qualified
+     ([@lib.str], [@tactics.d_eq], [@engine.shelve()], ...); those of
+     Internals, Tacinterp, Extraargs and Tacarg are the package's. The
+     witnesses of Stdarg and the entry [G_redexpr.int_or_var] are the
+     package-level aliases of stdarg_aliases.mbt; the attributes
+     [Attributes.poly_def] and [Attributes.hint_locality] (opened upstream
+     and named bare in the attributes of Hint Rewrite) are the package-level
+     aliases [poly_def] and [hint_locality] defined below.
+   - OCaml's [dEq ~keep_proofs:None], [discr_tac], [injClause None ...],
+     [simpleInjClause None] and [contradiction] partial applications passed
+     to [Internals.mytclWithHoles] / [onSomeWithHoles] are lambdas; the
+     argument [decode_inj_ipat ipat] of [injClause] is computed before
+     calling [my_tcl_with_holes], as OCaml evaluates it when building the
+     partial application.
+   - [decode_inj_ipat ?loc] does not take the (unused) [?loc] argument.
+   - The types [cmp], ['i test] and [mem_unit] are [Cmp], [Test[I]] and
+     [MemUnit]; the types of the arguments are given by the type aliases
+     [Wit_x] / [Entry_x] (see src/coqpp/README.md).
+   - The printers [pr_cmp'], [pr_test'], [pr_itest'] and [pr_mem_unit]
+     are curried ([extac_pr_cmp_], ...; their three ignored printer
+     arguments are generic); [INTERPRETED BY { interp_test }] is
+     eta-expanded and curried.
+   - [to_kw n m] returns the number of kilowords as an [Int] (OCaml's
+     [Control.kilowords] record holds an [Int64]), the argument of
+     [Internals.alloc_limit].
+   - [Summary.ref] tables and the [inTransitivity] object are top-level
+     [let]s; [EConstr.of_constr] / [to_constr] are [@engine.of_constr] /
+     [@engine.to_constr].
+   - The entry of [ARGUMENT EXTEND test] is named [test_] by coqpp
+     ([test] is a reserved word of MoonBit); its witness is [wit_test].
+   - Private helpers are prefixed by [extac_]. *)
+
+{
+
+// Port of plugins/ltac/extratactics.mlg (generated from extratactics.mlg by
+// coqpp: the code blocks are copied verbatim). See extratactics.mlg for the
+// deviations.
+
+}
+
+DECLARE PLUGIN "rocq-runtime.plugins.ltac"
+
+TACTIC EXTEND assert_succeeds
+| [ "assert_succeeds" tactic3(tac) ]
+  -> { assert_succeeds(tactic_of_value(ist, tac)) }
+END
+
+TACTIC EXTEND replace
+| [ "replace" uconstr(c1) "with" constr(c2) clause(cl) by_arg_tac(tac) ]
+  -> { replace_in_clause_maybe_by(ist, None, c1, c2, cl, tac) }
+END
+
+TACTIC EXTEND replace_term_left
+| [ "replace"  "->" uconstr(c) clause(cl) ]
+  -> { replace_term(ist, Some(true), c, cl) }
+END
+
+TACTIC EXTEND replace_left
+| ["replace" "->" uconstr(c1) "with" constr(c2) clause(cl) by_arg_tac(tac) ]
+  -> { replace_in_clause_maybe_by(ist, Some(true), c1, c2, cl, tac) }
+END
+
+TACTIC EXTEND replace_term_right
+| [ "replace"  "<-" uconstr(c) clause(cl) ]
+  -> { replace_term(ist, Some(false), c, cl) }
+END
+
+TACTIC EXTEND replace_right
+| [ "replace" "<-" uconstr(c1) "with" constr(c2) clause(cl) by_arg_tac(tac) ]
+  -> { replace_in_clause_maybe_by(ist, Some(false), c1, c2, cl, tac) }
+END
+
+TACTIC EXTEND replace_term
+| [ "replace" uconstr(c) clause(cl) ]
+  -> { replace_term(ist, None, c, cl) }
+END
+
+TACTIC EXTEND simplify_eq
+| [ "simplify_eq" ] -> { @tactics.d_eq(keep_proofs=None, false, None) }
+| [ "simplify_eq" destruction_arg(c) ] -> { my_tcl_with_holes((b, a) => @tactics.d_eq(keep_proofs=None, b, a), false, c) }
+END
+TACTIC EXTEND esimplify_eq
+| [ "esimplify_eq" ] -> { @tactics.d_eq(keep_proofs=None, true, None) }
+| [ "esimplify_eq" destruction_arg(c) ] -> { my_tcl_with_holes((b, a) => @tactics.d_eq(keep_proofs=None, b, a), true, c) }
+END
+
+TACTIC EXTEND discriminate
+| [ "discriminate" ] -> { @tactics.discr_tac(false, None) }
+| [ "discriminate" destruction_arg(c) ] ->
+    { my_tcl_with_holes((b, a) => @tactics.discr_tac(b, a), false, c) }
+END
+TACTIC EXTEND ediscriminate
+| [ "ediscriminate" ] -> { @tactics.discr_tac(true, None) }
+| [ "ediscriminate" destruction_arg(c) ] ->
+    { my_tcl_with_holes((b, a) => @tactics.discr_tac(b, a), true, c) }
+END
+
+{
+
+///|
+/// [isInjPat pat]
+fn extac_is_inj_pat(pat : IntroPattern) -> @lib.Loc?? {
+  match pat.v {
+    IntroAction(IntroInjection(_)) => Some(pat.loc)
+    _ => None
+  }
+}
+
+///|
+/// [decode_inj_ipat ?loc ipat]
+fn extac_decode_inj_ipat(
+  ipat : @list.List[IntroPattern],
+) -> @list.List[IntroPattern] raise {
+  match ipat {
+    // For the "as [= pat1 ... patn ]" syntax
+    More({ v: IntroAction(IntroInjection(ipat)), .. }, tail=Empty) => ipat
+    // For the "as pat1 ... patn" syntax
+    Empty | More(_, tail=Empty) => ipat
+    More(pat1, tail=More(pat2, tail=_)) =>
+      // To be sure that there is no confusion of syntax, we check that no
+      // [= ...] occurs in the non-singleton list of patterns
+      match extac_is_inj_pat(pat1) {
+        Some(_) => @lib.user_err(@lib.str("Unexpected pattern."), loc?=pat2.loc)
+        None =>
+          match ipat.filter_map(p => extac_is_inj_pat(p)) {
+            More(loc, tail=_) =>
+              @lib.user_err(@lib.str("Unexpected injection pattern."), loc?)
+            Empty => ipat
+          }
+      }
+  }
+}
+
+}
+
+TACTIC EXTEND injection
+| [ "injection" ] -> { @tactics.inj_clause(None, None, false, None) }
+| [ "injection" destruction_arg(c) ] -> { my_tcl_with_holes((b, a) => @tactics.inj_clause(None, None, b, a), false, c) }
+END
+TACTIC EXTEND einjection
+| [ "einjection" ] -> { @tactics.inj_clause(None, None, true, None) }
+| [ "einjection" destruction_arg(c) ] -> { my_tcl_with_holes((b, a) => @tactics.inj_clause(None, None, b, a), true, c) }
+END
+TACTIC EXTEND injection_as
+| [ "injection" "as" simple_intropattern_list(ipat)] ->
+    { @tactics.inj_clause(None, Some(extac_decode_inj_ipat(ipat)), false, None) }
+| [ "injection" destruction_arg(c) "as" simple_intropattern_list(ipat)] ->
+    {
+      let ipat = extac_decode_inj_ipat(ipat)
+      my_tcl_with_holes((b, a) => @tactics.inj_clause(None, Some(ipat), b, a), false, c)
+    }
+END
+TACTIC EXTEND einjection_as
+| [ "einjection" "as" simple_intropattern_list(ipat)] ->
+    { @tactics.inj_clause(None, Some(extac_decode_inj_ipat(ipat)), true, None) }
+| [ "einjection" destruction_arg(c) "as" simple_intropattern_list(ipat)] ->
+    {
+      let ipat = extac_decode_inj_ipat(ipat)
+      my_tcl_with_holes((b, a) => @tactics.inj_clause(None, Some(ipat), b, a), true, c)
+    }
+END
+TACTIC EXTEND simple_injection
+| [ "simple" "injection" ] -> { @tactics.simple_inj_clause(None, false, None) }
+| [ "simple" "injection" destruction_arg(c) ] -> { my_tcl_with_holes((b, a) => @tactics.simple_inj_clause(None, b, a), false, c) }
+END
+
+TACTIC EXTEND dependent_rewrite
+| [ "dependent" "rewrite" orient(b) constr(c) ] -> { @tactics.rewrite_in_concl(b, c) }
+| [ "dependent" "rewrite" orient(b) constr(c) "in" hyp(id) ]
+    -> { @tactics.rewrite_in_hyp(b, c, id) }
+END
+
+(**********************************************************************)
+(* Decompose                                                          *)
+
+TACTIC EXTEND decompose_sum
+| [ "decompose" "sum" constr(c) ] -> { @tactics.h_decompose_or(c) }
+END
+
+TACTIC EXTEND decompose_record
+| [ "decompose" "record" constr(c) ] -> { @tactics.h_decompose_and(c) }
+END
+
+(**********************************************************************)
+(* Contradiction                                                      *)
+
+{
+
+// [open Contradiction]: its functions are qualified ([@tactics.absurd], ...).
+
+}
+
+TACTIC EXTEND absurd
+| [ "absurd" constr(c) ] -> { @tactics.absurd(c) }
+END
+
+TACTIC EXTEND contradiction
+| [ "contradiction" constr_with_bindings_opt(c) ] ->
+    { on_some_with_holes(c => @tactics.contradiction(c), c) }
+END
+
+(**********************************************************************)
+(* AutoRewrite                                                        *)
+
+{
+
+// [open Autorewrite]: its functions are qualified
+// ([@tactics.auto_multi_rewrite], ...).
+
+}
+
+TACTIC EXTEND autorewrite
+| [ "autorewrite" orient(forward) "with" ne_preident_list(l) clause(cl) ] ->
+    { @tactics.auto_multi_rewrite(forward~, l, cl) }
+| [ "autorewrite" orient(forward) "with" ne_preident_list(l) clause(cl) "using" tactic(t) ] ->
+    {
+      @tactics.auto_multi_rewrite_with(forward~, tactic_of_value(ist, t), l, cl)
+   }
+END
+
+TACTIC EXTEND autorewrite_star
+| [ "autorewrite" orient(forward) "*" "with" ne_preident_list(l) clause(cl) ] ->
+    { @tactics.auto_multi_rewrite(conds=AllMatches, forward~, l, cl) }
+| [ "autorewrite" orient(forward) "*" "with" ne_preident_list(l) clause(cl) "using" tactic(t) ] ->
+  { @tactics.auto_multi_rewrite_with(conds=AllMatches, forward~, tactic_of_value(ist, t), l, cl) }
+END
+
+(**********************************************************************)
+(* Rewrite star                                                       *)
+
+{
+
+///|
+/// [rewrite_star ist clause orient occs c tac]
+fn extac_rewrite_star(
+  ist : InterpSign,
+  clause : String?,
+  orient : Bool,
+  occs : @pretyping.OccurrencesGen[Int],
+  c : @pretyping.ClosedGlobConstr,
+  tac : TacValue?,
+) -> @engine.Tactic[Unit] raise {
+  let tac_ = match tac {
+    None => None
+    Some(t) => Some((tactic_of_value(ist, t), @tactics.Conditions::FirstSolved))
+  }
+  with_delayed_uconstr(ist, c, c => {
+    @tactics.general_rewrite(
+      where_=clause,
+      l2r=orient,
+      occs,
+      tac?=tac_,
+      freeze=true,
+      dep=true,
+      with_evars=true,
+      (c, NoBindings),
+    )
+  })
+}
+
+}
+
+TACTIC EXTEND rewrite_star
+| [ "rewrite" "*" orient(o) uconstr(c) "in" hyp(id) "at" occurrences(occ) by_arg_tac(tac) ] ->
+    { extac_rewrite_star(ist, Some(id), o, occurrences_of(occ), c, tac) }
+| [ "rewrite" "*" orient(o) uconstr(c) "at" occurrences(occ) "in" hyp(id) by_arg_tac(tac) ] ->
+    { extac_rewrite_star(ist, Some(id), o, occurrences_of(occ), c, tac) }
+| [ "rewrite" "*" orient(o) uconstr(c) "in" hyp(id) by_arg_tac(tac) ] ->
+    { extac_rewrite_star(ist, Some(id), o, AllOccurrences, c, tac) }
+| [ "rewrite" "*" orient(o) uconstr(c) "at" occurrences(occ) by_arg_tac(tac) ] ->
+    { extac_rewrite_star(ist, None, o, occurrences_of(occ), c, tac) }
+| [ "rewrite" "*" orient(o) uconstr(c) by_arg_tac(tac) ] ->
+    { extac_rewrite_star(ist, None, o, AllOccurrences, c, tac) }
+    END
+
+(**********************************************************************)
+(* Hint Rewrite                                                       *)
+
+{
+
+///|
+/// [classify_hint _]
+fn extac_classify_hint(_ : String) -> @vernac.VernacClassification {
+  VtSideff((@list.List([]), VtLater))
+}
+
+///|
+/// [Attributes.poly_def] ([open Attributes]), named by the attributes of
+/// Hint Rewrite.
+let poly_def : @vernac.Attribute[@engine.PolyFlags] = @vernac.attr_poly_def
+
+///|
+/// [Attributes.hint_locality] ([open Attributes]), named by the attributes
+/// of Hint Rewrite.
+let hint_locality : @vernac.Attribute[@library.Locality] = @vernac.attr_hint_locality
+
+}
+
+(* XXX get this out of ltac plugin (need to bring orient with it) *)
+
+VERNAC COMMAND EXTEND HintRewrite CLASSIFIED BY { s => extac_classify_hint(s) }
+| #[ poly_def; locality = hint_locality; ] [ "Hint" "Rewrite" orient(o) ne_constr_list(l) ":" ne_preident_list(bl) ] ->
+  { @tactics.add_rewrite_hint(locality~, poly=poly_def, bl, o, None, l) }
+| #[ poly_def; locality = hint_locality; ] [ "Hint" "Rewrite" orient(o) ne_constr_list(l) "using" generic_tactic(t)
+    ":" ne_preident_list(bl) ] ->
+  { @tactics.add_rewrite_hint(locality~, poly=poly_def, bl, o, Some(t), l) }
+| #[ poly_def; locality = hint_locality; ] [ "Hint" "Rewrite" orient(o) ne_constr_list(l) ] ->
+  { @tactics.add_rewrite_hint(locality~, poly=poly_def, @list.List(["core"]), o, None, l) }
+| #[ poly_def; locality = hint_locality; ] [ "Hint" "Rewrite" orient(o) ne_constr_list(l) "using" generic_tactic(t) ] ->
+  { @tactics.add_rewrite_hint(locality~, poly=poly_def, @list.List(["core"]), o, Some(t), l) }
+END
+
+(**********************************************************************)
+(* Refine                                                             *)
+
+TACTIC EXTEND refine
+| [ "refine" uconstr(c) ] ->
+   { refine_tac(ist, simple=false, with_classes=true, c) }
+END
+
+TACTIC EXTEND simple_refine
+| [ "simple" "refine" uconstr(c) ] ->
+   { refine_tac(ist, simple=true, with_classes=true, c) }
+END
+
+TACTIC EXTEND notcs_refine
+| [ "notypeclasses" "refine" uconstr(c) ] ->
+   { refine_tac(ist, simple=false, with_classes=false, c) }
+END
+
+TACTIC EXTEND notcs_simple_refine
+| [ "simple" "notypeclasses" "refine" uconstr(c) ] ->
+   { refine_tac(ist, simple=true, with_classes=false, c) }
+END
+
+(* Solve unification constraints using heuristics or fail if any remain *)
+TACTIC EXTEND solve_constraints
+| [ "solve_constraints" ] -> { @proofs.solve_constraints() }
+END
+
+(**********************************************************************)
+(* Subst                                                              *)
+
+TACTIC EXTEND subst
+| [ "subst" ne_hyp_list(l) ] -> { @tactics.subst(l) }
+| [ "subst" ] -> { @tactics.subst_all() }
+END
+
+{
+
+///|
+/// [simple_subst_tactic_flags]
+let extac_simple_subst_tactic_flags : @tactics.SubstTacticFlags = {
+  only_leibniz: true,
+  rewrite_dependent_proof: false,
+}
+
+}
+
+TACTIC EXTEND simple_subst
+| [ "simple" "subst" ] -> { @tactics.subst_all(flags=extac_simple_subst_tactic_flags) }
+END
+
+{
+
+// [open Evar_tactics]: its functions are qualified ([@tactics.let_evar], ...).
+
+}
+
+(**********************************************************************)
+(* Evar creation                                                      *)
+
+(* TODO: add support for some test similar to g_constr.name_colon so that
+   expressions like "evar (list A)" do not raise a syntax error *)
+TACTIC EXTEND evar
+| [ "evar" test_lpar_id_colon "(" ident(id) ":" lconstr(typ) ")" ] -> { @tactics.let_evar(Name(id), typ) }
+| [ "evar" constr(typ) ] -> { @tactics.let_evar(Anonymous, typ) }
+END
+
+TACTIC EXTEND instantiate
+| [ "instantiate" "(" ident(id) ":=" lglob(c) ")" ] ->
+    { @tactics.instantiate_tac_by_name(id, c) }
+| [ "instantiate" "(" natural(i) ":=" lglob(c) ")" hloc(hl) ] ->
+    { @tactics.instantiate_tac(i, c, hl) }
+END
+
+(**********************************************************************)
+(** Nijmegen "step" tactic for setoid rewriting                       *)
+
+{
+
+// [open Tactics] / [open Libobject]: their functions are qualified.
+
+// Registered lemmas are expected to be of the form
+//   x R y -> y == z -> x R z    (in the right table)
+//   x R y -> x == z -> z R y    (in the left table)
+
+///|
+/// [transitivity_right_table]
+let extac_transitivity_right_table : Ref[@list.List[@kernel.Constr]] = @library.Summary::ref_(
+  name="transitivity-steps-r",
+  @list.List([]),
+)
+
+///|
+/// [transitivity_left_table]
+let extac_transitivity_left_table : Ref[@list.List[@kernel.Constr]] = @library.Summary::ref_(
+  name="transitivity-steps-l",
+  @list.List([]),
+)
+
+///|
+/// [step left x tac]: tries to apply a rewriting lemma; then apply [tac]
+/// intended to complete to proof of the last hypothesis (assumed to state
+/// an equality)
+fn extac_step(
+  left : Bool,
+  x : @kernel.Constr,
+  tac : @engine.Tactic[Unit],
+) -> @engine.Tactic[Unit] {
+  let table = if left {
+    extac_transitivity_left_table
+  } else {
+    extac_transitivity_right_table
+  }
+  let l = table.val.map(lem => {
+    let lem = @engine.of_constr(lem)
+    @tactics.tcl_thenlast(
+      @tactics.apply_with_bindings((lem, ImplicitBindings(@list.List([x])))),
+      tac,
+    )
+  })
+  @tactics.tcl_first(l)
+}
+
+///|
+/// [cache_transitivity_lemma (left, lem)]: main function to push lemmas in
+/// persistent environment
+fn extac_cache_transitivity_lemma(p : (Bool, @kernel.Constr)) -> Unit {
+  let (left, lem) = p
+  if left {
+    extac_transitivity_left_table.val = extac_transitivity_left_table.val.prepend(
+      lem,
+    )
+  } else {
+    extac_transitivity_right_table.val = extac_transitivity_right_table.val.prepend(
+      lem,
+    )
+  }
+}
+
+///|
+/// [subst_transitivity_lemma (subst, (b, ref))]
+fn extac_subst_transitivity_lemma(
+  subst : @kernel.Substitution,
+  p : (Bool, @kernel.Constr),
+) -> (Bool, @kernel.Constr) {
+  let (b, ref_) = p
+  (b, @kernel.subst_mps(subst, ref_))
+}
+
+///|
+/// [inTransitivity]
+let extac_in_transitivity : ((Bool, @kernel.Constr)) -> @library.Obj = @library.declare_object(
+  @library.global_object_nodischarge(
+    "TRANSITIVITY-STEPS",
+    cache=p => extac_cache_transitivity_lemma(p),
+    subst=Some((s, p) => extac_subst_transitivity_lemma(s, p)),
+  ),
+)
+
+///|
+/// [add_transitivity_lemma left lem]: main entry point
+fn extac_add_transitivity_lemma(
+  left : Bool,
+  lem : @interp.ConstrExpr,
+) -> Unit raise {
+  let env = @library.Global::env()
+  let sigma = @engine.EvarMap::from_env(env)
+  let (lem_, _ctx) = @interp.interp_constr(env, sigma, lem) // FIXME
+  let lem_ = @engine.to_constr(sigma, lem_)
+  @library.Lib::add_leaf(extac_in_transitivity((left, lem_)))
+}
+
+}
+
+(* Vernacular syntax *)
+
+TACTIC EXTEND stepl
+| ["stepl" constr(c) "by" tactic(tac) ] -> { extac_step(true, c, tactic_of_value(ist, tac)) }
+| ["stepl" constr(c) ] -> { extac_step(true, c, @engine.tcl_unit(())) }
+END
+
+TACTIC EXTEND stepr
+| ["stepr" constr(c) "by" tactic(tac) ] -> { extac_step(false, c, tactic_of_value(ist, tac)) }
+| ["stepr" constr(c) ] -> { extac_step(false, c, @engine.tcl_unit(())) }
+END
+
+VERNAC COMMAND EXTEND AddStepl CLASSIFIED AS SIDEFF
+| [ "Declare" "Left" "Step" constr(t) ] ->
+    { extac_add_transitivity_lemma(true, t) }
+END
+
+VERNAC COMMAND EXTEND AddStepr CLASSIFIED AS SIDEFF
+| [ "Declare" "Right" "Step" constr(t) ] ->
+    { extac_add_transitivity_lemma(false, t) }
+END
+
+(**********************************************************************)
+(* sozeau: abs/gen for induction on instantiated dependent inductives, using "Ford" induction as
+  defined by Conor McBride *)
+TACTIC EXTEND generalize_eqs
+| ["generalize_eqs" hyp(id) ] -> { @tactics.abstract_generalize(generalize_vars=false, id) }
+END
+TACTIC EXTEND dep_generalize_eqs
+| ["dependent" "generalize_eqs" hyp(id) ] -> { @tactics.abstract_generalize(generalize_vars=false, force_dep=true, id) }
+END
+TACTIC EXTEND generalize_eqs_vars
+| ["generalize_eqs_vars" hyp(id) ] -> { @tactics.abstract_generalize(generalize_vars=true, id) }
+END
+TACTIC EXTEND dep_generalize_eqs_vars
+| ["dependent" "generalize_eqs_vars" hyp(id) ] -> { @tactics.abstract_generalize(force_dep=true, generalize_vars=true, id) }
+END
+
+(** Tactic to automatically simplify hypotheses of the form [Π Δ, x_i = t_i -> T]
+    where [t_i] is closed w.r.t. Δ. Such hypotheses are automatically generated
+    during dependent induction. For internal use. *)
+
+TACTIC EXTEND specialize_eqs
+| [ "specialize_eqs" hyp(id) ] -> { @tactics.specialize_eqs(id) }
+END
+
+(**********************************************************************)
+
+(**********************************************************************)
+(* A version of abstract constructing transparent terms               *)
+(* Introduced by Jason Gross and Benjamin Delaware in June 2016       *)
+(**********************************************************************)
+
+TACTIC EXTEND transparent_abstract
+| [ "transparent_abstract" tactic3(t) ] -> { @engine.Goal::enter(gl => {
+    ignore(gl)
+    @tactics.tcl_abstract(opaque_=false, None, tactic_of_value(ist, t)) }) }
+| [ "transparent_abstract" tactic3(t) "using" ident(id) ] -> { @engine.Goal::enter(gl => {
+    ignore(gl)
+    @tactics.tcl_abstract(opaque_=false, Some(id), tactic_of_value(ist, t)) }) }
+END
+
+(* ********************************************************************* *)
+
+TACTIC EXTEND constr_eq
+| [ "constr_eq" constr(x) constr(y) ] -> { @tactics.constr_eq(strict=false, x, y) }
+END
+
+TACTIC EXTEND constr_eq_strict
+| [ "constr_eq_strict" constr(x) constr(y) ] -> { @tactics.constr_eq(strict=true, x, y) }
+END
+
+TACTIC EXTEND constr_eq_nounivs
+| [ "constr_eq_nounivs" constr(x) constr(y) ] -> {
+    @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+      if @engine.eq_constr_nounivs(sigma, x, y) { @engine.tcl_unit(()) } else { @tactics.tcl_fail(@lib.str("Not equal")) } }) }
+END
+
+TACTIC EXTEND is_evar
+| [ "is_evar" constr(x) ] -> { is_evar(x) }
+END
+
+TACTIC EXTEND has_evar
+| [ "has_evar" constr(x) ] -> { has_evar(x) }
+END
+
+TACTIC EXTEND is_hyp
+| [ "is_var" constr(x) ] -> { is_var(x) }
+END
+
+TACTIC EXTEND is_secvar
+| [ "is_section_var" constr(x) ] -> { is_section_var(x) }
+END
+
+TACTIC EXTEND is_fix
+| [ "is_fix" constr(x) ] -> { is_fix(x) }
+END
+
+TACTIC EXTEND is_cofix
+| [ "is_cofix" constr(x) ] -> { is_cofix(x) }
+END
+
+TACTIC EXTEND is_ind
+| [ "is_ind" constr(x) ] -> { is_ind(x) }
+END
+
+TACTIC EXTEND is_constructor
+| [ "is_constructor" constr(x) ] -> { is_constructor(x) }
+END
+
+TACTIC EXTEND is_proj
+| [ "is_proj" constr(x) ] -> { is_proj(x) }
+END
+
+TACTIC EXTEND is_const
+| [ "is_const" constr(x) ] -> { is_const(x) }
+END
+
+(* Shelves all the goals under focus. *)
+TACTIC EXTEND shelve
+| [ "shelve" ] -> { @engine.shelve() }
+END
+
+(* Shelves the unifiable goals under focus, i.e. the goals which
+   appear in other goals under focus (the unfocused goals are not
+   considered). *)
+TACTIC EXTEND shelve_unifiable
+| [ "shelve_unifiable" ] -> { @engine.shelve_unifiable() }
+END
+
+(* Unshelves the goal shelved by the tactic. *)
+TACTIC EXTEND unshelve
+| [ "unshelve" tactic1(t) ] -> { unshelve(ist, t) }
+END
+
+(* Gives up on the goals under focus: the goals are considered solved,
+   but the proof cannot be closed until the user goes back and solve
+   these goals. *)
+TACTIC EXTEND give_up
+| [ "give_up" ] ->
+    { @engine.give_up() }
+END
+
+(* cycles [n] goals *)
+TACTIC EXTEND cycle
+| [ "cycle" int_or_var(n) ] -> { @engine.cycle(n) }
+END
+
+(* swaps goals number [i] and [j] *)
+TACTIC EXTEND swap
+| [ "swap" int_or_var(i) int_or_var(j) ] -> { @engine.swap(i, j) }
+END
+
+(* reverses the list of focused goals *)
+TACTIC EXTEND revgoals
+| [ "revgoals" ] -> { @engine.revgoals() }
+END
+
+{
+
+///|
+/// [cmp]
+pub(all) enum Cmp {
+  Eq
+  Lt
+  Le
+  Gt
+  Ge
+}
+
+///|
+/// ['i test]
+pub(all) enum Test[I] {
+  Test(Cmp, I, I)
+}
+
+///|
+/// [pr_cmp]
+fn extac_pr_cmp(c : Cmp) -> @lib.Pp {
+  match c {
+    Eq => @lib.str("=")
+    Lt => @lib.str("<")
+    Le => @lib.str("<=")
+    Gt => @lib.str(">")
+    Ge => @lib.str(">=")
+  }
+}
+
+///|
+/// [pr_cmp' _prc _prlc _prt]
+fn[P1, P2, P3] extac_pr_cmp_(_prc : P1) -> (P2) -> (P3) -> (Cmp) -> @lib.Pp raise {
+  _prlc => _prt => c => extac_pr_cmp(c)
+}
+
+///|
+/// [pr_test_gen f (Test (c, x, y))]
+fn[I] extac_pr_test_gen(f : (I) -> @lib.Pp raise, t : Test[I]) -> @lib.Pp raise {
+  let Test(c, x, y) = t
+  let py = f(y)
+  let pc = extac_pr_cmp(c)
+  f(x) + pc + py
+}
+
+///|
+/// [pr_test]
+fn extac_pr_test(t : Test[@pretyping.OrVar[Int]]) -> @lib.Pp raise {
+  extac_pr_test_gen(v => @printing.pr_or_var(n => @lib.int(n), v), t)
+}
+
+///|
+/// [pr_test' _prc _prlc _prt]
+fn[P1, P2, P3] extac_pr_test_(
+  _prc : P1,
+) -> (P2) -> (P3) -> (Test[@pretyping.OrVar[Int]]) -> @lib.Pp raise {
+  _prlc => _prt => t => extac_pr_test(t)
+}
+
+///|
+/// [pr_itest]
+fn extac_pr_itest(t : Test[Int]) -> @lib.Pp raise {
+  extac_pr_test_gen(n => @lib.int(n), t)
+}
+
+///|
+/// [pr_itest' _prc _prlc _prt]
+fn[P1, P2, P3] extac_pr_itest_(
+  _prc : P1,
+) -> (P2) -> (P3) -> (Test[Int]) -> @lib.Pp raise {
+  _prlc => _prt => t => extac_pr_itest(t)
+}
+
+///|
+pub type Wit_comparison = @pretyping.GenargType[Cmp, Cmp, Cmp]
+
+///|
+type Entry_comparison = @parsing.Entry[Cmp]
+
+}
+
+ARGUMENT EXTEND comparison PRINTED BY { extac_pr_cmp_ }
+| [ "="  ] -> { Eq }
+| [ "<"  ] -> { Lt }
+| [ "<=" ] -> { Le }
+| [ ">"  ] -> { Gt }
+| [ ">=" ] -> { Ge }
+    END
+
+{
+
+///|
+/// [interp_test ist env sigma t]
+fn extac_interp_test(
+  ist : InterpSign,
+  _env : @kernel.Env,
+  _sigma : @engine.EvarMap,
+  t : Test[@pretyping.OrVar[Int]],
+) -> Test[Int] raise {
+  match t {
+    Test(c, x, y) => {
+      let y = interp_int_or_var(ist, y)
+      let x = interp_int_or_var(ist, x)
+      Test(c, x, y)
+    }
+  }
+}
+
+///|
+pub type Wit_test = @pretyping.GenargType[
+  Test[@pretyping.OrVar[Int]],
+  Test[@pretyping.OrVar[Int]],
+  Test[Int],
+]
+
+///|
+type Entry_test = @parsing.Entry[Test[@pretyping.OrVar[Int]]]
+
+}
+
+ARGUMENT EXTEND test
+  PRINTED BY { extac_pr_itest_ }
+  INTERPRETED BY { ist => env => sigma => t => extac_interp_test(ist, env, sigma, t) }
+  RAW_PRINTED BY { extac_pr_test_ }
+  GLOB_PRINTED BY { extac_pr_test_ }
+| [ int_or_var(x) comparison(c) int_or_var(y) ] -> { Test(c, x, y) }
+END
+
+{
+
+///|
+/// [interp_cmp c]
+fn extac_interp_cmp(c : Cmp) -> (Int, Int) -> Bool {
+  match c {
+    Eq => (x, y) => x == y
+    Lt => (x, y) => x < y
+    Le => (x, y) => x <= y
+    Gt => (x, y) => x > y
+    Ge => (x, y) => x >= y
+  }
+}
+
+///|
+/// [run_test t]
+fn extac_run_test(t : Test[Int]) -> Bool {
+  match t {
+    Test(c, x, y) => extac_interp_cmp(c)(x, y)
+  }
+}
+
+///|
+/// [guard tst]
+fn extac_guard(tst : Test[Int]) -> @engine.Tactic[Unit] raise {
+  if extac_run_test(tst) {
+    @engine.tcl_unit(())
+  } else {
+    let p = extac_pr_itest(tst)
+    let msg = @lib.str("Condition not satisfied:") + @lib.ws(1) + p
+    @tactics.tcl_zeromsg(msg)
+  }
+}
+
+}
+
+TACTIC EXTEND guard
+| [ "guard" test(tst) ] -> { extac_guard(tst) }
+END
+
+TACTIC EXTEND decompose
+| [ "decompose" "[" ne_constr_list(l) "]" constr(c) ] -> { decompose(l, c) }
+END
+
+TACTIC EXTEND optimize_heap
+| [ "optimize_heap" ] -> { tcl_optimize_heap() }
+END
+
+{
+
+///|
+/// [mem_unit]
+pub(all) enum MemUnit {
+  Mw
+  Kw
+}
+
+///|
+/// [pr_mem_unit _ _ _]
+fn[P1, P2, P3] extac_pr_mem_unit(_ : P1) -> (P2) -> (P3) -> (MemUnit) -> @lib.Pp raise {
+  _ => _ => m => match m {
+    Mw => @lib.str("Mw")
+    Kw => @lib.str("kw")
+  }
+}
+
+///|
+/// [to_kw n m]: the number of kilowords.
+fn extac_to_kw(n : Int, m : MemUnit) -> Int {
+  match m {
+    Mw => n * 1000
+    Kw => n
+  }
+}
+
+///|
+pub type Wit_memory_unit = @pretyping.GenargType[MemUnit, MemUnit, MemUnit]
+
+///|
+type Entry_memory_unit = @parsing.Entry[MemUnit]
+
+}
+
+ARGUMENT EXTEND memory_unit PRINTED BY { extac_pr_mem_unit }
+| [ "Mw" ] -> { Mw }
+| [ "kw" ] -> { Kw }
+END
+
+TACTIC EXTEND alloclimit
+| [ "alloc_limit" natural(n) memory_unit(m) tactic(tac) ] -> {
+  alloc_limit(ist, extac_to_kw(n, m), tac)
+}
+END
+
+VERNAC COMMAND EXTEND infoH CLASSIFIED AS QUERY
+| ![ proof_query ] [ "infoH" tactic(tac) ] -> { pstate => info_h(pstate~, tac) }
+END
+
+(** Tactic analogous to [Strategy] vernacular *)
+
+TACTIC EXTEND with_strategy
+| [ "with_strategy" strategy_level_or_var(v) "[" ne_smart_global_list(q) "]" tactic3(tac) ] -> {
+  @tactics.with_set_strategy(@list.List([(v, q)]), tactic_of_value(ist, tac))
+}
+END

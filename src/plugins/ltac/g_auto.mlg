@@ -1,0 +1,254 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of plugins/ltac/g_auto.mlg: the grammar rules are upstream's, the
+   code blocks are MoonBit. Regenerate g_auto.mbt with
+
+     moon run src/coqpp -- -o src/plugins/ltac/g_auto.mbt \
+       --api Procq=@parsing.Procq:: --api Tok=@parsing.Tok:: \
+       --api CLexer=@parsing.CLexer:: --api Tacentries=Tacentries:: \
+       --qualid Constr=@parsing. --qualid Prim=@parsing. --qualid Pltac= \
+       --init g_auto_init src/plugins/ltac/g_auto.mlg
+
+   (checked by uptodate_g_auto_test.mbt). The extension blocks are run by
+   [g_auto_init], called from ltac_plugin.mbt in link order.
+
+   Deviations:
+   - [open Pp / Stdarg / Procq.Prim / Pltac / Hints]: the functions of Pp,
+     Hints, Auto, Eauto and Tactics are qualified ([@lib.str],
+     [@tactics.gen_auto], ...); the witnesses of Stdarg and the entry
+     [Procq.Prim.preident] are the package-level aliases of
+     stdarg_aliases.mbt; the entries of Pltac are the package's.
+   - The types of the arguments are given by the type aliases [Wit_x] /
+     [Entry_x] (see src/coqpp/README.md).
+   - [pr_hintbases], [eval_uconstrs], [pr_auto_using_raw],
+     [pr_auto_using_glob] and [pr_auto_using] are prefixed by [gauto_]; the
+     printers are curried (their three ignored printer arguments are
+     generic).
+   - [let map c env sigma = c env sigma] (an eta-expansion of the delayed
+     constr) is written inline. *)
+
+{
+
+// Port of plugins/ltac/g_auto.mlg (generated from g_auto.mlg by coqpp: the
+// code blocks are copied verbatim). See g_auto.mlg for the deviations.
+
+}
+
+DECLARE PLUGIN "rocq-runtime.plugins.ltac"
+
+(* Hint bases *)
+
+
+TACTIC EXTEND eassumption
+| [ "eassumption" ] -> { @tactics.e_assumption() }
+END
+
+TACTIC EXTEND eexact
+| [ "eexact" constr(c) ] -> { @tactics.e_give_exact(c) }
+END
+
+{
+
+///|
+/// [pr_hintbases _prc _prlc _prt]
+fn[P1, P2, P3] gauto_pr_hintbases(
+  _prc : P1,
+) -> (P2) -> (P3) -> (@list.List[String]?) -> @lib.Pp raise {
+  _prlc => _prt => db => pr_hintbases(db)
+}
+
+///|
+type Wit_hintbases = @pretyping.GenargType[
+  @list.List[String]?,
+  @list.List[String]?,
+  @list.List[String]?,
+]
+
+///|
+type Entry_hintbases = @parsing.Entry[@list.List[String]?]
+
+}
+
+ARGUMENT EXTEND hintbases
+  TYPED AS preident list option
+  PRINTED BY { gauto_pr_hintbases }
+| [ "with" "*" ] -> { None }
+| [ "with" ne_preident_list(l) ] -> { Some(l) }
+| [ ] -> { Some(@list.List([])) }
+END
+
+{
+
+///|
+/// [eval_uconstrs ist cs]
+fn gauto_eval_uconstrs(
+  ist : InterpSign,
+  cs : @list.List[@pretyping.ClosedGlobConstr],
+) -> @list.List[@proofs.DelayedOpenConstr] {
+  let flags : @pretyping.InferenceFlags = {
+    use_coercions: true,
+    use_typeclasses: NoUseTC,
+    solve_unification_constraints: true,
+    fail_evar: false,
+    expand_evars: true,
+    program_mode: false,
+    poly: @engine.PolyFlags::default(),
+    undeclared_evars_rr: false,
+    unconstrained_sorts: false,
+  }
+  cs.map(c => {
+    let c = type_uconstr(flags~, ist, c)
+    (env, sigma) => c(env, sigma)
+  })
+}
+
+///|
+/// [pr_auto_using_raw env sigma _ _ _]
+fn[P1, P2, P3] gauto_pr_auto_using_raw(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+) -> (P1) -> (P2) -> (P3) -> (@list.List[@interp.ConstrExpr]) -> @lib.Pp raise {
+  _ => _ => _ => {
+    let flags = @printing.current_flags()
+    l => pr_auto_using(c => @printing.pr_constr_expr(flags~, env, sigma, c), l)
+  }
+}
+
+///|
+/// [pr_auto_using_glob env sigma _ _ _]
+fn[P1, P2, P3] gauto_pr_auto_using_glob(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+) -> (P1) -> (P2) -> (P3) -> (@list.List[@interp.GlobConstrAndExpr]) -> @lib.Pp raise {
+  _ => _ => _ => l => pr_auto_using(
+    c => {
+      let (c, _) = c
+      @printing.pr_glob_constr_env(env, sigma, c)
+    },
+    l,
+  )
+}
+
+///|
+/// [pr_auto_using env sigma _ _ _]
+fn[P1, P2, P3] gauto_pr_auto_using(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+) -> (P1) -> (P2) -> (P3) -> (@list.List[@pretyping.ClosedGlobConstr]) -> @lib.Pp raise {
+  _ => _ => _ => l => pr_auto_using(
+    c => @printing.pr_closed_glob_env(env, sigma, c),
+    l,
+  )
+}
+
+///|
+type Wit_auto_using = @pretyping.GenargType[
+  @list.List[@interp.ConstrExpr],
+  @list.List[@interp.GlobConstrAndExpr],
+  @list.List[@pretyping.ClosedGlobConstr],
+]
+
+///|
+type Entry_auto_using = @parsing.Entry[@list.List[@interp.ConstrExpr]]
+
+}
+
+ARGUMENT EXTEND auto_using
+  TYPED AS uconstr list
+  PRINTED BY { gauto_pr_auto_using(env, sigma) }
+  RAW_PRINTED BY { gauto_pr_auto_using_raw(env, sigma) }
+  GLOB_PRINTED BY { gauto_pr_auto_using_glob(env, sigma) }
+| [ "using" ne_uconstr_list_sep(l, ",") ] -> { l }
+| [ ] -> { @list.List([]) }
+END
+
+(** Auto *)
+
+TACTIC EXTEND trivial
+| [ "trivial" auto_using(lems) hintbases(db) ] ->
+    { @tactics.gen_trivial(gauto_eval_uconstrs(ist, lems), db) }
+END
+
+TACTIC EXTEND info_trivial
+| [ "info_trivial" auto_using(lems) hintbases(db) ] ->
+    { @tactics.gen_trivial(debug=Info, gauto_eval_uconstrs(ist, lems), db) }
+END
+
+TACTIC EXTEND debug_trivial
+| [ "debug" "trivial" auto_using(lems) hintbases(db) ] ->
+    { @tactics.gen_trivial(debug=Debug, gauto_eval_uconstrs(ist, lems), db) }
+END
+
+TACTIC EXTEND auto
+| [ "auto" nat_or_var_opt(n) auto_using(lems) hintbases(db) ] ->
+    { @tactics.gen_auto(n, gauto_eval_uconstrs(ist, lems), db) }
+END
+
+TACTIC EXTEND info_auto
+| [ "info_auto" nat_or_var_opt(n) auto_using(lems) hintbases(db) ] ->
+    { @tactics.gen_auto(debug=Info, n, gauto_eval_uconstrs(ist, lems), db) }
+END
+
+TACTIC EXTEND debug_auto
+| [ "debug" "auto" nat_or_var_opt(n) auto_using(lems) hintbases(db) ] ->
+    { @tactics.gen_auto(debug=Debug, n, gauto_eval_uconstrs(ist, lems), db) }
+END
+
+(** Eauto *)
+
+TACTIC EXTEND eauto
+| [ "eauto" nat_or_var_opt(depth) auto_using(lems) hintbases(db) ] ->
+  { @tactics.gen_eauto(depth?, gauto_eval_uconstrs(ist, lems), db) }
+END
+
+TACTIC EXTEND debug_eauto
+| [ "debug" "eauto" nat_or_var_opt(depth) auto_using(lems) hintbases(db) ] ->
+  { @tactics.gen_eauto(debug=Debug, depth?, gauto_eval_uconstrs(ist, lems), db) }
+END
+
+TACTIC EXTEND info_eauto
+| [ "info_eauto" nat_or_var_opt(depth) auto_using(lems) hintbases(db) ] ->
+  { @tactics.gen_eauto(debug=Info, depth?, gauto_eval_uconstrs(ist, lems), db) }
+END
+
+TACTIC EXTEND autounfold
+| [ "autounfold" hintbases(db) clause_dft_concl(cl) ] -> { @tactics.autounfold_tac(db, cl) }
+END
+
+TACTIC EXTEND autounfold_one
+| [ "autounfold_one" hintbases(db) "in" hyp(id) ] ->
+    { @tactics.autounfold_one((match db { None => @list.List(["core"]); Some(x) => x.prepend("core") }), Some((id, InHyp))) }
+| [ "autounfold_one" hintbases(db) ] ->
+    { @tactics.autounfold_one((match db { None => @list.List(["core"]); Some(x) => x.prepend("core") }), None) }
+      END
+
+TACTIC EXTEND unify
+| ["unify" constr(x) constr(y) ] -> { @tactics.unify(x, y) }
+| ["unify" constr(x) constr(y) "with" preident(base)  ] -> {
+    let table = Some(@tactics.searchtable_map(base)) catch {
+      @library.NotFound => None
+    }
+    match table {
+      None => {
+        let msg = @lib.str("Hint table ") + @lib.str(base) + @lib.str(" not found")
+        @tactics.tcl_zeromsg(msg)
+      }
+      Some(t) => {
+        let state = t.transparent_state()
+        @tactics.unify(state~, x, y)
+      }
+    }
+  }
+END
+
+TACTIC EXTEND convert
+| ["convert" constr(x) constr(y) ] -> { @tactics.convert(x, y) }
+END

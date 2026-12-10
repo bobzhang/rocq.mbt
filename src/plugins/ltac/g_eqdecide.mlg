@@ -1,0 +1,48 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of plugins/ltac/g_eqdecide.mlg: the grammar rules are upstream's,
+   the code blocks are MoonBit. Regenerate g_eqdecide.mbt with
+
+     moon run src/coqpp -- -o src/plugins/ltac/g_eqdecide.mbt \
+       --api Procq=@parsing.Procq:: --api Tok=@parsing.Tok:: \
+       --api CLexer=@parsing.CLexer:: --api Tacentries=Tacentries:: \
+       --qualid Constr=@parsing. --qualid Prim=@parsing. --qualid Pltac= \
+       --init g_eqdecide_init src/plugins/ltac/g_eqdecide.mlg
+
+   (checked by uptodate_g_eqdecide_test.mbt).
+
+   Deviations:
+   - [Eqdecide.decideEqualityGoal] (a module-level tactic) is
+     [@tactics.decide_equality_goal()], [Eqdecide.compare] is
+     [@tactics.compare]; the witnesses of [Stdarg] are the aliases of
+     stdarg_aliases.mbt. *)
+
+(************************************************************************)
+(*                              EqDecide                               *)
+(*   A tactic for deciding propositional equality on inductive types   *)
+(*                           by Eduardo Gimenez                        *)
+(************************************************************************)
+
+{
+// Port of plugins/ltac/g_eqdecide.mlg (generated from g_eqdecide.mlg by
+// coqpp: the code blocks are copied verbatim). See g_eqdecide.mlg for the
+// deviations.
+}
+
+DECLARE PLUGIN "rocq-runtime.plugins.ltac"
+
+TACTIC EXTEND decide_equality
+| [ "decide" "equality" ] -> { @tactics.decide_equality_goal() }
+END
+
+TACTIC EXTEND compare
+| [ "compare" constr(c1) constr(c2) ] -> { @tactics.compare(c1, c2) }
+END

@@ -1,0 +1,484 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of plugins/ltac/coretactics.mlg: the grammar rules are upstream's,
+   the code blocks are MoonBit. Regenerate coretactics.mbt with
+
+     moon run src/coqpp -- -o src/plugins/ltac/coretactics.mbt \
+       --api Procq=@parsing.Procq:: --api Tok=@parsing.Tok:: \
+       --api CLexer=@parsing.CLexer:: --api Tacentries=Tacentries:: \
+       --qualid Constr=@parsing. --qualid Prim=@parsing. --qualid Pltac= \
+       --init coretactics_init src/plugins/ltac/coretactics.mlg
+
+   (checked by uptodate_coretactics_test.mbt).
+
+   Deviations:
+   - The witnesses of [Stdarg] (opened upstream) are the aliases of
+     stdarg_aliases.mbt; those of [Extraargs] and [Tacarg] are the
+     package's own.
+   - [Tactics.foo], [Tacticals.foo], [Generalize.foo], [FixTactics.foo],
+     [Proofview.give_up] are [@tactics.foo] / [@engine.give_up]
+     ([tclDELAYEDWITHHOLES] is [tcl_delayedwithholes], [tclTHEN] is
+     [tcl_then], [onLastHyp] is [on_last_hyp], [tclFIRST] / [tclSOLVE] /
+     [tclZEROMSG] are [tcl_first] / [tcl_solve] / [tcl_zeromsg]);
+     module-level tactic values are zero-argument functions
+     ([Tactics.assumption] is [@tactics.assumption()]).
+   - The module-level side effects at the end of the file ([let () =
+     Mltop.declare_cache_obj_full ...] and [register_list_tactical]) are
+     run by a [fn init] block: MoonBit runs the [fn init] blocks of a
+     package in an unspecified order, so the two cache objects
+     [initial_atomic] / [initial_tacticals] may be declared before the ones
+     of the TACTIC EXTENDs of the plugin (run in link order by
+     ltac_plugin.mbt), instead of after those of this file. They register
+     Ltac definitions whose names are not defined by TACTIC EXTENDs, so the
+     result is the same.
+   - [Names.Id.of_string s] on the constant names of the initial atomic
+     tactics and tacticals (valid identifiers, it cannot fail) is [s];
+     [Printf.sprintf "_%i" n] is ["_" + n.to_string()].
+   - The private helpers are prefixed by [coretac_]. *)
+
+{
+// Port of plugins/ltac/coretactics.mlg (generated from coretactics.mlg by
+// coqpp: the code blocks are copied verbatim). See coretactics.mlg for the
+// deviations.
+}
+
+DECLARE PLUGIN "rocq-runtime.plugins.ltac"
+
+(** Basic tactics *)
+
+TACTIC EXTEND reflexivity
+| [ "reflexivity" ] -> { @tactics.intros_reflexivity() }
+END
+
+TACTIC EXTEND exact
+| [ "exact" uconstr(c) ] -> { exact(ist, c) }
+END
+
+TACTIC EXTEND assumption
+| [ "assumption" ] -> { @tactics.assumption() }
+END
+
+TACTIC EXTEND etransitivity
+| [ "etransitivity" ] -> { @tactics.intros_transitivity(None) }
+END
+
+TACTIC EXTEND cut
+| [ "cut" constr(c) ] -> { @tactics.cut(c) }
+END
+
+TACTIC EXTEND exact_no_check
+| [ "exact_no_check" constr(c) ] -> { @tactics.exact_no_check(c) }
+END
+
+TACTIC EXTEND vm_cast_no_check
+| [ "vm_cast_no_check" constr(c) ] -> { @tactics.vm_cast_no_check(c) }
+END
+
+TACTIC EXTEND native_cast_no_check
+| [ "native_cast_no_check" constr(c) ] -> { @tactics.native_cast_no_check(c) }
+END
+
+TACTIC EXTEND exfalso
+| [ "exfalso" ] -> { @tactics.exfalso() }
+END
+
+TACTIC EXTEND lapply
+| [ "lapply" constr(c) ] -> { @tactics.cut_and_apply(c) }
+END
+
+TACTIC EXTEND transitivity
+| [ "transitivity" constr(c) ] -> { @tactics.intros_transitivity(Some(c)) }
+END
+
+(** Left *)
+
+TACTIC EXTEND left
+| [ "left" ] -> { @tactics.left_with_bindings(false, NoBindings) }
+END
+
+TACTIC EXTEND eleft
+| [ "eleft" ] -> { @tactics.left_with_bindings(true, NoBindings) }
+END
+
+TACTIC EXTEND left_with
+| [ "left" "with" bindings(bl) ] -> {
+    @tactics.tcl_delayedwithholes(false, bl, bl => @tactics.left_with_bindings(false, bl))
+  }
+END
+
+TACTIC EXTEND eleft_with
+| [ "eleft" "with" bindings(bl) ] -> {
+    @tactics.tcl_delayedwithholes(true, bl, bl => @tactics.left_with_bindings(true, bl))
+  }
+END
+
+(** Right *)
+
+TACTIC EXTEND right
+| [ "right" ] -> { @tactics.right_with_bindings(false, NoBindings) }
+END
+
+TACTIC EXTEND eright
+| [ "eright" ] -> { @tactics.right_with_bindings(true, NoBindings) }
+END
+
+TACTIC EXTEND right_with
+| [ "right" "with" bindings(bl) ] -> {
+    @tactics.tcl_delayedwithholes(false, bl, bl => @tactics.right_with_bindings(false, bl))
+  }
+END
+
+TACTIC EXTEND eright_with
+| [ "eright" "with" bindings(bl) ] -> {
+    @tactics.tcl_delayedwithholes(true, bl, bl => @tactics.right_with_bindings(true, bl))
+  }
+END
+
+(** Constructor *)
+
+TACTIC EXTEND constructor
+| [ "constructor" ] -> { @tactics.any_constructor(false, None) }
+| [ "constructor" nat_or_var(i) ] -> {
+    @tactics.constructor_tac(false, None, i, NoBindings)
+  }
+| [ "constructor" nat_or_var(i) "with" bindings(bl) ] -> {
+    let tac : (@proofs.Bindings[@kernel.Constr]) -> @engine.Tactic[Unit] raise = bl => @tactics.constructor_tac(
+      false,
+      None,
+      i,
+      bl,
+    )
+    @tactics.tcl_delayedwithholes(false, bl, tac)
+  }
+END
+
+TACTIC EXTEND econstructor
+| [ "econstructor" ] -> { @tactics.any_constructor(true, None) }
+| [ "econstructor" nat_or_var(i) ] -> {
+    @tactics.constructor_tac(true, None, i, NoBindings)
+  }
+| [ "econstructor" nat_or_var(i) "with" bindings(bl) ] -> {
+    let tac : (@proofs.Bindings[@kernel.Constr]) -> @engine.Tactic[Unit] raise = bl => @tactics.constructor_tac(
+      true,
+      None,
+      i,
+      bl,
+    )
+    @tactics.tcl_delayedwithholes(true, bl, tac)
+  }
+END
+
+(** Specialize *)
+
+TACTIC EXTEND specialize
+| [ "specialize" constr_with_bindings(c) ] -> {
+    @tactics.tcl_delayedwithholes(false, c, c => @tactics.specialize(c, None))
+  }
+| [ "specialize" constr_with_bindings(c) "as" simple_intropattern(ipat) ] -> {
+    @tactics.tcl_delayedwithholes(false, c, c => @tactics.specialize(c, Some(ipat)))
+  }
+END
+
+TACTIC EXTEND symmetry
+| [ "symmetry" ] -> { @tactics.intros_symmetry({ onhyps: Some(@list.List([])), concl_occs: AllOccurrences }) }
+END
+
+TACTIC EXTEND symmetry_in
+| [ "symmetry" "in" in_clause(cl) ] -> { @tactics.intros_symmetry(cl) }
+END
+
+(** Split *)
+
+TACTIC EXTEND split
+| [ "split" ] -> { @tactics.split_with_bindings(false, @list.List([NoBindings])) }
+END
+
+TACTIC EXTEND esplit
+| [ "esplit" ] -> { @tactics.split_with_bindings(true, @list.List([NoBindings])) }
+END
+
+TACTIC EXTEND split_with
+| [ "split" "with" bindings(bl) ] -> {
+    @tactics.tcl_delayedwithholes(false, bl, bl => @tactics.split_with_bindings(false, @list.List([bl])))
+  }
+END
+
+TACTIC EXTEND esplit_with
+| [ "esplit" "with" bindings(bl) ] -> {
+    @tactics.tcl_delayedwithholes(true, bl, bl => @tactics.split_with_bindings(true, @list.List([bl])))
+  }
+END
+
+TACTIC EXTEND exists
+| [ "exists" ] -> { @tactics.split_with_bindings(false, @list.List([NoBindings])) }
+| [ "exists" ne_bindings_list_sep(bll, ",") ] -> { @tactics.split_with_delayed_bindings(false, bll) }
+END
+
+TACTIC EXTEND eexists
+| [ "eexists" ] -> { @tactics.split_with_bindings(true, @list.List([NoBindings])) }
+| [ "eexists" ne_bindings_list_sep(bll, ",") ] -> { @tactics.split_with_delayed_bindings(true, bll) }
+END
+
+(** Intro *)
+
+TACTIC EXTEND intros_until
+| [ "intros" "until" quantified_hypothesis(h) ] -> { @tactics.intros_until(h) }
+END
+
+TACTIC EXTEND intro
+| [ "intro" ] -> { @tactics.intro_move(None, MoveLast) }
+| [ "intro" ident(id) ] -> { @tactics.intro_move(Some(id), MoveLast) }
+| [ "intro" ident(id) "at" "top" ] -> { @tactics.intro_move(Some(id), MoveFirst) }
+| [ "intro" ident(id) "at" "bottom" ] -> { @tactics.intro_move(Some(id), MoveLast) }
+| [ "intro" ident(id) "after" hyp(h) ] -> { @tactics.intro_move(Some(id), MoveAfter(h)) }
+| [ "intro" ident(id) "before" hyp(h) ] -> { @tactics.intro_move(Some(id), MoveBefore(h)) }
+| [ "intro" "at" "top" ] -> { @tactics.intro_move(None, MoveFirst) }
+| [ "intro" "at" "bottom" ] -> { @tactics.intro_move(None, MoveLast) }
+| [ "intro" "after" hyp(h) ] -> { @tactics.intro_move(None, MoveAfter(h)) }
+| [ "intro" "before" hyp(h) ] -> { @tactics.intro_move(None, MoveBefore(h)) }
+END
+
+(** Move *)
+
+TACTIC EXTEND move
+| [ "move" hyp(id) "at" "top" ] -> { @tactics.move_hyp(id, MoveFirst) }
+| [ "move" hyp(id) "at" "bottom" ] -> { @tactics.move_hyp(id, MoveLast) }
+| [ "move" hyp(id) "after" hyp(h) ] -> { @tactics.move_hyp(id, MoveAfter(h)) }
+| [ "move" hyp(id) "before" hyp(h) ] -> { @tactics.move_hyp(id, MoveBefore(h)) }
+END
+
+(** Rename *)
+
+TACTIC EXTEND rename
+| [ "rename" ne_rename_list_sep(ids, ",") ] -> { @tactics.rename_hyp(ids) }
+END
+
+(** Revert *)
+
+TACTIC EXTEND revert
+| [ "revert" ne_hyp_list(hl) ] -> { @tactics.revert(hl) }
+END
+
+(** Simple induction / destruct *)
+
+{
+
+///|
+/// [simple_induct h]
+fn coretac_simple_induct(h : @proofs.QuantifiedHypothesis) -> @engine.Tactic[Unit] {
+  @tactics.tcl_then(
+    @tactics.intros_until(h),
+    @tactics.on_last_hyp(c => @tactics.simplest_elim(c)),
+  )
+}
+
+}
+
+TACTIC EXTEND simple_induction
+| [ "simple" "induction" quantified_hypothesis(h) ] -> { coretac_simple_induct(h) }
+END
+
+{
+
+///|
+/// [simple_destruct h]
+fn coretac_simple_destruct(h : @proofs.QuantifiedHypothesis) -> @engine.Tactic[Unit] {
+  @tactics.tcl_then(
+    @tactics.intros_until(h),
+    @tactics.on_last_hyp(c => @tactics.simplest_case(c)),
+  )
+}
+
+}
+
+TACTIC EXTEND simple_destruct
+| [ "simple" "destruct" quantified_hypothesis(h) ] -> { coretac_simple_destruct(h) }
+END
+
+(* Admit *)
+
+TACTIC EXTEND admit
+|[ "admit" ] -> { @engine.give_up() }
+END
+
+(* Fix *)
+
+TACTIC EXTEND fix
+| [ "fix" ident(id) natural(n) ] -> { @tactics.fix(id, n) }
+END
+
+(* Cofix *)
+
+TACTIC EXTEND cofix
+| [ "cofix" ident(id) ] -> { @tactics.cofix(id) }
+END
+
+(* Clear *)
+
+TACTIC EXTEND clear
+| [ "clear" hyp_list(ids) ] -> {
+    if ids.is_empty() {
+      @tactics.keep(@list.List([]))
+    } else {
+      @tactics.clear(ids)
+    }
+  }
+| [ "clear" "-" ne_hyp_list(ids) ] -> { @tactics.keep(ids) }
+END
+
+(* Clearbody *)
+
+TACTIC EXTEND clearbody
+| [ "clearbody" ne_hyp_list(ids) ] -> { @tactics.clear_body(ids) }
+END
+
+(* Generalize dependent *)
+
+TACTIC EXTEND generalize_dependent
+| [ "generalize" "dependent" constr(c) ] -> { @tactics.generalize_dep(c) }
+END
+
+(* Table of "pervasives" macros tactics (e.g. auto, simpl, etc.) *)
+
+{
+
+///|
+/// [initial_atomic ()]
+fn coretac_initial_atomic() -> Unit raise {
+  let nocl : @pretyping.ClauseExpr[@lib.CAst[String]] = {
+    onhyps: Some(@list.List([])),
+    concl_occs: AllOccurrences,
+  }
+  let iter = (st : (String, GlobAtomicTacticExpr)) => {
+    let (s, t) = st
+    let body : GlobTacticExpr = @lib.CAst::make(TacAtom(t))
+    tacenv_register_ltac(false, false, s, body)
+  }
+  let atomics : Array[(String, GlobAtomicTacticExpr)] = [
+    ("red", TacReduce(Red, nocl)),
+    ("hnf", TacReduce(Hnf, nocl)),
+    ("simpl", TacReduce(Simpl(@tactics.all_flags(), None), nocl)),
+    ("compute", TacReduce(Cbv(@tactics.all_flags()), nocl)),
+    ("intros", TacIntroPattern(false, @list.List([]))),
+  ]
+  for st in atomics {
+    iter(st)
+  }
+  let iter = (st : (String, GlobTacticExpr)) => {
+    let (s, t) = st
+    tacenv_register_ltac(false, false, s, t)
+  }
+  let tacs : Array[(String, GlobTacticExpr)] = [
+    ("idtac", @lib.CAst::make(TacId(@list.List([])))),
+    ("fail", @lib.CAst::make(TacFail(TacLocal, ArgArg(0), @list.List([])))),
+    ("fresh", @lib.CAst::make(TacArg(TacFreshId(@list.List([]))))),
+  ]
+  for st in tacs {
+    iter(st)
+  }
+}
+
+// First-class Ltac access to primitive blocks
+
+///|
+/// [initial_name s]
+fn coretac_initial_name(s : String) -> MlTacticName {
+  { mltac_plugin: "rocq-runtime.plugins.ltac", mltac_tactic: s }
+}
+
+///|
+/// [initial_entry s]
+fn coretac_initial_entry(s : String) -> MlTacticEntry {
+  { mltac_name: coretac_initial_name(s), mltac_index: 0 }
+}
+
+///|
+/// [register_list_tactical name f]
+fn coretac_register_list_tactical(
+  name : String,
+  f : (@list.List[@engine.Tactic[Unit]]) -> @engine.Tactic[Unit],
+) -> Unit {
+  let tac : MlTactic = (args, ist) => {
+    match args {
+      More(v, tail=Empty) =>
+        match Value::to_list(v) {
+          None => @tactics.tcl_zeromsg(@lib.str("Expected a list"))
+          Some(tacs) => {
+            let tacs = tacs.map(tac => tactic_of_val(ist, tac))
+            f(tacs)
+          }
+        }
+      _ => abort("Assert_failure: coretactics.mlg register_list_tactical")
+    }
+  }
+  register_ml_tactic(coretac_initial_name(name), [tac])
+}
+
+///|
+/// [initial_tacticals ()]
+fn coretac_initial_tacticals() -> Unit raise {
+  let idn = (n : Int) => "_" + n.to_string()
+  let varn = fn(n : Int) -> GlobTacticArg {
+    Reference(ArgVar(@lib.CAst::make(idn(n))))
+  }
+  let iter = (st : (String, GlobTacticExpr)) => {
+    let (s, t) = st
+    tacenv_register_ltac(false, false, s, t)
+  }
+  let tacs : Array[(String, GlobTacticExpr)] = [
+    (
+      "first",
+      @lib.CAst::make(
+        TacFun(
+          (
+            @list.List([@kernel.Name::Name(idn(0))]),
+            @lib.CAst::make(
+              TacML(coretac_initial_entry("first"), @list.List([varn(0)])),
+            ),
+          ),
+        ),
+      ),
+    ),
+    (
+      "solve",
+      @lib.CAst::make(
+        TacFun(
+          (
+            @list.List([@kernel.Name::Name(idn(0))]),
+            @lib.CAst::make(
+              TacML(coretac_initial_entry("solve"), @list.List([varn(0)])),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ]
+  for st in tacs {
+    iter(st)
+  }
+}
+
+///|
+/// The module-level side effects of [Coretactics] (see the deviations).
+fn init {
+  @vernac.Mltop::declare_cache_obj_full(
+    @vernac.Mltop::interp_only_obj(() => coretac_initial_atomic()),
+    "rocq-runtime.plugins.ltac",
+  )
+  coretac_register_list_tactical("first", tacs => @tactics.tcl_first(tacs))
+  coretac_register_list_tactical("solve", tacs => @tactics.tcl_solve(tacs))
+  @vernac.Mltop::declare_cache_obj_full(
+    @vernac.Mltop::interp_only_obj(() => coretac_initial_tacticals()),
+    "rocq-runtime.plugins.ltac",
+  )
+}
+
+}
