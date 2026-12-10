@@ -1,0 +1,17 @@
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/pretyping",
+  "bobzhang/rocq/src/proofs",
+  "bobzhang/rocq/src/tactics",
+  "bobzhang/rocq/src/vernac",
+  "bobzhang/rocq/src/plugins/ltac",
+  "moonbitlang/core/list",
+}
+
+import {
+  "bobzhang/rocq/src/parsing",
+} for "test"
