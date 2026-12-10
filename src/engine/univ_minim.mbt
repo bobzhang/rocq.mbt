@@ -156,7 +156,8 @@ fn LBMap::add(self : LBMap, u : @kernel.Level, bnd : LBound) -> LBMap {
   let lbrev = if !bnd.alg && bnd.enforce {
     match self.lbrev.get(bnd.lbound) {
       Some((v, _)) =>
-        if Compare::compare(u, v) <= 0 {
+        // [Level.compare] (engine/univMinim.ml:104)
+        if @kernel.Level::raw_compare(u, v) <= 0 {
           self.lbrev.insert(bnd.lbound, (u, bnd.lower))
         } else {
           self.lbrev
@@ -531,10 +532,30 @@ fn minimize_univ_variables(
 }
 
 ///|
-/// UnivMinim.UPairSet: sets of unordered pairs of levels (normalised so that
-/// the smaller level comes first).
+/// UnivMinim.UPairs (engine/univMinim.ml:291): an unordered pair of levels,
+/// [OrderedType.UnorderedPair(Level)] (clib/orderedType.ml:26), stored
+/// normalised (the smaller level first) and ordered with [Level.compare]
+/// ([Level::raw_compare], not the HMap key order of [Level]).
+#derive(Eq, Debug)
+pub struct UPair {
+  fst : @kernel.Level
+  snd : @kernel.Level
+}
+
+///|
+pub impl Compare for UPair with compare(p1, p2) {
+  let c = @kernel.Level::raw_compare(p1.fst, p2.fst)
+  if c != 0 {
+    c
+  } else {
+    @kernel.Level::raw_compare(p1.snd, p2.snd)
+  }
+}
+
+///|
+/// UnivMinim.UPairSet: sets of unordered pairs of levels.
 pub struct UPairSet {
-  set : @sorted_set.SortedSet[(@kernel.Level, @kernel.Level)]
+  set : @sorted_set.SortedSet[UPair]
 }
 
 ///|
@@ -551,7 +572,11 @@ pub fn UPairSet::add(
   u : @kernel.Level,
   v : @kernel.Level,
 ) -> UPairSet {
-  let p = if Compare::compare(u, v) <= 0 { (u, v) } else { (v, u) }
+  let p : UPair = if @kernel.Level::raw_compare(u, v) <= 0 {
+    { fst: u, snd: v }
+  } else {
+    { fst: v, snd: u }
+  }
   { set: self.set.insert(p) }
 }
 
@@ -566,10 +591,11 @@ pub fn UPairSet::is_empty(self : UPairSet) -> Bool {
 }
 
 ///|
+/// UPairSet.elements, in [Level.compare] order.
 pub fn UPairSet::elements(
   self : UPairSet,
 ) -> Array[(@kernel.Level, @kernel.Level)] {
-  self.set.to_array()
+  self.set.to_array().map(p => (p.fst, p.snd))
 }
 
 ///|
@@ -577,7 +603,7 @@ pub fn UPairSet::filter(
   self : UPairSet,
   f : ((@kernel.Level, @kernel.Level)) -> Bool,
 ) -> UPairSet {
-  { set: self.set.filter(f) }
+  { set: self.set.filter(p => f((p.fst, p.snd))) }
 }
 
 ///|
@@ -625,8 +651,8 @@ pub fn normalize_context_set(
   let mut g = g
   for p in weak.set {
     let norm = level_subst_of(us.normalize_univ_variable())
-    let u = norm(p.0)
-    let v = norm(p.1)
+    let u = norm(p.fst)
+    let v = norm(p.snd)
     if u.is_set() || v.is_set() {
       if get_set_minimization() {
         if u.is_set() {

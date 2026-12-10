@@ -419,11 +419,14 @@ pub(all) struct ExportObj {
   mpl : Array[(OpenFilter, @kernel.ModPath)]
 }
 
-#derive(Compare, Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum ExtendedGlobalReference {
   TrueGlobal(@kernel.GlobRef)
   Abbrev(@kernel.KerName)
 }
+pub fn ExtendedGlobalReference::ocaml_hash(Self) -> Int64
+pub fn ExtendedGlobalReference::raw_compare(Self, Self) -> Int32
+pub impl Compare for ExtendedGlobalReference
 
 #alias(QualidR)
 #derive(Eq, Hash, @debug.Debug)

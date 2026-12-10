@@ -12,6 +12,8 @@ pub fn clear_hashcons_tables() -> Unit
 
 pub fn[V] hashcons_array((V) -> (Int32, V), Array[V]) -> (Int32, Array[V])
 
+pub fn ocaml_int(Int64) -> Int64
+
 pub fn register_hashcons_table(() -> Unit) -> Unit
 
 pub fn[T] simple_hcons(Hashcons[T]) -> (T) -> (Int32, T)
@@ -62,6 +64,7 @@ pub fn[A] CArray::transpose(ArrayView[Array[A]]) -> Array[Array[A]]
 
 pub enum CString {
 }
+pub fn CString::byte_length(String) -> Int32
 pub fn CString::compare(String, String) -> Int32
 pub fn CString::conjugate_verb_to_be(Int32) -> String
 pub fn CString::drop_simple_quotes(String) -> String
@@ -77,6 +80,7 @@ pub fn CString::is_prefix(String, String) -> Bool
 pub fn CString::is_sub(String, String, Int32) -> Bool
 pub fn CString::is_suffix(String, String) -> Bool
 pub fn[A] CString::lplural(ArrayView[A], String) -> String
+pub fn CString::ocaml_hash(String) -> Int64
 pub fn CString::ordinal(Int32) -> String
 pub fn CString::ordinal_suffix(Int32) -> String
 pub fn CString::plural(Int32, String) -> String
@@ -89,9 +93,33 @@ pub enum Combine {
 }
 pub fn Combine::combine(Int32, Int32) -> Int32
 pub fn Combine::combine3(Int32, Int32, Int32) -> Int32
+pub fn Combine::combine3_64(Int64, Int64, Int64) -> Int64
 pub fn Combine::combine4(Int32, Int32, Int32, Int32) -> Int32
 pub fn Combine::combine5(Int32, Int32, Int32, Int32, Int32) -> Int32
+pub fn Combine::combine64(Int64, Int64) -> Int64
 pub fn Combine::combinesmall(Int32, Int32) -> Int32
+pub fn Combine::combinesmall64(Int64, Int64) -> Int64
+
+pub struct Diff2[T, E] {
+  // private fields
+}
+pub fn[T, E : Eq] Diff2::diff(Self[T, E], equal? : (E, E) -> Bool, T, T) -> @list.List[Diff2Edit[E]]
+pub fn[T, E : Eq, A] Diff2::fold_left(Self[T, E], equal? : (E, E) -> Bool, f~ : (A, Diff2Edit[E]) -> A raise?, init~ : A, T, T) -> A raise?
+pub fn[T, E : Eq] Diff2::iter(Self[T, E], equal? : (E, E) -> Bool, f~ : (Diff2Edit[E]) -> Unit raise?, T, T) -> Unit raise?
+pub fn[T, E : Eq] Diff2::lcs(Self[T, E], equal? : (E, E) -> Bool, T, T) -> @list.List[(Int32, Int32, E)]
+pub fn[T, E] Diff2::make(Diff2SeqType[T, E]) -> Self[T, E]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Diff2Edit[A] {
+  Removed(Int32, A)
+  Added(Int32, A)
+  Common(Int32, Int32, A)
+}
+
+pub(all) struct Diff2SeqType[T, E] {
+  get : (T, Int32) -> E
+  length : (T) -> Int32
+}
 
 pub struct Dyn {
   // private fields

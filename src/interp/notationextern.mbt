@@ -335,7 +335,8 @@ priv enum NextKey {
 ///|
 impl Compare for NextKey with compare(k1, k2) {
   match (k1, k2) {
-    (RefKey(gr1), RefKey(gr2)) => Compare::compare(gr1, gr2)
+    // [GlobRef.UserOrd.compare], not the HMap key order
+    (RefKey(gr1), RefKey(gr2)) => @kernel.GlobRef::raw_compare(gr1, gr2)
     (RefKey(_), Oth) => -1
     (Oth, RefKey(_)) => 1
     (Oth, Oth) => 0

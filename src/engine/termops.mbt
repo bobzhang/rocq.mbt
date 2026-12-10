@@ -2965,7 +2965,7 @@ pub fn ConstrData::compare(t1 : @kernel.Constr, t2 : @kernel.Constr) -> Int {
     (App(Cast(c1, _, _), l1), _) => f(@kernel.mk_app(c1, l1), t2)
     (_, App(Cast(c2, _, _), l2)) => f(t1, @kernel.mk_app(c2, l2))
     (Rel(n1), Rel(n2)) => n1.compare(n2)
-    (Var(id1), Var(id2)) => id1.compare(id2)
+    (Var(id1), Var(id2)) => @clib.CString::compare(id1, id2)
     (Meta(m1), Meta(m2)) => m1.compare(m2)
     (Evar(e1, l1), Evar(e2, l2)) =>
       compare_lex([
@@ -2996,7 +2996,9 @@ pub fn ConstrData::compare(t1 : @kernel.Constr, t2 : @kernel.Constr) -> Int {
       compare_lex([() => f(b1, b2), () => f(t1, t2), () => f(c1, c2)])
     (App(c1, l1), App(c2, l2)) =>
       compare_lex([() => f(c1, c2), () => carray_compare(f, l1, l2)])
-    (Const(c1, _), Const(c2, _)) => Compare::compare(c1, c2)
+    // [Constant.UserOrd.compare] (engine/termops.ml:1378), not the HMap key
+    // order
+    (Const(c1, _), Const(c2, _)) => @kernel.KerName::raw_compare(c1, c2)
     (Ind(i1, _), Ind(i2, _)) => Compare::compare(i1, i2)
     (Construct(c1, _), Construct(c2, _)) => Compare::compare(c1, c2)
     (Case(_, _, pms1, p1, iv1, c1, bl1), Case(_, _, pms2, p2, iv2, c2, bl2)) =>

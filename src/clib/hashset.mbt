@@ -199,3 +199,38 @@ pub fn Combine::combine5(x : Int, y : Int, z : Int, t : Int, u : Int) -> Int {
 pub fn Combine::combinesmall(x : Int, y : Int) -> Int {
   combine_beta * x + y
 }
+
+// ------------------------------------------------------------------------
+// OCaml-width hashes. OCaml computes [Hashset.Combine] on 63-bit native
+// integers, and [HMap] (clib/hMap.ml) orders its buckets by that value
+// ([Int.Map], signed comparison). The functions below compute the same
+// values: arithmetic is done modulo 2^64 on [Int64] (which agrees with
+// OCaml's arithmetic modulo 2^63 on the low 63 bits) and [ocaml_int]
+// brings the result back to OCaml's signed 63-bit range.
+// ------------------------------------------------------------------------
+
+///|
+/// The OCaml native-integer value of [x] taken modulo 2^63 (sign-extends
+/// bit 62).
+pub fn ocaml_int(x : Int64) -> Int64 {
+  (x << 1) >> 1
+}
+
+///|
+/// Hashset.Combine.combine on OCaml-width integers (not normalised: apply
+/// [ocaml_int] to the final result).
+pub fn Combine::combine64(x : Int64, y : Int64) -> Int64 {
+  x * 65599L + y
+}
+
+///|
+/// Hashset.Combine.combine3 on OCaml-width integers.
+pub fn Combine::combine3_64(x : Int64, y : Int64, z : Int64) -> Int64 {
+  Combine::combine64(x, Combine::combine64(y, z))
+}
+
+///|
+/// Hashset.Combine.combinesmall on OCaml-width integers.
+pub fn Combine::combinesmall64(x : Int64, y : Int64) -> Int64 {
+  7L * x + y
+}

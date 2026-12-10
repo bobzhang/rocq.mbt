@@ -223,10 +223,11 @@ pub fn UContext::make(
 }
 
 ///|
-/// UVars.UContext.sort_levels
+/// UVars.UContext.sort_levels (kernel/uVars.ml:342): sorted with
+/// [Level.compare] ([Level::raw_compare]), not the HMap key order.
 pub fn ucontext_sort_levels(a : Array[Level]) -> Array[Level] {
   let a = a.copy()
-  a.sort()
+  a.sort_by(Level::raw_compare)
   a
 }
 
