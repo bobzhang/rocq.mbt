@@ -11,6 +11,9 @@
 // * [Hashtbl.find scheme_object_table] on an unknown key ([Not_found],
 //   uncaught upstream) and the [assert false] on a kind of the wrong
 //   variety abort.
+// * Non-raising closure: the [cache_function] of the universe-names library
+//   object cannot raise; the [path_pop_n_suffixes] failure (which cannot
+//   happen: the section depth is at most the path length) aborts there.
 // * [Locmap] is the struct [Locmap] with static functions
 //   [Locmap::default], [Locmap::make] and [Locmap::lookup].
 // * [declare_definition_scheme] and [register_definition_scheme] are
@@ -529,7 +532,7 @@ fn indtab_define_mutual_scheme_base(
     }
   })
   if ids.length() != cl.length() {
-    abort("Ind_tables.define_mutual_scheme: Array.fold_left2_map_i")
+    raise @clib.InvalidArgument("Array.fold_left2_map_i")
   }
   let mut effs = eff
   let consts = []

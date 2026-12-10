@@ -16,6 +16,11 @@
 //   [add_patterns_for_params_remove_local_defs]) is [@library.NotFound];
 //   [ComplexSort] and [UnsoundRenaming] are suberrors; [assert false] is an
 //   [abort].
+// * [map_glob_constr_left_to_right_with_names] raises
+//   [@engine.IsAnonymous] ([Name.get_id]) when its renaming returns
+//   [Anonymous] for a [GCases] / [GRec] binder, so it is [raise] (not
+//   [raise?]); [map_glob_constr_left_to_right] (identity renaming) stays
+//   error-polymorphic.
 // * [glob_rigid_univ] is a function (MoonBit values cannot be generic);
 //   [glob_Univ_sort] etc. are [glob_univ_sort], [glob_type_sort],
 //   [glob_sprop_sort], [glob_prop_sort], [glob_set_sort]; [mkGApp] is
@@ -592,18 +597,27 @@ fn map_case_pattern_binders(
 }
 
 ///|
-fn name_get_id_or_abort(na : @kernel.Name) -> String {
-  match na {
-    Name(id) => id
-    Anonymous => abort("Anomaly: Name.get_id: anonymous name")
-  }
-}
-
-///|
-/// [map_glob_constr_left_to_right_with_names f g c]
+/// [map_glob_constr_left_to_right_with_names f g c]: [Name.get_id] of an
+/// anonymous name returned by [g] for a [GCases] / [GRec] binder raises
+/// [@engine.IsAnonymous].
 pub fn map_glob_constr_left_to_right_with_names(
   f : (GlobConstr) -> GlobConstr raise?,
   g : (@kernel.Name) -> @kernel.Name raise?,
+  c : GlobConstr,
+) -> GlobConstr raise {
+  let f : (GlobConstr) -> GlobConstr raise = x => f(x)
+  let g : (@kernel.Name) -> @kernel.Name raise = na => g(na)
+  let get_id : (@kernel.Name) -> String raise = na => @engine.name_get_id(na)
+  map_glob_constr_ltr_gen(f, g, get_id, c)
+}
+
+///|
+/// The body of [map_glob_constr_left_to_right_with_names], with
+/// [Name.get_id] as the parameter [get_id].
+fn map_glob_constr_ltr_gen(
+  f : (GlobConstr) -> GlobConstr raise?,
+  g : (@kernel.Name) -> @kernel.Name raise?,
+  get_id : (@kernel.Name) -> String raise?,
   c : GlobConstr,
 ) -> GlobConstr raise? {
   let fo = (o : GlobConstr?) => match o {
@@ -650,7 +664,7 @@ pub fn map_glob_constr_left_to_right_with_names(
         })
         let comp3 = pl.map(cl => {
           let (idl, p, c) = cl.v
-          let idl2 = idl.map(id => name_get_id_or_abort(g(Name(id))))
+          let idl2 = idl.map(id => get_id(g(Name(id))))
           let p2 = p.map(p => map_case_pattern_binders(g, p))
           let c2 = f(c)
           @lib.CAst::make((idl2, p2, c2), loc?=cl.loc)
@@ -675,7 +689,7 @@ pub fn map_glob_constr_left_to_right_with_names(
         let comp3 = bv.map(f)
         GRec(
           fk,
-          idl.map(id => name_get_id_or_abort(g(Name(id)))),
+          idl.map(id => get_id(g(Name(id)))),
           comp1,
           comp2,
           comp3,
@@ -718,7 +732,11 @@ pub fn map_glob_constr_left_to_right(
   f : (GlobConstr) -> GlobConstr raise?,
   c : GlobConstr,
 ) -> GlobConstr raise? {
-  map_glob_constr_left_to_right_with_names(f, na => na, c)
+  // [g] is the identity: [Name.get_id] is applied to [Name id] only
+  map_glob_constr_ltr_gen(f, na => na, na => match na {
+    Name(id) => id
+    Anonymous => abort("unreachable")
+  }, c)
 }
 
 ///|

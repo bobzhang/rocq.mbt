@@ -30,18 +30,21 @@
 /// Memoised [ext_named_context Lazy.t].
 struct GlobEnvLazyExt {
   mut value : @engine.ExtNamedContext?
-  thunk : () -> @engine.ExtNamedContext
+  thunk : () -> @engine.ExtNamedContext raise @library.NotFound
 }
 
 ///|
 fn GlobEnvLazyExt::make(
-  thunk : () -> @engine.ExtNamedContext,
+  thunk : () -> @engine.ExtNamedContext raise @library.NotFound,
 ) -> GlobEnvLazyExt {
   { value: None, thunk }
 }
 
 ///|
-fn GlobEnvLazyExt::force(self : GlobEnvLazyExt) -> @engine.ExtNamedContext {
+/// Forcing re-raises the error of a failed computation (as OCaml [Lazy]).
+fn GlobEnvLazyExt::force(
+  self : GlobEnvLazyExt,
+) -> @engine.ExtNamedContext raise @library.NotFound {
   match self.value {
     Some(v) => v
     None => {
@@ -260,7 +263,7 @@ pub fn GlobEnv::push_rec_types(
 ) -> (Array[@kernel.BinderAnnot], GlobEnv) raise {
   let (lna, typarray) = lna_typarray
   if lna.length() != typarray.length() {
-    abort("Invalid_argument: Array.map2_i")
+    raise @clib.InvalidArgument("Array.map2")
   }
   let mut env = self
   let res = []
@@ -457,7 +460,7 @@ pub fn GlobEnv::interp_ltac_id(self : GlobEnv, id : String) -> String raise {
 ///|
 /// [lookup_renamed globenv id]: the term (Var or Rel) valid in
 /// [renamed_env] that an evar of this environment would use for [id].
-pub fn GlobEnv::lookup_renamed(self : GlobEnv, id : String) -> @kernel.Constr {
+pub fn GlobEnv::lookup_renamed(self : GlobEnv, id : String) -> @kernel.Constr raise {
   let env = self.renamed_env
   // optimization: if id is in the original named context it will be the
   // same in the extended context

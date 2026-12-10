@@ -1608,7 +1608,7 @@ priv suberror VeNoHyp {
 /// [List.nth_opt l n]: raises [Invalid_argument "List.nth"] when [n < 0].
 fn[A] ve_list_nth_opt(l : @list.List[A], n : Int32) -> A? raise {
   if n < 0 {
-    raise @pretyping.InvalidArgument("List.nth")
+    raise @clib.InvalidArgument("List.nth")
   }
   l.nth(n)
 }

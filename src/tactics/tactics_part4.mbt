@@ -1101,7 +1101,7 @@ pub fn letin_pat_tac(
     let sigma = gl.sigma()
     let env = gl.env()
     let ccl = gl.concl()
-    let check = (_ : @kernel.Constr) => true
+    let check : (@kernel.Constr) -> Bool raise = _ => true
     let abs = @pretyping.AbstractionRequest::AbstractPattern(
       false,
       check,
@@ -1424,7 +1424,7 @@ pub fn specialize(
         let unify = (sigma : @engine.EvarMap, n : Int, c : @kernel.Constr) => {
           // [List.nth holes n]: Invalid_argument / Failure "nth"
           if n < 0 {
-            raise @pretyping.InvalidArgument("List.nth")
+            raise @clib.InvalidArgument("List.nth")
           }
           if n >= holes_arr.length() {
             raise Failure("nth")

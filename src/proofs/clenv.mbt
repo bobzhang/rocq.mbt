@@ -12,8 +12,9 @@
 //   value-less as in OCaml. [meta_handler] therefore answers [None] for an
 //   undeclared meta (OCaml: [Not_found] escaping from the reduction).
 // - [Meta.meta_ftype] raising [Not_found] (uncaught in OCaml) in
-//   [replace_clenv_metas] and [clenv_metas_in_type_of_meta] aborts; it is
-//   an anomaly in [clenv_meta_type] as in OCaml ([abort]).
+//   [replace_clenv_metas] and [clenv_metas_in_type_of_meta] raises
+//   [@clib.NotFound]; it is an anomaly in [clenv_meta_type] as in OCaml
+//   ([abort]).
 // - Handlers on [PretypeError (_, _, CannotUnify ...)] and
 //   [ActualTypeNotCoercible] look through [@lib.LocatedError] (OCaml keeps
 //   locations in the exception info).
@@ -333,7 +334,7 @@ fn clenv_meta_type(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   mv : Int,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   let ty = match metas.meta_ftype(mv) {
     Some(ty) => ty
     None =>
@@ -348,7 +349,7 @@ fn clenv_meta_type(
 
 ///|
 /// Clenv.clenv_value: subject of clenv (instantiated)
-pub fn clenv_value(clenv : Clausenv) -> @kernel.Constr {
+pub fn clenv_value(clenv : Clausenv) -> @kernel.Constr raise {
   if clenv.metaset.is_empty() {
     clenv.templval
   } else {
@@ -358,7 +359,7 @@ pub fn clenv_value(clenv : Clausenv) -> @kernel.Constr {
 
 ///|
 /// Clenv.clenv_type: type of clenv (instantiated)
-pub fn clenv_type(clenv : Clausenv) -> @kernel.Constr {
+pub fn clenv_type(clenv : Clausenv) -> @kernel.Constr raise {
   if clenv.templtyp.1.is_empty() {
     clenv.templtyp.0
   } else {
@@ -369,7 +370,7 @@ pub fn clenv_type(clenv : Clausenv) -> @kernel.Constr {
 ///|
 /// Clenv.clenv_push_prod: if the clause is a product, add an extra meta for
 /// this product.
-pub fn clenv_push_prod(cl : Clausenv) -> (Int, Bool, Clausenv)? {
+pub fn clenv_push_prod(cl : Clausenv) -> (Int, Bool, Clausenv)? raise {
   let metas = meta_handler(cl.metam)
   let typ = @pretyping.whd_all(cl.env, clenv_evd(cl), clenv_type(cl), metas~)
   fn clrec(typ : @kernel.Constr) -> (Int, Bool, Clausenv)? {
@@ -591,7 +592,7 @@ fn clenv_assign(
   sigma : @engine.EvarMap,
   mv : Int,
   rhs : @kernel.Constr,
-) -> (@engine.EvarMap, @pretyping.Meta) raise @lib.UserError {
+) -> (@engine.EvarMap, @pretyping.Meta) raise {
   let rhs_metas = @pretyping.metavars_of(rhs)
   if rhs_metas.iter().any(m => mentions(metas, mv, m)) {
     @lib.user_err(@lib.str("clenv_assign: circularity in unification"))
@@ -626,10 +627,10 @@ fn clenv_metas_in_type_of_meta(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   mv : Int,
-) -> @sorted_set.SortedSet[Int] {
+) -> @sorted_set.SortedSet[Int] raise {
   let typ = match metas.meta_ftype(mv) {
     Some(t) => t
-    None => abort("Clenv: Not_found (meta_ftype ?" + mv.to_string() + ")")
+    None => raise @clib.NotFound
   }
   let typ = if typ.freemetas.is_empty() {
     typ.rebus
@@ -645,7 +646,7 @@ fn dependent_in_type_of_metas(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   mvs : @list.List[Int],
-) -> @sorted_set.SortedSet[Int] {
+) -> @sorted_set.SortedSet[Int] raise {
   mvs
   .rev()
   .fold(init=@sorted_set.SortedSet::empty(), (acc, mv) => clenv_metas_in_type_of_meta(
@@ -662,11 +663,11 @@ fn dependent_closure(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   mvs : @sorted_set.SortedSet[Int],
-) -> @sorted_set.SortedSet[Int] {
+) -> @sorted_set.SortedSet[Int] raise {
   fn aux(
     mvs : @sorted_set.SortedSet[Int],
     acc : @sorted_set.SortedSet[Int],
-  ) -> @sorted_set.SortedSet[Int] {
+  ) -> @sorted_set.SortedSet[Int] raise {
     mvs.fold(init=acc, (deps, mv) => {
       let metas_of_meta_type = clenv_metas_in_type_of_meta(
         metas~,
@@ -703,7 +704,7 @@ fn clenv_dependent_gen(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   concl : @kernel.Constr,
-) -> @list.List[Int] {
+) -> @list.List[Int] raise {
   let all_undefined = undefined_metas(metas)
   let deps_in_concl = @pretyping.metavars_of(concl)
   let deps_in_hyps = dependent_in_type_of_metas(
@@ -726,7 +727,7 @@ fn clenv_dependent_gen(
 
 ///|
 /// Clenv.clenv_missing
-pub fn clenv_missing(ce : Clausenv) -> (@list.List[@kernel.Name], Int) {
+pub fn clenv_missing(ce : Clausenv) -> (@list.List[@kernel.Name], Int) raise {
   let miss = clenv_dependent_gen(
     true,
     metas=ce.metam,
@@ -760,14 +761,14 @@ pub fn replace_clenv_metas(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   clnv : Clausenv,
-) -> (@engine.EvarMap, (@kernel.Constr) -> @kernel.Constr) {
+) -> (@engine.EvarMap, (@kernel.Constr) -> @kernel.Constr) raise {
   let metam = clenv_meta_list(clnv)
   let mut sigma = sigma
   let mut metamap : @sorted_map.SortedMap[Int, @kernel.Constr] = @sorted_map.SortedMap::empty()
   for mv in clenv_arguments(clnv) {
     let tymeta = match metam.meta_ftype(mv) {
       Some(t) => t
-      None => abort("Clenv.replace_clenv_metas: Not_found")
+      None => raise @clib.NotFound
     }
     let ty = clenv_subst_meta(sigma, metamap, tymeta.rebus)
     let naming : @engine.IntroPatternNamingExpr = match metam.meta_name(mv) {
@@ -1079,7 +1080,7 @@ pub fn clenv_instantiate(
 /// cval, and which are not dependent. That is, they do not appear in the
 /// types of other metavars which are in cval, nor in the type of cval,
 /// ctyp.
-pub fn clenv_independent(clenv : Clausenv) -> @list.List[Int] {
+pub fn clenv_independent(clenv : Clausenv) -> @list.List[Int] raise {
   let mvs = @list.List(@engine.collect_metas(clenv.evd, clenv_value(clenv)))
   let ctyp_mvs = @pretyping.metavars_of(clenv_type(clenv))
   let deps = dependent_in_type_of_metas(

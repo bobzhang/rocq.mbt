@@ -128,7 +128,7 @@ fn cdef_protect_pattern_in_binder(
   @interp.ConstrExpr,
   @interp.ConstrExpr?,
   Bool,
-) {
+) raise {
   if bl.iter().any(b => b is CLocalPattern(_)) {
     let t = match ctypopt {
       None => @lib.CAst::make(loc?=c.loc, @interp.ConstrExprR::CHole(None))

@@ -9,8 +9,9 @@
 // * [Result.subst]'s substitution [Id.t -> constr] (raising [Not_found])
 //   is [(String) -> @kernel.Constr?].
 // * [fold_match] raises [@library.NotFound] where OCaml raises
-//   [Not_found] (including [Inductiveops.find_mrectype]'s); [List.tl] /
-//   [List.chop] failures (uncaught upstream) abort.
+//   [Not_found] (including [Inductiveops.find_mrectype]'s); its [List.chop]
+//   failure raises [Failure("List.chop")] (outside the [Not_found] handler,
+//   as upstream); the [List.tl] failure, which cannot happen, aborts.
 // * [unfold_match]: [destConst] on a non-constant head raises
 //   [@engine.DestKO] as upstream.
 
@@ -1071,11 +1072,11 @@ fn rew_quality_is_qprop(q : @kernel.Quality) -> Bool {
 }
 
 ///|
-/// [List.chop n l] ([Failure] aborts)
+/// [List.chop n l]
 fn[A] rew_list_chop(
   n : Int,
   l : @list.List[A],
-) -> (@list.List[A], @list.List[A]) {
+) -> (@list.List[A], @list.List[A]) raise {
   let pre : Array[A] = []
   let mut rest = l
   for _ in 0..<n {
@@ -1084,7 +1085,7 @@ fn[A] rew_list_chop(
         pre.push(x)
         rest = tl
       }
-      Empty => abort("Failure: List.chop")
+      Empty => raise Failure("List.chop")
     }
   }
   (@list.List(pre), rest)

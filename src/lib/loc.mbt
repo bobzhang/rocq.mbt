@@ -73,11 +73,11 @@ pub fn Loc::mergeable(loc1 : Loc, loc2 : Loc) -> Bool {
 }
 
 ///|
-/// Smallest location containing both. Aborts if the locations are from
-/// different sources.
-pub fn Loc::merge(loc1 : Loc, loc2 : Loc) -> Loc {
+/// Smallest location containing both. Raises [Failure] (OCaml's
+/// [failwith]) if the locations are from different sources.
+pub fn Loc::merge(loc1 : Loc, loc2 : Loc) -> Loc raise Failure {
   if !Loc::mergeable(loc1, loc2) {
-    abort("Trying to merge unmergeable locations.")
+    raise Failure("Trying to merge unmergeable locations.")
   }
   if loc1.bp < loc2.bp {
     if loc1.ep < loc2.ep {
@@ -109,7 +109,7 @@ pub fn Loc::merge(loc1 : Loc, loc2 : Loc) -> Loc {
 }
 
 ///|
-pub fn Loc::merge_opt(l1 : Loc?, l2 : Loc?) -> Loc? {
+pub fn Loc::merge_opt(l1 : Loc?, l2 : Loc?) -> Loc? raise Failure {
   match (l1, l2) {
     (None, None) => None
     (Some(l), None) | (None, Some(l)) => Some(l)
@@ -135,7 +135,10 @@ pub fn Loc::finer(l1 : Loc?, l2 : Loc?) -> Bool {
   match (l1, l2) {
     (None, _) => false
     (Some(_), None) => true
-    (Some(l1), Some(l2)) => l1.fname == l2.fname && Loc::merge(l1, l2) == l2
+    (Some(l1), Some(l2)) =>
+      l1.fname == l2.fname &&
+      // mergeable: the file names are equal
+      (try Loc::merge(l1, l2) catch { _ => abort("unreachable") }) == l2
   }
 }
 

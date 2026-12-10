@@ -18,6 +18,8 @@
 //   raises [Failure("eq_dec_scheme undefined")] as upstream.
 // * The "Keep Proof Equalities" option is declared in [fn init]; the
 //   [KeepEqualities] reference table is [eq_keep_equalities_table].
+//   Non-raising closure: its Goptions printer cannot raise, so a
+//   [Not_found] of [Nametab.pr_global_env] there aborts.
 // * [injConcl flags ?injection_in_context ()] has no unit argument.
 // * The warning printer of [injection-missing-eqdep-dec] aborts if
 //   [Printer.pr_inductive] raises [Not_found] (it cannot raise upstream
@@ -233,13 +235,13 @@ fn eq_find_positions(
           let args1 = args1.to_array()
           let args2 = args2.to_array()
           guard nparams <= args1.length() && nparams <= args2.length() else {
-            abort("Failure: List.chop")
+            raise Failure("List.chop")
           }
           let params1 = @list.List(args1[0:nparams].to_owned())
           let rargs1 = args1[nparams:].to_owned()
           let rargs2 = args2[nparams:].to_owned()
           guard rargs1.length() == rargs2.length() else {
-            abort("Invalid_argument: map2_i")
+            raise @clib.InvalidArgument("List.map2_i")
           }
           let ctxt = @pretyping.get_constructor((ind1, u1), mib, mip, params1, i1).cs_args
           let adjust = (i : Int) => eq_adjust_rel_to_rel_context(ctxt, i + 1) -

@@ -472,7 +472,7 @@ pub fn make_bullet(String) -> @proofs.Bullet
 
 pub fn make_cases(@kernel.Inductive) -> @list.List[@list.List[String]] raise
 
-pub fn make_goal(@kernel.Env, @engine.EvarMap, Int32) -> ProofDiffGoal
+pub fn make_goal(@kernel.Env, @engine.EvarMap, Int32) -> ProofDiffGoal raise
 
 pub fn make_goal_map(@proofs.Proof, @proofs.Proof) -> GoalMap
 
@@ -484,7 +484,7 @@ pub fn make_search_item_string(String) -> GlobSearchItem
 
 pub fn make_search_item_sub_pattern(GlobSearchWhere, Bool, @pretyping.ConstrPatternR[@pretyping.Empty]) -> GlobSearchItem
 
-pub fn map_goal(Int32, GoalMap) -> ProofDiffGoal?
+pub fn map_goal(Int32, GoalMap) -> ProofDiffGoal? raise
 
 pub fn maybe_unify_params_in(@kernel.Env, @engine.EvarMap, ninds~ : Int32, nparams~ : Int32, binders~ : Int32, @kernel.Constr) -> @engine.EvarMap raise
 
@@ -682,7 +682,7 @@ pub fn[A] qualify_attribute(String, Attribute[A]) -> Attribute[A]
 
 pub let query_command : @parsing.Entry[(@proofs.GoalSelect?) -> SynpureVernacExpr]
 
-pub fn query_extra_dep(String) -> String raise @library.NotFound
+pub fn query_extra_dep(String) -> String raise @clib.NotFound
 
 pub let quoted_attributes : @parsing.Entry[@list.List[@lib.CAst[(String, VernacFlagValue)]]]
 
@@ -710,7 +710,7 @@ pub fn remove_delimiters(Bool, String) -> Unit raise
 
 pub fn remove_load_path(String) -> Unit
 
-pub fn retrieve_obligations(@kernel.Env, String, @engine.EvarMap, Int32, @kernel.Constr, @kernel.Constr, deps? : @sorted_set.SortedSet[Int32], status? : @engine.ObligationDefinitionStatus) -> (Array[(String, @kernel.Constr, (@lib.Loc?, @engine.EvarKind), (Bool, @engine.ObligationDefinitionStatus), @sorted_set.SortedSet[Int32], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]?)], (Array[(Int32, String)], ((String) -> @kernel.Constr, @kernel.Constr) -> @kernel.Constr), @kernel.Constr, @kernel.Constr)
+pub fn retrieve_obligations(@kernel.Env, String, @engine.EvarMap, Int32, @kernel.Constr, @kernel.Constr, deps? : @sorted_set.SortedSet[Int32], status? : @engine.ObligationDefinitionStatus) -> (Array[(String, @kernel.Constr, (@lib.Loc?, @engine.EvarKind), (Bool, @engine.ObligationDefinitionStatus), @sorted_set.SortedSet[Int32], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]?)], (Array[(Int32, String)], ((String) -> @kernel.Constr, @kernel.Constr) -> @kernel.Constr), @kernel.Constr, @kernel.Constr) raise
 
 pub let schemes_attr : Attribute[DeclareSchemes]
 
@@ -1342,7 +1342,7 @@ pub fn DeclareProof::definition_scope(Self) -> @library.DefinitionScope
 pub fn DeclareProof::finish_late_init(Self, LateInit) -> Self
 pub fn[A] DeclareProof::fold(f~ : (@proofs.Proof) -> A raise, Self) -> A raise
 pub fn DeclareProof::get(Self) -> @proofs.Proof
-pub fn DeclareProof::get_current_context(Self) -> (@engine.EvarMap, @kernel.Env)
+pub fn DeclareProof::get_current_context(Self) -> (@engine.EvarMap, @kernel.Env) raise
 pub fn DeclareProof::get_goal_context(Self, Int32) -> (@engine.EvarMap, @kernel.Env) raise
 pub fn DeclareProof::get_name(Self) -> String
 pub fn DeclareProof::get_open_goals(Self) -> Int32
@@ -2666,7 +2666,7 @@ pub fn Vernacextend::classify_as_proofstep() -> VernacClassification
 pub fn Vernacextend::classify_as_query() -> VernacClassification
 pub fn Vernacextend::classify_as_sideeff() -> VernacClassification
 pub fn[R, S] Vernacextend::declare_dynamic_vernac_extend(command~ : ExtendName, entry? : @parsing.Entry[VernacExprGen[SynterpVernacExpr]], depr~ : Bool, S, TySig[R, S], R) -> ExtendName raise
-pub fn Vernacextend::get_vernac_classifier(ExtendName) -> ((@list.List[@pretyping.GenericArgument[@pretyping.RLevel]]) -> ((@list.List[@lib.CAst[(String, VernacFlagValue)]]) -> VernacClassification raise)) raise @library.NotFound
+pub fn Vernacextend::get_vernac_classifier(ExtendName) -> ((@list.List[@pretyping.GenericArgument[@pretyping.RLevel]]) -> ((@list.List[@lib.CAst[(String, VernacFlagValue)]]) -> VernacClassification raise)) raise @clib.NotFound
 pub fn Vernacextend::static_linking_done() -> Unit
 pub fn Vernacextend::static_vernac_extend(plugin~ : String?, command~ : String, classifier? : (@list.List[@lib.CAst[(String, VernacFlagValue)]]) -> (String) -> VernacClassification raise, entry? : @parsing.Entry[VernacExprGen[SynterpVernacExpr]], ignore_kw~ : Bool, Array[TyML]) -> Unit
 pub fn[R, S] Vernacextend::ty_ml(Bool, TySig[R, S], R, S?) -> TyML
@@ -2718,8 +2718,8 @@ pub enum VernacstateStm {
 }
 pub fn VernacstateStm::make_shallow(Vernacstate) -> Vernacstate
 pub fn VernacstateStm::non_pstate(Vernacstate) -> (@library.SynterpFrozen, @library.LibSynterpState, @library.InterpFrozen, @list.List[(@library.Node[@library.InterpFrozen], @list.List[@library.ObjectView[(Array[@kernel.MBId], @library.AlgebraicObjects), @library.AlgebraicObjects, @library.KeepObjects, @library.EscapeObjects]])])
-pub fn VernacstateStm::pstate(Vernacstate) -> (LemmaStack?, Int32, Int32) raise @library.NotFound
-pub fn VernacstateStm::same_env(Vernacstate, Vernacstate) -> Bool raise @library.NotFound
+pub fn VernacstateStm::pstate(Vernacstate) -> (LemmaStack?, Int32, Int32) raise @clib.NotFound
+pub fn VernacstateStm::same_env(Vernacstate, Vernacstate) -> Bool raise @clib.NotFound
 pub fn VernacstateStm::set_pstate(Vernacstate, (LemmaStack?, Int32, Int32)) -> Vernacstate raise
 
 pub struct VernacstateSynterp {
@@ -2727,7 +2727,7 @@ pub struct VernacstateSynterp {
 }
 pub fn VernacstateSynterp::freeze() -> Self
 pub fn VernacstateSynterp::init() -> Self
-pub fn VernacstateSynterp::parsing(Self) -> @parsing.FrozenT raise @library.NotFound
+pub fn VernacstateSynterp::parsing(Self) -> @parsing.FrozenT raise @clib.NotFound
 pub fn VernacstateSynterp::unfreeze(Self) -> Unit raise
 
 pub enum VernacstateSystem {

@@ -124,14 +124,14 @@ test "review: catchable index errors" {
   let a = ["x", "y"]
   inspect(aid_array_get(a, 1), content="y")
   let r = try aid_array_get(a, -1) catch {
-    @pretyping.InvalidArgument(msg) => "Invalid_argument " + msg
+    @clib.InvalidArgument(msg) => "Invalid_argument " + msg
     _ => "other"
   } noraise {
     _ => "no error"
   }
   inspect(r, content="Invalid_argument index out of bounds")
   let r = try ve_list_nth_opt(@list.List([1, 2]), -1) catch {
-    @pretyping.InvalidArgument(msg) => "Invalid_argument " + msg
+    @clib.InvalidArgument(msg) => "Invalid_argument " + msg
     _ => "other"
   } noraise {
     x => x.map(i => i.to_string()).unwrap_or("none")

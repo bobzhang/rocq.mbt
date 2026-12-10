@@ -26,9 +26,10 @@
 //   copies, as the OCaml record copy shares its hash tables.
 // * [Environ.QConstant.equal] & co. are structural equalities (see
 //   evaluable.mbt). [Cpred.diff] is [tacred_pred_diff].
-// * [List.firstn] / [List.nth] failures on too short lists (which do not
-//   happen on well-typed terms) are [abort]s; [destCase] / [destFix] use
-//   the engine's [dest_*] and propagate [DestKO].
+// * [List.firstn] / [List.nth] on too short lists (which does not happen
+//   on well-typed terms) raise [Failure] as in OCaml, except where a length
+//   test just before makes them provably safe ([abort]); [destCase] /
+//   [destFix] use the engine's [dest_*] and propagate [DestKO].
 // * Private helpers whose OCaml names clash with public names of the
 //   package are prefixed: [tacred_contract_fix], [tacred_contract_cofix],
 //   [tacred_beta_applist], [tacred_whd_construct], ...
@@ -1173,8 +1174,8 @@ fn tacred_mk_lambda_with_eta(
 
 ///|
 /// [List.firstn]
-fn[A] tacred_firstn(n : Int, l : @list.List[A]) -> @list.List[A] {
-  guard n <= l.length() else { abort("List.firstn") }
+fn[A] tacred_firstn(n : Int, l : @list.List[A]) -> @list.List[A] raise {
+  guard n <= l.length() else { raise Failure("List.firstn") }
   l.take(n)
 }
 
@@ -1188,7 +1189,7 @@ fn tacred_contract_rec(
   mk_rec : (Int) -> @kernel.Constr,
   contract : () -> @kernel.Constr,
   body : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   match f {
     None => contract()
     Some((refold, largs)) => {
@@ -1247,7 +1248,7 @@ fn tacred_contract_fix(
   sigma : @engine.EvarMap,
   f : (TacredFixRefolding, @list.List[@kernel.Constr])?,
   fixp : @kernel.Fixpoint,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   let bodies = fixp.decl.bodies
   tacred_contract_rec(
     env,
@@ -1267,7 +1268,7 @@ fn tacred_contract_cofix(
   sigma : @engine.EvarMap,
   f : (TacredFixRefolding, @list.List[@kernel.Constr])?,
   cofixp : @kernel.CoFixpoint,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   let bodies = cofixp.decl.bodies
   tacred_contract_rec(
     env,
@@ -1425,7 +1426,7 @@ fn tacred_contract_projection(
   pr : (@kernel.Projection, @kernel.Relevance),
   npars~ : Int,
   s : (@kernel.Constr, @list.List[@kernel.Constr]),
-) -> TacredFixResult[@kernel.Constr] {
+) -> TacredFixResult[@kernel.Constr] raise {
   let (p, r) = pr
   let (hd, args) = s
   match @engine.kind(sigma, hd) {
@@ -1433,7 +1434,7 @@ fn tacred_contract_projection(
       let proj_narg = npars + p.arg()
       match args.nth(proj_narg) {
         Some(a) => Reduced(a)
-        None => abort("List.nth")
+        None => raise Failure("nth")
       }
     }
     CoFix(cofix) => {
@@ -1670,7 +1671,7 @@ fn tacred_red_elim_const(
             NotReducible => NotReducible
             Reduced(ans) => Reduced(((ans, stack), nocase))
           }
-        _ => abort("destCase")
+        _ => raise @kernel.DestKO
       }
     }
     EliminationProj(c, n) if nargs >= n => {

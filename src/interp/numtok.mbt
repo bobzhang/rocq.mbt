@@ -8,9 +8,10 @@
 //   [SignedNat.t = sign * UnsignedNat.t] and [Signed.t = sign * Unsigned.t]
 //   are the tuple aliases [SignedNat] and [Signed], whose functions are the
 //   top-level [signed_nat_*] and [signed_*] functions.
-// * [Z.t] (Zarith) is [@bigint.BigInt]. [Z.of_string] accepts the "0x"
-//   prefix of hexadecimal numbers; [bigint_of_zarith_string] does the same
-//   on top of [@string.parse_bigint].
+// * [Z.t] (Zarith) is [@bigint.BigInt]. [Z.of_string] accepts a sign, the
+//   "0x" / "0o" / "0b" prefixes and ignores '_' separators;
+//   [bigint_of_zarith_string] does the same on top of
+//   [@string.parse_bigint].
 // * [Unsigned.parse] works on a [@gramlib.Stream[Unit, Char]]; the
 //   intermediate [Bytes] buffer of OCaml is a [StringBuilder].
 // * [assert] failures (preconditions) are [abort]s.
@@ -197,21 +198,32 @@ pub fn signed_nat_classify(n : SignedNat) -> NumClass {
 }
 
 ///|
-/// [Z.of_string]: decimal, or hexadecimal with a "0x" prefix, optionally
-/// preceded by a sign.
+/// [Z.of_string]: decimal, or hexadecimal / octal / binary with a "0x" /
+/// "0o" / "0b" prefix, optionally preceded by a sign; '_' separators are
+/// ignored.
 pub fn bigint_of_zarith_string(s : String) -> @bigint.BigInt {
   let (neg, body) = match s.get_char(0) {
     Some('-') => (true, string_del_head(1, s))
     Some('+') => (false, string_del_head(1, s))
     _ => (false, s)
   }
-  let (base, digits) = if body.length() >= 2 &&
-    char_at(body, 0) == '0' &&
-    (char_at(body, 1) == 'x' || char_at(body, 1) == 'X') {
-    (16, string_del_head(2, body))
+  let (base, digits) = if body.length() >= 2 && char_at(body, 0) == '0' {
+    match char_at(body, 1) {
+      'x' | 'X' => (16, string_del_head(2, body))
+      'o' | 'O' => (8, string_del_head(2, body))
+      'b' | 'B' => (2, string_del_head(2, body))
+      _ => (10, body)
+    }
   } else {
     (10, body)
   }
+  let buf = StringBuilder()
+  for c in digits {
+    if c != '_' {
+      buf.write_char(c)
+    }
+  }
+  let digits = buf.to_string()
   let n = @string.parse_bigint(digits, radix=base) catch {
     _ => abort("Z.of_string: invalid number " + s)
   }

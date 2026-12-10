@@ -66,7 +66,12 @@ fn[A] register_grammar_obj(
   let obj : GrammarObj = {
     entry: e.entry,
     to_gen: o => @pretyping.Genarg::in_gen(t, (e.codec.prj)(o)),
-    of_gen: g => (e.codec.inj)(@pretyping.Genarg::out_gen(t, g)),
+    // kept: non-raising closure type ([GrammarObj] fields cannot raise)
+    of_gen: g => (e.codec.inj)(
+      @pretyping.Genarg::out_gen(t, g) catch {
+        _ => abort("Failure: out_gen")
+      },
+    ),
   }
   grammar_objs.val = grammar_objs.val.insert(s, obj)
 }
@@ -97,7 +102,10 @@ pub fn[R, G, T] Procq::genarg_grammar(
     entry: obj.entry,
     codec: {
       inj: r => (obj.of_gen)(@pretyping.Genarg::in_gen(t, r)),
-      prj: o => @pretyping.Genarg::out_gen(t, (obj.to_gen)(o)),
+      // kept: non-raising closure type ([Codec] fields cannot raise)
+      prj: o => @pretyping.Genarg::out_gen(t, (obj.to_gen)(o)) catch {
+        _ => abort("Failure: out_gen")
+      },
     },
   }
 }

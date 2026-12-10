@@ -545,14 +545,8 @@ fn himsg_explain_evar_kind(
       @lib.str(" for the variable ") +
       @lib.str(id)
     SubEvar(_, evk_) => {
-      fn find_source(
-        evk : Int32,
-      ) -> (@engine.EvarInfo, @engine.EvarKind) raise @library.NotFound {
-        // [Evd.find] raises [Not_found] on an unknown evar
-        let evi = match sigma.find_opt(evk) {
-          Some(evi) => evi
-          None => raise @library.NotFound
-        }
+      fn find_source(evk : Int32) -> (@engine.EvarInfo, @engine.EvarKind) raise {
+        let evi = sigma.find(evk)
         match @engine.evar_source(evi).1 {
           SubEvar(_, evk) => find_source(evk)
           src => (evi, src)
@@ -679,7 +673,7 @@ fn himsg_explain_evar_not_found(
   _env : @kernel.Env,
   sigma : @engine.EvarMap,
   id : String,
-) -> @lib.Pp {
+) -> @lib.Pp raise {
   let genv = @library.Global::env()
   let generated = sigma
     .undefined_map()

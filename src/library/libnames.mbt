@@ -26,9 +26,9 @@
 // components.
 
 ///|
-/// OCaml's [Not_found], raised by the lookup functions of this package.
-#derive(Debug)
-pub(all) suberror NotFound
+/// OCaml's [Not_found], raised by the lookup functions of this package
+/// (defined in clib, re-exported here as [@library.NotFound]).
+pub using @clib {type NotFound}
 
 // ---------------------------------------------------------------------------
 // Operations on dirpaths

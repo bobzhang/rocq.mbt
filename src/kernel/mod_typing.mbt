@@ -9,8 +9,8 @@
 //   universe/quality failures carry their [GraphInconsistency].
 // * [Not_found] from looking up a structure label is reported as
 //   [NoSuchLabel] exactly where OCaml catches it (in [check_with_def] and
-//   [check_with_mod]). Elsewhere a missing module path (which OCaml lets
-//   escape as an uncaught [Not_found]) is an anomaly ([abort]).
+//   [check_with_mod]). Elsewhere a missing module path escapes as
+//   [@clib.NotFound], as OCaml's [Not_found] does.
 // * [Modops.subst_signature]/[subst_structure] are [modops_subst_*].
 
 ///|
@@ -63,18 +63,24 @@ fn mod_typing_rebuild_struc(
 }
 
 ///|
-fn mod_typing_lookup_module(env : Env, mp : ModPath) -> ModuleBody {
+fn mod_typing_lookup_module(
+  env : Env,
+  mp : ModPath,
+) -> ModuleBody raise @clib.NotFound {
   match env.lookup_module(mp) {
     Some(mb) => mb
-    None => abort("Mod_typing: no module \{mp.to_string()} (Not_found)")
+    None => raise @clib.NotFound
   }
 }
 
 ///|
-fn mod_typing_lookup_modtype(env : Env, mp : ModPath) -> ModuleTypeBody {
+fn mod_typing_lookup_modtype(
+  env : Env,
+  mp : ModPath,
+) -> ModuleTypeBody raise @clib.NotFound {
   match env.lookup_modtype(mp) {
     Some(mtb) => mtb
-    None => abort("Mod_typing: no module type \{mp.to_string()} (Not_found)")
+    None => raise @clib.NotFound
   }
 }
 

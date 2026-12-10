@@ -529,7 +529,7 @@ fn ctac_search_fixpoint(
       let gla = gls.to_array()
       let tacsa = tacs.to_array()
       if gla.length() != tacsa.length() {
-        abort("Invalid_argument: List.map2_i")
+        raise @clib.InvalidArgument("List.map2_i")
       }
       let wrapped : Array[CtacSearchGoal] = []
       for i in 0..<gla.length() {
@@ -1157,7 +1157,7 @@ pub fn TcSearch::eauto_tac(
 fn ctac_preprocess_goals(
   evm : @engine.EvarMap,
   goals : @sorted_set.SortedSet[Int],
-) -> (@engine.EvarMap, @list.List[Int]) {
+) -> (@engine.EvarMap, @list.List[Int]) raise {
   let sorted_goals = if ctac_get_typeclasses_dependency_order() {
     ctac_top_sort(evm, goals)
   } else {

@@ -36,8 +36,9 @@ pub type ENamedContext = @list.List[@kernel.NamedDecl]
 
 ///|
 /// Raised by the [dest_*] functions when the term has not the expected
-/// shape (Constr.DestKO).
-pub(all) suberror DestKO
+/// shape (Constr.DestKO, defined in the kernel and re-exported here as
+/// [@engine.DestKO]).
+pub using @kernel {type DestKO}
 
 // ERelevance ----------------------------------------------------------------
 
@@ -436,7 +437,10 @@ pub(all) enum KindOfType {
 
 ///|
 /// EConstr.kind_of_type
-pub fn kind_of_type(sigma : EvarMap, t : @kernel.Constr) -> KindOfType {
+pub fn kind_of_type(
+  sigma : EvarMap,
+  t : @kernel.Constr,
+) -> KindOfType raise Failure {
   match kind(sigma, t) {
     Sort(s) => SortType(s)
     Cast(c, _, t) => CastType(c, t)
@@ -458,7 +462,7 @@ pub fn kind_of_type(sigma : EvarMap, t : @kernel.Constr) -> KindOfType {
     | Int(_)
     | Float(_)
     | String(_)
-    | Array(_, _, _, _) => abort("kind_of_type: Not a type")
+    | Array(_, _, _, _) => raise Failure("Not a type")
   }
 }
 
@@ -1922,7 +1926,9 @@ fn map_instance(
   evk : Int,
   args : @clib.SList[@kernel.Constr],
 ) -> @clib.SList[@kernel.Constr] raise? {
-  let evi = sigma.find(evk)
+  let evi = sigma.find(evk) catch {
+    _ => abort("unknown evar in a term (ill-scoped term)")
+  }
   let ctx = evar_filtered_context(evi).to_array()
   fn go(
     i : Int,
@@ -2225,7 +2231,9 @@ pub fn universes_of_constr_e(
     }
     match kc {
       Evar(k, _) => {
-        let concl = evar_concl(sigma.find_undefined(k))
+        let concl = evar_concl(sigma.find_undefined(k) catch {
+          _ => abort("unknown evar in a term (ill-scoped term)")
+        })
         fold_e(sigma, aux, aux(s, concl), kc)
       }
       _ => fold_e(sigma, aux, s, kc)
@@ -2387,7 +2395,9 @@ fn occur_check(
     match knd {
       Rel(m) => if on_rel(n, m) { raise LocalOccur }
       Evar(evk, l) => {
-        let evi = sigma.find_undefined(evk)
+        let evi = sigma.find_undefined(evk) catch {
+          _ => abort("unknown evar in a term (ill-scoped term)")
+        }
         let l = expand_instance(skip=true, evi, h, l)
         l.skip_iter(c => occur_rec(n, h, c))
       }
@@ -2425,7 +2435,9 @@ pub fn[A] expand_iter_with_binders(
   }
   match knd {
     Evar(evk, args) => {
-      let evi = sigma.find_undefined(evk)
+      let evi = sigma.find_undefined(evk) catch {
+        _ => abort("unknown evar in a term (ill-scoped term)")
+      }
       let args = expand_instance(skip=false, evi, h, args)
       args.skip_iter(c => f(l, h, c))
     }

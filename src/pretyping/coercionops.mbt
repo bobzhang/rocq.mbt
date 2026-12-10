@@ -17,8 +17,8 @@
 //   [lookup_path_to_sort_from], [lookup_pattern_path_between].
 //   [hide_coercion] raises [@library.NotFound] when [coe] is not a coercion
 //   (its result is already an option).
-// * [subst_cl_typ] aborts when the substituted constant is no longer a class
-//   (OCaml lets [Not_found] escape).
+// * [subst_cl_typ] raises [@clib.NotFound] when the substituted constant is
+//   no longer a class, as OCaml lets [Not_found] escape.
 // * The summary ref [inheritance_graph] is [coercionops_inheritance_graph]
 //   (the function [inheritance_graph ()] keeps the OCaml name).
 // * [PrintingCoercion] ([Goptions.MakeRefTable(CoercionPrinting)]) is the
@@ -388,7 +388,7 @@ pub fn subst_cl_typ(
             match
               find_class_type(env, @engine.EvarMap::empty(), t.univ_abstracted_value) {
               Some((cl, _, _)) => cl
-              None => abort("Coercionops.subst_cl_typ: Not_found")
+              None => raise @clib.NotFound
             }
         }
       }

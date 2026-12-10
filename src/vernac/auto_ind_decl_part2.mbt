@@ -40,7 +40,7 @@ let aid_lb_scheme_kind_aux : Ref[
 /// (noncritical) when [i] is out of bounds.
 fn[T] aid_array_get(a : Array[T], i : Int32) -> T raise {
   if i < 0 || i >= a.length() {
-    raise @pretyping.InvalidArgument("index out of bounds")
+    raise @clib.InvalidArgument("index out of bounds")
   }
   a[i]
 }

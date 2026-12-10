@@ -83,7 +83,7 @@ fn[A] ve_prlist_with_sep(
 /// [get_current_or_global_context ~pstate]
 fn get_current_or_global_context(
   pstate~ : DeclareProof?,
-) -> (@engine.EvarMap, @kernel.Env) {
+) -> (@engine.EvarMap, @kernel.Env) raise {
   match pstate {
     None => {
       let env = @library.Global::env()

@@ -21,9 +21,11 @@
 //   reserved word); [cst_member] is [CbnCstMember] ([CbnCstConst],
 //   [CbnCstProj]). [Stack.case_stk] is [@pretyping.CaseStk]. The functions
 //   are [cbn_stack_*].
-// * [Stack.tail]'s [Invalid_argument], [Stack.nth]'s [Not_found],
-//   [Option.get] failures, [CList.skipn] failures and [assert false] are
-//   never caught by OCaml: they are anomalies ([abort]).
+// * [Stack.tail]'s [Invalid_argument] and [Stack.nth]'s [Not_found] are
+//   raised ([@clib.InvalidArgument], [@clib.NotFound]) and propagate out
+//   of the machine as upstream. [Option.get] failures, the [CList.skipn]
+//   failure (which cannot happen, see [cbn_stack_get_next_primitive_args])
+//   and [assert false] abort.
 // * Debug printers: [UVars.Instance.pr Sorts.raw_printer] is
 //   [Instance::to_string]; [Constr.debug_print_fix] is ported privately
 //   ([cbn_debug_print_fix]).
@@ -999,8 +1001,8 @@ fn cbn_stack_app_stack_for_all(p : (CbnClos) -> Bool, s : CbnStack) -> Bool {
 }
 
 ///|
-/// [Stack.tail n s] ([Invalid_argument] is an anomaly: never caught).
-fn cbn_stack_tail(n0 : Int, s0 : CbnStack) -> CbnStack {
+/// [Stack.tail n s]
+fn cbn_stack_tail(n0 : Int, s0 : CbnStack) -> CbnStack raise {
   let mut n = n0
   let mut s = s0
   while n != 0 {
@@ -1015,18 +1017,18 @@ fn cbn_stack_tail(n0 : Int, s0 : CbnStack) -> CbnStack {
           return if j >= p { rest.prepend(CbnApp(p, a, j)) } else { rest }
         }
       }
-      _ => abort("Invalid_argument: Reductionops.Stack.tail")
+      _ => raise @clib.InvalidArgument("Reductionops.Stack.tail")
     }
   }
   s
 }
 
 ///|
-/// [Stack.nth s p] ([Not_found] is an anomaly: never caught).
-fn cbn_stack_nth(s : CbnStack, p : Int) -> CbnClos {
+/// [Stack.nth s p]
+fn cbn_stack_nth(s : CbnStack, p : Int) -> CbnClos raise {
   match cbn_stack_strip_n_app(p, s) {
     Some((_, el, _)) => el
-    None => abort("Not_found: Cbn.Stack.nth")
+    None => raise @clib.NotFound
   }
 }
 

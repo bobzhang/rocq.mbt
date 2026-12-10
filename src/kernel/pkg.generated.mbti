@@ -94,7 +94,7 @@ pub fn check_case_info(Env, Inductive, Instance, CaseInfo) -> Unit raise TypeErr
 
 pub fn check_cast(Env, Judgment, CastKind, TypeJudgment) -> Unit raise TypeError
 
-pub fn check_cofix(Env, CoFixpoint, evars? : EvarHandler) -> Unit raise TypeError
+pub fn check_cofix(Env, CoFixpoint, evars? : EvarHandler) -> Unit raise
 
 pub fn check_constant_alias(Env, user~ : KerName, canonical~ : KerName, ConstantBody) -> Unit raise
 
@@ -102,9 +102,9 @@ pub fn check_context(Env, RelContext) -> (Env, RelContext) raise
 
 pub fn[A] check_delayed(admit~ : Bool, (Env, Constr, A) -> (Constr, ContextSet, Int32) raise, TypingContext, ((Constr, ContextSet), A)) -> (HConstr?, Constr, DelayedUniverses) raise
 
-pub fn check_fix(Env, Fixpoint, evars? : EvarHandler) -> Unit raise TypeError
+pub fn check_fix(Env, Fixpoint, evars? : EvarHandler) -> Unit raise
 
-pub fn check_fix_pre_sorts(Env, Fixpoint, evars? : EvarHandler) -> Array[(Sort, Sort)]? raise TypeError
+pub fn check_fix_pre_sorts(Env, Fixpoint, evars? : EvarHandler) -> Array[(Sort, Sort)]? raise
 
 pub fn check_flags_for_library(CompiledLibrary, SafeEnvironment) -> SafeEnvironment
 
@@ -588,7 +588,7 @@ pub fn inductive_nnonrecparams(MutualInductiveBody) -> Int32
 
 pub fn inductive_nonrec_rec_paramdecls(MutualInductiveBody, Instance) -> (RelContext, RelContext)
 
-pub fn inductive_of_mutfix(Env, Fixpoint, evars? : EvarHandler) -> (Array[(Inductive, Instance)], Array[(Env, Constr)]) raise TypeError
+pub fn inductive_of_mutfix(Env, Fixpoint, evars? : EvarHandler) -> (Array[(Inductive, Instance)], Array[(Env, Constr)]) raise
 
 pub fn inductive_paramdecls(MutualInductiveBody, Instance) -> RelContext
 
@@ -988,11 +988,11 @@ pub fn relevance_of_projection(Env, Projection, Instance) -> Relevance
 
 pub fn relevance_of_projection_repr(Env, ProjRepr, Instance) -> Relevance
 
-pub fn relevance_of_rel(Env, Int32) -> Relevance
+pub fn relevance_of_rel(Env, Int32) -> Relevance raise @clib.NotFound
 
-pub fn relevance_of_term(Env, Constr) -> Relevance
+pub fn relevance_of_term(Env, Constr) -> Relevance raise @clib.NotFound
 
-pub fn relevance_of_var(Env, String) -> Relevance
+pub fn relevance_of_var(Env, String) -> Relevance raise @clib.NotFound
 
 pub fn reloc_rel(Int32, Lift) -> Int32
 
@@ -1298,7 +1298,7 @@ pub fn type_of_constructors(Inductive, Instance, (MutualInductiveBody, OneInduct
 
 pub fn type_of_float(Env) -> Constr raise @lib.UserError
 
-pub fn type_of_global_in_context(Env, GlobRef) -> (Constr, AbstractContext)
+pub fn type_of_global_in_context(Env, GlobRef) -> (Constr, AbstractContext) raise @clib.NotFound
 
 pub fn type_of_inductive((MutualInductiveBody, OneInductiveBody), Instance) -> Constr
 
@@ -1456,6 +1456,9 @@ pub fn zip(FConstr, @list.List[StackMember]) -> FConstr
 
 // Errors
 pub suberror AlreadyDeclared
+
+#derive(@debug.Debug)
+pub(all) suberror DestKO
 
 pub suberror EliminationErrorExn {
   EliminationErrorExn(EliminationError)
@@ -1999,7 +2002,7 @@ pub fn Env::env_of_rel(Self, Int32) -> Self
 pub fn Env::eta_expand(Self, evars? : EvarHandler, Constr, Constr) -> Constr
 pub fn Env::evaluable_constant(Self, KerName) -> Bool
 pub fn Env::evaluable_named(Self, String) -> Bool
-pub fn Env::evaluable_rel(Self, Int32) -> Bool
+pub fn Env::evaluable_rel(Self, Int32) -> Bool raise @clib.NotFound
 pub fn[A] Env::fold_constants(Self, (KerName, ConstantBody, A) -> A raise?, A) -> A raise?
 pub fn[A] Env::fold_inductives(Self, (KerName, MutualInductiveBody, A) -> A raise?, A) -> A raise?
 pub fn[A] Env::fold_named_context(Self, (Self, VarStatus, NamedDecl, A) -> A raise?, init~ : A) -> A raise?
@@ -2039,7 +2042,7 @@ pub fn Env::lookup_modtype(Self, ModPath) -> GenericModuleBody?
 pub fn Env::lookup_module(Self, ModPath) -> GenericModuleBody?
 pub fn Env::lookup_named(Self, String) -> NamedDecl?
 pub fn Env::lookup_projection(Self, Projection) -> (Relevance, Constr)
-pub fn Env::lookup_rel(Self, Int32) -> RelDecl
+pub fn Env::lookup_rel(Self, Int32) -> RelDecl raise @clib.NotFound
 pub fn Env::lookup_rel_opt(Self, Int32) -> RelDecl?
 pub fn Env::lookup_rewrite_rules(Self, KerName) -> Array[MachineRewriteRule]?
 pub fn Env::mem_constant(Self, KerName) -> Bool
@@ -2917,7 +2920,7 @@ pub struct QGraph {
   delayed_check : @sorted_map.SortedMap[QVar, @sorted_set.SortedSet[QVar]]
   ignore_constraints : Bool
 }
-pub fn QGraph::add_quality(Self, Quality) -> Self raise EliminationErrorExn
+pub fn QGraph::add_quality(Self, Quality) -> Self raise
 pub fn QGraph::add_quality_lenient(Self, Quality) -> Self raise EliminationErrorExn
 pub fn QGraph::add_rigid_path(Self, Quality, Quality) -> Self raise EliminationErrorExn
 pub fn QGraph::check_constraint(Self, ElimConstraint) -> Bool

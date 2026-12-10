@@ -175,12 +175,12 @@ fn ind_t_fix(
 }
 
 ///|
-fn ind_t_guard_error(f : () -> Unit raise @kernel.TypeError) -> String {
+fn ind_t_guard_error(f : () -> Unit raise) -> String {
   try {
     f()
     "ok"
   } catch {
-    TypeError(_, IllFormedRecBody(FixGuardError(e), _, _, _, _)) =>
+    @kernel.TypeError(_, IllFormedRecBody(FixGuardError(e), _, _, _, _)) =>
       match e {
         NotEnoughAbstractionInFixBody(_) => "NotEnoughAbstractionInFixBody"
         RecCallInFixBinderType => "RecCallInFixBinderType"
@@ -189,7 +189,7 @@ fn ind_t_guard_error(f : () -> Unit raise @kernel.TypeError) -> String {
         NotEnoughArgumentsForFixCall(_) => "NotEnoughArgumentsForFixCall"
         FixpointOnNonEliminable(_, _) => "FixpointOnNonEliminable"
       }
-    TypeError(_, IllFormedRecBody(CoFixGuardError(e), _, _, _, _)) =>
+    @kernel.TypeError(_, IllFormedRecBody(CoFixGuardError(e), _, _, _, _)) =>
       match e {
         UnguardedRecursiveCall(_) => "UnguardedRecursiveCall"
         NotGuardedForm(_) => "NotGuardedForm"
@@ -197,7 +197,8 @@ fn ind_t_guard_error(f : () -> Unit raise @kernel.TypeError) -> String {
         RecCallInNonRecArgOfConstructor(_) => "RecCallInNonRecArgOfConstructor"
         _ => "OtherCoFixGuardError"
       }
-    TypeError(_, k) => k.name()
+    @kernel.TypeError(_, k) => k.name()
+    e => "\{e}"
   }
 }
 

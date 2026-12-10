@@ -11,7 +11,7 @@ import {
 }
 
 // Values
-pub fn add_diff_tags(DiffType, Pp, @list.List[@clib.Diff2Edit[String]]) -> Pp raise DiffFailure
+pub fn add_diff_tags(DiffType, Pp, @list.List[@clib.Diff2Edit[String]]) -> Pp raise
 
 pub fn align() -> Pp
 
@@ -495,8 +495,8 @@ pub fn Loc::get_loc(Error) -> Self?
 pub fn Loc::initial(LocSource) -> Self
 pub fn Loc::make_loc(Int32, Int32) -> Self
 pub fn[A, B] Loc::map_located((A) -> B raise?, (Self?, A)) -> (Self?, B) raise?
-pub fn Loc::merge(Self, Self) -> Self
-pub fn Loc::merge_opt(Self?, Self?) -> Self?
+pub fn Loc::merge(Self, Self) -> Self raise Failure
+pub fn Loc::merge_opt(Self?, Self?) -> Self? raise Failure
 pub fn Loc::mergeable(Self, Self) -> Bool
 pub fn Loc::pr(Self) -> Pp
 pub fn Loc::pr_use_dp(Self) -> Pp

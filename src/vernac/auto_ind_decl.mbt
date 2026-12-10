@@ -33,7 +33,7 @@
 // * The [assert false]s, [Option.get None], [Array.sub]/[List.chop] out of
 //   bounds and [get_scheme] on a missing scheme abort. The array accesses
 //   [avoid.(n-i)] of [do_arg] and [ca.(i)] of the "dec_bl"/"dec_lb" tactics
-//   raise [@pretyping.InvalidArgument("index out of bounds")] (noncritical,
+//   raise [@clib.InvalidArgument("index out of bounds")] (noncritical,
 //   as OCaml's [Invalid_argument]) via [aid_array_get].
 // * Where OCaml evaluates the components of a tuple right to left and both
 //   may raise ([translate_context_eq], the [Cast] case of
@@ -104,7 +104,7 @@ fn aid_named_hd(
   env : @kernel.Env,
   t : @kernel.Constr,
   na : @kernel.Name,
-) -> @kernel.Name {
+) -> @kernel.Name raise {
   @engine.named_hd(env, @engine.EvarMap::from_env(env), t, na)
 }
 
@@ -112,7 +112,7 @@ fn aid_named_hd(
 fn aid_name_assumption(
   env : @kernel.Env,
   d : @kernel.RelDecl,
-) -> @kernel.RelDecl {
+) -> @kernel.RelDecl raise {
   match d {
     LocalAssum(na, t) =>
       LocalAssum({ ..na, name: aid_named_hd(env, t, na.name), }, t)
@@ -125,7 +125,7 @@ fn aid_name_assumption(
 fn aid_name_context(
   env : @kernel.Env,
   ctxt : @kernel.RelContext,
-) -> @kernel.RelContext {
+) -> @kernel.RelContext raise {
   let mut env = env
   let mut hyps : @list.List[@kernel.RelDecl] = @list.List([])
   for d in ctxt.oldest_first() {
@@ -405,7 +405,7 @@ fn aid_deps_aux(
   env : @kernel.Env,
   accu : @list.List[@kernel.KerName],
   c : @kernel.Constr,
-) -> @list.List[@kernel.KerName] {
+) -> @list.List[@kernel.KerName] raise {
   let (c, a) = @pretyping.whd_all_stack(env, sigma, c)
   let fold_args = (accu : @list.List[@kernel.KerName]) => {
     let mut accu = accu
@@ -454,16 +454,19 @@ fn aid_deps_aux(
     | Int(_)
     | Float(_)
     | String(_)
-    | Array(_) =>
+    | Array(_) => {
+      let g : (@kernel.RelDecl, @kernel.Env) -> @kernel.Env raise = (d, e) =>
+        e.push_rel(d)
       @engine.fold_constr_with_full_binders(
         env,
         sigma,
-        (d, e : @kernel.Env) => e.push_rel(d),
+        g,
         (e, acc, c) => aid_deps_aux(kn, sigma, e, acc, c),
         env,
         fold_args(accu),
         c,
       )
+    }
   }
 }
 

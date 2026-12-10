@@ -111,8 +111,10 @@ fn sort_of_arity_with_constraints(
       }
       sort_of_arity(env, sigma, t) catch {
         @kernel.NotArity => retype_error(NotAnArity)
+        e => raise e
       }
     }
+    e => raise e
   }
 }
 
@@ -123,7 +125,7 @@ fn subst_type_aux(
   subs : @list.List[@kernel.Constr],
   typ : @kernel.Constr,
   args : @list.List[@kernel.Constr],
-) -> @kernel.Constr raise RetypeError {
+) -> @kernel.Constr raise {
   match args {
     Empty => @kernel.substl(subs.to_array(), typ)
     More(h, tail=rest) =>
@@ -148,7 +150,7 @@ fn subst_type(
   sigma : @engine.EvarMap,
   typ : @kernel.Constr,
   args : @list.List[@kernel.Constr],
-) -> @kernel.Constr raise RetypeError {
+) -> @kernel.Constr raise {
   subst_type_aux(env, sigma, @list.List([]), typ, args)
 }
 
@@ -160,7 +162,7 @@ fn sort_of_atomic_type(
   sigma : @engine.EvarMap,
   ft : @kernel.Constr,
   args : Array[@kernel.Constr],
-) -> @kernel.Sort raise RetypeError {
+) -> @kernel.Sort raise {
   let mut env = env
   let mut n = 0
   let mut ar = ft
@@ -904,10 +906,8 @@ fn relevance_of_constant(
   sigma : @engine.EvarMap,
   c : @kernel.KerName,
   u : @kernel.Instance,
-) -> @kernel.Relevance {
-  let decl = @engine.lookup_constant(env, sigma, c) catch {
-    e => abort("Retyping.relevance_of_constant: \{e}")
-  }
+) -> @kernel.Relevance raise {
+  let decl = @engine.lookup_constant(env, sigma, c)
   @kernel.subst_instance_relevance(u, decl.const_relevance)
 }
 
@@ -927,13 +927,13 @@ pub fn relevance_of_term(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> @kernel.Relevance {
+) -> @kernel.Relevance raise {
   if env.sprop_allowed() {
     fn aux(
       rels : @list.List[@kernel.Relevance],
       len : Int,
       c : @kernel.Constr,
-    ) -> @kernel.Relevance {
+    ) -> @kernel.Relevance raise {
       match @engine.kind(sigma, c) {
         Rel(n) =>
           if n <= len {
@@ -979,7 +979,7 @@ pub fn is_term_irrelevant(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   let r = relevance_of_term(env, sigma, c)
   sigma.is_relevance_irrelevant(r)
 }

@@ -211,6 +211,7 @@ pub fn search_guard(
           true
         } catch {
           @kernel.TypeError(_) => false
+          e => raise e
         }
         if ok {
           return None
@@ -941,7 +942,7 @@ fn adjust_evar_source(
   sigma : @engine.EvarMap,
   na : @kernel.Name,
   c : @kernel.Constr,
-) -> (@engine.EvarMap, @kernel.Constr) {
+) -> (@engine.EvarMap, @kernel.Constr) raise {
   match (na, @engine.kind(sigma, c)) {
     (Name(_), Evar(evk, args)) => {
       let evi = sigma.find_undefined(evk)

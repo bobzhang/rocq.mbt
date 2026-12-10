@@ -227,7 +227,7 @@ fn tacred_matches_head(
   sigma : @engine.EvarMap,
   c : ConstrPattern,
   t : @kernel.Constr,
-) -> PatvarMap raise PatternMatchingFailure {
+) -> PatvarMap raise {
   let (t, l) = @engine.decompose_app_e(sigma, t)
   match (@engine.kind(sigma, t), l.is_empty()) {
     (Proj(p, _, _), _) =>

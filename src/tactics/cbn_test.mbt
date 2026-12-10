@@ -320,12 +320,12 @@ fn cbn_t_norm(
   env : @kernel.Env,
   c : @kernel.Constr,
   flags? : @kernel.Reds = @kernel.red_all,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   @tactics.norm_cbn(flags, env, @engine.EvarMap::from_env(env), c)
 }
 
 ///|
-fn cbn_t_whd(env : @kernel.Env, c : @kernel.Constr) -> @kernel.Constr {
+fn cbn_t_whd(env : @kernel.Env, c : @kernel.Constr) -> @kernel.Constr raise {
   @tactics.whd_cbn(@kernel.red_all, env, @engine.EvarMap::from_env(env), c)
 }
 

@@ -158,7 +158,7 @@ test "review: About with goal selector 0 raises Invalid_argument" {
     try review_about_nth(t, "About n.", n) catch {
       e =>
         match @lib.Loc::strip(e) {
-          @pretyping.InvalidArgument(msg) => "Invalid_argument " + msg
+          @clib.InvalidArgument(msg) => "Invalid_argument " + msg
           e => @lib.string_of_ppcmds(@lib.CErrors::print(e))
         }
     } noraise {

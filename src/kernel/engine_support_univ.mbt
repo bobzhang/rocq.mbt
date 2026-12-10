@@ -372,7 +372,11 @@ pub fn QGraph::add_quality_lenient(
   if self.mem(q) {
     self
   } else {
-    self.add_quality(q)
+    // [q] is not in the graph: [AlreadyDeclared] cannot be raised.
+    self.add_quality(q) catch {
+      EliminationErrorExn(_) as e => raise e
+      _ => abort("unreachable")
+    }
   }
 }
 

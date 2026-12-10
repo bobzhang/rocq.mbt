@@ -308,7 +308,7 @@ pub fn exfalso() -> @engine.Tactic[Unit] {
 fn tac2_maybe_betadeltaiota_concl(
   allowred : Bool,
   gl : @engine.Goal,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   let env = gl.env()
   let sigma = gl.sigma()
   let concl = gl.concl()

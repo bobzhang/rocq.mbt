@@ -316,7 +316,7 @@ fn cint_smart_gapp(
   f : @pretyping.GlobConstr,
   loc : @lib.Loc?,
   l : @list.List[@pretyping.GlobConstr],
-) -> @pretyping.GlobConstr {
+) -> @pretyping.GlobConstr raise {
   match l {
     Empty => f
     l => {

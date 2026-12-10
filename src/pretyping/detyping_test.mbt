@@ -25,7 +25,7 @@ fn dt_test_detype(
   flags? : @pretyping.DetypeFlags = dt_test_flags(),
   env : @kernel.Env,
   c : @kernel.Constr,
-) -> @pretyping.GlobConstr {
+) -> @pretyping.GlobConstr raise {
   let sigma = @engine.EvarMap::from_env(env)
   @pretyping.detype(Now, flags~, avoid?=dt_test_no_avoid(), env, sigma, c)
 }

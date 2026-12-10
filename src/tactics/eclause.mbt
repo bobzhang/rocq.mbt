@@ -161,7 +161,7 @@ pub fn make_evar_clause(
   ext? : @engine.ExtNamedContext,
   len? : Int,
   t : @kernel.Constr,
-) -> (@engine.EvarMap, EClause) {
+) -> (@engine.EvarMap, EClause) raise {
   let bound = match len {
     None => -1
     Some(n) => {

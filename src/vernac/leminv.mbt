@@ -75,7 +75,7 @@ fn linv_add_prods_sign(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> (@kernel.Env, @kernel.Constr) {
+) -> (@kernel.Env, @kernel.Constr) raise {
   match @engine.kind(sigma, @pretyping.whd_all(env, sigma, t)) {
     Prod(na, c1, b) => {
       let id = @engine.id_of_name_using_hdchar(env, sigma, t, na.name)
@@ -117,7 +117,7 @@ fn linv_compute_first_inversion_scheme(
   ind : @pretyping.InductiveType,
   sort : @kernel.Sort,
   dep_option : Bool,
-) -> (@kernel.Env, @kernel.Constr) {
+) -> (@kernel.Env, @kernel.Constr) raise {
   let (indf, realargs) = @pretyping.dest_ind_type(ind)
   let allvars = @engine.vars_of_env(env)
   let p = @engine.next_ident_away("P", allvars)
@@ -171,7 +171,7 @@ fn linv_fill_holes(
   own_sign : Ref[@list.List[@kernel.NamedDecl]],
   avoid : Ref[@sorted_set.SortedSet[String]],
   c : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   match @engine.kind(sigma, c) {
     Evar(e, args) => {
       let h = @engine.next_ident_away("H", avoid.val)

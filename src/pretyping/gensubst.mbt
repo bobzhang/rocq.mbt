@@ -29,7 +29,7 @@ let subst_register : GenRegister[
 /// [substitute wit]: the substitution function of a base generic type.
 pub fn[R, G, T] Gensubst::substitute(
   wit : GenargType[R, G, T],
-) -> (@kernel.Substitution, G) -> G {
+) -> ((@kernel.Substitution, G) -> G raise) {
   let f = subst_register.obj(wit)
   let w = Genarg::glbwit(wit)
   (s, x) => Genarg::out_gen(w, f(s, Genarg::in_gen(w, x)))
@@ -44,7 +44,8 @@ pub fn[R, G, T] Gensubst::register_subst0(
   let w = Genarg::glbwit(wit)
   subst_register.register0(wit, (s, g) => Genarg::in_gen(
     w,
-    f(s, Genarg::out_gen(w, g)),
+    // kept: non-raising closure type (the registered function cannot raise)
+    f(s, Genarg::out_gen(w, g) catch { _ => abort("Failure: out_gen") }),
   ))
 }
 

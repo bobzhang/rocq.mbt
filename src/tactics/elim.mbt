@@ -5,8 +5,8 @@
 // * [elim_kind] is the private enum [ElimKind] ([ElimCase(dep)] /
 //   [ElimElim]); [general_elim_using], [elim_on_ba], [general_decompose*],
 //   [head_in], [decompose_*] and [tmphyp_name] carry the prefix [elim_].
-// * [List.last] on an empty list and [List.firstn] failing
-//   ([Failure _], turned into an anomaly upstream) abort.
+// * [List.last] on an empty list raises [Failure("List.last")]; the
+//   [List.firstn] failure of [elim_on_ba] is an anomaly, as upstream.
 // * [Environ.QInd.equal] is structural equality (names are a single
 //   [KerName]); [extract_mrectype] returns an [Option] instead of raising
 //   [Not_found].
@@ -47,7 +47,7 @@ fn elim_general_elim_using(
         let elimclause = @proofs.mk_clenv_from(env, sigma, (elim, elimt))
         let indmv = match @proofs.clenv_arguments(elimclause).last() {
           Some(mv) => mv
-          None => abort("Failure: List.last")
+          None => raise Failure("List.last")
         }
         let elimclause = @proofs.clenv_instantiate(indmv, elimclause, (
           @engine.mk_var(id),

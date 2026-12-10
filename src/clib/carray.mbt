@@ -50,9 +50,9 @@ pub fn[A] CArray::equal(
 }
 
 ///|
-fn check_len(n1 : Int32, n2 : Int32, name : String) -> Unit {
+fn check_len(n1 : Int32, n2 : Int32, name : String) -> Unit raise InvalidArgument {
   if n1 != n2 {
-    abort("Invalid_argument " + name)
+    raise InvalidArgument(name)
   }
 }
 
@@ -148,7 +148,7 @@ pub fn[A, B, C] CArray::find2_map(
   f : (A, B) -> C? raise?,
   v1 : ArrayView[A],
   v2 : ArrayView[B],
-) -> C? raise? {
+) -> C? raise {
   check_len(v1.length(), v2.length(), "Array.find2_map")
   for i in 0..<v1.length() {
     match f(v1[i], v2[i]) {
@@ -161,9 +161,9 @@ pub fn[A, B, C] CArray::find2_map(
 
 ///|
 /// [chop(i, a)] returns [(a1, a2)] with [a = a1 + a2] and [a1.length() = i].
-pub fn[A] CArray::chop(n : Int32, v : ArrayView[A]) -> (Array[A], Array[A]) {
+pub fn[A] CArray::chop(n : Int32, v : ArrayView[A]) -> (Array[A], Array[A]) raise Failure {
   if n < 0 || n > v.length() {
-    abort("Failure Array.chop")
+    raise Failure("Array.chop")
   }
   (v[0:n].to_owned(), v[n:].to_owned())
 }
@@ -200,7 +200,7 @@ pub fn[A, B, C] CArray::fold_left2(
   init : A,
   v1 : ArrayView[B],
   v2 : ArrayView[C],
-) -> A raise? {
+) -> A raise {
   check_len(v1.length(), v2.length(), "Array.fold_left2")
   let mut acc = init
   for i in 0..<v1.length() {
@@ -215,7 +215,7 @@ pub fn[A, B, C] CArray::fold_left2_i(
   init : A,
   v1 : ArrayView[B],
   v2 : ArrayView[C],
-) -> A raise? {
+) -> A raise {
   check_len(v1.length(), v2.length(), "Array.fold_left2_i")
   let mut acc = init
   for i in 0..<v1.length() {
@@ -230,7 +230,7 @@ pub fn[A, B, C] CArray::fold_right2(
   v1 : ArrayView[A],
   v2 : ArrayView[B],
   init : C,
-) -> C raise? {
+) -> C raise {
   check_len(v1.length(), v2.length(), "Array.fold_right2")
   let mut acc = init
   for i = v1.length() - 1; i >= 0; i = i - 1 {
@@ -259,7 +259,7 @@ pub fn[A, B, C] CArray::map2_i(
   f : (Int32, A, B) -> C raise?,
   v1 : ArrayView[A],
   v2 : ArrayView[B],
-) -> Array[C] raise? {
+) -> Array[C] raise {
   check_len(v1.length(), v2.length(), "Array.map2_i")
   let res = []
   for i in 0..<v1.length() {
@@ -274,7 +274,7 @@ pub fn[A, B, C, D] CArray::map3(
   v1 : ArrayView[A],
   v2 : ArrayView[B],
   v3 : ArrayView[C],
-) -> Array[D] raise? {
+) -> Array[D] raise {
   check_len(v1.length(), v2.length(), "Array.map3")
   check_len(v1.length(), v3.length(), "Array.map3")
   let res = []
@@ -342,7 +342,7 @@ pub fn[A, B, C, D] CArray::fold_left2_map(
   init : A,
   v1 : ArrayView[B],
   v2 : ArrayView[C],
-) -> (A, Array[D]) raise? {
+) -> (A, Array[D]) raise {
   check_len(v1.length(), v2.length(), "Array.fold_left2_map")
   let mut acc = init
   let res = []
@@ -360,7 +360,7 @@ pub fn[A, B, C, D] CArray::fold_right2_map(
   v1 : ArrayView[A],
   v2 : ArrayView[B],
   init : C,
-) -> (Array[D], C) raise? {
+) -> (Array[D], C) raise {
   check_len(v1.length(), v2.length(), "Array.fold_right2_map")
   let n = v1.length()
   let res : Array[D?] = Array::make(n, None)
@@ -401,7 +401,7 @@ pub fn[A] CArray::transpose(a : ArrayView[Array[A]]) -> Array[Array[A]] {
 pub fn[A] CArray::filter_with(
   filter : ArrayView[Bool],
   v : ArrayView[A],
-) -> Array[A] {
+) -> Array[A] raise {
   check_len(filter.length(), v.length(), "Array.filter_with")
   let res = []
   for i in 0..<v.length() {
@@ -471,7 +471,7 @@ pub fn[A, B] CArray::smart_map2(
   f : (A, B) -> B raise?,
   v1 : Array[A],
   v2 : Array[B],
-) -> Array[B] raise? {
+) -> Array[B] raise {
   check_len(v1.length(), v2.length(), "Array.Smart.map2")
   let mut res = v2
   for i in 0..<v2.length() {
@@ -518,7 +518,7 @@ pub fn[A, B, C] CArray::smart_fold_left2_map(
   init : A,
   v1 : Array[B],
   v2 : Array[C],
-) -> (A, Array[C]) raise? {
+) -> (A, Array[C]) raise {
   check_len(v1.length(), v2.length(), "Array.Smart.fold_left2_map")
   let mut acc = init
   let mut res = v2

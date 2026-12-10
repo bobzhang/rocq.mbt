@@ -501,7 +501,7 @@ fn search_pattern_filter(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   typ : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   let typ = @engine.strip_outer_cast(sigma, typ)
   if @pretyping.is_matching(env, sigma, pat, typ) {
     true

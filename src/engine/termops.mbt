@@ -231,8 +231,8 @@ pub fn evar_suggested_name(
   env : @kernel.Env,
   sigma : EvarMap,
   evk : Int,
-) -> String {
-  fn base_id(evk2 : Int, evi : EvarInfo) -> String {
+) -> String raise @library.NotFound {
+  fn base_id(evk2 : Int, evi : EvarInfo) -> String raise @library.NotFound {
     match sigma.evar_ident(evk2) {
       Some(id) => id.basename
       None =>
@@ -254,7 +254,7 @@ pub fn evar_suggested_name(
   }
   let id = match names.search_by(p => p.0 == evk) {
     Some(i) => names[i].1
-    None => abort("evar_suggested_name: Not_found")
+    None => raise @library.NotFound
   }
   let mut seen = false
   let mut n = 0
@@ -277,7 +277,7 @@ pub fn evar_suggested_name(
 
 ///|
 /// Termops.evar_string
-pub fn evar_string(env : @kernel.Env, sigma : EvarMap, evk : Int) -> String {
+pub fn evar_string(env : @kernel.Env, sigma : EvarMap, evk : Int) -> String raise @library.NotFound {
   match sigma.evar_ident(evk) {
     Some(id) => @library.string_of_path(id)
     None => evar_suggested_name(env, sigma, evk)
@@ -290,7 +290,7 @@ pub fn pr_existential_key(
   env : @kernel.Env,
   sigma : EvarMap,
   evk : Int,
-) -> @lib.Pp {
+) -> @lib.Pp raise @library.NotFound {
   match sigma.evar_ident(evk) {
     None => @lib.str("?") + @lib.str(evar_suggested_name(env, sigma, evk))
     Some(id) => @lib.str("?") + @library.pr_path(id)
@@ -464,7 +464,7 @@ fn compute_evar_dependency_graph(
 fn evar_dependency_closure(
   n : Int,
   sigma : EvarMap,
-) -> Array[(Int, EvarInfo)] {
+) -> Array[(Int, EvarInfo)] raise @library.NotFound {
   let graph = compute_evar_dependency_graph(sigma)
   let mut n = n
   let mut curr : @sorted_set.SortedSet[Int] = @sorted_set.SortedSet::empty()
@@ -560,7 +560,7 @@ fn print_env_short(env : @kernel.Env, sigma : EvarMap) -> @lib.Pp {
 pub fn pr_evar_constraints(
   sigma : EvarMap,
   pbs : @list.List[EvarConstraint],
-) -> @lib.Pp {
+) -> @lib.Pp raise @library.NotFound {
   let pr_evconstr = (pb : EvarConstraint) => {
     let (pbty, env, t1, t2) = pb
     // Give names to every de Bruijn variable of the conversion problem.
@@ -583,7 +583,8 @@ pub fn pr_evar_constraints(
       Internal::print_kconstr(env, sigma, t2),
     )
   }
-  @lib.prlist_with_sep(@lib.fnl, pr_evconstr, pbs)
+  let pps = pbs.map(pr_evconstr)
+  @lib.prlist_with_sep(@lib.fnl, pp => pp, pps)
 }
 
 ///|
@@ -1721,7 +1722,9 @@ pub fn occur_meta(sigma : EvarMap, c : @kernel.Constr) -> Bool {
     match knd {
       Meta(_) => raise TermopsOccur
       Evar(evk, args) => {
-        let evi = sigma.find_undefined(evk)
+        let evi = sigma.find_undefined(evk) catch {
+          _ => abort("unknown evar in a term (ill-scoped term)")
+        }
         let args = expand_instance(skip=true, evi, h, args)
         args.skip_iter(c => occrec(h, c))
       }
@@ -2723,10 +2726,10 @@ pub fn prod_applist_decls(
 pub fn env_rel_context_chop(
   k : Int,
   env : @kernel.Env,
-) -> (@kernel.Env, @kernel.RelContext) {
+) -> (@kernel.Env, @kernel.RelContext) raise Failure {
   let rels = rel_context(env)
   if k < 0 || k > rels.length() {
-    abort("List.chop")
+    raise Failure("List.chop")
   }
   let ctx1 = rels.firstn(k)
   let ctx2 = rels.skipn(k)

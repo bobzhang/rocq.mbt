@@ -52,9 +52,10 @@
 // * Generic arguments. [GenericArgument[L]] (OCaml's ['l generic_argument])
 //   is the pair of an [ArgumentType] and a [GenVal]. [Genarg::in_gen(t, x)]
 //   injects; [Genarg::out_gen(t, g)] checks that the shapes are equal and
-//   projects. OCaml's [out_gen] fails with [Failure "out_gen"] on a type
-//   mismatch, which no caller catches: it is an [abort] here, and the
-//   checked variant [Genarg::out_gen_opt] returns [None] instead.
+//   projects. As OCaml's [out_gen], it raises [Failure "out_gen"] on a type
+//   mismatch (an [abort] inside the non-raising closures of the grammar and
+//   substitution registries); the checked variant [Genarg::out_gen_opt]
+//   returns [None] instead.
 //   [Genarg::has_type] tells whether [out_gen] will succeed.
 //
 // * Pattern matching on witnesses. OCaml code such as
@@ -603,15 +604,15 @@ pub fn[A, L] Genarg::in_gen(
 
 ///|
 /// [out_gen t x]: recover an argument of type [t] from a generic argument.
-/// A type mismatch is [Failure "out_gen"] in OCaml (never caught), an
-/// abort here; see [out_gen_opt] for the checked variant.
+/// A type mismatch raises [Failure "out_gen"], as in OCaml; see
+/// [out_gen_opt] for the checked variant.
 pub fn[A, L] Genarg::out_gen(
   t : AbstractArgumentType[A, L],
   o : GenericArgument[L],
-) -> A {
+) -> A raise {
   match Genarg::out_gen_opt(t, o) {
     Some(x) => x
-    None => abort("Failure: out_gen")
+    None => raise Failure("out_gen")
   }
 }
 
