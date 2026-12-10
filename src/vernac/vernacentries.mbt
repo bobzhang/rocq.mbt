@@ -1103,10 +1103,10 @@ pub fn universe_subgraph(
   })
   // Set is always part of the graph: keeping it reports the constraints
   // between the kept universes and Set, in particular equalities.
-  let csts = univ.constraints_for(kept=kept.insert(LSet))
+  let csts = univ.constraints_for(kept=kept.insert(@kernel.Level::set()))
   let mut newgraph = @kernel.UGraph::initial()
   for u in kept {
-    let strict = univ.check_constraint({ left: LSet, kind: Lt, right: u, })
+    let strict = univ.check_constraint({ left: @kernel.Level::set(), kind: Lt, right: u, })
     newgraph = newgraph.add_universe(u, strict~)
   }
   newgraph.merge_constraints(csts)
@@ -1139,7 +1139,7 @@ fn ve_sort_universes(
   // Compute the longest chain of Lt constraints from Set to any universe
   let mut accu : @sorted_map.SortedMap[@kernel.Level, Int32] = @sorted_map.SortedMap::empty()
   let mut todo : @list.List[(@kernel.Level, Int32)] = @list.singleton(
-    (normalize(LSet), 0),
+    (normalize(@kernel.Level::set()), 0),
   )
   while todo is More((u, n), tail=rest) {
     todo = rest
@@ -1178,7 +1178,7 @@ fn ve_sort_universes(
     @kernel.Level::make(@kernel.UGlobal::make(dummy_mp, "", i))
   })
   // Add the normal universes
-  let mut cur : @kernel.Level = LSet
+  let mut cur : @kernel.Level = @kernel.Level::set()
   let mut ans : @sorted_map.SortedMap[
     @kernel.Level,
     @lib.AcyclicGraphNode[@kernel.Level],
@@ -1187,7 +1187,7 @@ fn ve_sort_universes(
     ans = ans.insert(cur, Node(@sorted_map.SortedMap::singleton(u, true)))
     cur = u
   }
-  let ulevels : Array[@kernel.Level] = [LSet, ..ulevels]
+  let ulevels : Array[@kernel.Level] = [@kernel.Level::set(), ..ulevels]
   // Add alias pointers
   for u, _ in g {
     if !u.is_set() {
