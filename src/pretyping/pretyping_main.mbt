@@ -211,6 +211,7 @@ pub fn search_guard(
           true
         } catch {
           @kernel.TypeError(_) => false
+          e => raise e
         }
         if ok {
           return None

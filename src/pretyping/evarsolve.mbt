@@ -552,11 +552,11 @@ fn[A] evs_iter_with_full_binders(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   g : (@kernel.RelDecl, A) -> A,
-  f : (A, @kernel.Constr) -> Unit raise EvarsolveExn,
+  f : (A, @kernel.Constr) -> Unit raise,
   n : A,
   c : @kernel.Constr,
-) -> Unit raise EvarsolveExn {
-  let g : (@kernel.RelDecl, A) -> A raise EvarsolveExn = (d, a) => g(d, a)
+) -> Unit raise {
+  let g : (@kernel.RelDecl, A) -> A raise = (d, a) => g(d, a)
   @engine.fold_constr_with_full_binders(
     env,
     sigma,
@@ -575,13 +575,13 @@ pub fn noccur_evar(
   evd : @engine.EvarMap,
   evk : Int,
   c : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   let cache : Ref[@sorted_set.SortedSet[Int]] = { val: @sorted_set.SortedSet::empty() } // cache for let-ins
   fn occur_rec(
     check_types : Bool,
     acc : (Int, @kernel.Env),
     c : @kernel.Constr,
-  ) -> Unit raise EvarsolveExn {
+  ) -> Unit raise {
     let (k, env) = acc
     match @engine.kind(evd, c) {
       Evar(evk2, args2) =>
@@ -623,7 +623,7 @@ pub fn noccur_evar(
 
   occur_rec(false, (0, env), c) catch {
     EvsOccur => return false
-    _ => abort("Evarsolve.noccur_evar: unexpected exception")
+    e => raise e
   }
   true
 }
@@ -1272,7 +1272,7 @@ pub fn is_unification_pattern_evar(
   ev : (Int, @clib.SList[@kernel.Constr]),
   l : @list.List[@kernel.Constr],
   t : @kernel.Constr,
-) -> @list.List[Alias]? {
+) -> @list.List[Alias]? raise {
   let (evk, _) = ev
   match option_list_map(l, c => to_alias(evd, c)) {
     Some(l) if noccur_evar(env, evd, evk, t) => {
@@ -1301,7 +1301,7 @@ fn is_unification_pattern_pure_evar(
   evd : @engine.EvarMap,
   ev : (Int, @clib.SList[@kernel.Constr]),
   t : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   is_unification_pattern_evar(env, evd, ev, @list.List([]), t) is Some(_)
 }
 
@@ -1313,7 +1313,7 @@ pub fn is_unification_pattern(
   f : @kernel.Constr,
   l : @list.List[@kernel.Constr],
   t : @kernel.Constr,
-) -> @list.List[Alias]? {
+) -> @list.List[Alias]? raise {
   let (env, nb) = envnb
   match @engine.kind(evd, f) {
     Meta(m) => is_unification_pattern_meta(env, evd, nb, m, l, t)
@@ -1332,7 +1332,7 @@ pub fn solve_pattern_eqn(
   sigma : @engine.EvarMap,
   l : @list.List[Alias],
   c : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   let c2 = l.to_array().rev_fold(init=c, (c, a) => {
     let c2 = @engine.subst_term(
       sigma,

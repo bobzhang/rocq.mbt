@@ -927,13 +927,13 @@ pub fn relevance_of_term(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> @kernel.Relevance {
+) -> @kernel.Relevance raise {
   if env.sprop_allowed() {
     fn aux(
       rels : @list.List[@kernel.Relevance],
       len : Int,
       c : @kernel.Constr,
-    ) -> @kernel.Relevance {
+    ) -> @kernel.Relevance raise {
       match @engine.kind(sigma, c) {
         Rel(n) =>
           if n <= len {
@@ -979,7 +979,7 @@ pub fn is_term_irrelevant(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   let r = relevance_of_term(env, sigma, c)
   sigma.is_relevance_irrelevant(r)
 }

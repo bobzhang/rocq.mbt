@@ -1517,7 +1517,7 @@ pub fn control_only_guard(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> Unit raise PretypeError {
+) -> Unit raise {
   let evars = sigma.evar_handler()
   let c = @engine.nf_evar(sigma, c)
   let failure : Ref[(@kernel.Env, @kernel.TypeErrorKind)?] = { val: None }
@@ -1531,9 +1531,14 @@ pub fn control_only_guard(
       }
     } catch {
       @kernel.TypeError(env, err) => failure.val = Some((env, err))
+      err => raise err
     }
   }
-  fn iter(env : @kernel.Env, c : @kernel.Constr) -> Unit {
+  let push_rel : (@kernel.RelDecl, @kernel.Env) -> @kernel.Env raise = (
+    d,
+    env,
+  ) => @engine.push_rel(d, env)
+  fn iter(env : @kernel.Env, c : @kernel.Constr) -> Unit raise {
     if failure.val is Some(_) {
       return
     }
@@ -1541,7 +1546,7 @@ pub fn control_only_guard(
     @engine.fold_constr_with_full_binders(
       env,
       sigma,
-      (d, env) => @engine.push_rel(d, env),
+      push_rel,
       (env, _, c) => iter(env, c),
       env,
       (),

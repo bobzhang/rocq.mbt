@@ -534,7 +534,7 @@ fn check_branch_types(
   lft : Array[(RelContext, Constr, Constr)],
   pctx : RelContext,
   p : Constr,
-) -> Unit raise TypeError {
+) -> Unit raise {
   let mip = spec.1
   fn instantiate(
     ctx : Array[RelDecl],
@@ -569,7 +569,7 @@ fn check_branch_types(
     let cstr = mk_app(Construct({ ind: ci.ind, idx: i + 1, }, u), pms + cargs)
     let retargs = match find_rectype(brenv, constrty) {
       Some((_, args)) => args
-      None => abort("check_branch_types: constructor type is not inductive")
+      None => raise @clib.NotFound
     }
     let indices = array_lastn(mip.mind_nrealargs, retargs)
     indices.push(cstr)
@@ -596,8 +596,7 @@ fn check_branch_types(
         IllFormedBranch(c, { ind: ci.ind, idx: i + 1, }, u, brt, expbrt),
       )
     }
-    TypeError(_) as e => raise e
-    e => abort("check_branch_types: \{e}")
+    e => raise e
   }
 }
 
@@ -669,7 +668,7 @@ fn type_of_case(
   ct : Constr,
   lf : Array[CaseBranch],
   lft : Array[(RelContext, Constr, Constr)],
-) -> Constr raise TypeError {
+) -> Constr raise {
   let ((ind, u2), largs) = match find_rectype(env, ct) {
     Some(x) => x
     None => raise TypeError(env, CaseNotInductive(make_judge(c, ct)))
@@ -762,12 +761,12 @@ fn check_fixpoint(
 pub fn type_of_global_in_context(
   env : Env,
   r : GlobRef,
-) -> (Constr, AbstractContext) {
+) -> (Constr, AbstractContext) raise @clib.NotFound {
   match r {
     VarRef(id) =>
       match env.named_type(id) {
         Some(t) => (t, empty_abstract_context)
-        None => abort("type_of_global_in_context: unbound variable \{id}")
+        None => raise @clib.NotFound
       }
     ConstRef(c) => {
       let cb = env.lookup_constant(c)

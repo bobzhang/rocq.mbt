@@ -684,9 +684,9 @@ fn himsg_qgraph_merge(
   let mut g = g
   for q in qs {
     // [try add_quality q acc with _ -> acc]: the kernel port aborts where
-    // OCaml raises [AlreadyDeclared] (a quality of [g]'s domain, which
-    // includes the constants) or fails an assertion ([QConstant]), so these
-    // cases are skipped before the call
+    // OCaml fails an assertion ([QConstant]), so these are skipped before
+    // the call, as are the qualities of [g]'s domain ([AlreadyDeclared],
+    // caught below)
     if q is QConstant(_) || g.domain().contains(q) {
       continue
     }

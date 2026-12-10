@@ -96,7 +96,7 @@ fn ppr_print_basename(cst : @kernel.KerName) -> @lib.Pp raise {
 fn ppr_type_of_global_for_print(
   env : @kernel.Env,
   r : @kernel.GlobRef,
-) -> (@kernel.Constr, @kernel.AbstractContext) {
+) -> (@kernel.Constr, @kernel.AbstractContext) raise {
   if !env.is_template_polymorphic(r) {
     @kernel.type_of_global_in_context(env, r)
   } else {
@@ -278,7 +278,7 @@ fn ppr_need_expansion(
   env : @kernel.Env,
   impl_l : @list.List[@interp.ImplicitStatusInfo?],
   r : @kernel.GlobRef,
-) -> Bool {
+) -> Bool raise {
   let (typ, _) = @kernel.type_of_global_in_context(env, r)
   let ctx = @kernel.decompose_prod_decls(typ).0
   let nprods = ctx.to_array().filter(d => d.is_local_assum()).length()
@@ -740,7 +740,7 @@ fn ppr_needs_extra_scopes(
   env : @kernel.Env,
   r : @kernel.GlobRef,
   scopes : @list.List[@list.List[@interp.ScopeDelimiter]],
-) -> Bool {
+) -> Bool raise {
   let (ty, _ctx) = @kernel.type_of_global_in_context(env, r)
   let mut env = env
   let mut t = ty

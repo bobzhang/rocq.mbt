@@ -219,7 +219,7 @@ pub fn contract_cofix(@engine.EvarMap, @kernel.CoFixpoint) -> @kernel.Constr
 
 pub fn contract_fix(@engine.EvarMap, @kernel.Fixpoint) -> @kernel.Constr
 
-pub fn control_only_guard(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Unit raise PretypeError
+pub fn control_only_guard(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Unit raise
 
 pub fn conv_fun((UnifyFlags, @kernel.Env, @engine.EvarMap, @kernel.ConvPb, @kernel.Constr, @kernel.Constr) -> UnificationResult raise) -> (UnifyFlags, UnificationKind, @kernel.Env, @engine.EvarMap, @kernel.ConvPb, @kernel.Constr, @kernel.Constr) -> UnificationResult raise
 
@@ -445,7 +445,7 @@ pub fn evarsolve_refresh_universes(allowed_evars? : AllowedEvars, status? : @eng
 
 pub let evarsolve_refresh_universes_ref : @ref.Ref[(AllowedEvars, @engine.Rigid, Bool, Bool, Bool?, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr) raise]
 
-pub fn expand_let_rels(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
+pub fn expand_let_rels(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
 
 pub fn expand_projection(@kernel.Env, @engine.EvarMap, @kernel.Projection, @kernel.Constr, @list.List[@kernel.Constr]) -> @kernel.Constr raise
 
@@ -719,13 +719,13 @@ pub fn is_strict_universe_declarations() -> Bool
 
 pub fn is_success(UnificationResult) -> Bool
 
-pub fn is_term_irrelevant(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool
+pub fn is_term_irrelevant(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool raise
 
 pub fn is_transparent(@kernel.Env, EvaluableRef) -> Bool
 
-pub fn is_unification_pattern((@kernel.Env, Int32), @engine.EvarMap, @kernel.Constr, @list.List[@kernel.Constr], @kernel.Constr) -> @list.List[Alias]?
+pub fn is_unification_pattern((@kernel.Env, Int32), @engine.EvarMap, @kernel.Constr, @list.List[@kernel.Constr], @kernel.Constr) -> @list.List[Alias]? raise
 
-pub fn is_unification_pattern_evar(@kernel.Env, @engine.EvarMap, (Int32, @clib.SList[@kernel.Constr]), @list.List[@kernel.Constr], @kernel.Constr) -> @list.List[Alias]?
+pub fn is_unification_pattern_evar(@kernel.Env, @engine.EvarMap, (Int32, @clib.SList[@kernel.Constr]), @list.List[@kernel.Constr], @kernel.Constr) -> @list.List[Alias]? raise
 
 pub fn ise_pretype_gen(InferenceFlags, @kernel.Env, @engine.EvarMap, LtacVarMap, TypingConstraint, @lib.DAst[GlobConstrR]) -> (@engine.EvarMap, @kernel.Constr, @kernel.Constr) raise
 
@@ -935,7 +935,7 @@ pub fn no_goals(Int32, () -> @engine.EvarKind) -> Bool
 
 pub fn no_goals_or_obligations(Int32, () -> @engine.EvarKind) -> Bool
 
-pub fn noccur_evar(@kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> Bool
+pub fn noccur_evar(@kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> Bool raise
 
 pub fn[I] noccurn_pattern(Int32, ConstrPatternR[I]) -> Bool
 
@@ -1119,7 +1119,7 @@ pub fn relevance_of_projection_repr(@kernel.Env, @kernel.ProjRepr, @kernel.Insta
 
 pub fn relevance_of_sort(@kernel.Sort) -> @kernel.Relevance
 
-pub fn relevance_of_term(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Relevance
+pub fn relevance_of_term(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Relevance raise
 
 pub fn relevance_of_type(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Relevance raise
 
@@ -1200,7 +1200,7 @@ pub fn solve_evar_evar(force? : Bool, (@kernel.Env, @engine.EvarMap, Bool?, (Int
 
 pub fn solve_evars(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr) raise
 
-pub fn solve_pattern_eqn(@kernel.Env, @engine.EvarMap, @list.List[Alias], @kernel.Constr) -> @kernel.Constr
+pub fn solve_pattern_eqn(@kernel.Env, @engine.EvarMap, @list.List[Alias], @kernel.Constr) -> @kernel.Constr raise
 
 pub fn solve_refl(can_drop? : Bool, (UnifyFlags, UnificationKind, @kernel.Env, @engine.EvarMap, @kernel.ConvPb, @kernel.Constr, @kernel.Constr) -> Bool raise, UnifyFlags, @kernel.Env, @engine.EvarMap, Bool?, Int32, @clib.SList[@kernel.Constr], @clib.SList[@kernel.Constr]) -> @engine.EvarMap raise
 

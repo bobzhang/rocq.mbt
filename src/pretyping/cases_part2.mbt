@@ -701,7 +701,7 @@ fn[A] generalize_problem(
   sigma : @engine.EvarMap,
   pb : PatternMatchingProblem[A],
   deps : @list.List[Int],
-) -> (PatternMatchingProblem[A], @list.List[Int]) {
+) -> (PatternMatchingProblem[A], @list.List[Int]) raise {
   match deps {
     Empty => (pb, @list.List([]))
     More(i, tail=l) => {

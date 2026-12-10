@@ -162,15 +162,16 @@ pub fn expand_let_rels(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> @kernel.Constr {
-  fn aux(k : Int, c : @kernel.Constr) -> @kernel.Constr {
+) -> @kernel.Constr raise {
+  let succ : (Int) -> Int raise = k => k + 1
+  fn aux(k : Int, c : @kernel.Constr) -> @kernel.Constr raise {
     match @engine.kind(sigma, c) {
       Rel(n) if n > k =>
         match env.lookup_rel(n - k) {
           LocalDef(_, b, _) => aux(k, @kernel.lift(n, b))
           LocalAssum(_) => c
         }
-      _ => @engine.map_with_binders_e(sigma, k => k + 1, aux, k, c)
+      _ => @engine.map_with_binders_e(sigma, succ, aux, k, c)
     }
   }
 

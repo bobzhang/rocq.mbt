@@ -949,8 +949,11 @@ fn imp_compute_mib_implicits(
   // No need to lift, arities contain no de Bruijn
   let ar : Array[@kernel.RelDecl] = mib.mind_packets.mapi((i, mip) => {
     let ind : @kernel.Inductive = { mind: kn, idx: i }
-    // No need to care about constraints here
-    let (ty, _) = @kernel.type_of_global_in_context(env, IndRef(ind))
+    // No need to care about constraints here ([NotFound] is only raised
+    // for an unbound [VarRef])
+    let (ty, _) = @kernel.type_of_global_in_context(env, IndRef(ind)) catch {
+      _ => abort("unreachable")
+    }
     let r = @kernel.lookup_mind_specif(env, ind).1.mind_relevance
     @kernel.RelDecl::LocalAssum(
       @kernel.BinderAnnot::make(Name(mip.mind_typename), r),
@@ -963,7 +966,9 @@ fn imp_compute_mib_implicits(
   let res = []
   for i, mip in mib.mind_packets {
     let ind : @kernel.Inductive = { mind: kn, idx: i }
-    let (ar, _) = @kernel.type_of_global_in_context(env, IndRef(ind))
+    let (ar, _) = @kernel.type_of_global_in_context(env, IndRef(ind)) catch {
+      _ => abort("unreachable")
+    }
     let ind_imps = (
       @kernel.GlobRef::IndRef(ind),
       imp_compute_semi_auto_implicits(env, sigma, flags, ar),

@@ -546,7 +546,11 @@ pub fn QState::add(
       }
       g
     } else {
-      g.add_quality(QVar(q))
+      // [q] is not in [g]: [AlreadyDeclared] cannot be raised.
+      g.add_quality(QVar(q)) catch {
+        @kernel.EliminationErrorExn(_) as e => raise e
+        _ => abort("unreachable")
+      }
     }
   }
   {

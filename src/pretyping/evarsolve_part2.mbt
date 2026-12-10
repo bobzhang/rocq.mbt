@@ -709,7 +709,7 @@ fn invert_arg(
   evk : Int,
   subst_in_env_extended_with_k_binders : ESubst,
   c_in_env_extended_with_k_binders : @kernel.Constr,
-) -> ProjectibilityStatus {
+) -> ProjectibilityStatus raise {
   let res = invert_arg_from_subst(
     evd, aliases, k, subst_in_env_extended_with_k_binders, c_in_env_extended_with_k_binders,
   )
@@ -760,7 +760,7 @@ fn invert_invertible_arg(
   k : Int,
   ev : (Int, @clib.SList[@kernel.Constr]),
   args2 : Array[@kernel.Constr],
-) -> Array[@kernel.Constr] raise EvarsolveExn {
+) -> Array[@kernel.Constr] raise {
   let (evk, argsv) = ev
   let evi = evd.find_undefined(evk)
   let subst = make_projectable_subst(
@@ -1090,7 +1090,7 @@ fn has_constrainable_free_vars(
     @sorted_set.SortedSet[String],
   ),
   t : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   let (fv_rels, fv_ids, let_rels, let_ids) = fvs
   match to_alias(evd, t) {
     Some(t) => {

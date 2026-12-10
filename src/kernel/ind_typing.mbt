@@ -917,7 +917,7 @@ pub fn typecheck_inductive(
           // no variance for qualities
           let univs0 = auctx.repr().instance.univs
           if univs0.length() != variances.length() {
-            abort("Array.map2: invalid argument")
+            raise @clib.InvalidArgument("Array.map2")
           }
           let univs1 : Array[(Level, Variance?)] = univs0.mapi((i, a) => {
             (a, variances[i])
