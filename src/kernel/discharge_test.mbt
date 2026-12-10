@@ -113,3 +113,64 @@ test "smash_rel_context" {
   let s = @kernel.smash_rel_context(ctx)
   assert_eq(s.oldest_first(), [LocalAssum(a, ty1), LocalAssum(x, Rel(1))])
 }
+
+///|
+test "UVars.make_instance_subst / abstract_universes: named to de Bruijn" {
+  let dp = @kernel.DirPath::make(["Sec"])
+  let u = @kernel.Level::LGlobal(@kernel.UGlobal::make(dp, "", 1))
+  let v = @kernel.Level::LGlobal(@kernel.UGlobal::make(dp, "", 2))
+  let g = @kernel.Level::LGlobal(@kernel.UGlobal::make(dp, "", 3))
+  let q = @kernel.QVar::QSecvar(0)
+  let inst : @kernel.Instance = { quals: [QVar(q)], univs: [u, v] }
+  // make_instance_subst maps the i-th variable of the instance to Var i
+  let s = @kernel.make_instance_subst(inst)
+  assert_eq(@kernel.subst_univs_level_level(s, u), @kernel.Level::make_var(0))
+  assert_eq(@kernel.subst_univs_level_level(s, v), @kernel.Level::make_var(1))
+  assert_eq(@kernel.subst_univs_level_level(s, g), g)
+  assert_eq(@kernel.subst_sort_level_quality(s, QVar(q)), QVar(QV(0)))
+  assert_eq(
+    @kernel.subst_sort_level_instance(s, inst),
+    @kernel.Instance::abstract_instance(1, 2),
+  )
+  // abstract_universes keeps the named instance and abstracts the
+  // constraints over it (constraints with other levels are kept)
+  let csts : @kernel.PConstraints = {
+    elims: @sorted_set.SortedSet::singleton({ left: QVar(q), right: QConstant(QType) }),
+    univs: @sorted_set.SortedSet([
+      { left: u, kind: Lt, right: v },
+      { left: g, kind: Le, right: u },
+    ]),
+  }
+  let names : @kernel.BoundNames = {
+    quals: [Name("q")],
+    univs: [Name("u"), Name("v")],
+  }
+  let (inst2, auctx) = @kernel.abstract_universes(
+    @kernel.UContext::make(names, inst, csts),
+  )
+  assert_eq(inst2, inst)
+  assert_eq(auctx.names, names)
+  assert_eq(
+    auctx.constraints.elims.to_array(),
+    [{ left: QVar(QV(0)), right: QConstant(QType) }],
+  )
+  assert_eq(
+    auctx.constraints.univs,
+    @sorted_set.SortedSet([
+      { left: @kernel.Level::make_var(0), kind: Lt, right: @kernel.Level::make_var(1) },
+      { left: g, kind: Le, right: @kernel.Level::make_var(0) },
+    ]),
+  )
+  // The abstract instance of the abstracted context is the image of the
+  // named instance by the substitution
+  assert_eq(
+    @kernel.make_abstract_instance(auctx),
+    @kernel.subst_sort_level_instance(s, inst),
+  )
+  // Terms are abstracted with make_instance_subst of the named instance
+  let t = @kernel.Constr::Sort(Type(@kernel.Universe::make(v)))
+  assert_eq(
+    @kernel.subst_univs_level_constr(s, t),
+    Sort(Type(@kernel.Universe::make(@kernel.Level::make_var(1)))),
+  )
+}

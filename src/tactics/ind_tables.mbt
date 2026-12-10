@@ -30,12 +30,6 @@
 //   (the [Compare] order of [@kernel.Level], OCaml's HMap order).
 // * The [?loc] argument of [register_definition_scheme] is [loc?]; the
 //   reference holds an uncurried closure with an explicit [Loc?].
-// * [UVars.abstract_universes] / [UVars.make_instance_subst] of
-//   src/kernel/uvars.mbt return the abstract instance and the
-//   variable-to-level substitution, unlike upstream (the original instance
-//   and the level-to-variable substitution). The level-to-variable
-//   substitution of upstream is computed here by [indtab_abstract_subst]
-//   (also used by all_scheme.mbt).
 
 ///|
 /// Phantom type of the mutual scheme kinds ([Ind_tables.mutual]).
@@ -717,8 +711,8 @@ fn indtab_default_declare_definition_scheme(
         ctx,
       )
     PolymorphicEntry(uctx) => {
-      let (_, auctx) = @kernel.abstract_universes(uctx)
-      let usubst = indtab_abstract_subst(uctx.instance)
+      let (uinst, auctx) = @kernel.abstract_universes(uctx)
+      let usubst = @kernel.make_instance_subst(uinst)
       (usubst, Polymorphic_entry(auctx), @kernel.empty_context_set)
     }
   }
@@ -992,23 +986,4 @@ fn init {
       )
     _ => None
   })
-}
-
-///|
-/// Upstream [UVars.make_instance_subst inst]: the substitution mapping the
-/// [i]-th quality (resp. level) of [inst] to the [i]-th bound variable, as
-/// used together with [UVars.abstract_universes].
-fn indtab_abstract_subst(inst : @kernel.Instance) -> @kernel.SortLevelSubst {
-  let mut quals : @sorted_map.SortedMap[@kernel.QVar, @kernel.Quality] = @sorted_map.SortedMap::empty()
-  for i, q in inst.quals {
-    match q {
-      QVar(v) => quals = quals.insert(v, QVar(QV(i)))
-      _ => abort("UVars.make_instance_subst: assert")
-    }
-  }
-  let mut levels : @sorted_map.SortedMap[@kernel.Level, @kernel.Level] = @sorted_map.SortedMap::empty()
-  for i, l in inst.univs {
-    levels = levels.insert(l, @kernel.Level::make_var(i))
-  }
-  @kernel.SortLevelSubst::make(quals, levels)
 }

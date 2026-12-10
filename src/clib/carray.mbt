@@ -8,17 +8,21 @@
 pub enum CArray {}
 
 ///|
-/// First size comparison, then lexicographic order.
+/// CArray.compare: first the sizes, then the elements from the LAST one
+/// down to the first (a lexicographic order on the reversed arrays). The
+/// physical-equality shortcut of OCaml ([v1 == v2] gives [0] without
+/// calling [cmp]) is not ported.
 pub fn[A] CArray::compare(
   cmp : (A, A) -> Int32 raise?,
   v1 : ArrayView[A],
   v2 : ArrayView[A],
 ) -> Int32 raise? {
-  let c = v1.length().compare(v2.length())
+  let len = v1.length()
+  let c = len.compare(v2.length())
   if c != 0 {
     return c
   }
-  for i in 0..<v1.length() {
+  for i = len - 1; i >= 0; i = i - 1 {
     let c = cmp(v1[i], v2[i])
     if c != 0 {
       return c

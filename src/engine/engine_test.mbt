@@ -294,20 +294,26 @@ test "ustate: check_univ_decl" {
 ///|
 test "univgen: fresh instances" {
   let names : @kernel.BoundNames = { quals: [], univs: [Name("u"), Name("v")] }
-  let inst : @kernel.Instance = {
-    quals: [],
-    univs: [@kernel.Level::make_var(0), @kernel.Level::make_var(1)],
-  }
+  // A named universe context, abstracted as UVars.abstract_universes does.
+  let dp = @kernel.DirPath::make(["EngineTest"])
+  let u = @kernel.Level::LGlobal(@kernel.UGlobal::make(dp, "", 1))
+  let v = @kernel.Level::LGlobal(@kernel.UGlobal::make(dp, "", 2))
+  let inst : @kernel.Instance = { quals: [], univs: [u, v] }
   let csts : @kernel.PConstraints = {
     elims: @sorted_set.SortedSet::empty(),
-    univs: @kernel.enforce_leq_level(
+    univs: @kernel.enforce_leq_level(u, v, @sorted_set.SortedSet::empty()),
+  }
+  let (inst2, auctx) = @kernel.abstract_universes(
+    @kernel.UContext::make(names, inst, csts),
+  )
+  assert_eq(inst2, inst)
+  assert_eq(
+    auctx.constraints.univs.to_array(),
+    @kernel.enforce_leq_level(
       @kernel.Level::make_var(0),
       @kernel.Level::make_var(1),
       @sorted_set.SortedSet::empty(),
-    ),
-  }
-  let (_, auctx) = @kernel.abstract_universes(
-    @kernel.UContext::make(names, inst, csts),
+    ).to_array(),
   )
   let (supply, (i1, ctx1)) = @engine.fresh_instance(@engine.supply_empty, auctx)
   let (_, (i2, _)) = @engine.fresh_instance(supply, auctx)

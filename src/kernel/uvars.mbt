@@ -480,32 +480,17 @@ pub fn make_abstract_instance(ctx : AbstractContext) -> Instance {
 }
 
 ///|
-/// UVars.abstract_universes: turns named levels/qvars into de Bruijn variables.
+/// UVars.abstract_universes: returns the original (named) instance of
+/// [uctx] together with the abstracted context, whose constraints have the
+/// named qualities/levels of the instance replaced by de Bruijn variables.
+/// Use [make_instance_subst] on the returned instance to abstract terms.
 pub fn abstract_universes(uctx : UContext) -> (Instance, AbstractContext) {
-  let inst = uctx.instance
-  let qsubst : Map[Quality, Quality] = Map([])
-  for i, q in inst.quals {
-    qsubst[q] = QVar(QV(i))
-  }
-  let usubst : Map[Level, Level] = Map([])
-  for i, l in inst.univs {
-    usubst[l] = LVar(i)
-  }
-  let sq = (q : Quality) => qsubst.get(q).unwrap_or(q)
-  let su = (l : Level) => usubst.get(l).unwrap_or(l)
-  let mut elims = @sorted_set.SortedSet([])
-  uctx.constraints.elims.each(c => {
-    elims = elims.insert({ left: sq(c.left), right: sq(c.right), })
-  })
-  let mut univs = @sorted_set.SortedSet([])
-  uctx.constraints.univs.each(c => {
-    univs = univs.insert({ left: su(c.left), kind: c.kind, right: su(c.right), })
-  })
-  let (qn, un) = inst.length()
-  (
-    Instance::abstract_instance(qn, un),
-    { names: uctx.names, constraints: { elims, univs, }, },
-  )
+  let nas = uctx.names
+  let instance = uctx.instance
+  let subst = make_instance_subst(instance)
+  let cstrs = subst_poly_constraints(subst, uctx.constraints)
+  let ctx = { names: nas, constraints: cstrs }
+  (instance, ctx)
 }
 
 ///|
@@ -527,17 +512,22 @@ pub fn SortLevelSubst::is_empty(self : SortLevelSubst) -> Bool {
 }
 
 ///|
-/// UVars.make_instance_subst
+/// UVars.make_instance_subst: maps the [n]-th quality variable (resp.
+/// level) of the instance [i] to [Quality.var n] (resp. [Level.var n]).
 pub fn make_instance_subst(i : Instance) -> SortLevelSubst {
   let mut quals = @sorted_map.SortedMap::empty()
   for n, q in i.quals {
-    quals = quals.insert(QV(n), q)
+    let l = match q {
+      QVar(l) => l
+      _ => abort("UVars.make_instance_subst: assert false")
+    }
+    quals = quals.insert(l, QVar(QV(n)))
   }
   let mut levels = @sorted_map.SortedMap::empty()
   for n, l in i.univs {
-    levels = levels.insert(LVar(n), l)
+    levels = levels.insert(l, LVar(n))
   }
-  { quals, levels, }
+  { quals, levels }
 }
 
 ///|

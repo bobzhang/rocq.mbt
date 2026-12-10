@@ -10,9 +10,7 @@
 //   instance of [RewRule].
 // * [DTerm.t] is the private enum [ArwDTerm] (with the OCaml constructor
 //   names); its [Compare] is [DTerm.compare] (including the quirk that two
-//   [DArray]s compare as 1). [Array.compare Int.compare] (CArray.compare:
-//   length first, then from the LAST element down) is the private
-//   [arw_int_array_compare]. [Id.compare] of the inductive labels is
+//   [DArray]s compare as 1). [Id.compare] of the inductive labels is
 //   [@clib.CString::compare].
 // * The module [HintDN] (over [Dn.Make(PTerm)(Ident)]) is the private type
 //   [ArwHintDn] = [Dn[ArwDTerm, RewRule]] with the private functions
@@ -109,33 +107,23 @@ priv enum ArwDTerm {
 }
 
 ///|
-/// [Array.compare Int.compare] (CArray.compare): length first, then the
-/// elements from the last one down.
-fn arw_int_array_compare(a1 : Array[Int], a2 : Array[Int]) -> Int {
-  let len = a1.length()
-  let c = len.compare(a2.length())
-  if c != 0 {
-    return c
-  }
-  for i = len - 1; i >= 0; i = i - 1 {
-    let c = a1[i].compare(a2[i])
-    if c != 0 {
-      return c
-    }
-  }
-  0
-}
-
-///|
 /// [DTerm.compare_ci]
 fn arw_compare_ci(ci1 : @kernel.CaseInfo, ci2 : @kernel.CaseInfo) -> Int {
   let c = @clib.CString::compare(ci1.ind.mind.label, ci2.ind.mind.label)
   if c == 0 {
     let c = ci1.npar.compare(ci2.npar)
     if c == 0 {
-      let c = arw_int_array_compare(ci1.cstr_ndecls, ci2.cstr_ndecls)
+      let c = @clib.CArray::compare(
+        (x : Int, y : Int) => x.compare(y),
+        ci1.cstr_ndecls,
+        ci2.cstr_ndecls,
+      )
       if c == 0 {
-        arw_int_array_compare(ci1.cstr_nargs, ci2.cstr_nargs)
+        @clib.CArray::compare(
+          (x : Int, y : Int) => x.compare(y),
+          ci1.cstr_nargs,
+          ci2.cstr_nargs,
+        )
       } else {
         c
       }
@@ -177,7 +165,7 @@ fn arw_dterm_compare(t1 : ArwDTerm, t2 : ArwDTerm) -> Int {
     (DFix(i1, j1), DFix(i2, j2)) => {
       let c = j1.compare(j2)
       if c == 0 {
-        arw_int_array_compare(i1, i2)
+        @clib.CArray::compare((x : Int, y : Int) => x.compare(y), i1, i2)
       } else {
         c
       }

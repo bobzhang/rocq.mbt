@@ -791,3 +791,39 @@ test "subproof: refine_by_tactic and shrink_entry" {
   assert_eq(args.length(), 1)
   assert_true(@kernel.eq_constr(args.nth(0).unwrap(), @engine.mk_var("b")))
 }
+
+///|
+test "subproof: declare_abstract of a universe polymorphic proof" {
+  pt_install_stubs()
+  let env = @library.Global::env()
+  let sigma = @engine.EvarMap::from_env(env)
+  let (sigma, l) = sigma.new_univ_level_variable(@engine.univ_rigid)
+  let ty = @kernel.mk_type(@kernel.Universe::make(l))
+  // abstract (fun A : Type@{l} => A) : Type@{l} -> Type@{l}
+  let (sigma2, lem, args, _) = @proofs.declare_abstract(
+    name="abs_poly",
+    poly=@engine.PolyFlags::of_univ_poly(true),
+    sign=@list.List([]),
+    secsign=env.named_context_val(),
+    opaque_=false,
+    solve_tac=pt_exact(Lambda(pt_na("A"), ty, Rel(1))),
+    env,
+    sigma,
+    Prod(pt_na("A"), ty, ty),
+  )
+  assert_true(args.is_empty())
+  // the lemma is the new constant applied to the universe of the proof
+  guard lem is Const(kn, inst) else { fail("declare_abstract: not a constant") }
+  assert_eq(inst.univs, [l])
+  // the declared constant is abstracted over that universe: l is Var 0
+  let senv = @engine.get_senv_side_effects(sigma2.eval_side_effects())
+  let cb = @kernel.env_of_safe_env(senv).lookup_constant(kn)
+  guard cb.const_universes is Polymorphic(auctx) else {
+    fail("declare_abstract: not polymorphic")
+  }
+  assert_eq(auctx.size(), (0, 1))
+  let ty0 = @kernel.mk_type(@kernel.Universe::make(@kernel.Level::make_var(0)))
+  assert_true(@kernel.eq_constr(cb.const_type, Prod(pt_na("A"), ty0, ty0)))
+  guard cb.const_body is Def(b) else { fail("declare_abstract: not a definition") }
+  assert_true(@kernel.eq_constr(b, Lambda(pt_na("A"), ty0, Rel(1))))
+}

@@ -30,8 +30,6 @@
 //   failures and [assert false] abort. Strict-positivity lists are
 //   [@list.List[Bool]]; [Pp.fmt] is written out with [str]/[spc].
 // * [EConstr.destSort] on a non-sort (uncaught [DestKO] upstream) aborts.
-// * The universe substitution of [UVars.make_instance_subst] is computed
-//   by [indtab_abstract_subst] of ind_tables.mbt (see its header).
 // * The unused [m] argument of [rebind_applied_arity] is dropped.
 
 ///|
@@ -1489,8 +1487,8 @@ fn allsch_generate_all_aux(
           allsch_dbg(() => @lib.str("After Simpl, Ustate.t = ") +
             sigma.ustate().pr() +
             @lib.str("\n"))
-          let (_, auctx) = @kernel.abstract_universes(uctx.context())
-          let usubst = indtab_abstract_subst(uctx.context().instance)
+          let (inst, auctx) = @kernel.abstract_universes(uctx.context())
+          let usubst = @kernel.make_instance_subst(inst)
           let nf_univs = (c : @kernel.Constr) => @kernel.subst_univs_level_constr(
             usubst,
             uctx.nf_universes(c),

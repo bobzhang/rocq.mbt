@@ -186,6 +186,15 @@ test "carray" {
     @clib.CArray::compare((x : Int32, y : Int32) => x.compare(y), [1, 2], [1, 3]),
     content="-1",
   )
+  // OCaml's CArray.compare scans from the last element down
+  inspect(
+    @clib.CArray::compare((x : Int32, y : Int32) => x.compare(y), [1, 3], [2, 1]),
+    content="1",
+  )
+  inspect(
+    @clib.CArray::compare((x : Int32, y : Int32) => x.compare(y), [9], [1, 1]),
+    content="-1",
+  )
 }
 
 ///|

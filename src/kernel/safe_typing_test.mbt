@@ -551,3 +551,176 @@ test "safe_typing: export a library and import it elsewhere" {
     ),
   )
 }
+
+///|
+/// Named universe levels of the section tests (as declared by
+/// [Universe u v.] in a polymorphic section).
+fn sft_named_level(uid : Int) -> @kernel.Level {
+  LGlobal(@kernel.UGlobal::make(sft_dp(), "", uid))
+}
+
+///|
+fn sft_poly_def(
+  body : @kernel.Constr,
+  ty : @kernel.Constr,
+  auctx : @kernel.AbstractContext,
+) -> @kernel.ConstantEntry {
+  DefinitionEntry({
+    definition_entry_body: body,
+    definition_entry_secctx: None,
+    definition_entry_type: Some(ty),
+    definition_entry_universes: Polymorphic_entry(auctx),
+    definition_entry_inline_code: false,
+  })
+}
+
+///|
+fn sft_type_u(l : @kernel.Level) -> @kernel.Constr {
+  @kernel.mk_type(@kernel.Universe::make(l))
+}
+
+///|
+test "safe_typing: section universes are abstracted at section closing" {
+  let (senv, _) = sft_library()
+  let senv = @kernel.safe_open_section(senv)
+  // Universes u v. Constraint u < v.
+  let u = sft_named_level(1)
+  let v = sft_named_level(2)
+  let lt : @kernel.UnivConstraint = { left: u, kind: Lt, right: v }
+  let uctx = @kernel.UContext::make(
+    { quals: [], univs: [Name("u"), Name("v")] },
+    { quals: [], univs: [u, v] },
+    {
+      elims: @sorted_set.SortedSet::empty(),
+      univs: @sorted_set.SortedSet::singleton(lt),
+    },
+  )
+  let senv = @kernel.push_section_context(uctx, senv)
+  // Polymorphic Definition idT : Type@{u} -> Type@{u} := fun A => A.
+  let ty_u = sft_type_u(u)
+  let (idt, senv) = @kernel.add_constant(
+    "idT",
+    sft_poly_def(
+      Lambda(sft_na("A"), ty_u, Rel(1)),
+      Prod(sft_na("A"), ty_u, ty_u),
+      @kernel.empty_abstract_context,
+    ),
+    senv,
+  )
+  // Polymorphic Definition useT := idT.
+  let (uset, senv) = @kernel.add_constant(
+    "useT",
+    sft_poly_def(
+      sft_const(idt),
+      Prod(sft_na("A"), ty_u, ty_u),
+      @kernel.empty_abstract_context,
+    ),
+    senv,
+  )
+  // Polymorphic Definition k@{w} : Type@{w} -> Type@{u} -> Type@{w} :=
+  //   fun A B => A.   (with its own universe w, bound as Var 0)
+  let w = @kernel.Level::make_var(0)
+  let k_auctx : @kernel.AbstractContext = {
+    names: { quals: [], univs: [Name("w")] },
+    constraints: @kernel.empty_pconstraints,
+  }
+  let (k, senv) = @kernel.add_constant(
+    "k",
+    sft_poly_def(
+      Lambda(sft_na("A"), sft_type_u(w), Lambda(sft_na("B"), ty_u, Rel(2))),
+      Prod(sft_na("A"), sft_type_u(w), Prod(sft_na("B"), ty_u, sft_type_u(w))),
+      k_auctx,
+    ),
+    senv,
+  )
+  // Polymorphic Inductive box (A : Type@{u}) : Type@{u} := mk : A -> box A.
+  let box_entry : @kernel.MutualInductiveEntry = {
+    mind_entry_record: None,
+    mind_entry_finite: Finite,
+    mind_entry_params: @kernel.RelContext::of_oldest_first([
+      LocalAssum(sft_na("A"), ty_u),
+    ]),
+    mind_entry_inds: [
+      {
+        mind_entry_typename: "box",
+        mind_entry_arity: ty_u,
+        mind_entry_consnames: ["mk"],
+        mind_entry_lc: [Prod(sft_na("a"), Rel(1), App(Rel(3), [Rel(2)]))],
+      },
+    ],
+    mind_entry_universes: Polymorphic_ind_entry(@kernel.empty_abstract_context),
+    mind_entry_variance: None,
+    mind_entry_private: None,
+  }
+  let ((box_, _), senv) = @kernel.add_mind("box", box_entry, senv)
+  let senv = @kernel.safe_close_section(senv)
+  let env = @kernel.env_of_safe_env(senv)
+  // The section universes u, v became the bound variables 0, 1; the
+  // section constraint is abstracted along.
+  let var0 = @kernel.Level::make_var(0)
+  let var1 = @kernel.Level::make_var(1)
+  let var_lt : @kernel.UnivConstraint = { left: var0, kind: Lt, right: var1 }
+  let sec_auctx : @kernel.AbstractContext = {
+    names: { quals: [], univs: [Name("u"), Name("v")] },
+    constraints: {
+      elims: @sorted_set.SortedSet::empty(),
+      univs: @sorted_set.SortedSet::singleton(var_lt),
+    },
+  }
+  let idt_cb = env.lookup_constant(idt)
+  assert_eq(idt_cb.const_universes, Polymorphic(sec_auctx))
+  let ty_v0 = sft_type_u(var0)
+  assert_true(
+    @kernel.eq_constr(idt_cb.const_type, Prod(sft_na("A"), ty_v0, ty_v0)),
+  )
+  match idt_cb.const_body {
+    Def(b) =>
+      assert_true(@kernel.eq_constr(b, Lambda(sft_na("A"), ty_v0, Rel(1))))
+    _ => fail("idT should be a definition")
+  }
+  // useT := idT@{Var0 Var1}: the reference to idT is applied to the
+  // section instance, abstracted.
+  let uset_cb = env.lookup_constant(uset)
+  assert_eq(uset_cb.const_universes, Polymorphic(sec_auctx))
+  match uset_cb.const_body {
+    Def(b) =>
+      assert_true(
+        @kernel.eq_constr(b, Const(idt, { quals: [], univs: [var0, var1] })),
+      )
+    _ => fail("useT should be a definition")
+  }
+  // k: the section universes come first, its own universe w is lifted to
+  // Var 2.
+  let k_cb = env.lookup_constant(k)
+  assert_eq(
+    k_cb.const_universes,
+    Polymorphic({
+      names: { quals: [], univs: [Name("u"), Name("v"), Name("w")] },
+      constraints: sec_auctx.constraints,
+    }),
+  )
+  let ty_v2 = sft_type_u(@kernel.Level::make_var(2))
+  match k_cb.const_body {
+    Def(b) =>
+      assert_true(
+        @kernel.eq_constr(
+          b,
+          Lambda(sft_na("A"), ty_v2, Lambda(sft_na("B"), ty_v0, Rel(2))),
+        ),
+      )
+    _ => fail("k should be a definition")
+  }
+  // box: the parameter and arity live in Type@{Var0}.
+  let mib = env.lookup_mind(box_)
+  assert_eq(mib.mind_universes, Polymorphic(sec_auctx))
+  match mib.mind_params_ctxt.oldest_first() {
+    [LocalAssum(_, t)] => assert_true(@kernel.eq_constr(t, ty_v0))
+    _ => fail("box should have one parameter")
+  }
+  assert_true(
+    @kernel.eq_constr(
+      mib.mind_packets[0].mind_user_arity,
+      Prod(sft_na("A"), ty_v0, ty_v0),
+    ),
+  )
+}
