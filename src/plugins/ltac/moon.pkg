@@ -29,8 +29,16 @@ import {
 options(
   targets: {
     "uptodate_test.mbt": [ "native", "wasm" ],
-    "uptodate_grammar_test.mbt": [ "native", "wasm" ],
-    "uptodate_ext_test.mbt": [ "native", "wasm" ],
+    "uptodate_g_ltac_test.mbt": [ "native", "wasm" ],
+    "uptodate_g_tactic_test.mbt": [ "native", "wasm" ],
+    "uptodate_extraargs_test.mbt": [ "native", "wasm" ],
+    "uptodate_coretactics_test.mbt": [ "native", "wasm" ],
+    "uptodate_extratactics_test.mbt": [ "native", "wasm" ],
+    "uptodate_g_auto_test.mbt": [ "native", "wasm" ],
+    "uptodate_g_class_test.mbt": [ "native", "wasm" ],
+    "uptodate_g_eqdecide_test.mbt": [ "native", "wasm" ],
+    "uptodate_g_rewrite_test.mbt": [ "native", "wasm" ],
+    "uptodate_profile_ltac_tactics_test.mbt": [ "native", "wasm" ],
   },
 )
 

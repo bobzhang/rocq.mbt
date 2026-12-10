@@ -30,6 +30,12 @@
 // * [get_identifier i] ([Id.of_string_soft "$i"], never a fatal
 //   refutation) is the string ["$i"].
 // * [MLTacMap] ([Map.Make] on [ml_tactic_name], only looked up) is a [Map].
+// * The grammar rules of an [ARGUMENT EXTEND] and its Ltac quotation are
+//   registered through [ltac_plugin_defer_static] (ltac_plugin.mbt): the
+//   ARGUMENT EXTENDs of the plugin's own grammar files are top-level [let]s,
+//   evaluated before the [fn init] that runs the plugin's GRAMMAR EXTENDs in
+//   link order, so their plugin initialisation functions are registered
+//   after g_ltac's (whose levels of [tactic_value] the quotations extend).
 // * The [ltac:val] generic argument of [in_tacval] is created in a
 //   top-level [let]; its registrations run in [fn init].
 
@@ -671,28 +677,32 @@ pub fn[A, B, C] Tacentries::argument_extend(
         @pretyping.Genarg::rawwit(wit),
       )
       let plugin_uid = (plugin, "argextend:" + name)
-      @vernac.Egramml::grammar_extend(
-        plugin_uid~,
-        ignore_kw~,
-        e,
-        @parsing.Procq::fresh(First, [(None, Some(RightA), rules)]),
-      )
+      ltac_plugin_defer_static(() => {
+        @vernac.Egramml::grammar_extend(
+          plugin_uid~,
+          ignore_kw~,
+          e,
+          @parsing.Procq::fresh(First, [(None, Some(RightA), rules)]),
+        )
+      })
       e
     }
   }
   let (rpr, gpr, tpr) = arg.arg_printer
   declare_extra_genarg_pprule(wit, rpr, gpr, tpr)
-  create_ltac_quotation(
-    plugin~,
-    name,
-    lv => {
-      let (_loc, v) = lv
-      TacGeneric(
-        Some(name),
-        @pretyping.Genarg::in_gen(@pretyping.Genarg::rawwit(wit), v),
-      )
-    },
-    (entry, None),
-  )
+  ltac_plugin_defer_static(() => {
+    create_ltac_quotation(
+      plugin~,
+      name,
+      lv => {
+        let (_loc, v) = lv
+        TacGeneric(
+          Some(name),
+          @pretyping.Genarg::in_gen(@pretyping.Genarg::rawwit(wit), v),
+        )
+      },
+      (entry, None),
+    )
+  })
   (wit, entry)
 }

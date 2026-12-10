@@ -32,9 +32,45 @@
 pub let ltac_plugin_name : String = "rocq-runtime.plugins.ltac"
 
 ///|
+/// The registrations deferred by [ltac_plugin_defer_static] until the
+/// grammar of g_ltac.mlg is registered ([None] afterwards).
+let ltac_plugin_deferred : Ref[Array[() -> Unit]?] = Ref(Some([]))
+
+///|
+/// [ltac_plugin_defer_static f]: runs [f] now, or, before the plugin's
+/// [fn init] below ran [g_ltac_init], just after it.
+///
+/// The [ARGUMENT EXTEND]s of the grammar files of the plugin are top-level
+/// [let]s (see src/coqpp/README.md), evaluated before any [fn init] of the
+/// package. Upstream evaluates them in the link order of the modules, so the
+/// plugin initialisation functions (run by [Declare ML Module]) that they
+/// register through [Egramml.grammar_extend ~plugin_uid] (their grammar
+/// rules, and the Ltac quotations extending [Pltac.tactic_value]) come after
+/// the ones of [G_ltac], which create the levels of [tactic_value]. Running
+/// them right after [g_ltac_init] keeps this order. (The only other
+/// difference with the link order is the relative order of these
+/// registrations and the TACTIC EXTENDs / GRAMMAR EXTENDs of extraargs.mlg,
+/// extratactics.mlg, g_auto.mlg, g_rewrite.mlg, ...: these extend other
+/// entries ([simple_tactic], ...) than the fresh entries of the arguments
+/// and [tactic_value], so the resulting grammar is the same.)
+fn ltac_plugin_defer_static(f : () -> Unit) -> Unit {
+  match ltac_plugin_deferred.val {
+    Some(l) => l.push(f)
+    None => f()
+  }
+}
+
+///|
 fn init {
   @vernac.Mltop::declare_static_plugin(ltac_plugin_name)
   g_ltac_init()
+  let deferred = ltac_plugin_deferred.val
+  ltac_plugin_deferred.val = None
+  if deferred is Some(l) {
+    for f in l {
+      f()
+    }
+  }
   extraargs_init()
   coretactics_init()
   extratactics_init()
