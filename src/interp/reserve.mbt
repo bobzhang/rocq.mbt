@@ -14,9 +14,9 @@
 //   [@engine.set_reserved_typed_name] at initialisation, as the OCaml
 //   toplevel [let () = ...]. It catches [Not_found] / [Failure _] (the
 //   [Failure] of [List.chop] etc. inside the matcher is the private
-//   [NopsFailure]) as OCaml does; any other error escaping the matcher
-//   (an uncaught exception in OCaml) is an [abort], since the hook is
-//   non-raising.
+//   [NopsFailure]) as OCaml does; any other error escaping the matcher or
+//   [detype] (an uncaught exception in OCaml) is an [abort], since the
+//   hook is non-raising (kept: non-raising closure type).
 // * The summaries are declared at initialisation (top-level [let]s).
 
 ///|
@@ -212,7 +212,15 @@ fn rsv_revert_reserved_type(
         env,
         evd,
         t,
-      )
+      ) catch {
+        @library.NotFound | Failure(_) => return Anonymous
+        // kept: non-raising closure type (the [Namegen] hook cannot raise)
+        e =>
+          abort(
+            "Reserve.revert_reserved_type: " +
+            @lib.string_of_ppcmds(@lib.CErrors::print(e)),
+          )
+      }
       let factorize_eqns = @pretyping.FactorizeEqnsFlags::current()
       // pedrot: if [Notation_ops.match_notation_constr] may raise
       // [Failure _] then I've introduced a bug...

@@ -152,7 +152,7 @@ fn hipat_whd_beta_prod(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   match @engine.kind(sigma, c) {
     Prod(n, t, c) =>
       @engine.mk_prod(
@@ -187,7 +187,7 @@ fn hipat_match_with_one_constructor(
   onlybinary : Bool,
   allow_rec : Bool,
   t : @kernel.Constr,
-) -> (@kernel.Constr, @list.List[@kernel.Constr])? {
+) -> (@kernel.Constr, @list.List[@kernel.Constr])? raise {
   let (hdapp, args) = @engine.decompose_app_list(sigma, t)
   let res = match @engine.kind(sigma, hdapp) {
     Ind(ind, _) => {
@@ -255,7 +255,7 @@ pub fn match_with_conjunction(
   t : @kernel.Constr,
   strict? : Bool = false,
   onlybinary? : Bool = false,
-) -> (@kernel.Constr, @list.List[@kernel.Constr])? {
+) -> (@kernel.Constr, @list.List[@kernel.Constr])? raise {
   hipat_match_with_one_constructor(
     env,
     sigma,
@@ -272,7 +272,7 @@ pub fn match_with_record(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> (@kernel.Constr, @list.List[@kernel.Constr])? {
+) -> (@kernel.Constr, @list.List[@kernel.Constr])? raise {
   hipat_match_with_one_constructor(env, sigma, None, false, false, t)
 }
 
@@ -283,7 +283,7 @@ pub fn is_conjunction(
   t : @kernel.Constr,
   strict? : Bool = false,
   onlybinary? : Bool = false,
-) -> Bool {
+) -> Bool raise {
   match_with_conjunction(env, sigma, strict~, onlybinary~, t) is Some(_)
 }
 
@@ -292,7 +292,7 @@ pub fn is_record(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   match_with_record(env, sigma, t) is Some(_)
 }
 
@@ -302,7 +302,7 @@ pub fn match_with_tuple(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> (@kernel.Constr, @list.List[@kernel.Constr], Bool)? {
+) -> (@kernel.Constr, @list.List[@kernel.Constr], Bool)? raise {
   let t = hipat_match_with_one_constructor(env, sigma, None, false, true, t)
   t.map(hl => {
     let (hd, l) = hl
@@ -710,7 +710,7 @@ fn hipat_match_arrow_pattern(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> (@kernel.Constr, @kernel.Constr) raise @pretyping.PatternMatchingFailure {
+) -> (@kernel.Constr, @kernel.Constr) raise {
   let result = @pretyping.matches(env, sigma, hipat_rocq_arrow_pattern, t)
   match result.to_array() {
     [(m1, arg), (m2, mind)] => {
@@ -740,9 +740,10 @@ pub fn match_with_nottype(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> (@kernel.Constr, @kernel.Constr)? {
+) -> (@kernel.Constr, @kernel.Constr)? raise {
   let (arg, mind) = hipat_match_arrow_pattern(env, sigma, t) catch {
-    PatternMatchingFailure => return None
+    @pretyping.PatternMatchingFailure => return None
+    e => raise e
   }
   if is_empty_type(env, sigma, mind) {
     Some((mind, arg))
@@ -1200,6 +1201,7 @@ pub fn is_homogeneous_relation(
   }
   let (ctx, ar) = @pretyping.whd_decompose_prod_n(env, sigma, 2, relty) catch {
     @clib.InvalidArgument(_) => return error()
+    e => raise e
   }
   match (ctx, @engine.kind(sigma, ar)) {
     (More((_, t), tail=More((_, u), tail=Empty)), Sort(s)) if @engine.ESorts::kind(

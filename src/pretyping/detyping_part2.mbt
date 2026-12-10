@@ -13,6 +13,10 @@
 //   compared structurally (same result: the sharing is only an
 //   optimisation).
 // * [assert (t = None)] in the [GProj] case is an [abort].
+// * [detype_closed_glob] and [subst_glob_constr] use the eager
+//   [dast_map_eager] instead of the lazy [DAst.map] (whose function cannot
+//   raise), so that the errors of [detype] propagate; OCaml's [DAst.map] is
+//   eager on an evaluated node.
 
 ///|
 /// [detype isgoal avoid ctx c] turns a closed [c], into a glob_constr de
@@ -26,7 +30,7 @@ pub fn[G] detype(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> GlobConstr {
+) -> GlobConstr raise {
   let flags : DetypingFlg = { flg: flags, flg_isgoal: isgoal }
   let avoid = dt_avoid_make(flags.flg.fast_names, avoid)
   dt_detype(d, flags, avoid, (@engine.names_of_rel_context(env), env), sigma, t)
@@ -40,7 +44,7 @@ fn dt_detype_rel_context_aux(
   env : DtEnv,
   sigma : @engine.EvarMap,
   sign : @kernel.RelContext,
-) -> @list.List[GlobDecl] {
+) -> @list.List[GlobDecl] raise {
   let out : Array[GlobDecl] = []
   let mut env = env
   for decl in sign.decls.rev() {
@@ -71,7 +75,7 @@ pub fn[G] detype_rel_context(
   env : (@list.List[@kernel.Name], @kernel.Env),
   sigma : @engine.EvarMap,
   sign : @kernel.RelContext,
-) -> @list.List[GlobDecl] {
+) -> @list.List[GlobDecl] raise {
   let flags : DetypingFlg = { flg: flags, flg_isgoal: false }
   let avoid = dt_avoid_make(flags.flg.fast_names, avoid)
   dt_detype_rel_context_aux(d, flags, avoid, env, sigma, sign)
@@ -86,7 +90,7 @@ pub fn[G] detype_closed_glob(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : ClosedGlobConstr,
-) -> GlobConstr {
+) -> GlobConstr raise {
   let convert_id = (cl : Closure, id : String) => match cl.idents.get(id) {
     Some(id) => id
     None => id
@@ -95,8 +99,8 @@ pub fn[G] detype_closed_glob(
     Name(id) => @kernel.Name::Name(convert_id(cl, id))
     Anonymous => Anonymous
   }
-  fn aux(cl : Closure, cg : GlobConstr) -> GlobConstr {
-    cg.map(c => match c {
+  fn aux(cl : Closure, cg : GlobConstr) -> GlobConstr raise {
+    dast_map_eager(c => match c {
       GVar(id) =>
         // if [id] is bound to a name.
         match cl.idents.get(id) {
@@ -155,7 +159,7 @@ pub fn[G] detype_closed_glob(
         GCases(sty, po, tml, eqns)
       }
       _ => map_glob_constr(c => aux(cl, c), cg).get()
-    })
+    }, cg)
   }
 
   aux(t.closure, t.term)
@@ -280,7 +284,7 @@ pub fn subst_cases_pattern(
 }
 
 ///|
-fn[A] dt_option_smart_map(f : (A) -> A, o : A?) -> A? {
+fn[A] dt_option_smart_map(f : (A) -> A raise?, o : A?) -> A? raise? {
   match o {
     None => o
     Some(x) => {
@@ -295,7 +299,7 @@ fn[A] dt_option_smart_map(f : (A) -> A, o : A?) -> A? {
 }
 
 ///|
-fn[A] dt_array_smart_map(f : (A) -> A, a : Array[A]) -> Array[A] {
+fn[A] dt_array_smart_map(f : (A) -> A raise?, a : Array[A]) -> Array[A] raise? {
   let mut changed = false
   let out = a.map(x => {
     let x_ = f(x)
@@ -317,9 +321,9 @@ pub fn subst_glob_constr(
   env : @kernel.Env,
   subst : @kernel.Substitution,
   c : GlobConstr,
-) -> GlobConstr {
+) -> GlobConstr raise {
   let sub = (c : GlobConstr) => subst_glob_constr(env, subst, c)
-  c.map(raw => match raw {
+  dast_map_eager(raw => match raw {
     GRef(ref_, u) => {
       let (ref__, t) = @library.subst_global(subst, ref_)
       if ref__ == ref_ {
@@ -541,7 +545,7 @@ pub fn subst_glob_constr(
         GArray(u, t_, def_, ty_)
       }
     }
-  })
+  }, c)
 }
 
 ///|

@@ -82,6 +82,7 @@ fn typing_fresh_template_context(
             let (sigma1, s) = if i < args.length() {
               try (sigma, sort_of_arity(env, sigma, args[i].uj_type)) catch {
                 @kernel.NotArity => sigma.new_sort_variable(@engine.univ_flexible)
+                e => raise e
               }
             } else if refresh_all {
               sigma.new_sort_variable(@engine.univ_flexible)

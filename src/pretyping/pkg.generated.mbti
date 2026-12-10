@@ -53,7 +53,7 @@ pub let always_print_regular_match_style : @ref.Ref[Bool]
 
 pub fn apply_hooks(@kernel.Env, @engine.EvarMap, ((@kernel.KerName, @kernel.Instance), @list.List[@kernel.Constr]?, @kernel.Constr), (@kernel.Constr, @list.List[@kernel.Constr])) -> (@engine.EvarMap, CanonicalSolution)? raise
 
-pub fn apply_rules((@kernel.RelContext, (@kernel.Constr, @list.List[StackMember])) -> (@kernel.Constr, @list.List[StackMember]), @kernel.Env, @engine.EvarMap, @kernel.Instance, Array[@kernel.MachineRewriteRule], @list.List[StackMember]) -> (@kernel.Constr, @list.List[StackMember]) raise PatternFailure
+pub fn apply_rules((@kernel.RelContext, (@kernel.Constr, @list.List[StackMember])) -> (@kernel.Constr, @list.List[StackMember]) raise, @kernel.Env, @engine.EvarMap, @kernel.Instance, Array[@kernel.MachineRewriteRule], @list.List[StackMember]) -> (@kernel.Constr, @list.List[StackMember]) raise
 
 pub fn arguments_names(@kernel.Env, @kernel.GlobRef) -> @list.List[@kernel.Name]?
 
@@ -289,7 +289,7 @@ pub fn define_evar_as_product(@kernel.Env, @engine.EvarMap, name? : String, (Int
 
 pub fn define_evar_as_sort(@kernel.Env, @engine.EvarMap, (Int32, @clib.SList[@kernel.Constr])) -> (@engine.EvarMap, @kernel.Sort) raise
 
-pub fn dest_arity(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.RelContext, @kernel.Sort) raise @kernel.NotArity
+pub fn dest_arity(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.RelContext, @kernel.Sort) raise
 
 pub fn dest_class_app(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> ((Typeclass, @kernel.Instance), @list.List[@kernel.Constr]) raise
 
@@ -301,11 +301,11 @@ pub fn dest_recarg(@kernel.Rtree[@kernel.Recarg]) -> @kernel.Recarg
 
 pub fn dest_subterms(@kernel.Rtree[@kernel.Recarg]) -> Array[Array[@kernel.Rtree[@kernel.Recarg]]]
 
-pub fn[G] detype(Delay, flags~ : DetypeFlags, isgoal? : Bool, avoid? : (@engine.Generator[G], G), @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.DAst[GlobConstrR]
+pub fn[G] detype(Delay, flags~ : DetypeFlags, isgoal? : Bool, avoid? : (@engine.Generator[G], G), @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.DAst[GlobConstrR] raise
 
-pub fn[G] detype_closed_glob(flags~ : DetypeFlags, isgoal? : Bool, avoid? : (@engine.Generator[G], G), @kernel.Env, @engine.EvarMap, ClosedGlobConstr) -> @lib.DAst[GlobConstrR]
+pub fn[G] detype_closed_glob(flags~ : DetypeFlags, isgoal? : Bool, avoid? : (@engine.Generator[G], G), @kernel.Env, @engine.EvarMap, ClosedGlobConstr) -> @lib.DAst[GlobConstrR] raise
 
-pub fn[G] detype_rel_context(Delay, flags~ : DetypeFlags, avoid? : (@engine.Generator[G], G), (@list.List[@kernel.Name], @kernel.Env), @engine.EvarMap, @kernel.RelContext) -> @list.List[(@kernel.Name, GlobRelevance?, BindingKind, @lib.DAst[GlobConstrR]?, @lib.DAst[GlobConstrR])]
+pub fn[G] detype_rel_context(Delay, flags~ : DetypeFlags, avoid? : (@engine.Generator[G], G), (@list.List[@kernel.Name], @kernel.Env), @engine.EvarMap, @kernel.RelContext) -> @list.List[(@kernel.Name, GlobRelevance?, BindingKind, @lib.DAst[GlobConstrR]?, @lib.DAst[GlobConstrR])] raise
 
 pub fn detype_sort(universes~ : Bool, qualities~ : Bool, @engine.EvarMap, @kernel.Sort) -> (GlobQuality?, GlobSortGen[@list.List[(GlobSortName, Int32)]])
 
@@ -465,19 +465,19 @@ pub fn find_class_glob_type(@lib.DAst[GlobConstrR]) -> ClTyp?
 
 pub fn find_class_type(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (ClTyp, @kernel.Instance, @list.List[@kernel.Constr])? raise
 
-pub fn find_coinductive(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])?
+pub fn find_coinductive(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])? raise
 
-pub fn find_conclusion(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
+pub fn find_conclusion(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
 
 pub fn find_hnf_rectype(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr]) raise
 
-pub fn find_inductive(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])?
+pub fn find_inductive(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])? raise
 
-pub fn find_mrectype(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])?
+pub fn find_mrectype(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> ((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])? raise
 
-pub fn find_mrectype_vect(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> ((@kernel.Inductive, @kernel.Instance), Array[@kernel.Constr])?
+pub fn find_mrectype_vect(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> ((@kernel.Inductive, @kernel.Instance), Array[@kernel.Constr])? raise
 
-pub fn find_rectype(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> InductiveType?
+pub fn find_rectype(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> InductiveType? raise
 
 pub fn fold_commands(@list.List[@kernel.Constr], @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
 
@@ -579,17 +579,17 @@ pub fn hnf_constr(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Const
 
 pub fn hnf_constr0(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
 
-pub fn hnf_lam_app(@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> @kernel.Constr
+pub fn hnf_lam_app(@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> @kernel.Constr raise
 
-pub fn hnf_lam_applist(@kernel.Env, @engine.EvarMap, @kernel.Constr, @list.List[@kernel.Constr]) -> @kernel.Constr
+pub fn hnf_lam_applist(@kernel.Env, @engine.EvarMap, @kernel.Constr, @list.List[@kernel.Constr]) -> @kernel.Constr raise
 
-pub fn hnf_lam_appvect(@kernel.Env, @engine.EvarMap, @kernel.Constr, Array[@kernel.Constr]) -> @kernel.Constr
+pub fn hnf_lam_appvect(@kernel.Env, @engine.EvarMap, @kernel.Constr, Array[@kernel.Constr]) -> @kernel.Constr raise
 
-pub fn hnf_prod_app(@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> @kernel.Constr
+pub fn hnf_prod_app(@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> @kernel.Constr raise
 
-pub fn hnf_prod_applist(@kernel.Env, @engine.EvarMap, @kernel.Constr, @list.List[@kernel.Constr]) -> @kernel.Constr
+pub fn hnf_prod_applist(@kernel.Env, @engine.EvarMap, @kernel.Constr, @list.List[@kernel.Constr]) -> @kernel.Constr raise
 
-pub fn hnf_prod_appvect(@kernel.Env, @engine.EvarMap, @kernel.Constr, Array[@kernel.Constr]) -> @kernel.Constr
+pub fn hnf_prod_appvect(@kernel.Env, @engine.EvarMap, @kernel.Constr, Array[@kernel.Constr]) -> @kernel.Constr raise
 
 pub fn in_every_hyp(ClauseExpr[String]) -> Bool
 
@@ -667,7 +667,7 @@ pub fn[A] is_all_occurrences(OccurrencesGen[A]) -> Bool
 
 pub fn is_allowed_elimination(@engine.EvarMap, (@kernel.MutualInductiveBody, @kernel.OneInductiveBody), @kernel.Instance, @kernel.Sort) -> Bool
 
-pub fn is_arity(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool
+pub fn is_arity(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool raise
 
 pub fn is_class(@kernel.Env, @kernel.GlobRef) -> Bool
 
@@ -687,17 +687,17 @@ pub fn is_evar_allowed(UnifyFlags, @engine.EvarMap, Int32) -> Bool
 
 pub fn is_fconv(reds? : @kernel.TransparentState, @kernel.ConvPb, @kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> Bool
 
-pub fn is_head_evar(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool
+pub fn is_head_evar(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool raise
 
 pub fn is_keyed_unification() -> Bool
 
-pub fn is_matching(@kernel.Env, @engine.EvarMap, ConstrPatternR[Empty], @kernel.Constr) -> Bool
+pub fn is_matching(@kernel.Env, @engine.EvarMap, ConstrPatternR[Empty], @kernel.Constr) -> Bool raise
 
 pub fn is_matching_appsubterm(closed? : Bool, @kernel.Env, @engine.EvarMap, ConstrPatternR[Empty], @kernel.Constr) -> Bool
 
 pub fn is_matching_appsubterm_cached(SubtermCache, @kernel.Env, @engine.EvarMap, ConstrPatternR[Empty], @kernel.Constr) -> Bool raise
 
-pub fn is_matching_head(@kernel.Env, @engine.EvarMap, ConstrPatternR[Empty], @kernel.Constr) -> Bool
+pub fn is_matching_head(@kernel.Env, @engine.EvarMap, ConstrPatternR[Empty], @kernel.Constr) -> Bool raise
 
 pub fn is_maybe_class_type(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool
 
@@ -707,11 +707,11 @@ pub fn is_program_cases() -> Bool
 
 pub fn is_program_generalized_coercion() -> Bool
 
-pub fn is_rigid(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool
+pub fn is_rigid(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool raise
 
 pub fn is_selected(Int32, OccurrencesGen[Int32]) -> Bool
 
-pub fn is_sort(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool
+pub fn is_sort(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool raise
 
 pub fn is_squashed(@engine.EvarMap, (@kernel.MutualInductiveBody, @kernel.OneInductiveBody), @kernel.Instance) -> @kernel.Squash?
 
@@ -759,7 +759,7 @@ pub fn judge_of_variable(@kernel.Env, String) -> @kernel.Judgment raise @kernel.
 
 pub fn kind_of_glob_kind(@engine.GlobEvarKind) -> @engine.EvarKind
 
-pub fn kind_of_head(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> HeadApproximation
+pub fn kind_of_head(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> HeadApproximation raise
 
 pub fn legacy_bad_pattern_of_constr(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> ConstrPatternR[Empty] raise
 
@@ -785,7 +785,7 @@ pub fn load_instance(@kernel.Env, Instance) -> Unit
 
 pub fn loc_of_glob_constr(@lib.DAst[GlobConstrR]) -> @lib.Loc?
 
-pub fn local_whd_state_gen(@kernel.Reds, @kernel.Env, @engine.EvarMap, (@kernel.Constr, @list.List[StackMember]), metas? : MetaHandler) -> (@kernel.Constr, @list.List[StackMember])
+pub fn local_whd_state_gen(@kernel.Reds, @kernel.Env, @engine.EvarMap, (@kernel.Constr, @list.List[StackMember]), metas? : MetaHandler) -> (@kernel.Constr, @list.List[StackMember]) raise
 
 pub fn lookup_all(@kernel.Inductive, @kernel.GlobRef, @list.List[Bool]) -> Result[(Bool, @kernel.GlobRef), (String, @kernel.Inductive, @kernel.GlobRef)]
 
@@ -847,7 +847,7 @@ pub fn map_glob_constr((@lib.DAst[GlobConstrR]) -> @lib.DAst[GlobConstrR] raise?
 
 pub fn map_glob_constr_left_to_right((@lib.DAst[GlobConstrR]) -> @lib.DAst[GlobConstrR] raise?, @lib.DAst[GlobConstrR]) -> @lib.DAst[GlobConstrR] raise?
 
-pub fn map_glob_constr_left_to_right_with_names((@lib.DAst[GlobConstrR]) -> @lib.DAst[GlobConstrR] raise?, (@kernel.Name) -> @kernel.Name raise?, @lib.DAst[GlobConstrR]) -> @lib.DAst[GlobConstrR] raise?
+pub fn map_glob_constr_left_to_right_with_names((@lib.DAst[GlobConstrR]) -> @lib.DAst[GlobConstrR] raise?, (@kernel.Name) -> @kernel.Name raise?, @lib.DAst[GlobConstrR]) -> @lib.DAst[GlobConstrR] raise
 
 pub fn[A, B] map_glob_sort_gen((A) -> B, GlobSortGen[A]) -> GlobSortGen[B]
 
@@ -867,9 +867,9 @@ pub fn[A, B, L] map_pattern_with_binders_gen((@kernel.Name, L) -> L raise?, (L, 
 
 pub fn match_subterm(@kernel.Env, @engine.EvarMap, (@sorted_set.SortedSet[String], ConstrPatternR[Empty]), @kernel.Constr) -> @clib.IStream[MatchingResult]
 
-pub fn matches(@kernel.Env, @engine.EvarMap, ConstrPatternR[Empty], @kernel.Constr) -> @sorted_map.SortedMap[String, @kernel.Constr] raise PatternMatchingFailure
+pub fn matches(@kernel.Env, @engine.EvarMap, ConstrPatternR[Empty], @kernel.Constr) -> @sorted_map.SortedMap[String, @kernel.Constr] raise
 
-pub fn matches_head(@kernel.Env, @engine.EvarMap, ConstrPatternR[Empty], @kernel.Constr) -> @sorted_map.SortedMap[String, @kernel.Constr] raise PatternMatchingFailure
+pub fn matches_head(@kernel.Env, @engine.EvarMap, ConstrPatternR[Empty], @kernel.Constr) -> @sorted_map.SortedMap[String, @kernel.Constr] raise
 
 pub fn metavars_of(@kernel.Constr) -> @sorted_set.SortedSet[Int32]
 
@@ -1212,7 +1212,7 @@ pub fn solve_unif_constraints_with_heuristics(@kernel.Env, flags? : UnifyFlags, 
 
 pub fn sort_of(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@engine.EvarMap, @kernel.Sort) raise
 
-pub fn sort_of_arity(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Sort raise @kernel.NotArity
+pub fn sort_of_arity(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Sort raise
 
 pub fn sorts_for_schemes((@kernel.MutualInductiveBody, @kernel.OneInductiveBody)) -> @list.List[@engine.QualityOrSet]
 
@@ -1220,7 +1220,7 @@ pub fn sorts_of_context(@kernel.Env, @engine.EvarMap, @kernel.RelContext) -> @li
 
 pub let special_meta : Int32
 
-pub fn splay_arity(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Sort) raise @kernel.NotArity
+pub fn splay_arity(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Sort) raise
 
 pub fn split_as_array(@kernel.Env, @engine.EvarMap, @kernel.Constr?) -> (@engine.EvarMap, @kernel.Constr?) raise
 
@@ -1264,7 +1264,7 @@ pub fn stack_strip_app(@list.List[StackMember]) -> (@list.List[StackMember], @li
 
 pub fn stack_strip_n_app(Int32, @list.List[StackMember]) -> (@list.List[StackMember], @kernel.Constr, @list.List[StackMember])?
 
-pub fn stack_tail(Int32, @list.List[StackMember]) -> @list.List[StackMember]
+pub fn stack_tail(Int32, @list.List[StackMember]) -> @list.List[StackMember] raise
 
 pub fn stack_zip(@engine.EvarMap, (@kernel.Constr, @list.List[StackMember])) -> @kernel.Constr
 
@@ -1284,7 +1284,7 @@ pub fn subst_coercion(@kernel.Substitution, CoeInfoTyp) -> CoeInfoTyp raise
 
 pub fn subst_evaluable_reference(@kernel.Substitution, EvaluableRef) -> EvaluableRef
 
-pub fn subst_glob_constr(@kernel.Env, @kernel.Substitution, @lib.DAst[GlobConstrR]) -> @lib.DAst[GlobConstrR]
+pub fn subst_glob_constr(@kernel.Env, @kernel.Substitution, @lib.DAst[GlobConstrR]) -> @lib.DAst[GlobConstrR] raise
 
 pub fn subst_pattern(@kernel.Env, @engine.EvarMap, @kernel.Substitution, ConstrPatternR[Empty]) -> ConstrPatternR[Empty] raise
 
@@ -1316,7 +1316,7 @@ pub fn type_of_inductive(@kernel.Env, @kernel.Inductive, @kernel.Instance) -> @k
 
 pub fn type_of_projection_constant(@kernel.Env, @kernel.Projection, @kernel.Instance) -> @kernel.Constr
 
-pub fn type_of_projection_knowing_arg(@kernel.Env, @engine.EvarMap, @kernel.Projection, @kernel.Constr, @kernel.Constr) -> @kernel.Constr?
+pub fn type_of_projection_knowing_arg(@kernel.Env, @engine.EvarMap, @kernel.Projection, @kernel.Constr, @kernel.Constr) -> @kernel.Constr? raise
 
 pub fn type_of_variable(@kernel.Env, String) -> @kernel.Constr raise @kernel.TypeError
 
@@ -1372,87 +1372,87 @@ pub fn w_unify_to_subterm_all(metas? : Meta, @kernel.Env, @engine.EvarMap, flags
 
 pub fn warn_variable_collision(loc? : @lib.Loc, String) -> Unit raise @lib.WarnError
 
-pub fn whd_all(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> @kernel.Constr
+pub fn whd_all(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> @kernel.Constr raise
 
-pub fn whd_all_stack(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> (@kernel.Constr, @list.List[@kernel.Constr])
+pub fn whd_all_stack(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise
 
-pub fn whd_all_state(@kernel.Env, @engine.EvarMap, (@kernel.Constr, @list.List[StackMember]), metas? : MetaHandler) -> (@kernel.Constr, @list.List[StackMember])
+pub fn whd_all_state(@kernel.Env, @engine.EvarMap, (@kernel.Constr, @list.List[StackMember]), metas? : MetaHandler) -> (@kernel.Constr, @list.List[StackMember]) raise
 
-pub fn whd_allnolet(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
+pub fn whd_allnolet(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
 
-pub fn whd_allnolet_stack(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> (@kernel.Constr, @list.List[@kernel.Constr])
+pub fn whd_allnolet_stack(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise
 
-pub fn whd_allnolet_state(@kernel.Env, @engine.EvarMap, (@kernel.Constr, @list.List[StackMember]), metas? : MetaHandler) -> (@kernel.Constr, @list.List[StackMember])
+pub fn whd_allnolet_state(@kernel.Env, @engine.EvarMap, (@kernel.Constr, @list.List[StackMember]), metas? : MetaHandler) -> (@kernel.Constr, @list.List[StackMember]) raise
 
-pub fn whd_beta(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
+pub fn whd_beta(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
 
-pub fn whd_beta_stack(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> (@kernel.Constr, @list.List[@kernel.Constr])
+pub fn whd_beta_stack(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise
 
-pub fn whd_beta_state(@kernel.Env, @engine.EvarMap, (@kernel.Constr, @list.List[StackMember]), metas? : MetaHandler) -> (@kernel.Constr, @list.List[StackMember])
+pub fn whd_beta_state(@kernel.Env, @engine.EvarMap, (@kernel.Constr, @list.List[StackMember]), metas? : MetaHandler) -> (@kernel.Constr, @list.List[StackMember]) raise
 
-pub fn whd_betadeltazeta(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
+pub fn whd_betadeltazeta(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
 
-pub fn whd_betadeltazeta_stack(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> (@kernel.Constr, @list.List[@kernel.Constr])
+pub fn whd_betadeltazeta_stack(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise
 
-pub fn whd_betaiota(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> @kernel.Constr
+pub fn whd_betaiota(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> @kernel.Constr raise
 
-pub fn whd_betaiota_deltazeta_for_iota_state(@kernel.TransparentState, @kernel.Env, @engine.EvarMap, (@kernel.Constr, @list.List[StackMember]), metas? : MetaHandler) -> (@kernel.Constr, @list.List[StackMember])
+pub fn whd_betaiota_deltazeta_for_iota_state(@kernel.TransparentState, @kernel.Env, @engine.EvarMap, (@kernel.Constr, @list.List[StackMember]), metas? : MetaHandler) -> (@kernel.Constr, @list.List[StackMember]) raise
 
-pub fn whd_betaiota_stack(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> (@kernel.Constr, @list.List[@kernel.Constr])
+pub fn whd_betaiota_stack(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise
 
-pub fn whd_betaiota_state(@kernel.Env, @engine.EvarMap, (@kernel.Constr, @list.List[StackMember]), metas? : MetaHandler) -> (@kernel.Constr, @list.List[StackMember])
+pub fn whd_betaiota_state(@kernel.Env, @engine.EvarMap, (@kernel.Constr, @list.List[StackMember]), metas? : MetaHandler) -> (@kernel.Constr, @list.List[StackMember]) raise
 
-pub fn whd_betaiotazeta(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> @kernel.Constr
+pub fn whd_betaiotazeta(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> @kernel.Constr raise
 
-pub fn whd_betaiotazeta_stack(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> (@kernel.Constr, @list.List[@kernel.Constr])
+pub fn whd_betaiotazeta_stack(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise
 
-pub fn whd_betaiotazeta_state(@kernel.Env, @engine.EvarMap, (@kernel.Constr, @list.List[StackMember]), metas? : MetaHandler) -> (@kernel.Constr, @list.List[StackMember])
+pub fn whd_betaiotazeta_state(@kernel.Env, @engine.EvarMap, (@kernel.Constr, @list.List[StackMember]), metas? : MetaHandler) -> (@kernel.Constr, @list.List[StackMember]) raise
 
-pub fn whd_betalet(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
+pub fn whd_betalet(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
 
-pub fn whd_betalet_stack(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> (@kernel.Constr, @list.List[@kernel.Constr])
+pub fn whd_betalet_stack(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise
 
 pub fn whd_compute(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
 
-pub fn whd_const(@kernel.KerName, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
+pub fn whd_const(@kernel.KerName, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
 
-pub fn whd_decompose_lambda(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr)
+pub fn whd_decompose_lambda(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise
 
-pub fn whd_decompose_lambda_n(@kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise @clib.InvalidArgument
+pub fn whd_decompose_lambda_n(@kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise
 
-pub fn whd_decompose_lambda_n_assum(@kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> (@kernel.RelContext, @kernel.Constr) raise @clib.InvalidArgument
+pub fn whd_decompose_lambda_n_assum(@kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> (@kernel.RelContext, @kernel.Constr) raise
 
-pub fn whd_decompose_prod(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr)
+pub fn whd_decompose_prod(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise
 
-pub fn whd_decompose_prod_decls(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.RelContext, @kernel.Constr)
+pub fn whd_decompose_prod_decls(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.RelContext, @kernel.Constr) raise
 
-pub fn whd_decompose_prod_n(@kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise @clib.InvalidArgument
+pub fn whd_decompose_prod_n(@kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise
 
-pub fn whd_decompose_prod_n_assum(@kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> (@kernel.RelContext, @kernel.Constr) raise @clib.InvalidArgument
+pub fn whd_decompose_prod_n_assum(@kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> (@kernel.RelContext, @kernel.Constr) raise
 
-pub fn whd_decompose_prod_n_decls(@kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> (@kernel.RelContext, @kernel.Constr) raise @clib.InvalidArgument
+pub fn whd_decompose_prod_n_decls(@kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> (@kernel.RelContext, @kernel.Constr) raise
 
-pub fn whd_delta(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
+pub fn whd_delta(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
 
-pub fn whd_delta_stack(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> (@kernel.Constr, @list.List[@kernel.Constr])
+pub fn whd_delta_stack(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise
 
 pub fn whd_evar(@engine.EvarMap, @kernel.Constr) -> @kernel.Constr
 
-pub fn whd_nored(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> @kernel.Constr
+pub fn whd_nored(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> @kernel.Constr raise
 
-pub fn whd_nored_stack(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> (@kernel.Constr, @list.List[@kernel.Constr])
+pub fn whd_nored_stack(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise
 
-pub fn whd_nored_state(@kernel.Env, @engine.EvarMap, (@kernel.Constr, @list.List[StackMember]), metas? : MetaHandler) -> (@kernel.Constr, @list.List[StackMember])
+pub fn whd_nored_state(@kernel.Env, @engine.EvarMap, (@kernel.Constr, @list.List[StackMember]), metas? : MetaHandler) -> (@kernel.Constr, @list.List[StackMember]) raise
 
 pub fn whd_simpl(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
 
-pub fn whd_stack_gen(@kernel.Reds, @kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> (@kernel.Constr, @list.List[@kernel.Constr])
+pub fn whd_stack_gen(@kernel.Reds, @kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise
 
-pub fn whd_state_gen(@kernel.Reds, @kernel.Env, @engine.EvarMap, (@kernel.Constr, @list.List[StackMember]), metas? : MetaHandler) -> (@kernel.Constr, @list.List[StackMember])
+pub fn whd_state_gen(@kernel.Reds, @kernel.Env, @engine.EvarMap, (@kernel.Constr, @list.List[StackMember]), metas? : MetaHandler) -> (@kernel.Constr, @list.List[StackMember]) raise
 
-pub fn whd_zeta(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
+pub fn whd_zeta(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
 
-pub fn whd_zeta_stack(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> (@kernel.Constr, @list.List[@kernel.Constr])
+pub fn whd_zeta_stack(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise
 
 // Errors
 pub(all) suberror AnomalyInConversion {
@@ -1626,7 +1626,7 @@ pub(all) struct CanonicalSolution {
   cvalue_arguments : @list.List[@kernel.Constr]
 }
 pub fn CanonicalSolution::find(@kernel.Env, @engine.EvarMap, (@kernel.GlobRef, ValuePattern)) -> (@engine.EvarMap, Self)? raise
-pub fn CanonicalSolution::is_open_canonical_projection(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> Bool
+pub fn CanonicalSolution::is_open_canonical_projection(@kernel.Env, @engine.EvarMap, @kernel.Constr, metas? : MetaHandler) -> Bool raise
 pub fn CanonicalSolution::print(@kernel.Env, @engine.EvarMap, Self) -> @lib.Pp
 
 #derive(Eq, @debug.Debug)
@@ -1950,7 +1950,7 @@ pub fn[L] Genarg::list_of_genargs(ArgumentType, @list.List[GenericArgument[L]]) 
 pub fn[R, G, T] Genarg::make0(String) -> GenargType[R, G, T]
 pub fn[R, G, T] Genarg::opt_arg(GenargType[R, G, T]) -> GenargType[R?, G?, T?]
 pub fn[L] Genarg::opt_of_genarg(ArgumentType, GenericArgument[L]?) -> GenericArgument[L]
-pub fn[A, L] Genarg::out_gen(AbstractArgumentType[A, L], GenericArgument[L]) -> A
+pub fn[A, L] Genarg::out_gen(AbstractArgumentType[A, L], GenericArgument[L]) -> A raise
 pub fn[A, L] Genarg::out_gen_opt(AbstractArgumentType[A, L], GenericArgument[L]) -> A?
 pub fn[R1, G1, T1, R2, G2, T2] Genarg::pair_arg(GenargType[R1, G1, T1], GenargType[R2, G2, T2]) -> GenargType[(R1, R2), (G1, G2), (T1, T2)]
 pub fn[L] Genarg::pair_of_genargs(GenericArgument[L], GenericArgument[L]) -> GenericArgument[L]
@@ -2003,7 +2003,7 @@ pub fn Gensubst::constr_subst(@kernel.Substitution, GenConstrGlb) -> GenConstrGl
 pub fn Gensubst::generic_substitute(@kernel.Substitution, GenericArgument[GLevel]) -> GenericArgument[GLevel]
 pub fn[R, G] Gensubst::register_constr_subst(GenConstrTag[R, G], (@kernel.Substitution, G) -> G) -> Unit
 pub fn[R, G, T] Gensubst::register_subst0(GenargType[R, G, T], (@kernel.Substitution, G) -> G) -> Unit
-pub fn[R, G, T] Gensubst::substitute(GenargType[R, G, T]) -> (@kernel.Substitution, G) -> G
+pub fn[R, G, T] Gensubst::substitute(GenargType[R, G, T]) -> (@kernel.Substitution, G) -> G raise
 
 pub(all) enum GlobConstrR {
   GRef(@kernel.GlobRef, GlobInstance?)
@@ -2299,11 +2299,11 @@ pub fn Meta::map_metas((@kernel.Constr) -> @kernel.Constr raise?, Self) -> Self 
 pub fn Meta::meta_assign(Int32, (@kernel.Constr, InstanceTypingStatus), Self, @engine.EvarMap) -> (@engine.EvarMap, Self) raise
 pub fn Meta::meta_declare(Int32, @kernel.Constr, name? : @kernel.Name, Self) -> Self
 pub fn Meta::meta_ftype(Self, Int32) -> Freelisted[@kernel.Constr]?
-pub fn Meta::meta_instance(Self, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr
+pub fn Meta::meta_instance(Self, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
 pub fn Meta::meta_merge(Self, Self) -> Self
 pub fn Meta::meta_name(Self, Int32) -> @kernel.Name
 pub fn Meta::meta_opt_fvalue(Self, Int32) -> Freelisted[@kernel.Constr]?
-pub fn Meta::meta_type(Self, @kernel.Env, @engine.EvarMap, Int32) -> @kernel.Constr
+pub fn Meta::meta_type(Self, @kernel.Env, @engine.EvarMap, Int32) -> @kernel.Constr raise
 pub fn Meta::pr_metamap(@kernel.Env, @engine.EvarMap, Self) -> @lib.Pp
 pub fn Meta::pr_metaset(@sorted_set.SortedSet[Int32]) -> @lib.Pp
 
@@ -2489,7 +2489,7 @@ pub(all) enum ReductionBehaviour {
 }
 pub fn ReductionBehaviour::get(@kernel.KerName) -> Self?
 pub fn ReductionBehaviour::get_from_db(ReductionBehaviourDb, @kernel.KerName) -> Self?
-pub fn ReductionBehaviour::print(@kernel.KerName) -> @lib.Pp
+pub fn ReductionBehaviour::print(@kernel.KerName) -> @lib.Pp raise
 pub fn ReductionBehaviour::set(local_~ : Bool, @kernel.KerName, Self?) -> Unit raise
 
 pub(all) struct ReductionBehaviourDb {
@@ -2499,7 +2499,7 @@ pub(all) struct ReductionBehaviourDb {
 pub fn ReductionBehaviourDb::all_never_unfold(Self) -> @kernel.Pred[@kernel.KerName]
 pub fn ReductionBehaviourDb::empty() -> Self
 pub fn ReductionBehaviourDb::get() -> Self
-pub fn ReductionBehaviourDb::print(Self, @kernel.KerName) -> @lib.Pp
+pub fn ReductionBehaviourDb::print(Self, @kernel.KerName) -> @lib.Pp raise
 
 pub(all) enum ReductionTacticErrorKind {
   InvalidAbstraction(@kernel.Env, @engine.EvarMap, @kernel.Constr, (@kernel.Env, @kernel.TypeErrorKind))
@@ -2905,7 +2905,7 @@ pub type Stack = @list.List[StackMember]
 
 pub type State = (@kernel.Constr, @list.List[StackMember])
 
-pub type StateReductionFunction = (@kernel.Env, @engine.EvarMap, (@kernel.Constr, @list.List[StackMember]), MetaHandler?) -> (@kernel.Constr, @list.List[StackMember])
+pub type StateReductionFunction = (@kernel.Env, @engine.EvarMap, (@kernel.Constr, @list.List[StackMember]), MetaHandler?) -> (@kernel.Constr, @list.List[StackMember]) raise
 
 pub type SubstFun[G] = (@kernel.Substitution, G) -> G
 

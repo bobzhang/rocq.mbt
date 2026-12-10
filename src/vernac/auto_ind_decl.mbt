@@ -402,7 +402,7 @@ fn aid_deps_aux(
   env : @kernel.Env,
   accu : @list.List[@kernel.KerName],
   c : @kernel.Constr,
-) -> @list.List[@kernel.KerName] {
+) -> @list.List[@kernel.KerName] raise {
   let (c, a) = @pretyping.whd_all_stack(env, sigma, c)
   let fold_args = (accu : @list.List[@kernel.KerName]) => {
     let mut accu = accu
@@ -451,16 +451,19 @@ fn aid_deps_aux(
     | Int(_)
     | Float(_)
     | String(_)
-    | Array(_) =>
+    | Array(_) => {
+      let g : (@kernel.RelDecl, @kernel.Env) -> @kernel.Env raise = (d, e) =>
+        e.push_rel(d)
       @engine.fold_constr_with_full_binders(
         env,
         sigma,
-        (d, e : @kernel.Env) => e.push_rel(d),
+        g,
         (e, acc, c) => aid_deps_aux(kn, sigma, e, acc, c),
         env,
         fold_args(accu),
         c,
       )
+    }
   }
 }
 

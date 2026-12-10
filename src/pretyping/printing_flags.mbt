@@ -11,7 +11,8 @@
 // * The getters obtained with [declare_bool_option_and_ref] are exposed
 //   as functions ([print_sort_quality ()] etc.).
 // * [Nametab.pr_global_env] raising [Not_found] inside a table printer
-//   (an uncaught exception in OCaml) is an [abort].
+//   (an uncaught exception in OCaml) is an [abort]: the [Goptions] printer
+//   fields cannot raise (non-raising closure).
 // * [Environ.QInd.canonize] is the identity.
 
 ///|

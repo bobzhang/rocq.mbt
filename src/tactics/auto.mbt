@@ -147,13 +147,14 @@ pub fn concl_pattern(
   fn constr_bindings(
     env : @kernel.Env,
     sigma : @engine.EvarMap,
-  ) -> @engine.Tactic[@pretyping.PatvarMap] {
+  ) -> @engine.Tactic[@pretyping.PatvarMap] raise {
     match pat {
       None => @engine.tcl_unit(@sorted_map.SortedMap::empty())
       Some(pat) =>
         @engine.tcl_unit(@pretyping.matches(env, sigma, pat, concl)) catch {
           @pretyping.PatternMatchingFailure =>
             tcl_zeromsg(@lib.str("pattern-matching failed"))
+          e => raise e
         }
     }
   }

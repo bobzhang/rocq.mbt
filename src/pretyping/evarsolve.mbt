@@ -1348,7 +1348,7 @@ pub fn solve_pattern_eqn(
       VarAlias(id) =>
         match env.lookup_named(id) {
           Some(d) => @engine.mk_named_lambda_or_letin(sigma, d, c2)
-          None => abort("Evarsolve.solve_pattern_eqn: unbound variable")
+          None => raise @clib.NotFound
         }
     }
   })

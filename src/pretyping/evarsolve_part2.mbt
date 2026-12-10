@@ -1235,9 +1235,7 @@ fn solve_evar_evar_l2r(
       force, unify, flags, env, evd, aliases, 0, pbty, ev1, ev2,
     )
     let evd = if evd.is_obligation_evar(evk2) {
-      let evk = @engine.dest_evar(evd, body) catch {
-        _ => abort("Evarsolve.solve_evar_evar_l2r")
-      }
+      let evk = @engine.dest_evar(evd, body)
       update_evar_info(evk2, evk.0, evd)
     } else {
       evd
@@ -1806,7 +1804,7 @@ fn invert_imitate(
       }
     Var(id) =>
       match env2.lookup_named(id) {
-        None => abort("Evarsolve.invert_definition: unbound variable")
+        None => raise @clib.NotFound
         Some(NLocalAssum(_)) =>
           ctx.project_variable(progress~, sigma, VarAlias(id))
         Some(NLocalDef(_, _, b, _)) =>

@@ -64,6 +64,7 @@ test "constr_matching: PatternMatchingFailure" {
     @pretyping.matches(env, sigma, cm_test_ps(cm_test_meta("x")), pt_o())
   catch {
     @pretyping.PatternMatchingFailure => true
+    _ => false
   } noraise {
     _ => false
   }
@@ -78,6 +79,7 @@ test "constr_matching: PatternMatchingFailure" {
   let t = @kernel.Constr::Lambda(pt_na("y"), pt_nat(), pt_s(Rel(1)))
   let failed = try @pretyping.matches(env, sigma, pat, t) catch {
     @pretyping.PatternMatchingFailure => true
+    _ => false
   } noraise {
     _ => false
   }

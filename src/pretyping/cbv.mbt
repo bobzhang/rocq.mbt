@@ -902,7 +902,7 @@ fn cbv_stack_value(
       p.unfolded => {
       let arg = match args.nth(p.npars() + p.arg()) {
         Some(a) => a
-        None => abort("List.nth: projection argument out of range")
+        None => raise Failure("nth")
       }
       cbv_stack_value(info, env, cbv_strip_appl(arg, stk))
     }
@@ -1060,10 +1060,10 @@ fn cbv_match_instance(
   mask : @kernel.InstanceMask,
   u : @kernel.Instance,
   psubst : CbvPSubst,
-) -> CbvPSubst raise PatternFailure {
+) -> CbvPSubst raise {
   guard mask.univs.length() == u.univs.length() &&
     mask.quals.length() == u.quals.length() else {
-    abort("Array.fold_left2: Invalid_argument (UVars.Instance.pattern_match)")
+    raise @clib.InvalidArgument("Array.fold_left2")
   }
   let mut s = psubst.qu
   for i, m in mask.univs {
@@ -1410,7 +1410,7 @@ fn cbv_apply_rule(
         p.body,
       )
       guard pbrs.length() == brs.length() else {
-        abort("Array.fold_left2: Invalid_argument")
+        raise @clib.InvalidArgument("Array.fold_left2")
       }
       let mut psubst = psubst
       for i, pat in pbrs {

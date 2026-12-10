@@ -23,27 +23,27 @@ pub fn clenv_arguments(Clausenv) -> @list.List[Int32]
 
 pub fn clenv_evd(Clausenv) -> @engine.EvarMap
 
-pub fn clenv_independent(Clausenv) -> @list.List[Int32]
+pub fn clenv_independent(Clausenv) -> @list.List[Int32] raise
 
 pub fn clenv_instantiate(flags? : @pretyping.UnificationFlags, submetas? : (@list.List[Int32], @pretyping.Meta), Int32, Clausenv, (@kernel.Constr, @kernel.Constr)) -> Clausenv raise
 
 pub fn clenv_meta_list(Clausenv) -> @pretyping.Meta
 
-pub fn clenv_missing(Clausenv) -> (@list.List[@kernel.Name], Int32)
+pub fn clenv_missing(Clausenv) -> (@list.List[@kernel.Name], Int32) raise
 
 pub fn clenv_pose_dependent_evars(with_evars? : Bool, Clausenv) -> Clausenv raise
 
-pub fn clenv_push_prod(Clausenv) -> (Int32, Bool, Clausenv)?
+pub fn clenv_push_prod(Clausenv) -> (Int32, Bool, Clausenv)? raise
 
 pub fn clenv_refresh(@kernel.Env, @engine.EvarMap, @engine.SortContextSet?, Clausenv) -> Clausenv raise
 
 pub fn clenv_strip_proj_params(Clausenv) -> Clausenv
 
-pub fn clenv_type(Clausenv) -> @kernel.Constr
+pub fn clenv_type(Clausenv) -> @kernel.Constr raise
 
 pub fn clenv_unify(flags? : @pretyping.UnificationFlags, @kernel.ConvPb, @kernel.Constr, @kernel.Constr, Clausenv) -> Clausenv raise
 
-pub fn clenv_value(Clausenv) -> @kernel.Constr
+pub fn clenv_value(Clausenv) -> @kernel.Constr raise
 
 pub fn convert_hyp(check~ : Bool, reorder~ : Bool, @kernel.Env, @engine.EvarMap, @kernel.NamedDecl) -> @kernel.NamedContextVal raise
 
@@ -253,7 +253,7 @@ pub struct Clausenv {
 
 pub(all) struct ClenvInternal {
 }
-pub fn ClenvInternal::refiner(Clausenv) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+pub fn ClenvInternal::refiner(Clausenv) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
 
 pub enum FocusCondition[A] {
   CondNo(Bool, @clib.DynTag[A])

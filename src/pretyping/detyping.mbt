@@ -14,8 +14,7 @@
 //   @kernel.Env)] tuples.
 // * [PrintingLet] ([Goptions.MakeRefTable(PrintingCasesLet)]) is the table
 //   [printing_let], declared at initialisation.
-// * Error handling: [detype] cannot fail (as in OCaml, where only anomalies
-//   escape). [RobustExpand] checks explicitly the conditions under which the
+// * Error handling: [RobustExpand] checks explicitly the conditions under which the
 //   OCaml code raises (missing inductive, length mismatches) and falls back
 //   to the dummy context. In [detype_eqns], the exceptions caught by
 //   [with e when CErrors.noncritical e] that [build_tree] can raise are
@@ -23,7 +22,10 @@
 //   [List.index]); both are the private suberror [DetypingFallback]. The
 //   [assert false]s (critical in OCaml) are [abort]s. An error other than
 //   [RetypeError] raised by [Retyping.expand_projection] /
-//   [Retyping.get_sort_quality_of] (uncaught in OCaml) is an [abort].
+//   [Retyping.get_sort_quality_of] propagates (uncaught in OCaml): [detype]
+//   and its helpers raise. With [Later], the delayed node is a [DAst.delay]
+//   thunk, which cannot raise: such an error is an [abort] when the node is
+//   forced (non-raising closure).
 // * [Global.lookup_inductive] / [Environ.projection_repr_*] do not raise:
 //   the [with e when !Flags.in_debugger] fallback of the unfolded [Proj]
 //   case is taken when [Flags.in_debugger] is set and the inductive is not
@@ -1042,7 +1044,7 @@ fn dt_get_cstr_tags(
 fn dt_detype_case(
   flags : DetypingFlg,
   computable : Bool,
-  detype : (@kernel.Constr) -> GlobConstr,
+  detype : (@kernel.Constr) -> GlobConstr raise,
   detype_eqns : (
     Array[@kernel.Constructor],
     (
@@ -1051,7 +1053,7 @@ fn dt_detype_case(
       Array[@kernel.Constr],
       Array[@kernel.CaseBranch],
     ),
-  ) -> @list.List[CasesClause],
+  ) -> @list.List[CasesClause] raise,
   env : DtEnv,
   sigma : @engine.EvarMap,
   case_ : (
@@ -1063,7 +1065,7 @@ fn dt_detype_case(
     @kernel.Constr,
     Array[@kernel.CaseBranch],
   ),
-) -> GlobConstrR {
+) -> GlobConstrR raise {
   let (ci, univs, params, p, iv, c, bl) = case_
   let synth_type = flags.flg.synth_match_return
   let tomatch = detype(c)
@@ -1210,7 +1212,7 @@ fn dt_pick_annot(
 ///|
 /// The partially applied [detype d] passed to [share_names], [detype_fix]
 /// and [detype_cofix].
-type DtDetype = (DetypingFlg, DetypingAvoid, DtEnv, @engine.EvarMap, @kernel.Constr) -> GlobConstr
+type DtDetype = (DetypingFlg, DetypingAvoid, DtEnv, @engine.EvarMap, @kernel.Constr) -> GlobConstr raise
 
 ///|
 fn dt_share_names(
@@ -1223,7 +1225,7 @@ fn dt_share_names(
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
   t : @kernel.Constr,
-) -> (@list.List[GlobDecl], GlobConstr, GlobConstr) {
+) -> (@list.List[GlobDecl], GlobConstr, GlobConstr) raise {
   match (@engine.kind(sigma, c), @engine.kind(sigma, t)) {
     // factorize even when not necessary to have better presentation
     (Lambda(na, t, c), Prod(na_, _, c_)) => {
@@ -1429,7 +1431,7 @@ fn dt_detype_fix(
   sigma : @engine.EvarMap,
   nvn : (Array[Int], Int),
   rd : @kernel.RecDecl,
-) -> GlobConstrR {
+) -> GlobConstrR raise {
   let (vn, _) = nvn
   let (def_avoid, def_env, lfi) = dt_fix_names(flags, avoid, env, rd)
   let n = rd.types.length()
@@ -1465,7 +1467,7 @@ fn dt_detype_cofix(
   sigma : @engine.EvarMap,
   n : Int,
   rd : @kernel.RecDecl,
-) -> GlobConstrR {
+) -> GlobConstrR raise {
   let (def_avoid, def_env, lfi) = dt_fix_names(flags, avoid, env, rd)
   let ntys = rd.types.length()
   if rd.bodies.length() != ntys {
@@ -1534,11 +1536,17 @@ fn dt_detype(
   env : DtEnv,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> GlobConstr {
+) -> GlobConstr raise {
   match d {
     Now => @lib.DAst::make(dt_detype_r(d, flags, avoid, env, sigma, t))
     Later =>
-      @lib.DAst::delay(() => dt_detype_r(d, flags, avoid, env, sigma, t))
+      // kept: non-raising closure type ([DAst.delay] thunks cannot raise)
+      @lib.DAst::delay(() => dt_detype_r(d, flags, avoid, env, sigma, t) catch {
+        e =>
+          abort(
+            "Detyping.detype: " + @lib.string_of_ppcmds(@lib.CErrors::print(e)),
+          )
+      })
   }
 }
 
@@ -1555,7 +1563,7 @@ fn dt_detype_r(
   env : DtEnv,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> GlobConstrR {
+) -> GlobConstrR raise {
   match @engine.kind(sigma, t) {
     Rel(n) =>
       try @engine.lookup_name_of_rel(n, env.0) catch {
@@ -1682,7 +1690,7 @@ fn dt_detype_proj(
   sigma : @engine.EvarMap,
   p : @kernel.Projection,
   c : @kernel.Constr,
-) -> GlobConstrR {
+) -> GlobConstrR raise {
   let known = @library.Global::env().mem_mind(p.inductive().mind)
   if p.unfolded && flags.flg.unfolded_primproj_as_match {
     let c = dt_detype(d, flags, avoid, env, sigma, c)
@@ -1741,10 +1749,7 @@ fn dt_detype_proj(
     } else {
       let c_ = try expand_projection(env.1, sigma, p, c, @list.List([])) catch {
         RetypeError(_) => None
-        e =>
-          abort(
-            "Detyping.detype: " + @lib.string_of_ppcmds(@lib.CErrors::print(e)),
-          )
+        e => raise e
       } noraise {
         c => Some(c)
       }
@@ -1765,7 +1770,7 @@ fn dt_detype_evar(
   sigma : @engine.EvarMap,
   evk : Int,
   cl : @clib.SList[@kernel.Constr],
-) -> GlobConstrR {
+) -> GlobConstrR raise {
   let bound_to_itself_or_letin = (
     decl : @kernel.NamedDecl,
     c : @kernel.Constr,
@@ -1849,7 +1854,7 @@ fn dt_detype_evar_finish(
   env : DtEnv,
   sigma : @engine.EvarMap,
   idl : (String, @list.List[(@lib.CAst[String], @kernel.Constr)]),
-) -> GlobConstrR {
+) -> GlobConstrR raise {
   let (id, l) = idl
   GEvar(
     @lib.CAst::make(id),
@@ -1872,7 +1877,7 @@ fn dt_detype_eqns(
     Array[@kernel.Constr],
     Array[@kernel.CaseBranch],
   ),
-) -> @list.List[CasesClause] {
+) -> @list.List[CasesClause] raise {
   let mat = try {
     if !flags.flg.matching {
       raise DetypingFallback
@@ -1920,7 +1925,7 @@ fn dt_detype_eqn(
   pms : Array[@kernel.Constr],
   constr : @kernel.Constructor,
   br : @kernel.CaseBranch,
-) -> CasesClause {
+) -> CasesClause raise {
   let (ctx, body) = dt_robust_branch(env.1, sigma, constr, u, pms, br)
   let branch = @kernel.it_mk_lambda_or_letin(body, ctx)
   let make_pat = (
@@ -1993,7 +1998,7 @@ fn dt_detype_binder(
   sigma : @engine.EvarMap,
   decl : @kernel.RelDecl,
   c : @kernel.Constr,
-) -> GlobConstrR {
+) -> GlobConstrR raise {
   let na = decl.name()
   let body = decl.get_value()
   let ty = decl.get_type()
@@ -2062,11 +2067,7 @@ fn dt_detype_binder(
         // proper sigma/env
         get_sort_quality_of(env.1, sigma, ty) catch {
           RetypeError(_) => @kernel.qtype
-          e =>
-            abort(
-              "Detyping.detype: " +
-              @lib.string_of_ppcmds(@lib.CErrors::print(e)),
-            )
+          e => raise e
         }
       }
       let t = // XXX also sprop?

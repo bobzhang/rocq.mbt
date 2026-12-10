@@ -239,7 +239,7 @@ fn default_pretype_rec(
     ctxtv.push(cases_rc(ctxt))
   }
   if ctxtv.length() != lar.length() {
-    abort("Invalid_argument: Array.fold_left2_map")
+    raise @clib.InvalidArgument("Array.map2")
   }
   let larj : Array[@kernel.TypeJudgment] = []
   for i in 0..<lar.length() {
@@ -272,7 +272,7 @@ fn default_pretype_rec(
   // Note: bodies are not used by push_rec_types, so [||] is safe
   let (names, newenv) = env.push_rec_types(sigma, (names, ftys))
   if ctxtv.length() != vdef.length() {
-    abort("Invalid_argument: Array.fold_left2_map_i")
+    raise @clib.InvalidArgument("Array.map2")
   }
   let mut sigma = sigma
   let vdefj : Array[@kernel.Judgment] = []

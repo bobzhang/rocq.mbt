@@ -1168,7 +1168,7 @@ fn evar_eqappr_x_rec(
             // the first argument is a beta-redex (expand a constant only if
             // necessary) or the second argument is potentially usable as a
             // canonical projection or canonical value
-            fn is_unnamed(st : State) -> Bool {
+            fn is_unnamed(st : State) -> Bool raise {
               let (hd, args) = st
               match @engine.kind(i, hd) {
                 Var(_)

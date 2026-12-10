@@ -314,7 +314,7 @@ pub fn print_impargs(env : @kernel.Env, r : @kernel.GlobRef) -> @lib.Pp raise {
 // Printing reduction behavior
 
 ///|
-fn ppr_print_reduction_behaviour(r : @kernel.GlobRef) -> Array[@lib.Pp] {
+fn ppr_print_reduction_behaviour(r : @kernel.GlobRef) -> Array[@lib.Pp] raise {
   match r {
     ConstRef(r) => {
       let p = @pretyping.ReductionBehaviour::print(r)

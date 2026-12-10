@@ -13,9 +13,15 @@
 //   [SProj] / [SFix] / [SPrimitive] (the kernel [Constr] constructors have
 //   the same names). An [app_node] [(i, a, j)] is [SApp(i, a, j)];
 //   [case_stk] is the struct [CaseStk] ([mkCaseStk] is [mk_case_stk]).
-// * [Stack.nth] / [Stack.tail] / [Stack.list_of_app_stack] failures that
-//   the machine never catches ([Not_found], [Invalid_argument]) are
-//   anomalies ([abort]); [Stack.nth] returns an option for external users.
+// * [Stack.nth] returns an option; where the machine uses it ([Not_found]
+//   on an ill-typed projection of a constructor), [whd_state_gen] /
+//   [local_whd_state_gen] raise [@library.NotFound] as OCaml does, and
+//   [Stack.tail] raises [@clib.InvalidArgument]. So do the unbound [Rel] /
+//   [Var] lookups of [whd_state_gen] ([Not_found]) and the length checks of
+//   [Stack.fold2] and of the rewrite-rule matcher ([Invalid_argument]): the
+//   [whd_*] functions raise. The matcher functions raise
+//   [PatternFailure] or these errors; their callers catch only
+//   [PatternFailure], as in OCaml.
 // * [CDebug] is not ported: [debug_RAKAM] is a plain flag; when set, the
 //   machine prints its states with [Feedback.msg_debug].
 // * [reduction_effect_hook] takes a thunk instead of a [Lazy.t].
@@ -281,14 +287,11 @@ pub fn ReductionBehaviour::get_from_db(
 fn red_behaviour_print_from_db(
   table : ReductionBehaviourDb,
   r : @kernel.KerName,
-) -> @lib.Pp {
+) -> @lib.Pp raise {
   let pr_global = () => @library.Nametab::pr_global_env(
     @sorted_set.SortedSet::empty(),
     ConstRef(r),
-  ) catch {
-    // Not_found escapes in OCaml (no debugger fallback here)
-    _ => abort("ReductionBehaviour.print: Not_found (constant not in the name table)")
-  }
+  )
   match ReductionBehaviour::get_from_db(table, r) {
     None => @lib.mt()
     Some(b) => {
@@ -356,7 +359,7 @@ pub fn ReductionBehaviourDb::empty() -> ReductionBehaviourDb {
 pub fn ReductionBehaviourDb::print(
   table : ReductionBehaviourDb,
   r : @kernel.KerName,
-) -> @lib.Pp {
+) -> @lib.Pp raise {
   red_behaviour_print_from_db(table, r)
 }
 
@@ -376,7 +379,7 @@ pub fn ReductionBehaviour::get(r : @kernel.KerName) -> ReductionBehaviour? {
 
 ///|
 /// [ReductionBehaviour.print c]
-pub fn ReductionBehaviour::print(c : @kernel.KerName) -> @lib.Pp {
+pub fn ReductionBehaviour::print(c : @kernel.KerName) -> @lib.Pp raise {
   red_behaviour_print_from_db(ReductionBehaviourDb::get(), c)
 }
 
@@ -591,14 +594,14 @@ fn[A] stack_fold2_rec(
     (More(SCase(c1), tail=q1), More(SCase(c2), tail=q2)) => {
       let mut o = o
       guard c1.pms.length() == c2.pms.length() else {
-        abort("Array.fold_left2: Invalid_argument")
+        raise @clib.InvalidArgument("Array.fold_left2")
       }
       for k in 0..<c1.pms.length() {
         o = f(o, c1.pms[k], c2.pms[k])
       }
       o = f(o, c1.ret.body, c2.ret.body)
       guard c1.brs.length() == c2.brs.length() else {
-        abort("Array.fold_left2: Invalid_argument")
+        raise @clib.InvalidArgument("Array.fold_left2")
       }
       for k in 0..<c1.brs.length() {
         o = f(o, c1.brs[k].body, c2.brs[k].body)
@@ -612,7 +615,7 @@ fn[A] stack_fold2_rec(
       let (a1, b1) = (f1.decl.types, f1.decl.bodies)
       let (a2, b2) = (f2.decl.types, f2.decl.bodies)
       guard b1.length() == b2.length() && a1.length() == a2.length() else {
-        abort("Array.fold_left2: Invalid_argument")
+        raise @clib.InvalidArgument("Array.fold_left2")
       }
       for k in 0..<b1.length() {
         o = f(o, b1[k], b2[k])
@@ -730,8 +733,9 @@ pub fn stack_list_of_app_stack(
 }
 
 ///|
-/// [Stack.tail n s]: drop [n] arguments ([Invalid_argument] is an anomaly).
-pub fn stack_tail(n0 : Int, s0 : Stack) -> Stack {
+/// [Stack.tail n s]: drop [n] arguments; raises [Invalid_argument] when [s]
+/// has fewer.
+pub fn stack_tail(n0 : Int, s0 : Stack) -> Stack raise {
   let mut n = n0
   let mut s = s0
   while n != 0 {
@@ -746,7 +750,7 @@ pub fn stack_tail(n0 : Int, s0 : Stack) -> Stack {
           return if j >= p { rest.prepend(SApp(p, a, j)) } else { rest }
         }
       }
-      _ => abort("Invalid_argument: Reductionops.Stack.tail")
+      _ => raise @clib.InvalidArgument("Reductionops.Stack.tail")
     }
   }
   s
@@ -1067,7 +1071,7 @@ fn apply_branch(
   cstr : @kernel.Constructor,
   args : Stack,
   cs : CaseStk,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   let i = cstr.idx
   let ci = cs.ci
   let args = stack_tail(ci.npar, args)
@@ -1219,11 +1223,11 @@ fn match_einstance(
   mask : @kernel.InstanceMask,
   u : @kernel.Instance,
   psubst : EPSubst,
-) -> EPSubst raise PatternFailure {
+) -> EPSubst raise {
   let u = @engine.EInstance::kind(sigma, u)
   guard mask.univs.length() == u.univs.length() &&
     mask.quals.length() == u.quals.length() else {
-    abort("Array.fold_left2: Invalid_argument (UVars.Instance.pattern_match)")
+    raise @clib.InvalidArgument("Array.fold_left2")
   }
   let mut s = psubst
   for i, m in mask.univs {
@@ -1260,14 +1264,14 @@ fn rel_context_append(
 
 ///|
 fn match_arg_pattern(
-  whrec : (@kernel.RelContext, State) -> State,
+  whrec : (@kernel.RelContext, State) -> State raise,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   ctx : @kernel.RelContext,
   psubst : EPSubst,
   p : @kernel.PatternArgument,
   t : @kernel.Constr,
-) -> EPSubst raise PatternFailure {
+) -> EPSubst raise {
   match p {
     EHole(i) => psubst.add_term(i, @engine.it_mk_lambda_or_letin_e(t, ctx))
     EHoleIgnored => psubst
@@ -1296,14 +1300,14 @@ fn match_arg_pattern(
 
 ///|
 fn match_binders_pattern(
-  whrec : (@kernel.RelContext, State) -> State,
+  whrec : (@kernel.RelContext, State) -> State raise,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   ctx : @kernel.RelContext,
   psubst : EPSubst,
   ptys : Array[@kernel.PatternArgument],
   ntys : @list.List[(@kernel.BinderAnnot, @kernel.Constr)],
-) -> (EPSubst, @kernel.RelContext) raise PatternFailure {
+) -> (EPSubst, @kernel.RelContext) raise {
   let ctx2 = ntys.map(nt => @kernel.RelDecl::LocalAssum(nt.0, nt.1))
   let tys = ntys.rev_map(nt => nt.1).to_array()
   let na = tys.length()
@@ -1317,14 +1321,14 @@ fn match_binders_pattern(
 
 ///|
 fn match_rigid_arg_pattern(
-  whrec : (@kernel.RelContext, State) -> State,
+  whrec : (@kernel.RelContext, State) -> State raise,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   ctx : @kernel.RelContext,
   psubst : EPSubst,
   p : @kernel.HeadPattern,
   t : @kernel.Constr,
-) -> EPSubst raise PatternFailure {
+) -> EPSubst raise {
   match (p, @engine.kind(sigma, t)) {
     (PHInd(ind, pu), Ind(ind2, u)) =>
       if ind == ind2 {
@@ -1394,7 +1398,7 @@ fn match_rigid_arg_pattern(
 fn extract_n_stack(
   n : Int,
   s : Stack,
-) -> (Array[@kernel.Constr], Stack) raise PatternFailure {
+) -> (Array[@kernel.Constr], Stack) raise {
   let args = []
   let mut s = s
   for _ in 0..<n {
@@ -1411,14 +1415,14 @@ fn extract_n_stack(
 
 ///|
 fn apply_rule(
-  whrec : (@kernel.RelContext, State) -> State,
+  whrec : (@kernel.RelContext, State) -> State raise,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   ctx : @kernel.RelContext,
   psubst : EPSubst,
   es : @list.List[@kernel.PatternElimination],
   stk : Stack,
-) -> (EPSubst, Stack) raise PatternFailure {
+) -> (EPSubst, Stack) raise {
   match (es, stk) {
     (Empty, _) => (psubst, stk)
     (More(PEApp(pargs), tail=e), s) => {
@@ -1452,7 +1456,7 @@ fn apply_rule(
         ret,
       )
       guard pbrs.length() == brs.length() else {
-        abort("Array.fold_left2: Invalid_argument (apply_rule)")
+        raise @clib.InvalidArgument("Array.fold_left2")
       }
       for i, pat in pbrs {
         let (ctx2, br) = brs[i]
@@ -1481,13 +1485,13 @@ fn apply_rule(
 ///|
 /// [apply_rules whrec env sigma u rules stk]
 pub fn apply_rules(
-  whrec : (@kernel.RelContext, State) -> State,
+  whrec : (@kernel.RelContext, State) -> State raise,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   u : @kernel.Instance,
   r : Array[@kernel.MachineRewriteRule],
   stk : Stack,
-) -> (@kernel.Constr, Stack) raise PatternFailure {
+) -> (@kernel.Constr, Stack) raise {
   for rule in r {
     let (pu, elims) = rule.lhs_pat
     let result = try {
@@ -1511,6 +1515,7 @@ pub fn apply_rules(
       Some((rhs2, stk))
     } catch {
       PatternFailure => None
+      e => raise e
     }
     if result is Some(r) {
       return r
@@ -1550,7 +1555,7 @@ pub fn whd_state_gen(
   sigma : @engine.EvarMap,
   s : State,
   metas? : MetaHandler,
-) -> State {
+) -> State raise {
   let mut x = s.0
   let mut stack = s.1
   let fold = (c0 : @kernel.Constr, stack : Stack) => {
@@ -1567,13 +1572,13 @@ pub fn whd_state_gen(
         match @engine.lookup_rel(n, env) {
           Some(LocalDef(_, body, _)) => x = @kernel.lift(n, body)
           Some(_) => return fold(c0, stack)
-          None => abort("whd_state_gen: Not_found (lookup_rel)")
+          None => raise @library.NotFound
         }
       Var(id) if flags.set(VAR(id)) =>
         match @engine.lookup_named(id, env) {
           Some(NLocalDef(_, _, body, _)) => x = body
           Some(_) => return fold(c0, stack)
-          None => abort("whd_state_gen: Not_found (lookup_named)")
+          None => raise @library.NotFound
         }
       Evar(_) => return fold(c0, stack)
       Meta(ev) =>
@@ -1593,7 +1598,7 @@ pub fn whd_state_gen(
             @engine.constant_value_in(env, sigma, (c, u))
           catch {
             @kernel.NotEvaluableConst(r) => Err(r)
-            e => abort("Reductionops.whd_state_gen: \{e}")
+            e => raise e
           } noraise {
             body => Ok(body)
           }
@@ -1616,6 +1621,7 @@ pub fn whd_state_gen(
               }
               let res = try apply_rules(red_fun, env, sigma, u, r, stack) catch {
                 PatternFailure => None
+                e => raise e
               } noraise {
                 r => Some(r)
               }
@@ -1694,7 +1700,7 @@ pub fn whd_state_gen(
             (args, More(SProj(p, _), tail=s2)) if use_match => {
               x = match stack_nth(args, p.npars() + p.arg()) {
                 Some(a) => a
-                None => abort("Not_found: Reductionops.Stack.nth")
+                None => raise @library.NotFound
               }
               stack = s2
             }
@@ -1788,7 +1794,7 @@ pub fn local_whd_state_gen(
   sigma : @engine.EvarMap,
   s : State,
   metas? : MetaHandler,
-) -> State {
+) -> State raise {
   let mut x = s.0
   let mut stack = s.1
   while true {
@@ -1847,7 +1853,7 @@ pub fn local_whd_state_gen(
             (args, More(SProj(p, _), tail=s2)) if use_match => {
               x = match stack_nth(args, p.npars() + p.arg()) {
                 Some(a) => a
-                None => abort("Not_found: Reductionops.Stack.nth")
+                None => raise @library.NotFound
               }
               stack = s2
             }
@@ -1898,7 +1904,7 @@ pub type StateReductionFunction = (
   @engine.EvarMap,
   State,
   MetaHandler?,
-) -> State
+) -> State raise
 
 ///|
 fn stack_red_of_state_red(
@@ -1907,7 +1913,7 @@ fn stack_red_of_state_red(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
-) -> (@kernel.Constr, @list.List[@kernel.Constr]) {
+) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise {
   @engine.decompose_app_list(
     sigma,
     stack_zip(sigma, f(env, sigma, (x, stack_empty()), metas)),
@@ -1935,7 +1941,7 @@ fn red_of_state_red(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   if red_is_whnf(delta, x) {
     x
   } else {
@@ -1962,7 +1968,7 @@ pub fn whd_nored_state(
   sigma : @engine.EvarMap,
   s : State,
   metas? : MetaHandler,
-) -> State {
+) -> State raise {
   local_whd_state_gen(@kernel.no_red, env, sigma, s, metas?)
 }
 
@@ -1973,7 +1979,7 @@ pub fn whd_nored_stack(
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
   metas? : MetaHandler,
-) -> (@kernel.Constr, @list.List[@kernel.Constr]) {
+) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise {
   stack_red_of_state_red(local_state(@kernel.no_red), metas, env, sigma, x)
 }
 
@@ -1984,7 +1990,7 @@ pub fn whd_nored(
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
   metas? : MetaHandler,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   red_of_state_red(metas, false, local_state(@kernel.no_red), env, sigma, x)
 }
 
@@ -1997,7 +2003,7 @@ pub fn whd_beta_state(
   sigma : @engine.EvarMap,
   s : State,
   metas? : MetaHandler,
-) -> State {
+) -> State raise {
   local_whd_state_gen(@kernel.red_beta, env, sigma, s, metas?)
 }
 
@@ -2008,7 +2014,7 @@ pub fn whd_beta_stack(
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
   metas? : MetaHandler,
-) -> (@kernel.Constr, @list.List[@kernel.Constr]) {
+) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise {
   stack_red_of_state_red(local_state(@kernel.red_beta), metas, env, sigma, x)
 }
 
@@ -2018,7 +2024,7 @@ pub fn whd_beta(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   red_of_state_red(None, false, local_state(@kernel.red_beta), env, sigma, x)
 }
 
@@ -2029,7 +2035,7 @@ pub fn whd_betalet_stack(
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
   metas? : MetaHandler,
-) -> (@kernel.Constr, @list.List[@kernel.Constr]) {
+) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise {
   stack_red_of_state_red(local_state(@kernel.red_betazeta), metas, env, sigma, x)
 }
 
@@ -2039,7 +2045,7 @@ pub fn whd_betalet(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   red_of_state_red(None, false, local_state(@kernel.red_betazeta), env, sigma, x)
 }
 
@@ -2052,7 +2058,7 @@ pub fn whd_const(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   red_of_state_red(
     None,
     true,
@@ -2070,7 +2076,7 @@ pub fn whd_delta_stack(
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
   metas? : MetaHandler,
-) -> (@kernel.Constr, @list.List[@kernel.Constr]) {
+) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise {
   stack_red_of_state_red(global_state(@kernel.red_delta), metas, env, sigma, x)
 }
 
@@ -2080,7 +2086,7 @@ pub fn whd_delta(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   red_of_state_red(None, true, global_state(@kernel.red_delta), env, sigma, x)
 }
 
@@ -2091,7 +2097,7 @@ pub fn whd_betadeltazeta_stack(
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
   metas? : MetaHandler,
-) -> (@kernel.Constr, @list.List[@kernel.Constr]) {
+) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise {
   stack_red_of_state_red(
     global_state(@kernel.red_betadeltazeta),
     metas,
@@ -2107,7 +2113,7 @@ pub fn whd_betadeltazeta(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   red_of_state_red(
     None,
     true,
@@ -2127,7 +2133,7 @@ pub fn whd_betaiota_state(
   sigma : @engine.EvarMap,
   s : State,
   metas? : MetaHandler,
-) -> State {
+) -> State raise {
   local_whd_state_gen(@kernel.red_betaiota, env, sigma, s, metas?)
 }
 
@@ -2138,7 +2144,7 @@ pub fn whd_betaiota_stack(
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
   metas? : MetaHandler,
-) -> (@kernel.Constr, @list.List[@kernel.Constr]) {
+) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise {
   stack_red_of_state_red(local_state(@kernel.red_betaiota), metas, env, sigma, x)
 }
 
@@ -2149,7 +2155,7 @@ pub fn whd_betaiota(
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
   metas? : MetaHandler,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   red_of_state_red(metas, false, local_state(@kernel.red_betaiota), env, sigma, x)
 }
 
@@ -2160,7 +2166,7 @@ pub fn whd_betaiotazeta_state(
   sigma : @engine.EvarMap,
   s : State,
   metas? : MetaHandler,
-) -> State {
+) -> State raise {
   local_whd_state_gen(@kernel.red_betaiotazeta, env, sigma, s, metas?)
 }
 
@@ -2171,7 +2177,7 @@ pub fn whd_betaiotazeta_stack(
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
   metas? : MetaHandler,
-) -> (@kernel.Constr, @list.List[@kernel.Constr]) {
+) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise {
   stack_red_of_state_red(
     local_state(@kernel.red_betaiotazeta),
     metas,
@@ -2188,7 +2194,7 @@ pub fn whd_betaiotazeta(
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
   metas? : MetaHandler,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   red_of_state_red(
     metas,
     false,
@@ -2206,7 +2212,7 @@ pub fn whd_all_state(
   sigma : @engine.EvarMap,
   s : State,
   metas? : MetaHandler,
-) -> State {
+) -> State raise {
   whd_state_gen(@kernel.red_all, env, sigma, s, metas?)
 }
 
@@ -2217,7 +2223,7 @@ pub fn whd_all_stack(
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
   metas? : MetaHandler,
-) -> (@kernel.Constr, @list.List[@kernel.Constr]) {
+) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise {
   stack_red_of_state_red(global_state(@kernel.red_all), metas, env, sigma, x)
 }
 
@@ -2228,7 +2234,7 @@ pub fn whd_all(
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
   metas? : MetaHandler,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   red_of_state_red(metas, true, global_state(@kernel.red_all), env, sigma, x)
 }
 
@@ -2239,7 +2245,7 @@ pub fn whd_allnolet_state(
   sigma : @engine.EvarMap,
   s : State,
   metas? : MetaHandler,
-) -> State {
+) -> State raise {
   whd_state_gen(@kernel.red_allnolet, env, sigma, s, metas?)
 }
 
@@ -2250,7 +2256,7 @@ pub fn whd_allnolet_stack(
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
   metas? : MetaHandler,
-) -> (@kernel.Constr, @list.List[@kernel.Constr]) {
+) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise {
   stack_red_of_state_red(global_state(@kernel.red_allnolet), metas, env, sigma, x)
 }
 
@@ -2260,7 +2266,7 @@ pub fn whd_allnolet(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   red_of_state_red(None, true, global_state(@kernel.red_allnolet), env, sigma, x)
 }
 
@@ -2272,7 +2278,7 @@ pub fn whd_stack_gen(
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
   metas? : MetaHandler,
-) -> (@kernel.Constr, @list.List[@kernel.Constr]) {
+) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise {
   stack_red_of_state_red(global_state(reds), metas, env, sigma, x)
 }
 
@@ -2282,7 +2288,7 @@ pub fn is_head_evar(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   let (head, _) = whd_all_state(env, sigma, (c, stack_empty()))
   @engine.is_evar(sigma, head)
 }
@@ -2332,7 +2338,7 @@ pub fn whd_zeta_stack(
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
   metas? : MetaHandler,
-) -> (@kernel.Constr, @list.List[@kernel.Constr]) {
+) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise {
   stack_red_of_state_red(local_state(@kernel.red_zeta), metas, env, sigma, x)
 }
 
@@ -2342,7 +2348,7 @@ pub fn whd_zeta(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   red_of_state_red(None, false, local_state(@kernel.red_zeta), env, sigma, x)
 }
 

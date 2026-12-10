@@ -13,10 +13,9 @@
 // * [Meta.meta_opt_fvalue] (and the private [meta_value], [meta_ftype])
 //   return an option where OCaml raises [Not_found] on an undeclared meta
 //   ([meta_ftype] is exported with type [Freelisted[Constr]?]). Where OCaml
-//   lets that [Not_found] escape although no caller catches it (an
-//   undeclared meta in [pose_all_metas_as_evars], [Metamap.modify] in
-//   [meta_assign] / [meta_reassign], [Metamap.find] in [unify_0]'s
-//   [metasfn]), it is an invariant violation and an [abort].
+//   lets that [Not_found] escape (an undeclared meta in
+//   [pose_all_metas_as_evars] and [w_merge], [Metamap.modify] in
+//   [meta_assign] / [meta_reassign]), [@library.NotFound] is raised.
 // * Anomalies ([meta_type] of an unknown meta, [meta_assign] of a defined
 //   meta, [meta_reassign] of an undefined meta, [assert false]) are
 //   [abort]s.
@@ -63,7 +62,7 @@
 // * The inner functions of [w_merge] ([w_merge_rec] and
 //   [mimick_undefined_evar], mutually recursive) are top-level [wm_*]
 //   functions taking a [WMCtx]; [Meta.meta_opt_fvalue0] of an undeclared
-//   meta there (an uncaught [Not_found]) is an [abort].
+//   meta there raises [@library.NotFound] (uncaught in OCaml).
 // * [make_pattern_test]'s [lazy] type is a memoising closure.
 
 ///|
@@ -249,9 +248,9 @@ pub fn Meta::meta_instance(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   let metas = self.meta_handler()
-  fn strongrec(t : @kernel.Constr) -> @kernel.Constr {
+  fn strongrec(t : @kernel.Constr) -> @kernel.Constr raise {
     @engine.map_e(sigma, strongrec, whd_betaiota(env, sigma, t, metas~))
   }
 
@@ -265,7 +264,7 @@ pub fn Meta::meta_type(
   env : @kernel.Env,
   evd : @engine.EvarMap,
   mv : Int,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   let ty = match self.meta_ftype(mv) {
     Some(ty) => ty
     None => abort("anomaly: unknown meta ?" + @engine.string_of_meta(mv) + ".")
@@ -342,7 +341,7 @@ fn Meta::meta_assign0(
   let cl = match metas.map.get(mv) {
     Some(Cltyp(na, ty)) => Clval(na, (unif_mk_freelisted(v), pb), ty)
     Some(_) => abort("anomaly (meta_assign): already defined.")
-    None => abort("Not_found (Metamap.modify): meta ?" + mv.to_string())
+    None => raise @library.NotFound
   }
   let metas : Meta = { map: metas.map.insert(mv, cl) }
   let evd = Meta::use_meta_source(metas, evd, mv, v)
@@ -372,12 +371,12 @@ fn Meta::meta_reassign(
   mv : Int,
   vpb : (@kernel.Constr, InstanceStatus),
   metas : Meta,
-) -> Meta {
+) -> Meta raise {
   let (v, pb) = vpb
   let cl = match metas.map.get(mv) {
     Some(Clval(na, _, ty)) => Clval(na, (unif_mk_freelisted(v), pb), ty)
     Some(_) => abort("anomaly (meta_reassign): not yet defined.")
-    None => abort("Not_found (Metamap.modify): meta ?" + mv.to_string())
+    None => raise @library.NotFound
   }
   { map: metas.map.insert(mv, cl) }
 }
@@ -876,11 +875,7 @@ pub fn pose_all_metas_as_evars(
             let { rebus: ty, freemetas: mvs } = match
               metasref.val.meta_ftype(mv) {
               Some(x) => x
-              None =>
-                abort(
-                  "Not_found: undeclared meta ?" + mv.to_string() +
-                  " (Unification.pose_all_metas_as_evars)",
-                )
+              None => raise @library.NotFound
             }
             let ty = if mvs.is_empty() { ty } else { aux(ty) }
             let ty = nf_betaiota(env, evdref.val, ty)
@@ -1345,6 +1340,7 @@ fn unif_expand_table_key(
               )
             catch {
               PatternFailure => None
+              e => raise e
             } noraise {
               r => Some(r)
             }
@@ -1598,7 +1594,7 @@ fn unif_do_reduce(
   envnb : (@kernel.Env, Int),
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   let mh = metas.meta_handler()
   stack_zip(
     sigma,

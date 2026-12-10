@@ -287,6 +287,7 @@ fn cind_pretype_ind_arity(
   )
   let s = @pretyping.sort_of_arity(env, sigma, t) catch {
     @kernel.NotArity => @lib.user_err(loc?, @lib.str("Not an arity"))
+    e => raise e
   }
   (sigma, (t, @pretyping.relevance_of_sort(s), template_syntax, impls))
 }

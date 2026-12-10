@@ -169,7 +169,7 @@ fn pm_understand(
 }
 
 ///|
-fn pm_whd(env : @kernel.Env, c : @kernel.Constr) -> @kernel.Constr {
+fn pm_whd(env : @kernel.Env, c : @kernel.Constr) -> @kernel.Constr raise {
   @pretyping.whd_all(env, @engine.EvarMap::from_env(env), c)
 }
 

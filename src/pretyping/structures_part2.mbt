@@ -795,7 +795,7 @@ pub fn CanonicalSolution::is_open_canonical_projection(
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
   metas? : MetaHandler,
-) -> Bool {
+) -> Bool raise {
   match
     structures_decompose_projection(env, sigma, c, @list.List([]), metas?) {
     None => false

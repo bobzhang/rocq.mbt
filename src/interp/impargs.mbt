@@ -449,7 +449,7 @@ fn imp_is_rigid(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   match imp_whd_prod(env, sigma, t) {
     Some((na, a, b)) => {
       let (_, t) = @pretyping.whd_decompose_prod(

@@ -839,11 +839,14 @@ fn nops_subst_glob_vars(
         Anonymous => na
       }
       // assume: id is not binding
+      // [g] maps a [Name] to a [Name]: [Name.get_id] cannot fail
       @pretyping.map_glob_constr_left_to_right_with_names(
         c => nops_subst_glob_vars(l, c),
         g,
         gc,
-      ).get()
+      ).get() catch {
+        _ => abort("unreachable")
+      }
     }
   })
 }

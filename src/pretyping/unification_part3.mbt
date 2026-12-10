@@ -270,7 +270,7 @@ fn unif_nf_meta(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   let freemetas = metavars_of(c)
   if freemetas.is_empty() {
     c
@@ -520,11 +520,7 @@ fn wm_merge_rec(
               }
               wm_merge_rec(ctx, metas0, evd1, metas2.concat(metas1), evars2, eqns)
             }
-            None =>
-              abort(
-                "Not_found: undeclared meta ?" + mv.to_string() +
-                " (Unification.w_merge)",
-              )
+            None => raise @library.NotFound
           }
         }
         Empty => {
@@ -668,7 +664,7 @@ fn unif_head_app(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   m : @kernel.Constr,
-) -> @kernel.Constr {
+) -> @kernel.Constr raise {
   let mh = metas.meta_handler()
   whd_nored_state(env, sigma, (m, @list.List([])), metas=mh).0
 }

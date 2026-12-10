@@ -481,7 +481,7 @@ pub fn inv_tac(String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.P
 
 pub fn is_applied_rewrite_relation(@kernel.Env, @engine.EvarMap, @kernel.RelContext, @kernel.Constr) -> @kernel.Constr? raise
 
-pub fn is_conjunction(@kernel.Env, @engine.EvarMap, @kernel.Constr, strict? : Bool, onlybinary? : Bool) -> Bool
+pub fn is_conjunction(@kernel.Env, @engine.EvarMap, @kernel.Constr, strict? : Bool, onlybinary? : Bool) -> Bool raise
 
 pub fn is_declared_scheme_object(String) -> Bool
 
@@ -499,7 +499,7 @@ pub fn is_prop_but_default_dependent_elim(@kernel.Inductive) -> Bool
 
 pub fn is_quantified_hypothesis(String, @engine.Goal) -> Bool
 
-pub fn is_record(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool
+pub fn is_record(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool raise
 
 pub fn is_unit_or_eq_type(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool
 
@@ -543,7 +543,7 @@ pub fn match_eqdec(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (Bool, @kern
 
 pub fn match_sigma(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.Constr, @kernel.Constr) raise
 
-pub fn match_with_conjunction(@kernel.Env, @engine.EvarMap, @kernel.Constr, strict? : Bool, onlybinary? : Bool) -> (@kernel.Constr, @list.List[@kernel.Constr])?
+pub fn match_with_conjunction(@kernel.Env, @engine.EvarMap, @kernel.Constr, strict? : Bool, onlybinary? : Bool) -> (@kernel.Constr, @list.List[@kernel.Constr])? raise
 
 pub fn match_with_disjunction(@kernel.Env, @engine.EvarMap, @kernel.Constr, strict? : Bool, onlybinary? : Bool) -> (@kernel.Constr, @list.List[@kernel.Constr])?
 
@@ -561,13 +561,13 @@ pub fn match_with_nodep_ind(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@k
 
 pub fn match_with_non_recursive_type(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.Constr, @list.List[@kernel.Constr])?
 
-pub fn match_with_nottype(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.Constr, @kernel.Constr)?
+pub fn match_with_nottype(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.Constr, @kernel.Constr)? raise
 
-pub fn match_with_record(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.Constr, @list.List[@kernel.Constr])?
+pub fn match_with_record(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.Constr, @list.List[@kernel.Constr])? raise
 
 pub fn match_with_sigma_type(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.Constr, @list.List[@kernel.Constr])?
 
-pub fn match_with_tuple(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.Constr, @list.List[@kernel.Constr], Bool)?
+pub fn match_with_tuple(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@kernel.Constr, @list.List[@kernel.Constr], Bool)? raise
 
 pub fn match_with_unit_or_eq_type(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr?
 

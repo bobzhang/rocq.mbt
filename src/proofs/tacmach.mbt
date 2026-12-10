@@ -123,7 +123,7 @@ pub fn pf_nf_concl(gl : @engine.Goal) -> @kernel.Constr {
 }
 
 ///|
-fn pf_whd_all(gl : @engine.Goal, t : @kernel.Constr) -> @kernel.Constr {
+fn pf_whd_all(gl : @engine.Goal, t : @kernel.Constr) -> @kernel.Constr raise {
   @pretyping.whd_all(pf_env(gl), project(gl), t)
 }
 

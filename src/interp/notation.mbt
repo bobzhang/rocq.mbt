@@ -54,9 +54,9 @@
 //   as in OCaml (so [locate_notation] raises [NotFound] for a notation that
 //   has no recorded grammar location, as OCaml does); [subst_scope_class]
 //   uses a private copy [ntn_subst_cl_typ] of [Coercionops.subst_cl_typ]
-//   returning [None] where OCaml raises [Not_found] (the ported
-//   [@pretyping.subst_cl_typ] aborts there). [Global.section_instance]
-//   failing with [@library.NotFound] is caught as in
+//   returning [None] where OCaml raises [Not_found] (where
+//   [@pretyping.subst_cl_typ] raises [@clib.NotFound]).
+//   [Global.section_instance] failing with [@library.NotFound] is caught as in
 //   [discharge_arguments_scope].
 // * Anomalies ([CErrors.anomaly], [assert false], [List.firstn] failures)
 //   are [abort]s. Errors raised by [Coercionops.find_class_type] inside the

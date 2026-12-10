@@ -7,8 +7,8 @@
 //
 // Deviations:
 // * [compute_head_var] returns [None] for OCaml's [Not_found] (unbound
-//   variable); an unbound variable in [kind_of_head] (uncaught [Not_found]
-//   in OCaml) is an [abort].
+//   variable); an unbound variable in [kind_of_head] raises
+//   [@library.NotFound] (uncaught in OCaml).
 // * A missing constant (an anomaly in OCaml) is an [abort] raised by the
 //   kernel lookup.
 // * [assert false] / [assert (not b)] are [abort]s; [List.nth] failing
@@ -41,7 +41,7 @@ fn compute_head_const(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   cst : @kernel.KerName,
-) -> HeadApproximation {
+) -> HeadApproximation raise {
   match env.constant_opt_value_in(cst, @kernel.empty_instance) {
     None => RigidHead(RigidParameter(cst))
     Some(c) => kind_of_head(env, sigma, c)
@@ -53,7 +53,7 @@ fn compute_head_var(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   id : String,
-) -> HeadApproximation? {
+) -> HeadApproximation? raise {
   match env.lookup_named(id) {
     None => None
     Some(NLocalDef(_, _, c, _)) => Some(kind_of_head(env, sigma, c))
@@ -78,7 +78,7 @@ fn kind_of_head_aux(
   l : @list.List[@kernel.Constr],
   t : @kernel.Constr,
   b : Bool,
-) -> HeadApproximation {
+) -> HeadApproximation raise {
   let aux = (k, l, t, b) => kind_of_head_aux(env, sigma, k, l, t, b)
   let on_subterm = (k, l, b, h) => kind_of_head_on_subterm(
     env, sigma, k, l, b, h,
@@ -98,7 +98,7 @@ fn kind_of_head_aux(
           match env.lookup_named(id) {
             Some(NLocalDef(_, _, c, _)) => aux(k, l, c, b)
             Some(NLocalAssum(_)) => NotImmediatelyComputableHead
-            None => abort("Not_found: Heads.kind_of_head: unbound variable " + id)
+            None => raise @library.NotFound
           }
       }
     Const(cst, _) => on_subterm(k, l, b, compute_head_const(env, sigma, cst))
@@ -144,7 +144,7 @@ fn kind_of_head_on_subterm(
   l : @list.List[@kernel.Constr],
   with_case : Bool,
   h : HeadApproximation,
-) -> HeadApproximation {
+) -> HeadApproximation raise {
   match h {
     FlexibleHead(n, i, q, with_subcase) => {
       let m = l.length()
@@ -176,7 +176,7 @@ pub fn kind_of_head(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> HeadApproximation {
+) -> HeadApproximation raise {
   kind_of_head_aux(env, sigma, 0, @list.List([]), t, false)
 }
 
@@ -186,7 +186,7 @@ pub fn is_rigid(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   match kind_of_head(env, sigma, t) {
     RigidHead(_) | ConstructorHead => true
     _ => false

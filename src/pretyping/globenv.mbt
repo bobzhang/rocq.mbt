@@ -263,7 +263,7 @@ pub fn GlobEnv::push_rec_types(
 ) -> (Array[@kernel.BinderAnnot], GlobEnv) raise {
   let (lna, typarray) = lna_typarray
   if lna.length() != typarray.length() {
-    abort("Invalid_argument: Array.map2_i")
+    raise @clib.InvalidArgument("Array.map2")
   }
   let mut env = self
   let res = []

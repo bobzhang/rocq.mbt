@@ -13,8 +13,9 @@
 //   [unify_leq_delay] and declares the debug options.
 // * [IllTypedInstance] / [NoOccurrenceFound] handlers look through
 //   [@lib.LocatedError] ([@lib.Loc::strip]).
-// * [List.last] on an empty occurrence list and [List.map2] length
-//   mismatches abort.
+// * [List.last] on an empty occurrence list raises [Failure "List.last"]
+//   as in OCaml; the [List.map2] of [second_order_matching] is provably
+//   safe ([abort]).
 
 ///|
 /// [first_order_unification flags env evd (ev1,l1) (term2,l2)]: we assume
@@ -355,7 +356,7 @@ fn check_selected_occs(
 ) -> Unit raise {
   let last = (l : @list.List[Int]) => match l.last() {
     Some(x) => x
-    None => abort("Evarconv.check_selected_occs: List.last")
+    None => raise Failure("List.last")
   }
   let notfound = match occs {
     AtOccurrences(occs) =>

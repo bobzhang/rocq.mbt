@@ -156,7 +156,7 @@ fn contra_is_negation_of(
   sigma : @engine.EvarMap,
   typ : @kernel.Constr,
   t : @kernel.Constr,
-) -> Bool {
+) -> Bool raise {
   match @engine.kind(sigma, @pretyping.whd_all(env, sigma, t)) {
     Prod(_, t, u) =>
       is_empty_type(env, sigma, u) && @pretyping.is_conv_leq(env, sigma, typ, t)
