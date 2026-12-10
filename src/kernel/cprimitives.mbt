@@ -242,7 +242,7 @@ let string_ty : IndOrType = PITT_type(PT_string, None)
 ///|
 let array_ty : IndOrType = PITT_type(
   PT_array,
-  Some(({ quals: [], univs: [LVar(0)], }, PITT_param(1))),
+  Some(({ quals: [], univs: [Level::make_var(0)], }, PITT_param(1))),
 )
 
 ///|
@@ -311,7 +311,7 @@ fn is_array_op(op : CPrimitive) -> Bool {
 pub fn CPrimitive::params(self : CPrimitive) -> RelContext {
   if is_array_op(self) {
     let a_annot = BinderAnnot::make(Name("A"), Relevant)
-    let ty = mk_type(Universe::make(LVar(0)))
+    let ty = mk_type(Universe::make(Level::make_var(0)))
     empty_rel_context.push(LocalAssum(a_annot, ty))
   } else {
     empty_rel_context

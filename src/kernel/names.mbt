@@ -90,16 +90,41 @@ pub fn ModPath::to_string(self : ModPath) -> String {
 }
 
 ///|
-/// Names.KerName.t: a module path together with a label.
-#derive(Eq, Hash, Debug)
-pub(all) struct KerName {
+/// Names.KerName.t: a module path together with a label, and its hash
+/// ([refhash], computed by [KerName::make] as in OCaml). The fields are
+/// read-only outside this package, so every kernel name is built by
+/// [KerName::make] (or [hcons], which keeps the hash).
+#derive(Debug)
+pub struct KerName {
   modpath : ModPath
   label : String
+  priv refhash : Int
 }
 
 ///|
+/// Names.KerName.make: the hash is computed once, here.
 pub fn KerName::make(modpath : ModPath, label : String) -> KerName {
-  { modpath, label, }
+  let refhash = combine(modpath.hash(), id_hash(label)) & 0x3FFFFFFF
+  { modpath, label, refhash }
+}
+
+///|
+/// Names.KerName.equal (kernel/names.ml:425): different hashes mean
+/// different names; otherwise the label and the module path are compared.
+pub impl Eq for KerName with equal(kn1, kn2) {
+  if kn1.refhash != kn2.refhash {
+    false
+  } else {
+    kn1.label == kn2.label && kn1.modpath == kn2.modpath
+  }
+}
+
+///|
+/// The MoonBit [Hash] (used by [@hashmap] tables) is the cached
+/// [KerName.hash], as in OCaml's [Hashtbl]s on kernel names
+/// ([CClosure.Table], [Cooking.RefTable]).
+pub impl Hash for KerName with hash_combine(self, hasher) {
+  hasher.combine_int(self.refhash)
 }
 
 ///|
@@ -417,9 +442,9 @@ pub fn ModPath::hcons(self : ModPath) -> (Int, ModPath) {
 }
 
 ///|
-/// Names.KerName.hash (OCaml caches it in the [refhash] field).
+/// Names.KerName.hash: the [refhash] computed by [KerName::make].
 pub fn KerName::hash(self : KerName) -> Int {
-  combine(self.modpath.hash(), id_hash(self.label)) & 0x3FFFFFFF
+  self.refhash
 }
 
 ///|
@@ -431,9 +456,9 @@ let kername_hcons_fn : (KerName) -> (Int, KerName) = @clib.simple_hcons(
       let kn2 = if physical_equal(mp, kn.modpath) && physical_equal(l, kn.label) {
         kn
       } else {
-        { modpath: mp, label: l }
+        { modpath: mp, label: l, refhash: kn.refhash }
       }
-      (kn.hash(), kn2)
+      (kn.refhash, kn2)
     },
     (kn1, kn2) => physical_equal(kn1.modpath, kn2.modpath) &&
       physical_equal(kn1.label, kn2.label),
@@ -696,7 +721,7 @@ pub fn KerName::raw_compare(kn1 : KerName, kn2 : KerName) -> Int {
 /// 601,614): [KerName.hash] (30 bits, hence the same on 32-bit integers),
 /// then [KerName.compare].
 pub fn KerName::ocaml_hash(self : KerName) -> Int64 {
-  self.hash().to_int64()
+  self.refhash.to_int64()
 }
 
 ///|

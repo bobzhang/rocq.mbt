@@ -6,9 +6,9 @@ fn cbind(s : String) -> @kernel.BinderAnnot {
 ///|
 test "infer_inductive: irrelevant, covariant, invariant" {
   let env = @kernel.Env::empty()
-  let u0 : @kernel.Level = LVar(0)
-  let u1 : @kernel.Level = LVar(1)
-  let u2 : @kernel.Level = LVar(2)
+  let u0 : @kernel.Level = @kernel.Level::make_var(0)
+  let u1 : @kernel.Level = @kernel.Level::make_var(1)
+  let u2 : @kernel.Level = @kernel.Level::make_var(2)
   let ty = fn(l : @kernel.Level) { @kernel.mk_type(@kernel.Universe::make(l)) }
   // Inductive I@{u0 u1 u2} : Type@{u0} -> Type := C : Type@{u1} -> I X
   //  - u0 only occurs in the arity's parameter (CUMUL position): covariant

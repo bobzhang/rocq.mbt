@@ -561,7 +561,7 @@ pub fn squash_elim_sort(
       // sort poly squash to global
       add_unif_if_cannot_elim_into(
         (s, a, b) => s.set_leq_sort(a, b),
-        @kernel.Sort::make(q, @kernel.Universe::make(LSet)),
+        @kernel.Sort::make(q, @kernel.Universe::make(@kernel.Level::set())),
       )
     SquashToQuality(QVar(q)) => {
       let q2 = @engine.ESorts::quality(sigma, rtnsort)
@@ -1586,7 +1586,7 @@ pub fn paramdecls_fresh_template(
             ))
           Some(s) => {
             let univ = match @kernel.template_bind_kind(s).1 {
-              None => @kernel.Universe::make(LSet)
+              None => @kernel.Universe::make(@kernel.Level::set())
               Some(_) => {
                 let (sigma2, l) = sigma.new_univ_level_variable(
                   @engine.univ_rigid,

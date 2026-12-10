@@ -12,31 +12,40 @@ pub fn UGlobal::make(library : DirPath, process : String, uid : Int32) -> UGloba
 ///|
 /// Univ.Level.make: a global level.
 pub fn Level::make(g : UGlobal) -> Level {
-  LGlobal(g)
+  Level::of_raw(LGlobal(g))
 }
 
 ///|
-/// Univ.Level.var
+let level_vars : FixedArray[Level] = FixedArray::makei(20, i => Level::of_raw(
+  LVar(i),
+))
+
+///|
+/// Univ.Level.var: the first 20 variables are shared, as in OCaml.
 pub fn Level::make_var(i : Int32) -> Level {
-  LVar(i)
+  if i >= 0 && i < 20 {
+    level_vars[i]
+  } else {
+    Level::of_raw(LVar(i))
+  }
 }
 
 ///|
 /// Univ.Level.make_unif: a unification level named [n] in namespace [name].
 pub fn Level::make_unif(name : String, n : Int32) -> Level {
-  LUnif(name, n)
+  Level::of_raw(LUnif(name, n))
 }
 
 ///|
 /// Univ.Level.is_unif
 pub fn Level::is_unif(self : Level) -> Bool {
-  self is LUnif(_, _)
+  self.data is LUnif(_, _)
 }
 
 ///|
 /// Univ.Level.unif_repr
 pub fn Level::unif_repr(self : Level) -> (String, Int32)? {
-  match self {
+  match self.data {
     LUnif(s, n) => Some((s, n))
     _ => None
   }
@@ -45,7 +54,7 @@ pub fn Level::unif_repr(self : Level) -> (String, Int32)? {
 ///|
 /// Univ.Level.name: the global name of a global level.
 pub fn Level::name(self : Level) -> UGlobal? {
-  match self {
+  match self.data {
     LGlobal(g) => Some(g)
     _ => None
   }

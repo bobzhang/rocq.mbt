@@ -144,7 +144,7 @@ test "infer_primitive: int63 type and add" {
 ///|
 fn ct_env_with_levels() -> @kernel.Env raise {
   let mut g = @kernel.UGraph::initial()
-  g = g.add_universe(LVar(0)).add_universe(LVar(1))
+  g = g.add_universe(@kernel.Level::make_var(0)).add_universe(@kernel.Level::make_var(1))
   @kernel.Env::empty().set_universes(g)
 }
 
@@ -154,26 +154,26 @@ test "push_subgraph: private levels between existing ones" {
   // private level 2 with 0 <= 2 <= 1 implies 0 <= 1: rejected
   // (checked in the panic test below); 0 <= 2 alone is fine
   let ctx = @kernel.ContextSet::{
-    levels: @sorted_set.SortedSet::singleton(@kernel.Level::LVar(2)),
+    levels: @sorted_set.SortedSet::singleton(@kernel.Level::make_var(2)),
     constraints: @sorted_set.SortedSet::singleton({
-      left: LVar(0),
+      left: @kernel.Level::make_var(0),
       kind: Le,
-      right: LVar(2),
+      right: @kernel.Level::make_var(2),
     }),
   }
   let env = env.push_subgraph(ctx)
-  assert_true(env.universes().check_leq_level(LVar(0), LVar(2)))
-  assert_false(env.universes().check_leq_level(LVar(0), LVar(1)))
+  assert_true(env.universes().check_leq_level(@kernel.Level::make_var(0), @kernel.Level::make_var(2)))
+  assert_false(env.universes().check_leq_level(@kernel.Level::make_var(0), @kernel.Level::make_var(1)))
 }
 
 ///|
 test "push_subgraph: new transitive constraint is an anomaly" {
   let env = ct_env_with_levels()
   let ctx = @kernel.ContextSet::{
-    levels: @sorted_set.SortedSet::singleton(@kernel.Level::LVar(2)),
+    levels: @sorted_set.SortedSet::singleton(@kernel.Level::make_var(2)),
     constraints: @sorted_set.SortedSet::from_array([
-      { left: LVar(0), kind: Le, right: LVar(2), },
-      { left: LVar(2), kind: Le, right: LVar(1), },
+      { left: @kernel.Level::make_var(0), kind: Le, right: @kernel.Level::make_var(2), },
+      { left: @kernel.Level::make_var(2), kind: Le, right: @kernel.Level::make_var(1), },
     ]),
   }
   let r = try {

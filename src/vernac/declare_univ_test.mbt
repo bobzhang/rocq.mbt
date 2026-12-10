@@ -99,7 +99,7 @@ test "declare_univ: Universe declares global universe names" {
   assert_eq(dunv_t_univ_path("DunvA.u"), "DunvA.u")
   // the levels are in the global graph
   let g = @library.Global::universes()
-  assert_true(g.check_leq_level(@kernel.Level::LSet, dunv_t_level("u")))
+  assert_true(g.check_leq_level(@kernel.Level::set(), dunv_t_level("u")))
   assert_false(g.check_leq_level(dunv_t_level("u"), dunv_t_level("v")))
   // already declared
   let msg = try {
@@ -373,7 +373,7 @@ test "declare_univ: name_mono_section_univs and constraint sources" {
   let kn1 = @kernel.KerName::make(MPfile(dp), "a")
   let kn2 = @kernel.KerName::make(MPfile(dp), "b")
   let c1 : @kernel.UnivConstraint = {
-    left: @kernel.Level::LSet,
+    left: @kernel.Level::set(),
     kind: Lt,
     right: @kernel.Level::make(u),
   }

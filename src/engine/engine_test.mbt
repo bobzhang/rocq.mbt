@@ -296,8 +296,8 @@ test "univgen: fresh instances" {
   let names : @kernel.BoundNames = { quals: [], univs: [Name("u"), Name("v")] }
   // A named universe context, abstracted as UVars.abstract_universes does.
   let dp = @kernel.DirPath::make(["EngineTest"])
-  let u = @kernel.Level::LGlobal(@kernel.UGlobal::make(dp, "", 1))
-  let v = @kernel.Level::LGlobal(@kernel.UGlobal::make(dp, "", 2))
+  let u = @kernel.Level::make(@kernel.UGlobal::make(dp, "", 1))
+  let v = @kernel.Level::make(@kernel.UGlobal::make(dp, "", 2))
   let inst : @kernel.Instance = { quals: [], univs: [u, v] }
   let csts : @kernel.PConstraints = {
     elims: @sorted_set.SortedSet::empty(),

@@ -85,7 +85,7 @@ fn level_anomaly_err(u : Level) -> @lib.Pp {
 /// UGraph.empty_universes
 pub fn UGraph::empty() -> UGraph {
   {
-    graph: @lib.AcyclicGraph::empty(root=LSet, anomaly_err=level_anomaly_err),
+    graph: @lib.AcyclicGraph::empty(root=Level::set(), anomaly_err=level_anomaly_err),
     type_in_type: false,
     above_prop_qvars: @sorted_set.SortedSet::empty(),
   }
@@ -504,7 +504,7 @@ pub fn UGraph::add_universe(
   let graph = self.graph.add(u)
   let d = if strict { Lt } else { Le }
   // Set <(=) u for a fresh u cannot fail.
-  { ..self, graph, }.enforce_constraint({ left: LSet, kind: d, right: u, }) catch {
+  { ..self, graph, }.enforce_constraint({ left: Level::set(), kind: d, right: u, }) catch {
     _ => abort("UGraph.add_universe")
   }
 }
@@ -520,7 +520,7 @@ pub fn UGraph::add_universe_strict(
   self.add_universe(l, strict~) catch {
     @lib.AlreadyDeclared =>
       if strict {
-        self.enforce_constraint({ left: LSet, kind: Lt, right: l, })
+        self.enforce_constraint({ left: Level::set(), kind: Lt, right: l, })
       } else {
         self
       }

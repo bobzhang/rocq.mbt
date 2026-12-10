@@ -1608,14 +1608,14 @@ fn ProcessConstraints::equalize_small(
     ULevel(r) =>
       if self.is_local(r) {
         self.instantiate_variable(r, @kernel.type0)
-        add_univ_local({ left: LSet, kind: Eq, right: r }, lcl)
+        add_univ_local({ left: @kernel.Level::set(), kind: Eq, right: r }, lcl)
       } else {
         univ_inconsistency(Eq, Set, @kernel.Sort::of_univ(s))
       }
     UMax(u, _) | UAlgebraic(u) =>
-      if @kernel.univ_level_mem(LSet, u) {
-        let inst = @kernel.univ_level_rem(LSet, u, u)
-        enforce_leq_up(inst, LSet, lcl)
+      if @kernel.univ_level_mem(@kernel.Level::set(), u) {
+        let inst = @kernel.univ_level_rem(@kernel.Level::set(), u, u)
+        enforce_leq_up(inst, @kernel.Level::set(), lcl)
       } else {
         univ_inconsistency(Eq, Set, @kernel.Sort::of_univ(s))
       }
@@ -1745,7 +1745,7 @@ fn ProcessConstraints::unify_universes_raw(
                 if self.is_local(l2) {
                   // Unbounded universe constrained from above, we equalize it
                   self.instantiate_variable(l2, @kernel.type0)
-                  add_univ_local({ left: l2, kind: Eq, right: LSet }, lcl)
+                  add_univ_local({ left: l2, kind: Eq, right: @kernel.Level::set() }, lcl)
                 } else {
                   univ_inconsistency(Le, l, r)
                 }
@@ -1754,7 +1754,7 @@ fn ProcessConstraints::unify_universes_raw(
                 for l2 in levels {
                   let ls = @kernel.Sort::of_univ(@kernel.Universe::make(l2))
                   if l2.is_set() || self.is_local(l2) {
-                    lcl = self.equalize_variables(false, l2, LSet, lcl)
+                    lcl = self.equalize_variables(false, l2, @kernel.Level::set(), lcl)
                   } else {
                     univ_inconsistency(Le, ls, r)
                   }
@@ -1772,7 +1772,7 @@ fn ProcessConstraints::unify_universes_raw(
               if l.is_prop() {
                 { ..lcl, local_above_prop: lcl.local_above_prop.insert(r2) }
               } else {
-                add_univ_local({ left: LSet, kind: Le, right: r2 }, lcl)
+                add_univ_local({ left: @kernel.Level::set(), kind: Le, right: r2 }, lcl)
               }
             ULevel(l2) => add_univ_local({ left: l2, kind: Le, right: r2 }, lcl)
             UAlgebraic(l) => enforce_leq_up(l, r2, lcl)

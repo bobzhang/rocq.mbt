@@ -229,7 +229,7 @@ fn cbn_magically_constant_of_fixbody(
                     let get = (u : @kernel.Sort) => match u {
                       SProp | Prop =>
                         abort("assert false: Cbn.magically_constant_of_fixbody")
-                      Set => @kernel.Level::LSet
+                      Set => @kernel.Level::set()
                       Type(u) | GSort(_, u) | VSort(_, u) =>
                         match u.level() {
                           Some(l) => l
@@ -630,7 +630,7 @@ fn cbn_extract_level(u : @kernel.Universe) -> @kernel.Level {
 fn cbn_extract_sort_level(s : @kernel.Sort) -> @kernel.Level {
   match s {
     Type(u) | GSort(_, u) | VSort(_, u) => cbn_extract_level(u)
-    Prop | SProp | Set => LSet
+    Prop | SProp | Set => @kernel.Level::set()
   }
 }
 
@@ -645,7 +645,7 @@ fn cbn_sort_pattern_match(
     (PSProp, Prop) => Some(qs)
     (PSSProp, SProp) => Some(qs)
     (PSSet, Set) => Some(qs)
-    (PSType(uio), Set) => Some(qs.maybe_add_univ(uio, LSet))
+    (PSType(uio), Set) => Some(qs.maybe_add_univ(uio, @kernel.Level::set()))
     (PSType(uio), Type(u)) => Some(qs.maybe_add_univ(uio, cbn_extract_level(u)))
     (PSGlobal(qg, uio), GSort(qg2, u)) =>
       if qg == qg2 {

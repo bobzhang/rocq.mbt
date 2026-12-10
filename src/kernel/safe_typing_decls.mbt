@@ -9,7 +9,7 @@
 /// Unification levels are elaboration-time objects, the upper layers must
 /// globalize or abstract them before declaring anything.
 fn check_no_unif_levels(levels : @sorted_set.SortedSet[Level]) -> Unit {
-  let unif = levels.filter(l => l is LUnif(_))
+  let unif = levels.filter(l => l.data is LUnif(_))
   if !unif.is_empty() {
     // [Level.Set.pr Level.raw_pr] (kernel/safe_typing.ml:553), flattened
     let names = level_set_elements(unif).map(l => l.to_string()).join(" ")

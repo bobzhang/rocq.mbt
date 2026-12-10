@@ -117,9 +117,9 @@ test "smash_rel_context" {
 ///|
 test "UVars.make_instance_subst / abstract_universes: named to de Bruijn" {
   let dp = @kernel.DirPath::make(["Sec"])
-  let u = @kernel.Level::LGlobal(@kernel.UGlobal::make(dp, "", 1))
-  let v = @kernel.Level::LGlobal(@kernel.UGlobal::make(dp, "", 2))
-  let g = @kernel.Level::LGlobal(@kernel.UGlobal::make(dp, "", 3))
+  let u = @kernel.Level::make(@kernel.UGlobal::make(dp, "", 1))
+  let v = @kernel.Level::make(@kernel.UGlobal::make(dp, "", 2))
+  let g = @kernel.Level::make(@kernel.UGlobal::make(dp, "", 3))
   let q = @kernel.QVar::QSecvar(0)
   let inst : @kernel.Instance = { quals: [QVar(q)], univs: [u, v] }
   // make_instance_subst maps the i-th variable of the instance to Var i

@@ -50,13 +50,13 @@ fn restrict_subgraph(
 ) -> UnivConstraints raise {
   // do not forget Set: if we have preexisting univ u and new univ v with
   // v < u, this implies Set < u.
-  let mut mentioned = @sorted_set.SortedSet::singleton(LSet)
+  let mut mentioned = @sorted_set.SortedSet::singleton(Level::set())
   for c in univ_csts {
     mentioned = mentioned.insert(c.left).insert(c.right)
   }
   let mut g = UGraph::initial()
   for v in mentioned {
-    if !(v is LSet) {
+    if !(v.data is LSet) {
       g = g.add_universe(v, strict=false)
     }
   }

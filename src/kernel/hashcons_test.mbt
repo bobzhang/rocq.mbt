@@ -24,8 +24,8 @@ fn hc_kn(l : String) -> @kernel.KerName {
 ///|
 /// fun (A : Type@{u}) (x : A) => c A x (with fresh copies of every leaf)
 fn hc_term() -> @kernel.Constr {
-  let u = @kernel.Universe::make(LGlobal({ uid: 3, library: { ids: [hc_str("Top")] }, process: hc_str("p") }))
-  let c = @kernel.Constr::Const(hc_kn("c"), { quals: [], univs: [LVar(0)] })
+  let u = @kernel.Universe::make(@kernel.Level::make({ uid: 3, library: { ids: [hc_str("Top")] }, process: hc_str("p") }))
+  let c = @kernel.Constr::Const(hc_kn("c"), { quals: [], univs: [@kernel.Level::make_var(0)] })
   Lambda(
     hc_bind("A"),
     @kernel.mk_type(u),
@@ -90,7 +90,7 @@ test "hcons: names, universes and instances" {
   let (_, n1) = @kernel.Name::Name(hc_str("x")).hcons()
   let (_, n2) = @kernel.Name::Name(hc_str("x")).hcons()
   assert_true(physical_equal(n1, n2))
-  let mk_level = () => @kernel.Level::LGlobal({
+  let mk_level = () => @kernel.Level::make({
     uid: 7,
     library: { ids: [hc_str("Lib")] },
     process: hc_str(""),
@@ -100,7 +100,7 @@ test "hcons: names, universes and instances" {
   assert_eq(hl1, hl2)
   assert_true(physical_equal(l1, l2))
   let mk_univ = () => @kernel.Universe::make(mk_level()).sup(
-    @kernel.Universe::maken(LVar(2), 1),
+    @kernel.Universe::maken(@kernel.Level::make_var(2), 1),
   )
   let (hu1, u1) = mk_univ().hcons()
   let (hu2, u2) = mk_univ().hcons()
@@ -111,7 +111,7 @@ test "hcons: names, universes and instances" {
   assert_true(physical_equal(s1, s2))
   let mk_inst = () => @kernel.Instance::{
     quals: [QVar(QV(0))],
-    univs: [mk_level(), LVar(1)],
+    univs: [mk_level(), @kernel.Level::make_var(1)],
   }
   let (hi1, i1) = mk_inst().hcons()
   let (hi2, i2) = mk_inst().hcons()
@@ -125,7 +125,7 @@ test "hcons: names, universes and instances" {
   let mk_cst = () => @kernel.ContextSet::{
     levels: @sorted_set.SortedSet([mk_level()]),
     constraints: @sorted_set.SortedSet([
-      { left: LSet, kind: Lt, right: mk_level() },
+      { left: @kernel.Level::set(), kind: Lt, right: mk_level() },
     ]),
   }
   let c1 = mk_cst().hcons().1

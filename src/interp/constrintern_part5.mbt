@@ -939,7 +939,7 @@ fn cint_known_glob_level(
       @lib.user_err(
         @lib.str("Universe constraints cannot mention Prop or SProp."),
       )
-    GSet => LSet
+    GSet => @kernel.Level::set()
     GUniv(u) => u
     GRawUniv(_) => abort("Raw universe in known_glob_level.")
     GLocalUniv(lid) =>

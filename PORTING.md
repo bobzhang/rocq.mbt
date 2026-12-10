@@ -136,6 +136,14 @@ Not ported: nativelib/vm* (see below).
   user/canonical pair, and equality is structural. Canonical-name checks
   (`Typeops.check_constant`, `check_mind`) are therefore trivial, and
   delta-resolution of canonical names collapses to the identity.
+- **Cached hashes.** As in OCaml, `KerName` carries its hash (`refhash`,
+  computed by `KerName::make`) and `Level` is a `RawLevel` (`LSet`,
+  `LGlobal`, `LVar`, `LUnif`) embedded with its hashes (`Level::of_raw`,
+  `make`, `make_var`, `make_unif`, `set`; match on `l.data`). Both are
+  `pub struct`s with a private hash field, so they can only be built by
+  these constructors. Deviation: `Level.make` does not hash-cons (the
+  tables are strong, see below); levels are shared where `Level::hcons` is
+  called, and `Level::set()`/`make_var(n < 20)` return shared values.
 - **Hash-consing uses strong tables.** `clib/hashset.mbt` and
   `clib/hashcons.mbt` port `Hashset`/`Hashcons`, with the same hash
   formulas as OCaml computed on 32-bit `Int` (the HMap orders use the

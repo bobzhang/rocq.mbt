@@ -126,15 +126,15 @@ test "orders: kernel names and global references in HMap key order" {
 
 ///|
 fn ord_glob(ids : Array[String], uid : Int) -> @kernel.Level {
-  LGlobal(@kernel.UGlobal::make(ord_dp(ids), "", uid))
+  @kernel.Level::make(@kernel.UGlobal::make(ord_dp(ids), "", uid))
 }
 
 ///|
 test "orders: Level.hash with OCaml's 63-bit integers" {
-  assert_eq(@kernel.Level::LSet.ocaml_hash(), 9L)
-  assert_eq(@kernel.Level::LVar(1).ocaml_hash(), 15L)
-  assert_eq(@kernel.Level::LUnif("", 3).ocaml_hash(), 196825L)
-  assert_eq(@kernel.Level::LUnif("foo", 2).ocaml_hash(), 170268L)
+  assert_eq(@kernel.Level::set().ocaml_hash(), 9L)
+  assert_eq(@kernel.Level::make_var(1).ocaml_hash(), 15L)
+  assert_eq(@kernel.Level::make_unif("", 3).ocaml_hash(), 196825L)
+  assert_eq(@kernel.Level::make_unif("foo", 2).ocaml_hash(), 170268L)
   assert_eq(ord_glob(["Top"], 1).ocaml_hash(), 2134985075L)
   assert_eq(
     ord_glob(["Corelib", "Init", "Logic"], 5).ocaml_hash(),
@@ -150,26 +150,26 @@ test "orders: Level.hash with OCaml's 63-bit integers" {
 ///|
 test "orders: Level.Set iterates in HMap order, elements are reversed" {
   let levels : Array[@kernel.Level] = [
-    LSet,
-    LVar(0),
-    LVar(1),
-    LUnif("", 3),
-    LUnif("", 1),
+    @kernel.Level::set(),
+    @kernel.Level::make_var(0),
+    @kernel.Level::make_var(1),
+    @kernel.Level::make_unif("", 3),
+    @kernel.Level::make_unif("", 1),
     ord_glob(["Top"], 2),
     ord_glob(["Top"], 1),
     ord_glob(["Corelib", "Init", "Logic"], 5),
     ord_glob(["Stdlib", "Reals", "Rdefinitions"], 1),
-    LUnif("foo", 2),
+    @kernel.Level::make_unif("foo", 2),
   ]
   let s = @sorted_set.SortedSet(levels)
   let expected : Array[@kernel.Level] = [
     ord_glob(["Stdlib", "Reals", "Rdefinitions"], 1),
-    LSet,
-    LVar(0),
-    LVar(1),
-    LUnif("", 1),
-    LUnif("foo", 2),
-    LUnif("", 3),
+    @kernel.Level::set(),
+    @kernel.Level::make_var(0),
+    @kernel.Level::make_var(1),
+    @kernel.Level::make_unif("", 1),
+    @kernel.Level::make_unif("foo", 2),
+    @kernel.Level::make_unif("", 3),
     ord_glob(["Top"], 1),
     ord_glob(["Top"], 2),
     ord_glob(["Corelib", "Init", "Logic"], 5),
@@ -181,24 +181,24 @@ test "orders: Level.Set iterates in HMap order, elements are reversed" {
   let sorted = @kernel.ucontext_sort_levels(levels)
   // (UGlobal.compare: uid, then the library innermost-first)
   assert_eq(sorted, [
-    LSet,
+    @kernel.Level::set(),
     ord_glob(["Stdlib", "Reals", "Rdefinitions"], 1),
     ord_glob(["Top"], 1),
     ord_glob(["Top"], 2),
     ord_glob(["Corelib", "Init", "Logic"], 5),
-    LVar(0),
-    LVar(1),
-    LUnif("", 1),
-    LUnif("foo", 2),
-    LUnif("", 3),
+    @kernel.Level::make_var(0),
+    @kernel.Level::make_var(1),
+    @kernel.Level::make_unif("", 1),
+    @kernel.Level::make_unif("foo", 2),
+    @kernel.Level::make_unif("", 3),
   ])
 }
 
 ///|
 test "orders: Level.Set.pr prints the elements in reverse HMap order" {
   let s = @sorted_set.SortedSet([
-    @kernel.Level::LSet,
-    LVar(0),
+    @kernel.Level::set(),
+    @kernel.Level::make_var(0),
     ord_glob(["Top"], 1),
     ord_glob(["Stdlib", "Reals", "Rdefinitions"], 1),
   ])
@@ -213,10 +213,10 @@ test "orders: Level.Set.pr prints the elements in reverse HMap order" {
 test "orders: UnivConstraint.compare is kind first, printed in that order" {
   let top1 = ord_glob(["Top"], 1)
   let csts : Array[@kernel.UnivConstraint] = [
-    { left: top1, kind: Eq, right: LVar(0) },
-    { left: LSet, kind: Le, right: top1 },
-    { left: LVar(0), kind: Lt, right: top1 },
-    { left: LSet, kind: Lt, right: LVar(0) },
+    { left: top1, kind: Eq, right: @kernel.Level::make_var(0) },
+    { left: @kernel.Level::set(), kind: Le, right: top1 },
+    { left: @kernel.Level::make_var(0), kind: Lt, right: top1 },
+    { left: @kernel.Level::set(), kind: Lt, right: @kernel.Level::make_var(0) },
   ]
   let s = @sorted_set.SortedSet(csts)
   let pp = @kernel.pr_univ_constraints(l => @lib.str(l.to_string()), s)
@@ -228,14 +228,14 @@ test "orders: UnivConstraint.compare is kind first, printed in that order" {
 
 ///|
 test "orders: Universe.compare compares increments first" {
-  let u1 = @kernel.Universe::maken(LVar(0), 0)
-  let u2 = @kernel.Universe::maken(LSet, 1)
+  let u1 = @kernel.Universe::maken(@kernel.Level::make_var(0), 0)
+  let u2 = @kernel.Universe::maken(@kernel.Level::set(), 1)
   assert_eq(ord_sign(Compare::compare(u1, u2)), -1)
   // sup keeps the expressions sorted with Level.compare
-  let u = @kernel.Universe::make(LVar(0)).sup(
+  let u = @kernel.Universe::make(@kernel.Level::make_var(0)).sup(
     @kernel.Universe::make(ord_glob(["Top"], 1)),
   )
-  assert_eq(u.levels(), [ord_glob(["Top"], 1), LVar(0)])
+  assert_eq(u.levels(), [ord_glob(["Top"], 1), @kernel.Level::make_var(0)])
 }
 
 ///|
