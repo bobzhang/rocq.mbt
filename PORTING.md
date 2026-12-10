@@ -51,15 +51,25 @@ Not ported: nativelib/vm* (see below).
 
 - **Errors.** OCaml exceptions become MoonBit `suberror`s for errors that
   callers handle (`TypeError`, `InductiveError`, `UserError`,
-  `NotConvertible`, ...). Anomalies (`CErrors.anomaly`, `assert false`,
-  `Invalid_argument` on internal invariants) become `abort`. Where OCaml
-  code can observe them (caught by a handler, or as noncritical errors by
-  `Proofview.Goal.enter`/`tclTRY`), OCaml's `Failure msg` is MoonBit's
-  builtin `Failure(msg)` (raised as `raise Failure(msg)`, not with `fail`,
-  which adds a source location; it prints as OCaml's
+  `NotConvertible`, ...). The rule follows `CErrors.noncritical`: every
+  exception OCaml classifies as noncritical (`Not_found`, `Failure`,
+  `Invalid_argument`, `Constr.DestKO`, `Exit`, user exceptions) is a
+  catchable MoonBit error, since handlers (`with _`, `noncritical`
+  guards, the tactic monad's `Goal.enter`/`tclTRY`/`tclORELSE`, the vernac
+  toplevel which prints it and continues) observe it. Only critical ones
+  become `abort`: anomalies (`CErrors.anomaly`, `assert false`,
+  Match_failure-like impossible cases, `Option.get`, `CMap.get`), and the
+  few sites where the noncritical exception provably cannot be raised
+  (documented at the site). OCaml's `Failure msg` is MoonBit's builtin
+  `Failure(msg)` (raised as `raise Failure(msg)`, not with `fail`, which
+  adds a source location; it prints as OCaml's
   `Uncaught exception Failure("msg").`), `Invalid_argument msg` is
-  `@pretyping.InvalidArgument(msg)`, `Not_found` is `@library.NotFound`
-  and `Constr.DestKO` is `@engine.DestKO`.
+  `@clib.InvalidArgument(msg)`, `Not_found` is `@clib.NotFound`
+  (re-exported as `@library.NotFound`), `Exit` is `@clib.Exit` (or a
+  file-private suberror when it never escapes) and `Constr.DestKO` is
+  `@kernel.DestKO` (re-exported as `@engine.DestKO`). A re-exported
+  suberror is usable as a type and, when it has no payload, as a
+  constructor; `@pretyping.InvalidArgument` is a type re-export only.
 - **Located errors.** OCaml attaches a location to any exception through
   `Exninfo`; here `Loc::raise_with_loc` / `Loc::add_loc` store it in the
   error (`UserError`, `Anomaly`) or wrap the error as
