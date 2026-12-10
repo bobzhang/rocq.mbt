@@ -2161,7 +2161,10 @@ pub fn pr_error_unbound_universes(
     } else {
       universe_s
     }
-    @lib.str(universe_s) + @lib.spc() + prlist(univs.to_array().map(prlev))
+    // [Level.Set.elements]: reverse iteration order of the HMap
+    @lib.str(universe_s) +
+    @lib.spc() +
+    prlist(@kernel.level_set_elements(univs).map(prlev))
   } else {
     @lib.mt()
   }
@@ -3277,7 +3280,9 @@ fn universe_context_inst_decl(
   let instq = (decl.univdecl_qualities + leftqs.to_array()).map(q => @kernel.Quality::QVar(
     q,
   ))
-  let instu = decl.univdecl_instance + leftus.to_array()
+  // [Level.Set.elements leftus] (engine/uState.ml:1695): the reverse of the
+  // HMap iteration order
+  let instu = decl.univdecl_instance + @kernel.level_set_elements(leftus)
   { quals: instq, univs: instu }
 }
 
@@ -3354,7 +3359,7 @@ pub fn UState::pr_weak(
   }
   if !(weak.is_empty() || above_prop.is_empty()) {
     pp = pp + @lib.cut()
-    for i, u in above_prop.to_array() {
+    for i, u in @kernel.level_set_elements(above_prop) {
       if i > 0 {
         pp = pp + @lib.cut()
       }

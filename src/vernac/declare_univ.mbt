@@ -14,10 +14,6 @@
 // - [Id.Map.fold] over the universe binders of [declare_univ_binders]
 //   follows OCaml's [String.compare] order (MoonBit's [SortedMap[String]] is
 //   length-first), so that names are pushed (and checked) in the same order.
-// - [Level.Set.fold] (inventing the names [u0], [u1], ... of unnamed
-//   levels) follows the order of the MoonBit kernel's [SortedSet[Level]]
-//   (derived [Compare]); OCaml's [Level.Set] is a hash set ([HSet]) whose
-//   fold order depends on the hashes.
 // - [Sorts.ElimConstraint.t] has no kind component in the MoonBit kernel
 //   (its only kind is [ElimTo]); the redundant-elimination warning prints the
 //   kind as [Sorts.ElimConstraint.pr_kind ElimTo] does ("->").

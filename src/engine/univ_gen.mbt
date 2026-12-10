@@ -165,7 +165,7 @@ pub fn SortContextSet::diff(
 }
 
 ///|
-/// UnivGen.pr_sort_context
+/// UnivGen.pr_sort_context (engine/univGen.ml:94)
 pub fn SortContextSet::pr(
   self : SortContextSet,
   printer : SortPrinter,
@@ -176,30 +176,39 @@ pub fn SortContextSet::pr(
     let vs = if self.qvars.is_empty() {
       @lib.mt()
     } else {
-      let mut pp = @lib.mt()
-      for i, q in self.qvars.to_array() {
-        if i > 0 {
-          pp = pp + @lib.spc()
-        }
-        pp = pp + (printer.prq.prvar)(q)
-      }
-      pp + @lib.pr_semicolon()
+      // [Sorts.QVar.Set.pr] (kernel/sorts.ml:159), an ordered set
+      @lib.hov(
+        1,
+        @lib.str("{") +
+        @lib.prlist_with_sep(
+          @lib.spc,
+          printer.prq.prvar,
+          @list.List(self.qvars.to_array()),
+        ) +
+        @lib.str("}"),
+      ) +
+      @lib.pr_semicolon()
     }
-    let mut us = @lib.mt()
-    for i, u in self.levels.to_array() {
-      if i > 0 {
-        us = us + @lib.spc()
-      }
-      us = us + (printer.pru)(u)
+    // [PConstraints.pr] (kernel/pConstraints.ml:62)
+    let sep = if self.csts.elims.is_empty() || self.csts.univs.is_empty() {
+      @lib.mt()
+    } else {
+      @lib.pr_comma()
     }
-    let csts = @kernel.pr_elim_constraints(
+    let csts = @lib.v(
+      0,
+      @kernel.pr_elim_constraints(
         q => pr_quality(printer.prq, q),
         self.csts.elims,
       ) +
-      @kernel.pr_univ_constraints(printer.pru, self.csts.univs)
+      sep +
+      @kernel.pr_univ_constraints(printer.pru, self.csts.univs),
+    )
     @lib.hov(
       0,
-      @lib.h(vs + us + @lib.str(" |")) + @lib.brk(1, 2) + @lib.h(csts),
+      @lib.h(vs + @kernel.level_set_pr(printer.pru, self.levels) + @lib.str(" |")) +
+      @lib.brk(1, 2) +
+      @lib.h(csts),
     )
   }
 }

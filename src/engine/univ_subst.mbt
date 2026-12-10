@@ -500,14 +500,10 @@ pub fn pr_universe_subst(
   prl : (@kernel.Level) -> @lib.Pp,
   subst : @sorted_map.SortedMap[@kernel.Level, @kernel.Universe],
 ) -> @lib.Pp {
-  let mut pp = @lib.mt()
-  for l, u in subst {
-    pp = pp +
-      prl(l) +
-      @lib.str(" := ") +
-      pr_universe(prl, u) +
-      @lib.spc() +
-      @lib.fnl()
-  }
-  pp
+  // engine/univSubst.ml:213: [Level.Map.pr], in [bindings] order
+  @kernel.level_map_pr(
+    prl,
+    (u : @kernel.Universe) => @lib.str(" := ") + pr_universe(prl, u) + @lib.spc(),
+    subst,
+  )
 }

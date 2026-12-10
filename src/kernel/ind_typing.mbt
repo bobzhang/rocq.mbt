@@ -449,12 +449,6 @@ fn indtyping_check_record(
 // Template polymorphism
 
 ///|
-fn indtyping_levels_to_string(s : @sorted_set.SortedSet[Level]) -> String {
-  let parts = s.to_array().map(l => l.to_string())
-  "{" + parts.join(", ") + "}"
-}
-
-///|
 fn indtyping_plural(n : Int32, s : String) -> String {
   if n > 1 {
     s + "s"
@@ -509,13 +503,12 @@ fn check_not_appearing_univs(
   let univs = template_univs.intersection(univs)
   if !univs.is_empty() {
     @lib.user_err(
-      @lib.str(
-        "Template " +
-        indtyping_plural(univs.length(), "universe") +
-        " " +
-        indtyping_levels_to_string(univs) +
-        " appear in illegal positions.",
-      ),
+      @lib.str("Template ") +
+      @lib.str(indtyping_plural(univs.length(), "universe")) +
+      @lib.spc() +
+      level_set_pr(l => l.raw_pr(), univs) +
+      @lib.spc() +
+      @lib.str("appear in illegal positions."),
     )
   }
 }
@@ -715,13 +708,12 @@ fn get_template(
   let u_unbound = template_univs.difference(ubound)
   if !u_unbound.is_empty() {
     @lib.user_err(
-      @lib.str(
-        "Template " +
-        indtyping_plural(u_unbound.length(), "universe") +
-        " " +
-        indtyping_levels_to_string(u_unbound) +
-        " not bound by parameters.",
-      ),
+      @lib.str("Template ") +
+      @lib.str(indtyping_plural(u_unbound.length(), "universe")) +
+      @lib.spc() +
+      level_set_pr(l => l.raw_pr(), u_unbound) +
+      @lib.spc() +
+      @lib.str("not bound by parameters."),
     )
   }
 

@@ -698,7 +698,15 @@ pub fn length_private(PrivateConstants) -> Int32
 
 pub fn leq_constr_univs(UGraph, Constr, Constr) -> Bool
 
+pub fn[V] level_map_bindings(@sorted_map.SortedMap[Level, V]) -> Array[(Level, V)]
+
+pub fn[V] level_map_pr((Level) -> @lib.Pp, (V) -> @lib.Pp, @sorted_map.SortedMap[Level, V]) -> @lib.Pp
+
+pub fn level_set_elements(@sorted_set.SortedSet[Level]) -> Array[Level]
+
 pub fn level_set_hcons(@sorted_set.SortedSet[Level]) -> (Int32, @sorted_set.SortedSet[Level])
+
+pub fn level_set_pr((Level) -> @lib.Pp, @sorted_set.SortedSet[Level]) -> @lib.Pp
 
 pub fn lift(Int32, Constr) -> Constr
 

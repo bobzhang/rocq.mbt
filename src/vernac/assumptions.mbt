@@ -7,12 +7,10 @@
 // Initial author: Arnaud Spiwack. Module-traversing code: Pierre Letouzey.
 //
 // Deviations:
-// * [GlobRef.Set] / [GlobRef.Map] (hash maps keyed by the canonical order
-//   upstream) and [ModPath.Map] are immutable sorted sets/maps on the
-//   derived structural orders. Their iteration order is therefore not the
-//   OCaml one; it only affects the order in which [assumptions] visits the
-//   dependency graph, not its result (a [ContextObjectMap], which uses the
-//   OCaml order of src/printing).
+// * [GlobRef.Set] / [GlobRef.Map] (HMaps upstream) and [ModPath.Map] are
+//   immutable sorted sets/maps; the [Compare] of [GlobRef] is the HMap key
+//   order and that of [ModPath] is [ModPath.compare], so they iterate as
+//   upstream.
 // * [fold_with_full_binders] is specialised to its only use (binders are
 //   pushed with [Context.Rel.add], the callback is [traverse]).
 // * [Not_found] raised by the module lookups is [@library.NotFound]; it is

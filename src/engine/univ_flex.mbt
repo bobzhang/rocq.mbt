@@ -318,20 +318,16 @@ pub fn UnivFlex::pr(
   self : UnivFlex,
   prl : (@kernel.Level) -> @lib.Pp,
 ) -> @lib.Pp {
-  let mut ppsubst = @lib.mt()
-  for l, v in self.subst {
-    ppsubst = ppsubst +
-      prl(l) +
-      (match v {
-        None => @lib.mt()
-        Some(x) => @lib.str(" := ") + pr_universe(prl, x)
-      }) +
-      @lib.spc()
-  }
-  let mut ppalgs = @lib.mt()
-  for l in self.algs {
-    ppalgs = ppalgs + prl(l) + @lib.spc()
-  }
+  // engine/univFlex.ml:162
+  let ppsubst = @kernel.level_map_pr(
+    prl,
+    (v : @kernel.Universe?) => match v {
+      None => @lib.mt()
+      Some(x) => @lib.str(" := ") + pr_universe(prl, x)
+    },
+    self.subst,
+  )
+  let ppalgs = @kernel.level_set_pr(prl, self.algs)
   @lib.str("ALGEBRAIC UNIVERSES:") +
   @lib.brk(0, 1) +
   @lib.h(ppalgs) +
