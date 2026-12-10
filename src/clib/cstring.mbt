@@ -375,14 +375,45 @@ pub fn CString::edit_distance_substring(
 }
 
 ///|
-/// CString.hash: [accu * 19 + c] over the characters (UTF-16 code units
-/// here, bytes in OCaml).
+/// Calls [f] on each byte of the UTF-8 encoding of [s] (OCaml strings are
+/// byte strings).
+fn utf8_bytes_iter(s : String, f : (Int) -> Unit) -> Unit {
+  for c in s {
+    let k = c.to_int()
+    if k < 0x80 {
+      f(k)
+    } else if k < 0x800 {
+      f(0xC0 | (k >> 6))
+      f(0x80 | (k & 0x3F))
+    } else if k < 0x10000 {
+      f(0xE0 | (k >> 12))
+      f(0x80 | ((k >> 6) & 0x3F))
+      f(0x80 | (k & 0x3F))
+    } else {
+      f(0xF0 | (k >> 18))
+      f(0x80 | ((k >> 12) & 0x3F))
+      f(0x80 | ((k >> 6) & 0x3F))
+      f(0x80 | (k & 0x3F))
+    }
+  }
+}
+
+///|
+/// CString.hash: [accu * 19 + c] over the bytes of the UTF-8 encoding,
+/// computed modulo 2^32 (the low 32 bits of OCaml's value).
 pub fn CString::hash(s : String) -> Int {
   let mut accu = 0
-  for i in 0..<s.length() {
-    accu = accu * 19 + s.code_unit_at(i).to_int()
-  }
+  utf8_bytes_iter(s, c => accu = accu * 19 + c)
   accu
+}
+
+///|
+/// CString.hash with OCaml's 63-bit native integers (the value HMap orders
+/// its buckets by).
+pub fn CString::ocaml_hash(s : String) -> Int64 {
+  let mut accu = 0L
+  utf8_bytes_iter(s, c => accu = accu * 19L + c.to_int64())
+  ocaml_int(accu)
 }
 
 ///|

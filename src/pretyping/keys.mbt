@@ -1,9 +1,9 @@
 // Port of pretyping/keys.ml: keys for unification and indexing.
 //
 // Deviations:
-// * [Keymap] (an [HMap]) is a sorted map ordered by [KeyOrdered.compare];
-//   [pr_keys] therefore prints the mappings in that order (OCaml's order
-//   follows the hash buckets).
+// * [Keymap] (an [HMap]) is a sorted map whose key order is the HMap one
+//   (OCaml's 63-bit [KeyOrdered.hash], then [KeyOrdered.compare]), so it
+//   iterates as OCaml's [Keymap.fold].
 // * [Environ.QGlobRef.canonize] is the identity (kernel names have no
 //   separate canonical part).
 // * [Not_found] inside [constr_key] (raised on metas and evars) is
@@ -62,13 +62,34 @@ pub impl Hash for Key with hash_combine(self, hasher) {
 }
 
 ///|
-/// [KeyOrdered.compare]
-pub impl Compare for Key with compare(gr1, gr2) {
+/// [KeyOrdered.hash] (pretyping/keys.ml:36) with OCaml's 63-bit integers.
+fn key_ocaml_hash(k : Key) -> Int64 {
+  match k {
+    KGlob(gr) => @clib.ocaml_int(9L + gr.ocaml_hash())
+    k => key_tag(k).to_int64()
+  }
+}
+
+///|
+/// [KeyOrdered.compare] (pretyping/keys.ml:52).
+fn key_ordered_compare(gr1 : Key, gr2 : Key) -> Int {
   match (gr1, gr2) {
-    (KGlob(gr1), KGlob(gr2)) => Compare::compare(gr1, gr2)
+    (KGlob(gr1), KGlob(gr2)) => @kernel.GlobRef::raw_compare(gr1, gr2)
     (_, KGlob(_)) => -1
     (KGlob(_), _) => 1
     (k, k2) => key_tag(k).compare(key_tag(k2))
+  }
+}
+
+///|
+/// The key order of [Keymap]/[Keyset] (HMaps, pretyping/keys.ml:67):
+/// [KeyOrdered.hash], then [KeyOrdered.compare].
+pub impl Compare for Key with compare(k1, k2) {
+  let c = key_ocaml_hash(k1).compare(key_ocaml_hash(k2))
+  if c != 0 {
+    c
+  } else {
+    key_ordered_compare(k1, k2)
   }
 }
 
@@ -225,8 +246,9 @@ fn pr_keyset(
   pr_global : (@kernel.GlobRef) -> @lib.Pp,
   v : @sorted_set.SortedSet[Key],
 ) -> @lib.Pp {
+  // [Keyset.elements] lists the HMap in reverse iteration order
   @lib.prlist_with_sep(@lib.spc, k => pr_key(pr_global, k), @list.List(
-    v.to_array(),
+    v.to_array().rev(),
   ))
 }
 

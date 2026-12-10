@@ -1083,12 +1083,13 @@ fn ntn_explain_unknown_interp(ntn : Notation, scopes : Scopes) -> @lib.Pp raise 
         scope_map
       }
   })
-  let out_of_scope = unused_scope_map.fold(init=@list.List([]), (
+  // [String.Map.fold]: in [String.compare] order
+  let out_of_scope = @kernel.id_map_bindings(unused_scope_map).fold(init=@list.List([]), (
     acc,
-    sc,
-    data,
-  ) => match data.notations.get(ntn) {
+    b,
+  ) => match b.1.notations.get(ntn) {
     Some((OnlyParsingData(_), _)) | Some((ParsingAndPrintingData(_), _)) => {
+      let sc = b.0
       let sc = if sc == ntn_default_scope { None } else { Some(sc) }
       acc.prepend(sc)
     }

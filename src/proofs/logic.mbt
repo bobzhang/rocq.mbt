@@ -172,7 +172,7 @@ fn reorder_context(
             @lib.str(top) +
             @lib.spc() +
             @lib.str("before ") +
-            @lib.pr_sequence(@lib.str, @list.from_iter(inter.iter())) +
+            @lib.pr_sequence(@lib.str, @list.List(@kernel.id_set_elements(inter))) +
             @lib.str("."),
           )
         }

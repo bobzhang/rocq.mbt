@@ -30,8 +30,20 @@ fn next_notation_with_optional_scope_compare(
     (LastLonelyNotation, LastLonelyNotation) => 0
     (LastLonelyNotation, _) => -1
     (_, LastLonelyNotation) => 1
-    (NotationInScope(s1), NotationInScope(s2)) => Compare::compare(s1, s2)
+    (NotationInScope(s1), NotationInScope(s2)) => @clib.CString::compare(s1, s2)
   }
+}
+
+///|
+/// [notation_with_optional_scope_compare] (interp/notationextern.ml:28).
+pub impl Compare for NotationWithOptionalScope with compare(a, b) {
+  next_notation_with_optional_scope_compare(a, b)
+}
+
+///|
+/// [notation_compare] (interp/notationextern.ml:65): [NotationOrd].
+pub impl Compare for Notation with compare(a, b) {
+  notation_compare(a, b)
 }
 
 ///|
@@ -78,7 +90,8 @@ pub fn notation_entry_compare(s1 : NotationEntry, s2 : NotationEntry) -> Int {
     (InConstrEntry, InConstrEntry) => 0
     (InConstrEntry, _) => -1
     (_, InConstrEntry) => 1
-    (InCustomEntry(s1), InCustomEntry(s2)) => Compare::compare(s1, s2)
+    // [CustomName.compare] = [KerName.compare]
+    (InCustomEntry(s1), InCustomEntry(s2)) => @kernel.KerName::raw_compare(s1, s2)
   }
 }
 
@@ -335,7 +348,8 @@ priv enum NextKey {
 ///|
 impl Compare for NextKey with compare(k1, k2) {
   match (k1, k2) {
-    (RefKey(gr1), RefKey(gr2)) => Compare::compare(gr1, gr2)
+    // [GlobRef.UserOrd.compare], not the HMap key order
+    (RefKey(gr1), RefKey(gr2)) => @kernel.GlobRef::raw_compare(gr1, gr2)
     (RefKey(_), Oth) => -1
     (Oth, RefKey(_)) => 1
     (Oth, Oth) => 0

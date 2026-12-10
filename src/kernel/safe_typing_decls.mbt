@@ -11,9 +11,10 @@
 fn check_no_unif_levels(levels : @sorted_set.SortedSet[Level]) -> Unit {
   let unif = levels.filter(l => l is LUnif(_))
   if !unif.is_empty() {
-    let names = unif.iter().map(l => l.to_string()).collect().join(" ")
+    // [Level.Set.pr Level.raw_pr] (kernel/safe_typing.ml:553), flattened
+    let names = level_set_elements(unif).map(l => l.to_string()).join(" ")
     abort(
-      "Unification universe levels cannot be declared in the kernel: \{names}.",
+      "Unification universe levels cannot be declared in the kernel: {\{names}}.",
     )
   }
 }

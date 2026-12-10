@@ -632,10 +632,21 @@ pub fn noccur_evar(
 
 ///|
 /// [alias]
-#derive(Eq, Compare, Debug)
+#derive(Eq, Debug)
 pub(all) enum Alias {
   RelAlias(Int)
   VarAlias(String)
+}
+
+///|
+/// [compare_alias] (pretyping/evarsolve.ml:332): the order of [AlsMap].
+pub impl Compare for Alias with compare(a, b) {
+  match (a, b) {
+    (RelAlias(n), RelAlias(m)) => n.compare(m)
+    (VarAlias(id1), VarAlias(id2)) => @clib.CString::compare(id1, id2)
+    (RelAlias(_), VarAlias(_)) => -1
+    (VarAlias(_), RelAlias(_)) => 1
+  }
 }
 
 ///|

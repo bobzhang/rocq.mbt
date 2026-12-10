@@ -57,9 +57,21 @@ pub fn compare_recarg_type(t1 : RecargType, t2 : RecargType) -> Int32 {
   match (t1, t2) {
     (RecArgInd(ind1), RecArgInd(ind2)) => Compare::compare(ind1, ind2)
     (RecArgInd(_), RecArgPrim(_)) => -1
-    (RecArgPrim(c1), RecArgPrim(c2)) => Compare::compare(c1, c2)
+    (RecArgPrim(c1), RecArgPrim(c2)) => KerName::raw_compare(c1, c2)
     (RecArgPrim(_), RecArgInd(_)) => 1
   }
+}
+
+///|
+/// [compare_recarg_type] (kernel/declareops.ml:173).
+pub impl Compare for RecargType with compare(t1, t2) {
+  compare_recarg_type(t1, t2)
+}
+
+///|
+/// [compare_recarg] (kernel/declareops.ml:179).
+pub impl Compare for Recarg with compare(r1, r2) {
+  compare_recarg(r1, r2)
 }
 
 ///|

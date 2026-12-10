@@ -223,10 +223,11 @@ pub fn UContext::make(
 }
 
 ///|
-/// UVars.UContext.sort_levels
+/// UVars.UContext.sort_levels (kernel/uVars.ml:342): sorted with
+/// [Level.compare] ([Level::raw_compare]), not the HMap key order.
 pub fn ucontext_sort_levels(a : Array[Level]) -> Array[Level] {
   let a = a.copy()
-  a.sort()
+  a.sort_by(Level::raw_compare)
   a
 }
 
@@ -280,36 +281,47 @@ pub fn PConstraints::add_quality(
 }
 
 ///|
-/// UnivConstraints.pr
+/// UnivConstraints.pr (kernel/univ.ml:535):
+/// [v 0 (prlist_with_sep spc (fun (u1,op,u2) ->
+///   hov 0 (prl u1 ++ UnivConstraint.pr_kind op ++ prl u2)) (elements c))],
+/// in [UnivConstraint.compare] order.
 pub fn pr_univ_constraints(
   prl : (Level) -> @lib.Pp,
   csts : @sorted_set.SortedSet[UnivConstraint],
 ) -> @lib.Pp {
-  let mut pp = @lib.mt()
-  for c in csts {
-    pp = pp +
-      @lib.hov(
+  @lib.v(
+    0,
+    @lib.prlist_with_sep(
+      @lib.spc,
+      (c : UnivConstraint) => @lib.hov(
         0,
-        prl(c.left) +
-        @lib.str(" " + c.kind.to_string() + " ") +
-        prl(c.right),
-      ) +
-      @lib.fnl()
-  }
-  pp
+        prl(c.left) + @lib.str(" " + c.kind.to_string() + " ") + prl(c.right),
+      ),
+      @list.List(csts.to_array()),
+    ),
+  )
 }
 
 ///|
-/// ElimConstraints.pr
+/// ElimConstraints.pr (kernel/sorts.ml:362):
+/// [v 0 (prlist_with_sep spc (fun (u1,op,u2) -> hov 0 (Quality.pr prq u1 ++
+///   spc() ++ ElimConstraint.pr_kind op ++ spc() ++ Quality.pr prq u2))
+///   (elements c))].
 pub fn pr_elim_constraints(
   prq : (Quality) -> @lib.Pp,
   csts : @sorted_set.SortedSet[ElimConstraint],
 ) -> @lib.Pp {
-  let mut pp = @lib.mt()
-  for c in csts {
-    pp = pp + @lib.hov(0, prq(c.left) + @lib.str(" -> ") + prq(c.right)) + @lib.fnl()
-  }
-  pp
+  @lib.v(
+    0,
+    @lib.prlist_with_sep(
+      @lib.spc,
+      (c : ElimConstraint) => @lib.hov(
+        0,
+        prq(c.left) + @lib.spc() + @lib.str("->") + @lib.spc() + prq(c.right),
+      ),
+      @list.List(csts.to_array()),
+    ),
+  )
 }
 
 ///|
@@ -400,4 +412,53 @@ pub fn make_universe_inconsistency(
   explain : UnivExplanation?,
 ) -> UniverseInconsistency {
   UniverseInconsistency(kind, l, r, explain)
+}
+
+///|
+/// Univ.Level.Set.elements: [Level.Set] is an HMap (kernel/univ.ml:254),
+/// whose [elements] (clib/hMap.ml:210) lists the levels in the REVERSE of
+/// the iteration order (the [Compare] order of [Level]).
+pub fn level_set_elements(s : @sorted_set.SortedSet[Level]) -> Array[Level] {
+  s.to_array().rev()
+}
+
+///|
+/// Univ.Level.Map.bindings: the reverse of the iteration order
+/// (clib/hMap.ml:340).
+pub fn[V] level_map_bindings(
+  m : @sorted_map.SortedMap[Level, V],
+) -> Array[(Level, V)] {
+  m.to_array().rev()
+}
+
+///|
+/// Univ.Level.Set.pr (kernel/univ.ml:257):
+/// [hov 1 (str "{" ++ prlist_with_sep spc prl (elements s) ++ str "}")].
+pub fn level_set_pr(
+  prl : (Level) -> @lib.Pp,
+  s : @sorted_set.SortedSet[Level],
+) -> @lib.Pp {
+  @lib.hov(
+    1,
+    @lib.str("{") +
+    @lib.prlist_with_sep(@lib.spc, prl, @list.List(level_set_elements(s))) +
+    @lib.str("}"),
+  )
+}
+
+///|
+/// Univ.Level.Map.pr (kernel/univ.ml:246):
+/// [h (prlist_with_sep fnl (fun (u, v) -> prl u ++ f v) (bindings m))].
+pub fn[V] level_map_pr(
+  prl : (Level) -> @lib.Pp,
+  f : (V) -> @lib.Pp,
+  m : @sorted_map.SortedMap[Level, V],
+) -> @lib.Pp {
+  @lib.h(
+    @lib.prlist_with_sep(
+      @lib.fnl,
+      (b : (Level, V)) => prl(b.0) + f(b.1),
+      @list.List(level_map_bindings(m)),
+    ),
+  )
 }

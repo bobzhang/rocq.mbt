@@ -47,7 +47,8 @@
 //   [int_of_string] failures and the "TyMark: List expected" anomaly (raised
 //   while the action is built, from a non-raising function) abort.
 // * [ConstrEntryMap] and [CustomName.Map] are immutable sorted maps (the
-//   derived order of [NotationEntryGen] is [notation_entry_compare]; the
+//   derived order of [NotationEntryGen] compares custom entry names with
+//   the HMap key order of [KerName], not [notation_entry_compare]; the
 //   order of the maps is not observable).
 // * The printer of the warning [disj-pattern-notation] cannot raise: if the
 //   custom entry of the notation is unknown to the name table

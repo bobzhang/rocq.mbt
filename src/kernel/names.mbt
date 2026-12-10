@@ -6,7 +6,7 @@ pub type Id = String
 
 ///|
 /// Names.Name.t: binder names.
-#derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Hash, Debug)
 pub(all) enum Name {
   Anonymous
   Name(String)
@@ -22,7 +22,7 @@ pub fn Name::to_string(self : Name) -> String {
 
 ///|
 /// Names.DirPath.t, stored outermost-first (e.g. ["Corelib", "Init"]).
-#derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Hash, Debug)
 pub(all) struct DirPath {
   ids : Array[String]
 }
@@ -43,7 +43,7 @@ pub fn DirPath::to_string(self : DirPath) -> String {
 /// Names.MBId.t: identifiers of bound modules (functor parameters). The
 /// [uid] makes each generated identifier unique; [dp] is the library in
 /// which it was generated.
-#derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Hash, Debug)
 pub(all) struct MBId {
   uid : Int32
   id : String
@@ -73,7 +73,7 @@ pub fn MBId::debug_to_string(self : MBId) -> String {
 
 ///|
 /// Names.ModPath.t
-#derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Hash, Debug)
 pub(all) enum ModPath {
   MPfile(DirPath)
   MPbound(MBId)
@@ -91,7 +91,7 @@ pub fn ModPath::to_string(self : ModPath) -> String {
 
 ///|
 /// Names.KerName.t: a module path together with a label.
-#derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Hash, Debug)
 pub(all) struct KerName {
   modpath : ModPath
   label : String
@@ -116,7 +116,7 @@ pub type MutInd = KerName
 
 ///|
 /// Names.inductive: the [idx]-th (0-based) inductive of block [mind].
-#derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Hash, Debug)
 pub(all) struct Inductive {
   mind : KerName
   idx : Int32
@@ -124,7 +124,7 @@ pub(all) struct Inductive {
 
 ///|
 /// Names.constructor: the [idx]-th (1-based) constructor of [ind].
-#derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Hash, Debug)
 pub(all) struct Constructor {
   ind : Inductive
   idx : Int32
@@ -132,7 +132,7 @@ pub(all) struct Constructor {
 
 ///|
 /// Names.Projection.Repr.t
-#derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Hash, Debug)
 pub(all) struct ProjRepr {
   ind : Inductive
   npars : Int32
@@ -141,7 +141,7 @@ pub(all) struct ProjRepr {
 
 ///|
 /// Names.Projection.t: a projection and whether it is unfolded.
-#derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Hash, Debug)
 pub(all) struct Projection {
   repr : ProjRepr
   unfolded : Bool
@@ -184,7 +184,7 @@ pub fn Projection::repr_equal(self : Projection, other : Projection) -> Bool {
 
 ///|
 /// Names.GlobRef.t
-#derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Hash, Debug)
 pub(all) enum GlobRef {
   VarRef(String)
   ConstRef(KerName)
@@ -570,4 +570,334 @@ let projection_hcons_fn : (Projection) -> (Int, Projection) = @clib.simple_hcons
 /// Names.Projection.hcons
 pub fn Projection::hcons(self : Projection) -> (Int, Projection) {
   projection_hcons_fn(self)
+}
+
+// ------------------------------------------------------------------------
+// Orders (Names.*.compare)
+//
+// The [Compare] instances are OCaml's orders, so that [SortedSet]/[SortedMap]
+// iterate as the corresponding OCaml [Set]/[Map]/[CMap]. Identifiers are
+// compared with [String.compare] (byte-lexicographic, [@clib.CString::compare];
+// MoonBit's own [String] order is length-first).
+//
+// The types whose sets and maps are [HMap]s upstream (clib/hMap.ml:
+// [KerName.Map], [Cmap], [Mindmap], [PRmap], [GlobRef.Map]) instead get the
+// [HMap] key order as their [Compare]: first OCaml's (63-bit) hash, then
+// OCaml's [compare]. [HMap.fold]/[iter]/[for_all]/[exists]/[choose] visit
+// the keys in exactly that order (ascending buckets of an [Int.Map], each
+// bucket a [Set] or [Map] in [compare] order); note that [HMap.elements] and
+// [bindings] return the keys in the REVERSE order (they prepend). OCaml's
+// [compare] itself is available as [raw_compare].
+// ------------------------------------------------------------------------
+
+///|
+/// Names.Name.compare (kernel/names.ml:94): [Anonymous] first, then
+/// [Id.compare].
+pub impl Compare for Name with compare(n1, n2) {
+  match (n1, n2) {
+    (Anonymous, Anonymous) => 0
+    (Name(id1), Name(id2)) => @clib.CString::compare(id1, id2)
+    (Anonymous, Name(_)) => -1
+    (Name(_), Anonymous) => 1
+  }
+}
+
+///|
+/// Names.DirPath.compare (kernel/names.ml:155): [List.compare Id.compare] on
+/// the innermost-first list of identifiers (our [ids] are outermost-first,
+/// so they are compared from the end); a prefix comes first.
+pub impl Compare for DirPath with compare(d1, d2) {
+  if physical_equal(d1, d2) {
+    return 0
+  }
+  let a = d1.ids
+  let b = d2.ids
+  let mut i = a.length() - 1
+  let mut j = b.length() - 1
+  while i >= 0 && j >= 0 {
+    let c = @clib.CString::compare(a[i], b[j])
+    if c != 0 {
+      return c
+    }
+    i -= 1
+    j -= 1
+  }
+  if i >= 0 {
+    1
+  } else if j >= 0 {
+    -1
+  } else {
+    0
+  }
+}
+
+///|
+/// Names.MBId.compare (kernel/names.ml:217): the unique number, then the
+/// identifier, then the library.
+pub impl Compare for MBId with compare(x, y) {
+  if physical_equal(x, y) {
+    return 0
+  }
+  let c = x.uid.compare(y.uid)
+  if c != 0 {
+    return c
+  }
+  let c = @clib.CString::compare(x.id, y.id)
+  if c != 0 {
+    return c
+  }
+  Compare::compare(x.dp, y.dp)
+}
+
+///|
+/// Names.ModPath.compare (kernel/names.ml:299): labels first when both are
+/// [MPdot]s; [MPfile] < [MPbound] < [MPdot].
+pub impl Compare for ModPath with compare(mp1, mp2) {
+  if physical_equal(mp1, mp2) {
+    return 0
+  }
+  match (mp1, mp2) {
+    (MPfile(p1), MPfile(p2)) => Compare::compare(p1, p2)
+    (MPbound(id1), MPbound(id2)) => Compare::compare(id1, id2)
+    (MPdot(mp1, l1), MPdot(mp2, l2)) => {
+      let c = @clib.CString::compare(l1, l2)
+      if c != 0 {
+        c
+      } else {
+        Compare::compare(mp1, mp2)
+      }
+    }
+    (MPfile(_), _) => -1
+    (MPbound(_), MPfile(_)) => 1
+    (MPbound(_), MPdot(_, _)) => -1
+    (MPdot(_, _), _) => 1
+  }
+}
+
+///|
+/// Names.KerName.compare (kernel/names.ml:417): the label first, then the
+/// module path. This is also [Constant.UserOrd.compare]/[CanOrd.compare] and
+/// the [MutInd] ones (kernel/names.ml:556,563): constants and inductive
+/// blocks are plain kernel names here.
+pub fn KerName::raw_compare(kn1 : KerName, kn2 : KerName) -> Int {
+  if physical_equal(kn1, kn2) {
+    return 0
+  }
+  let c = @clib.CString::compare(kn1.label, kn2.label)
+  if c != 0 {
+    c
+  } else {
+    Compare::compare(kn1.modpath, kn2.modpath)
+  }
+}
+
+///|
+/// The key of [KerName.Map]/[Cmap]/[Mindmap] (HMap, kernel/names.ml:456,
+/// 601,614): [KerName.hash] (30 bits, hence the same on 32-bit integers),
+/// then [KerName.compare].
+pub fn KerName::ocaml_hash(self : KerName) -> Int64 {
+  self.hash().to_int64()
+}
+
+///|
+/// HMap key order of kernel names (see the section comment).
+pub impl Compare for KerName with compare(kn1, kn2) {
+  if physical_equal(kn1, kn2) {
+    return 0
+  }
+  let c = kn1.ocaml_hash().compare(kn2.ocaml_hash())
+  if c != 0 {
+    c
+  } else {
+    KerName::raw_compare(kn1, kn2)
+  }
+}
+
+///|
+/// Names.Ind.UserOrd.compare (kernel/names.ml:643): the index first, then
+/// [MutInd.UserOrd.compare]. [Indmap]/[Indset] are ordered maps.
+pub impl Compare for Inductive with compare(i1, i2) {
+  let c = i1.idx.compare(i2.idx)
+  if c != 0 {
+    c
+  } else {
+    KerName::raw_compare(i1.mind, i2.mind)
+  }
+}
+
+///|
+/// Names.Construct.UserOrd.compare (kernel/names.ml:681): the index first,
+/// then [Ind.UserOrd.compare].
+pub impl Compare for Constructor with compare(c1, c2) {
+  let c = c1.idx.compare(c2.idx)
+  if c != 0 {
+    c
+  } else {
+    Compare::compare(c1.ind, c2.ind)
+  }
+}
+
+///|
+/// Names.Projection.Repr.UserOrd.compare (kernel/names.ml:824): the
+/// inductive, then [proj_arg], then [proj_npars] ([compare_gen]).
+pub fn ProjRepr::raw_compare(a : ProjRepr, b : ProjRepr) -> Int {
+  let c = Compare::compare(a.ind, b.ind)
+  if c != 0 {
+    return c
+  }
+  let c = a.arg.compare(b.arg)
+  if c != 0 {
+    return c
+  }
+  a.npars.compare(b.npars)
+}
+
+///|
+/// Names.Projection.Repr.UserOrd.hash (kernel/names.ml:830) with OCaml's
+/// 63-bit integers: [combinesmall arg (Ind.UserOrd.hash ind)].
+pub fn ProjRepr::ocaml_hash(self : ProjRepr) -> Int64 {
+  @clib.ocaml_int(
+    @clib.Combine::combinesmall64(
+      self.arg.to_int64(),
+      self.ind.ocaml_hash(),
+    ),
+  )
+}
+
+///|
+/// HMap key order of projection representations ([PRmap],
+/// kernel/names.ml:955; [Conv_oracle.PRmap], kernel/conv_oracle.ml:38).
+pub impl Compare for ProjRepr with compare(a, b) {
+  if physical_equal(a, b) {
+    return 0
+  }
+  let c = a.ocaml_hash().compare(b.ocaml_hash())
+  if c != 0 {
+    c
+  } else {
+    ProjRepr::raw_compare(a, b)
+  }
+}
+
+///|
+/// Names.Projection.UserOrd.compare (kernel/names.ml:907): the unfolded flag
+/// first, then [Repr.UserOrd.compare].
+pub impl Compare for Projection with compare(p1, p2) {
+  let c = p1.unfolded.compare(p2.unfolded)
+  if c != 0 {
+    c
+  } else {
+    ProjRepr::raw_compare(p1.repr, p2.repr)
+  }
+}
+
+///|
+/// Names.Ind.UserOrd.hash (kernel/names.ml:647) with OCaml's 63-bit
+/// integers.
+pub fn Inductive::ocaml_hash(self : Inductive) -> Int64 {
+  @clib.ocaml_int(
+    @clib.Combine::combine64(
+      self.mind.ocaml_hash(),
+      (self.idx & 0x3FFFFFFF).to_int64(),
+    ),
+  )
+}
+
+///|
+/// Names.Construct.UserOrd.hash (kernel/names.ml:685) with OCaml's 63-bit
+/// integers.
+pub fn Constructor::ocaml_hash(self : Constructor) -> Int64 {
+  @clib.ocaml_int(
+    @clib.Combine::combine64(
+      self.ind.ocaml_hash(),
+      (self.idx & 0x3FFFFFFF).to_int64(),
+    ),
+  )
+}
+
+///|
+/// Names.GlobRef.UserOrd.compare (kernel/names.ml:978 [global_ord_gen]):
+/// [VarRef] < [ConstRef] < [IndRef] < [ConstructRef], each compared with its
+/// own [UserOrd.compare]. [GlobRef.CanOrd.compare] is the same here.
+pub fn GlobRef::raw_compare(x : GlobRef, y : GlobRef) -> Int {
+  if physical_equal(x, y) {
+    return 0
+  }
+  match (x, y) {
+    (VarRef(v1), VarRef(v2)) => @clib.CString::compare(v1, v2)
+    (VarRef(_), _) => -1
+    (_, VarRef(_)) => 1
+    (ConstRef(cx), ConstRef(cy)) => KerName::raw_compare(cx, cy)
+    (ConstRef(_), _) => -1
+    (_, ConstRef(_)) => 1
+    (IndRef(ix), IndRef(iy)) => Compare::compare(ix, iy)
+    (IndRef(_), _) => -1
+    (_, IndRef(_)) => 1
+    (ConstructRef(cx), ConstructRef(cy)) => Compare::compare(cx, cy)
+  }
+}
+
+///|
+/// Names.GlobRef.UserOrd.hash (kernel/names.ml:996 [global_hash_gen]) with
+/// OCaml's 63-bit integers.
+pub fn GlobRef::ocaml_hash(self : GlobRef) -> Int64 {
+  let r = match self {
+    ConstRef(c) => @clib.Combine::combinesmall64(1L, c.ocaml_hash())
+    IndRef(i) => @clib.Combine::combinesmall64(2L, i.ocaml_hash())
+    ConstructRef(c) => @clib.Combine::combinesmall64(3L, c.ocaml_hash())
+    VarRef(id) => @clib.Combine::combinesmall64(4L, @clib.CString::ocaml_hash(id))
+  }
+  @clib.ocaml_int(r)
+}
+
+///|
+/// HMap key order of global references ([GlobRef.Map]/[Set],
+/// kernel/names.ml:1046).
+pub impl Compare for GlobRef with compare(x, y) {
+  if physical_equal(x, y) {
+    return 0
+  }
+  let c = x.ocaml_hash().compare(y.ocaml_hash())
+  if c != 0 {
+    c
+  } else {
+    GlobRef::raw_compare(x, y)
+  }
+}
+
+///|
+/// Names.DirPath.hash (kernel/names.ml:164) with OCaml's 63-bit integers.
+pub fn DirPath::ocaml_hash(self : DirPath) -> Int64 {
+  let mut accu = 0L
+  for i = self.ids.length() - 1; i >= 0; i = i - 1 {
+    accu = @clib.Combine::combine64(@clib.CString::ocaml_hash(self.ids[i]), accu)
+  }
+  @clib.ocaml_int(accu)
+}
+
+// ------------------------------------------------------------------------
+// Identifier sets and maps. [Id.t] is [String], so [Id.Set]/[Id.Map] are
+// [SortedSet[String]]/[SortedMap[String, _]], which iterate in MoonBit's
+// length-first [String] order, not OCaml's [Id.compare] ([String.compare],
+// byte-lexicographic). Where the iteration order is observable, use the
+// helpers below.
+// ------------------------------------------------------------------------
+
+///|
+/// Id.Set.elements: the identifiers in [Id.compare] order.
+pub fn id_set_elements(s : @sorted_set.SortedSet[String]) -> Array[String] {
+  let a = s.to_array()
+  a.sort_by(@clib.CString::compare)
+  a
+}
+
+///|
+/// Id.Map.bindings: the bindings in [Id.compare] order of the keys (the
+/// order of [Id.Map.fold]/[iter]).
+pub fn[V] id_map_bindings(
+  m : @sorted_map.SortedMap[String, V],
+) -> Array[(String, V)] {
+  let a = m.to_array()
+  a.sort_by((x, y) => @clib.CString::compare(x.0, y.0))
+  a
 }

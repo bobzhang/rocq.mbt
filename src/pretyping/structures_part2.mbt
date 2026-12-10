@@ -115,8 +115,10 @@ fn structures_vp_rank(p : ValuePattern) -> Int {
 /// [ValuePattern.compare]
 pub impl Compare for ValuePattern with compare(p1, p2) {
   match (p1, p2) {
-    (Const_cs(gr1), Const_cs(gr2)) => Compare::compare(gr1, gr2)
-    (Proj_cs(p1), Proj_cs(p2)) => Compare::compare(p1, p2)
+    // [GlobRef.UserOrd.compare], [Projection.Repr.UserOrd.compare]
+    // (pretyping/structures.ml:216), not the HMap key orders
+    (Const_cs(gr1), Const_cs(gr2)) => @kernel.GlobRef::raw_compare(gr1, gr2)
+    (Proj_cs(p1), Proj_cs(p2)) => @kernel.ProjRepr::raw_compare(p1, p2)
     (Prod_cs, Prod_cs) => 0
     (Sort_cs(s1), Sort_cs(s2)) => Compare::compare(s1, s2)
     (Default_cs, Default_cs) => 0

@@ -1,7 +1,8 @@
 // Port of kernel/sorts.ml.
 
 ///|
-/// Sorts.QGlobal.t
+/// Sorts.QGlobal.t. The derived order (uid, then library) is
+/// [QGlobal.compare] (kernel/sorts.ml:32).
 #derive(Eq, Compare, Hash, Debug)
 pub(all) struct QGlobal {
   uid : Int32
@@ -15,7 +16,7 @@ pub fn QGlobal::to_string(self : QGlobal) -> String {
 
 ///|
 /// Sorts.QVar.t
-#derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Hash, Debug)
 pub(all) enum QVar {
   QV(Int32)
   QSecvar(Int32)
@@ -49,7 +50,9 @@ pub(all) enum QConst {
 }
 
 ///|
-/// Sorts.Quality.t
+/// Sorts.Quality.t. The derived order is [Quality.compare]
+/// (kernel/sorts.ml:210): [QVar] < [QConstant] < [QGlobal], with
+/// [QProp] < [QSProp] < [QType] (kernel/sorts.ml:182).
 #derive(Eq, Compare, Hash, Debug)
 pub(all) enum Quality {
   QVar(QVar)
@@ -91,7 +94,7 @@ pub fn Quality::subst(self : Quality, f : (QVar) -> Quality raise?) -> Quality r
 }
 
 ///|
-/// Sorts.t
+/// Sorts.t. The derived order is [Sorts.compare] (kernel/sorts.ml:418).
 #derive(Eq, Compare, Hash, Debug)
 pub(all) enum Sort {
   SProp
@@ -548,5 +551,27 @@ pub fn Relevance::hash(self : Relevance) -> Int {
     Relevant => 0
     Irrelevant => 1
     RelevanceVar(q) => combinesmall(2, q.hash())
+  }
+}
+
+///|
+/// Sorts.QVar.compare (kernel/sorts.ml:116): [Var] < [Secvar] < [Unif];
+/// [Unif (s, i)] compares [i] first, then [s] with [String.compare].
+pub impl Compare for QVar with compare(a, b) {
+  match (a, b) {
+    (QV(a), QV(b)) => a.compare(b)
+    (QV(_), _) => -1
+    (_, QV(_)) => 1
+    (QSecvar(a), QSecvar(b)) => a.compare(b)
+    (QSecvar(_), _) => -1
+    (_, QSecvar(_)) => 1
+    (QUnif(s1, i1), QUnif(s2, i2)) => {
+      let c = i1.compare(i2)
+      if c != 0 {
+        c
+      } else {
+        @clib.CString::compare(s1, s2)
+      }
+    }
   }
 }

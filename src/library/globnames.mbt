@@ -156,12 +156,49 @@ pub type Abbreviation = @kernel.KerName
 pub type CustomName = @kernel.KerName
 
 ///|
-/// Globnames.extended_global_reference. The derived ordering puts
-/// [TrueGlobal] before [Abbrev], as [ExtRefOrdered.compare].
-#derive(Eq, Compare, Hash, Debug)
+/// Globnames.extended_global_reference.
+#derive(Eq, Hash, Debug)
 pub(all) enum ExtendedGlobalReference {
   TrueGlobal(@kernel.GlobRef)
   Abbrev(@kernel.KerName)
+}
+
+///|
+/// [ExtRefOrdered.compare] (library/globnames.ml:78): [TrueGlobal] before
+/// [Abbrev], with [GlobRef.UserOrd.compare] and [KerName.compare].
+pub fn ExtendedGlobalReference::raw_compare(
+  x : ExtendedGlobalReference,
+  y : ExtendedGlobalReference,
+) -> Int {
+  match (x, y) {
+    (TrueGlobal(rx), TrueGlobal(ry)) => @kernel.GlobRef::raw_compare(rx, ry)
+    (Abbrev(knx), Abbrev(kny)) => @kernel.KerName::raw_compare(knx, kny)
+    (TrueGlobal(_), Abbrev(_)) => -1
+    (Abbrev(_), TrueGlobal(_)) => 1
+  }
+}
+
+///|
+/// [ExtRefOrdered.hash] (library/globnames.ml:89) with OCaml's 63-bit
+/// integers.
+pub fn ExtendedGlobalReference::ocaml_hash(self : ExtendedGlobalReference) -> Int64 {
+  let r = match self {
+    TrueGlobal(gr) => @clib.Combine::combinesmall64(1L, gr.ocaml_hash())
+    Abbrev(kn) => @clib.Combine::combinesmall64(2L, kn.ocaml_hash())
+  }
+  @clib.ocaml_int(r)
+}
+
+///|
+/// The key order of [ExtRefMap]/[ExtRefSet] (HMaps, library/globnames.ml:95):
+/// [ExtRefOrdered.hash], then [ExtRefOrdered.compare].
+pub impl Compare for ExtendedGlobalReference with compare(x, y) {
+  let c = x.ocaml_hash().compare(y.ocaml_hash())
+  if c != 0 {
+    c
+  } else {
+    ExtendedGlobalReference::raw_compare(x, y)
+  }
 }
 
 ///|

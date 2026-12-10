@@ -329,7 +329,8 @@ fn cm_merge_binding(
       let frels = @engine.free_rels(sigma, cT)
       if allow_bound_rels {
         let vars = cm_extract_bound_vars(frels, ctx)
-        let ordered_vars = vars.to_array()
+        // [Id.Set.elements] (pretyping/constr_matching.ml:227)
+        let ordered_vars = @kernel.id_set_elements(vars)
         let renaming = ctx.map(b => cm_make_renaming(ordered_vars, b)).to_array()
         (@list.List(ordered_vars), @engine.Vars::substl(renaming, cT))
       } else {

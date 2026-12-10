@@ -100,9 +100,10 @@ pub impl Compare for UnivProblem with compare(x, y) {
       }
     }
     (ULub(u, v), ULub(u2, v2)) | (UWeak(u, v), UWeak(u2, v2)) => {
-      let i = Compare::compare(u, u2)
+      // [Level.compare] (engine/univProblem.ml:61), not the HMap key order
+      let i = @kernel.Level::raw_compare(u, u2)
       if i == 0 {
-        Compare::compare(v, v2)
+        @kernel.Level::raw_compare(v, v2)
       } else if u == v2 && v == u2 {
         0
       } else {

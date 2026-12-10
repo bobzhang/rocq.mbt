@@ -226,13 +226,13 @@ pub fn make_path(@kernel.DirPath, String) -> FullPath
 
 pub fn make_qualid(loc? : @lib.Loc, @kernel.DirPath, String) -> @lib.CAst[FullPath]
 
-pub fn[T : Compare] make_ref_table(RefConvertArg[T]) -> Table[T]
+pub fn[T : Compare] make_ref_table(RefConvertArg[T], elements? : (@sorted_set.SortedSet[T]) -> Array[T]) -> Table[T]
 
 pub fn make_section_locality(Bool?) -> Bool
 
 pub fn make_string_table(key~ : Array[String], title~ : String, member_message~ : (String, Bool) -> @lib.Pp) -> Table[String]
 
-pub fn[T : Compare] make_table(TableArg[T]) -> Table[T]
+pub fn[T : Compare] make_table(TableArg[T], elements? : (@sorted_set.SortedSet[T]) -> Array[T]) -> Table[T]
 
 pub fn map_visibility((Int32) -> Int32, Visibility) -> Visibility
 
@@ -419,11 +419,14 @@ pub(all) struct ExportObj {
   mpl : Array[(OpenFilter, @kernel.ModPath)]
 }
 
-#derive(Compare, Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum ExtendedGlobalReference {
   TrueGlobal(@kernel.GlobRef)
   Abbrev(@kernel.KerName)
 }
+pub fn ExtendedGlobalReference::ocaml_hash(Self) -> Int64
+pub fn ExtendedGlobalReference::raw_compare(Self, Self) -> Int32
+pub impl Compare for ExtendedGlobalReference
 
 #alias(QualidR)
 #derive(Eq, Hash, @debug.Debug)

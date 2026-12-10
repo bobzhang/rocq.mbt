@@ -60,9 +60,11 @@ fn coercionops_cl_rank(t : ClTyp) -> Int {
 /// [cl_typ_ord t1 t2]
 pub fn cl_typ_ord(t1 : ClTyp, t2 : ClTyp) -> Int {
   match (t1, t2) {
-    (CL_SECVAR(v1), CL_SECVAR(v2)) => Compare::compare(v1, v2)
-    (CL_CONST(c1), CL_CONST(c2)) => Compare::compare(c1, c2)
-    (CL_PROJ(c1), CL_PROJ(c2)) => Compare::compare(c1, c2)
+    // pretyping/coercionops.ml:33: [Id.compare], [Constant.CanOrd.compare],
+    // [Projection.Repr.CanOrd.compare], [Ind.CanOrd.compare]
+    (CL_SECVAR(v1), CL_SECVAR(v2)) => @clib.CString::compare(v1, v2)
+    (CL_CONST(c1), CL_CONST(c2)) => @kernel.KerName::raw_compare(c1, c2)
+    (CL_PROJ(c1), CL_PROJ(c2)) => @kernel.ProjRepr::raw_compare(c1, c2)
     (CL_IND(i1), CL_IND(i2)) => Compare::compare(i1, i2)
     _ => Compare::compare(coercionops_cl_rank(t1), coercionops_cl_rank(t2))
   }
@@ -1044,7 +1046,7 @@ pub let printing_coercion : @library.Table[@kernel.GlobRef] = @library.make_ref_
   member_message: (x, b) => @lib.str("Explicit printing of coercion ") +
     coercionops_printer(x) +
     @lib.str(if b { " is set" } else { " is unset" }),
-})
+}, elements=s => s.to_array().rev()) // [GlobRef.Set.elements] (an HMap)
 
 ///|
 /// [hide_coercion coe]: the number of params to skip if the coercion must

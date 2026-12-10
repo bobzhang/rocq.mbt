@@ -1547,11 +1547,12 @@ pub(all) enum AbstractionRequest {
 #derive(Eq, @debug.Debug)
 pub struct AccessKey(Int32)
 
-#derive(Compare, Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
 pub(all) enum Alias {
   RelAlias(Int32)
   VarAlias(String)
 }
+pub impl Compare for Alias
 
 pub(all) enum AllowedEvars {
   AllowAll

@@ -2033,8 +2033,15 @@ pub(all) struct UInfo {
   uloc : @lib.Loc?
 }
 
+#derive(Eq, @debug.Debug)
+pub struct UPair {
+  fst : @kernel.Level
+  snd : @kernel.Level
+}
+pub impl Compare for UPair
+
 pub struct UPairSet {
-  set : @sorted_set.SortedSet[(@kernel.Level, @kernel.Level)]
+  set : @sorted_set.SortedSet[UPair]
 }
 pub fn UPairSet::add(Self, @kernel.Level, @kernel.Level) -> Self
 pub fn UPairSet::elements(Self) -> Array[(@kernel.Level, @kernel.Level)]

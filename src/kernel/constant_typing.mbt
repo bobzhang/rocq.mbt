@@ -94,7 +94,8 @@ fn check_section_variables(
   typ : Constr,
 ) -> @sorted_set.SortedSet[String] raise TypeError {
   let env_ids = env.named_context_val().ids()
-  for id in declared_vars {
+  // [Id.Set.iter] (kernel/constant_typing.ml:32): in [Id.compare] order
+  for id in id_set_elements(declared_vars) {
     if !env_ids.contains(id) {
       raise TypeError(env, UnboundVar(id))
     }

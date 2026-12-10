@@ -4,14 +4,9 @@
 // [Univ.UnivConstraints.pr], [Sorts.ElimConstraints.pr], [Univ.Level.Set.pr],
 // [Sorts.QVar.Set.pr], [Univ.ContextSet.pr] and [UnivGen.pr_sort_context].
 //
-// Deviations:
-// * The MoonBit kernel/engine have no printers for instances and universe
-//   contexts, and their [pr_univ_constraints] / [pr_elim_constraints] /
-//   [SortContextSet::pr] lay constraints out differently from OCaml (one
-//   per line, no [v 0] box, no braces around level sets). To print exactly
-//   the documents of upstream [Printer], this file ports the OCaml printers
-//   as private helpers of the printing package; no other package is
-//   changed.
+// The MoonBit kernel/engine have no printers for instances and universe
+// contexts; [UnivConstraints.pr], [ElimConstraints.pr], [Level.Set.pr] and
+// [pr_sort_context] are the kernel/engine ones.
 
 ///|
 /// [UVars.Variance.pr]
@@ -24,33 +19,12 @@ fn pr_variance(v : @kernel.Variance) -> @lib.Pp {
 }
 
 ///|
-/// [Univ.UnivConstraint.pr_kind]
-fn pr_constraint_kind(k : @kernel.ConstraintKind) -> @lib.Pp {
-  match k {
-    Lt => @lib.str(" < ")
-    Le => @lib.str(" <= ")
-    Eq => @lib.str(" = ")
-  }
-}
-
-///|
 /// [Univ.UnivConstraints.pr]
 fn pr_univ_constraints(
   prl : (@kernel.Level) -> @lib.Pp,
   c : @sorted_set.SortedSet[@kernel.UnivConstraint],
 ) -> @lib.Pp {
-  let elems = c.to_array()
-  @lib.v(
-    0,
-    prvect_with_sep_r(
-      () => @lib.spc(),
-      (cst : @kernel.UnivConstraint) => @lib.hov(
-        0,
-        prl(cst.left) + pr_constraint_kind(cst.kind) + prl(cst.right),
-      ),
-      elems[:],
-    ),
-  )
+  @kernel.pr_univ_constraints(prl, c)
 }
 
 ///|
@@ -59,22 +33,7 @@ fn pr_elim_constraints(
   prq : @engine.QualityPrinter,
   c : @sorted_set.SortedSet[@kernel.ElimConstraint],
 ) -> @lib.Pp {
-  let elems = c.to_array()
-  @lib.v(
-    0,
-    prvect_with_sep_r(
-      () => @lib.spc(),
-      (cst : @kernel.ElimConstraint) => @lib.hov(
-        0,
-        @engine.pr_quality(prq, cst.left) +
-        @lib.spc() +
-        @lib.str("->") +
-        @lib.spc() +
-        @engine.pr_quality(prq, cst.right),
-      ),
-      elems[:],
-    ),
-  )
+  @kernel.pr_elim_constraints(q => @engine.pr_quality(prq, q), c)
 }
 
 ///|
@@ -157,21 +116,6 @@ fn pr_abstract_context(
 }
 
 ///|
-/// [Univ.Level.Set.pr] (also [Sorts.QVar.Set.pr])
-fn[A] pr_braced_set(
-  pr : (A) -> @lib.Pp,
-  s : @sorted_set.SortedSet[A],
-) -> @lib.Pp {
-  let elems = s.to_array()
-  @lib.hov(
-    1,
-    @lib.str("{") +
-    prvect_with_sep_r(() => @lib.spc(), pr, elems[:]) +
-    @lib.str("}"),
-  )
-}
-
-///|
 /// [Univ.ContextSet.pr]
 fn pr_context_set(
   prl : (@kernel.Level) -> @lib.Pp,
@@ -182,7 +126,7 @@ fn pr_context_set(
   } else {
     @lib.hov(
       0,
-      @lib.h(pr_braced_set(prl, ctx.levels) + @lib.str(" |")) +
+      @lib.h(@kernel.level_set_pr(prl, ctx.levels) + @lib.str(" |")) +
       @lib.brk(1, 2) +
       @lib.h(pr_univ_constraints(prl, ctx.constraints)),
     )
@@ -195,19 +139,5 @@ fn pr_sort_context(
   printer : @engine.SortPrinter,
   ctx : @engine.SortContextSet,
 ) -> @lib.Pp {
-  if ctx.is_empty() {
-    @lib.mt()
-  } else {
-    let vs = if ctx.qvars.is_empty() {
-      @lib.mt()
-    } else {
-      pr_braced_set(printer.prq.prvar, ctx.qvars) + @lib.pr_semicolon()
-    }
-    @lib.hov(
-      0,
-      @lib.h(vs + pr_braced_set(printer.pru, ctx.levels) + @lib.str(" |")) +
-      @lib.brk(1, 2) +
-      @lib.h(pr_pconstraints(printer, ctx.csts)),
-    )
-  }
+  ctx.pr(printer)
 }

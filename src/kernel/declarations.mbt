@@ -106,7 +106,7 @@ pub(all) struct ConstantBody {
 
 ///|
 /// Declarations.recarg_type
-#derive(Eq, Compare, Debug)
+#derive(Eq, Debug)
 pub(all) enum RecargType {
   RecArgInd(Inductive)
   RecArgPrim(KerName)
@@ -114,7 +114,7 @@ pub(all) enum RecargType {
 
 ///|
 /// Declarations.recarg
-#derive(Eq, Compare, Debug)
+#derive(Eq, Debug)
 pub(all) enum Recarg {
   Norec
   Mrec(RecargType)

@@ -4,7 +4,9 @@
 pub type UnivConstraints = @sorted_set.SortedSet[UnivConstraint]
 
 ///|
-/// Sorts.ElimConstraint.t: [q1 -> q2] (q1 eliminates to q2).
+/// Sorts.ElimConstraint.t: [q1 -> q2] (q1 eliminates to q2). The derived
+/// order (left, then right) is [ElimConstraint.compare]
+/// (kernel/sorts.ml:330; there is a single kind).
 #derive(Eq, Compare, Hash, Debug)
 pub(all) struct ElimConstraint {
   left : Quality

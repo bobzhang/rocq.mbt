@@ -177,11 +177,12 @@ pub struct FullPath {
 }
 
 ///|
-/// Libnames.compare_full_path: dirpath first, then basename.
+/// Libnames.compare_full_path (library/libnames.ml:128): dirpath first, then
+/// basename ([Id.compare], byte-lexicographic).
 pub impl Compare for FullPath with fn compare(sp1, sp2) {
   let c = Compare::compare(sp1.dirpath, sp2.dirpath)
   if c == 0 {
-    Compare::compare(sp1.basename, sp2.basename)
+    @clib.CString::compare(sp1.basename, sp2.basename)
   } else {
     c
   }

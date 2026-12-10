@@ -3,7 +3,7 @@
 
 ///|
 /// Univ.UGlobal.t: a global universe name.
-#derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Hash, Debug)
 pub(all) struct UGlobal {
   uid : Int32
   library : DirPath
@@ -20,7 +20,7 @@ pub fn UGlobal::to_string(self : UGlobal) -> String {
 
 ///|
 /// Univ.Level.t
-#derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Hash, Debug)
 pub(all) enum Level {
   LSet
   LGlobal(UGlobal)
@@ -58,8 +58,9 @@ pub fn Level::var_index(self : Level) -> Int32? {
 
 ///|
 /// Univ.Universe.t: an algebraic universe, the max of [l + n] expressions.
-/// Invariant: non empty, sorted by level, without duplicate levels.
-#derive(Eq, Compare, Hash, Debug)
+/// Invariant: non empty, sorted by level ([Level::raw_compare], OCaml's
+/// [Level.compare]), without duplicate levels.
+#derive(Eq, Hash, Debug)
 pub(all) struct Universe {
   exprs : Array[(Level, Int32)]
 }
@@ -129,7 +130,7 @@ pub fn Universe::sup(self : Universe, other : Universe) -> Universe {
   while i < a.length() && j < b.length() {
     let (l1, n1) = a[i]
     let (l2, n2) = b[j]
-    let c = Compare::compare(l1, l2)
+    let c = Level::raw_compare(l1, l2)
     if c == 0 {
       out.push((l1, if n1 < n2 { n2 } else { n1 }))
       i += 1
@@ -195,7 +196,7 @@ pub fn ConstraintKind::to_string(self : ConstraintKind) -> String {
 }
 
 ///|
-#derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Hash, Debug)
 pub(all) struct UnivConstraint {
   left : Level
   kind : ConstraintKind
@@ -411,4 +412,143 @@ pub fn univ_constraints_hcons(
   c : @sorted_set.SortedSet[UnivConstraint],
 ) -> (Int, @sorted_set.SortedSet[UnivConstraint]) {
   univ_constraints_hcons_fn(c)
+}
+
+// ------------------------------------------------------------------------
+// Orders (Univ.*.compare). See the comment on orders in names.mbt: the
+// [Compare] instances are OCaml's orders, except for [Level] whose sets and
+// maps are [HMap]s upstream ([Level.Set]/[Level.Map], kernel/univ.ml:236):
+// its [Compare] is the HMap key order (OCaml's 63-bit [Level.hash], then
+// [Level.compare]), and [Level::raw_compare] is [Level.compare].
+// ------------------------------------------------------------------------
+
+///|
+/// Univ.UGlobal.compare (kernel/univ.ml:55): the unique number, then the
+/// library, then the process name.
+pub impl Compare for UGlobal with compare(u1, u2) {
+  let c = u1.uid.compare(u2.uid)
+  if c != 0 {
+    return c
+  }
+  let c = Compare::compare(u1.library, u2.library)
+  if c != 0 {
+    return c
+  }
+  @clib.CString::compare(u1.process, u2.process)
+}
+
+///|
+/// Univ.UGlobal.hash (kernel/univ.ml:53) with OCaml's 63-bit integers.
+pub fn UGlobal::ocaml_hash(self : UGlobal) -> Int64 {
+  @clib.ocaml_int(
+    @clib.Combine::combine3_64(
+      self.uid.to_int64(),
+      @clib.CString::ocaml_hash(self.process),
+      self.library.ocaml_hash(),
+    ),
+  )
+}
+
+///|
+/// Univ.RawLevel.compare (kernel/univ.ml:90), i.e. [Level.compare]:
+/// [Set] < [Level] < [Var] < [Unif]; [Unif (s, n)] compares [n] first.
+pub fn Level::raw_compare(u : Level, v : Level) -> Int {
+  if physical_equal(u, v) {
+    return 0
+  }
+  match (u, v) {
+    (LSet, LSet) => 0
+    (LSet, _) => -1
+    (_, LSet) => 1
+    (LGlobal(l1), LGlobal(l2)) => Compare::compare(l1, l2)
+    (LGlobal(_), _) => -1
+    (_, LGlobal(_)) => 1
+    (LVar(n), LVar(m)) => n.compare(m)
+    (LVar(_), _) => -1
+    (_, LVar(_)) => 1
+    (LUnif(s1, n1), LUnif(s2, n2)) => {
+      let c = n1.compare(n2)
+      if c != 0 {
+        c
+      } else {
+        @clib.CString::compare(s1, s2)
+      }
+    }
+  }
+}
+
+///|
+/// Univ.RawLevel.hash (kernel/univ.ml:130), which OCaml caches in every
+/// [Level.t], computed with OCaml's 63-bit integers: the key of the [HMap]
+/// buckets of [Level.Set]/[Level.Map].
+pub fn Level::ocaml_hash(self : Level) -> Int64 {
+  let r = match self {
+    LSet => 9L // combinesmall 1 2
+    LVar(n) => @clib.Combine::combinesmall64(2L, n.to_int64())
+    LGlobal(l) => @clib.Combine::combinesmall64(3L, l.ocaml_hash())
+    LUnif(s, n) =>
+      @clib.Combine::combinesmall64(
+        4L,
+        @clib.Combine::combine64(n.to_int64(), @clib.CString::ocaml_hash(s)),
+      )
+  }
+  @clib.ocaml_int(r)
+}
+
+///|
+/// HMap key order of levels: the order in which [Level.Set.fold]/[iter]
+/// and [Level.Map.fold]/[iter] visit them ([elements]/[bindings] return the
+/// reverse).
+pub impl Compare for Level with compare(u, v) {
+  if physical_equal(u, v) {
+    return 0
+  }
+  let c = u.ocaml_hash().compare(v.ocaml_hash())
+  if c != 0 {
+    c
+  } else {
+    Level::raw_compare(u, v)
+  }
+}
+
+///|
+/// Univ.Universe.compare (kernel/univ.ml:376): [List.compare Expr.compare],
+/// where [Expr.compare] (kernel/univ.ml:322) compares the increments first,
+/// then the levels with [Level.compare].
+pub impl Compare for Universe with compare(x, y) {
+  if physical_equal(x, y) {
+    return 0
+  }
+  let a = x.exprs
+  let b = y.exprs
+  let n = if a.length() < b.length() { a.length() } else { b.length() }
+  for i in 0..<n {
+    let (l1, n1) = a[i]
+    let (l2, n2) = b[i]
+    let c = n1.compare(n2)
+    if c != 0 {
+      return c
+    }
+    let c = Level::raw_compare(l1, l2)
+    if c != 0 {
+      return c
+    }
+  }
+  a.length().compare(b.length())
+}
+
+///|
+/// Univ.UnivConstraint.compare (kernel/univ.ml:502): the kind first
+/// ([Lt] < [Le] < [Eq]), then the left level, then the right level, with
+/// [Level.compare].
+pub impl Compare for UnivConstraint with compare(c1, c2) {
+  let i = Compare::compare(c1.kind, c2.kind)
+  if i != 0 {
+    return i
+  }
+  let i = Level::raw_compare(c1.left, c2.left)
+  if i != 0 {
+    return i
+  }
+  Level::raw_compare(c1.right, c2.right)
 }

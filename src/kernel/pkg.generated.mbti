@@ -566,6 +566,10 @@ pub fn id_hash(String) -> Int32
 
 pub fn id_hcons(String) -> (Int32, String)
 
+pub fn[V] id_map_bindings(@sorted_map.SortedMap[String, V]) -> Array[(String, V)]
+
+pub fn id_set_elements(@sorted_set.SortedSet[String]) -> Array[String]
+
 pub fn include_applied_structure(ModPath, Array[(String, StructureFieldBody)], DeltaResolver, ModPath) -> (Array[(String, StructureFieldBody)], DeltaResolver)
 
 pub fn inductive_cumulativity_arguments(MutualInductiveBody, Int32) -> Int32
@@ -698,7 +702,15 @@ pub fn length_private(PrivateConstants) -> Int32
 
 pub fn leq_constr_univs(UGraph, Constr, Constr) -> Bool
 
+pub fn[V] level_map_bindings(@sorted_map.SortedMap[Level, V]) -> Array[(Level, V)]
+
+pub fn[V] level_map_pr((Level) -> @lib.Pp, (V) -> @lib.Pp, @sorted_map.SortedMap[Level, V]) -> @lib.Pp
+
+pub fn level_set_elements(@sorted_set.SortedSet[Level]) -> Array[Level]
+
 pub fn level_set_hcons(@sorted_set.SortedSet[Level]) -> (Int32, @sorted_set.SortedSet[Level])
+
+pub fn level_set_pr((Level) -> @lib.Pp, @sorted_set.SortedSet[Level]) -> @lib.Pp
 
 pub fn lift(Int32, Constr) -> Constr
 
@@ -1827,12 +1839,14 @@ pub(all) enum ConstraintKind {
 }
 pub fn ConstraintKind::to_string(Self) -> String
 
-#derive(Compare, Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) struct Constructor {
   ind : Inductive
   idx : Int32
 }
 pub fn Constructor::hash(Self) -> Int32
+pub fn Constructor::ocaml_hash(Self) -> Int64
+pub impl Compare for Constructor
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ContextSet {
@@ -1898,7 +1912,7 @@ pub fn DeltaResolver::forget_inline(Self) -> Self
 pub fn DeltaResolver::join(Self, Self) -> Self
 pub fn DeltaResolver::reroot(Self, ModPath) -> Self
 
-#derive(Compare, Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) struct DirPath {
   ids : Array[String]
 }
@@ -1908,9 +1922,11 @@ pub fn DirPath::hash(Self) -> Int32
 pub fn DirPath::hcons(Self) -> (Int32, Self)
 pub fn DirPath::is_empty(Self) -> Bool
 pub fn DirPath::make(Array[String]) -> Self
+pub fn DirPath::ocaml_hash(Self) -> Int64
 pub fn DirPath::print(Self) -> @lib.Pp
 pub fn DirPath::to_string(Self) -> String
 pub fn DirPath::to_string_ocaml(Self) -> String
+pub impl Compare for DirPath
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) struct ElimConstraint {
@@ -2211,15 +2227,18 @@ pub(all) struct GenericModuleBody {
   mod_delta : DeltaResolver
 }
 
-#derive(Compare, Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum GlobRef {
   VarRef(String)
   ConstRef(KerName)
   IndRef(Inductive)
   ConstructRef(Constructor)
 }
+pub fn GlobRef::ocaml_hash(Self) -> Int64
 pub fn GlobRef::print(Self) -> @lib.Pp
+pub fn GlobRef::raw_compare(Self, Self) -> Int32
 pub fn GlobRef::to_string(Self) -> String
+pub impl Compare for GlobRef
 
 pub(all) enum GraphInconsistency {
   Univ(UniverseInconsistency)
@@ -2296,12 +2315,14 @@ pub(all) struct IndTypingBlock {
   relies_on_indices_not_mattering : Bool
 }
 
-#derive(Compare, Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) struct Inductive {
   mind : KerName
   idx : Int32
 }
 pub fn Inductive::hash(Self) -> Int32
+pub fn Inductive::ocaml_hash(Self) -> Int64
+pub impl Compare for Inductive
 
 #derive(Eq, @debug.Debug)
 pub(all) struct InductiveArity {
@@ -2367,7 +2388,7 @@ pub(all) struct Judgment {
 
 #alias(Constant)
 #alias(MutInd)
-#derive(Compare, Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) struct KerName {
   modpath : ModPath
   label : String
@@ -2377,8 +2398,11 @@ pub fn KerName::get_modpath(Self) -> ModPath
 pub fn KerName::hash(Self) -> Int32
 pub fn KerName::hcons(Self) -> (Int32, Self)
 pub fn KerName::make(ModPath, String) -> Self
+pub fn KerName::ocaml_hash(Self) -> Int64
 pub fn KerName::print(Self) -> @lib.Pp
+pub fn KerName::raw_compare(Self, Self) -> Int32
 pub fn KerName::to_string(Self) -> String
+pub impl Compare for KerName
 
 pub(all) enum KindInvert[T] {
   KNoInvert
@@ -2409,7 +2433,7 @@ pub(all) enum KindOfTerm[T] {
   KArray(Instance, Array[T], T, T)
 }
 
-#derive(Compare, Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum Level {
   LSet
   LGlobal(UGlobal)
@@ -2425,10 +2449,13 @@ pub fn Level::make(UGlobal) -> Self
 pub fn Level::make_unif(String, Int32) -> Self
 pub fn Level::make_var(Int32) -> Self
 pub fn Level::name(Self) -> UGlobal?
+pub fn Level::ocaml_hash(Self) -> Int64
+pub fn Level::raw_compare(Self, Self) -> Int32
 pub fn Level::raw_pr(Self) -> @lib.Pp
 pub fn Level::to_string(Self) -> String
 pub fn Level::unif_repr(Self) -> (String, Int32)?
 pub fn Level::var_index(Self) -> Int32?
+pub impl Compare for Level
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Lift {
@@ -2437,7 +2464,7 @@ pub(all) enum Lift {
   ELLFT(Int32, Lift)
 }
 
-#derive(Compare, Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) struct MBId {
   uid : Int32
   id : String
@@ -2448,6 +2475,7 @@ pub fn MBId::hash(Self) -> Int32
 pub fn MBId::hcons(Self) -> (Int32, Self)
 pub fn MBId::make(DirPath, String) -> Self
 pub fn MBId::to_string(Self) -> String
+pub impl Compare for MBId
 
 #derive(Eq, @debug.Debug)
 pub(all) struct MachineRewriteRule {
@@ -2458,7 +2486,7 @@ pub(all) struct MachineRewriteRule {
   test_ : (@list.List[NamedDecl], Constr, Constr)
 }
 
-#derive(Compare, Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum ModPath {
   MPfile(DirPath)
   MPbound(MBId)
@@ -2469,6 +2497,7 @@ pub fn ModPath::hash(Self) -> Int32
 pub fn ModPath::hcons(Self) -> (Int32, Self)
 pub fn ModPath::print(Self) -> @lib.Pp
 pub fn ModPath::to_string(Self) -> String
+pub impl Compare for ModPath
 
 #alias(ModuleStructEntry)
 #derive(Eq, @debug.Debug)
@@ -2550,7 +2579,7 @@ pub(all) struct MutualInductiveEntry {
   mind_entry_private : Bool?
 }
 
-#derive(Compare, Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum Name {
   Anonymous
   Name(String)
@@ -2558,6 +2587,7 @@ pub(all) enum Name {
 pub fn Name::hash(Self) -> Int32
 pub fn Name::hcons(Self) -> (Int32, Self)
 pub fn Name::to_string(Self) -> String
+pub impl Compare for Name
 
 #derive(@debug.Debug)
 pub(all) struct NamedContextVal {
@@ -2824,7 +2854,7 @@ pub(all) struct PrimitiveEntry {
 
 type PrivateConstants
 
-#derive(Compare, Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) struct ProjRepr {
   ind : Inductive
   npars : Int32
@@ -2832,8 +2862,11 @@ pub(all) struct ProjRepr {
 }
 pub fn ProjRepr::hash(Self) -> Int32
 pub fn ProjRepr::hcons(Self) -> (Int32, Self)
+pub fn ProjRepr::ocaml_hash(Self) -> Int64
+pub fn ProjRepr::raw_compare(Self, Self) -> Int32
+pub impl Compare for ProjRepr
 
-#derive(Compare, Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) struct Projection {
   repr : ProjRepr
   unfolded : Bool
@@ -2846,6 +2879,7 @@ pub fn Projection::make(Inductive, npars~ : Int32, arg~ : Int32) -> Self
 pub fn Projection::npars(Self) -> Int32
 pub fn Projection::repr_equal(Self, Self) -> Bool
 pub fn Projection::unfold(Self) -> Self
+pub impl Compare for Projection
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum QConst {
@@ -2892,7 +2926,7 @@ pub fn QGraph::set_ignore_constraints(Self, Bool) -> Self
 pub fn QGraph::sort_eliminates_to(Self, Sort, Sort) -> Bool
 pub fn QGraph::update_rigids(Self, Self) -> Self
 
-#derive(Compare, Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum QVar {
   QV(Int32)
   QSecvar(Int32)
@@ -2906,6 +2940,7 @@ pub fn QVar::make_var(Int32) -> Self
 pub fn QVar::raw_pr(Self) -> @lib.Pp
 pub fn QVar::to_string(Self) -> String
 pub fn QVar::var_index(Self) -> Int32?
+pub impl Compare for QVar
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum Quality {
@@ -2936,17 +2971,19 @@ pub(all) struct RecDecl {
   bodies : Array[Constr]
 }
 
-#derive(Compare, Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
 pub(all) enum Recarg {
   Norec
   Mrec(RecargType)
 }
+pub impl Compare for Recarg
 
-#derive(Compare, Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
 pub(all) enum RecargType {
   RecArgInd(Inductive)
   RecArgPrim(KerName)
 }
+pub impl Compare for RecargType
 
 #derive(Eq, @debug.Debug)
 pub(all) enum RecordInfo {
@@ -3433,7 +3470,7 @@ pub fn UContext::of_context_set((Instance) -> BoundNames, @sorted_set.SortedSet[
 pub fn UContext::size(Self) -> (Int32, Int32)
 pub fn UContext::union(Self, Self) -> Self
 
-#derive(Compare, Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) struct UGlobal {
   uid : Int32
   library : DirPath
@@ -3441,7 +3478,9 @@ pub(all) struct UGlobal {
 }
 pub fn UGlobal::hash(Self) -> Int32
 pub fn UGlobal::make(DirPath, String, Int32) -> Self
+pub fn UGlobal::ocaml_hash(Self) -> Int64
 pub fn UGlobal::to_string(Self) -> String
+pub impl Compare for UGlobal
 
 pub struct UGraph {
   graph : @lib.AcyclicGraph[Level]
@@ -3497,20 +3536,21 @@ pub(all) struct UnivAbstracted[A] {
 }
 pub fn[A, B] UnivAbstracted::map(Self[A], (A) -> B raise?) -> Self[B] raise?
 
-#derive(Compare, Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) struct UnivConstraint {
   left : Level
   kind : ConstraintKind
   right : Level
 }
 pub fn UnivConstraint::hcons(Self) -> (Int32, Self)
+pub impl Compare for UnivConstraint
 
 pub(all) enum UnivExplanation {
   Path(PathExplanation)
   Other(@lib.Pp)
 }
 
-#derive(Compare, Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) struct Universe {
   exprs : Array[(Level, Int32)]
 }
@@ -3532,6 +3572,7 @@ pub fn Universe::repr(Self) -> Array[(Level, Int32)]
 pub fn Universe::sup(Self, Self) -> Self
 pub fn Universe::super_(Self) -> Self
 pub fn Universe::to_string(Self) -> String
+pub impl Compare for Universe
 
 pub(all) struct UniverseCompare[S, E] {
   compare_sorts : (ConvPb, Sort, Sort, S) -> Result[S, E?]

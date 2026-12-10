@@ -9,11 +9,12 @@
 // * [Predicate.elements] is computed from the MoonBit [Pred] and sorted
 //   with the order of the OCaml set ([Id.compare] = [String.compare],
 //   [Constant.CanOrd.compare], [Projection.Repr.CanOrd.compare]), since the
-//   derived MoonBit orders differ from the OCaml ones.
+//   [Compare] of kernel names and projections is the HMap key order and
+//   identifiers are MoonBit [String]s (length-first order).
 // * [axiom] / [context_object] are [Axiom] / [ContextObject];
 //   [ContextObjectMap] is a [SortedMap] keyed by [ContextObject], whose
 //   [Compare] (and [Eq]) is [OrderedContextObject.compare], with the user
-//   orders of [Names] ported as [kername_compare] etc.
+//   orders of [Names] ([KerName::raw_compare] etc.).
 // * [theory_assumptions] is [TheoryAssumptions].
 // * [Debug.goal_repr] / [Debug.pr_goal] are [debug_goal_repr] /
 //   [debug_pr_goal].
@@ -513,133 +514,6 @@ fn[A] pred_elements(
 }
 
 ///|
-/// [DirPath.compare]: [List.compare Id.compare] on the OCaml
-/// representation (innermost identifier first).
-fn dirpath_compare(d1 : @kernel.DirPath, d2 : @kernel.DirPath) -> Int {
-  let n1 = d1.ids.length()
-  let n2 = d2.ids.length()
-  let mut i = 0
-  while true {
-    if i == n1 && i == n2 {
-      return 0
-    }
-    if i == n1 {
-      return -1
-    }
-    if i == n2 {
-      return 1
-    }
-    let c = @clib.CString::compare(d1.ids[n1 - 1 - i], d2.ids[n2 - 1 - i])
-    if c != 0 {
-      return c
-    }
-    i = i + 1
-  }
-  0
-}
-
-///|
-/// [ModPath.compare]
-fn modpath_compare(mp1 : @kernel.ModPath, mp2 : @kernel.ModPath) -> Int {
-  match (mp1, mp2) {
-    (MPfile(p1), MPfile(p2)) => dirpath_compare(p1, p2)
-    (MPbound(id1), MPbound(id2)) => {
-      let c = id1.uid.compare(id2.uid)
-      if c != 0 {
-        return c
-      }
-      let c = @clib.CString::compare(id1.id, id2.id)
-      if c != 0 {
-        return c
-      }
-      dirpath_compare(id1.dp, id2.dp)
-    }
-    (MPdot(mp1, l1), MPdot(mp2, l2)) => {
-      let c = @clib.CString::compare(l1, l2)
-      if c != 0 {
-        c
-      } else {
-        modpath_compare(mp1, mp2)
-      }
-    }
-    (MPfile(_), _) => -1
-    (MPbound(_), MPfile(_)) => 1
-    (MPbound(_), MPdot(_, _)) => -1
-    (MPdot(_, _), _) => 1
-  }
-}
-
-///|
-/// [KerName.compare] (hence [Constant.UserOrd.compare],
-/// [Constant.CanOrd.compare] and the [MutInd] ones, kernel pairs being
-/// single kernel names in the MoonBit kernel).
-fn kername_compare(kn1 : @kernel.KerName, kn2 : @kernel.KerName) -> Int {
-  let c = @clib.CString::compare(kn1.label, kn2.label)
-  if c != 0 {
-    c
-  } else {
-    modpath_compare(kn1.modpath, kn2.modpath)
-  }
-}
-
-///|
-/// [Ind.UserOrd.compare] / [Ind.CanOrd.compare]
-fn ind_compare(i1 : @kernel.Inductive, i2 : @kernel.Inductive) -> Int {
-  let c = i1.idx.compare(i2.idx)
-  if c == 0 {
-    kername_compare(i1.mind, i2.mind)
-  } else {
-    c
-  }
-}
-
-///|
-/// [Construct.UserOrd.compare]
-fn constructor_compare(
-  c1 : @kernel.Constructor,
-  c2 : @kernel.Constructor,
-) -> Int {
-  let c = c1.idx.compare(c2.idx)
-  if c == 0 {
-    ind_compare(c1.ind, c2.ind)
-  } else {
-    c
-  }
-}
-
-///|
-/// [GlobRef.UserOrd.compare]
-fn globref_compare(x : @kernel.GlobRef, y : @kernel.GlobRef) -> Int {
-  match (x, y) {
-    (VarRef(v1), VarRef(v2)) => @clib.CString::compare(v1, v2)
-    (VarRef(_), _) => -1
-    (_, VarRef(_)) => 1
-    (ConstRef(cx), ConstRef(cy)) => kername_compare(cx, cy)
-    (ConstRef(_), _) => -1
-    (_, ConstRef(_)) => 1
-    (IndRef(ix), IndRef(iy)) => ind_compare(ix, iy)
-    (IndRef(_), _) => -1
-    (_, IndRef(_)) => 1
-    (ConstructRef(cx), ConstructRef(cy)) => constructor_compare(cx, cy)
-  }
-}
-
-///|
-/// [Projection.Repr.CanOrd.compare]
-fn proj_repr_compare(a : @kernel.ProjRepr, b : @kernel.ProjRepr) -> Int {
-  let c = ind_compare(a.ind, b.ind)
-  if c != 0 {
-    return c
-  }
-  let c = a.arg.compare(b.arg)
-  if c != 0 {
-    c
-  } else {
-    a.npars.compare(b.npars)
-  }
-}
-
-///|
 /// [Projection.Repr.print]
 fn pr_proj_repr(p : @kernel.ProjRepr) -> @lib.Pp {
   @lib.str(p.ind.mind.to_string()) +
@@ -660,7 +534,7 @@ pub fn pr_cpred(p : @kernel.Pred[@kernel.KerName]) -> @lib.Pp raise {
         raise @library.NotFound
       }
   }
-  pr_predicate(safe_pr_constant, pred_elements(kername_compare, p))
+  pr_predicate(safe_pr_constant, pred_elements(@kernel.KerName::raw_compare, p))
 }
 
 ///|
@@ -670,7 +544,7 @@ pub fn pr_idpred(p : @kernel.Pred[String]) -> @lib.Pp {
 
 ///|
 pub fn pr_prpred(p : @kernel.Pred[@kernel.ProjRepr]) -> @lib.Pp {
-  pr_predicate(pr_proj_repr, pred_elements(proj_repr_compare, p))
+  pr_predicate(pr_proj_repr, pred_elements(@kernel.ProjRepr::raw_compare, p))
 }
 
 ///|
@@ -922,15 +796,15 @@ pub(all) enum ContextObject {
 fn compare_axiom(x : Axiom, y : Axiom) -> Int {
   match (x, y) {
     (Constant(k1), Constant(k2)) | (UncheckedOpaque(k1), UncheckedOpaque(k2)) =>
-      kername_compare(k1, k2)
+      @kernel.KerName::raw_compare(k1, k2)
     (Positive(m1), Positive(m2))
     | (UIP(m1), UIP(m2))
     | (IndicesNotMattering(m1), IndicesNotMattering(m2)) =>
-      kername_compare(m1, m2)
+      @kernel.KerName::raw_compare(m1, m2)
     (Guarded(k1), Guarded(k2))
     | (TypeInType(k1), TypeInType(k2))
     | (UncheckedEliminations(k1), UncheckedEliminations(k2))
-    | (ImpredicativeSet(k1), ImpredicativeSet(k2)) => globref_compare(k1, k2)
+    | (ImpredicativeSet(k1), ImpredicativeSet(k2)) => @kernel.GlobRef::raw_compare(k1, k2)
     (UncheckedOpaque(_), _) => -1
     (_, UncheckedOpaque(_)) => 1
     (Constant(_), _) => -1
@@ -960,13 +834,13 @@ fn compare_context_object(x : ContextObject, y : ContextObject) -> Int {
     (Axiom(k1, _), Axiom(k2, _)) => compare_axiom(k1, k2)
     (Axiom(_, _), _) => -1
     (_, Axiom(_, _)) => 1
-    (Opaque(k1), Opaque(k2)) => kername_compare(k1, k2)
+    (Opaque(k1), Opaque(k2)) => @kernel.KerName::raw_compare(k1, k2)
     (Opaque(_), _) => -1
     (_, Opaque(_)) => 1
-    (UnreachableOpaque(k1), UnreachableOpaque(k2)) => kername_compare(k1, k2)
+    (UnreachableOpaque(k1), UnreachableOpaque(k2)) => @kernel.KerName::raw_compare(k1, k2)
     (UnreachableOpaque(_), _) => -1
     (_, UnreachableOpaque(_)) => 1
-    (Transparent(k1), Transparent(k2)) => kername_compare(k1, k2)
+    (Transparent(k1), Transparent(k2)) => @kernel.KerName::raw_compare(k1, k2)
   }
 }
 

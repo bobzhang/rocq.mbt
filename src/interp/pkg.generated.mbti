@@ -1123,11 +1123,12 @@ pub(all) enum ModuleKind {
   ModAny
 }
 
-#derive(Compare, Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) struct Notation {
   ntn_entry : NotationEntryGen[@kernel.KerName]
   ntn_key : String
 }
+pub impl Compare for Notation
 
 #derive(Eq, @debug.Debug)
 pub(all) enum NotationApplicativeStatus {
@@ -1284,11 +1285,12 @@ pub(all) enum NotationVarType {
   NtnTypeVarTuple(@list.List[NotationVarType])
 }
 
-#derive(Compare, Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum NotationWithOptionalScope {
   LastLonelyNotation
   NotationInScope(String)
 }
+pub impl Compare for NotationWithOptionalScope
 
 pub(all) struct NtnvarStatus {
   mut ntnvar_used : @list.List[Bool]
