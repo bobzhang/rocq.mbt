@@ -489,13 +489,12 @@ pub fn resolve_one_typeclass(
       tac,
       pv,
     ) catch {
-      @engine.TacticFailure(e) =>
-        if e is FailError(_, _) {
-          raise @library.NotFound
-        } else {
-          raise @engine.TacticFailure(e)
+      e =>
+        match @lib.Loc::strip(e) {
+          @engine.TacticFailure(e1) if @lib.Loc::strip(e1) is FailError(_, _) =>
+            raise @library.NotFound
+          _ => raise e
         }
-      e => raise e
     }
     final_
   }

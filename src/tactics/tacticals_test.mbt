@@ -11,18 +11,22 @@ fn tclt_run(tac : @engine.Tactic[Unit], loc : @lib.Loc) -> String raise {
     ignore(tt_run(pr, tac))
     "success"
   } catch {
-    @engine.TacticFailure(e) => {
-      let located = match @lib.Loc::get_loc(e) {
-        Some(l) => if l == loc { " (located)" } else { " (other loc)" }
-        None => ""
+    // [Proofview.apply] raises [TacticFailure e] with the location of [e]
+    err =>
+      match @lib.Loc::strip(err) {
+        @engine.TacticFailure(e) => {
+          let located = match @lib.Loc::get_loc(e) {
+            Some(l) => if l == loc { " (located)" } else { " (other loc)" }
+            None => ""
+          }
+          match @lib.Loc::strip(e) {
+            @tactics.FailError(lvl, s) =>
+              "FailError \{lvl}: \{@lib.string_of_ppcmds(s())}" + located
+            e2 => @lib.string_of_ppcmds(@lib.CErrors::print(e2)) + located
+          }
+        }
+        _ => raise err
       }
-      match @lib.Loc::strip(e) {
-        @tactics.FailError(lvl, s) =>
-          "FailError \{lvl}: \{@lib.string_of_ppcmds(s())}" + located
-        e2 => @lib.string_of_ppcmds(@lib.CErrors::print(e2)) + located
-      }
-    }
-    e => raise e
   }
 }
 

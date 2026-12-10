@@ -358,7 +358,13 @@ pub fn[A] apply(
     e => raise e
   }
   match r {
-    Nil(e) => raise TacticFailure(e)
+    // [Exninfo.iraise (TacticFailure e, info)]: the info of the failure is
+    // the info of [e], hence its location
+    Nil(e) =>
+      match @lib.Loc::get_loc(e) {
+        Some(loc) => raise @lib.LocatedError(loc, TacticFailure(e))
+        None => raise TacticFailure(e)
+      }
     Cons((r, (state, env), status, info), _) =>
       (r, state, env, status, Trace::to_tree(info))
   }

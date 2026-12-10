@@ -1031,8 +1031,11 @@ pub fn[A] Strategies::ltac1_tactic_call(
         pv,
       ),
     ) catch {
-      @engine.TacticFailure(_) => None
-      e => raise e
+      e =>
+        match @lib.Loc::strip(e) {
+          @engine.TacticFailure(_) => None
+          _ => raise e
+        }
     }
     match res {
       None => (input.state, RewResult::Fail)

@@ -42,8 +42,11 @@ pub fn refine_by_tactic(
   )
   let (prf, _, _) = Proof::run_tactic(env, tac, prf) catch {
     // Catch the inner error of the monad tactic
-    @engine.TacticFailure(e) => raise e
-    e => raise e
+    e =>
+      match @lib.Loc::strip(e) {
+        @engine.TacticFailure(e) => raise e
+        _ => raise e
+      }
   }
   // Plug back the retrieved sigma
   let { goals, stack, sigma, entry, .. } = prf.data()
@@ -331,8 +334,11 @@ pub fn declare_abstract(
       // an error irrelevant to the proof system (in fact it means that [e]
       // comes from [tac] failing to yield enough success). Hence it
       // reraises [e].
-      @engine.TacticFailure(e) => raise e
-      e => raise e
+      e =>
+        match @lib.Loc::strip(e) {
+          @engine.TacticFailure(e) => raise e
+          _ => raise e
+        }
     }
   }
   let (univs, body, typ) = const_

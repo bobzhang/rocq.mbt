@@ -1189,8 +1189,11 @@ fn ctac_run_on_goals(
     tac
   }
   let (_, pv1, _, _, info) = @engine.apply(name~, poly~, env, tac, pv) catch {
-    @engine.TacticFailure(_) => raise @library.NotFound
-    e => raise e
+    e =>
+      match @lib.Loc::strip(e) {
+        @engine.TacticFailure(_) => raise @library.NotFound
+        _ => raise e
+      }
   }
   ctac_ppdebug(1, () => @lib.str("The tactic trace is: ") +
     @lib.hov(0, @engine.PvTrace::pr_info(env, evm, lvl=1, info)))
