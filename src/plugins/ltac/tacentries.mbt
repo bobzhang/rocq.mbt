@@ -60,9 +60,7 @@ pub type Argument = @parsing.UserSymbol[@pretyping.ArgTAny]
 
 ///|
 /// [atactic n]
-fn tent_atactic(
-  n : Int,
-) -> @parsing.Symbol[RawTacticExpr, RawTacticExpr] {
+fn tent_atactic(n : Int32) -> @parsing.Symbol[RawTacticExpr, RawTacticExpr] {
   @parsing.Procq::symbol_nterml(ltac_expr, n.to_string())
 }
 
@@ -88,10 +86,8 @@ fn[R, G, T] tent_entry_name(
 
 ///|
 /// [get_tacentry n m]: quite ad-hoc.
-fn tent_get_tacentry(n : Int, m : Int) -> TentEntryName {
-  let check_lvl = (n : Int) => {
-    m == n && m != 0 // Because tactic0 is at simple_tactic
-  }
+fn tent_get_tacentry(n : Int32, m : Int32) -> TentEntryName {
+  let check_lvl = (n : Int32) => m == n && m != 0 // Because tactic0 is at simple_tactic
   if check_lvl(n) {
     tent_entry_name(wit_tactic, @parsing.Procq::symbol_self())
   } else if check_lvl(n + 1) {
@@ -148,7 +144,7 @@ fn tent_parse_digit(c : Char, base : Int64) -> Int64? {
 /// OCaml's [int_of_string] ([None] for [Failure]; see the header): an
 /// optional sign, an optional base prefix ([0x], [0o], [0b], [0u]), then
 /// digits possibly separated by underscores.
-fn tent_int_of_string(s : String) -> Int? {
+fn tent_int_of_string(s : String) -> Int32? {
   let chars = s.to_array()
   let n = chars.length()
   let mut i = 0
@@ -217,8 +213,8 @@ fn tent_int_of_string(s : String) -> Int? {
 /// [parse_entry_w_level entry min max ?loc sep s]
 fn tent_parse_entry_w_level(
   entry : String,
-  min : Int,
-  max : Int,
+  min : Int32,
+  max : Int32,
   loc : @lib.Loc?,
   sep : String?,
   s : String,
@@ -280,7 +276,7 @@ fn tent_parse_user_entry(
     tent_check_separator(loc?, sep)
     Uopt(entry)
   } else {
-    let parsers : Array[(String, Int, Int)] = [
+    let parsers : Array[(String, Int32, Int32)] = [
       ("tactic", 0, 5),
       ("constr", 0, 200),
       ("open_constr", 0, 200),
@@ -301,7 +297,7 @@ fn tent_parse_user_entry(
 ///|
 /// [interp_entry_name interp symb]
 fn tent_interp_entry_name(
-  interp : (String, Int?) -> @pretyping.ArgTAny raise,
+  interp : (String, Int32?) -> @pretyping.ArgTAny raise,
   symb : @parsing.UserSymbol[String],
 ) -> @parsing.UserSymbol[@pretyping.ArgTAny] raise {
   match symb {
@@ -320,7 +316,7 @@ fn tent_interp_entry_name(
 ///|
 /// [get_tactic_entry n]
 fn tent_get_tactic_entry(
-  n : Int,
+  n : Int32,
 ) -> (@parsing.Entry[RawTacticExpr], String?) raise {
   if n == 0 {
     (simple_tactic, None)
@@ -338,7 +334,7 @@ fn tent_get_tactic_entry(
 ///|
 /// [tactic_grammar]
 priv struct TentTacticGrammar {
-  tacgram_level : Int
+  tacgram_level : Int32
   tacgram_prods : GrammarTerminals
 }
 
@@ -356,9 +352,7 @@ fn tent_head_is_ident(tg : TentTacticGrammar) -> Bool {
 /// [prod_item_of_symbol]).
 fn tent_symbol_list(
   s : TentEntryName,
-  mk : (
-    @parsing.Symbol[RawTacticExpr, @pretyping.RawGenericArgument],
-  ) -> @parsing.Symbol[
+  mk : (@parsing.Symbol[RawTacticExpr, @pretyping.RawGenericArgument]) -> @parsing.Symbol[
     RawTacticExpr,
     @list.List[@pretyping.RawGenericArgument],
   ],
@@ -383,7 +377,7 @@ fn tent_sep_tokens(sep : String) -> @parsing.Symbol[RawTacticExpr, Unit] {
 ///|
 /// [prod_item_of_symbol lev symb]
 fn tent_prod_item_of_symbol(
-  lev : Int,
+  lev : Int32,
   symb : @parsing.UserSymbol[@pretyping.ArgTAny],
 ) -> TentEntryName {
   match symb {
@@ -458,12 +452,12 @@ fn tent_add_tactic_entry(
   d : TentTacGramData,
   state : @parsing.GramState,
 ) -> (@list.List[@parsing.ExtendRule], @parsing.GramState) raise {
-  let { kn, ml, tg } = d
+  let { kn, ml, tg, } = d
   let (entry, pos) = tent_get_tactic_entry(tg.tacgram_level)
-  let mkact : (
-    @lib.Loc,
-    @list.List[@pretyping.RawGenericArgument],
-  ) -> RawTacticExpr raise = (loc, l) => {
+  let mkact : (@lib.Loc, @list.List[@pretyping.RawGenericArgument]) -> RawTacticExpr raise = (
+    loc,
+    l,
+  ) => {
     let map = (arg : @pretyping.RawGenericArgument) => {
       // HACK to handle especially the tactic(...) entry
       let wit = @pretyping.Genarg::rawwit(wit_tactic)
@@ -503,7 +497,7 @@ fn tent_add_tactic_entry(
 /// [tactic_grammar]
 let tent_tactic_grammar : @parsing.GrammarCommand[TentTacGramData] = @parsing.Procq::create_grammar_command(
   "TacticGrammar",
-  { gext_fun: tent_add_tactic_entry, gext_eq: physical_equal }, // FIXME
+  { gext_fun: tent_add_tactic_entry, gext_eq: physical_equal, }, // FIXME
 )
 
 ///|
@@ -545,7 +539,9 @@ pub fn[R, G, T] register_tactic_notation_entry(
 
 ///|
 /// The base tag of a witness ([match wit with ExtraArg tag -> ArgT.Any tag]).
-fn[R, G, T] tent_arg_any(wit : @pretyping.GenargType[R, G, T]) -> @pretyping.ArgTAny {
+fn[R, G, T] tent_arg_any(
+  wit : @pretyping.GenargType[R, G, T],
+) -> @pretyping.ArgTAny {
   @pretyping.Genarg::get_arg_tag(wit).to_any()
 }
 
@@ -558,7 +554,7 @@ fn tent_interp_prod_item(
     TacTerm(s) => TacTerm(s)
     TacNonTerm(loc, ((nt, sep), ido)) => {
       let symbol = tent_parse_user_entry(loc, nt, sep)
-      let interp : (String, Int?) -> @pretyping.ArgTAny raise = (s, n) => {
+      let interp : (String, Int32?) -> @pretyping.ArgTAny raise = (s, n) => {
         match n {
           None =>
             match tent_entry_names.val.get(s) {
@@ -627,7 +623,7 @@ fn tent_id_of_string(s : String) -> String raise {
 
 ///|
 /// [Printf.sprintf "%08X" n] for a non-negative [n].
-fn tent_hex08(n : Int) -> String {
+fn tent_hex08(n : Int32) -> String {
   let digits = "0123456789ABCDEF"
   let buf = StringBuilder()
   for i = 7; i >= 0; i = i - 1 {
@@ -639,7 +635,7 @@ fn tent_hex08(n : Int) -> String {
 
 ///|
 /// The counter of [make_fresh_key].
-let tent_notation_counter : Ref[Int] = @library.Summary::ref_(
+let tent_notation_counter : Ref[Int32] = @library.Summary::ref_(
   stage=Synterp,
   name="TACTIC-NOTATION-COUNTER",
   0,
@@ -680,7 +676,7 @@ pub struct TacticGrammarObj {
 ///|
 /// [pprule pa]
 fn tent_pprule(pa : TentTacticGrammar) -> PpTactic {
-  { pptac_level: pa.tacgram_level, pptac_prods: pa.tacgram_prods }
+  { pptac_level: pa.tacgram_level, pptac_prods: pa.tacgram_prods, }
 }
 
 ///|
@@ -697,7 +693,9 @@ fn tent_check_key(key : @kernel.KerName) -> Unit raise {
 
 ///|
 /// [cache_tactic_notation (tobj, body)]
-fn tent_cache_tactic_notation(o : (TacticGrammarObj, AliasTactic)) -> Unit raise {
+fn tent_cache_tactic_notation(
+  o : (TacticGrammarObj, AliasTactic),
+) -> Unit raise {
   let (tobj, body) = o
   let key = tobj.tacobj_key
   tent_check_key(key)
@@ -707,7 +705,7 @@ fn tent_cache_tactic_notation(o : (TacticGrammarObj, AliasTactic)) -> Unit raise
 ///|
 /// [load_tactic_notation i (tobj, body)]
 fn tent_load_tactic_notation(
-  _i : Int,
+  _i : Int32,
   o : (TacticGrammarObj, AliasTactic),
 ) -> Unit raise {
   let (tobj, body) = o
@@ -725,10 +723,7 @@ fn tent_subst_tactic_notation(
 ) -> (TacticGrammarObj, AliasTactic) {
   let (tobj, body) = o
   let alias_body = subst_tactic(subst, body.alias_body)
-  let tobj = {
-    ..tobj,
-    tacobj_key: @kernel.subst_kn(subst, tobj.tacobj_key),
-  }
+  let tobj = { ..tobj, tacobj_key: @kernel.subst_kn(subst, tobj.tacobj_key), }
   (tobj, { ..body, alias_body, })
 }
 
@@ -741,13 +736,14 @@ let tent_ltac_notation_cat : @library.Category = @library.create_category(
 ///|
 /// [inTacticGrammar]
 let tent_in_tactic_grammar : ((TacticGrammarObj, AliasTactic)) -> @library.Obj = @library.declare_object({
-  ..@library.default_object("TacticGrammar"),
-  // no open_function for the interp side of tactic notations
-  load_function: tent_load_tactic_notation,
-  cache_function: tent_cache_tactic_notation,
-  subst_function: tent_subst_tactic_notation,
-  classify_function: _ => Substitute,
-})
+    ..@library.default_object("TacticGrammar"),
+    // no open_function for the interp side of tactic notations
+    load_function: tent_load_tactic_notation,
+    cache_function: tent_cache_tactic_notation,
+    subst_function: tent_subst_tactic_notation,
+    classify_function: _ => Substitute,
+  },
+)
 
 ///|
 /// [cache_tactic_syntax tobj]
@@ -778,7 +774,7 @@ fn tent_open_tactic_syntax(tobj : TacticGrammarObj) -> Unit raise {
 
 ///|
 /// [load_tactic_syntax i tobj]
-fn tent_load_tactic_syntax(i : Int, tobj : TacticGrammarObj) -> Unit raise {
+fn tent_load_tactic_syntax(i : Int32, tobj : TacticGrammarObj) -> Unit raise {
   let key = tobj.tacobj_key
   // Only add the printing and interpretation rules.
   declare_notation_tactic_pprule(key, tent_pprule(tobj.tacobj_tacgram))
@@ -798,23 +794,24 @@ fn tent_subst_tactic_syntax(
   subst : @kernel.Substitution,
   tobj : TacticGrammarObj,
 ) -> TacticGrammarObj {
-  { ..tobj, tacobj_key: @kernel.subst_kn(subst, tobj.tacobj_key) }
+  { ..tobj, tacobj_key: @kernel.subst_kn(subst, tobj.tacobj_key), }
 }
 
 ///|
 /// [inTacticSyntax]
 let tent_in_tactic_syntax : (TacticGrammarObj) -> @library.Obj = @library.declare_object({
-  ..@library.default_object(stage=Synterp, "TacticSyntax"),
-  open_function: @library.simple_open(
-    cat=tent_ltac_notation_cat,
-    tent_open_tactic_syntax,
-  ),
-  load_function: tent_load_tactic_syntax,
-  cache_function: tent_cache_tactic_syntax,
-  subst_function: tent_subst_tactic_syntax,
-  // why do we not Drop when local?
-  classify_function: _ => Substitute,
-})
+    ..@library.default_object(stage=Synterp, "TacticSyntax"),
+    open_function: @library.simple_open(
+      cat=tent_ltac_notation_cat,
+      tent_open_tactic_syntax,
+    ),
+    load_function: tent_load_tactic_syntax,
+    cache_function: tent_cache_tactic_syntax,
+    subst_function: tent_subst_tactic_syntax,
+    // why do we not Drop when local?
+    classify_function: _ => Substitute,
+  },
+)
 
 ///|
 /// [cons_production_parameter]
@@ -848,11 +845,11 @@ fn tent_add_glob_tactic_notation(
 /// [add_glob_tactic_notation_syntax local ~level prods forml]
 fn tent_add_glob_tactic_notation_syntax(
   local_ : Bool,
-  level~ : Int,
+  level~ : Int32,
   prods : GrammarTerminals,
   forml : Bool,
 ) -> TacticGrammarObj raise {
-  let parule = { tacgram_level: level, tacgram_prods: prods }
+  let parule = { tacgram_level: level, tacgram_prods: prods, }
   let tacobj = {
     tacobj_key: tent_make_fresh_key(prods),
     tacobj_local: local_,
@@ -890,7 +887,7 @@ pub fn add_tactic_notation(
 /// [add_tactic_notation_syntax local level prods]
 pub fn add_tactic_notation_syntax(
   local_ : Bool,
-  level : Int,
+  level : Int32,
   prods : @list.List[GrammarTacticProdItemExpr[RawArgument]],
 ) -> TacticGrammarObj raise {
   let ps = []
@@ -962,7 +959,7 @@ fn tent_extend_atomic_tactic(
       None => ()
       Some((id, args)) => {
         let args = args.map(a => Tacexp(GTacexpr(a)))
-        let entry = { mltac_name: name, mltac_index: i }
+        let entry = { mltac_name: name, mltac_index: i, }
         let body : GlobTacticExpr = @lib.CAst::make(TacML(entry, args))
         tacenv_register_ltac(false, false, tent_id_of_string(id), body)
       }
@@ -975,7 +972,7 @@ fn tent_extend_atomic_tactic(
 /// notation: [(name, level, prods, for_interp)].
 priv struct TentMlNotation {
   name : MlTacticName
-  level : Int
+  level : Int32
   prods : @list.List[GrammarTerminals]
   data : @list.List[(TacticGrammarObj, AliasTactic)]
 }
@@ -984,12 +981,12 @@ priv struct TentMlNotation {
 /// [synterp_add_ml_tactic_notation name ~level ?deprecation prods]
 fn tent_synterp_add_ml_tactic_notation(
   name : MlTacticName,
-  level~ : Int,
+  level~ : Int32,
   deprecation? : @lib.Deprecation,
   prods : @list.List[GrammarTerminals],
 ) -> TentMlNotation raise {
   let len = prods.length()
-  let map = (i : Int, prods : GrammarTerminals) => {
+  let map = (i : Int32, prods : GrammarTerminals) => {
     let get_id = (p : GrammarTacticProdItemExpr[Argument]) => {
       match p {
         TacTerm(_) => None
@@ -997,12 +994,17 @@ fn tent_synterp_add_ml_tactic_notation(
       }
     }
     let ids = @list.List(prods.to_array().filter_map(get_id))
-    let entry = { mltac_name: name, mltac_index: len - i - 1 }
+    let entry = { mltac_name: name, mltac_index: len - i - 1, }
     let map = (id : String) => {
       (Reference(ArgVar(@lib.CAst::make(id))) : GlobTacticArg)
     }
     let tac : GlobTacticExpr = @lib.CAst::make(TacML(entry, ids.map(map)))
-    let tacobj = tent_add_glob_tactic_notation_syntax(false, level~, prods, true)
+    let tacobj = tent_add_glob_tactic_notation_syntax(
+      false,
+      level~,
+      prods,
+      true,
+    )
     (
       tacobj,
       {
@@ -1017,7 +1019,7 @@ fn tent_synterp_add_ml_tactic_notation(
   for i, p in prods.rev() {
     for_interp.push(map(i, p))
   }
-  { name, level, prods, data: @list.List(for_interp) }
+  { name, level, prods, data: @list.List(for_interp), }
 }
 
 ///|
@@ -1050,7 +1052,7 @@ pub fn[G] create_ltac_quotation(
   plugin~ : String,
   name : String,
   f : ((@lib.Loc?, G)) -> RawTacticArg raise,
-  el : (@parsing.Entry[G], Int?),
+  el : (@parsing.Entry[G], Int32?),
 ) -> Unit {
   let (e, l) = el
   if tent_ltac_quotations.val.contains(name) {
@@ -1078,8 +1080,8 @@ pub fn[G] create_ltac_quotation(
     @parsing.Procq::symbol_token(@parsing.CLexer::terminal(")")),
   )
   let gram = [
-    @parsing.Procq::production_make(rule, _ => v => _ => _ => _ => loc => {
-      f((Some(loc), v))
+    @parsing.Procq::production_make(rule, _ => {
+      v => _ => _ => _ => loc => f((Some(loc), v))
     }),
   ]
   let plugin_uid = (plugin, "tacquot:" + name)
@@ -1128,8 +1130,7 @@ pub fn register_ltac(
   match defs {
     More(TacticRedefinition(qid, body), tail=Empty) => {
       let local_ = @vernac.Attributes::parse(
-        @vernac.attr_explicit_hint_locality,
-        atts,
+        @vernac.attr_explicit_hint_locality, atts,
       )
       let local_ : @list.List[@library.Locality] = match local_ {
         Some(local_) => {
@@ -1167,15 +1168,14 @@ pub fn register_ltac(
     tacl => {
       let (local_, deprecation) = @vernac.Attributes::parse(
         @vernac.Attributes::combine(
-          @vernac.attr_locality,
-          @vernac.attr_deprecation,
+          @vernac.attr_locality, @vernac.attr_deprecation,
         ),
         atts,
       )
       let local_ = @library.make_module_locality(local_)
       let map = (d : TacdefBody) => {
         match d {
-          TacticDefinition({ loc, v: id }, body) => {
+          TacticDefinition({ loc, v: id, }, body) => {
             let kn = @library.Lib::make_kn(id)
             let id_pp = @lib.str(id)
             if tent_is_defined_tac(kn) {
@@ -1379,9 +1379,7 @@ fn init {
   }
   let locate_all : (@library.Qualid) -> @list.List[
     (@library.Qualid, @kernel.KerName),
-  ] raise = qid => {
-    locate_extended_all_tactic(qid).map(kn => (qid, kn))
-  }
+  ] raise = qid => locate_extended_all_tactic(qid).map(kn => (qid, kn))
   let shortest_qualid = (qk : (@library.Qualid, @kernel.KerName)) => {
     shortest_qualid_of_tactic(qk.1)
   }

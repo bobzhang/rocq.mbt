@@ -21,12 +21,12 @@ fn tinterp_test_lib() -> Unit raise {
 
 ///|
 fn tinterp_test_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
 fn tinterp_test_anon() -> @kernel.BinderAnnot {
-  { name: Anonymous, relevance: Relevant }
+  { name: Anonymous, relevance: Relevant, }
 }
 
 ///|
@@ -48,7 +48,11 @@ fn tinterp_test_goal_k() -> @kernel.Constr {
     Prod(
       tinterp_test_na("Q"),
       @kernel.mk_prop,
-      Prod(tinterp_test_anon(), Rel(2), Prod(tinterp_test_anon(), Rel(2), Rel(4))),
+      Prod(
+        tinterp_test_anon(),
+        Rel(2),
+        Prod(tinterp_test_anon(), Rel(2), Rel(4)),
+      ),
     ),
   )
 }
@@ -166,7 +170,7 @@ fn tinterp_test_apply(id : String) -> @ltac.GlobTacticExpr {
 
 ///|
 /// [fail n "msg"]
-fn tinterp_test_fail(n : Int, msg : String) -> @ltac.GlobTacticExpr {
+fn tinterp_test_fail(n : Int32, msg : String) -> @ltac.GlobTacticExpr {
   tinterp_test_tac(
     TacFail(TacGlobal, ArgArg(n), @list.List::singleton(MsgString(msg))),
   )
@@ -182,7 +186,7 @@ fn tinterp_test_then(
 
 ///|
 /// The globalized generic argument of an integer.
-fn tinterp_test_int_arg(n : Int) -> @ltac.GlobTacticArg {
+fn tinterp_test_int_arg(n : Int32) -> @ltac.GlobTacticArg {
   TacGeneric(
     None,
     @pretyping.Genarg::in_gen(@pretyping.Genarg::glbwit(@tactics.wit_int), n),
@@ -239,7 +243,10 @@ test "tacinterp: fail, first, orelse, try, do, progress" {
       goal,
       tinterp_test_tac(
         TacFirst(
-          @list.List([tinterp_test_fail(1, "a"), tinterp_test_intros(["P", "H"])]),
+          @list.List([
+            tinterp_test_fail(1, "a"),
+            tinterp_test_intros(["P", "H"]),
+          ]),
         ),
       ),
     ),
@@ -264,13 +271,13 @@ test "tacinterp: fail, first, orelse, try, do, progress" {
     tinterp_test_goal_k(),
     tinterp_test_tac(TacDo(ArgArg(2), tinterp_test_intro_anon())),
   )
-  assert_eq(tinterp_test_goals(pr), "P : Prop, Q : Prop |- (forall (_ : P) (_ : Q), P)")
+  assert_eq(
+    tinterp_test_goals(pr),
+    "P : Prop, Q : Prop |- (forall (_ : P) (_ : Q), P)",
+  )
   // [progress idtac]
   assert_eq(
-    tinterp_test_err(
-      goal,
-      tinterp_test_tac(TacProgress(tinterp_test_idtac())),
-    ),
+    tinterp_test_err(goal, tinterp_test_tac(TacProgress(tinterp_test_idtac()))),
     "Failed to progress.",
   )
 }
@@ -292,7 +299,10 @@ test "tacinterp: let, functions and application" {
     ),
   )
   let pr = tinterp_test_eval(goal, t)
-  assert_eq(tinterp_test_goals(pr), "P : Prop, Q : Prop |- (forall (_ : P) (_ : Q), P)")
+  assert_eq(
+    tinterp_test_goals(pr),
+    "P : Prop, Q : Prop |- (forall (_ : P) (_ : Q), P)",
+  )
   // [(fun n => do n intros X) 2]
   let f = tinterp_test_tac(
     TacFun(
@@ -323,12 +333,13 @@ test "tacinterp: let, functions and application" {
     ),
   )
   let pr = tinterp_test_eval(goal, app)
-  assert_eq(tinterp_test_goals(pr), "P : Prop, Q : Prop |- (forall (_ : P) (_ : Q), P)")
+  assert_eq(
+    tinterp_test_goals(pr),
+    "P : Prop, Q : Prop |- (forall (_ : P) (_ : Q), P)",
+  )
   // [(fun x y => idtac) 1]: not fully applied
   let g = tinterp_test_tac(
-    TacFun(
-      (@list.List([Name("x"), Name("y")]), tinterp_test_idtac()),
-    ),
+    TacFun((@list.List([Name("x"), Name("y")]), tinterp_test_idtac())),
   )
   let partial = tinterp_test_tac(
     TacLetIn(
@@ -418,7 +429,11 @@ test "tacinterp: recursive let" {
 fn tinterp_test_pat(
   p : @pretyping.ConstrPatternR[@pretyping.GenConstrGlb],
 ) -> @ltac.GPat {
-  (@sorted_set.SortedSet::empty(), (@lib.DAst::make(GHole(GInternalHole)), None), p)
+  (
+    @sorted_set.SortedSet::empty(),
+    (@lib.DAst::make(GHole(GInternalHole)), None),
+    p,
+  )
 }
 
 ///|
@@ -432,7 +447,10 @@ test "tacinterp: match goal" {
       @list.List::singleton(
         Pat(
           @list.List::singleton(
-            Hyp(@lib.CAst::make(Name("H")), Term(tinterp_test_pat(PMeta(Some("X"))))),
+            Hyp(
+              @lib.CAst::make(Name("H")),
+              Term(tinterp_test_pat(PMeta(Some("X")))),
+            ),
           ),
           Term(tinterp_test_pat(PMeta(Some("X")))),
           tinterp_test_apply("H"),
@@ -481,10 +499,7 @@ test "tacinterp: match goal" {
       ),
     ),
   )
-  assert_eq(
-    tinterp_test_err(goal, m3),
-    "No matching clauses for match.",
-  )
+  assert_eq(tinterp_test_err(goal, m3), "No matching clauses for match.")
 }
 
 ///|
@@ -509,7 +524,10 @@ test "tacinterp: Value.apply and closures" {
     pr,
     @ltac.Value::apply(f, @list.List::singleton(@ltac.Value::of_int(3))),
   )
-  assert_eq(tinterp_test_goals(pr), "P : Prop, Q : Prop, H : P |- (forall _ : Q, P)")
+  assert_eq(
+    tinterp_test_goals(pr),
+    "P : Prop, Q : Prop, H : P |- (forall _ : Q, P)",
+  )
 }
 
 ///|
@@ -517,7 +535,7 @@ test "tacinterp: interp_genarg on lists" {
   tinterp_test_lib()
   let ist = @ltac.default_ist()
   let wit = @pretyping.Genarg::wit_list(@tactics.wit_int)
-  let res : Ref[@list.List[Int]] = Ref(@list.List([]))
+  let res : Ref[@list.List[Int32]] = Ref(@list.List([]))
   let pr = tinterp_test_start(tinterp_test_goal_id())
   ignore(
     tinterp_test_run(
@@ -544,24 +562,26 @@ test "tacinterp: Ltac Debug and Backtrace options" {
 ///|
 test "tacinterp: failure levels in match goal" {
   let goal = tinterp_test_goal_id()
-  let m = (lvl : Int) => tinterp_test_tac(
-    TacMatchGoal(
-      General,
-      false,
-      @list.List([
-        Pat(
-          @list.List([]),
-          Term(tinterp_test_pat(PMeta(None))),
-          tinterp_test_fail(lvl, "a"),
-        ),
-        Pat(
-          @list.List([]),
-          Term(tinterp_test_pat(PMeta(None))),
-          tinterp_test_intros(["X"]),
-        ),
-      ]),
-    ),
-  )
+  let m = (lvl : Int32) => {
+    tinterp_test_tac(
+      TacMatchGoal(
+        General,
+        false,
+        @list.List([
+          Pat(
+            @list.List([]),
+            Term(tinterp_test_pat(PMeta(None))),
+            tinterp_test_fail(lvl, "a"),
+          ),
+          Pat(
+            @list.List([]),
+            Term(tinterp_test_pat(PMeta(None))),
+            tinterp_test_intros(["X"]),
+          ),
+        ]),
+      ),
+    )
+  }
   // [fail 0] in a branch: the next branch is tried
   let pr = tinterp_test_eval(goal, m(0))
   assert_eq(tinterp_test_goals(pr), "X : Prop |- (forall _ : X, X)")

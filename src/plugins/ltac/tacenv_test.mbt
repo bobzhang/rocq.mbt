@@ -30,8 +30,8 @@ test "tacenv: ML tactic table" {
     mltac_plugin: "tacenv_test_plugin",
     mltac_tactic: "tacenv_test_tac",
   }
-  let entry0 : @ltac.MlTacticEntry = { mltac_name: name, mltac_index: 0 }
-  let entry1 : @ltac.MlTacticEntry = { mltac_name: name, mltac_index: 1 }
+  let entry0 : @ltac.MlTacticEntry = { mltac_name: name, mltac_index: 0, }
+  let entry1 : @ltac.MlTacticEntry = { mltac_name: name, mltac_index: 1, }
   // Not installed yet
   let msg = try {
     ignore(@ltac.interp_ml_tactic(entry0))
@@ -52,7 +52,7 @@ test "tacenv: ML tactic table" {
     msg, "The tactic tacenv_test_plugin::tacenv_test_tac is not installed.",
   )
   // Install it with a warning function
-  let warned : Ref[Int] = Ref(0)
+  let warned : Ref[Int32] = Ref(0)
   let tac : @ltac.MlTactic = (_, _) => @engine.tcl_unit(())
   @ltac.register_ml_tactic(warn=_ => warned.val += 1, name, [tac])
   ignore(@ltac.interp_ml_tactic(entry0))
@@ -124,7 +124,9 @@ test "tacenv: Ltac definitions and redefinitions" {
   let sp = @ltac.path_of_tactic(kn)
   assert_eq(
     @library.string_of_path(sp),
-    @library.string_of_path(@library.Lib::make_oname(@library.Lib::prefix(), "tacenv_test_ltac").0),
+    @library.string_of_path(
+      @library.Lib::make_oname(@library.Lib::prefix(), "tacenv_test_ltac").0,
+    ),
   )
   assert_true(@ltac.exists_tactic(sp))
   assert_eq(
@@ -134,9 +136,7 @@ test "tacenv: Ltac definitions and redefinitions" {
   assert_true(@ltac.ltac_entries().contains(kn))
   // Defined from ML, local
   @ltac.tacenv_register_ltac(true, true, "tacenv_test_ml_ltac", body)
-  let kn2 = @ltac.locate_tactic(
-    @library.qualid_of_ident("tacenv_test_ml_ltac"),
-  )
+  let kn2 = @ltac.locate_tactic(@library.qualid_of_ident("tacenv_test_ml_ltac"))
   assert_true(@ltac.is_ltac_for_ml_tactic(kn2))
   assert_eq(@ltac.tac_deprecation(kn2), None)
   // Redefinition
@@ -190,7 +190,7 @@ test "tacenv: Ltac definitions and redefinitions" {
 
 ///|
 test "tacenv: TacStore" {
-  let f : @clib.DynTag[Int] = @ltac.TacStore::field("tacenv_test_field")
+  let f : @clib.DynTag[Int32] = @ltac.TacStore::field("tacenv_test_field")
   let g : @clib.DynTag[String] = @ltac.TacStore::field("tacenv_test_field2")
   let s = @ltac.TacStore::empty()
   assert_true(s.is_empty())

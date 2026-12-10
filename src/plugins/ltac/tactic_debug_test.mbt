@@ -73,7 +73,10 @@ test "tactic_debug: error with a trace of two Ltac calls" {
   let foo = @ltac.locate_tactic(@library.qualid_of_ident("tdbg_test_foo"))
   let bar = @ltac.locate_tactic(@library.qualid_of_ident("tdbg_test_bar"))
   // tdbg_test_foo calls tdbg_test_bar, which fails
-  let trace = @list.List([(None, @ltac.LtacNameCall(bar)), (None, LtacNameCall(foo))])
+  let trace = @list.List([
+    (None, @ltac.LtacNameCall(bar)),
+    (None, LtacNameCall(foo)),
+  ])
   let e = @lib.UserError(None, @lib.str("Boom."))
   @ltac.ltac_trace_set(e, trace)
   assert_eq(
@@ -105,10 +108,7 @@ test "tactic_debug: debugger state is initialized and breakpoints of idtac" {
   @engine.NonLogical::run(@ltac.db_initialize(true))
   // [db_breakpoint] without a pending "r <string>" does nothing
   @engine.NonLogical::run(
-    @ltac.db_breakpoint(
-      DebugOn(0),
-      @list.List([@ltac.MsgString("foo")]),
-    ),
+    @ltac.db_breakpoint(DebugOn(0), @list.List([@ltac.MsgString("foo")])),
   )
   // db_constr with the debugger off does not defer any output
   @engine.NonLogical::run(

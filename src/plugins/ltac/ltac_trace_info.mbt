@@ -21,15 +21,32 @@
 // [CErrors::register_additional_error_info], are reached without
 // [Exninfo.capture]); the slot is overwritten by the next
 // [ltac_trace_iraise].
+// [Proofview.apply] raises [TacticFailure e] with the info of [e]: the
+// trace of [TacticFailure e] is the trace of [e]. The toplevel captures the
+// info of [TacticFailure e] (printing its trace), so that the handler of
+// [TacticFailure] in Logic_monad, which prints [e] with [Exninfo.info e],
+// finds no info: [ltac_trace_get_printed] (the error printer's lookup)
+// clears the slot when it reads the trace of a [TacticFailure].
 
 ///|
 let ltac_trace_current : Ref[(Error, LtacStack)?] = Ref(None)
 
 ///|
+/// The error that carries the info of [e]: [e] without its location, and
+/// the error carried by [TacticFailure] ([Proofview.apply] raises
+/// [TacticFailure e] with the info of [e]).
+fn ltac_trace_strip(e : Error) -> Error {
+  match @lib.Loc::strip(e) {
+    @engine.TacticFailure(e) => ltac_trace_strip(e)
+    e => e
+  }
+}
+
+///|
 /// Whether two errors are the same exception, up to their locations.
 fn ltac_trace_same_exn(e1 : Error, e2 : Error) -> Bool {
-  let e1 = @lib.Loc::strip(e1)
-  let e2 = @lib.Loc::strip(e2)
+  let e1 = ltac_trace_strip(e1)
+  let e2 = ltac_trace_strip(e2)
   if physical_equal(e1, e2) {
     return true
   }
@@ -48,6 +65,17 @@ pub fn ltac_trace_get(e : Error) -> LtacStack? {
     Some((e2, trace)) if ltac_trace_same_exn(e, e2) => Some(trace)
     _ => None
   }
+}
+
+///|
+/// [ltac_trace_get(e)] for the error printers: the info of a
+/// [TacticFailure] is captured (the slot is cleared).
+pub fn ltac_trace_get_printed(e : Error) -> LtacStack? {
+  let trace = ltac_trace_get(e)
+  if trace is Some(_) && @lib.Loc::strip(e) is @engine.TacticFailure(_) {
+    ltac_trace_current.val = None
+  }
+  trace
 }
 
 ///|

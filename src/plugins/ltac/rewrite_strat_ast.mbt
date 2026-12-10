@@ -17,6 +17,7 @@
 
 ///|
 /// [unary_strategy]
+#derive(Eq, Show)
 pub(all) enum UnaryStrategy {
   USubterms
   USubterm
@@ -28,19 +29,21 @@ pub(all) enum UnaryStrategy {
   UTry
   UAny
   URepeat
-} derive(Eq, Show)
+}
 
 ///|
 /// [binary_strategy]
+#derive(Eq, Show)
 pub(all) enum BinaryStrategy {
   Compose
-} derive(Eq, Show)
+}
 
 ///|
 /// [nary_strategy]
+#derive(Eq, Show)
 pub(all) enum NaryStrategy {
   Choice
-} derive(Eq, Show)
+}
 
 ///|
 /// [('constr, 'constr_pattern, 'redexpr, 'id, 'tactic) strategy_ast]
@@ -52,7 +55,7 @@ pub(all) enum StrategyAst[C, P, R, I, T] {
   StratBinary(
     BinaryStrategy,
     StrategyAst[C, P, R, I, T],
-    StrategyAst[C, P, R, I, T]
+    StrategyAst[C, P, R, I, T],
   )
   StratNAry(NaryStrategy, @list.List[StrategyAst[C, P, R, I, T]])
   StratConstr(C, Bool)
@@ -320,8 +323,7 @@ fn rsa_strategy_of_ast(
       } else {
         @tactics.Strategies::hints(id)
       }
-    StratTerms(l) =>
-      @tactics.Strategies::lemmas(l.map(p => (p.1, true, None)))
+    StratTerms(l) => @tactics.Strategies::lemmas(l.map(p => (p.1, true, None)))
     StratEval(r) =>
       @tactics.Strategies::with_env((env, sigma) => {
         let (sigma, r) = r(env, sigma)
@@ -339,7 +341,7 @@ fn rsa_strategy_of_ast(
       // OCaml.
       @tactics.Strategies::fix(self => {
         rsa_strategy_of_ast(bindings.add(id, self), s) catch {
-          e => { strategy: _ => raise e }
+          e => { strategy: _ => raise e, }
         }
       })
     StratMatches(p) => @tactics.Strategies::matches(p)

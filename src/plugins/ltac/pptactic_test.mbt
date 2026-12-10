@@ -204,10 +204,14 @@ test "pptactic: do, ||, +, tryif, once, progress" {
   assert_eq(pptac_t_print(t), "once a")
   let t = pptac_t_tac(TacProgress(pptac_t_name("a")))
   assert_eq(pptac_t_print(t), "progress a")
-  let t = pptac_t_tac(TacTime(Some("my tactic"), pptac_t_tac(TacId(@list.List([])))))
+  let t = pptac_t_tac(
+    TacTime(Some("my tactic"), pptac_t_tac(TacId(@list.List([])))),
+  )
   // As "Ltac t1" of print_ltac.out
   assert_eq(pptac_t_print(t), "time \"my tactic\" idtac")
-  let t = pptac_t_tac(TacFail(TacLocal, ArgArg(0), @list.List([MsgString("x")])))
+  let t = pptac_t_tac(
+    TacFail(TacLocal, ArgArg(0), @list.List([MsgString("x")])),
+  )
   assert_eq(pptac_t_print(t), "fail \"x\"")
   let t = pptac_t_tac(TacFail(TacGlobal, ArgArg(1), @list.List([])))
   assert_eq(pptac_t_print(t), "gfail 1")
@@ -286,7 +290,10 @@ test "pptactic: goal selectors and abstract" {
   let t = pptac_t_tac(TacAbstract(pptac_t_name("a"), Some("foo")))
   assert_eq(pptac_t_print(t), "abstract (a) using foo")
   let t = pptac_t_tac(
-    TacThen(pptac_t_name("a"), pptac_t_tac(TacAbstract(pptac_t_name("b"), None))),
+    TacThen(
+      pptac_t_name("a"),
+      pptac_t_tac(TacAbstract(pptac_t_name("b"), None)),
+    ),
   )
   assert_eq(pptac_t_print(t), "a; abstract b")
 }

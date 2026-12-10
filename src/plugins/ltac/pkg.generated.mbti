@@ -327,6 +327,8 @@ pub let ltac_tactic_level : @parsing.Entry[Int32]
 
 pub fn ltac_trace_get(Error) -> @list.List[(@lib.Loc?, LtacCallKind)]?
 
+pub fn ltac_trace_get_printed(Error) -> @list.List[(@lib.Loc?, LtacCallKind)]?
+
 pub fn[T] ltac_trace_iraise(Error, @list.List[(@lib.Loc?, LtacCallKind)]) -> T raise
 
 pub fn ltac_trace_set(Error, @list.List[(@lib.Loc?, LtacCallKind)]) -> Unit

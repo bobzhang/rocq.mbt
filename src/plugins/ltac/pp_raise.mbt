@@ -44,11 +44,7 @@ fn[A] prlist_sep_lastsep_r(
   let sep = sep_thunk()
   let lastsep = lastsep_thunk()
   let elems = pp_map_list(elem, l)
-  let filtered = if no_empty {
-    elems.filter(e => !@lib.ismt(e))
-  } else {
-    elems
-  }
+  let filtered = if no_empty { elems.filter(e => !@lib.ismt(e)) } else { elems }
   pp_insert_seps(filtered[:], sep, lastsep)
 }
 
@@ -95,10 +91,7 @@ fn[A] prvect_with_sep_r(
 
 ///|
 /// [Pp.pr_opt_no_spc]
-fn[A] pr_opt_no_spc_r(
-  pr : (A) -> @lib.Pp raise?,
-  x : A?,
-) -> @lib.Pp raise? {
+fn[A] pr_opt_no_spc_r(pr : (A) -> @lib.Pp raise?, x : A?) -> @lib.Pp raise? {
   match x {
     None => @lib.mt()
     Some(x) => pr(x)

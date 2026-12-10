@@ -106,7 +106,7 @@ pub fn intern_hyp(
   ist : @interp.GlobSign,
   id : @lib.CAst[String],
 ) -> @lib.CAst[String] raise {
-  let { loc, v: id_ } = id
+  let { loc, v: id_, } = id
   if !ist.strict_check {
     id
   } else if tint_find_ident(id_, ist) {
@@ -140,8 +140,8 @@ fn[A, B] tint_intern_or_var(
 /// [intern_int_or_var]
 fn tint_intern_int_or_var(
   ist : @interp.GlobSign,
-  x : @pretyping.OrVar[Int],
-) -> @pretyping.OrVar[Int] raise {
+  x : @pretyping.OrVar[Int32],
+) -> @pretyping.OrVar[Int32] raise {
   tint_intern_or_var(n => n, ist, x)
 }
 
@@ -253,10 +253,7 @@ fn tint_intern_constr_reference(
 // Internalize an isolated reference in position of tactic
 
 ///|
-let tint_warn_deprecated_tactic : @lib.DeprecationWarning[
-  @library.Qualid,
-  Unit,
-] = @lib.Deprecation::create_warning(
+let tint_warn_deprecated_tactic : @lib.DeprecationWarning[@library.Qualid, Unit] = @lib.Deprecation::create_warning(
   object_name="Tactic",
   warning_name_if_no_since="deprecated-tactic",
   @library.pr_qualid,
@@ -266,12 +263,14 @@ let tint_warn_deprecated_tactic : @lib.DeprecationWarning[
 let tint_warn_deprecated_alias : @lib.DeprecationWarning[@kernel.KerName, Unit] = @lib.Deprecation::create_warning(
   object_name="Tactic Notation",
   warning_name_if_no_since="deprecated-tactic-notation",
-  kn => pr_alias_key(kn) catch {
-    e =>
-      abort(
-        "Uncaught exception in Pptactic.pr_alias_key: " +
-        @lib.string_of_ppcmds(@lib.CErrors::print(e)),
-      )
+  kn => {
+    pr_alias_key(kn) catch {
+      e =>
+        abort(
+          "Uncaught exception in Pptactic.pr_alias_key: " +
+          @lib.string_of_ppcmds(@lib.CErrors::print(e)),
+        )
+    }
   },
 )
 
@@ -537,12 +536,14 @@ fn tint_intern_intro_pattern(
   ist : @interp.GlobSign,
   pat : @lib.CAst[@proofs.IntroPatternExpr[@interp.ConstrExpr]],
 ) -> @lib.CAst[@proofs.IntroPatternExpr[@interp.GlobConstrAndExpr]] raise {
-  pat.map(p => match p {
-    IntroNaming(pat) =>
-      IntroNaming(tint_intern_intro_pattern_naming(lf, ist, pat))
-    IntroAction(pat) =>
-      IntroAction(tint_intern_intro_pattern_action(lf, ist, pat))
-    IntroForthcoming(b) => IntroForthcoming(b)
+  pat.map(p => {
+    match p {
+      IntroNaming(pat) =>
+        IntroNaming(tint_intern_intro_pattern_naming(lf, ist, pat))
+      IntroAction(pat) =>
+        IntroAction(tint_intern_intro_pattern_action(lf, ist, pat))
+      IntroForthcoming(b) => IntroForthcoming(b)
+    }
   })
 }
 
@@ -574,7 +575,7 @@ fn tint_intern_intro_pattern_action(
       IntroInjection(l.map(p => tint_intern_intro_pattern(lf, ist, p)))
     IntroWildcard => IntroWildcard
     IntroRewrite(b) => IntroRewrite(b)
-    IntroApplyOn({ loc, v: c }, pat) => {
+    IntroApplyOn({ loc, v: c, }, pat) => {
       let pat = tint_intern_intro_pattern(lf, ist, pat)
       IntroApplyOn(@lib.CAst::make(intern_constr(ist, c), loc?), pat)
     }
@@ -646,7 +647,7 @@ fn tint_intern_destruction_arg(
     (clear, ElimOnConstr(c)) =>
       (clear, ElimOnConstr(intern_constr_with_bindings(ist, c)))
     (clear, ElimOnAnonHyp(n)) => (clear, ElimOnAnonHyp(n))
-    (clear, ElimOnIdent({ loc, v: id })) =>
+    (clear, ElimOnIdent({ loc, v: id, })) =>
       if ist.strict_check {
         // If in a defined tactic, no intros-until
         let (c, p) = intern_constr(
@@ -697,7 +698,7 @@ fn tint_intern_smart_global(
 ) -> @pretyping.OrVar[(@lib.Loc?, @kernel.GlobRef)] raise {
   match r {
     { v: AN(r), .. } => tint_intern_global_reference(ist, r)
-    { v: ByNotation((ntn, sc)), loc } =>
+    { v: ByNotation((ntn, sc)), loc, } =>
       @pretyping.ArgArg(
         (
           loc,
@@ -886,11 +887,11 @@ fn tint_intern_inversion_strength(
 fn tint_intern_hyp_location(
   ist : @interp.GlobSign,
   x : (
-    (@pretyping.OccurrencesGen[@pretyping.OrVar[Int]], @lib.CAst[String]),
+    (@pretyping.OccurrencesGen[@pretyping.OrVar[Int32]], @lib.CAst[String]),
     @pretyping.HypLocationFlag,
   ),
 ) -> (
-  (@pretyping.OccurrencesGen[@pretyping.OrVar[Int]], @lib.CAst[String]),
+  (@pretyping.OccurrencesGen[@pretyping.OrVar[Int32]], @lib.CAst[String]),
   @pretyping.HypLocationFlag,
 ) raise {
   let ((occs, id), hl) = x
@@ -906,7 +907,7 @@ fn tint_intern_hyp_location(
 /// [intern_pattern ist ?as_type ltacvars p]: reads a pattern.
 fn tint_intern_pattern(
   ist : @interp.GlobSign,
-  as_type? : Bool = false,
+  as_type~ : Bool = false,
   ltacvars : @sorted_set.SortedSet[String],
   p : MatchPattern[RPat],
 ) -> (String?, @sorted_set.SortedSet[String], MatchPattern[GPat]) raise {
@@ -931,7 +932,13 @@ fn tint_intern_pattern(
 /// [intern_constr_may_eval ist c]
 fn tint_intern_constr_may_eval(
   ist : @interp.GlobSign,
-  c : MayEval[RTrm, RCst, RPat, ROccvar, @tactics.UserRedExpr[@pretyping.RLevel]],
+  c : MayEval[
+    RTrm,
+    RCst,
+    RPat,
+    ROccvar,
+    @tactics.UserRedExpr[@pretyping.RLevel],
+  ],
 ) -> MayEval[GTrm, GCst, GTrm, GOccvar, @tactics.UserRedExpr[@pretyping.GLevel]] raise {
   match c {
     ConstrEval(r, c) => {
@@ -976,7 +983,7 @@ fn tint_opt_cons(
 /// a "match goal" rule.
 fn tint_intern_match_goal_hyps(
   ist : @interp.GlobSign,
-  as_type? : Bool = false,
+  as_type~ : Bool = false,
   lfun : @sorted_set.SortedSet[String],
   hyps : @list.List[MatchContextHyps[RPat]],
 ) -> (
@@ -986,12 +993,7 @@ fn tint_intern_match_goal_hyps(
 ) raise {
   match hyps {
     More(Hyp({ v: na, .. } as locna, mp), tail=tl) => {
-      let (ido, metas1, pat) = tint_intern_pattern(
-        ist,
-        as_type=true,
-        lfun,
-        mp,
-      )
+      let (ido, metas1, pat) = tint_intern_pattern(ist, as_type=true, lfun, mp)
       // as upstream, [~as_type] is not passed on here
       let (lfun, metas2, hyps) = tint_intern_match_goal_hyps(ist, lfun, tl)
       let lfun1 = tint_name_cons(tint_opt_cons(lfun, ido), na)
@@ -1037,12 +1039,14 @@ fn tint_extract_let_names(
 ) -> @sorted_set.SortedSet[String] raise {
   let mut accu = @sorted_set.SortedSet::empty()
   for x in lrc {
-    let ({ loc, v: name }, _) = x
+    let ({ loc, v: name, }, _) = x
     accu = @engine.name_fold_right(
-      (id, accu : @sorted_set.SortedSet[String]) => if accu.contains(id) {
-        @lib.user_err(loc?, @lib.str("This variable is bound several times."))
-      } else {
-        accu.insert(id)
+      (id, accu : @sorted_set.SortedSet[String]) => {
+        if accu.contains(id) {
+          @lib.user_err(loc?, @lib.str("This variable is bound several times."))
+        } else {
+          accu.insert(id)
+        }
       },
       name,
       accu,
@@ -1054,15 +1058,21 @@ fn tint_extract_let_names(
 ///|
 /// [clause_app f cl]
 fn[A, B] tint_clause_app(
-  f : (((@pretyping.OccurrencesGen[@pretyping.OrVar[Int]], A), @pretyping.HypLocationFlag)) -> (
-    (@pretyping.OccurrencesGen[@pretyping.OrVar[Int]], B),
+  f : (
+    (
+      (@pretyping.OccurrencesGen[@pretyping.OrVar[Int32]], A),
+      @pretyping.HypLocationFlag,
+    ),
+  ) -> (
+    (@pretyping.OccurrencesGen[@pretyping.OrVar[Int32]], B),
     @pretyping.HypLocationFlag,
   ) raise,
   cl : @pretyping.ClauseExpr[A],
 ) -> @pretyping.ClauseExpr[B] raise {
   match cl {
-    { onhyps: None, concl_occs: nl } => { onhyps: None, concl_occs: nl }
-    { onhyps: Some(l), concl_occs: nl } => { onhyps: Some(l.map(f)), concl_occs: nl }
+    { onhyps: None, concl_occs: nl, } => { onhyps: None, concl_occs: nl, }
+    { onhyps: Some(l), concl_occs: nl, } =>
+      { onhyps: Some(l.map(f)), concl_occs: nl, }
   }
 }
 

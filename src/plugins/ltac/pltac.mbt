@@ -44,7 +44,7 @@ pub let constr_eval : @parsing.Entry[
     @interp.ConstrExpr,
     @tactics.RCst,
     @interp.ConstrExpr,
-    @pretyping.OrVar[Int],
+    @pretyping.OrVar[Int32],
     @tactics.UserRedExpr[@pretyping.RLevel],
   ],
 ] = @parsing.Procq::entry_make("constr_eval")
@@ -69,7 +69,7 @@ pub let destruction_arg : @parsing.Entry[
 
 ///|
 /// [nat_or_var] ([G_redexpr.nat_or_var])
-pub let nat_or_var : @parsing.Entry[@pretyping.OrVar[Int]] = @vernac.nat_or_var
+pub let nat_or_var : @parsing.Entry[@pretyping.OrVar[Int32]] = @vernac.nat_or_var
 
 ///|
 /// [intropattern]
@@ -101,9 +101,7 @@ pub let tactic_then_locality : @parsing.Entry[Bool] = @parsing.Procq::entry_make
 /// same entry ([Arg_alias]), which the grammar files name [Pltac.in_clause].
 pub let pltac_in_clause : @parsing.Entry[
   @pretyping.ClauseExpr[@lib.CAst[String]],
-] = @parsing.Procq::entry_make(
-  "in_clause",
-)
+] = @parsing.Procq::entry_make("in_clause")
 
 ///|
 /// [clause_dft_concl]
@@ -147,14 +145,12 @@ fn init {
   @parsing.Procq::register_grammar(@tactics.wit_uconstr, uconstr)
   @parsing.Procq::register_grammar(@tactics.wit_open_constr, open_constr)
   @parsing.Procq::register_grammar(
-    wit_constr_with_bindings,
-    constr_with_bindings,
+    wit_constr_with_bindings, constr_with_bindings,
   )
   @parsing.Procq::register_grammar(wit_bindings, bindings)
   @parsing.Procq::register_grammar(wit_tactic, tactic)
   @parsing.Procq::register_grammar(
-    @tactics.wit_clause_dft_concl,
-    clause_dft_concl,
+    @tactics.wit_clause_dft_concl, clause_dft_concl,
   )
   @parsing.Procq::register_grammar(wit_destruction_arg, destruction_arg)
 }

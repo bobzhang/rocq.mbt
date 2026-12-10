@@ -32,7 +32,10 @@ pub fn[A] ftactic_return(x : A) -> Ftactic[A] {
 }
 
 ///|
-fn[A, B] ftac_combine(l1 : @list.List[A], l2 : @list.List[B]) -> @list.List[(A, B)] {
+fn[A, B] ftac_combine(
+  l1 : @list.List[A],
+  l2 : @list.List[B],
+) -> @list.List[(A, B)] {
   if l1.length() != l2.length() {
     abort("Invalid_argument: List.combine")
   }
@@ -45,53 +48,55 @@ pub fn[A, B] ftactic_bind(
   m : Ftactic[A],
   f : (A) -> Ftactic[B] raise,
 ) -> Ftactic[B] {
-  @engine.tcl_bind(m, r => match r {
-    Uniform(x) => f(x)
-    Depends(l) => {
-      let f2 = (arg : A) => @engine.tcl_bind(f(arg), r => match r {
-        Uniform(x) =>
-          // We dispatch the uniform result on each goal under focus, as we
-          // know that the [m] argument was actually dependent.
-          @engine.tcl_bind(@engine.Goal::goals(), goals => {
-            let ans = goals.map(g => (g, x))
-            @engine.tcl_unit(ans)
-          })
-        Depends(l) =>
-          @engine.tcl_bind(@engine.Goal::goals(), goals => {
-            @engine.tcl_unit(ftac_combine(goals, l))
-          })
-      })
-      // After the tactic has run, some goals which were previously produced
-      // may have been solved by side effects. The values attached to such
-      // goals must be discarded, otherwise the list of result would not have
-      // the same length as the list of focused goals, which is an invariant
-      // of the [Ftactic] module. It is the reason why a goal is attached to
-      // each result above.
-      let filter = (gx : (@engine.Tactic[@engine.Goal], B)) => {
-        let (g, x) = gx
-        @engine.tcl_bind(g, g => {
-          @engine.tcl_bind(@engine.Goal::unsolved(g), b => {
-            if b {
-              @engine.tcl_unit(Some(x))
-            } else {
-              @engine.tcl_unit(None)
+  @engine.tcl_bind(m, r => {
+    match r {
+      Uniform(x) => f(x)
+      Depends(l) => {
+        let f2 = (arg : A) => {
+          @engine.tcl_bind(f(arg), r => {
+            match r {
+              Uniform(x) =>
+                // We dispatch the uniform result on each goal under focus, as we
+                // know that the [m] argument was actually dependent.
+                @engine.tcl_bind(@engine.Goal::goals(), goals => {
+                  let ans = goals.map(g => (g, x))
+                  @engine.tcl_unit(ans)
+                })
+              Depends(l) =>
+                @engine.tcl_bind(@engine.Goal::goals(), goals => {
+                  @engine.tcl_unit(ftac_combine(goals, l))
+                })
             }
+          })
+        }
+        // After the tactic has run, some goals which were previously produced
+        // may have been solved by side effects. The values attached to such
+        // goals must be discarded, otherwise the list of result would not have
+        // the same length as the list of focused goals, which is an invariant
+        // of the [Ftactic] module. It is the reason why a goal is attached to
+        // each result above.
+        let filter = (gx : (@engine.Tactic[@engine.Goal], B)) => {
+          let (g, x) = gx
+          @engine.tcl_bind(g, g => {
+            @engine.tcl_bind(@engine.Goal::unsolved(g), b => {
+              if b {
+                @engine.tcl_unit(Some(x))
+              } else {
+                @engine.tcl_unit(None)
+              }
+            })
+          })
+        }
+        let tacs = []
+        for arg in l {
+          tacs.push(f2(arg))
+        }
+        @engine.tcl_bind(@engine.tcl_dispatchl(@list.List(tacs)), l => {
+          @engine.tcl_bind(ftac_pv_list_map_filter(filter, l.flatten()), filtered => {
+            @engine.tcl_unit(Depends(filtered))
           })
         })
       }
-      let tacs = []
-      for arg in l {
-        tacs.push(f2(arg))
-      }
-      @engine.tcl_bind(
-        @engine.tcl_dispatchl(@list.List(tacs)),
-        l => {
-          @engine.tcl_bind(
-            ftac_pv_list_map_filter(filter, l.flatten()),
-            filtered => @engine.tcl_unit(Depends(filtered)),
-          )
-        },
-      )
     }
   })
 }
@@ -113,18 +118,23 @@ pub fn[A] ftactic_enter(f : (@engine.Goal) -> Ftactic[A] raise) -> Ftactic[A] {
 ///|
 /// [with_env t]
 pub fn[A] ftactic_with_env(t : Ftactic[A]) -> Ftactic[(@kernel.Env, A)] {
-  @engine.tcl_bind(t, r => match r {
-    Uniform(a) =>
-      @engine.tcl_bind(@engine.tcl_env(), env => @engine.tcl_unit(
-        Uniform((env, a)),
-      ))
-    Depends(l) =>
-      @engine.tcl_bind(@engine.Goal::goals(), gs => {
-        @engine.tcl_bind(
-          @engine.tac_list_map(g => @engine.tcl_map((g : @engine.Goal) => g.env(), g), gs),
-          envs => @engine.tcl_unit(Depends(ftac_combine(envs, l))),
-        )
-      })
+  @engine.tcl_bind(t, r => {
+    match r {
+      Uniform(a) =>
+        @engine.tcl_bind(@engine.tcl_env(), env => {
+          @engine.tcl_unit(Uniform((env, a)))
+        })
+      Depends(l) =>
+        @engine.tcl_bind(@engine.Goal::goals(), gs => {
+          @engine.tcl_bind(
+            @engine.tac_list_map(
+              g => @engine.tcl_map((g : @engine.Goal) => g.env(), g),
+              gs,
+            ),
+            envs => @engine.tcl_unit(Depends(ftac_combine(envs, l))),
+          )
+        })
+    }
   })
 }
 
@@ -141,14 +151,16 @@ pub fn[A] ftactic_run(
   m : Ftactic[A],
   k : (A) -> @engine.Tactic[Unit] raise,
 ) -> @engine.Tactic[Unit] {
-  @engine.tcl_bind(m, r => match r {
-    Uniform(v) => k(v)
-    Depends(l) => {
-      let tacs = []
-      for x in l {
-        tacs.push(k(x))
+  @engine.tcl_bind(m, r => {
+    match r {
+      Uniform(v) => k(v)
+      Depends(l) => {
+        let tacs = []
+        for x in l {
+          tacs.push(k(x))
+        }
+        @engine.tcl_dispatch(@list.List(tacs))
       }
-      @engine.tcl_dispatch(@list.List(tacs))
     }
   })
 }
@@ -177,7 +189,10 @@ pub fn[A, B] ftactic_list_map(
     More(a, tail=More(b, tail=l)) =>
       ftactic_bind(f(a), a2 => {
         ftactic_bind(f(b), b2 => {
-          ftactic_map((l2 : @list.List[B]) => l2.prepend(b2).prepend(a2), ftactic_list_map(f, l))
+          ftactic_map(
+            (l2 : @list.List[B]) => l2.prepend(b2).prepend(a2),
+            ftactic_list_map(f, l),
+          )
         })
       })
   }
@@ -210,12 +225,14 @@ fn[A, B] ftac_pv_list_map_filter(
   match l {
     Empty => @engine.tcl_unit(@list.List([]))
     More(a, tail=l) =>
-      @engine.tcl_bind(f(a), r => match r {
-        None => ftac_pv_list_map_filter(f, l)
-        Some(b) =>
-          @engine.tcl_bind(ftac_pv_list_map_filter(f, l), filtered => {
-            @engine.tcl_unit(filtered.prepend(b))
-          })
+      @engine.tcl_bind(f(a), r => {
+        match r {
+          None => ftac_pv_list_map_filter(f, l)
+          Some(b) =>
+            @engine.tcl_bind(ftac_pv_list_map_filter(f, l), filtered => {
+              @engine.tcl_unit(filtered.prepend(b))
+            })
+        }
       })
   }
 }

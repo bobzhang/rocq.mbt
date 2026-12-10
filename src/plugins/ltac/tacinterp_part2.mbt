@@ -39,7 +39,8 @@ fn tinterp_intropattern_ids(
       l.fold(init=accu, tinterp_intropattern_ids)
     IntroAction(IntroOrAndPattern(IntroOrPattern(ll))) =>
       ll.flatten().fold(init=accu, tinterp_intropattern_ids)
-    IntroAction(IntroInjection(l)) => l.fold(init=accu, tinterp_intropattern_ids)
+    IntroAction(IntroInjection(l)) =>
+      l.fold(init=accu, tinterp_intropattern_ids)
     IntroAction(IntroApplyOn(_, pat)) => tinterp_intropattern_ids(accu, pat)
     IntroNaming(IntroAnonymous | IntroFresh(_))
     | IntroAction(IntroWildcard | IntroRewrite(_))
@@ -99,9 +100,11 @@ fn tinterp_interp_fresh_id(
       e => raise e
     }
   }
-  let ids = l.filter_map(x => match x {
-    ArgVar({ v: id, .. }) => Some(id)
-    _ => None
+  let ids = l.filter_map(x => {
+    match x {
+      ArgVar({ v: id, .. }) => Some(id)
+      _ => None
+    }
   })
   let avoid = match ist.extra.get(f_avoid_ids) {
     None => @sorted_set.SortedSet::empty()
@@ -111,12 +114,17 @@ fn tinterp_interp_fresh_id(
   let id = if l.is_empty() {
     tinterp_default_fresh_id
   } else {
-    let parts = l.map(x => match x {
-      ArgArg(s) => s
-      ArgVar({ v: id, .. }) => extract_ident(id)
+    let parts = l.map(x => {
+      match x {
+        ArgArg(s) => s
+        ArgVar({ v: id, .. }) => extract_ident(id)
+      }
     })
     let s = parts.fold(init="", (acc, s) => acc + s)
-    let s = if @parsing.CLexer::is_keyword(@parsing.Procq::get_keyword_state(), s) {
+    let s = if @parsing.CLexer::is_keyword(
+        @parsing.Procq::get_keyword_state(),
+        s,
+      ) {
       s + "0"
     } else {
       s
@@ -169,7 +177,7 @@ fn tinterp_extract_ltac_constr_context(
       e => raise e
     }
   }
-  { idents, typed, untyped, genargs: ist.lfun }
+  { idents, typed, untyped, genargs: ist.lfun, }
 }
 
 ///|
@@ -180,14 +188,14 @@ pub fn interp_glob_closure(
   ist : InterpSign,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  kind? : @pretyping.TypingConstraint = WithoutTypeConstraint,
-  pattern_mode? : Bool = false,
+  kind~ : @pretyping.TypingConstraint = WithoutTypeConstraint,
+  pattern_mode~ : Bool = false,
   c : @interp.GlobConstrAndExpr,
 ) -> @pretyping.ClosedGlobConstr raise {
   let (term, term_expr_opt) = c
   let closure = tinterp_extract_ltac_constr_context(ist, env, sigma)
   match term_expr_opt {
-    None => { closure, term }
+    None => { closure, term, }
     Some(term_expr) => {
       // If at toplevel (term_expr_opt<>None), the error can be due to an
       // incorrect context at globalization time: we retype with the now
@@ -242,7 +250,7 @@ fn tinterp_interp_gen(
     OfType(_) => WithoutTypeConstraint
     _ => kind
   }
-  let { closure: constrvars, term } = interp_glob_closure(
+  let { closure: constrvars, term, } = interp_glob_closure(
     ist,
     env,
     sigma,
@@ -312,7 +320,7 @@ pub fn interp_constr_gen(
   sigma : @engine.EvarMap,
   c : @interp.GlobConstrAndExpr,
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
-  let flags = { ..tinterp_constr_flags(), poly: ist.poly }
+  let flags = { ..tinterp_constr_flags(), poly: ist.poly, }
   tinterp_interp_gen(kind, ist, false, flags, env, sigma, c)
 }
 
@@ -388,7 +396,7 @@ let tinterp_pure_open_constr_flags : @pretyping.InferenceFlags = {
 /// [interp_open_constr ?expected_type ?flags ist env sigma c]: interprets an
 /// open constr.
 pub fn interp_open_constr(
-  expected_type? : @pretyping.TypingConstraint = WithoutTypeConstraint,
+  expected_type~ : @pretyping.TypingConstraint = WithoutTypeConstraint,
   flags? : @pretyping.InferenceFlags,
   ist : InterpSign,
   env : @kernel.Env,
@@ -405,7 +413,7 @@ pub fn interp_open_constr(
 ///|
 /// [interp_open_constr_with_classes ?expected_type ist env sigma c]
 pub fn interp_open_constr_with_classes(
-  expected_type? : @pretyping.TypingConstraint = WithoutTypeConstraint,
+  expected_type~ : @pretyping.TypingConstraint = WithoutTypeConstraint,
   ist : InterpSign,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
@@ -567,11 +575,11 @@ fn tinterp_interp_constr_with_occurrences(
   ist : InterpSign,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  oc : (@pretyping.OccurrencesGen[@pretyping.OrVar[Int]], @interp.GlobConstrAndExpr),
-) -> (
-  @engine.EvarMap,
-  (@pretyping.OccurrencesGen[Int], @kernel.Constr),
-) raise {
+  oc : (
+    @pretyping.OccurrencesGen[@pretyping.OrVar[Int32]],
+    @interp.GlobConstrAndExpr,
+  ),
+) -> (@engine.EvarMap, (@pretyping.OccurrencesGen[Int32], @kernel.Constr)) raise {
   let (occs, c) = oc
   let (sigma, c_interp) = tinterp_interp_constr(ist, env, sigma, c)
   (sigma, (tinterp_interp_occurrences(ist, occs), c_interp))
@@ -586,17 +594,14 @@ fn tinterp_interp_evaluable_or_pattern(
   r : GCst,
 ) -> @clib.Union[@pretyping.EvaluableRef, @pretyping.ConstrPattern] raise {
   match r {
-    ArgVar({ loc, v: id }) => {
+    ArgVar({ loc, v: id, }) => {
       // This is the encoding of an ltac var supposed to be bound prioritary
       // to an evaluable reference and otherwise to a constr (it is an
       // encoding to satisfy the "union" type given to Simpl)
       let coerce_eval_ref_or_constr = (x : @pretyping.Val) => {
-        try {
-          (Inl(coerce_to_evaluable_ref(env, sigma, x)) : @clib.Union[
-            @pretyping.EvaluableRef,
-            @pretyping.ConstrPattern,
-          ])
-        } catch {
+        (
+          Inl(coerce_to_evaluable_ref(env, sigma, x)) :
+          @clib.Union[@pretyping.EvaluableRef, @pretyping.ConstrPattern]) catch {
           e if tinterp_is_cannot_coerce(e) => {
             let c = coerce_to_closed_constr(env, x)
             Inr(@pretyping.pattern_of_constr(env, sigma, c))
@@ -608,11 +613,11 @@ fn tinterp_interp_evaluable_or_pattern(
         coerce_eval_ref_or_constr,
         ist,
         Some((env, sigma)),
-        @lib.CAst::make(id, loc?=loc),
+        @lib.CAst::make(id, loc?),
       ) catch {
         e if tinterp_is_not_found(e) =>
           @library.Nametab::error_global_not_found(
-            @library.qualid_of_ident(id, loc?=loc),
+            @library.qualid_of_ident(id, loc?),
           )
         e => raise e
       }
@@ -628,17 +633,33 @@ fn tinterp_interp_constr_with_occurrences_and_name_as_list(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   l : @list.List[
-    ((@pretyping.OccurrencesGen[@pretyping.OrVar[Int]], @interp.GlobConstrAndExpr), @kernel.Name),
+    (
+      (
+        @pretyping.OccurrencesGen[@pretyping.OrVar[Int32]],
+        @interp.GlobConstrAndExpr,
+      ),
+      @kernel.Name,
+    ),
   ],
 ) -> (
   @engine.EvarMap,
-  @list.List[((@pretyping.OccurrencesGen[Int], @kernel.Constr), @kernel.Name)],
+  @list.List[((@pretyping.OccurrencesGen[Int32], @kernel.Constr), @kernel.Name)],
 ) raise {
   tinterp_interp_constr_in_compound_list(
     c => ((AllOccurrences, c), Anonymous),
-    (x : ((@pretyping.OccurrencesGen[@pretyping.OrVar[Int]], @interp.GlobConstrAndExpr), @kernel.Name)) => match x {
-      ((AllOccurrences, c), Anonymous) => c
-      _ => raise @library.NotFound
+    (
+      x : (
+        (
+          @pretyping.OccurrencesGen[@pretyping.OrVar[Int32]],
+          @interp.GlobConstrAndExpr,
+        ),
+        @kernel.Name,
+      ),
+    ) => {
+      match x {
+        ((AllOccurrences, c), Anonymous) => c
+        _ => raise @library.NotFound
+      }
     },
     (ist, env, sigma, x) => {
       let (occ_c, na) = x
@@ -662,27 +683,27 @@ pub fn interp_red_expr(
   sigma : @engine.EvarMap,
   r : @tactics.GlobRedExpr,
 ) -> (@engine.EvarMap, @tactics.RedExpr) raise {
-  let rist : @tactics.RedexprInterpEnv[@interp.GlobConstrAndExpr, GCst, @interp.GlobConstrAndExpr] = {
-    interp_occurrence_var: x => tinterp_interp_int_list(
-      ist,
-      @list.List::singleton(ArgVar(x)),
-    ),
+  let rist : @tactics.RedexprInterpEnv[
+    @interp.GlobConstrAndExpr,
+    GCst,
+    @interp.GlobConstrAndExpr,
+  ] = {
+    interp_occurrence_var: x => {
+      tinterp_interp_int_list(ist, @list.List::singleton(ArgVar(x)))
+    },
     interp_constr: (env, sigma, c) => tinterp_interp_constr(ist, env, sigma, c),
-    interp_constr_list: (env, sigma, c) => tinterp_interp_constr_list(
-      ist,
-      env,
-      sigma,
-      @list.List::singleton(c),
-    ),
-    interp_evaluable: (env, sigma, c) => tinterp_interp_evaluable(
-      ist, env, sigma, c,
-    ),
-    interp_pattern: (env, sigma, c) => tinterp_interp_typed_pattern(
-      ist, env, sigma, c,
-    ),
-    interp_evaluable_or_pattern: (env, sigma, c) => tinterp_interp_evaluable_or_pattern(
-      ist, env, sigma, c,
-    ),
+    interp_constr_list: (env, sigma, c) => {
+      tinterp_interp_constr_list(ist, env, sigma, @list.List::singleton(c))
+    },
+    interp_evaluable: (env, sigma, c) => {
+      tinterp_interp_evaluable(ist, env, sigma, c)
+    },
+    interp_pattern: (env, sigma, c) => {
+      tinterp_interp_typed_pattern(ist, env, sigma, c)
+    },
+    interp_evaluable_or_pattern: (env, sigma, c) => {
+      tinterp_interp_evaluable_or_pattern(ist, env, sigma, c)
+    },
   }
   @tactics.RedexprInterp::interp_red_expr(rist, env, sigma, r)
 }
@@ -716,18 +737,18 @@ fn tinterp_interp_may_eval(
       let (redfun, _) = @tactics.reduction_of_red_expr(env, redexp)
       redfun(env, sigma, c_interp)
     }
-    ConstrContext({ loc, v: s }, c) => {
+    ConstrContext({ loc, v: s, }, c) => {
       let (sigma, ic) = f(ist, env, sigma, c)
       let ctxt = tinterp_try_interp_ltac_var(
         v => coerce_to_constr_context(v),
         ist,
         Some((env, sigma)),
-        @lib.CAst::make(s, loc?=loc),
+        @lib.CAst::make(s, loc?),
       ) catch {
         e if tinterp_is_not_found(e) =>
           @lib.user_err(
             @lib.str("Unbound context identifier") + @lib.str(s) + @lib.str("."),
-            loc?=loc,
+            loc?,
           )
         e => raise e
       }
@@ -767,11 +788,7 @@ fn tinterp_interp_constr_may_eval(
   c : TinterpGlobMayEval,
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
   let (sigma, csr) = tinterp_interp_may_eval(
-    tinterp_interp_constr,
-    ist,
-    env,
-    sigma,
-    c,
+    tinterp_interp_constr, ist, env, sigma, c,
   ) catch {
     reraise => {
       // spiwack: to avoid unnecessary modifications of tacinterp, as this
@@ -864,21 +881,21 @@ pub fn interp_intro_pattern(
   match p.v {
     IntroAction(pat) => {
       let pat = tinterp_interp_intro_pattern_action(ist, env, sigma, pat)
-      @lib.CAst::make(IntroAction(pat), loc?=loc)
+      @lib.CAst::make(IntroAction(pat), loc?)
     }
     IntroNaming(IntroIdentifier(id)) =>
       @lib.CAst::make(
         tinterp_interp_intro_pattern_var(loc, ist, env, sigma, id),
-        loc?=loc,
+        loc?,
       )
     IntroNaming(pat) =>
       @lib.CAst::make(
         IntroNaming(
           tinterp_interp_intro_pattern_naming(loc, ist, env, sigma, pat),
         ),
-        loc?=loc,
+        loc?,
       )
-    IntroForthcoming(b) => @lib.CAst::make(IntroForthcoming(b), loc?=loc)
+    IntroForthcoming(b) => @lib.CAst::make(IntroForthcoming(b), loc?)
   }
 }
 
@@ -916,12 +933,12 @@ fn tinterp_interp_intro_pattern_action(
       let l = tinterp_interp_intro_pattern_list_as_list(ist, env, sigma, l)
       IntroInjection(l)
     }
-    IntroApplyOn({ loc, v: c }, ipat) => {
-      let c : @proofs.DelayedOpenConstr = (env, sigma) => interp_open_constr(
-        ist, env, sigma, c,
-      )
+    IntroApplyOn({ loc, v: c, }, ipat) => {
+      let c : @proofs.DelayedOpenConstr = (env, sigma) => {
+        interp_open_constr(ist, env, sigma, c)
+      }
       let ipat = interp_intro_pattern(ist, env, sigma, ipat)
-      IntroApplyOn(@lib.CAst::make(c, loc?=loc), ipat)
+      IntroApplyOn(@lib.CAst::make(c, loc?), ipat)
     }
     IntroWildcard => IntroWildcard
     IntroRewrite(b) => IntroRewrite(b)
@@ -959,11 +976,11 @@ fn tinterp_interp_intro_pattern_list_as_list(
   l : @list.List[TinterpGlobIntroPattern],
 ) -> IntroPatterns raise {
   match l {
-    More({ loc, v: IntroNaming(IntroIdentifier(id)) }, tail=Empty) =>
+    More({ loc, v: IntroNaming(IntroIdentifier(id)), }, tail=Empty) =>
       try {
         match ist.lfun.get(id) {
           None => raise @library.NotFound
-          Some(v) => coerce_to_intro_pattern_list(loc?=loc, sigma, v)
+          Some(v) => coerce_to_intro_pattern_list(loc?, sigma, v)
         }
       } catch {
         e if tinterp_is_not_found(e) || tinterp_is_cannot_coerce(e) =>
@@ -1006,18 +1023,18 @@ fn tinterp_interp_or_and_intro_pattern_option(
 ) -> @proofs.OrAndIntroPattern? raise {
   match p {
     None => None
-    Some(ArgVar({ loc, v: id })) =>
+    Some(ArgVar({ loc, v: id, })) =>
       match tinterp_interp_intro_pattern_var(loc, ist, env, sigma, id) {
-        IntroAction(IntroOrAndPattern(l)) => Some(@lib.CAst::make(l, loc?=loc))
+        IntroAction(IntroOrAndPattern(l)) => Some(@lib.CAst::make(l, loc?))
         _ =>
           @lib.user_err(
             @lib.str("Cannot coerce to a disjunctive/conjunctive pattern."),
-            loc?=loc,
+            loc?,
           )
       }
-    Some(ArgArg({ loc, v: l })) => {
+    Some(ArgArg({ loc, v: l, })) => {
       let l = tinterp_interp_or_and_intro_pattern(ist, env, sigma, l)
-      Some(@lib.CAst::make(l, loc?=loc))
+      Some(@lib.CAst::make(l, loc?))
     }
   }
 }
@@ -1118,7 +1135,10 @@ fn tinterp_interp_binding(
   let (sigma, c) = interp_open_constr(ist, env, sigma, c)
   (
     sigma,
-    @lib.CAst::make((tinterp_interp_binding_name(ist, env, sigma, h), c), loc?=b.loc),
+    @lib.CAst::make(
+      (tinterp_interp_binding_name(ist, env, sigma, h), c),
+      loc?=b.loc,
+    ),
   )
 }
 
@@ -1207,9 +1227,9 @@ fn tinterp_interp_open_constr_with_bindings_loc(
   let loc1 = @pretyping.loc_of_glob_constr(c)
   let loc2 = tinterp_loc_of_bindings(bl)
   let loc = @lib.Loc::merge_opt(loc1, loc2)
-  let f : @proofs.DelayedOpenConstrWithBindings = (env, sigma) => interp_open_constr_with_bindings(
-    ist, env, sigma, cb,
-  )
+  let f : @proofs.DelayedOpenConstrWithBindings = (env, sigma) => {
+    interp_open_constr_with_bindings(ist, env, sigma, cb)
+  }
   (loc, f)
 }
 
@@ -1224,25 +1244,27 @@ fn tinterp_interp_destruction_arg(
     (keep, ElimOnConstr(c)) =>
       (
         keep,
-        ElimOnConstr((env, sigma) => interp_open_constr_with_bindings(
-          ist, env, sigma, c,
-        )),
+        ElimOnConstr((env, sigma) => {
+          interp_open_constr_with_bindings(ist, env, sigma, c)
+        }),
       )
     (keep, ElimOnAnonHyp(n)) => (keep, ElimOnAnonHyp(n))
-    (keep, ElimOnIdent({ loc, v: id })) => {
-      let error = () => @lib.user_err(
-        @lib.strbrk("Cannot coerce ") +
-        @lib.str(id) +
-        @lib.strbrk(" neither to a quantified hypothesis nor to a term."),
-        loc?=loc,
-      )
+    (keep, ElimOnIdent({ loc, v: id, })) => {
+      let error = () => {
+        @lib.user_err(
+          @lib.strbrk("Cannot coerce ") +
+          @lib.str(id) +
+          @lib.strbrk(" neither to a quantified hypothesis nor to a term."),
+          loc?,
+        )
+      }
       let try_cast_id = (id_ : String) => {
         if @tactics.is_quantified_hypothesis(id_, gl) {
           (
             keep,
-            (ElimOnIdent(@lib.CAst::make(id_, loc?=loc)) : @tactics.CoreDestructionArg[
-              @proofs.DelayedOpenConstrWithBindings,
-            ]),
+            (
+              ElimOnIdent(@lib.CAst::make(id_, loc?)) :
+              @tactics.CoreDestructionArg[@proofs.DelayedOpenConstrWithBindings]),
           )
         } else {
           (
@@ -1257,7 +1279,7 @@ fn tinterp_interp_destruction_arg(
                     @lib.strbrk(
                       " which is neither a declared nor a quantified hypothesis.",
                     ),
-                    loc?=loc,
+                    loc?,
                   )
                 e => raise e
               }
@@ -1286,21 +1308,20 @@ fn tinterp_interp_destruction_arg(
           } else {
             match Value::to_constr(v) {
               None => error()
-              Some(c) => (keep, ElimOnConstr((_, sigma) => (sigma, (c, NoBindings))))
+              Some(c) =>
+                (keep, ElimOnConstr((_, sigma) => (sigma, (c, NoBindings))))
             }
           }
         }
         None =>
           // We were in non strict (interactive) mode
           if @tactics.is_quantified_hypothesis(id, gl) {
-            (keep, ElimOnIdent(@lib.CAst::make(id, loc?=loc)))
+            (keep, ElimOnIdent(@lib.CAst::make(id, loc?)))
           } else {
             let c : @interp.GlobConstrAndExpr = (
-              @lib.DAst::make(GVar(id), loc?=loc),
+              @lib.DAst::make(GVar(id), loc?),
               Some(
-                @lib.CAst::make(
-                  CRef(@library.qualid_of_ident(id, loc?=loc), None),
-                ),
+                @lib.CAst::make(CRef(@library.qualid_of_ident(id, loc?), None)),
               ),
             )
             let f : @proofs.DelayedOpenConstrWithBindings = (env, sigma) => {
@@ -1466,7 +1487,7 @@ fn tinterp_read_match_rule(
 /// constr.
 pub fn type_uconstr(
   flags? : @pretyping.InferenceFlags,
-  expected_type? : @pretyping.TypingConstraint = WithoutTypeConstraint,
+  expected_type~ : @pretyping.TypingConstraint = WithoutTypeConstraint,
   ist : InterpSign,
   c : @pretyping.ClosedGlobConstr,
 ) -> @proofs.DelayedOpen[@kernel.Constr] {
@@ -1474,12 +1495,8 @@ pub fn type_uconstr(
     Some(f) => f
     None => tinterp_constr_flags()
   }
-  let flags = { ..flags, poly: ist.poly }
-  (env, sigma) => @pretyping.understand_uconstr(
-    flags~,
-    expected_type~,
-    env,
-    sigma,
-    c,
-  )
+  let flags = { ..flags, poly: ist.poly, }
+  (env, sigma) => {
+    @pretyping.understand_uconstr(flags~, expected_type~, env, sigma, c)
+  }
 }

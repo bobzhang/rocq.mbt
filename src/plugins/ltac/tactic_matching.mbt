@@ -149,14 +149,16 @@ fn tmatch_verify_metas_coherence(
   let (ln1, lcm) = s1
   let (ln, lm) = s2
   // [Id.Map.merge merge lcm lm]
-  let merged_metas = lcm.fold(init=lm, (acc, id, c1) => match lm.get(id) {
-    None => acc.insert(id, c1)
-    Some(c2) =>
-      if tmatch_equal_instances(env, sigma, c1, c2) {
-        acc.insert(id, c1)
-      } else {
-        raise TmatchNotCoherentMetas
-      }
+  let merged_metas = lcm.fold(init=lm, (acc, id, c1) => {
+    match lm.get(id) {
+      None => acc.insert(id, c1)
+      Some(c2) =>
+        if tmatch_equal_instances(env, sigma, c1, c2) {
+          acc.insert(id, c1)
+        } else {
+          raise TmatchNotCoherentMetas
+        }
+    }
   })
   // [ln +++ ln1] with [lfun1 +++ lfun2 = Id.Map.fold Id.Map.add lfun1 lfun2]
   // (ppedrot: Is that even correct?)
@@ -245,7 +247,7 @@ fn[A, B] tmatch_merge(
 ///|
 /// Monadic [return]: returns a single success with empty substitutions.
 fn[A, R] tmatch_return(lhs : A) -> TmatchM[A, R] {
-  { stream: (k, ctx) => k(lhs, ctx) }
+  { stream: (k, ctx) => k(lhs, ctx), }
 }
 
 ///|
@@ -256,19 +258,19 @@ fn[A, B, R] tmatch_bind(
   m : TmatchM[A, R],
   f : (A) -> TmatchM[B, R] raise,
 ) -> TmatchM[B, R] {
-  { stream: (k, ctx) => (m.stream)((x, ctx) => (f(x).stream)(k, ctx), ctx) }
+  { stream: (k, ctx) => (m.stream)((x, ctx) => (f(x).stream)(k, ctx), ctx), }
 }
 
 ///|
 /// [(<*>)]: a variant of bind when the first argument returns [unit].
 fn[A, R] tmatch_seq(m : TmatchM[Unit, R], y : TmatchM[A, R]) -> TmatchM[A, R] {
-  { stream: (k, ctx) => (m.stream)((_, ctx) => (y.stream)(k, ctx), ctx) }
+  { stream: (k, ctx) => (m.stream)((_, ctx) => (y.stream)(k, ctx), ctx), }
 }
 
 ///|
 /// Failure of the pattern-matching monad: no success.
 fn[A, R] tmatch_fail() -> TmatchM[A, R] {
-  { stream: (_, _) => @engine.tcl_zero(tmatch_matching_error()) }
+  { stream: (_, _) => @engine.tcl_zero(tmatch_matching_error()), }
 }
 
 ///|
@@ -285,12 +287,14 @@ fn[A] tmatch_run(
   let eval : (A, TacMatchResult[Unit]) -> @engine.Tactic[TacMatchResult[A]] raise = (
     lhs,
     ctx,
-  ) => @engine.tcl_unit({
-    subst: ctx.subst,
-    context: ctx.context,
-    terms: ctx.terms,
-    lhs,
-  })
+  ) => {
+    @engine.tcl_unit({
+      subst: ctx.subst,
+      context: ctx.context,
+      terms: ctx.terms,
+      lhs,
+    })
+  }
   (m.stream)(eval, ctx)
 }
 
@@ -298,12 +302,12 @@ fn[A] tmatch_run(
 /// [pick l e]: chooses in a list, in the same order as the list.
 fn[A, R] tmatch_pick(l : @list.List[A], e : Error) -> TmatchM[A, R] {
   match l {
-    Empty => { stream: (_, _) => @engine.tcl_zero(e) }
+    Empty => { stream: (_, _) => @engine.tcl_zero(e), }
     More(x, tail=l) =>
       {
-        stream: (k, ctx) => @engine.tcl_or(k(x, ctx), e => (tmatch_pick(l, e).stream)(
-          k, ctx,
-        )),
+        stream: (k, ctx) => {
+          @engine.tcl_or(k(x, ctx), e => (tmatch_pick(l, e).stream)(k, ctx))
+        },
       }
   }
 }
@@ -317,11 +321,13 @@ fn[R] tmatch_put(
   context : @sorted_map.SortedMap[String, @pretyping.MatchingContext],
   terms : @sorted_map.SortedMap[String, @kernel.Constr],
 ) -> TmatchM[Unit, R] {
-  let s : TacMatchResult[Unit] = { subst, context, terms, lhs: () }
+  let s : TacMatchResult[Unit] = { subst, context, terms, lhs: (), }
   {
-    stream: (k, ctx) => match tmatch_merge(e, s, ctx) {
-      None => @engine.tcl_zero(tmatch_matching_error())
-      Some(s) => k((), s)
+    stream: (k, ctx) => {
+      match tmatch_merge(e, s, ctx) {
+        None => @engine.tcl_zero(tmatch_matching_error())
+        Some(s) => k((), s)
+      }
     },
   }
 }
@@ -362,23 +368,25 @@ fn[A, R] tmatch_map_subterm(
   e : Error,
 ) -> TmatchM[A, R] {
   {
-    stream: (k, ctx) => match s.peek() {
-      INil => @engine.tcl_zero(e)
-      ICons({ m_sub, m_ctx }, s) => {
-        let subst = tmatch_adjust(m_sub)
-        let context = tmatch_id_map_try_add(
-          id_ctxt,
-          m_ctx,
-          @sorted_map.SortedMap::empty(),
-        )
-        let terms = @sorted_map.SortedMap::empty()
-        let nctx : TacMatchResult[Unit] = { subst, context, terms, lhs: () }
-        match tmatch_merge(en, ctx, nctx) {
-          None => (tmatch_map_subterm(en, id_ctxt, lhs, s, e).stream)(k, ctx)
-          Some(nctx) =>
-            @engine.tcl_or(k(lhs, nctx), e => (tmatch_map_subterm(
-                en, id_ctxt, lhs, s, e,
-              ).stream)(k, ctx))
+    stream: (k, ctx) => {
+      match s.peek() {
+        INil => @engine.tcl_zero(e)
+        ICons({ m_sub, m_ctx, }, s) => {
+          let subst = tmatch_adjust(m_sub)
+          let context = tmatch_id_map_try_add(
+            id_ctxt,
+            m_ctx,
+            @sorted_map.SortedMap::empty(),
+          )
+          let terms = @sorted_map.SortedMap::empty()
+          let nctx : TacMatchResult[Unit] = { subst, context, terms, lhs: (), }
+          match tmatch_merge(en, ctx, nctx) {
+            None => (tmatch_map_subterm(en, id_ctxt, lhs, s, e).stream)(k, ctx)
+            Some(nctx) =>
+              @engine.tcl_or(k(lhs, nctx), e => {
+                (tmatch_map_subterm(en, id_ctxt, lhs, s, e).stream)(k, ctx)
+              })
+          }
         }
       }
     },
@@ -442,14 +450,14 @@ fn[T, R] tmatch_match_term(
   ],
 ) -> TmatchM[T, R] {
   match rules {
-    Empty => { stream: (_, _) => @engine.tcl_zero(e) }
+    Empty => { stream: (_, _) => @engine.tcl_zero(e), }
     More(r, tail=rules) =>
       {
         stream: (k, ctx) => {
           let head = tmatch_rule_match_term(en, term, r)
-          @engine.tcl_or((head.stream)(k, ctx), e => (tmatch_match_term(
-              en, e, term, rules,
-            ).stream)(k, ctx))
+          @engine.tcl_or((head.stream)(k, ctx), e => {
+            (tmatch_match_term(en, e, term, rules).stream)(k, ctx)
+          })
         },
       }
   }
@@ -498,32 +506,38 @@ fn[R] tmatch_hyp_match_body_and_type(
   e : TmatchEnv,
   except : @sorted_set.SortedSet[String],
   hypname : @kernel.Name,
-  bodypat : MatchPattern[(@pretyping.BindingBoundVars, @pretyping.ConstrPattern)],
-  typepat : MatchPattern[(@pretyping.BindingBoundVars, @pretyping.ConstrPattern)],
+  bodypat : MatchPattern[
+    (@pretyping.BindingBoundVars, @pretyping.ConstrPattern),
+  ],
+  typepat : MatchPattern[
+    (@pretyping.BindingBoundVars, @pretyping.ConstrPattern),
+  ],
   hyps : @kernel.NamedContext,
 ) -> TmatchM[String, R] {
-  tmatch_bind(tmatch_pick(hyps, tmatch_matching_error()), decl => match decl {
-    NLocalDef(id, _, body, hyp) =>
-      if except.contains(id) {
-        tmatch_fail()
-      } else {
-        // [pattern_match_term bodypat body () <*> pattern_match_term typepat
-        // hyp () <*> put_terms .. <*> return id]: operands evaluated right
-        // to left
-        let r = tmatch_return(id)
-        let p = tmatch_put_terms(
-          e,
-          tmatch_id_map_try_add_name(
-            hypname,
-            @kernel.Constr::Var(id),
-            @sorted_map.SortedMap::empty(),
-          ),
-        )
-        let mt = tmatch_pattern_match_term(e, typepat, hyp, ())
-        let mb = tmatch_pattern_match_term(e, bodypat, body, ())
-        tmatch_seq(tmatch_seq(tmatch_seq(mb, mt), p), r)
-      }
-    NLocalAssum(_) => tmatch_fail()
+  tmatch_bind(tmatch_pick(hyps, tmatch_matching_error()), decl => {
+    match decl {
+      NLocalDef(id, _, body, hyp) =>
+        if except.contains(id) {
+          tmatch_fail()
+        } else {
+          // [pattern_match_term bodypat body () <*> pattern_match_term typepat
+          // hyp () <*> put_terms .. <*> return id]: operands evaluated right
+          // to left
+          let r = tmatch_return(id)
+          let p = tmatch_put_terms(
+            e,
+            tmatch_id_map_try_add_name(
+              hypname,
+              @kernel.Constr::Var(id),
+              @sorted_map.SortedMap::empty(),
+            ),
+          )
+          let mt = tmatch_pattern_match_term(e, typepat, hyp, ())
+          let mb = tmatch_pattern_match_term(e, bodypat, body, ())
+          tmatch_seq(tmatch_seq(tmatch_seq(mb, mt), p), r)
+        }
+      NLocalAssum(_) => tmatch_fail()
+    }
   })
 }
 
@@ -613,14 +627,14 @@ fn[T, R] tmatch_match_goal(
   ],
 ) -> TmatchM[T, R] {
   match rules {
-    Empty => { stream: (_, _) => @engine.tcl_zero(e) }
+    Empty => { stream: (_, _) => @engine.tcl_zero(e), }
     More(r, tail=rules) =>
       {
         stream: (k, ctx) => {
           let head = tmatch_rule_match_goal(en, hyps, concl, r)
-          @engine.tcl_or((head.stream)(k, ctx), e => (tmatch_match_goal(
-              en, e, hyps, concl, rules,
-            ).stream)(k, ctx))
+          @engine.tcl_or((head.stream)(k, ctx), e => {
+            (tmatch_match_goal(en, e, hyps, concl, rules).stream)(k, ctx)
+          })
         },
       }
   }
@@ -636,7 +650,7 @@ pub fn match_term(
   term : @kernel.Constr,
   rules : TacMatchRules,
 ) -> @engine.Tactic[TacMatchResult[GlobTacticExpr]] raise {
-  let e : TmatchEnv = { env, sigma }
+  let e : TmatchEnv = { env, sigma, }
   tmatch_run(tmatch_match_term(e, tmatch_matching_error(), term, rules))
 }
 
@@ -652,6 +666,6 @@ pub fn match_goal(
   concl : @kernel.Constr,
   rules : TacMatchRules,
 ) -> @engine.Tactic[TacMatchResult[GlobTacticExpr]] raise {
-  let e : TmatchEnv = { env, sigma }
+  let e : TmatchEnv = { env, sigma, }
   tmatch_run(tmatch_match_goal(e, tmatch_matching_error(), hyps, concl, rules))
 }

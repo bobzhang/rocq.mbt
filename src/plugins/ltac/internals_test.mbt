@@ -30,15 +30,24 @@ test "internals: term introspection" {
       #|Tactic failure: Not a variable or hypothesis.
     ),
   )
-  inspect(tinternals_test_run(@ltac.is_evar(x)), content=(
-    #|Tactic failure: Not an evar.
-  ))
-  inspect(tinternals_test_run(@ltac.has_evar(x)), content=(
-    #|Tactic failure: No evars.
-  ))
-  inspect(tinternals_test_run(@ltac.is_fix(s)), content=(
-    #|Tactic failure: not a fix definition.
-  ))
+  inspect(
+    tinternals_test_run(@ltac.is_evar(x)),
+    content=(
+      #|Tactic failure: Not an evar.
+    ),
+  )
+  inspect(
+    tinternals_test_run(@ltac.has_evar(x)),
+    content=(
+      #|Tactic failure: No evars.
+    ),
+  )
+  inspect(
+    tinternals_test_run(@ltac.is_fix(s)),
+    content=(
+      #|Tactic failure: not a fix definition.
+    ),
+  )
   inspect(
     tinternals_test_run(@ltac.is_cofix(s)),
     content=(
@@ -63,9 +72,12 @@ test "internals: term introspection" {
       #|Tactic failure: not a primitive projection.
     ),
   )
-  inspect(tinternals_test_run(@ltac.is_const(s)), content=(
-    #|Tactic failure: not a constant.
-  ))
+  inspect(
+    tinternals_test_run(@ltac.is_const(s)),
+    content=(
+      #|Tactic failure: not a constant.
+    ),
+  )
 }
 
 ///|
@@ -76,10 +88,7 @@ test "internals: assert_succeeds" {
     count.val = count.val + 1
     @engine.tcl_unit(())
   })
-  inspect(
-    tinternals_test_run(@ltac.assert_succeeds(tac)),
-    content="success",
-  )
+  inspect(tinternals_test_run(@ltac.assert_succeeds(tac)), content="success")
   inspect(count.val, content="1")
   inspect(
     tinternals_test_run(@ltac.assert_succeeds(@ltac.is_evar(Var("x")))),

@@ -14,7 +14,7 @@ fn tcoerce_test_env() -> @kernel.Env {
 }
 
 ///|
-fn tcoerce_test_int_list(l : Array[Int]) -> @pretyping.Val {
+fn tcoerce_test_int_list(l : Array[Int32]) -> @pretyping.Val {
   let tag = @pretyping.Geninterp::val_list(
     @pretyping.Geninterp::val_tag(@pretyping.Genarg::topwit(@tactics.wit_int)),
   )
@@ -75,15 +75,16 @@ test "taccoerce: Value round trips" {
   }
   assert_true(@ltac.Value::to_constr_context(@ltac.Value::of_int(1)) is None)
   assert_true(
-    @pretyping.repr_context(
-      @ltac.coerce_to_constr_context(v),
-    ) is Meta(-1),
+    @pretyping.repr_context(@ltac.coerce_to_constr_context(v)) is Meta(-1),
   )
   // lists, options, pairs
   let l = tcoerce_test_int_list([1, 2, 3])
   match @ltac.Value::to_list(l) {
     Some(l) =>
-      assert_eq(l.map(x => @ltac.Value::to_int(x)), @list.List([Some(1), Some(2), Some(3)]))
+      assert_eq(
+        l.map(x => @ltac.Value::to_int(x)),
+        @list.List([Some(1), Some(2), Some(3)]),
+      )
     None => fail("to_list")
   }
   assert_true(@ltac.Value::to_list(@ltac.Value::of_int(1)) is None)
@@ -96,10 +97,10 @@ test "taccoerce: Value round trips" {
     Some(Some(x)) => assert_eq(@ltac.Value::to_int(x), Some(7))
     _ => fail("to_option")
   }
-  let p = @pretyping.Val::make(@pretyping.Geninterp::val_typ_pair(), (
-    @ltac.Value::of_int(1),
-    @ltac.Value::of_ident("a"),
-  ))
+  let p = @pretyping.Val::make(
+    @pretyping.Geninterp::val_typ_pair(),
+    (@ltac.Value::of_int(1), @ltac.Value::of_ident("a")),
+  )
   match @ltac.Value::to_pair(p) {
     Some((x, y)) => {
       assert_eq(@ltac.Value::to_int(x), Some(1))
@@ -111,7 +112,9 @@ test "taccoerce: Value round trips" {
 
 ///|
 test "taccoerce: Value.cast" {
-  let wit = @pretyping.Genarg::topwit(@pretyping.Genarg::wit_list(@tactics.wit_int))
+  let wit = @pretyping.Genarg::topwit(
+    @pretyping.Genarg::wit_list(@tactics.wit_int),
+  )
   assert_eq(
     @ltac.Value::cast(wit, tcoerce_test_int_list([4, 5])),
     @list.List([4, 5]),
@@ -122,10 +125,10 @@ test "taccoerce: Value.cast" {
   let wit = @pretyping.Genarg::topwit(
     @pretyping.Genarg::wit_pair(@tactics.wit_int, @tactics.wit_ident),
   )
-  let p = @pretyping.Val::make(@pretyping.Geninterp::val_typ_pair(), (
-    @ltac.Value::of_int(1),
-    @ltac.Value::of_ident("a"),
-  ))
+  let p = @pretyping.Val::make(
+    @pretyping.Geninterp::val_typ_pair(),
+    (@ltac.Value::of_int(1), @ltac.Value::of_ident("a")),
+  )
   assert_eq(@ltac.Value::cast(wit, p), (1, "a"))
   // [hyp] values are [ident] values
   let wit = @pretyping.Genarg::topwit(@tactics.wit_hyp)
@@ -138,7 +141,9 @@ test "taccoerce: simple coercions" {
   let sigma = @engine.EvarMap::from_env(env)
   assert_eq(@ltac.coerce_to_int(@ltac.Value::of_int(3)), 3)
   assert_eq(
-    tcoerce_test_err(fn() raise { @ltac.coerce_to_int(@ltac.Value::of_ident("x")) |> ignore }),
+    tcoerce_test_err(fn() raise {
+      @ltac.coerce_to_int(@ltac.Value::of_ident("x")) |> ignore
+    }),
     "CannotCoerceTo: an integer",
   )
   assert_eq(
@@ -274,19 +279,34 @@ test "taccoerce: identifier coercions" {
     "CannotCoerceTo: a fresh identifier",
   )
   assert_eq(
-    @ltac.coerce_var_to_ident(false, env, sigma, @ltac.Value::of_constr(Var("x"))),
+    @ltac.coerce_var_to_ident(
+      false,
+      env,
+      sigma,
+      @ltac.Value::of_constr(Var("x")),
+    ),
     "x",
   )
   // x is a variable of the context: not fresh
   assert_eq(
     tcoerce_test_err(fn() raise {
-      @ltac.coerce_var_to_ident(true, env, sigma, @ltac.Value::of_constr(Var("x")))
+      @ltac.coerce_var_to_ident(
+        true,
+        env,
+        sigma,
+        @ltac.Value::of_constr(Var("x")),
+      )
       |> ignore
     }),
     "CannotCoerceTo: a fresh identifier",
   )
   assert_eq(
-    @ltac.coerce_var_to_ident(true, env, sigma, @ltac.Value::of_constr(Var("z"))),
+    @ltac.coerce_var_to_ident(
+      true,
+      env,
+      sigma,
+      @ltac.Value::of_constr(Var("z")),
+    ),
     "z",
   )
   // coerce_to_ident_not_fresh
@@ -295,11 +315,17 @@ test "taccoerce: identifier coercions" {
     "x",
   )
   assert_eq(
-    @ltac.coerce_to_ident_not_fresh(sigma, @ltac.Value::of_constr(@kernel.mk_prop)),
+    @ltac.coerce_to_ident_not_fresh(
+      sigma,
+      @ltac.Value::of_constr(@kernel.mk_prop),
+    ),
     "Prop",
   )
   assert_eq(
-    @ltac.coerce_to_ident_not_fresh(sigma, @ltac.Value::of_constr(@kernel.mk_set)),
+    @ltac.coerce_to_ident_not_fresh(
+      sigma,
+      @ltac.Value::of_constr(@kernel.mk_set),
+    ),
     "Set",
   )
   assert_eq(
@@ -410,7 +436,10 @@ test "taccoerce: term coercions" {
   // coerce_to_constr_list
   let l = @ltac.coerce_to_constr_list(
     env,
-    tcoerce_test_list([@ltac.Value::of_constr(Var("x")), @ltac.Value::of_ident("d")]),
+    tcoerce_test_list([
+      @ltac.Value::of_constr(Var("x")),
+      @ltac.Value::of_ident("d"),
+    ]),
   )
   assert_eq(l.length(), 2)
   assert_eq(
@@ -448,7 +477,11 @@ test "taccoerce: term coercions" {
   )
   assert_eq(
     tcoerce_test_err(fn() raise {
-      @ltac.coerce_to_evaluable_ref(env, sigma, @ltac.Value::of_constr(Var("x")))
+      @ltac.coerce_to_evaluable_ref(
+        env,
+        sigma,
+        @ltac.Value::of_constr(Var("x")),
+      )
       |> ignore
     }),
     "CannotCoerceTo: an evaluable reference",
@@ -470,7 +503,10 @@ test "taccoerce: term coercions" {
     is NamedHyp({ v: "H", .. }),
   )
   assert_true(
-    @ltac.coerce_to_quantified_hypothesis(sigma, @ltac.Value::of_constr(Var("x")))
+    @ltac.coerce_to_quantified_hypothesis(
+      sigma,
+      @ltac.Value::of_constr(Var("x")),
+    )
     is NamedHyp({ v: "x", .. }),
   )
   assert_eq(
@@ -484,7 +520,8 @@ test "taccoerce: term coercions" {
     "CannotCoerceTo: a quantified hypothesis",
   )
   assert_true(
-    @ltac.coerce_to_decl_or_quant_hyp(sigma, @ltac.Value::of_int(3)) is AnonHyp(3),
+    @ltac.coerce_to_decl_or_quant_hyp(sigma, @ltac.Value::of_int(3))
+    is AnonHyp(3),
   )
   assert_eq(
     tcoerce_test_err(fn() raise {
@@ -536,7 +573,9 @@ test "taccoerce: Value.cast errors" {
       #|Type error: value H is a ident while type int was expected.
     ),
   )
-  let wit = @pretyping.Genarg::topwit(@pretyping.Genarg::wit_list(@tactics.wit_int))
+  let wit = @pretyping.Genarg::topwit(
+    @pretyping.Genarg::wit_list(@tactics.wit_int),
+  )
   inspect(
     tcoerce_test_err(fn() raise {
       @ltac.Value::cast(wit, @ltac.Value::of_int(3)) |> ignore
@@ -566,10 +605,10 @@ test "taccoerce: Value.cast errors" {
   let wit = @pretyping.Genarg::topwit(
     @pretyping.Genarg::wit_pair(@tactics.wit_int, @tactics.wit_int),
   )
-  let p = @pretyping.Val::make(@pretyping.Geninterp::val_typ_pair(), (
-    @ltac.Value::of_ident("a"),
-    @ltac.Value::of_ident("b"),
-  ))
+  let p = @pretyping.Val::make(
+    @pretyping.Geninterp::val_typ_pair(),
+    (@ltac.Value::of_ident("a"), @ltac.Value::of_ident("b")),
+  )
   inspect(
     tcoerce_test_err(fn() raise { @ltac.Value::cast(wit, p) |> ignore }),
     content=(

@@ -31,9 +31,11 @@ pub fn assert_succeeds(tac : @engine.Tactic[Unit]) -> @engine.Tactic[Unit] {
       @engine.tcl_once(tac),
       @engine.tcl_zero(TinternalsSucceeded),
     ),
-    e => match e {
-      TinternalsSucceeded => @engine.tcl_unit(())
-      e => @engine.tcl_zero(e)
+    e => {
+      match e {
+        TinternalsSucceeded => @engine.tcl_unit(())
+        e => @engine.tcl_zero(e)
+      }
     },
   )
 }
@@ -113,10 +115,9 @@ pub fn replace_term(
 ///|
 /// [elimOnConstrWithHoles tac with_evars c]
 fn tinternals_elim_on_constr_with_holes(
-  tac : (
-    Bool,
-    @tactics.DestructionArg[@proofs.WithBindings[@kernel.Constr]]?,
-  ) -> @engine.Tactic[Unit] raise,
+  tac : (Bool, @tactics.DestructionArg[@proofs.WithBindings[@kernel.Constr]]?) -> @engine.Tactic[
+    Unit,
+  ] raise,
   with_evars : Bool,
   c : @proofs.DelayedOpen[@proofs.WithBindings[@kernel.Constr]],
 ) -> @engine.Tactic[Unit] {
@@ -200,7 +201,7 @@ pub fn refine_tac(
   @engine.Goal::enter(gl => {
     let concl = gl.concl()
     let env = gl.env()
-    let flags = { ..tinternals_constr_flags(), use_typeclasses: with_classes }
+    let flags = { ..tinternals_constr_flags(), use_typeclasses: with_classes, }
     let expected_type : @pretyping.TypingConstraint = OfType(concl)
     let c = type_uconstr(flags~, expected_type~, ist, c)
     let update = (sigma : @engine.EvarMap) => c(env, sigma)
@@ -380,7 +381,7 @@ fn tinternals_warn_no_memprof(loc? : @lib.Loc) -> Unit raise {
 pub fn alloc_limit(
   loc? : @lib.Loc,
   ist : InterpSign,
-  n : Int,
+  n : Int32,
   t : TacValue,
 ) -> @engine.Tactic[Unit] raise {
   let tac = tactic_of_value(ist, t)
@@ -473,42 +474,42 @@ pub fn exact(
 /// destruct), this is not detected by this tactical.
 pub fn info_h(pstate~ : @vernac.DeclareProof, t : RawTacticExpr) -> Unit raise {
   let oldhyps = @vernac.DeclareProof::get_goal_context(pstate, 1).1 catch {
-    e if @lib.Loc::strip(e) is @proofs.NoSuchGoal(_) => @library.Global::env()
-    e => raise e
-  }
+      e if @lib.Loc::strip(e) is @proofs.NoSuchGoal(_) => @library.Global::env()
+      e => raise e
+    }
   let oldhyps = oldhyps.named_context().map(d => d.id())
   let tac = interp(t)
   let tac = @engine.tcl_bind(
     @engine.tcl_then(tac, @engine.PvUnsafe::tcl_getgoals()),
-    gls => @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
-      let map = (gl : @engine.GoalWithState) => {
-        let gl = @engine.drop_state(gl)
-        let hyps = @engine.evar_filtered_context(sigma.find_undefined(gl))
-        hyps.map(d => d.id())
-      }
-      let hyps = gls.map(map)
-      let newhyps = hyps.map(hypl => {
-        hypl.filter(x => !oldhyps.iter().any(y => x == y))
-      })
-      let s = {
-        let frst = Ref(true)
-        newhyps.fold(init="", (acc, lh) => {
-          let sep = if frst.val {
-            frst.val = false
-            ""
-          } else {
-            " | "
-          }
-          acc + sep + lh.fold(init="", (acc, d) => d + " " + acc)
+    gls => {
+      @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+        let map = (gl : @engine.GoalWithState) => {
+          let gl = @engine.drop_state(gl)
+          let hyps = @engine.evar_filtered_context(sigma.find_undefined(gl))
+          hyps.map(d => d.id())
+        }
+        let hyps = gls.map(map)
+        let newhyps = hyps.map(hypl => {
+          hypl.filter(x => !oldhyps.iter().any(y => x == y))
         })
-      }
-      @lib.Feedback::msg_notice(
-        @lib.str("<infoH>") +
-        @lib.hov(0, @lib.str(s)) +
-        @lib.str("</infoH>"),
-      )
-      @engine.tcl_unit(())
-    }),
+        let s = {
+          let frst = Ref(true)
+          newhyps.fold(init="", (acc, lh) => {
+            let sep = if frst.val {
+              frst.val = false
+              ""
+            } else {
+              " | "
+            }
+            acc + sep + lh.fold(init="", (acc, d) => d + " " + acc)
+          })
+        }
+        @lib.Feedback::msg_notice(
+          @lib.str("<infoH>") + @lib.hov(0, @lib.str(s)) + @lib.str("</infoH>"),
+        )
+        @engine.tcl_unit(())
+      })
+    },
   )
   ignore(@vernac.DeclareProof::by(@library.Global::env(), tac, pstate))
 }

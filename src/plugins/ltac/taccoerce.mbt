@@ -64,9 +64,9 @@ pub fn taccoerce_pr_value(
     TopPrinterBasic(pr) => pr() + ppty
     TopPrinterNeedsContext(pr) => pr_with_env(pr)
     TopPrinterNeedsContextAndLevel({ default_already_surrounded, printer, .. }) =>
-      pr_with_env((env, sigma) => printer(
-        env, sigma, default_already_surrounded,
-      ))
+      pr_with_env((env, sigma) => {
+        printer(env, sigma, default_already_surrounded)
+      })
   }
 }
 
@@ -98,9 +98,11 @@ fn tcoerce_make_constr_under_binders_tag() -> @pretyping.ValTyp[
   let tag : @pretyping.ValTyp[@pretyping.ConstrUnderBinders] = @pretyping.Geninterp::val_create(
     "constr_under_binders",
   )
-  @printing.register_val_print0(tag, c => TopPrinterNeedsContext((env, sigma) => @printing.pr_constr_under_binders_env(
-    env, sigma, c,
-  )))
+  @printing.register_val_print0(tag, c => {
+    TopPrinterNeedsContext((env, sigma) => {
+      @printing.pr_constr_under_binders_env(env, sigma, c)
+    })
+  })
   tag
 }
 
@@ -116,7 +118,7 @@ let tcoerce_constr_under_binders_tag : @pretyping.ValTyp[
 /// tag and the unique integer of its base type.
 fn[A] tcoerce_val_tag(
   wit : @pretyping.AbstractArgumentType[A, @pretyping.TLevel],
-) -> (@pretyping.ValTag[A], Int) {
+) -> (@pretyping.ValTag[A], Int32) {
   let tag = @pretyping.Geninterp::val_tag(wit)
   match tag.repr() {
     VBase(_, id) => (tag, id)
@@ -240,13 +242,13 @@ pub fn Value::of_constr_under_binders(
 
 ///|
 /// [Value.of_int]
-pub fn Value::of_int(n : Int) -> @pretyping.Val {
+pub fn Value::of_int(n : Int32) -> @pretyping.Val {
   tcoerce_in_gen(@pretyping.Genarg::topwit(@tactics.wit_int), n)
 }
 
 ///|
 /// [Value.to_int]
-pub fn Value::to_int(v : @pretyping.Val) -> Int? {
+pub fn Value::to_int(v : @pretyping.Val) -> Int32? {
   if tcoerce_has_type(v, @pretyping.Genarg::topwit(@tactics.wit_int)) {
     Some(tcoerce_out_gen(@pretyping.Genarg::topwit(@tactics.wit_int), v))
   } else {
@@ -321,7 +323,10 @@ fn[A, B] tcoerce_unbox(
 ///|
 /// [Value.prj tag v], on the shape of [tag]: raises the cast errors of
 /// OCaml's [prj] (the projection itself is done by [Value::cast]).
-fn tcoerce_prj_check(tag : @pretyping.ValTagRepr, v : @pretyping.Val) -> Unit raise {
+fn tcoerce_prj_check(
+  tag : @pretyping.ValTagRepr,
+  v : @pretyping.Val,
+) -> Unit raise {
   match tag {
     VList(tag) => {
       let l = tcoerce_unbox(
@@ -335,7 +340,11 @@ fn tcoerce_prj_check(tag : @pretyping.ValTagRepr, v : @pretyping.Val) -> Unit ra
     }
     VOpt(tag) =>
       match
-        tcoerce_unbox(@pretyping.Geninterp::val_typ_opt(), v, Value::to_option(v)) {
+        tcoerce_unbox(
+          @pretyping.Geninterp::val_typ_opt(),
+          v,
+          Value::to_option(v),
+        ) {
         None => ()
         Some(x) => tcoerce_prj_check(tag, x)
       }
@@ -441,8 +450,7 @@ pub fn coerce_var_to_ident(
           Some(c) =>
             // We need it fresh for intro e.g. in "Tac H = clear H; intro H"
             if @engine.is_var(sigma, c) &&
-              !(fresh &&
-              tcoerce_is_variable(env, tcoerce_dest_var(sigma, c))) {
+              !(fresh && tcoerce_is_variable(env, tcoerce_dest_var(sigma, c))) {
               tcoerce_dest_var(sigma, c)
             } else {
               fail()
@@ -570,7 +578,7 @@ pub fn coerce_to_hint_base(v : @pretyping.Val) -> String raise {
 
 ///|
 /// [coerce_to_int v]
-pub fn coerce_to_int(v : @pretyping.Val) -> Int raise {
+pub fn coerce_to_int(v : @pretyping.Val) -> Int32 raise {
   if tcoerce_has_type(v, @pretyping.Genarg::topwit(@tactics.wit_int)) {
     tcoerce_out_gen(@pretyping.Genarg::topwit(@tactics.wit_int), v)
   } else {
@@ -853,7 +861,7 @@ pub fn coerce_to_decl_or_quant_hyp(
 
 ///|
 /// [coerce_to_int_list v]
-pub fn coerce_to_int_list(v : @pretyping.Val) -> @list.List[Int] raise {
+pub fn coerce_to_int_list(v : @pretyping.Val) -> @list.List[Int32] raise {
   match Value::to_list(v) {
     None => raise CannotCoerceTo("an int list")
     Some(l) => l.map(coerce_to_int)
@@ -864,40 +872,37 @@ pub fn coerce_to_int_list(v : @pretyping.Val) -> @list.List[Int] raise {
 /// [exception CoercionError of Id.t * (Environ.env * Evd.evar_map) option *
 /// Val.t * string]
 priv suberror TcoerceCoercionError {
-  CoercionError(
-    String,
-    (@kernel.Env, @engine.EvarMap)?,
-    @pretyping.Val,
-    String
-  )
+  CoercionError(String, (@kernel.Env, @engine.EvarMap)?, @pretyping.Val, String)
 }
 
 ///|
 fn init {
-  @lib.CErrors::register_handler(e => match e {
-    CoercionError(id, env, v, s) => {
-      let pp = (fn() raise {
-        let pv = taccoerce_pr_value(env, v)
-        @lib.str("Ltac variable ") +
-        @lib.str(id) +
-        @lib.strbrk(" is bound to") +
-        @lib.spc() +
-        pv +
-        @lib.spc() +
-        @lib.strbrk("which cannot be coerced to ") +
-        @lib.str(s) +
-        @lib.str(".")
-      })() catch {
-        e2 =>
-          return Some(
-            @lib.str("<in exception printer>:") +
-            @lib.spc() +
-            @lib.CErrors::print(e2),
-          )
+  @lib.CErrors::register_handler(e => {
+    match e {
+      CoercionError(id, env, v, s) => {
+        let pp = (fn() raise {
+          let pv = taccoerce_pr_value(env, v)
+          @lib.str("Ltac variable ") +
+          @lib.str(id) +
+          @lib.strbrk(" is bound to") +
+          @lib.spc() +
+          pv +
+          @lib.spc() +
+          @lib.strbrk("which cannot be coerced to ") +
+          @lib.str(s) +
+          @lib.str(".")
+        })() catch {
+          e2 =>
+            return Some(
+              @lib.str("<in exception printer>:") +
+              @lib.spc() +
+              @lib.CErrors::print(e2),
+            )
+        }
+        Some(pp)
       }
-      Some(pp)
+      _ => None
     }
-    _ => None
   })
 }
 

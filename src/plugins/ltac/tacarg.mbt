@@ -38,7 +38,9 @@ pub let wit_simple_intropattern : @pretyping.GenargType[
   @lib.CAst[@proofs.IntroPatternExpr[@interp.GlobConstrAndExpr]],
   IntroPattern,
 ] = tacarg_make0(
-  dyn_=@pretyping.Geninterp::val_tag(@pretyping.Genarg::topwit(wit_intropattern)),
+  dyn_=@pretyping.Geninterp::val_tag(
+    @pretyping.Genarg::topwit(wit_intropattern),
+  ),
   "simple_intropattern",
 )
 
@@ -135,7 +137,10 @@ let tacarg_tacvalue_registry : @clib.DynRegistry = @clib.DynRegistry::new()
 /// [Internal.define_tacvalue ()]: the injection into [tacvalue] and its
 /// inverse, for the type of the only constructor of [tacvalue]. May be
 /// called once.
-pub fn[A] TacargInternal::define_tacvalue() -> ((A) -> TacValue, (TacValue) -> A) {
+pub fn[A] TacargInternal::define_tacvalue() -> (
+  (A) -> TacValue,
+  (TacValue) -> A,
+) {
   if tacarg_defined_tacvalue.val {
     abort("Assert_failure: Tacarg.Internal.define_tacvalue")
   }
@@ -143,10 +148,12 @@ pub fn[A] TacargInternal::define_tacvalue() -> ((A) -> TacValue, (TacValue) -> A
   let tag : @clib.DynTag[A] = tacarg_tacvalue_registry.create("V") catch {
     _ => abort("Assert_failure: Tacarg.Internal.define_tacvalue")
   }
-  let of_v = (x : A) => { v: @clib.Dyn::inj(x, tag) }
-  let to_v = (t : TacValue) => match t.v.prj(tag) {
-    Some(x) => x
-    None => abort("Assert_failure: Tacarg.Internal.define_tacvalue")
+  let of_v = (x : A) => { v: @clib.Dyn::inj(x, tag), }
+  let to_v = (t : TacValue) => {
+    match t.v.prj(tag) {
+      Some(x) => x
+      None => abort("Assert_failure: Tacarg.Internal.define_tacvalue")
+    }
   }
   (of_v, to_v)
 }

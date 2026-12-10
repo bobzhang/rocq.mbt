@@ -77,7 +77,7 @@ pub fn Tacentries::ty_nil() -> TySig[(InterpSign) -> @engine.Tactic[Unit] raise]
 ///|
 /// [TyIdent (s, sig)]
 pub fn[R] Tacentries::ty_ident(s : String, sig : TySig[R]) -> TySig[R] {
-  { items: sig.items.prepend(SigIdent(s)), eval: sig.eval }
+  { items: sig.items.prepend(SigIdent(s)), eval: sig.eval, }
 }
 
 ///|
@@ -125,20 +125,20 @@ pub struct TyML {
 /// [TyML (sig, f)]
 pub fn[R] Tacentries::ty_ml(sig : TySig[R], f : R) -> TyML {
   let eval = sig.eval
-  { items: sig.items, eval: (vals, ist) => eval(f, vals, ist) }
+  { items: sig.items, eval: (vals, ist) => eval(f, vals, ist), }
 }
 
 ///|
 /// [get_identifier i]: workaround for badly-designed generic arguments
 /// lacking a closure.
-fn tent_get_identifier(i : Int) -> String {
+fn tent_get_identifier(i : Int32) -> String {
   "$" + i.to_string()
 }
 
 ///|
 /// [clause_of_sign i sign]
 fn tent_clause_of_sign(
-  i : Int,
+  i : Int32,
   sign : @list.List[TentSigItem],
 ) -> @list.List[GrammarTacticProdItemExpr[Argument]] {
   match sign {
@@ -188,7 +188,7 @@ fn tent_only_constr(sign : @list.List[TentSigItem]) -> Bool {
 ///|
 /// [mk_sign_vars i sign]
 fn tent_mk_sign_vars(
-  i : Int,
+  i : Int32,
   sign : @list.List[TentSigItem],
 ) -> @list.List[@kernel.Name] {
   match sign {
@@ -209,29 +209,31 @@ fn tent_lift_constr_tac_to_ml_tac(
   vars : @list.List[@kernel.Name],
   tac : MlTactic,
 ) -> MlTactic {
-  (_, ist) => @engine.Goal::enter(gl => {
-    let env = gl.env()
-    let sigma = gl.sigma()
-    let args = []
-    for v in vars {
-      match v {
-        Anonymous => ()
-        Name(id) => {
-          let c = match ist.lfun.get(id) {
-            Some(c) => c
-            None => raise @library.NotFound
+  (_, ist) => {
+    @engine.Goal::enter(gl => {
+      let env = gl.env()
+      let sigma = gl.sigma()
+      let args = []
+      for v in vars {
+        match v {
+          Anonymous => ()
+          Name(id) => {
+            let c = match ist.lfun.get(id) {
+              Some(c) => c
+              None => raise @library.NotFound
+            }
+            let v = Value::of_constr(coerce_to_closed_constr(env, c)) catch {
+              e if @lib.Loc::strip(e) is CannotCoerceTo(ty) =>
+                error_ltac_variable(tent_dummy_id, Some((env, sigma)), c, ty)
+              e => raise e
+            }
+            args.push(v)
           }
-          let v = Value::of_constr(coerce_to_closed_constr(env, c)) catch {
-            e if @lib.Loc::strip(e) is CannotCoerceTo(ty) =>
-              error_ltac_variable(tent_dummy_id, Some((env, sigma)), c, ty)
-            e => raise e
-          }
-          args.push(v)
         }
       }
-    }
-    tac(@list.List(args), ist)
-  })
+      tac(@list.List(args), ist)
+    })
+  }
 }
 
 ///|
@@ -247,14 +249,14 @@ fn tent_init_id_of_string(name : String) -> String {
 pub fn Tacentries::tactic_extend(
   plugin : String,
   name : String,
-  level~ : Int,
+  level~ : Int32,
   warn? : (@lib.Loc?) -> Unit,
   deprecation? : @lib.Deprecation,
   rules : Array[TyML],
 ) -> Unit {
   let plugin_name = plugin
   let tacname = name
-  let ml_tactic_name = { mltac_tactic: tacname, mltac_plugin: plugin_name }
+  let ml_tactic_name = { mltac_tactic: tacname, mltac_plugin: plugin_name, }
   match rules {
     [ml_tac] if ml_tac.items is More(SigIdent(name), tail=s) &&
       tent_only_constr(s) => {
@@ -262,7 +264,7 @@ pub fn Tacentries::tactic_extend(
       // do not add any grammar nor printing rule and add it as a true Ltac
       // definition.
       let vars = tent_mk_sign_vars(1, s)
-      let ml = { mltac_name: ml_tactic_name, mltac_index: 0 }
+      let ml = { mltac_name: ml_tactic_name, mltac_index: 0, }
       let tac : MlTactic = match s {
         Empty => ml_tac.eval
         // Special handling of tactics without arguments: such tactics do
@@ -314,7 +316,7 @@ pub fn Tacentries::tactic_extend(
 /// [(_, 'a) ml_ty_sig]
 pub struct MlTySig[R, A] {
   /// [ml_sig_len sign]
-  priv len : Int
+  priv len : Int32
   /// [cast_ml sign]
   priv cast : (R, @list.List[@pretyping.Val]) -> A raise
 }
@@ -352,7 +354,7 @@ pub fn[R, A] Tacentries::ml_ty_arg(
 
 ///|
 /// The names ["arg0"], ["arg1"], ... of the arguments of an ML tactic.
-fn tent_ml_arg_names(len : Int) -> @list.List[String] {
+fn tent_ml_arg_names(len : Int32) -> @list.List[String] {
   let ids = []
   for i in 0..<len {
     ids.push("arg" + i.to_string())
@@ -373,8 +375,8 @@ pub fn[R] ml_tactic_extend(
 ) -> Unit {
   let cast = sign.cast
   let tac : MlTactic = (args, _) => cast(tac, args)
-  let ml_tactic_name = { mltac_tactic: name, mltac_plugin: plugin }
-  let ml = { mltac_name: ml_tactic_name, mltac_index: 0 }
+  let ml_tactic_name = { mltac_tactic: name, mltac_plugin: plugin, }
+  let ml = { mltac_name: ml_tactic_name, mltac_index: 0, }
   let len = sign.len
   let args = tent_ml_arg_names(len)
   let vars = args.map(id => @kernel.Name::Name(id))
@@ -438,7 +440,10 @@ fn init {
     abort("Empty.abort: Tacentries.in_tacval")
   })
   @pretyping.Gensubst::register_subst0(wit, (_, v) => v)
-  @pretyping.Geninterp::register_val0(wit, Some(@pretyping.Geninterp::val_any()))
+  @pretyping.Geninterp::register_val0(
+    wit,
+    Some(@pretyping.Geninterp::val_any()),
+  )
   let interp_fun = (ist : InterpSign, tac : TentMlLtacVal) => {
     let args = []
     for id in tac.tacval_var {
@@ -475,12 +480,12 @@ pub fn[R] ml_val_tactic_extend(
 ) -> Unit {
   let cast = sign.cast
   let tac = (args : @list.List[@pretyping.Val]) => cast(tac, args)
-  let ml_tactic_name = { mltac_tactic: name, mltac_plugin: plugin }
+  let ml_tactic_name = { mltac_tactic: name, mltac_plugin: plugin, }
   let len = sign.len
   let vars = tent_ml_arg_names(len)
   let body : GlobTacticArg = TacGeneric(
     None,
-    tent_in_tacval({ tacval_tac: ml_tactic_name, tacval_var: vars }),
+    tent_in_tacval({ tacval_tac: ml_tactic_name, tacval_var: vars, }),
   )
   let vars = vars.map(id => @kernel.Name::Name(id))
   let body : GlobTacticExpr = @lib.CAst::make(
@@ -519,7 +524,7 @@ pub struct ArgumentIntern[A, B] {
 pub fn[A, B] Tacentries::arg_intern_fun(
   f : (@interp.GlobSign) -> (A) -> (@interp.GlobSign, B) raise,
 ) -> ArgumentIntern[A, B] {
-  { intern: (ist, v) => f(ist)(v) }
+  { intern: (ist, v) => f(ist)(v), }
 }
 
 ///|
@@ -552,7 +557,7 @@ pub struct ArgumentSubst[B] {
 pub fn[B] Tacentries::arg_subst_fun(
   f : (@kernel.Substitution) -> (B) -> B,
 ) -> ArgumentSubst[B] {
-  { subst: (s, v) => f(s)(v) }
+  { subst: (s, v) => f(s)(v), }
 }
 
 ///|
@@ -584,7 +589,7 @@ pub struct ArgumentInterp[B, C] {
 ///|
 /// [ArgInterpRet]
 pub fn[C] Tacentries::arg_interp_ret() -> ArgumentInterp[C, C] {
-  { interp: (_ist, v) => ftactic_return(v) }
+  { interp: (_ist, v) => ftactic_return(v), }
 }
 
 ///|
@@ -592,7 +597,7 @@ pub fn[C] Tacentries::arg_interp_ret() -> ArgumentInterp[C, C] {
 pub fn[B, C] Tacentries::arg_interp_fun(
   f : InterpFun[B, C],
 ) -> ArgumentInterp[B, C] {
-  { interp: f }
+  { interp: f, }
 }
 
 ///|
@@ -600,7 +605,7 @@ pub fn[B, C] Tacentries::arg_interp_fun(
 pub fn[A, B, C] Tacentries::arg_interp_wit(
   wit : @pretyping.GenargType[A, B, C],
 ) -> ArgumentInterp[B, C] {
-  { interp: (ist, x) => interp_genarg(wit, ist, x) }
+  { interp: (ist, x) => interp_genarg(wit, ist, x), }
 }
 
 ///|
@@ -642,7 +647,7 @@ pub fn[A, B, C] Tacentries::tactic_argument(
   arg_interp~ : ArgumentInterp[B, C],
   arg_printer~ : ArgumentPrinter[A, B, C],
 ) -> TacticArgument[A, B, C] {
-  { arg_parsing, arg_tag, arg_intern, arg_subst, arg_interp, arg_printer }
+  { arg_parsing, arg_tag, arg_intern, arg_subst, arg_interp, arg_printer, }
 }
 
 ///|
@@ -654,9 +659,7 @@ pub fn[A, B, C] Tacentries::argument_extend(
   ignore_kw~ : Bool,
   arg : TacticArgument[A, B, C],
 ) -> (@pretyping.GenargType[A, B, C], @parsing.Entry[A]) {
-  let wit : @pretyping.GenargType[A, B, C] = @pretyping.Genarg::create_arg(
-    name,
-  )
+  let wit : @pretyping.GenargType[A, B, C] = @pretyping.Genarg::create_arg(name)
   @interp.register_intern0(wit, arg.arg_intern.intern)
   @pretyping.Gensubst::register_subst0(wit, arg.arg_subst.subst)
   let _tag : @pretyping.ValTag[C] = match arg.arg_tag {

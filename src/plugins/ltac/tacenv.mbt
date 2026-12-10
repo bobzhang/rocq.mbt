@@ -230,7 +230,7 @@ priv struct TenvTacdef {
 ///|
 /// [load_md i (prefix, tacdef)]
 fn tenv_load_md(
-  i : Int,
+  i : Int32,
   p : (@library.ObjectPrefix, TenvTacdef),
 ) -> Unit raise {
   let (prefix, d) = p
@@ -244,7 +244,7 @@ fn tenv_load_md(
 ///|
 /// [open_md i (prefix, tacdef)]
 fn tenv_open_md(
-  i : Int,
+  i : Int32,
   p : (@library.ObjectPrefix, TenvTacdef),
 ) -> Unit raise {
   // todo: generate a warning when non-unique, record choices for non-unique
@@ -267,23 +267,21 @@ fn tenv_cache_md(p : (@library.ObjectPrefix, TenvTacdef)) -> Unit raise {
 
 ///|
 /// [subst_md (subst, tacdef)]
-fn tenv_subst_md(
-  subst : @kernel.Substitution,
-  d : TenvTacdef,
-) -> TenvTacdef {
-  { ..d, expr: subst_tactic(subst, d.expr) }
+fn tenv_subst_md(subst : @kernel.Substitution, d : TenvTacdef) -> TenvTacdef {
+  { ..d, expr: subst_tactic(subst, d.expr), }
 }
 
 ///|
 /// [inMD]
 let tenv_in_md : (TenvTacdef) -> @library.Obj = @library.declare_named_object_gen({
-  ..@library.default_object("TAC-DEFINITION"),
-  cache_function: tenv_cache_md,
-  load_function: tenv_load_md,
-  open_function: @library.filtered_open((i, p) => tenv_open_md(i, p)),
-  subst_function: tenv_subst_md,
-  classify_function: _ => Substitute,
-})
+    ..@library.default_object("TAC-DEFINITION"),
+    cache_function: tenv_cache_md,
+    load_function: tenv_load_md,
+    open_function: @library.filtered_open((i, p) => tenv_open_md(i, p)),
+    subst_function: tenv_subst_md,
+    classify_function: _ => Substitute,
+  },
+)
 
 ///|
 /// [Tacenv.register_ltac for_ml local ?deprecation id tac] (the name
@@ -299,7 +297,7 @@ pub fn tacenv_register_ltac(
   tac : GlobTacticExpr,
 ) -> Unit raise {
   @library.Lib::add_leaf(
-    tenv_in_md({ local_, id, for_ml, expr: tac, depr: deprecation }),
+    tenv_in_md({ local_, id, for_ml, expr: tac, depr: deprecation, }),
   )
 }
 
@@ -314,7 +312,7 @@ priv struct TenvTacreplace {
 ///|
 /// [load_replace i (prefix, tacreplace)]
 fn tenv_load_replace(
-  _i : Int,
+  _i : Int32,
   p : (@library.ObjectPrefix, TenvTacreplace),
 ) -> Unit raise {
   let (prefix, r) = p
@@ -327,7 +325,7 @@ fn tenv_load_replace(
 ///|
 /// [open_replace i (prefix, tacreplace)]
 fn tenv_open_replace(
-  _i : Int,
+  _i : Int32,
   p : (@library.ObjectPrefix, TenvTacreplace),
 ) -> Unit raise {
   let (prefix, r) = p
@@ -355,7 +353,7 @@ fn tenv_subst_replace(
   // OCaml evaluates the record fields right to left (no observable effect).
   let repl_expr = subst_tactic(subst, r.repl_expr)
   let repl_tac = @kernel.subst_kn(subst, r.repl_tac)
-  { repl_local: r.repl_local, repl_tac, repl_expr }
+  { repl_local: r.repl_local, repl_tac, repl_expr, }
 }
 
 ///|
@@ -370,15 +368,16 @@ fn tenv_classify_replace(o : TenvTacreplace) -> @library.Substitutivity {
 ///|
 /// [inReplace]
 let tenv_in_replace : (TenvTacreplace) -> @library.Obj = @library.declare_named_object_gen({
-  ..@library.default_object("TAC-REDEFINITION"),
-  cache_function: tenv_cache_replace,
-  load_function: tenv_load_replace,
-  // should this be simple_open ie only redefine when importing the module
-  // containing the redef instead of a parent?
-  open_function: @library.filtered_open((i, p) => tenv_open_replace(i, p)),
-  subst_function: tenv_subst_replace,
-  classify_function: tenv_classify_replace,
-})
+    ..@library.default_object("TAC-REDEFINITION"),
+    cache_function: tenv_cache_replace,
+    load_function: tenv_load_replace,
+    // should this be simple_open ie only redefine when importing the module
+    // containing the redef instead of a parent?
+    open_function: @library.filtered_open((i, p) => tenv_open_replace(i, p)),
+    subst_function: tenv_subst_replace,
+    classify_function: tenv_classify_replace,
+  },
+)
 
 ///|
 /// [redefine_ltac local kn tac]: replace a Ltac with the given name and body.
@@ -388,7 +387,7 @@ pub fn redefine_ltac(
   tac : GlobTacticExpr,
 ) -> Unit raise {
   @library.Lib::add_leaf(
-    tenv_in_replace({ repl_local: local_, repl_tac: kn, repl_expr: tac }),
+    tenv_in_replace({ repl_local: local_, repl_tac: kn, repl_expr: tac, }),
   )
 }
 
@@ -397,7 +396,7 @@ pub fn redefine_ltac(
 ///|
 /// [TacStore.t]
 pub struct TacStore {
-  priv map : @sorted_map.SortedMap[Int, @clib.Dyn]
+  priv map : @sorted_map.SortedMap[Int32, @clib.Dyn]
 }
 
 ///|
@@ -415,13 +414,17 @@ pub fn[A] TacStore::field(name : String) -> @clib.DynTag[A] {
 ///|
 /// [TacStore.empty]
 pub fn TacStore::empty() -> TacStore {
-  { map: @sorted_map.SortedMap::empty() }
+  { map: @sorted_map.SortedMap::empty(), }
 }
 
 ///|
 /// [TacStore.set]
-pub fn[A] TacStore::set(self : TacStore, field : @clib.DynTag[A], v : A) -> TacStore {
-  { map: self.map.insert(field.id(), @clib.Dyn::inj(v, field)) }
+pub fn[A] TacStore::set(
+  self : TacStore,
+  field : @clib.DynTag[A],
+  v : A,
+) -> TacStore {
+  { map: self.map.insert(field.id(), @clib.Dyn::inj(v, field)), }
 }
 
 ///|
@@ -435,8 +438,11 @@ pub fn[A] TacStore::get(self : TacStore, field : @clib.DynTag[A]) -> A? {
 
 ///|
 /// [TacStore.remove]
-pub fn[A] TacStore::remove(self : TacStore, field : @clib.DynTag[A]) -> TacStore {
-  { map: self.map.remove(field.id()) }
+pub fn[A] TacStore::remove(
+  self : TacStore,
+  field : @clib.DynTag[A],
+) -> TacStore {
+  { map: self.map.remove(field.id()), }
 }
 
 ///|
@@ -446,7 +452,7 @@ pub fn TacStore::merge(self : TacStore, other : TacStore) -> TacStore {
   for k, v in other.map {
     m = m.insert(k, v)
   }
-  { map: m }
+  { map: m, }
 }
 
 ///|
@@ -477,15 +483,13 @@ fn tenv_pr_tacname(t : MlTacticName) -> @lib.Pp {
 
 ///|
 /// [tac_tab]: the ML tactic table.
-let tenv_tac_tab : Map[
-  MlTacticName,
-  (((@lib.Loc?) -> Unit)?, Array[MlTactic]),
-] = Map([])
+let tenv_tac_tab : Map[MlTacticName, (((@lib.Loc?) -> Unit)?, Array[MlTactic])] = Map([],
+)
 
 ///|
 /// [register_ml_tactic ?overwrite ?warn s t]: register an external tactic.
 pub fn register_ml_tactic(
-  overwrite? : Bool = false,
+  overwrite~ : Bool = false,
   warn? : (@lib.Loc?) -> Unit,
   s : MlTacticName,
   t : Array[MlTactic],

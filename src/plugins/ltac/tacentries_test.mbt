@@ -40,21 +40,25 @@ fn tent_test_show_constr(c : @kernel.Constr) -> String {
 fn tent_test_show_clause(
   l : @list.List[@ltac.GrammarTacticProdItemExpr[@ltac.Argument]],
 ) -> String {
-  let show_sym = (s : @ltac.Argument) => match s {
-    Uentry(a) => "Uentry(" + a.repr() + ")"
-    Uentryl(a, n) => "Uentryl(" + a.repr() + ", " + n.to_string() + ")"
-    Ulist1(_) => "Ulist1"
-    Ulist1sep(_, _) => "Ulist1sep"
-    Ulist0(_) => "Ulist0"
-    Ulist0sep(_, _) => "Ulist0sep"
-    Uopt(_) => "Uopt"
+  let show_sym = (s : @ltac.Argument) => {
+    match s {
+      Uentry(a) => "Uentry(" + a.repr() + ")"
+      Uentryl(a, n) => "Uentryl(" + a.repr() + ", " + n.to_string() + ")"
+      Ulist1(_) => "Ulist1"
+      Ulist1sep(_, _) => "Ulist1sep"
+      Ulist0(_) => "Ulist0"
+      Ulist0sep(_, _) => "Ulist0sep"
+      Uopt(_) => "Uopt"
+    }
   }
   let items = l
     .to_array()
-    .map(p => match p {
-      TacTerm(s) => "TacTerm(" + s + ")"
-      TacNonTerm(_, (s, id)) =>
-        "TacNonTerm(" + show_sym(s) + ", " + id.unwrap_or("-") + ")"
+    .map(p => {
+      match p {
+        TacTerm(s) => "TacTerm(" + s + ")"
+        TacNonTerm(_, (s, id)) =>
+          "TacNonTerm(" + show_sym(s) + ", " + id.unwrap_or("-") + ")"
+      }
     })
   items.join(" ")
 }
@@ -71,9 +75,11 @@ test "tacentries: TACTIC EXTEND signature" {
         @ltac.Tacentries::ty_ident("bar", @ltac.Tacentries::ty_nil()),
       ),
     ),
-    c => _ist => {
-      seen.push(tent_test_show_constr(c))
-      @engine.tcl_unit(())
+    c => {
+      _ist => {
+        seen.push(tent_test_show_constr(c))
+        @engine.tcl_unit(())
+      }
     },
   )
   inspect(
@@ -92,9 +98,9 @@ test "tacentries: TACTIC EXTEND signature" {
 
 ///|
 /// The ML tactic name of a tactic of the test plugin.
-fn tent_test_ml_entry(name : String, i : Int) -> @ltac.MlTacticEntry {
+fn tent_test_ml_entry(name : String, i : Int32) -> @ltac.MlTacticEntry {
   {
-    mltac_name: { mltac_plugin: "tent_test_plugin", mltac_tactic: name },
+    mltac_name: { mltac_plugin: "tent_test_plugin", mltac_tactic: name, },
     mltac_index: i,
   }
 }
@@ -133,7 +139,11 @@ fn tent_test_init_tactic_value() -> Unit {
   @parsing.Procq::grammar_extend(
     @ltac.tactic_value,
     @parsing.Procq::fresh(First, [
-      (None, None, [@parsing.Procq::production_make(rule, _ => _ => TacNumgoals)]),
+      (
+        None,
+        None,
+        [@parsing.Procq::production_make(rule, _ => _ => TacNumgoals)],
+      ),
     ]),
     ignore_kw=false,
   )
@@ -174,7 +184,7 @@ test "tacentries: tactic_extend, ml_tactic_extend, argument_extend" {
   ])
   ignore(@ltac.interp_ml_tactic(tent_test_ml_entry("tentcst", 0)))
   // ml_tactic_extend
-  let got : Array[Int] = []
+  let got : Array[Int32] = []
   @ltac.ml_tactic_extend(
     plugin~,
     name="tentml",
@@ -182,10 +192,12 @@ test "tacentries: tactic_extend, ml_tactic_extend, argument_extend" {
     @ltac.Tacentries::ml_ty_arg(
       @ltac.Tacentries::ml_ty_arg(@ltac.Tacentries::ml_ty_nil()),
     ),
-    v1 => v2 => {
-      got.push(@ltac.Value::to_int(v1).unwrap_or(-1))
-      got.push(@ltac.Value::to_int(v2).unwrap_or(-1))
-      @engine.tcl_unit(())
+    v1 => {
+      v2 => {
+        got.push(@ltac.Value::to_int(v1).unwrap_or(-1))
+        got.push(@ltac.Value::to_int(v2).unwrap_or(-1))
+        @engine.tcl_unit(())
+      }
     },
   )
   let tac = @ltac.interp_ml_tactic(tent_test_ml_entry("tentml", 0))
@@ -205,7 +217,6 @@ test "tacentries: tactic_extend, ml_tactic_extend, argument_extend" {
   inspect(
     msg,
     content="Anomaly \"Arity mismatch\" Please report at http://rocq-prover.org/bugs/.",
-
   )
   // ml_val_tactic_extend
   @ltac.ml_val_tactic_extend(
@@ -216,7 +227,7 @@ test "tacentries: tactic_extend, ml_tactic_extend, argument_extend" {
     v => @ltac.ftactic_return(v),
   )
   // ARGUMENT EXTEND
-  let rules : Array[@parsing.Production[Int]] = [
+  let rules : Array[@parsing.Production[Int32]] = [
     @parsing.Procq::production_make(
       @parsing.Procq::rule_next(
         @parsing.Procq::rule_stop(),
@@ -225,14 +236,14 @@ test "tacentries: tactic_extend, ml_tactic_extend, argument_extend" {
       _ => _loc => 42,
     ),
   ]
-  let pr : @ltac.RawExtraGenargPrinter[Int] = _ => _ => _ => _ => _ => v => {
-    @lib.int(v)
+  let pr : @ltac.RawExtraGenargPrinter[Int32] = _ => {
+    _ => _ => _ => _ => v => @lib.int(v)
   }
-  let gpr : @ltac.GlobExtraGenargPrinter[Int] = _ => _ => _ => _ => _ => v => {
-    @lib.int(v)
+  let gpr : @ltac.GlobExtraGenargPrinter[Int32] = _ => {
+    _ => _ => _ => _ => v => @lib.int(v)
   }
-  let tpr : @ltac.ExtraGenargPrinter[Int] = _ => _ => _ => _ => _ => v => {
-    @lib.int(v)
+  let tpr : @ltac.ExtraGenargPrinter[Int32] = _ => {
+    _ => _ => _ => _ => v => @lib.int(v)
   }
   let arg = @ltac.Tacentries::tactic_argument(
     arg_parsing=@vernac.Vernacextend::arg_rules(rules),
@@ -250,9 +261,9 @@ test "tacentries: tactic_extend, ml_tactic_extend, argument_extend" {
     arg,
   )
   inspect(
-    @pretyping.Genarg::argt_name("tent_test_arg").map(a => a.repr()).unwrap_or(
-      "none",
-    ),
+    @pretyping.Genarg::argt_name("tent_test_arg")
+    .map(a => a.repr())
+    .unwrap_or("none"),
     content="tent_test_arg",
   )
   inspect(@parsing.Procq::entry_name(entry), content="tent_test_arg")
@@ -282,7 +293,10 @@ test "tacentries: tactic_extend, ml_tactic_extend, argument_extend" {
   tent_test_lib()
   let f = @vernac.Mltop::declare_ml_modules(false, @list.List([plugin]))
   @vernac.Mltop::run_interp_fun(f)
-  inspect(tent_test_ltac_body("tentid"), content="fun  => ML tentid#0/0 (for ML)")
+  inspect(
+    tent_test_ltac_body("tentid"),
+    content="fun  => ML tentid#0/0 (for ML)",
+  )
   inspect(
     tent_test_ltac_body("tentcst"),
     content="fun $1 => ML tentcst#0/0 (for ML)",
@@ -294,7 +308,9 @@ test "tacentries: tactic_extend, ml_tactic_extend, argument_extend" {
   inspect(tent_test_ltac_body("tentmlval"), content="fun arg0 => val (for ML)")
   inspect(@parsing.Procq::parse_string(entry, "tenttok"), content="42")
   // The Ltac quotation [tent_test_arg:(tenttok)]
-  let q = @parsing.Procq::parse_string(@ltac.tactic_value, "tent_test_arg:(tenttok)")
+  let q = @parsing.Procq::parse_string(
+    @ltac.tactic_value, "tent_test_arg:(tenttok)",
+  )
   match q {
     TacGeneric(Some(name), g) => {
       inspect(name, content="tent_test_arg")

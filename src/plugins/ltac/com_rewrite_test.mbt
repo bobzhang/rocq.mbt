@@ -37,10 +37,12 @@ test "comRewrite: rewrite_attributes" {
     @ltac.rewrite_attributes,
     @list.List([
       crw_test_attr("global"),
-      @lib.CAst::make((
-        "universes",
-        VernacFlagList(@list.List([crw_test_attr("polymorphic")])),
-      )),
+      @lib.CAst::make(
+        (
+          "universes",
+          VernacFlagList(@list.List([crw_test_attr("polymorphic")])),
+        ),
+      ),
     ]),
   )
   assert_eq(atts.locality, SuperGlobal)
@@ -56,7 +58,9 @@ test "comRewrite: rewrite_attributes" {
   } catch {
     e => @lib.string_of_ppcmds(@lib.CErrors::print(e))
   }
-  assert_true(msg.has_prefix("This command does not support this attribute: foo."))
+  assert_true(
+    msg.has_prefix("This command does not support this attribute: foo."),
+  )
 }
 
 ///|

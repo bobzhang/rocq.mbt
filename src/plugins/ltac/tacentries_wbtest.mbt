@@ -6,9 +6,11 @@
 fn tent_test_show_symbol(s : @parsing.UserSymbol[String]) -> String {
   match s {
     Ulist1(e) => "Ulist1(" + tent_test_show_symbol(e) + ")"
-    Ulist1sep(e, sep) => "Ulist1sep(" + tent_test_show_symbol(e) + ", " + sep + ")"
+    Ulist1sep(e, sep) =>
+      "Ulist1sep(" + tent_test_show_symbol(e) + ", " + sep + ")"
     Ulist0(e) => "Ulist0(" + tent_test_show_symbol(e) + ")"
-    Ulist0sep(e, sep) => "Ulist0sep(" + tent_test_show_symbol(e) + ", " + sep + ")"
+    Ulist0sep(e, sep) =>
+      "Ulist0sep(" + tent_test_show_symbol(e) + ", " + sep + ")"
     Uopt(e) => "Uopt(" + tent_test_show_symbol(e) + ")"
     Uentry(s) => "Uentry(" + s + ")"
     Uentryl(s, n) => "Uentryl(" + s + ", " + n.to_string() + ")"
@@ -84,7 +86,10 @@ test "tacentries: int_of_string and %08X" {
   inspect(tent_int_of_string("0u42").unwrap_or(-1), content="42")
   inspect(tent_int_of_string("0x").unwrap_or(-1), content="-1")
   inspect(tent_int_of_string("1a").unwrap_or(-1), content="-1")
-  inspect(tent_int_of_string("99999999999999999999999").unwrap_or(-1), content="-1")
+  inspect(
+    tent_int_of_string("99999999999999999999999").unwrap_or(-1),
+    content="-1",
+  )
   inspect(tent_hex08(0), content="00000000")
   inspect(tent_hex08(0x7FFFFFFF), content="7FFFFFFF")
   inspect(tent_hex08(0xABC), content="00000ABC")
@@ -103,14 +108,21 @@ test "tacentries: clause and shape of a TACTIC EXTEND signature" {
       ),
     ),
   )
-  let shape = sig_.items.to_array().map(i => match i {
-    SigIdent(s) => "ident " + s
-    SigArg(_, b) => "arg " + b.to_string()
-  })
+  let shape = sig_.items
+    .to_array()
+    .map(i => {
+      match i {
+        SigIdent(s) => "ident " + s
+        SigArg(_, b) => "arg " + b.to_string()
+      }
+    })
   inspect(shape.join(","), content="ident foo,arg true,arg false")
   inspect(tent_only_constr(sig_.items), content="false")
   inspect(
-    tent_mk_sign_vars(1, sig_.items).to_array().map(n => n.to_string()).join(","),
+    tent_mk_sign_vars(1, sig_.items)
+    .to_array()
+    .map(n => n.to_string())
+    .join(","),
     content="$1,$2",
   )
 }

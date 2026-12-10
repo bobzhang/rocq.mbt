@@ -15,7 +15,11 @@
 /// [default_ist ()]: initial call for interpretation.
 pub fn default_ist() -> InterpSign {
   let extra = TacStore::empty().set(f_debug, get_debug())
-  { lfun: @sorted_map.SortedMap::empty(), poly: @engine.poly_flags_default, extra }
+  {
+    lfun: @sorted_map.SortedMap::empty(),
+    poly: @engine.poly_flags_default,
+    extra,
+  }
 }
 
 ///|
@@ -55,18 +59,17 @@ pub fn interp_strategy(
   sigma : @engine.EvarMap,
   s : GlobStrategy,
 ) -> @tactics.Strategy raise {
-  let interp_redexpr = fn(r : @tactics.GlobRedExpr) -> @proofs.DelayedOpen[
-    @tactics.RedExpr,
-  ] raise {
+  let interp_redexpr = fn(
+    r : @tactics.GlobRedExpr,
+  ) -> @proofs.DelayedOpen[@tactics.RedExpr] raise {
     let f : @proofs.DelayedOpen[@tactics.RedExpr] = (env, sigma) => {
       interp_red_expr(ist, env, sigma, r)
     }
     f
   }
-  let interp_constr = fn(c : @interp.GlobConstrAndExpr) -> (
-    @pretyping.GlobConstr,
-    @proofs.DelayedOpenConstr,
-  ) raise {
+  let interp_constr = fn(
+    c : @interp.GlobConstrAndExpr,
+  ) -> (@pretyping.GlobConstr, @proofs.DelayedOpenConstr) raise {
     let f : @proofs.DelayedOpenConstr = (env, sigma) => {
       interp_open_constr(ist, env, sigma, c)
     }
@@ -180,7 +183,7 @@ pub fn interp_tac_gen(
       let sigma = gl.sigma()
       let extra = TacStore::empty().set(f_debug, debug)
       let extra = extra.set(f_avoid_ids, avoid_ids)
-      let ist : InterpSign = { lfun, poly, extra }
+      let ist : InterpSign = { lfun, poly, extra, }
       let ltacvars = tinterp_domain(lfun)
       let univs = sigma.universe_binders()
       let te = intern_pure_tactic(
@@ -215,7 +218,7 @@ pub(all) struct LtacExpr {
 /// pretty-print, now just launch tactics. [global] means that [t] should be
 /// internalized outside of goals.
 fn tinterp_hide_interp(e : LtacExpr) -> @engine.Tactic[Unit] raise {
-  let { global, ast } = e
+  let { global, ast, } = e
   let hide_interp = (env : @kernel.Env, sigma : @engine.EvarMap) => {
     let ist = @interp.empty_glob_sign(
       strict=false,
@@ -242,7 +245,10 @@ let tinterp_ltac1_interpreter : @vernac.TacticInterpreter[LtacExpr] = @vernac.re
   "ltac1",
   e => tinterp_hide_interp(e),
 ) catch {
-  _ => abort("Anomaly: Dyn.create: the tactic interpreter ltac1 is already registered")
+  _ =>
+    abort(
+      "Anomaly: Dyn.create: the tactic interpreter ltac1 is already registered",
+    )
 }
 
 ///|
@@ -274,11 +280,13 @@ fn[A] tinterp_declare_uniform(t : @pretyping.GenargType[A, A, A]) -> Unit {
 fn[G, T] tinterp_lift(
   f : (InterpSign, @kernel.Env, @engine.EvarMap, G) -> T raise,
 ) -> InterpFun[G, T] {
-  (ist, x) => ftactic_enter(gl => {
-    let env = gl.env()
-    let sigma = gl.sigma()
-    ftactic_return(f(ist, env, sigma, x))
-  })
+  (ist, x) => {
+    ftactic_enter(gl => {
+      let env = gl.env()
+      let sigma = gl.sigma()
+      ftactic_return(f(ist, env, sigma, x))
+    })
+  }
 }
 
 ///|
@@ -286,12 +294,14 @@ fn[G, T] tinterp_lift(
 fn[G, T] tinterp_lifts(
   f : (InterpSign, @kernel.Env, @engine.EvarMap, G) -> (@engine.EvarMap, T) raise,
 ) -> InterpFun[G, T] {
-  (ist, x) => ftactic_enter(gl => {
-    let env = gl.env()
-    let sigma = gl.sigma()
-    let (sigma, v) = f(ist, env, sigma, x)
-    @engine.tcl_then(@engine.PvUnsafe::tcl_evars(sigma), ftactic_return(v))
-  })
+  (ist, x) => {
+    ftactic_enter(gl => {
+      let env = gl.env()
+      let sigma = gl.sigma()
+      let (sigma, v) = f(ist, env, sigma, x)
+      @engine.tcl_then(@engine.PvUnsafe::tcl_evars(sigma), ftactic_return(v))
+    })
+  }
 }
 
 ///|
@@ -374,7 +384,7 @@ fn init {
   @tactics.Gentactic::register_interp(wit_ltac, (lfun, tac) => {
     @engine.tcl_bind(@engine.tcl_proof_info(), info => {
       let (_name, poly) = info
-      let ist : InterpSign = { lfun, poly, extra: TacStore::empty() }
+      let ist : InterpSign = { lfun, poly, extra: TacStore::empty(), }
       eval_tactic_ist(ist, tac)
     })
   })
@@ -399,7 +409,7 @@ fn init {
       abort("Assert_failure: Tacinterp (wit_ltac_in_term)")
     }
     let extra = TacStore::empty().set(f_debug, get_debug())
-    let ist : InterpSign = { lfun, poly, extra }
+    let ist : InterpSign = { lfun, poly, extra, }
     let tac = eval_tactic_ist(ist, tac)
     // EJGA: We should also pass the proof name if desired, for now poly
     // seems like enough to get reasonable behavior in practice
@@ -418,7 +428,7 @@ fn init {
       ty,
       tac,
     )
-    let j : @kernel.Judgment = { uj_val: c, uj_type: ty }
+    let j : @kernel.Judgment = { uj_val: c, uj_type: ty, }
     (j, sigma)
   })
   @library.declare_bool_option({

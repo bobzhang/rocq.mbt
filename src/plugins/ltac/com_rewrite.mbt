@@ -51,7 +51,10 @@ fn crw_init_setoid() -> Unit raise {
 ///|
 /// [rewrite_attributes]
 pub let rewrite_attributes : @vernac.Attribute[RewriteAttributes] = @vernac.Attributes::bind(
-  @vernac.Attributes::combine(@vernac.attr_poly(Definition), @vernac.attr_locality),
+  @vernac.Attributes::combine(
+    @vernac.attr_poly(Definition),
+    @vernac.attr_locality,
+  ),
   pl => {
     let (poly, locality) = pl
     let locality : @library.Locality = if @library.make_section_locality(
@@ -61,7 +64,7 @@ pub let rewrite_attributes : @vernac.Attribute[RewriteAttributes] = @vernac.Attr
     } else {
       SuperGlobal
     }
-    @vernac.Attributes::return_({ poly, locality })
+    @vernac.Attributes::return_({ poly, locality, })
   },
 )
 
@@ -111,9 +114,11 @@ let crw_deprecated_add_relation : @lib.WarnMsg[@list.List[String]] = @lib.CWarni
 let crw_deprecated_add_setoid : @lib.WarnMsg[Unit] = @lib.CWarnings::create(
   name="deprecated-add-setoid",
   category=@lib.Deprecation::get_generic_cat("9.4"),
-  _ => @lib.str(
-    "The command Add (Parametric) Setoid is deprecated. Declare instead instances for the following classes: Reflexive Symmetric Transitive Equivalence.",
-  ),
+  _ => {
+    @lib.str(
+      "The command Add (Parametric) Setoid is deprecated. Declare instead instances for the following classes: Reflexive Symmetric Transitive Equivalence.",
+    )
+  },
 )
 
 ///|
@@ -121,9 +126,11 @@ let crw_deprecated_add_setoid : @lib.WarnMsg[Unit] = @lib.CWarnings::create(
 let crw_deprecated_add_morphism : @lib.WarnMsg[Unit] = @lib.CWarnings::create(
   name="deprecated-add-morphism",
   category=@lib.Deprecation::get_generic_cat("9.4"),
-  _ => @lib.str(
-    "The command Add (Parametric) Morphism is deprecated. Declare instead instances for the class Proper.",
-  ),
+  _ => {
+    @lib.str(
+      "The command Add (Parametric) Morphism is deprecated. Declare instead instances for the class Proper.",
+    )
+  },
 )
 
 ///|
@@ -187,7 +194,6 @@ fn crw_anew_instance(
     (true, @lib.CAst::make(CRecord(None, fields))),
     @tactics.empty_hint_info(),
   )
-
 }
 
 ///|
@@ -272,7 +278,7 @@ fn crw_declare_instance_trans(
 /// [declare_relation atts ?binders a aeq n refl symm trans]
 pub fn declare_relation(
   atts : RewriteAttributes,
-  binders? : @list.List[@interp.LocalBinderExpr] = @list.List([]),
+  binders~ : @list.List[@interp.LocalBinderExpr] = @list.List([]),
   a : @interp.ConstrExpr,
   aeq : @interp.ConstrExpr,
   n : @lib.CAst[String],
@@ -311,10 +317,7 @@ pub fn declare_relation(
       crw_declare_instance_refl(atts, binders, a, aeq, n, lemma1)
       crw_declare_instance_trans(atts, binders, a, aeq, n, lemma3)
       let instance = crw_declare_instance(
-        a,
-        aeq,
-        n,
-        "Corelib.Classes.RelationClasses.PreOrder",
+        a, aeq, n, "Corelib.Classes.RelationClasses.PreOrder",
       )
       crw_anew_instance(
         atts,
@@ -333,10 +336,7 @@ pub fn declare_relation(
       crw_declare_instance_sym(atts, binders, a, aeq, n, lemma2)
       crw_declare_instance_trans(atts, binders, a, aeq, n, lemma3)
       let instance = crw_declare_instance(
-        a,
-        aeq,
-        n,
-        "Corelib.Classes.RelationClasses.PER",
+        a, aeq, n, "Corelib.Classes.RelationClasses.PER",
       )
       crw_anew_instance(
         atts,
@@ -356,10 +356,7 @@ pub fn declare_relation(
       crw_declare_instance_sym(atts, binders, a, aeq, n, lemma2)
       crw_declare_instance_trans(atts, binders, a, aeq, n, lemma3)
       let instance = crw_declare_instance(
-        a,
-        aeq,
-        n,
-        "Corelib.Classes.RelationClasses.Equivalence",
+        a, aeq, n, "Corelib.Classes.RelationClasses.Equivalence",
       )
       crw_anew_instance(
         atts,
@@ -392,9 +389,9 @@ fn crw_proper_projection(
   r : @kernel.Constr,
   ty : @kernel.Constr,
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
-  let rel_vect = (n : Int, m : Int) => Array::makei(m, i => @engine.mk_rel(
-    n + m - i,
-  ))
+  let rel_vect = (n : Int32, m : Int32) => {
+    Array::makei(m, i => @engine.mk_rel(n + m - i))
+  }
   let (ctx, inst) = @engine.decompose_prod_decls_e(sigma, ty)
   let (_mor, args) = @engine.dest_app(sigma, inst)
   let instarg = @kernel.mk_app(r, rel_vect(0, ctx.length()))
@@ -409,7 +406,7 @@ fn crw_count_respectful(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> Int raise {
+) -> Int32 raise {
   match @engine.kind(sigma, t) {
     App(f, [_a, _a2, _rel, rel2]) if @engine.is_ref_x(
         env,
@@ -469,7 +466,6 @@ fn crw_declare_projection(
     body~,
     sigma,
   )
-
 }
 
 ///|
@@ -508,10 +504,7 @@ pub fn add_setoid(
     crw_mkappc("Seq_trans", @list.List([a, aeq, t])),
   )
   let instance = crw_declare_instance(
-    a,
-    aeq,
-    n,
-    "Corelib.Classes.RelationClasses.Equivalence",
+    a, aeq, n, "Corelib.Classes.RelationClasses.Equivalence",
   )
   crw_anew_instance(
     atts,
@@ -551,7 +544,12 @@ pub fn add_morphism_as_parameter(
   let (evd, types) = @tactics.RewriteInternal::build_morphism_signature(
     env, evd, m,
   )
-  let (_evd, pe) = @vernac.prepare_parameter(poly=atts.poly, udecl~, types~, evd)
+  let (_evd, pe) = @vernac.prepare_parameter(
+    poly=atts.poly,
+    udecl~,
+    types~,
+    evd,
+  )
   let cst = @vernac.declare_constant(
     loc?=instance_id.loc,
     name=instance_id.v,
@@ -585,17 +583,19 @@ pub fn add_morphism_interactive(
     env, evd, m,
   )
   let kind : @interp.LogicalKind = IsDefinition(Instance)
-  let hook = (s : @vernac.DeclareHookS) => match s.dref {
-    ConstRef(cst) => {
-      @vernac.ClassesInternal::add_instance(
-        crw_proper_class(),
-        @tactics.empty_hint_info(),
-        atts.locality,
-        ConstRef(cst),
-      )
-      crw_declare_projection(n, instance_id, ConstRef(cst))
+  let hook = (s : @vernac.DeclareHookS) => {
+    match s.dref {
+      ConstRef(cst) => {
+        @vernac.ClassesInternal::add_instance(
+          crw_proper_class(),
+          @tactics.empty_hint_info(),
+          atts.locality,
+          ConstRef(cst),
+        )
+        crw_declare_projection(n, instance_id, ConstRef(cst))
+      }
+      _ => abort("Assert_failure: ComRewrite.add_morphism_interactive")
     }
-    _ => abort("Assert_failure: ComRewrite.add_morphism_interactive")
   }
   let hook = @vernac.DeclareHook::make(hook)
   let proof = @lib.Flags::silently(

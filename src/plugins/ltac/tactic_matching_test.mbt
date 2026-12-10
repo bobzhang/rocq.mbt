@@ -13,7 +13,11 @@ fn tmatch_test_env() -> @kernel.Env {
     NLocalAssum(
       "f",
       Relevant,
-      Prod(@kernel.BinderAnnot::make(Anonymous, Relevant), @kernel.mk_prop, @kernel.mk_prop),
+      Prod(
+        @kernel.BinderAnnot::make(Anonymous, Relevant),
+        @kernel.mk_prop,
+        @kernel.mk_prop,
+      ),
     ),
   )
   .push_named(ProofVar, NLocalDef("D", Relevant, Var("a"), @kernel.mk_prop))
@@ -26,12 +30,12 @@ fn tmatch_test_f(c : @kernel.Constr) -> @kernel.Constr {
 
 ///|
 /// The left-hand side numbered [n] ([do n idtac]).
-fn tmatch_test_lhs(n : Int) -> @ltac.GlobTacticExpr {
+fn tmatch_test_lhs(n : Int32) -> @ltac.GlobTacticExpr {
   @lib.CAst::make(TacDo(ArgArg(n), @lib.CAst::make(TacId(@list.List([])))))
 }
 
 ///|
-fn tmatch_test_lhs_num(t : @ltac.GlobTacticExpr) -> Int {
+fn tmatch_test_lhs_num(t : @ltac.GlobTacticExpr) -> Int32 {
   match t.v {
     TacDo(ArgArg(n), _) => n
     _ => -1
@@ -67,7 +71,9 @@ fn tmatch_test_pf(p : @pretyping.ConstrPattern) -> @pretyping.ConstrPattern {
 fn tmatch_test_hyp(
   name : String,
   p : @pretyping.ConstrPattern,
-) -> @ltac.MatchContextHyps[(@pretyping.BindingBoundVars, @pretyping.ConstrPattern)] {
+) -> @ltac.MatchContextHyps[
+  (@pretyping.BindingBoundVars, @pretyping.ConstrPattern),
+] {
   Hyp(@lib.CAst::make(Name(name)), tmatch_test_term(p))
 }
 

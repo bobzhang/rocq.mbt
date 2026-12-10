@@ -22,9 +22,10 @@ fn tint_intern_atomic(
       let cbo = cbo.map(c => intern_constr_with_bindings(ist, c))
       TacElim(ev, tint_intern_constr_with_bindings_arg(ist, cb), cbo)
     }
-    TacCase(ev, cb) => TacCase(ev, tint_intern_constr_with_bindings_arg(ist, cb))
+    TacCase(ev, cb) =>
+      TacCase(ev, tint_intern_constr_with_bindings_arg(ist, cb))
     TacMutualFix(id, n, l) => {
-      let f = (x : (String, Int, RTrm)) => {
+      let f = (x : (String, Int32, RTrm)) => {
         let (id, n, c) = x
         let c = tint_intern_type(ist, c)
         (tint_intern_ident(lf, ist, id), n, c)
@@ -44,7 +45,9 @@ fn tint_intern_atomic(
     TacAssert(ev, b, otac, ipat, c) => {
       let c = tint_intern_constr_gen(false, otac is Some(_), ist, c)
       let ipat = ipat.map(p => tint_intern_intro_pattern(lf, ist, p))
-      let otac = otac.map(o => o.map(t => GTacexpr(intern_pure_tactic(ist, t.0))))
+      let otac = otac.map(o => {
+        o.map(t => GTacexpr(intern_pure_tactic(ist, t.0)))
+      })
       TacAssert(ev, b, otac, ipat, c)
     }
     TacGeneralize(cl) =>
@@ -57,7 +60,9 @@ fn tint_intern_atomic(
       )
     TacLetTac(ev, na, c, cls, b, eqpat) => {
       let na = tint_intern_name(lf, ist, na)
-      let eqpat = eqpat.map(p => tint_intern_intro_pattern_naming_loc(lf, ist, p))
+      let eqpat = eqpat.map(p => {
+        tint_intern_intro_pattern_naming_loc(lf, ist, p)
+      })
       let cls = tint_intern_clause(ist, cls)
       TacLetTac(ev, na, intern_constr(ist, c), cls, b, eqpat)
     }
@@ -68,12 +73,12 @@ fn tint_intern_atomic(
       let l = l.map(x => {
         let (c, (ipato, ipats), cls) = x
         let cls = cls.map(cl => tint_intern_clause(ist, cl))
-        let ipats = ipats.map(p => tint_intern_or_and_intro_pattern_loc(
-          lf, ist, p,
-        ))
-        let ipato = ipato.map(p => tint_intern_intro_pattern_naming_loc(
-          lf, ist, p,
-        ))
+        let ipats = ipats.map(p => {
+          tint_intern_or_and_intro_pattern_loc(lf, ist, p)
+        })
+        let ipato = ipato.map(p => {
+          tint_intern_intro_pattern_naming_loc(lf, ist, p)
+        })
         (tint_intern_destruction_arg(ist, c), (ipato, ipats), cls)
       })
       TacInductionDestruct(ev, isrec, (l, el))
@@ -142,7 +147,7 @@ fn tint_intern_tactic_seq(
   ist : @interp.GlobSign,
   tac : RawTacticExpr,
 ) -> (@sorted_set.SortedSet[String], GlobTacticExpr) raise {
-  let { loc, v: tac } = tac
+  let { loc, v: tac, } = tac
   let mk = (t : GlobTacticExprR) => @lib.CAst::make(t, loc?)
   match tac {
     TacAtom(t) => {
@@ -150,7 +155,8 @@ fn tint_intern_tactic_seq(
       let t = tint_intern_atomic(lf, ist, t)
       (lf.val, mk(TacAtom(t)))
     }
-    TacFun(tacfun) => (ist.ltacvars, mk(TacFun(tint_intern_tactic_fun(ist, tacfun))))
+    TacFun(tacfun) =>
+      (ist.ltacvars, mk(TacFun(tint_intern_tactic_fun(ist, tacfun))))
     TacLetIn(isrec, l, u) => {
       let ltacvars = tint_extract_let_names(l).union(ist.ltacvars)
       let ist1 = { ..ist, ltacvars, }
@@ -158,12 +164,21 @@ fn tint_intern_tactic_seq(
         let (n, b) = nb
         (n, tint_intern_tacarg(false, if isrec { ist1 } else { ist }, b))
       })
-      (ist.ltacvars, mk(TacLetIn(isrec, l, tint_intern_tactic(onlytac, ist1, u))))
+      (
+        ist.ltacvars,
+        mk(TacLetIn(isrec, l, tint_intern_tactic(onlytac, ist1, u))),
+      )
     }
     TacMatchGoal(lz, lr, lmr) =>
       (
         ist.ltacvars,
-        mk(TacMatchGoal(lz, lr, tint_intern_match_rule(onlytac, ist, as_type=true, lmr))),
+        mk(
+          TacMatchGoal(
+            lz,
+            lr,
+            tint_intern_match_rule(onlytac, ist, as_type=true, lmr),
+          ),
+        ),
       )
     TacMatch(lz, c, lmr) => {
       let lmr = tint_intern_match_rule(onlytac, ist, lmr)
@@ -174,12 +189,17 @@ fn tint_intern_tactic_seq(
       let l = tint_intern_message(ist, l)
       (ist.ltacvars, mk(TacFail(g, tint_intern_int_or_var(ist, n), l)))
     }
-    TacProgress(tac) => (ist.ltacvars, mk(TacProgress(intern_pure_tactic(ist, tac))))
+    TacProgress(tac) =>
+      (ist.ltacvars, mk(TacProgress(intern_pure_tactic(ist, tac))))
     TacAbstract(tac, s) =>
       (ist.ltacvars, mk(TacAbstract(intern_pure_tactic(ist, tac), s)))
     TacThen(t1, t2) => {
       let (lfun1, t1) = tint_intern_tactic_seq(onlytac, ist, t1)
-      let (lfun2, t2) = tint_intern_tactic_seq(onlytac, { ..ist, ltacvars: lfun1 }, t2)
+      let (lfun2, t2) = tint_intern_tactic_seq(
+        onlytac,
+        { ..ist, ltacvars: lfun1, },
+        t2,
+      )
       (lfun2, mk(TacThen(t1, t2)))
     }
     TacDispatch(tl) =>
@@ -192,7 +212,7 @@ fn tint_intern_tactic_seq(
     }
     TacThens3parts(t1, tf, t2, tl) => {
       let (lfun1, t1) = tint_intern_tactic_seq(onlytac, ist, t1)
-      let ist1 = { ..ist, ltacvars: lfun1 }
+      let ist1 = { ..ist, ltacvars: lfun1, }
       // Que faire en cas de (tac complexe avec Match et Thens; tac2) ??
       let tl = tl.map(t => intern_pure_tactic(ist1, t))
       let t2 = intern_pure_tactic(ist1, t2)
@@ -201,7 +221,7 @@ fn tint_intern_tactic_seq(
     }
     TacThens(t, tl) => {
       let (lfun1, t) = tint_intern_tactic_seq(true, ist, t)
-      let ist1 = { ..ist, ltacvars: lfun1 }
+      let ist1 = { ..ist, ltacvars: lfun1, }
       // Que faire en cas de (tac complexe avec Match et Thens; tac2) ??
       (lfun1, mk(TacThens(t, tl.map(t => intern_pure_tactic(ist1, t)))))
     }
@@ -210,7 +230,8 @@ fn tint_intern_tactic_seq(
       (ist.ltacvars, mk(TacDo(tint_intern_int_or_var(ist, n), tac)))
     }
     TacTry(tac) => (ist.ltacvars, mk(TacTry(intern_pure_tactic(ist, tac))))
-    TacRepeat(tac) => (ist.ltacvars, mk(TacRepeat(intern_pure_tactic(ist, tac))))
+    TacRepeat(tac) =>
+      (ist.ltacvars, mk(TacRepeat(intern_pure_tactic(ist, tac))))
     TacTimeout(n, tac) => {
       let tac = tint_intern_tactic(onlytac, ist, tac)
       (ist.ltacvars, mk(TacTimeout(tint_intern_int_or_var(ist, n), tac)))
@@ -227,7 +248,10 @@ fn tint_intern_tactic_seq(
     TacIfThenCatch(tac, tact, tace) => {
       let tace = intern_pure_tactic(ist, tace)
       let tact = intern_pure_tactic(ist, tact)
-      (ist.ltacvars, mk(TacIfThenCatch(intern_pure_tactic(ist, tac), tact, tace)))
+      (
+        ist.ltacvars,
+        mk(TacIfThenCatch(intern_pure_tactic(ist, tac), tact, tace)),
+      )
     }
     TacOrelse(tac1, tac2) => {
       let tac2 = intern_pure_tactic(ist, tac2)
@@ -262,7 +286,10 @@ fn tint_intern_tactic_seq(
     }
     TacML(opn, l) => {
       let _ignore = interp_ml_tactic(opn)
-      (ist.ltacvars, mk(TacML(opn, l.map(a => tint_intern_tacarg(false, ist, a)))))
+      (
+        ist.ltacvars,
+        mk(TacML(opn, l.map(a => tint_intern_tacarg(false, ist, a)))),
+      )
     }
   }
 }
@@ -276,10 +303,10 @@ fn tint_intern_tactic_as_arg(
   a : RawTacticArg,
 ) -> GlobTacticExpr raise {
   match tint_intern_tacarg(onlytac, ist, a) {
-    (TacCall(_) | Reference(_) | TacGeneric(_, _)) as a =>
+    TacCall(_) | Reference(_) | TacGeneric(_, _) as a =>
       @lib.CAst::make(TacArg(a), loc?)
     Tacexp(a) => a.0
-    (ConstrMayEval(_) | TacFreshId(_) | TacPretype(_) | TacNumgoals) as a =>
+    ConstrMayEval(_) | TacFreshId(_) | TacPretype(_) | TacNumgoals as a =>
       if onlytac {
         tint_error_tactic_expected(loc)
       } else {
@@ -310,11 +337,33 @@ pub fn intern_pure_tactic(
 /// [intern_tactic_fun ist (var, body)]
 fn tint_intern_tactic_fun(
   ist : @interp.GlobSign,
-  f : GenTacticFunAst[RTrm, RTrm, RPat, RPat, RCst, RRef, RNam, ROccvar, RTacexpr, @pretyping.RLevel],
-) -> GenTacticFunAst[GTrm, GTrm, GPat, GTrm, GCst, GRef, GNam, GOccvar, GTacexpr, @pretyping.GLevel] raise {
+  f : GenTacticFunAst[
+    RTrm,
+    RTrm,
+    RPat,
+    RPat,
+    RCst,
+    RRef,
+    RNam,
+    ROccvar,
+    RTacexpr,
+    @pretyping.RLevel,
+  ],
+) -> GenTacticFunAst[
+  GTrm,
+  GTrm,
+  GPat,
+  GTrm,
+  GCst,
+  GRef,
+  GNam,
+  GOccvar,
+  GTacexpr,
+  @pretyping.GLevel,
+] raise {
   let (vars, body) = f
   let lfun = vars.fold(init=ist.ltacvars, tint_name_cons)
-  (vars, intern_tactic_or_tacarg({ ..ist, ltacvars: lfun }, body))
+  (vars, intern_tactic_or_tacarg({ ..ist, ltacvars: lfun, }, body))
 }
 
 ///|
@@ -327,8 +376,9 @@ fn tint_intern_tacarg(
   match a {
     Reference(r) => tint_intern_non_tactic_reference(ist, r)
     ConstrMayEval(c) => ConstrMayEval(tint_intern_constr_may_eval(ist, c))
-    TacCall({ v: (f, Empty), .. }) => tint_intern_isolated_tactic_reference(ist, f)
-    TacCall({ loc, v: (f, l) }) => {
+    TacCall({ v: (f, Empty), .. }) =>
+      tint_intern_isolated_tactic_reference(ist, f)
+    TacCall({ loc, v: (f, l), }) => {
       let l = l.map(a => tint_intern_tacarg(false, ist, a))
       TacCall(
         @lib.CAst::make((tint_intern_applied_tactic_reference(ist, f), l), loc?),
@@ -351,7 +401,7 @@ fn tint_intern_tacarg(
 fn tint_intern_match_rule(
   onlytac : Bool,
   ist : @interp.GlobSign,
-  as_type? : Bool = false,
+  as_type~ : Bool = false,
   rules : @list.List[MatchRule[RPat, RawTacticExpr]],
 ) -> @list.List[MatchRule[GPat, GlobTacticExpr]] raise {
   match rules {
@@ -413,9 +463,11 @@ pub fn intern_genarg(
 fn tint_used_all_ntnvars(
   ntnvars : @sorted_map.SortedMap[String, @interp.NtnvarStatus],
 ) -> @sorted_set.SortedSet[String] {
-  let set_used = (status : @interp.NtnvarStatus) => match status.ntnvar_used {
-    Empty | More(true, ..) => ()
-    More(false, tail=rest) => status.ntnvar_used = rest.prepend(true)
+  let set_used = (status : @interp.NtnvarStatus) => {
+    match status.ntnvar_used {
+      Empty | More(true, ..) => ()
+      More(false, tail=rest) => status.ntnvar_used = rest.prepend(true)
+    }
   }
   let mut dom = @sorted_set.SortedSet::empty()
   for id, status in ntnvars {
@@ -457,9 +509,9 @@ pub fn glob_tactic_env(
   binders : @engine.UniverseBinders,
   t : RawTacticExpr,
 ) -> GlobTacticExpr raise {
-  let ltacvars = l.fold(init=@sorted_set.SortedSet::empty(), (accu, x) => accu.insert(
-    x,
-  ))
+  let ltacvars = l.fold(init=@sorted_set.SortedSet::empty(), (accu, x) => {
+    accu.insert(x)
+  })
   intern_pure_tactic(
     { ..@interp.empty_glob_sign(strict=true, env, binders), ltacvars, },
     t,
@@ -498,7 +550,8 @@ fn tint_intern_strategy_aux(
     StratId => StratId
     StratFail => StratFail
     StratRefl => StratRefl
-    StratUnary(s, str) => StratUnary(s, tint_intern_strategy_aux(ist, stratvars, str))
+    StratUnary(s, str) =>
+      StratUnary(s, tint_intern_strategy_aux(ist, stratvars, str))
     StratBinary(s, str, str1) => {
       let str1 = tint_intern_strategy_aux(ist, stratvars, str1)
       StratBinary(s, tint_intern_strategy_aux(ist, stratvars, str), str1)
@@ -564,8 +617,7 @@ fn tint_notation_subst(
   g : (@sorted_set.SortedSet[String], GlobTacticExpr),
 ) -> (@sorted_set.SortedSet[String], GlobTacticExpr) raise {
   let (used_ntnvars, tac) = g
-  let mut accu : @list.List[(@lib.CAst[@kernel.Name], GlobTacticArg)] = @list.List(
-    [],
+  let mut accu : @list.List[(@lib.CAst[@kernel.Name], GlobTacticArg)] = @list.List([],
   )
   for id in @kernel.id_set_elements(used_ntnvars) {
     let b = bindings(id) catch {
@@ -602,15 +654,15 @@ fn init {
   ) => {
     let lf = Ref(@sorted_set.SortedSet::empty())
     let ans = tint_intern_intro_pattern(lf, ist, pat)
-    let ist = { ..ist, ltacvars: lf.val }
+    let ist = { ..ist, ltacvars: lf.val, }
     (ist, ans)
   }
-  @interp.register_intern0(wit_intropattern, (ist, p) => intern_intro_pattern(
-    ist, p,
-  ))
-  @interp.register_intern0(wit_simple_intropattern, (ist, p) => intern_intro_pattern(
-    ist, p,
-  ))
+  @interp.register_intern0(wit_intropattern, (ist, p) => {
+    intern_intro_pattern(ist, p)
+  })
+  @interp.register_intern0(wit_simple_intropattern, (ist, p) => {
+    intern_intro_pattern(ist, p)
+  })
 }
 
 ///|
@@ -622,85 +674,70 @@ fn init {
     let ans = tint_intern_clause(ist, cl)
     (ist, ans)
   }
-  @interp.register_intern0(@tactics.wit_clause_dft_concl, (ist, cl) => intern_clause(
-    ist, cl,
-  ))
+  @interp.register_intern0(@tactics.wit_clause_dft_concl, (ist, cl) => {
+    intern_clause(ist, cl)
+  })
 }
 
 ///|
 fn init {
-  @interp.register_intern0(@tactics.wit_int_or_var, (ist, x) => (
-    ist,
-    tint_intern_int_or_var(ist, x),
-  ))
-  @interp.register_intern0(@tactics.wit_nat_or_var, (ist, x) => (
-    ist,
-    tint_intern_int_or_var(ist, x),
-  ))
-  @interp.register_intern0(@tactics.wit_smart_global, (ist, x) => (
-    ist,
-    tint_intern_smart_global(ist, x),
-  ))
-  @interp.register_intern0(@tactics.wit_ref, (ist, x) => (
-    ist,
-    tint_intern_global_reference(ist, x),
-  ))
+  @interp.register_intern0(@tactics.wit_int_or_var, (ist, x) => {
+    (ist, tint_intern_int_or_var(ist, x))
+  })
+  @interp.register_intern0(@tactics.wit_nat_or_var, (ist, x) => {
+    (ist, tint_intern_int_or_var(ist, x))
+  })
+  @interp.register_intern0(@tactics.wit_smart_global, (ist, x) => {
+    (ist, tint_intern_smart_global(ist, x))
+  })
+  @interp.register_intern0(@tactics.wit_ref, (ist, x) => {
+    (ist, tint_intern_global_reference(ist, x))
+  })
   @interp.register_intern0(@tactics.wit_pre_ident, (ist, c) => (ist, c))
-  @interp.register_intern0(@tactics.wit_ident, (ist, id) => tint_intern_ident1(
-    ist, id,
-  ))
-  @interp.register_intern0(@tactics.wit_hyp, (ist, x) => (
-    ist,
-    intern_hyp(ist, x),
-  ))
-  @interp.register_intern0(wit_tactic, (ist, x) => (
-    ist,
-    intern_tactic_or_tacarg(ist, x),
-  ))
-  @interp.register_intern_constr(wit_ltac_in_term, (loc, ist, tac) => tint_intern_ltac_in_term(
-    loc, ist, tac,
-  ))
-  @tactics.Gentactic::register_intern(wit_ltac, (ist, x) => (
-    ist,
-    tint_intern_ltac(ist, x),
-  ))
-  @interp.register_intern0(wit_quant_hyp, (ist, x) => (
-    ist,
-    tint_intern_quantified_hypothesis(ist, x),
-  ))
-  @interp.register_intern0(@tactics.wit_constr, (ist, c) => (
-    ist,
-    intern_constr(ist, c),
-  ))
-  @interp.register_intern0(@tactics.wit_uconstr, (ist, c) => (
-    ist,
-    intern_constr(ist, c),
-  ))
-  @interp.register_intern0(@tactics.wit_open_constr, (ist, c) => (
-    ist,
-    intern_constr(ist, c),
-  ))
-  @interp.register_intern0(@tactics.wit_red_expr, (ist, x) => (
-    ist,
-    intern_red_expr(ist, x),
-  ))
-  @interp.register_intern0(wit_bindings, (ist, x) => (
-    ist,
-    tint_intern_bindings(ist, x),
-  ))
-  @interp.register_intern0(wit_constr_with_bindings, (ist, x) => (
-    ist,
-    intern_constr_with_bindings(ist, x),
-  ))
-  @interp.register_intern0(wit_destruction_arg, (ist, x) => (
-    ist,
-    tint_intern_destruction_arg(ist, x),
-  ))
+  @interp.register_intern0(@tactics.wit_ident, (ist, id) => {
+    tint_intern_ident1(ist, id)
+  })
+  @interp.register_intern0(@tactics.wit_hyp, (ist, x) => {
+    (ist, intern_hyp(ist, x))
+  })
+  @interp.register_intern0(wit_tactic, (ist, x) => {
+    (ist, intern_tactic_or_tacarg(ist, x))
+  })
+  @interp.register_intern_constr(wit_ltac_in_term, (loc, ist, tac) => {
+    tint_intern_ltac_in_term(loc, ist, tac)
+  })
+  @tactics.Gentactic::register_intern(wit_ltac, (ist, x) => {
+    (ist, tint_intern_ltac(ist, x))
+  })
+  @interp.register_intern0(wit_quant_hyp, (ist, x) => {
+    (ist, tint_intern_quantified_hypothesis(ist, x))
+  })
+  @interp.register_intern0(@tactics.wit_constr, (ist, c) => {
+    (ist, intern_constr(ist, c))
+  })
+  @interp.register_intern0(@tactics.wit_uconstr, (ist, c) => {
+    (ist, intern_constr(ist, c))
+  })
+  @interp.register_intern0(@tactics.wit_open_constr, (ist, c) => {
+    (ist, intern_constr(ist, c))
+  })
+  @interp.register_intern0(@tactics.wit_red_expr, (ist, x) => {
+    (ist, intern_red_expr(ist, x))
+  })
+  @interp.register_intern0(wit_bindings, (ist, x) => {
+    (ist, tint_intern_bindings(ist, x))
+  })
+  @interp.register_intern0(wit_constr_with_bindings, (ist, x) => {
+    (ist, intern_constr_with_bindings(ist, x))
+  })
+  @interp.register_intern0(wit_destruction_arg, (ist, x) => {
+    (ist, tint_intern_destruction_arg(ist, x))
+  })
 }
 
 ///|
 fn init {
-  @interp.register_ntn_subst0(wit_ltac_in_term, (ntnvars, bindings, g) => tint_notation_subst(
-    ntnvars, bindings, g,
-  ))
+  @interp.register_ntn_subst0(wit_ltac_in_term, (ntnvars, bindings, g) => {
+    tint_notation_subst(ntnvars, bindings, g)
+  })
 }

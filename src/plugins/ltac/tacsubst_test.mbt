@@ -37,9 +37,7 @@ fn tsub_test_ref(kn : @kernel.KerName) -> @ltac.GlobTacticArg {
 /// [TacsubstA.c] as a glob term.
 fn tsub_test_term() -> @ltac.GTrm {
   (
-    @lib.DAst::make(
-      GRef(ConstRef(tsub_test_kn(tsub_test_mpa, "c")), None),
-    ),
+    @lib.DAst::make(GRef(ConstRef(tsub_test_kn(tsub_test_mpa, "c")), None)),
     None,
   )
 }
@@ -91,10 +89,12 @@ fn tsub_test_tactic() -> @ltac.GlobTacticExpr {
     @lib.CAst::make(TacArg(tsub_test_ref(tsub_test_kn(tsub_test_mpa, "r")))),
   )
   let call : @ltac.GlobTacticArg = TacCall(
-    @lib.CAst::make((
-      ArgArg((None, tsub_test_kn(tsub_test_mpa, "f"))),
-      @list.List([tsub_test_ref(tsub_test_kn(tsub_test_mpa, "x"))]),
-    )),
+    @lib.CAst::make(
+      (
+        ArgArg((None, tsub_test_kn(tsub_test_mpa, "f"))),
+        @list.List([tsub_test_ref(tsub_test_kn(tsub_test_mpa, "x"))]),
+      ),
+    ),
   )
   @lib.CAst::make(
     TacThen(
@@ -136,12 +136,26 @@ test "tacsubst: substitution of kernel names" {
   assert_eq(kn.get_modpath().to_string(), "TacsubstB")
   assert_eq(kn.get_label(), "alias")
   guard args
-    is More(TacGeneric(_, ints), tail=More(TacGeneric(_, tac_arg), tail=More(TacGeneric(_, opt_tac), tail=More(Tacexp(call), tail=More(TacPretype(c), tail=More(Tacexp(m), tail=Empty)))))) else {
+    is More(
+      TacGeneric(_, ints),
+      tail=More(
+        TacGeneric(_, tac_arg),
+        tail=More(
+          TacGeneric(_, opt_tac),
+          tail=More(
+            Tacexp(call),
+            tail=More(TacPretype(c), tail=More(Tacexp(m), tail=Empty)),
+          ),
+        ),
+      ),
+    ) else {
     fail("unexpected alias arguments")
   }
   // Composite generic argument (list of int_or_var): identity on elements
   let ints = @pretyping.Genarg::out_gen(
-    @pretyping.Genarg::glbwit(@pretyping.Genarg::wit_list(@tactics.wit_int_or_var)),
+    @pretyping.Genarg::glbwit(
+      @pretyping.Genarg::wit_list(@tactics.wit_int_or_var),
+    ),
     ints,
   )
   guard ints is More(ArgArg(1), tail=More(ArgArg(2), tail=Empty)) else {
@@ -172,7 +186,8 @@ test "tacsubst: substitution of kernel names" {
   // Terms
   assert_eq(tsub_test_term_mp(c), "TacsubstB")
   // Match patterns and branches
-  guard m.0.v is TacMatch(_, _, More(Pat(_, Term((_, pc, pp)), body), tail=Empty)) else {
+  guard m.0.v
+    is TacMatch(_, _, More(Pat(_, Term((_, pc, pp)), body), tail=Empty)) else {
     fail("TacMatch expected")
   }
   assert_eq(tsub_test_term_mp(pc), "TacsubstB")

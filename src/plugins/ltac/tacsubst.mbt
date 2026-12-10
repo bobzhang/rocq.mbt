@@ -113,7 +113,9 @@ fn tsub_subst_glob_with_bindings_arg(
 
 ///|
 /// The glob intro patterns.
-type TsubIntroPattern = @lib.CAst[@proofs.IntroPatternExpr[@interp.GlobConstrAndExpr]]
+type TsubIntroPattern = @lib.CAst[
+  @proofs.IntroPatternExpr[@interp.GlobConstrAndExpr],
+]
 
 ///|
 /// [subst_intro_pattern subst]
@@ -121,9 +123,11 @@ fn tsub_subst_intro_pattern(
   subst : @kernel.Substitution,
   p : TsubIntroPattern,
 ) -> TsubIntroPattern {
-  p.map(x => match x {
-    IntroAction(p) => IntroAction(tsub_subst_intro_pattern_action(subst, p))
-    IntroNaming(_) | IntroForthcoming(_) => x
+  p.map(x => {
+    match x {
+      IntroAction(p) => IntroAction(tsub_subst_intro_pattern_action(subst, p))
+      IntroNaming(_) | IntroForthcoming(_) => x
+    }
   })
 }
 
@@ -212,10 +216,7 @@ fn tsub_subst_global_reference(
   r : @pretyping.OrVar[(@lib.Loc?, @kernel.GlobRef)],
 ) -> @pretyping.OrVar[(@lib.Loc?, @kernel.GlobRef)] {
   @pretyping.or_var_map(
-    x => tsub_subst_located(
-      gr => @library.subst_global_reference(subst, gr),
-      x,
-    ),
+    x => tsub_subst_located(gr => @library.subst_global_reference(subst, gr), x),
     r,
   )
 }
@@ -223,9 +224,9 @@ fn tsub_subst_global_reference(
 ///|
 /// [subst_evaluable subst]
 fn tsub_subst_evaluable(subst : @kernel.Substitution, c : GCst) -> GCst {
-  let subst_eval_ref = (r : @pretyping.EvaluableRef) => @pretyping.subst_evaluable_reference(
-    subst, r,
-  )
+  let subst_eval_ref = (r : @pretyping.EvaluableRef) => {
+    @pretyping.subst_evaluable_reference(subst, r)
+  }
   @pretyping.or_var_map(x => tsub_subst_and_short_name(subst_eval_ref, x), c)
 }
 
@@ -276,7 +277,13 @@ pub fn subst_glob_red_expr(
 /// [subst_raw_may_eval subst]
 fn tsub_subst_raw_may_eval(
   subst : @kernel.Substitution,
-  m : MayEval[GTrm, GCst, GTrm, GOccvar, @tactics.UserRedExpr[@pretyping.GLevel]],
+  m : MayEval[
+    GTrm,
+    GCst,
+    GTrm,
+    GOccvar,
+    @tactics.UserRedExpr[@pretyping.GLevel],
+  ],
 ) -> MayEval[GTrm, GCst, GTrm, GOccvar, @tactics.UserRedExpr[@pretyping.GLevel]] {
   match m {
     ConstrEval(r, c) => {
@@ -365,10 +372,7 @@ fn tsub_subst_atomic(
         }),
       )
     TacMutualCofix(id, l) =>
-      TacMutualCofix(
-        id,
-        l.map(x => (x.0, tsub_subst_glob_constr(subst, x.1))),
-      )
+      TacMutualCofix(id, l.map(x => (x.0, tsub_subst_glob_constr(subst, x.1))))
     TacAssert(ev, b, otac, na, c) =>
       TacAssert(
         ev,
@@ -554,11 +558,14 @@ fn tsub_subst_tacarg(
     ConstrMayEval(c) => ConstrMayEval(tsub_subst_raw_may_eval(subst, c))
     TacCall(c) =>
       TacCall(
-        @lib.CAst::make(loc?=c.loc, {
-          let (f, l) = c.v
-          let l = l.map(a => tsub_subst_tacarg(subst, a))
-          (tsub_subst_reference(subst, f), l)
-        }),
+        @lib.CAst::make(
+          loc?=c.loc,
+          {
+            let (f, l) = c.v
+            let l = l.map(a => tsub_subst_tacarg(subst, a))
+            (tsub_subst_reference(subst, f), l)
+          },
+        ),
       )
     TacFreshId(_) => a
     TacPretype(c) => TacPretype(tsub_subst_glob_constr(subst, c))
@@ -623,23 +630,19 @@ fn init {
   @pretyping.Gensubst::register_subst0(@tactics.wit_int_or_var, (_, v) => v)
   @pretyping.Gensubst::register_subst0(@tactics.wit_nat_or_var, (_, v) => v)
   @pretyping.Gensubst::register_subst0(
-    @tactics.wit_ref,
-    tsub_subst_global_reference,
+    @tactics.wit_ref, tsub_subst_global_reference,
   )
   @pretyping.Gensubst::register_subst0(
-    @tactics.wit_smart_global,
-    tsub_subst_global_reference,
+    @tactics.wit_smart_global, tsub_subst_global_reference,
   )
   @pretyping.Gensubst::register_subst0(@tactics.wit_pre_ident, (_, v) => v)
   @pretyping.Gensubst::register_subst0(@tactics.wit_ident, (_, v) => v)
   @pretyping.Gensubst::register_subst0(@tactics.wit_hyp, (_, v) => v)
   @pretyping.Gensubst::register_subst0(
-    wit_intropattern,
-    tsub_subst_intro_pattern,
+    wit_intropattern, tsub_subst_intro_pattern,
   )
   @pretyping.Gensubst::register_subst0(
-    wit_simple_intropattern,
-    tsub_subst_intro_pattern,
+    wit_simple_intropattern, tsub_subst_intro_pattern,
   )
   @pretyping.Gensubst::register_subst0(wit_tactic, subst_tactic)
   @pretyping.Gensubst::register_constr_subst(wit_ltac_in_term, (s, x) => {
@@ -647,11 +650,11 @@ fn init {
     (used_ntnvars, subst_tactic(s, tac))
   })
   @tactics.Gentactic::register_subst(wit_ltac, subst_tactic)
-  @pretyping.Gensubst::register_subst0(@tactics.wit_constr, tsub_subst_glob_constr)
   @pretyping.Gensubst::register_subst0(
-    @tactics.wit_clause_dft_concl,
-    (_, v) => v,
+    @tactics.wit_constr, tsub_subst_glob_constr,
   )
+  @pretyping.Gensubst::register_subst0(@tactics.wit_clause_dft_concl, (_, v) =>
+    v)
   @pretyping.Gensubst::register_subst0(@tactics.wit_uconstr, (subst, c) => {
     tsub_subst_glob_constr(subst, c)
   })
@@ -659,20 +662,16 @@ fn init {
     tsub_subst_glob_constr(subst, c)
   })
   @pretyping.Gensubst::register_subst0(
-    @tactics.wit_red_expr,
-    subst_glob_red_expr,
+    @tactics.wit_red_expr, subst_glob_red_expr,
   )
   @pretyping.Gensubst::register_subst0(
-    wit_quant_hyp,
-    tsub_subst_declared_or_quantified_hypothesis,
+    wit_quant_hyp, tsub_subst_declared_or_quantified_hypothesis,
   )
   @pretyping.Gensubst::register_subst0(wit_bindings, tsub_subst_bindings)
   @pretyping.Gensubst::register_subst0(
-    wit_constr_with_bindings,
-    subst_glob_with_bindings,
+    wit_constr_with_bindings, subst_glob_with_bindings,
   )
   @pretyping.Gensubst::register_subst0(
-    wit_destruction_arg,
-    tsub_subst_destruction_arg,
+    wit_destruction_arg, tsub_subst_destruction_arg,
   )
 }

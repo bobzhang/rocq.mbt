@@ -82,13 +82,13 @@ fn gltac_with_e2e(name : String, f : (GltacE2e) -> Unit raise) -> Unit raise {
   @library.Lib::init()
   @vernac.start_library(@kernel.DirPath::make([name]))
   @vernac.OpaquesSummary::init()
-  let t = { st: @vernac.freeze_full_state() }
+  let t = { st: @vernac.freeze_full_state(), }
   let prelude = [
     "Declare ML Module \"rocq-runtime.plugins.ltac\".", "Set Default Proof Mode \"Classic\".",
     "Reserved Notation \"x -> y\" (at level 99, right associativity, y at level 200).",
-    "Notation \"A -> B\" := (forall (_ : A), B).",
-    "Inductive nat : Set := O : nat | S : nat -> nat.", "Inductive eq (A:Type) (x:A) : A -> Prop := eq_refl : eq A x x.",
-    "Inductive and (A B:Prop) : Prop := conj : A -> B -> and A B.", "Inductive or (A B:Prop) : Prop := or_introl : A -> or A B | or_intror : B -> or A B.",
+    "Notation \"A -> B\" := (forall (_ : A), B).", "Inductive nat : Set := O : nat | S : nat -> nat.",
+    "Inductive eq (A:Type) (x:A) : A -> Prop := eq_refl : eq A x x.", "Inductive and (A B:Prop) : Prop := conj : A -> B -> and A B.",
+    "Inductive or (A B:Prop) : Prop := or_introl : A -> or A B | or_intror : B -> or A B.",
     "Inductive True : Prop := I : True.", "Inductive False : Prop :=.", "Inductive bool : Set := true | false.",
   ]
   for s in prelude {
@@ -129,22 +129,20 @@ test "g_ltac: tactic expressions, parsed and printed" {
     inspect(
       gltac_test_raw_all([
         "idtac", "idtac \"a\" 1 x", "fail", "fail 2 \"msg\" x", "gfail", "gfail n",
-        "idtac; fail", "idtac; [ idtac | fail ]", "idtac; [> idtac | fail ]",
-        "idtac; [ idtac | .. | fail ]", "idtac; [ idtac .. | fail ]", "[> idtac | fail ]",
-        "[> idtac .. ]", "idtac + fail", "idtac || fail", "tryif idtac then fail else idtac",
-        "try idtac", "do 3 idtac", "do n idtac", "timeout 2 idtac", "time idtac",
-        "time \"label\" idtac", "repeat idtac", "progress idtac", "once idtac",
-        "exactly_once idtac", "abstract idtac", "abstract idtac using foo", "only 1: idtac",
-        "only 1-2, 4: idtac", "only all: idtac", "first [ idtac | fail ]", "solve [ idtac | fail ]",
-        "first [ ]", "fun x _ => idtac x", "let x := idtac in x", "let rec f := idtac with g := fail in f",
-        "let f x y := idtac x y in f", "let _ := idtac in idtac",
-        "match goal with | |- _ => idtac end", "match goal with |- ?X => idtac X | _ => fail end",
-        "lazymatch reverse goal with H : ?A, H' := ?b |- ?A => idtac end",
-        "multimatch goal with [ H : context c [ ?x ] |- _ ] => idtac end",
+        "idtac; fail", "idtac; [ idtac | fail ]", "idtac; [> idtac | fail ]", "idtac; [ idtac | .. | fail ]",
+        "idtac; [ idtac .. | fail ]", "[> idtac | fail ]", "[> idtac .. ]", "idtac + fail",
+        "idtac || fail", "tryif idtac then fail else idtac", "try idtac", "do 3 idtac",
+        "do n idtac", "timeout 2 idtac", "time idtac", "time \"label\" idtac", "repeat idtac",
+        "progress idtac", "once idtac", "exactly_once idtac", "abstract idtac", "abstract idtac using foo",
+        "only 1: idtac", "only 1-2, 4: idtac", "only all: idtac", "first [ idtac | fail ]",
+        "solve [ idtac | fail ]", "first [ ]", "fun x _ => idtac x", "let x := idtac in x",
+        "let rec f := idtac with g := fail in f", "let f x y := idtac x y in f",
+        "let _ := idtac in idtac", "match goal with | |- _ => idtac end", "match goal with |- ?X => idtac X | _ => fail end",
+        "lazymatch reverse goal with H : ?A, H' := ?b |- ?A => idtac end", "multimatch goal with [ H : context c [ ?x ] |- _ ] => idtac end",
         "match goal with H := [ ?b ] : ?A |- _ => idtac end", "match x with ?A => idtac | _ => fail end",
         "match x with | context [ ?A ] => idtac end", "fresh", "fresh \"x\" y", "numgoals",
-        "type_term x", "eval red in x", "type of x", "context c [ x ]", "f x y (g z)", "f ()",
-        "f 3", "(idtac; fail); idtac", "idtac; (idtac; fail)", "idtac; idtac + fail",
+        "type_term x", "eval red in x", "type of x", "context c [ x ]", "f x y (g z)",
+        "f ()", "f 3", "(idtac; fail); idtac", "idtac; (idtac; fail)", "idtac; idtac + fail",
         "(try idtac) || fail", "f x; [ g | h ]",
       ]),
       content=(
@@ -243,16 +241,12 @@ test "g_ltac: Print Ltac, as in Rocq's test-suite/output" {
   gltac_with_e2e("GLtacPrint", t => {
     inspect(
       t.script([
-        "Ltac t1 := time \"my tactic\" idtac.", "Print Ltac t1.",
-        "Tactic Notation \"idtacstr\" string(str) := idtac str.",
-        "Ltac t3 := idtacstr \"my tactic\".", "Print Ltac t3.",
-        "Ltac t4 x := match x with ?A => constr:(A) end.", "Print Ltac t4.",
-        "Tactic Notation \"a\" constr(x) := apply x.", "Tactic Notation \"e\" constr(x) := exact x.",
-        "Ltac f H := split; [a H|e H].", "Print Ltac f.",
-        "Ltac g := match goal with |- context [if ?X then _ else _ ] => case X end.",
+        "Ltac t1 := time \"my tactic\" idtac.", "Print Ltac t1.", "Tactic Notation \"idtacstr\" string(str) := idtac str.",
+        "Ltac t3 := idtacstr \"my tactic\".", "Print Ltac t3.", "Ltac t4 x := match x with ?A => constr:(A) end.",
+        "Print Ltac t4.", "Tactic Notation \"a\" constr(x) := apply x.", "Tactic Notation \"e\" constr(x) := exact x.",
+        "Ltac f H := split; [a H|e H].", "Print Ltac f.", "Ltac g := match goal with |- context [if ?X then _ else _ ] => case X end.",
         "Print Ltac g.", "Ltac test a b c d e := apply a, b in c as [], d, e as ->.",
-        "Print test.",
-        "Ltac foo := let x := intros in let y := intros -> in let v := constr:(@ O) in let w := () in let z := 1 in pose v.",
+        "Print test.", "Ltac foo := let x := intros in let y := intros -> in let v := constr:(@ O) in let w := () in let z := 1 in pose v.",
         "Print Ltac foo.",
       ]),
       content=(
@@ -295,11 +289,10 @@ test "g_ltac: Ltac definitions, Locate Ltac, Tactic Notation, errors" {
         "Print Ltac r2.", "Ltac r3 := idtac with r1 ::= idtac.", "Ltac A.b := idtac.",
         "Ltac nosuch ::= idtac.", "Print Ltac nosuch.", "#[local] Ltac loc := idtac.",
         "#[deprecated(since=\"1.0\", note=\"use h\")] Ltac dep := idtac.", "Ltac usedep := dep.",
-        "Tactic Notation \"mytac\" ident(x) := idtac x.",
-        "Tactic Notation (at level 3) \"mytac2\" constr(x) \"with\" ne_ident_list(l) := idtac x l.",
+        "Tactic Notation \"mytac\" ident(x) := idtac x.", "Tactic Notation (at level 3) \"mytac2\" constr(x) \"with\" ne_ident_list(l) := idtac x l.",
         "Tactic Notation (at level 7) \"mytac3\" := idtac.", "Tactic Notation \"  \" := idtac.",
-        "Ltac u := mytac foo.", "Print Ltac u.", "Ltac u2 := mytac2 O with a b.", "Print Ltac u2.",
-        "Ltac sig1 x (y : nat) := idtac.", "Ltac sig2 x _ y := idtac.",
+        "Ltac u := mytac foo.", "Print Ltac u.", "Ltac u2 := mytac2 O with a b.",
+        "Print Ltac u2.", "Ltac sig1 x (y : nat) := idtac.", "Ltac sig2 x _ y := idtac.",
       ]),
       content=(
         #|Ltac h x y := let z := idtac x in idtac y. => Info: |h is defined
@@ -348,17 +341,20 @@ test "g_ltac: Ltac definitions, Locate Ltac, Tactic Notation, errors" {
       })
       .filter(l => mine.iter().any(m => l == m || l.has_prefix(m + " ")))
       .collect()
-    inspect(sigs.join("\n"), content=(
-      #|dep
-      #|h
-      #|loc
-      #|r1
-      #|r2
-      #|sig2 x _ y
-      #|u
-      #|u2
-      #|usedep
-    ))
+    inspect(
+      sigs.join("\n"),
+      content=(
+        #|dep
+        #|h
+        #|loc
+        #|r1
+        #|r2
+        #|sig2 x _ y
+        #|u
+        #|u2
+        #|usedep
+      ),
+    )
   })
 }
 
@@ -369,13 +365,13 @@ test "g_ltac: proofs in the Classic proof mode (VernacSolve)" {
       t.script([
         "Goal forall (A B : Prop), A -> B -> and A B.", "Proof.", "intros A B HA HB.",
         "apply conj.", "all: apply HA || apply HB.", "Qed.", "Goal forall (A B : Prop), A -> or A B.",
-        "Proof.", "intros A B H.", "first [ apply or_introl | apply or_intror ].", "apply H.",
-        "Qed.", "Goal forall (A : Prop), A -> A -> A.", "Proof.", "intros A H H0.",
+        "Proof.", "intros A B H.", "first [ apply or_introl | apply or_intror ].",
+        "apply H.", "Qed.", "Goal forall (A : Prop), A -> A -> A.", "Proof.", "intros A H H0.",
         "1: apply H0.", "Qed.", "Goal True.", "Proof.", "fail \"oops\" 1.", "solve [ idtac ].",
-        "2: apply I.", "[x]: apply I.", "apply I.", "Qed.", "Goal True.", "Proof.", "par: apply I.",
-        "Qed.", "Goal forall n : nat, eq nat n n.", "Proof.", "intros n.", "destruct n as [|m].",
-        "-", "apply eq_refl.", "-", "apply eq_refl.", "Qed.", "Goal True.", "Proof.",
-        "idtac \"hello\" 1.", "apply I...", "Qed.",
+        "2: apply I.", "[x]: apply I.", "apply I.", "Qed.", "Goal True.", "Proof.",
+        "par: apply I.", "Qed.", "Goal forall n : nat, eq nat n n.", "Proof.", "intros n.",
+        "destruct n as [|m].", "-", "apply eq_refl.", "-", "apply eq_refl.", "Qed.",
+        "Goal True.", "Proof.", "idtac \"hello\" 1.", "apply I...", "Qed.",
       ]),
       content=(
         #|Qed. => Info: |Unnamed_thm is defined

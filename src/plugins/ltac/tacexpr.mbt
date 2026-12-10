@@ -33,6 +33,7 @@ pub type DirectionFlag = Bool
 
 ///|
 /// [lazy_flag]
+#derive(Eq, Show)
 pub(all) enum LazyFlag {
   /// returns all possible successes
   General
@@ -41,14 +42,15 @@ pub(all) enum LazyFlag {
   /// returns the first success in a matching branch (not necessarily the
   /// first)
   Once
-} derive(Eq, Show)
+}
 
 ///|
 /// [global_flag]: [gfail] or [fail].
+#derive(Eq, Show)
 pub(all) enum GlobalFlag {
   TacGlobal
   TacLocal
-} derive(Eq, Show)
+}
 
 ///|
 /// [evars_flag]: true = pose evars, false = fail on evars.
@@ -80,12 +82,12 @@ pub(all) enum InversionStrength[C, D, Id] {
   NonDepInversion(
     @tactics.InversionKind,
     @list.List[Id],
-    @pretyping.OrVar[@lib.CAst[@proofs.OrAndIntroPatternExpr[D]]]?
+    @pretyping.OrVar[@lib.CAst[@proofs.OrAndIntroPatternExpr[D]]]?,
   )
   DepInversion(
     @tactics.InversionKind,
     C?,
-    @pretyping.OrVar[@lib.CAst[@proofs.OrAndIntroPatternExpr[D]]]?
+    @pretyping.OrVar[@lib.CAst[@proofs.OrAndIntroPatternExpr[D]]]?,
   )
   InversionUsing(C, @list.List[Id])
 }
@@ -94,7 +96,7 @@ pub(all) enum InversionStrength[C, D, Id] {
 /// ['id message_token]
 pub(all) enum MessageToken[Id] {
   MsgString(String)
-  MsgInt(Int)
+  MsgInt(Int32)
   MsgIdent(Id)
 }
 
@@ -145,6 +147,7 @@ pub(all) enum MatchRule[A, T] {
 
 ///|
 /// [ml_tactic_name]: extension identifiers for the TACTIC EXTEND mechanism.
+#derive(Eq, Hash, Show)
 pub(all) struct MlTacticName {
   /// Name of the plugin where the tactic is defined, typically coming from a
   /// DECLARE PLUGIN statement in the source.
@@ -152,14 +155,15 @@ pub(all) struct MlTacticName {
   /// Name of the tactic entry where the tactic is defined, typically found
   /// after the TACTIC EXTEND statement in the source.
   mltac_tactic : String
-} derive(Eq, Hash, Show)
+}
 
 ///|
 /// [ml_tactic_entry]
+#derive(Eq, Hash, Show)
 pub(all) struct MlTacticEntry {
   mltac_name : MlTacticName
-  mltac_index : Int
-} derive(Eq, Hash, Show)
+  mltac_index : Int32
+}
 
 ///|
 /// [open_constr_expr]
@@ -198,11 +202,11 @@ pub(all) enum GenAtomicTacticExpr[T, D, P, RP, C, R, N, O, X, L] {
     Bool,
     Bool,
     @list.List[WithBindingsArg[T]],
-    @list.List[(N, @lib.CAst[@proofs.IntroPatternExpr[D]]?)]
+    @list.List[(N, @lib.CAst[@proofs.IntroPatternExpr[D]]?)],
   )
   TacElim(Bool, WithBindingsArg[T], @proofs.WithBindings[T]?)
   TacCase(Bool, WithBindingsArg[T])
-  TacMutualFix(String, Int, @list.List[(String, Int, T)])
+  TacMutualFix(String, Int32, @list.List[(String, Int32, T)])
   TacMutualCofix(String, @list.List[(String, T)])
   TacAssert(Bool, Bool, X??, @lib.CAst[@proofs.IntroPatternExpr[D]]?, T)
   TacGeneralize(@list.List[((@pretyping.OccurrencesGen[O], T), @kernel.Name)])
@@ -212,14 +216,14 @@ pub(all) enum GenAtomicTacticExpr[T, D, P, RP, C, R, N, O, X, L] {
     T,
     @pretyping.ClauseExpr[N],
     Bool,
-    @lib.CAst[@engine.IntroPatternNamingExpr]?
+    @lib.CAst[@engine.IntroPatternNamingExpr]?,
   )
   // Derived basic tactics
   TacInductionDestruct(Bool, Bool, InductionClauseList[T, D, N])
   // Conversion
   TacReduce(
     @tactics.RedExprGen[T, C, RP, O, @tactics.UserRedExpr[L]],
-    @pretyping.ClauseExpr[N]
+    @pretyping.ClauseExpr[N],
   )
   TacChange(Bool, RP?, D, @pretyping.ClauseExpr[N])
   // Equality and inversion
@@ -227,7 +231,7 @@ pub(all) enum GenAtomicTacticExpr[T, D, P, RP, C, R, N, O, X, L] {
     Bool,
     @list.List[(Bool, @tactics.Multi, WithBindingsArg[D])],
     @pretyping.ClauseExpr[N],
-    X?
+    X?,
   )
   TacInversion(InversionStrength[T, D, N], @proofs.QuantifiedHypothesis)
 }
@@ -248,7 +252,9 @@ pub(all) enum GenTacticArg[T, D, P, RP, C, R, N, O, X, L] {
   TacGeneric(String?, @pretyping.GenericArgument[L])
   ConstrMayEval(MayEval[T, C, RP, O, @tactics.UserRedExpr[L]])
   Reference(R)
-  TacCall(@lib.CAst[(R, @list.List[GenTacticArg[T, D, P, RP, C, R, N, O, X, L]])])
+  TacCall(
+    @lib.CAst[(R, @list.List[GenTacticArg[T, D, P, RP, C, R, N, O, X, L]])],
+  )
   TacFreshId(@list.List[@pretyping.OrVar[String]])
   Tacexp(X)
   TacPretype(T)
@@ -261,82 +267,79 @@ pub(all) enum GenTacticExprR[T, D, P, RP, C, R, N, O, X, L] {
   TacAtom(GenAtomicTacticExpr[T, D, P, RP, C, R, N, O, X, L])
   TacThen(
     GenTacticExpr[T, D, P, RP, C, R, N, O, X, L],
-    GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]
+    GenTacticExpr[T, D, P, RP, C, R, N, O, X, L],
   )
   TacDispatch(@list.List[GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]])
   TacExtendTac(
     Array[GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]],
     GenTacticExpr[T, D, P, RP, C, R, N, O, X, L],
-    Array[GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]]
+    Array[GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]],
   )
   TacThens(
     GenTacticExpr[T, D, P, RP, C, R, N, O, X, L],
-    @list.List[GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]]
+    @list.List[GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]],
   )
   TacThens3parts(
     GenTacticExpr[T, D, P, RP, C, R, N, O, X, L],
     Array[GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]],
     GenTacticExpr[T, D, P, RP, C, R, N, O, X, L],
-    Array[GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]]
+    Array[GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]],
   )
   TacFirst(@list.List[GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]])
   TacSolve(@list.List[GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]])
   TacTry(GenTacticExpr[T, D, P, RP, C, R, N, O, X, L])
   TacOr(
     GenTacticExpr[T, D, P, RP, C, R, N, O, X, L],
-    GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]
+    GenTacticExpr[T, D, P, RP, C, R, N, O, X, L],
   )
   TacOnce(GenTacticExpr[T, D, P, RP, C, R, N, O, X, L])
   TacExactlyOnce(GenTacticExpr[T, D, P, RP, C, R, N, O, X, L])
   TacIfThenCatch(
     GenTacticExpr[T, D, P, RP, C, R, N, O, X, L],
     GenTacticExpr[T, D, P, RP, C, R, N, O, X, L],
-    GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]
+    GenTacticExpr[T, D, P, RP, C, R, N, O, X, L],
   )
   TacOrelse(
     GenTacticExpr[T, D, P, RP, C, R, N, O, X, L],
-    GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]
+    GenTacticExpr[T, D, P, RP, C, R, N, O, X, L],
   )
-  TacDo(@pretyping.OrVar[Int], GenTacticExpr[T, D, P, RP, C, R, N, O, X, L])
+  TacDo(@pretyping.OrVar[Int32], GenTacticExpr[T, D, P, RP, C, R, N, O, X, L])
   TacTimeout(
-    @pretyping.OrVar[Int],
-    GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]
+    @pretyping.OrVar[Int32],
+    GenTacticExpr[T, D, P, RP, C, R, N, O, X, L],
   )
   TacTime(String?, GenTacticExpr[T, D, P, RP, C, R, N, O, X, L])
   TacRepeat(GenTacticExpr[T, D, P, RP, C, R, N, O, X, L])
   TacProgress(GenTacticExpr[T, D, P, RP, C, R, N, O, X, L])
   TacAbstract(GenTacticExpr[T, D, P, RP, C, R, N, O, X, L], String?)
   TacId(@list.List[MessageToken[N]])
-  TacFail(GlobalFlag, @pretyping.OrVar[Int], @list.List[MessageToken[N]])
+  TacFail(GlobalFlag, @pretyping.OrVar[Int32], @list.List[MessageToken[N]])
   TacLetIn(
     Bool,
     @list.List[
       (@lib.CAst[@kernel.Name], GenTacticArg[T, D, P, RP, C, R, N, O, X, L]),
     ],
-    GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]
+    GenTacticExpr[T, D, P, RP, C, R, N, O, X, L],
   )
   TacMatch(
     LazyFlag,
     GenTacticExpr[T, D, P, RP, C, R, N, O, X, L],
-    @list.List[MatchRule[P, GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]]]
+    @list.List[MatchRule[P, GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]]],
   )
   TacMatchGoal(
     LazyFlag,
     Bool,
-    @list.List[MatchRule[P, GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]]]
+    @list.List[MatchRule[P, GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]]],
   )
   TacFun(GenTacticFunAst[T, D, P, RP, C, R, N, O, X, L])
   TacArg(GenTacticArg[T, D, P, RP, C, R, N, O, X, L])
   TacSelect(@proofs.GoalSelect, GenTacticExpr[T, D, P, RP, C, R, N, O, X, L])
   // For ML extensions
-  TacML(
-    MlTacticEntry,
-    @list.List[GenTacticArg[T, D, P, RP, C, R, N, O, X, L]]
-  )
+  TacML(MlTacticEntry, @list.List[GenTacticArg[T, D, P, RP, C, R, N, O, X, L]])
   // For syntax extensions
   TacAlias(
     @kernel.KerName,
-    @list.List[GenTacticArg[T, D, P, RP, C, R, N, O, X, L]]
+    @list.List[GenTacticArg[T, D, P, RP, C, R, N, O, X, L]],
   )
 }
 
@@ -377,7 +380,7 @@ pub type GNam = @lib.CAst[String]
 
 ///|
 /// [g_occvar]
-pub type GOccvar = @pretyping.OrVar[Int]
+pub type GOccvar = @pretyping.OrVar[Int32]
 
 ///|
 /// The [tacexpr] component of [g_dispatch]: a globalized tactic expression.
@@ -467,7 +470,7 @@ pub type RNam = @lib.CAst[String]
 
 ///|
 /// [r_occvar]
-pub type ROccvar = @pretyping.OrVar[Int]
+pub type ROccvar = @pretyping.OrVar[Int32]
 
 ///|
 /// The [tacexpr] component of [r_dispatch]: a raw tactic expression.
@@ -557,7 +560,7 @@ pub type TNam = String
 
 ///|
 /// [t_occvar]
-pub type TOccvar = Int
+pub type TOccvar = Int32
 
 ///|
 /// [atomic_tactic_expr]
@@ -610,7 +613,7 @@ pub(all) enum LtacCallKind {
     @kernel.Env,
     @engine.EvarMap,
     @pretyping.GlobConstr,
-    @pretyping.LtacVarMap
+    @pretyping.LtacVarMap,
   )
 }
 

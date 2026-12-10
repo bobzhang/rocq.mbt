@@ -45,7 +45,9 @@ pub fn[R, G, T] register_interp0(
   let interp : TinterpErasedInterp = (ist, g) => {
     let x = @pretyping.Genarg::out_gen(gw, g)
     ftactic_map(
-      x => @pretyping.Geninterp::val_inject(@pretyping.Geninterp::val_tag(tw), x),
+      x => {
+        @pretyping.Geninterp::val_inject(@pretyping.Geninterp::val_tag(tw), x)
+      },
       f(ist, x),
     )
   }
@@ -62,13 +64,18 @@ fn tinterp_interp_genarg_erased(
   let wit_hyp_list = @pretyping.Genarg::wit_list(@tactics.wit_hyp)
   let wit_constr_list = @pretyping.Genarg::wit_list(@tactics.wit_constr)
   // Ad-hoc handling of some types.
-  match @pretyping.Genarg::out_gen_opt(@pretyping.Genarg::glbwit(wit_hyp_list), x) {
+  match
+    @pretyping.Genarg::out_gen_opt(@pretyping.Genarg::glbwit(wit_hyp_list), x) {
     Some(l) =>
       ftactic_map(
-        l => @pretyping.Geninterp::val_inject(
-          @pretyping.Geninterp::val_tag(@pretyping.Genarg::topwit(wit_hyp_list)),
-          l,
-        ),
+        l => {
+          @pretyping.Geninterp::val_inject(
+            @pretyping.Geninterp::val_tag(
+              @pretyping.Genarg::topwit(wit_hyp_list),
+            ),
+            l,
+          )
+        },
         tinterp_interp_genarg_var_list(ist, l),
       )
     None =>
@@ -79,19 +86,23 @@ fn tinterp_interp_genarg_erased(
         ) {
         Some(l) =>
           ftactic_map(
-            l => @pretyping.Geninterp::val_inject(
-              @pretyping.Geninterp::val_tag(
-                @pretyping.Genarg::topwit(wit_constr_list),
-              ),
-              l,
-            ),
+            l => {
+              @pretyping.Geninterp::val_inject(
+                @pretyping.Geninterp::val_tag(
+                  @pretyping.Genarg::topwit(wit_constr_list),
+                ),
+                l,
+              )
+            },
             tinterp_interp_genarg_constr_list(ist, l),
           )
         None =>
           match x.view() {
             GAList(_, l) =>
               ftactic_map(
-                vs => @pretyping.Val::make(@pretyping.Geninterp::val_typ_list(), vs),
+                vs => {
+                  @pretyping.Val::make(@pretyping.Geninterp::val_typ_list(), vs)
+                },
                 ftactic_list_map(x => tinterp_interp_genarg_erased(ist, x), l),
               )
             GAOpt(_, None) =>
@@ -137,10 +148,12 @@ pub fn[R, G, T] interp_genarg(
   let tw = @pretyping.Genarg::topwit(wit)
   let x = @pretyping.Genarg::in_gen(@pretyping.Genarg::glbwit(wit), v)
   ftactic_map(
-    v => match
-      @pretyping.Geninterp::val_project(@pretyping.Geninterp::val_tag(tw), v) {
-      Some(v) => v
-      None => abort("Assert_failure: Tacinterp.interp_genarg")
+    v => {
+      match
+        @pretyping.Geninterp::val_project(@pretyping.Geninterp::val_tag(tw), v) {
+        Some(v) => v
+        None => abort("Assert_failure: Tacinterp.interp_genarg")
+      }
     },
     tinterp_interp_genarg_erased(ist, x),
   )
@@ -162,14 +175,16 @@ pub fn generic_interp_genarg(
 /// [do_profile trace ?count_call tac]
 fn[A] tinterp_do_profile(
   trace : LtacStack,
-  count_call? : Bool = true,
+  count_call~ : Bool = true,
   tac : @engine.Tactic[A],
 ) -> @engine.Tactic[A] {
   @engine.do_profile_gen(
-    (t : LtacStack) => match t {
-      More((_, c), tail=_) =>
-        Some(pp_ltac_call_kind(c) catch { e => @lib.CErrors::print(e) })
-      Empty => None
+    (t : LtacStack) => {
+      match t {
+        More((_, c), tail=_) =>
+          Some(pp_ltac_call_kind(c) catch { e => @lib.CErrors::print(e) })
+        Empty => None
+      }
     },
     trace,
     count_call~,
@@ -183,7 +198,7 @@ fn[A] tinterp_do_profile(
 /// [val_interp ist ?appl tac]: interprets an l-tac expression into a value.
 fn tinterp_val_interp(
   ist : InterpSign,
-  appl? : TinterpAppl = UnnamedAppl,
+  appl~ : TinterpAppl = UnnamedAppl,
   tac : GlobTacticExpr,
 ) -> Ftactic[@pretyping.Val] raise {
   // The name [appl] of applied top-level Ltac names is ignored in
@@ -191,45 +206,47 @@ fn tinterp_val_interp(
   // [name_vfun], because it gives more opportunities to detect a [VFun].
   // Otherwise a [Ltac t := let x := .. in tac] would never register its
   // name since it is syntactically a let, not a function.
-  let value_interp = (ist : InterpSign) => match tac.v {
-    TacFun((it, body)) =>
-      ftactic_return(
-        tinterp_of_tacvalue_val(
-          VFun(
-            UnnamedAppl,
-            tinterp_extract_trace(ist),
-            extract_loc(ist),
-            ist.lfun,
-            it,
-            body,
+  let value_interp = (ist : InterpSign) => {
+    match tac.v {
+      TacFun((it, body)) =>
+        ftactic_return(
+          tinterp_of_tacvalue_val(
+            VFun(
+              UnnamedAppl,
+              tinterp_extract_trace(ist),
+              extract_loc(ist),
+              ist.lfun,
+              it,
+              body,
+            ),
           ),
-        ),
-      )
-    TacLetIn(true, l, u) => tinterp_interp_letrec(ist, l, u)
-    TacLetIn(false, l, u) => tinterp_interp_letin(ist, l, u)
-    TacMatchGoal(lz, lr, lmr) => tinterp_interp_match_goal(ist, lz, lr, lmr)
-    TacMatch(lz, c, lmr) => tinterp_interp_match(ist, lz, c, lmr)
-    TacArg(v) => tinterp_interp_tacarg(ist, v)
-    _ =>
-      // Delayed evaluation
-      ftactic_return(
-        tinterp_of_tacvalue_val(
-          VFun(
-            UnnamedAppl,
-            tinterp_extract_trace(ist),
-            extract_loc(ist),
-            ist.lfun,
-            @list.List([]),
-            tac,
+        )
+      TacLetIn(true, l, u) => tinterp_interp_letrec(ist, l, u)
+      TacLetIn(false, l, u) => tinterp_interp_letin(ist, l, u)
+      TacMatchGoal(lz, lr, lmr) => tinterp_interp_match_goal(ist, lz, lr, lmr)
+      TacMatch(lz, c, lmr) => tinterp_interp_match(ist, lz, c, lmr)
+      TacArg(v) => tinterp_interp_tacarg(ist, v)
+      _ =>
+        // Delayed evaluation
+        ftactic_return(
+          tinterp_of_tacvalue_val(
+            VFun(
+              UnnamedAppl,
+              tinterp_extract_trace(ist),
+              extract_loc(ist),
+              ist.lfun,
+              @list.List([]),
+              tac,
+            ),
           ),
-        ),
-      )
+        )
+    }
   }
   @lib.Control::check_for_interrupt()
   match tinterp_curr_debug(ist) {
     DebugOn(lev) => {
       let eval = (v : DebugInfo) => {
-        let ist = { ..ist, extra: ist.extra.set(f_debug, v) }
+        let ist = { ..ist, extra: ist.extra.set(f_debug, v), }
         ftactic_bind(value_interp(ist), v => {
           ftactic_return(tinterp_name_vfun(appl, v))
         })
@@ -267,9 +284,9 @@ fn tinterp_eval_tactic_ist(
       let msgnl = ftactic_bind(tinterp_interp_message(ist, s), msg => {
         ftactic_return((@lib.hov(0, msg), @lib.hov(0, msg)))
       })
-      let print = (m : (@lib.Pp, @lib.Pp)) => @engine.tcl_lift(
-        @engine.NonLogical::print_info(m.1),
-      )
+      let print = (m : (@lib.Pp, @lib.Pp)) => {
+        @engine.tcl_lift(@engine.NonLogical::print_info(m.1))
+      }
       let log = (m : (@lib.Pp, @lib.Pp)) => @engine.PvTrace::log(() => m.0)
       let brk = @engine.tcl_lift(db_breakpoint(tinterp_curr_debug(ist), s))
       ftactic_run(msgnl, msgnl => {
@@ -278,10 +295,9 @@ fn tinterp_eval_tactic_ist(
     }
     TacFail(g, n, s) => {
       let msg = tinterp_interp_message(ist, s)
-      let tac = (l : @lib.Pp) => @tactics.tcl_failn(
-        tinterp_interp_nat_or_var(ist, n),
-        l,
-      )
+      let tac = (l : @lib.Pp) => {
+        @tactics.tcl_failn(tinterp_interp_nat_or_var(ist, n), l)
+      }
       let tac = match g {
         TacLocal => (l : @lib.Pp) => @engine.tcl_independent(tac(l))
         TacGlobal => tac
@@ -377,7 +393,10 @@ fn tinterp_eval_tactic_ist(
       let alias_ = interp_alias(s)
       @engine.tcl_bind(@engine.tcl_proof_info(), info => {
         let (_name, poly) = info
-        let interp_vars = ftactic_list_map(v => tinterp_interp_tacarg(ist, v), l)
+        let interp_vars = ftactic_list_map(
+          v => tinterp_interp_tacarg(ist, v),
+          l,
+        )
         let tac = (l : @list.List[@pretyping.Val]) => {
           let lfun = tinterp_fold_right2_add(alias_.alias_args, l, ist.lfun)
           let trace = tinterp_push_trace((loc, LtacNotationCall(s)), ist)
@@ -396,12 +415,9 @@ fn tinterp_eval_tactic_ist(
         let tac = ftactic_bind(interp_vars, lr => {
           ftactic_bind(ftactic_lift(tinterp_name_env()), es => {
             let (env, sigma) = es
-            let name = () => pr_alias(
-              v => tinterp_print_top_val(env, sigma, v),
-              0,
-              s,
-              lr,
-            )
+            let name = () => {
+              pr_alias(v => tinterp_print_top_val(env, sigma, v), 0, s, lr)
+            }
             // spiwack: this use of name_tactic is not robust to a change of
             // implementation of [Ftactic]. In such a situation, some more
             // elaborate solution will have to be used.
@@ -427,18 +443,17 @@ fn tinterp_eval_tactic_ist(
     }
     TacML(opn, l) => {
       let trace = tinterp_push_trace((loc, LtacMLCall(tac)), ist)
-      let ist = { ..ist, extra: ist.extra.set(tinterp_f_trace, trace) }
+      let ist = { ..ist, extra: ist.extra.set(tinterp_f_trace, trace), }
       let tac = interp_ml_tactic(opn)
       let args = ftactic_list_map_right(a => tinterp_interp_tacarg(ist, a), l)
-      let tac = fn(args : @list.List[@pretyping.Val]) -> @engine.Tactic[Unit] raise {
+      let tac = fn(
+        args : @list.List[@pretyping.Val],
+      ) -> @engine.Tactic[Unit] raise {
         @engine.tcl_bind(tinterp_name_env(), es => {
           let (env, sigma) = es
-          let name = () => pr_extend(
-            v => tinterp_print_top_val(env, sigma, v),
-            0,
-            opn,
-            args,
-          )
+          let name = () => {
+            pr_extend(v => tinterp_print_top_val(env, sigma, v), 0, opn, args)
+          }
           let (stack, _) = trace
           @engine.PvTrace::name_tactic(
             tinterp_lazy_msg(name),
@@ -488,7 +503,8 @@ fn tinterp_force_vrec(
   v : @pretyping.Val,
 ) -> Ftactic[@pretyping.Val] raise {
   match tinterp_to_tacvalue_val(v) {
-    Some(VRec(lfun, body)) => tinterp_val_interp({ ..ist, lfun: lfun.val }, body)
+    Some(VRec(lfun, body)) =>
+      tinterp_val_interp({ ..ist, lfun: lfun.val, }, body)
     _ => ftactic_return(v)
   }
 }
@@ -501,7 +517,7 @@ fn tinterp_interp_ltac_reference(
   r : GRef,
 ) -> Ftactic[@pretyping.Val] raise {
   match r {
-    ArgVar({ loc, v: id }) => {
+    ArgVar({ loc, v: id, }) => {
       let v = match ist.lfun.get(id) {
         Some(v) => v
         None => tinterp_in_gen(@pretyping.Genarg::topwit(@tactics.wit_hyp), id)
@@ -528,7 +544,11 @@ fn tinterp_interp_ltac_reference(
         let extra = ist.extra.set(f_avoid_ids, ids)
         let trace = tinterp_push_trace(loc_info, ist)
         let extra = extra.set(tinterp_f_trace, trace)
-        let ist : InterpSign = { lfun: @sorted_map.SortedMap::empty(), poly, extra }
+        let ist : InterpSign = {
+          lfun: @sorted_map.SortedMap::empty(),
+          poly,
+          extra,
+        }
         let appl = GlbAppl(@list.List::singleton((r, @list.List([]))))
         // We call a global ltac reference: add a loc on its executation only
         // if not already in another global reference
@@ -569,13 +589,13 @@ fn tinterp_interp_tacarg(
           ftactic_return(Value::of_constr(c_interp)),
         )
       })
-    TacCall({ v: (r, Empty), .. }) => tinterp_interp_ltac_reference(true, ist, r)
-    TacCall({ loc, v: (f, l) }) =>
+    TacCall({ v: (r, Empty), .. }) =>
+      tinterp_interp_ltac_reference(true, ist, r)
+    TacCall({ loc, v: (f, l), }) =>
       ftactic_bind(tinterp_interp_ltac_reference(true, ist, f), fv => {
-        ftactic_bind(
-          ftactic_list_map(a => tinterp_interp_tacarg(ist, a), l),
-          largs => tinterp_interp_app(loc, ist, fv, largs),
-        )
+        ftactic_bind(ftactic_list_map(a => tinterp_interp_tacarg(ist, a), l), largs => {
+          tinterp_interp_app(loc, ist, fv, largs)
+        })
       })
     TacFreshId(l) =>
       ftactic_enter(gl => {
@@ -594,7 +614,7 @@ fn tinterp_interp_tacarg(
         let sigma = gl.sigma()
         let env = gl.env()
         let c = interp_uconstr(ist, env, sigma, c)
-        let (sigma, c) = (type_uconstr(ist, c))(env, sigma)
+        let (sigma, c) = type_uconstr(ist, c)(env, sigma)
         @engine.tcl_then(
           @engine.PvUnsafe::tcl_evars(sigma),
           ftactic_return(Value::of_constr(c)),
@@ -616,7 +636,10 @@ fn tinterp_interp_tacarg(
 /// [TacArg]).
 fn tinterp_is_value_body(body : GlobTacticExpr) -> Bool {
   match body.v {
-    TacFun(_) | TacLetIn(_, _, _) | TacMatchGoal(_, _, _) | TacMatch(_, _, _)
+    TacFun(_)
+    | TacLetIn(_, _, _)
+    | TacMatchGoal(_, _, _)
+    | TacMatch(_, _, _)
     | TacArg(_) => true
     _ => false
   }
@@ -661,7 +684,11 @@ fn tinterp_interp_app(
                   tinterp_val_interp(tinterp_ensure_loc(loc, ist), body),
                 ),
               ),
-              v => ftactic_return(tinterp_name_vfun(tinterp_push_appl(appl, largs), v)),
+              v => {
+                ftactic_return(
+                  tinterp_name_vfun(tinterp_push_appl(appl, largs), v),
+                )
+              },
             )
           }
           ftactic_bind(
@@ -899,7 +926,7 @@ fn tinterp_interp_match_success(
   ist : InterpSign,
   m : TacMatchResult[GlobTacticExpr],
 ) -> Ftactic[@pretyping.Val] raise {
-  let { subst, context, terms, lhs } = m
+  let { subst, context, terms, lhs, } = m
   @engine.tcl_bind(@engine.tcl_proof_info(), info => {
     let (_name, poly) = info
     let mut lctxt : @sorted_map.SortedMap[String, @pretyping.Val] = @sorted_map.SortedMap::empty()
@@ -935,7 +962,10 @@ fn tinterp_interp_match_success(
           let (stack, _) = trace
           tinterp_catch_error_tac(
             stack,
-            @engine.tcl_then(tac, ftactic_return(tinterp_of_tacvalue_val(dummy))),
+            @engine.tcl_then(
+              tac,
+              ftactic_return(tinterp_of_tacvalue_val(dummy)),
+            ),
           )
         }
         _ => ftactic_return(v)
@@ -976,9 +1006,10 @@ fn tinterp_interp_match_successes(
   ist : InterpSign,
   s : @engine.Tactic[TacMatchResult[GlobTacticExpr]],
 ) -> Ftactic[@pretyping.Val] {
-  let general = @engine.tcl_bind(@engine.tcl_break(e => tinterp_match_break(e), s), ans => {
-    tinterp_interp_match_success(ist, ans)
-  })
+  let general = @engine.tcl_bind(
+    @engine.tcl_break(e => tinterp_match_break(e), s),
+    ans => tinterp_interp_match_success(ist, ans),
+  )
   match lz {
     General => general
     Select => {
@@ -1011,16 +1042,18 @@ fn tinterp_interp_match(
         @engine.tcl_zero(e),
       )
     }),
-    constr => ftactic_enter(gl => {
-      let env = gl.env()
-      let sigma = gl.sigma()
-      let ilr = tinterp_read_match_rule(ist, env, sigma, lmr)
-      tinterp_interp_match_successes(
-        lz,
-        ist,
-        match_term(env, sigma, constr, ilr),
-      )
-    }),
+    constr => {
+      ftactic_enter(gl => {
+        let env = gl.env()
+        let sigma = gl.sigma()
+        let ilr = tinterp_read_match_rule(ist, env, sigma, lmr)
+        tinterp_interp_match_successes(
+          lz,
+          ist,
+          match_term(env, sigma, constr, ilr),
+        )
+      })
+    },
   )
 }
 
@@ -1075,37 +1108,39 @@ fn tinterp_interp_ltac_constr(
         @engine.tcl_zero(err)
       }
     }),
-    result => ftactic_enter(gl => {
-      let env = gl.env()
-      let sigma = gl.sigma()
-      try {
-        let cresult = coerce_to_closed_constr(env, result)
-        @engine.tcl_then(
-          @engine.tcl_lift(
-            tinterp_debugging_step(ist, () => {
-              pr_glob_tactic(env, e) +
-              @lib.fnl() +
-              @lib.str(" has value ") +
-              @lib.fnl() +
-              @printing.pr_econstr_env(env, sigma, cresult)
-            }),
-          ),
-          ftactic_return(cresult),
-        )
-      } catch {
-        exn if tinterp_is_cannot_coerce(exn) => {
-          let env = gl.env()
-          @tactics.tcl_zeromsg(
-            @lib.str("Must evaluate to a closed term") +
-            @lib.fnl() +
-            @lib.str("offending expression: ") +
-            @lib.fnl() +
-            tinterp_pr_inspect(env, e, result),
+    result => {
+      ftactic_enter(gl => {
+        let env = gl.env()
+        let sigma = gl.sigma()
+        try {
+          let cresult = coerce_to_closed_constr(env, result)
+          @engine.tcl_then(
+            @engine.tcl_lift(
+              tinterp_debugging_step(ist, () => {
+                pr_glob_tactic(env, e) +
+                @lib.fnl() +
+                @lib.str(" has value ") +
+                @lib.fnl() +
+                @printing.pr_econstr_env(env, sigma, cresult)
+              }),
+            ),
+            ftactic_return(cresult),
           )
+        } catch {
+          exn if tinterp_is_cannot_coerce(exn) => {
+            let env = gl.env()
+            @tactics.tcl_zeromsg(
+              @lib.str("Must evaluate to a closed term") +
+              @lib.fnl() +
+              @lib.str("offending expression: ") +
+              @lib.fnl() +
+              tinterp_pr_inspect(env, e, result),
+            )
+          }
+          exn => raise exn
         }
-        exn => raise exn
-      }
-    }),
+      })
+    },
   )
 }
 
@@ -1189,7 +1224,7 @@ fn tinterp_interp_atomic(
             let (k, c) = kc
             let (loc, f) = tinterp_interp_open_constr_with_bindings_loc(ist, c)
             let f = @tactics.tactic_of_delayed(f)
-            (k, @lib.CAst::make(f, loc?=loc))
+            (k, @lib.CAst::make(f, loc?))
           })
           match cl {
             Empty => @tactics.apply_with_delayed_bindings_gen(a, ev, l)
@@ -1293,7 +1328,7 @@ fn tinterp_interp_atomic(
           interp_open_constr(expected_type~, flags~, ist, env, sigma, c)
         }
         let ipat_ = tinterp_interp_intro_pattern_option(ist, env, sigma, ipat)
-        let tac : Option[@engine.Tactic[Unit]?] = match t {
+        let tac : @engine.Tactic[Unit]?? = match t {
           None => None
           Some(None) => Some(None)
           Some(Some(t)) => Some(Some(tinterp_interp_tactic(ist, t.0)))
@@ -1352,7 +1387,13 @@ fn tinterp_interp_atomic(
               None => @lib.CAst::make(IntroAnonymous)
             }
             let with_eq = Some((true, id))
-            @tactics.letin_tac(with_eq, na, c_interp, None, @pretyping.nowhere())
+            @tactics.letin_tac(
+              with_eq,
+              na,
+              c_interp,
+              None,
+              @pretyping.nowhere(),
+            )
           }
           @tactics.tcl_withholes(
             ev,
@@ -1464,7 +1505,7 @@ fn tinterp_interp_atomic(
             for id, c in patvars {
               lfun_ = lfun_.insert(id, Value::of_constr(c))
             }
-            let ist = { ..ist, lfun: lfun_ }
+            let ist = { ..ist, lfun: lfun_, }
             if is_onhyps && is_onconcl {
               Changed(tinterp_interp_type(ist, env, sigma, c))
             } else {
@@ -1487,15 +1528,16 @@ fn tinterp_interp_atomic(
           let env = gl.env()
           let sigma = gl.sigma()
           let op = tinterp_interp_typed_pattern(ist, env, sigma, op)
-          let to_catch = (e : Error) => tinterp_is_not_found(e) ||
-            @lib.CErrors::is_sync_anomaly(e)
+          let to_catch = (e : Error) => {
+            tinterp_is_not_found(e) || @lib.CErrors::is_sync_anomaly(e)
+          }
           let c_interp : @tactics.ChangeArg = (patvars, env, sigma) => {
             let mut lfun_ = ist.lfun
             for id, c in patvars {
               lfun_ = lfun_.insert(id, Value::of_constr(c))
             }
             let env = tinterp_ensure_freshness(env)
-            let ist = { ..ist, lfun: lfun_ }
+            let ist = { ..ist, lfun: lfun_, }
             Changed(tinterp_interp_constr(ist, env, sigma, c)) catch {
               e if to_catch(e) =>
                 // Hack

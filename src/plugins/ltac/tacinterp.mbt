@@ -65,7 +65,7 @@ priv enum TinterpTacvalueV {
     @lib.Loc?,
     @sorted_map.SortedMap[String, @pretyping.Val],
     @list.List[@kernel.Name],
-    GlobTacticExpr
+    GlobTacticExpr,
   )
   VRec(Ref[@sorted_map.SortedMap[String, @pretyping.Val]], GlobTacticExpr)
 }
@@ -107,7 +107,7 @@ fn tinterp_of_tacvalue_val(v : TinterpTacvalueV) -> @pretyping.Val {
 /// [val_tag wit]; other tags are [assert false] upstream).
 fn[A] tinterp_base_typ_id(
   wit : @pretyping.AbstractArgumentType[A, @pretyping.TLevel],
-) -> Int {
+) -> Int32 {
   match @pretyping.Geninterp::val_tag(wit).repr() {
     VBase(_, id) => id
     _ => abort("Assert_failure: Tacinterp (not used in this module)")
@@ -140,7 +140,8 @@ fn[A] tinterp_out_gen(
   v : @pretyping.Val,
 ) -> A {
   ignore(tinterp_base_typ_id(wit))
-  match @pretyping.Geninterp::val_project(@pretyping.Geninterp::val_tag(wit), v) {
+  match
+    @pretyping.Geninterp::val_project(@pretyping.Geninterp::val_tag(wit), v) {
     Some(x) => x
     None => abort("Assert_failure: Tacinterp.out_gen")
   }
@@ -262,7 +263,7 @@ fn tinterp_pr_tacvalue(env : @kernel.Env, v : TacValue) -> @lib.Pp raise {
       let tac = if l.is_empty() {
         tac
       } else {
-        @lib.CAst::make(TacFun((l, tac)), loc?=loc)
+        @lib.CAst::make(TacFun((l, tac)), loc?)
       }
       let penv = tinterp_pr_tacvalue_env(env, ids)
       @lib.v(0, @lib.hov(0, pr_glob_tactic(env, tac)) + penv)
@@ -385,7 +386,7 @@ fn tinterp_ensure_loc(loc : @lib.Loc?, ist : InterpSign) -> InterpSign {
     None => ist
     Some(loc) =>
       match extract_loc(ist) {
-        None => { ..ist, extra: ist.extra.set(tinterp_f_loc, loc) }
+        None => { ..ist, extra: ist.extra.set(tinterp_f_loc, loc), }
         Some(_) => ist
       }
   }
@@ -407,15 +408,17 @@ fn tinterp_print_top_val(
 ///|
 /// [name_env]
 fn tinterp_name_env() -> @engine.Tactic[(@kernel.Env, @engine.EvarMap)] {
-  @engine.tcl_bind(@engine.Goal::goals(), gls => match gls {
-    More(gl, tail=Empty) =>
-      @engine.tcl_bind(gl, gl => @engine.tcl_unit((gl.env(), gl.sigma())))
-    _ =>
-      @engine.tcl_bind(@engine.tcl_env(), env => {
-        @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
-          @engine.tcl_unit((env, sigma))
+  @engine.tcl_bind(@engine.Goal::goals(), gls => {
+    match gls {
+      More(gl, tail=Empty) =>
+        @engine.tcl_bind(gl, gl => @engine.tcl_unit((gl.env(), gl.sigma())))
+      _ =>
+        @engine.tcl_bind(@engine.tcl_env(), env => {
+          @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+            @engine.tcl_unit((env, sigma))
+          })
         })
-      })
+    }
   })
 }
 
@@ -490,7 +493,9 @@ fn[A] tinterp_catch_error_loc(
   match loc {
     None => tac
     Some(loc) =>
-      @engine.tcl_orelse(tac, exn => @engine.tcl_zero(tinterp_update_loc(loc, exn)))
+      @engine.tcl_orelse(tac, exn => {
+        @engine.tcl_zero(tinterp_update_loc(loc, exn))
+      })
   }
 }
 
@@ -592,7 +597,11 @@ fn tinterp_pr_inspect(
   let pp_expr = pr_glob_tactic(env, expr)
   let pp_result = match tinterp_to_tacvalue_val(result) {
     Some(VFun(_, _, _, ist, ul, b)) => {
-      let body = if ul.is_empty() { b } else { @lib.CAst::make(TacFun((ul, b))) }
+      let body = if ul.is_empty() {
+        b
+      } else {
+        @lib.CAst::make(TacFun((ul, b)))
+      }
       @lib.str("a closure with body ") +
       @lib.fnl() +
       tinterp_pr_closure(env, ist, body)
@@ -628,8 +637,7 @@ fn tinterp_push_trace(
   if tinterp_is_traced() {
     match ist.extra.get(tinterp_f_trace) {
       None => (@list.List::singleton(call), @list.List::singleton(ist.lfun))
-      Some((trace, varmaps)) =>
-        (trace.prepend(call), varmaps.prepend(ist.lfun))
+      Some((trace, varmaps)) => (trace.prepend(call), varmaps.prepend(ist.lfun))
     }
   } else {
     tinterp_empty_trace()
@@ -653,7 +661,11 @@ fn tinterp_propagate_trace(
             GlbAppl(More((kn, _), tail=_)) => Some(kn)
             _ => None
           }
-          let t = if it.is_empty() { b } else { @lib.CAst::make(TacFun((it, b))) }
+          let t = if it.is_empty() {
+            b
+          } else {
+            @lib.CAst::make(TacFun((it, b)))
+          }
           let trace = tinterp_push_trace((loc, LtacVarCall(kn, id, t)), ist)
           let ans = VFun(appl, trace, loc, lfun, it, b)
           @engine.tcl_unit(tinterp_of_tacvalue_val(ans))
@@ -692,7 +704,7 @@ fn tinterp_coerce_to_tactic(
         @lib.str("Variable ") +
         @lib.str(id) +
         @lib.str(" should be bound to a tactic."),
-        loc?=loc,
+        loc?,
       )
   }
 }
@@ -732,9 +744,11 @@ fn tinterp_extend_values_with_bindings(
   lfun : @sorted_map.SortedMap[String, @pretyping.Val],
 ) -> @sorted_map.SortedMap[String, @pretyping.Val] {
   let (ln, lm) = subst
-  let of_cub = (c : @pretyping.ConstrUnderBinders) => match c {
-    (Empty, c) => Value::of_constr(c)
-    _ => Value::of_constr_under_binders(c)
+  let of_cub = (c : @pretyping.ConstrUnderBinders) => {
+    match c {
+      (Empty, c) => Value::of_constr(c)
+      _ => Value::of_constr_under_binders(c)
+    }
   }
   // For compatibility, bound variables are visible only if no other binding
   // of the same name exists
@@ -799,8 +813,8 @@ fn tinterp_ensure_freshness(env : @kernel.Env) -> @kernel.Env {
   @engine.process_rel_context(
     (d, e) => {
       let d : @kernel.RelDecl = match d {
-        LocalAssum(na, t) => LocalAssum({ ..na, name: Anonymous }, t)
-        LocalDef(na, b, t) => LocalDef({ ..na, name: Anonymous }, b, t)
+        LocalAssum(na, t) => LocalAssum({ ..na, name: Anonymous, }, t)
+        LocalDef(na, b, t) => LocalDef({ ..na, name: Anonymous, }, b, t)
       }
       @engine.push_rel(d, e)
     },
@@ -909,7 +923,7 @@ fn tinterp_interp_intro_pattern_var(
     v => coerce_to_intro_pattern(sigma, v),
     ist,
     Some((env, sigma)),
-    @lib.CAst::make(id, loc?=loc),
+    @lib.CAst::make(id, loc?),
   ) catch {
     e if tinterp_is_not_found(e) => IntroNaming(IntroIdentifier(id))
     e => raise e
@@ -929,7 +943,7 @@ fn tinterp_interp_intro_pattern_naming_var(
     v => coerce_to_intro_pattern_naming(sigma, v),
     ist,
     Some((env, sigma)),
-    @lib.CAst::make(id, loc?=loc),
+    @lib.CAst::make(id, loc?),
   ) catch {
     e if tinterp_is_not_found(e) => IntroIdentifier(id)
     e => raise e
@@ -938,7 +952,7 @@ fn tinterp_interp_intro_pattern_naming_var(
 
 ///|
 /// [interp_int ist ({loc; v = id} as locid)]
-pub fn interp_int(ist : InterpSign, id : @lib.CAst[String]) -> Int raise {
+pub fn interp_int(ist : InterpSign, id : @lib.CAst[String]) -> Int32 raise {
   tinterp_try_interp_ltac_var(v => coerce_to_int(v), ist, None, id) catch {
     e if tinterp_is_not_found(e) =>
       @lib.user_err(
@@ -953,8 +967,8 @@ pub fn interp_int(ist : InterpSign, id : @lib.CAst[String]) -> Int raise {
 /// [interp_int_or_var ist v]
 pub fn interp_int_or_var(
   ist : InterpSign,
-  v : @pretyping.OrVar[Int],
-) -> Int raise {
+  v : @pretyping.OrVar[Int32],
+) -> Int32 raise {
   match v {
     ArgVar(locid) => interp_int(ist, locid)
     ArgArg(n) => n
@@ -965,15 +979,15 @@ pub fn interp_int_or_var(
 /// [interp_nat_or_var ist x]
 fn tinterp_interp_nat_or_var(
   ist : InterpSign,
-  x : @pretyping.OrVar[Int],
-) -> Int raise {
+  x : @pretyping.OrVar[Int32],
+) -> Int32 raise {
   let loc = match x {
     ArgVar(v) => v.loc
     ArgArg(_) => None
   }
   let x = interp_int_or_var(ist, x)
   if x < 0 {
-    @lib.user_err(@lib.str("Nonnegative number expected."), loc?=loc)
+    @lib.user_err(@lib.str("Nonnegative number expected."), loc?)
   } else {
     x
   }
@@ -983,11 +997,11 @@ fn tinterp_interp_nat_or_var(
 /// [interp_int_as_list ist v]
 fn tinterp_interp_int_as_list(
   ist : InterpSign,
-  v : @pretyping.OrVar[Int],
-) -> @list.List[Int] raise {
+  v : @pretyping.OrVar[Int32],
+) -> @list.List[Int32] raise {
   match v {
     ArgVar(locid) =>
-      (try {
+      try {
         match ist.lfun.get(locid.v) {
           None => raise @library.NotFound
           Some(x) => coerce_to_int_list(x)
@@ -996,7 +1010,7 @@ fn tinterp_interp_int_as_list(
         e if tinterp_is_not_found(e) || tinterp_is_cannot_coerce(e) =>
           @list.List::singleton(interp_int(ist, locid))
         e => raise e
-      })
+      }
     ArgArg(n) => @list.List::singleton(n)
   }
 }
@@ -1005,8 +1019,8 @@ fn tinterp_interp_int_as_list(
 /// [interp_int_list ist l]
 fn tinterp_interp_int_list(
   ist : InterpSign,
-  l : @list.List[@pretyping.OrVar[Int]],
-) -> @list.List[Int] raise {
+  l : @list.List[@pretyping.OrVar[Int32]],
+) -> @list.List[Int32] raise {
   l.map(x => tinterp_interp_int_as_list(ist, x)).flatten()
 }
 
@@ -1095,19 +1109,19 @@ fn tinterp_interp_reference(
 ) -> @kernel.GlobRef raise {
   match r {
     ArgArg((_, r)) => r
-    ArgVar({ loc, v: id }) =>
+    ArgVar({ loc, v: id, }) =>
       tinterp_try_interp_ltac_var(
         v => coerce_to_reference(sigma, v),
         ist,
         Some((env, sigma)),
-        @lib.CAst::make(id, loc?=loc),
+        @lib.CAst::make(id, loc?),
       ) catch {
         e if tinterp_is_not_found(e) =>
           match env.lookup_named(id) {
             Some(d) => VarRef(d.id())
             None =>
               @library.Nametab::error_global_not_found(
-                @library.qualid_of_ident(id, loc?=loc),
+                @library.qualid_of_ident(id, loc?),
               )
           }
         e => raise e
@@ -1138,7 +1152,7 @@ fn tinterp_interp_evaluable(
   r : GCst,
 ) -> @pretyping.EvaluableRef raise {
   match r {
-    ArgArg((r, Some({ loc, v: id }))) =>
+    ArgArg((r, Some({ loc, v: id, }))) =>
       // Maybe [id] has been introduced by Intro-like tactics
       tinterp_try_interp_evaluable(env, id) catch {
         e if tinterp_is_not_found(e) =>
@@ -1147,24 +1161,24 @@ fn tinterp_interp_evaluable(
             EvalProjectionRef(_) => r
             _ =>
               @library.Nametab::error_global_not_found(
-                @library.qualid_of_ident(id, loc?=loc),
+                @library.qualid_of_ident(id, loc?),
               )
           }
         e => raise e
       }
     ArgArg((r, None)) => r
-    ArgVar({ loc, v: id }) =>
+    ArgVar({ loc, v: id, }) =>
       tinterp_try_interp_ltac_var(
         v => coerce_to_evaluable_ref(env, sigma, v),
         ist,
         Some((env, sigma)),
-        @lib.CAst::make(id, loc?=loc),
+        @lib.CAst::make(id, loc?),
       ) catch {
         e if tinterp_is_not_found(e) =>
           tinterp_try_interp_evaluable(env, id) catch {
             e if tinterp_is_not_found(e) =>
               @library.Nametab::error_global_not_found(
-                @library.qualid_of_ident(id, loc?=loc),
+                @library.qualid_of_ident(id, loc?),
               )
             e => raise e
           }
@@ -1177,8 +1191,8 @@ fn tinterp_interp_evaluable(
 /// [interp_occurrences ist occs]
 fn tinterp_interp_occurrences(
   ist : InterpSign,
-  occs : @pretyping.OccurrencesGen[@pretyping.OrVar[Int]],
-) -> @pretyping.OccurrencesGen[Int] raise {
+  occs : @pretyping.OccurrencesGen[@pretyping.OrVar[Int32]],
+) -> @pretyping.OccurrencesGen[Int32] raise {
   @pretyping.occurrences_map(l => tinterp_interp_int_list(ist, l), occs)
 }
 
@@ -1186,13 +1200,13 @@ fn tinterp_interp_occurrences(
 /// [interp_occurrences_expr ist occs]
 fn tinterp_interp_occurrences_expr(
   ist : InterpSign,
-  occs : @pretyping.OccurrencesGen[@pretyping.OrVar[Int]],
-) -> @pretyping.OccurrencesGen[@pretyping.OrVar[Int]] raise {
+  occs : @pretyping.OccurrencesGen[@pretyping.OrVar[Int32]],
+) -> @pretyping.OccurrencesGen[@pretyping.OrVar[Int32]] raise {
   // XXX we should be able to delete this function but hyp clauses still use
   // occurrences_expr
   let occs = tinterp_interp_occurrences(ist, occs)
   @pretyping.occurrences_map(
-    l => l.map(x => (ArgArg(x) : @pretyping.OrVar[Int])),
+    l => l.map(x => (ArgArg(x) : @pretyping.OrVar[Int32])),
     occs,
   )
 }
@@ -1204,11 +1218,11 @@ fn tinterp_interp_hyp_location(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   x : (
-    (@pretyping.OccurrencesGen[@pretyping.OrVar[Int]], @lib.CAst[String]),
+    (@pretyping.OccurrencesGen[@pretyping.OrVar[Int32]], @lib.CAst[String]),
     @pretyping.HypLocationFlag,
   ),
 ) -> (
-  (@pretyping.OccurrencesGen[@pretyping.OrVar[Int]], String),
+  (@pretyping.OccurrencesGen[@pretyping.OrVar[Int32]], String),
   @pretyping.HypLocationFlag,
 ) raise {
   let ((occs, id), hl) = x
@@ -1225,11 +1239,14 @@ fn tinterp_interp_hyp_location_list_as_list(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   x : (
-    (@pretyping.OccurrencesGen[@pretyping.OrVar[Int]], @lib.CAst[String]),
+    (@pretyping.OccurrencesGen[@pretyping.OrVar[Int32]], @lib.CAst[String]),
     @pretyping.HypLocationFlag,
   ),
 ) -> @list.List[
-  ((@pretyping.OccurrencesGen[@pretyping.OrVar[Int]], String), @pretyping.HypLocationFlag),
+  (
+    (@pretyping.OccurrencesGen[@pretyping.OrVar[Int32]], String),
+    @pretyping.HypLocationFlag,
+  ),
 ] raise {
   let ((occs, id), hl) = x
   match (occs, hl) {
@@ -1260,6 +1277,5 @@ fn tinterp_interp_clause(
         .flatten(),
       )
   }
-  { onhyps, concl_occs }
+  { onhyps, concl_occs, }
 }
-

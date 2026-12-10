@@ -24,11 +24,11 @@ let wit_bool : @pretyping.GenargType[Bool, Bool, Bool] = @tactics.wit_bool
 
 ///|
 #warnings("-unused_value")
-let wit_nat : @pretyping.GenargType[Int, Int, Int] = @tactics.wit_nat
+let wit_nat : @pretyping.GenargType[Int32, Int32, Int32] = @tactics.wit_nat
 
 ///|
 #warnings("-unused_value")
-let wit_int : @pretyping.GenargType[Int, Int, Int] = @tactics.wit_int
+let wit_int : @pretyping.GenargType[Int32, Int32, Int32] = @tactics.wit_int
 
 ///|
 #warnings("-unused_value")
@@ -41,17 +41,17 @@ let wit_pre_ident : @pretyping.GenargType[String, String, String] = @tactics.wit
 ///|
 #warnings("-unused_value")
 let wit_int_or_var : @pretyping.GenargType[
-  @pretyping.OrVar[Int],
-  @pretyping.OrVar[Int],
-  Int,
+  @pretyping.OrVar[Int32],
+  @pretyping.OrVar[Int32],
+  Int32,
 ] = @tactics.wit_int_or_var
 
 ///|
 #warnings("-unused_value")
 let wit_nat_or_var : @pretyping.GenargType[
-  @pretyping.OrVar[Int],
-  @pretyping.OrVar[Int],
-  Int,
+  @pretyping.OrVar[Int32],
+  @pretyping.OrVar[Int32],
+  Int32,
 ] = @tactics.wit_nat_or_var
 
 ///|
@@ -68,7 +68,11 @@ let wit_identref : @pretyping.GenargType[
 
 ///|
 #warnings("-unused_value")
-let wit_hyp : @pretyping.GenargType[@lib.CAst[String], @lib.CAst[String], String] = @tactics.wit_hyp
+let wit_hyp : @pretyping.GenargType[
+  @lib.CAst[String],
+  @lib.CAst[String],
+  String,
+] = @tactics.wit_hyp
 
 ///|
 #warnings("-unused_value")
@@ -144,7 +148,7 @@ let wit_generic_tactic : @pretyping.GenargType[
 
 ///|
 #warnings("-unused_value")
-let wit_integer : @pretyping.GenargType[Int, Int, Int] = @tactics.wit_integer
+let wit_integer : @pretyping.GenargType[Int32, Int32, Int32] = @tactics.wit_integer
 
 ///|
 #warnings("-unused_value")
@@ -184,18 +188,17 @@ let preident : @parsing.Entry[String] = @parsing.preident
 ///|
 /// [G_redexpr.int_or_var]
 #warnings("-unused_value")
-let int_or_var : @parsing.Entry[@pretyping.OrVar[Int]] = @vernac.int_or_var
+let int_or_var : @parsing.Entry[@pretyping.OrVar[Int32]] = @vernac.int_or_var
 
 ///|
 /// [Procq.Prim.ident] ([Constr.ident] is [[ id = Prim.ident -> id ]] upstream)]
 #warnings("-unused_value")
 let ident : @parsing.Entry[String] = @parsing.ident
 
-
 ///|
 /// [Procq.Prim.integer]
 #warnings("-unused_value")
-let integer : @parsing.Entry[Int] = @parsing.integer
+let integer : @parsing.Entry[Int32] = @parsing.integer
 
 ///|
 /// [Procq.Prim.string]
@@ -237,7 +240,6 @@ let qualid : @parsing.Entry[@library.Qualid] = @parsing.qualid
 #warnings("-unused_value")
 let constr : @parsing.Entry[@interp.ConstrExpr] = @parsing.constr
 
-
 ///|
 /// [Procq.Constr.term]
 #warnings("-unused_value")
@@ -261,7 +263,9 @@ let subprf : @parsing.Entry[@vernac.SynpureVernacExpr] = @vernac.subprf
 ///|
 /// [G_vernac.subprf_with_selector]
 #warnings("-unused_value")
-let subprf_with_selector : @parsing.Entry[(@proofs.GoalSelect?) -> @vernac.SynpureVernacExpr] = @vernac.subprf_with_selector
+let subprf_with_selector : @parsing.Entry[
+  (@proofs.GoalSelect?) -> @vernac.SynpureVernacExpr,
+] = @vernac.subprf_with_selector
 
 ///|
 /// [Pvernac.Vernac_.red_expr]
@@ -291,7 +295,9 @@ let strategy_flag : @parsing.Entry[@tactics.GlobRedFlag[@tactics.RCst]] = @verna
 ///|
 /// [G_redexpr.ref_or_pattern_occ]
 #warnings("-unused_value")
-let ref_or_pattern_occ : @parsing.Entry[@pretyping.WithOccurrencesExpr[@clib.Union[@tactics.RCst, @tactics.RPat]]] = @vernac.ref_or_pattern_occ
+let ref_or_pattern_occ : @parsing.Entry[
+  @pretyping.WithOccurrencesExpr[@clib.Union[@tactics.RCst, @tactics.RPat]],
+] = @vernac.ref_or_pattern_occ
 
 ///|
 /// [G_redexpr.unfold_occ]

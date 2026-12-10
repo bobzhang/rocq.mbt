@@ -38,12 +38,12 @@ priv struct PptacPrinter[T, D, P, RP, C, R, N, O, X, L] {
     @pretyping.GenericArgument[L],
   ) -> @lib.Pp raise
   pr_extend : (
-    Int,
+    Int32,
     MlTacticEntry,
     @list.List[GenTacticArg[T, D, P, RP, C, R, N, O, X, L]],
   ) -> @lib.Pp raise
   pr_alias : (
-    Int,
+    Int32,
     @kernel.KerName,
     @list.List[GenTacticArg[T, D, P, RP, C, R, N, O, X, L]],
   ) -> @lib.Pp raise
@@ -52,7 +52,7 @@ priv struct PptacPrinter[T, D, P, RP, C, R, N, O, X, L] {
 
 ///|
 /// The [strip_prod_binders] function given to [pr_atom].
-type PptacStrip[T] = (Int, T) -> (
+type PptacStrip[T] = (Int32, T) -> (
   @list.List[(@list.List[@lib.CAst[@kernel.Name]], T)],
   T,
 ) raise
@@ -63,7 +63,7 @@ type PptacStrip[T] = (Int, T) -> (
 /// [set_nth_name avoid n bll] of [pr_fix_tac].
 fn[T] pptac_set_nth_name(
   avoid : @sorted_set.SortedSet[String],
-  n : Int,
+  n : Int32,
   bll : @list.List[(@list.List[@lib.CAst[@kernel.Name]], T)],
 ) -> (String, @list.List[(@list.List[@lib.CAst[@kernel.Name]], T)]) raise {
   match bll {
@@ -77,7 +77,7 @@ fn[T] pptac_set_nth_name(
         let rest = arr[n - 1:].to_owned()
         match rest {
           [{ v: Name(id), .. }, ..] => (id, bll.prepend((nal, ty)))
-          [{ loc, v: Anonymous }, .. aft] => {
+          [{ loc, v: Anonymous, }, .. aft] => {
             let id = @engine.next_ident_away("y", avoid)
             let nal2 = bef
             nal2.push(@lib.CAst::make(loc?, @kernel.Name::Name(id)))
@@ -101,15 +101,17 @@ fn[T, D, P, RP, C, R, N, O, X, L] pptac_pr_fix_tac(
   sigma : @engine.EvarMap,
   pr : PptacPrinter[T, D, P, RP, C, R, N, O, X, L],
   strip_prod_binders : PptacStrip[T],
-  f : (String, Int, T),
+  f : (String, Int32, T),
 ) -> @lib.Pp raise {
   let (id, n, c) = f
   let (bll, ty) = strip_prod_binders(n, c)
   let names = bll.fold(init=@sorted_set.SortedSet::empty(), (ln, b) => {
     let (nal, _) = b
-    nal.fold(init=ln, (ln, na) => match na.v {
-      Name(id) => ln.insert(id)
-      _ => ln
+    nal.fold(init=ln, (ln, na) => {
+      match na.v {
+        Name(id) => ln.insert(id)
+        _ => ln
+      }
     })
   })
   let (idarg, bll) = pptac_set_nth_name(names, n, bll)
@@ -164,32 +166,34 @@ fn[T, D, P, RP, C, R, N, O, X, L] pptac_pr_atom(
   let prc = (c : T) => (pr.pr_constr)(env, sigma, c)
   let prlc = (c : T) => (pr.pr_lconstr)(env, sigma, c)
   let prdc = (c : D) => (pr.pr_dconstr)(env, sigma, c)
-  let pr_with_bindings = (cb : @proofs.WithBindings[T]) => pptac_pr_with_bindings(
-    prc, prlc, cb,
-  )
-  let pr_with_bindings_arg = (cb : WithBindingsArg[T]) => pptac_pr_with_bindings_arg(
-    prc, prlc, cb,
-  )
-  let pr_red_expr_ = (r : @tactics.RedExprGen[T, C, RP, O, @tactics.UserRedExpr[
-    L,
-  ]]) => pr_red_expr(
-    env,
-    sigma,
-    (
-      pr.pr_constr,
-      pr.pr_lconstr,
-      pr.pr_constant,
-      pr.pr_red_pattern,
-      pr.pr_occvar,
-      pr.pr_user_red,
-    ),
-    r,
-  )
+  let pr_with_bindings = (cb : @proofs.WithBindings[T]) => {
+    pptac_pr_with_bindings(prc, prlc, cb)
+  }
+  let pr_with_bindings_arg = (cb : WithBindingsArg[T]) => {
+    pptac_pr_with_bindings_arg(prc, prlc, cb)
+  }
+  let pr_red_expr_ = (
+    r : @tactics.RedExprGen[T, C, RP, O, @tactics.UserRedExpr[L]],
+  ) => {
+    pr_red_expr(
+      env,
+      sigma,
+      (
+        pr.pr_constr,
+        pr.pr_lconstr,
+        pr.pr_constant,
+        pr.pr_red_pattern,
+        pr.pr_occvar,
+        pr.pr_user_red,
+      ),
+      r,
+    )
+  }
   let pr_lconstrarg = (c : T) => {
     let p = prlc(c)
     @lib.spc() + p
   }
-  let pr_intarg = (n : Int) => @lib.spc() + @lib.int(n)
+  let pr_intarg = (n : Int32) => @lib.spc() + @lib.int(n)
   // Some printing combinators
   let pr_eliminator = (cb : @proofs.WithBindings[T]) => {
     let p = pptac_pr_arg(pr_with_bindings, cb)
@@ -203,7 +207,9 @@ fn[T, D, P, RP, C, R, N, O, X, L] pptac_pr_atom(
       @lib.str("(") + @printing.pr_id(id) + @lib.str(" :") + pc + @lib.str(")"),
     )
   }
-  let pr_tactic_ltactical = (t : X) => (pr.pr_tactic)(LevelLe(pptac_ltactical), t)
+  let pr_tactic_ltactical = (t : X) => {
+    (pr.pr_tactic)(LevelLe(pptac_ltactical), t)
+  }
   match a {
     // Basic tactics
     TacIntroPattern(false, Empty) => pptac_primitive("intros")
@@ -521,23 +527,26 @@ fn[T, D, P, RP, C, R, N, O, X, L] pptac_pr_let_clause(
   bl : @list.List[@kernel.Name],
   t : GenTacticArg[T, D, P, RP, C, R, N, O, X, L],
 ) -> @lib.Pp raise {
-  let pr_gen = (l : @interp.EntryRelativeLevel, arg : @pretyping.GenericArgument[
-    L,
-  ]) => (ctx.pr.pr_generic)(ctx.env, ctx.sigma, l, arg)
-  let pr = (a : GenTacticArg[T, D, P, RP, C, R, N, O, X, L]) => match a {
-    TacGeneric(_, arg) => {
-      let name = pptac_string_of_genarg_arg(
-        @pretyping.Genarg::genarg_tag(arg),
-      )
-      if name == "unit" || name == "int" {
-        // Hard-wired parsing rules
-        pr_gen(ltop, arg)
-      } else {
-        let p = pr_gen(ltop, arg)
-        @lib.str(name) + @lib.str(":") + @lib.surround(p)
+  let pr_gen = (
+    l : @interp.EntryRelativeLevel,
+    arg : @pretyping.GenericArgument[L],
+  ) => (ctx.pr.pr_generic)(ctx.env, ctx.sigma, l, arg)
+  let pr = (a : GenTacticArg[T, D, P, RP, C, R, N, O, X, L]) => {
+    match a {
+      TacGeneric(_, arg) => {
+        let name = pptac_string_of_genarg_arg(
+          @pretyping.Genarg::genarg_tag(arg),
+        )
+        if name == "unit" || name == "int" {
+          // Hard-wired parsing rules
+          pr_gen(ltop, arg)
+        } else {
+          let p = pr_gen(ltop, arg)
+          @lib.str(name) + @lib.str(":") + @lib.surround(p)
+        }
       }
+      _ => pptac_pr_tac(ctx, ltop, @lib.CAst::make(TacArg(t)))
     }
-    _ => pptac_pr_tac(ctx, ltop, @lib.CAst::make(TacArg(t)))
   }
   let pt = pr(t)
   @lib.hov(
@@ -588,26 +597,16 @@ fn[T, D, P, RP, C, R, N, O, X, L] pptac_pr_tac(
   let env = ctx.env
   let sigma = ctx.sigma
   let pr = ctx.pr
-  let pr_tac = (l : @interp.EntryRelativeLevel, t : GenTacticExpr[
-    T,
-    D,
-    P,
-    RP,
-    C,
-    R,
-    N,
-    O,
-    X,
-    L,
-  ]) => pptac_pr_tac(ctx, l, t)
-  let pr_tac_top = (t : GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]) => pptac_pr_tac(
-    ctx, ltop, t,
-  )
-  let pr_tactical = (t : GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]) => pptac_pr_tac(
-    ctx,
-    LevelLe(pptac_ltactical),
-    t,
-  )
+  let pr_tac = (
+    l : @interp.EntryRelativeLevel,
+    t : GenTacticExpr[T, D, P, RP, C, R, N, O, X, L],
+  ) => pptac_pr_tac(ctx, l, t)
+  let pr_tac_top = (t : GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]) => {
+    pptac_pr_tac(ctx, ltop, t)
+  }
+  let pr_tactical = (t : GenTacticExpr[T, D, P, RP, C, R, N, O, X, L]) => {
+    pptac_pr_tac(ctx, LevelLe(pptac_ltactical), t)
+  }
   let loc = tac.loc
   let (strm, prec) = match tac.v {
     TacAbstract(t, None) => {
@@ -718,10 +717,7 @@ fn[T, D, P, RP, C, R, N, O, X, L] pptac_pr_tac(
     TacThens(t, tl) => {
       let ptl = pptac_pr_seq_body(x => pptac_pr_opt_tactic(pr_tac_top, x), tl)
       let pt = pr_tac(LevelLe(pptac_lseq), t)
-      (
-        @lib.hov(1, pt + pptac_pr_then() + @lib.spc() + ptl),
-        pptac_lseq,
-      )
+      (@lib.hov(1, pt + pptac_pr_then() + @lib.spc() + ptl), pptac_lseq)
     }
     TacThen(t1, t2) => {
       let p2 = pr_tac(LevelLt(pptac_lseq), t2)
@@ -734,10 +730,7 @@ fn[T, D, P, RP, C, R, N, O, X, L] pptac_pr_tac(
     TacThens3parts(t1, tf, t2, tl) => {
       let pthen = pptac_pr_then_gen(pr_tac_top, tf, t2, tl)
       let p1 = pr_tac(LevelLe(pptac_lseq), t1)
-      (
-        @lib.hov(1, p1 + pptac_pr_then() + @lib.spc() + pthen),
-        pptac_lseq,
-      )
+      (@lib.hov(1, p1 + pptac_pr_then() + @lib.spc() + pthen), pptac_lseq)
     }
     TacTry(t) => {
       let p = pr_tactical(t)
@@ -775,10 +768,7 @@ fn[T, D, P, RP, C, R, N, O, X, L] pptac_pr_tac(
       (
         @lib.hov(
           1,
-          pptac_keyword("time") +
-          @lib.pr_opt(@lib.qstring, s) +
-          @lib.spc() +
-          p,
+          pptac_keyword("time") + @lib.pr_opt(@lib.qstring, s) + @lib.spc() + p,
         ),
         pptac_ltactical,
       )
@@ -789,19 +779,13 @@ fn[T, D, P, RP, C, R, N, O, X, L] pptac_pr_tac(
     }
     TacProgress(t) => {
       let p = pr_tactical(t)
-      (
-        @lib.hov(1, pptac_keyword("progress") + @lib.spc() + p),
-        pptac_ltactical,
-      )
+      (@lib.hov(1, pptac_keyword("progress") + @lib.spc() + p), pptac_ltactical)
     }
     TacOr(t1, t2) => {
       let p2 = pr_tac(LevelLe(pptac_lorelse), t2)
       let p1 = pr_tac(LevelLt(pptac_lorelse), t1)
       (
-        @lib.hov(
-          1,
-          p1 + @lib.spc() + @lib.str("+") + @lib.brk(1, 1) + p2,
-        ),
+        @lib.hov(1, p1 + @lib.spc() + @lib.str("+") + @lib.brk(1, 1) + p2),
         pptac_lorelse,
       )
     }
@@ -843,10 +827,7 @@ fn[T, D, P, RP, C, R, N, O, X, L] pptac_pr_tac(
       let p2 = pr_tac(LevelLe(pptac_lorelse), t2)
       let p1 = pr_tac(LevelLt(pptac_lorelse), t1)
       (
-        @lib.hov(
-          1,
-          p1 + @lib.spc() + @lib.str("||") + @lib.brk(1, 1) + p2,
-        ),
+        @lib.hov(1, p1 + @lib.spc() + @lib.str("||") + @lib.brk(1, 1) + p2),
         pptac_lorelse,
       )
     }
@@ -855,7 +836,7 @@ fn[T, D, P, RP, C, R, N, O, X, L] pptac_pr_tac(
         ArgArg(0) => @lib.mt()
         _ =>
           pptac_pr_arg(
-            (x : @pretyping.OrVar[Int]) => @printing.pr_or_var(@lib.int, x),
+            (x : @pretyping.OrVar[Int32]) => @printing.pr_or_var(@lib.int, x),
             n,
           )
       }
@@ -879,10 +860,7 @@ fn[T, D, P, RP, C, R, N, O, X, L] pptac_pr_tac(
     }
     TacSelect(s, tac) => {
       let p = pr_tac_top(tac)
-      (
-        pr_goal_selector(toplevel=false, s) + @lib.spc() + p,
-        pptac_ltactical,
-      )
+      (pr_goal_selector(toplevel=false, s) + @lib.spc() + p, pptac_ltactical)
     }
     TacId(l) => {
       let pl = prlist_r(
@@ -893,7 +871,7 @@ fn[T, D, P, RP, C, R, N, O, X, L] pptac_pr_tac(
     }
     TacAtom(t) => {
       let p = pptac_pr_atom(env, sigma, pr, ctx.strip, t)
-      (@printing.pr_with_comments(loc?=loc, @lib.hov(1, p)), pptac_ltatom)
+      (@printing.pr_with_comments(loc?, @lib.hov(1, p)), pptac_ltatom)
     }
     TacArg(Tacexp(e)) => (pr_tac(inherited, (ctx.unbox)(e)), pptac_latom)
     TacArg(ConstrMayEval(ConstrTerm(c))) => {
@@ -936,27 +914,21 @@ fn[T, D, P, RP, C, R, N, O, X, L] pptac_pr_tac(
     }
     TacArg(TacCall({ v: (f, Empty), .. })) =>
       ((pr.pr_reference)(f), pptac_latom)
-    TacArg(TacCall({ loc, v: (f, l) })) => {
+    TacArg(TacCall({ loc, v: (f, l), })) => {
       let pl = prlist_with_sep_r(@lib.spc, a => pptac_pr_tacarg(ctx, a), l)
       let pf = (pr.pr_reference)(f)
       (
-        @printing.pr_with_comments(
-          loc?=loc,
-          @lib.hov(1, pf + @lib.spc() + pl),
-        ),
+        @printing.pr_with_comments(loc?, @lib.hov(1, pf + @lib.spc() + pl)),
         pptac_lcall,
       )
     }
     TacArg(a) => (pptac_pr_tacarg(ctx, a), pptac_latom)
     TacML(s, l) =>
-      (
-        @printing.pr_with_comments(loc?=loc, (pr.pr_extend)(1, s, l)),
-        pptac_lcall,
-      )
+      (@printing.pr_with_comments(loc?, (pr.pr_extend)(1, s, l)), pptac_lcall)
     TacAlias(kn, l) =>
       (
         @printing.pr_with_comments(
-          loc?=loc,
+          loc?,
           (pr.pr_alias)(pptac_level_of(inherited), kn, l),
         ),
         pptac_latom,
@@ -1010,7 +982,7 @@ fn[T, D, P, RP, C, R, N, O, X, L] pptac_pr_tacarg(
 ///|
 /// [strip_prod_binders_glob_constr n (ty, _)]
 fn pptac_strip_prod_binders_glob_constr(
-  n : Int,
+  n : Int32,
   ty : @interp.GlobConstrAndExpr,
 ) -> (
   @list.List[(@list.List[@lib.CAst[@kernel.Name]], @interp.GlobConstrAndExpr)],
@@ -1022,7 +994,9 @@ fn pptac_strip_prod_binders_glob_constr(
   while n != 0 {
     match ty.get() {
       GProd(na, _, Explicit, a, b) => {
-        acc = acc.prepend((@list.List::singleton(@lib.CAst::make(na)), (a, None)))
+        acc = acc.prepend(
+          (@list.List::singleton(@lib.CAst::make(na)), (a, None)),
+        )
         n = n - 1
         ty = b
       }
@@ -1038,7 +1012,7 @@ fn pptac_strip_prod_binders_glob_constr(
 ///|
 /// [strip_prod_binders_constr n ty]
 fn pptac_strip_prod_binders_constr(
-  n : Int,
+  n : Int32,
   ty : @kernel.Constr,
 ) -> (
   @list.List[(@list.List[@lib.CAst[@kernel.Name]], @kernel.Constr)],
@@ -1071,9 +1045,9 @@ pub fn pr_raw_tactic_level(
   lev : @interp.EntryRelativeLevel,
   t : RawTacticExpr,
 ) -> @lib.Pp raise {
-  let prtac = (l : @interp.EntryRelativeLevel, t : RawTacticExpr) => pr_raw_tactic_level(
-    env, sigma, l, t,
-  )
+  let prtac = (l : @interp.EntryRelativeLevel, t : RawTacticExpr) => {
+    pr_raw_tactic_level(env, sigma, l, t)
+  }
   let pr : PptacPrinter[
     RTrm,
     RTrm,
@@ -1096,12 +1070,9 @@ pub fn pr_raw_tactic_level(
     pr_reference: r => @printing.pr_qualid(r),
     pr_name: n => @printing.pr_lident(n),
     pr_occvar: o => @printing.pr_or_var(@lib.int, o),
-    pr_generic: (env, sigma, level, v) => @printing.pr_raw_generic(
-      env,
-      sigma,
-      level~,
-      v,
-    ),
+    pr_generic: (env, sigma, level, v) => {
+      @printing.pr_raw_generic(env, sigma, level~, v)
+    },
     pr_extend: (lev, ml, args) => pptac_pr_extend_rec(prtac, lev, ml, args),
     pr_alias: (lev, key, args) => pptac_pr_alias_rec(prtac, lev, key, args),
     pr_user_red: (env, sigma, u) => @tactics.pr_raw_user_red_expr(env, sigma, u),
@@ -1166,9 +1137,9 @@ fn pptac_pr_glob_tactic_level(
   lev : @interp.EntryRelativeLevel,
   t : GlobTacticExpr,
 ) -> @lib.Pp raise {
-  let prtac = (l : @interp.EntryRelativeLevel, t : GlobTacticExpr) => pptac_pr_glob_tactic_level(
-    env, l, t,
-  )
+  let prtac = (l : @interp.EntryRelativeLevel, t : GlobTacticExpr) => {
+    pptac_pr_glob_tactic_level(env, l, t)
+  }
   let pr : PptacPrinter[
     GTrm,
     GTrm,
@@ -1184,40 +1155,37 @@ fn pptac_pr_glob_tactic_level(
     pr_tactic: (l, t) => pptac_pr_glob_tactic_level(env, l, t.0),
     pr_constr: (env, sigma, c) => @printing.pr_glob_constr_env(env, sigma, c.0),
     pr_dconstr: (env, sigma, c) => @printing.pr_glob_constr_env(env, sigma, c.0),
-    pr_lconstr: (env, sigma, c) => @printing.pr_lglob_constr_env(env, sigma, c.0),
-    pr_red_pattern: (env, sigma, c) => @printing.pr_glob_constr_env(
-      env,
-      sigma,
-      c.0,
-    ),
-    pr_constant: c => @printing.pr_or_var(
-      x => pr_and_short_name(r => pr_evaluable_reference_env(env, r), x),
-      c,
-    ),
-    pr_lpattern: (env, sigma, p) => @printing.pr_lglob_constr_env(
-      env,
-      sigma,
-      p.1.0,
-    ),
-    pr_reference: r => pptac_pr_ltac_or_var(
-      x => @printing.pr_located(kn => pr_ltac_constant(kn), x),
-      r,
-    ),
+    pr_lconstr: (env, sigma, c) => {
+      @printing.pr_lglob_constr_env(env, sigma, c.0)
+    },
+    pr_red_pattern: (env, sigma, c) => {
+      @printing.pr_glob_constr_env(env, sigma, c.0)
+    },
+    pr_constant: c => {
+      @printing.pr_or_var(
+        x => pr_and_short_name(r => pr_evaluable_reference_env(env, r), x),
+        c,
+      )
+    },
+    pr_lpattern: (env, sigma, p) => {
+      @printing.pr_lglob_constr_env(env, sigma, p.1.0)
+    },
+    pr_reference: r => {
+      pptac_pr_ltac_or_var(
+        x => @printing.pr_located(kn => pr_ltac_constant(kn), x),
+        r,
+      )
+    },
     pr_name: n => @printing.pr_lident(n),
     pr_occvar: o => @printing.pr_or_var(@lib.int, o),
-    pr_generic: (env, sigma, level, v) => @printing.pr_glb_generic(
-      env,
-      sigma,
-      level~,
-      v,
-    ),
+    pr_generic: (env, sigma, level, v) => {
+      @printing.pr_glb_generic(env, sigma, level~, v)
+    },
     pr_extend: (lev, ml, args) => pptac_pr_extend_rec(prtac, lev, ml, args),
     pr_alias: (lev, key, args) => pptac_pr_alias_rec(prtac, lev, key, args),
-    pr_user_red: (env, sigma, u) => @tactics.pr_glob_user_red_expr(
-      env,
-      sigma,
-      u,
-    ),
+    pr_user_red: (env, sigma, u) => {
+      @tactics.pr_glob_user_red_expr(env, sigma, u)
+    },
   }
   pptac_pr_tac(
     {
@@ -1262,16 +1230,12 @@ pub fn pr_atomic_tactic(
     pr_constr: (env, sigma, c) => @printing.pr_econstr_env(env, sigma, c),
     pr_dconstr: (env, sigma, c) => @printing.pr_glob_constr_env(env, sigma, c.0),
     pr_lconstr: (env, sigma, c) => @printing.pr_leconstr_env(env, sigma, c),
-    pr_red_pattern: (env, sigma, c) => @printing.pr_constr_pattern_env(
-      env,
-      sigma,
-      c,
-    ),
-    pr_lpattern: (env, sigma, c) => @printing.pr_lconstr_pattern_env(
-      env,
-      sigma,
-      c,
-    ),
+    pr_red_pattern: (env, sigma, c) => {
+      @printing.pr_constr_pattern_env(env, sigma, c)
+    },
+    pr_lpattern: (env, sigma, c) => {
+      @printing.pr_lconstr_pattern_env(env, sigma, c)
+    },
     pr_constant: c => pr_evaluable_reference_env(env, c),
     pr_reference: r => @printing.pr_located(kn => pr_ltac_constant(kn), r),
     pr_name: n => @printing.pr_id(n),
@@ -1296,7 +1260,7 @@ pub fn pr_atomic_tactic(
 pub fn pr_raw_extend(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  lev : Int,
+  lev : Int32,
   ml : MlTacticEntry,
   args : @list.List[RawTacticArg],
 ) -> @lib.Pp raise {
@@ -1312,7 +1276,7 @@ pub fn pr_raw_extend(
 /// [pr_glob_extend env lev ml args]
 pub fn pr_glob_extend(
   env : @kernel.Env,
-  lev : Int,
+  lev : Int32,
   ml : MlTacticEntry,
   args : @list.List[GlobTacticArg],
 ) -> @lib.Pp raise {
@@ -1328,7 +1292,7 @@ pub fn pr_glob_extend(
 /// [pr_alias pr lev key args]
 pub fn pr_alias(
   pr : (@pretyping.Val) -> @lib.Pp raise,
-  lev : Int,
+  lev : Int32,
   key : @kernel.KerName,
   args : @list.List[@pretyping.Val],
 ) -> @lib.Pp raise {
@@ -1339,7 +1303,7 @@ pub fn pr_alias(
 /// [pr_extend pr lev ml args]
 pub fn pr_extend(
   pr : (@pretyping.Val) -> @lib.Pp raise,
-  lev : Int,
+  lev : Int32,
   ml : MlTacticEntry,
   args : @list.List[@pretyping.Val],
 ) -> @lib.Pp raise {
@@ -1367,63 +1331,59 @@ pub fn pp_ltac_call_kind(k : LtacCallKind) -> @lib.Pp raise {
 ///|
 /// The printers given to the raw extra genarg printers: [pr_constr_expr],
 /// [pr_lconstr_expr], [pr_raw_tactic_level].
-let pptac_raw_prc : RawConstrPrinter = (env, sigma, c) => pptac_pr_constr_expr(
-  env, sigma, c,
-)
+let pptac_raw_prc : RawConstrPrinter = (env, sigma, c) => {
+  pptac_pr_constr_expr(env, sigma, c)
+}
 
 ///|
-let pptac_raw_prlc : RawConstrPrinter = (env, sigma, c) => pptac_pr_lconstr_expr(
-  env, sigma, c,
-)
+let pptac_raw_prlc : RawConstrPrinter = (env, sigma, c) => {
+  pptac_pr_lconstr_expr(env, sigma, c)
+}
 
 ///|
-let pptac_raw_prtac : RawTacticPrinter = (env, sigma, l, t) => pr_raw_tactic_level(
-  env, sigma, l, t,
-)
+let pptac_raw_prtac : RawTacticPrinter = (env, sigma, l, t) => {
+  pr_raw_tactic_level(env, sigma, l, t)
+}
 
 ///|
 /// The printers given to the glob extra genarg printers.
-let pptac_glb_prc : GlobConstrPrinter = (env, sigma, c) => pptac_pr_and_constr_expr(
-  c => pptac_pr_glob_constr_pptac(env, sigma, c),
-  c,
-)
+let pptac_glb_prc : GlobConstrPrinter = (env, sigma, c) => {
+  pptac_pr_and_constr_expr(c => pptac_pr_glob_constr_pptac(env, sigma, c), c)
+}
 
 ///|
-let pptac_glb_prlc : GlobConstrPrinter = (env, sigma, c) => pptac_pr_and_constr_expr(
-  c => pptac_pr_lglob_constr_pptac(env, sigma, c),
-  c,
-)
+let pptac_glb_prlc : GlobConstrPrinter = (env, sigma, c) => {
+  pptac_pr_and_constr_expr(c => pptac_pr_lglob_constr_pptac(env, sigma, c), c)
+}
 
 ///|
-let pptac_glb_prtac : GlobTacticPrinter = (env, _sigma, l, t) => pptac_pr_glob_tactic_level(
-  env, l, t,
-)
+let pptac_glb_prtac : GlobTacticPrinter = (env, _sigma, l, t) => {
+  pptac_pr_glob_tactic_level(env, l, t)
+}
 
 ///|
 /// The printers given to the top extra genarg printers: [pr_econstr_env],
 /// [pr_leconstr_env], and a tactic printer printing [<tactic>].
-let pptac_top_prc : ConstrPrinter = (env, sigma, c) => @printing.pr_econstr_env(
-  env, sigma, c,
-)
+let pptac_top_prc : ConstrPrinter = (env, sigma, c) => {
+  @printing.pr_econstr_env(env, sigma, c)
+}
 
 ///|
-let pptac_top_prlc : ConstrPrinter = (env, sigma, c) => @printing.pr_leconstr_env(
-  env, sigma, c,
-)
+let pptac_top_prlc : ConstrPrinter = (env, sigma, c) => {
+  @printing.pr_leconstr_env(env, sigma, c)
+}
 
 ///|
-let pptac_top_prtac : TacValuePrinter = (_env, _sigma, _, _) => @lib.str(
-  "<tactic>",
-)
+let pptac_top_prtac : TacValuePrinter = (_env, _sigma, _, _) => {
+  @lib.str("<tactic>")
+}
 
 ///|
 fn[A, B, C] pptac_check_extra_arg(wit : @pretyping.GenargType[A, B, C]) -> Unit {
   match wit.argument_type() {
     ExtraArgType(_) => ()
     _ =>
-      abort(
-        "Can declare a pretty-printing rule only for extra argument types.",
-      )
+      abort("Can declare a pretty-printing rule only for extra argument types.")
   }
 }
 
@@ -1436,15 +1396,21 @@ pub fn[A, B, C] declare_extra_genarg_pprule(
   top : ExtraGenargPrinter[C],
 ) -> Unit {
   pptac_check_extra_arg(wit)
-  let f : (A) -> @printing.PrinterResult raise = x => @printing.PrinterBasic(fn(env, sigma) raise {
-    raw(env)(sigma)(pptac_raw_prc)(pptac_raw_prlc)(pptac_raw_prtac)(x)
-  })
-  let g : (B) -> @printing.PrinterResult raise = x => @printing.PrinterBasic(fn(env, sigma) raise {
-    glob(env)(sigma)(pptac_glb_prc)(pptac_glb_prlc)(pptac_glb_prtac)(x)
-  })
-  let h : (C) -> @printing.TopPrinterResult raise = x => @printing.TopPrinterNeedsContext(fn(env, sigma) raise {
-    top(env)(sigma)(pptac_top_prc)(pptac_top_prlc)(pptac_top_prtac)(x)
-  })
+  let f : (A) -> @printing.PrinterResult raise = x => {
+    @printing.PrinterBasic(fn(env, sigma) raise {
+      raw(env)(sigma)(pptac_raw_prc)(pptac_raw_prlc)(pptac_raw_prtac)(x)
+    })
+  }
+  let g : (B) -> @printing.PrinterResult raise = x => {
+    @printing.PrinterBasic(fn(env, sigma) raise {
+      glob(env)(sigma)(pptac_glb_prc)(pptac_glb_prlc)(pptac_glb_prtac)(x)
+    })
+  }
+  let h : (C) -> @printing.TopPrinterResult raise = x => {
+    @printing.TopPrinterNeedsContext(fn(env, sigma) raise {
+      top(env)(sigma)(pptac_top_prc)(pptac_top_prlc)(pptac_top_prtac)(x)
+    })
+  }
   @printing.register_print0(wit, f, g, h)
 }
 
@@ -1460,27 +1426,33 @@ pub fn[A, B, C] declare_extra_genarg_pprule_with_level(
   non_surrounded : @interp.EntryRelativeLevel,
 ) -> Unit {
   pptac_check_extra_arg(wit)
-  let f : (A) -> @printing.PrinterResult raise = x => @printing.PrinterNeedsLevel({
-    default_already_surrounded: surrounded,
-    default_ensure_surrounded: non_surrounded,
-    printer: fn(env, sigma, n) raise {
-      raw(env)(sigma)(pptac_raw_prc)(pptac_raw_prlc)(pptac_raw_prtac)(n)(x)
-    },
-  })
-  let g : (B) -> @printing.PrinterResult raise = x => @printing.PrinterNeedsLevel({
-    default_already_surrounded: surrounded,
-    default_ensure_surrounded: non_surrounded,
-    printer: fn(env, sigma, n) raise {
-      glob(env)(sigma)(pptac_glb_prc)(pptac_glb_prlc)(pptac_glb_prtac)(n)(x)
-    },
-  })
-  let h : (C) -> @printing.TopPrinterResult raise = x => @printing.TopPrinterNeedsContextAndLevel({
-    default_already_surrounded: surrounded,
-    default_ensure_surrounded: non_surrounded,
-    printer: fn(env, sigma, n) raise {
-      top(env)(sigma)(pptac_top_prc)(pptac_top_prlc)(pptac_top_prtac)(n)(x)
-    },
-  })
+  let f : (A) -> @printing.PrinterResult raise = x => {
+    @printing.PrinterNeedsLevel({
+      default_already_surrounded: surrounded,
+      default_ensure_surrounded: non_surrounded,
+      printer: fn(env, sigma, n) raise {
+        raw(env)(sigma)(pptac_raw_prc)(pptac_raw_prlc)(pptac_raw_prtac)(n)(x)
+      },
+    })
+  }
+  let g : (B) -> @printing.PrinterResult raise = x => {
+    @printing.PrinterNeedsLevel({
+      default_already_surrounded: surrounded,
+      default_ensure_surrounded: non_surrounded,
+      printer: fn(env, sigma, n) raise {
+        glob(env)(sigma)(pptac_glb_prc)(pptac_glb_prlc)(pptac_glb_prtac)(n)(x)
+      },
+    })
+  }
+  let h : (C) -> @printing.TopPrinterResult raise = x => {
+    @printing.TopPrinterNeedsContextAndLevel({
+      default_already_surrounded: surrounded,
+      default_ensure_surrounded: non_surrounded,
+      printer: fn(env, sigma, n) raise {
+        top(env)(sigma)(pptac_top_prc)(pptac_top_prlc)(pptac_top_prtac)(n)(x)
+      },
+    })
+  }
   @printing.register_print0(wit, f, g, h)
 }
 
@@ -1511,12 +1483,14 @@ fn pptac_pr_red_expr_env(r : @tactics.RedExpr) -> @printing.TopPrinterResult {
         (e, s, c) => @printing.pr_econstr_env(e, s, c),
         (e, s, c) => @printing.pr_leconstr_env(e, s, c),
         r => pr_evaluable_reference_env(env, r),
-        (env, sigma, c) => @printing.pr_constr_pattern_env(
-          flags=@pretyping.ExternFlags::current(),
-          env,
-          sigma,
-          c,
-        ),
+        (env, sigma, c) => {
+          @printing.pr_constr_pattern_env(
+            flags=@pretyping.ExternFlags::current(),
+            env,
+            sigma,
+            c,
+          )
+        },
         o => @lib.int(o),
         (e, s, u) => @tactics.pr_glob_user_red_expr(e, s, u),
       ),
@@ -1582,16 +1556,20 @@ fn pptac_pr_destruction_arg_env(
 pub fn[A] make_constr_printer(
   f : (@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, A) -> @lib.Pp raise,
 ) -> @printing.TopPrinter[A] {
-  c => TopPrinterNeedsContextAndLevel({
-    default_already_surrounded: @printing.ltop,
-    default_ensure_surrounded: @printing.lsimpleconstr,
-    printer: (env, sigma, n) => f(env, sigma, n, c),
-  })
+  c => {
+    TopPrinterNeedsContextAndLevel({
+      default_already_surrounded: @printing.ltop,
+      default_ensure_surrounded: @printing.lsimpleconstr,
+      printer: (env, sigma, n) => f(env, sigma, n, c),
+    })
+  }
 }
 
 ///|
 /// [lift f a]
-fn[A] pptac_lift(f : (A) -> @lib.Pp raise) -> (A) -> @printing.PrinterResult raise {
+fn[A] pptac_lift(
+  f : (A) -> @lib.Pp raise,
+) -> (A) -> @printing.PrinterResult raise {
   a => PrinterBasic((_env, _sigma) => f(a))
 }
 
@@ -1644,7 +1622,9 @@ fn pptac_pr_glob_intro_pattern(
 ) -> @printing.PrinterResult {
   PrinterBasic(fn(env, sigma) raise {
     pptac_misc_pr_intro_pattern(
-      (c : @interp.GlobConstrAndExpr) => pptac_pr_glob_constr_pptac(env, sigma, c.0),
+      (c : @interp.GlobConstrAndExpr) => {
+        pptac_pr_glob_constr_pptac(env, sigma, c.0)
+      },
       p,
     )
   })
@@ -1655,7 +1635,9 @@ fn pptac_glob_prc(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
 ) -> (@interp.GlobConstrAndExpr) -> @lib.Pp raise {
-  c => pptac_pr_and_constr_expr(c => pptac_pr_glob_constr_pptac(env, sigma, c), c)
+  c => {
+    pptac_pr_and_constr_expr(c => pptac_pr_glob_constr_pptac(env, sigma, c), c)
+  }
 }
 
 ///|
@@ -1663,24 +1645,30 @@ fn pptac_glob_prlc(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
 ) -> (@interp.GlobConstrAndExpr) -> @lib.Pp raise {
-  c => pptac_pr_and_constr_expr(
-    c => pptac_pr_lglob_constr_pptac(env, sigma, c),
-    c,
-  )
+  c => {
+    pptac_pr_and_constr_expr(c => pptac_pr_lglob_constr_pptac(env, sigma, c), c)
+  }
 }
 
 ///|
 fn init {
-  let pr_bool : (Bool) -> @lib.Pp raise = b => if b { @lib.str("true") } else { @lib.str("false") }
+  let pr_bool : (Bool) -> @lib.Pp raise = b => {
+    if b {
+      @lib.str("true")
+    } else {
+      @lib.str("false")
+    }
+  }
   let pr_unit : (Unit) -> @lib.Pp raise = _ => @lib.str("()")
-  let pr_int_or_var : (@pretyping.OrVar[Int]) -> @lib.Pp raise = x => @printing.pr_or_var(
-    @lib.int,
-    x,
-  )
-  let pr_glob_global : (@pretyping.OrVar[(@lib.Loc?, @kernel.GlobRef)]) -> @lib.Pp raise = x => @printing.pr_or_var(
-    y => @printing.pr_located(g => pptac_pr_global(g), y),
-    x,
-  )
+  let pr_int_or_var : (@pretyping.OrVar[Int32]) -> @lib.Pp raise = x => {
+    @printing.pr_or_var(@lib.int, x)
+  }
+  let pr_glob_global : (@pretyping.OrVar[(@lib.Loc?, @kernel.GlobRef)]) -> @lib.Pp raise = x => {
+    @printing.pr_or_var(
+      y => @printing.pr_located(g => pptac_pr_global(g), y),
+      x,
+    )
+  }
   pptac_register_basic_print0(
     @tactics.wit_int_or_var,
     pr_int_or_var,
@@ -1733,90 +1721,83 @@ fn init {
     @tactics.wit_clause_dft_concl,
     pptac_lift(c => pr_clauses(Some(true), x => @printing.pr_lident(x), c)),
     pptac_lift(c => pr_clauses(Some(true), x => @printing.pr_lident(x), c)),
-    c => TopPrinterBasic(fn() {
-      pr_clauses(
-        Some(true),
-        (id : String) => @printing.pr_lident(@lib.CAst::make(id)),
-        c,
-      )
-    }),
+    c => {
+      TopPrinterBasic(fn() {
+        pr_clauses(
+          Some(true),
+          (id : String) => @printing.pr_lident(@lib.CAst::make(id)),
+          c,
+        )
+      })
+    },
   )
   @printing.register_print0(
     @tactics.wit_constr,
     pptac_lift_env((env, sigma, c) => pptac_pr_constr_expr(env, sigma, c)),
-    pptac_lift_env((env, sigma, c : @interp.GlobConstrAndExpr) => pptac_pr_glob_constr_pptac(
-      env,
-      sigma,
-      c.0,
-    )),
-    make_constr_printer((env, sigma, n, c) => @printing.pr_econstr_n_env(
-      env,
-      sigma,
-      n,
-      c,
-    )),
+    pptac_lift_env((env, sigma, c : @interp.GlobConstrAndExpr) => {
+      pptac_pr_glob_constr_pptac(env, sigma, c.0)
+    }),
+    make_constr_printer((env, sigma, n, c) => {
+      @printing.pr_econstr_n_env(env, sigma, n, c)
+    }),
   )
   @printing.register_print0(
     @tactics.wit_uconstr,
     pptac_lift_env((env, sigma, c) => pptac_pr_constr_expr(env, sigma, c)),
-    pptac_lift_env((env, sigma, c : @interp.GlobConstrAndExpr) => pptac_pr_glob_constr_pptac(
-      env,
-      sigma,
-      c.0,
-    )),
-    make_constr_printer((env, sigma, n, c) => @printing.pr_closed_glob_n_env(
-      env,
-      sigma,
-      n,
-      c,
-    )),
+    pptac_lift_env((env, sigma, c : @interp.GlobConstrAndExpr) => {
+      pptac_pr_glob_constr_pptac(env, sigma, c.0)
+    }),
+    make_constr_printer((env, sigma, n, c) => {
+      @printing.pr_closed_glob_n_env(env, sigma, n, c)
+    }),
   )
   @printing.register_print0(
     @tactics.wit_open_constr,
     pptac_lift_env((env, sigma, c) => pptac_pr_constr_expr(env, sigma, c)),
-    pptac_lift_env((env, sigma, c : @interp.GlobConstrAndExpr) => pptac_pr_glob_constr_pptac(
-      env,
-      sigma,
-      c.0,
-    )),
-    make_constr_printer((env, sigma, n, c) => @printing.pr_econstr_n_env(
-      env,
-      sigma,
-      n,
-      c,
-    )),
+    pptac_lift_env((env, sigma, c : @interp.GlobConstrAndExpr) => {
+      pptac_pr_glob_constr_pptac(env, sigma, c.0)
+    }),
+    make_constr_printer((env, sigma, n, c) => {
+      @printing.pr_econstr_n_env(env, sigma, n, c)
+    }),
   )
   @printing.register_print0(
     @tactics.wit_red_expr,
-    pptac_lift_env((env, sigma, r) => pr_red_expr(
-      env,
-      sigma,
-      (
-        (env, sigma, c) => pptac_pr_constr_expr(env, sigma, c),
-        (env, sigma, c) => pptac_pr_lconstr_expr(env, sigma, c),
-        c => @printing.pr_or_by_notation(@printing.pr_qualid, c),
-        (env, sigma, c) => pptac_pr_constr_pattern_expr(env, sigma, c),
-        x => pr_int_or_var(x),
-        (env, sigma, u) => @tactics.pr_raw_user_red_expr(env, sigma, u),
-      ),
-      r,
-    )),
-    pptac_lift_env((env, sigma, r) => pr_red_expr(
-      env,
-      sigma,
-      (
-        (env, sigma, c) => pptac_glob_prc(env, sigma)(c),
-        (env, sigma, c) => pptac_glob_prlc(env, sigma)(c),
-        c => @printing.pr_or_var(
-          x => pr_and_short_name(r => pptac_pr_evaluable_reference(r), x),
-          c,
+    pptac_lift_env((env, sigma, r) => {
+      pr_red_expr(
+        env,
+        sigma,
+        (
+          (env, sigma, c) => pptac_pr_constr_expr(env, sigma, c),
+          (env, sigma, c) => pptac_pr_lconstr_expr(env, sigma, c),
+          c => @printing.pr_or_by_notation(@printing.pr_qualid, c),
+          (env, sigma, c) => pptac_pr_constr_pattern_expr(env, sigma, c),
+          x => pr_int_or_var(x),
+          (env, sigma, u) => @tactics.pr_raw_user_red_expr(env, sigma, u),
         ),
-        (env, sigma, c) => pptac_glob_prc(env, sigma)(c),
-        x => pr_int_or_var(x),
-        (env, sigma, u) => @tactics.pr_glob_user_red_expr(env, sigma, u),
-      ),
-      r,
-    )),
+        r,
+      )
+    }),
+    pptac_lift_env((env, sigma, r) => {
+      pr_red_expr(
+        env,
+        sigma,
+        (
+          (env, sigma, c) => pptac_glob_prc(env, sigma)(c),
+          (env, sigma, c) => pptac_glob_prlc(env, sigma)(c),
+          c => {
+            @printing.pr_or_var(
+              x => pr_and_short_name(r => pptac_pr_evaluable_reference(r), x),
+              c,
+            )
+          },
+          (env, sigma, c) => pptac_glob_prc(env, sigma)(c),
+          x => pr_int_or_var(x),
+          (env, sigma, u) => @tactics.pr_glob_user_red_expr(env, sigma, u),
+        ),
+        r,
+      )
+    }),
     r => pptac_pr_red_expr_env(r),
   )
   pptac_register_basic_print0(
@@ -1827,58 +1808,74 @@ fn init {
   )
   @printing.register_print0(
     wit_bindings,
-    pptac_lift_env((env, sigma, bl) => pptac_misc_pr_bindings_no_with(
-      c => pptac_pr_constr_expr(env, sigma, c),
-      c => pptac_pr_lconstr_expr(env, sigma, c),
-      bl,
-    )),
-    pptac_lift_env((env, sigma, bl) => pptac_misc_pr_bindings_no_with(
-      pptac_glob_prc(env, sigma),
-      pptac_glob_prlc(env, sigma),
-      bl,
-    )),
+    pptac_lift_env((env, sigma, bl) => {
+      pptac_misc_pr_bindings_no_with(
+        c => pptac_pr_constr_expr(env, sigma, c),
+        c => pptac_pr_lconstr_expr(env, sigma, c),
+        bl,
+      )
+    }),
+    pptac_lift_env((env, sigma, bl) => {
+      pptac_misc_pr_bindings_no_with(
+        pptac_glob_prc(env, sigma),
+        pptac_glob_prlc(env, sigma),
+        bl,
+      )
+    }),
     bl => pptac_pr_bindings_env(bl),
   )
   @printing.register_print0(
     wit_constr_with_bindings,
-    pptac_lift_env((env, sigma, cb) => pptac_pr_with_bindings(
-      c => pptac_pr_constr_expr(env, sigma, c),
-      c => pptac_pr_lconstr_expr(env, sigma, c),
-      cb,
-    )),
-    pptac_lift_env((env, sigma, cb) => pptac_pr_with_bindings(
-      pptac_glob_prc(env, sigma),
-      pptac_glob_prlc(env, sigma),
-      cb,
-    )),
+    pptac_lift_env((env, sigma, cb) => {
+      pptac_pr_with_bindings(
+        c => pptac_pr_constr_expr(env, sigma, c),
+        c => pptac_pr_lconstr_expr(env, sigma, c),
+        cb,
+      )
+    }),
+    pptac_lift_env((env, sigma, cb) => {
+      pptac_pr_with_bindings(
+        pptac_glob_prc(env, sigma),
+        pptac_glob_prlc(env, sigma),
+        cb,
+      )
+    }),
     bl => pptac_pr_with_bindings_env(bl),
   )
   @printing.register_print0(
     wit_open_constr_with_bindings,
-    pptac_lift_env((env, sigma, cb) => pptac_pr_with_bindings(
-      c => pptac_pr_constr_expr(env, sigma, c),
-      c => pptac_pr_lconstr_expr(env, sigma, c),
-      cb,
-    )),
-    pptac_lift_env((env, sigma, cb) => pptac_pr_with_bindings(
-      pptac_glob_prc(env, sigma),
-      pptac_glob_prlc(env, sigma),
-      cb,
-    )),
+    pptac_lift_env((env, sigma, cb) => {
+      pptac_pr_with_bindings(
+        c => pptac_pr_constr_expr(env, sigma, c),
+        c => pptac_pr_lconstr_expr(env, sigma, c),
+        cb,
+      )
+    }),
+    pptac_lift_env((env, sigma, cb) => {
+      pptac_pr_with_bindings(
+        pptac_glob_prc(env, sigma),
+        pptac_glob_prlc(env, sigma),
+        cb,
+      )
+    }),
     bl => pptac_pr_with_bindings_env(bl),
   )
   @printing.register_print0(
     wit_destruction_arg,
-    pptac_lift_env((env, sigma, d) => pptac_pr_destruction_arg(
-      c => pptac_pr_constr_expr(env, sigma, c),
-      c => pptac_pr_lconstr_expr(env, sigma, c),
-      d,
-    )),
-    pptac_lift_env((env, sigma, d) => pptac_pr_destruction_arg(
-      pptac_glob_prc(env, sigma),
-      pptac_glob_prlc(env, sigma),
-      d,
-    )),
+    pptac_lift_env((env, sigma, d) => {
+      pptac_pr_destruction_arg(
+        c => pptac_pr_constr_expr(env, sigma, c),
+        c => pptac_pr_lconstr_expr(env, sigma, c),
+        d,
+      )
+    }),
+    pptac_lift_env((env, sigma, d) => {
+      pptac_pr_destruction_arg(
+        pptac_glob_prc(env, sigma),
+        pptac_glob_prlc(env, sigma),
+        d,
+      )
+    }),
     d => pptac_pr_destruction_arg_env(d),
   )
   pptac_register_basic_print0(
@@ -1905,8 +1902,10 @@ fn init {
 
 ///|
 /// [Pptactic.Internal.pr_tacvalue_ref]
-pub let pptactic_pr_tacvalue_ref : Ref[(@kernel.Env, TacValue) -> @lib.Pp raise] = Ref(
-  (_, _) => abort("Assert_failure: Pptactic.pr_tacvalue_ref"),
+pub let pptactic_pr_tacvalue_ref : Ref[(@kernel.Env, TacValue) -> @lib.Pp raise] = Ref((
+    _,
+    _,
+  ) => abort("Assert_failure: Pptactic.pr_tacvalue_ref"),
 )
 
 ///|
@@ -1917,15 +1916,15 @@ pub fn pr_tacvalue(env : @kernel.Env, v : TacValue) -> @lib.Pp raise {
 
 ///|
 fn init {
-  let printer : RawExtraGenargPrinterWithLevel[RawTacticExpr] = env => sigma => _ => _ => prtac => n => x => prtac(
-    env, sigma, n, x,
-  )
-  let gprinter : GlobExtraGenargPrinterWithLevel[GlobTacticExpr] = env => sigma => _ => _ => prtac => n => x => prtac(
-    env, sigma, n, x,
-  )
-  let top_print : ExtraGenargPrinterWithLevel[TacValue] = env => _ => _ => _ => _ => _ => v => pr_tacvalue(
-    env, v,
-  )
+  let printer : RawExtraGenargPrinterWithLevel[RawTacticExpr] = env => {
+    sigma => _ => _ => prtac => n => x => prtac(env, sigma, n, x)
+  }
+  let gprinter : GlobExtraGenargPrinterWithLevel[GlobTacticExpr] = env => {
+    sigma => _ => _ => prtac => n => x => prtac(env, sigma, n, x)
+  }
+  let top_print : ExtraGenargPrinterWithLevel[TacValue] = env => {
+    _ => _ => _ => _ => _ => v => pr_tacvalue(env, v)
+  }
   declare_extra_genarg_pprule_with_level(
     wit_tactic,
     printer,
@@ -1962,16 +1961,20 @@ fn init {
   }
   @printing.register_constr_print(
     wit_ltac_in_term,
-    x => PrinterNeedsLevel({
-      default_already_surrounded: ltop,
-      default_ensure_surrounded: LevelLe(0),
-      printer: (env, sigma, n) => pr_raw_tactic_level(env, sigma, n, x),
-    }),
-    x => PrinterNeedsLevel({
-      default_already_surrounded: ltop,
-      default_ensure_surrounded: LevelLe(0),
-      printer: (env, sigma, n) => pr_glob_tac_in_term(env, sigma, n, x),
-    }),
+    x => {
+      PrinterNeedsLevel({
+        default_already_surrounded: ltop,
+        default_ensure_surrounded: LevelLe(0),
+        printer: (env, sigma, n) => pr_raw_tactic_level(env, sigma, n, x),
+      })
+    },
+    x => {
+      PrinterNeedsLevel({
+        default_already_surrounded: ltop,
+        default_ensure_surrounded: LevelLe(0),
+        printer: (env, sigma, n) => pr_glob_tac_in_term(env, sigma, n, x),
+      })
+    },
   )
 }
 
@@ -1979,15 +1982,19 @@ fn init {
 fn init {
   @tactics.Gentactic::register_print(
     wit_ltac,
-    x => PrinterNeedsLevel({
-      default_already_surrounded: ltop,
-      default_ensure_surrounded: LevelLe(0),
-      printer: (env, sigma, n) => pr_raw_tactic_level(env, sigma, n, x),
-    }),
-    x => PrinterNeedsLevel({
-      default_already_surrounded: ltop,
-      default_ensure_surrounded: LevelLe(0),
-      printer: (env, _sigma, n) => pptac_pr_glob_tactic_level(env, n, x),
-    }),
+    x => {
+      PrinterNeedsLevel({
+        default_already_surrounded: ltop,
+        default_ensure_surrounded: LevelLe(0),
+        printer: (env, sigma, n) => pr_raw_tactic_level(env, sigma, n, x),
+      })
+    },
+    x => {
+      PrinterNeedsLevel({
+        default_already_surrounded: ltop,
+        default_ensure_surrounded: LevelLe(0),
+        printer: (env, _sigma, n) => pptac_pr_glob_tactic_level(env, n, x),
+      })
+    },
   )
 }

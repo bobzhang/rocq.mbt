@@ -41,9 +41,7 @@ fn tint_test_error_of(f : () -> Unit raise) -> String {
 
 ///|
 fn tint_test_ref(s : String) -> @interp.ConstrExpr {
-  @lib.CAst::make(
-    @interp.ConstrExprR::CRef(@library.qualid_of_ident(s), None),
-  )
+  @lib.CAst::make(@interp.ConstrExprR::CRef(@library.qualid_of_ident(s), None))
 }
 
 ///|
@@ -52,7 +50,9 @@ test "tacintern: hypotheses in idtac messages" {
   let env = @library.Global::env()
   // strict mode: unbound identifier
   assert_eq(
-    tint_test_error_of(() => ignore(@ltac.glob_tactic(tint_test_idtac_msg(["x"])))),
+    tint_test_error_of(() => {
+      ignore(@ltac.glob_tactic(tint_test_idtac_msg(["x"])))
+    }),
     "Hypothesis x was not found in the current environment.",
   )
   // bound as an ltac variable
@@ -113,7 +113,9 @@ test "tacintern: names introduced by intro patterns are bound in sequences" {
   assert_true(g.v is TacThen(_, { v: TacId(_), .. }))
   // [idtac H] alone fails
   assert_eq(
-    tint_test_error_of(() => ignore(@ltac.glob_tactic(tint_test_idtac_msg(["H"])))),
+    tint_test_error_of(() => {
+      ignore(@ltac.glob_tactic(tint_test_idtac_msg(["H"])))
+    }),
     "Hypothesis H was not found in the current environment.",
   )
   // the names of a tactic in [first [...]] do not escape
@@ -165,17 +167,17 @@ test "tacintern: let-bindings" {
   )
   // a non-recursive binding does not see itself; a recursive one does
   let body = tint_test_raw(
-    TacArg(
-      @ltac.Tacexp(@ltac.RTacexpr(tint_test_idtac_msg(["f"]))),
-    ),
+    TacArg(@ltac.Tacexp(@ltac.RTacexpr(tint_test_idtac_msg(["f"])))),
   )
-  let mk = (isrec : Bool) => tint_test_raw(
-    TacLetIn(
-      isrec,
-      @list.List([(lname("f"), @ltac.Tacexp(@ltac.RTacexpr(body)))]),
-      idtac,
-    ),
-  )
+  let mk = (isrec : Bool) => {
+    tint_test_raw(
+      TacLetIn(
+        isrec,
+        @list.List([(lname("f"), @ltac.Tacexp(@ltac.RTacexpr(body)))]),
+        idtac,
+      ),
+    )
+  }
   assert_eq(
     tint_test_error_of(() => ignore(@ltac.glob_tactic(mk(false)))),
     "Hypothesis f was not found in the current environment.",
@@ -325,7 +327,7 @@ test "tacintern: constrs" {
   assert_true(c.get() is GVar("x"))
   assert_true(expr is None)
   // non-strict: the expression is kept
-  let ist2 = { ..ist, strict_check: false }
+  let ist2 = { ..ist, strict_check: false, }
   let (_, expr) = @ltac.intern_constr(ist2, tint_test_ref("x"))
   assert_true(expr is Some(_))
   // intern_constr_with_bindings: the bindings are interned first
@@ -341,9 +343,9 @@ test "tacintern: constrs" {
   )
   // intern_hyp
   assert_eq(
-    tint_test_error_of(() => ignore(
-      @ltac.intern_hyp(ist, @lib.CAst::make("tint_test_h")),
-    )),
+    tint_test_error_of(() => {
+      ignore(@ltac.intern_hyp(ist, @lib.CAst::make("tint_test_h")))
+    }),
     "Hypothesis tint_test_h was not found in the current environment.",
   )
   assert_eq(@ltac.intern_hyp(ist, @lib.CAst::make("x")).v, "x")
@@ -353,20 +355,25 @@ test "tacintern: constrs" {
 test "tacintern: match rules bind pattern variables" {
   tint_test_lib()
   // [?x] in a pattern (a first-order pattern variable)
-  let patvar = (s : String) => @lib.CAst::make(
-    @interp.ConstrExprR::CEvar(@lib.CAst::make(s), @list.List([])),
-  )
+  let patvar = (s : String) => {
+    @lib.CAst::make(
+      @interp.ConstrExprR::CEvar(@lib.CAst::make(s), @list.List([])),
+    )
+  }
   // match goal with |- ?P => idtac P | _ => idtac end
   let rules : @list.List[@ltac.MatchRule[@ltac.RPat, @ltac.RawTacticExpr]] = @list.List([
-    Pat(@list.List([]), Term(patvar("P")), tint_test_idtac_msg(["P"])),
-    All(tint_test_raw(TacId(@list.List([])))),
-  ])
+      Pat(@list.List([]), Term(patvar("P")), tint_test_idtac_msg(["P"])),
+      All(tint_test_raw(TacId(@list.List([])))),
+    ],
+  )
   let t = tint_test_raw(TacMatchGoal(General, false, rules))
-  let g = @ltac.glob_tactic(t) catch {
-    e => fail(tint_test_msg(e))
-  }
+  let g = @ltac.glob_tactic(t) catch { e => fail(tint_test_msg(e)) }
   match g.v {
-    TacMatchGoal(General, false, More(Pat(Empty, Term((bound, _, pat)), _), tail=More(All(_), tail=Empty))) => {
+    TacMatchGoal(
+      General,
+      false,
+      More(Pat(Empty, Term((bound, _, pat)), _), tail=More(All(_), tail=Empty)),
+    ) => {
       assert_true(pat is PMeta(Some("P")))
       assert_true(bound.is_empty())
     }
@@ -375,9 +382,10 @@ test "tacintern: match rules bind pattern variables" {
   // the variables of a rule are not bound in the other rules; the rules
   // after the first are interned before the tactic of the first rule
   let rules : @list.List[@ltac.MatchRule[@ltac.RPat, @ltac.RawTacticExpr]] = @list.List([
-    Pat(@list.List([]), Term(patvar("P")), tint_test_idtac_msg(["Q"])),
-    Pat(@list.List([]), Term(patvar("Q")), tint_test_idtac_msg(["P"])),
-  ])
+      Pat(@list.List([]), Term(patvar("P")), tint_test_idtac_msg(["Q"])),
+      Pat(@list.List([]), Term(patvar("Q")), tint_test_idtac_msg(["P"])),
+    ],
+  )
   let t = tint_test_raw(TacMatchGoal(General, false, rules))
   assert_eq(
     tint_test_error_of(() => ignore(@ltac.glob_tactic(t))),
@@ -391,8 +399,9 @@ test "tacintern: match rules bind pattern variables" {
     ),
   ])
   let rules : @list.List[@ltac.MatchRule[@ltac.RPat, @ltac.RawTacticExpr]] = @list.List([
-    Pat(hyps, Term(patvar("B")), tint_test_idtac_msg(["H", "A", "B"])),
-  ])
+      Pat(hyps, Term(patvar("B")), tint_test_idtac_msg(["H", "A", "B"])),
+    ],
+  )
   ignore(@ltac.glob_tactic(tint_test_raw(TacMatchGoal(Once, true, rules))))
 }
 
@@ -434,10 +443,7 @@ test "tacintern: generic arguments" {
   )
   // a list of hypotheses
   let wit = @pretyping.Genarg::wit_list(@tactics.wit_hyp)
-  let ist2 = {
-    ..ist,
-    ltacvars: @sorted_set.SortedSet(["a", "b"]),
-  }
+  let ist2 = { ..ist, ltacvars: @sorted_set.SortedSet(["a", "b"]), }
   let raw = @pretyping.Genarg::in_gen(
     @pretyping.Genarg::rawwit(wit),
     @list.List([@lib.CAst::make("a"), @lib.CAst::make("b")]),
@@ -449,7 +455,7 @@ test "tacintern: generic arguments" {
   let pat = @lib.CAst::make(
     @proofs.IntroPatternExpr::IntroNaming(IntroIdentifier("Hnew")),
   )
-  let (ist3, _) = (@interp.intern(@ltac.wit_intropattern))(ist, pat)
+  let (ist3, _) = @interp.intern(@ltac.wit_intropattern)(ist, pat)
   assert_true(ist3.ltacvars.contains("Hnew"))
   // wit_ltac_in_term (ltac:(...) in terms)
   let tac = tint_test_raw(TacId(@list.List([])))

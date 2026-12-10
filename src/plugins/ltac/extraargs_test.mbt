@@ -80,13 +80,13 @@ test "extraargs: orient, natural, rename" {
   inspect(eargs_test_pr_raw(@ltac.wit_orient, false), content=" <-")
   inspect(eargs_test_parse(@ltac.natural, "42"), content="42")
   inspect(eargs_test_pr_raw(@ltac.wit_natural, 42), content="42")
-  inspect(eargs_test_parse(@ltac.rename, "x into y"), content=(
-    #|(x, y)
-  ))
   inspect(
-    eargs_test_pr_raw(@ltac.wit_rename, ("x", "y")),
-    content="x into y",
+    eargs_test_parse(@ltac.rename, "x into y"),
+    content=(
+      #|(x, y)
+    ),
   )
+  inspect(eargs_test_pr_raw(@ltac.wit_rename, ("x", "y")), content="x into y")
 }
 
 ///|
@@ -97,7 +97,7 @@ test "extraargs: occurrences" {
   let o = eargs_test_parse(@ltac.occurrences, "H")
   inspect(o is ArgVar({ v: "H", .. }), content="true")
   inspect(eargs_test_pp(@ltac.pr_occurrences(o)), content="H")
-  let show = (l : Array[Int]) => {
+  let show = (l : Array[Int32]) => {
     let o = @ltac.occurrences_of(@list.List(l)) catch {
       e => return eargs_test_msg(e)
     }
@@ -110,18 +110,15 @@ test "extraargs: occurrences" {
   }
   inspect(show([]), content="NoOccurrences")
   inspect(show([1, 2]), content="OnlyOccurrences @list.from_array([1, 2])")
-  inspect(
-    show([-1, -2]),
-    content="AllOccurrencesBut @list.from_array([1, 2])",
-  )
+  inspect(show([-1, -2]), content="AllOccurrencesBut @list.from_array([1, 2])")
   inspect(show([1, -2]), content="Illegal negative occurrence number.")
 }
 
 ///|
 test "extraargs: hloc" {
-  let pr = (s : String) => eargs_test_pp(
-    @ltac.pr_hloc(eargs_test_parse(@ltac.hloc, s)),
-  )
+  let pr = (s : String) => {
+    eargs_test_pp(@ltac.pr_hloc(eargs_test_parse(@ltac.hloc, s)))
+  }
   inspect(pr(""), content="")
   inspect(pr("in |- *"), content="")
   inspect(pr("in H"), content="in H")
@@ -139,12 +136,18 @@ test "extraargs: test_lpar_id_colon, strategy_level" {
     "ok"
   }
   inspect(lk("(x : nat)"), content="ok")
-  inspect(lk("(x := nat)"), content=(
-    #|error: Syntax error: illegal begin of test_lpar_id_colon.
-  ))
-  inspect(lk("(1 : nat)"), content=(
-    #|error: Syntax error: illegal begin of test_lpar_id_colon.
-  ))
+  inspect(
+    lk("(x := nat)"),
+    content=(
+      #|error: Syntax error: illegal begin of test_lpar_id_colon.
+    ),
+  )
+  inspect(
+    lk("(1 : nat)"),
+    content=(
+      #|error: Syntax error: illegal begin of test_lpar_id_colon.
+    ),
+  )
   inspect(
     eargs_test_pp(
       @printing.pr_raw_generic(
@@ -213,13 +216,19 @@ test "extraargs: by_arg_tac, in_clause, glob, lconstr through tactics" {
   let c = eargs_test_parse(@ltac.glob, "f x (g y)")
   inspect(eargs_test_pr_raw(@ltac.wit_glob, c), content="f")
   let c = eargs_test_parse(@ltac.glob, "(f x (g y))")
-  inspect(eargs_test_pr_raw(@ltac.wit_glob, c), content=(
-    #|(f x (g y))
-  ))
+  inspect(
+    eargs_test_pr_raw(@ltac.wit_glob, c),
+    content=(
+      #|(f x (g y))
+    ),
+  )
   let c = eargs_test_parse(@ltac.lglob, "fun x => x")
-  inspect(eargs_test_pr_raw(@ltac.wit_lglob, c), content=(
-    #|(fun x => x)
-  ))
+  inspect(
+    eargs_test_pr_raw(@ltac.wit_lglob, c),
+    content=(
+      #|(fun x => x)
+    ),
+  )
   let c = eargs_test_parse(@ltac.lconstr, "fun x => x")
   inspect(eargs_test_pr_raw(@ltac.wit_lconstr, c), content="fun x => x")
 }
@@ -240,55 +249,56 @@ fn eargs_test_ltac(s : String) -> String {
 ///|
 test "extraargs: generic quotations" {
   let cases = [
-    "let x := integer:(3) in idtac", "let x := string:(\"s\") in idtac",
-    "let x := smart_global:(f) in idtac", "let x := ident:(y) in idtac",
-    "let x := reference:(f) in idtac", "let x := uconstr:(f y) in idtac",
+    "let x := integer:(3) in idtac", "let x := string:(\"s\") in idtac", "let x := smart_global:(f) in idtac",
+    "let x := ident:(y) in idtac", "let x := reference:(f) in idtac", "let x := uconstr:(f y) in idtac",
     "let x := constr:(fun y => y) in idtac", "let x := ipattern:([a b]) in idtac",
-    "let x := open_constr:(f _) in idtac", "let x := ltac:(idtac) in x",
-    "let x := orient:(<-) in idtac", "let x := natural:(4) in idtac",
-    "let x := occurrences:(1 2) in idtac", "let x := hloc:(in (type of H)) in idtac",
-    "let x := in_clause:(H |- *) in idtac",
-    "let x := strategy_level:(opaque) in idtac", "let x := lconstr:(fun y => y) in idtac",
+    "let x := open_constr:(f _) in idtac", "let x := ltac:(idtac) in x", "let x := orient:(<-) in idtac",
+    "let x := natural:(4) in idtac", "let x := occurrences:(1 2) in idtac", "let x := hloc:(in (type of H)) in idtac",
+    "let x := in_clause:(H |- *) in idtac", "let x := strategy_level:(opaque) in idtac",
+    "let x := lconstr:(fun y => y) in idtac",
   ]
   let out = StringBuilder::new()
   for s in cases {
     out.write_string(s + " => " + eargs_test_ltac(s) + "\n")
   }
-  inspect(out.to_string(), content=(
-    #|let x := integer:(3) in idtac => let x := 3 in
-    #|idtac
-    #|let x := string:("s") in idtac => let x := string:("s") in
-    #|idtac
-    #|let x := smart_global:(f) in idtac => let x := smart_global:(f) in
-    #|idtac
-    #|let x := ident:(y) in idtac => let x := ident:(y) in
-    #|idtac
-    #|let x := reference:(f) in idtac => let x := ref:(f) in
-    #|idtac
-    #|let x := uconstr:(f y) in idtac => let x := uconstr:((f y)) in
-    #|idtac
-    #|let x := constr:(fun y => y) in idtac => let x := constr:((fun y => y)) in
-    #|idtac
-    #|let x := ipattern:([a b]) in idtac => let x := simple_intropattern:([a b]) in
-    #|idtac
-    #|let x := open_constr:(f _) in idtac => let x := open_constr:((f _)) in
-    #|idtac
-    #|let x := ltac:(idtac) in x => let x := idtac in
-    #|x
-    #|let x := orient:(<-) in idtac => let x := orient:( <-) in
-    #|idtac
-    #|let x := natural:(4) in idtac => let x := natural:(4) in
-    #|idtac
-    #|let x := occurrences:(1 2) in idtac => let x := occurrences:(1 2) in
-    #|idtac
-    #|let x := hloc:(in (type of H)) in idtac => let x := hloc:(in (type of H)) in
-    #|idtac
-    #|let x := in_clause:(H |- *) in idtac => let x := in_clause:(H |- *) in
-    #|idtac
-    #|let x := strategy_level:(opaque) in idtac => let x := strategy_level:(opaque) in
-    #|idtac
-    #|let x := lconstr:(fun y => y) in idtac => let x := lconstr:(fun y => y) in
-    #|idtac
-    #|
-  ))
+  inspect(
+    out.to_string(),
+    content=(
+      #|let x := integer:(3) in idtac => let x := 3 in
+      #|idtac
+      #|let x := string:("s") in idtac => let x := string:("s") in
+      #|idtac
+      #|let x := smart_global:(f) in idtac => let x := smart_global:(f) in
+      #|idtac
+      #|let x := ident:(y) in idtac => let x := ident:(y) in
+      #|idtac
+      #|let x := reference:(f) in idtac => let x := ref:(f) in
+      #|idtac
+      #|let x := uconstr:(f y) in idtac => let x := uconstr:((f y)) in
+      #|idtac
+      #|let x := constr:(fun y => y) in idtac => let x := constr:((fun y => y)) in
+      #|idtac
+      #|let x := ipattern:([a b]) in idtac => let x := simple_intropattern:([a b]) in
+      #|idtac
+      #|let x := open_constr:(f _) in idtac => let x := open_constr:((f _)) in
+      #|idtac
+      #|let x := ltac:(idtac) in x => let x := idtac in
+      #|x
+      #|let x := orient:(<-) in idtac => let x := orient:( <-) in
+      #|idtac
+      #|let x := natural:(4) in idtac => let x := natural:(4) in
+      #|idtac
+      #|let x := occurrences:(1 2) in idtac => let x := occurrences:(1 2) in
+      #|idtac
+      #|let x := hloc:(in (type of H)) in idtac => let x := hloc:(in (type of H)) in
+      #|idtac
+      #|let x := in_clause:(H |- *) in idtac => let x := in_clause:(H |- *) in
+      #|idtac
+      #|let x := strategy_level:(opaque) in idtac => let x := strategy_level:(opaque) in
+      #|idtac
+      #|let x := lconstr:(fun y => y) in idtac => let x := lconstr:(fun y => y) in
+      #|idtac
+      #|
+    ),
+  )
 }

@@ -113,27 +113,25 @@ pub type ExtraGenargPrinter[A] = (@kernel.Env) -> (@engine.EvarMap) -> (
 
 ///|
 /// ['a raw_extra_genarg_printer_with_level]
-pub type RawExtraGenargPrinterWithLevel[A] = (@kernel.Env) -> (
-  @engine.EvarMap,
-) -> (RawConstrPrinter) -> (RawConstrPrinter) -> (RawTacticPrinter) -> (
-  @interp.EntryRelativeLevel,
-) -> (A) -> @lib.Pp raise
+pub type RawExtraGenargPrinterWithLevel[A] = (@kernel.Env) -> (@engine.EvarMap) -> (
+  RawConstrPrinter,
+) -> (RawConstrPrinter) -> (RawTacticPrinter) -> (@interp.EntryRelativeLevel) -> (
+  A,
+) -> @lib.Pp raise
 
 ///|
 /// ['a glob_extra_genarg_printer_with_level]
-pub type GlobExtraGenargPrinterWithLevel[A] = (@kernel.Env) -> (
-  @engine.EvarMap,
-) -> (GlobConstrPrinter) -> (GlobConstrPrinter) -> (GlobTacticPrinter) -> (
-  @interp.EntryRelativeLevel,
-) -> (A) -> @lib.Pp raise
+pub type GlobExtraGenargPrinterWithLevel[A] = (@kernel.Env) -> (@engine.EvarMap) -> (
+  GlobConstrPrinter,
+) -> (GlobConstrPrinter) -> (GlobTacticPrinter) -> (@interp.EntryRelativeLevel) -> (
+  A,
+) -> @lib.Pp raise
 
 ///|
 /// ['a extra_genarg_printer_with_level]
 pub type ExtraGenargPrinterWithLevel[A] = (@kernel.Env) -> (@engine.EvarMap) -> (
   ConstrPrinter,
-) -> (ConstrPrinter) -> (TacValuePrinter) -> (@interp.EntryRelativeLevel) -> (
-  A,
-) -> @lib.Pp raise
+) -> (ConstrPrinter) -> (TacValuePrinter) -> (@interp.EntryRelativeLevel) -> (A) -> @lib.Pp raise
 
 ///|
 /// [grammar_terminals]
@@ -144,7 +142,7 @@ pub type GrammarTerminals = @list.List[
 ///|
 /// [pp_tactic]
 pub(all) struct PpTactic {
-  pptac_level : Int
+  pptac_level : Int32
   pptac_prods : GrammarTerminals
 }
 
@@ -340,11 +338,13 @@ fn[A] pptac_misc_pr_or_and_intro_pattern(
     IntroOrPattern(pll) => {
       let ppll = prlist_with_sep_r(
         @lib.pr_bar,
-        pl => prlist_with_sep_r(
-          @lib.spc,
-          x => pptac_misc_pr_intro_pattern(prc, x),
-          pl,
-        ),
+        pl => {
+          prlist_with_sep_r(
+            @lib.spc,
+            x => pptac_misc_pr_intro_pattern(prc, x),
+            pl,
+          )
+        },
         pll,
       )
       @lib.str("[") + @lib.hv(0, ppll) + @lib.str("]")
@@ -434,7 +434,10 @@ let pptac_prnotation_tab : Ref[@sorted_map.SortedMap[@kernel.KerName, PpTactic]]
 
 ///|
 /// [declare_notation_tactic_pprule kn pt]
-pub fn declare_notation_tactic_pprule(kn : @kernel.KerName, pt : PpTactic) -> Unit {
+pub fn declare_notation_tactic_pprule(
+  kn : @kernel.KerName,
+  pt : PpTactic,
+) -> Unit {
   pptac_prnotation_tab.val = pptac_prnotation_tab.val.insert(kn, pt)
 }
 
@@ -639,10 +642,7 @@ fn[A] pptac_pr_with_bindings_arg(
 
 ///|
 /// [pr_with_constr prc c]
-fn[A] pptac_pr_with_constr(
-  prc : (A) -> @lib.Pp raise,
-  c : A?,
-) -> @lib.Pp raise {
+fn[A] pptac_pr_with_constr(prc : (A) -> @lib.Pp raise, c : A?) -> @lib.Pp raise {
   match c {
     None => @lib.mt()
     Some(c) => {
@@ -669,8 +669,7 @@ fn[N] pptac_pr_message_token(
 /// [pr_fresh_ids]
 fn pptac_pr_fresh_ids(l : @list.List[@pretyping.OrVar[String]]) -> @lib.Pp {
   @lib.prlist(
-    s => @lib.spc() +
-      @printing.pr_or_var(s => pptac_tag_string(@lib.qs(s)), s),
+    s => @lib.spc() + @printing.pr_or_var(s => pptac_tag_string(@lib.qs(s)), s),
     l,
   )
 }
@@ -695,7 +694,7 @@ fn[A] pptac_tacarg_using_rule_token(
   l : Array[
     GrammarTacticProdItemExpr[(@parsing.UserSymbol[@pretyping.ArgTAny], A)],
   ],
-  start : Int,
+  start : Int32,
 ) -> Array[@lib.Pp] raise {
   let n = l.length() - start
   let res : Array[@lib.Pp] = Array::make(n, @lib.mt())
@@ -735,7 +734,7 @@ fn[A] pptac_pr_tacarg_using_rule(
 /// [pr_extend_gen pr_gen _ ml l]
 fn[A] pptac_pr_extend_gen(
   pr_gen : (A) -> @lib.Pp raise,
-  _lev : Int,
+  _lev : Int32,
   ml : MlTacticEntry,
   l : @list.List[A],
 ) -> @lib.Pp raise {
@@ -757,9 +756,7 @@ fn[A] pptac_pr_extend_gen(
 
 ///|
 /// [pr_user_symbol]
-fn pptac_pr_user_symbol(
-  s : @parsing.UserSymbol[@pretyping.ArgTAny],
-) -> String {
+fn pptac_pr_user_symbol(s : @parsing.UserSymbol[@pretyping.ArgTAny]) -> String {
   match s {
     Ulist1(tkn) => "ne_" + pptac_pr_user_symbol(tkn) + "_list"
     Ulist1sep(tkn, _) => "ne_" + pptac_pr_user_symbol(tkn) + "_list"
@@ -776,12 +773,14 @@ fn pptac_pr_user_symbol(
 pub fn pr_alias_key(key : @kernel.KerName) -> @lib.Pp raise {
   match pptac_prnotation_tab.val.get(key) {
     Some(pp) => {
-      let pr = (t : GrammarTacticProdItemExpr[
-        @parsing.UserSymbol[@pretyping.ArgTAny],
-      ]) => match t {
-        TacTerm(s) => pptac_primitive(s)
-        TacNonTerm(_, (symb, _)) =>
-          @lib.str("(" + pptac_pr_user_symbol(symb) + ")")
+      let pr = (
+        t : GrammarTacticProdItemExpr[@parsing.UserSymbol[@pretyping.ArgTAny]],
+      ) => {
+        match t {
+          TacTerm(s) => pptac_primitive(s)
+          TacNonTerm(_, (symb, _)) =>
+            @lib.str("(" + pptac_pr_user_symbol(symb) + ")")
+        }
       }
       @lib.pr_sequence(pr, pp.pptac_prods)
     }
@@ -818,8 +817,10 @@ fn[A] pptac_pack(
       pptac_pack(prods, args).prepend(TacTerm(s))
     (More(TacNonTerm(_, (_, None)), tail=prods), args) =>
       pptac_pack(prods, args)
-    (More(TacNonTerm(loc, (symb, Some(_) as ido)), tail=prods), More(arg, tail=args)) =>
-      pptac_pack(prods, args).prepend(TacNonTerm(loc, ((symb, arg), ido)))
+    (
+      More(TacNonTerm(loc, (symb, Some(_) as ido)), tail=prods),
+      More(arg, tail=args),
+    ) => pptac_pack(prods, args).prepend(TacNonTerm(loc, ((symb, arg), ido)))
     _ => raise @library.NotFound
   }
 }
@@ -828,7 +829,7 @@ fn[A] pptac_pack(
 /// [pr_alias_gen pr_gen lev key l]
 fn[A] pptac_pr_alias_gen(
   pr_gen : (@parsing.UserSymbol[@pretyping.ArgTAny], A) -> @lib.Pp raise,
-  lev : Int,
+  lev : Int32,
   key : @kernel.KerName,
   l : @list.List[A],
 ) -> @lib.Pp raise {
@@ -840,10 +841,9 @@ fn[A] pptac_pr_alias_gen(
     let prods = pptac_pack(pp.pptac_prods, l)
     let p = pptac_pr_tacarg_using_rule(pr_gen, prods)
     let last_lev = {
-      let is_tactic_arg = (e : @pretyping.ArgTAny) => pptac_is_genarg(
-        e,
-        wit_tactic.argument_type(),
-      )
+      let is_tactic_arg = (e : @pretyping.ArgTAny) => {
+        pptac_is_genarg(e, wit_tactic.argument_type())
+      }
       let last = match prods.last() {
         Some(x) => x
         None => raise Failure("List.last")
@@ -944,9 +944,10 @@ fn[T, D, P, RP, C, R, N, O, X, L] pptac_pr_targ(
     _ =>
       match arg {
         TacGeneric(isquot, arg) => {
-          let pr = (l : @interp.EntryRelativeLevel, arg : @pretyping.GenericArgument[
-            L,
-          ]) => prtac(l, TacGeneric(isquot, arg))
+          let pr = (
+            l : @interp.EntryRelativeLevel,
+            arg : @pretyping.GenericArgument[L],
+          ) => prtac(l, TacGeneric(isquot, arg))
           pptac_pr_any_arg(pr, symb, arg)
         }
         _ => {
@@ -964,7 +965,7 @@ fn[T, D, P, RP, C, R, N, O, X, L] pptac_pr_extend_rec(
     @interp.EntryRelativeLevel,
     GenTacticExpr[T, D, P, RP, C, R, N, O, X, L],
   ) -> @lib.Pp raise,
-  lev : Int,
+  lev : Int32,
   ml : MlTacticEntry,
   args : @list.List[GenTacticArg[T, D, P, RP, C, R, N, O, X, L]],
 ) -> @lib.Pp raise {
@@ -978,7 +979,7 @@ fn[T, D, P, RP, C, R, N, O, X, L] pptac_pr_alias_rec(
     @interp.EntryRelativeLevel,
     GenTacticExpr[T, D, P, RP, C, R, N, O, X, L],
   ) -> @lib.Pp raise,
-  lev : Int,
+  lev : Int32,
   key : @kernel.KerName,
   args : @list.List[GenTacticArg[T, D, P, RP, C, R, N, O, X, L]],
 ) -> @lib.Pp raise {
@@ -986,7 +987,12 @@ fn[T, D, P, RP, C, R, N, O, X, L] pptac_pr_alias_rec(
     l : @interp.EntryRelativeLevel,
     a : GenTacticArg[T, D, P, RP, C, R, N, O, X, L],
   ) => prtac(l, @lib.CAst::make(TacArg(a)))
-  pptac_pr_alias_gen((symb, arg) => pptac_pr_targ(prtac_arg, symb, arg), lev, key, args)
+  pptac_pr_alias_gen(
+    (symb, arg) => pptac_pr_targ(prtac_arg, symb, arg),
+    lev,
+    key,
+    args,
+  )
 }
 
 // The tactic printer: combinators -----------------------------------------------
@@ -994,7 +1000,7 @@ fn[T, D, P, RP, C, R, N, O, X, L] pptac_pr_alias_rec(
 ///|
 /// [strip_prod_binders_expr n ty]
 fn pptac_strip_prod_binders_expr(
-  n : Int,
+  n : Int32,
   ty : @interp.ConstrExpr,
 ) -> (
   @list.List[(@list.List[@lib.CAst[@kernel.Name]], @interp.ConstrExpr)],
@@ -1006,7 +1012,7 @@ fn pptac_strip_prod_binders_expr(
 ///|
 fn pptac_strip_ty_expr(
   acc : @list.List[(@list.List[@lib.CAst[@kernel.Name]], @interp.ConstrExpr)],
-  n : Int,
+  n : Int32,
   ty : @interp.ConstrExpr,
 ) -> (
   @list.List[(@list.List[@lib.CAst[@kernel.Name]], @interp.ConstrExpr)],
@@ -1087,10 +1093,9 @@ fn[D] pptac_pr_as_disjunctive_ipat(
   ipatl : @pretyping.OrVar[@lib.CAst[@proofs.OrAndIntroPatternExpr[D]]],
 ) -> @lib.Pp raise {
   let p = @printing.pr_or_var(
-    (p : @lib.CAst[@proofs.OrAndIntroPatternExpr[D]]) => pptac_misc_pr_or_and_intro_pattern(
-      prc,
-      p.v,
-    ),
+    (p : @lib.CAst[@proofs.OrAndIntroPatternExpr[D]]) => {
+      pptac_misc_pr_or_and_intro_pattern(prc, p.v)
+    },
     ipatl,
   )
   pptac_keyword("as") + @lib.spc() + p
@@ -1098,7 +1103,9 @@ fn[D] pptac_pr_as_disjunctive_ipat(
 
 ///|
 /// [pr_eqn_ipat ipat]
-fn pptac_pr_eqn_ipat(ipat : @lib.CAst[@engine.IntroPatternNamingExpr]) -> @lib.Pp {
+fn pptac_pr_eqn_ipat(
+  ipat : @lib.CAst[@engine.IntroPatternNamingExpr],
+) -> @lib.Pp {
   pptac_keyword("eqn:") + @proofs.pr_intro_pattern_naming(ipat.v)
 }
 
@@ -1197,9 +1204,7 @@ fn[A] pptac_pr_pose(
     Name(id) => {
       let pc = prlc(c)
       @lib.spc() +
-      @lib.surround(
-        @printing.pr_id(id) + @lib.str(" :=") + @lib.spc() + pc,
-      )
+      @lib.surround(@printing.pr_id(id) + @lib.str(" :=") + @lib.spc() + pc)
     }
   }
 }
@@ -1236,9 +1241,7 @@ fn[A, D] pptac_pr_assumption(
     Some({ v: IntroNaming(IntroIdentifier(id)), .. }) => {
       let pc = prlc(c)
       @lib.spc() +
-      @lib.surround(
-        @printing.pr_id(id) + @lib.str(" :") + @lib.spc() + pc,
-      )
+      @lib.surround(@printing.pr_id(id) + @lib.str(" :") + @lib.spc() + pc)
     }
     ipat => {
       let pi = pptac_pr_as_ipat(prdc, ipat)
@@ -1250,10 +1253,7 @@ fn[A, D] pptac_pr_assumption(
 
 ///|
 /// [pr_by_tactic prt tac]
-fn[X] pptac_pr_by_tactic(
-  prt : (X) -> @lib.Pp raise,
-  tac : X?,
-) -> @lib.Pp raise {
+fn[X] pptac_pr_by_tactic(prt : (X) -> @lib.Pp raise, tac : X?) -> @lib.Pp raise {
   match tac {
     Some(tac) => {
       let p = prt(tac)
@@ -1267,7 +1267,7 @@ fn[X] pptac_pr_by_tactic(
 /// [pr_with_occurrences (pr_or_var int) (fun x -> x) (occs, p)]: the
 /// occurrences of a clause around an already printed document.
 fn pptac_pr_occs_around(
-  occs : @pretyping.OccurrencesGen[@pretyping.OrVar[Int]],
+  occs : @pretyping.OccurrencesGen[@pretyping.OrVar[Int32]],
   p : @lib.Pp,
 ) -> @lib.Pp raise {
   @tactics.pr_with_occurrences(
@@ -1285,7 +1285,10 @@ fn pptac_pr_occs_around(
 /// unless the occurrences are [NoOccurrences].
 fn[A] pptac_pr_hyp_location(
   pr_id : (A) -> @lib.Pp raise,
-  h : ((@pretyping.OccurrencesGen[@pretyping.OrVar[Int]], A), @pretyping.HypLocationFlag),
+  h : (
+    (@pretyping.OccurrencesGen[@pretyping.OrVar[Int32]], A),
+    @pretyping.HypLocationFlag,
+  ),
 ) -> @lib.Pp raise {
   let ((occs, id), flag) = h
   if occs is NoOccurrences {
@@ -1357,7 +1360,10 @@ fn[A] pptac_pr_hyp_locations(
   spc_before : Bool,
   pr_id : (A) -> @lib.Pp raise,
   l : @list.List[
-    ((@pretyping.OccurrencesGen[@pretyping.OrVar[Int]], A), @pretyping.HypLocationFlag),
+    (
+      (@pretyping.OccurrencesGen[@pretyping.OrVar[Int32]], A),
+      @pretyping.HypLocationFlag,
+    ),
   ],
 ) -> @lib.Pp raise {
   let res = []
@@ -1375,11 +1381,12 @@ pub fn[A] pr_in_clause(
   cl : @pretyping.ClauseExpr[A],
 ) -> @lib.Pp raise {
   match cl {
-    { onhyps: None, concl_occs: NoOccurrences } => @lib.str("* |-")
-    { onhyps: None, concl_occs: occs } => pptac_pr_occs_around(occs, @lib.str("*"))
-    { onhyps: Some(l), concl_occs: NoOccurrences } =>
+    { onhyps: None, concl_occs: NoOccurrences, } => @lib.str("* |-")
+    { onhyps: None, concl_occs: occs, } =>
+      pptac_pr_occs_around(occs, @lib.str("*"))
+    { onhyps: Some(l), concl_occs: NoOccurrences, } =>
       pptac_pr_hyp_locations(", ", false, pr, l)
-    { onhyps: Some(l), concl_occs: occs } => {
+    { onhyps: Some(l), concl_occs: occs, } => {
       let pr_occs = pptac_pr_occs_around(occs, @lib.str(" |- *"))
       let pl = pptac_pr_hyp_locations(", ", false, pr, l)
       pl + pr_occs
@@ -1396,14 +1403,15 @@ pub fn[A] pr_clauses(
   cl : @pretyping.ClauseExpr[A],
 ) -> @lib.Pp raise {
   match cl {
-    { onhyps: Some(Empty), concl_occs: occs } if default is Some(true) =>
+    { onhyps: Some(Empty), concl_occs: occs, } if default is Some(true) =>
       pptac_pr_occs_around(occs, @lib.mt())
-    { onhyps: None, concl_occs: AllOccurrences } if default is Some(false) =>
+    { onhyps: None, concl_occs: AllOccurrences, } if default is Some(false) =>
       @lib.mt()
-    { onhyps: None, concl_occs: NoOccurrences } => pptac_pr_in(@lib.str(" * |-"))
-    { onhyps: None, concl_occs: occs } =>
+    { onhyps: None, concl_occs: NoOccurrences, } =>
+      pptac_pr_in(@lib.str(" * |-"))
+    { onhyps: None, concl_occs: occs, } =>
       pptac_pr_in(pptac_pr_occs_around(occs, @lib.str(" *")))
-    { onhyps: Some(l), concl_occs: occs } => {
+    { onhyps: Some(l), concl_occs: occs, } => {
       let pr_occs = match occs {
         NoOccurrences => @lib.mt()
         _ => pptac_pr_occs_around(occs, @lib.str(" |- *"))
@@ -1749,42 +1757,42 @@ fn pptac_pr_then() -> @lib.Pp {
 pub let ltop : @interp.EntryRelativeLevel = LevelLe(5)
 
 ///|
-let pptac_lseq : Int = 4
+let pptac_lseq : Int32 = 4
 
 ///|
-let pptac_ltactical : Int = 3
+let pptac_ltactical : Int32 = 3
 
 ///|
-let pptac_lorelse : Int = 2
+let pptac_lorelse : Int32 = 2
 
 ///|
 /// in principle necessary only on the left-hand side of binary operators
-let pptac_llet : Int = 5
+let pptac_llet : Int32 = 5
 
 ///|
-let pptac_lfun : Int = 5
+let pptac_lfun : Int32 = 5
 
 ///|
-let pptac_labstract : Int = 3
+let pptac_labstract : Int32 = 3
 
 ///|
-let pptac_lmatch : Int = 1
+let pptac_lmatch : Int32 = 1
 
 ///|
-let pptac_latom : Int = 0
+let pptac_latom : Int32 = 0
 
 ///|
-let pptac_lcall : Int = 1
+let pptac_lcall : Int32 = 1
 
 ///|
-let pptac_leval : Int = 1
+let pptac_leval : Int32 = 1
 
 ///|
-let pptac_ltatom : Int = 1
+let pptac_ltatom : Int32 = 1
 
 ///|
 /// [level_of p]
-fn pptac_level_of(p : @interp.EntryRelativeLevel) -> Int {
+fn pptac_level_of(p : @interp.EntryRelativeLevel) -> Int32 {
   match p {
     LevelLe(n) => n
     LevelLt(n) => n - 1
