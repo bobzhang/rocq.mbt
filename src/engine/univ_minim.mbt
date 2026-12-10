@@ -688,7 +688,7 @@ pub fn normalize_context_set(
     let mut accu = smallles
     for u in above_prop {
       if us.mem(u) {
-        accu = accu.insert({ left: @kernel.Level::LSet, kind: Le, right: u })
+        accu = accu.insert({ left: @kernel.Level::set(), kind: Le, right: u })
       }
     }
     accu

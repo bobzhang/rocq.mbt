@@ -559,7 +559,7 @@ fn idt_option_entry(
   univs : @kernel.InductiveUniversesEntry,
   variance~ : Array[@kernel.Variance?]? = None,
 ) -> @kernel.MutualInductiveEntry {
-  let tu = @kernel.mk_type(@kernel.Universe::make(LVar(0)))
+  let tu = @kernel.mk_type(@kernel.Universe::make(@kernel.Level::make_var(0)))
   {
     ..idt_mie([LocalAssum(idt_na("A"), tu)], [
       idt_entry("option", tu, ["None", "Some"], [
@@ -578,7 +578,7 @@ test "template polymorphic option" {
   let mie = idt_option_entry(
     Template_ind_entry(uctx=idt_univ_ctx(), default_univs={
       quals: [],
-      univs: [LSet],
+      univs: [@kernel.Level::set()],
     }),
   )
   let (mib, _) = @kernel.check_inductive(
@@ -599,12 +599,12 @@ test "template polymorphic option" {
     @kernel.mk_set,
   )
   // a template universe that is not bound by a parameter is rejected
-  let tu = @kernel.mk_type(@kernel.Universe::make(LVar(0)))
+  let tu = @kernel.mk_type(@kernel.Universe::make(@kernel.Level::make_var(0)))
   let mie = {
     ..idt_mie([], [idt_entry("t", tu, ["c"], [Rel(1)])]),
     mind_entry_universes: Template_ind_entry(uctx=idt_univ_ctx(), default_univs={
       quals: [],
-      univs: [LSet],
+      univs: [@kernel.Level::set()],
     }),
   }
   let r = try {
@@ -635,8 +635,8 @@ test "polymorphic cumulative option: inferred variance" {
   assert_eq(mib.mind_variance, Some([VIrrelevant]))
   assert_eq(mib.mind_sec_variance, None)
   // Inductive box : Type@{u+1} := mkbox : Type@{u} -> box  (covariant)
-  let tu = @kernel.mk_type(@kernel.Universe::make(LVar(0)))
-  let tu1 = @kernel.mk_type(@kernel.Universe::maken(LVar(0), 1))
+  let tu = @kernel.mk_type(@kernel.Universe::make(@kernel.Level::make_var(0)))
+  let tu1 = @kernel.mk_type(@kernel.Universe::maken(@kernel.Level::make_var(0), 1))
   let mie = {
     ..idt_mie([], [
       idt_entry("box", tu1, ["mkbox"], [Prod(idt_na("T"), tu, Rel(2))]),

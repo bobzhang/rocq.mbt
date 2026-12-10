@@ -19,9 +19,9 @@ pub fn UGlobal::to_string(self : UGlobal) -> String {
 }
 
 ///|
-/// Univ.Level.t
+/// Univ.RawLevel.t
 #derive(Eq, Hash, Debug)
-pub(all) enum Level {
+pub(all) enum RawLevel {
   LSet
   LGlobal(UGlobal)
   LVar(Int32)
@@ -29,8 +29,58 @@ pub(all) enum Level {
 }
 
 ///|
+/// Univ.Level.t: a raw level embedded with its hash, as in OCaml
+/// (kernel/univ.ml:147). Both hashes of the port are cached: [hash] is
+/// [RawLevel.hash] (native integers, used by hash-consing and [Universe]
+/// hashes) and [ohash] the same with OCaml's 63-bit integers (the [HMap] key
+/// order, see [Compare for Level]). The fields are read-only outside this
+/// package, so every level is built by [Level::of_raw] (or its wrappers).
+#derive(Debug)
+pub struct Level {
+  priv hash : Int
+  priv ohash : Int64
+  data : RawLevel
+}
+
+///|
+/// Univ.Level.make (kernel/univ.ml:172) on a raw level, computing its
+/// hashes. Deviation: OCaml also hash-conses the level here; the port's
+/// hash-consing tables are strong (see PORTING.md), so levels are only
+/// hash-consed where [Level::hcons] is called.
+pub fn Level::of_raw(data : RawLevel) -> Level {
+  { hash: data.hash(), ohash: data.ocaml_hash(), data }
+}
+
+///|
+let level_set : Level = Level::of_raw(LSet)
+
+///|
+/// Univ.Level.set
+pub fn Level::set() -> Level {
+  level_set
+}
+
+///|
+/// Univ.Level.data
+pub fn Level::data(self : Level) -> RawLevel {
+  self.data
+}
+
+///|
+/// Univ.Level.equal (kernel/univ.ml:151): the hashes first.
+pub impl Eq for Level with equal(x, y) {
+  physical_equal(x, y) || (x.hash == y.hash && x.data == y.data)
+}
+
+///|
+/// The MoonBit [Hash] (used by [@hashmap] tables) is the cached hash.
+pub impl Hash for Level with hash_combine(self, hasher) {
+  hasher.combine_int(self.hash)
+}
+
+///|
 pub fn Level::to_string(self : Level) -> String {
-  match self {
+  match self.data {
     LSet => "Set"
     LGlobal(g) => g.to_string()
     LVar(i) => "Var(\{i})"
@@ -40,17 +90,17 @@ pub fn Level::to_string(self : Level) -> String {
 
 ///|
 pub fn Level::is_set(self : Level) -> Bool {
-  self is LSet
+  self.data is LSet
 }
 
 ///|
 pub fn Level::is_small(self : Level) -> Bool {
-  self is LSet
+  self.data is LSet
 }
 
 ///|
 pub fn Level::var_index(self : Level) -> Int32? {
-  match self {
+  match self.data {
     LVar(i) => Some(i)
     _ => None
   }
@@ -76,14 +126,14 @@ pub fn Universe::maken(l : Level, n : Int32) -> Universe {
 }
 
 ///|
-pub let type0 : Universe = { exprs: [(LSet, 0)], }
+pub let type0 : Universe = { exprs: [(level_set, 0)], }
 
 ///|
-pub let type1 : Universe = { exprs: [(LSet, 1)], }
+pub let type1 : Universe = { exprs: [(level_set, 1)], }
 
 ///|
 pub fn Universe::is_small(self : Universe) -> Bool {
-  self.exprs.length() == 1 && self.exprs[0] == (LSet, 0)
+  self.exprs.length() == 1 && self.exprs[0] == (level_set, 0)
 }
 
 ///|
@@ -102,8 +152,8 @@ pub fn Universe::level(self : Universe) -> Level? {
 
 ///|
 fn expr_successor(e : (Level, Int32)) -> (Level, Int32) {
-  if e == (LSet, 0) {
-    (LSet, 1)
+  if e == (level_set, 0) {
+    (level_set, 1)
   } else {
     (e.0, e.1 + 1)
   }
@@ -214,8 +264,8 @@ pub fn UGlobal::hash(self : UGlobal) -> Int {
 }
 
 ///|
-/// Univ.RawLevel.hash, which OCaml caches in every [Level.t].
-pub fn Level::hash(self : Level) -> Int {
+/// Univ.RawLevel.hash
+pub fn RawLevel::hash(self : RawLevel) -> Int {
   match self {
     LSet => combinesmall(1, 2)
     LVar(n) => combinesmall(2, n)
@@ -225,8 +275,14 @@ pub fn Level::hash(self : Level) -> Int {
 }
 
 ///|
+/// Univ.Level.hash: the hash computed by [Level::of_raw].
+pub fn Level::hash(self : Level) -> Int {
+  self.hash
+}
+
+///|
 /// Univ.RawLevel.hcons: shares the strings and directory paths.
-fn rawlevel_hcons(x : Level) -> (Int, Level) {
+fn rawlevel_hcons(x : RawLevel) -> (Int, RawLevel) {
   match x {
     LSet => (combinesmall(1, 2), x)
     LGlobal(g) => {
@@ -250,7 +306,7 @@ fn rawlevel_hcons(x : Level) -> (Int, Level) {
 
 ///|
 /// Univ.RawLevel.hequal
-fn rawlevel_hequal(x : Level, y : Level) -> Bool {
+fn rawlevel_hequal(x : RawLevel, y : RawLevel) -> Bool {
   physical_equal(x, y) ||
   (match (x, y) {
     (LSet, LSet) => true
@@ -265,13 +321,22 @@ fn rawlevel_hequal(x : Level, y : Level) -> Bool {
 }
 
 ///|
+/// Univ.Level.hcons (kernel/univ.ml:160): hash-conses the data, keeping the
+/// hashes.
 let level_hcons_fn : (Level) -> (Int, Level) = @clib.simple_hcons(
   @clib.Hashcons::make(
     x => {
-      let (_, x2) = rawlevel_hcons(x)
-      (x.hash(), x2)
+      let (_, data) = rawlevel_hcons(x.data)
+      (
+        x.hash,
+        if physical_equal(data, x.data) {
+          x
+        } else {
+          { hash: x.hash, ohash: x.ohash, data }
+        },
+      )
     },
-    rawlevel_hequal,
+    (x, y) => x.hash == y.hash && rawlevel_hequal(x.data, y.data),
   ),
 )
 
@@ -450,12 +515,19 @@ pub fn UGlobal::ocaml_hash(self : UGlobal) -> Int64 {
 }
 
 ///|
-/// Univ.RawLevel.compare (kernel/univ.ml:90), i.e. [Level.compare]:
-/// [Set] < [Level] < [Var] < [Unif]; [Unif (s, n)] compares [n] first.
+/// Univ.Level.compare (kernel/univ.ml:186): physical equality, then
+/// [RawLevel.compare].
 pub fn Level::raw_compare(u : Level, v : Level) -> Int {
   if physical_equal(u, v) {
     return 0
   }
+  RawLevel::compare(u.data, v.data)
+}
+
+///|
+/// Univ.RawLevel.compare (kernel/univ.ml:90):
+/// [Set] < [Level] < [Var] < [Unif]; [Unif (s, n)] compares [n] first.
+pub fn RawLevel::compare(u : RawLevel, v : RawLevel) -> Int {
   match (u, v) {
     (LSet, LSet) => 0
     (LSet, _) => -1
@@ -478,10 +550,9 @@ pub fn Level::raw_compare(u : Level, v : Level) -> Int {
 }
 
 ///|
-/// Univ.RawLevel.hash (kernel/univ.ml:130), which OCaml caches in every
-/// [Level.t], computed with OCaml's 63-bit integers: the key of the [HMap]
-/// buckets of [Level.Set]/[Level.Map].
-pub fn Level::ocaml_hash(self : Level) -> Int64 {
+/// Univ.RawLevel.hash (kernel/univ.ml:130) computed with OCaml's 63-bit
+/// integers.
+pub fn RawLevel::ocaml_hash(self : RawLevel) -> Int64 {
   let r = match self {
     LSet => 9L // combinesmall 1 2
     LVar(n) => @clib.Combine::combinesmall64(2L, n.to_int64())
@@ -496,6 +567,13 @@ pub fn Level::ocaml_hash(self : Level) -> Int64 {
 }
 
 ///|
+/// Univ.Level.hash with OCaml's 63-bit integers, cached in every level: the
+/// key of the [HMap] buckets of [Level.Set]/[Level.Map].
+pub fn Level::ocaml_hash(self : Level) -> Int64 {
+  self.ohash
+}
+
+///|
 /// HMap key order of levels: the order in which [Level.Set.fold]/[iter]
 /// and [Level.Map.fold]/[iter] visit them ([elements]/[bindings] return the
 /// reverse).
@@ -503,11 +581,11 @@ pub impl Compare for Level with compare(u, v) {
   if physical_equal(u, v) {
     return 0
   }
-  let c = u.ocaml_hash().compare(v.ocaml_hash())
+  let c = u.ohash.compare(v.ohash)
   if c != 0 {
     c
   } else {
-    Level::raw_compare(u, v)
+    RawLevel::compare(u.data, v.data)
   }
 }
 

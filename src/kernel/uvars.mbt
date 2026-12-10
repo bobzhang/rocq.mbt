@@ -151,7 +151,7 @@ pub fn Instance::append(self : Instance, y : Instance) -> Instance {
 pub fn Instance::abstract_instance(qlen : Int32, ulen : Int32) -> Instance {
   {
     quals: Array::makei(qlen, i => QVar(QV(i))),
-    univs: Array::makei(ulen, i => LVar(i)),
+    univs: Array::makei(ulen, i => Level::make_var(i)),
   }
 }
 
@@ -273,7 +273,7 @@ pub fn enforce_leq_variance_instances(
 
 ///|
 pub fn subst_instance_level(s : Instance, l : Level) -> Level {
-  match l {
+  match l.data {
     LVar(n) => s.univs[n]
     _ => l
   }
@@ -525,7 +525,7 @@ pub fn make_instance_subst(i : Instance) -> SortLevelSubst {
   }
   let mut levels = @sorted_map.SortedMap::empty()
   for n, l in i.univs {
-    levels = levels.insert(l, LVar(n))
+    levels = levels.insert(l, Level::make_var(n))
   }
   { quals, levels }
 }

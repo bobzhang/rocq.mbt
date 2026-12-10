@@ -2388,10 +2388,11 @@ pub(all) struct Judgment {
 
 #alias(Constant)
 #alias(MutInd)
-#derive(Eq, Hash, @debug.Debug)
-pub(all) struct KerName {
+#derive(@debug.Debug)
+pub struct KerName {
   modpath : ModPath
   label : String
+  // private fields
 }
 pub fn KerName::get_label(Self) -> String
 pub fn KerName::get_modpath(Self) -> ModPath
@@ -2403,6 +2404,8 @@ pub fn KerName::print(Self) -> @lib.Pp
 pub fn KerName::raw_compare(Self, Self) -> Int32
 pub fn KerName::to_string(Self) -> String
 pub impl Compare for KerName
+pub impl Eq for KerName
+pub impl Hash for KerName
 
 pub(all) enum KindInvert[T] {
   KNoInvert
@@ -2433,13 +2436,12 @@ pub(all) enum KindOfTerm[T] {
   KArray(Instance, Array[T], T, T)
 }
 
-#derive(Eq, Hash, @debug.Debug)
-pub(all) enum Level {
-  LSet
-  LGlobal(UGlobal)
-  LVar(Int32)
-  LUnif(String, Int32)
+#derive(@debug.Debug)
+pub struct Level {
+  data : RawLevel
+  // private fields
 }
+pub fn Level::data(Self) -> RawLevel
 pub fn Level::hash(Self) -> Int32
 pub fn Level::hcons(Self) -> (Int32, Self)
 pub fn Level::is_set(Self) -> Bool
@@ -2450,12 +2452,16 @@ pub fn Level::make_unif(String, Int32) -> Self
 pub fn Level::make_var(Int32) -> Self
 pub fn Level::name(Self) -> UGlobal?
 pub fn Level::ocaml_hash(Self) -> Int64
+pub fn Level::of_raw(RawLevel) -> Self
 pub fn Level::raw_compare(Self, Self) -> Int32
 pub fn Level::raw_pr(Self) -> @lib.Pp
+pub fn Level::set() -> Self
 pub fn Level::to_string(Self) -> String
 pub fn Level::unif_repr(Self) -> (String, Int32)?
 pub fn Level::var_index(Self) -> Int32?
 pub impl Compare for Level
+pub impl Eq for Level
+pub impl Hash for Level
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Lift {
@@ -2963,6 +2969,17 @@ pub(all) enum QualityPattern {
   PQConstant(QConst)
   PQGlobal(QGlobal)
 }
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum RawLevel {
+  LSet
+  LGlobal(UGlobal)
+  LVar(Int32)
+  LUnif(String, Int32)
+}
+pub fn RawLevel::compare(Self, Self) -> Int32
+pub fn RawLevel::hash(Self) -> Int32
+pub fn RawLevel::ocaml_hash(Self) -> Int64
 
 #derive(Eq, @debug.Debug)
 pub(all) struct RecDecl {

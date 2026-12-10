@@ -1181,7 +1181,7 @@ fn extract_universe_level(u : @kernel.Universe) -> @kernel.Level {
 fn extract_sort_level(s : @kernel.Sort) -> @kernel.Level {
   match s {
     Type(u) | GSort(_, u) | VSort(_, u) => extract_universe_level(u)
-    Prop | SProp | Set => LSet
+    Prop | SProp | Set => @kernel.Level::set()
   }
 }
 
@@ -1196,7 +1196,7 @@ fn esort_pattern_match(
     (PSProp, Prop) => Some(qs)
     (PSSProp, SProp) => Some(qs)
     (PSSet, Set) => Some(qs)
-    (PSType(uio), Set) => Some(qs.maybe_add_univ(uio, LSet))
+    (PSType(uio), Set) => Some(qs.maybe_add_univ(uio, @kernel.Level::set()))
     (PSType(uio), Type(u)) =>
       Some(qs.maybe_add_univ(uio, extract_universe_level(u)))
     (PSGlobal(qg, uio), GSort(qg2, u)) =>

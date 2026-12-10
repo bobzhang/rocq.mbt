@@ -342,7 +342,7 @@ fn level_name(
 ) -> (@engine.EvarMap, @kernel.Level)? raise {
   match l {
     GSProp | GProp => None
-    GSet => Some((sigma, @kernel.Level::LSet))
+    GSet => Some((sigma, @kernel.Level::set()))
     GUniv(u) => Some((sigma, u))
     GRawUniv(u) => {
       let sigma = sigma.add_forgotten_univ(u) catch {

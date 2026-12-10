@@ -630,7 +630,7 @@ pub fn Env::projection_repr_label(self : Env, p : ProjRepr) -> String {
 ///|
 /// Environ.projection_repr_constant
 pub fn Env::projection_repr_constant(self : Env, p : ProjRepr) -> KerName {
-  { modpath: p.ind.mind.modpath, label: self.projection_repr_label(p), }
+  KerName::make(p.ind.mind.modpath, self.projection_repr_label(p))
 }
 
 ///|

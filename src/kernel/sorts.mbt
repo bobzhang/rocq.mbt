@@ -185,7 +185,7 @@ pub fn Sort::super_(self : Sort) -> Sort {
 pub fn Sort::levels(self : Sort) -> Array[Level] {
   match self {
     SProp | Prop => []
-    Set => [LSet]
+    Set => [Level::set()]
     Type(u) | GSort(_, u) | VSort(_, u) => u.levels()
   }
 }

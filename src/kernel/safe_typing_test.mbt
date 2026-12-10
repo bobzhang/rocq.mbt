@@ -556,7 +556,7 @@ test "safe_typing: export a library and import it elsewhere" {
 /// Named universe levels of the section tests (as declared by
 /// [Universe u v.] in a polymorphic section).
 fn sft_named_level(uid : Int) -> @kernel.Level {
-  LGlobal(@kernel.UGlobal::make(sft_dp(), "", uid))
+  @kernel.Level::make(@kernel.UGlobal::make(sft_dp(), "", uid))
 }
 
 ///|

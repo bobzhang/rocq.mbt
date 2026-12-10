@@ -89,7 +89,7 @@ fn extract_level(u : Universe) -> Level {
 fn extract_sort_level(s : Sort) -> Level {
   match s {
     Type(u) | GSort(_, u) | VSort(_, u) => extract_level(u)
-    Prop | SProp | Set => LSet
+    Prop | SProp | Set => Level::set()
   }
 }
 
@@ -100,7 +100,7 @@ fn sort_pattern_match(ps : SortPattern, s : Sort, qs : PSubst) -> PSubst? {
     (PSProp, Prop) => Some(qs)
     (PSSProp, SProp) => Some(qs)
     (PSSet, Set) => Some(qs)
-    (PSType(uio), Set) => Some(qs.maybe_add_univ(uio, LSet))
+    (PSType(uio), Set) => Some(qs.maybe_add_univ(uio, Level::set()))
     (PSType(uio), Type(u)) => Some(qs.maybe_add_univ(uio, extract_level(u)))
     (PSGlobal(qg, uio), GSort(qg2, u)) =>
       if qg == qg2 {

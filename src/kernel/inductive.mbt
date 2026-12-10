@@ -529,7 +529,7 @@ fn cons_default_subst(
   let usubst = match ubind {
     None => s.usubst
     Some(ubind) => {
-      let u = subst_instance_universe(defaults, Universe::make(LVar(ubind)))
+      let u = subst_instance_universe(defaults, Universe::make(Level::make_var(ubind)))
       match s.usubst.get(ubind) {
         None => s.usubst.insert(ubind, u)
         Some(_) => abort("cons_default_subst found non linear template level.")
@@ -1467,7 +1467,7 @@ pub fn is_primitive_positive_container(env : Env, c : KerName) -> Bool {
 /// The implicit universe used to abstract parameters of nested types.
 let dummy_implicit_sort : Constr = mk_type(
   Universe::make(
-    LGlobal({ uid: 0, library: { ids: ["implicit"], }, process: "", }),
+    Level::make({ uid: 0, library: { ids: ["implicit"] }, process: "" }),
   ),
 )
 
