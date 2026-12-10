@@ -21,11 +21,19 @@ import {
 }
 
 // Values
+pub fn add_morphism(RewriteAttributes, tactic~ : @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[String]) -> @vernac.DeclareProof raise
+
+pub fn add_morphism_as_parameter(RewriteAttributes, @lib.CAst[@interp.ConstrExprR], @lib.CAst[String]) -> Unit raise
+
+pub fn add_morphism_interactive(RewriteAttributes, tactic~ : @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @lib.CAst[@interp.ConstrExprR], @lib.CAst[String]) -> @vernac.DeclareProof raise
+
+pub fn add_setoid(RewriteAttributes, @list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[String]) -> Unit raise
+
 pub fn add_tactic_notation(deprecation? : @lib.Deprecation, TacticGrammarObj, @lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]) -> Unit raise
 
 pub fn add_tactic_notation_syntax(Bool, Int32, @list.List[GrammarTacticProdItemExpr[(String, String?)]]) -> TacticGrammarObj raise
 
-pub fn alloc_limit(loc? : @lib.Loc, InterpSign, Int32, TacValue) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+pub fn alloc_limit(loc? : @lib.Loc, InterpSign, Int32, TacValue) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
 
 pub fn assert_succeeds(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
@@ -95,11 +103,13 @@ pub fn[A, B, C] declare_extra_genarg_pprule_with_level(@pretyping.GenargType[A, 
 
 pub fn declare_notation_tactic_pprule(@kernel.KerName, PpTactic) -> Unit
 
+pub fn declare_relation(RewriteAttributes, binders? : @list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[String], @lib.CAst[@interp.ConstrExprR]?, @lib.CAst[@interp.ConstrExprR]?, @lib.CAst[@interp.ConstrExprR]?) -> Unit raise
+
 pub fn decompose(@list.List[@kernel.Constr], @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
 pub fn default_ist() -> InterpSign
 
-pub fn defer_output(() -> @lib.Pp) -> @engine.NonLogical[Unit]
+pub fn defer_output(() -> @lib.Pp raise) -> @engine.NonLogical[Unit]
 
 pub let destruction_arg : @parsing.Entry[(Bool?, @tactics.CoreDestructionArg[(@lib.CAst[@interp.ConstrExprR], @proofs.Bindings[@lib.CAst[@interp.ConstrExprR]])])]
 
@@ -121,9 +131,13 @@ pub fn explain_logic_error(Error) -> @lib.Pp
 
 pub fn explain_logic_error_no_anomaly(Error) -> @lib.Pp
 
+pub fn explain_ltac_call_trace(LtacCallKind, @list.List[(@lib.Loc?, LtacCallKind)]) -> @lib.Pp raise
+
 pub fn extract_loc(InterpSign) -> @lib.Loc?
 
 pub fn extract_ltac_constr_values(InterpSign, @kernel.Env) -> @sorted_map.SortedMap[String, (@list.List[String], @kernel.Constr)] raise
+
+pub fn extract_ltac_trace(@list.List[(@lib.Loc?, LtacCallKind)]) -> @lib.Pp raise
 
 pub let f_avoid_ids : @clib.DynTag[@sorted_set.SortedSet[String]]
 
@@ -215,8 +229,6 @@ pub fn interp_intro_pattern(InterpSign, @kernel.Env, @engine.EvarMap, @lib.CAst[
 
 pub fn interp_ltac(@kernel.KerName) -> @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]] raise
 
-pub fn interp_ltac_constr(InterpSign, @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]], (@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
-
 pub fn[A] interp_ltac_var((@pretyping.Val) -> A raise, InterpSign, (@kernel.Env, @engine.EvarMap)?, @lib.CAst[String]) -> A raise
 
 pub fn interp_ml_tactic(MlTacticEntry) -> ((@list.List[@pretyping.Val], InterpSign) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) raise
@@ -293,7 +305,7 @@ pub fn my_tcl_with_holes((Bool, (Bool?, @tactics.CoreDestructionArg[(@kernel.Con
 
 pub let nat_or_var : @parsing.Entry[@pretyping.OrVar[Int32]]
 
-pub fn[A] on_some_with_holes((A?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, ((@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, A) raise)?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+pub fn[A] on_some_with_holes((A?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, ((@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, A) raise)?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
 
 pub let open_constr : @parsing.Entry[@lib.CAst[@interp.ConstrExprR]]
 
@@ -365,7 +377,7 @@ pub fn print_ltacs() -> Unit raise
 
 pub fn push_chunk((@list.List[(@lib.Loc?, LtacCallKind)], @list.List[@sorted_map.SortedMap[String, @pretyping.Val]])) -> Unit
 
-pub fn push_tactic(@library.Visibility, @library.FullPath, @kernel.KerName) -> Unit
+pub fn push_tactic(@library.Visibility, @library.FullPath, @kernel.KerName) -> Unit raise
 
 pub let quantified_hypothesis : @parsing.Entry[@proofs.QuantifiedHypothesis]
 
@@ -386,6 +398,8 @@ pub fn[R, G, T] register_tactic_notation_entry(String, @pretyping.GenargType[R, 
 pub fn replace_in_clause_maybe_by(InterpSign, Bool?, @pretyping.ClosedGlobConstr, @kernel.Constr, @pretyping.ClauseExpr[String], TacValue?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
 pub fn replace_term(InterpSign, Bool?, @pretyping.ClosedGlobConstr, @pretyping.ClauseExpr[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let rewrite_attributes : @vernac.Attribute[RewriteAttributes]
 
 pub fn set_debug(DebugInfo) -> Unit
 
@@ -433,9 +447,7 @@ pub fn type_uconstr(flags? : @pretyping.InferenceFlags, expected_type? : @pretyp
 
 pub let uconstr : @parsing.Entry[@lib.CAst[@interp.ConstrExprR]]
 
-pub fn unshelve(InterpSign, TacValue) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
-
-pub fn val_interp(InterpSign, @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]], (@pretyping.Val) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+pub fn unshelve(InterpSign, TacValue) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
 
 pub let wit_bindings : @pretyping.GenargType[@proofs.Bindings[@lib.CAst[@interp.ConstrExprR]], @proofs.Bindings[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)], (@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @proofs.Bindings[@kernel.Constr]) raise]
 
@@ -672,6 +684,11 @@ pub(all) struct PpTactic {
 
 pub(all) struct RTacexpr(@lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]])
 
+pub(all) struct RewriteAttributes {
+  poly : @engine.PolyFlags
+  locality : @library.Locality
+}
+
 pub(all) enum StrategyAst[C, P, R, I, T] {
   StratId
   StratFail
@@ -748,6 +765,8 @@ pub struct TacticArgument[A, B, C] {
 pub struct TacticGrammarObj {
   // private fields
 }
+
+type TentSigItem
 
 pub struct TyML {
   // private fields
