@@ -1,0 +1,233 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of plugins/syntax/g_number_string.mlg (+ g_number_string.mli): the
+   grammar rules are upstream's, the code blocks are MoonBit. Regenerate
+   g_number_string.mbt with
+
+     moon run src/coqpp -- -o src/plugins/syntax/g_number_string.mbt \
+       --qualid Attributes=@vernac.attr_ \
+       --init g_number_string_init src/plugins/syntax/g_number_string.mlg
+
+   (checked by uptodate_test.mbt). The extension blocks are run by
+   [g_number_string_init], called from the [fn init] of
+   number_string_plugin.mbt, after the plugin is declared to Mltop.
+
+   Deviations:
+   - The entries of [Procq.Prim] ([reference], [bignat]) and the witnesses
+     of [Stdarg] ([wit_reference], [wit_preident]) that upstream opens are
+     package-level aliases defined in the first code block;
+     [Attributes.locality] is [@vernac.attr_locality]
+     ([--qualid Attributes=@vernac.attr_]).
+   - The printers of the VERNAC ARGUMENTs are eta-expanded ([PRINTED BY
+     { x => gns_pr_number_string_mapping(x) }]): a named function is not a
+     raising closure in MoonBit. The types of the arguments are given by the
+     type aliases [Wit_x] / [Entry_x] (see src/coqpp/README.md).
+   - The binder [n'] of number_string_mapping is [n2] (MoonBit identifiers
+     have no primes).
+   - The printers [pr_number_after], [pr_number_string_mapping],
+     [pr_number_string_via], [pr_number_modifier], [pr_number_options] and
+     [pr_string_option] are prefixed by [gns_]. *)
+
+DECLARE PLUGIN "rocq-runtime.plugins.number_string_notation"
+
+{
+// Port of plugins/syntax/g_number_string.mlg (generated from
+// g_number_string.mlg by coqpp: the code blocks are copied verbatim). See
+// g_number_string.mlg for the deviations.
+
+///|
+/// [Procq.Prim.reference] (upstream opens [Procq.Prim])
+#warnings("-unused_value")
+let reference : @parsing.Entry[@library.Qualid] = @parsing.reference
+
+///|
+/// [Procq.Prim.bignat]
+#warnings("-unused_value")
+let bignat : @parsing.Entry[String] = @parsing.bignat
+
+///|
+/// [Stdarg.wit_reference] (upstream opens [Stdarg])
+#warnings("-unused_value")
+let wit_reference : @pretyping.GenargType[
+  @library.Qualid,
+  @pretyping.OrVar[(@lib.Loc?, @kernel.GlobRef)],
+  @kernel.GlobRef,
+] = @tactics.wit_reference
+
+///|
+/// [Stdarg.wit_preident]
+#warnings("-unused_value")
+let wit_preident : @pretyping.GenargType[String, String, String] = @tactics.wit_preident
+
+///|
+/// [pr_number_after]
+fn gns_pr_number_after(a : @interp.NumnotOption) -> @lib.Pp {
+  match a {
+    Nop => @lib.mt()
+    Warning(n) => @lib.str("warning after ") + n.print()
+    Abstract(n) => @lib.str("abstract after ") + n.print()
+  }
+}
+
+///|
+/// [pr_number_string_mapping (b, n, n')]
+fn gns_pr_number_string_mapping(
+  x : (Bool, @library.Qualid, @library.Qualid),
+) -> @lib.Pp {
+  let (b, n, n2) = x
+  if b {
+    @lib.str("[") +
+    @library.pr_qualid(n) +
+    @lib.str("]") +
+    @lib.spc() +
+    @lib.str("=>") +
+    @lib.spc() +
+    @library.pr_qualid(n2)
+  } else {
+    @library.pr_qualid(n) +
+    @lib.spc() +
+    @lib.str("=>") +
+    @lib.spc() +
+    @library.pr_qualid(n2)
+  }
+}
+
+///|
+/// [pr_number_string_via (n, l)]
+fn gns_pr_number_string_via(x : NumberStringVia) -> @lib.Pp {
+  let (n, l) = x
+  @lib.str("via ") +
+  @library.pr_qualid(n) +
+  @lib.str(" mapping [") +
+  @lib.prlist_with_sep(@lib.pr_comma, gns_pr_number_string_mapping, l) +
+  @lib.str("]")
+}
+
+///|
+/// [pr_number_modifier]
+fn gns_pr_number_modifier(m : NumberOption) -> @lib.Pp {
+  match m {
+    After(a) => gns_pr_number_after(a)
+    Via(nl) => gns_pr_number_string_via(nl)
+  }
+}
+
+///|
+/// [pr_number_options l]
+fn gns_pr_number_options(l : @list.List[NumberOption]) -> @lib.Pp {
+  @lib.str("(") +
+  @lib.prlist_with_sep(@lib.pr_comma, gns_pr_number_modifier, l) +
+  @lib.str(")")
+}
+
+///|
+/// [pr_string_option l]
+fn gns_pr_string_option(l : NumberStringVia) -> @lib.Pp {
+  @lib.str("(") + gns_pr_number_string_via(l) + @lib.str(")")
+}
+
+///|
+type Wit_number_string_mapping = @pretyping.GenargType[
+  (Bool, @library.Qualid, @library.Qualid),
+  @pretyping.Empty,
+  @pretyping.Empty,
+]
+
+///|
+type Entry_number_string_mapping = @parsing.Entry[
+  (Bool, @library.Qualid, @library.Qualid),
+]
+
+///|
+type Wit_number_string_via = @pretyping.GenargType[
+  NumberStringVia,
+  @pretyping.Empty,
+  @pretyping.Empty,
+]
+
+///|
+type Entry_number_string_via = @parsing.Entry[NumberStringVia]
+
+///|
+type Wit_number_modifier = @pretyping.GenargType[
+  NumberOption,
+  @pretyping.Empty,
+  @pretyping.Empty,
+]
+
+///|
+type Entry_number_modifier = @parsing.Entry[NumberOption]
+
+///|
+type Wit_number_options = @pretyping.GenargType[
+  @list.List[NumberOption],
+  @pretyping.Empty,
+  @pretyping.Empty,
+]
+
+///|
+type Entry_number_options = @parsing.Entry[@list.List[NumberOption]]
+
+///|
+type Wit_string_option = @pretyping.GenargType[
+  NumberStringVia,
+  @pretyping.Empty,
+  @pretyping.Empty,
+]
+
+///|
+type Entry_string_option = @parsing.Entry[NumberStringVia]
+
+}
+
+VERNAC ARGUMENT EXTEND number_string_mapping
+  PRINTED BY { x => gns_pr_number_string_mapping(x) }
+| [ reference(n) "=>" reference(n2) ] -> { (false, n, n2) }
+| [ "[" reference(n) "]" "=>" reference(n2) ] -> { (true, n, n2) }
+END
+
+VERNAC ARGUMENT EXTEND number_string_via
+  PRINTED BY { x => gns_pr_number_string_via(x) }
+| [ "via" reference(n) "mapping" "[" ne_number_string_mapping_list_sep(l, ",") "]" ] -> { (n, l) }
+END
+
+VERNAC ARGUMENT EXTEND number_modifier
+  PRINTED BY { x => gns_pr_number_modifier(x) }
+| [ "warning" "after" bignat(waft) ] -> { After(Warning(@interp.UnsignedNat::of_string(waft))) }
+| [ "abstract" "after" bignat(n) ] -> { After(Abstract(@interp.UnsignedNat::of_string(n))) }
+| [ number_string_via(v) ] -> { Via(v) }
+END
+
+VERNAC ARGUMENT EXTEND number_options
+  PRINTED BY { x => gns_pr_number_options(x) }
+| [ "(" ne_number_modifier_list_sep(l, ",") ")" ] -> { l }
+END
+
+VERNAC ARGUMENT EXTEND string_option
+  PRINTED BY { x => gns_pr_string_option(x) }
+| [ "(" number_string_via(v) ")" ] -> { v }
+END
+
+VERNAC COMMAND EXTEND NumberNotation CLASSIFIED AS SIDEFF
+  | #[ locality = Attributes.locality; ] [ "Number" "Notation" reference(ty) reference(f) reference(g) number_options_opt(nl) ":"
+      preident(sc) ] ->
+
+    {
+      let nl : @list.List[NumberOption]? = nl
+      vernac_number_notation(@library.make_module_locality(locality), ty, f, g, nl.unwrap_or(@list.List([])), sc)
+    }
+END
+
+VERNAC COMMAND EXTEND StringNotation CLASSIFIED AS SIDEFF
+  | #[ locality = Attributes.locality; ] [ "String" "Notation" reference(ty) reference(f) reference(g) string_option_opt(o) ":"
+      preident(sc) ] ->
+    { vernac_string_notation(@library.make_module_locality(locality), ty, f, g, o, sc) }
+END
