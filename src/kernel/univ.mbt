@@ -34,7 +34,7 @@ pub fn Level::to_string(self : Level) -> String {
     LSet => "Set"
     LGlobal(g) => g.to_string()
     LVar(i) => "Var(\{i})"
-    LUnif(s, n) => (if s == "" { "" } else { s + "." }) + "l\{n}"
+    LUnif(s, n) => (if s == "" { "" } else { s + "." }) + "ℓ\{n}"
   }
 }
 
