@@ -19,7 +19,8 @@
 //   [undefined_map extsigma != undefined_map origsigma]) are
 //   [physical_equal].
 // * [List.nth]/[List.firstn] failures caught by [nthDecl]/[nLastDecls] are
-//   explicit length checks; [option_of_failure List.sep_last] is a match
+//   explicit length checks ([List.nth]'s [Invalid_argument] on a negative
+//   index is [@pretyping.InvalidArgument]); [option_of_failure List.sep_last] is a match
 //   on the empty list; [compute_constructor_signatures]' anomaly is an
 //   [abort].
 // * [check_evar_list] returns the evars in the order of OCaml's
@@ -55,8 +56,15 @@ fn init {
 /// [catch_failerror (e, info)]: fails with the level decremented if [e] is
 /// an Ltac error of level > 0, succeeds otherwise.
 pub fn catch_failerror(e : Error) -> @engine.Tactic[Unit] raise {
-  match e {
-    FailError(lvl, s) if lvl > 0 => @engine.tcl_zero(FailError(lvl - 1, s))
+  match @lib.Loc::strip(e) {
+    FailError(lvl, s) if lvl > 0 => {
+      // [tclZERO ~info]: keep the location of [e]
+      let e2 : Error = FailError(lvl - 1, s)
+      match @lib.Loc::get_loc(e) {
+        Some(loc) => @engine.tcl_zero(@lib.Loc::add_loc(e2, loc))
+        None => @engine.tcl_zero(e2)
+      }
+    }
     _ => {
       @lib.Control::check_for_interrupt()
       @engine.tcl_unit(())
@@ -427,7 +435,7 @@ pub fn tcl_orelse(
 
 ///|
 fn[A] tacl_size_mismatch_handler(e : Error) -> @engine.Tactic[A] {
-  match e {
+  match @lib.Loc::strip(e) {
     @engine.SizeMismatch(i, _) => {
       let errmsg = @lib.str("Incorrect number of goals") +
         @lib.spc() +
@@ -437,7 +445,7 @@ fn[A] tacl_size_mismatch_handler(e : Error) -> @engine.Tactic[A] {
         @lib.str(")")
       tcl_fail(errmsg)
     }
-    reraise => @engine.tcl_zero(reraise)
+    _ => @engine.tcl_zero(e)
   }
 }
 
@@ -713,7 +721,11 @@ fn[A] tacl_first_progress_on(
     Empty => tcl_fail(@lib.str("No applicable tactic"))
     // so that returned failure is the one from last item
     More(a, tail=Empty) => tac(a)
-    More(a, tail=tl) => tcl_orelse(tac(a), tacl_first_progress_on(tac, tl))
+    More(a, tail=tl) => {
+      // OCaml evaluates the arguments of [tclORELSE] right to left
+      let rest = tacl_first_progress_on(tac, tl)
+      tcl_orelse(tac(a), rest)
+    }
   }
 }
 
@@ -1017,12 +1029,13 @@ pub fn[A] tcl_delayedwithholes(
 ///|
 /// [tclTIMEOUT n t]
 pub fn tcl_timeout(n : Int, t : @engine.Tactic[Unit]) -> @engine.Tactic[Unit] {
-  @engine.tcl_or(@engine.tcl_timeout(n, t), e => match e {
-    @engine.TacTimeout => {
-      let msg = @lib.CErrors::print(e)
+  @engine.tcl_or(@engine.tcl_timeout(n, t), e => match @lib.Loc::strip(e) {
+    @engine.TacTimeout as e0 => {
+      // [Exninfo.reify ()]: the location of [e] is not kept
+      let msg = @lib.CErrors::print(e0)
       @engine.tcl_zero(FailError(0, () => msg))
     }
-    e => @engine.tcl_zero(e)
+    _ => @engine.tcl_zero(e)
   })
 }
 
@@ -1038,7 +1051,8 @@ pub fn[A] tcl_time(s : String?, t : @engine.Tactic[A]) -> @engine.Tactic[A] {
 fn tacl_nth_decl(m : Int, gl : @engine.Goal) -> @kernel.NamedDecl raise {
   let hyps = gl.hyps()
   if m < 1 {
-    abort("Invalid_argument: List.nth")
+    // [List.nth]'s [Invalid_argument], not caught by [nthDecl]
+    raise @pretyping.InvalidArgument("List.nth")
   }
   match hyps.nth(m - 1) {
     Some(d) => d

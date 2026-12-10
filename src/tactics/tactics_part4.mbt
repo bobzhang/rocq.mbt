@@ -573,9 +573,13 @@ fn tac2_intro_pattern_action(
         naming,
         id,
         (None, @lib.CAst::make(f, loc?=loc2)),
-        id => tcl_thenlist(
-          @list.List([tac_ipat(id), tac(thin, None, @list.List([]))]),
-        ),
+        id => {
+          // OCaml evaluates the list [tac_ipat id; tac thin None []] right
+          // to left
+          let t2 = tac(thin, None, @list.List([]))
+          let t1 = tac_ipat(id)
+          tcl_thenlist(@list.List([t1, t2]))
+        },
       )
     }
   }
@@ -1418,6 +1422,13 @@ pub fn specialize(
         // Solve holes with the provided bindings
         let holes_arr = holes.to_array()
         let unify = (sigma : @engine.EvarMap, n : Int, c : @kernel.Constr) => {
+          // [List.nth holes n]: Invalid_argument / Failure "nth"
+          if n < 0 {
+            raise @pretyping.InvalidArgument("List.nth")
+          }
+          if n >= holes_arr.length() {
+            raise Failure("nth")
+          }
           let (env, ev) = holes_arr[n]
           @pretyping.unify(env, sigma, CONV, ev, c)
         }

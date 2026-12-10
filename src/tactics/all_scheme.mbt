@@ -1416,10 +1416,19 @@ fn allsch_subst_univs_level_context(
   usubst : @kernel.SortLevelSubst,
   ctx : @kernel.RelContext,
 ) -> @kernel.RelContext {
+  let subst_annot = (na : @kernel.BinderAnnot) => {
+    ..na,
+    relevance: @kernel.subst_sort_level_relevance(usubst, na.relevance),
+  }
   {
-    decls: ctx.decls.map(d => d.map(c => @kernel.subst_univs_level_constr(
-      usubst, c,
-    ))),
+    decls: ctx.decls.map(d => {
+      // [RelDecl.map_relevance (UVars.subst_sort_level_relevance s)]
+      let d : @kernel.RelDecl = match d {
+        LocalAssum(na, t) => LocalAssum(subst_annot(na), t)
+        LocalDef(na, b, t) => LocalDef(subst_annot(na), b, t)
+      }
+      d.map(c => @kernel.subst_univs_level_constr(usubst, c))
+    }),
   }
 }
 

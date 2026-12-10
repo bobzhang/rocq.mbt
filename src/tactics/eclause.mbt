@@ -352,26 +352,28 @@ pub fn solve_evar_clause(
   match bl {
     NoBindings => sigma
     ImplicitBindings(largs) => {
-      let fold = (holes : @list.List[EClauseHole], h : EClauseHole) => if h.hole_deps {
-        // Some subsequent term uses the hole
-        let (ev, _) = @engine.dest_evar(sigma, h.hole_evar) catch {
-          _ => abort("EConstr.destEvar")
+      // [List.fold_left fold [] (List.rev clause.cl_holes)]; [destEvar]
+      // raises [DestKO] on a defined hole, as upstream
+      let mut holes : @list.List[EClauseHole] = @list.List([])
+      for h in clause.cl_holes.rev() {
+        if h.hole_deps {
+          // Some subsequent term uses the hole
+          let (ev, _) = @engine.dest_evar(sigma, h.hole_evar)
+          let is_dep = (hole : EClauseHole) => @engine.occur_evar(
+            sigma,
+            ev,
+            hole.hole_type,
+          )
+          let in_hyp = holes.iter().any(is_dep)
+          let in_ccl = @engine.occur_evar(sigma, ev, clause.cl_concl)
+          let dep = if hyp_only { in_hyp && !in_ccl } else { in_hyp || in_ccl }
+          let h = { ..h, hole_deps: dep }
+          holes = holes.prepend(h)
+        } else {
+          // The hole does not occur anywhere
+          holes = holes.prepend(h)
         }
-        let is_dep = (hole : EClauseHole) => @engine.occur_evar(
-          sigma,
-          ev,
-          hole.hole_type,
-        )
-        let in_hyp = holes.iter().any(is_dep)
-        let in_ccl = @engine.occur_evar(sigma, ev, clause.cl_concl)
-        let dep = if hyp_only { in_hyp && !in_ccl } else { in_hyp || in_ccl }
-        let h = { ..h, hole_deps: dep }
-        holes.prepend(h)
-      } else {
-        // The hole does not occur anywhere
-        holes.prepend(h)
       }
-      let holes = clause.cl_holes.rev().fold(init=@list.List([]), fold)
       let evs = holes.filter_map(h => if h.hole_deps {
         Some(h.hole_evar)
       } else {

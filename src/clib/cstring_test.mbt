@@ -211,3 +211,14 @@ test "CString::byte_length is OCaml's String.length" {
   assert_eq(@clib.CString::byte_length("abc"), 3)
   assert_eq(@clib.CString::byte_length("é∀𝐀"), 2 + 3 + 4)
 }
+
+///|
+test "CString::escaped is OCaml's String.escaped" {
+  inspect(@clib.CString::escaped("nth"), content="nth")
+  inspect(
+    @clib.CString::escaped("a\"b\\c\nd\te\u{01}é"),
+    content=(
+      #|a\"b\\c\nd\te\001\195\169
+    ),
+  )
+}

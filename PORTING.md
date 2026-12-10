@@ -52,7 +52,14 @@ Not ported: nativelib/vm* (see below).
 - **Errors.** OCaml exceptions become MoonBit `suberror`s for errors that
   callers handle (`TypeError`, `InductiveError`, `UserError`,
   `NotConvertible`, ...). Anomalies (`CErrors.anomaly`, `assert false`,
-  `Invalid_argument` on internal invariants) become `abort`.
+  `Invalid_argument` on internal invariants) become `abort`. Where OCaml
+  code can observe them (caught by a handler, or as noncritical errors by
+  `Proofview.Goal.enter`/`tclTRY`), OCaml's `Failure msg` is MoonBit's
+  builtin `Failure(msg)` (raised as `raise Failure(msg)`, not with `fail`,
+  which adds a source location; it prints as OCaml's
+  `Uncaught exception Failure("msg").`), `Invalid_argument msg` is
+  `@pretyping.InvalidArgument(msg)`, `Not_found` is `@library.NotFound`
+  and `Constr.DestKO` is `@engine.DestKO`.
 - **Located errors.** OCaml attaches a location to any exception through
   `Exninfo`; here `Loc::raise_with_loc` / `Loc::add_loc` store it in the
   error (`UserError`, `Anomaly`) or wrap the error as
@@ -80,6 +87,14 @@ Not ported: nativelib/vm* (see below).
   (`EvarHandler`, `TestingFunction`, ...) and lazy values cannot be
   error-polymorphic; `DAst.map` therefore keeps a non-raising function (see
   `src/pretyping/glob_ops.mbt` for its eager raising counterparts).
+  Traversals visit subterms (and apply the binder function) in the order
+  OCaml evaluates them, including OCaml's right-to-left evaluation of
+  arguments (`f (g n) (f n acc t) c` folds `t` before applying `g`), and
+  each keeps its own order: `Constr.map` visits a product's body before its
+  type and a `Case` as parameters, matched term, indices, predicate,
+  branches, unlike `map_with_binders`; the folds visit each fixpoint type
+  followed by its body, the iterations all types then all bodies
+  (src/kernel/traversal_order_test.mbt).
 - **Optional arguments.** `?evars`, `?l2r` etc. become MoonBit optional
   arguments (`evars? : EvarHandler`), usually placed last.
 - **Orders.** Sets and maps are `@immut/sorted_set`/`sorted_map`, which

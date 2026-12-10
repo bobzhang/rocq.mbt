@@ -101,14 +101,8 @@ fn eq_make_tuple_projs(
     // [a] and [b] are guaranteed to be rel-free, no need to lift
     let a = @kernel.substl(subst.to_array(), a)
     let b = @kernel.substl(subst.to_array(), b)
-    let proj1 = match sigdata.proj1 {
-      ConstRef(c) => c
-      _ => abort("Globnames.destConstRef")
-    }
-    let proj2 = match sigdata.proj2 {
-      ConstRef(c) => c
-      _ => abort("Globnames.destConstRef")
-    }
+    let proj1 = @library.dest_const_ref(sigdata.proj1)
+    let proj2 = @library.dest_const_ref(sigdata.proj2)
     let p1 = @engine.mk_const_u(proj1, u)
     let p2 = @engine.mk_const_u(proj2, u)
     let (sigma1, proj) = @pretyping.checked_applist(
@@ -282,16 +276,20 @@ fn eq_cut_subst_in_hyp(
 
 ///|
 fn eq_try_rewrite(tac : @engine.Tactic[Unit]) -> @engine.Tactic[Unit] {
-  @engine.tcl_orelse(tac, e => match e {
-    @pretyping.PatternMatchingFailure =>
-      tcl_zeromsg(@lib.str("Not a primitive equality here."))
-    _ =>
-      // XXX: absorbing anomalies??
-      tcl_zeromsg(
-        @lib.strbrk(
-          "Cannot find a well-typed generalization of the goal that makes the proof progress.",
-        ),
-      )
+  @engine.tcl_orelse(tac, e => {
+    let loc = @lib.Loc::get_loc(e)
+    match @lib.Loc::strip(e) {
+      @pretyping.PatternMatchingFailure =>
+        tcl_zeromsg(loc?, @lib.str("Not a primitive equality here."))
+      _ =>
+        // XXX: absorbing anomalies??
+        tcl_zeromsg(
+          loc?,
+          @lib.strbrk(
+            "Cannot find a well-typed generalization of the goal that makes the proof progress.",
+          ),
+        )
+    }
   })
 }
 

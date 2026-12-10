@@ -200,3 +200,19 @@ test "cast and dast" {
   inspect(d.get(), content="10")
   inspect(forced, content="1")
 }
+
+///|
+test "cerrors: an uncaught Failure prints as OCaml's Printexc" {
+  let e : Error = Failure("nth")
+  inspect(
+    @lib.string_of_ppcmds(@lib.CErrors::print(e)),
+    content=(
+      #|Anomaly "Uncaught exception Failure("nth")."
+      #|Please report at http://rocq-prover.org/bugs/.
+    ),
+  )
+  // a Failure is noncritical, as in OCaml
+  inspect(@lib.CErrors::noncritical(e), content="true")
+  let located : Error = @lib.LocatedError(@lib.Loc::make_loc(1, 2), e)
+  inspect(@lib.CErrors::noncritical(located), content="true")
+}

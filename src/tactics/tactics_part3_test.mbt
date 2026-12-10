@@ -591,6 +591,40 @@ test "specialize" {
 }
 
 ///|
+test "specialize: List.nth failure is a catchable error" {
+  ignore(tt_setup())
+  // H : let T := (forall m : nat, m = m) in T. [decompose_prod_decls] stops
+  // at [T] (no hole) while [make_evar_clause] expands the let-in (one hole):
+  // [List.nth holes 0] raises [Failure "nth"], a noncritical error.
+  let t = @engine.mk_letin(
+    tt_na("T"),
+    tac2_t_prod("m", tt_nat(), tt_eq_nat(Rel(1), Rel(1))),
+    @engine.mk_prop,
+    Rel(1),
+  )
+  let goal = tac2_t_arrow(t, tt_c("True"))
+  let pr = tt_start(goal)
+  let pr = tt_run(pr, tac2_t_intros(["H"]))
+  let lb : @proofs.Bindings[@kernel.Constr] = ImplicitBindings(
+    @list.List([tt_num(0)]),
+  )
+  let spec = @tactics.specialize((@engine.mk_var("H"), lb), None)
+  let r = try {
+    ignore(tt_run(pr, spec))
+    "no error"
+  } catch {
+    @engine.TacticFailure(Failure(msg)) => "Failure " + msg
+    e => "other: " + e.to_string()
+  }
+  inspect(r, content="Failure nth")
+  // caught by [tclTRY]
+  let pr2 = tt_run(pr, @tactics.tcl_try(spec))
+  inspect(tt_goals(pr2), content=(
+    #|H : (let T := forall m : nat, eq nat m m in T) |- True
+  ))
+}
+
+///|
 test "reflexivity, symmetry, transitivity" {
   // forall x y : nat, x = y -> y = x
   let goal = tac2_t_prod(

@@ -784,7 +784,7 @@ pub fn next_global_ident_away(@kernel.SafeEnvironment, String, @sorted_set.Sorte
 
 pub fn next_ident_away(String, @sorted_set.SortedSet[String]) -> String
 
-pub fn next_ident_away_from(String, (String) -> Bool) -> String
+pub fn next_ident_away_from(String, (String) -> Bool raise?) -> String raise?
 
 pub fn next_ident_away_in_goal(@kernel.Env, String, @sorted_set.SortedSet[String]) -> String
 

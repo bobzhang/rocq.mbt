@@ -259,7 +259,7 @@ fn ctac_find_solver(
       None => ()
       Some((solver, cond)) => {
         let ok = cond(env, evd, s) catch {
-          @library.NotFound => false
+          e if @lib.Loc::strip(e) is @library.NotFound => false
           e => raise e
         }
         if ok {
@@ -348,7 +348,8 @@ fn ctac_resolve_all_evars(
         }
       } catch {
         // Typeclass resolution failed
-        @library.NotFound => raise CtacUnresolved(cur)
+        e if @lib.Loc::strip(e) is @library.NotFound =>
+          raise CtacUnresolved(cur)
         e => raise e
       }
     }

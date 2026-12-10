@@ -191,10 +191,7 @@ fn eq_find_positions(
       @list.List([])
     }
   }
-  let false_ref = match @library.lib_ref("core.False.type") {
-    IndRef(i) => i
-    _ => abort("Globnames.destIndRef")
-  }
+  let false_ref = @library.dest_ind_ref(@library.lib_ref("core.False.type"))
   let eqqual = @engine.ESorts::kind(sigma, eqsort).quality()
   let goalsort = @engine.ESorts::kind(sigma, goalsort)
   let false_inst : @kernel.Instance = { quals: [eqqual], univs: [] }
@@ -539,10 +536,7 @@ fn eq_ind_scheme_of_eq(
 ) -> @engine.Tactic[@kernel.GlobRef] raise {
   // use ind rather than case by compatibility
   let kind = elim_scheme(dep=false, to_kind~)
-  let ind = match lbeq.eq {
-    IndRef(i) => i
-    _ => abort("Globnames.destIndRef")
-  }
+  let ind = @library.dest_ind_ref(lbeq.eq)
   @engine.tcl_bind(eq_find_scheme(Minimality(to_kind), kind, ind), c => @engine.tcl_unit(
     c,
   ))
@@ -755,10 +749,7 @@ fn eq_on_equality(
       sigma,
       eq_clause.cl_concl,
     )
-    let eq_ind = match eq.eq {
-      IndRef(i) => i
-      _ => abort("Globnames.destIndRef")
-    }
+    let eq_ind = @library.dest_ind_ref(eq.eq)
     let eq = {
       eq_data: (@engine.mk_ind_u(eq_ind, u), eq.congr, s, eq_args),
       eq_term: @kernel.mk_app(c, cl_args),
@@ -1422,19 +1413,25 @@ fn eq_d_eq_then0(
   arg : DestructionArg[(@kernel.Constr, @proofs.Bindings[@kernel.Constr])]?,
 ) -> @engine.Tactic[Unit] raise {
   match arg {
-    None =>
+    None => {
+      // [use_keep_proofs keep_proofs] is evaluated when the tactic is built
+      let kp = eq_use_keep_proofs(keep_proofs)
       eq_on_negated_equality(with_evars, eq => eq_decomp_eq_then(
-        eq_use_keep_proofs(keep_proofs),
+        kp,
         (ido, n) => ntac(None, ido, n),
         eq,
       ))
+    }
     Some(c) =>
       on_induction_arg(
-        (clear_flag, cb) => eq_on_equality(with_evars, eq => eq_decomp_eq_then(
-            eq_use_keep_proofs(keep_proofs),
+        (clear_flag, cb) => {
+          let kp = eq_use_keep_proofs(keep_proofs)
+          eq_on_equality(with_evars, eq => eq_decomp_eq_then(
+            kp,
             (ido, n) => ntac(clear_flag, ido, n),
             eq,
-          ), cb),
+          ), cb)
+        },
         c,
       )
   }

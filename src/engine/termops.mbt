@@ -1195,12 +1195,14 @@ pub fn[A] map_constr_with_binders_left_to_right(
           br
         }
       })
-      let bl_same = bl2.iter().zip(bl.iter()).all(p => physical_equal(p.0, p.1))
+      // Upstream compares the fresh arrays of [Array.map_left] physically
+      // with the original ones ([pms' == pms], [bl' == bl]): they are equal
+      // only when empty
       if physical_equal(b2, b) &&
-        arrays_phys_eq(pms2, pms) &&
+        pms.length() == 0 &&
         !pchanged &&
         physical_equal(iv2, iv) &&
-        bl_same {
+        bl.length() == 0 {
         c
       } else {
         Case(ci, u, pms2, { ..p, body: pbody2 }, iv2, b2, bl2)
@@ -1238,7 +1240,8 @@ pub fn[A] map_constr_with_binders_left_to_right(
       let t2 = t.map(x => f(l, x))
       let def2 = f(l, def)
       let ty2 = f(l, ty)
-      if physical_equal(def2, def) && arrays_phys_eq(t2, t) && physical_equal(ty2, ty) {
+      // [t' == t] on the fresh array of [Array.map_left]: only when empty
+      if physical_equal(def2, def) && t.length() == 0 && physical_equal(ty2, ty) {
         c
       } else {
         Array(u, t2, def2, ty2)
@@ -1430,9 +1433,16 @@ pub fn[A, B] fold_constr_with_full_binders(
     | Float(_)
     | String(_) => acc
     Cast(c, _, t) => f(n, f(n, acc, c), t)
-    Prod(na, t, c) | Lambda(na, t, c) => f(g(LocalAssum(na, t), n), f(n, acc, t), c)
-    LetIn(na, b, t, c) =>
-      f(g(LocalDef(na, b, t), n), f(n, f(n, acc, b), t), c)
+    // OCaml evaluates [f (g d n) (f n acc t) c] right to left: [t] is
+    // folded before [g] is applied
+    Prod(na, t, c) | Lambda(na, t, c) => {
+      let acc = f(n, acc, t)
+      f(g(LocalAssum(na, t), n), acc, c)
+    }
+    LetIn(na, b, t, c) => {
+      let acc = f(n, f(n, acc, b), t)
+      f(g(LocalDef(na, b, t), n), acc, c)
+    }
     App(c, l) => {
       let mut acc = f(n, acc, c)
       for x in l {

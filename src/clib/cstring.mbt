@@ -375,6 +375,37 @@ pub fn CString::edit_distance_substring(
 }
 
 ///|
+/// OCaml's [String.escaped] (the escaping of [Printf "%S"]) on the UTF-8
+/// bytes of [s]: printable ASCII characters other than [\"] and [\\] are
+/// kept, [\n], [\t], [\r], [\b] are named, other bytes are [\ddd].
+pub fn CString::escaped(s : String) -> String {
+  let buf = StringBuilder::new()
+  utf8_bytes_iter(s, b => {
+    if b == 0x22 {
+      buf.write_string("\\\"")
+    } else if b == 0x5C {
+      buf.write_string("\\\\")
+    } else if b == 0x0A {
+      buf.write_string("\\n")
+    } else if b == 0x09 {
+      buf.write_string("\\t")
+    } else if b == 0x0D {
+      buf.write_string("\\r")
+    } else if b == 0x08 {
+      buf.write_string("\\b")
+    } else if b >= 0x20 && b <= 0x7E {
+      buf.write_char(b.unsafe_to_char())
+    } else {
+      buf.write_char('\\')
+      buf.write_char((0x30 + b / 100).unsafe_to_char())
+      buf.write_char((0x30 + b / 10 % 10).unsafe_to_char())
+      buf.write_char((0x30 + b % 10).unsafe_to_char())
+    }
+  })
+  buf.to_string()
+}
+
+///|
 /// Calls [f] on each byte of the UTF-8 encoding of [s] (OCaml strings are
 /// byte strings).
 fn utf8_bytes_iter(s : String, f : (Int) -> Unit) -> Unit {

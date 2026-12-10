@@ -485,11 +485,8 @@ pub fn[A] map_with_binders(
       let tl = smart_map_array_l(f, l, d.types)
       let l2 = iterate(g, d.names.length(), l)
       let bl = smart_map_array_l(f, l2, d.bodies)
-      if physical_equal(tl, d.types) && physical_equal(bl, d.bodies) {
-        c
-      } else {
-        CoFix({ ..fx, decl: { names: d.names, types: tl, bodies: bl, }, })
-      }
+      // upstream rebuilds the cofixpoint unconditionally
+      CoFix({ ..fx, decl: { names: d.names, types: tl, bodies: bl, }, })
     }
     Array(u, t, def, ty) => {
       let t2 = smart_map_array_l(f, l, t)
@@ -507,10 +504,155 @@ pub fn[A] map_with_binders(
 }
 
 ///|
-/// Constr.map
+/// Constr.map: [f] on the immediate subterms of [c], in the order of
+/// OCaml's [Constr.map] (which differs from [map_with_binders]: the body of
+/// a product/abstraction is visited before its type, and a [Case] visits
+/// parameters, matched term, indices, return predicate, branches).
 pub fn map_constr(f : (Constr) -> Constr raise?, c : Constr) -> Constr raise? {
-  let g : (Unit) -> Unit raise? = _ => ()
-  map_with_binders(g, (_, x) => f(x), (), c)
+  match c {
+    Rel(_)
+    | Var(_)
+    | Meta(_)
+    | Sort(_)
+    | Const(_, _)
+    | Ind(_, _)
+    | Construct(_, _)
+    | Int(_)
+    | Float(_)
+    | String(_) => c
+    Cast(b, k, t) => {
+      let b2 = f(b)
+      let t2 = f(t)
+      if physical_equal(b2, b) && physical_equal(t2, t) {
+        c
+      } else {
+        Cast(b2, k, t2)
+      }
+    }
+    Prod(na, t, b) => {
+      let b2 = f(b)
+      let t2 = f(t)
+      if physical_equal(b2, b) && physical_equal(t2, t) {
+        c
+      } else {
+        Prod(na, t2, b2)
+      }
+    }
+    Lambda(na, t, b) => {
+      let b2 = f(b)
+      let t2 = f(t)
+      if physical_equal(b2, b) && physical_equal(t2, t) {
+        c
+      } else {
+        Lambda(na, t2, b2)
+      }
+    }
+    LetIn(na, b, t, k) => {
+      let b2 = f(b)
+      let t2 = f(t)
+      let k2 = f(k)
+      if physical_equal(b2, b) && physical_equal(t2, t) && physical_equal(k2, k) {
+        c
+      } else {
+        LetIn(na, b2, t2, k2)
+      }
+    }
+    App(h, args) => {
+      let h2 = f(h)
+      let args2 = smart_map_array(f, args)
+      if physical_equal(h2, h) && physical_equal(args2, args) {
+        c
+      } else {
+        mk_app(h2, args2)
+      }
+    }
+    Proj(p, r, t) => {
+      let t2 = f(t)
+      if physical_equal(t2, t) {
+        c
+      } else {
+        Proj(p, r, t2)
+      }
+    }
+    Evar(e, al) => {
+      let al2 = slist_smart_map_l((_, x) => f(x), (), al)
+      if physical_equal(al2, al) {
+        c
+      } else {
+        Evar(e, al2)
+      }
+    }
+    Case(ci, u, pms, p, iv, b, bl) => {
+      let pms2 = smart_map_array(f, pms)
+      let b2 = f(b)
+      let iv2 = map_invert((_, x) => f(x), (), iv)
+      // map_return_predicate
+      let pbody = f(p.body)
+      let p2 = if physical_equal(pbody, p.body) {
+        p
+      } else {
+        { ..p, body: pbody }
+      }
+      // map_branches (Array.map, then [Array.for_all2 (==)])
+      let bl1 = bl.map(br => {
+        let body = f(br.body)
+        if physical_equal(body, br.body) {
+          br
+        } else {
+          { names: br.names, body }
+        }
+      })
+      let mut same = true
+      for i, br in bl1 {
+        if !physical_equal(br, bl[i]) {
+          same = false
+          break
+        }
+      }
+      let bl2 = if same { bl } else { bl1 }
+      if physical_equal(b2, b) &&
+        physical_equal(iv2, iv) &&
+        physical_equal(p2, p) &&
+        physical_equal(bl2, bl) &&
+        physical_equal(pms2, pms) {
+        c
+      } else {
+        Case(ci, u, pms2, p2, iv2, b2, bl2)
+      }
+    }
+    Fix(fx) => {
+      let d = fx.decl
+      let tl = smart_map_array(f, d.types)
+      let bl = smart_map_array(f, d.bodies)
+      if physical_equal(tl, d.types) && physical_equal(bl, d.bodies) {
+        c
+      } else {
+        Fix({ ..fx, decl: { names: d.names, types: tl, bodies: bl } })
+      }
+    }
+    CoFix(fx) => {
+      let d = fx.decl
+      let tl = smart_map_array(f, d.types)
+      let bl = smart_map_array(f, d.bodies)
+      if physical_equal(tl, d.types) && physical_equal(bl, d.bodies) {
+        c
+      } else {
+        CoFix({ ..fx, decl: { names: d.names, types: tl, bodies: bl } })
+      }
+    }
+    Array(u, t, def, ty) => {
+      let t2 = smart_map_array(f, t)
+      let def2 = f(def)
+      let ty2 = f(ty)
+      if physical_equal(def2, def) &&
+        physical_equal(t, t2) &&
+        physical_equal(ty, ty2) {
+        c
+      } else {
+        Array(u, t2, def2, ty2)
+      }
+    }
+  }
 }
 
 ///|
@@ -534,8 +676,16 @@ pub fn[L, A] fold_with_binders(
     | Float(_)
     | String(_) => acc
     Cast(b, _, t) => f(l, f(l, acc, b), t)
-    Prod(_, t, b) | Lambda(_, t, b) => f(g(l), f(l, acc, t), b)
-    LetIn(_, b, t, k) => f(g(l), f(l, f(l, acc, b), t), k)
+    // OCaml evaluates [f (g n) (f n acc t) c] right to left: [t] is folded
+    // before [g] is applied
+    Prod(_, t, b) | Lambda(_, t, b) => {
+      let acc = f(l, acc, t)
+      f(g(l), acc, b)
+    }
+    LetIn(_, b, t, k) => {
+      let acc = f(l, f(l, acc, b), t)
+      f(g(l), acc, k)
+    }
     App(h, args) => {
       let mut a = f(l, acc, h)
       for x in args {
@@ -560,16 +710,17 @@ pub fn[L, A] fold_with_binders(
       acc
     }
     Case(_, _, pms, p, iv, b, bl) => {
+      // parameters, return predicate, indices, matched term, branches
       let mut acc = acc
       for x in pms {
         acc = f(l, acc, x)
       }
+      acc = f(iterate(g, p.names.length(), l), acc, p.body)
       if iv is CaseInvert(indices) {
         for x in indices {
           acc = f(l, acc, x)
         }
       }
-      acc = f(iterate(g, p.names.length(), l), acc, p.body)
       acc = f(l, acc, b)
       for br in bl {
         acc = f(iterate(g, br.names.length(), l), acc, br.body)
@@ -577,13 +728,14 @@ pub fn[L, A] fold_with_binders(
       acc
     }
     Fix({ decl: d, .. }) | CoFix({ decl: d, .. }) => {
-      let mut acc = acc
-      for x in d.types {
-        acc = f(l, acc, x)
+      // [n'] first, then each type followed by its body
+      let l2 = iterate(g, d.types.length(), l)
+      if d.types.length() != d.bodies.length() {
+        abort("Invalid_argument: Array.map2")
       }
-      let l2 = iterate(g, d.names.length(), l)
-      for x in d.bodies {
-        acc = f(l2, acc, x)
+      let mut acc = acc
+      for i, t in d.types {
+        acc = f(l2, f(l, acc, t), d.bodies[i])
       }
       acc
     }
@@ -609,14 +761,90 @@ pub fn[A] fold_constr(
 }
 
 ///|
-/// Constr.iter_with_binders
+/// Constr.iter_with_binders (unlike the folds, a fixpoint visits all its
+/// types, then all its bodies)
 pub fn[L] iter_with_binders(
   g : (L) -> L raise?,
   f : (L, Constr) -> Unit raise?,
   l : L,
   c : Constr,
 ) -> Unit raise? {
-  fold_with_binders(g, (l, _, x) => f(l, x), l, (), c)
+  match c {
+    Rel(_)
+    | Var(_)
+    | Meta(_)
+    | Sort(_)
+    | Const(_, _)
+    | Ind(_, _)
+    | Construct(_, _)
+    | Int(_)
+    | Float(_)
+    | String(_) => ()
+    Cast(b, _, t) => {
+      f(l, b)
+      f(l, t)
+    }
+    Prod(_, t, b) | Lambda(_, t, b) => {
+      f(l, t)
+      f(g(l), b)
+    }
+    LetIn(_, b, t, k) => {
+      f(l, b)
+      f(l, t)
+      f(g(l), k)
+    }
+    App(h, args) => {
+      f(l, h)
+      for x in args {
+        f(l, x)
+      }
+    }
+    Evar(_, al) => {
+      let mut r = al
+      while true {
+        match r {
+          Nil => break
+          Cons(x, rest) => {
+            f(l, x)
+            r = rest
+          }
+          Default(_, rest) => r = rest
+        }
+      }
+    }
+    Case(_, _, pms, p, iv, b, bl) => {
+      for x in pms {
+        f(l, x)
+      }
+      f(iterate(g, p.names.length(), l), p.body)
+      if iv is CaseInvert(indices) {
+        for x in indices {
+          f(l, x)
+        }
+      }
+      f(l, b)
+      for br in bl {
+        f(iterate(g, br.names.length(), l), br.body)
+      }
+    }
+    Proj(_, _, t) => f(l, t)
+    Fix({ decl: d, .. }) | CoFix({ decl: d, .. }) => {
+      for x in d.types {
+        f(l, x)
+      }
+      let l2 = iterate(g, d.types.length(), l)
+      for x in d.bodies {
+        f(l2, x)
+      }
+    }
+    Array(_, t, def, ty) => {
+      for x in t {
+        f(l, x)
+      }
+      f(l, def)
+      f(l, ty)
+    }
+  }
 }
 
 ///|

@@ -61,6 +61,11 @@ fn where_(s : String?) -> Pp {
 fn raw_anomaly(e : Error) -> Pp {
   match e {
     Anomaly(_, s, pps) => where_(s) + pps
+    // OCaml's [Printexc.to_string (Failure msg)]: [Failure("msg")]
+    Failure(msg) =>
+      str("Uncaught exception ") +
+      str("Failure(\"" + @clib.CString::escaped(msg) + "\")") +
+      str(".")
     e => str("Uncaught exception ") + str(e.to_string()) + str(".")
   }
 }

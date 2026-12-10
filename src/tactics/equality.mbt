@@ -26,8 +26,9 @@
 //   or [Class_tactics.resolve_one_typeclass]) is [@library.NotFound].
 // * [Environ.QGlobRef.equal] / [QConstruct.equal] are structural equality
 //   (names are canonical, see PORTING.md).
-// * [destConstRef] on a non-constant registered eliminator (uncaught
-//   upstream) aborts.
+// * [Constr.destConst] raises [@engine.DestKO] and [Globnames.destConstRef]
+//   / [destIndRef] are [@library.dest_const_ref] / [dest_ind_ref] (which
+//   raise a [Failure]): all are caught as noncritical errors, as upstream.
 
 ///|
 /// [inj_flags]
@@ -675,7 +676,7 @@ fn eq_lookup_eq_eliminator_tc(
   let (hd, _) = @engine.decompose_app_e(sigma, c)
   let c_name = match @engine.to_constr(sigma, hd) {
     Const(kn, _) => kn
-    _ => abort("Constr.destConst")
+    _ => raise @engine.DestKO
   }
   let c = @pretyping.whd_const(c_name, env, sigma, c)
   ((sigma, c), indarg)
@@ -735,10 +736,7 @@ pub fn lookup_eq_eliminator_with_error(
   }
   match eq_scheme {
     [(r, indarg), ..] => {
-      let elim = match r {
-        ConstRef(c) => c
-        _ => abort("Globnames.destConstRef")
-      }
+      let elim = @library.dest_const_ref(r)
       let (sigma, (c, u)) = sigma.fresh_constant_instance(env, elim)
       ((sigma, @engine.mk_const_u(c, u)), indarg)
     }
@@ -1268,8 +1266,10 @@ fn eq_apply_special_clear_request(
     let sigma = gl.sigma()
     let env = gl.env()
     try {
-      let (_, (c, _)) = f(env, sigma)
-      let c = Some(@engine.dest_var(sigma, c)) catch { _ => None }
+      let (sigma, (c, _)) = f(env, sigma)
+      let c = Some(@engine.dest_var(sigma, c)) catch {
+        @engine.DestKO => None
+      }
       apply_clear_request(clear_flag, use_clear_hyp_by_default(), c)
     } catch {
       e => if @lib.CErrors::noncritical(e) { tcl_idtac() } else { raise e }

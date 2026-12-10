@@ -2105,7 +2105,22 @@ pub fn map_branches(
   f : (@kernel.Constr) -> @kernel.Constr raise?,
   br : Array[@kernel.CaseBranch],
 ) -> Array[@kernel.CaseBranch] raise? {
-  br.map(b => { names: b.names, body: f(b.body) })
+  // [Constr.map_branches]: [Array.map] of [map_under_context], then the
+  // original array if every branch is physically unchanged
+  let br2 = br.map(b => {
+    let body = f(b.body)
+    if physical_equal(body, b.body) {
+      b
+    } else {
+      { names: b.names, body }
+    }
+  })
+  for i, b in br2 {
+    if !physical_equal(b, br[i]) {
+      return br2
+    }
+  }
+  br
 }
 
 ///|
@@ -2114,7 +2129,12 @@ pub fn map_return_predicate(
   f : (@kernel.Constr) -> @kernel.Constr raise?,
   p : @kernel.CaseReturn,
 ) -> @kernel.CaseReturn raise? {
-  { ..p, body: f(p.body) }
+  let body = f(p.body)
+  if physical_equal(body, p.body) {
+    p
+  } else {
+    { ..p, body, }
+  }
 }
 
 ///|

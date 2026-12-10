@@ -339,26 +339,33 @@ fn terr_tactic_interp_error_handler(e : Error) -> @lib.Pp? raise {
     UsedTwice(id) => @lib.str(id) + @lib.str(" is used twice.")
     VariableHasNoValue(id) =>
       @lib.str(id) + @lib.str(" is not a defined hypothesis.")
-    ConvertIncompatibleTypes(env, sigma, t1, t2) =>
+    ConvertIncompatibleTypes(env, sigma, t1, t2) => {
+      // OCaml evaluates the operands of [++] right to left: [t2] first
+      let pt2 = @engine.Internal::print_constr_env(env, sigma, t2)
+      let pt1 = @engine.Internal::print_constr_env(env, sigma, t1)
       @lib.str("The first term has type") +
       @lib.spc() +
-      @lib.quote(@engine.Internal::print_constr_env(env, sigma, t1)) +
+      @lib.quote(pt1) +
       @lib.spc() +
       @lib.strbrk("while the second term has incompatible type") +
       @lib.spc() +
-      @lib.quote(@engine.Internal::print_constr_env(env, sigma, t2)) +
+      @lib.quote(pt2) +
       @lib.str(".")
+    }
     ConvertNotAType => @lib.str("Not a type.")
     NotConvertible(None) => @lib.str("Not convertible.")
-    NotConvertible(Some((env, sigma, t1, t2))) =>
+    NotConvertible(Some((env, sigma, t1, t2))) => {
+      let pt2 = @engine.Internal::print_constr_env(env, sigma, t2)
+      let pt1 = @engine.Internal::print_constr_env(env, sigma, t1)
       @lib.str("Not convertible:") +
       @lib.spc() +
-      @lib.quote(@engine.Internal::print_constr_env(env, sigma, t1)) +
+      @lib.quote(pt1) +
       @lib.spc() +
       @lib.str("with") +
       @lib.spc() +
-      @lib.quote(@engine.Internal::print_constr_env(env, sigma, t2)) +
+      @lib.quote(pt2) +
       @lib.str(".")
+    }
     NotUnfoldable => @lib.str("Cannot unfold a non-constant.")
     NoQuantifiedHypothesis(id, red) =>
       @lib.str("No ") +

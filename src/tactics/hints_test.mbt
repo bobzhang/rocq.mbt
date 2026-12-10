@@ -678,3 +678,74 @@ test "hints: hint_res_pf in a proof" {
   let (uctx, _) = @tactics.hint_as_term(hint_of(hints[0]))
   inspect(uctx is None, content="true")
 }
+
+///|
+test "Hint Immediate: Bound escapes head_constr (upstream quirk)" {
+  ignore(tt_setup())
+  // hints_t_bound_ax : Prop. Upstream's [head_constr] catches [Bound] only
+  // around a partial application, so [make_trivial] lets it escape
+  let kn = @library.Global::add_constant(
+    "hints_t_bound_ax",
+    ParameterEntry({
+      parameter_entry_secctx: None,
+      parameter_entry_type: @kernel.mk_prop,
+      parameter_entry_universes: Monomorphic_entry,
+      parameter_entry_inline_code: None,
+    }),
+  )
+  @tactics.create_hint_db(
+    false,
+    "hints_t_bound_db",
+    @kernel.transparent_state_full,
+    false,
+  )
+  let r = try {
+    @tactics.add_hints(
+      locality=Export,
+      @list.List(["hints_t_bound_db"]),
+      HintsImmediateEntry(@list.List([ConstRef(kn)])),
+    )
+    "no error"
+  } catch {
+    @tactics.Bound => "Bound"
+    e => @lib.string_of_ppcmds(@lib.CErrors::print(e))
+  }
+  inspect(r, content="Bound")
+}
+
+///|
+test "pp_hints_path_gen and glob_hints_path visit the second path first" {
+  let a : @tactics.HintsPath = PathAtom(PathHints(@list.List([hints_t_gr("a")])))
+  let b : @tactics.HintsPath = PathAtom(PathHints(@list.List([hints_t_gr("b")])))
+  let seen = []
+  let prg = (gr : @kernel.GlobRef) => {
+    if gr is VarRef(id) {
+      seen.push(id)
+    }
+    @lib.str("x")
+  }
+  ignore(@tactics.pp_hints_path_gen(prg, PathSeq(a, b)))
+  ignore(@tactics.pp_hints_path_gen(prg, PathOr(a, b)))
+  // OCaml evaluates [aux p ++ ... ++ aux p'] right to left
+  inspect(seen.join(" "), content="b a b a")
+  // [glob_hints_path] on two unbound names reports the second one
+  let q = (s : String) => @library.qualid_of_ident(s)
+  let pa : @tactics.PreHintsPath = PathAtom(
+    PathHints(@list.List([q("hints_t_unbound_a")])),
+  )
+  let pb : @tactics.PreHintsPath = PathAtom(
+    PathHints(@list.List([q("hints_t_unbound_b")])),
+  )
+  let r = try {
+    ignore(@tactics.glob_hints_path(PathSeq(pa, pb)))
+    "no error"
+  } catch {
+    e =>
+      match @lib.Loc::strip(e) {
+        @library.GlobalizationError(q) =>
+          "GlobalizationError " + @library.string_of_qualid(q)
+        e2 => @lib.string_of_ppcmds(@lib.CErrors::print(e2))
+      }
+  }
+  inspect(r, content="GlobalizationError hints_t_unbound_b")
+}

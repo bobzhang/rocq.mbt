@@ -397,3 +397,36 @@ test "autorewrite: add_rewrite_hint declares the base implicitly" {
   @tactics.create_rewrite_hint_db(local_=false, name="arwt_db3")
   inspect(@tactics.find_rewrites("arwt_db3").length(), content="1")
 }
+
+///|
+let arwt_nl_ready : Ref[Bool] = Ref(false)
+
+///|
+test "autorewrite: find_matches does not filter the net's candidates (upstream quirk)" {
+  ignore(arwt_setup())
+  if !arwt_nl_ready.val {
+    // arwt_nl : forall n : nat, plus n n = plus n n (a non-linear pattern)
+    let pnn = tt_app(tt_c("plus"), [Rel(1), Rel(1)])
+    arwt_axiom("arwt_nl", Prod(tt_na("n"), tt_nat(), tt_eq_nat(pnn, pnn)))
+    @tactics.create_rewrite_hint_db(local_=false, name="arwt_db_nl")
+    @tactics.add_rew_rules(
+      locality=Export,
+      "arwt_db_nl",
+      @list.List([
+        @lib.CAst::make(
+          ((tt_c("arwt_nl"), @engine.empty_sort_context), true, None),
+        ),
+      ]),
+    )
+    arwt_nl_ready.val = true
+  }
+  // [plus O (S O)] does not match [plus ?n ?n], but [HintDN.search_pattern]
+  // swaps the arguments of its [List.fold_left] and returns the candidates
+  // of the discrimination net unfiltered
+  let m = @tactics.find_matches(
+    @library.Global::env(),
+    "arwt_db_nl",
+    tt_app(tt_c("plus"), [tt_c("O"), tt_num(1)]),
+  )
+  inspect(m.length(), content="1")
+}

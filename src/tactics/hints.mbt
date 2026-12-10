@@ -40,6 +40,10 @@
 //   aborts.
 // * [Id.Pred.subset] does not exist in src/kernel: [hints_pred_subset] ports
 //   [Predicate.subset].
+// * [head_constr] reproduces an upstream quirk: its [try ... with Bound]
+//   wraps a partial application, so [Bound] escapes [make_trivial] (a
+//   [Hint Immediate] whose type has no global head) instead of the
+//   "Head identifier must be ..." user error.
 
 ///|
 /// [type debug = Debug | Info | Off]
@@ -87,20 +91,16 @@ fn hints_head_bound(
 }
 
 ///|
-/// [head_constr env sigma c]
+/// [head_constr env sigma c]. Upstream writes
+/// [let head_constr sigma c = try head_bound sigma c with Bound -> user_err ...]:
+/// the [try] only covers the partial application [head_bound env sigma], so
+/// [Bound] escapes and the [user_err] is dead code. This reproduces it.
 fn hints_head_constr(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
 ) -> @kernel.GlobRef raise {
-  hints_head_bound(env, sigma, c) catch {
-    Bound =>
-      @lib.user_err(
-        @lib.str(
-          "Head identifier must be a constant, section variable, (co)inductive type, (co)inductive type constructor, or projection.",
-        ),
-      )
-  }
+  hints_head_bound(env, sigma, c)
 }
 
 ///|
@@ -1075,14 +1075,15 @@ pub fn[A] pp_hints_path_gen(
     PathAtom(pa) => hints_pp_hints_path_atom(prg, pa)
     PathStar(PathAtom(PathAny)) => @lib.str("_*")
     PathStar(p) => @lib.str("(") + pp_hints_path_gen(prg, p) + @lib.str(")*")
+    // OCaml evaluates the operands of [++] right to left: [p'] first
     PathSeq(p, p1) => {
-      let d1 = pp_hints_path_gen(prg, p)
       let d2 = pp_hints_path_gen(prg, p1)
+      let d1 = pp_hints_path_gen(prg, p)
       d1 + @lib.spc() + d2
     }
     PathOr(p, p1) => {
-      let d1 = pp_hints_path_gen(prg, p)
       let d2 = pp_hints_path_gen(prg, p1)
+      let d1 = pp_hints_path_gen(prg, p)
       @lib.str("(") +
       d1 +
       @lib.spc() +
@@ -1120,14 +1121,15 @@ pub fn glob_hints_path(p : PreHintsPath) -> HintsPath raise {
   match p {
     PathAtom(pa) => PathAtom(hints_glob_hints_path_atom(pa))
     PathStar(p) => PathStar(glob_hints_path(p))
+    // OCaml evaluates constructor arguments right to left: [p'] first
     PathSeq(p, p1) => {
-      let a = glob_hints_path(p)
       let b = glob_hints_path(p1)
+      let a = glob_hints_path(p)
       PathSeq(a, b)
     }
     PathOr(p, p1) => {
-      let a = glob_hints_path(p)
       let b = glob_hints_path(p1)
+      let a = glob_hints_path(p)
       PathOr(a, b)
     }
     PathEmpty => PathEmpty

@@ -481,8 +481,8 @@ pub fn mangle_id(id : String) -> String {
 ///|
 fn next_ident_away_from_post_mangling(
   id : String,
-  bad : (String) -> Bool,
-) -> String {
+  bad : (String) -> Bool raise?,
+) -> String raise? {
   let mut id = id
   while bad(id) {
     id = increment_subscript(id)
@@ -493,7 +493,10 @@ fn next_ident_away_from_post_mangling(
 ///|
 /// Namegen.next_ident_away_from: looks for the next "good" name by lifting
 /// the subscript.
-pub fn next_ident_away_from(id : String, bad : (String) -> Bool) -> String {
+pub fn next_ident_away_from(
+  id : String,
+  bad : (String) -> Bool raise?,
+) -> String raise? {
   let id = mangle_id(id)
   next_ident_away_from_post_mangling(id, bad)
 }

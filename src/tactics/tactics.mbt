@@ -18,7 +18,8 @@
 // * [Id.Set.choose] (the least element) is [tac_id_set_choose], in OCaml's
 //   [String.compare] order.
 // * [Exninfo] is dropped: the location of a caught error (OCaml
-//   [Loc.get_loc info]) is the one of its [LocatedError] wrapper, and
+//   [Loc.get_loc info]) is [@lib.Loc::get_loc] (the one stored in a
+//   [UserError]/[Anomaly] or in a [LocatedError] wrapper), and
 //   handlers that OCaml writes on a bare exception look through
 //   [LocatedError].
 // * The trace printer of [reduce] (a lazy, non-raising message in
@@ -30,10 +31,7 @@
 ///|
 /// The location attached to an error (OCaml [Loc.get_loc info]).
 fn tac_loc_of_error(e : Error) -> @lib.Loc? {
-  match e {
-    @lib.LocatedError(loc, _) => Some(loc)
-    _ => None
-  }
+  @lib.Loc::get_loc(e)
 }
 
 ///|

@@ -187,7 +187,7 @@ pub fn[A] scheme_kind_name(key : SchemeKind[A]) -> String {
 // Defining/retrieving schemes ---------------------------------------------------
 
 ///|
-fn indtab_is_visible_name(id : String) -> Bool {
+fn indtab_is_visible_name(id : String) -> Bool raise {
   try {
     ignore(@library.Nametab::locate(@library.qualid_of_ident(id)))
     true
@@ -196,7 +196,7 @@ fn indtab_is_visible_name(id : String) -> Bool {
       // FIXME: due to private constant declaration being imperative, we have
       // to also check in the global env
       @library.Global::exists_objlabel(id)
-    e => abort("Ind_tables.is_visible_name: " + e.to_string())
+    e => raise e
   }
 }
 
@@ -205,7 +205,7 @@ fn indtab_compute_name(
   internal : Bool,
   id : String,
   avoid : @sorted_set.SortedSet[String],
-) -> String {
+) -> String raise {
   if internal {
     let visible = (id : String) => indtab_is_visible_name(id) ||
       avoid.contains(id)

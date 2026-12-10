@@ -32,6 +32,10 @@
 // * [subst_hintrewrite] / [List.Smart.map] always rebuild the hints (sharing
 //   is not observable); as upstream, the substituted [rew_id] is computed
 //   but NOT stored in the new hint.
+// * [HintDN.search_pattern] reproduces an upstream quirk: its
+//   [List.fold_left] has the accumulator and the list swapped, so it
+//   returns the candidates of the discrimination net without running
+//   [filtering] on them.
 // * [warn_implicit_create_hint_db]'s category [Deprecation.Version.v9_2] is
 //   [@lib.Deprecation::get_generic_cat("9.2")].
 
@@ -441,9 +445,12 @@ fn arw_search_pattern(
 ) -> @list.List[RewRule] {
   let (_dctx, dpat) = @kernel.decompose_prod_decls(cpat)
   let whole_c = cpat
-  let found = dn.lookup(c => arw_decomp(env, c), dpat)
-  let mut acc : @list.List[RewRule] = @list.List([])
-  for id in found {
+  // Upstream's [List.fold_left f (TDnet.lookup ...) []] swaps the initial
+  // accumulator and the list: the fold runs over the empty list and returns
+  // the lookup result unfiltered. This is reproduced literally.
+  let mut acc : @list.List[RewRule] = dn.lookup(c => arw_decomp(env, c), dpat)
+  let ids : @list.List[RewRule] = @list.List([])
+  for id in ids {
     let c_id = id.rew_pat
     let (ctx, wc) = match
       arw_align_prod_letin(@engine.EvarMap::empty(), whole_c, c_id) {

@@ -70,6 +70,7 @@ pub fn CString::conjugate_verb_to_be(Int32) -> String
 pub fn CString::drop_simple_quotes(String) -> String
 pub fn CString::edit_distance(String, String, limit? : Int32) -> Int32
 pub fn CString::edit_distance_substring(pattern~ : String, String, limit? : Int32) -> Int32
+pub fn CString::escaped(String) -> String
 pub fn CString::explode(String) -> Array[String]
 pub fn CString::hash(String) -> Int32
 pub fn CString::hcons(String) -> (Int32, String)
