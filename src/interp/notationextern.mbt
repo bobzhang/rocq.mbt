@@ -15,8 +15,8 @@
 //   have no canonical part, so [canonize] is the identity and the
 //   environment arguments are kept for API fidelity only.
 //   [GlobRef.UserOrd.compare] is the structural comparison of [GlobRef].
-// * [List.remove_first] raising [Not_found] when removing a rule that was
-//   never added (an uncaught exception in OCaml) is an [abort].
+// * [List.remove_first] raises [@library.NotFound] when removing a rule
+//   that was never added; as in OCaml, [keymap_find] maps it to [[]].
 // * [with_notation_uninterpretation_protection] restores the table on both
 //   normal and exceptional exit, as [Util.protect_state].
 // * The summary is declared at initialisation (top-level [let]).
@@ -429,7 +429,7 @@ fn next_set_remove(r : NotationRule, s : NextNotationSet) -> NextNotationSet {
 fn next_list_remove_first(
   p : (NotationRule) -> Bool,
   l : @list.List[NotationRule],
-) -> @list.List[NotationRule] {
+) -> @list.List[NotationRule] raise @library.NotFound {
   match l {
     More(b, tail=l) =>
       if p(b) {
@@ -437,12 +437,12 @@ fn next_list_remove_first(
       } else {
         next_list_remove_first(p, l).prepend(b)
       }
-    Empty => abort("Not_found: List.remove_first (Notationextern)")
+    Empty => raise @library.NotFound
   }
 }
 
 ///|
-fn next_set_force(s : NextNotationSetData) -> @list.List[NotationRule]? {
+fn next_set_force(s : NextNotationSetData) -> @list.List[NotationRule]? raise {
   if s.ntn_todo.is_empty() {
     None
   } else {
@@ -451,7 +451,10 @@ fn next_set_force(s : NextNotationSetData) -> @list.List[NotationRule]? {
       r2.not_patt,
     )
     // strictly finer interpretation are kept in front
-    let fold = (accu : @list.List[NotationRule], kn : (NextDiff, NotationRule)) => {
+    let fold = fn(
+      accu : @list.List[NotationRule],
+      kn : (NextDiff, NotationRule),
+    ) -> @list.List[NotationRule] raise {
       let (knd, ntn) = kn
       match knd {
         Add => {
@@ -467,7 +470,7 @@ fn next_set_force(s : NextNotationSetData) -> @list.List[NotationRule]? {
 }
 
 ///|
-fn next_set_repr(s : NextNotationSet) -> @list.List[NotationRule] {
+fn next_set_repr(s : NextNotationSet) -> @list.List[NotationRule] raise {
   match s {
     None => @list.List([])
     Some(r) =>
@@ -514,9 +517,13 @@ fn next_keymap_find(
   _env : @kernel.Env,
   key : NextKey,
   map : @sorted_map.SortedMap[NextKey, NextNotationSet],
-) -> @list.List[NotationRule] {
+) -> @list.List[NotationRule] raise {
   match map.get(key) {
-    Some(s) => next_set_repr(s)
+    Some(s) =>
+      next_set_repr(s) catch {
+        @library.NotFound => @list.List([])
+        e => raise e
+      }
     None => @list.List([])
   }
 }
@@ -593,7 +600,7 @@ fn next_notation_constr_key(
 pub fn uninterp_notations(
   env : @kernel.Env,
   c : @pretyping.GlobConstr,
-) -> @list.List[NotationRule] {
+) -> @list.List[NotationRule] raise {
   next_glob_constr_keys(c).flat_map(key => next_keymap_find(
     env,
     key,
@@ -606,7 +613,7 @@ pub fn uninterp_notations(
 pub fn uninterp_cases_pattern_notations(
   env : @kernel.Env,
   c : @pretyping.CasesPattern,
-) -> @list.List[NotationRule] {
+) -> @list.List[NotationRule] raise {
   next_keymap_find(env, next_cases_pattern_key(c), next_notations_key_table.val)
 }
 
@@ -615,7 +622,7 @@ pub fn uninterp_cases_pattern_notations(
 pub fn uninterp_ind_pattern_notations(
   env : @kernel.Env,
   ind : @kernel.Inductive,
-) -> @list.List[NotationRule] {
+) -> @list.List[NotationRule] raise {
   next_keymap_find(
     env,
     RefKey(@library.canonical_gr(IndRef(ind))),

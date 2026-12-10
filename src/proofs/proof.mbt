@@ -23,9 +23,9 @@
 // - [abstract_args.using] is [using_] ([using] is reserved).
 // - [List.hd] on an empty focus stack ([is_last_focus]) and the
 //   [assert false] of [map_minus_one] / the [focus_id] index lookup abort.
-//   [List.nth] with a negative index in [get_goal_context_gen]
-//   ([Invalid_argument], not caught in OCaml) aborts; an index past the end
-//   raises [NoSuchGoal(None)] as in OCaml.
+//   [List.nth] with a negative index in [get_goal_context_gen] raises
+//   [@clib.InvalidArgument("List.nth")] (not caught in OCaml); an index
+//   past the end raises [NoSuchGoal(None)] as in OCaml.
 // - [Exninfo] information is dropped.
 // - The "Solve Unification Constraints" option and the error printers are
 //   registered at initialisation.
@@ -878,7 +878,7 @@ pub fn Proof::get_goal_context_gen(
 ) -> (@engine.EvarMap, @kernel.Env) raise {
   let { sigma, goals, .. } = self.data()
   if i - 1 < 0 {
-    abort("Proof.get_goal_context_gen: List.nth (Invalid_argument)")
+    raise @clib.InvalidArgument("List.nth")
   }
   let goal = match goals.nth(i - 1) {
     Some(g) => g

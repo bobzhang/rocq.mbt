@@ -105,7 +105,7 @@ pub fn pf_ids_of_hyps(@engine.Goal) -> @list.List[String]
 
 pub fn pf_ids_set_of_hyps(@engine.Goal) -> @sorted_set.SortedSet[String]
 
-pub fn pf_last_hyp(@engine.Goal) -> @kernel.NamedDecl
+pub fn pf_last_hyp(@engine.Goal) -> @kernel.NamedDecl raise
 
 pub fn pf_nf_concl(@engine.Goal) -> @kernel.Constr
 

@@ -11,7 +11,9 @@
 //   private suberrors: [Exit] / [Invalid_argument] / [Option.Heterogeneous]
 //   of [compare_notation_constr] are [NopsCmpError::{NopsExit,
 //   NopsInvalid}] (caught exactly as in OCaml: only [Exit] in the "new
-//   iteration or tail" retry, everything at the top level);
+//   iteration or tail" retry, everything at the top level); the uncaught
+//   [Failure "hd"] of [List.hd !tail] is [NopsHd], re-raised as
+//   [Failure("hd")] at the top level;
 //   [Not_found] of [split_at_recursive_part] / [compare_recursive_parts] is
 //   [NopsNotFound]; [OnlyTrailingLetIns] is [NopsOnlyTrailingLetIns];
 //   [Failure "Not equal"] of [fold_cases_pattern_eq] is [NopsNotEqual];
@@ -21,8 +23,9 @@
 //   [get_binders] in the [bind_*] functions is an [Option] lookup
 //   ([nops_find_term] etc.); where OCaml lets it escape (after a successful
 //   iteration match) it is an [abort]. [Invalid_argument] escaping from
-//   [List.fold_left2] / [List.map2] on lists of different lengths (an
-//   anomaly in OCaml) is an [abort].
+//   [List.fold_left2] / [List.fold_left2_map] / [List.map2] on lists of
+//   different lengths is [@clib.InvalidArgument], which the matchers let
+//   through (they catch only [NoMatch]).
 // * [binder_status_fun] is the struct [BinderStatusFun[A]] (non-raising
 //   fields); [default_binder_status_fun] is a function.
 // * The callbacks [g] / [f] of [glob_constr_of_notation_constr_with_binders]
@@ -230,6 +233,9 @@ fn nops_compare_glob_universe_instances_le(
 priv suberror NopsCmpError {
   NopsExit
   NopsInvalid
+  /// [Failure "hd"] of [List.hd !tail], not caught by
+  /// [compare_notation_constr]: re-raised as [Failure("hd")].
+  NopsHd
 }
 
 ///|
@@ -302,7 +308,7 @@ fn nops_compare_notation_constr(
   vars : (@list.List[String], @list.List[String]),
   t1 : NotationConstr,
   t2 : NotationConstr,
-) -> Bool {
+) -> Bool raise {
   // this is used to reason up to order of notation variables
   let alphameta : Ref[@list.List[(String, String)]] = Ref(@list.List([]))
   // this becomes true when at least one subterm is detected as strictly
@@ -411,7 +417,7 @@ fn nops_compare_notation_constr(
             tail_stack.val = rest
             t
           }
-          Empty => abort("Failure: hd")
+          Empty => raise NopsHd
         }
         // either matching a new iteration, or matching the tail
         aux(vars, renaming, t1, tail2) catch {
@@ -613,6 +619,7 @@ fn nops_compare_notation_constr(
     !lt || var_eq_hole || strictly_lt.val
   } catch {
     NopsExit | NopsInvalid => false
+    NopsHd => raise Failure("hd")
   }
 }
 
@@ -624,7 +631,10 @@ pub fn eq_notation_constr(
   t2 : NotationConstr,
 ) -> Bool {
   physical_equal(t1, t2) ||
-  nops_compare_notation_constr(false, false, vars, t1, t2)
+  // [Failure "hd"] is only raised when [lt] is true
+  (nops_compare_notation_constr(false, false, vars, t1, t2) catch {
+    _ => abort("unreachable")
+  })
 }
 
 ///|
@@ -635,7 +645,7 @@ pub fn strictly_finer_notation_constr(
   vars : (@list.List[String], @list.List[String]),
   t1 : NotationConstr,
   t2 : NotationConstr,
-) -> Bool {
+) -> Bool raise {
   nops_compare_notation_constr(true, false, vars, t1, t2)
 }
 
@@ -646,7 +656,7 @@ fn nops_finer_notation_constr(
   vars : (@list.List[String], @list.List[String]),
   t1 : NotationConstr,
   t2 : NotationConstr,
-) -> Bool {
+) -> Bool raise {
   nops_compare_notation_constr(true, true, vars, t1, t2)
 }
 
@@ -671,7 +681,7 @@ fn nops_adjust_application(
 pub fn strictly_finer_interpretation_than(
   i1 : Interpretation,
   i2 : Interpretation,
-) -> Bool {
+) -> Bool raise {
   let (vars1, c1) = i1
   let (vars2, c2) = i2
   let c1 = nops_adjust_application(c1, c2)
@@ -688,7 +698,7 @@ pub fn strictly_finer_interpretation_than(
 pub fn[A, B] finer_interpretation_than(
   i1 : InterpretationGen[A],
   i2 : InterpretationGen[B],
-) -> Bool {
+) -> Bool raise {
   let (vars1, c1) = i1
   let (vars2, c2) = i2
   let c1 = nops_adjust_application(c1, c2)

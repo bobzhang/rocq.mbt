@@ -200,6 +200,7 @@ pub fn CLexer::keywords(KeywordState) -> Array[String]
 pub fn CLexer::lexer() -> @gramlib.Lexer[KeywordState, Tok, TokPattern, LexerState]
 pub fn CLexer::lexer_diff() -> @gramlib.Lexer[KeywordState, Tok, TokPattern, LexerState]
 pub fn CLexer::terminal(String) -> TokP[Unit]
+pub fn CLexer::terminal_exn(String) -> TokP[Unit] raise
 pub fn CLexer::terminal_number(String) -> TokP[@interp.NumUnsigned]
 
 pub struct Codec[T] {

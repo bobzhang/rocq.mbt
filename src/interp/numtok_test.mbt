@@ -95,3 +95,14 @@ test "numtok: comparisons" {
     -1,
   )
 }
+
+///|
+test "numtok: Z.of_string ignores underscores" {
+  // Zarith's [Z.of_string] skips the '_' separators.
+  assert_eq(@interp.bigint_of_zarith_string("1_000").to_string(), "1000")
+  assert_eq(@interp.bigint_of_zarith_string("-1_2_3").to_string(), "-123")
+  assert_eq(@interp.bigint_of_zarith_string("0xf_f").to_string(), "255")
+  assert_eq(@interp.bigint_of_zarith_string("+42").to_string(), "42")
+  assert_eq(@interp.bigint_of_zarith_string("0o1_7").to_string(), "15")
+  assert_eq(@interp.bigint_of_zarith_string("0b10_1").to_string(), "5")
+}

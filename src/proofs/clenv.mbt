@@ -12,8 +12,9 @@
 //   value-less as in OCaml. [meta_handler] therefore answers [None] for an
 //   undeclared meta (OCaml: [Not_found] escaping from the reduction).
 // - [Meta.meta_ftype] raising [Not_found] (uncaught in OCaml) in
-//   [replace_clenv_metas] and [clenv_metas_in_type_of_meta] aborts; it is
-//   an anomaly in [clenv_meta_type] as in OCaml ([abort]).
+//   [replace_clenv_metas] and [clenv_metas_in_type_of_meta] raises
+//   [@clib.NotFound]; it is an anomaly in [clenv_meta_type] as in OCaml
+//   ([abort]).
 // - Handlers on [PretypeError (_, _, CannotUnify ...)] and
 //   [ActualTypeNotCoercible] look through [@lib.LocatedError] (OCaml keeps
 //   locations in the exception info).
@@ -629,7 +630,7 @@ fn clenv_metas_in_type_of_meta(
 ) -> @sorted_set.SortedSet[Int] raise {
   let typ = match metas.meta_ftype(mv) {
     Some(t) => t
-    None => abort("Clenv: Not_found (meta_ftype ?" + mv.to_string() + ")")
+    None => raise @clib.NotFound
   }
   let typ = if typ.freemetas.is_empty() {
     typ.rebus
@@ -767,7 +768,7 @@ pub fn replace_clenv_metas(
   for mv in clenv_arguments(clnv) {
     let tymeta = match metam.meta_ftype(mv) {
       Some(t) => t
-      None => abort("Clenv.replace_clenv_metas: Not_found")
+      None => raise @clib.NotFound
     }
     let ty = clenv_subst_meta(sigma, metamap, tymeta.rebus)
     let naming : @engine.IntroPatternNamingExpr = match metam.meta_name(mv) {

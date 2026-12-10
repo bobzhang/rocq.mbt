@@ -18,8 +18,10 @@
 // * [theory_assumptions] is [TheoryAssumptions].
 // * [Debug.goal_repr] / [Debug.pr_goal] are [debug_goal_repr] /
 //   [debug_pr_goal].
-// * [CList.chop] failing (a negative [Hyps Limit]) and [List.filter2] on
-//   lists of different lengths abort, as the uncaught OCaml exceptions.
+// * [CList.chop] failing (a negative [Hyps Limit]) raises
+//   [Failure("List.chop")] and [List.filter2] on lists of different lengths
+//   raises [@clib.InvalidArgument("List.filter2")], as the uncaught OCaml
+//   exceptions.
 // * Where OCaml evaluates the operands of [++] right to left and both
 //   operands may have side effects (warnings of reversible printing),
 //   the right operand is computed first.
@@ -411,11 +413,12 @@ fn bld_sign_env_id(
 }
 
 ///|
-/// [CList.chop]
+/// [CList.chop]: [Failure "List.chop"] when [n] is negative or greater
+/// than the length of [l].
 fn[A] list_chop(
   n : Int,
   l : @list.List[A],
-) -> (@list.List[A], @list.List[A]) {
+) -> (@list.List[A], @list.List[A]) raise {
   let acc = []
   let mut l = l
   let mut i = n
@@ -426,7 +429,7 @@ fn[A] list_chop(
         l = t
         i = i - 1
       }
-      Empty => abort("Failure: List.chop")
+      Empty => raise Failure("List.chop")
     }
   }
   (@list.List(acc), l)
@@ -572,9 +575,9 @@ pub fn pr_transparent_state(ts : @kernel.TransparentState) -> @lib.Pp raise {
 fn filtered_out_decls(
   f : Array[Bool],
   ctx : @list.List[@kernel.NamedDecl],
-) -> @list.List[@kernel.NamedDecl] {
+) -> @list.List[@kernel.NamedDecl] raise {
   if f.length() != ctx.length() {
-    abort("Invalid_argument: List.filter2")
+    raise @clib.InvalidArgument("List.filter2")
   }
   let res = []
   for i, d in ctx {

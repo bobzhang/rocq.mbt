@@ -33,10 +33,14 @@
 // * [Not_found]: [implicits_of_global] uses the options returned by the
 //   table and by [@pretyping.arguments_names]; in [discharge_implicits] the
 //   [Not_found] of [Global.section_instance] ([@library.NotFound]) is
-//   caught as in OCaml ([Id.Map.get] in [impls_of_context] is an assert). [Environ.lookup_named] failing ([Not_found], never caught by
-//   callers) is an abort.
-// * [List.chop]/[List.map2]/[List.combine]/[List.firstn] failures that OCaml
-//   does not catch ([Failure]/[Invalid_argument], i.e. anomalies) abort.
+//   caught as in OCaml ([Id.Map.get] in [impls_of_context] is an assert).
+//   [Environ.lookup_named] failing in [compute_var_implicits] raises
+//   [@library.NotFound] (never caught by callers); in
+//   [is_flexible_reference] the variable comes from a well-typed term and
+//   its absence aborts.
+// * [List.chop]/[List.map2]/[List.firstn] failures that OCaml does not
+//   catch raise [Failure]/[@clib.InvalidArgument]; [List.combine] of two
+//   lists computed from the same term aborts.
 // * Optional arguments are placed last: [compute_implicits_with_manual env
 //   sigma typ enriching l ~silent], [declare_manual_implicits local ref l
 //   ~enriching], [maybe_declare_manual_implicits local ref l ~enriching].
@@ -1010,12 +1014,12 @@ fn imp_compute_all_mib_implicits(
 fn imp_compute_var_implicits(
   flags : ImpImplicitsFlags,
   id : String,
-) -> @list.List[ImplicitsList] raise @lib.UserError {
+) -> @list.List[ImplicitsList] raise {
   let env = @library.Global::env()
   let sigma = @engine.EvarMap::from_env(env)
   let decl = match env.lookup_named(id) {
     Some(d) => d
-    None => abort("Not_found: Environ.lookup_named " + id)
+    None => raise @library.NotFound
   }
   imp_compute_semi_auto_implicits(env, sigma, flags, decl.get_type())
 }
@@ -1025,7 +1029,7 @@ fn imp_compute_var_implicits(
 fn imp_compute_global_implicits(
   flags : ImpImplicitsFlags,
   gr : @kernel.GlobRef,
-) -> @list.List[ImplicitsList] raise @lib.UserError {
+) -> @list.List[ImplicitsList] raise {
   match gr {
     VarRef(id) => imp_compute_var_implicits(flags, id)
     ConstRef(kn) => imp_compute_constant_implicits(flags, kn)
@@ -1036,30 +1040,34 @@ fn imp_compute_global_implicits(
 }
 
 ///|
-/// [List.chop n l]: failure (an anomaly) if [l] is too short.
-fn[A] imp_chop(n : Int, l : @list.List[A]) -> (@list.List[A], @list.List[A]) {
+/// [List.chop n l]: [Failure "List.chop"] if [l] is too short.
+fn[A] imp_chop(
+  n : Int,
+  l : @list.List[A],
+) -> (@list.List[A], @list.List[A]) raise {
   if n < 0 || l.length() < n {
-    abort("Failure: List.chop")
+    raise Failure("List.chop")
   }
   (l.take(n), l.drop(n))
 }
 
 ///|
-/// [List.map2]: lists of different lengths are an anomaly.
+/// [List.map2]: [Invalid_argument "List.map2"] on lists of different
+/// lengths.
 fn[A, B, C] imp_map2(
-  f : (A, B) -> C,
+  f : (A, B) -> C raise,
   l1 : @list.List[A],
   l2 : @list.List[B],
-) -> @list.List[C] {
+) -> @list.List[C] raise {
   if l1.length() != l2.length() {
-    abort("Invalid_argument: List.map2")
+    raise @clib.InvalidArgument("List.map2")
   }
   l1.zip(l2).map(p => f(p.0, p.1))
 }
 
 ///|
 /// Merge a manual implicit position with an implicit_status list.
-fn imp_merge_impls(old : ImplicitsList, new_ : ImplicitsList) -> ImplicitsList {
+fn imp_merge_impls(old : ImplicitsList, new_ : ImplicitsList) -> ImplicitsList raise {
   let (cond, oldimpls) = old
   let (_, newimpls) = new_
   let (oldimpls, usersuffiximpls) = imp_chop(newimpls.length(), oldimpls)
@@ -1321,10 +1329,10 @@ fn imp_discharge_implicits(o : ImpImplicitsObj) -> ImpImplicitsObj? raise {
 }
 
 ///|
-/// [List.firstn n l]: failure (an anomaly) if [l] is too short.
-fn[A] imp_firstn(n : Int, l : @list.List[A]) -> @list.List[A] {
+/// [List.firstn n l]: [Failure "firstn"] if [l] is too short.
+fn[A] imp_firstn(n : Int, l : @list.List[A]) -> @list.List[A] raise {
   if n < 0 || l.length() < n {
-    abort("Failure: List.firstn")
+    raise Failure("firstn")
   }
   l.take(n)
 }
@@ -1358,7 +1366,7 @@ fn imp_rebuild_implicits(o : ImpImplicitsObj) -> ImpImplicitsObj raise {
       fn aux(
         olds : @list.List[(@kernel.GlobRef, @list.List[ImplicitsList])],
         news : @list.List[(@kernel.GlobRef, @list.List[ImplicitsList])],
-      ) -> @list.List[(@kernel.GlobRef, @list.List[ImplicitsList])] {
+      ) -> @list.List[(@kernel.GlobRef, @list.List[ImplicitsList])] raise {
         match (olds, news) {
           (More((_, oldimpls), tail=old), More((gr, newimpls), tail=tl)) =>
             aux(old, tl).prepend(

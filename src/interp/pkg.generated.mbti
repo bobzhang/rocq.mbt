@@ -250,7 +250,7 @@ pub fn find_reserved_type(String) -> NotationConstr?
 
 pub fn find_scope(String) -> Scope raise
 
-pub fn[A, B] finer_interpretation_than((@list.List[(String, A)], NotationConstr), (@list.List[(String, B)], NotationConstr)) -> Bool
+pub fn[A, B] finer_interpretation_than((@list.List[(String, A)], NotationConstr), (@list.List[(String, B)], NotationConstr)) -> Bool raise
 
 pub fn[E, A] fold_constr_expr_with_binders((String, E) -> E raise?, (E, A, @lib.CAst[ConstrExprR]) -> A raise?, E, A, @lib.CAst[ConstrExprR]) -> A raise?
 
@@ -694,9 +694,9 @@ pub fn sort_name_expr_eq(SortNameExpr, SortNameExpr) -> Bool
 
 pub fn specific_notation_compare((NotationWithOptionalScope, Notation), (NotationWithOptionalScope, Notation)) -> Int32
 
-pub fn strictly_finer_interpretation_than((@list.List[(String, NotationVarType)], NotationConstr), (@list.List[(String, NotationVarType)], NotationConstr)) -> Bool
+pub fn strictly_finer_interpretation_than((@list.List[(String, NotationVarType)], NotationConstr), (@list.List[(String, NotationVarType)], NotationConstr)) -> Bool raise
 
-pub fn strictly_finer_notation_constr((@list.List[String], @list.List[String]), NotationConstr, NotationConstr) -> Bool
+pub fn strictly_finer_notation_constr((@list.List[String], @list.List[String]), NotationConstr, NotationConstr) -> Bool raise
 
 pub fn subscopes_eq(@list.List[(DelimiterDepth, String)], @list.List[(DelimiterDepth, String)]) -> Bool
 
@@ -718,11 +718,11 @@ pub fn toggle_notations(on~ : Bool, all~ : Bool, verbose? : Bool, (@lib.DAst[@pr
 
 pub fn type_of_global_ref(@kernel.GlobRef) -> String
 
-pub fn uninterp_cases_pattern_notations(@kernel.Env, @lib.DAst[@pretyping.CasesPatternR]) -> @list.List[NotationRule]
+pub fn uninterp_cases_pattern_notations(@kernel.Env, @lib.DAst[@pretyping.CasesPatternR]) -> @list.List[NotationRule] raise
 
-pub fn uninterp_ind_pattern_notations(@kernel.Env, @kernel.Inductive) -> @list.List[NotationRule]
+pub fn uninterp_ind_pattern_notations(@kernel.Env, @kernel.Inductive) -> @list.List[NotationRule] raise
 
-pub fn uninterp_notations(@kernel.Env, @lib.DAst[@pretyping.GlobConstrR]) -> @list.List[NotationRule]
+pub fn uninterp_notations(@kernel.Env, @lib.DAst[@pretyping.GlobConstrR]) -> @list.List[NotationRule] raise
 
 pub fn uninterp_prim_token(print_float~ : Bool, @lib.DAst[@pretyping.GlobConstrR], @list.List[(DelimiterDepth, String)]) -> (PrimToken, String?) raise
 
@@ -784,7 +784,7 @@ pub fn Abbreviation::import_(Int32, @library.FullPath, @kernel.KerName) -> Unit 
 pub fn Abbreviation::interp(AbbreviationData) -> (@list.List[(String, NotationVarType)], NotationConstr)
 pub fn Abbreviation::only_parsing(AbbreviationData) -> Bool
 pub fn Abbreviation::toggle(on~ : Bool, use_~ : NotationUse, @kernel.KerName) -> Unit raise
-pub fn Abbreviation::toggle_if(on~ : Bool, use_~ : NotationUse, (@kernel.KerName, AbbreviationData) -> Bool) -> Unit raise
+pub fn Abbreviation::toggle_if(on~ : Bool, use_~ : NotationUse, (@kernel.KerName, AbbreviationData) -> Bool raise) -> Unit raise
 
 pub struct AbbreviationData {
   path : @library.FullPath

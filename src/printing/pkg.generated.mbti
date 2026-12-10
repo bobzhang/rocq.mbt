@@ -43,7 +43,7 @@ pub fn fill_names(user_names? : (@kernel.GlobRef, @engine.UnivNameList), @kernel
 
 pub fn find_generic_notation_printing_rule(@interp.Notation) -> GenericNotationPrintingRules?
 
-pub fn find_notation_printing_rule(@interp.NotationWithOptionalScope?, @interp.Notation) -> NotationPrintingRules
+pub fn find_notation_printing_rule(@interp.NotationWithOptionalScope?, @interp.Notation) -> NotationPrintingRules raise @clib.NotFound
 
 pub fn find_specific_notation_printing_rule((@interp.NotationWithOptionalScope, @interp.Notation)) -> NotationPrintingRules?
 

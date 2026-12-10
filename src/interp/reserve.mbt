@@ -240,7 +240,7 @@ fn rsv_revert_reserved_type(
         e => raise e
       }
       let found = rsv_set_find(filter, reserved) catch {
-        NopsFailure(_) => None
+        NopsFailure(_) | Failure(_) | @library.NotFound => None
         e =>
           abort(
             "Reserve.revert_reserved_type: " +

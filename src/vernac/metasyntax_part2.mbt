@@ -162,8 +162,8 @@ fn msyn_prod_entry_type(
 ///|
 /// [terminal need_keyword s]: ensure that IDENT articulation terminal
 /// symbols are keywords.
-fn msyn_terminal(need_keyword : Bool, s : String) -> @parsing.TPattern {
-  let p = @parsing.CLexer::terminal(s)
+fn msyn_terminal(need_keyword : Bool, s : String) -> @parsing.TPattern raise {
+  let p = @parsing.CLexer::terminal_exn(s)
   match p.pat {
     PIDENT(Exact(k)) =>
       if need_keyword {

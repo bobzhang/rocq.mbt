@@ -351,9 +351,11 @@ fn cext_extern_no_notation(
             let n : FixpointOrderExpr? = match nv[i] {
               None => None
               Some(x) => {
+                // Name.get_id (List.nth assums x): IsAnonymous / Failure "nth"
                 let id = match assums.nth(x) {
                   Some(Name(id)) => id
-                  _ => abort("Constrextern: Name.get_id")
+                  Some(Anonymous) => raise @engine.IsAnonymous
+                  None => raise Failure("nth")
                 }
                 Some(@lib.CAst::make(CStructRec(@lib.CAst::make(id))))
               }
