@@ -424,7 +424,7 @@ pub fn[A1, A2, A3, A4, A5] rxcnf_impl((A2) -> Bool, (A2, A2) -> A2?, (Bool, Kind
 
 pub fn[A1, A2, A3, A4, A5] rxcnf_or((A2) -> Bool, (A2, A2) -> A2?, (Bool, Kind, GFormula[A1, A4, A3, A5]) -> (@list.List[@list.List[(A2, A3)]], Trace[A3]), Bool, Kind, GFormula[A1, A4, A3, A5], GFormula[A1, A4, A3, A5]) -> (@list.List[@list.List[(A2, A3)]], Trace[A3])
 
-pub fn[A, B] saturate((A) -> B? raise?, (B, A) -> A? raise?, @list.List[A]) -> @list.List[A] raise?
+pub fn[A, B] saturate((A) -> B? raise?, ((B, A), A) -> A? raise?, @list.List[A]) -> @list.List[A] raise?
 
 pub fn set_sos_file_system(SosFileSystem) -> Unit
 
@@ -634,12 +634,14 @@ pub(all) enum N {
   Npos(Positive)
 }
 pub fn N::of_nat(Nat) -> Self
+pub impl @clib.VoCodec for N
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum Nat {
   O
   S(Nat)
 }
+pub impl @clib.VoCodec for Nat
 
 pub enum NumQ {
 }
@@ -675,6 +677,7 @@ pub(all) enum Op1 {
   Strict
   NonStrict
 }
+pub impl @clib.VoCodec for Op1
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum Op2 {
@@ -704,6 +707,7 @@ pub(all) enum Pol[C] {
   Pinj(Positive, Pol[C])
   PX(Pol[C], Positive, Pol[C])
 }
+pub impl[C : @clib.VoCodec] @clib.VoCodec for Pol[C]
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum Positive {
@@ -732,6 +736,7 @@ pub fn Positive::sub_mask(Self, Self) -> Mask
 pub fn Positive::sub_mask_carry(Self, Self) -> Mask
 pub fn Positive::succ(Self) -> Self
 pub fn Positive::succ_double_mask(Mask) -> Mask
+pub impl @clib.VoCodec for Positive
 
 pub(all) enum Positivstellensatz {
   Axiom_eq(Int32)
@@ -746,6 +751,7 @@ pub(all) enum Positivstellensatz {
   Sum(Positivstellensatz, Positivstellensatz)
   Product(Positivstellensatz, Positivstellensatz)
 }
+pub impl @clib.VoCodec for Positivstellensatz
 pub impl Show for Positivstellensatz
 
 #derive(Compare, Eq, Hash, @debug.Debug)
@@ -759,12 +765,14 @@ pub(all) enum Psatz[C] {
   PsatzC(C)
   PsatzZ
 }
+pub impl[C : @clib.VoCodec] @clib.VoCodec for Psatz[C]
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) struct Q {
   qnum : Z
   qden : Positive
 }
+pub impl @clib.VoCodec for Q
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum Rcst {
@@ -819,6 +827,7 @@ pub(all) enum Term {
   Mul((Term, Term))
   Pow((Term, Int32))
 }
+pub impl @clib.VoCodec for Term
 pub impl Show for Term
 
 pub(all) struct ToConstrT[Term, Annot, TX] {
@@ -882,6 +891,7 @@ pub fn Z::pred_double(Self) -> Self
 pub fn Z::sub(Self, Self) -> Self
 pub fn Z::succ_double(Self) -> Self
 pub fn Z::to_n(Self) -> N
+pub impl @clib.VoCodec for Z
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum ZArithProof {
@@ -892,6 +902,7 @@ pub(all) enum ZArithProof {
   EnumProof(Psatz[Z], Psatz[Z], @list.List[ZArithProof])
   ExProof(Positive, ZArithProof)
 }
+pub impl @clib.VoCodec for ZArithProof
 
 // Type aliases
 pub type BFormula[A] = GFormula[A, Obj, Unit0, Unit0]

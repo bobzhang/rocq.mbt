@@ -31,6 +31,8 @@ pub fn polynomial_op_add(PolOp, PolOp) -> PolOp
 
 pub fn polynomial_output_cstr(StringBuilder, Cstr) -> Unit
 
+pub fn set_pcache_file_system(PCacheFileSystem) -> Unit
+
 // Errors
 pub(all) suberror InvalidProof
 
@@ -141,6 +143,26 @@ pub fn Monomial::variables(Self) -> @sorted_set.SortedSet[Int32]
 pub impl Compare for Monomial
 pub impl Eq for Monomial
 pub impl Show for Monomial
+
+pub(all) struct PCacheFileSystem {
+  read : (String) -> Bytes raise
+  write : (String, Bytes) -> Unit raise
+  append : (String, Bytes) -> Unit raise
+}
+
+pub(all) struct PCacheKey[K] {
+  equal : (K, K) -> Bool
+  hash : (K) -> Int32
+}
+
+pub struct PHashtable[K, V] {
+  // private fields
+}
+pub fn[K : @clib.VoCodec, V : @clib.VoCodec] PHashtable::add(Self[K, V], K, V) -> Unit raise
+pub fn[K : @clib.VoCodec, V : @clib.VoCodec] PHashtable::find(Self[K, V], K) -> V raise
+pub fn[K : @clib.VoCodec, V : @clib.VoCodec] PHashtable::memo(String, PCacheKey[K], (K) -> V raise) -> (K) -> V raise
+pub fn[K : @clib.VoCodec, V : @clib.VoCodec] PHashtable::memo_cond(String, PCacheKey[K], (K) -> Bool raise, (K) -> V raise) -> (K) -> V raise
+pub fn[K, V] PHashtable::open_in(String, PCacheKey[K]) -> Self[K, V] raise
 
 #derive(Eq, @debug.Debug)
 pub(all) enum PolOp {

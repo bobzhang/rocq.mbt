@@ -742,3 +742,28 @@ pub impl Div for Q with div(x, y) {
 pub impl Neg for Q with neg(x) {
   Q::neg(x)
 }
+
+///|
+/// The encoding of [Q] in the persistent caches of micromega (src/clib
+/// VoCodec): the decimal representations of the numerator and the
+/// denominator.
+pub impl @clib.VoCodec for Q with vo_encode(self, w) {
+  w.string(self.num.to_string())
+  w.string(self.den.to_string())
+}
+
+///|
+pub impl @clib.VoCodec for Q with vo_decode(r) {
+  let n = r.string()
+  let d = r.string()
+  let n = z_of_string(n) catch {
+    _ => raise @clib.VoDecodeError("bad rational numerator")
+  }
+  let d = z_of_string(d) catch {
+    _ => raise @clib.VoDecodeError("bad rational denominator")
+  }
+  if z_sign(d) < 0 {
+    raise @clib.VoDecodeError("bad rational denominator")
+  }
+  Q::make(n, d)
+}
