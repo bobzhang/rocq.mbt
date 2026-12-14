@@ -95,7 +95,7 @@ pub(all) enum Form {
 
 ///|
 /// [FOrd.compare] (the [Compare] instance of [Form])
-pub fn ford_compare(x : Form, y : Form) -> Int {
+fn ford_compare(x : Form, y : Form) -> Int {
   match (x, y) {
     (Bot, Bot) => 0
     (Bot, _) => -1
@@ -246,7 +246,7 @@ struct Slice {
 ///|
 /// [state]: a state of the search, either a proof or the sequent to prove
 /// next with the stack of pending steps.
-pub enum State {
+enum State {
   Complete(Proof)
   Incomplete(Sequent, @list.List[Slice])
 }
