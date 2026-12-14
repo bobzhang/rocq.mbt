@@ -461,6 +461,7 @@ pub(all) struct Global {
   inst : InfvInst
 }
 pub fn Global::compare(Self, Self) -> Int32
+pub impl @clib.VoCodec for Global
 pub impl Compare for Global
 pub impl Eq for Global
 
@@ -484,6 +485,7 @@ pub fn InfvInst::equal(Self, Self) -> Bool
 pub fn InfvInst::generate(@kernel.AbstractContext) -> @list.List[Self]
 pub fn InfvInst::ground(@kernel.Instance) -> Self
 pub fn InfvInst::instantiate(@kernel.AbstractContext, Self) -> @kernel.Instance
+pub impl @clib.VoCodec for InfvInst
 pub impl Compare for InfvInst
 pub impl Eq for InfvInst
 
@@ -492,6 +494,7 @@ pub(all) enum IntOrId {
   ArgInt(Int32)
   ArgId(String)
 }
+pub impl @clib.VoCodec for IntOrId
 
 #derive(@debug.Debug)
 pub(all) enum KillReason {
@@ -516,6 +519,7 @@ pub(all) enum Lang {
   JSON
   External(String)
 }
+pub impl @clib.VoCodec for Lang
 
 pub(all) struct LanguageDescr[S] {
   keywords : @sorted_set.SortedSet[String]

@@ -13,19 +13,25 @@
 #                 outputs are written there.
 # The driver is built with `moon build --target native --release src/topbin`.
 #
-# Each invocation is a separate process, so the dependencies of a file (the
-# prelude, Extraction.v) are recompiled from source in that process (see
-# PORTING.md, Toplevel).
+# Each invocation is a separate process. The files are compiled in
+# dependency order, as dune does: first Corelib/Init (with
+# scripts/corelib_init.sh, in the same work directory), then Derive.v,
+# Extraction.v, ExtrOcamlBasic.v and ExtrHaskellBasic.v, so the dependencies
+# of a file are loaded from the .vo files written before (a dependency
+# compiled in-process would differ from its separately compiled .vo, giving
+# "inconsistent assumptions", see PORTING.md, "Compiled libraries").
 set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SRC=${1:-$ROOT/.repos/rocq}
 WORK=${2:-$(mktemp -d)}
 export PATH="$HOME/.moon/bin:$PATH"
-(cd "$ROOT" && moon build --target native --release src/topbin >/dev/null 2>&1) || {
-  echo "build failed"; exit 2; }
-ROCQ=$ROOT/_build/native/release/build/src/topbin/topbin.exe
 mkdir -p "$WORK"
-for d in Init derive extraction; do
+# builds the driver and compiles Init in dependency order into $WORK/Init
+sh "$ROOT/scripts/corelib_init.sh" "$SRC" "$WORK" >"$WORK/init.log" 2>&1 || {
+  echo "Corelib/Init failed:"; cat "$WORK/init.log"; exit 2; }
+echo "OK    Init (scripts/corelib_init.sh)"
+ROCQ=$ROOT/_build/native/release/build/src/topbin/topbin.exe
+for d in derive extraction; do
   rm -rf "${WORK:?}/$d"
   cp -R "$SRC/theories/Corelib/$d" "$WORK/$d"
 done
