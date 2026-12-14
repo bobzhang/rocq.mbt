@@ -12,7 +12,13 @@
 //   to the failure of the tactic monad ([Proofview.tclZERO ~info]); the
 //   port's monad carries no info, so both record it in a small table of
 //   recent errors ([exninfo_iraise], [tcl_zero_info]), from which
-//   [exninfo_capture e] recovers it. An error is identified up to its
+//   [exninfo_capture e] recovers and removes it (as [Exninfo.info] does
+//   for the info of the last raise; the printer of the backtrace consumes
+//   the info of a fatal error likewise, see the additional error info of
+//   tac2entries_part2.mbt; the info of [tclZERO], which upstream travels
+//   with the failure, is recorded when the failing tactic runs).
+//   [CErrors.iprint (e, info)] records [info] while printing
+//   ([exninfo_iprint]). An error is identified up to its
 //   location (a [LocatedError] wrapper is looked through, a [UserError] or
 //   [Anomaly] is identified by its message, as in plugins/ltac's
 //   ltac_trace_info.mbt); [TacticFailure e] has the info of [e].
@@ -96,9 +102,30 @@ pub fn exninfo_info(e : Error) -> ExnInfo {
 }
 
 ///|
-/// [Exninfo.capture e]
+/// [Exninfo.info e] as [Exninfo.capture] calls it: the info recorded for
+/// [e] (or [Exninfo.null]), removed from the table as
+/// upstream's [find_and_remove] does, so that a later raise of the same
+/// error without info (e.g. of an error without arguments, physically equal
+/// to this one) does not get a stale backtrace or fatal flag.
+pub fn exninfo_take(e : Error) -> ExnInfo {
+  let mut info = exninfo_null
+  let l = t2bt_infos.val.filter(p => {
+    if t2bt_same_exn(p.0, e) {
+      info = p.1
+      false
+    } else {
+      true
+    }
+  })
+  t2bt_infos.val = l
+  info
+}
+
+///|
+/// [Exninfo.capture e]: consumes the info recorded for [e]
+/// ([exninfo_take]).
 pub fn exninfo_capture(e : Error) -> IExn {
-  (e, exninfo_info(e))
+  (e, exninfo_take(e))
 }
 
 ///|
@@ -109,10 +136,37 @@ pub fn[A] exninfo_iraise(iexn : IExn) -> A raise {
 }
 
 ///|
-/// [Proofview.tclZERO ~info e]
+/// [Proofview.tclZERO ~info e]: the info is recorded when the tactic runs.
 pub fn[A] tcl_zero_info(e : Error, info : ExnInfo) -> @engine.Tactic[A] {
+  @engine.tcl_bind(@engine.tcl_unit(()), _ => {
+    exninfo_record(e, info)
+    @engine.tcl_zero(e)
+  })
+}
+
+///|
+/// [pr (e, info)] for a printer [pr] of [CErrors] that reads the info of
+/// [e] from the table: [info] is recorded for [e] while printing, then
+/// the previous info of [e] is restored.
+fn t2bt_print_with_info(ie : IExn, pr : (Error) -> @lib.Pp) -> @lib.Pp {
+  let (e, info) = ie
+  let prev = exninfo_info(e)
   exninfo_record(e, info)
-  @engine.tcl_zero(e)
+  let pp = pr(e)
+  exninfo_record(e, prev)
+  pp
+}
+
+///|
+/// [CErrors.iprint (e, info)]
+pub fn exninfo_iprint(ie : IExn) -> @lib.Pp {
+  t2bt_print_with_info(ie, @lib.CErrors::print)
+}
+
+///|
+/// [CErrors.iprint_no_report (e, info)]
+pub fn exninfo_iprint_no_report(ie : IExn) -> @lib.Pp {
+  t2bt_print_with_info(ie, @lib.CErrors::print_no_report)
 }
 
 ///|
@@ -252,13 +306,7 @@ pub fn[A] with_frame(frame : Frame, tac : @engine.Tactic[A]) -> @engine.Tactic[A
     tac
   }
   if ltac2_in_ltac1_profiling.val {
-    let pr_frame = (f : Frame) => {
-      Some(
-        t2bt_pr_frame_get(f) catch {
-          e => abort("Tac2bt.pr_frame: " + e.to_string())
-        },
-      )
-    }
+    let pr_frame = (f : Frame) => Some(t2bt_pr_frame_get(f))
     @engine.do_profile_gen(pr_frame, frame, count_call=true, tac)
   } else {
     tac

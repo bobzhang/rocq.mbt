@@ -1182,7 +1182,7 @@ fn init_tac2print_1() -> Unit {
     let e = to_err(e)
     @lib.hov(
       2,
-      @lib.str("err:(") + @lib.CErrors::print_no_report(e.0) + @lib.str(")"),
+      @lib.str("err:(") + exninfo_iprint_no_report(e) + @lib.str(")"),
     )
   })
   {

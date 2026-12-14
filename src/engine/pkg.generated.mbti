@@ -192,7 +192,7 @@ pub fn dest_var(EvarMap, @kernel.Constr) -> String raise @kernel.DestKO
 
 pub fn do_print_results_at_close() -> Unit
 
-pub fn[A, B] do_profile_gen((A) -> @lib.Pp?, A, count_call? : Bool, BackState[B, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[B, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
+pub fn[A, B] do_profile_gen((A) -> @lib.Pp? raise, A, count_call? : Bool, BackState[B, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]) -> BackState[B, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
 
 pub fn drop_extra_implicit_args(EvarMap, @kernel.Constr) -> @kernel.Constr
 

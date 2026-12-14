@@ -484,3 +484,172 @@ fn l2e2e_output(
   let out = l2e2e_run("output/" + name + ".v", src, noinit~)
   assert_eq(l2e2e_strip(out), l2e2e_strip(expected))
 }
+
+// Regression tests ------------------------------------------------------------
+
+///|
+/// Upstream's [Constant.equal], [Ind.equal], [Constructor.equal],
+/// [Proj.equal] and [Constr.Unsafe.Case.equal] compare user names
+/// ([UserOrd.equal]): the names of an included or aliased module are
+/// different, although their canonical names (compared by [Constr.equal])
+/// are the same.
+test "ltac2 e2e: Ltac2 name equalities compare user names" {
+  l2e2e_suite(
+    "user_names",
+    (
+      #|From Ltac2 Require Import Ltac2.
+      #|Set Primitive Projections.
+      #|Module A.
+      #|  Definition c := 0.
+      #|  Inductive I := C.
+      #|  Record R := { p : nat }.
+      #|End A.
+      #|Module B.
+      #|  Include A.
+      #|End B.
+      #|Module Al := A.
+      #|Ltac2 get_cst c :=
+      #|  match Constr.Unsafe.kind c with
+      #|  | Constr.Unsafe.Constant c _ => c
+      #|  | _ => Control.throw Not_found
+      #|  end.
+      #|Ltac2 get_ind c :=
+      #|  match Constr.Unsafe.kind c with
+      #|  | Constr.Unsafe.Ind i _ => i
+      #|  | _ => Control.throw Not_found
+      #|  end.
+      #|Ltac2 get_ctor c :=
+      #|  match Constr.Unsafe.kind c with
+      #|  | Constr.Unsafe.Constructor k _ => k
+      #|  | _ => Control.throw Not_found
+      #|  end.
+      #|Ltac2 get_proj c :=
+      #|  match Ind.get_projections (Ind.data (get_ind c)) with
+      #|  | Some a => Array.get a 0
+      #|  | None => Control.throw Not_found
+      #|  end.
+      #|Ltac2 check b := if b then () else Control.throw Assertion_failure.
+      #|Ltac2 Eval check (Constant.equal (get_cst 'A.c) (get_cst 'A.c)).
+      #|Ltac2 Eval check (Bool.neg (Constant.equal (get_cst 'A.c) (get_cst 'B.c))).
+      #|Ltac2 Eval check (Bool.neg (Constant.equal (get_cst 'A.c) (get_cst 'Al.c))).
+      #|Ltac2 Eval check (Constr.equal 'A.c 'B.c).
+      #|Ltac2 Eval check (Constr.equal 'A.c 'Al.c).
+      #|Ltac2 Eval check (Ind.equal (get_ind 'A.I) (get_ind 'A.I)).
+      #|Ltac2 Eval check (Bool.neg (Ind.equal (get_ind 'A.I) (get_ind 'B.I))).
+      #|Ltac2 Eval check (Constructor.equal (get_ctor 'A.C) (get_ctor 'A.C)).
+      #|Ltac2 Eval check (Bool.neg (Constructor.equal (get_ctor 'A.C) (get_ctor 'B.C))).
+      #|Ltac2 Eval check (Proj.equal (get_proj 'A.R) (get_proj 'A.R)).
+      #|Ltac2 Eval check (Bool.neg (Proj.equal (get_proj 'A.R) (get_proj 'B.R))).
+      #|Ltac2 Eval check (Constr.Unsafe.Case.equal
+      #|  (Constr.Unsafe.case (get_ind 'A.I)) (Constr.Unsafe.case (get_ind 'A.I))).
+      #|Ltac2 Eval check (Bool.neg (Constr.Unsafe.Case.equal
+      #|  (Constr.Unsafe.case (get_ind 'A.I)) (Constr.Unsafe.case (get_ind 'B.I)))).
+      #|(* the sets of constants agree (Cset is keyed by user names) *)
+      #|Ltac2 Eval check (Int.equal 2 (FSet.cardinal
+      #|  (FSet.add (get_cst 'A.c) (FSet.add (get_cst 'B.c) (FSet.empty FSet.Tags.constant_tag))))).
+    ),
+  )
+}
+
+///|
+/// Ltac2 strings are byte strings: the keys of [String.Set] / [String.Map]
+/// are their bytes (invalid UTF-8 included), in the order of OCaml's
+/// [String.compare].
+test "ltac2 e2e: FSet/FMap of strings compare bytes" {
+  l2e2e_suite(
+    "string_sets",
+    (
+      #|From Ltac2 Require Import Ltac2.
+      #|Ltac2 check b := if b then () else Control.throw Assertion_failure.
+      #|Ltac2 s n := String.make 1 (Char.of_int n).
+      #|Ltac2 strs () := [s 254; s 255; String.app (s 97) (s 97); s 98].
+      #|Ltac2 sset () :=
+      #|  List.fold_right FSet.add (strs ()) (FSet.empty FSet.Tags.string_tag).
+      #|Ltac2 Eval check (Int.equal (FSet.cardinal (sset ())) 4).
+      #|Ltac2 Eval check (FSet.mem (s 255) (sset ())).
+      #|Ltac2 Eval check (Bool.neg (FSet.mem (s 253) (sset ()))).
+      #|Ltac2 Eval check (List.equal String.equal (FSet.elements (sset ()))
+      #|  [String.app (s 97) (s 97); s 98; s 254; s 255]).
+      #|Ltac2 smap () :=
+      #|  FMap.add (s 254) 1 (FMap.add (s 255) 2 (FMap.empty FSet.Tags.string_tag)).
+      #|Ltac2 Eval check (Int.equal (FMap.cardinal (smap ())) 2).
+      #|Ltac2 Eval check (Option.equal Int.equal (FMap.find_opt (s 255) (smap ())) (Some 2)).
+      #|Ltac2 Eval check (List.equal String.equal
+      #|  (List.map fst (FMap.bindings (smap ()))) [s 254; s 255]).
+    ),
+  )
+}
+
+///|
+/// [Control.clear_err_info] drops the location of the error (upstream, part
+/// of its [Exninfo.info]): the error is reported at the command.
+test "ltac2 e2e: clear_err_info drops the location" {
+  let src = (handler : String) => {
+    $|From Ltac2 Require Import Ltac2.
+    $|Ltac2 Eval
+    $|  match Control.case (fun () => '(1 + tt)) with
+    $|  | Err e => Control.zero \{handler}
+    $|  | Val _ => ()
+    $|  end.
+  }
+  let out = l2e2e_run("ltac2/clear_err_info.v", src("e"))
+  assert_eq(
+    l2e2e_strip(out),
+    (
+      #|File "./ltac2/clear_err_info.v", line 3, characters 38-40:
+      #|Error: The term "tt" has type "unit" while it is expected to have type "nat".
+      #|
+      #|
+      #|coqc exited with code 1
+    ),
+  )
+  let out = l2e2e_run(
+    "ltac2/clear_err_info.v",
+    src("(Control.clear_exn_info e)"),
+  )
+  assert_eq(
+    l2e2e_strip(out),
+    (
+      #|File "./ltac2/clear_err_info.v", line 2, characters 0-134:
+      #|Error: The term "tt" has type "unit" while it is expected to have type "nat".
+      #|
+      #|
+      #|coqc exited with code 1
+    ),
+  )
+}
+
+///|
+/// Type errors of Tac2intern: the location of the cast body of a [let rec]
+/// function ([x], not [(x : bool)]); a [match] branch of an untyped
+/// notation globalizes its body before its pattern (OCaml's right-to-left
+/// pair); the variables of a subtype error are named in the expected type
+/// first.
+test "ltac2 e2e: intern errors" {
+  let out = l2e2e_run(
+    "ltac2/intern_errors.v",
+    (
+      #|From Ltac2 Require Import Ltac2.
+      #|Fail Ltac2 Eval let rec (f : int -> int) := fun x => (x : bool) in f.
+      #|Unset Ltac2 Typed Notations.
+      #|Fail Ltac2 Notation "foo" := match 0 with Unbound_ctor => unbound_value end.
+      #|Ltac2 mutable f (_ : 'a) (y : 'b) := y.
+      #|Fail Ltac2 Set f := fun (x : 'a) (_ : 'b) => x.
+    ),
+  )
+  assert_eq(
+    l2e2e_strip(out),
+    (
+      #|File "./ltac2/intern_errors.v", line 2, characters 54-55:
+      #|The command has indeed failed with message:
+      #|This expression has type bool but an expression was expected of type
+      #|int
+      #|File "./ltac2/intern_errors.v", line 4, characters 58-71:
+      #|The command has indeed failed with message:
+      #|Unbound value unbound_value
+      #|File "./ltac2/intern_errors.v", line 6, characters 15-16:
+      #|The command has indeed failed with message:
+      #|Type 'a -> 'b -> 'a is not a subtype of 'b -> 'a -> 'a
+    ),
+  )
+}

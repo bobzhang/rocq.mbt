@@ -258,10 +258,11 @@ fn t2intern_globalize_gen(
       CTacCse(e, bl) => {
         let e = globalize(env, e)
         let bl = bl.map(b => {
-          // [globalize_case]
+          // [globalize_case]: OCaml evaluates the pair right to left
           let (p, e) = b
+          let e = globalize(env, e)
           let p = t2intern_globalize_pattern(ids, p)
-          (p, globalize(env, e))
+          (p, e)
         })
         @lib.CAst::make(CTacCse(e, bl), loc?)
       }
