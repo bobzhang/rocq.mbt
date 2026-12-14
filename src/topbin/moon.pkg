@@ -10,6 +10,13 @@ import {
   "bobzhang/rocq/src/plugins/cc",
   "bobzhang/rocq/src/plugins/firstorder_core",
   "bobzhang/rocq/src/plugins/firstorder",
+  "bobzhang/rocq/src/plugins/derive",
+  "bobzhang/rocq/src/plugins/extraction",
+  "bobzhang/rocq/src/plugins/btauto",
+  "bobzhang/rocq/src/plugins/rtauto",
+  "bobzhang/rocq/src/plugins/ring",
+  "bobzhang/rocq/src/plugins/nsatz_core",
+  "bobzhang/rocq/src/plugins/nsatz",
   "moonbitlang/core/list",
   "moonbitlang/core/env",
 }

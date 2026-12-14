@@ -1,0 +1,6 @@
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/vernac",
+  "bobzhang/rocq/src/plugins/ltac",
+  "bobzhang/rocq/src/plugins/nsatz_core",
+}

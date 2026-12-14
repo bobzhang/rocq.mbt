@@ -1,0 +1,13 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/plugins/ring"
+
+// Values
+pub let ring_plugin_name : String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
