@@ -328,6 +328,20 @@ fn cint_capitalize_ascii(s : String) -> String {
 let cint_var_uid_count : Ref[Int] = Ref(0)
 
 ///|
+/// The counter of [var_uid] (not upstream: for the in-process compilation
+/// of dependencies, which restores it, as the dependency is compiled by
+/// another process upstream; see src/toplevel/ccompile.mbt).
+pub fn var_uid_counter_get() -> Int {
+  cint_var_uid_count.val
+}
+
+///|
+/// Reset the counter of [var_uid] (see [var_uid_counter_get]).
+pub fn var_uid_counter_set(n : Int) -> Unit {
+  cint_var_uid_count.val = n
+}
+
+///|
 fn cint_var_uid(id : String) -> String {
   cint_var_uid_count.val += 1
   id + ":" + cint_var_uid_count.val.to_string()

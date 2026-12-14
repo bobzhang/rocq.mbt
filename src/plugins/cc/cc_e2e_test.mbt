@@ -405,6 +405,30 @@ test "cc e2e: hypotheses that are not equalities, negations, quantified hypothes
 }
 
 ///|
+/// [add_inst] applies a quantified hypothesis to the instance of its
+/// variables outermost first ([CArray.rev] reverses in place): with two
+/// binders of different types (resp. the same type) the reversed
+/// application is ill-typed (resp. proves another equation). Rocq proves
+/// all three goals.
+test "cc e2e: quantified hypotheses with several binders" {
+  cce2e_with(cce2e_logic, t => {
+    inspect(
+      t.script([
+        "Goal forall (f : nat -> bool -> nat) (g : bool -> nat -> nat) a b, (forall x y, f x y = g y x) -> f a b = g b a.",
+        "Proof.", "intros.", "congruence.", "Qed.", "Goal forall (f g : nat -> nat -> nat) a b, (forall x y, f x y = g y x) -> f a b = g b a.",
+        "Proof.", "intros.", "congruence.", "Qed.", "Goal forall (f : nat -> bool -> nat) a b, (forall x y, f x y <> f O y) -> f a b = f O b -> False.",
+        "Proof.", "intros.", "congruence.", "Qed.",
+      ]),
+      content=(
+        #|Qed. => Info: |Unnamed_thm is defined
+        #|Qed. => Info: |Unnamed_thm0 is defined
+        #|Qed. => Info: |Unnamed_thm1 is defined
+      ),
+    )
+  })
+}
+
+///|
 test "cc e2e: simple congruence" {
   cce2e_with(cce2e_logic, t => {
     inspect(

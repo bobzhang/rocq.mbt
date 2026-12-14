@@ -1156,6 +1156,10 @@ pub let univ_flexible : Rigid
 
 pub let univ_flexible_alg : Rigid
 
+pub fn univ_id_counter_get() -> Int32
+
+pub fn univ_id_counter_set(Int32) -> Unit
+
 pub fn univ_problem_check_eq_level(@kernel.UGraph, @kernel.Level, @kernel.Level) -> Bool
 
 pub let univ_problem_set_empty : UnivProblemSet

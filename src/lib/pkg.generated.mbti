@@ -419,6 +419,7 @@ pub fn Feedback::console_feedback_listener((String) -> Unit) -> (Self) -> Unit
 pub fn Feedback::del_feeder(Int32) -> Unit
 pub fn Feedback::feedback(FeedbackContent, did? : Int32, id? : Stateid, route? : Int32) -> Unit
 pub fn Feedback::format_message(FeedbackLevel, Loc?, Pp) -> String
+pub fn Feedback::get_id_for_feedback() -> (Int32, Stateid, Int32)
 pub fn Feedback::msg_debug(Pp, loc? : Loc) -> Unit
 pub fn Feedback::msg_info(Pp, loc? : Loc) -> Unit
 pub fn Feedback::msg_notice(Pp, loc? : Loc) -> Unit

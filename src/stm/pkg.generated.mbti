@@ -246,6 +246,7 @@ pub fn Stm::restore_globals(StmGlobals) -> Unit
 pub fn Stm::save_globals() -> StmGlobals
 pub fn Stm::sentence_exec_hook((@lib.Stateid) -> Unit raise) -> Unit
 pub fn Stm::set_compilation_hints(String) -> Unit
+pub fn Stm::set_nested_options(StmOpt) -> Unit
 pub fn Stm::snapshot_vos(doc~ : Doc, output_native_objects~ : Bool, @kernel.DirPath, String) -> Unit raise
 pub fn Stm::state_computed_hook((Doc, @lib.Stateid, Bool) -> Unit raise) -> Unit
 pub fn Stm::state_of_id(doc~ : Doc, @lib.Stateid) -> StmState

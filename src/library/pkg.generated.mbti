@@ -600,6 +600,7 @@ pub fn Lib::current_mp() -> @kernel.ModPath
 pub fn Lib::cwd() -> FullPath
 pub fn Lib::cwd_except_section() -> FullPath
 pub fn Lib::end_compilation(@kernel.DirPath) -> CompilationResult raise
+pub fn Lib::get_library_info() -> @lib.UserWarn
 pub fn Lib::init() -> Unit raise
 pub fn Lib::is_modtype() -> Bool
 pub fn Lib::is_modtype_strict() -> Bool
@@ -616,6 +617,7 @@ pub fn[S] Lib::node_prefix(Node[S]) -> ObjectPrefix
 pub fn Lib::prefix() -> ObjectPrefix
 pub fn Lib::sections_are_opened() -> Bool
 pub fn Lib::sections_depth() -> Int32
+pub fn Lib::set_library_info(@lib.UserWarn) -> Unit
 pub fn Lib::split_modpath(@kernel.ModPath) -> (@kernel.DirPath, Array[String])
 pub fn Lib::start_compilation(@kernel.DirPath, @kernel.ModPath) -> Unit raise
 

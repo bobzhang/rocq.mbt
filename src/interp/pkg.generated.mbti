@@ -574,7 +574,7 @@ pub fn prec_less(Int32, EntryRelativeLevel) -> Bool
 
 pub fn projection_implicits(@kernel.Env, @kernel.Projection, @list.List[ImplicitStatusInfo?]) -> @list.List[ImplicitStatusInfo?]
 
-pub fn push_output(GlobOutput) -> Unit
+pub fn push_output(GlobOutput) -> Unit raise
 
 pub fn push_scope(String, @list.List[ScopeItem]) -> @list.List[ScopeItem]
 
@@ -622,9 +622,9 @@ pub fn select_stronger_impargs(@list.List[(ImplicitSideCondition, @list.List[Imp
 
 pub fn set_extern_reference((@lib.Loc?, @sorted_set.SortedSet[String], @kernel.GlobRef) -> @lib.CAst[@library.FullPath] raise) -> Unit
 
-pub fn set_glob_digest_file((String) -> String) -> Unit
+pub fn set_glob_digest_file((String) -> String raise) -> Unit
 
-pub fn set_glob_open_out((String) -> GlobChannel) -> Unit
+pub fn set_glob_open_out((String) -> GlobChannel raise) -> Unit
 
 pub fn set_implicits(Bool, @kernel.GlobRef, @list.List[@list.List[(@kernel.Name, @pretyping.BindingKind)]]) -> Unit raise
 
@@ -730,6 +730,10 @@ pub fn uninterp_prim_token_cases_pattern(print_float~ : Bool, @lib.DAst[@pretypi
 
 pub fn univ_level_expr_eq(@pretyping.GlobSortGen[SortNameExpr], @pretyping.GlobSortGen[SortNameExpr]) -> Bool
 
+pub fn var_uid_counter_get() -> Int32
+
+pub fn var_uid_counter_set(Int32) -> Unit
+
 pub fn variable_exists(String) -> Bool
 
 pub fn variable_kind(String) -> LogicalKind raise @clib.NotFound
@@ -740,7 +744,7 @@ pub fn variable_secpath(String) -> @lib.CAst[@library.FullPath] raise @clib.NotF
 
 pub let warning_overridden_name : String
 
-pub fn[A] with_glob_output(GlobOutput, () -> A raise?) -> A raise?
+pub fn[A] with_glob_output(GlobOutput, () -> A raise) -> A raise
 
 pub fn[A, B] with_implicit_protection((A) -> B raise?, A) -> B raise?
 

@@ -103,6 +103,14 @@ pub fn Feedback::set_id_for_feedback(
 }
 
 ///|
+/// The route, document and state ids set by [set_id_for_feedback], as
+/// [(doc_id, span_id, route)] (not upstream: for the in-process compilation
+/// of dependencies, which restores them; see src/toplevel/ccompile.mbt).
+pub fn Feedback::get_id_for_feedback() -> (Int32, Stateid, Int32) {
+  (feedback_doc_id.val, feedback_span_id.val, feedback_route.val)
+}
+
+///|
 /// If true (the default), a message is printed when feedback is produced
 /// while no feeder is registered.
 pub let warn_no_listeners : Ref[Bool] = Ref(true)

@@ -997,26 +997,56 @@ there are no signals (Ctrl-C does not interrupt), and Coqtop's
   the normalised .vo path. The file system shows a virtual `X.vo` next to
   every `X.v`, so Loadpath finds libraries as upstream after a build.
   Loading an uncached `X.vo` compiles `X.v` in-process
-  (`compile_dependency`): the full state, the synterp phase and the STM
-  globals are saved, a document is started from the root state as
+  (`compile_dependency`): a document is started from the root state as
   `Stm.new_doc` does, the library is compiled with the flags and load path
   of the current invocation (injections of the current file, minus the
   prelude for the libraries the prelude itself needs, which upstream
-  compiles with `-noinit`), stored in the cache, and the outer state is
-  restored. Nested compilations write no .glob/.aux/stub. A dependency
-  cycle is a user error. For the file compiled at top level, a stub file
+  compiles with `-noinit`; the STM options of the command line, adjusted
+  by `Coqc.fix_stm_opts` for the mode of the dependency) and stored in the
+  cache. A non-empty `X.vos` (the stub written by `rocq compile -vos`),
+  which Loadpath selects instead of `X.vo` when `load_vos_libraries` is
+  set (`-vos`, `-vok`, `rocq repl`), is compiled from `X.v` in the same
+  way with `-vos`; no virtual `.vos` is shown (as after a build of the .vo
+  files only, where upstream loads the .vo). A dependency cycle is a user
+  error. For the file compiled at top level, a stub file
   (`RocqMbtLibraryStub 1`, the logical name, a note) is written at the .vo
-  path so that build tools see an output. Consequently `rocq compile B.v`
-  recompiles B's dependencies each time, and digests are per-process
-  stamps (no "inconsistent assumptions" across processes).
+  (.vos) path so that build tools see an output. Consequently `rocq
+  compile B.v` recompiles B's dependencies each time, and digests are
+  per-process stamps (no "inconsistent assumptions" across processes).
+  - *Isolation.* Upstream never runs the commands of a dependency in the
+    process that loads it, so the compilation of a dependency leaves the
+    outer compilation exactly as a .vo load would: the full state
+    (summaries), the synterp phase, the STM globals and options are saved
+    and restored, and so are the process globals a compilation changes
+    outside them: the current directory (`Cd`), the feedback document,
+    state and route ids (messages of the rest of the outer sentence keep
+    their location), `CWarnings.override_unknown_warning` (set while
+    `Coqinit.start_library` handles the injections), the attributes of the
+    library being compiled (`Lib.library_info`, started empty), the
+    counters of universe levels, of binder ids (`Constrintern.var_uid`,
+    which appear in the .glob file) and of bound module ids, and the
+    comment recording of the lexer. The .aux file of the outer compilation
+    is suspended (nothing of the dependency is recorded in it) and its
+    globalization output is replaced by `NoGlob` (src/toplevel/
+    ccompile_wbtest.mbt compares the outputs of B with those obtained when
+    its dependency is already compiled).
+  - *Outputs of the dependency.* The dependency writes no file (.vo/.vos
+    stub, .glob, .aux, .timing, profile): they are the outputs of its own
+    compilation, a separate build step upstream, and writing them here
+    would overwrite those of an explicit `rocq compile A.v` made with
+    other flags (`-o`, `-noglob`, `-dump-glob`). Its console messages
+    (warnings, errors, the output of `Check` etc., located in `A.v`) are
+    printed, as that compilation prints them.
 - **Driver.** `src/topbin` (executable `rocq`, native only; build with
   `moon build --target native --release src/topbin`, binary
   `_build/native/release/build/src/topbin/topbin.exe`) ports topbin/rocq.ml
   and the query handling of tools/rocqshim: `rocq compile|c ARGS` is
   `coqc` (Coqc's custom toplevel), `rocq repl|top ARGS` is `coqtop`;
   the queries `-v`, `-where`, `-config`, `-print-version` and `-h` are
-  answered as by rocqshim; the other subcommands (`makefile`, `dep`, `doc`,
-  `native-precompile`, `wc`, `timelog2html`, `pp-mlg`, ...) print "Error:
+  answered as by rocqshim (`Rocqshim.init` runs before `compile` and
+  `repl`: with a query, they only answer it); the other subcommands
+  (`makefile`, `dep`, `doc`, `native-precompile`, `wc`, `timelog2html`,
+  `pp-mlg`, ...) print "Error:
   the subcommand X is not available in the MoonBit port of Rocq." and exit
   with 1. It links ltac, tauto, syntax, cc and firstorder. Example:
   `cd theories/Corelib && rocq compile -boot -noinit -R . Corelib

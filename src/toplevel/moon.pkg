@@ -20,6 +20,7 @@ import {
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/x/fs",
   "moonbitlang/x/crypto",
+  "moonbitlang/core/async/os_error",
 }
 
 import {

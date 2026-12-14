@@ -54,6 +54,20 @@ pub(all) struct MBId {
 let mbid_gen : Ref[Int32] = { val: 0, }
 
 ///|
+/// The counter of [MBId.make] (not upstream: for the in-process
+/// compilation of dependencies, which restores it, as the dependency is
+/// compiled by another process upstream; see src/toplevel/ccompile.mbt).
+pub fn MBId::gen_counter_get() -> Int32 {
+  mbid_gen.val
+}
+
+///|
+/// Reset the counter of [MBId.make] (see [MBId::gen_counter_get]).
+pub fn MBId::gen_counter_set(n : Int32) -> Unit {
+  mbid_gen.val = n
+}
+
+///|
 /// Names.MBId.make: a fresh bound module identifier.
 pub fn MBId::make(dp : DirPath, id : String) -> MBId {
   mbid_gen.val += 1

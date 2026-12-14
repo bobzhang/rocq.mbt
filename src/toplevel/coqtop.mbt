@@ -11,6 +11,22 @@
 // - Format's [@[...@]] box is [hov 0]; [%!] flushes ([print_flush]).
 
 ///|
+/// Two [input_line]s on a channel reading [contents]: [None] when the
+/// second one raises [End_of_file] (no character after the first line).
+fn coqtop_two_lines(contents : String) -> (String, String)? {
+  guard contents.find("\n") is Some(i) else { return None }
+  let rest = contents.unsafe_substring(start=i + 1, end=contents.length())
+  if rest == "" {
+    return None
+  }
+  let rev = match rest.find("\n") {
+    Some(j) => rest.unsafe_substring(start=0, end=j)
+    None => rest
+  }
+  Some((contents.unsafe_substring(start=0, end=i), rev))
+}
+
+///|
 /// [get_version ~boot]
 fn coqtop_get_version(boot~ : Bool) -> String {
   ignore(boot)
@@ -21,12 +37,10 @@ fn coqtop_get_version(boot~ : Bool) -> String {
       try {
         let revision = env.revision().to_string()
         let contents = os_read_file(revision)
-        let lines = contents.split("\n").map(s => s.to_string()).collect()
-        if lines.length() < 2 {
+        match coqtop_two_lines(contents) {
+          Some((ver, rev)) => ver + " (" + rev + ")"
           // End_of_file
-          @boot.coq_config.version
-        } else {
-          lines[0] + " (" + lines[1] + ")"
+          None => @boot.coq_config.version
         }
       } catch {
         SysError(_) => @boot.coq_config.version

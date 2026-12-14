@@ -2486,6 +2486,8 @@ pub(all) struct MBId {
   dp : DirPath
 }
 pub fn MBId::debug_to_string(Self) -> String
+pub fn MBId::gen_counter_get() -> Int32
+pub fn MBId::gen_counter_set(Int32) -> Unit
 pub fn MBId::hash(Self) -> Int32
 pub fn MBId::hcons(Self) -> (Int32, Self)
 pub fn MBId::make(DirPath, String) -> Self

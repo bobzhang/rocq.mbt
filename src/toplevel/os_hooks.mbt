@@ -11,6 +11,7 @@
 //   (coq_environment.txt, revision), [@vernac.set_output_file_system]
 //   (Redirect, Topfmt output files), [@vernac.set_dump_universes_writer],
 //   [@interp.set_glob_open_out] / [set_glob_digest_file] (Dumpglob);
+//   [Sys_error] messages are those of OCaml ([strerror errno]);
 // - [@vernac.Library::set_library_store]: the library store of the .vo
 //   strategy below.
 //
@@ -46,6 +47,14 @@
 //   with the -require/prelude injections of the file that needs it
 //   (dropped for the libraries needed by the prelude itself, as they are
 //   compiled with -noinit upstream).
+// - Loadpath selects "X.vos" instead of "X.vo" when [load_vos_libraries]
+//   is set (-vos, -vok, rocq repl) and the file exists and is not empty:
+//   the stub written by [rocq compile -vos]. Such a file is compiled from
+//   "X.v" like a .vo file, with -vos. No virtual .vos file is shown: the
+//   virtual file system is a tree where the .vo files were built, in which
+//   upstream also loads the .vo files.
+// - Dumpglob's [open_out] and digest raise the [Sys_error] of the file
+//   system, which the toplevel prints as upstream.
 // - Consequently [rocq compile B.v] where B requires A recompiles A (and
 //   its dependencies) from source each time; digests are the per-process
 //   stamps of Library (see library.mbt), so "inconsistent assumptions"
@@ -66,6 +75,12 @@ fn os_sys_error(path : String, e : Error) -> @vernac.SysError {
 }
 
 ///|
+/// [Unix.error_message] of an errno.
+fn os_strerror(errno : Int32) -> String {
+  @utf8.decode_lossy(os_strerror_ffi(errno))
+}
+
+///|
 fn os_real_file_exists(path : String) -> Bool {
   @fs.path_exists(path)
 }
@@ -77,6 +92,19 @@ fn os_source_of_vo(f : String) -> String? {
     Some(f.unsafe_substring(start=0, end=f.length() - 1))
   } else {
     None
+  }
+}
+
+///|
+/// The source "X.v" of a compiled library "X.vo", or "X.vos" (the output
+/// of [rocq compile -vos], which Loadpath selects instead of "X.vo" when
+/// [load_vos_libraries] is set and the file exists and is not empty; no
+/// virtual .vos file is shown, see the header).
+fn os_source_of_library(f : String) -> String? {
+  if f.has_suffix(".vos") {
+    Some(f.unsafe_substring(start=0, end=f.length() - 2))
+  } else {
+    os_source_of_vo(f)
   }
 }
 
@@ -148,6 +176,10 @@ fn os_readdir(dir : String) -> Array[String] raise @vernac.SysError {
 /// [Sys.is_directory]
 fn os_is_directory(path : String) -> Bool raise @vernac.SysError {
   if !os_real_file_exists(path) {
+    // a virtual .vo file is a regular file
+    if os_virtual_vo(path) {
+      return false
+    }
     raise @vernac.SysError(path + ": No such file or directory")
   }
   @fs.is_dir(path) catch {
@@ -306,7 +338,7 @@ fn os_load_library(f : String) -> @vernac.LibraryVo raise {
   match os_vo_cache.get(key) {
     Some(vo) => vo
     None =>
-      match os_source_of_vo(f) {
+      match os_source_of_library(f) {
         Some(src) if os_real_file_exists(src) => {
           (os_compile_dependency.val)(src, f)
           match os_vo_cache.get(key) {
@@ -388,19 +420,13 @@ pub fn install_os_hooks() -> Unit {
     (ch.close)()
   })
   @interp.set_glob_open_out(f => {
-    let ch = os_open_out(f) catch {
-      e => abort("Dumpglob: cannot open " + f + ": " + os_error_message(e))
-    }
+    let ch = os_open_out(f)
     {
       output_string: s => (ch.output_string)(s),
       close_out: () => (ch.close)(),
     }
   })
-  @interp.set_glob_digest_file(f => {
-    os_digest_file(f) catch {
-      e => abort("Dumpglob: " + os_error_message(e))
-    }
-  })
+  @interp.set_glob_digest_file(f => os_digest_file(f))
   @vernac.Library::set_library_store({
     save: (f, vo) => os_save_library(f, vo),
     load: f => os_load_library(f),
@@ -521,6 +547,9 @@ fn os_error_message(e : Error) -> String {
     @fs.IOError(m) => m
     @vernac.SysError(m) => m
     @vernac.UnixError(m) => m
+    // the errors of moonbitlang/x/fs's [open]/[read_file]: OCaml's
+    // [Sys_error] message is [strerror errno]
+    @os_error.OsError(_, raw_code~, ..) => os_strerror(raw_code)
     _ => "unknown error"
   }
 }
@@ -554,9 +583,7 @@ fn os_chdir(dir : String) -> Unit raise @vernac.SysError {
   })
   let err = os_chdir_ffi(z)
   if err != 0 {
-    raise @vernac.SysError(
-      dir + ": " + @utf8.decode_lossy(os_strerror_ffi(err)),
-    )
+    raise @vernac.SysError(dir + ": " + os_strerror(err))
   }
 }
 

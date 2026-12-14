@@ -145,3 +145,88 @@ test "execute: congruence of a binary function" {
   let p = @cc_core.build_proof(env, sigma, uf, Prove(dis.lhs, dis.rhs))
   inspect(cct_shape(p), content="Congr(Congr(Refl, Ax(h)), SymAx(h))")
 }
+
+///|
+test "tail_pac: Failure \"tl\" on a constructor without arguments" {
+  let p = @cc_core.PaConstructor::{ cnode: 1, arity: 0, args: @list.List([]), }
+  let r : Result[@cc_core.PaConstructor, Error] = Ok(@cc_core.tail_pac(p)) catch {
+    e => Err(e)
+  }
+  assert_true(r is Err(Failure("tl")))
+}
+
+///|
+test "execute: a Normal pattern with a variable head is Invalid_argument" {
+  let env = cct_env()
+  let sigma = @engine.EvarMap::from_env(env)
+  let state = @cc_core.empty(env, sigma, 1)
+  @cc_core.add_equality(
+    state,
+    "e",
+    cct_app(cct_sym("f"), cct_sym("a")),
+    cct_sym("b"),
+  )
+  @cc_core.add_quant(
+    state,
+    "h",
+    true,
+    (
+      1,
+      Normal,
+      PVar(1, @list.List([PApp(cct_sym("a"), @list.List([]))])),
+      CreatesVariables,
+      PVar(1, @list.List([])),
+    ),
+  )
+  let r : Result[@cc_core.Explanation?, Error] = Ok(
+    @cc_core.execute(true, state),
+  ) catch {
+    e => Err(e)
+  }
+  match r {
+    Err(@clib.InvalidArgument(msg)) =>
+      inspect(msg, content="paf_of_patt: pattern with variable head")
+    _ => fail("expected Invalid_argument")
+  }
+}
+
+///|
+test "execute: instances of one hypothesis with different numbers of variables" {
+  // [is_redundant] compares the instance with the previous ones of the same
+  // hypothesis with [CArray.for_all2], false on different lengths
+  let env = cct_env()
+  let sigma = @engine.EvarMap::from_env(env)
+  let state = @cc_core.empty(env, sigma, 2)
+  let a = cct_sym("a")
+  let b = cct_sym("b")
+  @cc_core.add_equality(state, "e1", cct_app(cct_sym("f"), a), a)
+  @cc_core.add_equality(state, "e2", cct_app(cct_app(cct_sym("g"), a), b), b)
+  @cc_core.add_quant(
+    state,
+    "h",
+    true,
+    (
+      1,
+      Normal,
+      PApp(cct_sym("f"), @list.List([PVar(1, @list.List([]))])),
+      CreatesVariables,
+      PVar(1, @list.List([])),
+    ),
+  )
+  @cc_core.add_quant(
+    state,
+    "h",
+    true,
+    (
+      2,
+      Normal,
+      PApp(
+        cct_sym("g"),
+        @list.List([PVar(1, @list.List([])), PVar(2, @list.List([]))]),
+      ),
+      CreatesVariables,
+      PVar(1, @list.List([])),
+    ),
+  )
+  assert_true(@cc_core.execute(true, state) is None)
+}

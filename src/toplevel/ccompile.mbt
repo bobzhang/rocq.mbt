@@ -9,14 +9,27 @@
 // - The .vo file written by [Library.save_library_to] goes through the
 //   library store of os_hooks.mbt (cache + stub file).
 // - [compile_dependency] (not upstream) compiles a library needed by a
-//   Require from its source, in the same process: the full state and the
-//   STM document are saved and restored around a compilation started as
-//   [compile] does ([Stm.new_doc] restores the root state); the
-//   dependency is compiled with the options of the current invocation,
-//   without glob/aux/timing output, with the injections of the library
-//   that requires it, minus the -require/prelude injections while those
-//   injections are being loaded (the libraries of the prelude are
-//   compiled with -noinit upstream).
+//   Require from its source, in the same process, around a compilation
+//   started as [compile] does ([Stm.new_doc] restores the root state); the
+//   dependency is compiled with the options of the current invocation
+//   (the STM options of the command line, adjusted by [Coqc.fix_stm_opts]
+//   for the mode of the dependency: -vos for a .vos file), with the
+//   injections of the library that requires it, minus the -require/prelude
+//   injections while those injections are being loaded (the libraries of
+//   the prelude are compiled with -noinit upstream). The outer compilation
+//   must end as if the dependency had been loaded from a .vo (upstream, it
+//   is compiled by another process): the full state, the STM document and
+//   options, and the process globals a compilation changes
+//   ([CcompileGlobals]: current directory, feedback ids,
+//   [override_unknown_warning], library attributes, level/binder/module id
+//   counters, comment recording) are saved and restored, the outer .aux
+//   file is suspended and its glob output replaced by NoGlob. The
+//   dependency writes no file (stub, glob, aux, timing, profile: the
+//   outputs of its own compilation, a separate build step upstream); its
+//   messages are printed (see PORTING.md, Toplevel and driver).
+// - [ccompile_stack] (the sources being compiled, for the cycles of
+//   [compile_dependency]) is pushed by [compile] once the name of the
+//   source is known (after the ".v" extension is added).
 
 ///|
 /// [source ldir file]
@@ -114,6 +127,9 @@ fn ccompile_compile(
     src_ext=ext_in,
     tgt_ext=ext_out,
   )
+  // the sources being compiled, for the cycles of [compile_dependency]
+  ccompile_stack.push(os_normalize_path(long_f_dot_in))
+  defer ignore(ccompile_stack.pop())
   let time = match
     (if nested { None } else { ccompile_time_config(opts, long_f_dot_in~) }) {
     Some(t) => Some(make_time_output(t))
@@ -214,7 +230,8 @@ fn ccompile_fmt3(f : Double) -> String {
 /// The options of the current invocation, for [compile_dependency].
 priv struct CcompileInvocation {
   opts : @sysinit.Coqargs
-  stm_opts : @stm.StmOpt
+  /// the options of the document manager before [Coqc.fix_stm_opts]
+  cmdline_stm_opts : @stm.StmOpt
   copts : Coqcargs
 }
 
@@ -236,13 +253,15 @@ fn ccompile_compile_top(
   f_out~ : String?,
 ) -> Unit raise {
   // [ignore (CoqworkmgrApi.get 1)]: no worker manager
-  ccompile_invocation.val = Some({ opts, stm_opts, copts, })
+  ccompile_invocation.val = Some({
+    opts,
+    cmdline_stm_opts: coqc_cmdline_stm_opts(stm_opts),
+    copts,
+  })
   os_compile_dependency.val = (src, vo) => compile_dependency(src, vo)
   os_compile_depth.val += 1
-  ccompile_stack.push(os_normalize_path(f_in))
   defer {
     os_compile_depth.val -= 1
-    ignore(ccompile_stack.pop())
   }
   ccompile_compile(opts, stm_opts, injections, copts, f_in~, f_out~)
   // [CoqworkmgrApi.giveback 1]
@@ -275,7 +294,11 @@ pub fn enable_dependency_compilation(
   opts : @sysinit.Coqargs,
   stm_opts : @stm.StmOpt,
 ) -> Unit {
-  ccompile_invocation.val = Some({ opts, stm_opts, copts: coqcargs_default })
+  ccompile_invocation.val = Some({
+    opts,
+    cmdline_stm_opts: stm_opts,
+    copts: coqcargs_default,
+  })
   os_compile_dependency.val = (src, vo) => compile_dependency(src, vo)
   os_compile_depth.val += 1
 }
@@ -293,6 +316,63 @@ fn[T] with_loading_injections(
     ccompile_loading_injections.val = false
   }
   f()
+}
+
+///|
+/// The global state outside the summaries and the STM that a compilation
+/// changes, saved by [compile_dependency].
+priv struct CcompileGlobals {
+  phase : Bool?
+  injections : @list.List[@sysinit.InjectionCommand]
+  loading : Bool
+  record_comments : Bool
+  aux : AuxState
+  feedback_ids : (Int32, @lib.Stateid, Int32)
+  override_unknown_warning : Bool
+  cwd : String
+  univ_id : Int32
+  var_uid : Int32
+  mbid : Int32
+  library_info : @library.LibraryInfo
+}
+
+///|
+fn ccompile_save_globals() -> CcompileGlobals {
+  {
+    phase: @lib.in_synterp_phase.val,
+    injections: ccompile_current_injections.val,
+    loading: ccompile_loading_injections.val,
+    record_comments: @parsing.record_comments.val,
+    aux: aux_suspend(),
+    feedback_ids: @lib.Feedback::get_id_for_feedback(),
+    override_unknown_warning: @lib.override_unknown_warning.val,
+    cwd: os_getcwd(),
+    univ_id: @engine.univ_id_counter_get(),
+    var_uid: @interp.var_uid_counter_get(),
+    mbid: @kernel.MBId::gen_counter_get(),
+    library_info: @library.Lib::get_library_info(),
+  }
+}
+
+///|
+fn ccompile_restore_globals(g : CcompileGlobals) -> Unit {
+  @lib.in_synterp_phase.val = g.phase
+  ccompile_current_injections.val = g.injections
+  ccompile_loading_injections.val = g.loading
+  @parsing.record_comments.val = g.record_comments
+  aux_resume(g.aux)
+  let (doc_id, span_id, route) = g.feedback_ids
+  @lib.Feedback::set_id_for_feedback(doc_id, span_id, route~)
+  @lib.override_unknown_warning.val = g.override_unknown_warning
+  // [Sys.chdir] cannot fail on a directory that was the current one,
+  // unless it was removed in the meantime: nothing better to do then
+  os_chdir(g.cwd) catch {
+    _ => ()
+  }
+  @engine.univ_id_counter_set(g.univ_id)
+  @interp.var_uid_counter_set(g.var_uid)
+  @kernel.MBId::gen_counter_set(g.mbid)
+  @library.Lib::set_library_info(g.library_info)
 }
 
 ///|
@@ -318,24 +398,35 @@ pub fn compile_dependency(src : String, vo : String) -> Unit raise {
   } else {
     ccompile_current_injections.val
   }
+  // the output selected by Loadpath: a .vos file (compiled with -vos) or a
+  // .vo file
+  let copts = {
+    ..inv.copts,
+    compilation_mode: if vo.has_suffix(".vos") {
+      BuildVos
+    } else {
+      BuildVo
+    },
+    compile_file: Some(src),
+    compilation_output_name: Some(vo),
+    beautify: false,
+    glob_out: Some(NoGlob),
+  }
+  let stm_opts = coqc_fix_stm_opts(copts, inv.cmdline_stm_opts)
+  // save everything a compilation changes: the summaries, the STM, and the
+  // globals outside them (the auxiliary file is suspended)
+  let globals = ccompile_save_globals()
   // the library is required during the synterp phase of the outer command:
   // the nested compilation (a separate process upstream) is outside it
-  let saved_phase = @lib.in_synterp_phase.val
   @lib.in_synterp_phase.val = None
-  // save everything a compilation changes
   let st = @vernac.freeze_full_state()
   let stm_globals = @stm.Stm::save_globals()
-  let saved_injections = ccompile_current_injections.val
-  let saved_loading = ccompile_loading_injections.val
-  let saved_record_comments = @parsing.record_comments.val
+  // the attributes of the outer library are not those of the dependency
+  @library.Lib::set_library_info(@lib.UserWarn::empty())
+  @stm.Stm::set_nested_options(stm_opts)
   os_compile_depth.val += 1
-  ccompile_stack.push(key)
   defer {
     os_compile_depth.val -= 1
-    ignore(ccompile_stack.pop())
-    ccompile_current_injections.val = saved_injections
-    ccompile_loading_injections.val = saved_loading
-    @parsing.record_comments.val = saved_record_comments
     @stm.Stm::restore_globals(stm_globals)
     @vernac.VernacstateInterp::invalidate_cache()
     @vernac.unfreeze_full_state(st) catch {
@@ -344,23 +435,19 @@ pub fn compile_dependency(src : String, vo : String) -> Unit raise {
           "compile_dependency: cannot restore the state: " + os_error_message(e),
         )
     }
-    @lib.in_synterp_phase.val = saved_phase
+    ccompile_restore_globals(globals)
   }
-  let copts = {
-    ..inv.copts,
-    compilation_mode: BuildVo,
-    compile_file: Some(src),
-    compilation_output_name: Some(vo),
-    beautify: false,
-    glob_out: Some(NoGlob),
-  }
-  ccompile_compile(
-    inv.opts,
-    inv.stm_opts,
-    injections,
-    copts,
-    f_in=src,
-    f_out=Some(vo),
-    nested=true,
-  )
+  // nothing of the dependency goes to the globalization output of the outer
+  // file (the -vos compilation pushes no output of its own)
+  @interp.with_glob_output(NoGlob, () => {
+    ccompile_compile(
+      inv.opts,
+      stm_opts,
+      injections,
+      copts,
+      f_in=src,
+      f_out=Some(vo),
+      nested=true,
+    )
+  })
 }

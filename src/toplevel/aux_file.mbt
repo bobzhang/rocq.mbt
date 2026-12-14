@@ -15,6 +15,9 @@
 //   scheduler's compilation hints (see src/stm).
 // - [%S] is OCaml's [String.escaped] between double quotes
 //   ([aux_escaped]).
+// - [aux_suspend] / [aux_resume] (not upstream) suspend the file of the
+//   current compilation during the in-process compilation of a dependency
+//   (ccompile.mbt), which upstream runs in another process.
 
 ///|
 let aux_version : Int32 = 1
@@ -37,12 +40,18 @@ fn aux_remove_path_dot(p : String) -> String {
   let curdir = "./"
   let n = curdir.length()
   let l = p.length()
-  if l > n && p.has_prefix(curdir) {
-    let mut i = n
-    while i <= l - 1 && p[i] == '/' {
-      i += 1
+  if p.has_prefix(curdir) {
+    if l == n {
+      // [Filename.current_dir_name]
+      "."
+    } else {
+      // [cut_after_dirsep p curdir_len]
+      let mut i = n
+      while i <= l - 1 && p[i] == '/' {
+        i += 1
+      }
+      aux_remove_path_dot(p.unsafe_substring(start=i, end=l))
     }
-    aux_remove_path_dot(p.unsafe_substring(start=i, end=l))
   } else {
     p
   }
@@ -100,10 +109,59 @@ pub fn start_aux_file(aux_file~ : String, v_file~ : String) -> Unit {
   } catch {
     SysError(_) => ()
   }
-  @vernac.set_aux_file_recorder(Some((k, v) => record_in_aux(k, v)))
-  @vernac.ProofUsing::set_aux_recorder(
-    Some(v => record_in_aux("suggest_proof_using", v)),
-  )
+  aux_install_recorders(true)
+}
+
+///|
+/// Whether the recorders of the lower layers are installed (between
+/// [start_aux_file] and [stop_aux_file]).
+let aux_recorders_installed : Ref[Bool] = Ref(false)
+
+///|
+/// Install (or remove) the recorders of the lower layers (see the header).
+fn aux_install_recorders(on : Bool) -> Unit {
+  aux_recorders_installed.val = on
+  if on {
+    @vernac.set_aux_file_recorder(Some((k, v) => record_in_aux(k, v)))
+    @vernac.ProofUsing::set_aux_recorder(
+      Some(v => record_in_aux("suggest_proof_using", v)),
+    )
+  } else {
+    @vernac.set_aux_file_recorder(None)
+    @vernac.ProofUsing::set_aux_recorder(None)
+  }
+}
+
+///|
+/// The state of the auxiliary file: channel, current location, recorders.
+priv struct AuxState {
+  oc : @vernac.OutChannel?
+  loc : @lib.Loc?
+  recorders : Bool
+}
+
+///|
+/// Suspend the auxiliary file of the current compilation, without closing
+/// it, for the in-process compilation of a dependency (not upstream, see
+/// ccompile.mbt): nothing is recorded until [aux_resume].
+fn aux_suspend() -> AuxState {
+  let st = {
+    oc: aux_oc.val,
+    loc: aux_current_loc.val,
+    recorders: aux_recorders_installed.val,
+  }
+  aux_oc.val = None
+  aux_current_loc.val = None
+  aux_install_recorders(false)
+  st
+}
+
+///|
+/// Resume the auxiliary file suspended by [aux_suspend].
+fn aux_resume(st : AuxState) -> Unit {
+  aux_oc.val = st.oc
+  aux_current_loc.val = st.loc
+  aux_install_recorders(st.recorders)
 }
 
 ///|
@@ -114,8 +172,7 @@ pub fn stop_aux_file() -> Unit {
     None => ()
   }
   aux_oc.val = None
-  @vernac.set_aux_file_recorder(None)
-  @vernac.ProofUsing::set_aux_recorder(None)
+  aux_install_recorders(false)
 }
 
 ///|

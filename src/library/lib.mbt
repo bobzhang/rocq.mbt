@@ -225,6 +225,23 @@ let interp_state : Ref[LibrarySegment[InterpFrozen]] = Ref(@list.List([]))
 let library_info : Ref[LibraryInfo] = Ref(@lib.UserWarn::empty())
 
 ///|
+/// The attributes declared so far for the library being compiled
+/// ([Attributes deprecated(...)]), a process-global reference upstream
+/// (not upstream: for the in-process compilation of dependencies, which
+/// starts it empty and restores it, as the dependency is compiled by
+/// another process upstream; see src/toplevel/ccompile.mbt).
+pub fn Lib::get_library_info() -> LibraryInfo {
+  library_info.val
+}
+
+///|
+/// Replace the attributes of the library being compiled (see
+/// [get_library_info]).
+pub fn Lib::set_library_info(info : LibraryInfo) -> Unit {
+  library_info.val = info
+}
+
+///|
 /// Lib.contents: the current entire (interp) segment.
 pub fn Lib::contents() -> LibrarySegment[InterpFrozen] {
   interp_state.val

@@ -118,6 +118,7 @@ test "dumpglob: glob file output" {
     1
   }) catch {
     @library.NotFound => 2
+    _ => 3
   }
   assert_eq(r, 2)
   assert_true(@interp.dump())

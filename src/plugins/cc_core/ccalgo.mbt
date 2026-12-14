@@ -31,7 +31,10 @@
 //   [Queue::pop] / [Array::pop]; the private exception [Discriminable] is a
 //   file-private suberror. Anomalies (and [assert false]) abort with the
 //   upstream message. [build_subst] checks the index explicitly (OCaml
-//   catches the [Invalid_argument] of an out-of-bounds access).
+//   catches the [Invalid_argument] of an out-of-bounds access). [List.tl]'s
+//   [Failure "tl"] ([tail_pac]) is [Failure("tl")], [paf_of_patt]'s
+//   [Invalid_argument] is [@clib.InvalidArgument] (propagated by
+//   [init_pb_stack]).
 // - The local recursive functions of [process_constructor_mark] ([f]),
 //   [check_disequalities] ([check_aux]) and [complete_one_class] ([app]) are
 //   top-level functions.
@@ -808,10 +811,11 @@ fn append_pac(t : Int32, p : PaConstructor) -> PaConstructor {
 
 ///|
 /// [tail_pac p]
-pub fn tail_pac(p : PaConstructor) -> PaConstructor {
+pub fn tail_pac(p : PaConstructor) -> PaConstructor raise Failure {
   let args = match p.args {
     More(_, tail~) => tail
-    Empty => abort("Failure: tl")
+    // [List.tl []]
+    Empty => raise Failure("tl")
   }
   { ..p, arity: p.arity + 1, args, }
 }
@@ -1100,8 +1104,9 @@ fn is_redundant(state : State, id : String, args : Array[Int32]) -> Bool {
   // [Identhash.find_all]: most recent first
   for k = prev_args.length() - 1; k >= 0; k = k - 1 {
     let old_args = prev_args[k]
+    // [CArray.for_all2] is false on arrays of different lengths
     if norm_args.length() != old_args.length() {
-      abort("Invalid_argument: Array.for_all2")
+      continue
     }
     let mut all = true
     for n in 0..<norm_args.length() {
@@ -1132,7 +1137,9 @@ fn add_inst(state : State, inst_subst : (QuantEq, Array[Int32])) -> Unit raise {
       let subst = build_subst(forest(state), int_subst)
       let prfhead : @kernel.Constr = Var(inst.qe_hyp_id)
       let args = subst.map(a => a.constr())
-      // [let _ = Array.rev args in] (highest deBruijn index first): no-op
+      // [let _ = Array.rev args in] (highest deBruijn index first): with
+      // [open Util], [Array] is [CArray], whose [rev] reverses in place
+      args.rev_in_place()
       let prf = @kernel.mk_app(prfhead, args)
       let s = inst_pattern(subst, inst.qe_lhs)
       let t = inst_pattern(subst, inst.qe_rhs)
@@ -1644,10 +1651,13 @@ fn do_match(
 
 ///|
 /// [paf_of_patt syms p] ([None] for [Not_found])
-fn paf_of_patt(syms : CcTbl[ATerm, Int32], p : CcPattern) -> PaFun? {
+fn paf_of_patt(
+  syms : CcTbl[ATerm, Int32],
+  p : CcPattern,
+) -> PaFun? raise @clib.InvalidArgument {
   match p {
     PVar(_, _) =>
-      abort("Invalid_argument: paf_of_patt: pattern with variable head")
+      raise @clib.InvalidArgument("paf_of_patt: pattern with variable head")
     PApp(f, args) =>
       match syms.find(f) {
         Some(fsym) => Some({ fsym, fnargs: args.length(), })
@@ -1662,7 +1672,7 @@ fn init_pb_stack_classes(
   funtab : @sorted_map.SortedMap[PaFun, @sorted_set.SortedSet[Int32]],
   valid : PattKind,
   patt : CcPattern,
-) -> @sorted_set.SortedSet[Int32] {
+) -> @sorted_set.SortedSet[Int32] raise @clib.InvalidArgument {
   match valid {
     CreatesVariables => @sorted_set.SortedSet::empty()
     Normal =>
@@ -1683,7 +1693,9 @@ fn init_pb_stack_classes(
 }
 
 ///|
-fn init_pb_stack(state : State) -> Array[MatchingProblem] {
+fn init_pb_stack(
+  state : State,
+) -> Array[MatchingProblem] raise @clib.InvalidArgument {
   let pb_stack = []
   let funtab = make_fun_table(state)
   let aux = (inst : QuantEq) => {

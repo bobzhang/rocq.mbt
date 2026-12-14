@@ -54,7 +54,7 @@ pub fn simple_congruence_tac(Int32?, @list.List[@kernel.Constr]) -> @engine.Back
 
 pub fn subterms(Forest, Int32) -> (Int32, Int32)
 
-pub fn tail_pac(PaConstructor) -> PaConstructor
+pub fn tail_pac(PaConstructor) -> PaConstructor raise Failure
 
 // Errors
 

@@ -1112,7 +1112,8 @@ pub fn Stm::restore(d : StmVcs) -> Unit {
 ///|
 /// The global state of the document manager (not upstream): the VCS and
 /// the per-document globals ([VCS.doc_type], [VCS.ldir], the current state
-/// id, the compilation hints and the task queue). A toplevel that compiles a
+/// id, the compilation hints and the task queue) and the options
+/// ([AsyncOpts.cur_opt], see [set_nested_options]). A toplevel that compiles a
 /// library in the middle of another document (the on-demand compilation of
 /// dependencies of src/toplevel, a separate process upstream) saves and
 /// restores it around the nested document.
@@ -1123,6 +1124,7 @@ pub struct StmGlobals {
   priv cur_id : @lib.Stateid
   priv hints : AuxFile
   priv queue : Array[(ProofTaskBuild, Ref[Bool])]?
+  priv cur_opt : StmOpt?
 }
 
 ///|
@@ -1135,6 +1137,7 @@ pub fn Stm::save_globals() -> StmGlobals {
     cur_id: state_cur_id.val,
     hints: stm_hints.val,
     queue: slaves_queue.val,
+    cur_opt: stm_cur_opt_ref.val,
   }
 }
 
@@ -1147,4 +1150,13 @@ pub fn Stm::restore_globals(g : StmGlobals) -> Unit {
   state_cur_id.val = g.cur_id
   stm_hints.val = g.hints
   slaves_queue.val = g.queue
+  stm_cur_opt_ref.val = g.cur_opt
+}
+
+///|
+/// Replace the options set by [init_process] (not upstream): the options of
+/// a nested document, compiled between [save_globals] and [restore_globals]
+/// (a separate process upstream, initialised with its own options).
+pub fn Stm::set_nested_options(o : StmOpt) -> Unit {
+  stm_cur_opt_ref.val = Some(o)
 }

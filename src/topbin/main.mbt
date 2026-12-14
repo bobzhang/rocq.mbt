@@ -6,13 +6,16 @@
 //   [rocqworker] executable ([--kind=compile] / [--kind=repl]), found
 //   through Findlib; here the corresponding toplevels ([Coqc.main],
 //   [Coqtop.start_coq coqtop_toplevel]) run in this process, after the OS
-//   hooks are installed ([@toplevel.install_os_hooks]). [-debug-shim]
-//   therefore only prints the name of the toplevel that runs.
+//   hooks are installed ([@toplevel.install_os_hooks]) and
+//   [Rocqshim.init] has run (queries answered, Boot.Env initialised).
+//   [-debug-shim] therefore only prints the name of the toplevel that
+//   runs (no OCAMLPATH: there is no Findlib).
 //   [putenv_from_file] (the ROCQ environment file of the shim) is done by
 //   Boot.Env's own reading of coq_environment.txt.
 // - The plugins linked in the program (statically: see PORTING.md,
-//   Plugins) are the Ltac plugin, tauto and Number/String Notation; their
-//   initialisation runs because this package imports them.
+//   Plugins) are the Ltac plugin, tauto, Number/String Notation, cc and
+//   firstorder; their initialisation runs because this package imports
+//   them.
 // - Subcommands whose programs are not ported (native-precompile, check,
 //   votour, preprocess-mlg (use [moon run src/coqpp]), dep, find, doc, wc,
 //   workmgr, tex, makefile, timelog2html, repl-with-drop, print-mod-uid)
@@ -66,26 +69,44 @@ fn shim_parse_args(args : Array[String]) -> ShimOpts {
 }
 
 ///|
+/// [Rocqshim.boot_env opts]
+fn shim_boot_env(opts : ShimOpts) -> Unit raise {
+  match
+    @boot.Env::print_queries_maybe_init(
+      warn_ignored_coqlib=() => (),
+      boot=opts.boot,
+      coqlib=opts.coqlib,
+      None,
+      @list.List(opts.queries),
+    ) {
+    Ok(_) => ()
+    Err(msg) => {
+      eprintln(msg)
+      @boot.exit(1)
+    }
+  }
+}
+
+///|
+/// [Rocqshim.init opts args] (run before the worker): answers the queries
+/// and exits (0) if there are any. [Findlib.init] does nothing (no
+/// Findlib), so [-debug-shim] prints no OCAMLPATH.
+fn shim_init(args : Array[String]) -> Unit raise {
+  let opts = shim_parse_args(args)
+  shim_boot_env(opts)
+  if !opts.queries.is_empty() {
+    @boot.exit(0)
+  }
+}
+
+///|
 /// [Rocqshim.try_run_queries]
 fn shim_try_run_queries(args : Array[String]) -> Bool raise {
   let opts = shim_parse_args(args)
   if opts.queries.is_empty() {
     false
   } else {
-    match
-      @boot.Env::print_queries_maybe_init(
-        warn_ignored_coqlib=() => (),
-        boot=opts.boot,
-        coqlib=opts.coqlib,
-        None,
-        @list.List(opts.queries),
-      ) {
-      Ok(_) => ()
-      Err(msg) => {
-        eprintln(msg)
-        @boot.exit(1)
-      }
-    }
+    shim_boot_env(opts)
     true
   }
 }
@@ -206,21 +227,23 @@ fn run_subcommand(
   args : Array[String],
   cmd : Subcommand,
 ) -> Unit raise {
-  let args = @list.List(args)
   match cmd {
+    // [with_worker opts kind args]: [Rocqshim.init opts args] first
     Compile => {
+      @toplevel.install_os_hooks()
+      shim_init(args)
       if debug_shim {
         eprintln("Using rocqworker --kind=compile (in process)")
       }
-      @toplevel.install_os_hooks()
-      @toplevel.coqc_main_entry(args)
+      @toplevel.coqc_main_entry(@list.List(args))
     }
     Repl => {
+      @toplevel.install_os_hooks()
+      shim_init(args)
       if debug_shim {
         eprintln("Using rocqworker --kind=repl (in process)")
       }
-      @toplevel.install_os_hooks()
-      @toplevel.start_coq(@toplevel.coqtop_toplevel, args)
+      @toplevel.start_coq(@toplevel.coqtop_toplevel, @list.List(args))
     }
     _ =>
       fatal_error(

@@ -15,6 +15,21 @@ test "os_source_of_vo: only .vo files have a source" {
   assert_eq(os_source_of_vo("/d/A.vo"), Some("/d/A.v"))
   assert_eq(os_source_of_vo("/d/A.v"), None)
   assert_eq(os_source_of_vo("/d/A.glob"), None)
+  // no virtual .vos file, but a .vos file is compiled from its source
+  assert_eq(os_source_of_vo("/d/A.vos"), None)
+  assert_eq(os_source_of_library("/d/A.vos"), Some("/d/A.v"))
+  assert_eq(os_source_of_library("/d/A.vo"), Some("/d/A.v"))
+  assert_eq(os_source_of_library("/d/A.vok"), None)
+}
+
+///|
+test "aux_remove_path_dot is CUnix.remove_path_dot" {
+  assert_eq(aux_remove_path_dot("./"), ".")
+  assert_eq(aux_remove_path_dot("././"), ".")
+  assert_eq(aux_remove_path_dot(".//a/b"), "a/b")
+  assert_eq(aux_remove_path_dot("./././a"), "a")
+  assert_eq(aux_remove_path_dot("."), ".")
+  assert_eq(aux_remove_path_dot("a/./b"), "a/./b")
 }
 
 ///|
@@ -68,4 +83,15 @@ test "parse_extra_colors" {
   // -emacs wins over -color
   let (c, _) = parse_extra_colors(emacs=true, @list.List(["-color", "on"]))
   assert_eq(c, ColorEmacs)
+}
+
+///|
+test "coqtop_two_lines: input_line twice, End_of_file" {
+  assert_eq(coqtop_two_lines("9.4+alpha\nabc\n"), Some(("9.4+alpha", "abc")))
+  assert_eq(coqtop_two_lines("9.4+alpha\nabc"), Some(("9.4+alpha", "abc")))
+  assert_eq(coqtop_two_lines("v\n\nmore"), Some(("v", "")))
+  assert_eq(coqtop_two_lines("9.4+alpha\n"), None)
+  assert_eq(coqtop_two_lines("9.4+alpha"), None)
+  assert_eq(coqtop_two_lines("\n"), None)
+  assert_eq(coqtop_two_lines(""), None)
 }

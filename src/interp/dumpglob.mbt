@@ -18,7 +18,8 @@
 //   [open_out] truncates the file). The digest of the [.v] file written by
 //   [MultFiles] ([Digest.to_hex (Digest.file vfile)]) is computed by the
 //   settable hook [set_glob_digest_file]; its default aborts, since there
-//   is neither file access nor MD5 here.
+//   is neither file access nor MD5 here. Both hooks may raise (OCaml's
+//   [Sys_error]), so [push_output] and [with_glob_output] raise.
 // * [Names.DirPath.to_string] is [DirPath::to_string_ocaml] (which prints
 //   "<>" for the empty path, as OCaml does).
 // * [with_glob_output g f ()] takes no trailing unit (it is called
@@ -114,25 +115,28 @@ fn dglob_default_open_out(name : String) -> GlobChannel {
 
 ///|
 /// [open_out]
-let dglob_open_out : Ref[(String) -> GlobChannel] = Ref(dglob_default_open_out)
+let dglob_open_out : Ref[(String) -> GlobChannel raise] = Ref(name => {
+  dglob_default_open_out(name)
+})
 
 ///|
-/// Install the function opening an output file (OCaml [open_out]).
-pub fn set_glob_open_out(f : (String) -> GlobChannel) -> Unit {
+/// Install the function opening an output file (OCaml [open_out], which
+/// raises [Sys_error]).
+pub fn set_glob_open_out(f : (String) -> GlobChannel raise) -> Unit {
   dglob_open_out.val = f
 }
 
 ///|
 /// [Digest.to_hex (Digest.file f)]
-let dglob_digest_file : Ref[(String) -> String] = Ref(f => abort(
+let dglob_digest_file : Ref[(String) -> String raise] = Ref(f => abort(
   "Dumpglob: no file digest function installed (set_glob_digest_file) for " +
   f,
 ))
 
 ///|
 /// Install the function computing the hexadecimal MD5 digest of a file
-/// (OCaml [Digest.to_hex (Digest.file f)]).
-pub fn set_glob_digest_file(f : (String) -> String) -> Unit {
+/// (OCaml [Digest.to_hex (Digest.file f)], which raises [Sys_error]).
+pub fn set_glob_digest_file(f : (String) -> String raise) -> Unit {
   dglob_digest_file.val = f
 }
 
@@ -198,8 +202,9 @@ fn dglob_chop_extension(name : String) -> String {
 
 ///|
 /// [push_output o]: temporarily overrides the output location to [o]. The
-/// original output can be restored using [pop_output].
-pub fn push_output(g : GlobOutput) -> Unit {
+/// original output can be restored using [pop_output]. Raises the errors
+/// of [open_out] and of the digest ([Sys_error]).
+pub fn push_output(g : GlobOutput) -> Unit raise {
   let g = match g {
     NoGlob => StNoGlob
     Feedback => StFeedback
@@ -238,7 +243,8 @@ pub fn pop_output() -> Unit {
 ///|
 /// [pause]: alias for [push_output NoGlob].
 pub fn pause() -> Unit {
-  push_output(NoGlob)
+  // [push_output NoGlob], which cannot raise
+  dglob_output.val = dglob_output.val.prepend(StNoGlob)
 }
 
 ///|
@@ -249,7 +255,7 @@ pub fn continue_() -> Unit {
 
 ///|
 /// [with_glob_output g f ()]
-pub fn[A] with_glob_output(g : GlobOutput, f : () -> A raise?) -> A raise? {
+pub fn[A] with_glob_output(g : GlobOutput, f : () -> A raise) -> A raise {
   push_output(g)
   errdefer pop_output()
   let res = f()
