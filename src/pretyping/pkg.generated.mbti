@@ -1572,6 +1572,7 @@ pub struct ArgTAny {
   // private fields
 }
 pub fn ArgTAny::repr(Self) -> String
+pub impl @clib.VoCodec for ArgTAny
 pub impl Show for ArgTAny
 
 pub struct ArgTag[R, G, T] {
@@ -1588,6 +1589,7 @@ pub(all) enum ArgumentType {
   OptArgType(ArgumentType)
   PairArgType(ArgumentType, ArgumentType)
 }
+pub impl @clib.VoCodec for ArgumentType
 
 pub(all) enum BadRelevance {
   BadRelevanceBinder(@kernel.Relevance, @kernel.RelDecl)
@@ -1600,6 +1602,7 @@ pub(all) enum BindingKind {
   MaxImplicit
   NonMaxImplicit
 }
+pub impl @clib.VoCodec for BindingKind
 
 pub enum CSTable {
 }
@@ -1635,6 +1638,7 @@ pub(all) struct CaseInfoPattern {
   cip_ind : @kernel.Inductive?
   cip_extensible : Bool
 }
+pub impl @clib.VoCodec for CaseInfoPattern
 
 pub(all) struct CaseStk {
   ci : @kernel.CaseInfo
@@ -1649,6 +1653,7 @@ pub(all) enum CasesPatternR {
   PatVar(@kernel.Name)
   PatCstr(@kernel.Constructor, @list.List[@lib.DAst[CasesPatternR]], @kernel.Name)
 }
+pub impl @clib.VoCodec for CasesPatternR
 
 type CbvInfos
 
@@ -1666,6 +1671,7 @@ pub(all) enum ClTyp {
   CL_IND(@kernel.Inductive)
   CL_PROJ(@kernel.ProjRepr)
 }
+pub impl @clib.VoCodec for ClTyp
 pub impl Compare for ClTyp
 
 #derive(@debug.Debug)
@@ -1673,6 +1679,7 @@ pub(all) struct ClassMethod {
   meth_name : @kernel.Name
   meth_const : @kernel.KerName?
 }
+pub impl @clib.VoCodec for ClassMethod
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ClauseAtom {
@@ -1685,6 +1692,7 @@ pub(all) struct ClauseExpr[Id] {
   onhyps : @list.List[((OccurrencesGen[OrVar[Int32]], Id), HypLocationFlag)]?
   concl_occs : OccurrencesGen[OrVar[Int32]]
 }
+pub impl[Id : @clib.VoCodec] @clib.VoCodec for ClauseExpr[Id]
 
 pub(all) enum Clbinding {
   Cltyp(@kernel.Name, Freelisted[@kernel.Constr])
@@ -1714,6 +1722,7 @@ pub(all) struct CoeInfoTyp {
   coe_target : ClTyp
   coe_param : Int32
 }
+pub impl @clib.VoCodec for CoeInfoTyp
 
 pub(all) enum CoercionExpected {
   ExpectedType(@kernel.Constr)
@@ -1746,6 +1755,7 @@ pub(all) enum ConstrPatternR[I] {
   PArray(Array[ConstrPatternR[I]], ConstrPatternR[I], ConstrPatternR[I])
   PExtra(I)
 }
+pub impl[I : @clib.VoCodec] @clib.VoCodec for ConstrPatternR[I]
 
 pub(all) struct ConstructorSummary {
   cs_name : String
@@ -1804,6 +1814,7 @@ pub fn DetypeFlags::make_raw(Self) -> Self
 pub enum Empty {
 }
 pub fn[A] Empty::abort(Self) -> A
+pub impl @clib.VoCodec for Empty
 
 pub(all) struct Equation[A] {
   patterns : @list.List[@lib.DAst[CasesPatternR]]
@@ -1820,6 +1831,7 @@ pub(all) enum EvaluableRef {
   EvalConstRef(@kernel.KerName)
   EvalProjectionRef(@kernel.ProjRepr)
 }
+pub impl @clib.VoCodec for EvaluableRef
 
 pub(all) enum ExtendedGlobLocalBinderR {
   GLocalAssum(@kernel.Name, GlobRelevance?, BindingKind, @lib.DAst[GlobConstrR])
@@ -1869,6 +1881,7 @@ pub(all) enum Freshness {
 
 pub enum GLevel {
 }
+pub impl @clib.VoCodec for GLevel
 
 pub(all) enum GenArgView[L] {
   GAExtra(ArgTAny)
@@ -1879,7 +1892,7 @@ pub(all) enum GenArgView[L] {
 
 pub enum GenConstr {
 }
-pub fn[R, G] GenConstr::create(String) -> GenConstrTag[R, G]
+pub fn[R : @clib.VoCodec, G : @clib.VoCodec] GenConstr::create(String) -> GenConstrTag[R, G]
 pub fn[R1, G1, R2, G2] GenConstr::eq(GenConstrTag[R1, G1], GenConstrTag[R2, G2]) -> Bool
 pub fn[R, G] GenConstr::glb(GenConstrTag[R, G], G) -> GenConstrGlb
 pub fn GenConstr::name(String) -> GenConstrAnyTag?
@@ -1897,12 +1910,14 @@ pub struct GenConstrGlb {
 }
 pub fn[R, G] GenConstrGlb::prj(Self, GenConstrTag[R, G]) -> G?
 pub fn GenConstrGlb::tag(Self) -> GenConstrAnyTag
+pub impl @clib.VoCodec for GenConstrGlb
 
 pub struct GenConstrRaw {
   // private fields
 }
 pub fn[R, G] GenConstrRaw::prj(Self, GenConstrTag[R, G]) -> R?
 pub fn GenConstrRaw::tag(Self) -> GenConstrAnyTag
+pub impl @clib.VoCodec for GenConstrRaw
 
 pub struct GenConstrRegister[E] {
   // private fields
@@ -1937,7 +1952,8 @@ pub fn[A, B, L] Genarg::abstract_argument_type_eq(AbstractArgumentType[A, L], Ab
 pub fn Genarg::argt_dump() -> Array[(Int32, String)]
 pub fn Genarg::argt_name(String) -> ArgTAny?
 pub fn Genarg::argument_type_eq(ArgumentType, ArgumentType) -> Bool
-pub fn[R, G, T] Genarg::create_arg(String) -> GenargType[R, G, T]
+pub fn[R : @clib.VoCodec, G : @clib.VoCodec, T] Genarg::create_arg(String) -> GenargType[R, G, T]
+pub fn[R, G : @clib.VoCodec, T] Genarg::create_arg_glob_only(String) -> GenargType[R, G, T]
 pub fn[R, G, T] Genarg::extra_arg(ArgTag[R, G, T]) -> GenargType[R, G, T]
 pub fn[L] Genarg::genarg_tag(GenericArgument[L]) -> ArgumentType
 pub fn[R1, G1, T1, R2, G2, T2] Genarg::genarg_type_eq(GenargType[R1, G1, T1], GenargType[R2, G2, T2]) -> Bool
@@ -1947,7 +1963,7 @@ pub fn[A, L] Genarg::has_type(GenericArgument[L], AbstractArgumentType[A, L]) ->
 pub fn[A, L] Genarg::in_gen(AbstractArgumentType[A, L], A) -> GenericArgument[L]
 pub fn[R, G, T] Genarg::list_arg(GenargType[R, G, T]) -> GenargType[@list.List[R], @list.List[G], @list.List[T]]
 pub fn[L] Genarg::list_of_genargs(ArgumentType, @list.List[GenericArgument[L]]) -> GenericArgument[L]
-pub fn[R, G, T] Genarg::make0(String) -> GenargType[R, G, T]
+pub fn[R : @clib.VoCodec, G : @clib.VoCodec, T] Genarg::make0(String) -> GenargType[R, G, T]
 pub fn[R, G, T] Genarg::opt_arg(GenargType[R, G, T]) -> GenargType[R?, G?, T?]
 pub fn[L] Genarg::opt_of_genarg(ArgumentType, GenericArgument[L]?) -> GenericArgument[L]
 pub fn[A, L] Genarg::out_gen(AbstractArgumentType[A, L], GenericArgument[L]) -> A raise
@@ -1977,6 +1993,7 @@ pub struct GenericArgument[L] {
 }
 pub fn[L] GenericArgument::argument_type(Self[L]) -> ArgumentType
 pub fn[L] GenericArgument::view(Self[L]) -> GenArgView[L]
+pub impl[L] @clib.VoCodec for GenericArgument[L]
 
 pub enum Geninterp {
 }
@@ -2028,6 +2045,7 @@ pub(all) enum GlobConstrR {
   GString(Bytes)
   GArray(GlobInstance?, Array[@lib.DAst[GlobConstrR]], @lib.DAst[GlobConstrR], @lib.DAst[GlobConstrR])
 }
+pub impl @clib.VoCodec for GlobConstrR
 
 pub struct GlobEnv {
   // private fields
@@ -2056,6 +2074,7 @@ pub(all) enum GlobFixKind {
   GFix(Array[Int32?], Int32)
   GCoFix(Int32)
 }
+pub impl @clib.VoCodec for GlobFixKind
 
 #derive(Eq, @debug.Debug)
 pub(all) struct GlobInstance {
@@ -2064,6 +2083,7 @@ pub(all) struct GlobInstance {
   univlevels : @list.List[GlobSortGen[GlobSortName]]
   extensible_univlevels : Bool
 }
+pub impl @clib.VoCodec for GlobInstance
 
 #derive(Eq, @debug.Debug)
 pub(all) enum GlobQuality {
@@ -2071,6 +2091,7 @@ pub(all) enum GlobQuality {
   GQuality(@kernel.Quality)
   GRawQVar(@kernel.QVar)
 }
+pub impl @clib.VoCodec for GlobQuality
 
 #derive(Eq, @debug.Debug)
 pub(all) enum GlobRelevance {
@@ -2078,12 +2099,14 @@ pub(all) enum GlobRelevance {
   GIrrelevant
   GRelevanceVar(GlobQuality)
 }
+pub impl @clib.VoCodec for GlobRelevance
 
 #derive(Eq, @debug.Debug)
 pub(all) enum GlobSortGen[A] {
   UAnonymous(rigid~ : @engine.Rigid)
   UNamed(A)
 }
+pub impl[A : @clib.VoCodec] @clib.VoCodec for GlobSortGen[A]
 
 #derive(Eq, @debug.Debug)
 pub(all) enum GlobSortName {
@@ -2094,6 +2117,7 @@ pub(all) enum GlobSortName {
   GLocalUniv(@lib.CAst[String])
   GRawUniv(@kernel.Level)
 }
+pub impl @clib.VoCodec for GlobSortName
 
 #derive(Eq, @debug.Debug)
 pub(all) enum HeadApproximation {
@@ -2114,6 +2138,7 @@ pub(all) struct HintInfoGen[A] {
   hint_priority : Int32?
   hint_pattern : A?
 }
+pub impl[A : @clib.VoCodec] @clib.VoCodec for HintInfoGen[A]
 
 #derive(Eq, @debug.Debug)
 pub(all) enum HypLocationFlag {
@@ -2121,6 +2146,7 @@ pub(all) enum HypLocationFlag {
   InHypTypeOnly
   InHypValueOnly
 }
+pub impl @clib.VoCodec for HypLocationFlag
 
 #derive(@debug.Debug)
 pub(all) enum InductiveType {
@@ -2175,6 +2201,7 @@ pub(all) enum Key {
   KString
   KArray
 }
+pub impl @clib.VoCodec for Key
 pub impl Compare for Key
 pub impl Eq for Key
 pub impl Hash for Key
@@ -2329,6 +2356,7 @@ pub(all) enum OccurrencesGen[A] {
   NoOccurrences
   OnlyOccurrences(@list.List[A])
 }
+pub impl[A : @clib.VoCodec] @clib.VoCodec for OccurrencesGen[A]
 
 #derive(Eq, @debug.Debug)
 pub(all) enum OrLikeFirst[A] {
@@ -2341,6 +2369,7 @@ pub(all) enum OrVar[A] {
   ArgArg(A)
   ArgVar(@lib.CAst[String])
 }
+pub impl[A : @clib.VoCodec] @clib.VoCodec for OrVar[A]
 
 pub(all) struct Orig {
   left : (@kernel.Constr, @list.List[StackMember])
@@ -2463,6 +2492,7 @@ pub fn PrintingFlags::make_raw(Self) -> Self
 
 pub enum RLevel {
 }
+pub impl @clib.VoCodec for RLevel
 
 #derive(Eq, @debug.Debug)
 pub(all) struct RecordsFlags {
@@ -2491,6 +2521,7 @@ pub fn ReductionBehaviour::get(@kernel.KerName) -> Self?
 pub fn ReductionBehaviour::get_from_db(ReductionBehaviourDb, @kernel.KerName) -> Self?
 pub fn ReductionBehaviour::print(@kernel.KerName) -> @lib.Pp raise
 pub fn ReductionBehaviour::set(local_~ : Bool, @kernel.KerName, Self?) -> Unit raise
+pub impl @clib.VoCodec for ReductionBehaviour
 
 pub(all) struct ReductionBehaviourDb {
   never : @kernel.Pred[@kernel.KerName]
@@ -2510,6 +2541,7 @@ pub(all) enum RenameReq {
   ReqLocal
   ReqGlobal
 }
+pub impl @clib.VoCodec for RenameReq
 
 #derive(Eq, @debug.Debug)
 pub(all) enum RetypeErrorKind {
@@ -2562,6 +2594,7 @@ pub fn Structure::projection_number(@kernel.Env, @kernel.KerName) -> Int32?
 pub fn Structure::rebuild(@kernel.Env, Self) -> Self
 pub fn Structure::register(Self) -> Unit
 pub fn Structure::subst(@kernel.Substitution, Self) -> Self
+pub impl @clib.VoCodec for Structure
 
 #derive(Eq, @debug.Debug)
 pub struct StructureInstance(@kernel.GlobRef, @kernel.Inductive)
@@ -2569,6 +2602,7 @@ pub fn StructureInstance::make(@kernel.Env, @engine.EvarMap, @kernel.GlobRef) ->
 pub fn StructureInstance::register(warn~ : Bool, @kernel.Env, @engine.EvarMap, Self) -> Unit raise
 pub fn StructureInstance::repr(Self) -> @kernel.GlobRef
 pub fn StructureInstance::subst(@kernel.Substitution, Self) -> Self
+pub impl @clib.VoCodec for StructureInstance
 
 #derive(Eq, @debug.Debug)
 pub(all) struct StructureProjection {
@@ -2577,6 +2611,7 @@ pub(all) struct StructureProjection {
   proj_canonical : Bool
   proj_body : @kernel.KerName?
 }
+pub impl @clib.VoCodec for StructureProjection
 
 pub struct SubtermCache {
   // private fields
@@ -2584,6 +2619,7 @@ pub struct SubtermCache {
 
 pub enum TLevel {
 }
+pub impl @clib.VoCodec for TLevel
 
 #derive(@debug.Debug)
 pub(all) struct Telescope {
@@ -2635,6 +2671,7 @@ pub(all) struct Typeclass {
   cl_strict : Bool
   cl_unique : Bool
 }
+pub impl @clib.VoCodec for Typeclass
 
 #derive(@debug.Debug)
 pub(all) enum TypeclassError {
@@ -2755,6 +2792,7 @@ pub(all) struct WhenFlags {
   recargs : @list.List[Int32]
   nargs : Int32?
 }
+pub impl @clib.VoCodec for WhenFlags
 
 // Type aliases
 pub type AbstractionResult = (String, @kernel.NamedContextVal, @list.List[@kernel.NamedDecl], String?, @kernel.Constr, (@engine.EvarMap, @kernel.Constr)?)

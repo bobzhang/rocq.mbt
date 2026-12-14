@@ -357,17 +357,20 @@ pub(all) struct GenericNotationPrintingRules {
   notation_printing_reserved : Bool
   notation_printing_rules : NotationPrintingRules
 }
+pub impl @clib.VoCodec for GenericNotationPrintingRules
 
 pub(all) struct NotationPrintingRules {
   notation_printing_unparsing : @list.List[Unparsing]
   notation_printing_level : Int32
 }
+pub impl @clib.VoCodec for NotationPrintingRules
 
 #derive(Eq, @debug.Debug)
 pub(all) enum PatternQuoteStyle {
   QuotedPattern
   NotQuotedPattern
 }
+pub impl @clib.VoCodec for PatternQuoteStyle
 
 #derive(Eq, @debug.Debug)
 pub(all) enum PpBox {
@@ -376,12 +379,14 @@ pub(all) enum PpBox {
   PpHVB(Int32)
   PpVB(Int32)
 }
+pub impl @clib.VoCodec for PpBox
 
 #derive(Eq, @debug.Debug)
 pub(all) enum PpCut {
   PpBrk(Int32, Int32)
   PpFnl
 }
+pub impl @clib.VoCodec for PpCut
 
 #derive(Eq, @debug.Debug)
 pub(all) struct PpFlags {
@@ -438,6 +443,7 @@ pub(all) enum Unparsing {
   UnpBox(PpBox, @list.List[(@lib.Loc?, Unparsing)])
   UnpCut(PpCut)
 }
+pub impl @clib.VoCodec for Unparsing
 
 pub(all) struct WithLevel[A] {
   default_already_surrounded : @interp.EntryRelativeLevel

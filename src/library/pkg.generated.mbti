@@ -80,25 +80,25 @@ pub fn declare_int_option(preprocess? : (Int32?) -> Int32? raise, OptionSig[Int3
 
 pub fn declare_int_option_and_ref(stage? : Stage, depr? : @lib.Deprecation, key~ : Array[String], value~ : Int32) -> Getter[Int32] raise @lib.UserError
 
-pub fn[A, B] declare_interpreted_option_and_ref((A) -> B raise, (B) -> A, stage~ : Stage, depr? : @lib.Deprecation, key~ : Array[String], OptionKind[A], value~ : B) -> Getter[B] raise @lib.UserError
+pub fn[A : @clib.VoCodec, B] declare_interpreted_option_and_ref((A) -> B raise, (B) -> A, stage~ : Stage, depr? : @lib.Deprecation, key~ : Array[String], OptionKind[A], value~ : B) -> Getter[B] raise @lib.UserError
 
 pub fn[A] declare_interpreted_string_option_and_ref((String) -> A raise, (A) -> String, stage? : Stage, depr? : @lib.Deprecation, key~ : Array[String], value~ : A) -> Getter[A] raise @lib.UserError
 
 pub fn declare_intopt_option_and_ref(stage? : Stage, depr? : @lib.Deprecation, key~ : Array[String], value~ : Int32?) -> Getter[Int32?] raise @lib.UserError
 
-pub fn[A, D] declare_named_object(ObjectDeclaration[A, ((FullPath, @kernel.KerName), A), D]) -> (String, A) -> @clib.Dyn
+pub fn[A : @clib.VoCodec, D] declare_named_object(ObjectDeclaration[A, ((FullPath, @kernel.KerName), A), D]) -> (String, A) -> @clib.Dyn
 
-pub fn[A, D] declare_named_object_full(ObjectDeclaration[A, ((FullPath, @kernel.KerName), A), D]) -> @clib.DynTag[(String, A)]
+pub fn[A : @clib.VoCodec, D] declare_named_object_full(ObjectDeclaration[A, ((FullPath, @kernel.KerName), A), D]) -> @clib.DynTag[(String, A)]
 
-pub fn[A, D] declare_named_object_gen(ObjectDeclaration[A, (ObjectPrefix, A), D]) -> (A) -> @clib.Dyn
+pub fn[A : @clib.VoCodec, D] declare_named_object_gen(ObjectDeclaration[A, (ObjectPrefix, A), D]) -> (A) -> @clib.Dyn
 
 pub fn declare_nat_option_and_ref(stage? : Stage, depr? : @lib.Deprecation, key~ : Array[String], value~ : Int32) -> Getter[Int32] raise @lib.UserError
 
-pub fn[A, D] declare_object(ObjectDeclaration[A, A, D]) -> (A) -> @clib.Dyn
+pub fn[A : @clib.VoCodec, D] declare_object(ObjectDeclaration[A, A, D]) -> (A) -> @clib.Dyn
 
-pub fn[A, D] declare_object_full(ObjectDeclaration[A, A, D]) -> @clib.DynTag[A]
+pub fn[A : @clib.VoCodec, D] declare_object_full(ObjectDeclaration[A, A, D]) -> @clib.DynTag[A]
 
-pub fn[A] declare_option(preprocess? : (A) -> A raise, no_summary? : Bool, kind~ : OptionKind[A], OptionSig[A]) -> Unit raise @lib.UserError
+pub fn[A : @clib.VoCodec] declare_option(preprocess? : (A) -> A raise, no_summary? : Bool, kind~ : OptionKind[A], OptionSig[A]) -> Unit raise @lib.UserError
 
 pub fn declare_string_option(preprocess? : (String) -> String raise, OptionSig[String]) -> Unit raise @lib.UserError
 
@@ -226,19 +226,23 @@ pub fn make_path(@kernel.DirPath, String) -> FullPath
 
 pub fn make_qualid(loc? : @lib.Loc, @kernel.DirPath, String) -> @lib.CAst[FullPath]
 
-pub fn[T : Compare] make_ref_table(RefConvertArg[T], elements? : (@sorted_set.SortedSet[T]) -> Array[T]) -> Table[T]
+pub fn[T : Compare + @clib.VoCodec] make_ref_table(RefConvertArg[T], elements? : (@sorted_set.SortedSet[T]) -> Array[T]) -> Table[T]
 
 pub fn make_section_locality(Bool?) -> Bool
 
 pub fn make_string_table(key~ : Array[String], title~ : String, member_message~ : (String, Bool) -> @lib.Pp) -> Table[String]
 
-pub fn[T : Compare] make_table(TableArg[T], elements? : (@sorted_set.SortedSet[T]) -> Array[T]) -> Table[T]
+pub fn[T : Compare + @clib.VoCodec] make_table(TableArg[T], elements? : (@sorted_set.SortedSet[T]) -> Array[T]) -> Table[T]
 
 pub fn map_visibility((Int32) -> Int32, Visibility) -> Visibility
 
 pub let modtypes : ImperativeNametab[@kernel.ModPath]
 
 pub let modules : ImperativeNametab[@kernel.ModPath]
+
+pub fn obj_vo_decode(@clib.VoReader) -> @clib.Dyn raise @clib.VoDecodeError
+
+pub fn obj_vo_encode(@clib.Dyn, @clib.VoWriter) -> Unit
 
 pub fn object_name(@clib.Dyn) -> String
 
@@ -368,6 +372,7 @@ pub(all) enum AlgebraicObjects {
   Objs(Array[ObjectView[(Array[@kernel.MBId], AlgebraicObjects), AlgebraicObjects, KeepObjects, EscapeObjects]])
   RefObjs(@kernel.ModPath, @kernel.Substitution)
 }
+pub impl @clib.VoCodec for AlgebraicObjects
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub struct Category {
@@ -392,6 +397,7 @@ pub(all) enum DefinitionScope {
   Discharge
   Global(ImportStatus)
 }
+pub impl @clib.VoCodec for DefinitionScope
 
 pub(all) enum DischargedItem {
   DischargedExport(ExportObj)
@@ -405,6 +411,7 @@ pub struct DischargedObj {
 pub(all) struct EscapeObjects {
   escape_objects : Array[ObjectView[(Array[@kernel.MBId], AlgebraicObjects), AlgebraicObjects, KeepObjects, EscapeObjects]]
 }
+pub impl @clib.VoCodec for EscapeObjects
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ExportFlag {
@@ -415,6 +422,7 @@ pub(all) enum ExportFlag {
 pub(all) struct ExportObj {
   mpl : Array[(OpenFilter, @kernel.ModPath)]
 }
+pub impl @clib.VoCodec for ExportObj
 
 #derive(Eq, Hash, @debug.Debug)
 pub(all) enum ExtendedGlobalReference {
@@ -423,6 +431,7 @@ pub(all) enum ExtendedGlobalReference {
 }
 pub fn ExtendedGlobalReference::ocaml_hash(Self) -> Int64
 pub fn ExtendedGlobalReference::raw_compare(Self, Self) -> Int32
+pub impl @clib.VoCodec for ExtendedGlobalReference
 pub impl Compare for ExtendedGlobalReference
 
 #alias(QualidR)
@@ -433,6 +442,7 @@ pub struct FullPath {
 }
 pub fn FullPath::basename(Self) -> String
 pub fn FullPath::dirpath(Self) -> @kernel.DirPath
+pub impl @clib.VoCodec for FullPath
 pub impl Compare for FullPath
 pub impl Show for FullPath
 
@@ -568,6 +578,7 @@ pub(all) enum ImportStatus {
   ImportDefaultBehavior
   ImportNeedQualified
 }
+pub impl @clib.VoCodec for ImportStatus
 
 pub(all) struct IndirectAccessor {
   access_proof : (@kernel.OpaqueProof) -> (@kernel.Constr, @kernel.DelayedUniverses)?
@@ -589,6 +600,7 @@ pub fn InterpFrozen::unfreeze_summaries(Self, partial? : Bool) -> Unit raise
 pub(all) struct KeepObjects {
   keep_objects : Array[ObjectView[(Array[@kernel.MBId], AlgebraicObjects), AlgebraicObjects, KeepObjects, EscapeObjects]]
 }
+pub impl @clib.VoCodec for KeepObjects
 
 pub enum Lib {
 }
@@ -667,6 +679,7 @@ pub(all) enum Locality {
   Export
   SuperGlobal
 }
+pub impl @clib.VoCodec for Locality
 
 pub struct NameTree[E] {
   // private fields
@@ -774,6 +787,7 @@ pub(all) enum ObjectView[Subs, Alg, Keep, Esc] {
   ExportObject(ExportObj)
   AtomicObject(@clib.Dyn)
 }
+pub impl[S : @clib.VoCodec, A : @clib.VoCodec, K : @clib.VoCodec, E : @clib.VoCodec] @clib.VoCodec for ObjectView[S, A, K, E]
 
 pub struct Observable[V] {
   // private fields
@@ -790,6 +804,7 @@ pub enum OpenFilter {
   Unfiltered
   Filtered(StringPred)
 }
+pub impl @clib.VoCodec for OpenFilter
 
 pub struct OptionKind[A] {
   tag : OptionKindTag
@@ -811,6 +826,7 @@ pub(all) enum OptionLocality {
   OptExport
   OptGlobal
 }
+pub impl @clib.VoCodec for OptionLocality
 
 pub(all) struct OptionSig[A] {
   optstage : Stage
@@ -885,6 +901,7 @@ pub fn StringPred::is_empty(Self) -> Bool
 pub fn StringPred::is_finite(Self) -> Bool
 pub fn StringPred::mem(Self, String) -> Bool
 pub fn StringPred::union(Self, Self) -> Self
+pub impl @clib.VoCodec for StringPred
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Substitutivity {

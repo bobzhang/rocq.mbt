@@ -1645,6 +1645,7 @@ pub(all) enum GlobEvarKind {
   GInternalHole
   GImpossibleCase
 }
+pub impl @clib.VoCodec for GlobEvarKind
 
 pub struct Goal {
   // private fields
@@ -1666,6 +1667,7 @@ pub(all) enum GoalRangeSelector {
   RangeSelector((Int32, Int32))
   IdSelector(@lib.CAst[@library.FullPath])
 }
+pub impl @clib.VoCodec for GoalRangeSelector
 
 pub(all) struct Info {
 }
@@ -1708,6 +1710,7 @@ pub(all) enum IntroPatternNamingExpr {
   IntroFresh(String)
   IntroAnonymous
 }
+pub impl @clib.VoCodec for IntroPatternNamingExpr
 
 pub(all) enum KindOfType {
   SortType(@kernel.Sort)
@@ -1740,6 +1743,7 @@ pub(all) enum MatchingVarKind {
   FirstOrderPatVar(String)
   SecondOrderPatVar(String)
 }
+pub impl @clib.VoCodec for MatchingVarKind
 
 pub(all) struct MinimExtra {
   weak_constraints : UPairSet
@@ -1774,6 +1778,7 @@ pub(all) enum ObligationDefinitionStatus {
   Define(Bool)
   Expand
 }
+pub impl @clib.VoCodec for ObligationDefinitionStatus
 
 #derive(Eq, @debug.Debug)
 pub(all) struct PContextSet {
@@ -1888,6 +1893,7 @@ pub fn QualityOrSet::of_sort(@kernel.Sort) -> Self
 pub fn QualityOrSet::pr(Self, QualityPrinter) -> @lib.Pp
 pub fn QualityOrSet::quality(Self) -> @kernel.Quality
 pub fn QualityOrSet::raw_pr(Self) -> @lib.Pp
+pub impl @clib.VoCodec for QualityOrSet
 pub impl Compare for QualityOrSet
 
 pub(all) struct QualityPrinter {
@@ -1901,12 +1907,14 @@ pub(all) struct QuestionMark {
   qm_name : @kernel.Name
   qm_record_field : RecordField?
 }
+pub impl @clib.VoCodec for QuestionMark
 
 #derive(Eq, @debug.Debug)
 pub(all) struct RecordField {
   field_idx : Int32
   recordname : @kernel.Inductive
 }
+pub impl @clib.VoCodec for RecordField
 
 pub(all) enum RenamingFlags {
   RenamingForCasesPattern(@list.List[@kernel.Name], @kernel.Constr)
@@ -1924,6 +1932,7 @@ pub(all) enum Rigid {
   UnivRigid
   UnivFlexible(Bool)
 }
+pub impl @clib.VoCodec for Rigid
 
 pub struct SideEffects {
   // private fields
@@ -1945,6 +1954,7 @@ pub fn SortContextSet::diff(Self, Self) -> Self
 pub fn SortContextSet::is_empty(Self) -> Bool
 pub fn SortContextSet::pr(Self, SortPrinter) -> @lib.Pp
 pub fn SortContextSet::union(Self, Self) -> Self
+pub impl @clib.VoCodec for SortContextSet
 
 pub(all) struct SortPrinter {
   prq : QualityPrinter

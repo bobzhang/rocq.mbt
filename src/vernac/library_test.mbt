@@ -236,9 +236,12 @@ fn libt_err(f : () -> Unit raise) -> String {
 
 ///|
 /// Compile [Lt.A] to "/lib/A.vo".
-fn libt_compile_a() -> Unit raise {
+fn libt_compile_a(extra? : String) -> Unit raise {
   let dp = libt_fresh("Lt.A")
   let ax = libt_axiom("ax")
+  if extra is Some(x) {
+    ignore(libt_axiom(x))
+  }
   // Lemma th : Set. Proof. exact ax. Qed.
   let th = @library.Global::add_constant(
     "th",
@@ -402,7 +405,12 @@ test "library: errors when requiring" {
     libt_dp("Lt.B"),
     "/lib/B.vo",
   )
+  // recompiling A unchanged gives the same digest (the digest is the MD5
+  // of the library segment)
   libt_compile_a()
+  ignore(libt_fresh("Lt.E"))
+  libt_require(["Lt.B"])
+  libt_compile_a(extra="ax2")
   ignore(libt_fresh("Lt.E"))
   assert_eq(
     libt_err(() => libt_require(["Lt.B"])),
@@ -413,4 +421,50 @@ test "library: errors when requiring" {
   let (res, prov) = @vernac.Library::intern_from_file("/lib/Missing.vo")
   assert_eq(prov, ("file", "/lib/Missing.vo"))
   assert_true(res is Err(_))
+}
+
+///|
+test "library: corrupted files" {
+  libt_compile_a()
+  let vo = libt_mem.find("/lib/A.vo").unwrap()
+  ignore(libt_fresh("Lt.G"))
+  // bad magic number
+  let bad = vo.to_array()
+  bad[0] = b'X'
+  libt_mem.set("/lib/A.vo", Bytes::from_array(bad))
+  inspect(
+    libt_err(() => libt_require(["Lt.A"])),
+    content=(
+      #|Error when parsing .vo (from file /lib/A.vo) for library Lt.A: File /lib/A.vo
+      #|has bad magic number 1483698465 (expected 1131376929). It is corrupted or was
+      #|compiled with another version of Rocq.
+    ),
+  )
+  // bad version number
+  let bad = vo.to_array()
+  bad[7] = b'\xff'
+  libt_mem.set("/lib/A.vo", Bytes::from_array(bad))
+  inspect(
+    libt_err(() => libt_require(["Lt.A"])),
+    content=(
+      #|Error when parsing .vo (from file /lib/A.vo) for library Lt.A: File /lib/A.vo
+      #|has bad version number 1296171263 (expected 1296171009). It is corrupted or
+      #|was compiled with another version of Rocq.
+    ),
+  )
+  // a corrupted segment
+  let bad = vo.to_array()
+  bad[40] = bad[40] ^ b'\x55'
+  libt_mem.set("/lib/A.vo", Bytes::from_array(bad))
+  let msg = libt_err(() => libt_require(["Lt.A"]))
+  assert_true(msg.contains("/lib/A.vo: the digest of segment"))
+  assert_true(msg.has_suffix("Try to rebuild it."))
+  // a truncated file
+  libt_mem.set("/lib/A.vo", vo[0:10].to_owned())
+  assert_true(
+    libt_err(() => libt_require(["Lt.A"])).contains("premature end of file"),
+  )
+  libt_mem.set("/lib/A.vo", vo)
+  libt_require(["Lt.A"])
+  assert_true(@vernac.Library::library_is_loaded(libt_dp("Lt.A")))
 }

@@ -90,7 +90,7 @@ pub fn[A, B] contract_curly_brackets(Notation, @list.List[NotationArgType[@lib.C
 
 pub fn[A, B] contract_curly_brackets_pat(Notation, @list.List[NotationArgType[A, (@lib.CAst[CasesPatternExprR], @pretyping.BindingKind), B]]) -> (Notation, @list.List[NotationArgType[A, (@lib.CAst[CasesPatternExprR], @pretyping.BindingKind), B]])
 
-pub fn[A] create_uniform_genconstr(String) -> @pretyping.GenConstrTag[A, A]
+pub fn[A : @clib.VoCodec] create_uniform_genconstr(String) -> @pretyping.GenConstrTag[A, A]
 
 pub fn current_scopes() -> @list.List[ScopeItem]
 
@@ -775,6 +775,7 @@ pub(all) suberror PrimTokenNotationError {
 
 // Types and methods
 type AbbrAbbreviation
+pub impl @clib.VoCodec for AbbrAbbreviation
 
 pub enum Abbreviation {
 }
@@ -800,12 +801,14 @@ pub(all) enum AddScopeWhere {
   AddScopeTop
   AddScopeBottom
 }
+pub impl @clib.VoCodec for AddScopeWhere
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ArgumentPosition {
   Conclusion
   Hyp(Int32)
 }
+pub impl @clib.VoCodec for ArgumentPosition
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum AssumptionObjectKind {
@@ -814,12 +817,14 @@ pub(all) enum AssumptionObjectKind {
   Conjectural
   Context
 }
+pub impl @clib.VoCodec for AssumptionObjectKind
 
 #derive(Eq, @debug.Debug)
 pub(all) enum BinderKind {
   Default(@pretyping.BindingKind)
   Generalized(@pretyping.BindingKind, Bool)
 }
+pub impl @clib.VoCodec for BinderKind
 
 pub(all) struct BinderStatusFun[A] {
   no : (A) -> A
@@ -841,6 +846,7 @@ pub(all) enum CasesPatternExprR {
   CPatDelimiters(DelimiterDepth, String, @lib.CAst[CasesPatternExprR])
   CPatCast(@lib.CAst[CasesPatternExprR], @lib.CAst[ConstrExprR])
 }
+pub impl @clib.VoCodec for CasesPatternExprR
 
 pub(all) enum ConstrExprR {
   CRef(@lib.CAst[@library.FullPath], InstanceExpr?)
@@ -869,6 +875,7 @@ pub(all) enum ConstrExprR {
   CDelimiters(DelimiterDepth, String, @lib.CAst[ConstrExprR])
   CArray(InstanceExpr?, Array[@lib.CAst[ConstrExprR]], @lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR])
 }
+pub impl @clib.VoCodec for ConstrExprR
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ConstrInternInfo {
@@ -892,12 +899,14 @@ pub(all) enum DefinitionObjectKind {
   Let
   LetContext
 }
+pub impl @clib.VoCodec for DefinitionObjectKind
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum DelimiterDepth {
   DelimOnlyTmpScope
   DelimUnboundedScope
 }
+pub impl @clib.VoCodec for DelimiterDepth
 
 #derive(Compare, Eq, @debug.Debug)
 pub(all) enum ElimConstraintKind {
@@ -909,6 +918,7 @@ pub(all) enum EntryCoercionKind {
   IsEntryGlobal(@kernel.KerName, Int32)
   IsEntryIdent(@kernel.KerName, Int32)
 }
+pub impl @clib.VoCodec for EntryCoercionKind
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum EntryRelativeLevel {
@@ -916,6 +926,7 @@ pub(all) enum EntryRelativeLevel {
   LevelLe(Int32)
   LevelSome
 }
+pub impl @clib.VoCodec for EntryRelativeLevel
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Exp[A] {
@@ -928,6 +939,7 @@ pub(all) enum Explicitation {
   ExplByName(String)
   ExplByPos(Int32)
 }
+pub impl @clib.VoCodec for Explicitation
 
 pub(all) struct ExternEnv {
   vars : @sorted_set.SortedSet[String]
@@ -940,6 +952,7 @@ pub(all) enum FixpointOrderExprR {
   CWfRec(@lib.CAst[String], @lib.CAst[ConstrExprR])
   CMeasureRec(@lib.CAst[String]?, @lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR]?)
 }
+pub impl @clib.VoCodec for FixpointOrderExprR
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Forgetfulness {
@@ -992,9 +1005,11 @@ pub(all) enum ImplicitExplanation {
   DepFlexAndRigid(ArgumentPosition, ArgumentPosition)
   Manual
 }
+pub impl @clib.VoCodec for ImplicitExplanation
 
 #derive(Eq, @debug.Debug)
 type ImplicitSideCondition
+pub impl @clib.VoCodec for ImplicitSideCondition
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ImplicitStatusInfo {
@@ -1003,6 +1018,7 @@ pub(all) struct ImplicitStatusInfo {
   impl_max : Bool
   impl_force : Bool
 }
+pub impl @clib.VoCodec for ImplicitStatusInfo
 
 #derive(Eq, @debug.Debug)
 pub(all) struct InstanceExpr {
@@ -1011,6 +1027,7 @@ pub(all) struct InstanceExpr {
   univannot_levels : @list.List[@pretyping.GlobSortGen[SortNameExpr]]
   univannot_extensible_levels : Bool
 }
+pub impl @clib.VoCodec for InstanceExpr
 
 #derive(Eq, @debug.Debug)
 pub(all) struct IntTy {
@@ -1021,6 +1038,7 @@ pub(all) struct IntTy {
   uint : @kernel.Inductive
   int : @kernel.Inductive
 }
+pub impl @clib.VoCodec for IntTy
 
 pub struct InternEnv {
   // private fields
@@ -1082,6 +1100,7 @@ pub(all) enum LocalBinderExpr {
   CLocalDef(@lib.CAst[@kernel.Name], RelevanceExpr?, @lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR]?)
   CLocalPattern(@lib.CAst[CasesPatternExprR])
 }
+pub impl @clib.VoCodec for LocalBinderExpr
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum LogicalKind {
@@ -1091,6 +1110,7 @@ pub(all) enum LogicalKind {
   IsDefinition(DefinitionObjectKind)
   IsProof(TheoremKind)
 }
+pub impl @clib.VoCodec for LogicalKind
 
 pub(all) struct LtacSign {
   ltac_vars : @sorted_set.SortedSet[String]
@@ -1132,6 +1152,7 @@ pub(all) struct Notation {
   ntn_entry : NotationEntryGen[@kernel.KerName]
   ntn_key : String
 }
+pub impl @clib.VoCodec for Notation
 pub impl Compare for Notation
 
 #derive(Eq, @debug.Debug)
@@ -1147,6 +1168,7 @@ pub(all) enum NotationArgKind[C, P, B] {
   NtnTypeArgPattern(P)
   NtnTypeArgBinders(B)
 }
+pub impl[C : @clib.VoCodec, P : @clib.VoCodec, B : @clib.VoCodec] @clib.VoCodec for NotationArgKind[C, P, B]
 
 #derive(Eq, @debug.Debug)
 pub(all) enum NotationArgType[C, P, B] {
@@ -1154,6 +1176,7 @@ pub(all) enum NotationArgType[C, P, B] {
   NtnTypeArgList(@list.List[NotationArgType[C, P, B]])
   NtnTypeArgTuple(@list.List[NotationArgType[C, P, B]])
 }
+pub impl[C : @clib.VoCodec, P : @clib.VoCodec, B : @clib.VoCodec] @clib.VoCodec for NotationArgType[C, P, B]
 
 pub(all) enum NotationAsReferenceErrorKind {
   AmbiguousNotationAsReference(String)
@@ -1167,6 +1190,7 @@ pub(all) enum NotationBinderKind {
   AsAnyPattern
   AsStrictPattern
 }
+pub impl @clib.VoCodec for NotationBinderKind
 
 #derive(Compare, Eq, @debug.Debug)
 pub(all) enum NotationBinderSource {
@@ -1174,6 +1198,7 @@ pub(all) enum NotationBinderSource {
   NtnBinderParsedAsSomeBinderKind(NotationBinderKind)
   NtnBinderParsedAsBinder
 }
+pub impl @clib.VoCodec for NotationBinderSource
 
 pub(all) enum NotationConstr {
   NRef(@kernel.GlobRef, @pretyping.GlobInstance?)
@@ -1198,18 +1223,21 @@ pub(all) enum NotationConstr {
   NString(Bytes)
   NArray(Array[NotationConstr], NotationConstr, NotationConstr)
 }
+pub impl @clib.VoCodec for NotationConstr
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum NotationEntryGen[N] {
   InConstrEntry
   InCustomEntry(N)
 }
+pub impl[N : @clib.VoCodec] @clib.VoCodec for NotationEntryGen[N]
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) struct NotationEntryLevel {
   notation_entry : NotationEntryGen[@kernel.KerName]
   notation_level : Int32
 }
+pub impl @clib.VoCodec for NotationEntryLevel
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) struct NotationEntryRelativeLevel {
@@ -1217,6 +1245,7 @@ pub(all) struct NotationEntryRelativeLevel {
   notation_relative_level : EntryRelativeLevel
   notation_position : Side?
 }
+pub impl @clib.VoCodec for NotationEntryRelativeLevel
 
 pub(all) struct NotationInterpEnv {
   ninterp_var_type : @sorted_map.SortedMap[String, NotationVarInternalizationType]
@@ -1230,6 +1259,7 @@ pub(all) struct NotationQueryPatternGen[A] {
   scope_pattern : NotationWithOptionalScope?
   interpretation_pattern : (@list.List[(String, NotationVarType)], NotationConstr)?
 }
+pub impl[A : @clib.VoCodec] @clib.VoCodec for NotationQueryPatternGen[A]
 
 #derive(Eq, @debug.Debug)
 pub(all) enum NotationRawLeaf[A] {
@@ -1262,12 +1292,14 @@ pub(all) enum NotationUse {
   OnlyParsing
   ParsingAndPrinting
 }
+pub impl @clib.VoCodec for NotationUse
 
 #derive(Compare, Eq, @debug.Debug)
 pub(all) enum NotationVarConstrKind {
   NtnAlwaysConstr
   NtnConstrForConstrAndPatternForPattern
 }
+pub impl @clib.VoCodec for NotationVarConstrKind
 
 #derive(Eq, @debug.Debug)
 pub(all) enum NotationVarInternalizationType {
@@ -1281,6 +1313,7 @@ pub(all) enum NotationVarKind {
   NtnTypeVarPattern(NotationBinderSource)
   NtnTypeVarBinders(NotationBinderSource)
 }
+pub impl @clib.VoCodec for NotationVarKind
 
 #derive(Eq, @debug.Debug)
 pub(all) enum NotationVarType {
@@ -1288,12 +1321,14 @@ pub(all) enum NotationVarType {
   NtnTypeVarList(NotationVarType)
   NtnTypeVarTuple(@list.List[NotationVarType])
 }
+pub impl @clib.VoCodec for NotationVarType
 
 #derive(Eq, Hash, @debug.Debug)
 pub(all) enum NotationWithOptionalScope {
   LastLonelyNotation
   NotationInScope(String)
 }
+pub impl @clib.VoCodec for NotationWithOptionalScope
 pub impl Compare for NotationWithOptionalScope
 
 pub(all) struct NtnvarStatus {
@@ -1326,6 +1361,7 @@ pub fn NumUnsigned::parse_string(String) -> Self?
 pub fn NumUnsigned::print(Self) -> @lib.Pp
 pub fn NumUnsigned::sprint(Self) -> String
 pub fn NumUnsigned::to_nat(Self) -> String?
+pub impl @clib.VoCodec for NumUnsigned
 pub impl Compare for NumUnsigned
 pub impl Eq for NumUnsigned
 
@@ -1336,6 +1372,7 @@ pub(all) struct NumberTy {
   hexadecimal : @kernel.Inductive
   number : @kernel.Inductive
 }
+pub impl @clib.VoCodec for NumberTy
 
 #derive(Eq, @debug.Debug)
 pub(all) enum NumnotOption {
@@ -1343,6 +1380,7 @@ pub(all) enum NumnotOption {
   Warning(UnsignedNat)
   Abstract(UnsignedNat)
 }
+pub impl @clib.VoCodec for NumnotOption
 
 #derive(Eq, @debug.Debug)
 pub(all) enum OptionKind {
@@ -1350,23 +1388,27 @@ pub(all) enum OptionKind {
   OptOption
   OptError
 }
+pub impl @clib.VoCodec for OptionKind
 
 #derive(Eq, @debug.Debug)
 pub(all) enum OrByNotationR[A] {
   AN(A)
   ByNotation((String, String?))
 }
+pub impl[A : @clib.VoCodec] @clib.VoCodec for OrByNotationR[A]
 
 #derive(Eq, @debug.Debug)
 pub(all) struct PosNegInt63Ty {
   pos_neg_int63_ty : @kernel.Inductive
 }
+pub impl @clib.VoCodec for PosNegInt63Ty
 
 #derive(Eq, @debug.Debug)
 pub(all) enum PrimToken {
   Number((Sign, NumUnsigned))
   String(String)
 }
+pub impl @clib.VoCodec for PrimToken
 
 pub(all) struct PrimTokenInfos {
   pt_local : Bool
@@ -1376,6 +1418,7 @@ pub(all) struct PrimTokenInfos {
   pt_refs : @list.List[@kernel.GlobRef]
   pt_in_match : Bool
 }
+pub impl @clib.VoCodec for PrimTokenInfos
 
 #derive(Eq, @debug.Debug)
 pub(all) enum PrimTokenInterpInfo {
@@ -1383,6 +1426,7 @@ pub(all) enum PrimTokenInterpInfo {
   NumberNotation(PrimTokenNotationObj[TargetKind, NumnotOption])
   StringNotation(PrimTokenNotationObj[StringTargetKind, Unit])
 }
+pub impl @clib.VoCodec for PrimTokenInterpInfo
 
 #derive(@debug.Debug)
 pub(all) enum PrimTokenNotationErrorKind {
@@ -1400,12 +1444,14 @@ pub(all) struct PrimTokenNotationObj[T, W] {
   ty_name : @lib.CAst[@library.FullPath]
   warning : W
 }
+pub impl[T : @clib.VoCodec, W : @clib.VoCodec] @clib.VoCodec for PrimTokenNotationObj[T, W]
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub struct PrimTokenUid {
   // private fields
 }
 pub fn PrimTokenUid::to_string(Self) -> String
+pub impl @clib.VoCodec for PrimTokenUid
 
 #derive(Eq, @debug.Debug)
 pub(all) enum QualityExpr {
@@ -1414,6 +1460,7 @@ pub(all) enum QualityExpr {
   CQConstant(@kernel.QConst)
   CRawQuality(@kernel.Quality)
 }
+pub impl @clib.VoCodec for QualityExpr
 
 #alias(VarInternalizationType)
 #derive(Compare, Eq, Hash, @debug.Debug)
@@ -1430,6 +1477,7 @@ pub(all) enum RelevanceExpr {
   CIrrelevant
   CRelevanceVar(QualityExpr)
 }
+pub impl @clib.VoCodec for RelevanceExpr
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ReversibilityStatus {
@@ -1452,12 +1500,14 @@ pub(all) enum Side {
   Left
   Right
 }
+pub impl @clib.VoCodec for Side
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum Sign {
   SPlus
   SMinus
 }
+pub impl @clib.VoCodec for Sign
 
 #derive(Eq, @debug.Debug)
 pub(all) enum SortConstraintExpr {
@@ -1473,6 +1523,7 @@ pub(all) enum SortNameExpr {
   CType(@lib.CAst[@library.FullPath])
   CRawType(@kernel.Level)
 }
+pub impl @clib.VoCodec for SortNameExpr
 
 pub struct Store {
   // private fields
@@ -1491,6 +1542,7 @@ pub(all) enum StringTargetKind {
   ByteTarget
   PString
 }
+pub impl @clib.VoCodec for StringTargetKind
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Symbol {
@@ -1509,6 +1561,7 @@ pub(all) enum TargetKind {
   TargetFloat64
   TargetNumber(NumberTy)
 }
+pub impl @clib.VoCodec for TargetKind
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum TheoremKind {
@@ -1520,6 +1573,7 @@ pub(all) enum TheoremKind {
   Proposition
   Corollary
 }
+pub impl @clib.VoCodec for TheoremKind
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ToPostArg {
@@ -1528,6 +1582,7 @@ pub(all) enum ToPostArg {
   ToPostHole(String)
   ToPostCheck(@kernel.Constr)
 }
+pub impl @clib.VoCodec for ToPostArg
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub struct UnsignedNat {
@@ -1539,6 +1594,7 @@ pub fn UnsignedNat::of_string(String) -> Self
 pub fn UnsignedNat::print(Self) -> @lib.Pp
 pub fn UnsignedNat::sprint(Self) -> String
 pub fn UnsignedNat::to_string(Self) -> String
+pub impl @clib.VoCodec for UnsignedNat
 
 pub struct VarInternalizationData {
   var_intern_typ : RefType
@@ -1569,6 +1625,7 @@ pub(all) struct ZPosTy {
   z_ty : @kernel.Inductive
   pos_ty : @kernel.Inductive
 }
+pub impl @clib.VoCodec for ZPosTy
 
 // Type aliases
 pub type BranchExpr = @lib.CAst[(@list.List[@list.List[@lib.CAst[CasesPatternExprR]]], @lib.CAst[ConstrExprR])]
