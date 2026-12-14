@@ -1,0 +1,26 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/plugins/firstorder"
+
+import {
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/parsing",
+  "bobzhang/rocq/src/pretyping",
+  "moonbitlang/core/list",
+}
+
+// Values
+pub let firstorder_plugin_name : String
+
+pub let firstorder_using : @parsing.Entry[@list.List[@lib.CAst[@library.FullPath]]]
+
+pub let wit_firstorder_using : @pretyping.GenargType[@list.List[@lib.CAst[@library.FullPath]], @list.List[@pretyping.OrVar[(@lib.Loc?, @kernel.GlobRef)]], @list.List[@kernel.GlobRef]]
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

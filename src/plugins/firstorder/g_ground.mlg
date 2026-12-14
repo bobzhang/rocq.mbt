@@ -1,0 +1,234 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of plugins/firstorder/g_ground.mlg (+ g_ground.mli, empty): the
+   grammar rules are upstream's, the code blocks are MoonBit. Regenerate
+   g_ground.mbt with
+
+     moon run src/coqpp -- -o src/plugins/firstorder/g_ground.mbt \
+       --qualid Attributes=@vernac.attr_ --qualid Tactic_option=@vernac. \
+       --init g_ground_init src/plugins/firstorder/g_ground.mlg
+
+   (checked by uptodate_test.mbt). The extension blocks are run by
+   [g_ground_init], called from the [fn init] of firstorder_plugin.mbt,
+   after the plugin is declared to Mltop.
+
+   Deviations:
+   - [open Ltac_plugin / Sequent / Ground / Goptions / Tacticals /
+     Tacinterp / Stdarg / Tacarg / Procq.Prim] (and dune's [-open
+     Firstorder_core_plugin]): the functions are qualified
+     ([@firstorder_core.ground_tac], [@ltac.tactic_of_value], ...); the
+     witnesses of [Stdarg] / [Tacarg] and the entry [Procq.Prim.reference]
+     that the generated code names unqualified are package-level aliases
+     defined in the first code block. [Tactic_option.tac_option_locality]
+     is [@vernac.tac_option_locality] ([--qualid Tactic_option=@vernac.]).
+   - [declare_nat_option_and_ref] cannot fail on its constant key; its
+     error, if any, aborts. The triple [(set_default_solver,
+     default_solver, print_default_solver)] is the record
+     [gground_default_solver] (fields [put], whose [?loc] is an explicit
+     first argument, [get] and [print]).
+   - [ground_depth], [default_solver], [gen_ground_tac] and the printers
+     [pr_firstorder_using_raw/glob/typed] are prefixed by [gground_]; the
+     printers are eta-expanded in PRINTED BY & co. (their three ignored
+     printer arguments are generic). The types of the argument are given by
+     the type aliases [Wit_firstorder_using] / [Entry_firstorder_using]
+     (see src/coqpp/README.md).
+   - The binder [l'] of the third rule of [firstorder] is [l2] (MoonBit
+     identifiers have no primes).
+   - [Proofview.tclOR t (fun (e, info) -> Proofview.tclZERO ~info e)]
+     drops the (absent) exception info. *)
+
+{
+
+// Port of plugins/firstorder/g_ground.mlg (generated from g_ground.mlg by
+// coqpp: the code blocks are copied verbatim). See g_ground.mlg for the
+// deviations.
+
+///|
+/// [Tacarg.wit_tactic] (upstream opens [Tacarg])
+#warnings("-unused_value")
+let wit_tactic : @pretyping.GenargType[
+  @ltac.RawTacticExpr,
+  @ltac.GlobTacticExpr,
+  @ltac.TacValue,
+] = @ltac.wit_tactic
+
+///|
+/// [Stdarg.wit_reference] (upstream opens [Stdarg])
+#warnings("-unused_value")
+let wit_reference : @pretyping.GenargType[
+  @library.Qualid,
+  @pretyping.OrVar[(@lib.Loc?, @kernel.GlobRef)],
+  @kernel.GlobRef,
+] = @tactics.wit_reference
+
+///|
+/// [Stdarg.wit_preident]
+#warnings("-unused_value")
+let wit_preident : @pretyping.GenargType[String, String, String] = @tactics.wit_preident
+
+///|
+/// [Stdarg.wit_generic_tactic]
+#warnings("-unused_value")
+let wit_generic_tactic : @pretyping.GenargType[
+  @tactics.RawGenericTactic,
+  @pretyping.Empty,
+  @pretyping.Empty,
+] = @tactics.wit_generic_tactic
+
+///|
+/// [Procq.Prim.reference] (upstream opens [Procq.Prim])
+#warnings("-unused_value")
+let reference : @parsing.Entry[@library.Qualid] = @parsing.reference
+
+}
+
+DECLARE PLUGIN "rocq-runtime.plugins.firstorder"
+
+(* declaring search depth as a global option *)
+
+{
+
+///|
+/// [let { Goptions.get = ground_depth } = declare_nat_option_and_ref ...]
+let gground_depth : @library.Getter[Int] = @library.declare_nat_option_and_ref(
+  key=["Firstorder", "Depth"],
+  value=3,
+) catch {
+  e => abort("G_ground: " + @lib.string_of_ppcmds(@lib.CErrors::print(e)))
+}
+
+///|
+/// [ground_depth ()]
+fn gground_ground_depth() -> Int {
+  (gground_depth.get)()
+}
+
+///|
+/// [(set_default_solver, default_solver, print_default_solver)]
+let gground_default_solver : @vernac.TacticOption = @vernac.declare_tactic_option(
+  "Firstorder default solver",
+)
+
+}
+
+VERNAC COMMAND EXTEND Firstorder_Set_Solver CLASSIFIED AS SIDEFF
+| #[ locality = Tactic_option.tac_option_locality; ] [ "Set" "Firstorder" "Solver" generic_tactic(t) ] -> {
+      (gground_default_solver.put)(
+        None,
+        locality,
+        @tactics.Gentactic::intern(@library.Global::env(), t),
+      )
+  }
+END
+
+VERNAC COMMAND EXTEND Firstorder_Print_Solver CLASSIFIED AS QUERY
+| [ "Print" "Firstorder" "Solver" ] -> {
+    @lib.Feedback::msg_notice(
+      @lib.str("Firstorder solver tactic is ") + (gground_default_solver.print)()) }
+END
+
+{
+
+///|
+/// [gen_ground_tac ist taco ids bases]
+fn gground_gen_ground_tac(
+  ist : @ltac.InterpSign,
+  taco : @ltac.TacValue?,
+  ids : @list.List[@kernel.GlobRef],
+  bases : @list.List[String],
+) -> @engine.Tactic[Unit] {
+  let flags = @firstorder_core.get_flags()
+  @engine.tcl_or(
+    @engine.Goal::enter(gl => {
+      let solver = match taco {
+        Some(tac) => @ltac.tactic_of_value(ist, tac)
+        None => (gground_default_solver.get)()
+      }
+      let startseq : (@firstorder_core.SeqCont) -> @engine.Tactic[Unit] raise = k => {
+        @engine.Goal::enter(gl => {
+          let sigma = gl.sigma()
+          let env = gl.env()
+          let seq = @firstorder_core.Sequent::empty_seq(gground_ground_depth())
+          let (seq, sigma) = seq.extend_with_ref_list(flags~, env, sigma, ids)
+          let (seq, sigma) = seq.extend_with_auto_hints(flags~, env, sigma, bases)
+          @tactics.tcl_then(@engine.PvUnsafe::tcl_evars(sigma), k(seq))
+        })
+      }
+      if @ltac.get_debug() == DebugOn(0) {
+        @lib.Feedback::msg_debug(@printing.debug_pr_goal(gl))
+      }
+      let result = @firstorder_core.ground_tac(flags~, solver, startseq)
+      result
+    }),
+    e => @engine.tcl_zero(e),
+  )
+}
+
+///|
+/// [pr_firstorder_using_raw _ _ _]
+fn gground_pr_firstorder_using_raw(
+  l : @list.List[@library.Qualid],
+) -> @lib.Pp {
+  @ltac.pr_auto_using(q => @printing.pr_qualid(q), l)
+}
+
+///|
+/// [pr_firstorder_using_glob _ _ _]
+fn gground_pr_firstorder_using_glob(
+  l : @list.List[@pretyping.OrVar[(@lib.Loc?, @kernel.GlobRef)]],
+) -> @lib.Pp raise {
+  @ltac.pr_auto_using(
+    v => @printing.pr_or_var(
+      (x : (@lib.Loc?, @kernel.GlobRef)) => @printing.pr_global(x.1),
+      v,
+    ),
+    l,
+  )
+}
+
+///|
+/// [pr_firstorder_using_typed _ _ _]
+fn gground_pr_firstorder_using_typed(
+  l : @list.List[@kernel.GlobRef],
+) -> @lib.Pp raise {
+  @ltac.pr_auto_using(r => @printing.pr_global(r), l)
+}
+
+///|
+type Wit_firstorder_using = @pretyping.GenargType[
+  @list.List[@library.Qualid],
+  @list.List[@pretyping.OrVar[(@lib.Loc?, @kernel.GlobRef)]],
+  @list.List[@kernel.GlobRef],
+]
+
+///|
+type Entry_firstorder_using = @parsing.Entry[@list.List[@library.Qualid]]
+
+}
+
+ARGUMENT EXTEND firstorder_using
+  TYPED AS reference list
+  PRINTED BY { _ => _ => _ => l => gground_pr_firstorder_using_typed(l) }
+  RAW_PRINTED BY { _ => _ => _ => l => gground_pr_firstorder_using_raw(l) }
+  GLOB_PRINTED BY { _ => _ => _ => l => gground_pr_firstorder_using_glob(l) }
+| [ "using" ne_reference_list_sep(l,",") ] -> { l }
+| [ ] -> { @list.List([]) }
+END
+
+TACTIC EXTEND firstorder
+|   [ "firstorder" tactic_opt(t) firstorder_using(l) ] ->
+      { gground_gen_ground_tac(ist, t, l, @list.List([])) }
+|   [ "firstorder" tactic_opt(t) "with" ne_preident_list(l) ] ->
+      { gground_gen_ground_tac(ist, t, @list.List([]), l) }
+|   [ "firstorder" tactic_opt(t) firstorder_using(l)
+       "with" ne_preident_list(l2) ] ->
+      { gground_gen_ground_tac(ist, t, l, l2) }
+END

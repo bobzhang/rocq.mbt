@@ -1,0 +1,198 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/plugins/firstorder_core"
+
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/kernel",
+  "moonbitlang/core/list",
+}
+
+// Values
+pub fn and_tac(flags~ : Flags, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], (Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn arrow_tac(flags~ : Flags, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], (Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn axiom_tac(flags~ : Flags, Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn build_formula(flags~ : Flags, FormulaEnv, @kernel.Env, @engine.EvarMap, Side, Identifier, @kernel.Constr, (Bool) -> Int32) -> (FormulaEnv, Sum[Formula, Atom]) raise
+
+pub fn clear_global(@kernel.GlobRef) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn collect_quantified(@kernel.Env, @engine.EvarMap, Sequent) -> (@list.List[Formula], Sequent)
+
+pub fn compare_atom(Atom, Atom) -> Int32
+
+pub fn construct_nhyps(@kernel.Env, (@kernel.Inductive, @kernel.Instance)) -> Array[Int32]
+
+pub fn eq_uid(Uid, Uid) -> Bool
+
+pub let firstorder_core_plugin_name : String
+
+pub fn forall_tac(flags~ : Flags, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], (Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn formula_id(@kernel.Env, @kernel.GlobRef) -> Identifier
+
+pub fn get_flags() -> Flags
+
+pub fn goal_id() -> Identifier
+
+pub fn ground_tac(flags~ : Flags, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], ((Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn ind_hyps(@kernel.Env, @engine.EvarMap, Int32, (@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr]) -> Array[@kernel.RelContext]
+
+pub fn left_and_tac(flags~ : Flags, (@kernel.Inductive, @kernel.Instance), @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @kernel.GlobRef, (Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn left_exists_tac(flags~ : Flags, (@kernel.Inductive, @kernel.Instance), @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @kernel.GlobRef, (Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn left_false_tac(@kernel.GlobRef) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn left_or_tac(flags~ : Flags, (@kernel.Inductive, @kernel.Instance), @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @kernel.GlobRef, (Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A, B] lex_compare((A, A) -> Int32 raise?, (B, B) -> Int32 raise?, A, A, B, B) -> Int32 raise?
+
+pub fn[A, B, C] lex_compare3((A, A, B, B) -> Int32 raise?, (C, C) -> Int32 raise?, A, A, B, B, C, C) -> Int32 raise?
+
+pub fn ll_arrow_tac(flags~ : Flags, @kernel.Constr, @kernel.Constr, @kernel.Constr, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @kernel.GlobRef, (Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn ll_atom_tac(flags~ : Flags, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @kernel.GlobRef, (Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn ll_forall_tac(flags~ : Flags, @kernel.Constr, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @kernel.GlobRef, (Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn ll_ind_tac(flags~ : Flags, (@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], @kernel.GlobRef, (Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn meta_in_atom(Int32, Atom) -> Bool
+
+pub fn more_general(@kernel.Env, @engine.EvarMap, Item, Item) -> Bool raise
+
+pub fn or_tac(flags~ : Flags, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], (Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn quantified_tac(flags~ : Flags, @list.List[Formula], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], (Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn repr_atom(FormulaEnv, Atom) -> @kernel.Constr
+
+pub fn unif_atoms(check~ : Bool, FormulaEnv, @kernel.Env, @engine.EvarMap, Int32, @kernel.Constr, Atom, Atom) -> Instance? raise
+
+pub fn wrap(flags~ : Flags, Int32, Bool, (Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+// Errors
+
+// Types and methods
+pub struct Atom {
+  // private fields
+}
+
+pub(all) struct Atoms {
+  positive : @list.List[Atom]
+  negative : @list.List[Atom]
+}
+
+pub struct Flags {
+  reds : @kernel.Reds
+}
+pub fn Flags::new(@kernel.Reds) -> Self
+
+pub struct Formula {
+  id : Identifier
+  uid : Uid
+  pat : Pattern
+  atoms : Atoms
+}
+
+pub struct FormulaEnv {
+  // private fields
+}
+pub fn FormulaEnv::empty() -> Self
+
+pub enum Identifier {
+  GoalId
+  FormulaId(@kernel.GlobRef)
+}
+
+pub(all) enum Instance {
+  Real(Item, Int32)
+  Phantom(@kernel.Constr)
+}
+
+pub struct Item {
+  // private fields
+}
+pub fn Item::is_ground(Self) -> Bool
+pub fn Item::repr(Self) -> (Int32, @kernel.Constr)
+pub impl Compare for Item
+pub impl Eq for Item
+
+pub(all) enum LeftArrowPattern {
+  LLatom
+  LLfalse((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])
+  LLand((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])
+  LLor((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])
+  LLforall(@kernel.Constr)
+  LLexists((@kernel.Inductive, @kernel.Instance), @list.List[@kernel.Constr])
+  LLarrow(@kernel.Constr, @kernel.Constr, @kernel.Constr)
+}
+
+pub(all) enum LeftPattern {
+  Lfalse
+  Land((@kernel.Inductive, @kernel.Instance))
+  Lor((@kernel.Inductive, @kernel.Instance))
+  Lforall(Int32, @kernel.Constr, Bool)
+  Lexists((@kernel.Inductive, @kernel.Instance))
+  LA(LeftArrowPattern)
+}
+
+pub(all) enum Pattern {
+  LeftPattern(LeftPattern)
+  RightPattern(RightPattern)
+}
+
+pub(all) enum RightPattern {
+  Rarrow
+  Rand
+  Ror
+  Rfalse
+  Rforall
+  Rexists(Int32, @kernel.Constr, Bool)
+}
+
+pub struct Sequent {
+  // private fields
+}
+pub fn Sequent::add_concl(Self, flags~ : Flags, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> Self raise
+pub fn Sequent::add_formula(Self, flags~ : Flags, hint~ : Bool, @kernel.Env, @engine.EvarMap, @kernel.GlobRef, @kernel.Constr) -> Self raise
+pub fn Sequent::deepen(Self) -> Self
+pub fn Sequent::empty_seq(Int32) -> Self
+pub fn Sequent::extend_with_auto_hints(Self, flags~ : Flags, @kernel.Env, @engine.EvarMap, @list.List[String]) -> (Self, @engine.EvarMap) raise
+pub fn Sequent::extend_with_ref_list(Self, flags~ : Flags, @kernel.Env, @engine.EvarMap, @list.List[@kernel.GlobRef]) -> (Self, @engine.EvarMap) raise
+pub fn Sequent::has_fuel(Self) -> Bool
+pub fn Sequent::iter_redexes(Self, (Atoms) -> Unit raise?) -> Unit raise?
+pub fn Sequent::lookup(Self, @kernel.Env, @engine.EvarMap, (@kernel.GlobRef, Item?)) -> Bool raise
+pub fn Sequent::make_simple_atoms(Self) -> Atoms
+pub fn Sequent::mem_hyp(Self, String) -> Bool
+pub fn Sequent::re_add_formula_list(Self, @engine.EvarMap, @list.List[Formula]) -> Self
+pub fn Sequent::record(Self, @kernel.Env, (@kernel.GlobRef, Item?)) -> Self
+pub fn Sequent::state(Self) -> FormulaEnv
+pub fn Sequent::take_formula(Self, @kernel.Env, @engine.EvarMap) -> (Formula, Self) raise @clib.EmptyHeap
+
+pub(all) enum Side {
+  Hyp(Bool)
+  Concl
+}
+
+pub(all) enum Sum[A, B] {
+  Left(A)
+  Right(B)
+}
+
+pub struct Uid {
+  // private fields
+}
+
+// Type aliases
+pub type Counter = (Bool) -> Int32
+
+pub type HItem = (@kernel.GlobRef, Item?)
+
+pub type SeqCont = (Sequent) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+// Traits
