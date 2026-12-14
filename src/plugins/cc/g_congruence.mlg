@@ -1,0 +1,67 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of plugins/cc/g_congruence.mlg (+ g_congruence.mli, empty): the
+   grammar rules are upstream's, the code blocks are MoonBit. Regenerate
+   g_congruence.mbt with
+
+     moon run src/coqpp -- -o src/plugins/cc/g_congruence.mbt \
+       --init g_congruence_init src/plugins/cc/g_congruence.mlg
+
+   (checked by uptodate_test.mbt). The extension blocks are run by
+   [g_congruence_init], called from the [fn init] of cc_plugin.mbt, after
+   the plugin is declared to Mltop.
+
+   Deviations:
+   - [Cctac.congruence_tac], [simple_congruence_tac] and [f_equal] (upstream
+     opens [Cctac]) are [@cc_core.congruence_tac], ... ([f_equal], a
+     module-level tactic, is the function [@cc_core.f_equal()]).
+   - The witnesses of [Stdarg] that upstream opens ([wit_natural],
+     [wit_constr]) are package-level aliases defined in the first code
+     block. *)
+
+{
+// Port of plugins/cc/g_congruence.mlg (generated from g_congruence.mlg by
+// coqpp: the code blocks are copied verbatim). See g_congruence.mlg for the
+// deviations.
+
+///|
+/// [Stdarg.wit_natural] (upstream opens [Stdarg])
+#warnings("-unused_value")
+let wit_natural : @pretyping.GenargType[Int, Int, Int] = @tactics.wit_natural
+
+///|
+/// [Stdarg.wit_constr]
+#warnings("-unused_value")
+let wit_constr : @pretyping.GenargType[
+  @interp.ConstrExpr,
+  @interp.GlobConstrAndExpr,
+  @kernel.Constr,
+] = @tactics.wit_constr
+}
+
+DECLARE PLUGIN "rocq-runtime.plugins.cc"
+
+(* Tactic registration *)
+
+TACTIC EXTEND cc
+| [ "congruence" natural_opt(n) ] ->
+   { @cc_core.congruence_tac(n, @list.List([])) }
+| [ "congruence" natural_opt(n) "with" ne_constr_list(l) ] ->
+   { @cc_core.congruence_tac(n, l) }
+| [ "simple" "congruence" natural_opt(n) ] ->
+   { @cc_core.simple_congruence_tac(n, @list.List([])) }
+| [ "simple" "congruence" natural_opt(n) "with" ne_constr_list(l) ] ->
+   { @cc_core.simple_congruence_tac(n, l) }
+END
+
+TACTIC EXTEND f_equal
+| [ "f_equal" ] -> { @cc_core.f_equal() }
+END

@@ -1,0 +1,166 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/plugins/cc_core"
+
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
+  "moonbitlang/core/list",
+}
+
+// Values
+pub fn add_aterm(State, ATerm) -> Int32 raise
+
+pub fn add_disequality(State, From, ATerm, ATerm) -> Unit raise
+
+pub fn add_equality(State, String, ATerm, ATerm) -> Unit raise
+
+pub fn add_quant(State, String, Bool, (Int32, PattKind, CcPattern, PattKind, CcPattern)) -> Unit
+
+pub fn aterm(Forest, Int32) -> ATerm
+
+pub fn axioms(Forest, @kernel.Constr) -> (ATerm, ATerm) raise @clib.NotFound
+
+pub fn build_projection(@kernel.Env, @engine.EvarMap, (@kernel.Constructor, @kernel.Instance), Int32, @kernel.Constr, @kernel.Constr, @kernel.Constr, @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn build_proof(@kernel.Env, @engine.EvarMap, Forest, ProofTarget) -> Proof raise
+
+pub let cc_core_plugin_name : String
+
+pub fn congruence_tac(Int32?, @list.List[@kernel.Constr]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn constr_of_axiom(@kernel.Constr) -> @kernel.Constr
+
+pub fn debug_congruence(() -> @lib.Pp raise) -> Unit raise
+
+pub fn empty(@kernel.Env, @engine.EvarMap, Int32) -> State
+
+pub fn execute(Bool, State) -> Explanation? raise
+
+pub fn f_equal() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn find_oldest_pac(Forest, Int32, PaConstructor) -> Int32 raise @clib.NotFound
+
+pub fn forest(State) -> Forest
+
+pub fn get_constructor_info(Forest, Int32) -> CInfo
+
+pub fn join_path(Forest, Int32, Int32) -> (@list.List[((Int32, Int32), CcEq[Rule])], @list.List[((Int32, Int32), CcEq[Rule])])
+
+pub fn pr_idx_term(@kernel.Env, @engine.EvarMap, Forest, Int32) -> @lib.Pp raise
+
+pub fn simple_congruence_tac(Int32?, @list.List[@kernel.Constr]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn subterms(Forest, Int32) -> (Int32, Int32)
+
+pub fn tail_pac(PaConstructor) -> PaConstructor
+
+// Errors
+
+// Types and methods
+pub struct ATerm {
+  // private fields
+}
+pub fn ATerm::constr(Self) -> @kernel.Constr
+pub fn ATerm::equal(Self, Self) -> Bool
+pub fn ATerm::hash(Self) -> Int32
+pub fn ATerm::mk_appli(Self, Self) -> Self
+pub fn ATerm::mk_constructor(@kernel.Env, CInfo) -> Self
+pub fn ATerm::mk_product(@kernel.Sort, @kernel.Sort) -> Self
+pub fn ATerm::mk_symb(@kernel.Constr) -> Self
+pub fn ATerm::nth_arg(Self, Int32) -> Self
+
+pub(all) struct CInfo {
+  ci_constr : CcConstructor
+  ci_arity : Int32
+  ci_nhyps : Int32
+}
+
+pub(all) enum CcConstructor {
+  Construct((@kernel.Constructor, @kernel.Instance))
+  Int(Int64)
+  Float(Double)
+  String(Bytes)
+}
+
+pub(all) struct CcEq[A] {
+  lhs : Int32
+  rhs : Int32
+  rule : A
+}
+
+pub(all) enum CcPattern {
+  PApp(ATerm, @list.List[CcPattern])
+  PVar(Int32, @list.List[CcPattern])
+}
+
+pub(all) enum Explanation {
+  Discrimination((Int32, PaConstructor, Int32, PaConstructor))
+  Contradiction(CcEq[From])
+  Incomplete(@list.List[(@kernel.Constr, Int32)])
+}
+
+pub struct Forest {
+  // private fields
+}
+
+pub(all) enum From {
+  Goal
+  Hyp(@kernel.Constr)
+  HeqG(String)
+  HeqnH(String, String)
+}
+
+#derive(Eq)
+pub(all) struct PaConstructor {
+  cnode : Int32
+  arity : Int32
+  args : @list.List[Int32]
+}
+pub impl Compare for PaConstructor
+
+pub(all) enum PattKind {
+  Normal
+  Trivial(@kernel.Constr)
+  CreatesVariables
+}
+
+pub struct Proof {
+  p_lhs : ATerm
+  p_rhs : ATerm
+  p_rule : ProofRule
+}
+
+pub(all) enum ProofRule {
+  Ax(@kernel.Constr)
+  SymAx(@kernel.Constr)
+  Refl(ATerm)
+  Trans(Proof, Proof)
+  Congr(Proof, Proof)
+  Inject(Proof, (@kernel.Constructor, @kernel.Instance), Int32, Int32)
+}
+
+pub(all) enum ProofTarget {
+  Discr(Int32, PaConstructor, Int32, PaConstructor)
+  Prove(Int32, Int32)
+}
+
+pub(all) enum Rule {
+  Congruence
+  Axiom(@kernel.Constr, Bool)
+  Injection(Int32, PaConstructor, Int32, PaConstructor, Int32)
+}
+
+pub struct State {
+  // private fields
+}
+
+// Type aliases
+pub using @kernel {type Constr as Axiom}
+
+pub type Disequality = CcEq[From]
+
+pub type Equality = CcEq[Rule]
+
+// Traits

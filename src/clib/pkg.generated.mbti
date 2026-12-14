@@ -25,6 +25,8 @@ pub(all) suberror DynAlreadyRegistered {
   DynAlreadyRegistered(String)
 }
 
+pub(all) suberror EmptyHeap
+
 #derive(@debug.Debug)
 pub(all) suberror Exit
 
@@ -158,6 +160,17 @@ pub fn[A, B] DynTag::compare_tag(Self[A], Self[B]) -> Int32
 pub fn[A] DynTag::id(Self[A]) -> Int32
 pub fn[A] DynTag::repr(Self[A]) -> String
 pub fn[A, B] DynTag::same(Self[A], Self[B]) -> Bool
+
+pub enum FunctionalHeap[A] {
+  Leaf
+  Node(FunctionalHeap[A], A, FunctionalHeap[A])
+}
+pub fn[A : Compare] FunctionalHeap::add(Self[A], A) -> Self[A]
+pub fn[A] FunctionalHeap::empty() -> Self[A]
+pub fn[A, B] FunctionalHeap::fold(Self[A], (A, B) -> B raise?, B) -> B raise?
+pub fn[A] FunctionalHeap::iter(Self[A], (A) -> Unit raise?) -> Unit raise?
+pub fn[A] FunctionalHeap::maximum(Self[A]) -> A raise EmptyHeap
+pub fn[A : Compare] FunctionalHeap::remove(Self[A]) -> Self[A] raise EmptyHeap
 
 pub struct Hashcons[T] {
   hashcons : ((T) -> (Int32, T), T) -> (Int32, T)
