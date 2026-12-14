@@ -237,6 +237,12 @@ fn ter_is_extended(c : TerminalColor) -> Bool {
 }
 
 ///|
+/// [Terminal.repr st]: the SGR codes of a style.
+pub fn Terminal::repr(st : TerminalStyle) -> Array[Int32] {
+  ter_repr(st)
+}
+
+///|
 /// [repr st]: the SGR codes of a style.
 fn ter_repr(st : TerminalStyle) -> Array[Int32] {
   let res = []

@@ -1,0 +1,181 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/toplevel"
+
+import {
+  "bobzhang/rocq/src/boot",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/proofs",
+  "bobzhang/rocq/src/stm",
+  "bobzhang/rocq/src/sysinit",
+  "bobzhang/rocq/src/vernac",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/list",
+}
+
+// Values
+pub fn aux_file_name_for(String) -> String raise
+
+pub fn aux_recording() -> Bool
+
+pub fn compile_dependency(String, String) -> Unit raise
+
+pub fn compile_file(@sysinit.Coqargs, @stm.StmOpt, Coqcargs, @list.List[@sysinit.InjectionCommand]) -> Unit raise
+
+pub fn coqc_main_entry(@list.List[String]) -> Unit raise
+
+pub let coqc_specific_usage : @boot.SpecificUsage
+
+pub let coqcargs_default : Coqcargs
+
+pub fn coqcargs_parse(@list.List[String]) -> Coqcargs
+
+pub fn coqloop_feed(@lib.Feedback) -> Unit
+
+pub fn coqloop_run(opts~ : @sysinit.Coqargs, state~ : VernacState) -> Unit raise
+
+pub let coqtop_specific_usage : @boot.SpecificUsage
+
+pub let coqtop_toplevel : CustomToplevel[(ToplevelOptions, @stm.StmOpt), VernacState]
+
+pub let custom_coqc : CustomToplevel[((Coqcargs, Color), @stm.StmOpt), @list.List[@sysinit.InjectionCommand]]
+
+pub fn ensure_exists_with_prefix(src~ : String, tgt~ : String?, src_ext~ : String, tgt_ext~ : String) -> (String, String) raise
+
+pub fn ensure_no_pending_proofs(filename~ : String, @vernac.Vernacstate) -> Unit raise
+
+pub fn[T] fatal_error(@lib.Pp) -> T
+
+pub fn init_color(Color) -> Unit raise
+
+pub fn init_toploop(@sysinit.Coqargs, @list.List[@sysinit.InjectionCommand]) -> VernacState raise
+
+pub fn install_os_hooks() -> Unit
+
+pub fn interp_vernac(check~ : Bool, state~ : VernacState, @lib.CAst[@vernac.VernacControlGenR[@lib.CAst[@vernac.ControlFlagR], @vernac.SynterpVernacExpr]]) -> VernacState raise
+
+pub fn load_init_vernaculars(@sysinit.Coqargs, state~ : VernacState) -> VernacState raise
+
+pub fn load_rcfile(rcfile~ : String?, state~ : VernacState) -> VernacState raise
+
+pub fn load_vernac(beautify? : Bool, check~ : Bool, state~ : VernacState, source? : @lib.LocSource, String) -> VernacState raise
+
+pub fn ltac_debug_answer(@vernac.DebugAnswer) -> Unit raise
+
+pub fn ltac_debug_parse() -> @vernac.DebugAction
+
+pub fn make_time_output(@sysinit.TimeConfig) -> TimeOutput raise
+
+pub fn os_digest_file(String) -> String raise @vernac.SysError
+
+pub fn os_file_system() -> @vernac.FileSystem
+
+pub fn os_getcwd() -> String
+
+pub fn os_isatty(Int32) -> Bool
+
+pub fn os_library_cached(String) -> Bool
+
+pub fn os_normalize_path(String) -> String
+
+pub fn os_open_out(String, truncate? : Bool) -> @vernac.OutChannel raise @vernac.SysError
+
+pub fn os_read_char() -> Char?
+
+pub fn os_read_file(String) -> String raise @vernac.SysError
+
+pub fn os_read_line() -> String?
+
+pub fn parse_extra_colors(emacs~ : Bool, @list.List[String]) -> (Color, @list.List[String])
+
+pub fn print_style_tags(Color) -> Unit raise
+
+pub fn process_expr(state~ : VernacState, @lib.CAst[@vernac.VernacControlGenR[@lib.CAst[@vernac.ControlFlagR], @vernac.SynterpVernacExpr]]) -> VernacState raise
+
+pub fn record_in_aux(String, String) -> Unit
+
+pub fn record_in_aux_at(loc? : @lib.Loc, String, String) -> Unit
+
+pub fn record_in_aux_set_at(loc? : @lib.Loc) -> Unit
+
+pub fn start_aux_file(aux_file~ : String, v_file~ : String) -> Unit
+
+pub fn[A, B] start_coq(CustomToplevel[(A, @stm.StmOpt), B], @list.List[String]) -> Unit raise
+
+pub fn stop_aux_file() -> Unit
+
+pub fn toplevel_flush_all() -> Unit
+
+pub let vo_stub_magic : String
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Color {
+  ColorOn
+  ColorAuto
+  ColorEmacs
+  ColorOff
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CompilationMode {
+  BuildVo
+  BuildVos
+  BuildVok
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CoqcGlobOutput {
+  NoGlob
+  GlobFile(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Coqcargs {
+  compilation_mode : CompilationMode
+  compile_file : String?
+  compilation_output_name : String?
+  beautify : Bool
+  glob_out : CoqcGlobOutput?
+  output_context : Bool
+}
+
+pub(all) enum CoqtopQuery {
+  PrintTags
+}
+
+pub(all) struct CustomToplevel[A, B] {
+  parse_extra : (@sysinit.Coqargs, @list.List[String]) -> (A, @list.List[String]) raise
+  usage : @boot.SpecificUsage
+  init_extra : (A, @list.List[@sysinit.InjectionCommand], @sysinit.Coqargs) -> B raise
+  initial_args : @sysinit.Coqargs
+  run : (A, @sysinit.Coqargs, B) -> Unit raise
+}
+
+pub(all) enum RunMode {
+  Interactive
+  Batch
+  Query(CoqtopQuery)
+}
+
+pub enum TimeOutput {
+  ToFeedback
+  ToChannel(@vernac.Formatter)
+}
+
+pub(all) struct ToplevelOptions {
+  run_mode : RunMode
+  color_mode : Color
+}
+
+pub(all) struct VernacState {
+  doc : @stm.Doc
+  sid : @lib.Stateid
+  proof : @proofs.Proof?
+  time : TimeOutput?
+}
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,283 @@
+// Port of topbin/rocq.ml (the [rocq] command), with the parts of
+// topbin/rocqshim.ml and topbin/rocqworker.ml it needs.
+//
+// Deviations:
+// - No worker processes: upstream [rocq compile] / [rocq repl] exec the
+//   [rocqworker] executable ([--kind=compile] / [--kind=repl]), found
+//   through Findlib; here the corresponding toplevels ([Coqc.main],
+//   [Coqtop.start_coq coqtop_toplevel]) run in this process, after the OS
+//   hooks are installed ([@toplevel.install_os_hooks]). [-debug-shim]
+//   therefore only prints the name of the toplevel that runs.
+//   [putenv_from_file] (the ROCQ environment file of the shim) is done by
+//   Boot.Env's own reading of coq_environment.txt.
+// - The plugins linked in the program (statically: see PORTING.md,
+//   Plugins) are the Ltac plugin, tauto and Number/String Notation; their
+//   initialisation runs because this package imports them.
+// - Subcommands whose programs are not ported (native-precompile, check,
+//   votour, preprocess-mlg (use [moon run src/coqpp]), dep, find, doc, wc,
+//   workmgr, tex, makefile, timelog2html, repl-with-drop, print-mod-uid)
+//   print an error and exit with code 1.
+// - [rocqworker]'s proof/query/tactic workers do not exist (see src/stm).
+
+///|
+/// [Rocqshim.init_opts] (the part [try_run_queries] uses)
+priv struct ShimOpts {
+  boot : Bool
+  coqlib : String?
+  queries : Array[@boot.Query]
+}
+
+///|
+/// [Rocqshim.parse_query]
+fn shim_parse_query(s : String) -> @boot.Query? {
+  match s {
+    "-config" | "--config" => Some(PrintConfig)
+    "-where" => Some(PrintWhere)
+    "-v" | "-version" | "--version" => Some(PrintVersion)
+    "-print-version" | "--print-version" => Some(PrintMachineReadableVersion)
+    _ => None
+  }
+}
+
+///|
+/// [Rocqshim.parse_args]
+fn shim_parse_args(args : Array[String]) -> ShimOpts {
+  let mut boot = false
+  let mut coqlib = None
+  let queries = []
+  let mut i = 0
+  while i < args.length() {
+    match args[i] {
+      "-boot" => boot = true
+      "-coqlib" if i + 1 < args.length() => {
+        coqlib = Some(args[i + 1])
+        i += 1
+      }
+      "-I" if i + 1 < args.length() => i += 1
+      arg =>
+        match shim_parse_query(arg) {
+          Some(q) => queries.push(q)
+          None => ()
+        }
+    }
+    i += 1
+  }
+  { boot, coqlib, queries }
+}
+
+///|
+/// [Rocqshim.try_run_queries]
+fn shim_try_run_queries(args : Array[String]) -> Bool raise {
+  let opts = shim_parse_args(args)
+  if opts.queries.is_empty() {
+    false
+  } else {
+    match
+      @boot.Env::print_queries_maybe_init(
+        warn_ignored_coqlib=() => (),
+        boot=opts.boot,
+        coqlib=opts.coqlib,
+        None,
+        @list.List(opts.queries),
+      ) {
+      Ok(_) => ()
+      Err(msg) => {
+        eprintln(msg)
+        @boot.exit(1)
+      }
+    }
+    true
+  }
+}
+
+///|
+/// [Rocq.subcommand]
+priv enum Subcommand {
+  Compile
+  Repl
+  ReplWithDrop
+  NativePrecompile
+  Check
+  Votour
+  PpMlg
+  Dep
+  Find
+  Doc
+  Wc
+  Workmgr
+  Tex
+  Makefile
+  Timelog2Html
+  PrintModUid
+}
+
+///|
+let subcommands : Array[(String, String, Subcommand)] = [
+  ("compile", "Compile a Rocq source file", Compile),
+  ("c", "Alias for compile", Compile),
+  ("repl", "Interactive read-eval-print loop", Repl),
+  ("top", "Alias for repl", Repl),
+  ("repl-with-drop", "repl with Drop command", ReplWithDrop),
+  ("top-with-drop", "Alias for repl-with-drop", ReplWithDrop),
+  (
+    "native-precompile", "Preprocess a compiled Rocq file for use by native_compute",
+    NativePrecompile,
+  ),
+  (
+    "check", "Check a compiled Rocq file (alias for command rocqchk)", Check,
+  ),
+  ("votour", "Low level debugging of compiled files", Votour),
+  (
+    "preprocess-mlg", "Preprocess Rocq grammar files (.mlg) to produce OCaml sources",
+    PpMlg,
+  ),
+  ("pp-mlg", "Alias for preprocess-mlg", PpMlg),
+  ("dep", "Print dependencies for compiling Rocq files", Dep),
+  ("find", "Print load-path information for Rocq findlib packages", Find),
+  ("doc", "Generate documentation from a Rocq source file", Doc),
+  ("wc", "Count lines of code in a Rocq source file", Wc),
+  (
+    "workmgr", "Control the number of parallel workers used by Rocq", Workmgr,
+  ),
+  ("tex", "Process Rocq code in a Latex document", Tex),
+  ("makefile", "Generate a Makefile to compile a Rocq project", Makefile),
+  (
+    "timelog2html", "Combine timing information and a Rocq source file", Timelog2Html,
+  ),
+  (
+    "print-mod-uid", "Print the native-compile name of the library in a .vo file (internal)",
+    PrintModUid,
+  ),
+]
+
+///|
+/// [print_usage fmt ()]
+fn usage_text() -> String {
+  let mut longest_subcmd = 0
+  for s in subcommands {
+    if s.0.length() > longest_subcmd {
+      longest_subcmd = s.0.length()
+    }
+  }
+  let lines = subcommands.map(s => {
+    let (cmd, doc, _) = s
+    let separator = " ".repeat(3 + longest_subcmd - cmd.length())
+    "    " + cmd + separator + doc
+  })
+  "Usage: rocq [-debug-shim] {-v|--version|--print-version|--help|SUBCOMMAND} [ARGUMENTS...]\n" +
+  "\n  -v, --version: print human readable version info" +
+  "\n  --print-version: print machine readable version info" +
+  "\n\n" +
+  "Supported subcommands:\n\n" +
+  lines.join("\n") +
+  "\n" +
+  "\n" +
+  "Use \"rocq subcommand --help\" to get more information about a given subcommand.\n"
+}
+
+///|
+/// [fatal_error fmt]: print on stderr and exit 1.
+fn[T] fatal_error(msg : String) -> T {
+  eprint_no_nl(msg)
+  @boot.exit(1)
+}
+
+///|
+/// [prerr_string] (the messages end with a newline).
+fn eprint_no_nl(s : String) -> Unit {
+  if s.has_suffix("\n") {
+    eprintln(s.unsafe_substring(start=0, end=s.length() - 1))
+  } else {
+    eprintln(s)
+  }
+}
+
+///|
+/// [error_usage ()]
+fn[T] error_usage() -> T {
+  fatal_error(usage_text())
+}
+
+///|
+/// [run_subcommand opts args cmd]
+fn run_subcommand(
+  debug_shim : Bool,
+  name : String,
+  args : Array[String],
+  cmd : Subcommand,
+) -> Unit raise {
+  let args = @list.List(args)
+  match cmd {
+    Compile => {
+      if debug_shim {
+        eprintln("Using rocqworker --kind=compile (in process)")
+      }
+      @toplevel.install_os_hooks()
+      @toplevel.coqc_main_entry(args)
+    }
+    Repl => {
+      if debug_shim {
+        eprintln("Using rocqworker --kind=repl (in process)")
+      }
+      @toplevel.install_os_hooks()
+      @toplevel.start_coq(@toplevel.coqtop_toplevel, args)
+    }
+    _ =>
+      fatal_error(
+        "Error: the subcommand " +
+        name +
+        " is not available in the MoonBit port of Rocq.\n",
+      )
+  }
+}
+
+///|
+fn main {
+  let argv = @env.args()
+  if argv.length() < 2 {
+    error_usage()
+  }
+  let args = argv[1:].to_array()
+  // [Rocqshim.parse_opts]
+  let (debug_shim, args) = if args.length() > 0 && args[0] == "-debug-shim" {
+    (true, args[1:].to_array())
+  } else {
+    (false, args)
+  }
+  try {
+    match args {
+      // help prints
+      ["-h" | "-H" | "-help" | "--help", ..] => {
+        print_no_nl(usage_text())
+        @boot.exit(0)
+      }
+      [cmd, .. rest] =>
+        match subcommands.search_by(s => s.0 == cmd) {
+          Some(i) => run_subcommand(debug_shim, cmd, rest.to_array(), subcommands[i].2)
+          None => {
+            @toplevel.install_os_hooks()
+            if !shim_try_run_queries(args) {
+              fatal_error("Unknown subcommand " + cmd + "\n" + usage_text())
+            }
+          }
+        }
+      [] => error_usage()
+    }
+  } catch {
+    e => {
+      // uncaught exception (upstream: printed by the OCaml runtime)
+      @vernac.print_err_exn(e)
+      @boot.exit(2)
+    }
+  }
+}
+
+///|
+/// [print_string] (the messages end with a newline).
+fn print_no_nl(s : String) -> Unit {
+  if s.has_suffix("\n") {
+    println(s.unsafe_substring(start=0, end=s.length() - 1))
+  } else {
+    println(s)
+  }
+}

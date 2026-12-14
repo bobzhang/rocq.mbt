@@ -1,0 +1,15 @@
+import {
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/vernac",
+  "bobzhang/rocq/src/boot",
+  "bobzhang/rocq/src/toplevel",
+  "bobzhang/rocq/src/plugins/ltac",
+  "bobzhang/rocq/src/plugins/tauto",
+  "bobzhang/rocq/src/plugins/syntax",
+  "moonbitlang/core/list",
+  "moonbitlang/core/env",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "native"
