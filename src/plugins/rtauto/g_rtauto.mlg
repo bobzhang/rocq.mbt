@@ -1,0 +1,40 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of plugins/rtauto/g_rtauto.mlg (+ g_rtauto.mli, empty): the
+   grammar rules are upstream's, the code blocks are MoonBit. Regenerate
+   g_rtauto.mbt with
+
+     moon run src/coqpp -- -o src/plugins/rtauto/g_rtauto.mbt \
+       --init g_rtauto_init src/plugins/rtauto/g_rtauto.mlg
+
+   (checked by uptodate_test.mbt). The extension blocks are run by
+   [g_rtauto_init], called from init_order.mbt, after the plugin is
+   declared to Mltop.
+
+   Deviations:
+   - [open Ltac_plugin]: nothing of it is named in the code blocks (the
+     generated code qualifies [Tacentries]).
+   - [Refl_tauto.rtauto_tac], a module-level tactic, is the function
+     [rtauto_tac()] of the same package. *)
+
+{
+
+// Port of plugins/rtauto/g_rtauto.mlg (generated from g_rtauto.mlg by
+// coqpp: the code blocks are copied verbatim). See g_rtauto.mlg for the
+// deviations.
+
+}
+
+DECLARE PLUGIN "rocq-runtime.plugins.rtauto"
+
+TACTIC EXTEND rtauto
+| [ "rtauto" ] -> { rtauto_tac() }
+END

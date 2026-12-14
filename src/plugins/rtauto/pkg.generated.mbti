@@ -1,12 +1,84 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "bobzhang/rocq/src/plugins/rtauto"
 
+import {
+  "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/list",
+}
+
 // Values
+pub fn branching(State) -> @list.List[State] raise @lib.Break
+
+pub fn ford_compare(Form, Form) -> Int32
+
+pub fn[A, B] init_state(@list.List[(A, Form, B)], Form) -> State
+
+pub fn make_form(@kernel.Env, @engine.EvarMap, AtomEnv, @kernel.Constr) -> Form raise
+
+pub fn make_hyps(@kernel.Env, @engine.EvarMap, AtomEnv, @list.List[@kernel.Constr], @list.List[@kernel.NamedDecl]) -> @list.List[((String, @kernel.Relevance), Form)] raise
+
+pub fn pp(State) -> @lib.Pp
+
+pub fn pp_info() -> Unit
+
+pub fn pr_form(Form) -> @lib.Pp
+
+pub fn project(State) -> Proof
+
+pub fn reset_info() -> Unit
+
 pub let rtauto_plugin_name : String
+
+pub fn rtauto_tac() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn success(State) -> Bool
 
 // Errors
 
 // Types and methods
+pub(all) struct AtomEnv {
+  mut next : Int32
+  mut env : @list.List[(@kernel.Constr, Int32)]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Form {
+  Atom(Int32)
+  Arrow(Form, Form)
+  Bot
+  Conjunct(Form, Form)
+  Disjunct(Form, Form)
+}
+pub impl Compare for Form
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Proof {
+  Ax(Int32)
+  I_Arrow(Proof)
+  E_Arrow(Int32, Int32, Proof)
+  D_Arrow(Int32, Proof, Proof)
+  E_False(Int32)
+  I_And(Proof, Proof)
+  E_And(Int32, Proof)
+  D_And(Int32, Proof)
+  I_Or_l(Proof)
+  I_Or_r(Proof)
+  E_Or(Int32, Proof, Proof)
+  D_Or(Int32, Proof)
+  Pop(Int32, Proof)
+}
+
+type Sequent
+
+type Slice
+
+pub enum State {
+  Complete(Proof)
+  Incomplete(Sequent, @list.List[Slice])
+}
 
 // Type aliases
 
