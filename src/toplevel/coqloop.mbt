@@ -51,8 +51,8 @@
 //   [g_toplevel_vernac_toplevel(pm)] (g_toplevel.mlg). The private
 //   [Coqloop.TopErr] module is the namespace [TopErr::].
 // - The option [Rocqtop Exit On Error] is a top-level [let] kept alive in
-//   [fn init] (PORTING.md, Registration by top-level [let]), as is the
-//   [parse_to_dot] entry.
+//   init_order.mbt (PORTING.md, Registration by top-level [let]), as is
+//   the [parse_to_dot] entry.
 
 ///|
 let print_emacs : Ref[Bool] = Ref(false)
@@ -991,12 +991,4 @@ pub fn coqloop_run(
   let tl_feed = @lib.Feedback::add_feeder(coqloop_feed)
   let _ : VernacState = coqloop_loop(state~)
   @lib.Feedback::del_feeder(tl_feed)
-}
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(exit_on_error_getter)
-  @clib.keep_alive(parse_to_dot)
 }

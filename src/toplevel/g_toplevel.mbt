@@ -49,7 +49,7 @@ let qualid : @parsing.Entry[@library.Qualid] = @parsing.qualid
 
 ///|
 #warnings("-unused_value")
-fn init {
+fn g_toplevel_init_0() -> Unit {
   @parsing.Procq::grammar_extend(
     vernac_toplevel,
     @parsing.Procq::fresh(
@@ -222,4 +222,10 @@ pub fn g_toplevel_vernac_toplevel(
 ) -> @parsing.Entry[VernacToplevel?] {
   @vernac.pvernac_unsafe_set_tactic_entry(pm)
   vernac_toplevel
+}
+
+///|
+/// Runs the extension blocks of this file, in order.
+fn g_toplevel_init() -> Unit {
+  g_toplevel_init_0()
 }

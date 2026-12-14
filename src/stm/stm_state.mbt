@@ -79,7 +79,8 @@ fn state_of_id(id : @lib.Stateid) -> StmState {
 }
 
 ///|
-fn init {
+/// [let () = Stateid.set_is_valid ...] (called from init_order.mbt)
+fn init_stm_state() -> Unit {
   @engine.set_stateid_is_valid((_doc, id) => !(state_of_id(id) is Expired))
 }
 
@@ -140,10 +141,14 @@ fn State::is_cached_gen(
 ) -> Bool raise {
   if id == state_cur_id.val {
     match vcs_cur.val.get_info(id) {
-      Some({ state: EmptyState | ParsingState(_), .. }) if cache => {
-        State::cache_state(id)
-        true
-      }
+      Some({ state: EmptyState | ParsingState(_), .. }) if cache =>
+        // [with VCS.Expired -> false] also covers [cache_state id]
+        try State::cache_state(id) catch {
+          e if @lib.Loc::strip(e) is VcsExpired => false
+          e => raise e
+        } noraise {
+          _ => true
+        }
       Some(_) => true
       None => false
     }

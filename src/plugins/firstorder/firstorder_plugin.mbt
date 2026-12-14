@@ -14,19 +14,19 @@
 //
 // The top-level [let]s of g_ground.mlg registering the option "Firstorder
 // Depth" and the tactic option "Firstorder default solver" (a summary and
-// a library object) are kept alive here (PORTING.md, "Registration by
-// top-level let"), in upstream's file order, before the extension blocks.
+// a library object) are kept alive in init_order.mbt (PORTING.md,
+// "Registration by top-level let"), in upstream's file order, before the
+// extension blocks.
 
 ///|
 /// The findlib name of the plugin ([DECLARE PLUGIN] of g_ground.mlg).
 pub let firstorder_plugin_name : String = "rocq-runtime.plugins.firstorder"
 
 ///|
-fn init {
+/// The declaration of the plugin to Mltop ([DECLARE PLUGIN]; called from
+/// init_order.mbt).
+fn firstorder_plugin_declare() -> Unit {
   @vernac.Mltop::declare_static_plugin(firstorder_plugin_name, deps=[
     @firstorder_core.firstorder_core_plugin_name, @ltac.ltac_plugin_name,
   ])
-  @clib.keep_alive(gground_depth)
-  @clib.keep_alive(gground_default_solver)
-  g_ground_init()
 }

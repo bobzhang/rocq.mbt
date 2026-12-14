@@ -1,7 +1,7 @@
 // Port of stm/proofBlockDelimiter.ml (+ proofBlockDelimiter.mli): the
 // proof block delimiters "bullet" (- foo - bar), "curly" ({ block }),
 // "par" (par:) and "indent" (simple indentation), registered with
-// [Stm::register_proof_block_delimiter] at initialisation (fn init).
+// [Stm::register_proof_block_delimiter] at initialisation (init_order.mbt).
 //
 // Deviations:
 // - The polymorphic variants [`Simple of Evar.t list | `Not] are
@@ -361,7 +361,9 @@ fn dynamic_indent(
 }
 
 ///|
-fn init {
+/// The four [let () = register_proof_block_delimiter ...] (called from
+/// init_order.mbt)
+fn init_proof_block_delimiter() -> Unit {
   let reg = (
     name : String,
     s : StaticBlockDetection,

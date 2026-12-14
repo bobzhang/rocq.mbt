@@ -17,8 +17,9 @@
 // - The "deprecated-coq-env-var" warning may raise (a warning turned into
 //   an error), so [getenv_rocq] and [coqpath] may raise.
 // - The registration of the warning in [Boot.Util]
-//   ([set_warn_deprecated_coq_var]) runs when this package is initialised
-//   ([fn init]), i.e. when sysinit is linked (upstream: when lib is linked).
+//   ([set_warn_deprecated_coq_var], [init_envars]) runs when this package
+//   is initialised (init_order.mbt), i.e. when sysinit is linked
+//   (upstream: when lib is linked).
 
 ///|
 /// Namespace for the functions of [Envars].
@@ -41,7 +42,9 @@ let envars_warn_deprecated_coq_var : @lib.WarnMsg[(String, String)] = @lib.CWarn
 )
 
 ///|
-fn init {
+/// [let () = Boot.Util.set_warn_deprecated_coq_var ...] (called from
+/// init_order.mbt)
+fn init_envars() -> Unit {
   @boot.Util::set_warn_deprecated_coq_var((rocq, coq) => {
     envars_warn_deprecated_coq_var.warn((rocq, coq))
   })

@@ -15,10 +15,10 @@
        --api Procq=@parsing.Procq:: --api Tok=@parsing.Tok:: \
        --api CLexer=@parsing.CLexer:: \
        --qualid Pvernac.Vernac_=@vernac.vernac_ \
-       src/toplevel/g_toplevel.mlg
+       --init g_toplevel_init src/toplevel/g_toplevel.mlg
 
-   (checked by uptodate_test.mbt). This is the only grammar file of the
-   package, so its extension runs in a plain [fn init] (no [--init]).
+   (checked by uptodate_test.mbt). Its extension is run by
+   [g_toplevel_init], called from init_order.mbt.
 
    Deviations:
    - The type [vernac_toplevel] is [VernacToplevel]; the inline record of

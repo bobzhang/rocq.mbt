@@ -6,7 +6,7 @@
 //     --api Procq=@parsing.Procq:: --api Tok=@parsing.Tok:: \
 //     --api CLexer=@parsing.CLexer:: \
 //     --qualid Pvernac.Vernac_=@vernac.vernac_ \
-//     src/toplevel/g_toplevel.mlg
+//     --init g_toplevel_init src/toplevel/g_toplevel.mlg
 
 ///|
 test "g_toplevel.mbt is up to date" {
@@ -19,6 +19,7 @@ test "g_toplevel.mbt is up to date" {
   config.set_api("Tok", "@parsing.Tok::")
   config.set_api("CLexer", "@parsing.CLexer::")
   config.set_qualid("Pvernac.Vernac_", "@vernac.vernac_")
+  config.set_init_fn(name + "_init")
   let out = @coqpplib.translate(src, fname=mlg, config~)
   assert_eq(out, expected)
 }

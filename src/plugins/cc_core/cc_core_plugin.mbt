@@ -16,6 +16,7 @@
 pub let cc_core_plugin_name : String = "rocq-runtime.plugins.cc_core"
 
 ///|
-fn init {
+/// The declaration of the library to Mltop (called from init_order.mbt).
+fn cc_core_plugin_declare() -> Unit {
   @vernac.Mltop::declare_static_plugin(cc_core_plugin_name)
 }
