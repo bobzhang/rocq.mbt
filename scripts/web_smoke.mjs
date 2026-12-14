@@ -96,6 +96,15 @@ const CHECKS = {
     check(!steps.some((s) => s.messages.some((m) => m.level === "error" || m.level === "warning")), "no errors or warnings");
     check(out.includes("forall a b : bool, a && b = b && a"), "Check andbC");
   },
+  ltac2(steps) {
+    const out = allText(steps);
+    check(steps.at(-1).status === "eof", "runs to the end");
+    check(!steps.some((s) => s.messages.some((m) => m.level === "error" || m.level === "warning")), "no errors or warnings");
+    check(out.includes("- : int = 3628800"), "Ltac2 Eval fact 10");
+    check(out.includes("- : int list = [1; 4; 9; 16]"), "List.map");
+    check(out.includes("- : constr = constr:(2 + 3)"), "constr quotation");
+    check(out.includes("fact 5 = 120"), "Message.print");
+  },
   extraction(steps) {
     const out = allText(steps);
     check(steps.at(-1).status === "eof", "runs to the end");
@@ -120,7 +129,7 @@ async function runBackend(kind) {
   }
   const tFiles = ms(t);
   t = performance.now();
-  const init = JSON.parse(api.rocq_init(JSON.stringify({ args: ["-boot", "-R", "/corelib", "Corelib"] })));
+  const init = JSON.parse(api.rocq_init(JSON.stringify({ args: ["-boot", "-R", "/corelib", "Corelib", "-Q", "/ltac2", "Ltac2"] })));
   const tInit = ms(t);
   if (!check(init.status === "ok", `init (${JSON.stringify(init)})`)) return;
   console.log(`  load ${tLoad}, library files ${tFiles}, init (prelude) ${tInit}  [Rocq ${api.rocq_version()}]`);

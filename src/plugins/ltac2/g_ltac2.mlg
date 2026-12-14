@@ -1,0 +1,1462 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of plugins/ltac2/g_ltac2.mlg (+ g_ltac2.mli): the grammar rules are
+   upstream's, the code blocks are MoonBit. Regenerate g_ltac2.mbt with
+
+     moon run src/coqpp -- -o src/plugins/ltac2/g_ltac2.mbt \
+       --qualid Prim=@parsing. --qualid Constr=@parsing. \
+       --qualid Procq.Constr=@parsing. \
+       --init g_ltac2_init src/plugins/ltac2/g_ltac2.mlg
+
+   (checked by uptodate_test.mbt). The extension blocks are run by
+   [g_ltac2_init], called from init_order.mbt (link order).
+
+   Deviations:
+   - Upstream binds [ltac2_expr] twice: first to [Tac2entries.Pltac.
+     ltac2_expr] (also exported as [_ltac2_expr]), used by the GRAMMAR
+     EXTENDs, then to the entry of [VERNAC ARGUMENT EXTEND ltac2_expr],
+     which shadows it (the proof mode and g_ltac2.mli use the latter). A
+     MoonBit package has one namespace, so the GRAMMAR EXTENDs below name
+     the former [_ltac2_expr] (the same entry as Tac2entries'
+     [pltac_ltac2_expr]); [ltac2_expr] is the VERNAC ARGUMENT's.
+   - The binders [mut] (a MoonBit keyword) of [tac2def_val] and
+     [tac2rec_field] are [mut_]; the attribute binder [local] (a reserved
+     word) of [Ltac2 Open Scope] / [Ltac2 Close Scope] is [local_].
+   - The entries and attributes that upstream opens or aliases
+     ([Procq.Prim.identref], [Procq.Prim.qualid], [G_vernac.
+     quoted_attributes], [toplevel_selector], [subprf],
+     [subprf_with_selector], [Attributes.raw_attributes],
+     [Attributes.hint_locality]) and the witnesses of [Stdarg] used by the
+     VERNAC EXTENDs ([wit_ident], [wit_identref], [wit_reference]) are
+     private package-level aliases defined in the first code block; the
+     [Pltac] entries ([tac2expr_in_env], [q_ident], ...) are Tac2entries'.
+   - The lookahead entries keep their names; the other private helpers are
+     prefixed by [gltac2_] ([lk_ident_or_anti], [inj_wit],
+     [inj_open_constr], [inj_pattern], [inj_reference], [pattern_of_qualid],
+     [opt_fun], [pr_ltac2entry], [pr_ltac2expr], [pr_ltac2def_syn],
+     [pr_ltac2abbrev_syn], [names_of_strexpr], [pr_ltac2_selector],
+     [pr_ltac2_use_default]); [Tac2quote.array_literal] is called through
+     [gltac2_array_literal] (the local entry [array_literal] of the
+     extension block shadows it); the local [pairify]
+     of [or_and_intropattern] is [gltac2_pairify] and the local [check] of
+     [tac2expr_in_env] is a loop.
+   - The value [let _ : Pvernac.proof_mode = Pvernac.register_proof_mode
+     "Ltac2" ...] is [gltac2_ltac2_proof_mode], kept alive by
+     init_order.mbt after [g_ltac2_init] (as [classic_proof_mode] of
+     plugins/ltac).
+   - The printers of the VERNAC ARGUMENTs are eta-expanded; their types are
+     given by the aliases [Wit_x] / [Entry_x] (see src/coqpp/README.md).
+   - [List.fold_right f l x] is a fold over the reversed list.
+   - The [~pstate] argument added by coqpp's [STATE] wrappers is the
+     parameter of the body ([(pstate) => ...]). *)
+
+DECLARE PLUGIN "rocq-runtime.plugins.ltac2"
+
+{
+// Port of plugins/ltac2/g_ltac2.mlg (generated from g_ltac2.mlg by coqpp:
+// the code blocks are copied verbatim). See g_ltac2.mlg for the
+// deviations.
+
+///|
+/// [Procq.Prim.identref] (upstream opens [Procq.Prim])
+let identref : @parsing.Entry[@lib.CAst[String]] = @parsing.identref
+
+///|
+/// [Procq.Prim.qualid] (upstream opens [Procq.Prim])
+let qualid : @parsing.Entry[@library.Qualid] = @parsing.qualid
+
+///|
+/// [Attributes.raw_attributes] (upstream opens [Attributes])
+let raw_attributes : @vernac.Attribute[@vernac.VernacFlags] = @vernac.attr_raw_attributes
+
+///|
+/// [Attributes.hint_locality] (upstream opens [Attributes])
+let hint_locality : @vernac.Attribute[@library.Locality] = @vernac.attr_hint_locality
+
+///|
+/// [Stdarg.wit_ident] (upstream opens [Stdarg])
+#warnings("-unused_value")
+let wit_ident : @pretyping.GenargType[String, String, String] = @tactics.wit_ident
+
+///|
+/// [Stdarg.wit_identref] (upstream opens [Stdarg])
+#warnings("-unused_value")
+let wit_identref : @pretyping.GenargType[
+  @lib.CAst[String],
+  @pretyping.Empty,
+  @pretyping.Empty,
+] = @tactics.wit_identref
+
+///|
+/// [Stdarg.wit_reference] (upstream opens [Stdarg])
+#warnings("-unused_value")
+let wit_reference : @pretyping.GenargType[
+  @library.Qualid,
+  @pretyping.OrVar[(@lib.Loc?, @kernel.GlobRef)],
+  @kernel.GlobRef,
+] = @tactics.wit_reference
+
+///|
+/// [lk_ident_or_anti]
+let gltac2_lk_ident_or_anti : @parsing.Lookahead = @parsing.Lookahead::lk_ident().alt(
+  @parsing.Lookahead::lk_kw("$")
+  .seq(@parsing.Lookahead::lk_ident())
+  .seq(@parsing.Lookahead::check_no_space()),
+)
+
+///|
+/// [test_lpar_idnum_coloneq]: lookahead for (x:=t), (?x:=t) and (1:=t)
+pub let test_lpar_idnum_coloneq : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "test_lpar_idnum_coloneq",
+  @parsing.Lookahead::lk_kw("(")
+  .seq(gltac2_lk_ident_or_anti.alt(@parsing.Lookahead::lk_nat()))
+  .seq(@parsing.Lookahead::lk_kw(":=")),
+)
+
+///|
+/// [test_lpar_id_colon]: lookahead for (x:t), (?x:t)
+pub let test_lpar_id_colon : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "test_lpar_id_colon",
+  @parsing.Lookahead::lk_kw("(")
+  .seq(gltac2_lk_ident_or_anti)
+  .seq(@parsing.Lookahead::lk_kw(":")),
+)
+
+///|
+/// [test_lpar_id_coloneq]: hack to recognize "(x := t)" and "($x := t)"
+pub let test_lpar_id_coloneq : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "test_lpar_id_coloneq",
+  @parsing.Lookahead::lk_kw("(")
+  .seq(gltac2_lk_ident_or_anti)
+  .seq(@parsing.Lookahead::lk_kw(":=")),
+)
+
+///|
+/// [test_lpar_id_rpar]: hack to recognize "(x)"
+pub let test_lpar_id_rpar : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "test_lpar_id_rpar",
+  @parsing.Lookahead::lk_kw("(")
+  .seq(@parsing.Lookahead::lk_ident())
+  .seq(@parsing.Lookahead::lk_kw(")")),
+)
+
+///|
+/// [test_ampersand_ident]
+pub let test_ampersand_ident : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "test_ampersand_ident",
+  @parsing.Lookahead::lk_kw("&")
+  .seq(@parsing.Lookahead::lk_ident())
+  .seq(@parsing.Lookahead::check_no_space()),
+)
+
+///|
+/// [test_dollar_ident]
+pub let test_dollar_ident : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "test_dollar_ident",
+  @parsing.Lookahead::lk_kw("$")
+  .seq(@parsing.Lookahead::lk_ident())
+  .seq(@parsing.Lookahead::check_no_space()),
+)
+
+///|
+/// [test_dollar_ident_colon_ident]
+let test_dollar_ident_colon_ident : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "test_dollar_ident_colon_ident",
+  @parsing.Lookahead::lk_kw("$")
+  .seq(@parsing.Lookahead::lk_ident())
+  .seq(@parsing.Lookahead::lk_kw(":"))
+  .seq(@parsing.Lookahead::lk_ident())
+  .seq(@parsing.Lookahead::check_no_space()),
+)
+
+///|
+/// [test_ltac1_env]
+pub let test_ltac1_env : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "test_ltac1_env",
+  @parsing.Lookahead::lk_ident_list().seq(@parsing.Lookahead::lk_kw("|-")),
+)
+
+///|
+/// [test_qualid_with_or_lpar_or_rbrac]
+let test_qualid_with_or_lpar_or_rbrac : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "test_qualid_with_or_lpar_or_rbrac",
+  @parsing.Lookahead::lk_qualid()
+  .seq(@parsing.Lookahead::lk_kw("with"))
+  .alt(@parsing.Lookahead::lk_kw("("))
+  .alt(@parsing.Lookahead::lk_kw("{")),
+)
+
+///|
+/// [test_array_opening]
+pub let test_array_opening : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "test_array_opening",
+  @parsing.Lookahead::lk_kw("[")
+  .seq(@parsing.Lookahead::lk_kw("|"))
+  .seq(@parsing.Lookahead::check_no_space()),
+)
+
+///|
+/// [test_array_closing]
+pub let test_array_closing : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "test_array_closing",
+  @parsing.Lookahead::lk_kw("|")
+  .seq(@parsing.Lookahead::lk_kw("]"))
+  .seq(@parsing.Lookahead::check_no_space()),
+)
+
+///|
+/// [test_leftsquarebracket_equal]
+pub let test_leftsquarebracket_equal : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "test_leftsquarebracket_equal",
+  @parsing.Lookahead::lk_kw("[")
+  .seq(@parsing.Lookahead::lk_kw("="))
+  .seq(@parsing.Lookahead::check_no_space()),
+)
+
+///|
+/// [_ltac2_expr] ([Tac2entries.Pltac.ltac2_expr], the [ltac2_expr] of the
+/// GRAMMAR EXTENDs, see the deviations)
+pub let _ltac2_expr : @parsing.Entry[RawTacexpr] = pltac_ltac2_expr
+
+///|
+/// [ltac2_type]
+pub let ltac2_type : @parsing.Entry[RawTypexpr] = @parsing.Procq::entry_make(
+  "ltac2_type",
+)
+
+///|
+/// [tac2def_val]
+pub let tac2def_val : @parsing.Entry[Strexpr] = @parsing.Procq::entry_make(
+  "tac2def_val",
+)
+
+///|
+/// [tac2def_typ]
+pub let tac2def_typ : @parsing.Entry[Strexpr] = @parsing.Procq::entry_make(
+  "tac2def_typ",
+)
+
+///|
+/// [tac2def_ext]
+pub let tac2def_ext : @parsing.Entry[Strexpr] = @parsing.Procq::entry_make(
+  "tac2def_ext",
+)
+
+///|
+/// [tac2def_syn]
+pub let tac2def_syn : @parsing.Entry[
+  (@list.List[Sexpr], NotationTarget, RawTacexpr),
+] = @parsing.Procq::entry_make("tac2def_syn")
+
+///|
+/// [tac2abbrev_syn]
+let tac2abbrev_syn : @parsing.Entry[(@lib.CAst[String], RawTacexpr)] = @parsing.Procq::entry_make(
+  "tac2abbrev_syn",
+)
+
+///|
+/// [tac2def_mut]
+pub let tac2def_mut : @parsing.Entry[Strexpr] = @parsing.Procq::entry_make(
+  "tac2def_mut",
+)
+
+///|
+/// [tac2mode]
+pub let tac2mode : @parsing.Entry[@vernac.VernacExpr] = @parsing.Procq::entry_make(
+  "ltac2_command",
+)
+
+///|
+/// [ltac2_atom]
+pub let ltac2_atom : @parsing.Entry[RawTacexpr] = @parsing.Procq::entry_make(
+  "ltac2_atom",
+)
+
+///|
+/// [quoted_attributes] ([G_vernac.quoted_attributes])
+let quoted_attributes : @parsing.Entry[@vernac.VernacFlags] = @vernac.quoted_attributes
+
+///|
+/// [inj_wit wit loc x]
+fn[A, B] gltac2_inj_wit(wit : ArgTag[A, B], loc : @lib.Loc, x : A) -> RawTacexpr {
+  @lib.CAst::make(loc~, CTacExt(wit.inj_raw(x)))
+}
+
+///|
+/// [inj_open_constr loc c]
+fn gltac2_inj_open_constr(loc : @lib.Loc, c : @interp.ConstrExpr) -> RawTacexpr {
+  gltac2_inj_wit(wit_open_constr, loc, c)
+}
+
+///|
+/// [inj_pattern loc c]
+fn gltac2_inj_pattern(loc : @lib.Loc, c : @interp.ConstrExpr) -> RawTacexpr {
+  gltac2_inj_wit(wit_pattern, loc, c)
+}
+
+///|
+/// [inj_reference loc c]
+fn gltac2_inj_reference(loc : @lib.Loc, c : QReference) -> RawTacexpr {
+  gltac2_inj_wit(quote_wit_reference, loc, c)
+}
+
+///|
+/// [pattern_of_qualid qid]
+fn gltac2_pattern_of_qualid(qid : @library.Qualid) -> RawPatexpr raise {
+  if is_constructor(qid) {
+    @lib.CAst::make(loc?=qid.loc, CPatRef(RelId(qid), @list.List::new()))
+  } else if @library.qualid_is_ident(qid) {
+    @lib.CAst::make(
+      loc?=qid.loc,
+      CPatVar(@kernel.Name::Name(@library.qualid_basename(qid))),
+    )
+  } else {
+    @lib.CErrors::user_err(loc?=qid.loc, @lib.str("Syntax error"))
+  }
+}
+
+///|
+/// [opt_fun ?loc args ty e]
+fn gltac2_opt_fun(
+  loc? : @lib.Loc,
+  args : @list.List[RawPatexpr],
+  ty : RawTypexpr?,
+  e : RawTacexpr,
+) -> RawTacexpr {
+  let e = match ty {
+    None => e
+    Some(ty) => @lib.CAst::make(loc?=e.loc, CTacCnv(e, ty))
+  }
+  match args {
+    Empty => e
+    More(_) => @lib.CAst::make(loc?, CTacFun(args, e))
+  }
+}
+
+///|
+/// [Tac2quote.array_literal ~loc a] (the grammar entry [array_literal] is
+/// a local binding of the extension block)
+fn gltac2_array_literal(loc : @lib.Loc, a : @list.List[RawTacexpr]) -> RawTacexpr {
+  array_literal(loc~, a)
+}
+
+///|
+/// [pairify] (local to the rule of [or_and_intropattern] for
+/// [(A & B & C)], translated into [(A,(B,C))])
+fn gltac2_pairify(
+  loc : @lib.Loc,
+  l : @list.List[QIntroPattern],
+) -> @lib.CAst[@list.List[QIntroPattern]] {
+  match l {
+    Empty | More(_, tail=Empty) | More(_, tail=More(_, tail=Empty)) =>
+      @lib.CAst::make(loc~, l)
+    More(t, tail=q) => {
+      let q = @lib.CAst::make(
+        loc~,
+        QIntroAction(
+          @lib.CAst::make(
+            loc~,
+            QIntroOrAndPattern(
+              @lib.CAst::make(loc~, QIntroAndPattern(gltac2_pairify(loc, q))),
+            ),
+          ),
+        ),
+      )
+      @lib.CAst::make(loc~, @list.List([t, q]))
+    }
+  }
+}
+
+}
+
+GRAMMAR EXTEND Gram
+  GLOBAL: _ltac2_expr ltac2_type tac2def_val tac2def_typ tac2def_ext tac2def_syn tac2abbrev_syn
+          tac2def_mut tac2expr_in_env ltac2_atom;
+  tac2pat:
+    [ "3" LEFTA
+      [ p = tac2pat; "|"; pl = LIST1 tac2pat LEVEL "2" SEP "|" ->
+        { let pl = pl.prepend(p)
+          @lib.CAst::make(loc~, CPatOr(pl)) }
+      | p = tac2pat; "as"; id = identref -> { @lib.CAst::make(loc~, CPatAs(p, id)) } ]
+    | "2" RIGHTA
+      [ p1 = tac2pat; "::"; p2 = tac2pat ->
+        { @lib.CAst::make(loc~, CPatRef(AbsKn(Other(refs_c_cons)), @list.List([p1, p2]))) }
+      ]
+    | "1" LEFTA
+      [ qid = Prim.qualid; pl = LIST1 tac2pat LEVEL "0" -> {
+        if is_constructor(qid) {
+          @lib.CAst::make(loc~, CPatRef(RelId(qid), pl))
+        } else {
+          @lib.CErrors::user_err(loc~, @lib.str("Syntax error"))
+        } }
+      | qid = Prim.qualid -> { gltac2_pattern_of_qualid(qid) }
+      ]
+    | "0"
+      [ "_" -> { @lib.CAst::make(loc~, CPatVar(@kernel.Name::Anonymous)) }
+      | "()" -> { @lib.CAst::make(loc~, CPatRef(AbsKn(Tuple(0)), @list.List::new())) }
+      | n = Prim.integer -> { @lib.CAst::make(loc~, CPatAtm(AtmInt(n))) }
+      | s = Prim.string -> { @lib.CAst::make(loc~, CPatAtm(AtmStr(s))) }
+      | qid = Prim.qualid -> { gltac2_pattern_of_qualid(qid) }
+      | "("; p = atomic_tac2pat; ")" -> { p }
+      | "{"; a = tac2rec_fieldpats; "}" -> { @lib.CAst::make(loc~, CPatRecord(a)) }
+      | "["; pats = LIST0 tac2pat SEP ";"; "]" ->
+        {
+          let nil = @lib.CAst::make(loc~, CPatRef(AbsKn(Other(refs_c_nil)), @list.List::new()))
+          let cons = (hd : RawPatexpr, tl : RawPatexpr) => {
+            @lib.CAst::make(loc~, CPatRef(AbsKn(Other(refs_c_cons)), @list.List([hd, tl])))
+          }
+          pats.rev().fold(init=nil, (tl, hd) => cons(hd, tl))
+        }
+    ] ]
+  ;
+  atomic_tac2pat:
+    [ [ ->
+        { @lib.CAst::make(loc~, CPatRef(AbsKn(Tuple(0)), @list.List::new())) }
+      | p = tac2pat; ":"; t = ltac2_type ->
+        { @lib.CAst::make(loc~, CPatCnv(p, t)) }
+      | p = tac2pat; ","; pl = LIST0 tac2pat SEP "," ->
+        { let pl = pl.prepend(p)
+          @lib.CAst::make(loc~, CPatRef(AbsKn(Tuple(pl.length())), pl)) }
+      | p = tac2pat -> { p }
+    ] ]
+  ;
+  _ltac2_expr:
+    [ "6" RIGHTA
+        [ e1 = SELF; ";"; e2 = SELF -> { @lib.CAst::make(loc~, CTacSeq(e1, e2)) } ]
+    | "5"
+      [ "fun"; it = LIST1 input_fun; ty = type_cast; "=>"; body = _ltac2_expr LEVEL "6" ->
+        { gltac2_opt_fun(loc~, it, ty, body) }
+      | "let"; isrec = rec_flag;
+          lc = LIST1 let_clause SEP "with"; "in";
+          e = _ltac2_expr LEVEL "6" ->
+        { @lib.CAst::make(loc~, CTacLet(isrec, lc, e)) }
+      | "if"; e = _ltac2_expr LEVEL "5"; "then"; e1 = _ltac2_expr LEVEL "5"; "else"; e2 = _ltac2_expr LEVEL "5" ->
+        { @lib.CAst::make(loc~, CTacIft(e, e1, e2)) }
+      ]
+    | "4" LEFTA [ ]
+    | "3" [ e0 = SELF; ","; el = LIST1 NEXT SEP "," ->
+        { let el = el.prepend(e0)
+          @lib.CAst::make(loc~, CTacApp(@lib.CAst::make(loc~, CTacCst(AbsKn(Tuple(el.length())))), el)) } ]
+    | "2" RIGHTA
+      [ e1 = _ltac2_expr; "::"; e2 = _ltac2_expr ->
+        { @lib.CAst::make(loc~, CTacApp(@lib.CAst::make(loc~, CTacCst(AbsKn(Other(refs_c_cons)))), @list.List([e1, e2]))) }
+      ]
+    | "1" LEFTA
+      [ e = _ltac2_expr; el = LIST1 _ltac2_expr LEVEL "0" ->
+        { @lib.CAst::make(loc~, CTacApp(e, el)) }
+      | e = SELF; ".("; qid = Prim.qualid; ")" ->
+        { @lib.CAst::make(loc~, CTacPrj(e, RelId(qid))) }
+      | e = SELF; ".("; qid = Prim.qualid; ")"; ":="; r = _ltac2_expr LEVEL "5" ->
+        { @lib.CAst::make(loc~, CTacSet(e, RelId(qid), r)) } ]
+    | "0"
+      [ "("; a = SELF; ")" -> { a }
+      | "("; a = SELF; ":"; t = ltac2_type; ")" ->
+        { @lib.CAst::make(loc~, CTacCnv(a, t)) }
+      | "()" ->
+        { @lib.CAst::make(loc~, CTacCst(AbsKn(Tuple(0)))) }
+      | "("; ")" ->
+        { @lib.CAst::make(loc~, CTacCst(AbsKn(Tuple(0)))) }
+      | a = array_literal -> { a }
+      | a = list_literal -> { a }
+      | "{"; test_qualid_with_or_lpar_or_rbrac; e = _ltac2_expr LEVEL "0"; "with"; a = tac2rec_fieldexprs; "}" ->
+        { @lib.CAst::make(loc~, CTacRec(Some(e), a)) }
+      | "{"; a = tac2rec_fieldexprs; "}" ->
+        { @lib.CAst::make(loc~, CTacRec(None, a)) }
+      | "match"; e = _ltac2_expr LEVEL "5"; "with"; bl = branches; "end" ->
+        { @lib.CAst::make(loc~, CTacCse(e, bl)) }
+      | a = ltac2_atom -> { a } ]
+    ]
+  ;
+  array_literal:
+  [ [ test_array_opening; "["; "|"; a = LIST0 _ltac2_expr LEVEL "5" SEP ";"; test_array_closing; "|"; "]" ->
+      { gltac2_array_literal(loc, a) } ] ]
+  ;
+  list_literal:
+  [ [ "["; a = LIST0 _ltac2_expr LEVEL "5" SEP ";"; "]" ->
+       { quote_of_list(loc~, x => x, a) } ] ]
+  ;
+  branches:
+  [ [ -> { @list.List::new() }
+    | "|"; bl = LIST1 branch SEP "|" -> { bl }
+    | bl = LIST1 branch SEP "|" -> { bl } ]
+  ]
+  ;
+  branch:
+  [ [ pat = atomic_tac2pat; "=>"; e = _ltac2_expr LEVEL "6" -> { (pat, e) } ] ]
+  ;
+  rec_flag:
+    [ [ IDENT "rec" -> { true }
+      | -> { false } ] ]
+  ;
+  mut_flag:
+    [ [ IDENT "mutable" -> { true }
+      | -> { false } ] ]
+  ;
+  ltac2_typevar:
+    [ [ "'"; id = Prim.ident -> { id } ] ]
+  ;
+  ltac2_atom:
+    [ [ n = Prim.integer -> { @lib.CAst::make(loc~, CTacAtm(AtmInt(n))) }
+      | s = Prim.string -> { @lib.CAst::make(loc~, CTacAtm(AtmStr(s))) }
+      | qid = Prim.qualid ->
+      { if is_constructor(qid) {
+          @lib.CAst::make(loc~, CTacCst(RelId(qid)))
+        } else {
+          @lib.CAst::make(loc~, CTacRef(RelId(qid)))
+        } }
+      | "@"; id = Prim.ident -> { quote_of_ident(@lib.CAst::make(loc~, id)) }
+      | "&"; id = identref -> { of_hyp(loc~, id) }
+      | "'"; c = Constr.constr -> { gltac2_inj_open_constr(loc, c) }
+      | IDENT "constr"; ":"; "("; c = Constr.lconstr; ")" -> { quote_of_constr(c) }
+      | IDENT "open_constr"; ":"; "("; c = Constr.lconstr; ")" -> { of_open_constr(c) }
+      | IDENT "preterm"; ":"; "("; c = Constr.lconstr; ")" -> { quote_of_preterm(c) }
+      | IDENT "ident"; ":"; "("; c = identref; ")" -> { quote_of_ident(c) }
+      | IDENT "pat"; ":"; "("; c = Constr.cpattern; ")" -> { gltac2_inj_pattern(loc, c) }
+      | IDENT "reference"; ":"; "("; c = globref; ")" -> { gltac2_inj_reference(loc, c) }
+    ] ]
+  ;
+  tac2expr_in_env :
+    [ [ test_ltac1_env; ids = LIST0 identref; "|-"; e = _ltac2_expr ->
+      { for check in ids {
+          let { v: id, loc } = check
+          if is_constructor(@library.qualid_of_ident(loc?, id)) {
+            @lib.CErrors::user_err(loc?, @lib.str("Invalid bound Ltac2 identifier ") + @lib.str(id))
+          }
+        }
+        (ids, e)
+      }
+      | tac = _ltac2_expr -> { (@list.List::new(), tac) }
+    ] ]
+  ;
+  type_cast:
+    [ [ -> { None }
+      | ":"; ty = ltac2_type -> { Some(ty) }
+    ] ]
+  ;
+  let_clause:
+    [ [ binder = let_binder; ty = type_cast; ":="; te = _ltac2_expr ->
+      { let (pat, fn_) = binder
+        let te = gltac2_opt_fun(loc~, fn_, ty, te)
+        (pat, te) }
+    ] ]
+  ;
+  let_binder:
+    [ [ pats = LIST1 input_fun ->
+      { match pats {
+          More({ v: CPatVar(_), .. } as pat, tail=Empty) => (pat, @list.List::new())
+          More({ v: CPatVar(@kernel.Name::Name(_)), .. } as pat, tail=args) => (pat, args)
+          More(pat, tail=Empty) => (pat, @list.List::new())
+          _ => @lib.CErrors::user_err(loc~, @lib.str("Invalid pattern"))
+        } }
+    ] ]
+  ;
+  ltac2_type:
+    [ "5" RIGHTA
+      [ t1 = ltac2_type; "->"; t2 = ltac2_type -> { @lib.CAst::make(loc~, CTypArrow(t1, t2)) } ]
+    | "2"
+      [ t = ltac2_type; "*"; tl = LIST1 ltac2_type LEVEL "1" SEP "*" ->
+      { let tl = tl.prepend(t)
+        @lib.CAst::make(loc~, CTypRef(AbsKn(Tuple(tl.length())), tl)) } ]
+    | "1" LEFTA
+      [ t = SELF; qid = Prim.qualid -> { @lib.CAst::make(loc~, CTypRef(RelId(qid), @list.List([t]))) } ]
+    | "0"
+      [ "(";  p = LIST1 ltac2_type LEVEL "5" SEP ","; ")"; qid = OPT Prim.qualid ->
+        { match (p, qid) {
+            (More(t, tail=Empty), None) => t
+            (_, None) => @lib.CErrors::user_err(loc~, @lib.str("Syntax error"))
+            (_, Some(qid)) => @lib.CAst::make(loc~, CTypRef(RelId(qid), p))
+          }
+        }
+      | id = ltac2_typevar -> { @lib.CAst::make(loc~, CTypVar(@kernel.Name::Name(id))) }
+      | "_" -> { @lib.CAst::make(loc~, CTypVar(@kernel.Name::Anonymous)) }
+      | qid = Prim.qualid -> { @lib.CAst::make(loc~, CTypRef(RelId(qid), @list.List::new())) }
+      ]
+    ];
+  binder:
+    [ [ "_" -> { @lib.CAst::make(loc~, @kernel.Name::Anonymous) }
+      | l = Prim.ident -> { @lib.CAst::make(loc~, @kernel.Name::Name(l)) } ] ]
+  ;
+  input_fun:
+    [ [ b = tac2pat LEVEL "0" -> { b } ] ]
+  ;
+  tac2def_body:
+    [ [ name = binder; it = LIST0 input_fun; ty = type_cast; ":="; e = _ltac2_expr ->
+      { (name, gltac2_opt_fun(loc~, it, ty, e)) }
+    ] ]
+  ;
+  tac2def_val:
+    [ [ mut_ = mut_flag; isrec = rec_flag; l = LIST1 tac2def_body SEP "with" ->
+        { StrVal(mut_, isrec, l) }
+    ] ]
+  ;
+  tac2def_mut:
+    [ [ "Set"; qid = Prim.qualid; old = OPT [ "as"; id = identref -> { id } ]; ":="; e = _ltac2_expr -> { StrMut(qid, old, e) } ] ]
+  ;
+  tac2typ_knd:
+    [ [ t = ltac2_type -> { CTydDef(Some(t)) }
+      | "["; ".."; "]" -> { CTydOpn }
+      | "["; t = tac2alg_constructors; "]" -> { CTydAlg(t) }
+      | "{"; t = tac2rec_fields; "}"-> { CTydRec(t) } ] ]
+  ;
+  tac2alg_constructors:
+    [ [ "|"; cs = LIST1 tac2alg_constructor SEP "|" -> { cs }
+      | cs = LIST0 tac2alg_constructor SEP "|" -> { cs } ] ]
+  ;
+  tac2alg_constructor:
+    [ [ atts = quoted_attributes; c = Prim.identref -> { (atts, c, @list.List::new()) }
+      | atts = quoted_attributes; c = Prim.identref; "("; args = LIST0 ltac2_type SEP ","; ")" ->
+        { (atts, c, args) } ] ]
+  ;
+  tac2rec_fields:
+    [ RIGHTA [ f = tac2rec_field; ";"; l = tac2rec_fields -> { l.prepend(f) }
+      | f = tac2rec_field; ";" -> { @list.List([f]) }
+      | f = tac2rec_field -> { @list.List([f]) }
+      | -> { @list.List::new() } ] ]
+  ;
+  tac2rec_field:
+    [ [ mut_ = mut_flag; id = Prim.ident; ":"; t = ltac2_type -> { (id, mut_, t) } ] ]
+  ;
+  tac2rec_fieldexprs:
+    [ RIGHTA [ f = tac2rec_fieldexpr; ";"; l = tac2rec_fieldexprs -> { l.prepend(f) }
+      | f = tac2rec_fieldexpr; ";" -> { @list.List([f]) }
+      | f = tac2rec_fieldexpr-> { @list.List([f]) }
+      | -> { @list.List::new() } ] ]
+  ;
+  tac2rec_fieldexpr:
+    [ [ qid = Prim.qualid; e = OPT [ ":="; e = _ltac2_expr LEVEL "1" -> { e } ] ->
+        { let e = match e {
+            Some(e) => e
+            None => {
+              // punning: [Foo.bar] becomes [Foo.bar := bar]
+              let id = @library.qualid_basename(qid)
+              @lib.CAst::make(loc~, CTacRef(RelId(@library.qualid_of_ident(loc~, id))))
+            }
+          }
+          (RelId(qid), e) }
+    ] ]
+  ;
+  tac2rec_fieldpats:
+    [ RIGHTA [ f = tac2rec_fieldpat; ";"; l = tac2rec_fieldpats -> { l.prepend(f) }
+      | f = tac2rec_fieldpat; ";" -> { @list.List([f]) }
+      | f = tac2rec_fieldpat-> { @list.List([f]) }
+      | -> { @list.List::new() } ] ]
+  ;
+  tac2rec_fieldpat:
+    [ [ qid = Prim.qualid; e = OPT [ ":="; e = tac2pat -> { e } ] ->
+        { let e = match e {
+            Some(e) => e
+            None => {
+              // punning: [Foo.bar] becomes [Foo.bar := bar]
+              let id = @library.qualid_basename(qid)
+              @lib.CAst::make(loc~, CPatVar(@kernel.Name::Name(id)))
+            }
+          }
+          (RelId(qid), e) }
+    ] ]
+  ;
+  tac2typ_prm:
+    [ [ -> { @list.List::new() }
+      | id = ltac2_typevar -> { @list.List([@lib.CAst::make(loc~, id)]) }
+      | "("; ids = LIST1 [ id = ltac2_typevar -> { @lib.CAst::make(loc~, id) } ] SEP "," ;")" -> { ids }
+    ] ]
+  ;
+  tac2typ_def:
+    [ [ prm = tac2typ_prm; id = Prim.qualid; b = tac2type_body -> { let (r, e) = b
+        (id, r, (prm, e)) } ] ]
+  ;
+  tac2type_body:
+    [ [ -> { (false, CTydDef(None)) }
+      | ":="; e = tac2typ_knd -> { (false, e) }
+      | "::="; e = tac2typ_knd -> { (true, e) }
+    ] ]
+  ;
+  tac2def_typ:
+    [ [ "Type"; isrec = rec_flag; l = LIST1 tac2typ_def SEP "with" ->
+        { StrTyp(isrec, l) }
+    ] ]
+  ;
+  tac2def_ext:
+    [ [ "@"; IDENT "external"; id = identref; ":"; t = ltac2_type LEVEL "5"; ":=";
+        plugin = Prim.string; name = Prim.string ->
+      { let ml : MlTacticName = { mltac_plugin: plugin, mltac_tactic: name }
+        StrPrm(id, t, ml) }
+    ] ]
+  ;
+  syn_node:
+    [ [ "_" -> { @lib.CAst::make(loc~, None) }
+      | id = qualid -> { @lib.CAst::make(loc~, Some(id)) }
+    ] ]
+  ;
+  ltac2_syntax_class:
+    [ [ s = Prim.string -> { SexprStr(@lib.CAst::make(loc~, s)) }
+      | n = Prim.integer -> { SexprInt(@lib.CAst::make(loc~, n)) }
+      | id = syn_node -> { SexprRec(Some(loc), id, @list.List::new()) }
+      | id = syn_node; "("; tok = LIST1 ltac2_syntax_class SEP "," ; ")" ->
+        { SexprRec(Some(loc), id, tok) }
+    ] ]
+  ;
+  syn_target:
+    [ [ -> { (None, None) }
+      | ":"; n = Prim.natural -> { (None, Some(n)) }
+      | ":"; id = qualid; n = OPT [ "("; n = Prim.natural; ")" -> { n } ] -> { (Some(id), n) }
+    ] ]
+  ;
+  tac2def_syn:
+    [ [ toks = LIST1 ltac2_syntax_class; n = syn_target; sc = OPT [ "%"; sc = qualid -> { sc } ]; ":=";
+        e = _ltac2_expr ->
+        { let (target_entry, target_level) = n
+          let target : NotationTarget = { target_entry, target_level, target_scope: sc }
+          (toks, target, e)
+        }
+    ] ]
+  ;
+  tac2abbrev_syn:
+    [ [ id = Prim.identref; ":="; e = _ltac2_expr -> { (id, e) }
+    ] ]
+  ;
+  globref:
+    [ [ "&"; id = Prim.ident -> { @lib.CAst::make(loc~, QHypothesis(id)) }
+      | qid = Prim.qualid -> { @lib.CAst::make(loc~, QReference(qid)) }
+    ] ]
+  ;
+END
+
+(* Quotation entries used by notations *)
+
+{
+// [open Tac2entries.Pltac]: the entries are Tac2entries' package-level
+// [let]s.
+}
+
+GRAMMAR EXTEND Gram
+  GLOBAL: q_ident q_bindings q_intropattern q_intropatterns q_induction_clause
+          q_conversion q_orient q_rewriting q_clause q_dispatch q_occurrences q_strategy_flag
+          q_destruction_arg q_reference q_with_bindings q_constr_matching
+          q_goal_matching q_hintdb q_move_location q_pose q_assert;
+  anti:
+    [ [ "$"; id = Prim.ident -> { QAnti(@lib.CAst::make(loc~, id)) } ] ]
+  ;
+  ident_or_anti:
+    [ [ id = identref -> { QExpr(id) }
+      | "$"; id = Prim.ident -> { QAnti(@lib.CAst::make(loc~, id)) }
+    ] ]
+  ;
+  lnatural:
+    [ [ n = Prim.natural -> { @lib.CAst::make(loc~, n) } ] ]
+  ;
+  q_ident:
+    [ [ id = ident_or_anti -> { id } ] ]
+  ;
+  qhyp:
+    [ [ x = anti -> { x }
+      | n = lnatural -> { QExpr(@lib.CAst::make(loc~, QAnonHyp(n))) }
+      | id = identref -> { QExpr(@lib.CAst::make(loc~, QNamedHyp(id))) }
+    ] ]
+  ;
+  simple_binding:
+    [ [ "("; h = qhyp; ":="; c = Constr.lconstr; ")" ->
+        { @lib.CAst::make(loc~, (h, c)) }
+    ] ]
+  ;
+  bindings:
+    [ [ test_lpar_idnum_coloneq; bl = LIST1 simple_binding ->
+        { @lib.CAst::make(loc~, QExplicitBindings(bl)) }
+      | bl = LIST1 Constr.constr ->
+        { @lib.CAst::make(loc~, QImplicitBindings(bl)) }
+    ] ]
+  ;
+  q_bindings:
+    [ [ bl = bindings -> { bl } ] ]
+  ;
+  q_with_bindings:
+    [ [ bl = with_bindings -> { bl } ] ]
+  ;
+  intropatterns:
+    [ [ l = LIST0 nonsimple_intropattern -> { @lib.CAst::make(loc~, l) } ] ]
+  ;
+(*   ne_intropatterns: *)
+(*     [ [ l = LIST1 nonsimple_intropattern -> l ]] *)
+(*   ; *)
+  or_and_intropattern:
+    [ [ "["; tc = LIST1 intropatterns SEP "|"; "]" -> { @lib.CAst::make(loc~, QIntroOrPattern(tc)) }
+      | "()" -> { @lib.CAst::make(loc~, QIntroAndPattern(@lib.CAst::make(loc~, @list.List::new()))) }
+      | "("; si = simple_intropattern; ")" -> { @lib.CAst::make(loc~, QIntroAndPattern(@lib.CAst::make(loc~, @list.List([si])))) }
+      | "("; si = simple_intropattern; ",";
+             tc = LIST1 simple_intropattern SEP "," ; ")" ->
+             { @lib.CAst::make(loc~, QIntroAndPattern(@lib.CAst::make(loc~, tc.prepend(si)))) }
+      | "("; si = simple_intropattern; "&";
+             tc = LIST1 simple_intropattern SEP "&" ; ")" ->
+          (* (A & B & C) is translated into (A,(B,C)) *)
+        { @lib.CAst::make(loc~, QIntroAndPattern(gltac2_pairify(loc, tc.prepend(si)))) } ] ]
+  ;
+  equality_intropattern:
+    [ [ "->" -> { @lib.CAst::make(loc~, QIntroRewrite(true)) }
+      | "<-" -> { @lib.CAst::make(loc~, QIntroRewrite(false)) }
+      | test_leftsquarebracket_equal; "["; "="; tc = intropatterns; "]" -> { @lib.CAst::make(loc~, QIntroInjection(tc)) } ] ]
+  ;
+  naming_intropattern:
+    [ [ LEFTQMARK; id = identref ->
+        { @lib.CAst::make(loc~, QIntroFresh(QExpr(id))) }
+      | "?$"; id = identref ->
+        { @lib.CAst::make(loc~, QIntroFresh(QAnti(id))) }
+      | "?" ->
+        { @lib.CAst::make(loc~, QIntroAnonymous) }
+      | id = ident_or_anti ->
+        { @lib.CAst::make(loc~, QIntroIdentifier(id)) }
+    ] ]
+  ;
+  nonsimple_intropattern:
+    [ [ l = simple_intropattern -> { l }
+      | "*"  -> { @lib.CAst::make(loc~, QIntroForthcoming(true)) }
+      | "**" -> { @lib.CAst::make(loc~, QIntroForthcoming(false)) } ] ]
+  ;
+  simple_intropattern:
+    [ [ pat = simple_intropattern_closed;
+        l = LIST0 [ "%"; c = Constr.term LEVEL "0" -> { c } ] ->
+        { let mk = (c : @interp.ConstrExpr, pat : QIntroPattern) => {
+            @lib.CAst::make(loc~, QIntroAction(@lib.CAst::make(loc~, QIntroApplyOn(c, pat))))
+          }
+          l.rev().fold(init=pat, (pat, c) => mk(c, pat))
+        }
+    ] ]
+  ;
+  simple_intropattern_closed:
+    [ [ pat = equality_intropattern ->
+        { @lib.CAst::make(loc~, QIntroAction(pat)) }
+      | pat = or_and_intropattern ->
+        { @lib.CAst::make(loc~, QIntroAction(@lib.CAst::make(loc~, QIntroOrAndPattern(pat)))) }
+      | "_" ->
+        { @lib.CAst::make(loc~, QIntroAction(@lib.CAst::make(loc~, QIntroWildcard))) }
+      | pat = naming_intropattern ->
+        { @lib.CAst::make(loc~, QIntroNaming(pat)) }
+    ] ]
+  ;
+  q_intropatterns:
+    [ [ ipat = intropatterns -> { ipat } ] ]
+  ;
+  q_intropattern:
+    [ [ ipat = simple_intropattern -> { ipat } ] ]
+  ;
+  nat_or_anti:
+    [ [ n = lnatural -> { QExpr(n) }
+      | "$"; id = Prim.ident -> { QAnti(@lib.CAst::make(loc~, id)) }
+    ] ]
+  ;
+  eqn_ipat:
+    [ [ IDENT "eqn"; ":"; pat = naming_intropattern -> { Some(pat) }
+      | -> { None }
+    ] ]
+  ;
+  with_bindings:
+    [ [ "with"; bl = bindings -> { bl } | -> { @lib.CAst::make(loc~, QNoBindings) } ] ]
+  ;
+  constr_with_bindings:
+    [ [ c = Constr.constr; l = with_bindings -> { @lib.CAst::make(loc~, (c, l)) } ] ]
+  ;
+  destruction_arg:
+    [ [ n = lnatural -> { @lib.CAst::make(loc~, QElimOnAnonHyp(n)) }
+      | id = identref -> { @lib.CAst::make(loc~, QElimOnIdent(id)) }
+      | c = constr_with_bindings -> { @lib.CAst::make(loc~, QElimOnConstr(c)) }
+    ] ]
+  ;
+  q_destruction_arg:
+    [ [ arg = destruction_arg -> { arg } ] ]
+  ;
+  as_or_and_ipat:
+    [ [ "as"; ipat = or_and_intropattern -> { Some(ipat) }
+      | -> { None }
+    ] ]
+  ;
+  occs_nums:
+    [ [ nl = LIST1 nat_or_anti -> { @lib.CAst::make(loc~, QOnlyOccurrences(nl)) }
+      | "-"; n = nat_or_anti; nl = LIST0 nat_or_anti ->
+        { @lib.CAst::make(loc~, QAllOccurrencesBut(nl.prepend(n))) }
+    ] ]
+  ;
+  occs:
+    [ [ "at"; occs = occs_nums -> { occs } | -> { @lib.CAst::make(loc~, QAllOccurrences) } ] ]
+  ;
+  hypident:
+    [ [ id = ident_or_anti ->
+        { (id, @pretyping.HypLocationFlag::InHyp) }
+      | "("; IDENT "type"; IDENT "of"; id = ident_or_anti; ")" ->
+        { (id, @pretyping.HypLocationFlag::InHypTypeOnly) }
+      | "("; IDENT "value"; IDENT "of"; id = ident_or_anti; ")" ->
+        { (id, @pretyping.HypLocationFlag::InHypValueOnly) }
+    ] ]
+  ;
+  hypident_occ:
+    [ [ h=hypident; occs=occs -> { let (id, l) = h
+        ((occs, id), l) } ] ]
+  ;
+  in_clause:
+    [ [ "*"; occs=occs ->
+        { QClauseR::{ q_onhyps: None, q_concl_occs: occs } }
+      | "*"; "|-"; occs = concl_occ ->
+        { QClauseR::{ q_onhyps: None, q_concl_occs: occs } }
+      | hl = LIST0 hypident_occ SEP ","; "|-"; occs = concl_occ ->
+        { QClauseR::{ q_onhyps: Some(hl), q_concl_occs: occs } }
+      | hl = LIST0 hypident_occ SEP "," ->
+        { QClauseR::{ q_onhyps: Some(hl), q_concl_occs: @lib.CAst::make(loc~, QNoOccurrences) } }
+    ] ]
+  ;
+  clause:
+    [ [ "in"; cl = in_clause -> { @lib.CAst::make(loc~, cl) }
+      | "at"; occs = occs_nums ->
+        { @lib.CAst::make(loc~, QClauseR::{ q_onhyps: Some(@list.List::new()), q_concl_occs: occs }) }
+    ] ]
+  ;
+  q_clause:
+    [ [ cl = clause -> { cl } ] ]
+  ;
+  concl_occ:
+    [ [ "*"; occs = occs -> { occs }
+      | -> { @lib.CAst::make(loc~, QNoOccurrences) }
+    ] ]
+  ;
+  induction_clause:
+    [ [ c = destruction_arg; pat = as_or_and_ipat; eq = eqn_ipat;
+        cl = OPT clause ->
+      { @lib.CAst::make(loc~, QInductionClauseR::{
+          indcl_arg: c,
+          indcl_eqn: eq,
+          indcl_as: pat,
+          indcl_in: cl,
+        }) }
+    ] ]
+  ;
+  q_induction_clause:
+    [ [ cl = induction_clause -> { cl } ] ]
+  ;
+  conversion:
+    [ [ c = Constr.constr ->
+        { @lib.CAst::make(loc~, QConvert(c)) }
+      | c1 = Constr.constr; "with"; c2 = Constr.constr ->
+        { @lib.CAst::make(loc~, QConvertWith(c1, c2)) }
+    ] ]
+  ;
+  q_conversion:
+    [ [ c = conversion -> { c } ] ]
+  ;
+  q_orient:
+    [ [ "->" -> { @lib.CAst::make(loc~, Some(true)) }
+      | "<-" -> { @lib.CAst::make(loc~, Some(false)) }
+      | -> { @lib.CAst::make(loc~, None) }
+    ]]
+  ;
+  rewriter:
+    [ [ "!"; c = constr_with_bindings ->
+        { (@lib.CAst::make(loc~, QRepeatPlus), c) }
+      | [ "?" -> { () } | LEFTQMARK -> { () } ]; c = constr_with_bindings ->
+        { (@lib.CAst::make(loc~, QRepeatStar), c) }
+      | n = lnatural; "!"; c = constr_with_bindings ->
+        { (@lib.CAst::make(loc~, QPrecisely(n)), c) }
+      |	n = lnatural; ["?" -> { () } | LEFTQMARK -> { () } ]; c = constr_with_bindings ->
+        { (@lib.CAst::make(loc~, QUpTo(n)), c) }
+      | n = lnatural; c = constr_with_bindings ->
+        { (@lib.CAst::make(loc~, QPrecisely(n)), c) }
+      | c = constr_with_bindings ->
+        { (@lib.CAst::make(loc~, QPrecisely(@lib.CAst::make(1))), c) }
+      ] ]
+  ;
+  oriented_rewriter:
+    [ [ b = q_orient; r = rewriter ->
+      { let (m, c) = r
+        @lib.CAst::make(loc~, QRewritingR::{
+          rew_orient: b,
+          rew_repeat: m,
+          rew_equatn: c,
+        }) }
+    ] ]
+  ;
+  q_rewriting:
+    [ [ r = oriented_rewriter -> { r } ] ]
+  ;
+  tactic_then_last:
+    [ [ "|"; lta = LIST0 (OPT _ltac2_expr LEVEL "6") SEP "|" -> { lta }
+      | -> { @list.List::new() }
+    ] ]
+  ;
+  for_each_goal:
+    [ RIGHTA [ ta = _ltac2_expr; "|"; tg = for_each_goal -> { let (first, last) = tg
+          (first.prepend(Some(ta)), last) }
+      | ta = _ltac2_expr; ".."; l = tactic_then_last -> { (@list.List::new(), Some((Some(ta), l))) }
+      | ".."; l = tactic_then_last -> { (@list.List::new(), Some((None, l))) }
+      | ta = _ltac2_expr -> { (@list.List([Some(ta)]), None) }
+      | "|"; tg = for_each_goal -> { let (first, last) = tg
+          (first.prepend(None), last) }
+      | -> { (@list.List([None]), None) }
+    ] ]
+  ;
+  q_dispatch:
+    [ [ d = for_each_goal -> { @lib.CAst::make(loc~, d) } ] ]
+  ;
+  q_occurrences:
+    [ [ occs = occs -> { occs } ] ]
+  ;
+  ltac2_red_flag:
+    [ [ IDENT "beta" -> { @lib.CAst::make(loc~, QBeta) }
+      | IDENT "iota" -> { @lib.CAst::make(loc~, QIota) }
+      | IDENT "match" -> { @lib.CAst::make(loc~, QMatch) }
+      | IDENT "fix" -> { @lib.CAst::make(loc~, QFix) }
+      | IDENT "cofix" -> { @lib.CAst::make(loc~, QCofix) }
+      | IDENT "zeta" -> { @lib.CAst::make(loc~, QZeta) }
+      | IDENT "delta"; d = delta_flag -> { d }
+      | IDENT "head" -> { @lib.CAst::make(loc~, QHead) }
+    ] ]
+  ;
+  refglobal:
+    [ [ "&"; id = Prim.ident -> { QExpr(@lib.CAst::make(loc~, QHypothesis(id))) }
+      | qid = Prim.qualid -> { QExpr(@lib.CAst::make(loc~, QReference(qid))) }
+      | "$"; id = Prim.ident -> { QAnti(@lib.CAst::make(loc~, id)) }
+    ] ]
+  ;
+  q_reference:
+    [ [ r = refglobal -> { r } ] ]
+  ;
+  refglobals:
+    [ [ gl = LIST1 refglobal -> { @lib.CAst::make(loc~, gl) } ] ]
+  ;
+  delta_flag:
+    [ [ "-"; "["; idl = refglobals; "]" -> { @lib.CAst::make(loc~, QDeltaBut(idl)) }
+      | "["; idl = refglobals; "]" -> { @lib.CAst::make(loc~, QConst(idl)) }
+      | -> { @lib.CAst::make(loc~, QDeltaBut(@lib.CAst::make(loc~, @list.List::new()))) }
+    ] ]
+  ;
+  strategy_flag:
+    [ [ s = LIST1 ltac2_red_flag -> { @lib.CAst::make(loc~, s) }
+      | d = delta_flag ->
+      { @lib.CAst::make(loc~,
+          @list.List([@lib.CAst::make(loc~, QBeta), @lib.CAst::make(loc~, QIota), @lib.CAst::make(loc~, QZeta), d])) }
+    ] ]
+  ;
+  q_strategy_flag:
+    [ [ flag = strategy_flag -> { flag } ] ]
+  ;
+  hintdb:
+    [ [ "*" -> { @lib.CAst::make(loc~, QHintAll) }
+      | l = LIST1 ident_or_anti -> { @lib.CAst::make(loc~, QHintDbs(l)) }
+    ] ]
+  ;
+  q_hintdb:
+    [ [ db = hintdb -> { db } ] ]
+  ;
+  match_pattern:
+    [ [ IDENT "context";  id = OPT Prim.ident;
+          "["; pat = Constr.cpattern; "]" -> { @lib.CAst::make(loc~, QConstrMatchContext(id, pat)) }
+      | pat = Constr.cpattern -> { @lib.CAst::make(loc~, QConstrMatchPattern(pat)) } ] ]
+  ;
+  match_rule:
+    [ [ mp = match_pattern; "=>"; tac = _ltac2_expr ->
+        { @lib.CAst::make(loc~, (mp, tac)) }
+    ] ]
+  ;
+  match_list:
+    [ [ mrl = LIST1 match_rule SEP "|" -> { @lib.CAst::make(loc~, mrl) }
+      | "|"; mrl = LIST1 match_rule SEP "|" -> { @lib.CAst::make(loc~, mrl) } ] ]
+  ;
+  q_constr_matching:
+    [ [ m = match_list -> { m } ] ]
+  ;
+  gmatch_hyp_pattern:
+    [ [ na = Prim.name; ":"; pat = match_pattern -> { (na, None, pat) }
+      | na = Prim.name; ":="; "["; bod = match_pattern; "]"; ":"; pat = match_pattern ->
+        { (na, Some(bod), pat) }
+      | na = Prim.name; ":="; bod = match_pattern ->
+        { let (bod, ty) = match bod.v {
+              QConstrMatchPattern({ v: CCast(t, Some(DEFAULTcast), ty), .. }) => {
+                let t = @lib.CAst::make(loc?=t.loc, QConstrMatchPattern(t))
+                let ty = @lib.CAst::make(loc?=ty.loc, QConstrMatchPattern(ty))
+                (t, ty)
+              }
+              _ => {
+                let ty = @lib.CAst::make(QConstrMatchPattern(@lib.CAst::make(@interp.ConstrExprR::CHole(None))))
+                (bod, ty)
+              }
+          }
+          (na, Some(bod), ty) }
+  ] ]
+  ;
+  gmatch_pattern:
+    [ [ "["; hl = LIST0 gmatch_hyp_pattern SEP ","; "|-"; p = match_pattern; "]" ->
+        { @lib.CAst::make(loc~, QGoalMatchPatternR::{
+          q_goal_match_concl: p,
+          q_goal_match_hyps: hl,
+        }) }
+    ] ]
+  ;
+  gmatch_rule:
+    [ [ mp = gmatch_pattern; "=>"; tac = _ltac2_expr ->
+        { @lib.CAst::make(loc~, (mp, tac)) }
+    ] ]
+  ;
+  goal_match_list:
+    [ [ OPT "|"; mrl = LIST1 gmatch_rule SEP "|" -> { @lib.CAst::make(loc~, mrl) } ] ]
+  ;
+  q_goal_matching:
+    [ [ m = goal_match_list -> { m } ] ]
+  ;
+  move_location:
+    [ [ "at"; IDENT "top" -> { @lib.CAst::make(loc~, QMoveFirst) }
+      | "at"; IDENT "bottom" -> { @lib.CAst::make(loc~, QMoveLast) }
+      | IDENT "after"; id = ident_or_anti -> { @lib.CAst::make(loc~, QMoveAfter(id)) }
+      | IDENT "before"; id = ident_or_anti -> { @lib.CAst::make(loc~, QMoveBefore(id)) }
+    ] ]
+  ;
+  q_move_location:
+    [ [ mv = move_location -> { mv } ] ]
+  ;
+  as_name:
+    [ [ -> { None }
+      | "as"; id = ident_or_anti -> { Some(id) }
+    ] ]
+  ;
+  pose:
+    [ [ test_lpar_id_coloneq; "("; id = ident_or_anti; ":="; c = Constr.lconstr; ")" ->
+        { @lib.CAst::make(loc~, (Some(id), c)) }
+      | c = Constr.constr; na = as_name -> { @lib.CAst::make(loc~, (na, c)) }
+    ] ]
+  ;
+  q_pose:
+    [ [ p = pose -> { p } ] ]
+  ;
+  as_ipat:
+    [ [ "as"; ipat = simple_intropattern -> { Some(ipat) }
+      | -> { None }
+    ] ]
+  ;
+  by_tactic:
+    [ [ "by"; tac = _ltac2_expr LEVEL "5" -> { Some(tac) }
+      | -> { None }
+    ] ]
+  ;
+  assertion:
+    [ [ test_lpar_id_coloneq; "("; id = ident_or_anti; ":="; c = Constr.lconstr; ")" ->
+        { @lib.CAst::make(loc~, QAssertValue(id, c)) }
+      | test_lpar_id_colon; "("; id = ident_or_anti; ":"; c = Constr.lconstr; ")"; tac = by_tactic ->
+      { let ipat = @lib.CAst::make(loc~, QIntroNaming(@lib.CAst::make(loc~, QIntroIdentifier(id))))
+        @lib.CAst::make(loc~, QAssertType(Some(ipat), c, tac)) }
+      | c = Constr.constr; ipat = as_ipat; tac = by_tactic ->
+        { @lib.CAst::make(loc~, QAssertType(ipat, c, tac)) }
+    ] ]
+  ;
+  q_assert:
+    [ [ a = assertion -> { a } ] ]
+  ;
+END
+
+(** Extension of constr syntax *)
+
+GRAMMAR EXTEND Gram
+  Procq.Constr.term: LEVEL "0"
+    [ [ IDENT "ltac2"; ":"; "("; tac = _ltac2_expr; ")" ->
+      { @lib.CAst::make(loc~, @interp.ConstrExprR::CGenarg(@pretyping.GenConstr::raw(wit_ltac2_constr, tac))) }
+      | test_ampersand_ident; "&"; id = Prim.ident ->
+      { let tac = of_exact_hyp(loc~, @lib.CAst::make(loc~, id))
+        @lib.CAst::make(loc~, @interp.ConstrExprR::CGenarg(@pretyping.GenConstr::raw(wit_ltac2_constr, tac))) }
+      | test_dollar_ident_colon_ident; "$"; kind = Prim.identref; ":"; id = Prim.identref ->
+      { @lib.CAst::make(loc~, @interp.ConstrExprR::CGenarg(@pretyping.GenConstr::raw(wit_ltac2_var_quotation, (Some(kind), id)))) }
+      | test_dollar_ident; "$"; id = Prim.ident ->
+      { let id = @lib.CAst::make(loc~, id)
+        @lib.CAst::make(loc~, @interp.ConstrExprR::CGenarg(@pretyping.GenConstr::raw(wit_ltac2_var_quotation, (None, id)))) }
+    ] ]
+  ;
+END
+
+{
+
+///|
+/// [pr_ltac2entry]
+fn gltac2_pr_ltac2entry(e : Strexpr) -> @lib.Pp raise {
+  pr_strexpr(e)
+}
+
+///|
+/// [pr_ltac2expr e]
+fn gltac2_pr_ltac2expr(e : RawTacexpr) -> @lib.Pp raise {
+  pr_rawexpr_gen(E5, avoid=@sorted_set.SortedSet::new(), e)
+}
+
+///|
+/// [pr_ltac2def_syn (a, b, c)]
+fn gltac2_pr_ltac2def_syn(
+  x : (@list.List[Sexpr], NotationTarget, RawTacexpr),
+) -> @lib.Pp raise {
+  let (a, b, c) = x
+  pr_register_notation(a, b, c)
+}
+
+///|
+/// [pr_ltac2abbrev_syn (a, c)]
+fn gltac2_pr_ltac2abbrev_syn(x : (@lib.CAst[String], RawTacexpr)) -> @lib.Pp raise {
+  let (a, c) = x
+  pr_register_abbreviation(a, c)
+}
+
+///|
+type Wit_ltac2_entry = @pretyping.GenargType[Strexpr, @pretyping.Empty, @pretyping.Empty]
+
+///|
+type Entry_ltac2_entry = @parsing.Entry[Strexpr]
+
+///|
+type Wit_ltac2def_syn = @pretyping.GenargType[
+  (@list.List[Sexpr], NotationTarget, RawTacexpr),
+  @pretyping.Empty,
+  @pretyping.Empty,
+]
+
+///|
+type Entry_ltac2def_syn = @parsing.Entry[
+  (@list.List[Sexpr], NotationTarget, RawTacexpr),
+]
+
+///|
+type Wit_ltac2abbrev_syn = @pretyping.GenargType[
+  (@lib.CAst[String], RawTacexpr),
+  @pretyping.Empty,
+  @pretyping.Empty,
+]
+
+///|
+type Entry_ltac2abbrev_syn = @parsing.Entry[(@lib.CAst[String], RawTacexpr)]
+
+///|
+type Wit_ltac2_expr = @pretyping.GenargType[RawTacexpr, @pretyping.Empty, @pretyping.Empty]
+
+///|
+type Entry_ltac2_expr = @parsing.Entry[RawTacexpr]
+
+}
+
+VERNAC ARGUMENT EXTEND ltac2_entry
+PRINTED BY { e => gltac2_pr_ltac2entry(e) }
+| [ tac2def_val(v) ] -> { v }
+| [ tac2def_typ(t) ] -> { t }
+| [ tac2def_ext(e) ] -> { e }
+| [ tac2def_mut(e) ] -> { e }
+END
+
+VERNAC ARGUMENT EXTEND ltac2def_syn
+PRINTED BY { x => gltac2_pr_ltac2def_syn(x) }
+| [ tac2def_syn(e) ] -> { e }
+END
+
+VERNAC ARGUMENT EXTEND ltac2abbrev_syn
+PRINTED BY { x => gltac2_pr_ltac2abbrev_syn(x) }
+| [ tac2abbrev_syn(e) ] -> { e }
+END
+
+VERNAC ARGUMENT EXTEND ltac2_expr
+PRINTED BY { e => gltac2_pr_ltac2expr(e) }
+| [ _ltac2_expr(e) ] -> { e }
+END
+
+{
+
+///|
+/// [names_of_strexpr]
+fn gltac2_names_of_strexpr(e : Strexpr) -> @list.List[String] {
+  match e {
+    StrVal(_, _, l) =>
+      l.flat_map(x => {
+        let (na, _) = x
+        match na.v {
+          @kernel.Name::Anonymous => @list.List::new()
+          @kernel.Name::Name(id) => @list.List([id])
+        }
+      })
+    StrTyp(_, l) =>
+      l.map(x => {
+        let (qid, _, _) = x
+        @library.qualid_basename(qid)
+      })
+    _ => @list.List::new()
+  }
+}
+
+}
+
+VERNAC COMMAND EXTEND VernacDeclareTactic2Definition
+| #[ raw_attributes ] [ "Ltac2" ltac2_entry(e) ] => {
+    @vernac.VernacClassification::VtSideff((gltac2_names_of_strexpr(e), VtLater))
+  } -> {
+    register_struct(raw_attributes, e)
+  }
+| [ "Ltac2" "Import" "Type" reference(qid) "as" ident(id) ] => {
+    @vernac.VernacClassification::VtSideff((@list.List([id]), VtLater))
+  } -> {
+  import_type(qid, id)
+  }
+END
+
+VERNAC COMMAND EXTEND Ltac2NotationCommands CLASSIFIED AS SIDEFF
+| [ "Ltac2" "Custom" "Entry" identref(id) ] => { @vernac.VernacClassification::VtSideff((@list.List::new(), VtNow)) }
+  SYNTERP AS _ {
+    register_custom_entry(id)
+  } -> {
+  ()
+}
+| #[ raw_attributes ] [ "Ltac2" "Notation" ltac2def_syn(e) ] => { @vernac.VernacClassification::VtSideff((@list.List::new(), VtNow)) }
+  SYNTERP AS synterpv {
+    let (toks, n, body) = e
+    entries_register_notation(raw_attributes, toks, n, body)
+  } ->
+  {
+    entries_register_notation_interpretation(synterpv)
+  }
+| #[ raw_attributes ] [ "Ltac2" "Abbreviation" ltac2abbrev_syn(e) ] SYNTERP AS synterpv {
+    let (id, body) = e
+    register_abbreviation(raw_attributes, id, body)
+  } ->
+  {
+    entries_register_notation_interpretation(synterpv)
+  }
+| [ "Ltac2" "Declare" "Scope" ident(sc) ] -> {
+  declare_scope(sc)
+  }
+| #[ local_ = hint_locality ] [ "Ltac2" "Open" "Scope" reference(sc) ] -> {
+  open_scope(local_, sc)
+  }
+| #[ local_ = hint_locality ] [ "Ltac2" "Close" "Scope" reference(sc) ] -> {
+  close_scope(local_, sc)
+  }
+END
+
+VERNAC COMMAND EXTEND Ltac2Eval CLASSIFIED AS QUERY
+| ![proof_opt_query] [ "Ltac2" "Eval" ltac2_expr(e) ] -> {
+  (pstate) => perform_eval(pstate~, e)
+  }
+END
+
+{
+
+///|
+/// [let _ : Pvernac.proof_mode = Pvernac.register_proof_mode "Ltac2" ...]
+let gltac2_ltac2_proof_mode : @vernac.ProofMode = @vernac.register_proof_mode(
+  "Ltac2",
+  @vernac.ProofModeEntry::make(
+    command_entry=tac2mode,
+    wit_tactic_expr=wit_ltac2_tac,
+    tactic_expr_entry=ltac2_expr,
+  ),
+)
+
+///|
+/// [toplevel_selector] ([G_vernac.toplevel_selector])
+let toplevel_selector : @parsing.Entry[@proofs.GoalSelect] = @vernac.toplevel_selector
+
+///|
+/// [pr_ltac2_selector s]
+fn gltac2_pr_ltac2_selector(s : @proofs.GoalSelect) -> @lib.Pp {
+  @proofs.pr_goal_selector(s) + @lib.str(":")
+}
+
+///|
+/// [pr_ltac2_use_default b]
+fn gltac2_pr_ltac2_use_default(b : @lib.CAst[Bool]) -> @lib.Pp {
+  if b.v {
+    // Bug: a space is inserted before "..."
+    @lib.str("..")
+  } else {
+    @lib.mt()
+  }
+}
+
+///|
+/// [subprf] ([G_vernac.subprf])
+let subprf : @parsing.Entry[@vernac.SynpureVernacExpr] = @vernac.subprf
+
+///|
+/// [subprf_with_selector] ([G_vernac.subprf_with_selector])
+let subprf_with_selector : @parsing.Entry[
+  (@proofs.GoalSelect?) -> @vernac.SynpureVernacExpr,
+] = @vernac.subprf_with_selector
+
+///|
+type Wit_ltac2_selector = @pretyping.GenargType[
+  @proofs.GoalSelect,
+  @pretyping.Empty,
+  @pretyping.Empty,
+]
+
+///|
+type Entry_ltac2_selector = @parsing.Entry[@proofs.GoalSelect]
+
+///|
+type Wit_ltac2_use_default = @pretyping.GenargType[
+  @lib.CAst[Bool],
+  @pretyping.Empty,
+  @pretyping.Empty,
+]
+
+///|
+type Entry_ltac2_use_default = @parsing.Entry[@lib.CAst[Bool]]
+
+}
+
+VERNAC ARGUMENT EXTEND ltac2_selector PRINTED BY { s => gltac2_pr_ltac2_selector(s) }
+| [ toplevel_selector(s) ] -> { s }
+END
+
+VERNAC ARGUMENT EXTEND ltac2_use_default PRINTED BY { b => gltac2_pr_ltac2_use_default(b) }
+| [ "." ] -> { @lib.CAst::make(loc~, false) }
+| [ "..." ] -> { @lib.CAst::make(loc~, true) }
+END
+
+VERNAC { tac2mode } EXTEND VernacLtac2
+| ![proof] [ ltac2_selector_opt(g) ltac2_expr(t) ltac2_use_default(with_end_tac) ] =>
+  { @vernac.Vernacextend::classify_as_proofstep() } -> { (pstate) => {
+    call(pstate~, g, with_end_tac~, t)
+  } }
+| ![proof] [ "par" ":" ltac2_expr(t) "." ] =>
+  { @vernac.Vernacextend::classify_as_proofstep() } -> { (pstate) => {
+    call_par(pstate~, t)
+  } }
+END
+
+GRAMMAR EXTEND Gram
+  GLOBAL: tac2mode;
+  tac2mode: TOP
+    [ [ p = subprf -> { @vernac.VernacExprGen::VernacSynPure(p) }
+      | g = OPT toplevel_selector; p = subprf_with_selector -> { @vernac.VernacExprGen::VernacSynPure(p(g)) }
+      ] ];
+END
+
+{
+
+///|
+/// [test_ltac2_ident_aux]
+let test_ltac2_ident_aux : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "test_ltac2_ident",
+  @parsing.Lookahead::lk_kw("Ltac2").seq(@parsing.Lookahead::lk_ident()),
+)
+
+///|
+type Wit_test_ltac2_ident = @pretyping.GenargType[Unit, @pretyping.Empty, @pretyping.Empty]
+
+///|
+type Entry_test_ltac2_ident = @parsing.Entry[Unit]
+
+}
+
+VERNAC ARGUMENT EXTEND test_ltac2_ident PRINTED BY { _ => @lib.mt() }
+| [ test_ltac2_ident_aux(x) ] -> { x }
+END
+
+VERNAC COMMAND EXTEND Ltac2Printers CLASSIFIED AS QUERY
+| [ "Print" test_ltac2_ident(_test) "Ltac2" reference(tac) ] -> { print_ltac2(tac) }
+| [ "Print" "Ltac2" "Type" reference(tac) ] -> { print_ltac2_type(tac) }
+| [ "Locate" "Ltac2" reference(r) ] -> { print_located_tactic(r) }
+| [ "Print" "Ltac2" "Signatures" ] -> { print_signatures() }
+| [ "Ltac2" "Check" ltac2_expr(e) ] -> { typecheck_expr(e) }
+| [ "Ltac2" "Globalize" ltac2_expr(e) ] -> { globalize_expr(e) }
+END

@@ -39,6 +39,8 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `plugins/ssrmatching/` | `src/plugins/ssrmatching` | ported (see Plugins) |
 | `plugins/ssr/` | `src/plugins/ssr` | ported (see Plugins) |
 | `plugins/ssrrewrite/` | `src/plugins/ssrrewrite` | ported (see Plugins) |
+| `plugins/ltac2/` | `src/plugins/ltac2` | ported (see Plugins) |
+| `plugins/ltac2_ltac1/` | `src/plugins/ltac2_ltac1` | ported (see Plugins) |
 | `boot/`, `config/` | `src/boot`       | ported (see Boot and sysinit) |
 | `sysinit/`, `lib/envars.ml`, `lib/rocq_package.ml` | `src/sysinit` | ported (see Boot and sysinit) |
 | `stm/`        | `src/stm`          | ported without workers (see STM) |
@@ -1243,6 +1245,53 @@ is `src/plugins/syntax`. Every module and grammar file is ported (the
   ssr_explain_match, ssr_multirule_universes, ssr_pred, ssr_under and
   warn_ssr_rewrite matches their .out files (run from the test-suite
   directory for the `./output/` prefix).
+- **Ltac2.** `plugins/ltac2` is `src/plugins/ltac2` (one package, dune
+  library `ltac2_plugin`, plugin `rocq-runtime.plugins.ltac2` declared in
+  ltac2_plugin.mbt: tac2expr, tac2qexpr, tac2types, tac2dyn, tac2bt,
+  tac2val, tac2env, tac2ffi, tac2print, tac2subst, tac2syn,
+  tac2typing_env, tac2externals, tac2extffi, tac2match, tac2quote,
+  tac2core, tac2tactics, tac2stdlib, tac2interp, tac2intern, tac2entries,
+  tac2extravals and g_ltac2.mlg; large modules split into `_partN` files)
+  and `plugins/ltac2_ltac1` is `src/plugins/ltac2_ltac1` (tac2quote_ltac1,
+  tac2stdlib_ltac1, tac2core_ltac1, g_ltac2_ltac1.mlg; plugin
+  `rocq-runtime.plugins.ltac2_ltac1`). Each package has an init_order.mbt
+  in dune link order (one `fn init` per registering `let` or former `let
+  () = ...`). Public names that clash between modules take the module name
+  without `tac2` as a prefix (`quote_of_int`, `typing_env_unify`,
+  `entries_register_notation`, `core_map_repr`, ...) and private items a
+  `t2foo_` prefix (conventions in tac2expr.mbt's header; each file header
+  lists its deviations). Main representation choices: Ltac2 closures are
+  n-ary MoonBit functions (`Closure { arity, frame?, f }`, partial and
+  over-application in `Tac2val.apply`); `Exninfo` (the Ltac2 backtrace and
+  the fatal flag attached to an exception) is emulated by a table of the
+  recent errors and their `ExnInfo` (tac2bt.mbt: `exninfo_record`,
+  `exninfo_info`, `exninfo_iraise`, `tcl_zero_info`; `Exninfo.reify` is
+  `exninfo_null`), and the additional error info is not printed for
+  `TacticFailure e`, whose handler prints `e` with the same info; `('a, 'b)
+  Arg.tag` is `ArgTag[A, B]` (two `Dyn` tags sharing a name, payloads
+  erased as `RawExt`/`GlbExt`, stored in libraries through per-tag codecs);
+  `ValStr` is a `FixedArray[Byte]` and Ltac2's `int` is a 32-bit `Int`;
+  `Tac2syn`'s typed syntax classes are `Syntax[A]`/`SyntaxSeq[A]` records
+  of a marshallable representation and a projection (`SyntaxSeq::erase`
+  replaces the existential of the "seq" class); Tac2quote's `wit_ident` and
+  `wit_reference` are `quote_wit_ident`/`quote_wit_reference` (the Stdarg
+  ones are used unqualified by g_ltac2.mlg). Library objects (tactic,
+  type, constructor, notation, abbreviation, redefinition, scope objects)
+  have generated codecs (vo_codec_gen.mbt). `scripts/ltac2.sh
+  [ROCQ_SOURCES [WORKDIR]]` compiles Init, then the 43 files of
+  theories/Ltac2 (`-boot -noinit -R <Corelib> Corelib -R . Ltac2`, the
+  flags of its _CoqProject/dune) in dependency order: all 43 compile. With
+  the driver (Ltac2 in user-contrib of a `-coqlib`), the 54 files of
+  test-suite/ltac2 compile (with Corelib's Setoid, PrimInt63, PrimArray
+  and BinNums) and the output of the 14 test-suite/output/ltac2*.v files
+  matches their .out files. Tests: registration and uptodate tests, and
+  ltac2_e2e_*test.mbt in src/plugins/ltac2_ltac1 (68 tests: the 54 files of
+  test-suite/ltac2 must run without error, the 14 test-suite/output
+  ltac2*.v files must print their .out file; the harness emulates the
+  STM's `Undo` and the command location of unlocated warnings), which
+  first compile Corelib/Init, the Corelib files the tests need and the
+  whole Ltac2 library from the upstream sources into an in-memory library
+  store. The web playground loads Ltac2 (`-Q /ltac2 Ltac2`).
 
 ### Boot and sysinit
 
