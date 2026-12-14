@@ -476,6 +476,7 @@ pub fn[A, B] Tok::compare_p(TokP[A], TokP[B]) -> Int32
 pub fn[A, B] Tok::equal_p(TokP[A], TokP[B]) -> Bool
 pub fn Tok::extract_string(Bool, Self) -> String
 pub fn[T] Tok::match_pattern(TokP[T], Self) -> T?
+pub fn Tok::of_pattern(TokPattern) -> TokP[@gramlib.Obj]
 pub fn[T] Tok::pattern_exact(TokP[T]) -> Bool
 pub fn Tok::pbullet(String?) -> TokP[String]
 pub fn Tok::peoi() -> TokP[Unit]

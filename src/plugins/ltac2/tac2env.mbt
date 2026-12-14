@@ -541,7 +541,16 @@ pub fn[A, B] define_ml_object(tag : ArgTag[A, B], tpe : MlObject[A, B]) -> Unit 
       }
       (res, ty)
     },
-    ml_subst: (s, x) => tag.inj_glb((tpe.ml_subst)(s, t2env_prj_glb(tag, x))),
+    ml_subst: (s, x) => {
+      // keep the sharing of [Tac2subst.subst_expr] ([arg' == arg])
+      let b = t2env_prj_glb(tag, x)
+      let b_ = (tpe.ml_subst)(s, b)
+      if physical_equal(b_, b) {
+        x
+      } else {
+        tag.inj_glb(b_)
+      }
+    },
     ml_interp: (ist, x) => (tpe.ml_interp)(ist, t2env_prj_glb(tag, x)),
     ml_print: (env, sigma, x) => (tpe.ml_print)(env, sigma, t2env_prj_glb(tag, x)),
     ml_raw_print: (env, sigma, x) => (tpe.ml_raw_print)(

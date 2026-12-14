@@ -15,7 +15,9 @@
 //   [Uint63.t] an [Int64], [Float64.t] a [Double], [Pstring.t] [Bytes],
 //   [Nameops.Fresh.t] [@engine.Fresh], [Conv_oracle.level]
 //   [@kernel.OracleLevel], [binder] is [(BinderAnnot, Constr)] (the
-//   kernel's binder annotations are not generic).
+//   kernel's binder annotations are not generic); [EConstr.ESorts.t] is
+//   [@kernel.Sort] and [EConstr.EInstance.t] [@kernel.Instance] (EConstr
+//   shares the kernel's terms).
 // * Ltac2 strings ([Bytes.t]) are [FixedArray[Byte]]; [of_string] /
 //   [to_string] convert from / to the UTF-8 bytes of a MoonBit [String],
 //   [of_char] / [to_char] use [Byte].
@@ -105,7 +107,7 @@ pub let val_pp : @clib.DynTag[@lib.Pp] = val_create("pp")
 pub let val_evar : @clib.DynTag[Int] = val_create("evar")
 
 ///|
-pub let val_sort : @clib.DynTag[@engine.ESorts] = val_create("sort")
+pub let val_sort : @clib.DynTag[@kernel.Sort] = val_create("sort")
 
 ///|
 pub let val_cast : @clib.DynTag[@kernel.CastKind] = val_create("cast")
@@ -138,7 +140,7 @@ pub let val_case : @clib.DynTag[@kernel.CaseInfo] = val_create("case")
 pub let val_binder : @clib.DynTag[Binder] = val_create("binder")
 
 ///|
-pub let val_instance : @clib.DynTag[@engine.EInstance] = val_create("instance")
+pub let val_instance : @clib.DynTag[@kernel.Instance] = val_create("instance")
 
 ///|
 pub let val_free : @clib.DynTag[@engine.Fresh] = val_create("free")
@@ -607,17 +609,17 @@ pub fn to_evar(ev : Valexpr) -> Int {
 pub let evar : FfiRepr[Int] = repr_ext(val_evar)
 
 ///|
-pub fn of_sort(s : @engine.ESorts) -> Valexpr {
+pub fn of_sort(s : @kernel.Sort) -> Valexpr {
   of_ext(val_sort, s)
 }
 
 ///|
-pub fn to_sort(s : Valexpr) -> @engine.ESorts {
+pub fn to_sort(s : Valexpr) -> @kernel.Sort {
   to_ext(val_sort, s)
 }
 
 ///|
-pub let sort : FfiRepr[@engine.ESorts] = repr_ext(val_sort)
+pub let sort : FfiRepr[@kernel.Sort] = repr_ext(val_sort)
 
 ///|
 pub fn of_reduction(r : @tactics.RedExpr) -> Valexpr {
@@ -1089,17 +1091,17 @@ pub fn to_binder(c : Valexpr) -> Binder {
 pub let binder : FfiRepr[Binder] = repr_ext(val_binder)
 
 ///|
-pub fn of_instance(c : @engine.EInstance) -> Valexpr {
+pub fn of_instance(c : @kernel.Instance) -> Valexpr {
   of_ext(val_instance, c)
 }
 
 ///|
-pub fn to_instance(c : Valexpr) -> @engine.EInstance {
+pub fn to_instance(c : Valexpr) -> @kernel.Instance {
   to_ext(val_instance, c)
 }
 
 ///|
-pub let instance : FfiRepr[@engine.EInstance] = repr_ext(val_instance)
+pub let instance : FfiRepr[@kernel.Instance] = repr_ext(val_instance)
 
 ///|
 pub fn of_modpath(c : @kernel.ModPath) -> Valexpr {

@@ -2887,11 +2887,15 @@ pub(all) enum Pred[A] {
   Cofinite(@sorted_set.SortedSet[A])
 }
 pub fn[A : Compare] Pred::add(Self[A], A) -> Self[A]
+pub fn[A] Pred::complement(Self[A]) -> Self[A]
+pub fn[A : Compare] Pred::diff(Self[A], Self[A]) -> Self[A]
 pub fn[A : Compare] Pred::empty() -> Self[A]
 pub fn[A : Compare] Pred::full() -> Self[A]
+pub fn[A : Compare] Pred::inter(Self[A], Self[A]) -> Self[A]
 pub fn[A] Pred::is_empty(Self[A]) -> Bool
 pub fn[A : Compare] Pred::mem(Self[A], A) -> Bool
 pub fn[A : Compare] Pred::remove(Self[A], A) -> Self[A]
+pub fn[A : Compare] Pred::union(Self[A], Self[A]) -> Self[A]
 pub impl[A : @clib.VoCodec + Compare] @clib.VoCodec for Pred[A]
 
 #derive(Eq, @debug.Debug)

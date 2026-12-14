@@ -4,10 +4,12 @@ package "bobzhang/rocq/src/plugins/ltac2"
 import {
   "bobzhang/rocq/src/clib",
   "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/gramlib",
   "bobzhang/rocq/src/interp",
   "bobzhang/rocq/src/kernel",
   "bobzhang/rocq/src/lib",
   "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/parsing",
   "bobzhang/rocq/src/pretyping",
   "bobzhang/rocq/src/proofs",
   "bobzhang/rocq/src/tactics",
@@ -20,9 +22,17 @@ import {
 }
 
 // Values
+pub let _ltac2_expr : @parsing.Entry[@lib.CAst[RawTacexprR]]
+
 pub fn abstract_(Int32, (@list.List[Valexpr]) -> @engine.BackState[Valexpr, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> Closure
 
+pub fn abstract_var(TypingEnv, GlbTypexpr[Int32]) -> (Int32, GlbTypexpr[MixVar])
+
+pub fn add_error(loc? : @lib.Loc, TypingEnv, @lib.Pp) -> Unit raise
+
 pub fn annotate_closure(Frame, Closure) -> Closure
+
+pub fn[A, S, M] any_map_tag(MapTag[A, S, M]) -> AnyMapTag
 
 pub fn apply(Closure, @list.List[Valexpr]) -> @engine.BackState[Valexpr, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
 
@@ -38,35 +48,91 @@ pub fn arity_suc(Int32) -> Int32
 
 pub fn[A] array(FfiRepr[A]) -> FfiRepr[Array[A]]
 
+pub fn array_literal(loc? : @lib.Loc, @list.List[@lib.CAst[RawTacexprR]]) -> @lib.CAst[RawTacexprR]
+
 pub fn[A, F] arrow(FfiRepr[A], Spec[F]) -> Spec[(A) -> F raise]
 
 pub fn[A, F] arrow_conv((Valexpr) -> A, Spec[F]) -> Spec[(A) -> F raise]
 
+pub fn assert_(Assertion) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn auto(@tactics.HintsDebug, Int32?, @list.List[@kernel.GlobRef], @list.List[String]?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn autorewrite(all~ : Bool, forward? : Bool, ((Unit) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise)?, @list.List[String], Clause) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
 pub let binder : FfiRepr[(@kernel.BinderAnnot, @kernel.Constr)]
+
+pub let bindings : FfiRepr[Bindings]
 
 pub let block : FfiRepr[(Int32, Array[Valexpr])]
 
 pub let bool : FfiRepr[Bool]
 
+pub fn bound_vars(TypingEnv) -> @sorted_set.SortedSet[String]
+
 pub let bytes : FfiRepr[FixedArray[Byte]]
 
 pub fn bytes_of_string(String) -> FixedArray[Byte]
+
+pub fn call(pstate~ : @vernac.DeclareProof, @proofs.GoalSelect?, with_end_tac~ : @lib.CAst[Bool], @lib.CAst[RawTacexprR]) -> @vernac.DeclareProof raise
+
+pub fn call_par(pstate~ : @vernac.DeclareProof, @lib.CAst[RawTacexprR]) -> @vernac.DeclareProof raise
 
 pub let case : FfiRepr[@kernel.CaseInfo]
 
 pub let cast : FfiRepr[@kernel.CastKind]
 
+pub fn cbn(@tactics.GlobRedFlag[@kernel.GlobRef]) -> @engine.BackState[@tactics.RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, @tactics.GlobRedFlag[@pretyping.EvaluableRef], @tactics.UserRedExpr[@pretyping.GLevel]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn cbv(@tactics.GlobRedFlag[@kernel.GlobRef]) -> @engine.BackState[@tactics.RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, @tactics.GlobRedFlag[@pretyping.EvaluableRef], @tactics.UserRedExpr[@pretyping.GLevel]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn change(@pretyping.ConstrPatternR[@pretyping.Empty]?, (Array[@kernel.Constr]) -> @engine.BackState[@kernel.Constr, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, Clause) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
 pub let char : FfiRepr[Byte]
+
+pub fn check_subtype((Int32, GlbTypexpr[Int32]), (Int32, GlbTypexpr[Int32])) -> Bool raise
+
+pub fn check_unit(loc? : @lib.Loc, (Int32, GlbTypexpr[Int32])) -> Unit raise
+
+pub fn check_value(GlbTacexpr) -> NotValueReason? raise
+
+pub fn close_scope(@library.Locality, @lib.CAst[@library.FullPath]) -> Unit raise
 
 pub let closure : FfiRepr[Closure]
 
+pub fn congruence(Int32?, @list.List[@kernel.Constr]?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
 pub let constant : FfiRepr[@kernel.KerName]
+
+pub let constant_map_tag : MapTag[@kernel.KerName, @sorted_set.SortedSet[@kernel.KerName], @sorted_map.SortedMap[@kernel.KerName, Valexpr]]
 
 pub let constr : FfiRepr[@kernel.Constr]
 
+pub let constr_flags : @pretyping.InferenceFlags
+
+pub let constr_with_bindings : FfiRepr[(@kernel.Constr, Bindings)]
+
 pub let constructor : FfiRepr[@kernel.Constructor]
 
+pub let constructor_map_tag : MapTag[@kernel.Constructor, @sorted_set.SortedSet[@kernel.Constructor], @sorted_map.SortedMap[@kernel.Constructor, Valexpr]]
+
+pub fn constructor_tac(Bool, Int32?, Int32, Bindings) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn contradiction((@kernel.Constr, Bindings)?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
 pub let coq_prefix : @kernel.ModPath
+
+pub let core_map_repr : FfiRepr[TaggedMap]
+
+pub fn current_scopes() -> @list.List[@kernel.KerName]
+
+pub fn current_transparent_state() -> @engine.BackState[@kernel.TransparentState, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let custom_tab : @library.ImperativeNametab[@kernel.KerName]
+
+pub fn declare_scope(String) -> Unit raise
+
+pub fn default_scope() -> @kernel.KerName
 
 pub fn[F] define(MlTacticName, Spec[F], F) -> Unit
 
@@ -83,6 +149,30 @@ pub fn define_primitive(MlTacticName, Valexpr) -> Unit
 pub fn define_projection(@kernel.KerName, ProjectionData) -> Unit
 
 pub fn define_type(@kernel.KerName, (Int32, GlbTypedef)) -> Unit
+
+pub fn discriminate(Bool, CoreDestructionArg?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn drop_ltac2_env(@interp.Store) -> @interp.Store
+
+pub fn eauto(@tactics.HintsDebug, Int32?, @list.List[@kernel.GlobRef], @list.List[String]?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn elim(Bool, (@kernel.Constr, Bindings), (@kernel.Constr, Bindings)?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn empty_env(strict? : Bool, accumulate_errors? : Bool, @engine.UniverseBinders) -> TypingEnv
+
+pub let empty_environment : Environment
+
+pub fn[B] entries_register_notation(@list.List[@lib.CAst[(String, @vernac.VernacFlagValue)]], @list.List[Sexpr], NotationTarget, B) -> NotationInterpretationData[@lib.CAst[@library.FullPath]?, B] raise
+
+pub fn entries_register_notation_interpretation(NotationInterpretationData[@lib.CAst[@library.FullPath]?, @lib.CAst[RawTacexprR]]) -> Unit raise
+
+pub fn env_name(TypingEnv) -> (Int32) -> String
+
+pub fn env_strict(TypingEnv) -> Bool
+
+pub fn env_univs(TypingEnv) -> @engine.UniverseBinders
+
+pub fn[A, B] eq_or_tuple((A, B) -> Bool raise?, OrTuple[A], OrTuple[B]) -> Bool raise?
 
 pub fn[R] eret(FfiRepr[R]) -> Spec[(@kernel.Env, @engine.EvarMap) -> R raise]
 
@@ -102,7 +192,17 @@ pub let err_notfound : Error
 
 pub let err_outofbounds : Error
 
+pub fn[T] error_nargs_mismatch(loc? : @lib.Loc, @kernel.KerName, Int32, Int32) -> T raise
+
+pub fn[T] error_nparams_mismatch(loc? : @lib.Loc, Int32, Int32) -> T raise
+
+pub fn eval_glb_ext(Environment, GlbExt) -> @engine.BackState[Valexpr, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn eval_global(@kernel.KerName) -> Valexpr raise
+
 pub let evar : FfiRepr[Int32]
+
+pub fn evarconv_unify(@kernel.TransparentState, @kernel.Constr, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
 pub let exn : FfiRepr[(Error, ExnInfo)]
 
@@ -122,11 +222,25 @@ pub fn exninfo_reify() -> ExnInfo
 
 pub let expected_type : FfiRepr[@pretyping.TypingConstraint]
 
+pub fn f_equal() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
 pub fn find_all_constructors_in_type(@kernel.KerName) -> @sorted_map.SortedMap[@kernel.KerName, ConstructorData]
+
+pub fn find_custom_entry(@kernel.KerName) -> @parsing.Entry[@lib.CAst[RawTacexprR]]
+
+pub fn find_rec_var(String, TypingEnv) -> (@kernel.KerName, Int32)?
+
+pub fn find_var(String, TypingEnv) -> (Int32, GlbTypexpr[MixVar]) raise @clib.NotFound
 
 pub let float : FfiRepr[Double]
 
+pub let format : FfiRepr[@list.List[Format]]
+
+pub fn forward(Bool, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]??, IntroPattern?, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
 pub let free : FfiRepr[@engine.Fresh]
+
+pub fn fresh_id(TypingEnv) -> Int32
 
 pub fn[A, B] fun1(FfiRepr[A], FfiRepr[B]) -> FfiRepr[(A) -> @engine.BackState[B, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise]
 
@@ -134,9 +248,31 @@ pub fn[A, B, C] fun2(FfiRepr[A], FfiRepr[B], FfiRepr[C]) -> FfiRepr[(A, B) -> @e
 
 pub fn[A, B, C, D] fun3(FfiRepr[A], FfiRepr[B], FfiRepr[C], FfiRepr[D]) -> FfiRepr[(A, B, C) -> @engine.BackState[D, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise]
 
+pub fn general_case_analysis(Bool, (@kernel.Constr, Bindings)) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn generalize(@list.List[(@kernel.Constr, Occurrences, @kernel.Name)]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn genintern(check_unused? : Bool, @interp.GlobSign, @list.List[(@kernel.Name, (Int32, GlbTypexpr[MixVar]))], GlbTypexpr[Int32], @lib.CAst[RawTacexprR]) -> GlbTacexpr raise
+
+pub fn genintern_warn_not_unit(check_unused? : Bool, @interp.GlobSign, @list.List[(@kernel.Name, (Int32, GlbTypexpr[MixVar]))], @lib.CAst[RawTacexprR]) -> GlbTacexpr raise
+
+pub fn get_alias(@lib.CAst[String], TypingEnv) -> Int32 raise
+
 pub fn get_backtrace() -> @engine.BackState[@list.List[Frame], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
 pub fn get_compiled_global(@kernel.KerName) -> (CompileInfo, Valexpr)?
+
+pub fn get_env(@sorted_map.SortedMap[String, @pretyping.Val]) -> Environment
+
+pub fn get_errors(TypingEnv) -> @list.List[(@lib.Loc?, @lib.Pp)]
+
+pub fn[A, S, M] get_map(MapTag[A, S, M]) -> MapType[A, S, M] raise @clib.NotFound
+
+pub fn get_variable(TypingEnv, OrRelid[Tacref]) -> @pretyping.OrVar[Tacref] raise
+
+pub fn get_variable0((String) -> Bool, OrRelid[Tacref]) -> @pretyping.OrVar[Tacref] raise
+
+pub fn globalize_expr(@lib.CAst[RawTacexprR]) -> Unit raise
 
 pub fn globals() -> @sorted_map.SortedMap[@kernel.KerName, GlobalData]
 
@@ -146,13 +282,49 @@ pub fn[R] gret_conv((R) -> Valexpr) -> Spec[(@engine.Goal) -> R raise]
 
 pub let ident : FfiRepr[String]
 
+pub let ident_map_tag : MapTag[String, @sorted_set.SortedSet[String], @sorted_map.SortedMap[String, Valexpr]]
+
+pub fn ids_of_pattern(@sorted_set.SortedSet[String], @lib.CAst[RawPatexprR]) -> @sorted_set.SortedSet[String]
+
+pub fn import_type(@lib.CAst[@library.FullPath], String) -> Unit raise
+
 pub let ind_data : FfiRepr[(@kernel.Inductive, @kernel.MutualInductiveBody)]
+
+pub fn induction_destruct(Bool, Bool, @list.List[(CoreDestructionArg, IntroPatternNaming?, OrAndIntroPattern?, Clause?)], (@kernel.Constr, Bindings)?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
 pub let inductive : FfiRepr[@kernel.Inductive]
 
-pub let instance : FfiRepr[@engine.EInstance]
+pub let inductive_map_tag : MapTag[@kernel.Inductive, @sorted_set.SortedSet[@kernel.Inductive], @sorted_map.SortedMap[@kernel.Inductive, Valexpr]]
+
+pub fn injection(Bool, @list.List[IntroPattern]?, CoreDestructionArg?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let instance : FfiRepr[@kernel.Instance]
 
 pub let int : FfiRepr[Int32]
+
+pub let int_map_tag : MapTag[Int32, @sorted_set.SortedSet[Int32], @sorted_map.SortedMap[Int32, Valexpr]]
+
+pub fn int_name() -> (Int32) -> String
+
+pub fn intern(strict~ : Bool, @engine.UniverseBinders, @list.List[(String, (Int32, GlbTypexpr[Int32]))], @lib.CAst[RawTacexprR]) -> (GlbTacexpr, (Int32, GlbTypexpr[Int32])) raise
+
+pub fn intern_abbrev(@lib.Deprecation?, @lib.CAst[RawTacexprR]) -> AbbrevData raise
+
+pub fn intern_accumulate_errors(strict~ : Bool, @list.List[(String, (Int32, GlbTypexpr[Int32]))], @lib.CAst[RawTacexprR]) -> (GlbTacexpr, (Int32, GlbTypexpr[Int32]), @list.List[(@lib.Loc?, @lib.Pp)]) raise
+
+pub fn intern_notation_data(@sorted_set.SortedSet[String], @lib.CAst[RawTacexprR]) -> NotationData raise
+
+pub fn[R, G] intern_notation_interpretation((@sorted_set.SortedSet[String], R) -> G raise, NotationInterpretation[@lib.CAst[@library.FullPath]?, R]) -> NotationInterpretation[@kernel.KerName, G] raise
+
+pub fn intern_open_type(@lib.CAst[RawTypexprR]) -> (Int32, GlbTypexpr[Int32]) raise
+
+pub fn intern_syntax_class(Sexpr) -> (@sorted_map.SortedMap[@kernel.KerName, @sorted_set.SortedSet[Int32]], SyntaxClass) raise
+
+pub fn intern_typedef(@sorted_map.SortedMap[String, (@kernel.KerName, Int32)], (@list.List[@lib.CAst[String]], RawTypedef)) -> (Int32, GlbTypedef) raise
+
+pub let internal_ltac2_expr : @parsing.Entry[@lib.CAst[RawTacexprR]]
+
+pub fn interp(Environment, GlbTacexpr) -> @engine.BackState[Valexpr, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
 
 pub fn interp_abbrev(@kernel.KerName) -> AbbrevData raise @clib.NotFound
 
@@ -164,15 +336,39 @@ pub fn[A, B] interp_ml_object(ArgTag[A, B]) -> MlObjectAny
 
 pub fn interp_ml_object_id(Int32, String) -> MlObjectAny
 
+pub fn interp_notation(loc? : @lib.Loc, @list.List[@kernel.KerName], TacSyn) -> (NotationData, @list.List[(@lib.CAst[@kernel.Name], @lib.CAst[RawTacexprR])]) raise
+
 pub fn interp_primitive(MlTacticName) -> Valexpr raise @clib.NotFound
 
 pub fn interp_projection(@kernel.KerName) -> ProjectionData raise @clib.NotFound
 
+pub fn interp_syntax_class(SyntaxClass) -> SyntaxClassRule raise
+
 pub fn interp_type(@kernel.KerName) -> (Int32, GlbTypedef) raise @clib.NotFound
+
+pub fn interp_value(Environment, GlbTacexpr) -> Valexpr raise
+
+pub let intro_pattern : FfiRepr[IntroPattern]
+
+pub fn intros_patterns(Bool, @list.List[IntroPattern]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn inversion(@tactics.InversionKind, CoreDestructionArg, IntroPattern?, @list.List[String]?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
 pub fn is_constructor(@lib.CAst[@library.FullPath]) -> Bool
 
 pub fn is_constructor_id(String) -> Bool
+
+pub fn is_pure_constructor(@kernel.KerName) -> Bool raise
+
+pub fn is_used_var(String, TypingEnv) -> Bool raise @clib.NotFound
+
+pub fn kind(TypingEnv, GlbTypexpr[Int32]) -> GlbTypexpr[Int32] raise
+
+pub fn lazy_(@tactics.GlobRedFlag[@kernel.GlobRef]) -> @engine.BackState[@tactics.RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, @tactics.GlobRedFlag[@pretyping.EvaluableRef], @tactics.UserRedExpr[@pretyping.GLevel]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn left_with_bindings(Bool, Bindings) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn letin_pat_tac(Bool, (Bool, IntroPatternNaming)?, @kernel.Name, (@engine.EvarMap?, @kernel.Constr), Clause) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
 pub fn[A] list(FfiRepr[A]) -> FfiRepr[@list.List[A]]
 
@@ -194,27 +390,69 @@ pub fn locate_type(@lib.CAst[@library.FullPath]) -> @kernel.KerName raise
 
 pub let ltac1_prefix : @kernel.ModPath
 
+pub let ltac2_atom : @parsing.Entry[@lib.CAst[RawTacexprR]]
+
+pub let ltac2_entry : @parsing.Entry[Strexpr]
+
+pub let ltac2_expr : @parsing.Entry[@lib.CAst[RawTacexprR]]
+
 pub let ltac2_in_ltac1_profiling : @ref.Ref[Bool]
 
+pub let ltac2_notation_cat : @library.Category
+
 pub let ltac2_plugin_name : String
+
+pub let ltac2_selector : @parsing.Entry[@proofs.GoalSelect]
+
+pub let ltac2_type : @parsing.Entry[@lib.CAst[RawTypexprR]]
+
+pub let ltac2_use_default : @parsing.Entry[@lib.CAst[Bool]]
+
+pub let ltac2abbrev_syn : @parsing.Entry[(@lib.CAst[String], @lib.CAst[RawTacexprR])]
+
+pub let ltac2def_syn : @parsing.Entry[(@list.List[Sexpr], NotationTarget, @lib.CAst[RawTacexprR])]
 
 pub fn[A] make_repr((A) -> Valexpr, (Valexpr) -> A) -> FfiRepr[A]
 
 pub fn[A, B] map_repr((A) -> B, (B) -> A, FfiRepr[A]) -> FfiRepr[B]
 
+pub fn[A1, S1, M1, A2, S2, M2] map_tag_eq(MapTag[A1, S1, M1], MapTag[A2, S2, M2]) -> Bool
+
+pub let map_tag_repr : FfiRepr[AnyMapTag]
+
+pub fn match_goal(@kernel.Env, @engine.EvarMap, @kernel.Constr, rev~ : Bool, (@list.List[(MatchPattern?, MatchPattern)], MatchPattern)) -> @engine.BackState[(@list.List[(String, @pretyping.MatchingContext??, @pretyping.MatchingContext?)], @pretyping.MatchingContext?, @sorted_map.SortedMap[String, @kernel.Constr]), @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
 pub let matching_context : FfiRepr[@pretyping.MatchingContext]
+
+pub fn mem_var(String, TypingEnv) -> Bool
 
 pub fn mk_closure(Int32, (Array[Valexpr]) -> @engine.BackState[Valexpr, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> Closure
 
 pub fn mk_closure_val(Int32, (Array[Valexpr]) -> @engine.BackState[Valexpr, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> Valexpr
 
+pub fn mk_intro_pattern(IntroPattern) -> @lib.CAst[@proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]
+
 pub let modpath : FfiRepr[@kernel.ModPath]
 
 pub let module_field : FfiRepr[ModField]
 
+pub fn monomorphic(GlbTypexpr[Int32]) -> (Int32, GlbTypexpr[MixVar])
+
+pub fn native((@pretyping.ConstrPatternR[@pretyping.Empty], Occurrences)?) -> @tactics.RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, @tactics.GlobRedFlag[@pretyping.EvaluableRef], @tactics.UserRedExpr[@pretyping.GLevel]]
+
+pub let no_used_levels : @sorted_map.SortedMap[@kernel.KerName, @sorted_set.SortedSet[Int32]]
+
+pub fn normalize(TypingEnv, (@ref.Ref[Int32], @ref.Ref[@sorted_map.SortedMap[Int32, GlbTypexpr[Int32]]]), GlbTypexpr[Int32]) -> GlbTypexpr[Int32]
+
+pub fn[A] of_anti((A) -> @lib.CAst[RawTacexprR] raise, OrAnti[A]) -> @lib.CAst[RawTacexprR] raise
+
 pub fn[A] of_array((A) -> Valexpr, Array[A]) -> Valexpr
 
+pub fn of_assertion(@lib.CAst[QAssertionR]) -> @lib.CAst[RawTacexprR] raise
+
 pub fn of_binder((@kernel.BinderAnnot, @kernel.Constr)) -> Valexpr
+
+pub fn of_bindings(@lib.CAst[QBindingsR]) -> @lib.CAst[RawTacexprR] raise
 
 pub fn of_block((Int32, Array[Valexpr])) -> Valexpr
 
@@ -228,17 +466,31 @@ pub fn of_cast(@kernel.CastKind) -> Valexpr
 
 pub fn of_char(Byte) -> Valexpr
 
+pub fn of_clause(@lib.CAst[QClauseR]) -> @lib.CAst[RawTacexprR] raise
+
 pub fn of_closure(Closure) -> Valexpr
 
 pub fn of_constant(@kernel.KerName) -> Valexpr
 
 pub fn of_constr(@kernel.Constr) -> Valexpr
 
+pub fn of_constr_matching(@lib.CAst[@list.List[@lib.CAst[(@lib.CAst[QConstrMatchPatternR], @lib.CAst[RawTacexprR])]]]) -> @lib.CAst[RawTacexprR] raise
+
 pub fn of_constructor(@kernel.Constructor) -> Valexpr
+
+pub fn of_conversion(@lib.CAst[QConversionR]) -> @lib.CAst[RawTacexprR] raise
+
+pub fn of_destruction_arg(@lib.CAst[QDestructionArgR]) -> @lib.CAst[RawTacexprR] raise
+
+pub fn of_dispatch(@lib.CAst[(@list.List[@lib.CAst[RawTacexprR]?], (@lib.CAst[RawTacexprR]?, @list.List[@lib.CAst[RawTacexprR]?])?)]) -> @lib.CAst[RawTacexprR]
 
 pub fn of_err((Error, ExnInfo)) -> Valexpr
 
 pub fn of_evar(Int32) -> Valexpr
+
+pub fn of_exact_hyp(loc? : @lib.Loc, @lib.CAst[String]) -> @lib.CAst[RawTacexprR]
+
+pub fn of_exact_var(loc? : @lib.Loc, @lib.CAst[String]) -> @lib.CAst[RawTacexprR] raise
 
 pub fn of_exn((Error, ExnInfo)) -> Valexpr
 
@@ -250,6 +502,8 @@ pub fn[A] of_ext(@clib.DynTag[A], A) -> Valexpr
 
 pub fn of_float(Double) -> Valexpr
 
+pub fn of_format(@lib.CAst[String]) -> @lib.CAst[RawTacexprR] raise
+
 pub fn of_free(@engine.Fresh) -> Valexpr
 
 pub fn[A, B] of_fun1((Valexpr) -> A, (B) -> Valexpr, (A) -> @engine.BackState[B, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> Valexpr
@@ -258,15 +512,27 @@ pub fn[A, B, C] of_fun2((Valexpr) -> A, (Valexpr) -> B, (C) -> Valexpr, (A, B) -
 
 pub fn[A, B, C, D] of_fun3((Valexpr) -> A, (Valexpr) -> B, (Valexpr) -> C, (D) -> Valexpr, (A, B, C) -> @engine.BackState[D, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> Valexpr
 
+pub fn of_goal_matching(@lib.CAst[@list.List[@lib.CAst[(@lib.CAst[QGoalMatchPatternR], @lib.CAst[RawTacexprR])]]]) -> @lib.CAst[RawTacexprR] raise
+
+pub fn of_hintdb(@lib.CAst[QHintdbR]) -> @lib.CAst[RawTacexprR] raise
+
+pub fn of_hyp(loc? : @lib.Loc, @lib.CAst[String]) -> @lib.CAst[RawTacexprR]
+
 pub fn of_ident(String) -> Valexpr
 
 pub fn of_ind_data((@kernel.Inductive, @kernel.MutualInductiveBody)) -> Valexpr
 
+pub fn of_induction_clause(@lib.CAst[QInductionClauseR]) -> @lib.CAst[RawTacexprR] raise
+
 pub fn of_inductive(@kernel.Inductive) -> Valexpr
 
-pub fn of_instance(@engine.EInstance) -> Valexpr
+pub fn of_instance(@kernel.Instance) -> Valexpr
 
 pub fn of_int(Int32) -> Valexpr
+
+pub fn of_intro_pattern(@lib.CAst[QIntroPatternR]) -> @lib.CAst[RawTacexprR] raise
+
+pub fn of_intro_patterns(@lib.CAst[@list.List[@lib.CAst[QIntroPatternR]]]) -> @lib.CAst[RawTacexprR] raise
 
 pub fn[A] of_list((A) -> Valexpr, @list.List[A]) -> Valexpr
 
@@ -274,15 +540,27 @@ pub fn of_matching_context(@pretyping.MatchingContext) -> Valexpr
 
 pub fn of_modpath(@kernel.ModPath) -> Valexpr
 
+pub fn of_module(@lib.CAst[@library.FullPath]) -> @lib.CAst[RawTacexprR]
+
 pub fn of_module_field(ModField) -> Valexpr
+
+pub fn of_move_location(@lib.CAst[QMoveLocationR]) -> @lib.CAst[RawTacexprR] raise
+
+pub fn of_occurrences(@lib.CAst[QOccurrencesR]) -> @lib.CAst[RawTacexprR] raise
 
 pub fn of_open((@kernel.KerName, Array[Valexpr])) -> Valexpr
 
+pub fn of_open_constr(delimiters? : @list.List[String], @lib.CAst[@interp.ConstrExprR]) -> @lib.CAst[RawTacexprR]
+
 pub fn[A] of_option((A) -> Valexpr, A?) -> Valexpr
+
+pub fn of_orient(@lib.CAst[Bool?]) -> @lib.CAst[RawTacexprR]
 
 pub fn[A, B] of_pair((A) -> Valexpr, (B) -> Valexpr, (A, B)) -> Valexpr
 
 pub fn of_pattern(@pretyping.ConstrPatternR[@pretyping.Empty]) -> Valexpr
+
+pub fn of_pose(@lib.CAst[(OrAnti[@lib.CAst[String]]?, @lib.CAst[@interp.ConstrExprR])]) -> @lib.CAst[RawTacexprR] raise
 
 pub fn of_pp(@lib.Pp) -> Valexpr
 
@@ -302,11 +580,15 @@ pub fn of_reference(@kernel.GlobRef) -> Valexpr
 
 pub fn[A] of_result((A) -> Valexpr, Result[A, (Error, ExnInfo)]) -> Valexpr
 
+pub fn of_rewriting(@lib.CAst[QRewritingR]) -> @lib.CAst[RawTacexprR] raise
+
 pub fn of_rewstrategy(@tactics.PureStrategy[Unit]) -> Valexpr
 
 pub fn of_scheme_kind(String) -> Valexpr
 
-pub fn of_sort(@engine.ESorts) -> Valexpr
+pub fn of_sort(@kernel.Sort) -> Valexpr
+
+pub fn of_strategy_flag(@lib.CAst[@list.List[@lib.CAst[QRedFlagR]]]) -> @lib.CAst[RawTacexprR] raise
 
 pub fn of_strategy_level(@kernel.OracleLevel) -> Valexpr
 
@@ -322,11 +604,19 @@ pub fn of_uint63(Int64) -> Valexpr
 
 pub fn of_unit(Unit) -> Valexpr
 
+pub fn of_variable(@lib.CAst[String]) -> @lib.CAst[RawTacexprR] raise
+
 pub let open_ : FfiRepr[(@kernel.KerName, Array[Valexpr])]
+
+pub let open_constr_no_classes_flags : @pretyping.InferenceFlags
+
+pub fn open_scope(@library.Locality, @lib.CAst[@library.FullPath]) -> Unit raise
 
 pub fn[A] option(FfiRepr[A]) -> FfiRepr[A?]
 
 pub fn[A, B] pair(FfiRepr[A], FfiRepr[B]) -> FfiRepr[(A, B)]
+
+pub fn partial_pat_of_glb_pat(GlbPat) -> @lib.CAst[PartialPatR]
 
 pub fn path_of_constructor(@kernel.KerName) -> @library.FullPath raise
 
@@ -336,15 +626,65 @@ pub fn path_of_type(@kernel.KerName) -> @library.FullPath raise
 
 pub let pattern : FfiRepr[@pretyping.ConstrPatternR[@pretyping.Empty]]
 
+pub fn perform_eval(pstate~ : @vernac.DeclareProof?, @lib.CAst[RawTacexprR]) -> Unit raise
+
+pub fn[A] pf_apply(catch_exceptions? : Bool, (@kernel.Env, @engine.EvarMap) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let pltac_ltac2_expr : @parsing.Entry[@lib.CAst[RawTacexprR]]
+
+pub fn polymorphic((Int32, GlbTypexpr[Int32])) -> (Int32, GlbTypexpr[MixVar])
+
 pub let pp : FfiRepr[@lib.Pp]
+
+pub fn pr_constructor(@kernel.KerName) -> @lib.Pp raise
 
 pub fn pr_frame_hook_set((Frame) -> @lib.Pp raise) -> Unit
 
+pub fn pr_glbexpr(avoid~ : @sorted_set.SortedSet[String], GlbTacexpr) -> @lib.Pp raise
+
+pub fn pr_glbexpr_gen(ExpLevel, avoid~ : @sorted_set.SortedSet[String], GlbTacexpr) -> @lib.Pp raise
+
+pub fn[A] pr_glbtype((A) -> String, GlbTypexpr[A]) -> @lib.Pp raise
+
+pub fn[A] pr_glbtype_gen((A) -> String, TypLevel, GlbTypexpr[A]) -> @lib.Pp raise
+
+pub fn pr_internal_constructor(@kernel.KerName, Int32, Bool) -> @lib.Pp raise
+
+pub fn pr_partial_pat(@lib.CAst[PartialPatR]) -> @lib.Pp raise
+
+pub fn pr_projection(@kernel.KerName) -> @lib.Pp raise
+
+pub fn pr_rawexpr_gen(ExpLevel, avoid~ : @sorted_set.SortedSet[String], @lib.CAst[RawTacexprR]) -> @lib.Pp raise
+
+pub fn pr_register_abbreviation(@lib.CAst[String], @lib.CAst[RawTacexprR]) -> @lib.Pp raise
+
+pub fn pr_register_notation(@list.List[Sexpr], NotationTarget, @lib.CAst[RawTacexprR]) -> @lib.Pp raise
+
+pub fn pr_strexpr(Strexpr) -> @lib.Pp raise
+
+pub fn pr_syntax_class(Sexpr) -> @lib.Pp
+
+pub fn pr_tacref(@sorted_set.SortedSet[String], @kernel.KerName) -> @lib.Pp raise
+
+pub fn pr_typref(@kernel.KerName) -> @lib.Pp raise
+
+pub fn[A] pr_valexpr(@kernel.Env, @engine.EvarMap, Valexpr, GlbTypexpr[A]) -> @lib.Pp raise
+
 pub let preterm : FfiRepr[@pretyping.ClosedGlobConstr]
+
+pub let preterm_flags : @pretyping.InferenceFlags
 
 pub let pretype_flags : FfiRepr[@pretyping.InferenceFlags]
 
+pub fn print_located_tactic(@lib.CAst[@library.FullPath]) -> Unit raise
+
+pub fn print_ltac2(@lib.CAst[@library.FullPath]) -> Unit raise
+
 pub let print_ltac2_backtrace : @ref.Ref[Bool]
+
+pub fn print_ltac2_type(@lib.CAst[@library.FullPath]) -> Unit raise
+
+pub fn print_signatures() -> Unit raise
 
 pub let projection : FfiRepr[@kernel.Projection]
 
@@ -354,17 +694,163 @@ pub fn purify_closure(Int32, (Array[Valexpr]) -> @engine.BackState[Valexpr, @eng
 
 pub fn push_constructor(user_warns? : @lib.UserWarn, @library.Visibility, @library.FullPath, @kernel.KerName) -> Unit raise
 
+pub fn push_id(Environment, String, Valexpr) -> Environment
+
+pub fn push_ids(@sorted_map.SortedMap[String, (Int32, GlbTypexpr[MixVar])], TypingEnv) -> TypingEnv
+
 pub fn push_ltac(@library.Visibility, @library.FullPath, Tacref) -> Unit raise
+
+pub fn push_name(@kernel.Name, (Int32, GlbTypexpr[MixVar]), TypingEnv) -> TypingEnv
 
 pub fn push_projection(@library.Visibility, @library.FullPath, @kernel.KerName) -> Unit raise
 
 pub fn push_type(@library.Visibility, @library.FullPath, @kernel.KerName) -> Unit raise
 
+pub let q_assert : @parsing.Entry[@lib.CAst[QAssertionR]]
+
+pub let q_bindings : @parsing.Entry[@lib.CAst[QBindingsR]]
+
+pub let q_clause : @parsing.Entry[@lib.CAst[QClauseR]]
+
+pub let q_constr_matching : @parsing.Entry[@lib.CAst[@list.List[@lib.CAst[(@lib.CAst[QConstrMatchPatternR], @lib.CAst[RawTacexprR])]]]]
+
+pub let q_conversion : @parsing.Entry[@lib.CAst[QConversionR]]
+
+pub let q_destruction_arg : @parsing.Entry[@lib.CAst[QDestructionArgR]]
+
+pub let q_dispatch : @parsing.Entry[@lib.CAst[(@list.List[@lib.CAst[RawTacexprR]?], (@lib.CAst[RawTacexprR]?, @list.List[@lib.CAst[RawTacexprR]?])?)]]
+
+pub let q_goal_matching : @parsing.Entry[@lib.CAst[@list.List[@lib.CAst[(@lib.CAst[QGoalMatchPatternR], @lib.CAst[RawTacexprR])]]]]
+
+pub let q_hintdb : @parsing.Entry[@lib.CAst[QHintdbR]]
+
+pub let q_ident : @parsing.Entry[OrAnti[@lib.CAst[String]]]
+
+pub let q_induction_clause : @parsing.Entry[@lib.CAst[QInductionClauseR]]
+
+pub let q_intropattern : @parsing.Entry[@lib.CAst[QIntroPatternR]]
+
+pub let q_intropatterns : @parsing.Entry[@lib.CAst[@list.List[@lib.CAst[QIntroPatternR]]]]
+
+pub let q_move_location : @parsing.Entry[@lib.CAst[QMoveLocationR]]
+
+pub let q_occurrences : @parsing.Entry[@lib.CAst[QOccurrencesR]]
+
+pub let q_orient : @parsing.Entry[@lib.CAst[Bool?]]
+
+pub let q_pose : @parsing.Entry[@lib.CAst[(OrAnti[@lib.CAst[String]]?, @lib.CAst[@interp.ConstrExprR])]]
+
+pub let q_reference : @parsing.Entry[OrAnti[@lib.CAst[QReferenceR]]]
+
+pub let q_rewriting : @parsing.Entry[@lib.CAst[QRewritingR]]
+
+pub let q_strategy_flag : @parsing.Entry[@lib.CAst[@list.List[@lib.CAst[QRedFlagR]]]]
+
+pub let q_with_bindings : @parsing.Entry[@lib.CAst[QBindingsR]]
+
+pub let qhyp : FfiRepr[@proofs.QuantifiedHypothesis]
+
+pub fn quote_constructor(loc? : @lib.Loc, @kernel.KerName, @list.List[@lib.CAst[RawTacexprR]]) -> @lib.CAst[RawTacexprR]
+
+pub fn quote_of_constr(delimiters? : @list.List[String], @lib.CAst[@interp.ConstrExprR]) -> @lib.CAst[RawTacexprR]
+
+pub fn quote_of_ident(@lib.CAst[String]) -> @lib.CAst[RawTacexprR]
+
+pub fn quote_of_int(@lib.CAst[Int32]) -> @lib.CAst[RawTacexprR]
+
+pub fn[A] quote_of_list(loc? : @lib.Loc, (A) -> @lib.CAst[RawTacexprR] raise?, @list.List[A]) -> @lib.CAst[RawTacexprR] raise?
+
+pub fn[A, B] quote_of_pair((A) -> @lib.CAst[RawTacexprR] raise?, (B) -> @lib.CAst[RawTacexprR] raise?, @lib.CAst[(A, B)]) -> @lib.CAst[RawTacexprR] raise?
+
+pub fn quote_of_preterm(delimiters? : @list.List[String], @lib.CAst[@interp.ConstrExprR]) -> @lib.CAst[RawTacexprR]
+
+pub fn quote_of_reference(OrAnti[@lib.CAst[QReferenceR]]) -> @lib.CAst[RawTacexprR] raise
+
+pub fn quote_of_tuple(loc? : @lib.Loc, @list.List[@lib.CAst[RawTacexprR]]) -> @lib.CAst[RawTacexprR]
+
+pub fn quote_thunk(@lib.CAst[RawTacexprR]) -> @lib.CAst[RawTacexprR]
+
+pub let quote_wit_ident : ArgTag[String, String]
+
+pub let quote_wit_reference : ArgTag[@lib.CAst[QReferenceR], @kernel.GlobRef]
+
 pub let qvar : FfiRepr[@kernel.QVar]
+
+pub fn reduce_constr(@tactics.RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, @tactics.GlobRedFlag[@pretyping.EvaluableRef], @tactics.UserRedExpr[@pretyping.GLevel]], @kernel.Constr) -> @engine.BackState[@kernel.Constr, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn reduce_in(@tactics.RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, @tactics.GlobRedFlag[@pretyping.EvaluableRef], @tactics.UserRedExpr[@pretyping.GLevel]], Clause) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
 pub let reduction : FfiRepr[@tactics.RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, @tactics.GlobRedFlag[@pretyping.EvaluableRef], @tactics.UserRedExpr[@pretyping.GLevel]]]
 
 pub let reference : FfiRepr[@kernel.GlobRef]
+
+pub let refs_c_cons : @kernel.KerName
+
+pub let refs_c_false : @kernel.KerName
+
+pub let refs_c_nil : @kernel.KerName
+
+pub let refs_c_none : @kernel.KerName
+
+pub let refs_c_some : @kernel.KerName
+
+pub let refs_c_true : @kernel.KerName
+
+pub let refs_control_prefix : @kernel.ModPath
+
+pub let refs_t_array : @kernel.KerName
+
+pub let refs_t_bool : @kernel.KerName
+
+pub let refs_t_constr : @kernel.KerName
+
+pub let refs_t_exn : @kernel.KerName
+
+pub let refs_t_ident : @kernel.KerName
+
+pub let refs_t_int : @kernel.KerName
+
+pub let refs_t_list : @kernel.KerName
+
+pub let refs_t_module : @kernel.KerName
+
+pub let refs_t_option : @kernel.KerName
+
+pub let refs_t_pattern : @kernel.KerName
+
+pub let refs_t_preterm : @kernel.KerName
+
+pub let refs_t_reference : @kernel.KerName
+
+pub let refs_t_string : @kernel.KerName
+
+pub let refs_t_unit : @kernel.KerName
+
+pub let refs_v_unit : Valexpr
+
+pub fn[S, B] register_abbreviation(@list.List[@lib.CAst[(String, @vernac.VernacFlagValue)]], @lib.CAst[String], B) -> NotationInterpretationData[S?, B] raise
+
+pub fn register_custom_entry(@lib.CAst[String]) -> Unit raise
+
+pub fn register_ltac(deprecation? : @lib.Deprecation, local_? : Bool, mut_? : Bool, Bool, @list.List[(@lib.CAst[@kernel.Name], @lib.CAst[RawTacexprR])]) -> Unit raise
+
+pub fn[A, S, M] register_map(plugin? : String, tag_name~ : String, MapType[A, S, M]) -> MapTag[A, S, M]
+
+pub fn[B] register_notation(@list.List[@lib.CAst[(String, @vernac.VernacFlagValue)]], @list.List[Sexpr], NotationTarget, B) -> NotationInterpretation[@lib.CAst[@library.FullPath]?, B] raise
+
+pub fn register_notation_interpretation(NotationInterpretation[@kernel.KerName, NotationData]) -> Unit raise
+
+pub fn register_primitive(deprecation? : @lib.Deprecation, local_? : Bool, @lib.CAst[String], @lib.CAst[RawTypexprR], MlTacticName) -> Unit raise
+
+pub fn register_struct(@list.List[@lib.CAst[(String, @vernac.VernacFlagValue)]], Strexpr) -> Unit raise
+
+pub fn[G : @clib.VoCodec] register_syntax_class(String, SyntaxClassDecl[G]) -> Unit
+
+pub fn register_type(local_? : Bool, abstract_? : Bool, Bool, @list.List[(@lib.CAst[@library.FullPath], Bool, (@list.List[@lib.CAst[String]], RawTypedef))]) -> Unit raise
+
+pub fn register_val_printer(@kernel.KerName, ValPrinter) -> Unit
+
+pub fn reject_unbound_tvar(TypingEnv) -> TypingEnv
 
 pub fn[A] repr_ext(@clib.DynTag[A]) -> FfiRepr[A]
 
@@ -378,13 +864,31 @@ pub fn[R] ret(FfiRepr[R]) -> Spec[R]
 
 pub fn[R] ret_conv((R) -> Valexpr) -> Spec[R]
 
+pub fn rewrite(Bool, @list.List[(Bool?, @tactics.Multi, @engine.BackState[(@kernel.Constr, Bindings), @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error])], Clause, ((Unit) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise)?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn rewrite_strat(@tactics.PureStrategy[Unit], String?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
 pub let rewstrategy : FfiRepr[@tactics.PureStrategy[Unit]]
+
+pub fn right_with_bindings(Bool, Bindings) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
 pub let rocq_prefix : @kernel.ModPath
 
 pub let scheme_kind : FfiRepr[String]
 
+pub let scope_tab : @library.ImperativeNametab[@kernel.KerName]
+
+pub fn scopes(TypingEnv) -> @list.List[@kernel.KerName]
+
 pub fn set_compiled_global(@kernel.KerName, CompileInfo, Valexpr) -> Unit
+
+pub fn set_env(Environment, @sorted_map.SortedMap[String, @pretyping.Val]) -> @sorted_map.SortedMap[String, @pretyping.Val]
+
+pub fn set_rec(@sorted_map.SortedMap[String, (@kernel.KerName, Int32)], TypingEnv) -> TypingEnv
+
+pub let set_repr : FfiRepr[TaggedSet]
+
+pub fn setoid_rewrite(Bool, @engine.BackState[(@kernel.Constr, Bindings), @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], Occurrences, String?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
 
 pub fn shortest_qualid_of_constructor(@kernel.KerName) -> @lib.CAst[@library.FullPath] raise
 
@@ -394,7 +898,15 @@ pub fn shortest_qualid_of_projection(@kernel.KerName) -> @lib.CAst[@library.Full
 
 pub fn shortest_qualid_of_type(loc? : @lib.Loc, @kernel.KerName) -> @lib.CAst[@library.FullPath] raise
 
-pub let sort : FfiRepr[@engine.ESorts]
+pub fn simpl(@tactics.GlobRedFlag[@kernel.GlobRef], (@pretyping.ConstrPatternR[@pretyping.Empty], Occurrences)?) -> @engine.BackState[@tactics.RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, @tactics.GlobRedFlag[@pretyping.EvaluableRef], @tactics.UserRedExpr[@pretyping.GLevel]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn simple_congruence(Int32?, @list.List[@kernel.Constr]?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let sort : FfiRepr[@kernel.Sort]
+
+pub fn specialize((@kernel.Constr, Bindings), IntroPattern?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn split_with_bindings(Bool, Bindings) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
 pub let std_prefix : @kernel.ModPath
 
@@ -402,15 +914,83 @@ pub let strategy_level : FfiRepr[@kernel.OracleLevel]
 
 pub let string : FfiRepr[String]
 
+pub let string_map_tag : MapTag[String, @sorted_set.SortedSet[String], @sorted_map.SortedMap[String, Valexpr]]
+
 pub fn string_of_bytes(FixedArray[Byte]) -> String
+
+pub fn subst_expr(@kernel.Substitution, GlbTacexpr) -> GlbTacexpr
+
+pub fn subst_quant_typedef(@kernel.Substitution, (Int32, GlbTypedef)) -> (Int32, GlbTypedef)
+
+pub fn subst_rawexpr(@kernel.Substitution, @lib.CAst[RawTacexprR]) -> @lib.CAst[RawTacexprR]
+
+pub fn[A] subst_type(@kernel.Substitution, GlbTypexpr[A]) -> GlbTypexpr[A]
+
+pub fn subst_type_scheme(@kernel.Substitution, (Int32, GlbTypexpr[Int32])) -> (Int32, GlbTypexpr[Int32])
+
+pub fn symmetry(Clause) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] syntax_rule(Syntax[A], (A) -> @lib.CAst[RawTacexprR] raise) -> SyntaxClassRule
 
 pub fn[R] tac(FfiRepr[R]) -> Spec[@engine.BackState[R, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]]
 
 pub let tac2_val_registry : @clib.DynRegistry
 
+pub let tac2def_ext : @parsing.Entry[Strexpr]
+
+pub let tac2def_mut : @parsing.Entry[Strexpr]
+
+pub let tac2def_syn : @parsing.Entry[(@list.List[Sexpr], NotationTarget, @lib.CAst[RawTacexprR])]
+
+pub let tac2def_typ : @parsing.Entry[Strexpr]
+
+pub let tac2def_val : @parsing.Entry[Strexpr]
+
+pub let tac2expr_in_env : @parsing.Entry[(@list.List[@lib.CAst[String]], @lib.CAst[RawTacexprR])]
+
+pub let tac2mode : @parsing.Entry[@vernac.VernacExprGen[@vernac.SynterpVernacExpr]]
+
 pub fn[R] tac_conv((R) -> Valexpr) -> Spec[@engine.BackState[R, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]]
 
+pub fn tactics_apply(Bool, Bool, @list.List[(Unit) -> @engine.BackState[(@kernel.Constr, Bindings), @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise], (String, IntroPattern?)?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn tactics_pattern(@list.List[(@kernel.Constr, Occurrences)]) -> @tactics.RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, @tactics.GlobRedFlag[@pretyping.EvaluableRef], @tactics.UserRedExpr[@pretyping.GLevel]]
+
+pub fn tactics_unify(@kernel.Constr, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A, S, M] tag_map(MapTag[A, S, M], M) -> Valexpr
+
+pub fn[A, S, M] tag_set(MapTag[A, S, M], S) -> Valexpr
+
+pub fn[A, S, M] tagged_map(MapTag[A, S, M], M) -> TaggedMap
+
+pub fn[A, S, M] tagged_set(MapTag[A, S, M], S) -> TaggedSet
+
 pub fn[A] tcl_zero_info(Error, ExnInfo) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let test_ampersand_ident : @parsing.Entry[Unit]
+
+pub let test_array_closing : @parsing.Entry[Unit]
+
+pub let test_array_opening : @parsing.Entry[Unit]
+
+pub let test_dollar_ident : @parsing.Entry[Unit]
+
+pub let test_leftsquarebracket_equal : @parsing.Entry[Unit]
+
+pub let test_lpar_id_colon : @parsing.Entry[Unit]
+
+pub let test_lpar_id_coloneq : @parsing.Entry[Unit]
+
+pub let test_lpar_id_rpar : @parsing.Entry[Unit]
+
+pub let test_lpar_idnum_coloneq : @parsing.Entry[Unit]
+
+pub let test_ltac1_env : @parsing.Entry[Unit]
+
+pub let test_ltac2_ident : @parsing.Entry[Unit]
+
+pub fn[A] throw_(info? : ExnInfo, Error) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
 pub fn[A] thunk(FfiRepr[A]) -> FfiRepr[(Unit) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise]
 
@@ -466,7 +1046,7 @@ pub fn to_ind_data(Valexpr) -> (@kernel.Inductive, @kernel.MutualInductiveBody)
 
 pub fn to_inductive(Valexpr) -> @kernel.Inductive
 
-pub fn to_instance(Valexpr) -> @engine.EInstance
+pub fn to_instance(Valexpr) -> @kernel.Instance
 
 pub fn to_int(Valexpr) -> Int32
 
@@ -508,7 +1088,7 @@ pub fn to_rewstrategy(Valexpr) -> @tactics.PureStrategy[Unit]
 
 pub fn to_scheme_kind(Valexpr) -> String
 
-pub fn to_sort(Valexpr) -> @engine.ESorts
+pub fn to_sort(Valexpr) -> @kernel.Sort
 
 pub fn to_strategy_level(Valexpr) -> @kernel.OracleLevel
 
@@ -528,7 +1108,27 @@ pub let transparent_state : FfiRepr[@kernel.TransparentState]
 
 pub fn[A, B, C] triple(FfiRepr[A], FfiRepr[B], FfiRepr[C]) -> FfiRepr[(A, B, C)]
 
+pub fn trivial(@tactics.HintsDebug, @list.List[@kernel.GlobRef], @list.List[String]?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn typecheck_expr(@lib.CAst[RawTacexprR]) -> Unit raise
+
+pub fn typeclasses_eauto(@tactics.SearchStrategy?, Int32?, @list.List[String]?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn typing_env_pr_glbtype(TypingEnv, GlbTypexpr[Int32]) -> @lib.Pp raise
+
+pub fn[A, B] typing_env_subst_type((A) -> GlbTypexpr[B] raise?, GlbTypexpr[A]) -> GlbTypexpr[B] raise?
+
+pub fn typing_env_unify(loc? : @lib.Loc, TypingEnv, GlbTypexpr[Int32], GlbTypexpr[Int32]) -> Unit raise
+
 pub let uint63 : FfiRepr[Int64]
+
+pub fn unfold(@list.List[(@kernel.GlobRef, Occurrences)]) -> @engine.BackState[@tactics.RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, @tactics.GlobRedFlag[@pretyping.EvaluableRef], @tactics.UserRedExpr[@pretyping.GLevel]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn unify0(TypingEnv, GlbTypexpr[Int32], GlbTypexpr[Int32]) -> Unit raise
+
+pub fn unify_arrow(loc? : @lib.Loc, TypingEnv, GlbTypexpr[Int32], @list.List[(@lib.Loc?, GlbTypexpr[Int32])]) -> GlbTypexpr[Int32] raise
+
+pub fn union_used_levels(@sorted_map.SortedMap[@kernel.KerName, @sorted_set.SortedSet[Int32]], @sorted_map.SortedMap[@kernel.KerName, @sorted_set.SortedSet[Int32]]) -> @sorted_map.SortedMap[@kernel.KerName, @sorted_set.SortedSet[Int32]]
 
 pub let unit : FfiRepr[Unit]
 
@@ -564,7 +1164,7 @@ pub let val_ind_data : @clib.DynTag[(@kernel.Inductive, @kernel.MutualInductiveB
 
 pub let val_inductive : @clib.DynTag[@kernel.Inductive]
 
-pub let val_instance : @clib.DynTag[@engine.EInstance]
+pub let val_instance : @clib.DynTag[@kernel.Instance]
 
 pub let val_matching_context : @clib.DynTag[@pretyping.MatchingContext]
 
@@ -592,7 +1192,7 @@ pub let val_rewstrategy : @clib.DynTag[@tactics.PureStrategy[Unit]]
 
 pub let val_scheme_kind : @clib.DynTag[String]
 
-pub let val_sort : @clib.DynTag[@engine.ESorts]
+pub let val_sort : @clib.DynTag[@kernel.Sort]
 
 pub let val_transparent_state : @clib.DynTag[@kernel.TransparentState]
 
@@ -600,15 +1200,51 @@ pub let val_uint63 : @clib.DynTag[Int64]
 
 pub let valexpr : FfiRepr[Valexpr]
 
+pub fn vm((@pretyping.ConstrPatternR[@pretyping.Empty], Occurrences)?) -> @tactics.RedExprGen0[@kernel.Constr, @pretyping.EvaluableRef, @pretyping.ConstrPatternR[@pretyping.Empty], Int32, @tactics.GlobRedFlag[@pretyping.EvaluableRef], @tactics.UserRedExpr[@pretyping.GLevel]]
+
+pub let wit_constr : ArgTag[@lib.CAst[@interp.ConstrExprR], @lib.DAst[@pretyping.GlobConstrR]]
+
 pub let wit_ltac2_constr : @pretyping.GenConstrTag[@lib.CAst[RawTacexprR], (@sorted_set.SortedSet[String], GlbTacexpr)]
+
+pub let wit_ltac2_entry : @pretyping.GenargType[Strexpr, @pretyping.Empty, @pretyping.Empty]
+
+pub let wit_ltac2_expr : @pretyping.GenargType[@lib.CAst[RawTacexprR], @pretyping.Empty, @pretyping.Empty]
+
+pub let wit_ltac2_selector : @pretyping.GenargType[@proofs.GoalSelect, @pretyping.Empty, @pretyping.Empty]
 
 pub let wit_ltac2_tac : @tactics.GentacticTag[@lib.CAst[RawTacexprR], GlbTacexpr]
 
+pub let wit_ltac2_use_default : @pretyping.GenargType[@lib.CAst[Bool], @pretyping.Empty, @pretyping.Empty]
+
 pub let wit_ltac2_var_quotation : @pretyping.GenConstrTag[(@lib.CAst[String]?, @lib.CAst[String]), (VarQuotationKind, String)]
+
+pub let wit_ltac2abbrev_syn : @pretyping.GenargType[(@lib.CAst[String], @lib.CAst[RawTacexprR]), @pretyping.Empty, @pretyping.Empty]
+
+pub let wit_ltac2def_syn : @pretyping.GenargType[(@list.List[Sexpr], NotationTarget, @lib.CAst[RawTacexprR]), @pretyping.Empty, @pretyping.Empty]
+
+pub let wit_module : ArgTag[@lib.CAst[@library.FullPath], @kernel.ModPath]
+
+pub let wit_open_constr : ArgTag[@lib.CAst[@interp.ConstrExprR], @lib.DAst[@pretyping.GlobConstrR]]
+
+pub let wit_pattern : ArgTag[@lib.CAst[@interp.ConstrExprR], @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]]
+
+pub let wit_preterm : ArgTag[@lib.CAst[@interp.ConstrExprR], (@sorted_set.SortedSet[String], @lib.DAst[@pretyping.GlobConstrR])]
+
+pub let wit_test_ltac2_ident : @pretyping.GenargType[Unit, @pretyping.Empty, @pretyping.Empty]
 
 pub fn[A] with_frame(Frame, @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
+pub fn[A] with_strategy(@kernel.OracleLevel, @list.List[@kernel.GlobRef], (Unit) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn[A] wrap_exceptions(passthrough? : Bool, () -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn wrap_tactic_call((@kernel.Constr, @kernel.Constr, @kernel.Constr?) -> @engine.BackState[@tactics.RewriteResult, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @tactics.PureStrategy[Unit]
+
 // Errors
+pub suberror CannotUnify {
+  CannotUnify(GlbTypexpr[Int32], GlbTypexpr[Int32])
+}
+
 pub(all) suberror LtacError {
   LtacError(@kernel.KerName, Array[Valexpr])
 }
@@ -619,6 +1255,11 @@ pub(all) struct AbbrevData {
   abbrev_ty : GlbTypexpr[Int32]
   abbrev_body : GlbTacexpr
   abbrev_depr : @lib.Deprecation?
+}
+pub impl @clib.VoCodec for AbbrevData
+
+pub struct AnyMapTag {
+  // private fields
 }
 
 pub struct ArgTag[A, B] {
@@ -825,6 +1466,48 @@ pub(all) enum IntroPatternNaming {
 
 type LtacState
 
+pub struct MapTag[A, S, M] {
+  // private fields
+}
+
+pub(all) struct MapType[A, S, M] {
+  s_empty : S
+  s_is_empty : (S) -> Bool
+  s_mem : (A, S) -> Bool
+  s_add : (A, S) -> S
+  s_remove : (A, S) -> S
+  s_union : (S, S) -> S
+  s_inter : (S, S) -> S
+  s_diff : (S, S) -> S
+  s_equal : (S, S) -> Bool
+  s_subset : (S, S) -> Bool
+  s_cardinal : (S) -> Int32
+  s_elements : (S) -> @list.List[A]
+  m_empty : M
+  m_is_empty : (M) -> Bool
+  m_mem : (A, M) -> Bool
+  m_add : (A, Valexpr, M) -> M
+  m_remove : (A, M) -> M
+  m_find_opt : (A, M) -> Valexpr?
+  m_mapi : ((A, Valexpr) -> @engine.BackState[Valexpr, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, M) -> @engine.BackState[M, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+  m_fold : ((A, Valexpr, Valexpr) -> @engine.BackState[Valexpr, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, M, Valexpr) -> @engine.BackState[Valexpr, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+  m_cardinal : (M) -> Int32
+  m_bindings : (M) -> @list.List[(A, Valexpr)]
+  m_domain : (M) -> S
+  repr : FfiRepr[A]
+}
+
+pub(all) enum MatchPattern {
+  MatchPattern(@pretyping.ConstrPatternR[@pretyping.Empty])
+  MatchContext(@pretyping.ConstrPatternR[@pretyping.Empty])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum MixVar {
+  GVar(Int32)
+  LVar(Int32)
+}
+
 pub(all) struct MlObject[A, B] {
   ml_intern : (@interp.GlobSign, A) -> (OrGlbTacexpr[B], GlbTypexpr[Int32]) raise
   ml_subst : (@kernel.Substitution, B) -> B raise
@@ -852,6 +1535,50 @@ pub(all) enum ModField {
   ModFieldRef(@kernel.GlobRef)
   Submodule(@kernel.ModPath)
   Rewrule
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum NotValueReason {
+  MutString
+  Application
+  MutDef(@kernel.KerName)
+  MutCtor(@kernel.KerName)
+  MutProj(@kernel.KerName)
+  MaybeValButNotSupported
+}
+
+pub(all) enum NotaToken[A] {
+  TacTerm(String)
+  TacNonTerm(@kernel.Name, A)
+}
+pub impl[A : @clib.VoCodec] @clib.VoCodec for NotaToken[A]
+
+pub(all) enum NotationData {
+  UntypedNota(@lib.CAst[RawTacexprR])
+  TypedNota(nota_prms~ : Int32, nota_argtys~ : @sorted_map.SortedMap[String, GlbTypexpr[Int32]], nota_ty~ : GlbTypexpr[Int32], nota_body~ : GlbTacexpr)
+}
+pub impl @clib.VoCodec for NotationData
+
+pub(all) struct NotationInterpretation[S, B] {
+  nota_local : Bool
+  nota_raw : @list.List[Sexpr]
+  nota_depr : @lib.Deprecation?
+  nota_parsing : ParsedNota
+  nota_scope : S
+  nota_tok : @list.List[NotaToken[SyntaxClass]]
+  nota_body : B
+}
+pub impl[S : @clib.VoCodec, B : @clib.VoCodec] @clib.VoCodec for NotationInterpretation[S, B]
+
+pub enum NotationInterpretationData[S, B] {
+  Abbreviation(String, @lib.Deprecation?, B)
+  Synext(NotationInterpretation[S, B])
+}
+
+pub(all) struct NotationTarget {
+  target_entry : @lib.CAst[@library.FullPath]?
+  target_level : Int32?
+  target_scope : @lib.CAst[@library.FullPath]?
 }
 
 pub(all) enum Occurrences {
@@ -896,6 +1623,14 @@ pub(all) enum OrTuple[A] {
   Other(A)
 }
 pub impl[A : @clib.VoCodec] @clib.VoCodec for OrTuple[A]
+
+pub struct ParsedNota {
+  seq : SyntaxSeqR
+  entry : @kernel.KerName?
+}
+pub impl @clib.VoCodec for ParsedNota
+pub impl Compare for ParsedNota
+pub impl Eq for ParsedNota
 
 pub(all) enum PartialPatR {
   PPVar(@kernel.Name)
@@ -1030,6 +1765,7 @@ pub(all) enum QReferenceR {
   QReference(@lib.CAst[@library.FullPath])
   QHypothesis(String)
 }
+pub impl @clib.VoCodec for QReferenceR
 
 pub(all) struct QRewritingR {
   rew_orient : @lib.CAst[Bool?]
@@ -1090,11 +1826,20 @@ pub(all) enum RawTypexprR {
 }
 pub impl @clib.VoCodec for RawTypexprR
 
+pub enum RewriteStrats {
+}
+pub fn RewriteStrats::fix(Closure) -> @engine.BackState[@tactics.PureStrategy[Unit], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+pub fn RewriteStrats::hints(String) -> @tactics.PureStrategy[Unit]
+pub fn RewriteStrats::lemmas(@list.List[@pretyping.ClosedGlobConstr]) -> @tactics.PureStrategy[Unit]
+pub fn RewriteStrats::old_hints(String) -> @tactics.PureStrategy[Unit] raise
+pub fn RewriteStrats::one_lemma(@pretyping.ClosedGlobConstr, Bool) -> @tactics.PureStrategy[Unit] raise
+
 pub(all) enum Sexpr {
   SexprStr(@lib.CAst[String])
   SexprInt(@lib.CAst[Int32])
   SexprRec(@lib.Loc?, @lib.CAst[@lib.CAst[@library.FullPath]?], @list.List[Sexpr])
 }
+pub impl @clib.VoCodec for Sexpr
 
 pub struct Spec[F] {
   // private fields
@@ -1107,8 +1852,101 @@ pub(all) enum Strexpr {
   StrMut(@lib.CAst[@library.FullPath], @lib.CAst[String]?, @lib.CAst[RawTacexprR])
 }
 
-pub struct TacSyn {
+pub enum SynValue {
+  SVObj(@gramlib.Obj)
+  SVUnit
+  SVRaw(@lib.CAst[RawTacexprR])
+  SVConstr(@lib.CAst[@interp.ConstrExprR])
+  SVDyn(@clib.Dyn)
+  SVList(@list.List[SynValue])
+  SVOpt(SynValue?)
+  SVPair(SynValue, SynValue)
+}
+
+pub struct Syntax[A] {
+  repr : SyntaxR
   // private fields
+}
+pub fn[A, B] Syntax::compare(Self[A], Self[B]) -> Int32
+pub fn[A, B] Syntax::compare_seq(SyntaxSeq[A], SyntaxSeq[B]) -> Int32
+pub fn Syntax::constr() -> SyntaxEntry[@lib.CAst[@interp.ConstrExprR]]
+pub fn Syntax::custom_constr(@kernel.KerName) -> SyntaxEntry[@lib.CAst[@interp.ConstrExprR]]
+pub fn Syntax::custom_ltac2(@kernel.KerName) -> SyntaxEntry[@lib.CAst[RawTacexprR]]
+pub fn[A, B] Syntax::equal(Self[A], Self[B]) -> Bool
+pub fn[A, B] Syntax::equal_seq(SyntaxSeq[A], SyntaxSeq[B]) -> Bool
+pub fn Syntax::lconstr() -> SyntaxEntry[@lib.CAst[@interp.ConstrExprR]]
+pub fn[A] Syntax::list0(sep? : String, Self[A]) -> Self[@list.List[A]]
+pub fn[A] Syntax::list1(sep? : String, Self[A]) -> Self[@list.List[A]]
+pub fn Syntax::ltac2_expr() -> SyntaxEntry[@lib.CAst[RawTacexprR]]
+pub fn Syntax::next() -> Self[@lib.CAst[RawTacexprR]]
+pub fn Syntax::nil() -> SyntaxSeq[Unit]
+pub fn[A] Syntax::nterm(SyntaxEntry[A]) -> Self[A]
+pub fn[A] Syntax::nterml(SyntaxEntry[A], String) -> Self[A]
+pub fn[A] Syntax::opt(Self[A]) -> Self[A?]
+pub fn[A] Syntax::register_entry(name? : String, @parsing.Entry[A]) -> SyntaxEntry[A]
+pub fn Syntax::self_() -> Self[@lib.CAst[RawTacexprR]]
+pub fn[A] Syntax::seq(SyntaxSeq[A]) -> Self[A]
+pub fn[A, B] Syntax::snoc(SyntaxSeq[A], Self[B]) -> SyntaxSeq[(A, B)]
+pub fn Syntax::term() -> SyntaxEntry[@lib.CAst[@interp.ConstrExprR]]
+pub fn[T] Syntax::token(@parsing.TokP[T]) -> Self[T]
+pub fn Syntax::tokens(@list.List[@parsing.TPattern]) -> Self[Unit]
+
+pub struct SyntaxClass {
+  synclass_dyn : @clib.Dyn
+}
+pub impl @clib.VoCodec for SyntaxClass
+
+pub(all) struct SyntaxClassDecl[G] {
+  intern_synclass : (@list.List[Sexpr]) -> (@sorted_map.SortedMap[@kernel.KerName, @sorted_set.SortedSet[Int32]], G) raise
+  interp_synclass : (G) -> SyntaxClassRule raise
+}
+
+pub struct SyntaxClassRule {
+  rule_syntax : Syntax[SynValue]
+  rule_act : (SynValue) -> @lib.CAst[RawTacexprR] raise
+}
+
+pub struct SyntaxEntry[A] {
+  repr : SyntaxEntryR
+  // private fields
+}
+
+pub(all) enum SyntaxEntryR {
+  SynRegisteredEntry(Int32, String)
+  SynCustomConstr(@kernel.KerName)
+  SynCustomLtac2(@kernel.KerName)
+}
+pub impl @clib.VoCodec for SyntaxEntryR
+
+pub(all) enum SyntaxR {
+  SynNTerm(SyntaxEntryR)
+  SynNTerml(SyntaxEntryR, String)
+  SynList0(SyntaxR, String?)
+  SynList1(SyntaxR, String?)
+  SynOpt(SyntaxR)
+  SynSelf
+  SynNext
+  SynToken(@parsing.TokPattern)
+  SynTokens(@list.List[@parsing.TPattern])
+  SynSeq(SyntaxSeqR)
+}
+pub impl @clib.VoCodec for SyntaxR
+
+pub struct SyntaxSeq[A] {
+  repr : SyntaxSeqR
+  // private fields
+}
+pub fn[A] SyntaxSeq::erase(Self[A]) -> Self[SynValue]
+
+pub(all) enum SyntaxSeqR {
+  SynNil
+  SynSnoc(SyntaxSeqR, SyntaxR)
+}
+pub impl @clib.VoCodec for SyntaxSeqR
+
+pub struct TacSyn {
+  parsing : ParsedNota
+  args : SynValue
 }
 pub impl @clib.VoCodec for TacSyn
 
@@ -1119,6 +1957,31 @@ pub(all) enum Tacref {
 }
 pub impl @clib.VoCodec for Tacref
 pub impl Compare for Tacref
+
+pub struct TaggedMap {
+  // private fields
+}
+pub fn[A, S, M] TaggedMap::prj(Self, MapTag[A, S, M]) -> M?
+
+pub struct TaggedSet {
+  // private fields
+}
+pub fn[A, S, M] TaggedSet::prj(Self, MapTag[A, S, M]) -> S?
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TypLevel {
+  T5_l
+  T5_r
+  T2
+  T1
+  T0
+}
+
+type TypingEnv
+
+pub(all) struct ValPrinter {
+  val_printer : (@kernel.Env, @engine.EvarMap, Valexpr, @list.List[GlbTypexpr[Unit]]) -> @lib.Pp raise
+}
 
 pub(all) enum Valexpr {
   ValInt(Int32)
@@ -1157,6 +2020,8 @@ pub type CaseInfo = OrTuple[@kernel.KerName]
 
 pub type ConstrWithBindings = (@kernel.Constr, Bindings)
 
+pub type Context = @list.List[(String, (Int32, GlbTypexpr[Int32]))]
+
 pub type EvarsFlag = Bool
 
 pub type ExplicitBindings = @list.List[(@proofs.QuantifiedHypothesis, @kernel.Constr)]
@@ -1188,6 +2053,12 @@ pub using @kernel {type KerName as LtacConstructor}
 pub using @kernel {type KerName as LtacNotation}
 
 pub using @kernel {type KerName as LtacProjection}
+
+pub type MatchContextHyps = (MatchPattern?, MatchPattern)
+
+pub type MatchRule = (@list.List[(MatchPattern?, MatchPattern)], MatchPattern)
+
+pub type MixTypeScheme = (Int32, GlbTypexpr[MixVar])
 
 pub type MutableFlag = Bool
 
@@ -1277,6 +2148,12 @@ pub type RedefFlag = Bool
 
 pub type Rewriting = (Bool?, @tactics.Multi, @engine.BackState[(@kernel.Constr, Bindings), @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error])
 
+pub type TVar = Int32
+
+pub using @kernel {type KerName as Tac2Custom}
+
+pub using @kernel {type KerName as Tac2Scope}
+
 pub type Tag = Int32
 
 pub type Thunk[A] = (Unit) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
@@ -1286,6 +2163,8 @@ pub using @kernel {type KerName as TypeConstant}
 pub type TypeScheme = (Int32, GlbTypexpr[Int32])
 
 pub type Uid = String
+
+pub type UsedLevels = @sorted_map.SortedMap[@kernel.KerName, @sorted_set.SortedSet[Int32]]
 
 pub using @clib {type DynTag as ValTag}
 

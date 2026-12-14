@@ -48,6 +48,38 @@ pub fn[A : Compare] Pred::remove(self : Pred[A], x : A) -> Pred[A] {
 }
 
 ///|
+/// [Predicate.complement]
+pub fn[A] Pred::complement(self : Pred[A]) -> Pred[A] {
+  match self {
+    Finite(s) => Cofinite(s)
+    Cofinite(s) => Finite(s)
+  }
+}
+
+///|
+/// [Predicate.union]
+pub fn[A : Compare] Pred::union(self : Pred[A], other : Pred[A]) -> Pred[A] {
+  match (self, other) {
+    (Finite(p1), Finite(p2)) => Finite(p1.union(p2))
+    (Cofinite(n1), Cofinite(n2)) => Cofinite(n1.intersection(n2))
+    (Finite(p1), Cofinite(n2)) => Cofinite(n2.difference(p1))
+    (Cofinite(n1), Finite(p2)) => Cofinite(n1.difference(p2))
+  }
+}
+
+///|
+/// [Predicate.inter]
+pub fn[A : Compare] Pred::inter(self : Pred[A], other : Pred[A]) -> Pred[A] {
+  self.complement().union(other.complement()).complement()
+}
+
+///|
+/// [Predicate.diff]
+pub fn[A : Compare] Pred::diff(self : Pred[A], other : Pred[A]) -> Pred[A] {
+  self.inter(other.complement())
+}
+
+///|
 /// TransparentState.t
 #derive(Eq, Debug)
 pub(all) struct TransparentState {
