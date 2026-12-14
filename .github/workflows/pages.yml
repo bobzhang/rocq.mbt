@@ -49,13 +49,21 @@ jobs:
           node-version: 22
 
       # The C compilation of the native driver needs more memory than the
-      # runner has (about 7 GB for a private repository): add swap.
+      # runner has (about 7 GB for a private repository): add swap. /mnt may
+      # share the root disk, so free the preinstalled SDKs we do not use and
+      # leave 8 GB of disk free.
       - name: Swap space
         run: |
-          sudo fallocate -l 24G /mnt/rocq.swap
-          sudo chmod 600 /mnt/rocq.swap
-          sudo mkswap /mnt/rocq.swap
-          sudo swapon /mnt/rocq.swap
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h / /mnt
+          avail=$(df --output=avail -BG /mnt | tail -1 | tr -dc 0-9)
+          size=$(( avail - 8 )); [ "$size" -gt 16 ] && size=16
+          if [ "$size" -ge 4 ]; then
+            sudo fallocate -l ${size}G /mnt/rocq.swap
+            sudo chmod 600 /mnt/rocq.swap
+            sudo mkswap /mnt/rocq.swap
+            sudo swapon /mnt/rocq.swap
+          fi
           free -h
 
       - name: Build the native driver
