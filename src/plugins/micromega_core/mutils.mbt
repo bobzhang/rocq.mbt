@@ -181,17 +181,18 @@ pub fn[A, B] generate(f : (A) -> B? raise?, sys : @list.List[A]) -> @list.List[B
 
 ///|
 /// [saturate] (the backtrace printed upstream when an exception escapes is
-/// not available)
+/// not available; [f] receives the pair [(p e, e)] of the selected element,
+/// as upstream)
 pub fn[A, B] saturate(
   p : (A) -> B? raise?,
-  f : (B, A) -> A? raise?,
+  f : ((B, A), A) -> A? raise?,
   sys : @list.List[A],
 ) -> @list.List[A] raise? {
   fn sat(acc : @list.List[A], l : @list.List[A]) -> @list.List[A] raise? {
     match extract(p, l) {
       (None, _) => acc
       (Some(r), lp) => {
-        let n = generate(x => f(r.0, x), lp.concat(acc))
+        let n = generate(x => f(r, x), lp.concat(acc))
         sat(n.concat(acc), lp)
       }
     }

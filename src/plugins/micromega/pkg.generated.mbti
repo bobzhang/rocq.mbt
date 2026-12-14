@@ -1,0 +1,346 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/plugins/micromega"
+
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/plugins/micromega_core",
+  "bobzhang/rocq/src/zarith",
+  "moonbitlang/core/bigint",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/immut/sorted_map",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
+  "moonbitlang/core/ref",
+}
+
+// Values
+pub let certificate_dump_file : @library.Getter[String?]
+
+pub fn[V] monmap_union((Monomial, V, V) -> V? raise?, @sorted_map.SortedMap[Monomial, V], @sorted_map.SortedMap[Monomial, V]) -> @sorted_map.SortedMap[Monomial, V] raise?
+
+pub fn polynomial_compare_op(PolOp, PolOp) -> Int32
+
+pub fn polynomial_eval_op(PolOp, @zarith.Q, @zarith.Q) -> Bool
+
+pub fn polynomial_is_strict(Cstr) -> Bool
+
+pub let polynomial_max_nb_cstr : @ref.Ref[Int32]
+
+pub fn polynomial_op_add(PolOp, PolOp) -> PolOp
+
+pub fn polynomial_output_cstr(StringBuilder, Cstr) -> Unit
+
+// Errors
+pub(all) suberror InvalidProof
+
+pub(all) suberror Strict
+
+// Types and methods
+pub struct BoundWithProof {
+  b : VectBound
+  o : PolOp
+  prf : PrfRule
+}
+pub fn BoundWithProof::bound(Self) -> VectBound
+pub fn BoundWithProof::make(WithProof) -> Self?
+pub fn BoundWithProof::mul_bound(Self, Self) -> Self? raise @clib.NotFound
+pub fn BoundWithProof::proof(Self) -> WithProof
+
+pub enum Certificate {
+}
+pub fn Certificate::lia(Int32, @list.List[(@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1)]) -> CertificateRes[@micromega_core.ZArithProof, (Int32, @list.List[@micromega_core.Z])] raise
+pub fn Certificate::linear_prover_with_cert(Int32, @list.List[(@micromega_core.PExpr[@micromega_core.Q], @micromega_core.Op1)]) -> CertificateRes[@micromega_core.Psatz[@micromega_core.Q], (Int32, @list.List[@micromega_core.Q])] raise
+pub fn Certificate::nlia(Int32, @list.List[(@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1)]) -> CertificateRes[@micromega_core.ZArithProof, (Int32, @list.List[@micromega_core.Z])] raise
+pub fn Certificate::nlinear_prover(Int32, @list.List[(@micromega_core.PExpr[@micromega_core.Q], @micromega_core.Op1)]) -> CertificateRes[@micromega_core.Psatz[@micromega_core.Q], (Int32, @list.List[@micromega_core.Q])] raise
+pub fn Certificate::q_cert_of_pos(@micromega_core.Positivstellensatz) -> @micromega_core.Psatz[@micromega_core.Q] raise
+pub fn Certificate::z_cert_of_pos(@micromega_core.Positivstellensatz) -> @micromega_core.Psatz[@micromega_core.Z] raise
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CertificateRes[P, M] {
+  Prf(P)
+  Model(M)
+  Unknown
+}
+
+pub(all) struct Cstr {
+  coeffs : Vect
+  op : PolOp
+  cst : @zarith.Q
+}
+
+pub enum Itv {
+}
+pub fn Itv::in_bound((@zarith.Q?, @zarith.Q?), @zarith.Q) -> Bool
+pub fn Itv::inter((@zarith.Q?, @zarith.Q?), (@zarith.Q?, @zarith.Q?)) -> (@zarith.Q?, @zarith.Q?)?
+pub fn Itv::norm_itv((@zarith.Q?, @zarith.Q?)) -> (@zarith.Q?, @zarith.Q?)?
+pub fn Itv::pp(StringBuilder, (@zarith.Q?, @zarith.Q?)) -> Unit
+pub fn Itv::range((@zarith.Q?, @zarith.Q?)) -> @zarith.Q?
+pub fn Itv::smaller_itv((@zarith.Q?, @zarith.Q?), (@zarith.Q?, @zarith.Q?)) -> Bool
+
+pub enum LinPoly {
+}
+pub fn LinPoly::addition(Vect, Vect) -> Vect
+pub fn LinPoly::collect_square(Vect) -> @sorted_map.SortedMap[Monomial, Monomial] raise @clib.NotFound
+pub fn LinPoly::constant(@zarith.Q) -> Vect
+pub fn LinPoly::factorise(Int32, Vect) -> (Vect, Vect) raise @clib.NotFound
+pub fn LinPoly::is_linear(Vect) -> Bool raise @clib.NotFound
+pub fn LinPoly::is_linear_for(Int32, Vect) -> Bool raise @clib.NotFound
+pub fn LinPoly::is_variable(Vect) -> Int32? raise @clib.NotFound
+pub fn LinPoly::linpol_of_pol(Poly) -> Vect
+pub fn LinPoly::monomials(Vect) -> @sorted_set.SortedSet[Int32]
+pub fn LinPoly::mul_cst(@zarith.Q, Vect) -> Vect
+pub fn LinPoly::of_monomial(Monomial) -> Vect
+pub fn LinPoly::of_vect(Vect) -> Vect raise @clib.NotFound
+pub fn LinPoly::pol_of_linpol(Vect) -> Poly raise @clib.NotFound
+pub fn LinPoly::pp(StringBuilder, Vect) -> Unit
+pub fn LinPoly::pp_goal(String, StringBuilder, @list.List[(Vect, PolOp)]) -> Unit raise @clib.NotFound
+pub fn LinPoly::pp_var(StringBuilder, Int32) -> Unit
+pub fn LinPoly::product(Vect, Vect) -> Vect raise @clib.NotFound
+pub fn[C] LinPoly::rocq_poly_of_linpol((@zarith.Q) -> C, Vect) -> @micromega_core.PExpr[C] raise @clib.NotFound
+pub fn LinPoly::search_all_linear((@zarith.Q) -> Bool raise?, Vect) -> @list.List[Int32] raise
+pub fn LinPoly::search_linear((@zarith.Q) -> Bool raise?, Vect) -> Int32? raise
+pub fn LinPoly::var_(Int32) -> Vect
+pub fn LinPoly::variables(Vect) -> @sorted_set.SortedSet[Int32] raise @clib.NotFound
+
+pub enum Linsolve {
+}
+pub fn Linsolve::empty() -> @sorted_map.SortedMap[Int32, (@list.List[(Int32, Int32)], Int32)]
+pub fn Linsolve::make_mon(Int32, Int32, Int32, @sorted_map.SortedMap[Int32, (@list.List[(Int32, Int32)], Int32)]) -> @sorted_map.SortedMap[Int32, (@list.List[(Int32, Int32)], Int32)]
+pub fn Linsolve::merge(@sorted_map.SortedMap[Int32, (@list.List[(Int32, Int32)], Int32)], @sorted_map.SortedMap[Int32, (@list.List[(Int32, Int32)], Int32)]) -> @sorted_map.SortedMap[Int32, (@list.List[(Int32, Int32)], Int32)]
+pub fn Linsolve::output_equations(StringBuilder, @list.List[(@list.List[(Int32, Int32)], Int32)]) -> Unit
+pub fn Linsolve::output_solutions(StringBuilder, @list.List[@list.List[(Int32, Int32)]]) -> Unit
+pub fn Linsolve::set_constant(Int32, Int32, @sorted_map.SortedMap[Int32, (@list.List[(Int32, Int32)], Int32)]) -> (@list.List[(Int32, Int32)], Int32)
+pub fn Linsolve::solve_and_enum(@list.List[(@list.List[(Int32, Int32)], Int32)]) -> @list.List[@list.List[(Int32, Int32)]] raise
+
+pub enum MonT {
+}
+pub fn MonT::clear() -> Unit
+pub fn MonT::get_fresh() -> Int32
+pub fn MonT::register(Monomial) -> Int32
+pub fn MonT::reserve(Int32) -> Unit raise Failure
+pub fn MonT::retrieve(Int32) -> Monomial raise @clib.NotFound
+pub fn MonT::safe_reserve(Int32) -> Unit
+
+pub struct Monomial(Array[Int32])
+pub fn Monomial::compare(Self, Self) -> Int32
+pub fn Monomial::const_() -> Self
+pub fn Monomial::degree(Self) -> Int32
+pub fn Monomial::factor(Self, Int32) -> Self?
+pub fn[A] Monomial::fold((Int32, Int32, A) -> A raise?, Self, A) -> A raise?
+pub fn Monomial::get_var(Self) -> Int32?
+pub fn Monomial::is_const(Self) -> Bool
+pub fn Monomial::is_var(Self) -> Bool
+pub fn Monomial::output(StringBuilder, Self) -> Unit
+pub fn Monomial::pp(StringBuilder, Self) -> Unit
+pub fn Monomial::prod(Self, Self) -> Self
+pub fn Monomial::sqrt(Self) -> Self?
+pub fn Monomial::subset(Self, Self) -> Bool
+pub fn Monomial::var_(Int32) -> Self
+pub fn Monomial::variables(Self) -> @sorted_set.SortedSet[Int32]
+pub impl Compare for Monomial
+pub impl Eq for Monomial
+pub impl Show for Monomial
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PolOp {
+  Eq
+  Ge
+  Gt
+}
+
+pub struct Poly(@sorted_map.SortedMap[Monomial, @zarith.Q])
+pub fn Poly::add(Monomial, @zarith.Q, Self) -> Self
+pub fn Poly::addition(Self, Self) -> Self
+pub fn Poly::constant(@zarith.Q) -> Self
+pub fn Poly::factorise(Int32, Self) -> (Self, Self)
+pub fn[A] Poly::fold((Monomial, @zarith.Q, A) -> A raise?, Self, A) -> A raise?
+pub fn Poly::get(Monomial, Self) -> @zarith.Q
+pub fn Poly::pp(StringBuilder, Self) -> Unit
+pub fn Poly::product(Self, Self) -> Self
+pub fn Poly::uminus(Self) -> Self
+pub fn Poly::variable(Int32) -> Self
+
+pub(all) enum PrfRule {
+  Annot(String, PrfRule)
+  Hyp(Int32)
+  Def(Int32)
+  Ref(Int32)
+  Cst(@zarith.Q)
+  Zero
+  Square(Vect)
+  MulC(Vect, PrfRule)
+  Gcd(@bigint.BigInt, PrfRule)
+  MulPrf(PrfRule, PrfRule)
+  AddPrf(PrfRule, PrfRule)
+  CutPrf(PrfRule)
+  LetPrf(PrfRule, PrfRule)
+}
+pub fn PrfRule::compare(Self, Self) -> Int32
+pub impl Compare for PrfRule
+pub impl Eq for PrfRule
+pub impl Show for PrfRule
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ProfileInfo {
+  number_of_successes : Int32
+  number_of_failures : Int32
+  success_pivots : Int32
+  failure_pivots : Int32
+  average_pivots : Int32
+  maximum_pivots : Int32
+}
+
+pub(all) enum Proof {
+  Done
+  Step(Int32, PrfRule, Proof)
+  Split(Int32, Vect, Proof, Proof)
+  Enum(Int32, PrfRule, Vect, PrfRule, @list.List[Proof])
+  ExProof(Int32, Int32, Int32, Int32, Int32, Int32, Proof)
+}
+pub impl Show for Proof
+
+pub enum ProofFormat {
+}
+pub fn ProofFormat::add_proof(PrfRule, PrfRule) -> PrfRule
+pub fn[A] ProofFormat::cmpl_prf_rule((@micromega_core.PExpr[A]) -> @micromega_core.Pol[A], (@zarith.Q) -> A, ProofFormatEnv, PrfRule) -> @micromega_core.Psatz[A] raise
+pub fn ProofFormat::compile_proof(ProofFormatEnv, Proof) -> @micromega_core.ZArithProof raise
+pub fn ProofFormat::mul_cst_proof(@zarith.Q, PrfRule) -> PrfRule
+pub fn ProofFormat::mul_proof(PrfRule, PrfRule) -> PrfRule
+pub fn ProofFormat::normalise_proof(Int32, Proof) -> (Int32, Proof) raise @clib.NotFound
+pub fn ProofFormat::output_prf_rule(StringBuilder, PrfRule) -> Unit raise @clib.NotFound
+pub fn ProofFormat::output_proof(StringBuilder, Proof) -> Unit raise @clib.NotFound
+pub fn ProofFormat::pr_size(PrfRule) -> @zarith.Q
+pub fn ProofFormat::proof_of_farkas(@sorted_map.SortedMap[Int32, PrfRule], Vect) -> PrfRule raise @clib.NotFound
+pub fn ProofFormat::simplify_proof(Proof) -> (Proof, @sorted_set.SortedSet[Int32])
+
+pub struct ProofFormatEnv {
+  lref : Int32
+  ndefs : Int32
+  ldefs : @sorted_map.SortedMap[Int32, Int32]
+  nhyps : Int32
+}
+pub fn ProofFormatEnv::make(Int32) -> Self
+
+pub enum Simplex {
+}
+pub fn Simplex::find_point(@list.List[Cstr]) -> Vect? raise
+pub fn Simplex::find_unsat_certificate(@list.List[Cstr]) -> Vect? raise
+pub fn Simplex::get_profile_info() -> ProfileInfo
+pub fn Simplex::integer_solver(@list.List[WithProof]) -> Proof? raise
+
+pub struct Vect(@list.List[VectMono])
+pub fn Vect::add(Self, Self) -> Self
+pub fn Vect::choose(Self) -> (Int32, @zarith.Q, Self)?
+pub fn Vect::compare(Self, Self) -> Int32
+pub fn Vect::cst(@zarith.Q) -> Self
+pub fn Vect::decomp_cst(Self) -> (@zarith.Q, Self)
+pub fn Vect::decomp_fst(Self) -> ((Int32, @zarith.Q), Self)
+pub fn Vect::decr_var(Int32, Self) -> Self
+pub fn Vect::div(@zarith.Q, Self) -> Self
+pub fn Vect::dotproduct(Self, Self) -> @zarith.Q
+pub fn Vect::equal(Self, Self) -> Bool
+pub fn Vect::exists2((@zarith.Q, @zarith.Q) -> Bool raise?, Self, Self) -> (Int32, @zarith.Q, @zarith.Q)? raise?
+pub fn[C] Vect::find((Int32, @zarith.Q) -> C? raise?, Self) -> C? raise?
+pub fn[A] Vect::fold((A, Int32, @zarith.Q) -> A raise?, A, Self) -> A raise?
+pub fn Vect::for_all((Int32, @zarith.Q) -> Bool raise?, Self) -> Bool raise?
+pub fn Vect::fresh(Self) -> Int32
+pub fn Vect::from_list(@list.List[@zarith.Q]) -> Self
+pub fn Vect::gcd(Self) -> @bigint.BigInt
+pub fn Vect::get(Int32, Self) -> @zarith.Q
+pub fn Vect::get_cst(Self) -> @zarith.Q
+pub fn Vect::hash_vect(Self) -> Int32
+pub fn Vect::incr_var(Int32, Self) -> Self
+pub fn Vect::is_constant(Self) -> Bool
+pub fn Vect::is_null(Self) -> Bool
+pub fn Vect::mul(@zarith.Q, Self) -> Self
+pub fn Vect::mul_add(@zarith.Q, Self, @zarith.Q, Self) -> Self
+pub fn Vect::normalise(Self) -> Self
+pub fn Vect::null() -> Self
+pub fn Vect::of_list(@list.List[VectMono]) -> Self
+pub fn Vect::pp(StringBuilder, Self) -> Unit
+pub fn Vect::pp_gen((StringBuilder, Int32) -> Unit raise?, StringBuilder, Self) -> Unit raise?
+pub fn Vect::pp_smt(StringBuilder, Self) -> Unit
+pub fn Vect::set(Int32, @zarith.Q, Self) -> Self
+pub fn Vect::subst(Int32, Self, Self) -> Self
+pub fn Vect::to_list(Self) -> @list.List[VectMono]
+pub fn Vect::uminus(Self) -> Self
+pub fn Vect::update(Int32, (@zarith.Q) -> @zarith.Q raise?, Self) -> Self raise?
+pub fn Vect::variables(Self) -> @sorted_set.SortedSet[Int32]
+pub impl Compare for Vect
+pub impl Eq for Vect
+pub impl Hash for Vect
+pub impl Show for Vect
+
+pub(all) struct VectBound {
+  cst : @zarith.Q
+  var_ : Int32
+  coeff : @zarith.Q
+}
+pub fn VectBound::of_vect(Vect) -> Self?
+pub fn VectBound::to_vect(Self) -> Vect
+
+pub(all) struct VectMono {
+  var_ : Int32
+  coe : @zarith.Q
+}
+
+pub struct WithProof {
+  lp : Vect
+  op : PolOp
+  prf : PrfRule
+}
+pub fn WithProof::addition(Self, Self) -> Self
+pub fn WithProof::annot(String, Self) -> Self
+pub fn WithProof::compare(Self, Self) -> Int32
+pub fn WithProof::const_(@zarith.Q) -> Self
+pub fn WithProof::cutting_plane(Self) -> Self? raise Failure
+pub fn WithProof::def(Vect, PolOp, Int32) -> Self
+pub fn WithProof::linear_pivot(@list.List[Self], Self, Int32, Self) -> Self? raise
+pub fn WithProof::mkhyp(Vect, PolOp, Int32) -> Self
+pub fn WithProof::mul_cst(@zarith.Q, Self) -> Self
+pub fn WithProof::neg(Self) -> Self raise Failure
+pub fn WithProof::of_cstr((Cstr, PrfRule)) -> Self
+pub fn WithProof::output(StringBuilder, Self) -> Unit raise @clib.NotFound
+pub fn WithProof::output_sys(StringBuilder, @list.List[Self]) -> Unit raise @clib.NotFound
+pub fn WithProof::polynomial(Self) -> Vect
+pub fn WithProof::product(Self, Self) -> Self raise @clib.NotFound
+pub fn WithProof::proof(Self) -> PrfRule
+pub fn WithProof::repr(Self) -> ((Vect, PolOp), PrfRule)
+pub fn WithProof::saturate_subst(Bool, @list.List[Self]) -> @list.List[Self] raise
+pub fn WithProof::simple_pivot((@zarith.Q, Int32), Self, Self) -> Self?
+pub fn WithProof::sort(@list.List[Self]) -> @list.List[((Int32, (@zarith.Q, Int32)), Self)]
+pub fn WithProof::square(Vect, Vect) -> Self
+pub fn WithProof::subst(@list.List[Self]) -> @list.List[Self] raise
+pub fn WithProof::subst_constant(Bool, @list.List[Self]) -> @list.List[Self] raise
+pub fn WithProof::zero() -> Self
+pub impl Compare for WithProof
+pub impl Eq for WithProof
+pub impl Show for WithProof
+
+// Type aliases
+pub type Interval = (@zarith.Q?, @zarith.Q?)
+
+pub type LinsolveEqnT = (@list.List[(Int32, Int32)], Int32)
+
+pub type LinsolveId = Int32
+
+pub type LinsolveSolution = @list.List[(Int32, Int32)]
+
+pub type LinsolveSystem = @sorted_map.SortedMap[Int32, (@list.List[(Int32, Int32)], Int32)]
+
+pub type LinsolveVar = Int32
+
+pub type MonMap[V] = @sorted_map.SortedMap[Monomial, V]
+
+pub type PolVar = Int32
+
+pub type QRes = CertificateRes[@micromega_core.Psatz[@micromega_core.Q], (Int32, @list.List[@micromega_core.Q])]
+
+pub type SimplexTableau = @sorted_map.SortedMap[Int32, Vect]
+
+pub type VectVar = Int32
+
+pub type ZRes = CertificateRes[@micromega_core.ZArithProof, (Int32, @list.List[@micromega_core.Z])]
+
+// Traits
