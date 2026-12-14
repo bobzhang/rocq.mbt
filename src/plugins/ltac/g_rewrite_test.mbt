@@ -97,8 +97,6 @@ fn GrwSession::script(self : GrwSession, sentences : Array[String]) -> String {
 /// Corelib's Ltac.v); [f] runs in it, then the grammar and the state are
 /// restored (tests share the process).
 fn grw_with(dp : Array[String], f : (GrwSession) -> Unit raise) -> Unit raise {
-  let gram = @parsing.Procq::freeze()
-  defer @parsing.Procq::unfreeze(gram)
   let st0 = @vernac.freeze_full_state()
   defer (@vernac.unfreeze_full_state(st0) catch { _ => () })
   @library.Lib::init()

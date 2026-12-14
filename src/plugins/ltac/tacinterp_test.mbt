@@ -617,3 +617,45 @@ test "tacinterp: interp of a raw tactic" {
   let pr = tinterp_test_run(pr, @ltac.interp(raw))
   assert_eq(tinterp_test_goals(pr), "P : Prop, H : P |- P")
 }
+
+///|
+test "tacinterp: the entry points val_interp and interp_ltac_constr" {
+  tinterp_test_lib()
+  let ist = @ltac.default_ist()
+  let pr = tinterp_test_start(tinterp_test_goal_id())
+  let pr = tinterp_test_run(pr, @ltac.eval_tactic(tinterp_test_intros(["P"])))
+  // [val_interp ist tac k]
+  let n : Ref[Int32?] = Ref(None)
+  ignore(
+    tinterp_test_run(
+      pr,
+      @ltac.val_interp(
+        ist,
+        tinterp_test_tac(TacArg(tinterp_test_int_arg(3))),
+        v => {
+          n.val = @ltac.Value::to_int(v)
+          @engine.tcl_unit(())
+        },
+      ),
+    ),
+  )
+  assert_eq(n.val, Some(3))
+  // [interp_ltac_constr ist c k]: the term [P] in the goal's context
+  let c : Ref[Bool] = Ref(false)
+  ignore(
+    tinterp_test_run(
+      pr,
+      @ltac.interp_ltac_constr(
+        ist,
+        tinterp_test_tac(
+          TacArg(ConstrMayEval(ConstrTerm(tinterp_test_var("P")))),
+        ),
+        t => {
+          c.val = t is Var("P")
+          @engine.tcl_unit(())
+        },
+      ),
+    ),
+  )
+  assert_true(c.val)
+}

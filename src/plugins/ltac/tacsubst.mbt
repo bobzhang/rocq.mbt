@@ -15,6 +15,9 @@
 //   the composite witnesses).
 // * The registrations of the [let () = ...] block run in [fn init].
 // * Private helpers carry the prefix [tsub_].
+// * Sub-terms are substituted in the order OCaml evaluates them (constructor
+//   arguments right to left, [let]s first): the order in which the
+//   [Gensubst] functions run and the first abort raised.
 
 // For generic arguments, we declare and store substitutions in a table.
 
@@ -348,19 +351,21 @@ fn tsub_subst_atomic(
     // Basic tactics
     TacIntroPattern(ev, l) =>
       TacIntroPattern(ev, l.map(p => tsub_subst_intro_pattern(subst, p)))
-    TacApply(a, ev, cb, cl) =>
+    TacApply(a, ev, cb, cl) => {
+      let cl = cl.map(x => {
+        (x.0, x.1.map(p => tsub_subst_intro_pattern(subst, p)))
+      })
       TacApply(
         a,
         ev,
         cb.map(c => tsub_subst_glob_with_bindings_arg(subst, c)),
-        cl.map(x => (x.0, x.1.map(p => tsub_subst_intro_pattern(subst, p)))),
+        cl,
       )
-    TacElim(ev, cb, cbo) =>
-      TacElim(
-        ev,
-        tsub_subst_glob_with_bindings_arg(subst, cb),
-        cbo.map(c => subst_glob_with_bindings(subst, c)),
-      )
+    }
+    TacElim(ev, cb, cbo) => {
+      let cbo = cbo.map(c => subst_glob_with_bindings(subst, c))
+      TacElim(ev, tsub_subst_glob_with_bindings_arg(subst, cb), cbo)
+    }
     TacCase(ev, cb) => TacCase(ev, tsub_subst_glob_with_bindings_arg(subst, cb))
     TacMutualFix(id, n, l) =>
       TacMutualFix(
@@ -373,14 +378,16 @@ fn tsub_subst_atomic(
       )
     TacMutualCofix(id, l) =>
       TacMutualCofix(id, l.map(x => (x.0, tsub_subst_glob_constr(subst, x.1))))
-    TacAssert(ev, b, otac, na, c) =>
+    TacAssert(ev, b, otac, na, c) => {
+      let c = tsub_subst_glob_constr(subst, c)
       TacAssert(
         ev,
         b,
         otac.map(o => o.map(t => tsub_subst_tacexpr(subst, t))),
         na,
-        tsub_subst_glob_constr(subst, c),
+        c,
       )
+    }
     TacGeneralize(cl) =>
       TacGeneralize(
         cl.map(x => (tsub_subst_constr_with_occurrences(subst, x.0), x.1)),
@@ -400,16 +407,14 @@ fn tsub_subst_atomic(
 
     // Conversion
     TacReduce(r, cl) => TacReduce(subst_glob_red_expr(subst, r), cl)
-    TacChange(check, op, c, cl) =>
-      TacChange(
-        check,
-        op.map(c => tsub_subst_glob_constr(subst, c)),
-        tsub_subst_glob_constr(subst, c),
-        cl,
-      )
+    TacChange(check, op, c, cl) => {
+      let c = tsub_subst_glob_constr(subst, c)
+      TacChange(check, op.map(c => tsub_subst_glob_constr(subst, c)), c, cl)
+    }
 
     // Equality and inversion
-    TacRewrite(ev, l, cl, by) =>
+    TacRewrite(ev, l, cl, by) => {
+      let by = by.map(t => tsub_subst_tacexpr(subst, t))
       TacRewrite(
         ev,
         l.map(x => {
@@ -417,8 +422,9 @@ fn tsub_subst_atomic(
           (b, m, tsub_subst_glob_with_bindings_arg(subst, c))
         }),
         cl,
-        by.map(t => tsub_subst_tacexpr(subst, t)),
+        by,
       )
+    }
     TacInversion(DepInversion(k, c, l), hyp) =>
       TacInversion(
         DepInversion(k, c.map(c => tsub_subst_glob_constr(subst, c)), l),
@@ -587,9 +593,9 @@ fn tsub_subst_match_rule(
       tl.prepend(All(subst_tactic(subst, tc)))
     }
     More(Pat(rl, mp, tc), tail=tl) => {
-      let tl = tsub_subst_match_rule(subst, tl)
       let hyps = tsub_subst_match_goal_hyps(subst, rl)
       let pat = tsub_subst_match_pattern(subst, mp)
+      let tl = tsub_subst_match_rule(subst, tl)
       tl.prepend(Pat(hyps, pat, subst_tactic(subst, tc)))
     }
     Empty => @list.List([])

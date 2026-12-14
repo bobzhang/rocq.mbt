@@ -322,3 +322,28 @@ test "tacentries: tactic_extend, ml_tactic_extend, argument_extend" {
     _ => fail("not a TacGeneric")
   }
 }
+
+///|
+test "tacentries: Tactic Notation with an empty separator" {
+  // [CLexer.terminal ""] raises [Failure "empty token."]: a catchable
+  // error (the command fails and the session goes on), which no printer
+  // handles, so it is printed as an anomaly and [Fail] does not turn it
+  // into a success ([CErrors.is_sync_anomaly], as upstream)
+  le2e_with("TentEmptySep", t => {
+    inspect(
+      t.script([
+        "Tactic Notation \"tent_sep\" constr_list_sep(l, \"\") := idtac.",
+        "Fail Tactic Notation \"tent_sep\" constr_list_sep(l, \" \") := idtac.",
+        "Tactic Notation \"tent_sep\" constr_list_sep(l, \",\") := idtac l.",
+        "Goal True.", "Proof.", "tent_sep I, I.", "Abort.",
+      ]),
+      content=(
+        #|Tactic Notation "tent_sep" constr_list_sep(l, "") := idtac. => error: Anomaly "Uncaught exception Failure("empty token.")."
+        #|Please report at http://rocq-prover.org/bugs/.
+        #|Fail Tactic Notation "tent_sep" constr_list_sep(l, " ") := idtac. => error: Anomaly "Uncaught exception Failure("empty token.")."
+        #|Please report at http://rocq-prover.org/bugs/.
+        #|tent_sep I, I. => Info: |I I
+      ),
+    )
+  })
+}

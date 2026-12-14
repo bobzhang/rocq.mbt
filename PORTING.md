@@ -109,6 +109,13 @@ Not ported: nativelib/vm* (see below).
   (src/kernel/traversal_order_test.mbt).
 - **Optional arguments.** `?evars`, `?l2r` etc. become MoonBit optional
   arguments (`evars? : EvarHandler`), usually placed last.
+- **Registration by top-level `let`.** MoonBit drops a top-level `let` that
+  the linked program never reads, side effects included. A `let` whose
+  initialiser registers something that must exist even when its value is
+  unused (a summary, a table entry) is referenced from an `fn init`
+  (`Procq.parser_summary_tag`, src/parsing/procq_part2.mbt: without it, the
+  grammar was not part of the frozen synterp state in programs that never
+  project it).
 - **Orders.** Sets and maps are `@immut/sorted_set`/`sorted_map`, which
   iterate in the `Compare` order of their keys, so `Compare` instances
   are chosen to reproduce OCaml's iteration orders. MoonBit's own `String`

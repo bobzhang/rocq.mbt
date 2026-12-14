@@ -234,3 +234,135 @@ test "tacsubst: reduction expressions and bindings" {
   }
   assert_eq(tsub_test_term_mp(b), "TacsubstB")
 }
+
+///|
+/// The substitutions run, in order (see [tsub_test_log_wit]).
+let tsub_test_log : Array[String] = []
+
+///|
+/// A generic argument whose substitution logs its value.
+let tsub_test_log_wit : @pretyping.GenargType[String, String, String] = @pretyping.Genarg::make0(
+  "tsub_test_log",
+)
+
+///|
+let tsub_test_log_registered : Ref[Bool] = Ref(false)
+
+///|
+/// A tactic [TacGeneric] of [tsub_test_log_wit] logging [s].
+fn tsub_test_log_tac(s : String) -> @ltac.GlobTacticExpr {
+  if !tsub_test_log_registered.val {
+    tsub_test_log_registered.val = true
+    @pretyping.Gensubst::register_subst0(tsub_test_log_wit, (_, s) => {
+      tsub_test_log.push(s)
+      s
+    })
+  }
+  let arg = @pretyping.Genarg::in_gen(
+    @pretyping.Genarg::glbwit(tsub_test_log_wit),
+    s,
+  )
+  @lib.CAst::make(TacArg(TacGeneric(None, arg)))
+}
+
+///|
+/// The term [ltac:(tsub_test_log_tac(s))].
+fn tsub_test_log_term(s : String) -> @ltac.GTrm {
+  let g = @pretyping.GenConstr::glb(@ltac.wit_ltac_in_term, (
+    @sorted_set.SortedSet::empty(),
+    tsub_test_log_tac(s),
+  ))
+  (@lib.DAst::make(GGenarg(g)), None)
+}
+
+///|
+fn tsub_test_order(t : @ltac.GlobTacticExprR) -> Array[String] {
+  tsub_test_log.clear()
+  ignore(@ltac.subst_tactic(tsub_test_subst(), @lib.CAst::make(t)))
+  let r = tsub_test_log.copy()
+  tsub_test_log.clear()
+  r
+}
+
+///|
+test "tacsubst: sub-terms are substituted in OCaml's evaluation order" {
+  let cl : @pretyping.ClauseExpr[@ltac.GNam] = {
+    onhyps: None,
+    concl_occs: AllOccurrences,
+  }
+  // constructor arguments right to left
+  assert_eq(
+    tsub_test_order(
+      TacAtom(
+        TacAssert(
+          false,
+          true,
+          Some(Some(GTacexpr(tsub_test_log_tac("tac")))),
+          None,
+          tsub_test_log_term("c"),
+        ),
+      ),
+    ),
+    ["c", "tac"],
+  )
+  assert_eq(
+    tsub_test_order(
+      TacAtom(
+        TacChange(
+          true,
+          Some(tsub_test_log_term("op")),
+          tsub_test_log_term("c"),
+          cl,
+        ),
+      ),
+    ),
+    ["c", "op"],
+  )
+  assert_eq(
+    tsub_test_order(
+      TacAtom(
+        TacRewrite(
+          false,
+          @list.List([
+            (true, Precisely(1), (None, (tsub_test_log_term("l"), NoBindings))),
+          ]),
+          cl,
+          Some(GTacexpr(tsub_test_log_tac("by"))),
+        ),
+      ),
+    ),
+    ["by", "l"],
+  )
+  assert_eq(
+    tsub_test_order(
+      TacAtom(
+        TacElim(
+          false,
+          (None, (tsub_test_log_term("cb"), NoBindings)),
+          Some((tsub_test_log_term("cbo"), NoBindings)),
+        ),
+      ),
+    ),
+    ["cbo", "cb"],
+  )
+  // a rule: its hypotheses and pattern (let-bound), then the following
+  // rules, then its tactic
+  let pat : @ltac.GPat = (
+    @sorted_set.SortedSet::empty(),
+    tsub_test_log_term("pat"),
+    PRef(ConstRef(tsub_test_kn(tsub_test_mpa, "c"))),
+  )
+  assert_eq(
+    tsub_test_order(
+      TacMatchGoal(
+        General,
+        false,
+        @list.List([
+          Pat(@list.List([]), Term(pat), tsub_test_log_tac("tc")),
+          All(tsub_test_log_tac("all")),
+        ]),
+      ),
+    ),
+    ["pat", "all", "tc"],
+  )
+}

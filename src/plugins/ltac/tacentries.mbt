@@ -355,8 +355,8 @@ fn tent_symbol_list(
   mk : (@parsing.Symbol[RawTacticExpr, @pretyping.RawGenericArgument]) -> @parsing.Symbol[
     RawTacticExpr,
     @list.List[@pretyping.RawGenericArgument],
-  ],
-) -> TentEntryName {
+  ] raise,
+) -> TentEntryName raise {
   let (typ, e) = s
   (
     ListArgType(typ),
@@ -367,10 +367,11 @@ fn tent_symbol_list(
 }
 
 ///|
-/// [Procq.Symbol.tokens [Procq.TPattern (CLexer.terminal sep)]]
-fn tent_sep_tokens(sep : String) -> @parsing.Symbol[RawTacticExpr, Unit] {
+/// [Procq.Symbol.tokens [Procq.TPattern (CLexer.terminal sep)]]: an empty
+/// separator raises [Failure "empty token."] (a user's [Tactic Notation]).
+fn tent_sep_tokens(sep : String) -> @parsing.Symbol[RawTacticExpr, Unit] raise {
   @parsing.Procq::symbol_tokens([
-    @parsing.Procq::tpattern(@parsing.CLexer::terminal(sep)),
+    @parsing.Procq::tpattern(@parsing.CLexer::terminal_exn(sep)),
   ])
 }
 
@@ -379,17 +380,17 @@ fn tent_sep_tokens(sep : String) -> @parsing.Symbol[RawTacticExpr, Unit] {
 fn tent_prod_item_of_symbol(
   lev : Int32,
   symb : @parsing.UserSymbol[@pretyping.ArgTAny],
-) -> TentEntryName {
+) -> TentEntryName raise {
   match symb {
     Ulist1(s) =>
       tent_symbol_list(
         tent_prod_item_of_symbol(lev, s),
-        @parsing.Procq::symbol_list1,
+        e => @parsing.Procq::symbol_list1(e),
       )
     Ulist0(s) =>
       tent_symbol_list(
         tent_prod_item_of_symbol(lev, s),
-        @parsing.Procq::symbol_list0,
+        e => @parsing.Procq::symbol_list0(e),
       )
     Ulist1sep(s, sep) => {
       let r = tent_prod_item_of_symbol(lev, s)

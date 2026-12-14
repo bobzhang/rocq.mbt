@@ -28,10 +28,10 @@ pub fn eval_tactic(t : GlobTacticExpr) -> @engine.Tactic[Unit] raise {
   if get_debug() != DebugOff {
     // delay for [default_ist]
     @engine.tcl_bind(@engine.tcl_unit(()), _ => {
-      @engine.tcl_then(
-        @engine.tcl_lift(db_initialize(true)),
-        tinterp_eval_tactic_ist(default_ist(), t),
-      )
+      // the operands of [<*>] are evaluated right to left: the tactic is
+      // interpreted before [db_initialize true] runs
+      let tac = tinterp_eval_tactic_ist(default_ist(), t)
+      @engine.tcl_then(@engine.tcl_lift(db_initialize(true)), tac)
     })
   } else {
     // delay for [default_ist]
@@ -49,6 +49,27 @@ pub fn eval_tactic_ist(
 ) -> @engine.Tactic[Unit] raise {
   let tac = tinterp_eval_tactic_ist(ist, t)
   @engine.tcl_then(@engine.tcl_lift(db_initialize(false)), tac)
+}
+
+///|
+/// [val_interp ist tac k]: interprets any expression.
+pub fn val_interp(
+  ist : InterpSign,
+  tac : GlobTacticExpr,
+  k : (@pretyping.Val) -> @engine.Tactic[Unit] raise,
+) -> @engine.Tactic[Unit] raise {
+  ftactic_run(tinterp_val_interp(ist, tac), k)
+}
+
+///|
+/// [interp_ltac_constr ist c k]: interprets an expression that evaluates to
+/// a constr.
+pub fn interp_ltac_constr(
+  ist : InterpSign,
+  c : GlobTacticExpr,
+  k : (@kernel.Constr) -> @engine.Tactic[Unit] raise,
+) -> @engine.Tactic[Unit] raise {
+  ftactic_run(tinterp_interp_ltac_constr(ist, c), k)
 }
 
 ///|

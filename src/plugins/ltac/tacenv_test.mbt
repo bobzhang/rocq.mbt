@@ -198,8 +198,10 @@ test "tacenv: TacStore" {
   assert_eq(s.get(f), Some(3))
   assert_eq(s.get(g), None)
   let s2 = @ltac.TacStore::empty().set(f, 4).set(g, "a")
+  // [merge s1 s2] adds the fields of [s1] into [s2]: [s1] takes precedence
   let m = s.merge(s2)
-  assert_eq(m.get(f), Some(4))
+  assert_eq(m.get(f), Some(3))
+  assert_eq(s2.merge(s).get(f), Some(4))
   assert_eq(m.get(g), Some("a"))
   assert_eq(m.remove(f).get(f), None)
 }

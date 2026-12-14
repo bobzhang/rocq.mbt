@@ -84,6 +84,14 @@ test "tactic_debug: error with a trace of two Ltac calls" {
     // the line is too long for the margin: [strbrk] breaks the hov box
     "Boom.\nIn nested Ltac calls to \"tdbg_test_foo\" and \"tdbg_test_bar\", last call\nfailed.\n",
   )
+  // the debugger's printers find no info (upstream's [Exninfo.info e] is
+  // empty there): no trace, and the trace is kept for the toplevel
+  assert_eq(@lib.string_of_ppcmds(@ltac.explain_logic_error(e)), "Boom.")
+  assert_eq(
+    @lib.string_of_ppcmds(@ltac.explain_logic_error_no_anomaly(e)),
+    "Boom.",
+  )
+  assert_true(@ltac.ltac_trace_get(e) is Some(_))
   // a single call
   let e2 = @lib.UserError(None, @lib.str("Bang."))
   @ltac.ltac_trace_set(e2, @list.List([(None, LtacNameCall(foo))]))

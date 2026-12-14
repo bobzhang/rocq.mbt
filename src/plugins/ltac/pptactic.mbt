@@ -16,6 +16,9 @@
 //   computed first, as OCaml does (e.g. the second tactic of [t1; t2] is
 //   printed before the first one, the arguments of a tactic notation are
 //   printed from the last one).
+// * Upstream quirk kept: [Pp.pr_non_empty_arg pr x] computes [pr x] twice
+//   when it is not empty ([pptac_pr_non_empty_arg]), so the comments that
+//   the first call extracts when beautifying are not printed.
 // * [Miscprint.pr_intro_pattern], [pr_or_and_intro_pattern], [pr_bindings]
 //   and [pr_bindings_no_with] of src/proofs take non-raising printers; this
 //   file uses private raising copies ([pptac_misc_*], same documents, same
@@ -264,7 +267,10 @@ fn[A] pptac_pr_opt(pr : (A) -> @lib.Pp raise?, x : A?) -> @lib.Pp raise? {
 }
 
 ///|
-/// [Pp.pr_non_empty_arg pr x]
+/// [Pp.pr_non_empty_arg pr x]: as upstream, [pr x] is computed a second
+/// time when it is not empty (observable through the comments that
+/// [pr_with_comments] extracts when beautifying: the second call no longer
+/// sees the comments extracted by the first one).
 fn[A] pptac_pr_non_empty_arg(
   pr : (A) -> @lib.Pp raise?,
   x : A,
@@ -273,7 +279,7 @@ fn[A] pptac_pr_non_empty_arg(
   if @lib.ismt(pp) {
     @lib.mt()
   } else {
-    @lib.spc() + pp
+    @lib.spc() + pr(x)
   }
 }
 
@@ -1279,10 +1285,10 @@ fn pptac_pr_occs_around(
 }
 
 ///|
-/// [pr_hyp_location pr_id]. [Ppred.pr_with_occurrences] applies its
-/// printer last (its occurrence printer [pr_or_var int] cannot raise) or
-/// fails on [NoOccurrences] first: the hypothesis is printed beforehand
-/// unless the occurrences are [NoOccurrences].
+/// [pr_hyp_location pr_id]: [Ppred.pr_with_occurrences] prints the
+/// occurrences before the hypothesis (observable through the comments that
+/// [pr_lident] extracts, for occurrence variables and located hypotheses,
+/// when beautifying).
 fn[A] pptac_pr_hyp_location(
   pr_id : (A) -> @lib.Pp raise,
   h : (
@@ -1290,19 +1296,39 @@ fn[A] pptac_pr_hyp_location(
     @pretyping.HypLocationFlag,
   ),
 ) -> @lib.Pp raise {
-  let ((occs, id), flag) = h
-  if occs is NoOccurrences {
-    raise Failure("pr_with_occurrences: no occurrences")
+  let (occs, flag) = h
+  let prvar : (@pretyping.OrVar[Int32]) -> @lib.Pp raise = x => {
+    @printing.pr_or_var(@lib.int, x)
   }
-  let p = pr_id(id)
-  let p = match flag {
-    InHyp => p
+  match flag {
+    InHyp => pr_with_occurrences(prvar, pr_id, occs)
     InHypTypeOnly =>
-      @lib.str("(") + pptac_keyword("type of") + @lib.spc() + p + @lib.str(")")
+      pr_with_occurrences(
+        prvar,
+        id => {
+          let p = pr_id(id)
+          @lib.str("(") +
+          pptac_keyword("type of") +
+          @lib.spc() +
+          p +
+          @lib.str(")")
+        },
+        occs,
+      )
     InHypValueOnly =>
-      @lib.str("(") + pptac_keyword("value of") + @lib.spc() + p + @lib.str(")")
+      pr_with_occurrences(
+        prvar,
+        id => {
+          let p = pr_id(id)
+          @lib.str("(") +
+          pptac_keyword("value of") +
+          @lib.spc() +
+          p +
+          @lib.str(")")
+        },
+        occs,
+      )
   }
-  pptac_pr_occs_around(occs, p)
 }
 
 ///|
