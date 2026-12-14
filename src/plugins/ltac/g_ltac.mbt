@@ -82,13 +82,6 @@ pub let classic_proof_mode : @vernac.ProofMode = @vernac.register_proof_mode(
   ),
 )
 
-///|
-/// Upstream registers the proof mode when the module is linked; a
-/// top-level value that is never used may not be evaluated in MoonBit.
-fn init {
-  @clib.keep_alive(classic_proof_mode)
-}
-
 // Tactics grammar rules
 
 ///|
@@ -1803,7 +1796,7 @@ fn g_ltac_init_0() -> Unit {
   )
 }
 
-//# 427 "src/plugins/ltac/g_ltac.mlg"
+//# 420 "src/plugins/ltac/g_ltac.mlg"
 ///|
 /// [pr_ltac_selector s]
 fn gltac_pr_ltac_selector(s : @proofs.GoalSelect) -> @lib.Pp {
@@ -1838,7 +1831,7 @@ pub let wit_ltac_selector : Wit_ltac_selector = coqpp_arg_ltac_selector.0
 ///|
 pub let ltac_selector : Entry_ltac_selector = coqpp_arg_ltac_selector.1
 
-//# 451 "src/plugins/ltac/g_ltac.mlg"
+//# 444 "src/plugins/ltac/g_ltac.mlg"
 ///|
 /// [pr_ltac_info n]
 fn gltac_pr_ltac_info(n : Int) -> @lib.Pp {
@@ -1882,7 +1875,7 @@ pub let wit_ltac_info : Wit_ltac_info = coqpp_arg_ltac_info.0
 ///|
 pub let ltac_info : Entry_ltac_info = coqpp_arg_ltac_info.1
 
-//# 471 "src/plugins/ltac/g_ltac.mlg"
+//# 464 "src/plugins/ltac/g_ltac.mlg"
 ///|
 /// [pr_ltac_use_default b]
 fn gltac_pr_ltac_use_default(b : @lib.CAst[Bool]) -> @lib.Pp {
@@ -1939,7 +1932,7 @@ pub let wit_ltac_use_default : Wit_ltac_use_default = coqpp_arg_ltac_use_default
 ///|
 pub let ltac_use_default : Entry_ltac_use_default = coqpp_arg_ltac_use_default.1
 
-//# 501 "src/plugins/ltac/g_ltac.mlg"
+//# 494 "src/plugins/ltac/g_ltac.mlg"
 ///|
 /// [rm_abstract tac]
 fn gltac_rm_abstract(tac : RawTacticExpr) -> (RawTacticExpr, Bool) {
@@ -2072,7 +2065,7 @@ fn g_ltac_init_2() -> Unit {
   )
 }
 
-//# 559 "src/plugins/ltac/g_ltac.mlg"
+//# 552 "src/plugins/ltac/g_ltac.mlg"
 ///|
 /// [pr_ltac_tactic_level n]
 fn gltac_pr_ltac_tactic_level(n : Int) -> @lib.Pp {
@@ -2166,7 +2159,7 @@ pub let wit_ltac_production_sep : Wit_ltac_production_sep = coqpp_arg_ltac_produ
 ///|
 pub let ltac_production_sep : Entry_ltac_production_sep = coqpp_arg_ltac_production_sep.1
 
-//# 593 "src/plugins/ltac/g_ltac.mlg"
+//# 586 "src/plugins/ltac/g_ltac.mlg"
 ///|
 /// [pr_ltac_production_item]
 fn gltac_pr_ltac_production_item(
@@ -2398,7 +2391,7 @@ fn g_ltac_init_5() -> Unit {
   )
 }
 
-//# 670 "src/plugins/ltac/g_ltac.mlg"
+//# 663 "src/plugins/ltac/g_ltac.mlg"
 ///|
 /// [pr_ltac_ref]
 fn gltac_pr_ltac_ref(qid : @library.Qualid) -> @lib.Pp {

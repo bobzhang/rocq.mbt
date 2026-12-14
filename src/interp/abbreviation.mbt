@@ -304,11 +304,3 @@ pub fn Abbreviation::find_interp(
     None => raise @library.NotFound
   }
 }
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(abbr_table)
-  @clib.keep_alive(abbr_in_abbreviation)
-}

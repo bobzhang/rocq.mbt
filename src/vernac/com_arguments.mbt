@@ -457,11 +457,3 @@ pub fn vernac_arguments(
     comarg_warn_arguments_assert.warn(sr)
   }
 }
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(comarg_in_bidi_hints)
-  @clib.keep_alive(comarg_warn_arguments_assert)
-}

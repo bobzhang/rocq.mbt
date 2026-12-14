@@ -187,7 +187,7 @@ pub fn is_program_cases() -> Bool {
 }
 
 ///|
-fn init {
+fn init_program() -> Unit {
   let decl = (key : Array[String], r : Ref[Bool]) => {
     @library.declare_bool_option({
       optstage: Interp,

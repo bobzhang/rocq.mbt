@@ -1645,8 +1645,3 @@ pub fn is_matching_appsubterm_cached(
   let pat = (@sorted_set.SortedSet::empty(), pat)
   cm_sub_match_cached_aux(cache, sigma, pat, env, c)
 }
-
-///|
-fn init {
-  @clib.keep_alive(warn_meta_collision)
-}

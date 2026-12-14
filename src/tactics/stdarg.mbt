@@ -188,7 +188,7 @@ pub let wit_clause : @pretyping.GenargType[
 // Registering grammar of generic arguments
 
 ///|
-fn init {
+fn init_stdarg() -> Unit {
   @parsing.Procq::register_grammar(wit_nat, @parsing.natural)
   @parsing.Procq::register_grammar(wit_int, @parsing.integer)
   @parsing.Procq::register_grammar(wit_string, @parsing.string)
@@ -204,17 +204,4 @@ fn init {
   )
   @parsing.Procq::register_grammar(wit_constr, @parsing.constr)
   @parsing.Procq::register_grammar(wit_open_binders, @parsing.open_binders)
-}
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(wit_unit)
-  @clib.keep_alive(wit_bool)
-  @clib.keep_alive(wit_int_or_var)
-  @clib.keep_alive(wit_nat_or_var)
-  @clib.keep_alive(wit_uconstr)
-  @clib.keep_alive(wit_open_constr)
-  @clib.keep_alive(wit_clause_dft_concl)
 }

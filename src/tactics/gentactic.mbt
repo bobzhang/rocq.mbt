@@ -463,16 +463,9 @@ pub let wit_generic_tactic : @pretyping.GenargType[
 ] = @pretyping.Genarg::make0("generic_tactic")
 
 ///|
-fn init {
+fn init_gentactic() -> Unit {
   // [mkprint (print_raw ?level:None)]
   @printing.register_vernac_print0(wit_generic_tactic, v => PrinterBasic(
     (env, sigma) => Gentactic::print_raw(env, sigma, v),
   ))
-}
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(gtac_empty)
 }

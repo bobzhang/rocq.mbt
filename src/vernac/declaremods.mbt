@@ -1386,12 +1386,3 @@ fn dmods_close_section(s : DmodsStage) -> Unit raise {
     dmods_add_discharged_item(s, o)
   }
 }
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(dmods_inline_level)
-  @clib.keep_alive(dmods_synterp)
-  @clib.keep_alive(dmods_interp)
-}

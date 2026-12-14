@@ -1062,13 +1062,3 @@ pub fn pr_goal_emacs(
     }
   }
 }
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(vgoal_should_tag)
-  @clib.keep_alive(vgoal_should_unfoc)
-  @clib.keep_alive(vgoal_should_gname)
-  @clib.keep_alive(vgoal_should_print_dependent_evars)
-}

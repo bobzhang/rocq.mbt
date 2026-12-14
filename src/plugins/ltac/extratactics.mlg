@@ -19,7 +19,7 @@
        --init extratactics_init src/plugins/ltac/extratactics.mlg
 
    (checked by uptodate_extratactics_test.mbt). The extension blocks are
-   run by [extratactics_init], called from ltac_plugin.mbt in link order.
+   run by [extratactics_init], called from init_order.mbt in link order.
 
    Deviations:
    - The [open]s: the functions of Pp, Equality, Contradiction,

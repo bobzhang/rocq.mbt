@@ -447,7 +447,7 @@ fn terr_tactic_interp_error_handler(e : Error) -> @lib.Pp? raise {
 ///|
 /// Register the exception handler so that exceptions are nicely printed to
 /// the user.
-fn init {
+fn init_tactic_errors() -> Unit {
   @lib.CErrors::register_handler(e => terr_tactic_interp_error_handler(e) catch {
     e2 =>
       Some(

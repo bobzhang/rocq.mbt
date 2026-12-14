@@ -228,7 +228,7 @@ fn comsearch_interp_search_request(
 let comsearch_search_output_name_only : Ref[Bool] = Ref(false)
 
 ///|
-fn init {
+fn init_com_search() -> Unit {
   @library.declare_bool_option({
     optstage: Interp,
     optdepr: None,

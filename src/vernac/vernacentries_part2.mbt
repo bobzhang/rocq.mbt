@@ -1494,12 +1494,3 @@ fn vernac_constraint(
   }
   do_constraint(poly~, l.to_array())
 }
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(ve_deprecated_exact_proof)
-  @clib.keep_alive(ve_uniform_inductive_parameters)
-  @clib.keep_alive(ve_primitive_flag)
-}

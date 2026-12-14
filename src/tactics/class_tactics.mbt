@@ -171,7 +171,7 @@ fn ctac_get_typeclasses_verbose() -> Int? {
 }
 
 ///|
-fn init {
+fn init_class_tactics() -> Unit {
   @library.declare_bool_option({
     optstage: Interp,
     optdepr: None,

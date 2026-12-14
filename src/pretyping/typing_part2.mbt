@@ -827,7 +827,7 @@ fn typing_type_of_hook(
 
 ///|
 /// [typing_type_of_hook] is only used by stage 3 (evarsolve).
-fn init {
+fn init_typing_part2() -> Unit {
   ignore(typing_type_of_hook)
 }
 

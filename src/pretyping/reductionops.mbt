@@ -56,7 +56,7 @@ pub(all) suberror AnomalyInConversion {
 }
 
 ///|
-fn init {
+fn init_reductionops() -> Unit {
   @lib.CErrors::register_handler(e => match e {
     AnomalyInConversion(e) =>
       Some(
@@ -381,15 +381,6 @@ pub fn ReductionBehaviour::get(r : @kernel.KerName) -> ReductionBehaviour? {
 /// [ReductionBehaviour.print c]
 pub fn ReductionBehaviour::print(c : @kernel.KerName) -> @lib.Pp raise {
   red_behaviour_print_from_db(ReductionBehaviourDb::get(), c)
-}
-
-///|
-/// Register the summaries and objects at initialisation.
-fn init {
-  @clib.keep_alive(constant_effect_table)
-  @clib.keep_alive(in_reduction_effect)
-  @clib.keep_alive(red_behaviour_table)
-  @clib.keep_alive(in_red_behaviour)
 }
 
 // Stack ---------------------------------------------------------------------

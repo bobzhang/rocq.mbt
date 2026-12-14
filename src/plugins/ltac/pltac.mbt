@@ -136,7 +136,7 @@ pub let tactic_eoi : @parsing.Entry[RawTacticExpr] = @parsing.Procq::eoi_entry(
 )
 
 ///|
-fn init {
+fn init_pltac() -> Unit {
   @parsing.Procq::register_grammar(@tactics.wit_int_or_var, @vernac.int_or_var)
   @parsing.Procq::register_grammar(@tactics.wit_nat_or_var, nat_or_var)
   @parsing.Procq::register_grammar(wit_intropattern, intropattern)
@@ -153,11 +153,4 @@ fn init {
     @tactics.wit_clause_dft_concl, clause_dft_concl,
   )
   @parsing.Procq::register_grammar(wit_destruction_arg, destruction_arg)
-}
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(tactic_eoi)
 }

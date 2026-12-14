@@ -137,7 +137,7 @@ priv suberror Rew2RelationNotDeclared {
 }
 
 ///|
-fn init {
+fn init_rewrite_part4() -> Unit {
   @lib.CErrors::register_handler(e => match e {
     Rew2UnsolvedConstraints(env, evars, ev) =>
       Some(

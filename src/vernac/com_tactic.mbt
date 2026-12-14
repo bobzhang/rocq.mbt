@@ -250,10 +250,3 @@ pub fn solve_parallel(
   ctac_check_par_applicable(pstate)
   (ctac_par_implementation.val)(pstate, info, t, abstract_)
 }
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(ctac_print_info_trace)
-}

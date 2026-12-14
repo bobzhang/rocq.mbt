@@ -601,6 +601,13 @@ pub fn Procq::freeze() -> FrozenT {
 /// state is statically available, and already empty initially, while the
 /// lexer state should not be reset, since it contains keywords declared in
 /// g_*.mlg.
+///
+/// Upstream declares the summary when [Procq] is initialised, whether or not
+/// the tag is used; init_order.mbt keeps it alive. Without that, a program
+/// that does not call [Vernacstate.Synterp.parsing] would have no
+/// "GRAMMAR_LEXER" summary, and freezing / unfreezing the synterp state
+/// would leave the grammar (and the keywords) as they are, e.g. with the
+/// rules of a plugin activated in a state that is then backtracked.
 pub let parser_summary_tag : @clib.DynTag[FrozenT] = @library.Summary::declare_summary_tag(
   "GRAMMAR_LEXER",
   {
@@ -610,18 +617,6 @@ pub let parser_summary_tag : @clib.DynTag[FrozenT] = @library.Summary::declare_s
     init_function: () => @library.Summary::nop(),
   },
 )
-
-///|
-/// Upstream declares the summary when [Procq] is initialised, whether or not
-/// the tag is used. MoonBit drops a top-level [let] that the program never
-/// reads (with its side effect): without this reference, a program that does
-/// not call [Vernacstate.Synterp.parsing] has no "GRAMMAR_LEXER" summary,
-/// and freezing / unfreezing the synterp state leaves the grammar (and the
-/// keywords) as they are, e.g. with the rules of a plugin activated in a
-/// state that is then backtracked.
-fn init {
-  @clib.keep_alive(parser_summary_tag)
-}
 
 ///|
 /// [with_grammar_rule_protection f x]: run [f x] and restore the grammar
@@ -637,28 +632,4 @@ pub fn[A, B] Procq::with_grammar_rule_protection(
     Ok(v) => v
     Err(e) => raise e
   }
-}
-
-// ---------------------------------------------------------------------------
-// The static grammar files
-
-///|
-/// The grammar rules of g_prim.mlg and g_constr.mlg, run in the link order
-/// of the OCaml library (g_constr extends [Prim.name], declared by g_prim).
-/// coqpp emits them as functions (option [--init]) since MoonBit does not
-/// order the [fn init] blocks of different files.
-fn init {
-  g_prim_init()
-  g_constr_init()
-}
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(univ_decl)
-  @clib.keep_alive(ident_decl)
-  @clib.keep_alive(constr_eoi)
-  @clib.keep_alive(module_expr)
-  @clib.keep_alive(module_type)
 }

@@ -17,7 +17,7 @@
        src/parsing/g_constr.mlg
 
    (checked by uptodate_test.mbt). The rules are run by [g_constr_init],
-   called from procq_part2.mbt after those of g_prim.mlg.
+   called from init_order.mbt after those of g_prim.mlg.
 
    Deviations: the primed binders of upstream ([l'], [ext'], [bl']) are
    renamed ([l2], [ext2], [bl2]); [ldots_var] is [@interp.ldots_var] (upstream redefines it

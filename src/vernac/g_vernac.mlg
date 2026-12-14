@@ -17,7 +17,7 @@
        --init g_vernac_init src/vernac/g_vernac.mlg
 
    (checked by uptodate_test.mbt). The rules are run by [g_vernac_init],
-   called from grammar_init.mbt.
+   called from init_order.mbt (link order).
 
    Deviations:
    - The entries of [Procq.Prim], [Procq.Constr] and [Procq.Module] that

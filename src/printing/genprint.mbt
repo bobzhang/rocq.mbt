@@ -192,7 +192,7 @@ fn genprint_pr_cons(a : @lib.Pp, b : @lib.Pp) -> @lib.Pp {
 }
 
 ///|
-fn init {
+fn init_genprint() -> Unit {
   register_val_print0(@pretyping.Geninterp::val_typ_list(), l => match l {
     Empty => TopPrinterBasic(() => @lib.mt())
     More(a, tail=l) => {

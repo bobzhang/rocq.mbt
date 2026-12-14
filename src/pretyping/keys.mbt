@@ -283,10 +283,3 @@ pub fn pr_keys(
   }
   acc
 }
-
-///|
-/// Register the summary and the library object at initialisation.
-fn init {
-  @clib.keep_alive(keys)
-  @clib.keep_alive(in_keys)
-}

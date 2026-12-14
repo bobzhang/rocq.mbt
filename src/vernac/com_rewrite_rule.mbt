@@ -1495,13 +1495,3 @@ pub fn do_rules(
   let body : @kernel.RewriteRulesBody = { rewrules_rules: rules_, }
   @library.Global::add_rewrite_rules(id, body)
 }
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(crr_warn_irrelevant_pattern)
-  @clib.keep_alive(crr_warn_eta_in_pattern)
-  @clib.keep_alive(crr_warn_redex_in_rewrite_rules)
-  @clib.keep_alive(crr_warn_rewrite_rules_break_sr)
-}

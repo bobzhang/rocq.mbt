@@ -210,7 +210,7 @@ fn himsg_vernac_interp_error_handler(e : Error) -> @lib.Pp? raise {
 }
 
 ///|
-fn init {
+fn init_himsg_part4() -> Unit {
   @lib.CErrors::register_handler(e => himsg_explain_exn_default(e))
   @lib.CErrors::register_handler(e => {
     himsg_wrap_unhandled(himsg_vernac_interp_error_handler, e)

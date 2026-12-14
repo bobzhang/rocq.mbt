@@ -1613,10 +1613,3 @@ pub fn eq_constr_univs_test(
 
   eq_constr2(0, t, u)
 }
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(meta_counter)
-}

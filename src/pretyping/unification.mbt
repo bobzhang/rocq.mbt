@@ -521,7 +521,7 @@ pub fn is_keyed_unification() -> Bool {
 }
 
 ///|
-fn init {
+fn init_unification() -> Unit {
   @library.declare_bool_option({
     optstage: Interp,
     optdepr: None,

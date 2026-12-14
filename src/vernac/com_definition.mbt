@@ -553,10 +553,3 @@ pub fn do_definition_refine(
   let (lemma, _) = DeclareProof::by(@library.Global::env(), init_refine, lemma)
   lemma
 }
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(cdef_warn_implicits_in_term)
-}

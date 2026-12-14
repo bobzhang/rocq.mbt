@@ -836,7 +836,7 @@ priv suberror EqMissingScheme {
 }
 
 ///|
-fn init {
+fn init_equality() -> Unit {
   @lib.CErrors::register_handler(e => match e {
     EqMissingScheme(kind, name, ind) => {
       let ind = @library.Nametab::pr_global_env(
@@ -1538,11 +1538,4 @@ pub fn replace_in_clause_maybe_by(
     Some(true) => (c2, c1, true)
   }
   eq_replace_using_leibniz(cl, c2, c1, dir, false, tac_opt)
-}
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(eq_injection_in_context_getter)
 }

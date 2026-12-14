@@ -589,7 +589,7 @@ fn pv_plural(n : Int, s : String) -> String {
 }
 
 ///|
-fn init {
+fn init_proofview() -> Unit {
   @lib.CErrors::register_handler(e => match e {
     MoreThanOneSuccess =>
       Some(@lib.str("This tactic has more than one success."))

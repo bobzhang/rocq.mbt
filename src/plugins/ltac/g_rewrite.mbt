@@ -1331,7 +1331,7 @@ pub let binders : @parsing.Entry[BindersArgtype] = @parsing.Procq::create_generi
 )
 
 ///|
-fn init {
+fn init_g_rewrite() -> Unit {
   let raw_printer : (BindersArgtype) -> @printing.PrinterResult raise = l => @printing.PrinterResult::PrinterBasic((
     env,
     sigma,

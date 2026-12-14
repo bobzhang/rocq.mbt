@@ -881,14 +881,3 @@ pub fn RecordInternal::declare_structure_entry(
 ) -> Unit raise {
   rec_declare_structure_entry(o)
 }
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(rec_typeclasses_strict)
-  @clib.keep_alive(rec_typeclasses_unique)
-  @clib.keep_alive(rec_typeclasses_default_mode)
-  @clib.keep_alive(rec_warn_cannot_define_projection)
-  @clib.keep_alive(rec_in_struc)
-}

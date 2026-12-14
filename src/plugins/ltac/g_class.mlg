@@ -18,7 +18,7 @@
        --init g_class_init src/plugins/ltac/g_class.mlg
 
    (checked by uptodate_g_class_test.mbt). The extension blocks are run by
-   [g_class_init], called from ltac_plugin.mbt in link order.
+   [g_class_init], called from init_order.mbt in link order.
 
    Deviations:
    - [open Class_tactics] / [open Stdarg]: the functions of Class_tactics
@@ -28,11 +28,11 @@
      ([@clib.InvalidArgument]).
    - [head_of_constr] is [gclass_head_of_constr]; [ml_tactic_extend]'s
      [~local] is [local_] (reserved word).
-   - The toplevel [let () = Tacentries.ml_tactic_extend ...] is a
-     [fn init] of the package (MoonBit has no toplevel statements): it runs
-     at program start, before [g_class_init], so the cache object defining
-     the Ltac function [head_of_constr] is declared before (not between)
-     the ones of the TACTIC EXTENDs of this file. The definitions are
+   - The toplevel [let () = Tacentries.ml_tactic_extend ...] is the
+     function [init_g_class] (MoonBit has no toplevel statements), run by
+     init_order.mbt after [g_class_init], so the cache object defining the
+     Ltac function [head_of_constr] is declared after (not between) the
+     ones of the TACTIC EXTENDs of this file. The definitions are
      independent, so the order does not matter. *)
 
 {
@@ -82,7 +82,7 @@ fn gclass_head_of_constr(
 }
 
 ///|
-fn init {
+fn init_g_class() -> Unit {
   ml_tactic_extend(
     plugin="rocq-runtime.plugins.ltac",
     name="head_of_constr",

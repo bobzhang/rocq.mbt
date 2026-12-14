@@ -1908,11 +1908,3 @@ pub fn impargs_for_proj(
   }
   (imps1.concat(@list.List::singleton(None)), imps2)
 }
-
-///|
-/// Register the summaries and the library object at initialisation.
-fn init {
-  @clib.keep_alive(imp_implicits_table)
-  @clib.keep_alive(imp_sec_implicits)
-  @clib.keep_alive(imp_in_implicits)
-}

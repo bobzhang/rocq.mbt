@@ -1311,10 +1311,3 @@ pub fn pattern_of_glob_constr(
   let p = pat_of_raw(env, Metas(metas), @list.List([]), c)
   (metas.val, p)
 }
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(warn_cast_in_pattern_msg)
-}

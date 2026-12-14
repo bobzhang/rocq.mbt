@@ -18,7 +18,7 @@
        --init g_ltac_init src/plugins/ltac/g_ltac.mlg
 
    (checked by uptodate_g_ltac_test.mbt). The extension blocks are run by
-   [g_ltac_init], called first from ltac_plugin.mbt (link order).
+   [g_ltac_init], called from init_order.mbt (link order).
 
    Deviations:
    - The entries of [Procq.Prim], [Procq.Constr], [Pvernac.Vernac_] and
@@ -31,9 +31,9 @@
      upstream as [[ id = Prim.ident -> id ]]: same language and values);
      likewise [Constr.ident] in [match_pattern] is [@parsing.ident]
      ([--qualid Constr=@parsing.]).
-   - [classic_proof_mode] is forced by a [fn init] of this file (a
-     top-level value nobody uses may not be evaluated), at the
-     initialisation of the package as upstream (link time).
+   - [classic_proof_mode] is kept alive by init_order.mbt (a top-level
+     value nobody uses may not be evaluated), at the position of [G_ltac]
+     in the link order, as upstream (link time).
    - [let hint = G_proofs.hint] is [pub let hint] (unused: [hint] is listed
      in GLOBAL but not extended); [constr_may_eval] and [command], listed
      in GLOBAL but not extended, need no definition.
@@ -137,13 +137,6 @@ pub let classic_proof_mode : @vernac.ProofMode = @vernac.register_proof_mode(
     tactic_expr_entry=tactic,
   ),
 )
-
-///|
-/// Upstream registers the proof mode when the module is linked; a
-/// top-level value that is never used may not be evaluated in MoonBit.
-fn init {
-  @clib.keep_alive(classic_proof_mode)
-}
 
 // Tactics grammar rules
 

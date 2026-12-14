@@ -24,7 +24,7 @@
        --init g_obligations_init src/vernac/g_obligations.mlg
 
    (checked by uptodate_test.mbt). The grammar rules are run by
-   [g_obligations_init], called from grammar_init.mbt.
+   [g_obligations_init], called from init_order.mbt (link order).
 
    Deviations:
    - The witnesses of [Stdarg] that upstream opens are the package-level
@@ -36,7 +36,7 @@
    - The triple [(set_default_tactic, get_default_tactic,
      print_default_tactic)] is the record [go_program_tactic] (fields [put],
      [get], [print]); the module-initialisation [let () = ...] setting
-     [Declare.Obls.default_tactic] is a [fn init] block.
+     [Declare.Obls.default_tactic] is [init_g_obligations].
    - [open Declare.Obls] is not available: the functions of [Obls] are
      qualified ([Obls::solve_obligations], ...), and the local
      [obligation], [next_obligation], [with_tac], [interp_gen],
@@ -63,7 +63,7 @@ let go_program_tactic : TacticOption = declare_tactic_option("Program tactic")
 
 ///|
 /// [let () = Declare.Obls.default_tactic := tac]
-fn init {
+fn init_g_obligations() -> Unit {
   // Delay to recover the tactic imperatively
   let tac = @engine.tcl_bind(@engine.tcl_unit(()), _ => (go_program_tactic.get)())
   Obls::default_tactic().val = tac

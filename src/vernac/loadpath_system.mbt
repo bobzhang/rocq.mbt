@@ -598,11 +598,3 @@ fn sys_find_file_in_path(
     }
   }
 }
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(sys_warn_cannot_open_dir)
-  @clib.keep_alive(sys_warn_ambiguous_file_name)
-}

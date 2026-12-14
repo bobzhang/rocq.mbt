@@ -613,7 +613,7 @@ fn cind_explain_differing_params(
 }
 
 ///|
-fn init {
+fn init_com_inductive_part2() -> Unit {
   @lib.CErrors::register_handler(e => {
     match e {
       DifferingParams(kind, a, b) =>

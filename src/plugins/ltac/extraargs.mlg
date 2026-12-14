@@ -26,10 +26,10 @@
      of stdarg_aliases.mbt.
    - [let () = G_ltac.for_extraargs] (forcing the link of G_ltac) has no
      counterpart: the plugin is one package, initialised in link order by
-     ltac_plugin.mbt.
+     init_order.mbt.
    - The generic quotations and the backward-compatible tactic notation
      entry names ([let () = ...] at module initialisation upstream) are
-     registered by a [fn init] block, through [ltac_plugin_defer_static]:
+     registered by [init_extraargs], through [ltac_plugin_defer_static]:
      their grammar rules extend the levels of [tactic_value] that g_ltac.mlg
      creates. Their relative order with the quotations of the ARGUMENT
      EXTENDs (registered when the top-level [let]s of the package are
@@ -140,7 +140,7 @@ fn eargs_init_quotations() -> Unit {
 }
 
 ///|
-fn init {
+fn init_extraargs() -> Unit {
   ltac_plugin_defer_static(eargs_init_quotations)
 }
 

@@ -21,7 +21,7 @@
        --init g_rewrite_init src/plugins/ltac/g_rewrite.mlg
 
    (checked by uptodate_g_rewrite_test.mbt). The extension blocks are run
-   by [g_rewrite_init], called from ltac_plugin.mbt in link order.
+   by [g_rewrite_init], called from init_order.mbt in link order.
 
    Deviations:
    - The witnesses of [Stdarg] and the entries that the grammar rules name
@@ -55,7 +55,7 @@
      this constant name) abort.
    - [Pp.pr_non_empty_arg] is inlined in the printer of [wit_binders]
      ([Ppconstr.pr_binders] raises); the [let () = Genprint.register_vernac_print0
-     ...] is a [fn init] block. *)
+     ...] is the function [init_g_rewrite]. *)
 
 {
 
@@ -478,7 +478,7 @@ pub let binders : @parsing.Entry[BindersArgtype] = @parsing.Procq::create_generi
 )
 
 ///|
-fn init {
+fn init_g_rewrite() -> Unit {
   let raw_printer : (BindersArgtype) -> @printing.PrinterResult raise = l => @printing.PrinterResult::PrinterBasic((
     env,
     sigma,

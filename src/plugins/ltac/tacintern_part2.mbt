@@ -647,7 +647,7 @@ fn tint_notation_subst(
 }
 
 ///|
-fn init {
+fn init_tacintern_part2_1() -> Unit {
   let intern_intro_pattern = (
     ist : @interp.GlobSign,
     pat : @lib.CAst[@proofs.IntroPatternExpr[@interp.ConstrExpr]],
@@ -666,7 +666,7 @@ fn init {
 }
 
 ///|
-fn init {
+fn init_tacintern_part2_2() -> Unit {
   let intern_clause = (
     ist : @interp.GlobSign,
     cl : @pretyping.ClauseExpr[@lib.CAst[String]],
@@ -680,7 +680,7 @@ fn init {
 }
 
 ///|
-fn init {
+fn init_tacintern_part2_3() -> Unit {
   @interp.register_intern0(@tactics.wit_int_or_var, (ist, x) => {
     (ist, tint_intern_int_or_var(ist, x))
   })
@@ -736,7 +736,7 @@ fn init {
 }
 
 ///|
-fn init {
+fn init_tacintern_part2_4() -> Unit {
   @interp.register_ntn_subst0(wit_ltac_in_term, (ntnvars, bindings, g) => {
     tint_notation_subst(ntnvars, bindings, g)
   })

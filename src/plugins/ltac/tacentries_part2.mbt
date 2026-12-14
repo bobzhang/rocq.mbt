@@ -433,7 +433,7 @@ let tent_wit_tacval : @pretyping.GenargType[
 ] = @pretyping.Genarg::create_arg("ltac:val")
 
 ///|
-fn init {
+fn init_tacentries_part2() -> Unit {
   let wit = tent_wit_tacval
   // No need to internalize this ever
   @interp.register_intern0(wit, (_, _) => {

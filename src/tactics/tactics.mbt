@@ -68,7 +68,7 @@ pub fn use_clear_hyp_by_default() -> Bool {
 }
 
 ///|
-fn init {
+fn init_tactics() -> Unit {
   @library.declare_bool_option({
     optstage: Interp,
     optdepr: None,

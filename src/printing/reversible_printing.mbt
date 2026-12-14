@@ -101,7 +101,7 @@ fn declare_mode_option(key : Array[String], mode : ReversibleMode) -> Unit {
 }
 
 ///|
-fn init {
+fn init_reversible_printing() -> Unit {
   declare_mode_option(
     ["Printing", "Reversible", "Up", "To", "Unification"],
     UpToUnification,

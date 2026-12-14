@@ -1142,7 +1142,7 @@ fn rew_dependent_arguments(
 }
 
 ///|
-fn init {
+fn init_rewrite_part2() -> Unit {
   @lib.CErrors::register_handler(e => match e {
     RewriteFailure(env, sigma, e) => {
       let e = @lib.CErrors::print(@pretyping.PretypeError(env, sigma, e))

@@ -290,7 +290,7 @@ priv suberror EclauseIncompatibleBinder {
 }
 
 ///|
-fn init {
+fn init_eclause() -> Unit {
   @lib.CErrors::register_handler(e => match e {
     EclauseIncompatibleBinder(env, sigma, c1, c2, e) =>
       Some(

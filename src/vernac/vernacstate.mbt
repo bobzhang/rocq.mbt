@@ -340,7 +340,7 @@ pub enum VernacstateDeclare {}
 pub(all) suberror NoCurrentProof
 
 ///|
-fn init {
+fn init_vernacstate() -> Unit {
   @lib.CErrors::register_handler(e => {
     match e {
       NoCurrentProof =>

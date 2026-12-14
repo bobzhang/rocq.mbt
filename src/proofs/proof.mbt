@@ -959,7 +959,7 @@ pub fn Proof::set_used_variables(
 }
 
 ///|
-fn init {
+fn init_proof() -> Unit {
   @lib.CErrors::register_handler(e => match e {
     CannotUnfocusThisWay =>
       Some(@lib.str("This proof is focused, but cannot be unfocused this way"))
@@ -997,13 +997,4 @@ fn init {
       )
     _ => None
   })
-}
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(subproof_kind)
-  @clib.keep_alive(end_of_stack_kind)
-  @clib.keep_alive(use_unification_heuristics_getter)
 }

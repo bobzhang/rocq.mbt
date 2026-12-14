@@ -1289,7 +1289,7 @@ pub let eq_dec_scheme_kind : @tactics.SchemeKind[@tactics.Mutual] = @tactics.dec
 /// The forward references, and [Equality.set_eq_dec_scheme_kind]: the
 /// eq_dec_scheme proofs depend on the equality and discr tactics but the
 /// inj tactics, that comes with discr, depends on the eq_dec_scheme...
-fn init {
+fn init_auto_ind_decl_part2() -> Unit {
   aid_bl_scheme_kind_aux.val = () => bl_scheme_kind
   aid_lb_scheme_kind_aux.val = () => lb_scheme_kind
   @tactics.set_eq_dec_scheme_kind(eq_dec_scheme_kind)

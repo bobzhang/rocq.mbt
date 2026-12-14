@@ -287,7 +287,7 @@ fn ctac_pr_internal_exception(ie : Error) -> @lib.Pp {
 }
 
 ///|
-fn init {
+fn init_class_tactics_part2() -> Unit {
   // XXX Is this handler needed for something?
   @lib.CErrors::register_handler(e => match e {
     CtacNonStuckFailure => Some(@lib.str("NonStuckFailure"))

@@ -1372,7 +1372,7 @@ pub fn unify(
 }
 
 ///|
-fn init {
+fn init_evarconv_part3() -> Unit {
   let decl = (key : Array[String], r : Ref[Bool]) => {
     @library.declare_bool_option({
       optstage: Interp,

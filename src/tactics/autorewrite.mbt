@@ -1123,15 +1123,3 @@ pub fn add_rewrite_hint(
     add_rew_rules(locality~, base, eqs)
   }
 }
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(arw_rewtab)
-  @clib.keep_alive(arw_fresh_key_counter)
-  @clib.keep_alive(arw_warn_create_hintdb)
-  @clib.keep_alive(arw_warn_implicit_create_hint_db)
-  @clib.keep_alive(arw_in_db)
-  @clib.keep_alive(arw_in_hint_rewrite)
-}

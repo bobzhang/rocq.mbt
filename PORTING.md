@@ -124,11 +124,15 @@ Not ported: nativelib/vm* (see below).
     not happen") only for private `let`s that nothing reads.
   - The `fn init` blocks of every linked package run (transitively
     imported, even a package none of whose items is used), in dependency
-    order of the packages; within a package their order is unspecified.
-  - Reachable top-level `let`s are not evaluated in file order: those an
-    `fn init` needs are evaluated just before it (dependencies first,
-    otherwise in an unspecified order), those needed only by `main` or a
-    test after all the `fn init`s of all packages.
+    order of the packages. Within a package, the blocks of different files
+    run in an unspecified order (currently reverse alphabetical order of the
+    files), the blocks of one file in source order.
+  - The reachable top-level `let`s that an `fn init` block needs (directly
+    or through functions) and that are not evaluated yet are evaluated just
+    before that block, dependencies first, otherwise in an unspecified
+    order (not their source order, nor the order of the reads in the
+    block); those needed only by `main` or a test after all the `fn init`s
+    of all packages.
   - In release builds, `ignore(x)` or `let _ = x` of a top-level `let` is
     optimised away and no longer keeps `x` alive.
 
@@ -136,17 +140,17 @@ Not ported: nativelib/vm* (see below).
   summary, a Goptions option or table, a warning or warning category, a
   library object or import category, a dynamic tag (`Genarg`, `Geninterp`,
   `Store`/`GramState` fields, focus kinds, grammar/entry commands), a
-  scheme kind, a CDebug flag, a grammar entry, an observable, ...) and that
-  is not already used by an `fn init` of its package is passed to
-  `@clib.keep_alive` in an `fn init` of its file (at the end of the file;
-  `keep_alive` stores the value behind a trait object, which the optimizer
-  keeps). The generated grammar files need none: their entries and
-  `ARGUMENT EXTEND` values are used by the generated `fn init` code.
+  scheme kind, a CDebug flag, a grammar entry, an observable, ...) is
+  passed to `@clib.keep_alive` in the package's init_order.mbt (see
+  "Initialisation order" below), whether or not something else already
+  reads it. `keep_alive` appends the value, behind a trait object, to a
+  growable array that every call reads and writes and that
+  `@clib.keep_alive_count` reads, so the optimizer can neither drop a call
+  nor treat the array as a write-only global (src/clib/keep_alive.mbt).
+  The generated grammar files need none for their entries and `ARGUMENT
+  EXTEND` values: these are used by the generated grammar functions.
   Hash-consing tables (`@clib.simple_hcons`) are left alone: a dropped
-  table is never filled, so there is nothing to clear. The consequence is
-  that each of these `let`s runs when its package is initialised, before
-  the package's `fn init` that keeps it, instead of (at best) when first
-  read; their relative order stays unspecified, as it was. Before this rule
+  table is never filled, so there is nothing to clear. Before this rule
   was applied, a program linking only its package missed 256 such
   registrations (e.g. the options `Fuzzy Search` and `Printing Compact
   Contexts`, the summaries `LIBRARY` and `LOADPATHS`, the library objects
@@ -155,6 +159,54 @@ Not ported: nativelib/vm* (see below).
   kind without reading the `let`s (`Procq.parser_summary_tag`,
   src/parsing/procq_part2.mbt, was the first one found: the grammar was not
   part of the frozen synterp state in programs that never project it).
+- **Initialisation order.** OCaml runs the module-level effects of a
+  library in link order (the order of the modules in the `.mllib`/`.mlpack`
+  if there is one; for the dune libraries of upstream, which have none,
+  dune's order: a depth-first traversal of the modules in *reverse*
+  alphabetical order, each preceded by its transitive dependencies
+  (ocamldep), visited in alphabetical order), and those of a module in
+  source order. The order is observable: `Print Tables` lists the tables in
+  registration order, `Summary` and `Libobject` number their tags in
+  registration order, `CErrors` tries the handlers most recent first, an
+  append-only option captures its default when declared (`Debug` reads
+  `CDebug.get_flags`, so it sees the flags of the modules linked before
+  `Vernacentries`, not `Vernacinterp`'s), grammar files extend entries
+  created by others (g_constr.mlg extends `Prim.name`, which g_prim.mlg
+  creates). Rule: every package with more than one `fn init` (or any kept
+  `let`) has exactly one file with `fn init` blocks, `init_order.mbt`,
+  whose header gives the link order of the upstream library and how it was
+  obtained. It holds, in link order (module order, then source order within
+  each module), one block per registering top-level `let`
+  (`@clib.keep_alive(x)`, one per block since the `let`s needed by one
+  block are evaluated in an unspecified order) and one block per former
+  `let () = ...`, whose body is a function `init_FILE` (`init_FILE_N` when
+  a file has several) of the file of the module, called from the block.
+  Grammar files generated with `coqpp --init NAME` are run by a block
+  calling `NAME()` at the position of their module; a `let () = ...` code
+  block of a grammar file is a function called just before or after it
+  (after when it follows the first extension block). Modules of an earlier
+  (resp. later) upstream library ported into a package come first (resp.
+  last). Other files have no `fn init`. Across packages, MoonBit's
+  dependency order of the packages stands for the order of the libraries.
+  To compute the link order of a dune library: take its modules that have
+  an implementation (`.ml`, or `.mlg`, minus the `(modules ...)`
+  exclusions); the dependencies of a module are the modules of the library
+  named in its `.ml`/`.mlg` and `.mli` (what `ocamldep -modules` reports:
+  `M.x`, `open M`, `include M`, `module X = M`, functor arguments; for an
+  `.mlg`, also the modules used by the code coqpp generates: `Vernacextend`,
+  `Vernactypes`, `Attributes` for VERNAC COMMAND EXTEND, `Tacentries`,
+  `Genarg`, `Geninterp` for TACTIC/ARGUMENT EXTEND, `Procq`, `Egramml` for
+  GRAMMAR EXTEND, `Mltop` for DECLARE PLUGIN), closed transitively; then,
+  for each module in reverse alphabetical order, emit (if not yet emitted)
+  its dependencies in alphabetical order, each recursively preceded by its
+  own, then the module (dune's `Modules.impl_only` and `Top_closure`). The
+  orders of the existing packages were computed this way (with a script
+  over .repos/rocq); they agree with the constraints that can be checked
+  (g_prim before g_constr, `Vernacentries` before `Vernacinterp`); the
+  `registration_test.mbt` files of pretyping and vernac check `Print
+  Tables` and the order of summaries and library objects. A `let` that an
+  earlier block reads (through a function) is still evaluated before that
+  block, as a dependency.
 - **Orders.** Sets and maps are `@immut/sorted_set`/`sorted_map`, which
   iterate in the `Compare` order of their keys, so `Compare` instances
   are chosen to reproduce OCaml's iteration orders. MoonBit's own `String`
@@ -761,20 +813,21 @@ moon run src/coqpp -- path/to/foo.mlg
 ```
 
 Differences: rule actions are curried closures (so MoonBit can infer the
-type of each binder without GADTs); registrations run in `fn init` blocks,
-and `ARGUMENT EXTEND` values are top-level `let`s, so they are registered
-just before the first `fn init` block that uses them rather than in file
-order (see "Registration by top-level `let`"); a file
-using `ARGUMENT EXTEND a` declares the types `Wit_a` and `Entry_a` in a
-code block.
+type of each binder without GADTs); registrations run in functions called
+from the package's init_order.mbt, and `ARGUMENT EXTEND` values are
+top-level `let`s, so they are registered just before the first `fn init`
+block that uses them rather than in file order (see "Registration by
+top-level `let`"); a file using `ARGUMENT EXTEND a` declares the types
+`Wit_a` and `Entry_a` in a code block.
 
 MoonBit runs the `fn init` blocks of the files of a package in an
-unspecified order, while OCaml initializes modules in link order. When one
-grammar file of a package extends an entry created by another
-(g_constr.mlg extends `Prim.name`, whose levels g_prim.mlg creates),
-`coqpp --init NAME` emits the extension blocks as functions `NAME_0`,
-`NAME_1`, ... run in file order by `fn NAME()`, and the package calls these
-functions in link order from a single `fn init` (src/parsing/procq_part2.mbt).
+unspecified order, while OCaml initializes modules in link order. The
+grammar files are therefore generated with `coqpp --init NAME`, which emits
+the extension blocks as functions `NAME_0`, `NAME_1`, ... run in file order
+by `fn NAME()`, and the package's init_order.mbt calls `NAME()` at the
+position of the module in the link order (g_prim before g_constr, which
+extends `Prim.name`, whose levels g_prim.mlg creates; see "Initialisation
+order").
 
 ### Plugins
 
@@ -793,14 +846,16 @@ is `src/plugins/syntax`. Every module and grammar file is ported (the
   `...number_string_notation`) as upstream. A program must import the
   package for its initialisation to run (no package links the plugins yet).
 - **Initialisation order.** The grammar files are generated with
-  `coqpp --init NAME_init`; `src/plugins/ltac/ltac_plugin.mbt` runs them in
-  dune's link order of the library (documented there). The plugin grammar
-  of the ARGUMENT EXTENDs (top-level `let`s, evaluated before the `fn init`
-  that uses them) and their Ltac quotations are deferred until g_ltac's
-  grammar is registered (`ltac_plugin_defer_static`). Other `let () =` blocks are `fn init`s of
-  their file (coretactics' and g_class's trailing registrations therefore
-  run before, not after, the file's TACTIC EXTENDs; their names are
-  disjoint).
+  `coqpp --init NAME_init`; `src/plugins/ltac/init_order.mbt` runs them,
+  with the other initialisers of the plugin, in dune's link order of the
+  library (documented there; `Profile_ltac_tactics` comes before
+  `G_ltac`). The plugin grammar of the ARGUMENT EXTENDs (top-level `let`s,
+  evaluated before the first block that uses them) and their Ltac
+  quotations are deferred until g_ltac's grammar is registered
+  (`ltac_plugin_defer_static`, src/plugins/ltac/ltac_plugin.mbt). The
+  `let () =` blocks of the grammar files are functions run just after
+  their file's extension blocks (coretactics', g_class's, g_rewrite's) or
+  just before them (extraargs').
 - **Ltac AST.** `Tacexpr`'s generic expressions take the ten type parameters
   of upstream's `'a gen_tactic_expr` record of types in a fixed order; the
   recursive `tacexpr` positions are the boxes `RTacexpr` / `GTacexpr`.

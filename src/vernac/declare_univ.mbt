@@ -33,7 +33,7 @@ pub(all) suberror AlreadyDeclared {
 }
 
 ///|
-fn init {
+fn init_declare_univ() -> Unit {
   @lib.CErrors::register_handler(e => {
     match e {
       AlreadyDeclared(kind, id) =>
@@ -620,12 +620,4 @@ pub fn add_constraint_source(
     let v = (x, csts)
     @library.Lib::add_leaf(dunv_constraint_obj(v))
   }
-}
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(dunv_input_sort_names_obj)
-  @clib.keep_alive(dunv_redundant_elim_warning)
 }

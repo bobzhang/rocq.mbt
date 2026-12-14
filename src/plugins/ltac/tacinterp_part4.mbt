@@ -337,7 +337,7 @@ fn tinterp_interp_pre_ident(
 }
 
 ///|
-fn init {
+fn init_tacinterp_part4() -> Unit {
   tinterp_declare_uniform(@tactics.wit_unit)
   tinterp_declare_uniform(@tactics.wit_int)
   tinterp_declare_uniform(@tactics.wit_nat)
