@@ -1,0 +1,164 @@
+// The parts of OCaml's Stdlib ([print_string], [prerr_string], [flush],
+// [Sys.command], [Sys.getcwd], [Sys.chdir], [Filename.temp_file], reading
+// the standard input) that the command-line tools need and that
+// moonbitlang/x does not provide (native only; C stubs in
+// sysio_stubs.c). Not an upstream module: upstream's tools call the OCaml
+// runtime directly. File contents, directories and file metadata are read
+// and written with moonbitlang/x/fs by the tools themselves.
+//
+// The standard output is the C [stdout] (buffered, as OCaml's [stdout];
+// MoonBit's [println] writes to the same buffer), flushed at exit by the
+// C runtime and by [flush_stdout]; the standard error is unbuffered and
+// flushes the standard output first.
+
+///|
+/// [Sys_error msg]: the message is OCaml's ("FILE: strerror(errno)").
+pub(all) suberror SysError {
+  SysError(String)
+} derive(Show)
+
+///|
+fn sysio_cstring(s : String) -> Bytes {
+  let b = @utf8.encode(s)
+  Bytes::makei(b.length() + 1, i => if i < b.length() { b[i] } else { b'\x00' })
+}
+
+///|
+#borrow(buf)
+extern "C" fn sysio_write_stdout_ffi(buf : Bytes, len : Int) = "rocq_sysio_write_stdout"
+
+///|
+#borrow(buf)
+extern "C" fn sysio_write_stderr_ffi(buf : Bytes, len : Int) = "rocq_sysio_write_stderr"
+
+///|
+extern "C" fn sysio_flush_stdout_ffi() = "rocq_sysio_flush_stdout"
+
+///|
+extern "C" fn sysio_getcwd_ffi() -> Bytes = "rocq_sysio_getcwd"
+
+///|
+#borrow(path)
+extern "C" fn sysio_chdir_ffi(path : Bytes) -> Int = "rocq_sysio_chdir"
+
+///|
+extern "C" fn sysio_strerror_ffi(err : Int) -> Bytes = "rocq_sysio_strerror"
+
+///|
+extern "C" fn sysio_isatty_ffi(fd : Int) -> Int = "rocq_sysio_isatty"
+
+///|
+#borrow(cmd)
+extern "C" fn sysio_command_ffi(cmd : Bytes) -> Int = "rocq_sysio_command"
+
+///|
+#borrow(templ)
+extern "C" fn sysio_mkstemps_ffi(templ : Bytes, suffixlen : Int) -> Int = "rocq_sysio_mkstemps"
+
+///|
+#borrow(buf)
+extern "C" fn sysio_read_stdin_ffi(buf : Bytes, len : Int) -> Int = "rocq_sysio_read_stdin"
+
+///|
+/// [print_string s] (buffered).
+pub fn print_string(s : String) -> Unit {
+  let b = @utf8.encode(s)
+  sysio_write_stdout_ffi(b, b.length())
+}
+
+///|
+/// [output_bytes stdout b] (buffered).
+pub fn print_bytes(b : Bytes) -> Unit {
+  sysio_write_stdout_ffi(b, b.length())
+}
+
+///|
+/// [prerr_string s; flush stderr] (after flushing the standard output).
+pub fn prerr_string(s : String) -> Unit {
+  let b = @utf8.encode(s)
+  sysio_write_stderr_ffi(b, b.length())
+}
+
+///|
+/// [flush stdout]
+pub fn flush_stdout() -> Unit {
+  sysio_flush_stdout_ffi()
+}
+
+///|
+/// [strerror errno]
+pub fn strerror(errno : Int) -> String {
+  @utf8.decode_lossy(sysio_strerror_ffi(errno))
+}
+
+///|
+/// [Sys.getcwd ()]
+pub fn getcwd() -> String {
+  @utf8.decode_lossy(sysio_getcwd_ffi())
+}
+
+///|
+/// [Sys.chdir dir]
+pub fn chdir(dir : String) -> Unit raise SysError {
+  let err = sysio_chdir_ffi(sysio_cstring(dir))
+  if err != 0 {
+    raise SysError(dir + ": " + strerror(err))
+  }
+}
+
+///|
+/// [Unix.isatty fd]
+pub fn isatty(fd : Int) -> Bool {
+  sysio_isatty_ffi(fd) != 0
+}
+
+///|
+/// [Sys.command cmd]: run [cmd] with /bin/sh and return its exit code (255
+/// if it was killed by a signal). The standard output and error are
+/// flushed first.
+pub fn command(cmd : String) -> Int {
+  sysio_command_ffi(sysio_cstring(cmd))
+}
+
+///|
+/// [Filename.get_temp_dir_name ()]: TMPDIR, or /tmp.
+pub fn get_temp_dir_name() -> String {
+  match @sys_env.get_env_var("TMPDIR") {
+    Some(d) if d != "" => d
+    _ => "/tmp"
+  }
+}
+
+///|
+/// [Filename.temp_file prefix suffix]: create a new empty file in the
+/// temporary directory and return its name.
+pub fn temp_file(prefix : String, suffix : String) -> String raise SysError {
+  let dir = get_temp_dir_name()
+  let dir = if dir.has_suffix("/") {
+    dir.unsafe_substring(start=0, end=dir.length() - 1)
+  } else {
+    dir
+  }
+  let templ = dir + "/" + prefix + "XXXXXX" + suffix
+  let buf = sysio_cstring(templ)
+  let err = sysio_mkstemps_ffi(buf, @utf8.encode(suffix).length())
+  if err != 0 {
+    raise SysError(templ + ": " + strerror(err))
+  }
+  @utf8.decode_lossy(buf[0:buf.length() - 1])
+}
+
+///|
+/// The whole standard input (until end of file).
+pub fn read_stdin_all() -> Bytes {
+  let acc = Buffer()
+  let buf = Bytes::make(65536, b'\x00')
+  while true {
+    let n = sysio_read_stdin_ffi(buf, 65536)
+    if n <= 0 {
+      break
+    }
+    acc.write_bytesview(buf[0:n])
+  }
+  acc.to_bytes()
+}

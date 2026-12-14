@@ -1,0 +1,10 @@
+import {
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x/sys" @sys_env,
+}
+
+options(
+  "native-stub": [ "sysio_stubs.c" ],
+)
+
+supported_targets = "native"

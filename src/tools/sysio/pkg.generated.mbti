@@ -1,0 +1,39 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/tools/sysio"
+
+// Values
+pub fn chdir(String) -> Unit raise SysError
+
+pub fn command(String) -> Int32
+
+pub fn flush_stdout() -> Unit
+
+pub fn get_temp_dir_name() -> String
+
+pub fn getcwd() -> String
+
+pub fn isatty(Int32) -> Bool
+
+pub fn prerr_string(String) -> Unit
+
+pub fn print_bytes(Bytes) -> Unit
+
+pub fn print_string(String) -> Unit
+
+pub fn read_stdin_all() -> Bytes
+
+pub fn strerror(Int32) -> String
+
+pub fn temp_file(String, String) -> String raise SysError
+
+// Errors
+#derive(Show)
+pub(all) suberror SysError {
+  SysError(String)
+}
+
+// Types and methods
+
+// Type aliases
+
+// Traits
