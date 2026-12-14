@@ -41,6 +41,7 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `stm/`        | `src/stm`          | ported without workers (see STM) |
 | `toplevel/`, `lib/aux_file.ml` | `src/toplevel` | ported (see Toplevel and driver) |
 | `topbin/`, `tools/rocqshim` | `src/topbin` (`rocq` executable) | `compile`, `repl` (see Toplevel and driver) |
+| — (browser) | `src/web`, `playground/` | web playground, not upstream (see Web playground) |
 | other `plugins/` | — | not started |
 | `proofs/`    | `src/proofs`       | ported |
 | `coqpp/`      | `src/coqpp`        | ported (emits MoonBit; see `src/coqpp/README.md`) |
@@ -1290,3 +1291,61 @@ there are no signals (Ctrl-C does not interrupt), and Coqtop's
   loads the .vo files of its dependencies written by the previous ones:
   about 4.5 s for the whole run with the release build (Byte.v about 3 s,
   Prelude.v 0.03 s).
+
+### Web playground
+
+Not a port of an upstream file: a static site running the port in the
+browser (the role of jsCoq/vscoqtop for upstream), deployed to GitHub Pages
+by `.github/workflows/pages.yml`.
+
+- **Entry.** `src/web` is a `foreign_library` package for the `js` and
+  `wasm-gc` targets (`use-js-builtin-string`). It does not link
+  src/toplevel (moonbitlang/x/fs and C stubs): it does what `rocq repl`
+  does before its loop (`Coqtop.init_toplevel`, `Coqtop.init_document`)
+  directly on src/stm and src/sysinit, links the same plugins as src/topbin,
+  and installs the OS hooks of the lower layers (`@vernac.set_file_system`,
+  the library store, the output files, ...) on an in-memory file system
+  (`memfs.mbt`, the counterpart of `os_hooks.mbt`; there is no MD5 in the
+  browser, so the Dumpglob digest is a placeholder, unused without
+  compilation). No existing package is changed. The exported functions
+  (`api.mbt`) take and return strings (JSON replies): `rocq_add_file`
+  (the .vo files, before `rocq_init`), `rocq_init` (the `rocq repl`
+  options, e.g. `-boot -R /corelib Corelib`; the prelude is required as
+  usual), `rocq_add` (parse the first sentence of a text with
+  `Stm.parse_sentence` on a state and `Stm.add` it), `rocq_exec`
+  (`Stm.observe`; after an error the document goes back to the state
+  before the sentence with `Stm.edit_at`, as `Vernac.process_expr` does),
+  `rocq_edit_at`, `rocq_set_margin`, `rocq_version`. Replies carry the
+  feedback messages of the call (level, text rendered with the margin,
+  location), the goals printed by `pr_open_subgoals` and the files written
+  (e.g. `Extraction "f.ml"`). Locations are converted from the byte offsets
+  of the lexer to UTF-16 offsets (JavaScript strings).
+- **Page.** `playground/` (plain HTML/CSS/JS): `rocq-backend.js` (loading
+  either build), `rocq-doc.js` (the document model: executed sentences,
+  next/back/backTo), `worker.js` (a module Web Worker), `app.js` (editor,
+  goals and messages), `examples.js`. `scripts/build_web.sh` builds the
+  native driver, compiles Corelib's Init, derive and extraction
+  (`scripts/corelib_plugins.sh`), builds `src/web` for both targets in
+  release mode and assembles `site/` (gitignored), with the .vo files in one
+  `corelib.pack`. Serve it with `python3 -m http.server -d site 8000`.
+  `node scripts/web_smoke.mjs site` (Node.js 22+) runs every example with
+  both builds through the same modules as the worker and checks their
+  output.
+- **Targets.** The page uses the WebAssembly GC build when the browser has
+  WebAssembly GC and the JS string builtins (probed with a tiny module), and
+  the JavaScript build otherwise (`?backend=js|wasm` forces one). Measured
+  with Node.js 22 on an Apple M-series laptop (release builds, December
+  2026): wasm-gc 12.9 MB (4.6 MB gzipped), instantiation 0.15 s, prelude
+  0.09 s, the six examples (about 180 sentences) 0.2 s; js 67 MB (4.8 MB
+  gzipped; minified by `esbuild` when it is on the PATH), module load
+  0.7 s, prelude 0.17 s, examples 0.4 s. WebAssembly is about twice as
+  fast and uses about half as much stack.
+- **Limitations.** The browser's stack (about 1 MB) is much smaller than a
+  native one: deeply nested terms overflow it (with Node's default stack,
+  `Definition x := 300.` already does: the unary `nat` is pretyped
+  recursively). The JavaScript `RangeError` is reported as an error of the
+  sentence and the document goes back to the previous state with
+  `rocq_edit_at`, which has been enough to keep the session usable in the
+  tests. A computation cannot be interrupted except by terminating the
+  worker (the page's Stop button restarts Rocq).
+

@@ -1,0 +1,262 @@
+// The example scripts of the playground (also run by scripts/web_smoke.mjs).
+
+export const EXAMPLES = [
+  {
+    id: "induction",
+    title: "Induction on natural numbers",
+    code: `(* Welcome! This is the Rocq prover running entirely in your browser.
+   Step through the script with the buttons above, or with
+   Alt+Down / Alt+Up (next / previous sentence), Alt+Right (to the
+   cursor) and Alt+End (to the end). The goals appear on the right. *)
+
+Fixpoint double (n : nat) : nat :=
+  match n with
+  | 0 => 0
+  | S n' => S (S (double n'))
+  end.
+
+Compute double 21.
+
+Lemma add_0_r : forall n : nat, n + 0 = n.
+Proof.
+  intros n. induction n as [| n IH].
+  - (* n = 0 *) reflexivity.
+  - (* n = S n *) simpl. rewrite IH. reflexivity.
+Qed.
+
+Lemma add_succ_r : forall n m : nat, n + S m = S (n + m).
+Proof.
+  intros n m. induction n as [| n IH]; simpl.
+  - reflexivity.
+  - rewrite IH. reflexivity.
+Qed.
+
+Theorem add_comm : forall n m : nat, n + m = m + n.
+Proof.
+  intros n m. induction n as [| n IH]; simpl.
+  - rewrite add_0_r. reflexivity.
+  - rewrite IH, add_succ_r. reflexivity.
+Qed.
+
+Theorem double_correct : forall n : nat, double n = n + n.
+Proof.
+  induction n as [| n IH]; simpl.
+  - reflexivity.
+  - rewrite IH, add_succ_r. reflexivity.
+Qed.
+
+Check double_correct.
+About add_comm.
+`,
+  },
+  {
+    id: "automation",
+    title: "Automation: tauto, firstorder, congruence",
+    code: `(* Decision procedures and automation from Rocq's plugins. *)
+
+(* tauto: intuitionistic propositional logic *)
+Theorem and_swap (A B : Prop) : A /\\ B -> B /\\ A.
+Proof. tauto. Qed.
+
+Theorem contrapositive (P Q : Prop) : (P -> Q) -> ~ Q -> ~ P.
+Proof. tauto. Qed.
+
+Theorem or_and_distr (A B C : Prop) :
+  A \\/ (B /\\ C) <-> (A \\/ B) /\\ (A \\/ C).
+Proof. tauto. Qed.
+
+(* firstorder: first-order logic *)
+Theorem exists_imp (T : Type) (P Q : T -> Prop) :
+  (forall x, P x -> Q x) -> (exists x, P x) -> exists x, Q x.
+Proof. firstorder. Qed.
+
+Theorem exists_forall (T : Type) (R : T -> T -> Prop) :
+  (exists x, forall y, R x y) -> forall y, exists x, R x y.
+Proof. firstorder. Qed.
+
+(* congruence: equalities with uninterpreted functions and constructors *)
+Theorem congr (f : nat -> nat) (a b c : nat) :
+  a = b -> b = c -> f (f a) = f (f c).
+Proof. congruence. Qed.
+
+Theorem succ_neq_zero (n : nat) : S n <> 0.
+Proof. congruence. Qed.
+
+Theorem pair_injective (a b c d : nat) : (a, b) = (c, d) -> a = c /\\ b = d.
+Proof. intros H. split; congruence. Qed.
+
+(* intuition combines propositional reasoning with another tactic *)
+Theorem mixed (f : nat -> nat) (x y : nat) (P : Prop) :
+  (P -> x = y) -> P -> f x = f y.
+Proof. intuition congruence. Qed.
+`,
+  },
+  {
+    id: "inductive",
+    title: "Inductive types, Fixpoint and Compute",
+    code: `(* Binary search trees of natural numbers. *)
+
+Open Scope list_scope. (* the notations x :: l and l1 ++ l2 *)
+
+Inductive tree : Type :=
+  | Leaf : tree
+  | Node : tree -> nat -> tree -> tree.
+
+Check tree_ind.
+
+Fixpoint insert (x : nat) (t : tree) : tree :=
+  match t with
+  | Leaf => Node Leaf x Leaf
+  | Node l y r =>
+      if Nat.leb x y then Node (insert x l) y r else Node l y (insert x r)
+  end.
+
+Fixpoint elements (t : tree) : list nat :=
+  match t with
+  | Leaf => nil
+  | Node l x r => elements l ++ x :: elements r
+  end.
+
+Fixpoint of_list (l : list nat) : tree :=
+  match l with
+  | nil => Leaf
+  | x :: l' => insert x (of_list l')
+  end.
+
+(* Sorting by building a search tree *)
+Compute elements (of_list (3 :: 1 :: 4 :: 1 :: 5 :: 9 :: 2 :: 6 :: nil)).
+
+Fixpoint size (t : tree) : nat :=
+  match t with
+  | Leaf => 0
+  | Node l _ r => S (size l + size r)
+  end.
+
+Compute size (of_list (5 :: 3 :: 8 :: nil)).
+
+Lemma size_insert : forall x t, size (insert x t) = S (size t).
+Proof.
+  intros x t. induction t as [| l IHl y r IHr]; simpl.
+  - reflexivity.
+  - destruct (Nat.leb x y); simpl.
+    + rewrite IHl. reflexivity.
+    + rewrite IHr. rewrite <- plus_n_Sm. reflexivity.
+Qed.
+
+Lemma size_of_list : forall l, size (of_list l) = length l.
+Proof.
+  induction l as [| x l IH]; simpl.
+  - reflexivity.
+  - rewrite size_insert, IH. reflexivity.
+Qed.
+`,
+  },
+  {
+    id: "notations",
+    title: "Notations",
+    code: `(* User-defined notations, with Unicode symbols. *)
+
+Definition xorb (a b : bool) : bool := if a then negb b else b.
+
+Infix "⊕" := xorb (at level 50, left associativity).
+
+Compute true ⊕ false ⊕ true.
+
+Lemma xorb_comm : forall a b, a ⊕ b = b ⊕ a.
+Proof. intros [|] [|]; reflexivity. Qed.
+
+Check xorb_comm.
+
+Notation "x ≤? y" := (Nat.leb x y) (at level 70, no associativity).
+
+Compute 3 ≤? 5.
+
+Record point := { px : nat; py : nat }.
+
+Notation "⟨ x , y ⟩" := {| px := x; py := y |}.
+
+Definition swap (p : point) : point := ⟨py p, px p⟩.
+
+Compute swap ⟨1, 2⟩.
+
+Lemma swap_involutive : forall p, swap (swap p) = p.
+Proof. intros [x y]. reflexivity. Qed.
+
+Open Scope list_scope.
+
+Fixpoint sum (l : list nat) : nat :=
+  match l with nil => 0 | x :: l' => x + sum l' end.
+
+Notation "'Σ' l" := (sum l) (at level 35).
+
+Compute Σ (1 :: 2 :: 3 :: 4 :: nil).
+`,
+  },
+  {
+    id: "error",
+    title: "A failing proof (error reporting)",
+    code: `(* This script contains mistakes: run it to the end and the
+   execution stops at the first error, which is highlighted. *)
+
+Lemma mul_0_r : forall n : nat, n * 0 = 0.
+Proof.
+  intros n.
+  reflexivity. (* n * 0 does not compute: n is a variable *)
+Qed.
+
+(* A fix: replace the reflexivity above by
+     induction n as [| n IH]; simpl; [reflexivity | exact IH].
+   and run the script again; then the next error is a type error: *)
+
+Definition wrong : nat := true.
+`,
+  },
+  {
+    id: "extraction",
+    title: "Extraction to OCaml and Haskell",
+    code: `(* Extraction turns Rocq functions into OCaml, Haskell or Scheme
+   programs. The extracted code appears in the messages. *)
+
+Require Extraction.
+
+Fixpoint fib_aux (n a b : nat) : nat :=
+  match n with
+  | 0 => a
+  | S n' => fib_aux n' b (a + b)
+  end.
+
+Definition fib (n : nat) : nat := fib_aux n 0 1.
+
+Compute fib 10.
+
+Inductive tree (A : Type) : Type :=
+  | Leaf : tree A
+  | Node : tree A -> A -> tree A -> tree A.
+
+Arguments Leaf {A}.
+Arguments Node {A}.
+
+Fixpoint mirror {A : Type} (t : tree A) : tree A :=
+  match t with
+  | Leaf => Leaf
+  | Node l x r => Node (mirror r) x (mirror l)
+  end.
+
+Extraction Language OCaml.
+Recursive Extraction fib mirror.
+
+Extraction Language Haskell.
+Recursive Extraction fib mirror.
+
+(* Map Rocq's bool, option, list, ... to OCaml's own types *)
+Extraction Language OCaml.
+Require Import ExtrOcamlBasic.
+Fixpoint firsts {A B : Type} (l : list (A * B)) : list A :=
+  match l with
+  | nil => nil
+  | cons (a, _) l' => cons a (firsts l')
+  end.
+Extraction firsts.
+`,
+  },
+];
