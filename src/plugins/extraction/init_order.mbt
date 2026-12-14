@@ -269,15 +269,15 @@ fn init {
 
 // Common (common.mbt): no registration
 
-// Scheme (scheme.mbt): stage 2b
+// Scheme (scheme.mbt): no registration
 
 // Modutil (modutil.mbt): no registration
 
-// Ocaml (ocaml.mbt): stage 2b
+// Ocaml (ocaml.mbt): no registration
 
-// Json (json.mbt): stage 2b
+// Json (json.mbt): no registration
 
-// Haskell (haskell.mbt): stage 2b
+// Haskell (haskell.mbt): no registration
 
 // Extraction (extraction.mbt, extraction_part2.mbt)
 

@@ -1,5 +1,5 @@
 // Not in upstream: error-polymorphic versions of the list and array
-// combinators of [Pp] ([prlist], [prlist_strict], [prlist_with_sep],
+// combinators of [Pp] ([prlist_strict], [prlist_with_sep],
 // [prvecti_with_sep], [prvecti], [prvect_with_sep], [prvect]) used by the
 // backends (scheme.mbt, ocaml.mbt, json.mbt, haskell.mbt). Their printers
 // raise (the errors of [Common.pp_global] and of the tables), as the OCaml
@@ -9,13 +9,6 @@
 // OCaml's [Pp] ([List.map] in [prlist_sep_lastsep], [CArray.mapi] in
 // [prvecti_with_sep]); the separators are pure. Private helpers of the
 // backends carry the prefix [bk_].
-
-///|
-/// [Pp.prlist pr l]
-fn[A] bk_prlist(pr : (A) -> @lib.Pp raise?, l : @list.List[A]) -> @lib.Pp raise? {
-  let l = l.map(pr)
-  @lib.prlist(x => x, l)
-}
 
 ///|
 /// [Pp.prlist_sep_lastsep no_empty sep_thunk lastsep_thunk elem l] with
