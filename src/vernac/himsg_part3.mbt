@@ -855,8 +855,8 @@ pub fn explain_inductive_error(
 /// printing.
 fn himsg_explain_incompat_types(
   typ : @kernel.PrimType,
-  x : @kernel.KerName,
-  y : @kernel.KerName,
+  x : @kernel.Constant,
+  y : @kernel.Constant,
 ) -> @lib.Pp raise {
   let env = @library.Global::env()
   let px = @printing.pr_constant(env, x) catch { _ => x.print() }

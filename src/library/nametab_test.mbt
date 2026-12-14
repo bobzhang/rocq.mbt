@@ -155,10 +155,10 @@ test "nametab: completion and locate_upto" {
 ///|
 test "nametab: global references, warnings and summary" {
   let mp : @kernel.ModPath = MPfile({ ids: ["TestNt"], })
-  let kn = @kernel.KerName::make(mp, "c")
+  let kn = @kernel.KerPair::make2(mp, "c")
   let gr : @kernel.GlobRef = ConstRef(kn)
   let ind : @kernel.GlobRef = IndRef({
-    mind: @kernel.KerName::make(mp, "I"),
+    mind: @kernel.KerPair::make2(mp, "I"),
     idx: 0,
   })
   let frozen = @library.InterpFrozen::freeze_summaries()
@@ -169,7 +169,7 @@ test "nametab: global references, warnings and summary" {
   assert_eq(@library.Nametab::locate_constant(nt_qid("c")), kn)
   assert_eq(@library.Nametab::global(nt_qid("c")), gr)
   assert_eq(@library.Nametab::global_inductive(nt_qid("I")), {
-    mind: @kernel.KerName::make(mp, "I"),
+    mind: @kernel.KerPair::make2(mp, "I"),
     idx: 0,
   })
   let not_ind = try {

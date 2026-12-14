@@ -4,21 +4,22 @@
 ///|
 fn collect_constant_dependencies(
   env : Env,
-  cache : Map[KerName, @sorted_set.SortedSet[KerName]],
-  kn : KerName,
-) -> @sorted_set.SortedSet[KerName] {
-  match cache.get(kn) {
+  // OCaml: a [Cmap] (keyed by the user names) of [Cset]s.
+  cache : Map[KerName, @sorted_set.SortedSet[Constant]],
+  kn : Constant,
+) -> @sorted_set.SortedSet[Constant] {
+  match cache.get(kn.user) {
     Some(d) => return d
     None => ()
   }
   // Guard against cycles (cannot happen in a well-formed environment).
-  cache[kn] = @sorted_set.SortedSet([])
+  cache[kn.user] = @sorted_set.SortedSet([])
   let deps = match env.lookup_constant_opt(kn) {
     None => @sorted_set.SortedSet([])
     Some(body) =>
       match body.const_body {
         Def(c) => {
-          let mut accu : @sorted_set.SortedSet[KerName] = @sorted_set.SortedSet([],
+          let mut accu : @sorted_set.SortedSet[Constant] = @sorted_set.SortedSet([],
           )
           fn go(c : Constr) -> Unit {
             match c {
@@ -38,7 +39,7 @@ fn collect_constant_dependencies(
         _ => @sorted_set.SortedSet([])
       }
   }
-  cache[kn] = deps
+  cache[kn.user] = deps
   deps
 }
 
@@ -47,16 +48,16 @@ fn collect_constant_dependencies(
 /// unfolds to.
 pub fn Env::constant_dependencies(
   self : Env,
-  kn : KerName,
-) -> @sorted_set.SortedSet[KerName] {
+  kn : Constant,
+) -> @sorted_set.SortedSet[Constant] {
   collect_constant_dependencies(self, Map([]), kn)
 }
 
 ///|
 pub fn Env::constant_depends_on(
   self : Env,
-  cst1 : KerName,
-  cst2 : KerName,
+  cst1 : Constant,
+  cst2 : Constant,
 ) -> Bool {
   self.constant_dependencies(cst1).contains(cst2)
 }
@@ -96,8 +97,8 @@ pub fn Env::constant_definitional_height(
 ///|
 pub fn Env::constant_higher_than(
   self : Env,
-  kn1 : KerName,
-  kn2 : KerName,
+  kn1 : Constant,
+  kn2 : Constant,
 ) -> Bool {
   let cb1 = self.lookup_constant(kn1)
   let cb2 = self.lookup_constant(kn2)

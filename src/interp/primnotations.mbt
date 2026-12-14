@@ -45,8 +45,8 @@
 //   what OCaml does when the VM is disabled.
 // * [token_kind] is specialised to [PrimTokenValue] arguments, stored in
 //   arrays ([Constr.decompose_app] instead of [decompose_app_list]).
-// * [Environ.QConstruct/QInd/QConstant/QGlobRef.equal] are structural
-//   equality (kernel names are canonical in the port).
+// * [Environ.QConstruct/QInd/QConstant/QGlobRef.equal] are [==] (the
+//   canonical equality).
 // * [Z.to_int64] raising [Overflow] in [int63_of_pos_bigint] is [abort].
 // * Glob terms are built with the private [prim_gmk] ([DAst.make ?loc]),
 //   whose argument type makes the [GlobConstrR]/[GlobRef] constructors
@@ -416,7 +416,7 @@ priv struct PrimTokenValue {
 priv enum PrimTokenKind {
   TVar(String, Array[PrimTokenValue])
   TSort(@kernel.Sort)
-  TConst(@kernel.KerName, Array[PrimTokenValue])
+  TConst(@kernel.Constant, Array[PrimTokenValue])
   TInd(@kernel.Inductive, Array[PrimTokenValue])
   TConstruct(@kernel.Constructor, Array[PrimTokenValue])
   TInt(Int64)

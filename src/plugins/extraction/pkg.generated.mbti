@@ -19,11 +19,11 @@ import {
 // Values
 pub fn access_opaque() -> Bool
 
-pub fn add_cst_type(Table, @kernel.KerName, InfvInst, @kernel.ConstantBody, (Int32, MlType)) -> Unit
+pub fn add_cst_type(Table, @kernel.KerPair, InfvInst, @kernel.ConstantBody, (Int32, MlType)) -> Unit
 
-pub fn add_ind(Table, @kernel.KerName, InfvInst, @kernel.MutualInductiveBody, MlInd) -> Unit
+pub fn add_ind(Table, @kernel.KerPair, InfvInst, @kernel.MutualInductiveBody, MlInd) -> Unit
 
-pub fn add_inductive_kind(Table, @kernel.KerName, InfvInst, InductiveKind) -> Unit
+pub fn add_inductive_kind(Table, @kernel.KerPair, InfvInst, InductiveKind) -> Unit
 
 pub fn add_info_axiom(Table, @kernel.GlobRef) -> Unit
 
@@ -31,15 +31,15 @@ pub fn add_log_axiom(Table, @kernel.GlobRef) -> Unit
 
 pub fn add_opaque(Table, @kernel.GlobRef) -> Unit
 
-pub fn add_projection(Table, Int32, @kernel.KerName, @kernel.Inductive) -> Unit
+pub fn add_projection(Table, Int32, @kernel.KerPair, @kernel.Inductive) -> Unit
 
-pub fn add_recursors(Table, @kernel.Env, @kernel.KerName) -> Unit
+pub fn add_recursors(Table, @kernel.Env, @kernel.KerPair) -> Unit
 
 pub fn add_symbol(Table, @kernel.GlobRef) -> Unit
 
 pub fn add_symbol_rule(Table, @kernel.GlobRef, String) -> Unit
 
-pub fn add_typedef(Table, @kernel.KerName, InfvInst, @kernel.ConstantBody, MlType) -> Unit
+pub fn add_typedef(Table, @kernel.KerPair, InfvInst, @kernel.ConstantBody, MlType) -> Unit
 
 pub fn anonym_or_dummy_lams(MlAst, @list.List[Sign]) -> MlAst
 
@@ -131,17 +131,17 @@ pub fn extract_and_compile(opaque_access~ : @library.IndirectAccessor, @list.Lis
 
 pub fn extract_callback(String?, @lib.CAst[@library.FullPath]) -> Unit raise
 
-pub fn extract_constant(State, @library.IndirectAccessor, @kernel.Env, @kernel.KerName, InfvInst, @kernel.ConstantBody) -> MlDecl raise
+pub fn extract_constant(State, @library.IndirectAccessor, @kernel.Env, @kernel.KerPair, InfvInst, @kernel.ConstantBody) -> MlDecl raise
 
 pub fn extract_constant_foreign(@lib.CAst[@library.FullPath], String) -> Unit raise
 
 pub fn extract_constant_inline(Bool, @lib.CAst[@library.FullPath], @list.List[String], String) -> Unit raise
 
-pub fn extract_constant_spec(State, @kernel.Env, @kernel.KerName, InfvInst, @kernel.ConstantBody) -> MlSpec raise
+pub fn extract_constant_spec(State, @kernel.Env, @kernel.KerPair, InfvInst, @kernel.ConstantBody) -> MlSpec raise
 
 pub fn extract_constr(State, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> (MlAst, MlType) raise
 
-pub fn extract_fixpoint(State, @kernel.Env, @engine.EvarMap, Array[@kernel.KerName], InfvInst, @kernel.RecDecl) -> MlDecl raise
+pub fn extract_fixpoint(State, @kernel.Env, @engine.EvarMap, Array[@kernel.KerPair], InfvInst, @kernel.RecDecl) -> MlDecl raise
 
 pub fn extract_inductive(@lib.CAst[@library.FullPath], String, @list.List[String], String?) -> Unit raise
 
@@ -149,7 +149,7 @@ pub fn extract_with_type(State, @kernel.Env, @engine.EvarMap, @kernel.Constr) ->
 
 pub fn extraction_blacklist(@list.List[String]) -> Unit raise
 
-pub fn extraction_extract_inductive(State, @kernel.Env, @kernel.KerName, InfvInst) -> MlInd raise
+pub fn extraction_extract_inductive(State, @kernel.Env, @kernel.KerPair, InfvInst) -> MlInd raise
 
 pub fn extraction_implicit(@lib.CAst[@library.FullPath], @list.List[IntOrId]) -> Unit raise
 
@@ -187,9 +187,9 @@ pub fn get_db_name(Int32, (@list.List[String], @sorted_set.SortedSet[String])) -
 
 pub fn get_decl_in_structure(Global, @list.List[(@kernel.ModPath, @list.List[(String, MlStructureElem)])]) -> MlDecl raise
 
-pub fn get_native_char(MlAst) -> Byte
+pub fn get_native_char(MlAst) -> Byte raise
 
-pub fn get_native_string(MlAst) -> Bytes
+pub fn get_native_string(MlAst) -> Bytes raise
 
 pub fn get_nth_label_mp(Int32, @kernel.ModPath) -> String raise
 
@@ -269,11 +269,11 @@ pub fn logical_decl(MlDecl) -> Bool
 
 pub fn logical_spec(MlSpec) -> Bool
 
-pub fn lookup_cst_type(Table, @kernel.KerName, InfvInst, @kernel.ConstantBody) -> (Int32, MlType)?
+pub fn lookup_cst_type(Table, @kernel.KerPair, InfvInst, @kernel.ConstantBody) -> (Int32, MlType)?
 
-pub fn lookup_ind(Table, @kernel.KerName, InfvInst, @kernel.MutualInductiveBody) -> MlInd?
+pub fn lookup_ind(Table, @kernel.KerPair, InfvInst, @kernel.MutualInductiveBody) -> MlInd?
 
-pub fn lookup_typedef(Table, @kernel.KerName, InfvInst, @kernel.ConstantBody) -> MlType?
+pub fn lookup_typedef(Table, @kernel.KerPair, InfvInst, @kernel.ConstantBody) -> MlType?
 
 pub fn make_table() -> Table
 
@@ -307,7 +307,7 @@ pub fn normalize(MlAst) -> MlAst
 
 pub let ocaml_descr : LanguageDescr[State]
 
-pub fn occur_kn_in_ref(@kernel.KerName, Global) -> Bool
+pub fn occur_kn_in_ref(@kernel.KerPair, Global) -> Bool
 
 pub fn opened_libraries(State) -> @sorted_set.SortedSet[@kernel.DirPath] raise
 
@@ -333,9 +333,9 @@ pub fn pp_global_with_key(State, Kind, @kernel.KerName, Global) -> String raise
 
 pub fn pp_module(State, @kernel.ModPath) -> String raise
 
-pub fn pp_native_char(MlAst) -> @lib.Pp
+pub fn pp_native_char(MlAst) -> @lib.Pp raise
 
-pub fn pp_native_string(MlAst) -> @lib.Pp
+pub fn pp_native_string(MlAst) -> @lib.Pp raise
 
 pub fn pp_par(Bool, @lib.Pp) -> @lib.Pp
 
@@ -445,7 +445,7 @@ pub fn type_iter_references((Global) -> Unit, MlType) -> Unit
 
 pub fn type_maxvar(MlType) -> Int32
 
-pub fn type_mem_kn(@kernel.KerName, MlType) -> Bool
+pub fn type_mem_kn(@kernel.KerPair, MlType) -> Bool
 
 pub fn type_recomp((@list.List[MlType], MlType)) -> MlType
 

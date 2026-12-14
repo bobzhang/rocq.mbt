@@ -452,13 +452,18 @@ fn add_field_theory0(
     field_ltac("field_lemmas"),
     @list.List([sth, ext, inv_m, fth, pspec, sspec, dspec, rk]),
   )
-  let lemma1 = params[3]
-  let lemma2 = params[4]
-  let lemma3 = params[5]
-  let lemma4 = params[6]
+  let lemma1 = ring_param(params, 3)
+  let lemma2 = ring_param(params, 4)
+  let lemma3 = ring_param(params, 5)
+  let lemma4 = ring_param(params, 6)
   let cond_lemma = match inj {
-    Some(thm) => @kernel.mk_app(params[8], [@engine.to_constr(sigma, thm)])
-    None => params[7]
+    Some(thm) => {
+      // [mkApp (params.(8), [|EConstr.to_constr sigma thm|])]: the
+      // argument array first
+      let thm = @engine.to_constr(sigma, thm)
+      @kernel.mk_app(ring_param(params, 8), [thm])
+    }
+    None => ring_param(params, 7)
   }
   let lemma1 = decl_constant_suffix(name, "_field_lemma1", ctx, lemma1)
   let lemma2 = decl_constant_suffix(name, "_field_lemma2", ctx, lemma2)

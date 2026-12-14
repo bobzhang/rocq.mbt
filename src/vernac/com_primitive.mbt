@@ -12,7 +12,7 @@ fn cprim_declare(
   id : String,
   entry : DeclarePrimitiveEntry,
 ) -> Unit raise {
-  let _ : @kernel.KerName = declare_constant(
+  let _ : @kernel.Constant = declare_constant(
     loc?,
     name=id,
     kind=IsPrimitive,

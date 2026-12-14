@@ -40,8 +40,8 @@ pub(all) struct AbstrInstInfo {
 ///|
 /// ['a entry_map]: per constant and per mutual inductive.
 pub(all) struct EntryMap[A] {
-  consts : @sorted_map.SortedMap[KerName, A]
-  minds : @sorted_map.SortedMap[KerName, A]
+  consts : @sorted_map.SortedMap[Constant, A]
+  minds : @sorted_map.SortedMap[MutInd, A]
 }
 
 ///|
@@ -83,7 +83,7 @@ pub let empty_cooking_info : CookingInfo = {
 ///|
 #derive(Eq, Hash)
 priv enum CookRef {
-  CRConst(KerName)
+  CRConst(Constant)
   CRInd(Inductive)
   CRConstruct(Constructor)
 }
@@ -495,7 +495,7 @@ fn named_instance_ids(hyps : NamedContext) -> Array[String] {
 /// Cooking.make_cooking_info: turn a named context [hyps] and a universe
 /// context [uctx] into the information needed to generalize over them.
 pub fn make_cooking_info(
-  recursive~ : KerName?,
+  recursive~ : MutInd?,
   expand_info : ExpandInfo,
   hyps : NamedContext,
   uctx : UContext,

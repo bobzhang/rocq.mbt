@@ -9,12 +9,12 @@ fn test_mp() -> @kernel.ModPath {
 
 ///|
 fn test_const(name : String) -> Global {
-  { glob: ConstRef(@kernel.KerName::make(test_mp(), name)), inst: InfvInst::empty() }
+  { glob: ConstRef(@kernel.KerPair::make2(test_mp(), name)), inst: InfvInst::empty() }
 }
 
 ///|
 fn test_ind() -> @kernel.Inductive {
-  { mind: @kernel.KerName::make(test_mp(), "t"), idx: 0 }
+  { mind: @kernel.KerPair::make2(test_mp(), "t"), idx: 0 }
 }
 
 ///|
@@ -168,6 +168,15 @@ test "mlutil: program_branch names" {
   assert_false(is_program_branch(Id("program_branch_1x")))
   assert_false(is_program_branch(Id("program_branch__1")))
   assert_false(is_program_branch(Tmp("program_branch_1")))
+  // the bounds of OCaml's 63-bit [int]
+  assert_true(is_program_branch(Id("program_branch_4611686018427387903")))
+  assert_false(is_program_branch(Id("program_branch_4611686018427387904")))
+  assert_true(is_program_branch(Id("program_branch_-4611686018427387904")))
+  assert_false(is_program_branch(Id("program_branch_-4611686018427387905")))
+  // out of range (an [Int64] computation of these would overflow)
+  assert_false(is_program_branch(Id("program_branch_10000000000000000000")))
+  assert_false(is_program_branch(Id("program_branch_20000000000000000000")))
+  assert_false(is_program_branch(Id("program_branch_99999999999999999999999")))
 }
 
 ///|
@@ -229,4 +238,19 @@ test "modutil: searches and signatures" {
     _ => []
   }
   assert_eq(labels, ["c", "f", "f"])
+}
+
+///|
+/// [InfvInst.compare] is [CArray.compare Bool.compare]: length first, then
+/// the elements from the last one down (and so is [Global.compare] on the
+/// same reference).
+test "miniml: InfvInst.compare compares from the last element" {
+  let tf : InfvInst = { inst: [true, false] }
+  let ft : InfvInst = { inst: [false, true] }
+  assert_eq(InfvInst::compare(tf, ft), -1)
+  assert_eq(InfvInst::compare(ft, tf), 1)
+  assert_eq(InfvInst::compare({ inst: [true] }, ft), -1)
+  assert_eq(InfvInst::compare(tf, { inst: [true, false] }), 0)
+  let g = test_const("c").glob
+  assert_eq(Global::compare({ glob: g, inst: tf }, { glob: g, inst: ft }), -1)
 }

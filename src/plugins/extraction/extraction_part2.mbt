@@ -14,7 +14,7 @@ fn record_constant_type(
   table : State,
   env : @kernel.Env,
   sg : @engine.EvarMap,
-  kn : @kernel.KerName,
+  kn : @kernel.Constant,
   inst : InfvInst,
   opt_typ : @kernel.Constr?,
 ) -> MlSchema raise {
@@ -306,7 +306,7 @@ fn extract_cst_app(
   sg : @engine.EvarMap,
   mle : Mlenv,
   mlt : MlType,
-  knu : (@kernel.KerName, @kernel.Instance),
+  knu : (@kernel.Constant, @kernel.Instance),
   args : @list.List[@kernel.Constr],
 ) -> MlAst raise {
   let (kn, u) = knu
@@ -317,7 +317,7 @@ fn extract_cst_app(
   // Can we instantiate types variables for this constant ?
   // In Ocaml, inside the definition of this constant, the answer is no.
   let instantiated = if lang() == Ocaml &&
-    current_fixpoints.val.any(c => kn == c) {
+    current_fixpoints.val.any(c => kn.user_equal(c)) {
     var2var_prime(schema.1)
   } else {
     instantiation(schema)
@@ -610,7 +610,7 @@ fn extract_std_constant(
   table : State,
   env : @kernel.Env,
   sg : @engine.EvarMap,
-  kn : @kernel.KerName,
+  kn : @kernel.Constant,
   inst : InfvInst,
   body : @kernel.Constr,
   typ : @kernel.Constr,
@@ -685,7 +685,7 @@ fn extract_axiom(
   table : State,
   env : @kernel.Env,
   sg : @engine.EvarMap,
-  kn : @kernel.KerName,
+  kn : @kernel.Constant,
   inst : InfvInst,
   typ : @kernel.Constr,
 ) -> MlType raise {
@@ -707,7 +707,7 @@ pub fn extract_fixpoint(
   table : State,
   env : @kernel.Env,
   sg : @engine.EvarMap,
-  vkn : Array[@kernel.KerName],
+  vkn : Array[@kernel.Constant],
   inst : InfvInst,
   recd : @kernel.RecDecl,
 ) -> MlDecl raise {
@@ -751,7 +751,7 @@ pub fn extract_constant(
   table : State,
   access : @library.IndirectAccessor,
   env : @kernel.Env,
-  kn : @kernel.KerName,
+  kn : @kernel.Constant,
   inst : InfvInst,
   cb : @kernel.ConstantBody,
 ) -> MlDecl raise {
@@ -856,7 +856,7 @@ pub fn extract_constant(
 pub fn extract_constant_spec(
   table : State,
   env : @kernel.Env,
-  kn : @kernel.KerName,
+  kn : @kernel.Constant,
   inst : InfvInst,
   cb : @kernel.ConstantBody,
 ) -> MlSpec raise {
@@ -950,7 +950,7 @@ pub fn extract_constr(
 pub fn extraction_extract_inductive(
   table : State,
   env : @kernel.Env,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   inst : InfvInst,
 ) -> MlInd raise {
   let ind = extract_ind(table, env, kn, inst)

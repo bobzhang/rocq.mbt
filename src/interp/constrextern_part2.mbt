@@ -1143,7 +1143,7 @@ fn cext_extern_applied_proj(
   inctx : Bool,
   scopes : CextAllScopes,
   eenv : ExternEnv,
-  f : (@kernel.KerName, @pretyping.GlobInstance?),
+  f : (@kernel.Constant, @pretyping.GlobInstance?),
   params : @list.List[@pretyping.GlobConstr],
   c : @pretyping.GlobConstr,
   extraargs : @list.List[@pretyping.GlobConstr],

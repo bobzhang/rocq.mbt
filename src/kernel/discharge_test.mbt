@@ -1,6 +1,6 @@
 ///|
-fn dkn(s : String) -> @kernel.KerName {
-  @kernel.KerName::make(MPfile({ ids: ["Sec"], }), s)
+fn dkn(s : String) -> @kernel.Constant {
+  @kernel.KerPair::make2(MPfile({ ids: ["Sec"], }), s)
 }
 
 ///|

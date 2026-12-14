@@ -9,7 +9,7 @@ fn fnative_construct(c : Constructor) -> FConstr {
 }
 
 ///|
-fn fnative_const(c : KerName?, what : String) -> FConstr {
+fn fnative_const(c : Constant?, what : String) -> FConstr {
   match c {
     Some(c) => { mark: Ntrl, term: FFlex(ConstKey(c, empty_instance)), }
     None => abort("primitive reduction: \{what} not registered")

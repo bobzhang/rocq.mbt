@@ -501,7 +501,7 @@ fn init_proof_using_2() -> Unit {
 pub fn ProofUsing::suggest_constant(
   proofloc~ : @lib.Loc?,
   env : @kernel.Env,
-  kn : @kernel.KerName,
+  kn : @kernel.Constant,
 ) -> Unit raise {
   if pu_suggest_on() {
     let body = env.lookup_constant(kn)

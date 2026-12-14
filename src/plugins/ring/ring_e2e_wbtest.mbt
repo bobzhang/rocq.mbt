@@ -781,6 +781,33 @@ test "ring e2e: Add Field, Print Fields, field_lookup, simpl_field_expr" {
 }
 
 ///|
+test "ring e2e: field_lemmas not calling its continuation" {
+  re2e_field(t => {
+    inspect(
+      t.script([
+        "Definition bool_ft : @field_theory bool true false andb orb andb negb andb negb (@eq bool).",
+        "Proof.", "constructor. exact bool_rt.", "Qed.",
+        // the results are those of ring_lemmas (5 lemmas): [params.(5)] is
+        // out of bounds, a noncritical [Invalid_argument]
+        "Ltac field_lemmas sth ext inv_m fspec pspec sspec dspec rk set_lemmas ::= idtac \"no lemmas\".",
+        "Fail Add Field bf : bool_ft.", "Print Fields.",
+      ]),
+      content=(
+        #|Qed. => Info: |bool_ft is defined
+        #|Ltac field_lemmas sth ext inv_m fspec pspec sspec dspec rk set_lemmas ::= idtac "no lemmas". => Info: |field_lemmas is redefined
+        #|Fail Add Field bf : bool_ft. => Info: |ring_lemmas (Eqsth bool) (Eq_ext andb orb negb)
+        #|(F_R bool true false andb orb andb negb andb negb eq bool_ft) None None None
+        #|Abstract
+        #|Info: |no lemmas
+        #|error: [0-28] Anomaly "Uncaught exception Invalid_argument("index out of bounds")."
+        #|Please report at http://rocq-prover.org/bugs/.
+        #|Print Fields. => |The following field structures have been declared:
+      ),
+    )
+  })
+}
+
+///|
 test "ring e2e: Add Field requires Field_tac" {
   re2e_ring(t => {
     inspect(

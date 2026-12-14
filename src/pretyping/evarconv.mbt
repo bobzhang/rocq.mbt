@@ -215,7 +215,7 @@ fn unfold_projection_under_eta(
   env : @kernel.Env,
   evd : @engine.EvarMap,
   ts : @kernel.TransparentState,
-  n : @kernel.KerName,
+  n : @kernel.Constant,
   c : @kernel.Constr,
 ) -> @kernel.Constr? {
   fn go(
@@ -543,7 +543,7 @@ pub fn[A, B] occur_rigidly(
 pub type EvarconvHook = (
   @kernel.Env,
   @engine.EvarMap,
-  ((@kernel.KerName, @kernel.Instance), @list.List[@kernel.Constr]?, @kernel.Constr),
+  ((@kernel.Constant, @kernel.Instance), @list.List[@kernel.Constr]?, @kernel.Constr),
   (@kernel.Constr, @list.List[@kernel.Constr]),
 ) -> (@engine.EvarMap, CanonicalSolution)? raise
 
@@ -597,7 +597,7 @@ pub fn apply_hooks(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   proj : (
-    (@kernel.KerName, @kernel.Instance),
+    (@kernel.Constant, @kernel.Instance),
     @list.List[@kernel.Constr]?,
     @kernel.Constr,
   ),
@@ -744,7 +744,7 @@ fn fold_proj_value(
 /// The decomposition returned by [decompose_proj]:
 /// [((proji, u), (params1, c1, extra_args1))].
 pub type DecomposedProj = (
-  (@kernel.KerName, @kernel.Instance),
+  (@kernel.Constant, @kernel.Instance),
   (@list.List[@kernel.Constr]?, @kernel.Constr, Stack),
 )
 
@@ -1674,14 +1674,15 @@ fn cs_keys_add_left(
   c : CsKeysCache,
 ) -> CsKeysCache {
   match cs_keys_key(env, sigma, appr) {
-    Some(k) =>
-      // [QGlobRef.canonize] is the identity (names are canonical)
+    Some(k) => {
+      let k = k.canonize()
       if !c.left.map.contains(k) {
         c.left.queue.push(k)
         { ..c, left: { queue: c.left.queue, map: c.left.map.insert(k, appr) } }
       } else {
         c
       }
+    }
     None => c
   }
 }

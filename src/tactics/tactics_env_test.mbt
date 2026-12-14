@@ -109,7 +109,7 @@ fn tt_add_def(
   name : String,
   body : @kernel.Constr,
   ty? : @kernel.Constr,
-) -> @kernel.KerName raise {
+) -> @kernel.Constant raise {
   let kn = @library.Global::add_constant(
     name,
     DefinitionEntry({

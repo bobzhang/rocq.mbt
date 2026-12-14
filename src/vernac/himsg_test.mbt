@@ -17,7 +17,7 @@ fn himsg_t_dp() -> @kernel.DirPath {
 
 ///|
 fn himsg_t_ind(name : String) -> @kernel.Inductive {
-  { mind: @kernel.KerName::make(MPfile(himsg_t_dp()), name), idx: 0, }
+  { mind: @kernel.KerPair::make2(MPfile(himsg_t_dp()), name), idx: 0, }
 }
 
 ///|

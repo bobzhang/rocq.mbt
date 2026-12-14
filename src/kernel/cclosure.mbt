@@ -36,7 +36,7 @@ fn is_red(s : RedState) -> Bool {
 /// Names.tableKey applied to universe-instantiated constants.
 #derive(Eq, Debug)
 pub(all) enum TableKey {
-  ConstKey(KerName, Instance)
+  ConstKey(Constant, Instance)
   VarKey(String)
   RelKey(Int32)
 }
@@ -44,7 +44,7 @@ pub(all) enum TableKey {
 ///|
 pub fn TableKey::hash_key(self : TableKey) -> Int32 {
   match self {
-    ConstKey(c, _) => Hash::hash(c)
+    ConstKey(c, _) => c.user_hash()
     VarKey(id) => Hash::hash(id) + 1
     RelKey(n) => n * 31 + 2
   }
@@ -150,7 +150,7 @@ pub(all) struct EvarHandler {
   evar_irrelevant : (Int32, @clib.SList[Constr]) -> Bool
   qvar_irrelevant : (QVar) -> Bool
   qual_equal : (Quality, Quality) -> Bool
-  abstr_const : (KerName) -> ConstantBody
+  abstr_const : (Constant) -> ConstantBody
 }
 
 ///|
@@ -246,7 +246,7 @@ pub(all) enum StackMember {
   Zfix(FConstr, Stack)
   Zprimitive(
     CPrimitive,
-    (KerName, Instance),
+    (Constant, Instance),
     @list.List[FConstr],
     @list.List[(ArgKind, FConstr)],
   )
@@ -636,6 +636,20 @@ pub(all) enum TableVal {
 }
 
 ///|
+/// [Names.eq_table_key (eq_pair eq_constant_key UVars.Instance.equal)]: the
+/// equality of the keys of [CClosure.KeyTable] (constants compared with
+/// [Constant.UserOrd.equal]).
+pub fn TableKey::eq_key(k1 : TableKey, k2 : TableKey) -> Bool {
+  physical_equal(k1, k2) ||
+  (match (k1, k2) {
+    (ConstKey(c1, u1), ConstKey(c2, u2)) => c1.user_equal(c2) && u1 == u2
+    (VarKey(id1), VarKey(id2)) => id1 == id2
+    (RelKey(n1), RelKey(n2)) => n1 == n2
+    _ => false
+  })
+}
+
+///|
 /// CClosure.Table.t
 pub struct ClosTab {
   tab : Map[Int32, Array[(TableKey, TableVal)]]
@@ -714,7 +728,7 @@ pub fn ClosTab::lookup(
   match self.tab.get(h) {
     Some(bucket) =>
       for p in bucket {
-        if p.0 == r {
+        if p.0.eq_key(r) {
           return p.1
         }
       }
@@ -1536,7 +1550,7 @@ fn skip_native_args(
 /// Get the arguments of a native operator.
 fn get_native_args(
   op : CPrimitive,
-  c : (KerName, Instance),
+  c : (Constant, Instance),
   stk : Stack,
 ) -> ((@list.List[FConstr], @list.List[(ArgKind, FConstr)]), Stack) {
   let mut rnargs : @list.List[(ArgKind, FConstr)] = @list.List([])
@@ -1587,7 +1601,7 @@ fn get_native_args(
 ///|
 fn get_native_args1(
   op : CPrimitive,
-  c : (KerName, Instance),
+  c : (Constant, Instance),
   stk : Stack,
 ) -> (@list.List[FConstr], FConstr, @list.List[(ArgKind, FConstr)], Stack) {
   match get_native_args(op, c, stk) {

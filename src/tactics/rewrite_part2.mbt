@@ -975,7 +975,7 @@ fn rew_fold_match(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> (@engine.EvarMap, @kernel.KerName, @kernel.Constr) raise {
+) -> (@engine.EvarMap, @kernel.Constant, @kernel.Constr) raise {
   ignore(force)
   let { ci, ret: p, scrutinee: c, branches: brs, .. } = @engine.expand_case_e(
     env, sigma, c,
@@ -1096,7 +1096,7 @@ fn[A] rew_list_chop(
 fn rew_unfold_match(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  sk : @kernel.KerName,
+  sk : @kernel.Constant,
   app : @kernel.Constr,
 ) -> @kernel.Constr raise {
   match @engine.kind(sigma, app) {

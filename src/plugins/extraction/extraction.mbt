@@ -28,12 +28,6 @@
 //   [Invalid_argument] is [@clib.InvalidArgument]; the [Failure]s of
 //   [List.hd], [List.chop], [List.firstn], [List.skipn], [List.lastn]
 //   are [Failure]s with the same messages ([extr_*] helpers).
-// - Names of kernel objects. [Constant.t] and [MutInd.t] are [KerName]s
-//   with no user/canonical pair (PORTING.md, Kernel, "Names"):
-//   [MutInd.canonical] and [MutInd.user] are the identity
-//   ([extr_mutind_canonical], [extr_mutind_user]), so the aliasing case of
-//   [extract_really_ind] ([Equiv]) never happens; [Constant.UserOrd.equal]
-//   is the structural equality.
 // - Evaluation order. OCaml's right-to-left evaluation of constructor
 //   arguments is kept where it is observable (new metas, the caches of the
 //   table): [make_mlargs] extracts the last arguments first; the
@@ -62,7 +56,7 @@ priv enum ExtrScheme {
 ///|
 /// [current_fixpoints]: a set of all fixpoint functions currently being
 /// extracted.
-let current_fixpoints : Ref[@list.List[@kernel.KerName]] = Ref(@list.List([]))
+let current_fixpoints : Ref[@list.List[@kernel.Constant]] = Ref(@list.List([]))
 
 // NB: [type_of] and [sort_of] might raise [SingletonInductiveBecomesProp].
 // This exception will be caught in late wrappers around the exported
@@ -283,8 +277,10 @@ fn type_sign(
 ) -> Signature raise {
   match @engine.kind(sg, @pretyping.whd_all(env, sg, c)) {
     Prod(n, t, d) => {
+      // [h :: type_sign ...]: the tail first
+      let rest = type_sign(push_rel_assum((n, t), env), sg, d)
       let s = if is_info_scheme(env, sg, t) { Keep } else { Kill(Kprop) }
-      type_sign(push_rel_assum((n, t), env), sg, d).prepend(s)
+      rest.prepend(s)
     }
     _ => @list.List([])
   }
@@ -882,7 +878,7 @@ fn extract_type_scheme(
 fn extract_ind(
   table : State,
   env : @kernel.Env,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   inst : InfvInst,
 ) -> MlInd raise {
   let mib = env.lookup_mind(kn)
@@ -894,23 +890,11 @@ fn extract_ind(
 }
 
 ///|
-/// [MutInd.canonical kn]: the identity (no user/canonical pair).
-fn extr_mutind_canonical(kn : @kernel.KerName) -> @kernel.KerName {
-  kn
-}
-
-///|
-/// [MutInd.user kn]: the identity (no user/canonical pair).
-fn extr_mutind_user(kn : @kernel.KerName) -> @kernel.KerName {
-  kn
-}
-
-///|
 /// [extract_really_ind table env kn inst mib]: then the real function.
 fn extract_really_ind(
   table : State,
   env : @kernel.Env,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   inst : InfvInst,
   mib : @kernel.MutualInductiveBody,
 ) -> MlInd raise {
@@ -919,11 +903,13 @@ fn extract_really_ind(
   // case, we cannot do much (cf Vector and bug #2570)
   let equiv = if lang() != Ocaml ||
     (!table.get_modular() && at_toplevel(kn.modpath)) ||
-    extr_mutind_canonical(kn) == extr_mutind_user(kn) {
+    kn.canonical == kn.user {
     NoEquiv
   } else {
-    ignore(extract_ind(table, env, extr_mutind_canonical(kn), inst))
-    Equiv(extr_mutind_canonical(kn))
+    ignore(
+      extract_ind(table, env, @kernel.KerPair::make1(kn.canonical), inst),
+    )
+    Equiv(kn.canonical)
   }
   let (env, u) = match mib.mind_universes {
     Monomorphic => (env, @kernel.empty_instance)
@@ -1024,7 +1010,7 @@ fn extract_really_ind(
 fn extr_ind_info(
   table : State,
   env : @kernel.Env,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   inst : InfvInst,
   mib : @kernel.MutualInductiveBody,
   mip0 : @kernel.OneInductiveBody,
@@ -1105,7 +1091,7 @@ fn extr_ind_info(
       (More({ name: Anonymous, .. }, tail=l), More(_, tail=typs)) =>
         select_fields(i + 1, l, typs).prepend(None)
       (More({ name: Name(id), .. }, tail=l), More(typ, tail=typs)) => {
-        let knp = @kernel.KerName::make(mp, id)
+        let knp = @kernel.KerPair::make2(mp, id)
         // Is it safe to use [id] for projections [foo.id] ?
         if type2signature(table, env, typ).all(s => s is Keep) {
           // for OCaml inlining:

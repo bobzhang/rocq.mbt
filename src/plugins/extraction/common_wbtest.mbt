@@ -77,7 +77,7 @@ test "common: native chars and strings escapes" {
   assert_eq(com_bytes_escaped(b"a\"'\\"), "a\\\"'\\\\")
   // ascii 'A' = 65 = 0b1000001: constructor 1 is true, 2 is false
   let ind : @kernel.Inductive = {
-    mind: @kernel.KerName::make(MPfile(@kernel.DirPath::make(["T"])), "bool"),
+    mind: @kernel.KerPair::make2(MPfile(@kernel.DirPath::make(["T"])), "bool"),
     idx: 0,
   }
   let bit = (b : Bool) => MLcons(
@@ -89,6 +89,20 @@ test "common: native chars and strings escapes" {
   let c = MLcons(Tunknown, test_cons(1), @list.List(bits))
   assert_eq(get_native_char(c), b'A')
   assert_eq(@lib.string_of_ppcmds(pp_native_char(c)), "'A'")
+  // [Char.chr] out of range: a noncritical [Invalid_argument] (nine bits,
+  // or a constructor index above 2)
+  let nine = MLcons(Tunknown, test_cons(1), @list.List([..bits, bit(true)]))
+  let e = try get_native_char(nine) |> Ok catch { e => Err(e) }
+  assert_true(e is Err(@clib.InvalidArgument("Char.chr")))
+  let third = MLcons(
+    Tunknown,
+    { glob: ConstructRef({ ind, idx: 3 }), inst: InfvInst::empty() },
+    @list.List([]),
+  )
+  let e = try get_native_char(MLcons(Tunknown, test_cons(1), @list.List([third]))) |> Ok catch {
+    e => Err(e)
+  }
+  assert_true(e is Err(@clib.InvalidArgument("Char.chr")))
 }
 
 ///|

@@ -18,8 +18,8 @@ fn bkt_mp() -> @kernel.ModPath {
 }
 
 ///|
-fn bkt_kn(mp : @kernel.ModPath, name : String) -> @kernel.KerName {
-  @kernel.KerName::make(mp, name)
+fn bkt_kn(mp : @kernel.ModPath, name : String) -> @kernel.Constant {
+  @kernel.KerPair::make2(mp, name)
 }
 
 ///|

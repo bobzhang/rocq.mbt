@@ -169,7 +169,7 @@ test "schemes: declaring scheme objects" {
 
 ///|
 test "schemes: Locmap" {
-  let kn = @kernel.KerName::make(
+  let kn = @kernel.KerPair::make2(
     MPfile(@kernel.DirPath::make(["SchTest"])),
     "m",
   )
@@ -448,10 +448,10 @@ test "schemes: equality scheme errors" {
 ///|
 /// [schtest_list (A : Set) : Set := schtest_nil | schtest_cons (a : A)
 /// (l : schtest_list A)], declared once.
-let schtest_list_kn : Ref[@kernel.KerName?] = Ref(None)
+let schtest_list_kn : Ref[@kernel.Constant?] = Ref(None)
 
 ///|
-fn schtest_list() -> (@kernel.Env, @kernel.KerName) raise {
+fn schtest_list() -> (@kernel.Env, @kernel.Constant) raise {
   let _ = tt_setup()
   match schtest_list_kn.val {
     Some(kn) => (@library.Global::env(), kn)

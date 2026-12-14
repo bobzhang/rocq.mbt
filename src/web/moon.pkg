@@ -1,0 +1,47 @@
+import {
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/gramlib",
+  "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/interp",
+  "bobzhang/rocq/src/parsing",
+  "bobzhang/rocq/src/proofs",
+  "bobzhang/rocq/src/vernac",
+  "bobzhang/rocq/src/boot",
+  "bobzhang/rocq/src/sysinit",
+  "bobzhang/rocq/src/stm",
+  "bobzhang/rocq/src/plugins/ltac",
+  "bobzhang/rocq/src/plugins/tauto",
+  "bobzhang/rocq/src/plugins/syntax",
+  "bobzhang/rocq/src/plugins/cc_core",
+  "bobzhang/rocq/src/plugins/cc",
+  "bobzhang/rocq/src/plugins/firstorder_core",
+  "bobzhang/rocq/src/plugins/firstorder",
+  "bobzhang/rocq/src/plugins/derive",
+  "bobzhang/rocq/src/plugins/extraction",
+  "bobzhang/rocq/src/plugins/btauto",
+  "bobzhang/rocq/src/plugins/rtauto",
+  "bobzhang/rocq/src/plugins/ring",
+  "bobzhang/rocq/src/plugins/nsatz_core",
+  "bobzhang/rocq/src/plugins/nsatz",
+  "moonbitlang/core/list",
+  "moonbitlang/core/json",
+  "moonbitlang/core/encoding/utf8",
+}
+
+// The browser entry of the port (not a port of an upstream file): a
+// library for the JavaScript and WebAssembly (GC) backends, loaded by the
+// web worker of the playground (web/ and scripts/build_web.sh).
+pkgtype(kind: "foreign_library")
+
+// the plugins are imported for their initialisation only (as in src/topbin)
+
+warnings = "-29"
+
+options(
+  link: {
+    "js": { "format": "esm" },
+    "wasm-gc": { "use-js-builtin-string": true },
+  },
+)
+
+supported_targets = "js+wasm-gc"

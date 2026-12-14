@@ -527,8 +527,8 @@ pub fn add_include(
   for field in str {
     let (l, elem) = field
     let new_name = match elem {
-      SFBconst(_) => C(KerName::make(mp_sup, l))
-      SFBmind(_) => I(KerName::make(mp_sup, l))
+      SFBconst(cb) => C(constant_of_decl(KerName::make(mp_sup, l), cb))
+      SFBmind(mib) => I(mind_of_decl(KerName::make(mp_sup, l), mib))
       SFBrules(_) => R
       SFBmodule(_) => M(MPdot(mp_sup, l))
       SFBmodtype(_) => MT(MPdot(mp_sup, l))

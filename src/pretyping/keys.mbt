@@ -4,8 +4,6 @@
 // * [Keymap] (an [HMap]) is a sorted map whose key order is the HMap one
 //   (OCaml's 63-bit [KeyOrdered.hash], then [KeyOrdered.compare]), so it
 //   iterates as OCaml's [Keymap.fold].
-// * [Environ.QGlobRef.canonize] is the identity (kernel names have no
-//   separate canonical part).
 // * [Not_found] inside [constr_key] (raised on metas and evars) is
 //   expressed directly as [None].
 // * The library object is declared at initialisation (top-level [let]).
@@ -97,7 +95,7 @@ pub impl Compare for Key with compare(k1, k2) {
 /// [KeyOrdered.equal]
 pub impl Eq for Key with equal(k1, k2) {
   match (k1, k2) {
-    (KGlob(gr1), KGlob(gr2)) => gr1 == gr2
+    (KGlob(gr1), KGlob(gr2)) => gr1.user_equal(gr2)
     (_, KGlob(_)) => false
     (KGlob(_), _) => false
     (k, k2) => key_tag(k) == key_tag(k2)
@@ -142,7 +140,7 @@ pub fn equiv_keys(k : Key, k2 : Key) -> Bool {
 ///|
 /// [mkKGlob env gr]
 pub fn mk_kglob(_env : @kernel.Env, gr : @kernel.GlobRef) -> Key {
-  KGlob(gr)
+  KGlob(gr.canonize())
 }
 
 ///|

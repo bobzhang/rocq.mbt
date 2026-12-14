@@ -15,7 +15,7 @@ fn robl_t_qm(
 }
 
 ///|
-fn robl_t_implicit(kn : @kernel.KerName) -> (@lib.Loc?, @engine.EvarKind) {
+fn robl_t_implicit(kn : @kernel.Constant) -> (@lib.Loc?, @engine.EvarKind) {
   (None, ImplicitArg(ConstRef(kn), (1, "A"), true))
 }
 
@@ -70,7 +70,7 @@ fn robl_t_show(obls : @vernac.ObligationInfo) -> Array[String] {
 test "retrieve_obl: obligations are sorted by dependencies and named" {
   let dp = dunv_t_fresh("RoblA")
   let env = @library.Global::env()
-  let kn = @kernel.KerName::make(MPfile(dp), "f")
+  let kn = @kernel.KerPair::make2(MPfile(dp), "f")
   let sigma = @engine.EvarMap::from_env(env)
   // ?X : Set, ?Y : ?X (an obligation), ?Z : Set; then ?X := ?Z, so that ?Y,
   // created before ?Z, depends on it.
@@ -151,7 +151,7 @@ test "retrieve_obl: obligations are sorted by dependencies and named" {
 test "retrieve_obl: hypotheses, applied obligations and recursive calls" {
   let dp = dunv_t_fresh("RoblB")
   let env = @library.Global::env()
-  let kn = @kernel.KerName::make(MPfile(dp), "f")
+  let kn = @kernel.KerPair::make2(MPfile(dp), "f")
   let sigma = @engine.EvarMap::from_env(env)
   // ?W : Set in the context [h : Set]
   let env_h = env.push_named(
@@ -257,7 +257,7 @@ test "retrieve_obl: hypotheses, applied obligations and recursive calls" {
 test "retrieve_obl: chopping recursive prototypes" {
   let dp = dunv_t_fresh("RoblC")
   let env = @library.Global::env()
-  let kn = @kernel.KerName::make(MPfile(dp), "f")
+  let kn = @kernel.KerPair::make2(MPfile(dp), "f")
   let sigma = @engine.EvarMap::from_env(env)
   // ?V : Set in the context [h : Set] (h does not occur)
   let env_h = env.push_named(
@@ -298,7 +298,7 @@ test "retrieve_obl: chopping recursive prototypes" {
 test "retrieve_obl: check_evars" {
   let dp = dunv_t_fresh("RoblD")
   let env = @library.Global::env()
-  let kn = @kernel.KerName::make(MPfile(dp), "f")
+  let kn = @kernel.KerPair::make2(MPfile(dp), "f")
   let sigma = @engine.EvarMap::from_env(env)
   let (sigma, y) = @engine.new_evar(
     env,

@@ -107,7 +107,7 @@ let template_default_univs_obj : (@sorted_set.SortedSet[@kernel.Level]) -> @clib
 /// UState.add_template_default_univs
 pub fn add_template_default_univs(
   env : @kernel.Env,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
 ) -> Unit raise {
   match env.lookup_mind(kn).mind_template {
     None => ()

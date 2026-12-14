@@ -136,7 +136,7 @@ pub fn[A] error_not_evaluable(loc? : @lib.Loc, r : @kernel.GlobRef) -> A raise {
 fn tacred_evaluable_constant(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  kn : @kernel.KerName,
+  kn : @kernel.Constant,
 ) -> Bool raise {
   let cb = @engine.lookup_constant(env, sigma, kn)
   match cb.const_body {
@@ -151,7 +151,7 @@ fn tacred_evaluable_constant(
 fn tacred_is_evaluable_const(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  cst : @kernel.KerName,
+  cst : @kernel.Constant,
 ) -> Bool raise {
   is_transparent(env, EvalConstRef(cst)) &&
   tacred_evaluable_constant(env, sigma, cst)
@@ -230,7 +230,7 @@ pub fn global_of_evaluable_reference(
 ///|
 /// [evaluable_reference]
 priv enum TacredEvalRef {
-  EvalConst(@kernel.KerName)
+  EvalConst(@kernel.Constant)
   EvalVar(String)
   EvalRel(Int)
   EvalEvar((Int, @clib.SList[@kernel.Constr]))
@@ -317,7 +317,8 @@ fn tacred_dest_eval_ref_u(
 }
 
 ///|
-/// [CacheTable]: keyed by constant and (normalised) universe instance.
+/// [CacheTable]: keyed by constant and (normalised) universe instance, with
+/// [Constant.UserOrd] (the key is the user name of the constant).
 /// (WARNING if we used canonical names and had [M.x := N.x], unfolding
 /// M.x first would put [M.x -> N.x] in the cache, then trying to unfold
 /// N.x would return N.x, i.e. loop.)
@@ -328,7 +329,7 @@ type TacredCacheTable[V] = Map[(@kernel.KerName, @kernel.Instance), V]
 fn tacred_constant_opt_value_in(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  cu : (@kernel.KerName, @kernel.Instance),
+  cu : (@kernel.Constant, @kernel.Instance),
 ) -> @kernel.Constr? raise {
   try @engine.constant_value_in(env, sigma, cu) catch {
     @kernel.NotEvaluableConst(_) => None
@@ -374,11 +375,11 @@ fn tacred_reference_opt_value(
   match eval {
     EvalConst(cst) => {
       let cu = (cst, @engine.EInstance::kind(sigma, u))
-      match cache.get(cu) {
+      match cache.get((cu.0.user, cu.1)) {
         Some(v) => v
         None => {
           let v = tacred_constant_opt_value_in(env, sigma, (cst, u))
-          cache.set(cu, v)
+          cache.set((cu.0.user, cu.1), v)
           v
         }
       }
@@ -662,7 +663,7 @@ fn tacred_invert_recursive_names(
           EvalRel(_) | EvalEvar(_) => None
           EvalVar(_) => Some(EvalVar(id))
           EvalConst(kn) => {
-            let kn = @kernel.KerName::make(kn.get_modpath(), id)
+            let kn = kn.change_label(id)
             if env.mem_constant(kn) {
               Some(EvalConst(kn))
             } else {
@@ -1067,7 +1068,7 @@ fn tacred_compute_reference_elimination(
   match ref_ {
     EvalConst(cst) => {
       let cu = (cst, @engine.EInstance::kind(sigma, u))
-      match infos.elim_cache.get(cu) {
+      match infos.elim_cache.get((cu.0.user, cu.1)) {
         Some(v) => v
         None => {
           let v = tacred_compute_constant_elimination(
@@ -1077,7 +1078,7 @@ fn tacred_compute_reference_elimination(
             ref_,
             u,
           )
-          infos.elim_cache.set(cu, v)
+          infos.elim_cache.set((cu.0.user, cu.1), v)
           v
         }
       }
@@ -1098,7 +1099,7 @@ fn tacred_compute_reference_coelimination(
   match ref_ {
     EvalConst(cst) => {
       let cu = (cst, @engine.EInstance::kind(sigma, u))
-      match infos.coelim_cache.get(cu) {
+      match infos.coelim_cache.get((cu.0.user, cu.1)) {
         Some(v) => v
         None => {
           let v = tacred_compute_constant_coelimination(
@@ -1108,7 +1109,7 @@ fn tacred_compute_reference_coelimination(
             ref_,
             u,
           )
-          infos.coelim_cache.set(cu, v)
+          infos.coelim_cache.set((cu.0.user, cu.1), v)
           v
         }
       }
@@ -1298,7 +1299,7 @@ fn tacred_reducible_construct(
 /// [eval_kind]
 priv enum TacredEvalKind {
   EvEval(TacredEvalRef, @kernel.Instance)
-  EvPrim(@kernel.KerName)
+  EvPrim(@kernel.Constant)
   EvSymbol
   EvNone
 }

@@ -1,9 +1,8 @@
 // Port of library/globnames.ml: global references and extended references.
 //
-// Constants and mutual inductives are plain [KerName]s in this port (no
-// user/canonical pair), so [canonical_gr] is the identity and the
-// [GlobRef.UserOrd] ordering of OCaml is the derived ordering of
-// [@kernel.GlobRef].
+// [ExtRefOrdered.equal] / [hash] / [compare] (on the user part of the
+// names) are the [Eq] / [Hash] / [Compare] instances of
+// [ExtendedGlobalReference].
 
 ///|
 /// Globnames.isVarRef
@@ -30,12 +29,6 @@ pub fn is_construct_ref(r : @kernel.GlobRef) -> Bool {
 }
 
 ///|
-/// Globnames.canonical_gr (identity: names have no user/canonical pair).
-pub fn canonical_gr(r : @kernel.GlobRef) -> @kernel.GlobRef {
-  r
-}
-
-///|
 /// Globnames.destVarRef
 pub fn dest_var_ref(r : @kernel.GlobRef) -> String raise Failure {
   match r {
@@ -46,7 +39,7 @@ pub fn dest_var_ref(r : @kernel.GlobRef) -> String raise Failure {
 
 ///|
 /// Globnames.destConstRef
-pub fn dest_const_ref(r : @kernel.GlobRef) -> @kernel.KerName raise Failure {
+pub fn dest_const_ref(r : @kernel.GlobRef) -> @kernel.Constant raise Failure {
   match r {
     ConstRef(c) => c
     _ => fail("destConstRef")
@@ -74,6 +67,22 @@ pub fn dest_construct_ref(
 }
 
 ///|
+/// Globnames.canonical_gr
+pub fn canonical_gr(r : @kernel.GlobRef) -> @kernel.GlobRef {
+  match r {
+    ConstRef(con) => ConstRef(@kernel.KerPair::make1(con.canonical))
+    IndRef(ind) =>
+      IndRef({ mind: @kernel.KerPair::make1(ind.mind.canonical), idx: ind.idx })
+    ConstructRef(c) =>
+      ConstructRef({
+        ind: { mind: @kernel.KerPair::make1(c.ind.mind.canonical), idx: c.ind.idx },
+        idx: c.idx,
+      })
+    VarRef(_) => r
+  }
+}
+
+///|
 /// Globnames.subst_global_reference
 pub fn subst_global_reference(
   subst : @kernel.Substitution,
@@ -83,7 +92,7 @@ pub fn subst_global_reference(
     VarRef(_) => r
     ConstRef(kn) => {
       let kn2 = @kernel.subst_constant(subst, kn)
-      if kn2 == kn {
+      if physical_equal(kn2, kn) {
         r
       } else {
         ConstRef(kn2)
@@ -91,7 +100,7 @@ pub fn subst_global_reference(
     }
     IndRef(ind) => {
       let ind2 = @kernel.subst_ind(subst, ind)
-      if ind2 == ind {
+      if physical_equal(ind2, ind) {
         r
       } else {
         IndRef(ind2)
@@ -99,7 +108,7 @@ pub fn subst_global_reference(
     }
     ConstructRef(c) => {
       let c2 = @kernel.subst_constructor(subst, c)
-      if c2 == c {
+      if physical_equal(c2, c) {
         r
       } else {
         ConstructRef(c2)
@@ -119,7 +128,7 @@ pub fn subst_global(
     VarRef(_) => (r, None)
     ConstRef(kn) => {
       let (kn2, t) = @kernel.subst_con(subst, kn)
-      if kn2 == kn && t is None {
+      if physical_equal(kn2, kn) {
         (r, None)
       } else {
         (ConstRef(kn2), t)
@@ -127,7 +136,7 @@ pub fn subst_global(
     }
     IndRef(ind) => {
       let ind2 = @kernel.subst_ind(subst, ind)
-      if ind2 == ind {
+      if physical_equal(ind2, ind) {
         (r, None)
       } else {
         (IndRef(ind2), None)
@@ -135,7 +144,7 @@ pub fn subst_global(
     }
     ConstructRef(c) => {
       let c2 = @kernel.subst_constructor(subst, c)
-      if c2 == c {
+      if physical_equal(c2, c) {
         (r, None)
       } else {
         (ConstructRef(c2), None)
@@ -157,10 +166,28 @@ pub type CustomName = @kernel.KerName
 
 ///|
 /// Globnames.extended_global_reference.
-#derive(Eq, Hash, Debug)
+#derive(Debug)
 pub(all) enum ExtendedGlobalReference {
   TrueGlobal(@kernel.GlobRef)
   Abbrev(@kernel.KerName)
+}
+
+///|
+/// [ExtRefOrdered.equal] (library/globnames.ml:72): [GlobRef.UserOrd.equal]
+/// on [TrueGlobal]s.
+pub impl Eq for ExtendedGlobalReference with equal(x, y) {
+  physical_equal(x, y) ||
+  (match (x, y) {
+    (TrueGlobal(rx), TrueGlobal(ry)) => rx.user_equal(ry)
+    (Abbrev(knx), Abbrev(kny)) => knx == kny
+    (TrueGlobal(_) | Abbrev(_), _) => false
+  })
+}
+
+///|
+/// [ExtRefOrdered.hash]
+pub impl Hash for ExtendedGlobalReference with hash_combine(self, hasher) {
+  hasher.combine_int64(self.ocaml_hash())
 }
 
 ///|

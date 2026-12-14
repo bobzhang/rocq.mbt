@@ -156,9 +156,8 @@ fn ppr_locate_any_name(qid : @library.Qualid) -> Array[PprLogicalName] raise {
 
 ///|
 fn ppr_canonical_info(_env : @kernel.Env, r : @kernel.GlobRef) -> @lib.Pp raise {
-  // [QGlobRef.canonize] is the identity (kernel names are canonical)
-  let cref = r
-  if cref == r {
+  let cref = r.canonize()
+  if r.user_equal(cref) {
     @lib.mt()
   } else {
     match ppr_try_not_found(() => @library.Nametab::path_of_global(cref)) {
@@ -832,11 +831,39 @@ pub fn print_instances(r : @kernel.GlobRef) -> @lib.Pp raise {
 // Commands [Locate]
 
 ///|
-/// [canonize_ref]: kernel names have no user/canonical pair, so the
-/// canonical name always equals the user name.
+/// [canonize_ref]
 fn ppr_canonize_ref(r : @kernel.GlobRef) -> @kernel.GlobRef? {
   match r {
-    ConstRef(_) | IndRef(_) | ConstructRef(_) | VarRef(_) => None
+    ConstRef(c) => {
+      let kn = c.canonical
+      if c.user == kn {
+        None
+      } else {
+        Some(ConstRef(@kernel.KerPair::make1(kn)))
+      }
+    }
+    IndRef(ind) => {
+      let kn = ind.mind.canonical
+      if ind.mind.user == kn {
+        None
+      } else {
+        Some(IndRef({ ..ind, mind: @kernel.KerPair::make1(kn) }))
+      }
+    }
+    ConstructRef(c) => {
+      let kn = c.ind.mind.canonical
+      if c.ind.mind.user == kn {
+        None
+      } else {
+        Some(
+          ConstructRef({
+            ..c,
+            ind: { ..c.ind, mind: @kernel.KerPair::make1(kn) },
+          }),
+        )
+      }
+    }
+    VarRef(_) => None
   }
 }
 

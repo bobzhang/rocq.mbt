@@ -8,7 +8,7 @@ pub struct HintDb {
   priv hintdb_cut : HintsPath
   priv hintdb_unfolds : (
     @sorted_set.SortedSet[String],
-    @sorted_set.SortedSet[@kernel.KerName],
+    @sorted_set.SortedSet[@kernel.Constant],
     @sorted_set.SortedSet[@kernel.ProjRepr],
   )
   priv hintdb_max_id : Int
@@ -85,7 +85,7 @@ fn HintDb::find(
   _env : @kernel.Env,
   key : @kernel.GlobRef,
 ) -> HintsSearchEntry {
-  // QGlobRef.canonize is the identity
+  let key = key.canonize()
   db.find0(key)
 }
 
@@ -342,6 +342,7 @@ fn HintDb::addkv(
   let hintdb_names = match v.name {
     None => db.hintdb_names
     Some(name) => {
+      let name = name.canonize()
       let old = match db.hintdb_names.get(name) {
         None => @sorted_set.SortedSet::empty()
         Some(old) => old
@@ -420,18 +421,22 @@ fn HintDb::add_one(
             { ..ts, tr_var: ts.tr_var.add(id) },
             (ids.insert(id), csts, prjs),
           )
-        EvalConstRef(cst) =>
-          // TODO: do we really want to canonize? (QConstant.canonize is the
-          // identity here)
+        EvalConstRef(cst) => {
+          // TODO (upstream): do we really want to canonize?
+          let cst = cst.canonize()
           (
-            { ..ts, tr_cst: ts.tr_cst.add(cst) },
+            { ..ts, tr_cst: ts.tr_cst.add(cst.canonical) },
             (ids, csts.insert(cst), prjs),
           )
-        EvalProjectionRef(p) =>
+        }
+        EvalProjectionRef(p) => {
+          // TODO (upstream): do we really want to canonize?
+          let p = p.canonize()
           (
             { ..ts, tr_prj: ts.tr_prj.add(p) },
             (ids, csts, prjs.insert(p)),
           )
+        }
       }
       let db = { ..db, hintdb_unfolds: unfs }
       if db.use_dn_ {
@@ -443,6 +448,7 @@ fn HintDb::add_one(
     _ => db
   }
   let (db, id) = db.next_hint_id()
+  let k = k.map(gr => gr.canonize())
   db.addkv(env, k, id, v)
 }
 
@@ -493,6 +499,7 @@ pub fn HintDb::remove_list(
   let mut grset : @sorted_set.SortedSet[@kernel.GlobRef] = @sorted_set.SortedSet::empty()
   let mut uids : @sorted_set.SortedSet[HintsUid] = @sorted_set.SortedSet::empty()
   for gr in grs {
+    let gr = gr.canonize()
     match db.hintdb_names.get(gr) {
       None => ()
       Some(uids1) => uids = uids1.union(uids)
@@ -638,7 +645,7 @@ pub fn HintDb::unfolds(
   db : HintDb,
 ) -> (
   @sorted_set.SortedSet[String],
-  @sorted_set.SortedSet[@kernel.KerName],
+  @sorted_set.SortedSet[@kernel.Constant],
   @sorted_set.SortedSet[@kernel.ProjRepr],
 ) {
   db.hintdb_unfolds

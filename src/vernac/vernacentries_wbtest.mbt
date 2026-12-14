@@ -47,7 +47,7 @@ fn vew_lt_from(
   }
   let csts = @sorted_set.SortedSet::singleton(c)
   @library.Global::add_univ_constraints(csts)
-  let kn = @kernel.KerName::make(MPfile(dp), src)
+  let kn = @kernel.KerPair::make2(MPfile(dp), src)
   @library.Nametab::push(Until(1), @library.make_path(dp, src), ConstRef(kn))
   add_constraint_source(ConstRef(kn), {
     levels: @sorted_set.SortedSet::empty(),

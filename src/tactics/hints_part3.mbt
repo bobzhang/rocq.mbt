@@ -657,7 +657,11 @@ fn hints_add_transparency(
         EvalConstRef(c) =>
           {
             ..st,
-            tr_cst: if b { st.tr_cst.add(c) } else { st.tr_cst.remove(c) },
+            tr_cst: if b {
+              st.tr_cst.add(c.canonical)
+            } else {
+              st.tr_cst.remove(c.canonical)
+            },
           }
         EvalVarRef(v) =>
           {

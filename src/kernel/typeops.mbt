@@ -1,8 +1,6 @@
 // Port of kernel/typeops.ml: the type inference engine of the kernel.
 //
 // Differences with the OCaml implementation:
-// - constants and inductives have a single (canonical) name, so the
-//   [check_constant] / [check_mind] canonicity checks are trivial;
 // - only the default conversion is available for casts (no VM / native
 //   compilation), so [VMcast] and [NATIVEcast] use it as well.
 
@@ -196,18 +194,43 @@ pub fn type_of_variable(env : Env, id : String) -> Constr raise TypeError {
 }
 
 ///|
+/// Typeops.check_constant: the canonical name of [cst] must be the one the
+/// environment records for its user name.
+fn check_constant(env : Env, cst : Constant) -> Unit raise TypeError {
+  let can = env.lookup_constant_canonical(cst)
+  if !(can == cst.canonical) {
+    raise TypeError(env, IllFormedConstant(cst, can))
+  }
+}
+
+///|
+/// Typeops.check_mind
+fn typeops_check_mind(env : Env, mind : MutInd) -> Unit raise TypeError {
+  let can = env.lookup_mind_canonical(mind)
+  if !(can == mind.canonical) {
+    raise TypeError(env, IllFormedInductive(mind, can))
+  }
+}
+
+///|
 pub fn type_of_constant(
   env : Env,
-  kn : KerName,
+  kn : Constant,
   u : Instance,
 ) -> Constr raise TypeError {
+  check_constant(env, kn)
   let (ty, cu) = env.constant_type(kn, u)
   check_poly_constraints(cu, env)
   ty
 }
 
 ///|
-pub fn type_of_constant_in(env : Env, kn : KerName, u : Instance) -> Constr {
+pub fn type_of_constant_in(
+  env : Env,
+  kn : Constant,
+  u : Instance,
+) -> Constr raise TypeError {
+  check_constant(env, kn)
   env.constant_type_in(kn, u)
 }
 
@@ -332,7 +355,7 @@ pub fn type_of_prim_type(u : Instance, prim : PrimType) -> Constr {
 }
 
 ///|
-fn registered_type(c : KerName?, what : String) -> Constr raise @lib.UserError {
+fn registered_type(c : Constant?, what : String) -> Constr raise @lib.UserError {
   match c {
     Some(c) => Const(c, empty_instance)
     None =>
@@ -456,6 +479,7 @@ pub fn Env::type_of_inductive_knowing_parameters(
   argst : Array[Constr],
 ) -> Constr raise TypeError {
   let env = self
+  typeops_check_mind(env, ind.mind)
   let spec = lookup_mind_specif(env, ind)
   guard! spec.0.mind_template is Some(_)
   let param_univs = make_param_univs(env, ind, u, spec, args, argst)
@@ -471,6 +495,7 @@ pub fn Env::type_of_inductive(
   ind : Inductive,
   u : Instance,
 ) -> Constr raise TypeError {
+  typeops_check_mind(self, ind.mind)
   let spec = lookup_mind_specif(self, ind)
   let (t, cst) = constrained_type_of_inductive(spec, u)
   check_poly_constraints(cst, self)
@@ -488,6 +513,7 @@ pub fn Env::type_of_constructor_knowing_parameters(
 ) -> Constr raise TypeError {
   let env = self
   let ind = c.ind
+  typeops_check_mind(env, ind.mind)
   let spec = lookup_mind_specif(env, ind)
   guard! spec.0.mind_template is Some(_)
   let param_univs = make_param_univs(env, ind, u, spec, args, argst)
@@ -503,6 +529,7 @@ pub fn Env::type_of_constructor(
   c : Constructor,
   u : Instance,
 ) -> Constr raise TypeError {
+  typeops_check_mind(self, c.ind.mind)
   let spec = lookup_mind_specif(self, c.ind)
   let (t, cst) = constrained_type_of_constructor(c, u, spec)
   check_poly_constraints(cst, self)

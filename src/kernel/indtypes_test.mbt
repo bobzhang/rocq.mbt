@@ -3,8 +3,8 @@
 // guard checker.
 
 ///|
-fn idt_kn(s : String) -> @kernel.KerName {
-  @kernel.KerName::make(MPfile({ ids: ["IndtypesTest"], }), s)
+fn idt_kn(s : String) -> @kernel.Constant {
+  @kernel.KerPair::make2(MPfile({ ids: ["IndtypesTest"], }), s)
 }
 
 ///|

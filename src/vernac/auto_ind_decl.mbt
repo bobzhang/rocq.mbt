@@ -22,8 +22,8 @@
 //   so an error there aborts.
 // * EConstr and Constr are the same type here: [EConstr.of_constr],
 //   [EConstr.Unsafe.to_constr], [EInstance.make]/[kind] are the identity;
-//   [Environ.QMutInd]/[QInd]/[QGlobRef.equal] are structural equalities
-//   (kernel names are canonical).
+//   [Environ.QMutInd]/[QInd]/[QGlobRef.equal] are [==] (the canonical
+//   equalities).
 // * The local mutually recursive translation functions of
 //   [build_beq_scheme] ([translate_type_eq], [translate_term_eq],
 //   [translate_context_eq], [translate_arguments_eq], ...) are top-level
@@ -394,20 +394,20 @@ fn[A] aid_get_scheme(
 
 ///|
 /// [Constant.change_label kn lbl]
-fn aid_change_label(kn : @kernel.KerName, lbl : String) -> @kernel.KerName {
-  @kernel.KerName::make(kn.get_modpath(), lbl)
+fn aid_change_label(kn : @kernel.MutInd, lbl : String) -> @kernel.MutInd {
+  kn.change_label(lbl)
 }
 
 ///|
 fn aid_deps_aux(
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   sigma : @engine.EvarMap,
   env : @kernel.Env,
-  accu : @list.List[@kernel.KerName],
+  accu : @list.List[@kernel.Constant],
   c : @kernel.Constr,
-) -> @list.List[@kernel.KerName] raise {
+) -> @list.List[@kernel.Constant] raise {
   let (c, a) = @pretyping.whd_all_stack(env, sigma, c)
-  let fold_args = (accu : @list.List[@kernel.KerName]) => {
+  let fold_args = (accu : @list.List[@kernel.Constant]) => {
     let mut accu = accu
     for x in a {
       accu = aid_deps_aux(kn, sigma, env, accu, x)
@@ -474,8 +474,8 @@ fn aid_deps_aux(
 fn aid_get_inductive_deps(
   noprop~ : Bool,
   env : @kernel.Env,
-  kn : @kernel.KerName,
-) -> @list.List[@kernel.KerName] raise {
+  kn : @kernel.MutInd,
+) -> @list.List[@kernel.Constant] raise {
   // fetching the mutual inductive body
   let mib = env.lookup_mind(kn)
   // number of params in the type
@@ -487,7 +487,7 @@ fn aid_get_inductive_deps(
   // support equality decision over hereditarily first-order types. It could
   // be performed in a much cleaner way, e.g. using the kernel normal form of
   // constructor types and kernel whd_all for the argument types.
-  let mut accu : @list.List[@kernel.KerName] = @list.List([])
+  let mut accu : @list.List[@kernel.Constant] = @list.List([])
   for mip in mib.mind_packets {
     for i, lc in mip.mind_nf_lc {
       let (constr_ctx, _) = lc
@@ -583,14 +583,14 @@ priv struct AidEnvLift {
   env : @kernel.Env // Gamma
   lift : @kernel.Lift // lift : Gamma + Gamma_eq |- Gamma
   eq_status : AidEqStatus
-  ind_pos : ((@kernel.KerName, Int32, @kernel.RelContext, Int32), Int32)?
+  ind_pos : ((@kernel.Constant, Int32, @kernel.RelContext, Int32), Int32)?
 }
 
 ///|
 fn aid_lift_ind_pos(
   n : Int32,
-  p : ((@kernel.KerName, Int32, @kernel.RelContext, Int32), Int32)?,
-) -> ((@kernel.KerName, Int32, @kernel.RelContext, Int32), Int32)? {
+  p : ((@kernel.Constant, Int32, @kernel.RelContext, Int32), Int32)?,
+) -> ((@kernel.Constant, Int32, @kernel.RelContext, Int32), Int32)? {
   p.map(x => (x.0, x.1 + n))
 }
 
@@ -642,7 +642,7 @@ fn aid_find_ind_env_lift(
 
 ///|
 fn aid_shift_fix_env_lift(
-  ind : @kernel.KerName,
+  ind : @kernel.MutInd,
   nrecparams : Int32,
   recparamsctx : @kernel.RelContext,
   nb_ind : Int32,
@@ -775,7 +775,7 @@ let aid_beq_scheme_kind_aux : Ref[
 ///|
 fn aid_build_beq_scheme_deps(
   env : @kernel.Env,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
 ) -> @list.List[@tactics.SchemeDependency] raise {
   let inds = aid_get_inductive_deps(noprop=true, env, kn)
   inds.map(ind => SchemeMutualDep(ind, (aid_beq_scheme_kind_aux.val)()))
@@ -1340,7 +1340,7 @@ fn aid_lastn_ctx(n : Int32, ctx : @kernel.RelContext) -> @kernel.RelContext {
 fn aid_build_beq_scheme(
   env : @kernel.Env,
   handle : @tactics.Handle,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
 ) -> (Array[@kernel.Constr], @engine.UState) raise {
   aid_check_bool_is_defined()
   // predef coq's boolean type

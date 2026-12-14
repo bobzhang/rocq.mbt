@@ -175,7 +175,7 @@ pub(all) enum GlobConstrR {
   GHole(@engine.GlobEvarKind)
   GGenarg(GenConstrGlb)
   GCast(GlobConstr, @kernel.CastKind?, GlobConstr)
-  GProj((@kernel.KerName, GlobInstance?), @list.List[GlobConstr], GlobConstr)
+  GProj((@kernel.Constant, GlobInstance?), @list.List[GlobConstr], GlobConstr)
   GInt(Int64)
   GFloat(Double)
   GString(Bytes)

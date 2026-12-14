@@ -1279,7 +1279,7 @@ pub(all) struct Pretyper {
   pretype_patvar : PretypeFn[@engine.MatchingVarKind, @kernel.Judgment]
   pretype_app : PretypeFn[(GlobConstr, @list.List[GlobConstr]), @kernel.Judgment]
   pretype_proj : PretypeFn[
-    ((@kernel.KerName, GlobInstance?), @list.List[GlobConstr], GlobConstr),
+    ((@kernel.Constant, GlobInstance?), @list.List[GlobConstr], GlobConstr),
     @kernel.Judgment,
   ]
   pretype_lambda : PretypeFn[

@@ -79,7 +79,7 @@ fn typing_ht_eqeq(a1 : Array[TypingHT], a2 : Array[TypingHT]) -> Bool {
 ///|
 /// [eq_ci]
 fn typing_ht_eq_ci(ci1 : @kernel.CaseInfo, ci2 : @kernel.CaseInfo) -> Bool {
-  ci1.ind == ci2.ind &&
+  ci1.ind.user_equal(ci2.ind) &&
   ci1.npar == ci2.npar &&
   ci1.cstr_ndecls == ci2.cstr_ndecls &&
   ci1.cstr_nargs == ci2.cstr_nargs &&
@@ -118,12 +118,12 @@ fn typing_ht_eq_kind(
     (KApp(f1, al1), KApp(f2, al2)) =>
       physical_equal(f1, f2) && typing_ht_eqeq(al1, al2)
     (KProj(p1, r1, c1), KProj(p2, r2, c2)) =>
-      p1 == p2 && r1 == r2 && physical_equal(c1, c2)
+      p1.user_equal(p2) && r1 == r2 && physical_equal(c1, c2)
     (KEvar(e1, l1), KEvar(e2, l2)) =>
       e1 == e2 && l1.equal(l2, (x, y) => physical_equal(x, y))
-    (KConst(c1, u1), KConst(c2, u2)) => c1 == c2 && u1 == u2
-    (KInd(c1, u1), KInd(c2, u2)) => c1 == c2 && u1 == u2
-    (KConstruct(c1, u1), KConstruct(c2, u2)) => c1 == c2 && u1 == u2
+    (KConst(c1, u1), KConst(c2, u2)) => c1.user_equal(c2) && u1 == u2
+    (KInd(c1, u1), KInd(c2, u2)) => c1.user_equal(c2) && u1 == u2
+    (KConstruct(c1, u1), KConstruct(c2, u2)) => c1.user_equal(c2) && u1 == u2
     (
       KCase(ci1, u1, pms1, (nas1, p1), r1, iv1, c1, bl1),
       KCase(ci2, u2, pms2, (nas2, p2), r2, iv2, c2, bl2),

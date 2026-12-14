@@ -249,7 +249,7 @@ fn infer_sort(
 fn infer_constant(
   env : Env,
   v : Variances,
-  con : KerName,
+  con : Constant,
   u : Instance,
 ) -> Variances raise InferCumulError {
   let cb = env.lookup_constant(con)

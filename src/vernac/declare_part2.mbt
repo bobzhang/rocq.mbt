@@ -180,7 +180,7 @@ fn dcl_declare_definition_scheme(
   name~ : String,
   effs~ : @engine.SideEffects,
   c : @kernel.Constr,
-) -> (@kernel.KerName, @engine.SideEffects) raise {
+) -> (@kernel.Constant, @engine.SideEffects) raise {
   let entry = dcl_pure_definition_entry(univs~, c)
   dcl_declare_private_constant(name~, opaque_=false, entry, effs)
 }
@@ -191,7 +191,7 @@ fn dcl_declare_definition_scheme(
 fn dcl_register_definition_scheme(
   internal~ : Bool,
   name~ : String,
-  const_~ : @kernel.KerName,
+  const_~ : @kernel.Constant,
   univs~ : @engine.NamedUniversesEntry,
   loc? : @lib.Loc,
 ) -> Unit raise {
@@ -307,7 +307,7 @@ fn dcl_declare_parameter(
   impargs~ : @interp.ManualImplicits,
   uctx~ : @engine.UState,
   pe : DeclareParameterEntry,
-) -> @kernel.KerName raise {
+) -> @kernel.Constant raise {
   let local : @library.ImportStatus = match scope {
     Discharge => {
       dcl_warn_let_as_axiom.warn(name)
@@ -497,7 +497,7 @@ fn[C] dcl_declare_possibly_mutual_parameters(
   cinfo~ : @list.List[CInfo[C]],
   sec_vars~ : @sorted_set.SortedSet[String]?,
   typs : @list.List[(@kernel.Constr, @engine.UState)],
-) -> @list.List[(@kernel.KerName, @engine.NamedUniversesEntry)] raise {
+) -> @list.List[(@kernel.Constant, @engine.NamedUniversesEntry)] raise {
   // Note, if an initial uctx, minimize and restrict have not been done
   // if the uctx of an abandonned proof, minimize is redundant (see
   // close_proof)
@@ -509,7 +509,7 @@ fn[C] dcl_declare_possibly_mutual_parameters(
     abort("List.fold_left2: lists of different lengths")
   }
   let mut subst : @list.List[(String, @kernel.Constr)] = @list.List([])
-  let mut csts : @list.List[(@kernel.KerName, @engine.NamedUniversesEntry)] = @list.List([],
+  let mut csts : @list.List[(@kernel.Constant, @engine.NamedUniversesEntry)] = @list.List([],
   )
   for ct in cinfo.zip(typs) {
     let (c, (typ, uctx)) = ct

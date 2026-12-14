@@ -59,9 +59,9 @@ priv enum IndtabSideEffectRole {
 /// [handle] (= the record [schemes]).
 pub struct Handle {
   priv sch_eff : @engine.SideEffects
-  priv sch_roles : @sorted_map.SortedMap[@kernel.KerName, IndtabSideEffectRole]
+  priv sch_roles : @sorted_map.SortedMap[@kernel.Constant, IndtabSideEffectRole]
   priv sch_reg : @list.List[
-    (String, @kernel.KerName, @lib.Loc?, @engine.NamedUniversesEntry),
+    (String, @kernel.Constant, @lib.Loc?, @engine.NamedUniversesEntry),
   ]
 }
 
@@ -76,7 +76,7 @@ pub fn push_handle(eff : Handle) -> @engine.Tactic[Unit] {
 
 ///|
 /// [mutual_scheme_object_function]
-pub type MutualSchemeObjectFunction = (@kernel.Env, Handle, @kernel.KerName) -> (
+pub type MutualSchemeObjectFunction = (@kernel.Env, Handle, @kernel.Constant) -> (
   Array[@kernel.Constr],
   @engine.UState,
 ) raise
@@ -100,7 +100,7 @@ pub fn[A] pr_scheme_kind(kind : SchemeKind[A]) -> @lib.Pp {
 ///|
 /// [scheme_dependency]
 pub(all) enum SchemeDependency {
-  SchemeMutualDep(@kernel.KerName, SchemeKind[Mutual])
+  SchemeMutualDep(@kernel.Constant, SchemeKind[Mutual])
   SchemeIndividualDep(@kernel.Inductive, SchemeKind[Individual])
 }
 
@@ -109,7 +109,7 @@ pub(all) enum SchemeDependency {
 priv enum IndtabSchemeObjectFunction {
   MutualSchemeFunction(
     MutualSchemeObjectFunction,
-    ((@kernel.Env, @kernel.KerName) -> @list.List[SchemeDependency] raise)?
+    ((@kernel.Env, @kernel.Constant) -> @list.List[SchemeDependency] raise)?
   )
   IndividualSchemeFunction(
     IndividualSchemeObjectFunction,
@@ -152,7 +152,7 @@ fn indtab_declare_scheme_object(
 pub fn declare_mutual_scheme_object(
   key : String,
   suff? : String,
-  deps? : (@kernel.Env, @kernel.KerName) -> @list.List[SchemeDependency] raise,
+  deps? : (@kernel.Env, @kernel.Constant) -> @list.List[SchemeDependency] raise,
   f : MutualSchemeObjectFunction,
 ) -> SchemeKind[Mutual] raise {
   { key: indtab_declare_scheme_object(key, suff?, MutualSchemeFunction(f, deps)) }
@@ -223,7 +223,7 @@ fn indtab_compute_name(
 /// (set by vernac/declare.ml upstream; see the header for the default).
 pub let declare_definition_scheme : Ref[
   (@engine.NamedUniversesEntry, String, @engine.SideEffects, @kernel.Constr) -> (
-    @kernel.KerName,
+    @kernel.Constant,
     @engine.SideEffects,
   ) raise,
 ] = Ref(indtab_default_declare_definition_scheme)
@@ -233,7 +233,7 @@ pub let declare_definition_scheme : Ref[
 /// registers the library objects of a scheme (set by vernac/declare.ml
 /// upstream; see the header for the default).
 pub let register_definition_scheme : Ref[
-  (Bool, String, @kernel.KerName, @engine.NamedUniversesEntry, @lib.Loc?) -> Unit raise,
+  (Bool, String, @kernel.Constant, @engine.NamedUniversesEntry, @lib.Loc?) -> Unit raise,
 ] = Ref(indtab_default_register_definition_scheme)
 
 ///|
@@ -325,7 +325,7 @@ fn indtab_local_lookup_scheme_key(
       // small and this is very rarely called
       for c, role in handle.sch_roles {
         let Schema(i, k) = role
-        if k == kind && i == ind {
+        if k == kind && i.user_equal(ind) {
           return Some(ConstRef(c))
         }
       }
@@ -353,7 +353,7 @@ fn indtab_define(
   poly : @engine.PolyFlags,
   uctx : @engine.UState,
   sch : Handle,
-) -> (@kernel.KerName, Handle) raise {
+) -> (@kernel.Constant, Handle) raise {
   let avoid = @kernel.constants_of_private(@engine.seff_private(sch.sch_eff))
   let avoid = @sorted_set.SortedSet::from_iter(
     avoid.iter().map(cst => cst.get_label()),
@@ -376,7 +376,7 @@ fn indtab_define(
 /// [Ind_tables.Locmap.t]
 pub struct Locmap {
   priv default_ : @lib.Loc?
-  priv mind : @kernel.KerName?
+  priv mind : @kernel.MutInd?
   priv ind_to_loc : @sorted_map.SortedMap[Int, @lib.Loc]
 }
 
@@ -385,7 +385,7 @@ pub struct Locmap {
 pub fn Locmap::lookup(locmap~ : Locmap, ind : @kernel.Inductive) -> @lib.Loc? {
   match locmap.mind {
     None => ()
-    Some(mind) => if !(mind == ind.mind) { abort("Locmap.lookup: assert") }
+    Some(mind) => if !mind.user_equal(ind.mind) { abort("Locmap.lookup: assert") }
   }
   match locmap.ind_to_loc.get(ind.idx) {
     Some(_) as loc => loc
@@ -404,7 +404,7 @@ pub fn Locmap::default(default_ : @lib.Loc?) -> Locmap {
 /// inductive, if passed; [locs] must follow the order of the block.
 pub fn Locmap::make(
   default_? : @lib.Loc,
-  mind : @kernel.KerName,
+  mind : @kernel.MutInd,
   locs : @list.List[@lib.Loc?],
 ) -> Locmap {
   let mut default_ = default_
@@ -453,7 +453,7 @@ fn indtab_define_individual_scheme_base(
   idopt : String?,
   ind : @kernel.Inductive,
   eff : Handle,
-) -> (@kernel.KerName, Handle) raise {
+) -> (@kernel.Constant, Handle) raise {
   let env = indtab_get_env(eff)
   let (c, ctx) = f(env, eff, ind)
   let mib = env.lookup_mind(ind.mind)
@@ -514,9 +514,9 @@ fn indtab_define_mutual_scheme_base(
   f : MutualSchemeObjectFunction,
   internal~ : Bool,
   names : @list.List[(Int, String)],
-  mind : @kernel.KerName,
+  mind : @kernel.MutInd,
   eff : Handle,
-) -> (Array[@kernel.KerName], Handle) raise {
+) -> (Array[@kernel.Constant], Handle) raise {
   let locmap = match locmap {
     Some(l) => l
     None => Locmap::default(None)
@@ -562,7 +562,7 @@ fn indtab_define_mutual_scheme(
   kind : String,
   internal~ : Bool,
   names : @list.List[(Int, String)],
-  mind : @kernel.KerName,
+  mind : @kernel.MutInd,
   eff : Handle,
 ) -> Handle raise {
   match indtab_find_scheme_object(kind) {
@@ -669,7 +669,7 @@ pub fn define_mutual_scheme(
   poly~ : @engine.PolyFlags,
   kind : SchemeKind[Mutual],
   names : @list.List[(Int, String)],
-  mind : @kernel.KerName,
+  mind : @kernel.MutInd,
 ) -> Unit raise {
   let sch = indtab_empty_schemes(@engine.empty_side_effects)
   let eff = indtab_define_mutual_scheme(
@@ -700,7 +700,7 @@ fn indtab_default_declare_definition_scheme(
   name : String,
   effs : @engine.SideEffects,
   c : @kernel.Constr,
-) -> (@kernel.KerName, @engine.SideEffects) raise {
+) -> (@kernel.Constant, @engine.SideEffects) raise {
   // cast_pure_proof_entry / extract_monomorphic
   let (usubst, univ_entry, ctx) : (
     @kernel.SortLevelSubst,
@@ -750,6 +750,7 @@ fn indtab_cache_constant(
   obj : IndtabConstantObj,
 ) -> Unit raise {
   let (sp, kn) = oname
+  let kn = @library.Global::constant_of_kn(kn)
   let gr : @kernel.GlobRef = ConstRef(kn)
   @library.Nametab::push(Until(1), sp, gr)
   @interp.add_constant_kind(@library.Global::env(), kn, obj.cst_kind)
@@ -769,6 +770,7 @@ fn indtab_load_constant(
   if @library.Nametab::exists_cci(sp) {
     raise IndtabAlreadyDeclared(None, sp.basename())
   }
+  let kn = @library.Global::constant_of_kn(kn)
   let gr : @kernel.GlobRef = ConstRef(kn)
   @library.Nametab::push(Until(i), sp, gr)
   @interp.add_constant_kind(@library.Global::env(), kn, obj.cst_kind)
@@ -785,6 +787,7 @@ fn indtab_open_constant(
   _obj : IndtabConstantObj,
 ) -> Unit raise {
   let (sp, kn) = oname
+  let kn = @library.Global::constant_of_kn(kn)
   @library.Nametab::push(Exactly(i), sp, ConstRef(kn))
 }
 
@@ -810,7 +813,7 @@ let indtab_in_constant : (String, IndtabConstantObj) -> @library.Obj = @library.
 /// ImportDefaultBehavior] and no user warnings).
 fn indtab_register_constant(
   loc : @lib.Loc?,
-  cst : @kernel.KerName,
+  cst : @kernel.Constant,
   kind : @interp.LogicalKind,
 ) -> Unit raise {
   let id = cst.get_label()
@@ -883,7 +886,7 @@ let indtab_input_univ_names : (IndtabUnivNames) -> @library.Obj = @library.decla
 ///|
 /// [DeclareUniv.declare_univ_binders (ConstRef kn) univs]
 fn indtab_declare_univ_binders(
-  kn : @kernel.KerName,
+  kn : @kernel.Constant,
   univs : @engine.NamedUniversesEntry,
 ) -> Unit raise {
   let l = kn.get_label()
@@ -957,7 +960,7 @@ fn indtab_declare_univ_binders(
 fn indtab_default_register_definition_scheme(
   internal : Bool,
   name : String,
-  kn : @kernel.KerName,
+  kn : @kernel.Constant,
   univs : @engine.NamedUniversesEntry,
   loc : @lib.Loc?,
 ) -> Unit raise {

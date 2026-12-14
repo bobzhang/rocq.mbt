@@ -14,8 +14,6 @@
 //   unknown names, as their kernel counterparts ([Env::lookup_constant]);
 //   [lookup_named], [lookup_module] and [lookup_modtype] raise [NotFound]
 //   (the OCaml [Not_found]).
-// * Constants and inductive names are plain [KerName]s (see PORTING.md), so
-//   [constant_of_kn] and [mind_of_kn] are the identity.
 // * There is no bytecode VM nor native compiler: [export] returns only the
 //   kernel [CompiledLibrary], [import] takes no VM segment, and [set_VM] /
 //   [set_native_compiler] only record the flags (as Safe_typing does).
@@ -548,21 +546,21 @@ pub fn Global::exists_objlabel(id : String) -> Bool {
 }
 
 ///|
-/// Global.constant_of_kn. Constants are kernel names (no canonical/user
-/// pair), so this is the identity.
-pub fn Global::constant_of_kn(
-  lax? : Bool,
-  kn : @kernel.KerName,
-) -> @kernel.Constant {
-  ignore(lax)
-  kn
+/// Global.constant_of_kn: the constant of user name [kn] in the global
+/// environment, with its canonical name (an anomaly when it is not there;
+/// the [?lax] variant, unused upstream, is [Env::constant_of_kn]).
+pub fn Global::constant_of_kn(kn : @kernel.KerName) -> @kernel.Constant {
+  Global::env().constant_of_kn(kn) catch {
+    _ => abort("Global.constant_of_kn")
+  }
 }
 
 ///|
-/// Global.mind_of_kn. The identity, as [constant_of_kn].
-pub fn Global::mind_of_kn(lax? : Bool, kn : @kernel.KerName) -> @kernel.MutInd {
-  ignore(lax)
-  kn
+/// Global.mind_of_kn
+pub fn Global::mind_of_kn(kn : @kernel.KerName) -> @kernel.MutInd {
+  Global::env().mind_of_kn(kn) catch {
+    _ => abort("Global.mind_of_kn")
+  }
 }
 
 ///|

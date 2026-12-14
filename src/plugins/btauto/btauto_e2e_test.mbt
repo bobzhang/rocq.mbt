@@ -391,6 +391,32 @@ test "btauto e2e: ill-formed theory" {
 
 
 ///|
+test "btauto e2e: core.bool.type with one constructor" {
+  bte2e_with(["Btauto_test"], t => {
+    t.ok(bte2e_theory)
+    inspect(
+      t.script([
+        // [Bool.quote] reads the second branch of a match on
+        // [core.bool.type]: [Invalid_argument], a noncritical error
+        "Inductive one : Set := One : one.", "Register one as core.bool.type.",
+        "Goal forall x y : one, match x with One => y end = y.", "Proof.", "intros.",
+        "Fail btauto.", "try btauto.", "Abort.",
+      ]),
+      content=(
+        #|Inductive one : Set := One : one. => Info: |one is defined
+        #|Info: |one_rect is defined
+        #|Info: |one_ind is defined
+        #|Info: |one_rec is defined
+        #|Info: |one_sind is defined
+        #|Fail btauto. => |[5-11] The command has indeed failed with message:
+        #|Anomaly "Uncaught exception Invalid_argument("index out of bounds")."
+        #|Please report at http://rocq-prover.org/bugs/.
+      ),
+    )
+  })
+}
+
+///|
 test "btauto e2e: reification of many atoms (positives, environment)" {
   bte2e_with(["Btauto_test"], t => {
     t.ok(bte2e_theory)

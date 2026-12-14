@@ -109,7 +109,7 @@ pub(all) struct ConstantBody {
 #derive(Eq, Debug)
 pub(all) enum RecargType {
   RecArgInd(Inductive)
-  RecArgPrim(KerName)
+  RecArgPrim(Constant)
 }
 
 ///|
@@ -253,7 +253,7 @@ pub(all) enum SortPattern {
 pub(all) enum HeadPattern {
   PHRel(Int32)
   PHSort(SortPattern)
-  PHSymbol(KerName, InstanceMask)
+  PHSymbol(Constant, InstanceMask)
   PHInd(Inductive, InstanceMask)
   PHConstr(Constructor, InstanceMask)
   PHInt(Int64)
@@ -303,5 +303,5 @@ pub(all) struct MachineRewriteRule {
 /// Declarations.rewrite_rules_body
 #derive(Eq, Debug)
 pub(all) struct RewriteRulesBody {
-  rewrules_rules : Array[(KerName, MachineRewriteRule)]
+  rewrules_rules : Array[(Constant, MachineRewriteRule)]
 }

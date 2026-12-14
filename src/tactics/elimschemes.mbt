@@ -12,8 +12,6 @@
 //   raise: a reference missing from the name table ([Not_found] escaping
 //   from [Termops.pr_global_env] upstream) is printed in its debug form.
 // * [Pp.fmt] is written out with [str]/[spc].
-// * Names are single [KerName]s (see PORTING.md): the user and canonical
-//   kernel names of [lookup_eliminator_by_name] coincide.
 
 ///|
 /// [prop_but_default_dependent_elim]
@@ -261,13 +259,15 @@ fn elsch_lookup_eliminator_by_name_aux(
 ) -> @kernel.GlobRef raise {
   let kn = ind_sp.mind
   let i = ind_sp.idx
-  let mpu = kn.get_modpath()
+  let mpu = kn.user.modpath
+  let mpc = kn.canonical.modpath
   let ind_id = env.lookup_mind(kn).mind_packets[i].mind_typename
   let id = make_elimination_ident(ind_id, s)
   let knu = @kernel.KerName::make(mpu, id)
+  let knc = @kernel.KerName::make(mpc, id)
   // Try first to get an eliminator defined in the same section as the
   // inductive type
-  let cst = knu
+  let cst = @kernel.KerPair::make(knu, knc)
   if env.mem_constant(cst) {
     ConstRef(cst)
   } else {

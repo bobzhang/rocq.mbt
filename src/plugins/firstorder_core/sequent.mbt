@@ -12,9 +12,8 @@
 //   raised by [take_formula].
 // - [History = Set.Make(Hitem)] is a [@sorted_set] of [HItem], whose
 //   [Compare] instance is [Hitem.compare] ([GlobRef.UserOrd.compare] is
-//   [GlobRef::raw_compare], see PORTING.md, Orders). [h_canonize] is the
-//   identity ([Environ.QGlobRef.canonize], see formula.mbt);
-//   [Environ.QGlobRef.equal] is the structural equality of references.
+//   [GlobRef::raw_compare], see PORTING.md, Orders).
+//   [Environ.QGlobRef.equal] is [==] (the canonical equality).
 // - [Id.Set] is [@sorted_set.SortedSet[String]] (membership only).
 // - Evaluation order: [List.fold_right] (in [re_add_formula_list] and
 //   [extend_with_ref_list]) processes the list from its last element, as
@@ -85,7 +84,8 @@ pub type HItem = (@kernel.GlobRef, Item?)
 
 ///|
 fn sequent_h_canonize(_env : @kernel.Env, item : HItem) -> HItem {
-  item
+  let (hr, it) = item
+  (hr.canonize(), it)
 }
 
 ///|

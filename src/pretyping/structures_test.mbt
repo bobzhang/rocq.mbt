@@ -12,8 +12,8 @@ fn str_t_na(s : String) -> @kernel.BinderAnnot {
 }
 
 ///|
-fn str_t_kn(l : String) -> @kernel.KerName {
-  @kernel.KerName::make(MPfile(@kernel.DirPath::make(["StructuresTest"])), l)
+fn str_t_kn(l : String) -> @kernel.Constant {
+  @kernel.KerPair::make2(MPfile(@kernel.DirPath::make(["StructuresTest"])), l)
 }
 
 ///|

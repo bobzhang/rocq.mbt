@@ -79,7 +79,7 @@ pub fn subst_named_context(
 ///|
 /// Declareops.subst_const_aliasing
 fn subst_const_aliasing(subst : Substitution, a : KerName) -> KerName {
-  subst_constant(subst, a)
+  subst_constant(subst, KerPair::make1(a)).canonical
 }
 
 ///|
@@ -168,7 +168,7 @@ pub fn subst_recarg_type(subst : Substitution, ty : RecargType) -> RecargType {
   match ty {
     RecArgInd(ind) => {
       let ind2 = subst_ind(subst, ind)
-      if physical_equal(ind2, ind) || ind2 == ind {
+      if physical_equal(ind2, ind) {
         ty
       } else {
         RecArgInd(ind2)
@@ -176,7 +176,7 @@ pub fn subst_recarg_type(subst : Substitution, ty : RecargType) -> RecargType {
     }
     RecArgPrim(c) => {
       let (c2, _) = subst_con(subst, c)
-      if physical_equal(c2, c) || c2 == c {
+      if physical_equal(c2, c) {
         ty
       } else {
         RecArgPrim(c2)
@@ -222,7 +222,7 @@ pub fn subst_automaton(
 ///|
 /// Declareops.subst_mind_aliasing
 fn subst_mind_aliasing(subst : Substitution, a : KerName) -> KerName {
-  subst_mind(subst, a)
+  subst_mind(subst, KerPair::make1(a)).canonical
 }
 
 ///|
@@ -298,7 +298,7 @@ fn smp_on_head(subst : Substitution, p : HeadPattern) -> HeadPattern {
   match p {
     PHSymbol(cst, mask) => {
       let cst2 = subst_constant(subst, cst)
-      if cst2 == cst {
+      if physical_equal(cst2, cst) {
         p
       } else {
         PHSymbol(cst2, mask)
@@ -306,7 +306,7 @@ fn smp_on_head(subst : Substitution, p : HeadPattern) -> HeadPattern {
     }
     PHInd(ind, mask) => {
       let ind2 = subst_ind(subst, ind)
-      if ind2 == ind {
+      if physical_equal(ind2, ind) {
         p
       } else {
         PHInd(ind2, mask)
