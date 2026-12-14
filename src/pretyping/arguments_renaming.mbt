@@ -164,6 +164,6 @@ pub fn rename_typing(
 ///|
 /// Register the summary and the library object at initialisation.
 fn init {
-  ignore(name_table)
-  ignore(in_rename_args)
+  @clib.keep_alive(name_table)
+  @clib.keep_alive(in_rename_args)
 }

@@ -160,3 +160,10 @@ fn init {
     tcl_abstract(opaque_=!transparent, using_, tac)
   })
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(abs_inline_abstract_subproof)
+}

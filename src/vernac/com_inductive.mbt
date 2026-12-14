@@ -1247,3 +1247,11 @@ pub fn variance_of_entry(
       }
   }
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(cind_warn_auto_template)
+  @clib.keep_alive(cind_warn_no_template_universe)
+}

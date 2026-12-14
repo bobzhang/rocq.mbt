@@ -933,8 +933,8 @@ pub fn CSTable::entries_for(
 ///|
 /// Register the summaries and warnings at initialisation.
 fn init {
-  ignore(structures_object_table)
-  ignore(structures_prim_projections_table)
-  ignore(structures_warn_projection_no_head_constant)
-  ignore(structures_warn_redundant_canonical_projection)
+  @clib.keep_alive(structures_object_table)
+  @clib.keep_alive(structures_prim_projections_table)
+  @clib.keep_alive(structures_warn_projection_no_head_constant)
+  @clib.keep_alive(structures_warn_redundant_canonical_projection)
 }

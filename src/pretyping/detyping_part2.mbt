@@ -554,5 +554,5 @@ let dt_no_avoid : (@engine.Generator[@engine.Fresh], @engine.Fresh)? = None
 
 ///|
 fn init {
-  ignore(printing_let)
+  @clib.keep_alive(printing_let)
 }

@@ -466,3 +466,13 @@ pub let scase_nodep : SchemeKind[Individual] = elsch_declare("scase_nodep", (
   @engine.quality_or_set_sprop,
   x,
 ))
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(elsch_in_prop_but_default_dep_elim)
+  @clib.keep_alive(casep_nodep)
+  @clib.keep_alive(scase_dep)
+  @clib.keep_alive(scase_nodep)
+}

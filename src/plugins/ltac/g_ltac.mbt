@@ -86,7 +86,7 @@ pub let classic_proof_mode : @vernac.ProofMode = @vernac.register_proof_mode(
 /// Upstream registers the proof mode when the module is linked; a
 /// top-level value that is never used may not be evaluated in MoonBit.
 fn init {
-  ignore(classic_proof_mode)
+  @clib.keep_alive(classic_proof_mode)
 }
 
 // Tactics grammar rules

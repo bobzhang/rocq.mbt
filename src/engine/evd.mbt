@@ -3758,3 +3758,10 @@ pub fn EvarMap::drop_new_defined(self : EvarMap, original~ : EvarMap) -> EvarMap
   let undf_evars = normalize_against(original.undf_evars, sigma.undf_evars)
   { ..sigma, defn_evars: to_keep, undf_evars }
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(evar_ctr_and_tag)
+}

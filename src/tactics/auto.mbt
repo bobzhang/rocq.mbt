@@ -846,3 +846,10 @@ fn auto_auto(
 pub fn default_auto() -> @engine.Tactic[Unit] {
   auto_auto(default_search_depth, @list.List([]), @list.List([]))
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(auto_warn_non_reference_hint_using)
+}

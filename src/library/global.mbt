@@ -757,3 +757,10 @@ pub fn Global::set_native_compiler(b : Bool) -> Unit raise {
 pub fn Global::reset_safe_env(e : @kernel.SafeEnvironment) -> Unit {
   set_safe_env(e)
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(global_env_ref_tag)
+}

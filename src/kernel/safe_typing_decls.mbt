@@ -1141,3 +1141,11 @@ pub fn add_mind(
 ) -> ((MutInd, NotPrimRecordReason?), SafeEnvironment) raise {
   with_typing_flags(typing_flags, senv, senv => add_mind_gen(l, mie, senv))
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(warn_inline_in_module)
+  @clib.keep_alive(warn_failed_cert)
+}

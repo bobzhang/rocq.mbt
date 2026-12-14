@@ -2378,3 +2378,14 @@ pub fn[A, B] with_notation_protection(f : (A) -> B raise?, x : A) -> B raise? {
   defer ntn_unfreeze(st)
   with_notation_uninterpretation_protection(f, x)
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(ntn_in_arguments_scope)
+  @clib.keep_alive(ntn_notation_gram_locs)
+  @clib.keep_alive(ntn_warn_abbreviation_not_bound_to_entry)
+  @clib.keep_alive(ntn_warn_abbreviation_not_bound_to_scope)
+  @clib.keep_alive(ntn_warn_nothing_to_enable_or_disable)
+}

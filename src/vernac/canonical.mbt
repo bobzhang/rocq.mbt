@@ -83,3 +83,11 @@ pub fn declare_canonical_structure(
     (@pretyping.StructureInstance::make(env, sigma, ref_), local_),
   )
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(canon_cat)
+  @clib.keep_alive(canon_in_canon_struc)
+}

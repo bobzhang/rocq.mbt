@@ -1296,3 +1296,12 @@ pub fn SearchRegexp::string_match(
   let groups : Array[(Int32, Int32)] = Array::make(self.ngroups + 1, (-1, -1))
   search_re_match(self.re, chars, start, groups, _ => true)
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(search_blacklist)
+  @clib.keep_alive(search_blacklist_locals)
+  @clib.keep_alive(search_limit)
+}

@@ -1110,3 +1110,12 @@ pub fn view_argument(
     })(s, sigma)
   }
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(declare_scheme_map)
+  @clib.keep_alive(in_scheme)
+  @clib.keep_alive(warn_lookup_not_found)
+}

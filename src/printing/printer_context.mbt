@@ -1168,3 +1168,13 @@ pub fn debug_pr_goal(
     @lib.hov(0, pconcl)
   @lib.str("  ") + @lib.v(0, goal)
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(get_compact_context)
+  @clib.keep_alive(print_var_status)
+  @clib.keep_alive(print_hyps_limit)
+  @clib.keep_alive(print_all_assumptions)
+}

@@ -661,3 +661,15 @@ pub fn add_vo_path(lp : VoPath) -> Unit raise {
     lpath_warn_cannot_open_path.warn(unix_path)
   }
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(lpath_load_paths)
+  @clib.keep_alive(lpath_warn_file_found_multiple_times)
+  @clib.keep_alive(lpath_warn_overriding_logical_loadpath)
+  @clib.keep_alive(lpath_warn_deprecated_missing_stdlib)
+  @clib.keep_alive(lpath_warn_cannot_open_path)
+  @clib.keep_alive(lpath_warn_cannot_use_directory)
+}

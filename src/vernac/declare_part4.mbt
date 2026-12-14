@@ -1543,3 +1543,13 @@ pub fn DeclareProof::save_lemma_proved_delayed(
   let (pm, _) = dcl_finish_proof(pm~, proof.proof_object, pinfo)
   pm
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(dcl_auto_clear)
+  @clib.keep_alive(dcl_warn_remaining_shelved_goals)
+  @clib.keep_alive(dcl_warn_given_up)
+  @clib.keep_alive(dcl_warn_remaining_unresolved_evars)
+}

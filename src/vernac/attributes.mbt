@@ -1195,3 +1195,12 @@ pub let attr_bind_scope_where : Attribute[@interp.AddScopeWhere?] = {
 pub let attr_raw_attributes : Attribute[VernacFlags] = {
   run: flags => (@list.List([]), flags),
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(attr_program_mode)
+  @clib.keep_alive(attr_polymorphic_inductive_cumulativity)
+  @clib.keep_alive(attr_collapse_sort_variables_opt)
+}

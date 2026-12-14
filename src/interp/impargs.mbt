@@ -1912,7 +1912,7 @@ pub fn impargs_for_proj(
 ///|
 /// Register the summaries and the library object at initialisation.
 fn init {
-  ignore(imp_implicits_table)
-  ignore(imp_sec_implicits)
-  ignore(imp_in_implicits)
+  @clib.keep_alive(imp_implicits_table)
+  @clib.keep_alive(imp_sec_implicits)
+  @clib.keep_alive(imp_in_implicits)
 }

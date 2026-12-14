@@ -287,6 +287,6 @@ pub fn pr_keys(
 ///|
 /// Register the summary and the library object at initialisation.
 fn init {
-  ignore(keys)
-  ignore(in_keys)
+  @clib.keep_alive(keys)
+  @clib.keep_alive(in_keys)
 }

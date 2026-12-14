@@ -289,3 +289,10 @@ fn init {
   @parsing.Procq::register_grammar(@tactics.wit_red_expr, red_expr)
   @parsing.Procq::register_grammar(@tactics.wit_generic_tactic, generic_tactic)
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(vernac_main_entry)
+}

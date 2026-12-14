@@ -177,3 +177,12 @@ pub fn get_defined_notations() -> @list.List[@interp.Notation] {
   }
   @list.List(r)
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(notation_grammar_map)
+  @clib.keep_alive(prefixes_map)
+  @clib.keep_alive(notation_non_terminals_map)
+}

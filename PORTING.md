@@ -109,13 +109,52 @@ Not ported: nativelib/vm* (see below).
   (src/kernel/traversal_order_test.mbt).
 - **Optional arguments.** `?evars`, `?l2r` etc. become MoonBit optional
   arguments (`evars? : EvarHandler`), usually placed last.
-- **Registration by top-level `let`.** MoonBit drops a top-level `let` that
-  the linked program never reads, side effects included. A `let` whose
-  initialiser registers something that must exist even when its value is
-  unused (a summary, a table entry) is referenced from an `fn init`
-  (`Procq.parser_summary_tag`, src/parsing/procq_part2.mbt: without it, the
-  grammar was not part of the frozen synterp state in programs that never
-  project it).
+- **Registration by top-level `let`.** OCaml runs every module-level
+  `let x = register ...` when the module is linked. MoonBit (checked with
+  moon 0.1.20261207, native, wasm-gc and wasm, debug and `--release`, main
+  and test binaries) behaves differently:
+  - A top-level `let` is evaluated only if it is reachable from live code:
+    `fn main`, the test blocks of a test binary, or an `fn init` of a
+    linked package, directly or through functions (including closures
+    inside them) and other top-level `let`s. Otherwise it is dropped
+    together with the side effects of its initialiser. Being `pub` does not
+    help; being read by a function helps only if that function is itself
+    reachable, and being read by another top-level `let` only if that one
+    is. The compiler warns ("unused toplevel variable ... side effect will
+    not happen") only for private `let`s that nothing reads.
+  - The `fn init` blocks of every linked package run (transitively
+    imported, even a package none of whose items is used), in dependency
+    order of the packages; within a package their order is unspecified.
+  - Reachable top-level `let`s are not evaluated in file order: those an
+    `fn init` needs are evaluated just before it (dependencies first,
+    otherwise in an unspecified order), those needed only by `main` or a
+    test after all the `fn init`s of all packages.
+  - In release builds, `ignore(x)` or `let _ = x` of a top-level `let` is
+    optimised away and no longer keeps `x` alive.
+
+  Rule: a top-level `let` whose initialiser registers something global (a
+  summary, a Goptions option or table, a warning or warning category, a
+  library object or import category, a dynamic tag (`Genarg`, `Geninterp`,
+  `Store`/`GramState` fields, focus kinds, grammar/entry commands), a
+  scheme kind, a CDebug flag, a grammar entry, an observable, ...) and that
+  is not already used by an `fn init` of its package is passed to
+  `@clib.keep_alive` in an `fn init` of its file (at the end of the file;
+  `keep_alive` stores the value behind a trait object, which the optimizer
+  keeps). The generated grammar files need none: their entries and
+  `ARGUMENT EXTEND` values are used by the generated `fn init` code.
+  Hash-consing tables (`@clib.simple_hcons`) are left alone: a dropped
+  table is never filled, so there is nothing to clear. The consequence is
+  that each of these `let`s runs when its package is initialised, before
+  the package's `fn init` that keeps it, instead of (at best) when first
+  read; their relative order stays unspecified, as it was. Before this rule
+  was applied, a program linking only its package missed 256 such
+  registrations (e.g. the options `Fuzzy Search` and `Printing Compact
+  Contexts`, the summaries `LIBRARY` and `LOADPATHS`, the library objects
+  `REQUIRE` and `SCOPE`, the generic argument `unit`); the
+  `registration_test.mbt` file of each package checks a sample of each
+  kind without reading the `let`s (`Procq.parser_summary_tag`,
+  src/parsing/procq_part2.mbt, was the first one found: the grammar was not
+  part of the frozen synterp state in programs that never project it).
 - **Orders.** Sets and maps are `@immut/sorted_set`/`sorted_map`, which
   iterate in the `Compare` order of their keys, so `Compare` instances
   are chosen to reproduce OCaml's iteration orders. MoonBit's own `String`
@@ -724,7 +763,8 @@ moon run src/coqpp -- path/to/foo.mlg
 Differences: rule actions are curried closures (so MoonBit can infer the
 type of each binder without GADTs); registrations run in `fn init` blocks,
 and `ARGUMENT EXTEND` values are top-level `let`s, so they are registered
-before the package's `fn init` blocks rather than in file order; a file
+just before the first `fn init` block that uses them rather than in file
+order (see "Registration by top-level `let`"); a file
 using `ARGUMENT EXTEND a` declares the types `Wit_a` and `Entry_a` in a
 code block.
 
@@ -755,9 +795,9 @@ is `src/plugins/syntax`. Every module and grammar file is ported (the
 - **Initialisation order.** The grammar files are generated with
   `coqpp --init NAME_init`; `src/plugins/ltac/ltac_plugin.mbt` runs them in
   dune's link order of the library (documented there). The plugin grammar
-  of the ARGUMENT EXTENDs (top-level `let`s, evaluated before the `fn init`s)
-  and their Ltac quotations are deferred until g_ltac's grammar is registered
-  (`ltac_plugin_defer_static`). Other `let () =` blocks are `fn init`s of
+  of the ARGUMENT EXTENDs (top-level `let`s, evaluated before the `fn init`
+  that uses them) and their Ltac quotations are deferred until g_ltac's
+  grammar is registered (`ltac_plugin_defer_static`). Other `let () =` blocks are `fn init`s of
   their file (coretactics' and g_class's trailing registrations therefore
   run before, not after, the file's TACTIC EXTENDs; their names are
   disjoint).

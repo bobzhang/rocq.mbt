@@ -831,3 +831,10 @@ pub fn Mltop::print_gc() -> @lib.Pp {
     @lib.int(stat.stack_size)
   @lib.hv(0, msg)
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(mltop_in_ml_module)
+}

@@ -1711,3 +1711,14 @@ fn cint_expand_binders(
       }
   }
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(cint_asymmetric_patterns)
+  @clib.keep_alive(cint_asymmetric_patterns_no_implicits)
+  @clib.keep_alive(cint_warn_inconsistent_scope)
+  @clib.keep_alive(cint_warn_shadowed_implicit_name)
+  @clib.keep_alive(cint_warn_ignoring_unexpected_implicit_binder_declaration)
+}

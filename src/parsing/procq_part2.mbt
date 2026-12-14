@@ -620,7 +620,7 @@ pub let parser_summary_tag : @clib.DynTag[FrozenT] = @library.Summary::declare_s
 /// keywords) as they are, e.g. with the rules of a plugin activated in a
 /// state that is then backtracked.
 fn init {
-  ignore(parser_summary_tag)
+  @clib.keep_alive(parser_summary_tag)
 }
 
 ///|
@@ -650,4 +650,15 @@ pub fn[A, B] Procq::with_grammar_rule_protection(
 fn init {
   g_prim_init()
   g_constr_init()
+}
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(univ_decl)
+  @clib.keep_alive(ident_decl)
+  @clib.keep_alive(constr_eoi)
+  @clib.keep_alive(module_expr)
+  @clib.keep_alive(module_type)
 }

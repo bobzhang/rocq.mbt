@@ -2459,3 +2459,19 @@ fn msyn_compute_syntax_data(
     not_data: sy_fulldata,
   }
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(msyn_warn_incompatible_level)
+  @clib.keep_alive(msyn_warn_prefix_incompatible_level)
+  @clib.keep_alive(msyn_in_syntax_extension)
+  @clib.keep_alive(msyn_warn_only_parsing_reserved_notation)
+  @clib.keep_alive(msyn_warn_only_parsing_discarded_format)
+  @clib.keep_alive(msyn_warn_irrelevant_format)
+  @clib.keep_alive(msyn_warn_closed_notation_not_level_0)
+  @clib.keep_alive(msyn_warn_level_0_notation_not_closed)
+  @clib.keep_alive(msyn_warn_postfix_notation_not_level_1)
+  @clib.keep_alive(msyn_custom_entry_locality)
+}

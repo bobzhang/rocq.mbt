@@ -1720,3 +1720,14 @@ pub fn push_resolve_hyp(
   let entries = hints_make_resolve_hyp(env, sigma, decl)
   db.add_list(env, sigma, entries)
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(hints_warn_mismatch_create_hintdb)
+  @clib.keep_alive(hints_in_db)
+  @clib.keep_alive(hint_cat)
+  @clib.keep_alive(hints_in_auto_hint)
+  @clib.keep_alive(hints_warn_non_local_section_hint)
+}

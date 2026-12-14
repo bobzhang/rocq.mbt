@@ -1152,3 +1152,12 @@ pub fn declare_stringopt_option(
 ) -> Unit raise @lib.UserError {
   declare_option(preprocess~, kind=string_opt_kind, osig)
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(opts_cat)
+  @clib.keep_alive(warn_deprecated_option)
+  @clib.keep_alive(warn_unknown_option)
+}
