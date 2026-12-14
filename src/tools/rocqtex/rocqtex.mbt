@@ -11,7 +11,10 @@
 //   runs the REPL of this executable: [Filename.quote Sys.executable_name ^
 //   " repl"] (@boot.executable_name, the first command-line argument),
 //   without the warning; an executable whose name contains "coq-tex" is
-//   still mapped to "coqtop" as upstream.
+//   still mapped to "coqtop" as upstream. (OCaml's [Sys.executable_name] is
+//   an absolute path; a name shorter than "coq-tex", on which
+//   [Str.search_backward] would raise [Invalid_argument], is treated as not
+//   containing it.)
 // - Str regexps ([begin_coq], [end_coq], [any_prompt], the delimiters of
 //   [tex_escaped]) are hand-written matchers with Str's semantics.
 // - Files are read whole and split into lines as [input_line] does; the
