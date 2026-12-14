@@ -1,6 +1,6 @@
 // Not in upstream: package-level aliases of the grammar entries and generic
 // argument witnesses that the grammar files of the ssr plugin
-// (ssrvernac.mlg, ssrparser.mlg) name unqualified.
+// (ssrvernac.mlg, ssrparser.mlg, ssrtacs.mlg) name unqualified.
 //
 // Upstream, the grammar files [open Procq.Prim], [Procq.Constr],
 // [Pvernac.Vernac_], [Pltac], [Stdarg], [Tacarg] and
@@ -157,3 +157,39 @@ let wit_lcpattern : @pretyping.GenargType[
   @ssrmatching.Cpattern,
   @ssrmatching.Cpattern,
 ] = @ssrmatching.wit_lcpattern
+
+// Entries and witnesses named unqualified by ssrtacs.mlg
+
+///|
+/// [Pltac.nat_or_var] (opened by ssrtacs.mlg)
+#warnings("-unused_value")
+let nat_or_var : @parsing.Entry[@pretyping.OrVar[Int]] = @ltac.nat_or_var
+
+///|
+/// [G_ssrmatching.rpattern] (opened by ssrtacs.mlg)
+#warnings("-unused_value")
+let rpattern : @parsing.Entry[@ssrmatching.Rpattern] = @ssrmatching.rpattern
+
+///|
+/// [G_ssrmatching.wit_rpattern] (opened by ssrtacs.mlg)
+#warnings("-unused_value")
+let wit_rpattern : @pretyping.GenargType[
+  @ssrmatching.Rpattern,
+  @ssrmatching.Rpattern,
+  @ssrmatching.Rpattern,
+] = @ssrmatching.wit_rpattern
+
+///|
+/// [Extraargs.wit_natural] (ssrtacs.mlg opens Extraargs after Stdarg, so
+/// its [wit_natural] is Extraargs')
+#warnings("-unused_value")
+let wit_natural : @pretyping.GenargType[Int, Int, Int] = @ltac.wit_natural
+
+///|
+/// [Extraargs.wit_lconstr] (opened by ssrtacs.mlg)
+#warnings("-unused_value")
+let wit_lconstr : @pretyping.GenargType[
+  @interp.ConstrExpr,
+  @interp.GlobConstrAndExpr,
+  @kernel.Constr,
+] = @ltac.wit_lconstr

@@ -127,6 +127,8 @@ pub fn init_ssrfwd() -> Unit
 
 pub fn init_ssrparser() -> Unit
 
+pub fn init_ssrtacs() -> Unit
+
 pub fn inner_ssrapplytac(@list.List[(@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))], (@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]], @list.List[SsrHyp]), @ltac.InterpSign) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
 pub fn intern_hyp(@interp.GlobSign, SsrHyp) -> SsrHyp raise
@@ -365,6 +367,8 @@ pub fn pr_simpl(SsrSimpl) -> @lib.Pp
 
 pub fn pr_spc() -> @lib.Pp
 
+pub fn[P, L, T] pr_ssrrwargs(P) -> (L) -> (T) -> (@list.List[((@ssrmatching.SsrDir, (Int32, SsrMmod)), (((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.SsrPattern[(@ssrmatching.Cpattern, @ssrmatching.Cpattern), @ssrmatching.Cpattern]?), (SsrWkind, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))))]) -> @lib.Pp raise
+
 pub fn[P1, P2, T] pr_ssrtacarg(@kernel.Env, @engine.EvarMap) -> (P1) -> (P2) -> ((@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, T) -> @lib.Pp raise) -> (T) -> @lib.Pp raise
 
 pub fn[P1, P2, T] pr_ssrtclarg(@kernel.Env, @engine.EvarMap) -> (P1) -> (P2) -> ((@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, T) -> @lib.Pp raise) -> (T) -> @lib.Pp raise
@@ -401,11 +405,21 @@ pub fn splay_open_constr(@kernel.Env, (@engine.EvarMap, @kernel.Constr)) -> (@li
 
 pub let ssr_anon_hyp : String
 
+pub let ssr_idcomma : @parsing.Entry[String??]
+
 pub fn ssr_is_setoid(@kernel.Env, @engine.EvarMap, @kernel.Constr, Array[@kernel.Constr]) -> Bool raise
 
 pub fn ssr_n_tac(String, Int32) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
 pub fn ssrabstract(SsrDgens) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let ssragen : @parsing.Entry[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]
+
+pub let ssragens : @parsing.Entry[(@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]], @list.List[SsrHyp])]
+
+pub let ssrapplyarg : @parsing.Entry[(@list.List[(@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))], ((@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]], @list.List[SsrHyp]), @list.List[SsrIpat]))]
+
+pub let ssrarg : @parsing.Entry[(@list.List[AstClosureTerm], (SsrIpat?, ((@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp]), @list.List[SsrIpat])))]
 
 pub let ssrautoprop_tac : @ref.Ref[@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]]
 
@@ -414,6 +428,8 @@ pub let ssrbinder : @parsing.Entry[((SsrFwdKind, @list.List[SsrBindFmt]), @lib.C
 pub let ssrbvar : @parsing.Entry[@lib.CAst[@interp.ConstrExprR]]
 
 pub let ssrbwdview : @parsing.Entry[@list.List[(@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))]]
+
+pub let ssrcasearg : @parsing.Entry[(@list.List[AstClosureTerm], (SsrIpat?, ((@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp]), @list.List[SsrIpat])))]
 
 pub fn ssrcasetac((@list.List[AstClosureTerm], (SsrIpat?, (SsrDgens, @list.List[SsrIpat])))) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
 
@@ -427,9 +443,15 @@ pub let ssrclear_ne : @parsing.Entry[@list.List[SsrHyp]]
 
 pub let ssrcofixfwd : @parsing.Entry[(String, ((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm))]
 
+pub let ssrcongrarg : @parsing.Entry[((Int32, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))), (@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp]))]
+
 pub let ssrcpat : @parsing.Entry[SsrIpat]
 
+pub let ssrdgens : @parsing.Entry[(@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp])]
+
 pub fn ssrdgens_of_parsed_dgens((@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp])) -> SsrDgens
+
+pub let ssrdgens_tl : @parsing.Entry[(@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp])]
 
 pub let ssrdoarg : @parsing.Entry[(((@pretyping.OrVar[Int32], SsrMmod), (Bool, @list.List[@lib.CAst[@ltac.GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.RTacexpr, @pretyping.RLevel]]?])), (@list.List[(@list.List[SsrHyp], ((SsrHypOrId, String), @ssrmatching.Cpattern?)?)], SsrClseq))]
 
@@ -441,7 +463,11 @@ pub fn ssrelim(@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @s
 
 pub fn ssrelimtac((@list.List[AstClosureTerm], (SsrIpat?, (SsrDgens, @list.List[SsrIpat])))) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
 
+pub let ssreqid : @parsing.Entry[SsrIpat?]
+
 pub fn ssrevaltac(@ltac.InterpSign, @ltac.TacValue) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub let ssrexactarg : @parsing.Entry[(@list.List[(@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))], ((@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]], @list.List[SsrHyp]), @list.List[SsrIpat]))]
 
 pub let ssrfixfwd : @parsing.Entry[(String, ((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm))]
 
@@ -450,6 +476,8 @@ pub let ssrfwd : @parsing.Entry[((SsrFwdKind, @list.List[SsrBindFmt]), AstClosur
 pub let ssrfwdid : @parsing.Entry[String]
 
 pub let ssrfwdview : @parsing.Entry[@list.List[AstClosureTerm]]
+
+pub let ssrgen : @parsing.Entry[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]
 
 pub let ssrhavefwd : @parsing.Entry[(((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm), (Bool, @list.List[@lib.CAst[@ltac.GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.RTacexpr, @pretyping.RLevel]]?]))]
 
@@ -495,6 +523,8 @@ pub let ssripats_ne : @parsing.Entry[@list.List[SsrIpat]]
 
 pub let ssrmmod : @parsing.Entry[SsrMmod]
 
+pub let ssrmovearg : @parsing.Entry[(@list.List[AstClosureTerm], (SsrIpat?, ((@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp]), @list.List[SsrIpat])))]
+
 pub fn ssrmovetac((@list.List[AstClosureTerm], (SsrIpat?, (SsrDgens, @list.List[SsrIpat])))) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
 
 pub let ssrmult : @parsing.Entry[(Int32, SsrMmod)]
@@ -509,6 +539,10 @@ pub let ssrortacarg : @parsing.Entry[(Bool, @list.List[@lib.CAst[@ltac.GenTactic
 
 pub let ssrortacs : @parsing.Entry[@list.List[@lib.CAst[@ltac.GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.RTacexpr, @pretyping.RLevel]]?]]
 
+pub let ssrpattern_ne_squarep : @parsing.Entry[@ssrmatching.SsrPattern[(@ssrmatching.Cpattern, @ssrmatching.Cpattern), @ssrmatching.Cpattern]?]
+
+pub let ssrpattern_squarep : @parsing.Entry[@ssrmatching.SsrPattern[(@ssrmatching.Cpattern, @ssrmatching.Cpattern), @ssrmatching.Cpattern]?]
+
 pub let ssrposefwd : @parsing.Entry[((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm)]
 
 pub fn ssrposetac((String, ((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm))) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
@@ -519,6 +553,16 @@ pub fn ssrrewritetac(@ltac.InterpSign, @list.List[((@ssrmatching.SsrDir, (Int32,
 
 pub let ssrrpat : @parsing.Entry[SsrIpat]
 
+pub let ssrrule : @parsing.Entry[(SsrWkind, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]
+
+pub let ssrrule_ne : @parsing.Entry[(SsrWkind, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]
+
+pub let ssrrwarg : @parsing.Entry[((@ssrmatching.SsrDir, (Int32, SsrMmod)), (((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.SsrPattern[(@ssrmatching.Cpattern, @ssrmatching.Cpattern), @ssrmatching.Cpattern]?), (SsrWkind, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))))]
+
+pub let ssrrwargs : @parsing.Entry[@list.List[((@ssrmatching.SsrDir, (Int32, SsrMmod)), (((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.SsrPattern[(@ssrmatching.Cpattern, @ssrmatching.Cpattern), @ssrmatching.Cpattern]?), (SsrWkind, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))))]]
+
+pub let ssrrwocc : @parsing.Entry[(@list.List[SsrHyp]?, (Bool, @list.List[Int32])?)]
+
 pub fn ssrscase_or_inj_tac(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
 pub let ssrscasetoptac : @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
@@ -526,6 +570,8 @@ pub let ssrscasetoptac : @engine.BackState[Unit, @engine.LogicalState[@engine.PE
 pub let ssrselimtoptac : @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
 pub let ssrseqarg : @parsing.Entry[(@pretyping.OrVar[Int32], ((Bool, @list.List[@lib.CAst[@ltac.GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.RTacexpr, @pretyping.RLevel]]?]), @lib.CAst[@ltac.GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.RTacexpr, @pretyping.RLevel]]?))]
+
+pub let ssrseqdir : @parsing.Entry[@ssrmatching.SsrDir]
 
 pub let ssrsetfwd : @parsing.Entry[(((SsrFwdKind, @list.List[SsrBindFmt]), (@ssrmatching.Cpattern, AstClosureTerm?)), (@list.List[SsrHyp]?, (Bool, @list.List[Int32])?))]
 
@@ -537,6 +583,8 @@ pub let ssrsmovetac : @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv,
 
 pub let ssrstruct : @parsing.Entry[String?]
 
+pub let ssrsufffwd : @parsing.Entry[((((@list.List[SsrHyp]?, @list.List[SsrIpat]), @list.List[SsrIpat]), @list.List[SsrIpat]), (((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm), (Bool, @list.List[@lib.CAst[@ltac.GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.RTacexpr, @pretyping.RLevel]]?])))]
+
 pub let ssrtac3arg : @parsing.Entry[@lib.CAst[@ltac.GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.RTacexpr, @pretyping.RLevel]]]
 
 pub let ssrtacarg : @parsing.Entry[@lib.CAst[@ltac.GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.RTacexpr, @pretyping.RLevel]]]
@@ -547,11 +595,17 @@ pub let ssrterm : @parsing.Entry[(@ssrmatching.SsrTermKind, (@lib.DAst[@pretypin
 
 pub fn ssrterm_of_ast_closure_term(AstClosureTerm) -> (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))
 
+pub let ssrunlockarg : @parsing.Entry[((Bool, @list.List[Int32])?, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]
+
+pub let ssrunlockargs : @parsing.Entry[@list.List[((Bool, @list.List[Int32])?, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]]
+
 pub let ssrviewpos : @parsing.Entry[AdaptorKind?]
 
 pub let ssrviewposspc : @parsing.Entry[AdaptorKind?]
 
 pub let ssrwgen : @parsing.Entry[(@list.List[SsrHyp], ((SsrHypOrId, String), @ssrmatching.Cpattern?)?)]
+
+pub let ssrwlogfwd : @parsing.Entry[(@list.List[(@list.List[SsrHyp], ((SsrHypOrId, String), @ssrmatching.Cpattern?)?)], ((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm))]
 
 pub fn subst_ast_closure_term(@kernel.Substitution, AstClosureTerm) -> AstClosureTerm
 
@@ -631,11 +685,23 @@ pub let wit_ast_closure_term : @pretyping.GenargType[AstClosureTerm, AstClosureT
 
 pub let wit_ident_no_do : @pretyping.GenargType[String, String, String]
 
+pub let wit_ssr_idcomma : @pretyping.GenargType[String??, String??, String??]
+
+pub let wit_ssragen : @pretyping.GenargType[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))), ((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))), ((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]
+
+pub let wit_ssragens : @pretyping.GenargType[(@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]], @list.List[SsrHyp]), (@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]], @list.List[SsrHyp]), (@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]], @list.List[SsrHyp])]
+
+pub let wit_ssrapplyarg : @pretyping.GenargType[(@list.List[(@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))], ((@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]], @list.List[SsrHyp]), @list.List[SsrIpat])), (@list.List[(@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))], ((@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]], @list.List[SsrHyp]), @list.List[SsrIpat])), (@list.List[(@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))], ((@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]], @list.List[SsrHyp]), @list.List[SsrIpat]))]
+
+pub let wit_ssrarg : @pretyping.GenargType[(@list.List[AstClosureTerm], (SsrIpat?, ((@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp]), @list.List[SsrIpat]))), (@list.List[AstClosureTerm], (SsrIpat?, ((@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp]), @list.List[SsrIpat]))), (@list.List[AstClosureTerm], (SsrIpat?, ((@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp]), @list.List[SsrIpat])))]
+
 pub let wit_ssrbinder : @pretyping.GenargType[((SsrFwdKind, @list.List[SsrBindFmt]), @lib.CAst[@interp.ConstrExprR]), ((SsrFwdKind, @list.List[SsrBindFmt]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)), ((SsrFwdKind, @list.List[SsrBindFmt]), @kernel.Constr)]
 
 pub let wit_ssrbvar : @pretyping.GenargType[@lib.CAst[@interp.ConstrExprR], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @kernel.Constr]
 
 pub let wit_ssrbwdview : @pretyping.GenargType[@list.List[(@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))], @list.List[(@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))], @list.List[(@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))]]
+
+pub let wit_ssrcasearg : @pretyping.GenargType[(@list.List[AstClosureTerm], (SsrIpat?, ((@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp]), @list.List[SsrIpat]))), (@list.List[AstClosureTerm], (SsrIpat?, ((@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp]), @list.List[SsrIpat]))), (@list.List[AstClosureTerm], (SsrIpat?, ((@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp]), @list.List[SsrIpat])))]
 
 pub let wit_ssrclausehyps : @pretyping.GenargType[@list.List[(@list.List[SsrHyp], ((SsrHypOrId, String), @ssrmatching.Cpattern?)?)], @list.List[(@list.List[SsrHyp], ((SsrHypOrId, String), @ssrmatching.Cpattern?)?)], @list.List[(@list.List[SsrHyp], ((SsrHypOrId, String), @ssrmatching.Cpattern?)?)]]
 
@@ -649,13 +715,23 @@ pub let wit_ssrclseq : @pretyping.GenargType[SsrClseq, SsrClseq, SsrClseq]
 
 pub let wit_ssrcofixfwd : @pretyping.GenargType[(String, ((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm)), (String, ((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm)), (String, ((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm))]
 
+pub let wit_ssrcongrarg : @pretyping.GenargType[((Int32, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))), (@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp])), ((Int32, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))), (@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp])), ((Int32, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))), (@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp]))]
+
 pub let wit_ssrcpat : @pretyping.GenargType[SsrIpat, SsrIpat, SsrIpat]
+
+pub let wit_ssrdgens : @pretyping.GenargType[(@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp]), (@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp]), (@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp])]
+
+pub let wit_ssrdgens_tl : @pretyping.GenargType[(@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp]), (@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp]), (@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp])]
 
 pub let wit_ssrdir : @pretyping.GenargType[@ssrmatching.SsrDir, @ssrmatching.SsrDir, @ssrmatching.SsrDir]
 
 pub let wit_ssrdoarg : @pretyping.GenargType[(((@pretyping.OrVar[Int32], SsrMmod), (Bool, @list.List[@lib.CAst[@ltac.GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.RTacexpr, @pretyping.RLevel]]?])), (@list.List[(@list.List[SsrHyp], ((SsrHypOrId, String), @ssrmatching.Cpattern?)?)], SsrClseq)), (((@pretyping.OrVar[Int32], SsrMmod), (Bool, @list.List[@lib.CAst[@ltac.GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.GTacexpr, @pretyping.GLevel]]?])), (@list.List[(@list.List[SsrHyp], ((SsrHypOrId, String), @ssrmatching.Cpattern?)?)], SsrClseq)), (((@pretyping.OrVar[Int32], SsrMmod), (Bool, @list.List[@ltac.TacValue?])), (@list.List[(@list.List[SsrHyp], ((SsrHypOrId, String), @ssrmatching.Cpattern?)?)], SsrClseq))]
 
 pub let wit_ssrdocc : @pretyping.GenargType[(@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), (@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), (@list.List[SsrHyp]?, (Bool, @list.List[Int32])?)]
+
+pub let wit_ssreqid : @pretyping.GenargType[SsrIpat?, SsrIpat?, SsrIpat?]
+
+pub let wit_ssrexactarg : @pretyping.GenargType[(@list.List[(@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))], ((@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]], @list.List[SsrHyp]), @list.List[SsrIpat])), (@list.List[(@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))], ((@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]], @list.List[SsrHyp]), @list.List[SsrIpat])), (@list.List[(@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))], ((@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]], @list.List[SsrHyp]), @list.List[SsrIpat]))]
 
 pub let wit_ssrfixfwd : @pretyping.GenargType[(String, ((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm)), (String, ((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm)), (String, ((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm))]
 
@@ -666,6 +742,8 @@ pub let wit_ssrfwdfmt : @pretyping.GenargType[(SsrFwdKind, @list.List[SsrBindFmt
 pub let wit_ssrfwdid : @pretyping.GenargType[String, String, String]
 
 pub let wit_ssrfwdview : @pretyping.GenargType[@list.List[AstClosureTerm], @list.List[AstClosureTerm], @list.List[AstClosureTerm]]
+
+pub let wit_ssrgen : @pretyping.GenargType[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern), ((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern), ((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]
 
 pub let wit_ssrhavefwd : @pretyping.GenargType[(((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm), (Bool, @list.List[@lib.CAst[@ltac.GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.RTacexpr, @pretyping.RLevel]]?])), (((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm), (Bool, @list.List[@lib.CAst[@ltac.GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.GTacexpr, @pretyping.GLevel]]?])), (((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm), (Bool, @list.List[@ltac.TacValue?]))]
 
@@ -715,6 +793,8 @@ pub let wit_ssripats_ne : @pretyping.GenargType[@list.List[SsrIpat], @list.List[
 
 pub let wit_ssrmmod : @pretyping.GenargType[SsrMmod, SsrMmod, SsrMmod]
 
+pub let wit_ssrmovearg : @pretyping.GenargType[(@list.List[AstClosureTerm], (SsrIpat?, ((@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp]), @list.List[SsrIpat]))), (@list.List[AstClosureTerm], (SsrIpat?, ((@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp]), @list.List[SsrIpat]))), (@list.List[AstClosureTerm], (SsrIpat?, ((@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp]), @list.List[SsrIpat])))]
+
 pub let wit_ssrmult : @pretyping.GenargType[(Int32, SsrMmod), (Int32, SsrMmod), (Int32, SsrMmod)]
 
 pub let wit_ssrmult_ne : @pretyping.GenargType[(Int32, SsrMmod), (Int32, SsrMmod), (Int32, SsrMmod)]
@@ -725,11 +805,29 @@ pub let wit_ssrortacarg : @pretyping.GenargType[(Bool, @list.List[@lib.CAst[@lta
 
 pub let wit_ssrortacs : @pretyping.GenargType[@list.List[@lib.CAst[@ltac.GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.RTacexpr, @pretyping.RLevel]]?], @list.List[@lib.CAst[@ltac.GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.GTacexpr, @pretyping.GLevel]]?], @list.List[@ltac.TacValue?]]
 
+pub let wit_ssrpattern_ne_squarep : @pretyping.GenargType[@ssrmatching.SsrPattern[(@ssrmatching.Cpattern, @ssrmatching.Cpattern), @ssrmatching.Cpattern]?, @ssrmatching.SsrPattern[(@ssrmatching.Cpattern, @ssrmatching.Cpattern), @ssrmatching.Cpattern]?, @ssrmatching.SsrPattern[(@ssrmatching.Cpattern, @ssrmatching.Cpattern), @ssrmatching.Cpattern]?]
+
+pub let wit_ssrpattern_squarep : @pretyping.GenargType[@ssrmatching.SsrPattern[(@ssrmatching.Cpattern, @ssrmatching.Cpattern), @ssrmatching.Cpattern]?, @ssrmatching.SsrPattern[(@ssrmatching.Cpattern, @ssrmatching.Cpattern), @ssrmatching.Cpattern]?, @ssrmatching.SsrPattern[(@ssrmatching.Cpattern, @ssrmatching.Cpattern), @ssrmatching.Cpattern]?]
+
 pub let wit_ssrposefwd : @pretyping.GenargType[((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm), ((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm), ((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm)]
 
 pub let wit_ssrrpat : @pretyping.GenargType[SsrIpat, SsrIpat, SsrIpat]
 
+pub let wit_ssrrule : @pretyping.GenargType[(SsrWkind, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))), (SsrWkind, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))), (SsrWkind, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]
+
+pub let wit_ssrrule_ne : @pretyping.GenargType[(SsrWkind, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))), (SsrWkind, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))), (SsrWkind, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]
+
+pub let wit_ssrrwarg : @pretyping.GenargType[((@ssrmatching.SsrDir, (Int32, SsrMmod)), (((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.SsrPattern[(@ssrmatching.Cpattern, @ssrmatching.Cpattern), @ssrmatching.Cpattern]?), (SsrWkind, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))))), ((@ssrmatching.SsrDir, (Int32, SsrMmod)), (((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.SsrPattern[(@ssrmatching.Cpattern, @ssrmatching.Cpattern), @ssrmatching.Cpattern]?), (SsrWkind, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))))), ((@ssrmatching.SsrDir, (Int32, SsrMmod)), (((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.SsrPattern[(@ssrmatching.Cpattern, @ssrmatching.Cpattern), @ssrmatching.Cpattern]?), (SsrWkind, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))))]
+
+pub let wit_ssrrwargs : @pretyping.GenargType[@list.List[((@ssrmatching.SsrDir, (Int32, SsrMmod)), (((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.SsrPattern[(@ssrmatching.Cpattern, @ssrmatching.Cpattern), @ssrmatching.Cpattern]?), (SsrWkind, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))))], @list.List[((@ssrmatching.SsrDir, (Int32, SsrMmod)), (((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.SsrPattern[(@ssrmatching.Cpattern, @ssrmatching.Cpattern), @ssrmatching.Cpattern]?), (SsrWkind, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))))], @list.List[((@ssrmatching.SsrDir, (Int32, SsrMmod)), (((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.SsrPattern[(@ssrmatching.Cpattern, @ssrmatching.Cpattern), @ssrmatching.Cpattern]?), (SsrWkind, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))))]]
+
+pub let wit_ssrrwkind : @pretyping.GenargType[SsrWkind, SsrWkind, SsrWkind]
+
+pub let wit_ssrrwocc : @pretyping.GenargType[(@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), (@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), (@list.List[SsrHyp]?, (Bool, @list.List[Int32])?)]
+
 pub let wit_ssrseqarg : @pretyping.GenargType[(@pretyping.OrVar[Int32], ((Bool, @list.List[@lib.CAst[@ltac.GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.RTacexpr, @pretyping.RLevel]]?]), @lib.CAst[@ltac.GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.RTacexpr, @pretyping.RLevel]]?)), (@pretyping.OrVar[Int32], ((Bool, @list.List[@lib.CAst[@ltac.GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.GTacexpr, @pretyping.GLevel]]?]), @lib.CAst[@ltac.GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.GTacexpr, @pretyping.GLevel]]?)), (@pretyping.OrVar[Int32], ((Bool, @list.List[@ltac.TacValue?]), @ltac.TacValue?))]
+
+pub let wit_ssrseqdir : @pretyping.GenargType[@ssrmatching.SsrDir, @ssrmatching.SsrDir, @ssrmatching.SsrDir]
 
 pub let wit_ssrsetfwd : @pretyping.GenargType[(((SsrFwdKind, @list.List[SsrBindFmt]), (@ssrmatching.Cpattern, AstClosureTerm?)), (@list.List[SsrHyp]?, (Bool, @list.List[Int32])?)), (((SsrFwdKind, @list.List[SsrBindFmt]), (@ssrmatching.Cpattern, AstClosureTerm?)), (@list.List[SsrHyp]?, (Bool, @list.List[Int32])?)), (((SsrFwdKind, @list.List[SsrBindFmt]), (@ssrmatching.Cpattern, AstClosureTerm?)), (@list.List[SsrHyp]?, (Bool, @list.List[Int32])?))]
 
@@ -739,6 +837,8 @@ pub let wit_ssrsimplrep : @pretyping.GenargType[SsrSimpl, SsrSimpl, SsrSimpl]
 
 pub let wit_ssrstruct : @pretyping.GenargType[String?, String?, String?]
 
+pub let wit_ssrsufffwd : @pretyping.GenargType[((((@list.List[SsrHyp]?, @list.List[SsrIpat]), @list.List[SsrIpat]), @list.List[SsrIpat]), (((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm), (Bool, @list.List[@lib.CAst[@ltac.GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.RTacexpr, @pretyping.RLevel]]?]))), ((((@list.List[SsrHyp]?, @list.List[SsrIpat]), @list.List[SsrIpat]), @list.List[SsrIpat]), (((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm), (Bool, @list.List[@lib.CAst[@ltac.GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.GTacexpr, @pretyping.GLevel]]?]))), ((((@list.List[SsrHyp]?, @list.List[SsrIpat]), @list.List[SsrIpat]), @list.List[SsrIpat]), (((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm), (Bool, @list.List[@ltac.TacValue?])))]
+
 pub let wit_ssrtac3arg : @pretyping.GenargType[@lib.CAst[@ltac.GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.RTacexpr, @pretyping.RLevel]], @lib.CAst[@ltac.GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.GTacexpr, @pretyping.GLevel]], @ltac.TacValue]
 
 pub let wit_ssrtacarg : @pretyping.GenargType[@lib.CAst[@ltac.GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.RTacexpr, @pretyping.RLevel]], @lib.CAst[@ltac.GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.GTacexpr, @pretyping.GLevel]], @ltac.TacValue]
@@ -747,11 +847,17 @@ pub let wit_ssrtclarg : @pretyping.GenargType[@lib.CAst[@ltac.GenTacticExprR[@li
 
 pub let wit_ssrterm : @pretyping.GenargType[(@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)), (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)), (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))]
 
+pub let wit_ssrunlockarg : @pretyping.GenargType[((Bool, @list.List[Int32])?, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))), ((Bool, @list.List[Int32])?, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))), ((Bool, @list.List[Int32])?, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]
+
+pub let wit_ssrunlockargs : @pretyping.GenargType[@list.List[((Bool, @list.List[Int32])?, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))], @list.List[((Bool, @list.List[Int32])?, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))], @list.List[((Bool, @list.List[Int32])?, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]]
+
 pub let wit_ssrviewpos : @pretyping.GenargType[AdaptorKind?, AdaptorKind?, AdaptorKind?]
 
 pub let wit_ssrviewposspc : @pretyping.GenargType[AdaptorKind?, AdaptorKind?, AdaptorKind?]
 
 pub let wit_ssrwgen : @pretyping.GenargType[(@list.List[SsrHyp], ((SsrHypOrId, String), @ssrmatching.Cpattern?)?), (@list.List[SsrHyp], ((SsrHypOrId, String), @ssrmatching.Cpattern?)?), (@list.List[SsrHyp], ((SsrHypOrId, String), @ssrmatching.Cpattern?)?)]
+
+pub let wit_ssrwlogfwd : @pretyping.GenargType[(@list.List[(@list.List[SsrHyp], ((SsrHypOrId, String), @ssrmatching.Cpattern?)?)], ((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm)), (@list.List[(@list.List[SsrHyp], ((SsrHypOrId, String), @ssrmatching.Cpattern?)?)], ((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm)), (@list.List[(@list.List[SsrHyp], ((SsrHypOrId, String), @ssrmatching.Cpattern?)?)], ((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm))]
 
 pub fn[A, B, C] wlogtac(@ltac.InterpSign, (((@list.List[SsrHyp]?, @list.List[SsrIpat]), A), B), (@list.List[(@list.List[SsrHyp], ((SsrHypOrId, String), @ssrmatching.Cpattern?)?)], (C, AstClosureTerm)), (Bool, @list.List[@ltac.TacValue?]), Bool, SsrGhave) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
