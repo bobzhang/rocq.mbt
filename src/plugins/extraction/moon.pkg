@@ -13,3 +13,8 @@ import {
   "moonbitlang/core/list",
   "moonbitlang/core/encoding/utf8",
 }
+
+import {
+  "bobzhang/rocq/src/parsing",
+  "bobzhang/rocq/src/gramlib",
+} for "wbtest"

@@ -3,6 +3,7 @@ package "bobzhang/rocq/src/plugins/extraction"
 
 import {
   "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/engine",
   "bobzhang/rocq/src/kernel",
   "bobzhang/rocq/src/lib",
   "bobzhang/rocq/src/library",
@@ -125,13 +126,25 @@ pub fn eta_args_sign(Int32, @list.List[Sign]) -> @list.List[MlAst]
 
 pub fn extract_callback(String?, @lib.CAst[@library.FullPath]) -> Unit raise
 
+pub fn extract_constant(State, @library.IndirectAccessor, @kernel.Env, @kernel.KerName, InfvInst, @kernel.ConstantBody) -> MlDecl raise
+
 pub fn extract_constant_foreign(@lib.CAst[@library.FullPath], String) -> Unit raise
 
 pub fn extract_constant_inline(Bool, @lib.CAst[@library.FullPath], @list.List[String], String) -> Unit raise
 
+pub fn extract_constant_spec(State, @kernel.Env, @kernel.KerName, InfvInst, @kernel.ConstantBody) -> MlSpec raise
+
+pub fn extract_constr(State, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> (MlAst, MlType) raise
+
+pub fn extract_fixpoint(State, @kernel.Env, @engine.EvarMap, Array[@kernel.KerName], InfvInst, @kernel.RecDecl) -> MlDecl raise
+
 pub fn extract_inductive(@lib.CAst[@library.FullPath], String, @list.List[String], String?) -> Unit raise
 
+pub fn extract_with_type(State, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@list.List[String], MlType)? raise
+
 pub fn extraction_blacklist(@list.List[String]) -> Unit raise
+
+pub fn extraction_extract_inductive(State, @kernel.Env, @kernel.KerName, InfvInst) -> MlInd raise
 
 pub fn extraction_implicit(@lib.CAst[@library.FullPath], @list.List[IntOrId]) -> Unit raise
 
@@ -174,6 +187,8 @@ pub fn get_nth_label_mp(Int32, @kernel.ModPath) -> String raise
 pub fn get_record_fields(Table, Global) -> @list.List[Global?]
 
 pub fn has_deep_pattern(Array[(@list.List[MlIdent], MlPattern, MlAst)]) -> Bool
+
+pub let haskell_descr : LanguageDescr[State]
 
 pub fn id_of_mlid(MlIdent) -> String
 
@@ -223,6 +238,8 @@ pub fn is_regular_match(Array[(@list.List[MlIdent], MlPattern, MlAst)]) -> Bool
 
 pub fn is_toplevel(@kernel.ModPath) -> Bool raise
 
+pub let json_descr : LanguageDescr[State]
+
 pub fn keep_singleton() -> Bool
 
 pub fn kill_some_lams(@list.List[Sign], (@list.List[MlIdent], MlAst)) -> (@list.List[MlIdent], MlAst)
@@ -234,6 +251,10 @@ pub fn labels_of_ref(Global) -> (@kernel.ModPath, @list.List[String])
 pub fn lang() -> Lang
 
 pub fn lang_name(Lang) -> String
+
+pub fn logical_decl(MlDecl) -> Bool
+
+pub fn logical_spec(MlSpec) -> Bool
 
 pub fn lookup_cst_type(Table, @kernel.KerName, InfvInst, @kernel.ConstantBody) -> (Int32, MlType)?
 
@@ -266,6 +287,8 @@ pub fn needs_magic((MlType, MlType)) -> Bool
 pub fn[A] new_meta(A) -> MlType
 
 pub fn normalize(MlAst) -> MlAst
+
+pub let ocaml_descr : LanguageDescr[State]
 
 pub fn occur_kn_in_ref(@kernel.KerName, Global) -> Bool
 
@@ -352,6 +375,8 @@ pub fn reset_extraction_inline() -> Unit raise
 pub fn reset_meta_count() -> Unit
 
 pub fn safe_basename_of_global(Table, Global) -> String
+
+pub let scheme_descr : LanguageDescr[State]
 
 pub fn set_type_scheme_nb_args_hook((@kernel.Env, @kernel.Constr) -> Int32 raise) -> Unit
 
