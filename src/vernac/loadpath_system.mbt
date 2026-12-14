@@ -412,6 +412,29 @@ fn sys_all_subdirs_traverse(
 }
 
 ///|
+/// [System.exists_dir] (exported for rocq check).
+pub fn system_exists_dir(dir : String) -> Bool {
+  sys_exists_dir(dir)
+}
+
+///|
+/// [System.all_subdirs ~unix_path] (exported for rocq check).
+pub fn system_all_subdirs(unix_path : String) -> Array[(String, Array[String])] raise {
+  sys_all_subdirs(unix_path)
+}
+
+///|
+/// [System.where_in_path ?warn path filename] (exported for rocq check);
+/// [None] for [Not_found].
+pub fn system_where_in_path(
+  warn? : Bool = true,
+  path : @list.List[String],
+  filename : String,
+) -> (String, String)? raise {
+  sys_where_in_path(warn~, path, filename)
+}
+
+///|
 /// Directory contents cache ([System.dirmap]).
 let sys_dirmap : @hashmap.HashMap[String, @hashset.HashSet[String]] = @hashmap.HashMap([],
 )

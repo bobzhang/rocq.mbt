@@ -818,7 +818,11 @@ pub fn synterp_control(intern~ : (@kernel.DirPath) -> (Result[LibraryT, Error], 
 
 pub fn synterp_require(intern~ : (@kernel.DirPath) -> (Result[LibraryT, Error], (String, String)) raise, @lib.CAst[@library.FullPath]?, (@library.ExportFlag, ImportCategories?)?, @list.List[(@lib.CAst[@library.FullPath], ImportFilterExpr)]) -> (@list.List[LibraryT], @list.List[@kernel.DirPath]) raise
 
+pub fn system_all_subdirs(String) -> Array[(String, Array[String])] raise
+
 pub fn system_exclude_directory(String) -> Unit
+
+pub fn system_exists_dir(String) -> Bool
 
 pub fn system_fmt_time_difference(SystemDuration, SystemDuration) -> @lib.Pp
 
@@ -831,6 +835,8 @@ pub fn system_open_out(String, truncate~ : Bool) -> OutChannel raise
 pub let system_output_directory : @ref.Ref[String?]
 
 pub let system_trust_file_cache : @ref.Ref[Bool]
+
+pub fn system_where_in_path(warn? : Bool, @list.List[String], String) -> (String, String)? raise
 
 pub let tac_option_locality : Attribute[TacOptionLocality]
 

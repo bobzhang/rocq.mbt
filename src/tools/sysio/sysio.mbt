@@ -162,3 +162,50 @@ pub fn read_stdin_all() -> Bytes {
   }
   acc.to_bytes()
 }
+
+///|
+/// Bytes read from the standard input by [read_line] and not consumed yet.
+let sysio_stdin_pending : Array[Byte] = []
+
+///|
+let sysio_stdin_eof : Ref[Bool] = Ref(false)
+
+///|
+/// [read_line ()]: the next line of the standard input without its
+/// newline (decoded as UTF-8); [None] for [End_of_file]. The standard
+/// output is flushed first, as OCaml's [read_line].
+pub fn read_line() -> String? {
+  flush_stdout()
+  while true {
+    match sysio_stdin_pending.search(b'\n') {
+      Some(i) => {
+        let line = Bytes::from_array(sysio_stdin_pending[0:i])
+        let rest = sysio_stdin_pending[i + 1:].to_array()
+        sysio_stdin_pending.clear()
+        sysio_stdin_pending.append(rest)
+        return Some(@utf8.decode_lossy(line))
+      }
+      None => {
+        let buf = Bytes::make(4096, b'\x00')
+        let n = if sysio_stdin_eof.val {
+          0
+        } else {
+          sysio_read_stdin_ffi(buf, 4096)
+        }
+        if n <= 0 {
+          sysio_stdin_eof.val = true
+          if sysio_stdin_pending.is_empty() {
+            return None
+          }
+          let line = Bytes::from_array(sysio_stdin_pending[:])
+          sysio_stdin_pending.clear()
+          return Some(@utf8.decode_lossy(line))
+        }
+        for i in 0..<n {
+          sysio_stdin_pending.push(buf[i])
+        }
+      }
+    }
+  }
+  None
+}

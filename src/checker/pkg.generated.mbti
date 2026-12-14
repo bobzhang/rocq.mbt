@@ -1,0 +1,102 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/checker"
+
+import {
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/vernac",
+  "moonbitlang/core/immut/sorted_map",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
+  "moonbitlang/core/ref",
+}
+
+// Values
+pub fn add_load_path(String, @kernel.DirPath) -> Unit raise
+
+pub let axiom_free : @ref.Ref[Bool]
+
+pub fn check_inductive(@kernel.Env, @kernel.KerPair, @kernel.MutualInductiveBody, (Int32, @kernel.PrimInd)?) -> @kernel.Env raise
+
+pub fn check_module(@kernel.Env, @list.List[@kernel.RetroAction], @kernel.ModPath, @kernel.GenericModuleBody) -> Unit raise
+
+pub fn collect_library_axioms(Axioms, @kernel.CompiledLibrary) -> Axioms raise
+
+pub fn default_root_prefix() -> @kernel.DirPath
+
+pub let empty_axioms : Axioms
+
+pub let enable_vm : @ref.Ref[Bool]
+
+pub fn explain_exn(Error) -> @lib.Pp
+
+pub fn flags_are_safe(isind~ : @kernel.MutualInductiveBody?, @kernel.TypingFlags) -> UnsafeFlags?
+
+pub fn import_(@kernel.SafeEnvironment, @kernel.CompiledLibrary, @kernel.VoDigest) -> @kernel.SafeEnvironment raise
+
+pub fn is_axiom_free(@kernel.Env, Axioms) -> Bool
+
+pub let memory_stat : @ref.Ref[Bool]
+
+pub fn recheck_library(output_context? : Bool, @kernel.SafeEnvironment, norec~ : Array[ObjectFile], admit~ : Array[ObjectFile], check~ : Array[ObjectFile]) -> (@kernel.SafeEnvironment, Axioms) raise
+
+pub fn rocqchk_main(Array[String]) -> Unit
+
+pub fn set_local_flags(@kernel.TypingFlags, @kernel.Env) -> @kernel.Env
+
+pub fn stats(@kernel.Env, Axioms?) -> Unit
+
+pub fn unsafe_import(@kernel.SafeEnvironment, @kernel.CompiledLibrary, @kernel.VoDigest) -> @kernel.SafeEnvironment raise
+
+pub fn votour_main(Array[String]) -> Unit raise
+
+// Errors
+pub(all) suberror BadConstant {
+  BadConstant(@kernel.KerPair, @lib.Pp)
+}
+
+pub(all) suberror InductiveMismatch {
+  InductiveMismatch(@kernel.KerPair, String)
+}
+
+// Types and methods
+pub(all) struct Axioms {
+  undef : @sorted_set.SortedSet[@kernel.KerName]
+  unsafe_flags : @sorted_map.SortedMap[@kernel.KerName, UnsafeFlags]
+}
+
+pub(all) struct LibraryT {
+  library_name : @kernel.DirPath
+  library_filename : String
+  library_compiled : @kernel.CompiledLibrary
+  library_opaques : @vernac.OpaqueDisk
+  library_deps : Array[(@kernel.DirPath, @kernel.VoDigest)]
+  library_digest : @kernel.VoDigest
+}
+
+#derive(Show)
+pub(all) enum ObjectFile {
+  PhysicalFile(String)
+  LogicalFile(SectionPath)
+}
+
+#derive(Show)
+pub(all) struct SectionPath {
+  dirpath : Array[String]
+  basename : String
+}
+
+#derive(Eq, Show)
+pub(all) struct UnsafeFlags {
+  unguarded : Bool
+  nonpositive : Bool
+  typeintype : Bool
+  badelims : Bool
+  indices_nomatter : Bool
+  uip : Bool
+}
+
+// Type aliases
+pub type IndRetroknowledge = (Int32, @kernel.PrimInd)?
+
+// Traits

@@ -56,6 +56,8 @@ pub let profile_file : @ref.Ref[String?]
 
 pub fn start_library(intern~ : (@kernel.DirPath) -> (Result[@vernac.LibraryT, Error], (String, String)) raise, top~ : @kernel.DirPath, @list.List[InjectionCommand]) -> Unit raise
 
+pub fn warn_ignored_coqlib() -> Unit raise
+
 // Errors
 
 // Types and methods

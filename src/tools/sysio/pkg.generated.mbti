@@ -20,6 +20,8 @@ pub fn print_bytes(Bytes) -> Unit
 
 pub fn print_string(String) -> Unit
 
+pub fn read_line() -> String?
+
 pub fn read_stdin_all() -> Bytes
 
 pub fn strerror(Int32) -> String

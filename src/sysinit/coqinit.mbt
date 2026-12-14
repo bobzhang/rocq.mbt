@@ -151,6 +151,13 @@ let coqinit_warn_ignored_coqlib : @lib.WarnMsg[Unit] = @lib.CWarnings::create(
 )
 
 ///|
+/// [CWarnings.warn_ignored_coqlib ()], for the programs outside sysinit
+/// that call it (rocq check).
+pub fn warn_ignored_coqlib() -> Unit raise {
+  coqinit_warn_ignored_coqlib.warn(())
+}
+
+///|
 /// [boot_env usage opts]
 fn coqinit_boot_env(
   usage : @boot.SpecificUsage,

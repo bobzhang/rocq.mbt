@@ -17,10 +17,17 @@
 //   firstorder, derive, extraction, btauto, rtauto, ring, nsatz,
 //   ssrmatching, ssreflect and ssreflect_rewrite; their initialisation runs
 //   because this package imports them.
-// - Subcommands whose programs are not ported (native-precompile, check,
-//   votour, preprocess-mlg (use [moon run src/coqpp]), dep, find, doc, wc,
-//   workmgr, tex, makefile, timelog2html, repl-with-drop, print-mod-uid)
-//   print an error and exit with code 1.
+// - The programs of the subcommands check (rocqchk, src/checker), votour
+//   (src/checker/votour.mbt), dep (rocqdep, src/tools/coqdep), doc
+//   (rocqdoc, src/tools/coqdoc), wc (rocqwc, src/tools/rocqwc), tex
+//   (rocqtex, src/tools/rocqtex) and makefile (rocq_makefile,
+//   src/tools/rocqmakefile) are linked in and run in this process (after
+//   the OS hooks are installed) instead of being exec'd; the programs that
+//   print their own name are given [argv0 ^ " " ^ subcommand].
+// - Subcommands whose programs are not ported (native-precompile,
+//   preprocess-mlg (use [moon run src/coqpp]), find, workmgr,
+//   timelog2html, repl-with-drop, print-mod-uid) print an error and exit
+//   with code 1.
 // - [rocqworker]'s proof/query/tactic workers do not exist (see src/stm).
 
 ///|
@@ -224,6 +231,7 @@ fn[T] error_usage() -> T {
 /// [run_subcommand opts args cmd]
 fn run_subcommand(
   debug_shim : Bool,
+  argv0 : String,
   name : String,
   args : Array[String],
   cmd : Subcommand,
@@ -245,6 +253,36 @@ fn run_subcommand(
         eprintln("Using rocqworker --kind=repl (in process)")
       }
       @toplevel.start_coq(@toplevel.coqtop_toplevel, @list.List(args))
+    }
+    // [exec_or_create_process prog args] of the other subcommands: the
+    // programs run in this process (see the header)
+    Check => {
+      @toplevel.install_os_hooks()
+      @checker.rocqchk_main(args)
+    }
+    Votour => {
+      @toplevel.install_os_hooks()
+      @checker.votour_main(args)
+    }
+    Dep => {
+      @toplevel.install_os_hooks()
+      @coqdep.coqdep_main(args)
+    }
+    Doc => {
+      @toplevel.install_os_hooks()
+      @coqdoc.rocqdoc_main(prog=argv0 + " doc", args)
+    }
+    Wc => {
+      @toplevel.install_os_hooks()
+      @rocqwc.rocqwc_main(args)
+    }
+    Tex => {
+      @toplevel.install_os_hooks()
+      @rocqtex.rocqtex_main(prog=argv0 + " tex", args)
+    }
+    Makefile => {
+      @toplevel.install_os_hooks()
+      @rocqmakefile.rocqmakefile_main(prog=[argv0, "makefile"], args)
     }
     _ =>
       fatal_error(
@@ -277,7 +315,7 @@ fn main {
       }
       [cmd, .. rest] =>
         match subcommands.search_by(s => s.0 == cmd) {
-          Some(i) => run_subcommand(debug_shim, cmd, rest.to_array(), subcommands[i].2)
+          Some(i) => run_subcommand(debug_shim, argv[0], cmd, rest.to_array(), subcommands[i].2)
           None => {
             @toplevel.install_os_hooks()
             if !shim_try_run_queries(args) {

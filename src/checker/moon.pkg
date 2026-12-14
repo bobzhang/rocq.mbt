@@ -1,0 +1,22 @@
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/vernac",
+  "bobzhang/rocq/src/boot",
+  "bobzhang/rocq/src/sysinit",
+  "bobzhang/rocq/src/tools/sysio",
+  "moonbitlang/core/list",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/immut/sorted_map",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x/fs",
+}
+
+import {
+  "bobzhang/rocq/src/toplevel",
+} for "test"
+
+supported_targets = "native"
