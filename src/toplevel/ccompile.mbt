@@ -307,7 +307,7 @@ pub fn compile_dependency(src : String, vo : String) -> Unit raise {
   @lib.in_synterp_phase.val = None
   // save everything a compilation changes
   let st = @vernac.freeze_full_state()
-  let vcs = @stm.Stm::backup()
+  let stm_globals = @stm.Stm::save_globals()
   let saved_injections = ccompile_current_injections.val
   let saved_loading = ccompile_loading_injections.val
   let saved_record_comments = @parsing.record_comments.val
@@ -319,7 +319,7 @@ pub fn compile_dependency(src : String, vo : String) -> Unit raise {
     ccompile_current_injections.val = saved_injections
     ccompile_loading_injections.val = saved_loading
     @parsing.record_comments.val = saved_record_comments
-    @stm.Stm::restore(vcs)
+    @stm.Stm::restore_globals(stm_globals)
     @vernac.VernacstateInterp::invalidate_cache()
     @vernac.unfreeze_full_state(st) catch {
       e => abort("compile_dependency: cannot restore the state: " + os_error_message(e))

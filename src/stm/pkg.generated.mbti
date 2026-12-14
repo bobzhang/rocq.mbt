@@ -242,6 +242,8 @@ pub fn Stm::query(doc~ : Doc, at~ : @lib.Stateid, route~ : Int32, @parsing.Parsa
 pub fn Stm::register_proof_block_delimiter(String, (DocumentView) -> StaticBlockDeclaration? raise, (Doc, StaticBlockDeclaration) -> BlockClassification raise) -> Unit raise @lib.UserError
 pub fn Stm::reset_task_queue() -> Unit
 pub fn Stm::restore(Vcs[@lib.Stateid, BranchType, Transaction, StateInfo, Box]) -> Unit
+pub fn Stm::restore_globals(StmGlobals) -> Unit
+pub fn Stm::save_globals() -> StmGlobals
 pub fn Stm::sentence_exec_hook((@lib.Stateid) -> Unit raise) -> Unit
 pub fn Stm::set_compilation_hints(String) -> Unit
 pub fn Stm::snapshot_vos(doc~ : Doc, output_native_objects~ : Bool, @kernel.DirPath, String) -> Unit raise
@@ -267,6 +269,10 @@ pub(all) struct StmFocus {
 }
 
 type StmFrozen
+
+pub struct StmGlobals {
+  // private fields
+}
 
 pub(all) struct StmInitOptions {
   doc_type : StmDocType

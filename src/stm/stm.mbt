@@ -1106,3 +1106,43 @@ pub fn Stm::backup() -> StmVcs {
 pub fn Stm::restore(d : StmVcs) -> Unit {
   VCS::restore(d)
 }
+
+///|
+/// The global state of the document manager (not upstream): the VCS and
+/// the per-document globals ([VCS.doc_type], [VCS.ldir], the current state
+/// id, the compilation hints and the task queue). A toplevel that compiles a
+/// library in the middle of another document (the on-demand compilation of
+/// dependencies of src/toplevel, a separate process upstream) saves and
+/// restores it around the nested document.
+pub struct StmGlobals {
+  priv vcs : StmVcs
+  priv doc_type : StmDocType
+  priv ldir : @kernel.DirPath
+  priv cur_id : @lib.Stateid
+  priv hints : AuxFile
+  priv queue : Array[(ProofTaskBuild, Ref[Bool])]?
+}
+
+///|
+/// Save the global state of the document manager (not upstream).
+pub fn Stm::save_globals() -> StmGlobals {
+  {
+    vcs: VCS::backup(),
+    doc_type: vcs_doc_type.val,
+    ldir: vcs_ldir.val,
+    cur_id: state_cur_id.val,
+    hints: stm_hints.val,
+    queue: slaves_queue.val,
+  }
+}
+
+///|
+/// Restore the global state saved by [save_globals] (not upstream).
+pub fn Stm::restore_globals(g : StmGlobals) -> Unit {
+  VCS::restore(g.vcs)
+  vcs_doc_type.val = g.doc_type
+  vcs_ldir.val = g.ldir
+  state_cur_id.val = g.cur_id
+  stm_hints.val = g.hints
+  slaves_queue.val = g.queue
+}
