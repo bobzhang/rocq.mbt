@@ -16,8 +16,6 @@
 // helpers carry the prefix [isch_].
 //
 // Deviations:
-// - [CDebug] is not ported: the debug flag "indschemes" is the plain flag
-//   [indschemes_debug] (messages are printed with [Feedback.msg_debug]).
 // - [Exninfo]: the error re-raised by [try_declare_scheme] keeps the
 //   location of the original error ([Loc.get_loc]), looking through
 //   [TacticFailure] (whose info is the info of the error it carries
@@ -137,8 +135,10 @@ fn isch_declare_beq_scheme_gen(
 }
 
 ///|
-/// [debug] (the CDebug flag "indschemes").
-pub let indschemes_debug : Ref[Bool] = Ref(false)
+/// [debug]: the debug printer "indschemes".
+let indschemes_debug : @lib.CDebugT = @lib.CDebug::create(name="indschemes") catch {
+  _ => abort("Indschemes: the debug name indschemes is already used")
+}
 
 ///|
 fn isch_alarm(
@@ -148,10 +148,11 @@ fn isch_alarm(
 ) -> @lib.Pp? {
   match internal {
     UserAutomaticRequest => {
-      if indschemes_debug.val {
-        @lib.Feedback::msg_debug(
-          @lib.hov(0, msg) + @lib.fnl() + what + @lib.str(" not defined."),
-        )
+      // the printer cannot raise
+      indschemes_debug(() => {
+        @lib.hov(0, msg) + @lib.fnl() + what + @lib.str(" not defined.")
+      }) catch {
+        _ => ()
       }
       None
     }

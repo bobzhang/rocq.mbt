@@ -21,6 +21,8 @@ pub let branch_master : Branch
 
 pub fn[A] crawl(DocumentView, init~ : DocumentNode?, (A, DocumentNode) -> Until[A] raise, A) -> StaticBlockDeclaration? raise
 
+pub fn enable_par() -> Unit
+
 pub fn is_focused_goal_simple(doc~ : Doc, @lib.Stateid) -> FocusedGoal raise
 
 pub fn simple_goal(@engine.EvarMap, Int32, @list.List[Int32]) -> Bool raise
@@ -32,6 +34,10 @@ pub fn stm_default_opts(spawn_args~ : @list.List[String]) -> StmOpt
 pub let stmargs_usage : String
 
 // Errors
+pub(all) suberror RemoteException {
+  RemoteException(@lib.Pp)
+}
+
 pub(all) suberror VcsExpired
 
 // Types and methods

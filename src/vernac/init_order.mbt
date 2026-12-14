@@ -183,7 +183,17 @@ fn init {
 
 ///|
 fn init {
+  @clib.keep_alive(mltop_debug_dynlink)
+}
+
+///|
+fn init {
   @clib.keep_alive(mltop_initialized_plugins)
+}
+
+///|
+fn init {
+  @clib.keep_alive(mltop_debug_init)
 }
 
 ///|
@@ -378,6 +388,11 @@ fn init {
 ///|
 fn init {
   @clib.keep_alive(pu_warn_variable_shadowing)
+}
+
+///|
+fn init {
+  @clib.keep_alive(proof_using_debug)
 }
 
 ///|
@@ -887,6 +902,11 @@ fn init {
 ///|
 fn init {
   init_indschemes()
+}
+
+///|
+fn init {
+  @clib.keep_alive(indschemes_debug)
 }
 
 ///|

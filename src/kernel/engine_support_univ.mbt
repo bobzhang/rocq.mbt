@@ -334,35 +334,6 @@ pub fn pr_elim_constraints(
 }
 
 ///|
-/// QGraph.qvar_domain
-pub fn QGraph::qvar_domain(self : QGraph) -> @sorted_set.SortedSet[QVar] {
-  let mut s = @sorted_set.SortedSet::empty()
-  for q in self.domain() {
-    match q {
-      QVar(v) => s = s.insert(v)
-      _ => ()
-    }
-  }
-  s
-}
-
-///|
-/// QGraph.ignore_constraints
-pub fn QGraph::ignores_constraints(self : QGraph) -> Bool {
-  self.ignore_constraints
-}
-
-///|
-/// QGraph.enforce_eliminates_to
-pub fn QGraph::enforce_eliminates_to(
-  self : QGraph,
-  q1 : Quality,
-  q2 : Quality,
-) -> QGraph raise EliminationErrorExn {
-  self.enforce_constraint({ left: q1, right: q2 })
-}
-
-///|
 /// QGraph.add_quality, ignoring already declared qualities (the OCaml
 /// [try add_quality q g with AlreadyDeclared -> g] idiom).
 pub fn QGraph::add_quality_lenient(
@@ -378,42 +349,6 @@ pub fn QGraph::add_quality_lenient(
       _ => abort("unreachable")
     }
   }
-}
-
-///|
-/// QGraph.pr_qualities: [pr_pmap mt (pr_arc prq) (repr g)]. Deviation: the
-/// graph is a [CGraph] (no canonical nodes nor aliases), so each quality
-/// with outgoing edges is printed as upstream prints a canonical node,
-/// followed by its successors (in the [Quality] order, as upstream's
-/// [pr_pmap] sorts them with [Quality.compare]); strict and large edges
-/// both print as [->], as upstream.
-pub fn QGraph::pr_qualities(
-  self : QGraph,
-  prq : (Quality) -> @lib.Pp,
-) -> @lib.Pp {
-  let mut pp = @lib.mt()
-  for q1, succs in self.graph.edges {
-    if succs.is_empty() {
-      continue
-    }
-    let l : Array[Quality] = []
-    for q2, _ in succs {
-      l.push(q2)
-    }
-    pp = pp +
-      prq(q1) +
-      @lib.spc() +
-      @lib.v(
-        0,
-        @lib.prlist_with_sep(
-          @lib.spc,
-          (q2 : Quality) => @lib.str("-> ") + prq(q2),
-          @list.List(l),
-        ),
-      ) +
-      @lib.fnl()
-  }
-  pp
 }
 
 ///|
@@ -437,12 +372,13 @@ pub fn SortLevelSubst::of_levels(
 /// Build a [UGraph.UniverseInconsistency] error (the suberror is read-only
 /// outside the kernel package).
 pub fn make_universe_inconsistency(
+  printer? : SortPrinter,
   kind : ConstraintKind,
   l : Sort,
   r : Sort,
   explain : UnivExplanation?,
 ) -> UniverseInconsistency {
-  UniverseInconsistency(kind, l, r, explain)
+  UniverseInconsistency(printer, kind, l, r, explain)
 }
 
 ///|

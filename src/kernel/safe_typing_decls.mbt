@@ -384,6 +384,8 @@ fn push_opaque_proof(
   } else {
     abort("Using the same opaque table for multiple dirpaths.")
   }
+  // [Opaqueproof.create dp id]
+  o.handle = Some((opaque_dir, id))
   let entry : OpaqueTabEntry = { origin: o, views: @list.List([]), }
   let tab = {
     opaque_dir,
@@ -705,6 +707,7 @@ fn infer_direct_opaque(
       const_body: OpaqueDef({
         body: Some(c),
         private_univs: empty_private_univs(),
+        handle: None,
       }),
     },
   )
@@ -809,6 +812,7 @@ pub fn export_private_constants(
         let o : OpaqueProof = {
           body: Some(body),
           private_univs: empty_private_univs(),
+          handle: None,
         }
         let (senv2, h) = push_opaque_proof(senv, o)
         senv = senv2

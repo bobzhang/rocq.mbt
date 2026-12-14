@@ -22,13 +22,17 @@
 //   package); [naming_scheme] is [NamingScheme].
 // * The higher-order map arguments ([fid], [fleft], ...) are uncurried:
 //   [m : ((Constr) -> Constr, A) -> B].
-// * [CDebug.t] is not ported: [print_term] / [print_current_context] take a
-//   printing function [(() -> Pp) -> Unit].
 // * [Typing.checked_appvect] / [Typing.check_actual_type] are forward
 //   references (Typing is ported by another agent).
 // * List-index failures ([List.nth], [List.map2]) on invalid keys abort.
 // * Rel contexts are [@kernel.RelContext] (most recent declaration first, as
 //   OCaml lists); key lists are [@list.List[AccessKey]].
+
+///|
+/// [_dbg]: registers the debug flag "API" (unused upstream as well).
+let lib_binding_dbg : @lib.CDebugT = @lib.CDebug::create(name="API") catch {
+  _ => abort("CDebug.create API")
+}
 
 ///|
 /// [State.state]
@@ -771,7 +775,7 @@ pub fn LibBinding::retyping_judgment_of(
 ///|
 /// [print_term dbg s t]
 pub fn LibBinding::print_term(
-  dbg : (() -> @lib.Pp) -> Unit,
+  dbg : @lib.CDebugT,
   str : String,
   t : @kernel.Constr,
 ) -> LibBindingT[Unit] {
@@ -788,7 +792,7 @@ pub fn LibBinding::print_term(
 ///|
 /// [print_current_context dbg s]
 pub fn LibBinding::print_current_context(
-  dbg : (() -> @lib.Pp) -> Unit,
+  dbg : @lib.CDebugT,
   str : String,
 ) -> LibBindingT[Unit] {
   (s, sigma) => {

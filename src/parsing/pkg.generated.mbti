@@ -35,8 +35,6 @@ pub let by_notation : Entry[(String, String?)]
 
 pub let closed_binder : Entry[@list.List[@interp.LocalBinderExpr]]
 
-pub let comment_lexing_debug : @ref.Ref[Bool]
-
 pub let constr : Entry[@lib.CAst[@interp.ConstrExprR]]
 
 pub fn constr_entry_key_eq(ConstrEntryKeyGen[@kernel.KerName, (ProductionLevel, ProductionPosition)], ConstrEntryKeyGen[@kernel.KerName, (ProductionLevel, ProductionPosition)]) -> Bool

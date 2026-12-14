@@ -554,10 +554,10 @@ test "print entry" {
     content=(
       #|[ "SUM" LEFTA
       #|  [ SELF; [ "-"; SELF
-      #|    | "+"; SELF ] ]
+      #|          | "+"; SELF ] ]
       #|| "PROD" LEFTA
       #|  [ SELF; [ "/"; SELF
-      #|    | "*"; SELF ] ]
+      #|          | "*"; SELF ] ]
       #|| "ATOM" LEFTA
       #|  [ "("; SELF; ")"
       #|  | INT ] ]
@@ -642,4 +642,198 @@ test "parsable comments and loc" {
   g2.parsable_drop_comments(p)
   debug_inspect(g2.parsable_comments(p), content="[]")
   debug_inspect(p.loc().unloc(), content="(17, 17)")
+}
+
+///|
+/// A grammar mimicking levels of Rocq's `term` entry, to check the layout of
+/// `print_entry` against upstream's test-suite/output/PrintGrammar*.out:
+/// productions wrap at the margin (78) with an indentation of 2 in their
+/// `@[<hov 0>` box, a nested rule list goes to a new line when it does not
+/// fit after the common prefix, and is aligned with its `[` otherwise.
+fn make_term_grammar() -> (G, GS, @gramlib.Entry) raise {
+  let g = @gramlib.Grammar::new(test_lexer())
+  let estate = @gramlib.EState::empty()
+  let (estate, term) = @gramlib.Entry::make("term", estate)
+  let mk = (name : String, estate : @gramlib.EState[Unit, Tok, Pat]) => {
+    let (estate, e) = @gramlib.Entry::make(name, estate)
+    (estate, nt(e))
+  }
+  let (estate, global) = mk("global", estate)
+  let (estate, univ_annot) = mk("univ_annot", estate)
+  let (estate, pattern_ident) = mk("pattern_ident", estate)
+  let (estate, identref) = mk("identref", estate)
+  let (estate, name) = mk("name", estate)
+  let (estate, binders) = mk("binders", estate)
+  let (estate, as_return_type) = mk("as_return_type", estate)
+  let (estate, pattern) = @gramlib.Entry::make("pattern", estate)
+  let t200 = @gramlib.Symbol::nterml(term, "200")
+  let p0 = @gramlib.Symbol::nterml(pattern, "0")
+  let p200 = @gramlib.Symbol::nterml(pattern, "200")
+  let unit_ : (Array[@gramlib.Obj], @lib.Loc) -> @gramlib.Obj raise = (_, _) => {
+    @gramlib.Obj::Unit
+  }
+  let rules = (rl : Array[Array[Sym]]) => {
+    g.rules(
+      rl.map(r => @gramlib.Rules::make(@gramlib.Rule::of_array(r), unit_)),
+    )
+  }
+  let estate = g.safe_extend(
+    estate,
+    term,
+    Fresh(First, [
+      (Some("200"), Some(RightA), []),
+      (
+        Some("100"),
+        Some(RightA),
+        [
+          prod([self_(), kw(":"), t200], unit_),
+          prod([self_(), kw(":>"), t200], unit_),
+          prod([self_(), kw("<<:"), t200], unit_),
+          prod([self_(), kw("<:"), t200], unit_),
+        ],
+      ),
+      (
+        Some("10"),
+        Some(LeftA),
+        [
+          prod(
+            [
+              kw("let"),
+              rules([[kw("("), kw(")")], [kw("()")]]),
+              as_return_type,
+              kw(":="),
+              t200,
+              kw("in"),
+              t200,
+            ],
+            unit_,
+          ),
+          prod(
+            [
+              kw("let"),
+              name,
+              binders,
+              kw(":="),
+              t200,
+              kw("in"),
+              t200,
+              kw("in"),
+              t200,
+            ],
+            unit_,
+          ),
+          prod(
+            [
+              kw("let"),
+              kw("'"),
+              p200,
+              @gramlib.Symbol::opt(rules([[kw("in"), p200]])),
+              kw(":="),
+              t200,
+              kw("in"),
+              t200,
+              kw("in"),
+              t200,
+            ],
+            unit_,
+          ),
+          prod([kw("let"), kw("fix"), name, kw("in"), t200], unit_),
+          prod(
+            [kw("@"), pattern_ident, @gramlib.Symbol::list1(identref)],
+            unit_,
+          ),
+          prod(
+            [
+              kw("@"),
+              global,
+              univ_annot,
+              @gramlib.Symbol::list0(@gramlib.Symbol::next()),
+            ],
+            unit_,
+          ),
+          prod(
+            [kw("exists2"), name, kw(":"), t200, kw(","), t200, kw("&"), t200],
+            unit_,
+          ),
+          prod(
+            [
+              kw("exists2"),
+              kw("'"),
+              p0,
+              kw(":"),
+              t200,
+              kw(","),
+              t200,
+              kw("&"),
+              t200,
+            ],
+            unit_,
+          ),
+        ],
+      ),
+    ]),
+  )
+  (g, { estate, kwstate: (), has_non_assoc: false, }, term)
+}
+
+///|
+test "print entry: line breaking at the margin" {
+  let (g, gs, term) = make_term_grammar()
+  inspect(
+    g.print(term, gs),
+    content=(
+      #|[ "200" RIGHTA
+      #|  [  ]
+      #|| "100" RIGHTA
+      #|  [ SELF;
+      #|    [ "<:"; term LEVEL "200"
+      #|    | "<<:"; term LEVEL "200"
+      #|    | ":>"; term LEVEL "200"
+      #|    | ":"; term LEVEL "200" ] ]
+      #|| "10" LEFTA
+      #|  [ "exists2";
+      #|    [ "'"; pattern LEVEL "0"; ":"; term LEVEL "200"; ","; term LEVEL "200";
+      #|      "&"; term LEVEL "200"
+      #|    | name; ":"; term LEVEL "200"; ","; term LEVEL "200"; "&";
+      #|      term LEVEL "200" ]
+      #|  | "@"; [ global; univ_annot; LIST0 NEXT
+      #|         | pattern_ident; LIST1 identref ]
+      #|  | "let";
+      #|    [ "fix"; name; "in"; term LEVEL "200"
+      #|    | "'"; pattern LEVEL "200"; OPT [ "in"; pattern LEVEL "200" ]; ":=";
+      #|      term LEVEL "200"; "in"; term LEVEL "200"; "in"; term LEVEL "200"
+      #|    | name; binders; ":="; term LEVEL "200"; "in"; term LEVEL "200"; "in";
+      #|      term LEVEL "200"
+      #|    | [ "()" | "("; ")" ]; as_return_type; ":="; term LEVEL "200"; "in";
+      #|      term LEVEL "200" ] ] ]
+      #|
+    ),
+  )
+  inspect(
+    g.print(term, gs, flatten=true),
+    content=(
+      #|[ "200" RIGHTA
+      #|  [  ]
+      #|| "100" RIGHTA
+      #|  [ SELF; "<:"; term LEVEL "200"
+      #|  | SELF; "<<:"; term LEVEL "200"
+      #|  | SELF; ":>"; term LEVEL "200"
+      #|  | SELF; ":"; term LEVEL "200" ]
+      #|| "10" LEFTA
+      #|  [ "exists2"; "'"; pattern LEVEL "0"; ":"; term LEVEL "200"; ",";
+      #|    term LEVEL "200"; "&"; term LEVEL "200"
+      #|  | "exists2"; name; ":"; term LEVEL "200"; ","; term LEVEL "200"; "&";
+      #|    term LEVEL "200"
+      #|  | "@"; global; univ_annot; LIST0 NEXT
+      #|  | "@"; pattern_ident; LIST1 identref
+      #|  | "let"; "fix"; name; "in"; term LEVEL "200"
+      #|  | "let"; "'"; pattern LEVEL "200"; OPT [ "in"; pattern LEVEL "200" ]; ":=";
+      #|    term LEVEL "200"; "in"; term LEVEL "200"; "in"; term LEVEL "200"
+      #|  | "let"; name; binders; ":="; term LEVEL "200"; "in"; term LEVEL "200";
+      #|    "in"; term LEVEL "200"
+      #|  | "let"; [ "()" | "("; ")" ]; as_return_type; ":="; term LEVEL "200"; "in";
+      #|    term LEVEL "200" ] ]
+      #|
+    ),
+  )
 }

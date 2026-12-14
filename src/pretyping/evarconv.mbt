@@ -10,12 +10,6 @@
 // [solve_unif_constraints_with_heuristics]) and the entry points.
 //
 // Deviations:
-// * [CDebug] is not ported: the debug flags "unification" and
-//   "ho-unification" are boolean options "Debug Unification" and
-//   "Debug Ho-unification" (declared in [fn init], evarconv_part3.mbt);
-//   messages are printed with [Feedback.msg_debug].
-//   [debug_canonical_unification] goes through [structures_debug]
-//   (structures_part2.mbt).
 // * [Summary.ref] ([active_hooks]) is a plain [Ref]. [register_hook]'s
 //   [?override] is [override_?] (reserved word).
 // * The type [hook] is [EvarconvHook]; [Cs_keys_cache.t] is the abstract
@@ -85,27 +79,17 @@ fn default_flags(env : @kernel.Env) -> UnifyFlags {
 }
 
 ///|
-/// The "unification" debug flag ([Debug Unification]).
-let evarconv_debug_unification_flag : Ref[Bool] = Ref(false)
-
-///|
-/// The "ho-unification" debug flag ([Debug Ho-unification]).
-let evarconv_debug_ho_unification_flag : Ref[Bool] = Ref(false)
-
-///|
-/// [debug_unification pp]
-fn debug_unification(pp : () -> @lib.Pp raise) -> Unit raise {
-  if evarconv_debug_unification_flag.val {
-    @lib.Feedback::msg_debug(pp())
-  }
+/// [debug_unification]
+let debug_unification : @lib.CDebugT = @lib.CDebug::create(name="unification") catch {
+  _ => abort("CDebug.create unification")
 }
 
 ///|
-/// [debug_ho_unification pp]
-fn debug_ho_unification(pp : () -> @lib.Pp raise) -> Unit raise {
-  if evarconv_debug_ho_unification_flag.val {
-    @lib.Feedback::msg_debug(pp())
-  }
+/// [debug_ho_unification]
+let debug_ho_unification : @lib.CDebugT = @lib.CDebug::create(
+  name="ho-unification",
+) catch {
+  _ => abort("CDebug.create ho-unification")
 }
 
 // Functions to deal with impossible cases -----------------------------------
@@ -662,7 +646,7 @@ fn pr_cs_field(label : String, pp : @lib.Pp) -> @lib.Pp {
 
 ///|
 fn debug_canonical_unification(pp : () -> @lib.Pp raise) -> Unit raise {
-  structures_debug(() => @lib.v(
+  debug_canonical_structures(() => @lib.v(
     0,
     @lib.str("unification:") + @lib.fnl() + pp(),
   ))

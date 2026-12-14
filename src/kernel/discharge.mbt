@@ -49,7 +49,7 @@ fn discharge_opaque(
       (ctx.levels, ctx.constraints)
     }
   }
-  { body, private_univs, }
+  { body, private_univs, handle: o.handle }
 }
 
 ///|

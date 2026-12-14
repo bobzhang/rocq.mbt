@@ -4,9 +4,17 @@
 // @sysio (native only).
 //
 // - [Sys_error] messages are OCaml's: "FILE: strerror(errno)" for the
-//   failures of [open_in] / [open_out], the bare "Is a directory" for
-//   reading a directory (OCaml's [open_in] succeeds on a directory, the
-//   first [input] fails).
+//   failures of [open_in] (@sysio.read_file: no such file, not a
+//   directory, permission denied, ...) and [open_out], the bare
+//   "strerror(errno)" of a failure to read an opened file (e.g. "Is a
+//   directory": OCaml's [open_in] succeeds on a directory, the first
+//   [input] fails).
+// - Bytes: OCaml strings are bytes, so the files that rocq makefile copies
+//   (META.*.in, the installed CoqMakefile.in) keep any byte. Their
+//   contents are decoded losslessly: valid UTF-8 as characters, each
+//   other byte b as the lone surrogate U+DC00 + b (which no valid UTF-8
+//   text decodes to), and output channels and the standard output encode
+//   the lone surrogates U+DC80..U+DCFF back to their byte.
 // - Output channels ([open_out]) are buffers written to their file when
 //   closed; the file is created (truncated) when opened, as OCaml's.
 // - The standard output and error go through [mf_out] / [mf_err]
@@ -22,7 +30,77 @@ priv suberror SysError {
 }
 
 ///|
-let mf_out : Ref[(String) -> Unit] = Ref(@sysio.print_string)
+let mf_out : Ref[(String) -> Unit] = Ref(mf_print_stdout)
+
+///|
+/// The standard output (see the header for the bytes).
+fn mf_print_stdout(s : String) -> Unit {
+  @sysio.print_bytes(encode_bytes(s))
+}
+
+///|
+/// The string of the bytes [b] (see the header): valid UTF-8 sequences
+/// as their character, any other byte b as U+DC00 + b.
+fn decode_bytes(b : Bytes) -> String {
+  let n = b.length()
+  let sb = StringBuilder()
+  let cont = (i : Int) => i < n && (b[i].to_int() & 0xC0) == 0x80
+  let mut i = 0
+  while i < n {
+    let c = b[i].to_int()
+    // the length and code point of a valid sequence at [i], or 0
+    let (len, cp) = if c < 0x80 {
+      (1, c)
+    } else if c >= 0xC2 && c <= 0xDF && cont(i + 1) {
+      (2, ((c & 0x1F) << 6) | (b[i + 1].to_int() & 0x3F))
+    } else if c >= 0xE0 && c <= 0xEF && cont(i + 1) && cont(i + 2) {
+      let cp = ((c & 0x0F) << 12) |
+        ((b[i + 1].to_int() & 0x3F) << 6) |
+        (b[i + 2].to_int() & 0x3F)
+      if cp < 0x800 || (cp >= 0xD800 && cp <= 0xDFFF) {
+        (0, 0)
+      } else {
+        (3, cp)
+      }
+    } else if c >= 0xF0 && c <= 0xF4 && cont(i + 1) && cont(i + 2) && cont(i + 3) {
+      let cp = ((c & 0x07) << 18) |
+        ((b[i + 1].to_int() & 0x3F) << 12) |
+        ((b[i + 2].to_int() & 0x3F) << 6) |
+        (b[i + 3].to_int() & 0x3F)
+      if cp < 0x10000 || cp > 0x10FFFF {
+        (0, 0)
+      } else {
+        (4, cp)
+      }
+    } else {
+      (0, 0)
+    }
+    if len == 0 {
+      sb.write_char((0xDC00 + c).unsafe_to_char())
+      i += 1
+    } else {
+      sb.write_char(cp.unsafe_to_char())
+      i += len
+    }
+  }
+  sb.to_string()
+}
+
+///|
+/// The bytes of [s] (see the header): UTF-8, with the lone surrogates
+/// U+DC80..U+DCFF as the byte they stand for.
+fn encode_bytes(s : String) -> Bytes {
+  let buf = Buffer()
+  for c in s {
+    let k = c.to_int()
+    if k >= 0xDC80 && k <= 0xDCFF {
+      buf.write_byte((k - 0xDC00).to_byte())
+    } else {
+      buf.write_bytesview(@utf8.encode(c.to_string())[:])
+    }
+  }
+  buf.to_bytes()
+}
 
 ///|
 let mf_err : Ref[(String) -> Unit] = Ref(@sysio.prerr_string)
@@ -96,31 +174,37 @@ fn sys_is_directory(f : String) -> Bool raise SysError {
 ///|
 /// The contents of a file ([open_in], then reading to the end of file).
 /// [open_error] is called on the message of a failure of [open_in].
+fn read_file_bytes(
+  f : String,
+  open_error : (String) -> Error,
+) -> Bytes raise Error {
+  @sysio.read_file(f) catch {
+    @sysio.OpenError(m) => raise open_error(m)
+    // e.g. EISDIR: [open_in] succeeds on a directory, [input] fails
+    @sysio.InputError(m) => raise SysError(m)
+  }
+}
+
+///|
+/// The contents of a file decoded as UTF-8 (the project files, see
+/// coqProject_file.mbt), as [read_file_bytes].
 fn read_file_gen(
   f : String,
   open_error : (String) -> Error,
 ) -> String raise Error {
-  if !@fs.path_exists(f) {
-    raise open_error(f + ": " + @sysio.strerror(2)) // ENOENT
-  }
-  if (@fs.is_dir(f) catch { _ => false }) {
-    // [open_in] succeeds, [input] fails with EISDIR
-    raise SysError(@sysio.strerror(21))
-  }
-  let b = @fs.read_file_to_bytes(f) catch {
-    e => raise open_error(f + ": " + io_error_message(e))
-  }
-  @utf8.decode_lossy(b)
+  @utf8.decode_lossy(read_file_bytes(f, open_error))
 }
 
 ///|
 /// [read_whole_file f]: the lines of [f], each followed by a newline
 /// (rocqmakefile.ml), raising [Sys_error].
 fn read_whole_file(f : String) -> String raise SysError {
-  let s = read_file_gen(f, m => SysError(m)) catch {
+  let s = read_file_bytes(f, m => SysError(m)) catch {
     SysError(_) as e => raise e
     e => raise SysError(io_error_message(e))
   }
+  // (any byte, see the header)
+  let s = decode_bytes(s)
   if s == "" || s.has_suffix("\n") {
     s
   } else {
@@ -165,7 +249,7 @@ fn OutChannel::close_out(self : OutChannel) -> Unit raise SysError {
   match self.file {
     None => print_string(s)
     Some(f) =>
-      @fs.write_bytes_to_file(f, @utf8.encode(s)) catch {
+      @fs.write_bytes_to_file(f, encode_bytes(s)) catch {
         e => raise SysError(f + ": " + io_error_message(e))
       }
   }

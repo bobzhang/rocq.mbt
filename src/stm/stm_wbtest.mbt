@@ -508,3 +508,66 @@ test "stm: async proofs (no workers) and error recovery in a { } block" {
   })
   @kernel.allow_delayed_constants.val = delayed0
 }
+
+///|
+/// test-suite/output/Partac.v: [par:] solves each goal in a task of its
+/// own (Partac.enable_par) and reports the error of a failed goal as a
+/// [RemoteException] "(for goal N)" located at the command.
+test "stm: par: (Partac)" {
+  stmt_with(t => {
+    t.ok([
+      "Inductive prod (A B : Type) : Type := pair : forall (_ : A) (_ : B), prod A B.", "Goal prod nat True.",
+      "Proof.", "split.",
+    ])
+    inspect(
+      t.err("par: exact I."),
+      content=(
+        #|valid=+0 id=+1 at 0-13: The term "I" has type "True" while it is expected to have type "nat".
+        #|(for goal 1)
+      ),
+    )
+  })
+  // after a failure, [par:] solves the goals
+  stmt_with(t => {
+    t.ok([
+      "Inductive prod (A B : Type) : Type := pair : forall (_ : A) (_ : B), prod A B.",
+      "Goal prod nat True.", "Proof.", "split.", "Fail par: exact O.", "par: constructor.",
+      "Qed.",
+    ])
+    inspect(
+      t.msgs,
+      content=(
+        #|[prod is defined, prod_rect is defined, prod_ind is defined, prod_rec is defined, prod_sind is defined, The command has indeed failed with message:
+        #|The term "O" has type "nat" while it is expected to have type "True".
+        #|(for goal 2)]
+      ),
+    )
+  })
+}
+
+///|
+/// test-suite/output/unification.v: rewriting with a hypothesis in a goal
+/// with an evar ([eexists]) hashes the evar in the matching of
+/// Unification (an [AConstr] leaf), which needs [EConstr]'s hash, not the
+/// kernel's hash-consing one ("hash_term: Evar").
+test "stm: rewrite in a goal with an evar (unification.v)" {
+  stmt_with(t => {
+    t.ok([
+      "Inductive eq (A : Type) (x : A) : forall (_ : A), Prop := eq_refl : eq A x x.",
+      "Scheme Rewriting for eq.",
+      "Inductive ex (A : Type) (P : forall (_ : A), Prop) : Prop := ex_intro : forall (x : A) (_ : P x), ex A P.",
+      "Goal forall (H : forall x, eq nat (S (S (S x))) x), ex nat (fun x => eq nat (S x) O).",
+      "Proof.", "intros H.", "eexists.", "rewrite H.", "Show.",
+    ])
+    inspect(
+      t.msgs.filter(m => m.contains("focused")),
+      content=(
+        #|[1 focused goal (shelved: 1)
+        #|  
+        #|  H : forall x : nat, eq nat (S (S (S x))) x
+        #|  ============================
+        #|  eq nat ?x O]
+      ),
+    )
+  })
+}

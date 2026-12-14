@@ -491,9 +491,9 @@ test "btermdn: dnet-decomp debug messages" {
     Message(Debug, _, _, pp) => msgs.push(@lib.string_of_ppcmds(pp))
     _ => ()
   })
-  @tactics.btdn_debug_flag.val = true
+  @lib.CDebug::set_flags("dnet-decomp")
   let r = btdn_t_lookup(dn, env, sigma, btdn_t_o())
-  @tactics.btdn_debug_flag.val = false
+  @lib.CDebug::set_flags("-dnet-decomp")
   @lib.Feedback::del_feeder(feeder)
   assert_eq(r, [4, 2])
   // One input and one output message for the term [O].

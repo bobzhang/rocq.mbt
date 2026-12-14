@@ -3,8 +3,10 @@
 // the standard input) that the command-line tools need and that
 // moonbitlang/x does not provide (native only; C stubs in
 // sysio_stubs.c). Not an upstream module: upstream's tools call the OCaml
-// runtime directly. File contents, directories and file metadata are read
-// and written with moonbitlang/x/fs by the tools themselves.
+// runtime directly. Directories and file metadata are read, and files
+// written, with moonbitlang/x/fs by the tools themselves; [read_file]
+// reads a file as [open_in] and [input] do, with OCaml's [Sys_error]
+// messages (moonbitlang/x/fs does not report the errno of a failure).
 //
 // The standard output is the C [stdout] (buffered, as OCaml's [stdout];
 // MoonBit's [println] writes to the same buffer), flushed at exit by the
@@ -58,6 +60,60 @@ extern "C" fn sysio_mkstemps_ffi(templ : Bytes, suffixlen : Int) -> Int = "rocq_
 ///|
 #borrow(buf)
 extern "C" fn sysio_read_stdin_ffi(buf : Bytes, len : Int) -> Int = "rocq_sysio_read_stdin"
+
+///|
+#borrow(path)
+extern "C" fn sysio_open_rdonly_ffi(path : Bytes) -> Int = "rocq_sysio_open_rdonly"
+
+///|
+#borrow(buf)
+extern "C" fn sysio_read_fd_ffi(fd : Int, buf : Bytes, len : Int) -> Int = "rocq_sysio_read_fd"
+
+///|
+extern "C" fn sysio_close_fd_ffi(fd : Int) = "rocq_sysio_close_fd"
+
+///|
+/// The [Sys_error]s of [read_file], with OCaml's messages: [OpenError] for
+/// [open_in f] ("f: strerror(errno)", e.g. ENOENT, ENOTDIR, EACCES),
+/// [InputError] for reading the channel ("strerror(errno)", e.g. EISDIR:
+/// [open_in] succeeds on a directory, the first [input] fails).
+pub(all) suberror ReadFileError {
+  OpenError(String)
+  InputError(String)
+} derive(Show)
+
+///|
+/// The bytes of the file [f], read as [open_in_bin f] then [input] up to
+/// the end of file (see [ReadFileError]).
+pub fn read_file(f : String) -> Bytes raise ReadFileError {
+  let fd = sysio_open_rdonly_ffi(sysio_cstring(f))
+  if fd < 0 {
+    raise OpenError(f + ": " + strerror(-fd))
+  }
+  let acc = Buffer()
+  let buf = Bytes::make(65536, b'\x00')
+  while true {
+    let n = sysio_read_fd_ffi(fd, buf, 65536)
+    if n < 0 {
+      sysio_close_fd_ffi(fd)
+      raise InputError(strerror(-n))
+    }
+    if n == 0 {
+      break
+    }
+    acc.write_bytesview(buf[0:n])
+  }
+  sysio_close_fd_ffi(fd)
+  acc.to_bytes()
+}
+
+///|
+/// [read_file f] whose errors are [Sys_error]s.
+pub fn read_file_sys(f : String) -> Bytes raise SysError {
+  read_file(f) catch {
+    OpenError(m) | InputError(m) => raise SysError(m)
+  }
+}
 
 ///|
 /// [print_string s] (buffered).

@@ -3,14 +3,19 @@
 //
 // Deviations: [Str.global_replace title_re !page_title] (header files) and
 // [Str.full_split (Str.regexp "[' '][' '][' ']+")] ([inf_rule]) are
-// hand-written with Str's semantics (the replacement text interprets
-// [\\], [\0] and fails on [\1]..[\9]; the class [[' ']] holds the space
-// and the quote).
+// hand-written with Str's semantics (the replacement text, interpreted
+// when the pattern occurs, as [Str.replace_matched] on each match,
+// interprets [\\], [\0] and fails on [\1]..[\9]; the class [[' ']] holds
+// the space and the quote).
 
 ///|
 /// [Str.global_replace (Str.regexp_string "@@TITLE@@") templ s]
 fn html_replace_title(templ : String, s : String) -> String raise {
   let pat = "@@TITLE@@"
+  // the replacement text is only interpreted on a match
+  if !s.contains(pat) {
+    return s
+  }
   // the replacement text (Str's [replacement_text])
   let repl = StringBuilder()
   let mut i = 0

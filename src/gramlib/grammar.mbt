@@ -774,25 +774,42 @@ fn string_escaped(s : String) -> String {
 }
 
 ///|
-fn print_str(s : String) -> String {
-  "\"" + string_escaped(s) + "\""
+/// `pp_print_string`: Format counts the bytes of the string, not its
+/// characters (unlike `Pp.str`).
+fn fmt_string(s : String) -> @lib.Pp {
+  @lib.sized_str(@clib.CString::byte_length(s), s)
 }
 
 ///|
-/// A tiny stand-in for OCaml's `Format`: break hints are rendered as a
-/// single space, forced newlines as a newline followed by the current
-/// indentation.
+/// `print_str ppf s`
+fn print_str(s : String) -> @lib.Pp {
+  fmt_string("\"" + string_escaped(s) + "\"")
+}
+
+///|
+/// The printers below build the document that upstream writes on a
+/// `Format` formatter: `@[<hov n>` ... `@]` is `@lib.hov`, `@[<v 0>` is
+/// `@lib.v`, `@ ` is `@lib.spc`, `@,` is `@lib.cut`, `@;<1 2>` is
+/// `@lib.brk(1, 2)` and `pp_force_newline` is `@lib.fnl`; `print_entry`
+/// renders it at Format's default geometry (margin 78, maximal indentation
+/// 68), as upstream's `Format.formatter_of_buffer` does.
 priv struct Printer[K] {
-  buf : StringBuilder
   kwstate : K
   flatten : Bool
 }
 
 ///|
-fn[K] Printer::nl(self : Printer[K], indent : Int32) -> Unit {
-  self.buf.write_char('\n')
-  for _ in 0..<indent {
-    self.buf.write_char(' ')
+/// The separator of `print_level`: `pp_force_newline` or `pp_print_space`.
+priv enum LevelSep {
+  ForceNewline
+  Space
+}
+
+///|
+fn LevelSep::pp(self : LevelSep) -> @lib.Pp {
+  match self {
+    ForceNewline => @lib.fnl()
+    Space => @lib.spc()
   }
 }
 
@@ -802,16 +819,20 @@ fn[K, T, P, S] Grammar::print_token(
   pr : Printer[K],
   b : Bool,
   p : P,
-) -> Unit {
+) -> @lib.Pp {
   match (self.lexer.tok_pattern_strings)(pr.kwstate, p) {
-    ("", Some(s)) => pr.buf.write_string(print_str(s))
+    ("", Some(s)) => print_str(s)
     (con, Some(prm)) =>
       if b {
-        pr.buf.write_string("\{con} \{print_str(prm)}")
+        fmt_string(con) + @lib.spc() + print_str(prm)
       } else {
-        pr.buf.write_string("(\{con} \{print_str(prm)})")
+        fmt_string("(") +
+        fmt_string(con) +
+        @lib.spc() +
+        print_str(prm) +
+        fmt_string(")")
       }
-    (con, None) => pr.buf.write_string(con)
+    (con, None) => fmt_string(con)
   }
 }
 
@@ -820,54 +841,40 @@ fn[K, T, P, S] Grammar::print_tokens(
   self : Grammar[K, T, P, S],
   pr : Printer[K],
   pl : Array[P],
-) -> Unit {
+) -> @lib.Pp {
   guard! pl.length() > 0
-  pr.buf.write_string("[")
-  self.print_token(pr, true, pl[0])
+  let mut d = fmt_string("[") + self.print_token(pr, true, pl[0])
   for p in pl[1:] {
-    pr.buf.write_string("; ")
-    self.print_token(pr, true, p)
+    d = d + fmt_string(";") + @lib.spc() + self.print_token(pr, true, p)
   }
-  pr.buf.write_string("]")
+  d + fmt_string("]")
 }
 
 ///|
 fn[K, T, P, S] Grammar::print_symbol(
   self : Grammar[K, T, P, S],
   pr : Printer[K],
-  indent : Int32,
   s : Symbol[P],
-) -> Unit {
+) -> @lib.Pp {
   match s {
-    Slist0(s) => {
-      pr.buf.write_string("LIST0 ")
-      self.print_symbol1(pr, indent, s)
-    }
-    Slist0sep(s, t) => {
-      pr.buf.write_string("LIST0 ")
-      self.print_symbol1(pr, indent, s)
-      pr.buf.write_string(" SEP ")
-      self.print_symbol1(pr, indent, t)
-    }
-    Slist1(s) => {
-      pr.buf.write_string("LIST1 ")
-      self.print_symbol1(pr, indent, s)
-    }
-    Slist1sep(s, t) => {
-      pr.buf.write_string("LIST1 ")
-      self.print_symbol1(pr, indent, s)
-      pr.buf.write_string(" SEP ")
-      self.print_symbol1(pr, indent, t)
-    }
-    Sopt(s) => {
-      pr.buf.write_string("OPT ")
-      self.print_symbol1(pr, indent, s)
-    }
+    Slist0(s) => fmt_string("LIST0 ") + self.print_symbol1(pr, s)
+    Slist0sep(s, t) =>
+      fmt_string("LIST0 ") +
+      self.print_symbol1(pr, s) +
+      fmt_string(" SEP ") +
+      self.print_symbol1(pr, t)
+    Slist1(s) => fmt_string("LIST1 ") + self.print_symbol1(pr, s)
+    Slist1sep(s, t) =>
+      fmt_string("LIST1 ") +
+      self.print_symbol1(pr, s) +
+      fmt_string(" SEP ") +
+      self.print_symbol1(pr, t)
+    Sopt(s) => fmt_string("OPT ") + self.print_symbol1(pr, s)
     Stoken(p) => self.print_token(pr, true, p)
     Stokens(pl) if pl.length() == 1 => self.print_token(pr, true, pl[0])
     Stokens(pl) => self.print_tokens(pr, pl)
-    Snterml(e, l) => pr.buf.write_string("\{e.ename} LEVEL \{print_str(l)}")
-    s => self.print_symbol1(pr, indent, s)
+    Snterml(e, l) => fmt_string("\{e.ename} LEVEL ") + print_str(l)
+    s => self.print_symbol1(pr, s)
   }
 }
 
@@ -875,22 +882,17 @@ fn[K, T, P, S] Grammar::print_symbol(
 fn[K, T, P, S] Grammar::print_symbol1(
   self : Grammar[K, T, P, S],
   pr : Printer[K],
-  indent : Int32,
   s : Symbol[P],
-) -> Unit {
+) -> @lib.Pp {
   match s {
-    Snterm(e) => pr.buf.write_string(e.ename)
-    Sself => pr.buf.write_string("SELF")
-    Snext => pr.buf.write_string("NEXT")
+    Snterm(e) => fmt_string(e.ename)
+    Sself => fmt_string("SELF")
+    Snext => fmt_string("NEXT")
     Stoken(p) => self.print_token(pr, false, p)
     Stokens(pl) if pl.length() == 1 => self.print_token(pr, false, pl[0])
     Stokens(pl) => self.print_tokens(pr, pl)
-    Stree(t) => self.print_level(pr, indent, None, ex_tree(pr.flatten, t))
-    s => {
-      pr.buf.write_string("(")
-      self.print_symbol(pr, indent, s)
-      pr.buf.write_string(")")
-    }
+    Stree(t) => self.print_level(pr, Space, ex_tree(pr.flatten, t))
+    s => fmt_string("(") + self.print_symbol(pr, s) + fmt_string(")")
   }
 }
 
@@ -898,54 +900,47 @@ fn[K, T, P, S] Grammar::print_symbol1(
 fn[K, T, P, S] Grammar::print_rule(
   self : Grammar[K, T, P, S],
   pr : Printer[K],
-  indent : Int32,
   symbols : ExSymbols[P],
-) -> Unit {
-  let mut first = true
+) -> @lib.Pp {
+  let mut d = @lib.mt()
+  let mut sep = @lib.mt()
   let mut symbols = symbols
   while true {
     match symbols {
       ExNil => break
       ExCns(symbol, rest) => {
-        if !first {
-          pr.buf.write_string("; ")
-        }
-        first = false
-        self.print_symbol(pr, indent, symbol)
-        if rest.length() == 1 {
-          symbols = rest[0]
+        d = d + sep + self.print_symbol(pr, symbol)
+        if rest is [symbols1] {
+          sep = fmt_string(";") + @lib.spc()
+          symbols = symbols1
         } else {
-          pr.buf.write_string("; ")
-          self.print_level(pr, indent, Some(indent), rest)
+          d = d +
+            fmt_string(";") +
+            @lib.spc() +
+            self.print_level(pr, ForceNewline, rest)
           break
         }
       }
     }
   }
+  @lib.hov(0, d)
 }
 
 ///|
-/// `print_level`: `newline` is `Some(indent)` for `pp_force_newline`
-/// separators and `None` for `pp_print_space`.
 fn[K, T, P, S] Grammar::print_level(
   self : Grammar[K, T, P, S],
   pr : Printer[K],
-  indent : Int32,
-  newline : Int32?,
+  sep : LevelSep,
   rules : Array[ExSymbols[P]],
-) -> Unit {
-  pr.buf.write_string("[ ")
+) -> @lib.Pp {
+  let mut d = fmt_string("[ ")
   for i, rule in rules {
     if i > 0 {
-      match newline {
-        Some(ind) => pr.nl(ind)
-        None => pr.buf.write_char(' ')
-      }
-      pr.buf.write_string("| ")
+      d = d + sep.pp() + fmt_string("| ")
     }
-    self.print_rule(pr, indent + 2, rule)
+    d = d + self.print_rule(pr, rule)
   }
-  pr.buf.write_string(" ]")
+  @lib.hov(0, d + fmt_string(" ]"))
 }
 
 ///|
@@ -960,18 +955,18 @@ fn[K, T, P, S] Grammar::print_levels(
   self : Grammar[K, T, P, S],
   pr : Printer[K],
   elev : Array[Level[P]],
-) -> Unit {
+) -> @lib.Pp {
+  let mut d = @lib.mt()
   for i, lev in elev {
     if i > 0 {
-      pr.nl(0)
-      pr.buf.write_string("| ")
+      d = d + @lib.cut() + fmt_string("| ")
     }
     let rules = ex_level(pr.flatten, lev)
-    match lev.lname {
-      Some(n) => pr.buf.write_string(print_str(n) + " ")
-      None => ()
+    let name = match lev.lname {
+      Some(n) => print_str(n) + @lib.brk(1, 2)
+      None => @lib.mt()
     }
-    pr.buf.write_string(
+    let assoc = fmt_string(
       match lev.assoc {
         BothA => "BOTHA"
         LeftA => "LEFTA"
@@ -979,26 +974,30 @@ fn[K, T, P, S] Grammar::print_levels(
         NonA => "NONA"
       },
     )
-    pr.nl(2)
-    self.print_level(pr, 2, Some(2), rules)
+    d = d +
+      @lib.hov(2, name + assoc) +
+      @lib.brk(1, 2) +
+      self.print_level(pr, ForceNewline, rules)
   }
+  d
 }
 
 ///|
+/// `print_entry ~flatten gstate ppf e` on a fresh formatter of default
+/// geometry, flushed.
 fn[K, T, P, S] Grammar::print_entry(
   self : Grammar[K, T, P, S],
   flatten : Bool,
   gstate : GState[K, T, P],
   e : Entry,
 ) -> String {
-  let pr = { buf: StringBuilder(), kwstate: gstate.kwstate, flatten, }
-  pr.buf.write_string("[ ")
-  match get_entry(gstate, e).edesc {
+  let pr = { kwstate: gstate.kwstate, flatten, }
+  let body = match get_entry(gstate, e).edesc {
     Dlevels(elev) => self.print_levels(pr, elev)
-    Dparser(_) => pr.buf.write_string("<parser>")
+    Dparser(_) => fmt_string("<parser>")
   }
-  pr.buf.write_string(" ]")
-  pr.buf.to_string()
+  let d = @lib.v(0, fmt_string("[ ") + body + fmt_string(" ]"))
+  d.to_string_with(margin=78)
 }
 
 // ---------------------------------------------------------------------------
@@ -2101,7 +2100,8 @@ pub fn[K, T, P] Entry::of_parser(
 }
 
 ///|
-/// `Entry.print ~flatten fmt e gstate`, returning a string.
+/// `Entry.print ~flatten fmt e gstate` (`fprintf ppf "%a@." (print_entry
+/// ~flatten gstate) e`), returning a string.
 pub fn[K, T, P, S] Grammar::print(
   self : Grammar[K, T, P, S],
   flatten~ : Bool = false,

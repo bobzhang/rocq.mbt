@@ -9,8 +9,6 @@
 //   functions are static methods ([CSTable::entries()], ...).
 // * The private record [obj_typ] has lower-case field names
 //   ([o_ORIGIN] -> [o_origin], ...).
-// * [CDebug] is not ported: [debug_canonical_structures] is a plain flag;
-//   when set, the debug messages are printed with [Feedback.msg_debug].
 // * [PatMap] / [GlobRefMap] / [ProjReprMap] are sorted maps whose keys are
 //   canonized at every operation ([ValuePattern::canonize],
 //   [GlobRef::canonize], ...), as [Environ.QMap] does.
@@ -46,14 +44,11 @@ priv struct StructuresObj {
 }
 
 ///|
-/// [debug_canonical_structures] (a plain flag: CDebug is not ported).
-pub let debug_canonical_structures : Ref[Bool] = { val: false }
-
-///|
-fn structures_debug(pp : () -> @lib.Pp raise) -> Unit raise {
-  if debug_canonical_structures.val {
-    @lib.Feedback::msg_debug(pp())
-  }
+/// [debug_canonical_structures]
+pub let debug_canonical_structures : @lib.CDebugT = @lib.CDebug::create(
+  name="canonical",
+) catch {
+  _ => abort("CDebug.create canonical")
 }
 
 ///|
@@ -417,7 +412,7 @@ fn structures_compute_canonical_projections(
     }
     match res {
       Some((patt, o_inj, o_tcomps)) => {
-        structures_debug(() => {
+        debug_canonical_structures(() => {
           let env = env.push_rel_context(sign)
           let sigma = @engine.EvarMap::from_env(env)
           structures_pr_debug_fields([
@@ -460,7 +455,7 @@ fn structures_compute_canonical_projections(
         acc = acc.prepend(((proj, (patt, t)), obj))
       }
       None => {
-        structures_debug(() => {
+        debug_canonical_structures(() => {
           let env = env.push_rel_context(sign)
           let sigma = @engine.EvarMap::from_env(env)
           structures_pr_debug_fields([

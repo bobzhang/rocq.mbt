@@ -68,8 +68,7 @@
 //   [intern_gen(kind, env, sigma, c, self?, impls?, strict_check?,
 //   pattern_mode?, ltacvars?)].
 // * [Sorts.ElimConstraint.t] is the kernel struct [@kernel.ElimConstraint]
-//   ({left, right}; the only kind is [ElimTo]); [QGraph.explain_elimination_error]
-//   is not in the kernel port and is the private [cint_explain_elimination_error].
+//   ({left, right}; the only kind is [ElimTo]).
 // * [Gramlib.Grammar.ParseError] cannot be constructed outside src/gramlib
 //   (its constructor is read-only): [glob_local_binder_of_extended] raises
 //   the private [CintParseError] with the same message (printer registered
@@ -80,9 +79,7 @@
 //   variance entry of [interp_cumul_univ_decl_opt] is
 //   [Array[@kernel.Variance?]].
 // * [CErrors.user_err ~info] in [interp_univ_constraints] /
-//   [interp_elim_constraints] drops the exception info. The kernel port's
-//   [QualityInconsistency] carries no explanation, so only the inconsistent
-//   constraint is printed for it.
+//   [interp_elim_constraints] drops the exception info.
 // * Not present upstream (this version of constrintern.ml): there is no
 //   [interp_constr_judgment_evars], no [interp_sort_name] and no
 //   [intern_uninstantiated_constr_pattern] ([intern_constr_pattern]

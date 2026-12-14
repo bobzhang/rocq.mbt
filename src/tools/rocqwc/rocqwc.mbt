@@ -790,48 +790,12 @@ priv suberror SysError {
 }
 
 ///|
-/// The [strerror] text of a moonbitlang/x/fs error ("operation path:
-/// strerror (errno)").
-fn io_error_message(e : Error) -> String {
-  let msg = match e {
-    @fs.IOError(m) => m
-    _ => return "unknown error"
-  }
-  if msg.has_suffix(")") {
-    match msg.rev_find(" (") {
-      Some(i) => {
-        let code = msg.unsafe_substring(start=i + 2, end=msg.length() - 1)
-        let mut errno = 0
-        for c in code {
-          guard c >= '0' && c <= '9' && errno < 100000 else {
-            errno = 0
-            break
-          }
-          errno = errno * 10 + (c.to_int() - '0'.to_int())
-        }
-        if errno > 0 {
-          return @sysio.strerror(errno)
-        }
-      }
-      None => ()
-    }
-  }
-  msg
-}
-
-///|
 /// The contents of a file ([open_in] then reading the channel to its end),
 /// raising OCaml's [Sys_error] messages.
 fn read_file(f : String) -> Bytes raise SysError {
-  if !@fs.path_exists(f) {
-    raise SysError(f + ": " + @sysio.strerror(2)) // ENOENT
-  }
-  if (@fs.is_dir(f) catch { _ => false }) {
-    // [open_in] succeeds, [input] fails with EISDIR
-    raise SysError(@sysio.strerror(21))
-  }
-  @fs.read_file_to_bytes(f) catch {
-    e => raise SysError(f + ": " + io_error_message(e))
+  @sysio.read_file(f) catch {
+    // "f: strerror" ([open_in]), or "strerror" ([input], e.g. a directory)
+    @sysio.OpenError(m) | @sysio.InputError(m) => raise SysError(m)
   }
 }
 

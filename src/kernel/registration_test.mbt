@@ -13,3 +13,14 @@ test "registration: warnings of top-level lets" {
     assert_true(@lib.CWarnings::get_warning(name) is There(_), msg=name)
   }
 }
+
+///|
+test "registration: CDebug flags of top-level lets" {
+  let flags : Array[String] = @lib.CDebug::get_flags()
+    .split(",")
+    .map(s => s.to_owned())
+    .collect()
+  for name in ["hcons", "hconstr"] {
+    assert_true(flags.contains(name) || flags.contains("-" + name), msg=name)
+  }
+}

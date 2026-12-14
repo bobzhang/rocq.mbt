@@ -115,6 +115,20 @@ test "rocq wc: several files, options, errors" {
   )
   let (_, err) = run([dir])
   assert_eq(err, "rocq wc: " + dir + ": Is a directory\n")
+  // [open_in]'s own errors: not a directory, permission denied
+  let (_, err) = run([b + "/x.v"])
+  assert_eq(err, "rocq wc: " + b + "/x.v: " + b + "/x.v: Not a directory\n")
+  let locked = dir + "/locked"
+  @fs.create_dir(locked)
+  ignore(@sysio.command("chmod 000 '" + locked + "'"))
+  if @sysio.command("test -r '" + locked + "'") != 0 {
+    let (_, err) = run([locked])
+    assert_eq(
+      err,
+      "rocq wc: " + locked + ": " + locked + ": Permission denied\n",
+    )
+  }
+  ignore(@sysio.command("chmod 755 '" + locked + "'"))
 }
 
 ///|

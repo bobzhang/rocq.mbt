@@ -50,7 +50,7 @@ pub fn stats(@kernel.Env, Axioms?) -> Unit
 
 pub fn unsafe_import(@kernel.SafeEnvironment, @kernel.CompiledLibrary, @kernel.VoDigest) -> @kernel.SafeEnvironment raise
 
-pub fn votour_main(Array[String]) -> Unit raise
+pub fn votour_main(Array[String], prog? : String) -> Unit raise
 
 // Errors
 pub(all) suberror BadConstant {

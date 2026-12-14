@@ -3,10 +3,11 @@
 // Deviations: files are read whole (bytes_io.mbt); [exit] is [@boot.exit].
 
 ///|
-/// [FileUtil.copy src dst]
-fn copy(src : String, dst : String) -> Unit {
+/// [FileUtil.copy src dst] ([open_in src] is outside the handler: its
+/// [Sys_error] escapes)
+fn copy(src : String, dst : String) -> Unit raise @sysio.SysError {
+  let cin = open_in(src)
   try {
-    let cin = open_in(src)
     let cout = open_out(dst)
     cout.output_string(cin.data)
     cout.close()

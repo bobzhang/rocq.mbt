@@ -1524,11 +1524,20 @@ impl HConsNode for Constr with hc_refcount(_) {
 }
 
 ///|
+/// [dbg]
+let constr_dbg : @lib.CDebugT = @lib.CDebug::create(name="hcons") catch {
+  _ => abort("CDebug.create hcons")
+}
+
+///|
 /// The parameters of the [GenHCons] functor: a table of the already
-/// hash-consed nodes occurring more than once.
+/// hash-consed nodes occurring more than once, and [via_hconstr]. [steps]
+/// is the counter of the functor instance.
 priv struct GenHCons[T] {
   find_opt : (T) -> (Int, Constr)?
   add : (T, (Int, Constr)) -> Unit
+  via_hconstr : Bool
+  steps : Ref[Int]
 }
 
 ///|
@@ -1571,6 +1580,7 @@ fn[T : HConsNode] sh_rec_main(g : GenHCons[T], t : T) -> (Int, Constr) {
 
 ///|
 fn[T : HConsNode] sh_rec(g : GenHCons[T], t : T) -> (Int, Constr) {
+  g.steps.val += 1
   if t.hc_refcount() == 1 {
     sh_rec_main(g, t)
   } else {
@@ -1747,11 +1757,45 @@ fn[T : HConsNode] hash_term(g : GenHCons[T], t : T) -> (Int, Constr) {
 }
 
 ///|
+/// [GenHCons(C).hcons]: hash-conses [t], then prints the statistics of the
+/// table with the debug flag "hcons". The message cannot raise (it is
+/// discarded if it does: [CDebug.t] is typed [raise]).
+fn[T : HConsNode] gen_hcons(g : GenHCons[T], t : T) -> (Int, Constr) {
+  g.steps.val = 0
+  let res = sh_rec(g, t)
+  constr_dbg(() => {
+    let stats = term_table.stats()
+    @lib.v(
+      0,
+      @lib.str("via hconstr = ") +
+      @lib.bool(g.via_hconstr) +
+      @lib.spc() +
+      @lib.str("steps = ") +
+      @lib.int(g.steps.val) +
+      @lib.spc() +
+      @lib.str("num_bindings = ") +
+      @lib.int(stats.num_bindings) +
+      @lib.spc() +
+      @lib.str("num_buckets = ") +
+      @lib.int(stats.num_buckets) +
+      @lib.spc() +
+      @lib.str("max_bucket_length = ") +
+      @lib.int(stats.max_bucket_length),
+    )
+  }) catch {
+    _ => ()
+  }
+  res
+}
+
+///|
 /// The [GenHCons] instance on plain terms: every subterm counts once, so
 /// there is no table of already hash-consed nodes.
 let plain_hcons : GenHCons[Constr] = {
   find_opt: _ => None,
   add: (_, _) => abort("Constr.hcons: add"),
+  via_hconstr: false,
+  steps: { val: 0 },
 }
 
 ///|
@@ -1759,13 +1803,13 @@ let plain_hcons : GenHCons[Constr] = {
 /// structurally equal term hash-consed before) together with its hash.
 /// Evars are not supported (as in OCaml).
 pub fn Constr::hcons_with_hash(self : Constr) -> (Int, Constr) {
-  sh_rec(plain_hcons, self)
+  gen_hcons(plain_hcons, self)
 }
 
 ///|
 /// Constr.hcons
 pub fn Constr::hcons(self : Constr) -> Constr {
-  sh_rec(plain_hcons, self).1
+  gen_hcons(plain_hcons, self).1
 }
 
 ///|

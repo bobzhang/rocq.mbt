@@ -330,6 +330,7 @@ pub(all) enum ConstraintType {
 pub enum Control {
 }
 pub fn Control::check_for_interrupt() -> Unit raise Break
+pub fn[A] Control::timeout(Double, () -> A raise) -> Result[A, Unit] raise
 
 pub enum CoreCategories {
 }

@@ -14,9 +14,6 @@
 //
 // Deviations:
 // * [exception RecursionSchemeError] is the suberror [RecursionSchemeError].
-// * The [CDebug] flag "generate_eliminators" is the reference
-//   [indrec_debug_generate_eliminators]; messages are printed with
-//   [Feedback.msg_debug].
 // * The blocks of [ind_bodies] are tuples [(pos_ind, mip, dep, sort)]
 //   ([IndrecBlock]).
 // * [assert false], [List.hd []], [List.nth] failures and [anomaly] are
@@ -42,14 +39,9 @@ pub(all) suberror RecursionSchemeError {
 }
 
 ///|
-/// Debug flag standing for [CDebug.create ~name:"generate_eliminators"].
-pub let indrec_debug_generate_eliminators : Ref[Bool] = Ref(false)
-
-///|
-fn indrec_dbg(pp : () -> @lib.Pp raise) -> Unit raise {
-  if indrec_debug_generate_eliminators.val {
-    @lib.Feedback::msg_debug(pp())
-  }
+/// [dbg]
+let indrec_dbg : @lib.CDebugT = @lib.CDebug::create(name="generate_eliminators") catch {
+  _ => abort("CDebug.create generate_eliminators")
 }
 
 ///|

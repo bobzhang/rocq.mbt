@@ -20,6 +20,10 @@ pub fn print_bytes(Bytes) -> Unit
 
 pub fn print_string(String) -> Unit
 
+pub fn read_file(String) -> Bytes raise ReadFileError
+
+pub fn read_file_sys(String) -> Bytes raise SysError
+
 pub fn read_line() -> String?
 
 pub fn read_stdin_all() -> Bytes
@@ -29,6 +33,12 @@ pub fn strerror(Int32) -> String
 pub fn temp_file(String, String) -> String raise SysError
 
 // Errors
+#derive(Show)
+pub(all) suberror ReadFileError {
+  OpenError(String)
+  InputError(String)
+}
+
 #derive(Show)
 pub(all) suberror SysError {
   SysError(String)

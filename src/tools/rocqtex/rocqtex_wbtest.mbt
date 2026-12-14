@@ -137,6 +137,13 @@ test "rocq tex: Str matchers, tex_escaped, int_of_string_opt" {
   assert_eq(int_of_string_opt("4611686018427387903"), Some(4611686018427387903))
   assert_eq(int_of_string_opt("4611686018427387904"), None)
   assert_eq(int_of_string_opt("0x7FFFFFFFFFFFFFFF"), Some(-1))
+  // min_int (-2^62): negated before the 63-bit wrap-around
+  assert_eq(int_of_string_opt("-4611686018427387904"), Some(-4611686018427387904))
+  assert_eq(int_of_string_opt("-0x4000000000000000"), Some(-4611686018427387904))
+  assert_eq(int_of_string_opt("-0u4611686018427387904"), Some(-4611686018427387904))
+  assert_eq(int_of_string_opt("-4611686018427387905"), None)
+  assert_eq(int_of_string_opt("-0x7FFFFFFFFFFFFFFF"), Some(1))
+  assert_eq(int_of_string_opt("0x4000000000000000"), Some(-4611686018427387904))
   assert_eq(filename_quote("it's"), "'it'\\''s'")
 }
 
@@ -283,22 +290,46 @@ test "rocq tex: extract and insert" {
     r,
     "Sys_error(\"" + dir + "/missing.tex: No such file or directory\")",
   )
+  // [open_in]'s own errors, and a directory ([input_line] fails)
+  let msg = (f : String) => {
+    try {
+      ignore(open_in(f))
+      "no error"
+    } catch {
+      e => fatal_error_message(e).unwrap_or("?").replace_all(old=dir, new="D")
+    }
+  }
+  assert_eq(
+    msg(dir + "/input.v/x"),
+    "Sys_error(\"D/input.v/x: Not a directory\")",
+  )
+  assert_eq(msg(dir), "Sys_error(\"Is a directory\")")
+  let locked = dir + "/locked"
+  @fs.create_dir(locked)
+  ignore(@sysio.command("chmod 000 '" + locked + "'"))
+  if @sysio.command("test -r '" + locked + "'") != 0 {
+    assert_eq(msg(locked), "Sys_error(\"D/locked: Permission denied\")")
+  }
+  ignore(@sysio.command("chmod 755 '" + locked + "'"))
 }
 
 ///|
-/// The release driver of the main checkout and the compiled Corelib used
-/// by the end-to-end test (skipped when they do not exist).
-let e2e_driver : String = "/Users/moon/git/coq.mbt/_build/native/release/build/src/topbin/topbin.exe"
-
-///|
-let e2e_corelib : String = "/private/tmp/claude-501/s/872062868626/scratchpad/corelib"
+/// The end-to-end test runs `rocq repl` as the image: it needs a native
+/// driver (ROCQ_E2E_DRIVER, e.g. the release topbin.exe) and a Corelib
+/// compiled by that driver (ROCQ_E2E_CORELIB, a directory holding
+/// Init/Prelude.vo, e.g. the work directory of scripts/corelib_init.sh).
+/// It is skipped when either is unset or missing.
+fn e2e_paths() -> (String, String)? {
+  match (@env.get_env_var("ROCQ_E2E_DRIVER"), @env.get_env_var("ROCQ_E2E_CORELIB")) {
+    (Some(d), Some(c)) if @fs.path_exists(d) &&
+      @fs.path_exists(c + "/Init/Prelude.vo") => Some((d, c))
+    _ => None
+  }
+}
 
 ///|
 test "rocq tex: end to end, with rocq repl" {
-  if !@fs.path_exists(e2e_driver) ||
-    !@fs.path_exists(e2e_corelib + "/Init/Prelude.vo") {
-    return
-  }
+  guard e2e_paths() is Some((e2e_driver, e2e_corelib)) else { return }
   reset_options()
   let dir = temp_dir()
   let tex = dir + "/doc.tex"

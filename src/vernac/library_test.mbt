@@ -253,17 +253,16 @@ fn libt_compile_a(extra? : String) -> Unit raise {
     }),
   )
   @library.Lib::add_leaf(libt_name_obj("th", ()))
+  // [Declare.declare_opaque]: the proof is checked, filled in the kernel
+  // and recorded in the opaque table of Opaques
   let h = @kernel.opaque_handle_of_constant(th, @library.Global::safe_env()).unwrap()
-  let cert = @kernel.check_opaque(
-    admit=false,
-    @library.Global::safe_env(),
+  @vernac.declare_defined_opaque(
     h,
-    (
+    @vernac.Future::from_val((
       (@kernel.mk_const(ax), @kernel.empty_context_set),
       @kernel.empty_private_constants(),
-    ),
+    )),
   )
-  @library.Global::fill_opaque(cert)
   // Module M. Axiom x : Set. End M.
   let empty : @vernac.ModuleParams = @list.List([])
   ignore(
@@ -492,7 +491,7 @@ test "library: corrupted files" {
     libt_err(() => libt_require(["Lt.A"])),
     content=(
       #|Error when parsing .vo (from file /lib/A.vo) for library Lt.A: File /lib/A.vo
-      #|has bad version number 1296171263 (expected 1296171011). It is corrupted or
+      #|has bad version number 1296171263 (expected 1296171012). It is corrupted or
       #|was compiled with another version of Rocq.
     ),
   )

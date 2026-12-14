@@ -62,6 +62,18 @@ fn init {
   @clib.keep_alive(in_red_behaviour)
 }
 
+///|
+fn init {
+  @clib.keep_alive(reductionops_debug_RAKAM)
+}
+
+// Cbv (cbv.mbt)
+
+///|
+fn init {
+  @clib.keep_alive(debug_cbv)
+}
+
 // Glob_ops (glob_ops.mbt)
 
 ///|
@@ -73,17 +85,22 @@ fn init {
 
 ///|
 fn init {
-  @clib.keep_alive(prim_table)
-}
-
-///|
-fn init {
   @clib.keep_alive(structure_table)
 }
 
 ///|
 fn init {
   @clib.keep_alive(projection_table)
+}
+
+///|
+fn init {
+  @clib.keep_alive(debug_canonical_structures)
+}
+
+///|
+fn init {
+  @clib.keep_alive(prim_table)
 }
 
 ///|
@@ -144,7 +161,17 @@ fn init {
   init_evarsolve()
 }
 
-// Evarconv (evarconv_part3.mbt)
+// Evarconv (evarconv.mbt, evarconv_part3.mbt)
+
+///|
+fn init {
+  @clib.keep_alive(debug_unification)
+}
+
+///|
+fn init {
+  @clib.keep_alive(debug_ho_unification)
+}
 
 ///|
 fn init {
@@ -238,6 +265,11 @@ fn init {
 ///|
 fn init {
   init_unification()
+}
+
+///|
+fn init {
+  @clib.keep_alive(unif_debug_tactic_unification)
 }
 
 // PrintingFlags (printing_flags.mbt)
@@ -423,6 +455,13 @@ fn init {
   init_pretyping_main_part3()
 }
 
+// LibBinding (lib_binding.mbt)
+
+///|
+fn init {
+  @clib.keep_alive(lib_binding_dbg)
+}
+
 // Detyping (detyping.mbt)
 
 ///|
@@ -430,7 +469,10 @@ fn init {
   @clib.keep_alive(printing_let)
 }
 
-// modules of a later library ported into this package (indrec_support.mbt)
+// modules of a later library (tactics: DeclareScheme, AllScheme, Indrec)
+// ported into this package (indrec_support.mbt, indrec.mbt)
+
+// DeclareScheme (indrec_support.mbt)
 
 ///|
 fn init {
@@ -442,7 +484,21 @@ fn init {
   @clib.keep_alive(in_scheme)
 }
 
+// AllScheme (indrec_support.mbt)
+
+///|
+fn init {
+  @clib.keep_alive(allscheme_dbg_strpos)
+}
+
 ///|
 fn init {
   @clib.keep_alive(warn_lookup_not_found)
+}
+
+// Indrec (indrec.mbt)
+
+///|
+fn init {
+  @clib.keep_alive(indrec_dbg)
 }

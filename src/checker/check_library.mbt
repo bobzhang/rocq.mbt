@@ -56,10 +56,13 @@ pub fn default_root_prefix() -> @kernel.DirPath {
 }
 
 ///|
-/// [split_dirpath d]: the prefix and the last identifier.
-fn chk_split_dirpath(d : @kernel.DirPath) -> (@kernel.DirPath, String) {
+/// [split_dirpath d]: the prefix and the last identifier ([List.hd],
+/// evaluated first, fails on an empty path).
+fn chk_split_dirpath(d : @kernel.DirPath) -> (@kernel.DirPath, String) raise {
   let n = d.ids.length()
-  guard n > 0 else { abort("List.tl") }
+  if n == 0 {
+    raise Failure("hd")
+  }
   (@kernel.DirPath::make(d.ids[0:n - 1].to_array()), d.ids[n - 1])
 }
 
@@ -86,7 +89,12 @@ pub(all) enum ObjectFile {
 } derive(Show)
 
 ///|
-fn chk_dir_of_path(p : SectionPath) -> @kernel.DirPath {
+/// [dir_of_path p] ([List.map Id.of_string] on the innermost first list:
+/// the identifiers are checked from the last one).
+fn chk_dir_of_path(p : SectionPath) -> @kernel.DirPath raise {
+  for i = p.dirpath.length() - 1; i >= 0; i = i - 1 {
+    chk_id_of_string(p.dirpath[i]) |> ignore
+  }
   @kernel.DirPath::make(p.dirpath)
 }
 
@@ -340,7 +348,9 @@ fn chk_locate_qualified_library(
   match @vernac.system_where_in_path(loadpath, name) {
     None => raise LibNotFound
     Some((path, file)) => {
-      let dir = chk_extend_dirpath(chk_find_logical_path(path), qid.basename)
+      // (right to left: [Id.of_string qid.basename] first)
+      let base = chk_id_of_string(qid.basename)
+      let dir = chk_extend_dirpath(chk_find_logical_path(path), base)
       // Look if loaded
       match chk_find_library(dir) {
         Some(m) => (dir, m.library_filename)
@@ -388,12 +398,12 @@ fn chk_try_locate_absolute_library(
 }
 
 ///|
-/// [Id.of_string]: an invalid identifier is a user error.
+/// [Id.of_string]: an invalid identifier is the user error of
+/// [Id.check_valid] (the message of [Unicode.ident_refutation]).
 fn chk_id_of_string(s : String) -> String raise {
   match @clib.Unicode::ident_refutation(s) {
     None => s
-    Some((_, msg)) =>
-      @lib.user_err(@lib.str("Invalid identifier \"" + s + "\": " + msg + "."))
+    Some((_, msg)) => @lib.user_err(@lib.str(msg))
   }
 }
 
@@ -409,10 +419,9 @@ fn chk_try_locate_qualified_library(
       }
       let dir = @boot.Filename::dirname(f)
       let base = @boot.Filename::chop_extension(@boot.Filename::basename(f))
-      let dir = chk_extend_dirpath(
-        chk_find_logical_path(dir),
-        chk_id_of_string(base),
-      )
+      // (right to left: [Id.of_string base] first)
+      let base = chk_id_of_string(base)
+      let dir = chk_extend_dirpath(chk_find_logical_path(dir), base)
       (dir, f)
     }
     LogicalFile(qid) =>

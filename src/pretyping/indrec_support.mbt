@@ -26,9 +26,9 @@
 //   the name table (OCaml: [Not_found] escapes from the printer), the
 //   reference is printed with its debug form, since warning printers
 //   cannot raise.
-// * [CDebug] flags ("strpos", "scheme-all") are not ported: the messages
-//   are printed with [Feedback.msg_debug] when [allscheme_debug_strpos] is
-//   set.
+// * [AllScheme.dbg_strpos] is the public [allscheme_dbg_strpos] (also used
+//   by src/tactics/all_scheme.mbt); the flag "scheme-all" is created in
+//   src/tactics/all_scheme.mbt.
 // * [List.map2]/[List.nth]/[Array.chop]/[List.chop] failures and [assert]s
 //   are [abort]s. Strict-positivity lists are [@list.List[Bool]].
 
@@ -145,8 +145,10 @@ pub fn all_schemes() -> @sorted_map.SortedMap[
 // AllScheme: strictly positive uniform parameters ------------------------------
 
 ///|
-/// Debug flag standing for [CDebug.create ~name:"strpos"].
-pub let allscheme_debug_strpos : Ref[Bool] = Ref(false)
+/// [AllScheme.dbg_strpos]
+pub let allscheme_dbg_strpos : @lib.CDebugT = @lib.CDebug::create(name="strpos") catch {
+  _ => abort("CDebug.create strpos")
+}
 
 ///|
 /// [Context.Rel.chop_nhyps n ctx] on a list of declarations: the prefix
@@ -551,10 +553,11 @@ fn compute_params_rec_strpos_aux(
     )
   }
   let res = and_list(strpos_nuparams, strpos_inds)
-  if allscheme_debug_strpos.val {
-    @lib.Feedback::msg_debug(
-      kn.print() + @lib.str(": Final Result = ") + pp_strpos(res),
-    )
+  // the message cannot raise ([CDebug.t] is typed [raise])
+  allscheme_dbg_strpos(() => kn.print() +
+    @lib.str(": Final Result = ") +
+    pp_strpos(res)) catch {
+    _ => ()
   }
   res
 }

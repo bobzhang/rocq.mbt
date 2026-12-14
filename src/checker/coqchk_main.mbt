@@ -17,12 +17,20 @@
 //   is not declared here (it already is by src/sysinit, linked in the same
 //   program, and cannot be declared twice; Coq_config.bytecode_compiler is
 //   true so upstream never emits it from coqchk either).
+// - Exit codes and the printing of other exceptions: upstream's rocqchk
+//   links only boot and kernel, so the only [CErrors] handlers are those
+//   of [UserError] and [CWarnings.WarningError] (and the VM's
+//   [CompileError]): [CErrors.exit_code] is 1 for them only, 129 for the
+//   kernel's errors, and [CErrors.print] (the last case of [explain_exn])
+//   prints any other exception as an anomaly. Here vernac's handlers (himsg)
+//   are registered in the same program, so [chk_exit_code] and
+//   [chk_print_other] do what upstream's [CErrors] does with upstream's
+//   handlers. "Uncaught exception E." names E with the MoonBit error's
+//   [to_string] (upstream: [Printexc.to_string]).
 // - Exceptions that OCaml prints specially ([Out_of_memory],
 //   [Stack_overflow], [Match_failure], [Assert_failure], [Sys.Break]) do
 //   not exist as catchable MoonBit errors (they abort); [Sys_error] is
 //   @vernac.SysError / @sysio.SysError.
-// - [QGraph.explain_elimination_error] is not ported in the kernel: with
-//   -d misc, an elimination error prints the kernel's error value.
 // - [Printexc.record_backtrace] / [print_backtrace] do nothing.
 
 ///|
@@ -63,11 +71,17 @@ fn chk_parse_dir(s : String) -> Array[String] {
 }
 
 ///|
-/// [dirpath_of_string s]
-fn chk_dirpath_of_string(s : String) -> @kernel.DirPath {
+/// [dirpath_of_string s] ([List.map Id.of_string] on the innermost first
+/// list: the identifiers are checked from the last one).
+fn chk_dirpath_of_string(s : String) -> @kernel.DirPath raise {
   match chk_parse_dir(s) {
     [] => default_root_prefix()
-    dir => @kernel.DirPath::make(dir)
+    dir => {
+      for i = dir.length() - 1; i >= 0; i = i - 1 {
+        chk_id_of_string(dir[i]) |> ignore
+      }
+      @kernel.DirPath::make(dir)
+    }
   }
 }
 
@@ -190,7 +204,7 @@ let chk_includes : Ref[@list.List[(String, @kernel.DirPath)]] = Ref(
 )
 
 ///|
-fn chk_set_include(d : String, p : String) -> Unit {
+fn chk_set_include(d : String, p : String) -> Unit raise {
   let p = if p == "Coq" { "Corelib" } else { p }
   let p = chk_dirpath_of_string(p)
   chk_includes.val = chk_includes.val.prepend((d, p))
@@ -503,7 +517,9 @@ pub fn explain_exn(e : Error) -> @lib.Pp {
     }
     @kernel.EliminationErrorExn(err) => {
       let msg = if @lib.CDebug::get_flag(@lib.CDebug::misc()) {
-        @lib.str(".") + @lib.spc() + @lib.str(@debug.to_string(err))
+        @lib.str(".") +
+        @lib.spc() +
+        @kernel.explain_elimination_error(@kernel.quality_raw_printer, err)
       } else {
         @lib.mt()
       }
@@ -524,7 +540,42 @@ pub fn explain_exn(e : Error) -> @lib.Pp {
     BadConstant(cst, why) => @lib.hov(0, cst.print() + @lib.spc() + why)
     @kernel.ModuleTypingError(_) => @lib.hov(0, @lib.str("Module typing error"))
     // for anomalies and other uncaught exceptions
-    _ => @lib.CErrors::print(e)
+    _ => chk_print_other(e)
+  }
+}
+
+///|
+/// [CErrors.exit_code e] with the handlers of upstream's rocqchk (see the
+/// header): 1 for the errors that a handler prints, 129 for the others.
+fn chk_exit_code(e : Error) -> Int {
+  match @lib.Loc::strip(e) {
+    @lib.UserError(_, _) | @lib.WarnError(_, _, _) => 1
+    _ => 129
+  }
+}
+
+///|
+/// [CErrors.print e] with the handlers of upstream's rocqchk (see the
+/// header): warnings as errors print their message, anything else (not a
+/// user error, which [explain_exn] prints) is an anomaly.
+fn chk_print_other(e : Error) -> @lib.Pp {
+  match @lib.Loc::strip(e) {
+    @lib.WarnError(_, pp, _) => pp
+    @lib.Anomaly(_, _, _) => @lib.CErrors::print(e)
+    e => {
+      let raw = match e {
+        @clib.Exit => "Uncaught exception Stdlib.Exit."
+        e => "Uncaught exception " + e.to_string() + "."
+      }
+      @lib.hov(0, @lib.str("Anomaly") + @lib.spc() + @lib.quote(@lib.str(raw))) +
+      @lib.spc() +
+      @lib.hov(
+        0,
+        @lib.str("Please report at ") +
+        @lib.str(@lib.wwwbugtracker) +
+        @lib.str("."),
+      )
+    }
   }
 }
 
@@ -649,7 +700,7 @@ fn chk_init_with_argv(args : Array[String]) -> @kernel.SafeEnvironment {
     e =>
       chk_fatal_error(
         @lib.str("Error during initialization :") + explain_exn(e),
-        @lib.CErrors::exit_code(e),
+        chk_exit_code(e),
       )
   }
 }
@@ -664,7 +715,7 @@ fn chk_run(
     chk_flush_all()
     res
   } catch {
-    e => chk_fatal_error(explain_exn(e), @lib.CErrors::exit_code(e))
+    e => chk_fatal_error(explain_exn(e), chk_exit_code(e))
   }
 }
 
@@ -739,14 +790,14 @@ pub fn rocqchk_capture(args : Array[String]) -> String {
     e => {
       fatal(
         @lib.str("Error during initialization :") + explain_exn(e),
-        @lib.CErrors::exit_code(e),
+        chk_exit_code(e),
       )
       return buf.to_string()
     }
   }
   let (senv, axioms) = chk_compile_files(senv) catch {
     e => {
-      fatal(explain_exn(e), @lib.CErrors::exit_code(e))
+      fatal(explain_exn(e), chk_exit_code(e))
       return buf.to_string()
     }
   }

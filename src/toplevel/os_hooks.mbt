@@ -471,3 +471,24 @@ let os_open_channels : Map[Int32, @vernac.OutChannel] = Map([])
 
 ///|
 let os_channel_counter : Ref[Int32] = Ref(0)
+
+///|
+#borrow(args)
+extern "C" fn os_grow_stack_ffi(args : Bytes) -> Unit = "rocq_toplevel_grow_stack"
+
+///|
+/// Not in upstream: the stack of OCaml 5 programs grows up to 1 GiB, the
+/// stack of the main thread of this program is fixed when it starts (from
+/// RLIMIT_STACK, usually 8 MiB). If the limit is lower than 1 GiB (or the
+/// hard limit), it is raised and the program re-executed with the same
+/// arguments [args] (os_stubs.c); otherwise this returns.
+pub fn os_grow_stack(args : Array[String]) -> Unit {
+  let buf : Array[Byte] = []
+  for a in args {
+    for b in @utf8.encode(a) {
+      buf.push(b)
+    }
+    buf.push(b'\x00')
+  }
+  os_grow_stack_ffi(Bytes::from_array(buf))
+}

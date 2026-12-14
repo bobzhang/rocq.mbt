@@ -1479,7 +1479,7 @@ fn aconstr_hnode(akind : AKind, proj : @kernel.Constr) -> Int {
       aconstr_combine(0, h)
     }
     ACast(c) => aconstr_combine(1, c.hash)
-    AOther([]) => proj.hash()
+    AOther([]) => @engine.ConstrData::hash(proj)
     AOther(oth) => {
       let h = oth.fold(init=0, (accu, c) => aconstr_combine(accu, c.hash))
       aconstr_combine(2, h)

@@ -81,6 +81,60 @@ pub fn Quality::to_string(self : Quality) -> String {
 }
 
 ///|
+/// Sorts.QVar.is_secvar
+pub fn QVar::is_secvar(self : QVar) -> Bool {
+  self is QSecvar(_)
+}
+
+///|
+/// Sorts.QGlobal.raw_pr
+pub fn QGlobal::raw_pr(self : QGlobal) -> @lib.Pp {
+  @lib.str("γ" + self.to_string())
+}
+
+///|
+/// Sorts.Quality.Constants.pr
+pub fn QConst::pr(self : QConst) -> @lib.Pp {
+  match self {
+    QProp => @lib.str("Prop")
+    QSProp => @lib.str("SProp")
+    QType => @lib.str("Type")
+  }
+}
+
+///|
+/// Sorts.Quality.printer (re-exported by the engine as
+/// [@engine.QualityPrinter]).
+pub(all) struct QualityPrinter {
+  prvar : (QVar) -> @lib.Pp
+  prglobal : (QGlobal) -> @lib.Pp
+}
+
+///|
+/// Sorts.printer (re-exported by the engine as [@engine.SortPrinter]).
+pub(all) struct SortPrinter {
+  prq : QualityPrinter
+  pru : (Level) -> @lib.Pp
+}
+
+///|
+/// Sorts.Quality.pr
+pub fn Quality::pr(self : Quality, prv : QualityPrinter) -> @lib.Pp {
+  match self {
+    QVar(v) => (prv.prvar)(v)
+    QConstant(q) => q.pr()
+    QGlobal(id) => (prv.prglobal)(id)
+  }
+}
+
+///|
+/// Sorts.Quality.raw_printer
+pub let quality_raw_printer : QualityPrinter = {
+  prvar: q => q.raw_pr(),
+  prglobal: q => q.raw_pr(),
+}
+
+///|
 pub fn Quality::is_impredicative(self : Quality) -> Bool {
   self is (QConstant(QSProp) | QConstant(QProp))
 }

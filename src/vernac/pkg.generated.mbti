@@ -392,8 +392,6 @@ pub let ignore_state : StateGen[Prog[Unit, Unit], VernactypesProof[Unit, Unit], 
 
 pub fn[A, B] in_phase(phase~ : ExecutionPhase, (A) -> B raise?, A) -> B raise?
 
-pub let indschemes_debug : @ref.Ref[Bool]
-
 pub let inductive_or_record_definition : @parsing.Entry[(((CoercionFlag, (@lib.CAst[String], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[(@lib.CAst[String], @kernel.Variance?)], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?)), (@list.List[@interp.LocalBinderExpr], @list.List[@interp.LocalBinderExpr]?), @lib.CAst[@interp.ConstrExprR]?, ConstructorListOrRecordDeclExpr), @list.List[NotationDeclaration])]
 
 pub fn init_terminal_output(color~ : Bool) -> Unit
@@ -489,10 +487,6 @@ pub fn make_search_item_sub_pattern(GlobSearchWhere, Bool, @pretyping.ConstrPatt
 pub fn map_goal(Int32, GoalMap) -> ProofDiffGoal? raise
 
 pub fn maybe_unify_params_in(@kernel.Env, @engine.EvarMap, ninds~ : Int32, nparams~ : Int32, binders~ : Int32, @kernel.Constr) -> @engine.EvarMap raise
-
-pub let mltop_debug_dynlink : @ref.Ref[Bool]
-
-pub let mltop_debug_init : @ref.Ref[Bool]
 
 pub let mltop_has_dynlink : Bool
 
@@ -673,8 +667,6 @@ pub let program_mode_option_name : Array[String]
 pub let proof_mode_opt_name : Array[String]
 
 pub fn proof_mode_to_string(String) -> String
-
-pub let proof_using_debug : @ref.Ref[Bool]
 
 pub let proof_using_opt_name : Array[String]
 

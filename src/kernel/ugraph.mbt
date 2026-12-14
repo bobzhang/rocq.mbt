@@ -58,13 +58,13 @@ pub(all) enum UnivExplanation {
 }
 
 ///|
-/// UGraph.UniverseInconsistency. The OCaml payload also carries an optional
-/// [Sorts.printer], which is a UI concern and always [None] in the kernel; it
-/// is omitted here (see [explain_universe_inconsistency]).
+/// UGraph.UniverseInconsistency: the optional [Sorts.printer] (set by
+/// [UState.merge_univ_constraints], [None] in the kernel) and the
+/// inconsistency.
 /// A constraint on an undeclared level is an anomaly, as in OCaml
 /// ([@lib.Anomaly], see [enforce_constraint0]), not an inconsistency.
 pub suberror UniverseInconsistency {
-  UniverseInconsistency(ConstraintKind, Sort, Sort, UnivExplanation?)
+  UniverseInconsistency(SortPrinter?, ConstraintKind, Sort, Sort, UnivExplanation?)
 }
 
 ///|
@@ -279,6 +279,7 @@ fn inconsistency_of(
 ) -> UniverseInconsistency {
   let mk = (u : Level) => Sort::of_univ(Universe::make(u))
   UniverseInconsistency(
+    None,
     c.kind,
     mk(c.left),
     mk(c.right),
@@ -705,22 +706,53 @@ fn pr_universe(prl : (Level) -> @lib.Pp, u : Universe) -> @lib.Pp {
 }
 
 ///|
-/// UGraph.explain_universe_inconsistency. [pru] prints levels (the
-/// [Sorts.printer] of the OCaml version); other sorts are printed with
-/// [Sort::to_string].
+/// UGraph.explain_universe_inconsistency. [pru] prints levels and
+/// qualities are printed with the raw quality printer (the default
+/// [Sorts.printer] of the OCaml version), unless the error carries a
+/// printer.
 pub fn explain_universe_inconsistency(
   err : UniverseInconsistency,
   pru~ : (Level) -> @lib.Pp = default_pr_level,
 ) -> @lib.Pp {
   match err {
-    UniverseInconsistency(o, u, v, p) => {
+    UniverseInconsistency(printer, o, u, v, p) => {
+      let (pru, prq) = match printer {
+        Some(prs) => (prs.pru, Some(prs.prq))
+        None => (pru, None)
+      }
       let pr_uni = (s : Sort) => {
         match s {
           Set => @lib.str("Set")
           Prop => @lib.str("Prop")
           SProp => @lib.str("SProp")
           Type(u) => pr_universe(pru, u)
-          VSort(_) | GSort(_) => @lib.str(s.to_string())
+          // Sorts.pr
+          GSort(q, u) =>
+            @lib.hov(
+              0,
+              @lib.str("Type@{") +
+              (match prq {
+                Some(prq) => (prq.prglobal)(q)
+                None => @lib.str("γ" + q.to_string())
+              }) +
+              @lib.str(";") +
+              @lib.spc() +
+              pr_universe(pru, u) +
+              @lib.str("}"),
+            )
+          VSort(q, u) =>
+            @lib.hov(
+              0,
+              @lib.str("Type@{") +
+              (match prq {
+                Some(prq) => (prq.prvar)(q)
+                None => q.raw_pr()
+              }) +
+              @lib.str(";") +
+              @lib.spc() +
+              pr_universe(pru, u) +
+              @lib.str("}"),
+            )
         }
       }
       let pr_rel = (k : ConstraintKind) => {

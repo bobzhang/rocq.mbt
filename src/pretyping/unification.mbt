@@ -25,9 +25,6 @@
 //   debug printers get the prefix [unif_] (they clash with evarconv.ml).
 //   All other private helpers also carry the prefix [unif_] (or [u0_] for the
 //   inner functions of [unify_0_with_initial_metas]).
-// * [CDebug] is not ported: [debug_tactic_unification] is the plain flag
-//   [unif_debug_tactic_unification]; the canonical-structure debug output
-//   is governed by [debug_canonical_structures] (as in Structures).
 // * The option "Keyed Unification" is a [Ref[Bool]] registered in [fn init]
 //   (a failure to declare it is an [abort]).
 // * The internal exception [Occur] is the private suberror [UnifOccur];
@@ -42,8 +39,9 @@
 //   [w_unify_to_subterm] (physical equality on hash-consed nodes) is keyed
 //   by the unique node identifier [tuid]. In [AConstr.equal0] names are
 //   compared with the derived structural equality instead of [UserOrd]
-//   (only affects how much hash-consing shares), and the hash of leaves is
-//   [Constr::hash] instead of [ConstrData.hash].
+//   (only affects how much hash-consing shares). The hash of leaves is
+//   [ConstrData.hash] as upstream (not the kernel's hash-consing hash
+//   [Constr::hash], which aborts on evars).
 // * Handlers of [PretypeError] (and of the other errors OCaml catches by
 //   constructor: [Typing.recheck_against]'s [@kernel.TypeError], the
 //   [NoOccurrenceFound] tests of subterm unification) look through
@@ -538,24 +536,22 @@ fn init_unification() -> Unit {
 }
 
 ///|
-/// [debug_tactic_unification] (a plain flag: CDebug is not ported).
-pub let unif_debug_tactic_unification : Ref[Bool] = { val: false }
-
-///|
-fn unif_debug_tactic(pp : () -> @lib.Pp) -> Unit {
-  if unif_debug_tactic_unification.val {
-    @lib.Feedback::msg_debug(pp())
-  }
+/// [debug_tactic_unification]
+let unif_debug_tactic_unification : @lib.CDebugT = @lib.CDebug::create(
+  name="tactic-unification",
+) catch {
+  _ => abort("CDebug.create tactic-unification")
 }
 
 ///|
 /// [debug_canonical_tactic_unification pp]
-fn unif_debug_canonical_tactic_unification(pp : () -> @lib.Pp) -> Unit {
-  if debug_canonical_structures.val {
-    @lib.Feedback::msg_debug(
-      @lib.v(0, @lib.str("tactic-unification:") + @lib.fnl() + pp()),
-    )
-  }
+fn unif_debug_canonical_tactic_unification(
+  pp : () -> @lib.Pp raise,
+) -> Unit raise {
+  debug_canonical_structures(() => @lib.v(
+    0,
+    @lib.str("tactic-unification:") + @lib.fnl() + pp(),
+  ))
 }
 
 ///|

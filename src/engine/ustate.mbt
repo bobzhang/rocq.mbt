@@ -659,7 +659,10 @@ pub fn QState::pr(
     body +
     @lib.str(" |=") +
     @lib.brk(1, 2) +
-    @lib.hov(0, self.elims.pr_qualities(q => pr_quality(prqvar, q))),
+    @lib.hov(
+      0,
+      self.elims.pr_qualities(prqvar),
+    ),
   )
 }
 
@@ -873,14 +876,24 @@ pub fn UState::pr_uctx_qvar(self : UState, l : @kernel.QVar) -> @lib.Pp {
 }
 
 ///|
-/// The kernel's [UniverseInconsistency] carries no printer, so the OCaml
-/// re-raise with [sort_printer uctx] is the identity here.
+/// UState.merge_univ_constraints: the inconsistency is re-raised with
+/// [sort_printer uctx].
 fn merge_univ_constraints(
-  _uctx : UState,
+  uctx : UState,
   cstrs : @kernel.UnivConstraints,
   g : @kernel.UGraph,
 ) -> @kernel.UGraph raise {
-  g.merge_constraints(cstrs)
+  g.merge_constraints(cstrs) catch {
+    @kernel.UniverseInconsistency(_, c, l, r, ex) =>
+      raise @kernel.make_universe_inconsistency(
+        printer=uctx.sort_printer(),
+        c,
+        l,
+        r,
+        ex,
+      )
+    e => raise e
+  }
 }
 
 ///|
@@ -901,26 +914,38 @@ pub(all) enum ConstraintSource {
 ///|
 fn merge_elim_constraints(
   src? : ConstraintSource = Internal,
-  _uctx : UState,
+  uctx : UState,
   cstrs : @kernel.ElimConstraints,
   g : @kernel.QGraph,
 ) -> @kernel.QGraph raise @kernel.EliminationErrorExn {
-  let g = g.merge_constraints(cstrs)
-  match src {
-    Static => g
-    Internal => {
-      if !cstrs.is_empty() {
-        g.check_rigid_paths()
+  try {
+    let g = g.merge_constraints(cstrs)
+    match src {
+      Static => g
+      Internal => {
+        if !cstrs.is_empty() {
+          g.check_rigid_paths()
+        }
+        g
       }
-      g
-    }
-    Rigid => {
-      let mut accu = g
-      for c in cstrs {
-        accu = accu.add_rigid_path(c.left, c.right)
+      Rigid => {
+        let mut accu = g
+        for c in cstrs {
+          accu = accu.add_rigid_path(c.left, c.right)
+        }
+        accu
       }
-      accu
     }
+  } catch {
+    EliminationErrorExn(QualityInconsistency((_, i))) => {
+      let prv = uctx.quality_printer()
+      raise EliminationErrorExn(
+        QualityInconsistency(
+          (Some(prv), i),
+        ),
+      )
+    }
+    e => raise e
   }
 }
 

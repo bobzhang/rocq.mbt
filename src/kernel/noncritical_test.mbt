@@ -57,7 +57,7 @@ test "QGraph.add_quality raises AlreadyDeclared" {
     ignore(g.add_quality(q))
     "added"
   } catch {
-    @kernel.AlreadyDeclared => "AlreadyDeclared"
+    @lib.AlreadyDeclared => "AlreadyDeclared"
     _ => "other"
   }
   assert_eq(r, "AlreadyDeclared")

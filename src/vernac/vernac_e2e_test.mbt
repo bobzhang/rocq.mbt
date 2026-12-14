@@ -844,3 +844,134 @@ test "e2e: error messages" {
     ),
   )
 }
+
+///|
+test "e2e: quality graph (ShowUnivs.v, sort_poly_elab.v)" {
+  let gram = @parsing.Procq::freeze()
+  defer @parsing.Procq::unfreeze(gram)
+  // the summaries (options, ...) are global to the test binary
+  let s0 = @vernac.freeze_full_state()
+  defer (@vernac.unfreeze_full_state(s0) catch { _ => () })
+  let t = e2e_new("E2eQ")
+  t.prelude()
+  // test-suite/output/ShowUnivs.v: the quality graph of [Show Universes]
+  inspect(t.run("Lemma foo@{u v w|u <= v, v <= w} : Prop."), content="")
+  inspect(
+    t.run("Show Universes."),
+    content=(
+      #||UNIVERSES:
+      #| {w v u} | u <= v
+      #|           v <= w
+      #|ALGEBRAIC UNIVERSES:
+      #| {}
+      #|FLEXIBLE UNIVERSES:
+      #| 
+      #|SORTS:
+      #|  |= Prop -> SProp
+      #|     Type -> Prop
+      #|          -> SProp
+      #|     
+      #|WEAK CONSTRAINTS:
+      #| 
+      #|
+      #|Normalized constraints:
+      #| {w v u} | u <= v
+      #|           v <= w
+    ),
+  )
+  inspect(t.run("Abort."), content="")
+  // test-suite/output/sort_poly_elab.v: an inconsistent elimination
+  // constraint is explained by the path of the quality graph
+  t.quiet(["Set Universe Polymorphism."])
+  inspect(
+    t.run("Definition f@{s s';u|s -> s'} (A : Univ@{s;u}) := A."),
+    content="Info: |f is defined",
+  )
+  inspect(
+    t.run("Fail Definition g := f@{Prop Type;_}."),
+    content=(
+      #||The command has indeed failed with message:
+      #|The quality constraints are inconsistent: cannot enforce Prop -> Type
+      #|because it would identify Type and Prop which is inconsistent.
+      #|This is introduced by the constraints Prop -> Type
+    ),
+  )
+}
+///|
+/// test-suite/output/DebugFlags.v: [Set Debug "Cbv"] turns on the CDebug
+/// printer of Cbv.
+test "e2e: Set Debug \"Cbv\" (DebugFlags.v)" {
+  let gram = @parsing.Procq::freeze()
+  defer @parsing.Procq::unfreeze(gram)
+  let s0 = @vernac.freeze_full_state()
+  defer (@vernac.unfreeze_full_state(s0) catch { _ => () })
+  let t = e2e_new("E2eDebugFlags")
+  ignore(t.run("Inductive unit : Set := tt : unit."))
+  ignore(t.run("Definition id (A : Type) (x : A) := x."))
+  inspect(
+    t.run("Set Debug \"ThisFlagDoesNotExist\"."),
+    content=(
+      #|Warning: |There is no debug flag "ThisFlagDoesNotExist". [unknown-debug-flag,default]
+    ),
+  )
+  inspect(t.run("Set Debug \"Cbv\"."), content="")
+  inspect(
+    t.run("Eval cbv in id unit tt."),
+    content=(
+      #|Debug: |[Cbv] Unfolding E2eDebugFlags.id
+      #||     = tt
+      #|     : unit
+    ),
+  )
+  inspect(t.run("Set Debug \"-Cbv\"."), content="")
+  inspect(
+    t.run("Eval cbv in id unit tt."),
+    content=(
+      #||     = tt
+      #|     : unit
+    ),
+  )
+}
+
+///|
+/// The printing of universe inconsistencies: the names of the bound
+/// universes ([UState.merge_univ_constraints] re-raises the inconsistency
+/// with the printer of the universe context, test-suite/output/
+/// UnivBinders.v) and the sorts with a quality ([Sorts.pr]: "Type@{s;"
+/// spc universe "}", sort_poly_elab.v).
+test "e2e: universe inconsistencies (UnivBinders.v, sort_poly_elab.v)" {
+  let gram = @parsing.Procq::freeze()
+  defer @parsing.Procq::unfreeze(gram)
+  let s0 = @vernac.freeze_full_state()
+  defer (@vernac.unfreeze_full_state(s0) catch { _ => () })
+  let t = e2e_new("E2eUnivPrint")
+  t.prelude()
+  t.quiet(["Set Universe Polymorphism."])
+  inspect(
+    t.run("Definition g@{a b} := Type@{a} : Type@{b}."),
+    content="Info: |g is defined",
+  )
+  inspect(
+    t.run("Fail Definition h@{a} := g@{a a}."),
+    content=(
+      #||The command has indeed failed with message:
+      #|Universe inconsistency. Cannot enforce a < a because a = a.
+    ),
+  )
+  t.quiet([
+    "Unset Collapse Sorts ToType.", "Set Printing Universes.", "Set Printing Sort Qualities.",
+  ])
+  inspect(t.run("Definition zog (A:Univ) := A."), content="Info: |zog is defined")
+  inspect(
+    t.run("Fail Definition zog'@{s s'; |} (A:Univ@{s;Set}) := zog@{s';Set} A."),
+    content=(
+      #||The command has indeed failed with message:
+      #|In environment
+      #|A : Univ@{s ; Set}
+      #|The term "A" has type "Univ@{s ; Set}" while it is expected to have type
+      #| "Univ@{s' ; Set}"
+      #|(universe inconsistency: Cannot enforce Type@{s; Set} <= 
+      #|Type@{s'; Set}).
+    ),
+  )
+}

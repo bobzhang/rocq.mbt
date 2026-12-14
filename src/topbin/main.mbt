@@ -31,6 +31,9 @@
 //   timelog2html, repl-with-drop, print-mod-uid) print an error and exit
 //   with code 1.
 // - [rocqworker]'s proof/query/tactic workers do not exist (see src/stm).
+// - Not in upstream: the program first raises its stack limit and
+//   re-executes itself ([@toplevel.os_grow_stack]), as OCaml 5's stack
+//   grows up to 1 GiB.
 
 ///|
 /// [Rocqshim.init_opts] (the part [try_run_queries] uses)
@@ -323,6 +326,8 @@ fn install_micromega_cache_fs() -> Unit {
 ///|
 fn main {
   let argv = @env.args()
+  // the stack of OCaml 5 (see [@toplevel.os_grow_stack])
+  @toplevel.os_grow_stack(argv)
   if argv.length() < 2 {
     error_usage()
   }

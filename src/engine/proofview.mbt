@@ -19,8 +19,10 @@
 //   [tcl_plus].
 // - [Exninfo.info] arguments are dropped ([tcl_zero] takes the error only).
 // - [tcl_zero] on a critical error aborts (OCaml raises an anomaly).
-// - [tclTIMEOUT] / [tclTIMEOUTF] / [tclALLOCLIMIT] cannot interrupt the
-//   tactic (see [NonLogical::timeout]): the tactic runs to completion.
+// - [tclTIMEOUT] / [tclTIMEOUTF] interrupt the tactic only at the
+//   interruption points of [Control.check_for_interrupt] (see
+//   src/lib/control.mbt); [tclALLOCLIMIT] cannot interrupt it (see
+//   [NonLogical::alloc_limit]).
 // - [tclTIME] measures wall-clock time with [@env.now()] (milliseconds).
 // - Lists of goals / tactics are [@list.List]s.
 

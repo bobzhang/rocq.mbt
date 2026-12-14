@@ -175,13 +175,13 @@ pub fn NonLogical::print_char(c : Char) -> NonLogical[Unit] {
 }
 
 ///|
-/// NonLogical.timeout: there is no timer, the computation always runs to
-/// completion ([Ok]).
+/// NonLogical.timeout: [Control.timeout n t ()] (cooperative, see
+/// src/lib/control.mbt).
 pub fn[A] NonLogical::timeout(
-  _n : Double,
+  n : Double,
   t : NonLogical[A],
 ) -> NonLogical[Result[A, Unit]] {
-  { thunk: () => Ok((t.thunk)()) }
+  { thunk: () => @lib.Control::timeout(n, t.thunk) }
 }
 
 ///|

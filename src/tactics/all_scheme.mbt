@@ -21,10 +21,8 @@
 //   private ([split_uparams_nuparams], [partial_suffix],
 //   [get_inductive_sort], ...) are ported again here with the [allsch_]
 //   prefix.
-// * The [CDebug] flags "strpos" and "scheme-all" are not ported: the
-//   messages are printed with [Feedback.msg_debug] when
-//   [@pretyping.allscheme_debug_strpos] (resp. [allscheme_debug_scheme_all])
-//   is set.
+// * [dbg_strpos] is [@pretyping.allscheme_dbg_strpos] (the strict
+//   positivity analysis is in src/pretyping/indrec_support.mbt).
 // * [type ('a, 'b) vars_or_kn] is the private enum [AllschVarsOrKn].
 // * [List.nth] / [List.combine] failures raise [Failure("nth")] /
 //   [@clib.InvalidArgument]; [EConstr.destSort] on a non-sort raises
@@ -41,21 +39,9 @@ type AllschKeys = @list.List[@pretyping.AccessKey]
 type AllschT[A] = @pretyping.LibBindingT[A]
 
 ///|
-/// Debug flag standing for [CDebug.create ~name:"scheme-all"].
-pub let allscheme_debug_scheme_all : Ref[Bool] = Ref(false)
-
-///|
-fn allsch_dbg(pp : () -> @lib.Pp raise) -> Unit raise {
-  if allscheme_debug_scheme_all.val {
-    @lib.Feedback::msg_debug(pp())
-  }
-}
-
-///|
-fn allsch_dbg_strpos(pp : () -> @lib.Pp raise) -> Unit raise {
-  if @pretyping.allscheme_debug_strpos.val {
-    @lib.Feedback::msg_debug(pp())
-  }
+/// [dbg]
+let allsch_dbg : @lib.CDebugT = @lib.CDebug::create(name="scheme-all") catch {
+  _ => abort("CDebug.create scheme-all")
 }
 
 ///|
@@ -187,7 +173,7 @@ fn allsch_compute_user_strpos_aux(
           )
         }
       }
-      allsch_dbg_strpos(() => @lib.str("POSITION IS =") + @lib.int(i))
+      @pretyping.allscheme_dbg_strpos(() => @lib.str("POSITION IS =") + @lib.int(i))
       if i >= strpos.length() {
         abort("Invalid_argument: List.assign")
       }

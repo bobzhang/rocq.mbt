@@ -10,7 +10,7 @@
 // (stmargs.ml).
 //
 // Not ported (no processes, threads or marshalling): asyncTaskQueue.ml,
-// workerPool.ml, tQueue.ml, spawned.ml, partac.ml, the worker side of
+// workerPool.ml, tQueue.ml, spawned.ml, the worker side of
 // [ProofTask] and [QueryTask], and CoqworkmgrApi (see stm_reach.mbt for
 // the behaviour of the scheduler without workers).
 //
@@ -23,11 +23,10 @@
 // Deviations:
 // - [~doc] arguments are kept but unused (there is a single document, as
 //   upstream).
-// - [init_process]: [Spawned.init_channels], [CoqworkmgrApi.init],
-//   [Control.enable_thread_delay] (no threads) and [Partac.enable_par]
-//   (the parallel [par:] solver, which needs workers) are not ported; with
-//   [-async-proofs-tac-j n > 0], [par:] uses the sequential solver of
-//   ComTactic.
+// - [init_process]: [Spawned.init_channels], [CoqworkmgrApi.init] and
+//   [Control.enable_thread_delay] (no threads) are not ported;
+//   [Partac.enable_par] installs the [par:] solver of partac.mbt, whose
+//   tasks run in the current process.
 // - [new_doc]: the private flag [extra-env=...] (environment of workers) is
 //   parsed and ignored.
 // - [current_proof_depth] keeps the upstream behaviour (the inner
@@ -97,8 +96,8 @@ pub fn Stm::init_process(stm_flags : StmOpt) -> Unit raise {
   // Control.enable_thread_delay := true when APon: no threads
   if @lib.async_proofs_worker_id.val == "master" &&
     cur_opt().async_proofs_n_tacworkers > 0 {
-    // Partac.enable_par ~spawn_args ~nworkers: not ported (no workers)
-    ()
+    // the tasks run in the current process (see partac.mbt)
+    enable_par()
   }
 }
 

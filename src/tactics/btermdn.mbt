@@ -26,9 +26,7 @@
 // * The [Environ.Q*] canonizations are the [canonize] methods; the
 //   [QConstant.Map] / [QProjection.Repr.Map] tables are sorted maps and
 //   sets whose keys are canonized at every operation, as [QMap] does.
-// * [CDebug] is not ported: the debug flag "dnet-decomp" is the plain flag
-//   [btdn_debug_flag], and messages are printed with [Feedback.msg_debug] in
-//   the format of [CDebug]. The debug printers cannot raise: when
+// * The debug printers of [debug] ("dnet-decomp") cannot raise: when
 //   [Printer.pr_leconstr_env] raises, the term is printed with
 //   [Termops.Internal.print_constr_env]; when [Printer.pr_lconstr_pattern_env]
 //   raises, the pattern is printed as [<in exception printer>].
@@ -44,17 +42,18 @@
 pub let dnet_depth : Ref[Int] = { val: 8 }
 
 ///|
-/// The debug flag "dnet-decomp" ([CDebug.create ~name:"dnet-decomp" ()]).
-pub let btdn_debug_flag : Ref[Bool] = { val: false }
+/// [debug]
+let btdn_debug_dnet_decomp : @lib.CDebugT = @lib.CDebug::create(
+  name="dnet-decomp",
+) catch {
+  _ => abort("CDebug.create dnet-decomp")
+}
 
 ///|
+/// [debug pp], for printers that cannot raise (see the header).
 fn btdn_debug(pp : () -> @lib.Pp) -> Unit {
-  if btdn_debug_flag.val {
-    @lib.Feedback::msg_debug(
-      @lib.hv(2, @lib.str("[") + @lib.str("dnet-decomp") + @lib.str("]") +
-        @lib.spc() +
-        pp()),
-    )
+  btdn_debug_dnet_decomp(() => pp()) catch {
+    _ => ()
   }
 }
 

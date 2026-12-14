@@ -163,6 +163,7 @@ test "constant predicates" {
     const_body: OpaqueDef({
       body: None,
       private_univs: (@sorted_set.SortedSet([]), @sorted_set.SortedSet([])),
+      handle: None,
     }),
   }
   assert_true(@kernel.constant_has_body(o))

@@ -40,37 +40,22 @@ pub(all) struct UnivNameList {
 }
 
 ///|
-/// Sorts.Quality.printer
-pub(all) struct QualityPrinter {
-  prvar : (@kernel.QVar) -> @lib.Pp
-  prglobal : (@kernel.QGlobal) -> @lib.Pp
-}
+/// Sorts.Quality.printer (defined in the kernel, as upstream)
+pub using @kernel {type QualityPrinter}
 
 ///|
 /// Sorts.Quality.raw_printer
-pub let raw_quality_printer : QualityPrinter = {
-  prvar: q => q.raw_pr(),
-  prglobal: q => @lib.str(q.to_string()),
-}
+pub let raw_quality_printer : QualityPrinter = @kernel.quality_raw_printer
 
 ///|
 /// Sorts.Quality.pr
 pub fn pr_quality(prq : QualityPrinter, q : @kernel.Quality) -> @lib.Pp {
-  match q {
-    QVar(v) => (prq.prvar)(v)
-    QConstant(QProp) => @lib.str("Prop")
-    QConstant(QSProp) => @lib.str("SProp")
-    QConstant(QType) => @lib.str("Type")
-    QGlobal(g) => (prq.prglobal)(g)
-  }
+  q.pr(prq)
 }
 
 ///|
-/// Sorts.printer
-pub(all) struct SortPrinter {
-  prq : QualityPrinter
-  pru : (@kernel.Level) -> @lib.Pp
-}
+/// Sorts.printer (defined in the kernel, as upstream)
+pub using @kernel {type SortPrinter}
 
 ///|
 /// Sorts.raw_printer
@@ -90,14 +75,9 @@ pub fn pr_universe(prl : (@kernel.Level) -> @lib.Pp, u : @kernel.Universe) -> @l
   if u.exprs.length() == 1 {
     pe(u.exprs[0])
   } else {
-    let mut pp = @lib.str("max(")
-    for i, e in u.exprs {
-      if i > 0 {
-        pp = pp + @lib.str(",")
-      }
-      pp = pp + pe(e)
-    }
-    pp + @lib.str(")")
+    @lib.str("max(") +
+    @lib.hov(0, @lib.prlist_with_sep(@lib.pr_comma, pe, @list.List(u.exprs))) +
+    @lib.str(")")
   }
 }
 
@@ -110,17 +90,25 @@ pub fn pr_sort(prs : SortPrinter, s : @kernel.Sort) -> @lib.Pp {
     Set => @lib.str("Set")
     Type(u) => @lib.str("Type@{") + pr_universe(prs.pru, u) + @lib.str("}")
     GSort(q, u) =>
-      @lib.str("Type@{") +
-      (prs.prq.prglobal)(q) +
-      @lib.str(" | ") +
-      pr_universe(prs.pru, u) +
-      @lib.str("}")
+      @lib.hov(
+        0,
+        @lib.str("Type@{") +
+        (prs.prq.prglobal)(q) +
+        @lib.str(";") +
+        @lib.spc() +
+        pr_universe(prs.pru, u) +
+        @lib.str("}"),
+      )
     VSort(q, u) =>
-      @lib.str("Type@{") +
-      (prs.prq.prvar)(q) +
-      @lib.str(" | ") +
-      pr_universe(prs.pru, u) +
-      @lib.str("}")
+      @lib.hov(
+        0,
+        @lib.str("Type@{") +
+        (prs.prq.prvar)(q) +
+        @lib.str(";") +
+        @lib.spc() +
+        pr_universe(prs.pru, u) +
+        @lib.str("}"),
+      )
   }
 }
 

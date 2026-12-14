@@ -626,7 +626,7 @@ pub fn constr_eq(
         } else {
           let csts = csts.force()
           let evd = evd.add_constraints(csts) catch {
-            @kernel.UniverseInconsistency(_, _, _, _) => return fail_universes()
+            @kernel.UniverseInconsistency(_) => return fail_universes()
             e => raise e
           }
           @engine.PvUnsafe::tcl_evars(evd)

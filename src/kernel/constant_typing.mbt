@@ -475,6 +475,7 @@ pub fn infer_opaque(
       @sorted_set.SortedSet::empty(),
       @sorted_set.SortedSet::empty(),
     ),
+    handle: None,
   })
   let typ = typj.utj_val
   let hyps = used_section_variables(

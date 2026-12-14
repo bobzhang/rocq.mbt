@@ -154,6 +154,8 @@ fn with_files(p : Prefs, files : Array[FileT]) -> Prefs {
 ///|
 fn args_options() -> Array[(String, ArgSpec, String)] {
   let wwwcorelib = bs(@boot.coq_config.wwwcorelib)
+  // U+00A0 (UTF-8 encoded, as in cmdArgs.ml): not a separator for Arg.align
+  let nbsp = bs("\u{00a0}")
   let latin1 = {
     charset: "iso-8859-1",
     inputenc: "latin1",
@@ -347,7 +349,7 @@ fn args_options() -> Array[(String, ArgSpec, String)] {
     (
       "--external",
       arg_url_path((url, lp) => add_external_library(lp, url)),
-      "<url> <d>  Set URL for external library <d>",
+      "<url>" + nbsp + "<d> " + nbsp + "Set URL for external library <d>",
     ),
     (
       "--corelib_url",
@@ -369,17 +371,17 @@ fn args_options() -> Array[(String, ArgSpec, String)] {
     (
       "-R",
       arg_path((p, l) => { ..p, paths: [l] + prefs.val.paths }),
-      "<dir> <coqdir>  Map physical dir to Rocq dir",
+      "<dir>" + nbsp + "<coqdir> " + nbsp + "Map physical dir to Rocq dir",
     ),
     (
       "-Q",
       arg_path((p, l) => { ..p, paths: [l] + prefs.val.paths }),
-      "<dir> <coqdir>  Map physical dir to Rocq dir",
+      "<dir>" + nbsp + "<coqdir> " + nbsp + "Map physical dir to Rocq dir",
     ),
     (
       "-package",
       arg_string((p, s) => { ..p, packages: [s] + prefs.val.packages }),
-      "<pkg>  Add mapping for the given package and its dependencies",
+      "<pkg> " + nbsp + "Add mapping for the given package and its dependencies",
     ),
     ("--latin1", arg_set(p => { ..p, encoding: latin1 }), " Set ISO-8859-1 mode"),
     ("--utf8", arg_set(p => { ..p, encoding: utf8 }), " Set UTF-8 mode"),

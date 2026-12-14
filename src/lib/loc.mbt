@@ -236,6 +236,7 @@ pub fn Loc::add_loc(e : Error, loc : Loc) -> Error {
   match e {
     UserError(_, pp) => UserError(Some(loc), pp)
     Anomaly(_, label, pp) => Anomaly(Some(loc), label, pp)
+    WarnError(_, pp, qf) => WarnError(Some(loc), pp, qf)
     LocatedError(_, e) => LocatedError(loc, e)
     e => LocatedError(loc, e)
   }
@@ -247,6 +248,8 @@ pub fn Loc::get_loc(e : Error) -> Loc? {
   match e {
     UserError(loc, _) => loc
     Anomaly(loc, _, _) => loc
+    // [CWarnings.warn] raises [Loc.raise ?loc (WarnError w)]
+    WarnError(loc, _, _) => loc
     LocatedError(loc, _) => Some(loc)
     _ => None
   }

@@ -50,3 +50,14 @@ test "registration: options, summaries, objects of top-level lets" {
     @lib.CWarnings::get_warning("native-compiler-disabled") is There(_),
   )
 }
+
+///|
+test "registration: CDebug flags of top-level lets" {
+  let flags : Array[String] = @lib.CDebug::get_flags()
+    .split(",")
+    .map(s => s.to_owned())
+    .collect()
+  for name in ["scheme-all", "dnet-decomp"] {
+    assert_true(flags.contains(name) || flags.contains("-" + name), msg=name)
+  }
+}

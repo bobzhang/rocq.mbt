@@ -772,13 +772,15 @@ pub impl @clib.VoCodec for TemplateUniverses with vo_decode(r) {
 pub impl @clib.VoCodec for OpaqueProof with vo_encode(self, w) {
   @clib.vo_encode(self.body, w)
   @clib.vo_encode(self.private_univs, w)
+  @clib.vo_encode(self.handle, w)
 }
 
 ///|
 pub impl @clib.VoCodec for OpaqueProof with vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  OpaqueProof::{ body: a0, private_univs: a1 }
+  let a2 = @clib.vo_decode(r)
+  OpaqueProof::{ body: a0, private_univs: a1, handle: a2 }
 }
 
 ///|

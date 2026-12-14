@@ -383,15 +383,8 @@ fn[A] process_cmd_line(
   )
   // Short-circuit -native-compiler options passed via -args
   let project = pcl_filter_extra(warning_fn, proj, proj.extra_args[:])
-  let cmd_line_files = []
-  for i = project.files.length() - 1; i >= 0; i = i - 1 {
-    let f = project.files[i]
-    if f.source == CmdLine {
-      cmd_line_files.push(f)
-    }
-  }
   // [CList.rev (CList.map_filter ... project.files)]
-  cmd_line_files.rev_in_place()
+  let cmd_line_files = project.files.filter(f => f.source == CmdLine).rev()
   let files = expand_paths(project)
   { ..project, cmd_line_files, files }
 }

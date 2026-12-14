@@ -14,6 +14,22 @@ pub(all) struct ElimConstraint {
 }
 
 ///|
+/// Sorts.ElimConstraint.kind. [ElimConstraint] has no kind field, as
+/// [ElimTo] is the only kind.
+#derive(Eq, Compare, Hash, Debug)
+pub(all) enum ElimConstraintKind {
+  ElimTo
+}
+
+///|
+/// Sorts.ElimConstraint.pr_kind
+pub fn ElimConstraintKind::pr(self : ElimConstraintKind) -> @lib.Pp {
+  match self {
+    ElimTo => @lib.str("->")
+  }
+}
+
+///|
 pub type ElimConstraints = @sorted_set.SortedSet[ElimConstraint]
 
 ///|

@@ -216,3 +216,29 @@ test "cerrors: an uncaught Failure prints as OCaml's Printexc" {
   let located : Error = @lib.LocatedError(@lib.Loc::make_loc(1, 2), e)
   inspect(@lib.CErrors::noncritical(located), content="true")
 }
+
+///|
+/// A warning set as an error ([CWarnings.warn] raises
+/// [Loc.raise ?loc (WarnError w)]) keeps its location
+/// (test-suite/output/Deprecation.v, library_attributes.v).
+test "Loc: the location of a WarnError" {
+  let loc = @lib.Loc::make_loc(5, 8)
+  let w : Error = @lib.WarnError(Some(loc), @lib.str("w"), [])
+  @debug.debug_inspect(
+    @lib.Loc::get_loc(w).map(l => l.unloc()),
+    content=(
+      #|Some((5, 8))
+    ),
+  )
+  let w2 = @lib.Loc::add_loc(
+    @lib.WarnError(None, @lib.str("w"), []),
+    @lib.Loc::make_loc(1, 2),
+  )
+  assert_true(w2 is @lib.WarnError(Some(_), _, _))
+  @debug.debug_inspect(
+    @lib.Loc::get_loc(w2).map(l => l.unloc()),
+    content=(
+      #|Some((1, 2))
+    ),
+  )
+}

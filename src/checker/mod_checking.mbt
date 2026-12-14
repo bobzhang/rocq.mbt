@@ -10,14 +10,19 @@
 //   handle of the proof, which do not exist here). The private universes
 //   of the proof are pushed when the constant is polymorphic, as upstream's
 //   [PrivatePolymorphic]; a monomorphic constant's private universes are
-//   part of the library's universes ([PrivateMonomorphic ()]).
+//   part of the library's universes ([PrivateMonomorphic ()]), so they must
+//   be empty: non-empty ones on a monomorphic constant are upstream's
+//   [PrivatePolymorphic _, Monomorphic] case, the [assert false] (an empty
+//   set cannot be told from [PrivateMonomorphic ()], see
+//   [chk_opaque_universes]).
 // - No VM: [Modops.compile_signature] is never called (the bytecode of
 //   implementations is only compiled with -bytecode-compiler yes upstream,
 //   and there is no bytecode compiler here).
 // - [Partial_subst] (whose implementation is private to the kernel port) is
 //   [ChkLincheck] here: only the write-once discipline matters, the values
-//   are units except the number of arguments of term holes. Writing a slot
-//   twice is the anomaly of [WriteOnceArray.add].
+//   are units except the number of arguments of term holes. Its errors are
+//   [WriteOnceArray]'s [Invalid_argument]s (a negative size, writing a slot
+//   twice, an unfilled slot).
 // - [KerName.Set]/[KerName.Map] are sorted sets/maps in the HMap order of
 //   [KerName] (PORTING.md, Orders); [elements]/[fold ... kn :: acc] give
 //   the reverse of that order, as upstream.
@@ -118,6 +123,23 @@ fn chk_if_verbose(pp : () -> @lib.Pp) -> Unit {
 }
 
 ///|
+/// [match u, cb.const_universes with ...] of [check_constant_declaration]
+/// on an opaque proof whose private universes are [u] (see the header):
+/// [None] for upstream's [assert false].
+fn chk_opaque_universes(
+  env : @kernel.Env,
+  u : @kernel.ContextSet,
+  univs : @kernel.Universes,
+) -> @kernel.Env? raise {
+  match univs {
+    // [PrivateMonomorphic (), Monomorphic]
+    Monomorphic => if u.is_empty() { Some(env) } else { None }
+    // [PrivatePolymorphic local, Polymorphic _]
+    Polymorphic(_) => Some(env.push_subgraph(u))
+  }
+}
+
+///|
 /// [check_constant_declaration env st kn cb] (the inner one)
 fn chk_check_constant_declaration_inner(
   env : @kernel.Env,
@@ -150,9 +172,10 @@ fn chk_check_constant_declaration_inner(
     Def(c) => (Some(c), env)
     OpaqueDef(o) => {
       let (c, u) = chk_indirect_accessor(o)
-      let env = match cb.const_universes {
-        Monomorphic => env
-        Polymorphic(_) => env.push_subgraph(u)
+      let env = match chk_opaque_universes(env, u, cb.const_universes) {
+        Some(env) => env
+        None =>
+          abort("Mod_checking.check_constant_declaration: assert false")
       }
       (Some(c), env)
     }
@@ -211,8 +234,11 @@ priv struct ChkLincheck {
 }
 
 ///|
-/// [Partial_subst.make nvars]
-fn ChkLincheck::make(n : (Int, Int, Int)) -> ChkLincheck {
+/// [Partial_subst.make nvars] ([Array.make] fails on a negative size)
+fn ChkLincheck::make(n : (Int, Int, Int)) -> ChkLincheck raise {
+  if n.0 < 0 || n.1 < 0 || n.2 < 0 {
+    raise @clib.InvalidArgument("Array.make")
+  }
   {
     terms: Array::make(n.0, None),
     quals: Array::make(n.1, None),
@@ -227,7 +253,7 @@ fn[A] chk_write_once(a : Array[A?], i : Int, v : A) -> Array[A?] raise {
     raise @clib.InvalidArgument("index out of bounds")
   }
   guard a[i] is None else {
-    @lib.anomaly(@lib.str("Tried to write the same cell twice."))
+    raise @clib.InvalidArgument("Tried to add duplicate in NoDupArray.")
   }
   let a = a.copy()
   a[i] = Some(v)
@@ -260,23 +286,23 @@ fn ChkLincheck::maybe_add_univ(self : ChkLincheck, io : Int?) -> ChkLincheck rai
 
 ///|
 /// [Partial_subst.to_arrays] (the holes profile only); a missing slot is
-/// [WriteOnceArray.to_array]'s anomaly.
+/// [WriteOnceArray.to_array]'s [Invalid_argument].
 fn ChkLincheck::holes_profile(self : ChkLincheck) -> Array[Int] raise {
   let res = []
   for x in self.terms {
     match x {
       Some(v) => res.push(v)
-      None => @lib.anomaly(@lib.str("Partial_subst: unfilled cell."))
+      None => raise @clib.InvalidArgument("Tried to cast non-full NoDupArray.")
     }
   }
   for x in self.quals {
     guard x is Some(_) else {
-      @lib.anomaly(@lib.str("Partial_subst: unfilled cell."))
+      raise @clib.InvalidArgument("Tried to cast non-full NoDupArray.")
     }
   }
   for x in self.univs {
     guard x is Some(_) else {
-      @lib.anomaly(@lib.str("Partial_subst: unfilled cell."))
+      raise @clib.InvalidArgument("Tried to cast non-full NoDupArray.")
     }
   }
   res

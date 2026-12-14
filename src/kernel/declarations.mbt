@@ -13,6 +13,10 @@ pub(all) struct TemplateUniverses {
 
 ///|
 /// Opaqueproof.opaque: the body of an opaque constant, possibly not loaded.
+/// [handle] is the library and the handle of the proof in that library's
+/// opaque table ([Opaqueproof.repr]'s [DirPath.t * int]), set when the
+/// proof is pushed in the opaque table of [Safe_typing] and kept by
+/// discharge and substitution, as upstream's [Indirect] keeps them.
 #derive(Debug)
 pub(all) struct OpaqueProof {
   mut body : Constr?
@@ -20,6 +24,7 @@ pub(all) struct OpaqueProof {
     @sorted_set.SortedSet[Level],
     @sorted_set.SortedSet[UnivConstraint],
   )
+  mut handle : (DirPath, Int32)?
 }
 
 ///|

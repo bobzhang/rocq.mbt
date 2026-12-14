@@ -66,7 +66,7 @@ fn run(dir : String, args : Array[String]) -> (String, String) raise {
     e => Err(e)
   }
   @sysio.chdir(cwd)
-  mf_out.val = @sysio.print_string
+  mf_out.val = mf_print_stdout
   mf_err.val = @sysio.prerr_string
   match r {
     Ok(_) => (out.to_string(), err.to_string())
@@ -514,4 +514,53 @@ test "physical_dir_of_logical_dir, is_prefix, read_meta_top_field" {
   )
   assert_eq(read_meta_rocqpath(dir + "/META.x"), Some("Outer.Path"))
   assert_eq(read_meta_directory(dir + "/META.x"), None)
+}
+
+///|
+test "files: any byte is copied, open_in's errors" {
+  // the lossless decoding of bytes
+  let b = b"a\xc3\xa9\xf0\x9f\x98\x80 \xff\xe9\xc0\x80\xed\xa0\x80\xe2\x82\n"
+  assert_eq(encode_bytes(decode_bytes(b)), b)
+  assert_eq(decode_bytes(b"a\xc3\xa9\xf0\x9f\x98\x80"), "a\u{e9}\u{1f600}")
+  let dir = temp_dir()
+  // META.*.in is copied byte for byte
+  let meta = b"description = \"caf\xe9\"\n# \xff\xfe\n"
+  @fs.write_bytes_to_file(dir + "/META.pkg.in", meta)
+  ignore(copy_meta_in(dir + "/META.pkg.in"))
+  assert_eq(@fs.read_file_to_bytes(dir + "/META.pkg"), meta)
+  // as the standard output
+  let out = StringBuilder()
+  mf_out.val = s => out.write_string(s)
+  let oc = stdout_channel()
+  oc.output_string(read_whole_file(dir + "/META.pkg.in"))
+  oc.close_out()
+  mf_out.val = mf_print_stdout
+  assert_eq(encode_bytes(out.to_string()), meta)
+  // [open_in]'s errors, and reading a directory
+  make_tree(dir, [("_CoqProject", "a.v\n")])
+  assert_eq(
+    parsing_error(dir, ["-f", "_CoqProject/x"]),
+    "_CoqProject/x: Not a directory",
+  )
+  let r = try read_whole_file(dir) catch {
+    SysError(m) => m
+  } noraise {
+    _ => "ok"
+  }
+  assert_eq(r, "Is a directory")
+  @fs.create_dir(dir + "/locked")
+  ignore(@sysio.command("chmod 000 '" + dir + "/locked'"))
+  if @sysio.command("test -r '" + dir + "/locked'") != 0 {
+    assert_eq(
+      parsing_error(dir, ["-f", "locked"]),
+      "locked: Permission denied",
+    )
+    let r = try read_whole_file(dir + "/locked") catch {
+      SysError(m) => m.replace_all(old=dir, new="D")
+    } noraise {
+      _ => "ok"
+    }
+    assert_eq(r, "D/locked: Permission denied")
+  }
+  ignore(@sysio.command("chmod 755 '" + dir + "/locked'"))
 }

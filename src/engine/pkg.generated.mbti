@@ -896,11 +896,11 @@ pub fn pr_level_with_global_universes(binders? : UniverseBinders, @kernel.Level)
 
 pub fn pr_meta(Int32) -> @lib.Pp
 
-pub fn pr_quality(QualityPrinter, @kernel.Quality) -> @lib.Pp
+pub fn pr_quality(@kernel.QualityPrinter, @kernel.Quality) -> @lib.Pp
 
 pub fn pr_quality_with_global_universes(binders? : UniverseBinders, @kernel.Quality) -> @lib.Pp
 
-pub fn pr_sort(SortPrinter, @kernel.Sort) -> @lib.Pp
+pub fn pr_sort(@kernel.SortPrinter, @kernel.Sort) -> @lib.Pp
 
 pub fn pr_universe((@kernel.Level) -> @lib.Pp, @kernel.Universe) -> @lib.Pp
 
@@ -958,11 +958,11 @@ pub let quality_or_set_qtype : QualityOrSet
 
 pub let quality_or_set_sprop : QualityOrSet
 
-pub fn quality_printer_of_binders(UniverseBinders) -> QualityPrinter
+pub fn quality_printer_of_binders(UniverseBinders) -> @kernel.QualityPrinter
 
-pub let raw_quality_printer : QualityPrinter
+pub let raw_quality_printer : @kernel.QualityPrinter
 
-pub let raw_sort_printer : SortPrinter
+pub let raw_sort_printer : @kernel.SortPrinter
 
 pub fn reachable_from_evars(EvarMap, @sorted_set.SortedSet[Int32]) -> @sorted_set.SortedSet[Int32]
 
@@ -1016,7 +1016,7 @@ pub fn shelve_unifiable() -> BackState[Unit, LogicalState[PEnv, Bool, (Proofview
 
 pub fn sort_hdchar(@kernel.Sort) -> String
 
-pub fn sort_printer_of_binders(UniverseBinders) -> SortPrinter
+pub fn sort_printer_of_binders(UniverseBinders) -> @kernel.SortPrinter
 
 pub let store_empty : Store
 
@@ -1517,7 +1517,7 @@ pub fn EvarMap::pr_shelf(Self) -> @lib.Pp
 pub fn EvarMap::push_future_goals(Self) -> Self
 pub fn EvarMap::push_shelf(Self) -> Self
 pub fn EvarMap::quality_of_name(Self, String) -> @kernel.QVar?
-pub fn EvarMap::quality_printer(Self) -> QualityPrinter
+pub fn EvarMap::quality_printer(Self) -> @kernel.QualityPrinter
 pub fn EvarMap::raw_map(Self, (Int32, EvarInfo) -> EvarInfo raise?) -> Self raise?
 pub fn EvarMap::raw_map_undefined(Self, (Int32, EvarInfo) -> EvarInfo raise?) -> Self raise?
 pub fn EvarMap::remove(Self, Int32) -> Self
@@ -1541,7 +1541,7 @@ pub fn EvarMap::set_ustate(Self, ignore_namespace? : Bool, UState) -> Self
 pub fn EvarMap::shelf(Self) -> Array[Int32]
 pub fn EvarMap::shelve(Self, Array[Int32]) -> Self
 pub fn EvarMap::sort_context_set(Self) -> SortContextSet
-pub fn EvarMap::sort_printer(Self) -> SortPrinter
+pub fn EvarMap::sort_printer(Self) -> @kernel.SortPrinter
 pub fn EvarMap::to_universe_context(Self) -> @kernel.UContext
 pub fn EvarMap::transfer_name(Self, Int32, Int32) -> Self
 pub fn EvarMap::undefined_map(Self) -> @sorted_map.SortedMap[Int32, EvarInfo]
@@ -1787,7 +1787,7 @@ pub(all) struct PContextSet {
 }
 pub fn PContextSet::add_level(Self, @kernel.Level) -> Self
 pub fn PContextSet::is_empty(Self) -> Bool
-pub fn PContextSet::pr(Self, SortPrinter) -> @lib.Pp
+pub fn PContextSet::pr(Self, @kernel.SortPrinter) -> @lib.Pp
 pub fn PContextSet::union(Self, Self) -> Self
 pub fn PContextSet::univ_constraints(Self) -> @sorted_set.SortedSet[@kernel.UnivConstraint]
 pub fn PContextSet::univ_context_set(Self) -> @kernel.ContextSet
@@ -1871,7 +1871,7 @@ pub fn QState::is_rigid(Self, @kernel.QVar) -> Bool
 pub fn QState::merge_constraints(Self, (@kernel.QGraph) -> @kernel.QGraph raise) -> Self raise
 pub fn QState::normalize_elim_constraints(Self, @sorted_set.SortedSet[@kernel.ElimConstraint]) -> @sorted_set.SortedSet[@kernel.ElimConstraint]
 pub fn QState::of_elims(@kernel.QGraph) -> Self
-pub fn QState::pr(Self, QualityPrinter, (@kernel.QVar) -> String?) -> @lib.Pp
+pub fn QState::pr(Self, @kernel.QualityPrinter, (@kernel.QVar) -> String?) -> @lib.Pp
 pub fn QState::repr(Self, @kernel.QVar) -> @kernel.Quality
 pub fn QState::set_elims(Self, @kernel.QGraph) -> Self
 pub fn QState::undefined(Self) -> @sorted_set.SortedSet[@kernel.QVar]
@@ -1890,16 +1890,11 @@ pub fn QualityOrSet::is_sprop(Self) -> Bool
 pub fn QualityOrSet::is_type(Self) -> Bool
 pub fn QualityOrSet::of_quality(@kernel.Quality) -> Self
 pub fn QualityOrSet::of_sort(@kernel.Sort) -> Self
-pub fn QualityOrSet::pr(Self, QualityPrinter) -> @lib.Pp
+pub fn QualityOrSet::pr(Self, @kernel.QualityPrinter) -> @lib.Pp
 pub fn QualityOrSet::quality(Self) -> @kernel.Quality
 pub fn QualityOrSet::raw_pr(Self) -> @lib.Pp
 pub impl @clib.VoCodec for QualityOrSet
 pub impl Compare for QualityOrSet
-
-pub(all) struct QualityPrinter {
-  prvar : (@kernel.QVar) -> @lib.Pp
-  prglobal : (@kernel.QGlobal) -> @lib.Pp
-}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct QuestionMark {
@@ -1952,14 +1947,9 @@ pub(all) struct SortContextSet {
 }
 pub fn SortContextSet::diff(Self, Self) -> Self
 pub fn SortContextSet::is_empty(Self) -> Bool
-pub fn SortContextSet::pr(Self, SortPrinter) -> @lib.Pp
+pub fn SortContextSet::pr(Self, @kernel.SortPrinter) -> @lib.Pp
 pub fn SortContextSet::union(Self, Self) -> Self
 pub impl @clib.VoCodec for SortContextSet
-
-pub(all) struct SortPrinter {
-  prq : QualityPrinter
-  pru : (@kernel.Level) -> @lib.Pp
-}
 
 pub(all) struct Status {
 }
@@ -2128,13 +2118,13 @@ pub fn UState::pr_uctx_qvar(Self, @kernel.QVar) -> @lib.Pp
 pub fn UState::pr_weak(Self, (@kernel.Level) -> @lib.Pp) -> @lib.Pp
 pub fn UState::qualid_of_level(Self, @kernel.Level) -> @lib.CAst[@library.FullPath]?
 pub fn UState::quality_of_name(Self, String) -> @kernel.QVar?
-pub fn UState::quality_printer(Self) -> QualityPrinter
+pub fn UState::quality_printer(Self) -> @kernel.QualityPrinter
 pub fn UState::restrict(Self, @sorted_set.SortedSet[@kernel.Level]) -> Self raise
 pub fn UState::restrict_even_binders(Self, @sorted_set.SortedSet[@kernel.Level]) -> Self raise
 pub fn UState::set_above_prop(Self, @kernel.QVar, AboveProp) -> Self raise
 pub fn UState::set_supply_namespace(Self, String) -> Self
 pub fn UState::sort_context_set(Self) -> SortContextSet
-pub fn UState::sort_printer(Self) -> SortPrinter
+pub fn UState::sort_printer(Self) -> @kernel.SortPrinter
 pub fn UState::subst(Self) -> UnivFlex
 pub fn UState::supply_namespace(Self) -> String
 pub fn UState::ugraph(Self) -> @kernel.UGraph
@@ -2344,9 +2334,13 @@ pub type PState = (Proofview, @kernel.Env)
 
 pub type Proof[A] = BackState[A, LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], LogicalState[PEnv, Bool, (Proofview, @kernel.Env), TraceIncr[InfoTag]], Error]
 
+pub using @kernel {type QualityPrinter}
+
 pub type QualitySubstFn = (@kernel.QVar) -> @kernel.Quality
 
 pub type Reified[A] = ListView[A, Error]
+
+pub using @kernel {type SortPrinter}
 
 pub using @clib {type DynTag as StoreField}
 

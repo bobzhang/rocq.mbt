@@ -159,7 +159,7 @@ fn himsg_utf8_length(s : String) -> Int32 {
 /// [vernac_interp_error_handler]
 fn himsg_vernac_interp_error_handler(e : Error) -> @lib.Pp? raise {
   let pp = match e {
-    @kernel.UniverseInconsistency(_, _, _, _) as i =>
+    @kernel.UniverseInconsistency(_) as i =>
       @lib.str("Universe inconsistency.") +
       @lib.spc() +
       himsg_explain_universe_inconsistency(

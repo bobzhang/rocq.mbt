@@ -21,6 +21,13 @@
 // former [fn init]s of the other files are functions [init_FILE] called
 // here.
 
+// AllScheme (all_scheme.mbt)
+
+///|
+fn init {
+  @clib.keep_alive(allsch_dbg)
+}
+
 // Tacticals (tacticals.mbt)
 
 ///|
@@ -327,6 +334,13 @@ fn init {
 ///|
 fn init {
   init_stdarg()
+}
+
+// Btermdn (btermdn.mbt)
+
+///|
+fn init {
+  @clib.keep_alive(btdn_debug_dnet_decomp)
 }
 
 // Hints (hints.mbt, hints_part3.mbt)

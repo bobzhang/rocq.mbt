@@ -1,11 +1,11 @@
 import {
   "bobzhang/rocq/src/tools/sysio",
   "bobzhang/rocq/src/boot",
-  "moonbitlang/x/fs",
 }
 
 import {
   "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x/fs",
 } for "wbtest"
 
 supported_targets = "native"

@@ -39,15 +39,10 @@
 //   [explain_evar_kind]), the right one is computed first (as in
 //   src/printing).
 // * [UGraph.explain_universe_inconsistency] takes a [Sorts.printer]
-//   upstream; the kernel port takes a level printer and prints the other
-//   sorts with [Sort::to_string]. [himsg_explain_universe_inconsistency]
-//   is the OCaml function on a [SortPrinter] (the universe inconsistency
-//   of the kernel port carries no printer of its own).
-// * [QGraph.merge] and [QGraph.explain_elimination_error] are not ported
-//   in src/kernel; they are ported here privately. The kernel port's
-//   [QualityInconsistency] carries neither the constraint kind (always
-//   [ElimTo], printed "->"), nor an alternative printer, nor an
-//   explanation path: the explanation part is empty.
+//   upstream; the kernel port takes a level printer and prints the
+//   qualities of the other sorts with the raw quality printer.
+//   [himsg_explain_universe_inconsistency] is the OCaml function on a
+//   default [SortPrinter] (used when the error carries no printer).
 // * [Univ.Level.Set.elements] (an HMap) is the reverse of the set order
 //   (see PORTING.md), so the levels of [UndeclaredUniverses] (an array in
 //   set order) are printed reversed.
@@ -534,16 +529,6 @@ fn himsg_pr_db(env : @kernel.Env, i : Int32) -> @lib.Pp {
 }
 
 ///|
-/// [Sorts.Quality.Constants.pr]
-fn himsg_pr_qconst(q : @kernel.QConst) -> @lib.Pp {
-  match q {
-    QProp => @lib.str("Prop")
-    QSProp => @lib.str("SProp")
-    QType => @lib.str("Type")
-  }
-}
-
-///|
 /// [UVars.Variance.pr]
 fn himsg_pr_variance(v : @kernel.Variance) -> @lib.Pp {
   match v {
@@ -554,13 +539,15 @@ fn himsg_pr_variance(v : @kernel.Variance) -> @lib.Pp {
 }
 
 ///|
-/// [UGraph.explain_universe_inconsistency printer err] (see the header).
+/// [UGraph.explain_universe_inconsistency default_printer err] (see the
+/// header).
 fn himsg_explain_universe_inconsistency(
-  printer : @engine.SortPrinter,
+  default_printer : @engine.SortPrinter,
   err : @kernel.UniverseInconsistency,
 ) -> @lib.Pp {
   match err {
-    UniverseInconsistency(o, u, v, p) => {
+    UniverseInconsistency(printer, o, u, v, p) => {
+      let printer = printer.unwrap_or(default_printer)
       let pr_uni = (s : @kernel.Sort) => {
         match s {
           Set => @lib.str("Set")
@@ -610,97 +597,12 @@ fn himsg_explain_universe_inconsistency(
 }
 
 ///|
-/// [QGraph.explain_elimination_error defprv err] (see the header).
+/// [QGraph.explain_elimination_error defprv err]
 fn himsg_explain_elimination_error(
   defprv : @engine.QualityPrinter,
   err : @kernel.EliminationError,
 ) -> @lib.Pp {
-  let pr = (q : @kernel.Quality) => @engine.pr_quality(defprv, q)
-  match err {
-    IllegalConstraintFromSProp(q) =>
-      @lib.str(
-        "Enforcing elimination constraints from SProp to any other sort is not allowed. ",
-      ) +
-      @lib.brk(1, 0) +
-      @lib.str("This expression would enforce that SProp eliminates to ") +
-      pr(q) +
-      @lib.str(".")
-    IllegalConstantConstraint(q1, q2) =>
-      @lib.str(
-        "Enforcing elimination constraints between constant sorts (Type, Prop or SProp) is not allowed.",
-      ) +
-      @lib.brk(1, 0) +
-      @lib.str("Here: ") +
-      himsg_pr_qconst(q1) +
-      @lib.str(" and ") +
-      himsg_pr_qconst(q2) +
-      @lib.str(".")
-    CreatesForbiddenPath(q1, q2) =>
-      @lib.str(
-        "This expression would enforce a non-declared elimination constraint between",
-      ) +
-      @lib.spc() +
-      pr(q1) +
-      @lib.spc() +
-      @lib.str("and") +
-      @lib.spc() +
-      pr(q2)
-    MultipleDominance(q1, qv, q2) => {
-      let pr_elim = (q : @kernel.Quality) => {
-        pr(q) + @lib.spc() + @lib.str("->") + @lib.spc() + pr(qv)
-      }
-      @lib.str("This expression enforces") +
-      @lib.spc() +
-      pr_elim(q1) +
-      @lib.spc() +
-      @lib.str("and") +
-      @lib.spc() +
-      pr_elim(q2) +
-      @lib.spc() +
-      @lib.str("which might make type-checking undecidable")
-    }
-    QualityInconsistency(q1, q2) =>
-      // [ElimConstraint.pr_kind ElimTo] is "->"; no explanation is
-      // available (see the header)
-      @lib.str("The quality constraints are inconsistent: ") +
-      @lib.str("cannot enforce") +
-      @lib.spc() +
-      pr(q1) +
-      @lib.spc() +
-      @lib.str("->") +
-      @lib.spc() +
-      pr(q2) +
-      @lib.spc() +
-      @lib.mt()
-  }
-}
-
-///|
-/// [QGraph.merge g g']
-fn himsg_qgraph_merge(
-  g : @kernel.QGraph,
-  g_ : @kernel.QGraph,
-) -> @kernel.QGraph raise {
-  let qs = g_.domain()
-  let mut g = g
-  for q in qs {
-    // [try add_quality q acc with _ -> acc]: the kernel port aborts where
-    // OCaml fails an assertion ([QConstant]), so these are skipped before
-    // the call, as are the qualities of [g]'s domain ([AlreadyDeclared],
-    // caught below)
-    if q is QConstant(_) || g.domain().contains(q) {
-      continue
-    }
-    g = g.add_quality(q) catch { _ => g }
-  }
-  for q in qs {
-    for q_ in qs {
-      if g_.eliminates_to(q, q_) {
-        g = g.enforce_eliminates_to(q, q_)
-      }
-    }
-  }
-  g
+  @kernel.explain_elimination_error(defprv, err)
 }
 
 // Kernel type errors -------------------------------------------------------------
@@ -840,7 +742,7 @@ fn himsg_explain_elim_arity(
           pp(())
         }
       }
-      let g = himsg_qgraph_merge(env.qualities(), sigma.elim_graph())
+      let g = env.qualities().merge(sigma.elim_graph())
       let env = env.set_qualities(g)
       let squash = match @kernel.is_squashed(env, specif, ind.1) {
         Some(s) => s

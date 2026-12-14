@@ -387,3 +387,67 @@ test "_CoqProject: syntax errors, directories" {
   assert_eq(err, "")
   assert_eq(code, 0)
 }
+
+///|
+test "-package: Rocq packages from META files" {
+  let dir = mk_files("rocqpkg", [
+    ("x.v", "Require My.A.\n"),
+    ("inc/rocq.d/A.v", ""),
+    (
+      "inc/META.mypkg",
+      (
+        #|rocqpath = "My"
+        #|requires = "other"
+      ),
+    ),
+    // no rocqpath: not a Rocq package
+    ("inc/other/META", "requires = \"\"\n"),
+    ("inc/META.loop", "rocqpath = \"L\"\nrequires = \"loop\"\n"),
+    ("inc/META.bad", "rocqpath = \"B\"\npackage"),
+  ])
+  let (code, out, err, _) = in_dir(dir, () => capture_run([
+    "-boot", "-worker", "W", "-I", "inc", "-package", "mypkg", "x.v",
+  ]))
+  assert_eq(
+    out,
+    "x.vo x.glob x.v.beautified x.required_vo: x.v inc/rocq.d/A.vo W\n",
+  )
+  assert_eq(err, "")
+  assert_eq(code, 0)
+  let run = (p : String) => {
+    let (code, out, err, _) = in_dir(dir, () => capture_run([
+      "-boot", "-worker", "W", "-I", "inc", "-package", p, "x.v",
+    ]))
+    "\{code} [\{out}] \{err}"
+  }
+  inspect(
+    run("nope"),
+    content=(
+      #|1 [] Error: Failed to locate package nope
+      #|
+    ),
+  )
+  inspect(
+    run("loop"),
+    content=(
+      #|1 [] Error: Dependency loop on package: loop
+      #|
+    ),
+  )
+  // a META file ending with "package" is a syntax error, not a crash
+  let r = run("bad")
+  assert_true(r.has_prefix("1 [] "))
+  assert_true(r.contains("Syntax error in META file"))
+}
+
+///|
+test "_CoqProject: command-line files in order" {
+  let p = cmdline_args_to_project(
+    warning_fn=_ => (),
+    curdir=".",
+    parse_extra=(_, _, _) => None,
+    (),
+    ["a.v", "b.v", "c.v"],
+  )
+  inspect(p.cmd_line_files.map(f => f.thing).join(" "), content="a.v b.v c.v")
+}

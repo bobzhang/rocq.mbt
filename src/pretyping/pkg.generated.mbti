@@ -45,7 +45,7 @@ pub let all_no_fail_flags : InferenceFlags
 
 pub fn all_schemes() -> @sorted_map.SortedMap[@kernel.GlobRef, @sorted_map.SortedMap[String, @kernel.GlobRef]]
 
-pub let allscheme_debug_strpos : @ref.Ref[Bool]
+pub fn allscheme_dbg_strpos(() -> @lib.Pp raise) -> Unit raise
 
 pub fn always_dependent_elim((@kernel.MutualInductiveBody, @kernel.OneInductiveBody)) -> Bool
 
@@ -245,11 +245,11 @@ pub fn current_occurrence(OccurrencesCount) -> Int32
 
 pub fn deactivate_hook(name~ : String) -> Unit
 
-pub let debug_RAKAM : @ref.Ref[Bool]
+pub fn debug_RAKAM(() -> @lib.Pp raise) -> Unit raise
 
-pub let debug_canonical_structures : @ref.Ref[Bool]
+pub fn debug_RAKAM_is_set() -> Bool
 
-pub let debug_cbv : @ref.Ref[Bool]
+pub fn debug_canonical_structures(() -> @lib.Pp raise) -> Unit raise
 
 pub fn declare_coercion(@kernel.Env, @engine.EvarMap, update? : Bool, CoeInfoTyp) -> Unit raise
 
@@ -594,8 +594,6 @@ pub fn hnf_prod_appvect(@kernel.Env, @engine.EvarMap, @kernel.Constr, Array[@ker
 pub fn in_every_hyp(ClauseExpr[String]) -> Bool
 
 pub fn ind_of_ind_type(InductiveType) -> @kernel.Inductive
-
-pub let indrec_debug_generate_eliminators : @ref.Ref[Bool]
 
 pub fn inductive_alldecls(@kernel.Env, (@kernel.Inductive, @kernel.Instance)) -> @kernel.RelContext
 
@@ -1339,8 +1337,6 @@ pub fn understand_tcc_ty(flags? : InferenceFlags, @kernel.Env, @engine.EvarMap, 
 pub fn understand_uconstr(flags? : InferenceFlags, expected_type? : TypingConstraint, @kernel.Env, @engine.EvarMap, ClosedGlobConstr) -> (@engine.EvarMap, @kernel.Constr) raise
 
 pub fn unfoldn(@list.List[(OccurrencesGen[Int32], EvaluableRef)], @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
-
-pub let unif_debug_tactic_unification : @ref.Ref[Bool]
 
 pub fn unify(flags? : UnifyFlags, with_ho? : Bool, @kernel.Env, @engine.EvarMap, @kernel.ConvPb, @kernel.Constr, @kernel.Constr) -> @engine.EvarMap raise
 
@@ -2246,8 +2242,8 @@ pub fn LibBinding::naming_hd_fresh(@kernel.RelDecl) -> (LibBindingState, @engine
 pub fn LibBinding::naming_hd_fresh_dep(Bool) -> (@kernel.RelDecl) -> (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, @kernel.RelDecl) raise
 pub fn LibBinding::naming_id(@kernel.RelDecl) -> (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, @kernel.RelDecl) raise
 pub fn LibBinding::new_univ_level_variable(name? : String, @engine.Rigid) -> (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Level) raise
-pub fn LibBinding::print_current_context((() -> @lib.Pp) -> Unit, String) -> (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, Unit) raise
-pub fn LibBinding::print_term((() -> @lib.Pp) -> Unit, String, @kernel.Constr) -> (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, Unit) raise
+pub fn LibBinding::print_current_context((() -> @lib.Pp raise) -> Unit raise, String) -> (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, Unit) raise
+pub fn LibBinding::print_term((() -> @lib.Pp raise) -> Unit raise, String, @kernel.Constr) -> (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, Unit) raise
 pub fn LibBinding::read_by_decl(@kernel.RelContext, (@kernel.RelDecl, (AccessKey) -> (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise) -> (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise, (Int32, AccessKey, (@list.List[AccessKey]) -> (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise) -> (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise, (Int32, AccessKey, (@list.List[AccessKey]) -> (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise) -> (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise, (@list.List[AccessKey]) -> (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise) -> (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise
 pub fn[A] LibBinding::rebind(((@kernel.Constr) -> @kernel.Constr, A) -> A, LibBindingBinder, Freshness, (@kernel.RelDecl) -> (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, @kernel.RelDecl) raise, @kernel.Constr, ((@list.List[AccessKey], AccessKey)) -> (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, A) raise) -> (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, A) raise
 pub fn LibBinding::retyping_judgment_of(@kernel.Constr) -> (LibBindingState, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Judgment) raise

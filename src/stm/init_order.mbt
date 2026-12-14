@@ -10,7 +10,8 @@
 //   WorkerPool, Dag, Vcs, TQueue, Spawned, AsyncTaskQueue, Partac, Stm,
 //   Stmargs, ProofBlockDelimiter.
 //
-// Only Stm (stm.mbt, stm_state.mbt) and ProofBlockDelimiter register
+// Only AsyncTaskQueue (the printer of [RemoteException], in partac.mbt),
+// Partac, Stm (stm.mbt, stm_state.mbt) and ProofBlockDelimiter register
 // anything. Every [fn init] of the package is below, in that order (module
 // order, then source order within each module). MoonBit runs the [fn init]
 // blocks of a file in source order and evaluates the top-level [let]s that
@@ -18,6 +19,20 @@
 // per registering [let] (passed to [@clib.keep_alive]), and the bodies of
 // the former [fn init]s of the other files are functions [init_FILE]
 // called here.
+
+// AsyncTaskQueue (partac.mbt: [RemoteException])
+
+///|
+fn init {
+  init_partac()
+}
+
+// Partac (partac.mbt)
+
+///|
+fn init {
+  @clib.keep_alive(partac_command_focus)
+}
 
 // Stm (stm_state.mbt, stm.mbt)
 

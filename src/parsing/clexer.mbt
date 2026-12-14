@@ -30,8 +30,6 @@
 //   non-raising closure type).
 //   [terminal_number] [failwith]s on ill-formed input, which is never
 //   caught upstream: it aborts (its input is a literal number).
-// * [CDebug.create ~name:"comment-lexing"] is not ported (CDebug is not);
-//   it is the plain flag [comment_lexing_debug].
 // * [Lexer.State.t] (a 4-tuple) is the record [LexerState]; the lexers
 //   ([module Lexer], [module LexerDiff]) are gramlib lexer records
 //   ([CLexer::lexer()], [CLexer::lexer_diff()]).
@@ -632,15 +630,17 @@ fn push_string(s : String) -> Unit {
 }
 
 ///|
-/// The debug flag "comment-lexing" ([CDebug] is not ported).
-pub let comment_lexing_debug : Ref[Bool] = Ref(false)
+/// [dbg]
+let clexer_dbg : @lib.CDebugT = @lib.CDebug::create(name="comment-lexing") catch {
+  _ => abort("CDebug.create comment-lexing")
+}
 
 ///|
 /// [record_comments]: whether comments are recorded (for the beautifier).
 pub let record_comments : Ref[Bool] = Ref(false)
 
 ///|
-fn comment_stop(ep : Int32) -> Unit {
+fn comment_stop(ep : Int32) -> Unit raise {
   let current_s = current_comment.to_string()
   if record_comments.val && current_s.length() > 0 {
     let bp = match comment_begin.val {
@@ -655,17 +655,13 @@ fn comment_stop(ep : Int32) -> Unit {
         ep - 1
       }
     }
-    if comment_lexing_debug.val {
-      @lib.Feedback::msg_debug(
-        @lib.str("comment at chars ") +
-        @lib.int(bp) +
-        @lib.str("-") +
-        @lib.int(ep) +
-        @lib.str(":") +
-        @lib.fnl() +
-        @lib.str(current_s),
-      )
-    }
+    clexer_dbg(() => @lib.str("comment at chars ") +
+      @lib.int(bp) +
+      @lib.str("-") +
+      @lib.int(ep) +
+      @lib.str(":") +
+      @lib.fnl() +
+      @lib.str(current_s))
     comments.val = comments.val.prepend(((bp, ep), current_s))
   }
   current_comment.reset()

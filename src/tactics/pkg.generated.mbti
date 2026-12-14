@@ -37,8 +37,6 @@ pub fn[A] all_flags() -> GlobRedFlag[A]
 
 pub fn[T] all_methods_in_coinductive_type(loc? : @lib.Loc) -> T raise
 
-pub let allscheme_debug_scheme_all : @ref.Ref[Bool]
-
 pub fn[T] already_used(String, loc? : @lib.Loc) -> T raise
 
 pub fn any_constructor(Bool, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
@@ -94,8 +92,6 @@ pub fn autounfold_one(@list.List[String], (String, @pretyping.HypLocationFlag)?)
 pub fn autounfold_tac(@list.List[String]?, @pretyping.ClauseExpr[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
 pub fn bring_hyps(@list.List[@kernel.NamedDecl]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
-
-pub let btdn_debug_flag : @ref.Ref[Bool]
 
 pub fn btermdn_constr_pattern(approximate~ : BtermdnCache?, @kernel.Env, @engine.EvarMap, @kernel.TransparentState?, @kernel.Constr) -> BtermdnPattern
 

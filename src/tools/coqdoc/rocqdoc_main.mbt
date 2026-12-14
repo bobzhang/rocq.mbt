@@ -160,14 +160,15 @@ fn write_embedded_style_file(file : String, dst : String) -> Unit {
 
 ///|
 fn copy_style_file(file : String) -> Unit raise {
-  let dst = coqdoc_out(file)
   match prefs.val.coqlib {
-    None => write_embedded_style_file(file, dst)
+    None => write_embedded_style_file(file, coqdoc_out(file))
     Some(d) => {
       // We give preference to coqlib in case it is overriden
       let env = @boot.Env::init_with(coqlib=Some(unbs(d)))
       let coqdoc = env.tool("coqdoc")
       let sty_file = coqdoc.relative(unbs(file))
+      // (the destination after Boot.Env, as upstream)
+      let dst = coqdoc_out(file)
       if sty_file.exists() {
         copy(bs(sty_file.to_string()), dst)
       } else {

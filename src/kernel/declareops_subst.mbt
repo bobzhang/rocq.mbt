@@ -102,7 +102,7 @@ pub fn subst_opaque(subst : Substitution, o : OpaqueProof) -> OpaqueProof {
       if physical_equal(c, c2) {
         o
       } else {
-        { body: Some(c2), private_univs: o.private_univs }
+        { body: Some(c2), private_univs: o.private_univs, handle: o.handle }
       }
     }
   }

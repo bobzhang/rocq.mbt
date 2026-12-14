@@ -81,6 +81,8 @@ pub fn os_flush_stdout() -> Unit
 
 pub fn os_getcwd() -> String
 
+pub fn os_grow_stack(Array[String]) -> Unit
+
 pub fn os_isatty(Int32) -> Bool
 
 pub fn os_open_out(String, truncate? : Bool) -> @vernac.OutChannel raise @vernac.SysError

@@ -371,10 +371,29 @@ test "command line" {
   inspect(err, content="")
   assert_true(out.has_prefix("rocq doc [options] <input file>...\nAvailable options are:\n  --html "))
   inspect(out.split("\n  --version").last().unwrap(), content=(
-    #|            Display rocq doc version
-    #|  -help                Display this list of options
-    #|  --help               Display this list of options
+    #|             Display rocq doc version
+    #|  -help                 Display this list of options
+    #|  --help                Display this list of options
     #|
+  ))
+  // the doc strings of cmdArgs.ml use non-breaking spaces (U+00A0) where
+  // Arg.align must not split
+  let lines = out
+    .split("\n")
+    .filter(l => l.has_prefix("  --external") ||
+      l.has_prefix("  -R") ||
+      l.has_prefix("  -Q") ||
+      l.has_prefix("  -package") ||
+      l.has_prefix("  --html"))
+    .map(l => l.replace_all(old="\u{00a0}", new="~"))
+    .to_array()
+    .join("\n")
+  inspect(lines, content=(
+    #|  --html                Produce a HTML document (default)
+    #|  --external <url>~<d> ~Set URL for external library <d>
+    #|  -R <dir>~<coqdir>    ~Map physical dir to Rocq dir
+    #|  -Q <dir>~<coqdir>    ~Map physical dir to Rocq dir
+    #|  -package <pkg>        ~Add mapping for the given package and its dependencies
   ))
   let (out, err) = run_on([], ["-version"])
   inspect(out, content="")
@@ -463,4 +482,27 @@ test "other modes and options" {
       fail(m.join(" ") + ": " + err)
     }
   }
+}
+
+///|
+test "header title, FileUtil.copy" {
+  // the replacement text is only interpreted where @@TITLE@@ occurs
+  inspect(html_replace_title("t\\1", "<head>"), content="<head>")
+  inspect(html_replace_title("t\\\\0", "<title>@@TITLE@@</title>"), content="<title>t\\0</title>")
+  let r = try html_replace_title("t\\1", "@@TITLE@@") catch {
+    Failure(m) => m
+    _ => "other"
+  } noraise {
+    s => s
+  }
+  inspect(r, content="Str.replace: reference to unmatched group")
+  // [open_in src] fails outside the handler of [copy]: Sys_error escapes
+  let dir = temp_dir()
+  let r = try copy(dir + "/missing.sty", dir + "/out.sty") catch {
+    @sysio.SysError(m) => m.replace_all(old=dir, new="<dir>")
+  } noraise {
+    _ => "ok"
+  }
+  inspect(r, content="<dir>/missing.sty: No such file or directory")
+  inspect(@fs.path_exists(dir + "/out.sty"), content="false")
 }

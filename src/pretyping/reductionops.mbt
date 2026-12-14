@@ -22,8 +22,9 @@
 //   [whd_*] functions raise. The matcher functions raise
 //   [PatternFailure] or these errors; their callers catch only
 //   [PatternFailure], as in OCaml.
-// * [CDebug] is not ported: [debug_RAKAM] is a plain flag; when set, the
-//   machine prints its states with [Feedback.msg_debug].
+// * [debug_RAKAM] is created with [CDebug.create_full] so that the flag
+//   can be tested before building the (allocating) printing closure of a
+//   state on the hot paths ([debug_RAKAM_is_set], not in upstream).
 // * [reduction_effect_hook] takes a thunk instead of a [Lazy.t].
 // * [ReductionBehaviour.t] is [ReductionBehaviour]; [ReductionBehaviour.Db]
 //   is [ReductionBehaviourDb]; [Cpred.t] is [@kernel.Pred[KerName]] (on
@@ -84,8 +85,26 @@ fn safe_meta_value(metas : MetaHandler?, ev : Int) -> @kernel.Constr? {
 }
 
 ///|
-/// [debug_RAKAM] (a plain flag: CDebug is not ported).
-pub let debug_RAKAM : Ref[Bool] = { val: false }
+/// [CDebug.create_full ~name:"RAKAM" ()]: the flag and printer of
+/// [debug_RAKAM].
+let reductionops_debug_RAKAM : (@lib.CDebugFlag, @lib.CDebugT) = @lib.CDebug::create_full(
+  name="RAKAM",
+) catch {
+  _ => abort("CDebug.create RAKAM")
+}
+
+///|
+/// [debug_RAKAM]
+pub fn debug_RAKAM(pp : () -> @lib.Pp raise) -> Unit raise {
+  (reductionops_debug_RAKAM.1)(pp)
+}
+
+///|
+/// Not in upstream: whether [debug_RAKAM] prints, to skip building the
+/// printing closure on the hot paths.
+pub fn debug_RAKAM_is_set() -> Bool {
+  @lib.CDebug::get_flag(reductionops_debug_RAKAM.0)
+}
 
 // Reduction effects ---------------------------------------------------------
 
@@ -1528,19 +1547,17 @@ fn debug_rakam_state(
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
   stack : Stack,
-) -> Unit {
-  if debug_RAKAM.val {
+) -> Unit raise {
+  if debug_RAKAM_is_set() {
     let pr = c => @engine.Internal::print_constr_env(env, sigma, c)
-    @lib.Feedback::msg_debug(
-      @lib.h(
-        @lib.str("<<") +
-        pr(x) +
-        @lib.str("|") +
-        @lib.cut() +
-        stack_pr(pr, stack) +
-        @lib.str(">>"),
-      ),
-    )
+    debug_RAKAM(() => @lib.h(
+      @lib.str("<<") +
+      pr(x) +
+      @lib.str("|") +
+      @lib.cut() +
+      stack_pr(pr, stack) +
+      @lib.str(">>"),
+    ))
   }
 }
 
@@ -1557,9 +1574,7 @@ pub fn whd_state_gen(
   let mut x = s.0
   let mut stack = s.1
   let fold = (c0 : @kernel.Constr, stack : Stack) => {
-    if debug_RAKAM.val {
-      @lib.Feedback::msg_debug(@lib.str("<><><><><>"))
-    }
+    debug_RAKAM(() => @lib.str("<><><><><>"))
     (c0, stack)
   }
   while true {

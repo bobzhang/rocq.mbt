@@ -224,8 +224,9 @@ fn meta_parse_pkg(
       TRParen if nested => return ({ defs, children }, pos + 1)
       TEof if !nested => return ({ defs, children }, pos)
       TName("package") =>
-        match (toks[pos + 1], toks[pos + 2]) {
-          (TString(name), TLParen) => {
+        // ([TEof] ends [toks]: [toks[pos + 1]] exists)
+        match (toks[pos + 1], toks.get(pos + 2)) {
+          (TString(name), Some(TLParen)) => {
             let (child, p) = meta_parse_pkg(file, toks, pos + 3, true)
             children.push((name, child))
             pos = p

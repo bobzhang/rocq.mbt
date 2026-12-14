@@ -550,3 +550,45 @@ test "compile: .vo files are loaded by later compilations" {
     ),
   )
 }
+
+///|
+/// test-suite/output/SkipQedTypecheck.v: the opaque proof of a library is
+/// found by its handle (library and index, [Opaqueproof.repr]), not by its
+/// body: [skipped] and [checked] have the same (hash-consed) body [I] but
+/// only [skipped] was not checked by the kernel.
+test "compile: Print Assumptions finds the opaque proof by its handle" {
+  let dir = tc_tmpdir("skipqed")
+  defer tc_rm_rf(dir)
+  tc_write(
+    dir + "/P.v",
+    (
+      #|Inductive True : Prop := I : True.
+      #|Set Skip Qed Typecheck.
+      #|Lemma skipped : True.
+      #|Proof I.
+      #|
+    ),
+  )
+  tc_write(
+    dir + "/Q.v",
+    (
+      #|Require Lib.P.
+      #|Lemma checked : Lib.P.True.
+      #|Proof Lib.P.I.
+      #|Print Assumptions checked.
+      #|Print Assumptions Lib.P.skipped.
+      #|
+    ),
+  )
+  let common = ["-noinit", "-w", "-deprecated-exact-proof", "-R", dir, "Lib"]
+  inspect(tc_compile([..common, dir + "/P.v"]), content="")
+  inspect(
+    tc_compile([..common, dir + "/Q.v"]),
+    content=(
+      #|Closed under the global context
+      #|Axioms:
+      #|P.skipped has an opaque proof not checked by the kernel.
+      #|
+    ),
+  )
+}

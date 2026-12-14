@@ -56,3 +56,68 @@ MOONBIT_FFI_EXPORT void rocq_toplevel_write_stderr(moonbit_bytes_t buf, int len)
   fwrite(buf, 1, (size_t)len, stderr);
   fflush(stderr);
 }
+
+// [rocq_toplevel_grow_stack args]: the stack of OCaml 5 programs grows up
+// to 1 GiB (OCAMLRUNPARAM l), while the stack of the main thread of a C
+// program is fixed when it starts, from RLIMIT_STACK (8 MiB by default).
+// If the soft limit is below 1 GiB (or the hard limit, if lower), raise it
+// and re-execute the program (the main thread's stack is sized at exec).
+// [args] are the arguments of the program, each one NUL-terminated.
+// Returns only if the program is not re-executed.
+
+#include <sys/resource.h>
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#endif
+
+#define ROCQ_STACK_ENV "ROCQ_STACK_REEXEC"
+
+MOONBIT_FFI_EXPORT void rocq_toplevel_grow_stack(moonbit_bytes_t args) {
+  if (getenv(ROCQ_STACK_ENV) != NULL) {
+    // already re-executed: do not propagate the marker
+    unsetenv(ROCQ_STACK_ENV);
+    return;
+  }
+  struct rlimit rl;
+  if (getrlimit(RLIMIT_STACK, &rl) != 0) return;
+  rlim_t want = (rlim_t)1 << 30;
+  if (rl.rlim_max != RLIM_INFINITY && rl.rlim_max < want) want = rl.rlim_max;
+  if (rl.rlim_cur == RLIM_INFINITY || rl.rlim_cur >= want) return;
+  char path[PATH_MAX + 1];
+#ifdef __APPLE__
+  uint32_t size = sizeof(path);
+  if (_NSGetExecutablePath(path, &size) != 0) return;
+#else
+  ssize_t n = readlink("/proc/self/exe", path, PATH_MAX);
+  if (n <= 0) return;
+  path[n] = '\0';
+#endif
+  int32_t len = Moonbit_array_length(args);
+  int argc = 0;
+  for (int32_t i = 0; i < len; i++) {
+    if (args[i] == 0) argc++;
+  }
+  char **argv = malloc(sizeof(char *) * (argc + 1));
+  if (argv == NULL) return;
+  int k = 0;
+  int32_t start = 0;
+  for (int32_t i = 0; i < len; i++) {
+    if (args[i] == 0) {
+      argv[k++] = (char *)args + start;
+      start = i + 1;
+    }
+  }
+  argv[argc] = NULL;
+  struct rlimit old = rl;
+  rl.rlim_cur = want;
+  if (setrlimit(RLIMIT_STACK, &rl) != 0) {
+    free(argv);
+    return;
+  }
+  setenv(ROCQ_STACK_ENV, "1", 1);
+  execv(path, argv);
+  // exec failed: go on with the current stack
+  unsetenv(ROCQ_STACK_ENV);
+  setrlimit(RLIMIT_STACK, &old);
+  free(argv);
+}

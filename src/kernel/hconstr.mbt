@@ -632,6 +632,22 @@ fn push_rel_context(henv : HEnv, ctx : RelContext) -> HEnv {
 }
 
 ///|
+/// [dbg]
+let hconstr_dbg : @lib.CDebugT = @lib.CDebug::create(name="hconstr") catch {
+  _ => abort("CDebug.create hconstr")
+}
+
+///|
+/// [tree_size c]: the number of nodes of [c].
+fn hconstr_tree_size(c : Constr) -> Int {
+  fn aux(size : Int, c : Constr) -> Int {
+    fold_constr(aux, size + 1, c)
+  }
+
+  aux(0, c)
+}
+
+///|
 /// HConstr.of_constr: reify [c], a term in the context of [env]. The rels
 /// of [env] are unknown binders.
 pub fn HConstr::of_constr(env : Env, c : Constr) -> HConstr {
@@ -639,7 +655,38 @@ pub fn HConstr::of_constr(env : Env, c : Constr) -> HConstr {
   for _ in 0..<env.nb_rel() {
     henv = henv.push_unknown_rel()
   }
-  of_constr_rec(henv, c)
+  let c = of_constr_rec(henv, c)
+  // the message cannot raise ([CDebug.t] is typed [raise])
+  hconstr_dbg(() => {
+    let (hashes, bindings, most_collisions) = henv.tbl.stats()
+    let tree_size = hconstr_tree_size(c.self_())
+    @lib.v(
+      0,
+      @lib.str("steps = ") +
+      @lib.int(henv.steps.val) +
+      @lib.spc() +
+      @lib.str("rel cnt = ") +
+      @lib.int(henv.binder_cnt.val) +
+      @lib.spc() +
+      @lib.str("unknwown rels = ") +
+      @lib.int(henv.unknown_cnt.val) +
+      @lib.spc() +
+      @lib.str("hashes = ") +
+      @lib.int(hashes) +
+      @lib.spc() +
+      @lib.str("bindings = ") +
+      @lib.int(bindings) +
+      @lib.spc() +
+      @lib.str("tree size = ") +
+      @lib.int(tree_size) +
+      @lib.spc() +
+      @lib.str("most_collisions = ") +
+      @lib.int(most_collisions),
+    )
+  }) catch {
+    _ => ()
+  }
+  c
 }
 
 ///|
@@ -651,6 +698,8 @@ pub fn HConstr::hcons(self : HConstr) -> (Int, Constr) {
   let g : GenHCons[HConstr] = {
     find_opt: x => tbl.find_opt(x),
     add: (x, y) => tbl.add(x, y),
+    via_hconstr: true,
+    steps: { val: 0 },
   }
-  sh_rec(g, self)
+  gen_hcons(g, self)
 }

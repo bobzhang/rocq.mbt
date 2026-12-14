@@ -13,9 +13,9 @@
 //   state; the result of the computation is passed through a reference
 //   ([vctl_run_with_local_state]), which is observably the same.
 // - Timeouts: OCaml interrupts the command with a timer signal
-//   ([Control.timeout]); there are no signals here, so the command always
-//   runs to completion and [CmdTimeout] is raised afterwards when the time
-//   limit was exceeded (the [remaining <= 0.] check of upstream).
+//   ([Control.timeout]); here [Control.timeout] is cooperative (see
+//   src/lib/control.mbt): the command is interrupted at the interruption
+//   points of [Control.check_for_interrupt] only.
 // - Allocation limits behave as upstream without memprof-limits
 //   ([Memprof_coq.is_real_memprof = false]): the warning
 //   "no-memprof-limits" (declared in lib/cWarnings.ml upstream, here) is
@@ -916,8 +916,10 @@ fn[A, S] vctl_with_timeout(
   let n = timeout
   vctl_check_timeout_f(n)
   let start = @env.now().to_double() / 1000.0
-  // [Control.timeout n f ()]: no timer, always [Ok]
-  let v = f()
+  let v = match @lib.Control::timeout(n, f) {
+    Err(_) => raise CmdTimeout
+    Ok(v) => v
+  }
   let stop = @env.now().to_double() / 1000.0
   let remaining = n - (stop - start)
   if remaining <= 0.0 {

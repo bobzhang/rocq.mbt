@@ -762,9 +762,11 @@ test "larger computations and the debug trace" {
   @engine.Internal::set_print_constr((_, sigma, t) => @engine.Internal::debug_print_constr(
     sigma, t,
   ))
-  @pretyping.debug_RAKAM.val = true
+  @lib.CDebug::set_flags("RAKAM")
   defer {
-    @pretyping.debug_RAKAM.val = false
+    @lib.CDebug::set_flags("-RAKAM") catch {
+      _ => ()
+    }
     @engine.Internal::set_print_constr((env, sigma, t) => @printing.pr_leconstr_env(
       flags=@pretyping.PrintingFlags::current(),
       env,

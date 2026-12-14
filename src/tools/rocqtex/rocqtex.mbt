@@ -137,15 +137,10 @@ priv struct InChannel {
 ///|
 /// [open_in f] (and reading the whole file).
 fn open_in(f : String) -> InChannel raise SysError {
-  if !@fs.path_exists(f) {
-    raise SysError(f + ": " + @sysio.strerror(2)) // ENOENT
-  }
-  if (@fs.is_dir(f) catch { _ => false }) {
-    // [open_in] succeeds, [input_line] fails with EISDIR
-    raise SysError(@sysio.strerror(21))
-  }
-  let b = @fs.read_file_to_bytes(f) catch {
-    e => raise SysError(f + ": " + io_error_message(e))
+  let b = @sysio.read_file(f) catch {
+    // "f: strerror" ([open_in]), or "strerror" ([input_line], e.g. a
+    // directory)
+    @sysio.OpenError(m) | @sysio.InputError(m) => raise SysError(m)
   }
   { contents: string_of_bytes(b), pos: 0, }
 }
@@ -282,9 +277,10 @@ fn int_of_string_opt(s : String) -> Int64? {
   if signed && base == 10L && res > (if neg { max_int + 1L } else { max_int }) {
     return None
   }
-  // the unsigned syntaxes wrap around (63-bit two's complement)
-  let res = if res > max_int { res - 2L * (max_int + 1L) } else { res }
-  Some(if neg { -res } else { res })
+  // negate (on 64 bits, as [caml_parse_intnat]), then wrap around to 63
+  // bits ([Val_long]): the unsigned syntaxes wrap, and -2^62 stays min_int
+  let res = if neg { -res } else { res }
+  Some((res << 1) >> 1)
 }
 
 // ---------------------------------------------------------------------------

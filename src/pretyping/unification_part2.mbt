@@ -215,7 +215,7 @@ fn u0_unirec_body(
   let sigma = substn.subst_sigma
   let cM = @engine.whd_head_evar(sigma, curm)
   let cN = @engine.whd_head_evar(sigma, curn)
-  unif_debug_tactic(() => @engine.Internal::print_constr_env(curenv, sigma, cM) +
+  unif_debug_tactic_unification(() => @engine.Internal::print_constr_env(curenv, sigma, cM) +
     @lib.strbrk(" ~= ") +
     @engine.Internal::print_constr_env(curenv, sigma, cN))
   match (@engine.kind(sigma, cM), @engine.kind(sigma, cN)) {
@@ -1762,7 +1762,7 @@ fn unif_unify_0_with_initial_metas(
 ) -> Subst0 raise {
   let ctx : U0Ctx = { subst, env, flags, m, n }
   let sigma = subst.subst_sigma
-  unif_debug_tactic(() => @lib.str("Starting unification:") +
+  unif_debug_tactic_unification(() => @lib.str("Starting unification:") +
     @lib.spc() +
     @engine.Internal::print_constr_env(env, sigma, m.0) +
     @lib.strbrk(" ~= ") +
@@ -1801,11 +1801,11 @@ fn unif_unify_0_with_initial_metas(
       None =>
         u0_unirec_rec(ctx, unif_no_orig, (env, 0), pb, opt, subst, 0, m.0, n.0)
     }
-    unif_debug_tactic(() => @lib.str("Leaving unification with success"))
+    unif_debug_tactic_unification(() => @lib.str("Leaving unification with success"))
     a
   } catch {
     e => {
-      unif_debug_tactic(() => @lib.str("Leaving unification with failure"))
+      unif_debug_tactic_unification(() => @lib.str("Leaving unification with failure"))
       raise e
     }
   }

@@ -17,3 +17,14 @@ test "registration: summaries of top-level lets" {
     )
   }
 }
+
+///|
+test "registration: CDebug flags of top-level lets" {
+  let flags : Array[String] = @lib.CDebug::get_flags()
+    .split(",")
+    .map(s => s.to_owned())
+    .collect()
+  for name in ["comment-lexing"] {
+    assert_true(flags.contains(name) || flags.contains("-" + name), msg=name)
+  }
+}

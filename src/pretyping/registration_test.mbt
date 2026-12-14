@@ -97,3 +97,17 @@ test "registration order: summaries and library objects" {
     assert_true(positions[i - 1] < positions[i], msg=expected[i])
   }
 }
+
+///|
+test "registration: CDebug flags of top-level lets" {
+  let flags : Array[String] = @lib.CDebug::get_flags()
+    .split(",")
+    .map(s => s.to_owned())
+    .collect()
+  for name in [
+      "RAKAM", "Cbv", "canonical", "unification", "ho-unification", "tactic-unification",
+      "API", "strpos", "generate_eliminators",
+    ] {
+    assert_true(flags.contains(name) || flags.contains("-" + name), msg=name)
+  }
+}

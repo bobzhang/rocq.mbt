@@ -42,16 +42,10 @@
 //   are eager in the kernel port (the [OpaqueProof] record holds its cooked
 //   and substituted body, see PORTING.md, Kernel), so the bodies are also
 //   part of the "library" segment, and [indirect_accessor.access_proof]
-//   returns the record's body; [Opaqueproof.repr] (library and handle of a
-//   proof) does not exist, so the entry of a proof in the opaque tables
-//   (current table of Opaques, then the tables of the loaded libraries) is
-//   the one whose term is physically the body of the record (terms are
-//   hash-consed when a library is loaded, so the bodies of the "library"
-//   segment are the terms of its "opaques" segment). It gives the
-//   monomorphic/polymorphic kind of the private universes and the
-//   "unchecked" flag; a proof found in no table (e.g. a copy made by
-//   discharge or functor application) is reported as checked, and its
-//   private universes are polymorphic iff non-empty.
+//   returns the record's body; the entry of the proof in the opaque table
+//   of its library (found with the record's [handle], [Opaqueproof.repr])
+//   gives the monomorphic/polymorphic kind of the private universes and
+//   the "unchecked" flag.
 // - No VM / native compiler: there is no [library_vm] / [Vmlibrary]
 //   component; [register_native_library] records the library in the
 //   NATIVE-LIBRARY-LOAD summary but there is no [Nativelib.enable_library];
@@ -428,51 +422,37 @@ fn lib_access_table(dp : @kernel.DirPath) -> OpaqueDisk? raise @lib.UserError {
 }
 
 ///|
-/// The entry of the opaque tables (current table first, then those of the
-/// loaded libraries) whose proof term is physically [c]: its private
-/// universes and whether it was unchecked ([find_opaque dp i] upstream).
-/// The library of a proof is not known (see the header), so a table that
-/// cannot be decoded is skipped; its error (upstream's for the table of the
-/// proof) is raised if the proof is in no other table.
+/// [find_opaque dp i] on the handle of a proof ([Opaqueproof.repr]): its
+/// entry in the current table of Opaques, or in the opaque table of the
+/// loaded library [dp] (its private universes, and whether it was
+/// unchecked). A proof of the current library that is not computed yet has
+/// no entry (upstream forces it).
 fn lib_find_opaque_entry(
-  c : @kernel.Constr,
+  o : @kernel.OpaqueProof,
 ) -> (@kernel.DelayedUniverses, Bool)? raise @lib.UserError {
-  for _, r in opq_state.val {
-    match r {
-      OpaqueValue(p, b) => if physical_equal(p.0, c) { return Some((p.1, b)) }
-      OpaqueCertif(cert) =>
+  guard o.handle is Some((dp, i)) else { return None }
+  if dp == @library.Global::current_dirpath() {
+    match opq_state.val.get(i) {
+      Some(OpaqueValue(p, b)) => Some((p.1, b))
+      Some(OpaqueCertif(cert)) =>
         match cert.peek_val() {
           Some(certif) => {
-            let ((c_, u), b) = opq_proof_of_certificate(certif)
-            if physical_equal(c_, c) {
-              return Some((u, b))
-            }
+            let ((_, u), b) = opq_proof_of_certificate(certif)
+            Some((u, b))
           }
-          None => ()
+          None => None
+        }
+      None => None
+    }
+  } else {
+    match lib_access_table(dp) {
+      None => None
+      Some(t) =>
+        match get_opaque_disk(i, t) {
+          Some(((_, u), b)) => Some((u, b))
+          None => None
         }
     }
-  }
-  let mut faulty : @lib.UserError? = None
-  for dp, _ in lib_opaque_tables.val {
-    let t = lib_access_table(dp) catch {
-      e => {
-        if faulty is None {
-          faulty = Some(e)
-        }
-        None
-      }
-    }
-    guard t is Some(t) else { continue }
-    for e in t.table {
-      match e {
-        Some(((c_, u), b)) => if physical_equal(c_, c) { return Some((u, b)) }
-        None => ()
-      }
-    }
-  }
-  match faulty {
-    Some(e) => raise e
-    None => None
   }
 }
 
@@ -489,7 +469,7 @@ fn lib_access_opaque_table(
       let poly = if !ctx.is_empty() {
         true
       } else {
-        match lib_find_opaque_entry(c) {
+        match lib_find_opaque_entry(o) {
           Some((PrivatePolymorphic(_), _)) => true
           _ => false
         }
@@ -511,8 +491,8 @@ fn lib_access_opaque_unchecked(
 ) -> Bool raise @lib.UserError {
   match o.body {
     None => false
-    Some(c) =>
-      match lib_find_opaque_entry(c) {
+    Some(_) =>
+      match lib_find_opaque_entry(o) {
         None => false
         Some((_, unchecked)) => unchecked
       }

@@ -784,15 +784,6 @@ fn ungen_upat(
 }
 
 ///|
-/// The debug printer of [Structures] ([debug_canonical_structures], a
-/// plain flag in this port, see src/pretyping/structures_part2.mbt).
-fn debug_canonical_structures(pp : () -> @lib.Pp raise) -> Unit raise {
-  if @pretyping.debug_canonical_structures.val {
-    @lib.Feedback::msg_debug(pp())
-  }
-}
-
-///|
 /// [nb_cs_proj_args env ise pc f u]
 fn nb_cs_proj_args(
   env : @kernel.Env,
@@ -808,7 +799,7 @@ fn nb_cs_proj_args(
       None => raise @clib.NotFound
     }
     let n = sol.cvalue_arguments.length()
-    debug_canonical_structures(() => {
+    @pretyping.debug_canonical_structures(() => {
       let field = (label : String, pp : @lib.Pp) => @lib.hov(
         2,
         @lib.str(label) + @lib.str(":") + @lib.spc() + pp,

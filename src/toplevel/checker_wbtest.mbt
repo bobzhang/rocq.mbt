@@ -301,14 +301,14 @@ test "check: tampered libraries are rejected" {
   inspect(ck_tamper(dir + "/A.vo", "library", "one", "ttt"), content="1")
   inspect(ck_check(dir, args("Lib.A")), content=(
     #|Fatal Error: Type error: ActualType
-    #|[exit 1]
+    #|[exit 129]
     #|
   ))
   // I: W : tzz -> w (tzz : Type is not in Set)
   inspect(ck_tamper(dir + "/I.vo", "library", "tyy", "tzz"), content="1")
   inspect(ck_check(dir, args("Lib.I")), content=(
     #|Fatal Error: Error related to inductive types
-    #|[exit 1]
+    #|[exit 129]
     #|
   ))
   // without a valid digest, the file is corrupted
@@ -361,4 +361,57 @@ test "check: tampered libraries are rejected" {
     #|[exit 1]
     #|
   ))
+}
+
+///|
+test "check: library names are identifiers" {
+  let dir = tc_tmpdir("check_ident")
+  defer tc_rm_rf(dir)
+  tc_write(dir + "/B.v", ck_nat_bin)
+  inspect(
+    tc_compile(["-noinit", "-R", dir, "Lib", dir + "/B.v"]),
+    content="",
+  )
+  @fs.write_bytes_to_file(dir + "/1x.vo", @fs.read_file_to_bytes(dir + "/B.vo"))
+  let args = (lib : String) => ["-boot", "-silent", "-Q", dir, "Lib", lib]
+  // the base name of a physical file
+  inspect(ck_check(dir, args(dir + "/1x.vo")), content=(
+    #|Fatal Error: User error: Invalid character '1' at beginning of identifier "1x".
+    #|[exit 1]
+    #|
+  ))
+  // the base name of a logical name
+  inspect(ck_check(dir, args("Lib.1x")), content=(
+    #|Fatal Error: User error: Invalid character '1' at beginning of identifier "1x".
+    #|[exit 1]
+    #|
+  ))
+  // its prefix
+  inspect(ck_check(dir, args("1y.B")), content=(
+    #|Fatal Error: User error: Invalid character '1' at beginning of identifier "1y".
+    #|[exit 1]
+    #|
+  ))
+  inspect(ck_check(dir, args("Lib..B")), content=(
+    #|Fatal Error: User error: The empty string is not an identifier.
+    #|[exit 1]
+    #|
+  ))
+  // the logical name of -Q / -R
+  inspect(
+    ck_check(dir, ["-boot", "-silent", "-Q", dir, "Lib.1z", "Lib.1z.B"]),
+    content=(
+      #|Fatal Error: Error during initialization :User error: Invalid character '1' at beginning of identifier "1z".
+      #|[exit 1]
+      #|
+    ),
+  )
+  inspect(
+    ck_check(dir, ["-boot", "-silent", "-R", dir, "a..b", "a.b.B"]),
+    content=(
+      #|Fatal Error: Error during initialization :User error: The empty string is not an identifier.
+      #|[exit 1]
+      #|
+    ),
+  )
 }

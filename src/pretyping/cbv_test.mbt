@@ -301,3 +301,30 @@ test "cbv_norm with restricted flags" {
     @kernel.eq_constr(v3, cbvt_app(cbvt_plus(), [cbvt_num(3), cbvt_o()])),
   )
 }
+
+///|
+/// test-suite/output/DebugFlags.v: with [Set Debug "Cbv"], cbv reports the
+/// constants it unfolds through the CDebug printer ("[Cbv] ...").
+test "cbv: the debug flag Cbv reports unfoldings" {
+  let env = cbvt_env()
+  let sigma = @engine.EvarMap::from_env(env)
+  let msgs : Array[String] = []
+  let feeder = @lib.Feedback::add_feeder(fb => match fb.contents {
+    Message(Debug, _, _, pp) => msgs.push(@lib.string_of_ppcmds(pp))
+    _ => ()
+  })
+  defer @lib.Feedback::del_feeder(feeder)
+  let t = cbvt_app(cbvt_plus(), [cbvt_num(1), cbvt_num(1)])
+  // flag unset: no message
+  ignore(cbvt_strong(env, sigma, t))
+  assert_eq(msgs.length(), 0)
+  @lib.CDebug::set_flags("Cbv")
+  defer {
+    @lib.CDebug::set_flags("-Cbv") catch {
+      _ => ()
+    }
+  }
+  assert_true(@kernel.eq_constr(cbvt_strong(env, sigma, t), cbvt_num(2)))
+  assert_true(msgs.length() > 0)
+  assert_eq(msgs[0], "[Cbv] Unfolding CbvTest.plus")
+}

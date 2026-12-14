@@ -25,9 +25,14 @@
 // (upstream: words of the OCaml representation); [s] sorts the children by
 // size, as upstream. The [l] command ("treat current node as a list") has
 // no meaning without the raw representation: it redisplays the node.
+// As upstream, the header and the segment summaries are read directly
+// (in the order of the file: by name, as [ObjFile.close_out] writes them),
+// without checking the magic and version numbers (the version printed is
+// the file's), and a segment is toured without checking its digest; a
+// summary that lies past the end of the file is [End_of_file].
 // Deviations: the tour reads the standard input with @sysio.read_line;
-// the entry point is [votour_main(args)] (Arg.parse of upstream: the
-// anonymous arguments are files, visited in turn).
+// the entry point is [votour_main(args)], whose arguments are handled as
+// [Arg.parse] does (see [votour_main]).
 
 ///|
 /// A node of the tour: a description, the size of its encoding and its
@@ -53,22 +58,39 @@ fn[T : @clib.VoCodec] vt_size(x : T) -> Int {
 let vt_max_string_length = 1024
 
 ///|
-/// [String.escaped] of a (shortened) string.
+/// [String.escaped (String.sub s 0 (min max_string_length (String.length
+/// s)))]: on the bytes of the UTF-8 encoding of [s] (OCaml strings are byte
+/// strings), so the shortening may cut a character, whose bytes are then
+/// escaped as the other non-ASCII bytes ([\ddd]).
 fn vt_escaped(s : String) -> String {
-  let s = if s.length() > vt_max_string_length {
-    s.unsafe_substring(start=0, end=vt_max_string_length)
+  let b = @utf8.encode(s)
+  let len = if b.length() < vt_max_string_length {
+    b.length()
   } else {
-    s
+    vt_max_string_length
   }
   let sb = StringBuilder()
-  for c in s {
-    match c {
-      '"' => sb.write_string("\\\"")
-      '\\' => sb.write_string("\\\\")
-      '\n' => sb.write_string("\\n")
-      '\t' => sb.write_string("\\t")
-      '\r' => sb.write_string("\\r")
-      c => sb.write_char(c)
+  for i in 0..<len {
+    let c = b[i].to_int()
+    if c == 0x22 {
+      sb.write_string("\\\"")
+    } else if c == 0x5C {
+      sb.write_string("\\\\")
+    } else if c == 0x0A {
+      sb.write_string("\\n")
+    } else if c == 0x09 {
+      sb.write_string("\\t")
+    } else if c == 0x0D {
+      sb.write_string("\\r")
+    } else if c == 0x08 {
+      sb.write_string("\\b")
+    } else if c >= 0x20 && c <= 0x7E {
+      sb.write_char(c.unsafe_to_char())
+    } else {
+      sb.write_char('\\')
+      sb.write_char((0x30 + c / 100).unsafe_to_char())
+      sb.write_char((0x30 + c / 10 % 10).unsafe_to_char())
+      sb.write_char((0x30 + c % 10).unsafe_to_char())
     }
   }
   sb.to_string()
@@ -474,29 +496,82 @@ fn[T] vt_quit() -> T {
 }
 
 ///|
-/// [int_of_string] (decimal, with an optional sign).
-fn vt_int_of_string(s : String) -> Int? {
+/// OCaml's [int_of_string] ([caml_int_of_string]): an optional sign, the
+/// prefixes [0x], [0o], [0b] (and [0u]) of the unsigned syntaxes,
+/// underscores after the first digit; 63-bit integers (the unsigned
+/// syntaxes wrap around). [None] for [Failure "int_of_string"].
+fn vt_int_of_string(s : String) -> Int64? {
   let n = s.length()
-  if n == 0 {
+  let mut i = 0
+  let mut neg = false
+  if i < n && (s[i] == '-' || s[i] == '+') {
+    neg = s[i] == '-'
+    i += 1
+  }
+  let mut base = 10L
+  let mut signed = true
+  if i + 1 < n && s[i] == '0' {
+    match s[i + 1] {
+      'x' | 'X' => {
+        base = 16
+        signed = false
+        i += 2
+      }
+      'o' | 'O' => {
+        base = 8
+        signed = false
+        i += 2
+      }
+      'b' | 'B' => {
+        base = 2
+        signed = false
+        i += 2
+      }
+      'u' | 'U' => {
+        signed = false
+        i += 2
+      }
+      _ => ()
+    }
+  }
+  let digit = (c : Int) => {
+    let d = if c >= '0' && c <= '9' {
+      c - '0'
+    } else if c >= 'a' && c <= 'f' {
+      c - 'a' + 10
+    } else if c >= 'A' && c <= 'F' {
+      c - 'A' + 10
+    } else {
+      99
+    }
+    if d.to_int64() < base {
+      Some(d.to_int64())
+    } else {
+      None
+    }
+  }
+  guard i < n && digit(s[i].to_int()) is Some(_) else { None }
+  let max_int = 0x3FFFFFFFFFFFFFFFL // 2^62 - 1
+  let mut res = 0L
+  while i < n {
+    if s[i] == '_' {
+      i += 1
+      continue
+    }
+    guard digit(s[i].to_int()) is Some(d) else { return None }
+    // at most 2^63 - 1 (the 63-bit unsigned range)
+    if res > (2L * max_int + 1L - d) / base {
+      return None
+    }
+    res = res * base + d
+    i += 1
+  }
+  if signed && res > (if neg { max_int + 1L } else { max_int }) {
     return None
   }
-  let (neg, start) = if s[0] == '-' {
-    (true, 1)
-  } else if s[0] == '+' {
-    (false, 1)
-  } else {
-    (false, 0)
-  }
-  if start >= n {
-    return None
-  }
-  let mut v = 0
-  for i in start..<n {
-    let c = s[i]
-    guard c >= '0' && c <= '9' && v < 100000000 else { return None }
-    v = v * 10 + (c.to_int() - '0'.to_int())
-  }
-  Some(if neg { -v } else { v })
+  // negate, then wrap around to 63 bits
+  let res = if neg { -res } else { res }
+  Some((res << 1) >> 1)
 }
 
 ///|
@@ -516,12 +591,12 @@ fn vt_read_num(max : Int) -> VtCommand {
       _ =>
         match vt_int_of_string(l) {
           Some(v) =>
-            if v < 0 || v >= max {
+            if v < 0L || v >= max.to_int64() {
               @sysio.print_string(
                 "Out-of-range input! (only \{max} children)\n",
               )
             } else {
-              return CmdChild(v)
+              return CmdChild(v.to_int())
             }
           None =>
             @sysio.print_string("Unrecognized input! Input h for help\n")
@@ -609,6 +684,89 @@ fn vt_visit(root : VtNode) -> Unit {
 }
 
 ///|
+/// [End_of_file] of upstream's reading of the segment summaries.
+priv suberror VtEndOfFile
+
+///|
+impl Show for VtEndOfFile with output(_, logger) {
+  logger.write_string("End_of_file")
+}
+
+///|
+/// A segment summary ([ObjFile.segment] of votour.ml).
+priv struct VtSegment {
+  name : String
+  pos : Int64
+  len : Int64
+  hash : String
+}
+
+///|
+/// [ObjFile.parse_segments] of votour.ml: the magic number, the version and
+/// the segment summaries, in the order of the file, read without checking
+/// the magic and version numbers (upstream reads it so as to accept files
+/// that [ObjFile.open_in] rejects).
+fn vt_parse_segments(data : Bytes) -> (Int, Int, Array[VtSegment]) raise {
+  let mut pos = 0L
+  let input_byte = () => {
+    guard pos >= 0L && pos < data.length().to_int64() else {
+      raise VtEndOfFile
+    }
+    let b = data[pos.to_int()].to_int()
+    pos += 1L
+    b
+  }
+  let input_int32 = () => {
+    let mut accu = 0
+    for _ in 0..<4 {
+      accu = (accu << 8) + input_byte()
+    }
+    accu
+  }
+  let input_int64 = () => {
+    let mut accu = 0L
+    for _ in 0..<8 {
+      accu = (accu << 8) + input_byte().to_int64()
+    }
+    accu
+  }
+  let magic = input_int32()
+  let version = input_int32()
+  let summary_pos = input_int64()
+  pos = summary_pos
+  let nsum = input_int32()
+  let seg = []
+  let mut n = nsum
+  while n != 0 {
+    let nlen = input_int32()
+    guard nlen >= 0 else {
+      raise @clib.InvalidArgument("really_input_string")
+    }
+    let name = []
+    for _ in 0..<nlen {
+      name.push(input_byte().to_byte())
+    }
+    let spos = input_int64()
+    let len = input_int64()
+    // [Digest.input], printed with [Digest.to_hex]
+    let hash = StringBuilder()
+    for _ in 0..<16 {
+      let b = input_byte()
+      hash.write_char("0123456789abcdef"[b >> 4].unsafe_to_char())
+      hash.write_char("0123456789abcdef"[b & 15].unsafe_to_char())
+    }
+    seg.push({
+      name: @utf8.decode_lossy(Bytes::from_array(name)),
+      pos: spos,
+      len,
+      hash: hash.to_string(),
+    })
+    n -= 1
+  }
+  (magic, version, seg)
+}
+
+///|
 /// [visit_vo f]
 fn vt_visit_vo(f : String) -> Unit raise {
   @sysio.print_string("\nWelcome to votour !\n")
@@ -620,28 +778,31 @@ fn vt_visit_vo(f : String) -> Unit raise {
     let data = @fs.read_file_to_bytes(f) catch {
       @fs.IOError(msg) => raise @sysio.SysError(chk_io_message(f, msg))
     }
-    let ch = @lib.ObjFile::with_magic_number_check(() => {
-      @lib.ObjFile::open_in(file=f, data)
-    })
-    let version = @lib.obj_vo_version
-    // (in the order of the file, as upstream's summary)
-    let segments = ch.segments().copy()
-    segments.sort_by((a, b) => a.1.compare(b.1))
+    let (_magic, version, segments) = vt_parse_segments(data)
     @sysio.print_string("File format: \{version}\n")
     @sysio.print_string(
       "The file has \{segments.length()} segments, choose the one to visit:\n",
     )
     for i, s in segments {
-      let (name, pos, len, hash) = s
       @sysio.print_string(
-        "  \{i}: \{name}, starting at byte \{pos} (size \{len}b, hash \{hash})\n",
+        "  \{i}: \{s.name}, starting at byte \{s.pos} (size \{s.len}b, hash \{s.hash})\n",
       )
     }
     match vt_read_num(segments.length()) {
       CmdChild(i) => {
-        let name = segments[i].0
-        let (seg, _) = ch.get_segment(name)
-        vt_visit(vt_segment(name, seg))
+        let seg = segments[i]
+        // (upstream reads the segment at its position, without checking
+        // its digest)
+        let size = data.length().to_int64()
+        guard seg.pos >= 0L &&
+          seg.pos <= size &&
+          seg.len >= 0L &&
+          seg.len <= size - seg.pos else {
+          raise VtEndOfFile
+        }
+        let start = seg.pos.to_int()
+        let bytes = data[start:start + seg.len.to_int()].to_owned()
+        vt_visit(vt_segment(seg.name, bytes))
       }
       CmdParent | CmdSort | CmdList => ()
       CmdHelp => vt_help()
@@ -651,17 +812,28 @@ fn vt_visit_vo(f : String) -> Unit raise {
 }
 
 ///|
-/// `rocq votour FILE...` (upstream: [Arg.parse [] visit_vo usage]).
-pub fn votour_main(args : Array[String]) -> Unit raise {
+/// The usage text of [Arg.parse [] visit_vo usage] (with the -help and
+/// --help options that [Arg] adds).
+let vt_usage : String = "votour: guided tour of a Rocq .vo or .vi file\nUsage: votour file.v[oi]\n  -help  Display this list of options\n  --help  Display this list of options\n"
+
+///|
+/// `rocq votour FILE...` (upstream: [Arg.parse [] visit_vo usage]): the
+/// arguments are handled from left to right; [-help] / [--help] print the
+/// usage and exit, any other argument starting with [-] is an unknown
+/// option (usage on the standard error, exit code 2), the others are files
+/// visited in turn. [prog] stands for [Sys.argv.(0)] (upstream: the path
+/// of the votour executable).
+pub fn votour_main(args : Array[String], prog? : String = "votour") -> Unit raise {
   for a in args {
     if a == "-help" || a == "--help" {
-      @sysio.print_string(
-        "votour: guided tour of a Rocq .vo or .vi file\nUsage: votour file.v[oi]\n  -help  Display this list of options\n  --help  Display this list of options\n",
-      )
+      @sysio.print_string(vt_usage)
       @boot.exit(0)
+    } else if a.length() >= 1 && a[0] == '-' {
+      @sysio.flush_stdout()
+      @sysio.prerr_string(prog + ": unknown option '" + a + "'.\n" + vt_usage)
+      @boot.exit(2)
+    } else {
+      vt_visit_vo(a)
     }
-  }
-  for a in args {
-    vt_visit_vo(a)
   }
 }

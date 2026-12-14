@@ -66,10 +66,15 @@ test "registration: import categories and debug flag of top-level lets" {
     }
     ignore(f)
   }
-  let flags = @lib.CDebug::get_flags().split(",").map(s => s.to_owned())
-  assert_true(
-    flags.iter().any(f => f == "-vernacinterp" || f == "vernacinterp"),
-  )
+  let flags : Array[String] = @lib.CDebug::get_flags()
+    .split(",")
+    .map(s => s.to_owned())
+    .collect()
+  for name in [
+      "vernacinterp", "dynlink", "mltop-init", "proof-using", "indschemes",
+    ] {
+    assert_true(flags.contains(name) || flags.contains("-" + name), msg=name)
+  }
 }
 
 ///|

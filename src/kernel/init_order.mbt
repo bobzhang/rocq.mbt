@@ -27,11 +27,25 @@
 // former [fn init]s of the other files are functions [init_FILE] called
 // here.
 
+// Constr (constr.mbt)
+
+///|
+fn init {
+  @clib.keep_alive(constr_dbg)
+}
+
 // Conversion (conversion.mbt)
 
 ///|
 fn init {
   init_conversion()
+}
+
+// HConstr (hconstr.mbt)
+
+///|
+fn init {
+  @clib.keep_alive(hconstr_dbg)
 }
 
 // Safe_typing (safe_typing_decls.mbt, safe_typing_mod.mbt)

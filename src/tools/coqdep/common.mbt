@@ -523,6 +523,49 @@ fn add_include(st : LpState, x : (Bool, String, String)) -> Unit raise {
 }
 
 ///|
+/// [Rocq_package.resolve ps] (lib/rocq_package.ml) over the Findlib of
+/// rocq dep (findlib.mbt), which [findlib_init] configured: the packages
+/// [ps] and their dependencies, those with a "rocqpath" field.
+fn rocq_package_resolve(ps : Array[String]) -> Array[@sysinit.RocqPackage] raise {
+  if ps.is_empty() {
+    return []
+  }
+  let ps = package_deep_ancestors([], ps) catch {
+    NoSuchPackage(p, _) =>
+      @lib.CErrors::user_err(
+        @lib.str("Failed to locate package ") + @lib.str(p),
+      )
+    PackageLoop(p) =>
+      @lib.CErrors::user_err(
+        @lib.str("Dependency loop on package: ") + @lib.str(p),
+      )
+    e => raise e
+  }
+  let query = (p : String) => {
+    let p = find_package(p) catch {
+      NoSuchPackage(p, _) =>
+        @lib.CErrors::user_err(
+          @lib.str("Failed to query package: ") + @lib.str(p),
+        )
+      e => raise e
+    }
+    let (logpath, _) = meta_lookup_2("rocqpath", [], p.defs) catch {
+      @clib.NotFound => return None
+    }
+    let dir = @boot.Filename::concat(p.dir, "rocq.d")
+    Some(@sysinit.RocqPackage::{ name: p.name, dir, logpath })
+  }
+  let res = []
+  for p in ps {
+    match query(p) {
+      Some(p) => res.push(p)
+      None => ()
+    }
+  }
+  res
+}
+
+///|
 /// [add_packages st ps]
 fn add_packages(st : LpState, ps : Array[String]) -> Unit raise {
   let add_package = (p : @sysinit.RocqPackage) => add_q_include(
@@ -530,7 +573,7 @@ fn add_packages(st : LpState, ps : Array[String]) -> Unit raise {
     p.dir,
     p.logpath,
   )
-  for p in @sysinit.RocqPackage::resolve(@list.List(ps)) {
+  for p in rocq_package_resolve(ps) {
     add_package(p)
   }
 }

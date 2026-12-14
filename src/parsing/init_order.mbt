@@ -29,6 +29,11 @@ fn init {
   @clib.keep_alive(warn_comment_terminator_in_string)
 }
 
+///|
+fn init {
+  @clib.keep_alive(clexer_dbg)
+}
+
 // Procq (procq_part2.mbt)
 
 ///|

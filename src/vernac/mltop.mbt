@@ -36,9 +36,6 @@
 //   is no native compiler.
 // - [Util.protect_state] on the backtrace status in [ml_load] is dropped
 //   (no backtraces). [Util.atomify] (no asynchronous exceptions) too.
-// - [CDebug] is not ported: the debug flags "dynlink" and "mltop-init" are
-//   the plain flags [mltop_debug_dynlink] / [mltop_debug_init]; when set,
-//   their messages go through [Feedback.msg_debug].
 // - [cache_obj] (an existential record) is [CacheObj], built with
 //   [CacheObj::make(synterp~, interp~)]: its synterp part returns the
 //   closure running the interp part on the synterp result.
@@ -118,17 +115,22 @@ fn mltop_deep_ancestors(pkgs : Array[String]) -> Array[String] raise MltopError 
 }
 
 ///|
-/// [dbg_dynlink] (a plain flag: CDebug is not ported)
-pub let mltop_debug_dynlink : Ref[Bool] = Ref(false)
+/// [dbg_dynlink]: the debug printer "dynlink".
+let mltop_debug_dynlink : @lib.CDebugT = @lib.CDebug::create(name="dynlink") catch {
+  _ => abort("Mltop: the debug name dynlink is already used")
+}
 
 ///|
-/// [dinit] (a plain flag: CDebug is not ported)
-pub let mltop_debug_init : Ref[Bool] = Ref(false)
+/// [dinit]: the debug printer "mltop-init".
+let mltop_debug_init : @lib.CDebugT = @lib.CDebug::create(name="mltop-init") catch {
+  _ => abort("Mltop: the debug name mltop-init is already used")
+}
 
 ///|
-fn mltop_debug(flag : Ref[Bool], pp : () -> @lib.Pp) -> Unit {
-  if flag.val {
-    @lib.Feedback::msg_debug(pp())
+/// [dbg pp] for the printers above, whose messages cannot raise.
+fn mltop_debug(dbg : @lib.CDebugT, pp : () -> @lib.Pp) -> Unit {
+  dbg(() => pp()) catch {
+    _ => ()
   }
 }
 

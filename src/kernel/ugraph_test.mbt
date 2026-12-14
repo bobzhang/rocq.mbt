@@ -45,7 +45,7 @@ test "ugraph: Set <= u and strict add" {
     g.enforce_constraint(ugt_cst(@kernel.Level::make_var(1), Le, @kernel.Level::set())) |> ignore
     false
   } catch {
-    UniverseInconsistency::UniverseInconsistency(Le, _, _, _) => true
+    UniverseInconsistency::UniverseInconsistency(_, Le, _, _, _) => true
     _ => false
   }
   assert_true(r)
@@ -85,7 +85,7 @@ test "ugraph: consistency detection and Lt cycles" {
     g.enforce_constraint(ugt_cst(@kernel.Level::make_var(0), Lt, @kernel.Level::make_var(0))) |> ignore
     false
   } catch {
-    UniverseInconsistency::UniverseInconsistency(Lt, _, _, Some(Path(_))) => true
+    UniverseInconsistency::UniverseInconsistency(_, Lt, _, _, Some(Path(_))) => true
     _ => false
   }
   assert_true(r)
@@ -139,7 +139,7 @@ test "ugraph: enforce_leq_alg on max universes" {
     g3.enforce_leq_alg(u2, u0.sup(u1)) |> ignore
     false
   } catch {
-    UniverseInconsistency::UniverseInconsistency(Le, _, _, _) => true
+    UniverseInconsistency::UniverseInconsistency(_, Le, _, _, _) => true
     _ => false
   }
   assert_true(r)

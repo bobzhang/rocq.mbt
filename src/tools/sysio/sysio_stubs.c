@@ -3,6 +3,7 @@
 // use and that moonbitlang/x does not provide.
 
 #include <errno.h>
+#include <fcntl.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -79,3 +80,24 @@ MOONBIT_FFI_EXPORT int rocq_sysio_read_stdin(moonbit_bytes_t buf, int len) {
   } while (n < 0 && errno == EINTR);
   return (int)n;
 }
+
+// [open_in_bin path]: open(2) read-only. Returns the descriptor, or -errno.
+// [path] is NUL-terminated by the caller.
+MOONBIT_FFI_EXPORT int rocq_sysio_open_rdonly(moonbit_bytes_t path) {
+  int fd;
+  do {
+    fd = open((const char *)path, O_RDONLY);
+  } while (fd < 0 && errno == EINTR);
+  return fd < 0 ? -errno : fd;
+}
+
+// read(fd, buf, len): number of bytes read (0 at end of file), or -errno.
+MOONBIT_FFI_EXPORT int rocq_sysio_read_fd(int fd, moonbit_bytes_t buf, int len) {
+  ssize_t n;
+  do {
+    n = read(fd, buf, (size_t)len);
+  } while (n < 0 && errno == EINTR);
+  return n < 0 ? -errno : (int)n;
+}
+
+MOONBIT_FFI_EXPORT void rocq_sysio_close_fd(int fd) { close(fd); }

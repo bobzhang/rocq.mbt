@@ -402,6 +402,10 @@ pub fn expand_case_specif(MutualInductiveBody, CaseInfo, Instance, Array[Constr]
 
 pub fn[A] expand_rel(Int32, Subs[A]) -> Result[(Int32, A), (Int32, Int32?)]
 
+pub fn explain_elimination_error(QualityPrinter, EliminationError) -> @lib.Pp
+
+pub fn explain_quality_inconsistency(QualityPrinter, QGraphExplanation?) -> @lib.Pp
+
 pub fn explain_universe_inconsistency(UniverseInconsistency, pru? : (Level) -> @lib.Pp) -> @lib.Pp
 
 pub fn export_private_constants(PrivateConstants, SafeEnvironment) -> (Array[(KerPair, ExportedOpaque?)], SafeEnvironment) raise
@@ -754,7 +758,7 @@ pub fn make_module_body(Functorize[GenericModuleBody, Array[(String, StructureFi
 
 pub fn make_module_type(Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver) -> GenericModuleBody
 
-pub fn make_universe_inconsistency(ConstraintKind, Sort, Sort, UnivExplanation?) -> UniverseInconsistency
+pub fn make_universe_inconsistency(printer? : SortPrinter, ConstraintKind, Sort, Sort, UnivExplanation?) -> UniverseInconsistency
 
 pub fn[A] map_branches_with_binders((A) -> A raise?, (A, Constr) -> Constr raise?, A, Array[CaseBranch]) -> Array[CaseBranch] raise?
 
@@ -945,6 +949,8 @@ pub let qsprop : Quality
 pub let qtype : Quality
 
 pub fn quality_eq(Quality, Quality) -> Bool
+
+pub let quality_raw_printer : QualityPrinter
 
 pub fn[A] raise_type_error(Env, TypeErrorKind) -> A raise TypeError
 
@@ -1457,12 +1463,10 @@ pub fn whd_val(ClosInfos, ClosTab, FConstr) -> Constr
 pub fn zip(FConstr, @list.List[StackMember]) -> FConstr
 
 // Errors
-pub suberror AlreadyDeclared
-
 #derive(@debug.Debug)
 pub(all) suberror DestKO
 
-pub suberror EliminationErrorExn {
+pub(all) suberror EliminationErrorExn {
   EliminationErrorExn(EliminationError)
 }
 
@@ -1502,7 +1506,7 @@ pub suberror TypeError {
 }
 
 pub suberror UniverseInconsistency {
-  UniverseInconsistency(ConstraintKind, Sort, Sort, UnivExplanation?)
+  UniverseInconsistency(SortPrinter?, ConstraintKind, Sort, Sort, UnivExplanation?)
 }
 pub fn UniverseInconsistency::message(Self) -> String
 
@@ -1584,25 +1588,6 @@ pub(all) struct BoundNames {
   univs : Array[Name]
 }
 pub impl @clib.VoCodec for BoundNames
-
-pub struct CGraph[K] {
-  nodes : @sorted_set.SortedSet[K]
-  edges : @sorted_map.SortedMap[K, @sorted_map.SortedMap[K, Bool]]
-  root : K?
-}
-pub fn[K : Compare] CGraph::add(Self[K], K) -> Self[K] raise AlreadyDeclared
-pub fn[K : Compare + Hash + Eq] CGraph::check_eq(Self[K], K, K) -> Bool
-pub fn[K : Compare + Hash + Eq] CGraph::check_leq(Self[K], K, K) -> Bool
-pub fn[K : Compare + Hash + Eq] CGraph::check_lt(Self[K], K, K) -> Bool
-pub fn[K : Compare + Hash + Eq] CGraph::constraints_for(Self[K], @sorted_set.SortedSet[K]) -> Array[(K, Bool, K)]
-pub fn[K] CGraph::domain(Self[K]) -> @sorted_set.SortedSet[K]
-pub fn[K] CGraph::edges_list(Self[K]) -> Array[(K, Bool, K)]
-pub fn[K : Compare] CGraph::empty(root? : K) -> Self[K]
-pub fn[K : Compare + Hash + Eq] CGraph::enforce_eq(Self[K], K, K) -> Self[K]?
-pub fn[K : Compare + Hash + Eq] CGraph::enforce_leq(Self[K], K, K) -> Self[K]?
-pub fn[K : Compare + Hash + Eq] CGraph::enforce_lt(Self[K], K, K) -> Self[K]?
-pub fn[K : Compare] CGraph::mem(Self[K], K) -> Bool
-pub fn[K : Compare + Hash + Eq] CGraph::path(Self[K], K, K, Bool) -> Bool
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum CPrimConst {
@@ -1964,13 +1949,18 @@ pub(all) struct ElimConstraint {
 pub fn ElimConstraint::hcons(Self) -> (Int32, Self)
 pub impl @clib.VoCodec for ElimConstraint
 
-#derive(@debug.Debug)
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum ElimConstraintKind {
+  ElimTo
+}
+pub fn ElimConstraintKind::pr(Self) -> @lib.Pp
+
 pub(all) enum EliminationError {
   IllegalConstraintFromSProp(Quality)
   IllegalConstantConstraint(QConst, QConst)
   CreatesForbiddenPath(Quality, Quality)
   MultipleDominance(Quality, Quality, Quality)
-  QualityInconsistency(Quality, Quality)
+  QualityInconsistency((QualityPrinter?, (ElimConstraintKind, Quality, Quality, QGraphExplanation?)))
 }
 
 pub(all) struct EntryMap[A] {
@@ -2814,6 +2804,7 @@ pub(all) struct OpaqueEntry[A] {
 pub(all) struct OpaqueProof {
   mut body : Constr?
   mut private_univs : (@sorted_set.SortedSet[Level], @sorted_set.SortedSet[UnivConstraint])
+  mut handle : (DirPath, Int32)?
 }
 pub impl @clib.VoCodec for OpaqueProof
 pub impl Eq for OpaqueProof
@@ -3011,6 +3002,7 @@ pub(all) enum QConst {
   QSProp
   QType
 }
+pub fn QConst::pr(Self) -> @lib.Pp
 pub impl @clib.VoCodec for QConst
 
 #derive(Compare, Eq, Hash, @debug.Debug)
@@ -3020,16 +3012,12 @@ pub(all) struct QGlobal {
 }
 pub fn QGlobal::hash(Self) -> Int32
 pub fn QGlobal::hcons(Self) -> (Int32, Self)
+pub fn QGlobal::raw_pr(Self) -> @lib.Pp
 pub fn QGlobal::to_string(Self) -> String
 pub impl @clib.VoCodec for QGlobal
 
 pub struct QGraph {
-  graph : CGraph[Quality]
-  rigid_paths : @sorted_map.SortedMap[Quality, Array[Quality]]
-  ground_and_global_sorts : @sorted_set.SortedSet[Quality]
-  dominant : @sorted_map.SortedMap[QVar, Quality]
-  delayed_check : @sorted_map.SortedMap[QVar, @sorted_set.SortedSet[QVar]]
-  ignore_constraints : Bool
+  // private fields
 }
 pub fn QGraph::add_quality(Self, Quality) -> Self raise
 pub fn QGraph::add_quality_lenient(Self, Quality) -> Self raise EliminationErrorExn
@@ -3045,13 +3033,29 @@ pub fn QGraph::enforce_constraint(Self, ElimConstraint) -> Self raise Eliminatio
 pub fn QGraph::enforce_eliminates_to(Self, Quality, Quality) -> Self raise EliminationErrorExn
 pub fn QGraph::ignores_constraints(Self) -> Bool
 pub fn QGraph::initial() -> Self
+pub fn QGraph::is_declared(Self, Quality) -> Bool
+pub fn QGraph::is_empty(Self) -> Bool
 pub fn QGraph::mem(Self, Quality) -> Bool
+pub fn QGraph::merge(Self, Self) -> Self raise EliminationErrorExn
 pub fn QGraph::merge_constraints(Self, @sorted_set.SortedSet[ElimConstraint]) -> Self raise EliminationErrorExn
-pub fn QGraph::pr_qualities(Self, (Quality) -> @lib.Pp) -> @lib.Pp
+pub fn QGraph::pr_qualities(Self, QualityPrinter) -> @lib.Pp
 pub fn QGraph::qvar_domain(Self) -> @sorted_set.SortedSet[QVar]
+pub fn QGraph::repr(Self) -> @sorted_map.SortedMap[Quality, @lib.AcyclicGraphNode[Quality]]
 pub fn QGraph::set_ignore_constraints(Self, Bool) -> Self
 pub fn QGraph::sort_eliminates_to(Self, Sort, Sort) -> Bool
+pub fn QGraph::update_dominance_if_valid(Self, ElimConstraint) -> Self?
 pub fn QGraph::update_rigids(Self, Self) -> Self
+
+pub(all) enum QGraphExplanation {
+  Path(QGraphPathExplanation)
+  Other(@lib.Pp)
+}
+
+pub struct QGraphPathExplanation {
+  // private fields
+}
+pub fn QGraphPathExplanation::force(Self) -> (Quality, Array[(@lib.ConstraintType, Quality)])
+pub fn QGraphPathExplanation::make(() -> (Quality, Array[(@lib.ConstraintType, Quality)])) -> Self
 
 #derive(Eq, Hash, @debug.Debug)
 pub(all) enum QVar {
@@ -3061,6 +3065,7 @@ pub(all) enum QVar {
 }
 pub fn QVar::hash(Self) -> Int32
 pub fn QVar::hcons(Self) -> (Int32, Self)
+pub fn QVar::is_secvar(Self) -> Bool
 pub fn QVar::is_unif(Self) -> Bool
 pub fn QVar::make_unif(String, Int32) -> Self
 pub fn QVar::make_var(Int32) -> Self
@@ -3081,6 +3086,7 @@ pub fn Quality::hcons(Self) -> (Int32, Self)
 pub fn Quality::is_impredicative(Self) -> Bool
 pub fn Quality::is_qconst(Self) -> Bool
 pub fn Quality::is_qglobal(Self) -> Bool
+pub fn Quality::pr(Self, QualityPrinter) -> @lib.Pp
 pub fn Quality::raw_pr(Self) -> @lib.Pp
 pub fn Quality::subst(Self, (QVar) -> Self raise?) -> Self raise?
 pub fn Quality::to_string(Self) -> String
@@ -3093,6 +3099,11 @@ pub(all) enum QualityPattern {
   PQGlobal(QGlobal)
 }
 pub impl @clib.VoCodec for QualityPattern
+
+pub(all) struct QualityPrinter {
+  prvar : (QVar) -> @lib.Pp
+  prglobal : (QGlobal) -> @lib.Pp
+}
 
 #derive(Eq, Hash, @debug.Debug)
 pub(all) enum RawLevel {
@@ -3420,6 +3431,11 @@ pub(all) enum SortPattern {
   PSQSort(Int32?, Int32?)
 }
 pub impl @clib.VoCodec for SortPattern
+
+pub(all) struct SortPrinter {
+  prq : QualityPrinter
+  pru : (Level) -> @lib.Pp
+}
 
 pub(all) enum Squash {
   SquashToSet
@@ -3839,6 +3855,8 @@ pub type ProofOutput[A] = ((Constr, ContextSet), A)
 pub type QPairSet = @sorted_set.SortedSet[(Quality, Quality)]
 
 pub type QualityEq = (Quality, Quality) -> Bool
+
+pub type QualityInconsistencyData = (QualityPrinter?, (ElimConstraintKind, Quality, Quality, QGraphExplanation?))
 
 pub type RevStruct = @list.List[(String, StructureFieldBody)]
 

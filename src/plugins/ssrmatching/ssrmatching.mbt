@@ -30,10 +30,6 @@
 //   [pp] takes a thunk instead of a [Lazy.t]; the getter of the option
 //   "SsrMatching LegacyFoUnif" is [ssrm_legacy_fo_unif] and
 //   [option_LegacyFoUnif] is [option_legacy_fo_unif].
-// - [Structures.debug_canonical_structures] is a plain flag in the port
-//   (CDebug is not ported there): [nb_cs_proj_args] prints its debug
-//   message with [Feedback.msg_debug] when the flag is set, as
-//   src/pretyping/structures_part2.mbt does.
 // - The labelled argument [~k] of a [find_P] is its last positional
 //   argument ([FindP[A]], [Conclude] and [Subst] are type aliases).
 //   [evar_map_extension ~env ~base sigma] returns the function of the

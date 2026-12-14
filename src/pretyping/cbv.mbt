@@ -24,9 +24,6 @@
 //   reductionops.mbt. [UVars.Instance.pattern_match] is
 //   [cbv_match_instance] (no evar-map normalisation of the instance, as in
 //   OCaml).
-// * [CDebug] is not ported: [debug_cbv] is a plain flag (as
-//   [debug_RAKAM] in reductionops.mbt); when set, unfoldings are reported
-//   with [Feedback.msg_debug].
 // * [Primred.RedNative(VNativeEntries)] is [@kernel.red_prim] applied to
 //   the record [cbv_native_entries()]; [NativeDestKO] is [None].
 // * [Environ.QInd.equal] & co. are structural equalities (see
@@ -36,8 +33,10 @@
 //   [CASE] applies the substitution to the reified scrutinee as well.
 
 ///|
-/// [debug_cbv] (a plain flag: CDebug is not ported).
-pub let debug_cbv : Ref[Bool] = { val: false }
+/// [debug_cbv]
+let debug_cbv : @lib.CDebugT = @lib.CDebug::create(name="Cbv") catch {
+  _ => abort("CDebug.create Cbv")
+}
 
 ///|
 /// [cbv_value]
@@ -469,13 +468,6 @@ fn cbv_debug_pr_key(k : @kernel.TableKey) -> @lib.Pp {
 }
 
 ///|
-fn cbv_debug(msg : () -> @lib.Pp) -> Unit {
-  if debug_cbv.val {
-    @lib.Feedback::msg_debug(msg())
-  }
-}
-
-///|
 fn cbv_map_of_list(
   f : (CbvValue) -> @kernel.Constr raise?,
   l : @list.List[CbvValue],
@@ -771,7 +763,7 @@ fn cbv_norm_head_ref(
   if cbv_red_set_ref(info.reds, normt) {
     match cbv_value_cache(info, normt) {
       CbvDef(body) => {
-        cbv_debug(() => @lib.str("Unfolding ") + cbv_debug_pr_key(normt))
+        debug_cbv(() => @lib.str("Unfolding ") + cbv_debug_pr_key(normt))
         cbv_strip_appl(cbv_shift_value(k, body), stack)
       }
       CbvPrimitive(op) => {
@@ -790,12 +782,12 @@ fn cbv_norm_head_ref(
         (SYMBOL({ cst, unfoldfix, rules, stk: TOP }), stack)
       }
       CbvUndef => {
-        cbv_debug(() => @lib.str("Not unfolding ") + cbv_debug_pr_key(normt))
+        debug_cbv(() => @lib.str("Not unfolding ") + cbv_debug_pr_key(normt))
         (VAL(0, cbv_make_constr_ref(k, normt, t)), stack)
       }
     }
   } else {
-    cbv_debug(() => @lib.str("Not unfolding ") + cbv_debug_pr_key(normt))
+    debug_cbv(() => @lib.str("Not unfolding ") + cbv_debug_pr_key(normt))
     (VAL(0, cbv_make_constr_ref(k, normt, t)), stack)
   }
 }

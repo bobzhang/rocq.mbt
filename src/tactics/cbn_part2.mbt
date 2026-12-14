@@ -18,8 +18,9 @@
 // * [reduce_array_primitive]: the [Invalid_argument] of an out-of-bounds
 //   [args.(i)] is a private error caught as in OCaml.
 // * [Reductionops.reduction_effect_hook] takes a thunk instead of a
-//   [Lazy.t]. [debug_RAKAM] is the flag [@pretyping.debug_RAKAM] (messages
-//   through [Feedback.msg_debug]).
+//   [Lazy.t]. [debug_RAKAM] is [@pretyping.debug_RAKAM]; the printing
+//   closure of a state is only built when [@pretyping.debug_RAKAM_is_set()]
+//   (performance).
 // * [lookup_rel] / [lookup_named] failures raise [@clib.NotFound];
 //   [constant_value_in] failures other than [NotEvaluableConst] propagate,
 //   as upstream.
@@ -1080,25 +1081,23 @@ fn cbn_whrec(
   let mut x = s.0
   let mut stack = s.1
   while true {
-    if @pretyping.debug_RAKAM.val {
+    if @pretyping.debug_RAKAM_is_set() {
       let pr = (c : CbnClos) => @engine.Internal::print_constr_env(
         env,
         sigma,
         c.force(),
       )
-      @lib.Feedback::msg_debug(
-        @lib.h(
-          @lib.str("<<") +
-          pr(x) +
-          @lib.str("|") +
-          @lib.cut() +
-          cbn_cst_pr(env, sigma, pr, cst_l) +
-          @lib.str("|") +
-          @lib.cut() +
-          cbn_stack_pr(pr, stack) +
-          @lib.str(">>"),
-        ),
-      )
+      @pretyping.debug_RAKAM(() => @lib.h(
+        @lib.str("<<") +
+        pr(x) +
+        @lib.str("|") +
+        @lib.cut() +
+        cbn_cst_pr(env, sigma, pr, cst_l) +
+        @lib.str("|") +
+        @lib.cut() +
+        cbn_stack_pr(pr, stack) +
+        @lib.str(">>"),
+      ))
     }
     match cbn_whrec_step(flags, env, sigma, cst_l, x, stack) {
       CbnGo(c, y, sk) => {
@@ -1107,9 +1106,7 @@ fn cbn_whrec(
         stack = sk
       }
       CbnFold => {
-        if @pretyping.debug_RAKAM.val {
-          @lib.Feedback::msg_debug(@lib.str("<><><><><>"))
-        }
+        @pretyping.debug_RAKAM(() => @lib.str("<><><><><>"))
         return ((x, stack), cst_l)
       }
       CbnDone(r) => return r

@@ -591,6 +591,8 @@ fn vo_read_term_table(
       None
     },
     add: (_, _) => (),
+    via_hconstr: false,
+    steps: { val: 0 },
   }
   while !tr.at_end() {
     let i = t.kinds.length()

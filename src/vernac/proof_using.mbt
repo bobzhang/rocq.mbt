@@ -12,9 +12,6 @@
 // - [Aux_file] is not ported: [Aux_file.recording ()] /
 //   [Aux_file.record_in_aux "suggest_proof_using"] go through the hook
 //   [ProofUsing::set_aux_recorder] (default: not recording).
-// - [CDebug] is not ported: the debug flag "proof-using" is the plain flag
-//   [proof_using_debug]; when set, its message goes through
-//   [Feedback.msg_debug].
 // - [suggest_variable] on an unknown variable ([Not_found] upstream) or on
 //   an assumption ([assert false]) aborts.
 // - The functions emitting warnings raise ([@lib.WarnError] when the
@@ -314,8 +311,10 @@ pub fn ProofUsing::set_aux_recorder(f : ((String) -> Unit)?) -> Unit {
 }
 
 ///|
-/// [debug_proof_using] (a plain flag: CDebug is not ported)
-pub let proof_using_debug : Ref[Bool] = Ref(false)
+/// [debug_proof_using]: the debug printer "proof-using".
+let proof_using_debug : @lib.CDebugT = @lib.CDebug::create(name="proof-using") catch {
+  _ => abort("Proof_using: the debug name proof-using is already used")
+}
 
 ///|
 /// [pr_set parens s] of [valid_exprs]
@@ -347,24 +346,26 @@ fn pu_valid_exprs(
   let all = env.section_variables()
   let all = all.difference(skip)
   let fwd_typ = pu_close_fwd(env, @engine.EvarMap::from_env(env), ids_typ)
-  if proof_using_debug.val {
-    @lib.Feedback::msg_debug(
-      @lib.str("All ") +
-      pu_pr_set(false, all) +
-      @lib.fnl() +
-      @lib.str("Type ") +
-      pu_pr_set(false, ids_typ) +
-      @lib.fnl() +
-      @lib.str("needed ") +
-      pu_pr_set(false, needed) +
-      @lib.fnl() +
-      @lib.str("all_needed ") +
-      pu_pr_set(false, all_needed) +
-      @lib.fnl() +
-      @lib.str("Type* ") +
-      pu_pr_set(false, fwd_typ),
-    )
+  // the printer cannot raise
+  proof_using_debug(() => {
+    @lib.str("All ") +
+    pu_pr_set(false, all) +
+    @lib.fnl() +
+    @lib.str("Type ") +
+    pu_pr_set(false, ids_typ) +
+    @lib.fnl() +
+    @lib.str("needed ") +
+    pu_pr_set(false, needed) +
+    @lib.fnl() +
+    @lib.str("all_needed ") +
+    pu_pr_set(false, all_needed) +
+    @lib.fnl() +
+    @lib.str("Type* ") +
+    pu_pr_set(false, fwd_typ)
+  }) catch {
+    _ => ()
   }
+
   let mut valid_exprs = @list.List([])
   if needed.is_empty() {
     valid_exprs = valid_exprs.prepend(@lib.str("Type"))

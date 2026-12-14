@@ -1046,91 +1046,6 @@ pub fn interp_elim_constraint(
 }
 
 ///|
-/// [Sorts.Quality.pr prv q]
-fn cint_pr_quality(prv : @engine.QualityPrinter, q : @kernel.Quality) -> @lib.Pp {
-  match q {
-    QVar(v) => (prv.prvar)(v)
-    QConstant(c) => cint_pr_qconst(c)
-    QGlobal(id) => (prv.prglobal)(id)
-  }
-}
-
-///|
-/// [Sorts.Quality.Constants.pr]
-fn cint_pr_qconst(q : @kernel.QConst) -> @lib.Pp {
-  match q {
-    QProp => @lib.str("Prop")
-    QSProp => @lib.str("SProp")
-    QType => @lib.str("Type")
-  }
-}
-
-///|
-/// [QGraph.explain_elimination_error defprv err]. The kernel port's
-/// [QualityInconsistency] carries no explanation nor alternative printer:
-/// only the inconsistent constraint is printed.
-fn cint_explain_elimination_error(
-  defprv : @engine.QualityPrinter,
-  err : @kernel.EliminationError,
-) -> @lib.Pp {
-  match err {
-    IllegalConstraintFromSProp(q) =>
-      @lib.str(
-        "Enforcing elimination constraints from SProp to any other sort is not allowed. ",
-      ) +
-      @lib.brk(1, 0) +
-      @lib.str("This expression would enforce that SProp eliminates to ") +
-      cint_pr_quality(defprv, q) +
-      @lib.str(".")
-    IllegalConstantConstraint(q1, q2) =>
-      @lib.str(
-        "Enforcing elimination constraints between constant sorts (Type, Prop or SProp) is not allowed.",
-      ) +
-      @lib.brk(1, 0) +
-      @lib.str("Here: ") +
-      cint_pr_qconst(q1) +
-      @lib.str(" and ") +
-      cint_pr_qconst(q2) +
-      @lib.str(".")
-    CreatesForbiddenPath(q1, q2) =>
-      @lib.str(
-        "This expression would enforce a non-declared elimination constraint between",
-      ) +
-      @lib.spc() +
-      cint_pr_quality(defprv, q1) +
-      @lib.spc() +
-      @lib.str("and") +
-      @lib.spc() +
-      cint_pr_quality(defprv, q2)
-    MultipleDominance(q1, qv, q2) => {
-      let pr_elim = (q : @kernel.Quality) => cint_pr_quality(defprv, q) +
-        @lib.spc() +
-        @lib.str("->") +
-        @lib.spc() +
-        cint_pr_quality(defprv, qv)
-      @lib.str("This expression enforces") +
-      @lib.spc() +
-      pr_elim(q1) +
-      @lib.spc() +
-      @lib.str("and") +
-      @lib.spc() +
-      pr_elim(q2) +
-      @lib.spc() +
-      @lib.str("which might make type-checking undecidable")
-    }
-    QualityInconsistency(q1, q2) =>
-      @lib.str("The quality constraints are inconsistent: ") +
-      @lib.str("cannot enforce") +
-      @lib.spc() +
-      cint_pr_quality(defprv, q1) +
-      @lib.spc() +
-      @lib.str("->") +
-      @lib.spc() +
-      cint_pr_quality(defprv, q2)
-  }
-}
-
-///|
 /// [interp_elim_constraints env evd cstrs]
 fn cint_interp_elim_constraints(
   env : @kernel.Env,
@@ -1147,7 +1062,10 @@ fn cint_interp_elim_constraints(
       @kernel.PConstraints::of_qualities(@sorted_set.SortedSet::singleton(cstr)),
     ) catch {
       @kernel.EliminationErrorExn(e) =>
-        @lib.user_err(cint_explain_elimination_error(evd.quality_printer(), e))
+        @lib.user_err({
+          let prv = evd.quality_printer()
+          @kernel.explain_elimination_error(prv, e)
+        })
       e => raise e
     }
     evd = evd2

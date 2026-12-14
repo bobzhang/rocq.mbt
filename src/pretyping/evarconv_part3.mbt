@@ -1373,23 +1373,6 @@ pub fn unify(
 
 ///|
 fn init_evarconv_part3() -> Unit {
-  let decl = (key : Array[String], r : Ref[Bool]) => {
-    @library.declare_bool_option({
-      optstage: Interp,
-      optdepr: None,
-      optkey: key,
-      optread: () => r.val,
-      optwrite: b => r.val = b,
-    }) catch {
-      e =>
-        abort(
-          "Evarconv: cannot declare option: " +
-          @lib.string_of_ppcmds(@lib.CErrors::print(e)),
-        )
-    }
-  }
-  decl(["Debug", "Unification"], evarconv_debug_unification_flag)
-  decl(["Debug", "Ho-unification"], evarconv_debug_ho_unification_flag)
   // typing.ml: [Evarconv.set_solve_evars (fun env sigma c -> solve_evars
   // env sigma c)]
   set_solve_evars((env, sigma, c) => solve_evars(env, sigma, c))

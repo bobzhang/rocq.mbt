@@ -10,6 +10,10 @@
 //   parameters) abort, as uncaught [Assert_failure]s would end upstream's
 //   checker; [mind_recargs] (not compared upstream either: the automaton
 //   is) is left aside.
+// - Terms and contexts are compared with the kernel's equality
+//   ([Constr.equal], which ignores binder names and case annotations and
+//   compares floats bitwise, and [Context.Rel.equal Sorts.relevance_equal
+//   Constr.equal]), not with the derived structural [==].
 
 ///|
 /// [ind_retroknowledge]
@@ -42,19 +46,23 @@ fn chk_template_univ_entry(
 fn chk_to_entry(
   mind : @kernel.KerPair,
   mb : @kernel.MutualInductiveBody,
-) -> @kernel.MutualInductiveEntry {
+) -> @kernel.MutualInductiveEntry raise {
   let nparams = mb.mind_params_ctxt.length() // include letins
   // NB declarations support blocks with some records and some non-records,
   // but not yet entries
-  let first = mb.mind_packets[0].mind_record
+  // ([Array.for_all] holds on no packets; [mind_packets.(0)] then raises)
   for p in mb.mind_packets {
-    let same = match (first, p.mind_record) {
+    let same = match (mb.mind_packets[0].mind_record, p.mind_record) {
       (NotRecord, NotRecord) | (FakeRecord, FakeRecord) => true
       (PrimRecord(..), PrimRecord(..)) => true
       _ => false
     }
     guard same else { abort("CheckInductive.to_entry: assert failure") }
   }
+  guard mb.mind_packets.length() > 0 else {
+    raise @clib.InvalidArgument("index out of bounds")
+  }
+  let first = mb.mind_packets[0].mind_record
   let mind_entry_record : Array[String]?? = match first {
     NotRecord => None
     FakeRecord => Some(None)
@@ -128,7 +136,12 @@ fn chk_to_entry(
       }
       Some(template) => {
         let ctx = ind.mind_arity_ctxt
-        let ctx = ctx.firstn(ctx.length() - nparams)
+        // [List.firstn] fails on a negative count
+        let n = ctx.length() - nparams
+        if n < 0 {
+          raise Failure("firstn")
+        }
+        let ctx = ctx.firstn(n)
         @kernel.mk_arity(ctx, template.template_concl)
       }
     }
@@ -235,12 +248,56 @@ fn chk_eq_recarg(r1 : @kernel.Recarg, r2 : @kernel.Recarg) -> Bool {
 }
 
 ///|
+/// [Array.equal Constr.equal]
+fn chk_eq_constrs(a : Array[@kernel.Constr], b : Array[@kernel.Constr]) -> Bool {
+  if a.length() != b.length() {
+    return false
+  }
+  for i, x in a {
+    if !@kernel.eq_constr(x, b[i]) {
+      return false
+    }
+  }
+  true
+}
+
+///|
+/// [Context.Rel.equal Sorts.relevance_equal Constr.equal]: the binder
+/// annotations of the declarations ([eq_annot Name.equal
+/// Sorts.relevance_equal]) and their terms ([Constr.equal]).
+fn chk_eq_rel_context(a : @kernel.RelContext, b : @kernel.RelContext) -> Bool {
+  let a = a.to_array()
+  let b = b.to_array()
+  if a.length() != b.length() {
+    return false
+  }
+  for i, d1 in a {
+    let eq = match (d1, b[i]) {
+      (LocalAssum(n1, ty1), LocalAssum(n2, ty2)) =>
+        n1.name == n2.name &&
+        n1.relevance == n2.relevance &&
+        @kernel.eq_constr(ty1, ty2)
+      (LocalDef(n1, v1, ty1), LocalDef(n2, v2, ty2)) =>
+        n1.name == n2.name &&
+        n1.relevance == n2.relevance &&
+        @kernel.eq_constr(v1, v2) &&
+        @kernel.eq_constr(ty1, ty2)
+      _ => false
+    }
+    if !eq {
+      return false
+    }
+  }
+  true
+}
+
+///|
 /// [eq_in_context]
 fn chk_eq_in_context(
   a : (@kernel.RelContext, @kernel.Constr),
   b : (@kernel.RelContext, @kernel.Constr),
 ) -> Bool {
-  a.0 == b.0 && a.1 == b.1
+  chk_eq_rel_context(a.0, b.0) && @kernel.eq_constr(a.1, b.1)
 }
 
 ///|
@@ -251,7 +308,7 @@ fn chk_check_same_record(r1 : @kernel.RecordInfo, r2 : @kernel.RecordInfo) -> Bo
     (PrimRecord(relevances=r1, tys=tys1, ..), PrimRecord(relevances=r2, tys=tys2, ..)) =>
       // The kernel doesn't care about the names, we just need to check that
       // the saved types are correct.
-      r1 == r2 && tys1 == tys2
+      r1 == r2 && chk_eq_constrs(tys1, tys2)
     _ => false
   }
 }
@@ -266,12 +323,15 @@ fn chk_check_packet(
 ) -> Unit raise {
   let check = (field : String, b : Bool) => chk_check(mind, field, b)
   // mind_typename: passed through
-  check("mind_arity_ctxt", ind.mind_arity_ctxt == p.mind_arity_ctxt)
-  check("mind_arity", ind.mind_user_arity == p.mind_user_arity)
+  check(
+    "mind_arity_ctxt",
+    chk_eq_rel_context(ind.mind_arity_ctxt, p.mind_arity_ctxt),
+  )
+  check("mind_arity", @kernel.eq_constr(ind.mind_user_arity, p.mind_user_arity))
   check("mind_sort", ind.mind_sort == p.mind_sort)
   // mind_consnames: passed through
   check("mind_record", chk_check_same_record(ind.mind_record, p.mind_record))
-  check("mind_user_lc", ind.mind_user_lc == p.mind_user_lc)
+  check("mind_user_lc", chk_eq_constrs(ind.mind_user_lc, p.mind_user_lc))
   check("mind_nrealargs", ind.mind_nrealargs == p.mind_nrealargs)
   check("mind_nrealdecls", ind.mind_nrealdecls == p.mind_nrealdecls)
   check(
@@ -334,11 +394,16 @@ pub fn check_inductive(
     )
     match retro {
       None => ()
-      Some((i, retro)) =>
+      Some((i, retro)) => {
+        // ([mib.mind_packets.(i)] is evaluated first)
+        guard i >= 0 && i < mib.mind_packets.length() else {
+          raise @clib.InvalidArgument("index out of bounds")
+        }
         @kernel.check_register_ind({ mind, idx: i }, retro, (
           mib,
           mib.mind_packets[i],
         ))
+      }
     }
     guard not_prim_record is None else {
       abort("CheckInductive.check_inductive: assert failure")
@@ -347,7 +412,7 @@ pub fn check_inductive(
   }
   let check = (field : String, b : Bool) => chk_check(mind, field, b)
   guard mb.mind_packets.length() == mib.mind_packets.length() else {
-    raise @clib.InvalidArgument("Array.iter2")
+    raise @clib.InvalidArgument("Array.iter2: arrays must have the same length")
   }
   for i, p in mb.mind_packets {
     chk_check_packet(mind, p, mib.mind_packets[i])
@@ -359,7 +424,10 @@ pub fn check_inductive(
   // module substitution can increase the real number of recursively
   // uniform parameters, so be tolerant and use [<=].
   check("mind_nparams_rec", mb.mind_nparams_rec <= mib.mind_nparams_rec)
-  check("mind_params_ctxt", mb.mind_params_ctxt == mib.mind_params_ctxt)
+  check(
+    "mind_params_ctxt",
+    chk_eq_rel_context(mb.mind_params_ctxt, mib.mind_params_ctxt),
+  )
   // mind_universes: Indtypes did the necessary checking
   check("mind_template", chk_check_template(mb.mind_template, mib.mind_template))
   check("mind_variance", mb.mind_variance == mib.mind_variance)
