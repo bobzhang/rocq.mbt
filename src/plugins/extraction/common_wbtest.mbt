@@ -3,7 +3,7 @@
 
 ///|
 fn set_of(l : Array[String]) -> @sorted_set.SortedSet[String] {
-  @sorted_set.SortedSet::from_array(l)
+  @sorted_set.SortedSet(l)
 }
 
 ///|
