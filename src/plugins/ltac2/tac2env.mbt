@@ -135,15 +135,14 @@ pub fn interp_global(kn : @kernel.KerName) -> GlobalData raise @library.NotFound
 }
 
 ///|
-/// [set_compiled_global kn info v]
+/// [set_compiled_global kn info v]: raises [@library.NotFound] (from
+/// [interp_global]) when [kn] is not a global.
 pub fn set_compiled_global(
   kn : @kernel.KerName,
   info : CompileInfo,
   v : Valexpr,
-) -> Unit {
-  let data = interp_global(kn) catch {
-    _ => abort("Tac2env.set_compiled_global: unknown global")
-  }
+) -> Unit raise @library.NotFound {
+  let data = interp_global(kn)
   guard !data.gdata_mutable else {
     abort("Tac2env.set_compiled_global: assertion failed")
   }

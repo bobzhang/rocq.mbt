@@ -415,23 +415,33 @@ fn[K] t2core_map_order(
 }
 
 ///|
-/// The order of OCaml's [String.compare] on a set of strings.
+/// The order of OCaml's [String.compare] (unsigned byte-lexicographic) on
+/// a set of byte strings.
 fn t2core_string_set_order(
-  s : @sorted_set.SortedSet[String],
-) -> @list.List[String] {
+  s : @sorted_set.SortedSet[Bytes],
+) -> @list.List[Bytes] {
   let a = s.to_array()
-  a.sort_by((x, y) => @clib.CString::compare(x, y))
+  a.sort_by((x, y) => x.lexical_compare(y))
   @list.List(a)
 }
 
 ///|
-/// The order of OCaml's [String.compare] on a map of strings.
+/// The order of OCaml's [String.compare] (unsigned byte-lexicographic) on
+/// a map of byte strings.
 fn t2core_string_map_order(
-  m : @sorted_map.SortedMap[String, Valexpr],
-) -> @list.List[(String, Valexpr)] {
+  m : @sorted_map.SortedMap[Bytes, Valexpr],
+) -> @list.List[(Bytes, Valexpr)] {
   let a = m.to_array()
-  a.sort_by((x, y) => @clib.CString::compare(x.0, y.0))
+  a.sort_by((x, y) => x.0.lexical_compare(y.0))
   @list.List(a)
+}
+
+///|
+/// [Tac2ffi.string] on the byte strings of OCaml ([Bytes.to_string] /
+/// [Bytes.of_string] copy the bytes, without any decoding).
+let t2core_byte_string : FfiRepr[Bytes] = {
+  r_of: b => of_bytes(t2core_ltac2_of_bytes(b)),
+  r_to: v => t2core_bytes_of_ltac2(to_bytes(v)),
 }
 
 ///|
@@ -464,13 +474,13 @@ pub let int_map_tag : MapTag[
 ///|
 /// [string_map_tag]
 pub let string_map_tag : MapTag[
-  String,
-  @sorted_set.SortedSet[String],
-  @sorted_map.SortedMap[String, Valexpr],
+  Bytes,
+  @sorted_set.SortedSet[Bytes],
+  @sorted_map.SortedMap[Bytes, Valexpr],
 ] = register_map(
   tag_name="fmap_string_tag",
   t2core_sorted_map_type(
-    string,
+    t2core_byte_string,
     t2core_string_set_order,
     t2core_string_map_order,
     hmap=false,

@@ -110,7 +110,7 @@ fn t2entries_print_error(
           // don't use iprint: high risk of looping
           // XXX print the info? currently CErrors.print_extra is not exposed
           t2entries_print_raw_error(kn2, args2)
-        _ => @lib.CErrors::print(e.0)
+        _ => exninfo_iprint(e)
       }
       t2entries_print_raw_error(kn, args) +
       @lib.fnl() +
@@ -146,8 +146,20 @@ fn init_tac2entries_2() -> Unit {
     if @lib.Loc::strip(e) is @engine.TacticFailure(_) {
       return None
     }
+    // The info of a fatal error (raised by [throw], upstream the info of
+    // the last raise, which the toplevel's [Exninfo.capture] consumes) is
+    // consumed, also when the backtrace is not printed, so that its fatal
+    // flag does not stick to a later raise of the same error. Other infos
+    // are only read: the info of [e] in [TacticFailure e] (a failure of the
+    // tactic monad, whose info upstream travels with it) is also read by
+    // the [CErrors] handler of [TacticFailure] when [CErrors.is_handled]
+    // runs it, before the error is printed.
+    let info = exninfo_info(e)
+    if info.fatal {
+      ignore(exninfo_take(e))
+    }
     if print_ltac2_backtrace.val {
-      let bt = exninfo_info(e).get_backtrace()
+      let bt = info.get_backtrace()
       match bt {
         None => None
         Some(bt) => {

@@ -48,7 +48,10 @@
 //   [AnyMapTag] (the operations of [get_map tag] on erased values),
 //   [TaggedSet] and [TaggedMap] (the tag and the [Dyn] of the set / map),
 //   built by [any_map_tag], [tagged_set], [tagged_map]. [map_repr] is
-//   [core_map_repr] (Tac2ffi exports [map_repr]).
+//   [core_map_repr] (Tac2ffi exports [map_repr]). The keys of
+//   [string_map_tag] ([String.Set] / [String.Map]) are the [Bytes] of the
+//   Ltac2 strings (not the lossy UTF-8 decoding of [Tac2ffi.string]),
+//   listed in the order of OCaml's [String.compare].
 
 ///|
 /// [ltac2_plugin]
