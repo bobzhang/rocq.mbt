@@ -30,6 +30,12 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `plugins/syntax/` | `src/plugins/syntax` | ported (see Plugins) |
 | `plugins/cc/`   | `src/plugins/cc_core`, `src/plugins/cc` | ported (see Plugins) |
 | `plugins/firstorder/` | `src/plugins/firstorder_core`, `src/plugins/firstorder` | ported (see Plugins) |
+| `plugins/derive/` | `src/plugins/derive` | ported (see Plugins) |
+| `plugins/extraction/` | `src/plugins/extraction` | ported (see Plugins) |
+| `plugins/btauto/` | `src/plugins/btauto` | ported (see Plugins) |
+| `plugins/rtauto/` | `src/plugins/rtauto` | ported (see Plugins) |
+| `plugins/ring/` | `src/plugins/ring` | ported (see Plugins) |
+| `plugins/nsatz/` | `src/plugins/nsatz_core`, `src/plugins/nsatz` | ported (see Plugins) |
 | `boot/`, `config/` | `src/boot`       | ported (see Boot and sysinit) |
 | `sysinit/`, `lib/envars.ml`, `lib/rocq_package.ml` | `src/sysinit` | ported (see Boot and sysinit) |
 | `stm/`        | `src/stm`          | ported without workers (see STM) |
@@ -1010,6 +1016,109 @@ is `src/plugins/syntax`. Every module and grammar file is ported (the
   evaluation is kept in `wrap` and in the `List.fold_right`s of
   `re_add_formula_list`/`extend_with_ref_list` (metavariable numbering,
   heap insertion order).
+- **derive.** `plugins/derive` is `src/plugins/derive` (derive.ml,
+  g_derive.mlg; findlib `rocq-runtime.plugins.derive`, no plugin
+  dependency). Derive starts its proof through `DeclareProof::start_derive`
+  with the telescope of the derived definitions; Corelib's derive/Derive.v
+  activates the VERNAC EXTEND, the `SuchThat` keyword and the warning
+  `deprecated-derive-suchthat`. The `Vernacentries.DefAttributes` parser
+  of the rules is the package-level `gderive_def_attributes` (coqpp
+  `--qualid Vernacentries.DefAttributes=gderive_`). OCaml's right-to-left
+  `List.map2 ... @ [make ...]` makes the lemma's `CInfo` first. The e2e
+  tests run upstream's test-suite/success/Derive.v and the Derive bug
+  tests (`Declare ML Module` for `Require`, `O`/`S O` for numerals); the
+  driver compiles Corelib's Derive.v and test-suite/success/Derive.v as
+  they are.
+- **btauto.** `plugins/btauto` is `src/plugins/btauto` (refl_btauto.ml,
+  g_btauto.mlg; depends on ltac). The submodules are namespaces
+  (`RocqList`, `RocqPositive`, `BtEnv`, `BtBool`, `Btauto`; `Btauto.tac` is
+  `Btauto::tac()`). `Env`'s `ConstrData` hashtable is a `@hashmap` (its
+  order is not observable, `to_list` sorts by index). OCaml's right-to-left
+  evaluation is kept in `Bool.quote` (it numbers the atoms, hence the order
+  of the counterexample) and in term construction. The lazy counterexample
+  message is a memoised closure; an error raised while computing it is
+  printed as the message. VM normalisation uses the VM-less fallback.
+  Stdlib's Btauto theory is not available: the e2e tests define a stand-in
+  (Stdlib's `formula`/`formula_eval` and `Register` names, a truth-table
+  decision procedure, an axiomatic soundness lemma), so which
+  counterexample is printed is not compared with upstream.
+- **rtauto.** `plugins/rtauto` is `src/plugins/rtauto` (proof_search,
+  refl_tauto, g_rtauto.mlg; depends on ltac). `Int.Map`/`Int.Set`/`Fmap`
+  are sorted maps/sets; `Form`'s `Compare` is upstream's `FOrd.compare`, so
+  the proof search (which hypothesis is chosen, the order of the
+  alternatives, I_Or_r before I_Or_l) and the state printer follow
+  upstream. The search's `Not_found` is `@clib.NotFound`; `Search` is the
+  `search_*` functions. The reflexive term is built right to left as OCaml
+  evaluates it, so a missing `Register` is reported as upstream. Stdlib's
+  theory is not available: the e2e tests define Bintree/Rtauto inline (same
+  `Register` names, `Reflect` an axiom with Stdlib's statement), so Qed
+  checks the reflexive proofs; the unit is named `Stdlib.rtauto.Rtauto` for
+  `check_required_library`.
+- **ring.** `plugins/ring` is `src/plugins/ring` (ring_ast; ring, split
+  into ring.mbt and ring_part2.mbt (fields); g_ring.mlg; depends on ltac).
+  The carrier tables are summaries keyed by `Termops.ConstrData::compare`
+  (Print Rings/Fields list structures in upstream's order); the theories
+  are `global_object_nodischarge` objects ("tactic-new-ring-theory",
+  "tactic-new-field-theory", payloads `RingInfo`/`FieldInfo` with generated
+  codecs) with substitution; the module-level `add_map` /
+  `declare_reduction` effects are `init_ring_1..4` in init_order.mbt.
+  Renamed: the field `subst_th` is `subst_field_th`, `error` is
+  `ring_error`. Stdlib's ring theories and Ltac (`ring`, `field`,
+  `ring_simplify`) are not available: the e2e tests compile minimal
+  `Stdlib.setoid_ring.{Ring_base, InitialRing, Field_tac}` stand-ins (with
+  the `Register` lines and stand-in `ring_lemmas`/`field_lemmas` Ltac)
+  into an in-memory library store and check Add Ring/Field with every
+  modifier, the errors, Print Rings/Fields, the arguments ring_lookup /
+  field_lookup pass to their continuation, protect_fv, simpl_field_expr and
+  functor substitution; actual ring normalisation is not exercised.
+- **nsatz.** `plugins/nsatz` is `src/plugins/nsatz_core` (utile, polynom,
+  ideal, nsatz, plus q.mbt, the subset of Zarith's `Q`/`Z` it uses) and
+  `src/plugins/nsatz` (g_nsatz.mlg). The functor `Polynom.Make(C)` is the
+  trait `Coef` and the generic `Poly[C]` (functions `Poly::name`);
+  `Ideal.Make(P)` is generic functions over the trait `PolynomS`, which
+  `Poly[C]` implements. nsatz's `BigInt` is `impl Coef for
+  @bigint.BigInt`, with `Big_int_Z`'s Euclidean `div`/`mod`
+  (`z_ediv`/`z_erem`). `NotInIdealUpdate` carries a generic value, so
+  `test_dans_ideal`/`pbuchf` return `Result` where upstream raises it.
+  `Poly.equal` raises `Invalid_argument` on arrays of different lengths as
+  upstream; `Ideal.equal` catches it, so the `Hashpol` tables are
+  `@hashmap.HashMap`s with unobservable hashes. Right-to-left evaluation is
+  kept for the `Rocqlib.lib_ref` lookups. The smart constructors
+  `const`/`pow`/`add`/`mul` are `term_*` (`const` is a keyword). Stdlib's
+  Nsatz.v is not available: the e2e tests define lists, positive/N/Z and
+  `PExpr` inline with their `Register` names and call `nsatz_compute` on
+  hand-reified problems, checking the certificates.
+- **extraction.** `plugins/extraction` is `src/plugins/extraction` (one
+  package; init_order.mbt in dune link order: Miniml, Table, Mlutil,
+  Common, Scheme, Modutil, Ocaml, Json, Haskell, Extraction, Extract_env,
+  G_extraction). The naming convention for names that clash between
+  upstream modules is in the header of miniml.mbt (the later module in link
+  order takes its module name as prefix: `mlutil_type_expand`,
+  `extraction_extract_inductive`; the backends prefix every item with their
+  module name except `ocaml_descr`, `haskell_descr`, `scheme_descr`,
+  `json_descr`). Table's options, summaries and 12 superglobal library
+  objects ("Extraction Inline", "Extraction Lang", "ML extractions", ...;
+  payloads with generated codecs) are kept-alive top-level `let`s in
+  table.ml's source order; the output directory goes through vernac's
+  output file-system hook (`system_mkdir`, `system_output_directory`);
+  `Hook.make` is a cell set by the Extraction block of init_order.mbt
+  (`init_extraction`); OCaml `==` on kill reasons and the Smart maps is
+  `physical_equal`; native chars and strings are `Byte`/`Bytes`. In
+  extraction.mbt the private exceptions `I` and `NotDefault` are an early
+  return and an option result; `MutInd.canonical`/`user` are the identity,
+  so the `Equiv` aliasing case never happens; right-to-left evaluation is
+  kept where meta numbering or table caches observe it. The backends are
+  line-for-line ports; the printers raise, so they use private Pp list
+  combinators taking raising closures (pp_raise.mbt), and the `++` operands
+  with side effects (`pp_global`, `pp_modname` update the renaming tables)
+  are computed right first. Upstream quirks are kept (OCaml files start
+  with an empty line, JSON doubles `"` inside strings, Scheme's
+  `force`/`letrec` breaks are always line breaks). backends_wbtest.mbt
+  checks the printers against upstream's Extraction*.out,
+  extraction_projection.out, bug7348.out, bug_20711.out, bug_17369.out and
+  bug_19806.out. Status: extract_env.ml and g_extraction.mlg (the
+  commands) are being ported (stage 3); until then ExtrOcamlBasic.v and
+  ExtrHaskellBasic.v do not compile.
 
 ### Boot and sysinit
 
@@ -1139,7 +1248,8 @@ there are no signals (Ctrl-C does not interrupt), and Coqtop's
   (`makefile`, `dep`, `doc`, `native-precompile`, `wc`, `timelog2html`,
   `pp-mlg`, ...) print "Error:
   the subcommand X is not available in the MoonBit port of Rocq." and exit
-  with 1. It links ltac, tauto, syntax, cc and firstorder. Example:
+  with 1. It links ltac, tauto, syntax, cc, firstorder, derive, extraction,
+  btauto, rtauto, ring and nsatz. Example:
   `cd theories/Corelib && rocq compile -boot -noinit -R . Corelib
   Init/Logic.v`; `printf 'Check 1.\n' | rocq repl -boot -R . Corelib`.
   `rocq repl` loads the .vo (.vos) files of the libraries it requires and
