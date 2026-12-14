@@ -1,13 +1,235 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "bobzhang/rocq/src/plugins/nsatz_core"
 
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/kernel",
+  "moonbitlang/core/bigint",
+  "moonbitlang/core/list",
+  "moonbitlang/core/ref",
+}
+
 // Values
+pub fn[P : PolynomS] equal(@list.List[(P, Monomial)], @list.List[(P, Monomial)]) -> Bool
+
+pub fn[P : PolynomS] gen(Int32, Int32) -> @list.List[(P, Monomial)]
+
+pub fn[P : PolynomS] hash(@list.List[(P, Monomial)]) -> Int32
+
+pub fn[P : PolynomS] in_ideal(Metadata, Int32, @list.List[@list.List[(P, Monomial)]], @list.List[(P, Monomial)]) -> Certificate[P] raise
+
+pub fn info(() -> String raise?) -> Unit raise?
+
+pub let lexico : @ref.Ref[Bool]
+
+pub fn[P : PolynomS] multP(@list.List[(P, Monomial)], @list.List[(P, Monomial)]) -> @list.List[(P, Monomial)]
+
+pub let nsP : @ref.Ref[Int32]
+
+pub fn nsatz_compute(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
 pub let nsatz_core_plugin_name : String
 
+pub fn[P : PolynomS] oppP(@list.List[(P, Monomial)]) -> @list.List[(P, Monomial)]
+
+pub fn[P : PolynomS] plusP(@list.List[(P, Monomial)], @list.List[(P, Monomial)]) -> @list.List[(P, Monomial)]
+
+pub fn[P] polconst(Int32, P) -> @list.List[(P, Monomial)]
+
+pub fn pr(String) -> Unit
+
+pub fn[A] prt0(A) -> Unit
+
+pub fn[P : PolynomS] puisP(@list.List[(P, Monomial)], Int32) -> @list.List[(P, Monomial)]
+
+pub fn[P] repr(@list.List[(P, Monomial)]) -> @list.List[(P, Monomial)]
+
+pub fn sinfo(String) -> Unit
+
+pub fn string_of_var(Int32) -> String raise @clib.InvalidArgument
+
+pub let univ : @ref.Ref[Bool]
+
+pub fn z_div(@bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt raise DivisionByZero
+
+pub fn z_ediv(@bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt raise DivisionByZero
+
+pub fn z_erem(@bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt raise DivisionByZero
+
+pub fn[P] zeroP() -> @list.List[(P, Monomial)]
+
 // Errors
+pub(all) suberror DivisionByZero
+
+pub(all) suberror NotInIdeal
+
+pub(all) suberror ZOverflow
 
 // Types and methods
+pub(all) struct Certificate[P] {
+  coef : P
+  power : Int32
+  gb_comb : @list.List[@list.List[@list.List[(P, Monomial)]]]
+  last_comb : @list.List[@list.List[(P, Monomial)]]
+}
+
+pub(all) struct Hashpol[P](@list.List[(P, Monomial)])
+pub impl[P : PolynomS] Eq for Hashpol[P]
+pub impl[P : PolynomS] Hash for Hashpol[P]
+
+pub(all) struct Metadata {
+  name_var : @list.List[String]
+}
+
+#derive(Eq, Hash)
+pub struct Monomial {
+  // private fields
+}
+pub fn Monomial::compare_mon(Self, Self) -> Int32
+pub fn Monomial::const_mon(Int32) -> Self
+pub fn Monomial::deg(Self) -> Int32
+pub fn Monomial::div_mon(Self, Self) -> Self
+pub fn Monomial::div_mon_test(Self, Self) -> Bool
+pub fn Monomial::make(Array[Int32]) -> Self
+pub fn Monomial::mult_mon(Self, Self) -> Self
+pub fn Monomial::nvar(Self) -> Int32
+pub fn Monomial::ppcm_mon(Self, Self) -> Self
+pub fn Monomial::repr(Self) -> Array[Int32]
+pub fn Monomial::var_mon(Int32, Int32) -> Self
+
+pub enum Poly[C] {
+  Pint(C)
+  Prec(Int32, Array[Poly[C]])
+}
+pub fn[C : Coef] Poly::cf0() -> Self[C]
+pub fn[C : Coef] Poly::cf1() -> Self[C]
+pub fn[C : Coef] Poly::coef(Int32, Int32, Self[C]) -> Self[C]
+pub fn[C : Coef] Poly::coefConst(Int32, Self[C]) -> Self[C]
+pub fn[C : Coef] Poly::coefDom(Int32, Self[C]) -> Self[C]
+pub fn[C] Poly::coef_constant(Self[C]) -> C
+pub fn[C : Coef] Poly::coef_int_tete(Self[C]) -> C
+pub fn[C : Coef] Poly::content(Self[C]) -> C raise
+pub fn[C : Coef] Poly::content_pol(Self[C], Int32) -> Self[C] raise
+pub fn[C] Poly::copyP(Self[C]) -> Self[C]
+pub fn[C] Poly::deg(Int32, Self[C]) -> Int32
+pub fn[C] Poly::deg_total(Self[C]) -> Int32
+pub fn[C : Coef] Poly::deriv(Int32, Self[C]) -> Self[C]
+pub fn[C : Coef] Poly::divP(Self[C], Self[C]) -> Self[C] raise
+pub fn[C : Coef] Poly::div_int(Self[C], C) -> Self[C] raise
+pub fn[C : Coef] Poly::div_pol(Self[C], Self[C], Int32) -> Self[C] raise
+pub fn[C : Coef] Poly::div_pol_rat(Self[C], Self[C]) -> Bool raise
+pub fn[C : Coef] Poly::equal(Self[C], Self[C]) -> Bool raise @clib.InvalidArgument
+pub fn[C : Coef] Poly::gcd_sub_res(Self[C], Self[C], Int32) -> Self[C] raise
+pub fn[C : Coef] Poly::gcd_sub_res_rec(Self[C], Self[C], Self[C], Self[C], Int32, Int32) -> Self[C] raise
+pub fn[C : Coef] Poly::hash(Self[C]) -> Int32
+pub fn[C] Poly::int_of_Pint(Self[C]) -> C raise
+pub fn[C] Poly::is_constantP(Self[C]) -> Bool
+pub fn[C : Coef] Poly::is_zero(Self[C]) -> Bool
+pub fn[C : Coef] Poly::lazard_power(Self[C], Self[C], Int32, Int32) -> Self[C] raise
+pub fn[C] Poly::max_var(Array[Self[C]]) -> Int32
+pub fn[C] Poly::max_var_pol(Self[C]) -> Int32
+pub fn[C] Poly::max_var_pol2(Self[C]) -> Int32
+pub fn[C : Coef] Poly::moinsP(Self[C], Self[C]) -> Self[C]
+pub fn[C : Coef] Poly::monome(Int32, Int32) -> Self[C]
+pub fn[C : Coef] Poly::multP(Self[C], Self[C]) -> Self[C]
+pub fn[C : Coef] Poly::multx(Int32, Int32, Self[C]) -> Self[C]
+pub fn[C : Coef] Poly::norm(Self[C]) -> Self[C]
+pub fn[C : Coef] Poly::normc(Self[C]) -> Self[C] raise
+pub fn[C : Coef] Poly::of_num(Q) -> Self[C]
+pub fn[C : Coef] Poly::op_minus(Self[C], Self[C]) -> Self[C]
+pub fn[C : Coef] Poly::op_mult(Self[C], Self[C]) -> Self[C]
+pub fn[C : Coef] Poly::op_power(Self[C], Int32) -> Self[C]
+pub fn[C : Coef] Poly::oppP(Self[C]) -> Self[C]
+pub fn[C : Coef] Poly::pgcdP(Self[C], Self[C]) -> Self[C] raise
+pub fn[C : Coef] Poly::pgcd_coef_pol(Self[C], Self[C], Int32) -> Self[C] raise
+pub fn[C : Coef] Poly::pgcd_pol(Self[C], Self[C], Int32) -> Self[C] raise
+pub fn[C : Coef] Poly::pgcd_pol_rec(Self[C], Self[C], Int32) -> Self[C] raise
+pub fn[C : Coef] Poly::plusP(Self[C], Self[C]) -> Self[C]
+pub fn[C : Coef] Poly::printP(Self[C]) -> Unit raise
+pub fn[C : Coef] Poly::print_lpoly(@list.List[Self[C]]) -> Unit raise
+pub fn[C : Coef] Poly::print_tpoly(Array[Self[C]]) -> Unit raise
+pub fn[C : Coef] Poly::pseudo_div(Self[C], Self[C], Int32) -> (Self[C], Self[C], Int32, Self[C])
+pub fn[C : Coef] Poly::puisP(Self[C], Int32) -> Self[C]
+pub fn[C : Coef] Poly::quo_rem_pol(Self[C], Self[C], Int32) -> (Self[C], Self[C]) raise
+pub fn[C : Coef] Poly::remP(Int32, Self[C]) -> Self[C]
+pub fn[C : Coef] Poly::to_string(Self[C]) -> String raise
+pub fn[C] Poly::vars(Self[C]) -> @list.List[Int32]
+pub fn[C : Coef] Poly::vire_contenu(Self[C]) -> Self[C] raise
+pub fn[C : Coef] Poly::x(Int32) -> Self[C]
+pub impl[C : Coef] PolynomS for Poly[C]
+
+pub(all) struct PolyHashpol[C](Poly[C])
+pub impl[C : Coef] Eq for PolyHashpol[C]
+pub impl[C : Coef] Hash for PolyHashpol[C]
+
+pub struct Q {
+  num : @bigint.BigInt
+  den : @bigint.BigInt
+}
+pub fn Q::add(Self, Self) -> Self
+pub fn Q::compare(Self, Self) -> Int32
+pub fn Q::den(Self) -> @bigint.BigInt
+pub fn Q::equal(Self, Self) -> Bool
+pub fn Q::lt(Self, Self) -> Bool
+pub fn Q::mul(Self, Self) -> Self
+pub fn Q::neg(Self) -> Self
+pub fn Q::num(Self) -> @bigint.BigInt
+pub fn Q::of_bigint(@bigint.BigInt) -> Self
+pub fn Q::of_int(Int32) -> Self
+pub fn Q::of_string(String) -> Self raise
+pub fn Q::one() -> Self
+pub fn Q::to_bigint(Self) -> @bigint.BigInt
+pub fn Q::to_int(Self) -> Int32 raise ZOverflow
+pub fn Q::to_string(Self) -> String
+pub fn Q::zero() -> Self
+
+pub(all) enum Term {
+  Zero
+  Const(Q)
+  Var(String)
+  Opp(Term)
+  Add(Term, Term)
+  Sub(Term, Term)
+  Mul(Term, Term)
+  Pow(Term, Int32)
+}
 
 // Type aliases
+pub type IdealPoly[P] = @list.List[(P, Monomial)]
+
+pub type NPoly = Poly[@bigint.BigInt]
+
+pub type Vname = String
 
 // Traits
+pub(open) trait Coef {
+  fn equal(Self, Self) -> Bool
+  fn lt(Self, Self) -> Bool
+  fn le(Self, Self) -> Bool
+  fn abs(Self) -> Self
+  fn plus(Self, Self) -> Self
+  fn mult(Self, Self) -> Self
+  fn sub(Self, Self) -> Self
+  fn opp(Self) -> Self
+  fn div(Self, Self) -> Self raise
+  fn modulo(Self, Self) -> Self raise
+  fn puis(Self, Int32) -> Self raise
+  fn pgcd(Self, Self) -> Self raise
+  fn hash(Self) -> Int32
+  fn of_num(Q) -> Self
+  fn to_string(Self) -> String
+}
+pub impl Coef for @bigint.BigInt
+
+pub(open) trait PolynomS {
+  fn of_num(Q) -> Self
+  fn to_string(Self) -> String raise
+  fn equal(Self, Self) -> Bool raise @clib.InvalidArgument
+  fn hash(Self) -> Int32
+  fn plusP(Self, Self) -> Self
+  fn multP(Self, Self) -> Self
+  fn oppP(Self) -> Self
+  fn pgcdP(Self, Self) -> Self raise
+  fn divP(Self, Self) -> Self raise
+}
