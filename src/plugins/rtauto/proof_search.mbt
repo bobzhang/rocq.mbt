@@ -28,15 +28,15 @@
 ///|
 /// [s_info]: statistics of the last proof search.
 priv struct SInfo {
-  mut created_steps : Int // node count
-  mut pruned_steps : Int
-  mut created_branches : Int // path count
-  mut pruned_branches : Int
-  mut created_hyps : Int // hyps count
-  mut pruned_hyps : Int
-  mut branch_failures : Int
-  mut branch_successes : Int
-  mut nd_branching : Int
+  mut created_steps : Int32 // node count
+  mut pruned_steps : Int32
+  mut created_branches : Int32 // path count
+  mut pruned_branches : Int32
+  mut created_hyps : Int32 // hyps count
+  mut pruned_hyps : Int32
+  mut branch_failures : Int32
+  mut branch_successes : Int32
+  mut nd_branching : Int32
 }
 
 ///|
@@ -86,7 +86,7 @@ fn pruning() -> Bool {
 /// [form]: the propositional formulas.
 #derive(Eq, Debug)
 pub(all) enum Form {
-  Atom(Int)
+  Atom(Int32)
   Arrow(Form, Form)
   Bot
   Conjunct(Form, Form)
@@ -95,7 +95,7 @@ pub(all) enum Form {
 
 ///|
 /// [FOrd.compare] (the [Compare] instance of [Form])
-fn ford_compare(x : Form, y : Form) -> Int {
+fn ford_compare(x : Form, y : Form) -> Int32 {
   match (x, y) {
     (Bot, Bot) => 0
     (Bot, _) => -1
@@ -136,31 +136,31 @@ fn ford_compare(x : Form, y : Form) -> Int {
 
 ///|
 /// [Fmap] is ordered by [FOrd.compare].
-pub impl Compare for Form with compare(x, y) {
+pub impl Compare for Form with fn compare(x, y) {
   ford_compare(x, y)
 }
 
 ///|
 /// [sequent]
-struct Sequent {
-  rev_hyps : @sorted_map.SortedMap[Int, Form]
-  norev_hyps : @sorted_map.SortedMap[Int, Form]
-  size : Int
-  left : @sorted_map.SortedMap[Form, Int]
-  right : @sorted_map.SortedMap[Form, @list.List[(Int, Form)]]
-  cnx : @list.List[(Int, Int, Form, Form)]
-  abs : Int?
+priv struct Sequent {
+  rev_hyps : @sorted_map.SortedMap[Int32, Form]
+  norev_hyps : @sorted_map.SortedMap[Int32, Form]
+  size : Int32
+  left : @sorted_map.SortedMap[Form, Int32]
+  right : @sorted_map.SortedMap[Form, @list.List[(Int32, Form)]]
+  cnx : @list.List[(Int32, Int32, Form, Form)]
+  abs : Int32?
   gl : Form
 }
 
 ///|
 /// [add_one_arrow i f1 f2 m]
 fn add_one_arrow(
-  i : Int,
+  i : Int32,
   f1 : Form,
   f2 : Form,
-  m : @sorted_map.SortedMap[Form, @list.List[(Int, Form)]],
-) -> @sorted_map.SortedMap[Form, @list.List[(Int, Form)]] {
+  m : @sorted_map.SortedMap[Form, @list.List[(Int32, Form)]],
+) -> @sorted_map.SortedMap[Form, @list.List[(Int32, Form)]] {
   match m.get(f1) {
     Some(l) => m.insert(f1, l.prepend((i, f2)))
     None => m.insert(f1, @list.singleton((i, f2)))
@@ -171,36 +171,36 @@ fn add_one_arrow(
 /// [proof]: the proof trees of the sequent calculus.
 #derive(Eq, Debug)
 pub(all) enum Proof {
-  Ax(Int)
+  Ax(Int32)
   I_Arrow(Proof)
-  E_Arrow(Int, Int, Proof)
-  D_Arrow(Int, Proof, Proof)
-  E_False(Int)
+  E_Arrow(Int32, Int32, Proof)
+  D_Arrow(Int32, Proof, Proof)
+  E_False(Int32)
   I_And(Proof, Proof)
-  E_And(Int, Proof)
-  D_And(Int, Proof)
+  E_And(Int32, Proof)
+  D_And(Int32, Proof)
   I_Or_l(Proof)
   I_Or_r(Proof)
-  E_Or(Int, Proof, Proof)
-  D_Or(Int, Proof)
-  Pop(Int, Proof)
+  E_Or(Int32, Proof, Proof)
+  D_Or(Int32, Proof)
+  Pop(Int32, Proof)
 }
 
 ///|
 /// [rule]
 priv enum Rule {
-  SAx(Int)
+  SAx(Int32)
   SI_Arrow
-  SE_Arrow(Int, Int)
-  SD_Arrow(Int)
-  SE_False(Int)
+  SE_Arrow(Int32, Int32)
+  SD_Arrow(Int32)
+  SE_False(Int32)
   SI_And
-  SE_And(Int)
-  SD_And(Int)
+  SE_And(Int32)
+  SD_And(Int32)
   SI_Or_l
   SI_Or_r
-  SE_Or(Int)
-  SD_Or(Int)
+  SE_Or(Int32)
+  SD_Or(Int32)
 }
 
 ///|
@@ -228,19 +228,19 @@ fn add_step(s : Rule, sub : @list.List[Proof]) -> Proof {
 priv struct WithDeps[A] {
   dep_it : A
   dep_goal : Bool
-  dep_hyps : @sorted_set.SortedSet[Int]
+  dep_hyps : @sorted_set.SortedSet[Int32]
 }
 
 ///|
 /// [slice]
-struct Slice {
+priv struct Slice {
   proofs_done : @list.List[Proof]
   proofs_todo : @list.List[WithDeps[Sequent]]
   step : Rule
   needs_goal : Bool
-  needs_hyps : @sorted_set.SortedSet[Int]
+  needs_hyps : @sorted_set.SortedSet[Int32]
   changes_goal : Bool
-  creates_hyps : @sorted_set.SortedSet[Int]
+  creates_hyps : @sorted_set.SortedSet[Int32]
 }
 
 ///|
@@ -262,12 +262,12 @@ pub fn project(s : State) -> Proof {
 
 ///|
 /// [pop n prf]
-fn pop(n : Int, prf : WithDeps[Proof]) -> WithDeps[Proof] {
+fn pop(n : Int32, prf : WithDeps[Proof]) -> WithDeps[Proof] {
   let nprf = match prf.dep_it {
     Pop(i, p) => Pop(i + n, p)
     p => Pop(n, p)
   }
-  { ..prf, dep_it: nprf }
+  { ..prf, dep_it: nprf, }
 }
 
 ///|
@@ -356,13 +356,13 @@ fn append(
 ///|
 /// [embed seq]
 fn embed(seq : Sequent) -> WithDeps[Sequent] {
-  { dep_it: seq, dep_goal: false, dep_hyps: @sorted_set.SortedSet::empty() }
+  { dep_it: seq, dep_goal: false, dep_hyps: @sorted_set.SortedSet::empty(), }
 }
 
 ///|
 /// [change_goal seq gl]
 fn change_goal(seq : WithDeps[Sequent], gl : Form) -> WithDeps[Sequent] {
-  { ..seq, dep_it: { ..seq.dep_it, gl, }, dep_goal: true }
+  { ..seq, dep_it: { ..seq.dep_it, gl, }, dep_goal: true, }
 }
 
 ///|
@@ -383,8 +383,8 @@ fn add_hyp(seqwd : WithDeps[Sequent], f : Form) -> WithDeps[Sequent] {
     None => (seq.cnx, seq.right)
   }
   let nseq = match f {
-    Bot => { ..seq, left, right, size: num, abs: Some(num), cnx }
-    Atom(_) => { ..seq, size: num, left, right, cnx }
+    Bot => { ..seq, left, right, size: num, abs: Some(num), cnx, }
+    Atom(_) => { ..seq, size: num, left, right, cnx, }
     Conjunct(_, _) | Disjunct(_, _) =>
       {
         ..seq,
@@ -418,16 +418,16 @@ fn add_hyp(seqwd : WithDeps[Sequent], f : Form) -> WithDeps[Sequent] {
             right: nright,
             cnx: ncnx,
           }
-        _ => { ..seq, size: num, left, right: nright, cnx: ncnx }
+        _ => { ..seq, size: num, left, right: nright, cnx: ncnx, }
       }
     }
   }
-  { ..seqwd, dep_it: nseq, dep_hyps: seqwd.dep_hyps.insert(num) }
+  { ..seqwd, dep_it: nseq, dep_hyps: seqwd.dep_hyps.insert(num), }
 }
 
 ///|
 /// [choose m]: the first binding of [m] ([None] for OCaml's [Not_found]).
-fn choose(m : @sorted_map.SortedMap[Int, Form]) -> (Int, Form)? {
+fn choose(m : @sorted_map.SortedMap[Int32, Form]) -> (Int32, Form)? {
   for kv in m.iter() {
     return Some(kv)
   }
@@ -443,11 +443,19 @@ fn search_or(
     Disjunct(f1, f2) =>
       @list.List([
         (
-          { dep_it: SI_Or_l, dep_goal: true, dep_hyps: @sorted_set.SortedSet::empty() },
+          {
+            dep_it: SI_Or_l,
+            dep_goal: true,
+            dep_hyps: @sorted_set.SortedSet::empty(),
+          },
           @list.singleton(change_goal(embed(seq), f1)),
         ),
         (
-          { dep_it: SI_Or_r, dep_goal: true, dep_hyps: @sorted_set.SortedSet::empty() },
+          {
+            dep_it: SI_Or_r,
+            dep_goal: true,
+            dep_hyps: @sorted_set.SortedSet::empty(),
+          },
           @list.singleton(change_goal(embed(seq), f2)),
         ),
       ])
@@ -461,24 +469,26 @@ fn search_norev(
   seq : Sequent,
 ) -> @list.List[(WithDeps[Rule], @list.List[WithDeps[Sequent]])] {
   let goals = Ref(search_or(seq))
-  let add_one = (i : Int, f : Form) => match f {
-    Arrow(Arrow(f1, f2), f3) => {
-      let nseq = { ..seq, norev_hyps: seq.norev_hyps.remove(i) }
-      goals.val = goals.val.prepend(
-        (
-          {
-            dep_it: SD_Arrow(i),
-            dep_goal: false,
-            dep_hyps: @sorted_set.SortedSet::singleton(i),
-          },
-          @list.List([
-            add_hyp(add_hyp(change_goal(embed(nseq), f2), Arrow(f2, f3)), f1),
-            add_hyp(embed(nseq), f3),
-          ]),
-        ),
-      )
+  let add_one = (i : Int32, f : Form) => {
+    match f {
+      Arrow(Arrow(f1, f2), f3) => {
+        let nseq = { ..seq, norev_hyps: seq.norev_hyps.remove(i), }
+        goals.val = goals.val.prepend(
+          (
+            {
+              dep_it: SD_Arrow(i),
+              dep_goal: false,
+              dep_hyps: @sorted_set.SortedSet::singleton(i),
+            },
+            @list.List([
+              add_hyp(add_hyp(change_goal(embed(nseq), f2), Arrow(f2, f3)), f1),
+              add_hyp(embed(nseq), f3),
+            ]),
+          ),
+        )
+      }
+      _ => abort("Anomaly: search_no_rev: can't happen.")
     }
-    _ => abort("Anomaly: search_no_rev: can't happen.")
   }
   seq.norev_hyps.each(add_one)
   goals.val.rev()
@@ -493,35 +503,42 @@ fn search_in_rev_hyps(
     None => search_norev(seq)
     Some((i, f)) => {
       let make_step = (step : Rule) => {
-        { dep_it: step, dep_goal: false, dep_hyps: @sorted_set.SortedSet::singleton(i) }
+        dep_it: step,
+        dep_goal: false,
+        dep_hyps: @sorted_set.SortedSet::singleton(i),
       }
-      let nseq = { ..seq, rev_hyps: seq.rev_hyps.remove(i) }
+      let nseq = { ..seq, rev_hyps: seq.rev_hyps.remove(i), }
       match f {
         Conjunct(f1, f2) =>
-          @list.singleton((
-            make_step(SE_And(i)),
-            @list.singleton(add_hyp(add_hyp(embed(nseq), f1), f2)),
-          ))
-        Disjunct(f1, f2) =>
-          @list.singleton((
-            make_step(SE_Or(i)),
-            @list.List([
-              add_hyp(embed(nseq), f1),
-              add_hyp(embed(nseq), f2),
-            ]),
-          ))
-        Arrow(Conjunct(f1, f2), f0) =>
-          @list.singleton((
-            make_step(SD_And(i)),
-            @list.singleton(add_hyp(embed(nseq), Arrow(f1, Arrow(f2, f0)))),
-          ))
-        Arrow(Disjunct(f1, f2), f0) =>
-          @list.singleton((
-            make_step(SD_Or(i)),
-            @list.singleton(
-              add_hyp(add_hyp(embed(nseq), Arrow(f1, f0)), Arrow(f2, f0)),
+          @list.singleton(
+            (
+              make_step(SE_And(i)),
+              @list.singleton(add_hyp(add_hyp(embed(nseq), f1), f2)),
             ),
-          ))
+          )
+        Disjunct(f1, f2) =>
+          @list.singleton(
+            (
+              make_step(SE_Or(i)),
+              @list.List([add_hyp(embed(nseq), f1), add_hyp(embed(nseq), f2)]),
+            ),
+          )
+        Arrow(Conjunct(f1, f2), f0) =>
+          @list.singleton(
+            (
+              make_step(SD_And(i)),
+              @list.singleton(add_hyp(embed(nseq), Arrow(f1, Arrow(f2, f0)))),
+            ),
+          )
+        Arrow(Disjunct(f1, f2), f0) =>
+          @list.singleton(
+            (
+              make_step(SD_Or(i)),
+              @list.singleton(
+                add_hyp(add_hyp(embed(nseq), Arrow(f1, f0)), Arrow(f2, f0)),
+              ),
+            ),
+          )
         _ => abort("Anomaly: search_in_rev_hyps: can't happen.")
       }
     }
@@ -537,35 +554,49 @@ fn search_rev(
     More((i, j, f1, f2), tail=next) => {
       let nseq = match f1 {
         Conjunct(_, _) | Disjunct(_, _) =>
-          { ..seq, cnx: next, rev_hyps: seq.rev_hyps.remove(j) }
+          { ..seq, cnx: next, rev_hyps: seq.rev_hyps.remove(j), }
         Arrow(_, _) =>
-          { ..seq, cnx: next, norev_hyps: seq.norev_hyps.remove(j) }
-        _ => { ..seq, cnx: next }
+          { ..seq, cnx: next, norev_hyps: seq.norev_hyps.remove(j), }
+        _ => { ..seq, cnx: next, }
       }
-      @list.singleton((
-        {
-          dep_it: SE_Arrow(i, j),
-          dep_goal: false,
-          dep_hyps: @sorted_set.SortedSet::singleton(j).insert(i),
-        },
-        @list.singleton(add_hyp(embed(nseq), f2)),
-      ))
+      @list.singleton(
+        (
+          {
+            dep_it: SE_Arrow(i, j),
+            dep_goal: false,
+            dep_hyps: @sorted_set.SortedSet::singleton(j).insert(i),
+          },
+          @list.singleton(add_hyp(embed(nseq), f2)),
+        ),
+      )
     }
     Empty =>
       match seq.gl {
         Arrow(f1, f2) =>
-          @list.singleton((
-            { dep_it: SI_Arrow, dep_goal: true, dep_hyps: @sorted_set.SortedSet::empty() },
-            @list.singleton(add_hyp(change_goal(embed(seq), f2), f1)),
-          ))
+          @list.singleton(
+            (
+              {
+                dep_it: SI_Arrow,
+                dep_goal: true,
+                dep_hyps: @sorted_set.SortedSet::empty(),
+              },
+              @list.singleton(add_hyp(change_goal(embed(seq), f2), f1)),
+            ),
+          )
         Conjunct(f1, f2) =>
-          @list.singleton((
-            { dep_it: SI_And, dep_goal: true, dep_hyps: @sorted_set.SortedSet::empty() },
-            @list.List([
-              change_goal(embed(seq), f1),
-              change_goal(embed(seq), f2),
-            ]),
-          ))
+          @list.singleton(
+            (
+              {
+                dep_it: SI_And,
+                dep_goal: true,
+                dep_hyps: @sorted_set.SortedSet::empty(),
+              },
+              @list.List([
+                change_goal(embed(seq), f1),
+                change_goal(embed(seq), f2),
+              ]),
+            ),
+          )
         _ => search_in_rev_hyps(seq)
       }
   }
@@ -578,25 +609,29 @@ fn search_all(
 ) -> @list.List[(WithDeps[Rule], @list.List[WithDeps[Sequent]])] {
   match seq.abs {
     Some(i) =>
-      @list.singleton((
-        {
-          dep_it: SE_False(i),
-          dep_goal: false,
-          dep_hyps: @sorted_set.SortedSet::singleton(i),
-        },
-        @list.List([]),
-      ))
+      @list.singleton(
+        (
+          {
+            dep_it: SE_False(i),
+            dep_goal: false,
+            dep_hyps: @sorted_set.SortedSet::singleton(i),
+          },
+          @list.List([]),
+        ),
+      )
     None =>
       match seq.left.get(seq.gl) {
         Some(ax) =>
-          @list.singleton((
-            {
-              dep_it: SAx(ax),
-              dep_goal: true,
-              dep_hyps: @sorted_set.SortedSet::singleton(ax),
-            },
-            @list.List([]),
-          ))
+          @list.singleton(
+            (
+              {
+                dep_it: SAx(ax),
+                dep_goal: true,
+                dep_hyps: @sorted_set.SortedSet::singleton(ax),
+              },
+              @list.List([]),
+            ),
+          )
         None => search_rev(seq)
       }
   }
@@ -698,7 +733,7 @@ pub fn pr_form(f : Form) -> @lib.Pp {
 
 ///|
 /// [pp_intmap map]
-fn pp_intmap(map : @sorted_map.SortedMap[Int, Form]) -> @lib.Pp {
+fn pp_intmap(map : @sorted_map.SortedMap[Int32, Form]) -> @lib.Pp {
   let pp = Ref(@lib.str(""))
   map.each((_, obj) => pp.val = pp.val + pp_form(obj) + @lib.cut())
   @lib.str("{ ") + @lib.v(0, pp.val) + @lib.str(" }")
@@ -715,14 +750,14 @@ fn[A] pp_list(pp_obj : (A) -> @lib.Pp, l : @list.List[A]) -> @lib.Pp {
 ///|
 /// [pp_mapint map]
 fn pp_mapint(
-  map : @sorted_map.SortedMap[Form, @list.List[(Int, Form)]],
+  map : @sorted_map.SortedMap[Form, @list.List[(Int32, Form)]],
 ) -> @lib.Pp {
   let pp = Ref(@lib.str(""))
   map.each((obj, l) => {
     pp.val = pp.val +
       pp_form(obj) +
       @lib.str(" => ") +
-      pp_list((if0 : (Int, Form)) => pp_form(if0.1), l) +
+      pp_list((if0 : (Int32, Form)) => pp_form(if0.1), l) +
       @lib.cut()
   })
   @lib.str("{ ") + @lib.hv(0, pp.val + @lib.str(" }"))
@@ -730,7 +765,7 @@ fn pp_mapint(
 
 ///|
 /// [pp_connect (i, j, f1, f2)]
-fn pp_connect(c : (Int, Int, Form, Form)) -> @lib.Pp {
+fn pp_connect(c : (Int32, Int32, Form, Form)) -> @lib.Pp {
   pp_form(c.2) + @lib.str(" => ") + pp_form(c.3)
 }
 

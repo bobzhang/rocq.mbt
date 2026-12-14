@@ -5,7 +5,7 @@
 
 ///|
 /// Runs the depth-first search on [init_state [] f]; [None] if no proof.
-fn ps_prove(f : Form, debug? : Bool = false) -> Proof? raise {
+fn ps_prove(f : Form, debug~ : Bool = false) -> Proof? raise {
   reset_info()
   let no_hyps : @list.List[(Unit, Form, Unit)] = @list.List([])
   Some(project(search_depth_first(debug~, init_state(no_hyps, f)))) catch {
@@ -18,7 +18,7 @@ fn ps_prove(f : Form, debug? : Bool = false) -> Proof? raise {
 /// The statistics, as a tuple (created_steps, pruned_steps,
 /// created_branches, pruned_branches, created_hyps, pruned_hyps,
 /// branch_failures, branch_successes, nd_branching).
-fn ps_stats() -> (Int, Int, Int, Int, Int, Int, Int, Int, Int) {
+fn ps_stats() -> (Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32) {
   (
     s_info.created_steps,
     s_info.pruned_steps,
@@ -62,10 +62,9 @@ test "proof_search: FOrd order (Bot < Atom < Arrow < Conjunct < Disjunct)" {
   ]
   fs.sort_by((a, b) => ford_compare(a, b))
   inspect(
-    fs.map(f => @lib.string_of_ppcmds(pr_form(f))),
+    fs.map(f => @lib.string_of_ppcmds(pr_form(f))).join(" < "),
     content=(
-      #|[#, 1, 3, # -> 1, 1 -> #, 1 /\ 2, 2 /\ 1, 1 \/ 2]
-
+      #|# < 1 < 3 < # -> 1 < 1 -> # < 1 /\ 2 < 2 /\ 1 < 1 \/ 2
     ),
   )
 }
@@ -86,7 +85,7 @@ test "proof_search: pr_form (precedences)" {
 test "proof_search: A -> A" {
   let p = ps_prove(Arrow(Atom(1), Atom(1)))
   debug_inspect(p, content="Some(I_Arrow(Ax(1)))")
-  inspect(ps_stats(), content="(2, 0, 0, 0, 1, 0, 0, 1, 0)")
+  debug_inspect(ps_stats(), content="(2, 0, 0, 0, 1, 0, 0, 1, 0)")
 }
 
 ///|
@@ -97,17 +96,27 @@ test "proof_search: False -> A" {
 
 ///|
 test "proof_search: A /\\ B -> B /\\ A" {
-  let p = ps_prove(Arrow(Conjunct(Atom(1), Atom(2)), Conjunct(Atom(2), Atom(1))))
-  debug_inspect(p, content=(
-    #|Some(I_Arrow(I_And(E_And(1, Ax(3)), E_And(1, Ax(2)))))
-  ))
+  let p = ps_prove(
+    Arrow(Conjunct(Atom(1), Atom(2)), Conjunct(Atom(2), Atom(1))),
+  )
+  debug_inspect(
+    p,
+    content=(
+      #|Some(I_Arrow(I_And(E_And(1, Ax(3)), E_And(1, Ax(2)))))
+    ),
+  )
 }
 
 ///|
 test "proof_search: A \\/ B -> B \\/ A (I_Or_r is tried first)" {
-  let p = ps_prove(Arrow(Disjunct(Atom(1), Atom(2)), Disjunct(Atom(2), Atom(1))))
-  debug_inspect(p, content="Some(I_Arrow(E_Or(1, I_Or_r(Ax(2)), I_Or_l(Ax(2)))))")
-  inspect(ps_stats().8, content="2")
+  let p = ps_prove(
+    Arrow(Disjunct(Atom(1), Atom(2)), Disjunct(Atom(2), Atom(1))),
+  )
+  debug_inspect(
+    p,
+    content="Some(I_Arrow(E_Or(1, I_Or_r(Ax(2)), I_Or_l(Ax(2)))))",
+  )
+  debug_inspect(ps_stats().8, content="2")
 }
 
 ///|
@@ -119,7 +128,7 @@ test "proof_search: pruning of an unused step" {
   )
   let p = ps_prove(f)
   debug_inspect(p, content="Some(I_Arrow(I_Arrow(Pop(2, E_And(2, Ax(5))))))")
-  inspect(ps_stats(), content="(5, 1, 0, 0, 6, 2, 0, 1, 0)")
+  debug_inspect(ps_stats(), content="(5, 1, 0, 0, 6, 2, 0, 1, 0)")
   let out = ps_capture(() => pp_info())
   inspect(
     out,
@@ -130,7 +139,6 @@ test "proof_search: pruning of an unused step" {
       #|Hypotheses : 6 created / 2 pruned
       #|Branch ends: 1 successes / 0 failures
       #|Non-deterministic choices : 0 branches
-
     ),
   )
 }
@@ -179,7 +187,10 @@ test "proof_search: unprovable formulas" {
   debug_inspect(ps_prove(peirce), content="None")
   assert_true(ps_stats().6 > 0)
   // excluded middle A \/ (A -> False)
-  debug_inspect(ps_prove(Disjunct(Atom(1), Arrow(Atom(1), Bot))), content="None")
+  debug_inspect(
+    ps_prove(Disjunct(Atom(1), Arrow(Atom(1), Bot))),
+    content="None",
+  )
   debug_inspect(ps_prove(Atom(1)), content="None")
 }
 
@@ -193,7 +204,6 @@ test "proof_search: success, project, pp of states" {
     content=(
       #|{ rev   ={  }norev ={  }arrows={  }cnx   =[ ]goal  =1 -> 1 }
       #|
-
     ),
   )
   // hypotheses of init_state: the last one is numbered 1
@@ -216,7 +226,6 @@ test "proof_search: success, project, pp of states" {
       #|  cnx   =[ ]
       #|  goal  =3 }
       #|
-
     ),
   )
   let s = match branching(s) {
@@ -243,7 +252,6 @@ test "refl_tauto: depth_first with debug prints the visited states" {
       #|Debug: |1.1.1{ rev   ={  }norev ={  }arrows={  }cnx   =[ ]goal  =2 }
       #|
       #|Debug: |1.1.1.1<complete>
-
     ),
   )
 }

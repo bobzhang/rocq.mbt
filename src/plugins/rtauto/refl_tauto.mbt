@@ -39,7 +39,7 @@
 
 ///|
 /// [Search.msg_with_position p s]
-fn search_msg_with_position(p : @list.List[Int], s : State) -> Unit {
+fn search_msg_with_position(p : @list.List[Int32], s : State) -> Unit {
   match p {
     Empty => ()
     More(_, tail=_) => {
@@ -51,7 +51,7 @@ fn search_msg_with_position(p : @list.List[Int], s : State) -> Unit {
 
 ///|
 /// [pp_rec] (local to [Search.msg_with_position])
-fn search_pp_rec(p : @list.List[Int]) -> @lib.Pp {
+fn search_pp_rec(p : @list.List[Int32]) -> @lib.Pp {
   match p {
     Empty => @lib.mt()
     More(i, tail=Empty) => @lib.int(i)
@@ -61,7 +61,7 @@ fn search_pp_rec(p : @list.List[Int]) -> @lib.Pp {
 
 ///|
 /// [Search.push i p]
-fn search_push(i : Int, p : @list.List[Int]) -> @list.List[Int] {
+fn search_push(i : Int32, p : @list.List[Int32]) -> @list.List[Int32] {
   match p {
     Empty => @list.List([])
     More(_, tail=_) => p.prepend(i)
@@ -70,7 +70,7 @@ fn search_push(i : Int, p : @list.List[Int]) -> @list.List[Int] {
 
 ///|
 /// [explore p s] (local to [Search.depth_first])
-fn search_explore(p : @list.List[Int], s : State) -> State raise {
+fn search_explore(p : @list.List[Int32], s : State) -> State raise {
   search_msg_with_position(p, s)
   if success(s) {
     s
@@ -82,8 +82,8 @@ fn search_explore(p : @list.List[Int], s : State) -> State raise {
 ///|
 /// [explore_many i p l] (local to [Search.depth_first])
 fn search_explore_many(
-  i : Int,
-  p : @list.List[Int],
+  i : Int32,
+  p : @list.List[Int32],
   l : @list.List[State],
 ) -> State raise {
   match l {
@@ -101,27 +101,32 @@ fn search_explore_many(
 /// [Search.depth_first ?debug s]: depth-first search of a successful state
 /// from [s]; raises [@clib.NotFound] if there is none. With [debug], each
 /// visited state is printed with its position.
-fn search_depth_first(debug? : Bool = false, s : State) -> State raise {
+fn search_depth_first(debug~ : Bool = false, s : State) -> State raise {
   let pos = if debug { @list.List([1]) } else { @list.List([]) }
   search_explore(pos, s)
 }
 
 ///|
 /// [force count lazc ()]
-fn force(count : Ref[Int], lazc : () -> @kernel.Constr raise) -> @kernel.Constr raise {
+fn force(
+  count : Ref[Int32],
+  lazc : () -> @kernel.Constr raise,
+) -> @kernel.Constr raise {
   count.val = count.val + 1
   lazc()
 }
 
 ///|
-let step_count : Ref[Int] = Ref(0)
+let step_count : Ref[Int32] = Ref(0)
 
 ///|
-let node_count : Ref[Int] = Ref(0)
+let node_count : Ref[Int32] = Ref(0)
 
 ///|
 /// [Constr.destInd]
-fn rtauto_dest_ind(c : @kernel.Constr) -> @kernel.Inductive raise @kernel.DestKO {
+fn rtauto_dest_ind(
+  c : @kernel.Constr,
+) -> @kernel.Inductive raise @kernel.DestKO {
   match c {
     Ind(ind, _) => ind
     _ => raise @kernel.DestKO
@@ -308,8 +313,8 @@ fn special_nf(
 ///|
 /// [atom_env]: the atoms met so far, numbered from 1.
 pub(all) struct AtomEnv {
-  mut next : Int
-  mut env : @list.List[(@kernel.Constr, Int)]
+  mut next : Int32
+  mut env : @list.List[(@kernel.Constr, Int32)]
 }
 
 ///|
@@ -412,7 +417,7 @@ pub fn make_hyps(
 
 ///|
 /// [build_pos n]: the binary positive number [n].
-fn build_pos(n : Int) -> @kernel.Constr raise {
+fn build_pos(n : Int32) -> @kernel.Constr raise {
   if n <= 1 {
     force(node_count, l_xH)
   } else if (n & 1) == 0 {
@@ -453,7 +458,7 @@ fn build_form(f : Form) -> @kernel.Constr raise {
 
 ///|
 /// [decal k pops]
-fn decal(k : Int, pops : @list.List[(Int, Int)]) -> Int {
+fn decal(k : Int32, pops : @list.List[(Int32, Int32)]) -> Int32 {
   match pops {
     Empty => k
     More((start, delta), tail=rest) =>
@@ -468,10 +473,10 @@ fn decal(k : Int, pops : @list.List[(Int, Int)]) -> Int {
 ///|
 /// [add_pop size d pops]
 fn add_pop(
-  size : Int,
-  d : Int,
-  pops : @list.List[(Int, Int)],
-) -> @list.List[(Int, Int)] {
+  size : Int32,
+  d : Int32,
+  pops : @list.List[(Int32, Int32)],
+) -> @list.List[(Int32, Int32)] {
   match pops {
     Empty => @list.List([(size + d, d)])
     More((_, sum), tail=_) => pops.prepend((size + sum, sum + d))
@@ -481,8 +486,8 @@ fn add_pop(
 ///|
 /// [build_proof pops size p]
 fn build_proof(
-  pops : @list.List[(Int, Int)],
-  size : Int,
+  pops : @list.List[(Int32, Int32)],
+  size : Int32,
   p : Proof,
 ) -> @kernel.Constr raise {
   match p {
@@ -601,7 +606,7 @@ pub fn rtauto_tac() -> @engine.Tactic[Unit] {
     let env = gl.env()
     let sigma = gl.sigma()
     @library.check_required_library(["Stdlib", "rtauto", "Rtauto"])
-    let gamma : AtomEnv = { next: 1, env: @list.List([]) }
+    let gamma : AtomEnv = { next: 1, env: @list.List([]), }
     if !rtauto_is_qprop(@pretyping.get_sort_quality_of(env, sigma, concl)) {
       @lib.user_err(@lib.str("Goal should be in Prop."))
     }

@@ -12,8 +12,6 @@ import {
 // Values
 pub fn branching(State) -> @list.List[State] raise @lib.Break
 
-pub fn ford_compare(Form, Form) -> Int32
-
 pub fn[A, B] init_state(@list.List[(A, Form, B)], Form) -> State
 
 pub fn make_form(@kernel.Env, @engine.EvarMap, AtomEnv, @kernel.Constr) -> Form raise
@@ -71,14 +69,7 @@ pub(all) enum Proof {
   Pop(Int32, Proof)
 }
 
-type Sequent
-
-type Slice
-
-pub enum State {
-  Complete(Proof)
-  Incomplete(Sequent, @list.List[Slice])
-}
+type State
 
 // Type aliases
 
