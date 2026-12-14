@@ -28,7 +28,14 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `tactics/`    | `src/tactics`      | ported |
 | `plugins/ltac/` | `src/plugins/ltac`, `src/plugins/tauto` | ported (see Plugins) |
 | `plugins/syntax/` | `src/plugins/syntax` | ported (see Plugins) |
-| `stm/`, `sysinit/`, `toplevel/`, other `plugins/` | — | not started |
+| `plugins/cc/`   | `src/plugins/cc_core`, `src/plugins/cc` | ported (see Plugins) |
+| `plugins/firstorder/` | `src/plugins/firstorder_core`, `src/plugins/firstorder` | ported (see Plugins) |
+| `boot/`, `config/` | `src/boot`       | ported (see Boot and sysinit) |
+| `sysinit/`, `lib/envars.ml`, `lib/rocq_package.ml` | `src/sysinit` | ported (see Boot and sysinit) |
+| `stm/`        | `src/stm`          | ported without workers (see STM) |
+| `toplevel/`, `lib/aux_file.ml` | `src/toplevel` | ported (see Toplevel and driver) |
+| `topbin/`, `tools/rocqshim` | `src/topbin` (`rocq` executable) | `compile`, `repl` (see Toplevel and driver) |
+| other `plugins/` | — | not started |
 | `proofs/`    | `src/proofs`       | ported |
 | `coqpp/`      | `src/coqpp`        | ported (emits MoonBit; see `src/coqpp/README.md`) |
 | `ide/` (CoqIDE) | — | out of scope |
@@ -843,8 +850,13 @@ is `src/plugins/syntax`. Every module and grammar file is ported (the
   (`Mltop::declare_static_plugin`, standing for Findlib; tauto depends on
   ltac); its grammar rules, TACTIC EXTENDs and VERNAC EXTENDs are activated
   by `Declare ML Module "rocq-runtime.plugins.ltac"` (resp. `...tauto`,
-  `...number_string_notation`) as upstream. A program must import the
-  package for its initialisation to run (no package links the plugins yet).
+  `...number_string_notation`, `...cc`, `...firstorder`) as upstream. A
+  program must import the package for its initialisation to run; the
+  driver (src/topbin) links all of them. The core libraries of cc and
+  firstorder (`cc_core_plugin`, `firstorder_core_plugin`), which have no
+  extension point upstream, also declare themselves (without deps) so that
+  Prelude.v's `Declare ML Module "rocq-runtime.plugins.cc_core"` (resp.
+  `firstorder_core`) succeeds.
 - **Initialisation order.** The grammar files are generated with
   `coqpp --init NAME_init`; `src/plugins/ltac/init_order.mbt` runs them,
   with the other initialisers of the plugin, in dune's link order of the
@@ -881,3 +893,145 @@ is `src/plugins/syntax`. Every module and grammar file is ported (the
 - **Not available.** No signals (the debugger's SIGUSR1 break), no GC control
   (`Optimize Heap`, `optimize_heap` do nothing), no memprof (`alloc_limit`
   warns as without memprof-limits).
+- **cc.** `plugins/cc` is `src/plugins/cc_core` (ccalgo, ccprojectability,
+  ccproof, cctac) and `src/plugins/cc` (g_congruence.mlg). The term and
+  signature `Hashtbl`s are only looked up, never iterated: they are a
+  private `CcTbl` bucketing by the OCaml hash with the same equality
+  (`find` returns the latest binding). `Int.Set`/`Int.Map`/`PacSet`/
+  `PafMap` are sorted sets/maps with the OCaml orders (`PaConstructor`:
+  cnode, arity, then `List.compare`), and `Int.Set.choose` is the minimum.
+  The polymorphic variants are enums (`Litteral`, `ProofTarget`). OCaml's
+  right-to-left evaluation is kept where an exception or a debug message
+  can observe it (`lib_ref` lookups, `decompose_term`, the proof
+  constructors, the `tclTHENS` lists, `f_equal`'s cuts). The test library
+  of the e2e tests is named `Corelib.Init.Logic` for
+  `check_required_library`.
+- **firstorder.** `plugins/firstorder` is `src/plugins/firstorder_core`
+  (formula, unify, sequent, rules, instances, ground) and
+  `src/plugins/firstorder` (g_ground.mlg). `Heap.Functional` is
+  `@clib.FunctionalHeap[A : Compare]` (src/clib/heap.mbt). The GADT-indexed
+  `side`/`identifier`/`pattern`/`'a t` are plain enums and a `Formula`
+  struct (combinations the OCaml type checker rules out abort);
+  `Formula.Env` is a persistent map keyed by `ConstrData.compare` with a
+  memo cell for the lazy normal form; `uid` is a physically compared
+  `Ref[Unit]`. `History`, `IS` and the heap use wrapper types whose
+  `Compare` is upstream's `Hitem.compare`, `OrderedInstance.compare` and
+  the priority difference, so instance order and formula selection follow
+  upstream. `Environ.QGlobRef.canonize` is the identity. Right-to-left
+  evaluation is kept in `wrap` and in the `List.fold_right`s of
+  `re_add_formula_list`/`extend_with_ref_list` (metavariable numbering,
+  heap insertion order).
+
+### Boot and sysinit
+
+`src/boot` ports boot/ (env, path, util, usage) and config/coq_config
+(the values of a relocatable Unix installation of 9.4+alpha, with
+`caml_version = "MoonBit"`, no native compiler and no dynlink), plus the
+parts of OCaml's Stdlib that boot and sysinit use (`Filename`, `exit`/
+`at_exit`, `Sys.executable_name` = the first command-line argument).
+`src/sysinit` ports sysinit/ (coqargs, coqinit, coqloadpath) and
+lib/envars.ml, lib/rocq_package.ml (which depend on boot, ported above
+src/vernac for the file system).
+
+- **OS access.** File-system queries go through `@vernac.set_file_system`
+  and `@boot.Util::set_file_reader`; `Sys.getenv` is `@env.get_env_var`.
+  `expand_path_macros`'s `~user` raises `NotFound` (no password database).
+- **Not available.** `init_ocaml` does nothing (no GC parameters, no
+  signals); `-m` prints a heap size of 0; `-profile` records the file name
+  only (no profiler); `Findlib.init` is a no-op and `Rocq_package.resolve`
+  sees only the packages declared with `RocqPackage::declare_findlib_package`
+  (no META files); the statically linked plugins are not findlib packages.
+- **Exits.** `error_wrong_arg` and friends print to stderr and call
+  `@boot.exit(1)`, which runs the `at_exit` functions then the exit hook
+  (replaceable by tests).
+- **Integers.** `int_of_string` follows OCaml's syntax, but the result must
+  fit MoonBit's 32-bit `Int` (the type of Goptions' integer options).
+
+### STM
+
+`src/stm` ports stm.ml (split into async_opts, stm_vcs, stm_state,
+stm_reach, stm), dag.ml, vcs.ml, proofBlockDelimiter.ml and stmargs.ml.
+
+- **No workers.** asyncTaskQueue.ml, workerPool.ml, tQueue.ml, spawned.ml,
+  partac.ml, the worker side of `ProofTask`/`QueryTask` and CoqworkmgrApi
+  are not ported (no processes, threads or marshalling). The task queue of
+  `Slaves` is the one upstream creates with 0 workers: proofs are built
+  lazily in the main process (`-async-proofs on -async-proofs-j n` behaves
+  as `-async-proofs-j 0`), except in a `VosDoc`, where the delegated tasks
+  are enqueued and dumped by `snapshot_vos` (forcing one aborts); `par:`
+  uses the sequential solver; `stop_worker` does nothing; the private
+  `extra-env=` flag is parsed and ignored. Aux_file hints are not recorded
+  by the STM.
+- **Exceptions.** `Vcs_aux.Expired` is the suberror `VcsExpired`; its
+  handlers look through `LocatedError` (`@lib.Loc::strip`), as OCaml's
+  location lives in the exninfo. The state ids attached by `Stateid.add`
+  are read with `@vernac.FutureIExn::capture(e).state_id`.
+- **Nested documents.** `Stm::save_globals`/`restore_globals` (not
+  upstream) save the VCS and the per-document globals (doc type, `ldir`,
+  current state, hints, task queue), for the on-demand compilation of
+  dependencies (below).
+
+### Toplevel and driver
+
+`src/toplevel` ports toplevel/ (vernac, load, coqrc, colors, coqcargs,
+common_compile, ccompile, coqc, coqtop, coqloop, g_toplevel.mlg) and the
+writing side of lib/aux_file.ml. Not ported: workerLoop.ml (no workers),
+memtrace_init (no memtrace; `Memtrace_init.init` is not called). The
+REPL reads the standard input with `read(2)` and writes prompts and errors
+unbuffered (os_stubs.c: chdir, getcwd, isatty, strerror, read, write);
+there are no signals (Ctrl-C does not interrupt), and Coqtop's
+`at_exit flush_all` is registered by `start_coq`.
+
+- **OS hooks.** `install_os_hooks()` (os_hooks.mbt) installs, on
+  moonbitlang/x/fs (native target), the hooks of the lower layers whose
+  defaults abort: the file system (`Sys.getcwd/file_exists/is_directory/
+  readdir`, `Unix.stat`, with C stubs for `chdir`/`getcwd`), the source
+  reader of `Load`, Util's file reader, the output files (Redirect,
+  `.aux`, `.glob`, `Print Universes` to a file), the MD5 digest of
+  Dumpglob, the terminal style test (`isatty`) and the library store.
+  Output channels are buffered and flushed at exit.
+- **Compiled libraries (.vo): recompiled from source, per process
+  (DEVIATION).** MoonBit has no marshalling and library objects are
+  closures, so a compiled library cannot be written to disk. A compiled
+  library (`@vernac.LibraryVo`) is kept in a per-process cache keyed by
+  the normalised .vo path. The file system shows a virtual `X.vo` next to
+  every `X.v`, so Loadpath finds libraries as upstream after a build.
+  Loading an uncached `X.vo` compiles `X.v` in-process
+  (`compile_dependency`): the full state, the synterp phase and the STM
+  globals are saved, a document is started from the root state as
+  `Stm.new_doc` does, the library is compiled with the flags and load path
+  of the current invocation (injections of the current file, minus the
+  prelude for the libraries the prelude itself needs, which upstream
+  compiles with `-noinit`), stored in the cache, and the outer state is
+  restored. Nested compilations write no .glob/.aux/stub. A dependency
+  cycle is a user error. For the file compiled at top level, a stub file
+  (`RocqMbtLibraryStub 1`, the logical name, a note) is written at the .vo
+  path so that build tools see an output. Consequently `rocq compile B.v`
+  recompiles B's dependencies each time, and digests are per-process
+  stamps (no "inconsistent assumptions" across processes).
+- **Driver.** `src/topbin` (executable `rocq`, native only; build with
+  `moon build --target native --release src/topbin`, binary
+  `_build/native/release/build/src/topbin/topbin.exe`) ports topbin/rocq.ml
+  and the query handling of tools/rocqshim: `rocq compile|c ARGS` is
+  `coqc` (Coqc's custom toplevel), `rocq repl|top ARGS` is `coqtop`;
+  the queries `-v`, `-where`, `-config`, `-print-version` and `-h` are
+  answered as by rocqshim; the other subcommands (`makefile`, `dep`, `doc`,
+  `native-precompile`, `wc`, `timelog2html`, `pp-mlg`, ...) print "Error:
+  the subcommand X is not available in the MoonBit port of Rocq." and exit
+  with 1. It links ltac, tauto, syntax, cc and firstorder. Example:
+  `cd theories/Corelib && rocq compile -boot -noinit -R . Corelib
+  Init/Logic.v`; `printf 'Check 1.\n' | rocq repl -boot -R . Corelib`.
+  `rocq repl` also compiles the libraries it requires (the prelude
+  included) from source, without writing stubs.
+- **Corelib/Init milestone.** `scripts/corelib_init.sh [ROCQ_SOURCES
+  [WORKDIR]]` builds the driver, copies `theories/Corelib/Init` of the
+  Rocq sources (default `.repos/rocq`) to a scratch directory (outputs are
+  written next to the sources) and compiles every file in dependency
+  order with `rocq compile -boot -noinit -R . Corelib Init/F.v`, as dune
+  does for Corelib, printing OK or the first error lines of each file
+  (`ROCQ_ERR_LINES`, default 6). All 17 files (Notations, Ltac, Logic,
+  Datatypes, Equality, Specif, Decimal, Hexadecimal, Number, Byte, Nat,
+  Peano, Wf, Tactics, Tauto, Sumbool, Prelude) compile; each invocation
+  recompiles its dependencies, about 15 s for the whole run with the
+  release build (Prelude.v, which needs every other file, about 4 s; so
+  does any file using the prelude).

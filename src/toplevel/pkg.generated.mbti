@@ -43,6 +43,8 @@ pub let coqtop_toplevel : CustomToplevel[(ToplevelOptions, @stm.StmOpt), VernacS
 
 pub let custom_coqc : CustomToplevel[((Coqcargs, Color), @stm.StmOpt), @list.List[@sysinit.InjectionCommand]]
 
+pub fn enable_dependency_compilation(@sysinit.Coqargs, @stm.StmOpt) -> Unit
+
 pub fn ensure_exists_with_prefix(src~ : String, tgt~ : String?, src_ext~ : String, tgt_ext~ : String) -> (String, String) raise
 
 pub fn ensure_no_pending_proofs(filename~ : String, @vernac.Vernacstate) -> Unit raise

@@ -27,14 +27,12 @@ pub fn init_color(opts : Color) -> Unit raise {
     ColorAuto =>
       @vernac.Terminal::has_style() &&
       @vernac.Terminal::has_style() &&
-      (
-        // emacs compilation buffer does not support colors by default, its
-        // TERM variable is set to "dumb".
-        match @env.get_env_var("TERM") {
-          Some(t) => t != "dumb"
-          None => false
-        }
-      )
+      // emacs compilation buffer does not support colors by default, its
+      // TERM variable is set to "dumb".
+      (match @env.get_env_var("TERM") {
+        Some(t) => t != "dumb"
+        None => false
+      })
   }
   let term_color = if has_color {
     match @sysinit.Envars::getenv_rocq("_COLORS") {
@@ -92,7 +90,8 @@ fn colors_set_color(s : String) -> Color {
     "yes" | "on" => ColorOn
     "no" | "off" => ColorOff
     "auto" => ColorAuto
-    _ => @sysinit.error_wrong_arg("Error: on/off/auto expected after option color")
+    _ =>
+      @sysinit.error_wrong_arg("Error: on/off/auto expected after option color")
   }
 }
 

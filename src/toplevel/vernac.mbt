@@ -63,7 +63,7 @@ fn vernac_checknav(ast : @vernac.VernacControl) -> Unit raise {
 fn vernac_beautify(
   fmt : @vernac.Formatter,
   ast : @vernac.VernacControl,
-  comments : Array[((Int, Int), String)],
+  comments : Array[((Int32, Int32), String)],
 ) -> Unit raise {
   try {
     @printing.beautify_comments.val = @list.List(comments)
@@ -135,7 +135,7 @@ pub fn interp_vernac(
       @stm.Stm::observe(doc~, nsid)
     }
     let new_proof = @vernac.VernacstateDeclare::give_me_the_proof_opt()
-    { ..state, doc, sid: nsid, proof: new_proof }
+    { ..state, doc, sid: nsid, proof: new_proof, }
   } catch {
     reraise =>
       // Set the loc to the whole command if no loc
@@ -237,16 +237,13 @@ fn vernac_process_expr_inner(
   state~ : VernacState,
   loc_ast : @vernac.VernacControl,
 ) -> VernacState raise {
-  try interp_vernac(check=true, state~, loc_ast) catch {
+  interp_vernac(check=true, state~, loc_ast) catch {
     reraise => {
       // Exceptions don't carry enough state to print themselves (typically
       // missing the nametab) so we need to print before resetting to an
       // older state. See eg #16745
       let loc = @lib.Loc::get_loc(reraise)
-      let reraise : Error = @lib.UserError(
-        None,
-        @lib.CErrors::print(reraise),
-      )
+      let reraise : Error = @lib.UserError(None, @lib.CErrors::print(reraise))
       // Keep just the loc in the info as it's printed separately
       ignore(@stm.Stm::edit_at(doc=state.doc, state.sid))
       match loc {
@@ -283,7 +280,9 @@ let vernac_beautify_suffix : String = ".beautified"
 fn vernac_set_formatter_translator(
   ch : @vernac.OutChannel,
 ) -> @vernac.Formatter {
-  let ft = @vernac.Formatter::make(s => (ch.output_string)(s), () => (ch.flush)())
+  let ft = @vernac.Formatter::make(s => (ch.output_string)(s), () => {
+    (ch.flush)()
+  })
   ft.set_max_boxes(0x7fffffff)
   ft
 }

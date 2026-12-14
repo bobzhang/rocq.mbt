@@ -88,7 +88,9 @@ fn cc_ensure(ext~ : String, src~ : String, tgt~ : String) -> String raise {
 /// [ensure_exists f]
 fn cc_ensure_exists(f : String) -> Unit {
   if !(@vernac.get_file_system().file_exists)(f) {
-    fatal_error(@lib.hov(0, @lib.str("Can't find file") + @lib.spc() + @lib.str(f)))
+    fatal_error(
+      @lib.hov(0, @lib.str("Can't find file") + @lib.spc() + @lib.str(f)),
+    )
   }
 }
 

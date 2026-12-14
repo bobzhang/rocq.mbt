@@ -99,7 +99,7 @@ fn coqcargs_add_compile_inner(copts : Coqcargs, s : String) -> Coqcargs raise {
   } else {
     s
   }
-  { ..copts, compile_file: Some(s) }
+  { ..copts, compile_file: Some(s), }
 }
 
 ///|
@@ -150,23 +150,23 @@ pub fn coqcargs_parse(arglist : @list.List[String]) -> Coqcargs {
             oval
           }
           // Non deprecated options
-          "-output-context" => { ..oval, output_context: true }
-          "-beautify" => { ..oval, beautify: true }
+          "-output-context" => { ..oval, output_context: true, }
+          "-beautify" => { ..oval, beautify: true, }
           // Output filename
-          "-o" => { ..oval, compilation_output_name: Some(next()) }
+          "-o" => { ..oval, compilation_output_name: Some(next()), }
           "-vos" => {
             @vernac.load_vos_libraries.val = true
-            { ..oval, compilation_mode: BuildVos }
+            { ..oval, compilation_mode: BuildVos, }
           }
           "-vok" => {
             @vernac.load_vos_libraries.val = true
-            { ..oval, compilation_mode: BuildVok }
+            { ..oval, compilation_mode: BuildVok, }
           }
           // Glob options
-          "-no-glob" | "-noglob" => { ..oval, glob_out: Some(NoGlob) }
+          "-no-glob" | "-noglob" => { ..oval, glob_out: Some(NoGlob), }
           "-dump-glob" => {
             let file = next()
-            { ..oval, glob_out: Some(GlobFile(file)) }
+            { ..oval, glob_out: Some(GlobFile(file)), }
           }
           // Rest
           s => {

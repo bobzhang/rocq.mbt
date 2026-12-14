@@ -77,16 +77,13 @@ fn ccompile_new_doc(
   doc_type : @stm.StmDocType,
   injections : @list.List[@sysinit.InjectionCommand],
 ) -> (@stm.Doc, @lib.Stateid) raise {
-  ccompile_current_injections.val = injections
-  ccompile_loading_injections.val = true
-  defer {
-    ccompile_loading_injections.val = false
-  }
-  @vernac.in_phase(
-    phase=LoadingPrelude,
-    _ => @stm.Stm::new_doc({ doc_type, injections }),
-    (),
-  )
+  with_loading_injections(injections, () => {
+    @vernac.in_phase(
+      phase=LoadingPrelude,
+      _ => @stm.Stm::new_doc({ doc_type, injections, }),
+      (),
+    )
+  })
 }
 
 ///|
@@ -132,7 +129,7 @@ fn ccompile_compile(
   match mode {
     BuildVo | BuildVok => {
       let (doc, sid) = ccompile_new_doc(VoDoc(long_f_dot_out), injections)
-      let state : VernacState = { doc, sid, proof: None, time }
+      let state : VernacState = { doc, sid, proof: None, time, }
       let state = if nested {
         state
       } else {
@@ -146,27 +143,17 @@ fn ccompile_compile(
         )
       }
       let dump : @interp.GlobOutput = match copts.glob_out {
-        None => MultFiles({ vofile: long_f_dot_out, vfile: long_f_dot_in })
+        None => MultFiles({ vofile: long_f_dot_out, vfile: long_f_dot_in, })
         Some(NoGlob) => NoGlob
         Some(GlobFile(f)) => File(f)
       }
       @interp.push_output(dump)
-      defer {
-        if nested {
-          @interp.pop_output()
-        }
-      }
+      defer (if nested { @interp.pop_output() })
       @interp.dump_string("F" + ldir.to_string() + "\n")
       let wall_clock1 = @env.now()
       let check = stm_options.async_proofs_mode is APoff
       let source = ccompile_source(ldir, long_f_dot_in)
-      let state = load_vernac(
-        beautify~,
-        check~,
-        state~,
-        source~,
-        long_f_dot_in,
-      )
+      let state = load_vernac(beautify~, check~, state~, source~, long_f_dot_in)
       let fullstate = @stm.Stm::finish(doc=state.doc)
       ensure_no_pending_proofs(filename=long_f_dot_in, fullstate)
       @stm.Stm::join(doc=state.doc)
@@ -188,7 +175,7 @@ fn ccompile_compile(
     }
     BuildVos => {
       let (doc, sid) = ccompile_new_doc(VosDoc(long_f_dot_out), injections)
-      let state : VernacState = { doc, sid, proof: None, time }
+      let state : VernacState = { doc, sid, proof: None, time, }
       let state = if nested {
         state
       } else {
@@ -249,7 +236,7 @@ fn ccompile_compile_top(
   f_out~ : String?,
 ) -> Unit raise {
   // [ignore (CoqworkmgrApi.get 1)]: no worker manager
-  ccompile_invocation.val = Some({ opts, stm_opts, copts })
+  ccompile_invocation.val = Some({ opts, stm_opts, copts, })
   os_compile_dependency.val = (src, vo) => compile_dependency(src, vo)
   os_compile_depth.val += 1
   ccompile_stack.push(os_normalize_path(f_in))
@@ -276,6 +263,36 @@ pub fn compile_file(
     }
     None => ()
   }
+}
+
+///|
+/// Let an interactive toplevel compile the libraries it requires from
+/// source, as [rocq compile] does for its dependencies (not upstream: there
+/// the .vo files must have been built). [os_compile_depth] counts the
+/// toplevel as the outermost compilation, so that no stub .vo file is
+/// written for the dependencies.
+pub fn enable_dependency_compilation(
+  opts : @sysinit.Coqargs,
+  stm_opts : @stm.StmOpt,
+) -> Unit {
+  ccompile_invocation.val = Some({ opts, stm_opts, copts: coqcargs_default })
+  os_compile_dependency.val = (src, vo) => compile_dependency(src, vo)
+  os_compile_depth.val += 1
+}
+
+///|
+/// Run [f] with [injections] recorded as the injections of the current
+/// document, being loaded (see [compile_dependency]).
+fn[T] with_loading_injections(
+  injections : @list.List[@sysinit.InjectionCommand],
+  f : () -> T raise,
+) -> T raise {
+  ccompile_current_injections.val = injections
+  ccompile_loading_injections.val = true
+  defer {
+    ccompile_loading_injections.val = false
+  }
+  f()
 }
 
 ///|
@@ -322,7 +339,10 @@ pub fn compile_dependency(src : String, vo : String) -> Unit raise {
     @stm.Stm::restore_globals(stm_globals)
     @vernac.VernacstateInterp::invalidate_cache()
     @vernac.unfreeze_full_state(st) catch {
-      e => abort("compile_dependency: cannot restore the state: " + os_error_message(e))
+      e =>
+        abort(
+          "compile_dependency: cannot restore the state: " + os_error_message(e),
+        )
     }
     @lib.in_synterp_phase.val = saved_phase
   }

@@ -83,11 +83,7 @@ fn os_source_of_vo(f : String) -> String? {
 ///|
 /// The normalised absolute name of a file: the key of the library cache.
 pub fn os_normalize_path(f : String) -> String {
-  let abs = if f.has_prefix("/") {
-    f
-  } else {
-    os_getcwd() + "/" + f
-  }
+  let abs = if f.has_prefix("/") { f } else { os_getcwd() + "/" + f }
   let parts : Array[String] = []
   for p in abs.split("/") {
     let p = p.to_string()
@@ -164,7 +160,7 @@ fn os_is_directory(path : String) -> Bool raise @vernac.SysError {
 fn os_stat(path : String) -> @vernac.FileStat raise @vernac.UnixError {
   if !os_real_file_exists(path) {
     if os_virtual_vo(path) {
-      return { st_kind: StatReg, st_size: 1L }
+      return { st_kind: StatReg, st_size: 1L, }
     }
     raise UnixError("ENOENT: No such file or directory (stat, " + path + ")")
   }
@@ -183,7 +179,7 @@ fn os_stat(path : String) -> @vernac.FileStat raise @vernac.UnixError {
   } else {
     0L
   }
-  { st_kind, st_size }
+  { st_kind, st_size, }
 }
 
 ///|
@@ -240,11 +236,13 @@ pub fn os_open_out(
   let ch : @vernac.OutChannel = {
     output_string: s => if !closed.val { buf.write_string(s) },
     flush,
-    close: () => if !closed.val {
-      flush()
-      closed.val = true
-      os_open_channels.remove(id)
-      file.close()
+    close: () => {
+      if !closed.val {
+        flush()
+        closed.val = true
+        os_open_channels.remove(id)
+        file.close()
+      }
     },
   }
   os_open_channels.set(id, ch)
@@ -262,9 +260,7 @@ fn os_mkdir(dir : String) -> Unit raise @vernac.SysError {
 ///|
 /// [Digest.to_hex (Digest.file f)]
 pub fn os_digest_file(f : String) -> String raise @vernac.SysError {
-  let bytes = @fs.read_file_to_bytes(f) catch {
-    e => raise os_sys_error(f, e)
-  }
+  let bytes = @fs.read_file_to_bytes(f) catch { e => raise os_sys_error(f, e) }
   let d = @crypto.md5(bytes)
   let hex = "0123456789abcdef"
   let sb = StringBuilder()
@@ -282,15 +278,14 @@ pub fn os_digest_file(f : String) -> String raise @vernac.SysError {
 ///|
 /// The function compiling a library from source on demand (installed by
 /// Ccompile): [compile_dependency(source, vo_file)].
-let os_compile_dependency : Ref[(String, String) -> Unit raise] = Ref((
-  src,
-  _,
-) => raise @vernac.SysError("cannot compile " + src + ": no compiler installed"))
+let os_compile_dependency : Ref[(String, String) -> Unit raise] = Ref((src, _) => {
+  raise @vernac.SysError("cannot compile " + src + ": no compiler installed")
+})
 
 ///|
 /// The number of library compilations in progress; stubs are written only
 /// for the outermost one.
-let os_compile_depth : Ref[Int] = Ref(0)
+let os_compile_depth : Ref[Int32] = Ref(0)
 
 ///|
 fn os_write_vo_stub(f : String, vo : @vernac.LibraryVo) -> Unit raise {
@@ -396,10 +391,15 @@ pub fn install_os_hooks() -> Unit {
     let ch = os_open_out(f) catch {
       e => abort("Dumpglob: cannot open " + f + ": " + os_error_message(e))
     }
-    { output_string: s => (ch.output_string)(s), close_out: () => (ch.close)() }
+    {
+      output_string: s => (ch.output_string)(s),
+      close_out: () => (ch.close)(),
+    }
   })
-  @interp.set_glob_digest_file(f => os_digest_file(f) catch {
-    e => abort("Dumpglob: " + os_error_message(e))
+  @interp.set_glob_digest_file(f => {
+    os_digest_file(f) catch {
+      e => abort("Dumpglob: " + os_error_message(e))
+    }
   })
   @vernac.Library::set_library_store({
     save: (f, vo) => os_save_library(f, vo),
@@ -419,11 +419,11 @@ let os_stdin_eof : Ref[Bool] = Ref(false)
 
 ///|
 #borrow(buf)
-extern "C" fn os_read_stdin_ffi(buf : Bytes, len : Int) -> Int = "rocq_toplevel_read_stdin"
+extern "C" fn os_read_stdin_ffi(buf : Bytes, len : Int32) -> Int32 = "rocq_toplevel_read_stdin"
 
 ///|
 #borrow(buf)
-extern "C" fn os_write_stderr_ffi(buf : Bytes, len : Int) = "rocq_toplevel_write_stderr"
+extern "C" fn os_write_stderr_ffi(buf : Bytes, len : Int32) = "rocq_toplevel_write_stderr"
 
 ///|
 /// Read more bytes from the standard input; false at end of file.
@@ -508,7 +508,7 @@ pub fn os_read_char() -> Char? {
 
 ///|
 /// Drop the first [n] pending bytes of the standard input.
-fn os_stdin_drop(n : Int) -> Unit {
+fn os_stdin_drop(n : Int32) -> Unit {
   let rest = os_stdin_pending[n:].to_array()
   os_stdin_pending.clear()
   os_stdin_pending.append(rest)
@@ -530,25 +530,33 @@ fn os_error_message(e : Error) -> String {
 
 ///|
 #borrow(path)
-extern "C" fn os_chdir_ffi(path : Bytes) -> Int = "rocq_toplevel_chdir"
+extern "C" fn os_chdir_ffi(path : Bytes) -> Int32 = "rocq_toplevel_chdir"
 
 ///|
 extern "C" fn os_getcwd_ffi() -> Bytes = "rocq_toplevel_getcwd"
 
 ///|
-extern "C" fn os_isatty_ffi(fd : Int) -> Int = "rocq_toplevel_isatty"
+extern "C" fn os_isatty_ffi(fd : Int32) -> Int32 = "rocq_toplevel_isatty"
 
 ///|
-extern "C" fn os_strerror_ffi(err : Int) -> Bytes = "rocq_toplevel_strerror"
+extern "C" fn os_strerror_ffi(err : Int32) -> Bytes = "rocq_toplevel_strerror"
 
 ///|
 /// [Sys.chdir dir]
 fn os_chdir(dir : String) -> Unit raise @vernac.SysError {
   let b = @utf8.encode(dir)
-  let z = Bytes::makei(b.length() + 1, i => if i < b.length() { b[i] } else { b'\x00' })
+  let z = Bytes::makei(b.length() + 1, i => {
+    if i < b.length() {
+      b[i]
+    } else {
+      b'\x00'
+    }
+  })
   let err = os_chdir_ffi(z)
   if err != 0 {
-    raise @vernac.SysError(dir + ": " + @utf8.decode_lossy(os_strerror_ffi(err)))
+    raise @vernac.SysError(
+      dir + ": " + @utf8.decode_lossy(os_strerror_ffi(err)),
+    )
   }
 }
 
@@ -560,7 +568,7 @@ pub fn os_getcwd() -> String {
 
 ///|
 /// [Unix.isatty fd]
-pub fn os_isatty(fd : Int) -> Bool {
+pub fn os_isatty(fd : Int32) -> Bool {
   os_isatty_ffi(fd) != 0
 }
 
@@ -576,7 +584,7 @@ pub fn os_flush_stdout() -> Unit {
 ///|
 /// The output channels opened by [os_open_out] and not closed yet: OCaml
 /// flushes all open channels at exit ([Stdlib.flush_all] in [at_exit]).
-let os_open_channels : Map[Int, @vernac.OutChannel] = Map([])
+let os_open_channels : Map[Int32, @vernac.OutChannel] = Map([])
 
 ///|
-let os_channel_counter : Ref[Int] = Ref(0)
+let os_channel_counter : Ref[Int32] = Ref(0)

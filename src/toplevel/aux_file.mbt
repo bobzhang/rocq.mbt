@@ -17,7 +17,7 @@
 //   ([aux_escaped]).
 
 ///|
-let aux_version : Int = 1
+let aux_version : Int32 = 1
 
 ///|
 let aux_oc : Ref[@vernac.OutChannel?] = Ref(None)
@@ -78,7 +78,9 @@ fn aux_escaped(s : String) -> String {
           sb.write_char(c.unsafe_to_char())
         } else {
           let d = c.to_string()
-          sb.write_string("\\" + "000".unsafe_substring(start=0, end=3 - d.length()) + d)
+          sb.write_string(
+            "\\" + "000".unsafe_substring(start=0, end=3 - d.length()) + d,
+          )
         }
     }
   }
@@ -132,7 +134,8 @@ pub fn record_in_aux_at(loc? : @lib.Loc, key : String, v : String) -> Unit {
           (oc.output_string)(
             "\{loc.bp} \{loc.ep} " + key + " \"" + aux_escaped(v) + "\"\n",
           )
-        None => (oc.output_string)("0 0 " + key + " \"" + aux_escaped(v) + "\"\n")
+        None =>
+          (oc.output_string)("0 0 " + key + " \"" + aux_escaped(v) + "\"\n")
       }
     None => ()
   }

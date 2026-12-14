@@ -4,6 +4,9 @@
 // Deviations:
 // - [('a, 'b) custom_toplevel] is the generic record [CustomToplevel[A, B]].
 // - [let () = at_exit flush_all] is registered by [start_coq].
+// - Not upstream: [coqtop_init] enables the compilation from source of the
+//   libraries required interactively ([enable_dependency_compilation],
+//   ccompile.mbt), since there are no .vo files (PORTING.md, Toplevel).
 // - Standard input is read through [os_read_line] (os_hooks.mbt).
 // - Format's [@[...@]] box is [hov 0]; [%!] flushes ([print_flush]).
 
@@ -150,8 +153,10 @@ pub fn ltac_debug_parse() -> @vernac.DebugAction {
 fn coqtop_debug_intf() -> @vernac.DebugIntf {
   {
     read_cmd: ltac_debug_parse,
-    submit_answer: a => ltac_debug_answer(a) catch {
-      e => abort(os_error_message(e))
+    submit_answer: a => {
+      ltac_debug_answer(a) catch {
+        e => abort(os_error_message(e))
+      }
     },
     is_terminal: true,
   }
@@ -190,15 +195,19 @@ fn coqtop_init_document(
 ) -> VernacState raise {
   // Next line allows loading .vos files when in interactive mode
   @vernac.load_vos_libraries.val = true
-  let (doc, sid) = @stm.Stm::new_doc({
-    doc_type: Interactive(opts.config.logic.toplevel_name),
-    injections,
+  // (the injections are recorded for the libraries compiled on demand, see
+  // [compile_dependency])
+  let (doc, sid) = with_loading_injections(injections, () => {
+    @stm.Stm::new_doc({
+      doc_type: Interactive(opts.config.logic.toplevel_name),
+      injections,
+    })
   })
   let time = match opts.config.time {
     Some(t) => Some(make_time_output(t))
     None => None
   }
-  { doc, sid, proof: None, time }
+  { doc, sid, proof: None, time, }
 }
 
 ///|
@@ -219,7 +228,9 @@ fn coqtop_init(
   injections : @list.List[@sysinit.InjectionCommand],
   opts : @sysinit.Coqargs,
 ) -> VernacState raise {
-  let ({ run_mode, color_mode }, _async_opts) = x
+  let ({ run_mode, color_mode, }, async_opts) = x
+  // not upstream: required libraries are compiled from source on demand
+  enable_dependency_compilation(opts, async_opts)
   if !(run_mode is Interactive) {
     @lib.quiet.val = true
   }
@@ -260,7 +271,7 @@ fn coqtop_parse_extra(
     extras,
   )
   let (async_opts, extras) = @stm.Stmargs::parse_args(opts, extras)
-  (({ run_mode, color_mode }, async_opts), extras)
+  (({ run_mode, color_mode, }, async_opts), extras)
 }
 
 ///|
@@ -270,7 +281,7 @@ fn coqtop_run(
   opts : @sysinit.Coqargs,
   state : VernacState,
 ) -> Unit raise {
-  let ({ run_mode, color_mode }, _) = x
+  let ({ run_mode, color_mode, }, _) = x
   match run_mode {
     Interactive => coqloop_run(opts~, state~)
     Query(PrintTags) => {
