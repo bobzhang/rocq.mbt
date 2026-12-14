@@ -35,8 +35,8 @@
 //   raises [@clib.InvalidArgument("Array.sub")].
 // - [Proofview.Goal.enter_one ~__LOC__] is given the location string
 //   "plugins/ssr/ssrequality.ml newssrcongrtac".
-// - [Environ.QProjection.equal] / [QProjection.Repr.equal] are structural
-//   equalities (as in the rest of the port).
+// - [Environ.QProjection.equal] / [QProjection.Repr.equal] are [==] (the
+//   canonical names; see PORTING.md, Names).
 // - [Detyping.detype Now ~flags:(PrintingFlags.Detype.current ())] is
 //   [@pretyping.detype(Now, flags=DetypeFlags::current(), ...)].
 // - The module-level effects: [ssroldreworder] (a summary reference),

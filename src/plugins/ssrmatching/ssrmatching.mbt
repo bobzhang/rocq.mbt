@@ -67,8 +67,8 @@
 //   ([evar_map_extension]) compares their components physically (a tuple
 //   has no physical identity in MoonBit); [List.assq_opt] on tpatterns
 //   ([upat_ise]) compares them physically.
-// - [Environ.QConstant.equal] is the structural equality of kernel names
-//   (as in the rest of the port).
+// - [Environ.QConstant.equal] is [==] on [KerPair] (the canonical names;
+//   see PORTING.md, Names).
 // - [UGraph.check_constraint] does not raise in the port: the
 //   [CErrors.noncritical] guard of [needed] in [univ_extension] is moot.
 // - The exceptions [FoundUnif], [NoMatchTC] and [SsrMatchingFailure] are

@@ -12,7 +12,7 @@ priv enum PatternClass {
   KpatLam
   KpatRigid
   KpatFlex
-  KpatProj(@kernel.KerName)
+  KpatProj(@kernel.KerPair)
 }
 
 ///|
@@ -465,7 +465,7 @@ fn all_ok(_c : @kernel.Constr, _sigma : @engine.EvarMap) -> Bool raise {
 
 ///|
 /// [proj_nparams env c]
-fn proj_nparams(env : @kernel.Env, c : @kernel.KerName) -> Int {
+fn proj_nparams(env : @kernel.Env, c : @kernel.KerPair) -> Int {
   match @pretyping.Structure::projection_nparams(env, c) {
     Some(n) => 1 + n
     None => 0
@@ -797,7 +797,7 @@ fn debug_canonical_structures(pp : () -> @lib.Pp raise) -> Unit raise {
 fn nb_cs_proj_args(
   env : @kernel.Env,
   ise : @engine.EvarMap,
-  pc : @kernel.KerName,
+  pc : @kernel.KerPair,
   f : @kernel.Constr,
   _u : Tpattern,
 ) -> Int raise {
@@ -985,7 +985,7 @@ fn filter_upat(
 fn eq_prim_proj(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  c : @kernel.KerName,
+  c : @kernel.KerPair,
   t : @kernel.Constr,
 ) -> Bool {
   match @engine.kind(sigma, t) {
@@ -1002,7 +1002,7 @@ fn eq_prim_proj(
 fn proj_nargs(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  pc : @kernel.KerName,
+  pc : @kernel.KerPair,
   f : @kernel.Constr,
 ) -> Int {
   match @engine.kind(sigma, f) {

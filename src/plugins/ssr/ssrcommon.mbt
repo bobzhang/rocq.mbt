@@ -82,8 +82,8 @@
 //   [mkRnat] builds the argument before looking up "num.nat.S", [mkProt]
 //   destructures the domain of [protect_term]'s type before computing the
 //   sort of [t].
-// - [Environ.QGlobRef.equal] is the structural equality of global
-//   references (as in the rest of the port).
+// - [Environ.QGlobRef.equal] is [==] on global references (the canonical
+//   names; see PORTING.md, Names).
 // - The module-level effects: [let _ = add_internal_name ...] (three of
 //   them) are the functions [init_ssrcommon_1] .. [init_ssrcommon_3], and
 //   [top_id] (which registers an internal name) is a registering top-level

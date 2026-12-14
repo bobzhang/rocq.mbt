@@ -970,7 +970,7 @@ pub fn tac_mk_ssr_const(name : String) -> @engine.Tactic[@kernel.Constr] {
 
 ///|
 /// [tacDEST_CONST c]
-fn ssrc_tac_dest_const(c : @kernel.Constr) -> @engine.Tactic[@kernel.KerName] {
+fn ssrc_tac_dest_const(c : @kernel.Constr) -> @engine.Tactic[@kernel.KerPair] {
   @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
     let (c, _) = @engine.dest_const(sigma, c) catch {
       e if @lib.CErrors::noncritical(e) =>
