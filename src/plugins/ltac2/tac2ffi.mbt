@@ -11,7 +11,7 @@
 //   info of an Ltac2 exception too).
 // * [Exninfo.iexn] is [IExn = (Error, ExnInfo)] and [Exninfo.info] is
 //   [ExnInfo] (tac2bt.mbt).
-// * Types of the lower layers: [Evar.t] is [Int], [Constant.t] a [KerName],
+// * Types of the lower layers: [Evar.t] is [Int], [Constant.t] a [KerPair],
 //   [Uint63.t] an [Int64], [Float64.t] a [Double], [Pstring.t] [Bytes],
 //   [Nameops.Fresh.t] [@engine.Fresh], [Conv_oracle.level]
 //   [@kernel.OracleLevel], [binder] is [(BinderAnnot, Constr)] (the
@@ -118,7 +118,7 @@ pub let val_inductive : @clib.DynTag[@kernel.Inductive] = val_create(
 )
 
 ///|
-pub let val_constant : @clib.DynTag[@kernel.KerName] = val_create("constant")
+pub let val_constant : @clib.DynTag[@kernel.KerPair] = val_create("constant")
 
 ///|
 pub let val_constructor : @clib.DynTag[@kernel.Constructor] = val_create(
@@ -1013,17 +1013,17 @@ pub fn to_inductive(c : Valexpr) -> @kernel.Inductive {
 pub let inductive : FfiRepr[@kernel.Inductive] = repr_ext(val_inductive)
 
 ///|
-pub fn of_constant(c : @kernel.KerName) -> Valexpr {
+pub fn of_constant(c : @kernel.KerPair) -> Valexpr {
   of_ext(val_constant, c)
 }
 
 ///|
-pub fn to_constant(c : Valexpr) -> @kernel.KerName {
+pub fn to_constant(c : Valexpr) -> @kernel.KerPair {
   to_ext(val_constant, c)
 }
 
 ///|
-pub let constant : FfiRepr[@kernel.KerName] = repr_ext(val_constant)
+pub let constant : FfiRepr[@kernel.KerPair] = repr_ext(val_constant)
 
 ///|
 pub fn of_constructor(c : @kernel.Constructor) -> Valexpr {

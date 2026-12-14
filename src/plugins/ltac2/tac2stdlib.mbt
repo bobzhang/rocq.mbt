@@ -1165,7 +1165,7 @@ fn init_tac2stdlib_7() -> Unit {
   t2stdlib_define(
     "add_constant_transparent_state",
     arrow(constant, arrow(transparent_state, ret(transparent_state))),
-    c => ts => { tr_var: ts.tr_var, tr_cst: ts.tr_cst.add(c), tr_prj: ts.tr_prj },
+    c => ts => { tr_var: ts.tr_var, tr_cst: ts.tr_cst.add(c.canonical), tr_prj: ts.tr_prj },
   )
   t2stdlib_define(
     "add_proj_transparent_state",
@@ -1186,7 +1186,7 @@ fn init_tac2stdlib_7() -> Unit {
     arrow(constant, arrow(transparent_state, ret(transparent_state))),
     c => ts => {
       tr_var: ts.tr_var,
-      tr_cst: ts.tr_cst.remove(c),
+      tr_cst: ts.tr_cst.remove(c.canonical),
       tr_prj: ts.tr_prj,
     },
   )
@@ -1211,7 +1211,7 @@ fn init_tac2stdlib_7() -> Unit {
   t2stdlib_define(
     "mem_constant_transparent_state",
     arrow(constant, arrow(transparent_state, ret(bool))),
-    c => ts => ts.tr_cst.mem(c),
+    c => ts => ts.tr_cst.mem(c.canonical),
   )
   t2stdlib_define(
     "mem_proj_transparent_state",

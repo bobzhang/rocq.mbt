@@ -512,9 +512,9 @@ pub let constructor_map_tag : MapTag[
 ///|
 /// [constant_map_tag]
 pub let constant_map_tag : MapTag[
-  @kernel.KerName,
-  @sorted_set.SortedSet[@kernel.KerName],
-  @sorted_map.SortedMap[@kernel.KerName, Valexpr],
+  @kernel.KerPair,
+  @sorted_set.SortedSet[@kernel.KerPair],
+  @sorted_map.SortedMap[@kernel.KerPair, Valexpr],
 ] = register_map(
   tag_name="fmap_constant_tag",
   t2core_sorted_map_type(

@@ -102,9 +102,9 @@ pub let closure : FfiRepr[Closure]
 
 pub fn congruence(Int32?, @list.List[@kernel.Constr]?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
-pub let constant : FfiRepr[@kernel.KerName]
+pub let constant : FfiRepr[@kernel.KerPair]
 
-pub let constant_map_tag : MapTag[@kernel.KerName, @sorted_set.SortedSet[@kernel.KerName], @sorted_map.SortedMap[@kernel.KerName, Valexpr]]
+pub let constant_map_tag : MapTag[@kernel.KerPair, @sorted_set.SortedSet[@kernel.KerPair], @sorted_map.SortedMap[@kernel.KerPair, Valexpr]]
 
 pub let constr : FfiRepr[@kernel.Constr]
 
@@ -470,7 +470,7 @@ pub fn of_clause(@lib.CAst[QClauseR]) -> @lib.CAst[RawTacexprR] raise
 
 pub fn of_closure(Closure) -> Valexpr
 
-pub fn of_constant(@kernel.KerName) -> Valexpr
+pub fn of_constant(@kernel.KerPair) -> Valexpr
 
 pub fn of_constr(@kernel.Constr) -> Valexpr
 
@@ -1012,7 +1012,7 @@ pub fn to_char(Valexpr) -> Byte
 
 pub fn to_closure(Valexpr) -> Closure
 
-pub fn to_constant(Valexpr) -> @kernel.KerName
+pub fn to_constant(Valexpr) -> @kernel.KerPair
 
 pub fn to_constr(Valexpr) -> @kernel.Constr
 
@@ -1138,7 +1138,7 @@ pub let val_case : @clib.DynTag[@kernel.CaseInfo]
 
 pub let val_cast : @clib.DynTag[@kernel.CastKind]
 
-pub let val_constant : @clib.DynTag[@kernel.KerName]
+pub let val_constant : @clib.DynTag[@kernel.KerPair]
 
 pub let val_constr : @clib.DynTag[@kernel.Constr]
 
