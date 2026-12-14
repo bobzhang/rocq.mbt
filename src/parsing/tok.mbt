@@ -172,6 +172,15 @@ pub fn Tok::peoi() -> TokP[Unit] {
   { pat: PEOI, prj: prj_unit, }
 }
 
+///|
+/// The erased pattern [p] as a typed pattern whose semantic value is the
+/// [@gramlib.Obj] injected by the lexer (not upstream: used by
+/// plugins/ltac2's Tac2syn, which stores token patterns erased and projects
+/// their values afterwards with the projection of the typed pattern).
+pub fn Tok::of_pattern(p : TokPattern) -> TokP[@gramlib.Obj] {
+  { pat: p, prj: o => o }
+}
+
 // ---------------------------------------------------------------------------
 
 ///|

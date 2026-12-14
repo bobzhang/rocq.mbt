@@ -76,7 +76,7 @@ async function init({ backend, margin }) {
   post({ type: "progress", text: "Loading the prelude…" });
   const t1 = now();
   const r = JSON.parse(api.rocq_init(JSON.stringify({
-    args: ["-boot", "-R", "/corelib", "Corelib"],
+    args: ["-boot", "-R", "/corelib", "Corelib", "-Q", "/ltac2", "Ltac2"],
     margin,
   })));
   if (r.status !== "ok") throw new Error(r.error ? r.error.message : "initialisation failed");

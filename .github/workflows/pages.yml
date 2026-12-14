@@ -34,13 +34,13 @@ jobs:
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
 
-      - name: Upstream Rocq sources (theories/Corelib)
+      - name: Upstream Rocq sources (theories/Corelib, theories/Ltac2)
         run: |
           mkdir -p .repos/rocq
           cd .repos/rocq
           git init -q
           git remote add origin https://github.com/rocq-prover/rocq
-          git sparse-checkout set theories/Corelib
+          git sparse-checkout set theories/Corelib theories/Ltac2
           git fetch -q --depth 1 origin "$ROCQ_COMMIT"
           git checkout -q FETCH_HEAD
 
