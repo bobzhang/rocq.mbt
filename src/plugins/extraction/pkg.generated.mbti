@@ -1,13 +1,606 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "bobzhang/rocq/src/plugins/extraction"
 
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/library",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/immut/sorted_map",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
+}
+
 // Values
+pub fn access_opaque() -> Bool
+
+pub fn add_cst_type(Table, @kernel.KerName, InfvInst, @kernel.ConstantBody, (Int32, MlType)) -> Unit
+
+pub fn add_ind(Table, @kernel.KerName, InfvInst, @kernel.MutualInductiveBody, MlInd) -> Unit
+
+pub fn add_inductive_kind(Table, @kernel.KerName, InfvInst, InductiveKind) -> Unit
+
+pub fn add_info_axiom(Table, @kernel.GlobRef) -> Unit
+
+pub fn add_log_axiom(Table, @kernel.GlobRef) -> Unit
+
+pub fn add_opaque(Table, @kernel.GlobRef) -> Unit
+
+pub fn add_projection(Table, Int32, @kernel.KerName, @kernel.Inductive) -> Unit
+
+pub fn add_recursors(Table, @kernel.Env, @kernel.KerName) -> Unit
+
+pub fn add_symbol(Table, @kernel.GlobRef) -> Unit
+
+pub fn add_symbol_rule(Table, @kernel.GlobRef, String) -> Unit
+
+pub fn add_typedef(Table, @kernel.KerName, InfvInst, @kernel.ConstantBody, MlType) -> Unit
+
+pub fn anonym_or_dummy_lams(MlAst, @list.List[Sign]) -> MlAst
+
+pub let anonymous_name : String
+
+pub fn ast_glob_subst(@sorted_map.SortedMap[Global, MlAst], MlAst) -> MlAst
+
+pub fn ast_iter((MlAst) -> Unit raise?, MlAst) -> Unit raise?
+
+pub fn ast_lift(Int32, MlAst) -> MlAst
+
+pub fn ast_map((MlAst) -> MlAst raise?, MlAst) -> MlAst raise?
+
+pub fn ast_map_lift((Int32, MlAst) -> MlAst raise?, Int32, MlAst) -> MlAst raise?
+
+pub fn ast_occurs(Int32, MlAst) -> Bool
+
+pub fn ast_occurs_itvl(Int32, Int32, MlAst) -> Bool
+
+pub fn ast_pop(MlAst) -> MlAst
+
+pub fn ast_subst(MlAst, MlAst) -> MlAst
+
+pub fn at_toplevel(@kernel.ModPath) -> Bool raise
+
+pub fn auto_inline() -> Bool
+
+pub fn base_mp(@kernel.ModPath) -> @kernel.ModPath
+
+pub fn check_inside_section() -> Unit raise
+
+pub fn check_loaded_modfile(@kernel.ModPath) -> Unit raise
+
+pub fn collect_lams(MlAst) -> (@list.List[MlIdent], MlAst)
+
+pub fn collect_n_lams(Int32, MlAst) -> (@list.List[MlIdent], MlAst)
+
+pub fn common_prefix_from_list(@kernel.ModPath, @list.List[@kernel.ModPath]) -> @kernel.ModPath?
+
+pub fn conservative_types() -> Bool
+
+pub fn dummy_lams(MlAst, Int32) -> MlAst
+
+pub let dummy_name : String
+
+pub fn dump_unused_vars(MlAst) -> MlAst
+
+pub fn eq_ml_ast(MlAst, MlAst) -> Bool
+
+pub fn eq_ml_type(MlType, MlType) -> Bool
+
+pub fn err_or_warn_remaining_implicit(KillReason) -> Unit raise
+
+pub fn[T] error_MPfile_as_mod(@kernel.ModPath, Bool) -> T raise
+
+pub fn[T] error_axiom_scheme(loc? : @lib.Loc, Global, Int32) -> T raise
+
+pub fn[T] error_constant(loc? : @lib.Loc, Global) -> T raise
+
+pub fn[T] error_inductive(loc? : @lib.Loc, Global) -> T raise
+
+pub fn[T] error_module_clash(@kernel.ModPath, @kernel.ModPath) -> T raise
+
+pub fn[T] error_nb_cons() -> T raise
+
+pub fn[T] error_no_module_expr(@kernel.ModPath) -> T raise
+
+pub fn[T] error_not_modular(Lang) -> T raise
+
+pub fn[T] error_not_visible(Global) -> T raise
+
+pub fn[T] error_singleton_become_prop(@kernel.Inductive) -> T raise
+
+pub fn[T] error_unknown_module(loc? : @lib.Loc, @lib.CAst[@library.FullPath]) -> T raise
+
+pub fn eta_args_sign(Int32, @list.List[Sign]) -> @list.List[MlAst]
+
+pub fn extract_callback(String?, @lib.CAst[@library.FullPath]) -> Unit raise
+
+pub fn extract_constant_foreign(@lib.CAst[@library.FullPath], String) -> Unit raise
+
+pub fn extract_constant_inline(Bool, @lib.CAst[@library.FullPath], @list.List[String], String) -> Unit raise
+
+pub fn extract_inductive(@lib.CAst[@library.FullPath], String, @list.List[String], String?) -> Unit raise
+
+pub fn extraction_blacklist(@list.List[String]) -> Unit raise
+
+pub fn extraction_implicit(@lib.CAst[@library.FullPath], @list.List[IntOrId]) -> Unit raise
+
+pub fn extraction_inline(Bool, @list.List[@lib.CAst[@library.FullPath]]) -> Unit raise
+
+pub fn extraction_language(Lang) -> Unit raise
+
 pub let extraction_plugin_name : String
 
+pub fn file_comment() -> String
+
+pub fn file_of_modfile(Table, @kernel.DirPath) -> String
+
+pub fn find_callback(Global) -> String raise @clib.NotFound
+
+pub fn find_custom(Global) -> String raise @clib.NotFound
+
+pub fn find_custom_match(Array[(@list.List[MlIdent], MlPattern, MlAst)]) -> String raise @clib.NotFound
+
+pub fn find_type_custom(Global) -> (@list.List[String], String) raise @clib.NotFound
+
+pub fn flag_of_int(Int32) -> OptFlag
+
+pub fn generalizable(MlAst) -> Bool
+
+pub fn get_nth_label_mp(Int32, @kernel.ModPath) -> String raise
+
+pub fn get_record_fields(Table, Global) -> @list.List[Global?]
+
+pub fn has_deep_pattern(Array[(@list.List[MlIdent], MlPattern, MlAst)]) -> Bool
+
+pub fn id_of_mlid(MlIdent) -> String
+
+pub fn id_of_name(@kernel.Name) -> String
+
+pub fn implicits_of_global(Global) -> @sorted_set.SortedSet[Int32]
+
+pub fn info_file(String) -> Unit
+
+pub fn instantiation((Int32, MlType)) -> MlType
+
+pub fn isKill(Sign) -> Bool
+
+pub fn isMLdummy(MlAst) -> Bool
+
+pub fn isTdummy(MlType) -> Bool
+
+pub fn is_basic_pattern(MlPattern) -> Bool
+
+pub fn is_coinductive(Table, Global) -> Bool
+
+pub fn is_coinductive_type(Table, MlType) -> Bool
+
+pub fn is_custom(Global) -> Bool
+
+pub fn is_custom_match(Array[(@list.List[MlIdent], MlPattern, MlAst)]) -> Bool
+
+pub fn is_foreign_custom(Global) -> Bool
+
+pub fn is_inline_custom(Global) -> Bool
+
+pub fn is_modfile(@kernel.ModPath) -> Bool
+
+pub fn is_projection(Table, Global) -> Bool
+
+pub fn is_recursor(Table, Global) -> Bool
+
+pub fn is_regular_match(Array[(@list.List[MlIdent], MlPattern, MlAst)]) -> Bool
+
+pub fn is_toplevel(@kernel.ModPath) -> Bool raise
+
+pub fn keep_singleton() -> Bool
+
+pub fn label_of_r(Global) -> String
+
+pub fn labels_of_ref(Global) -> (@kernel.ModPath, @list.List[String])
+
+pub fn lang() -> Lang
+
+pub fn lang_name(Lang) -> String
+
+pub fn lookup_cst_type(Table, @kernel.KerName, InfvInst, @kernel.ConstantBody) -> (Int32, MlType)?
+
+pub fn lookup_ind(Table, @kernel.KerName, InfvInst, @kernel.MutualInductiveBody) -> MlInd?
+
+pub fn lookup_typedef(Table, @kernel.KerName, InfvInst, @kernel.ConstantBody) -> MlType?
+
+pub fn make_table() -> Table
+
+pub fn mlapp(MlAst, @list.List[MlAst]) -> MlAst
+
+pub fn mlutil_type_expand((Global) -> MlType? raise?, MlType) -> MlType raise?
+
+pub fn modpath_of_r(Global) -> @kernel.ModPath
+
+pub fn mp_length(@kernel.ModPath) -> Int32 raise
+
+pub fn msg_of_implicit(KillReason) -> String raise
+
+pub fn named_lams(@list.List[MlIdent], MlAst) -> MlAst
+
+pub fn nb_lams(MlAst) -> Int32
+
+pub fn needs_magic((MlType, MlType)) -> Bool
+
+pub fn[A] new_meta(A) -> MlType
+
+pub fn occur_kn_in_ref(@kernel.KerName, Global) -> Bool
+
+pub fn optims() -> OptFlag
+
+pub fn output_directory() -> String raise
+
+pub fn prefix() -> String
+
+pub fn prefixes_mp(@kernel.ModPath) -> @sorted_set.SortedSet[@kernel.ModPath]
+
+pub fn print_extraction_blacklist() -> @lib.Pp
+
+pub fn print_extraction_callback() -> @lib.Pp raise @clib.NotFound
+
+pub fn print_extraction_foreign() -> @lib.Pp raise @clib.NotFound
+
+pub fn print_extraction_inline() -> @lib.Pp
+
+pub fn put_magic((MlType, MlType), MlAst) -> MlAst
+
+pub fn put_magic_if(Bool, MlAst) -> MlAst
+
+pub fn record_fields_of_type(Table, MlType) -> @list.List[Global?]
+
+pub fn remove_info_axiom(Table, @kernel.GlobRef) -> Unit
+
+pub fn remove_n_lams(Int32, MlAst) -> MlAst
+
+pub fn remove_opaque(Table, @kernel.GlobRef) -> Unit
+
+pub fn repr_of_r(Global) -> @kernel.KerName
+
+pub fn reset_extraction_blacklist() -> Unit raise
+
+pub fn reset_extraction_callback() -> Unit raise
+
+pub fn reset_extraction_foreign() -> Unit raise
+
+pub fn reset_extraction_inline() -> Unit raise
+
+pub fn reset_meta_count() -> Unit
+
+pub fn safe_basename_of_global(Table, Global) -> String
+
+pub fn set_type_scheme_nb_args_hook((@kernel.Env, @kernel.Constr) -> Int32 raise) -> Unit
+
+pub fn sign_kind(@list.List[Sign]) -> SignKind
+
+pub fn sign_no_final_keeps(@list.List[Sign]) -> @list.List[Sign]
+
+pub fn string_of_modfile(Table, @kernel.DirPath) -> String
+
+pub fn tmp_id(MlIdent) -> MlIdent
+
+pub fn to_inline(Global) -> Bool
+
+pub fn to_keep(Global) -> Bool
+
+pub fn type_decomp(MlType) -> (@list.List[MlType], MlType)
+
+pub fn type_expand() -> Bool
+
+pub fn type_expunge((Global) -> MlType? raise?, MlType) -> MlType raise?
+
+pub fn type_expunge_from_sign((Global) -> MlType? raise?, @list.List[Sign], MlType) -> MlType raise?
+
+pub fn type_maxvar(MlType) -> Int32
+
+pub fn type_mem_kn(@kernel.KerName, MlType) -> Bool
+
+pub fn type_recomp((@list.List[MlType], MlType)) -> MlType
+
+pub fn type_simpl(MlType) -> MlType
+
+pub fn type_subst_list(@list.List[MlType], MlType) -> MlType
+
+pub fn type_subst_vect(Array[MlType], MlType) -> MlType
+
+pub fn type_to_sign((Global) -> MlType? raise?, MlType) -> Sign raise?
+
+pub fn type_to_signature((Global) -> MlType? raise?, MlType) -> @list.List[Sign] raise?
+
+pub fn var2var_prime(MlType) -> MlType
+
+pub fn warning_ambiguous_name(loc? : @lib.Loc, (@lib.CAst[@library.FullPath], @kernel.ModPath, @kernel.GlobRef)) -> Unit raise
+
+pub fn warning_axioms(Table) -> Unit raise
+
+pub fn warning_id(String) -> Unit raise
+
+pub fn warning_opaques(Table, Bool) -> Unit raise
+
 // Errors
+pub suberror Impossible
 
 // Types and methods
+#derive(@debug.Debug)
+pub(all) enum Equiv {
+  NoEquiv
+  Equiv(@kernel.KerName)
+  RenEquiv(String)
+}
+
+#derive(@debug.Debug)
+pub(all) struct Global {
+  glob : @kernel.GlobRef
+  inst : InfvInst
+}
+pub fn Global::compare(Self, Self) -> Int32
+pub impl Compare for Global
+pub impl Eq for Global
+
+#derive(@debug.Debug)
+pub(all) enum InductiveKind {
+  Singleton
+  Coinductive
+  Standard
+  Record(@list.List[Global?])
+}
+
+#derive(@debug.Debug)
+pub struct InfvInst {
+  // private fields
+}
+pub fn InfvInst::compare(Self, Self) -> Int32
+pub fn InfvInst::default(@kernel.AbstractContext) -> Self
+pub fn InfvInst::empty() -> Self
+pub fn InfvInst::encode(Self) -> String?
+pub fn InfvInst::equal(Self, Self) -> Bool
+pub fn InfvInst::generate(@kernel.AbstractContext) -> @list.List[Self]
+pub fn InfvInst::ground(@kernel.Instance) -> Self
+pub fn InfvInst::instantiate(@kernel.AbstractContext, Self) -> @kernel.Instance
+pub impl Compare for InfvInst
+pub impl Eq for InfvInst
+
+#derive(Eq, @debug.Debug)
+pub(all) enum IntOrId {
+  ArgInt(Int32)
+  ArgId(String)
+}
+
+#derive(@debug.Debug)
+pub(all) enum KillReason {
+  Ktype
+  Kprop
+  Kimplicit(Global, Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Lang {
+  Ocaml
+  Haskell
+  Scheme
+  JSON
+  External(String)
+}
+
+pub(all) struct LanguageDescr[S] {
+  keywords : @sorted_set.SortedSet[String]
+  file_suffix : String
+  file_naming : (S, @kernel.DirPath) -> String raise
+  preamble : (S, String, @lib.Pp?, @sorted_set.SortedSet[@kernel.DirPath], UnsafeNeeds) -> @lib.Pp raise
+  pp_struct : (S, @list.List[(@kernel.ModPath, @list.List[(String, MlStructureElem)])]) -> @lib.Pp raise
+  sig_suffix : String?
+  sig_preamble : (S, String, @lib.Pp?, @sorted_set.SortedSet[@kernel.DirPath], UnsafeNeeds) -> @lib.Pp raise
+  pp_sig : (S, @list.List[(@kernel.ModPath, @list.List[(String, MlSpecif)])]) -> @lib.Pp raise
+  pp_decl : (S, MlDecl) -> @lib.Pp raise
+  unquote : (String) -> String
+  upper_types : Bool
+  char_type : String?
+  string_type : String?
+  modular : Bool
+  id_of_filename : (String) -> String raise
+}
+
+#derive(@debug.Debug)
+pub(all) enum MlAst {
+  MLrel(Int32)
+  MLapp(MlAst, @list.List[MlAst])
+  MLlam(MlIdent, MlAst)
+  MLletin(MlIdent, MlAst, MlAst)
+  MLglob(Global)
+  MLcons(MlType, Global, @list.List[MlAst])
+  MLtuple(@list.List[MlAst])
+  MLcase(MlType, MlAst, Array[(@list.List[MlIdent], MlPattern, MlAst)])
+  MLfix(Int32, Array[String], Array[MlAst])
+  MLexn(String)
+  MLdummy(KillReason)
+  MLaxiom(String)
+  MLmagic(MlAst)
+  MLuint(Int64)
+  MLfloat(Double)
+  MLstring(Bytes)
+  MLparray(Array[MlAst], MlAst)
+}
+
+#derive(@debug.Debug)
+pub(all) enum MlDecl {
+  Dind(MlInd)
+  Dtype(Global, @list.List[String], MlType)
+  Dterm(Global, MlAst, MlType)
+  Dfix(Array[Global], Array[MlAst], Array[MlType])
+}
+
+#derive(@debug.Debug)
+pub(all) enum MlIdent {
+  Dummy
+  Id(String)
+  Tmp(String)
+}
+
+#derive(@debug.Debug)
+pub(all) struct MlInd {
+  ind_kind : InductiveKind
+  ind_nparams : Int32
+  ind_packets : Array[MlIndPacket]
+  ind_equiv : Equiv
+}
+
+#derive(@debug.Debug)
+pub(all) struct MlIndPacket {
+  ip_typename : String
+  ip_typename_ref : Global
+  ip_consnames : Array[String]
+  ip_consnames_ref : Array[Global]
+  ip_logical : Bool
+  ip_sign : @list.List[Sign]
+  ip_vars : @list.List[String]
+  ip_types : Array[@list.List[MlType]]
+}
+
+#derive(@debug.Debug)
+pub(all) struct MlMeta {
+  id : Int32
+  mut contents : MlType?
+}
+
+#derive(@debug.Debug)
+pub(all) struct MlModule {
+  ml_mod_expr : MlModuleExpr
+  ml_mod_type : MlModuleType
+}
+
+#derive(@debug.Debug)
+pub(all) enum MlModuleExpr {
+  MEident(@kernel.ModPath)
+  MEfunctor(@kernel.MBId, MlModuleType, MlModuleExpr)
+  MEstruct(@kernel.ModPath, @list.List[(String, MlStructureElem)])
+  MEapply(MlModuleExpr, MlModuleExpr)
+}
+
+#derive(@debug.Debug)
+pub(all) enum MlModuleType {
+  MTident(@kernel.ModPath)
+  MTfunsig(@kernel.MBId, MlModuleType, MlModuleType)
+  MTsig(@kernel.ModPath, @list.List[(String, MlSpecif)])
+  MTwith(MlModuleType, MlWithDeclaration)
+}
+
+#derive(@debug.Debug)
+pub(all) enum MlPattern {
+  Pcons(Global, @list.List[MlPattern])
+  Ptuple(@list.List[MlPattern])
+  Prel(Int32)
+  Pwild
+  Pusual(Global)
+}
+
+#derive(@debug.Debug)
+pub(all) enum MlSpec {
+  Sind(MlInd)
+  Stype(Global, @list.List[String], MlType?)
+  Sval(Global, MlType)
+}
+
+#derive(@debug.Debug)
+pub(all) enum MlSpecif {
+  Spec(MlSpec)
+  Smodule(MlModuleType)
+  Smodtype(MlModuleType)
+}
+
+#derive(@debug.Debug)
+pub(all) enum MlStructureElem {
+  SEdecl(MlDecl)
+  SEmodule(MlModule)
+  SEmodtype(MlModuleType)
+}
+
+#derive(@debug.Debug)
+pub(all) enum MlType {
+  Tarr(MlType, MlType)
+  Tglob(Global, @list.List[MlType])
+  Tvar(Int32)
+  TvarPrime(Int32)
+  Tmeta(MlMeta)
+  Tdummy(KillReason)
+  Tunknown
+  Taxiom
+}
+
+#derive(@debug.Debug)
+pub(all) enum MlWithDeclaration {
+  ML_With_type(InfvInst, @list.List[String], @list.List[String], MlType)
+  ML_With_module(@list.List[String], @kernel.ModPath)
+}
+
+pub struct Mlenv {
+  // private fields
+}
+pub fn Mlenv::empty() -> Self
+pub fn Mlenv::get(Self, Int32) -> MlType
+pub fn Mlenv::push_gen(Self, MlType) -> Self
+pub fn Mlenv::push_std_type(Self, MlType) -> Self
+pub fn Mlenv::push_type(Self, MlType) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct OptFlag {
+  opt_kill_dum : Bool
+  opt_fix_fun : Bool
+  opt_case_iot : Bool
+  opt_case_idr : Bool
+  opt_case_idg : Bool
+  opt_case_cst : Bool
+  opt_case_fun : Bool
+  opt_case_app : Bool
+  opt_let_app : Bool
+  opt_lin_let : Bool
+  opt_lin_beta : Bool
+}
+
+#derive(@debug.Debug)
+pub(all) enum Sign {
+  Keep
+  Kill(KillReason)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SignKind {
+  EmptySig
+  NonLogicalSig
+  SafeLogicalSig
+  UnsafeLogicalSig
+}
+
+pub struct Table {
+  // private fields
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UnsafeNeeds {
+  mldummy : Bool
+  tdummy : Bool
+  tunknown : Bool
+  magic : Bool
+}
 
 // Type aliases
+pub type AbbrevMap = (Global) -> MlType? raise
+
+pub type MlBranch = (@list.List[MlIdent], MlPattern, MlAst)
+
+pub type MlModuleSig = @list.List[(String, MlSpecif)]
+
+pub type MlModuleStructure = @list.List[(String, MlStructureElem)]
+
+pub type MlSchema = (Int32, MlType)
+
+pub type MlSignature = @list.List[(@kernel.ModPath, @list.List[(String, MlSpecif)])]
+
+pub type MlStructure = @list.List[(@kernel.ModPath, @list.List[(String, MlStructureElem)])]
+
+pub type Signature = @list.List[Sign]
 
 // Traits

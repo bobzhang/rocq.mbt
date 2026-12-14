@@ -1045,8 +1045,8 @@ fn system_open_out(path : String, truncate~ : Bool) -> OutChannel raise {
 }
 
 ///|
-/// [System.mkdir]
-fn system_mkdir(dir : String) -> Unit raise {
+/// [System.mkdir] (public for the extraction plugin)
+pub fn system_mkdir(dir : String) -> Unit raise {
   if !sys_exists_dir(dir) {
     system_mkdir(sys_dirname(dir))
     (tfmt_output_fs.val.mkdir)(dir)
