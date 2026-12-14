@@ -4,9 +4,6 @@
 // Deviations:
 // - [('a, 'b) custom_toplevel] is the generic record [CustomToplevel[A, B]].
 // - [let () = at_exit flush_all] is registered by [start_coq].
-// - Not upstream: [coqtop_init] enables the compilation from source of the
-//   libraries required interactively whose .vo file does not exist
-//   ([enable_dependency_compilation], ccompile.mbt; PORTING.md, Toplevel).
 // - Standard input is read through [os_read_line] (os_hooks.mbt).
 // - Format's [@[...@]] box is [hov 0]; [%!] flushes ([print_flush]).
 
@@ -209,13 +206,9 @@ fn coqtop_init_document(
 ) -> VernacState raise {
   // Next line allows loading .vos files when in interactive mode
   @vernac.load_vos_libraries.val = true
-  // (the injections are recorded for the libraries compiled on demand, see
-  // [compile_dependency])
-  let (doc, sid) = with_loading_injections(injections, () => {
-    @stm.Stm::new_doc({
-      doc_type: Interactive(opts.config.logic.toplevel_name),
-      injections,
-    })
+  let (doc, sid) = @stm.Stm::new_doc({
+    doc_type: Interactive(opts.config.logic.toplevel_name),
+    injections,
   })
   let time = match opts.config.time {
     Some(t) => Some(make_time_output(t))
@@ -242,10 +235,7 @@ fn coqtop_init(
   injections : @list.List[@sysinit.InjectionCommand],
   opts : @sysinit.Coqargs,
 ) -> VernacState raise {
-  let ({ run_mode, color_mode, }, async_opts) = x
-  // not upstream: required libraries without a .vo file are compiled from
-  // source on demand
-  enable_dependency_compilation(opts, async_opts)
+  let ({ run_mode, color_mode, }, _) = x
   if !(run_mode is Interactive) {
     @lib.quiet.val = true
   }

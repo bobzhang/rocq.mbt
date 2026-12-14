@@ -99,21 +99,6 @@ fn coqc_fix_stm_opts(opts : Coqcargs, stm_opts : @stm.StmOpt) -> @stm.StmOpt {
 }
 
 ///|
-/// The options of the document manager given by the command line, after
-/// and before [fix_stm_opts] (not upstream: [compile_dependency] compiles
-/// a .vo dependency with the latter, as [rocq compile] would compile it).
-let coqc_parsed_stm_opts : Ref[(@stm.StmOpt, @stm.StmOpt)?] = Ref(None)
-
-///|
-/// [stm_opts] before [fix_stm_opts], if they come from the command line.
-fn coqc_cmdline_stm_opts(stm_opts : @stm.StmOpt) -> @stm.StmOpt {
-  match coqc_parsed_stm_opts.val {
-    Some((fixed, cmdline)) if physical_equal(fixed, stm_opts) => cmdline
-    _ => stm_opts
-  }
-}
-
-///|
 /// [Coqc.custom_coqc]
 pub let custom_coqc : CustomToplevel[
   ((Coqcargs, Color), @stm.StmOpt),
@@ -126,9 +111,7 @@ pub let custom_coqc : CustomToplevel[
     )
     let (stm_opts, extras) = @stm.Stmargs::parse_args(opts, extras)
     let coqc_opts = coqcargs_parse(extras)
-    let cmdline_stm_opts = stm_opts
     let stm_opts = coqc_fix_stm_opts(coqc_opts, stm_opts)
-    coqc_parsed_stm_opts.val = Some((stm_opts, cmdline_stm_opts))
     (((coqc_opts, color_mode), stm_opts), @list.List([]))
   },
   usage: coqc_specific_usage,

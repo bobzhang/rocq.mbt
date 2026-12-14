@@ -581,8 +581,8 @@ pub(all) enum ImportStatus {
 pub impl @clib.VoCodec for ImportStatus
 
 pub(all) struct IndirectAccessor {
-  access_proof : (@kernel.OpaqueProof) -> (@kernel.Constr, @kernel.DelayedUniverses)?
-  access_unchecked : (@kernel.OpaqueProof) -> Bool
+  access_proof : (@kernel.OpaqueProof) -> (@kernel.Constr, @kernel.DelayedUniverses)? raise @lib.UserError
+  access_unchecked : (@kernel.OpaqueProof) -> Bool raise @lib.UserError
 }
 
 pub struct InterpFrozen {

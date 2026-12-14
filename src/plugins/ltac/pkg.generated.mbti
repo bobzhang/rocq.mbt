@@ -692,7 +692,7 @@ pub(all) enum GenAtomicTacticExpr[T, D, P, RP, C, R, N, O, X, L] {
   TacRewrite(Bool, @list.List[(Bool, @tactics.Multi, (Bool?, (D, @proofs.Bindings[D])))], @pretyping.ClauseExpr[N], X?)
   TacInversion(InversionStrength[T, D, N], @proofs.QuantifiedHypothesis)
 }
-pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec] @clib.VoCodec for GenAtomicTacticExpr[T, D, P, RP, C, R, N, O, X, L]
+pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec + @pretyping.GenLevel] @clib.VoCodec for GenAtomicTacticExpr[T, D, P, RP, C, R, N, O, X, L]
 
 pub(all) enum GenTacticArg[T, D, P, RP, C, R, N, O, X, L] {
   TacGeneric(String?, @pretyping.GenericArgument[L])
@@ -704,7 +704,7 @@ pub(all) enum GenTacticArg[T, D, P, RP, C, R, N, O, X, L] {
   TacPretype(T)
   TacNumgoals
 }
-pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec] @clib.VoCodec for GenTacticArg[T, D, P, RP, C, R, N, O, X, L]
+pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec + @pretyping.GenLevel] @clib.VoCodec for GenTacticArg[T, D, P, RP, C, R, N, O, X, L]
 
 pub(all) enum GenTacticExprR[T, D, P, RP, C, R, N, O, X, L] {
   TacAtom(GenAtomicTacticExpr[T, D, P, RP, C, R, N, O, X, L])
@@ -738,7 +738,7 @@ pub(all) enum GenTacticExprR[T, D, P, RP, C, R, N, O, X, L] {
   TacML(MlTacticEntry, @list.List[GenTacticArg[T, D, P, RP, C, R, N, O, X, L]])
   TacAlias(@kernel.KerName, @list.List[GenTacticArg[T, D, P, RP, C, R, N, O, X, L]])
 }
-pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec] @clib.VoCodec for GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]
+pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec + @pretyping.GenLevel] @clib.VoCodec for GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]
 
 #derive(Eq, Show)
 pub(all) enum GlobalFlag {

@@ -518,6 +518,33 @@ pub enum GLevel {}
 pub enum TLevel {}
 
 ///|
+/// The levels whose generic values are stored in compiled libraries (not
+/// upstream, where [Marshal] is untyped): the decoders of
+/// [GenericArgument[L]] and of the other generic values indexed by a level
+/// (e.g. Redexpr's [UserRedExpr[L]]) check that every dynamic payload they
+/// read is a value of level [L], so that a malformed library is a decoding
+/// error instead of an ill-typed value.
+pub trait GenLevel {
+  /// The suffix of the dynamic tags of the level ("raw", "glb", "top").
+  level_name() -> String
+}
+
+///|
+pub impl GenLevel for RLevel with level_name() {
+  "raw"
+}
+
+///|
+pub impl GenLevel for GLevel with level_name() {
+  "glb"
+}
+
+///|
+pub impl GenLevel for TLevel with level_name() {
+  "top"
+}
+
+///|
 /// The level of an abstract argument type (the constructor of OCaml's
 /// [abstract_argument_type]).
 #derive(Eq, Debug)
@@ -911,37 +938,50 @@ fn genval_vo_encode(v : GenVal, w : @clib.VoWriter) -> Unit {
 }
 
 ///|
-fn genval_vo_decode(r : @clib.VoReader) -> GenVal raise @clib.VoDecodeError {
-  match r.tag() {
-    0 => GVBase(genarg_codecs.decode(r))
-    1 => {
-      let n = r.uvarint()
+/// A value of type [ty] at level [lvl] ([GenLevel::level_name]): its
+/// structure must be that of [ty] and its base values must have the tags
+/// of the level.
+fn genval_vo_decode(
+  r : @clib.VoReader,
+  ty : ArgumentType,
+  lvl : String,
+) -> GenVal raise @clib.VoDecodeError {
+  match (r.tag(), ty) {
+    (0, ExtraArgType(any)) =>
+      GVBase(genarg_codecs.decode_expected(r, any.name + "@" + lvl))
+    (1, ListArgType(t)) => {
+      let n = r.length()
       let a = []
       for _ in 0..<n {
-        a.push(genval_vo_decode(r))
+        a.push(genval_vo_decode(r, t, lvl))
       }
       GVList(@list.List(a))
     }
-    2 => GVOpt(None)
-    3 => GVOpt(Some(genval_vo_decode(r)))
-    4 => {
-      let a = genval_vo_decode(r)
-      let b = genval_vo_decode(r)
+    (2, OptArgType(_)) => GVOpt(None)
+    (3, OptArgType(t)) => GVOpt(Some(genval_vo_decode(r, t, lvl)))
+    (4, PairArgType(t1, t2)) => {
+      let a = genval_vo_decode(r, t1, lvl)
+      let b = genval_vo_decode(r, t2, lvl)
       GVPair(a, b)
     }
-    n => @clib.vo_bad_tag("generic argument", n)
+    (n, _) if n >= 0 && n <= 4 =>
+      raise @clib.VoDecodeError("ill-typed generic argument")
+    (n, _) => @clib.vo_bad_tag("generic argument", n)
   }
 }
 
 ///|
-pub impl[L] @clib.VoCodec for GenericArgument[L] with vo_encode(self, w) {
+pub impl[L : GenLevel] @clib.VoCodec for GenericArgument[L] with vo_encode(
+  self,
+  w,
+) {
   @clib.vo_encode(self.repr, w)
   genval_vo_encode(self.v, w)
 }
 
 ///|
-pub impl[L] @clib.VoCodec for GenericArgument[L] with vo_decode(r) {
+pub impl[L : GenLevel] @clib.VoCodec for GenericArgument[L] with vo_decode(r) {
   let repr : ArgumentType = @clib.vo_decode(r)
-  let v = genval_vo_decode(r)
+  let v = genval_vo_decode(r, repr, L::level_name())
   { repr, v }
 }

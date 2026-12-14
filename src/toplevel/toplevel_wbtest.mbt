@@ -2,21 +2,19 @@
 // coqcargs, colors, ccompile).
 
 ///|
-test "os_normalize_path" {
-  assert_eq(os_normalize_path("/a/b/../c/./d"), "/a/c/d")
-  assert_eq(os_normalize_path("/a//b/"), "/a/b")
-  assert_eq(os_normalize_path("/.."), "/")
-  // relative paths are made absolute against the current directory
-  assert_eq(os_normalize_path("x/../y.vo"), os_normalize_path(os_getcwd() + "/y.vo"))
-}
-
-///|
-test "os_source_of_vo: only .vo files have a source" {
-  assert_eq(os_source_of_vo("/d/A.vo"), Some("/d/A.v"))
-  assert_eq(os_source_of_vo("/d/A.v"), None)
-  assert_eq(os_source_of_vo("/d/A.glob"), None)
-  // no virtual .vos file
-  assert_eq(os_source_of_vo("/d/A.vos"), None)
+test "os_io_error_message: the strerror of moonbitlang/x/fs messages" {
+  assert_eq(
+    os_io_error_message("open /a/b: No such file or directory (2)"),
+    os_strerror(2),
+  )
+  assert_eq(os_io_error_message("stat /a (b): x (20)"), os_strerror(20))
+  // directory functions give the bare strerror text
+  assert_eq(
+    os_io_error_message("No such file or directory"),
+    "No such file or directory",
+  )
+  assert_eq(os_io_error_message("read /a: unexpected end of file"), "read /a: unexpected end of file")
+  assert_eq(os_io_error_message("odd (x)"), "odd (x)")
 }
 
 ///|

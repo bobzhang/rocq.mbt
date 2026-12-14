@@ -221,7 +221,7 @@ pub fn get_current_opaque(
     Some(OpaqueValue(p, b)) => Some((p, b))
     Some(OpaqueCertif(cert)) => {
       let c = cert.force() catch {
-        @library.NotFound => return None
+        e if @lib.Loc::strip(e) is @library.NotFound => return None
         e => raise e
       }
       Some(opq_proof_of_certificate(c))
@@ -238,7 +238,7 @@ pub fn get_current_constraints(
     Some(OpaqueValue(_, _)) => None
     Some(OpaqueCertif(cert)) => {
       let c = cert.force() catch {
-        @library.NotFound => return None
+        e if @lib.Loc::strip(e) is @library.NotFound => return None
         e => raise e
       }
       let (_, ctx, _) = @kernel.repr_certificate(c)
