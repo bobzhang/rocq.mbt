@@ -1148,9 +1148,27 @@ is `src/plugins/syntax`. Every module and grammar file is ported (the
   `force`/`letrec` breaks are always line breaks). backends_wbtest.mbt
   checks the printers against upstream's Extraction*.out,
   extraction_projection.out, bug7348.out, bug_20711.out, bug_17369.out and
-  bug_19806.out. Status: extract_env.ml and g_extraction.mlg (the
-  commands) are being ported (stage 3); until then ExtrOcamlBasic.v and
-  ExtrHaskellBasic.v do not compile.
+  bug_19806.out. Extract_env writes the extracted files through the
+  toplevel's output file-system hook (`@vernac.system_open_out`), so the
+  tests use an in-memory file system; Modutil's iteration callbacks cannot
+  raise, so Extract_env collects the references first and then adds them.
+  `Extraction TestCompile` cannot run `ocamlfind` (no process spawning): it
+  extracts into the temporary files and raises the warning
+  `extraction-test-compile-skipped` instead of printing "Extracted code
+  successfully compiled". extraction_e2e_test.mbt runs upstream's
+  test-suite/output Extraction_infix, Extraction_matchs_2413,
+  extraction_projection, EmptyExtraction, Extraction_callback_regressions,
+  bug7348, Extraction_ffi and Qf_extraction against their .out files (with
+  in-memory .vo libraries; adaptations documented there), plus snapshots of
+  success/bugs files, the four languages, the file-writing commands and the
+  tables. `scripts/corelib_plugins.sh` compiles Corelib/Init, then
+  derive/Derive.v, extraction/Extraction.v, ExtrOcamlBasic.v and
+  ExtrHaskellBasic.v in dependency order, all OK; with the driver, the
+  output of those upstream test files matches their .out files except for
+  the TestCompile line and the `./output/` path prefix. Known limitation,
+  outside extraction: constants reached through `Include` or a module alias
+  raise a kernel anomaly ("Constant ... does not appear in the
+  environment"), which blocks test-suite extraction_dep.v and bug_20989.v.
 
 ### Boot and sysinit
 
