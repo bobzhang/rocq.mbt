@@ -157,6 +157,7 @@ pub type Vname = String
 
 ///|
 /// [term]
+#derive(Show)
 pub(all) enum Term {
   Zero
   Const(Q)

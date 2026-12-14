@@ -153,6 +153,7 @@ fn z_of_string(s : String) -> @bigint.BigInt raise @clib.InvalidArgument {
 
 ///|
 /// Zarith's [Q.t]: [num / den] with [den > 0] and [gcd num den = 1].
+#derive(Show)
 pub struct Q {
   num : @bigint.BigInt
   den : @bigint.BigInt

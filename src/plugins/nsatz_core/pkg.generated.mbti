@@ -163,6 +163,7 @@ pub(all) struct PolyHashpol[C](Poly[C])
 pub impl[C : Coef] Eq for PolyHashpol[C]
 pub impl[C : Coef] Hash for PolyHashpol[C]
 
+#derive(Show)
 pub struct Q {
   num : @bigint.BigInt
   den : @bigint.BigInt
@@ -184,6 +185,7 @@ pub fn Q::to_int(Self) -> Int32 raise ZOverflow
 pub fn Q::to_string(Self) -> String
 pub fn Q::zero() -> Self
 
+#derive(Show)
 pub(all) enum Term {
   Zero
   Const(Q)
