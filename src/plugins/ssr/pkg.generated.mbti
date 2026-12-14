@@ -2,6 +2,7 @@
 package "bobzhang/rocq/src/plugins/ssr"
 
 import {
+  "bobzhang/rocq/src/engine",
   "bobzhang/rocq/src/interp",
   "bobzhang/rocq/src/kernel",
   "bobzhang/rocq/src/lib",
@@ -11,11 +12,334 @@ import {
   "bobzhang/rocq/src/pretyping",
   "moonbitlang/core/immut/sorted_set",
   "moonbitlang/core/list",
+  "moonbitlang/core/ref",
 }
 
 // Values
+pub fn abs_cterm(@kernel.Env, @engine.EvarMap, Int32, @kernel.Constr) -> @kernel.Constr raise
+
+pub fn abs_evars(@kernel.Env, @engine.EvarMap, (@engine.EvarMap, @kernel.Constr), rigid? : @list.List[Int32]) -> (@kernel.Constr, @list.List[Int32], @engine.UState) raise
+
+pub fn abs_ssrterm(@ltac.InterpSign, @kernel.Env, @engine.EvarMap, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)), resolve_typeclasses? : Bool) -> (@engine.EvarMap, @kernel.Constr, Int32) raise
+
+pub fn[A] abs_wgen(@kernel.Env, @engine.EvarMap, Bool, (String) -> String, (A, ((SsrHypOrId, String), @ssrmatching.Cpattern?)?), (@list.List[@kernel.Constr], @kernel.Constr)) -> (@engine.EvarMap, @list.List[@kernel.Constr], @kernel.Constr) raise
+
+pub fn add_internal_name((String) -> Bool raise) -> Unit
+
+pub let allocc : (Bool, @list.List[Int32])?
+
+pub fn[T] anomaly(String) -> T raise
+
+pub fn[A] array_app_tl(Array[A], @list.List[A]) -> @list.List[A] raise
+
+pub fn[A, B] array_fold_right_from(Int32, (A, B) -> B raise?, Array[A], B) -> B raise?
+
+pub fn[A] array_list_of_tl(Array[A]) -> @list.List[A] raise
+
+pub fn check_hyp_exists(@list.List[@kernel.NamedDecl], SsrHyp) -> Unit raise
+
+pub fn check_hyps_uniq(@list.List[String], @list.List[SsrHyp]) -> Unit raise
+
+pub fn cleartac(@list.List[SsrHyp]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A, B] clr_of_wgen((@list.List[SsrHyp], ((SsrHypOrId, A), B?)?), @list.List[@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]]) -> @list.List[@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]]
+
+pub fn constr_name(@engine.EvarMap, @kernel.Constr) -> @kernel.Name
+
+pub fn convert_concl(check~ : Bool, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn convert_concl_no_check(@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn debug_ssr(() -> @lib.Pp raise) -> Unit raise
+
+pub fn discharge_hyp((String, (String, String))) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn donetac(Int32) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[T] errorstrm(@lib.Pp) -> T raise
+
+pub fn genclrtac(@kernel.Constr, @list.List[@kernel.Constr], @list.List[SsrHyp]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn genstac((@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)], @list.List[SsrHyp])) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn gentac(((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn glob_ast_closure_term(@interp.GlobSign, AstClosureTerm) -> AstClosureTerm
+
+pub fn has_discharged_tag(String) -> Bool
+
+pub fn hoi_id(SsrHypOrId) -> String
+
+pub fn[A] hoik((SsrHyp) -> A raise?, SsrHypOrId) -> A raise?
+
+pub fn[T] hyp_err(loc? : @lib.Loc, String, String) -> T raise
+
+pub fn hyp_id(SsrHyp) -> String
+
+pub fn hyps_ids(@list.List[SsrHyp]) -> @list.List[String]
+
+pub fn init_ssrcommon_1() -> Unit
+
+pub fn init_ssrcommon_2() -> Unit
+
+pub fn init_ssrcommon_3() -> Unit
+
+pub fn intern_term(@ltac.InterpSign, @kernel.Env, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))) -> @lib.DAst[@pretyping.GlobConstrR] raise
+
+pub fn interp_ast_closure_term(@ltac.InterpSign, @kernel.Env, @engine.EvarMap, AstClosureTerm) -> AstClosureTerm
+
+pub fn interp_clr(@engine.EvarMap, (@list.List[SsrHyp]?, (@ssrmatching.SsrTermKind, @kernel.Constr))) -> @list.List[SsrHyp]
+
+pub fn interp_gen(@kernel.Env, @engine.EvarMap, concl~ : @kernel.Constr, Bool, ((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)) -> (@engine.EvarMap, (@kernel.Constr, @kernel.Constr, @list.List[SsrHyp])) raise
+
+pub fn interp_hyp(@ltac.InterpSign, @kernel.Env, @engine.EvarMap, SsrHyp) -> SsrHyp raise
+
+pub fn interp_hyps(@ltac.InterpSign, @kernel.Env, @engine.EvarMap, @list.List[SsrHyp]) -> @list.List[SsrHyp] raise
+
+pub fn interp_open_constr(@kernel.Env, @engine.EvarMap, @ltac.InterpSign, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn interp_refine(@kernel.Env, @engine.EvarMap, @ltac.InterpSign, concl~ : @kernel.Constr, @lib.DAst[@pretyping.GlobConstrR]) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn interp_term(@kernel.Env, @engine.EvarMap, @ltac.InterpSign, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub let intro_anon : @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn introid(String, orig? : @ref.Ref[@kernel.Name]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn is_app_ind(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Bool
+
+pub fn is_c_holes(@list.List[@lib.CAst[@interp.ConstrExprR]]) -> Bool
+
+pub fn is_const_ref(@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.GlobRef) -> Bool
+
+pub fn is_construct_ref(@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.GlobRef) -> Bool
+
+pub fn[A] is_cx_holes(@list.List[(@lib.CAst[@interp.ConstrExprR], A?)]) -> Bool
+
+pub fn is_discharged_id(String) -> Bool
+
+pub fn is_dll(String, Int32) -> Bool
+
+pub fn is_ind_ref(@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.GlobRef) -> Bool
+
+pub fn is_internal_name(String) -> Bool raise
+
+pub fn is_protect(@kernel.Constr, @kernel.Env, @engine.EvarMap) -> Bool raise
+
+pub fn is_r_holes(@list.List[@lib.DAst[@pretyping.GlobConstrR]]) -> Bool
+
+pub fn is_tagged(String, String) -> Bool
+
+pub fn[S] make_state(StateType[S]) -> MakeState[S]
+
+pub fn mk_anon_id(String, @kernel.NamedContextVal) -> String raise
+
+pub fn mk_ast_closure_term(AstAnnotation, @lib.CAst[@interp.ConstrExprR]) -> AstClosureTerm
+
+pub fn mk_c_arrow(loc? : @lib.Loc, @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR]) -> @lib.CAst[@interp.ConstrExprR]
+
+pub fn mk_c_cast(loc? : @lib.Loc, @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR]) -> @lib.CAst[@interp.ConstrExprR]
+
+pub fn mk_c_hole(@lib.Loc?) -> @lib.CAst[@interp.ConstrExprR]
+
+pub fn mk_c_holes(loc? : @lib.Loc, Int32) -> @list.List[@lib.CAst[@interp.ConstrExprR]]
+
+pub fn mk_c_lambda(loc? : @lib.Loc, @kernel.Name, @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR]) -> @lib.CAst[@interp.ConstrExprR]
+
+pub fn mk_c_prop(@lib.Loc?) -> @lib.CAst[@interp.ConstrExprR]
+
+pub fn mk_c_type(@lib.Loc?) -> @lib.CAst[@interp.ConstrExprR]
+
+pub fn mk_c_var(loc? : @lib.Loc, String) -> @lib.CAst[@interp.ConstrExprR]
+
+pub fn mk_discharged_id(String) -> String
+
+pub fn mk_eta_app(@kernel.Constr, Int32, Int32) -> @kernel.Constr
+
+pub fn mk_evar_name(Int32) -> @kernel.Name
+
+pub fn[A] mk_hint(A) -> (Bool, @list.List[A?])
+
+pub fn mk_internal_id(String) -> String
+
+pub fn mk_lterm(@lib.CAst[@interp.ConstrExprR]) -> (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))
+
+pub fn[A] mk_orhint(A) -> (Bool, A)
+
+pub fn mk_prot(@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn mk_r_app(@lib.DAst[@pretyping.GlobConstrR], @list.List[@lib.DAst[@pretyping.GlobConstrR]]) -> @lib.DAst[@pretyping.GlobConstrR]
+
+pub fn mk_r_arrow(@lib.DAst[@pretyping.GlobConstrR], @lib.DAst[@pretyping.GlobConstrR]) -> @lib.DAst[@pretyping.GlobConstrR]
+
+pub fn mk_r_cast(@lib.DAst[@pretyping.GlobConstrR], @lib.DAst[@pretyping.GlobConstrR]) -> @lib.DAst[@pretyping.GlobConstrR]
+
+pub fn mk_r_construct(@kernel.Constructor) -> @lib.DAst[@pretyping.GlobConstrR]
+
+pub let mk_r_hole : @lib.DAst[@pretyping.GlobConstrR]
+
+pub fn mk_r_holes(Int32) -> @list.List[@lib.DAst[@pretyping.GlobConstrR]]
+
+pub fn mk_r_ind(@kernel.Inductive) -> @lib.DAst[@pretyping.GlobConstrR]
+
+pub fn mk_r_lambda(@kernel.Name, @lib.DAst[@pretyping.GlobConstrR], @lib.DAst[@pretyping.GlobConstrR]) -> @lib.DAst[@pretyping.GlobConstrR]
+
+pub let mk_r_prop : @lib.DAst[@pretyping.GlobConstrR]
+
+pub let mk_r_type : @lib.DAst[@pretyping.GlobConstrR]
+
+pub fn mk_r_var(String) -> @lib.DAst[@pretyping.GlobConstrR]
+
+pub fn mk_refl(@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn mk_rltac_var(String) -> @lib.DAst[@pretyping.GlobConstrR]
+
+pub fn mk_rnat(Int32) -> @lib.DAst[@pretyping.GlobConstrR] raise
+
+pub fn mk_ssr_const(@kernel.Env, @engine.EvarMap, String) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn[A] mk_ssr_r_ref(String) -> (@lib.DAst[@pretyping.GlobConstrR], A?) raise
+
+pub fn mk_ssr_ref(String) -> @kernel.GlobRef raise
+
+pub fn mk_tagged_id(String, Int32) -> String
+
+pub fn mk_term(@ssrmatching.SsrTermKind, @lib.CAst[@interp.ConstrExprR]) -> (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))
+
+pub fn nbargs_open_constr(@kernel.Env, (@engine.EvarMap, @kernel.Constr)) -> Int32 raise
+
+pub fn[A] nohint() -> (Bool, @list.List[A?])
+
+pub fn not_section_id(String) -> Bool
+
+pub fn[A] nullhint() -> (Bool, @list.List[A])
+
+pub fn[A] option_assert_get(A?, @lib.Pp) -> A raise
+
+pub fn pf_interp_ty(@kernel.Env, @engine.EvarMap, @ltac.InterpSign, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)), resolve_typeclasses? : Bool) -> (@engine.EvarMap, Int32, @kernel.Constr, @kernel.Constr) raise
+
+pub fn pf_nbargs(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> Int32 raise
+
+pub fn pp_concat(@lib.Pp, @list.List[@lib.Pp], sep? : @lib.Pp) -> @lib.Pp
+
+pub fn pr_ast_closure_term(AstClosureTerm) -> @lib.Pp raise
+
+pub fn pr_bar() -> @lib.Pp
+
+pub fn pr_block(IdBlock) -> @lib.Pp
+
+pub fn pr_clear(() -> @lib.Pp, @list.List[SsrHyp]) -> @lib.Pp
+
+pub fn pr_clear_ne(@list.List[SsrHyp]) -> @lib.Pp
+
+pub fn pr_dir(@ssrmatching.SsrDir) -> @lib.Pp
+
+pub fn[A] pr_guarded((Array[Char], Int32) -> Bool, (A) -> @lib.Pp raise, A) -> @lib.Pp raise
+
+pub fn pr_hyp(SsrHyp) -> @lib.Pp
+
+pub fn pr_hyps(@list.List[SsrHyp]) -> @lib.Pp
+
+pub fn pr_iorpat(@list.List[@list.List[SsrIpat]]) -> @lib.Pp raise
+
+pub fn pr_ipat(SsrIpat) -> @lib.Pp raise
+
+pub fn pr_ipats(@list.List[SsrIpat]) -> @lib.Pp raise
+
+pub fn[A] pr_list(() -> @lib.Pp, (A) -> @lib.Pp raise?, @list.List[A]) -> @lib.Pp raise?
+
+pub fn pr_occ((Bool, @list.List[Int32])?) -> @lib.Pp
+
+pub fn pr_simpl(SsrSimpl) -> @lib.Pp
+
+pub fn pr_spc() -> @lib.Pp
+
+pub fn pr_term((@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))) -> @lib.Pp raise
+
+pub fn pr_view2(@list.List[AstClosureTerm]) -> @lib.Pp raise
+
+pub fn prl_constr_expr(@lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise
+
+pub fn prl_glob_constr(@lib.DAst[@pretyping.GlobConstrR]) -> @lib.Pp raise
+
+pub fn red_product_skip_id(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
+
+pub fn red_safe((@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
+
+pub fn refine_with((@engine.EvarMap, @kernel.Constr), first_goes_last? : Bool, beta? : Bool, with_evars? : Bool) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn resolve_typeclasses(@kernel.Env, @engine.EvarMap, where_~ : @kernel.Constr, fail~ : Bool) -> @engine.EvarMap raise
+
+pub fn rewritetac(@ssrmatching.SsrDir, @kernel.Constr, under? : Bool) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn saturate(@kernel.Env, @engine.EvarMap, @kernel.Constr, Int32, beta? : Bool, bi_types? : Bool, ty? : @kernel.Constr) -> (@kernel.Constr, @kernel.Constr, @list.List[(Int32, @kernel.Constr, @kernel.Constr)], @engine.EvarMap) raise
+
+pub fn splay_open_constr(@kernel.Env, (@engine.EvarMap, @kernel.Constr)) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise
+
+pub let ssr_anon_hyp : String
+
+pub fn ssr_n_tac(String, Int32) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let ssrautoprop_tac : @ref.Ref[@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]]
+
+pub fn ssrdgens_of_parsed_dgens((@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]], @list.List[SsrHyp])) -> SsrDgens
+
+pub fn ssrevaltac(@ltac.InterpSign, @ltac.TacValue) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
+pub fn ssrqid(String) -> @lib.CAst[@library.FullPath]
+
+pub fn ssrterm_of_ast_closure_term(AstClosureTerm) -> (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))
+
+pub fn subst_ast_closure_term(@kernel.Substitution, AstClosureTerm) -> AstClosureTerm
+
+pub fn tac_constr_name(@kernel.Constr, name? : @kernel.Name) -> @engine.BackState[@kernel.Name, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tac_interp_cpattern(@ssrmatching.Cpattern) -> @engine.BackState[@ssrmatching.Pattern, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tac_is_injection_case(@kernel.Constr, ty? : @kernel.Constr) -> @engine.BackState[Bool, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tac_mk_ssr_const(String) -> @engine.BackState[@kernel.Constr, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tac_mkprod(@kernel.Constr, @kernel.Constr, name? : @kernel.Name) -> @engine.BackState[@kernel.Constr, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tac_typeof(@kernel.Constr) -> @engine.BackState[@kernel.Constr, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tac_unify(@kernel.Constr, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] tcl0g(default~ : A, @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] tcl_firsta(@list.List[@engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]]) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] tcl_firsti((Int32) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, Int32) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_interp_ast_closure_term_as_constr(AstClosureTerm) -> @engine.BackState[@list.List[@kernel.Constr], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_intro(id~ : IntroId, conclusion~ : (@kernel.Name, String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_intro_anon(seed? : String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_intro_id(String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_mult((Int32, SsrMmod), @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_rename_hd_prod(@kernel.Name) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn tcl_withtop((@kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn test_hyp_exists(@list.List[@kernel.NamedDecl], SsrHyp) -> Bool
+
+pub let top_id : String
+
+pub fn type_id(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> String raise
+
+pub fn unfold(@list.List[@kernel.Constr]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let unprotecttac : @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] view_error(String, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
 
 // Errors
+pub(all) suberror NotEnoughProducts
 
 // Types and methods
 pub(all) enum AnonKind {
@@ -51,6 +375,21 @@ pub(all) enum IdBlock {
   SuffixId(String)
   SuffixNum(Int32)
 }
+
+pub(all) enum IntroId {
+  Anon
+  Id(String)
+  Seed(String)
+}
+
+pub struct MakeState[S] {
+  // private fields
+}
+pub fn[S] MakeState::get(Self[S], @engine.Goal) -> S
+pub fn[S] MakeState::tac_update(Self[S], (S) -> @engine.BackState[S, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+pub fn[S] MakeState::tcl_get(Self[S], (S) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+pub fn[S, A] MakeState::tcl_get1(Self[S], (S) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+pub fn[S] MakeState::tcl_set(Self[S], S) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
 pub(all) enum SsrBind[Term] {
   Bvar(@kernel.Name)
@@ -138,6 +477,11 @@ pub(all) enum SsrSimpl {
   Nop
 }
 
+pub(all) struct StateType[S] {
+  init : S
+  name : String
+}
+
 // Type aliases
 pub type Clause = (@list.List[SsrHyp], ((SsrHypOrId, String), @ssrmatching.Cpattern?)?)
 
@@ -152,6 +496,10 @@ pub using @interp {type GlobSign as Gist}
 pub type Goal = Int32
 
 pub using @ltac {type InterpSign as Ist}
+
+pub type NameHint = @ref.Ref[(Int32, Array[@kernel.Constr])?]
+
+pub type ReductionFunction = (@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
 
 pub type SsrAgens[A] = (@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), A)]], @list.List[SsrHyp])
 
