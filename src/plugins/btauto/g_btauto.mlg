@@ -1,0 +1,38 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of plugins/btauto/g_btauto.mlg (+ g_btauto.mli, empty): the grammar
+   rules are upstream's, the code blocks are MoonBit. Regenerate
+   g_btauto.mbt with
+
+     moon run src/coqpp -- -o src/plugins/btauto/g_btauto.mbt \
+       --init g_btauto_init src/plugins/btauto/g_btauto.mlg
+
+   (checked by uptodate_test.mbt). The extension block is run by
+   [g_btauto_init], called from init_order.mbt.
+
+   Deviations:
+   - [open Ltac_plugin]: the generated code names [@ltac.Tacentries::...]
+     (coqpp's default); [Refl_btauto.Btauto.tac] is [Btauto::tac()]. *)
+
+{
+
+// Port of plugins/btauto/g_btauto.mlg (generated from g_btauto.mlg by
+// coqpp: the code blocks are copied verbatim). See g_btauto.mlg for the
+// deviations.
+
+}
+
+DECLARE PLUGIN "rocq-runtime.plugins.btauto"
+
+TACTIC EXTEND btauto
+| [ "btauto" ] -> { Btauto::tac() }
+END
+
