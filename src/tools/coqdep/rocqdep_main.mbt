@@ -13,6 +13,8 @@
 //   process (tests) behave as separate processes.
 // - [Envars.xdg_dirs ~warn:warn_home_dir]: Envars's [warn] cannot raise;
 //   if [cannot-locate-home-dir] is an error, its [WarnError] is dropped.
+// - The location of a warning raised as an error ([WarnError]) is read
+//   from the error (see [rocqdep_run]).
 // - Computing the dependencies of the files and printing them is one loop
 //   (upstream's lazy [Seq.map] then [Seq.iter]: the same interleaving).
 
@@ -103,7 +105,14 @@ fn rocqdep_run(args : Array[String]) -> Int {
   } catch {
     CoqdepExit(n) => n
     exn => {
-      let loc = @lib.Loc::get_loc(exn)
+      // [Loc.get_loc (snd exn)]: the port's [CWarnings] keeps the location
+      // of a warning raised as an error in the [WarnError] itself (upstream:
+      // [Loc.raise ?loc (WarnError w)]), which [@lib.Loc::get_loc] does not
+      // look into
+      let loc = match exn {
+        @lib.WarnError(loc, _, _) => loc
+        _ => @lib.Loc::get_loc(exn)
+      }
       @lib.Feedback::msg_notice(
         @lib.str("Error: ") + @lib.CErrors::print(exn),
         loc?,
