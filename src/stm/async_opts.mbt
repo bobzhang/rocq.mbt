@@ -178,9 +178,9 @@ fn stm_prerr_endline(s : () -> String) -> Unit {
 }
 
 ///|
-fn stm_pperr_endline(s : () -> @lib.Pp raise) -> Unit {
+fn stm_pperr_endline(s : () -> @lib.Pp raise) -> Unit raise {
   if stm_debug.val {
-    stm_pp_err(s() catch { _ => @lib.str("ERR") })
+    stm_pp_err(s())
   }
 }
 

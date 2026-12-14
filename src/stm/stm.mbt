@@ -913,7 +913,9 @@ pub fn Stm::edit_at(doc~ : Doc, id : @lib.Stateid) -> (Doc, EditFocus) raise {
     VCS::print()
     (doc, rc)
   } catch {
-    VcsExpired =>
+    // OCaml's [with Vcs_aux.Expired] also matches a located [Expired] (the
+    // location is in the exninfo upstream, a wrapper here).
+    e if @lib.Loc::strip(e) is VcsExpired =>
       @lib.user_err(@lib.str("Unknown state ") + id.print() + @lib.str("."))
     e => {
       let ie = exn_capture(e)

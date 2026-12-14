@@ -163,7 +163,9 @@ fn Slaves::build_proof(
       t_name: name,
       t_states: VCS::nodes_in_slice(block_start~, block_stop~),
     }
-    stm_prerr_endline(() => "Enqueue task proof: " + name)
+    // [AsyncTaskQueue.enqueue_task]: its [stm_prerr_endline] is guarded by
+    // the [misc] debug flag (asyncTaskQueue.ml), i.e. [stm_prerr_debug]
+    stm_prerr_debug(() => "Enqueue task proof: " + name)
     queue.push((task, cancel_switch))
     (f, cancel_switch)
   }
