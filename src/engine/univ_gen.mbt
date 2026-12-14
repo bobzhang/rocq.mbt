@@ -595,8 +595,8 @@ fn fresh_global_instance_gen(
 pub fn fresh_constant_instance(
   supply : Supply,
   env : @kernel.Env,
-  c : @kernel.KerName,
-) -> (Supply, ((@kernel.KerName, @kernel.Instance), SortContextSet)) {
+  c : @kernel.Constant,
+) -> (Supply, ((@kernel.Constant, @kernel.Instance), SortContextSet)) {
   let (supply, (u, ctx)) = fresh_global_instance_gen(supply, env, ConstRef(c)) catch {
     _ => abort("fresh_constant_instance")
   }

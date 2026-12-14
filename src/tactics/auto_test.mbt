@@ -125,7 +125,7 @@ fn auto_t_setup() -> @kernel.Env raise {
 }
 
 ///|
-fn auto_t_kn(gr : @kernel.GlobRef) -> @kernel.KerName {
+fn auto_t_kn(gr : @kernel.GlobRef) -> @kernel.Constant {
   match gr {
     ConstRef(kn) => kn
     _ => abort("auto_t_kn")

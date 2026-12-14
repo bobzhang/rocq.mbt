@@ -837,7 +837,7 @@ pub fn gen_eauto(
 /// [autounfolds ids csts prjs gl cls]
 fn eauto_autounfolds(
   ids : @list.List[String],
-  csts : @list.List[@kernel.KerName],
+  csts : @list.List[@kernel.Constant],
   prjs : @list.List[@kernel.ProjRepr],
   gl : @engine.Goal,
   cls : @pretyping.GoalLocation,
@@ -899,13 +899,13 @@ fn eauto_collect_unfolds(
 ) -> Result[
   (
     @list.List[String],
-    @list.List[@kernel.KerName],
+    @list.List[@kernel.Constant],
     @list.List[@kernel.ProjRepr],
   ),
   String,
 ] {
   let mut ids : @list.List[String] = @list.List([])
-  let mut csts : @list.List[@kernel.KerName] = @list.List([])
+  let mut csts : @list.List[@kernel.Constant] = @list.List([])
   let mut prjs : @list.List[@kernel.ProjRepr] = @list.List([])
   for dbname in db {
     let hdb = searchtable_map(dbname) catch {
@@ -976,14 +976,13 @@ pub fn autounfold_tac(
 /// [transparent_constant env csts prjs c]
 fn eauto_transparent_constant(
   _env : @kernel.Env,
-  csts : @sorted_set.SortedSet[@kernel.KerName],
+  csts : @sorted_set.SortedSet[@kernel.Constant],
   prjs : @sorted_set.SortedSet[@kernel.ProjRepr],
-  c : @kernel.KerName,
+  c : @kernel.Constant,
 ) -> Bool {
   match @pretyping.PrimitiveProjections::find_opt(c) {
-    // [Environ.QConstant.canonize] is the identity (see PORTING.md)
-    None => csts.contains(c)
-    Some(p) => prjs.contains(p)
+    None => csts.contains(c.canonize())
+    Some(p) => prjs.contains(p.canonize())
   }
 }
 
@@ -994,7 +993,7 @@ fn eauto_unfold_head(
   sigma : @engine.EvarMap,
   st : (
     @sorted_set.SortedSet[String],
-    @sorted_set.SortedSet[@kernel.KerName],
+    @sorted_set.SortedSet[@kernel.Constant],
     @sorted_set.SortedSet[@kernel.ProjRepr],
   ),
   c : @kernel.Constr,
@@ -1078,7 +1077,7 @@ pub fn autounfold_one(
     let sigma = gl.sigma()
     let concl = gl.concl()
     let mut i : @sorted_set.SortedSet[String] = @sorted_set.SortedSet::empty()
-    let mut c : @sorted_set.SortedSet[@kernel.KerName] = @sorted_set.SortedSet::empty()
+    let mut c : @sorted_set.SortedSet[@kernel.Constant] = @sorted_set.SortedSet::empty()
     let mut p : @sorted_set.SortedSet[@kernel.ProjRepr] = @sorted_set.SortedSet::empty()
     for dbname in db {
       let hdb = searchtable_map(dbname) catch {

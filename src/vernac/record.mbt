@@ -342,7 +342,7 @@ fn rec_subst_projection_rec(
 ///|
 /// [instantiate_possibly_recursive_type ind u ntypes paramdecls fields]
 fn rec_instantiate_possibly_recursive_type(
-  ind : @kernel.KerName,
+  ind : @kernel.MutInd,
   u : @kernel.Instance,
   ntypes : Int32,
   paramdecls : @kernel.RelContext,
@@ -394,7 +394,7 @@ fn rec_declare_proj_coercion_instance(
 /// of the current projection being built.
 fn rec_collect_elim_cstrs(
   elim_cstrs_map : @sorted_map.SortedMap[
-    @kernel.KerName,
+    @kernel.Constant,
     @kernel.ElimConstraints,
   ],
   proj_type : @kernel.Constr,
@@ -409,7 +409,7 @@ fn rec_collect_elim_cstrs(
 ///|
 fn rec_collect_elim_cstrs_fold(
   elim_cstrs_map : @sorted_map.SortedMap[
-    @kernel.KerName,
+    @kernel.Constant,
     @kernel.ElimConstraints,
   ],
   elim_cstrs : @kernel.ElimConstraints,
@@ -439,7 +439,7 @@ fn rec_check_add_elimination_constraints(
   primitive~ : Bool,
   univs : @engine.NamedUniversesEntry,
   elim_cstrs_map : @sorted_map.SortedMap[
-    @kernel.KerName,
+    @kernel.Constant,
     @kernel.ElimConstraints,
   ],
   record_quality : @kernel.Quality,
@@ -515,12 +515,12 @@ fn rec_build_named_proj(
   rp : @kernel.Constr,
   record_quality : @kernel.Quality,
   elim_cstrs_map : @sorted_map.SortedMap[
-    @kernel.KerName,
+    @kernel.Constant,
     @kernel.ElimConstraints,
   ],
 ) -> (
-  @sorted_map.SortedMap[@kernel.KerName, @kernel.ElimConstraints],
-  @kernel.KerName?,
+  @sorted_map.SortedMap[@kernel.Constant, @kernel.ElimConstraints],
+  @kernel.Constant?,
   Int32,
   @list.List[RecFieldStatus],
 ) raise {
@@ -625,7 +625,7 @@ fn rec_build_named_proj(
 /// [(elim_cstrs_map, nfi, i, kinds, subst)].
 priv struct RecProjAcc {
   elim_cstrs_map : @sorted_map.SortedMap[
-    @kernel.KerName,
+    @kernel.Constant,
     @kernel.ElimConstraints,
   ]
   nfi : Int32

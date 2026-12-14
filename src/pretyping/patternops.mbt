@@ -1,9 +1,8 @@
 // Port of pretyping/patternops.ml: operations on constr patterns.
 //
 // Deviations:
-// * [QGlobRef.equal], [QInd.equal], [QProjection.equal] and
-//   [Environ.QGlobRef.canonize] are structural (kernel names have no
-//   separate canonical part); the [env] arguments are kept for fidelity.
+// * [QGlobRef.equal], [QInd.equal], [QProjection.equal] are [==] (the
+//   canonical equality); the [env] arguments are kept for fidelity.
 // * [BoundPattern] is a suberror; [anomaly] / [assert false] are [abort]s.
 // * [Not_found] from [List.index] / [Id.Map.find] in [interp_pattern] is
 //   handled with options.
@@ -189,7 +188,7 @@ pub fn head_pattern_bound(t : ConstrPattern) -> @kernel.GlobRef raise BoundPatte
 ///|
 /// [mkPRef env gr]
 pub fn[I] mk_pref(_env : @kernel.Env, gr : @kernel.GlobRef) -> ConstrPatternR[I] {
-  PRef(gr)
+  PRef(gr.canonize())
 }
 
 ///|
@@ -1040,7 +1039,7 @@ fn pat_of_raw(
       push_meta(metas, n)
       PMeta(Some(n))
     }
-    GRef(gr, _) => PRef(gr)
+    GRef(gr, _) => PRef(gr.canonize())
     // Hack to avoid rewriting a complete interpretation of patterns
     GApp(c, cl) =>
       match c.get() {
@@ -1267,7 +1266,7 @@ fn pats_of_glob_branches(
             let indsp = cstr.ind
             let j = cstr.idx
             match ind {
-              Some(sp) if sp == indsp => ()
+              Some(sp) if sp.user_equal(indsp) => ()
               _ =>
                 @lib.user_err(
                   loc?,

@@ -4,10 +4,10 @@
 /// Retroknowledge.retroknowledge: registered primitive types/inductives.
 #derive(Eq, Debug)
 pub(all) struct Retroknowledge {
-  retro_int63 : KerName?
-  retro_float64 : KerName?
-  retro_string : KerName?
-  retro_array : KerName?
+  retro_int63 : Constant?
+  retro_float64 : Constant?
+  retro_string : Constant?
+  retro_array : Constant?
   retro_bool : (Constructor, Constructor)?
   retro_carry : (Constructor, Constructor)?
   retro_pair : Constructor?
@@ -58,5 +58,5 @@ pub(all) enum PrimInd {
 #derive(Eq, Debug)
 pub(all) enum RetroAction {
   Register_ind(PrimInd, Inductive)
-  Register_type(PrimType, KerName)
+  Register_type(PrimType, Constant)
 }

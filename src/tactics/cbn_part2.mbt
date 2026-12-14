@@ -183,7 +183,7 @@ fn cbn_apply_subst(
 fn cbn_magically_constant_of_fixbody(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  rp : (@kernel.KerName, @list.List[@kernel.Constr]),
+  rp : (@kernel.Constant, @list.List[@kernel.Constr]),
   bd : @kernel.Constr,
   name : @kernel.Name,
 ) -> @kernel.Constr {
@@ -191,7 +191,7 @@ fn cbn_magically_constant_of_fixbody(
   match name {
     Anonymous => bd
     Name(id) => {
-      let cst = @kernel.KerName::make(reference.modpath, id)
+      let cst = reference.change_label(id)
       if !env.mem_constant(cst) {
         return bd
       }
@@ -260,7 +260,7 @@ fn cbn_magically_constant_of_fixbody(
 fn cbn_contract_cofix(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  reference? : (@kernel.KerName, @list.List[@kernel.Constr]),
+  reference? : (@kernel.Constant, @list.List[@kernel.Constr]),
   current_refold? : (@kernel.Constr, @list.List[CbnClos]),
   base_subs : CbnSubs,
   cofix : @kernel.CoFixpoint,
@@ -369,7 +369,7 @@ fn cbn_reduce_and_refold_cofix(
 fn cbn_contract_fix(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  reference? : (@kernel.KerName, @list.List[@kernel.Constr]),
+  reference? : (@kernel.Constant, @list.List[@kernel.Constr]),
   current_refold? : (@kernel.Constr, @list.List[CbnClos]),
   base_subs : CbnSubs,
   fix : @kernel.Fixpoint,
@@ -1271,7 +1271,7 @@ fn cbn_whrec_const(
   cst_l : CbnCstStack,
   x : CbnClos,
   stack : CbnStack,
-  c : @kernel.KerName,
+  c : @kernel.Constant,
   u : @kernel.Instance,
 ) -> CbnStep raise {
   @pretyping.reduction_effect_hook(env, sigma, c, () => cbn_stack_zip(

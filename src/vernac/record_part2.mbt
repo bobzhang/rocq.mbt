@@ -1047,8 +1047,8 @@ pub fn interp_structure(
 ///|
 /// [Declared.t]
 priv enum RecDeclared {
-  DeclaredDefclass(class_kn~ : @kernel.KerName, proj_kn~ : @kernel.KerName)
-  DeclaredRecord(@kernel.KerName)
+  DeclaredDefclass(class_kn~ : @kernel.Constant, proj_kn~ : @kernel.Constant)
+  DeclaredRecord(@kernel.Constant)
 }
 
 ///|
@@ -1307,7 +1307,7 @@ fn rec_declare_class(
 
 ///|
 /// [add_constant_class cst]
-fn rec_add_constant_class(cst : @kernel.KerName) -> Unit raise {
+fn rec_add_constant_class(cst : @kernel.Constant) -> Unit raise {
   let env = @library.Global::env()
   let (ty, univs) = @kernel.type_of_global_in_context(env, ConstRef(cst))
   let r = env.lookup_constant(cst).const_relevance

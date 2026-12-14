@@ -16,8 +16,7 @@
 //   [Termops.ConstrData.compare] (the iteration order is observable: the
 //   first missing constructor reported, the numbering of inductives);
 //   [Int.Map] is an array indexed by the number.
-// - [Environ.QGlobRef.equal env] is structural equality (kernel names have
-//   no user/canonical pair, see PORTING.md).
+// - [Environ.QGlobRef.equal env] is [==] (the canonical equality).
 // - [Constr.compare_head_gen_leq_with] has no [kind] arguments in the
 //   MoonBit kernel: [eq_constr_nounivs] strips the head casts of both terms
 //   ([Constr.kind_nocast]) before calling it, at each level.

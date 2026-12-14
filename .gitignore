@@ -9,3 +9,7 @@ _build/
 .repos/
 _build/
 .claude/
+
+# the upstream sources (a symlink in local worktrees) and the web playground build
+/.repos
+/site/

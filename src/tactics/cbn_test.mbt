@@ -14,8 +14,8 @@ fn cbn_t_dp() -> @kernel.DirPath {
 }
 
 ///|
-fn cbn_t_kn(l : String) -> @kernel.KerName {
-  @kernel.KerName::make(MPfile(cbn_t_dp()), l)
+fn cbn_t_kn(l : String) -> @kernel.Constant {
+  @kernel.KerPair::make2(MPfile(cbn_t_dp()), l)
 }
 
 ///|

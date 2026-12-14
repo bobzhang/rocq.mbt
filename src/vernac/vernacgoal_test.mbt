@@ -25,8 +25,8 @@ fn vgt_dp() -> @kernel.DirPath {
 }
 
 ///|
-fn vgt_kn(s : String) -> @kernel.KerName {
-  @kernel.KerName::make(MPfile(vgt_dp()), s)
+fn vgt_kn(s : String) -> @kernel.Constant {
+  @kernel.KerPair::make2(MPfile(vgt_dp()), s)
 }
 
 ///|

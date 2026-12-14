@@ -95,6 +95,16 @@ pub(all) enum ModPath {
 }
 
 ///|
+/// Names.ModPath.is_bound: whether the root of [mp] is a bound module.
+pub fn ModPath::is_bound(self : ModPath) -> Bool {
+  match self {
+    MPbound(_) => true
+    MPdot(mp, _) => mp.is_bound()
+    MPfile(_) => false
+  }
+}
+
+///|
 pub fn ModPath::to_string(self : ModPath) -> String {
   match self {
     MPfile(dp) => dp.to_string()
@@ -147,18 +157,205 @@ pub fn KerName::to_string(self : KerName) -> String {
 }
 
 ///|
-/// Constants and mutual inductive blocks are identified by their kernel name.
-pub type Constant = KerName
+/// Names.KerPair.t: constant and inductive names are a couple of kernel
+/// names, the user name (the one the user sees, e.g. [Abis.u] for a field
+/// of [Module Abis. Include A. End Abis.]) and the canonical name ([A.u]),
+/// with in the environment [user ▷δ* canonical ▷δ t]. They differ only by
+/// their module path, and when they differ we are not in a section.
+///
+/// OCaml's [Same kn] is a pair whose two components are physically equal.
+/// [modpath] and [label] are those of the user name ([KerPair.modpath],
+/// [KerPair.label]), kept as fields. The fields are read-only outside this
+/// package: pairs are built by [KerPair::make], [make1] and [make2].
+///
+/// Orders. As in OCaml, both the user and the canonical part make sense
+/// according to the use. The [Eq] and [Hash] instances are [CanOrd] (the
+/// default order of global references and of terms: [Constr.equal],
+/// [Environ.QConstant.equal], ...); the [Compare] instance is the [HMap]
+/// key order of [UserOrd], the order of the OCaml containers [Cmap],
+/// [Mindmap], [Indmap], [Constrmap] and [GlobRef.Map] (all [UserOrd]).
+/// The environment is indexed by the user part ([user]). Use
+/// [user_equal]/[user_hash]/[can_compare] where OCaml explicitly uses the
+/// other order.
+#derive(Debug)
+pub struct KerPair {
+  user : KerName
+  canonical : KerName
+  modpath : ModPath
+  label : String
+}
 
 ///|
-pub type MutInd = KerName
+/// Names.KerPair.make: [make knu knc] is [Same knc] when both are equal.
+pub fn KerPair::make(knu : KerName, knc : KerName) -> KerPair {
+  if physical_equal(knu, knc) || knu == knc {
+    { user: knc, canonical: knc, modpath: knc.modpath, label: knc.label }
+  } else {
+    { user: knu, canonical: knc, modpath: knu.modpath, label: knu.label }
+  }
+}
+
+///|
+/// Names.KerPair.make1 ([same]): user = canonical.
+pub fn KerPair::make1(kn : KerName) -> KerPair {
+  { user: kn, canonical: kn, modpath: kn.modpath, label: kn.label }
+}
+
+///|
+/// Names.KerPair.make2
+pub fn KerPair::make2(mp : ModPath, l : String) -> KerPair {
+  KerPair::make1(KerName::make(mp, l))
+}
+
+///|
+/// Whether the pair is OCaml's [Same kn] (user and canonical physically
+/// equal, as built by [make]/[make1]).
+pub fn KerPair::is_same(self : KerPair) -> Bool {
+  physical_equal(self.user, self.canonical)
+}
+
+///|
+/// Names.KerPair.canonize: [Same canonical].
+pub fn KerPair::canonize(self : KerPair) -> KerPair {
+  if self.is_same() {
+    self
+  } else {
+    KerPair::make1(self.canonical)
+  }
+}
+
+///|
+/// Names.KerPair.change_label
+pub fn KerPair::change_label(self : KerPair, lbl : String) -> KerPair {
+  guard self.user.label == self.canonical.label else {
+    abort("KerPair.change_label")
+  }
+  if lbl == self.user.label {
+    self
+  } else {
+    let kn = KerName::make(self.user.modpath, lbl)
+    if physical_equal(self.user.modpath, self.canonical.modpath) {
+      KerPair::make1(kn)
+    } else {
+      KerPair::make(kn, KerName::make(self.canonical.modpath, lbl))
+    }
+  }
+}
+
+///|
+/// Names.KerPair.to_string: the user name.
+pub fn KerPair::to_string(self : KerPair) -> String {
+  self.user.to_string()
+}
+
+///|
+/// Names.KerPair.debug_to_string
+pub fn KerPair::debug_to_string(self : KerPair) -> String {
+  if self.is_same() {
+    "(" + self.user.to_string() + ")"
+  } else {
+    "(" + self.user.to_string() + "," + self.canonical.to_string() + ")"
+  }
+}
+
+///|
+/// Names.KerPair.CanOrd.equal
+pub impl Eq for KerPair with equal(x, y) {
+  physical_equal(x, y) || x.canonical == y.canonical
+}
+
+///|
+/// Names.KerPair.CanOrd.hash
+pub impl Hash for KerPair with hash_combine(self, hasher) {
+  hasher.combine_int(self.canonical.refhash)
+}
+
+///|
+/// Names.KerPair.UserOrd.equal
+pub fn KerPair::user_equal(x : KerPair, y : KerPair) -> Bool {
+  physical_equal(x, y) || x.user == y.user
+}
+
+///|
+/// Names.KerPair.UserOrd.hash
+pub fn KerPair::user_hash(self : KerPair) -> Int {
+  self.user.refhash
+}
+
+///|
+/// Names.KerPair.CanOrd.hash
+pub fn KerPair::can_hash(self : KerPair) -> Int {
+  self.canonical.refhash
+}
+
+///|
+/// Names.KerPair.UserOrd.compare ([KerName.compare] on the user parts).
+pub fn KerPair::raw_compare(x : KerPair, y : KerPair) -> Int {
+  if physical_equal(x, y) {
+    0
+  } else {
+    KerName::raw_compare(x.user, y.user)
+  }
+}
+
+///|
+/// Names.KerPair.CanOrd.compare
+pub fn KerPair::can_compare(x : KerPair, y : KerPair) -> Int {
+  if physical_equal(x, y) {
+    0
+  } else {
+    KerName::raw_compare(x.canonical, y.canonical)
+  }
+}
+
+///|
+/// The [HMap] key order of [Cmap]/[Mindmap] ([UserOrd]): [KerName.hash] of
+/// the user part, then [UserOrd.compare].
+pub fn KerPair::ocaml_hash(self : KerPair) -> Int64 {
+  self.user.refhash.to_int64()
+}
+
+///|
+/// [HMap] key order of [UserOrd] (see [KerPair]).
+pub impl Compare for KerPair with compare(x, y) {
+  if physical_equal(x, y) {
+    0
+  } else {
+    Compare::compare(x.user, y.user)
+  }
+}
+
+///|
+/// Names.Constant.t
+pub type Constant = KerPair
+
+///|
+/// Names.MutInd.t
+pub type MutInd = KerPair
 
 ///|
 /// Names.inductive: the [idx]-th (0-based) inductive of block [mind].
 #derive(Eq, Hash, Debug)
 pub(all) struct Inductive {
-  mind : KerName
+  mind : MutInd
   idx : Int32
+}
+
+///|
+/// Names.Ind.canonize
+pub fn Inductive::canonize(self : Inductive) -> Inductive {
+  let mind = self.mind.canonize()
+  if physical_equal(mind, self.mind) {
+    self
+  } else {
+    { mind, idx: self.idx }
+  }
+}
+
+///|
+/// Names.Ind.UserOrd.equal
+pub fn Inductive::user_equal(x : Inductive, y : Inductive) -> Bool {
+  x.idx == y.idx && x.mind.user_equal(y.mind)
 }
 
 ///|
@@ -167,6 +364,12 @@ pub(all) struct Inductive {
 pub(all) struct Constructor {
   ind : Inductive
   idx : Int32
+}
+
+///|
+/// Names.Construct.UserOrd.equal
+pub fn Constructor::user_equal(x : Constructor, y : Constructor) -> Bool {
+  x.idx == y.idx && x.ind.user_equal(y.ind)
 }
 
 ///|
@@ -179,11 +382,56 @@ pub(all) struct ProjRepr {
 }
 
 ///|
+/// Names.Construct.canonize
+pub fn Constructor::canonize(self : Constructor) -> Constructor {
+  let ind = self.ind.canonize()
+  if physical_equal(ind, self.ind) {
+    self
+  } else {
+    { ind, idx: self.idx }
+  }
+}
+
+///|
+/// Names.Projection.Repr.canonize
+pub fn ProjRepr::canonize(self : ProjRepr) -> ProjRepr {
+  let ind = self.ind.canonize()
+  if physical_equal(ind, self.ind) {
+    self
+  } else {
+    { ..self, ind, }
+  }
+}
+
+///|
 /// Names.Projection.t: a projection and whether it is unfolded.
 #derive(Eq, Hash, Debug)
 pub(all) struct Projection {
   repr : ProjRepr
   unfolded : Bool
+}
+
+///|
+/// Names.Projection.Repr.UserOrd.equal
+pub fn ProjRepr::user_equal(a : ProjRepr, b : ProjRepr) -> Bool {
+  a.ind.user_equal(b.ind) && a.arg == b.arg && a.npars == b.npars
+}
+
+///|
+/// Names.Projection.UserOrd.equal
+pub fn Projection::user_equal(a : Projection, b : Projection) -> Bool {
+  a.unfolded == b.unfolded && a.repr.user_equal(b.repr)
+}
+
+///|
+/// Names.Projection.canonize
+pub fn Projection::canonize(self : Projection) -> Projection {
+  let repr = self.repr.canonize()
+  if physical_equal(repr, self.repr) {
+    self
+  } else {
+    { ..self, repr, }
+  }
 }
 
 ///|
@@ -226,9 +474,54 @@ pub fn Projection::repr_equal(self : Projection, other : Projection) -> Bool {
 #derive(Eq, Hash, Debug)
 pub(all) enum GlobRef {
   VarRef(String)
-  ConstRef(KerName)
+  ConstRef(Constant)
   IndRef(Inductive)
   ConstructRef(Constructor)
+}
+
+///|
+/// Names.GlobRef.canonize
+pub fn GlobRef::canonize(self : GlobRef) -> GlobRef {
+  match self {
+    VarRef(_) => self
+    ConstRef(c) => {
+      let c2 = c.canonize()
+      if physical_equal(c2, c) {
+        self
+      } else {
+        ConstRef(c2)
+      }
+    }
+    IndRef(ind) => {
+      let ind2 = ind.canonize()
+      if physical_equal(ind2, ind) {
+        self
+      } else {
+        IndRef(ind2)
+      }
+    }
+    ConstructRef(c) => {
+      let c2 = c.canonize()
+      if physical_equal(c2, c) {
+        self
+      } else {
+        ConstructRef(c2)
+      }
+    }
+  }
+}
+
+///|
+/// Names.GlobRef.UserOrd.equal
+pub fn GlobRef::user_equal(x : GlobRef, y : GlobRef) -> Bool {
+  match (x, y) {
+    (VarRef(a), VarRef(b)) => a == b
+    (ConstRef(a), ConstRef(b)) => a.user_equal(b)
+    (IndRef(a), IndRef(b)) => a.idx == b.idx && a.mind.user_equal(b.mind)
+    (ConstructRef(a), ConstructRef(b)) =>
+      a.idx == b.idx && a.ind.idx == b.ind.idx && a.ind.mind.user_equal(b.ind.mind)
+    _ => false
+  }
 }
 
 // ------------------------------------------------------------------------
@@ -480,17 +773,48 @@ let kername_hcons_fn : (KerName) -> (Int, KerName) = @clib.simple_hcons(
 )
 
 ///|
-/// Names.KerName.hcons, which is also [Constant.hcons] and [MutInd.hcons]
-/// ([hcons_con], [hcons_mind]) since constants and inductive blocks are
-/// plain kernel names here.
+/// Names.KerName.hcons
 pub fn KerName::hcons(self : KerName) -> (Int, KerName) {
   kername_hcons_fn(self)
 }
 
 ///|
+/// Names.KerPair.Self_Hashcons: pairs are compared syntactically (the
+/// components physically), so that user names are kept.
+let kerpair_hcons_fn : (KerPair) -> (Int, KerPair) = @clib.simple_hcons(
+  @clib.Hashcons::make(
+    kp => if kp.is_same() {
+      let (hkn, kn) = kp.user.hcons()
+      (hkn, if physical_equal(kn, kp.user) { kp } else { KerPair::make1(kn) })
+    } else {
+      let (hknu, knu) = kp.user.hcons()
+      let (hknc, knc) = kp.canonical.hcons()
+      (
+        combine(hknu, hknc),
+        if physical_equal(knu, kp.user) && physical_equal(knc, kp.canonical) {
+          kp
+        } else {
+          KerPair::make(knu, knc)
+        },
+      )
+    },
+    (x, y) => physical_equal(x, y) ||
+      (x.is_same() == y.is_same() &&
+      physical_equal(x.user, y.user) &&
+      physical_equal(x.canonical, y.canonical)),
+  ),
+)
+
+///|
+/// Names.KerPair.hcons ([Constant.hcons], [MutInd.hcons]).
+pub fn KerPair::hcons(self : KerPair) -> (Int, KerPair) {
+  kerpair_hcons_fn(self)
+}
+
+///|
 /// Names.Ind.UserOrd.hash
 pub fn Inductive::hash(self : Inductive) -> Int {
-  combine(self.mind.hash(), int_hash(self.idx))
+  combine(self.mind.user_hash(), int_hash(self.idx))
 }
 
 ///|
@@ -760,7 +1084,7 @@ pub impl Compare for Inductive with compare(i1, i2) {
   if c != 0 {
     c
   } else {
-    KerName::raw_compare(i1.mind, i2.mind)
+    KerPair::raw_compare(i1.mind, i2.mind)
   }
 }
 
@@ -857,7 +1181,7 @@ pub fn Constructor::ocaml_hash(self : Constructor) -> Int64 {
 ///|
 /// Names.GlobRef.UserOrd.compare (kernel/names.ml:978 [global_ord_gen]):
 /// [VarRef] < [ConstRef] < [IndRef] < [ConstructRef], each compared with its
-/// own [UserOrd.compare]. [GlobRef.CanOrd.compare] is the same here.
+/// own [UserOrd.compare].
 pub fn GlobRef::raw_compare(x : GlobRef, y : GlobRef) -> Int {
   if physical_equal(x, y) {
     return 0
@@ -866,7 +1190,7 @@ pub fn GlobRef::raw_compare(x : GlobRef, y : GlobRef) -> Int {
     (VarRef(v1), VarRef(v2)) => @clib.CString::compare(v1, v2)
     (VarRef(_), _) => -1
     (_, VarRef(_)) => 1
-    (ConstRef(cx), ConstRef(cy)) => KerName::raw_compare(cx, cy)
+    (ConstRef(cx), ConstRef(cy)) => KerPair::raw_compare(cx, cy)
     (ConstRef(_), _) => -1
     (_, ConstRef(_)) => 1
     (IndRef(ix), IndRef(iy)) => Compare::compare(ix, iy)

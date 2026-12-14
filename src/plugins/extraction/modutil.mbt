@@ -63,7 +63,7 @@ fn modu_mt_iter(
       let mp_mt = msid_of_mt(mt)
       let (l_, idl_) = modu_list_sep_last(idl)
       let mp_w = idl_.fold(init=mp_mt, (mp, l) => MPdot(mp, l))
-      let r = @kernel.GlobRef::ConstRef(@kernel.KerName::make(mp_w, l_))
+      let r = @kernel.GlobRef::ConstRef(@kernel.KerPair::make2(mp_w, l_))
       let r = { glob: r, inst: rlv }
       modu_mt_iter(do_spec, do_mp, mt)
       do_spec(Stype(r, l, Some(t)))
@@ -258,7 +258,11 @@ fn ind_iter_references(
     if lang() is Ocaml {
       let inst = ind.ind_packets[0].ip_typename_ref.inst
       match ind.ind_equiv {
-        Equiv(kne) => do_type({ glob: IndRef({ mind: kne, idx: i }), inst })
+        Equiv(kne) =>
+          do_type({
+            glob: IndRef({ mind: @kernel.KerPair::make1(kne), idx: i }),
+            inst,
+          })
         _ => ()
       }
     }

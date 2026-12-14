@@ -1492,10 +1492,10 @@ fn cm_hash_top_n(n : Int, sigma : @engine.EvarMap, c : @kernel.Constr) -> Int {
     cm_hash_top_n(n - 1, sigma, c)
   }
   match @engine.kind(sigma, c) {
-    Const(kn, _) => combinesmall(1, kn.hash())
-    Ind(ind, _) => combinesmall(2, combine(ind.mind.hash(), ind.idx))
+    Const(kn, _) => combinesmall(1, kn.user_hash())
+    Ind(ind, _) => combinesmall(2, combine(ind.mind.user_hash(), ind.idx))
     Construct(cstr, _) =>
-      combinesmall(3, combine3(cstr.ind.mind.hash(), cstr.ind.idx, cstr.idx))
+      combinesmall(3, combine3(cstr.ind.mind.user_hash(), cstr.ind.idx, cstr.idx))
     Var(id) => combinesmall(4, id.hash())
     Rel(i) => combinesmall(5, i)
     App(f, args) => {

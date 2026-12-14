@@ -36,11 +36,15 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `plugins/rtauto/` | `src/plugins/rtauto` | ported (see Plugins) |
 | `plugins/ring/` | `src/plugins/ring` | ported (see Plugins) |
 | `plugins/nsatz/` | `src/plugins/nsatz_core`, `src/plugins/nsatz` | ported (see Plugins) |
+| `plugins/ssrmatching/` | `src/plugins/ssrmatching` | ported (see Plugins) |
+| `plugins/ssr/` | `src/plugins/ssr` | ported (see Plugins) |
+| `plugins/ssrrewrite/` | `src/plugins/ssrrewrite` | ported (see Plugins) |
 | `boot/`, `config/` | `src/boot`       | ported (see Boot and sysinit) |
 | `sysinit/`, `lib/envars.ml`, `lib/rocq_package.ml` | `src/sysinit` | ported (see Boot and sysinit) |
 | `stm/`        | `src/stm`          | ported without workers (see STM) |
 | `toplevel/`, `lib/aux_file.ml` | `src/toplevel` | ported (see Toplevel and driver) |
 | `topbin/`, `tools/rocqshim` | `src/topbin` (`rocq` executable) | `compile`, `repl` (see Toplevel and driver) |
+| — (browser) | `src/web`, `playground/` | web playground, not upstream (see Web playground) |
 | other `plugins/` | — | not started |
 | `proofs/`    | `src/proofs`       | ported |
 | `coqpp/`      | `src/coqpp`        | ported (emits MoonBit; see `src/coqpp/README.md`) |
@@ -314,10 +318,32 @@ Not ported: nativelib/vm* (see below).
 
 ### Kernel
 
-- **Names.** `Constant.t` and `MutInd.t` are a single `KerName`: there is no
-  user/canonical pair, and equality is structural. Canonical-name checks
-  (`Typeops.check_constant`, `check_mind`) are therefore trivial, and
-  delta-resolution of canonical names collapses to the identity.
+- **Names.** `Constant.t` and `MutInd.t` are `KerPair` (`Names.KerPair`):
+  a user name and a canonical name (`user`, `canonical`; `modpath`/`label`
+  are the user's), built by `KerPair::make(knu, knc)` (a `Same` pair,
+  `is_same`, when both are equal), `make1`, `make2`. The canonical name
+  comes from the delta resolvers (`constant_of_delta_kn`,
+  `mind_of_delta_kn`) and is stored in the declarations (`const_aliasing`,
+  `mind_aliasing`; `Declareops.constant_of_decl`/`mind_of_decl`); the
+  environment maps are keyed by the user name and `Environ.constant_of_kn`
+  rebuilds the pair from a user name. Include and module aliases rely on
+  it: `Abis.u` (included from `A`) is the pair (`Abis.u`, `A.u`), distinct
+  in the environment and the Nametab from `A.u` but convertible with it.
+  Instances: `Eq`/`Hash` are `CanOrd` (so `Constr` equality, `QGlobRef.equal`,
+  ... compare canonical names, as upstream's default `equal`); `Compare` is
+  the HMap order of `UserOrd` (the order of `Cmap`/`Mindmap`/`GlobRef.Map`
+  and friends). `UserOrd.equal`/`hash`/`compare` are `user_equal`,
+  `user_hash`, `raw_compare` (also on `Inductive`, `Constructor`,
+  `ProjRepr`, `Projection`, `GlobRef`); `CanOrd.compare` is `can_compare`;
+  `canonize` (on all of these) is `make1(canonical)`. The `Environ.Q*` maps
+  (`QMap`) are sorted maps whose keys are canonized at every operation.
+  Tables that upstream keys with `UserOrd` and hashes (`CClosure.KeyTable`
+  via `TableKey::eq_key`, the caches of `Tacred`, `subst_mps_list`)
+  compare user names. "Unchanged" checks after a substitution use
+  `physical_equal`, never `==` (which would miss a change of the user part
+  only). `Cpred` (`TransparentState.tr_cst`, the oracle, the never-unfold
+  set of `ReductionBehaviour`) stays a `Pred[KerName]` of canonical names:
+  callers pass `c.canonical`.
 - **Cached hashes.** As in OCaml, `KerName` carries its hash (`refhash`,
   computed by `KerName::make`) and `Level` is a `RawLevel` (`LSet`,
   `LGlobal`, `LVar`, `LUnif`) embedded with its hashes (`Level::of_raw`,
@@ -409,7 +435,8 @@ discharge against the expected results of the OCaml implementation.
   (`register_ref`, `lib_ref`, `has_ref`, ...).
 - `Global.export` / `Global.import` are `Global::export_` / `Global::import_`
   (reserved words); there is no VM/native segment. `Global.constant_of_kn`
-  and `mind_of_kn` are the identity (names are plain `KerName`s).
+  and `mind_of_kn` rebuild the user/canonical pair from the environment
+  (as upstream, they abort if the name is not declared).
   `Global.lookup_named`/`lookup_module`/`lookup_modtype` raise `NotFound`;
   `lookup_constant`/`lookup_mind` abort like their kernel counterparts.
 - `Lib` segments are immutable `@list.List`s (most recent first); the
@@ -1137,8 +1164,7 @@ is `src/plugins/syntax`. Every module and grammar file is ported (the
   (`init_extraction`); OCaml `==` on kill reasons and the Smart maps is
   `physical_equal`; native chars and strings are `Byte`/`Bytes`. In
   extraction.mbt the private exceptions `I` and `NotDefault` are an early
-  return and an option result; `MutInd.canonical`/`user` are the identity,
-  so the `Equiv` aliasing case never happens; right-to-left evaluation is
+  return and an option result; right-to-left evaluation is
   kept where meta numbering or table caches observe it. The backends are
   line-for-line ports; the printers raise, so they use private Pp list
   combinators taking raising closures (pp_raise.mbt), and the `++` operands
@@ -1169,6 +1195,54 @@ is `src/plugins/syntax`. Every module and grammar file is ported (the
   outside extraction: constants reached through `Include` or a module alias
   raise a kernel anomaly ("Constant ... does not appear in the
   environment"), which blocks test-suite extraction_dep.v and bug_20989.v.
+
+- **ssreflect.** `plugins/ssrmatching` is `src/plugins/ssrmatching`
+  (ssrmatching.ml in ssrmatching{,_part2,_part3}.mbt; g_ssrmatching.mlg;
+  plugin `rocq-runtime.plugins.ssrmatching`, depending on ltac),
+  `plugins/ssr` is `src/plugins/ssr` (one package: ssrast, ssrprinters,
+  ssrcommon, ssrview, ssrvernac.mlg, ssrtacticals, ssrbwd, ssrelim,
+  ssrequality, ssripats, ssrfwd, ssrparser.mlg, ssrtacs.mlg; large modules
+  split into `_part2`/`_part3` files; plugin
+  `rocq-runtime.plugins.ssreflect`, declared in ssr_plugin.mbt) and
+  `plugins/ssrrewrite` is `src/plugins/ssrrewrite` (ssrrewrite.mlg; plugin
+  `rocq-runtime.plugins.ssreflect_rewrite`). Each package has an
+  init_order.mbt in dune link order; the module-level effects (`let _ =
+  add_internal_name ...`, `Tacenv` registrations, `register_ssrtac`,
+  grammar extensions) are `init_*` functions or kept-alive registering
+  `let`s. Names that clash between modules of the ssr package take a module
+  prefix (`ssrv_`, `ssrip_`, `ssrf_`, ...; documented in each file header);
+  the entries and witnesses shared by the three .mlg files are aliased in
+  ssr_aliases.mbt. Library objects: `VIEW_ADAPTOR_DB` (ssrview, payload
+  `(AdaptorKind, GlobConstr)`) and `SsrGrammar` (ssrparser, payload
+  `TacticGrammarObj`, the `register_ssrtac` aliases), plus the ML-tactic
+  cache objects of `Mltop`. The raw/glob types of the ARGUMENT EXTENDs
+  have generated codecs (vo_codec_gen.mbt); `Cpattern` (ssrmatching),
+  `AdaptorKind`, `AstGlobEnv`, `AstClosureTerm` and `TacticGrammarObj`
+  have hand-written ones (a closure's interpretation, when present, is not
+  storable: encoding it aborts, and decoding gives `None`). The private
+  exceptions (`NoMatch`, `FoundUnif`, `NotEnoughProducts`, ...) are private
+  suberrors or option results; `List.memq`/`==` on terms and tuples are
+  `physical_equal` or structural equality as documented per file;
+  `Environ.QConstant/QGlobRef/QProjection.equal` are `==` (canonical
+  names). The TACTIC EXTEND `WARN` closure of ltac (`Tacentries`) may
+  raise, as ssrtacs needs. Tests: registration tests, white-box tests of
+  the printers, intro patterns and parsers, ssr_e2e_test.mbt (41 tests:
+  test-suite/output ssr_clear, ssr_error_multiple_intro_after_case,
+  ssr_explain_match and ssr_under against their .out files, and about 40
+  test-suite/ssr scripts) and ssrrewrite_e2e_test.mbt (13 tests:
+  warn_ssr_rewrite.out and the scripts that use ssreflect's `rewrite`),
+  with a prelude of Init and the verbatim ssrmatching.v, ssrclasses.v,
+  ssrunder.v, ssreflect_rw.v (and ssreflect.v) sentences.
+  `scripts/corelib_ssr.sh [ROCQ_SOURCES [WORKDIR]]` compiles Init, the
+  Program/Relations/Classes files they need, then ssrmatching/ssrmatching.v
+  and ssr/{ssrclasses, ssrunder, ssreflect_rw, ssreflect, ssrfun, ssrbool,
+  ssrsetoid}.v in dependency order: all 8 compile. With the driver, the 95
+  files of test-suite/ssr compile (after test-suite/prerequisite's
+  ssr_mini_mathcomp.v and ssr_ssrsyntax1.v and Corelib's Setoids), and the
+  output of test-suite/output ssr_clear, ssr_error_multiple_intro_after_case,
+  ssr_explain_match, ssr_multirule_universes, ssr_pred, ssr_under and
+  warn_ssr_rewrite matches their .out files (run from the test-suite
+  directory for the `./output/` prefix).
 
 ### Boot and sysinit
 
@@ -1273,7 +1347,8 @@ there are no signals (Ctrl-C does not interrupt), and Coqtop's
   `pp-mlg`, ...) print "Error:
   the subcommand X is not available in the MoonBit port of Rocq." and exit
   with 1. It links ltac, tauto, syntax, cc, firstorder, derive, extraction,
-  btauto, rtauto, ring and nsatz. Example:
+  btauto, rtauto, ring, nsatz, ssrmatching, ssreflect and
+  ssreflect_rewrite. Example:
   `cd theories/Corelib && rocq compile -boot -noinit -R . Corelib
   Init/Logic.v`; `printf 'Check 1.\n' | rocq repl -boot -R . Corelib`.
   `rocq repl` loads the .vo (.vos) files of the libraries it requires
@@ -1290,3 +1365,62 @@ there are no signals (Ctrl-C does not interrupt), and Coqtop's
   loads the .vo files of its dependencies written by the previous ones:
   about 4.5 s for the whole run with the release build (Byte.v about 3 s,
   Prelude.v 0.03 s).
+
+### Web playground
+
+Not a port of an upstream file: a static site running the port in the
+browser (the role of jsCoq/vscoqtop for upstream), deployed to GitHub Pages
+by `.github/workflows/pages.yml`.
+
+- **Entry.** `src/web` is a `foreign_library` package for the `js` and
+  `wasm-gc` targets (`use-js-builtin-string`). It does not link
+  src/toplevel (moonbitlang/x/fs and C stubs): it does what `rocq repl`
+  does before its loop (`Coqtop.init_toplevel`, `Coqtop.init_document`)
+  directly on src/stm and src/sysinit, links the same plugins as src/topbin,
+  and installs the OS hooks of the lower layers (`@vernac.set_file_system`,
+  the library store, the output files, ...) on an in-memory file system
+  (`memfs.mbt`, the counterpart of `os_hooks.mbt`; there is no MD5 in the
+  browser, so the Dumpglob digest is a placeholder, unused without
+  compilation). No existing package is changed. The exported functions
+  (`api.mbt`) take and return strings (JSON replies): `rocq_add_file`
+  (the .vo files, before `rocq_init`), `rocq_init` (the `rocq repl`
+  options, e.g. `-boot -R /corelib Corelib`; the prelude is required as
+  usual), `rocq_add` (parse the first sentence of a text with
+  `Stm.parse_sentence` on a state and `Stm.add` it), `rocq_exec`
+  (`Stm.observe`; after an error the document goes back to the state
+  before the sentence with `Stm.edit_at`, as `Vernac.process_expr` does),
+  `rocq_edit_at`, `rocq_set_margin`, `rocq_version`. Replies carry the
+  feedback messages of the call (level, text rendered with the margin,
+  location), the goals printed by `pr_open_subgoals` and the files written
+  (e.g. `Extraction "f.ml"`). Locations are converted from the byte offsets
+  of the lexer to UTF-16 offsets (JavaScript strings).
+- **Page.** `playground/` (plain HTML/CSS/JS): `rocq-backend.js` (loading
+  either build), `rocq-doc.js` (the document model: executed sentences,
+  next/back/backTo), `worker.js` (a module Web Worker), `app.js` (editor,
+  goals and messages), `examples.js`. `scripts/build_web.sh` builds the
+  native driver, compiles Corelib's Init, derive and extraction
+  (`scripts/corelib_plugins.sh`), then ssrmatching and ssr with their
+  Program/Relations/Classes dependencies (`scripts/corelib_ssr.sh`), builds `src/web` for both targets in
+  release mode and assembles `site/` (gitignored), with the .vo files in one
+  `corelib.pack`. Serve it with `python3 -m http.server -d site 8000`.
+  `node scripts/web_smoke.mjs site` (Node.js 22+) runs every example with
+  both builds through the same modules as the worker and checks their
+  output.
+- **Targets.** The page uses the WebAssembly GC build when the browser has
+  WebAssembly GC and the JS string builtins (probed with a tiny module), and
+  the JavaScript build otherwise (`?backend=js|wasm` forces one). Measured
+  with Node.js 22 on an Apple M-series laptop (release builds, December
+  2026): wasm-gc 12.9 MB (4.6 MB gzipped), instantiation 0.15 s, prelude
+  0.09 s, the six examples (about 180 sentences) 0.2 s; js 67 MB (4.8 MB
+  gzipped; minified by `esbuild` when it is on the PATH), module load
+  0.7 s, prelude 0.17 s, examples 0.4 s. WebAssembly is about twice as
+  fast and uses about half as much stack.
+- **Limitations.** The browser's stack (about 1 MB) is much smaller than a
+  native one: deeply nested terms overflow it (with Node's default stack,
+  `Definition x := 300.` already does: the unary `nat` is pretyped
+  recursively). The JavaScript `RangeError` is reported as an error of the
+  sentence and the document goes back to the previous state with
+  `rocq_edit_at`, which has been enough to keep the session usable in the
+  tests. A computation cannot be interrupted except by terminating the
+  worker (the page's Stop button restarts Rocq).
+

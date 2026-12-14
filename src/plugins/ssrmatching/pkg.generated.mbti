@@ -1,0 +1,195 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/plugins/ssrmatching"
+
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/interp",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/parsing",
+  "bobzhang/rocq/src/plugins/ltac",
+  "bobzhang/rocq/src/pretyping",
+  "moonbitlang/core/list",
+  "moonbitlang/core/ref",
+}
+
+// Values
+pub fn[A] assert_done(@ref.Ref[A?]) -> A raise
+
+pub let cpattern : @parsing.Entry[Cpattern]
+
+pub fn cpattern_of_id(String) -> Cpattern
+
+pub fn[A] do_once(@ref.Ref[A?], () -> A raise?) -> Unit raise?
+
+pub fn empty_tpatterns(@engine.EvarMap) -> Tpatterns
+
+pub fn eval_pattern(raise_NoMatch? : Bool, @kernel.Env, @engine.EvarMap, @kernel.Constr, Pattern?, (Bool, @list.List[Int32])?, (@kernel.Env, @engine.UState, @kernel.Constr, @kernel.Constr, Int32) -> (@kernel.Constr, @engine.UState) raise) -> (@kernel.Constr, @engine.UState) raise
+
+pub fn evar_map_extension(env~ : @kernel.Env, base~ : @engine.EvarMap, @engine.EvarMap) -> (@list.List[@kernel.Constr]) -> EvarMapExtension raise
+
+pub fn extend_evar_map(@engine.EvarMap, EvarMapExtension) -> @engine.EvarMap raise
+
+pub fn extend_pattern(@engine.EvarMap, PatternExtension) -> Pattern raise
+
+pub fn fill_occ_pattern(raise_NoMatch? : Bool, @kernel.Env, @engine.EvarMap, @kernel.Constr, Pattern, (Bool, @list.List[Int32])?, Int32) -> ((@kernel.Constr, @engine.UState), @kernel.Constr) raise
+
+pub fn fill_occ_term(@kernel.Env, @engine.EvarMap, @kernel.Constr, (Bool, @list.List[Int32])?, (@engine.EvarMap, @kernel.Constr)) -> (@kernel.Constr, @engine.EvarMap, @kernel.Constr) raise
+
+pub fn fill_rel_occ_pattern(@kernel.Env, @engine.EvarMap, @kernel.Constr, Pattern, (Bool, @list.List[Int32])?) -> (@engine.EvarMap, @kernel.Constr, @kernel.Constr) raise
+
+pub fn find_all_instances(@engine.EvarMap, Tpatterns) -> (@kernel.Env, @engine.UState, @kernel.Constr, Int32, (@kernel.Env, @engine.UState, @kernel.Constr, @kernel.Constr, Int32) -> (@kernel.Constr, @engine.UState) raise) -> (Unit, @engine.UState) raise
+
+pub fn glob_cpattern(@interp.GlobSign, Cpattern) -> Cpattern raise
+
+pub fn glob_rpattern(@interp.GlobSign, SsrPattern[(Cpattern, Cpattern), Cpattern]) -> SsrPattern[(Cpattern, Cpattern), Cpattern] raise
+
+pub fn id_of_pattern(@engine.EvarMap, Pattern) -> String?
+
+pub fn in_extension_namespace(@engine.EvarMap) -> @engine.EvarMap
+
+pub fn internal_interp_rpattern(@ltac.InterpSign, @kernel.Env, @engine.EvarMap, SsrPattern[(Cpattern, Cpattern), Cpattern]) -> SsrPattern[(Cpattern, Cpattern), Cpattern]
+
+pub fn interp_cpattern(@kernel.Env, @engine.EvarMap, Cpattern, ((@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @ltac.InterpSign)?) -> Pattern raise
+
+pub fn interp_rpattern(@kernel.Env, @engine.EvarMap, SsrPattern[(Cpattern, Cpattern), Cpattern]) -> Pattern raise
+
+pub fn interp_ssrterm(@ltac.InterpSign, @kernel.Env, @engine.EvarMap, Cpattern) -> Cpattern
+
+pub fn interp_term(@kernel.Env, @engine.EvarMap, Cpattern) -> (@engine.EvarMap, @kernel.Constr) raise
+
+pub fn is_wildcard(Cpattern) -> Bool
+
+pub let lcpattern : @parsing.Entry[Cpattern]
+
+pub fn loc_of_cpattern(Cpattern) -> @lib.Loc?
+
+pub fn mk_lterm(@lib.CAst[@interp.ConstrExprR], @ltac.InterpSign?) -> Cpattern
+
+pub fn mk_rpattern(SsrPattern[(Cpattern, Cpattern), Cpattern]) -> SsrPattern[(Cpattern, Cpattern), Cpattern]
+
+pub fn mk_term(SsrTermKind, @lib.CAst[@interp.ConstrExprR], @ltac.InterpSign?) -> Cpattern
+
+pub fn mk_tpattern(p_origin? : (SsrDir, @kernel.Constr), ok? : (@kernel.Constr, @engine.EvarMap) -> Bool raise, ext? : EvarMapExtension, rigid~ : (Int32) -> Bool, @kernel.Env, @kernel.Constr, SsrDir, @kernel.Constr, Tpatterns) -> Tpatterns raise
+
+pub fn mk_tpattern_matcher(raise_NoMatch? : Bool, upats_origin? : (SsrDir, @kernel.Constr), @engine.EvarMap, (Bool, @list.List[Int32])?, Tpatterns) -> ((@kernel.Env, @engine.UState, @kernel.Constr, Int32, (@kernel.Env, @engine.UState, @kernel.Constr, @kernel.Constr, Int32) -> (@kernel.Constr, @engine.UState) raise) -> (@kernel.Constr, @engine.UState) raise, () -> (@kernel.Constr, SsrDir, (Bool, @engine.EvarMap, @kernel.Constr)) raise) raise
+
+pub fn nf_evars_univs(@engine.EvarMap, @kernel.Constr) -> @kernel.Constr
+
+pub let noindex : (Bool, @list.List[Int32])?
+
+pub fn pattern_extension(env~ : @kernel.Env, base~ : @engine.EvarMap, Pattern) -> PatternExtension raise
+
+pub fn pp_pattern(@kernel.Env, Pattern) -> @lib.Pp raise
+
+pub fn pp_pattern_extension(@kernel.Env, PatternExtension) -> @lib.Pp raise
+
+pub fn pr_constr_pat(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise
+
+pub fn pr_cpattern(Cpattern) -> @lib.Pp raise
+
+pub fn pr_dir_side(SsrDir) -> @lib.Pp
+
+pub fn pr_econstr_pat(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise
+
+pub fn pr_rpattern(SsrPattern[(Cpattern, Cpattern), Cpattern]) -> @lib.Pp raise
+
+pub fn pr_ssrterm(Cpattern) -> @lib.Pp raise
+
+pub fn redex_of_pattern(Pattern) -> (@engine.EvarMap, @kernel.Constr)?
+
+pub let rpattern : @parsing.Entry[SsrPattern[(Cpattern, Cpattern), Cpattern]]
+
+pub fn ssrinstancesof(Cpattern) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let ssrmatching_plugin_name : String
+
+pub let ssrpatternarg : @parsing.Entry[SsrPattern[(Cpattern, Cpattern), Cpattern]]
+
+pub fn subst_rpattern(@kernel.Substitution, SsrPattern[(Cpattern, Cpattern), Cpattern]) -> SsrPattern[(Cpattern, Cpattern), Cpattern]
+
+pub fn subst_ssrterm(@kernel.Substitution, Cpattern) -> Cpattern
+
+pub fn tag_of_cpattern(Cpattern) -> SsrTermKind
+
+pub fn unify_HO(@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> @engine.EvarMap raise
+
+pub let wit_cpattern : @pretyping.GenargType[Cpattern, Cpattern, Cpattern]
+
+pub let wit_lcpattern : @pretyping.GenargType[Cpattern, Cpattern, Cpattern]
+
+pub let wit_rpattern : @pretyping.GenargType[SsrPattern[(Cpattern, Cpattern), Cpattern], SsrPattern[(Cpattern, Cpattern), Cpattern], SsrPattern[(Cpattern, Cpattern), Cpattern]]
+
+pub let wit_rpatternty : @pretyping.GenargType[SsrPattern[(Cpattern, Cpattern), Cpattern], SsrPattern[(Cpattern, Cpattern), Cpattern], SsrPattern[(Cpattern, Cpattern), Cpattern]]
+
+pub let wit_ssrpatternarg : @pretyping.GenargType[SsrPattern[(Cpattern, Cpattern), Cpattern], SsrPattern[(Cpattern, Cpattern), Cpattern], SsrPattern[(Cpattern, Cpattern), Cpattern]]
+
+// Errors
+pub(all) suberror NoMatch
+
+pub(all) suberror NoProgress
+
+// Types and methods
+pub(all) struct Cpattern {
+  kind : SsrTermKind
+  pattern : (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)
+  interpretation : @ltac.InterpSign?
+}
+pub impl @clib.VoCodec for Cpattern
+
+type EvarMapExtension
+
+pub struct InPattern {
+  in_hole : (Int32, @clib.SList[@kernel.Constr])
+  in_func : @kernel.Constr
+  in_patt : @kernel.Constr
+}
+
+pub(all) struct Pattern {
+  pat_sigma : @engine.EvarMap
+  pat_pat : SsrPattern[InPattern, @kernel.Constr]
+}
+
+type PatternExtension
+
+#derive(Eq, Show)
+pub(all) enum SsrDir {
+  L2R
+  R2L
+}
+pub impl @clib.VoCodec for SsrDir
+
+pub(all) enum SsrPattern[InPat, Term] {
+  T(Term)
+  In_T(Term)
+  X_In_T(InPat)
+  In_X_In_T(InPat)
+  E_In_X_In_T(Term, InPat)
+  E_As_X_In_T(Term, InPat)
+}
+pub impl[InPat : @clib.VoCodec, Term : @clib.VoCodec] @clib.VoCodec for SsrPattern[InPat, Term]
+
+#derive(Eq, Show)
+pub(all) enum SsrTermKind {
+  InParens
+  WithAt
+  NoFlag
+  Cpattern
+}
+pub impl @clib.VoCodec for SsrTermKind
+
+type Tpatterns
+
+// Type aliases
+pub type Conclude = () -> (@kernel.Constr, SsrDir, (Bool, @engine.EvarMap, @kernel.Constr)) raise
+
+pub type FindP[A] = (@kernel.Env, @engine.UState, @kernel.Constr, Int32, (@kernel.Env, @engine.UState, @kernel.Constr, @kernel.Constr, Int32) -> (@kernel.Constr, @engine.UState) raise) -> (A, @engine.UState) raise
+
+pub type Occ = (Bool, @list.List[Int32])?
+
+pub type Rpattern = SsrPattern[(Cpattern, Cpattern), Cpattern]
+
+pub type Subst = (@kernel.Env, @engine.UState, @kernel.Constr, @kernel.Constr, Int32) -> (@kernel.Constr, @engine.UState) raise
+
+// Traits

@@ -11,9 +11,9 @@
 //   ([o_ORIGIN] -> [o_origin], ...).
 // * [CDebug] is not ported: [debug_canonical_structures] is a plain flag;
 //   when set, the debug messages are printed with [Feedback.msg_debug].
-// * [PatMap] / [GlobRefMap] / [ProjReprMap] are sorted maps (names are
-//   canonical here, so [Environ.QMap] canonisation is the identity and
-//   [ValuePattern.canonize] is not needed).
+// * [PatMap] / [GlobRefMap] / [ProjReprMap] are sorted maps whose keys are
+//   canonized at every operation ([ValuePattern::canonize],
+//   [GlobRef::canonize], ...), as [Environ.QMap] does.
 // * [ValuePattern.compare] reproduces the order of OCaml's [Stdlib.compare]
 //   between different constructors (constant constructors first, then
 //   blocks by tag); within a constructor it uses the structural orders of
@@ -59,7 +59,7 @@ fn structures_debug(pp : () -> @lib.Pp raise) -> Unit raise {
 ///|
 /// [PrimitiveProjections.find_opt_with_relevance (c, u)]
 pub fn PrimitiveProjections::find_opt_with_relevance(
-  cu : (@kernel.KerName, @kernel.Instance),
+  cu : (@kernel.Constant, @kernel.Instance),
 ) -> (@kernel.ProjRepr, @kernel.Relevance)? {
   let (c, u) = cu
   PrimitiveProjections::find_opt(c).map(p => (
@@ -79,6 +79,16 @@ pub(all) enum ValuePattern {
   Prod_cs
   Sort_cs(@engine.QualityOrSet)
   Default_cs
+}
+
+///|
+/// [ValuePattern.canonize env p]
+fn ValuePattern::canonize(p : ValuePattern) -> ValuePattern {
+  match p {
+    Const_cs(gr) => Const_cs(gr.canonize())
+    Proj_cs(p) => Proj_cs(p.canonize())
+    Prod_cs | Sort_cs(_) | Default_cs => p
+  }
 }
 
 ///|
@@ -251,7 +261,7 @@ let structures_prim_projections_table : Ref[
 ///|
 fn structures_keep_true_projections(
   projs : @list.List[StructureProjection],
-) -> @list.List[(@kernel.KerName?, Bool)] {
+) -> @list.List[(@kernel.Constant?, Bool)] {
   projs.filter_map(p => if p.proj_true {
     Some((p.proj_body, p.proj_canonical))
   } else {
@@ -266,7 +276,7 @@ let structures_warn_projection_no_head_constant : @lib.WarnMsg[
     @kernel.Env,
     @kernel.Constr,
     @kernel.GlobRef,
-    @kernel.KerName,
+    @kernel.Constant,
   ),
 ] = @lib.CWarnings::create(
   name="projection-no-head-constant",
@@ -633,13 +643,13 @@ pub fn StructureInstance::register(
   for entry in l {
     let ((proj, (cs_pat, t)), s) = entry
     let l = structures_object_table.val
-      .get(proj)
+      .get(proj.canonize())
       .unwrap_or(@sorted_map.SortedMap::empty())
-    match l.get(cs_pat) {
+    match l.get(cs_pat.canonize()) {
       None => {
         structures_object_table.val = structures_object_table.val.insert(
-          proj,
-          l.insert(cs_pat, (t, s)),
+          proj.canonize(),
+          l.insert(cs_pat.canonize(), (t, s)),
         )
         match proj {
           ConstRef(c) =>
@@ -701,8 +711,10 @@ pub fn CanonicalSolution::find(
   key : (@kernel.GlobRef, ValuePattern),
 ) -> (@engine.EvarMap, CanonicalSolution)? raise {
   let (proj, pat) = key
-  guard structures_object_table.val.get(proj) is Some(m) else { return None }
-  guard m.get(pat) is Some((t1, obj)) else { return None }
+  guard structures_object_table.val.get(proj.canonize()) is Some(m) else {
+    return None
+  }
+  guard m.get(pat.canonize()) is Some((t1, obj)) else { return None }
   let (sigma, u) = sigma.fresh_abstract_instance(obj.o_ctx)
   let u = @engine.EInstance::make(u)
   let sub = c => @engine.Vars::subst_instance_constr(u, c)
@@ -770,14 +782,14 @@ fn structures_decompose_projection(
       }
       // Check if there is some canonical projection attached to this
       // structure
-      guard structures_object_table.val.contains(ConstRef(c)) else {
+      guard structures_object_table.val.contains(ConstRef(c.canonize())) else {
         return None
       }
       structures_get_nth(n, args)
     }
     Proj(p, _, c) => {
       guard structures_object_table.val.contains(
-          ConstRef(env.projection_repr_constant(p.repr)),
+          ConstRef(env.projection_repr_constant(p.repr).canonize()),
         ) else {
         return None
       }
@@ -907,9 +919,9 @@ pub fn CSTable::has_canonical_instances(
 /// canonical instances.
 pub fn CSTable::is_canonical_projection(
   _env : @kernel.Env,
-  cst : @kernel.KerName,
+  cst : @kernel.Constant,
 ) -> Bool {
-  structures_object_table.val.contains(ConstRef(cst))
+  structures_object_table.val.contains(ConstRef(cst.canonize()))
 }
 
 ///|
@@ -919,7 +931,7 @@ pub fn CSTable::entries_for(
   _env : @kernel.Env,
   projection~ : @kernel.GlobRef,
 ) -> @list.List[CSTableEntry] {
-  match structures_object_table.val.get(projection) {
+  match structures_object_table.val.get(projection.canonize()) {
     None => @list.List([])
     Some(m) =>
       m

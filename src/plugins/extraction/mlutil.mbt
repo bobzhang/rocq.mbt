@@ -494,7 +494,7 @@ pub fn Mlenv::push_std_type(mle : Mlenv, t : MlType) -> Mlenv {
 
 ///|
 /// [type_mem_kn kn t]: does a section path occur in a ML type ?
-pub fn type_mem_kn(kn : @kernel.KerName, t : MlType) -> Bool {
+pub fn type_mem_kn(kn : @kernel.MutInd, t : MlType) -> Bool {
   match t {
     Tmeta({ contents: Some(t), .. }) => type_mem_kn(kn, t)
     Tglob(r, l) => occur_kn_in_ref(kn, r) || l.any(t => type_mem_kn(kn, t))

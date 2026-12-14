@@ -114,7 +114,7 @@ pub let default_root_prefix : @kernel.DirPath
 
 pub let default_scope : DefinitionScope
 
-pub fn dest_const_ref(@kernel.GlobRef) -> @kernel.KerName raise Failure
+pub fn dest_const_ref(@kernel.GlobRef) -> @kernel.KerPair raise Failure
 
 pub fn dest_construct_ref(@kernel.GlobRef) -> @kernel.Constructor raise Failure
 
@@ -424,7 +424,7 @@ pub(all) struct ExportObj {
 }
 pub impl @clib.VoCodec for ExportObj
 
-#derive(Eq, Hash, @debug.Debug)
+#derive(@debug.Debug)
 pub(all) enum ExtendedGlobalReference {
   TrueGlobal(@kernel.GlobRef)
   Abbrev(@kernel.KerName)
@@ -433,6 +433,8 @@ pub fn ExtendedGlobalReference::ocaml_hash(Self) -> Int64
 pub fn ExtendedGlobalReference::raw_compare(Self, Self) -> Int32
 pub impl @clib.VoCodec for ExtendedGlobalReference
 pub impl Compare for ExtendedGlobalReference
+pub impl Eq for ExtendedGlobalReference
+pub impl Hash for ExtendedGlobalReference
 
 #alias(QualidR)
 #derive(Eq, Hash, @debug.Debug)
@@ -476,18 +478,18 @@ pub(all) enum GlobDirRef {
 
 pub enum Global {
 }
-pub fn Global::add_constant(typing_flags? : @kernel.TypingFlags, String, @kernel.ConstantEntry) -> @kernel.KerName raise
+pub fn Global::add_constant(typing_flags? : @kernel.TypingFlags, String, @kernel.ConstantEntry) -> @kernel.KerPair raise
 pub fn Global::add_include(@kernel.ModuleAlgExpr, Bool, Int32?) -> @kernel.DeltaResolver raise
-pub fn Global::add_mind(typing_flags? : @kernel.TypingFlags, String, @kernel.MutualInductiveEntry) -> (@kernel.KerName, @kernel.NotPrimRecordReason?) raise
+pub fn Global::add_mind(typing_flags? : @kernel.TypingFlags, String, @kernel.MutualInductiveEntry) -> (@kernel.KerPair, @kernel.NotPrimRecordReason?) raise
 pub fn Global::add_modtype(String, (Array[(@kernel.MBId, @kernel.ModuleAlgExpr, Int32?)], @kernel.ModuleAlgExpr), Int32?) -> @kernel.ModPath raise
 pub fn Global::add_module(String, @kernel.ModuleEntry, Int32?) -> (@kernel.ModPath, @kernel.DeltaResolver) raise
 pub fn Global::add_module_parameter(@kernel.MBId, @kernel.ModuleAlgExpr, Int32?) -> @kernel.GenericModuleBody raise
 pub fn Global::add_rewrite_rules(String, @kernel.RewriteRulesBody) -> Unit raise
 pub fn Global::add_univ_constraints(@sorted_set.SortedSet[@kernel.UnivConstraint]) -> Unit raise
-pub fn Global::body_of_constant(IndirectAccessor, @kernel.KerName) -> (@kernel.Constr, @kernel.DelayedUniverses, @kernel.AbstractContext)? raise @lib.UserError
+pub fn Global::body_of_constant(IndirectAccessor, @kernel.KerPair) -> (@kernel.Constr, @kernel.DelayedUniverses, @kernel.AbstractContext)? raise @lib.UserError
 pub fn Global::body_of_constant_body(IndirectAccessor, @kernel.ConstantBody) -> (@kernel.Constr, @kernel.DelayedUniverses, @kernel.AbstractContext)? raise @lib.UserError
 pub fn Global::close_section(InterpFrozen) -> Unit raise
-pub fn Global::constant_of_kn(lax? : Bool, @kernel.KerName) -> @kernel.KerName
+pub fn Global::constant_of_kn(@kernel.KerName) -> @kernel.KerPair
 pub fn Global::current_dirpath() -> @kernel.DirPath
 pub fn Global::current_modpath() -> @kernel.ModPath
 pub fn Global::discharge_proj_repr(@kernel.ProjRepr) -> @kernel.ProjRepr
@@ -498,7 +500,7 @@ pub fn Global::env() -> @kernel.Env
 pub fn Global::env_of_context(@kernel.NamedContextVal) -> @kernel.Env
 pub fn Global::exists_objlabel(String) -> Bool
 pub fn Global::export_(output_native_objects~ : Bool, @kernel.DirPath) -> (@kernel.ModPath, @kernel.CompiledLibrary)
-pub fn Global::export_private_constants(@kernel.PrivateConstants) -> Array[(@kernel.KerName, @kernel.ExportedOpaque?)] raise
+pub fn Global::export_private_constants(@kernel.PrivateConstants) -> Array[(@kernel.KerPair, @kernel.ExportedOpaque?)] raise
 pub fn Global::fill_opaque(@kernel.OpaqueCertificate) -> Unit raise
 pub fn Global::force_proof(IndirectAccessor, @kernel.OpaqueProof) -> (@kernel.Constr, @kernel.DelayedUniverses) raise @lib.UserError
 pub fn Global::import_(@kernel.CompiledLibrary, @kernel.VoDigest) -> @kernel.ModPath raise
@@ -508,15 +510,15 @@ pub fn Global::is_joined_environment() -> Bool
 pub fn Global::is_polymorphic(@kernel.GlobRef) -> Bool
 pub fn Global::is_template_polymorphic(@kernel.GlobRef) -> Bool
 pub fn Global::is_type_in_type(@kernel.GlobRef) -> Bool
-pub fn Global::lookup_constant(@kernel.KerName) -> @kernel.ConstantBody
+pub fn Global::lookup_constant(@kernel.KerPair) -> @kernel.ConstantBody
 pub fn Global::lookup_inductive(@kernel.Inductive) -> (@kernel.MutualInductiveBody, @kernel.OneInductiveBody)
-pub fn Global::lookup_mind(@kernel.KerName) -> @kernel.MutualInductiveBody
+pub fn Global::lookup_mind(@kernel.KerPair) -> @kernel.MutualInductiveBody
 pub fn Global::lookup_modtype(@kernel.ModPath) -> @kernel.GenericModuleBody raise @clib.NotFound
 pub fn Global::lookup_module(@kernel.ModPath) -> @kernel.GenericModuleBody raise @clib.NotFound
 pub fn Global::lookup_named(String) -> @kernel.NamedDecl raise @clib.NotFound
 pub fn Global::lookup_pinductive((@kernel.Inductive, @kernel.Instance)) -> (@kernel.MutualInductiveBody, @kernel.OneInductiveBody)
 pub fn Global::merge_elim_constraints(@sorted_set.SortedSet[@kernel.ElimConstraint]) -> Unit raise
-pub fn Global::mind_of_kn(lax? : Bool, @kernel.KerName) -> @kernel.KerName
+pub fn Global::mind_of_kn(@kernel.KerName) -> @kernel.KerPair
 pub fn Global::named_context() -> @list.List[@kernel.NamedDecl]
 pub fn Global::named_context_val() -> @kernel.NamedContextVal
 pub fn Global::new_global_sort() -> @kernel.QGlobal raise
@@ -526,13 +528,13 @@ pub fn Global::push_named_assum((String, @kernel.Constr)) -> Unit raise
 pub fn Global::push_named_def((String, @kernel.SectionDefEntry)) -> Unit raise
 pub fn Global::push_section_context(@kernel.UContext) -> Unit raise
 pub fn Global::register_inductive(@kernel.Inductive, @kernel.PrimInd) -> Unit raise
-pub fn Global::register_inline(@kernel.KerName) -> Unit raise
+pub fn Global::register_inline(@kernel.KerPair) -> Unit raise
 pub fn Global::reset_safe_env(@kernel.SafeEnvironment) -> Unit
 pub fn Global::rewrite_rules_allowed() -> Bool
 pub fn Global::safe_env() -> @kernel.SafeEnvironment
 pub fn Global::section_instance(@kernel.GlobRef) -> Array[@kernel.Constr] raise
-pub fn Global::section_segment_of_constant(@kernel.KerName) -> @kernel.CookingInfo raise
-pub fn Global::section_segment_of_inductive(@kernel.KerName) -> @kernel.CookingInfo raise
+pub fn Global::section_segment_of_constant(@kernel.KerPair) -> @kernel.CookingInfo raise
+pub fn Global::section_segment_of_inductive(@kernel.KerPair) -> @kernel.CookingInfo raise
 pub fn Global::section_segment_of_reference(@kernel.GlobRef) -> @kernel.CookingInfo raise
 pub fn Global::sections_are_opened() -> Bool
 pub fn Global::set_VM(Bool) -> Unit raise
@@ -718,7 +720,7 @@ pub fn Nametab::is_warned_xref(ExtendedGlobalReference) -> @lib.UserWarnWithQf[E
 pub fn Nametab::locate(@lib.CAst[FullPath]) -> @kernel.GlobRef raise
 pub fn Nametab::locate_abbreviation(@lib.CAst[FullPath]) -> @kernel.KerName raise
 pub fn Nametab::locate_all(@lib.CAst[FullPath]) -> Array[@kernel.GlobRef]
-pub fn Nametab::locate_constant(@lib.CAst[FullPath]) -> @kernel.KerName raise
+pub fn Nametab::locate_constant(@lib.CAst[FullPath]) -> @kernel.KerPair raise
 pub fn Nametab::locate_dir(@lib.CAst[FullPath]) -> GlobDirRef raise
 pub fn Nametab::locate_extended(@lib.CAst[FullPath]) -> ExtendedGlobalReference raise
 pub fn Nametab::locate_extended_all(@lib.CAst[FullPath]) -> Array[ExtendedGlobalReference]

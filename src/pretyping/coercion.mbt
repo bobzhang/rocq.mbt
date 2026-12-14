@@ -29,7 +29,7 @@
 //   [@library.NotFoundRef] when not registered, as in OCaml.
 //   [Globnames.destIndRef] on a non-inductive reference raises
 //   [Failure "destIndRef"] as in OCaml; [Environ.QInd.equal] is [==]
-//   (names are canonical here).
+//   (the canonical equality).
 // * Identifiers reserved in MoonBit: the optional argument [?opaque] of
 //   [make_existential] is [opaque_?], and [?override] of [register_hook]
 //   is [override_?] (coercion_part2.mbt).

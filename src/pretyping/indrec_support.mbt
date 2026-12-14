@@ -321,7 +321,7 @@ fn check_strpos_context(
 ///|
 /// [Cache.t]
 priv struct AllSchemeCache {
-  mut uniform : @sorted_map.SortedMap[@kernel.KerName, @list.List[Bool]]
+  mut uniform : @sorted_map.SortedMap[@kernel.MutInd, @list.List[Bool]]
 }
 
 ///|
@@ -330,7 +330,7 @@ priv struct AllSchemeCache {
 fn compute_params_rec_strpos_arg(
   cache : AllSchemeCache,
   env : @kernel.Env,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   uparams : @kernel.RelContext,
   nparams_rec : Int,
   nparams : Int,
@@ -424,7 +424,7 @@ fn compute_params_rec_strpos_arg(
 fn compute_params_rec_strpos_ctor(
   cache : AllSchemeCache,
   env : @kernel.Env,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   uparams : @kernel.RelContext,
   nparams_rec : Int,
   nparams : Int,
@@ -472,7 +472,7 @@ fn compute_params_rec_strpos_ctor(
 fn compute_params_rec_strpos_ind(
   cache : AllSchemeCache,
   env : @kernel.Env,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   uparams : @kernel.RelContext,
   nparams_rec : Int,
   nparams : Int,
@@ -512,7 +512,7 @@ fn compute_params_rec_strpos_ind(
 fn compute_params_rec_strpos_aux(
   cache : AllSchemeCache,
   env : @kernel.Env,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   uparams : @kernel.RelContext,
   nuparams : @kernel.RelContext,
   nparams_rec : Int,
@@ -563,7 +563,7 @@ fn compute_params_rec_strpos_aux(
 fn compute_params_rec_strpos_cached(
   cache : AllSchemeCache,
   env : @kernel.Env,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   mib : @kernel.MutualInductiveBody,
 ) -> @list.List[Bool] {
   match cache.uniform.get(kn) {
@@ -612,7 +612,7 @@ fn compute_params_rec_strpos_cached(
 /// strictly positive in a mutual inductive body.
 pub fn compute_params_rec_strpos(
   env : @kernel.Env,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   mib : @kernel.MutualInductiveBody,
 ) -> @list.List[Bool] {
   let cache : AllSchemeCache = { uniform: @sorted_map.SortedMap::empty() }
@@ -1001,7 +1001,7 @@ pub type Argument = (@kernel.RelContext, HeadArgument)
 /// [it_Prod_or_LetIn local, X] where [X] is a uniform parameter, the
 /// inductive, a nested argument or a constant.
 pub fn view_argument(
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   mib : @kernel.MutualInductiveBody,
   key_uparams : @list.List[AccessKey],
   strpos : @list.List[Bool],

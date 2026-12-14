@@ -11,6 +11,12 @@ the trusted kernel. CoqIDE is out of scope.
 
 Work in progress. See `PORTING.md` for the module-by-module status.
 
+## Web playground
+
+`scripts/build_web.sh` builds a static site (`site/`) that runs the port in
+the browser (WebAssembly GC, with a JavaScript fallback); see PORTING.md,
+"Web playground".
+
 ## License
 
 LGPL-2.1, like upstream Rocq.

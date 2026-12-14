@@ -350,8 +350,8 @@ let aidt_mono : @engine.PolyFlags = @engine.PolyFlags::of_univ_poly(false)
 /// returns the constant it defines for [mind].
 fn aidt_scheme(
   kind : @tactics.SchemeKind[@tactics.Mutual],
-  mind : @kernel.KerName,
-) -> @kernel.KerName raise {
+  mind : @kernel.Constant,
+) -> @kernel.Constant raise {
   @tactics.define_mutual_scheme(poly=aidt_mono, kind, @list.List([]), mind)
   match @tactics.lookup_scheme(kind, { mind, idx: 0, }) {
     Some(ConstRef(kn)) => kn
@@ -368,7 +368,7 @@ fn aidt_pr(c : @kernel.Constr) -> String raise {
 
 ///|
 /// The type of the constant [kn], printed.
-fn aidt_type(kn : @kernel.KerName) -> String raise {
+fn aidt_type(kn : @kernel.Constant) -> String raise {
   let env = @library.Global::env()
   aidt_pr(env.lookup_constant(kn).const_type)
 }
@@ -376,7 +376,7 @@ fn aidt_type(kn : @kernel.KerName) -> String raise {
 ///|
 /// The weak-head normal form of [f args].
 fn aidt_eval(
-  kn : @kernel.KerName,
+  kn : @kernel.Constant,
   args : Array[@kernel.Constr],
 ) -> @kernel.Constr {
   let env = @library.Global::env()

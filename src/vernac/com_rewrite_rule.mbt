@@ -10,8 +10,8 @@
 //   holds an [Array]) instead of lists; [test_pattern_redex] walks the
 //   eliminations with an index.
 // - [Sorts.QVar.repr]'s [Var i]/[Unif]/[Secvar] are the constructors
-//   [QV]/[QUnif]/[QSecvar] of [@kernel.QVar]; [Environ.QInd.equal] is the
-//   structural equality of inductives (see PORTING.md, "Names").
+//   [QV]/[QUnif]/[QSecvar] of [@kernel.QVar]; [Environ.QInd.equal] is [==]
+//   (the canonical equality of inductives).
 // - [Id.of_string_soft] is [crr_id_of_string_soft] (the same soft
 //   validity check with [Unicode::ident_refutation]).
 // - [assert] failures abort; [CErrors.anomaly] raises an [Anomaly] as
@@ -1072,7 +1072,7 @@ fn crr_originals_evar_subst(
 fn crr_interp_rule(
   collapse_sort_variables~ : Bool,
   rule : (@interp.UniverseDeclExpr?, @interp.ConstrExpr, @interp.ConstrExpr),
-) -> (@kernel.KerName, @kernel.MachineRewriteRule) raise {
+) -> (@kernel.Constant, @kernel.MachineRewriteRule) raise {
   let (udecl, lhs, rhs) = rule
   let env = @library.Global::env()
   let evd = @engine.EvarMap::from_env(env)

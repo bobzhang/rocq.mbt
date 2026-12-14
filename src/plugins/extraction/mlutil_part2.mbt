@@ -12,7 +12,7 @@
 // - [census_add]'s internal [Not_found] is an option.
 // - [permut_case_fun]'s [max_int] sentinel is MoonBit's maximal [Int]
 //   (it is only compared with the numbers of lambdas).
-// - [manual_inline_set] ([Cset.t]) is a sorted set of [KerName]s; it is
+// - [manual_inline_set] ([Cset.t]) is a sorted set of [Constant]s; it is
 //   only queried by membership. Its strings are valid qualified names:
 //   failing to parse them aborts.
 
@@ -331,11 +331,14 @@ fn mlu_scan_int_eof(s : StringView) -> Bool {
   while pos < chars.length() &&
         ((chars[pos] >= '0' && chars[pos] <= '9') || chars[pos] == '_') {
     if chars[pos] != '_' {
-      v = v * 10L + (chars[pos].to_int() - '0'.to_int()).to_int64()
-      if v > limit {
+      let d = (chars[pos].to_int() - '0'.to_int()).to_int64()
+      // [v * 10 + d > limit], checked before computing it (no Int64
+      // overflow)
+      if v > (limit - d) / 10L {
         // out of the range of [int]: [Scan_failure]
         return false
       }
+      v = v * 10L + d
     }
     pos += 1
   }
@@ -1166,16 +1169,16 @@ fn inline_test(r : Global, t : MlAst) -> Bool {
 
 ///|
 /// [con_of_string s]
-fn con_of_string(s : String) -> @kernel.KerName {
+fn con_of_string(s : String) -> @kernel.Constant {
   let (d, id) = @library.split_dirpath(@library.dirpath_of_string(s)) catch {
     _ => abort("con_of_string: invalid name " + s)
   }
-  @kernel.KerName::make(MPfile(d), id)
+  @kernel.KerPair::make2(MPfile(d), id)
 }
 
 ///|
 /// [manual_inline_set]
-let manual_inline_set : @sorted_set.SortedSet[@kernel.KerName] = [
+let manual_inline_set : @sorted_set.SortedSet[@kernel.Constant] = [
   "Corelib.Init.Wf.well_founded_induction_type", "Corelib.Init.Wf.well_founded_induction",
   "Corelib.Init.Wf.Acc_iter", "Corelib.Init.Wf.Fix_F", "Corelib.Init.Wf.Fix", "Corelib.Init.Datatypes.andb",
   "Corelib.Init.Datatypes.orb", "Corelib.Init.Logic.eq_rec_r", "Corelib.Init.Logic.eq_rect_r",

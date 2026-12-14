@@ -101,7 +101,9 @@ test "lib: modules" {
     "ModTest.M.x",
   )
   assert_eq(
-    @library.Lib::library_part(ConstRef(@library.Lib::make_kn("x"))),
+    @library.Lib::library_part(
+      ConstRef(@kernel.KerPair::make1(@library.Lib::make_kn("x"))),
+    ),
     dp,
   )
   assert_eq(@library.Lib::split_modpath(mp), (dp, ["M"]))
@@ -200,7 +202,7 @@ test "lib: frozen states and backtracking" {
       definition_entry_inline_code: false,
     }),
   )
-  assert_eq(kn, @kernel.KerName::make(MPfile(dp), "c"))
+  assert_eq(kn, @kernel.KerPair::make2(MPfile(dp), "c"))
   @library.Lib::add_leaf(lt_obj(7))
   assert_eq(lt_leaves(), 1)
   assert_true(@library.Global::env().mem_constant(kn))

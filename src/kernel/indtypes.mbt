@@ -530,7 +530,7 @@ fn check_positivity_nested_primitive(
   ctx : PosCtx,
   ienv : PosEnv,
   nmr : Int32,
-  c : KerName,
+  c : Constant,
   largs : Array[Constr],
 ) -> (Int32, WfPaths) raise {
   let mut nmr = nmr

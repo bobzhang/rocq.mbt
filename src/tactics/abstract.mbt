@@ -8,8 +8,7 @@
 // * [?(goal_type=None)] is the optional argument [goal_type? : Constr?]
 //   (default [None]), as in OCaml.
 // * [lookup_named_val id section_sign] raising [Not_found] is a lookup in
-//   the map of the named context value; [Names.Constant.make1] is the
-//   identity (constants are a single [KerName]).
+//   the map of the named context value.
 // * The option "Inline Abstract Subproof" is declared by a top-level [let]
 //   (evaluated at initialisation); [Hook.set Proof.abstract_hook] is
 //   [@proofs.set_abstract_hook] in [fn init].
@@ -67,6 +66,7 @@ pub fn cache_term_by_tactic_then(
             // The local environment is OK when it comes to constants
             // though, including those defined by [tclABSTRACT].
             let kn = @library.Lib::make_kn(id)
+            let kn = @kernel.KerPair::make1(kn)
             env.mem_constant(kn)
           }
       }

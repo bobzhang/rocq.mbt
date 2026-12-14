@@ -4,8 +4,7 @@
 // * The statements are given as MoonBit lists ([ctxs] of rel contexts,
 //   [ccls] of types); lists of different lengths ([List.map2]'s
 //   [Invalid_argument]) abort.
-// * [Environ.QMutInd.equal env] is structural equality of kernel names
-//   (names are canonical in this port).
+// * [Environ.QMutInd.equal env] is [==] (the canonical equality).
 // * [CList.cartesians_filter] (not in src/clib) is the private
 //   [reclem_cartesians_filter].
 // * EConstr terms are kernel [Constr]s (as everywhere in src/engine);

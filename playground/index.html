@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rocq in the browser — a MoonBit port of the Rocq prover</title>
+  <meta name="description" content="The Rocq prover, ported from OCaml to MoonBit and compiled to WebAssembly and JavaScript, running entirely in your browser.">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23264d73'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='white' font-family='serif'%3E%E2%8A%A2%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">⊢</span>
+      <div>
+        <h1>Rocq in the browser</h1>
+        <p class="subtitle">a MoonBit port of the Rocq prover, compiled to WebAssembly</p>
+      </div>
+    </div>
+    <nav class="toolbar" aria-label="Proof navigation">
+      <label class="examples">
+        <span class="visually-hidden">Example</span>
+        <select id="examples" title="Load an example"></select>
+      </label>
+      <div class="buttons">
+        <button id="btn-reset" title="Reset (Alt+Home)" disabled>Reset</button>
+        <button id="btn-back" title="Previous sentence (Alt+↑)" disabled><span aria-hidden="true">▲</span> Back</button>
+        <button id="btn-next" class="primary" title="Next sentence (Alt+↓)" disabled><span aria-hidden="true">▼</span> Next</button>
+        <button id="btn-cursor" title="Run to cursor (Alt+→ or Ctrl+Enter)" disabled>To cursor</button>
+        <button id="btn-end" title="Run to end (Alt+End)" disabled>To end</button>
+      </div>
+    </nav>
+    <button id="btn-about" class="link">About</button>
+  </header>
+
+  <main class="workspace">
+    <section class="editor-pane" aria-label="Script">
+      <div class="editor" id="editor">
+        <div class="gutter" id="gutter" aria-hidden="true"></div>
+        <div class="code">
+          <pre class="backdrop" id="backdrop" aria-hidden="true"></pre>
+          <textarea id="source" spellcheck="false" autocapitalize="off"
+            autocomplete="off" autocorrect="off" wrap="off"
+            aria-label="Rocq script"></textarea>
+        </div>
+      </div>
+      <div class="statusbar">
+        <span id="status" class="status loading"><span class="spinner" aria-hidden="true"></span><span id="status-text">Loading Rocq…</span></span>
+        <span id="position" class="position"></span>
+      </div>
+    </section>
+
+    <section class="side">
+      <div class="panel goals-panel">
+        <h2>Goals</h2>
+        <div class="panel-body">
+          <pre id="goals" class="goals placeholder">Loading Rocq…</pre>
+        </div>
+      </div>
+      <div class="panel messages-panel">
+        <h2>Messages <button id="btn-clear" class="link small" title="Clear the messages">Clear</button></h2>
+        <div class="panel-body" id="messages" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="about">
+    <form method="dialog" class="about">
+      <h2>About</h2>
+      <p>
+        This page runs the <a href="https://rocq-prover.org">Rocq prover</a>
+        (formerly Coq) entirely in your browser: no server is involved.
+        It is a <em>faithful port</em> of Rocq's OCaml sources to
+        <a href="https://www.moonbitlang.com">MoonBit</a> — the kernel,
+        pretyping, tactics and Ltac, the vernacular, the document manager
+        (STM) and the plugins — compiled with MoonBit's WebAssembly GC
+        backend (or its JavaScript backend, in browsers without
+        WebAssembly GC) and run in a Web Worker.
+      </p>
+      <h3>What works</h3>
+      <ul>
+        <li>Interactive proofs sentence by sentence, with the goals and
+          messages printed as Rocq prints them, and errors at their location.</li>
+        <li>The prelude (Corelib's <code>Init</code>), loaded from
+          compiled <code>.vo</code> files: Ltac, <code>tauto</code>,
+          <code>intuition</code>, <code>firstorder</code>,
+          <code>congruence</code>, number and string notations,
+          <code>Search</code>, <code>Locate</code>, <code>About</code>, …</li>
+        <li>The same plugins as the native <code>rocq</code> driver of the
+          port are linked in (ltac, tauto, syntax, cc, firstorder, derive,
+          extraction, btauto, rtauto, ring, nsatz); <code>Derive</code> and
+          <code>Extraction</code> have their libraries here.</li>
+        <li><code>Extraction</code> to OCaml, Haskell and Scheme (the code is
+          shown in the messages), inductive types, records, notations,
+          <code>Compute</code>, sections and modules.</li>
+      </ul>
+      <h3>Limitations</h3>
+      <ul>
+        <li>No asynchronous proof workers, no bytecode virtual machine and
+          no native compiler: <code>vm_compute</code> and
+          <code>native_compute</code> fall back to the ordinary reduction
+          machinery.</li>
+        <li>The port has its own <code>.vo</code> format: it cannot load
+          libraries compiled by OCaml Rocq. Only Corelib's <code>Init</code>,
+          <code>Derive</code> and <code>Extraction</code> libraries are
+          available here (no Stdlib).</li>
+        <li>The browser's stack is small: very deep terms (e.g. unary natural
+          numbers in the hundreds) can overflow it; this is reported as an
+          error. A long computation can only be interrupted by restarting
+          Rocq (the <em>Stop</em> button), which resets the document.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p>
+        Rocq is developed by the Rocq development team and its contributors,
+        and distributed under the GNU LGPL 2.1; this port is distributed
+        under the same license. This is an independent project, not
+        affiliated with or endorsed by the Rocq team.
+      </p>
+      <p>
+        Source code and porting notes:
+        <a href="https://github.com/bobzhang/rocq.mbt">github.com/bobzhang/rocq.mbt</a>.
+      </p>
+      <p class="build-info" id="build-info"></p>
+      <h3>Keyboard shortcuts</h3>
+      <table class="keys">
+        <tr><td><kbd>Alt</kbd>+<kbd>↓</kbd></td><td>next sentence</td></tr>
+        <tr><td><kbd>Alt</kbd>+<kbd>↑</kbd></td><td>previous sentence</td></tr>
+        <tr><td><kbd>Alt</kbd>+<kbd>→</kbd> or <kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>run to the cursor</td></tr>
+        <tr><td><kbd>Alt</kbd>+<kbd>End</kbd></td><td>run to the end</td></tr>
+        <tr><td><kbd>Alt</kbd>+<kbd>Home</kbd></td><td>reset</td></tr>
+      </table>
+      <div class="dialog-actions"><button value="close" class="primary">Close</button></div>
+    </form>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

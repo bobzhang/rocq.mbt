@@ -28,23 +28,23 @@ pub(all) enum VarStatus {
 ///|
 /// Environ.env
 pub(all) struct Env {
-  env_constants : @sorted_map.SortedMap[KerName, ConstantBody]
-  env_inductives : @sorted_map.SortedMap[KerName, MutualInductiveBody]
+  env_constants : @sorted_map.SortedMap[Constant, ConstantBody]
+  env_inductives : @sorted_map.SortedMap[MutInd, MutualInductiveBody]
   env_modules : @sorted_map.SortedMap[ModPath, ModuleBody]
   env_modtypes : @sorted_map.SortedMap[ModPath, ModuleTypeBody]
   env_named_context : NamedContextVal
   env_rel_context : RelContextVal
   env_universes : UGraph
   env_qualities : QGraph
-  symb_pats : @sorted_map.SortedMap[KerName, Array[MachineRewriteRule]]
+  symb_pats : @sorted_map.SortedMap[Constant, Array[MachineRewriteRule]]
   env_typing_flags : TypingFlags
   retroknowledge : Retroknowledge
   rewrite_rules_allowed : Bool
   env_nb_rel : Int32
-  irr_constants : @sorted_map.SortedMap[KerName, Relevance]
+  irr_constants : @sorted_map.SortedMap[Constant, Relevance]
   irr_inds : @sorted_map.SortedMap[Inductive, Relevance]
-  constant_hyps : @sorted_map.SortedMap[KerName, @sorted_set.SortedSet[String]]
-  inductive_hyps : @sorted_map.SortedMap[KerName, @sorted_set.SortedSet[String]]
+  constant_hyps : @sorted_map.SortedMap[Constant, @sorted_set.SortedSet[String]]
+  inductive_hyps : @sorted_map.SortedMap[MutInd, @sorted_set.SortedSet[String]]
 }
 
 ///|
@@ -276,12 +276,12 @@ pub fn Env::empty_context(self : Env) -> Bool {
 // ---------------- Globals ----------------
 
 ///|
-pub fn Env::lookup_constant_opt(self : Env, kn : KerName) -> ConstantBody? {
+pub fn Env::lookup_constant_opt(self : Env, kn : Constant) -> ConstantBody? {
   self.env_constants.get(kn)
 }
 
 ///|
-pub fn Env::lookup_constant(self : Env, kn : KerName) -> ConstantBody {
+pub fn Env::lookup_constant(self : Env, kn : Constant) -> ConstantBody {
   match self.env_constants.get(kn) {
     Some(cb) => cb
     None =>
@@ -290,17 +290,80 @@ pub fn Env::lookup_constant(self : Env, kn : KerName) -> ConstantBody {
 }
 
 ///|
-pub fn Env::mem_constant(self : Env, kn : KerName) -> Bool {
+pub fn Env::mem_constant(self : Env, kn : Constant) -> Bool {
   self.env_constants.contains(kn)
 }
 
 ///|
-pub fn Env::lookup_mind_opt(self : Env, kn : KerName) -> MutualInductiveBody? {
+/// Environ.lookup_constant_canonical: the canonical name of the constant
+/// whose user name is that of [kn]. OCaml stores it next to the body; it is
+/// the [const_aliasing] of the body, or the user name ([add_constant_key]
+/// checks that they agree).
+pub fn Env::lookup_constant_canonical(self : Env, kn : Constant) -> KerName {
+  match self.env_constants.get(kn) {
+    Some(cb) => cb.const_aliasing.unwrap_or(kn.user)
+    None =>
+      abort("Constant \{kn.to_string()} does not appear in the environment.")
+  }
+}
+
+///|
+/// Environ.lookup_mind_canonical
+pub fn Env::lookup_mind_canonical(self : Env, kn : MutInd) -> KerName {
+  match self.env_inductives.get(kn) {
+    Some(mib) => mib.mind_aliasing.unwrap_or(kn.user)
+    None =>
+      abort("Inductive \{kn.to_string()} does not appear in the environment.")
+  }
+}
+
+///|
+/// Environ.constant_of_kn: the constant whose user name is [kn], with its
+/// canonical name. [lax]: raise [NotFound] instead of an anomaly when it is
+/// missing.
+pub fn Env::constant_of_kn(
+  self : Env,
+  lax? : Bool = false,
+  kn : KerName,
+) -> Constant raise @clib.NotFound {
+  let kn0 = KerPair::make1(kn)
+  match self.env_constants.get(kn0) {
+    Some(cb) => KerPair::make(kn, cb.const_aliasing.unwrap_or(kn))
+    None =>
+      if lax {
+        raise @clib.NotFound
+      } else {
+        abort("Constant \{kn0.to_string()} does not appear in the environment.")
+      }
+  }
+}
+
+///|
+/// Environ.mind_of_kn
+pub fn Env::mind_of_kn(
+  self : Env,
+  lax? : Bool = false,
+  kn : KerName,
+) -> MutInd raise @clib.NotFound {
+  let kn0 = KerPair::make1(kn)
+  match self.env_inductives.get(kn0) {
+    Some(mib) => KerPair::make(kn, mib.mind_aliasing.unwrap_or(kn))
+    None =>
+      if lax {
+        raise @clib.NotFound
+      } else {
+        abort("Inductive \{kn0.to_string()} does not appear in the environment.")
+      }
+  }
+}
+
+///|
+pub fn Env::lookup_mind_opt(self : Env, kn : MutInd) -> MutualInductiveBody? {
   self.env_inductives.get(kn)
 }
 
 ///|
-pub fn Env::lookup_mind(self : Env, kn : KerName) -> MutualInductiveBody {
+pub fn Env::lookup_mind(self : Env, kn : MutInd) -> MutualInductiveBody {
   match self.env_inductives.get(kn) {
     Some(mib) => mib
     None =>
@@ -309,7 +372,7 @@ pub fn Env::lookup_mind(self : Env, kn : KerName) -> MutualInductiveBody {
 }
 
 ///|
-pub fn Env::mem_mind(self : Env, kn : KerName) -> Bool {
+pub fn Env::mem_mind(self : Env, kn : MutInd) -> Bool {
   self.env_inductives.contains(kn)
 }
 
@@ -319,14 +382,14 @@ pub fn Env::ind_relevance(self : Env, ind : Inductive) -> Relevance {
 }
 
 ///|
-pub fn Env::constant_relevance(self : Env, kn : KerName) -> Relevance {
+pub fn Env::constant_relevance(self : Env, kn : Constant) -> Relevance {
   self.irr_constants.get(kn).unwrap_or(Relevant)
 }
 
 ///|
 pub fn Env::add_rewrite_rules(
   self : Env,
-  l : Array[(KerName, MachineRewriteRule)],
+  l : Array[(Constant, MachineRewriteRule)],
 ) -> Env raise RewriteRulesNotAllowed {
   if !self.rewrite_rules_allowed {
     raise RewriteRulesNotAllowed(false)
@@ -345,7 +408,7 @@ pub fn Env::add_rewrite_rules(
 ///|
 pub fn Env::lookup_rewrite_rules(
   self : Env,
-  c : KerName,
+  c : Constant,
 ) -> Array[MachineRewriteRule]? {
   self.symb_pats.get(c)
 }
@@ -359,9 +422,20 @@ fn named_context_vars(hyps : NamedContext) -> @sorted_set.SortedSet[String] {
 /// Environ.add_constant
 pub fn Env::add_constant(
   self : Env,
-  kn : KerName,
+  kn : Constant,
   cb : ConstantBody,
 ) -> Env raise RewriteRulesNotAllowed {
+  // Environ.add_constant_key: the canonical name of [kn] is the one recorded
+  // in [cb], and it is already in the environment when it differs.
+  guard kn.canonical == cb.const_aliasing.unwrap_or(kn.user) else {
+    abort("Environ.add_constant: canonical name mismatch")
+  }
+  if !(kn.user == kn.canonical) {
+    guard self.lookup_constant_canonical(KerPair::make1(kn.canonical)) ==
+      kn.canonical else {
+      abort("Environ.add_constant: canonical name not canonical")
+    }
+  }
   let irr_constants = if cb.const_relevance != Relevant {
     self.irr_constants.insert(kn, cb.const_relevance)
   } else {
@@ -394,9 +468,19 @@ pub fn Env::add_constant(
 /// Environ.add_mind
 pub fn Env::add_mind(
   self : Env,
-  kn : KerName,
+  kn : MutInd,
   mib : MutualInductiveBody,
 ) -> Env {
+  // Environ.add_mind_key
+  guard kn.canonical == mib.mind_aliasing.unwrap_or(kn.user) else {
+    abort("Environ.add_mind: canonical name mismatch")
+  }
+  if !(kn.user == kn.canonical) {
+    guard self.lookup_mind_canonical(KerPair::make1(kn.canonical)) ==
+      kn.canonical else {
+      abort("Environ.add_mind: canonical name not canonical")
+    }
+  }
   let mut irr_inds = self.irr_inds
   for i, mip in mib.mind_packets {
     if mip.mind_relevance != Relevant {
@@ -452,7 +536,7 @@ pub fn MutualInductiveBody::is_polymorphic(self : MutualInductiveBody) -> Bool {
 /// Environ.constant_type
 pub fn Env::constant_type(
   self : Env,
-  kn : KerName,
+  kn : Constant,
   u : Instance,
 ) -> (Constr, PConstraints) {
   let cb = self.lookup_constant(kn)
@@ -475,7 +559,7 @@ pub(all) suberror NotEvaluableConst {
 }
 
 ///|
-pub fn Env::constant_type_in(self : Env, kn : KerName, u : Instance) -> Constr {
+pub fn Env::constant_type_in(self : Env, kn : Constant, u : Instance) -> Constr {
   subst_instance_constr(u, self.lookup_constant(kn).const_type)
 }
 
@@ -483,7 +567,7 @@ pub fn Env::constant_type_in(self : Env, kn : KerName, u : Instance) -> Constr {
 /// Environ.constant_value_in
 pub fn Env::constant_value_in(
   self : Env,
-  kn : KerName,
+  kn : Constant,
   u : Instance,
 ) -> Constr raise NotEvaluableConst {
   let cb = self.lookup_constant(kn)
@@ -503,7 +587,7 @@ pub fn Env::constant_value_in(
 ///|
 pub fn Env::constant_opt_value_in(
   self : Env,
-  kn : KerName,
+  kn : Constant,
   u : Instance,
 ) -> Constr? {
   Some(self.constant_value_in(kn, u)) catch {
@@ -512,22 +596,22 @@ pub fn Env::constant_opt_value_in(
 }
 
 ///|
-pub fn Env::evaluable_constant(self : Env, kn : KerName) -> Bool {
+pub fn Env::evaluable_constant(self : Env, kn : Constant) -> Bool {
   self.lookup_constant(kn).const_body is Def(_)
 }
 
 ///|
-pub fn Env::is_primitive(self : Env, c : KerName) -> Bool {
+pub fn Env::is_primitive(self : Env, c : Constant) -> Bool {
   self.lookup_constant(c).const_body is Primitive(_)
 }
 
 ///|
-pub fn Env::is_symbol(self : Env, c : KerName) -> Bool {
+pub fn Env::is_symbol(self : Env, c : Constant) -> Bool {
   self.lookup_constant(c).const_body is Symbol(_)
 }
 
 ///|
-pub fn Env::get_primitive(self : Env, c : KerName) -> CPrimitive? {
+pub fn Env::get_primitive(self : Env, c : Constant) -> CPrimitive? {
   match self.lookup_constant(c).const_body {
     Primitive(p) => Some(p)
     _ => None
@@ -535,27 +619,27 @@ pub fn Env::get_primitive(self : Env, c : KerName) -> CPrimitive? {
 }
 
 ///|
-pub fn Env::is_int63_type(self : Env, c : KerName) -> Bool {
+pub fn Env::is_int63_type(self : Env, c : Constant) -> Bool {
   self.retroknowledge.retro_int63 == Some(c)
 }
 
 ///|
-pub fn Env::is_float64_type(self : Env, c : KerName) -> Bool {
+pub fn Env::is_float64_type(self : Env, c : Constant) -> Bool {
   self.retroknowledge.retro_float64 == Some(c)
 }
 
 ///|
-pub fn Env::is_string_type(self : Env, c : KerName) -> Bool {
+pub fn Env::is_string_type(self : Env, c : Constant) -> Bool {
   self.retroknowledge.retro_string == Some(c)
 }
 
 ///|
-pub fn Env::is_array_type(self : Env, c : KerName) -> Bool {
+pub fn Env::is_array_type(self : Env, c : Constant) -> Bool {
   self.retroknowledge.retro_array == Some(c)
 }
 
 ///|
-pub fn Env::is_primitive_type(self : Env, c : KerName) -> Bool {
+pub fn Env::is_primitive_type(self : Env, c : Constant) -> Bool {
   self.is_int63_type(c) ||
   self.is_float64_type(c) ||
   self.is_array_type(c) ||
@@ -563,7 +647,7 @@ pub fn Env::is_primitive_type(self : Env, c : KerName) -> Bool {
 }
 
 ///|
-pub fn Env::polymorphic_constant(self : Env, c : KerName) -> Bool {
+pub fn Env::polymorphic_constant(self : Env, c : Constant) -> Bool {
   self.lookup_constant(c).is_polymorphic()
 }
 
@@ -596,7 +680,7 @@ pub fn Env::type_in_type_ind(self : Env, ind : Inductive) -> Bool {
 }
 
 ///|
-pub fn Env::type_in_type_constant(self : Env, c : KerName) -> Bool {
+pub fn Env::type_in_type_constant(self : Env, c : Constant) -> Bool {
   !self.lookup_constant(c).const_typing_flags.check_universes
 }
 
@@ -629,8 +713,10 @@ pub fn Env::projection_repr_label(self : Env, p : ProjRepr) -> String {
 
 ///|
 /// Environ.projection_repr_constant
-pub fn Env::projection_repr_constant(self : Env, p : ProjRepr) -> KerName {
-  KerName::make(p.ind.mind.modpath, self.projection_repr_label(p))
+pub fn Env::projection_repr_constant(self : Env, p : ProjRepr) -> Constant {
+  let mind = p.ind.mind
+  let label = self.projection_repr_label(p)
+  KerPair::make(mind.user, mind.canonical).change_label(label)
 }
 
 ///|
@@ -845,8 +931,9 @@ pub fn Env::overwrite_structure(
   for field in sign {
     let (l, elem) = field
     env = match elem {
-      SFBconst(cb) => env.add_constant(KerName::make(mp, l), cb)
-      SFBmind(mib) => env.add_mind(KerName::make(mp, l), mib)
+      SFBconst(cb) =>
+        env.add_constant(constant_of_decl(KerName::make(mp, l), cb), cb)
+      SFBmind(mib) => env.add_mind(mind_of_decl(KerName::make(mp, l), mib), mib)
       SFBmodule(mb) => env.overwrite_module(MPdot(mp, l), mb)
       SFBmodtype(mtb) => env.add_modtype(MPdot(mp, l), mtb)
       SFBrules(r) => env.add_rewrite_rules(r.rewrules_rules)

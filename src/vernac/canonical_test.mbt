@@ -13,14 +13,14 @@
 //   End Sec.
 
 ///|
-fn canon_t_kn(dp : @kernel.DirPath, l : String) -> @kernel.KerName {
-  @kernel.KerName::make(MPfile(dp), l)
+fn canon_t_kn(dp : @kernel.DirPath, l : String) -> @kernel.Constant {
+  @kernel.KerPair::make2(MPfile(dp), l)
 }
 
 ///|
 /// The solutions of the canonical instances of projection [p], with the
 /// head of the value they are indexed by.
-fn canon_t_entries(p : @kernel.KerName) -> Array[String] {
+fn canon_t_entries(p : @kernel.Constant) -> Array[String] {
   let env = @library.Global::env()
   @pretyping.CSTable::entries_for(env, projection=ConstRef(p))
   .to_array()
@@ -65,7 +65,7 @@ fn canon_t_setup() -> @kernel.DirPath raise {
   )
   asm_t_push(dp, "px", ConstRef(px))
   asm_t_push(dp, "py", ConstRef(py))
-  let proj = (name : String, kn : @kernel.KerName) => @pretyping.StructureProjection::{
+  let proj = (name : String, kn : @kernel.Constant) => @pretyping.StructureProjection::{
     proj_name: Name(name),
     proj_true: true,
     proj_canonical: true,

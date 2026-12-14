@@ -371,7 +371,7 @@ fn[A] cint_sort_fields(
   complete~ : Bool,
   loc : @lib.Loc?,
   fields : @list.List[(@library.Qualid, A)],
-  completer : (Int, @kernel.KerName?, @kernel.Constructor) -> A raise,
+  completer : (Int, @kernel.Constant?, @kernel.Constructor) -> A raise,
 ) -> (Int, @kernel.GlobRef, @list.List[A])? raise {
   let _ = genv
   match fields {
@@ -398,7 +398,7 @@ fn[A] cint_sort_fields(
         let (field_glob_ref, this_field_record) = cint_intern_field_ref(
           field_ref,
         )
-        let the_proj = (p : (Int, @kernel.KerName?, Bool)) => match p {
+        let the_proj = (p : (Int, @kernel.Constant?, Bool)) => match p {
           (_, Some(glob_id), _) =>
             field_glob_ref == @kernel.GlobRef::ConstRef(glob_id)
           (_, None, _) => false

@@ -43,8 +43,8 @@ test "global: add a definition and look it up" {
     Lambda(gt_na("x"), Rel(1), Rel(1)),
   )
   let kn = @library.Global::add_constant("id_set", gt_def(body))
-  assert_eq(kn, @kernel.KerName::make(MPfile(dp), "id_set"))
-  assert_eq(@library.Global::constant_of_kn(kn), kn)
+  assert_eq(kn, @kernel.KerPair::make2(MPfile(dp), "id_set"))
+  assert_eq(@library.Global::constant_of_kn(kn.user), kn)
   let cb = @library.Global::lookup_constant(kn)
   assert_true(
     @kernel.eq_constr(

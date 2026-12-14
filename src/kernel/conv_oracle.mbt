@@ -84,6 +84,7 @@ pub fn[A : Compare] Pred::diff(self : Pred[A], other : Pred[A]) -> Pred[A] {
 #derive(Eq, Debug)
 pub(all) struct TransparentState {
   tr_var : Pred[String]
+  /// OCaml: a [Cpred] ([Constant.CanOrd]); the canonical names.
   tr_cst : Pred[KerName]
   tr_prj : Pred[ProjRepr]
 }
@@ -118,9 +119,9 @@ pub fn TransparentState::is_transparent_variable(
 ///|
 pub fn TransparentState::is_transparent_constant(
   self : TransparentState,
-  c : KerName,
+  c : Constant,
 ) -> Bool {
-  self.tr_cst.mem(c)
+  self.tr_cst.mem(c.canonical)
 }
 
 ///|
@@ -148,7 +149,7 @@ pub let oracle_default : OracleLevel = Level(0)
 #derive(Eq, Compare, Debug)
 pub(all) enum Evaluable {
   EvalVarRef(String)
-  EvalConstRef(KerName)
+  EvalConstRef(Constant)
   EvalProjectionRef(ProjRepr)
 }
 
@@ -157,9 +158,10 @@ pub(all) enum Evaluable {
 #derive(Eq, Debug)
 pub(all) struct Oracle {
   var_opacity : @sorted_map.SortedMap[String, OracleLevel]
-  cst_opacity : @sorted_map.SortedMap[KerName, OracleLevel]
+  cst_opacity : @sorted_map.SortedMap[Constant, OracleLevel]
   prj_opacity : @sorted_map.SortedMap[ProjRepr, OracleLevel]
   var_trstate : Pred[String]
+  /// the canonical names ([Cpred])
   cst_trstate : Pred[KerName]
   prj_trstate : Pred[ProjRepr]
 }
@@ -211,9 +213,9 @@ pub fn Oracle::set_strategy(
         self.cst_opacity.insert(c, l)
       }
       let cst_trstate = if l is Opaque {
-        self.cst_trstate.remove(c)
+        self.cst_trstate.remove(c.canonical)
       } else {
-        self.cst_trstate.add(c)
+        self.cst_trstate.add(c.canonical)
       }
       { ..self, cst_opacity, cst_trstate, }
     }

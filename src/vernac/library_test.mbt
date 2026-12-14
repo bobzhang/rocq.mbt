@@ -161,15 +161,15 @@ let libt_name_obj : (String, Unit) -> @library.Obj = @library.declare_named_obje
     ..@library.default_object("LIBTEST-NAME"),
     cache_function: on => {
       let ((sp, kn), _) = on
-      @library.Nametab::push(Until(1), sp, ConstRef(kn))
+      @library.Nametab::push(Until(1), sp, ConstRef(@kernel.KerPair::make1(kn)))
     },
     load_function: (i, on) => {
       let ((sp, kn), _) = on
-      @library.Nametab::push(Until(i), sp, ConstRef(kn))
+      @library.Nametab::push(Until(i), sp, ConstRef(@kernel.KerPair::make1(kn)))
     },
     open_function: (_, i, on) => {
       let ((sp, kn), _) = on
-      @library.Nametab::push(Exactly(i), sp, ConstRef(kn))
+      @library.Nametab::push(Exactly(i), sp, ConstRef(@kernel.KerPair::make1(kn)))
     },
     classify_function: _ => Keep,
   },
@@ -313,7 +313,7 @@ test "library: compile a library and Require it from another unit" {
   )
   // the kernel knows the constants of A
   let a_mp : @kernel.ModPath = MPfile(libt_dp("Lt.A"))
-  let ax : @kernel.Constant = @kernel.KerName::make(a_mp, "ax")
+  let ax : @kernel.Constant = @kernel.KerPair::make2(a_mp, "ax")
   assert_true(@library.Global::env().lookup_constant_opt(ax) is Some(_))
   // names: required but not imported
   assert_eq(libt_locate("A.ax"), Some(ConstRef(ax)))
@@ -323,7 +323,7 @@ test "library: compile a library and Require it from another unit" {
   assert_false(libt_module_located("M"))
   assert_eq(
     libt_locate("A.M.x"),
-    Some(ConstRef(@kernel.KerName::make(MPdot(a_mp, "M"), "x"))),
+    Some(ConstRef(@kernel.KerPair::make2(MPdot(a_mp, "M"), "x"))),
   )
   // Import Lt.A
   @vernac.DeclaremodsSynterp::import_module(
@@ -340,10 +340,10 @@ test "library: compile a library and Require it from another unit" {
   assert_true(libt_module_located("M"))
   assert_eq(
     libt_locate("M.x"),
-    Some(ConstRef(@kernel.KerName::make(MPdot(a_mp, "M"), "x"))),
+    Some(ConstRef(@kernel.KerPair::make2(MPdot(a_mp, "M"), "x"))),
   )
   // the opaque proof of th is accessible, and was checked
-  let th : @kernel.Constant = @kernel.KerName::make(a_mp, "th")
+  let th : @kernel.Constant = @kernel.KerPair::make2(a_mp, "th")
   let access = @vernac.Library::indirect_accessor()
   match @library.Global::lookup_constant(th).const_body {
     OpaqueDef(o) => {
@@ -376,7 +376,7 @@ test "library: compile a library and Require it from another unit" {
   )
   assert_eq(
     libt_locate("B.bx"),
-    Some(ConstRef(@kernel.KerName::make(MPfile(libt_dp("Lt.B")), "bx"))),
+    Some(ConstRef(@kernel.KerPair::make2(MPfile(libt_dp("Lt.B")), "bx"))),
   )
   assert_eq(libt_locate("A.ax"), Some(ConstRef(ax)))
 }
@@ -452,7 +452,7 @@ test "library: a corrupted table of opaque proofs" {
   ignore(libt_fresh("Lt.H"))
   // the table is read on first use: Require succeeds
   libt_require(["Lt.A"])
-  let th : @kernel.Constant = @kernel.KerName::make(
+  let th : @kernel.Constant = @kernel.KerPair::make2(
     MPfile(libt_dp("Lt.A")),
     "th",
   )
@@ -492,7 +492,7 @@ test "library: corrupted files" {
     libt_err(() => libt_require(["Lt.A"])),
     content=(
       #|Error when parsing .vo (from file /lib/A.vo) for library Lt.A: File /lib/A.vo
-      #|has bad version number 1296171263 (expected 1296171010). It is corrupted or
+      #|has bad version number 1296171263 (expected 1296171011). It is corrupted or
       #|was compiled with another version of Rocq.
     ),
   )

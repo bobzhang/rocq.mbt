@@ -13,9 +13,10 @@
 //   [putenv_from_file] (the ROCQ environment file of the shim) is done by
 //   Boot.Env's own reading of coq_environment.txt.
 // - The plugins linked in the program (statically: see PORTING.md,
-//   Plugins) are the Ltac plugin, tauto, Number/String Notation, cc and
-//   firstorder; their initialisation runs because this package imports
-//   them.
+//   Plugins) are the Ltac plugin, tauto, Number/String Notation, cc,
+//   firstorder, derive, extraction, btauto, rtauto, ring, nsatz,
+//   ssrmatching, ssreflect and ssreflect_rewrite; their initialisation runs
+//   because this package imports them.
 // - Subcommands whose programs are not ported (native-precompile, check,
 //   votour, preprocess-mlg (use [moon run src/coqpp]), dep, find, doc, wc,
 //   workmgr, tex, makefile, timelog2html, repl-with-drop, print-mod-uid)

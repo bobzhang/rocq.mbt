@@ -7,11 +7,6 @@
 // * The local types [namedobject]/[namedmodule] have their constructors
 //   prefixed ([SubConstant], [SubIndType], ...) to avoid clashing with other
 //   names of the package; most helpers are prefixed with [subtyping_].
-// * [check_constant_alias]/[check_inductive_alias] take the user and the
-//   canonical names explicitly, since [Constant]/[MutInd] are single kernel
-//   names in this port (see mod_subst.mbt). For the same reason the
-//   inductive alias check in [subtyping_check_inductive] uses
-//   [subst_mind_pair].
 // * Errors of different kinds can be raised (module typing errors, universe
 //   or quality inconsistencies when pushing contexts, rewrite-rule errors when
 //   adding structures), so the functions have the generic [raise] effect.
@@ -52,7 +47,7 @@ fn add_mib_nameobjects(
   mib : MutualInductiveBody,
   map : @sorted_map.SortedMap[String, NamedObject],
 ) -> @sorted_map.SortedMap[String, NamedObject] {
-  let ind = KerName::make(mp, l)
+  let ind = KerPair::make2(mp, l)
   let mut map = map
   for j = mib.mind_packets.length() - 1; j >= 0; j = j - 1 {
     let oib = mib.mind_packets[j]
@@ -504,7 +499,7 @@ fn[S] subtyping_check_inductive(
     }
     cst
   }
-  let mind = kn1
+  let mind = KerPair::make1(kn1)
   let check_cons_types = (
     i : Int32,
     cst : S,
@@ -569,13 +564,10 @@ fn[S] subtyping_check_inductive(
   {
     let kn1_ = kn_of_delta(reso1, kn1)
     let kn2_ = kn_of_delta(reso2, kn2)
-    let (_, mind2_canonical) = subst_mind_pair(subst2, kn2, kn2_)
-    if !(kn2 == kn2_ || kn1_ == mind2_canonical) {
-      raise sig_mismatch(
-        trace,
-        l,
-        NotEqualInductiveAliases(kn1_, mind2_canonical),
-      )
+    let mind1 = KerPair::make(kn1, kn1_)
+    let mind2 = subst_mind(subst2, KerPair::make(kn2, kn2_))
+    if !(kn2 == kn2_ || kn1_ == mind2.canonical) {
+      raise sig_mismatch(trace, l, NotEqualInductiveAliases(mind1, mind2))
     }
   }
   // simple things first
@@ -665,19 +657,19 @@ fn[S] subtyping_check_constant(
 }
 
 ///|
-/// Subtyping.check_constant_alias: [cb] declared with user name [user] and
-/// canonical name [canonical] must be compatible with the body of
-/// [canonical] in [env].
+/// Subtyping.check_constant_alias: [cb] declared as [cst] must be
+/// compatible with the body of the canonical name of [cst] in [env].
 pub fn check_constant_alias(
   env : Env,
-  user~ : KerName,
-  canonical~ : KerName,
+  cst : Constant,
   cb : ConstantBody,
 ) -> Unit raise {
+  let user = cst.user
+  let canonical = cst.canonical
   if user == canonical {
     return
   }
-  let target = canonical
+  let target = KerPair::make1(canonical)
   let target_body = env.lookup_constant(target)
   let target_body = match (target_body.const_body, cb.const_body) {
     (Undef(_) | OpaqueDef(_), Def(_)) => {
@@ -707,14 +699,15 @@ pub fn check_constant_alias(
 /// Subtyping.check_inductive_alias (see [check_constant_alias]).
 pub fn check_inductive_alias(
   env : Env,
-  user~ : KerName,
-  canonical~ : KerName,
+  mind : MutInd,
   mib : MutualInductiveBody,
 ) -> Unit raise {
+  let user = mind.user
+  let canonical = mind.canonical
   if user == canonical {
     return
   }
-  let target = canonical
+  let target = KerPair::make1(canonical)
   let target_body = env.lookup_mind(target)
   let target_mp = canonical.modpath
   let target_label = canonical.label

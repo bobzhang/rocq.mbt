@@ -68,8 +68,8 @@ test "orders: Name, ModPath and KerName.compare" {
 ///|
 test "orders: Ind/Construct compare the index first" {
   let top : @kernel.ModPath = MPfile(ord_dp(["Top"]))
-  let a = @kernel.KerName::make(top, "a")
-  let b = @kernel.KerName::make(top, "b")
+  let a = @kernel.KerPair::make2(top, "a")
+  let b = @kernel.KerPair::make2(top, "b")
   let ia : @kernel.Inductive = { mind: a, idx: 1 }
   let ib : @kernel.Inductive = { mind: b, idx: 0 }
   assert_eq(ord_sign(Compare::compare(ib, ia)), -1)
@@ -94,12 +94,13 @@ test "orders: kernel names and global references in HMap key order" {
   assert_eq(s.to_array().map(k => k.label), [
     "O", "S", "a", "b", "zz", "bar", "foo", "nat", "plus",
   ])
-  let nat : @kernel.Inductive = { mind: kn("nat"), idx: 0 }
+  let con = (l : String) => @kernel.KerPair::make1(kn(l))
+  let nat : @kernel.Inductive = { mind: con("nat"), idx: 0 }
   let grs : Array[@kernel.GlobRef] = [
     ConstructRef({ ind: nat, idx: 2 }),
     ConstructRef({ ind: nat, idx: 1 }),
     IndRef(nat),
-    ConstRef(kn("plus")),
+    ConstRef(con("plus")),
     VarRef("x"),
     VarRef("H"),
   ]
@@ -112,14 +113,14 @@ test "orders: kernel names and global references in HMap key order" {
   assert_eq(gs.to_array(), [
     VarRef("H"),
     VarRef("x"),
-    ConstRef(kn("plus")),
+    ConstRef(con("plus")),
     IndRef(nat),
     ConstructRef({ ind: nat, idx: 1 }),
     ConstructRef({ ind: nat, idx: 2 }),
   ])
   // GlobRef.UserOrd.compare: VarRef < ConstRef < IndRef < ConstructRef
   assert_eq(
-    ord_sign(@kernel.GlobRef::raw_compare(IndRef(nat), ConstRef(kn("plus")))),
+    ord_sign(@kernel.GlobRef::raw_compare(IndRef(nat), ConstRef(con("plus")))),
     1,
   )
 }
