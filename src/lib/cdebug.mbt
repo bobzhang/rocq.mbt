@@ -188,3 +188,11 @@ pub fn CDebug::misc() -> CDebugFlag {
 pub fn CDebug::pp_misc(x : () -> Pp raise) -> Unit raise {
   (cdebug_misc.1)(x)
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(cdebug_warn_unknown_debug)
+  @clib.keep_alive(cdebug_misc)
+}

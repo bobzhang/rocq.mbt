@@ -215,7 +215,7 @@ pub fn Structure::projection_number(
 ///|
 /// Register the summaries at initialisation.
 fn init {
-  ignore(prim_table)
-  ignore(structure_table)
-  ignore(projection_table)
+  @clib.keep_alive(prim_table)
+  @clib.keep_alive(structure_table)
+  @clib.keep_alive(projection_table)
 }

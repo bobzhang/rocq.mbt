@@ -12,6 +12,8 @@ pub fn clear_hashcons_tables() -> Unit
 
 pub fn[V] hashcons_array((V) -> (Int32, V), Array[V]) -> (Int32, Array[V])
 
+pub fn[X] keep_alive(X) -> Unit
+
 pub fn ocaml_int(Int64) -> Int64
 
 pub fn register_hashcons_table(() -> Unit) -> Unit

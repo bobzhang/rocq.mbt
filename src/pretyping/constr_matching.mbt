@@ -1648,5 +1648,5 @@ pub fn is_matching_appsubterm_cached(
 
 ///|
 fn init {
-  ignore(warn_meta_collision)
+  @clib.keep_alive(warn_meta_collision)
 }

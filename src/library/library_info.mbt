@@ -33,3 +33,11 @@ pub fn warn_library_info(
     warn_library.warn(loc?, dp, infos)
   }
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(warn_library)
+  @clib.keep_alive(warn_library_transitive)
+}

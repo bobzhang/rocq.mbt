@@ -1635,3 +1635,11 @@ fn ind_compute_case_signature(
   }
   result
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(ind_warn_cannot_remove_as_expected)
+  @clib.keep_alive(ind_warn_unused_intro_pattern)
+}

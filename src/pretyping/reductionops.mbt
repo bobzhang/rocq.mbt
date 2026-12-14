@@ -386,10 +386,10 @@ pub fn ReductionBehaviour::print(c : @kernel.KerName) -> @lib.Pp raise {
 ///|
 /// Register the summaries and objects at initialisation.
 fn init {
-  ignore(constant_effect_table)
-  ignore(in_reduction_effect)
-  ignore(red_behaviour_table)
-  ignore(in_red_behaviour)
+  @clib.keep_alive(constant_effect_table)
+  @clib.keep_alive(in_reduction_effect)
+  @clib.keep_alive(red_behaviour_table)
+  @clib.keep_alive(in_red_behaviour)
 }
 
 // Stack ---------------------------------------------------------------------

@@ -1616,3 +1616,10 @@ pub let congr_scheme_kind : SchemeKind[Individual] = eqsch_declare(
     )
   },
 )
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(congr_scheme_kind)
+}

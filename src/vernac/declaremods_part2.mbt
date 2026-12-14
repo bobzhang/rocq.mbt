@@ -2057,3 +2057,12 @@ pub fn process_module_binding(
 fn init {
   append_end_library_hook(() => @engine.do_print_results_at_close())
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(dmods_openmod_syntax_info)
+  @clib.keep_alive(dmods_openmod_info)
+  @clib.keep_alive(dmods_openmodtype_info)
+}

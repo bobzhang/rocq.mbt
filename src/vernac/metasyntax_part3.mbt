@@ -1243,3 +1243,14 @@ pub fn declare_custom_entry(local_ : LocalityFlag, s : String) -> Unit raise {
   }
   @library.Lib::add_leaf(msyn_in_custom_entry(s, local_))
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(msyn_in_scope)
+  @clib.keep_alive(msyn_warn_at_level_200)
+  @clib.keep_alive(msyn_in_scope_command)
+  @clib.keep_alive(msyn_in_notation_activation)
+  @clib.keep_alive(msyn_in_custom_entry)
+}

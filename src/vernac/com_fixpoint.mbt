@@ -1890,3 +1890,11 @@ pub fn do_mutually_recursive(
     }
   }
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(cfix_warn_non_full_mutual)
+  @clib.keep_alive(cfix_warn_non_recursive)
+}

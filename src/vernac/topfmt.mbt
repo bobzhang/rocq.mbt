@@ -1163,3 +1163,10 @@ pub fn pr_cmd_header(com : VernacControl) -> @lib.Pp {
   @lib.str(cmd) +
   @lib.str("] ")
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(system_warn_using_current_directory)
+}

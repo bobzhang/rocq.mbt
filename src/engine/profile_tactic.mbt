@@ -1046,3 +1046,10 @@ pub fn do_print_results_at_close() -> Unit {
     print_results(cutoff=None)
   }
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(profile_stack)
+}

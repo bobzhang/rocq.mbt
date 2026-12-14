@@ -3448,3 +3448,11 @@ pub fn ustate_internal_reboot(
   }
   uctx2
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(template_default_univs_ref)
+  @clib.keep_alive(template_default_univs_obj)
+}

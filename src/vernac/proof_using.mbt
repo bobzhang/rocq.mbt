@@ -604,3 +604,11 @@ fn init {
 pub fn ProofUsing::get_default_proof_using() -> SectionSubsetExpr? {
   pu_value.val
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(pu_warn_redefine_collection)
+  @clib.keep_alive(pu_warn_variable_shadowing)
+}

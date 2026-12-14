@@ -1280,3 +1280,10 @@ pub fn translate_vernac(
     VernacSynPure(e) => ve_translate_pure_vernac(loc?, atts~, e)
   }
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(ve_warn_unknown_scheme_kind)
+}

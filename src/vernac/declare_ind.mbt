@@ -581,3 +581,13 @@ pub fn DeclareIndInternal::obj_inductive() -> @clib.DynTag[
 ] {
   dind_obj_inductive
 }
+
+///|
+/// Registrations made by top-level [let]s of this file (a [let] that is
+/// never read is not evaluated: see [@clib.keep_alive]).
+fn init {
+  @clib.keep_alive(dind_obj_inductive)
+  @clib.keep_alive(dind_in_prim)
+  @clib.keep_alive(dind_warn_non_primitive_record)
+  @clib.keep_alive(dind_default_prop_dep_elim)
+}
