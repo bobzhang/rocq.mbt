@@ -24,6 +24,8 @@ import {
 } for "wbtest"
 
 import {
+  "bobzhang/rocq/src/gramlib",
+  "bobzhang/rocq/src/plugins/ltac",
   "moonbitlang/core/async",
   "moonbitlang/core/async/fs",
   "bobzhang/rocq/src/coqpp/lib" @coqpplib,
