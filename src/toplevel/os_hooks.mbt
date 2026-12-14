@@ -361,6 +361,15 @@ pub fn install_os_hooks() -> Unit {
     }
     os_flush_stdout()
   })
+  // the standard error is unbuffered (a prompt without newline shows)
+  let eft = @vernac.err_ft.val
+  let eo = eft.get_out_functions()
+  eft.set_out_functions({
+    out_string: s => os_write_stderr(s),
+    out_flush: () => (),
+    out_newline: () => os_write_stderr("\n"),
+  })
+  ignore(eo)
   // [Format.pp_print_flush] on the standard formatter flushes [stdout]
   let ft = @vernac.std_ft.val
   let o = ft.get_out_functions()
@@ -402,9 +411,6 @@ pub fn install_os_hooks() -> Unit {
 // Standard input
 
 ///|
-let os_stdin : Ref[@fs.File?] = Ref(None)
-
-///|
 /// Bytes read from the standard input and not consumed yet.
 let os_stdin_pending : Array[Byte] = []
 
@@ -412,30 +418,21 @@ let os_stdin_pending : Array[Byte] = []
 let os_stdin_eof : Ref[Bool] = Ref(false)
 
 ///|
+#borrow(buf)
+extern "C" fn os_read_stdin_ffi(buf : Bytes, len : Int) -> Int = "rocq_toplevel_read_stdin"
+
+///|
+#borrow(buf)
+extern "C" fn os_write_stderr_ffi(buf : Bytes, len : Int) = "rocq_toplevel_write_stderr"
+
+///|
 /// Read more bytes from the standard input; false at end of file.
 fn os_stdin_fill() -> Bool {
   if os_stdin_eof.val {
     return false
   }
-  let file = match os_stdin.val {
-    Some(f) => f
-    None =>
-      try @fs.open("/dev/stdin", mode=ReadOnly) catch {
-        _ => {
-          os_stdin_eof.val = true
-          return false
-        }
-      } noraise {
-        f => {
-          os_stdin.val = Some(f)
-          f
-        }
-      }
-  }
-  let buf : FixedArray[Byte] = FixedArray::make(4096, b'\x00')
-  let n = file.read_into(buf.mut_view()) catch {
-    _ => 0
-  }
+  let buf = Bytes::make(4096, b'\x00')
+  let n = os_read_stdin_ffi(buf, 4096)
   if n <= 0 {
     os_stdin_eof.val = true
     false
@@ -445,6 +442,14 @@ fn os_stdin_fill() -> Bool {
     }
     true
   }
+}
+
+///|
+/// [output_string stderr s; flush stderr] (unbuffered, after flushing the
+/// standard output).
+pub fn os_write_stderr(s : String) -> Unit {
+  let b = @utf8.encode(s)
+  os_write_stderr_ffi(b, b.length())
 }
 
 ///|

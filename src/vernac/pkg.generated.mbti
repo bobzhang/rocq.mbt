@@ -2525,6 +2525,7 @@ pub fn Terminal::has_style() -> Bool
 pub fn Terminal::make(fg_color? : TerminalColor, bg_color? : TerminalColor, bold? : Bool, italic? : Bool, underline? : Bool, negative? : Bool, style? : TerminalStyle, prefix? : String, suffix? : String) -> TerminalStyle
 pub fn Terminal::merge(TerminalStyle, TerminalStyle) -> TerminalStyle
 pub fn Terminal::parse(String) -> @list.List[(String, TerminalStyle)]
+pub fn Terminal::repr(TerminalStyle) -> Array[Int32]
 pub fn Terminal::set_has_style(() -> Bool) -> Unit
 
 #derive(Eq, @debug.Debug)

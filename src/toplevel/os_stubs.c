@@ -38,3 +38,21 @@ MOONBIT_FFI_EXPORT moonbit_bytes_t rocq_toplevel_strerror(int err) {
 #include <stdio.h>
 
 MOONBIT_FFI_EXPORT void rocq_toplevel_fflush_stdout(void) { fflush(stdout); }
+
+// [read(0, buf, len)]: the standard input (pipes and terminals do not
+// support pread). Returns the number of bytes read, 0 at end of file, -1 on
+// error.
+MOONBIT_FFI_EXPORT int rocq_toplevel_read_stdin(moonbit_bytes_t buf, int len) {
+  ssize_t n;
+  do {
+    n = read(0, buf, (size_t)len);
+  } while (n < 0 && errno == EINTR);
+  return (int)n;
+}
+
+// Unbuffered write of [len] bytes on the standard error.
+MOONBIT_FFI_EXPORT void rocq_toplevel_write_stderr(moonbit_bytes_t buf, int len) {
+  fflush(stdout);
+  fwrite(buf, 1, (size_t)len, stderr);
+  fflush(stderr);
+}

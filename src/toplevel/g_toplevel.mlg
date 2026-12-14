@@ -1,0 +1,124 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of toplevel/g_toplevel.mlg: the grammar rules are upstream's, the
+   code blocks are MoonBit. Regenerate g_toplevel.mbt with
+
+     moon run src/coqpp -- -o src/toplevel/g_toplevel.mbt \
+       --api Procq=@parsing.Procq:: --api Tok=@parsing.Tok:: \
+       --api CLexer=@parsing.CLexer:: \
+       --qualid Pvernac.Vernac_=@vernac.vernac_ \
+       src/toplevel/g_toplevel.mlg
+
+   (checked by uptodate_test.mbt). This is the only grammar file of the
+   package, so its extension runs in a plain [fn init] (no [--init]).
+
+   Deviations:
+   - The type [vernac_toplevel] is [VernacToplevel]; the inline record of
+     [VernacShowGoalAt] is labelled arguments [gid~, sid~].
+   - The entries of [Procq.Prim] that upstream opens ([natural], [qualid])
+     are package-level aliases defined below.
+   - [Pvernac.Vernac_.main_entry] is [@vernac.vernac_main_entry]
+     ([--qualid Pvernac.Vernac_=@vernac.vernac_]).
+   - The function [vernac_toplevel pm] defined at the end of upstream's
+     file shadows the entry of the same name; MoonBit has no shadowing of
+     top-level names, so it is [g_toplevel_vernac_toplevel(pm)] (the
+     coqpp translation of [G_toplevel.vernac_toplevel]) and the entry keeps
+     the name [vernac_toplevel]. *)
+
+DECLARE GLOBAL PLUGIN
+
+{
+// Port of toplevel/g_toplevel.mlg (generated from g_toplevel.mlg by coqpp:
+// the code blocks are copied verbatim). See g_toplevel.mlg for the
+// deviations.
+
+///|
+/// [G_toplevel.vernac_toplevel]: vernaculars specific to the toplevel.
+pub(all) enum VernacToplevel {
+  VernacBackTo(Int)
+  VernacDrop
+  VernacQuit
+  VernacControl(@vernac.VernacControl)
+  VernacShowGoalAt(gid~ : Int, sid~ : Int)
+  VernacShowGoal(@vernac.GoalReference)
+  VernacShowProofDiffs(@vernac.DiffOpt)
+}
+
+///|
+/// [G_toplevel.vernac_toplevel] (the entry)
+pub let vernac_toplevel : @parsing.Entry[VernacToplevel?] = @parsing.Procq::entry_make(
+  "toplevel:vernac_toplevel",
+)
+
+///|
+/// [test_show_goal]
+let test_show_goal : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "test_show_goal",
+  @parsing.Lookahead::lk_kw("Show")
+  .seq(@parsing.Lookahead::lk_kw("Goal"))
+  .seq(@parsing.Lookahead::lk_nat()),
+)
+
+///|
+/// [test_show_natural]
+let test_show_natural : @parsing.Entry[Unit] = @parsing.Lookahead::to_entry(
+  "test_show_natural",
+  @parsing.Lookahead::lk_kw("Show").seq(@parsing.Lookahead::lk_nat()),
+)
+
+///|
+/// [Procq.Prim.natural] (opened upstream)
+let natural : @parsing.Entry[Int] = @parsing.natural
+
+///|
+/// [Procq.Prim.qualid] (opened upstream)
+let qualid : @parsing.Entry[@library.Qualid] = @parsing.qualid
+}
+
+GRAMMAR EXTEND Gram
+  GLOBAL: vernac_toplevel;
+  vernac_toplevel: FIRST
+    [ [ IDENT "Drop"; "." -> { Some(VernacDrop) }
+      | IDENT "Quit"; "." -> { Some(VernacQuit) }
+      | IDENT "BackTo"; n = natural; "." ->
+        { Some(VernacBackTo(n)) }
+      (* show a goal for the specified proof state *)
+      | test_show_goal; IDENT "Show"; IDENT "Goal"; gid = natural; IDENT "at"; sid = natural; "." ->
+        { Some(VernacShowGoalAt(gid~, sid~)) }
+      | IDENT "Show"; IDENT "Proof"; IDENT "Diffs"; removed = OPT [ IDENT "removed" -> { () } ]; "." ->
+        { Some(VernacShowProofDiffs(
+          if removed is None { @vernac.DiffOpt::DiffOn } else { @vernac.DiffOpt::DiffRemoved })) }
+      | IDENT "Show"; "."-> { Some(VernacShowGoal(@vernac.GoalReference::OpenSubgoals)) }
+      | test_show_natural; IDENT "Show"; n = natural; "." -> { Some(VernacShowGoal(@vernac.GoalReference::NthGoal(n))) }
+      | IDENT "Show"; IDENT "Diffs"; id = qualid; "." -> { Some(VernacShowGoal(@vernac.GoalReference::GoalId(id))) }
+      | cmd = Pvernac.Vernac_.main_entry ->
+              { match cmd {
+                None => None
+                Some(v) => Some(VernacControl(v))
+              } }
+      ]
+    ]
+  ;
+END
+
+{
+
+///|
+/// [G_toplevel.vernac_toplevel pm]: the toplevel entry for the proof mode
+/// [pm].
+pub fn g_toplevel_vernac_toplevel(
+  pm : String?,
+) -> @parsing.Entry[VernacToplevel?] {
+  @vernac.pvernac_unsafe_set_tactic_entry(pm)
+  vernac_toplevel
+}
+
+}

@@ -4,12 +4,14 @@ package "bobzhang/rocq/src/toplevel"
 import {
   "bobzhang/rocq/src/boot",
   "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/parsing",
   "bobzhang/rocq/src/proofs",
   "bobzhang/rocq/src/stm",
   "bobzhang/rocq/src/sysinit",
   "bobzhang/rocq/src/vernac",
   "moonbitlang/core/debug",
   "moonbitlang/core/list",
+  "moonbitlang/core/ref",
 }
 
 // Values
@@ -31,6 +33,8 @@ pub fn coqcargs_parse(@list.List[String]) -> Coqcargs
 
 pub fn coqloop_feed(@lib.Feedback) -> Unit
 
+pub fn coqloop_loop(state~ : VernacState) -> VernacState raise
+
 pub fn coqloop_run(opts~ : @sysinit.Coqargs, state~ : VernacState) -> Unit raise
 
 pub let coqtop_specific_usage : @boot.SpecificUsage
@@ -44,6 +48,8 @@ pub fn ensure_exists_with_prefix(src~ : String, tgt~ : String?, src_ext~ : Strin
 pub fn ensure_no_pending_proofs(filename~ : String, @vernac.Vernacstate) -> Unit raise
 
 pub fn[T] fatal_error(@lib.Pp) -> T
+
+pub fn g_toplevel_vernac_toplevel(String?) -> @parsing.Entry[VernacToplevel?]
 
 pub fn init_color(Color) -> Unit raise
 
@@ -65,9 +71,15 @@ pub fn ltac_debug_parse() -> @vernac.DebugAction
 
 pub fn make_time_output(@sysinit.TimeConfig) -> TimeOutput raise
 
+pub let ml_toplevel_include_ran : @ref.Ref[Bool]
+
+pub let ml_toplevel_state : @ref.Ref[VernacState?]
+
 pub fn os_digest_file(String) -> String raise @vernac.SysError
 
 pub fn os_file_system() -> @vernac.FileSystem
+
+pub fn os_flush_stdout() -> Unit
 
 pub fn os_getcwd() -> String
 
@@ -85,6 +97,8 @@ pub fn os_read_file(String) -> String raise @vernac.SysError
 
 pub fn os_read_line() -> String?
 
+pub fn os_write_stderr(String) -> Unit
+
 pub fn parse_extra_colors(emacs~ : Bool, @list.List[String]) -> (Color, @list.List[String])
 
 pub fn print_style_tags(Color) -> Unit raise
@@ -97,13 +111,21 @@ pub fn record_in_aux_at(loc? : @lib.Loc, String, String) -> Unit
 
 pub fn record_in_aux_set_at(loc? : @lib.Loc) -> Unit
 
+pub fn set_coqloop_input(() -> Char?) -> Unit
+
+pub fn set_prompt(() -> String raise) -> Unit
+
 pub fn start_aux_file(aux_file~ : String, v_file~ : String) -> Unit
 
 pub fn[A, B] start_coq(CustomToplevel[(A, @stm.StmOpt), B], @list.List[String]) -> Unit raise
 
 pub fn stop_aux_file() -> Unit
 
+pub let top_buffer : InputBuffer
+
 pub fn toplevel_flush_all() -> Unit
+
+pub let vernac_toplevel : @parsing.Entry[VernacToplevel?]
 
 pub let vo_stub_magic : String
 
@@ -153,6 +175,10 @@ pub(all) struct CustomToplevel[A, B] {
   run : (A, @sysinit.Coqargs, B) -> Unit raise
 }
 
+pub struct InputBuffer {
+  // private fields
+}
+
 pub(all) enum RunMode {
   Interactive
   Batch
@@ -174,6 +200,16 @@ pub(all) struct VernacState {
   sid : @lib.Stateid
   proof : @proofs.Proof?
   time : TimeOutput?
+}
+
+pub(all) enum VernacToplevel {
+  VernacBackTo(Int32)
+  VernacDrop
+  VernacQuit
+  VernacControl(@lib.CAst[@vernac.VernacControlGenR[@lib.CAst[@vernac.ControlFlagR], @vernac.SynterpVernacExpr]])
+  VernacShowGoalAt(gid~ : Int32, sid~ : Int32)
+  VernacShowGoal(@vernac.GoalReference)
+  VernacShowProofDiffs(@vernac.DiffOpt)
 }
 
 // Type aliases
