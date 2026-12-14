@@ -1,12 +1,139 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "bobzhang/rocq/src/plugins/ring"
 
+import {
+  "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/interp",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/parsing",
+  "bobzhang/rocq/src/plugins/ltac",
+  "bobzhang/rocq/src/pretyping",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
+}
+
 // Values
+pub fn add_field_theory(String, @lib.CAst[@interp.ConstrExprR], @list.List[FieldMod[@lib.CAst[@interp.ConstrExprR]]]) -> Unit raise
+
+pub fn add_map(String, Protection) -> Unit
+
+pub fn add_theory(String, @lib.CAst[@interp.ConstrExprR], @list.List[RingMod[@lib.CAst[@interp.ConstrExprR]]]) -> Unit raise
+
+pub fn field_lookup(@ltac.TacValue, @list.List[@kernel.Constr], @list.List[@kernel.Constr], @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let field_mod : @parsing.Entry[FieldMod[@lib.CAst[@interp.ConstrExprR]]]
+
+pub let field_mods : @parsing.Entry[@list.List[FieldMod[@lib.CAst[@interp.ConstrExprR]]]]
+
+pub fn print_fields() -> Unit raise
+
+pub fn print_rings() -> Unit raise
+
+pub fn protect_red(String, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
+
+pub fn protect_tac(String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn protect_tac_in(String, String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn ring_lookup(@ltac.TacValue, @list.List[@kernel.Constr], @list.List[@kernel.Constr], @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let ring_mod : @parsing.Entry[RingMod[@lib.CAst[@interp.ConstrExprR]]]
+
+pub let ring_mods : @parsing.Entry[@list.List[RingMod[@lib.CAst[@interp.ConstrExprR]]]]
+
 pub let ring_plugin_name : String
+
+pub let wit_field_mod : @pretyping.GenargType[FieldMod[@lib.CAst[@interp.ConstrExprR]], @pretyping.Empty, @pretyping.Empty]
+
+pub let wit_field_mods : @pretyping.GenargType[@list.List[FieldMod[@lib.CAst[@interp.ConstrExprR]]], @pretyping.Empty, @pretyping.Empty]
+
+pub let wit_ring_mod : @pretyping.GenargType[RingMod[@lib.CAst[@interp.ConstrExprR]], @pretyping.Empty, @pretyping.Empty]
+
+pub let wit_ring_mods : @pretyping.GenargType[@list.List[RingMod[@lib.CAst[@interp.ConstrExprR]]], @pretyping.Empty, @pretyping.Empty]
 
 // Errors
 
 // Types and methods
+pub(all) enum CoeffSpec[C] {
+  Computational(C)
+  Abstract
+  Morphism(C)
+}
+
+pub(all) enum CstTacSpec {
+  CstTac(@lib.CAst[@ltac.GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.RTacexpr, @pretyping.RLevel]])
+  Closed(@list.List[@lib.CAst[@library.FullPath]])
+}
+
+pub(all) struct FieldInfo {
+  field_name : String
+  field_carrier : @kernel.Constr
+  field_req : @kernel.Constr
+  field_cst_tac : @lib.CAst[@ltac.GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.GTacexpr, @pretyping.GLevel]]
+  field_pow_tac : @lib.CAst[@ltac.GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.GTacexpr, @pretyping.GLevel]]
+  field_ok : @kernel.Constr
+  field_simpl_eq_ok : @kernel.Constr
+  field_simpl_ok : @kernel.Constr
+  field_simpl_eq_in_ok : @kernel.Constr
+  field_cond : @kernel.Constr
+  field_pre_tac : @lib.CAst[@ltac.GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.GTacexpr, @pretyping.GLevel]]
+  field_post_tac : @lib.CAst[@ltac.GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.GTacexpr, @pretyping.GLevel]]
+}
+
+pub(all) enum FieldMod[C] {
+  Ring_mod(RingMod[C])
+  Inject(@lib.CAst[@interp.ConstrExprR])
+}
+
+pub(all) enum ProtectFlag {
+  Eval
+  Prot
+  Rec
+}
+
+pub(all) struct Protection {
+  with_eq : Bool
+  arguments : @list.List[(() -> @kernel.GlobRef raise, Reduction[(Int32) -> ProtectFlag])]
+}
+
+pub(all) struct RProtection {
+  r_with_eq : Bool
+  r_arguments : @list.List[(@kernel.GlobRef, Reduction[(Int32) -> ProtectFlag])]
+}
+
+pub(all) enum Reduction[A] {
+  Full
+  Arg(A)
+}
+
+pub(all) struct RingInfo {
+  ring_name : String
+  ring_carrier : @kernel.Constr
+  ring_req : @kernel.Constr
+  ring_setoid : @kernel.Constr
+  ring_ext : @kernel.Constr
+  ring_morph : @kernel.Constr
+  ring_th : @kernel.Constr
+  ring_cst_tac : @lib.CAst[@ltac.GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.GTacexpr, @pretyping.GLevel]]
+  ring_pow_tac : @lib.CAst[@ltac.GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.GTacexpr, @pretyping.GLevel]]
+  ring_lemma1 : @kernel.Constr
+  ring_lemma2 : @kernel.Constr
+  ring_pre_tac : @lib.CAst[@ltac.GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.GTacexpr, @pretyping.GLevel]]
+  ring_post_tac : @lib.CAst[@ltac.GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.GTacexpr, @pretyping.GLevel]]
+}
+
+pub(all) enum RingMod[C] {
+  Ring_kind(CoeffSpec[C])
+  Const_tac(CstTacSpec)
+  Pre_tac(@lib.CAst[@ltac.GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.RTacexpr, @pretyping.RLevel]])
+  Post_tac(@lib.CAst[@ltac.GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.RTacexpr, @pretyping.RLevel]])
+  Setoid(@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR])
+  Pow_spec(CstTacSpec, @lib.CAst[@interp.ConstrExprR])
+  Sign_spec(@lib.CAst[@interp.ConstrExprR])
+  Div_spec(@lib.CAst[@interp.ConstrExprR])
+}
 
 // Type aliases
 
