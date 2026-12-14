@@ -33,14 +33,13 @@
 //
 // The declaration of the plugin to Mltop (extraction_plugin.mbt; upstream
 // the DECLARE PLUGIN of g_extraction.mlg) comes first. Then each module
-// has its section below, in link order; the later stages of the port
-// insert theirs at the marked places (Scheme, Ocaml, Json, Haskell:
-// their registrations if any; Extraction: the [Hook.set
-// type_scheme_nb_args_hook] block; Extract_env; G_extraction: the
-// top-level [let]s and [let () =] blocks of the grammar file and the
-// call of its coqpp-generated init function). Miniml, Mlutil, Common and
-// Modutil register nothing (Common's table of languages is a plain ref,
-// filled by Extract_env's registrations of the built-in backends).
+// has its section below, in link order (Extraction: the [Hook.set
+// type_scheme_nb_args_hook] block; Extract_env: the registrations of the
+// built-in languages; G_extraction: the VERNAC ARGUMENT EXTENDs and the
+// call of its coqpp-generated init function). Miniml, Mlutil, Common,
+// Modutil and the backends register nothing (Common's table of languages
+// is a plain ref, filled by Extract_env's registrations of the built-in
+// backends).
 // MoonBit runs the [fn init] blocks of a file in source order and
 // evaluates the top-level [let]s that a block reads just before it, in an
 // unspecified order: hence one block per registering [let] (passed to

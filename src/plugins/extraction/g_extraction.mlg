@@ -30,6 +30,9 @@
    - The printers [pr_mlname], [pr_int_or_id], [pr_language] are prefixed
      by [gext_] and eta-expanded in the PRINTED BY clauses (a named
      function is not a raising closure in MoonBit).
+   - [Id.t] is [String] (PORTING.md): [ArgId (Id.of_string id)] and
+     [External (Id.to_string id)] are [ArgId(id)] and [External(id)] (a
+     [preident] is a valid identifier).
    - The bodies of the commands with [STATE opaque_access] and [STATE
      proof_query] are functions of the state (coqpp applies them to it):
      [{ opaque_access => simple_extraction(opaque_access~, x) }],
