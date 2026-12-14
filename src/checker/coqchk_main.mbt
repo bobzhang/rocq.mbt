@@ -613,6 +613,31 @@ fn chk_parse_args(args : Array[String]) -> Unit raise {
 }
 
 ///|
+/// The body of [init_with_argv argv] (after the feeder is added).
+fn chk_init(args : Array[String]) -> @kernel.SafeEnvironment raise {
+  chk_parse_args(args)
+  let coqenv = @boot.Env::maybe_init(
+    boot=chk_boot.val,
+    coqlib=chk_coqlib.val,
+    warn_ignored_coqlib=() => @sysinit.warn_ignored_coqlib(),
+  )
+  if !@lib.quiet.val {
+    chk_print_header(coqenv)
+  }
+  match coqenv {
+    Boot => ()
+    Env(coqenv) => chk_init_load_path(coqenv)
+  }
+  // additional loadpath, given with -R/-Q options
+  chk_resolve_packages()
+  for inc in chk_includes.val.rev() {
+    chk_add_rec_path(inc.0, inc.1)
+  }
+  chk_includes.val = @list.List([])
+  chk_make_senv()
+}
+
+///|
 /// [init_with_argv argv]
 fn chk_init_with_argv(args : Array[String]) -> @kernel.SafeEnvironment {
   ignore(
@@ -620,28 +645,7 @@ fn chk_init_with_argv(args : Array[String]) -> @kernel.SafeEnvironment {
       @lib.Feedback::console_feedback_listener(s => @sysio.prerr_string(s)),
     ),
   )
-  try {
-    chk_parse_args(args)
-    let coqenv = @boot.Env::maybe_init(
-      boot=chk_boot.val,
-      coqlib=chk_coqlib.val,
-      warn_ignored_coqlib=() => @sysinit.warn_ignored_coqlib(),
-    )
-    if !@lib.quiet.val {
-      chk_print_header(coqenv)
-    }
-    match coqenv {
-      Boot => ()
-      Env(coqenv) => chk_init_load_path(coqenv)
-    }
-    // additional loadpath, given with -R/-Q options
-    chk_resolve_packages()
-    for inc in chk_includes.val.rev() {
-      chk_add_rec_path(inc.0, inc.1)
-    }
-    chk_includes.val = @list.List([])
-    chk_make_senv()
-  } catch {
+  chk_init(args) catch {
     e =>
       chk_fatal_error(
         @lib.str("Error during initialization :") + explain_exn(e),
@@ -679,4 +683,77 @@ pub fn rocqchk_main(args : Array[String]) -> Unit {
     )
   }
   @boot.exit(0)
+}
+
+///|
+/// The global state of the checker back to its initial value (for
+/// [rocqchk_capture]).
+fn chk_reset() -> Unit {
+  chk_libraries_table.val = @sorted_map.SortedMap::empty()
+  chk_load_paths.val = (@list.List([]), @list.List([]))
+  chk_depgraph.val = @sorted_map.SortedMap::empty()
+  chk_includes.val = @list.List([])
+  chk_packages.val = @list.List([])
+  chk_impredicative_set.val = false
+  chk_boot.val = false
+  chk_coqlib.val = None
+  chk_indices_matter.val = false
+  chk_enable_vm.val = false
+  chk_output_context.val = false
+  chk_profile.val = None
+  chk_admit_list.clear()
+  chk_norec_list.clear()
+  chk_compile_list.clear()
+  axiom_free.val = false
+  enable_vm.val = false
+  memory_stat.val = false
+}
+
+///|
+/// [rocqchk_main args] as a function, for tests: the checker state is
+/// reset first, the messages are returned instead of printed, and the
+/// error that would end the program is returned as the text [main] prints
+/// after "Fatal Error: " (with "Error during initialization :" for an
+/// error of the initialization), followed by its exit code; options that
+/// exit ([-h], [-v], [-where]) must not be given. [Flags.quiet] is
+/// restored.
+pub fn rocqchk_capture(args : Array[String]) -> String {
+  chk_reset()
+  let quiet0 = @lib.quiet.val
+  defer {
+    @lib.quiet.val = quiet0
+  }
+  let buf = StringBuilder()
+  let fid = @lib.Feedback::add_feeder(
+    @lib.Feedback::console_feedback_listener(s => buf.write_string(s)),
+  )
+  defer @lib.Feedback::del_feeder(fid)
+  let fatal = (pp : @lib.Pp, code : Int) => {
+    buf.write_string(
+      "Fatal Error: " +
+      @lib.string_of_ppcmds(@lib.hov(0, pp)) +
+      "\n[exit \{code}]\n",
+    )
+  }
+  let senv = chk_init(args) catch {
+    e => {
+      fatal(
+        @lib.str("Error during initialization :") + explain_exn(e),
+        @lib.CErrors::exit_code(e),
+      )
+      return buf.to_string()
+    }
+  }
+  let (senv, axioms) = chk_compile_files(senv) catch {
+    e => {
+      fatal(explain_exn(e), @lib.CErrors::exit_code(e))
+      return buf.to_string()
+    }
+  }
+  let env = @kernel.env_of_safe_env(senv)
+  stats(env, if chk_output_context.val { Some(axioms) } else { None })
+  if axiom_free.val && !is_axiom_free(env, axioms) {
+    fatal(@lib.str("Axioms or unsafe features found (-axiom-free)."), 1)
+  }
+  buf.to_string()
 }

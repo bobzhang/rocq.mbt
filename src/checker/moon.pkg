@@ -15,8 +15,4 @@ import {
   "moonbitlang/x/fs",
 }
 
-import {
-  "bobzhang/rocq/src/toplevel",
-} for "test"
-
 supported_targets = "native"

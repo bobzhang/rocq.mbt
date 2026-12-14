@@ -45,7 +45,14 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `sysinit/`, `lib/envars.ml`, `lib/rocq_package.ml` | `src/sysinit` | ported (see Boot and sysinit) |
 | `stm/`        | `src/stm`          | ported without workers (see STM) |
 | `toplevel/`, `lib/aux_file.ml` | `src/toplevel` | ported (see Toplevel and driver) |
-| `topbin/`, `tools/rocqshim` | `src/topbin` (`rocq` executable) | `compile`, `repl` (see Toplevel and driver) |
+| `topbin/`, `tools/rocqshim` | `src/topbin` (`rocq` executable) | `compile`, `repl`, `check`, `votour`, `dep`, `doc`, `wc`, `tex`, `makefile` (see Toplevel and driver) |
+| `checker/` (rocqchk, votour) | `src/checker` | ported (see Checker) |
+| `tools/coqdep/` | `src/tools/coqdep` | ported (see Tools) |
+| `tools/coqdoc/` | `src/tools/coqdoc` | ported (see Tools) |
+| `tools/rocqwc.mll` | `src/tools/rocqwc` | ported (see Tools) |
+| `tools/rocqmakefile.ml`, `tools/CoqMakefile.in` | `src/tools/rocqmakefile` | ported (see Tools) |
+| `tools/rocqtex.ml` | `src/tools/rocqtex` | ported (see Tools) |
+| — (OCaml stdlib I/O) | `src/tools/sysio` | stdout/stderr, getcwd, system, temp files for the tools (see Tools) |
 | — (browser) | `src/web`, `playground/` | web playground, not upstream (see Web playground) |
 | other `plugins/` | — | not started |
 | `proofs/`    | `src/proofs`       | ported |
@@ -1391,10 +1398,15 @@ there are no signals (Ctrl-C does not interrupt), and Coqtop's
   `coqc` (Coqc's custom toplevel), `rocq repl|top ARGS` is `coqtop`;
   the queries `-v`, `-where`, `-config`, `-print-version` and `-h` are
   answered as by rocqshim (`Rocqshim.init` runs before `compile` and
-  `repl`: with a query, they only answer it); the other subcommands
-  (`makefile`, `dep`, `doc`, `native-precompile`, `wc`, `timelog2html`,
-  `pp-mlg`, ...) print "Error:
-  the subcommand X is not available in the MoonBit port of Rocq." and exit
+  `repl`: with a query, they only answer it). `check` (rocqchk), `votour`,
+  `dep` (rocqdep), `doc` (rocqdoc), `wc` (rocqwc), `tex` (rocqtex) and
+  `makefile` (rocq_makefile) run the programs ported in src/checker and
+  src/tools in this process, after the OS hooks are installed, instead of
+  exec'ing them (see Checker and Tools); the programs that print their own
+  name are given `argv0 ^ " " ^ subcommand`. The other subcommands
+  (`native-precompile`, `preprocess-mlg`, `find`, `workmgr`,
+  `timelog2html`, `repl-with-drop`, `print-mod-uid`) print "Error: the
+  subcommand X is not available in the MoonBit port of Rocq." and exit
   with 1. It links ltac, tauto, syntax, cc, firstorder, derive, extraction,
   btauto, rtauto, ring, nsatz, ssrmatching, ssreflect and
   ssreflect_rewrite. Example:
@@ -1414,6 +1426,216 @@ there are no signals (Ctrl-C does not interrupt), and Coqtop's
   loads the .vo files of its dependencies written by the previous ones:
   about 4.5 s for the whole run with the release build (Byte.v about 3 s,
   Prelude.v 0.03 s).
+
+### Checker
+
+`src/checker` ports checker/: checkFlags, checkInductive, checkLibrary,
+mod_checking, safe_checking, check_stat and coqchk_main (rocqchk.ml and
+coqchk.ml only call `Coqchk_main.main`), and votour.ml. `rocq check ARGS`
+runs `@checker.rocqchk_main(args)` (exits as upstream: 0, or the error's
+exit code after "Fatal Error: ..."); tests use `rocqchk_capture(args)`,
+which resets the checker state and returns the output.
+
+- **Validation.** Upstream unmarshals each segment with its own reader
+  (analyze.ml) and checks its shape against the type descriptions of
+  values.ml (validate.ml) before trusting it. Here segments are
+  VoCodec-encoded and their decoders check every tag, index, length and
+  string and build only well-typed values, so decoding IS the validation:
+  values.ml, validate.ml and analyze.ml have no counterpart. A segment
+  whose MD5 does not match is the "Corrupted file" user error; a segment
+  that does not decode is `Failure "Validation failed: MSG"` (MSG is the
+  decoder's message). The declarations are then re-checked by the kernel,
+  as upstream.
+- **Kernel interface.** The checker calls the port's kernel as upstream
+  calls its own: `Indtypes.check_inductive` on the entry rebuilt from the
+  declaration (with template parameters rebuilt as in the kernel's
+  template substitution), `Typeops`, `Subtyping.check_subtypes`, `Modops`,
+  `Safe_typing.import`-like environment building. `mind_reloc_tbl` (VM)
+  does not exist in the port, so it is not compared; upstream's private
+  `Partial_subst` of the rewrite-rule checker is a local write-once table.
+  Opaque proofs are eager in the port (their bodies are in the library
+  segment), so the indirect accessor reads them from the declaration; the
+  "opaques" segment is still read, decoded and kept.
+- **Command line.** All of upstream's options (`-Q`/`-R` with `Coq`
+  mapped to `Corelib`, `-package`, `-coqlib`, `-boot`, `-admit`,
+  `-norec`, `-o`, `-axiom-free`, `-silent`, `-impredicative-set`,
+  `-indices-matter`, `-bytecode-compiler`, `-d`, `-debug`, `-where`, `-v`,
+  `-h`); the usage text is upstream's. Deviations: `-profile` only records
+  the file (no NewProfile), `-m` prints a heap size of 0,
+  `-bytecode-compiler yes` only sets the flag (no VM); the warning
+  `bytecode-compiler-disabled` is not declared again (src/sysinit already
+  declares it and `Coq_config.bytecode_compiler` is true).
+  `QGraph.explain_elimination_error` is not ported: with `-d misc`, an
+  elimination error prints the kernel's error value. OCaml-only
+  exceptions (`Out_of_memory`, `Stack_overflow`, ...) are not catchable
+  here.
+- **Summary.** check_stat's "CONTEXT SUMMARY" as upstream; the axioms are
+  listed in `KerName.Set.elements` order, which follows the port's
+  KerName order (see Orders).
+- **votour.** Upstream walks the raw Marshal representation of a segment
+  (blocks, tags, words). The port's segments are not self-describing, so
+  `rocq votour FILE` tours the port's own format with upstream's screens
+  and commands (`<n>`, `u`, `s`, `x`, `h`; `l` redisplays the node): the
+  segments (name, position, size in bytes, MD5), then for a segment its
+  string table, side tables and body; the bodies of "summary", "library"
+  and "opaques" are decoded and shown as named fields (library name and
+  dependencies, the compiled module with its constants, inductive blocks,
+  modules, rewrite rules, universes, retroknowledge, library objects as
+  opaque nodes, opaque proofs); terms are leaves printed with
+  `Constr.debug_print`. Sizes are the bytes of each node's VoCodec
+  encoding (upstream: words).
+- **Tests.** src/toplevel/checker_wbtest.mbt compiles libraries in
+  process and checks them: sound libraries (inductives, fixpoints, opaque
+  proofs, modules, functors, module types, universe polymorphism, records,
+  coinductives, axioms) are accepted with the -o summary and the
+  -axiom-free failure; tampered library segments (with a re-computed MD5)
+  are rejected by the kernel (a constant whose body's type changed:
+  "Type error: ActualType"; a constructor argument in a larger universe);
+  a changed segment without a new MD5 is "Corrupted file"; a dependency
+  recompiled after its client is an inconsistent assumption; a truncated
+  segment fails validation; a non-.vo file has a bad magic number.
+  `scripts/corelib_check.sh [ROCQ_SOURCES [WORKDIR]]` compiles
+  Corelib/Init (scripts/corelib_init.sh) and runs `rocq check -silent
+  -boot -Q WORKDIR Corelib -o` on every .vo file found: the 17 Init
+  libraries check; all 68 libraries of theories/Corelib (compiled with the
+  port) check in about 0.4 s, with the expected axioms (primitive
+  integers, floats, arrays, strings).
+
+### Tools
+
+The command-line tools of tools/ are ported in src/tools (native only),
+and the `rocq` driver runs them in process (see Toplevel and driver).
+`src/tools/sysio` holds the OCaml I/O they need beyond the OS hooks of
+src/toplevel: standard output and error, `Sys.getcwd`/`chdir`,
+`Unix.isatty`, `Sys.command` (via `system(3)`), temporary files
+(`mkstemps`), reading the standard input (whole, or by line), with C stubs
+(sysio_stubs.c).
+
+#### rocq dep
+
+Faithful port of tools/coqdep/lib (args, common, dep_info, error,
+file_util, fl, lexer, loadpath, makefile, rocqdep_main, coqdep) plus a
+private copy of lib/coqProject_file.ml. Entry point:
+`@coqdep.coqdep_main(args)` (`main` is reserved), to be called after
+`@toplevel.install_os_hooks()`; tests use `rocqdep_run`, which returns the
+exit code and resets per-process state.
+- lexer.mll is hand-written with ocamllex semantics (longest match,
+  earliest rule, `Failure "lexing: empty token"`, fast_skip_to_dot
+  rescanning).
+- OCaml's channel buffering (std_formatter flushed per file, buffered
+  `eprintf`, Feedback on err_formatter) is emulated in io.mbt, so outputs
+  under `2>&1` are byte-identical to upstream's expected files.
+- Findlib is a minimal reimplementation (findlib.mbt): search path = `-I`
+  dirs @ OCAMLPATH @ runtimelib/..; META / META.p files with predicates,
+  `directory`, `requires`. No findlib.conf, no `^`/`+` prefixes. Packages
+  linked into the binary (rocq-runtime.* libraries, zarith, unix, str,
+  threads, findlib, Mltop-registered plugins such as
+  rocq-runtime.plugins.ltac) produce no dependencies; without a
+  rocq-runtime META the worker is the running executable.
+- Warnings already created by linked packages (unknown-option,
+  cannot-open-dir, boot-ignored-coqlib) are shared, not re-created.
+- Tests: upstream misc/coqdep-*, deps-order*, DistinctRoot, external-deps,
+  7393 and coq-makefile findlib-local / coqdep-attribute /
+  expand-directories2 pass byte-for-byte, plus inline tests for the lexer,
+  -sort, -vos, -dyndep, META plugins, warnings and errors.
+
+#### rocq doc
+
+`src/tools/coqdoc` ports all of tools/coqdoc: alpha, cmdArgs, common,
+fileUtil, glob_file, index, latexCompiler, output (split into output /
+output_latex / output_html / output_others), tokens, cpretty.mll
+(cpretty + cpretty_rules) and rocqdoc_main. The entry point is
+`@coqdoc.rocqdoc_main(prog~, args)` (`main` is reserved in MoonBit).
+- Strings are byte strings (one char per byte), so lexing, escaping and
+  the MD5 anchors of `sanitize_name` behave as upstream on UTF-8 input.
+- cpretty.mll is a hand-written state machine over a small ocamllex engine
+  (ocaml_lexing.mbt: longest match, earliest rule, `eof`,
+  "lexing: empty token"); mutually tail-calling entries are states of one
+  loop. Str regexps are hand-written matchers with Str's semantics,
+  quirks included.
+- OCaml's `Hashtbl` iteration order (seeded `caml_hash`, bucket order,
+  resizing) is emulated (ocaml_hashtbl.mbt) because it shows in the index;
+  OCaml's `Arg` (messages, `Arg.current`, `align`, `-help`) is in
+  ocaml_arg.mbt.
+- coqdoc.css/coqdoc.sty are embedded (checked identical to upstream by a
+  test). Without `--coqlib` the embedded copy is written (upstream exits if
+  `Boot.Env` finds no installed Rocq); with `--coqlib` the installed file is
+  copied when present.
+- Output channels are buffered and flushed at exit, as OCaml's.
+- Tests: test-suite/coqdoc 42/42 byte-identical (14 files x
+  html/latex/alectryon, using .glob files from our compiler),
+  test-suite/misc/coqdoc-options 15933 identical, plus index/toc, raw,
+  LaTeX, command-line and option smoke tests.
+
+#### rocq wc
+
+`src/tools/rocqwc` ports tools/rocqwc.mll (coqwc.ml, the `main`, is the
+driver's call of `@rocqwc.rocqwc_main(args)`; MoonBit reserves `main`).
+- **Lexer.** The ocamllex entries are written by hand: at each position
+  every rule's match length is computed and the longest wins (earliest rule
+  on ties), on the bytes of the input. Entries that end in a tail call are
+  states of a loop; `comment` and `skip_comment` recurse on nesting. The
+  quirks are kept: `dot` and `proof_end` consume newlines without counting
+  them, a character literal may contain a newline, keywords match inside
+  identifiers.
+- **I/O.** Files are read whole with moonbitlang/x/fs, stdin with
+  `@sysio.read_stdin_all`, output through @sysio (hooks replaceable by
+  tests). Sys_error messages are OCaml's ("f: No such file or directory";
+  a directory gives "Is a directory"). Usage exits through `@boot.exit(1)`.
+- **Tests.** The test-suite/coqwc cases (inline copies) give the expected
+  output byte for byte, plus option, error and lexer edge cases.
+
+#### rocq makefile
+
+`src/tools/rocqmakefile` ports tools/rocqmakefile.ml and
+lib/coqProject_file.ml (private to the package, only the API rocq makefile
+uses; src/tools/coqdep has its own copy). Entry:
+`@rocqmakefile.rocqmakefile_main(prog=[argv0, "makefile"], args)`.
+- **Template.** Upstream reads `rocq-runtime/tools/CoqMakefile.in` from the
+  installation (`Boot.Env.tool env ""`). The port uses that file when it
+  exists, otherwise the copy embedded in the executable
+  (coq_makefile_in.mbt, generated by `scripts/rocqmakefile_template.sh`,
+  checked identical to .repos/rocq/tools/CoqMakefile.in by a test). The
+  `@...@` substitutions are literal replace-alls, in upstream's order.
+- **Environment.** `Boot.Env.init_with ~coqlib` needs a coqlib with
+  theories/Init/Prelude.vo and plugins/ (`-coqlib`, ROCQLIB, or the
+  relocated default), as upstream; `print_config` writes COQMF_* through
+  an @vernac.OutChannel on a buffer. `CUnix.canonical_path_name` and
+  `Path.exists` use the file system installed by
+  `@toplevel.install_os_hooks()`.
+- **Other.** Str regexps (META fields, windrive) are hand-written; no
+  Feedback feeder (nothing emits feedback); output files are buffers
+  written on `close_out`; directory expansion sorts with
+  `@clib.CString::compare`; `assert false` aborts.
+- **Tests.** Generated Makefile and Makefile.conf for the test-suite
+  `arg` project; the expand-directories / expand-directories2 expectations;
+  -destination-of, META generation (legacy and --rocq-package),
+  emptyprefix, parsing errors. Running the generated Makefile with make is
+  not tested.
+
+#### rocq tex
+
+`src/tools/rocqtex` ports tools/rocqtex.ml. Entry:
+`@rocqtex.rocqtex_main(prog=argv0 + " tex", args)`.
+- **Image.** Upstream's default image is `coqtop`, found by rewriting
+  `Sys.executable_name`, with a warning. Here the default runs this
+  executable's REPL in a subprocess: `'<argv0>' repl`, with no warning.
+  `-image CMD` overrides it as upstream. The image runs through
+  `@sysio.command` (`/bin/sh`: `IMAGE < input.v > output 2>&1`, temp files
+  from `@sysio.temp_file`); the command flushes stdout first, so "Error: "
+  (bad image) comes before the image's output.
+- **Arg / exceptions.** `Arg.parse_argv` is ported (unknown, missing,
+  wrong-argument and -help messages are OCaml's). Exceptions that escape
+  upstream's main (Arg.Bad/Help, Sys_error, End_of_file, Assert_failure)
+  are reported as the OCaml runtime does ("Fatal error: exception ...",
+  exit 2).
+- **I/O.** Lines are handled as bytes; Str regexps (`begin_coq`, `end_coq`,
+  `any_prompt`, TeX delimiters) are hand-written; output files are written
+  on close or when an exception escapes (OCaml flushes channels at exit).
+- **Tests.** Arg messages, matchers, extract/insert against recorded REPL
+  output, and an end-to-end run through `topbin.exe repl -boot -R
+  <corelib> Corelib` (skipped when the driver or the compiled Corelib is
+  absent).
 
 ### Web playground
 

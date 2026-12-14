@@ -40,6 +40,8 @@ pub let memory_stat : @ref.Ref[Bool]
 
 pub fn recheck_library(output_context? : Bool, @kernel.SafeEnvironment, norec~ : Array[ObjectFile], admit~ : Array[ObjectFile], check~ : Array[ObjectFile]) -> (@kernel.SafeEnvironment, Axioms) raise
 
+pub fn rocqchk_capture(Array[String]) -> String
+
 pub fn rocqchk_main(Array[String]) -> Unit
 
 pub fn set_local_flags(@kernel.TypingFlags, @kernel.Env) -> @kernel.Env

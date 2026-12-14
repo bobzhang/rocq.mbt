@@ -28,6 +28,10 @@ import {
   "bobzhang/rocq/src/coqpp/lib" @coqpplib,
 } for "test"
 
+import {
+  "bobzhang/rocq/src/checker",
+} for "wbtest"
+
 options(
   "native-stub": [ "os_stubs.c" ],
 )

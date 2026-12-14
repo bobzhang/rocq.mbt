@@ -624,7 +624,9 @@ fn vt_visit_vo(f : String) -> Unit raise {
       @lib.ObjFile::open_in(file=f, data)
     })
     let version = @lib.obj_vo_version
-    let segments = ch.segments()
+    // (in the order of the file, as upstream's summary)
+    let segments = ch.segments().copy()
+    segments.sort_by((a, b) => a.1.compare(b.1))
     @sysio.print_string("File format: \{version}\n")
     @sysio.print_string(
       "The file has \{segments.length()} segments, choose the one to visit:\n",
