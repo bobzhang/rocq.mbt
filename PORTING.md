@@ -36,6 +36,7 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `plugins/rtauto/` | `src/plugins/rtauto` | ported (see Plugins) |
 | `plugins/ring/` | `src/plugins/ring` | ported (see Plugins) |
 | `plugins/nsatz/` | `src/plugins/nsatz_core`, `src/plugins/nsatz` | ported (see Plugins) |
+| `plugins/micromega/` | `src/plugins/micromega_core`, `src/plugins/micromega`, `src/plugins/zify`, `src/zarith` | ported (see Plugins) |
 | `plugins/ssrmatching/` | `src/plugins/ssrmatching` | ported (see Plugins) |
 | `plugins/ssr/` | `src/plugins/ssr` | ported (see Plugins) |
 | `plugins/ssrrewrite/` | `src/plugins/ssrrewrite` | ported (see Plugins) |
@@ -1167,6 +1168,35 @@ is `src/plugins/syntax`. Every module and grammar file is ported (the
   Nsatz.v is not available: the e2e tests define lists, positive/N/Z and
   `PExpr` inline with their `Register` names and call `nsatz_compute` on
   hand-reified problems, checking the certificates.
+- **micromega, zify.** `plugins/micromega` is three packages, as its
+  three dune libraries: `src/plugins/micromega_core` (micromega.ml, the
+  extracted checker, ported mechanically with the naming scheme in the
+  header of micromega.mbt; numCompat, mutils, sos_types, sos_lib, sos, and
+  csdpcert's prover functions), `src/plugins/micromega` (vect, itv,
+  polynomial, linsolve, simplex, certificate, persistent_cache,
+  coq_micromega, g_micromega.mlg) and `src/plugins/zify` (zify,
+  g_zify.mlg). `src/zarith` is the subset of Zarith they use (`Z` as
+  `@bigint.BigInt` functions `z_*` with Zarith's rounding: `z_div`/`z_rem`
+  truncate, `z_ediv`/`z_erem` Euclidean, `z_fdiv`/`z_cdiv`; nonnegative
+  `z_gcd`/`z_lcm`; and `Q` with its special values 1/0, -1/0, 0/0 and
+  Zarith's printing). Upstream modules are namespace types (`Vect`,
+  `Simplex`, `Certificate`, `McHash` for `Mutils.Hash`, ...); names that
+  clash take their module as prefix. Deviations: no process can be
+  spawned, so `csdpcert` is not an executable and the CSDP-based tactics
+  (sos, psatz) look up `.csdp.cache` first and otherwise fail with
+  upstream's "Skipping the rest of this tactic: ... CSDP" message (Sos'
+  calls to `csdp` go through settable hooks that fail by default);
+  persistent caches use VoCodec instead of Marshal and the file
+  operations of `set_pcache_file_system` (installed by `src/topbin`; the
+  default has none, so the provers run uncached), without locking. The
+  options and the plugin declarations are registered in init_order.mbt
+  (dune link order). Stdlib's micromega theory is not available: the e2e
+  tests (micromega_e2e_test.mbt) define Stdlib's syntax types, evaluation
+  functions and `Register` names inline, with the checkers
+  `ZTautoChecker`/`QTautoChecker` and their computation as axioms, and
+  run `lia`, `nia`, `lra` (`xlia zchecker`, ...) to `Qed`, the witness
+  generators and the options; the certificates are checked against the
+  extracted checker by unit tests.
 - **extraction.** `plugins/extraction` is `src/plugins/extraction` (one
   package; init_order.mbt in dune link order: Miniml, Table, Mlutil,
   Common, Scheme, Modutil, Ocaml, Json, Haskell, Extraction, Extract_env,
@@ -1419,8 +1449,8 @@ there are no signals (Ctrl-C does not interrupt), and Coqtop's
   `pp-mlg`, ...) print "Error:
   the subcommand X is not available in the MoonBit port of Rocq." and exit
   with 1. It links ltac, tauto, syntax, cc, firstorder, derive, extraction,
-  btauto, rtauto, ring, nsatz, ssrmatching, ssreflect and
-  ssreflect_rewrite. Example:
+  btauto, rtauto, ring, nsatz, micromega (with micromega_core), zify,
+  ssrmatching, ssreflect and ssreflect_rewrite. Example:
   `cd theories/Corelib && rocq compile -boot -noinit -R . Corelib
   Init/Logic.v`; `printf 'Check 1.\n' | rocq repl -boot -R . Corelib`.
   `rocq repl` loads the .vo (.vos) files of the libraries it requires

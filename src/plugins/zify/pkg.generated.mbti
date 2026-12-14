@@ -1,0 +1,57 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/plugins/zify"
+
+import {
+  "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/plugins/ltac",
+  "bobzhang/rocq/src/vernac",
+}
+
+// Values
+pub let binop_spec_table : ZifyTable
+
+pub let binop_table : ZifyTable
+
+pub let binrel_table : ZifyTable
+
+pub let cstop_table : ZifyTable
+
+pub fn elim_let() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let inj_table : ZifyTable
+
+pub fn iter_let(@ltac.TacValue) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn iter_specs() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let prop_binop_table : ZifyTable
+
+pub let prop_unop_table : ZifyTable
+
+pub fn saturate() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let saturate_table : ZifyTable
+
+pub let unop_spec_table : ZifyTable
+
+pub let unop_table : ZifyTable
+
+pub let zify_plugin_name : String
+
+pub let zify_register_locality : @vernac.Attribute[@library.Locality]
+
+pub fn zify_tac() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+// Errors
+
+// Types and methods
+type ZifyTable
+pub fn ZifyTable::print(Self) -> Unit raise
+pub fn ZifyTable::register(Self, @library.Locality, @lib.CAst[@library.FullPath]) -> Unit raise
+
+// Type aliases
+
+// Traits

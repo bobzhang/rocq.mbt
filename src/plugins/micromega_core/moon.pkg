@@ -1,0 +1,11 @@
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/vernac",
+  "bobzhang/rocq/src/zarith",
+  "moonbitlang/core/bigint",
+  "moonbitlang/core/list",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/immut/sorted_map",
+  "moonbitlang/core/math",
+}
