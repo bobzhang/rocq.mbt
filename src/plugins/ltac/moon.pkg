@@ -24,10 +24,21 @@ import {
   "moonbitlang/core/async",
   "moonbitlang/core/async/fs",
   "bobzhang/rocq/src/coqpp/lib" @coqpplib,
+  "bobzhang/rocq/src/plugins/syntax",
+  "bobzhang/rocq/src/plugins/tauto",
+  "bobzhang/rocq/src/plugins/cc_core",
+  "bobzhang/rocq/src/plugins/cc",
+  "bobzhang/rocq/src/plugins/firstorder_core",
+  "bobzhang/rocq/src/plugins/firstorder",
+  "moonbitlang/x/fs" @xfs,
 } for "test"
 
+// the e2e tests of patterns_e2e*_test.mbt read the upstream sources (file
+// system access: native and wasm only)
 options(
   targets: {
+    "patterns_e2e_test.mbt": [ "native", "wasm" ],
+    "patterns_e2e_files_test.mbt": [ "native", "wasm" ],
     "uptodate_test.mbt": [ "native", "wasm" ],
     "uptodate_g_ltac_test.mbt": [ "native", "wasm" ],
     "uptodate_g_tactic_test.mbt": [ "native", "wasm" ],

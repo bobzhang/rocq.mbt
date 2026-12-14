@@ -1049,6 +1049,24 @@ is `src/plugins/syntax`. Every module and grammar file is ported (the
 - **Not available.** No signals (the debugger's SIGUSR1 break), no GC control
   (`Optimize Heap`, `optimize_heap` do nothing), no memprof (`alloc_limit`
   warns as without memprof-limits).
+- **Pattern-matching e2e tests.** patterns_e2e_test.mbt (harness of
+  src/plugins/ltac2_ltac1/ltac2_e2e_test.mbt) compiles Corelib/Init and
+  the test-suite/prerequisite files it needs from the upstream sources
+  into an in-memory store and runs, verbatim, the files of
+  test-suite/success about pattern matching, parameters and implicit
+  arguments in patterns (Case*.v, Cases*.v, CasesDep.v,
+  PatternsInBinders.v, ImplicitArguments.v, implicit.v, ...: they must
+  compile) and test-suite/output Cases, PatternsInBinders, Implicit,
+  Record, RecordImplicitConfusion and bug_9403 (compared with their .out
+  files); patterns_e2e_files_test.mbt is generated from them. The plugins
+  that Init loads (number_string_notation, tauto, cc, firstorder) are test
+  imports of the package. They run before coretactics_test.mbt and
+  extraargs_test.mbt (moon runs the files in reverse alphabetical order),
+  which leave the grammar of the Ltac plugin activated. As upstream, in
+  the default (symmetric) mode a constructor pattern takes the
+  inductive's parameters unless they are implicit (`Empty _`, not
+  `Empty`, for `Inductive VarMap (A : Type) := Empty | ...`, whose
+  parameter is explicit); they are omitted with "Asymmetric Patterns".
 - **cc.** `plugins/cc` is `src/plugins/cc_core` (ccalgo, ccprojectability,
   ccproof, cctac) and `src/plugins/cc` (g_congruence.mlg). The term and
   signature `Hashtbl`s are only looked up, never iterated: they are a
@@ -1284,10 +1302,15 @@ is `src/plugins/syntax`. Every module and grammar file is ported (the
   the driver (Ltac2 in user-contrib of a `-coqlib`), the 54 files of
   test-suite/ltac2 compile (with Corelib's Setoid, PrimInt63, PrimArray
   and BinNums) and the output of the 14 test-suite/output/ltac2*.v files
-  matches their .out files. Tests: registration and uptodate tests, and
-  ltac2_e2e_*test.mbt in src/plugins/ltac2_ltac1 (68 tests: the 54 files of
+  matches their .out files. Tests: registration and uptodate tests,
+  tac2bt_test.mbt (the `Exninfo` emulation, `unify0`), and
+  ltac2_e2e_*test.mbt in src/plugins/ltac2_ltac1 (72 tests: the 54 files of
   test-suite/ltac2 must run without error, the 14 test-suite/output
-  ltac2*.v files must print their .out file; the harness emulates the
+  ltac2*.v files must print their .out file, 4 regression tests: user-name
+  equality of constants, inductives, constructors, projections and case
+  infos under Include and module aliases, byte-string keys of `FSet`/`FMap`,
+  `clear_err_info` dropping the location, intern error locations and
+  orders; the harness emulates the
   STM's `Undo` and the command location of unlocated warnings), which
   first compile Corelib/Init, the Corelib files the tests need and the
   whole Ltac2 library from the upstream sources into an in-memory library
