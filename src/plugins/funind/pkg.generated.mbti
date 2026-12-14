@@ -8,6 +8,7 @@ import {
   "bobzhang/rocq/src/kernel",
   "bobzhang/rocq/src/lib",
   "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/parsing",
   "bobzhang/rocq/src/pretyping",
   "bobzhang/rocq/src/proofs",
   "bobzhang/rocq/src/vernac",
@@ -83,6 +84,12 @@ pub fn fresh_id(@list.List[String], String) -> String
 pub fn fresh_name(@list.List[String], String) -> @kernel.Name
 
 pub fn full_printing_flags() -> @pretyping.PrintingFlags
+
+pub let fun_ind_using : @parsing.Entry[(@lib.CAst[@interp.ConstrExprR], @proofs.Bindings[@lib.CAst[@interp.ConstrExprR]])?]
+
+pub let fun_scheme_arg : @parsing.Entry[(@lib.CAst[String], @lib.CAst[@library.FullPath], @engine.QualityOrSet)]
+
+pub let function_fix_definition : @parsing.Entry[(@lib.Loc?, (@lib.CAst[@interp.FixpointOrderExprR]?, @vernac.RecursiveExprGen))]
 
 pub fn functional_induction(Bool, @kernel.Constr, (@kernel.Constr, @proofs.Bindings[@kernel.Constr])?, @lib.CAst[@proofs.OrAndIntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
@@ -193,6 +200,16 @@ pub let warn_cannot_define_principle : @lib.WarnMsg[(@lib.Pp, @lib.Pp)]
 pub fn well_founded() -> @kernel.Constr raise
 
 pub fn well_founded_ltof() -> @kernel.Constr raise
+
+pub let wit_fun_ind_using : @pretyping.GenargType[(@lib.CAst[@interp.ConstrExprR], @proofs.Bindings[@lib.CAst[@interp.ConstrExprR]])?, ((@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @proofs.Bindings[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)])?, ((@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, (@kernel.Constr, @proofs.Bindings[@kernel.Constr])) raise)?]
+
+pub let wit_fun_scheme_arg : @pretyping.GenargType[(@lib.CAst[String], @lib.CAst[@library.FullPath], @engine.QualityOrSet), @pretyping.Empty, @pretyping.Empty]
+
+pub let wit_function_fix_definition : @pretyping.GenargType[(@lib.Loc?, (@lib.CAst[@interp.FixpointOrderExprR]?, @vernac.RecursiveExprGen)), @pretyping.Empty, @pretyping.Empty]
+
+pub let wit_with_names : @pretyping.GenargType[@lib.CAst[@proofs.IntroPatternExpr[@lib.CAst[@interp.ConstrExprR]]]?, @lib.CAst[@proofs.IntroPatternExpr[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)]]?, @lib.CAst[@proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]?]
+
+pub let with_names : @parsing.Entry[@lib.CAst[@proofs.IntroPatternExpr[@lib.CAst[@interp.ConstrExprR]]]?]
 
 pub fn without_implicit_declarations(() -> Unit raise) -> Unit raise
 

@@ -115,3 +115,137 @@ fn[A] pr_enum_r(pr : (A) -> @lib.Pp raise?, l : @list.List[A]) -> @lib.Pp raise?
     l,
   )
 }
+
+// Raising copies of src/proofs' Miscprint printers (as in
+// src/plugins/ltac/pptactic.mbt, private there): same documents, same
+// evaluation order.
+
+///|
+/// [Miscprint.pr_intro_pattern prc]
+fn[A] misc_pr_intro_pattern(
+  prc : (A) -> @lib.Pp raise,
+  pat : @lib.CAst[@proofs.IntroPatternExpr[A]],
+) -> @lib.Pp raise {
+  match pat.v {
+    IntroForthcoming(true) => @lib.str("*")
+    IntroForthcoming(false) => @lib.str("**")
+    IntroNaming(p) => @proofs.pr_intro_pattern_naming(p)
+    IntroAction(p) => misc_pr_intro_pattern_action(prc, p)
+  }
+}
+
+///|
+/// [Miscprint.pr_intro_pattern_action prc]
+fn[A] misc_pr_intro_pattern_action(
+  prc : (A) -> @lib.Pp raise,
+  p : @proofs.IntroPatternActionExpr[A],
+) -> @lib.Pp raise {
+  match p {
+    IntroWildcard => @lib.str("_")
+    IntroOrAndPattern(pll) => misc_pr_or_and_intro_pattern(prc, pll)
+    IntroInjection(pl) => {
+      let ppl = prlist_with_sep_r(
+        @lib.spc,
+        x => misc_pr_intro_pattern(prc, x),
+        pl,
+      )
+      @lib.str("[=") + @lib.hv(0, ppl) + @lib.str("]")
+    }
+    IntroApplyOn(c, pat) => {
+      let pc = prc(c.v)
+      let ppat = misc_pr_intro_pattern(prc, pat)
+      ppat + @lib.str("%") + pc
+    }
+    IntroRewrite(true) => @lib.str("->")
+    IntroRewrite(false) => @lib.str("<-")
+  }
+}
+
+///|
+/// [Miscprint.pr_or_and_intro_pattern prc]
+fn[A] misc_pr_or_and_intro_pattern(
+  prc : (A) -> @lib.Pp raise,
+  p : @proofs.OrAndIntroPatternExpr[A],
+) -> @lib.Pp raise {
+  match p {
+    IntroAndPattern(pl) => {
+      let ppl = prlist_with_sep_r(
+        @lib.pr_comma,
+        x => misc_pr_intro_pattern(prc, x),
+        pl,
+      )
+      @lib.str("(") + @lib.hv(0, ppl) + @lib.str(")")
+    }
+    IntroOrPattern(pll) => {
+      let ppll = prlist_with_sep_r(
+        @lib.pr_bar,
+        pl => {
+          prlist_with_sep_r(
+            @lib.spc,
+            x => misc_pr_intro_pattern(prc, x),
+            pl,
+          )
+        },
+        pll,
+      )
+      @lib.str("[") + @lib.hv(0, ppll) + @lib.str("]")
+    }
+  }
+}
+
+///|
+/// [Miscprint.pr_binding prc]
+fn[A] misc_pr_binding(
+  prc : (A) -> @lib.Pp raise,
+  b : @lib.CAst[(@proofs.QuantifiedHypothesis, A)],
+) -> @lib.Pp raise {
+  match b.v {
+    (NamedHyp(id), c) => {
+      let pc = prc(c)
+      @lib.hov(1, @printing.pr_id(id.v) + @lib.str(" :=") + @lib.spc() + pc)
+    }
+    (AnonHyp(n), c) => {
+      let pc = prc(c)
+      @lib.hov(1, @lib.int(n) + @lib.str(" :=") + @lib.spc() + pc)
+    }
+  }
+}
+
+///|
+/// [Miscprint.pr_bindings prc prlc]
+fn[A] misc_pr_bindings(
+  prc : (A) -> @lib.Pp raise,
+  prlc : (A) -> @lib.Pp raise,
+  b : @proofs.Bindings[A],
+) -> @lib.Pp raise {
+  match b {
+    ImplicitBindings(l) => {
+      let pl = pr_sequence_r(prc, l)
+      @lib.brk(1, 1) + @lib.str("with") + @lib.brk(1, 1) + pl
+    }
+    ExplicitBindings(l) => {
+      let pl = pr_sequence_r(
+        b => {
+          let pb = misc_pr_binding(prlc, b)
+          @lib.str("(") + pb + @lib.str(")")
+        },
+        l,
+      )
+      @lib.brk(1, 1) + @lib.str("with") + @lib.brk(1, 1) + pl
+    }
+    NoBindings => @lib.mt()
+  }
+}
+
+///|
+/// [Miscprint.pr_with_bindings prc prlc]
+fn[A] misc_pr_with_bindings(
+  prc : (A) -> @lib.Pp raise,
+  prlc : (A) -> @lib.Pp raise,
+  cbl : (A, @proofs.Bindings[A]),
+) -> @lib.Pp raise {
+  let (c, bl) = cbl
+  // OCaml evaluates the right operand of [++] first
+  let pbl = misc_pr_bindings(prc, prlc, bl)
+  @lib.hov(1, prc(c) + pbl)
+}
