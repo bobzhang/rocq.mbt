@@ -357,7 +357,7 @@ fn pr_glob_constr_and_expr(
 
 ///|
 /// [add_genarg tag pr]: adding a new uninterpreted generic argument type.
-fn[A] add_genarg(
+fn[A : @clib.VoCodec] add_genarg(
   tag : String,
   pr : (@kernel.Env, @engine.EvarMap, A) -> @lib.Pp raise,
 ) -> @pretyping.GenargType[A, A, A] {

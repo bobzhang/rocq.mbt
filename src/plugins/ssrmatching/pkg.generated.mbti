@@ -136,6 +136,7 @@ pub(all) struct Cpattern {
   pattern : (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)
   interpretation : @ltac.InterpSign?
 }
+pub impl @clib.VoCodec for Cpattern
 
 type EvarMapExtension
 
@@ -157,6 +158,7 @@ pub(all) enum SsrDir {
   L2R
   R2L
 }
+pub impl @clib.VoCodec for SsrDir
 
 pub(all) enum SsrPattern[InPat, Term] {
   T(Term)
@@ -166,6 +168,7 @@ pub(all) enum SsrPattern[InPat, Term] {
   E_In_X_In_T(Term, InPat)
   E_As_X_In_T(Term, InPat)
 }
+pub impl[InPat : @clib.VoCodec, Term : @clib.VoCodec] @clib.VoCodec for SsrPattern[InPat, Term]
 
 #derive(Eq, Show)
 pub(all) enum SsrTermKind {
@@ -174,6 +177,7 @@ pub(all) enum SsrTermKind {
   NoFlag
   Cpattern
 }
+pub impl @clib.VoCodec for SsrTermKind
 
 type Tpatterns
 
