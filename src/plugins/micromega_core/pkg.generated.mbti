@@ -100,6 +100,12 @@ pub fn comp_opp(Comparison) -> Comparison
 
 pub fn[A1] cons_id(A1?, @list.List[A1]) -> @list.List[A1]
 
+pub fn csdpcert_pure_sos(@list.List[(Pol[Q], Op1)]) -> CsdpCertificate
+
+pub fn csdpcert_real_nonlinear_prover(Int32, @list.List[(Pol[Q], Op1)]) -> CsdpCertificate
+
+pub fn csdpcert_run_prover((String, Int32?), @list.List[(Pol[Q], Op1)]) -> CsdpCertificate raise
+
 pub fn[A] deepen_until(Int32, (Int32) -> A raise, Int32) -> A raise
 
 pub fn[A1] denorm(Pol[A1]) -> PExpr[A1]
@@ -209,6 +215,8 @@ pub fn[A, B, C] mapf((B) -> C raise?, Func[A, B]) -> Func[A, C] raise?
 pub fn max_var(Positive, Pol[Z]) -> Positive
 
 pub fn max_var_nformulae(@list.List[(Pol[Z], Op1)]) -> Positive
+
+pub let micromega_core_plugin_name : String
 
 pub fn[A1] mk_X(A1, A1, Positive) -> Pol[A1]
 
@@ -557,6 +565,11 @@ pub fn CoqToCaml::positive_big_int(Positive) -> @bigint.BigInt
 pub fn CoqToCaml::q_to_num(Q) -> @zarith.Q
 pub fn CoqToCaml::z(Z) -> Int32
 pub fn CoqToCaml::z_big_int(Z) -> @bigint.BigInt
+
+pub(all) enum CsdpCertificate {
+  S(Positivstellensatz?)
+  F(String)
+}
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) struct Formula[T] {
@@ -911,9 +924,13 @@ pub type Clause[X, Annot] = @list.List[(X, Annot)]
 
 pub type Cnf[X, Annot] = @list.List[@list.List[(X, Annot)]]
 
+pub type MicromegaPolys = @list.List[(Pol[Q], Op1)]
+
 pub type NFormula[C] = (Pol[C], Op1)
 
 pub type Poly = Func[Func[String, Int32], @zarith.Q]
+
+pub type ProverName = (String, Int32?)
 
 pub type QWitness = Psatz[Q]
 

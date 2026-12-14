@@ -849,21 +849,11 @@ fn[M, N] lift_ratproof(
 
 ///|
 /// [micromega_polys]
-type MicromegaPolys = @list.List[
-  (@micromega_core.Pol[@micromega_core.Q], @micromega_core.Op1),
-]
-
-///|
-/// [csdp_certificate]: the result of the execution of csdpcert.
-#warnings("-unused_constructor")
-priv enum CsdpCertificate {
-  S(@micromega_core.Positivstellensatz?)
-  F(String)
-}
+type MicromegaPolys = @micromega_core.MicromegaPolys
 
 ///|
 /// [provername]
-type ProverName = (String, Int?)
+type ProverName = @micromega_core.ProverName
 
 ///|
 /// [MakeCache (T)].memo_opt use_cache cache_file f
@@ -928,7 +918,7 @@ fn really_call_csdpcert(
 ) -> @micromega_core.Positivstellensatz? raise {
   require_csdp()
   let cmdname = "csdpcert"
-  let r : CsdpCertificate = @micromega_core.command(cmdname, [cmdname], (
+  let r : @micromega_core.CsdpCertificate = @micromega_core.command(cmdname, [cmdname], (
     provername, poly,
   ))
   match r {

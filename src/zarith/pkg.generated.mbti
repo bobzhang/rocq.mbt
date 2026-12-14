@@ -104,6 +104,7 @@ pub fn Q::to_int(Self) -> Int32 raise
 pub fn Q::to_string(Self) -> String
 pub fn Q::undef() -> Self
 pub fn Q::zero() -> Self
+pub impl @clib.VoCodec for Q
 pub impl Add for Q
 pub impl Div for Q
 pub impl Mul for Q

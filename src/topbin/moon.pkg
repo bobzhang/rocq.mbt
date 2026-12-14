@@ -20,10 +20,15 @@ import {
   "bobzhang/rocq/src/plugins/ring",
   "bobzhang/rocq/src/plugins/nsatz_core",
   "bobzhang/rocq/src/plugins/nsatz",
+  "bobzhang/rocq/src/plugins/micromega_core",
+  "bobzhang/rocq/src/plugins/micromega",
+  "bobzhang/rocq/src/plugins/zify",
   "bobzhang/rocq/src/plugins/ltac2",
   "bobzhang/rocq/src/plugins/ltac2_ltac1",
   "moonbitlang/core/list",
   "moonbitlang/core/env",
+  "moonbitlang/core/buffer",
+  "moonbitlang/x/fs",
 }
 
 pkgtype(kind: "executable")
