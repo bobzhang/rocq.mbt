@@ -9,7 +9,11 @@ import {
   "bobzhang/rocq/src/lib",
   "bobzhang/rocq/src/library",
   "bobzhang/rocq/src/pretyping",
+  "bobzhang/rocq/src/vernac",
+  "moonbitlang/core/immut/sorted_map",
+  "moonbitlang/core/immut/sorted_set",
   "moonbitlang/core/list",
+  "moonbitlang/core/ref",
 }
 
 // Values
@@ -19,7 +23,23 @@ pub fn acc_rel() -> @kernel.Constr raise
 
 pub fn add_function(Bool, @kernel.KerPair) -> Unit raise
 
+pub fn alpha_br(@list.List[String], @lib.CAst[(@list.List[String], @list.List[@lib.DAst[@pretyping.CasesPatternR]], @lib.DAst[@pretyping.GlobConstrR])]) -> @lib.CAst[(@list.List[String], @list.List[@lib.DAst[@pretyping.CasesPatternR]], @lib.DAst[@pretyping.GlobConstrR])] raise
+
+pub fn alpha_pat(@list.List[String], @lib.DAst[@pretyping.CasesPatternR]) -> (@lib.DAst[@pretyping.CasesPatternR], @list.List[String], @sorted_map.SortedMap[String, String])
+
+pub fn alpha_rt(@list.List[String], @lib.DAst[@pretyping.GlobConstrR]) -> @lib.DAst[@pretyping.GlobConstrR] raise
+
+pub fn are_unifiable(@kernel.Env, @lib.DAst[@pretyping.CasesPatternR], @lib.DAst[@pretyping.CasesPatternR]) -> Bool raise
+
 pub fn[A] array_get_start(Array[A]) -> Array[A]
+
+pub fn build_case_scheme((@lib.CAst[String], @lib.CAst[@library.FullPath], @engine.QualityOrSet)) -> Unit raise
+
+pub fn build_inductive(@engine.EvarMap, @list.List[(@kernel.KerPair, @kernel.Instance)], @list.List[@list.List[(@kernel.Name, @lib.DAst[@pretyping.GlobConstrR], @lib.DAst[@pretyping.GlobConstrR]?)]], @list.List[@lib.CAst[@interp.ConstrExprR]], @list.List[@lib.DAst[@pretyping.GlobConstrR]]) -> Unit raise
+
+pub fn build_scheme(@list.List[(@lib.CAst[String], @lib.CAst[@library.FullPath], @engine.QualityOrSet)]) -> Unit raise
+
+pub fn change_vars(@sorted_map.SortedMap[String, String], @lib.DAst[@pretyping.GlobConstrR]) -> @lib.DAst[@pretyping.GlobConstrR] raise
 
 pub fn chop_rlambda_n(Int32, @lib.DAst[@pretyping.GlobConstrR]) -> (@list.List[(@kernel.Name, @lib.DAst[@pretyping.GlobConstrR], @lib.DAst[@pretyping.GlobConstrR]?)], @lib.DAst[@pretyping.GlobConstrR]) raise
 
@@ -29,7 +49,13 @@ pub fn compose_lam(@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Co
 
 pub fn compose_prod(@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) -> @kernel.Constr
 
+pub fn compute_new_princ_type_from_rel(@kernel.Env, Array[@kernel.Constr], Array[@kernel.Sort], @kernel.Constr) -> @kernel.Constr raise
+
 pub fn decompose_lambda_n(@engine.EvarMap, Int32, @kernel.Constr) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise
+
+pub fn do_generate_principle((@list.List[@lib.CAst[@interp.FixpointOrderExprR]?], @list.List[@vernac.RecursiveExprGen])) -> Unit raise
+
+pub fn do_generate_principle_interactive((@list.List[@lib.CAst[@interp.FixpointOrderExprR]?], @list.List[@vernac.RecursiveExprGen])) -> @vernac.DeclareProof raise
 
 pub fn do_observe() -> Bool
 
@@ -37,7 +63,11 @@ pub fn do_rewrite_dependent() -> Bool
 
 pub fn eq() -> @kernel.Constr raise
 
+pub fn eq_cases_pattern(@kernel.Env, @lib.DAst[@pretyping.CasesPatternR], @lib.DAst[@pretyping.CasesPatternR]) -> Bool raise
+
 pub fn evaluable_of_global_reference(@kernel.GlobRef) -> @pretyping.EvaluableRef
+
+pub fn expand_as(@lib.DAst[@pretyping.GlobConstrR]) -> @lib.DAst[@pretyping.GlobConstrR] raise
 
 pub fn extern_env_full_printing() -> @interp.ExternEnv
 
@@ -59,11 +89,23 @@ pub fn[A, B] funind_purify((A) -> B raise, A) -> B raise
 
 pub fn get_name(@list.List[String], default? : String, @kernel.Name) -> @kernel.Name
 
+pub fn get_pattern_id(@lib.DAst[@pretyping.CasesPatternR]) -> @list.List[String]
+
+pub fn glob_decompose_app(@lib.DAst[@pretyping.GlobConstrR]) -> (@lib.DAst[@pretyping.GlobConstrR], @list.List[@lib.DAst[@pretyping.GlobConstrR]])
+
+pub fn glob_make_eq(typ? : @lib.DAst[@pretyping.GlobConstrR], @lib.DAst[@pretyping.GlobConstrR], @lib.DAst[@pretyping.GlobConstrR]) -> @lib.DAst[@pretyping.GlobConstrR] raise
+
+pub fn glob_make_neq(@lib.DAst[@pretyping.GlobConstrR], @lib.DAst[@pretyping.GlobConstrR]) -> @lib.DAst[@pretyping.GlobConstrR] raise
+
 pub let h_id : String
 
 pub fn h_intros(@list.List[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
 pub let hrec_id : String
+
+pub fn ids_of_pat(@lib.DAst[@pretyping.CasesPatternR]) -> @sorted_set.SortedSet[String]
+
+pub fn is_free_in(String, @lib.DAst[@pretyping.GlobConstrR]) -> Bool raise
 
 pub fn is_strict_tcc() -> Bool
 
@@ -87,11 +129,29 @@ pub fn ltof_ref() -> @kernel.GlobRef raise
 
 pub fn make_eq() -> @kernel.Constr
 
+pub fn make_graph(@kernel.GlobRef) -> Unit raise
+
 pub fn mk_complete_id(String) -> String
 
 pub fn mk_correct_id(String) -> String
 
 pub fn mk_equation_id(String) -> String
+
+pub fn mk_gapp(@lib.DAst[@pretyping.GlobConstrR], @list.List[@lib.DAst[@pretyping.GlobConstrR]]) -> @lib.DAst[@pretyping.GlobConstrR]
+
+pub fn mk_gcases(@lib.DAst[@pretyping.GlobConstrR]?, @list.List[(@lib.DAst[@pretyping.GlobConstrR], (@kernel.Name, @lib.CAst[(@kernel.Inductive, @list.List[@kernel.Name])]?))], @list.List[@lib.CAst[(@list.List[String], @list.List[@lib.DAst[@pretyping.CasesPatternR]], @lib.DAst[@pretyping.GlobConstrR])]]) -> @lib.DAst[@pretyping.GlobConstrR]
+
+pub fn mk_ghole() -> @lib.DAst[@pretyping.GlobConstrR]
+
+pub fn mk_glambda(@kernel.Name, @lib.DAst[@pretyping.GlobConstrR], @lib.DAst[@pretyping.GlobConstrR]) -> @lib.DAst[@pretyping.GlobConstrR]
+
+pub fn mk_gletin(@kernel.Name, @lib.DAst[@pretyping.GlobConstrR], @lib.DAst[@pretyping.GlobConstrR]?, @lib.DAst[@pretyping.GlobConstrR]) -> @lib.DAst[@pretyping.GlobConstrR]
+
+pub fn mk_gprod(@kernel.Name, @lib.DAst[@pretyping.GlobConstrR], @lib.DAst[@pretyping.GlobConstrR]) -> @lib.DAst[@pretyping.GlobConstrR]
+
+pub fn mk_gref(@kernel.GlobRef) -> @lib.DAst[@pretyping.GlobConstrR]
+
+pub fn mk_gvar(String) -> @lib.DAst[@pretyping.GlobConstrR]
 
 pub fn mk_rel_id(String) -> String
 
@@ -99,13 +159,31 @@ pub fn observe(() -> @lib.Pp raise) -> Unit raise
 
 pub fn observe_tac(header~ : @lib.Pp, (@kernel.Env, @engine.EvarMap) -> @lib.Pp raise, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
+pub fn pattern_to_term(@lib.DAst[@pretyping.CasesPatternR]) -> @lib.DAst[@pretyping.GlobConstrR] raise
+
 pub fn pr_info(@kernel.Env, @engine.EvarMap, FunctionInfo) -> @lib.Pp raise
 
 pub fn pr_table(@kernel.Env, @engine.EvarMap) -> @lib.Pp raise
 
+pub fn prove_princ_for_struct(@ref.Ref[@engine.EvarMap], Bool, Int32, Array[@kernel.KerPair], Array[@kernel.Constr], Int32) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn prove_principle_for_gen((@kernel.KerPair, @kernel.KerPair, @kernel.KerPair), @ref.Ref[TccLemmaValue], Bool, Int32, @kernel.Constr, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn recursive_definition(interactive_proof~ : Bool, is_mes~ : Bool, String, @sorted_map.SortedMap[String, @interp.VarInternalizationData], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], Int32, @lib.CAst[@interp.ConstrExprR], ((@kernel.KerPair, @kernel.Instance), @ref.Ref[TccLemmaValue], (@kernel.KerPair, @kernel.Instance), (@kernel.KerPair, @kernel.Instance), Int32, @kernel.Constr, Int32, @kernel.Constr) -> Unit raise, @list.List[@lib.CAst[@interp.ConstrExprR]]) -> @vernac.DeclareProof? raise
+
 pub fn refl_equal() -> @kernel.Constr raise
 
+pub fn replace_var_by_term(String, @lib.DAst[@pretyping.GlobConstrR], @lib.DAst[@pretyping.GlobConstrR]) -> @lib.DAst[@pretyping.GlobConstrR] raise
+
+pub fn resolve_and_replace_implicits(@kernel.Constr, @kernel.Env, @engine.EvarMap, @lib.DAst[@pretyping.GlobConstrR]) -> @lib.DAst[@pretyping.GlobConstrR] raise
+
+pub fn tcl_user_if_not_mes(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error], Bool, @list.List[String]?) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
+
 pub fn update_function(FunctionInfo) -> Unit raise
+
+pub let warn_cannot_define_graph : @lib.WarnMsg[(@lib.Pp, @lib.Pp)]
+
+pub let warn_cannot_define_principle : @lib.WarnMsg[(@lib.Pp, @lib.Pp)]
 
 pub fn well_founded() -> @kernel.Constr raise
 
@@ -121,6 +199,8 @@ pub suberror BuildingGraph {
 pub suberror DefiningPrinciple {
   DefiningPrinciple(Error)
 }
+
+pub suberror NoGraphFound
 
 pub suberror ToShow {
   ToShow(Error)
