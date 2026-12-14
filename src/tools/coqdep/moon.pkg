@@ -1,0 +1,21 @@
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/vernac",
+  "bobzhang/rocq/src/boot",
+  "bobzhang/rocq/src/sysinit",
+  "bobzhang/rocq/src/tools/sysio",
+  "moonbitlang/core/list",
+  "moonbitlang/core/env",
+  "moonbitlang/core/hashmap",
+  "moonbitlang/core/hashset",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x/fs",
+}
+
+import {
+  "bobzhang/rocq/src/toplevel",
+} for "wbtest"
+
+supported_targets = "native"
