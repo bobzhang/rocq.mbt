@@ -1,0 +1,65 @@
+DIGEST 46f52991734612aed83660b57613c3c7
+FCoqdoc.test
+rec 6:6 <> C
+inst 40:41 <> I0
+R45:45 Coqdoc.test <> C class
+inst 71:72 <> I1
+R76:76 Coqdoc.test <> C class
+inst 115:116 <> I3
+R120:120 Coqdoc.test <> C class
+inst 159:160 <> I4
+R164:164 Coqdoc.test <> C class
+inst 202:203 <> I5
+R207:207 Coqdoc.test <> C class
+inst 245:246 <> I6
+R250:250 Coqdoc.test <> C class
+inst 278:279 <> I7
+R283:283 Coqdoc.test <> C class
+inst 315:316 <> I8
+R320:320 Coqdoc.test <> C class
+inst 353:354 <> I9
+R358:358 Coqdoc.test <> C class
+inst 390:392 <> I10
+R396:396 Coqdoc.test <> C class
+inst 442:444 <> I11
+R448:448 Coqdoc.test <> C class
+inst 492:494 <> I12
+R498:498 Coqdoc.test <> C class
+inst 543:545 <> I13
+R549:549 Coqdoc.test <> C class
+inst 593:595 <> I14
+R599:599 Coqdoc.test <> C class
+inst 644:646 <> I15
+R650:650 Coqdoc.test <> C class
+inst 694:696 <> I16
+R700:700 Coqdoc.test <> C class
+abbrev 726:727 <> x0
+abbrev 750:751 <> x1
+def 778:779 <> x2
+def 804:805 <> x3
+def 836:837 <> x4
+def 875:876 <> x5
+def 913:914 <> x6
+def 952:953 <> x7
+def 990:991 <> x8
+ind 1022:1023 <> y0
+constr 1028:1029 <> z0
+scheme 1022:1023 <> y0_rect
+scheme 1022:1023 <> y0_ind
+scheme 1022:1023 <> y0_rec
+scheme 1022:1023 <> y0_sind
+ind 1052:1053 <> y1
+constr 1058:1059 <> z1
+R1215:1218 Corelib.Init.Peano <> ::nat_scope:x_'<='_x not
+R1262:1265 Corelib.Init.Peano <> ::nat_scope:x_'<='_x not
+R1345:1367 Corelib.Program.Tactics <> <> lib
+def 1397:1398 <> x9
+def 1431:1433 <> x10
+def 1467:1469 <> x11
+def 1502:1504 <> x12
+def 1551:1553 <> x13
+def 1598:1600 <> x14
+def 1646:1648 <> x15
+def 1693:1695 <> x16
+def 1741:1743 <> x17
+def 1788:1790 <> x18

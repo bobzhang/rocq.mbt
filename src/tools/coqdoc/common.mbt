@@ -19,7 +19,6 @@ priv enum TargetLanguage {
 }
 
 ///|
-#derive(Eq)
 priv enum OutputT {
   StdOut
   MultFiles
@@ -28,14 +27,12 @@ priv enum OutputT {
 
 ///|
 /// [Vernac_file (f, m)] / [Latex_file f]
-#derive(Eq)
 priv enum FileT {
   VernacFile(String, String)
   LatexFile(String)
 }
 
 ///|
-#derive(Eq)
 priv enum GlobSourceT {
   NoGlob
   DotGlob

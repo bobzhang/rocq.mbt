@@ -161,7 +161,7 @@ fn args_options() -> Array[(String, ArgSpec, String)] {
     utf8: false,
   }
   let utf8 = { charset: "utf-8", inputenc: "utf8x", latin1: false, utf8: true }
-  fn out_file(p : Prefs, f : String) -> Prefs raise {
+  fn out_file(p : Prefs, f : String) -> Prefs {
     {
       ..p,
       out_to: File(@boot.Filename::basename(f)),
@@ -219,8 +219,8 @@ fn args_options() -> Array[(String, ArgSpec, String)] {
       " Output the Pdf",
     ),
     ("--stdout", arg_set(p => { ..p, out_to: StdOut }), " Write output to stdout"),
-    ("-o", arg_string(out_file), "<file> Write output to file <file>"),
-    ("--output", arg_string(out_file), "<file> Write output to file <file>"),
+    ("-o", arg_string((p, f) => out_file(p, f)), "<file> Write output to file <file>"),
+    ("--output", arg_string((p, f) => out_file(p, f)), "<file> Write output to file <file>"),
     (
       "-d",
       arg_string((p, f) => { ..p, output_dir: f }),
@@ -498,7 +498,7 @@ fn parse_args(prog : String, args : Array[String]) -> Unit raise {
     e => raise e
   }
   let pkgs = @sysinit.RocqPackage::resolve(
-    @list.from_array(prefs.val.packages.map(unbs)),
+    @list.from_iter(prefs.val.packages.iter().map(unbs)),
   )
   for p in pkgs {
     let path = (normalize_path(bs(p.dir)), bs(p.logpath))

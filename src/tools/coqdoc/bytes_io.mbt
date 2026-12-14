@@ -61,15 +61,6 @@ fn bsub(s : String, start : Int, len : Int) -> String {
 }
 
 ///|
-/// [String.sub s start len], raising [Invalid_argument] as OCaml.
-fn bsub_checked(s : String, start : Int, len : Int) -> String raise {
-  if start < 0 || len < 0 || start > s.length() - len {
-    raise @clib.InvalidArgument("String.sub / Bytes.sub")
-  }
-  bsub(s, start, len)
-}
-
-///|
 /// OCaml's [String.compare] (byte-lexicographic).
 fn str_compare(a : String, b : String) -> Int {
   let la = a.length()
@@ -253,7 +244,7 @@ fn digest_hex(s : String) -> String {
 
 ///|
 /// [End_of_file]
-suberror EndOfFile
+priv suberror EndOfFile
 
 ///|
 /// An input channel: the contents of a file and a position.

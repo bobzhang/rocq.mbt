@@ -73,7 +73,7 @@ fn texmacs_output_sublexer_string(
   _issymbchar : Bool,
   _tag : IndexEntry?,
   s : String,
-) -> Unit raise {
+) -> Unit {
   if doescape {
     texmacs_raw_ident(s)
   } else {

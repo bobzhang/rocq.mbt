@@ -114,7 +114,7 @@ fn hex_upper(n : Int) -> String {
   let sb = []
   let mut n = n
   while n > 0 {
-    sb.insert(0, digits.unsafe_char_at(n % 16))
+    sb.insert(0, bch(digits, n % 16))
     n = n / 16
   }
   String::from_array(sb)
@@ -258,7 +258,7 @@ fn latex_output_sublexer_string(
   issymbchar : Bool,
   tag : IndexEntry?,
   s : String,
-) -> Unit raise {
+) -> Unit {
   let s = if doescape { latex_escaped(s) } else { s }
   match tag {
     Some(r) => latex_reference(s, r)

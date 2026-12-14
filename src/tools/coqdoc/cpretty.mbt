@@ -35,7 +35,7 @@ fn[A] take(n : Int, ls : Array[A]) -> Array[A] {
   } else if n >= ls.length() {
     ls.copy()
   } else {
-    ls[0:n].to_array()
+    ls[0:n].to_owned()
   }
 }
 
@@ -261,7 +261,7 @@ let state_stack : Array[(Bool, Bool)] = []
 
 ///|
 /// [Stack.Empty]
-suberror StackEmpty
+priv suberror StackEmpty
 
 ///|
 fn save_state() -> Unit {
@@ -664,7 +664,7 @@ fn warn(msg : String, lb : Lexbuf) -> Unit {
 }
 
 ///|
-suberror MismatchPreformatted {
+priv suberror MismatchPreformatted {
   MismatchPreformatted(Position)
 }
 

@@ -21,7 +21,6 @@
 
 ///|
 /// [Lexing.position]
-#derive(Eq)
 priv struct Position {
   pos_fname : String
   pos_lnum : Int

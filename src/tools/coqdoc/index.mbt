@@ -273,8 +273,8 @@ fn[A] stable_sort(l : Array[A], cmp : (A, A) -> Int) -> Array[A] {
     return l.copy()
   }
   let mid = n / 2
-  let a = stable_sort(l[0:mid].to_array(), cmp)
-  let b = stable_sort(l[mid:n].to_array(), cmp)
+  let a = stable_sort(l[0:mid].to_owned(), cmp)
+  let b = stable_sort(l[mid:n].to_owned(), cmp)
   let res = []
   let mut i = 0
   let mut j = 0

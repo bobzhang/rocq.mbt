@@ -228,21 +228,14 @@ pub fn rocqdoc_main(prog~ : String, args : Array[String]) -> Unit raise {
     at_exit_registered.val = true
     @boot.at_exit(flush_all)
   }
-  try {
-    parse_args(bs(prog), args.map(bs)) // Sets prefs
-    let files = prefs.val.files.rev()
-    init_coqlib_library()
-    if !prefs.val.quiet {
-      main_banner()
-    }
-    if files.length() > 0 {
-      produce_output(files)
-    }
-  } catch {
-    e => {
-      flush_all()
-      raise e
-    }
+  defer flush_all()
+  parse_args(bs(prog), args.map(bs)) // Sets prefs
+  let files = prefs.val.files.rev()
+  init_coqlib_library()
+  if !prefs.val.quiet {
+    main_banner()
   }
-  flush_all()
+  if files.length() > 0 {
+    produce_output(files)
+  }
 }

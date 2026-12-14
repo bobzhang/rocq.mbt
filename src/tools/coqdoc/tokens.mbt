@@ -79,14 +79,9 @@ fn ttree_find(ttree : TTree, str : String) -> TTree? {
 let token_tree : Ref[Ref[TTree]] = Ref(Ref(empty_ttree))
 
 ///|
-let outfun : Ref[(Bool, Bool, IndexEntry?, String) -> Unit raise] = Ref(fn(
-  _,
-  _,
-  _,
-  _,
-) {
-  raise Failure("outfun not initialized")
-})
+let outfun : Ref[(Bool, Bool, IndexEntry?, String) -> Unit raise] = Ref((_, _, _, _) => raise Failure(
+  "outfun not initialized",
+))
 
 // Translation automaton
 

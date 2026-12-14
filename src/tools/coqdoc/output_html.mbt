@@ -271,7 +271,7 @@ fn html_output_sublexer_string(
   issymbchar : Bool,
   tag : IndexEntry?,
   s : String,
-) -> Unit raise {
+) -> Unit {
   let s = if doescape { html_escaped(s) } else { s }
   match tag {
     Some(r) => html_reference(s, r)

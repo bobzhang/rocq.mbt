@@ -7,11 +7,6 @@ pub fn rocqdoc_main(prog~ : String, Array[String]) -> Unit raise
 pub fn set_sys_argv(Array[String]?) -> Unit
 
 // Errors
-type EndOfFile
-
-type MismatchPreformatted
-
-type StackEmpty
 
 // Types and methods
 

@@ -162,13 +162,3 @@ fn[K, V, A] OHashtbl::fold(
   acc
 }
 
-///|
-/// [Hashtbl.reset]
-fn[K, V] OHashtbl::clear_to(self : OHashtbl[K, V], n : Int) -> Unit {
-  let mut s = 16
-  while s < n {
-    s = s * 2
-  }
-  self.data = Array::makei(s, _ => [])
-  self.size = 0
-}

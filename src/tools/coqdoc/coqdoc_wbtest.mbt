@@ -4,6 +4,17 @@
 // test-suite/misc/coqdoc-options, and small cases.
 
 ///|
+/// [Hashtbl.reset] (for [reset_all])
+fn[K, V] OHashtbl::clear_to(self : OHashtbl[K, V], n : Int) -> Unit {
+  let mut s = 16
+  while s < n {
+    s = s * 2
+  }
+  self.data = Array::makei(s, _ => [])
+  self.size = 0
+}
+
+///|
 /// Reset the globals of the package (one run of [rocq doc] per process
 /// upstream).
 fn reset_all() -> Unit {
@@ -132,15 +143,15 @@ let test_files : Array[String] = [
 /// The lines of [s] not starting with ["%%"] (the [grep -v "^%%"] of the
 /// test-suite Makefile).
 fn drop_percent_lines(s : String) -> String {
-  let lines = s.split("\n").map(l => l.to_string()).to_array()
+  let lines = s.split("\n").map(l => l.to_owned()).to_array()
   lines.filter(l => !l.has_prefix("%%")).join("\n")
 }
 
 ///|
 /// The first line where [a] and [b] differ.
 fn first_diff(a : String, b : String) -> String {
-  let la = a.split("\n").map(l => l.to_string()).to_array()
-  let lb = b.split("\n").map(l => l.to_string()).to_array()
+  let la = a.split("\n").map(l => l.to_owned()).to_array()
+  let lb = b.split("\n").map(l => l.to_owned()).to_array()
   for i in 0..<(if la.length() > lb.length() { la.length() } else { lb.length() }) {
     let x = if i < la.length() { la[i] } else { "<eof>" }
     let y = if i < lb.length() { lb[i] } else { "<eof>" }
@@ -208,5 +219,248 @@ test "test-suite/coqdoc" {
   }
   if failures.length() > 0 {
     fail(failures.join("\n"))
+  }
+}
+
+///|
+/// test-suite/misc/coqdoc-options: [make html] of the makefile generated
+/// by [rocq makefile -f _CoqProject] runs [rocq doc -toc $(COQDOCFLAGS)
+/// -html $(COQDOCLIBS) -d html theories/test.v].
+test "test-suite/misc/coqdoc-options" {
+  let td = testdata() + "/options"
+  let dir = temp_dir()
+  @fs.create_dir(dir + "/theories")
+  @fs.create_dir(dir + "/html")
+  copy_file(td + "/theories/test.v", dir + "/theories/test.v")
+  copy_file(td + "/theories/test.glob", dir + "/theories/test.glob")
+  let (out, err) = run_coqdoc(dir, [
+    "-toc", "--index", "indexpage", "-g", "-coqlib_url", "http://rocq-prover.org/stdlib",
+    "--utf8", "-html", "-R", "theories", "Coqdoc", "-d", "html", "theories/test.v",
+  ])
+  assert_eq(out, "")
+  assert_eq(err, "")
+  let got = read_bytes(dir + "/html/Coqdoc.test.html")
+  let expected = read_bytes(td + "/15933.html.out")
+  if got != expected {
+    fail(first_diff(got, expected))
+  }
+  assert_true(@fs.path_exists(dir + "/html/indexpage.html"))
+  assert_true(@fs.path_exists(dir + "/html/toc.html"))
+  assert_eq(
+    @utf8.decode(@fs.read_file_to_bytes(dir + "/html/coqdoc.css")),
+    coqdoc_css,
+  )
+}
+
+///|
+/// The embedded style files are upstream's tools/coqdoc/coqdoc.css and
+/// coqdoc.sty (checked when the upstream sources are in .repos/rocq).
+test "embedded style files" {
+  let mut dir = @sysio.getcwd()
+  for _ in 0..<10 {
+    let d = dir + "/.repos/rocq/tools/coqdoc"
+    if @fs.path_exists(d + "/coqdoc.css") {
+      assert_eq(@utf8.decode(@fs.read_file_to_bytes(d + "/coqdoc.css")), coqdoc_css)
+      assert_eq(@utf8.decode(@fs.read_file_to_bytes(d + "/coqdoc.sty")), coqdoc_sty)
+      return
+    }
+    dir = @boot.Filename::dirname(dir)
+  }
+}
+
+///|
+/// Run [rocq doc args] on the files [files] (name, contents) written in a
+/// new directory: the standard output and error.
+fn run_on(
+  files : Array[(String, String)],
+  args : Array[String],
+) -> (String, String) raise {
+  let dir = temp_dir()
+  for f in files {
+    @fs.write_bytes_to_file(dir + "/" + f.0, @utf8.encode(f.1))
+  }
+  let (out, err) = run_coqdoc(dir, args)
+  (unbs(out), unbs(err))
+}
+
+///|
+test "raw output" {
+  let (out, err) = run_on(
+    [
+      (
+        "a.v",
+        (
+          #|(** * Title
+          #|
+          #|    Some _emphasis_ and [code], a list:
+          #|    - one
+          #|    - two
+          #|*)
+          #|Definition x := 0. (* comment *)
+          #|Lemma l : x = x.
+          #|Proof. reflexivity. Qed.
+          #|
+        ),
+      ),
+    ],
+    ["--raw", "--stdout", "--no-glob", "a.v"],
+  )
+  inspect(err, content="")
+  inspect(
+    out,
+    content=(
+      #|(** * Title
+      #|
+      #|
+      #|    Some _emphasis_ and code, a list:
+      #|-  one
+      #|-  two
+      #|
+      #| *)
+      #|Definition x := 0. Lemma l : x = x.
+      #|Proof. reflexivity. Qed.
+      #|
+    ),
+  )
+}
+
+///|
+/// The HTML index and table of contents of several files ([MultFiles]).
+test "html index and toc" {
+  let td = testdata()
+  let dir = temp_dir()
+  let names = ["Context", "Record", "links", "binder"]
+  for f in names {
+    copy_file(td + "/" + f + ".v", dir + "/" + f + ".v")
+    copy_file(td + "/" + f + ".glob", dir + "/" + f + ".glob")
+  }
+  let (out, err) = run_coqdoc(
+    dir,
+    ["-utf8", "-R", ".", "Coqdoc", "--toc", "--multi-index"] +
+    names.map(f => f + ".v"),
+  )
+  inspect(out, content="")
+  inspect(err, content="")
+  let toc = read_bytes(dir + "/toc.html")
+  assert_true(
+    toc.contains(
+      "<h2><a href=\"Coqdoc.Record.html\">Library Coqdoc.Record</a></h2>\n",
+    ),
+  )
+  let index = read_bytes(dir + "/index.html")
+  assert_true(index.contains("<td>(44 entries)</td>"))
+  let a = read_bytes(dir + "/index_global_A.html")
+  inspect(
+    a.split("<h2>A </h2>\n").last().unwrap().split("<br/><br/>").next().unwrap(),
+    content=(
+      #|<a href="Coqdoc.links.html#a">a</a> [definition, in <a href="Coqdoc.links.html">Coqdoc.links</a>]<br/>
+      #|<a href="Coqdoc.Record.html#a">a</a> [record, in <a href="Coqdoc.Record.html">Coqdoc.Record</a>]<br/>
+      #|<a href="Coqdoc.links.html#a'">a'</a> [definition, in <a href="Coqdoc.links.html">Coqdoc.links</a>]<br/>
+      #|<a href="Coqdoc.links.html#a''">a''</a> [definition, in <a href="Coqdoc.links.html">Coqdoc.links</a>]<br/>
+      #|
+    ),
+  )
+}
+
+///|
+test "command line" {
+  let (out, err) = run_on([], ["--nope"])
+  inspect(out, content="")
+  assert_true(err.has_prefix("rocq doc: unknown option '--nope'.\nrocq doc [options] <input file>...\nAvailable options are:\n"))
+  let (out, err) = run_on([], ["-help"])
+  inspect(err, content="")
+  assert_true(out.has_prefix("rocq doc [options] <input file>...\nAvailable options are:\n  --html "))
+  inspect(out.split("\n  --version").last().unwrap(), content=(
+    #|            Display rocq doc version
+    #|  -help                Display this list of options
+    #|  --help               Display this list of options
+    #|
+  ))
+  let (out, err) = run_on([], ["-version"])
+  inspect(out, content="")
+  inspect(err, content="This is rocq doc version \{@boot.coq_config.version}\n")
+  let first_lines = (s : String, n : Int) => {
+    let l = s.split("\n").map(x => x.to_owned()).to_array()
+    l[0:n].to_owned().join("\n")
+  }
+  let (out, err) = run_on([("a.txt", "")], ["a.txt"])
+  inspect(out, content="")
+  inspect(first_lines(err, 3), content=(
+    #|rocq doc: Expected a .v, .g, or .tex file: a.txt.
+    #|rocq doc [options] <input file>...
+    #|Available options are:
+  ))
+  let (_, err) = run_on([("a.v", "")], ["a.v", "-R", "x"])
+  inspect(first_lines(err, 2), content=(
+    #|rocq doc: Two arguments expected: <dir> and <name>.
+    #|rocq doc [options] <input file>...
+  ))
+  let (_, err) = run_on([], ["-toc-depth", "x"])
+  inspect(first_lines(err, 1), content=(
+    #|rocq doc: wrong argument 'x'; option '--toc-depth' expects an integer.
+  ))
+}
+
+///|
+test "latex output" {
+  let (out, err) = run_on(
+    [
+      (
+        "a.v",
+        (
+          #|(** Some $\alpha$ math, %\LaTeX% and #<b>html</b># and <<verb>>. *)
+          #|Definition x := fun n => n + 0.
+          #|
+        ),
+      ),
+    ],
+    ["--latex", "--stdout", "--no-glob", "--body-only", "a.v"],
+  )
+  inspect(err, content="")
+  inspect(out, content=(
+    #|\coqlibrary{a}{Library }{a}
+    #|
+    #|\begin{coqdoccode}
+    #|\end{coqdoccode}
+    #|Some $\alpha$ math, \LaTeX and  and \texttt{verb}. 
+    #|\begin{coqdoccode}
+    #|\coqdocnoindent
+    #|\coqdockw{Definition} \coqdocvar{x} := \coqdockw{fun} \coqdocvar{n} \ensuremath{\Rightarrow} \coqdocvar{n} + 0.\coqdoceol
+    #|\end{coqdoccode}
+    #|
+  ))
+}
+
+///|
+/// The other output modes and options run on the test-suite files.
+test "other modes and options" {
+  let td = testdata()
+  let dir = temp_dir()
+  for f in test_files {
+    copy_file(td + "/" + f + ".v", dir + "/" + f + ".v")
+    copy_file(td + "/" + f + ".glob", dir + "/" + f + ".glob")
+  }
+  let files = test_files.map(f => f + ".v")
+  let modes = [
+    ["--texmacs"],
+    ["--raw"],
+    ["--html", "-g", "--parse-comments", "--interpolate", "--lib-subtitles"],
+    ["--latex", "-l", "--toc", "--plain-comments", "--latin1"],
+    ["--html", "--inline-notmono", "--binder-index", "--no-externals", "--toc"],
+    ["--alectryon", "--raw-comments"],
+  ]
+  for m in modes {
+    let (out, err) = run_coqdoc(dir, m + ["--stdout", "-R", ".", "Coqdoc"] + files)
+    assert_true(out.length() > 1000)
+    // the warnings of verbatim.v
+    let err = unbs(err)
+      .split("\n")
+      .filter(l => !l.contains("verbatim.v"))
+      .map(x => x.to_owned())
+      .to_array()
+      .join("\n")
+    if err != "" {
+      fail(m.join(" ") + ": " + err)
+    }
   }
 }

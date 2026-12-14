@@ -613,20 +613,20 @@ fn out_initialize() -> Unit {
     LaTeX => {
       initialize_tex_html()
       token_tree.val = token_tree_latex
-      outfun.val = latex_output_sublexer_string
+      outfun.val = (d, i, t, s) => latex_output_sublexer_string(d, i, t, s)
     }
     HTML => {
       initialize_tex_html()
       token_tree.val = token_tree_html
-      outfun.val = html_output_sublexer_string
+      outfun.val = (d, i, t, s) => html_output_sublexer_string(d, i, t, s)
     }
     TeXmacs => {
       token_tree.val = token_tree_texmacs
-      outfun.val = texmacs_output_sublexer_string
+      outfun.val = (d, i, t, s) => texmacs_output_sublexer_string(d, i, t, s)
     }
     AlectryonMarkdown | Raw => {
       token_tree.val = Ref(empty_ttree)
-      outfun.val = fn(_, _, _, _) { raise Failure("Useless") }
+      outfun.val = (_, _, _, _) => raise Failure("Useless")
     }
   }
 }
