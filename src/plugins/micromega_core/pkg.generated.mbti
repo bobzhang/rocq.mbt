@@ -6,6 +6,8 @@ import {
   "bobzhang/rocq/src/zarith",
   "moonbitlang/core/bigint",
   "moonbitlang/core/debug",
+  "moonbitlang/core/immut/sorted_map",
+  "moonbitlang/core/immut/sorted_set",
   "moonbitlang/core/list",
 }
 
@@ -40,6 +42,8 @@ pub fn[A1, A2] add_term((A1) -> Bool, (A1, A1) -> A1?, (A1, A2), @list.List[(A1,
 
 pub fn[A1, A2, A3, A4] aformula(ToConstrT[A1, A2, A3], Kind, GFormula[A1, A3, A2, A4]) -> A3
 
+pub fn[A, B] all_pairs((A, A) -> B raise?, @list.List[A]) -> @list.List[B] raise?
+
 pub fn[A, B, C] allpairs((A, B) -> C raise?, @list.List[A], @list.List[B]) -> @list.List[C] raise?
 
 pub fn[A1, A2] and_cnf(@list.List[@list.List[(A1, A2)]], @list.List[@list.List[(A1, A2)]]) -> @list.List[@list.List[(A1, A2)]]
@@ -47,6 +51,8 @@ pub fn[A1, A2] and_cnf(@list.List[@list.List[(A1, A2)]], @list.List[@list.List[(
 pub fn[A1, A2] and_cnf_opt(@list.List[@list.List[(A1, A2)]], @list.List[@list.List[(A1, A2)]]) -> @list.List[@list.List[(A1, A2)]]
 
 pub fn[A1] app(@list.List[A1], @list.List[A1]) -> @list.List[A1]
+
+pub fn[A, B] app_funs(@list.List[(A) -> B? raise?], A) -> B? raise?
 
 pub fn[A : SosKey, B] apply(Func[A, B], A) -> B raise
 
@@ -88,6 +94,8 @@ pub fn[A1, A2, A3, A4] collect_annot(Kind, GFormula[A1, A2, A3, A4]) -> @list.Li
 
 pub fn[A : SosKey, B] combine((B, B) -> B raise?, (B) -> Bool raise?, Func[A, B], Func[A, B]) -> Func[A, B] raise?
 
+pub fn[A, B] command(String, Array[String], A) -> B raise
+
 pub fn comp_opp(Comparison) -> Comparison
 
 pub fn[A1] cons_id(A1?, @list.List[A1]) -> @list.List[A1]
@@ -106,7 +114,13 @@ pub fn eval_psatz0(@list.List[(Pol[Z], Op1)], Psatz[Z]) -> (Pol[Z], Op1)?
 
 pub fn explode(String) -> @list.List[String]
 
+pub fn[A, B] extract((A) -> B? raise?, @list.List[A]) -> ((B, A)?, @list.List[A]) raise?
+
+pub fn[A, B] extract_all((A) -> B? raise?, @list.List[A]) -> (@list.List[B], @list.List[A]) raise?
+
 pub fn file_of_string(String, String) -> Unit raise SosSysError
+
+pub fn[A] finally_(() -> A raise, () -> Unit raise) -> A raise
 
 pub fn[A1] find(A1, VarMap[A1], Positive) -> A1
 
@@ -130,11 +144,17 @@ pub fn[A] funpow(Int32, (A) -> A raise?, A) -> A raise?
 
 pub fn gen_cutting_plane((Pol[Z], Op1)) -> ((Pol[Z], Z), Op1)?
 
+pub fn[A, B] generate((A) -> B? raise?, @list.List[A]) -> @list.List[B] raise?
+
+pub fn[A, B] generate_acc((A) -> B? raise?, @list.List[B], @list.List[A]) -> @list.List[B] raise?
+
 pub fn get_sos_file_system() -> SosFileSystem
 
 pub fn[A : SosKey, B] graph(Func[A, B]) -> @list.List[(A, B)]
 
 pub fn[A1, A2, A3, A4] ids_of_formula(Kind, GFormula[A1, A2, A3, A4]) -> @list.List[A4]
+
+pub fn[V] imap_from(Int32, @sorted_map.SortedMap[Int32, V]) -> @sorted_map.SortedMap[Int32, V]
 
 pub fn implode(@list.List[String]) -> String
 
@@ -150,13 +170,19 @@ pub fn[A1, A2] is_cnf_tt(@list.List[@list.List[(A1, A2)]]) -> Bool
 
 pub fn is_pol_z0(Pol[Z]) -> Bool
 
+pub fn[A, B] is_sublist((A, B) -> Bool raise?, @list.List[A], @list.List[B]) -> Bool raise?
+
 pub fn[A, B] is_undefined(Func[A, B]) -> Bool
 
 pub fn[A1, A2, A3, A4] is_x(Kind, GFormula[A1, A3, A2, A4]) -> A3?
 
+pub fn iset_pp(StringBuilder, @sorted_set.SortedSet[Int32]) -> Unit
+
 pub fn isnum(String) -> Bool raise @clib.InvalidArgument
 
 pub fn isspace(String) -> Bool raise @clib.InvalidArgument
+
+pub fn[A] iterate_until_stable((A) -> A? raise?, A) -> A raise?
 
 pub fn[I, A, R, B] listof((I) -> (A, R) raise, (R) -> (B, I) raise, String) -> (I) -> (@list.List[A], R) raise
 
@@ -308,6 +334,8 @@ pub fn[I, A] possibly((I) -> (A, I) raise) -> (I) -> (@list.List[A], I) raise
 
 pub fn[A1] pow_pos((A1, A1) -> A1, A1, Positive) -> A1
 
+pub fn[A] pp_list(String, (StringBuilder, A) -> Unit raise?, StringBuilder, @list.List[A]) -> Unit raise?
+
 pub fn[A1] ppow_n(A1, A1, (A1, A1) -> A1, (A1, A1) -> A1, (A1, A1) -> Bool, (Pol[A1]) -> Pol[A1], Pol[A1], N) -> Pol[A1]
 
 pub fn[A1] ppow_pos(A1, A1, (A1, A1) -> A1, (A1, A1) -> A1, (A1, A1) -> Bool, (Pol[A1]) -> Pol[A1], Pol[A1], Pol[A1], Positive) -> Pol[A1]
@@ -396,6 +424,8 @@ pub fn[A1, A2, A3, A4, A5] rxcnf_impl((A2) -> Bool, (A2, A2) -> A2?, (Bool, Kind
 
 pub fn[A1, A2, A3, A4, A5] rxcnf_or((A2) -> Bool, (A2, A2) -> A2?, (Bool, Kind, GFormula[A1, A4, A3, A5]) -> (@list.List[@list.List[(A2, A3)]], Trace[A3]), Bool, Kind, GFormula[A1, A4, A3, A5], GFormula[A1, A4, A3, A5]) -> (@list.List[@list.List[(A2, A3)]], Trace[A3])
 
+pub fn[A, B] saturate((A) -> B? raise?, (B, A) -> A? raise?, @list.List[A]) -> @list.List[A] raise?
+
 pub fn set_sos_file_system(SosFileSystem) -> Unit
 
 pub fn set_sos_sys_command((String) -> Int32) -> Unit
@@ -403,6 +433,8 @@ pub fn set_sos_sys_command((String) -> Int32) -> Unit
 pub fn[A : SosKey] setify(@list.List[A]) -> @list.List[A]
 
 pub fn[A1] simpl_cone(A1, A1, (A1, A1) -> A1, (A1, A1) -> Bool, Psatz[A1]) -> Psatz[A1]
+
+pub fn[A] simplify((A) -> A? raise?, @list.List[A]) -> @list.List[A]? raise?
 
 pub fn[A1] singleton(A1, Positive, A1) -> VarMap[A1]
 
@@ -492,12 +524,39 @@ pub(all) suberror SosSysError {
 pub(all) suberror TooDeep
 
 // Types and methods
+pub enum CamlToCoq {
+}
+pub fn CamlToCoq::bigint(@bigint.BigInt) -> Z
+pub fn CamlToCoq::index(Int32) -> Positive
+pub fn CamlToCoq::n(Int32) -> N
+pub fn CamlToCoq::nat(Int32) -> Nat
+pub fn CamlToCoq::positive(Int32) -> Positive
+pub fn CamlToCoq::positive_big_int(@bigint.BigInt) -> Positive
+pub fn CamlToCoq::q(@zarith.Q) -> Q
+pub fn CamlToCoq::z(Int32) -> Z
+
+pub enum Cmp {
+}
+pub fn Cmp::compare_lexical(@list.List[() -> Int32 raise?]) -> Int32 raise?
+pub fn[A] Cmp::compare_list((A, A) -> Int32 raise?, @list.List[A], @list.List[A]) -> Int32 raise?
+
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum Comparison {
   Eq
   Lt
   Gt
 }
+
+pub enum CoqToCaml {
+}
+pub fn CoqToCaml::index(Positive) -> Int32
+pub fn CoqToCaml::n(N) -> Int32
+pub fn CoqToCaml::nat(Nat) -> Int32
+pub fn CoqToCaml::positive(Positive) -> Int32
+pub fn CoqToCaml::positive_big_int(Positive) -> @bigint.BigInt
+pub fn CoqToCaml::q_to_num(Q) -> @zarith.Q
+pub fn CoqToCaml::z(Z) -> Int32
+pub fn CoqToCaml::z_big_int(Z) -> @bigint.BigInt
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) struct Formula[T] {
@@ -540,6 +599,34 @@ pub(all) enum Mask {
   IsPos(Positive)
   IsNeg
 }
+
+pub enum McHash {
+}
+pub fn McHash::eq_op1(Op1, Op1) -> Bool
+pub fn McHash::eq_op2(Op2, Op2) -> Bool
+pub fn[A, B] McHash::eq_pair((A, A) -> Bool, (B, B) -> Bool, (A, B), (A, B)) -> Bool
+pub fn[C] McHash::eq_pol((C, C) -> Bool, Pol[C], Pol[C]) -> Bool
+pub fn McHash::eq_positive(Positive, Positive) -> Bool
+pub fn McHash::eq_q(Q, Q) -> Bool
+pub fn McHash::eq_z(Z, Z) -> Bool
+pub fn[A] McHash::hash_elt((A) -> Int32, Int32, A) -> Int32
+pub fn McHash::hash_op1(Int32, Op1) -> Int32
+pub fn[A, B] McHash::hash_pair((Int32, A) -> Int32, (Int32, B) -> Int32, Int32, (A, B)) -> Int32
+pub fn[C] McHash::hash_pol((Int32, C) -> Int32, Int32, Pol[C]) -> Int32
+pub fn McHash::hash_q(Int32, Q) -> Int32
+pub fn McHash::hash_string(Int32, String) -> Int32
+pub fn McHash::hash_z(Int32, Z) -> Int32
+pub fn McHash::int_of_eq_op1(Op1) -> Int32
+pub fn McHash::int_of_eq_op2(Op2) -> Int32
+
+pub enum McPrinter {
+}
+pub fn McPrinter::pp_nat(StringBuilder, Nat) -> Unit
+pub fn[C] McPrinter::pp_pol((StringBuilder, C) -> Unit, StringBuilder, Pol[C]) -> Unit
+pub fn McPrinter::pp_positive(StringBuilder, Positive) -> Unit
+pub fn McPrinter::pp_proof_term(StringBuilder, ZArithProof) -> Unit
+pub fn[C] McPrinter::pp_psatz((StringBuilder, C) -> Unit, StringBuilder, Psatz[C]) -> Unit
+pub fn McPrinter::pp_z(StringBuilder, Z) -> Unit
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum N {
@@ -713,6 +800,15 @@ pub(all) enum Sum[A, B] {
   Inr(B)
 }
 
+pub enum Tag {
+}
+pub fn Tag::compare(Int32, Int32) -> Int32
+pub fn Tag::from(Int32) -> Int32
+pub fn Tag::max(Int32, Int32) -> Int32
+pub fn Tag::next(Int32) -> Int32
+pub fn Tag::pp(StringBuilder, Int32) -> Unit
+pub fn Tag::to_int(Int32) -> Int32
+
 pub(all) enum Term {
   Zero
   Const(@zarith.Q)
@@ -813,6 +909,8 @@ pub type QWitness = Psatz[Q]
 pub type RWitness = Psatz[Q]
 
 pub type TFormula[Term, Annot, TX, AF] = GFormula[Term, TX, Annot, AF]
+
+pub type TagSet = @sorted_set.SortedSet[Int32]
 
 pub type Vname = String
 
