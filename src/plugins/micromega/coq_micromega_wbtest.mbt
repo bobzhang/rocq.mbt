@@ -51,3 +51,56 @@ test "e2e certificates: the witness of wlia" {
   assert_true(@micromega_core.z_tauto_checker(ff, @list.List([w])))
   assert_false(@micromega_core.z_tauto_checker(ff, @list.List([])))
 }
+
+///|
+/// Persistent caches: a corrupted record length close to the [Int] max
+/// value must not overflow the bound checks ([open_in] rejects the table
+/// and starts a new file; [find] skips the record).
+test "persistent cache: corrupted record lengths" {
+  let files : Map[String, Bytes] = {}
+  let saved = pcache_fs.val
+  defer {
+    pcache_fs.val = saved
+  }
+  set_pcache_file_system({
+    read: f => files.get(f).unwrap_or(b""),
+    write: (f, b) => files[f] = b,
+    append: (f, b) => files[f] = Bytes::from_array([
+        ..files.get(f).unwrap_or(b""),
+        ..b,
+      ]),
+  })
+  let key : PCacheKey[Int] = { equal: (x, y) => x == y, hash: x => x }
+  let header = [
+    ..pcache_int32(@lib.obj_magic_number),
+    ..pcache_int32(pcache_version),
+  ]
+  // [open_in]: hash 1, then a length of 0x7FFFFFF8 (pos + 8 + len wraps)
+  files["c1"] = Bytes::from_array([
+    ..header,
+    ..pcache_int32(1),
+    ..pcache_int32(0x7FFFFFF8),
+  ])
+  let t : PHashtable[Int, Int] = PHashtable::open_in("c1", key)
+  assert_true(t.htbl.is_empty())
+  assert_eq(files["c1"].length(), 8)
+  // [find]: a valid table, whose record length is then corrupted
+  let t : PHashtable[Int, Int] = PHashtable::open_in("c2", key)
+  t.add(5, 50)
+  let t : PHashtable[Int, Int] = PHashtable::open_in("c2", key)
+  assert_eq(t.find(5), 50)
+  let t : PHashtable[Int, Int] = PHashtable::open_in("c2", key)
+  let b = files["c2"].to_array()
+  let len = pcache_int32(0x7FFFFFFC)
+  for i in 0..<4 {
+    b[12 + i] = len[i]
+  }
+  files["c2"] = Bytes::from_array(b)
+  let r = try t.find(5) catch {
+    @clib.NotFound => "Not_found"
+    e => raise e
+  } noraise {
+    _ => "found"
+  }
+  inspect(r, content="Not_found")
+}

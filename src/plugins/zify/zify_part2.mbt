@@ -298,10 +298,11 @@ fn app_unop(
   let res = app_unop0(env, evd, src, unop, arg, prf)
   let (evd2, r) = res
   debug_zify(() => {
-    @lib.str("\napp_unop ") +
-    pp_prf(evd, unop.inj1_t, arg, prf) +
-    @lib.str(" => ") +
-    pp_prf(evd2, unop.inj2_t, src, r)
+    // OCaml evaluates the operands of [++] right to left ([pp_prf] prints
+    // the debug message of [interp_prf])
+    let p2 = pp_prf(evd2, unop.inj2_t, src, r)
+    let p1 = pp_prf(evd, unop.inj1_t, arg, prf)
+    @lib.str("\napp_unop ") + p1 + @lib.str(" => ") + p2
   })
   res
 }

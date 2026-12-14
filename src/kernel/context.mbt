@@ -156,41 +156,63 @@ pub fn it_mk_lambda_or_letin(c : Constr, ctx : RelContext) -> Constr {
 }
 
 ///|
-/// Term.decompose_prod_n_decls: peel [n] declarations (including let-ins).
+/// Term.decompose_prod_n_decls: peel [n] declarations (including let-ins),
+/// looking through casts.
 pub fn decompose_prod_n_decls(n : Int32, c : Constr) -> (RelContext, Constr) {
+  if n < 0 {
+    abort(
+      "Anomaly: decompose_prod_n_decls: integer parameter must be positive.",
+    )
+  }
   let mut ctx = empty_rel_context
   let mut c = c
-  for _ in 0..<n {
+  let mut n = n
+  while n != 0 {
     match c {
       Prod(na, t, b) => {
         ctx = ctx.push(LocalAssum(na, t))
         c = b
+        n -= 1
       }
       LetIn(na, b, t, k) => {
         ctx = ctx.push(LocalDef(na, b, t))
         c = k
+        n -= 1
       }
-      _ => abort("decompose_prod_n_decls")
+      Cast(t, _, _) => c = t
+      _ => abort("Anomaly: decompose_prod_n_decls: not enough declarations.")
     }
   }
   (ctx, c)
 }
 
 ///|
+/// Term.decompose_lambda_n_decls: peel [n] abstractions (including
+/// let-ins), looking through casts.
 pub fn decompose_lambda_n_decls(n : Int32, c : Constr) -> (RelContext, Constr) {
+  if n < 0 {
+    abort(
+      "Anomaly: decompose_lambda_n_decls: integer parameter must be positive.",
+    )
+  }
   let mut ctx = empty_rel_context
   let mut c = c
-  for _ in 0..<n {
+  let mut n = n
+  while n != 0 {
     match c {
       Lambda(na, t, b) => {
         ctx = ctx.push(LocalAssum(na, t))
         c = b
+        n -= 1
       }
       LetIn(na, b, t, k) => {
         ctx = ctx.push(LocalDef(na, b, t))
         c = k
+        n -= 1
       }
-      _ => abort("decompose_lambda_n_decls")
+      Cast(t, _, _) => c = t
+      _ =>
+        abort("Anomaly: decompose_lambda_n_decls: not enough declarations.")
     }
   }
   (ctx, c)

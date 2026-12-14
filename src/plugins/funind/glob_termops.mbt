@@ -16,6 +16,8 @@
 //   node to its error, so it computes the components of each node right to
 //   left as OCaml evaluates constructor arguments (the first [GRec] found is
 //   the rightmost one), and so does [alpha_rt], which calls [change_vars].
+//   [expand_as] raises different errors ("Not handled GRec", and the
+//   errors of [pattern_to_term]), so it computes them right to left too.
 //   The other traversals raise errors without location and are otherwise
 //   pure, so their order is not observable.
 // - [pattern_to_term]: [Array.init] with a negative length raises
@@ -968,26 +970,66 @@ fn gtops_expand_as(
           Some(t) => t.get()
           None => rt
         }
-      GApp(f, args) => GApp(ex(f), args.map(ex))
-      GProj(f, args, c) => GProj(f, args.map(ex), ex(c))
-      GLambda(na, r, k, t, b) => GLambda(na, r, k, ex(t), ex(b))
-      GProd(na, r, k, t, b) => GProd(na, r, k, ex(t), ex(b))
-      GLetIn(na, r, v, typ, b) =>
-        GLetIn(na, r, ex(v), gtops_option_map(ex, typ), ex(b))
-      GLetTuple(nal, (na, po), v, b) =>
-        GLetTuple(nal, (na, gtops_option_map(ex, po)), ex(v), ex(b))
-      GIf(e, (na, po), br1, br2) =>
-        GIf(ex(e), (na, gtops_option_map(ex, po)), ex(br1), ex(br2))
+      // the components of each node are computed right to left, as OCaml
+      // evaluates constructor arguments (lists and arrays are mapped left
+      // to right)
+      GApp(f, args) => {
+        let args = args.map(ex)
+        let f = ex(f)
+        GApp(f, args)
+      }
+      GProj(f, args, c) => {
+        let c = ex(c)
+        let args = args.map(ex)
+        GProj(f, args, c)
+      }
+      GLambda(na, r, k, t, b) => {
+        let b = ex(b)
+        let t = ex(t)
+        GLambda(na, r, k, t, b)
+      }
+      GProd(na, r, k, t, b) => {
+        let b = ex(b)
+        let t = ex(t)
+        GProd(na, r, k, t, b)
+      }
+      GLetIn(na, r, v, typ, b) => {
+        let b = ex(b)
+        let typ = gtops_option_map(ex, typ)
+        let v = ex(v)
+        GLetIn(na, r, v, typ, b)
+      }
+      GLetTuple(nal, (na, po), v, b) => {
+        let b = ex(b)
+        let v = ex(v)
+        let po = gtops_option_map(ex, po)
+        GLetTuple(nal, (na, po), v, b)
+      }
+      GIf(e, (na, po), br1, br2) => {
+        let br2 = ex(br2)
+        let br1 = ex(br1)
+        let po = gtops_option_map(ex, po)
+        let e = ex(e)
+        GIf(e, (na, po), br1, br2)
+      }
       GRec(_) => @lib.user_err(@lib.str("Not handled GRec"))
-      GCast(b, k, c) => GCast(ex(b), k, ex(c))
-      GCases(sty, po, el, brl) =>
-        GCases(
-          sty,
-          gtops_option_map(ex, po),
-          el.map(x => (ex(x.0), x.1)),
-          brl.map(br => gtops_expand_as_br(map, br)),
-        )
-      GArray(u, t, def, ty) => GArray(u, t.map(ex), ex(def), ex(ty))
+      GCast(b, k, c) => {
+        let c = ex(c)
+        let b = ex(b)
+        GCast(b, k, c)
+      }
+      GCases(sty, po, el, brl) => {
+        let brl = brl.map(br => gtops_expand_as_br(map, br))
+        let el = el.map(x => (ex(x.0), x.1))
+        let po = gtops_option_map(ex, po)
+        GCases(sty, po, el, brl)
+      }
+      GArray(u, t, def, ty) => {
+        let ty = ex(ty)
+        let def = ex(def)
+        let t = t.map(ex)
+        GArray(u, t, def, ty)
+      }
     },
     rt,
   )

@@ -21,6 +21,9 @@
 //   indices (upstream's order depends on the shape of the trees; the only
 //   observable effect is the "add(duplicate)" message, printed when the
 //   system is ill-formed).
+// - Integer division and modulo by zero (a zero coefficient, which the
+//   callers never build) raise [@zarith.DivisionByZero] (OCaml's
+//   [Division_by_zero]) instead of aborting.
 // - [Printf.printf] (debug output, and the messages printed on ill-formed
 //   systems) writes to OCaml's stdout ([@vernac.stdout_channel]).
 
@@ -101,8 +104,11 @@ fn LinsolveItv::opp(i1 : (Int, Int)) -> (Int, Int) {
 
 ///|
 /// [Itv.div (lb,ub) c] requires c > 0, lb >= 0
-fn LinsolveItv::div(i : (Int, Int), c : Int) -> (Int, Int) raise LinsolveEmpty {
+fn LinsolveItv::div(i : (Int, Int), c : Int) -> (Int, Int) raise {
   let (lb, ub) = i
+  if c == 0 {
+    raise @zarith.DivisionByZero
+  }
   let lbp = lb / c + (if lb % c == 0 { 0 } else { 1 })
   let ubp = ub / c
   if lbp <= ubp {
@@ -400,6 +406,9 @@ fn linsolve_init_bound(
     _ =>
       v.fold(init=m, (m, vc) => {
         let (vr, coe) = vc
+        if coe == 0 {
+          raise @zarith.DivisionByZero
+        }
         let (_, _, m) = LinsolveItvMap::refine_with(vr, (0, c / coe), m)
         m
       })

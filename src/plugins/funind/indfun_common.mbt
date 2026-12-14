@@ -20,7 +20,9 @@
 //   [physical_equal] on the substituted names (a change of the user part
 //   only is a change).
 // - Debugging. The [Stack.t] of [do_observe_tac] is an array used as a
-//   stack. The option "Functional Induction Rewrite Dependent", the option
+//   stack; [Stack.pop]'s [Stack.Empty] (when [tac] succeeds more than once)
+//   is the private suberror [IfcStackEmpty], printed as OCaml prints it.
+//   The option "Functional Induction Rewrite Dependent", the option
 //   "Function_raw_tcc" and the debug flag "funind" are top-level [let]s
 //   (kept alive in init_order.mbt).
 // - [Util.delayed] values ([acc_inv_id], [ltof_ref], ...) are functions of
@@ -113,9 +115,14 @@ pub fn get_name(
 }
 
 ///|
-/// [array_get_start a]: [a] without its last element.
-pub fn[A] array_get_start(a : Array[A]) -> Array[A] {
-  Array::makei(a.length() - 1, i => a[i])
+/// [array_get_start a]: [a] without its last element ([Array.init]'s
+/// [Invalid_argument "Array.init"] on an empty array).
+pub fn[A] array_get_start(a : Array[A]) -> Array[A] raise @clib.InvalidArgument {
+  let n = a.length() - 1
+  if n < 0 {
+    raise @clib.InvalidArgument("Array.init")
+  }
+  Array::makei(n, i => a[i])
 }
 
 ///|
@@ -166,8 +173,9 @@ pub fn[A, B] filter_map(
     Empty => @list.List([])
     More(e, tail=l) =>
       if filter(e) {
-        let x = f(e)
-        @list.cons(x, filter_map(filter, f, l))
+        // [f e :: it l]: the tail first
+        let tl = filter_map(filter, f, l)
+        @list.cons(f(e), tl)
       } else {
         filter_map(filter, f, l)
       }
@@ -687,6 +695,15 @@ pub fn do_observe() -> Bool {
 }
 
 ///|
+/// [Stack.Empty] (raised by [Stack.pop] on an empty stack)
+priv suberror IfcStackEmpty
+
+///|
+impl Show for IfcStackEmpty with output(_, logger) {
+  logger.write_string("Stdlib.Stack.Empty")
+}
+
+///|
 /// [debug_queue]
 let debug_queue : Array[(@lib.Pp, @lib.Pp)] = []
 
@@ -737,7 +754,9 @@ fn do_observe_tac(
         {
           debug_queue.push((lmsg, goal))
           @engine.tcl_bind(tac, v => {
-            ignore(debug_queue.pop())
+            if debug_queue.pop() is None {
+              raise IfcStackEmpty
+            }
             @engine.tcl_unit(v)
           })
         },

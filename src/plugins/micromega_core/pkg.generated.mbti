@@ -661,8 +661,8 @@ pub enum NumQ {
 pub fn NumQ::ceiling(@zarith.Q) -> @zarith.Q raise @zarith.DivisionByZero
 pub fn NumQ::floor(@zarith.Q) -> @zarith.Q raise @zarith.DivisionByZero
 pub fn NumQ::mod_(@zarith.Q, @zarith.Q) -> @zarith.Q raise @zarith.DivisionByZero
-pub fn NumQ::pow10(Int32) -> @zarith.Q
-pub fn NumQ::pow2(Int32) -> @zarith.Q
+pub fn NumQ::pow10(Int32) -> @zarith.Q raise @clib.InvalidArgument
+pub fn NumQ::pow2(Int32) -> @zarith.Q raise @clib.InvalidArgument
 pub fn NumQ::power(Int32, @zarith.Q) -> @zarith.Q raise
 pub fn NumQ::round(@zarith.Q) -> @zarith.Q raise @zarith.DivisionByZero
 pub fn NumQ::ten() -> @zarith.Q

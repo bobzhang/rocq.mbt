@@ -17,6 +17,9 @@
 // - [Q.power] raises [Invalid_argument "[micromega] overflow in
 //   exponentiation"] when the exponent does not fit in an [Int] (32 bits;
 //   OCaml's [int] has 63).
+// - [pow_check_exp] (hence [Q.pow2], [Q.pow10], [Q.power]) on the exponent
+//   [Int] min value raises [Z.pow]'s [Invalid_argument] as on a 32-bit
+//   OCaml ([abs min_int] is negative).
 
 ///|
 /// [NumCompat.Z]
@@ -93,14 +96,17 @@ pub fn NumQ::ten() -> @zarith.Q {
 
 ///|
 /// [pow_check_exp]
-fn NumQ::pow_check_exp(x : @bigint.BigInt, y : Int32) -> @zarith.Q {
+fn NumQ::pow_check_exp(
+  x : @bigint.BigInt,
+  y : Int32,
+) -> @zarith.Q raise @clib.InvalidArgument {
   let z_res = if y == 0 {
     @zarith.z_one()
   } else if y > 0 {
-    @zarith.z_pow(x, y) catch { _ => abort("unreachable") }
+    @zarith.z_pow(x, y)
   } else {
-    // s < 0
-    @zarith.z_pow(x, -y) catch { _ => abort("unreachable") }
+    // s < 0 ([abs min_int] is [min_int]: [Z.pow] raises)
+    @zarith.z_pow(x, -y)
   }
   let z_res = @zarith.Q::of_bigint(z_res)
   if 0 <= y {
@@ -160,13 +166,13 @@ pub fn NumQ::mod_(x : @zarith.Q, y : @zarith.Q) -> @zarith.Q raise @zarith.Divis
 
 ///|
 /// [NumCompat.Q.pow2]
-pub fn NumQ::pow2(y : Int32) -> @zarith.Q {
+pub fn NumQ::pow2(y : Int32) -> @zarith.Q raise @clib.InvalidArgument {
   NumQ::pow_check_exp(NumZ::two(), y)
 }
 
 ///|
 /// [NumCompat.Q.pow10]
-pub fn NumQ::pow10(y : Int32) -> @zarith.Q {
+pub fn NumQ::pow10(y : Int32) -> @zarith.Q raise @clib.InvalidArgument {
   NumQ::pow_check_exp(NumZ::ten(), y)
 }
 

@@ -1057,27 +1057,131 @@ fn certificate_scale_certificate(
 }
 
 ///|
-/// [int_of_string (String.sub s 1 (String.length s - 1))] of a variable
-/// name of the SOS certificates
-fn certificate_index_of_var(s : String) -> Int raise {
-  if s.length() < 1 {
-    raise @clib.InvalidArgument("String.sub / Bytes.sub")
+/// The value of a digit in base 36 (-1 if [c] is not a digit).
+fn certificate_digit_value(c : Char) -> Int {
+  if c >= '0' && c <= '9' {
+    c.to_int() - '0'.to_int()
+  } else if c >= 'a' && c <= 'z' {
+    c.to_int() - 'a'.to_int() + 10
+  } else if c >= 'A' && c <= 'Z' {
+    c.to_int() - 'A'.to_int() + 10
+  } else {
+    -1
   }
-  let b = StringBuilder()
-  let mut first = true
-  for c in s {
-    if first {
-      first = false
-    } else {
-      b.write_char(c)
+}
+
+///|
+/// OCaml's [int_of_string] (runtime [parse_intnat] with 63-bit integers:
+/// optional sign, [0x]/[0o]/[0b]/[0u] prefixes, [_] separators after the
+/// first digit), restricted to the values of a 32-bit [Int]; [None] for
+/// [Failure "int_of_string"]. Same as [coqargs_int_of_string]
+/// (src/sysinit/coqargs.mbt).
+fn certificate_int_of_string(chars : Array[Char]) -> Int? {
+  let n = chars.length()
+  let mut p = 0
+  let mut neg = false
+  if p < n && chars[p] == '-' {
+    neg = true
+    p += 1
+  } else if p < n && chars[p] == '+' {
+    p += 1
+  }
+  let mut base = 10
+  let mut signed = true
+  if p + 1 < n && chars[p] == '0' {
+    match chars[p + 1] {
+      'x' | 'X' => {
+        base = 16
+        signed = false
+        p += 2
+      }
+      'o' | 'O' => {
+        base = 8
+        signed = false
+        p += 2
+      }
+      'b' | 'B' => {
+        base = 2
+        signed = false
+        p += 2
+      }
+      'u' | 'U' => {
+        signed = false
+        p += 2
+      }
+      _ => ()
     }
   }
-  let sub = b.to_string()
-  let z = @zarith.z_of_string(sub) catch {
-    _ => raise Failure("int_of_string")
+  // the first character must be a digit
+  if p >= n {
+    return None
   }
-  @zarith.z_to_int(z) catch {
-    _ => raise Failure("int_of_string")
+  let d0 = certificate_digit_value(chars[p])
+  if d0 < 0 || d0 >= base {
+    return None
+  }
+  // 63-bit native integers: unsigned values up to 2^63 - 1, signed decimal
+  // values up to 2^62 (OCaml's max_int + 1 for the negative bound)
+  let limit : UInt64 = 1UL << 63
+  let mut v : UInt64 = d0.to_uint64()
+  p += 1
+  while p < n {
+    let c = chars[p]
+    p += 1
+    if c == '_' {
+      continue
+    }
+    let d = certificate_digit_value(c)
+    if d < 0 || d >= base {
+      return None
+    }
+    let b = base.to_uint64()
+    if v > (limit - 1UL - d.to_uint64()) / b {
+      return None
+    }
+    v = v * b + d.to_uint64()
+  }
+  if signed {
+    let max_pos : UInt64 = (1UL << 62) - 1UL
+    if neg {
+      if v > max_pos + 1UL {
+        return None
+      }
+    } else if v > max_pos {
+      return None
+    }
+  }
+  // the 63-bit native integer: [v] (or its opposite) modulo 2^63, read as
+  // a signed 63-bit value; it must fit an [Int]
+  let r : Int64 = if neg {
+    -v.reinterpret_as_int64()
+  } else {
+    v.reinterpret_as_int64()
+  }
+  let r = r << 1 >> 1
+  if r < -2147483648L || r > 2147483647L {
+    None
+  } else {
+    Some(r.to_int())
+  }
+}
+
+///|
+/// [int_of_string (String.sub s 1 (String.length s - 1))] of a variable
+/// name of the SOS certificates. [String.sub] removes the first byte of the
+/// UTF-8 encoding: when the first character is not ASCII, the rest starts
+/// with a continuation byte, which [int_of_string] rejects.
+fn certificate_index_of_var(s : String) -> Int raise {
+  let chars = s.to_array()
+  if chars.length() < 1 {
+    raise @clib.InvalidArgument("String.sub / Bytes.sub")
+  }
+  if chars[0].to_int() >= 0x80 {
+    raise Failure("int_of_string")
+  }
+  match certificate_int_of_string(chars[1:].to_owned()) {
+    Some(i) => i
+    None => raise Failure("int_of_string")
   }
 }
 

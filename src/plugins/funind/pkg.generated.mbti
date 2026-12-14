@@ -33,7 +33,7 @@ pub fn alpha_rt(@list.List[String], @lib.DAst[@pretyping.GlobConstrR]) -> @lib.D
 
 pub fn are_unifiable(@kernel.Env, @lib.DAst[@pretyping.CasesPatternR], @lib.DAst[@pretyping.CasesPatternR]) -> Bool raise
 
-pub fn[A] array_get_start(Array[A]) -> Array[A]
+pub fn[A] array_get_start(Array[A]) -> Array[A] raise @clib.InvalidArgument
 
 pub fn build_case_scheme((@lib.CAst[String], @lib.CAst[@library.FullPath], @engine.QualityOrSet)) -> Unit raise
 

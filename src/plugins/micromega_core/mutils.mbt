@@ -61,18 +61,20 @@ pub fn[A] pp_list(
 ///|
 /// [finally] (a reserved word)
 pub fn[A] finally_(f : () -> A raise, rst : () -> Unit raise) -> A raise {
-  let res = try f() catch {
+  // the normal-path [rst ()] is inside the [try]: if it raises, [rst] is
+  // called again
+  try {
+    let res = f()
+    rst()
+    res
+  } catch {
     reraise => {
       rst() catch {
         _ => raise reraise
       }
       raise reraise
     }
-  } noraise {
-    res => res
   }
-  rst()
-  res
 }
 
 ///|

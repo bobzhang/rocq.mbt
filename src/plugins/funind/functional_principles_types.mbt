@@ -185,10 +185,9 @@ pub fn compute_new_princ_type_from_rel(
     i : Int,
     args : Array[@kernel.Constr],
   ) => {
-    let res = @kernel.mk_app(
-      fpt_aget(rel_to_fun, i),
-      array_get_start(args).map(fpt_pop),
-    )
+    // OCaml evaluates the arguments of [mkApp] right to left
+    let args = array_get_start(args).map(fpt_pop)
+    let res = @kernel.mk_app(fpt_aget(rel_to_fun, i), args)
     let empty = @engine.EvarMap::empty()
     let pres = @printing.pr_lconstr_env(env, empty, res)
     let pc = @printing.pr_lconstr_env(env, empty, c)

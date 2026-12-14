@@ -325,8 +325,8 @@ fn[C] dump_formula(
 
 ///|
 /// [prop_env_of_formula gl form]
-fn[C] prop_env_of_formula(gl : McGl, form : McFormula[C]) -> McEnv {
-  fn doit(env : McEnv, f : McFormula[C]) -> McEnv {
+fn[C] prop_env_of_formula(gl : McGl, form : McFormula[C]) -> McEnv raise {
+  fn doit(env : McEnv, f : McFormula[C]) -> McEnv raise {
     match f {
       TT(_) | FF(_) | A(_, _, _) => env
       X(b, t) => McEnv::compute_rank_add(env, t, b).0

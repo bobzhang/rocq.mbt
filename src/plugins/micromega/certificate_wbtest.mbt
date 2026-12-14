@@ -273,4 +273,41 @@ test "certificate: q_cert_of_pos and z_cert_of_pos" {
     _ => "no error"
   }
   inspect(r, content="int_of_string")
+  // the index is read by OCaml's [int_of_string] (after the first byte):
+  // [_] separators and base prefixes are accepted
+  let idx = (v : String) => {
+    let c = Certificate::z_cert_of_pos(
+      @micromega_core.Square(@micromega_core.Var(v)),
+    )
+    prv_str(
+      (o, e) => @micromega_core.McPrinter::pp_psatz(@micromega_core.McPrinter::pp_z, o, e),
+      c,
+    )
+  }
+  assert_true(idx("x10") != idx("x1"))
+  assert_eq(idx("x1_0"), idx("x10"))
+  assert_eq(idx("x0x10"), idx("x16"))
+  assert_eq(idx("x0b11"), idx("x3"))
+  assert_eq(idx("x0o7"), idx("x7"))
+  assert_eq(idx("x0u5"), idx("x5"))
+  assert_eq(idx("x+2"), idx("x2"))
+  // [String.sub] drops one byte: a non-ASCII first character leaves a
+  // continuation byte; [int_of_string] fails on syntax errors and on values
+  // that do not fit an [Int]
+  for v in ["\u{e9}1", "x_1", "x0x", "x", "x99999999999", "x1_x"] {
+    let r = try idx(v) catch {
+      Failure(s) => s
+      e => raise e
+    } noraise {
+      _ => "no error"
+    }
+    assert_eq(r, "int_of_string")
+  }
+  let r = try idx("") catch {
+    @clib.InvalidArgument(s) => s
+    e => raise e
+  } noraise {
+    _ => "no error"
+  }
+  inspect(r, content="String.sub / Bytes.sub")
 }

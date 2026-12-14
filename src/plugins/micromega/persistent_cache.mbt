@@ -135,7 +135,8 @@ pub fn[K, V] PHashtable::open_in(
       Some(hash) => {
         // [skip_blob]
         let len = match pcache_read_int32(data, pos + 4) {
-          Some(len) if len >= 0 && pos + 8 + len <= data.length() => len
+          // [pos + 8 <= data.length()]: no overflow
+          Some(len) if len >= 0 && len <= data.length() - pos - 8 => len
           _ => raise InvalidTableFormat
         }
         xload(
@@ -216,7 +217,8 @@ pub fn[K : @clib.VoCodec, V : @clib.VoCodec] PHashtable::find(
       None => ()
       Some(pos) => {
         let len = match pcache_read_int32(ch, pos) {
-          Some(len) if len >= 0 && pos + 4 + len <= ch.length() => len
+          // [pos + 4 <= ch.length()]: no overflow
+          Some(len) if len >= 0 && len <= ch.length() - pos - 4 => len
           _ => continue
         }
         let blob = ch[pos + 4:pos + 4 + len].to_owned()

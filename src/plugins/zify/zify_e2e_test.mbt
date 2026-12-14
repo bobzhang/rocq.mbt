@@ -724,6 +724,9 @@ test "zify e2e: zify_op requires ZifyInst" {
 }
 
 ///|
+/// The two [interp_prf] messages printed while building the [app_unop]
+/// message come in OCaml's order: the operands of [++] are evaluated right
+/// to left, so the result ([Zof (S x)]) is interpreted before the argument.
 test "zify e2e: debug messages" {
   ze2e_inst(t => {
     inspect(
@@ -732,13 +735,13 @@ test "zify e2e: debug messages" {
         "zify_op.", "Abort.",
       ]),
       content=(
-        #|zify_op. => Debug: |[zify] interp_prf Zof x = (Zof x) by eq_refl from Same
-        #|  
-        #|Debug: |[zify]
+        #|zify_op. => Debug: |[zify]
         #|  interp_prf Zof (S x) = (Zsucc (Zof x)) by (eq_refl
         #|                                             :
         #|                                             Zof (S x) = Zsucc (Zof x)) from Conv 
         #|  (Zsucc (Zof x))
+        #|  
+        #|Debug: |[zify] interp_prf Zof x = (Zof x) by eq_refl from Same
         #|  
         #|Debug: |[zify]
         #|  

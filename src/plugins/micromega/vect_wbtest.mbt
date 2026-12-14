@@ -171,3 +171,29 @@ test "linsolve: solutions of x1 + 2.x2 = 4" {
   let eqn = Linsolve::set_constant(0, 3, Linsolve::make_mon(0, 1, 2, Linsolve::empty()))
   inspect(Linsolve::solve_and_enum(@list.List([eqn])).length(), content="0")
 }
+
+///|
+/// A zero coefficient: OCaml's integer division raises [Division_by_zero]
+/// ([Itv.div] for a single monomial, [init_bound]'s [c / coe] otherwise).
+test "linsolve: division by a zero coefficient" {
+  let eqn = Linsolve::set_constant(0, 3, Linsolve::make_mon(0, 1, 0, Linsolve::empty()))
+  let r = try Linsolve::solve_and_enum(@list.List([eqn])) catch {
+    @zarith.DivisionByZero => "Division_by_zero"
+    e => raise e
+  } noraise {
+    _ => "no error"
+  }
+  inspect(r, content="Division_by_zero")
+  let s = Linsolve::merge(
+    Linsolve::make_mon(0, 1, 1, Linsolve::empty()),
+    Linsolve::make_mon(0, 2, 0, Linsolve::empty()),
+  )
+  let eqn = Linsolve::set_constant(0, 4, s)
+  let r = try Linsolve::solve_and_enum(@list.List([eqn])) catch {
+    @zarith.DivisionByZero => "Division_by_zero"
+    e => raise e
+  } noraise {
+    _ => "no error"
+  }
+  inspect(r, content="Division_by_zero")
+}

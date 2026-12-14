@@ -1446,3 +1446,87 @@ test "funind e2e: Function with implicit and Type parameters" {
     ),
   )
 }
+
+///|
+/// Review fixes in Indfun_common: [array_get_start] raises [Array.init]'s
+/// [Invalid_argument] on an empty array, [filter_map filter f] computes
+/// [f e :: it l] right to left (the tail first).
+test "funind: array_get_start and filter_map" {
+  assert_eq(@funind.array_get_start([1, 2, 3]), [1, 2])
+  let r = try @funind.array_get_start(([] : Array[Int])) catch {
+    @clib.InvalidArgument(s) => s
+  } noraise {
+    _ => "no error"
+  }
+  inspect(r, content="Array.init")
+  let seen = []
+  let l = @funind.filter_map(
+    x => {
+      seen.push("filter \{x}")
+      x % 2 == 1
+    },
+    x => {
+      seen.push("f \{x}")
+      x * 10
+    },
+    @list.List([1, 2, 3]),
+  )
+  assert_eq(l, @list.List([10, 30]))
+  assert_eq(seen, ["filter 1", "filter 2", "filter 3", "f 3", "f 1"])
+}
+
+///|
+/// [expand_as] computes the components of each node right to left: in
+/// [GApp (GRec _, [GCases _])] the branch (whose [as] pattern has too many
+/// arguments: [Array.init]'s [Invalid_argument] in [pattern_to_term]) is
+/// expanded before the head ("Not handled GRec").
+test "funind: expand_as evaluation order" {
+  fie2e_libs()
+  ignore(fie2e_linked)
+  let st0 = @vernac.freeze_full_state()
+  defer (@vernac.unfreeze_full_state(st0) catch { _ => () })
+  let t = fie2e_fresh("expand_as", fname="./expand_as.v")
+  ignore(t.ok("From Corelib Require Import Prelude."))
+  guard @library.lib_ref("num.nat.S") is ConstructRef(s) else {
+    fail("num.nat.S")
+  }
+  let mk = (r : @pretyping.GlobConstrR) => @lib.DAst::make(r)
+  let pvar = (id : String) => @lib.DAst::make(
+    (PatVar(Name(id)) : @pretyping.CasesPatternR),
+  )
+  let pat = @lib.DAst::make(
+    (PatCstr(s, @list.List([pvar("a"), pvar("b")]), Name("h")) : @pretyping.CasesPatternR),
+  )
+  let br : @pretyping.CasesClause = @lib.CAst::make((
+    @list.List(["a", "b", "h"]),
+    @list.List([pat]),
+    @funind.mk_gvar("h"),
+  ))
+  let cases = @funind.mk_gcases(
+    None,
+    @list.List([(@funind.mk_gvar("n"), (Anonymous, None))]),
+    @list.List([br]),
+  )
+  let grec = mk(GRec(GFix([None], 0), ["f"], [@list.List([])], [cases], [cases]))
+  let msg = (rt : @pretyping.GlobConstr) => try {
+    ignore(@funind.expand_as(rt))
+    "no error"
+  } catch {
+    @clib.InvalidArgument(s) => "Invalid_argument " + s
+    e => @lib.string_of_ppcmds(@lib.CErrors::print(e))
+  }
+  inspect(msg(cases), content="Invalid_argument Array.init")
+  inspect(msg(grec), content="Not handled GRec")
+  inspect(
+    msg(@funind.mk_gapp(grec, @list.List([cases]))),
+    content="Invalid_argument Array.init",
+  )
+  inspect(
+    msg(mk(GCast(cases, None, grec))),
+    content="Not handled GRec",
+  )
+  inspect(
+    msg(mk(GLambda(Anonymous, None, Explicit, grec, cases))),
+    content="Invalid_argument Array.init",
+  )
+}

@@ -605,9 +605,17 @@ pub fn[A] funpow(n : Int, f : (A) -> A raise?, x : A) -> A raise? {
 /// [Sos_lib.( -- )]: [m; m + 1; ...; n]
 pub fn int_range(m : Int, n : Int) -> @list.List[Int] {
   let mut l = @list.List([])
+  if m > n {
+    return l
+  }
+  // built from [n] down to [m], stopping at [m] (no wrap-around when [m] is
+  // the [Int] min value)
   let mut k = n
-  while k >= m {
+  while true {
     l = @list.List::cons(k, l)
+    if k == m {
+      break
+    }
     k -= 1
   }
   l
@@ -679,7 +687,10 @@ pub fn[A : SosKey] subtract(
 ///|
 /// [Sos_lib.increasing]
 pub fn[A, B : SosKey] increasing(f : (A) -> B raise?, x : A, y : A) -> Bool raise? {
-  sos_lt(f(x), f(y))
+  // [f x <? f y]: OCaml evaluates [f y] first
+  let fy = f(y)
+  let fx = f(x)
+  sos_lt(fx, fy)
 }
 
 // ---------------------------------------------------------------------------

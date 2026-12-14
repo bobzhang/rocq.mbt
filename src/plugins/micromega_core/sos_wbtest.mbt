@@ -535,3 +535,78 @@ test "sos with a simulated CSDP" {
   guard r is Err(SosSysError(_)) else { fail("removed") }
   set_sos_sys_command(_ => 127)
 }
+
+///|
+/// Review fixes: [( -- )] from the [Int] min value, the evaluation order
+/// of [increasing], [Q.pow2]/[Q.pow10] on the [Int] min value and
+/// [Mutils.finally].
+test "sos_lib int_range, increasing, NumQ.pow2, finally_" {
+  // [min_int -- min_int] counts upward in OCaml: no wrap-around
+  inspect(
+    sos_test_list(int_range(-2147483648, -2147483648)),
+    content="[-2147483648]",
+  )
+  inspect(
+    sos_test_list(int_range(-2147483648, -2147483646)),
+    content="[-2147483648; -2147483647; -2147483646]",
+  )
+  // [f x <? f y]: [f y] is evaluated first
+  let seen = []
+  assert_true(
+    increasing(
+      (x : Int) => {
+        seen.push(x)
+        x
+      },
+      1,
+      2,
+    ),
+  )
+  assert_eq(seen, [2, 1])
+  let r : Result[Bool, Error] = try
+    Ok(increasing(fn(x : Int) -> Int raise { raise Failure("f \{x}") }, 1, 2))
+  catch {
+    e => Err(e)
+  }
+  guard r is Err(Failure(msg)) && msg == "f 2" else { fail("increasing") }
+  // [abs min_int] is negative: [Z.pow] raises [Invalid_argument]
+  inspect(NumQ::pow2(-3), content="1/8")
+  let r : Result[@zarith.Q, Error] = try Ok(NumQ::pow2(-2147483648)) catch {
+    e => Err(e)
+  }
+  guard r is Err(@clib.InvalidArgument(msg)) &&
+    msg == "Z.pow: exponent must be nonnegative" else {
+    fail("pow2")
+  }
+  let r : Result[@zarith.Q, Error] = try Ok(NumQ::pow10(-2147483648)) catch {
+    e => Err(e)
+  }
+  guard r is Err(@clib.InvalidArgument(_)) else { fail("pow10") }
+  // [finally f rst]: [rst] runs once on success, once on failure, and
+  // twice when [f] succeeds and the first [rst ()] raises (that error is
+  // re-raised)
+  let calls = []
+  assert_eq(finally_(() => 1, () => calls.push("rst")), 1)
+  assert_eq(calls, ["rst"])
+  calls.clear()
+  let r : Result[Int, Error] = try
+    Ok(finally_(() => raise Failure("f"), () => calls.push("rst")))
+  catch {
+    e => Err(e)
+  }
+  guard r is Err(Failure("f")) else { fail("finally_ f") }
+  assert_eq(calls, ["rst"])
+  calls.clear()
+  let r : Result[Int, Error] = try
+    Ok(
+      finally_(() => 1, () => {
+        calls.push("rst")
+        raise Failure("rst \{calls.length()}")
+      }),
+    )
+  catch {
+    e => Err(e)
+  }
+  guard r is Err(Failure(msg)) && msg == "rst 1" else { fail("finally_ rst") }
+  assert_eq(calls, ["rst", "rst"])
+}

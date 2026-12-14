@@ -223,8 +223,9 @@ fn parse_q(sigma : @engine.EvarMap, term : @kernel.Constr) -> @micromega_core.Q 
   match @engine.kind(sigma, term) {
     App(c, args) =>
       if mm_eq(sigma, c, rocq_Qmake()) {
-        let qnum = parse_z(sigma, mm_arg(args, 0))
+        // record fields are evaluated right to left
         let qden = parse_positive(sigma, mm_arg(args, 1))
+        let qnum = parse_z(sigma, mm_arg(args, 0))
         { qnum, qden }
       } else {
         raise ParseError
@@ -392,21 +393,21 @@ fn[C] undump_expr(
     App(c, [_, n]) if mm_is(sigma, c, rocq_PEX) => PEX(undump_var(sigma, n))
     App(c, [_, z]) if mm_is(sigma, c, rocq_PEc) => PEc(undump_constant(sigma, z))
     App(c, [_, e1, e2]) if mm_is(sigma, c, rocq_PEadd) => {
-      let a = xundump(e1)
-      PEadd(a, xundump(e2))
+      let b = xundump(e2)
+      PEadd(xundump(e1), b)
     }
     App(c, [_, e1, e2]) if mm_is(sigma, c, rocq_PEsub) => {
-      let a = xundump(e1)
-      PEsub(a, xundump(e2))
+      let b = xundump(e2)
+      PEsub(xundump(e1), b)
     }
     App(c, [_, e]) if mm_is(sigma, c, rocq_PEopp) => PEopp(xundump(e))
     App(c, [_, e1, e2]) if mm_is(sigma, c, rocq_PEmul) => {
-      let a = xundump(e1)
-      PEmul(a, xundump(e2))
+      let b = xundump(e2)
+      PEmul(xundump(e1), b)
     }
     App(c, [_, e, n]) if mm_is(sigma, c, rocq_PEpow) => {
-      let a = xundump(e)
-      PEpow(a, parse_n(sigma, n))
+      let b = parse_n(sigma, n)
+      PEpow(xundump(e), b)
     }
     _ => raise ParseError
   }
@@ -811,13 +812,17 @@ fn McEnv::empty(gl : McGl) -> McEnv {
 
 ///|
 /// [Env.eq_constr gl x y]: an updated [gl] if [x] and [y] can be unified.
-fn McEnv::eq_constr(gl : McGl, x : @kernel.Constr, y : @kernel.Constr) -> McGl? {
+fn McEnv::eq_constr(
+  gl : McGl,
+  x : @kernel.Constr,
+  y : @kernel.Constr,
+) -> McGl? raise {
   match @engine.eq_constr_universes_proj(gl.env, gl.sigma, x, y) {
     Some(csts) => {
       let csts = csts.force()
       let sigma = gl.sigma.add_constraints(csts) catch {
         e if @lib.Loc::strip(e) is @kernel.UniverseInconsistency(_) => return None
-        _ => return None
+        e => raise e
       }
       Some({ env: gl.env, sigma })
     }
@@ -833,7 +838,7 @@ fn mm_env_add(
   n : Int,
   v : @kernel.Constr,
   is_prop : @micromega_core.Kind,
-) -> (McGl, @list.List[(@kernel.Constr, @micromega_core.Kind)], Int) {
+) -> (McGl, @list.List[(@kernel.Constr, @micromega_core.Kind)], Int) raise {
   match vars {
     Empty => (gl, @list.List([(v, is_prop)]), n)
     More((e, b), tail=l) =>
@@ -853,7 +858,7 @@ fn McEnv::compute_rank_add(
   env : McEnv,
   v : @kernel.Constr,
   is_prop : @micromega_core.Kind,
-) -> (McEnv, @micromega_core.Positive) {
+) -> (McEnv, @micromega_core.Positive) raise {
   let (glp, varsp, n) = mm_env_add(env.gl, env.vars, 1, v, is_prop)
   ({ vars: varsp, gl: glp }, @micromega_core.CamlToCoq::positive(n))
 }
@@ -920,7 +925,7 @@ fn[C] parse_expr(
 fn[C] mm_parse_variable(
   env : McEnv,
   term : @kernel.Constr,
-) -> (@micromega_core.PExpr[C], McEnv) {
+) -> (@micromega_core.PExpr[C], McEnv) raise {
   let (env, n) = McEnv::compute_rank_add(env, term, IsBool)
   (PEX(n), env)
 }
