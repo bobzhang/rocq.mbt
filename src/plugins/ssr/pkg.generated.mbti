@@ -1,0 +1,208 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/plugins/ssr"
+
+import {
+  "bobzhang/rocq/src/interp",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/plugins/ltac",
+  "bobzhang/rocq/src/plugins/ssrmatching",
+  "bobzhang/rocq/src/pretyping",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub(all) enum AnonKind {
+  One(String?)
+  Drop
+  All
+  Temporary
+}
+
+#derive(Eq)
+pub(all) enum AstAnnotation {
+  ANone
+  AParens
+  ADoubleParens
+  AAt
+}
+
+pub(all) struct AstClosureTerm {
+  body : @lib.CAst[@interp.ConstrExprR]
+  glob_env : AstGlobEnv?
+  interp_env : @ltac.InterpSign?
+  annotation : AstAnnotation
+}
+
+pub(all) struct AstGlobEnv {
+  ast_ltacvars : @sorted_set.SortedSet[String]
+  ast_extra : @interp.Store
+  ast_intern_sign : @interp.InternVariableStatus
+}
+
+pub(all) enum IdBlock {
+  Prefix(String)
+  SuffixId(String)
+  SuffixNum(Int32)
+}
+
+pub(all) enum SsrBind[Term] {
+  Bvar(@kernel.Name)
+  Bdecl(@list.List[@kernel.Name], Term)
+  Bdef(@kernel.Name, Term?, Term)
+  Bstruct(@kernel.Name)
+  Bcast(Term)
+}
+
+#derive(Eq)
+pub(all) enum SsrBindFmt {
+  BFvar
+  BFdecl(Int32)
+  BFcast
+  BFdef
+  BFrec(Bool, Bool)
+}
+
+#derive(Eq)
+pub(all) enum SsrClseq {
+  InGoal
+  InHyps
+  InHypsGoal
+  InHypsSeqGoal
+  InSeqGoal
+  InHypsSeq
+  InAll
+  InAllHyps
+}
+
+pub(all) struct SsrDgens {
+  dgens : @list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]
+  gens : @list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.Cpattern)]
+  clr : @list.List[SsrHyp]
+}
+
+#derive(Eq)
+pub(all) enum SsrFwdKind {
+  FwdHint(String, Bool)
+  FwdHave
+  FwdPose
+}
+
+pub(all) enum SsrHyp {
+  SsrHyp((@lib.Loc?, String))
+}
+
+pub(all) enum SsrHypOrId {
+  Hyp(SsrHyp)
+  Id_(SsrHyp)
+}
+
+pub(all) enum SsrIpat {
+  IPatNoop
+  IPatId(String)
+  IPatAnon(AnonKind)
+  IPatDispatch(SsrIpatssOrBlock)
+  IPatCase(SsrIpatssOrBlock)
+  IPatInj(@list.List[@list.List[SsrIpat]])
+  IPatRewrite((Bool, @list.List[Int32])?, @ssrmatching.SsrDir)
+  IPatView(@list.List[AstClosureTerm])
+  IPatClear(@list.List[SsrHyp])
+  IPatSimpl(SsrSimpl)
+  IPatAbstractVars(@list.List[String])
+  IPatFastNondep
+}
+
+pub(all) enum SsrIpatssOrBlock {
+  Block(IdBlock)
+  Regular(@list.List[@list.List[SsrIpat]])
+}
+
+#derive(Eq)
+pub(all) enum SsrMmod {
+  May
+  Must
+  Once
+}
+
+#derive(Eq)
+pub(all) enum SsrSimpl {
+  Simpl(Int32)
+  Cut(Int32)
+  SimplCut(Int32, Int32)
+  Nop
+}
+
+// Type aliases
+pub type Clause = (@list.List[SsrHyp], ((SsrHypOrId, String), @ssrmatching.Cpattern?)?)
+
+pub type Clauses = (@list.List[(@list.List[SsrHyp], ((SsrHypOrId, String), @ssrmatching.Cpattern?)?)], SsrClseq)
+
+pub type FfwBinders[Tac] = ((((@list.List[SsrHyp]?, @list.List[SsrIpat]), @list.List[SsrIpat]), @list.List[SsrIpat]), (((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm), (Bool, @list.List[Tac?])))
+
+pub type FwdBinders[Tac] = (Bool, ((((@list.List[SsrHyp]?, @list.List[SsrIpat]), @list.List[SsrIpat]), @list.List[SsrIpat]), (((SsrFwdKind, @list.List[SsrBindFmt]), AstClosureTerm), (Bool, @list.List[Tac?]))))
+
+pub using @interp {type GlobSign as Gist}
+
+pub type Goal = Int32
+
+pub using @ltac {type InterpSign as Ist}
+
+pub type SsrAgens[A] = (@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), A)]], @list.List[SsrHyp])
+
+pub type SsrApplyArg = (@list.List[(@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))], ((@list.List[@list.List[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]], @list.List[SsrHyp]), @list.List[SsrIpat]))
+
+pub type SsrBindVal[Term] = (@list.List[SsrBind[Term]], Term)
+
+pub type SsrCaseArg[A] = (SsrIpat?, (A, @list.List[SsrIpat]))
+
+pub type SsrClear = @list.List[SsrHyp]
+
+pub using @ssrmatching {type SsrDir}
+
+pub type SsrDoArg[A] = (((@pretyping.OrVar[Int32], SsrMmod), (Bool, @list.List[A?])), (@list.List[(@list.List[SsrHyp], ((SsrHypOrId, String), @ssrmatching.Cpattern?)?)], SsrClseq))
+
+pub type SsrDocc = (@list.List[SsrHyp]?, (Bool, @list.List[Int32])?)
+
+pub type SsrFwdFmt = (SsrFwdKind, @list.List[SsrBindFmt])
+
+pub type SsrFwdId = String
+
+pub type SsrHint[Tac] = (Bool, @list.List[Tac?])
+
+pub type SsrHpats = (((@list.List[SsrHyp]?, @list.List[SsrIpat]), @list.List[SsrIpat]), @list.List[SsrIpat])
+
+pub type SsrHpatsWtransp = (Bool, (((@list.List[SsrHyp]?, @list.List[SsrIpat]), @list.List[SsrIpat]), @list.List[SsrIpat]))
+
+pub type SsrHyps = @list.List[SsrHyp]
+
+pub type SsrIndex = @pretyping.OrVar[Int32]
+
+pub type SsrIntrosArg = (@lib.CAst[@ltac.GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.RTacexpr, @pretyping.RLevel]], @list.List[SsrIpat])
+
+pub type SsrIpats = @list.List[SsrIpat]
+
+pub type SsrIpatss = @list.List[@list.List[SsrIpat]]
+
+pub type SsrMoveArg[A] = (@list.List[AstClosureTerm], (SsrIpat?, (A, @list.List[SsrIpat])))
+
+pub type SsrMult = (Int32, SsrMmod)
+
+pub type SsrOcc = (Bool, @list.List[Int32])?
+
+pub type SsrSeqArg[A] = (@pretyping.OrVar[Int32], ((Bool, @list.List[A?]), A?))
+
+pub type SsrTerm = (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?))
+
+pub using @ssrmatching {type SsrTermKind}
+
+pub type SsrView = @list.List[AstClosureTerm]
+
+pub type Wgen = (@list.List[SsrHyp], ((SsrHypOrId, String), @ssrmatching.Cpattern?)?)
+
+// Traits

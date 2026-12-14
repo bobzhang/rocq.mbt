@@ -1,0 +1,70 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/plugins/ssrmatching"
+
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/interp",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/plugins/ltac",
+  "bobzhang/rocq/src/pretyping",
+  "moonbitlang/core/list",
+}
+
+// Values
+
+// Errors
+pub(all) suberror NoMatch
+
+pub(all) suberror NoProgress
+
+// Types and methods
+pub(all) struct Cpattern {
+  kind : SsrTermKind
+  pattern : (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)
+  interpretation : @ltac.InterpSign?
+}
+
+pub struct InPattern {
+  in_hole : (Int32, @clib.SList[@kernel.Constr])
+  in_func : @kernel.Constr
+  in_patt : @kernel.Constr
+}
+
+pub(all) struct Pattern {
+  pat_sigma : @engine.EvarMap
+  pat_pat : SsrPattern[InPattern, @kernel.Constr]
+}
+
+#derive(Eq, Show)
+pub(all) enum SsrDir {
+  L2R
+  R2L
+}
+
+pub(all) enum SsrPattern[InPat, Term] {
+  T(Term)
+  In_T(Term)
+  X_In_T(InPat)
+  In_X_In_T(InPat)
+  E_In_X_In_T(Term, InPat)
+  E_As_X_In_T(Term, InPat)
+}
+
+#derive(Eq, Show)
+pub(all) enum SsrTermKind {
+  InParens
+  WithAt
+  NoFlag
+  Cpattern
+}
+
+// Type aliases
+pub type Occ = (Bool, @list.List[Int32])?
+
+pub type Rpattern = SsrPattern[(Cpattern, Cpattern), Cpattern]
+
+pub type Subst = (@kernel.Env, @engine.UState, @kernel.Constr, @kernel.Constr, Int32) -> (@kernel.Constr, @engine.UState) raise
+
+// Traits
