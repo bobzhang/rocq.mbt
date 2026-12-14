@@ -15,11 +15,8 @@
 //   different hash when both fall in the same bucket (upstream notes that
 //   [ConstrData.hash] is not guaranteed compatible with
 //   [eq_constr_nounivs]); here such keys are always distinct.
-// - Names. [Constant.canonical], [MutInd.canonical] and
-//   [Environ.QConstruct.canonize] are the identity (names are a single
-//   [KerName], see PORTING.md), so [canonize_name] and
-//   [ATerm.mkConstructor] only rebuild the term. [Construct.UserOrd.equal]
-//   / [hash] are the structural equality and hash of [@kernel.Constructor].
+// - Names. [Construct.UserOrd.equal] / [hash] are
+//   [@kernel.Constructor::user_equal] / [hash].
 // - Types. [constructor] is [CcConstructor] ([Construct], [Int] (Uint63),
 //   [Float] (Float64), [String] (Pstring)); ['a eq] is [CcEq[A]]
 //   ([equality] = [CcEq[Rule]], [disequality] = [CcEq[From]]);
@@ -302,7 +299,7 @@ fn ATerm::proj(t : ATerm) -> Term {
 ///|
 fn cc_eq_constructor(c1 : CcConstructor, c2 : CcConstructor) -> Bool {
   match (c1, c2) {
-    (Construct((c1, _)), Construct((c2, _))) => c1 == c2
+    (Construct((c1, _)), Construct((c2, _))) => c1.user_equal(c2)
     (Int(i1), Int(i2)) => i1 == i2
     (String(s1), String(s2)) => s1 == s2
     (Float(f1), Float(f2)) => @kernel.float64_equal(f1, f2)
@@ -466,10 +463,10 @@ pub fn ATerm::mk_appli(t1_ : ATerm, t2_ : ATerm) -> ATerm {
 }
 
 ///|
-/// [ATerm.mkConstructor] ([QConstruct.canonize] is the identity)
+/// [ATerm.mkConstructor]
 pub fn ATerm::mk_constructor(_env : @kernel.Env, info : CInfo) -> ATerm {
   let ci_constr = match info.ci_constr {
-    Construct((c, u)) => CcConstructor::Construct((c, u))
+    Construct((c, u)) => CcConstructor::Construct((c.canonize(), u))
     Int(i) => Int(i)
     Float(f) => Float(f)
     String(s) => String(s)
@@ -895,18 +892,29 @@ fn new_representative(typ : @kernel.Constr) -> Representative {
 }
 
 ///|
-/// [canonize_name c] (canonical names are the identity, see the header)
+/// [canonize_name c]
 fn canonize_name(c : @kernel.Constr) -> @kernel.Constr {
   let func = canonize_name
   match c {
-    Const(kn, u) => Const(kn, u)
-    Ind(ind, u) => Ind(ind, u)
-    Construct(c, u) => Construct(c, u)
+    Const(kn, u) => Const(@kernel.KerPair::make1(kn.canonical), u)
+    Ind(ind, u) =>
+      Ind({ ..ind, mind: @kernel.KerPair::make1(ind.mind.canonical) }, u)
+    Construct(c, u) =>
+      Construct(
+        {
+          ..c,
+          ind: { ..c.ind, mind: @kernel.KerPair::make1(c.ind.mind.canonical) },
+        },
+        u,
+      )
     Prod(na, t, ct) => Prod(na, func(t), func(ct))
     Lambda(na, t, ct) => Lambda(na, func(t), func(ct))
     LetIn(na, b, t, ct) => LetIn(na, func(b), func(t), func(ct))
     App(ct, l) => @kernel.mk_app(func(ct), @kernel.smart_map_array(func, l))
-    Proj(p, r, c) => Proj(p, r, func(c))
+    Proj(p, r, c) => {
+      let p_ = p.canonize()
+      Proj(p_, r, func(c))
+    }
     _ => c
   }
 }

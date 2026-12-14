@@ -3,7 +3,7 @@
 ///|
 test "rocqlib: register_ref / lib_ref / has_ref" {
   let dp = lt_fresh("RocqlibTest")
-  let kn = (l : String) => @kernel.KerName::make(MPfile(dp), l)
+  let kn = (l : String) => @kernel.KerPair::make2(MPfile(dp), l)
   let eq_ind : @kernel.Inductive = { mind: kn("eq"), idx: 0, }
   assert_false(@library.has_ref("test.eq.type"))
   assert_true(@library.lib_ref_opt("test.eq.type") is None)
@@ -39,7 +39,7 @@ test "rocqlib: register_ref / lib_ref / has_ref" {
 ///|
 test "rocqlib: builders and required libraries" {
   let dp = lt_fresh("RocqlibBuild")
-  let kn = (l : String) => @kernel.KerName::make(MPfile(dp), l)
+  let kn = (l : String) => @kernel.KerPair::make2(MPfile(dp), l)
   let missing = try {
     ignore(@library.build_rocq_eq_data())
     None

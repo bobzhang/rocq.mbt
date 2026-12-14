@@ -26,7 +26,7 @@
 let rew2_t_started : Ref[Bool] = Ref(false)
 
 ///|
-fn rew2_t_ax(name : String, ty : @kernel.Constr) -> @kernel.KerName raise {
+fn rew2_t_ax(name : String, ty : @kernel.Constr) -> @kernel.Constant raise {
   let kn = @library.Global::add_constant(
     name,
     ParameterEntry({
@@ -52,11 +52,11 @@ fn rew2_t_reg(s : String, gr : @kernel.GlobRef) -> Unit raise {
 /// first) and the single method [meth] of type [meth_ty] (in the context
 /// of the parameters), as the [Class] command does.
 fn rew2_t_class(
-  kn : @kernel.KerName,
+  kn : @kernel.Constant,
   ctx : Array[@kernel.RelDecl],
   meth : String,
   meth_ty : @kernel.Constr,
-  meth_kn : @kernel.KerName,
+  meth_kn : @kernel.Constant,
 ) -> Unit raise {
   let cl : @pretyping.Typeclass = {
     cl_univs: @kernel.empty_abstract_context,
@@ -81,8 +81,8 @@ fn rew2_t_class(
 
 ///|
 fn rew2_t_instance(
-  cls : @kernel.KerName,
-  inst : @kernel.KerName,
+  cls : @kernel.Constant,
+  inst : @kernel.Constant,
 ) -> Unit raise {
   let info : @pretyping.HintInfo = @tactics.empty_hint_info()
   @pretyping.load_instance(@library.Global::env(), {
@@ -124,7 +124,7 @@ fn rew2_t_setup() -> @kernel.Env raise {
   let ty = tt_type_u()
   let prop = @kernel.mk_prop
   let nat = tt_nat()
-  let c = (kn : @kernel.KerName) => @kernel.mk_const(kn)
+  let c = (kn : @kernel.Constant) => @kernel.mk_const(kn)
   let anon = tt_anon()
   // Program.Basics
   let impl_kn = tt_add_def(

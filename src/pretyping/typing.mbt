@@ -34,8 +34,8 @@
 //   ([mkCase case]).
 // * [Lazy.t] of [change_kind] is the private [TypingLazyBool] (memoised
 //   thunk that may raise).
-// * [Environ.QProjection.equal], [Names.*.UserOrd.equal] are structural
-//   equalities (no user/canonical names, see PORTING.md).
+// * [Environ.QProjection.equal] is [==] (the canonical equality);
+//   [Names.*.UserOrd.equal] is [user_equal].
 // * [bad_relevance_msg] has no printer registered (as in OCaml: the
 //   printer comes from himsg).
 // * [Type_errors.TypeError _ | PretypeError _] handlers look through
@@ -1060,7 +1060,7 @@ fn typing_judge_of_letin(
 fn typing_type_of_constant(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  cu : (@kernel.KerName, @kernel.Instance),
+  cu : (@kernel.Constant, @kernel.Instance),
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
   let (c, u) = cu
   let cb = @engine.lookup_constant(env, sigma, c)

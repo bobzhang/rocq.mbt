@@ -527,9 +527,13 @@ fn pr_proj_repr(p : @kernel.ProjRepr) -> @lib.Pp {
 }
 
 ///|
+/// [p] holds canonical names (a [Cpred]).
 pub fn pr_cpred(p : @kernel.Pred[@kernel.KerName]) -> @lib.Pp raise {
   let env = @library.Global::env()
-  let safe_pr_constant = (kn : @kernel.KerName) => pr_constant(env, kn) catch {
+  let safe_pr_constant = (kn : @kernel.KerName) => pr_constant(
+    env,
+    @kernel.KerPair::make1(kn),
+  ) catch {
     @library.NotFound =>
       if @lib.in_debugger.val || @lib.in_ml_toplevel.val {
         @lib.str(kn.to_string())
@@ -769,15 +773,15 @@ pub fn pr_ne_evar_set(
 /// [axiom]
 #derive(Debug)
 pub(all) enum Axiom {
-  Constant(@kernel.KerName)
-  Positive(@kernel.KerName)
+  Constant(@kernel.Constant)
+  Positive(@kernel.MutInd)
   Guarded(@kernel.GlobRef)
   TypeInType(@kernel.GlobRef)
   UncheckedEliminations(@kernel.GlobRef)
-  UIP(@kernel.KerName)
-  IndicesNotMattering(@kernel.KerName)
+  UIP(@kernel.MutInd)
+  IndicesNotMattering(@kernel.MutInd)
   ImpredicativeSet(@kernel.GlobRef)
-  UncheckedOpaque(@kernel.KerName)
+  UncheckedOpaque(@kernel.Constant)
 }
 
 ///|
@@ -788,10 +792,10 @@ pub(all) enum ContextObject {
   Variable(String)
   Axiom(Axiom, @list.List[(@kernel.GlobRef, @kernel.RelContext, @kernel.Constr)])
   /// An opaque constant.
-  Opaque(@kernel.KerName)
+  Opaque(@kernel.Constant)
   /// An opaque constant whose body could not be accessed.
-  UnreachableOpaque(@kernel.KerName)
-  Transparent(@kernel.KerName)
+  UnreachableOpaque(@kernel.Constant)
+  Transparent(@kernel.Constant)
 }
 
 ///|
@@ -799,11 +803,11 @@ pub(all) enum ContextObject {
 fn compare_axiom(x : Axiom, y : Axiom) -> Int {
   match (x, y) {
     (Constant(k1), Constant(k2)) | (UncheckedOpaque(k1), UncheckedOpaque(k2)) =>
-      @kernel.KerName::raw_compare(k1, k2)
+      @kernel.KerPair::raw_compare(k1, k2)
     (Positive(m1), Positive(m2))
     | (UIP(m1), UIP(m2))
     | (IndicesNotMattering(m1), IndicesNotMattering(m2)) =>
-      @kernel.KerName::raw_compare(m1, m2)
+      @kernel.KerPair::raw_compare(m1, m2)
     (Guarded(k1), Guarded(k2))
     | (TypeInType(k1), TypeInType(k2))
     | (UncheckedEliminations(k1), UncheckedEliminations(k2))
@@ -837,13 +841,13 @@ fn compare_context_object(x : ContextObject, y : ContextObject) -> Int {
     (Axiom(k1, _), Axiom(k2, _)) => compare_axiom(k1, k2)
     (Axiom(_, _), _) => -1
     (_, Axiom(_, _)) => 1
-    (Opaque(k1), Opaque(k2)) => @kernel.KerName::raw_compare(k1, k2)
+    (Opaque(k1), Opaque(k2)) => @kernel.KerPair::raw_compare(k1, k2)
     (Opaque(_), _) => -1
     (_, Opaque(_)) => 1
-    (UnreachableOpaque(k1), UnreachableOpaque(k2)) => @kernel.KerName::raw_compare(k1, k2)
+    (UnreachableOpaque(k1), UnreachableOpaque(k2)) => @kernel.KerPair::raw_compare(k1, k2)
     (UnreachableOpaque(_), _) => -1
     (_, UnreachableOpaque(_)) => 1
-    (Transparent(k1), Transparent(k2)) => @kernel.KerName::raw_compare(k1, k2)
+    (Transparent(k1), Transparent(k2)) => @kernel.KerPair::raw_compare(k1, k2)
   }
 }
 
@@ -901,7 +905,7 @@ pub fn pr_assumptionset(
     !show_theory_impredicative_set {
     return @lib.str("Closed under the global context")
   }
-  let safe_pr_constant = (env : @kernel.Env, kn : @kernel.KerName) => pr_constant(
+  let safe_pr_constant = (env : @kernel.Env, kn : @kernel.Constant) => pr_constant(
     env, kn,
   ) catch {
     @library.NotFound => @lib.str(kn.to_string())
@@ -918,7 +922,7 @@ pub fn pr_assumptionset(
           abort("Assert_failure: Printer.pr_assumptionset.safe_pr_global")
       }
   }
-  let safe_pr_inductive = (env : @kernel.Env, kn : @kernel.KerName) => pr_inductive(
+  let safe_pr_inductive = (env : @kernel.Env, kn : @kernel.MutInd) => pr_inductive(
     env,
     { mind: kn, idx: 0 },
   ) catch {

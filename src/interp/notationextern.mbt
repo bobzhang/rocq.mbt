@@ -11,10 +11,10 @@
 //   constructor), [notation_use] is [NotationUse]. The private [key] type
 //   is [NextKey]; the [NotationSet] module is the private [NextNotationSet]
 //   with functions [next_set_add] / [next_set_remove] / [next_set_repr].
-// * [KeyMap = Environ.QMap(...)] is a sorted map on [NextKey]: kernel names
-//   have no canonical part, so [canonize] is the identity and the
-//   environment arguments are kept for API fidelity only.
-//   [GlobRef.UserOrd.compare] is the structural comparison of [GlobRef].
+// * [KeyMap = Environ.QMap(...)] is a sorted map on [NextKey] whose keys
+//   are canonized ([NextKey::canonize]) at every operation; the environment
+//   arguments are kept for API fidelity only. [GlobRef.UserOrd.compare] is
+//   [GlobRef::raw_compare].
 // * [List.remove_first] raises [@library.NotFound] when removing a rule
 //   that was never added; as in OCaml, [keymap_find] maps it to [[]].
 // * [with_notation_uninterpretation_protection] restores the table on both
@@ -357,6 +357,15 @@ impl Compare for NextKey with compare(k1, k2) {
 }
 
 ///|
+/// [KeyOrd.canonize env k]
+fn NextKey::canonize(k : NextKey) -> NextKey {
+  match k {
+    Oth => Oth
+    RefKey(gr) => RefKey(gr.canonize())
+  }
+}
+
+///|
 /// [notation_applicative_status]
 #derive(Eq, Debug)
 pub(all) enum NotationApplicativeStatus {
@@ -491,6 +500,7 @@ fn next_keymap_add(
   interp : NotationRule,
   map : @sorted_map.SortedMap[NextKey, NextNotationSet],
 ) -> @sorted_map.SortedMap[NextKey, NextNotationSet] {
+  let key = key.canonize()
   let old = match map.get(key) {
     Some(s) => s
     None => None
@@ -505,6 +515,7 @@ fn next_keymap_remove(
   interp : NotationRule,
   map : @sorted_map.SortedMap[NextKey, NextNotationSet],
 ) -> @sorted_map.SortedMap[NextKey, NextNotationSet] {
+  let key = key.canonize()
   let old = match map.get(key) {
     Some(s) => s
     None => None
@@ -518,7 +529,7 @@ fn next_keymap_find(
   key : NextKey,
   map : @sorted_map.SortedMap[NextKey, NextNotationSet],
 ) -> @list.List[NotationRule] raise {
-  match map.get(key) {
+  match map.get(key.canonize()) {
     Some(s) =>
       next_set_repr(s) catch {
         @library.NotFound => @list.List([])

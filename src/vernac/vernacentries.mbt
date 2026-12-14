@@ -711,13 +711,13 @@ fn print_namespace(
   let print_list = (l : @list.List[String]) => {
     @lib.prlist_with_sep(() => @lib.str("."), @lib.str, l)
   }
-  let print_kn = (kn : @kernel.KerName) => {
+  let print_kn = (kn : @kernel.Constant) => {
     let qn = qualified_minus(ns.length(), kn.modpath).concat(
       @list.singleton(kn.label),
     )
     print_list(qn)
   }
-  let print_constant = (k : @kernel.KerName, body : @kernel.ConstantBody) => {
+  let print_constant = (k : @kernel.Constant, body : @kernel.ConstantBody) => {
     // FIXME: universes
     let t = body.const_type
     let (sigma, env) = get_current_or_global_context(pstate~)
@@ -855,7 +855,7 @@ fn print_strategy(r : @interp.OrByNotation[@library.Qualid]?) -> @lib.Pp raise {
 ///|
 /// [print_height r]
 fn print_height(r : @interp.OrByNotation[@library.Qualid]?) -> @lib.Pp raise {
-  let pr_height = (ref_ : @kernel.KerName) => {
+  let pr_height = (ref_ : @kernel.Constant) => {
     let env = @library.Global::env()
     let cb = env.lookup_constant(ref_)
     let dh = match cb.const_def_height {
@@ -868,7 +868,7 @@ fn print_height(r : @interp.OrByNotation[@library.Qualid]?) -> @lib.Pp raise {
     None => {
       let env = @library.Global::env()
       let pr_height_acc = (
-        kn : @kernel.KerName,
+        kn : @kernel.Constant,
         cb : @kernel.ConstantBody,
         acc : @lib.Pp,
       ) => {

@@ -273,8 +273,8 @@ fn asm_lookup_constant_in_impl(
   fallback : @kernel.ConstantBody?,
 ) -> @kernel.ConstantBody raise {
   try {
-    let mp = cst.modpath
-    let lab = cst.label
+    let mp = cst.canonical.modpath
+    let lab = cst.canonical.label
     let fields = asm_memoize_fields_of_mp(mp)
     // A module found this way is necessarily closed, in particular our
     // constant cannot be in an opened section:
@@ -318,8 +318,8 @@ fn asm_lookup_mind_in_impl(
   mind : @kernel.MutInd,
 ) -> @kernel.MutualInductiveBody raise {
   try {
-    let mp = mind.modpath
-    let lab = mind.label
+    let mp = mind.canonical.modpath
+    let lab = mind.canonical.label
     let fields = asm_memoize_fields_of_mp(mp)
     asm_search_mind_label(lab, fields)
   } catch {

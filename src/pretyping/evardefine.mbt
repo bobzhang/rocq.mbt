@@ -9,8 +9,7 @@
 // * The OCaml optional argument [?name:Id.t] is [name? : String].
 // * Lists ([evar_absorb_arguments]) are [@list.List]s.
 // * [Filter.extend] is [@engine.Filter::extend_left] ([extend] is a MoonBit
-//   keyword); [Environ.QConstant.equal] is the structural equality of
-//   constant names (no user/canonical pair, see PORTING.md).
+//   keyword); [Environ.QConstant.equal] is [==] (the canonical equality).
 
 ///|
 /// [env_nf_evar sigma env]

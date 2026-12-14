@@ -1350,7 +1350,7 @@ fn tac_find_ind_eliminator(
   sigma : @engine.EvarMap,
   ind : @kernel.Inductive,
   s : @engine.QualityOrSet,
-) -> (@engine.EvarMap, (@kernel.KerName, @kernel.Instance)) raise {
+) -> (@engine.EvarMap, (@kernel.Constant, @kernel.Instance)) raise {
   let c = lookup_eliminator(env, ind, s)
   let (sigma, c) = @engine.fresh_global_e(env, sigma, c)
   (sigma, @engine.dest_const(sigma, c))
@@ -1453,7 +1453,7 @@ pub fn simplest_elim(c : @kernel.Constr) -> @engine.Tactic[Unit] {
 ///|
 /// [conjunction_status]
 priv enum TacConjunctionStatus {
-  DefinedRecord(@list.List[@kernel.KerName?])
+  DefinedRecord(@list.List[@kernel.Constant?])
   NotADefinedRecordUseScheme
 }
 

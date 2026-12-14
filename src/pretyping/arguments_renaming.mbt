@@ -2,10 +2,9 @@
 // global references.
 //
 // Deviations:
-// * [Environ.QGlobRef.Map] is a sorted map on [GlobRef] (kernel names are
-//   structural, so the canonical ordering coincides with the structural
-//   one); the environment argument of [arguments_names] is kept for API
-//   fidelity.
+// * [Environ.QGlobRef.Map] is a sorted map on [GlobRef] whose keys are
+//   canonized at every operation, as [QMap] does; the environment argument
+//   of [arguments_names] is kept for API fidelity.
 // * [arguments_names] returns an option instead of raising [Not_found].
 // * The library object is declared at initialisation (top-level [let]).
 // * Reserved words: parameter [local] is [local_], [override] is
@@ -29,7 +28,7 @@ fn load_rename_args(
   o : (RenameReq, (@kernel.GlobRef, @list.List[@kernel.Name])),
 ) -> Unit {
   let (_, (r, names)) = o
-  name_table.val = name_table.val.insert(r, names)
+  name_table.val = name_table.val.insert(r.canonize(), names)
 }
 
 ///|
@@ -107,7 +106,7 @@ pub fn arguments_names(
   _env : @kernel.Env,
   r : @kernel.GlobRef,
 ) -> @list.List[@kernel.Name]? {
-  name_table.val.get(r)
+  name_table.val.get(r.canonize())
 }
 
 ///|

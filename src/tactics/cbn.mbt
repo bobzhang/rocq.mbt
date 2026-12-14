@@ -454,7 +454,7 @@ fn cbn_cst_best_cst(
 fn cbn_cst_reference(
   sigma : @engine.EvarMap,
   t : CbnCstStack,
-) -> (@kernel.KerName, @list.List[@kernel.Constr])? {
+) -> (@kernel.Constant, @list.List[@kernel.Constr])? {
   match cbn_cst_best_cst(t) {
     Some((c, params)) =>
       // isConst sigma c, destConst sigma c
@@ -539,7 +539,7 @@ fn cbn_cst_pr(
 ///|
 /// [Stack.cst_member]
 priv enum CbnCstMember {
-  CbnCstConst(@kernel.KerName, @kernel.Instance)
+  CbnCstConst(@kernel.Constant, @kernel.Instance)
   CbnCstProj(@kernel.Projection, @kernel.Relevance)
 }
 
@@ -566,7 +566,7 @@ priv enum CbnMember {
   CbnFix(CbnSubs, @kernel.Fixpoint, @list.List[CbnMember], CbnCstStack)
   CbnPrimitive(
     @kernel.CPrimitive,
-    (@kernel.KerName, @kernel.Instance),
+    (@kernel.Constant, @kernel.Instance),
     @list.List[CbnMember],
     @list.List[@kernel.ArgKind],
     CbnCstStack

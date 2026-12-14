@@ -25,6 +25,25 @@ pub fn constant_is_polymorphic(cb : ConstantBody) -> Bool {
 }
 
 ///|
+/// Declareops.constant_of_decl: the constant of user name [knu] declared by
+/// [cb] (its canonical name is the [const_aliasing] of [cb], if any).
+pub fn constant_of_decl(knu : KerName, cb : ConstantBody) -> Constant {
+  match cb.const_aliasing {
+    None => KerPair::make1(knu)
+    Some(knc) => KerPair::make(knu, knc)
+  }
+}
+
+///|
+/// Declareops.mind_of_decl
+pub fn mind_of_decl(knu : KerName, mib : MutualInductiveBody) -> MutInd {
+  match mib.mind_aliasing {
+    None => KerPair::make1(knu)
+    Some(knc) => KerPair::make(knu, knc)
+  }
+}
+
+///|
 /// Declareops.constant_has_body
 pub fn constant_has_body(cb : ConstantBody) -> Bool {
   match cb.const_body {
@@ -57,7 +76,7 @@ pub fn compare_recarg_type(t1 : RecargType, t2 : RecargType) -> Int32 {
   match (t1, t2) {
     (RecArgInd(ind1), RecArgInd(ind2)) => Compare::compare(ind1, ind2)
     (RecArgInd(_), RecArgPrim(_)) => -1
-    (RecArgPrim(c1), RecArgPrim(c2)) => KerName::raw_compare(c1, c2)
+    (RecArgPrim(c1), RecArgPrim(c2)) => KerPair::raw_compare(c1, c2)
     (RecArgPrim(_), RecArgInd(_)) => 1
   }
 }

@@ -154,7 +154,7 @@ fn hints_t_s(c : @kernel.Constr) -> @kernel.Constr {
 }
 
 ///|
-let hints_t_kn : Ref[@kernel.KerName?] = Ref(None)
+let hints_t_kn : Ref[@kernel.Constant?] = Ref(None)
 
 ///|
 /// Declares [hints_tP] once and returns the global environment.

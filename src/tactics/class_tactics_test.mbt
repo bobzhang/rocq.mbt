@@ -17,7 +17,7 @@
 let ctac_t_started : Ref[Bool] = Ref(false)
 
 ///|
-fn ctac_t_kn(gr : @kernel.GlobRef) -> @kernel.KerName {
+fn ctac_t_kn(gr : @kernel.GlobRef) -> @kernel.Constant {
   match gr {
     ConstRef(kn) => kn
     _ => abort("ctac_t_kn")

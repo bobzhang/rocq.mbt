@@ -472,7 +472,7 @@ test "abbreviation: declare and find" {
   assert_eq(n, 1)
   // unknown abbreviation
   let missing = try {
-    ignore(@interp.Abbreviation::find_interp(it_kn("nopt_no_such_abbrev")))
+    ignore(@interp.Abbreviation::find_interp(it_kn("nopt_no_such_abbrev").user))
     false
   } catch {
     @library.NotFound => true

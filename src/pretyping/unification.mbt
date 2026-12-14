@@ -1223,7 +1223,7 @@ fn unif_use_metas_pattern_unification(
 fn unif_unfold_projection_under_eta(
   env : @kernel.Env,
   ts : @kernel.TransparentState,
-  n : @kernel.KerName,
+  n : @kernel.Constant,
   c : @kernel.Constr,
 ) -> @kernel.Constr? {
   let unfold_projection = (

@@ -285,7 +285,7 @@ test "declare_univ: declare_univ_binders names the universes of a constant" {
     qbinders: @sorted_map.SortedMap::empty(),
     ubinders: @sorted_map.SortedMap([("foo", l2)]),
   }
-  let kn = @kernel.KerName::make(MPfile(dp), "c")
+  let kn = @kernel.KerPair::make2(MPfile(dp), "c")
   @vernac.declare_univ_binders(
     ConstRef(kn),
     (
@@ -370,8 +370,8 @@ test "declare_univ: name_mono_section_univs and constraint sources" {
   // nothing is declared for an empty set
   @vernac.name_mono_section_univs(@sorted_set.SortedSet::empty())
   // constraint sources, newest first; empty constraint sets are ignored
-  let kn1 = @kernel.KerName::make(MPfile(dp), "a")
-  let kn2 = @kernel.KerName::make(MPfile(dp), "b")
+  let kn1 = @kernel.KerPair::make2(MPfile(dp), "a")
+  let kn2 = @kernel.KerPair::make2(MPfile(dp), "b")
   let c1 : @kernel.UnivConstraint = {
     left: @kernel.Level::set(),
     kind: Lt,

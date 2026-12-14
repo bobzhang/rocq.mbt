@@ -7,8 +7,8 @@
 //   [head_in], [decompose_*] and [tmphyp_name] carry the prefix [elim_].
 // * [List.last] on an empty list raises [Failure("List.last")]; the
 //   [List.firstn] failure of [elim_on_ba] is an anomaly, as upstream.
-// * [Environ.QInd.equal] is structural equality (names are a single
-//   [KerName]); [extract_mrectype] returns an [Option] instead of raising
+// * [Environ.QInd.equal] is [==] (the canonical equality);
+//   [extract_mrectype] returns an [Option] instead of raising
 //   [Not_found].
 // * [case_tac]'s specification [(ind, u, args)] is a tuple
 //   [(@kernel.Inductive, @kernel.Instance, Array[@kernel.Constr])].

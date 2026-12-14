@@ -1511,7 +1511,7 @@ fn cint_h_record(
   let used_default = Ref(false)
   let completer = (
     idx : Int,
-    fieldname : @kernel.KerName?,
+    fieldname : @kernel.Constant?,
     constructorname : @kernel.Constructor,
   ) => match def {
     None => {

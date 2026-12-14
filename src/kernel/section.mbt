@@ -2,8 +2,8 @@
 
 ///|
 pub(all) enum SectionEntry {
-  SecDefinition(KerName)
-  SecInductive(KerName)
+  SecDefinition(Constant)
+  SecInductive(MutInd)
 }
 
 ///|
@@ -220,7 +220,7 @@ pub fn[A] Section::push_global(
 /// constant was not declared in this section).
 pub fn[A] Section::segment_of_constant_opt(
   self : Section[A],
-  con : KerName,
+  con : Constant,
 ) -> CookingInfo? {
   self.cooking_info_map.consts.get(con)
 }
@@ -229,7 +229,7 @@ pub fn[A] Section::segment_of_constant_opt(
 /// [Section.segment_of_inductive]; [None] is OCaml's [Not_found].
 pub fn[A] Section::segment_of_inductive_opt(
   self : Section[A],
-  mind : KerName,
+  mind : MutInd,
 ) -> CookingInfo? {
   self.cooking_info_map.minds.get(mind)
 }
@@ -238,7 +238,7 @@ pub fn[A] Section::segment_of_inductive_opt(
 /// [Section.segment_of_constant] where [Not_found] is not caught.
 pub fn[A] Section::segment_of_constant(
   self : Section[A],
-  con : KerName,
+  con : Constant,
 ) -> CookingInfo {
   match self.cooking_info_map.consts.get(con) {
     Some(i) => i
@@ -250,7 +250,7 @@ pub fn[A] Section::segment_of_constant(
 /// [Section.segment_of_inductive] where [Not_found] is not caught.
 pub fn[A] Section::segment_of_inductive(
   self : Section[A],
-  mind : KerName,
+  mind : MutInd,
 ) -> CookingInfo {
   match self.cooking_info_map.minds.get(mind) {
     Some(i) => i

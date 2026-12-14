@@ -14,8 +14,8 @@ fn coe_t_na(s : String) -> @kernel.BinderAnnot {
 }
 
 ///|
-fn coe_t_kn(l : String) -> @kernel.KerName {
-  @kernel.KerName::make(MPfile(@kernel.DirPath::make(["CoercionopsTest"])), l)
+fn coe_t_kn(l : String) -> @kernel.Constant {
+  @kernel.KerPair::make2(MPfile(@kernel.DirPath::make(["CoercionopsTest"])), l)
 }
 
 ///|

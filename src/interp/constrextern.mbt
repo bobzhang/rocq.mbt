@@ -766,7 +766,7 @@ fn cext_pattern_printable_in_both_syntax(
 /// [ip] of [extern_record_pattern]: raises [NoMatch] when a pattern cannot
 /// be given a field name.
 fn cext_record_pattern_ip(
-  projs : @list.List[@kernel.KerName?],
+  projs : @list.List[@kernel.Constant?],
   args : @list.List[CasesPatternExpr],
   acc : @list.List[(@library.Qualid, CasesPatternExpr)],
 ) -> @list.List[(@library.Qualid, CasesPatternExpr)] raise {

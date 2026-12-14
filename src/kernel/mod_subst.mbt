@@ -3,16 +3,6 @@
 //
 // Simplifications with respect to the OCaml code:
 //
-// * Constants and mutual inductives are plain [KerName]s (names.mbt) instead
-//   of (user, canonical) pairs. The single name we keep is the *canonical*
-//   one, since that is the key used by the environment. Consequently
-//   [Constant.make kn (kn_of_delta reso kn)] collapses to the canonical part
-//   [kn_of_delta reso kn] ([constant_of_delta_kn], [mind_of_delta_kn]), and
-//   [subst_con0]/[subst_mind] behave as the OCaml functions on a name whose
-//   user and canonical parts coincide: the module path is substituted and the
-//   result is resolved through the delta resolver of the substitution.
-//   (The OCaml corner case of a name whose user part is substituted while its
-//   canonical part is not cannot arise.)
 // * The phantom kind parameter of ['a delta_resolver] (mod_body / mod_type /
 //   mod_subst) is dropped: there is a single [DeltaResolver] type. Only
 //   substitution resolvers carry inlining payloads; [forget_inline_delta_resolver]
@@ -437,15 +427,16 @@ pub fn add_inline_body_delta_resolver(
 }
 
 ///|
-/// Mod_subst.constant_of_delta_kn: the (canonical) constant of [kn].
+/// Mod_subst.constant_of_delta_kn: the constant of user name [kn], with the
+/// canonical name given by [resolve].
 pub fn constant_of_delta_kn(resolve : DeltaResolver, kn : KerName) -> Constant {
-  kn_of_delta(resolve, kn)
+  KerPair::make(kn, kn_of_delta(resolve, kn))
 }
 
 ///|
-/// Mod_subst.mind_of_delta_kn: the (canonical) inductive block of [kn].
+/// Mod_subst.mind_of_delta_kn
 pub fn mind_of_delta_kn(resolve : DeltaResolver, kn : KerName) -> MutInd {
-  kn_of_delta(resolve, kn)
+  KerPair::make(kn, kn_of_delta(resolve, kn))
 }
 
 ///|
@@ -461,9 +452,13 @@ pub fn[B] fold_inline_body_delta_resolver(
 ///|
 fn search_delta_inline(
   resolve : DeltaResolver,
-  kn : KerName,
+  kn1 : KerName,
+  kn2 : KerName,
 ) -> UnivAbstracted[Constr]? {
-  resolve.find_inl_opt(kn)
+  match resolve.find_inl_opt(kn1) {
+    Some(_) as o => o
+    None => if physical_equal(kn1, kn2) { None } else { resolve.find_inl_opt(kn2) }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -690,17 +685,63 @@ pub fn subst_kn(subst : Substitution, kn : KerName) -> KerName {
 }
 
 ///|
-/// Mod_subst.subst_mind: substitute the module path, then take the
-/// canonical name given by the resolver of the substitution.
+/// Mod_subst.subst_dual_mp: substitute the user and canonical module paths;
+/// [None] stands for the OCaml [No_subst] exception. The Bool tells whether
+/// only the user part was substituted.
+fn subst_dual_mp(
+  subst : Substitution,
+  mp1 : ModPath,
+  mp2 : ModPath,
+) -> (ModPath, ModPath, DeltaResolver, Bool)? {
+  let o1 = subst_mp_opt(subst, mp1)
+  let o2 = if physical_equal(mp1, mp2) { o1 } else { subst_mp_opt(subst, mp2) }
+  match (o1, o2) {
+    (None, None) => None
+    (Some((mp1_, resolve)), None) => Some((mp1_, mp2, resolve, true))
+    (None, Some((mp2_, resolve))) => Some((mp1, mp2_, resolve, false))
+    (Some((mp1_, _)), Some((mp2_, resolve))) =>
+      Some((mp1_, mp2_, resolve, false))
+  }
+}
+
+///|
+/// The common part of [subst_mind] and [subst_con0]: the substituted pair
+/// and the resolver, user and canonical names before resolution.
+fn subst_kerpair(
+  subst : Substitution,
+  kp : KerPair,
+) -> (KerPair, DeltaResolver, KerName, KerName)? {
+  let mpu = kp.user.modpath
+  let l = kp.user.label
+  let mpc = kp.canonical.modpath
+  match subst_dual_mp(subst, mpu, mpc) {
+    None => None
+    Some((mpu, mpc, resolve, user)) => {
+      let knu = KerName::make(mpu, l)
+      let knc = if physical_equal(mpu, mpc) { knu } else { KerName::make(mpc, l) }
+      let knc_ = match kn_of_delta_opt(resolve, if user { knu } else { knc }) {
+        Some(kn) => kn
+        None => knc
+      }
+      Some((KerPair::make(knu, knc_), resolve, knu, knc))
+    }
+  }
+}
+
+///|
+/// Mod_subst.subst_mind
 pub fn subst_mind(subst : Substitution, mind : MutInd) -> MutInd {
-  subst_kn_delta(subst, mind)
+  match subst_kerpair(subst, mind) {
+    Some((mind2, _, _, _)) => mind2
+    None => mind
+  }
 }
 
 ///|
 /// Mod_subst.subst_ind
 pub fn subst_ind(subst : Substitution, ind : Inductive) -> Inductive {
   let mind = subst_mind(subst, ind.mind)
-  if physical_equal(mind, ind.mind) || mind == ind.mind {
+  if physical_equal(mind, ind.mind) {
     ind
   } else {
     { mind, idx: ind.idx, }
@@ -711,7 +752,7 @@ pub fn subst_ind(subst : Substitution, ind : Inductive) -> Inductive {
 /// Mod_subst.subst_constructor
 pub fn subst_constructor(subst : Substitution, c : Constructor) -> Constructor {
   let ind = subst_ind(subst, c.ind)
-  if physical_equal(ind, c.ind) || ind == c.ind {
+  if physical_equal(ind, c.ind) {
     c
   } else {
     { ind, idx: c.idx, }
@@ -733,12 +774,10 @@ fn subst_con0(
   subst : Substitution,
   cst : Constant,
 ) -> (Constant, UnivAbstracted[Constr]?)? {
-  match subst_mp_opt(subst, cst.modpath) {
+  match subst_kerpair(subst, cst) {
     None => None
-    Some((mp2, resolve)) => {
-      let knu = KerName::make(mp2, cst.label)
-      Some((kn_of_delta(resolve, knu), search_delta_inline(resolve, knu)))
-    }
+    Some((cst2, resolve, knu, knc)) =>
+      Some((cst2, search_delta_inline(resolve, knu, knc)))
   }
 }
 
@@ -779,7 +818,7 @@ pub fn subst_constant(subst : Substitution, con : Constant) -> Constant {
 /// Mod_subst.subst_proj_repr
 pub fn subst_proj_repr(subst : Substitution, p : ProjRepr) -> ProjRepr {
   let ind = subst_ind(subst, p.ind)
-  if physical_equal(ind, p.ind) || ind == p.ind {
+  if physical_equal(ind, p.ind) {
     p
   } else {
     { ..p, ind, }
@@ -790,7 +829,7 @@ pub fn subst_proj_repr(subst : Substitution, p : ProjRepr) -> ProjRepr {
 /// Mod_subst.subst_proj
 pub fn subst_proj(subst : Substitution, p : Projection) -> Projection {
   let repr = subst_proj_repr(subst, p.repr)
-  if physical_equal(repr, p.repr) || repr == p.repr {
+  if physical_equal(repr, p.repr) {
     p
   } else {
     { ..p, repr, }
@@ -806,7 +845,7 @@ pub fn subst_retro_action(
   match action {
     Register_ind(prim, ind) => {
       let ind2 = subst_ind(subst, ind)
-      if physical_equal(ind, ind2) || ind == ind2 {
+      if physical_equal(ind, ind2) {
         action
       } else {
         Register_ind(prim, ind2)
@@ -814,7 +853,7 @@ pub fn subst_retro_action(
     }
     Register_type(prim, c) => {
       let c2 = subst_constant(subst, c)
-      if physical_equal(c, c2) || c == c2 {
+      if physical_equal(c, c2) {
         action
       } else {
         Register_type(prim, c2)
@@ -840,7 +879,7 @@ fn map_kn(
       }
     Proj(p, r, t) => {
       let mind = f(p.repr.ind.mind)
-      let p2 = if physical_equal(mind, p.repr.ind.mind) || mind == p.repr.ind.mind {
+      let p2 = if physical_equal(mind, p.repr.ind.mind) {
         p
       } else {
         { ..p, repr: { ..p.repr, ind: { ..p.repr.ind, mind, }, }, }
@@ -854,7 +893,7 @@ fn map_kn(
     }
     Ind(ind, u) => {
       let kn2 = f(ind.mind)
-      if physical_equal(kn2, ind.mind) || kn2 == ind.mind {
+      if physical_equal(kn2, ind.mind) {
         c
       } else {
         Ind({ ..ind, mind: kn2, }, u)
@@ -862,7 +901,7 @@ fn map_kn(
     }
     Construct(cstr, u) => {
       let kn2 = f(cstr.ind.mind)
-      if physical_equal(kn2, cstr.ind.mind) || kn2 == cstr.ind.mind {
+      if physical_equal(kn2, cstr.ind.mind) {
         c
       } else {
         Construct({ ..cstr, ind: { ..cstr.ind, mind: kn2, }, }, u)
@@ -871,7 +910,7 @@ fn map_kn(
     Case(ci, _, _, _, _, _, _) => {
       let kn2 = f(ci.ind.mind)
       let c2 = map_constr(func, c)
-      if physical_equal(kn2, ci.ind.mind) || kn2 == ci.ind.mind {
+      if physical_equal(kn2, ci.ind.mind) {
         c2
       } else {
         match c2 {
@@ -928,12 +967,13 @@ pub fn subst_mps_list(substs : Array[Substitution], c : Constr) -> Constr {
   if substs.iter().all(is_empty_subst) {
     return c
   }
-  let cache_const : Map[KerName, KerName] = Map([])
-  let cache_ind : Map[KerName, KerName] = Map([])
+  // OCaml: [Cmap]/[Mindmap], keyed by the user names.
+  let cache_const : Map[KerName, Constant] = Map([])
+  let cache_ind : Map[KerName, MutInd] = Map([])
   let subst_const = (con : Constant, u : Instance) => {
-    match cache_const.get(con) {
+    match cache_const.get(con.user) {
       Some(ans) =>
-        if physical_equal(ans, con) || ans == con {
+        if physical_equal(ans, con) {
           None
         } else {
           Some(Const(ans, u))
@@ -945,8 +985,8 @@ pub fn subst_mps_list(substs : Array[Substitution], c : Constr) -> Constr {
         }
         match ans {
           SMConst(con2, u2) => {
-            cache_const.set(con, con2)
-            if physical_equal(con2, con) || con2 == con {
+            cache_const.set(con.user, con2)
+            if physical_equal(con2, con) {
               None
             } else {
               Some(Const(con2, u2))
@@ -958,14 +998,14 @@ pub fn subst_mps_list(substs : Array[Substitution], c : Constr) -> Constr {
     }
   }
   let subst_mind_ = (ind : MutInd) => {
-    match cache_ind.get(ind) {
+    match cache_ind.get(ind.user) {
       Some(ans) => ans
       None => {
         let mut ans = ind
         for i = substs.length() - 1; i >= 0; i = i - 1 {
           ans = subst_mind(substs[i], ans)
         }
-        cache_ind.set(ind, ans)
+        cache_ind.set(ind.user, ans)
         ans
       }
     }
@@ -1249,34 +1289,3 @@ pub fn join(subst1 : Substitution, subst2 : Substitution) -> Substitution {
   })
 }
 
-///|
-/// Mod_subst.subst_mind on an explicit (user, canonical) pair of names, as
-/// in OCaml ([subst_dual_mp]); returns the substituted (user, canonical)
-/// pair. Used where the kernel still needs to distinguish both names (e.g.
-/// alias checks in subtyping.mbt).
-pub fn subst_mind_pair(
-  subst : Substitution,
-  user : KerName,
-  canonical : KerName,
-) -> (KerName, KerName) {
-  let o1 = subst_mp_opt(subst, user.modpath)
-  let o2 = if physical_equal(user.modpath, canonical.modpath) ||
-    user.modpath == canonical.modpath {
-    o1
-  } else {
-    subst_mp_opt(subst, canonical.modpath)
-  }
-  let (mpu, mpc, resolve, is_user) = match (o1, o2) {
-    (None, None) => return (user, canonical)
-    (Some((mpu, r)), None) => (mpu, canonical.modpath, r, true)
-    (None, Some((mpc, r))) => (user.modpath, mpc, r, false)
-    (Some((mpu, _)), Some((mpc, r))) => (mpu, mpc, r, false)
-  }
-  let knu = KerName::make(mpu, user.label)
-  let knc = KerName::make(mpc, user.label)
-  let knc2 = match kn_of_delta_opt(resolve, if is_user { knu } else { knc }) {
-    Some(kn) => kn
-    None => knc
-  }
-  (knu, knc2)
-}

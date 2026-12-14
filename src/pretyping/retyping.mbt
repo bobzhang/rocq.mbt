@@ -250,7 +250,7 @@ fn betazetaevar_applist(
 fn type_of_constant(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  c : @kernel.KerName,
+  c : @kernel.Constant,
   u : @kernel.Instance,
 ) -> @kernel.Constr raise {
   // [lookup_constant env sigma c]: also looks in the private constants
@@ -904,7 +904,7 @@ pub fn sorts_of_context(
 fn relevance_of_constant(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  c : @kernel.KerName,
+  c : @kernel.Constant,
   u : @kernel.Instance,
 ) -> @kernel.Relevance raise {
   let decl = @engine.lookup_constant(env, sigma, c)

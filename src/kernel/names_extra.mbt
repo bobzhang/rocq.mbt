@@ -68,6 +68,30 @@ pub fn KerName::print(self : KerName) -> @lib.Pp {
 }
 
 ///|
+/// Names.KerPair.print ([Constant.print], [MutInd.print]): the user name.
+pub fn KerPair::print(self : KerPair) -> @lib.Pp {
+  @lib.str(self.to_string())
+}
+
+///|
+/// Names.KerPair.label
+pub fn KerPair::get_label(self : KerPair) -> String {
+  self.label
+}
+
+///|
+/// Names.KerPair.modpath (of the user name)
+pub fn KerPair::get_modpath(self : KerPair) -> ModPath {
+  self.modpath
+}
+
+///|
+/// Names.KerPair.debug_print
+pub fn KerPair::debug_print(self : KerPair) -> @lib.Pp {
+  @lib.str(self.debug_to_string())
+}
+
+///|
 /// Names.KerName.label
 pub fn KerName::get_label(self : KerName) -> String {
   self.label

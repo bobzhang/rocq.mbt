@@ -26,8 +26,9 @@
 //   machine prints its states with [Feedback.msg_debug].
 // * [reduction_effect_hook] takes a thunk instead of a [Lazy.t].
 // * [ReductionBehaviour.t] is [ReductionBehaviour]; [ReductionBehaviour.Db]
-//   is [ReductionBehaviourDb]; [Cpred.t] is [@kernel.Pred[KerName]] and
-//   [QConstant.Map] a sorted map on kernel names (names are canonical).
+//   is [ReductionBehaviourDb]; [Cpred.t] is [@kernel.Pred[KerName]] (on
+//   canonical names) and [QConstant.Map] a sorted map on canonized
+//   constants.
 // * The [whd_*] reduction functions take [metas?] last (OCaml: first).
 // * The [?metas] parameter of [whd_const] / [whd_delta] etc. is kept where
 //   OCaml exposes it.
@@ -90,7 +91,7 @@ pub let debug_RAKAM : Ref[Bool] = { val: false }
 
 ///|
 /// Table binding a constant to an effect.
-let constant_effect_table : Ref[@sorted_map.SortedMap[@kernel.KerName, String]] = @library.Summary::ref_(
+let constant_effect_table : Ref[@sorted_map.SortedMap[@kernel.Constant, String]] = @library.Summary::ref_(
   name="reduction-side-effect",
   @sorted_map.SortedMap::empty(),
 )
@@ -108,7 +109,7 @@ let effect_table : Map[
 pub fn reduction_effect_hook(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  con : @kernel.KerName,
+  con : @kernel.Constant,
   c : () -> @kernel.Constr,
 ) -> Unit {
   guard constant_effect_table.val.get(con) is Some(funkey) else { return }
@@ -117,20 +118,20 @@ pub fn reduction_effect_hook(
 }
 
 ///|
-fn cache_reduction_effect(cf : (@kernel.KerName, String)) -> Unit {
+fn cache_reduction_effect(cf : (@kernel.Constant, String)) -> Unit {
   constant_effect_table.val = constant_effect_table.val.insert(cf.0, cf.1)
 }
 
 ///|
 fn subst_reduction_effect(
   subst : @kernel.Substitution,
-  cf : (@kernel.KerName, String),
-) -> (@kernel.KerName, String) {
+  cf : (@kernel.Constant, String),
+) -> (@kernel.Constant, String) {
   (@kernel.subst_constant(subst, cf.0), cf.1)
 }
 
 ///|
-let in_reduction_effect : ((@library.Locality, (@kernel.KerName, String))) -> @clib.Dyn = @library.declare_object(
+let in_reduction_effect : ((@library.Locality, (@kernel.Constant, String))) -> @clib.Dyn = @library.declare_object(
   @library.object_with_locality(
     "REDUCTION-EFFECT",
     cache=cf => cache_reduction_effect(cf),
@@ -155,7 +156,7 @@ pub fn declare_reduction_effect(
 /// [set_reduction_effect local cst funkey]
 pub fn set_reduction_effect(
   local_ : @library.Locality,
-  x : @kernel.KerName,
+  x : @kernel.Constant,
   funkey : String,
 ) -> Unit raise {
   @library.Lib::add_leaf(in_reduction_effect((local_, (x, funkey))))
@@ -198,8 +199,10 @@ fn more_args(k : Int, b : ReductionBehaviour) -> ReductionBehaviour {
 /// [ReductionBehaviour.Db.t]: the set of [NeverUnfold] constants and the
 /// other behaviours.
 pub(all) struct ReductionBehaviourDb {
+  /// OCaml: a [Cpred] (canonical names)
   never : @kernel.Pred[@kernel.KerName]
-  tbl : @sorted_map.SortedMap[@kernel.KerName, ReductionBehaviour]
+  /// OCaml: a [QConstant.Map] (canonized keys)
+  tbl : @sorted_map.SortedMap[@kernel.Constant, ReductionBehaviour]
 }
 
 ///|
@@ -211,21 +214,25 @@ let red_behaviour_table : Ref[ReductionBehaviourDb] = @library.Summary::ref_(
 ///|
 fn red_behaviour_load(
   _i : Int,
-  o : (Bool, (@kernel.KerName, ReductionBehaviour?)),
+  o : (Bool, (@kernel.Constant, ReductionBehaviour?)),
 ) -> Unit {
   let (r, b) = o.1
   let { never, tbl } = red_behaviour_table.val
+  // [never] is a [Cpred] (canonical names), [tbl] a [QConstant.Map]
+  // (canonized keys)
+  let rc = r.canonical
+  let r = r.canonize()
   red_behaviour_table.val = match b {
-    None => { never: never.remove(r), tbl: tbl.remove(r) }
-    Some(NeverUnfold) => { never: never.add(r), tbl: tbl.remove(r) }
-    Some(b) => { never: never.remove(r), tbl: tbl.insert(r, b) }
+    None => { never: never.remove(rc), tbl: tbl.remove(r) }
+    Some(NeverUnfold) => { never: never.add(rc), tbl: tbl.remove(r) }
+    Some(b) => { never: never.remove(rc), tbl: tbl.insert(r, b) }
   }
 }
 
 ///|
 fn red_behaviour_discharge(
-  o : (Bool, (@kernel.KerName, ReductionBehaviour?)),
-) -> (Bool, (@kernel.KerName, ReductionBehaviour?))? raise {
+  o : (Bool, (@kernel.Constant, ReductionBehaviour?)),
+) -> (Bool, (@kernel.Constant, ReductionBehaviour?))? raise {
   match o {
     (false, (gr, b)) => {
       let gref : @kernel.GlobRef = ConstRef(gr)
@@ -243,7 +250,7 @@ fn red_behaviour_discharge(
 }
 
 ///|
-let in_red_behaviour : ((Bool, (@kernel.KerName, ReductionBehaviour?))) -> @clib.Dyn = @library.declare_object({
+let in_red_behaviour : ((Bool, (@kernel.Constant, ReductionBehaviour?))) -> @clib.Dyn = @library.declare_object({
   ..@library.default_object("REDUCTIONBEHAVIOUR"),
   load_function: (i, o) => red_behaviour_load(i, o),
   cache_function: o => red_behaviour_load(1, o),
@@ -251,7 +258,7 @@ let in_red_behaviour : ((Bool, (@kernel.KerName, ReductionBehaviour?))) -> @clib
   subst_function: (subst, orig) => {
     let (local_, (r, o)) = orig
     let r2 = @kernel.subst_constant(subst, r)
-    if r2 == r {
+    if physical_equal(r2, r) {
       orig
     } else {
       (local_, (r2, o))
@@ -264,7 +271,7 @@ let in_red_behaviour : ((Bool, (@kernel.KerName, ReductionBehaviour?))) -> @clib
 /// [ReductionBehaviour.set ~local r b]
 pub fn ReductionBehaviour::set(
   local_~ : Bool,
-  r : @kernel.KerName,
+  r : @kernel.Constant,
   b : ReductionBehaviour?,
 ) -> Unit raise {
   @library.Lib::add_leaf(in_red_behaviour((local_, (r, b))))
@@ -274,19 +281,19 @@ pub fn ReductionBehaviour::set(
 /// [ReductionBehaviour.get_from_db table r]
 pub fn ReductionBehaviour::get_from_db(
   table : ReductionBehaviourDb,
-  r : @kernel.KerName,
+  r : @kernel.Constant,
 ) -> ReductionBehaviour? {
-  if table.never.mem(r) {
+  if table.never.mem(r.canonical) {
     Some(NeverUnfold)
   } else {
-    table.tbl.get(r)
+    table.tbl.get(r.canonize())
   }
 }
 
 ///|
 fn red_behaviour_print_from_db(
   table : ReductionBehaviourDb,
-  r : @kernel.KerName,
+  r : @kernel.Constant,
 ) -> @lib.Pp raise {
   let pr_global = () => @library.Nametab::pr_global_env(
     @sorted_set.SortedSet::empty(),
@@ -358,7 +365,7 @@ pub fn ReductionBehaviourDb::empty() -> ReductionBehaviourDb {
 /// [ReductionBehaviour.Db.print]
 pub fn ReductionBehaviourDb::print(
   table : ReductionBehaviourDb,
-  r : @kernel.KerName,
+  r : @kernel.Constant,
 ) -> @lib.Pp raise {
   red_behaviour_print_from_db(table, r)
 }
@@ -373,13 +380,13 @@ pub fn ReductionBehaviourDb::all_never_unfold(
 
 ///|
 /// [ReductionBehaviour.get r]
-pub fn ReductionBehaviour::get(r : @kernel.KerName) -> ReductionBehaviour? {
+pub fn ReductionBehaviour::get(r : @kernel.Constant) -> ReductionBehaviour? {
   ReductionBehaviour::get_from_db(ReductionBehaviourDb::get(), r)
 }
 
 ///|
 /// [ReductionBehaviour.print c]
-pub fn ReductionBehaviour::print(c : @kernel.KerName) -> @lib.Pp raise {
+pub fn ReductionBehaviour::print(c : @kernel.Constant) -> @lib.Pp raise {
   red_behaviour_print_from_db(ReductionBehaviourDb::get(), c)
 }
 
@@ -419,7 +426,7 @@ pub(all) enum StackMember {
   SFix(@kernel.Fixpoint, @list.List[StackMember])
   SPrimitive(
     @kernel.CPrimitive,
-    (@kernel.KerName, @kernel.Instance),
+    (@kernel.Constant, @kernel.Instance),
     @list.List[StackMember],
     @list.List[@kernel.ArgKind]
   )
@@ -2045,7 +2052,7 @@ pub fn whd_betalet(
 ///|
 /// [whd_const c]
 pub fn whd_const(
-  c : @kernel.KerName,
+  c : @kernel.Constant,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   x : @kernel.Constr,

@@ -320,6 +320,12 @@ fn BtBool::quote_aux(
         i == BtBool::ind()
       }
       if is_bool {
+        // [pats.(1)], evaluated first, raises [Invalid_argument] when
+        // [core.bool.type] is registered to an inductive with fewer than
+        // two constructors
+        if pats.length() < 2 {
+          raise @clib.InvalidArgument("index out of bounds")
+        }
         let b2 = aux(pats[1].body)
         let b1 = aux(pats[0].body)
         Ifb(aux(arg), b1, b2)

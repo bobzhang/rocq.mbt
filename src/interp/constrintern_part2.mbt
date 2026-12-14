@@ -1540,7 +1540,7 @@ fn cint_check_no_explicitation(
 ///|
 /// [Structure.projection_nparams], raising [NotFound] (OCaml's
 /// [Not_found]) if [cst] is not a projection.
-fn cint_projection_nparams(cst : @kernel.KerName) -> Int raise @library.NotFound {
+fn cint_projection_nparams(cst : @kernel.Constant) -> Int raise @library.NotFound {
   match @pretyping.Structure::projection_nparams(@library.Global::env(), cst) {
     Some(n) => n
     None => raise @library.NotFound
@@ -1552,7 +1552,7 @@ fn cint_projection_nparams(cst : @kernel.KerName) -> Int raise @library.NotFound
 fn cint_find_projection_data(
   c : @pretyping.GlobConstr,
 ) -> (
-  @kernel.KerName,
+  @kernel.Constant,
   @pretyping.GlobInstance?,
   @list.List[@pretyping.GlobConstr],
   Int,

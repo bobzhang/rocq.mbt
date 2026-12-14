@@ -14,7 +14,7 @@ priv enum DclProgress {
 ///|
 /// ['a obligation_body] (with ['a = pconstant])
 pub(all) enum DclObligationBody {
-  DefinedObl(@kernel.KerName, @kernel.Instance)
+  DefinedObl(@kernel.Constant, @kernel.Instance)
   TermObl(@kernel.Constr)
 }
 
@@ -140,7 +140,7 @@ pub fn ProgramDecl::make(
           abort("Assertion failed: Declare.ProgramDecl.make")
       }
       @library.Global::push_context_set(ctx)
-      let cst = @kernel.KerName::make(@library.Lib::current_mp(), cinfo.name)
+      let cst = @kernel.KerPair::make2(@library.Lib::current_mp(), cinfo.name)
       declare_univ_binders(ConstRef(cst), univs)
       // the unification levels are now global ones
       let glob = (c : @kernel.Constr) => {
@@ -1106,7 +1106,7 @@ fn dcl_obligation_admitted_terminator(
   typ : @kernel.Constr,
   oinfo : DclObligationQedInfo,
   declare_fun : (@engine.UState, @kernel.Constr) -> (
-    @kernel.KerName,
+    @kernel.Constant,
     @engine.NamedUniversesEntry,
   ) raise,
   _sec_vars : @sorted_set.SortedSet[String]?,

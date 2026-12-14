@@ -56,7 +56,7 @@ pub fn has_ref(s : String) -> Bool {
 /// Rocqlib.check_ref: whether a name is bound to the given reference.
 pub fn check_ref(s : String, gr : @kernel.GlobRef) -> Bool {
   match rocqlib_table.val.get(s) {
-    Some(r) => r == gr
+    Some(r) => r.user_equal(gr)
     None => false
   }
 }

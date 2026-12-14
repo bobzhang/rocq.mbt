@@ -3011,7 +3011,7 @@ pub fn ConstrData::compare(t1 : @kernel.Constr, t2 : @kernel.Constr) -> Int {
       compare_lex([() => f(c1, c2), () => carray_compare(f, l1, l2)])
     // [Constant.UserOrd.compare] (engine/termops.ml:1378), not the HMap key
     // order
-    (Const(c1, _), Const(c2, _)) => @kernel.KerName::raw_compare(c1, c2)
+    (Const(c1, _), Const(c2, _)) => @kernel.KerPair::raw_compare(c1, c2)
     (Ind(i1, _), Ind(i2, _)) => Compare::compare(i1, i2)
     (Construct(c1, _), Construct(c2, _)) => Compare::compare(c1, c2)
     (Case(_, _, pms1, p1, iv1, c1, bl1), Case(_, _, pms2, p2, iv2, c2, bl2)) =>

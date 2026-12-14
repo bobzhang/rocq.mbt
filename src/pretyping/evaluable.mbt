@@ -3,16 +3,15 @@
 //
 // The type is [EvaluableRef] (OCaml [Evaluable.t]) to keep it apart from
 // the kernel's [@kernel.Evaluable] ([Conv_oracle.evaluable]); its
-// constructors are those of OCaml. Since kernel names have no
-// user/canonical pair (see PORTING.md), [Environ.QConstant.equal] and
-// [QProjection.Repr.equal] are structural equalities.
+// constructors are those of OCaml. [Environ.QConstant.equal] and
+// [QProjection.Repr.equal] are [==] (the canonical equalities).
 
 ///|
 /// [Evaluable.t]
 #derive(Eq, Compare, Debug)
 pub(all) enum EvaluableRef {
   EvalVarRef(String)
-  EvalConstRef(@kernel.KerName)
+  EvalConstRef(@kernel.Constant)
   EvalProjectionRef(@kernel.ProjRepr)
 }
 
@@ -20,7 +19,7 @@ pub(all) enum EvaluableRef {
 /// [Evaluable.map]
 pub fn evaluable_map(
   fvar : (String) -> String,
-  fcst : (@kernel.KerName) -> @kernel.KerName,
+  fcst : (@kernel.Constant) -> @kernel.Constant,
   fprj : (@kernel.ProjRepr) -> @kernel.ProjRepr,
   e : EvaluableRef,
 ) -> EvaluableRef {

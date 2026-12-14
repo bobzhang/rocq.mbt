@@ -101,7 +101,7 @@ priv enum LftStackElt {
   )
   Zlprimitive(
     CPrimitive,
-    (KerName, Instance),
+    (Constant, Instance),
     @list.List[(Lift, FConstr)],
     @list.List[(ArgKind, (Lift, FConstr))],
   )

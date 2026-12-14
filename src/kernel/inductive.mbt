@@ -1463,7 +1463,7 @@ fn wf_is_inductive(ind : Inductive, t : Automaton[Recarg]) -> Bool {
 
 ///|
 fn wf_is_primitive_positive_container(
-  cst : KerName,
+  cst : Constant,
   t : Automaton[Recarg],
 ) -> Bool {
   match wf_dest_recarg(t) {
@@ -1486,7 +1486,7 @@ fn wf_incl(t1 : Automaton[Recarg], t2 : Automaton[Recarg]) -> Bool {
 /// Inductive.is_primitive_positive_container: whether the constant is
 /// registered as a primitive type that can be seen as a container where the
 /// occurrences of its parameters are positive.
-pub fn is_primitive_positive_container(env : Env, c : KerName) -> Bool {
+pub fn is_primitive_positive_container(env : Env, c : Constant) -> Bool {
   env.retroknowledge.retro_array == Some(c)
 }
 
@@ -1886,7 +1886,7 @@ fn ra_build_recargs_nested_primitive(
   evars : EvarHandler?,
   ienv : IEnv,
   tree : Automaton[Recarg],
-  c : KerName,
+  c : Constant,
   largs : Array[Constr],
 ) -> WfPaths raise {
   if wf_is_norec(tree) {

@@ -307,10 +307,9 @@ fn himsg_explain_undeclared_used_variables(
 fn himsg_explain_ill_formed_constant(
   env : @kernel.Env,
   _sigma : @engine.EvarMap,
-  cst : @kernel.KerName,
+  cst : @kernel.Constant,
   kn : @kernel.KerName,
 ) -> @lib.Pp raise {
-  // [Constant.canonical cst] is [cst] (no user/canonical pairs)
   @lib.strbrk("Ill-formed constant") +
   @lib.spc() +
   @printing.pr_constant(env, cst) +
@@ -322,14 +321,14 @@ fn himsg_explain_ill_formed_constant(
   @lib.spc() +
   @lib.strbrk("but found") +
   @lib.spc() +
-  cst.print()
+  cst.canonical.print()
 }
 
 ///|
 fn himsg_explain_ill_formed_inductive(
   env : @kernel.Env,
   _sigma : @engine.EvarMap,
-  mind : @kernel.KerName,
+  mind : @kernel.MutInd,
   kn : @kernel.KerName,
 ) -> @lib.Pp raise {
   @lib.strbrk("Ill-formed inductive") +
@@ -343,7 +342,7 @@ fn himsg_explain_ill_formed_inductive(
   @lib.spc() +
   @lib.strbrk("but found") +
   @lib.spc() +
-  mind.print()
+  mind.canonical.print()
 }
 
 ///|

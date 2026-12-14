@@ -263,7 +263,7 @@ fn redexpr_t_c(s : String) -> @kernel.Constr raise {
 }
 
 ///|
-fn redexpr_t_kn(s : String) -> @kernel.KerName raise {
+fn redexpr_t_kn(s : String) -> @kernel.Constant raise {
   match redexpr_t_gr(s) {
     ConstRef(k) => k
     _ => fail("not a constant: " + s)

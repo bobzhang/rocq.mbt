@@ -244,7 +244,7 @@ fn rect_locate(s : String) -> @kernel.GlobRef raise {
 }
 
 ///|
-fn rect_const(s : String) -> @kernel.KerName raise {
+fn rect_const(s : String) -> @kernel.Constant raise {
   guard rect_locate(s) is ConstRef(kn) else { fail("\{s}: not a constant") }
   kn
 }

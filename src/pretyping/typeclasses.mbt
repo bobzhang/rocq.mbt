@@ -2,10 +2,9 @@
 // instances) and the entry points of type-class resolution.
 //
 // Deviations:
-// * [Environ.QGlobRef.Map] is a [@sorted_map.SortedMap[@kernel.GlobRef, _]]:
-//   global names are plain [KerName]s (no user/canonical pair, see
-//   PORTING.md), so the [env] argument of the map operations is unused and
-//   the key order is the derived [Compare] of [GlobRef]. The lists returned
+// * [Environ.QGlobRef.Map] is a [@sorted_map.SortedMap[@kernel.GlobRef, _]]
+//   whose keys are canonized ([GlobRef::canonize]) at every operation, as
+//   [QMap] does; the [env] argument of the map operations is unused. The lists returned
 //   by [typeclasses] / [all_instances] / [instances] are built as in OCaml
 //   (a fold consing the elements, i.e. in decreasing key order).
 // * The summary references [classes] / [instances] are the top-level
@@ -63,7 +62,7 @@ pub fn get_typeclasses_unique_solutions() -> Bool {
 #derive(Debug)
 pub(all) struct ClassMethod {
   meth_name : @kernel.Name
-  meth_const : @kernel.KerName?
+  meth_const : @kernel.Constant?
 }
 
 ///|
@@ -133,7 +132,7 @@ let typeclasses_instances : Ref[
 ///|
 /// [class_info env c]: [None] if not a class.
 pub fn class_info(_env : @kernel.Env, c : @kernel.GlobRef) -> Typeclass? {
-  typeclasses_classes.val.get(c)
+  typeclasses_classes.val.get(c.canonize())
 }
 
 ///|
@@ -164,7 +163,7 @@ fn typeclasses_global_class_of_constr(
   }
   match r {
     Some((gr, u)) =>
-      match typeclasses_classes.val.get(gr) {
+      match typeclasses_classes.val.get(gr.canonize()) {
         Some(cl) => (cl, u)
         None => not_a_class(env, sigma, c)
       }
@@ -239,7 +238,7 @@ fn typeclasses_is_class_constr(
   c : @kernel.Constr,
 ) -> Bool {
   match (try Some(@engine.dest_ref(sigma, c)) catch { @engine.DestKO => None }) {
-    Some((gr, _)) => typeclasses_classes.val.contains(gr)
+    Some((gr, _)) => typeclasses_classes.val.contains(gr.canonize())
     None => false
   }
 }
@@ -257,7 +256,7 @@ pub fn is_class_type(
     Cast(t, _, _) => is_class_type(env, evd, t)
     Proj(p, _, _) =>
       typeclasses_classes.val.contains(
-        ConstRef(env.projection_repr_constant(p.repr)),
+        @kernel.GlobRef::ConstRef(env.projection_repr_constant(p.repr)).canonize(),
       )
     _ => typeclasses_is_class_constr(env, evd, c)
   }
@@ -287,7 +286,7 @@ pub fn is_maybe_class_type(
     Evar(_, _) => true
     Proj(p, _, _) =>
       typeclasses_classes.val.contains(
-        ConstRef(env.projection_repr_constant(p.repr)),
+        @kernel.GlobRef::ConstRef(env.projection_repr_constant(p.repr)).canonize(),
       )
     _ => typeclasses_is_class_constr(env, evd, c)
   }
@@ -296,19 +295,22 @@ pub fn is_maybe_class_type(
 ///|
 /// [load_class env cl]
 pub fn load_class(_env : @kernel.Env, cl : Typeclass) -> Unit {
-  typeclasses_classes.val = typeclasses_classes.val.insert(cl.cl_impl, cl)
+  typeclasses_classes.val = typeclasses_classes.val.insert(
+    cl.cl_impl.canonize(),
+    cl,
+  )
 }
 
 ///|
 /// [load_instance env inst]
 pub fn load_instance(_env : @kernel.Env, inst : Instance) -> Unit {
-  let insts = match typeclasses_instances.val.get(inst.is_class) {
+  let insts = match typeclasses_instances.val.get(inst.is_class.canonize()) {
     Some(m) => m
     None => @sorted_map.SortedMap::empty()
   }
-  let insts = insts.insert(inst.is_impl, inst)
+  let insts = insts.insert(inst.is_impl.canonize(), inst)
   typeclasses_instances.val = typeclasses_instances.val.insert(
-    inst.is_class,
+    inst.is_class.canonize(),
     insts,
   )
 }
@@ -316,13 +318,13 @@ pub fn load_instance(_env : @kernel.Env, inst : Instance) -> Unit {
 ///|
 /// [remove_instance env inst]
 pub fn remove_instance(_env : @kernel.Env, inst : Instance) -> Unit {
-  let insts = match typeclasses_instances.val.get(inst.is_class) {
+  let insts = match typeclasses_instances.val.get(inst.is_class.canonize()) {
     Some(m) => m
     None => abort("Assert_failure: Typeclasses.remove_instance")
   }
-  let insts = insts.remove(inst.is_impl)
+  let insts = insts.remove(inst.is_impl.canonize())
   typeclasses_instances.val = typeclasses_instances.val.insert(
-    inst.is_class,
+    inst.is_class.canonize(),
     insts,
   )
 }
@@ -349,7 +351,7 @@ fn typeclasses_instances_of(
   _env : @kernel.Env,
   c : Typeclass,
 ) -> @list.List[Instance] {
-  match typeclasses_instances.val.get(c.cl_impl) {
+  match typeclasses_instances.val.get(c.cl_impl.canonize()) {
     Some(m) => typeclasses_cmap_elements(m)
     None => @list.List([])
   }
@@ -392,7 +394,7 @@ pub fn instances_exn(
 ///|
 /// [is_class env gr]
 pub fn is_class(_env : @kernel.Env, gr : @kernel.GlobRef) -> Bool {
-  typeclasses_classes.val.contains(gr)
+  typeclasses_classes.val.contains(gr.canonize())
 }
 
 // Evar filters ----------------------------------------------------------------

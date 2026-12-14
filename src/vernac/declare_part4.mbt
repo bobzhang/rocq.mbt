@@ -8,7 +8,7 @@ priv enum DclProofEnding {
   DclRegular
   DclEndObligation(DclObligationQedInfo)
   DclEndEquations(
-    hook~ : (OblState, @list.List[@kernel.KerName], @engine.EvarMap) -> OblState raise,
+    hook~ : (OblState, @list.List[@kernel.Constant], @engine.EvarMap) -> OblState raise,
     i~ : String,
     types~ : @list.List[
       (
@@ -310,7 +310,7 @@ pub fn DeclareProof::start_derive(
 pub fn DeclareProof::start_equations(
   name~ : String,
   info~ : DeclareInfo,
-  hook~ : (OblState, @list.List[@kernel.KerName], @engine.EvarMap) -> OblState raise,
+  hook~ : (OblState, @list.List[@kernel.Constant], @engine.EvarMap) -> OblState raise,
   types~ : @list.List[
     (
       @kernel.Env,
@@ -1302,7 +1302,7 @@ pub fn DeclareProof::save_admitted(
 fn dcl_finish_proved_equations(
   pm~ : OblState,
   kind~ : @interp.LogicalKind,
-  hook~ : (OblState, @list.List[@kernel.KerName], @engine.EvarMap) -> OblState raise,
+  hook~ : (OblState, @list.List[@kernel.Constant], @engine.EvarMap) -> OblState raise,
   i : String,
   entries : @list.List[ProofEntry],
   types : @list.List[
@@ -1321,7 +1321,7 @@ fn dcl_finish_proved_equations(
     abort("List.fold_left2_map: lists of different lengths")
   }
   let mut sigma = sigma0
-  let recobls : Array[@kernel.KerName] = []
+  let recobls : Array[@kernel.Constant] = []
   for te in types.zip(entries) {
     let ((_evar_env, ev, _evi, local_context, _type), entry) = te
     let id = match sigma0.evar_ident(ev) {

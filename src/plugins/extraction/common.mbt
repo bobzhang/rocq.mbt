@@ -1548,7 +1548,7 @@ fn get_constructor(r : Global) -> Int {
 
 ///|
 /// [get_native_char c]
-pub fn get_native_char(c : MlAst) -> Byte {
+pub fn get_native_char(c : MlAst) -> Byte raise {
   fn cumul(l : @list.List[MlAst]) -> Int {
     match l {
       Empty => 0
@@ -1562,8 +1562,10 @@ pub fn get_native_char(c : MlAst) -> Byte {
     _ => abort("get_native_char: assert false")
   }
   let n = cumul(l)
+  // [Char.chr]: [core.ascii.ascii] may be registered to a constructor
+  // whose arguments do not make a byte
   if n < 0 || n > 255 {
-    abort("Char.chr")
+    raise @clib.InvalidArgument("Char.chr")
   }
   n.to_byte()
 }
@@ -1612,7 +1614,7 @@ fn com_bytes_escaped(s : Bytes) -> String {
 
 ///|
 /// [pp_native_char c]
-pub fn pp_native_char(c : MlAst) -> @lib.Pp {
+pub fn pp_native_char(c : MlAst) -> @lib.Pp raise {
   @lib.str("'" + com_char_escaped(get_native_char(c)) + "'")
 }
 
@@ -1708,9 +1710,9 @@ pub fn is_native_string(c : MlAst) -> Bool raise {
 
 ///|
 /// [get_native_string c]: extract the underlying string.
-pub fn get_native_string(c : MlAst) -> Bytes {
+pub fn get_native_string(c : MlAst) -> Bytes raise {
   let buf = Buffer(capacity=64)
-  fn get(c : MlAst) -> Bytes {
+  fn get(c : MlAst) -> Bytes raise {
     match c {
       // "EmptyString" constructor
       MLcons(_, gr, Empty) if @library.check_ref(empty_string_name, gr.glob) =>
@@ -1733,7 +1735,7 @@ pub fn get_native_string(c : MlAst) -> Bytes {
 
 ///|
 /// [pp_native_string c]: printing the underlying string.
-pub fn pp_native_string(c : MlAst) -> @lib.Pp {
+pub fn pp_native_string(c : MlAst) -> @lib.Pp raise {
   @lib.str("\"" + com_bytes_escaped(get_native_string(c)) + "\"")
 }
 
