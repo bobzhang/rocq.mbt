@@ -74,7 +74,7 @@ pub(all) suberror NotFoundRef {
 }
 
 ///|
-fn init {
+fn init_rocqlib() -> Unit {
   @lib.CErrors::register_handler(e => {
     match e {
       NotFoundRef(s) => Some(@lib.str("not found in table: " + s))
@@ -247,12 +247,4 @@ pub fn build_rocq_jmeq_data() -> RocqEqData raise NotFoundRef {
 /// Rocqlib.build_rocq_identity_data
 pub fn build_rocq_identity_data() -> RocqEqData raise NotFoundRef {
   build_eqdata_gen("identity")
-}
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(rocqlib_table)
-  @clib.keep_alive(in_rocqlib_ref)
 }

@@ -763,13 +763,3 @@ pub fn change_reverse(ref_ : @kernel.GlobRef, reversible~ : Bool) -> Unit raise 
     ccoe_cache_coercion(update=true, { ..coe_info, coe_reversible: reversible, })
   }
 }
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(ccoe_coe_cat)
-  @clib.keep_alive(ccoe_in_coercion)
-  @clib.keep_alive(ccoe_warn_uniform_inheritance)
-  @clib.keep_alive(ccoe_warn_reverse_no_change)
-}

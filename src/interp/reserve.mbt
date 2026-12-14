@@ -256,13 +256,6 @@ fn rsv_revert_reserved_type(
 }
 
 ///|
-fn init {
+fn init_reserve() -> Unit {
   @engine.set_reserved_typed_name(rsv_revert_reserved_type)
-}
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(rsv_reserve_table)
 }

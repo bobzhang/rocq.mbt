@@ -233,7 +233,7 @@ pub(all) suberror UnknownCustomEntry {
 }
 
 ///|
-fn init {
+fn init_metasyntax() -> Unit {
   @lib.CErrors::register_handler(e => {
     match e {
       UnknownCustomEntry(entry) =>
@@ -1927,13 +1927,4 @@ fn msyn_hunks_of_format(
     (Empty, l) => l
     _ => msyn_error_format()
   }
-}
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(msyn_compat_custom_names)
-  @clib.keep_alive(msyn_warn_compat_custom)
-  @clib.keep_alive(msyn_warn_unexpected_primitive_token_modifier)
 }

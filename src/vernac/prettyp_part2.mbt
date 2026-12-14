@@ -409,7 +409,7 @@ fn ppr_pr_custom_entry(kn : @library.CustomName) -> @lib.Pp {
 }
 
 ///|
-fn init {
+fn init_prettyp_part2() -> Unit {
   @lib.CErrors::register_handler(e => {
     match e {
       PrintNotationNotFound(entry, ntn_str) => {

@@ -1690,6 +1690,6 @@ pub let beq_scheme_kind : @tactics.SchemeKind[@tactics.Mutual] = @tactics.declar
 }
 
 ///|
-fn init {
+fn init_auto_ind_decl() -> Unit {
   aid_beq_scheme_kind_aux.val = () => beq_scheme_kind
 }

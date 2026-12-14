@@ -212,7 +212,7 @@ fn auto_add_option(ls : Array[String], refe : Ref[Bool]) -> Unit {
 }
 
 ///|
-fn init {
+fn init_auto() -> Unit {
   auto_add_option(["Debug", "Trivial"], auto_global_debug_trivial)
   auto_add_option(["Debug", "Auto"], auto_global_debug_auto)
   auto_add_option(["Info", "Trivial"], auto_global_info_trivial)
@@ -845,11 +845,4 @@ fn auto_auto(
 /// lemma.
 pub fn default_auto() -> @engine.Tactic[Unit] {
   auto_auto(default_search_depth, @list.List([]), @list.List([]))
-}
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(auto_warn_non_reference_hint_using)
 }

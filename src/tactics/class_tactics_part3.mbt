@@ -507,7 +507,7 @@ pub fn resolve_one_typeclass(
 }
 
 ///|
-fn init {
+fn init_class_tactics_part3() -> Unit {
   @pretyping.set_solve_all_instances((env, evd, filter, unique, fail) => ctac_solve_inst(
     env, evd, filter, unique, fail,
   ))

@@ -1320,7 +1320,7 @@ fn coretac_initial_tacticals() -> Unit raise {
 
 ///|
 /// The module-level side effects of [Coretactics] (see the deviations).
-fn init {
+fn init_coretactics() -> Unit {
   @vernac.Mltop::declare_cache_obj_full(
     @vernac.Mltop::interp_only_obj(() => coretac_initial_atomic()),
     "rocq-runtime.plugins.ltac",

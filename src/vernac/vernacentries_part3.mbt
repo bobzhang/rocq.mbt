@@ -1143,7 +1143,7 @@ fn ve_declare_bool_option(
 }
 
 ///|
-fn init {
+fn init_vernacentries_part3() -> Unit {
   ve_declare_bool_option(
     ["Allow", "StrictProp"],
     () => @library.Global::sprop_allowed(),
@@ -1759,17 +1759,4 @@ fn ve_vernac_print_debug_delta(qid : @library.Qualid?) -> @lib.Pp raise {
     )
   }
   @kernel.debug_pr_delta(prc, delta)
-}
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(ve_warn_not_importable)
-  @clib.keep_alive(ve_in_export_names)
-  @clib.keep_alive(ve_warn_require_in_section)
-  @clib.keep_alive(command_focus)
-  @clib.keep_alive(ve_warn_implicit_core_hint_db)
-  @clib.keep_alive(ve_warn_implicit_create_hint_db)
-  @clib.keep_alive(ve_warn_deprecated_notation_for_abbreviation)
 }

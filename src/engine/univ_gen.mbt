@@ -267,7 +267,7 @@ fn init_univ_gen_handlers() -> Unit {
 }
 
 ///|
-fn init {
+fn init_univ_gen() -> Unit {
   init_univ_gen_handlers()
 }
 

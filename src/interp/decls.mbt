@@ -166,11 +166,3 @@ pub fn constant_kind(
     None => raise @library.NotFound
   }
 }
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(decls_vartab)
-  @clib.keep_alive(decls_csttab)
-}

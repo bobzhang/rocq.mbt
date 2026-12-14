@@ -1572,11 +1572,3 @@ fn print_sorts() -> @lib.Pp {
   let prq = (q : @kernel.Quality) => @engine.pr_quality_with_global_universes(q)
   @lib.prlist_with_sep(@lib.spc, prq, qualities)
 }
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(ve_def_attributes_observer)
-  @clib.keep_alive(ve_warn_declaration_outside_section)
-}

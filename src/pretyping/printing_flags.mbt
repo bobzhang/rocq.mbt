@@ -622,37 +622,3 @@ pub fn PrintingFlags::current_ignore_raw() -> PrintingFlags {
     extern_: ExternFlags::current_ignore_raw(),
   }
 }
-
-///|
-/// Force the declaration of every option and table at initialisation
-/// (as OCaml does when the module is linked), even if a flag is never
-/// read.
-fn init {
-  @clib.keep_alive(raw_print)
-  @clib.keep_alive(print_universes)
-  @clib.keep_alive(print_sort_quality_getter)
-  @clib.keep_alive(print_evar_arguments)
-  @clib.keep_alive(print_wildcard_getter)
-  @clib.keep_alive(fast_name_generation_getter)
-  @clib.keep_alive(synthetize_type_getter)
-  @clib.keep_alive(print_matching_getter)
-  @clib.keep_alive(print_primproj_params_getter)
-  @clib.keep_alive(print_unfolded_primproj_asmatch_getter)
-  @clib.keep_alive(print_match_paramunivs_getter)
-  @clib.keep_alive(print_relevances_getter)
-  @clib.keep_alive(always_print_regular_match_style)
-  @clib.keep_alive(print_factorize_match_patterns_getter)
-  @clib.keep_alive(print_allow_match_default_clause)
-  @clib.keep_alive(print_coercions)
-  @clib.keep_alive(print_parentheses)
-  @clib.keep_alive(print_implicits)
-  @clib.keep_alive(print_implicits_defensive)
-  @clib.keep_alive(print_projections)
-  @clib.keep_alive(print_no_symbol)
-  @clib.keep_alive(print_raw_literal)
-  @clib.keep_alive(print_use_implicit_types_getter)
-  @clib.keep_alive(get_record_print_getter)
-  @clib.keep_alive(print_float_getter)
-  @clib.keep_alive(printing_record)
-  @clib.keep_alive(printing_constructor)
-}

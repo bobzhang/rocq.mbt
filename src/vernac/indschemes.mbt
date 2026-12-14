@@ -90,7 +90,7 @@ fn isch_declare_flag(key : Array[String], r : Ref[Bool]) -> Unit {
 }
 
 ///|
-fn init {
+fn init_indschemes() -> Unit {
   isch_declare_flag(["Elimination", "Schemes"], isch_elim_flag)
   isch_declare_flag(
     ["Nonrecursive", "Elimination", "Schemes"],
@@ -1419,12 +1419,4 @@ pub fn do_scheme_all(
 ) -> Unit raise {
   let ind = isch_smart_ind(id)
   isch_do_all_forall(user_call_scheme~, declare_mind~, ind.mind, strpos)
-}
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(isch_warn_cannot_build_congruence)
-  @clib.keep_alive(isch_default_all_depth_opt)
 }

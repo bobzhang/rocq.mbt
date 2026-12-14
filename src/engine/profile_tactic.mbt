@@ -895,7 +895,7 @@ pub fn set_stateid_is_valid(f : (Int, @lib.Stateid) -> Bool) -> Unit {
 }
 
 ///|
-fn init {
+fn init_profile_tactic() -> Unit {
   @lib.Feedback::add_feeder(fb => match fb.contents {
     Custom(_, "ltacprof_results", xml) => {
       let xml = xml_of_string(xml) catch {
@@ -1045,11 +1045,4 @@ pub fn do_print_results_at_close() -> Unit {
   if get_profiling() {
     print_results(cutoff=None)
   }
-}
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(profile_stack)
 }

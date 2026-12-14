@@ -17,7 +17,7 @@
        src/parsing/g_prim.mlg
 
    (checked by uptodate_test.mbt). The rules are run by [g_prim_init],
-   called from procq_part2.mbt before those of g_constr.mlg.
+   called from init_order.mbt before those of g_constr.mlg.
 
    Deviations: [int_of_string] is [@string.parse_int] (it accepts the
    0x/0o/0b prefixes and the _ separators of OCaml) and OCaml's 63-bit

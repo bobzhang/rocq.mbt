@@ -10,11 +10,9 @@
 // - OCaml runs the module initializers in link order; MoonBit runs the
 //   [fn init] blocks of the files of a package in an unspecified order. The
 //   grammar files are therefore generated with [coqpp --init NAME] and their
-//   [NAME] functions are called below in upstream's link order: dune links
-//   the modules of a library in the topological order of their dependencies
-//   (ties broken alphabetically), and g_vernac is a dependency of
-//   proof_using (hence of declare), so the order is g_vernac, g_obligations,
-//   g_proofs, g_redexpr.
+//   [NAME] functions are called by init_order.mbt at the positions of their
+//   modules in upstream's link order (g_vernac, a dependency of proof_using,
+//   early; then g_redexpr, g_proofs, g_obligations near the end).
 // - Upstream's g_proofs.mlg and g_obligations.mlg [open Stdarg] and name the
 //   witnesses of their VERNAC EXTEND arguments unqualified (coqpp emits
 //   [wit_foo] for [foo(x)]); the witnesses they use are package-private
@@ -184,12 +182,3 @@ let wit_generic_tactic : @pretyping.GenargType[
   @pretyping.Empty,
   @pretyping.Empty,
 ] = @tactics.wit_generic_tactic
-
-///|
-/// Runs the grammar extensions of the grammar files, in link order.
-fn init {
-  g_vernac_init()
-  g_obligations_init()
-  g_proofs_init()
-  g_redexpr_init()
-}

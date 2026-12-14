@@ -781,10 +781,3 @@ pub fn replace_term(
   }
   eq_rewrite_assumption_cond(cond_eq_fun, cl)
 }
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(eq_warn_deprecated_simple_subst)
-}

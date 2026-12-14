@@ -1269,7 +1269,7 @@ pub(all) suberror UniversesDiffer
 let weak_constraints_getter : Ref[@library.Getter[Bool]?] = Ref(None)
 
 ///|
-fn init {
+fn init_ustate_1() -> Unit {
   weak_constraints_getter.val = Some(
     @library.declare_bool_option_and_ref(
       key=["Cumulativity", "Weak", "Constraints"],
@@ -2198,7 +2198,7 @@ pub(all) suberror UnboundUnivs {
 }
 
 ///|
-fn init {
+fn init_ustate_2() -> Unit {
   init_ustate_handlers()
 }
 
@@ -3447,12 +3447,4 @@ pub fn ustate_internal_reboot(
     }
   }
   uctx2
-}
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(template_default_univs_ref)
-  @clib.keep_alive(template_default_univs_obj)
 }

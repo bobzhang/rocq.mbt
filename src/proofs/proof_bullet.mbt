@@ -271,7 +271,7 @@ pub let strict_behavior : BulletBehavior = {
 }
 
 ///|
-fn init {
+fn init_proof_bullet_1() -> Unit {
   Bullet::register_behavior(none_behavior)
   @lib.CErrors::register_handler(e => match e {
     FailedBullet(b, sugg) => {
@@ -327,7 +327,7 @@ pub fn Bullet::suggest(p : Proof) -> @lib.Pp raise {
 }
 
 ///|
-fn init {
+fn init_proof_bullet_2() -> Unit {
   @lib.CErrors::register_handler(e => match e {
     SuggestNoSuchGoals(n, proof) => {
       // An error raised by the printer is reported as in

@@ -805,7 +805,7 @@ pub(all) suberror WrongClosingBlockName {
 }
 
 ///|
-fn init {
+fn init_lib() -> Unit {
   @lib.CErrors::register_handler(e => {
     match e {
       WrongClosingBlockName(id, _) =>

@@ -11,7 +11,7 @@ let go_program_tactic : TacticOption = declare_tactic_option("Program tactic")
 
 ///|
 /// [let () = Declare.Obls.default_tactic := tac]
-fn init {
+fn init_g_obligations() -> Unit {
   // Delay to recover the tactic imperatively
   let tac = @engine.tcl_bind(@engine.tcl_unit(()), _ => (go_program_tactic.get)())
   Obls::default_tactic().val = tac

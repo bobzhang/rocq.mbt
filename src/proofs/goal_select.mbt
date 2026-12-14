@@ -115,10 +115,3 @@ pub fn[A] tcl_select(
       })
   }
 }
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(default_goal_selector)
-}

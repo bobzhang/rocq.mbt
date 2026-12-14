@@ -1123,7 +1123,7 @@ fn ntn_explain_unknown_interp(ntn : Notation, scopes : Scopes) -> @lib.Pp raise 
 }
 
 ///|
-fn init {
+fn init_notation() -> Unit {
   @lib.CErrors::register_handler(e => match e {
     NtnUnknownInterp(ntn, scopes) => {
       let pp = ntn_explain_unknown_interp(ntn, scopes) catch {
@@ -1748,18 +1748,4 @@ pub fn uninterp_prim_token_cases_pattern(
 ///|
 fn ntn_is_nvar_or_nhole(c : NotationConstr) -> Bool {
   c is (NVar(_) | NHole(_))
-}
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(notation_cat)
-  @clib.keep_alive(ntn_warn_scope_start_)
-  @clib.keep_alive(ntn_warn_scope_delimiter_start_)
-  @clib.keep_alive(ntn_warn_hiding_key)
-  @clib.keep_alive(ntn_notation_level_map)
-  @clib.keep_alive(ntn_in_prim_token_interp)
-  @clib.keep_alive(ntn_w_nota_overridden)
-  @clib.keep_alive(ntn_warn_notation)
 }

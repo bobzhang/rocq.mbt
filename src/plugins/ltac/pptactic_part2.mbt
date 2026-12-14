@@ -1651,7 +1651,7 @@ fn pptac_glob_prlc(
 }
 
 ///|
-fn init {
+fn init_pptactic_part2_1() -> Unit {
   let pr_bool : (Bool) -> @lib.Pp raise = b => {
     if b {
       @lib.str("true")
@@ -1915,7 +1915,7 @@ pub fn pr_tacvalue(env : @kernel.Env, v : TacValue) -> @lib.Pp raise {
 }
 
 ///|
-fn init {
+fn init_pptactic_part2_2() -> Unit {
   let printer : RawExtraGenargPrinterWithLevel[RawTacticExpr] = env => {
     sigma => _ => _ => prtac => n => x => prtac(env, sigma, n, x)
   }
@@ -1936,7 +1936,7 @@ fn init {
 }
 
 ///|
-fn init {
+fn init_pptactic_part2_3() -> Unit {
   let pr_glob_tac_in_term = (
     env : @kernel.Env,
     _sigma : @engine.EvarMap,
@@ -1979,7 +1979,7 @@ fn init {
 }
 
 ///|
-fn init {
+fn init_pptactic_part2_4() -> Unit {
   @tactics.Gentactic::register_print(
     wit_ltac,
     x => {

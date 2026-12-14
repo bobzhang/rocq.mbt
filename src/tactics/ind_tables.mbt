@@ -976,7 +976,7 @@ fn indtab_default_register_definition_scheme(
 }
 
 ///|
-fn init {
+fn init_ind_tables() -> Unit {
   @lib.CErrors::register_handler(e => match e {
     IndtabAlreadyDeclared(kind, id) =>
       Some(
@@ -989,12 +989,4 @@ fn init {
       )
     _ => None
   })
-}
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(indtab_in_constant)
-  @clib.keep_alive(indtab_input_univ_names)
 }

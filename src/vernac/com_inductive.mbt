@@ -67,7 +67,7 @@ let cind_warn_auto_template : @lib.WarnMsg[String] = @lib.CWarnings::create(
 let cind_auto_template : Ref[Bool] = Ref(true)
 
 ///|
-fn init {
+fn init_com_inductive() -> Unit {
   @library.declare_bool_option({
     optstage: Interp,
     optdepr: None,
@@ -1246,12 +1246,4 @@ pub fn variance_of_entry(
         Some(res)
       }
   }
-}
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(cind_warn_auto_template)
-  @clib.keep_alive(cind_warn_no_template_universe)
 }

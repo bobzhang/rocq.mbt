@@ -18,7 +18,7 @@
        --init g_tactic_init src/plugins/ltac/g_tactic.mlg
 
    (checked by uptodate_g_tactic_test.mbt). The extension blocks are run by
-   [g_tactic_init], called from ltac_plugin.mbt in link order.
+   [g_tactic_init], called from init_order.mbt in link order.
 
    Deviations:
    - The entries of [Procq.Prim], [Procq.Constr] and [G_redexpr] that

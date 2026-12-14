@@ -51,7 +51,7 @@ fn get_use_typeclasses_for_conversion() -> Bool {
 }
 
 ///|
-fn init {
+fn init_coercion() -> Unit {
   @library.declare_bool_option({
     optstage: Interp,
     optdepr: None,

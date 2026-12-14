@@ -232,7 +232,7 @@ pub fn[A] WarnMsg::warn(
 }
 
 ///|
-fn init {
+fn init_cwarnings() -> Unit {
   CErrors::register_handler(e => {
     match e {
       WarnError(_, pp, _) => Some(pp)

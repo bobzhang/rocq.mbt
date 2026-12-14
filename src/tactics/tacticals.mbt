@@ -34,7 +34,7 @@ pub(all) suberror FailError {
 }
 
 ///|
-fn init {
+fn init_tacticals() -> Unit {
   @lib.CErrors::register_handler(e => match e {
     FailError(i, s) => {
       let s = s()

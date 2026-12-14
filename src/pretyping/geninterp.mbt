@@ -378,12 +378,3 @@ pub fn[R, G, T] Geninterp::register_val0(
   }
   val_repr_register.register0(wit, erased)
 }
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(val_typ_list_v)
-  @clib.keep_alive(val_typ_opt_v)
-  @clib.keep_alive(val_typ_pair_v)
-}

@@ -876,7 +876,7 @@ priv suberror TcoerceCoercionError {
 }
 
 ///|
-fn init {
+fn init_taccoerce() -> Unit {
   @lib.CErrors::register_handler(e => {
     match e {
       CoercionError(id, env, v, s) => {

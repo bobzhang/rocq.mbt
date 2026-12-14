@@ -18,7 +18,7 @@
        --init g_auto_init src/plugins/ltac/g_auto.mlg
 
    (checked by uptodate_g_auto_test.mbt). The extension blocks are run by
-   [g_auto_init], called from ltac_plugin.mbt in link order.
+   [g_auto_init], called from init_order.mbt in link order.
 
    Deviations:
    - [open Pp / Stdarg / Procq.Prim / Pltac / Hints]: the functions of Pp,

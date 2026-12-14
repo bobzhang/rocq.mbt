@@ -428,7 +428,7 @@ let pu_warn_proof_using_msg : @lib.WarnMsg[
 ] = @lib.CWarnings::create_msg(pu_warn_proof_using_flag)
 
 ///|
-fn init {
+fn init_proof_using_1() -> Unit {
   pu_warn_proof_using_msg.register_quickfix_gen((_, x) => {
     let (proofloc, _, valid) = x
     match proofloc {
@@ -476,7 +476,7 @@ fn pu_suggest_on() -> Bool {
 }
 
 ///|
-fn init {
+fn init_proof_using_2() -> Unit {
   @library.declare_option(no_summary=true, kind=@library.bool_kind, {
     optstage: Interp,
     optdepr: None,
@@ -578,7 +578,7 @@ pub fn ProofUsing::using_from_string(us : String) -> SectionSubsetExpr raise {
 pub let proof_using_opt_name : Array[String] = ["Default", "Proof", "Using"]
 
 ///|
-fn init {
+fn init_proof_using_3() -> Unit {
   @library.declare_stringopt_option({
     optstage: Synterp,
     optdepr: None,
@@ -603,12 +603,4 @@ fn init {
 /// [Proof_using.get_default_proof_using]
 pub fn ProofUsing::get_default_proof_using() -> SectionSubsetExpr? {
   pu_value.val
-}
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(pu_warn_redefine_collection)
-  @clib.keep_alive(pu_warn_variable_shadowing)
 }

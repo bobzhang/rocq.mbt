@@ -1729,7 +1729,7 @@ pub let checked_universes : UniverseCompare[UGraph, GraphInconsistency] = checke
 )
 
 ///|
-fn init {
+fn init_conversion() -> Unit {
   set_conv((infos, tab, a, b) => {
     let state = infos.univs()
     let qual_equal = (q1, q2) => infos.eq_quality(q1, q2)

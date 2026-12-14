@@ -83,7 +83,7 @@ fn eargs_init_quotations() -> Unit {
 }
 
 ///|
-fn init {
+fn init_extraargs() -> Unit {
   ltac_plugin_defer_static(eargs_init_quotations)
 }
 

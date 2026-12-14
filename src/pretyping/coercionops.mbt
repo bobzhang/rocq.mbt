@@ -1062,13 +1062,3 @@ pub fn hide_coercion(coe : @kernel.GlobRef) -> Int? raise @library.NotFound {
     None
   }
 }
-
-///|
-/// Register the summaries, warnings and option tables at initialisation.
-fn init {
-  @clib.keep_alive(coercionops_class_tab)
-  @clib.keep_alive(coercionops_coercion_tab)
-  @clib.keep_alive(coercionops_inheritance_graph)
-  @clib.keep_alive(coercionops_warn_ambiguous_path)
-  @clib.keep_alive(printing_coercion)
-}

@@ -22,7 +22,7 @@
 //   [PConstraints.pr], ...) are ported in univ_printers.mbt.
 
 ///|
-fn init {
+fn init_printer() -> Unit {
   @library.declare_bool_option({
     optstage: Interp,
     optdepr: None,

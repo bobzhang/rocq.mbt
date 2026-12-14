@@ -32,13 +32,13 @@
      ([Tactics.assumption] is [@tactics.assumption()]).
    - The module-level side effects at the end of the file ([let () =
      Mltop.declare_cache_obj_full ...] and [register_list_tactical]) are
-     run by a [fn init] block: MoonBit runs the [fn init] blocks of a
-     package in an unspecified order, so the two cache objects
-     [initial_atomic] / [initial_tacticals] may be declared before the ones
-     of the TACTIC EXTENDs of the plugin (run in link order by
-     ltac_plugin.mbt), instead of after those of this file. They register
-     Ltac definitions whose names are not defined by TACTIC EXTENDs, so the
-     result is the same.
+     the function [init_coretactics], run by init_order.mbt right after
+     [coretactics_init] (the TACTIC EXTENDs of this file), as upstream:
+     the two cache objects [initial_atomic] / [initial_tacticals] are
+     declared after the ones of the TACTIC EXTENDs of this file, the last
+     module of the plugin in link order. They register Ltac definitions
+     whose names are not defined by TACTIC EXTENDs, so their relative order
+     with the TACTIC EXTENDs does not matter anyway.
    - [Names.Id.of_string s] on the constant names of the initial atomic
      tactics and tacticals (valid identifiers, it cannot fail) is [s];
      [Printf.sprintf "_%i" n] is ["_" + n.to_string()].
@@ -468,7 +468,7 @@ fn coretac_initial_tacticals() -> Unit raise {
 
 ///|
 /// The module-level side effects of [Coretactics] (see the deviations).
-fn init {
+fn init_coretactics() -> Unit {
   @vernac.Mltop::declare_cache_obj_full(
     @vernac.Mltop::interp_only_obj(() => coretac_initial_atomic()),
     "rocq-runtime.plugins.ltac",

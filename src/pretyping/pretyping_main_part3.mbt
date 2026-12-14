@@ -1039,6 +1039,6 @@ pub fn path_convertible(
 }
 
 ///|
-fn init {
+fn init_pretyping_main_part3() -> Unit {
   install_path_comparator(path_convertible)
 }

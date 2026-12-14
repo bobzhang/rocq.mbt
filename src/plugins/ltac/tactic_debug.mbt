@@ -800,7 +800,7 @@ let tdbg_idtac_bpt_stop : Ref[Bool] = Ref(false)
 let tdbg_batch : Ref[Bool] = Ref(false)
 
 ///|
-fn init {
+fn init_tactic_debug_1() -> Unit {
   @library.declare_bool_option({
     optstage: Interp,
     optdepr: None,
@@ -1343,6 +1343,6 @@ fn tdbg_get_ltac_trace(e : Error) -> @lib.Pp? {
 }
 
 ///|
-fn init {
+fn init_tactic_debug_2() -> Unit {
   @lib.CErrors::register_additional_error_info(tdbg_get_ltac_trace)
 }

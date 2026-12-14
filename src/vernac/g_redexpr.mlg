@@ -17,7 +17,7 @@
        --init g_redexpr_init src/vernac/g_redexpr.mlg
 
    (checked by uptodate_test.mbt). The rules are run by [g_redexpr_init],
-   called from grammar_init.mbt.
+   called from init_order.mbt (link order).
 
    Deviations: the entries of [Procq.Prim] and [Procq.Constr] that upstream
    opens ([integer], [identref], [constr], [smart_global], ...) are

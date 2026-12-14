@@ -53,7 +53,7 @@ priv enum EqPositions {
 let eq_keep_proof_equalities_for_injection : Ref[Bool] = Ref(false)
 
 ///|
-fn init {
+fn init_equality_part2_1() -> Unit {
   @library.declare_bool_option({
     optstage: Interp,
     optdepr: None,
@@ -1157,7 +1157,7 @@ fn eq_inject_at_positions(
 pub(all) suberror NothingToInject
 
 ///|
-fn init {
+fn init_equality_part2_2() -> Unit {
   @lib.CErrors::register_handler(e => match e {
     NothingToInject => Some(@lib.str("Nothing to inject."))
     _ => None
@@ -1498,6 +1498,6 @@ fn eq_intro_decomp_eq(
 }
 
 ///|
-fn init {
+fn init_equality_part2_3() -> Unit {
   declare_intro_decomp_eq((tac, eqd, ct) => eq_intro_decomp_eq(tac, eqd, ct))
 }

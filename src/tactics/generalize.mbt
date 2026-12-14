@@ -32,7 +32,7 @@ fn gen_tactic_interp_error_handler(e : Error) -> @lib.Pp? {
 }
 
 ///|
-fn init {
+fn init_generalize() -> Unit {
   @lib.CErrors::register_handler(gen_tactic_interp_error_handler)
 }
 

@@ -67,5 +67,46 @@ test "registration: import categories and debug flag of top-level lets" {
     ignore(f)
   }
   let flags = @lib.CDebug::get_flags().split(",").map(s => s.to_owned())
-  assert_true(flags.iter().any(f => f == "-vernacinterp" || f == "vernacinterp"))
+  assert_true(
+    flags.iter().any(f => f == "-vernacinterp" || f == "vernacinterp"),
+  )
+}
+
+///|
+fn reg_position(names : Array[String], name : String) -> Int32 {
+  for i, n in names {
+    if n == name || n == name + "-SUMMARY" {
+      return i
+    }
+  }
+  abort("not registered: " + name)
+}
+
+///|
+fn check_registration_order(
+  names : Array[String],
+  expected : Array[String],
+) -> Unit raise {
+  let positions = expected.map(n => reg_position(names, n))
+  for i in 1..<positions.length() {
+    assert_true(positions[i - 1] < positions[i], msg=expected[i])
+  }
+}
+
+///|
+/// Summaries and library objects get their tags in registration order:
+/// upstream, the link order of the modules of vernac/ (see init_order.mbt).
+test "registration order: summaries and library objects" {
+  // Attributes, Loadpath, DeclareUniv, Declaremods, Mltop, Library, Search,
+  // Vernacgoal, Vernacentries
+  check_registration_order(@library.Summary::dump().map(p => p.1), [
+    "Program Mode", "LOADPATHS", "univ constraint sources", "MODULE-INFO", "inited-plugins",
+    "LIBRARY", "Search Blacklist", "Printing Goal Tags", "Debug",
+  ])
+  // Mltop, Metasyntax, Declare, Library, Canonical, ComCoercion, DeclareInd,
+  // Record, Vernacentries, G_obligations
+  check_registration_order(@library.libobject_dump().map(p => p.1), [
+    "ML-MODULE", "NOTATION", "CONSTANT", "REQUIRE", "CANONICAL-STRUCTURE", "COERCION",
+    "INDUCTIVE", "STRUCTURE", "EXPORTNAMES", "Program tactic",
+  ])
 }

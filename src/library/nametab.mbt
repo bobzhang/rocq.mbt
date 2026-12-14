@@ -1867,23 +1867,3 @@ pub fn Nametab::set_cci_src_loc(
 pub fn Nametab::cci_src_loc(kn : ExtendedGlobalReference) -> @lib.Loc? {
   cci_loc_table.val.get(kn)
 }
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(masking_absolute)
-  @clib.keep_alive(warn_deprecated_dirpath_coq_msg)
-  @clib.keep_alive(xref_nowarn)
-  @clib.keep_alive(depr_ref)
-  @clib.keep_alive(depr_abbrev)
-  @clib.keep_alive(xref_user_warn)
-  @clib.keep_alive(xrefs)
-  @clib.keep_alive(univs)
-  @clib.keep_alive(quality)
-  @clib.keep_alive(modtypes)
-  @clib.keep_alive(modules)
-  @clib.keep_alive(openmods)
-  @clib.keep_alive(custom_entries)
-  @clib.keep_alive(cci_loc_table)
-}

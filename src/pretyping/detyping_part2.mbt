@@ -551,8 +551,3 @@ pub fn subst_glob_constr(
 ///|
 /// No [?avoid] argument, with the generator type fixed.
 let dt_no_avoid : (@engine.Generator[@engine.Fresh], @engine.Fresh)? = None
-
-///|
-fn init {
-  @clib.keep_alive(printing_let)
-}

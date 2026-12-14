@@ -1054,10 +1054,3 @@ pub fn set_strategy(
 ) -> SafeEnvironment {
   { ..senv, env: senv.env.set_oracle(senv.env.oracle().set_strategy(k, l)), }
 }
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(warn_modtype_include)
-}

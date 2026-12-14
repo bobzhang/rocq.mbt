@@ -1360,7 +1360,7 @@ pub fn solve_pattern_eqn(
 ///|
 /// Link the stage-2 forward reference [evarsolve_refresh_universes_ref]
 /// (stage3_forward.mbt) to [refresh_universes].
-fn init {
+fn init_evarsolve() -> Unit {
   evarsolve_refresh_universes_ref.val = (
     allowed_evars,
     status,

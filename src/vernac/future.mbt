@@ -80,7 +80,7 @@ priv suberror FutNotHere {
 }
 
 ///|
-fn init {
+fn init_future() -> Unit {
   @lib.CErrors::register_handler(e => {
     match e {
       NotReady(name) => Some(fut_not_ready_msg(name))

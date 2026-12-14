@@ -419,7 +419,7 @@ let get_mangle_names_light_getter : Ref[@library.Getter[Bool]?] = Ref(None)
 let mangle_names_prefix_getter : Ref[@library.Getter[String]?] = Ref(None)
 
 ///|
-fn init {
+fn init_namegen() -> Unit {
   get_mangle_names_getter.val = Some(
     @library.declare_bool_option_and_ref(key=["Mangle", "Names"], value=false) catch {
       _ => abort("declaring Mangle Names")

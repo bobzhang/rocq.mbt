@@ -5,7 +5,7 @@
 let set_minimization_getter : Ref[@library.Getter[Bool]?] = Ref(None)
 
 ///|
-fn init {
+fn init_univ_minim() -> Unit {
   set_minimization_getter.val = Some(
     @library.declare_bool_option_and_ref(
       key=["Universe", "Minimization", "ToSet"],

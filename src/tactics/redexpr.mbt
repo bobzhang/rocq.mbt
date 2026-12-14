@@ -1049,17 +1049,3 @@ fn[R, G, T] redexpr_make0(
 pub let wit_red_expr : @pretyping.GenargType[RawRedExpr, GlobRedExpr, RedExpr] = redexpr_make0(
   "redexpr",
 )
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(redexpr_warn_vm_disabled)
-  @clib.keep_alive(redexpr_w_native_disabled)
-  @clib.keep_alive(redexpr_simpl_is_cbn_getter)
-  @clib.keep_alive(redexpr_in_strategy)
-  @clib.keep_alive(redexpr_red_expr_tab)
-  @clib.keep_alive(redexpr_warn_simpl_unfolding_modifiers)
-  @clib.keep_alive(redexpr_in_reduction)
-  @clib.keep_alive(wit_red_expr)
-}

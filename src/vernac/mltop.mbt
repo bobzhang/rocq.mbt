@@ -133,7 +133,7 @@ fn mltop_debug(flag : Ref[Bool], pp : () -> @lib.Pp) -> Unit {
 }
 
 ///|
-fn init {
+fn init_mltop_1() -> Unit {
   // Fl_internals: errors of Dynlink and Findlib
   @lib.CErrors::register_handler(e => {
     match e {
@@ -605,7 +605,7 @@ fn mltop_unfreeze_ml_modules(x : Array[String]) -> Unit raise {
 }
 
 ///|
-fn init {
+fn init_mltop_2() -> Unit {
   @library.Summary::declare_ml_modules_summary({
     stage: Synterp,
     freeze_function: () => {
@@ -830,11 +830,4 @@ pub fn Mltop::print_gc() -> @lib.Pp {
     @lib.str("stack_size: ") +
     @lib.int(stat.stack_size)
   @lib.hv(0, msg)
-}
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(mltop_in_ml_module)
 }

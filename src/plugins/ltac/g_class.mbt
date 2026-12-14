@@ -204,7 +204,7 @@ fn gclass_head_of_constr(
 }
 
 ///|
-fn init {
+fn init_g_class() -> Unit {
   ml_tactic_extend(
     plugin="rocq-runtime.plugins.ltac",
     name="head_of_constr",

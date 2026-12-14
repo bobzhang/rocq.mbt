@@ -412,7 +412,7 @@ fn tfmt_get_margin0() -> Int32 {
 }
 
 ///|
-fn init {
+fn init_topfmt() -> Unit {
   @engine.set_get_printing_width(tfmt_get_margin0)
 }
 
@@ -1162,11 +1162,4 @@ pub fn pr_cmd_header(com : VernacControl) -> @lib.Pp {
   @lib.str(" [") +
   @lib.str(cmd) +
   @lib.str("] ")
-}
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(system_warn_using_current_directory)
 }

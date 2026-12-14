@@ -88,7 +88,7 @@ priv suberror TacredNotEvaluable
 priv suberror TacredNotStepReducible
 
 ///|
-fn init {
+fn init_tacred() -> Unit {
   @lib.CErrors::register_handler(e => match e {
     NotEvaluableRef(r) =>
       try @library.Nametab::pr_global_env(@sorted_set.SortedSet::empty(), r) catch {

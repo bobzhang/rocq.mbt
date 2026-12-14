@@ -20,7 +20,7 @@
        --init g_proofs_init src/vernac/g_proofs.mlg
 
    (checked by uptodate_test.mbt). The grammar rules are run by
-   [g_proofs_init], called from grammar_init.mbt after [g_vernac_init].
+   [g_proofs_init], called from init_order.mbt (link order).
 
    Deviations:
    - The entries of [Procq.Prim], [Procq.Constr] and [Pvernac.Vernac_] that

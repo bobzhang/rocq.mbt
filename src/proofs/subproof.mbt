@@ -95,7 +95,7 @@ pub fn refine_by_tactic(
 pub(all) suberror OpenProof
 
 ///|
-fn init {
+fn init_subproof() -> Unit {
   @lib.CErrors::register_handler(e => match e {
     OpenProof => Some(@lib.str("Attempt to save an incomplete proof."))
     _ => None

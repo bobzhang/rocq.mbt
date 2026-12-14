@@ -632,7 +632,7 @@ pub fn subst_genarg(
 // Registering
 
 ///|
-fn init {
+fn init_tacsubst() -> Unit {
   @pretyping.Gensubst::register_subst0(@tactics.wit_int_or_var, (_, v) => v)
   @pretyping.Gensubst::register_subst0(@tactics.wit_nat_or_var, (_, v) => v)
   @pretyping.Gensubst::register_subst0(

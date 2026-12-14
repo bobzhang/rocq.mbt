@@ -1371,7 +1371,7 @@ fn tent_find_entry(kn : @kernel.KerName) -> LtacEntry raise @library.NotFound {
 }
 
 ///|
-fn init {
+fn init_tacentries_1() -> Unit {
   let locate = (qid : @library.Qualid) => {
     Some((qid, locate_tactic(qid))) catch {
       e if @lib.Loc::strip(e) is @library.NotFound => None
@@ -1437,7 +1437,7 @@ pub fn print_ltac(qid : @library.Qualid) -> @lib.Pp raise {
 // Grammar -------------------------------------------------------------------
 
 ///|
-fn init {
+fn init_tacentries_2() -> Unit {
   let entries = @list.List([
     @parsing.Procq::entry_any(ltac_expr),
     @parsing.Procq::entry_any(simple_tactic),

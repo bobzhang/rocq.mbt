@@ -642,7 +642,7 @@ let eauto_global_debug_eauto : Ref[Bool] = Ref(false)
 let eauto_global_info_eauto : Ref[Bool] = Ref(false)
 
 ///|
-fn init {
+fn init_eauto() -> Unit {
   @library.declare_bool_option({
     optstage: Interp,
     optdepr: None,

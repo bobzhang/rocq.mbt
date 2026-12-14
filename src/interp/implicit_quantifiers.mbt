@@ -439,12 +439,3 @@ pub fn implicits_of_glob_constr(
 ) -> @list.List[@lib.CAst[(@kernel.Name, Bool)?]] raise {
   iq_implicits_of_glob_constr_aux(with_products, l)
 }
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(iq_generalizable_table)
-  @clib.keep_alive(iq_in_generalizable)
-  @clib.keep_alive(iq_warn_ignoring_implicit_status)
-}

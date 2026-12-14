@@ -329,7 +329,7 @@ pub(all) suberror CannotMoveHyp {
 }
 
 ///|
-fn init {
+fn init_logic() -> Unit {
   @lib.CErrors::register_handler(e => match e {
     SelfReferringHyp(x) =>
       Some(

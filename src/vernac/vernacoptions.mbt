@@ -115,10 +115,3 @@ pub fn vernac_print_option(key : Array[String]) -> Unit raise {
   }
   (table.print)()
 }
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(vopt_warn_set_append_deprecated)
-}

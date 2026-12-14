@@ -892,7 +892,7 @@ pub(all) suberror CmdTimeout
 pub(all) suberror AllocLimit
 
 ///|
-fn init {
+fn init_vernac_control_1() -> Unit {
   @lib.CErrors::register_handler(e => {
     match e {
       CmdTimeout => Some(@lib.str("Timeout!"))
@@ -1248,7 +1248,7 @@ fn vctl_check_timeout(n : Int32) -> Unit raise {
 }
 
 ///|
-fn init {
+fn init_vernac_control_2() -> Unit {
   @library.declare_int_option({
     optstage: Synterp,
     optdepr: None,
@@ -1314,11 +1314,4 @@ fn vctl_from_syntax_one(flag : ControlFlag) -> ControlEntry[Unit] {
 /// timeout.
 pub fn from_syntax(control : @list.List[ControlFlag]) -> ControlEntries[Unit] {
   vctl_add_default_timeout(control).map(vctl_from_syntax_one)
-}
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(vctl_warn_no_memprof)
 }

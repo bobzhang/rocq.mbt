@@ -109,7 +109,7 @@ fn ind_tactic_interp_error_handler(e : Error) -> @lib.Pp? {
 }
 
 ///|
-fn init {
+fn init_induction() -> Unit {
   @lib.CErrors::register_handler(ind_tactic_interp_error_handler)
 }
 
@@ -1634,12 +1634,4 @@ fn ind_compute_case_signature(
     result.push(find_branches(k))
   }
   result
-}
-
-///|
-/// Registrations made by top-level [let]s of this file (a [let] that is
-/// never read is not evaluated: see [@clib.keep_alive]).
-fn init {
-  @clib.keep_alive(ind_warn_cannot_remove_as_expected)
-  @clib.keep_alive(ind_warn_unused_intro_pattern)
 }

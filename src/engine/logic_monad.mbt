@@ -72,7 +72,7 @@ pub(all) suberror TacticFailure {
 }
 
 ///|
-fn init {
+fn init_logic_monad() -> Unit {
   @lib.CErrors::register_handler(e => match e {
     Exception(e) => Some(@lib.CErrors::print(e))
     TacticFailure(e) => Some(@lib.CErrors::print(e))
