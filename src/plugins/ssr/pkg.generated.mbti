@@ -411,6 +411,8 @@ pub fn ssr_is_setoid(@kernel.Env, @engine.EvarMap, @kernel.Constr, Array[@kernel
 
 pub fn ssr_n_tac(String, Int32) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
+pub let ssr_plugin_name : String
+
 pub fn ssrabstract(SsrDgens) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
 pub let ssragen : @parsing.Entry[((@list.List[SsrHyp]?, (Bool, @list.List[Int32])?), (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))]

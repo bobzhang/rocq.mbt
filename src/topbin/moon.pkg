@@ -10,6 +10,9 @@ import {
   "bobzhang/rocq/src/plugins/cc",
   "bobzhang/rocq/src/plugins/firstorder_core",
   "bobzhang/rocq/src/plugins/firstorder",
+  "bobzhang/rocq/src/plugins/ssrmatching",
+  "bobzhang/rocq/src/plugins/ssr",
+  "bobzhang/rocq/src/plugins/ssrrewrite",
   "moonbitlang/core/list",
   "moonbitlang/core/env",
 }

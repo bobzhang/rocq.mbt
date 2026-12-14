@@ -381,18 +381,36 @@ pub fn QGraph::add_quality_lenient(
 }
 
 ///|
-/// QGraph.pr_qualities
+/// QGraph.pr_qualities: [pr_pmap mt (pr_arc prq) (repr g)]. Deviation: the
+/// graph is a [CGraph] (no canonical nodes nor aliases), so each quality
+/// with outgoing edges is printed as upstream prints a canonical node,
+/// followed by its successors (in the [Quality] order, as upstream's
+/// [pr_pmap] sorts them with [Quality.compare]); strict and large edges
+/// both print as [->], as upstream.
 pub fn QGraph::pr_qualities(
   self : QGraph,
   prq : (Quality) -> @lib.Pp,
 ) -> @lib.Pp {
   let mut pp = @lib.mt()
-  for e in self.graph.edges_list() {
-    let (a, strict, b) = e
+  for q1, succs in self.graph.edges {
+    if succs.is_empty() {
+      continue
+    }
+    let l : Array[Quality] = []
+    for q2, _ in succs {
+      l.push(q2)
+    }
     pp = pp +
-      prq(a) +
-      @lib.str(if strict { " < " } else { " -> " }) +
-      prq(b) +
+      prq(q1) +
+      @lib.spc() +
+      @lib.v(
+        0,
+        @lib.prlist_with_sep(
+          @lib.spc,
+          (q2 : Quality) => @lib.str("-> ") + prq(q2),
+          @list.List(l),
+        ),
+      ) +
       @lib.fnl()
   }
   pp
