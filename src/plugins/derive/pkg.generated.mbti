@@ -1,8 +1,17 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "bobzhang/rocq/src/plugins/derive"
 
+import {
+  "bobzhang/rocq/src/interp",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/vernac",
+  "moonbitlang/core/list",
+}
+
 // Values
 pub let derive_plugin_name : String
+
+pub fn start_deriving(atts~ : @vernac.DefAttributes, @list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.ConstrExprR], @lib.CAst[String]) -> @vernac.DeclareProof raise
 
 // Errors
 

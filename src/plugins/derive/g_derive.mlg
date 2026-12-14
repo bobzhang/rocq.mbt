@@ -1,0 +1,114 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of plugins/derive/g_derive.mlg (+ g_derive.mli, empty): the grammar
+   rules are upstream's, the code blocks are MoonBit. Regenerate
+   g_derive.mbt with
+
+     moon run src/coqpp -- -o src/plugins/derive/g_derive.mbt \
+       --qualid Vernacentries.DefAttributes=gderive_ \
+       --init g_derive_init src/plugins/derive/g_derive.mlg
+
+   (checked by uptodate_test.mbt). The extension blocks are run by
+   [g_derive_init], called from init_order.mbt.
+
+   Deviations:
+   - [open Stdarg]: the witnesses that the generated code names unqualified
+     ([wit_open_binders], [wit_constr], [wit_identref]) are package-level
+     aliases defined in the first code block.
+   - The attribute parser [Vernacentries.DefAttributes.def_attributes] (a
+     value upstream, the function [@vernac.DefAttributes::def_attributes()]
+     here) is the package-level [gderive_def_attributes] ([--qualid
+     Vernacentries.DefAttributes=gderive_]).
+   - The [let () = Mltop.add_init_function ...] block is the function
+     [init_g_derive], run from init_order.mbt; the classifier is
+     eta-expanded in CLASSIFIED BY. *)
+
+{
+
+// Port of plugins/derive/g_derive.mlg (generated from g_derive.mlg by
+// coqpp: the code blocks are copied verbatim). See g_derive.mlg for the
+// deviations.
+
+///|
+/// [Stdarg.wit_open_binders] (upstream opens [Stdarg])
+#warnings("-unused_value")
+let wit_open_binders : @pretyping.GenargType[
+  @list.List[@interp.LocalBinderExpr],
+  @list.List[@interp.LocalBinderExpr],
+  @list.List[@interp.LocalBinderExpr],
+] = @tactics.wit_open_binders
+
+///|
+/// [Stdarg.wit_constr]
+#warnings("-unused_value")
+let wit_constr : @pretyping.GenargType[
+  @interp.ConstrExpr,
+  @interp.GlobConstrAndExpr,
+  @kernel.Constr,
+] = @tactics.wit_constr
+
+///|
+/// [Stdarg.wit_identref]
+#warnings("-unused_value")
+let wit_identref : @pretyping.GenargType[
+  @lib.CAst[String],
+  @pretyping.Empty,
+  @pretyping.Empty,
+] = @tactics.wit_identref
+
+///|
+/// [Vernacentries.DefAttributes.def_attributes]
+let gderive_def_attributes : @vernac.Attribute[@vernac.DefAttributes] = @vernac.DefAttributes::def_attributes()
+
+}
+
+DECLARE PLUGIN "rocq-runtime.plugins.derive"
+
+{
+
+///|
+/// [classify_derive_command]
+fn classify_derive_command(_ : String) -> @vernac.VernacClassification {
+  VtStartProof((DoesntGuaranteeOpacity, @list.List([])))
+}
+
+///|
+/// [let () = Mltop.add_init_function "rocq-runtime.plugins.derive" ...]
+/// (called from init_order.mbt)
+fn init_g_derive() -> Unit {
+  @vernac.Mltop::add_init_function("rocq-runtime.plugins.derive", () => {
+    @parsing.Procq::modify_keyword_state(kw => {
+      @parsing.CLexer::add_keyword_tok(kw, PKEYWORD("SuchThat"))
+    })
+  })
+}
+
+///|
+/// [warn_deprecated_derive_suchthat]
+let warn_deprecated_derive_suchthat : @lib.WarnMsg[Unit] = @lib.CWarnings::create(
+  name="deprecated-derive-suchthat",
+  category=@lib.Deprecation::get_generic_cat("9.0"),
+  _ => @lib.strbrk(
+    "Use of \"SuchThat\" and \"As\" in \"Derive\" is deprecated; replace them respectively by \"in\" and \"as\".",
+  ),
+)
+
+}
+
+VERNAC COMMAND EXTEND Derive CLASSIFIED BY { s => classify_derive_command(s) } STATE open_proof
+| #[ atts = Vernacentries.DefAttributes.def_attributes; ]
+  [ "Derive" open_binders(bl) "SuchThat" constr(suchthat) "As" identref(lemma) ] ->
+  { warn_deprecated_derive_suchthat.warn(());
+    start_deriving(atts~, bl, suchthat, lemma) }
+| #[ atts = Vernacentries.DefAttributes.def_attributes; ]
+  [ "Derive" open_binders(bl) "in" constr(suchthat) "as" identref(lemma) ] ->
+  { start_deriving(atts~, bl, suchthat, lemma) }
+END
