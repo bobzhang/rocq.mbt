@@ -246,6 +246,55 @@ Not ported: nativelib/vm* (see below).
     iterations over identifier sets (building sets/maps, order-independent
     checks) keep the MoonBit order. Builtin `Map` (insertion order) is used
     for some private tables whose order is not observable.
+- **Compiled libraries (.vo): `VoCodec` instead of `Marshal`.** Every
+  value written to a .vo file is encoded by the trait `@clib.VoCodec`
+  (src/clib/vo_codec.mbt: `vo_encode(Self, VoWriter)`, `vo_decode(VoReader)
+  raise VoDecodeError`; call them as `@clib.vo_encode(x, w)` /
+  `@clib.vo_decode(r)`, impl methods cannot be called with dot syntax).
+  Consequences for code being ported (plugins, ssr, extraction, ...):
+  - *Library objects.* `@library.declare_object`, `declare_object_full`,
+    `declare_named_object`, `declare_named_object_full`,
+    `declare_named_object_gen` require the payload type `A : VoCodec`: the
+    declaration registers the decoder of the object under its name
+    (`object_name`), and an object is written as its name then its payload
+    (`obj_vo_encode`/`obj_vo_decode`). An object whose classification is
+    `Dispose` or `Anticipate` is never written but its payload still needs
+    an impl (write one that aborts, as Library's REQUIRE does, if the
+    payload cannot be encoded). The decoder is found by name, so declare
+    objects at top level (see *Registration by top-level `let`*): an object
+    kind not registered in the reading process is the error "unknown
+    library object NAME". Goptions' `declare_option*`, `make_table`,
+    `make_ref_table` likewise require `VoCodec` on the value type.
+  - *Dynamic values.* Generic arguments, generic constrs, generic tactics
+    and user reduction expressions carry `Dyn` payloads: their creators
+    register a codec per tag in a `@clib.VoDynCodecs` registry and require
+    `VoCodec` on the stored levels: `Genarg::create_arg[R : VoCodec, G :
+    VoCodec, T]`, `Genarg::make0`, `GenConstr::create`, `Gentactic::make`,
+    `RedexprUser::create`, Tacentries' `argument_extend`, the
+    `*_make0` helpers of stdarg/tacarg. Vernac-only arguments (their raw
+    value is never stored: `vernac_argument_extend`) use
+    `Genarg::create_arg_glob_only` (no raw codec). Tags are written by
+    name (registry ids depend on the initialisation order). Writing a
+    value whose tag has no codec aborts; reading one raises
+    `VoDecodeError`.
+  - *Writing impls.* Plain enums, structs and tuple structs get generated
+    impls: `python3 scripts/gen_vo_codec.py PKG_DIR OUT_FILE TYPE...`
+    writes them (constructor index then arguments, fields in declaration
+    order; `Name[A:Compare]` adds bounds to a type parameter); each
+    package has a `vo_codec_gen.mbt` whose `// types:` line lists its
+    types, so after adding a type to that line (or changing a listed
+    type) run `python3 scripts/gen_vo_codec.py --regen
+    src/PKG/vo_codec_gen.mbt`. Write impls by hand for types with smart
+    constructors or invariants (`KerName` and its cached hash, `Level`,
+    hash-consed terms: src/kernel/vo_constr.mbt; `DAst`: src/lib/
+    vo_codec.mbt) and for types holding closures (encode what the closure
+    is built from, or abort if it is never stored). Impls live in the
+    package defining the type (orphan rule), so a package storing values
+    in libraries imports `bobzhang/rocq/src/clib`.
+  - *Format changes.* Changing a stored type (constructors, fields, their
+    order) changes the encoding: increment `@lib.obj_vo_version` (the low
+    half of "MB" + revision) so that older .vo files are rejected with
+    "bad version number" instead of being misread.
 
 ### Kernel
 
@@ -309,7 +358,8 @@ Not ported: nativelib/vm* (see below).
   discharge, with a closure re-cooking the filled body), so a delayed proof
   can be filled after its section is closed.
 - **Library digests.** `vodigest` is an opaque string supplied by the
-  library layer; the kernel only compares digests.
+  library layer (the hexadecimal MD5 of the "library" segment of a .vo
+  file); the kernel only compares digests.
 - **Template polymorphism.** The `default:Sorts.t -> template_univ` closures
   of `Inductive.param_univs` are `(Sort) -> TemplateUniv raise TypeError`.
 
@@ -707,8 +757,9 @@ the ones that matter across modules:
   carries its typed witness.
 - **File system, channels, time.** No file I/O in MoonBit core: Loadpath
   reaches the file system through `set_file_system(FileSystem{...})`, Library
-  stores compiled libraries (an in-memory `LibraryVo`, no marshalling, the
-  segment digest is a fresh stamp) through `Library::set_library_store`,
+  writes and reads the bytes of compiled library files through
+  `Library::set_library_store` (`LibraryStore{save, load}`; tests use the
+  in-memory `LibraryMemStore`; see "Compiled libraries" below),
   `Load` reads sources through `set_source_file_reader`, `Redirect` and
   Print Universes to a file go through `set_output_file_system` /
   `set_dump_universes_writer` (all default to an abort). The needed parts of
@@ -723,7 +774,7 @@ the ones that matter across modules:
 - **Plugins.** No dynamic linking: `Declare ML Module` loads statically
   linked plugins registered with `Mltop::declare_static_plugin` (Findlib is
   a registry of them).
-- **No threads, no marshalling.** `Future` forcing an unassigned blocking
+- **No threads.** `Future` forcing an unassigned blocking
   delegate aborts (it would wait forever upstream); `CEphemeron` keys are
   plain values. `Exninfo` keeps only the stateid part and the location
   (`@lib.LocatedError`); Vernacinterp relocates errors as upstream
@@ -753,6 +804,44 @@ the ones that matter across modules:
   the Ltac plugin (not ported): proofs run tactics of src/tactics through
   `ComTactic.solve` (the entry point of Ltac's `VernacSolve`) with a tactic
   interpreter registered by the tests.
+- **Compiled libraries.** `Library.save_library_to` writes and
+  `Library.intern_from_file` reads .vo/.vos files as upstream
+  (vernac/library.ml, lib/objFile.ml), with the bytes going through the
+  library store:
+  - *Layout* (src/lib/obj_file.mbt, `@lib.ObjFile`; integers big-endian):
+    magic number `0x436F7121` ("Coq!", upstream's), int32 version
+    (`obj_vo_version` = `0x4D420001`, "MB" + format revision, not
+    `Coq_config.vo_version`, so a .vo written by OCaml Rocq is rejected),
+    int64 position of the summary, the segments (each followed by its
+    16-byte MD5), then the summary: int32 count and, per segment in name
+    order, its name (int32 length + UTF-8), int64 position, int64 length,
+    MD5. Segments: `summary` (`LibrarySummaryDisk`: name, dependencies
+    with their digests, `md_ocaml` = "MoonBit", library attributes),
+    `library` (`LibraryDisk`: the kernel's compiled library and the synterp
+    and interp library objects) and `opaques` (`OpaqueDisk`); no `vm`
+    segment. The digest of a library is the MD5 of its `library` segment
+    (hexadecimal); compiling an unchanged library gives the same file.
+  - *Segment encoding* (`VoWriter`/`VoReader`): a string table (each
+    distinct string written once), named side tables, then the body.
+    Integers are LEB128 varints (zigzag for signed). Kernel terms go into
+    the side table `constr` as a DAG (one entry per distinct node, children
+    first), so shared subterms are written once; on reading, every node is
+    hash-consed (`GenHCons` with the kernel's global term table), which
+    restores sharing with the terms already in memory and makes the opaque
+    proofs of the `opaques` segment physically equal to the bodies of the
+    `library` segment (Library finds the entry of a proof by physical
+    equality, see library.mbt). Upstream does not hash-cons on load
+    (Marshal preserves sharing).
+  - *Errors* as upstream: `System.with_magic_number_check` ("File F has bad
+    magic number A (expected E). It is corrupted or was compiled with
+    another version of Rocq.", same for the version), `error_corrupted`
+    ("F: premature end of file. Try to rebuild it."; a segment whose MD5
+    does not match its data, or which does not decode, is reported the
+    same way), wrapped by Library into "Error when parsing .vo (from file
+    F) for library D: ...", and "Compiled library D (in file F) makes
+    inconsistent assumptions over library D'" for a dependency whose
+    digest changed. The opaque table is decoded on first access
+    (`ToFetch`/`Fetched`), but the file is read whole.
 
 ### Tactics
 All of `tactics/` is ported into `src/tactics` (one package; large modules
@@ -990,29 +1079,30 @@ there are no signals (Ctrl-C does not interrupt), and Coqtop's
   `.aux`, `.glob`, `Print Universes` to a file), the MD5 digest of
   Dumpglob, the terminal style test (`isatty`) and the library store.
   Output channels are buffered and flushed at exit.
-- **Compiled libraries (.vo): recompiled from source, per process
-  (DEVIATION).** MoonBit has no marshalling and library objects are
-  closures, so a compiled library cannot be written to disk. A compiled
-  library (`@vernac.LibraryVo`) is kept in a per-process cache keyed by
-  the normalised .vo path. The file system shows a virtual `X.vo` next to
-  every `X.v`, so Loadpath finds libraries as upstream after a build.
-  Loading an uncached `X.vo` compiles `X.v` in-process
-  (`compile_dependency`): a document is started from the root state as
-  `Stm.new_doc` does, the library is compiled with the flags and load path
-  of the current invocation (injections of the current file, minus the
-  prelude for the libraries the prelude itself needs, which upstream
-  compiles with `-noinit`; the STM options of the command line, adjusted
-  by `Coqc.fix_stm_opts` for the mode of the dependency) and stored in the
-  cache. A non-empty `X.vos` (the stub written by `rocq compile -vos`),
-  which Loadpath selects instead of `X.vo` when `load_vos_libraries` is
-  set (`-vos`, `-vok`, `rocq repl`), is compiled from `X.v` in the same
-  way with `-vos`; no virtual `.vos` is shown (as after a build of the .vo
-  files only, where upstream loads the .vo). A dependency cycle is a user
-  error. For the file compiled at top level, a stub file
-  (`RocqMbtLibraryStub 1`, the logical name, a note) is written at the .vo
-  (.vos) path so that build tools see an output. Consequently `rocq
-  compile B.v` recompiles B's dependencies each time, and digests are
-  per-process stamps (no "inconsistent assumptions" across processes).
+- **Compiled libraries (.vo).** As upstream, `rocq compile X.v` writes
+  `X.vo` (`-vos`: `X.vos`; `-vok` writes nothing, the build system touches
+  the .vok file) in the format described in Vernac, "Compiled libraries",
+  and `Require` loads the file Loadpath finds, without recompiling
+  anything (a stale .vo is loaded as upstream). The library store of
+  os_hooks.mbt writes the file (moonbitlang/x/fs) and keeps the bytes in
+  a per-process cache keyed by the normalised path.
+- **Fallback: missing .vo files are compiled in-process (DEVIATION).**
+  When a required `X.vo` does not exist but `X.v` does, the library is
+  compiled in the same process instead of failing: the file system shows
+  a virtual `X.vo` next to every `X.v` without one, so Loadpath finds it;
+  loading it compiles `X.v` (`compile_dependency`): a document is started
+  from the root state as `Stm.new_doc` does, the library is compiled with
+  the flags and load path of the current invocation (injections of the
+  current file, minus the prelude for the libraries the prelude itself
+  needs, which upstream compiles with `-noinit`; the STM options of the
+  command line, adjusted by `Coqc.fix_stm_opts`) and kept in the cache
+  only (no file is written). No virtual `.vos` is shown. A dependency
+  cycle is a user error. The library compiled this way equals the one
+  `rocq compile` writes up to the file name recorded in locations (the
+  path found by Loadpath instead of the one given on the command line), so
+  mixing both for the same library can lead to "inconsistent
+  assumptions": build in dependency order, as scripts/corelib_init.sh
+  does.
   - *Isolation.* Upstream never runs the commands of a dependency in the
     process that loads it, so the compilation of a dependency leaves the
     outer compilation exactly as a .vo load would: the full state
@@ -1024,14 +1114,15 @@ there are no signals (Ctrl-C does not interrupt), and Coqtop's
     `Coqinit.start_library` handles the injections), the attributes of the
     library being compiled (`Lib.library_info`, started empty), the
     counters of universe levels, of binder ids (`Constrintern.var_uid`,
-    which appear in the .glob file) and of bound module ids, and the
+    which appear in the .glob file) and of bound module ids (reset to 0
+    for the dependency as in a fresh process, then restored), and the
     comment recording of the lexer. The .aux file of the outer compilation
     is suspended (nothing of the dependency is recorded in it) and its
     globalization output is replaced by `NoGlob` (src/toplevel/
     ccompile_wbtest.mbt compares the outputs of B with those obtained when
     its dependency is already compiled).
-  - *Outputs of the dependency.* The dependency writes no file (.vo/.vos
-    stub, .glob, .aux, .timing, profile): they are the outputs of its own
+  - *Outputs of the dependency.* The dependency writes no file (.vo/.vos,
+    .glob, .aux, .timing, profile): they are the outputs of its own
     compilation, a separate build step upstream, and writing them here
     would overwrite those of an explicit `rocq compile A.v` made with
     other flags (`-o`, `-noglob`, `-dump-glob`). Its console messages
@@ -1051,8 +1142,9 @@ there are no signals (Ctrl-C does not interrupt), and Coqtop's
   with 1. It links ltac, tauto, syntax, cc and firstorder. Example:
   `cd theories/Corelib && rocq compile -boot -noinit -R . Corelib
   Init/Logic.v`; `printf 'Check 1.\n' | rocq repl -boot -R . Corelib`.
-  `rocq repl` also compiles the libraries it requires (the prelude
-  included) from source, without writing stubs.
+  `rocq repl` loads the .vo (.vos) files of the libraries it requires and
+  compiles those without one (the prelude included) as above, without
+  writing files.
 - **Corelib/Init milestone.** `scripts/corelib_init.sh [ROCQ_SOURCES
   [WORKDIR]]` builds the driver, copies `theories/Corelib/Init` of the
   Rocq sources (default `.repos/rocq`) to a scratch directory (outputs are
@@ -1060,8 +1152,9 @@ there are no signals (Ctrl-C does not interrupt), and Coqtop's
   order with `rocq compile -boot -noinit -R . Corelib Init/F.v`, as dune
   does for Corelib, printing OK or the first error lines of each file
   (`ROCQ_ERR_LINES`, default 6). All 17 files (Notations, Ltac, Logic,
-  Datatypes, Equality, Specif, Decimal, Hexadecimal, Number, Byte, Nat,
+  Datatypes, Equality, Specif, Decimal, Hexadecimal, Number, Nat, Byte,
   Peano, Wf, Tactics, Tauto, Sumbool, Prelude) compile; each invocation
-  recompiles its dependencies, about 15 s for the whole run with the
-  release build (Prelude.v, which needs every other file, about 4 s; so
-  does any file using the prelude).
+  loads the .vo files of its dependencies written by the previous ones:
+  about 4.5 s for the whole run with the release build (Byte.v about 3 s,
+  Prelude.v 0.03 s), where recompiling the dependencies in each process
+  took about 17 s (Prelude.v 4.4 s).

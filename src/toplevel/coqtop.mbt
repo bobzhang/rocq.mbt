@@ -5,8 +5,8 @@
 // - [('a, 'b) custom_toplevel] is the generic record [CustomToplevel[A, B]].
 // - [let () = at_exit flush_all] is registered by [start_coq].
 // - Not upstream: [coqtop_init] enables the compilation from source of the
-//   libraries required interactively ([enable_dependency_compilation],
-//   ccompile.mbt), since there are no .vo files (PORTING.md, Toplevel).
+//   libraries required interactively whose .vo file does not exist
+//   ([enable_dependency_compilation], ccompile.mbt; PORTING.md, Toplevel).
 // - Standard input is read through [os_read_line] (os_hooks.mbt).
 // - Format's [@[...@]] box is [hov 0]; [%!] flushes ([print_flush]).
 
@@ -243,7 +243,8 @@ fn coqtop_init(
   opts : @sysinit.Coqargs,
 ) -> VernacState raise {
   let ({ run_mode, color_mode, }, async_opts) = x
-  // not upstream: required libraries are compiled from source on demand
+  // not upstream: required libraries without a .vo file are compiled from
+  // source on demand
   enable_dependency_compilation(opts, async_opts)
   if !(run_mode is Interactive) {
     @lib.quiet.val = true

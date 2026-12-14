@@ -1913,6 +1913,7 @@ pub(all) enum DelayedUniverses {
   PrivateMonomorphic(ContextSet)
   PrivatePolymorphic(ContextSet)
 }
+pub impl @clib.VoCodec for DelayedUniverses
 
 #derive(Eq, @debug.Debug)
 pub(all) struct DeltaResolver {
