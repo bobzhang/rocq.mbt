@@ -29,35 +29,35 @@ fn init_ring_2() -> Unit {
           //   field operations and make recursive call on the var map
           (
             gen_reference("plugins.field.display_linear"),
-            Arg(
-              i => match i {
+            Arg(i => {
+              match i {
                 9 | 10 | 11 | 13 | 15 | 16 => Eval
                 12 | 14 => Rec
                 _ => Prot
-              },
-            ),
+              }
+            }),
           ),
           (
             gen_reference("plugins.field.display_pow_linear"),
-            Arg(
-              i => match i {
+            Arg(i => {
+              match i {
                 9 | 10 | 11 | 14 | 16 | 18 | 19 => Eval
                 12 | 17 => Rec
                 _ => Prot
-              },
-            ),
+              }
+            }),
           ),
           // FEeval: evaluate polynomial, protect field
           //   operations and make recursive call on the var map
           (
             gen_reference("plugins.field.FEeval"),
-            Arg(
-              i => match i {
+            Arg(i => {
+              match i {
                 12 | 15 => Eval
                 10 | 14 => Rec
                 _ => Prot
-              },
-            ),
+              }
+            }),
           ),
         ]),
       ),
@@ -77,13 +77,13 @@ fn init_ring_3() -> Unit {
           //   operations and make recursive call on the var map
           (
             gen_reference("plugins.field.PCond"),
-            Arg(
-              i => match i {
+            Arg(i => {
+              match i {
                 11 | 14 => Eval
                 9 | 13 => Rec
                 _ => Prot
-              },
-            ),
+              }
+            }),
           ),
         ]),
       ),

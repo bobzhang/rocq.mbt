@@ -17,8 +17,6 @@ import {
 // Values
 pub fn add_field_theory(String, @lib.CAst[@interp.ConstrExprR], @list.List[FieldMod[@lib.CAst[@interp.ConstrExprR]]]) -> Unit raise
 
-pub fn add_map(String, Protection) -> Unit
-
 pub fn add_theory(String, @lib.CAst[@interp.ConstrExprR], @list.List[RingMod[@lib.CAst[@interp.ConstrExprR]]]) -> Unit raise
 
 pub fn field_lookup(@ltac.TacValue, @list.List[@kernel.Constr], @list.List[@kernel.Constr], @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
@@ -30,8 +28,6 @@ pub let field_mods : @parsing.Entry[@list.List[FieldMod[@lib.CAst[@interp.Constr
 pub fn print_fields() -> Unit raise
 
 pub fn print_rings() -> Unit raise
-
-pub fn protect_red(String, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
 
 pub fn protect_tac(String) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
@@ -85,27 +81,6 @@ pub(all) struct FieldInfo {
 pub(all) enum FieldMod[C] {
   Ring_mod(RingMod[C])
   Inject(@lib.CAst[@interp.ConstrExprR])
-}
-
-pub(all) enum ProtectFlag {
-  Eval
-  Prot
-  Rec
-}
-
-pub(all) struct Protection {
-  with_eq : Bool
-  arguments : @list.List[(() -> @kernel.GlobRef raise, Reduction[(Int32) -> ProtectFlag])]
-}
-
-pub(all) struct RProtection {
-  r_with_eq : Bool
-  r_arguments : @list.List[(@kernel.GlobRef, Reduction[(Int32) -> ProtectFlag])]
-}
-
-pub(all) enum Reduction[A] {
-  Full
-  Arg(A)
 }
 
 pub(all) struct RingInfo {

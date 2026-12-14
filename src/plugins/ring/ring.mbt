@@ -48,7 +48,7 @@ fn[T] ring_error(msg : String) -> T raise {
 
 ///|
 /// [protect_flag]
-pub(all) enum ProtectFlag {
+priv enum ProtectFlag {
   Eval
   Prot
   Rec
@@ -56,25 +56,25 @@ pub(all) enum ProtectFlag {
 
 ///|
 /// ['a reduction]
-pub(all) enum Reduction[A] {
+priv enum Reduction[A] {
   Full
   Arg(A)
 }
 
 ///|
 /// [protection]
-pub(all) struct Protection {
+priv struct Protection {
   with_eq : Bool
   arguments : @list.List[
-    (() -> @kernel.GlobRef raise, Reduction[(Int) -> ProtectFlag]),
+    (() -> @kernel.GlobRef raise, Reduction[(Int32) -> ProtectFlag]),
   ]
 }
 
 ///|
 /// [rprotection]
-pub(all) struct RProtection {
+priv struct RProtection {
   r_with_eq : Bool
-  r_arguments : @list.List[(@kernel.GlobRef, Reduction[(Int) -> ProtectFlag])]
+  r_arguments : @list.List[(@kernel.GlobRef, Reduction[(Int32) -> ProtectFlag])]
 }
 
 ///|
@@ -84,8 +84,10 @@ fn interp_map(
   sigma : @engine.EvarMap,
   l : RProtection,
   c : @kernel.Constr,
-) -> Reduction[(Int) -> ProtectFlag]? {
-  let (t, _) = @engine.dest_ref(sigma, c) catch { @kernel.DestKO => return None }
+) -> Reduction[(Int32) -> ProtectFlag]? {
+  let (t, _) = @engine.dest_ref(sigma, c) catch {
+    @kernel.DestKO => return None
+  }
   // [List.assoc_f (QGlobRef.equal env) t l.r_arguments]
   for p in l.r_arguments {
     if p.0 == t {
@@ -101,9 +103,9 @@ fn interp_map(
 ///|
 /// [fresh_rel (n, data) c]
 fn fresh_rel(
-  accu : (Int, @list.List[@kernel.Constr]),
+  accu : (Int32, @list.List[@kernel.Constr]),
   c : @kernel.Constr,
-) -> ((Int, @list.List[@kernel.Constr]), @kernel.Constr) {
+) -> ((Int32, @list.List[@kernel.Constr]), @kernel.Constr) {
   let (n, data) = accu
   let n = n + 1
   ((n, data.prepend(c)), @engine.mk_rel(n))
@@ -115,9 +117,9 @@ fn mk_clos_but(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   f_map : RProtection,
-  accu : (Int, @list.List[@kernel.Constr]),
+  accu : (Int32, @list.List[@kernel.Constr]),
   t : @kernel.Constr,
-) -> ((Int, @list.List[@kernel.Constr]), @kernel.Constr) {
+) -> ((Int32, @list.List[@kernel.Constr]), @kernel.Constr) {
   let (f, args) = @engine.decompose_app_e(sigma, t)
   match interp_map(env, sigma, f_map, f) {
     Some(Full) => (accu, t)
@@ -145,10 +147,10 @@ fn tag_arg(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   f_map : RProtection,
-  accu : (Int, @list.List[@kernel.Constr]),
+  accu : (Int32, @list.List[@kernel.Constr]),
   tag : ProtectFlag,
   c : @kernel.Constr,
-) -> ((Int, @list.List[@kernel.Constr]), @kernel.Constr) {
+) -> ((Int32, @list.List[@kernel.Constr]), @kernel.Constr) {
   match tag {
     Eval => (accu, c)
     Prot => fresh_rel(accu, c)
@@ -162,7 +164,7 @@ let protect_maps : Ref[Map[String, Protection]] = Ref(Map([]))
 
 ///|
 /// [add_map s m]
-pub fn add_map(s : String, m : Protection) -> Unit {
+fn add_map(s : String, m : Protection) -> Unit {
   protect_maps.val.set(s, m)
 }
 
@@ -200,12 +202,12 @@ fn lookup_map(map : String) -> RProtection raise {
     r_arguments.push(((p.0)(), p.1))
   }
   let r_with_eq = map.with_eq
-  { r_with_eq, r_arguments: @list.List(r_arguments) }
+  { r_with_eq, r_arguments: @list.List(r_arguments), }
 }
 
 ///|
 /// [protect_red map env sigma c]
-pub fn protect_red(
+fn protect_red(
   map : String,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
@@ -221,7 +223,7 @@ fn protect_red_eval(
   map : RProtection,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
 ) -> @kernel.Constr raise {
   match @engine.kind(sigma, c) {
@@ -283,12 +285,12 @@ fn closed_under(
   let (gr, _) = @engine.dest_ref(sigma, t) catch {
     @kernel.DestKO =>
       return match @engine.kind(sigma, t) {
-          Cast(c, _, _) => closed_under(sigma, cset, c)
-          App(f, l) =>
-            closed_under(sigma, cset, f) &&
-            l.iter().all(c => closed_under(sigma, cset, c))
-          _ => false
-        }
+        Cast(c, _, _) => closed_under(sigma, cset, c)
+        App(f, l) =>
+          closed_under(sigma, cset, f) &&
+          l.iter().all(c => closed_under(sigma, cset, c))
+        _ => false
+      }
   }
   cset.contains(gr)
 }
@@ -309,10 +311,9 @@ fn closed_term(
         Some(l) => l
         None => abort("Option.get")
       }
-      let l = l.map(c => @ltac.Value::cast(
-        @pretyping.Genarg::topwit(@tactics.wit_ref),
-        c,
-      ))
+      let l = l.map(c => {
+        @ltac.Value::cast(@pretyping.Genarg::topwit(@tactics.wit_ref), c)
+      })
       @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
         // [List.fold_right GlobRef.Set.add l GlobRef.Set.empty]
         let mut cs = @sorted_set.SortedSet::empty()
@@ -339,11 +340,11 @@ let closed_term_ast : (@list.List[@kernel.GlobRef]) -> @ltac.GlobTacticExpr = {
     mltac_tactic: "closed_term",
   }
   @ltac.register_ml_tactic(tacname, [(a, i) => closed_term(a, i)])
-  let tacname : @ltac.MlTacticEntry = { mltac_name: tacname, mltac_index: 0 }
+  let tacname : @ltac.MlTacticEntry = { mltac_name: tacname, mltac_index: 0, }
   l => {
-    let l : @list.List[@pretyping.OrVar[(@lib.Loc?, @kernel.GlobRef)]] = l.map(gr => ArgArg(
-      (None, gr),
-    ))
+    let l : @list.List[@pretyping.OrVar[(@lib.Loc?, @kernel.GlobRef)]] = l.map(gr => {
+      ArgArg((None, gr))
+    })
     @lib.CAst::make(
       TacFun(
         (
@@ -402,8 +403,11 @@ fn decl_constant(
   let univs : @kernel.ContextSet = match
     @library.Global::env().universes().check_declared_universes(univs.levels) {
     Ok(_) =>
-      { levels: @sorted_set.SortedSet::empty(), constraints: univs.constraints }
-    Err(undeclared) => { levels: undeclared, constraints: univs.constraints }
+      {
+        levels: @sorted_set.SortedSet::empty(),
+        constraints: univs.constraints,
+      }
+    Err(undeclared) => { levels: undeclared, constraints: univs.constraints, }
   }
   @library.Global::push_context_set(univs)
   let types = @kernel.infer(@library.Global::env(), c).uj_type
@@ -473,7 +477,7 @@ let get_res : @ltac.MlTacticEntry = {
     mltac_plugin: "rocq-runtime.plugins.ring",
     mltac_tactic: "get_res",
   }
-  let entry : @ltac.MlTacticEntry = { mltac_name: name, mltac_index: 0 }
+  let entry : @ltac.MlTacticEntry = { mltac_name: name, mltac_index: 0, }
   let tac = (args : @list.List[@pretyping.Val], ist : @ltac.InterpSign) => {
     let a = match args {
       More(a, ..) => a
@@ -500,7 +504,7 @@ let get_res : @ltac.MlTacticEntry = {
 fn exec_tactic(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  n : Int,
+  n : Int32,
   f : @kernel.KerName,
   args : @list.List[@kernel.Constr],
 ) -> (Array[@kernel.Constr], @kernel.ContextSet) raise {
@@ -536,7 +540,10 @@ fn exec_tactic(
     sigma,
     @list.List([(env, @engine.mk_prop)]),
   )
-  let tac = @ltac.eval_tactic_ist(ist, ltac_call(f, args.concat(@list.List([getter]))))
+  let tac = @ltac.eval_tactic_ist(
+    ist,
+    ltac_call(f, args.concat(@list.List([getter]))),
+  )
   let (_, pv, _, _, _) = @engine.apply(
     name="ring",
     poly=ist.poly,
@@ -713,36 +720,36 @@ fn rocq_hypo() -> @kernel.GlobRef raise {
 /// on both sides
 fn map_with_eq(
   arg_map : @list.List[
-    (() -> @kernel.GlobRef raise, Reduction[(Int) -> ProtectFlag]),
+    (() -> @kernel.GlobRef raise, Reduction[(Int32) -> ProtectFlag]),
   ],
 ) -> Protection {
-  { with_eq: true, arguments: arg_map }
+  { with_eq: true, arguments: arg_map, }
 }
 
 ///|
 /// [map_without_eq arg_map]
 fn map_without_eq(
   arg_map : @list.List[
-    (() -> @kernel.GlobRef raise, Reduction[(Int) -> ProtectFlag]),
+    (() -> @kernel.GlobRef raise, Reduction[(Int32) -> ProtectFlag]),
   ],
 ) -> Protection {
-  { with_eq: false, arguments: arg_map }
+  { with_eq: false, arguments: arg_map, }
 }
 
 ///|
 /// [base_red]
 fn base_red() -> @list.List[
-  (() -> @kernel.GlobRef raise, Reduction[(Int) -> ProtectFlag]),
+  (() -> @kernel.GlobRef raise, Reduction[(Int32) -> ProtectFlag]),
 ] {
   @list.List([
     (
       () => rocq_cons(),
-      Arg(
-        i => match i {
+      Arg(i => {
+        match i {
           2 => Rec
           _ => Prot
-        },
-      ),
+        }
+      }),
     ),
     (() => rocq_nil(), Arg(_ => Prot)),
     (gen_reference("plugins.ring.IDphi"), Full),
@@ -753,42 +760,42 @@ fn base_red() -> @list.List[
 ///|
 /// [ring_red]
 fn ring_red() -> @list.List[
-  (() -> @kernel.GlobRef raise, Reduction[(Int) -> ProtectFlag]),
+  (() -> @kernel.GlobRef raise, Reduction[(Int32) -> ProtectFlag]),
 ] {
   @list.List([
     // Pphi_dev: evaluate polynomial and coef operations, protect
     //   ring operations and make recursive call on the var map
     (
       gen_reference("plugins.ring.Pphi_dev"),
-      Arg(
-        i => match i {
+      Arg(i => {
+        match i {
           8 | 9 | 10 | 12 | 14 => Eval
           11 | 13 => Rec
           _ => Prot
-        },
-      ),
+        }
+      }),
     ),
     (
       gen_reference("plugins.ring.Pphi_pow"),
-      Arg(
-        i => match i {
+      Arg(i => {
+        match i {
           8 | 9 | 10 | 13 | 15 | 17 => Eval
           11 | 16 => Rec
           _ => Prot
-        },
-      ),
+        }
+      }),
     ),
     // PEeval: evaluate polynomial, protect ring
     //   operations and make recursive call on the var map
     (
       gen_reference("plugins.ring.eval"),
-      Arg(
-        i => match i {
+      Arg(i => {
+        match i {
           10 | 13 => Eval
           8 | 12 => Rec
           _ => Prot
-        },
-      ),
+        }
+      }),
     ),
   ])
 }
@@ -806,12 +813,12 @@ fn init_ring_1() -> Unit {
 priv struct RingCarrierKey(@kernel.Constr)
 
 ///|
-impl Eq for RingCarrierKey with equal(a, b) {
+impl Eq for RingCarrierKey with fn equal(a, b) {
   @engine.ConstrData::compare(a.0, b.0) == 0
 }
 
 ///|
-impl Compare for RingCarrierKey with compare(a, b) {
+impl Compare for RingCarrierKey with fn compare(a, b) {
   @engine.ConstrData::compare(a.0, b.0)
 }
 
@@ -872,7 +879,9 @@ fn find_ring_structure(
         let ty2 = @pretyping.get_type_of(env, sigma, c)
         if !@pretyping.is_conv(env, sigma, ty, ty2) {
           @lib.user_err(
-            @lib.str("Arguments of ring_simplify do not have all the same type."),
+            @lib.str(
+              "Arguments of ring_simplify do not have all the same type.",
+            ),
           )
         }
       }
@@ -1196,13 +1205,24 @@ fn dest_ring(
         rocq_almost_ring_theory(),
         f,
       ) =>
-      { kind: None, r, zero, one, add, mul, sub: Some(sub), opp: Some(opp), req }
+      {
+        kind: None,
+        r,
+        zero,
+        one,
+        add,
+        mul,
+        sub: Some(sub),
+        opp: Some(opp),
+        req,
+      }
     App(f, [r, zero, one, add, mul, req]) if @engine.is_ref_x(
         env,
         sigma,
         rocq_semi_ring_theory(),
         f,
-      ) => { kind: Some(true), r, zero, one, add, mul, sub: None, opp: None, req }
+      ) =>
+      { kind: Some(true), r, zero, one, add, mul, sub: None, opp: None, req, }
     App(f, [r, zero, one, add, mul, sub, opp, req]) if @engine.is_ref_x(
         env,
         sigma,

@@ -19,7 +19,10 @@ test "registration: summaries and library objects of top-level lets" {
 test "registration: ML tactics of top-level lets" {
   for name in ["closed_term", "get_res"] {
     let entry : @ltac.MlTacticEntry = {
-      mltac_name: { mltac_plugin: "rocq-runtime.plugins.ring", mltac_tactic: name },
+      mltac_name: {
+        mltac_plugin: "rocq-runtime.plugins.ring",
+        mltac_tactic: name,
+      },
       mltac_index: 0,
     }
     ignore(@ltac.interp_ml_tactic(entry)) catch {
