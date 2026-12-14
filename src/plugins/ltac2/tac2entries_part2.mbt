@@ -138,6 +138,14 @@ fn init_tac2entries_2() -> Unit {
     }
   })
   @lib.CErrors::register_additional_error_info(e => {
+    // [Proofview]'s [TacticFailure e] is printed by its handler as
+    // [CErrors.print e], which prints the backtrace (the info recorded
+    // for [e] is also the one of [TacticFailure e], see tac2bt.mbt);
+    // upstream, [Exninfo.info] consumes the info at the first lookup, so
+    // the backtrace is printed once
+    if @lib.Loc::strip(e) is @engine.TacticFailure(_) {
+      return None
+    }
     if print_ltac2_backtrace.val {
       let bt = exninfo_info(e).get_backtrace()
       match bt {

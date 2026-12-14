@@ -31,6 +31,9 @@
 //   The backtrace is read with [exninfo_info] (tac2bt.mbt) from the error
 //   itself (the port's [CErrors.register_additional_error_info] receives
 //   the error, not its [Exninfo.info]).
+// * The additional error info is not printed for [TacticFailure e]: its
+//   handler prints [e] with its info (the same, see tac2bt.mbt), where
+//   upstream's [Exninfo.info] finds the info only once.
 // * [CErrors.iprint] is [@lib.CErrors::print].
 // * Optional arguments [?local], [?mut] are [local_?], [mut_?] ([mut] is a
 //   keyword).
