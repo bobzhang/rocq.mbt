@@ -1,0 +1,13 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/tools/rocqmakefile"
+
+// Values
+pub fn rocqmakefile_main(prog~ : Array[String], Array[String]) -> Unit raise
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
