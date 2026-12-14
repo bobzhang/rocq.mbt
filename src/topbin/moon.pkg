@@ -6,6 +6,10 @@ import {
   "bobzhang/rocq/src/plugins/ltac",
   "bobzhang/rocq/src/plugins/tauto",
   "bobzhang/rocq/src/plugins/syntax",
+  "bobzhang/rocq/src/plugins/cc_core",
+  "bobzhang/rocq/src/plugins/cc",
+  "bobzhang/rocq/src/plugins/firstorder_core",
+  "bobzhang/rocq/src/plugins/firstorder",
   "moonbitlang/core/list",
   "moonbitlang/core/env",
 }

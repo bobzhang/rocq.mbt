@@ -1,0 +1,42 @@
+#!/bin/sh
+# Corelib/Init milestone: compile each file of Rocq's theories/Corelib/Init
+# with the MoonBit driver (`rocq compile`), as dune does for Corelib
+# (-boot -noinit -R <Corelib> Corelib), and report which files succeed and
+# the first error of the others.
+#
+# Usage: scripts/corelib_init.sh [ROCQ_SOURCES [WORKDIR]]
+#   ROCQ_SOURCES  the Rocq source tree (default: .repos/rocq)
+#   WORKDIR       scratch directory where Corelib/Init is copied (default:
+#                 a fresh temporary directory); the .vo stubs, .glob and
+#                 .aux files are written there.
+# The driver is built with `moon build --target native --release src/topbin`.
+#
+# Each invocation is a separate process, so the dependencies of a file are
+# recompiled from source in that process (see PORTING.md, Toplevel).
+set -u
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+SRC=${1:-$ROOT/.repos/rocq}
+WORK=${2:-$(mktemp -d)}
+export PATH="$HOME/.moon/bin:$PATH"
+(cd "$ROOT" && moon build --target native --release src/topbin >/dev/null 2>&1) || {
+  echo "build failed"; exit 2; }
+ROCQ=$ROOT/_build/native/release/build/src/topbin/topbin.exe
+rm -rf "$WORK/Init"
+mkdir -p "$WORK"
+cp -R "$SRC/theories/Corelib/Init" "$WORK/Init"
+cd "$WORK" || exit 2
+FILES="Notations Ltac Logic Datatypes Equality Specif Decimal Hexadecimal
+Number Byte Nat Peano Wf Tactics Tauto Sumbool Prelude"
+ok=0; ko=0
+for f in $FILES; do
+  out=$("$ROCQ" compile -boot -noinit -R . Corelib "Init/$f.v" 2>&1)
+  code=$?
+  if [ $code -eq 0 ]; then
+    ok=$((ok+1)); echo "OK    Init/$f.v"
+  else
+    ko=$((ko+1)); echo "FAIL  Init/$f.v (exit $code)"
+    echo "$out" | grep -v '^ *$' | head -${ROCQ_ERR_LINES:-6} | sed 's/^/      /'
+  fi
+done
+echo "$ok succeeded, $ko failed (work directory: $WORK)"
+[ $ko -eq 0 ]
