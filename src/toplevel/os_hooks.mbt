@@ -15,55 +15,44 @@
 // - [@vernac.Library::set_library_store]: the library store of the .vo
 //   strategy below.
 //
-// Compiled libraries (.vo) -- DEVIATION. Upstream marshals OCaml values
-// (the kernel's compiled library, the library objects with their closures,
-// the opaque table) into .vo files; MoonBit has no marshalling and the
-// library objects are closures over arbitrary values, so a .vo cannot be
-// written to disk and read back by another process. Instead, a compiled
-// library ([@vernac.LibraryVo]) lives in a per-process cache, and a
-// library that is not in the cache is recompiled FROM SOURCE when it is
-// first needed:
-// - [Library.save_library_to] stores the [LibraryVo] in the cache under
-//   the (normalised) .vo file name; for the file compiled at top level
-//   (not for dependencies compiled on demand) it also writes a small stub
-//   file at that path, so that build tools see the expected output (its
-//   contents are a marker, the logical name and the source file name).
+// Compiled libraries (.vo). As upstream, [rocq compile X.v] writes the
+// compiled library X.vo (or X.vos with -vos; with -vok nothing, the build
+// system touches the .vok file), in the format of [ObjFile] (see
+// src/lib/obj_file.mbt and PORTING.md, "Compiled libraries"), and Require
+// reads the .vo file found by Loadpath. The library store of
+// [@vernac.Library::set_library_store] writes and reads the bytes of these
+// files. Deviation (a fallback, not upstream): when a library is required
+// whose .vo file does not exist but whose source does, it is compiled in
+// the same process instead of failing:
 // - The file system seen by Loadpath has a virtual "X.vo" next to every
-//   "X.v" (Sys.file_exists, Sys.readdir, Unix.stat), so that
-//   [Loadpath.locate_absolute_library] / [locate_qualified_library] find
-//   the libraries whose source is in the load path exactly as they would
-//   find the .vo files upstream after a build.
-// - Loading "X.vo" ([Library.intern_from_file]): from the cache if
-//   present; otherwise, if "X.v" exists, it is compiled in the same
-//   process (Ccompile's [compile_dependency]: the full state and the STM
-//   document are saved, a fresh document is started from the root state
-//   as [Stm.new_doc] does, the library is compiled, saved into the cache,
-//   and the outer state is restored); otherwise the load fails with the
-//   [Sys_error] of [open_in] ("X.vo: No such file or directory"), or, if a
-//   file X.vo exists but there is no source, with a [Sys_error] explaining
-//   that it cannot be read. Each library is compiled at most once per
-//   process; a dependency cycle is a user error. The flags of the
-//   dependency are those of the current invocation (load path, options),
-//   with the -require/prelude injections of the file that needs it
-//   (dropped for the libraries needed by the prelude itself, as they are
-//   compiled with -noinit upstream).
+//   "X.v" that has no "X.vo" (Sys.file_exists, Sys.readdir, Unix.stat), so
+//   that [Loadpath.locate_absolute_library] / [locate_qualified_library]
+//   find the libraries whose source is in the load path as they would find
+//   the .vo files upstream after a build.
+// - Loading "X.vo": from the per-process cache of the libraries compiled
+//   in this process if present; otherwise from the file X.vo if it exists
+//   (as upstream: a stale .vo file is loaded, and a file in another format
+//   is reported with upstream's bad magic / version number messages);
+//   otherwise, if "X.v" exists, it is compiled in the same process
+//   (Ccompile's [compile_dependency]: the full state and the STM document
+//   are saved, a fresh document is started from the root state as
+//   [Stm.new_doc] does, the library is compiled, saved into the cache, and
+//   the outer state is restored); otherwise the load fails with the
+//   [Sys_error] of [open_in] ("X.vo: No such file or directory"). Each
+//   library is compiled at most once per process; a dependency cycle is a
+//   user error. The flags of the dependency are those of the current
+//   invocation (load path, options), with the -require/prelude injections
+//   of the file that needs it (dropped for the libraries needed by the
+//   prelude itself, as they are compiled with -noinit upstream). The
+//   library compiled on demand is not written to disk (its compilation is
+//   a separate build step upstream), only kept in the cache.
 // - Loadpath selects "X.vos" instead of "X.vo" when [load_vos_libraries]
-//   is set (-vos, -vok, rocq repl) and the file exists and is not empty:
-//   the stub written by [rocq compile -vos]. Such a file is compiled from
-//   "X.v" like a .vo file, with -vos. No virtual .vos file is shown: the
-//   virtual file system is a tree where the .vo files were built, in which
-//   upstream also loads the .vo files.
+//   is set (-vos, -vok, rocq repl) and the file exists and is not empty
+//   (written by [rocq compile -vos]). A missing .vos is never compiled on
+//   demand: no virtual .vos file is shown.
 // - Dumpglob's [open_out] and digest raise the [Sys_error] of the file
 //   system, which the toplevel prints as upstream.
-// - Consequently [rocq compile B.v] where B requires A recompiles A (and
-//   its dependencies) from source each time; digests are the per-process
-//   stamps of Library (see library.mbt), so "inconsistent assumptions"
-//   cannot arise between processes.
 // - [chdir], [getcwd] and [isatty] are C stubs (os_stubs.c).
-
-///|
-/// The marker at the beginning of the stub files written for .vo outputs.
-pub let vo_stub_magic : String = "RocqMbtLibraryStub 1"
 
 ///|
 /// [Sys_error] of a moonbitlang/x/fs error on [path].
@@ -96,19 +85,6 @@ fn os_source_of_vo(f : String) -> String? {
 }
 
 ///|
-/// The source "X.v" of a compiled library "X.vo", or "X.vos" (the output
-/// of [rocq compile -vos], which Loadpath selects instead of "X.vo" when
-/// [load_vos_libraries] is set and the file exists and is not empty; no
-/// virtual .vos file is shown, see the header).
-fn os_source_of_library(f : String) -> String? {
-  if f.has_suffix(".vos") {
-    Some(f.unsafe_substring(start=0, end=f.length() - 2))
-  } else {
-    os_source_of_vo(f)
-  }
-}
-
-///|
 /// The normalised absolute name of a file: the key of the library cache.
 pub fn os_normalize_path(f : String) -> String {
   let abs = if f.has_prefix("/") { f } else { os_getcwd() + "/" + f }
@@ -129,13 +105,13 @@ pub fn os_normalize_path(f : String) -> String {
 }
 
 ///|
-/// The per-process cache of compiled libraries, keyed by normalised .vo
-/// file names.
-let os_vo_cache : Map[String, @vernac.LibraryVo] = Map([])
+/// The per-process cache of the libraries compiled in this process (the
+/// bytes of their .vo files), keyed by normalised file names.
+let os_vo_cache : Map[String, Bytes] = Map([])
 
 ///|
 /// Whether [f] (a .vo file name) is a virtual file: in the cache, or with
-/// a source file next to it.
+/// a source file next to it (see the header).
 fn os_virtual_vo(f : String) -> Bool {
   match os_source_of_vo(f) {
     Some(src) =>
@@ -153,6 +129,7 @@ fn os_file_exists(path : String) -> Bool {
 ///|
 /// [Sys.readdir], with the virtual .vo files.
 fn os_readdir(dir : String) -> Array[String] raise @vernac.SysError {
+  // the real .vo files come first: a virtual one is added only if absent
   let entries = @fs.read_dir(dir) catch { e => raise os_sys_error(dir, e) }
   let res : Array[String] = []
   let seen : Map[String, Bool] = Map([])
@@ -315,59 +292,55 @@ let os_compile_dependency : Ref[(String, String) -> Unit raise] = Ref((src, _) =
 })
 
 ///|
-/// The number of library compilations in progress; stubs are written only
-/// for the outermost one.
+/// The number of library compilations in progress; a .vo file is written
+/// to disk only by the outermost one (see the header).
 let os_compile_depth : Ref[Int32] = Ref(0)
 
 ///|
-fn os_write_vo_stub(f : String, vo : @vernac.LibraryVo) -> Unit raise {
-  let ch = os_open_out(f)
-  (ch.output_string)(vo_stub_magic + "\n")
-  (ch.output_string)(vo.vo_summary.md_name.to_string() + "\n")
-  (ch.output_string)(
-    "This file stands for a compiled library: the MoonBit port of Rocq cannot\n" +
-    "marshal libraries; it recompiles them from their source file.\n",
-  )
-  (ch.close)()
-}
-
-///|
-/// [ObjFile.open_in] + reading the segments of a .vo file (see the header).
-fn os_load_library(f : String) -> @vernac.LibraryVo raise {
+/// [ObjFile.open_in]: the bytes of a .vo file (see the header).
+fn os_load_library(f : String) -> Bytes raise {
   let key = os_normalize_path(f)
   match os_vo_cache.get(key) {
     Some(vo) => vo
     None =>
-      match os_source_of_library(f) {
-        Some(src) if os_real_file_exists(src) => {
-          (os_compile_dependency.val)(src, f)
-          match os_vo_cache.get(key) {
-            Some(vo) => vo
-            None =>
-              raise @vernac.SysError(
-                f + ": the compilation of " + src + " did not produce it",
-              )
-          }
+      if os_real_file_exists(f) {
+        @fs.read_file_to_bytes(f) catch {
+          e => raise os_sys_error(f, e)
         }
-        _ =>
-          if os_real_file_exists(f) {
-            raise @vernac.SysError(
-              f +
-              ": cannot read a compiled library without its source file (the MoonBit port of Rocq recompiles libraries from source)",
-            )
-          } else {
-            raise @vernac.SysError(f + ": No such file or directory")
+      } else {
+        match os_source_of_vo(f) {
+          Some(src) if os_real_file_exists(src) => {
+            (os_compile_dependency.val)(src, f)
+            match os_vo_cache.get(key) {
+              Some(vo) => vo
+              None =>
+                raise @vernac.SysError(
+                  f + ": the compilation of " + src + " did not produce it",
+                )
+            }
           }
+          _ => raise @vernac.SysError(f + ": No such file or directory")
+        }
       }
   }
 }
 
 ///|
-/// [ObjFile.open_out] + writing the segments of a .vo file.
-fn os_save_library(f : String, vo : @vernac.LibraryVo) -> Unit raise {
+/// [ObjFile.open_out] ... [close_out]: write a .vo file; on failure the
+/// file is removed, as upstream.
+fn os_save_library(f : String, vo : Bytes) -> Unit raise {
   os_vo_cache.set(os_normalize_path(f), vo)
   if os_compile_depth.val <= 1 {
-    os_write_vo_stub(f, vo)
+    @fs.write_bytes_to_file(f, vo) catch {
+      e => {
+        if os_real_file_exists(f) {
+          @fs.remove_file(f) catch {
+            _ => ()
+          }
+        }
+        raise os_sys_error(f, e)
+      }
+    }
   }
 }
 
