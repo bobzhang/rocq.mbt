@@ -42,6 +42,7 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `plugins/ssrrewrite/` | `src/plugins/ssrrewrite` | ported (see Plugins) |
 | `plugins/ltac2/` | `src/plugins/ltac2` | ported (see Plugins) |
 | `plugins/ltac2_ltac1/` | `src/plugins/ltac2_ltac1` | ported (see Plugins) |
+| `plugins/funind/` | `src/plugins/funind` | ported (see Plugins) |
 | `boot/`, `config/` | `src/boot`       | ported (see Boot and sysinit) |
 | `sysinit/`, `lib/envars.ml`, `lib/rocq_package.ml` | `src/sysinit` | ported (see Boot and sysinit) |
 | `stm/`        | `src/stm`          | ported without workers (see STM) |
@@ -1345,6 +1346,49 @@ is `src/plugins/syntax`. Every module and grammar file is ported (the
   first compile Corelib/Init, the Corelib files the tests need and the
   whole Ltac2 library from the upstream sources into an in-memory library
   store. The web playground loads Ltac2 (`-Q /ltac2 Ltac2`).
+- **funind.** `plugins/funind` is `src/plugins/funind` (one package, dune
+  library `funind_plugin`, plugin `rocq-runtime.plugins.funind` declared
+  in funind_plugin.mbt with its dependencies ltac and extraction):
+  indfun_common, glob_termops, glob_term_to_relation, recdef,
+  functional_principles_types, functional_principles_proofs,
+  gen_principle, invfun, indfun and g_indfun.mlg (large modules split into
+  `_partN` files). init_order.mbt runs the registrations in dune's link
+  order (Indfun_common, Recdef, Invfun, Indfun, Glob_termops,
+  Glob_term_to_relation, Functional_principles_proofs,
+  Functional_principles_types, Gen_principle, G_indfun; the computation
+  is in its header): Indfun_common's summaries, options and the
+  superglobal `FUNCTIONS_DB` object (payload `FunctionInfo`, generated
+  codec), Gen_principle's warnings, then G_indfun's extension blocks one
+  by one (its `let () =` vernac printer of `function_fix_definition` is
+  `init_g_indfun`). The exceptions `Building_graph`, `Defining_principle`,
+  `ToShow` are suberrors carrying the wrapped error and are matched through
+  `@lib.Loc::strip`; the printers of the ARGUMENTs use raising copies of
+  the Miscprint printers (pp_raise.mbt). Names that clash between modules
+  take a module prefix (`gtr_`, `gp_`, `invfun_`, `indfun_`, `gind_`, ...;
+  documented in each file header). OCaml's `DirPath.make` takes the
+  identifiers innermost first, the port's outermost first: the paths of
+  `find_reference`, `tauto` and `ltof` are given in the port's order.
+  Deviation: maps keyed by constants
+  iterate in the `KerPair` order of the port (the user order) instead of
+  `Cmap`'s canonical order. Corelib has no funind directory (FunInd.v,
+  Recdef.v and Wf_nat.v are in Stdlib, not in the sources), so
+  `scripts/corelib_funind.sh [ROCQ_SOURCES [WORKDIR]]` compiles Init,
+  extraction/Extraction.v and test-suite/prerequisite's funind.v and
+  vector.v in dependency order, then the upstream test files that use the
+  plugin (test-suite/success has none in this version): bugs/bug_4250,
+  bug_4502, bug_5372, bug_6719, bug_11846, bug_12417, bug_12713,
+  bug_21513 and output/bug_16565 (compared with its .out file).
+  All 9 compile (the output of bug_16565 matches its .out file). Tests:
+  registration and uptodate tests and funind_e2e_test.mbt (24 tests: the 8
+  bugs files must compile, bug_16565 must print its .out file, and the
+  examples of doc/sphinx/using/libraries/funind.rst plus scripts for each
+  command, structural, measure and wf `Function`, functional
+  induction/inversion, Generate graph, Functional Case and the errors,
+  against transcripts of the port, with the emulated `Reset` of the STM),
+  which first compiles Corelib/Init,
+  Extraction.v, the prerequisites and stand-ins of Stdlib.Arith.Wf_nat and
+  Stdlib.funind.Recdef (the modules the well-founded `Function` needs,
+  proved with Corelib alone) into an in-memory library store.
 
 ### Boot and sysinit
 
@@ -1448,9 +1492,10 @@ there are no signals (Ctrl-C does not interrupt), and Coqtop's
   (`makefile`, `dep`, `doc`, `native-precompile`, `wc`, `timelog2html`,
   `pp-mlg`, ...) print "Error:
   the subcommand X is not available in the MoonBit port of Rocq." and exit
-  with 1. It links ltac, tauto, syntax, cc, firstorder, derive, extraction,
-  btauto, rtauto, ring, nsatz, micromega (with micromega_core), zify,
-  ssrmatching, ssreflect and ssreflect_rewrite. Example:
+  with 1. It links ltac, ltac2 (with ltac2_ltac1), tauto, syntax, cc,
+  firstorder, derive, extraction, funind, btauto, rtauto, ring, nsatz,
+  micromega (with micromega_core), zify, ssrmatching, ssreflect and
+  ssreflect_rewrite. Example:
   `cd theories/Corelib && rocq compile -boot -noinit -R . Corelib
   Init/Logic.v`; `printf 'Check 1.\n' | rocq repl -boot -R . Corelib`.
   `rocq repl` loads the .vo (.vos) files of the libraries it requires

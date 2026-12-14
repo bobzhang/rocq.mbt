@@ -15,6 +15,7 @@ import {
   "bobzhang/rocq/src/plugins/ssrrewrite",
   "bobzhang/rocq/src/plugins/derive",
   "bobzhang/rocq/src/plugins/extraction",
+  "bobzhang/rocq/src/plugins/funind",
   "bobzhang/rocq/src/plugins/btauto",
   "bobzhang/rocq/src/plugins/rtauto",
   "bobzhang/rocq/src/plugins/ring",
