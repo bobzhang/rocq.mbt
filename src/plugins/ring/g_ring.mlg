@@ -1,0 +1,384 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of plugins/ring/g_ring.mlg (+ g_ring.mli): the grammar rules are
+   upstream's, the code blocks are MoonBit. Regenerate g_ring.mbt with
+
+     moon run src/coqpp -- -o src/plugins/ring/g_ring.mbt \
+       --init g_ring_init src/plugins/ring/g_ring.mlg
+
+   (checked by uptodate_test.mbt). The extension blocks are run by
+   [g_ring_init], called from init_order.mbt after the plugin is declared
+   to Mltop and the module-level effects of Ring are run.
+
+   Deviations:
+   - [open Ltac_plugin / Pp / Util / Ring_ast / Ring / Stdarg / Tacarg /
+     Procq.Constr / Pltac / Pptactic / Ppconstr]: the functions of other
+     packages are qualified; the witnesses of [Stdarg] / [Tacarg] and the
+     entries of [Procq.Constr] / [Pltac] that the generated code names
+     unqualified ([wit_string], [wit_ident], [wit_constr], [wit_tactic],
+     [wit_global], [wit_identref]; [constr], [tactic], [global]) are
+     package-level aliases defined in the first code block.
+   - The printers [pr_constr_expr], [pr_ring_mod], [pr_ring_mods],
+     [pr_field_mod], [pr_field_mods] are prefixed by [gring_] and raise
+     (printers raise, see PORTING.md); [prlist_with_sep] on raising
+     printers is the error-polymorphic [gring_prlist_with_sep], and
+     [Pptactic.pr_arg] (private to the ltac package) is [gring_pr_arg]. The
+     printers of the VERNAC ARGUMENTs are eta-expanded ([PRINTED BY
+     { m => gring_pr_ring_mod(env, sigma, m) }]). The types of the arguments
+     are given by the type aliases [Wit_x] / [Entry_x] (see
+     src/coqpp/README.md).
+   - [List.sep_last] is [gring_sep_last]; its [Failure "List.sep_last"] on
+     an empty list cannot happen ([ne_constr_list]).
+   - [Option.default [] l] is [l.unwrap_or(@list.List([]))]; the binders
+     [id] and [l] of the VERNAC COMMANDs are rebound with their types
+     (MoonBit cannot infer them from the field access). *)
+
+{
+// Port of plugins/ring/g_ring.mlg (generated from g_ring.mlg by coqpp: the
+// code blocks are copied verbatim). See g_ring.mlg for the deviations.
+
+///|
+/// [Stdarg.wit_string] (upstream opens [Stdarg])
+#warnings("-unused_value")
+let wit_string : @pretyping.GenargType[String, String, String] = @tactics.wit_string
+
+///|
+/// [Stdarg.wit_ident]
+#warnings("-unused_value")
+let wit_ident : @pretyping.GenargType[String, String, String] = @tactics.wit_ident
+
+///|
+/// [Stdarg.wit_identref]
+#warnings("-unused_value")
+let wit_identref : @pretyping.GenargType[
+  @lib.CAst[String],
+  @pretyping.Empty,
+  @pretyping.Empty,
+] = @tactics.wit_identref
+
+///|
+/// [Stdarg.wit_constr]
+#warnings("-unused_value")
+let wit_constr : @pretyping.GenargType[
+  @interp.ConstrExpr,
+  @interp.GlobConstrAndExpr,
+  @kernel.Constr,
+] = @tactics.wit_constr
+
+///|
+/// [Stdarg.wit_global]
+#warnings("-unused_value")
+let wit_global : @pretyping.GenargType[
+  @library.Qualid,
+  @pretyping.OrVar[(@lib.Loc?, @kernel.GlobRef)],
+  @kernel.GlobRef,
+] = @tactics.wit_global
+
+///|
+/// [Tacarg.wit_tactic] (upstream opens [Tacarg])
+#warnings("-unused_value")
+let wit_tactic : @pretyping.GenargType[
+  @ltac.RawTacticExpr,
+  @ltac.GlobTacticExpr,
+  @ltac.TacValue,
+] = @ltac.wit_tactic
+
+///|
+/// [Procq.Constr.constr] (upstream opens [Procq.Constr])
+#warnings("-unused_value")
+let constr : @parsing.Entry[@interp.ConstrExpr] = @parsing.constr
+
+///|
+/// [Procq.Constr.global]
+#warnings("-unused_value")
+let global : @parsing.Entry[@library.Qualid] = @parsing.global
+
+///|
+/// [Pltac.tactic] (upstream opens [Pltac])
+#warnings("-unused_value")
+let tactic : @parsing.Entry[@ltac.RawTacticExpr] = @ltac.tactic
+
+///|
+/// [List.sep_last l]: the last element of [l] and the others
+fn[A] gring_sep_last(l : @list.List[A]) -> (A, @list.List[A]) {
+  match l.rev() {
+    More(x, tail=rest) => (x, rest.rev())
+    Empty => abort("List.sep_last")
+  }
+}
+
+}
+
+DECLARE PLUGIN "rocq-runtime.plugins.ring"
+
+TACTIC EXTEND protect_fv
+| [ "protect_fv" string(map) "in" ident(id) ] ->
+    { protect_tac_in(map, id) }
+| [ "protect_fv" string(map) ] ->
+    { protect_tac(map) }
+END
+
+{
+
+///|
+/// [pr_constr_expr env sigma c]
+fn gring_pr_constr_expr(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  c : @interp.ConstrExpr,
+) -> @lib.Pp raise {
+  @printing.pr_constr_expr(flags=@printing.current_flags(), env, sigma, c)
+}
+
+///|
+/// [Pptactic.pr_arg pr x]
+fn[A] gring_pr_arg(pr : (A) -> @lib.Pp raise, x : A) -> @lib.Pp raise {
+  @lib.spc() + pr(x)
+}
+
+///|
+/// [prlist_with_sep sep pr l] on a raising printer (elements printed left
+/// to right, as OCaml's [List.map])
+fn[A] gring_prlist_with_sep(
+  sep : () -> @lib.Pp,
+  pr : (A) -> @lib.Pp raise,
+  l : @list.List[A],
+) -> @lib.Pp raise {
+  let docs = []
+  for x in l {
+    docs.push(pr(x))
+  }
+  @lib.prlist_with_sep(sep, (d : @lib.Pp) => d, @list.List(docs))
+}
+
+///|
+/// [pr_ring_mod env sigma m]
+fn gring_pr_ring_mod(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  m : RingMod[@interp.ConstrExpr],
+) -> @lib.Pp raise {
+  let pr_c = (c : @interp.ConstrExpr) => gring_pr_constr_expr(env, sigma, c)
+  match m {
+    Ring_kind(Computational(eq_test)) =>
+      @lib.str("decidable") + gring_pr_arg(pr_c, eq_test)
+    Ring_kind(Abstract) => @lib.str("abstract")
+    Ring_kind(Morphism(morph)) => @lib.str("morphism") + gring_pr_arg(pr_c, morph)
+    Const_tac(CstTac(cst_tac)) =>
+      @lib.str("constants") +
+      @lib.spc() +
+      @lib.str("[") +
+      @ltac.pr_raw_tactic(env, sigma, cst_tac) +
+      @lib.str("]")
+    Const_tac(Closed(l)) =>
+      @lib.str("closed") +
+      @lib.spc() +
+      @lib.str("[") +
+      @lib.prlist_with_sep(@lib.spc, @printing.pr_qualid, l) +
+      @lib.str("]")
+    Pre_tac(t) =>
+      @lib.str("preprocess") +
+      @lib.spc() +
+      @lib.str("[") +
+      @ltac.pr_raw_tactic(env, sigma, t) +
+      @lib.str("]")
+    Post_tac(t) =>
+      @lib.str("postprocess") +
+      @lib.spc() +
+      @lib.str("[") +
+      @ltac.pr_raw_tactic(env, sigma, t) +
+      @lib.str("]")
+    Setoid(sth, ext) =>
+      @lib.str("setoid") + gring_pr_arg(pr_c, sth) + gring_pr_arg(pr_c, ext)
+    Pow_spec(Closed(l), spec) =>
+      @lib.str("power_tac") +
+      gring_pr_arg(pr_c, spec) +
+      @lib.spc() +
+      @lib.str("[") +
+      @lib.prlist_with_sep(@lib.spc, @printing.pr_qualid, l) +
+      @lib.str("]")
+    Pow_spec(CstTac(cst_tac), spec) =>
+      @lib.str("power_tac") +
+      gring_pr_arg(pr_c, spec) +
+      @lib.spc() +
+      @lib.str("[") +
+      @ltac.pr_raw_tactic(env, sigma, cst_tac) +
+      @lib.str("]")
+    Sign_spec(t) => @lib.str("sign") + gring_pr_arg(pr_c, t)
+    Div_spec(t) => @lib.str("div") + gring_pr_arg(pr_c, t)
+  }
+}
+
+///|
+type Wit_ring_mod = @pretyping.GenargType[
+  RingMod[@interp.ConstrExpr],
+  @pretyping.Empty,
+  @pretyping.Empty,
+]
+
+///|
+type Entry_ring_mod = @parsing.Entry[RingMod[@interp.ConstrExpr]]
+
+}
+
+VERNAC ARGUMENT EXTEND ring_mod
+  PRINTED BY { m => gring_pr_ring_mod(env, sigma, m) }
+  | [ "decidable" constr(eq_test) ] -> { Ring_kind(Computational(eq_test)) }
+  | [ "abstract" ] -> { Ring_kind(Abstract) }
+  | [ "morphism" constr(morph) ] -> { Ring_kind(Morphism(morph)) }
+  | [ "constants" "[" tactic(cst_tac) "]" ] -> { Const_tac(CstTac(cst_tac)) }
+  | [ "closed" "[" ne_global_list(l) "]" ] -> { Const_tac(Closed(l)) }
+  | [ "preprocess" "[" tactic(pre) "]" ] -> { Pre_tac(pre) }
+  | [ "postprocess" "[" tactic(post) "]" ] -> { Post_tac(post) }
+  | [ "setoid" constr(sth) constr(ext) ] -> { Setoid(sth, ext) }
+  | [ "sign" constr(sign_spec) ] -> { Sign_spec(sign_spec) }
+  | [ "power" constr(pow_spec) "[" ne_global_list(l) "]" ] ->
+           { Pow_spec(Closed(l), pow_spec) }
+  | [ "power_tac" constr(pow_spec) "[" tactic(cst_tac) "]" ] ->
+           { Pow_spec(CstTac(cst_tac), pow_spec) }
+  | [ "div" constr(div_spec) ] -> { Div_spec(div_spec) }
+END
+
+{
+
+///|
+/// [pr_ring_mods env sigma l]
+fn gring_pr_ring_mods(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  l : @list.List[RingMod[@interp.ConstrExpr]],
+) -> @lib.Pp raise {
+  @lib.surround(
+    gring_prlist_with_sep(@lib.pr_comma, m => gring_pr_ring_mod(env, sigma, m), l),
+  )
+}
+
+///|
+type Wit_ring_mods = @pretyping.GenargType[
+  @list.List[RingMod[@interp.ConstrExpr]],
+  @pretyping.Empty,
+  @pretyping.Empty,
+]
+
+///|
+type Entry_ring_mods = @parsing.Entry[@list.List[RingMod[@interp.ConstrExpr]]]
+
+}
+
+VERNAC ARGUMENT EXTEND ring_mods
+  PRINTED BY { l => gring_pr_ring_mods(env, sigma, l) }
+  | [ "(" ne_ring_mod_list_sep(mods, ",") ")" ] -> { mods }
+END
+
+VERNAC COMMAND EXTEND AddSetoidRing CLASSIFIED AS SIDEFF
+  | [ "Add" "Ring" identref(id) ":" constr(t) ring_mods_opt(l) ] ->
+    {
+      let id : @lib.CAst[String] = id
+      let l : @list.List[RingMod[@interp.ConstrExpr]]? = l
+      add_theory(id.v, t, l.unwrap_or(@list.List([])))
+    }
+  | [ "Print" "Rings" ] => { @vernac.Vernacextend::classify_as_query() } -> {
+    print_rings()
+  }
+END
+
+TACTIC EXTEND ring_lookup
+| [ "ring_lookup" tactic0(f) "[" constr_list(lH) "]" ne_constr_list(lrt) ] ->
+    { let (t, lr) = gring_sep_last(lrt)
+      ring_lookup(f, lH, lr, t) }
+END
+
+{
+
+///|
+/// [pr_field_mod env sigma m]
+fn gring_pr_field_mod(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  m : FieldMod[@interp.ConstrExpr],
+) -> @lib.Pp raise {
+  match m {
+    Ring_mod(m) => gring_pr_ring_mod(env, sigma, m)
+    Inject(inj) =>
+      @lib.str("completeness") +
+      gring_pr_arg(c => gring_pr_constr_expr(env, sigma, c), inj)
+  }
+}
+
+///|
+type Wit_field_mod = @pretyping.GenargType[
+  FieldMod[@interp.ConstrExpr],
+  @pretyping.Empty,
+  @pretyping.Empty,
+]
+
+///|
+type Entry_field_mod = @parsing.Entry[FieldMod[@interp.ConstrExpr]]
+
+}
+
+VERNAC ARGUMENT EXTEND field_mod
+  PRINTED BY { m => gring_pr_field_mod(env, sigma, m) }
+  | [ ring_mod(m) ] -> { Ring_mod(m) }
+  | [ "completeness" constr(inj) ] -> { Inject(inj) }
+END
+
+{
+
+///|
+/// [pr_field_mods env sigma l]
+fn gring_pr_field_mods(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  l : @list.List[FieldMod[@interp.ConstrExpr]],
+) -> @lib.Pp raise {
+  @lib.surround(
+    gring_prlist_with_sep(@lib.pr_comma, m => gring_pr_field_mod(env, sigma, m), l),
+  )
+}
+
+///|
+type Wit_field_mods = @pretyping.GenargType[
+  @list.List[FieldMod[@interp.ConstrExpr]],
+  @pretyping.Empty,
+  @pretyping.Empty,
+]
+
+///|
+type Entry_field_mods = @parsing.Entry[@list.List[FieldMod[@interp.ConstrExpr]]]
+
+}
+
+VERNAC ARGUMENT EXTEND field_mods
+  PRINTED BY { l => gring_pr_field_mods(env, sigma, l) }
+  | [ "(" ne_field_mod_list_sep(mods, ",") ")" ] -> { mods }
+END
+
+VERNAC COMMAND EXTEND AddSetoidField CLASSIFIED AS SIDEFF
+| [ "Add" "Field" identref(id) ":" constr(t) field_mods_opt(l) ] ->
+  {
+    let id : @lib.CAst[String] = id
+    let l : @list.List[FieldMod[@interp.ConstrExpr]] = match l {
+      None => @list.List([])
+      Some(l) => l
+    }
+    add_field_theory(id.v, t, l)
+  }
+| [ "Print" "Fields" ] => { @vernac.Vernacextend::classify_as_query() } -> {
+    print_fields()
+  }
+END
+
+TACTIC EXTEND field_lookup
+| [ "field_lookup" tactic(f) "[" constr_list(lH) "]" ne_constr_list(lt) ] ->
+      { let (t, l) = gring_sep_last(lt)
+        field_lookup(f, lH, l, t) }
+END

@@ -1,0 +1,299 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of plugins/extraction/g_extraction.mlg (+ g_extraction.mli, empty):
+   the grammar rules are upstream's, the code blocks are MoonBit.
+   Regenerate g_extraction.mbt with
+
+     moon run src/coqpp -- -o src/plugins/extraction/g_extraction.mbt \
+       --init g_extraction_init src/plugins/extraction/g_extraction.mlg
+
+   (checked by uptodate_test.mbt). The extension blocks are run by
+   [g_extraction_init], called from init_order.mbt (section G_extraction),
+   after the plugin is declared to Mltop.
+
+   Deviations:
+   - The entries of [Procq.Prim] ([preident], [string], [integer],
+     [ident]) and the witnesses of [Stdarg] ([wit_global], [wit_string],
+     [wit_identref], [wit_preident]) that upstream opens are package-level
+     aliases defined in the first code block. The types of the VERNAC
+     ARGUMENTs are given by the type aliases [Wit_x] / [Entry_x] (see
+     src/coqpp/README.md); being vernac-only arguments, they are created
+     with [Genarg::create_arg_glob_only] by [vernac_argument_extend].
+   - The printers [pr_mlname], [pr_int_or_id], [pr_language] are prefixed
+     by [gext_] and eta-expanded in the PRINTED BY clauses (a named
+     function is not a raising closure in MoonBit).
+   - [Id.t] is [String] (PORTING.md): [ArgId (Id.of_string id)] and
+     [External (Id.to_string id)] are [ArgId(id)] and [External(id)] (a
+     [preident] is a valid identifier).
+   - The bodies of the commands with [STATE opaque_access] and [STATE
+     proof_query] are functions of the state (coqpp applies them to it):
+     [{ opaque_access => simple_extraction(opaque_access~, x) }],
+     [{ pstate => show_extraction(pstate~) }]. *)
+
+DECLARE PLUGIN "rocq-runtime.plugins.extraction"
+
+{
+// Port of plugins/extraction/g_extraction.mlg (generated from
+// g_extraction.mlg by coqpp: the code blocks are copied verbatim). See
+// g_extraction.mlg for the deviations.
+
+///|
+/// [Procq.Prim.preident] (upstream opens [Procq.Prim])
+#warnings("-unused_value")
+let preident : @parsing.Entry[String] = @parsing.preident
+
+///|
+/// [Procq.Prim.string]
+#warnings("-unused_value")
+let string : @parsing.Entry[String] = @parsing.string
+
+///|
+/// [Procq.Prim.integer]
+#warnings("-unused_value")
+let integer : @parsing.Entry[Int] = @parsing.integer
+
+///|
+/// [Procq.Prim.ident]
+#warnings("-unused_value")
+let ident : @parsing.Entry[String] = @parsing.ident
+
+///|
+/// [Stdarg.wit_global] (upstream opens [Stdarg])
+#warnings("-unused_value")
+let wit_global : @pretyping.GenargType[
+  @library.Qualid,
+  @pretyping.OrVar[(@lib.Loc?, @kernel.GlobRef)],
+  @kernel.GlobRef,
+] = @tactics.wit_global
+
+///|
+/// [Stdarg.wit_string]
+#warnings("-unused_value")
+let wit_string : @pretyping.GenargType[String, String, String] = @tactics.wit_string
+
+///|
+/// [Stdarg.wit_identref]
+#warnings("-unused_value")
+let wit_identref : @pretyping.GenargType[
+  @lib.CAst[String],
+  @pretyping.Empty,
+  @pretyping.Empty,
+] = @tactics.wit_identref
+
+///|
+/// [Stdarg.wit_preident]
+#warnings("-unused_value")
+let wit_preident : @pretyping.GenargType[String, String, String] = @tactics.wit_preident
+
+// ML names
+
+///|
+/// [pr_mlname s]
+fn gext_pr_mlname(s : String) -> @lib.Pp {
+  @lib.spc() + @lib.qs(s)
+}
+
+///|
+type Wit_mlname = @pretyping.GenargType[String, @pretyping.Empty, @pretyping.Empty]
+
+///|
+type Entry_mlname = @parsing.Entry[String]
+
+///|
+/// [pr_int_or_id]
+fn gext_pr_int_or_id(x : IntOrId) -> @lib.Pp {
+  match x {
+    ArgInt(i) => @lib.int(i)
+    ArgId(id) => @lib.str(id)
+  }
+}
+
+///|
+type Wit_int_or_id = @pretyping.GenargType[IntOrId, @pretyping.Empty, @pretyping.Empty]
+
+///|
+type Entry_int_or_id = @parsing.Entry[IntOrId]
+
+///|
+/// [pr_language l]
+fn gext_pr_language(l : Lang) -> @lib.Pp {
+  @lib.str(lang_name(l))
+}
+
+///|
+type Wit_language = @pretyping.GenargType[Lang, @pretyping.Empty, @pretyping.Empty]
+
+///|
+type Entry_language = @parsing.Entry[Lang]
+}
+
+VERNAC ARGUMENT EXTEND mlname
+  PRINTED BY { x => gext_pr_mlname(x) }
+| [ preident(id) ] -> { id }
+| [ string(s) ] -> { s }
+END
+
+VERNAC ARGUMENT EXTEND int_or_id
+  PRINTED BY { x => gext_pr_int_or_id(x) }
+| [ preident(id) ] -> { ArgId(id) }
+| [ integer(i) ] -> { ArgInt(i) }
+END
+
+VERNAC ARGUMENT EXTEND language
+PRINTED BY { x => gext_pr_language(x) }
+| [ "OCaml" ] -> { Ocaml }
+| [ "Haskell" ] -> { Haskell }
+| [ "Scheme" ] -> { Scheme }
+| [ "JSON" ] -> { JSON }
+| [ ident(id) ] -> { External(id) }
+END
+
+(* Extraction commands *)
+
+VERNAC COMMAND EXTEND Extraction CLASSIFIED AS QUERY STATE opaque_access
+(* Extraction in the Rocq toplevel *)
+| [ "Extraction" global(x) ] -> { opaque_access => simple_extraction(opaque_access~, x) }
+| [ "Recursive" "Extraction" ne_global_list(l) ] -> { opaque_access => full_extraction(opaque_access~, None, l) }
+
+(* Monolithic extraction to a file *)
+| [ "Extraction" string(f) ne_global_list(l) ]
+  -> { opaque_access => full_extraction(opaque_access~, Some(f), l) }
+
+(* Extraction to a temporary file and OCaml compilation *)
+| [ "Extraction" "TestCompile" ne_global_list(l) ]
+  -> { opaque_access => extract_and_compile(opaque_access~, l) }
+END
+
+VERNAC COMMAND EXTEND SeparateExtraction CLASSIFIED AS QUERY STATE opaque_access
+(* Same, with content split in several files *)
+| [ "Separate" "Extraction" ne_global_list(l) ]
+  -> { opaque_access => separate_extraction(opaque_access~, l) }
+END
+
+(* Modular extraction (one Rocq library = one ML module) *)
+VERNAC COMMAND EXTEND ExtractionLibrary CLASSIFIED AS QUERY STATE opaque_access
+| [ "Extraction" "Library" identref(m) ]
+  -> { opaque_access => extraction_library(opaque_access~, false, m) }
+END
+
+VERNAC COMMAND EXTEND RecursiveExtractionLibrary CLASSIFIED AS QUERY STATE opaque_access
+| [ "Recursive" "Extraction" "Library" identref(m) ]
+  -> { opaque_access => extraction_library(opaque_access~, true, m) }
+END
+
+(* Target Language *)
+VERNAC COMMAND EXTEND ExtractionLanguage CLASSIFIED AS SIDEFF
+| [ "Extraction" "Language" language(l) ]
+  -> { set_extraction_language(l) }
+END
+
+VERNAC COMMAND EXTEND ExtractionInline CLASSIFIED AS SIDEFF
+(* Custom inlining directives *)
+| [ "Extraction" "Inline" ne_global_list(l) ]
+  -> { extraction_inline(true, l) }
+END
+
+VERNAC COMMAND EXTEND ExtractionNoInline CLASSIFIED AS SIDEFF
+| [ "Extraction" "NoInline" ne_global_list(l) ]
+  -> { extraction_inline(false, l) }
+END
+
+VERNAC COMMAND EXTEND PrintExtractionInline CLASSIFIED AS QUERY
+| [ "Print" "Extraction" "Inline" ]
+  -> { @lib.Feedback::msg_notice(print_extraction_inline()) }
+END
+
+VERNAC COMMAND EXTEND ResetExtractionInline CLASSIFIED AS SIDEFF
+| [ "Reset" "Extraction" "Inline" ]
+  -> { reset_extraction_inline() }
+END
+
+VERNAC COMMAND EXTEND ExtractionImplicit CLASSIFIED AS SIDEFF
+(* Custom implicit arguments of some csts/inds/constructors *)
+| [ "Extraction" "Implicit" global(r) "[" int_or_id_list(l) "]" ]
+  -> { extraction_implicit(r, l) }
+END
+
+VERNAC COMMAND EXTEND ExtractionBlacklist CLASSIFIED AS SIDEFF
+(* Force Extraction to not use some filenames *)
+| [ "Extraction" "Blacklist" ne_preident_list(l) ]
+  -> { extraction_blacklist(l) }
+END
+
+VERNAC COMMAND EXTEND PrintExtractionBlacklist CLASSIFIED AS QUERY
+| [ "Print" "Extraction" "Blacklist" ]
+  -> { @lib.Feedback::msg_notice(print_extraction_blacklist()) }
+END
+
+VERNAC COMMAND EXTEND ResetExtractionBlacklist CLASSIFIED AS SIDEFF
+| [ "Reset" "Extraction" "Blacklist" ]
+  -> { reset_extraction_blacklist() }
+END
+
+(* Commands for setting, printing and resetting callbacks extraction. *)
+
+(* Defining a Rocq object as ML callback for FFI call target from C *)
+VERNAC COMMAND EXTEND ExtractionCallback CLASSIFIED AS SIDEFF
+| [ "Extract" "Callback" string_opt(o) global(x) ]
+  -> { extract_callback(o, x) }
+END
+
+VERNAC COMMAND EXTEND PrintExtractionCallback CLASSIFIED AS QUERY
+| [ "Print" "Extraction" "Callback" ]
+  -> { @lib.Feedback::msg_notice(print_extraction_callback()) }
+END
+
+VERNAC COMMAND EXTEND ResetExtractionCallback CLASSIFIED AS SIDEFF
+| [ "Reset" "Extraction" "Callback" ]
+  -> { reset_extraction_callback() }
+END
+
+(* Commands for printing and resetting foreigns extraction. *)
+VERNAC COMMAND EXTEND PrintExtractionForeign CLASSIFIED AS QUERY
+| [ "Print" "Extraction" "Foreign" ]
+  -> { @lib.Feedback::msg_notice(print_extraction_foreign()) }
+END
+
+(*
+VERNAC COMMAND EXTEND ResetExtractionForeign CLASSIFIED AS SIDEFF
+| [ "Reset" "Extraction" "Foreign" ]
+  -> { reset_extraction_foreign () }
+END
+*)
+
+(* Overriding of a Rocq object by an ML one *)
+VERNAC COMMAND EXTEND ExtractionConstant CLASSIFIED AS SIDEFF
+| [ "Extract" "Constant" global(x) string_list(idl) "=>" mlname(y) ]
+  -> { extract_constant_inline(false, x, idl, y) }
+END
+
+(* Overriding of a Rocq object by an ML one that will be a FFI call to C *)
+VERNAC COMMAND EXTEND ExtractionForeignConstant CLASSIFIED AS SIDEFF
+| [ "Extract" "Foreign" "Constant" global(x) "=>" string(y) ]
+  -> { extract_constant_foreign(x, y) }
+END
+
+VERNAC COMMAND EXTEND ExtractionInlinedConstant CLASSIFIED AS SIDEFF
+| [ "Extract" "Inlined" "Constant" global(x) "=>" mlname(y) ]
+  -> { extract_constant_inline(true, x, @list.List([]), y) }
+END
+
+VERNAC COMMAND EXTEND ExtractionInductive CLASSIFIED AS SIDEFF
+| [ "Extract" "Inductive" global(x) "=>"
+    mlname(id) "[" mlname_list(idl) "]" string_opt(o) ]
+  -> { extract_inductive(x, id, idl, o) }
+END
+(* Show the extraction of the current proof *)
+
+VERNAC COMMAND EXTEND ShowExtraction CLASSIFIED AS QUERY STATE proof_query
+| [ "Show" "Extraction" ]
+  -> { pstate => show_extraction(pstate~) }
+END

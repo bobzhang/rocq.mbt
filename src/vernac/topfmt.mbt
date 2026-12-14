@@ -1039,14 +1039,14 @@ pub fn set_output_file_system(fs : OutputFileSystem) -> Unit {
 
 ///|
 /// [open_out_gen] with the flags of [with_output_to_file] ([truncate]) or
-/// [open_out] ([truncate = true]).
-fn system_open_out(path : String, truncate~ : Bool) -> OutChannel raise {
+/// [open_out] ([truncate = true]) (public for the extraction plugin).
+pub fn system_open_out(path : String, truncate~ : Bool) -> OutChannel raise {
   (tfmt_output_fs.val.open_out)(path, truncate)
 }
 
 ///|
-/// [System.mkdir]
-fn system_mkdir(dir : String) -> Unit raise {
+/// [System.mkdir] (public for the extraction plugin)
+pub fn system_mkdir(dir : String) -> Unit raise {
   if !sys_exists_dir(dir) {
     system_mkdir(sys_dirname(dir))
     (tfmt_output_fs.val.mkdir)(dir)

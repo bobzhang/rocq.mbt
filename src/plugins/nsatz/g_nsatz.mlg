@@ -1,0 +1,49 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of plugins/nsatz/g_nsatz.mlg (+ g_nsatz.mli, empty): the grammar
+   rules are upstream's, the code blocks are MoonBit. Regenerate
+   g_nsatz.mbt with
+
+     moon run src/coqpp -- -o src/plugins/nsatz/g_nsatz.mbt \
+       --init g_nsatz_init src/plugins/nsatz/g_nsatz.mlg
+
+   (checked by uptodate_test.mbt). The extension block is run by
+   [g_nsatz_init], called from init_order.mbt, after the plugin is declared
+   to Mltop.
+
+   Deviations:
+   - [open Ltac_plugin / Stdarg] (and dune's [-open Nsatz_core_plugin]):
+     [Nsatz.nsatz_compute] is [@nsatz_core.nsatz_compute]; the witness
+     [Stdarg.wit_constr] that the generated code names unqualified is a
+     package-level alias defined in the first code block.
+   - [EConstr.Unsafe.to_constr] is the identity. *)
+
+{
+
+// Port of plugins/nsatz/g_nsatz.mlg (generated from g_nsatz.mlg by coqpp:
+// the code blocks are copied verbatim). See g_nsatz.mlg for the deviations.
+
+///|
+/// [Stdarg.wit_constr] (upstream opens [Stdarg])
+#warnings("-unused_value")
+let wit_constr : @pretyping.GenargType[
+  @interp.ConstrExpr,
+  @interp.GlobConstrAndExpr,
+  @kernel.Constr,
+] = @tactics.wit_constr
+
+}
+
+DECLARE PLUGIN "rocq-runtime.plugins.nsatz"
+
+TACTIC EXTEND nsatz_compute
+| [ "nsatz_compute"  constr(lt) ] -> { @nsatz_core.nsatz_compute(lt) }
+END

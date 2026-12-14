@@ -1,0 +1,21 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/plugins/btauto"
+
+import {
+  "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/kernel",
+}
+
+// Values
+pub let btauto_plugin_name : String
+
+// Errors
+
+// Types and methods
+pub enum Btauto {
+}
+pub fn Btauto::tac() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+// Type aliases
+
+// Traits
