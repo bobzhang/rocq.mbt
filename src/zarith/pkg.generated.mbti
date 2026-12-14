@@ -1,0 +1,126 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/zarith"
+
+import {
+  "bobzhang/rocq/src/clib",
+  "moonbitlang/core/bigint",
+}
+
+// Values
+pub fn z_abs(@bigint.BigInt) -> @bigint.BigInt
+
+pub fn z_cdiv(@bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt raise DivisionByZero
+
+pub fn z_compare(@bigint.BigInt, @bigint.BigInt) -> Int32
+
+pub fn z_div(@bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt raise DivisionByZero
+
+pub fn z_div_rem(@bigint.BigInt, @bigint.BigInt) -> (@bigint.BigInt, @bigint.BigInt) raise DivisionByZero
+
+pub fn z_ediv(@bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt raise DivisionByZero
+
+pub fn z_ediv_rem(@bigint.BigInt, @bigint.BigInt) -> (@bigint.BigInt, @bigint.BigInt) raise DivisionByZero
+
+pub fn z_equal(@bigint.BigInt, @bigint.BigInt) -> Bool
+
+pub fn z_erem(@bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt raise DivisionByZero
+
+pub fn z_fdiv(@bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt raise DivisionByZero
+
+pub fn z_gcd(@bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt
+
+pub fn z_lcm(@bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt
+
+pub fn z_max(@bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt
+
+pub fn z_min(@bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt
+
+pub fn z_minus_one() -> @bigint.BigInt
+
+pub fn z_of_int(Int32) -> @bigint.BigInt
+
+pub fn z_of_string(String) -> @bigint.BigInt raise @clib.InvalidArgument
+
+pub fn z_one() -> @bigint.BigInt
+
+pub fn z_pow(@bigint.BigInt, Int32) -> @bigint.BigInt raise @clib.InvalidArgument
+
+pub fn z_power_int_positive_int(@bigint.BigInt, Int32) -> @bigint.BigInt raise @clib.InvalidArgument
+
+pub fn z_rem(@bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt raise DivisionByZero
+
+pub fn z_sign(@bigint.BigInt) -> Int32
+
+pub fn z_to_float(@bigint.BigInt) -> Double
+
+pub fn z_to_int(@bigint.BigInt) -> Int32 raise ZOverflow
+
+pub fn z_to_string(@bigint.BigInt) -> String
+
+pub fn z_zero() -> @bigint.BigInt
+
+// Errors
+pub(all) suberror DivisionByZero
+
+pub(all) suberror ZOverflow
+
+// Types and methods
+pub struct Q {
+  num : @bigint.BigInt
+  den : @bigint.BigInt
+}
+pub fn Q::abs(Self) -> Self
+pub fn Q::add(Self, Self) -> Self
+pub fn Q::classify(Self) -> QKind
+pub fn Q::compare(Self, Self) -> Int32
+pub fn Q::den(Self) -> @bigint.BigInt
+pub fn Q::div(Self, Self) -> Self
+pub fn Q::equal(Self, Self) -> Bool
+pub fn Q::geq(Self, Self) -> Bool
+pub fn Q::gt(Self, Self) -> Bool
+pub fn Q::hash_q(Self) -> Int32
+pub fn Q::inf() -> Self
+pub fn Q::inv(Self) -> Self
+pub fn Q::is_real(Self) -> Bool
+pub fn Q::leq(Self, Self) -> Bool
+pub fn Q::lt(Self, Self) -> Bool
+pub fn Q::make(@bigint.BigInt, @bigint.BigInt) -> Self
+pub fn Q::max(Self, Self) -> Self
+pub fn Q::min(Self, Self) -> Self
+pub fn Q::minus_inf() -> Self
+pub fn Q::minus_one() -> Self
+pub fn Q::mul(Self, Self) -> Self
+pub fn Q::neg(Self) -> Self
+pub fn Q::num(Self) -> @bigint.BigInt
+pub fn Q::of_bigint(@bigint.BigInt) -> Self
+pub fn Q::of_int(Int32) -> Self
+pub fn Q::of_string(String) -> Self raise @clib.InvalidArgument
+pub fn Q::one() -> Self
+pub fn Q::sign(Self) -> Int32
+pub fn Q::sub(Self, Self) -> Self
+pub fn Q::to_bigint(Self) -> @bigint.BigInt raise DivisionByZero
+pub fn Q::to_float(Self) -> Double
+pub fn Q::to_int(Self) -> Int32 raise
+pub fn Q::to_string(Self) -> String
+pub fn Q::undef() -> Self
+pub fn Q::zero() -> Self
+pub impl @clib.VoCodec for Q
+pub impl Add for Q
+pub impl Div for Q
+pub impl Mul for Q
+pub impl Neg for Q
+pub impl Show for Q
+pub impl Sub for Q
+
+#derive(Eq)
+pub(all) enum QKind {
+  ZERO
+  INF
+  MINF
+  UNDEF
+  NZERO
+}
+
+// Type aliases
+
+// Traits

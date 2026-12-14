@@ -30,11 +30,13 @@
 //   "<in exception printer>: <error>" (as in plugins/ltac's taccoerce.mbt).
 //   The backtrace is read with [exninfo_info] (tac2bt.mbt) from the error
 //   itself (the port's [CErrors.register_additional_error_info] receives
-//   the error, not its [Exninfo.info]).
+//   the error, not its [Exninfo.info]); the info of a fatal error is
+//   consumed there ([exninfo_take]), as upstream's toplevel consumes the
+//   info of the last raise.
 // * The additional error info is not printed for [TacticFailure e]: its
 //   handler prints [e] with its info (the same, see tac2bt.mbt), where
 //   upstream's [Exninfo.info] finds the info only once.
-// * [CErrors.iprint] is [@lib.CErrors::print].
+// * [CErrors.iprint (e, info)] is [exninfo_iprint] (tac2bt.mbt).
 // * Optional arguments [?local], [?mut] are [local_?], [mut_?] ([mut] is a
 //   keyword).
 // * The module-level effects are [init_tac2entries_1] (grammar
@@ -1523,12 +1525,13 @@ fn t2entries_register_redefinition(
   t2entries_check_value(loc?=eloc, e)
   if !check_subtype(t, data.gdata_type) {
     let name = int_name()
+    // OCaml evaluates the operands of [++] right to left: the variables of
+    // the expected type are named first
+    let expected = pr_glbtype(name, data.gdata_type.1)
+    let actual = pr_glbtype(name, t.1)
     @lib.CErrors::user_err(
       loc?=qid.loc,
-      @lib.str("Type ") +
-      pr_glbtype(name, t.1) +
-      @lib.str(" is not a subtype of ") +
-      pr_glbtype(name, data.gdata_type.1),
+      @lib.str("Type ") + actual + @lib.str(" is not a subtype of ") + expected,
     )
   }
   let old = old.map(id => id.v)

@@ -104,3 +104,31 @@ test "typeops: inductives, match and fixpoints" {
   }
   assert_eq(r2, "bad type")
 }
+
+///|
+/// [Term.decompose_prod_n_decls] / [decompose_lambda_n_decls] look through
+/// casts (they do not count as declarations).
+test "decompose_prod_n_decls and decompose_lambda_n_decls strip casts" {
+  let x = tbind("x")
+  let y = tbind("y")
+  let p : @kernel.Constr = Prod(
+    x,
+    Rel(10),
+    Cast(LetIn(y, Rel(11), Rel(12), Rel(13)), DEFAULTcast, Rel(14)),
+  )
+  let (ctx, c) = @kernel.decompose_prod_n_decls(2, p)
+  assert_eq(ctx.length(), 2)
+  assert_true(c is Rel(13))
+  let l : @kernel.Constr = Cast(
+    Lambda(x, Rel(10), Cast(Lambda(y, Rel(11), Rel(12)), VMcast, Rel(13))),
+    DEFAULTcast,
+    Rel(14),
+  )
+  let (ctx, c) = @kernel.decompose_lambda_n_decls(2, l)
+  assert_eq(ctx.length(), 2)
+  assert_true(c is Rel(12))
+  // the casts after the [n] declarations are kept
+  let (ctx, c) = @kernel.decompose_prod_n_decls(1, p)
+  assert_eq(ctx.length(), 1)
+  assert_true(c is Cast(_, _, _))
+}

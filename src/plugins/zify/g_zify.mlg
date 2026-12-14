@@ -1,0 +1,97 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of plugins/micromega/g_zify.mlg (dune library [zify_plugin]): the
+   grammar rules are upstream's, the code blocks are MoonBit. Regenerate
+   g_zify.mbt with
+
+     moon run src/coqpp -- -o src/plugins/zify/g_zify.mbt \
+       --init g_zify_init src/plugins/zify/g_zify.mlg
+
+   (checked by uptodate_test.mbt). The extension blocks are run by
+   [g_zify_init], called from init_order.mbt after the plugin is declared
+   to Mltop and the module-level effects of Zify are run.
+
+   Deviations:
+   - [open Ltac_plugin / Stdarg / Tacarg]: the witnesses of [Stdarg] /
+     [Tacarg] that the generated code names unqualified
+     ([wit_reference], [wit_tactic]) are package-level aliases defined in
+     the first code block.
+   - The modules [Zify.InjTable], [Zify.BinOp], ... (instances of the
+     functor [MakeTable]) are the values [inj_table], [binop_table], ...
+     of type [ZifyTable] (zify.mbt); the tactics [Zify.zify_tac],
+     [Zify.saturate], [Zify.iter_specs], [Zify.elim_let] are functions of
+     no argument. *)
+
+{
+
+// Port of plugins/micromega/g_zify.mlg (generated from g_zify.mlg by coqpp:
+// the code blocks are copied verbatim). See g_zify.mlg for the deviations.
+
+///|
+/// [Stdarg.wit_reference] (upstream opens [Stdarg])
+#warnings("-unused_value")
+let wit_reference : @pretyping.GenargType[
+  @library.Qualid,
+  @pretyping.OrVar[(@lib.Loc?, @kernel.GlobRef)],
+  @kernel.GlobRef,
+] = @tactics.wit_reference
+
+///|
+/// [Tacarg.wit_tactic] (upstream opens [Tacarg])
+#warnings("-unused_value")
+let wit_tactic : @pretyping.GenargType[
+  @ltac.RawTacticExpr,
+  @ltac.GlobTacticExpr,
+  @ltac.TacValue,
+] = @ltac.wit_tactic
+
+///|
+/// [let locality = Zify.zify_register_locality]
+let locality : @vernac.Attribute[@library.Locality] = zify_register_locality
+
+}
+
+DECLARE PLUGIN "rocq-runtime.plugins.zify"
+
+VERNAC COMMAND EXTEND DECLAREINJECTION CLASSIFIED AS SIDEFF
+| #[ locality ] ["Add" "Zify" "InjTyp"   reference(t) ] -> { inj_table.register(locality, t) }
+| #[ locality ] ["Add" "Zify" "BinOp"     reference(t) ] -> { binop_table.register(locality, t) }
+| #[ locality ] ["Add" "Zify" "UnOp"      reference(t) ] -> { unop_table.register(locality, t) }
+| #[ locality ] ["Add" "Zify" "CstOp"     reference(t) ] -> { cstop_table.register(locality, t) }
+| #[ locality ] ["Add" "Zify" "BinRel"    reference(t) ] -> { binrel_table.register(locality, t) }
+| #[ locality ] ["Add" "Zify" "PropOp"    reference(t) ] -> { prop_binop_table.register(locality, t) }
+| #[ locality ] ["Add" "Zify" "PropBinOp"    reference(t) ] -> { prop_binop_table.register(locality, t) }
+| #[ locality ] ["Add" "Zify" "PropUOp"   reference(t) ] -> { prop_unop_table.register(locality, t) }
+| #[ locality ] ["Add" "Zify" "BinOpSpec" reference(t) ] -> { binop_spec_table.register(locality, t) }
+| #[ locality ] ["Add" "Zify" "UnOpSpec"  reference(t) ] -> { unop_spec_table.register(locality, t) }
+| #[ locality ] ["Add" "Zify" "Saturate"  reference(t) ] -> { saturate_table.register(locality, t) }
+END
+
+TACTIC EXTEND ITER
+| [ "zify_iter_specs"] -> { iter_specs() }
+END
+
+TACTIC EXTEND TRANS
+| [ "zify_op"  ] -> { zify_tac() }
+| [ "zify_saturate"  ] -> { saturate() }
+| [ "zify_iter_let" tactic(t)] -> { iter_let(t) }
+| [ "zify_elim_let" ] -> { elim_let() }
+END
+
+VERNAC COMMAND EXTEND ZifyPrint CLASSIFIED AS SIDEFF
+|[ "Show" "Zify" "InjTyp" ] -> { inj_table.print() }
+|[ "Show" "Zify" "BinOp" ]  -> { binop_table.print() }
+|[ "Show" "Zify" "UnOp" ]   -> { unop_table.print() }
+|[ "Show" "Zify" "CstOp"]   -> { cstop_table.print() }
+|[ "Show" "Zify" "BinRel"]  -> { binrel_table.print() }
+|[ "Show" "Zify" "UnOpSpec"] -> { unop_spec_table.print() }
+|[ "Show" "Zify" "BinOpSpec"] -> { binop_spec_table.print() }
+END

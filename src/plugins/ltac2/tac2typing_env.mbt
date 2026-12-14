@@ -606,13 +606,17 @@ pub fn unify0(
     }
     (GTypRef(kn1, tl1), GTypRef(kn2, tl2)) =>
       if eq_or_tuple((a : @kernel.KerName, b) => a == b, kn1, kn2) {
-        let tl1 = tl1.to_array()
-        let tl2 = tl2.to_array()
-        guard tl1.length() == tl2.length() else {
-          raise @clib.InvalidArgument("List.iter2")
-        }
-        for i in 0..<tl1.length() {
-          unify0(env, tl1[i], tl2[i])
+        // [List.iter2]: in lockstep, [Invalid_argument] when one list ends
+        // before the other
+        for l1 = tl1, l2 = tl2 {
+          match (l1, l2) {
+            (Empty, Empty) => break
+            (More(a1, tail=l1), More(a2, tail=l2)) => {
+              unify0(env, a1, a2)
+              continue l1, l2
+            }
+            _ => raise @clib.InvalidArgument("List.iter2")
+          }
         }
       } else {
         raise CannotUnify(t1, t2)

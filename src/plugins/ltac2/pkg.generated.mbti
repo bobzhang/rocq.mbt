@@ -212,6 +212,10 @@ pub fn exninfo_capture(Error) -> (Error, ExnInfo)
 
 pub fn exninfo_info(Error) -> ExnInfo
 
+pub fn exninfo_iprint((Error, ExnInfo)) -> @lib.Pp
+
+pub fn exninfo_iprint_no_report((Error, ExnInfo)) -> @lib.Pp
+
 pub fn[A] exninfo_iraise((Error, ExnInfo)) -> A raise
 
 pub let exninfo_null : ExnInfo
@@ -219,6 +223,8 @@ pub let exninfo_null : ExnInfo
 pub fn exninfo_record(Error, ExnInfo) -> Unit
 
 pub fn exninfo_reify() -> ExnInfo
+
+pub fn exninfo_take(Error) -> ExnInfo
 
 pub let expected_type : FfiRepr[@pretyping.TypingConstraint]
 
@@ -880,7 +886,7 @@ pub let scope_tab : @library.ImperativeNametab[@kernel.KerName]
 
 pub fn scopes(TypingEnv) -> @list.List[@kernel.KerName]
 
-pub fn set_compiled_global(@kernel.KerName, CompileInfo, Valexpr) -> Unit
+pub fn set_compiled_global(@kernel.KerName, CompileInfo, Valexpr) -> Unit raise @clib.NotFound
 
 pub fn set_env(Environment, @sorted_map.SortedMap[String, @pretyping.Val]) -> @sorted_map.SortedMap[String, @pretyping.Val]
 
@@ -914,7 +920,7 @@ pub let strategy_level : FfiRepr[@kernel.OracleLevel]
 
 pub let string : FfiRepr[String]
 
-pub let string_map_tag : MapTag[String, @sorted_set.SortedSet[String], @sorted_map.SortedMap[String, Valexpr]]
+pub let string_map_tag : MapTag[Bytes, @sorted_set.SortedSet[Bytes], @sorted_map.SortedMap[Bytes, Valexpr]]
 
 pub fn string_of_bytes(FixedArray[Byte]) -> String
 

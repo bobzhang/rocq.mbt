@@ -347,7 +347,8 @@ fn level_name(
     GUniv(u) => Some((sigma, u))
     GRawUniv(u) => {
       let sigma = sigma.add_forgotten_univ(u) catch {
-        @kernel.AlreadyDeclared => sigma
+        // UGraph.AlreadyDeclared (the universe graph is a @lib.AcyclicGraph)
+        @lib.AlreadyDeclared => sigma
         e => raise e
       }
       Some((sigma, u))

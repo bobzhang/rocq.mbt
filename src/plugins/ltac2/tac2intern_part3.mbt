@@ -733,7 +733,7 @@ fn t2intern_intern_let_rec(
         let (e_, t_) = match e_.v {
           CTacCnv(e_1, t_) => {
             let t_ = t2intern_intern_type(env, t_)
-            typing_env_unify(loc?=e_.loc, env, t_, t)
+            typing_env_unify(loc?=e_1.loc, env, t_, t)
             (e_1, t_)
           }
           _ => (e_, t)

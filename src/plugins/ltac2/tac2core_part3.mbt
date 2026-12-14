@@ -9,6 +9,10 @@
 //   of [tclCASE].
 // * [Environ.lookup_module] / [lookup_modtype] answer options (OCaml:
 //   [Not_found]).
+// * [clear_err_info] also removes the location of the error, which the
+//   port's errors carry themselves ([@lib.LocatedError], [UserError],
+//   [Anomaly]) and upstream's [Exninfo.null] drops with the rest of the
+//   info.
 
 ///|
 /// [is_permutation len l]: whether [l] (seen as a 1-indexed list) maps the
@@ -236,6 +240,18 @@ let t2core_module_field_handler : FfiRepr[
 )
 
 ///|
+/// [e] without its location: upstream, the location is part of the
+/// [Exninfo.info] that [clear_err_info] drops (see the header).
+fn t2core_clear_loc(e : Error) -> Error {
+  match e {
+    @lib.LocatedError(_, e) => t2core_clear_loc(e)
+    @lib.UserError(Some(_), pp) => @lib.UserError(None, pp)
+    @lib.Anomaly(Some(_), label, pp) => @lib.Anomaly(None, label, pp)
+    e => e
+  }
+}
+
+///|
 /// [define_scheme_kind name]
 fn t2core_define_scheme_kind(name : String) -> Unit {
   t2core_define("scheme_kind_" + name, ret(scheme_kind), name)
@@ -254,7 +270,7 @@ fn init_tac2core_3() -> Unit {
     t2core_lift_raise(ie.0, info)
   })
   t2core_define("clear_err_info", arrow(err, ret(err)), ie => {
-    (ie.0, exninfo_null)
+    (t2core_clear_loc(ie.0), exninfo_null)
   })
   t2core_define("current_exninfo", arrow(unit, tac(exninfo)), _ => {
     @engine.tcl_bind(t2core_return(()), _ => t2core_set_bt(exninfo_reify()))
@@ -592,7 +608,7 @@ fn init_tac2core_3() -> Unit {
   t2core_define(
     "ind_equal",
     arrow(inductive, arrow(inductive, ret(bool))),
-    a => b => a == b,
+    a => b => a.user_equal(b),
   )
   t2core_define("ind_data", arrow(inductive, tac(ind_data)), ind => {
     @engine.tcl_bind(@engine.tcl_env(), env => {

@@ -584,20 +584,20 @@ fn init_tac2core_2() -> Unit {
   t2core_define(
     "constant_equal",
     arrow(constant, arrow(constant, ret(bool))),
-    a => b => a == b,
+    a => b => a.user_equal(b),
   )
   t2core_define("constr_case_equal", arrow(case, arrow(case, ret(bool))), x => y => {
-    x.ind == y.ind
+    x.ind.user_equal(y.ind)
   })
   t2core_define(
     "constructor_equal",
     arrow(constructor, arrow(constructor, ret(bool))),
-    a => b => a == b,
+    a => b => a.user_equal(b),
   )
   t2core_define(
     "projection_equal",
     arrow(projection, arrow(projection, ret(bool))),
-    a => b => a == b,
+    a => b => a.user_equal(b),
   )
   // Patterns
   t2core_define(

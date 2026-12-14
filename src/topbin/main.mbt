@@ -15,8 +15,10 @@
 // - The plugins linked in the program (statically: see PORTING.md,
 //   Plugins) are the Ltac plugin, tauto, Number/String Notation, cc,
 //   firstorder, derive, extraction, btauto, rtauto, ring, nsatz,
-//   ssrmatching, ssreflect and ssreflect_rewrite; their initialisation runs
-//   because this package imports them.
+//   ssrmatching, ssreflect, ssreflect_rewrite, micromega (with its core)
+//   and zify; their initialisation runs because this package imports them.
+//   The file operations of micromega's persistent caches are installed
+//   with the OS hooks ([install_micromega_cache_fs]).
 // - The programs of the subcommands check (rocqchk, src/checker), votour
 //   (src/checker/votour.mbt), dep (rocqdep, src/tools/coqdep), doc
 //   (rocqdoc, src/tools/coqdoc), wc (rocqwc, src/tools/rocqwc), tex
@@ -240,6 +242,7 @@ fn run_subcommand(
     // [with_worker opts kind args]: [Rocqshim.init opts args] first
     Compile => {
       @toplevel.install_os_hooks()
+      install_micromega_cache_fs()
       shim_init(args)
       if debug_shim {
         eprintln("Using rocqworker --kind=compile (in process)")
@@ -248,6 +251,7 @@ fn run_subcommand(
     }
     Repl => {
       @toplevel.install_os_hooks()
+      install_micromega_cache_fs()
       shim_init(args)
       if debug_shim {
         eprintln("Using rocqworker --kind=repl (in process)")
@@ -291,6 +295,29 @@ fn run_subcommand(
         " is not available in the MoonBit port of Rocq.\n",
       )
   }
+}
+
+///|
+/// Not in upstream: the file operations of micromega's persistent caches
+/// (.lia.cache, .nia.cache, .nra.cache, .csdp.cache: see
+/// src/plugins/micromega/persistent_cache.mbt), on moonbitlang/x/fs.
+fn install_micromega_cache_fs() -> Unit {
+  @micromega.set_pcache_file_system({
+    read: f => {
+      if !@fs.path_exists(f) {
+        @fs.write_bytes_to_file(f, b"")
+      }
+      @fs.read_file_to_bytes(f)
+    },
+    write: (f, data) => @fs.write_bytes_to_file(f, data),
+    append: (f, data) => {
+      let old = if @fs.path_exists(f) { @fs.read_file_to_bytes(f) } else { b"" }
+      let buf = @buffer.new()
+      buf.write_bytes(old)
+      buf.write_bytes(data)
+      @fs.write_bytes_to_file(f, buf.to_bytes())
+    },
+  })
 }
 
 ///|

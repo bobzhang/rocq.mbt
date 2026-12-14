@@ -1,0 +1,165 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+(*                                                                      *)
+(* Micromega: A reflexive tactic using the Positivstellensatz           *)
+(*                                                                      *)
+(* * Mappings from Rocq tactics to Caml function calls                  *)
+(*                                                                      *)
+(*  Frédéric Besson (Irisa/Inria) 2006-2008			                    *)
+(*                                                                      *)
+(************************************************************************)
+
+(* Port of plugins/micromega/g_micromega.mlg: the grammar rules are
+   upstream's, the code blocks are MoonBit. Regenerate g_micromega.mbt
+   with
+
+     moon run src/coqpp -- -o src/plugins/micromega/g_micromega.mbt \
+       --init g_micromega_init src/plugins/micromega/g_micromega.mlg
+
+   (checked by uptodate_test.mbt). The extension blocks are run by
+   [g_micromega_init], called from init_order.mbt.
+
+   Deviations:
+   - [open Ltac_plugin / Stdarg / Tacarg]: the witnesses that the
+     generated code names unqualified ([wit_tactic], [wit_ident],
+     [wit_constr], [wit_nat_or_var]) are package-level aliases defined in
+     the first code block.
+   - [Coq_micromega.xlra_Q] is [xlra_q], ... (the tactics are functions of
+     coq_micromega_tac.mbt); [Tacinterp.tactic_of_value] is
+     [@ltac.tactic_of_value]. *)
+
+{
+
+// Port of plugins/micromega/g_micromega.mlg (generated from
+// g_micromega.mlg by coqpp: the code blocks are copied verbatim). See
+// g_micromega.mlg for the deviations.
+
+///|
+/// [Tacarg.wit_tactic] (upstream opens [Tacarg])
+#warnings("-unused_value")
+let wit_tactic : @pretyping.GenargType[
+  @ltac.RawTacticExpr,
+  @ltac.GlobTacticExpr,
+  @ltac.TacValue,
+] = @ltac.wit_tactic
+
+///|
+/// [Stdarg.wit_ident] (upstream opens [Stdarg])
+#warnings("-unused_value")
+let wit_ident : @pretyping.GenargType[String, String, String] = @tactics.wit_ident
+
+///|
+/// [Stdarg.wit_constr]
+#warnings("-unused_value")
+let wit_constr : @pretyping.GenargType[
+  @interp.ConstrExpr,
+  @interp.GlobConstrAndExpr,
+  @kernel.Constr,
+] = @tactics.wit_constr
+
+///|
+/// [Stdarg.wit_nat_or_var]
+#warnings("-unused_value")
+let wit_nat_or_var : @pretyping.GenargType[
+  @pretyping.OrVar[Int],
+  @pretyping.OrVar[Int],
+  Int,
+] = @tactics.wit_nat_or_var
+
+}
+
+DECLARE PLUGIN "rocq-runtime.plugins.micromega"
+
+TACTIC EXTEND Lra_Q
+| [ "xlra_Q"  tactic(t) ] -> { xlra_q(@ltac.tactic_of_value(ist, t)) }
+END
+
+TACTIC EXTEND Lra_wit_Q
+| [ "wlra_Q" ident(w) constr(t) ] -> { wlra_q(w, t) }
+END
+
+TACTIC EXTEND Lra_R
+| [ "xlra_R" tactic(t) ] -> { xlra_r(@ltac.tactic_of_value(ist, t)) }
+END
+
+TACTIC EXTEND Lia
+| [ "xlia" tactic(t) ] -> { xlia(@ltac.tactic_of_value(ist, t)) }
+END
+
+TACTIC EXTEND Lia_wit
+| [ "wlia" ident(w) constr(t) ] -> { wlia(w, t) }
+END
+
+TACTIC EXTEND Nra_Q
+| [ "xnra_Q" tactic(t) ] -> { xnra_q(@ltac.tactic_of_value(ist, t)) }
+END
+
+TACTIC EXTEND Nra_wit_Q
+| [ "wnra_Q" ident(w) constr(t) ] -> { wnra_q(w, t) }
+END
+
+TACTIC EXTEND Nra_R
+| [ "xnra_R" tactic(t) ] -> { xnra_r(@ltac.tactic_of_value(ist, t)) }
+END
+
+TACTIC EXTEND Nia
+| [ "xnia" tactic(t) ] -> { xnia(@ltac.tactic_of_value(ist, t)) }
+END
+
+TACTIC EXTEND Nia_wit
+| [ "wnia" ident(w) constr(t) ] -> { wnia(w, t) }
+END
+
+TACTIC EXTEND Sos_Z
+| [ "xsos_Z" tactic(t) ] -> { xsos_z(@ltac.tactic_of_value(ist, t)) }
+END
+
+TACTIC EXTEND Sos_wit_Z
+| [ "wsos_Z" ident(w) constr(t) ] -> { wsos_z(w, t) }
+END
+
+TACTIC EXTEND Sos_Q
+| [ "xsos_Q" tactic(t) ] -> { xsos_q(@ltac.tactic_of_value(ist, t)) }
+END
+
+TACTIC EXTEND Sos_wit_Q
+| [ "wsos_Q" ident(w) constr(t) ] -> { wsos_q(w, t) }
+END
+
+TACTIC EXTEND Sos_R
+| [ "xsos_R" tactic(t) ] -> { xsos_r(@ltac.tactic_of_value(ist, t)) }
+END
+
+TACTIC EXTEND Psatz_Z
+| [ "xpsatz_Z" nat_or_var(i) tactic(t) ] ->
+  { xpsatz_z(i, @ltac.tactic_of_value(ist, t)) }
+END
+
+TACTIC EXTEND Psatz_wit_Z
+| [ "wpsatz_Z" nat_or_var(i) ident(w) constr(t) ] -> { wpsatz_z(i, w, t) }
+END
+
+TACTIC EXTEND Psatz_Q
+| [ "xpsatz_Q" nat_or_var(i) tactic(t) ] ->
+  { xpsatz_q(i, @ltac.tactic_of_value(ist, t)) }
+END
+
+TACTIC EXTEND Psatz_wit_Q
+| [ "wpsatz_Q" nat_or_var(i) ident(w) constr(t) ] -> { wpsatz_q(i, w, t) }
+END
+
+TACTIC EXTEND Psatz_R
+| [ "xpsatz_R" nat_or_var(i) tactic(t) ] ->
+  { xpsatz_r(i, @ltac.tactic_of_value(ist, t)) }
+END
+
+VERNAC COMMAND EXTEND ShowLiaProfile CLASSIFIED AS QUERY
+| [ "Show" "Lia" "Profile" ] -> { print_lia_profile() }
+END

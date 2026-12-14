@@ -836,7 +836,7 @@ pub fn[A, B] tcl_wrapfinally(
 /// Profile_tactic.do_profile_gen: profiles [tac] under the name computed
 /// by [pp_call(call_trace)] (when profiling is on).
 pub fn[A, B] do_profile_gen(
-  pp_call : (A) -> @lib.Pp?,
+  pp_call : (A) -> @lib.Pp? raise,
   call_trace : A,
   count_call? : Bool = true,
   tac : Tactic[B],
