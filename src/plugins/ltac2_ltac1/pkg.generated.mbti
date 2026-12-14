@@ -1,0 +1,37 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/plugins/ltac2_ltac1"
+
+import {
+  "bobzhang/rocq/src/interp",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/plugins/ltac",
+  "bobzhang/rocq/src/plugins/ltac2",
+  "bobzhang/rocq/src/pretyping",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
+}
+
+// Values
+pub let ltac1 : @ltac2.FfiRepr[@pretyping.Val]
+
+pub let ltac2_ltac1_plugin : String
+
+pub let wit_ltac1 : @ltac2.ArgTag[(@list.List[@lib.CAst[String]], @lib.CAst[@ltac.GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.RTacexpr, @pretyping.RLevel]]), (@list.List[String], @lib.CAst[@ltac.GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.GTacexpr, @pretyping.GLevel]])]
+
+pub let wit_ltac1val : @ltac2.ArgTag[(@list.List[@lib.CAst[String]], @lib.CAst[@ltac.GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.RTacexpr, @pretyping.RLevel]]), (@list.List[String], @lib.CAst[@ltac.GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], @ltac.GTacexpr, @pretyping.GLevel]])]
+
+pub let wit_ltac2_val : @pretyping.GenargType[@pretyping.Empty, Unit, @pretyping.Val]
+
+pub let wit_ltac2in1 : @pretyping.GenargType[(@list.List[@lib.CAst[String]], @lib.CAst[@ltac2.RawTacexprR]), (@list.List[String], @ltac2.GlbTacexpr), @pretyping.Val]
+
+pub let wit_ltac2in1_val : @pretyping.GenargType[(@list.List[@lib.CAst[String]], @lib.CAst[@ltac2.RawTacexprR]), @ltac2.GlbTacexpr, @pretyping.Val]
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

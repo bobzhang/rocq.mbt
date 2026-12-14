@@ -212,6 +212,73 @@ Definition wrong : nat := true.
 `,
   },
   {
+    id: "ssreflect",
+    title: "SSReflect proof language",
+    code: `From Corelib Require Import ssreflect ssrfun ssrbool.
+
+(* SSReflect: the small-scale reflection proof language *)
+
+Lemma addn0 n : n + 0 = n.
+Proof. by elim: n => [|n IHn] //=; rw IHn. Qed.
+
+Lemma andbC (a b : bool) : a && b = b && a.
+Proof. by case: a; case: b. Qed.
+
+Lemma modus_ponens (P Q : Prop) : P -> (P -> Q) -> Q.
+Proof. move=> p /(_ p) q; exact: q. Qed.
+
+Lemma le_example (b : bool) : b || ~~ b.
+Proof. by case: b. Qed.
+
+Lemma have_example (n : nat) : n + 0 = n /\\ 0 + n = n.
+Proof.
+have h : forall m, m + 0 = m by exact: addn0.
+by split; [apply: h | ].
+Qed.
+
+Check andbC.
+`,
+  },
+  {
+    id: "ltac2",
+    title: "Ltac2 tactic language",
+    code: `From Ltac2 Require Import Ltac2.
+
+(* Ltac2: a typed, ML-like language for writing tactics *)
+
+Ltac2 rec fact n :=
+  if Int.le n 1 then 1 else Int.mul n (fact (Int.sub n 1)).
+
+Ltac2 Eval fact 10.
+
+Ltac2 Eval List.map (fun x => Int.mul x x) [1; 2; 3; 4].
+
+(* tactics are Ltac2 functions; match! goal inspects the goal *)
+Ltac2 rec split_all () :=
+  match! goal with
+  | [ |- _ /\\ _ ] => split > [split_all () | split_all ()]
+  | [ |- _ ] => ()
+  end.
+
+Goal True /\\ (0 = 0 /\\ True).
+Proof.
+  split_all ().
+  all: first [exact I | reflexivity].
+Qed.
+
+Goal forall P Q : Prop, P -> (P -> Q) -> Q.
+Proof.
+  intros p q hp hpq.
+  let h := Control.hyp @hpq in apply $h.
+  exact hp.
+Qed.
+
+Ltac2 Eval constr:(2 + 3).
+
+Ltac2 Eval Message.print (Message.concat (Message.of_string "fact 5 = ") (Message.of_int (fact 5))).
+`,
+  },
+  {
     id: "extraction",
     title: "Extraction to OCaml and Haskell",
     code: `(* Extraction turns Rocq functions into OCaml, Haskell or Scheme

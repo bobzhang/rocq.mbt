@@ -1,0 +1,93 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of plugins/ltac2_ltac1/g_ltac2_ltac1.mlg (+ g_ltac2_ltac1.mli,
+   empty): the grammar rules are upstream's, the code blocks are MoonBit.
+   Regenerate g_ltac2_ltac1.mbt with
+
+     moon run src/coqpp -- -o src/plugins/ltac2_ltac1/g_ltac2_ltac1.mbt \
+       --init g_ltac2_ltac1_init src/plugins/ltac2_ltac1/g_ltac2_ltac1.mlg
+
+   (checked by uptodate_test.mbt). The extension block is run by
+   [g_ltac2_ltac1_init], called from init_order.mbt (link order).
+
+   Deviations:
+   - The entries that upstream opens or aliases ([Procq.Prim.identref],
+     [G_ltac2.ltac2_atom], [G_ltac2.test_ltac1_env], [Pltac.ltac_expr]) are
+     private package-level aliases defined in the code block, under the
+     names the grammar rules use.
+   - The private helpers [inj_wit], [inj_ltac1], [inj_ltac1val] are
+     prefixed by [gltac2ltac1_]. *)
+
+DECLARE PLUGIN "rocq-runtime.plugins.ltac2_ltac1"
+
+{
+// Port of plugins/ltac2_ltac1/g_ltac2_ltac1.mlg (generated from
+// g_ltac2_ltac1.mlg by coqpp: the code blocks are copied verbatim). See
+// g_ltac2_ltac1.mlg for the deviations.
+
+///|
+/// [Procq.Prim.identref] (upstream opens [Procq.Prim])
+let identref : @parsing.Entry[@lib.CAst[String]] = @parsing.identref
+
+///|
+/// [G_ltac2.ltac2_atom] (upstream opens [Ltac2_plugin.G_ltac2])
+let ltac2_atom : @parsing.Entry[@ltac2.RawTacexpr] = @ltac2.ltac2_atom
+
+///|
+/// [G_ltac2.test_ltac1_env]
+let test_ltac1_env : @parsing.Entry[Unit] = @ltac2.test_ltac1_env
+
+///|
+/// [ltac_expr]
+let ltac_expr : @parsing.Entry[@ltac.RawTacticExpr] = @ltac.ltac_expr
+
+///|
+/// [inj_wit wit loc x]
+fn[A, B] gltac2ltac1_inj_wit(
+  wit : @ltac2.ArgTag[A, B],
+  loc : @lib.Loc,
+  x : A,
+) -> @ltac2.RawTacexpr {
+  @lib.CAst::make(loc~, CTacExt(wit.inj_raw(x)))
+}
+
+///|
+/// [inj_ltac1 loc e]
+fn gltac2ltac1_inj_ltac1(
+  loc : @lib.Loc,
+  e : (@list.List[@lib.CAst[String]], @ltac.RawTacticExpr),
+) -> @ltac2.RawTacexpr {
+  gltac2ltac1_inj_wit(wit_ltac1, loc, e)
+}
+
+///|
+/// [inj_ltac1val loc e]
+fn gltac2ltac1_inj_ltac1val(
+  loc : @lib.Loc,
+  e : (@list.List[@lib.CAst[String]], @ltac.RawTacticExpr),
+) -> @ltac2.RawTacexpr {
+  gltac2ltac1_inj_wit(wit_ltac1val, loc, e)
+}
+
+}
+
+GRAMMAR EXTEND Gram
+  GLOBAL: ltac2_atom;
+  ltac2_atom: TOP
+  [ [ IDENT "ltac1"; ":"; "("; qid = ltac1_expr_in_env; ")" -> { gltac2ltac1_inj_ltac1(loc, qid) }
+    | IDENT "ltac1val"; ":"; "("; qid = ltac1_expr_in_env; ")" -> { gltac2ltac1_inj_ltac1val(loc, qid) } ] ]
+  ;
+  ltac1_expr_in_env:
+    [ [ test_ltac1_env; ids = LIST0 identref; "|-"; e = ltac_expr -> { (ids, e) }
+      | e = ltac_expr -> { (@list.List::new(), e) }
+    ] ]
+  ;
+END

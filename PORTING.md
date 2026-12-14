@@ -36,6 +36,11 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `plugins/rtauto/` | `src/plugins/rtauto` | ported (see Plugins) |
 | `plugins/ring/` | `src/plugins/ring` | ported (see Plugins) |
 | `plugins/nsatz/` | `src/plugins/nsatz_core`, `src/plugins/nsatz` | ported (see Plugins) |
+| `plugins/ssrmatching/` | `src/plugins/ssrmatching` | ported (see Plugins) |
+| `plugins/ssr/` | `src/plugins/ssr` | ported (see Plugins) |
+| `plugins/ssrrewrite/` | `src/plugins/ssrrewrite` | ported (see Plugins) |
+| `plugins/ltac2/` | `src/plugins/ltac2` | ported (see Plugins) |
+| `plugins/ltac2_ltac1/` | `src/plugins/ltac2_ltac1` | ported (see Plugins) |
 | `boot/`, `config/` | `src/boot`       | ported (see Boot and sysinit) |
 | `sysinit/`, `lib/envars.ml`, `lib/rocq_package.ml` | `src/sysinit` | ported (see Boot and sysinit) |
 | `stm/`        | `src/stm`          | ported without workers (see STM) |
@@ -1193,6 +1198,101 @@ is `src/plugins/syntax`. Every module and grammar file is ported (the
   raise a kernel anomaly ("Constant ... does not appear in the
   environment"), which blocks test-suite extraction_dep.v and bug_20989.v.
 
+- **ssreflect.** `plugins/ssrmatching` is `src/plugins/ssrmatching`
+  (ssrmatching.ml in ssrmatching{,_part2,_part3}.mbt; g_ssrmatching.mlg;
+  plugin `rocq-runtime.plugins.ssrmatching`, depending on ltac),
+  `plugins/ssr` is `src/plugins/ssr` (one package: ssrast, ssrprinters,
+  ssrcommon, ssrview, ssrvernac.mlg, ssrtacticals, ssrbwd, ssrelim,
+  ssrequality, ssripats, ssrfwd, ssrparser.mlg, ssrtacs.mlg; large modules
+  split into `_part2`/`_part3` files; plugin
+  `rocq-runtime.plugins.ssreflect`, declared in ssr_plugin.mbt) and
+  `plugins/ssrrewrite` is `src/plugins/ssrrewrite` (ssrrewrite.mlg; plugin
+  `rocq-runtime.plugins.ssreflect_rewrite`). Each package has an
+  init_order.mbt in dune link order; the module-level effects (`let _ =
+  add_internal_name ...`, `Tacenv` registrations, `register_ssrtac`,
+  grammar extensions) are `init_*` functions or kept-alive registering
+  `let`s. Names that clash between modules of the ssr package take a module
+  prefix (`ssrv_`, `ssrip_`, `ssrf_`, ...; documented in each file header);
+  the entries and witnesses shared by the three .mlg files are aliased in
+  ssr_aliases.mbt. Library objects: `VIEW_ADAPTOR_DB` (ssrview, payload
+  `(AdaptorKind, GlobConstr)`) and `SsrGrammar` (ssrparser, payload
+  `TacticGrammarObj`, the `register_ssrtac` aliases), plus the ML-tactic
+  cache objects of `Mltop`. The raw/glob types of the ARGUMENT EXTENDs
+  have generated codecs (vo_codec_gen.mbt); `Cpattern` (ssrmatching),
+  `AdaptorKind`, `AstGlobEnv`, `AstClosureTerm` and `TacticGrammarObj`
+  have hand-written ones (a closure's interpretation, when present, is not
+  storable: encoding it aborts, and decoding gives `None`). The private
+  exceptions (`NoMatch`, `FoundUnif`, `NotEnoughProducts`, ...) are private
+  suberrors or option results; `List.memq`/`==` on terms and tuples are
+  `physical_equal` or structural equality as documented per file;
+  `Environ.QConstant/QGlobRef/QProjection.equal` are `==` (canonical
+  names). The TACTIC EXTEND `WARN` closure of ltac (`Tacentries`) may
+  raise, as ssrtacs needs. Tests: registration tests, white-box tests of
+  the printers, intro patterns and parsers, ssr_e2e_test.mbt (41 tests:
+  test-suite/output ssr_clear, ssr_error_multiple_intro_after_case,
+  ssr_explain_match and ssr_under against their .out files, and about 40
+  test-suite/ssr scripts) and ssrrewrite_e2e_test.mbt (13 tests:
+  warn_ssr_rewrite.out and the scripts that use ssreflect's `rewrite`),
+  with a prelude of Init and the verbatim ssrmatching.v, ssrclasses.v,
+  ssrunder.v, ssreflect_rw.v (and ssreflect.v) sentences.
+  `scripts/corelib_ssr.sh [ROCQ_SOURCES [WORKDIR]]` compiles Init, the
+  Program/Relations/Classes files they need, then ssrmatching/ssrmatching.v
+  and ssr/{ssrclasses, ssrunder, ssreflect_rw, ssreflect, ssrfun, ssrbool,
+  ssrsetoid}.v in dependency order: all 8 compile. With the driver, the 95
+  files of test-suite/ssr compile (after test-suite/prerequisite's
+  ssr_mini_mathcomp.v and ssr_ssrsyntax1.v and Corelib's Setoids), and the
+  output of test-suite/output ssr_clear, ssr_error_multiple_intro_after_case,
+  ssr_explain_match, ssr_multirule_universes, ssr_pred, ssr_under and
+  warn_ssr_rewrite matches their .out files (run from the test-suite
+  directory for the `./output/` prefix).
+- **Ltac2.** `plugins/ltac2` is `src/plugins/ltac2` (one package, dune
+  library `ltac2_plugin`, plugin `rocq-runtime.plugins.ltac2` declared in
+  ltac2_plugin.mbt: tac2expr, tac2qexpr, tac2types, tac2dyn, tac2bt,
+  tac2val, tac2env, tac2ffi, tac2print, tac2subst, tac2syn,
+  tac2typing_env, tac2externals, tac2extffi, tac2match, tac2quote,
+  tac2core, tac2tactics, tac2stdlib, tac2interp, tac2intern, tac2entries,
+  tac2extravals and g_ltac2.mlg; large modules split into `_partN` files)
+  and `plugins/ltac2_ltac1` is `src/plugins/ltac2_ltac1` (tac2quote_ltac1,
+  tac2stdlib_ltac1, tac2core_ltac1, g_ltac2_ltac1.mlg; plugin
+  `rocq-runtime.plugins.ltac2_ltac1`). Each package has an init_order.mbt
+  in dune link order (one `fn init` per registering `let` or former `let
+  () = ...`). Public names that clash between modules take the module name
+  without `tac2` as a prefix (`quote_of_int`, `typing_env_unify`,
+  `entries_register_notation`, `core_map_repr`, ...) and private items a
+  `t2foo_` prefix (conventions in tac2expr.mbt's header; each file header
+  lists its deviations). Main representation choices: Ltac2 closures are
+  n-ary MoonBit functions (`Closure { arity, frame?, f }`, partial and
+  over-application in `Tac2val.apply`); `Exninfo` (the Ltac2 backtrace and
+  the fatal flag attached to an exception) is emulated by a table of the
+  recent errors and their `ExnInfo` (tac2bt.mbt: `exninfo_record`,
+  `exninfo_info`, `exninfo_iraise`, `tcl_zero_info`; `Exninfo.reify` is
+  `exninfo_null`), and the additional error info is not printed for
+  `TacticFailure e`, whose handler prints `e` with the same info; `('a, 'b)
+  Arg.tag` is `ArgTag[A, B]` (two `Dyn` tags sharing a name, payloads
+  erased as `RawExt`/`GlbExt`, stored in libraries through per-tag codecs);
+  `ValStr` is a `FixedArray[Byte]` and Ltac2's `int` is a 32-bit `Int`;
+  `Tac2syn`'s typed syntax classes are `Syntax[A]`/`SyntaxSeq[A]` records
+  of a marshallable representation and a projection (`SyntaxSeq::erase`
+  replaces the existential of the "seq" class); Tac2quote's `wit_ident` and
+  `wit_reference` are `quote_wit_ident`/`quote_wit_reference` (the Stdarg
+  ones are used unqualified by g_ltac2.mlg). Library objects (tactic,
+  type, constructor, notation, abbreviation, redefinition, scope objects)
+  have generated codecs (vo_codec_gen.mbt). `scripts/ltac2.sh
+  [ROCQ_SOURCES [WORKDIR]]` compiles Init, then the 43 files of
+  theories/Ltac2 (`-boot -noinit -R <Corelib> Corelib -R . Ltac2`, the
+  flags of its _CoqProject/dune) in dependency order: all 43 compile. With
+  the driver (Ltac2 in user-contrib of a `-coqlib`), the 54 files of
+  test-suite/ltac2 compile (with Corelib's Setoid, PrimInt63, PrimArray
+  and BinNums) and the output of the 14 test-suite/output/ltac2*.v files
+  matches their .out files. Tests: registration and uptodate tests, and
+  ltac2_e2e_*test.mbt in src/plugins/ltac2_ltac1 (68 tests: the 54 files of
+  test-suite/ltac2 must run without error, the 14 test-suite/output
+  ltac2*.v files must print their .out file; the harness emulates the
+  STM's `Undo` and the command location of unlocated warnings), which
+  first compile Corelib/Init, the Corelib files the tests need and the
+  whole Ltac2 library from the upstream sources into an in-memory library
+  store. The web playground loads Ltac2 (`-Q /ltac2 Ltac2`).
+
 ### Boot and sysinit
 
 `src/boot` ports boot/ (env, path, util, usage) and config/coq_config
@@ -1296,7 +1396,8 @@ there are no signals (Ctrl-C does not interrupt), and Coqtop's
   `pp-mlg`, ...) print "Error:
   the subcommand X is not available in the MoonBit port of Rocq." and exit
   with 1. It links ltac, tauto, syntax, cc, firstorder, derive, extraction,
-  btauto, rtauto, ring and nsatz. Example:
+  btauto, rtauto, ring, nsatz, ssrmatching, ssreflect and
+  ssreflect_rewrite. Example:
   `cd theories/Corelib && rocq compile -boot -noinit -R . Corelib
   Init/Logic.v`; `printf 'Check 1.\n' | rocq repl -boot -R . Corelib`.
   `rocq repl` loads the .vo (.vos) files of the libraries it requires
@@ -1347,7 +1448,8 @@ by `.github/workflows/pages.yml`.
   next/back/backTo), `worker.js` (a module Web Worker), `app.js` (editor,
   goals and messages), `examples.js`. `scripts/build_web.sh` builds the
   native driver, compiles Corelib's Init, derive and extraction
-  (`scripts/corelib_plugins.sh`), builds `src/web` for both targets in
+  (`scripts/corelib_plugins.sh`), then ssrmatching and ssr with their
+  Program/Relations/Classes dependencies (`scripts/corelib_ssr.sh`), builds `src/web` for both targets in
   release mode and assembles `site/` (gitignored), with the .vo files in one
   `corelib.pack`. Serve it with `python3 -m http.server -d site 8000`.
   `node scripts/web_smoke.mjs site` (Node.js 22+) runs every example with

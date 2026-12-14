@@ -4,7 +4,7 @@
 // Deviations:
 // * [TacStore = Store.Make ()] is the struct [TacStore] (fields are
 //   [@clib.DynTag]s created by [TacStore::field]).
-// * [?warn:(?loc:Loc.t -> unit -> unit)] is [warn? : (@lib.Loc?) -> Unit].
+// * [?warn:(?loc:Loc.t -> unit -> unit)] is [warn? : (@lib.Loc?) -> Unit raise] (warnings may be errors).
 // * [TacticTab = Nametab.EasyNoWarn(TacticV)()] is the
 //   [@library.ImperativeNametab[KerName]] [tenv_tactic_tab] (summary
 //   "ltac1tab", stage Interp). [push_tactic] raises (OCaml: the
@@ -484,14 +484,14 @@ fn tenv_pr_tacname(t : MlTacticName) -> @lib.Pp {
 
 ///|
 /// [tac_tab]: the ML tactic table.
-let tenv_tac_tab : Map[MlTacticName, (((@lib.Loc?) -> Unit)?, Array[MlTactic])] = Map([],
+let tenv_tac_tab : Map[MlTacticName, (((@lib.Loc?) -> Unit raise)?, Array[MlTactic])] = Map([],
 )
 
 ///|
 /// [register_ml_tactic ?overwrite ?warn s t]: register an external tactic.
 pub fn register_ml_tactic(
   overwrite~ : Bool = false,
-  warn? : (@lib.Loc?) -> Unit,
+  warn? : (@lib.Loc?) -> Unit raise,
   s : MlTacticName,
   t : Array[MlTactic],
 ) -> Unit {

@@ -250,7 +250,7 @@ pub fn Tacentries::tactic_extend(
   plugin : String,
   name : String,
   level~ : Int32,
-  warn? : (@lib.Loc?) -> Unit,
+  warn? : (@lib.Loc?) -> Unit raise,
   deprecation? : @lib.Deprecation,
   rules : Array[TyML],
 ) -> Unit {

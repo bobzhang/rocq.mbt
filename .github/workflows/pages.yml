@@ -19,6 +19,9 @@ concurrency:
 env:
   # the upstream commit the port follows (the .repos/rocq checkout)
   ROCQ_COMMIT: ef3f60308d5b1acd19927915ae2deeba797a0a50
+  # the release native build compiles a ~1.5 GB C file, more than a hosted
+  # runner's memory allows; the debug driver is enough to compile Corelib
+  ROCQ_NATIVE_MODE: debug
 
 jobs:
   build:
@@ -31,13 +34,13 @@ jobs:
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
 
-      - name: Upstream Rocq sources (theories/Corelib)
+      - name: Upstream Rocq sources (theories/Corelib, theories/Ltac2)
         run: |
           mkdir -p .repos/rocq
           cd .repos/rocq
           git init -q
           git remote add origin https://github.com/rocq-prover/rocq
-          git sparse-checkout set theories/Corelib
+          git sparse-checkout set theories/Corelib theories/Ltac2
           git fetch -q --depth 1 origin "$ROCQ_COMMIT"
           git checkout -q FETCH_HEAD
 
@@ -45,9 +48,14 @@ jobs:
         with:
           node-version: 22
 
-      - name: Build the site
+      - name: Build the native driver
         run: |
           moon version --all
+          moon update
+          moon build --target native src/topbin
+
+      - name: Build the site
+        run: |
           sh scripts/build_web.sh
 
       - name: Smoke test
