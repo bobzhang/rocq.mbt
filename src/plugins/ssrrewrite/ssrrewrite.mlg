@@ -1,0 +1,350 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of plugins/ssrrewrite/ssrrewrite.mlg (empty ssrrewrite.mli): the
+   grammar rules are upstream's, the code blocks are MoonBit. Regenerate
+   ssrrewrite.mbt with
+
+     moon run src/coqpp -- -o src/plugins/ssrrewrite/ssrrewrite.mbt \
+       --init ssrrewrite_init src/plugins/ssrrewrite/ssrrewrite.mlg
+
+   (checked by uptodate_test.mbt). The extension blocks are run by
+   [ssrrewrite_init], called from init_order.mbt; the [let () = ...]
+   block declaring the option "SsrRewrite", which precedes the first
+   extension block, is the function [init_ssrrewrite], called just before
+   [ssrrewrite_init].
+
+   Deviations:
+   - The [open]s: the entries of [Procq.Constr] ([term], [pattern],
+     [lconstr]) and the witness and entries of Ssrparser and Ssrtacs
+     ([wit_ssrrwarg], [ssrrwargs], [wit_ssrclauses], [ssrclauses]) that
+     the grammar rules and the generated code name unqualified are aliases
+     defined in the first code block; the functions of Ssrtacticals,
+     Ssrequality and Ssrtacs ([tclCLAUSES], [ssrrewritetac],
+     [pr_ssrrwargs]) are qualified ([@ssr.tcl_clauses], ...), and so are
+     the constructors of Constrexpr.
+   - The warning (the first [warn_deprecated_rewrite], shadowed upstream)
+     is [warn_deprecated_rewrite_msg]; the second, [?loc -> unit -> unit],
+     is [warn_deprecated_rewrite(loc)] (the [WARN] function of
+     Tacentries, which may raise when the warning is an error).
+     [Deprecation.Version.v9_3] is [Deprecation::get_generic_cat("9.3")].
+   - [ssr_rewrite_syntax] is a [Ref] registered as a summary;
+     [Char.chr 123] is [(123).unsafe_to_char()]; [key.[0]] is the first
+     character of the keyword (the compared characters are ASCII), and
+     raises [Invalid_argument "index out of bounds"] on an empty keyword
+     as OCaml's.
+   - [no_ct] and [no_rt] are functions of no argument (their [None]s are
+     polymorphic upstream); [mk_dthen ?loc dp c] takes its optional [loc]
+     last.
+   - The types of the arguments are given by the type aliases [Wit_x] /
+     [Entry_x] (see src/coqpp/README.md). *)
+
+{
+
+// Port of plugins/ssrrewrite/ssrrewrite.mlg (generated from ssrrewrite.mlg
+// by coqpp: the code blocks are copied verbatim). See ssrrewrite.mlg for
+// the deviations.
+
+// open Procq.Constr, Ssreflect_plugin.Ssrparser, Ssreflect_plugin.Ssrtacs:
+// the entries and witnesses that the grammar rules and the generated code
+// name unqualified.
+
+///|
+/// [Procq.Constr.term]
+#warnings("-unused_value")
+let term : @parsing.Entry[@interp.ConstrExpr] = @parsing.term
+
+///|
+/// [Procq.Constr.pattern]
+#warnings("-unused_value")
+let pattern : @parsing.Entry[@interp.CasesPatternExpr] = @parsing.pattern
+
+///|
+/// [Procq.Constr.lconstr]
+#warnings("-unused_value")
+let lconstr : @parsing.Entry[@interp.ConstrExpr] = @parsing.lconstr
+
+///|
+/// [Ssrtacs.wit_ssrrwarg]
+#warnings("-unused_value")
+let wit_ssrrwarg : @pretyping.GenargType[
+  @ssr.SsrRwarg,
+  @ssr.SsrRwarg,
+  @ssr.SsrRwarg,
+] = @ssr.wit_ssrrwarg
+
+///|
+/// [Ssrtacs.ssrrwargs]
+#warnings("-unused_value")
+let ssrrwargs : @parsing.Entry[@list.List[@ssr.SsrRwarg]] = @ssr.ssrrwargs
+
+///|
+/// [Ssrparser.wit_ssrclauses]
+#warnings("-unused_value")
+let wit_ssrclauses : @pretyping.GenargType[
+  @ssr.Clauses,
+  @ssr.Clauses,
+  @ssr.Clauses,
+] = @ssr.wit_ssrclauses
+
+///|
+/// [Ssrparser.ssrclauses]
+#warnings("-unused_value")
+let ssrclauses : @parsing.Entry[@ssr.Clauses] = @ssr.ssrclauses
+
+///|
+/// [warn_deprecated_rewrite] (the warning)
+let warn_deprecated_rewrite_msg : @lib.WarnMsg[Unit] = @lib.CWarnings::create(
+  name="rewrite-rw",
+  category=@lib.Deprecation::get_generic_cat("9.3"),
+  quickfix=(loc, _) => [@lib.Quickfix::make(loc~, @lib.str("rw"))],
+  _ => @lib.str(
+    "The ssreflect 'rewrite' tactic has been renamed 'rw' (available from Rocq 9.3).",
+  ),
+)
+
+///|
+/// [warn_deprecated_rewrite ?loc ()]
+fn warn_deprecated_rewrite(loc : @lib.Loc?) -> Unit raise {
+  // 7 = length "rewrite"
+  let loc = loc.map(l => l.sub(0, 7))
+  warn_deprecated_rewrite_msg.warn((), loc?)
+}
+
+}
+
+DECLARE PLUGIN "rocq-runtime.plugins.ssreflect_rewrite"
+
+(* The user is supposed to Require Import ssreflect or Require ssreflect   *)
+(* and Import ssreflect.SsrSyntax to obtain these keywords and as a        *)
+(* consequence the extended ssreflect grammar.                             *)
+IGNORE KEYWORDS
+
+(* type ssrrwargs = ssrrwarg list *)
+
+{
+
+///|
+type Wit_ssrrewriteargs = @pretyping.GenargType[
+  @list.List[@ssr.SsrRwarg],
+  @list.List[@ssr.SsrRwarg],
+  @list.List[@ssr.SsrRwarg],
+]
+
+///|
+type Entry_ssrrewriteargs = @parsing.Entry[@list.List[@ssr.SsrRwarg]]
+
+}
+
+ARGUMENT EXTEND ssrrewriteargs TYPED AS ssrrwarg list PRINTED BY { @ssr.pr_ssrrwargs }
+END
+
+{
+
+///|
+/// [ssr_rewrite_syntax]
+let ssr_rewrite_syntax : Ref[Bool] = @library.Summary::ref_(
+  name="SSR:rewrite",
+  true,
+)
+
+///|
+/// The [let () = ...] declaring the option [SsrRewrite].
+pub fn init_ssrrewrite() -> Unit {
+  @library.declare_bool_option({
+    optstage: Synterp,
+    optkey: ["SsrRewrite"],
+    optread: () => ssr_rewrite_syntax.val,
+    optdepr: None,
+    optwrite: b => ssr_rewrite_syntax.val = b,
+  }) catch {
+    e =>
+      abort(
+        "Ssrrewrite: cannot declare option: " +
+        @lib.string_of_ppcmds(@lib.CErrors::print(e)),
+      )
+  }
+}
+
+///|
+/// [lbrace]
+/// Workaround to a limitation of coqpp
+let lbrace : Char = (123).unsafe_to_char()
+
+///|
+/// [test kwstate strm] (of [test_ssr_rewrite_syntax])
+fn test_ssr_rewrite_syntax_fun(
+  kwstate : @parsing.KeywordState,
+  strm : @gramlib.LStream[@parsing.KeywordState, @parsing.Tok],
+) -> Result[Unit, Unit] raise {
+  if !ssr_rewrite_syntax.val {
+    Err(())
+  } else if @ltac.ssr_rewrite_loaded() {
+    Ok(())
+  } else {
+    match strm.peek_nth(kwstate, 0) {
+      Some(KEYWORD(key)) => {
+        let c = match key.get_char(0) {
+          Some(c) => c
+          None => raise @clib.InvalidArgument("index out of bounds")
+        }
+        if [lbrace, '[', '/'].contains(c) {
+          Ok(())
+        } else {
+          Err(())
+        }
+      }
+      _ => Err(())
+    }
+  }
+}
+
+///|
+/// [test_ssr_rewrite_syntax]
+let test_ssr_rewrite_syntax : @parsing.Entry[Unit] = @parsing.Procq::entry_of_parser(
+  "test_ssr_rewrite_syntax",
+  (kw, s) => test_ssr_rewrite_syntax_fun(kw, s),
+)
+
+}
+
+GRAMMAR EXTEND Gram
+  GLOBAL: ssrrewriteargs;
+  ssrrewriteargs: TOP [[ test_ssr_rewrite_syntax; a = ssrrwargs -> { a } ]];
+END
+
+(** The "rewrite" tactic *)
+
+TACTIC EXTEND ssrrewrite WARN { warn_deprecated_rewrite }
+  | [ "rewrite" ssrrewriteargs(args) ssrclauses(clauses) ] ->
+    { @ssr.tcl_clauses(@ssr.ssrrewritetac(ist, args), clauses) }
+END
+
+{
+
+// global syntactic changes and vernacular commands
+
+// Alternative notations for "match" and anonymous arguments.
+
+// Syntax:
+//  if <term> is <pattern> then ... else ...
+//  if <term> is <pattern> [in ..] return ... then ... else ...
+// The scope of a top-level 'as' in the pattern extends over the
+// 'return' type (dependent if/let).
+// in b       (*^--ALTERNATIVE INNER LET--------^ *)
+
+// Caveat : There is no pretty-printing support, since this would
+// require a modification to the Rocq kernel (adding a new match
+// display style -- why aren't these strings?); also, the v8.1
+// pretty-printer only allows extension hooks for printing
+// integer or string literals.
+//   Also note that in the v8 grammar "is" needs to be a keyword;
+// as this can't be done from an ML extension file, the new
+// syntax will only work when ssreflect.v is imported.
+
+///|
+/// [no_ct]
+fn no_ct() -> (@lib.CAst[@kernel.Name]?, @interp.CasesPatternExpr?) {
+  (None, None)
+}
+
+///|
+/// [no_rt]
+fn no_rt() -> @interp.ConstrExpr? {
+  None
+}
+
+///|
+/// [aliasvar]
+fn aliasvar(
+  mp : @list.List[@list.List[@interp.CasesPatternExpr]],
+) -> @lib.CAst[@kernel.Name]? {
+  match mp {
+    More(More({ v: CPatAlias(_, na), .. }, tail=Empty), tail=Empty) => Some(na)
+    _ => None
+  }
+}
+
+///|
+/// [mk_cnotype mp]
+fn mk_cnotype(
+  mp : @list.List[@list.List[@interp.CasesPatternExpr]],
+) -> (@lib.CAst[@kernel.Name]?, @interp.CasesPatternExpr?) {
+  (aliasvar(mp), None)
+}
+
+///|
+/// [mk_ctype mp t]
+fn mk_ctype(
+  mp : @list.List[@list.List[@interp.CasesPatternExpr]],
+  t : @interp.CasesPatternExpr,
+) -> (@lib.CAst[@kernel.Name]?, @interp.CasesPatternExpr?) {
+  (aliasvar(mp), Some(t))
+}
+
+///|
+/// [mk_rtype t]
+fn mk_rtype(t : @interp.ConstrExpr) -> @interp.ConstrExpr? {
+  Some(t)
+}
+
+///|
+/// [mk_dthen ?loc (mp, ct, rt) c]
+fn mk_dthen(
+  dp : (
+    @list.List[@list.List[@interp.CasesPatternExpr]],
+    (@lib.CAst[@kernel.Name]?, @interp.CasesPatternExpr?),
+    @interp.ConstrExpr?,
+  ),
+  c : @interp.ConstrExpr,
+  loc? : @lib.Loc,
+) -> (
+  @interp.BranchExpr,
+  (@lib.CAst[@kernel.Name]?, @interp.CasesPatternExpr?),
+  @interp.ConstrExpr?,
+) {
+  let (mp, ct, rt) = dp
+  (@lib.CAst::make(loc?, (mp, c)), ct, rt)
+}
+
+///|
+/// [mk_pat c (na, t)]
+fn mk_pat(
+  c : @interp.ConstrExpr,
+  nat : (@lib.CAst[@kernel.Name]?, @interp.CasesPatternExpr?),
+) -> @interp.CaseExpr {
+  let (na, t) = nat
+  (c, na, t)
+}
+
+}
+
+GRAMMAR EXTEND Gram
+  GLOBAL: term;
+  ssr_rtype: [[ "return"; t = term LEVEL "100" -> { mk_rtype(t) } ]];
+  ssr_mpat: [[ p = pattern -> { @list.List([@list.List([p])]) } ]];
+  ssr_dpat: [
+    [ mp = ssr_mpat; "in"; t = pattern; rt = ssr_rtype -> { (mp, mk_ctype(mp, t), rt) }
+    | mp = ssr_mpat; rt = ssr_rtype -> { (mp, mk_cnotype(mp), rt) }
+    | mp = ssr_mpat -> { (mp, no_ct(), no_rt()) }
+  ] ];
+  ssr_dthen: [[ dp = ssr_dpat; "then"; c = lconstr -> { mk_dthen(loc~, dp, c) } ]];
+  ssr_elsepat: [[ "else" -> { @list.List([@list.List([@lib.CAst::make(loc~, @interp.CasesPatternExprR::CPatAtom(None))])]) } ]];
+  ssr_else: [[ mp = ssr_elsepat; c = lconstr -> { @lib.CAst::make(loc~, (mp, c)) } ]];
+  term: LEVEL "10" [
+    [ "if"; c = term LEVEL "200";"isn't";db1 = ssr_dthen; b2 = ssr_else ->
+      { let (b1, ct, rt) = db1
+      let (b1, b2) = {
+        let ({ loc: l1, v: (p1, r1) }, { loc: l2, v: (p2, r2) }) = (b1, b2)
+        (@lib.CAst::make(loc?=l1, (p1, r2)), @lib.CAst::make(loc?=l2, (p2, r1)))
+      }
+      @lib.CAst::make(loc~, @interp.ConstrExprR::CCases(MatchStyle, rt, @list.List([mk_pat(c, ct)]), @list.List([b1, b2]))) }
+  ] ];
+END

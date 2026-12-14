@@ -1,0 +1,194 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* (c) Copyright 2006-2015 Microsoft Corporation and Inria.             *)
+
+(* Port of plugins/ssrmatching/g_ssrmatching.mlg: the grammar rules are
+   upstream's, the code blocks are MoonBit. Regenerate g_ssrmatching.mbt
+   with
+
+     moon run src/coqpp -- -o src/plugins/ssrmatching/g_ssrmatching.mbt \
+       --init g_ssrmatching_init src/plugins/ssrmatching/g_ssrmatching.mlg
+
+   (checked by uptodate_test.mbt). The extension blocks are run by
+   [g_ssrmatching_init], called from init_order.mbt after the plugin is
+   declared to Mltop.
+
+   Deviations:
+   - The entries [Procq.Constr.constr] and [lconstr] (upstream opens
+     [Procq.Constr]) are package-level aliases defined in the first code
+     block.
+   - Upstream shadows [pr_rpattern] and [pr_ssrterm] with the printers
+     ignoring their first three arguments ([let pr_rpattern _ _ _ =
+     pr_rpattern]); here the printers are lambdas written in the PRINTED BY
+     clauses ([_ => _ => _ => p => pr_rpattern(p)]).
+   - [Internal.interp_rpattern] (opened upstream) is
+     [internal_interp_rpattern]; [Internal.interp_ssrterm] is
+     [interp_ssrterm] (see ssrmatching_part3.mbt).
+   - The types of the arguments are given by the type aliases [Wit_x] /
+     [Entry_x] (see src/coqpp/README.md).
+   - [input_ssrtermkind] is the closure given to [Procq.Entry.of_parser]
+     ([@parsing.Procq::entry_of_parser]); [Tok.KEYWORD] is
+     [@parsing.Token::KEYWORD]. *)
+
+{
+// Port of plugins/ssrmatching/g_ssrmatching.mlg (generated from
+// g_ssrmatching.mlg by coqpp: the code blocks are copied verbatim). See
+// g_ssrmatching.mlg for the deviations.
+
+///|
+/// [Procq.Constr.constr] (upstream opens [Procq.Constr])
+#warnings("-unused_value")
+let constr : @parsing.Entry[@interp.ConstrExpr] = @parsing.constr
+
+///|
+/// [Procq.Constr.lconstr]
+#warnings("-unused_value")
+let lconstr : @parsing.Entry[@interp.ConstrExpr] = @parsing.lconstr
+}
+
+DECLARE PLUGIN "rocq-runtime.plugins.ssrmatching"
+
+(* The user is supposed to Require Import ssreflect or Require ssreflect   *)
+(* and Import ssreflect.SsrSyntax to obtain these keywords and as a        *)
+(* consequence the extended ssreflect grammar.                             *)
+IGNORE KEYWORDS
+
+{
+
+///|
+type Wit_rpattern = @pretyping.GenargType[Rpattern, Rpattern, Rpattern]
+
+///|
+type Entry_rpattern = @parsing.Entry[Rpattern]
+
+}
+
+ARGUMENT EXTEND rpattern
+  TYPED AS rpatternty
+  PRINTED BY { _ => _ => _ => p => pr_rpattern(p) }
+  INTERPRETED BY { ist => env => sigma => p => internal_interp_rpattern(ist, env, sigma, p) }
+  GLOBALIZED BY { ist => p => glob_rpattern(ist, p) }
+  SUBSTITUTED BY { subst => p => subst_rpattern(subst, p) }
+  | [ lconstr(c) ] -> { mk_rpattern(T(mk_lterm(c, None))) }
+  | [ "in" lconstr(c) ] -> { mk_rpattern(In_T(mk_lterm(c, None))) }
+  | [ lconstr(x) "in" lconstr(c) ] ->
+    { mk_rpattern(X_In_T((mk_lterm(x, None), mk_lterm(c, None)))) }
+  | [ "in" lconstr(x) "in" lconstr(c) ] ->
+    { mk_rpattern(In_X_In_T((mk_lterm(x, None), mk_lterm(c, None)))) }
+  | [ lconstr(e) "in" lconstr(x) "in" lconstr(c) ] ->
+    { mk_rpattern(E_In_X_In_T(mk_lterm(e, None), (mk_lterm(x, None), mk_lterm(c, None)))) }
+  | [ lconstr(e) "as" lconstr(x) "in" lconstr(c) ] ->
+    { mk_rpattern(E_As_X_In_T(mk_lterm(e, None), (mk_lterm(x, None), mk_lterm(c, None)))) }
+END
+
+{
+
+///|
+type Wit_cpattern = @pretyping.GenargType[Cpattern, Cpattern, Cpattern]
+
+///|
+type Entry_cpattern = @parsing.Entry[Cpattern]
+
+}
+
+ARGUMENT EXTEND cpattern
+     PRINTED BY { _ => _ => _ => t => pr_ssrterm(t) }
+     INTERPRETED BY { ist => env => sigma => t => interp_ssrterm(ist, env, sigma, t) }
+     GLOBALIZED BY { ist => t => glob_cpattern(ist, t) } SUBSTITUTED BY { subst => t => subst_ssrterm(subst, t) }
+     RAW_PRINTED BY { _ => _ => _ => t => pr_ssrterm(t) }
+     GLOB_PRINTED BY { _ => _ => _ => t => pr_ssrterm(t) }
+| [ "Qed" constr(c) ] -> { mk_lterm(c, None) }
+END
+
+{
+
+///|
+/// [input_ssrtermkind kwstate strm]
+fn input_ssrtermkind(
+  kwstate : @parsing.KeywordState,
+  strm : @gramlib.LStream[@parsing.KeywordState, @parsing.Tok],
+) -> Result[SsrTermKind, Unit] raise {
+  match strm.peek_nth(kwstate, 0) {
+    Some(KEYWORD("(")) => Ok(InParens)
+    Some(KEYWORD("@")) => Ok(WithAt)
+    Some(_) => Ok(NoFlag)
+    None => Err(()) // NB this never happens, instead we get a EOI token
+  }
+}
+
+///|
+/// [ssrtermkind]
+let ssrtermkind : @parsing.Entry[SsrTermKind] = @parsing.Procq::entry_of_parser(
+  "ssrtermkind",
+  (kwstate, strm) => input_ssrtermkind(kwstate, strm),
+)
+
+}
+
+GRAMMAR EXTEND Gram
+  GLOBAL: cpattern;
+  cpattern: TOP [[ k = ssrtermkind; c = constr -> {
+    let pattern = mk_term(k, c, None)
+    if loc_of_cpattern(pattern) != Some(loc) && k == InParens {
+      mk_term(Cpattern, c, None)
+    } else {
+      pattern
+    } } ]];
+END
+
+{
+
+///|
+type Wit_lcpattern = Wit_cpattern
+
+///|
+type Entry_lcpattern = Entry_cpattern
+
+}
+
+ARGUMENT EXTEND lcpattern
+     TYPED AS cpattern
+     PRINTED BY { _ => _ => _ => t => pr_ssrterm(t) }
+     INTERPRETED BY { ist => env => sigma => t => interp_ssrterm(ist, env, sigma, t) }
+     GLOBALIZED BY { ist => t => glob_cpattern(ist, t) } SUBSTITUTED BY { subst => t => subst_ssrterm(subst, t) }
+     RAW_PRINTED BY { _ => _ => _ => t => pr_ssrterm(t) }
+     GLOB_PRINTED BY { _ => _ => _ => t => pr_ssrterm(t) }
+| [ "Qed" lconstr(c) ] -> { mk_lterm(c, None) }
+END
+
+GRAMMAR EXTEND Gram
+  GLOBAL: lcpattern;
+  lcpattern: TOP [[ k = ssrtermkind; c = lconstr -> {
+    let pattern = mk_term(k, c, None)
+    if loc_of_cpattern(pattern) != Some(loc) && k == InParens {
+      mk_term(Cpattern, c, None)
+    } else {
+      pattern
+    } } ]];
+END
+
+{
+
+///|
+type Wit_ssrpatternarg = Wit_rpattern
+
+///|
+type Entry_ssrpatternarg = Entry_rpattern
+
+}
+
+ARGUMENT EXTEND ssrpatternarg TYPED AS rpattern PRINTED BY { _ => _ => _ => p => pr_rpattern(p) }
+| [ rpattern(pat) ] -> { pat }
+END
+
+TACTIC EXTEND ssrinstoftpat
+| [ "ssrinstancesoftpat" cpattern(arg) ] -> { ssrinstancesof(arg) }
+END

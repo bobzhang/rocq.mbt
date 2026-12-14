@@ -1,0 +1,29 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/plugins/ssrrewrite"
+
+import {
+  "bobzhang/rocq/src/interp",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/parsing",
+  "bobzhang/rocq/src/plugins/ssr",
+  "bobzhang/rocq/src/plugins/ssrmatching",
+  "bobzhang/rocq/src/pretyping",
+  "moonbitlang/core/list",
+}
+
+// Values
+pub fn init_ssrrewrite() -> Unit
+
+pub let ssrrewrite_plugin_name : String
+
+pub let ssrrewriteargs : @parsing.Entry[@list.List[((@ssrmatching.SsrDir, (Int32, @ssr.SsrMmod)), (((@list.List[@ssr.SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.SsrPattern[(@ssrmatching.Cpattern, @ssrmatching.Cpattern), @ssrmatching.Cpattern]?), (@ssr.SsrWkind, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))))]]
+
+pub let wit_ssrrewriteargs : @pretyping.GenargType[@list.List[((@ssrmatching.SsrDir, (Int32, @ssr.SsrMmod)), (((@list.List[@ssr.SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.SsrPattern[(@ssrmatching.Cpattern, @ssrmatching.Cpattern), @ssrmatching.Cpattern]?), (@ssr.SsrWkind, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))))], @list.List[((@ssrmatching.SsrDir, (Int32, @ssr.SsrMmod)), (((@list.List[@ssr.SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.SsrPattern[(@ssrmatching.Cpattern, @ssrmatching.Cpattern), @ssrmatching.Cpattern]?), (@ssr.SsrWkind, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))))], @list.List[((@ssrmatching.SsrDir, (Int32, @ssr.SsrMmod)), (((@list.List[@ssr.SsrHyp]?, (Bool, @list.List[Int32])?), @ssrmatching.SsrPattern[(@ssrmatching.Cpattern, @ssrmatching.Cpattern), @ssrmatching.Cpattern]?), (@ssr.SsrWkind, (@ssrmatching.SsrTermKind, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)))))]]
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

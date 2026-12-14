@@ -36,6 +36,9 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `plugins/rtauto/` | `src/plugins/rtauto` | ported (see Plugins) |
 | `plugins/ring/` | `src/plugins/ring` | ported (see Plugins) |
 | `plugins/nsatz/` | `src/plugins/nsatz_core`, `src/plugins/nsatz` | ported (see Plugins) |
+| `plugins/ssrmatching/` | `src/plugins/ssrmatching` | ported (see Plugins) |
+| `plugins/ssr/` | `src/plugins/ssr` | ported (see Plugins) |
+| `plugins/ssrrewrite/` | `src/plugins/ssrrewrite` | ported (see Plugins) |
 | `boot/`, `config/` | `src/boot`       | ported (see Boot and sysinit) |
 | `sysinit/`, `lib/envars.ml`, `lib/rocq_package.ml` | `src/sysinit` | ported (see Boot and sysinit) |
 | `stm/`        | `src/stm`          | ported without workers (see STM) |
@@ -1193,6 +1196,54 @@ is `src/plugins/syntax`. Every module and grammar file is ported (the
   raise a kernel anomaly ("Constant ... does not appear in the
   environment"), which blocks test-suite extraction_dep.v and bug_20989.v.
 
+- **ssreflect.** `plugins/ssrmatching` is `src/plugins/ssrmatching`
+  (ssrmatching.ml in ssrmatching{,_part2,_part3}.mbt; g_ssrmatching.mlg;
+  plugin `rocq-runtime.plugins.ssrmatching`, depending on ltac),
+  `plugins/ssr` is `src/plugins/ssr` (one package: ssrast, ssrprinters,
+  ssrcommon, ssrview, ssrvernac.mlg, ssrtacticals, ssrbwd, ssrelim,
+  ssrequality, ssripats, ssrfwd, ssrparser.mlg, ssrtacs.mlg; large modules
+  split into `_part2`/`_part3` files; plugin
+  `rocq-runtime.plugins.ssreflect`, declared in ssr_plugin.mbt) and
+  `plugins/ssrrewrite` is `src/plugins/ssrrewrite` (ssrrewrite.mlg; plugin
+  `rocq-runtime.plugins.ssreflect_rewrite`). Each package has an
+  init_order.mbt in dune link order; the module-level effects (`let _ =
+  add_internal_name ...`, `Tacenv` registrations, `register_ssrtac`,
+  grammar extensions) are `init_*` functions or kept-alive registering
+  `let`s. Names that clash between modules of the ssr package take a module
+  prefix (`ssrv_`, `ssrip_`, `ssrf_`, ...; documented in each file header);
+  the entries and witnesses shared by the three .mlg files are aliased in
+  ssr_aliases.mbt. Library objects: `VIEW_ADAPTOR_DB` (ssrview, payload
+  `(AdaptorKind, GlobConstr)`) and `SsrGrammar` (ssrparser, payload
+  `TacticGrammarObj`, the `register_ssrtac` aliases), plus the ML-tactic
+  cache objects of `Mltop`. The raw/glob types of the ARGUMENT EXTENDs
+  have generated codecs (vo_codec_gen.mbt); `Cpattern` (ssrmatching),
+  `AdaptorKind`, `AstGlobEnv`, `AstClosureTerm` and `TacticGrammarObj`
+  have hand-written ones (a closure's interpretation, when present, is not
+  storable: encoding it aborts, and decoding gives `None`). The private
+  exceptions (`NoMatch`, `FoundUnif`, `NotEnoughProducts`, ...) are private
+  suberrors or option results; `List.memq`/`==` on terms and tuples are
+  `physical_equal` or structural equality as documented per file;
+  `Environ.QConstant/QGlobRef/QProjection.equal` are `==` (canonical
+  names). The TACTIC EXTEND `WARN` closure of ltac (`Tacentries`) may
+  raise, as ssrtacs needs. Tests: registration tests, white-box tests of
+  the printers, intro patterns and parsers, ssr_e2e_test.mbt (41 tests:
+  test-suite/output ssr_clear, ssr_error_multiple_intro_after_case,
+  ssr_explain_match and ssr_under against their .out files, and about 40
+  test-suite/ssr scripts) and ssrrewrite_e2e_test.mbt (13 tests:
+  warn_ssr_rewrite.out and the scripts that use ssreflect's `rewrite`),
+  with a prelude of Init and the verbatim ssrmatching.v, ssrclasses.v,
+  ssrunder.v, ssreflect_rw.v (and ssreflect.v) sentences.
+  `scripts/corelib_ssr.sh [ROCQ_SOURCES [WORKDIR]]` compiles Init, the
+  Program/Relations/Classes files they need, then ssrmatching/ssrmatching.v
+  and ssr/{ssrclasses, ssrunder, ssreflect_rw, ssreflect, ssrfun, ssrbool,
+  ssrsetoid}.v in dependency order: all 8 compile. With the driver, the 95
+  files of test-suite/ssr compile (after test-suite/prerequisite's
+  ssr_mini_mathcomp.v and ssr_ssrsyntax1.v and Corelib's Setoids), and the
+  output of test-suite/output ssr_clear, ssr_error_multiple_intro_after_case,
+  ssr_explain_match, ssr_multirule_universes, ssr_pred, ssr_under and
+  warn_ssr_rewrite matches their .out files (run from the test-suite
+  directory for the `./output/` prefix).
+
 ### Boot and sysinit
 
 `src/boot` ports boot/ (env, path, util, usage) and config/coq_config
@@ -1296,7 +1347,8 @@ there are no signals (Ctrl-C does not interrupt), and Coqtop's
   `pp-mlg`, ...) print "Error:
   the subcommand X is not available in the MoonBit port of Rocq." and exit
   with 1. It links ltac, tauto, syntax, cc, firstorder, derive, extraction,
-  btauto, rtauto, ring and nsatz. Example:
+  btauto, rtauto, ring, nsatz, ssrmatching, ssreflect and
+  ssreflect_rewrite. Example:
   `cd theories/Corelib && rocq compile -boot -noinit -R . Corelib
   Init/Logic.v`; `printf 'Check 1.\n' | rocq repl -boot -R . Corelib`.
   `rocq repl` loads the .vo (.vos) files of the libraries it requires
