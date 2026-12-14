@@ -4,6 +4,7 @@ import {
   "bobzhang/rocq/src/kernel",
   "bobzhang/rocq/src/library",
   "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/pretyping",
   "bobzhang/rocq/src/interp",
   "bobzhang/rocq/src/printing",
   "bobzhang/rocq/src/vernac",

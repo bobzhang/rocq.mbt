@@ -279,7 +279,12 @@ fn init {
 
 // Haskell (haskell.mbt): stage 2b
 
-// Extraction (extraction.mbt): stage 2a
+// Extraction (extraction.mbt, extraction_part2.mbt)
+
+///|
+fn init {
+  init_extraction()
+}
 
 // Extract_env (extract_env.mbt): stage 3
 
