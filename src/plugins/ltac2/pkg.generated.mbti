@@ -38,6 +38,10 @@ pub fn arity_suc(Int32) -> Int32
 
 pub fn[A] array(FfiRepr[A]) -> FfiRepr[Array[A]]
 
+pub fn[A, F] arrow(FfiRepr[A], Spec[F]) -> Spec[(A) -> F raise]
+
+pub fn[A, F] arrow_conv((Valexpr) -> A, Spec[F]) -> Spec[(A) -> F raise]
+
 pub let binder : FfiRepr[(@kernel.BinderAnnot, @kernel.Constr)]
 
 pub let block : FfiRepr[(Int32, Array[Valexpr])]
@@ -64,6 +68,8 @@ pub let constructor : FfiRepr[@kernel.Constructor]
 
 pub let coq_prefix : @kernel.ModPath
 
+pub fn[F] define(MlTacticName, Spec[F], F) -> Unit
+
 pub fn define_abbrev(@kernel.KerName, AbbrevData) -> Unit
 
 pub fn define_constructor(@kernel.KerName, ConstructorData) -> Unit
@@ -77,6 +83,10 @@ pub fn define_primitive(MlTacticName, Valexpr) -> Unit
 pub fn define_projection(@kernel.KerName, ProjectionData) -> Unit
 
 pub fn define_type(@kernel.KerName, (Int32, GlbTypedef)) -> Unit
+
+pub fn[R] eret(FfiRepr[R]) -> Spec[(@kernel.Env, @engine.EvarMap) -> R raise]
+
+pub fn[R] eret_conv((R) -> Valexpr) -> Spec[(@kernel.Env, @engine.EvarMap) -> R raise]
 
 pub let err : FfiRepr[(Error, ExnInfo)]
 
@@ -130,6 +140,10 @@ pub fn get_compiled_global(@kernel.KerName) -> (CompileInfo, Valexpr)?
 
 pub fn globals() -> @sorted_map.SortedMap[@kernel.KerName, GlobalData]
 
+pub fn[R] gret(FfiRepr[R]) -> Spec[(@engine.Goal) -> R raise]
+
+pub fn[R] gret_conv((R) -> Valexpr) -> Spec[(@engine.Goal) -> R raise]
+
 pub let ident : FfiRepr[String]
 
 pub let ind_data : FfiRepr[(@kernel.Inductive, @kernel.MutualInductiveBody)]
@@ -181,6 +195,8 @@ pub fn locate_type(@lib.CAst[@library.FullPath]) -> @kernel.KerName raise
 pub let ltac1_prefix : @kernel.ModPath
 
 pub let ltac2_in_ltac1_profiling : @ref.Ref[Bool]
+
+pub let ltac2_plugin_name : String
 
 pub fn[A] make_repr((A) -> Valexpr, (Valexpr) -> A) -> FfiRepr[A]
 
@@ -358,6 +374,10 @@ pub fn[A] repr_to(FfiRepr[A], Valexpr) -> A
 
 pub fn[A] result(FfiRepr[A]) -> FfiRepr[Result[A, (Error, ExnInfo)]]
 
+pub fn[R] ret(FfiRepr[R]) -> Spec[R]
+
+pub fn[R] ret_conv((R) -> Valexpr) -> Spec[R]
+
 pub let rewstrategy : FfiRepr[@tactics.PureStrategy[Unit]]
 
 pub let rocq_prefix : @kernel.ModPath
@@ -384,7 +404,11 @@ pub let string : FfiRepr[String]
 
 pub fn string_of_bytes(FixedArray[Byte]) -> String
 
+pub fn[R] tac(FfiRepr[R]) -> Spec[@engine.BackState[R, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]]
+
 pub let tac2_val_registry : @clib.DynRegistry
+
+pub fn[R] tac_conv((R) -> Valexpr) -> Spec[@engine.BackState[R, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]]
 
 pub fn[A] tcl_zero_info(Error, ExnInfo) -> @engine.BackState[A, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
@@ -1070,6 +1094,10 @@ pub(all) enum Sexpr {
   SexprStr(@lib.CAst[String])
   SexprInt(@lib.CAst[Int32])
   SexprRec(@lib.Loc?, @lib.CAst[@lib.CAst[@library.FullPath]?], @list.List[Sexpr])
+}
+
+pub struct Spec[F] {
+  // private fields
 }
 
 pub(all) enum Strexpr {
