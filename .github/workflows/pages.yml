@@ -48,6 +48,16 @@ jobs:
         with:
           node-version: 22
 
+      # The C compilation of the native driver needs more memory than the
+      # runner has (about 7 GB for a private repository): add swap.
+      - name: Swap space
+        run: |
+          sudo fallocate -l 24G /mnt/rocq.swap
+          sudo chmod 600 /mnt/rocq.swap
+          sudo mkswap /mnt/rocq.swap
+          sudo swapon /mnt/rocq.swap
+          free -h
+
       - name: Build the native driver
         run: |
           moon version --all
