@@ -4,4 +4,5 @@ import {
   "bobzhang/rocq/src/zarith",
   "moonbitlang/core/bigint",
   "moonbitlang/core/list",
+  "moonbitlang/core/math",
 }

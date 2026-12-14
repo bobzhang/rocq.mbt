@@ -10,8 +10,486 @@ import {
 }
 
 // Values
+pub fn[A : Eq] a(A) -> (@list.List[A]) -> (A, @list.List[A]) raise
+
+pub fn[A1, A2, A3, A4] abs_and(ToConstrT[A1, A2, A3], Kind, GFormula[A1, A3, A2, A4], GFormula[A1, A3, A2, A4], (Kind, GFormula[A1, A3, A2, A4], GFormula[A1, A3, A2, A4]) -> GFormula[A1, A3, A2, A4]) -> GFormula[A1, A3, A2, A4]
+
+pub fn[A1, A2, A3, A4] abs_iff(ToConstrT[A1, A2, A3], Kind, GFormula[A1, A3, A2, A4], GFormula[A1, A3, A2, A4], GFormula[A1, A3, A2, A4], GFormula[A1, A3, A2, A4], Kind, GFormula[A1, A3, A2, A4]) -> GFormula[A1, A3, A2, A4]
+
+pub fn[A1, A2, A3, A4] abs_not(ToConstrT[A1, A2, A3], Kind, GFormula[A1, A3, A2, A4], (Kind, GFormula[A1, A3, A2, A4]) -> GFormula[A1, A3, A2, A4]) -> GFormula[A1, A3, A2, A4]
+
+pub fn[A1, A2, A3, A4] abs_or(ToConstrT[A1, A2, A3], Kind, GFormula[A1, A3, A2, A4], GFormula[A1, A3, A2, A4], (Kind, GFormula[A1, A3, A2, A4], GFormula[A1, A3, A2, A4]) -> GFormula[A1, A3, A2, A4]) -> GFormula[A1, A3, A2, A4]
+
+pub fn[A1, A2, A3, A4] abst_and(ToConstrT[A1, A2, A3], (Bool, Kind, GFormula[A1, A3, A2, A4]) -> GFormula[A1, A3, A2, A4], Bool, Kind, GFormula[A1, A3, A2, A4], GFormula[A1, A3, A2, A4]) -> GFormula[A1, A3, A2, A4]
+
+pub fn[A1, A2, A3, A4] abst_eq(ToConstrT[A1, A2, A3], (A2) -> Bool, (Bool, Kind, GFormula[A1, A3, A2, A4]) -> GFormula[A1, A3, A2, A4], Bool, GFormula[A1, A3, A2, A4], GFormula[A1, A3, A2, A4]) -> GFormula[A1, A3, A2, A4]
+
+pub fn[A1, A2, A3, A4] abst_form(ToConstrT[A1, A2, A3], (A2) -> Bool, Bool, Kind, GFormula[A1, A3, A2, A4]) -> GFormula[A1, A3, A2, A4]
+
+pub fn[A1, A2, A3, A4] abst_iff(ToConstrT[A1, A2, A3], (A2) -> Bool, (Bool, Kind, GFormula[A1, A3, A2, A4]) -> GFormula[A1, A3, A2, A4], Bool, Kind, GFormula[A1, A3, A2, A4], GFormula[A1, A3, A2, A4]) -> GFormula[A1, A3, A2, A4]
+
+pub fn[A1, A2, A3, A4] abst_impl(ToConstrT[A1, A2, A3], (Bool, Kind, GFormula[A1, A3, A2, A4]) -> GFormula[A1, A3, A2, A4], Bool, A4?, Kind, GFormula[A1, A3, A2, A4], GFormula[A1, A3, A2, A4]) -> GFormula[A1, A3, A2, A4]
+
+pub fn[A1, A2, A3, A4] abst_or(ToConstrT[A1, A2, A3], (Bool, Kind, GFormula[A1, A3, A2, A4]) -> GFormula[A1, A3, A2, A4], Bool, Kind, GFormula[A1, A3, A2, A4], GFormula[A1, A3, A2, A4]) -> GFormula[A1, A3, A2, A4]
+
+pub fn[A1, A2, A3, A4] abst_simpl(ToConstrT[A1, A2, A3], (A2) -> Bool, Kind, GFormula[A1, A3, A2, A4]) -> GFormula[A1, A3, A2, A4]
+
+pub fn add(Nat, Nat) -> Nat
+
+pub fn[A1, A2] add_term((A1) -> Bool, (A1, A1) -> A1?, (A1, A2), @list.List[(A1, A2)]) -> @list.List[(A1, A2)]?
+
+pub fn[A1, A2, A3, A4] aformula(ToConstrT[A1, A2, A3], Kind, GFormula[A1, A3, A2, A4]) -> A3
+
+pub fn[A, B, C] allpairs((A, B) -> C raise?, @list.List[A], @list.List[B]) -> @list.List[C] raise?
+
+pub fn[A1, A2] and_cnf(@list.List[@list.List[(A1, A2)]], @list.List[@list.List[(A1, A2)]]) -> @list.List[@list.List[(A1, A2)]]
+
+pub fn[A1, A2] and_cnf_opt(@list.List[@list.List[(A1, A2)]], @list.List[@list.List[(A1, A2)]]) -> @list.List[@list.List[(A1, A2)]]
+
+pub fn[A1] app(@list.List[A1], @list.List[A1]) -> @list.List[A1]
+
+pub fn[A : SosKey, B] apply(Func[A, B], A) -> B raise
+
+pub fn[I, A] atleast(Int32, (I) -> (A, I) raise) -> (I) -> (@list.List[A], I) raise
+
+pub fn bound_var(Positive) -> Formula[Z]
+
+pub fn ceiling(Z, Z) -> Z
+
+pub fn[A1] check_inconsistent(A1, (A1, A1) -> Bool, (A1, A1) -> Bool, (Pol[A1], Op1)) -> Bool
+
+pub fn[A1] check_normalised_formulas(A1, A1, (A1, A1) -> A1, (A1, A1) -> A1, (A1, A1) -> Bool, (A1, A1) -> Bool, @list.List[(Pol[A1], Op1)], Psatz[A1]) -> Bool
+
+pub fn[A, B] choose(Func[A, B]) -> (A, B) raise
+
+pub fn[A1] cltb((A1, A1) -> Bool, (A1, A1) -> Bool, A1, A1) -> Bool
+
+pub fn[A1] cneqb((A1, A1) -> Bool, A1, A1) -> Bool
+
+pub fn[A1, A2, A3] cnf_checker((@list.List[(A1, A2)], A3) -> Bool, @list.List[@list.List[(A1, A2)]], @list.List[A3]) -> Bool
+
+pub fn[A1, A2] cnf_ff() -> @list.List[@list.List[(A1, A2)]]
+
+pub fn[A1, A2] cnf_negate(A1, A1, (A1, A1) -> A1, (A1, A1) -> A1, (A1, A1) -> A1, (A1) -> A1, (A1, A1) -> Bool, (A1, A1) -> Bool, Formula[A1], A2) -> @list.List[@list.List[((Pol[A1], Op1), A2)]]
+
+pub fn[A1, A2] cnf_normalise(A1, A1, (A1, A1) -> A1, (A1, A1) -> A1, (A1, A1) -> A1, (A1) -> A1, (A1, A1) -> Bool, (A1, A1) -> Bool, Formula[A1], A2) -> @list.List[@list.List[((Pol[A1], Op1), A2)]]
+
+pub fn[A1, A2] cnf_of_list(A1, (A1, A1) -> Bool, (A1, A1) -> Bool, @list.List[(Pol[A1], Op1)], A2) -> @list.List[@list.List[((Pol[A1], Op1), A2)]]
+
+pub fn[A1] cnf_of_list0(A1, @list.List[(Pol[Z], Op1)]) -> @list.List[@list.List[((Pol[Z], Op1), A1)]]
+
+pub fn[A1, A2, A3] cnf_q(Kind, GFormula[Formula[Q], A2, A1, A3]) -> (@list.List[@list.List[((Pol[Q], Op1), A1)]], Trace[A1])
+
+pub fn[A1, A2] cnf_tt() -> @list.List[@list.List[(A1, A2)]]
+
+pub fn[A1, A2, A3] cnf_z(Kind, GFormula[Formula[Z], A2, A1, A3]) -> (@list.List[@list.List[((Pol[Z], Op1), A1)]], Trace[A1])
+
+pub fn[A1, A2, A3, A4] collect_annot(Kind, GFormula[A1, A2, A3, A4]) -> @list.List[A3]
+
+pub fn[A : SosKey, B] combine((B, B) -> B raise?, (B) -> Bool raise?, Func[A, B], Func[A, B]) -> Func[A, B] raise?
+
+pub fn comp_opp(Comparison) -> Comparison
+
+pub fn[A1] cons_id(A1?, @list.List[A1]) -> @list.List[A1]
+
+pub fn[A] deepen_until(Int32, (Int32) -> A raise, Int32) -> A raise
+
+pub fn[A1] denorm(Pol[A1]) -> PExpr[A1]
+
+pub fn[A : SosKey, B] dom(Func[A, B]) -> @list.List[A]
+
+pub fn[A] end_itlist((A, A) -> A raise?, @list.List[A]) -> A raise
+
+pub fn[A1] eval_psatz(A1, A1, (A1, A1) -> A1, (A1, A1) -> A1, (A1, A1) -> Bool, (A1, A1) -> Bool, @list.List[(Pol[A1], Op1)], Psatz[A1]) -> (Pol[A1], Op1)?
+
+pub fn eval_psatz0(@list.List[(Pol[Z], Op1)], Psatz[Z]) -> (Pol[Z], Op1)?
+
+pub fn explode(String) -> @list.List[String]
+
+pub fn file_of_string(String, String) -> Unit raise SosSysError
+
+pub fn[A1] find(A1, VarMap[A1], Positive) -> A1
+
+pub fn[A1, A2, A3, A4, A5] fold_a((A5, A3) -> A5, Kind, GFormula[A1, A2, A3, A4], A5) -> A5
+
+pub fn[A1, A2] fold_left((A1, A2) -> A1, @list.List[A2], A1) -> A1
+
+pub fn[A1, A2] fold_right((A2, A1) -> A1, A1, @list.List[A2]) -> A1
+
+pub fn[A, B, C] foldl((A, B, C) -> A raise?, A, Func[B, C]) -> A raise?
+
+pub fn[A, B, C] foldr((A, B, C) -> C raise?, Func[A, B], C) -> C raise?
+
+pub fn[A : SosKey, B] fpf_single(A, B) -> Func[A, B]
+
+pub fn[A : SosKey, B] fpf_update(A, B, Func[A, B]) -> Func[A, B]
+
+pub fn[A1, A2] fst((A1, A2)) -> A1
+
+pub fn[A] funpow(Int32, (A) -> A raise?, A) -> A raise?
+
+pub fn gen_cutting_plane((Pol[Z], Op1)) -> ((Pol[Z], Z), Op1)?
+
+pub fn get_sos_file_system() -> SosFileSystem
+
+pub fn[A : SosKey, B] graph(Func[A, B]) -> @list.List[(A, B)]
+
+pub fn[A1, A2, A3, A4] ids_of_formula(Kind, GFormula[A1, A2, A3, A4]) -> @list.List[A4]
+
+pub fn implode(@list.List[String]) -> String
+
+pub fn[A, B : SosKey] increasing((A) -> B raise?, A, A) -> Bool raise?
+
+pub fn int_range(Int32, Int32) -> @list.List[Int32]
+
+pub fn[A1, A2, A3, A4] is_bool(Kind, GFormula[A1, A3, A2, A4]) -> Bool?
+
+pub fn[A1, A2] is_cnf_ff(@list.List[@list.List[(A1, A2)]]) -> Bool
+
+pub fn[A1, A2] is_cnf_tt(@list.List[@list.List[(A1, A2)]]) -> Bool
+
+pub fn is_pol_z0(Pol[Z]) -> Bool
+
+pub fn[A, B] is_undefined(Func[A, B]) -> Bool
+
+pub fn[A1, A2, A3, A4] is_x(Kind, GFormula[A1, A3, A2, A4]) -> A3?
+
+pub fn isnum(String) -> Bool raise @clib.InvalidArgument
+
+pub fn isspace(String) -> Bool raise @clib.InvalidArgument
+
+pub fn[I, A, R, B] listof((I) -> (A, R) raise, (R) -> (B, I) raise, String) -> (I) -> (@list.List[A], R) raise
+
+pub fn make_cutting_plane(Pol[Z]) -> (Pol[Z], Z)
+
+pub fn[I, A] many((I) -> (A, I) raise) -> (I) -> (@list.List[A], I) raise
+
+pub fn[A1, A2] map((A1) -> A2, @list.List[A1]) -> @list.List[A2]
+
+pub fn[A1, A2, A3, A4, A5] map_bformula(Kind, (A1) -> A2, GFormula[A1, A3, A4, A5]) -> GFormula[A2, A3, A4, A5]
+
+pub fn[A1, A2] map_formula((A2) -> A1, Formula[A2]) -> Formula[A1]
+
+pub fn[A1, A2] map_option((A1) -> A2?, A1?) -> A2?
+
+pub fn[A1, A2, A3] map_option2((A1, A2) -> A3?, A1?, A2?) -> A3?
+
+pub fn[A1, A2] map_pexpr((A2) -> A1, PExpr[A2]) -> PExpr[A1]
+
+pub fn[A1, A2, A3, A4] map_x((Kind, A2) -> A2, Kind, GFormula[A1, A2, A3, A4]) -> GFormula[A1, A2, A3, A4]
+
+pub fn[A, B, C] mapf((B) -> C raise?, Func[A, B]) -> Func[A, C] raise?
+
+pub fn max_var(Positive, Pol[Z]) -> Positive
+
+pub fn max_var_nformulae(@list.List[(Pol[Z], Op1)]) -> Positive
+
+pub fn[A1] mk_X(A1, A1, Positive) -> Pol[A1]
+
+pub fn[A1, A2, A3, A4, A5] mk_and((A2) -> Bool, (A2, A2) -> A2?, (Bool, Kind, GFormula[A1, A4, A3, A5]) -> @list.List[@list.List[(A2, A3)]], Kind, Bool, GFormula[A1, A4, A3, A5], GFormula[A1, A4, A3, A5]) -> @list.List[@list.List[(A2, A3)]]
+
+pub fn[A1, A2, A3, A4] mk_arrow(A4?, Kind, GFormula[A1, A3, A2, A4], GFormula[A1, A3, A2, A4]) -> GFormula[A1, A3, A2, A4]
+
+pub fn mk_eq_pos(Positive, Positive, Positive) -> Formula[Z]
+
+pub fn[A1, A2, A3, A4, A5] mk_iff((A2) -> Bool, (A2, A2) -> A2?, (Bool, Kind, GFormula[A1, A4, A3, A5]) -> @list.List[@list.List[(A2, A3)]], Kind, Bool, GFormula[A1, A4, A3, A5], GFormula[A1, A4, A3, A5]) -> @list.List[@list.List[(A2, A3)]]
+
+pub fn[A1, A2, A3, A4, A5] mk_impl((A2) -> Bool, (A2, A2) -> A2?, (Bool, Kind, GFormula[A1, A4, A3, A5]) -> @list.List[@list.List[(A2, A3)]], Kind, Bool, GFormula[A1, A4, A3, A5], GFormula[A1, A4, A3, A5]) -> @list.List[@list.List[(A2, A3)]]
+
+pub fn[A1, A2, A3, A4, A5] mk_or((A2) -> Bool, (A2, A2) -> A2?, (Bool, Kind, GFormula[A1, A4, A3, A5]) -> @list.List[@list.List[(A2, A3)]], Kind, Bool, GFormula[A1, A4, A3, A5], GFormula[A1, A4, A3, A5]) -> @list.List[@list.List[(A2, A3)]]
+
+pub fn[A1] mk_pinj(Positive, Pol[A1]) -> Pol[A1]
+
+pub fn[A1] mk_pinj_pred(Positive, Pol[A1]) -> Pol[A1]
+
+pub fn[A1] mk_px(A1, (A1, A1) -> Bool, Pol[A1], Positive, Pol[A1]) -> Pol[A1]
+
+pub fn[A1] mk_x(A1, A1) -> Pol[A1]
+
+pub fn[A1] mk_xi(A1, A1, Positive) -> Pol[A1]
+
+pub fn[A1] negate(Formula[Z], A1) -> @list.List[@list.List[((Pol[Z], Op1), A1)]]
+
+pub fn negb(Bool) -> Bool
+
+pub fn nformula_of_cutting_plane(((Pol[Z], Z), Op1)) -> (Pol[Z], Op1)
+
+pub fn[A1] nformula_plus_nformula(A1, (A1, A1) -> A1, (A1, A1) -> Bool, (Pol[A1], Op1), (Pol[A1], Op1)) -> (Pol[A1], Op1)?
+
+pub fn[A1] nformula_times_nformula(A1, A1, (A1, A1) -> A1, (A1, A1) -> A1, (A1, A1) -> Bool, (Pol[A1], Op1), (Pol[A1], Op1)) -> (Pol[A1], Op1)?
+
+pub fn[A1] norm(A1, A1, (A1, A1) -> A1, (A1, A1) -> A1, (A1, A1) -> A1, (A1) -> A1, (A1, A1) -> Bool, PExpr[A1]) -> Pol[A1]
+
+pub fn[A1] norm_aux(A1, A1, (A1, A1) -> A1, (A1, A1) -> A1, (A1, A1) -> A1, (A1) -> A1, (A1, A1) -> Bool, PExpr[A1]) -> Pol[A1]
+
+pub fn norm_q(PExpr[Q]) -> Pol[Q]
+
+pub fn norm_z(PExpr[Z]) -> Pol[Z]
+
+pub fn[A1] normalise(A1, A1, (A1, A1) -> A1, (A1, A1) -> A1, (A1, A1) -> A1, (A1) -> A1, (A1, A1) -> Bool, Formula[A1]) -> (Pol[A1], Op1)
+
+pub fn[A1] normalise0(Formula[Z], A1) -> @list.List[@list.List[((Pol[Z], Op1), A1)]]
+
+pub fn[A1] nth(Nat, @list.List[A1], A1) -> A1
+
+pub fn[A, B, C] o((A) -> B raise?, (C) -> A raise?, C) -> B raise?
+
+pub fn op_add(Op1, Op1) -> Op1?
+
+pub fn op_mult(Op1, Op1) -> Op1?
+
+pub fn[A1, A2] or_clause((A1) -> Bool, (A1, A1) -> A1?, @list.List[(A1, A2)], @list.List[(A1, A2)]) -> @list.List[(A1, A2)]?
+
+pub fn[A1, A2] or_clause_cnf((A1) -> Bool, (A1, A1) -> A1?, @list.List[(A1, A2)], @list.List[@list.List[(A1, A2)]]) -> @list.List[@list.List[(A1, A2)]]
+
+pub fn[A1, A2] or_cnf((A1) -> Bool, (A1, A1) -> A1?, @list.List[@list.List[(A1, A2)]], @list.List[@list.List[(A1, A2)]]) -> @list.List[@list.List[(A1, A2)]]
+
+pub fn[A1, A2] or_cnf_opt((A1) -> Bool, (A1, A1) -> A1?, @list.List[@list.List[(A1, A2)]], @list.List[@list.List[(A1, A2)]]) -> @list.List[@list.List[(A1, A2)]]
+
+pub fn[A1, A2, A3, A4] or_is_x(Kind, GFormula[A1, A3, A2, A4], GFormula[A1, A3, A2, A4]) -> Bool
+
+pub fn output_psatz(&Logger, Positivstellensatz) -> Unit
+
+pub fn output_term(&Logger, Term) -> Unit
+
+pub fn[A1] p0(A1) -> Pol[A1]
+
+pub fn[A1] p1(A1) -> Pol[A1]
+
+pub fn[A1] padd(A1, (A1, A1) -> A1, (A1, A1) -> Bool, Pol[A1], Pol[A1]) -> Pol[A1]
+
+pub fn[A1] padd0(A1, (A1, A1) -> A1, (A1, A1) -> Bool, Pol[A1], Pol[A1]) -> Pol[A1]
+
+pub fn padd1(Pol[Z], Pol[Z]) -> Pol[Z]
+
+pub fn[A1] padd_c((A1, A1) -> A1, Pol[A1], A1) -> Pol[A1]
+
+pub fn[A1] padd_i((A1, A1) -> A1, (Pol[A1], Pol[A1]) -> Pol[A1], Pol[A1], Positive, Pol[A1]) -> Pol[A1]
+
+pub fn[A1] padd_x(A1, (A1, A1) -> Bool, (Pol[A1], Pol[A1]) -> Pol[A1], Pol[A1], Positive, Pol[A1]) -> Pol[A1]
+
+pub fn[I, A, R, B] parser_map((I) -> (A, R) raise, (A) -> B raise) -> (I) -> (B, R) raise
+
+pub fn[I, A] parser_or((I) -> A raise, (I) -> A raise) -> (I) -> A raise
+
+pub fn[I, A, R, B, S] parser_seq((I) -> (A, R) raise, (R) -> (B, S) raise) -> (I) -> ((A, B), S) raise
+
+pub fn[A1] peq((A1, A1) -> Bool, Pol[A1], Pol[A1]) -> Bool
+
+pub fn[A1] pexpr_times_nformula(A1, A1, (A1, A1) -> A1, (A1, A1) -> A1, (A1, A1) -> Bool, Pol[A1], (Pol[A1], Op1)) -> (Pol[A1], Op1)?
+
+pub fn[A1] pmul(A1, A1, (A1, A1) -> A1, (A1, A1) -> A1, (A1, A1) -> Bool, Pol[A1], Pol[A1]) -> Pol[A1]
+
+pub fn[A1] pmul_c(A1, A1, (A1, A1) -> A1, (A1, A1) -> Bool, Pol[A1], A1) -> Pol[A1]
+
+pub fn[A1] pmul_c_aux(A1, (A1, A1) -> A1, (A1, A1) -> Bool, Pol[A1], A1) -> Pol[A1]
+
+pub fn[A1] pmul_i(A1, A1, (A1, A1) -> A1, (A1, A1) -> Bool, (Pol[A1], Pol[A1]) -> Pol[A1], Pol[A1], Positive, Pol[A1]) -> Pol[A1]
+
+pub fn poly_const(@zarith.Q) -> Func[Func[String, Int32], @zarith.Q]
+
+pub fn poly_isconst(Func[Func[String, Int32], @zarith.Q]) -> Bool
+
+pub fn poly_mul(Func[Func[String, Int32], @zarith.Q], Func[Func[String, Int32], @zarith.Q]) -> Func[Func[String, Int32], @zarith.Q]
+
+pub fn poly_neg(Func[Func[String, Int32], @zarith.Q]) -> Func[Func[String, Int32], @zarith.Q]
+
+pub fn poly_of_term(Term) -> Func[Func[String, Int32], @zarith.Q]
+
+pub fn poly_pow(Func[Func[String, Int32], @zarith.Q], Int32) -> Func[Func[String, Int32], @zarith.Q]
+
+pub fn[A1] popp((A1) -> A1, Pol[A1]) -> Pol[A1]
+
+pub fn[A1] popp0((A1) -> A1, Pol[A1]) -> Pol[A1]
+
+pub fn popp1(Pol[Z]) -> Pol[Z]
+
+pub fn[I, A] possibly((I) -> (A, I) raise) -> (I) -> (@list.List[A], I) raise
+
+pub fn[A1] pow_pos((A1, A1) -> A1, A1, Positive) -> A1
+
+pub fn[A1] ppow_n(A1, A1, (A1, A1) -> A1, (A1, A1) -> A1, (A1, A1) -> Bool, (Pol[A1]) -> Pol[A1], Pol[A1], N) -> Pol[A1]
+
+pub fn[A1] ppow_pos(A1, A1, (A1, A1) -> A1, (A1, A1) -> A1, (A1, A1) -> Bool, (Pol[A1]) -> Pol[A1], Pol[A1], Pol[A1], Positive) -> Pol[A1]
+
+pub fn[A1] psquare(A1, A1, (A1, A1) -> A1, (A1, A1) -> A1, (A1, A1) -> Bool, Pol[A1]) -> Pol[A1]
+
+pub fn[A1] psub(A1, (A1, A1) -> A1, (A1, A1) -> A1, (A1) -> A1, (A1, A1) -> Bool, Pol[A1], Pol[A1]) -> Pol[A1]
+
+pub fn[A1] psub0(A1, (A1, A1) -> A1, (A1, A1) -> A1, (A1) -> A1, (A1, A1) -> Bool, Pol[A1], Pol[A1]) -> Pol[A1]
+
+pub fn psub1(Pol[Z], Pol[Z]) -> Pol[Z]
+
+pub fn[A1] psub_c((A1, A1) -> A1, Pol[A1], A1) -> Pol[A1]
+
+pub fn[A1] psub_i((A1, A1) -> A1, (A1) -> A1, (Pol[A1], Pol[A1]) -> Pol[A1], Pol[A1], Positive, Pol[A1]) -> Pol[A1]
+
+pub fn[A1] psub_x(A1, (A1) -> A1, (A1, A1) -> Bool, (Pol[A1], Pol[A1]) -> Pol[A1], Pol[A1], Positive, Pol[A1]) -> Pol[A1]
+
+pub fn q_of_rcst(Rcst) -> Q
+
+pub fn q_tauto_checker(GFormula[Formula[Q], Obj, Unit0, Unit0], @list.List[Psatz[Q]]) -> Bool
+
+pub fn q_weak_checker(@list.List[(Pol[Q], Op1)], Psatz[Q]) -> Bool
+
+pub fn qdeduce((Pol[Q], Op1), (Pol[Q], Op1)) -> (Pol[Q], Op1)?
+
+pub fn qeq_bool(Q, Q) -> Bool
+
+pub fn qinv(Q) -> Q
+
+pub fn qle_bool(Q, Q) -> Bool
+
+pub fn qminus(Q, Q) -> Q
+
+pub fn qmult(Q, Q) -> Q
+
+pub fn[A1] qnegate(Formula[Q], A1) -> @list.List[@list.List[((Pol[Q], Op1), A1)]]
+
+pub fn[A1] qnormalise(Formula[Q], A1) -> @list.List[@list.List[((Pol[Q], Op1), A1)]]
+
+pub fn qopp(Q) -> Q
+
+pub fn qplus(Q, Q) -> Q
+
+pub fn qpower(Q, Z) -> Q
+
+pub fn qpower_positive(Q, Positive) -> Q
+
+pub fn qunsat((Pol[Q], Op1)) -> Bool
+
+pub fn r_tauto_checker(GFormula[Formula[Rcst], Obj, Unit0, Unit0], @list.List[Psatz[Q]]) -> Bool
+
+pub fn r_weak_checker(@list.List[(Pol[Q], Op1)], Psatz[Q]) -> Bool
+
+pub fn[A1, A2] radd_term((A1) -> Bool, (A1, A1) -> A1?, (A1, A2), @list.List[(A1, A2)]) -> Sum[@list.List[(A1, A2)], Trace[A2]]
+
+pub fn[A1, A2] ratom(@list.List[@list.List[(A1, A2)]], A2) -> (@list.List[@list.List[(A1, A2)]], Trace[A2])
+
+pub fn rdeduce((Pol[Q], Op1), (Pol[Q], Op1)) -> (Pol[Q], Op1)?
+
+pub fn real_positivnullstellensatz_general(Bool, Int32, @list.List[Func[Func[String, Int32], @zarith.Q]], @list.List[(Func[Func[String, Int32], @zarith.Q], Positivstellensatz)], Func[Func[String, Int32], @zarith.Q]) -> (@list.List[Func[Func[String, Int32], @zarith.Q]], @list.List[(Positivstellensatz, @list.List[(@zarith.Q, Func[Func[String, Int32], @zarith.Q])])]) raise
+
+pub fn[A1] rev_append(@list.List[A1], @list.List[A1]) -> @list.List[A1]
+
+pub fn[A1] rnegate(Formula[Q], A1) -> @list.List[@list.List[((Pol[Q], Op1), A1)]]
+
+pub fn[A1] rnormalise(Formula[Q], A1) -> @list.List[@list.List[((Pol[Q], Op1), A1)]]
+
+pub fn[A1, A2] ror_clause((A1) -> Bool, (A1, A1) -> A1?, @list.List[(A1, A2)], @list.List[(A1, A2)]) -> Sum[@list.List[(A1, A2)], Trace[A2]]
+
+pub fn[A1, A2] ror_clause_cnf((A1) -> Bool, (A1, A1) -> A1?, @list.List[(A1, A2)], @list.List[@list.List[(A1, A2)]]) -> (@list.List[@list.List[(A1, A2)]], Trace[A2])
+
+pub fn[A1, A2] ror_cnf((A1) -> Bool, (A1, A1) -> A1?, @list.List[@list.List[(A1, A2)]], @list.List[@list.List[(A1, A2)]]) -> (@list.List[@list.List[(A1, A2)]], Trace[A2])
+
+pub fn[A1, A2] ror_cnf_opt((A1) -> Bool, (A1, A1) -> A1?, @list.List[@list.List[(A1, A2)]], @list.List[@list.List[(A1, A2)]]) -> (@list.List[@list.List[(A1, A2)]], Trace[A2])
+
+pub fn runsat((Pol[Q], Op1)) -> Bool
+
+pub fn[A1, A2, A3, A4, A5] rxcnf((A2) -> Bool, (A2, A2) -> A2?, (A1, A3) -> @list.List[@list.List[(A2, A3)]], (A1, A3) -> @list.List[@list.List[(A2, A3)]], Bool, Kind, GFormula[A1, A4, A3, A5]) -> (@list.List[@list.List[(A2, A3)]], Trace[A3])
+
+pub fn[A1, A2, A3, A4, A5] rxcnf_and((A2) -> Bool, (A2, A2) -> A2?, (Bool, Kind, GFormula[A1, A4, A3, A5]) -> (@list.List[@list.List[(A2, A3)]], Trace[A3]), Bool, Kind, GFormula[A1, A4, A3, A5], GFormula[A1, A4, A3, A5]) -> (@list.List[@list.List[(A2, A3)]], Trace[A3])
+
+pub fn[A1, A2, A3, A4, A5] rxcnf_iff((A2) -> Bool, (A2, A2) -> A2?, (Bool, Kind, GFormula[A1, A4, A3, A5]) -> (@list.List[@list.List[(A2, A3)]], Trace[A3]), Bool, Kind, GFormula[A1, A4, A3, A5], GFormula[A1, A4, A3, A5]) -> (@list.List[@list.List[(A2, A3)]], Trace[A3])
+
+pub fn[A1, A2, A3, A4, A5] rxcnf_impl((A2) -> Bool, (A2, A2) -> A2?, (Bool, Kind, GFormula[A1, A4, A3, A5]) -> (@list.List[@list.List[(A2, A3)]], Trace[A3]), Bool, Kind, GFormula[A1, A4, A3, A5], GFormula[A1, A4, A3, A5]) -> (@list.List[@list.List[(A2, A3)]], Trace[A3])
+
+pub fn[A1, A2, A3, A4, A5] rxcnf_or((A2) -> Bool, (A2, A2) -> A2?, (Bool, Kind, GFormula[A1, A4, A3, A5]) -> (@list.List[@list.List[(A2, A3)]], Trace[A3]), Bool, Kind, GFormula[A1, A4, A3, A5], GFormula[A1, A4, A3, A5]) -> (@list.List[@list.List[(A2, A3)]], Trace[A3])
+
+pub fn set_sos_file_system(SosFileSystem) -> Unit
+
+pub fn set_sos_sys_command((String) -> Int32) -> Unit
+
+pub fn[A : SosKey] setify(@list.List[A]) -> @list.List[A]
+
+pub fn[A1] simpl_cone(A1, A1, (A1, A1) -> A1, (A1, A1) -> Bool, Psatz[A1]) -> Psatz[A1]
+
+pub fn[A1] singleton(A1, Positive, A1) -> VarMap[A1]
+
+pub fn[A1, A2] snd((A1, A2)) -> A2
+
+pub fn[A] some((A) -> Bool raise) -> (@list.List[A]) -> (A, @list.List[A]) raise
+
+pub fn[A] sort((A, A) -> Bool raise?, @list.List[A]) -> @list.List[A] raise?
+
+pub fn sos_memory_file_system() -> SosFileSystem
+
+pub fn string_of_file(String) -> String raise Failure
+
+pub fn string_of_poly(Func[Func[String, Int32], @zarith.Q]) -> String
+
+pub fn[A : SosKey] subtract(@list.List[A], @list.List[A]) -> @list.List[A]
+
+pub fn sumofsquares(Func[Func[String, Int32], @zarith.Q]) -> (@zarith.Q, @list.List[(@zarith.Q, Func[Func[String, Int32], @zarith.Q])]) raise
+
+pub fn[A1, A2, A3, A4] tauto_checker((A2) -> Bool, (A2, A2) -> A2?, (A1, A3) -> @list.List[@list.List[(A2, A3)]], (A1, A3) -> @list.List[@list.List[(A2, A3)]], (@list.List[(A2, A3)], A4) -> Bool, GFormula[A1, Obj, A3, Unit0], @list.List[A4]) -> Bool
+
+pub fn temp_path() -> String
+
+pub fn term_of_poly(Func[Func[String, Int32], @zarith.Q]) -> Term raise
+
+pub fn term_of_sos((Positivstellensatz, @list.List[(@zarith.Q, Func[Func[String, Int32], @zarith.Q])])) -> Positivstellensatz raise
+
+pub fn[A : SosKey, B] tryapplyd(Func[A, B], A, B) -> B
+
+pub fn[A, B] tryfind((A) -> B raise, @list.List[A]) -> B raise
+
+pub fn[A : SosKey, B] undefine(A, Func[A, B]) -> Func[A, B]
+
+pub fn[A, B] undefined() -> Func[A, B]
+
+pub fn[A : SosKey] union(@list.List[A], @list.List[A]) -> @list.List[A]
+
+pub fn valid_cut_sign(Op1) -> Bool
+
+pub fn[A1] vm_add(A1, Positive, A1, VarMap[A1]) -> VarMap[A1]
+
+pub fn[A1, A2, A3, A4, A5] xcnf((A2) -> Bool, (A2, A2) -> A2?, (A1, A3) -> @list.List[@list.List[(A2, A3)]], (A1, A3) -> @list.List[@list.List[(A2, A3)]], Bool, Kind, GFormula[A1, A4, A3, A5]) -> @list.List[@list.List[(A2, A3)]]
+
+pub fn[A1] xdenorm(Positive, Pol[A1]) -> PExpr[A1]
+
+pub fn[A1] xnegate((A1) -> A1, (Pol[A1], Op1)) -> @list.List[(Pol[A1], Op1)]
+
+pub fn xnegate0((Pol[Z], Op1)) -> @list.List[(Pol[Z], Op1)]
+
+pub fn xnnormalise(Formula[Z]) -> (Pol[Z], Op1)
+
+pub fn[A1] xnormalise((A1) -> A1, (Pol[A1], Op1)) -> @list.List[(Pol[A1], Op1)]
+
+pub fn xnormalise0((Pol[Z], Op1)) -> @list.List[(Pol[Z], Op1)]
+
+pub fn[A1, A2] xor_clause_cnf((A1) -> Bool, (A1, A1) -> A1?, @list.List[(A1, A2)], @list.List[@list.List[(A1, A2)]]) -> @list.List[@list.List[(A1, A2)]]
+
+pub fn[A1, A2] xror_clause_cnf((A1) -> Bool, (A1, A1) -> A1?, @list.List[(A1, A2)], @list.List[@list.List[(A1, A2)]]) -> (@list.List[@list.List[(A1, A2)]], Trace[A2])
+
+pub fn z_checker(@list.List[(Pol[Z], Op1)], ZArithProof) -> Bool
+
+pub fn z_of_exp(Sum[Z, Nat]) -> Z
+
+pub fn z_tauto_checker(GFormula[Formula[Z], Obj, Unit0, Unit0], @list.List[ZArithProof]) -> Bool
+
+pub fn z_weak_checker(@list.List[(Pol[Z], Op1)], Psatz[Z]) -> Bool
+
+pub fn zdeduce((Pol[Z], Op1), (Pol[Z], Op1)) -> (Pol[Z], Op1)?
+
+pub fn zdiv_pol(Pol[Z], Z) -> Pol[Z]
+
+pub fn zeval_const(PExpr[Z]) -> Z?
+
+pub fn zgcd_m(Z, Z) -> Z
+
+pub fn zgcd_pol(Pol[Z]) -> (Z, Z)
+
+pub fn zunsat((Pol[Z], Op1)) -> Bool
 
 // Errors
+#derive(@debug.Debug)
+pub(all) suberror SosSysError {
+  SosSysError(String)
+}
+
+#derive(@debug.Debug)
+pub(all) suberror TooDeep
 
 // Types and methods
 #derive(Compare, Eq, Hash, @debug.Debug)
@@ -27,6 +505,14 @@ pub(all) struct Formula[T] {
   fop : Op2
   frhs : PExpr[T]
 }
+
+pub(all) enum Func[A, B] {
+  Empty
+  Leaf(Int32, @list.List[(A, B)])
+  Branch(Int32, Int32, Func[A, B], Func[A, B])
+}
+pub impl[A : SosHash, B : SosHash] SosHash for Func[A, B]
+pub impl[A : SosKey, B : SosKey] SosKey for Func[A, B]
 
 #derive(Eq, @debug.Debug)
 pub(all) enum GFormula[TA, TX, AA, AF] {
@@ -60,6 +546,7 @@ pub(all) enum N {
   N0
   Npos(Positive)
 }
+pub fn N::of_nat(Nat) -> Self
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum Nat {
@@ -137,6 +624,42 @@ pub(all) enum Positive {
   XO(Positive)
   XH
 }
+pub fn Positive::add(Self, Self) -> Self
+pub fn Positive::add_carry(Self, Self) -> Self
+pub fn Positive::compare(Self, Self) -> Comparison
+pub fn Positive::compare_cont(Comparison, Self, Self) -> Comparison
+pub fn Positive::double_mask(Mask) -> Mask
+pub fn Positive::double_pred_mask(Self) -> Mask
+pub fn Positive::eqb(Self, Self) -> Bool
+pub fn Positive::gcd(Self, Self) -> Self
+pub fn Positive::gcdn(Nat, Self, Self) -> Self
+pub fn[A1] Positive::iter((A1) -> A1, A1, Self) -> A1
+pub fn Positive::leb(Self, Self) -> Bool
+pub fn Positive::max(Self, Self) -> Self
+pub fn Positive::mul(Self, Self) -> Self
+pub fn Positive::of_succ_nat(Nat) -> Self
+pub fn Positive::pred_double(Self) -> Self
+pub fn Positive::size_nat(Self) -> Nat
+pub fn Positive::sub(Self, Self) -> Self
+pub fn Positive::sub_mask(Self, Self) -> Mask
+pub fn Positive::sub_mask_carry(Self, Self) -> Mask
+pub fn Positive::succ(Self) -> Self
+pub fn Positive::succ_double_mask(Mask) -> Mask
+
+pub(all) enum Positivstellensatz {
+  Axiom_eq(Int32)
+  Axiom_le(Int32)
+  Axiom_lt(Int32)
+  Rational_eq(@zarith.Q)
+  Rational_le(@zarith.Q)
+  Rational_lt(@zarith.Q)
+  Square(Term)
+  Monoid(@list.List[Int32])
+  Eqmul(Term, Positivstellensatz)
+  Sum(Positivstellensatz, Positivstellensatz)
+  Product(Positivstellensatz, Positivstellensatz)
+}
+pub impl Show for Positivstellensatz
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum Psatz[C] {
@@ -170,11 +693,37 @@ pub(all) enum Rcst {
   COpp(Rcst)
 }
 
+pub(all) struct SosFileSystem {
+  get_temp_dir_name : () -> String
+  temp_file : (String, String) -> String raise SosSysError
+  read_file : (String) -> String raise SosSysError
+  write_file : (String, String) -> Unit raise SosSysError
+  remove : (String) -> Unit raise SosSysError
+}
+
+pub(all) enum SosRepr {
+  Imm(Int64)
+  Str(String)
+  Block(Int32, Array[&SosHash])
+}
+
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum Sum[A, B] {
   Inl(A)
   Inr(B)
 }
+
+pub(all) enum Term {
+  Zero
+  Const(@zarith.Q)
+  Var(String)
+  Opp(Term)
+  Add((Term, Term))
+  Sub((Term, Term))
+  Mul((Term, Term))
+  Pow((Term, Int32))
+}
+pub impl Show for Term
 
 pub(all) struct ToConstrT[Term, Annot, TX] {
   mkTT : (Kind) -> TX
@@ -213,6 +762,30 @@ pub(all) enum Z {
   Zpos(Positive)
   Zneg(Positive)
 }
+pub fn Z::abs(Self) -> Self
+pub fn Z::add(Self, Self) -> Self
+pub fn Z::compare(Self, Self) -> Comparison
+pub fn Z::div(Self, Self) -> Self
+pub fn Z::div_eucl(Self, Self) -> (Self, Self)
+pub fn Z::double(Self) -> Self
+pub fn Z::eqb(Self, Self) -> Bool
+pub fn Z::gcd(Self, Self) -> Self
+pub fn Z::gtb(Self, Self) -> Bool
+pub fn Z::leb(Self, Self) -> Bool
+pub fn Z::ltb(Self, Self) -> Bool
+pub fn Z::max(Self, Self) -> Self
+pub fn Z::mul(Self, Self) -> Self
+pub fn Z::of_n(N) -> Self
+pub fn Z::of_nat(Nat) -> Self
+pub fn Z::opp(Self) -> Self
+pub fn Z::pos_div_eucl(Positive, Self) -> (Self, Self)
+pub fn Z::pos_sub(Positive, Positive) -> Self
+pub fn Z::pow(Self, Self) -> Self
+pub fn Z::pow_pos(Self, Positive) -> Self
+pub fn Z::pred_double(Self) -> Self
+pub fn Z::sub(Self, Self) -> Self
+pub fn Z::succ_double(Self) -> Self
+pub fn Z::to_n(Self) -> N
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum ZArithProof {
@@ -233,12 +806,33 @@ pub type Cnf[X, Annot] = @list.List[@list.List[(X, Annot)]]
 
 pub type NFormula[C] = (Pol[C], Op1)
 
+pub type Poly = Func[Func[String, Int32], @zarith.Q]
+
 pub type QWitness = Psatz[Q]
 
 pub type RWitness = Psatz[Q]
 
 pub type TFormula[Term, Annot, TX, AF] = GFormula[Term, TX, Annot, AF]
 
+pub type Vname = String
+
 pub type ZWitness = Psatz[Z]
 
 // Traits
+pub(open) trait SosHash {
+  fn sos_repr(Self) -> SosRepr
+}
+pub impl SosHash for Int32
+pub impl SosHash for String
+pub impl[A : SosHash] SosHash for @list.List[A]
+pub impl[A : SosHash, B : SosHash] SosHash for (A, B)
+pub impl[A : SosHash, B : SosHash, C : SosHash] SosHash for (A, B, C)
+
+pub(open) trait SosKey : SosHash {
+  fn sos_compare(Self, Self) -> Int32
+}
+pub impl SosKey for Int32
+pub impl SosKey for String
+pub impl[A : SosKey] SosKey for @list.List[A]
+pub impl[A : SosKey, B : SosKey] SosKey for (A, B)
+pub impl[A : SosKey, B : SosKey, C : SosKey] SosKey for (A, B, C)
