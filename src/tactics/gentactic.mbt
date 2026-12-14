@@ -156,7 +156,9 @@ pub fn Gentactic::name(s : String) -> GentacticAnyTag? {
 /// [make name]: a new tag. Each declared tag must be registered using all
 /// the [register_*] functions (except when the callback cannot be called,
 /// i.e. when the value type at that level is empty).
-pub fn[R, G] Gentactic::make(name : String) -> GentacticTag[R, G] {
+pub fn[R : @clib.VoCodec, G : @clib.VoCodec] Gentactic::make(
+  name : String,
+) -> GentacticTag[R, G] {
   let t : @clib.DynTag[(R, G)] = gtac_tdyn.create(name) catch {
     _ => abort("Dynamic tag collision: " + name)
   }
@@ -166,6 +168,8 @@ pub fn[R, G] Gentactic::make(name : String) -> GentacticTag[R, G] {
   let glb : @clib.DynTag[G] = gtac_glb_registry.create(name) catch {
     _ => abort("Dynamic tag collision: " + name)
   }
+  gtac_raw_codecs.register(raw)
+  gtac_glb_codecs.register(glb)
   { id: t.id(), name, raw, glb }
 }
 
@@ -468,4 +472,52 @@ fn init_gentactic() -> Unit {
   @printing.register_vernac_print0(wit_generic_tactic, v => PrinterBasic(
     (env, sigma) => Gentactic::print_raw(env, sigma, v),
   ))
+}
+
+///|
+/// The codecs of the raw and glob values of the generic tactics (stored in
+/// compiled libraries, e.g. by [Hint Extern] or a tactic option):
+/// [Gentactic::make] registers them.
+let gtac_raw_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs::new(
+  "generic tactic",
+)
+
+///|
+let gtac_glb_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs::new(
+  "generic tactic",
+)
+
+///|
+fn gtac_vo_decode_any(
+  r : @clib.VoReader,
+) -> GentacticAnyTag raise @clib.VoDecodeError {
+  let name = r.string()
+  match Gentactic::name(name) {
+    Some(t) => t
+    None => raise @clib.VoDecodeError("unknown generic tactic " + name)
+  }
+}
+
+///|
+pub impl @clib.VoCodec for RawGenericTactic with vo_encode(self, w) {
+  w.string(self.tag.name)
+  gtac_raw_codecs.encode(self.value, w)
+}
+
+///|
+pub impl @clib.VoCodec for RawGenericTactic with vo_decode(r) {
+  let tag = gtac_vo_decode_any(r)
+  { tag, value: gtac_raw_codecs.decode(r) }
+}
+
+///|
+pub impl @clib.VoCodec for GlobGenericTactic with vo_encode(self, w) {
+  w.string(self.tag.name)
+  gtac_glb_codecs.encode(self.value, w)
+}
+
+///|
+pub impl @clib.VoCodec for GlobGenericTactic with vo_decode(r) {
+  let tag = gtac_vo_decode_any(r)
+  { tag, value: gtac_glb_codecs.decode(r) }
 }

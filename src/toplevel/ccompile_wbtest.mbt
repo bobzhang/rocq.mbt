@@ -2,7 +2,10 @@
 // $TMPDIR): the in-process compilation of dependencies (compile_dependency)
 // must leave the outer compilation exactly as if the dependency had been
 // loaded from a .vo (here: from the library cache, as after a separate
-// compilation), and the dependency writes no file.
+// compilation), and the dependency writes no file; the .vo files written
+// by a compilation are loaded by the next ones (a fresh process: the
+// library cache is cleared), and corrupted or inconsistent .vo files are
+// reported as upstream.
 
 ///|
 let tc_hooks_installed : Ref[Bool] = Ref(false)
@@ -160,6 +163,13 @@ fn tc_compile(
 }
 
 ///|
+/// The "summary" segment of a .vo file.
+fn tc_summary(f : String) -> @vernac.LibrarySummaryDisk raise {
+  let ch = @lib.ObjFile::open_in(file=f, @fs.read_file_to_bytes(f))
+  @clib.vo_of_bytes(ch.get_segment("summary").0)
+}
+
+///|
 test "compile_dependency: the outer compilation is as with a compiled dependency" {
   let dir = tc_tmpdir("dep")
   defer tc_rm_rf(dir)
@@ -222,7 +232,7 @@ test "compile_dependency: the outer compilation is as with a compiled dependency
   assert_false(@fs.path_exists(dir + "/sub/A.glob"))
   assert_true(@fs.path_exists(dir + "/B.vo"))
   // B's attributes are B's own
-  let info = os_vo_cache.get(os_normalize_path(dir + "/B.vo")).unwrap().vo_summary.md_info
+  let info = tc_summary(dir + "/B.vo").md_info
   assert_true(info.depr is Some({ since: Some("2.0"), .. }))
   // 2. A is already compiled (in the cache)
   let out2 = tc_compile(args)
@@ -363,10 +373,10 @@ test "compile_dependency: -vos and -vok load the .vos files of -vos" {
   let common = ["-noinit", "-w", "-deprecated-exact-proof", "-R", dir, "Lib"]
   let out = tc_compile([..common, "-vos", dir + "/A.v"], clear_cache=true)
   inspect(out, content="")
-  // a non-empty stub, which Loadpath selects instead of A.vo
-  assert_true(tc_read(dir + "/A.vos").has_prefix(vo_stub_magic))
+  // a compiled library, which Loadpath selects instead of A.vo
+  assert_true(tc_summary(dir + "/A.vos").md_name.to_string() == "Lib.A")
   assert_false(@fs.path_exists(dir + "/A.vo"))
-  // A.vos is compiled on demand (with -vos) from A.v
+  // A.vos is loaded from the file
   let out = tc_compile([..common, "-vos", dir + "/B.v"], clear_cache=true)
   inspect(
     out,
@@ -377,7 +387,7 @@ test "compile_dependency: -vos and -vok load the .vos files of -vos" {
     ),
   )
   assert_true(@fs.path_exists(dir + "/B.vos"))
-  assert_true(os_library_cached(dir + "/A.vos"))
+  assert_false(os_library_cached(dir + "/A.vos"))
   assert_false(os_library_cached(dir + "/A.vo"))
   let out = tc_compile([..common, "-vok", dir + "/B.v"], clear_cache=true)
   inspect(
@@ -388,8 +398,8 @@ test "compile_dependency: -vos and -vok load the .vos files of -vos" {
       #|
     ),
   )
-  assert_true(os_library_cached(dir + "/A.vos"))
-  // without -vos, A.vo is loaded (compiled without -vos)
+  assert_false(os_library_cached(dir + "/A.vos"))
+  // without -vos, A.vo is compiled on demand (it does not exist)
   let out = tc_compile([..common, dir + "/B.v"], clear_cache=true)
   inspect(
     out,
@@ -488,6 +498,94 @@ test "os_is_directory: a virtual .vo file is a regular file" {
     r,
     content=(
       #|<dir>/Y.vo: No such file or directory
+    ),
+  )
+}
+
+///|
+test "compile: .vo files are loaded by later compilations" {
+  let dir = tc_tmpdir("vofiles")
+  defer tc_rm_rf(dir)
+  tc_write(
+    dir + "/A.v",
+    (
+      #|Inductive nat : Set := O : nat | S : forall _ : nat, nat.
+      #|Fixpoint plus (n m : nat) : nat := match n with O => m | S p => S (plus p m) end.
+      #|Inductive eq (A : Type) (x : A) : forall _ : A, Prop := eq_refl : eq A x x.
+      #|Lemma plus_O : forall n, eq nat (plus O n) n. Proof (fun n => eq_refl nat n).
+      #|Module M. Definition two := S (S O). End M.
+      #|Notation "x + y" := (plus x y) (at level 50, left associativity).
+      #|
+    ),
+  )
+  tc_write(
+    dir + "/B.v",
+    (
+      #|Require Import Lib.A.
+      #|Definition four := M.two + M.two.
+      #|Eval compute in four.
+      #|Check plus_O.
+      #|
+    ),
+  )
+  tc_write(dir + "/C.v", "Require Lib.A Lib.B.\nCheck Lib.B.four.\n")
+  let common = ["-noinit", "-w", "-deprecated-exact-proof", "-R", dir, "Lib"]
+  inspect(tc_compile([..common, dir + "/A.v"], clear_cache=true), content="")
+  assert_true(@fs.path_exists(dir + "/A.vo"))
+  let a_digest = os_digest_file(dir + "/A.vo")
+  // B in a fresh process: A is loaded from A.vo, not compiled
+  let out = tc_compile([..common, dir + "/B.v"], clear_cache=true)
+  assert_false(os_library_cached(dir + "/A.vo"))
+  inspect(
+    out,
+    content=(
+      #|     = S (S (S (S O)))
+      #|     : nat
+      #|plus_O
+      #|     : forall n : nat, eq nat (O + n) n
+      #|
+    ),
+  )
+  // B records the digest of A's library segment
+  let deps = tc_summary(dir + "/B.vo").md_deps
+  assert_eq(deps.length(), 1)
+  assert_eq(deps[0].0.to_string(), "Lib.A")
+  // recompiling A unchanged gives the same file
+  inspect(tc_compile([..common, dir + "/A.v"], clear_cache=true), content="")
+  assert_eq(os_digest_file(dir + "/A.vo"), a_digest)
+  inspect(
+    tc_compile([..common, dir + "/C.v"], clear_cache=true),
+    content=(
+      #|B.four
+      #|     : A.nat
+      #|
+    ),
+  )
+  // A changed and recompiled: B.vo makes inconsistent assumptions
+  tc_write(dir + "/A.v", tc_read(dir + "/A.v") + "Definition extra := O.\n")
+  inspect(tc_compile([..common, dir + "/A.v"], clear_cache=true), content="")
+  inspect(
+    tc_hide(tc_compile([..common, dir + "/C.v"], clear_cache=true), dir),
+    content=(
+      #|File "<dir>/C.v", line 1, characters 0-20:
+      #|Error:
+      #|Compiled library Lib.B (in file <dir>/B.vo) makes inconsistent assumptions over library Lib.A
+      #|
+      #|
+    ),
+  )
+  // a corrupted A.vo: bad magic number
+  @fs.write_string_to_file(dir + "/A.vo", "This is not a compiled library.")
+  inspect(
+    tc_hide(tc_compile([..common, dir + "/B.v"], clear_cache=true), dir),
+    content=(
+      #|File "<dir>/B.v", line 1, characters 0-21:
+      #|Error:
+      #|Error when parsing .vo (from file <dir>/A.vo) for library Lib.A: File <dir>/A.vo
+      #|has bad magic number 1416128883 (expected 1131376929). It is corrupted or was
+      #|compiled with another version of Rocq.
+      #|
+      #|
     ),
   )
 }

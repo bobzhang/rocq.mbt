@@ -75,6 +75,10 @@ pub fn ismt(Pp) -> Bool
 
 pub fn mt() -> Pp
 
+pub let obj_magic_number : Int32
+
+pub let obj_vo_version : Int32
+
 pub let override_unknown_warning : @ref.Ref[Bool]
 
 pub fn[A] pr_arg((A) -> Pp, A) -> Pp
@@ -184,6 +188,14 @@ pub(all) suberror Anomaly {
   Anomaly(Loc?, String?, Pp)
 }
 
+pub(all) suberror BadMagicNumber {
+  BadMagicNumber(filename~ : String, actual~ : Int32, expected~ : Int32)
+}
+
+pub(all) suberror BadVersionNumber {
+  BadVersionNumber(filename~ : String, actual~ : Int32, expected~ : Int32)
+}
+
 pub(all) suberror Break
 
 pub(all) suberror DiffFailure {
@@ -262,6 +274,7 @@ pub fn[A, B] CAst::map_with_loc(Self[A], (Loc?, A) -> B raise?) -> Self[B] raise
 pub fn[A] CAst::smart_map(Self[A], (A) -> A raise?) -> Self[A] raise?
 pub fn[A, B] CAst::with_loc_val(Self[A], (Loc?, A) -> B raise?) -> B raise?
 pub fn[A, B] CAst::with_val(Self[A], (A) -> B raise?) -> B raise?
+pub impl[A : @clib.VoCodec] @clib.VoCodec for CAst[A]
 
 pub enum CDebug {
 }
@@ -359,6 +372,7 @@ pub fn[A, B] DAst::map_from_loc((Loc?, A) -> B, (Loc?, A)) -> Self[B]
 pub fn[A, B] DAst::map_with_loc(Self[A], (Loc?, A) -> B) -> Self[B]
 pub fn[A, B] DAst::with_loc_val(Self[A], (Loc?, A) -> B raise?) -> B raise?
 pub fn[A, B] DAst::with_val(Self[A], (A) -> B raise?) -> B raise?
+pub impl[A : @clib.VoCodec] @clib.VoCodec for DAst[A]
 
 pub struct DAstThunk[A] {
   // private fields
@@ -386,6 +400,7 @@ pub fn Deprecation::get_generic_cat(String) -> WarnCategory
 pub fn Deprecation::make(since? : String, note? : String) -> Self
 pub fn[Q] Deprecation::make_with_qf(Self, use_instead? : Q) -> DeprecationWithQf[Q]
 pub fn[Q] Deprecation::with_empty_qf(Self) -> DeprecationWithQf[Q]
+pub impl @clib.VoCodec for Deprecation
 
 pub struct DeprecationWarning[B, Q] {
   // private fields
@@ -399,6 +414,7 @@ pub(all) struct DeprecationWithQf[Q] {
 }
 pub fn[Q] DeprecationWithQf::drop_qf(Self[Q]) -> Deprecation
 pub fn[Q, R] DeprecationWithQf::map_qf(Self[Q], (Q) -> R) -> Self[R]
+pub impl[Q : @clib.VoCodec] @clib.VoCodec for DeprecationWithQf[Q]
 
 #derive(Eq, @debug.Debug)
 pub(all) enum DiffType {
@@ -508,6 +524,7 @@ pub fn Loc::strip(Error) -> Error
 pub fn Loc::sub(Self, Int32, Int32) -> Self
 pub fn[A] Loc::tag(A, loc? : Self) -> (Self?, A)
 pub fn Loc::unloc(Self) -> (Int32, Int32)
+pub impl @clib.VoCodec for Loc
 pub impl Show for Loc
 
 #derive(Compare, Eq, Hash, @debug.Debug)
@@ -515,6 +532,28 @@ pub(all) enum LocSource {
   InFile(dirpath~ : String?, file~ : String)
   ToplevelInput
 }
+pub impl @clib.VoCodec for LocSource
+
+pub enum ObjFile {
+}
+pub fn ObjFile::digest_hex(BytesView) -> String
+pub fn[T] ObjFile::error_corrupted(String, String) -> T raise
+pub fn ObjFile::open_in(file~ : String, Bytes) -> ObjFileIn raise
+pub fn ObjFile::open_out() -> ObjFileOut
+pub fn[T] ObjFile::with_magic_number_check(loc? : Loc, () -> T raise) -> T raise
+
+pub struct ObjFileIn {
+  // private fields
+}
+pub fn ObjFileIn::filename(Self) -> String
+pub fn ObjFileIn::get_segment(Self, String) -> (Bytes, String) raise
+pub fn ObjFileIn::segments(Self) -> Array[(String, Int32, Int32, String)]
+
+pub struct ObjFileOut {
+  // private fields
+}
+pub fn ObjFileOut::contents(Self) -> Bytes
+pub fn ObjFileOut::marshal_out_segment(Self, String, Bytes) -> String
 
 pub struct Partition {
   // private fields
@@ -591,6 +630,7 @@ pub(all) struct UserWarn {
 pub fn UserWarn::empty() -> Self
 pub fn UserWarn::is_empty(Self) -> Bool
 pub fn[A] UserWarn::with_empty_qf(Self) -> UserWarnWithQf[A]
+pub impl @clib.VoCodec for UserWarn
 
 #derive(Compare, Eq, @debug.Debug)
 pub struct UserWarnMsg {
@@ -598,6 +638,7 @@ pub struct UserWarnMsg {
   cats : String
 }
 pub fn UserWarnMsg::make(note~ : String, cats? : String) -> Self
+pub impl @clib.VoCodec for UserWarnMsg
 
 #derive(Eq, @debug.Debug)
 pub(all) struct UserWarnWithQf[A] {
@@ -607,6 +648,7 @@ pub(all) struct UserWarnWithQf[A] {
 pub fn[A] UserWarnWithQf::drop_qf(Self[A]) -> UserWarn
 pub fn[A] UserWarnWithQf::is_empty_qf(Self[A]) -> Bool
 pub fn[A, B] UserWarnWithQf::map_qf(Self[A], (A) -> B) -> Self[B]
+pub impl[A : @clib.VoCodec] @clib.VoCodec for UserWarnWithQf[A]
 
 pub struct UserWarning {
   // private fields

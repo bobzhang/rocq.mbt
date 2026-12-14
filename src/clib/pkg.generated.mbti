@@ -3,6 +3,7 @@ package "bobzhang/rocq/src/clib"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/immut/sorted_map",
   "moonbitlang/core/immut/sorted_set",
   "moonbitlang/core/list",
 }
@@ -21,6 +22,18 @@ pub fn ocaml_int(Int64) -> Int64
 pub fn register_hashcons_table(() -> Unit) -> Unit
 
 pub fn[T] simple_hcons(Hashcons[T]) -> (T) -> (Int32, T)
+
+pub fn[T] vo_bad_tag(String, Int32) -> T raise VoDecodeError
+
+pub fn[T : VoCodec] vo_decode(VoReader) -> T raise VoDecodeError
+
+pub fn[T : VoCodec] vo_encode(T, VoWriter) -> Unit
+
+pub let vo_ext_registry : DynRegistry
+
+pub fn[T : VoCodec] vo_of_bytes(Bytes) -> T raise VoDecodeError
+
+pub fn[T : VoCodec] vo_to_bytes(T) -> Bytes
 
 // Errors
 pub(all) suberror DynAlreadyRegistered {
@@ -43,6 +56,10 @@ pub(all) suberror NotFound
 pub(all) suberror Utf8Error {
   EndOfInput
   InvalidUtf8
+}
+
+pub(all) suberror VoDecodeError {
+  VoDecodeError(String)
 }
 
 // Types and methods
@@ -289,6 +306,7 @@ pub fn[A, B] SList::skip_map(Self[A], (A) -> B raise?) -> Self[B] raise?
 pub fn[A] SList::smart_map(Self[A], (A) -> A raise?) -> Self[A] raise?
 pub fn[A] SList::to_array(Self[A]) -> Array[A?]
 pub fn[A] SList::view(Self[A]) -> (A?, Self[A])?
+pub impl[A : VoCodec] VoCodec for SList[A]
 
 pub enum Unicode {
 }
@@ -336,6 +354,7 @@ pub(all) enum Union[A, B] {
 pub fn[A, B] Union::equal_with(Self[A, B], Self[A, B], (A, A) -> Bool raise?, (B, B) -> Bool raise?) -> Bool raise?
 pub fn[A, B, C] Union::fold_left(Self[A, B], (C, A) -> C raise?, (C, B) -> C raise?, C) -> C raise?
 pub fn[A, B, C, D] Union::map(Self[A, B], (A) -> C raise?, (B) -> D raise?) -> Self[C, D] raise?
+pub impl[A : VoCodec, B : VoCodec] VoCodec for Union[A, B]
 
 pub struct UnionFind[A] {
   // private fields
@@ -353,6 +372,73 @@ pub(all) enum Until[A] {
   Cont(A)
 }
 
+pub struct VoDynCodecs {
+  // private fields
+}
+pub fn VoDynCodecs::decode(Self, VoReader) -> Dyn raise VoDecodeError
+pub fn VoDynCodecs::encode(Self, Dyn, VoWriter) -> Unit
+pub fn VoDynCodecs::new(String) -> Self
+pub fn[A : VoCodec] VoDynCodecs::register(Self, DynTag[A]) -> Unit
+
+pub struct VoReader {
+  // private fields
+}
+pub fn VoReader::at_end(Self) -> Bool
+pub fn VoReader::bool(Self) -> Bool raise VoDecodeError
+pub fn VoReader::byte(Self) -> Byte raise VoDecodeError
+pub fn VoReader::bytes(Self) -> Bytes raise VoDecodeError
+pub fn[A] VoReader::ext(Self, DynTag[A], () -> A raise VoDecodeError) -> A raise VoDecodeError
+pub fn VoReader::int64(Self) -> Int64 raise VoDecodeError
+pub fn VoReader::new(Bytes) -> Self raise VoDecodeError
+pub fn VoReader::side_table(Self, String) -> Self raise VoDecodeError
+pub fn VoReader::string(Self) -> String raise VoDecodeError
+pub fn VoReader::tag(Self) -> Int32 raise VoDecodeError
+pub fn VoReader::uvarint(Self) -> Int32 raise VoDecodeError
+pub fn VoReader::varint(Self) -> Int32 raise VoDecodeError
+
+pub struct VoWriter {
+  // private fields
+}
+pub fn VoWriter::append(Self, Self) -> Unit
+pub fn VoWriter::bool(Self, Bool) -> Unit
+pub fn VoWriter::byte(Self, Byte) -> Unit
+pub fn VoWriter::bytes(Self, Bytes) -> Unit
+pub fn VoWriter::contents(Self) -> Bytes
+pub fn[A] VoWriter::ext(Self, DynTag[A], () -> A) -> A
+pub fn VoWriter::int64(Self, Int64) -> Unit
+pub fn VoWriter::new() -> Self
+pub fn VoWriter::scratch(Self) -> Self
+pub fn VoWriter::side_table(Self, String) -> Self
+pub fn VoWriter::string(Self, String) -> Unit
+pub fn VoWriter::tag(Self, Int32) -> Unit
+pub fn VoWriter::to_bytes(Self) -> Bytes
+pub fn VoWriter::uvarint(Self, Int32) -> Unit
+pub fn VoWriter::varint(Self, Int32) -> Unit
+
 // Type aliases
 
 // Traits
+pub(open) trait VoCodec {
+  fn vo_encode(Self, VoWriter) -> Unit
+  fn vo_decode(VoReader) -> Self raise VoDecodeError
+}
+pub impl VoCodec for Unit
+pub impl VoCodec for Bool
+pub impl VoCodec for Byte
+pub impl VoCodec for Char
+pub impl VoCodec for Int32
+pub impl VoCodec for Int64
+pub impl VoCodec for UInt64
+pub impl VoCodec for Double
+pub impl VoCodec for String
+pub impl[T : VoCodec] VoCodec for T?
+pub impl VoCodec for Bytes
+pub impl[T : VoCodec] VoCodec for Array[T]
+pub impl[K : VoCodec + Compare, V : VoCodec] VoCodec for @sorted_map.SortedMap[K, V]
+pub impl[K : VoCodec + Compare] VoCodec for @sorted_set.SortedSet[K]
+pub impl[T : VoCodec] VoCodec for @list.List[T]
+pub impl[A : VoCodec, B : VoCodec] VoCodec for (A, B)
+pub impl[A : VoCodec, B : VoCodec, C : VoCodec] VoCodec for (A, B, C)
+pub impl[A : VoCodec, B : VoCodec, C : VoCodec, D : VoCodec] VoCodec for (A, B, C, D)
+pub impl[A : VoCodec, B : VoCodec, C : VoCodec, D : VoCodec, E : VoCodec] VoCodec for (A, B, C, D, E)
+pub impl[A : VoCodec, B : VoCodec, C : VoCodec, D : VoCodec, E : VoCodec, F : VoCodec] VoCodec for (A, B, C, D, E, F)

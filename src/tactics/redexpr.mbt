@@ -347,7 +347,7 @@ pub enum RedexprUser {}
 
 ///|
 /// [User.create name red]: creates a new user-defined reduction.
-pub fn[R, G] RedexprUser::create(
+pub fn[R : @clib.VoCodec, G : @clib.VoCodec] RedexprUser::create(
   name : String,
   red : UserRedSpec[R, G],
 ) -> UserRed[R, G] {
@@ -376,7 +376,40 @@ pub fn[R, G] RedexprUser::create(
     gprint: (env, sigma, d) => (red.ured_gprint)(env, sigma, prj_g(d)),
   }
   redexpr_user_map[tag.id()] = spec
+  redexpr_user_names[tag.id()] = name
+  redexpr_user_codecs.register(rtag)
+  redexpr_user_codecs.register(gtag)
   { tag, rtag }
+}
+
+///|
+/// The names of the user reductions, by tag id.
+let redexpr_user_names : Map[Int, String] = Map([])
+
+///|
+/// The codecs of the raw and glob payloads of the user reductions (a
+/// [Declare Reduction] may store one in a compiled library).
+let redexpr_user_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs::new(
+  "user reduction",
+)
+
+///|
+pub impl[L] @clib.VoCodec for UserRedExpr[L] with vo_encode(self, w) {
+  match redexpr_user_names.get(self.tag) {
+    Some(name) => w.string(name)
+    None => abort("Redexpr.User: unknown user reduction")
+  }
+  redexpr_user_codecs.encode(self.v, w)
+}
+
+///|
+pub impl[L] @clib.VoCodec for UserRedExpr[L] with vo_decode(r) {
+  let name = r.string()
+  let tag = match redexpr_user_dyn.name(name) {
+    Some(id) => id
+    None => raise @clib.VoDecodeError("unknown user reduction " + name)
+  }
+  { tag, v: redexpr_user_codecs.decode(r) }
 }
 
 ///|
@@ -1035,7 +1068,7 @@ pub fn declare_red_expr(
 
 ///|
 /// [make0 ?dyn name]
-fn[R, G, T] redexpr_make0(
+fn[R : @clib.VoCodec, G : @clib.VoCodec, T] redexpr_make0(
   dyn_? : @pretyping.ValTag[T],
   name : String,
 ) -> @pretyping.GenargType[R, G, T] {

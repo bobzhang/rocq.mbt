@@ -12,7 +12,7 @@
 //   of the projection abort.
 
 ///|
-fn[R, G, T] tacarg_make0(
+fn[R : @clib.VoCodec, G : @clib.VoCodec, T] tacarg_make0(
   name : String,
   dyn_? : @pretyping.ValTag[T],
 ) -> @pretyping.GenargType[R, G, T] {

@@ -626,7 +626,7 @@ pub fn[A] Vernacextend::vernac_argument_extend(
   @pretyping.GenargType[A, @pretyping.Empty, @pretyping.Empty],
   @parsing.Entry[A],
 ) {
-  let wit : @pretyping.GenargType[A, @pretyping.Empty, @pretyping.Empty] = @pretyping.Genarg::create_arg(
+  let wit : @pretyping.GenargType[A, @pretyping.Empty, @pretyping.Empty] = @pretyping.Genarg::create_arg_glob_only(
     name,
   )
   let entry = match arg.arg_parsing {

@@ -59,7 +59,9 @@ pub fn[R, G] GenConstrTag::to_any(self : GenConstrTag[R, G]) -> GenConstrAnyTag 
 
 ///|
 /// [create]: a new tag; declaring a name twice is an anomaly.
-pub fn[R, G] GenConstr::create(name : String) -> GenConstrTag[R, G] {
+pub fn[R : @clib.VoCodec, G : @clib.VoCodec] GenConstr::create(
+  name : String,
+) -> GenConstrTag[R, G] {
   let t : @clib.DynTag[(R, G)] = genconstr_registry.create(name) catch {
     _ => abort("Anomaly: Dyn.create: already declared dynamic " + name)
   }
@@ -69,6 +71,8 @@ pub fn[R, G] GenConstr::create(name : String) -> GenConstrTag[R, G] {
   let glb : @clib.DynTag[G] = genconstr_level_registry.create(name + "@glb") catch {
     _ => abort("Anomaly: Dyn.create: already declared dynamic " + name)
   }
+  genconstr_codecs.register(raw)
+  genconstr_codecs.register(glb)
   { any: { id: t.id(), name }, raw, glb }
 }
 
@@ -204,4 +208,47 @@ pub fn[E] GenConstrRegister::get(
     Some(v) => v
     None => abort("Assert_failure: GenConstr.Register.get: " + tag.name)
   }
+}
+
+///|
+/// The codecs of the values of the tags of [genconstr_level_registry]
+/// (generic terms are stored in compiled libraries, e.g. [ltac:(...)] in a
+/// notation): every tag registers its raw and glob codecs when created.
+let genconstr_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs::new(
+  "generic term",
+)
+
+///|
+fn genconstr_vo_decode_any(
+  r : @clib.VoReader,
+) -> GenConstrAnyTag raise @clib.VoDecodeError {
+  let name = r.string()
+  match GenConstr::name(name) {
+    Some(t) => t
+    None => raise @clib.VoDecodeError("unknown generic term " + name)
+  }
+}
+
+///|
+pub impl @clib.VoCodec for GenConstrRaw with vo_encode(self, w) {
+  w.string(self.tag.name)
+  genconstr_codecs.encode(self.v, w)
+}
+
+///|
+pub impl @clib.VoCodec for GenConstrRaw with vo_decode(r) {
+  let tag = genconstr_vo_decode_any(r)
+  { tag, v: genconstr_codecs.decode(r) }
+}
+
+///|
+pub impl @clib.VoCodec for GenConstrGlb with vo_encode(self, w) {
+  w.string(self.tag.name)
+  genconstr_codecs.encode(self.v, w)
+}
+
+///|
+pub impl @clib.VoCodec for GenConstrGlb with vo_decode(r) {
+  let tag = genconstr_vo_decode_any(r)
+  { tag, v: genconstr_codecs.decode(r) }
 }

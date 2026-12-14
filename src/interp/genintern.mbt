@@ -490,7 +490,7 @@ pub fn[A] with_used_ntnvars(
 ///|
 /// [create_uniform_genconstr name]: registers trivial intern and subst
 /// functions. Other registers should be done by the caller.
-pub fn[A] create_uniform_genconstr(
+pub fn[A : @clib.VoCodec] create_uniform_genconstr(
   name : String,
 ) -> @pretyping.GenConstrTag[A, A] {
   let tag : @pretyping.GenConstrTag[A, A] = @pretyping.GenConstr::create(name)

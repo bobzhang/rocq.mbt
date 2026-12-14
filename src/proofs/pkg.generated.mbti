@@ -225,6 +225,7 @@ pub(all) enum Bindings[A] {
   ExplicitBindings(@list.List[@lib.CAst[(QuantifiedHypothesis, A)]])
   NoBindings
 }
+pub impl[A : @clib.VoCodec] @clib.VoCodec for Bindings[A]
 
 pub(all) enum Bullet {
   Dash(Int32)
@@ -266,6 +267,7 @@ pub(all) enum GoalSelect {
   SelectList(@list.List[@engine.GoalRangeSelector])
   SelectAll
 }
+pub impl @clib.VoCodec for GoalSelect
 
 pub(all) enum IntroPatternActionExpr[C] {
   IntroWildcard
@@ -274,12 +276,14 @@ pub(all) enum IntroPatternActionExpr[C] {
   IntroApplyOn(@lib.CAst[C], @lib.CAst[IntroPatternExpr[C]])
   IntroRewrite(Bool)
 }
+pub impl[C : @clib.VoCodec] @clib.VoCodec for IntroPatternActionExpr[C]
 
 pub(all) enum IntroPatternExpr[C] {
   IntroForthcoming(Bool)
   IntroNaming(@engine.IntroPatternNamingExpr)
   IntroAction(IntroPatternActionExpr[C])
 }
+pub impl[C : @clib.VoCodec] @clib.VoCodec for IntroPatternExpr[C]
 
 pub(all) enum MoveLocation[Id] {
   MoveAfter(Id)
@@ -292,6 +296,7 @@ pub(all) enum OrAndIntroPatternExpr[C] {
   IntroOrPattern(@list.List[@list.List[@lib.CAst[IntroPatternExpr[C]]]])
   IntroAndPattern(@list.List[@lib.CAst[IntroPatternExpr[C]]])
 }
+pub impl[C : @clib.VoCodec] @clib.VoCodec for OrAndIntroPatternExpr[C]
 
 pub struct Proof {
   // private fields
@@ -338,6 +343,7 @@ pub(all) enum QuantifiedHypothesis {
   AnonHyp(Int32)
   NamedHyp(@lib.CAst[String])
 }
+pub impl @clib.VoCodec for QuantifiedHypothesis
 
 pub(all) enum RefinerErrorKind {
   UnresolvedBindings(@list.List[@kernel.Name])

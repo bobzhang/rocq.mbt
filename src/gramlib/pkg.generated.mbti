@@ -2,6 +2,7 @@
 package "bobzhang/rocq/src/gramlib"
 
 import {
+  "bobzhang/rocq/src/clib",
   "bobzhang/rocq/src/lib",
   "moonbitlang/core/debug",
   "moonbitlang/core/immut/sorted_map",
@@ -69,6 +70,7 @@ pub(all) enum GAssoc {
 pub fn GAssoc::pr(Self) -> String
 pub fn GAssoc::self_on_the_left(Self) -> Bool
 pub fn GAssoc::self_on_the_right(Self) -> Bool
+pub impl @clib.VoCodec for GAssoc
 
 pub(all) struct GState[K, T, P] {
   estate : EState[K, T, P]

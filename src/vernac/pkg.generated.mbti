@@ -1089,6 +1089,7 @@ pub(all) struct ClassesInstance {
   info : @pretyping.HintInfoGen[(@sorted_set.SortedSet[String], @pretyping.ConstrPatternR[@pretyping.Empty])]
   locality : @library.Locality
 }
+pub impl @clib.VoCodec for ClassesInstance
 
 pub enum ClassesInternal {
 }
@@ -1171,6 +1172,7 @@ pub struct DclConstantObj {
   cst_warn : @lib.UserWarnWithQf[@library.ExtendedGlobalReference]?
   cst_loc : @lib.Loc?
 }
+pub impl @clib.VoCodec for DclConstantObj
 
 type DclEffectBody
 
@@ -1655,6 +1657,7 @@ pub(all) enum InductiveKind {
 }
 
 type InductiveObj
+pub impl @clib.VoCodec for InductiveObj
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Inline {
@@ -1718,24 +1721,27 @@ pub struct LibraryDisk {
   md_syntax_objects : LibraryObjects
   md_objects : LibraryObjects
 }
+pub impl @clib.VoCodec for LibraryDisk
 
 pub struct LibraryMemStore {
   // private fields
 }
 pub fn LibraryMemStore::files(Self) -> Array[String]
-pub fn LibraryMemStore::find(Self, String) -> LibraryVo?
+pub fn LibraryMemStore::find(Self, String) -> Bytes?
 pub fn LibraryMemStore::mem(Self, String) -> Bool
 pub fn LibraryMemStore::new() -> Self
 pub fn LibraryMemStore::remove(Self, String) -> Unit
+pub fn LibraryMemStore::set(Self, String, Bytes) -> Unit
 pub fn LibraryMemStore::store(Self) -> LibraryStore
 
 pub struct LibraryObjects {
   // private fields
 }
+pub impl @clib.VoCodec for LibraryObjects
 
 pub(all) struct LibraryStore {
-  save : (String, LibraryVo) -> Unit raise
-  load : (String) -> LibraryVo raise
+  save : (String, Bytes) -> Unit raise
+  load : (String) -> Bytes raise
 }
 
 pub struct LibrarySummaryDisk {
@@ -1744,17 +1750,12 @@ pub struct LibrarySummaryDisk {
   md_ocaml : String
   md_info : @lib.UserWarn
 }
+pub impl @clib.VoCodec for LibrarySummaryDisk
 
 pub struct LibraryT {
   // private fields
 }
-
-pub struct LibraryVo {
-  vo_summary : LibrarySummaryDisk
-  vo_library : LibraryDisk
-  vo_library_digest : String
-  vo_opaques : OpaqueDisk
-}
+pub impl @clib.VoCodec for LibraryT
 
 #derive(Eq)
 pub struct LoadPath {
@@ -1949,6 +1950,7 @@ pub(all) enum OpaqueAccessKind {
 pub struct OpaqueDisk {
   // private fields
 }
+pub impl @clib.VoCodec for OpaqueDisk
 
 pub(all) enum OpaqueResult {
   OpaqueCertif(Future[@kernel.OpaqueCertificate])
@@ -2000,6 +2002,7 @@ pub fn PluginSpec::load(Self) -> Unit raise MltopError
 pub fn PluginSpec::of_package(String) -> Self
 pub fn PluginSpec::pp(Self) -> String
 pub fn PluginSpec::to_package(Self) -> String
+pub impl @clib.VoCodec for PluginSpec
 
 #derive(Eq, @debug.Debug)
 pub(all) struct PpGlobalParams {
@@ -2506,6 +2509,7 @@ pub(all) enum TacOptionLocality {
   Export
   GlobalAndExport
 }
+pub impl @clib.VoCodec for TacOptionLocality
 
 pub enum TacticInterpreter[A] {
   Interpreter((A) -> Interpretable)
