@@ -25,7 +25,12 @@
 //   every top-level item with their module name ([ocaml_pp_expr],
 //   [haskell_keywords], ...), except the exported descriptions, which are
 //   already prefixed upstream ([ocaml_descr], [haskell_descr],
-//   [scheme_descr], [json_descr]).
+//   [scheme_descr], [json_descr]). Common's [pp_apply], [pp_global],
+//   [pp_global_name], [pp_global_with_key], [unquote], [fnl] keep their
+//   names (Scheme's [unquote] is [scheme_unquote], Ocaml's [pp_global] is
+//   [ocaml_pp_global], ...).
+// - A long module is split into [<module>.mbt] and [<module>_part2.mbt]
+//   (table, mlutil), in upstream source order.
 // - Private helpers that are not upstream, and private upstream helpers
 //   whose name is taken in the package, carry a module prefix: [mini_]
 //   (Miniml), [tbl_] (Table), [mlu_] (Mlutil), [com_] (Common), [modu_]
