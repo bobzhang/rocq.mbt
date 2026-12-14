@@ -137,7 +137,9 @@ fn register_mes(
   let (wf_rel_from_mes, is_mes) = match wf_rel_expr_opt {
     None => {
       let ltof = {
-        let make_dir = (l : Array[String]) => @kernel.DirPath::make(l.rev())
+        // [DirPath.make (List.rev_map Id.of_string l)]: the port's
+        // DirPath::make takes the identifiers outermost first
+        let make_dir = (l : Array[String]) => @kernel.DirPath::make(l)
         @library.make_qualid(make_dir(["Arith", "Wf_nat"]), "ltof")
       }
       let fun_from_mes = {

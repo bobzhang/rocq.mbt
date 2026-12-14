@@ -17,7 +17,10 @@ fn gp_thin(l : @list.List[String]) -> @engine.Tactic[Unit] {
 /// [tauto]: Corelib's [Tauto.tauto] Ltac definition, interpreted when the
 /// tactic is run.
 fn gp_tauto() -> @engine.Tactic[Unit] {
-  let dp = ["Tauto", "Init", "Corelib"]
+  // upstream's list ["Tauto"; "Init"; "Corelib"] is innermost first (the
+  // order of OCaml's DirPath.make); the port's DirPath::make takes the
+  // identifiers outermost first
+  let dp = ["Corelib", "Init", "Tauto"]
   let mp = @kernel.ModPath::MPfile(@kernel.DirPath::make(dp))
   let kn = @kernel.KerName::make(mp, "tauto")
   @engine.tcl_bind(@engine.tcl_unit(()), _ => {
