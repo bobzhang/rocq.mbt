@@ -1,0 +1,244 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/plugins/micromega_core"
+
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/zarith",
+  "moonbitlang/core/bigint",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/list",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum Comparison {
+  Eq
+  Lt
+  Gt
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct Formula[T] {
+  flhs : PExpr[T]
+  fop : Op2
+  frhs : PExpr[T]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GFormula[TA, TX, AA, AF] {
+  TT(Kind)
+  FF(Kind)
+  X(Kind, TX)
+  A(Kind, TA, AA)
+  AND(Kind, GFormula[TA, TX, AA, AF], GFormula[TA, TX, AA, AF])
+  OR(Kind, GFormula[TA, TX, AA, AF], GFormula[TA, TX, AA, AF])
+  NOT(Kind, GFormula[TA, TX, AA, AF])
+  IMPL(Kind, GFormula[TA, TX, AA, AF], AF?, GFormula[TA, TX, AA, AF])
+  IFF(Kind, GFormula[TA, TX, AA, AF], GFormula[TA, TX, AA, AF])
+  EQ(GFormula[TA, TX, AA, AF], GFormula[TA, TX, AA, AF])
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum Kind {
+  IsProp
+  IsBool
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum Mask {
+  IsNul
+  IsPos(Positive)
+  IsNeg
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum N {
+  N0
+  Npos(Positive)
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum Nat {
+  O
+  S(Nat)
+}
+
+pub enum NumQ {
+}
+pub fn NumQ::ceiling(@zarith.Q) -> @zarith.Q raise @zarith.DivisionByZero
+pub fn NumQ::floor(@zarith.Q) -> @zarith.Q raise @zarith.DivisionByZero
+pub fn NumQ::mod_(@zarith.Q, @zarith.Q) -> @zarith.Q raise @zarith.DivisionByZero
+pub fn NumQ::pow10(Int32) -> @zarith.Q
+pub fn NumQ::pow2(Int32) -> @zarith.Q
+pub fn NumQ::power(Int32, @zarith.Q) -> @zarith.Q raise
+pub fn NumQ::round(@zarith.Q) -> @zarith.Q raise @zarith.DivisionByZero
+pub fn NumQ::ten() -> @zarith.Q
+pub fn NumQ::two() -> @zarith.Q
+
+pub enum NumZ {
+}
+pub fn NumZ::lcm(@bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt
+pub fn NumZ::power_int(@bigint.BigInt, Int32) -> @bigint.BigInt raise @clib.InvalidArgument
+pub fn NumZ::ppcm(@bigint.BigInt, @bigint.BigInt) -> @bigint.BigInt raise @zarith.DivisionByZero
+pub fn NumZ::quomod(@bigint.BigInt, @bigint.BigInt) -> (@bigint.BigInt, @bigint.BigInt) raise @zarith.DivisionByZero
+pub fn NumZ::ten() -> @bigint.BigInt
+pub fn NumZ::two() -> @bigint.BigInt
+
+#alias(EKind)
+#alias(Rtyp)
+pub(all) enum Obj {
+  Obj
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum Op1 {
+  Equal
+  NonEqual
+  Strict
+  NonStrict
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum Op2 {
+  OpEq
+  OpNEq
+  OpLe
+  OpGe
+  OpLt
+  OpGt
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum PExpr[C] {
+  PEc(C)
+  PEX(Positive)
+  PEadd(PExpr[C], PExpr[C])
+  PEsub(PExpr[C], PExpr[C])
+  PEmul(PExpr[C], PExpr[C])
+  PEopp(PExpr[C])
+  PEpow(PExpr[C], N)
+}
+
+#alias(PolC)
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum Pol[C] {
+  Pc(C)
+  Pinj(Positive, Pol[C])
+  PX(Pol[C], Positive, Pol[C])
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum Positive {
+  XI(Positive)
+  XO(Positive)
+  XH
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum Psatz[C] {
+  PsatzLet(Psatz[C], Psatz[C])
+  PsatzIn(Nat)
+  PsatzSquare(Pol[C])
+  PsatzMulC(Pol[C], Psatz[C])
+  PsatzMulE(Psatz[C], Psatz[C])
+  PsatzAdd(Psatz[C], Psatz[C])
+  PsatzC(C)
+  PsatzZ
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct Q {
+  qnum : Z
+  qden : Positive
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum Rcst {
+  C0
+  C1
+  CQ(Q)
+  CZ(Z)
+  CPlus(Rcst, Rcst)
+  CMinus(Rcst, Rcst)
+  CMult(Rcst, Rcst)
+  CPow(Rcst, Sum[Z, Nat])
+  CInv(Rcst)
+  COpp(Rcst)
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum Sum[A, B] {
+  Inl(A)
+  Inr(B)
+}
+
+pub(all) struct ToConstrT[Term, Annot, TX] {
+  mkTT : (Kind) -> TX
+  mkFF : (Kind) -> TX
+  mkA : (Kind, Term, Annot) -> TX
+  mkAND : (Kind, TX, TX) -> TX
+  mkOR : (Kind, TX, TX) -> TX
+  mkIMPL : (Kind, TX, TX) -> TX
+  mkIFF : (Kind, TX, TX) -> TX
+  mkNOT : (Kind, TX) -> TX
+  mkEQ : (TX, TX) -> TX
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Trace[A] {
+  Null
+  Push(A, Trace[A])
+  Merge(Trace[A], Trace[A])
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum Unit0 {
+  Tt
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum VarMap[A] {
+  Empty
+  Elt(A)
+  Branch(VarMap[A], A, VarMap[A])
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum Z {
+  Z0
+  Zpos(Positive)
+  Zneg(Positive)
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum ZArithProof {
+  DoneProof
+  RatProof(Psatz[Z], ZArithProof)
+  CutProof(Psatz[Z], ZArithProof)
+  SplitProof(Pol[Z], ZArithProof, ZArithProof)
+  EnumProof(Psatz[Z], Psatz[Z], @list.List[ZArithProof])
+  ExProof(Positive, ZArithProof)
+}
+
+// Type aliases
+pub type BFormula[A] = GFormula[A, Obj, Unit0, Unit0]
+
+pub type Clause[X, Annot] = @list.List[(X, Annot)]
+
+pub type Cnf[X, Annot] = @list.List[@list.List[(X, Annot)]]
+
+pub type NFormula[C] = (Pol[C], Op1)
+
+pub type QWitness = Psatz[Q]
+
+pub type RWitness = Psatz[Q]
+
+pub type TFormula[Term, Annot, TX, AF] = GFormula[Term, TX, Annot, AF]
+
+pub type ZWitness = Psatz[Z]
+
+// Traits
