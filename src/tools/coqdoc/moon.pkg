@@ -1,0 +1,15 @@
+import {
+  "bobzhang/rocq/src/tools/sysio",
+  "bobzhang/rocq/src/boot",
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/sysinit",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+  "moonbitlang/core/list",
+  "moonbitlang/core/immut/sorted_map",
+  "moonbitlang/core/async/os_error",
+  "moonbitlang/x/fs",
+  "moonbitlang/x/crypto",
+}
+
+supported_targets = "native"

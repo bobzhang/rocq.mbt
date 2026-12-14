@@ -1,0 +1,24 @@
+DIGEST eb99e6834db751e8ea5381c6eb313640
+FCoqdoc.bug5648
+prf 6:6 <> a
+R10:13 Corelib.Init.Logic <> True ind
+ind 43:43 <> t
+constr 50:50 <> A
+constr 54:56 <> Add
+constr 60:60 <> G
+constr 64:67 <> Goal
+constr 71:71 <> L
+constr 75:79 <> Lemma
+constr 83:83 <> P
+constr 87:91 <> Proof
+def 107:107 <> d
+binder 109:109 <> x:3
+R122:122 Coqdoc.bug5648 <> x:3 var
+R133:133 Coqdoc.bug5648 <> A constr
+R144:146 Coqdoc.bug5648 <> Add constr
+R157:157 Coqdoc.bug5648 <> G constr
+R168:171 Coqdoc.bug5648 <> Goal constr
+R182:182 Coqdoc.bug5648 <> L constr
+R193:197 Coqdoc.bug5648 <> Lemma constr
+R208:208 Coqdoc.bug5648 <> P constr
+R219:223 Coqdoc.bug5648 <> Proof constr

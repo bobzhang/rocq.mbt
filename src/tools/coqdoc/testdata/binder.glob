@@ -1,0 +1,8 @@
+DIGEST b009258542d9e605242c0dab8f627095
+FCoqdoc.binder
+def 32:34 <> foo
+binder 36:40 <> alpha:1
+binder 42:45 <> beta:2
+R55:57 Corelib.Init.Peano <> ::nat_scope:x_'+'_x not
+R50:54 Coqdoc.binder <> alpha:1 var
+R58:61 Coqdoc.binder <> beta:2 var

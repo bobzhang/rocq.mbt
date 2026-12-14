@@ -1,0 +1,20 @@
+DIGEST 9225ab02b318239ae6733e17e4814d5b
+FCoqdoc.reference
+def 999:1002 <> fact
+R1009:1011 Corelib.Init.Datatypes <> nat ind
+binder 1005:1005 <> n:1
+R1016:1018 Corelib.Init.Datatypes <> nat ind
+R1031:1031 Coqdoc.reference <> n:1 var
+R1053:1053 Corelib.Init.Datatypes <> S constr
+R1107:1109 Corelib.Init.Peano <> ::nat_scope:x_'*'_x not
+R1106:1106 Coqdoc.reference <> n:1 var
+R1110:1113 Coqdoc.reference <> fact:2 def
+def 1608:1638 <> this_definition_will_not_appear
+R1642:1645 Corelib.Init.Datatypes <> unit ind
+R1650:1651 Corelib.Init.Datatypes <> tt constr
+def 1701:1732 <> this_definition_is_in_a_dropdown
+R1736:1739 Corelib.Init.Datatypes <> unit ind
+R1744:1745 Corelib.Init.Datatypes <> tt constr
+def 1813:1859 <> this_definition_is_in_a_dropdown_with_a_summary
+R1863:1866 Corelib.Init.Datatypes <> unit ind
+R1871:1872 Corelib.Init.Datatypes <> tt constr

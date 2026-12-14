@@ -1,0 +1,13 @@
+DIGEST c584a6ebe39d92f0a97fd06617ef0bac
+FCoqdoc.details
+def 31:33 <> foo
+R37:39 Corelib.Init.Datatypes <> nat ind
+def 105:109 <> idnat
+R116:118 Corelib.Init.Datatypes <> nat ind
+binder 112:112 <> x:1
+R123:125 Corelib.Init.Datatypes <> nat ind
+R138:138 Coqdoc.details <> x:1 var
+R149:149 Corelib.Init.Datatypes <> S constr
+R156:156 Corelib.Init.Datatypes <> S constr
+R159:163 Coqdoc.details <> idnat:2 def
+R165:165 Coqdoc.details <> x:1 var

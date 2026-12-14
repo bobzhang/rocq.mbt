@@ -1,0 +1,15 @@
+DIGEST 65c7b061ad92becbee0e5141c340497b
+FCoqdoc.multiple_links
+ind 10:10 <> t
+constr 15:15 <> X
+constr 19:19 <> T
+R24:27 Corelib.Init.Notations <> ::type_scope:x_'->'_x not
+R23:23 Coqdoc.multiple_links <> t:1 ind
+R28:28 Coqdoc.multiple_links <> t:1 ind
+scheme 10:10 <> t_rect
+scheme 10:10 <> t_ind
+scheme 10:10 <> t_rec
+scheme 10:10 <> t_sind
+R37:37 Coqdoc.multiple_links <> X constr
+R46:46 Coqdoc.multiple_links <> t ind
+R55:59 Coqdoc.multiple_links <> t_ind scheme

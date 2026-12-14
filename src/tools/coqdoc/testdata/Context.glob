@@ -1,0 +1,7 @@
+DIGEST 03bfe41d03dadc1ee7ce01f02f723696
+FCoqdoc.Context
+sec 8:10 <> Sec
+var  22:24 Sec foo
+R28:30 Corelib.Init.Datatypes <> nat ind
+R40:42 Coqdoc.Context <> Sec.foo var
+R49:51 Coqdoc.Context Sec <> sec

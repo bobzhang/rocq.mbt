@@ -1,0 +1,19 @@
+DIGEST 2d58aab3ac68fc9f25840ca1f7e8f052
+FCoqdoc.typeclasses
+rec 6:10 <> EqDec
+proj 19:21 <> eqb
+binder 12:12 <> T:1
+R26:29 Corelib.Init.Notations <> ::type_scope:x_'->'_x not
+R25:25 Coqdoc.typeclasses <> T:1 var
+R31:34 Corelib.Init.Notations <> ::type_scope:x_'->'_x not
+R30:30 Coqdoc.typeclasses <> T:1 var
+R35:38 Corelib.Init.Datatypes <> bool ind
+sec 52:53 <> TC
+inst 75:84 <> unit_EqDec
+R88:92 Coqdoc.typeclasses <> EqDec class
+R94:97 Corelib.Init.Datatypes <> unit ind
+R104:106 Coqdoc.typeclasses <> eqb meth
+R122:125 Corelib.Init.Datatypes <> true constr
+R135:136 Coqdoc.typeclasses TC <> sec
+R167:176 Coqdoc.typeclasses <> unit_EqDec inst
+R195:199 Coqdoc.typeclasses <> EqDec class

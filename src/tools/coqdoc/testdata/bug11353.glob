@@ -1,0 +1,23 @@
+DIGEST b697cfb9b66c43c54f5a9bc879f77de1
+FCoqdoc.bug11353
+def 47:47 <> a
+ind 109:113 <> mysum
+constr 140:144 <> myinl
+constr 167:171 <> myinr
+binder 116:116 <> A:1
+binder 118:118 <> B:2
+R149:152 Corelib.Init.Notations <> ::type_scope:x_'->'_x not
+R148:148 Coqdoc.bug11353 <> A:1 var
+R153:157 Coqdoc.bug11353 <> mysum:3 ind
+R161:161 Coqdoc.bug11353 <> B:2 var
+R159:159 Coqdoc.bug11353 <> A:1 var
+R176:179 Corelib.Init.Notations <> ::type_scope:x_'->'_x not
+R175:175 Coqdoc.bug11353 <> B:2 var
+R180:184 Coqdoc.bug11353 <> mysum:3 ind
+R188:188 Coqdoc.bug11353 <> B:2 var
+R186:186 Coqdoc.bug11353 <> A:1 var
+scheme 109:113 <> mysum_rect
+scheme 109:113 <> mysum_ind
+scheme 109:113 <> mysum_rec
+scheme 109:113 <> mysum_sind
+def 211:211 <> b

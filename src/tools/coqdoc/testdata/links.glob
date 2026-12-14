@@ -1,0 +1,105 @@
+DIGEST 384d74b723416973d601871fcc3c0d1e
+FCoqdoc.links
+def 312:312 <> a
+R318:320 Corelib.Init.Datatypes <> nat ind
+binder 315:315 <> b:1
+R326:326 Coqdoc.links <> b:1 var
+def 341:341 <> f
+binder 353:353 <> C:2
+R361:361 Coqdoc.links <> C:2 var
+R387:390 Corelib.Init.Peano <> plus abbrev
+not 374:374 <> :::x_'++'_x
+R421:424 Corelib.Init.Peano <> mult abbrev
+not 408:408 <> :::x_'++'_x
+R474:477 Corelib.Init.Peano <> plus abbrev
+not 461:461 <> :::x_'**'_x
+R523:526 Corelib.Init.Peano <> plus abbrev
+not 509:509 <> :::x_'▵'_x
+R579:582 Corelib.Init.Peano <> plus abbrev
+not 558:558 <> :::x_'''_'''_'++'_'x'_x
+ind 614:615 <> eq
+constr 647:653 <> eq_refl
+binder 618:618 <> A:3
+R629:629 Coqdoc.links <> A:3 var
+binder 627:627 <> x:4
+R635:638 Corelib.Init.Notations <> ::type_scope:x_'->'_x not
+R692:693 Coqdoc.links <> eq:6 ind
+R658:660 Coqdoc.links <> ::type_scope:x_'='_x_':>'_x not
+R662:664 Coqdoc.links <> ::type_scope:x_'='_x_':>'_x not
+R665:665 Coqdoc.links <> A:3 var
+R657:657 Coqdoc.links <> x:4 var
+R661:661 Coqdoc.links <> x:4 var
+scheme 614:615 <> eq_rect
+scheme 614:615 <> eq_ind
+scheme 614:615 <> eq_rec
+scheme 614:615 <> eq_sind
+R692:693 Coqdoc.links <> eq ind
+not 674:674 <> ::type_scope:x_'='_x_':>'_x
+def 728:730 <> eq0
+R736:738 Coqdoc.links <> ::type_scope:x_'='_x_':>'_x not
+R740:743 Coqdoc.links <> ::type_scope:x_'='_x_':>'_x not
+R744:746 Corelib.Init.Datatypes <> nat ind
+R784:787 Corelib.Init.Datatypes <> pair constr
+R793:796 Corelib.Init.Datatypes <> pair constr
+not 759:759 <> :::'('_x_'#'_x_';'_'..'_';'_x_')'
+def 822:825 <> b_α
+R830:830 Corelib.Init.Datatypes <> ::core_scope:'('_x_','_x_','_'..'_','_x_')' not
+R838:841 Corelib.Init.Datatypes <> ::core_scope:'('_x_','_x_','_'..'_','_x_')' not
+R848:849 Corelib.Init.Datatypes <> ::core_scope:'('_x_','_x_','_'..'_','_x_')' not
+R831:831 Coqdoc.links <> :::'('_x_'#'_x_';'_'..'_';'_x_')' not
+R833:833 Coqdoc.links <> :::'('_x_'#'_x_';'_'..'_';'_x_')' not
+R835:835 Coqdoc.links <> :::'('_x_'#'_x_';'_'..'_';'_x_')' not
+R837:837 Coqdoc.links <> :::'('_x_'#'_x_';'_'..'_';'_x_')' not
+R843:846 Coqdoc.links <> :::x_'**'_x not
+abbrev 862:862 <> h
+R867:867 Coqdoc.links <> a def
+sec 881:884 <> test
+var 902:903 test b'
+var 905:906 test b2
+R909:911 Corelib.Init.Datatypes <> nat ind
+R941:945 Coqdoc.links <> :::x_'▵'_x not
+not 928:928 test ::my_scope:x_'+'_x
+abbrev 1012:1012 <> l
+def 1036:1037 <> α
+R1044:1046 Coqdoc.links test ::my_scope:x_'+'_x not
+R1047:1047 Coqdoc.links <> l abbrev
+def 1070:1071 <> a'
+binder 1073:1073 <> b:11
+R1080:1081 Coqdoc.links <> :::x_'++'_x not
+R1078:1079 Coqdoc.links <> test.b' var
+R1083:1084 Coqdoc.links <> :::x_'++'_x not
+R1087:1093 Coqdoc.links <> :::x_'''_'''_'++'_'x'_x not
+R1085:1086 Coqdoc.links <> test.b2 var
+R1094:1094 Coqdoc.links <> b:11 var
+def 1113:1113 <> c
+R1118:1118 Corelib.Init.Specif <> ::type_scope:'{'_x_'}'_'+'_'{'_x_'}' not
+R1123:1125 Corelib.Init.Specif <> ::type_scope:'{'_x_'}'_'+'_'{'_x_'}' not
+R1130:1130 Corelib.Init.Specif <> ::type_scope:'{'_x_'}'_'+'_'{'_x_'}' not
+R1119:1122 Corelib.Init.Logic <> True ind
+R1126:1129 Corelib.Init.Logic <> True ind
+def 1149:1149 <> d
+R1156:1156 Corelib.Init.Peano <> ::nat_scope:x_'+'_x not
+prf 1176:1176 <> e
+R1183:1185 Corelib.Init.Datatypes <> ::type_scope:x_'+'_x not
+R1180:1182 Corelib.Init.Datatypes <> nat ind
+R1186:1188 Corelib.Init.Datatypes <> nat ind
+R1212:1215 Coqdoc.links test <> sec
+sec 1229:1233 <> test2
+var 1251:1252 test2 b'
+R1255:1257 Corelib.Init.Datatypes <> nat ind
+sec 1273:1276 test2 test
+var 1296:1297 test2.test b2
+R1300:1302 Corelib.Init.Datatypes <> nat ind
+def 1323:1325 <> a''
+binder 1327:1327 <> b:16
+R1334:1337 Coqdoc.links <> :::x_'++'_x not
+R1332:1333 Coqdoc.links <> test2.b' var
+R1339:1342 Coqdoc.links <> :::x_'++'_x not
+R1338:1338 Corelib.Init.Datatypes <> O constr
+R1354:1356 Corelib.Init.Peano <> ::nat_scope:x_'+'_x not
+R1345:1352 Coqdoc.links <> :::x_'''_'''_'++'_'x'_x not
+R1343:1344 Coqdoc.links <> test2.test.b2 var
+R1353:1353 Coqdoc.links <> b:16 var
+R1357:1357 Coqdoc.links <> h abbrev
+R1371:1374 Coqdoc.links test2.test <> sec
+R1384:1388 Coqdoc.links test2 <> sec

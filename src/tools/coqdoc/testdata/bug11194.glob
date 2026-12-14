@@ -1,0 +1,14 @@
+DIGEST 7076af9cc0e86965eac158f820bb0a34
+FCoqdoc.bug11194
+rec 7:14 <> a_struct
+proj 21:24 <> anum
+R28:30 Corelib.Init.Datatypes <> nat ind
+def 55:64 <> a_struct_0
+R72:75 Coqdoc.bug11194 <> anum proj
+def 96:107 <> rename_a_s_0
+R112:121 Coqdoc.bug11194 <> a_struct_0 canonstruc
+def 133:140 <> some_nat
+R147:150 Corelib.Init.Datatypes <> Some constr
+R152:154 Corelib.Init.Datatypes <> nat ind
+def 169:183 <> rename_some_nat
+R188:195 Coqdoc.bug11194 <> some_nat coe

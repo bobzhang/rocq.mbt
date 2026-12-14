@@ -1,0 +1,11 @@
+DIGEST 7640b221333a9f5c09fc2edee2165029
+FCoqdoc.Record
+rec 7:7 <> a
+proj 14:14 <> b
+proj 24:24 <> c
+R18:20 Corelib.Init.Datatypes <> nat ind
+R28:31 Corelib.Init.Datatypes <> bool ind
+def 47:47 <> d
+R55:55 Coqdoc.Record <> b proj
+R64:64 Coqdoc.Record <> c proj
+R69:72 Corelib.Init.Datatypes <> true constr
