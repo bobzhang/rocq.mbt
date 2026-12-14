@@ -568,14 +568,15 @@ pub fn Global::mind_of_kn(lax? : Bool, kn : @kernel.KerName) -> @kernel.MutInd {
 ///|
 /// Global.indirect_accessor: how to read the body of an opaque proof.
 pub(all) struct IndirectAccessor {
+  /// (raises the user error of a corrupted table of opaque proofs)
   access_proof : (@kernel.OpaqueProof) -> (
     @kernel.Constr,
     @kernel.DelayedUniverses,
-  )?
+  )? raise @lib.UserError
   /// Whether the kernel did not type this opaque proof when it was
   /// declared, because of the [Skip Qed Typecheck] flag; [false] if the
   /// proof cannot be read.
-  access_unchecked : (@kernel.OpaqueProof) -> Bool
+  access_unchecked : (@kernel.OpaqueProof) -> Bool raise @lib.UserError
 }
 
 ///|

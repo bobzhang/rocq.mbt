@@ -328,9 +328,9 @@ fn cint_capitalize_ascii(s : String) -> String {
 let cint_var_uid_count : Ref[Int] = Ref(0)
 
 ///|
-/// The counter of [var_uid] (not upstream: for the in-process compilation
-/// of dependencies, which restores it, as the dependency is compiled by
-/// another process upstream; see src/toplevel/ccompile.mbt).
+/// The counter of [var_uid] (not upstream: for tests running several
+/// compilations in one process, which reset it as a fresh process does;
+/// see src/toplevel/ccompile_wbtest.mbt).
 pub fn var_uid_counter_get() -> Int {
   cint_var_uid_count.val
 }

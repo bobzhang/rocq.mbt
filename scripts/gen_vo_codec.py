@@ -229,14 +229,16 @@ def gen(pkg, out, names):
                 lines.append('  }')
         elif kind == 'tuple':
             if data == 0:
+                # every value takes at least one byte (see VoReader::length)
                 lines.append('  ignore(self)')
-                lines.append('  ignore(w)')
+                lines.append('  %s((), w)' % enc)
             for j in range(data):
                 lines.append('  %s(self.%d, w)' % (enc, j))
         else:
             if not data:
+                # every value takes at least one byte (see VoReader::length)
                 lines.append('  ignore(self)')
-                lines.append('  ignore(w)')
+                lines.append('  %s((), w)' % enc)
             for f in data:
                 lines.append('  %s(self.%s, w)' % (enc, f))
         lines.append('}')
@@ -267,13 +269,13 @@ def gen(pkg, out, names):
             for j in range(data):
                 lines.append('  let a%d = %s(r)' % (j, dec))
             if data == 0:
-                lines.append('  ignore(r)')
+                lines.append('  let _ : Unit = %s(r)' % dec)
             lines.append('  %s(%s)' % (name, ', '.join('a%d' % j for j in range(data))))
         else:
             for j, f in enumerate(data):
                 lines.append('  let a%d = %s(r)' % (j, dec))
             if not data:
-                lines.append('  ignore(r)')
+                lines.append('  let _ : Unit = %s(r)' % dec)
             lines.append('  %s::{ %s }' % (name, ', '.join('%s: a%d' % (f, j) for j, f in enumerate(data))))
         lines.append('}')
         lines.append('')

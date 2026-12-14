@@ -16,7 +16,10 @@
 //   bytes   the body
 // Integers are LEB128 varints (zigzag for signed ones); strings are written
 // once per segment and referenced by index; constructors are written as
-// their index in the declaration (a varint). Side tables hold data shared by
+// their index in the declaration (a varint); a unit is one byte, so that
+// every value takes at least one byte (hand-written impls must keep this:
+// [VoReader::length] bounds the number of elements of a collection by the
+// bytes left). Side tables hold data shared by
 // the body (the kernel's table of hash-consed terms, see
 // src/kernel/vo_constr.mbt): a side table is created on the writer by the
 // encoder of the shared type ([VoWriter::side_table]) and decoded on demand
@@ -240,7 +243,8 @@ fn VoReader::raw_uvarint(self : VoReader) -> Int raise VoDecodeError {
     }
     let b = data[self.pos].to_uint()
     self.pos += 1
-    if shift > 28 {
+    // the fifth byte holds the 4 high bits: anything above overflows
+    if shift > 28 || (shift == 28 && b >= 0x10U) {
       raise VoDecodeError("integer too large")
     }
     res = res | ((b & 0x7FU) << shift)
@@ -253,6 +257,15 @@ fn VoReader::raw_uvarint(self : VoReader) -> Int raise VoDecodeError {
 }
 
 ///|
+/// The Unicode scalar value [c] (not a surrogate).
+fn vo_char_of_int(c : Int) -> Char raise VoDecodeError {
+  if c < 0 || c > 0x10FFFF || (c >= 0xD800 && c <= 0xDFFF) {
+    raise VoDecodeError("bad character")
+  }
+  c.unsafe_to_char()
+}
+
+///|
 fn VoReader::raw_string(self : VoReader) -> String raise VoDecodeError {
   let n = self.raw_uvarint()
   if n < 0 || n > self.end - self.pos {
@@ -260,11 +273,7 @@ fn VoReader::raw_string(self : VoReader) -> String raise VoDecodeError {
   }
   let sb = StringBuilder(capacity=n)
   for _ in 0..<n {
-    let c = self.raw_uvarint()
-    if c < 0 || c > 0x10FFFF {
-      raise VoDecodeError("bad character")
-    }
-    sb.write_char(c.unsafe_to_char())
+    sb.write_char(vo_char_of_int(self.raw_uvarint()))
   }
   sb.to_string()
 }
@@ -332,7 +341,8 @@ pub fn VoReader::int64(self : VoReader) -> Int64 raise VoDecodeError {
     }
     let b = data[self.pos].to_uint64()
     self.pos += 1
-    if shift > 63 {
+    // the tenth byte holds the high bit: anything above overflows
+    if shift > 63 || (shift == 63 && b >= 0x02UL) {
       raise VoDecodeError("integer too large")
     }
     res = res | ((b & 0x7FUL) << shift)
@@ -469,13 +479,18 @@ pub fn[T : VoCodec] vo_of_bytes(b : Bytes) -> T raise VoDecodeError {
 }
 
 ///|
-pub impl VoCodec for Unit with vo_encode(_, _) {
-  ()
+/// A unit is written as one byte, so that every value takes at least one
+/// byte (see [VoReader::length]).
+pub impl VoCodec for Unit with vo_encode(_, w) {
+  w.byte(b'\x00')
 }
 
 ///|
-pub impl VoCodec for Unit with vo_decode(_) {
-  ()
+pub impl VoCodec for Unit with vo_decode(r) {
+  match r.byte() {
+    b'\x00' => ()
+    _ => raise VoDecodeError("bad unit")
+  }
 }
 
 ///|
@@ -542,11 +557,7 @@ pub impl VoCodec for Char with vo_encode(self, w) {
 
 ///|
 pub impl VoCodec for Char with vo_decode(r) {
-  let c = r.uvarint()
-  if c < 0 || c > 0x10FFFF {
-    raise VoDecodeError("bad character")
-  }
-  c.unsafe_to_char()
+  vo_char_of_int(r.uvarint())
 }
 
 ///|
@@ -600,10 +611,11 @@ pub impl[T : VoCodec] VoCodec for T? with vo_decode(r) {
 }
 
 ///|
-fn VoReader::length(self : VoReader) -> Int raise VoDecodeError {
+/// The number of elements of a collection: every value takes at least one
+/// byte, so it cannot exceed the number of bytes left to read.
+pub fn VoReader::length(self : VoReader) -> Int raise VoDecodeError {
   let n = self.uvarint()
-  // every element takes at least one byte, except units
-  if n < 0 || n > self.shared.data.length() * 8 + 64 {
+  if n < 0 || n > self.end - self.pos {
     raise VoDecodeError("bad length")
   }
   n
@@ -882,6 +894,27 @@ pub fn VoDynCodecs::decode(
   r : VoReader,
 ) -> Dyn raise VoDecodeError {
   let name = r.string()
+  match self.dec.get(name) {
+    Some(f) => f(r)
+    None => raise VoDecodeError("unknown " + self.what + " " + name)
+  }
+}
+
+///|
+/// [decode], for a value whose tag must be [expected] (the tag implied by
+/// the enclosing value, e.g. the raw level of the tag of a generic term):
+/// a value of another tag is a malformed segment.
+pub fn VoDynCodecs::decode_expected(
+  self : VoDynCodecs,
+  r : VoReader,
+  expected : String,
+) -> Dyn raise VoDecodeError {
+  let name = r.string()
+  guard name == expected else {
+    raise VoDecodeError(
+      "ill-typed " + self.what + ": " + name + " instead of " + expected,
+    )
+  }
   match self.dec.get(name) {
     Some(f) => f(r)
     None => raise VoDecodeError("unknown " + self.what + " " + name)

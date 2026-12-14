@@ -13,11 +13,8 @@
 #
 # Each invocation is a separate process; the files are compiled in
 # dependency order (as dune does), so the dependencies of a file are loaded
-# from the .vo files written by the previous invocations. (A dependency
-# whose .vo file is missing would be compiled in the same process, see
-# PORTING.md, "Compiled libraries"; the .vo file written later by its own
-# compilation can differ from it, e.g. by the file name recorded in the
-# locations, which leads to "inconsistent assumptions" errors.)
+# from the .vo files written by the previous invocations (as upstream, a
+# library whose .vo file is missing is not found).
 set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SRC=${1:-$ROOT/.repos/rocq}

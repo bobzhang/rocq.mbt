@@ -376,6 +376,7 @@ pub struct VoDynCodecs {
   // private fields
 }
 pub fn VoDynCodecs::decode(Self, VoReader) -> Dyn raise VoDecodeError
+pub fn VoDynCodecs::decode_expected(Self, VoReader, String) -> Dyn raise VoDecodeError
 pub fn VoDynCodecs::encode(Self, Dyn, VoWriter) -> Unit
 pub fn VoDynCodecs::new(String) -> Self
 pub fn[A : VoCodec] VoDynCodecs::register(Self, DynTag[A]) -> Unit
@@ -389,6 +390,7 @@ pub fn VoReader::byte(Self) -> Byte raise VoDecodeError
 pub fn VoReader::bytes(Self) -> Bytes raise VoDecodeError
 pub fn[A] VoReader::ext(Self, DynTag[A], () -> A raise VoDecodeError) -> A raise VoDecodeError
 pub fn VoReader::int64(Self) -> Int64 raise VoDecodeError
+pub fn VoReader::length(Self) -> Int32 raise VoDecodeError
 pub fn VoReader::new(Bytes) -> Self raise VoDecodeError
 pub fn VoReader::side_table(Self, String) -> Self raise VoDecodeError
 pub fn VoReader::string(Self) -> String raise VoDecodeError

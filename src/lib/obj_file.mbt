@@ -44,7 +44,7 @@ pub let obj_magic_number : Int = 0x436F7121
 /// The version of the .vo format of this port: "MB" followed by the
 /// revision of the format (incremented on each incompatible change of the
 /// encoding of a stored type).
-pub let obj_vo_version : Int = 0x4D420001
+pub let obj_vo_version : Int = 0x4D420002
 
 ///|
 /// [System.Bad_magic_number]
@@ -76,6 +76,15 @@ pub fn[T] ObjFile::with_magic_number_check(
   f : () -> T raise,
 ) -> T raise {
   f() catch {
+    e => obj_magic_number_error(loc?, e)
+  }
+}
+
+///|
+/// The user error of [with_magic_number_check] for [e] (looking through a
+/// location), or [e] itself.
+fn[T] obj_magic_number_error(loc? : Loc, e : Error) -> T raise {
+  match Loc::strip(e) {
     BadMagicNumber(filename=fname, actual~, expected~) =>
       user_err(
         loc?,
@@ -102,7 +111,7 @@ pub fn[T] ObjFile::with_magic_number_check(
         spc() +
         strbrk("It is corrupted or was compiled with another version of Rocq."),
       )
-    e => raise e
+    _ => raise e
   }
 }
 
@@ -220,7 +229,7 @@ priv suberror ObjEof
 
 ///|
 fn obj_get_int32(data : Bytes, pos : Int) -> Int raise ObjEof {
-  if pos < 0 || pos + 4 > data.length() {
+  if pos < 0 || data.length() - pos < 4 {
     raise ObjEof
   }
   (data[pos].to_int() << 24) |
@@ -231,7 +240,7 @@ fn obj_get_int32(data : Bytes, pos : Int) -> Int raise ObjEof {
 
 ///|
 fn obj_get_int64(data : Bytes, pos : Int) -> Int64 raise ObjEof {
-  if pos < 0 || pos + 8 > data.length() {
+  if pos < 0 || data.length() - pos < 8 {
     raise ObjEof
   }
   let mut n = 0L
@@ -271,10 +280,16 @@ pub fn ObjFile::open_in(file~ : String, data : Bytes) -> ObjFileIn raise {
     let mut pos = summary_pos.to_int()
     let nsum = obj_get_int32(data, pos)
     pos += 4
+    // upstream reads summaries until the count reaches 0: a negative count
+    // reads past the end of the file
+    if nsum < 0 {
+      raise ObjEof
+    }
     for _ in 0..<nsum {
       let nlen = obj_get_int32(data, pos)
       pos += 4
-      if nlen < 0 || pos + nlen > data.length() {
+      // (bounds are compared by differences, which cannot overflow)
+      if nlen < 0 || nlen > data.length() - pos {
         raise ObjEof
       }
       let name = @utf8.decode(data[pos:pos + nlen]) catch { _ => raise ObjEof }
@@ -282,7 +297,7 @@ pub fn ObjFile::open_in(file~ : String, data : Bytes) -> ObjFileIn raise {
       let spos = obj_get_int64(data, pos)
       let len = obj_get_int64(data, pos + 8)
       pos += 16
-      if pos + 16 > data.length() {
+      if data.length() - pos < 16 {
         raise ObjEof
       }
       let hash = FixedArray::make(16, b'\x00')
@@ -290,9 +305,12 @@ pub fn ObjFile::open_in(file~ : String, data : Bytes) -> ObjFileIn raise {
         hash[i] = data[pos + i]
       }
       pos += 16
-      if spos < 0L ||
+      // the segment and its hash lie before the summary
+      if spos < 16L ||
         len < 0L ||
-        spos + len + 16L > summary_pos {
+        spos > summary_pos ||
+        len > summary_pos - spos ||
+        summary_pos - spos - len < 16L {
         raise ObjEof
       }
       segments[name] = (spos.to_int(), len.to_int(), hash)

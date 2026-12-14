@@ -1,11 +1,9 @@
 // Tests of the compile path on real files (in a fresh directory under
-// $TMPDIR): the in-process compilation of dependencies (compile_dependency)
-// must leave the outer compilation exactly as if the dependency had been
-// loaded from a .vo (here: from the library cache, as after a separate
-// compilation), and the dependency writes no file; the .vo files written
-// by a compilation are loaded by the next ones (a fresh process: the
-// library cache is cleared), and corrupted or inconsistent .vo files are
-// reported as upstream.
+// $TMPDIR): each test compiles files in this process as separate
+// [rocq compile] processes would; the .vo files written by a compilation
+// are loaded by the next ones, a library whose .vo file does not exist is
+// not found (as upstream: dependencies are compiled first), and corrupted
+// or inconsistent .vo files are reported as upstream.
 
 ///|
 let tc_hooks_installed : Ref[Bool] = Ref(false)
@@ -40,7 +38,7 @@ fn tc_tmpdir(name : String) -> String raise {
     Some(d) if d != "" => d
     _ => "/tmp"
   }
-  let d = os_normalize_path(base + "/rocq_toplevel_test_" + name)
+  let d = base + "/rocq_toplevel_test_" + name
   tc_rm_rf(d)
   @fs.create_dir(d)
   let cwd = os_getcwd()
@@ -81,21 +79,17 @@ fn tc_aux(path : String) -> String {
 }
 
 ///|
-/// Run [rocq compile ARGS] in this process, as a fresh process would (the
-/// library cache is kept unless [clear_cache]); returns what was printed
-/// (with the error that stopped the compilation, if any). The state of the
-/// test process is restored afterwards.
-fn tc_compile(
-  args : Array[String],
-  clear_cache~ : Bool = false,
-) -> String raise {
+/// Run [rocq compile ARGS] in this process, as a fresh process would;
+/// returns what was printed (with the error that stopped the compilation,
+/// if any). The state of the test process (and its current directory) is
+/// restored afterwards.
+fn tc_compile(args : Array[String]) -> String raise {
   if !tc_hooks_installed.val {
     install_os_hooks()
     tc_hooks_installed.val = true
   }
-  if clear_cache {
-    os_vo_cache.clear()
-  }
+  let cwd = os_getcwd()
+  defer (os_chdir(cwd) catch { _ => () })
   let gram = @parsing.Procq::freeze()
   defer (@parsing.Procq::unfreeze(gram) catch { _ => () })
   let st0 = @vernac.freeze_full_state()
@@ -170,29 +164,17 @@ fn tc_summary(f : String) -> @vernac.LibrarySummaryDisk raise {
 }
 
 ///|
-test "compile_dependency: the outer compilation is as with a compiled dependency" {
+test "compile: a library whose .vo file does not exist is not found" {
   let dir = tc_tmpdir("dep")
   defer tc_rm_rf(dir)
-  @fs.create_dir(dir + "/sub")
-  // A changes the current directory, sets an option, records aux entries
-  // (Proof, context_used), creates universes and binders, and is
-  // deprecated (a warning at the end of the Require of B)
+  // A is deprecated (a warning at the end of the Require of B)
   tc_write(
     dir + "/A.v",
     (
       #|Attributes deprecated(since="1.0", note="Use B.").
-      #|
-    ) +
-    "Cd \"" +
-    dir +
-    "/sub\".\n" +
-    (
       #|Set Implicit Arguments.
       #|Inductive True : Prop := I : True.
-      #|Lemma la : True. Proof. Abort.
-      #|Section S. Variable v : Prop. Lemma lv : forall _ : v, v. Proof (fun h => h). End S.
       #|Definition ta := Type.
-      #|Check (fun z : Prop => z).
       #|
     ),
   )
@@ -201,7 +183,6 @@ test "compile_dependency: the outer compilation is as with a compiled dependency
     (
       #|Attributes deprecated(since="2.0", note="Do not use B.").
       #|Require Lib.A.
-      #|Pwd.
       #|Lemma lb : Lib.A.True. Proof. Abort.
       #|Section S. Variable w : Prop. Lemma lw : forall _ : w, w. Proof (fun h => h). End S.
       #|Definition tb := Type.
@@ -214,50 +195,47 @@ test "compile_dependency: the outer compilation is as with a compiled dependency
   )
   // ([Fail] prints nothing in quiet mode: the command fails since the
   // implicit arguments of A do not apply to B)
-  // B is compiled from its directory, which A does not change
   let cwd = os_getcwd()
   os_chdir(dir)
   defer (os_chdir(cwd) catch { _ => () })
-  let cwd0 = os_getcwd()
   let args = ["-noinit", "-R", dir, "Lib", dir + "/B.v"]
-  // 1. A is compiled on demand
-  let out1 = tc_compile(args, clear_cache=true)
-  assert_eq(os_getcwd(), cwd0)
-  let aux1 = tc_aux(dir + "/.B.aux")
-  let glob1 = tc_read(dir + "/B.glob")
-  // the dependency writes no file
+  // 1. A is not compiled: B fails, as upstream
+  inspect(
+    tc_hide(tc_compile(args), dir),
+    content=(
+      #|File "<dir>/B.v", line 2, characters 8-13:
+      #|Error: Unable to locate library Lib.A (while searching for a .vos file).
+      #|
+      #|
+    ),
+  )
   assert_false(@fs.path_exists(dir + "/A.vo"))
-  assert_false(@fs.path_exists(dir + "/A.glob"))
-  assert_false(@fs.path_exists(dir + "/.A.aux"))
-  assert_false(@fs.path_exists(dir + "/sub/A.glob"))
-  assert_true(@fs.path_exists(dir + "/B.vo"))
+  assert_false(@fs.path_exists(dir + "/B.vo"))
+  // the -require injections are libraries too
+  inspect(
+    tc_hide(
+      tc_compile(["-noinit", "-R", dir, "Lib", "-ri", "Lib.A", dir + "/B.v"]),
+      dir,
+    ),
+    content=(
+      #|Error: Unable to locate library Lib.A (while searching for a .vos file).
+      #|
+      #|
+    ),
+  )
+  // 2. A is compiled first
+  inspect(tc_compile(["-noinit", "-R", dir, "Lib", dir + "/A.v"]), content="")
+  let out = tc_compile(args)
   // B's attributes are B's own
   let info = tc_summary(dir + "/B.vo").md_info
   assert_true(info.depr is Some({ since: Some("2.0"), .. }))
-  // 2. A is already compiled (in the cache)
-  let out2 = tc_compile(args)
-  assert_eq(os_getcwd(), cwd0)
-  let aux2 = tc_aux(dir + "/.B.aux")
-  let glob2 = tc_read(dir + "/B.glob")
-  assert_eq(aux1, aux2)
-  assert_eq(glob1, glob2)
   inspect(
-    tc_hide(out1, dir),
+    tc_hide(out, dir),
     content=(
-      #|File "<dir>/A.v", line 2, characters 0-89:
-      #|Warning: Command "Cd" is deprecated. Use command-line "-output-directory dir"
-      #|instead, or, alternatively, for extraction, "Set Extraction Output
-      #|Directory". [change-dir-deprecated,deprecated-since-8.20,deprecated,default]
-      #|File "<dir>/A.v", line 6, characters 58-77:
-      #|Warning: "Proof term." is deprecated. Use "Proof. exact term. Qed." instead.
-      #|[deprecated-exact-proof,deprecated-since-9.2,deprecated,default]
-      #|fun z : Prop => z
-      #|     : forall _ : Prop, Prop
       #|File "<dir>/B.v", line 2, characters 0-14:
       #|Warning: Library File Lib.A is deprecated since 1.0. Use B.
       #|[deprecated-library-file-since-1.0,deprecated-since-1.0,deprecated-library-file,deprecated,default]
-      #|<dir>
-      #|File "<dir>/B.v", line 5, characters 58-77:
+      #|File "<dir>/B.v", line 4, characters 58-77:
       #|Warning: "Proof term." is deprecated. Use "Proof. exact term. Qed." instead.
       #|[deprecated-exact-proof,deprecated-since-9.2,deprecated,default]
       #|tb
@@ -268,89 +246,39 @@ test "compile_dependency: the outer compilation is as with a compiled dependency
     ),
   )
   inspect(
-    tc_hide(out2, dir),
+    tc_hide(tc_aux(dir + "/.B.aux"), dir),
     content=(
-      #|File "<dir>/B.v", line 2, characters 0-14:
-      #|Warning: Library File Lib.A is deprecated since 1.0. Use B.
-      #|[deprecated-library-file-since-1.0,deprecated-since-1.0,deprecated-library-file,deprecated,default]
-      #|<dir>
-      #|File "<dir>/B.v", line 5, characters 58-77:
-      #|Warning: "Proof term." is deprecated. Use "Proof. exact term. Qed." instead.
-      #|[deprecated-exact-proof,deprecated-since-9.2,deprecated,default]
-      #|tb
-      #|     : Type
-      #|fun y : Prop => y
-      #|     : forall _ : Prop, Prop
-      #|
-    ),
-  )
-  inspect(
-    tc_hide(aux2, dir),
-    content=(
-      #|COQAUX1 aecd30b3540fb7740d82ca18c364ad69 <dir>/B.v
+      #|COQAUX1 4d884269892cc214fd16fcb5481f3c00 <dir>/B.v
       #|0 0 VernacProof "tac:no using:no"
       #|0 0 context_used ""
       #|
     ),
   )
+  // -w after a -ri of a compiled library: [Coqinit.start_library] silences
+  // unknown warnings only while it handles the injections
+  tc_write(dir + "/C.v", "Check Lib.A.ta.\n")
   inspect(
-    tc_hide(glob2, dir),
-    content=(
-      #|DIGEST aecd30b3540fb7740d82ca18c364ad69
-      #|FLib.B
-      #|R66:70 Lib.A <> <> lib
-      #|prf 84:85 <> lb
-      #|R89:98 Lib.A <> True ind
-      #|sec 123:123 <> S
-      #|var 135:135 S w
-      #|prf 151:152 <> lw
-      #|R167:167 Lib.B <> S.w var
-      #|R170:170 Lib.B <> S.w var
-      #|binder 184:184 <> h:3
-      #|R189:189 Lib.B <> h:3 var
-      #|R197:197 Lib.B S <> sec
-      #|def 211:212 <> tb
-      #|R229:230 Lib.B <> tb def
-      #|binder 244:244 <> y:4
-      #|R256:256 Lib.B <> y:4 var
-      #|def 271:272 <> id
-      #|binder 275:275 <> A:5
-      #|R290:290 Lib.B <> A:5 var
-      #|binder 286:286 <> a:6
-      #|R296:296 Lib.B <> a:6 var
-      #|R311:312 Lib.B <> id def
-      #|R314:320 Lib.A <> I constr
-      #|
-    ),
-  )
-}
-
-///|
-test "compile_dependency: -w after a -require of a library compiled on demand" {
-  // [Coqinit.start_library] silences unknown warnings while handling the
-  // injections: the compilation of the required library must not end that
-  let dir = tc_tmpdir("warn")
-  defer tc_rm_rf(dir)
-  tc_write(dir + "/A.v", "Definition a := Prop.\n")
-  tc_write(dir + "/C.v", "Check Lib.A.a.\n")
-  let out = tc_compile(
-    [
-      "-noinit",
-      "-R",
+    tc_hide(
+      tc_compile(
+        [
+          "-noinit",
+          "-R",
+          dir,
+          "Lib",
+          "-ri",
+          "Lib.A",
+          "-w",
+          "+nonexistent-warning",
+          dir + "/C.v",
+        ],
+      ),
       dir,
-      "Lib",
-      "-ri",
-      "Lib.A",
-      "-w",
-      "+nonexistent-warning",
-      dir + "/C.v",
-    ],
-    clear_cache=true,
-  )
-  inspect(
-    tc_hide(out, dir),
+    ),
     content=(
-      #|a
+      #|While loading initial state:
+      #|Warning: Library File Lib.A is deprecated since 1.0. Use B.
+      #|[deprecated-library-file-since-1.0,deprecated-since-1.0,deprecated-library-file,deprecated,default]
+      #|ta
       #|     : Type
       #|
     ),
@@ -358,7 +286,7 @@ test "compile_dependency: -w after a -require of a library compiled on demand" {
 }
 
 ///|
-test "compile_dependency: -vos and -vok load the .vos files of -vos" {
+test "compile: -vos and -vok load the .vos files of -vos" {
   let dir = tc_tmpdir("vos")
   defer tc_rm_rf(dir)
   tc_write(
@@ -371,13 +299,13 @@ test "compile_dependency: -vos and -vok load the .vos files of -vos" {
   )
   tc_write(dir + "/B.v", "Require Lib.A.\nCheck Lib.A.a.\n")
   let common = ["-noinit", "-w", "-deprecated-exact-proof", "-R", dir, "Lib"]
-  let out = tc_compile([..common, "-vos", dir + "/A.v"], clear_cache=true)
+  let out = tc_compile([..common, "-vos", dir + "/A.v"])
   inspect(out, content="")
   // a compiled library, which Loadpath selects instead of A.vo
   assert_true(tc_summary(dir + "/A.vos").md_name.to_string() == "Lib.A")
   assert_false(@fs.path_exists(dir + "/A.vo"))
   // A.vos is loaded from the file
-  let out = tc_compile([..common, "-vos", dir + "/B.v"], clear_cache=true)
+  let out = tc_compile([..common, "-vos", dir + "/B.v"])
   inspect(
     out,
     content=(
@@ -387,9 +315,7 @@ test "compile_dependency: -vos and -vok load the .vos files of -vos" {
     ),
   )
   assert_true(@fs.path_exists(dir + "/B.vos"))
-  assert_false(os_library_cached(dir + "/A.vos"))
-  assert_false(os_library_cached(dir + "/A.vo"))
-  let out = tc_compile([..common, "-vok", dir + "/B.v"], clear_cache=true)
+  let out = tc_compile([..common, "-vok", dir + "/B.v"])
   inspect(
     out,
     content=(
@@ -398,30 +324,24 @@ test "compile_dependency: -vos and -vok load the .vos files of -vos" {
       #|
     ),
   )
-  assert_false(os_library_cached(dir + "/A.vos"))
-  // without -vos, A.vo is compiled on demand (it does not exist)
-  let out = tc_compile([..common, dir + "/B.v"], clear_cache=true)
+  // without -vos, A.vo is required: it does not exist
   inspect(
-    out,
+    tc_hide(tc_compile([..common, dir + "/B.v"]), dir),
     content=(
-      #|A.a
-      #|     : A.True
+      #|File "<dir>/B.v", line 1, characters 8-13:
+      #|Error: Unable to locate library Lib.A (while searching for a .vos file).
+      #|
       #|
     ),
   )
-  assert_true(os_library_cached(dir + "/A.vo"))
-  assert_false(os_library_cached(dir + "/A.vos"))
 }
 
 ///|
-test "compile: a cycle through the file compiled at top level, named without .v" {
+test "compile: a library requiring itself, named without .v" {
   let dir = tc_tmpdir("cycle")
   defer tc_rm_rf(dir)
   tc_write(dir + "/A.v", "Require Lib.A.\n")
-  let out = tc_compile(
-    ["-noinit", "-R", dir, "Lib", dir + "/A"],
-    clear_cache=true,
-  )
+  let out = tc_compile(["-noinit", "-R", dir, "Lib", dir + "/A"])
   inspect(
     tc_hide(out, dir),
     content=(
@@ -430,9 +350,8 @@ test "compile: a cycle through the file compiled at top level, named without .v"
       #|has been implicitly expanded to
       #|"<dir>/A.v"
       #|[file-no-extension,filesystem,default]
-      #|File "<dir>/A.v", line 1, characters 0-14:
-      #|Error:
-      #|Error when parsing .vo (from file <dir>/A.vo) for library Lib.A: Cyclic dependency: <dir>/A.v -> <dir>/A.v
+      #|File "<dir>/A.v", line 1, characters 8-13:
+      #|Error: Unable to locate library Lib.A (while searching for a .vos file).
       #|
       #|
     ),
@@ -454,7 +373,6 @@ test "compile: a .glob file that cannot be opened is a system error" {
       dir + "/nodir/x.glob",
       dir + "/C.v",
     ],
-    clear_cache=true,
   )
   inspect(
     tc_hide(out, dir),
@@ -467,7 +385,6 @@ test "compile: a .glob file that cannot be opened is a system error" {
   )
   let out = tc_compile(
     ["-noinit", "-R", dir, "Lib", "-o", dir + "/nodir/C.vo", dir + "/C.v"],
-    clear_cache=true,
   )
   inspect(
     tc_hide(out, dir),
@@ -481,25 +398,70 @@ test "compile: a .glob file that cannot be opened is a system error" {
 }
 
 ///|
-test "os_is_directory: a virtual .vo file is a regular file" {
+test "os hooks: the files on disk, with OCaml's system errors" {
   let dir = tc_tmpdir("isdir")
   defer tc_rm_rf(dir)
   tc_write(dir + "/X.v", "")
-  assert_false(os_is_directory(dir + "/X.vo"))
+  // no .vo file next to a source
+  assert_false(os_file_exists(dir + "/X.vo"))
+  assert_false(os_readdir(dir).contains("X.vo"))
   assert_true(os_is_directory(dir))
   assert_false(os_is_directory(dir + "/X.v"))
-  let r = try {
-    ignore(os_is_directory(dir + "/Y.vo"))
-    "no error"
-  } catch {
-    @vernac.SysError(msg) => tc_hide(msg, dir)
+  let sys_err = (f : () -> Unit raise) => {
+    try {
+      f()
+      "no error"
+    } catch {
+      @vernac.SysError(msg) => tc_hide(msg, dir)
+      e => "unexpected error: " + os_error_message(e)
+    }
   }
   inspect(
-    r,
-    content=(
-      #|<dir>/Y.vo: No such file or directory
-    ),
+    sys_err(() => ignore(os_is_directory(dir + "/X.vo"))),
+    content="<dir>/X.vo: No such file or directory",
   )
+  // not ENOENT
+  inspect(
+    sys_err(() => ignore(os_is_directory(dir + "/X.v/Y.v"))),
+    content="<dir>/X.v/Y.v: Not a directory",
+  )
+  inspect(
+    sys_err(() => ignore(os_read_file(dir + "/X.v/Y.v"))),
+    content="<dir>/X.v/Y.v: Not a directory",
+  )
+  inspect(
+    sys_err(() => ignore(os_load_library(dir + "/Y.vo"))),
+    content="<dir>/Y.vo: No such file or directory",
+  )
+  inspect(
+    sys_err(() => os_save_library(dir + "/nodir/Y.vo", b"x")),
+    content="<dir>/nodir/Y.vo: No such file or directory",
+  )
+  inspect(
+    sys_err(() => ignore(os_open_out(dir + "/nodir/Y.out"))),
+    content="<dir>/nodir/Y.out: No such file or directory",
+  )
+  inspect(
+    sys_err(() => ignore(os_readdir(dir + "/nodir"))),
+    content="<dir>/nodir: No such file or directory",
+  )
+  let r = try {
+    ignore(os_stat(dir + "/Y.vo"))
+    "no error"
+  } catch {
+    @vernac.UnixError(msg) => tc_hide(msg, dir)
+  }
+  inspect(r, content="No such file or directory (stat, <dir>/Y.vo)")
+  // a failed write leaves no file and nothing that could be loaded
+  assert_false(@fs.path_exists(dir + "/nodir/Y.vo"))
+  // [open_out_gen] without [Open_trunc] writes from the start of the file
+  let ch = os_open_out(dir + "/R.out")
+  (ch.output_string)("abcdef")
+  (ch.close)()
+  let ch = os_open_out(dir + "/R.out", truncate=false)
+  (ch.output_string)("XY")
+  (ch.close)()
+  inspect(tc_read(dir + "/R.out"), content="XYcdef")
 }
 
 ///|
@@ -530,12 +492,11 @@ test "compile: .vo files are loaded by later compilations" {
   )
   tc_write(dir + "/C.v", "Require Lib.A Lib.B.\nCheck Lib.B.four.\n")
   let common = ["-noinit", "-w", "-deprecated-exact-proof", "-R", dir, "Lib"]
-  inspect(tc_compile([..common, dir + "/A.v"], clear_cache=true), content="")
+  inspect(tc_compile([..common, dir + "/A.v"]), content="")
   assert_true(@fs.path_exists(dir + "/A.vo"))
   let a_digest = os_digest_file(dir + "/A.vo")
   // B in a fresh process: A is loaded from A.vo, not compiled
-  let out = tc_compile([..common, dir + "/B.v"], clear_cache=true)
-  assert_false(os_library_cached(dir + "/A.vo"))
+  let out = tc_compile([..common, dir + "/B.v"])
   inspect(
     out,
     content=(
@@ -551,10 +512,10 @@ test "compile: .vo files are loaded by later compilations" {
   assert_eq(deps.length(), 1)
   assert_eq(deps[0].0.to_string(), "Lib.A")
   // recompiling A unchanged gives the same file
-  inspect(tc_compile([..common, dir + "/A.v"], clear_cache=true), content="")
+  inspect(tc_compile([..common, dir + "/A.v"]), content="")
   assert_eq(os_digest_file(dir + "/A.vo"), a_digest)
   inspect(
-    tc_compile([..common, dir + "/C.v"], clear_cache=true),
+    tc_compile([..common, dir + "/C.v"]),
     content=(
       #|B.four
       #|     : A.nat
@@ -563,9 +524,9 @@ test "compile: .vo files are loaded by later compilations" {
   )
   // A changed and recompiled: B.vo makes inconsistent assumptions
   tc_write(dir + "/A.v", tc_read(dir + "/A.v") + "Definition extra := O.\n")
-  inspect(tc_compile([..common, dir + "/A.v"], clear_cache=true), content="")
+  inspect(tc_compile([..common, dir + "/A.v"]), content="")
   inspect(
-    tc_hide(tc_compile([..common, dir + "/C.v"], clear_cache=true), dir),
+    tc_hide(tc_compile([..common, dir + "/C.v"]), dir),
     content=(
       #|File "<dir>/C.v", line 1, characters 0-20:
       #|Error:
@@ -577,7 +538,7 @@ test "compile: .vo files are loaded by later compilations" {
   // a corrupted A.vo: bad magic number
   @fs.write_string_to_file(dir + "/A.vo", "This is not a compiled library.")
   inspect(
-    tc_hide(tc_compile([..common, dir + "/B.v"], clear_cache=true), dir),
+    tc_hide(tc_compile([..common, dir + "/B.v"]), dir),
     content=(
       #|File "<dir>/B.v", line 1, characters 0-21:
       #|Error:

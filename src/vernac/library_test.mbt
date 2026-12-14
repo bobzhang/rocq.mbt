@@ -420,7 +420,51 @@ test "library: errors when requiring" {
   ignore(libt_fresh("Lt.F"))
   let (res, prov) = @vernac.Library::intern_from_file("/lib/Missing.vo")
   assert_eq(prov, ("file", "/lib/Missing.vo"))
-  assert_true(res is Err(_))
+  // the [Sys_error] of [open_in] is a corrupted file, as in ObjFile.open_in
+  match res {
+    Err(e) =>
+      inspect(
+        @lib.string_of_ppcmds(@lib.CErrors::print(e)),
+        content="/lib/Missing.vo: /lib/Missing.vo: No such file or directory. Try to rebuild it.",
+      )
+    Ok(_) => fail("Missing.vo should not load")
+  }
+}
+
+///|
+test "library: a corrupted table of opaque proofs" {
+  libt_compile_a()
+  let vo = libt_mem.find("/lib/A.vo").unwrap()
+  // the "opaques" segment replaced by data that does not decode, with a
+  // valid digest
+  let ch = @lib.ObjFile::open_in(file="/lib/A.vo", vo)
+  let out = @lib.ObjFile::open_out()
+  for seg in ch.segments() {
+    let data = if seg.0 == "opaques" {
+      b"\x00\x00\x7f"
+    } else {
+      ch.get_segment(seg.0).0
+    }
+    ignore(out.marshal_out_segment(seg.0, data))
+  }
+  libt_mem.set("/lib/A.vo", out.contents())
+  defer libt_mem.set("/lib/A.vo", vo)
+  ignore(libt_fresh("Lt.H"))
+  // the table is read on first use: Require succeeds
+  libt_require(["Lt.A"])
+  let th : @kernel.Constant = @kernel.KerName::make(
+    MPfile(libt_dp("Lt.A")),
+    "th",
+  )
+  let access = @vernac.Library::indirect_accessor()
+  guard @library.Global::lookup_constant(th).const_body is OpaqueDef(o) else {
+    fail("th should be opaque")
+  }
+  let expected =
+    #|The file /lib/A.vo (bound to Lt.A) is corrupted,
+    #|cannot load some opaque proofs in it.
+  inspect(libt_err(() => ignore((access.access_proof)(o))) == expected + "\n", content="true")
+  inspect(libt_err(() => ignore((access.access_unchecked)(o))) == expected + "\n", content="true")
 }
 
 ///|
@@ -448,7 +492,7 @@ test "library: corrupted files" {
     libt_err(() => libt_require(["Lt.A"])),
     content=(
       #|Error when parsing .vo (from file /lib/A.vo) for library Lt.A: File /lib/A.vo
-      #|has bad version number 1296171263 (expected 1296171009). It is corrupted or
+      #|has bad version number 1296171263 (expected 1296171010). It is corrupted or
       #|was compiled with another version of Rocq.
     ),
   )

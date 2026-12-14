@@ -361,6 +361,26 @@ test "opaques: Skip Qed Typecheck records unchecked proofs" {
   assert_false(@kernel.is_filled_opaque(h[0], @library.Global::safe_env()))
 }
 
+///|
+test "opaques: a proof whose computation raises Not_found, located or not, is missing" {
+  let (_, h) = fut_t_setup()
+  let loc = @lib.Loc::make_loc(0, 1)
+  @vernac.declare_defined_opaque(
+    h[0],
+    @vernac.Future::create(fix_exn=None, () => raise @library.NotFound),
+  )
+  @vernac.declare_defined_opaque(
+    h[1],
+    @vernac.Future::create(fix_exn=None, () => {
+      raise @lib.LocatedError(loc, @library.NotFound)
+    }),
+  )
+  for i in 0..<2 {
+    assert_eq(fut_t_show(@vernac.get_current_opaque(h[i])), "None")
+    assert_true(@vernac.get_current_constraints(h[i]) is None)
+  }
+}
+
 // ---------------------------------------------------------------------------
 // DebugHook
 

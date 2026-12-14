@@ -396,7 +396,7 @@ fn lib_add_opaque_table(dp : @kernel.DirPath, st : LibTableStatus) -> Unit {
 ///|
 /// [access_table]: the opaque table of a library, decoded on first use. A
 /// malformed table is reported as upstream reports a [Faulty] one.
-fn lib_access_table(dp : @kernel.DirPath) -> OpaqueDisk? raise {
+fn lib_access_table(dp : @kernel.DirPath) -> OpaqueDisk? raise @lib.UserError {
   match lib_opaque_tables.val.get(dp) {
     None => None
     Some(Fetched(t)) => Some(t)
@@ -431,9 +431,12 @@ fn lib_access_table(dp : @kernel.DirPath) -> OpaqueDisk? raise {
 /// The entry of the opaque tables (current table first, then those of the
 /// loaded libraries) whose proof term is physically [c]: its private
 /// universes and whether it was unchecked ([find_opaque dp i] upstream).
+/// The library of a proof is not known (see the header), so a table that
+/// cannot be decoded is skipped; its error (upstream's for the table of the
+/// proof) is raised if the proof is in no other table.
 fn lib_find_opaque_entry(
   c : @kernel.Constr,
-) -> (@kernel.DelayedUniverses, Bool)? {
+) -> (@kernel.DelayedUniverses, Bool)? raise @lib.UserError {
   for _, r in opq_state.val {
     match r {
       OpaqueValue(p, b) => if physical_equal(p.0, c) { return Some((p.1, b)) }
@@ -449,8 +452,16 @@ fn lib_find_opaque_entry(
         }
     }
   }
+  let mut faulty : @lib.UserError? = None
   for dp, _ in lib_opaque_tables.val {
-    let t = lib_access_table(dp) catch { _ => None }
+    let t = lib_access_table(dp) catch {
+      e => {
+        if faulty is None {
+          faulty = Some(e)
+        }
+        None
+      }
+    }
     guard t is Some(t) else { continue }
     for e in t.table {
       match e {
@@ -459,14 +470,17 @@ fn lib_find_opaque_entry(
       }
     }
   }
-  None
+  match faulty {
+    Some(e) => raise e
+    None => None
+  }
 }
 
 ///|
 /// [access_opaque_table]
 fn lib_access_opaque_table(
   o : @kernel.OpaqueProof,
-) -> (@kernel.Constr, @kernel.DelayedUniverses)? {
+) -> (@kernel.Constr, @kernel.DelayedUniverses)? raise @lib.UserError {
   match o.body {
     None => None
     Some(c) => {
@@ -492,7 +506,9 @@ fn lib_access_opaque_table(
 
 ///|
 /// [access_opaque_unchecked]
-fn lib_access_opaque_unchecked(o : @kernel.OpaqueProof) -> Bool {
+fn lib_access_opaque_unchecked(
+  o : @kernel.OpaqueProof,
+) -> Bool raise @lib.UserError {
   match o.body {
     None => false
     Some(c) =>
@@ -560,7 +576,15 @@ pub type LibraryIntern = (@kernel.DirPath) -> (
 fn lib_intern_from_file(file : String) -> LibraryT raise {
   // [raw_intern_library]
   let ch = @lib.ObjFile::with_magic_number_check(() => {
-    let data = (lib_store.val.load)(file)
+    // [ObjFile.open_in]: the [Sys_error] / [Failure] of [open_in_bin] and
+    // of the reads are a corrupted file
+    let data = (lib_store.val.load)(file) catch {
+      e =>
+        match @lib.Loc::strip(e) {
+          SysError(s) | Failure(s) => @lib.ObjFile::error_corrupted(file, s)
+          _ => raise e
+        }
+    }
     @lib.ObjFile::open_in(file~, data)
   })
   let (lsd_data, _) = ch.get_segment(lib_summary_seg)

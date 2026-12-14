@@ -11,7 +11,7 @@ let coqrc_rcdefaultname : String = "coqrc"
 ///|
 /// [CUnix.file_readable_p]
 fn coqrc_file_readable_p(f : String) -> Bool {
-  os_real_file_exists(f)
+  os_file_exists(f)
 }
 
 ///|
