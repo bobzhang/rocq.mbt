@@ -5,7 +5,8 @@
 //
 // Deviations:
 // * [Cmap], [Environ.QInd.Map], [Environ.QConstant.Map] are sorted maps
-//   on kernel names / inductives (structural = canonical here).
+//   on kernel names / inductives; the keys of the [Q*] maps are canonized
+//   at every operation, as [QMap] does.
 // * [Structure.find], [Structure.find_from_projection],
 //   [Structure.projection_nparams] and [Structure.projection_number]
 //   return options instead of raising [Not_found].
@@ -18,7 +19,7 @@
 pub enum PrimitiveProjections {}
 
 ///|
-let prim_table : Ref[@sorted_map.SortedMap[@kernel.KerName, @kernel.ProjRepr]] = @library.Summary::ref_(
+let prim_table : Ref[@sorted_map.SortedMap[@kernel.Constant, @kernel.ProjRepr]] = @library.Summary::ref_(
   name="record-prim-projs",
   @sorted_map.SortedMap::empty(),
 )
@@ -27,21 +28,21 @@ let prim_table : Ref[@sorted_map.SortedMap[@kernel.KerName, @kernel.ProjRepr]] =
 /// [PrimitiveProjections.register p c]
 pub fn PrimitiveProjections::register(
   p : @kernel.ProjRepr,
-  c : @kernel.KerName,
+  c : @kernel.Constant,
 ) -> Unit {
   prim_table.val = prim_table.val.insert(c, p)
 }
 
 ///|
 /// [PrimitiveProjections.mem c]
-pub fn PrimitiveProjections::mem(c : @kernel.KerName) -> Bool {
+pub fn PrimitiveProjections::mem(c : @kernel.Constant) -> Bool {
   prim_table.val.contains(c)
 }
 
 ///|
 /// [PrimitiveProjections.find_opt c]
 pub fn PrimitiveProjections::find_opt(
-  c : @kernel.KerName,
+  c : @kernel.Constant,
 ) -> @kernel.ProjRepr? {
   prim_table.val.get(c)
 }
@@ -50,7 +51,7 @@ pub fn PrimitiveProjections::find_opt(
 /// [PrimitiveProjections.is_transparent_constant ts c]
 pub fn PrimitiveProjections::is_transparent_constant(
   ts : @kernel.TransparentState,
-  c : @kernel.KerName,
+  c : @kernel.Constant,
 ) -> Bool {
   match PrimitiveProjections::find_opt(c) {
     None => ts.is_transparent_constant(c)
@@ -65,7 +66,7 @@ pub(all) struct StructureProjection {
   proj_name : @kernel.Name
   proj_true : Bool
   proj_canonical : Bool
-  proj_body : @kernel.KerName?
+  proj_body : @kernel.Constant?
 }
 
 ///|
@@ -95,7 +96,7 @@ let structure_table : Ref[@sorted_map.SortedMap[@kernel.Inductive, Structure]] =
 )
 
 ///|
-let projection_table : Ref[@sorted_map.SortedMap[@kernel.KerName, Structure]] = @library.Summary::ref_(
+let projection_table : Ref[@sorted_map.SortedMap[@kernel.Constant, Structure]] = @library.Summary::ref_(
   name="record-projs",
   @sorted_map.SortedMap::empty(),
 )
@@ -103,12 +104,12 @@ let projection_table : Ref[@sorted_map.SortedMap[@kernel.KerName, Structure]] = 
 ///|
 /// [Structure.register s]
 pub fn Structure::register(s : Structure) -> Unit {
-  structure_table.val = structure_table.val.insert(s.name, s)
+  structure_table.val = structure_table.val.insert(s.name.canonize(), s)
   projection_table.val = s.projections
     .rev()
     .fold(init=projection_table.val, (m, p) => match p.proj_body {
       None => m
-      Some(proj) => m.insert(proj, s)
+      Some(proj) => m.insert(proj.canonize(), s)
     })
 }
 
@@ -147,7 +148,7 @@ pub fn Structure::rebuild(env : @kernel.Env, s : Structure) -> Structure {
 ///|
 /// [Structure.mem env ind]
 pub fn Structure::mem(_env : @kernel.Env, ind : @kernel.Inductive) -> Bool {
-  structure_table.val.contains(ind)
+  structure_table.val.contains(ind.canonize())
 }
 
 ///|
@@ -156,7 +157,7 @@ pub fn Structure::find(
   _env : @kernel.Env,
   indsp : @kernel.Inductive,
 ) -> Structure? {
-  structure_table.val.get(indsp)
+  structure_table.val.get(indsp.canonize())
 }
 
 ///|
@@ -164,7 +165,7 @@ pub fn Structure::find(
 pub fn Structure::find_projections(
   env : @kernel.Env,
   indsp : @kernel.Inductive,
-) -> @list.List[@kernel.KerName?]? {
+) -> @list.List[@kernel.Constant?]? {
   Structure::find(env, indsp).map(s => s.projections.map(p => p.proj_body))
 }
 
@@ -173,31 +174,31 @@ pub fn Structure::find_projections(
 /// [Not_found].
 pub fn Structure::find_from_projection(
   _env : @kernel.Env,
-  cst : @kernel.KerName,
+  cst : @kernel.Constant,
 ) -> Structure? {
-  projection_table.val.get(cst)
+  projection_table.val.get(cst.canonize())
 }
 
 ///|
 /// [Structure.projection_nparams env cst]: [None] stands for [Not_found].
 pub fn Structure::projection_nparams(
   env : @kernel.Env,
-  cst : @kernel.KerName,
+  cst : @kernel.Constant,
 ) -> Int? {
   Structure::find_from_projection(env, cst).map(s => s.nparams)
 }
 
 ///|
 /// [Structure.is_projection cst]
-pub fn Structure::is_projection(cst : @kernel.KerName) -> Bool {
-  projection_table.val.contains(cst)
+pub fn Structure::is_projection(cst : @kernel.Constant) -> Bool {
+  projection_table.val.contains(cst.canonize())
 }
 
 ///|
 /// [Structure.projection_number env cst]: [None] stands for [Not_found].
 pub fn Structure::projection_number(
   env : @kernel.Env,
-  cst : @kernel.KerName,
+  cst : @kernel.Constant,
 ) -> Int? {
   guard Structure::find_from_projection(env, cst) is Some(s) else {
     return None

@@ -181,8 +181,11 @@ fn gring_pr_ring_mod(
       @lib.str("[") +
       @ltac.pr_raw_tactic(env, sigma, t) +
       @lib.str("]")
-    Setoid(sth, ext) =>
-      @lib.str("setoid") + gring_pr_arg(pr_c, sth) + gring_pr_arg(pr_c, ext)
+    Setoid(sth, ext) => {
+      // OCaml evaluates the right operand of [++] first
+      let p_ext = gring_pr_arg(pr_c, ext)
+      @lib.str("setoid") + gring_pr_arg(pr_c, sth) + p_ext
+    }
     Pow_spec(Closed(l), spec) =>
       @lib.str("power_tac") +
       gring_pr_arg(pr_c, spec) +
@@ -190,13 +193,15 @@ fn gring_pr_ring_mod(
       @lib.str("[") +
       @lib.prlist_with_sep(@lib.spc, @printing.pr_qualid, l) +
       @lib.str("]")
-    Pow_spec(CstTac(cst_tac), spec) =>
+    Pow_spec(CstTac(cst_tac), spec) => {
+      let p_tac = @ltac.pr_raw_tactic(env, sigma, cst_tac)
       @lib.str("power_tac") +
       gring_pr_arg(pr_c, spec) +
       @lib.spc() +
       @lib.str("[") +
-      @ltac.pr_raw_tactic(env, sigma, cst_tac) +
+      p_tac +
       @lib.str("]")
+    }
     Sign_spec(t) => @lib.str("sign") + gring_pr_arg(pr_c, t)
     Div_spec(t) => @lib.str("div") + gring_pr_arg(pr_c, t)
   }
@@ -395,7 +400,7 @@ pub let wit_ring_mod : Wit_ring_mod = coqpp_arg_ring_mod.0
 ///|
 pub let ring_mod : Entry_ring_mod = coqpp_arg_ring_mod.1
 
-//# 250 "src/plugins/ring/g_ring.mlg"
+//# 255 "src/plugins/ring/g_ring.mlg"
 ///|
 /// [pr_ring_mods env sigma l]
 fn gring_pr_ring_mods(
@@ -571,7 +576,7 @@ fn g_ring_init_2() -> Unit {
   )
 }
 
-//# 299 "src/plugins/ring/g_ring.mlg"
+//# 304 "src/plugins/ring/g_ring.mlg"
 ///|
 /// [pr_field_mod env sigma m]
 fn gring_pr_field_mod(
@@ -635,7 +640,7 @@ pub let wit_field_mod : Wit_field_mod = coqpp_arg_field_mod.0
 ///|
 pub let field_mod : Entry_field_mod = coqpp_arg_field_mod.1
 
-//# 334 "src/plugins/ring/g_ring.mlg"
+//# 339 "src/plugins/ring/g_ring.mlg"
 ///|
 /// [pr_field_mods env sigma l]
 fn gring_pr_field_mods(

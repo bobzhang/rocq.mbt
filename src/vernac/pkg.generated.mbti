@@ -166,15 +166,15 @@ pub let decl_notations : @parsing.Entry[@list.List[NotationDeclaration]]
 
 pub fn declare_axiom(coe~ : CoercionFlag, local_~ : @library.ImportStatus, kind~ : @interp.AssumptionObjectKind, user_warns? : @lib.UserWarnWithQf[@library.ExtendedGlobalReference], univs~ : (@engine.UniversesEntry, @engine.UniverseBinders), impargs~ : @list.List[@lib.CAst[(@kernel.Name, Bool)?]], inline~ : Inline, name~ : @lib.CAst[String], @kernel.Constr) -> (@kernel.GlobRef, @kernel.Instance) raise
 
-pub fn declare_beq_scheme(locmap? : @tactics.Locmap, poly~ : @engine.PolyFlags, @kernel.KerName) -> Unit raise
+pub fn declare_beq_scheme(locmap? : @tactics.Locmap, poly~ : @engine.PolyFlags, @kernel.KerPair) -> Unit raise
 
 pub fn declare_canonical_structure(local_? : Bool, @kernel.GlobRef) -> Unit raise
 
-pub fn declare_constant(loc? : @lib.Loc, local? : @library.ImportStatus, name~ : String, kind~ : @interp.LogicalKind, typing_flags? : @kernel.TypingFlags, user_warns? : @lib.UserWarnWithQf[@library.ExtendedGlobalReference], DeclareConstantEntry) -> @kernel.KerName raise
+pub fn declare_constant(loc? : @lib.Loc, local? : @library.ImportStatus, name~ : String, kind~ : @interp.LogicalKind, typing_flags? : @kernel.TypingFlags, user_warns? : @lib.UserWarnWithQf[@library.ExtendedGlobalReference], DeclareConstantEntry) -> @kernel.KerPair raise
 
 pub fn declare_custom_entry(Bool, String) -> Unit raise
 
-pub fn declare_default_schemes(locmap? : @tactics.Locmap, poly~ : @engine.PolyFlags, all_depth? : Int32, declare_mind~ : (Int32?, @engine.PolyFlags, @kernel.MutualInductiveEntry, (@engine.UniversesEntry, @engine.UniverseBinders)) -> @kernel.KerName raise, @kernel.KerName) -> Unit raise
+pub fn declare_default_schemes(locmap? : @tactics.Locmap, poly~ : @engine.PolyFlags, all_depth? : Int32, declare_mind~ : (Int32?, @engine.PolyFlags, @kernel.MutualInductiveEntry, (@engine.UniversesEntry, @engine.UniverseBinders)) -> @kernel.KerPair raise, @kernel.KerPair) -> Unit raise
 
 pub fn declare_defined_opaque(feedback_id? : @lib.Stateid, Int32, Future[((@kernel.Constr, @kernel.ContextSet), @kernel.PrivateConstants)]) -> Unit raise
 
@@ -184,7 +184,7 @@ pub fn declare_definition_full(info~ : DeclareInfo, cinfo~ : CInfo[@kernel.Const
 
 pub fn declare_entry(loc? : @lib.Loc, name~ : String, scope? : @library.DefinitionScope, kind~ : @interp.LogicalKind, user_warns? : @lib.UserWarnWithQf[@library.ExtendedGlobalReference], hook? : DeclareHook, impargs~ : @list.List[@lib.CAst[(@kernel.Name, Bool)?]], uctx~ : @engine.UState, PProofEntry[DclProofBody[DclSideEff]]) -> @kernel.GlobRef raise
 
-pub fn declare_eq_decidability(locmap? : @tactics.Locmap, poly~ : @engine.PolyFlags, @kernel.KerName) -> Unit raise
+pub fn declare_eq_decidability(locmap? : @tactics.Locmap, poly~ : @engine.PolyFlags, @kernel.KerPair) -> Unit raise
 
 pub fn declare_existing_class(@kernel.GlobRef) -> Unit raise
 
@@ -198,13 +198,13 @@ pub fn declare_local(coe~ : CoercionFlag, try_assum_as_instance~ : Bool, kind~ :
 
 pub fn declare_mutual_definitions(info~ : DeclareInfo, cinfo~ : @list.List[CInfo[@kernel.Constr]], opaque_~ : Bool, eff~ : @engine.SideEffects, uctx~ : @engine.UState, bodies~ : @list.List[@kernel.Constr], possible_guard~ : (@pretyping.PossibleGuard, @list.List[@kernel.Relevance]), using_? : SectionSubsetExpr) -> @list.List[@kernel.GlobRef] raise
 
-pub fn declare_mutual_inductive_with_eliminations(typing_flags? : @kernel.TypingFlags, indlocs? : @list.List[(@lib.Loc?, @list.List[@lib.Loc?])], default_dep_elim? : @list.List[DefaultDepElim], schemes? : DeclareSchemes, all_depth? : Int32, poly~ : @engine.PolyFlags, @kernel.MutualInductiveEntry, (@engine.UniversesEntry, @engine.UniverseBinders), @list.List[(@list.List[@lib.CAst[(@kernel.Name, Bool)?]], @list.List[@list.List[@lib.CAst[(@kernel.Name, Bool)?]]])]) -> @kernel.KerName raise
+pub fn declare_mutual_inductive_with_eliminations(typing_flags? : @kernel.TypingFlags, indlocs? : @list.List[(@lib.Loc?, @list.List[@lib.Loc?])], default_dep_elim? : @list.List[DefaultDepElim], schemes? : DeclareSchemes, all_depth? : Int32, poly~ : @engine.PolyFlags, @kernel.MutualInductiveEntry, (@engine.UniversesEntry, @engine.UniverseBinders), @list.List[(@list.List[@lib.CAst[(@kernel.Name, Bool)?]], @list.List[@list.List[@lib.CAst[(@kernel.Name, Bool)?]]])]) -> @kernel.KerPair raise
 
 pub fn declare_new_instance(locality~ : @library.Locality, program_mode~ : Bool, poly~ : @engine.PolyFlags, (@lib.CAst[String], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?), @list.List[@interp.LocalBinderExpr], @lib.CAst[@interp.ConstrExprR], @pretyping.HintInfoGen[@lib.CAst[@interp.ConstrExprR]]) -> Unit raise
 
 pub fn declare_notation_toggle(Bool, on~ : Bool, all~ : Bool, @interp.NotationQueryPatternGen[@lib.CAst[@library.FullPath]]) -> Unit raise
 
-pub fn declare_primitive_projection(@kernel.ProjRepr, @kernel.KerName) -> Unit raise
+pub fn declare_primitive_projection(@kernel.ProjRepr, @kernel.KerPair) -> Unit raise
 
 pub fn declare_private_opaque(@kernel.ExportedOpaque) -> Unit
 
@@ -248,7 +248,7 @@ pub fn diff_proofs(diff_opt~ : DiffOpt, old? : @proofs.Proof, flags~ : @pretypin
 
 pub fn do_assumptions(program_mode~ : Bool, poly~ : @engine.PolyFlags, scope~ : @library.DefinitionScope, kind~ : @interp.AssumptionObjectKind, user_warns? : @lib.UserWarnWithQf[@library.ExtendedGlobalReference], inline~ : Inline, @list.List[(CoercionFlag, (@list.List[(@lib.CAst[String], @interp.GenUniverseDecl[@list.List[@lib.CAst[String]], @list.List[(@interp.QualityExpr, @interp.ElimConstraintKind, @interp.QualityExpr)], @list.List[@lib.CAst[String]], @list.List[(@interp.SortNameExpr, @kernel.ConstraintKind, @interp.SortNameExpr)]]?)], @lib.CAst[@interp.ConstrExprR]))]) -> Unit raise
 
-pub fn do_combined_scheme(@lib.CAst[String], @list.List[@kernel.KerName]) -> Unit raise
+pub fn do_combined_scheme(@lib.CAst[String], @list.List[@kernel.KerPair]) -> Unit raise
 
 pub fn do_constraint(poly~ : Bool, Array[@interp.SortConstraintExpr]) -> Unit raise
 
@@ -274,7 +274,7 @@ pub fn do_rules(collapse_sort_variables? : Bool, String, @list.List[(@interp.Gen
 
 pub fn do_scheme(register~ : Bool, @kernel.Env, @list.List[(@lib.CAst[String]?, Scheme)]) -> Unit raise
 
-pub fn do_scheme_all(user_call_scheme~ : Bool, declare_mind~ : (Int32?, @engine.PolyFlags, @kernel.MutualInductiveEntry, (@engine.UniversesEntry, @engine.UniverseBinders)) -> @kernel.KerName raise, @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @list.List[String]?) -> Unit raise
+pub fn do_scheme_all(user_call_scheme~ : Bool, declare_mind~ : (Int32?, @engine.PolyFlags, @kernel.MutualInductiveEntry, (@engine.UniversesEntry, @engine.UniverseBinders)) -> @kernel.KerPair raise, @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @list.List[String]?) -> Unit raise
 
 pub fn do_scheme_equality(locmap? : @tactics.Locmap, poly~ : @engine.PolyFlags, EqualitySchemeType, @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]]) -> Unit raise
 
@@ -432,7 +432,7 @@ pub fn interp_structure(flags~ : ComInductiveFlags, @interp.GenUniverseDecl[@lis
 
 pub fn is_debug(VernacExprGen[SynterpVernacExpr]) -> Bool
 
-pub fn is_local_constant(@kernel.KerName) -> Bool
+pub fn is_local_constant(@kernel.KerPair) -> Bool
 
 pub fn is_navigation_vernac(VernacExprGen[SynterpVernacExpr]) -> Bool
 
@@ -560,7 +560,7 @@ pub fn pr_keywords() -> @lib.Pp
 
 pub fn pr_level((@interp.NotationEntryLevel, @list.List[@interp.EntryRelativeLevel]), @list.List[@parsing.ConstrEntryKeyGen[@kernel.KerName, (@parsing.ProductionLevel, @parsing.ProductionPosition)]]) -> @lib.Pp
 
-pub fn pr_mutual_inductive_body(@kernel.Env, @kernel.KerName, @kernel.MutualInductiveBody, @engine.UnivNameList?) -> @lib.Pp raise
+pub fn pr_mutual_inductive_body(@kernel.Env, @kernel.KerPair, @kernel.MutualInductiveBody, @engine.UnivNameList?) -> @lib.Pp raise
 
 pub fn pr_nth_open_subgoal(flags? : @pretyping.PrintingFlags, oldp? : @proofs.Proof??, proof~ : @proofs.Proof, Int32) -> @lib.Pp raise
 
@@ -1196,7 +1196,7 @@ pub struct DclObligation {
 }
 
 pub(all) enum DclObligationBody {
-  DefinedObl(@kernel.KerName, @kernel.Instance)
+  DefinedObl(@kernel.KerPair, @kernel.Instance)
   TermObl(@kernel.Constr)
 }
 
@@ -1371,7 +1371,7 @@ pub fn DeclareProof::set_used_variables(Self, using_~ : @sorted_set.SortedSet[St
 pub fn DeclareProof::start(info~ : DeclareInfo, cinfo~ : CInfo[@kernel.Constr], using_? : @sorted_set.SortedSet[String], @engine.EvarMap) -> Self raise
 pub fn DeclareProof::start_definition(info~ : DeclareInfo, cinfo~ : CInfo[@kernel.Constr], using_? : SectionSubsetExpr, @engine.EvarMap) -> Self raise
 pub fn DeclareProof::start_derive(name~ : String, info~ : DeclareInfo, cinfo~ : @list.List[CInfo[Unit]], @engine.Telescope) -> Self raise
-pub fn DeclareProof::start_equations(name~ : String, info~ : DeclareInfo, hook~ : (OblState, @list.List[@kernel.KerName], @engine.EvarMap) -> OblState raise, types~ : @list.List[(@kernel.Env, Int32, @engine.EvarInfo, @list.List[@kernel.NamedDecl], @kernel.Constr)], @engine.EvarMap, @engine.Telescope) -> Self raise
+pub fn DeclareProof::start_equations(name~ : String, info~ : DeclareInfo, hook~ : (OblState, @list.List[@kernel.KerPair], @engine.EvarMap) -> OblState raise, types~ : @list.List[(@kernel.Env, Int32, @engine.EvarInfo, @list.List[@kernel.NamedDecl], @kernel.Constr)], @engine.EvarMap, @engine.Telescope) -> Self raise
 pub fn DeclareProof::start_mutual_definitions(info~ : DeclareInfo, cinfo~ : @list.List[CInfo[@kernel.Constr]], bodies~ : @list.List[@kernel.Constr?], possible_guard~ : (@pretyping.PossibleGuard, @list.List[@kernel.Relevance]), using_? : SectionSubsetExpr, @engine.EvarMap) -> Self raise
 pub fn DeclareProof::start_mutual_definitions_refine(info~ : DeclareInfo, cinfo~ : @list.List[CInfo[@kernel.Constr]], bodies~ : @list.List[@kernel.Constr?], possible_guard~ : (@pretyping.PossibleGuard, @list.List[@kernel.Relevance]), using_? : SectionSubsetExpr, @engine.EvarMap) -> Self raise
 pub fn DeclareProof::update_sigma_univs(@kernel.UGraph, Self) -> Self raise
@@ -2174,7 +2174,7 @@ pub fn ProofUsing::get_default_proof_using() -> SectionSubsetExpr?
 pub fn ProofUsing::name_set(String, SectionSubsetExpr) -> Unit raise
 pub fn ProofUsing::process_expr(@kernel.Env, @engine.EvarMap, SectionSubsetExpr, @list.List[@kernel.Constr]) -> Array[String] raise
 pub fn ProofUsing::set_aux_recorder(((String) -> Unit)?) -> Unit
-pub fn ProofUsing::suggest_constant(proofloc~ : @lib.Loc?, @kernel.Env, @kernel.KerName) -> Unit raise
+pub fn ProofUsing::suggest_constant(proofloc~ : @lib.Loc?, @kernel.Env, @kernel.KerPair) -> Unit raise
 pub fn ProofUsing::suggest_variable(proofloc~ : @lib.Loc?, @kernel.Env, String) -> Unit raise
 pub fn ProofUsing::using_from_string(String) -> SectionSubsetExpr raise
 pub fn ProofUsing::using_to_string(SectionSubsetExpr) -> String
@@ -2810,7 +2810,7 @@ pub type ControlFlag = @lib.CAst[ControlFlagR]
 
 pub type DclObligationResolver = (OblState, String?, @sorted_set.SortedSet[Int32], @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]?) -> OblState raise
 
-pub type DeclareMindFunction = (Int32?, @engine.PolyFlags, @kernel.MutualInductiveEntry, (@engine.UniversesEntry, @engine.UniverseBinders)) -> @kernel.KerName raise
+pub type DeclareMindFunction = (Int32?, @engine.PolyFlags, @kernel.MutualInductiveEntry, (@engine.UniversesEntry, @engine.UniverseBinders)) -> @kernel.KerPair raise
 
 pub using @library {type ExportFlag}
 

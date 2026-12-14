@@ -317,7 +317,7 @@ pub fn mis_is_recursive(mip : @kernel.OneInductiveBody) -> Bool {
 /// [mis_is_nested env kn mib]
 pub fn mis_is_nested(
   _env : @kernel.Env,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   mib : @kernel.MutualInductiveBody,
 ) -> Bool {
   mib.mind_packets

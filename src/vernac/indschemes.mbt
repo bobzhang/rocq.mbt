@@ -131,7 +131,7 @@ fn isch_declare_beq_scheme_gen(
   locmap : @tactics.Locmap?,
   poly : @engine.PolyFlags,
   names : @list.List[(Int32, String)],
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
 ) -> Unit raise {
   @tactics.define_mutual_scheme(locmap?, poly~, beq_scheme_kind, names, kn)
 }
@@ -191,11 +191,11 @@ fn isch_try_declare_scheme(
     @tactics.Locmap?,
     @engine.PolyFlags,
     @list.List[(Int32, String)],
-    @kernel.KerName,
+    @kernel.Constant,
   ) -> Unit raise,
   internal : IschInternalFlag,
   names : @list.List[(Int32, String)],
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
 ) -> Unit raise {
   f(locmap, poly, names, kn) catch {
     e if @lib.CErrors::noncritical(e) => {
@@ -313,7 +313,7 @@ fn isch_try_declare_scheme(
 }
 
 ///|
-fn isch_beq_scheme_msg(mind : @kernel.KerName) -> @lib.Pp raise {
+fn isch_beq_scheme_msg(mind : @kernel.MutInd) -> @lib.Pp raise {
   let mib = @library.Global::lookup_mind(mind)
   // TODO: mutual inductive case
   let inds : Array[@kernel.Inductive] = Array::makei(
@@ -331,7 +331,7 @@ fn isch_declare_beq_scheme_with(
   locmap? : @tactics.Locmap,
   poly~ : @engine.PolyFlags,
   l : @list.List[(Int32, String)],
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
 ) -> Unit raise {
   isch_try_declare_scheme(
     locmap?,
@@ -348,7 +348,7 @@ fn isch_declare_beq_scheme_with(
 fn isch_try_declare_beq_scheme(
   locmap? : @tactics.Locmap,
   poly~ : @engine.PolyFlags,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
 ) -> Unit raise {
   // TODO: handle Fix, eventually handle proof-irrelevance; improve
   // decidability by depending on decidability for the parameters rather
@@ -370,7 +370,7 @@ fn isch_try_declare_beq_scheme(
 pub fn declare_beq_scheme(
   locmap? : @tactics.Locmap,
   poly~ : @engine.PolyFlags,
-  mi : @kernel.KerName,
+  mi : @kernel.Constant,
 ) -> Unit raise {
   isch_declare_beq_scheme_with(locmap?, poly~, @list.List([]), mi)
 }
@@ -478,7 +478,7 @@ fn isch_declare_one_induction_scheme(
 fn isch_declare_induction_schemes(
   locmap~ : @tactics.Locmap = @tactics.Locmap::default(None),
   poly~ : @engine.PolyFlags,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
 ) -> Unit raise {
   let mib = @library.Global::lookup_mind(kn)
   if mib.mind_finite != CoFinite {
@@ -496,7 +496,7 @@ fn isch_declare_eq_decidability_gen(
   locmap : @tactics.Locmap?,
   poly : @engine.PolyFlags,
   names : @list.List[(Int32, String)],
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
 ) -> Unit raise {
   let mib = @library.Global::lookup_mind(kn)
   if mib.mind_finite != CoFinite {
@@ -516,7 +516,7 @@ fn isch_declare_eq_decidability_scheme_with(
   locmap? : @tactics.Locmap,
   poly~ : @engine.PolyFlags,
   l : @list.List[(Int32, String)],
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
 ) -> Unit raise {
   isch_try_declare_scheme(
     locmap?,
@@ -533,7 +533,7 @@ fn isch_declare_eq_decidability_scheme_with(
 fn isch_try_declare_eq_decidability(
   locmap? : @tactics.Locmap,
   poly~ : @engine.PolyFlags,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
 ) -> Unit raise {
   isch_try_declare_scheme(
     locmap?,
@@ -551,7 +551,7 @@ fn isch_try_declare_eq_decidability(
 pub fn declare_eq_decidability(
   locmap? : @tactics.Locmap,
   poly~ : @engine.PolyFlags,
-  mi : @kernel.KerName,
+  mi : @kernel.Constant,
 ) -> Unit raise {
   isch_declare_eq_decidability_scheme_with(locmap?, poly~, @list.List([]), mi)
 }
@@ -1047,7 +1047,7 @@ fn isch_decompose_prod_n(
 ///|
 fn isch_build_combined_scheme(
   env : @kernel.Env,
-  schemes : @list.List[@kernel.KerName],
+  schemes : @list.List[@kernel.Constant],
 ) -> (@engine.EvarMap, @kernel.Constr, @kernel.Constr) raise {
   let mut sigma = @engine.EvarMap::from_env(env)
   let defs = schemes.map(cst => {
@@ -1056,7 +1056,7 @@ fn isch_build_combined_scheme(
     (c, @kernel.type_of_constant_in(env, c.0, c.1))
   })
   let sigma = sigma
-  let find_inductive = (cst : @kernel.KerName, ty : @kernel.Constr) => {
+  let find_inductive = (cst : @kernel.Constant, ty : @kernel.Constr) => {
     let (ctx, _arity) = isch_decompose_prod(ty)
     let error = () => {
       @lib.user_err(
@@ -1144,7 +1144,7 @@ fn isch_build_combined_scheme(
 /// into a conjunction of them.
 pub fn do_combined_scheme(
   name : Lident,
-  csts : @list.List[@kernel.KerName],
+  csts : @list.List[@kernel.Constant],
 ) -> Unit raise {
   let (sigma, body, typ) = isch_build_combined_scheme(
     @library.Global::env(),
@@ -1164,7 +1164,7 @@ pub type DeclareMindFunction = (
   @engine.PolyFlags,
   @kernel.MutualInductiveEntry,
   @engine.NamedUniversesEntry,
-) -> @kernel.KerName raise
+) -> @kernel.Constant raise
 
 ///|
 fn isch_all_poly_flag() -> @engine.PolyFlags raise {
@@ -1179,12 +1179,12 @@ fn isch_all_poly_flag() -> @engine.PolyFlags raise {
 fn isch_do_scheme_all_predicate(
   all_depth? : Int32,
   declare_mind~ : DeclareMindFunction,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   mib : @kernel.MutualInductiveBody,
   strpos : @list.List[Bool],
   s_all : String,
   key_all : String,
-) -> @kernel.KerName raise {
+) -> @kernel.Constant raise {
   // generate all predicate
   let env = @library.Global::env()
   let sigma = @engine.EvarMap::from_env(env)
@@ -1213,9 +1213,9 @@ fn isch_do_scheme_all_predicate(
 
 ///|
 fn isch_do_scheme_all_theorem(
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   mib : @kernel.MutualInductiveBody,
-  kn_nested : @kernel.KerName,
+  kn_nested : @kernel.MutInd,
   focus : Int32,
   strpos : @list.List[Bool],
   s_all_thm : String,
@@ -1270,7 +1270,7 @@ fn isch_do_all_forall(
   user_call_scheme~ : Bool = false,
   all_depth? : Int32,
   declare_mind~ : DeclareMindFunction,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   strpos : @list.List[String]?,
 ) -> Unit raise {
   let env = @library.Global::env()
@@ -1308,7 +1308,7 @@ fn isch_map_inductive_block(
   locmap~ : @tactics.Locmap = @tactics.Locmap::default(None),
   poly~ : @engine.PolyFlags,
   f : (@lib.Loc?, @engine.PolyFlags, @kernel.Inductive) -> Unit raise,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   n : Int32,
 ) -> Unit raise {
   for i = 0; i < n; i = i + 1 {
@@ -1333,7 +1333,7 @@ let isch_default_all_depth_opt : @library.Getter[Int32] = @library.declare_int_o
 
 ///|
 fn isch_default_all_depth(
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   _mib : @kernel.MutualInductiveBody,
 ) -> Int32 {
   let env = @library.Global::env()
@@ -1353,7 +1353,7 @@ pub fn declare_default_schemes(
   poly~ : @engine.PolyFlags,
   all_depth? : Int32,
   declare_mind~ : DeclareMindFunction,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
 ) -> Unit raise {
   let mib = @library.Global::lookup_mind(kn)
   let all_depth = match all_depth {

@@ -161,16 +161,18 @@ fn decompose_term(
     }
     Ind(ind, u) => {
       let u = @engine.EInstance::kind(sigma, u)
-      // [MutInd.canonical] is the identity
-      ATerm::mk_symb(Ind(ind, u))
+      let canon_mind = @kernel.KerPair::make1(ind.mind.canonical)
+      let canon_ind = { ..ind, mind: canon_mind }
+      ATerm::mk_symb(Ind(canon_ind, u))
     }
     Const(c, u) => {
       let u = @engine.EInstance::kind(sigma, u)
-      // [Constant.canonical] is the identity
-      ATerm::mk_symb(Const(c, u))
+      let canon_const = @kernel.KerPair::make1(c.canonical)
+      ATerm::mk_symb(Const(canon_const, u))
     }
     Proj(p, _, c) => {
-      let c = @pretyping.expand_projection(env, sigma, p, c, @list.List([]))
+      let p_ = p.canonize()
+      let c = @pretyping.expand_projection(env, sigma, p_, c, @list.List([]))
       decompose_term(env, sigma, c)
     }
     String(s) =>

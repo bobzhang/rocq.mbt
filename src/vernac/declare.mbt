@@ -281,7 +281,7 @@ pub fn DeclareInfo::make(
 /// side effects.
 struct DclSideEff {
   private_ : @kernel.PrivateConstants
-  data : @sorted_map.SortedMap[@kernel.KerName, @engine.NamedUniversesEntry?]
+  data : @sorted_map.SortedMap[@kernel.Constant, @engine.NamedUniversesEntry?]
 }
 
 ///|
@@ -297,7 +297,7 @@ fn dcl_side_eff_make(eff : @engine.SideEffects) -> DclSideEff {
   let univs = @engine.seff_univs(eff)
   let private_ = @engine.seff_private(eff)
   let mut data : @sorted_map.SortedMap[
-    @kernel.KerName,
+    @kernel.Constant,
     @engine.NamedUniversesEntry?,
   ] = @sorted_map.SortedMap::empty()
   for c in @kernel.constants_of_private(private_) {
@@ -925,7 +925,7 @@ fn dcl_force_extract_body(
 // Constants -------------------------------------------------------------------
 
 ///|
-let dcl_local_csts : Ref[@sorted_set.SortedSet[@kernel.KerName]] = @library.Summary::ref_(
+let dcl_local_csts : Ref[@sorted_set.SortedSet[@kernel.Constant]] = @library.Summary::ref_(
   name="local-csts",
   @sorted_set.SortedSet::empty(),
 )
@@ -933,7 +933,7 @@ let dcl_local_csts : Ref[@sorted_set.SortedSet[@kernel.KerName]] = @library.Summ
 ///|
 /// [is_local_constant c]: [true] on constants declared Local and not from
 /// the current interactive module (or its parents).
-pub fn is_local_constant(c : @kernel.KerName) -> Bool {
+pub fn is_local_constant(c : @kernel.Constant) -> Bool {
   dcl_local_csts.val.contains(c)
 }
 
@@ -1043,7 +1043,7 @@ fn dcl_in_constant(v : (String, DclConstantObj)) -> @library.Obj {
 /// Register the libobjects attached to the constants.
 fn dcl_register_constant(
   loc : @lib.Loc?,
-  cst : @kernel.KerName,
+  cst : @kernel.Constant,
   kind : @interp.LogicalKind,
   user_warns? : @lib.UserWarnWithQf[@library.ExtendedGlobalReference],
   local : @library.ImportStatus,
@@ -1065,7 +1065,7 @@ fn dcl_register_constant(
 
 ///|
 fn dcl_register_side_effect(
-  x : (@kernel.KerName, @kernel.ExportedOpaque?, @engine.NamedUniversesEntry?),
+  x : (@kernel.Constant, @kernel.ExportedOpaque?, @engine.NamedUniversesEntry?),
 ) -> Unit raise {
   let (c, body, univs) = x
   // Register the body in the opaque table
@@ -1088,10 +1088,10 @@ fn dcl_register_side_effect(
 
 ///|
 fn dcl_get_univs(
-  export : Array[(@kernel.KerName, @kernel.ExportedOpaque?)],
+  export : Array[(@kernel.Constant, @kernel.ExportedOpaque?)],
   eff : DclSideEff,
 ) -> Array[
-  (@kernel.KerName, @kernel.ExportedOpaque?, @engine.NamedUniversesEntry?),
+  (@kernel.Constant, @kernel.ExportedOpaque?, @engine.NamedUniversesEntry?),
 ] {
   let eff = eff.data
   export.map(cb => {
@@ -1301,7 +1301,7 @@ fn dcl_declare_constant_gen(
   typing_flags~ : @kernel.TypingFlags?,
   user_warns? : @lib.UserWarnWithQf[@library.ExtendedGlobalReference],
   cd : DeclareConstantEntry,
-) -> @kernel.KerName raise {
+) -> @kernel.Constant raise {
   let before_univs = @library.Global::universes()
   // Logically define the constant and its subproofs, no libobject tampering
   fn make_constant(
@@ -1430,7 +1430,7 @@ fn dcl_declare_constant_gen(
   }
 
   fn declare_opaque(
-    kn : @kernel.KerName,
+    kn : @kernel.Constant,
     d : (Future[@kernel.ProofOutput[@kernel.PrivateConstants]], @lib.Stateid?)?,
   ) -> Unit raise {
     match d {
@@ -1492,7 +1492,7 @@ pub fn declare_constant(
   typing_flags? : @kernel.TypingFlags,
   user_warns? : @lib.UserWarnWithQf[@library.ExtendedGlobalReference],
   cd : DeclareConstantEntry,
-) -> @kernel.KerName raise {
+) -> @kernel.Constant raise {
   dcl_declare_constant_gen(
     loc~,
     local~,
@@ -1511,7 +1511,7 @@ fn dcl_declare_private_constant(
   opaque_~ : Bool,
   de : PProofEntry[@kernel.Constr],
   effs : @engine.SideEffects,
-) -> (@kernel.KerName, @engine.SideEffects) raise {
+) -> (@kernel.Constant, @engine.SideEffects) raise {
   let (de, ctx) : (@kernel.SideEffectDeclaration, @kernel.ContextSet) = if !opaque_ {
     let (de, ctx) = dcl_cast_pure_proof_entry(de)
     (DefinitionEff(de), ctx)

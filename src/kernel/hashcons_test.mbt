@@ -14,8 +14,8 @@ fn hc_bind(s : String) -> @kernel.BinderAnnot {
 }
 
 ///|
-fn hc_kn(l : String) -> @kernel.KerName {
-  @kernel.KerName::make(
+fn hc_kn(l : String) -> @kernel.Constant {
+  @kernel.KerPair::make2(
     MPdot(MPfile({ ids: [hc_str("Top"), hc_str("M")] }), hc_str("N")),
     hc_str(l),
   )
@@ -80,7 +80,7 @@ test "hcons: names, universes and instances" {
   let (h2, kn2) = hc_kn("foo").hcons()
   assert_eq(h1, h2)
   assert_true(physical_equal(kn1, kn2))
-  assert_eq(h1, hc_kn("foo").hash())
+  assert_eq(h1, hc_kn("foo").user.hash())
   let (_, mp1) = kn1.modpath.hcons()
   assert_true(physical_equal(mp1, kn1.modpath))
   let ind1 = @kernel.hcons_ind({ mind: hc_kn("I"), idx: 0 }).1

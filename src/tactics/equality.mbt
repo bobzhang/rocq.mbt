@@ -30,8 +30,8 @@
 //   [Sorts.univ_of_sort] is [Sort::univ].
 // * The [Not_found] of [lookup_eq_eliminator_tc] (from [Hints.searchtable_map]
 //   or [Class_tactics.resolve_one_typeclass]) is [@library.NotFound].
-// * [Environ.QGlobRef.equal] / [QConstruct.equal] are structural equality
-//   (names are canonical, see PORTING.md).
+// * [Environ.QGlobRef.equal] / [QConstruct.equal] are [==] (the canonical
+//   equality).
 // * [Constr.destConst] raises [@engine.DestKO] and [Globnames.destConstRef]
 //   / [destIndRef] are [@library.dest_const_ref] / [dest_ind_ref] (which
 //   raise a [Failure]): all are caught as noncritical errors, as upstream.

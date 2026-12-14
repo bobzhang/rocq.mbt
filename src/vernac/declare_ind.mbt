@@ -67,7 +67,7 @@ pub enum DeclareIndInternal {}
 
 ///|
 fn dind_declare_inductive_argument_scopes(
-  kn : @kernel.KerName,
+  kn : @kernel.Constant,
   mie : @kernel.MutualInductiveEntry,
 ) -> Unit raise {
   for i, ind in mie.mind_entry_inds {
@@ -175,13 +175,13 @@ fn dind_in_inductive(v : (String, InductiveObj)) -> @library.Obj {
 }
 
 ///|
-fn dind_cache_prim(p : (@kernel.ProjRepr, @kernel.KerName)) -> Unit {
+fn dind_cache_prim(p : (@kernel.ProjRepr, @kernel.Constant)) -> Unit {
   @pretyping.PrimitiveProjections::register(p.0, p.1)
 }
 
 ///|
 /// [inPrim]
-let dind_in_prim : ((@kernel.ProjRepr, @kernel.KerName)) -> @library.Obj = @library.declare_object({
+let dind_in_prim : ((@kernel.ProjRepr, @kernel.Constant)) -> @library.Obj = @library.declare_object({
     ..@library.default_object("PRIMPROJS"),
     cache_function: p => dind_cache_prim(p),
     load_function: (_, p) => dind_cache_prim(p),
@@ -199,7 +199,7 @@ let dind_in_prim : ((@kernel.ProjRepr, @kernel.KerName)) -> @library.Obj = @libr
 /// [DeclareInd.declare_primitive_projection p c]
 pub fn declare_primitive_projection(
   p : @kernel.ProjRepr,
-  c : @kernel.KerName,
+  c : @kernel.Constant,
 ) -> Unit raise {
   @library.Lib::add_leaf(dind_in_prim((p, c)))
 }
@@ -221,7 +221,7 @@ fn dind_declare_mind(
   typing_flags? : @kernel.TypingFlags,
   indlocs~ : Indlocs,
   mie : @kernel.MutualInductiveEntry,
-) -> (@kernel.KerName, @kernel.NotPrimRecordReason?) raise {
+) -> (@kernel.Constant, @kernel.NotPrimRecordReason?) raise {
   let id = if mie.mind_entry_inds.length() > 0 {
     mie.mind_entry_inds[0].mind_entry_typename
   } else {
@@ -326,7 +326,7 @@ fn dind_explain_not_prim_record(
 
 ///|
 let dind_warn_non_primitive_record : @lib.WarnMsg[
-  (@kernel.KerName, @kernel.NotPrimRecordReason),
+  (@kernel.Constant, @kernel.NotPrimRecordReason),
 ] = @lib.CWarnings::create(
   name="non-primitive-record",
   category=@lib.CoreCategories::records(),
@@ -440,7 +440,7 @@ pub fn declare_mutual_inductive_with_eliminations(
   mie : @kernel.MutualInductiveEntry,
   ubinders : @engine.NamedUniversesEntry,
   impls : @list.List[OneInductiveImpls],
-) -> @kernel.KerName raise {
+) -> @kernel.Constant raise {
   let mie = match ubinders.0 {
     MonomorphicEntry(_, subst) => dind_globalize_mie(subst, mie)
     PolymorphicEntry(_) => mie

@@ -44,7 +44,7 @@ pub let obj_magic_number : Int = 0x436F7121
 /// The version of the .vo format of this port: "MB" followed by the
 /// revision of the format (incremented on each incompatible change of the
 /// encoding of a stored type).
-pub let obj_vo_version : Int = 0x4D420002
+pub let obj_vo_version : Int = 0x4D420003
 
 ///|
 /// [System.Bad_magic_number]

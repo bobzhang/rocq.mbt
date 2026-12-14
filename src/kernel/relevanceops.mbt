@@ -15,7 +15,7 @@ pub fn relevance_of_var(env : Env, x : String) -> Relevance raise @clib.NotFound
 }
 
 ///|
-pub fn relevance_of_constant(env : Env, c : KerName, u : Instance) -> Relevance {
+pub fn relevance_of_constant(env : Env, c : Constant, u : Instance) -> Relevance {
   subst_instance_relevance(u, env.lookup_constant(c).const_relevance)
 }
 

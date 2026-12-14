@@ -69,7 +69,7 @@ fn pmt_const(s : String) -> @kernel.Constr raise {
 
 ///|
 /// [Parameter id : typ.]
-fn pmt_param(id : String, typ : @kernel.Constr) -> @kernel.KerName raise {
+fn pmt_param(id : String, typ : @kernel.Constr) -> @kernel.Constant raise {
   @vernac.declare_constant(
     name=id,
     kind=IsAssumption(Definitional),
@@ -79,7 +79,7 @@ fn pmt_param(id : String, typ : @kernel.Constr) -> @kernel.KerName raise {
 
 ///|
 /// [Parameter id : Type.] (with a fresh global universe)
-fn pmt_param_type(id : String) -> @kernel.KerName raise {
+fn pmt_param_type(id : String) -> @kernel.Constant raise {
   let u = @kernel.Level::make(@engine.new_univ_global())
   let univs : @engine.NamedUniversesEntry = (
     MonomorphicEntry(
@@ -107,7 +107,7 @@ fn pmt_def(
   typ? : @kernel.Constr,
   opaque_~ : Bool = false,
   body : @kernel.Constr,
-) -> @kernel.KerName raise {
+) -> @kernel.Constant raise {
   @vernac.declare_constant(
     name=id,
     kind=IsDefinition(Definition),
@@ -122,7 +122,7 @@ fn pmt_ind(
   name : String,
   cons : Array[(String, @kernel.Constr)],
   finite~ : @kernel.RecursivityKind = Finite,
-) -> @kernel.KerName raise {
+) -> @kernel.Constant raise {
   let mie : @kernel.MutualInductiveEntry = {
     mind_entry_record: None,
     mind_entry_finite: finite,

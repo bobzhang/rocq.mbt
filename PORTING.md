@@ -315,10 +315,32 @@ Not ported: nativelib/vm* (see below).
 
 ### Kernel
 
-- **Names.** `Constant.t` and `MutInd.t` are a single `KerName`: there is no
-  user/canonical pair, and equality is structural. Canonical-name checks
-  (`Typeops.check_constant`, `check_mind`) are therefore trivial, and
-  delta-resolution of canonical names collapses to the identity.
+- **Names.** `Constant.t` and `MutInd.t` are `KerPair` (`Names.KerPair`):
+  a user name and a canonical name (`user`, `canonical`; `modpath`/`label`
+  are the user's), built by `KerPair::make(knu, knc)` (a `Same` pair,
+  `is_same`, when both are equal), `make1`, `make2`. The canonical name
+  comes from the delta resolvers (`constant_of_delta_kn`,
+  `mind_of_delta_kn`) and is stored in the declarations (`const_aliasing`,
+  `mind_aliasing`; `Declareops.constant_of_decl`/`mind_of_decl`); the
+  environment maps are keyed by the user name and `Environ.constant_of_kn`
+  rebuilds the pair from a user name. Include and module aliases rely on
+  it: `Abis.u` (included from `A`) is the pair (`Abis.u`, `A.u`), distinct
+  in the environment and the Nametab from `A.u` but convertible with it.
+  Instances: `Eq`/`Hash` are `CanOrd` (so `Constr` equality, `QGlobRef.equal`,
+  ... compare canonical names, as upstream's default `equal`); `Compare` is
+  the HMap order of `UserOrd` (the order of `Cmap`/`Mindmap`/`GlobRef.Map`
+  and friends). `UserOrd.equal`/`hash`/`compare` are `user_equal`,
+  `user_hash`, `raw_compare` (also on `Inductive`, `Constructor`,
+  `ProjRepr`, `Projection`, `GlobRef`); `CanOrd.compare` is `can_compare`;
+  `canonize` (on all of these) is `make1(canonical)`. The `Environ.Q*` maps
+  (`QMap`) are sorted maps whose keys are canonized at every operation.
+  Tables that upstream keys with `UserOrd` and hashes (`CClosure.KeyTable`
+  via `TableKey::eq_key`, the caches of `Tacred`, `subst_mps_list`)
+  compare user names. "Unchanged" checks after a substitution use
+  `physical_equal`, never `==` (which would miss a change of the user part
+  only). `Cpred` (`TransparentState.tr_cst`, the oracle, the never-unfold
+  set of `ReductionBehaviour`) stays a `Pred[KerName]` of canonical names:
+  callers pass `c.canonical`.
 - **Cached hashes.** As in OCaml, `KerName` carries its hash (`refhash`,
   computed by `KerName::make`) and `Level` is a `RawLevel` (`LSet`,
   `LGlobal`, `LVar`, `LUnif`) embedded with its hashes (`Level::of_raw`,
@@ -410,7 +432,8 @@ discharge against the expected results of the OCaml implementation.
   (`register_ref`, `lib_ref`, `has_ref`, ...).
 - `Global.export` / `Global.import` are `Global::export_` / `Global::import_`
   (reserved words); there is no VM/native segment. `Global.constant_of_kn`
-  and `mind_of_kn` are the identity (names are plain `KerName`s).
+  and `mind_of_kn` rebuild the user/canonical pair from the environment
+  (as upstream, they abort if the name is not declared).
   `Global.lookup_named`/`lookup_module`/`lookup_modtype` raise `NotFound`;
   `lookup_constant`/`lookup_mind` abort like their kernel counterparts.
 - `Lib` segments are immutable `@list.List`s (most recent first); the
@@ -1138,8 +1161,7 @@ is `src/plugins/syntax`. Every module and grammar file is ported (the
   (`init_extraction`); OCaml `==` on kill reasons and the Smart maps is
   `physical_equal`; native chars and strings are `Byte`/`Bytes`. In
   extraction.mbt the private exceptions `I` and `NotDefault` are an early
-  return and an option result; `MutInd.canonical`/`user` are the identity,
-  so the `Equiv` aliasing case never happens; right-to-left evaluation is
+  return and an option result; right-to-left evaluation is
   kept where meta numbering or table caches observe it. The backends are
   line-for-line ports; the printers raise, so they use private Pp list
   combinators taking raising closures (pp_raise.mbt), and the `++` operands

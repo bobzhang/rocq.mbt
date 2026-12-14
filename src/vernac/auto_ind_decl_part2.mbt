@@ -680,7 +680,7 @@ fn aid_compute_bl_tact(
 fn aid_make_bl_scheme(
   env : @kernel.Env,
   handle : @tactics.Handle,
-  mind : @kernel.KerName,
+  mind : @kernel.MutInd,
 ) -> (Array[@kernel.Constr], @engine.UState) raise {
   let mib = env.lookup_mind(mind)
   if mib.mind_packets.length() != 1 {
@@ -726,10 +726,10 @@ fn aid_make_bl_scheme(
 ///|
 fn aid_make_bl_scheme_deps(
   env : @kernel.Env,
-  ind : @kernel.KerName,
+  ind : @kernel.MutInd,
 ) -> @list.List[@tactics.SchemeDependency] raise {
   let inds = aid_get_inductive_deps(noprop=false, env, ind)
-  let map = (ind : @kernel.KerName) => {
+  let map = (ind : @kernel.MutInd) => {
     @tactics.SchemeDependency::SchemeMutualDep(
       ind,
       (aid_bl_scheme_kind_aux.val)(),
@@ -909,7 +909,7 @@ fn aid_compute_lb_tact(
 fn aid_make_lb_scheme(
   env : @kernel.Env,
   handle : @tactics.Handle,
-  mind : @kernel.KerName,
+  mind : @kernel.MutInd,
 ) -> (Array[@kernel.Constr], @engine.UState) raise {
   let mib = env.lookup_mind(mind)
   if mib.mind_packets.length() != 1 {
@@ -955,10 +955,10 @@ fn aid_make_lb_scheme(
 ///|
 fn aid_make_lb_scheme_deps(
   env : @kernel.Env,
-  ind : @kernel.KerName,
+  ind : @kernel.MutInd,
 ) -> @list.List[@tactics.SchemeDependency] raise {
   let inds = aid_get_inductive_deps(noprop=false, env, ind)
-  let map = (ind : @kernel.KerName) => {
+  let map = (ind : @kernel.MutInd) => {
     @tactics.SchemeDependency::SchemeMutualDep(
       ind,
       (aid_lb_scheme_kind_aux.val)(),
@@ -1229,7 +1229,7 @@ fn aid_compute_dec_tact(
 fn aid_make_eq_decidability(
   env : @kernel.Env,
   handle : @tactics.Handle,
-  mind : @kernel.KerName,
+  mind : @kernel.MutInd,
 ) -> (Array[@kernel.Constr], @engine.UState) raise {
   let mib = env.lookup_mind(mind)
   if mib.mind_packets.length() != 1 {

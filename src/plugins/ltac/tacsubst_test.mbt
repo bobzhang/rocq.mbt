@@ -37,7 +37,7 @@ fn tsub_test_ref(kn : @kernel.KerName) -> @ltac.GlobTacticArg {
 /// [TacsubstA.c] as a glob term.
 fn tsub_test_term() -> @ltac.GTrm {
   (
-    @lib.DAst::make(GRef(ConstRef(tsub_test_kn(tsub_test_mpa, "c")), None)),
+    @lib.DAst::make(GRef(ConstRef(@kernel.KerPair::make1(tsub_test_kn(tsub_test_mpa, "c"))), None)),
     None,
   )
 }
@@ -81,7 +81,7 @@ fn tsub_test_tactic() -> @ltac.GlobTacticExpr {
   let pat : @ltac.GPat = (
     @sorted_set.SortedSet::empty(),
     tsub_test_term(),
-    PRef(ConstRef(tsub_test_kn(tsub_test_mpa, "c"))),
+    PRef(ConstRef(@kernel.KerPair::make1(tsub_test_kn(tsub_test_mpa, "c")))),
   )
   let rule : @ltac.MatchRule[@ltac.GPat, @ltac.GlobTacticExpr] = Pat(
     @list.List([]),
@@ -350,7 +350,7 @@ test "tacsubst: sub-terms are substituted in OCaml's evaluation order" {
   let pat : @ltac.GPat = (
     @sorted_set.SortedSet::empty(),
     tsub_test_log_term("pat"),
-    PRef(ConstRef(tsub_test_kn(tsub_test_mpa, "c"))),
+    PRef(ConstRef(@kernel.KerPair::make1(tsub_test_kn(tsub_test_mpa, "c")))),
   )
   assert_eq(
     tsub_test_order(

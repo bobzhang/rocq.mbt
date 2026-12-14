@@ -27,9 +27,6 @@
 //   [Declare.Internal.Constant.tag] ([DeclareInternal::constant_tag]) and
 //   [DeclareInd.Internal.objInductive] ([DeclareIndInternal::obj_inductive]),
 //   tried in the same order.
-// - Kernel names have no user/canonical pair (see PORTING.md, Kernel):
-//   [QGlobRef.canonize] is the identity, so [canonical_info] and
-//   [display_alias] always print nothing (their code is kept).
 // - Private helpers carry the prefix [ppr_].
 
 ///|
@@ -88,7 +85,7 @@ fn ppr_concat(ls : Array[Array[@lib.Pp]]) -> Array[@lib.Pp] {
 // Basic printing
 
 ///|
-fn ppr_print_basename(cst : @kernel.KerName) -> @lib.Pp raise {
+fn ppr_print_basename(cst : @kernel.Constant) -> @lib.Pp raise {
   @printing.pr_global(ConstRef(cst))
 }
 
@@ -1163,12 +1160,12 @@ pub fn assumptions_for_print(
 ///|
 fn ppr_print_inductive_args(
   env : @kernel.Env,
-  mind : @kernel.KerName,
+  mind : @kernel.MutInd,
   mib : @kernel.MutualInductiveBody,
 ) -> Array[@lib.Pp] raise {
   // We don't use the PrimRecord field as it misses the projections
   // corresponding to local definition
-  let mips : Array[(Array[String], Array[@kernel.KerName])] = []
+  let mips : Array[(Array[String], Array[@kernel.Constant])] = []
   let mut not_found = false
   for i, mip in mib.mind_packets {
     match @pretyping.Structure::find_projections(env, { mind, idx: i, }) {
@@ -1215,7 +1212,7 @@ fn ppr_print_inductive_args(
 ///|
 fn ppr_print_inductive(
   env : @kernel.Env,
-  mind : @kernel.KerName,
+  mind : @kernel.MutInd,
   udecl : @engine.UnivNameList?,
 ) -> @lib.Pp raise {
   let mib = env.lookup_mind(mind)
@@ -1225,7 +1222,7 @@ fn ppr_print_inductive(
 ///|
 fn ppr_print_inductive_with_infos(
   env : @kernel.Env,
-  mind : @kernel.KerName,
+  mind : @kernel.MutInd,
   udecl : @engine.UnivNameList?,
 ) -> @lib.Pp raise {
   let mib = env.lookup_mind(mind)
@@ -1265,7 +1262,7 @@ fn ppr_print_constant(
   env : @kernel.Env,
   with_values~ : @library.IndirectAccessor?,
   with_implicit : Bool,
-  cst : @kernel.KerName,
+  cst : @kernel.Constant,
   udecl : @engine.UnivNameList?,
 ) -> @lib.Pp raise {
   let cb = env.lookup_constant(cst)
@@ -1380,7 +1377,7 @@ fn ppr_print_constant(
 fn ppr_print_constant_with_infos(
   env : @kernel.Env,
   access : @library.IndirectAccessor,
-  cst : @kernel.KerName,
+  cst : @kernel.Constant,
   udecl : @engine.UnivNameList?,
 ) -> @lib.Pp raise {
   let infos = ppr_with_line_skip(ppr_print_name_infos(env, ConstRef(cst)))
@@ -1543,13 +1540,13 @@ pub fn print_library_leaf(
         None =>
           match o.prj(DeclareInternal::constant_tag()) {
             Some((id, _)) => {
-              let kn = @kernel.KerName::make(mp, id)
+              let kn = @kernel.KerPair::make2(mp, id)
               Some(ppr_print_constant(env, with_values~, false, kn, None))
             }
             None =>
               match o.prj(DeclareIndInternal::obj_inductive()) {
                 Some((id, _)) => {
-                  let kn = @kernel.KerName::make(mp, id)
+                  let kn = @kernel.KerPair::make2(mp, id)
                   Some(ppr_print_inductive(env, kn, None))
                 }
                 None => None

@@ -915,7 +915,7 @@ pub fn is_sort(
 fn is_symbol(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  c : @kernel.KerName,
+  c : @kernel.Constant,
 ) -> Bool raise {
   let cb = @engine.lookup_constant(env, sigma, c)
   match cb.const_body {

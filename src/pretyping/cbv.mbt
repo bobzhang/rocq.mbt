@@ -68,7 +68,7 @@ priv enum CbvValue {
   CONSTRUCT((@kernel.Constructor, @kernel.Instance), @list.List[CbvValue])
   PRIMITIVE(
     @kernel.CPrimitive,
-    (@kernel.KerName, @kernel.Instance),
+    (@kernel.Constant, @kernel.Instance),
     @list.List[CbvValue]
   )
   ARRAY(@kernel.Instance, @kernel.Parray[CbvValue], CbvValue)
@@ -78,7 +78,7 @@ priv enum CbvValue {
 ///|
 /// The record of [SYMBOL].
 priv struct CbvSymbol {
-  cst : (@kernel.KerName, @kernel.Instance)
+  cst : (@kernel.Constant, @kernel.Instance)
   unfoldfix : Bool
   rules : Array[@kernel.MachineRewriteRule]
   stk : CbvStack
@@ -249,7 +249,7 @@ priv struct CbvTableKey(@kernel.TableKey)
 
 ///|
 impl Eq for CbvTableKey with equal(self, other) {
-  self.0 == other.0
+  self.0.eq_key(other.0)
 }
 
 ///|

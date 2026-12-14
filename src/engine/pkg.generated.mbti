@@ -26,7 +26,7 @@ pub fn add_subscript(String, Subscript) -> String
 
 pub fn add_suffix(String, String) -> String
 
-pub fn add_template_default_univs(@kernel.Env, @kernel.KerName) -> Unit raise
+pub fn add_template_default_univs(@kernel.Env, @kernel.KerPair) -> Unit raise
 
 pub fn add_unification_pb(tail? : Bool, (@kernel.ConvPb, @kernel.Env, @kernel.Constr, @kernel.Constr), EvarMap) -> EvarMap
 
@@ -82,7 +82,7 @@ pub fn[A] compute_displayed_name_in(Generator[A], @kernel.Env, EvarMap, Renaming
 
 pub fn[A] compute_displayed_name_in_gen(Generator[A], (EvarMap, Int32, @kernel.Constr) -> Bool, @kernel.Env, EvarMap, A, @kernel.Name, @kernel.Constr) -> (@kernel.Name, A)
 
-pub fn constant_value_in(@kernel.Env, EvarMap, (@kernel.KerName, @kernel.Instance)) -> @kernel.Constr raise
+pub fn constant_value_in(@kernel.Env, EvarMap, (@kernel.KerPair, @kernel.Instance)) -> @kernel.Constr raise
 
 pub fn constr_cmp(@kernel.Env, EvarMap, @kernel.ConvPb, @kernel.Constr, @kernel.Constr) -> Bool
 
@@ -162,7 +162,7 @@ pub fn dest_cast(EvarMap, @kernel.Constr) -> (@kernel.Constr, @kernel.CastKind, 
 
 pub fn dest_cofix(EvarMap, @kernel.Constr) -> @kernel.CoFixpoint raise @kernel.DestKO
 
-pub fn dest_const(EvarMap, @kernel.Constr) -> (@kernel.KerName, @kernel.Instance) raise @kernel.DestKO
+pub fn dest_const(EvarMap, @kernel.Constr) -> (@kernel.KerPair, @kernel.Instance) raise @kernel.DestKO
 
 pub fn dest_construct(EvarMap, @kernel.Constr) -> (@kernel.Constructor, @kernel.Instance) raise @kernel.DestKO
 
@@ -348,7 +348,7 @@ pub fn free_rels(EvarMap, @kernel.Constr) -> @sorted_set.SortedSet[Int32]
 
 pub fn fresh_array_instance(Supply, @kernel.Env) -> (Supply, (@kernel.Instance, SortContextSet))
 
-pub fn fresh_constant_instance(Supply, @kernel.Env, @kernel.KerName) -> (Supply, ((@kernel.KerName, @kernel.Instance), SortContextSet))
+pub fn fresh_constant_instance(Supply, @kernel.Env, @kernel.KerPair) -> (Supply, ((@kernel.KerPair, @kernel.Instance), SortContextSet))
 
 pub fn fresh_constructor_instance(Supply, @kernel.Env, @kernel.Constructor) -> (Supply, ((@kernel.Constructor, @kernel.Instance), SortContextSet))
 
@@ -586,7 +586,7 @@ pub fn[A, R, W, S, U] logical_unsafe_repr(BackState[A, LogicalState[R, W, S, U],
 
 pub fn[R, W, S, U] logical_update((U) -> U raise) -> BackState[Unit, LogicalState[R, W, S, U], LogicalState[R, W, S, U], Error]
 
-pub fn lookup_constant(@kernel.Env, EvarMap, @kernel.KerName) -> @kernel.ConstantBody raise
+pub fn lookup_constant(@kernel.Env, EvarMap, @kernel.KerPair) -> @kernel.ConstantBody raise
 
 pub fn lookup_name_of_rel(Int32, @list.List[@kernel.Name]) -> @kernel.Name raise @clib.NotFound
 
@@ -656,7 +656,7 @@ pub fn mk_cast(@kernel.Constr, @kernel.CastKind, @kernel.Constr) -> @kernel.Cons
 
 pub fn mk_cofix(@kernel.CoFixpoint) -> @kernel.Constr
 
-pub fn mk_const_u(@kernel.KerName, @kernel.Instance) -> @kernel.Constr
+pub fn mk_const_u(@kernel.KerPair, @kernel.Instance) -> @kernel.Constr
 
 pub fn mk_construct_u(@kernel.Constructor, @kernel.Instance) -> @kernel.Constr
 
@@ -944,7 +944,7 @@ pub fn push_rel_decl_to_named_context(@kernel.Env, EvarMap, @kernel.RelDecl, Ext
 
 pub fn push_rels_assum(@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Env) -> @kernel.Env
 
-pub fn push_side_effects(ts? : @kernel.Oracle, String, @kernel.SideEffectDeclaration, @kernel.ContextSet, SideEffects) -> (@kernel.KerName, SideEffects) raise
+pub fn push_side_effects(ts? : @kernel.Oracle, String, @kernel.SideEffectDeclaration, @kernel.ContextSet, SideEffects) -> (@kernel.KerPair, SideEffects) raise
 
 pub fn qualid_of_level(UniverseBinders, @kernel.Level) -> @lib.CAst[@library.FullPath]?
 
@@ -998,7 +998,7 @@ pub fn seff_mem_label(String, SideEffects) -> Bool
 
 pub fn seff_private(SideEffects) -> @kernel.PrivateConstants
 
-pub fn seff_univs(SideEffects) -> @sorted_map.SortedMap[@kernel.KerName, (UniversesEntry, UniverseBinders)]
+pub fn seff_univs(SideEffects) -> @sorted_map.SortedMap[@kernel.KerPair, (UniversesEntry, UniverseBinders)]
 
 pub fn set_get_printing_width(() -> Int32) -> Unit
 
@@ -1460,7 +1460,7 @@ pub fn EvarMap::fold_future_goals(Self, (Self, Int32) -> Self raise?) -> Self ra
 pub fn[A] EvarMap::fold_undefined(Self, (Int32, EvarInfo, A) -> A raise?, A) -> A raise?
 pub fn EvarMap::fresh_abstract_instance(Self, loc? : @lib.Loc, rigid? : Rigid, @kernel.AbstractContext) -> (Self, @kernel.Instance) raise
 pub fn EvarMap::fresh_array_instance(Self, loc? : @lib.Loc, rigid? : Rigid, @kernel.Env) -> (Self, @kernel.Instance) raise
-pub fn EvarMap::fresh_constant_instance(Self, loc? : @lib.Loc, rigid? : Rigid, @kernel.Env, @kernel.KerName) -> (Self, (@kernel.KerName, @kernel.Instance)) raise
+pub fn EvarMap::fresh_constant_instance(Self, loc? : @lib.Loc, rigid? : Rigid, @kernel.Env, @kernel.KerPair) -> (Self, (@kernel.KerPair, @kernel.Instance)) raise
 pub fn EvarMap::fresh_constructor_instance(Self, loc? : @lib.Loc, rigid? : Rigid, @kernel.Env, @kernel.Constructor) -> (Self, (@kernel.Constructor, @kernel.Instance)) raise
 pub fn EvarMap::fresh_global(Self, loc? : @lib.Loc, rigid? : Rigid, names? : @kernel.Instance, @kernel.Env, @kernel.GlobRef) -> (Self, @kernel.Constr) raise
 pub fn EvarMap::fresh_inductive_instance(Self, loc? : @lib.Loc, sort_rigid? : Bool, rigid? : Rigid, @kernel.Env, @kernel.Inductive) -> (Self, (@kernel.Inductive, @kernel.Instance)) raise

@@ -12,10 +12,6 @@
 //   [KNOrd.compare]). The local [exception Impossible] is the private
 //   suberror [XenvImpossible] (Mlutil's [Impossible] is another
 //   exception, as upstream).
-// - Names of kernel objects: [Constant.t] and [MutInd.t] are [KerName]s
-//   (PORTING.md, Kernel, "Names"), so [make_cst] / [make_mind]
-//   ([Declareops.constant_of_decl] / [mind_of_decl]) are [KerName.make mp
-//   l], and [Constant.user] / [MutInd.user] are the identity.
 // - Structures: the [structure_body]s of the module signatures are arrays
 //   here, the structures of [extract_structure] / [extract_structure_spec]
 //   are lists ([@list.List]) as upstream, converted at the boundaries;
@@ -122,20 +118,20 @@ fn XenvVisit::make() -> XenvVisit {
 /// [Visit.needed_ind v i inst]
 fn XenvVisit::needed_ind(
   self : XenvVisit,
-  i : @kernel.KerName,
+  i : @kernel.MutInd,
   inst : InfvInst,
 ) -> Bool {
-  self.kn.contains({ kn: i, inst })
+  self.kn.contains({ kn: i.user, inst })
 }
 
 ///|
 /// [Visit.needed_cst v c inst]
 fn XenvVisit::needed_cst(
   self : XenvVisit,
-  c : @kernel.KerName,
+  c : @kernel.Constant,
   inst : InfvInst,
 ) -> Bool {
-  self.kn.contains({ kn: c, inst })
+  self.kn.contains({ kn: c.user, inst })
 }
 
 ///|
@@ -181,9 +177,9 @@ fn XenvVisit::add_kn(
 /// [Visit.add_ref v r]
 fn XenvVisit::add_ref(self : XenvVisit, r : Global) -> Unit raise {
   match r.glob {
-    ConstRef(c) => self.add_kn(c, r.inst)
-    IndRef(ind) => self.add_kn(ind.mind, r.inst)
-    ConstructRef(cstr) => self.add_kn(cstr.ind.mind, r.inst)
+    ConstRef(c) => self.add_kn(c.user, r.inst)
+    IndRef(ind) => self.add_kn(ind.mind.user, r.inst)
+    ConstructRef(cstr) => self.add_kn(cstr.ind.mind.user, r.inst)
     VarRef(_) => abort("Extract_env.Visit.add_ref: assert false")
   }
 }
@@ -358,25 +354,23 @@ fn prec_declaration_equal(
 }
 
 ///|
-/// [make_cst cb mp l] ([Declareops.constant_of_decl (KerName.make mp l)
-/// cb]; see the header)
+/// [make_cst cb mp l]
 fn make_cst(
-  _cb : @kernel.ConstantBody,
+  cb : @kernel.ConstantBody,
   mp : @kernel.ModPath,
   l : String,
-) -> @kernel.KerName {
-  @kernel.KerName::make(mp, l)
+) -> @kernel.Constant {
+  @kernel.constant_of_decl(@kernel.KerName::make(mp, l), cb)
 }
 
 ///|
-/// [make_mind mib mp l] ([Declareops.mind_of_decl (KerName.make mp l)
-/// mib]; see the header)
+/// [make_mind mib mp l]
 fn make_mind(
-  _mib : @kernel.MutualInductiveBody,
+  mib : @kernel.MutualInductiveBody,
   mp : @kernel.ModPath,
   l : String,
-) -> @kernel.KerName {
-  @kernel.KerName::make(mp, l)
+) -> @kernel.MutInd {
+  @kernel.mind_of_decl(@kernel.KerName::make(mp, l), mib)
 }
 
 ///|
@@ -389,7 +383,7 @@ fn factor_fix(
   cb : @kernel.ConstantBody,
   msb : @list.List[(String, @kernel.StructureFieldBody)],
 ) -> (
-  Array[@kernel.KerName],
+  Array[@kernel.Constant],
   @kernel.RecDecl,
   @list.List[(String, @kernel.StructureFieldBody)],
 ) raise {
@@ -681,12 +675,12 @@ fn extract_mexpression_spec(
       }
       let mp : @kernel.ModPath = MPbound(mbid)
       let env1 = env.overwrite_module_parameter(mbid, mtb)
-      let spec = extract_mbody_spec(table, venv, env, mp, mtb)
-      MTfunsig(
-        mbid,
-        spec,
-        extract_mexpression_spec(table, venv, env1, mp1, me_struct1, me_alg1),
+      // [MTfunsig (mbid, spec, body)]: the body first
+      let body = extract_mexpression_spec(
+        table, venv, env1, mp1, me_struct1, me_alg1,
       )
+      let spec = extract_mbody_spec(table, venv, env, mp, mtb)
+      MTfunsig(mbid, spec, body)
     }
     MENoFunctor(m) =>
       extract_mexpr_spec(table, venv, env, mp1, Some(me_struct), m)
@@ -719,8 +713,10 @@ fn extract_msignature_spec(
     MoreFunctor(mbid, mtb, me) => {
       let mp : @kernel.ModPath = MPbound(mbid)
       let env1 = env.overwrite_module_parameter(mbid, mtb)
+      // [MTfunsig (mbid, spec, body)]: the body first
+      let body = extract_msignature_spec(table, venv, env1, mp1, me)
       let spec = extract_mbody_spec(table, venv, env, mp, mtb)
-      MTfunsig(mbid, spec, extract_msignature_spec(table, venv, env1, mp1, me))
+      MTfunsig(mbid, spec, body)
     }
   }
 }
@@ -892,8 +888,9 @@ fn extract_mexpr(
       MEident(mp)
     }
     MEapply(me, arg) => {
-      let f = extract_mexpr(table, access, venv, env, mp, me)
+      // [Miniml.MEapply (f, a)]: the argument first
       let a = extract_mexpr(table, access, venv, env, mp, MEident(arg))
+      let f = extract_mexpr(table, access, venv, env, mp, me)
       MEapply(f, a)
     }
   }
@@ -919,12 +916,10 @@ fn extract_mexpression(
       }
       let mp1 : @kernel.ModPath = MPbound(mbid)
       let env1 = env.overwrite_module_parameter(mbid, mtb)
+      // [Miniml.MEfunctor (mbid, spec, body)]: the body first
+      let body = extract_mexpression(table, access, venv, env1, mp, mty, me)
       let spec = extract_mbody_spec(table, venv, env, mp1, mtb)
-      MEfunctor(
-        mbid,
-        spec,
-        extract_mexpression(table, access, venv, env1, mp, mty, me),
-      )
+      MEfunctor(mbid, spec, body)
     }
   }
 }
@@ -960,12 +955,10 @@ fn extract_msignature(
     MoreFunctor(mbid, mtb, me) => {
       let mp1 : @kernel.ModPath = MPbound(mbid)
       let env1 = env.overwrite_module_parameter(mbid, mtb)
+      // [Miniml.MEfunctor (mbid, spec, body)]: the body first
+      let body = extract_msignature(table, access, venv, env1, mp, reso, all~, me)
       let spec = extract_mbody_spec(table, venv, env, mp1, mtb)
-      MEfunctor(
-        mbid,
-        spec,
-        extract_msignature(table, access, venv, env1, mp, reso, all~, me),
-      )
+      MEfunctor(mbid, spec, body)
     }
   }
 }

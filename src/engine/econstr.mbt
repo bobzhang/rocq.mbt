@@ -569,7 +569,7 @@ pub fn mk_app_e(f : @kernel.Constr, args : Array[@kernel.Constr]) -> @kernel.Con
 }
 
 ///|
-pub fn mk_const_u(c : @kernel.KerName, u : @kernel.Instance) -> @kernel.Constr {
+pub fn mk_const_u(c : @kernel.Constant, u : @kernel.Instance) -> @kernel.Constr {
   Const(c, u)
 }
 
@@ -1132,7 +1132,7 @@ pub fn dest_prod(
 pub fn dest_const(
   sigma : EvarMap,
   c : @kernel.Constr,
-) -> (@kernel.KerName, @kernel.Instance) raise DestKO {
+) -> (@kernel.Constant, @kernel.Instance) raise DestKO {
   match kind(sigma, c) {
     Const(c, u) => (c, u)
     _ => raise DestKO
@@ -2700,7 +2700,7 @@ pub fn identity_subst_val(
 pub fn constant_value_in(
   env : @kernel.Env,
   sigma : EvarMap,
-  cu : (@kernel.KerName, @kernel.Instance),
+  cu : (@kernel.Constant, @kernel.Instance),
 ) -> @kernel.Constr raise {
   let (kn, u) = cu
   let u = EInstance::kind(sigma, u)

@@ -16,7 +16,7 @@
 pub fn get_flags() -> Flags {
   let f = (accu : @kernel.TransparentState, coe : @pretyping.CoeInfoTyp) => {
     match coe.coe_value {
-      ConstRef(kn) => { ..accu, tr_cst: accu.tr_cst.remove(kn), }
+      ConstRef(kn) => { ..accu, tr_cst: accu.tr_cst.remove(kn.canonical), }
       _ => accu
     }
   }

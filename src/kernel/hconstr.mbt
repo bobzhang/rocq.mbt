@@ -323,7 +323,7 @@ fn hash_kind(k : KindOfTerm[HConstr]) -> Int {
     KApp(h, args) =>
       combinesmall(7, args.fold(init=h.hash, (hash, c) => combine(hash, c.hash)))
     KEvar(_, _) => abort("HConstr.hash_kind: Evar")
-    KConst(c, u) => combinesmall(9, combine(c.hash(), u.hash()))
+    KConst(c, u) => combinesmall(9, combine(c.user_hash(), u.hash()))
     KInd(ind, u) => combinesmall(10, combine(ind.hash(), u.hash()))
     KConstruct(c, u) => combinesmall(11, combine(c.hash(), u.hash()))
     KCase(_, u, pms, p, _, _, c, bl) => {
@@ -452,7 +452,7 @@ fn eq_leaf(c : Constr, c2 : HConstr) -> Bool {
 fn nonrel_leaf(tbl : HConstrTbl[HConstr], c : Constr) -> HConstr? {
   let h = match c {
     Var(i) => combinesmall(1, id_hash(i))
-    Const(c, u) => combinesmall(9, combine(c.hash(), u.hash()))
+    Const(c, u) => combinesmall(9, combine(c.user_hash(), u.hash()))
     Ind(ind, u) => combinesmall(10, combine(ind.hash(), u.hash()))
     Construct(c, u) => combinesmall(11, combine(c.hash(), u.hash()))
     _ => return None

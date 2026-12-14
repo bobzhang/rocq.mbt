@@ -641,7 +641,7 @@ pub fn show_extraction(pstate~ : @vernac.DeclareProof) -> Unit raise {
     let mp = @library.Lib::current_mp()
     let l = pstate.get_name()
     let fake_ref = {
-      glob: @kernel.GlobRef::ConstRef(@kernel.KerName::make(mp, l)),
+      glob: @kernel.GlobRef::ConstRef(@kernel.KerPair::make2(mp, l)),
       inst: InfvInst::empty(),
     }
     let decl = Dterm(fake_ref, ast, ty)

@@ -540,11 +540,11 @@ fn ntn_cache_prim_token_interpretation(infos : PrimTokenInfos) -> Unit raise {
     (infos.pt_required, ptii),
   )
   infos.pt_refs.each(r => {
-    let l = ntn_prim_token_uninterp_infos.val.get(r).unwrap_or(
+    let l = ntn_prim_token_uninterp_infos.val.get(r.canonize()).unwrap_or(
       @list.List([]),
     )
     ntn_prim_token_uninterp_infos.val = ntn_prim_token_uninterp_infos.val.insert(
-      r,
+      r.canonize(),
       l.prepend((sc, (ptii, infos.pt_in_match))),
     )
   })
@@ -1680,7 +1680,7 @@ pub fn uninterp_prim_token(
   local_scopes : Subscopes,
 ) -> (PrimToken, String?) raise {
   guard ntn_glob_prim_constr_key(c) is Some(r) else { raise NoMatch }
-  let l = match ntn_prim_token_uninterp_infos.val.get(r) {
+  let l = match ntn_prim_token_uninterp_infos.val.get(r.canonize()) {
     Some(l) => l
     None => raise NoMatch
   }

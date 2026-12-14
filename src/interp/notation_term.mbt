@@ -28,7 +28,7 @@ pub(all) enum NotationConstr {
   NVar(String)
   NApp(NotationConstr, @list.List[NotationConstr])
   NProj(
-    (@kernel.KerName, @pretyping.GlobInstance?),
+    (@kernel.Constant, @pretyping.GlobInstance?),
     @list.List[NotationConstr],
     NotationConstr
   )

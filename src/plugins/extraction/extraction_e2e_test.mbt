@@ -3158,6 +3158,145 @@ test "extraction e2e: errors of the commands" {
 }
 
 ///|
+/// A functor application to two library files in a monolithic
+/// extraction: OCaml evaluates [Miniml.MEapply (f, a)] right to left, so
+/// the last argument is the one reported.
+test "extraction e2e: functor application to library files" {
+  xe2e_with("Fapp", t => {
+    inspect(
+      t.run(
+        (
+          #|Require Extraction.
+          #|Module Type T. End T.
+          #|Module F (X : T) (Y : T). End F.
+          #|Module M := F Datatypes Corelib.extraction.Extraction.
+          #|Recursive Extraction M.
+        ),
+      ),
+      content=(
+        #|Error: Extraction of file Extraction.v as a module is required.
+        #|Monolithic Extraction cannot deal with this situation.
+        #|Please use (Recursive) Extraction Library instead.
+        #|
+        #|
+      ),
+    )
+  })
+}
+
+///|
+/// [type_sign] computes the signature of the remaining products before
+/// looking at the domain ([h :: type_sign ...] is evaluated right to
+/// left): of two domains that are singleton types with a Prop instance,
+/// the last one is reported.
+test "extraction e2e: type_sign reports the last domain" {
+  xe2e_with("Typesign", t => {
+    t.ok(
+      (
+        #|Require Extraction.
+        #|#[universes(template)] Inductive box (A : Type) : Type := Box : A -> box A.
+        #|Axiom K1 : True * True -> box True -> Type.
+        #|Axiom K2 : box True -> True * True -> Type.
+        #|Axiom u1 : K1 (I, I) (Box True I).
+        #|Axiom u2 : K2 (Box True I) (I, I).
+      ),
+    )
+    inspect(t.run("Extraction u1."), content=(
+      #|Error: The informative inductive type box has a Prop instance.
+      #|This happens when a sort-polymorphic singleton inductive type
+      #|has logical parameters, such as (I,I) : (True * True) : Prop.
+      #|Extraction cannot handle this situation yet.
+      #|Instead, use a sort-monomorphic type such as (True /\ True)
+      #|or extract to Haskell.
+      #|
+    ))
+    inspect(t.run("Extraction u2."), content=(
+      #|Error: The informative inductive type prod has a Prop instance.
+      #|This happens when a sort-polymorphic singleton inductive type
+      #|has logical parameters, such as (I,I) : (True * True) : Prop.
+      #|Extraction cannot handle this situation yet.
+      #|Instead, use a sort-monomorphic type such as (True /\ True)
+      #|or extract to Haskell.
+      #|
+    ))
+  })
+}
+
+///|
+/// Functors whose parameter type and body both fail: OCaml evaluates
+/// [Miniml.MEfunctor (mbid, spec, body)] right to left, so the error of the
+/// body is reported (a sort-polymorphic "with Definition" in the parameter
+/// type; a singleton type with a Prop instance, or a library file, in the
+/// body).
+test "extraction e2e: functor body extracted before its parameter type" {
+  xe2e_with("Fbody", t => {
+    t.ok(
+      (
+        #|Require Extraction.
+        #|Module Type T. Polymorphic Parameter t@{s;|} : Set. End T.
+        #|Definition f {X} (p : (nat -> X) * True) : X * nat := (fst p O, O).
+      ),
+    )
+    // [extract_msignature]
+    inspect(
+      t.run(
+        (
+          #|Module F (X : T with Definition t@{s;|} := nat). Definition f_prop := f ((fun _ => I), I). End F.
+          #|Recursive Extraction F.
+        ),
+      ),
+      content=(
+        #|Error: The informative inductive type prod has a Prop instance.
+        #|This happens when a sort-polymorphic singleton inductive type
+        #|has logical parameters, such as (I,I) : (True * True) : Prop.
+        #|Extraction cannot handle this situation yet.
+        #|Instead, use a sort-monomorphic type such as (True /\ True)
+        #|or extract to Haskell.
+        #|
+      ),
+    )
+    // [extract_mexpression]
+    inspect(
+      t.run(
+        (
+          #|Module G (X : T with Definition t@{s;|} := nat) := Datatypes.
+          #|Recursive Extraction G.
+        ),
+      ),
+      content=(
+        #|Error: Extraction of file Datatypes.v as a module is required.
+        #|Monolithic Extraction cannot deal with this situation.
+        #|Please use (Recursive) Extraction Library instead.
+        #|
+        #|
+      ),
+    )
+  })
+}
+
+///|
+/// An inlined custom constructor ["( )"]: [is_infix] reads the first
+/// character of the empty string between the parentheses, OCaml's
+/// noncritical [Invalid_argument] (printed as an anomaly, as upstream).
+test "extraction e2e: custom constructor of empty parentheses" {
+  xe2e_with("Emptyparens", t => {
+    inspect(
+      t.run(
+        (
+          #|Extract Inductive prod => "( * )" [ "( )" ].
+          #|Definition p := (O, O).
+          #|Extraction p.
+        ),
+      ),
+      content=(
+        #|Error: Syntax error: illegal begin of vernac.
+        #|
+      ),
+    )
+  })
+}
+
+///|
 /// test-suite/success/ShowExtraction.v, adapted: [congruence] (cc
 /// plugin), [now] and [f_equal] (tactics) are replaced by proofs of the
 /// same goals with basic tactics, the lists are those of the prelude; the

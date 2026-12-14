@@ -636,7 +636,7 @@ pub fn pr_in_comment(x : @lib.Pp) -> @lib.Pp {
 ///|
 fn lookup_mind_or_not_found(
   env : @kernel.Env,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
 ) -> @kernel.MutualInductiveBody raise @library.NotFound {
   match env.lookup_mind_opt(kn) {
     Some(mib) => mib
@@ -1041,7 +1041,7 @@ pub fn pr_existential(
 ///|
 pub fn pr_constant(
   env : @kernel.Env,
-  cst : @kernel.KerName,
+  cst : @kernel.Constant,
 ) -> @lib.Pp raise @library.NotFound {
   @engine.pr_global_env(env, ConstRef(cst))
 }
@@ -1066,7 +1066,7 @@ pub fn pr_constructor(
 pub fn pr_pconstant(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  c : (@kernel.KerName, @kernel.Instance),
+  c : (@kernel.Constant, @kernel.Instance),
 ) -> @lib.Pp raise {
   pr_puniverses((env, c) => pr_constant(env, c), env, sigma, c)
 }

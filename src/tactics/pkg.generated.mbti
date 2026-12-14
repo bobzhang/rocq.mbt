@@ -165,7 +165,7 @@ pub fn compute_elim_sig(@engine.EvarMap, @kernel.Constr) -> ElimScheme raise
 
 pub fn compute_induction_names(Bool, Array[@list.List[Bool]], @lib.CAst[@proofs.OrAndIntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]?) -> Array[@list.List[@lib.CAst[@proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]]] raise
 
-pub fn compute_positive_uparams_and_suffix(@kernel.Env, @kernel.KerName, @kernel.MutualInductiveBody, @list.List[String]?) -> (@list.List[Bool], (String, String), (String, String)) raise
+pub fn compute_positive_uparams_and_suffix(@kernel.Env, @kernel.KerPair, @kernel.MutualInductiveBody, @list.List[String]?) -> (@list.List[Bool], (String, String), (String, String)) raise
 
 pub fn compute_secvars(@engine.Goal) -> @kernel.Pred[String]
 
@@ -213,13 +213,13 @@ pub fn deactivate_solver(name~ : String) -> Unit
 
 pub fn decide_equality_goal() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
-pub let declare_definition_scheme : @ref.Ref[((@engine.UniversesEntry, @engine.UniverseBinders), String, @engine.SideEffects, @kernel.Constr) -> (@kernel.KerName, @engine.SideEffects) raise]
+pub let declare_definition_scheme : @ref.Ref[((@engine.UniversesEntry, @engine.UniverseBinders), String, @engine.SideEffects, @kernel.Constr) -> (@kernel.KerPair, @engine.SideEffects) raise]
 
 pub fn declare_individual_scheme_object(String, suff? : String, deps? : (@kernel.Env, @kernel.Inductive) -> @list.List[SchemeDependency] raise, (@kernel.Env, Handle, @kernel.Inductive) -> (@kernel.Constr, @engine.UState) raise) -> SchemeKind[Individual] raise
 
 pub fn declare_intro_decomp_eq(((Int32) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise, (@kernel.Constr, @kernel.GlobRef, @kernel.Constr, (@kernel.Constr, @kernel.Constr, @kernel.Constr)), (@kernel.Constr, @kernel.Constr)) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise) -> Unit
 
-pub fn declare_mutual_scheme_object(String, suff? : String, deps? : (@kernel.Env, @kernel.KerName) -> @list.List[SchemeDependency] raise, (@kernel.Env, Handle, @kernel.KerName) -> (Array[@kernel.Constr], @engine.UState) raise) -> SchemeKind[Mutual] raise
+pub fn declare_mutual_scheme_object(String, suff? : String, deps? : (@kernel.Env, @kernel.KerPair) -> @list.List[SchemeDependency] raise, (@kernel.Env, Handle, @kernel.KerPair) -> (Array[@kernel.Constr], @engine.UState) raise) -> SchemeKind[Mutual] raise
 
 pub fn declare_prop_but_default_dependent_elim(@kernel.Inductive) -> Unit raise
 
@@ -239,7 +239,7 @@ pub let default_search_depth : Int32
 
 pub fn define_individual_scheme(loc? : @lib.Loc, poly~ : @engine.PolyFlags, SchemeKind[Individual], String?, @kernel.Inductive) -> Unit raise
 
-pub fn define_mutual_scheme(locmap? : Locmap, poly~ : @engine.PolyFlags, SchemeKind[Mutual], @list.List[(Int32, String)], @kernel.KerName) -> Unit raise
+pub fn define_mutual_scheme(locmap? : Locmap, poly~ : @engine.PolyFlags, SchemeKind[Mutual], @list.List[(Int32, String)], @kernel.KerPair) -> Unit raise
 
 pub fn[T] depends_on_body(@list.List[String], @sorted_set.SortedSet[String], String?, loc? : @lib.Loc) -> T raise
 
@@ -359,9 +359,9 @@ pub fn generalize_dep(with_let? : Bool, @kernel.Constr) -> @engine.BackState[Uni
 
 pub fn generalize_gen(@list.List[((@pretyping.OccurrencesGen[Int32], @kernel.Constr), @kernel.Name)]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
-pub fn generate_all_predicate(@kernel.Env, @engine.EvarMap, @kernel.KerName, @kernel.Instance, @kernel.MutualInductiveBody, @list.List[Bool], String) -> (@engine.UState, @kernel.MutualInductiveEntry) raise
+pub fn generate_all_predicate(@kernel.Env, @engine.EvarMap, @kernel.KerPair, @kernel.Instance, @kernel.MutualInductiveBody, @list.List[Bool], String) -> (@engine.UState, @kernel.MutualInductiveEntry) raise
 
-pub fn generate_all_theorem(@kernel.Env, @engine.EvarMap, @kernel.KerName, @kernel.KerName, Int32, @kernel.Instance, @kernel.MutualInductiveBody, @list.List[Bool]) -> (@engine.EvarMap, @kernel.Constr) raise
+pub fn generate_all_theorem(@kernel.Env, @engine.EvarMap, @kernel.KerPair, @kernel.KerPair, Int32, @kernel.Instance, @kernel.MutualInductiveBody, @list.List[Bool]) -> (@engine.EvarMap, @kernel.Constr) raise
 
 pub fn get_and_check_or_and_pattern(loc? : @lib.Loc, @proofs.OrAndIntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise], Array[@list.List[Bool]]) -> Array[@list.List[@lib.CAst[@proofs.IntroPatternExpr[(@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, @kernel.Constr) raise]]]] raise
 
@@ -737,7 +737,7 @@ pub fn reflexivity() -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEn
 
 pub fn reflexivity_red(Bool) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
 
-pub let register_definition_scheme : @ref.Ref[(Bool, String, @kernel.KerName, (@engine.UniversesEntry, @engine.UniverseBinders), @lib.Loc?) -> Unit raise]
+pub let register_definition_scheme : @ref.Ref[(Bool, String, @kernel.KerPair, (@engine.UniversesEntry, @engine.UniverseBinders), @lib.Loc?) -> Unit raise]
 
 pub fn register_solver(name~ : String, override_? : Bool, (Solver, (@kernel.Env, @engine.EvarMap, @sorted_set.SortedSet[Int32]) -> Bool raise)) -> Unit raise
 
@@ -1383,7 +1383,7 @@ pub fn HintDb::remove_list(Self, @kernel.Env, @list.List[@kernel.GlobRef]) -> Se
 pub fn HintDb::remove_one(Self, @kernel.Env, @kernel.GlobRef) -> Self
 pub fn HintDb::set_transparent_state(Self, @kernel.TransparentState) -> Self
 pub fn HintDb::transparent_state(Self) -> @kernel.TransparentState
-pub fn HintDb::unfolds(Self) -> (@sorted_set.SortedSet[String], @sorted_set.SortedSet[@kernel.KerName], @sorted_set.SortedSet[@kernel.ProjRepr])
+pub fn HintDb::unfolds(Self) -> (@sorted_set.SortedSet[String], @sorted_set.SortedSet[@kernel.KerPair], @sorted_set.SortedSet[@kernel.ProjRepr])
 pub fn HintDb::use_dn(Self) -> Bool
 
 #derive(Eq, @debug.Debug)
@@ -1491,7 +1491,7 @@ pub struct Locmap {
 }
 pub fn Locmap::default(@lib.Loc?) -> Self
 pub fn Locmap::lookup(locmap~ : Self, @kernel.Inductive) -> @lib.Loc?
-pub fn Locmap::make(default_? : @lib.Loc, @kernel.KerName, @list.List[@lib.Loc?]) -> Self
+pub fn Locmap::make(default_? : @lib.Loc, @kernel.KerPair, @list.List[@lib.Loc?]) -> Self
 
 pub(all) struct ModeRestriction {
   mode_match : @pretyping.AllowedEvars
@@ -1668,7 +1668,7 @@ pub(all) struct RewriteResultInfo {
 }
 
 pub(all) enum SchemeDependency {
-  SchemeMutualDep(@kernel.KerName, SchemeKind[Mutual])
+  SchemeMutualDep(@kernel.KerPair, SchemeKind[Mutual])
   SchemeIndividualDep(@kernel.Inductive, SchemeKind[Individual])
 }
 
@@ -1843,7 +1843,7 @@ pub type IndividualSchemeObjectFunction = (@kernel.Env, Handle, @kernel.Inductiv
 
 pub type MatchingFunction[A] = (@kernel.Env, @engine.EvarMap, @kernel.Constr) -> A?
 
-pub type MutualSchemeObjectFunction = (@kernel.Env, Handle, @kernel.KerName) -> (Array[@kernel.Constr], @engine.UState) raise
+pub type MutualSchemeObjectFunction = (@kernel.Env, Handle, @kernel.KerPair) -> (Array[@kernel.Constr], @engine.UState) raise
 
 pub type PreHintsPath = HintsPathGen[@lib.CAst[@library.FullPath]]
 

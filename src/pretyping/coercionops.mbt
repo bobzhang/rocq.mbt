@@ -8,8 +8,7 @@
 //   sets/maps on [ClTyp].
 // * [cl_typ_ord] reproduces OCaml's [Stdlib.compare] order between
 //   different constructors (constant constructors first, then blocks by
-//   tag); within a constructor it uses the structural orders (names are
-//   canonical here).
+//   tag); within a constructor it uses the orders of the canonical names.
 // * Functions raising [Not_found] return options: [class_nparams],
 //   [find_class_type], [find_class_glob_type], [class_of],
 //   [class_args_of], [coercion_info], [lookup_path_between_class],
@@ -29,7 +28,6 @@
 //   table printers are closures without errors): a reference missing from
 //   the name table is printed with [GlobRef::print] instead of raising
 //   [Not_found].
-// * [coercion_of_reference]: [Environ.QGlobRef.canonize] is the identity.
 
 ///|
 /// [cl_typ]: a class is a type constructor; its type is an arity whose
@@ -39,7 +37,7 @@ pub(all) enum ClTyp {
   CL_SORT
   CL_FUN
   CL_SECVAR(String)
-  CL_CONST(@kernel.KerName)
+  CL_CONST(@kernel.Constant)
   CL_IND(@kernel.Inductive)
   CL_PROJ(@kernel.ProjRepr)
 }
@@ -63,9 +61,10 @@ pub fn cl_typ_ord(t1 : ClTyp, t2 : ClTyp) -> Int {
     // pretyping/coercionops.ml:33: [Id.compare], [Constant.CanOrd.compare],
     // [Projection.Repr.CanOrd.compare], [Ind.CanOrd.compare]
     (CL_SECVAR(v1), CL_SECVAR(v2)) => @clib.CString::compare(v1, v2)
-    (CL_CONST(c1), CL_CONST(c2)) => @kernel.KerName::raw_compare(c1, c2)
-    (CL_PROJ(c1), CL_PROJ(c2)) => @kernel.ProjRepr::raw_compare(c1, c2)
-    (CL_IND(i1), CL_IND(i2)) => Compare::compare(i1, i2)
+    (CL_CONST(c1), CL_CONST(c2)) => @kernel.KerPair::can_compare(c1, c2)
+    (CL_PROJ(c1), CL_PROJ(c2)) =>
+      @kernel.ProjRepr::raw_compare(c1.canonize(), c2.canonize())
+    (CL_IND(i1), CL_IND(i2)) => Compare::compare(i1.canonize(), i2.canonize())
     _ => Compare::compare(coercionops_cl_rank(t1), coercionops_cl_rank(t2))
   }
 }
@@ -991,7 +990,7 @@ fn coercionops_coercion_of_reference(
 ) -> @kernel.GlobRef raise {
   ignore(env)
   let ref_ = @library.Nametab::global(r)
-  // [Environ.QGlobRef.canonize] is the identity (names are canonical).
+  let ref_ = ref_.canonize()
   if !coercion_exists(ref_) {
     @lib.user_err(
       @library.Nametab::pr_global_env(@sorted_set.SortedSet::empty(), ref_) +

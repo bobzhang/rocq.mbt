@@ -851,7 +851,7 @@ fn add_constant_gen(
   decl : ConstantEntry,
   senv : SafeEnvironment,
 ) -> (Constant, SafeEnvironment) raise {
-  let kn = KerName::make(senv.modpath, l)
+  let kn = KerPair::make2(senv.modpath, l)
   let sec_univs = senv.sections.map(s => s.all_poly_univs())
   let (senv, (hbody, cb)) = match decl {
     OpaqueEntry(ce) => {
@@ -1023,7 +1023,7 @@ pub fn add_private_constant(
   decl : SideEffectDeclaration,
   senv : SafeEnvironment,
 ) -> ((Constant, PrivateConstants), SafeEnvironment) raise {
-  let kn = KerName::make(senv.modpath, l)
+  let kn = KerPair::make2(senv.modpath, l)
   let senv = push_context_set(strict=true, uctx, senv)
   let sec_univs = senv.sections.map(s => s.all_poly_univs())
   let (hbody, cb) = match decl {
@@ -1104,7 +1104,7 @@ fn add_mind_gen(
   mie : MutualInductiveEntry,
   senv : SafeEnvironment,
 ) -> ((MutInd, NotPrimRecordReason?), SafeEnvironment) raise {
-  let kn = KerName::make(senv.modpath, l)
+  let kn = KerPair::make2(senv.modpath, l)
   check_mind(kn, mie)
   let sec_univs = senv.sections.map(s => s.all_poly_univs())
   let (mib, why_not_prim_record) = check_inductive(

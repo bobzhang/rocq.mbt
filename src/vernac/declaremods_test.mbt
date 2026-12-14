@@ -38,15 +38,15 @@ let dmt_name_obj : (String, Unit) -> @library.Obj = @library.declare_named_objec
     ..@library.default_object("DMODTEST-NAME"),
     cache_function: on => {
       let ((sp, kn), _) = on
-      @library.Nametab::push(Until(1), sp, ConstRef(kn))
+      @library.Nametab::push(Until(1), sp, ConstRef(@kernel.KerPair::make1(kn)))
     },
     load_function: (i, on) => {
       let ((sp, kn), _) = on
-      @library.Nametab::push(Until(i), sp, ConstRef(kn))
+      @library.Nametab::push(Until(i), sp, ConstRef(@kernel.KerPair::make1(kn)))
     },
     open_function: (_, i, on) => {
       let ((sp, kn), _) = on
-      @library.Nametab::push(Exactly(i), sp, ConstRef(kn))
+      @library.Nametab::push(Exactly(i), sp, ConstRef(@kernel.KerPair::make1(kn)))
     },
     subst_function: (_, x) => x,
     classify_function: _ => Substitute,
@@ -192,7 +192,7 @@ test "declaremods: modules, module types, functors, include, import" {
   let dp = dmt_fresh("DmT")
   let top : @kernel.ModPath = MPfile(dp)
   let c = (mp : @kernel.ModPath, s : String) => {
-    Some(@kernel.GlobRef::ConstRef(@kernel.KerName::make(mp, s)))
+    Some(@kernel.GlobRef::ConstRef(@kernel.KerPair::make2(mp, s)))
   }
   // Module Type T. Axiom t : Set. End T.
   ignore(dmt_modtype("T", () => dmt_axiom("t")))

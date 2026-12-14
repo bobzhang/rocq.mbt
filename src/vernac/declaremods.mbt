@@ -1298,7 +1298,7 @@ fn dmods_get_module_sobjs(
   match me {
     DIdent(mp) =>
       match dmods_substobjs_get(s, mp) {
-        (mbids, Objs(_)) if !(mp is MPbound(_)) =>
+        (mbids, Objs(_)) if !mp.is_bound() =>
           // we create an alias
           (mbids, RefObjs(mp, @kernel.empty_subst))
         sobjs => sobjs

@@ -30,6 +30,32 @@ pub impl @clib.VoCodec for KerName with vo_decode(r) {
 }
 
 ///|
+/// [KerPair]: OCaml's [Same kn] (tag 0) or [Dual (knu, knc)] (tag 1).
+pub impl @clib.VoCodec for KerPair with vo_encode(self, w) {
+  if self.is_same() {
+    w.tag(0)
+    @clib.vo_encode(self.user, w)
+  } else {
+    w.tag(1)
+    @clib.vo_encode(self.user, w)
+    @clib.vo_encode(self.canonical, w)
+  }
+}
+
+///|
+pub impl @clib.VoCodec for KerPair with vo_decode(r) {
+  match r.tag() {
+    0 => KerPair::make1(@clib.vo_decode(r))
+    1 => {
+      let knu : KerName = @clib.vo_decode(r)
+      let knc : KerName = @clib.vo_decode(r)
+      KerPair::make(knu, knc)
+    }
+    _ => raise @clib.VoDecodeError("KerPair: bad tag")
+  }
+}
+
+///|
 pub impl @clib.VoCodec for Level with vo_encode(self, w) {
   @clib.vo_encode(self.data, w)
 }

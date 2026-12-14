@@ -13,7 +13,6 @@
 // * [Nametab.pr_global_env] raising [Not_found] inside a table printer
 //   (an uncaught exception in OCaml) is an [abort]: the [Goptions] printer
 //   fields cannot raise (non-raising closure).
-// * [Environ.QInd.canonize] is the identity.
 
 ///|
 fn make_flag(key : Array[String], v : Bool) -> Ref[Bool] {
@@ -326,7 +325,7 @@ fn printing_inductive_make(
   member_message : (@lib.Pp, Bool) -> @lib.Pp,
 ) -> @library.RefConvertArg[@kernel.Inductive] {
   {
-    encode: encode_record,
+    encode: (env, r) => encode_record(env, r).canonize(),
     subst: @kernel.subst_ind,
     check_local: (_, _) => (),
     discharge: i => i,

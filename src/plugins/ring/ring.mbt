@@ -22,8 +22,7 @@
 //   [Rewrite.Internal.default_morphism]) is [@clib.NotFound], matched
 //   through [@lib.Loc::strip]; [Option.get] and [assert false] abort;
 //   [List.hd []] raises [Failure("hd")]; [failwith] is [Failure].
-// - [QGlobRef.equal env] is the structural equality of references (names
-//   are a single [KerName], see PORTING.md).
+// - [QGlobRef.equal env] is [==] (the canonical equality).
 // - [closed_term_ast] and [get_res], whose initialisers register ML
 //   tactics, are top-level [let]s kept alive in init_order.mbt; the
 //   [let _ = add_map ...] blocks and [Redexpr.declare_reduction] are the
@@ -484,7 +483,10 @@ let get_res : @ltac.MlTacticEntry = {
       Empty => raise Failure("hd")
     }
     let n = @ltac.Value::cast(@pretyping.Genarg::topwit(@tactics.wit_int), a)
-    // [Array.init n init]
+    // [Array.init n init] (exec_tactic always passes 5 or 9)
+    if n < 0 {
+      raise @clib.InvalidArgument("Array.init")
+    }
     let res = []
     for i in 0..<n {
       match ist.lfun.get("x" + i.to_string()) {
@@ -566,6 +568,18 @@ fn exec_tactic(
     res.push(nf(c))
   }
   (res, uctx)
+}
+
+///|
+/// [params.(i)] on the result of [exec_tactic]: the Ltac lemma tactic may
+/// succeed without calling its continuation (or call it for fewer
+/// results), so the index may be out of bounds, OCaml's noncritical
+/// [Invalid_argument].
+fn ring_param(params : Array[@kernel.Constr], i : Int) -> @kernel.Constr raise {
+  if i < 0 || i >= params.length() {
+    raise @clib.InvalidArgument("index out of bounds")
+  }
+  params[i]
 }
 
 ///|
@@ -1411,8 +1425,8 @@ fn add_theory0(
     zltac("ring_lemmas"),
     @list.List([sth, ext, rth, pspec, sspec, dspec, rk]),
   )
-  let lemma1 = params[3]
-  let lemma2 = params[4]
+  let lemma1 = ring_param(params, 3)
+  let lemma2 = ring_param(params, 4)
   let lemma1 = decl_constant_suffix(name, "_ring_lemma1", ctx, lemma1)
   let lemma2 = decl_constant_suffix(name, "_ring_lemma2", ctx, lemma2)
   let cst_tac = interp_cst_tac(cst_tac)
@@ -1433,9 +1447,9 @@ fn add_theory0(
       ring_carrier: r,
       ring_req: req,
       ring_setoid: sth,
-      ring_ext: params[1],
-      ring_morph: params[2],
-      ring_th: params[0],
+      ring_ext: ring_param(params, 1),
+      ring_morph: ring_param(params, 2),
+      ring_th: ring_param(params, 0),
       ring_cst_tac: cst_tac,
       ring_pow_tac: pow_tac,
       ring_lemma1: lemma1,

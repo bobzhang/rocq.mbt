@@ -707,7 +707,7 @@ pub struct SideEffects {
   priv seff_safeenv : @kernel.SafeEnvironment?
   priv seff_labels : @sorted_set.SortedSet[String]
   priv seff_private : @kernel.PrivateConstants
-  priv seff_univs : @sorted_map.SortedMap[@kernel.KerName, NamedUniversesEntry]
+  priv seff_univs : @sorted_map.SortedMap[@kernel.Constant, NamedUniversesEntry]
 }
 
 // Future goals --------------------------------------------------------------
@@ -2129,7 +2129,7 @@ pub fn EvarMap::make_nonalgebraic_variable(
 pub fn lookup_constant(
   env : @kernel.Env,
   sigma : EvarMap,
-  c : @kernel.KerName,
+  c : @kernel.Constant,
 ) -> @kernel.ConstantBody raise {
   match env.lookup_constant_opt(c) {
     Some(cb) => cb
@@ -2236,8 +2236,8 @@ pub fn EvarMap::fresh_constant_instance(
   loc? : @lib.Loc,
   rigid? : Rigid = univ_flexible,
   env : @kernel.Env,
-  c : @kernel.KerName,
-) -> (EvarMap, (@kernel.KerName, @kernel.Instance)) raise {
+  c : @kernel.Constant,
+) -> (EvarMap, (@kernel.Constant, @kernel.Instance)) raise {
   let (evd, (u, ctx)) = self.fresh_instance_gr(env, ConstRef(c))
   evd.with_sort_context_set(loc?, rigid, src=Internal, ((c, u), ctx))
 }
@@ -2626,7 +2626,7 @@ pub fn push_side_effects(
   de : @kernel.SideEffectDeclaration,
   ctx : @kernel.ContextSet,
   effs : SideEffects,
-) -> (@kernel.KerName, SideEffects) raise {
+) -> (@kernel.Constant, SideEffects) raise {
   let senv = get_senv_side_effects(effs)
   let senv = match ts {
     None => senv
@@ -2673,7 +2673,7 @@ pub fn seff_private(eff : SideEffects) -> @kernel.PrivateConstants {
 /// Evd.seff_univs
 pub fn seff_univs(
   effs : SideEffects,
-) -> @sorted_map.SortedMap[@kernel.KerName, NamedUniversesEntry] {
+) -> @sorted_map.SortedMap[@kernel.Constant, NamedUniversesEntry] {
   effs.seff_univs
 }
 

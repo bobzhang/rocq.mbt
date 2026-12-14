@@ -140,7 +140,7 @@ pub fn variable_exists(id : String) -> Bool {
 
 ///|
 /// [csttab]
-let decls_csttab : Ref[@sorted_map.SortedMap[@kernel.KerName, LogicalKind]] = @library.Summary::ref_(
+let decls_csttab : Ref[@sorted_map.SortedMap[@kernel.Constant, LogicalKind]] = @library.Summary::ref_(
   name="CONSTANT",
   @sorted_map.SortedMap::empty(),
 )
@@ -149,7 +149,7 @@ let decls_csttab : Ref[@sorted_map.SortedMap[@kernel.KerName, LogicalKind]] = @l
 /// [add_constant_kind] (the environment is unused, as in OCaml).
 pub fn add_constant_kind(
   _env : @kernel.Env,
-  kn : @kernel.KerName,
+  kn : @kernel.Constant,
   k : LogicalKind,
 ) -> Unit {
   decls_csttab.val = decls_csttab.val.insert(kn, k)
@@ -159,7 +159,7 @@ pub fn add_constant_kind(
 /// [constant_kind]
 pub fn constant_kind(
   _env : @kernel.Env,
-  kn : @kernel.KerName,
+  kn : @kernel.Constant,
 ) -> LogicalKind raise @library.NotFound {
   match decls_csttab.val.get(kn) {
     Some(k) => k

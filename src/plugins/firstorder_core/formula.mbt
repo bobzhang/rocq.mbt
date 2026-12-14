@@ -16,9 +16,6 @@
 // - The constructors of the private [kind_of_formula] are prefixed by [K]
 //   ([KArrow], [KFalse], ...). [('a, 'b) sum] is [Sum[A, B]].
 // - [uid] is a [Ref[Unit]] compared physically, as OCaml's [unit ref].
-// - [formula_id env gr] does not canonize [gr]: names have no user /
-//   canonical pair in this port (PORTING.md, Kernel, Names), so
-//   [Environ.QGlobRef.canonize] is the identity.
 // - [exception Is_atom] is the private suberror [FormulaIsAtom]; the
 //   operators [(=?)] / [(==?)] are [lex_compare] / [lex_compare3].
 // - [Int.Set] is [@sorted_set.SortedSet[Int]]; [metavariable] is [Int].
@@ -561,7 +558,7 @@ pub fn goal_id() -> Identifier {
 ///|
 /// [formula_id env gr]
 pub fn formula_id(_env : @kernel.Env, gr : @kernel.GlobRef) -> Identifier {
-  FormulaId(gr)
+  FormulaId(gr.canonize())
 }
 
 ///|

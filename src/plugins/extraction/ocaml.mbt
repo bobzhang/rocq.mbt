@@ -11,8 +11,8 @@
 //   catches them ([Not_found] is [@clib.NotFound]); elsewhere
 //   [find_custom]'s [Not_found] propagates. [assert false], [assert], the
 //   partial [List.hd] / [List.tl] / [List.nth] / [List.combine] /
-//   [List.sep_last] / [String.get] whose conditions are invariants of the
-//   callers abort.
+//   [List.sep_last] whose conditions are invariants of the callers abort;
+//   [String.get] raises [Invalid_argument] (see [ocaml_string_get]).
 // - Evaluation order ("Beware of the side-effects of [pp_global] and
 //   [pp_modname]" below). Where OCaml evaluates the operands of [++] (and
 //   the components of a pair) right to left and several of them have
@@ -251,19 +251,24 @@ let ocaml_operator_chars : Array[Char] = [
 let ocaml_builtin_infixes : Array[String] = ["::", ","]
 
 ///|
-/// [s.[i]] (a code unit; ASCII characters only are compared).
-fn ocaml_string_get(s : String, i : Int) -> Char {
+/// [s.[i]] (a code unit; ASCII characters only are compared). Out of
+/// bounds, OCaml's noncritical [Invalid_argument "index out of bounds"]
+/// (a custom string ["( )"] makes [is_infix] read the first character of
+/// an empty string).
+fn ocaml_string_get(s : String, i : Int) -> Char raise {
   if i < 0 || i >= s.length() {
-    abort("String.get: index out of bounds")
+    raise @clib.InvalidArgument("index out of bounds")
   }
   s.code_unit_at(i).to_int().unsafe_to_char()
 }
 
 ///|
-/// [substring_all_opchars s start stop]
+/// [substring_all_opchars s start stop] (its callers pass [1 <= start] and
+/// [stop = String.length s]: the indices are in bounds)
 fn ocaml_substring_all_opchars(s : String, start : Int, stop : Int) -> Bool {
   for i = start; i < stop; i = i + 1 {
-    if !ocaml_operator_chars.contains(ocaml_string_get(s, i)) {
+    let c = s.code_unit_at(i).to_int().unsafe_to_char()
+    if !ocaml_operator_chars.contains(c) {
       return false
     }
   }
@@ -347,10 +352,10 @@ fn ocaml_get_ind(r : Global) -> Global {
 }
 
 ///|
-/// [kn_of_ind r] ([MutInd.user] is the identity)
+/// [kn_of_ind r]
 fn ocaml_kn_of_ind(r : Global) -> @kernel.KerName {
   match r.glob {
-    IndRef(ind) => ind.mind
+    IndRef(ind) => ind.mind.user
     _ => abort("Ocaml.kn_of_ind: assert false")
   }
 }
@@ -1146,7 +1151,10 @@ fn ocaml_pp_equiv(
   match e {
     (NoEquiv, _) => @lib.mt()
     (Equiv(kn), i) => {
-      let r = { glob: IndRef({ mind: kn, idx: i }), inst }
+      let r = {
+        glob: IndRef({ mind: @kernel.KerPair::make1(kn), idx: i }),
+        inst,
+      }
       @lib.str(" = ") +
       ocaml_pp_parameters(param_list) +
       ocaml_pp_global(table, Type, r)
@@ -1551,7 +1559,7 @@ fn ocaml_pp_module_type(
       let mp_mt = msid_of_mt(mt)
       let (l, idl_) = modu_list_sep_last(idl)
       let mp_w = idl_.fold(init=mp_mt, (mp, l) => MPdot(mp, l))
-      let r = { glob: ConstRef(@kernel.KerName::make(mp_w, l)), inst: rlv }
+      let r = { glob: ConstRef(@kernel.KerPair::make2(mp_w, l)), inst: rlv }
       let pp_w = table.with_visibility(mp_mt, @list.List([]), table => @lib.str(
           " with type ",
         ) +

@@ -13,12 +13,12 @@ fn sft_dp() -> @kernel.DirPath {
 }
 
 ///|
-fn sft_kn(l : String) -> @kernel.KerName {
-  @kernel.KerName::make(MPfile(sft_dp()), l)
+fn sft_kn(l : String) -> @kernel.Constant {
+  @kernel.KerPair::make2(MPfile(sft_dp()), l)
 }
 
 ///|
-fn sft_const(kn : @kernel.KerName) -> @kernel.Constr {
+fn sft_const(kn : @kernel.Constant) -> @kernel.Constr {
   @kernel.mk_const(kn)
 }
 
@@ -137,7 +137,7 @@ fn sft_no_eff(
 ///|
 fn sft_type_of(
   senv : @kernel.SafeEnvironment,
-  kn : @kernel.KerName,
+  kn : @kernel.Constant,
 ) -> @kernel.Constr {
   @kernel.env_of_safe_env(senv).lookup_constant(kn).const_type
 }
@@ -401,7 +401,7 @@ test "safe_typing: modules, module types and functors" {
   assert_eq(m, MPdot(mp, "M"))
   assert_eq(@kernel.module_is_modtype(senv), [false])
   let (c, senv) = @kernel.add_constant("c", sft_def(sft_cstr(1), ty=nat), senv)
-  assert_eq(c, @kernel.KerName::make(m, "c"))
+  assert_eq(c, @kernel.KerPair::make2(m, "c"))
   let ((m2, mbids, _), senv) = @kernel.end_module("M", None, senv)
   assert_eq(m2, m)
   assert_eq(mbids.length(), 0)
@@ -421,14 +421,14 @@ test "safe_typing: modules, module types and functors" {
     senv,
   )
   assert_true(
-    @kernel.eq_constr(sft_type_of(senv, @kernel.KerName::make(n, "c")), nat),
+    @kernel.eq_constr(sft_type_of(senv, @kernel.KerPair::make2(n, "c")), nat),
   )
   // Module F (X : T). Definition d := S X.c. End F.
   let (f, senv) = @kernel.start_module("F", senv)
   let x = @kernel.MBId::make(sft_dp(), "X")
   let (_, senv) = @kernel.safe_add_module_parameter(x, MEident(t), None, senv)
   assert_eq(@kernel.module_num_parameters(senv), [1])
-  let xc = sft_const(@kernel.KerName::make(MPbound(x), "c"))
+  let xc = sft_const(@kernel.KerPair::make2(MPbound(x), "c"))
   let (_, senv) = @kernel.add_constant(
     "d",
     sft_def(App(sft_cstr(2), [xc]), ty=nat),
@@ -444,7 +444,7 @@ test "safe_typing: modules, module types and functors" {
     senv,
   )
   let env = @kernel.env_of_safe_env(senv)
-  let fmd = @kernel.KerName::make(fm, "d")
+  let fmd = @kernel.KerPair::make2(fm, "d")
   assert_true(@kernel.eq_constr(sft_type_of(senv, fmd), nat))
   assert_true(
     @kernel.conv(env, sft_const(fmd), App(sft_cstr(2), [sft_cstr(1)])),
@@ -491,7 +491,7 @@ test "safe_typing: export a library and import it elsewhere" {
     ),
   )
   assert_true(
-    env.lookup_constant(@kernel.KerName::make(MPdot(mp, "M"), "c")).const_body
+    env.lookup_constant(@kernel.KerPair::make2(MPdot(mp, "M"), "c")).const_body
     is Def(_),
   )
   match env.lookup_constant(sft_kn("pp")).const_body {
@@ -547,7 +547,7 @@ test "safe_typing: export a library and import it elsewhere" {
   let (_, ok) = @kernel.safe_import(lib2, Dvo_or_vi("client-1"), ok)
   assert_true(
     @kernel.env_of_safe_env(ok).mem_constant(
-      @kernel.KerName::make(MPfile(@kernel.DirPath::make(["Client"])), "two"),
+      @kernel.KerPair::make2(MPfile(@kernel.DirPath::make(["Client"])), "two"),
     ),
   )
 }

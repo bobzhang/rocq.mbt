@@ -18,8 +18,8 @@ fn btdn_t_dp() -> @kernel.DirPath {
 }
 
 ///|
-fn btdn_t_kn(l : String) -> @kernel.KerName {
-  @kernel.KerName::make(MPfile(btdn_t_dp()), l)
+fn btdn_t_kn(l : String) -> @kernel.Constant {
+  @kernel.KerPair::make2(MPfile(btdn_t_dp()), l)
 }
 
 ///|
