@@ -108,7 +108,7 @@ fn rules_find_hyp(
             None => find(conv, rest)
             Some(sigma) => Some((sigma, id))
           }
-        } else if @engine.eq_constr(env, sigma, t, typ) {
+        } else if @engine.eq_constr_e(sigma, t, typ) {
           Some((sigma, id))
         } else {
           find(conv, rest)
