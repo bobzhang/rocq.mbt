@@ -12,6 +12,8 @@
 #                 (default: a fresh temporary directory); the .vo, .glob
 #                 and .aux files are written there.
 # The driver is built with `moon build --target native --release src/topbin`.
+# ROCQ_NATIVE_MODE=debug uses a debug build of the driver instead (cheaper
+# to compile: the generated C file is ~1.5 GB, see .github/workflows/pages.yml).
 #
 # Each invocation is a separate process; the files are compiled in
 # dependency order (as dune does), so the dependencies of a file are loaded
@@ -23,9 +25,11 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SRC=${1:-$ROOT/.repos/rocq}
 WORK=${2:-$(mktemp -d)}
 export PATH="$HOME/.moon/bin:$PATH"
-(cd "$ROOT" && moon build --target native --release src/topbin >/dev/null 2>&1) || {
+MODE=${ROCQ_NATIVE_MODE:-release}
+if [ "$MODE" = release ]; then MFLAG=--release; else MFLAG=; fi
+(cd "$ROOT" && moon build --target native $MFLAG src/topbin >/dev/null 2>&1) || {
   echo "build failed"; exit 2; }
-ROCQ=$ROOT/_build/native/release/build/src/topbin/topbin.exe
+ROCQ=$ROOT/_build/native/$MODE/build/src/topbin/topbin.exe
 mkdir -p "$WORK"
 for d in Init Program Relations Classes ssrmatching ssr; do
   rm -rf "$WORK/$d"

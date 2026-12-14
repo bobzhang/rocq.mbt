@@ -19,6 +19,9 @@ concurrency:
 env:
   # the upstream commit the port follows (the .repos/rocq checkout)
   ROCQ_COMMIT: ef3f60308d5b1acd19927915ae2deeba797a0a50
+  # the release native build compiles a ~1.5 GB C file, more than a hosted
+  # runner's memory allows; the debug driver is enough to compile Corelib
+  ROCQ_NATIVE_MODE: debug
 
 jobs:
   build:
@@ -49,7 +52,7 @@ jobs:
         run: |
           moon version --all
           moon update
-          moon build --target native --release src/topbin
+          moon build --target native src/topbin
 
       - name: Build the site
         run: |

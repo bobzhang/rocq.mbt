@@ -12,6 +12,8 @@
 #                 are copied (default: a fresh temporary directory); the
 #                 outputs are written there.
 # The driver is built with `moon build --target native --release src/topbin`.
+# ROCQ_NATIVE_MODE=debug uses a debug build of the driver instead (cheaper
+# to compile: the generated C file is ~1.5 GB, see .github/workflows/pages.yml).
 #
 # Each invocation is a separate process. The files are compiled in
 # dependency order, as dune does: first Corelib/Init (with
@@ -30,7 +32,8 @@ mkdir -p "$WORK"
 sh "$ROOT/scripts/corelib_init.sh" "$SRC" "$WORK" >"$WORK/init.log" 2>&1 || {
   echo "Corelib/Init failed:"; cat "$WORK/init.log"; exit 2; }
 echo "OK    Init (scripts/corelib_init.sh)"
-ROCQ=$ROOT/_build/native/release/build/src/topbin/topbin.exe
+MODE=${ROCQ_NATIVE_MODE:-release}
+ROCQ=$ROOT/_build/native/$MODE/build/src/topbin/topbin.exe
 for d in derive extraction; do
   rm -rf "${WORK:?}/$d"
   cp -R "$SRC/theories/Corelib/$d" "$WORK/$d"
