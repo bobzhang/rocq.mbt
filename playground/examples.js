@@ -212,6 +212,34 @@ Definition wrong : nat := true.
 `,
   },
   {
+    id: "ssreflect",
+    title: "SSReflect proof language",
+    code: `From Corelib Require Import ssreflect ssrfun ssrbool.
+
+(* SSReflect: the small-scale reflection proof language *)
+
+Lemma addn0 n : n + 0 = n.
+Proof. by elim: n => [|n IHn] //=; rw IHn. Qed.
+
+Lemma andbC (a b : bool) : a && b = b && a.
+Proof. by case: a; case: b. Qed.
+
+Lemma modus_ponens (P Q : Prop) : P -> (P -> Q) -> Q.
+Proof. move=> p /(_ p) q; exact: q. Qed.
+
+Lemma le_example (b : bool) : b || ~~ b.
+Proof. by case: b. Qed.
+
+Lemma have_example (n : nat) : n + 0 = n /\\ 0 + n = n.
+Proof.
+have h : forall m, m + 0 = m by exact: addn0.
+by split; [apply: h | ].
+Qed.
+
+Check andbC.
+`,
+  },
+  {
     id: "extraction",
     title: "Extraction to OCaml and Haskell",
     code: `(* Extraction turns Rocq functions into OCaml, Haskell or Scheme

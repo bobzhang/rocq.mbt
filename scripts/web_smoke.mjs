@@ -90,6 +90,12 @@ const CHECKS = {
     check(/has type\s+"bool"\s+while it is expected to have type\s+"nat"/.test(last2.error.message),
       `type error message (${last2.error.message})`);
   },
+  ssreflect(steps) {
+    const out = allText(steps);
+    check(steps.at(-1).status === "eof", "runs to the end");
+    check(!steps.some((s) => s.messages.some((m) => m.level === "error" || m.level === "warning")), "no errors or warnings");
+    check(out.includes("forall a b : bool, a && b = b && a"), "Check andbC");
+  },
   extraction(steps) {
     const out = allText(steps);
     check(steps.at(-1).status === "eof", "runs to the end");

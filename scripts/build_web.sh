@@ -32,6 +32,9 @@ else
   echo "== Corelib (native driver)"
   CORELIB=$WORK/corelib
   sh "$ROOT/scripts/corelib_plugins.sh" "$SRC" "$CORELIB"
+  # ssrmatching and ssreflect (with Program, Relations and Classes, their
+  # dependencies); recompiling Init gives byte-identical .vo files
+  sh "$ROOT/scripts/corelib_ssr.sh" "$SRC" "$CORELIB"
 fi
 
 echo "== src/web (wasm-gc, js)"
@@ -60,7 +63,8 @@ python3 - "$CORELIB" "$SITE/corelib.pack" <<'EOF'
 import json, os, struct, sys
 src, out = sys.argv[1], sys.argv[2]
 files = []
-for d in ("Init", "derive", "extraction"):
+for d in ("Init", "derive", "extraction", "Program", "Relations", "Classes",
+          "ssrmatching", "ssr"):
     for f in sorted(os.listdir(os.path.join(src, d))):
         if f.endswith(".vo"):
             files.append(("/corelib/%s/%s" % (d, f), os.path.join(src, d, f)))

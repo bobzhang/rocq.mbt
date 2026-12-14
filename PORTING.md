@@ -1399,7 +1399,8 @@ by `.github/workflows/pages.yml`.
   next/back/backTo), `worker.js` (a module Web Worker), `app.js` (editor,
   goals and messages), `examples.js`. `scripts/build_web.sh` builds the
   native driver, compiles Corelib's Init, derive and extraction
-  (`scripts/corelib_plugins.sh`), builds `src/web` for both targets in
+  (`scripts/corelib_plugins.sh`), then ssrmatching and ssr with their
+  Program/Relations/Classes dependencies (`scripts/corelib_ssr.sh`), builds `src/web` for both targets in
   release mode and assembles `site/` (gitignored), with the .vo files in one
   `corelib.pack`. Serve it with `python3 -m http.server -d site 8000`.
   `node scripts/web_smoke.mjs site` (Node.js 22+) runs every example with
