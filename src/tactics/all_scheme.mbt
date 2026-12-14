@@ -230,7 +230,7 @@ fn allsch_compute_user_strpos(
 /// accordingly.
 pub fn compute_positive_uparams_and_suffix(
   env : @kernel.Env,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   mib : @kernel.MutualInductiveBody,
   user_id : @list.List[String]?,
 ) -> (@list.List[Bool], (String, String), (String, String)) raise {
@@ -365,7 +365,7 @@ fn allsch_create_fresh_sorts(
 ///|
 fn allsch_is_nested_arg_gen(
   nested_only : Bool,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   mib : @kernel.MutualInductiveBody,
   key_uparams : AllschKeys,
   strpos : @list.List[Bool],
@@ -416,7 +416,7 @@ fn allsch_is_nested_arg_gen(
 ///|
 /// [is_nested_arg kn mib key_uparams strpos arg]
 fn allsch_is_nested_arg(
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   mib : @kernel.MutualInductiveBody,
   key_uparams : AllschKeys,
   strpos : @list.List[Bool],
@@ -429,7 +429,7 @@ fn allsch_is_nested_arg(
 /// [is_nested_ind kn mib ind uparams nuparams strpos]: whether an inductive
 /// is nested, including for positive uniform parameters.
 fn allsch_is_nested_ind(
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   mib : @kernel.MutualInductiveBody,
   ind : @kernel.OneInductiveBody,
   uparams : @kernel.RelContext,
@@ -556,7 +556,7 @@ fn allsch_compute_one_return_sort(
 /// [compute_return_sort kn u sub_temp mib uparams nuparams strpos
 /// fresh_sorts_ql]
 fn allsch_compute_return_sort(
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   u : @kernel.Instance,
   sub_temp : @kernel.TemplateSubst?,
   mib : @kernel.MutualInductiveBody,
@@ -873,7 +873,7 @@ fn[A] allsch_context_uparams_preds(
 /// return_sort]: the type of the [all] predicate, provided the parameters
 /// have already been quantified.
 fn allsch_gen_all_type_param(
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   pos_ind : Int,
   u : @kernel.Instance,
   mib : @kernel.MutualInductiveBody,
@@ -918,7 +918,7 @@ fn allsch_gen_all_type_param(
 /// [gen_all_type kn pos_ind u mib uparams strpos fresh_sorts nuparams
 /// return_sort]
 fn allsch_gen_all_type(
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   pos_ind : Int,
   u : @kernel.Instance,
   mib : @kernel.MutualInductiveBody,
@@ -947,7 +947,7 @@ fn allsch_gen_all_type(
 /// cc]: adds the [one_inductive_body]s of the [all] predicate in the
 /// context.
 fn[A] allsch_add_inductive(
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   u : @kernel.Instance,
   mib : @kernel.MutualInductiveBody,
   return_sorts : Array[@kernel.Constr],
@@ -1057,7 +1057,7 @@ fn allsch_compute_pred_eta(
 /// through variables or through their [MutInd.t].
 priv enum AllschVarsOrKn {
   IndIsVars(AllschKeys)
-  IndIsKn((@kernel.KerName, @kernel.Instance))
+  IndIsKn((@kernel.Constant, @kernel.Instance))
 }
 
 ///|
@@ -1065,7 +1065,7 @@ priv enum AllschVarsOrKn {
 /// key_arg arg_type]: computes the new argument.
 fn allsch_make_rec_call_hyp(
   cache : @pretyping.WarningSchemeAllCache,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   pos_ind : Int,
   mib : @kernel.MutualInductiveBody,
   rep_inds : AllschVarsOrKn,
@@ -1217,7 +1217,7 @@ fn allsch_make_rec_call_hyp(
 /// key_arg cc]: creates and binds the recursive call.
 fn allsch_make_rec_call_cc(
   cache : @pretyping.WarningSchemeAllCache,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   pos_ind : Int,
   mib : @kernel.MutualInductiveBody,
   key_inds : AllschKeys,
@@ -1271,7 +1271,7 @@ fn allsch_make_rec_call_cc(
 /// any.
 fn allsch_closure_args_and_rec_call(
   cache : @pretyping.WarningSchemeAllCache,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   pos_ind : Int,
   mib : @kernel.MutualInductiveBody,
   key_inds : AllschKeys,
@@ -1306,7 +1306,7 @@ fn allsch_closure_args_and_rec_call(
 /// [forall [args + rec], Ind (UP+PRED) NUP IND (cst up nup args)].
 fn allsch_gen_all_type_ctor(
   cache : @pretyping.WarningSchemeAllCache,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   pos_ind : Int,
   u : @kernel.Instance,
   mib : @kernel.MutualInductiveBody,
@@ -1379,7 +1379,7 @@ fn allsch_gen_all_type_ctor(
 fn allsch_gen_all_one_ind(
   cache : @pretyping.WarningSchemeAllCache,
   suffix : String,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   pos_ind : Int,
   ind : @kernel.OneInductiveBody,
   u : @kernel.Instance,
@@ -1442,7 +1442,7 @@ fn allsch_subst_univs_level_context(
 fn allsch_generate_all_aux(
   cache : @pretyping.WarningSchemeAllCache,
   suffix : String,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   u : @kernel.Instance,
   sub_temp : @kernel.TemplateSubst?,
   mib : @kernel.MutualInductiveBody,
@@ -1580,7 +1580,7 @@ fn allsch_pr_strpos(strpos : @list.List[Bool]) -> @lib.Pp {
 pub fn generate_all_predicate(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   u : @kernel.Instance,
   mib : @kernel.MutualInductiveBody,
   strpos : @list.List[Bool],
@@ -1625,7 +1625,7 @@ fn allsch_make_ind_typing(
 /// [make_ccl kn_nested pos_ind u_all key_uparams_preds key_nuparams
 /// key_indices key_VarMatch]
 fn allsch_make_ccl(
-  kn_nested : @kernel.KerName,
+  kn_nested : @kernel.MutInd,
   pos_ind : Int,
   u_all : @kernel.Instance,
   key_uparams_preds : AllschKeys,
@@ -1646,8 +1646,8 @@ fn allsch_make_ccl(
 /// [return_type kn kn_nested pos_ind u u_all mib key_uparams
 /// key_uparams_preds nuparams]
 fn allsch_return_type(
-  kn : @kernel.KerName,
-  kn_nested : @kernel.KerName,
+  kn : @kernel.MutInd,
+  kn_nested : @kernel.MutInd,
   pos_ind : Int,
   u : @kernel.Instance,
   u_all : @kernel.Instance,
@@ -1708,8 +1708,8 @@ fn allsch_return_type(
 /// key_fixs strpos key_arg arg_type]
 fn allsch_make_rec_call_proof(
   cache : @pretyping.WarningSchemeAllCache,
-  kn : @kernel.KerName,
-  knu : (@kernel.KerName, @kernel.Instance),
+  kn : @kernel.MutInd,
+  knu : (@kernel.Constant, @kernel.Instance),
   pos_ind : Int,
   mib : @kernel.MutualInductiveBody,
   key_up : AllschKeyUp,
@@ -1856,8 +1856,8 @@ fn allsch_make_rec_call_proof(
 /// strpos key_args]
 fn allsch_compute_args_fix(
   cache : @pretyping.WarningSchemeAllCache,
-  kn : @kernel.KerName,
-  knu : (@kernel.KerName, @kernel.Instance),
+  kn : @kernel.MutInd,
+  knu : (@kernel.Constant, @kernel.Instance),
   pos_ind : Int,
   mib : @kernel.MutualInductiveBody,
   key_up : AllschKeyUp,
@@ -1918,8 +1918,8 @@ fn allsch_make_cst_typing(
 ///|
 fn allsch_generate_all_theorem_aux(
   cache : @pretyping.WarningSchemeAllCache,
-  kn : @kernel.KerName,
-  kn_nested : @kernel.KerName,
+  kn : @kernel.MutInd,
+  kn_nested : @kernel.MutInd,
   focus : Int,
   u : @kernel.Instance,
   mib : @kernel.MutualInductiveBody,
@@ -2109,8 +2109,8 @@ fn allsch_generate_all_theorem_aux(
 pub fn generate_all_theorem(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  kn : @kernel.KerName,
-  kn_nested : @kernel.KerName,
+  kn : @kernel.MutInd,
+  kn_nested : @kernel.MutInd,
   focus : Int,
   u : @kernel.Instance,
   mib : @kernel.MutualInductiveBody,

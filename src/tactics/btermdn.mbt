@@ -23,9 +23,9 @@
 // * The mutually recursive local functions of [constr_val_discr],
 //   [constr_pat_discr] and [constr_pat_discr_syntactic] are top-level
 //   functions taking their environment ([BtdnValCtx] for the first).
-// * The MoonBit kernel has no user/canonical name pairs: the [Environ.Q*]
-//   canonizations are the identity and the [QConstant.Map] /
-//   [QProjection.Repr.Map] tables are ordinary sorted maps and sets.
+// * The [Environ.Q*] canonizations are the [canonize] methods; the
+//   [QConstant.Map] / [QProjection.Repr.Map] tables are sorted maps and
+//   sets whose keys are canonized at every operation, as [QMap] does.
 // * [CDebug] is not ported: the debug flag "dnet-decomp" is the plain flag
 //   [btdn_debug_flag], and messages are printed with [Feedback.msg_debug] in
 //   the format of [CDebug]. The debug printers cannot raise: when
@@ -198,7 +198,7 @@ fn[R] btdn_pr_lookup_res(
 ///|
 /// [evaluable_constant c env ts]
 fn btdn_evaluable_constant(
-  c : @kernel.KerName,
+  c : @kernel.Constant,
   env : @kernel.Env,
   ts : @kernel.TransparentState?,
 ) -> Bool {
@@ -260,7 +260,7 @@ fn[A] btdn_firstn(n : Int, l : @list.List[A]) -> @list.List[A] {
 ///|
 /// [decomp_constant c args]
 fn[A] btdn_decomp_constant(
-  c : @kernel.KerName,
+  c : @kernel.Constant,
   args : @list.List[A],
 ) -> ((@kernel.ProjRepr, Int)?, @list.List[A]) {
   match @pretyping.PrimitiveProjections::find_opt(c) {
@@ -279,7 +279,7 @@ fn[A] btdn_decomp_constant(
 ///|
 /// [label_of_opaque_constant c stack]
 fn[A] btdn_label_of_opaque_constant(
-  c : @kernel.KerName,
+  c : @kernel.Constant,
   stack : @list.List[A],
 ) -> (BtdnTermLabel, @list.List[A]) {
   match btdn_decomp_constant(c, stack) {
@@ -510,11 +510,13 @@ fn btdn_approximate(
   let subs = (l : @list.List[@kernel.Constr]) => l.map(sub)
   match @engine.kind(sigma, h) {
     Rel(k) if k <= n => SArg(n - k, nargs)
-    Construct(c, _) => SRigid(GRLabel(ConstructRef(c)), subs(@list.List(args)))
-    Ind(i, _) => SRigid(GRLabel(IndRef(i)), subs(@list.List(args)))
+    Construct(c, _) =>
+      SRigid(GRLabel(ConstructRef(c.canonize())), subs(@list.List(args)))
+    Ind(i, _) => SRigid(GRLabel(IndRef(i.canonize())), subs(@list.List(args)))
     Const(c, _) if !btdn_evaluable_constant(c, env, ts) =>
       match env.lookup_constant_opt(c) {
         Some({ const_body: Undef(_) | OpaqueDef(_), .. }) => {
+          let c = c.canonize()
           let (lbl, rest) = btdn_label_of_opaque_constant(c, @list.List(args))
           SRigid(lbl, subs(rest))
         }
@@ -564,7 +566,7 @@ fn btdn_is_eta_constructor(env : @kernel.Env, l : BtdnTermLabel) -> Bool {
 /// which closing a section changes in place.
 pub struct BtermdnCache {
   priv mut map : @sorted_map.SortedMap[
-    @kernel.KerName,
+    @kernel.Constant,
     (@kernel.ConstantBody, Int, BtdnApprox),
   ]
 }
@@ -580,7 +582,7 @@ pub fn btermdn_empty_cache() -> BtermdnCache {
 /// (Hint Extern) of a dnet: goals keep wildcards for them, since such
 /// patterns match them rigidly.
 pub struct BtermdnSyntactic {
-  priv syn_consts : @sorted_set.SortedSet[@kernel.KerName]
+  priv syn_consts : @sorted_set.SortedSet[@kernel.Constant]
   priv syn_projs : @sorted_set.SortedSet[@kernel.ProjRepr]
 }
 
@@ -596,11 +598,11 @@ pub let btermdn_empty_syntactic : BtermdnSyntactic = {
 fn btdn_is_syntactic_const(
   _env : @kernel.Env,
   syn : BtermdnSyntactic,
-  c : @kernel.KerName,
+  c : @kernel.Constant,
 ) -> Bool {
-  syn.syn_consts.contains(c) ||
+  syn.syn_consts.contains(c.canonize()) ||
   (match @pretyping.PrimitiveProjections::find_opt(c) {
-    Some(p) => syn.syn_projs.contains(p)
+    Some(p) => syn.syn_projs.contains(p.canonize())
     None => false
   })
 }
@@ -612,12 +614,12 @@ fn btdn_const_approx(
   sigma : @engine.EvarMap,
   ts : @kernel.TransparentState?,
   cache : BtermdnCache,
-  c : @kernel.KerName,
+  c : @kernel.Constant,
 ) -> (Int, BtdnApprox) {
   match env.lookup_constant_opt(c) {
     None => (0, SStar)
     Some(cb) =>
-      match cache.map.get(c) {
+      match cache.map.get(c.canonize()) {
         Some((cb_, n, s)) if physical_equal(cb_, cb) => (n, s)
         _ => {
           let ans = match cb.const_body {
@@ -637,7 +639,7 @@ fn btdn_const_approx(
             _ => (0, SStar)
           }
           let (n, s) = ans
-          cache.map = cache.map.insert(c, (cb, n, s))
+          cache.map = cache.map.insert(c.canonize(), (cb, n, s))
           ans
         }
       }
@@ -682,7 +684,7 @@ fn btdn_stuck_proj(
   c : @kernel.Constr,
   stack : @list.List[BtdnPartialConstr],
 ) -> BtdnConstrRes {
-  Label((ProjLabel(p, 0), stack.prepend(PcConstr(c))))
+  Label((ProjLabel(p.canonize(), 0), stack.prepend(PcConstr(c))))
 }
 
 ///|
@@ -836,7 +838,7 @@ fn btdn_field_of_partial(
 /// [approx_const apx c stack]
 fn btdn_approx_const(
   ctx : BtdnValCtx,
-  c : @kernel.KerName,
+  c : @kernel.Constant,
   stack : @list.List[BtdnPartialConstr],
 ) -> BtdnConstrRes {
   match ctx.apx {
@@ -906,12 +908,21 @@ fn btdn_val_decomp(
     }
     Proj(p, _, c) if btdn_evaluable_projection(p.repr, env, ts) =>
       btdn_approx_proj(ctx, p.repr, c, stack)
-    Proj(p, _, c) => Label((ProjLabel(p.repr, 0), stack.prepend(PcConstr(c))))
+    Proj(p, _, c) => {
+      let p = p.canonize()
+      Label((ProjLabel(p.repr, 0), stack.prepend(PcConstr(c))))
+    }
     Cast(c, _, _) => btdn_val_decomp(ctx, stack, c)
     Const(c, _) if btdn_evaluable_constant(c, env, ts) =>
       btdn_approx_const(ctx, c, stack)
-    Const(c, _) => Label(btdn_label_of_opaque_constant(c, stack))
-    Ind(ind_sp, _) => Label((GRLabel(IndRef(ind_sp)), stack))
+    Const(c, _) => {
+      let c = c.canonize()
+      Label(btdn_label_of_opaque_constant(c, stack))
+    }
+    Ind(ind_sp, _) => {
+      let ind_sp = ind_sp.canonize()
+      Label((GRLabel(IndRef(ind_sp)), stack))
+    }
     Construct({ ind, .. }, u) if ctx.apx is Some(_) &&
       @kernel.is_record_with_eta(
         @kernel.lookup_mind_specif(env, ind),
@@ -919,7 +930,10 @@ fn btdn_val_decomp(
       ) =>
       // XXX we should also do that when not approximating
       Everything
-    Construct(cstr_sp, _) => Label((GRLabel(ConstructRef(cstr_sp)), stack))
+    Construct(cstr_sp, _) => {
+      let cstr_sp = cstr_sp.canonize()
+      Label((GRLabel(ConstructRef(cstr_sp)), stack))
+    }
     Var(id) if btdn_evaluable_named(id, env, ts) => Everything
     Var(id) => Label((GRLabel(VarRef(id)), stack))
     Prod(_, d, c) => Label((ProdLabel, @list.List([PcConstr(d), PcConstr(c)])))
@@ -1156,13 +1170,21 @@ fn btdn_pat_decomp(
     PApp(f, args) =>
       btdn_pat_decomp(env, ts, btdn_push_pattern_args(args, stack), f)
     PProj(p, _) if btdn_evaluable_projection(p.repr, env, ts) => None
-    PProj(p, c) => Some((ProjLabel(p.repr, 0), stack.prepend(PpPattern(c))))
-    PRef(IndRef(_) as ref_) | PRef(ConstructRef(_) as ref_) =>
+    PProj(p, c) => {
+      let p = p.canonize()
+      Some((ProjLabel(p.repr, 0), stack.prepend(PpPattern(c))))
+    }
+    PRef(IndRef(_) as ref_) | PRef(ConstructRef(_) as ref_) => {
+      let ref_ = ref_.canonize()
       Some((GRLabel(ref_), stack))
+    }
     PRef(VarRef(v)) if btdn_evaluable_named(v, env, ts) => None
     PRef(VarRef(_) as ref_) => Some((GRLabel(ref_), stack))
     PRef(ConstRef(c)) if btdn_evaluable_constant(c, env, ts) => None
-    PRef(ConstRef(c)) => Some(btdn_label_of_opaque_constant(c, stack))
+    PRef(ConstRef(c)) => {
+      let c = c.canonize()
+      Some(btdn_label_of_opaque_constant(c, stack))
+    }
     PVar(v) if btdn_evaluable_named(v, env, ts) => None
     PVar(v) => Some((GRLabel(VarRef(v)), stack))
     PProd(_, d, c) if stack.is_empty() =>
@@ -1215,11 +1237,19 @@ fn btdn_pat_decomp_syntactic(
   let out : BtdnPatRes = match p {
     PApp(f, args) =>
       btdn_pat_decomp_syntactic(env, btdn_push_pattern_args(args, stack), f)
-    PProj(p, c) => Some((ProjLabel(p.repr, 0), stack.prepend(PpPattern(c))))
-    PRef(IndRef(_) as ref_) | PRef(ConstructRef(_) as ref_) =>
+    PProj(p, c) => {
+      let p = p.canonize()
+      Some((ProjLabel(p.repr, 0), stack.prepend(PpPattern(c))))
+    }
+    PRef(IndRef(_) as ref_) | PRef(ConstructRef(_) as ref_) => {
+      let ref_ = ref_.canonize()
       Some((GRLabel(ref_), stack))
+    }
     PRef(VarRef(_) as ref_) => Some((GRLabel(ref_), stack))
-    PRef(ConstRef(c)) => Some(btdn_label_of_opaque_constant(c, stack))
+    PRef(ConstRef(c)) => {
+      let c = c.canonize()
+      Some(btdn_label_of_opaque_constant(c, stack))
+    }
     PVar(v) => Some((GRLabel(VarRef(v)), stack))
     PProd(_, d, c) if stack.is_empty() =>
       Some((ProdLabel, @list.List([PpPattern(d), PpPattern(c)])))
@@ -1352,11 +1382,11 @@ pub fn btermdn_pattern_syntactic(
     let r = btdn_bounded_constr_pat_discr_syntactic(env, p)
     match r {
       Some((GRLabel(ConstRef(c)), _)) => {
-        syn.val = { ..syn.val, syn_consts: syn.val.syn_consts.insert(c) }
+        syn.val = { ..syn.val, syn_consts: syn.val.syn_consts.insert(c.canonize()) }
         r
       }
       Some((ProjLabel(pr, _), _)) => {
-        syn.val = { ..syn.val, syn_projs: syn.val.syn_projs.insert(pr) }
+        syn.val = { ..syn.val, syn_projs: syn.val.syn_projs.insert(pr.canonize()) }
         r
       }
       r => r

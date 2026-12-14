@@ -289,8 +289,8 @@ pub fn modops_add_retroknowledge(
 
 ///|
 /// Modops.add_structure: add the fields of [sign] (living at [mp]) to [env],
-/// constants and inductives under their canonical names given by
-/// [resolver].
+/// constants and inductives under their user names, with the canonical names
+/// given by [resolver].
 pub fn add_structure(
   mp : ModPath,
   sign : StructureBody,
@@ -371,7 +371,7 @@ fn strengthen_const(
   let con = constant_of_delta_kn(resolver, kn)
   let cb = match cb.const_aliasing {
     Some(_) => cb
-    None => { ..cb, const_aliasing: Some(con), }
+    None => { ..cb, const_aliasing: Some(con.canonical), }
   }
   match cb.const_body {
     Def(_) => cb
@@ -393,7 +393,7 @@ fn strengthen_mind(
     Some(_) => mib
     None => {
       let mind = mind_of_delta_kn(resolver, KerName::make(mp_from, l))
-      { ..mib, mind_aliasing: Some(mind), }
+      { ..mib, mind_aliasing: Some(mind.canonical), }
     }
   }
 }

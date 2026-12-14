@@ -97,7 +97,7 @@ pub fn pr_closed_lglob_env(goal_concl_style? : Bool, inctx? : Bool, scope? : Str
 
 pub fn pr_com_at(Int32) -> @lib.Pp
 
-pub fn pr_constant(@kernel.Env, @kernel.KerName) -> @lib.Pp raise @clib.NotFound
+pub fn pr_constant(@kernel.Env, @kernel.KerPair) -> @lib.Pp raise @clib.NotFound
 
 pub fn pr_constr_env(inctx? : Bool, scope? : String, flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise
 
@@ -211,7 +211,7 @@ pub fn[A] pr_or_var((A) -> @lib.Pp raise?, @pretyping.OrVar[A]) -> @lib.Pp raise
 
 pub fn pr_patvar(String) -> @lib.Pp
 
-pub fn pr_pconstant(@kernel.Env, @engine.EvarMap, (@kernel.KerName, @kernel.Instance)) -> @lib.Pp raise
+pub fn pr_pconstant(@kernel.Env, @engine.EvarMap, (@kernel.KerPair, @kernel.Instance)) -> @lib.Pp raise
 
 pub fn pr_pconstructor(@kernel.Env, @engine.EvarMap, (@kernel.Constructor, @kernel.Instance)) -> @lib.Pp raise
 
@@ -324,15 +324,15 @@ pub fn unparsing_eq(Unparsing, Unparsing) -> Bool
 // Types and methods
 #derive(@debug.Debug)
 pub(all) enum Axiom {
-  Constant(@kernel.KerName)
-  Positive(@kernel.KerName)
+  Constant(@kernel.KerPair)
+  Positive(@kernel.KerPair)
   Guarded(@kernel.GlobRef)
   TypeInType(@kernel.GlobRef)
   UncheckedEliminations(@kernel.GlobRef)
-  UIP(@kernel.KerName)
-  IndicesNotMattering(@kernel.KerName)
+  UIP(@kernel.KerPair)
+  IndicesNotMattering(@kernel.KerPair)
   ImpredicativeSet(@kernel.GlobRef)
-  UncheckedOpaque(@kernel.KerName)
+  UncheckedOpaque(@kernel.KerPair)
 }
 
 pub(all) enum CompactedDecl {
@@ -346,9 +346,9 @@ pub fn CompactedDecl::to_tuple(Self) -> (@list.List[(String, @kernel.Relevance)]
 pub(all) enum ContextObject {
   Variable(String)
   Axiom(Axiom, @list.List[(@kernel.GlobRef, @kernel.RelContext, @kernel.Constr)])
-  Opaque(@kernel.KerName)
-  UnreachableOpaque(@kernel.KerName)
-  Transparent(@kernel.KerName)
+  Opaque(@kernel.KerPair)
+  UnreachableOpaque(@kernel.KerPair)
+  Transparent(@kernel.KerPair)
 }
 pub impl Compare for ContextObject
 pub impl Eq for ContextObject

@@ -2,10 +2,8 @@
 // names by "Implicit Types").
 //
 // Deviations:
-// * The private [key] type is [RsvKey]; [KeyMap] is a sorted map on it and
-//   [Environ.QGlobRef.canonize] is the identity (kernel names have no
-//   canonical part), so the environment arguments are only kept for API
-//   fidelity. [GlobRef.UserOrd.compare] is the structural comparison.
+// * The private [key] type is [RsvKey]; [KeyMap] is a sorted map on it.
+//   [GlobRef.UserOrd.compare] is [GlobRef::raw_compare].
 // * The [ReservedSet] module is a private list with [rsv_set_add] /
 //   [rsv_set_find] ([find] returns an [Option] instead of raising
 //   [Not_found]).
@@ -39,12 +37,22 @@ impl Compare for RsvKey with compare(k1, k2) {
 
 ///|
 fn rsv_canonize_key(_env : @kernel.Env, k : RsvKey) -> RsvKey {
-  k
+  match k {
+    Oth => Oth
+    RefKey(gr) => {
+      let gr_ = gr.canonize()
+      if physical_equal(gr_, gr) {
+        k
+      } else {
+        RefKey(gr_)
+      }
+    }
+  }
 }
 
 ///|
 fn rsv_mk_ref_key(_env : @kernel.Env, gr : @kernel.GlobRef) -> RsvKey {
-  RefKey(gr)
+  RefKey(gr.canonize())
 }
 
 ///|

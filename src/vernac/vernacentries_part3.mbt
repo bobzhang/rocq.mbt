@@ -26,7 +26,7 @@
 // ---------------------------------------------------------------------------
 
 ///|
-let ve_warn_not_importable : @lib.WarnMsg[@kernel.KerName] = @lib.CWarnings::create(
+let ve_warn_not_importable : @lib.WarnMsg[@kernel.Constant] = @lib.CWarnings::create(
   name="not-importable",
   c => {
     let pc = @printing.pr_constant(@library.Global::env(), c) catch {

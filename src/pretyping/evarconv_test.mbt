@@ -194,8 +194,8 @@ test "evarconv: rigid mismatch fails" {
 }
 
 ///|
-fn evct_kn(l : String) -> @kernel.KerName {
-  @kernel.KerName::make(MPfile(@kernel.DirPath::make(["EvarconvTest"])), l)
+fn evct_kn(l : String) -> @kernel.Constant {
+  @kernel.KerPair::make2(MPfile(@kernel.DirPath::make(["EvarconvTest"])), l)
 }
 
 ///|

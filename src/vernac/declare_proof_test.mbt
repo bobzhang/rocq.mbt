@@ -33,7 +33,7 @@ fn dclp_t_tac() -> @engine.Tactic[Unit] {
 
 ///|
 fn dclp_t_cst(dp : @kernel.DirPath, name : String) -> @kernel.ConstantBody {
-  @library.Global::lookup_constant(@kernel.KerName::make(MPfile(dp), name))
+  @library.Global::lookup_constant(@kernel.KerPair::make2(MPfile(dp), name))
 }
 
 ///|

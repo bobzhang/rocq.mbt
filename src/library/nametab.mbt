@@ -1757,7 +1757,7 @@ pub fn Nametab::completion_canditates(
 
 ///|
 /// Nametab.locate_constant
-pub fn Nametab::locate_constant(qid : Qualid) -> @kernel.KerName raise {
+pub fn Nametab::locate_constant(qid : Qualid) -> @kernel.Constant raise {
   match Nametab::locate_extended(qid) {
     TrueGlobal(ConstRef(kn)) => kn
     _ => raise NotFound

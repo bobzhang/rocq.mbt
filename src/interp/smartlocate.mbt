@@ -94,7 +94,7 @@ pub fn global_of_extended_global(
 /// [global_constant_with_alias qid]
 pub fn global_constant_with_alias(
   qid : @library.Qualid,
-) -> @kernel.KerName raise {
+) -> @kernel.Constant raise {
   try {
     match locate_global_with_alias(qid) {
     ConstRef(c) => c
@@ -203,7 +203,7 @@ fn[A] sloc_smart_global_kind(
 /// [smart_global_constant]
 pub fn smart_global_constant(
   r : OrByNotation[@library.Qualid],
-) -> @kernel.KerName raise {
+) -> @kernel.Constant raise {
   sloc_smart_global_kind(
     qid => global_constant_with_alias(qid),
     gr => match gr {

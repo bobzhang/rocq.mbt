@@ -953,7 +953,7 @@ fn default_pretype_app(
 ///|
 fn default_pretype_proj(
   self : Pretyper,
-  x : ((@kernel.KerName, GlobInstance?), @list.List[GlobConstr], GlobConstr),
+  x : ((@kernel.Constant, GlobInstance?), @list.List[GlobConstr], GlobConstr),
   loc : @lib.Loc?,
   flags : PretypeFlags,
   tycon : TypeConstraint,

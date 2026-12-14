@@ -1372,7 +1372,7 @@ fn u0_unify_pending_projection(
     _ => None
   }
   let relevance = (c : @kernel.Constr) => {
-    let canonical = (cst : @kernel.KerName) => if kept_cst == Some(cst) {
+    let canonical = (cst : @kernel.Constant) => if kept_cst == Some(cst) {
       ExposesSame
     } else if CanonicalSolution::is_open_canonical_projection(
         curenv,

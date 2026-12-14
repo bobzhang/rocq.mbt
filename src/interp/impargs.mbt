@@ -923,7 +923,7 @@ fn imp_compute_semi_auto_implicits(
 ///|
 fn imp_compute_constant_implicits(
   flags : ImpImplicitsFlags,
-  cst : @kernel.KerName,
+  cst : @kernel.Constant,
 ) -> @list.List[ImplicitsList] raise @lib.UserError {
   let env = @library.Global::env()
   let sigma = @engine.EvarMap::from_env(env)
@@ -940,7 +940,7 @@ fn imp_compute_constant_implicits(
 ///|
 fn imp_compute_mib_implicits(
   flags : ImpImplicitsFlags,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
 ) -> Array[
   (
     (@kernel.GlobRef, @list.List[ImplicitsList]),
@@ -994,7 +994,7 @@ fn imp_compute_mib_implicits(
 ///|
 fn imp_compute_all_mib_implicits(
   flags : ImpImplicitsFlags,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
 ) -> @list.List[(@kernel.GlobRef, @list.List[ImplicitsList])] raise @lib.UserError {
   let imps = imp_compute_mib_implicits(flags, kn)
   let res = []
@@ -1096,7 +1096,7 @@ priv enum ImpInteractiveRequest {
 priv enum ImpDischargeRequest {
   ImplLocal
   ImplConstant(ImpImplicitsFlags)
-  ImplMutualInductive(@kernel.KerName, ImpImplicitsFlags)
+  ImplMutualInductive(@kernel.MutInd, ImpImplicitsFlags)
   ImplInteractive(ImpImplicitsFlags, ImpInteractiveRequest)
 }
 
@@ -1128,7 +1128,7 @@ fn imp_rename(
 /// [implicits_of_global ref]
 pub fn implicits_of_global(ref_ : @kernel.GlobRef) -> @list.List[ImplicitsList] {
   let env = @library.Global::env()
-  match imp_implicits_table.val.get(ref_) {
+  match imp_implicits_table.val.get(ref_.canonize()) {
     None => @list.List::singleton((DefaultImpArgs, @list.List([])))
     Some(l) =>
       match @pretyping.arguments_names(env, ref_) {
@@ -1143,7 +1143,10 @@ fn imp_cache_implicits_decl(
   d : (@kernel.GlobRef, @list.List[ImplicitsList]),
 ) -> Unit {
   let (ref_, imps) = d
-  imp_implicits_table.val = imp_implicits_table.val.insert(ref_, imps)
+  imp_implicits_table.val = imp_implicits_table.val.insert(
+    ref_.canonize(),
+    imps,
+  )
 }
 
 ///|
@@ -1477,14 +1480,14 @@ pub fn declare_var_implicits(
 
 ///|
 /// [declare_constant_implicits con]
-pub fn declare_constant_implicits(con : @kernel.KerName) -> Unit raise {
+pub fn declare_constant_implicits(con : @kernel.Constant) -> Unit raise {
   let flags = imp_implicit_args.val
   imp_declare_implicits_gen(ImplConstant(flags), flags, ConstRef(con))
 }
 
 ///|
 /// [declare_mib_implicits kn]
-pub fn declare_mib_implicits(kn : @kernel.KerName) -> Unit raise {
+pub fn declare_mib_implicits(kn : @kernel.MutInd) -> Unit raise {
   let flags = imp_implicit_args.val
   let imps = imp_compute_all_mib_implicits(flags, kn)
   @library.Lib::add_leaf(

@@ -15,8 +15,8 @@ fn cbvt_dp() -> @kernel.DirPath {
 }
 
 ///|
-fn cbvt_kn(l : String) -> @kernel.KerName {
-  @kernel.KerName::make(MPfile(cbvt_dp()), l)
+fn cbvt_kn(l : String) -> @kernel.Constant {
+  @kernel.KerPair::make2(MPfile(cbvt_dp()), l)
 }
 
 ///|

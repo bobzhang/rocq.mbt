@@ -27,10 +27,9 @@
 // * Maps. [GlobRef.Map] is [@sorted_map.SortedMap[GlobRef, _]] (derived
 //   order), [UID.Map]/[UID.Set] are sorted maps/sets of [HintsUid]. Only the
 //   iteration order of [Hint_db.iter]/[fold] over heads depends on it.
-// * Canonical names. Kernel names have no user/canonical pair (see
-//   PORTING.md): [QGlobRef.canonize], [QConstant.canonize] and
-//   [QProjection.Repr.canonize] are the identity and [QGlobRef.equal] is
-//   structural equality.
+// * Canonical names. [QGlobRef.canonize], [QConstant.canonize] and
+//   [QProjection.Repr.canonize] are the [canonize] methods and
+//   [QGlobRef.equal] is [==] (the canonical equality).
 // * Physical equality. [remove] rebuilds the discrimination net of a search
 //   entry when one of the removed uids belonged to it (OCaml: when the
 //   [Set.remove]s were not physically the identity, which is the same

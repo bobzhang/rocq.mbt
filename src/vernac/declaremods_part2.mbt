@@ -472,7 +472,7 @@ fn dmods_inlined_bodies(
             )
             accu = @kernel.fold_inline_body_delta_resolver(
               (kn, c, accu) => {
-                let can = @kernel.constant_of_delta_kn(delta, kn)
+                let can = @kernel.constant_of_delta_kn(delta, kn).canonical
                 accu.insert(kn, c).insert(can, c)
               },
               reso,

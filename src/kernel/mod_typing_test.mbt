@@ -5,7 +5,7 @@ fn mt_mp(s : String) -> @kernel.ModPath {
 
 ///|
 fn mt_kn(mp : @kernel.ModPath, l : String) -> @kernel.Constr {
-  @kernel.mk_const(@kernel.KerName::make(mp, l))
+  @kernel.mk_const(@kernel.KerPair::make2(mp, l))
 }
 
 ///|
@@ -183,9 +183,14 @@ test "module alias" {
     @kernel.kn_of_delta(delta, @kernel.KerName::make(n, "p")),
     @kernel.KerName::make(m, "p"),
   )
-  // the alias can be added and its fields are not new constants
+  // the alias can be added: its fields are added under their user names,
+  // with the fields of M as canonical names
   let env = @kernel.add_module(n, mb, env)
-  assert_false(env.mem_constant(@kernel.KerName::make(n, "p")))
+  assert_true(env.mem_constant(@kernel.KerPair::make2(n, "p")))
+  assert_eq(
+    env.lookup_constant_canonical(@kernel.KerPair::make2(n, "p")),
+    @kernel.KerName::make(m, "p"),
+  )
   // Module N' : T := M fails: M has no field c
   let r = try
     @kernel.translate_module(

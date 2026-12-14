@@ -280,7 +280,7 @@ fn ntn_load_arguments_scope(_i : Int, asc : NtnArgumentsScopeObj) -> Unit raise 
   // Scope" of the current environment (e.g. so that after inlining of a
   // parameter in a functor, it takes the current environment into account
   let initial_stamp = ntn_initial_scope_class_map
-  ntn_arguments_scope.val = ntn_arguments_scope.val.insert(asc.asc_gref, (
+  ntn_arguments_scope.val = ntn_arguments_scope.val.insert(asc.asc_gref.canonize(), (
     asc.asc_scopes,
     asc.asc_classes,
     initial_stamp,
@@ -556,6 +556,7 @@ pub fn find_arguments_scope(
   r : @kernel.GlobRef,
 ) -> @list.List[Subscopes] {
   ignore(env)
+  let r = r.canonize()
   match ntn_arguments_scope.val.get(r) {
     None => @list.List([])
     Some((scl, cls, stamp)) => {

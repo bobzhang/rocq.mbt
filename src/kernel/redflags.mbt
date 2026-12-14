@@ -13,7 +13,7 @@ pub(all) struct Reds {
 #derive(Eq, Debug)
 pub(all) enum RedKind {
   FLAG(Int32)
-  CONST(KerName)
+  CONST(Constant)
   PROJ(ProjRepr)
   VAR(String)
 }
@@ -44,7 +44,7 @@ pub fn Reds::add(self : Reds, k : RedKind) -> Reds {
   let ts = self.ts
   match k {
     FLAG(f) => { ..self, flags: self.flags | f, }
-    CONST(kn) => { ..self, ts: { ..ts, tr_cst: ts.tr_cst.add(kn), }, }
+    CONST(kn) => { ..self, ts: { ..ts, tr_cst: ts.tr_cst.add(kn.canonical), }, }
     PROJ(p) => { ..self, ts: { ..ts, tr_prj: ts.tr_prj.add(p), }, }
     VAR(id) => { ..self, ts: { ..ts, tr_var: ts.tr_var.add(id), }, }
   }
@@ -55,7 +55,7 @@ pub fn Reds::sub(self : Reds, k : RedKind) -> Reds {
   let ts = self.ts
   match k {
     FLAG(f) => { ..self, flags: self.flags & (0b111111 ^ f), }
-    CONST(kn) => { ..self, ts: { ..ts, tr_cst: ts.tr_cst.remove(kn), }, }
+    CONST(kn) => { ..self, ts: { ..ts, tr_cst: ts.tr_cst.remove(kn.canonical), }, }
     PROJ(p) => { ..self, ts: { ..ts, tr_prj: ts.tr_prj.remove(p), }, }
     VAR(id) => { ..self, ts: { ..ts, tr_var: ts.tr_var.remove(id), }, }
   }

@@ -75,7 +75,7 @@ pub(all) enum Constr {
   Lambda(BinderAnnot, Constr, Constr)
   LetIn(BinderAnnot, Constr, Constr, Constr)
   App(Constr, Array[Constr])
-  Const(KerName, Instance)
+  Const(Constant, Instance)
   Ind(Inductive, Instance)
   Construct(Constructor, Instance)
   /// Case(ci, u, params, return clause, invert, scrutinee, branches)
@@ -155,7 +155,7 @@ pub fn mk_type(u : Universe) -> Constr {
 }
 
 ///|
-pub fn mk_const(c : KerName) -> Constr {
+pub fn mk_const(c : Constant) -> Constr {
   Const(c, empty_instance)
 }
 
@@ -1150,7 +1150,7 @@ pub(all) enum KindOfTerm[T] {
   KLambda(BinderAnnot, T, T)
   KLetIn(BinderAnnot, T, T, T)
   KApp(T, Array[T])
-  KConst(KerName, Instance)
+  KConst(Constant, Instance)
   KInd(Inductive, Instance)
   KConstruct(Constructor, Instance)
   KCase(

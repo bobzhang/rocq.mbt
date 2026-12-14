@@ -79,7 +79,8 @@ pub fn InfvInst::compare(i1 : InfvInst, i2 : InfvInst) -> Int {
   if c != 0 {
     return c
   }
-  for i in 0..<len {
+  // [CArray.compare] compares from the last element down
+  for i = len - 1; i >= 0; i = i - 1 {
     let c = i1.inst[i].compare(i2.inst[i])
     if c != 0 {
       return c

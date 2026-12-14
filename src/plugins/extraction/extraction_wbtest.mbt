@@ -136,8 +136,8 @@ fn extre2e_with(f : (ExtrE2e) -> Unit raise) -> Unit raise {
 // Structural printer of MiniML.
 
 ///|
-fn xt_kn(name : String) -> @kernel.KerName {
-  @kernel.KerName::make(MPfile(@kernel.DirPath::make(extre2e_dir)), name)
+fn xt_kn(name : String) -> @kernel.Constant {
+  @kernel.KerPair::make2(MPfile(@kernel.DirPath::make(extre2e_dir)), name)
 }
 
 ///|

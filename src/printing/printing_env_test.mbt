@@ -23,8 +23,8 @@ fn it_dp() -> @kernel.DirPath {
 }
 
 ///|
-fn it_kn(s : String) -> @kernel.KerName {
-  @kernel.KerName::make(MPfile(it_dp()), s)
+fn it_kn(s : String) -> @kernel.Constant {
+  @kernel.KerPair::make2(MPfile(it_dp()), s)
 }
 
 ///|
@@ -58,12 +58,12 @@ fn it_nat() -> @kernel.Constr {
 }
 
 ///|
-fn it_id_kn() -> @kernel.KerName {
+fn it_id_kn() -> @kernel.Constant {
   it_kn("id")
 }
 
 ///|
-fn it_plus_one_kn() -> @kernel.KerName {
+fn it_plus_one_kn() -> @kernel.Constant {
   it_kn("plus_one")
 }
 

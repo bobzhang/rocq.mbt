@@ -1396,17 +1396,17 @@ fn aconstr_equal0(t1 : @kernel.Constr, t2 : @kernel.Constr) -> Bool {
     (Lambda(_), Lambda(_)) => true
     (LetIn(_), LetIn(_)) => true
     (App(_), App(_)) => true
-    (Proj(p1, _, _), Proj(p2, _, _)) => p1 == p2
+    (Proj(p1, _, _), Proj(p2, _, _)) => p1.user_equal(p2)
     (Evar(e1, _), Evar(e2, _)) => e1 == e2
-    (Const(c1, u1), Const(c2, u2)) => c1 == c2 && u1 == u2
-    (Ind(c1, u1), Ind(c2, u2)) => c1 == c2 && u1 == u2
-    (Construct(c1, u1), Construct(c2, u2)) => c1 == c2 && u1 == u2
+    (Const(c1, u1), Const(c2, u2)) => c1.user_equal(c2) && u1 == u2
+    (Ind(c1, u1), Ind(c2, u2)) => c1.user_equal(c2) && u1 == u2
+    (Construct(c1, u1), Construct(c2, u2)) => c1.user_equal(c2) && u1 == u2
     (Fix(f1), Fix(f2)) => f1.index == f2.index && f1.recindxs == f2.recindxs
     (CoFix(f1), CoFix(f2)) => f1.index == f2.index
     (Array(u1, _, _, _), Array(u2, _, _, _)) => u1 == u2
     (Cast(_, k1, _), Cast(_, k2, _)) => cast_kind_eq(k1, k2)
     (Case(ci1, u1, _, _, _, _, _), Case(ci2, u2, _, _, _, _, _)) =>
-      ci1.ind == ci2.ind && u1 == u2
+      ci1.ind.user_equal(ci2.ind) && u1 == u2
     _ => false
   }
 }

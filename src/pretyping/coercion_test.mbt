@@ -27,8 +27,8 @@ fn coe2_na(s : String) -> @kernel.BinderAnnot {
 }
 
 ///|
-fn coe2_kn(l : String) -> @kernel.KerName {
-  @kernel.KerName::make(MPfile(@kernel.DirPath::make(["CoercionTest"])), l)
+fn coe2_kn(l : String) -> @kernel.Constant {
+  @kernel.KerPair::make2(MPfile(@kernel.DirPath::make(["CoercionTest"])), l)
 }
 
 ///|

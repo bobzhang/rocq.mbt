@@ -18,7 +18,7 @@ import {
 }
 
 // Values
-pub fn add_constant_kind(@kernel.Env, @kernel.KerName, LogicalKind) -> Unit
+pub fn add_constant_kind(@kernel.Env, @kernel.KerPair, LogicalKind) -> Unit
 
 pub fn add_glob(loc? : @lib.Loc, @kernel.GlobRef) -> Unit raise @clib.NotFound
 
@@ -72,7 +72,7 @@ pub fn compute_internalization_env(@kernel.Env, @engine.EvarMap, RefType, @list.
 
 pub fn compute_type_scope(@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @list.List[String] raise
 
-pub fn constant_kind(@kernel.Env, @kernel.KerName) -> LogicalKind raise @clib.NotFound
+pub fn constant_kind(@kernel.Env, @kernel.KerPair) -> LogicalKind raise @clib.NotFound
 
 pub fn constr_expr_eq(@lib.CAst[ConstrExprR], @lib.CAst[ConstrExprR]) -> Bool
 
@@ -98,7 +98,7 @@ pub fn current_type_scope_names() -> @list.List[String]
 
 pub fn declare_arguments_scope(Bool, @kernel.GlobRef, @list.List[@list.List[(DelimiterDepth, String)]]) -> Unit raise
 
-pub fn declare_constant_implicits(@kernel.KerName) -> Unit raise
+pub fn declare_constant_implicits(@kernel.KerPair) -> Unit raise
 
 pub fn declare_custom_entry_has_global(@kernel.KerName, Int32) -> Unit raise
 
@@ -114,7 +114,7 @@ pub fn declare_implicits(Bool, @kernel.GlobRef) -> Unit raise
 
 pub fn declare_manual_implicits(Bool, @kernel.GlobRef, @list.List[@lib.CAst[(@kernel.Name, Bool)?]], enriching? : Bool) -> Unit raise
 
-pub fn declare_mib_implicits(@kernel.KerName) -> Unit raise
+pub fn declare_mib_implicits(@kernel.KerPair) -> Unit raise
 
 pub fn declare_notation((NotationWithOptionalScope, Notation), (@list.List[(String, NotationVarType)], NotationConstr), ((@kernel.DirPath, @kernel.DirPath, @lib.Loc?), String), use_~ : NotationUse, EntryCoercionKind?, @lib.UserWarn?) -> Unit raise
 
@@ -284,7 +284,7 @@ pub fn glob_constr_of_notation_constr(loc? : @lib.Loc, NotationConstr) -> @lib.D
 
 pub fn[A] glob_constr_of_notation_constr_with_binders(loc? : @lib.Loc, (A, @kernel.Name, @lib.DAst[@pretyping.GlobConstrR]?) -> (A, ((@list.List[String], @list.List[@lib.DAst[@pretyping.CasesPatternR]]), String)?, @kernel.Name, @pretyping.BindingKind, @lib.DAst[@pretyping.GlobConstrR]?) raise, (A, NotationConstr) -> @lib.DAst[@pretyping.GlobConstrR] raise, h? : BinderStatusFun[A], A, NotationConstr) -> @lib.DAst[@pretyping.GlobConstrR] raise
 
-pub fn global_constant_with_alias(@lib.CAst[@library.FullPath]) -> @kernel.KerName raise
+pub fn global_constant_with_alias(@lib.CAst[@library.FullPath]) -> @kernel.KerPair raise
 
 pub fn global_constructor_with_alias(@lib.CAst[@library.FullPath]) -> @kernel.Constructor raise
 
@@ -682,7 +682,7 @@ pub fn signed_to_string((Sign, NumUnsigned)) -> String
 
 pub fn smart_global(head? : Bool, @lib.CAst[OrByNotationR[@lib.CAst[@library.FullPath]]]) -> @kernel.GlobRef raise
 
-pub fn smart_global_constant(@lib.CAst[OrByNotationR[@lib.CAst[@library.FullPath]]]) -> @kernel.KerName raise
+pub fn smart_global_constant(@lib.CAst[OrByNotationR[@lib.CAst[@library.FullPath]]]) -> @kernel.KerPair raise
 
 pub fn smart_global_constructor(@lib.CAst[OrByNotationR[@lib.CAst[@library.FullPath]]]) -> @kernel.Constructor raise
 
@@ -1204,7 +1204,7 @@ pub(all) enum NotationConstr {
   NRef(@kernel.GlobRef, @pretyping.GlobInstance?)
   NVar(String)
   NApp(NotationConstr, @list.List[NotationConstr])
-  NProj((@kernel.KerName, @pretyping.GlobInstance?), @list.List[NotationConstr], NotationConstr)
+  NProj((@kernel.KerPair, @pretyping.GlobInstance?), @list.List[NotationConstr], NotationConstr)
   NHole(@engine.GlobEvarKind)
   NGenarg(@pretyping.GenConstrGlb)
   NList(String, String, NotationConstr, NotationConstr, Bool)

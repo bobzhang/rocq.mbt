@@ -9,6 +9,11 @@ fn ms_kn(mp : @kernel.ModPath, l : String) -> @kernel.KerName {
 }
 
 ///|
+fn ms_con(mp : @kernel.ModPath, l : String) -> @kernel.Constant {
+  @kernel.KerPair::make2(mp, l)
+}
+
+///|
 test "subst_mp and subst_kn replace a module path prefix" {
   let a = ms_mp("A")
   let b = ms_mp("B")
@@ -30,14 +35,14 @@ test "subst_mps substitutes constants, inductives and constructors" {
   let a = ms_mp("A")
   let b = ms_mp("B")
   let s = @kernel.map_mp(a, b, @kernel.empty_delta_resolver(b))
-  let ind : @kernel.Inductive = { mind: ms_kn(a, "I"), idx: 0, }
-  let t : @kernel.Constr = App(@kernel.mk_const(ms_kn(a, "f")), [
+  let ind : @kernel.Inductive = { mind: ms_con(a, "I"), idx: 0, }
+  let t : @kernel.Constr = App(@kernel.mk_const(ms_con(a, "f")), [
     @kernel.mk_ind(ind),
     @kernel.mk_construct({ ind, idx: 1, }),
     Rel(1),
   ])
-  let ind2 : @kernel.Inductive = { mind: ms_kn(b, "I"), idx: 0, }
-  let expected : @kernel.Constr = App(@kernel.mk_const(ms_kn(b, "f")), [
+  let ind2 : @kernel.Inductive = { mind: ms_con(b, "I"), idx: 0, }
+  let expected : @kernel.Constr = App(@kernel.mk_const(ms_con(b, "f")), [
     @kernel.mk_ind(ind2),
     @kernel.mk_construct({ ind: ind2, idx: 1, }),
     Rel(1),
@@ -66,25 +71,35 @@ test "delta resolver gives canonical names" {
   assert_eq(@kernel.mp_of_delta(reso, MPdot(MPdot(b, "M"), "N")), MPdot(d, "N"))
   assert_true(@kernel.mp_is_alias(reso, MPdot(b, "M")))
   assert_false(@kernel.mp_is_alias(reso, b))
-  assert_eq(
-    @kernel.constant_of_delta_kn(reso, ms_kn(MPdot(b, "M"), "x")),
-    ms_kn(d, "x"),
-  )
+  let cx = @kernel.constant_of_delta_kn(reso, ms_kn(MPdot(b, "M"), "x"))
+  assert_eq(cx.user, ms_kn(MPdot(b, "M"), "x"))
+  assert_eq(cx.canonical, ms_kn(d, "x"))
   // substituting A by B resolves through the delta resolver
   let s = @kernel.map_mp(a, b, reso)
   assert_eq(@kernel.subst_kn(s, ms_kn(a, "c")), ms_kn(b, "c"))
-  assert_eq(@kernel.subst_constant(s, ms_kn(a, "c")), ms_kn(d, "c"))
-  assert_eq(@kernel.subst_mind(s, ms_kn(MPdot(a, "M"), "I")), ms_kn(d, "I"))
+  let c1 = @kernel.subst_constant(s, ms_con(a, "c"))
+  assert_eq(c1.user, ms_kn(b, "c"))
+  assert_eq(c1.canonical, ms_kn(d, "c"))
+  let i1 = @kernel.subst_mind(s, ms_con(MPdot(a, "M"), "I"))
+  assert_eq(i1.user, ms_kn(MPdot(b, "M"), "I"))
+  assert_eq(i1.canonical, ms_kn(d, "I"))
   // lifted paths stop the prefix rule
   let reso2 = @kernel.lift_mp_delta_resolver(MPdot(MPdot(b, "M"), "N"), reso)
   assert_eq(
     @kernel.mp_of_delta(reso2, MPdot(MPdot(b, "M"), "N")),
     MPdot(MPdot(b, "M"), "N"),
   )
-  // the user/canonical pair version
-  let (u, c) = @kernel.subst_mind_pair(s, ms_kn(a, "c"), ms_kn(a, "c"))
-  assert_eq(u, ms_kn(b, "c"))
-  assert_eq(c, ms_kn(d, "c"))
+  // a user/canonical pair: both parts are substituted, the canonical part
+  // through the resolver (B.M.c resolves to D.c: B.M is an alias of D)
+  let p = @kernel.subst_mind(
+    s,
+    @kernel.KerPair::make(ms_kn(a, "c"), ms_kn(MPdot(a, "M"), "c")),
+  )
+  assert_eq(p.user, ms_kn(b, "c"))
+  assert_eq(p.canonical, ms_kn(d, "c"))
+  // equality is on canonical names
+  assert_true(c1 == @kernel.KerPair::make1(ms_kn(d, "c")))
+  assert_false(c1.user_equal(@kernel.KerPair::make1(ms_kn(d, "c"))))
 }
 
 ///|
@@ -121,19 +136,19 @@ test "inlining payloads are substituted into terms" {
   )
   let s = @kernel.map_mp(a, b, reso)
   assert_true(
-    @kernel.subst_mps(s, @kernel.mk_const(ms_kn(a, "c"))) == @kernel.mk_set,
+    @kernel.subst_mps(s, @kernel.mk_const(ms_con(a, "c"))) == @kernel.mk_set,
   )
   assert_true(
-    @kernel.subst_mps(s, @kernel.mk_const(ms_kn(a, "d"))) ==
-    @kernel.mk_const(ms_kn(b, "d")),
+    @kernel.subst_mps(s, @kernel.mk_const(ms_con(a, "d"))) ==
+    @kernel.mk_const(ms_con(b, "d")),
   )
-  let (_, inl) = @kernel.subst_con(s, ms_kn(a, "c"))
+  let (_, inl) = @kernel.subst_con(s, ms_con(a, "c"))
   assert_true(inl is Some(_))
   // forgetting inlining drops the payload
   let s2 = @kernel.map_mp(a, b, @kernel.forget_inline_delta_resolver(reso))
   assert_true(
-    @kernel.subst_mps(s2, @kernel.mk_const(ms_kn(a, "c"))) ==
-    @kernel.mk_const(ms_kn(b, "c")),
+    @kernel.subst_mps(s2, @kernel.mk_const(ms_con(a, "c"))) ==
+    @kernel.mk_const(ms_con(b, "c")),
   )
   let n = @kernel.fold_inline_body_delta_resolver((_, _, n) => n + 1, reso, 0)
   assert_eq(n, 1)
@@ -154,10 +169,10 @@ test "join is sequential composition" {
   )
   let s = @kernel.join(s1, s2)
   let terms : Array[@kernel.Constr] = [
-    @kernel.mk_const(ms_kn(a, "x")),
-    @kernel.mk_const(ms_kn(MPdot(a, "M"), "x")),
-    @kernel.mk_const(ms_kn(b, "x")),
-    @kernel.mk_const(ms_kn(d, "x")),
+    @kernel.mk_const(ms_con(a, "x")),
+    @kernel.mk_const(ms_con(MPdot(a, "M"), "x")),
+    @kernel.mk_const(ms_con(b, "x")),
+    @kernel.mk_const(ms_con(d, "x")),
   ]
   for t in terms {
     assert_true(
@@ -165,13 +180,13 @@ test "join is sequential composition" {
     )
   }
   assert_true(
-    @kernel.subst_mps(s, @kernel.mk_const(ms_kn(a, "x"))) ==
-    @kernel.mk_const(ms_kn(c, "x")),
+    @kernel.subst_mps(s, @kernel.mk_const(ms_con(a, "x"))) ==
+    @kernel.mk_const(ms_con(c, "x")),
   )
   // subst_mps_list applies the substitutions from the last to the first
   assert_true(
-    @kernel.subst_mps_list([s2, s1], @kernel.mk_const(ms_kn(a, "x"))) ==
-    @kernel.mk_const(ms_kn(c, "x")),
+    @kernel.subst_mps_list([s2, s1], @kernel.mk_const(ms_con(a, "x"))) ==
+    @kernel.mk_const(ms_con(c, "x")),
   )
 }
 

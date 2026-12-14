@@ -74,8 +74,8 @@ pub(all) enum TypeErrorKind {
   BadInvert
   BadVariance(Level, Variance, Variance) // level, expected, actual
   UndeclaredUsedVariables(Array[String], Array[String], Array[String]) // declared, type, inferred
-  IllFormedConstant(KerName, KerName)
-  IllFormedInductive(KerName, KerName)
+  IllFormedConstant(Constant, KerName)
+  IllFormedInductive(MutInd, KerName)
   TooLargeArrayLiteral(Int32)
 }
 

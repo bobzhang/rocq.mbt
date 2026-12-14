@@ -21,8 +21,7 @@
 //   ([IndrecBlock]).
 // * [assert false], [List.hd []], [List.nth] failures and [anomaly] are
 //   [abort]s.
-// * [QMutInd.equal env kn kni] is [kn == kni] (names are a single
-//   [KerName], see PORTING.md).
+// * [QMutInd.equal env kn kni] is [kn == kni] (the canonical equality).
 
 ///|
 /// [dep_flag]
@@ -206,7 +205,7 @@ fn[A] indrec_list_nth(l : @list.List[A], n : Int) -> A {
 /// [forall (B0 ... Bm : nuparams), forall (i1 ... il : indices),
 ///  (Ind A1 ... An B0 ... Bm i1 ... il) -> U].
 fn make_type_pred(
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   u : @kernel.Instance,
   block : IndrecBlock,
   key_uparams : Keys,
@@ -283,7 +282,7 @@ fn make_pred(
 /// [closure_preds kn u ind_bodies binder key_uparams nuparams
 /// key_nuparams_opt cc]: closure of the predicates.
 fn closure_preds(
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   u : @kernel.Instance,
   ind_bodies : @list.List[IndrecBlock],
   binder : LibBindingBinder,
@@ -382,7 +381,7 @@ fn compute_pred_eta(
 /// arg_type]: the type of the recursive call.
 fn make_rec_call_hyp(
   cache : WarningSchemeAllCache,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   pos_ind : Int,
   mib : @kernel.MutualInductiveBody,
   ind_bodies : @list.List[IndrecBlock],
@@ -496,7 +495,7 @@ fn make_rec_call_hyp(
 fn make_rec_call_cc(
   cache : WarningSchemeAllCache,
   rec_hyp : Bool,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   pos_ind : Int,
   mib : @kernel.MutualInductiveBody,
   ind_bodies : @list.List[IndrecBlock],
@@ -543,7 +542,7 @@ fn make_rec_call_cc(
 fn closure_args_and_rec_call(
   cache : WarningSchemeAllCache,
   rec_hyp : Bool,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   pos_ind : Int,
   _u : @kernel.Instance,
   mib : @kernel.MutualInductiveBody,
@@ -578,7 +577,7 @@ fn closure_args_and_rec_call(
 ///  xl)].
 fn make_type_ctor(
   cache : WarningSchemeAllCache,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   u : @kernel.Instance,
   mib : @kernel.MutualInductiveBody,
   ind_bodies : @list.List[IndrecBlock],
@@ -642,7 +641,7 @@ fn make_type_ctor(
 /// constructors.
 fn closure_ctors(
   cache : WarningSchemeAllCache,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   mib : @kernel.MutualInductiveBody,
   u : @kernel.Instance,
   ind_bodies : @list.List[IndrecBlock],
@@ -720,7 +719,7 @@ fn make_ccl(
 ///  forall (x : Ind A0 ... An B0 ... Bm i0 ... il),
 ///  P B0 ... Bm i0 ... il x].
 fn make_return_type(
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   u : @kernel.Instance,
   ind_bodies : @list.List[IndrecBlock],
   focus : Int,
@@ -770,7 +769,7 @@ fn make_return_type(
 ///|
 fn indrec_pp_header(
   what : String,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   focus : Int,
   rec_hyp : Bool,
 ) -> @lib.Pp {
@@ -794,7 +793,7 @@ fn gen_elim_type(
   cache : WarningSchemeAllCache,
   print_constr : (@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp,
   rec_hyp : Bool,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   u : @kernel.Instance,
   mib : @kernel.MutualInductiveBody,
   uparams : @kernel.RelContext,
@@ -866,7 +865,7 @@ fn gen_elim_type(
 /// key_arg arg_type]: the recursive call.
 fn make_rec_call_proof(
   cache : WarningSchemeAllCache,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   pos_ind : Int,
   mib : @kernel.MutualInductiveBody,
   ind_bodies : @list.List[IndrecBlock],
@@ -999,7 +998,7 @@ fn make_rec_call_proof(
 fn compute_args_fix(
   cache : WarningSchemeAllCache,
   rec_hyp : Bool,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   pos_ind : Int,
   mib : @kernel.MutualInductiveBody,
   ind_bodies : @list.List[IndrecBlock],
@@ -1043,7 +1042,7 @@ fn gen_elim_term(
   cache : WarningSchemeAllCache,
   print_constr : (@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp,
   rec_hyp : Bool,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   u : @kernel.Instance,
   mib : @kernel.MutualInductiveBody,
   uparams : @kernel.RelContext,
@@ -1142,7 +1141,7 @@ fn gen_elim_term_body(
   rec_hyp : Bool,
   need_rec_hyp : Bool,
   need_fix : Bool,
-  kn : @kernel.KerName,
+  kn : @kernel.MutInd,
   u : @kernel.Instance,
   mib : @kernel.MutualInductiveBody,
   ind_bodies : @list.List[IndrecBlock],

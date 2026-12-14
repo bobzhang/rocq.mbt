@@ -13,8 +13,8 @@ fn pt_dp() -> @kernel.DirPath {
 }
 
 ///|
-fn pt_kn(l : String) -> @kernel.KerName {
-  @kernel.KerName::make(MPfile(pt_dp()), l)
+fn pt_kn(l : String) -> @kernel.Constant {
+  @kernel.KerPair::make2(MPfile(pt_dp()), l)
 }
 
 ///|

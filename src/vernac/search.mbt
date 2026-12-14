@@ -186,7 +186,7 @@ let search_blacklist : @library.Table[SearchBlacklistArg] = @library.make_table(
         StringRefValue(s) => BlacklistPattern(s)
         QualidRefValue(qid) => {
           let r = @library.Nametab::global(qid)
-          // Environ.QGlobRef.canonize is the identity
+          let r = r.canonize()
           BlacklistReference(r)
         }
       }

@@ -93,7 +93,7 @@ test "add_module adds the fields of a structure" {
     @kernel.empty_delta_resolver(m),
   )
   let env = @kernel.add_module(m, mb, @kernel.Env::empty())
-  assert_true(env.mem_constant(@kernel.KerName::make(m, "c")))
+  assert_true(env.mem_constant(@kernel.KerPair::make2(m, "c")))
   assert_true(env.lookup_module(m) is Some(_))
   // a module alias N := M: the fields of N are canonically those of M
   let n = st_mp("N")
@@ -103,8 +103,14 @@ test "add_module adds the fields of a structure" {
     @kernel.kn_of_delta(nb.mod_delta, @kernel.KerName::make(n, "c")),
     @kernel.KerName::make(m, "c"),
   )
+  // the fields of the alias are added under their user names, with the
+  // fields of M as canonical names (Cmap_env is ordered by user names)
   let env = @kernel.add_module(n, nb, env)
-  assert_false(env.mem_constant(@kernel.KerName::make(n, "c")))
+  assert_true(env.mem_constant(@kernel.KerPair::make2(n, "c")))
+  assert_eq(
+    env.lookup_constant_canonical(@kernel.KerPair::make2(n, "c")),
+    @kernel.KerName::make(m, "c"),
+  )
 }
 
 ///|
@@ -118,7 +124,7 @@ test "strengthen makes parameters transparent aliases" {
   match mtb.mod_type {
     NoFunctor([(_, SFBconst(cb))]) => {
       assert_true(
-        cb.const_body == Def(@kernel.mk_const(@kernel.KerName::make(m, "c"))),
+        cb.const_body == Def(@kernel.mk_const(@kernel.KerPair::make2(m, "c"))),
       )
       assert_true(cb.const_aliasing == Some(@kernel.KerName::make(m, "c")))
     }
@@ -156,7 +162,7 @@ test "subtyping of a trivial signature" {
     "missing:e",
   )
   // sig c : Prop := M.c end holds thanks to strengthening
-  let mc = @kernel.mk_const(@kernel.KerName::make(m, "c"))
+  let mc = @kernel.mk_const(@kernel.KerPair::make2(m, "c"))
   assert_eq(
     st_check_error(
       env,
@@ -200,7 +206,7 @@ test "subtyping of functors" {
           "b",
           st_def(
             @kernel.mk_prop,
-            @kernel.mk_const(@kernel.KerName::make(mpx, "a")),
+            @kernel.mk_const(@kernel.KerPair::make2(mpx, "a")),
           ),
         ),
       ]),
@@ -219,7 +225,7 @@ test "subtyping of functors" {
             "b",
             st_def(
               @kernel.mk_prop,
-              @kernel.mk_const(@kernel.KerName::make(mpy, l)),
+              @kernel.mk_const(@kernel.KerPair::make2(mpy, l)),
             ),
           ),
         ]),
@@ -243,13 +249,13 @@ test "subst_structure on module fields" {
   let struc : @kernel.StructureBody = [
     (
       "c",
-      st_def(@kernel.mk_prop, @kernel.mk_const(@kernel.KerName::make(a, "d"))),
+      st_def(@kernel.mk_prop, @kernel.mk_const(@kernel.KerPair::make2(a, "d"))),
     ),
   ]
   match @kernel.modops_subst_structure(s, a, struc) {
     [(_, SFBconst(cb))] =>
       assert_true(
-        cb.const_body == Def(@kernel.mk_const(@kernel.KerName::make(b, "d"))),
+        cb.const_body == Def(@kernel.mk_const(@kernel.KerPair::make2(b, "d"))),
       )
     _ => fail("unexpected structure")
   }

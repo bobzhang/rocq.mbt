@@ -20,7 +20,7 @@
 pub(all) enum RigidHeadKind {
   // a Const without body. Module substitution may instantiate it with
   // something else.
-  RigidParameter(@kernel.KerName)
+  RigidParameter(@kernel.Constant)
   // a Var without body, inductive, product, sort, projection
   RigidOther
 }
@@ -40,7 +40,7 @@ pub(all) enum HeadApproximation {
 fn compute_head_const(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  cst : @kernel.KerName,
+  cst : @kernel.Constant,
 ) -> HeadApproximation raise {
   match env.constant_opt_value_in(cst, @kernel.empty_instance) {
     None => RigidHead(RigidParameter(cst))

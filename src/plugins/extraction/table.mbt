@@ -16,9 +16,6 @@
 //   warnings) return the REVERSE of their order, as HMap does.
 //   [Id.Set.elements] (printed by [print_extraction_blacklist]) uses
 //   [@kernel.id_set_elements] (OCaml's order).
-// - Names. [Constant.user], [MutInd.user], [Constant.canonical],
-//   [MutInd.canonical] are the identity (names are a single [KerName], see
-//   PORTING.md); [MutInd.UserOrd.equal] is the structural equality.
 // - [DirPath.repr] is innermost-first in OCaml and [DirPath.ids]
 //   outermost-first here: [List.hd (DirPath.repr dp)] is the LAST
 //   identifier of [dp.ids].
@@ -112,10 +109,10 @@ fn[A] tbl_list_nth(l : @list.List[A], n : Int) -> A raise {
 
 ///|
 /// [occur_kn_in_ref kn r]
-pub fn occur_kn_in_ref(kn : @kernel.KerName, r : Global) -> Bool {
+pub fn occur_kn_in_ref(kn : @kernel.MutInd, r : Global) -> Bool {
   match r.glob {
-    IndRef(ind) => ind.mind == kn
-    ConstructRef(c) => c.ind.mind == kn
+    IndRef(ind) => kn.user_equal(ind.mind)
+    ConstructRef(c) => kn.user_equal(c.ind.mind)
     ConstRef(_) | VarRef(_) => false
   }
 }
@@ -124,9 +121,9 @@ pub fn occur_kn_in_ref(kn : @kernel.KerName, r : Global) -> Bool {
 /// [repr_of_r r]: the "canonical" name used for declaring a name.
 pub fn repr_of_r(r : Global) -> @kernel.KerName {
   match r.glob {
-    ConstRef(kn) => kn
-    IndRef(ind) => ind.mind
-    ConstructRef(c) => c.ind.mind
+    ConstRef(kn) => kn.user
+    IndRef(ind) => ind.mind.user
+    ConstructRef(c) => c.ind.mind.user
     VarRef(v) => @library.Lib::make_kn(v)
   }
 }
@@ -272,19 +269,19 @@ pub fn labels_of_ref(r : Global) -> (@kernel.ModPath, @list.List[String]) {
 /// [table]
 priv struct TableData {
   typedefs : @sorted_map.SortedMap[
-    @kernel.KerName,
+    @kernel.Constant,
     @sorted_map.SortedMap[InfvInst, (@kernel.ConstantBody, MlType)],
   ]
   cst_types : @sorted_map.SortedMap[
-    @kernel.KerName,
+    @kernel.Constant,
     @sorted_map.SortedMap[InfvInst, (@kernel.ConstantBody, MlSchema)],
   ]
   inductives : @sorted_map.SortedMap[
-    @kernel.KerName,
+    @kernel.MutInd,
     @sorted_map.SortedMap[InfvInst, (@kernel.MutualInductiveBody, MlInd)],
   ]
   inductive_kinds : @sorted_map.SortedMap[
-    @kernel.KerName,
+    @kernel.MutInd,
     @sorted_map.SortedMap[InfvInst, InductiveKind],
   ]
   // recursors: we can use the equivalence between canonical and user
@@ -349,7 +346,7 @@ fn[V] tbl_infv_upd(
 /// [add_typedef table kn inst cb t]
 pub fn add_typedef(
   table : Table,
-  kn : @kernel.KerName,
+  kn : @kernel.Constant,
   inst : InfvInst,
   cb : @kernel.ConstantBody,
   t : MlType,
@@ -364,7 +361,7 @@ pub fn add_typedef(
 /// [lookup_typedef table kn inst cb]
 pub fn lookup_typedef(
   table : Table,
-  kn : @kernel.KerName,
+  kn : @kernel.Constant,
   inst : InfvInst,
   cb : @kernel.ConstantBody,
 ) -> MlType? {
@@ -382,7 +379,7 @@ pub fn lookup_typedef(
 /// [add_cst_type table kn inst cb s]
 pub fn add_cst_type(
   table : Table,
-  kn : @kernel.KerName,
+  kn : @kernel.Constant,
   inst : InfvInst,
   cb : @kernel.ConstantBody,
   s : MlSchema,
@@ -397,7 +394,7 @@ pub fn add_cst_type(
 /// [lookup_cst_type table kn inst cb]
 pub fn lookup_cst_type(
   table : Table,
-  kn : @kernel.KerName,
+  kn : @kernel.Constant,
   inst : InfvInst,
   cb : @kernel.ConstantBody,
 ) -> MlSchema? {
@@ -415,7 +412,7 @@ pub fn lookup_cst_type(
 /// [add_ind table kn inst mib ml_ind]
 pub fn add_ind(
   table : Table,
-  kn : @kernel.KerName,
+  kn : @kernel.Constant,
   inst : InfvInst,
   mib : @kernel.MutualInductiveBody,
   ml_ind : MlInd,
@@ -433,7 +430,7 @@ pub fn add_ind(
 /// [lookup_ind table kn inst mib]
 pub fn lookup_ind(
   table : Table,
-  kn : @kernel.KerName,
+  kn : @kernel.Constant,
   inst : InfvInst,
   mib : @kernel.MutualInductiveBody,
 ) -> MlInd? {
@@ -456,7 +453,7 @@ pub fn lookup_ind(
 /// [add_inductive_kind table kn inst k]
 pub fn add_inductive_kind(
   table : Table,
-  kn : @kernel.KerName,
+  kn : @kernel.Constant,
   inst : InfvInst,
   k : InductiveKind,
 ) -> Unit {
@@ -472,7 +469,7 @@ pub fn add_inductive_kind(
 ///|
 /// The mutual inductive of an inductive or constructor reference
 /// ([assert false] otherwise).
-fn tbl_mind_of_ind_ref(r : Global) -> @kernel.KerName {
+fn tbl_mind_of_ind_ref(r : Global) -> @kernel.MutInd {
   match r.glob {
     ConstructRef(c) => c.ind.mind
     IndRef(ind) => ind.mind
@@ -532,9 +529,9 @@ pub fn record_fields_of_type(table : Table, t : MlType) -> @list.List[Global?] {
 pub fn add_recursors(
   table : Table,
   env : @kernel.Env,
-  ind : @kernel.KerName,
+  ind : @kernel.MutInd,
 ) -> Unit {
-  let kn = ind
+  let kn = ind.canonical
   let mk_kn = (id : String) => @kernel.KerName::make(kn.modpath, id)
   let mib = env.lookup_mind(ind)
   for mip in mib.mind_packets {
@@ -552,7 +549,7 @@ pub fn add_recursors(
 /// [is_recursor table r]
 pub fn is_recursor(table : Table, r : Global) -> Bool {
   match r.glob {
-    ConstRef(c) => table.table.recursors.contains(c)
+    ConstRef(c) => table.table.recursors.contains(c.canonical)
     _ => false
   }
 }
@@ -562,7 +559,7 @@ pub fn is_recursor(table : Table, r : Global) -> Bool {
 pub fn add_projection(
   table : Table,
   _n : Int,
-  kn : @kernel.KerName,
+  kn : @kernel.Constant,
   _ip : @kernel.Inductive,
 ) -> Unit {
   table.table = {
@@ -664,7 +661,7 @@ fn tbl_globref_set_elements(
 ///|
 /// [safe_basename_of_globref_gen table r]
 fn safe_basename_of_globref_gen(table : Table?, r : @kernel.GlobRef) -> String {
-  let last_chance = (r : @kernel.GlobRef, kn : @kernel.KerName, pos : Array[Int]) => {
+  let last_chance = (r : @kernel.GlobRef, kn : @kernel.MutInd, pos : Array[Int]) => {
     @library.Nametab::basename_of_global(r) catch {
       @clib.NotFound => {
         let id = kn.label
@@ -673,7 +670,7 @@ fn safe_basename_of_globref_gen(table : Table?, r : @kernel.GlobRef) -> String {
     }
   }
   // [unsafe_lookup_ind table kn]; [None] for [Not_found]
-  let unsafe_lookup_ind = (table : Table, kn : @kernel.KerName) => match
+  let unsafe_lookup_ind = (table : Table, kn : @kernel.MutInd) => match
     table.table.inductives.get(kn) {
     None => None
     Some(m) => {

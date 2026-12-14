@@ -184,7 +184,7 @@ pub fn[A] Env::fold_rel_context(
 ///|
 pub fn[A] Env::fold_constants(
   self : Env,
-  f : (KerName, ConstantBody, A) -> A raise?,
+  f : (Constant, ConstantBody, A) -> A raise?,
   acc : A,
 ) -> A raise? {
   let mut acc = acc
@@ -197,7 +197,7 @@ pub fn[A] Env::fold_constants(
 ///|
 pub fn[A] Env::fold_inductives(
   self : Env,
-  f : (KerName, MutualInductiveBody, A) -> A raise?,
+  f : (MutInd, MutualInductiveBody, A) -> A raise?,
   acc : A,
 ) -> A raise? {
   let mut acc = acc
@@ -213,7 +213,7 @@ pub fn[A] Env::fold_inductives(
 ///|
 pub fn Env::lookup_constant_variables(
   self : Env,
-  c : KerName,
+  c : Constant,
 ) -> @sorted_set.SortedSet[String] {
   self.constant_hyps.get(c).unwrap_or(@sorted_set.SortedSet::empty())
 }
@@ -370,12 +370,12 @@ pub fn remove_hyps(
 // ---------------- Globals ----------------
 
 ///|
-pub fn Env::constant_context(self : Env, c : KerName) -> AbstractContext {
+pub fn Env::constant_context(self : Env, c : Constant) -> AbstractContext {
   constant_polymorphic_context(self.lookup_constant(c))
 }
 
 ///|
-pub fn Env::mind_context(self : Env, mind : KerName) -> AbstractContext {
+pub fn Env::mind_context(self : Env, mind : MutInd) -> AbstractContext {
   inductive_polymorphic_context(self.lookup_mind(mind))
 }
 
@@ -422,7 +422,7 @@ pub fn Env::is_type_in_type(self : Env, r : GlobRef) -> Bool {
 /// Environ.constant_value_and_type
 pub fn Env::constant_value_and_type(
   self : Env,
-  kn : KerName,
+  kn : Constant,
   u : Instance,
 ) -> (Constr?, Constr, PConstraints) {
   let cb = self.lookup_constant(kn)
@@ -454,7 +454,7 @@ pub fn Env::get_projections(
 ///|
 pub fn Env::polymorphic_pconstant(
   self : Env,
-  kn : KerName,
+  kn : Constant,
   _u : Instance,
 ) -> Bool {
   self.polymorphic_constant(kn)

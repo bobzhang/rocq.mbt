@@ -15,8 +15,6 @@
 // * The module [HintDN] (over [Dn.Make(PTerm)(Ident)]) is the private type
 //   [ArwHintDn] = [Dn[ArwDTerm, RewRule]] with the private functions
 //   [arw_hintdn_add], [arw_search_pattern], [arw_find_all].
-//   [Environ.QConstant/QInd/QConstruct.canonize] are the identity (names are
-//   canonical, see PORTING.md).
 // * [exception CannotFilter] is the private suberror [ArwCannotFilter];
 //   [align_prod_letin]'s [invalid_arg] (caught by its only caller) is an
 //   [Option]. [Pt.Meta] in [pat_of_constr] ([assert false]) aborts.
@@ -224,9 +222,10 @@ fn arw_pat_of_constr(
     Rel(_) => Some((DRel, @list.List([])))
     Sort(_) => Some((DSort, @list.List([])))
     Var(i) => Some((DRef(VarRef(i)), @list.List([])))
-    Const(c, _) => Some((DRef(ConstRef(c)), @list.List([])))
-    Ind(i, _) => Some((DRef(IndRef(i)), @list.List([])))
-    Construct(c, _) => Some((DRef(ConstructRef(c)), @list.List([])))
+    Const(c, _) => Some((DRef(ConstRef(c.canonize())), @list.List([])))
+    Ind(i, _) => Some((DRef(IndRef(i.canonize())), @list.List([])))
+    Construct(c, _) =>
+      Some((DRef(ConstructRef(c.canonize())), @list.List([])))
     Meta(_) => abort("Assert_failure: Autorewrite.HintDN.pat_of_constr")
     Evar(_, _) => None
     Case(ci, _, _, c1, _, c2, ca) => {

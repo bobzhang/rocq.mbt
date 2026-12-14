@@ -9,7 +9,7 @@ fn tord_na() -> @kernel.BinderAnnot {
 
 ///|
 fn tord_ind() -> @kernel.Inductive {
-  { mind: @kernel.KerName::make(MPfile({ ids: ["TOrd"] }), "I"), idx: 0 }
+  { mind: @kernel.KerPair::make2(MPfile({ ids: ["TOrd"] }), "I"), idx: 0 }
 }
 
 ///|

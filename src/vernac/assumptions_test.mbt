@@ -146,7 +146,7 @@ fn asm_t_print_assumptions(
 /// Declares the library [AsmTest] described above; returns its dirpath.
 fn asm_t_setup() -> @kernel.DirPath raise {
   let dp = asm_t_fresh("AsmTest")
-  let kn = (s : String) => @kernel.KerName::make(MPfile(dp), s)
+  let kn = (s : String) => @kernel.KerPair::make2(MPfile(dp), s)
   let (nat_kn, _) = @library.Global::add_mind(
     "nat",
     asm_t_ind_entry("nat", @kernel.mk_set, ["O", "S"], [
@@ -255,7 +255,7 @@ fn asm_t_setup() -> @kernel.DirPath raise {
 test "assumptions: axioms, opaque and transparent constants" {
   let dp = asm_t_setup()
   let c = (s : String) => {
-    @kernel.GlobRef::ConstRef(@kernel.KerName::make(MPfile(dp), s))
+    @kernel.GlobRef::ConstRef(@kernel.KerPair::make2(MPfile(dp), s))
   }
   // Print Assumptions closed.
   assert_eq(
@@ -299,7 +299,7 @@ test "assumptions: axioms, opaque and transparent constants" {
     "Axioms:\nf_ax : Empty0\nused in from_false to prove\n nat",
   )
   // An inductive type declared without the positivity check.
-  let unit_np : @kernel.MutInd = @kernel.KerName::make(MPfile(dp), "unit_np")
+  let unit_np : @kernel.MutInd = @kernel.KerPair::make2(MPfile(dp), "unit_np")
   assert_eq(
     asm_t_print_assumptions([
       ConstructRef({ ind: { mind: unit_np, idx: 0, }, idx: 1, }),
@@ -317,10 +317,10 @@ test "assumptions: axioms, opaque and transparent constants" {
 test "assumptions: the dependency graph of traverse" {
   let dp = asm_t_setup()
   let c = (s : String) => {
-    @kernel.GlobRef::ConstRef(@kernel.KerName::make(MPfile(dp), s))
+    @kernel.GlobRef::ConstRef(@kernel.KerPair::make2(MPfile(dp), s))
   }
   let nat_ind : @kernel.Inductive = {
-    mind: @kernel.KerName::make(MPfile(dp), "nat"),
+    mind: @kernel.KerPair::make2(MPfile(dp), "nat"),
     idx: 0,
   }
   let (curr, graph, ax2ty) = @vernac.traverse(

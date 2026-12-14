@@ -332,7 +332,7 @@ fn pmod_print_one_inductive(
 /// [Printmod.pr_mutual_inductive_body env mind mib udecl]
 pub fn pr_mutual_inductive_body(
   env : @kernel.Env,
-  mind : @kernel.KerName,
+  mind : @kernel.MutInd,
   mib : @kernel.MutualInductiveBody,
   udecl : @engine.UnivNameList?,
 ) -> @lib.Pp raise {
@@ -451,9 +451,9 @@ fn pmod_nametab_register_body(
     SFBmodule(_) => () // TODO
     SFBmodtype(_) => () // TODO
     SFBrules(_) => () // TODO?
-    SFBconst(_) => push(l, ConstRef(@kernel.KerName::make(mp, l)))
+    SFBconst(_) => push(l, ConstRef(@kernel.KerPair::make2(mp, l)))
     SFBmind(mib) => {
-      let mind = @kernel.KerName::make(mp, l)
+      let mind = @kernel.KerPair::make2(mp, l)
       for i, mip in mib.mind_packets {
         push(mip.mind_typename, IndRef({ mind, idx: i, }))
         for j, id in mip.mind_consnames {
@@ -585,7 +585,7 @@ fn pmod_print_body(
     SFBmind(mib) =>
       match extent {
         WithContents =>
-          pr_mutual_inductive_body(env, @kernel.KerName::make(mp, l), mib, None)
+          pr_mutual_inductive_body(env, @kernel.KerPair::make2(mp, l), mib, None)
         OnlyNames => {
           let keyword = match mib.mind_finite {
             Finite => pmod_def("Inductive")
