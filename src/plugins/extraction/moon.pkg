@@ -10,5 +10,4 @@ import {
   "moonbitlang/core/immut/sorted_map",
   "moonbitlang/core/immut/sorted_set",
   "moonbitlang/core/list",
-  "moonbitlang/core/ref",
 }

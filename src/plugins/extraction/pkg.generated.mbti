@@ -45,6 +45,8 @@ pub fn ast_glob_subst(@sorted_map.SortedMap[Global, MlAst], MlAst) -> MlAst
 
 pub fn ast_iter((MlAst) -> Unit raise?, MlAst) -> Unit raise?
 
+pub fn ast_iter_references((Global) -> Unit, (Global) -> Unit, (Global) -> Unit, MlAst) -> Unit
+
 pub fn ast_lift(Int32, MlAst) -> MlAst
 
 pub fn ast_map((MlAst) -> MlAst raise?, MlAst) -> MlAst raise?
@@ -65,6 +67,8 @@ pub fn auto_inline() -> Bool
 
 pub fn base_mp(@kernel.ModPath) -> @kernel.ModPath
 
+pub fn case_expunge(@list.List[Sign], MlAst) -> (@list.List[MlIdent], MlAst)
+
 pub fn check_inside_section() -> Unit raise
 
 pub fn check_loaded_modfile(@kernel.ModPath) -> Unit raise
@@ -77,11 +81,17 @@ pub fn common_prefix_from_list(@kernel.ModPath, @list.List[@kernel.ModPath]) -> 
 
 pub fn conservative_types() -> Bool
 
+pub fn decl_iter_references((Global) -> Unit, (Global) -> Unit, (Global) -> Unit, MlDecl) -> Unit
+
+pub fn descr() -> LanguageDescr[State] raise
+
 pub fn dummy_lams(MlAst, Int32) -> MlAst
 
 pub let dummy_name : String
 
 pub fn dump_unused_vars(MlAst) -> MlAst
+
+pub fn empty_env(State) -> (@list.List[String], @sorted_set.SortedSet[String])
 
 pub fn eq_ml_ast(MlAst, MlAst) -> Bool
 
@@ -145,7 +155,19 @@ pub fn find_type_custom(Global) -> (@list.List[String], String) raise @clib.NotF
 
 pub fn flag_of_int(Int32) -> OptFlag
 
+pub fn fnl() -> @lib.Pp
+
+pub fn fnl2() -> @lib.Pp
+
 pub fn generalizable(MlAst) -> Bool
+
+pub fn get_db_name(Int32, (@list.List[String], @sorted_set.SortedSet[String])) -> String
+
+pub fn get_decl_in_structure(Global, @list.List[(@kernel.ModPath, @list.List[(String, MlStructureElem)])]) -> MlDecl raise
+
+pub fn get_native_char(MlAst) -> Byte
+
+pub fn get_native_string(MlAst) -> Bytes
 
 pub fn get_nth_label_mp(Int32, @kernel.ModPath) -> String raise
 
@@ -160,6 +182,8 @@ pub fn id_of_name(@kernel.Name) -> String
 pub fn implicits_of_global(Global) -> @sorted_set.SortedSet[Int32]
 
 pub fn info_file(String) -> Unit
+
+pub fn inline(Table, Global, MlAst) -> Bool
 
 pub fn instantiation((Int32, MlType)) -> MlType
 
@@ -185,15 +209,23 @@ pub fn is_inline_custom(Global) -> Bool
 
 pub fn is_modfile(@kernel.ModPath) -> Bool
 
+pub fn is_native_char(MlAst) -> Bool raise
+
+pub fn is_native_string(MlAst) -> Bool raise
+
 pub fn is_projection(Table, Global) -> Bool
 
 pub fn is_recursor(Table, Global) -> Bool
+
+pub fn is_registered_language(Lang) -> Bool
 
 pub fn is_regular_match(Array[(@list.List[MlIdent], MlPattern, MlAst)]) -> Bool
 
 pub fn is_toplevel(@kernel.ModPath) -> Bool raise
 
 pub fn keep_singleton() -> Bool
+
+pub fn kill_some_lams(@list.List[Sign], (@list.List[MlIdent], MlAst)) -> (@list.List[MlIdent], MlAst)
 
 pub fn label_of_r(Global) -> String
 
@@ -221,6 +253,10 @@ pub fn mp_length(@kernel.ModPath) -> Int32 raise
 
 pub fn msg_of_implicit(KillReason) -> String raise
 
+pub fn msid_of_mt(MlModuleType) -> @kernel.ModPath
+
+pub fn mtyp_of_mexpr(MlModuleExpr) -> MlModuleType
+
 pub fn named_lams(@list.List[MlIdent], MlAst) -> MlAst
 
 pub fn nb_lams(MlAst) -> Int32
@@ -229,11 +265,45 @@ pub fn needs_magic((MlType, MlType)) -> Bool
 
 pub fn[A] new_meta(A) -> MlType
 
+pub fn normalize(MlAst) -> MlAst
+
 pub fn occur_kn_in_ref(@kernel.KerName, Global) -> Bool
+
+pub fn opened_libraries(State) -> @sorted_set.SortedSet[@kernel.DirPath] raise
+
+pub fn optimize_fix(MlAst) -> MlAst
+
+pub fn optimize_struct(State, (@list.List[Global], @list.List[@kernel.ModPath]), @list.List[(@kernel.ModPath, @list.List[(String, MlStructureElem)])]) -> @list.List[(@kernel.ModPath, @list.List[(String, MlStructureElem)])] raise
 
 pub fn optims() -> OptFlag
 
 pub fn output_directory() -> String raise
+
+pub fn pp_apply(@lib.Pp, Bool, @list.List[@lib.Pp]) -> @lib.Pp
+
+pub fn pp_apply2(@lib.Pp, Bool, @list.List[@lib.Pp]) -> @lib.Pp
+
+pub fn[A] pp_boxed_tuple((A) -> @lib.Pp raise?, @list.List[A]) -> @lib.Pp raise?
+
+pub fn pp_global(State, Kind, Global) -> String raise
+
+pub fn pp_global_name(State, Kind, Global) -> String raise
+
+pub fn pp_global_with_key(State, Kind, @kernel.KerName, Global) -> String raise
+
+pub fn pp_module(State, @kernel.ModPath) -> String raise
+
+pub fn pp_native_char(MlAst) -> @lib.Pp
+
+pub fn pp_native_string(MlAst) -> @lib.Pp
+
+pub fn pp_par(Bool, @lib.Pp) -> @lib.Pp
+
+pub fn[A] pp_tuple((A) -> @lib.Pp raise?, @list.List[A]) -> @lib.Pp raise?
+
+pub fn[A] pp_tuple_light((Bool, A) -> @lib.Pp raise?, @list.List[A]) -> @lib.Pp raise?
+
+pub fn pr_binding(@list.List[String]) -> @lib.Pp
 
 pub fn prefix() -> String
 
@@ -247,17 +317,27 @@ pub fn print_extraction_foreign() -> @lib.Pp raise @clib.NotFound
 
 pub fn print_extraction_inline() -> @lib.Pp
 
+pub fn push_vars(@list.List[String], (@list.List[String], @sorted_set.SortedSet[String])) -> (@list.List[String], (@list.List[String], @sorted_set.SortedSet[String])) raise
+
 pub fn put_magic((MlType, MlType), MlAst) -> MlAst
 
 pub fn put_magic_if(Bool, MlAst) -> MlAst
 
 pub fn record_fields_of_type(Table, MlType) -> @list.List[Global?]
 
+pub fn register_language(Lang, LanguageDescr[State]) -> Unit
+
 pub fn remove_info_axiom(Table, @kernel.GlobRef) -> Unit
 
 pub fn remove_n_lams(Int32, MlAst) -> MlAst
 
 pub fn remove_opaque(Table, @kernel.GlobRef) -> Unit
+
+pub fn rename_id(String, @sorted_set.SortedSet[String]) -> String
+
+pub fn rename_tvars(@sorted_set.SortedSet[String], @list.List[String]) -> @list.List[String] raise
+
+pub fn rename_vars(@sorted_set.SortedSet[String], @list.List[String]) -> (@list.List[String], @sorted_set.SortedSet[String]) raise
 
 pub fn repr_of_r(Global) -> @kernel.KerName
 
@@ -275,11 +355,25 @@ pub fn safe_basename_of_global(Table, Global) -> String
 
 pub fn set_type_scheme_nb_args_hook((@kernel.Env, @kernel.Constr) -> Int32 raise) -> Unit
 
+pub let sig_type_name : String
+
 pub fn sign_kind(@list.List[Sign]) -> SignKind
 
 pub fn sign_no_final_keeps(@list.List[Sign]) -> @list.List[Sign]
 
+pub fn signature_of_structure(@list.List[(@kernel.ModPath, @list.List[(String, MlStructureElem)])]) -> @list.List[(@kernel.ModPath, @list.List[(String, MlSpecif)])]
+
+pub fn space_if(Bool) -> @lib.Pp
+
+pub fn spec_iter_references((Global) -> Unit, (Global) -> Unit, (Global) -> Unit, MlSpec) -> Unit
+
 pub fn string_of_modfile(Table, @kernel.DirPath) -> String
+
+pub fn struct_ast_search((MlAst) -> Bool, @list.List[(@kernel.ModPath, @list.List[(String, MlStructureElem)])]) -> Bool
+
+pub fn struct_type_search((MlType) -> Bool, @list.List[(@kernel.ModPath, @list.List[(String, MlStructureElem)])]) -> Bool
+
+pub fn term_expunge(@list.List[Sign], (@list.List[MlIdent], MlAst)) -> MlAst
 
 pub fn tmp_id(MlIdent) -> MlIdent
 
@@ -294,6 +388,8 @@ pub fn type_expand() -> Bool
 pub fn type_expunge((Global) -> MlType? raise?, MlType) -> MlType raise?
 
 pub fn type_expunge_from_sign((Global) -> MlType? raise?, @list.List[Sign], MlType) -> MlType raise?
+
+pub fn type_iter_references((Global) -> Unit, MlType) -> Unit
 
 pub fn type_maxvar(MlType) -> Int32
 
@@ -310,6 +406,8 @@ pub fn type_subst_vect(Array[MlType], MlType) -> MlType
 pub fn type_to_sign((Global) -> MlType? raise?, MlType) -> Sign raise?
 
 pub fn type_to_signature((Global) -> MlType? raise?, MlType) -> @list.List[Sign] raise?
+
+pub fn unquote(String) -> String raise
 
 pub fn var2var_prime(MlType) -> MlType
 
@@ -375,6 +473,14 @@ pub(all) enum KillReason {
   Ktype
   Kprop
   Kimplicit(Global, Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Kind {
+  Term
+  Type
+  Cons
+  Mod
 }
 
 #derive(Eq, @debug.Debug)
@@ -560,6 +666,13 @@ pub(all) struct OptFlag {
   opt_lin_beta : Bool
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) enum Phase {
+  Pre
+  Impl
+  Intf
+}
+
 #derive(@debug.Debug)
 pub(all) enum Sign {
   Keep
@@ -573,6 +686,21 @@ pub(all) enum SignKind {
   SafeLogicalSig
   UnsafeLogicalSig
 }
+
+pub struct State {
+  // private fields
+}
+pub fn State::get_duplicate(Self, @kernel.ModPath, String) -> String?
+pub fn State::get_keywords(Self) -> @sorted_set.SortedSet[String]
+pub fn State::get_library(Self) -> Bool
+pub fn State::get_modular(Self) -> Bool
+pub fn State::get_phase(Self) -> Phase
+pub fn State::get_table(Self) -> Table
+pub fn State::get_top_visible_mp(Self) -> @kernel.ModPath
+pub fn State::make(modular~ : Bool, library~ : Bool, keywords~ : @sorted_set.SortedSet[String]) -> Self
+pub fn State::reset(Self) -> Unit
+pub fn State::set_phase(Self, Phase) -> Self
+pub fn[A] State::with_visibility(Self, @kernel.ModPath, @list.List[@kernel.MBId], (Self) -> A raise?) -> A raise?
 
 pub struct Table {
   // private fields
@@ -588,6 +716,10 @@ pub(all) struct UnsafeNeeds {
 
 // Type aliases
 pub type AbbrevMap = (Global) -> MlType? raise
+
+pub type DoRef = (Global) -> Unit
+
+pub type Env = (@list.List[String], @sorted_set.SortedSet[String])
 
 pub type MlBranch = (@list.List[MlIdent], MlPattern, MlAst)
 
