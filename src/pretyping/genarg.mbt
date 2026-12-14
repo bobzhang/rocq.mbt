@@ -293,7 +293,10 @@ fn[A] mk_level_tag(name : String, lvl : String) -> @clib.DynTag[A] {
 ///|
 /// [create_arg]: create a new base generic type. Declaring the same name
 /// twice is an anomaly.
-pub fn[R, G, T] Genarg::create_arg(name : String) -> GenargType[R, G, T] {
+fn[R, G : @clib.VoCodec, T] genarg_create_arg_gen(
+  name : String,
+  register_raw : (@clib.DynTag[R]) -> Unit,
+) -> GenargType[R, G, T] {
   let id = match argt_registry.name(name) {
     Some(_) =>
       abort("Anomaly: generic argument already declared: " + name + ".")
@@ -307,6 +310,8 @@ pub fn[R, G, T] Genarg::create_arg(name : String) -> GenargType[R, G, T] {
   let raw : @clib.DynTag[R] = mk_level_tag(name, "raw")
   let glb : @clib.DynTag[G] = mk_level_tag(name, "glb")
   let top : @clib.DynTag[T] = mk_level_tag(name, "top")
+  register_raw(raw)
+  genarg_codecs.register(glb)
   let any : ArgTAny = { id, name }
   let tag = { any, raw, glb, top }
   {
@@ -319,6 +324,27 @@ pub fn[R, G, T] Genarg::create_arg(name : String) -> GenargType[R, G, T] {
     top_inj: base_inj(top),
     top_prj: base_prj(top),
   }
+}
+
+///|
+/// [create_arg]: create a new base generic type. Declaring the same name
+/// twice is an anomaly. The raw and glob values of the type may be stored in
+/// compiled libraries, so they implement [@clib.VoCodec].
+pub fn[R : @clib.VoCodec, G : @clib.VoCodec, T] Genarg::create_arg(
+  name : String,
+) -> GenargType[R, G, T] {
+  genarg_create_arg_gen(name, raw => genarg_codecs.register(raw))
+}
+
+///|
+/// [create_arg] for a generic type whose raw values are never stored in a
+/// compiled library (the arguments of vernacular extensions, which are
+/// consumed by the parser): only its glob values have a codec (not
+/// upstream).
+pub fn[R, G : @clib.VoCodec, T] Genarg::create_arg_glob_only(
+  name : String,
+) -> GenargType[R, G, T] {
+  genarg_create_arg_gen(name, _ => ())
 }
 
 ///|
@@ -338,7 +364,9 @@ pub fn[R, G, T] Genarg::extra_arg(tag : ArgTag[R, G, T]) -> GenargType[R, G, T] 
 
 ///|
 /// [make0]: alias of [create_arg].
-pub fn[R, G, T] Genarg::make0(name : String) -> GenargType[R, G, T] {
+pub fn[R : @clib.VoCodec, G : @clib.VoCodec, T] Genarg::make0(
+  name : String,
+) -> GenargType[R, G, T] {
   Genarg::create_arg(name)
 }
 
@@ -827,4 +855,93 @@ pub fn[E, Acc] GenRegister::fold_keys(
     acc = f(k, acc)
   }
   acc
+}
+
+// ---------------------------------------------------------------------------
+// Compiled libraries
+
+///|
+/// The codecs of the raw and glob values of the base generic types: generic
+/// arguments are stored in compiled libraries (e.g. in the glob tactics of
+/// Ltac definitions); [create_arg] registers the codecs of the raw and glob
+/// levels (interpreted values are never stored).
+let genarg_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs::new(
+  "generic argument",
+)
+
+///|
+pub impl @clib.VoCodec for ArgTAny with vo_encode(self, w) {
+  w.string(self.name)
+}
+
+///|
+pub impl @clib.VoCodec for ArgTAny with vo_decode(r) {
+  let name = r.string()
+  match Genarg::argt_name(name) {
+    Some(t) => t
+    None => raise @clib.VoDecodeError("unknown generic argument type " + name)
+  }
+}
+
+///|
+fn genval_vo_encode(v : GenVal, w : @clib.VoWriter) -> Unit {
+  match v {
+    GVBase(d) => {
+      w.tag(0)
+      genarg_codecs.encode(d, w)
+    }
+    GVList(l) => {
+      w.tag(1)
+      w.uvarint(l.length())
+      for x in l {
+        genval_vo_encode(x, w)
+      }
+    }
+    GVOpt(None) => w.tag(2)
+    GVOpt(Some(x)) => {
+      w.tag(3)
+      genval_vo_encode(x, w)
+    }
+    GVPair(a, b) => {
+      w.tag(4)
+      genval_vo_encode(a, w)
+      genval_vo_encode(b, w)
+    }
+  }
+}
+
+///|
+fn genval_vo_decode(r : @clib.VoReader) -> GenVal raise @clib.VoDecodeError {
+  match r.tag() {
+    0 => GVBase(genarg_codecs.decode(r))
+    1 => {
+      let n = r.uvarint()
+      let a = []
+      for _ in 0..<n {
+        a.push(genval_vo_decode(r))
+      }
+      GVList(@list.List(a))
+    }
+    2 => GVOpt(None)
+    3 => GVOpt(Some(genval_vo_decode(r)))
+    4 => {
+      let a = genval_vo_decode(r)
+      let b = genval_vo_decode(r)
+      GVPair(a, b)
+    }
+    n => @clib.vo_bad_tag("generic argument", n)
+  }
+}
+
+///|
+pub impl[L] @clib.VoCodec for GenericArgument[L] with vo_encode(self, w) {
+  @clib.vo_encode(self.repr, w)
+  genval_vo_encode(self.v, w)
+}
+
+///|
+pub impl[L] @clib.VoCodec for GenericArgument[L] with vo_decode(r) {
+  let repr : ArgumentType = @clib.vo_decode(r)
+  let v = genval_vo_decode(r)
+  { repr, v }
 }

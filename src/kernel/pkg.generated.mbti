@@ -1529,6 +1529,7 @@ pub fn AbstractContext::refine_names(Self, BoundNames) -> Self
 pub fn AbstractContext::repr(Self) -> UContext
 pub fn AbstractContext::size(Self) -> (Int32, Int32)
 pub fn AbstractContext::union(Self, Self) -> Self
+pub impl @clib.VoCodec for AbstractContext
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Aliasing {
@@ -1564,6 +1565,7 @@ pub fn[A] Automaton::make(Rtree[A]) -> Self[A]
 pub fn[A, B] Automaton::map(Self[A], (A) -> B) -> Self[B]
 pub fn[A] Automaton::move_to(Self[A], Int32) -> Self[A]
 pub fn[A] Automaton::transitions(Self[A], Int32) -> Array[Array[Int32]]
+pub impl[A : @clib.VoCodec] @clib.VoCodec for Automaton[A]
 
 #derive(Eq, @debug.Debug)
 pub(all) struct BinderAnnot {
@@ -1572,12 +1574,14 @@ pub(all) struct BinderAnnot {
 }
 pub fn BinderAnnot::hash(Self) -> Int32
 pub fn BinderAnnot::make(Name, Relevance) -> Self
+pub impl @clib.VoCodec for BinderAnnot
 
 #derive(Eq, @debug.Debug)
 pub(all) struct BoundNames {
   quals : Array[Name]
   univs : Array[Name]
 }
+pub impl @clib.VoCodec for BoundNames
 
 pub struct CGraph[K] {
   nodes : @sorted_set.SortedSet[K]
@@ -1603,6 +1607,7 @@ pub(all) enum CPrimConst {
   Arraymaxlength
   Stringmaxlength
 }
+pub impl @clib.VoCodec for CPrimConst
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum CPrimitive {
@@ -1676,6 +1681,7 @@ pub fn CPrimitive::parse(String) -> Self?
 pub fn CPrimitive::to_string(Self) -> String
 pub fn CPrimitive::types(Self) -> (RelContext, Array[IndOrType], IndOrType)
 pub fn CPrimitive::univs(Self) -> AbstractContext
+pub impl @clib.VoCodec for CPrimitive
 
 #derive(Eq, @debug.Debug)
 pub(all) struct CaseBranch {
@@ -1691,6 +1697,7 @@ pub(all) struct CaseInfo {
   cstr_nargs : Array[Int32]
   style : CaseStyle
 }
+pub impl @clib.VoCodec for CaseInfo
 
 #derive(Eq, @debug.Debug)
 pub(all) enum CaseInvert {
@@ -1712,6 +1719,7 @@ pub(all) enum CaseStyle {
   LetPatternStyle
   MatchStyle
 }
+pub impl @clib.VoCodec for CaseStyle
 
 #derive(Eq, @debug.Debug)
 pub(all) enum CastKind {
@@ -1719,6 +1727,7 @@ pub(all) enum CastKind {
   NATIVEcast
   DEFAULTcast
 }
+pub impl @clib.VoCodec for CastKind
 
 pub(all) struct ClosInfos {
   i_flags : Reds
@@ -1764,6 +1773,7 @@ pub(all) struct CoFixpoint {
 
 #derive(@debug.Debug)
 type CompiledLibrary
+pub impl @clib.VoCodec for CompiledLibrary
 
 pub(all) enum ConstEvaluationResult {
   NoBody
@@ -1787,6 +1797,7 @@ pub(all) struct ConstantBody {
 }
 pub fn ConstantBody::is_polymorphic(Self) -> Bool
 pub fn ConstantBody::polymorphic_context(Self) -> AbstractContext
+pub impl @clib.VoCodec for ConstantBody
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ConstantDef {
@@ -1796,6 +1807,7 @@ pub(all) enum ConstantDef {
   Primitive(CPrimitive)
   Symbol(Bool)
 }
+pub impl @clib.VoCodec for ConstantDef
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ConstantEntry {
@@ -1835,6 +1847,7 @@ pub fn Constr::hash(Self) -> Int32
 pub fn Constr::hcons(Self) -> Self
 pub fn Constr::hcons_with_hash(Self) -> (Int32, Self)
 pub fn Constr::kind(Self) -> KindOfTerm[Self]
+pub impl @clib.VoCodec for Constr
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum ConstraintKind {
@@ -1843,6 +1856,7 @@ pub(all) enum ConstraintKind {
   Eq
 }
 pub fn ConstraintKind::to_string(Self) -> String
+pub impl @clib.VoCodec for ConstraintKind
 
 #derive(Eq, Hash, @debug.Debug)
 pub(all) struct Constructor {
@@ -1851,6 +1865,7 @@ pub(all) struct Constructor {
 }
 pub fn Constructor::hash(Self) -> Int32
 pub fn Constructor::ocaml_hash(Self) -> Int64
+pub impl @clib.VoCodec for Constructor
 pub impl Compare for Constructor
 
 #derive(Eq, @debug.Debug)
@@ -1867,6 +1882,7 @@ pub fn ContextSet::of_set(@sorted_set.SortedSet[Level]) -> Self
 pub fn ContextSet::singleton(Level) -> Self
 pub fn ContextSet::size(Self) -> Int32
 pub fn ContextSet::union(Self, Self) -> Self
+pub impl @clib.VoCodec for ContextSet
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ConvPb {
@@ -1897,6 +1913,7 @@ pub(all) enum DelayedUniverses {
   PrivateMonomorphic(ContextSet)
   PrivatePolymorphic(ContextSet)
 }
+pub impl @clib.VoCodec for DelayedUniverses
 
 #derive(Eq, @debug.Debug)
 pub(all) struct DeltaResolver {
@@ -1916,6 +1933,7 @@ pub fn[A] DeltaResolver::fold(Self, (ModPath, MpHint, A) -> A raise?, (KerName, 
 pub fn DeltaResolver::forget_inline(Self) -> Self
 pub fn DeltaResolver::join(Self, Self) -> Self
 pub fn DeltaResolver::reroot(Self, ModPath) -> Self
+pub impl @clib.VoCodec for DeltaResolver
 
 #derive(Eq, Hash, @debug.Debug)
 pub(all) struct DirPath {
@@ -1931,6 +1949,7 @@ pub fn DirPath::ocaml_hash(Self) -> Int64
 pub fn DirPath::print(Self) -> @lib.Pp
 pub fn DirPath::to_string(Self) -> String
 pub fn DirPath::to_string_ocaml(Self) -> String
+pub impl @clib.VoCodec for DirPath
 pub impl Compare for DirPath
 
 #derive(Compare, Eq, Hash, @debug.Debug)
@@ -1939,6 +1958,7 @@ pub(all) struct ElimConstraint {
   right : Quality
 }
 pub fn ElimConstraint::hcons(Self) -> (Int32, Self)
+pub impl @clib.VoCodec for ElimConstraint
 
 #derive(@debug.Debug)
 pub(all) enum EliminationError {
@@ -2124,6 +2144,7 @@ pub(all) enum Evaluable {
   EvalConstRef(KerName)
   EvalProjectionRef(ProjRepr)
 }
+pub impl @clib.VoCodec for Evaluable
 
 pub(all) enum EvarExpansion {
   EvarDefined(Constr)
@@ -2225,6 +2246,7 @@ pub(all) enum Functorize[Ty, A] {
   NoFunctor(A)
   MoreFunctor(MBId, Ty, Functorize[Ty, A])
 }
+pub impl[Ty : @clib.VoCodec, A : @clib.VoCodec] @clib.VoCodec for Functorize[Ty, A]
 
 #alias(ModuleBody)
 #alias(ModuleTypeBody)
@@ -2235,6 +2257,7 @@ pub(all) struct GenericModuleBody {
   mod_type_alg : ModuleExpression?
   mod_delta : DeltaResolver
 }
+pub impl @clib.VoCodec for GenericModuleBody
 
 #derive(Eq, Hash, @debug.Debug)
 pub(all) enum GlobRef {
@@ -2247,6 +2270,7 @@ pub fn GlobRef::ocaml_hash(Self) -> Int64
 pub fn GlobRef::print(Self) -> @lib.Pp
 pub fn GlobRef::raw_compare(Self, Self) -> Int32
 pub fn GlobRef::to_string(Self) -> String
+pub impl @clib.VoCodec for GlobRef
 pub impl Compare for GlobRef
 
 pub(all) enum GraphInconsistency {
@@ -2286,12 +2310,14 @@ pub(all) enum HasEta {
   MaybeEta
   NoEta
 }
+pub impl @clib.VoCodec for HasEta
 
 #derive(Eq, @debug.Debug)
 pub(all) struct HeadElimination {
   head : HeadPattern
   elims : Array[PatternElimination]
 }
+pub impl @clib.VoCodec for HeadElimination
 
 #derive(Eq, @debug.Debug)
 pub(all) enum HeadPattern {
@@ -2306,6 +2332,7 @@ pub(all) enum HeadPattern {
   PHLambda(Array[PatternArgument], HeadElimination)
   PHProd(Array[PatternArgument], PatternArgument)
 }
+pub impl @clib.VoCodec for HeadPattern
 
 #derive(Eq, @debug.Debug)
 pub(all) enum IndOrType {
@@ -2331,6 +2358,7 @@ pub(all) struct Inductive {
 }
 pub fn Inductive::hash(Self) -> Int32
 pub fn Inductive::ocaml_hash(Self) -> Int64
+pub impl @clib.VoCodec for Inductive
 pub impl Compare for Inductive
 
 #derive(Eq, @debug.Debug)
@@ -2382,12 +2410,14 @@ pub fn Instance::length(Self) -> (Int32, Int32)
 pub fn Instance::levels(Self) -> (@sorted_set.SortedSet[Quality], @sorted_set.SortedSet[Level])
 pub fn Instance::subst_fn(Self, (QVar) -> Quality raise?, (Level) -> Level raise?) -> Self raise?
 pub fn Instance::to_string(Self) -> String
+pub impl @clib.VoCodec for Instance
 
 #derive(Eq, @debug.Debug)
 pub(all) struct InstanceMask {
   quals : Array[QualityPattern]
   univs : Array[Int32?]
 }
+pub impl @clib.VoCodec for InstanceMask
 
 #derive(@debug.Debug)
 pub(all) struct Judgment {
@@ -2412,6 +2442,7 @@ pub fn KerName::ocaml_hash(Self) -> Int64
 pub fn KerName::print(Self) -> @lib.Pp
 pub fn KerName::raw_compare(Self, Self) -> Int32
 pub fn KerName::to_string(Self) -> String
+pub impl @clib.VoCodec for KerName
 pub impl Compare for KerName
 pub impl Eq for KerName
 pub impl Hash for KerName
@@ -2468,6 +2499,7 @@ pub fn Level::set() -> Self
 pub fn Level::to_string(Self) -> String
 pub fn Level::unif_repr(Self) -> (String, Int32)?
 pub fn Level::var_index(Self) -> Int32?
+pub impl @clib.VoCodec for Level
 pub impl Compare for Level
 pub impl Eq for Level
 pub impl Hash for Level
@@ -2492,6 +2524,7 @@ pub fn MBId::hash(Self) -> Int32
 pub fn MBId::hcons(Self) -> (Int32, Self)
 pub fn MBId::make(DirPath, String) -> Self
 pub fn MBId::to_string(Self) -> String
+pub impl @clib.VoCodec for MBId
 pub impl Compare for MBId
 
 #derive(Eq, @debug.Debug)
@@ -2502,6 +2535,7 @@ pub(all) struct MachineRewriteRule {
   rhs : Constr
   test_ : (@list.List[NamedDecl], Constr, Constr)
 }
+pub impl @clib.VoCodec for MachineRewriteRule
 
 #derive(Eq, Hash, @debug.Debug)
 pub(all) enum ModPath {
@@ -2514,6 +2548,7 @@ pub fn ModPath::hash(Self) -> Int32
 pub fn ModPath::hcons(Self) -> (Int32, Self)
 pub fn ModPath::print(Self) -> @lib.Pp
 pub fn ModPath::to_string(Self) -> String
+pub impl @clib.VoCodec for ModPath
 pub impl Compare for ModPath
 
 #alias(ModuleStructEntry)
@@ -2523,6 +2558,7 @@ pub(all) enum ModuleAlgExpr {
   MEapply(ModuleAlgExpr, ModPath)
   MEwith(ModuleAlgExpr, WithDeclaration)
 }
+pub impl @clib.VoCodec for ModuleAlgExpr
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ModuleEntry {
@@ -2535,6 +2571,7 @@ pub(all) enum ModuleExpression {
   MENoFunctor(ModuleAlgExpr)
   MEMoreFunctor(ModuleExpression)
 }
+pub impl @clib.VoCodec for ModuleExpression
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ModuleImplementation {
@@ -2543,6 +2580,7 @@ pub(all) enum ModuleImplementation {
   Struct(DeltaResolver, Array[(String, StructureFieldBody)])
   FullStruct
 }
+pub impl @clib.VoCodec for ModuleImplementation
 
 pub(all) enum ModuleTypingErrorKind {
   SignatureMismatch(@list.List[SubtypingTraceElt], String, SignatureMismatchError)
@@ -2564,6 +2602,7 @@ pub(all) enum MpHint {
   MPequiv(ModPath)
   MPlift
 }
+pub impl @clib.VoCodec for MpHint
 
 #derive(Eq, @debug.Debug)
 pub(all) struct MutualInductiveBody {
@@ -2584,6 +2623,7 @@ pub(all) struct MutualInductiveBody {
 }
 pub fn MutualInductiveBody::is_polymorphic(Self) -> Bool
 pub fn MutualInductiveBody::polymorphic_context(Self) -> AbstractContext
+pub impl @clib.VoCodec for MutualInductiveBody
 
 #derive(Eq, @debug.Debug)
 pub(all) struct MutualInductiveEntry {
@@ -2604,6 +2644,7 @@ pub(all) enum Name {
 pub fn Name::hash(Self) -> Int32
 pub fn Name::hcons(Self) -> (Int32, Self)
 pub fn Name::to_string(Self) -> String
+pub impl @clib.VoCodec for Name
 pub impl Compare for Name
 
 #derive(@debug.Debug)
@@ -2631,6 +2672,7 @@ pub fn NamedDecl::id(Self) -> String
 pub fn NamedDecl::map(Self, (Constr) -> Constr raise?) -> Self raise?
 pub fn NamedDecl::relevance(Self) -> Relevance
 pub fn NamedDecl::to_rel_decl(Self) -> RelDecl
+pub impl @clib.VoCodec for NamedDecl
 
 pub(all) struct NativeEntries[E] {
   get_int : (E) -> Int64?
@@ -2695,6 +2737,7 @@ pub(all) struct OneInductiveBody {
   mind_nb_constant : Int32
   mind_nb_args : Int32
 }
+pub impl @clib.VoCodec for OneInductiveBody
 
 #derive(Eq, @debug.Debug)
 pub(all) struct OneInductiveEntry {
@@ -2728,6 +2771,7 @@ pub(all) struct OpaqueProof {
   mut body : Constr?
   mut private_univs : (@sorted_set.SortedSet[Level], @sorted_set.SortedSet[UnivConstraint])
 }
+pub impl @clib.VoCodec for OpaqueProof
 pub impl Eq for OpaqueProof
 
 pub(all) enum OrRel[A] {
@@ -2754,6 +2798,7 @@ pub fn Oracle::get_strategy(Self, Evaluable) -> OracleLevel
 pub fn Oracle::get_transp_state(Self) -> TransparentState
 pub fn Oracle::oracle_order(Self, Bool, Evaluable?, Evaluable?) -> Bool
 pub fn Oracle::set_strategy(Self, Evaluable, OracleLevel) -> Self
+pub impl @clib.VoCodec for Oracle
 
 #derive(Eq, @debug.Debug)
 pub(all) enum OracleLevel {
@@ -2761,6 +2806,7 @@ pub(all) enum OracleLevel {
   Level(Int32)
   Opaque
 }
+pub impl @clib.VoCodec for OracleLevel
 
 #derive(Eq, @debug.Debug)
 pub(all) enum OracleOrder {
@@ -2782,6 +2828,7 @@ pub fn PConstraints::make(@sorted_set.SortedSet[ElimConstraint], @sorted_set.Sor
 pub fn PConstraints::of_qualities(@sorted_set.SortedSet[ElimConstraint]) -> Self
 pub fn PConstraints::of_univs(@sorted_set.SortedSet[UnivConstraint]) -> Self
 pub fn PConstraints::union(Self, Self) -> Self
+pub impl @clib.VoCodec for PConstraints
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ParameterEntry {
@@ -2818,6 +2865,7 @@ pub(all) enum PatternArgument {
   EHoleIgnored
   ERigid(HeadElimination)
 }
+pub impl @clib.VoCodec for PatternArgument
 
 #derive(Eq, @debug.Debug)
 pub(all) enum PatternElimination {
@@ -2825,11 +2873,13 @@ pub(all) enum PatternElimination {
   PECase(Inductive, PatternArgument, Array[PatternArgument])
   PEProj(ProjRepr)
 }
+pub impl @clib.VoCodec for PatternElimination
 
 #derive(Eq, @debug.Debug)
 pub(all) struct PermanentFlags {
   rewrite_rules_allowed : Bool
 }
+pub impl @clib.VoCodec for PermanentFlags
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Pred[A] {
@@ -2842,6 +2892,7 @@ pub fn[A : Compare] Pred::full() -> Self[A]
 pub fn[A] Pred::is_empty(Self[A]) -> Bool
 pub fn[A : Compare] Pred::mem(Self[A], A) -> Bool
 pub fn[A : Compare] Pred::remove(Self[A], A) -> Self[A]
+pub impl[A : @clib.VoCodec + Compare] @clib.VoCodec for Pred[A]
 
 #derive(Eq, @debug.Debug)
 pub(all) enum PrimInd {
@@ -2853,6 +2904,7 @@ pub(all) enum PrimInd {
   PIT_f_class
 }
 pub fn PrimInd::to_string(Self) -> String
+pub impl @clib.VoCodec for PrimInd
 
 #derive(Eq, @debug.Debug)
 pub(all) enum PrimType {
@@ -2862,6 +2914,7 @@ pub(all) enum PrimType {
   PT_array
 }
 pub fn PrimType::to_string(Self) -> String
+pub impl @clib.VoCodec for PrimType
 
 #derive(Eq, @debug.Debug)
 pub(all) struct PrimitiveEntry {
@@ -2881,6 +2934,7 @@ pub fn ProjRepr::hash(Self) -> Int32
 pub fn ProjRepr::hcons(Self) -> (Int32, Self)
 pub fn ProjRepr::ocaml_hash(Self) -> Int64
 pub fn ProjRepr::raw_compare(Self, Self) -> Int32
+pub impl @clib.VoCodec for ProjRepr
 pub impl Compare for ProjRepr
 
 #derive(Eq, Hash, @debug.Debug)
@@ -2896,6 +2950,7 @@ pub fn Projection::make(Inductive, npars~ : Int32, arg~ : Int32) -> Self
 pub fn Projection::npars(Self) -> Int32
 pub fn Projection::repr_equal(Self, Self) -> Bool
 pub fn Projection::unfold(Self) -> Self
+pub impl @clib.VoCodec for Projection
 pub impl Compare for Projection
 
 #derive(Compare, Eq, Hash, @debug.Debug)
@@ -2904,6 +2959,7 @@ pub(all) enum QConst {
   QSProp
   QType
 }
+pub impl @clib.VoCodec for QConst
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) struct QGlobal {
@@ -2913,6 +2969,7 @@ pub(all) struct QGlobal {
 pub fn QGlobal::hash(Self) -> Int32
 pub fn QGlobal::hcons(Self) -> (Int32, Self)
 pub fn QGlobal::to_string(Self) -> String
+pub impl @clib.VoCodec for QGlobal
 
 pub struct QGraph {
   graph : CGraph[Quality]
@@ -2958,6 +3015,7 @@ pub fn QVar::make_var(Int32) -> Self
 pub fn QVar::raw_pr(Self) -> @lib.Pp
 pub fn QVar::to_string(Self) -> String
 pub fn QVar::var_index(Self) -> Int32?
+pub impl @clib.VoCodec for QVar
 pub impl Compare for QVar
 
 #derive(Compare, Eq, Hash, @debug.Debug)
@@ -2974,6 +3032,7 @@ pub fn Quality::is_qglobal(Self) -> Bool
 pub fn Quality::raw_pr(Self) -> @lib.Pp
 pub fn Quality::subst(Self, (QVar) -> Self raise?) -> Self raise?
 pub fn Quality::to_string(Self) -> String
+pub impl @clib.VoCodec for Quality
 
 #derive(Eq, @debug.Debug)
 pub(all) enum QualityPattern {
@@ -2981,6 +3040,7 @@ pub(all) enum QualityPattern {
   PQConstant(QConst)
   PQGlobal(QGlobal)
 }
+pub impl @clib.VoCodec for QualityPattern
 
 #derive(Eq, Hash, @debug.Debug)
 pub(all) enum RawLevel {
@@ -2992,6 +3052,7 @@ pub(all) enum RawLevel {
 pub fn RawLevel::compare(Self, Self) -> Int32
 pub fn RawLevel::hash(Self) -> Int32
 pub fn RawLevel::ocaml_hash(Self) -> Int64
+pub impl @clib.VoCodec for RawLevel
 
 #derive(Eq, @debug.Debug)
 pub(all) struct RecDecl {
@@ -3005,6 +3066,7 @@ pub(all) enum Recarg {
   Norec
   Mrec(RecargType)
 }
+pub impl @clib.VoCodec for Recarg
 pub impl Compare for Recarg
 
 #derive(Eq, @debug.Debug)
@@ -3012,6 +3074,7 @@ pub(all) enum RecargType {
   RecArgInd(Inductive)
   RecArgPrim(KerName)
 }
+pub impl @clib.VoCodec for RecargType
 pub impl Compare for RecargType
 
 #derive(Eq, @debug.Debug)
@@ -3020,6 +3083,7 @@ pub(all) enum RecordInfo {
   FakeRecord
   PrimRecord(id~ : String, projections~ : Array[String], relevances~ : Array[Relevance], tys~ : Array[Constr], has_eta~ : HasEta)
 }
+pub impl @clib.VoCodec for RecordInfo
 
 #derive(Eq, @debug.Debug)
 pub(all) enum RecursivityKind {
@@ -3027,6 +3091,7 @@ pub(all) enum RecursivityKind {
   CoFinite
   BiFinite
 }
+pub impl @clib.VoCodec for RecursivityKind
 
 #derive(Eq, @debug.Debug)
 pub(all) enum RedKind {
@@ -3077,6 +3142,7 @@ pub fn RelContext::oldest_first(Self) -> Array[RelDecl]
 pub fn RelContext::push(Self, RelDecl) -> Self
 pub fn RelContext::skipn(Self, Int32) -> Self
 pub fn RelContext::to_array(Self) -> Array[RelDecl]
+pub impl @clib.VoCodec for RelContext
 
 #derive(@debug.Debug)
 pub(all) struct RelContextVal {
@@ -3096,6 +3162,7 @@ pub fn RelDecl::is_local_assum(Self) -> Bool
 pub fn RelDecl::map(Self, (Constr) -> Constr raise?) -> Self raise?
 pub fn RelDecl::name(Self) -> Name
 pub fn RelDecl::relevance(Self) -> Relevance
+pub impl @clib.VoCodec for RelDecl
 
 #derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum Relevance {
@@ -3106,12 +3173,14 @@ pub(all) enum Relevance {
 pub fn Relevance::hash(Self) -> Int32
 pub fn Relevance::is_relevant(Self) -> Bool
 pub fn Relevance::subst_fn(Self, (QVar) -> Quality raise?) -> Self raise?
+pub impl @clib.VoCodec for Relevance
 
 #derive(Eq, @debug.Debug)
 pub(all) enum RetroAction {
   Register_ind(PrimInd, Inductive)
   Register_type(PrimType, KerName)
 }
+pub impl @clib.VoCodec for RetroAction
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Retroknowledge {
@@ -3126,11 +3195,13 @@ pub(all) struct Retroknowledge {
   retro_f_cmp : (Constructor, Constructor, Constructor, Constructor)?
   retro_f_class : Array[Constructor]?
 }
+pub impl @clib.VoCodec for Retroknowledge
 
 #derive(Eq, @debug.Debug)
 pub(all) struct RewriteRulesBody {
   rewrules_rules : Array[(KerName, MachineRewriteRule)]
 }
+pub impl @clib.VoCodec for RewriteRulesBody
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Rtree[A] {
@@ -3152,6 +3223,7 @@ pub fn[A, B] Rtree::map(Self[A], (A) -> B raise?) -> Self[B] raise?
 pub fn[A] Rtree::mk_node(A, Array[Array[Self[A]]]) -> Self[A]
 pub fn[A] Rtree::mk_rec(Array[Self[A]]) -> Array[Self[A]] raise RtreeError
 pub fn[A] Rtree::mk_rec_calls(Int32) -> Array[Self[A]]
+pub impl[A : @clib.VoCodec] @clib.VoCodec for Rtree[A]
 
 type SafeEnvironment
 
@@ -3266,6 +3338,7 @@ pub fn Sort::subst_fn(Self, (QVar) -> Quality raise?, (Universe) -> Universe rai
 pub fn Sort::super_(Self) -> Self
 pub fn Sort::to_string(Self) -> String
 pub fn Sort::univ(Self) -> Universe
+pub impl @clib.VoCodec for Sort
 
 #derive(Compare, Eq, @debug.Debug)
 pub(all) enum SortFamily {
@@ -3275,6 +3348,7 @@ pub(all) enum SortFamily {
   InType
   InQSort
 }
+pub impl @clib.VoCodec for SortFamily
 
 pub struct SortLevelSubst {
   quals : @sorted_map.SortedMap[QVar, Quality]
@@ -3293,6 +3367,7 @@ pub(all) enum SortPattern {
   PSGlobal(QGlobal, Int32?)
   PSQSort(Int32?, Int32?)
 }
+pub impl @clib.VoCodec for SortPattern
 
 pub(all) enum Squash {
   SquashToSet
@@ -3304,6 +3379,7 @@ pub(all) enum SquashInfo {
   AlwaysSquashed
   SometimesSquashed(@sorted_set.SortedSet[Quality])
 }
+pub impl @clib.VoCodec for SquashInfo
 
 pub(all) enum StackMember {
   Zapp(Array[FConstr])
@@ -3323,6 +3399,7 @@ pub(all) enum StructureFieldBody {
   SFBmodule(GenericModuleBody)
   SFBmodtype(GenericModuleBody)
 }
+pub impl @clib.VoCodec for StructureFieldBody
 
 #derive(@debug.Debug)
 pub enum Subs[A] {
@@ -3345,6 +3422,7 @@ pub(all) enum SubstKind {
 pub(all) struct Substitution {
   umap : @sorted_map.SortedMap[ModPath, DeltaResolver]
 }
+pub impl @clib.VoCodec for Substitution
 
 #derive(Eq, @debug.Debug)
 pub(all) enum SubtypingTraceElt {
@@ -3392,6 +3470,7 @@ pub(all) struct TemplateUniverses {
   template_context : AbstractContext
   template_defaults : Instance
 }
+pub impl @clib.VoCodec for TemplateUniverses
 
 #derive(Eq, @debug.Debug)
 pub(all) struct TransparentState {
@@ -3403,6 +3482,7 @@ pub fn TransparentState::is_empty(Self) -> Bool
 pub fn TransparentState::is_transparent_constant(Self, KerName) -> Bool
 pub fn TransparentState::is_transparent_projection(Self, ProjRepr) -> Bool
 pub fn TransparentState::is_transparent_variable(Self, String) -> Bool
+pub impl @clib.VoCodec for TransparentState
 
 #derive(@debug.Debug)
 type Tree[A]
@@ -3485,6 +3565,7 @@ pub(all) struct TypingFlags {
   sprop_allowed : Bool
   allow_uip : Bool
 }
+pub impl @clib.VoCodec for TypingFlags
 
 #derive(Eq, @debug.Debug)
 pub(all) struct UContext {
@@ -3498,6 +3579,7 @@ pub fn UContext::make(BoundNames, Instance, PConstraints) -> Self
 pub fn UContext::of_context_set((Instance) -> BoundNames, @sorted_set.SortedSet[QVar], @sorted_set.SortedSet[ElimConstraint], @sorted_set.SortedSet[Level], @sorted_set.SortedSet[UnivConstraint]) -> Self
 pub fn UContext::size(Self) -> (Int32, Int32)
 pub fn UContext::union(Self, Self) -> Self
+pub impl @clib.VoCodec for UContext
 
 #derive(Eq, Hash, @debug.Debug)
 pub(all) struct UGlobal {
@@ -3509,6 +3591,7 @@ pub fn UGlobal::hash(Self) -> Int32
 pub fn UGlobal::make(DirPath, String, Int32) -> Self
 pub fn UGlobal::ocaml_hash(Self) -> Int64
 pub fn UGlobal::to_string(Self) -> String
+pub impl @clib.VoCodec for UGlobal
 pub impl Compare for UGlobal
 
 pub struct UGraph {
@@ -3564,6 +3647,7 @@ pub(all) struct UnivAbstracted[A] {
   univ_abstracted_binder : AbstractContext
 }
 pub fn[A, B] UnivAbstracted::map(Self[A], (A) -> B raise?) -> Self[B] raise?
+pub impl[A : @clib.VoCodec] @clib.VoCodec for UnivAbstracted[A]
 
 #derive(Eq, Hash, @debug.Debug)
 pub(all) struct UnivConstraint {
@@ -3572,6 +3656,7 @@ pub(all) struct UnivConstraint {
   right : Level
 }
 pub fn UnivConstraint::hcons(Self) -> (Int32, Self)
+pub impl @clib.VoCodec for UnivConstraint
 pub impl Compare for UnivConstraint
 
 pub(all) enum UnivExplanation {
@@ -3601,6 +3686,7 @@ pub fn Universe::repr(Self) -> Array[(Level, Int32)]
 pub fn Universe::sup(Self, Self) -> Self
 pub fn Universe::super_(Self) -> Self
 pub fn Universe::to_string(Self) -> String
+pub impl @clib.VoCodec for Universe
 pub impl Compare for Universe
 
 pub(all) struct UniverseCompare[S, E] {
@@ -3614,6 +3700,7 @@ pub(all) enum Universes {
   Monomorphic
   Polymorphic(AbstractContext)
 }
+pub impl @clib.VoCodec for Universes
 
 #derive(Eq, @debug.Debug)
 pub(all) enum UniversesEntry {
@@ -3635,17 +3722,20 @@ pub(all) enum Variance {
 }
 pub fn Variance::check_subtype(Self, Self) -> Bool
 pub fn Variance::sup(Self, Self) -> Self
+pub impl @clib.VoCodec for Variance
 
 #derive(Eq, @debug.Debug)
 pub(all) enum VoDigest {
   Dvo_or_vi(String)
 }
+pub impl @clib.VoCodec for VoDigest
 
 #derive(Eq, @debug.Debug)
 pub(all) enum WhenModBody {
   ModBodyVal(ModuleImplementation)
   ModTypeNul
 }
+pub impl @clib.VoCodec for WhenModBody
 
 pub(all) enum WithConstraintError {
   WithSignatureMismatch(SignatureMismatchError)
@@ -3658,6 +3748,7 @@ pub(all) enum WithDeclaration {
   WithMod(Array[String], ModPath)
   WithDef(Array[String], (Constr, AbstractContext?))
 }
+pub impl @clib.VoCodec for WithDeclaration
 
 // Type aliases
 pub type EffectHandler[A] = (Env, Constr, A) -> (Constr, ContextSet, Int32) raise

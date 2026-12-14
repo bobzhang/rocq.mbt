@@ -633,6 +633,7 @@ pub(all) struct AliasTactic {
   alias_deprecation : @lib.Deprecation?
   alias_is_ml : MlTacticEntry?
 }
+pub impl @clib.VoCodec for AliasTactic
 
 pub struct ArgumentIntern[A, B] {
   // private fields
@@ -650,6 +651,7 @@ pub struct ArgumentSubst[B] {
 pub(all) enum BinaryStrategy {
   Compose
 }
+pub impl @clib.VoCodec for BinaryStrategy
 
 pub(all) enum Cmp {
   Eq
@@ -658,6 +660,7 @@ pub(all) enum Cmp {
   Gt
   Ge
 }
+pub impl @clib.VoCodec for Cmp
 
 #derive(Eq, Show)
 pub(all) enum DebugInfo {
@@ -671,6 +674,7 @@ pub(all) enum Focus[A] {
 }
 
 pub(all) struct GTacexpr(@lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]])
+pub impl @clib.VoCodec for GTacexpr
 
 pub(all) enum GenAtomicTacticExpr[T, D, P, RP, C, R, N, O, X, L] {
   TacIntroPattern(Bool, @list.List[@lib.CAst[@proofs.IntroPatternExpr[D]]])
@@ -688,6 +692,7 @@ pub(all) enum GenAtomicTacticExpr[T, D, P, RP, C, R, N, O, X, L] {
   TacRewrite(Bool, @list.List[(Bool, @tactics.Multi, (Bool?, (D, @proofs.Bindings[D])))], @pretyping.ClauseExpr[N], X?)
   TacInversion(InversionStrength[T, D, N], @proofs.QuantifiedHypothesis)
 }
+pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec] @clib.VoCodec for GenAtomicTacticExpr[T, D, P, RP, C, R, N, O, X, L]
 
 pub(all) enum GenTacticArg[T, D, P, RP, C, R, N, O, X, L] {
   TacGeneric(String?, @pretyping.GenericArgument[L])
@@ -699,6 +704,7 @@ pub(all) enum GenTacticArg[T, D, P, RP, C, R, N, O, X, L] {
   TacPretype(T)
   TacNumgoals
 }
+pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec] @clib.VoCodec for GenTacticArg[T, D, P, RP, C, R, N, O, X, L]
 
 pub(all) enum GenTacticExprR[T, D, P, RP, C, R, N, O, X, L] {
   TacAtom(GenAtomicTacticExpr[T, D, P, RP, C, R, N, O, X, L])
@@ -732,17 +738,20 @@ pub(all) enum GenTacticExprR[T, D, P, RP, C, R, N, O, X, L] {
   TacML(MlTacticEntry, @list.List[GenTacticArg[T, D, P, RP, C, R, N, O, X, L]])
   TacAlias(@kernel.KerName, @list.List[GenTacticArg[T, D, P, RP, C, R, N, O, X, L]])
 }
+pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec] @clib.VoCodec for GenTacticExprR[T, D, P, RP, C, R, N, O, X, L]
 
 #derive(Eq, Show)
 pub(all) enum GlobalFlag {
   TacGlobal
   TacLocal
 }
+pub impl @clib.VoCodec for GlobalFlag
 
 pub(all) enum GrammarTacticProdItemExpr[A] {
   TacTerm(String)
   TacNonTerm(@lib.Loc?, (A, String?))
 }
+pub impl[A : @clib.VoCodec] @clib.VoCodec for GrammarTacticProdItemExpr[A]
 
 pub(all) struct InterpSign {
   lfun : @sorted_map.SortedMap[String, @pretyping.Val]
@@ -755,6 +764,7 @@ pub(all) enum InversionStrength[C, D, Id] {
   DepInversion(@tactics.InversionKind, C?, @pretyping.OrVar[@lib.CAst[@proofs.OrAndIntroPatternExpr[D]]]?)
   InversionUsing(C, @list.List[Id])
 }
+pub impl[C : @clib.VoCodec, D : @clib.VoCodec, Id : @clib.VoCodec] @clib.VoCodec for InversionStrength[C, D, Id]
 
 #derive(Eq, Show)
 pub(all) enum LazyFlag {
@@ -762,6 +772,7 @@ pub(all) enum LazyFlag {
   Select
   Once
 }
+pub impl @clib.VoCodec for LazyFlag
 
 pub(all) enum LtacCallKind {
   LtacMLCall(@lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]])
@@ -788,16 +799,19 @@ pub(all) enum MatchContextHyps[A] {
   Hyp(@lib.CAst[@kernel.Name], MatchPattern[A])
   Def(@lib.CAst[@kernel.Name], MatchPattern[A], MatchPattern[A])
 }
+pub impl[A : @clib.VoCodec] @clib.VoCodec for MatchContextHyps[A]
 
 pub(all) enum MatchPattern[A] {
   Term(A)
   Subterm(String?, A)
 }
+pub impl[A : @clib.VoCodec] @clib.VoCodec for MatchPattern[A]
 
 pub(all) enum MatchRule[A, T] {
   Pat(@list.List[MatchContextHyps[A]], MatchPattern[A], T)
   All(T)
 }
+pub impl[A : @clib.VoCodec, T : @clib.VoCodec] @clib.VoCodec for MatchRule[A, T]
 
 pub(all) enum MayEval[A, B, C, O, U] {
   ConstrTerm(A)
@@ -805,29 +819,34 @@ pub(all) enum MayEval[A, B, C, O, U] {
   ConstrContext(@lib.CAst[String], A)
   ConstrTypeOf(A)
 }
+pub impl[A : @clib.VoCodec, B : @clib.VoCodec, C : @clib.VoCodec, O : @clib.VoCodec, U : @clib.VoCodec] @clib.VoCodec for MayEval[A, B, C, O, U]
 
 pub(all) enum MemUnit {
   Mw
   Kw
 }
+pub impl @clib.VoCodec for MemUnit
 
 pub(all) enum MessageToken[Id] {
   MsgString(String)
   MsgInt(Int32)
   MsgIdent(Id)
 }
+pub impl[Id : @clib.VoCodec] @clib.VoCodec for MessageToken[Id]
 
 #derive(Eq, Hash, Show)
 pub(all) struct MlTacticEntry {
   mltac_name : MlTacticName
   mltac_index : Int32
 }
+pub impl @clib.VoCodec for MlTacticEntry
 
 #derive(Eq, Hash, Show)
 pub(all) struct MlTacticName {
   mltac_plugin : String
   mltac_tactic : String
 }
+pub impl @clib.VoCodec for MlTacticName
 
 pub struct MlTySig[R, A] {
   // private fields
@@ -837,6 +856,7 @@ pub struct MlTySig[R, A] {
 pub(all) enum NaryStrategy {
   Choice
 }
+pub impl @clib.VoCodec for NaryStrategy
 
 pub(all) struct PpTactic {
   pptac_level : Int32
@@ -844,6 +864,7 @@ pub(all) struct PpTactic {
 }
 
 pub(all) struct RTacexpr(@lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]])
+pub impl @clib.VoCodec for RTacexpr
 
 pub(all) struct RewriteAttributes {
   poly : @engine.PolyFlags
@@ -867,6 +888,7 @@ pub(all) enum StrategyAst[C, P, R, I, T] {
   StratMatches(P)
   StratTactic(T)
 }
+pub impl[C : @clib.VoCodec, P : @clib.VoCodec, R : @clib.VoCodec, I : @clib.VoCodec, T : @clib.VoCodec] @clib.VoCodec for StrategyAst[C, P, R, I, T]
 
 pub(all) struct TacMatchResult[A] {
   subst : (@sorted_map.SortedMap[String, String], @sorted_map.SortedMap[String, (@list.List[String], @kernel.Constr)])
@@ -909,7 +931,7 @@ pub fn[B, C] Tacentries::arg_interp_simple((InterpSign) -> (@kernel.Env) -> (@en
 pub fn[A, B, C] Tacentries::arg_interp_wit(@pretyping.GenargType[A, B, C]) -> ArgumentInterp[B, C]
 pub fn[B] Tacentries::arg_subst_fun((@kernel.Substitution) -> (B) -> B) -> ArgumentSubst[B]
 pub fn[A, B, C] Tacentries::arg_subst_wit(@pretyping.GenargType[A, B, C]) -> ArgumentSubst[B]
-pub fn[A, B, C] Tacentries::argument_extend(plugin~ : String, name~ : String, ignore_kw~ : Bool, TacticArgument[A, B, C]) -> (@pretyping.GenargType[A, B, C], @parsing.Entry[A])
+pub fn[A : @clib.VoCodec, B : @clib.VoCodec, C] Tacentries::argument_extend(plugin~ : String, name~ : String, ignore_kw~ : Bool, TacticArgument[A, B, C]) -> (@pretyping.GenargType[A, B, C], @parsing.Entry[A])
 pub fn[R, A] Tacentries::ml_ty_arg(MlTySig[R, A]) -> MlTySig[(@pretyping.Val) -> R, A]
 pub fn[A] Tacentries::ml_ty_nil() -> MlTySig[A, A]
 pub fn[A, B, C] Tacentries::tactic_argument(arg_parsing~ : @vernac.ArgumentRule[A], arg_tag~ : @pretyping.ValTag[C]?, arg_intern~ : ArgumentIntern[A, B], arg_subst~ : ArgumentSubst[B], arg_interp~ : ArgumentInterp[B, C], arg_printer~ : ((@kernel.Env) -> (@engine.EvarMap) -> ((@kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, @lib.CAst[GenTacticExprR[@lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.ConstrExprR], @lib.CAst[@interp.OrByNotationR[@lib.CAst[@library.FullPath]]], @lib.CAst[@library.FullPath], @lib.CAst[String], @pretyping.OrVar[Int32], RTacexpr, @pretyping.RLevel]]) -> @lib.Pp raise) -> (A) -> @lib.Pp raise, (@kernel.Env) -> (@engine.EvarMap) -> ((@kernel.Env, @engine.EvarMap, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?)) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, @lib.CAst[GenTacticExprR[(@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), (@sorted_set.SortedSet[String], (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.ConstrPatternR[@pretyping.GenConstrGlb]), (@lib.DAst[@pretyping.GlobConstrR], @lib.CAst[@interp.ConstrExprR]?), @pretyping.OrVar[(@pretyping.EvaluableRef, @lib.CAst[String]?)], @pretyping.OrVar[(@lib.Loc?, @kernel.KerName)], @lib.CAst[String], @pretyping.OrVar[Int32], GTacexpr, @pretyping.GLevel]]) -> @lib.Pp raise) -> (B) -> @lib.Pp raise, (@kernel.Env) -> (@engine.EvarMap) -> ((@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise) -> ((@kernel.Env, @engine.EvarMap, @interp.EntryRelativeLevel, TacValue) -> @lib.Pp raise) -> (C) -> @lib.Pp raise)) -> TacticArgument[A, B, C]
@@ -926,12 +948,14 @@ pub struct TacticArgument[A, B, C] {
 pub struct TacticGrammarObj {
   // private fields
 }
+pub impl @clib.VoCodec for TacticGrammarObj
 
 type TentSigItem
 
 pub(all) enum Test[I] {
   Test(Cmp, I, I)
 }
+pub impl[I : @clib.VoCodec] @clib.VoCodec for Test[I]
 
 pub struct TyML {
   // private fields
@@ -954,6 +978,7 @@ pub(all) enum UnaryStrategy {
   UAny
   URepeat
 }
+pub impl @clib.VoCodec for UnaryStrategy
 
 pub enum Value {
 }

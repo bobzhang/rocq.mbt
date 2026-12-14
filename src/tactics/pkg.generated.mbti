@@ -1205,6 +1205,7 @@ pub(all) enum CoreDestructionArg[A] {
   ElimOnIdent(@lib.CAst[String])
   ElimOnAnonHyp(Int32)
 }
+pub impl[A : @clib.VoCodec] @clib.VoCodec for CoreDestructionArg[A]
 
 pub struct Dn[Y, Z] {
   // private fields
@@ -1289,7 +1290,7 @@ pub fn[R1, G1, R2, G2] Gentactic::equal(GentacticTag[R1, G1], GentacticTag[R2, G
 pub fn[R, G] Gentactic::glb(GentacticTag[R, G], G) -> GlobGenericTactic
 pub fn Gentactic::intern(strict? : Bool, @kernel.Env, ltacvars? : @sorted_set.SortedSet[String], RawGenericTactic) -> GlobGenericTactic raise
 pub fn Gentactic::interp(lfun? : @sorted_map.SortedMap[String, @pretyping.Val], GlobGenericTactic) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error] raise
-pub fn[R, G] Gentactic::make(String) -> GentacticTag[R, G]
+pub fn[R : @clib.VoCodec, G : @clib.VoCodec] Gentactic::make(String) -> GentacticTag[R, G]
 pub fn Gentactic::name(String) -> GentacticAnyTag?
 pub fn[R, G] Gentactic::of_raw(GentacticTag[R, G], R) -> RawGenericTactic
 pub fn Gentactic::print_glob(@kernel.Env, @engine.EvarMap, level? : @interp.EntryRelativeLevel, GlobGenericTactic) -> @lib.Pp raise
@@ -1325,6 +1326,7 @@ pub struct GlobGenericTactic {
 }
 pub fn[R, G] GlobGenericTactic::prj(Self, GentacticTag[R, G]) -> G?
 pub fn GlobGenericTactic::tag(Self) -> GentacticAnyTag
+pub impl @clib.VoCodec for GlobGenericTactic
 
 #derive(Eq, @debug.Debug)
 pub(all) struct GlobRedFlag[A] {
@@ -1337,6 +1339,7 @@ pub(all) struct GlobRedFlag[A] {
   r_delta : Bool
   r_const : @list.List[A]
 }
+pub impl[A : @clib.VoCodec] @clib.VoCodec for GlobRedFlag[A]
 
 pub struct Handle {
   // private fields
@@ -1358,6 +1361,7 @@ pub(all) enum HintAstGen[A] {
   Unfold_nth(@pretyping.EvaluableRef)
   Extern(@pretyping.ConstrPatternR[@pretyping.Empty]?, GlobGenericTactic)
 }
+pub impl[A : @clib.VoCodec] @clib.VoCodec for HintAstGen[A]
 
 pub struct HintDb {
   // private fields
@@ -1389,6 +1393,7 @@ pub(all) enum HintMode {
   ModeNoHeadEvar
   ModeOutput
 }
+pub impl @clib.VoCodec for HintMode
 
 pub struct HintModes {
   modes : @sorted_map.SortedMap[@kernel.GlobRef, @list.List[Array[HintMode]]]
@@ -1418,6 +1423,7 @@ pub(all) enum HintsPathAtomGen[A] {
   PathHints(@list.List[A])
   PathAny
 }
+pub impl[A : @clib.VoCodec] @clib.VoCodec for HintsPathAtomGen[A]
 
 #derive(Eq, @debug.Debug)
 pub(all) enum HintsPathGen[A] {
@@ -1428,8 +1434,10 @@ pub(all) enum HintsPathGen[A] {
   PathEmpty
   PathEpsilon
 }
+pub impl[A : @clib.VoCodec] @clib.VoCodec for HintsPathGen[A]
 
 type HintsPattern
+pub impl @clib.VoCodec for HintsPattern
 
 #derive(Eq, @debug.Debug)
 pub(all) enum HintsTransparencyTarget[A] {
@@ -1438,11 +1446,14 @@ pub(all) enum HintsTransparencyTarget[A] {
   HintsProjections
   HintsReferences(@list.List[A])
 }
+pub impl[A : @clib.VoCodec] @clib.VoCodec for HintsTransparencyTarget[A]
 
 #derive(Eq, Hash, @debug.Debug)
 type HintsUid
+pub impl @clib.VoCodec for HintsUid
 
 type HintsWithUid[A]
+pub impl[A : @clib.VoCodec] @clib.VoCodec for HintsWithUid[A]
 
 pub(all) struct HypInfo {
   prf : RewProof
@@ -1468,6 +1479,7 @@ pub(all) enum InversionKind {
   FullInversion
   FullInversionClear
 }
+pub impl @clib.VoCodec for InversionKind
 
 pub(all) enum InversionStatus {
   Dep(@kernel.Constr?)
@@ -1493,6 +1505,7 @@ pub(all) enum Multi {
   RepeatStar
   RepeatPlus
 }
+pub impl @clib.VoCodec for Multi
 
 pub enum Mutual {
 }
@@ -1506,6 +1519,7 @@ pub struct RawGenericTactic {
 }
 pub fn[R, G] RawGenericTactic::prj(Self, GentacticTag[R, G]) -> R?
 pub fn RawGenericTactic::tag(Self) -> GentacticAnyTag
+pub impl @clib.VoCodec for RawGenericTactic
 
 #derive(Eq, @debug.Debug)
 pub(all) enum RedAtom[A] {
@@ -1518,6 +1532,7 @@ pub(all) enum RedAtom[A] {
   FDeltaBut(@list.List[A])
   FHead
 }
+pub impl[A : @clib.VoCodec] @clib.VoCodec for RedAtom[A]
 
 pub(all) enum RedExprGen0[A, B, C, O, F, U] {
   Red
@@ -1534,6 +1549,7 @@ pub(all) enum RedExprGen0[A, B, C, O, F, U] {
   CbvNative((@pretyping.OccurrencesGen[O], @clib.Union[B, C])?)
   UserRed(U)
 }
+pub impl[A : @clib.VoCodec, B : @clib.VoCodec, C : @clib.VoCodec, O : @clib.VoCodec, F : @clib.VoCodec, U : @clib.VoCodec] @clib.VoCodec for RedExprGen0[A, B, C, O, F, U]
 
 pub enum RedexprIntern {
 }
@@ -1566,7 +1582,7 @@ pub(all) struct RedexprInterpEnv[C, E, P] {
 
 pub enum RedexprUser {
 }
-pub fn[R, G] RedexprUser::create(String, UserRedSpec[R, G]) -> UserRed[R, G]
+pub fn[R : @clib.VoCodec, G : @clib.VoCodec] RedexprUser::create(String, UserRedSpec[R, G]) -> UserRed[R, G]
 pub fn[R, G] RedexprUser::make(UserRed[R, G], R) -> UserRedExpr[@pretyping.RLevel]
 
 pub(all) struct ResultRewriteResultInfo {
@@ -1615,6 +1631,7 @@ pub struct RewRule {
 pub fn RewRule::rew_l2r(Self) -> Bool
 pub fn RewRule::rew_lemma(Self) -> (@engine.SortContextSet, @kernel.Constr)
 pub fn RewRule::rew_tac(Self) -> GlobGenericTactic?
+pub impl @clib.VoCodec for RewRule
 
 pub(all) struct RewriteFlags {
   under_lambdas : Bool
@@ -1728,6 +1745,7 @@ pub(all) enum Strength {
   Norm
   Head
 }
+pub impl @clib.VoCodec for Strength
 
 pub(all) struct SubstTacticFlags {
   only_leibniz : Bool
@@ -1767,6 +1785,7 @@ pub struct UserRed[R, G] {
 pub struct UserRedExpr[L] {
   // private fields
 }
+pub impl[L] @clib.VoCodec for UserRedExpr[L]
 
 pub(all) struct UserRedSpec[R, G] {
   ured_intern : (@interp.LtacSign, R) -> G raise

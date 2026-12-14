@@ -15,11 +15,8 @@ test "os_source_of_vo: only .vo files have a source" {
   assert_eq(os_source_of_vo("/d/A.vo"), Some("/d/A.v"))
   assert_eq(os_source_of_vo("/d/A.v"), None)
   assert_eq(os_source_of_vo("/d/A.glob"), None)
-  // no virtual .vos file, but a .vos file is compiled from its source
+  // no virtual .vos file
   assert_eq(os_source_of_vo("/d/A.vos"), None)
-  assert_eq(os_source_of_library("/d/A.vos"), Some("/d/A.v"))
-  assert_eq(os_source_of_library("/d/A.vo"), Some("/d/A.v"))
-  assert_eq(os_source_of_library("/d/A.vok"), None)
 }
 
 ///|

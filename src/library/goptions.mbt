@@ -251,7 +251,7 @@ pub struct Table[T] {
 /// [elements] is [A.Set.elements] (the elements in the order of the OCaml
 /// set; by default the [SortedSet] order, which is the OCaml order of
 /// ordered sets of kernel objects but not of [String] sets or [HMap]s).
-pub fn[T : Compare] make_table(
+pub fn[T : Compare + @clib.VoCodec] make_table(
   a : TableArg[T],
   elements? : (@sorted_set.SortedSet[T]) -> Array[T],
 ) -> Table[T] {
@@ -389,7 +389,7 @@ pub(all) struct RefConvertArg[T] {
 ///|
 /// Goptions.MakeRefTable ([elements] is [A.Set.elements], see
 /// [make_table]).
-pub fn[T : Compare] make_ref_table(
+pub fn[T : Compare + @clib.VoCodec] make_ref_table(
   a : RefConvertArg[T],
   elements? : (@sorted_set.SortedSet[T]) -> Array[T],
 ) -> Table[T] {
@@ -555,7 +555,7 @@ fn[A] option_object(
 }
 
 ///|
-fn[A] declare_option_gen(
+fn[A : @clib.VoCodec] declare_option_gen(
   preprocess : (A) -> A raise,
   kind : OptionKind[A],
   osig : OptionSig[A],
@@ -589,7 +589,7 @@ fn[A] declare_option_gen(
 ///|
 /// Goptions.declare_option. Unless [no_summary] is set, a summary entry
 /// synchronizes the option through [optread]/[optwrite].
-pub fn[A] declare_option(
+pub fn[A : @clib.VoCodec] declare_option(
   preprocess~ : (A) -> A raise = x => x,
   no_summary~ : Bool = false,
   kind~ : OptionKind[A],
@@ -639,7 +639,7 @@ pub(all) struct Getter[A] {
 
 ///|
 /// Goptions.declare_interpreted_option_and_ref
-pub fn[A, B] declare_interpreted_option_and_ref(
+pub fn[A : @clib.VoCodec, B] declare_interpreted_option_and_ref(
   from : (A) -> B raise,
   to : (B) -> A,
   stage~ : Stage,

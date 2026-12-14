@@ -129,8 +129,6 @@ pub fn toplevel_flush_all() -> Unit
 
 pub let vernac_toplevel : @parsing.Entry[VernacToplevel?]
 
-pub let vo_stub_magic : String
-
 // Errors
 
 // Types and methods

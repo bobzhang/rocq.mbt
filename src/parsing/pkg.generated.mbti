@@ -180,6 +180,7 @@ pub(all) enum BinderEntryKind {
   ETBinderOpen
   ETBinderClosed(ConstrProdEntryKey?, Array[TPattern])
 }
+pub impl @clib.VoCodec for BinderEntryKind
 
 pub(all) enum BinderTarget {
   ForBinder
@@ -216,6 +217,7 @@ pub(all) enum ConstrEntryKeyGen[C, A] {
   ETConstr(@interp.NotationEntryGen[C], @interp.NotationBinderKind?, A)
   ETPattern(Bool, Int32?)
 }
+pub impl[C : @clib.VoCodec, A : @clib.VoCodec] @clib.VoCodec for ConstrEntryKeyGen[C, A]
 
 pub(all) enum ConstrProdEntryKey {
   ETProdIdent
@@ -228,6 +230,7 @@ pub(all) enum ConstrProdEntryKey {
   ETProdConstrList(@interp.NotationEntryGen[@kernel.KerName], (ProductionLevel, ProductionPosition), Array[TPattern])
   ETProdBinderList(BinderEntryKind)
 }
+pub impl @clib.VoCodec for ConstrProdEntryKey
 
 pub struct Entry[T] {
   entry : @gramlib.Entry
@@ -286,6 +289,7 @@ pub(all) enum GrammarConstrProdItem {
   GramConstrNonTerminal(ConstrProdEntryKey)
   GramConstrListMark(Int32, Bool, Int32)
 }
+pub impl @clib.VoCodec for GrammarConstrProdItem
 
 pub(all) struct GrammarExtension[A] {
   gext_fun : (A, GramState) -> (@list.List[ExtendRule], GramState) raise
@@ -342,6 +346,7 @@ pub(all) struct OneNotationGrammar {
   notgram_prods : @list.List[@list.List[GrammarConstrProdItem]]
   notgram_typs : @list.List[ConstrEntryKeyGen[@kernel.KerName, (ProductionLevel, ProductionPosition)]]
 }
+pub impl @clib.VoCodec for OneNotationGrammar
 
 pub struct Parsable {
   // private fields
@@ -422,11 +427,13 @@ pub(all) enum ProductionLevel {
   NumLevel(Int32)
   DefaultLevel
 }
+pub impl @clib.VoCodec for ProductionLevel
 
 pub(all) enum ProductionPosition {
   BorderProd(@interp.Side, @gramlib.GAssoc?)
   InternalProd
 }
+pub impl @clib.VoCodec for ProductionPosition
 
 pub struct Rule[S, A, R] {
   rule : @gramlib.Rule[TokPattern]
@@ -451,6 +458,7 @@ pub struct Symbol[S, T] {
 pub struct TPattern {
   pat : TokPattern
 }
+pub impl @clib.VoCodec for TPattern
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Tok {
@@ -488,6 +496,7 @@ pub(all) enum TokExact {
   Any
   Exact(String)
 }
+pub impl @clib.VoCodec for TokExact
 
 pub struct TokP[T] {
   pat : TokPattern
@@ -511,6 +520,7 @@ pub fn TokPattern::equal_p(Self, Self) -> Bool
 pub fn TokPattern::match_pattern(Self, Tok) -> @gramlib.Obj?
 pub fn TokPattern::pattern_exact(Self) -> Bool
 pub fn TokPattern::token_text(Self) -> String
+pub impl @clib.VoCodec for TokPattern
 
 pub struct TyUserSymbol[A, B, C] {
   sym : UserSymbol[@pretyping.ArgTAny]
@@ -526,6 +536,7 @@ pub(all) enum UserSymbol[A] {
   Uentry(A)
   Uentryl(A, Int32)
 }
+pub impl[A : @clib.VoCodec] @clib.VoCodec for UserSymbol[A]
 
 // Type aliases
 pub type ConstrEntryKey = ConstrEntryKeyGen[@kernel.KerName, (ProductionLevel, ProductionPosition)]

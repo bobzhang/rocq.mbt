@@ -655,7 +655,7 @@ pub fn[A, B, C] Tacentries::tactic_argument(
 ///|
 /// [argument_extend ~plugin ~name ~ignore_kw arg]: the main entry point for
 /// the ARGUMENT EXTEND macro.
-pub fn[A, B, C] Tacentries::argument_extend(
+pub fn[A : @clib.VoCodec, B : @clib.VoCodec, C] Tacentries::argument_extend(
   plugin~ : String,
   name~ : String,
   ignore_kw~ : Bool,

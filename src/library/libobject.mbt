@@ -372,10 +372,18 @@ priv struct StoredDecl {
   subst : (@kernel.Substitution, Obj) -> Obj
   classify : (Obj) -> Substitutivity
   discharge : (Obj) -> DischargedObj? raise
+  encode : (Obj, @clib.VoWriter) -> Unit
 }
 
 ///|
 let cache_tab : Map[Int32, StoredDecl] = Map([])
+
+///|
+/// The decoders of the payloads of the declared objects, by object name
+/// (see [obj_vo_decode]).
+let obj_decoders : Map[String, (@clib.VoReader) -> Obj raise @clib.VoDecodeError] = Map(
+  [],
+)
 
 ///|
 fn[A] obj_prj(tag : @clib.DynTag[A], o : Obj) -> A {
@@ -388,7 +396,7 @@ fn[A] obj_prj(tag : @clib.DynTag[A], o : Obj) -> A {
 ///|
 /// Libobject.declare_object_gen (internal): declarations whose methods
 /// receive the raw prefix.
-fn[A, D] declare_object_gen(
+fn[A : @clib.VoCodec, D] declare_object_gen(
   odecl : ObjectDeclaration[A, (ObjectPrefix, A), D],
 ) -> @clib.DynTag[A] {
   let na = odecl.object_name
@@ -412,8 +420,13 @@ fn[A, D] declare_object_gen(
         Some(d) => Some({ rebuild: () => @clib.Dyn::inj(rebuild(d), tag), })
       }
     },
+    encode: (o, w) => @clib.vo_encode(obj_prj(tag, o), w),
   }
   cache_tab[tag.id()] = stored
+  obj_decoders[na] = r => {
+    let (v : A) = @clib.vo_decode(r)
+    @clib.Dyn::inj(v, tag)
+  }
   tag
 }
 
@@ -424,7 +437,7 @@ fn make_oname(p : ObjectPrefix, id : String) -> ObjectName {
 
 ///|
 /// Libobject.declare_named_object_full
-pub fn[A, D] declare_named_object_full(
+pub fn[A : @clib.VoCodec, D] declare_named_object_full(
   odecl : ObjectDeclaration[A, (ObjectName, A), D],
 ) -> @clib.DynTag[(String, A)] {
   let rebuild = odecl.rebuild_function
@@ -459,7 +472,7 @@ pub fn[A, D] declare_named_object_full(
 
 ///|
 /// Libobject.declare_named_object
-pub fn[A, D] declare_named_object(
+pub fn[A : @clib.VoCodec, D] declare_named_object(
   odecl : ObjectDeclaration[A, (ObjectName, A), D],
 ) -> (String, A) -> Obj {
   let tag = declare_named_object_full(odecl)
@@ -468,7 +481,7 @@ pub fn[A, D] declare_named_object(
 
 ///|
 /// Libobject.declare_named_object_gen
-pub fn[A, D] declare_named_object_gen(
+pub fn[A : @clib.VoCodec, D] declare_named_object_gen(
   odecl : ObjectDeclaration[A, (ObjectPrefix, A), D],
 ) -> (A) -> Obj {
   let tag = declare_object_gen(odecl)
@@ -477,7 +490,7 @@ pub fn[A, D] declare_named_object_gen(
 
 ///|
 /// Libobject.declare_object_full
-pub fn[A, D] declare_object_full(
+pub fn[A : @clib.VoCodec, D] declare_object_full(
   odecl : ObjectDeclaration[A, A, D],
 ) -> @clib.DynTag[A] {
   let decl : ObjectDeclaration[A, (ObjectPrefix, A), D] = {
@@ -496,7 +509,7 @@ pub fn[A, D] declare_object_full(
 
 ///|
 /// Libobject.declare_object: returns the injection into [Obj].
-pub fn[A, D] declare_object(odecl : ObjectDeclaration[A, A, D]) -> (A) -> Obj {
+pub fn[A : @clib.VoCodec, D] declare_object(odecl : ObjectDeclaration[A, A, D]) -> (A) -> Obj {
   let tag = declare_object_full(odecl)
   v => @clib.Dyn::inj(v, tag)
 }
@@ -566,6 +579,101 @@ pub fn discharge_object(o : Obj) -> DischargedObj? raise {
 /// Libobject.rebuild_object
 pub fn rebuild_object(d : DischargedObj) -> Obj raise {
   (d.rebuild)()
+}
+
+///|
+/// Write an object to a compiled library: its name, then its payload with
+/// the encoder of its declaration (the payload type of [declare_object] and
+/// friends implements [@clib.VoCodec]).
+pub fn obj_vo_encode(o : Obj, w : @clib.VoWriter) -> Unit {
+  let d = find_decl(o)
+  w.string(d.name)
+  (d.encode)(o, w)
+}
+
+///|
+/// Read an object written by [obj_vo_encode]; its kind must have been
+/// declared in this process (by the package declaring it, e.g. a plugin).
+pub fn obj_vo_decode(r : @clib.VoReader) -> Obj raise @clib.VoDecodeError {
+  let name = r.string()
+  match obj_decoders.get(name) {
+    Some(dec) => dec(r)
+    None => raise @clib.VoDecodeError("unknown library object " + name)
+  }
+}
+
+///|
+pub impl[S : @clib.VoCodec, A : @clib.VoCodec, K : @clib.VoCodec, E : @clib.VoCodec] @clib.VoCodec for ObjectView[
+  S,
+  A,
+  K,
+  E,
+] with vo_encode(self, w) {
+  match self {
+    ModuleObject(id, s) => {
+      w.tag(0)
+      w.string(id)
+      @clib.vo_encode(s, w)
+    }
+    ModuleTypeObject(id, s) => {
+      w.tag(1)
+      w.string(id)
+      @clib.vo_encode(s, w)
+    }
+    IncludeObject(a) => {
+      w.tag(2)
+      @clib.vo_encode(a, w)
+    }
+    KeepObject(id, k) => {
+      w.tag(3)
+      w.string(id)
+      @clib.vo_encode(k, w)
+    }
+    EscapeObject(id, e) => {
+      w.tag(4)
+      w.string(id)
+      @clib.vo_encode(e, w)
+    }
+    ExportObject(e) => {
+      w.tag(5)
+      @clib.vo_encode(e, w)
+    }
+    AtomicObject(o) => {
+      w.tag(6)
+      obj_vo_encode(o, w)
+    }
+  }
+}
+
+///|
+pub impl[S : @clib.VoCodec, A : @clib.VoCodec, K : @clib.VoCodec, E : @clib.VoCodec] @clib.VoCodec for ObjectView[
+  S,
+  A,
+  K,
+  E,
+] with vo_decode(r) {
+  match r.tag() {
+    0 => {
+      let id = r.string()
+      ModuleObject(id, @clib.vo_decode(r))
+    }
+    1 => {
+      let id = r.string()
+      ModuleTypeObject(id, @clib.vo_decode(r))
+    }
+    2 => IncludeObject(@clib.vo_decode(r))
+    3 => {
+      let id = r.string()
+      KeepObject(id, @clib.vo_decode(r))
+    }
+    4 => {
+      let id = r.string()
+      EscapeObject(id, @clib.vo_decode(r))
+    }
+    5 => ExportObject(@clib.vo_decode(r))
+    6 => AtomicObject(obj_vo_decode(r))
+    n => @clib.vo_bad_tag("Libobject.t", n)
+  }
 }
 
 ///|

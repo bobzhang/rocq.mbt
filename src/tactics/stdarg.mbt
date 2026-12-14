@@ -14,7 +14,7 @@
 //   not re-declared here).
 
 ///|
-fn[R, G, T] stdarg_make0(
+fn[R : @clib.VoCodec, G : @clib.VoCodec, T] stdarg_make0(
   name : String,
   dyn_? : @pretyping.ValTag[T],
 ) -> @pretyping.GenargType[R, G, T] {

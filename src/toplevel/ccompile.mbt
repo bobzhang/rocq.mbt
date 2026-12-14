@@ -1,13 +1,13 @@
 // Port of toplevel/ccompile.ml: compilation of a vernacular file, plus the
-// on-demand compilation of dependencies of the .vo strategy (see
-// os_hooks.mbt; not upstream).
+// on-demand compilation of the dependencies whose .vo file does not exist
+// (see os_hooks.mbt; not upstream).
 //
 // Deviations:
 // - [CoqworkmgrApi.get]/[giveback] (the worker-count manager) are not
 //   ported (no worker processes).
 // - [Unix.gettimeofday] is [@env.now()] (milliseconds).
 // - The .vo file written by [Library.save_library_to] goes through the
-//   library store of os_hooks.mbt (cache + stub file).
+//   library store of os_hooks.mbt (file + per-process cache).
 // - [compile_dependency] (not upstream) compiles a library needed by a
 //   Require from its source, in the same process, around a compilation
 //   started as [compile] does ([Stm.new_doc] restores the root state); the
@@ -24,7 +24,7 @@
 //   [override_unknown_warning], library attributes, level/binder/module id
 //   counters, comment recording) are saved and restored, the outer .aux
 //   file is suspended and its glob output replaced by NoGlob. The
-//   dependency writes no file (stub, glob, aux, timing, profile: the
+//   dependency writes no file (.vo, glob, aux, timing, profile: the
 //   outputs of its own compilation, a separate build step upstream); its
 //   messages are printed (see PORTING.md, Toplevel and driver).
 // - [ccompile_stack] (the sources being compiled, for the cycles of
@@ -288,8 +288,8 @@ pub fn compile_file(
 /// Let an interactive toplevel compile the libraries it requires from
 /// source, as [rocq compile] does for its dependencies (not upstream: there
 /// the .vo files must have been built). [os_compile_depth] counts the
-/// toplevel as the outermost compilation, so that no stub .vo file is
-/// written for the dependencies.
+/// toplevel as the outermost compilation, so that no .vo file is written
+/// for the dependencies.
 pub fn enable_dependency_compilation(
   opts : @sysinit.Coqargs,
   stm_opts : @stm.StmOpt,
@@ -423,6 +423,12 @@ pub fn compile_dependency(src : String, vo : String) -> Unit raise {
   let stm_globals = @stm.Stm::save_globals()
   // the attributes of the outer library are not those of the dependency
   @library.Lib::set_library_info(@lib.UserWarn::empty())
+  // the counters start from 0 as in a fresh process, so that the compiled
+  // library is the one a separate compilation writes (its digest is the
+  // same); they are restored afterwards
+  @engine.univ_id_counter_set(0)
+  @interp.var_uid_counter_set(0)
+  @kernel.MBId::gen_counter_set(0)
   @stm.Stm::set_nested_options(stm_opts)
   os_compile_depth.val += 1
   defer {
