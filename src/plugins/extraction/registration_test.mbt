@@ -59,10 +59,21 @@ test "registration: warnings of top-level lets" {
       "extraction-axiom-to-realize", "extraction-logical-axiom", "extraction-symbols",
       "extraction-opaque-accessed", "extraction-opaque-as-axiom", "extraction-ambiguous-name",
       "extraction-reserved-identifier", "extraction-remaining-implicit", "extraction-default-directory",
-      "deprecated-extract-callback-implicit-name",
+      "deprecated-extract-callback-implicit-name", "extraction-test-compile-skipped",
     ] {
     assert_true(@lib.CWarnings::get_warning(name) is There(_), msg=name)
   }
+}
+
+///|
+test "registration: vernac arguments of g_extraction and built-in languages" {
+  for name in ["mlname", "int_or_id", "language"] {
+    assert_true(@pretyping.Genarg::argt_name(name) is Some(_), msg=name)
+  }
+  for l in [@extraction.Ocaml, Haskell, Scheme, JSON] {
+    assert_true(@extraction.is_registered_language(l), msg=@extraction.lang_name(l))
+  }
+  assert_false(@extraction.is_registered_language(External("Foo")))
 }
 
 ///|

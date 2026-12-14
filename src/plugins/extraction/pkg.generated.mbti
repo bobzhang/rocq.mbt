@@ -7,6 +7,9 @@ import {
   "bobzhang/rocq/src/kernel",
   "bobzhang/rocq/src/lib",
   "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/parsing",
+  "bobzhang/rocq/src/pretyping",
+  "bobzhang/rocq/src/vernac",
   "moonbitlang/core/debug",
   "moonbitlang/core/immut/sorted_map",
   "moonbitlang/core/immut/sorted_set",
@@ -124,6 +127,8 @@ pub fn[T] error_unknown_module(loc? : @lib.Loc, @lib.CAst[@library.FullPath]) ->
 
 pub fn eta_args_sign(Int32, @list.List[Sign]) -> @list.List[MlAst]
 
+pub fn extract_and_compile(opaque_access~ : @library.IndirectAccessor, @list.List[@lib.CAst[@library.FullPath]]) -> Unit raise
+
 pub fn extract_callback(String?, @lib.CAst[@library.FullPath]) -> Unit raise
 
 pub fn extract_constant(State, @library.IndirectAccessor, @kernel.Env, @kernel.KerName, InfvInst, @kernel.ConstantBody) -> MlDecl raise
@@ -152,6 +157,8 @@ pub fn extraction_inline(Bool, @list.List[@lib.CAst[@library.FullPath]]) -> Unit
 
 pub fn extraction_language(Lang) -> Unit raise
 
+pub fn extraction_library(opaque_access~ : @library.IndirectAccessor, Bool, @lib.CAst[String]) -> Unit raise
+
 pub let extraction_plugin_name : String
 
 pub fn file_comment() -> String
@@ -171,6 +178,8 @@ pub fn flag_of_int(Int32) -> OptFlag
 pub fn fnl() -> @lib.Pp
 
 pub fn fnl2() -> @lib.Pp
+
+pub fn full_extraction(opaque_access~ : @library.IndirectAccessor, String?, @list.List[@lib.CAst[@library.FullPath]]) -> Unit raise
 
 pub fn generalizable(MlAst) -> Bool
 
@@ -201,6 +210,8 @@ pub fn info_file(String) -> Unit
 pub fn inline(Table, Global, MlAst) -> Bool
 
 pub fn instantiation((Int32, MlType)) -> MlType
+
+pub let int_or_id : @parsing.Entry[IntOrId]
 
 pub fn isKill(Sign) -> Bool
 
@@ -252,6 +263,8 @@ pub fn lang() -> Lang
 
 pub fn lang_name(Lang) -> String
 
+pub let language : @parsing.Entry[Lang]
+
 pub fn logical_decl(MlDecl) -> Bool
 
 pub fn logical_spec(MlSpec) -> Bool
@@ -266,9 +279,13 @@ pub fn make_table() -> Table
 
 pub fn mlapp(MlAst, @list.List[MlAst]) -> MlAst
 
+pub let mlname : @parsing.Entry[String]
+
 pub fn mlutil_type_expand((Global) -> MlType? raise?, MlType) -> MlType raise?
 
 pub fn modpath_of_r(Global) -> @kernel.ModPath
+
+pub fn mono_environment(State, opaque_access~ : @library.IndirectAccessor, @list.List[Global], @list.List[@kernel.ModPath]) -> @list.List[(@kernel.ModPath, @list.List[(String, MlStructureElem)])] raise
 
 pub fn mp_length(@kernel.ModPath) -> Int32 raise
 
@@ -340,6 +357,8 @@ pub fn print_extraction_foreign() -> @lib.Pp raise @clib.NotFound
 
 pub fn print_extraction_inline() -> @lib.Pp
 
+pub fn print_one_decl(State, @list.List[(@kernel.ModPath, @list.List[(String, MlStructureElem)])], @kernel.ModPath, MlDecl) -> @lib.Pp raise
+
 pub fn push_vars(@list.List[String], (@list.List[String], @sorted_set.SortedSet[String])) -> (@list.List[String], (@list.List[String], @sorted_set.SortedSet[String])) raise
 
 pub fn put_magic((MlType, MlType), MlAst) -> MlAst
@@ -378,7 +397,13 @@ pub fn safe_basename_of_global(Table, Global) -> String
 
 pub let scheme_descr : LanguageDescr[State]
 
+pub fn separate_extraction(opaque_access~ : @library.IndirectAccessor, @list.List[@lib.CAst[@library.FullPath]]) -> Unit raise
+
+pub fn set_extraction_language(Lang) -> Unit raise
+
 pub fn set_type_scheme_nb_args_hook((@kernel.Env, @kernel.Constr) -> Int32 raise) -> Unit
+
+pub fn show_extraction(pstate~ : @vernac.DeclareProof) -> Unit raise
 
 pub let sig_type_name : String
 
@@ -387,6 +412,8 @@ pub fn sign_kind(@list.List[Sign]) -> SignKind
 pub fn sign_no_final_keeps(@list.List[Sign]) -> @list.List[Sign]
 
 pub fn signature_of_structure(@list.List[(@kernel.ModPath, @list.List[(String, MlStructureElem)])]) -> @list.List[(@kernel.ModPath, @list.List[(String, MlSpecif)])]
+
+pub fn simple_extraction(opaque_access~ : @library.IndirectAccessor, @lib.CAst[@library.FullPath]) -> Unit raise
 
 pub fn space_if(Bool) -> @lib.Pp
 
@@ -443,6 +470,12 @@ pub fn warning_axioms(Table) -> Unit raise
 pub fn warning_id(String) -> Unit raise
 
 pub fn warning_opaques(Table, Bool) -> Unit raise
+
+pub let wit_int_or_id : @pretyping.GenargType[IntOrId, @pretyping.Empty, @pretyping.Empty]
+
+pub let wit_language : @pretyping.GenargType[Lang, @pretyping.Empty, @pretyping.Empty]
+
+pub let wit_mlname : @pretyping.GenargType[String, @pretyping.Empty, @pretyping.Empty]
 
 // Errors
 pub suberror Impossible

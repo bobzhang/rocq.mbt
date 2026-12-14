@@ -826,6 +826,8 @@ pub fn system_get_time() -> SystemDuration
 
 pub fn system_mkdir(String) -> Unit raise
 
+pub fn system_open_out(String, truncate~ : Bool) -> OutChannel raise
+
 pub let system_output_directory : @ref.Ref[String?]
 
 pub let system_trust_file_cache : @ref.Ref[Bool]

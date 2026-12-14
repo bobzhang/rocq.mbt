@@ -286,6 +286,39 @@ fn init {
   init_extraction()
 }
 
-// Extract_env (extract_env.mbt): stage 3
+// Extract_env (extract_env.mbt, extract_env_part2.mbt): the registrations
+// of the built-in languages, then the warning of Extraction TestCompile
+// (a deviation, see extract_env_part2.mbt)
 
-// G_extraction (g_extraction.mlg / g_extraction.mbt): stage 3
+///|
+fn init {
+  init_extract_env_1()
+}
+
+///|
+fn init {
+  @clib.keep_alive(warn_extraction_test_compile_skipped)
+}
+
+// G_extraction (g_extraction.mlg / g_extraction.mbt): the VERNAC ARGUMENT
+// EXTENDs (top-level [let]s), then the extension blocks
+
+///|
+fn init {
+  @clib.keep_alive(wit_mlname)
+}
+
+///|
+fn init {
+  @clib.keep_alive(wit_int_or_id)
+}
+
+///|
+fn init {
+  @clib.keep_alive(wit_language)
+}
+
+///|
+fn init {
+  g_extraction_init()
+}
