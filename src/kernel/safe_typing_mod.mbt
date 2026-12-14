@@ -72,13 +72,21 @@ fn check_required(
     match current.get(id) {
       None =>
         @lib.user_err(
-          @lib.str("Reference to unknown module \{id.to_string_ocaml()} ."),
+          @lib.pr_sequence(
+            @lib.str,
+            @list.List(["Reference to unknown module", id.to_string_ocaml(), "."]),
+          ),
         )
       Some({ req_root, req_digest: actual, }) =>
         if !digest_match(actual~, required~) {
           @lib.user_err(
-            @lib.str(
-              "Inconsistent assumptions over module \{id.to_string_ocaml()} .",
+            @lib.pr_sequence(
+              @lib.str,
+              @list.List([
+                "Inconsistent assumptions over module",
+                id.to_string_ocaml(),
+                ".",
+              ]),
             ),
           )
         } else if req_root {

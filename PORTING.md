@@ -282,7 +282,13 @@ Not ported: nativelib/vm* (see below).
     `Genarg::create_arg_glob_only` (no raw codec). Tags are written by
     name (registry ids depend on the initialisation order). Writing a
     value whose tag has no codec aborts; reading one raises
-    `VoDecodeError`.
+    `VoDecodeError`, and so does reading a payload whose tag or level is
+    not the one implied by the enclosing value
+    (`VoDynCodecs::decode_expected`): a type indexed by a level whose
+    values are stored (`GenericArgument[L]`, `UserRedExpr[L]`, Ltac's
+    `GenTacticArg[..., L]`, ...) requires `L : @pretyping.GenLevel` in its
+    `VoCodec` impl (`Name[L:@pretyping.GenLevel]` on the `// types:` line
+    of a generated file).
   - *Writing impls.* Plain enums, structs and tuple structs get generated
     impls: `python3 scripts/gen_vo_codec.py PKG_DIR OUT_FILE TYPE...`
     writes them (constructor index then arguments, fields in declaration
@@ -294,7 +300,11 @@ Not ported: nativelib/vm* (see below).
     constructors or invariants (`KerName` and its cached hash, `Level`,
     hash-consed terms: src/kernel/vo_constr.mbt; `DAst`: src/lib/
     vo_codec.mbt) and for types holding closures (encode what the closure
-    is built from, or abort if it is never stored). Impls live in the
+    is built from, or abort if it is never stored). Every value must take
+    at least one byte (a unit is one byte; generated impls of types without
+    fields write one), and a decoder must raise `VoDecodeError`, never
+    abort, on malformed input: check tags, indices and lengths
+    (`VoReader::length` for collection sizes). Impls live in the
     package defining the type (orphan rule), so a package storing values
     in libraries imports `bobzhang/rocq/src/clib`.
   - *Format changes.* Changing a stored type (constructors, fields, their
@@ -816,7 +826,7 @@ the ones that matter across modules:
   library store:
   - *Layout* (src/lib/obj_file.mbt, `@lib.ObjFile`; integers big-endian):
     magic number `0x436F7121` ("Coq!", upstream's), int32 version
-    (`obj_vo_version` = `0x4D420001`, "MB" + format revision, not
+    (`obj_vo_version` = `0x4D420002`, "MB" + format revision, not
     `Coq_config.vo_version`, so a .vo written by OCaml Rocq is rejected),
     int64 position of the summary, the segments (each followed by its
     16-byte MD5), then the summary: int32 count and, per segment in name
@@ -829,7 +839,8 @@ the ones that matter across modules:
     (hexadecimal); compiling an unchanged library gives the same file.
   - *Segment encoding* (`VoWriter`/`VoReader`): a string table (each
     distinct string written once), named side tables, then the body.
-    Integers are LEB128 varints (zigzag for signed). Kernel terms go into
+    Integers are LEB128 varints (zigzag for signed); a unit is one byte, so
+    every value takes at least one byte. Kernel terms go into
     the side table `constr` as a DAG (one entry per distinct node, children
     first), so shared subterms are written once; on reading, every node is
     hash-consed (`GenHCons` with the kernel's global term table), which
@@ -847,7 +858,28 @@ the ones that matter across modules:
     F) for library D: ...", and "Compiled library D (in file F) makes
     inconsistent assumptions over library D'" for a dependency whose
     digest changed. The opaque table is decoded on first access
-    (`ToFetch`/`Fetched`), but the file is read whole.
+    (`ToFetch`/`Fetched`), but the file is read whole; a table that does
+    not decode is upstream's "The file F (bound to D) is corrupted, cannot
+    load some opaque proofs in it." (raised by the opaque accessor of
+    `Global`, whose functions raise `UserError`). The `Sys_error` of the
+    library store (a file that cannot be read) is also a corrupted file
+    ("F: MSG. Try to rebuild it."), as upstream's `ObjFile.open_in`.
+  - *Robustness.* Upstream trusts `Marshal` to reject malformed data; here
+    no malformed file may abort or be misread: `ObjFile.open_in` checks
+    every count, position and length against the size of the file
+    (comparisons by differences, which cannot overflow), the decoders
+    reject overflowing varints, non-scalar code points, unknown
+    constructors, string indices and side tables, and collection lengths
+    larger than the bytes left (`VoReader::length`); the dynamic values
+    (generic arguments, terms, tactics, user reductions) are decoded at the
+    tag and level implied by the enclosing value (`decode_expected`; the
+    level of `GenericArgument[L]` / `UserRedExpr[L]` comes from the trait
+    `@pretyping.GenLevel` of `RLevel`/`GLevel`/`TLevel`), and the structure
+    of a generic argument must be that of its type. Any violation is a
+    `VoDecodeError`, i.e. a corrupted file (src/toplevel/vo_fuzz_wbtest.mbt
+    truncates and changes the bytes of a real .vo file and of each of its
+    segments). Semantic consistency of well-formed data (e.g. references
+    to constants that do not exist) is not checked, as upstream.
 
 ### Tactics
 All of `tactics/` is ported into `src/tactics` (one package; large modules
@@ -1193,50 +1225,24 @@ there are no signals (Ctrl-C does not interrupt), and Coqtop's
   the .vok file) in the format described in Vernac, "Compiled libraries",
   and `Require` loads the file Loadpath finds, without recompiling
   anything (a stale .vo is loaded as upstream). The library store of
-  os_hooks.mbt writes the file (moonbitlang/x/fs) and keeps the bytes in
-  a per-process cache keyed by the normalised path.
-- **Fallback: missing .vo files are compiled in-process (DEVIATION).**
-  When a required `X.vo` does not exist but `X.v` does, the library is
-  compiled in the same process instead of failing: the file system shows
-  a virtual `X.vo` next to every `X.v` without one, so Loadpath finds it;
-  loading it compiles `X.v` (`compile_dependency`): a document is started
-  from the root state as `Stm.new_doc` does, the library is compiled with
-  the flags and load path of the current invocation (injections of the
-  current file, minus the prelude for the libraries the prelude itself
-  needs, which upstream compiles with `-noinit`; the STM options of the
-  command line, adjusted by `Coqc.fix_stm_opts`) and kept in the cache
-  only (no file is written). No virtual `.vos` is shown. A dependency
-  cycle is a user error. The library compiled this way equals the one
-  `rocq compile` writes up to the file name recorded in locations (the
-  path found by Loadpath instead of the one given on the command line), so
-  mixing both for the same library can lead to "inconsistent
-  assumptions": build in dependency order, as scripts/corelib_init.sh
-  does.
-  - *Isolation.* Upstream never runs the commands of a dependency in the
-    process that loads it, so the compilation of a dependency leaves the
-    outer compilation exactly as a .vo load would: the full state
-    (summaries), the synterp phase, the STM globals and options are saved
-    and restored, and so are the process globals a compilation changes
-    outside them: the current directory (`Cd`), the feedback document,
-    state and route ids (messages of the rest of the outer sentence keep
-    their location), `CWarnings.override_unknown_warning` (set while
-    `Coqinit.start_library` handles the injections), the attributes of the
-    library being compiled (`Lib.library_info`, started empty), the
-    counters of universe levels, of binder ids (`Constrintern.var_uid`,
-    which appear in the .glob file) and of bound module ids (reset to 0
-    for the dependency as in a fresh process, then restored), and the
-    comment recording of the lexer. The .aux file of the outer compilation
-    is suspended (nothing of the dependency is recorded in it) and its
-    globalization output is replaced by `NoGlob` (src/toplevel/
-    ccompile_wbtest.mbt compares the outputs of B with those obtained when
-    its dependency is already compiled).
-  - *Outputs of the dependency.* The dependency writes no file (.vo/.vos,
-    .glob, .aux, .timing, profile): they are the outputs of its own
-    compilation, a separate build step upstream, and writing them here
-    would overwrite those of an explicit `rocq compile A.v` made with
-    other flags (`-o`, `-noglob`, `-dump-glob`). Its console messages
-    (warnings, errors, the output of `Check` etc., located in `A.v`) are
-    printed, as that compilation prints them.
+  os_hooks.mbt writes and reads the files (moonbitlang/x/fs; a failed
+  write removes the file). A library whose .vo file does not exist is not
+  found, as upstream ("Unable to locate library L (while searching for a
+  .vos file)." from Require, "Cannot find library L in loadpath" from
+  Loadpath's other entry points): the dependencies of a file must be
+  compiled first, in dependency order (scripts/corelib_init.sh does it
+  for Corelib/Init; tests compile their dependencies before the files
+  that require them). An earlier version of the port compiled a missing
+  library in the same process instead; it was removed because the virtual
+  .vo files it showed shadowed real ones, made lookups ambiguous, leaked
+  into `Locate File`/`Extra Dependency`, and the nested compilation could
+  not be isolated from the outer one as a separate process is.
+- **System errors.** `Sys_error` messages are OCaml's: the file name, then
+  `strerror(errno)` (os_hooks.mbt recovers the errno of the
+  moonbitlang/x/fs errors), without masking errors other than ENOENT
+  (e.g. "Not a directory"). Output files opened without truncation
+  (`Redirect`'s second phase) are written from their start, as OCaml's
+  `open_out_gen` without `Open_append`.
 - **Driver.** `src/topbin` (executable `rocq`, native only; build with
   `moon build --target native --release src/topbin`, binary
   `_build/native/release/build/src/topbin/topbin.exe`) ports topbin/rocq.ml
@@ -1252,9 +1258,8 @@ there are no signals (Ctrl-C does not interrupt), and Coqtop's
   btauto, rtauto, ring and nsatz. Example:
   `cd theories/Corelib && rocq compile -boot -noinit -R . Corelib
   Init/Logic.v`; `printf 'Check 1.\n' | rocq repl -boot -R . Corelib`.
-  `rocq repl` loads the .vo (.vos) files of the libraries it requires and
-  compiles those without one (the prelude included) as above, without
-  writing files.
+  `rocq repl` loads the .vo (.vos) files of the libraries it requires
+  (the prelude included), which must have been compiled.
 - **Corelib/Init milestone.** `scripts/corelib_init.sh [ROCQ_SOURCES
   [WORKDIR]]` builds the driver, copies `theories/Corelib/Init` of the
   Rocq sources (default `.repos/rocq`) to a scratch directory (outputs are
@@ -1266,5 +1271,4 @@ there are no signals (Ctrl-C does not interrupt), and Coqtop's
   Peano, Wf, Tactics, Tauto, Sumbool, Prelude) compile; each invocation
   loads the .vo files of its dependencies written by the previous ones:
   about 4.5 s for the whole run with the release build (Byte.v about 3 s,
-  Prelude.v 0.03 s), where recompiling the dependencies in each process
-  took about 17 s (Prelude.v 4.4 s).
+  Prelude.v 0.03 s).

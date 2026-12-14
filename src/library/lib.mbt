@@ -227,9 +227,9 @@ let library_info : Ref[LibraryInfo] = Ref(@lib.UserWarn::empty())
 ///|
 /// The attributes declared so far for the library being compiled
 /// ([Attributes deprecated(...)]), a process-global reference upstream
-/// (not upstream: for the in-process compilation of dependencies, which
-/// starts it empty and restores it, as the dependency is compiled by
-/// another process upstream; see src/toplevel/ccompile.mbt).
+/// (not upstream: for tests running several compilations in one process,
+/// which start it empty as a fresh process does; see
+/// src/toplevel/ccompile_wbtest.mbt).
 pub fn Lib::get_library_info() -> LibraryInfo {
   library_info.val
 }

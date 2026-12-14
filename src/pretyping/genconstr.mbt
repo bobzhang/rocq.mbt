@@ -238,7 +238,7 @@ pub impl @clib.VoCodec for GenConstrRaw with vo_encode(self, w) {
 ///|
 pub impl @clib.VoCodec for GenConstrRaw with vo_decode(r) {
   let tag = genconstr_vo_decode_any(r)
-  { tag, v: genconstr_codecs.decode(r) }
+  { tag, v: genconstr_codecs.decode_expected(r, tag.name + "@raw") }
 }
 
 ///|
@@ -250,5 +250,5 @@ pub impl @clib.VoCodec for GenConstrGlb with vo_encode(self, w) {
 ///|
 pub impl @clib.VoCodec for GenConstrGlb with vo_decode(r) {
   let tag = genconstr_vo_decode_any(r)
-  { tag, v: genconstr_codecs.decode(r) }
+  { tag, v: genconstr_codecs.decode_expected(r, tag.name + "@glb") }
 }

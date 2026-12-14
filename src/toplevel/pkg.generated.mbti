@@ -19,8 +19,6 @@ pub fn aux_file_name_for(String) -> String raise
 
 pub fn aux_recording() -> Bool
 
-pub fn compile_dependency(String, String) -> Unit raise
-
 pub fn compile_file(@sysinit.Coqargs, @stm.StmOpt, Coqcargs, @list.List[@sysinit.InjectionCommand]) -> Unit raise
 
 pub fn coqc_main_entry(@list.List[String]) -> Unit raise
@@ -42,8 +40,6 @@ pub let coqtop_specific_usage : @boot.SpecificUsage
 pub let coqtop_toplevel : CustomToplevel[(ToplevelOptions, @stm.StmOpt), VernacState]
 
 pub let custom_coqc : CustomToplevel[((Coqcargs, Color), @stm.StmOpt), @list.List[@sysinit.InjectionCommand]]
-
-pub fn enable_dependency_compilation(@sysinit.Coqargs, @stm.StmOpt) -> Unit
 
 pub fn ensure_exists_with_prefix(src~ : String, tgt~ : String?, src_ext~ : String, tgt_ext~ : String) -> (String, String) raise
 
@@ -86,10 +82,6 @@ pub fn os_flush_stdout() -> Unit
 pub fn os_getcwd() -> String
 
 pub fn os_isatty(Int32) -> Bool
-
-pub fn os_library_cached(String) -> Bool
-
-pub fn os_normalize_path(String) -> String
 
 pub fn os_open_out(String, truncate? : Bool) -> @vernac.OutChannel raise @vernac.SysError
 

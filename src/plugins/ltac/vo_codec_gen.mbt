@@ -2,7 +2,7 @@
 // types stored in compiled libraries (see src/clib/vo_codec.mbt). Do not
 // edit; re-run `python3 scripts/gen_vo_codec.py --regen src/plugins/ltac/vo_codec_gen.mbt`.
 // pkg: src/plugins/ltac
-// types: UnaryStrategy BinaryStrategy NaryStrategy StrategyAst LazyFlag GlobalFlag InversionStrength MessageToken MatchPattern MatchContextHyps MatchRule MlTacticName MlTacticEntry GenAtomicTacticExpr MayEval GenTacticArg GenTacticExprR GTacexpr RTacexpr TacticGrammarObj TentTacticGrammar GrammarTacticProdItemExpr AliasTactic TenvTacdef TenvTacreplace Cmp Test MemUnit TentMlLtacVal
+// types: UnaryStrategy BinaryStrategy NaryStrategy StrategyAst LazyFlag GlobalFlag InversionStrength MessageToken MatchPattern MatchContextHyps MatchRule MlTacticName MlTacticEntry GenAtomicTacticExpr[L:@pretyping.GenLevel] MayEval GenTacticArg[L:@pretyping.GenLevel] GenTacticExprR[L:@pretyping.GenLevel] GTacexpr RTacexpr TacticGrammarObj TentTacticGrammar GrammarTacticProdItemExpr AliasTactic TenvTacdef TenvTacreplace Cmp Test MemUnit TentMlLtacVal
 
 ///|
 pub impl @clib.VoCodec for UnaryStrategy with vo_encode(self, w) {
@@ -442,7 +442,7 @@ pub impl @clib.VoCodec for MlTacticEntry with vo_decode(r) {
 }
 
 ///|
-pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec] @clib.VoCodec for GenAtomicTacticExpr[T, D, P, RP, C, R, N, O, X, L] with vo_encode(self, w) {
+pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec + @pretyping.GenLevel] @clib.VoCodec for GenAtomicTacticExpr[T, D, P, RP, C, R, N, O, X, L] with vo_encode(self, w) {
   match self {
     GenAtomicTacticExpr::TacIntroPattern(a0, a1) => {
       w.tag(0)
@@ -533,7 +533,7 @@ pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoC
 }
 
 ///|
-pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec] @clib.VoCodec for GenAtomicTacticExpr[T, D, P, RP, C, R, N, O, X, L] with vo_decode(r) {
+pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec + @pretyping.GenLevel] @clib.VoCodec for GenAtomicTacticExpr[T, D, P, RP, C, R, N, O, X, L] with vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -674,7 +674,7 @@ pub impl[A : @clib.VoCodec, B : @clib.VoCodec, C : @clib.VoCodec, O : @clib.VoCo
 }
 
 ///|
-pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec] @clib.VoCodec for GenTacticArg[T, D, P, RP, C, R, N, O, X, L] with vo_encode(self, w) {
+pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec + @pretyping.GenLevel] @clib.VoCodec for GenTacticArg[T, D, P, RP, C, R, N, O, X, L] with vo_encode(self, w) {
   match self {
     GenTacticArg::TacGeneric(a0, a1) => {
       w.tag(0)
@@ -710,7 +710,7 @@ pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoC
 }
 
 ///|
-pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec] @clib.VoCodec for GenTacticArg[T, D, P, RP, C, R, N, O, X, L] with vo_decode(r) {
+pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec + @pretyping.GenLevel] @clib.VoCodec for GenTacticArg[T, D, P, RP, C, R, N, O, X, L] with vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -747,7 +747,7 @@ pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoC
 }
 
 ///|
-pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec] @clib.VoCodec for GenTacticExprR[T, D, P, RP, C, R, N, O, X, L] with vo_encode(self, w) {
+pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec + @pretyping.GenLevel] @clib.VoCodec for GenTacticExprR[T, D, P, RP, C, R, N, O, X, L] with vo_encode(self, w) {
   match self {
     GenTacticExprR::TacAtom(a0) => {
       w.tag(0)
@@ -899,7 +899,7 @@ pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoC
 }
 
 ///|
-pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec] @clib.VoCodec for GenTacticExprR[T, D, P, RP, C, R, N, O, X, L] with vo_decode(r) {
+pub impl[T : @clib.VoCodec, D : @clib.VoCodec, P : @clib.VoCodec, RP : @clib.VoCodec, C : @clib.VoCodec, R : @clib.VoCodec, N : @clib.VoCodec, O : @clib.VoCodec, X : @clib.VoCodec, L : @clib.VoCodec + @pretyping.GenLevel] @clib.VoCodec for GenTacticExprR[T, D, P, RP, C, R, N, O, X, L] with vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)

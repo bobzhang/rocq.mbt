@@ -507,7 +507,7 @@ pub impl @clib.VoCodec for RawGenericTactic with vo_encode(self, w) {
 ///|
 pub impl @clib.VoCodec for RawGenericTactic with vo_decode(r) {
   let tag = gtac_vo_decode_any(r)
-  { tag, value: gtac_raw_codecs.decode(r) }
+  { tag, value: gtac_raw_codecs.decode_expected(r, tag.name) }
 }
 
 ///|
@@ -519,5 +519,5 @@ pub impl @clib.VoCodec for GlobGenericTactic with vo_encode(self, w) {
 ///|
 pub impl @clib.VoCodec for GlobGenericTactic with vo_decode(r) {
   let tag = gtac_vo_decode_any(r)
-  { tag, value: gtac_glb_codecs.decode(r) }
+  { tag, value: gtac_glb_codecs.decode_expected(r, tag.name) }
 }

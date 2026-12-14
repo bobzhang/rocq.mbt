@@ -5,62 +5,33 @@
 // PORTING.md, Vernac). [install_os_hooks] installs real implementations
 // built on moonbitlang/x/fs (native target):
 // - [@vernac.set_file_system] (Sys.getcwd, Sys.file_exists,
-//   Sys.is_directory, Sys.readdir, Unix.stat), with the virtual .vo files
-//   described below;
+//   Sys.is_directory, Sys.readdir, Unix.stat);
 // - [@vernac.set_source_file_reader] (Load), [@boot.Util::set_file_reader]
 //   (coq_environment.txt, revision), [@vernac.set_output_file_system]
 //   (Redirect, Topfmt output files), [@vernac.set_dump_universes_writer],
 //   [@interp.set_glob_open_out] / [set_glob_digest_file] (Dumpglob);
-//   [Sys_error] messages are those of OCaml ([strerror errno]);
-// - [@vernac.Library::set_library_store]: the library store of the .vo
-//   strategy below.
+// - [@vernac.Library::set_library_store]: the bytes of the compiled
+//   library files.
+// [Sys_error] messages are those of OCaml: the file name, then
+// [strerror errno] ([os_sys_error]).
 //
 // Compiled libraries (.vo). As upstream, [rocq compile X.v] writes the
 // compiled library X.vo (or X.vos with -vos; with -vok nothing, the build
 // system touches the .vok file), in the format of [ObjFile] (see
 // src/lib/obj_file.mbt and PORTING.md, "Compiled libraries"), and Require
-// reads the .vo file found by Loadpath. The library store of
-// [@vernac.Library::set_library_store] writes and reads the bytes of these
-// files. Deviation (a fallback, not upstream): when a library is required
-// whose .vo file does not exist but whose source does, it is compiled in
-// the same process instead of failing:
-// - The file system seen by Loadpath has a virtual "X.vo" next to every
-//   "X.v" that has no "X.vo" (Sys.file_exists, Sys.readdir, Unix.stat), so
-//   that [Loadpath.locate_absolute_library] / [locate_qualified_library]
-//   find the libraries whose source is in the load path as they would find
-//   the .vo files upstream after a build.
-// - Loading "X.vo": from the per-process cache of the libraries compiled
-//   in this process if present; otherwise from the file X.vo if it exists
-//   (as upstream: a stale .vo file is loaded, and a file in another format
-//   is reported with upstream's bad magic / version number messages);
-//   otherwise, if "X.v" exists, it is compiled in the same process
-//   (Ccompile's [compile_dependency]: the full state and the STM document
-//   are saved, a fresh document is started from the root state as
-//   [Stm.new_doc] does, the library is compiled, saved into the cache, and
-//   the outer state is restored); otherwise the load fails with the
-//   [Sys_error] of [open_in] ("X.vo: No such file or directory"). Each
-//   library is compiled at most once per process; a dependency cycle is a
-//   user error. The flags of the dependency are those of the current
-//   invocation (load path, options), with the -require/prelude injections
-//   of the file that needs it (dropped for the libraries needed by the
-//   prelude itself, as they are compiled with -noinit upstream). The
-//   library compiled on demand is not written to disk (its compilation is
-//   a separate build step upstream), only kept in the cache.
-// - Loadpath selects "X.vos" instead of "X.vo" when [load_vos_libraries]
-//   is set (-vos, -vok, rocq repl) and the file exists and is not empty
-//   (written by [rocq compile -vos]). A missing .vos is never compiled on
-//   demand: no virtual .vos file is shown.
-// - Dumpglob's [open_out] and digest raise the [Sys_error] of the file
-//   system, which the toplevel prints as upstream.
-// - [chdir], [getcwd] and [isatty] are C stubs (os_stubs.c).
+// reads the .vo file found by Loadpath (X.vos instead when
+// [load_vos_libraries] is set: -vos, -vok, rocq repl; see Loadpath). A
+// library whose .vo file does not exist is not found ("Cannot find
+// library"): its dependencies must be compiled first, as upstream.
+// Dumpglob's [open_out] and digest raise the [Sys_error] of the file
+// system, which the toplevel prints as upstream. [chdir], [getcwd],
+// [isatty] and [strerror] are C stubs (os_stubs.c).
 
 ///|
-/// [Sys_error] of a moonbitlang/x/fs error on [path].
+/// The message of the [Sys_error] of a moonbitlang/x/fs error on [path]:
+/// ["path: strerror(errno)"], as OCaml's.
 fn os_sys_error(path : String, e : Error) -> @vernac.SysError {
-  match e {
-    @fs.IOError(msg) => SysError(path + ": " + msg)
-    e => SysError(path + ": " + os_error_message(e))
-  }
+  SysError(path + ": " + os_error_message(e))
 }
 
 ///|
@@ -70,109 +41,57 @@ fn os_strerror(errno : Int32) -> String {
 }
 
 ///|
-fn os_real_file_exists(path : String) -> Bool {
+/// The [strerror] text of an [@fs.IOError] message: moonbitlang/x/fs
+/// writes ["operation path: strerror (errno)"] for the errors of its file
+/// functions and the bare [strerror] text for those of its directory
+/// functions.
+fn os_io_error_message(msg : String) -> String {
+  if msg.has_suffix(")") {
+    match msg.rev_find(" (") {
+      Some(i) => {
+        let code = msg.unsafe_substring(start=i + 2, end=msg.length() - 1)
+        let mut errno = 0
+        for c in code {
+          guard c >= '0' && c <= '9' && errno < 100000 else {
+            errno = 0
+            break
+          }
+          errno = errno * 10 + (c.to_int() - '0'.to_int())
+        }
+        if errno > 0 {
+          return os_strerror(errno)
+        }
+      }
+      None => ()
+    }
+  }
+  msg
+}
+
+///|
+/// [Sys.file_exists]
+fn os_file_exists(path : String) -> Bool {
   @fs.path_exists(path)
 }
 
 ///|
-/// [Filename.chop_suffix f ".vo" ^ ".v"] when [f] ends with ".vo".
-fn os_source_of_vo(f : String) -> String? {
-  if f.has_suffix(".vo") {
-    Some(f.unsafe_substring(start=0, end=f.length() - 1))
-  } else {
-    None
-  }
-}
-
-///|
-/// The normalised absolute name of a file: the key of the library cache.
-pub fn os_normalize_path(f : String) -> String {
-  let abs = if f.has_prefix("/") { f } else { os_getcwd() + "/" + f }
-  let parts : Array[String] = []
-  for p in abs.split("/") {
-    let p = p.to_string()
-    if p == "" || p == "." {
-      continue
-    } else if p == ".." {
-      if parts.length() > 0 {
-        ignore(parts.pop())
-      }
-    } else {
-      parts.push(p)
-    }
-  }
-  "/" + parts.join("/")
-}
-
-///|
-/// The per-process cache of the libraries compiled in this process (the
-/// bytes of their .vo files), keyed by normalised file names.
-let os_vo_cache : Map[String, Bytes] = Map([])
-
-///|
-/// Whether [f] (a .vo file name) is a virtual file: in the cache, or with
-/// a source file next to it (see the header).
-fn os_virtual_vo(f : String) -> Bool {
-  match os_source_of_vo(f) {
-    Some(src) =>
-      os_vo_cache.contains(os_normalize_path(f)) || os_real_file_exists(src)
-    None => false
-  }
-}
-
-///|
-/// [Sys.file_exists], with the virtual .vo files.
-fn os_file_exists(path : String) -> Bool {
-  os_real_file_exists(path) || os_virtual_vo(path)
-}
-
-///|
-/// [Sys.readdir], with the virtual .vo files.
+/// [Sys.readdir]
 fn os_readdir(dir : String) -> Array[String] raise @vernac.SysError {
-  // the real .vo files come first: a virtual one is added only if absent
   let entries = @fs.read_dir(dir) catch { e => raise os_sys_error(dir, e) }
-  let res : Array[String] = []
-  let seen : Map[String, Bool] = Map([])
-  for e in entries {
-    res.push(e)
-    seen.set(e, true)
-  }
-  for e in entries {
-    if e.has_suffix(".v") {
-      let vo = e + "o"
-      if !seen.contains(vo) {
-        res.push(vo)
-        seen.set(vo, true)
-      }
-    }
-  }
-  res
+  entries.to_owned()
 }
 
 ///|
 /// [Sys.is_directory]
 fn os_is_directory(path : String) -> Bool raise @vernac.SysError {
-  if !os_real_file_exists(path) {
-    // a virtual .vo file is a regular file
-    if os_virtual_vo(path) {
-      return false
-    }
-    raise @vernac.SysError(path + ": No such file or directory")
-  }
   @fs.is_dir(path) catch {
     e => raise os_sys_error(path, e)
   }
 }
 
 ///|
-/// [Unix.stat], with the virtual .vo files (regular files of size 1).
+/// [Unix.stat]
 fn os_stat(path : String) -> @vernac.FileStat raise @vernac.UnixError {
-  if !os_real_file_exists(path) {
-    if os_virtual_vo(path) {
-      return { st_kind: StatReg, st_size: 1L, }
-    }
-    raise UnixError("ENOENT: No such file or directory (stat, " + path + ")")
-  }
   let kind = @fs.kind(path) catch {
     e => raise UnixError(os_error_message(e) + " (stat, " + path + ")")
   }
@@ -192,7 +111,7 @@ fn os_stat(path : String) -> @vernac.FileStat raise @vernac.UnixError {
 }
 
 ///|
-/// The file system of Loadpath (see the header).
+/// The file system of Loadpath.
 pub fn os_file_system() -> @vernac.FileSystem {
   {
     getcwd: os_getcwd,
@@ -207,16 +126,16 @@ pub fn os_file_system() -> @vernac.FileSystem {
 ///|
 /// [open_in] + read the whole file (UTF-8).
 pub fn os_read_file(path : String) -> String raise @vernac.SysError {
-  if !os_real_file_exists(path) {
-    raise @vernac.SysError(path + ": No such file or directory")
-  }
   @fs.read_file_to_string(path) catch {
     e => raise os_sys_error(path, e)
   }
 }
 
 ///|
-/// An output channel writing to a file, buffered until [flush]/[close].
+/// An output channel writing to a file, buffered until [flush]/[close]:
+/// [open_out_gen ([Open_wronly; Open_creat; Open_text] @ (if truncate then
+/// [Open_trunc] else [])) 0o666 path] (without [Open_append]: a file
+/// opened without truncation is written from its start, as upstream).
 pub fn os_open_out(
   path : String,
   truncate~ : Bool = true,
@@ -226,7 +145,13 @@ pub fn os_open_out(
   } else {
     OpenOrCreate
   }
-  let file = @fs.open(path, mode=WriteOnly, create_mode~, append=!truncate) catch {
+  let file = @fs.open(
+    path,
+    mode=WriteOnly,
+    create_mode~,
+    append=false,
+    permission=0o666,
+  ) catch {
     e => raise os_sys_error(path, e)
   }
   let buf = StringBuilder()
@@ -285,69 +210,27 @@ pub fn os_digest_file(f : String) -> String raise @vernac.SysError {
 // The library store
 
 ///|
-/// The function compiling a library from source on demand (installed by
-/// Ccompile): [compile_dependency(source, vo_file)].
-let os_compile_dependency : Ref[(String, String) -> Unit raise] = Ref((src, _) => {
-  raise @vernac.SysError("cannot compile " + src + ": no compiler installed")
-})
-
-///|
-/// The number of library compilations in progress; a .vo file is written
-/// to disk only by the outermost one (see the header).
-let os_compile_depth : Ref[Int32] = Ref(0)
-
-///|
-/// [ObjFile.open_in]: the bytes of a .vo file (see the header).
-fn os_load_library(f : String) -> Bytes raise {
-  let key = os_normalize_path(f)
-  match os_vo_cache.get(key) {
-    Some(vo) => vo
-    None =>
-      if os_real_file_exists(f) {
-        @fs.read_file_to_bytes(f) catch {
-          e => raise os_sys_error(f, e)
-        }
-      } else {
-        match os_source_of_vo(f) {
-          Some(src) if os_real_file_exists(src) => {
-            (os_compile_dependency.val)(src, f)
-            match os_vo_cache.get(key) {
-              Some(vo) => vo
-              None =>
-                raise @vernac.SysError(
-                  f + ": the compilation of " + src + " did not produce it",
-                )
-            }
-          }
-          _ => raise @vernac.SysError(f + ": No such file or directory")
-        }
-      }
+/// [ObjFile.open_in]: the bytes of a .vo file.
+fn os_load_library(f : String) -> Bytes raise @vernac.SysError {
+  @fs.read_file_to_bytes(f) catch {
+    e => raise os_sys_error(f, e)
   }
 }
 
 ///|
 /// [ObjFile.open_out] ... [close_out]: write a .vo file; on failure the
 /// file is removed, as upstream.
-fn os_save_library(f : String, vo : Bytes) -> Unit raise {
-  os_vo_cache.set(os_normalize_path(f), vo)
-  if os_compile_depth.val <= 1 {
-    @fs.write_bytes_to_file(f, vo) catch {
-      e => {
-        if os_real_file_exists(f) {
-          @fs.remove_file(f) catch {
-            _ => ()
-          }
+fn os_save_library(f : String, vo : Bytes) -> Unit raise @vernac.SysError {
+  @fs.write_bytes_to_file(f, vo) catch {
+    e => {
+      if @fs.path_exists(f) {
+        @fs.remove_file(f) catch {
+          _ => ()
         }
-        raise os_sys_error(f, e)
       }
+      raise os_sys_error(f, e)
     }
   }
-}
-
-///|
-/// Whether a library is in the per-process cache.
-pub fn os_library_cached(f : String) -> Bool {
-  os_vo_cache.contains(os_normalize_path(f))
 }
 
 ///|
@@ -517,7 +400,7 @@ fn os_stdin_drop(n : Int32) -> Unit {
 /// The message of an OS error.
 fn os_error_message(e : Error) -> String {
   match e {
-    @fs.IOError(m) => m
+    @fs.IOError(m) => os_io_error_message(m)
     @vernac.SysError(m) => m
     @vernac.UnixError(m) => m
     // the errors of moonbitlang/x/fs's [open]/[read_file]: OCaml's

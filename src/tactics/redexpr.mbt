@@ -394,7 +394,10 @@ let redexpr_user_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs::new(
 )
 
 ///|
-pub impl[L] @clib.VoCodec for UserRedExpr[L] with vo_encode(self, w) {
+pub impl[L : @pretyping.GenLevel] @clib.VoCodec for UserRedExpr[L] with vo_encode(
+  self,
+  w,
+) {
   match redexpr_user_names.get(self.tag) {
     Some(name) => w.string(name)
     None => abort("Redexpr.User: unknown user reduction")
@@ -403,13 +406,20 @@ pub impl[L] @clib.VoCodec for UserRedExpr[L] with vo_encode(self, w) {
 }
 
 ///|
-pub impl[L] @clib.VoCodec for UserRedExpr[L] with vo_decode(r) {
+pub impl[L : @pretyping.GenLevel] @clib.VoCodec for UserRedExpr[L] with vo_decode(
+  r,
+) {
   let name = r.string()
   let tag = match redexpr_user_dyn.name(name) {
     Some(id) => id
     None => raise @clib.VoDecodeError("unknown user reduction " + name)
   }
-  { tag, v: redexpr_user_codecs.decode(r) }
+  // the payload is of this reduction, at level [L]
+  let v = redexpr_user_codecs.decode_expected(
+    r,
+    name + "(" + L::level_name() + ")",
+  )
+  { tag, v }
 }
 
 ///|

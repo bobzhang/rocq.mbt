@@ -15,9 +15,6 @@
 //   scheduler's compilation hints (see src/stm).
 // - [%S] is OCaml's [String.escaped] between double quotes
 //   ([aux_escaped]).
-// - [aux_suspend] / [aux_resume] (not upstream) suspend the file of the
-//   current compilation during the in-process compilation of a dependency
-//   (ccompile.mbt), which upstream runs in another process.
 
 ///|
 let aux_version : Int32 = 1
@@ -130,38 +127,6 @@ fn aux_install_recorders(on : Bool) -> Unit {
     @vernac.set_aux_file_recorder(None)
     @vernac.ProofUsing::set_aux_recorder(None)
   }
-}
-
-///|
-/// The state of the auxiliary file: channel, current location, recorders.
-priv struct AuxState {
-  oc : @vernac.OutChannel?
-  loc : @lib.Loc?
-  recorders : Bool
-}
-
-///|
-/// Suspend the auxiliary file of the current compilation, without closing
-/// it, for the in-process compilation of a dependency (not upstream, see
-/// ccompile.mbt): nothing is recorded until [aux_resume].
-fn aux_suspend() -> AuxState {
-  let st = {
-    oc: aux_oc.val,
-    loc: aux_current_loc.val,
-    recorders: aux_recorders_installed.val,
-  }
-  aux_oc.val = None
-  aux_current_loc.val = None
-  aux_install_recorders(false)
-  st
-}
-
-///|
-/// Resume the auxiliary file suspended by [aux_suspend].
-fn aux_resume(st : AuxState) -> Unit {
-  aux_oc.val = st.oc
-  aux_current_loc.val = st.loc
-  aux_install_recorders(st.recorders)
 }
 
 ///|

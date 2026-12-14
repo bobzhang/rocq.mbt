@@ -1882,6 +1882,7 @@ pub(all) enum Freshness {
 pub enum GLevel {
 }
 pub impl @clib.VoCodec for GLevel
+pub impl GenLevel for GLevel
 
 pub(all) enum GenArgView[L] {
   GAExtra(ArgTAny)
@@ -1993,7 +1994,7 @@ pub struct GenericArgument[L] {
 }
 pub fn[L] GenericArgument::argument_type(Self[L]) -> ArgumentType
 pub fn[L] GenericArgument::view(Self[L]) -> GenArgView[L]
-pub impl[L] @clib.VoCodec for GenericArgument[L]
+pub impl[L : GenLevel] @clib.VoCodec for GenericArgument[L]
 
 pub enum Geninterp {
 }
@@ -2493,6 +2494,7 @@ pub fn PrintingFlags::make_raw(Self) -> Self
 pub enum RLevel {
 }
 pub impl @clib.VoCodec for RLevel
+pub impl GenLevel for RLevel
 
 #derive(Eq, @debug.Debug)
 pub(all) struct RecordsFlags {
@@ -2620,6 +2622,7 @@ pub struct SubtermCache {
 pub enum TLevel {
 }
 pub impl @clib.VoCodec for TLevel
+pub impl GenLevel for TLevel
 
 #derive(@debug.Debug)
 pub(all) struct Telescope {
@@ -2980,3 +2983,6 @@ pub type WithOccurrences[A] = (OccurrencesGen[Int32], A)
 pub type WithOccurrencesExpr[A] = (OccurrencesGen[OrVar[Int32]], A)
 
 // Traits
+pub trait GenLevel {
+  fn level_name() -> String
+}

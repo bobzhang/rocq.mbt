@@ -1113,10 +1113,9 @@ pub fn Stm::restore(d : StmVcs) -> Unit {
 /// The global state of the document manager (not upstream): the VCS and
 /// the per-document globals ([VCS.doc_type], [VCS.ldir], the current state
 /// id, the compilation hints and the task queue) and the options
-/// ([AsyncOpts.cur_opt], see [set_nested_options]). A toplevel that compiles a
-/// library in the middle of another document (the on-demand compilation of
-/// dependencies of src/toplevel, a separate process upstream) saves and
-/// restores it around the nested document.
+/// ([AsyncOpts.cur_opt], see [set_nested_options]). Tests that run several
+/// compilations in one process (separate processes upstream, e.g.
+/// src/toplevel/ccompile_wbtest.mbt) save and restore it around each one.
 pub struct StmGlobals {
   priv vcs : StmVcs
   priv doc_type : StmDocType
@@ -1155,8 +1154,8 @@ pub fn Stm::restore_globals(g : StmGlobals) -> Unit {
 
 ///|
 /// Replace the options set by [init_process] (not upstream): the options of
-/// a nested document, compiled between [save_globals] and [restore_globals]
-/// (a separate process upstream, initialised with its own options).
+/// a document compiled between [save_globals] and [restore_globals] (a
+/// separate process upstream, initialised with its own options).
 pub fn Stm::set_nested_options(o : StmOpt) -> Unit {
   stm_cur_opt_ref.val = Some(o)
 }

@@ -1785,7 +1785,7 @@ pub struct UserRed[R, G] {
 pub struct UserRedExpr[L] {
   // private fields
 }
-pub impl[L] @clib.VoCodec for UserRedExpr[L]
+pub impl[L : @pretyping.GenLevel] @clib.VoCodec for UserRedExpr[L]
 
 pub(all) struct UserRedSpec[R, G] {
   ured_intern : (@interp.LtacSign, R) -> G raise
