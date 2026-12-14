@@ -16,8 +16,6 @@ import {
   "moonbitlang/core/immut/sorted_map",
   "moonbitlang/core/immut/sorted_set",
   "moonbitlang/core/list",
-  "moonbitlang/core/hashmap",
-  "moonbitlang/core/string",
   "moonbitlang/core/encoding/utf8",
 }
 
