@@ -30,7 +30,8 @@
      [Procq.Constr] and [Pvernac.Vernac_] ([natural], [constr], [lconstr],
      [term], [pattern], [gallina_ext]) and the witnesses of [Stdarg]
      ([wit_constr], [wit_global]) that the grammar rules name unqualified
-     are package-level aliases defined in the first code block.
+     are package-level aliases (ssr_aliases.mbt, shared with
+     ssrparser.mlg).
      [Attributes.locality] is [@vernac.attr_locality]
      ([--qualid Attributes=@vernac.attr_]).
    - [Ssrview.AdaptorDb.Forward] & co. are [AdaptorKind::Forward] & co.
@@ -55,53 +56,9 @@
 // the code blocks are copied verbatim). See ssrvernac.mlg for the
 // deviations.
 
-///|
-/// [Procq.Prim.natural] (upstream opens [Procq.Prim])
-#warnings("-unused_value")
-let natural : @parsing.Entry[Int] = @parsing.natural
-
-///|
-/// [Procq.Constr.constr] (upstream opens [Procq.Constr])
-#warnings("-unused_value")
-let constr : @parsing.Entry[@interp.ConstrExpr] = @parsing.constr
-
-///|
-/// [Procq.Constr.lconstr]
-#warnings("-unused_value")
-let lconstr : @parsing.Entry[@interp.ConstrExpr] = @parsing.lconstr
-
-///|
-/// [Procq.Constr.term]
-#warnings("-unused_value")
-let term : @parsing.Entry[@interp.ConstrExpr] = @parsing.term
-
-///|
-/// [Procq.Constr.pattern]
-#warnings("-unused_value")
-let pattern : @parsing.Entry[@interp.CasesPatternExpr] = @parsing.pattern
-
-///|
-/// [Pvernac.Vernac_.gallina_ext] (upstream opens [Pvernac.Vernac_])
-#warnings("-unused_value")
-let gallina_ext : @parsing.Entry[@vernac.VernacExprGen[@vernac.SynterpVernacExpr]] = @vernac.gallina_ext
-
-///|
-/// [Stdarg.wit_constr] (upstream opens [Stdarg])
-#warnings("-unused_value")
-let wit_constr : @pretyping.GenargType[
-  @interp.ConstrExpr,
-  @interp.GlobConstrAndExpr,
-  @kernel.Constr,
-] = @tactics.wit_constr
-
-///|
-/// [Stdarg.wit_global]
-#warnings("-unused_value")
-let wit_global : @pretyping.GenargType[
-  @library.Qualid,
-  @pretyping.OrVar[(@lib.Loc?, @kernel.GlobRef)],
-  @kernel.GlobRef,
-] = @tactics.wit_global
+// The entries and witnesses named unqualified by the grammar rules
+// ([natural], [constr], [lconstr], [term], [pattern], [gallina_ext],
+// [wit_constr], [wit_global]) are package-level aliases (ssr_aliases.mbt).
 
 }
 
