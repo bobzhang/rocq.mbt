@@ -1182,3 +1182,1003 @@ test "ocaml: axioms, foreign constants and callbacks (Extraction_ffi.out)" {
     ),
   )
 }
+
+///|
+test "ocaml: custom matches, if-then-else, let-in, local fixpoints, literals" {
+  let top = bkt_mp()
+  let st = bkt_state(Ocaml)
+  let nat = bkt_nat(top)
+  let bool = bkt_bool(top)
+  bkt_register(st, nat)
+  bkt_register(st, bool)
+  let natt = bkt_glob(bkt_ind_in(top, "nat"))
+  let boolt = bkt_glob(bkt_ind_in(top, "bool"))
+  let nil : @list.List[MlIdent] = @list.List([])
+  let add = bkt_const("add")
+  let dadd = Dfix(
+    [add],
+    [
+      bkt_lams(
+        ["n", "m"],
+        MLcase(natt, MLrel(2), [
+          (nil, Pusual(bkt_cons_in(top, "nat", 1)), MLrel(1)),
+          (
+            bkt_ids(["p"]),
+            Pusual(bkt_cons_in(top, "nat", 2)),
+            bkt_cons(natt, bkt_cons_in(top, "nat", 2), [
+              bkt_app(MLglob(add), [MLrel(1), MLrel(2)]),
+            ]),
+          ),
+        ]),
+      ),
+    ],
+    [bkt_arr([natt, natt, natt])],
+  )
+  let andb = Dterm(
+    bkt_const("andb"),
+    bkt_lams(
+      ["b", "c"],
+      MLcase(boolt, MLrel(2), [
+        (nil, Pusual(bkt_cons_in(top, "bool", 1)), MLrel(1)),
+        (
+          nil,
+          Pusual(bkt_cons_in(top, "bool", 2)),
+          bkt_cons(boolt, bkt_cons_in(top, "bool", 2), []),
+        ),
+      ]),
+    ),
+    bkt_arr([boolt, boolt, boolt]),
+  )
+  let double = Dterm(
+    bkt_const("double"),
+    bkt_lams(
+      ["x"],
+      MLletin(
+        Id("y"),
+        bkt_app(MLglob(add), [MLrel(1), MLrel(1)]),
+        bkt_app(MLglob(add), [MLrel(1), MLrel(1)]),
+      ),
+    ),
+    bkt_arr([natt, natt]),
+  )
+  let h = Dterm(
+    bkt_const("h"),
+    bkt_lams(
+      ["n"],
+      bkt_app(
+        MLfix(0, ["loop"], [bkt_lams(["m"], bkt_app(MLrel(2), [MLrel(1)]))]),
+        [MLrel(1)],
+      ),
+    ),
+    bkt_arr([natt, natt]),
+  )
+  let e = Dterm(
+    bkt_const("e"),
+    bkt_lams(
+      ["x"],
+      bkt_app(MLglob(add), [MLexn("absurd case"), MLdummy(Kprop)]),
+    ),
+    bkt_arr([natt, natt]),
+  )
+  let lit1 = Dterm(bkt_const("lit1"), MLuint(5L), Tunknown)
+  let lit2 = Dterm(bkt_const("lit2"), MLfloat(1.5), Tunknown)
+  let lit3 = Dterm(bkt_const("lit3"), MLstring(b"a\"b"), Tunknown)
+  let lit4 = Dterm(
+    bkt_const("lit4"),
+    MLparray([MLuint(1L), MLuint(2L)], MLuint(0L)),
+    Tunknown,
+  )
+  let tup = Dterm(
+    bkt_const("tup"),
+    MLtuple(bkt_l([MLuint(1L), MLmagic(MLuint(2L))])),
+    Tunknown,
+  )
+  let struc = bkt_struc([
+    ("nat", Dind(nat)),
+    ("bool", Dind(bool)),
+    ("add", dadd),
+    ("andb", andb),
+    ("double", double),
+    ("h", h),
+    ("e", e),
+    ("lit1", lit1),
+    ("lit2", lit2),
+    ("lit3", lit3),
+    ("lit4", lit4),
+    ("tup", tup),
+  ])
+  let s = bkt_with_lang(Ocaml, () => {
+    let p = (d : MlDecl) => bkt_print_one_decl(st, struc, top, d)
+    let s1 = [p(double), p(h), p(e), p(lit1), p(lit2), p(lit3), p(lit4), p(tup)]
+    // Extract Inductive bool => "bool" [ "true" "false" ]
+    bkt_custom_inline(bkt_ind_in(top, "bool"), "bool")
+    bkt_custom_inline(bkt_cons_in(top, "bool", 1), "true")
+    bkt_custom_inline(bkt_cons_in(top, "bool", 2), "false")
+    // Extract Inductive nat => "int" [ "0" "succ" ] "(fun fO fS n -> ...)"
+    bkt_custom_inline(bkt_ind_in(top, "nat"), "int")
+    bkt_custom_inline(bkt_cons_in(top, "nat", 1), "0")
+    bkt_custom_inline(bkt_cons_in(top, "nat", 2), "succ")
+    add_custom_match(
+      bkt_ind_in(top, "nat"),
+      "(fun fO fS n -> if n=0 then fO () else fS (n-1))",
+    )
+    (s1 + [p(dadd), p(andb), p(Dind(nat))]).join("\n")
+  })
+  inspect(
+    s,
+    content=(
+      #|(** val double : nat -> nat **)
+      #|
+      #|let double x =
+      #|  let y = add x x in add y y
+      #|(** val h : nat -> nat **)
+      #|
+      #|let h n =
+      #|  let rec loop m =
+      #|    loop m
+      #|  in loop n
+      #|(** val e : nat -> nat **)
+      #|
+      #|let e x =
+      #|  add (assert false (* absurd case *)) __
+      #|(** val lit1 : __ **)
+      #|
+      #|let lit1 =
+      #|  (Uint63.of_int (5))
+      #|(** val lit2 : __ **)
+      #|
+      #|let lit2 =
+      #|  (Float64.of_float (0x1.8p+0))
+      #|(** val lit3 : __ **)
+      #|
+      #|let lit3 =
+      #|  (Pstring.unsafe_of_string "a\"b")
+      #|(** val lit4 : __ **)
+      #|
+      #|let lit4 =
+      #|  (ExtrNative.of_array [|(Uint63.of_int (1)); (Uint63.of_int (2))|]
+      #|    (Uint63.of_int (0)))
+      #|(** val tup : __ **)
+      #|
+      #|let tup =
+      #|  ((Uint63.of_int (1)), (Obj.magic (Uint63.of_int (2))))
+      #|(** val add : int -> int -> int **)
+      #|
+      #|let rec add n m =
+      #|  (fun fO fS n -> if n=0 then fO () else fS (n-1))
+      #|    (fun _ -> m)
+      #|    (fun p -> succ (add p m))
+      #|    n
+      #|(** val andb : bool -> bool -> bool **)
+      #|
+      #|let andb b c =
+      #|  if b then c else false
+      #|
+    ),
+  )
+}
+
+///|
+test "ocaml: coinductives, type definitions, logical, mutual and empty inductives" {
+  let top = bkt_mp()
+  let st = bkt_state(Ocaml)
+  let nat = bkt_nat(top)
+  bkt_register(st, nat)
+  let natt = bkt_glob(bkt_ind_in(top, "nat"))
+  let streamt = (t : MlType) => Tglob(bkt_ind_in(top, "stream"), @list.List([t]))
+  let stream = bkt_ind1(top, Coinductive, "stream", ["A"], [
+    ("Cons", [Tvar(1), streamt(Tvar(1))]),
+  ])
+  bkt_register(st, stream)
+  let ones = Dterm(
+    bkt_const("ones"),
+    bkt_cons(streamt(natt), bkt_cons_in(top, "stream", 1), [
+      bkt_cons(natt, bkt_cons_in(top, "nat", 2), [
+        bkt_cons(natt, bkt_cons_in(top, "nat", 1), []),
+      ]),
+      MLglob(bkt_const("ones")),
+    ]),
+    streamt(natt),
+  )
+  let hd = Dterm(
+    bkt_const("hd"),
+    bkt_lams(
+      ["s"],
+      MLcase(streamt(Tvar(1)), MLrel(1), [
+        (bkt_ids(["a", "tl"]), Pusual(bkt_cons_in(top, "stream", 1)), MLrel(2)),
+      ]),
+    ),
+    bkt_arr([streamt(Tvar(1)), Tvar(1)]),
+  )
+  let pair = Dtype(
+    bkt_const("pair"),
+    @list.List(["A"]),
+    Tglob(bkt_ind_in(top, "prod"), @list.List([Tvar(1), Tvar(1)])),
+  )
+  let ax = Dtype(bkt_const("ax"), @list.List([]), Taxiom)
+  let ct = Dtype(bkt_const("ct"), @list.List(["A"]), Tunknown)
+  // P (logical) and t, u mutual
+  let tt = bkt_glob(bkt_ind_in(top, "t"))
+  let mutual : MlInd = {
+    ind_kind: Standard,
+    ind_nparams: 0,
+    ind_packets: [
+      {
+        ip_typename: "P",
+        ip_typename_ref: { glob: IndRef({ mind: bkt_kn(top, "t"), idx: 0 }), inst: InfvInst::empty() },
+        ip_consnames: ["p1", "p2"],
+        ip_consnames_ref: [],
+        ip_logical: true,
+        ip_sign: @list.List([]),
+        ip_vars: @list.List([]),
+        ip_types: [],
+      },
+      {
+        ip_typename: "t",
+        ip_typename_ref: { glob: IndRef({ mind: bkt_kn(top, "t"), idx: 1 }), inst: InfvInst::empty() },
+        ip_consnames: ["A"],
+        ip_consnames_ref: [
+          { glob: ConstructRef({ ind: { mind: bkt_kn(top, "t"), idx: 1 }, idx: 1 }), inst: InfvInst::empty() },
+        ],
+        ip_logical: false,
+        ip_sign: @list.List([]),
+        ip_vars: @list.List([]),
+        ip_types: [
+          @list.List([
+            Tglob(
+              { glob: IndRef({ mind: bkt_kn(top, "t"), idx: 2 }), inst: InfvInst::empty() },
+              @list.List([]),
+            ),
+          ]),
+        ],
+      },
+      {
+        ip_typename: "u",
+        ip_typename_ref: { glob: IndRef({ mind: bkt_kn(top, "t"), idx: 2 }), inst: InfvInst::empty() },
+        ip_consnames: ["B", "C"],
+        ip_consnames_ref: [
+          { glob: ConstructRef({ ind: { mind: bkt_kn(top, "t"), idx: 2 }, idx: 1 }), inst: InfvInst::empty() },
+          { glob: ConstructRef({ ind: { mind: bkt_kn(top, "t"), idx: 2 }, idx: 2 }), inst: InfvInst::empty() },
+        ],
+        ip_logical: false,
+        ip_sign: @list.List([]),
+        ip_vars: @list.List([]),
+        ip_types: [
+          @list.List([
+            Tglob(
+              { glob: IndRef({ mind: bkt_kn(top, "t"), idx: 1 }), inst: InfvInst::empty() },
+              @list.List([]),
+            ),
+            natt,
+          ]),
+          @list.List([]),
+        ],
+      },
+    ],
+    ind_equiv: NoEquiv,
+  }
+  ignore(tt)
+  bkt_register(st, mutual)
+  let empty = bkt_ind1(top, Standard, "empty", [], [])
+  bkt_register(st, empty)
+  let ren = { ..bkt_ind1(top, Standard, "r", [], [("R", [])]), ind_equiv: RenEquiv("M") }
+  bkt_register(st, ren)
+  let struc = bkt_struc([
+    ("nat", Dind(nat)),
+    ("stream", Dind(stream)),
+    ("ones", ones),
+    ("hd", hd),
+    ("pair", pair),
+    ("ax", ax),
+    ("ct", ct),
+    ("t", Dind(mutual)),
+    ("empty", Dind(empty)),
+    ("r", Dind(ren)),
+  ])
+  let s = bkt_with_lang(Ocaml, () => {
+    let p = (d : MlDecl) => bkt_print_one_decl(st, struc, top, d)
+    let s1 = [
+      p(Dind(stream)),
+      p(ones),
+      p(hd),
+      p(pair),
+      p(ax),
+      p(Dind(mutual)),
+      p(Dind(empty)),
+      p(Dind(ren)),
+    ]
+    // Extract Constant ct "'a" => "'a list"
+    add_custom(bkt_const("ct"), @list.List(["'a"]), "'a list")
+    (s1 + [p(ct)]).join("\n")
+  })
+  inspect(
+    s,
+    content=(
+      #|type 'a stream = 'a __stream Lazy.t
+      #|and 'a __stream =
+      #|| Cons of 'a * 'a stream
+      #|(** val ones : nat stream **)
+      #|
+      #|let ones =
+      #|  lazy (Cons ((S O), ones))
+      #|(** val hd : 'a1 stream -> 'a1 **)
+      #|
+      #|let hd s =
+      #|  let Cons (a, tl) = Lazy.force s in a
+      #|type 'a pair = ('a, 'a) prod
+      #|type ax (* AXIOM TO BE REALIZED *)
+      #|(* P : logical inductive *)
+      #|(* with constructors : p1 p2 *)
+      #|type t =
+      #|| A of u
+      #|and u =
+      #|| B of t * nat
+      #|| C
+      #|type empty = |
+      #|type r = M.r =
+      #|| R
+      #|type 'a ct = 'a list
+    ),
+  )
+}
+
+///|
+test "ocaml: signatures (pp_sig)" {
+  let top = bkt_mp()
+  let mp_m = @kernel.ModPath::MPdot(top, "M")
+  let mp_s = @kernel.ModPath::MPdot(top, "S")
+  let mp_f = @kernel.ModPath::MPdot(top, "F")
+  let x : @kernel.MBId = { uid: 7, id: "X", dp: @kernel.DirPath::make(["Bkt", "Top"]) }
+  let st = bkt_state(Ocaml)
+  let nat = bkt_nat(top)
+  bkt_register(st, nat)
+  let natt = bkt_glob(bkt_ind_in(top, "nat"))
+  let sign : MlSignature = @list.List([
+    (
+      top,
+      @list.List([
+        ("nat", Spec(Sind(nat))),
+        ("add", Spec(Sval(bkt_const("add"), bkt_arr([natt, natt, natt])))),
+        ("t", Spec(Stype(bkt_const("t"), @list.List(["A"]), None))),
+        ("ax", Spec(Stype(bkt_const("ax"), @list.List([]), Some(Taxiom)))),
+        ("two", Spec(Stype(bkt_const("two"), @list.List([]), Some(natt)))),
+        (
+          "M",
+          Smodule(
+            MTsig(
+              mp_m,
+              @list.List([("x", Spec(Sval(bkt_const_in(mp_m, "x"), natt)))]),
+            ),
+          ),
+        ),
+        (
+          "S",
+          Smodtype(
+            MTsig(
+              mp_s,
+              @list.List([
+                ("u", Spec(Stype(bkt_const_in(mp_s, "u"), @list.List([]), None))),
+              ]),
+            ),
+          ),
+        ),
+        (
+          "F",
+          Smodtype(
+            MTfunsig(
+              x,
+              MTident(mp_s),
+              MTsig(
+                mp_f,
+                @list.List([("y", Spec(Sval(bkt_const_in(mp_f, "y"), natt)))]),
+              ),
+            ),
+          ),
+        ),
+        (
+          "W",
+          Smodule(
+            MTwith(
+              MTident(mp_s),
+              ML_With_type(InfvInst::empty(), @list.List(["u"]), @list.List([]), natt),
+            ),
+          ),
+        ),
+        (
+          "V",
+          Smodule(MTwith(MTident(mp_s), ML_With_module(@list.List(["Z"]), mp_m))),
+        ),
+      ]),
+    ),
+  ])
+  let s = bkt_with_lang(Ocaml, () => {
+    st.reset()
+    let si = st.set_phase(Intf)
+    let d = descr()
+    let usf = { mldummy: false, tdummy: false, tunknown: true, magic: false }
+    bkt_render([
+      (d.sig_preamble)(si, "Main", Some(@lib.str("a comment")), @sorted_set.SortedSet::empty(), usf),
+      (d.pp_sig)(si, sign),
+    ])
+  })
+  inspect(
+    s,
+    content=(
+      #|(* a comment *)
+      #|
+      #|
+      #|type __ = Obj.t
+      #|
+      #|type nat =
+      #|| O
+      #|| S of nat
+      #|
+      #|val add : nat -> nat -> nat
+      #|
+      #|type 'a t
+      #|
+      #|type ax (* AXIOM TO BE REALIZED *)
+      #|
+      #|type two = nat
+      #|
+      #|module M :
+      #| sig
+      #|  val x : nat
+      #| end
+      #|
+      #|module type S =
+      #| sig
+      #|  type u
+      #| end
+      #|
+      #|module type F =
+      #| functor (X:S) ->
+      #| sig
+      #|  val y : nat
+      #| end
+      #|
+      #|module W :
+      #| S with type u = nat
+      #|
+      #|module V :
+      #| S with module Z = M
+      #|
+    ),
+  )
+}
+
+// Haskell
+
+///|
+test "haskell: type definitions and singletons (bug_20711.out)" {
+  let top = bkt_mp()
+  let st = bkt_state(Haskell)
+  let bool = bkt_bool(top)
+  bkt_register(st, bool)
+  let foo = Dtype(
+    bkt_const("foo"),
+    @list.List([]),
+    bkt_glob(bkt_ind_in(top, "bool")),
+  )
+  let wrapper = bkt_ind1(top, Singleton, "Wrapper", [], [
+    ("Build_Wrapper", [bkt_glob(bkt_const("foo"))]),
+  ])
+  bkt_register(st, wrapper)
+  let struc = bkt_struc([
+    ("bool", Dind(bool)),
+    ("foo", foo),
+    ("Wrapper", Dind(wrapper)),
+  ])
+  let s = bkt_with_lang(Haskell, () => bkt_print_structure(st, struc))
+  inspect(
+    s,
+    content=(
+      #|module Main where
+      #|
+      #|import qualified Prelude
+      #|
+      #|data Bool =
+      #|   True
+      #| | False
+      #|
+      #|type Foo = Bool
+      #|
+      #|type Wrapper = Foo
+      #|  -- singleton inductive, whose constructor was Build_Wrapper
+      #|  
+      #|
+    ),
+  )
+}
+
+///|
+test "haskell: logical inductives (bug_17369.out, Printing Width 60)" {
+  let top = bkt_mp()
+  let st = bkt_state(Haskell)
+  let p = bkt_ind1(
+    top,
+    Standard,
+    "my_inductive_prop",
+    [],
+    [1, 2, 3, 4, 5, 6, 7].map(i => ("constr_\{i}", [])),
+    logical=true,
+  )
+  let struc = bkt_struc([("my_inductive_prop", Dind(p))])
+  let s = bkt_with_lang(Haskell, () => bkt_print_one_decl(
+    st,
+    struc,
+    top,
+    Dind(p),
+    margin=60,
+  ))
+  inspect(
+    s,
+    content=(
+      #|{- my_inductive_prop : logical inductive
+      #|   with constructors : constr_1 constr_2 constr_3 constr_4
+      #|   constr_5 constr_6 constr_7 -}
+    ),
+  )
+}
+
+///|
+test "haskell: functions, cases, let-in, unsafeCoerce and the preamble" {
+  let top = bkt_mp()
+  let st = bkt_state(Haskell)
+  let nat = bkt_nat(top)
+  let option = bkt_option(top)
+  bkt_register(st, nat)
+  bkt_register(st, option)
+  let natt = bkt_glob(bkt_ind_in(top, "nat"))
+  let optt = (t : MlType) => Tglob(bkt_ind_in(top, "option"), @list.List([t]))
+  let nil : @list.List[MlIdent] = @list.List([])
+  let add = bkt_const("add")
+  let dadd = Dfix(
+    [add],
+    [
+      bkt_lams(
+        ["n", "m"],
+        MLcase(natt, MLrel(2), [
+          (nil, Pusual(bkt_cons_in(top, "nat", 1)), MLrel(1)),
+          (
+            bkt_ids(["p"]),
+            Pusual(bkt_cons_in(top, "nat", 2)),
+            bkt_cons(natt, bkt_cons_in(top, "nat", 2), [
+              bkt_app(MLglob(add), [MLrel(1), MLrel(2)]),
+            ]),
+          ),
+        ]),
+      ),
+    ],
+    [bkt_arr([natt, natt, natt])],
+  )
+  let double = Dterm(
+    bkt_const("double"),
+    bkt_lams(
+      ["x"],
+      MLletin(
+        Id("y"),
+        bkt_app(MLglob(add), [MLrel(1), MLrel(1)]),
+        bkt_app(MLglob(add), [MLrel(1), MLrel(1)]),
+      ),
+    ),
+    bkt_arr([natt, natt]),
+  )
+  let get = Dterm(
+    bkt_const("get"),
+    bkt_lams(
+      ["o", "d"],
+      MLcase(optt(Tvar(1)), MLrel(2), [
+        (bkt_ids(["x"]), Pusual(bkt_cons_in(top, "option", 1)), MLrel(1)),
+        (nil, Pusual(bkt_cons_in(top, "option", 2)), MLrel(1)),
+      ]),
+    ),
+    bkt_arr([optt(Tvar(1)), Tvar(1), Tvar(1)]),
+  )
+  let c = Dterm(
+    bkt_const("c"),
+    bkt_lams(["x"], MLmagic(MLrel(1))),
+    bkt_arr([natt, Tunknown]),
+  )
+  let ax = Dtype(bkt_const("ax"), @list.List([]), Taxiom)
+  let e = Dterm(bkt_const("e"), MLexn("absurd case"), natt)
+  let struc = bkt_struc([
+    ("nat", Dind(nat)),
+    ("option", Dind(option)),
+    ("add", dadd),
+    ("double", double),
+    ("get", get),
+    ("c", c),
+    ("ax", ax),
+    ("e", e),
+  ])
+  let s = bkt_with_lang(Haskell, () => bkt_print_structure(st, struc))
+  inspect(
+    s,
+    content=(
+      #|{-# OPTIONS_GHC -cpp -XMagicHash #-}
+      #|{- For Hugs, use the option -F"cpp -P -traditional" -}
+      #|
+      #|module Main where
+      #|
+      #|import qualified Prelude
+      #|
+      #|#ifdef __GLASGOW_HASKELL__
+      #|import qualified GHC.Base
+      #|#if __GLASGOW_HASKELL__ >= 900
+      #|import qualified GHC.Exts
+      #|#endif
+      #|#else
+      #|-- HUGS
+      #|import qualified IOExts
+      #|#endif
+      #|
+      #|#ifdef __GLASGOW_HASKELL__
+      #|unsafeCoerce :: a -> b
+      #|#if __GLASGOW_HASKELL__ >= 900
+      #|unsafeCoerce = GHC.Exts.unsafeCoerce#
+      #|#else
+      #|unsafeCoerce = GHC.Base.unsafeCoerce#
+      #|#endif
+      #|#else
+      #|-- HUGS
+      #|unsafeCoerce :: a -> b
+      #|unsafeCoerce = IOExts.unsafeCoerce
+      #|#endif
+      #|
+      #|#ifdef __GLASGOW_HASKELL__
+      #|type Any = GHC.Base.Any
+      #|#else
+      #|-- HUGS
+      #|type Any = ()
+      #|#endif
+      #|
+      #|data Nat =
+      #|   O
+      #| | S Nat
+      #|
+      #|data Option a =
+      #|   Some a
+      #| | None
+      #|
+      #|add :: Nat -> Nat -> Nat
+      #|add n m =
+      #|  case n of {
+      #|   O -> m;
+      #|   S p -> S (add p m)}
+      #|
+      #|double :: Nat -> Nat
+      #|double x =
+      #|  let {y = add x x} in add y y
+      #|
+      #|get :: (Option a1) -> a1 -> a1
+      #|get o d =
+      #|  case o of {
+      #|   Some x -> x;
+      #|   None -> d}
+      #|
+      #|c :: Nat -> Any
+      #|c x =
+      #|  unsafeCoerce x
+      #|
+      #|type Ax = () -- AXIOM TO BE REALIZED
+      #|  
+      #|
+      #|e :: Nat
+      #|e =
+      #|  Prelude.error "absurd case"
+      #|
+      #|
+    ),
+  )
+}
+
+///|
+test "haskell: invalid file names" {
+  let msg = try haskell_id_of_filename("not-an-id") catch {
+    e => @lib.string_of_ppcmds(@lib.CErrors::print(e))
+  } noraise {
+    _ => ""
+  }
+  assert_eq(msg, "Extraction: provided filename is not a valid identifier")
+  assert_eq(haskell_id_of_filename("Main") catch { _ => "" }, "Main")
+}
+
+// Scheme
+
+///|
+test "scheme: inlined customs (bug_19806.out)" {
+  let top = bkt_mp()
+  let st = bkt_state(Scheme)
+  let y = Dterm(bkt_const("y"), MLglob(bkt_const("x")), bkt_glob(bkt_const("X")))
+  let struc = bkt_struc([("y", y)])
+  let s = bkt_with_lang(Scheme, () => {
+    add_custom(bkt_const("X"), @list.List([]), "X")
+    bkt_custom_inline(bkt_const("x"), "test")
+    bkt_print_one_decl(st, struc, top, y)
+  })
+  inspect(
+    s,
+    content=(
+      #|(define y test)
+      #|
+      #|
+    ),
+  )
+}
+
+///|
+test "scheme: lambdas, matches, letrec, let, quasi-quoted constructors, delay/force" {
+  let top = bkt_mp()
+  let st = bkt_state(Scheme)
+  let nat = bkt_nat(top)
+  bkt_register(st, nat)
+  let natt = bkt_glob(bkt_ind_in(top, "nat"))
+  let streamt = Tglob(bkt_ind_in(top, "stream"), @list.List([]))
+  let stream = bkt_ind1(top, Coinductive, "stream", [], [
+    ("Cons", [natt, streamt]),
+  ])
+  bkt_register(st, stream)
+  let nil : @list.List[MlIdent] = @list.List([])
+  let add = bkt_const("add")
+  let add_body = bkt_lams(
+    ["n", "m"],
+    MLcase(natt, MLrel(2), [
+      (nil, Pusual(bkt_cons_in(top, "nat", 1)), MLrel(1)),
+      (
+        bkt_ids(["p"]),
+        Pusual(bkt_cons_in(top, "nat", 2)),
+        bkt_cons(natt, bkt_cons_in(top, "nat", 2), [
+          bkt_app(MLglob(add), [MLrel(1), MLrel(2)]),
+        ]),
+      ),
+    ]),
+  )
+  let dadd = Dfix([add], [add_body], [bkt_arr([natt, natt, natt])])
+  let double = Dterm(
+    bkt_const("double"),
+    bkt_lams(
+      ["x'"],
+      MLletin(
+        Id("y"),
+        bkt_app(MLglob(add), [MLrel(1), MLrel(1)]),
+        bkt_app(MLglob(add), [MLrel(1), MLdummy(Kprop)]),
+      ),
+    ),
+    bkt_arr([natt, natt]),
+  )
+  let h = Dterm(
+    bkt_const("h"),
+    bkt_lams(
+      ["n"],
+      bkt_app(
+        MLfix(0, ["loop"], [bkt_lams(["m"], bkt_app(MLrel(2), [MLrel(1)]))]),
+        [MLrel(1)],
+      ),
+    ),
+    bkt_arr([natt, natt]),
+  )
+  let zeros = Dterm(
+    bkt_const("zeros"),
+    bkt_cons(streamt, bkt_cons_in(top, "stream", 1), [
+      bkt_cons(natt, bkt_cons_in(top, "nat", 1), []),
+      MLglob(bkt_const("zeros")),
+    ]),
+    streamt,
+  )
+  let shd = Dterm(
+    bkt_const("shd"),
+    bkt_lams(
+      ["s"],
+      MLcase(streamt, MLrel(1), [
+        (bkt_ids(["a", "tl"]), Pusual(bkt_cons_in(top, "stream", 1)), MLrel(2)),
+      ]),
+    ),
+    bkt_arr([streamt, natt]),
+  )
+  let e = Dterm(bkt_const("e"), MLexn("absurd case"), natt)
+  let a = Dterm(bkt_const("a"), MLaxiom("M.a"), natt)
+  let unused = Dfix([bkt_const("unused")], [MLexn("UNUSED")], [natt])
+  let struc = bkt_struc([
+    ("nat", Dind(nat)),
+    ("stream", Dind(stream)),
+    ("add", dadd),
+    ("double", double),
+    ("h", h),
+    ("zeros", zeros),
+    ("shd", shd),
+    ("e", e),
+    ("a", a),
+    ("unused", unused),
+  ])
+  let s = bkt_with_lang(Scheme, () => bkt_print_structure(st, struc))
+  inspect(
+    s,
+    content=(
+      #|;; This extracted scheme code relies on some additional macros
+      #|;; available at http://www.pps.univ-paris-diderot.fr/~letouzey/scheme
+      #|(load "macros_extr.scm")
+      #|
+      #|(define __ (lambda (_) __))
+      #|
+      #|(define add (lambdas (n m) (match n
+      #|                              ((O) m)
+      #|                              ((S p) `(S ,(@ add p m))))))
+      #|  
+      #|(define double (lambda (x~) (let ((y (@ add x~ x~))) (@ add y __))))
+      #|
+      #|(define h (lambda (n) (letrec ((loop
+      #|                              (lambda (m)
+      #|                              (loop m))))
+      #|                              (loop n))))
+      #|
+      #|(define zeros (delay `(Cons ,`(O) ,zeros)))
+      #|
+      #|(define shd (lambda (s) (match (force
+      #|                           s)
+      #|                           ((Cons a0 tl) a0))))
+      #|
+      #|(define e (error "absurd case"))
+      #|
+      #|(define a (error "AXIOM TO BE REALIZED (M.a)"))
+      #|
+      #|
+    ),
+  )
+}
+
+///|
+test "scheme: unsupported tuples and custom matches" {
+  let top = bkt_mp()
+  let st = bkt_state(Scheme)
+  let nat = bkt_nat(top)
+  bkt_register(st, nat)
+  let natt = bkt_glob(bkt_ind_in(top, "nat"))
+  let nil : @list.List[MlIdent] = @list.List([])
+  let tup = Dterm(bkt_const("tup"), MLtuple(bkt_l([MLdummy(Kprop)])), Tunknown)
+  let pred = Dterm(
+    bkt_const("pred"),
+    bkt_lams(
+      ["n"],
+      MLcase(natt, MLrel(1), [
+        (nil, Pusual(bkt_cons_in(top, "nat", 1)), MLrel(1)),
+        (bkt_ids(["p"]), Pusual(bkt_cons_in(top, "nat", 2)), MLrel(1)),
+      ]),
+    ),
+    bkt_arr([natt, natt]),
+  )
+  // [print_one_decl] first runs [pp_struct] on the whole structure
+  let struc = bkt_struc([("nat", Dind(nat)), ("tup", tup)])
+  let msg = bkt_with_lang(Scheme, () => {
+    try bkt_print_one_decl(st, struc, top, tup) catch {
+      e => @lib.string_of_ppcmds(@lib.CErrors::print(e))
+    }
+  })
+  assert_eq(msg, "Cannot handle tuples in Scheme yet.")
+  let s = bkt_with_lang(Scheme, () => {
+    add_custom_match(bkt_ind_in(top, "nat"), "(lambda (fO fS n) ...)")
+    bkt_print_one_decl(st, bkt_struc([("nat", Dind(nat)), ("pred", pred)]), top, pred)
+  })
+  inspect(
+    s,
+    content=(
+      #|(define pred (lambda (n)
+      #|  ((lambda (fO fS n) ...)
+      #|     (lambda (_) n)
+      #|     (lambda (p) p)
+      #|     n)))
+      #|
+      #|
+    ),
+  )
+}
+
+// JSON
+
+///|
+test "json: preamble, inductives, types, terms and patterns" {
+  let top = bkt_mp()
+  let st = bkt_state(JSON)
+  let bool = bkt_bool(top)
+  bkt_register(st, bool)
+  let boolt = bkt_glob(bkt_ind_in(top, "bool"))
+  let nil : @list.List[MlIdent] = @list.List([])
+  let ty = Dtype(bkt_const("pr"), @list.List(["A"]), bkt_arr([Tvar(1), Tvar(2)]))
+  let neg = Dterm(
+    bkt_const("neg"),
+    bkt_lams(
+      ["b"],
+      MLcase(boolt, MLrel(1), [
+        (nil, Pusual(bkt_cons_in(top, "bool", 1)), MLstring(b"a\"b")),
+        (bkt_ids(["x"]), Prel(1), MLmagic(MLdummy(Kprop))),
+      ]),
+    ),
+    bkt_arr([boolt, Tunknown]),
+  )
+  let struc = bkt_struc([("bool", Dind(bool)), ("pr", ty), ("neg", neg)])
+  let s = bkt_with_lang(JSON, () => bkt_print_structure(st, struc))
+  inspect(s, content=(
+    #|{
+    #|  "what": "module", "name": "Main", "need_magic": false, "need_dummy": true,
+    #|  "used_modules": [
+    #|    
+    #|  ],
+    #|  "declarations": [
+    #|    {
+    #|      "what": "decl:ind", "name": "bool", "argnames": [
+    #|        
+    #|      ],
+    #|      "constructors": [
+    #|        {
+    #|          "name": "True", "argtypes": [
+    #|            
+    #|          ]
+    #|        }, {
+    #|          "name": "False", "argtypes": [
+    #|            
+    #|          ]
+    #|        }
+    #|      ]
+    #|    },
+    #|    {
+    #|      "what": "decl:type", "name": "pr", "argnames": [
+    #|        "A"
+    #|      ],
+    #|      "value": {
+    #|        "what": "type:arrow", "left": {
+    #|          "what": "type:var", "name": "A"
+    #|        }, "right": {
+    #|          "what": "type:varidx", "name": 2
+    #|        }
+    #|      }
+    #|    },
+    #|    {
+    #|      "what": "decl:term", "name": "neg",
+    #|      "type": {
+    #|        "what": "type:arrow",
+    #|        "left": {
+    #|          "what": "type:glob", "name": "bool", "args": [
+    #|            
+    #|          ]
+    #|        }, "right": {
+    #|          "what": "type:unknown"
+    #|        }
+    #|      },
+    #|      "value": {
+    #|        "what": "expr:lambda", "argnames": [
+    #|          "b"
+    #|        ],
+    #|        "body": {
+    #|          "what": "expr:case", "expr": {
+    #|            "what": "expr:rel", "name": "b"
+    #|          },
+    #|          "cases": [
+    #|            {
+    #|              "what": "case",
+    #|              "pat": {
+    #|                "what": "pat:constructor", "name": "True", "argnames": [
+    #|                  
+    #|                ]
+    #|              }, "body": {
+    #|                "what": "expr:string", "string": "a""b"
+    #|              }
+    #|            },
+    #|            {
+    #|              "what": "case", "pat": {
+    #|                "what": "pat:rel", "name": "x"
+    #|              },
+    #|              "body": {
+    #|                "what": "expr:coerce", "value": {
+    #|                  "what": "expr:dummy"
+    #|                }
+    #|              }
+    #|            }
+    #|          ]
+    #|        }
+    #|      }
+    #|    }
+    #|  ]
+    #|}
+    #|
+  ))
+}
