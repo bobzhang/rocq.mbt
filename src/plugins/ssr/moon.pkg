@@ -20,6 +20,7 @@ import {
 }
 
 import {
+  "bobzhang/rocq/src/plugins/syntax",
   "moonbitlang/core/async",
   "moonbitlang/core/async/fs",
   "bobzhang/rocq/src/coqpp/lib" @coqpplib,
