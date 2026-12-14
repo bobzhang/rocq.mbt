@@ -1,0 +1,152 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/plugins/funind"
+
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/interp",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/pretyping",
+  "moonbitlang/core/list",
+}
+
+// Values
+pub fn acc_inv_id() -> @kernel.Constr raise
+
+pub fn acc_rel() -> @kernel.Constr raise
+
+pub fn add_function(Bool, @kernel.KerPair) -> Unit raise
+
+pub fn[A] array_get_start(Array[A]) -> Array[A]
+
+pub fn chop_rlambda_n(Int32, @lib.DAst[@pretyping.GlobConstrR]) -> (@list.List[(@kernel.Name, @lib.DAst[@pretyping.GlobConstrR], @lib.DAst[@pretyping.GlobConstrR]?)], @lib.DAst[@pretyping.GlobConstrR]) raise
+
+pub fn chop_rprod_n(Int32, @lib.DAst[@pretyping.GlobConstrR]) -> (@list.List[(@kernel.Name, @lib.DAst[@pretyping.GlobConstrR])], @lib.DAst[@pretyping.GlobConstrR]) raise
+
+pub fn compose_lam(@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) -> @kernel.Constr
+
+pub fn compose_prod(@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) -> @kernel.Constr
+
+pub fn decompose_lambda_n(@engine.EvarMap, Int32, @kernel.Constr) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) raise
+
+pub fn do_observe() -> Bool
+
+pub fn do_rewrite_dependent() -> Bool
+
+pub fn eq() -> @kernel.Constr raise
+
+pub fn evaluable_of_global_reference(@kernel.GlobRef) -> @pretyping.EvaluableRef
+
+pub fn extern_env_full_printing() -> @interp.ExternEnv
+
+pub fn[A, B] filter_map((A) -> Bool raise?, (A) -> B raise?, @list.List[A]) -> @list.List[B] raise?
+
+pub fn find_function_infos(@kernel.KerPair) -> FunctionInfo?
+
+pub fn find_function_of_graph(@kernel.Inductive) -> FunctionInfo?
+
+pub fn fresh_id(@list.List[String], String) -> String
+
+pub fn fresh_name(@list.List[String], String) -> @kernel.Name
+
+pub fn full_printing_flags() -> @pretyping.PrintingFlags
+
+pub let funind_plugin_name : String
+
+pub fn[A, B] funind_purify((A) -> B raise, A) -> B raise
+
+pub fn get_name(@list.List[String], default? : String, @kernel.Name) -> @kernel.Name
+
+pub let h_id : String
+
+pub fn h_intros(@list.List[String]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub let hrec_id : String
+
+pub fn is_strict_tcc() -> Bool
+
+pub fn jmeq() -> @kernel.Constr raise
+
+pub fn jmeq_refl() -> @kernel.Constr raise
+
+pub fn[A] list_add_set_eq((A, A) -> Bool raise?, A, @list.List[A]) -> @list.List[A] raise?
+
+pub fn list_rewrite(Bool, @list.List[(@kernel.Constr, Bool)]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn[A] list_union_eq((A, A) -> Bool raise?, @list.List[A], @list.List[A]) -> @list.List[A] raise?
+
+pub fn locate_constant(@lib.CAst[@library.FullPath]) -> @kernel.KerPair raise
+
+pub fn locate_ind(@lib.CAst[@library.FullPath]) -> @kernel.Inductive raise
+
+pub fn[A] locate_with_msg(@lib.Pp, (@lib.CAst[@library.FullPath]) -> A raise, @lib.CAst[@library.FullPath]) -> A raise
+
+pub fn ltof_ref() -> @kernel.GlobRef raise
+
+pub fn make_eq() -> @kernel.Constr
+
+pub fn mk_complete_id(String) -> String
+
+pub fn mk_correct_id(String) -> String
+
+pub fn mk_equation_id(String) -> String
+
+pub fn mk_rel_id(String) -> String
+
+pub fn observe(() -> @lib.Pp raise) -> Unit raise
+
+pub fn observe_tac(header~ : @lib.Pp, (@kernel.Env, @engine.EvarMap) -> @lib.Pp raise, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn pr_info(@kernel.Env, @engine.EvarMap, FunctionInfo) -> @lib.Pp raise
+
+pub fn pr_table(@kernel.Env, @engine.EvarMap) -> @lib.Pp raise
+
+pub fn refl_equal() -> @kernel.Constr raise
+
+pub fn update_function(FunctionInfo) -> Unit raise
+
+pub fn well_founded() -> @kernel.Constr raise
+
+pub fn well_founded_ltof() -> @kernel.Constr raise
+
+pub fn without_implicit_declarations(() -> Unit raise) -> Unit raise
+
+// Errors
+pub suberror BuildingGraph {
+  BuildingGraph(Error)
+}
+
+pub suberror DefiningPrinciple {
+  DefiningPrinciple(Error)
+}
+
+pub suberror ToShow {
+  ToShow(Error)
+}
+
+// Types and methods
+pub(all) struct FunctionInfo {
+  function_constant : @kernel.KerPair
+  graph_ind : @kernel.Inductive
+  equation_lemma : @kernel.KerPair?
+  correctness_lemma : @kernel.KerPair?
+  completeness_lemma : @kernel.KerPair?
+  rect_lemma : @kernel.KerPair?
+  rec_lemma : @kernel.KerPair?
+  prop_lemma : @kernel.KerPair?
+  sprop_lemma : @kernel.KerPair?
+  is_general : Bool
+}
+pub impl @clib.VoCodec for FunctionInfo
+
+pub(all) enum TccLemmaValue {
+  Undefined
+  Value(@kernel.Constr)
+  NotNeeded
+}
+
+// Type aliases
+
+// Traits
