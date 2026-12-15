@@ -26,6 +26,8 @@ pub const FIX_APP_TAG : Int32 = 4
 
 pub const INFIX_TAG : Int32 = 249
 
+pub const LABEL_NO : Int32 = -1
+
 pub const LAST_NON_CONSTANT_CONSTRUCTOR_TAG : Int32 = 245
 
 pub const MAX_ATOM_TAG : Int32 = 2
@@ -406,6 +408,8 @@ pub fn btag(Value) -> Int32
 
 pub fn build_branches_type(Inductive, Instance, (MutualInductiveBody, OneInductiveBody), Array[Constr], Constr) -> Array[Constr]
 
+pub fn caml_prim_to_prim(CamlPrim) -> CPrimitive
+
 pub fn check_assumption(Env, BinderAnnot, Constr, Constr) -> Unit raise TypeError
 
 pub fn check_case_info(Env, Inductive, Instance, CaseInfo) -> Unit raise TypeError
@@ -413,6 +417,8 @@ pub fn check_case_info(Env, Inductive, Instance, CaseInfo) -> Unit raise TypeErr
 pub fn check_cast(Env, Judgment, CastKind, TypeJudgment) -> Unit raise TypeError
 
 pub fn check_cofix(Env, CoFixpoint, evars? : EvarHandler) -> Unit raise
+
+pub fn check_compilable_ind(name~ : String, mind_nb_args~ : Int32, mind_nb_constant~ : Int32) -> Unit raise CompileError
 
 pub fn check_constant_alias(Env, KerPair, ConstantBody) -> Unit raise
 
@@ -894,6 +900,8 @@ pub fn get_global_delta(GenericModuleBody) -> DeltaResolver
 
 pub fn get_int_type(Env) -> KerPair
 
+pub fn get_label_counter() -> Int32
+
 pub fn get_pair_constructor(Env) -> Constructor
 
 pub fn get_ref_mask(ClosInfos, ClosTab, TableKey) -> Array[Bool]
@@ -1074,6 +1082,8 @@ pub fn kni(ClosInfos, ClosTab, FConstr, @list.List[StackMember]) -> (FConstr, @l
 
 pub fn knit(ClosInfos, ClosTab, USubs, Constr, @list.List[StackMember]) -> (FConstr, @list.List[StackMember])
 
+pub fn label_create() -> Int32
+
 pub fn[V] lam_lift(Int32, Lambda[V]) -> Lambda[V]
 
 pub fn[V] lambda_of_constr(GenlambdaVal[V], Env, GenlambdaEvars, Constr) -> Lambda[V] raise
@@ -1147,6 +1157,10 @@ pub fn map_mp(ModPath, ModPath, DeltaResolver) -> Substitution
 pub fn[A] map_return_with_binders((A) -> A raise?, (A, Constr) -> Constr raise?, A, CaseReturn) -> CaseReturn raise?
 
 pub fn[A] map_with_binders((A) -> A raise?, (A, Constr) -> Constr raise?, A, Constr) -> Constr raise?
+
+pub let max_nb_block : Int32
+
+pub let max_nb_const : Int32
 
 pub fn max_template_quality(Quality, Quality) -> Quality
 
@@ -1281,6 +1295,10 @@ pub let oracle_empty : Oracle
 pub let parray_max_length : Int64
 
 pub fn pop_private(PrivateConstants, Int32) -> (PrivateConstants, PrivateConstants)
+
+pub fn pp_bytecodes(@list.List[Instruction]) -> @lib.Pp
+
+pub fn pp_fv_elem(FvElem) -> @lib.Pp
 
 pub fn[V] pp_lam(Lambda[V]) -> @lib.Pp
 
@@ -1418,6 +1436,8 @@ pub fn repr_certificate(OpaqueCertificate) -> (Constr, DelayedUniverses, Bool)
 
 pub fn repr_exported_opaque(ExportedOpaque) -> (Int32, (Constr, DelayedUniverses))
 
+pub fn reset_label_counter() -> Unit
+
 pub fn retroknowledge_add(Retroknowledge, RetroAction) -> Retroknowledge raise IncompatibleDeclarations
 
 pub let retroknowledge_empty : Retroknowledge
@@ -1465,6 +1485,8 @@ pub fn set_implementation(ModuleImplementation, GenericModuleBody) -> GenericMod
 pub fn set_impredicative_set(Bool, SafeEnvironment) -> SafeEnvironment raise
 
 pub fn set_indices_matter(Bool, SafeEnvironment) -> SafeEnvironment raise
+
+pub fn set_label_counter(Int32) -> Unit
 
 pub fn set_native_compiler(Bool, SafeEnvironment) -> SafeEnvironment raise
 
@@ -1673,6 +1695,8 @@ pub fn term_of_fconstr(FConstr) -> Constr
 pub fn term_of_process(FConstr, @list.List[StackMember]) -> Constr
 
 pub fn to_constr(Lift, FConstr) -> Constr
+
+pub fn too_large_code() -> Unit raise CompileError
 
 pub fn[S] translate_apply(UniverseCompare[S, GraphInconsistency], Env, Int32?, ModPath, Substitution, (Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver, S), ArrayView[ModPath]) -> (Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver, S) raise
 
@@ -1920,6 +1944,8 @@ pub let vm_opcode_arity : FixedArray[Int32]
 
 pub let vm_opcode_names : FixedArray[String]
 
+pub fn vm_pr_error(VmError) -> @lib.Pp
+
 pub fn vm_set_field(Value, Int32, Value) -> Unit
 
 pub fn vm_whd_val(Value) -> VKind
@@ -1933,6 +1959,10 @@ pub fn wosize_val(Value) -> Int32
 pub fn zip(FConstr, @list.List[StackMember]) -> FConstr
 
 // Errors
+pub(all) suberror CompileError {
+  CompileError(VmError)
+}
+
 #derive(@debug.Debug)
 pub(all) suberror DestKO
 
@@ -2158,6 +2188,22 @@ pub fn CPrimitive::to_string(Self) -> String
 pub fn CPrimitive::types(Self) -> (RelContext, Array[IndOrType], IndOrType)
 pub fn CPrimitive::univs(Self) -> AbstractContext
 pub impl @clib.VoCodec for CPrimitive
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum CamlPrim {
+  CAML_Arraymake
+  CAML_Arrayget
+  CAML_Arraydefault
+  CAML_Arrayset
+  CAML_Arraycopy
+  CAML_Arraylength
+  CAML_Stringmake
+  CAML_Stringlength
+  CAML_Stringget
+  CAML_Stringsub
+  CAML_Stringcat
+  CAML_Stringcompare
+}
 
 pub(all) struct CaseAnnot {
   ci : CaseInfo
@@ -2753,6 +2799,13 @@ pub(all) enum Functorize[Ty, A] {
 }
 pub impl[Ty : @clib.VoCodec, A : @clib.VoCodec] @clib.VoCodec for Functorize[Ty, A]
 
+#derive(Eq, @debug.Debug)
+pub(all) enum FvElem {
+  FVnamed(String)
+  FVrel(Int32)
+}
+pub impl Compare for FvElem
+
 #alias(ModuleBody)
 #alias(ModuleTypeBody)
 #derive(Eq, @debug.Debug)
@@ -2943,6 +2996,43 @@ pub(all) struct InstanceMask {
   univs : Array[Int32?]
 }
 pub impl @clib.VoCodec for InstanceMask
+
+pub(all) enum Instruction {
+  Klabel(Int32)
+  Kacc(Int32)
+  Kenvacc(Int32)
+  Koffsetclosure(Int32)
+  Kpush
+  Kpop(Int32)
+  Kpush_retaddr(Int32)
+  Kshort_apply(Int32)
+  Kapply(Int32)
+  Kappterm(Int32, Int32)
+  Kreturn(Int32)
+  Kjump
+  Krestart
+  Kgrab(Int32)
+  Kgrabrec(Int32)
+  Kclosure(Int32, Int32)
+  Kclosurerec(Int32, Int32, Array[Int32], Array[Int32])
+  Kclosurecofix(Int32, Int32, Array[Int32], Array[Int32])
+  Kgetglobal(KerPair)
+  Ksubstinstance(Instance)
+  Kconst(StructuredConstant)
+  Kmakeblock(Int32, Int32)
+  Kmakeswitchblock(Int32, Int32, AnnotSwitch, Int32)
+  Kswitch(Array[Int32], Array[Int32])
+  Kpushfields(Int32)
+  Kfield(Int32)
+  Ksetfield(Int32)
+  Kstop
+  Ksequence(@list.List[Instruction])
+  Kproj(Int32)
+  Kensurestackcapacity(Int32)
+  Kbranch(Int32)
+  Kprim(CPrimitive, (KerPair, Instance))
+  Kcamlprim(CamlPrim, Int32)
+}
 
 #derive(@debug.Debug)
 pub(all) struct Judgment {
@@ -4424,6 +4514,11 @@ pub struct VmClos {
   env : FixedArray[Value]
 }
 
+pub(all) enum VmError {
+  TooLargeInductive(String)
+  TooLargeCode
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) enum VoDigest {
   Dvo_or_vi(String)
@@ -4451,6 +4546,8 @@ pub(all) enum WithDeclaration {
 pub impl @clib.VoCodec for WithDeclaration
 
 // Type aliases
+pub type Bytecodes = @list.List[Instruction]
+
 pub type EffectHandler[A] = (Env, Constr, A) -> (Constr, ContextSet, Int32) raise
 
 pub type ElimConstraints = @sorted_set.SortedSet[ElimConstraint]
@@ -4460,6 +4557,8 @@ pub type EvarRepack = (Int32, Array[Constr]) -> Constr
 pub type ExpandInfo = EntryMap[AbstrInstInfo]
 
 pub type ExportedPrivateConstant = (KerPair, ExportedOpaque?)
+
+pub type Fv = Array[FvElem]
 
 pub type Id = String
 
@@ -4504,6 +4603,8 @@ pub type UGraphNode = @lib.AcyclicGraphNode[Level]
 pub type UnivConstraints = @sorted_set.SortedSet[UnivConstraint]
 
 pub type VarianceEntry = Array[Variance?]
+
+pub type VmLabel = Int32
 
 pub type VmRelocTable = Array[(Int32, Int32)]
 

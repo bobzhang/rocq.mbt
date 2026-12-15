@@ -34,6 +34,13 @@ fn init {
   @clib.keep_alive(constr_dbg)
 }
 
+// Vmerrors (vmerrors.mbt)
+
+///|
+fn init {
+  init_vmerrors()
+}
+
 // Conversion (conversion.mbt)
 
 ///|
