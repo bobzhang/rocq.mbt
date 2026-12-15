@@ -741,6 +741,7 @@ pub fn rocqchk_main(args : Array[String]) -> Unit {
 /// [rocqchk_capture]).
 fn chk_reset() -> Unit {
   chk_libraries_table.val = @sorted_map.SortedMap::empty()
+  chk_opaque_tables.val = @sorted_map.SortedMap::empty()
   chk_load_paths.val = (@list.List([]), @list.List([]))
   chk_depgraph.val = @sorted_map.SortedMap::empty()
   chk_includes.val = @list.List([])

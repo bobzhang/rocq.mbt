@@ -15,10 +15,11 @@
 //   the typing flags.
 // * [CEphemeron] keys are replaced by the plain certificate (they never
 //   become invalid here).
-// * Opaque proofs are eager [OpaqueProof] records (body stored inline). The
-//   [opaquetab] maps each handle to the record it created; [fill_opaque]
-//   writes the checked body into it (and into the records derived from it
-//   by discharging at section closing). See safe_typing_decls.mbt.
+// * The opaque proofs of the current library are [OpaqueProof] records
+//   holding their body ([OpaqueRepr]'s [Here]). The [opaquetab] maps each
+//   handle to the record it created; [fill_opaque] writes the checked body
+//   into it (and into the records derived from it by discharging at
+//   section closing). See safe_typing_decls.mbt.
 // * [vodigest] is an opaque string supplied by the library layer (OCaml:
 //   the MD5 of the library segment); the kernel only compares digests.
 // * Nonces are fresh integers instead of fresh [unit ref]s.

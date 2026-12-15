@@ -2802,12 +2802,24 @@ pub(all) struct OpaqueEntry[A] {
 
 #derive(@debug.Debug)
 pub(all) struct OpaqueProof {
-  mut body : Constr?
+  mut repr : OpaqueRepr
   mut private_univs : (@sorted_set.SortedSet[Level], @sorted_set.SortedSet[UnivConstraint])
   mut handle : (DirPath, Int32)?
 }
+pub fn OpaqueProof::force(Self, (DirPath, Int32) -> Constr? raise) -> Constr? raise
+pub fn OpaqueProof::get_private_univs(Self) -> (@sorted_set.SortedSet[Level], @sorted_set.SortedSet[UnivConstraint])
+pub fn OpaqueProof::has_body(Self) -> Bool
+pub fn OpaqueProof::local_body(Self) -> Constr?
+pub fn OpaqueProof::make(Constr?, (@sorted_set.SortedSet[Level], @sorted_set.SortedSet[UnivConstraint]), (DirPath, Int32)?) -> Self
 pub impl @clib.VoCodec for OpaqueProof
 pub impl Eq for OpaqueProof
+
+#derive(@debug.Debug)
+pub(all) enum OpaqueRepr {
+  Here(Constr?, Bool)
+  Indirect(@list.List[Substitution])
+  Delayed(@list.List[Substitution], OpaqueProof)
+}
 
 pub(all) enum OrRel[A] {
   REL(Int32)

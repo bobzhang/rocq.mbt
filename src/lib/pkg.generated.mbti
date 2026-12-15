@@ -534,6 +534,13 @@ pub(all) enum LocSource {
 }
 pub impl @clib.VoCodec for LocSource
 
+pub struct ObjDelayedSegment {
+  // private fields
+}
+pub fn ObjDelayedSegment::digest(Self) -> String
+pub fn ObjDelayedSegment::filename(Self) -> String
+pub fn ObjDelayedSegment::force(Self) -> Bytes raise
+
 pub enum ObjFile {
 }
 pub fn ObjFile::digest_hex(BytesView) -> String
@@ -547,6 +554,7 @@ pub struct ObjFileIn {
 }
 pub fn ObjFileIn::filename(Self) -> String
 pub fn ObjFileIn::get_segment(Self, String) -> (Bytes, String) raise
+pub fn ObjFileIn::get_segment_delayed(Self, String) -> ObjDelayedSegment raise
 pub fn ObjFileIn::segments(Self) -> Array[(String, Int32, Int32, String)]
 
 pub struct ObjFileOut {

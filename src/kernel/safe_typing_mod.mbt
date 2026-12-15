@@ -777,7 +777,7 @@ pub fn safe_close_section(senv : SafeEnvironment) -> SafeEnvironment raise {
         let info = sections0.segment_of_constant(kn)
         let cenv = senv.env
         let cb2 = cook_constant(cenv, info, cb)
-        // Eager opaque proofs: a delayed proof not yet filled will be
+        // Eager discharge: a delayed proof not yet filled will be
         // discharged when it is filled.
         if (cb.const_body, cb2.const_body) is (OpaqueDef(o), OpaqueDef(o2)) {
           senv = register_derived_opaque(senv, o, o2, filled => {

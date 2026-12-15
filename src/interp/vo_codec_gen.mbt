@@ -2,7 +2,7 @@
 // types stored in compiled libraries (see src/clib/vo_codec.mbt). Do not
 // edit; re-run `python3 scripts/gen_vo_codec.py --regen src/interp/vo_codec_gen.mbt`.
 // pkg: src/interp
-// types: SortNameExpr QualityExpr RelevanceExpr InstanceExpr NotationWithOptionalScope Side EntryRelativeLevel NotationEntryGen NotationEntryLevel NotationEntryRelativeLevel Notation OrByNotationR NotationArgKind NotationArgType Explicitation BinderKind DelimiterDepth PrimToken CasesPatternExprR ConstrExprR FixpointOrderExprR LocalBinderExpr Sign UnsignedNat NumUnsigned NotationUse EntryCoercionKind AddScopeWhere NotationQueryPatternGen NotationConstr NotationVarType NotationVarKind NotationVarConstrKind NotationBinderSource NotationBinderKind PrimTokenInfos PrimTokenInterpInfo PrimTokenUid PrimTokenNotationObj TargetKind StringTargetKind OptionKind ToPostArg NumnotOption IntTy ZPosTy NumberTy PosNegInt63Ty AbbrAbbreviation ImpDischargeRequest ImpImplicitsFlags ImpInteractiveRequest ImplicitSideCondition ImplicitStatusInfo ImplicitExplanation ArgumentPosition NtnArgumentsScopeObj NtnArgsScopeDischargeRequest LogicalKind AssumptionObjectKind DefinitionObjectKind TheoremKind
+// types: SortNameExpr QualityExpr RelevanceExpr InstanceExpr NotationWithOptionalScope Side EntryRelativeLevel NotationEntryGen NotationEntryLevel NotationEntryRelativeLevel Notation OrByNotationR NotationArgKind NotationArgType Explicitation BinderKind DelimiterDepth PrimToken CasesPatternExprR ConstrExprR FixpointOrderExprR LocalBinderExpr Sign UnsignedNat NumUnsigned NotationUse EntryCoercionKind AddScopeWhere NotationQueryPatternGen NotationConstr NotationVarType NotationVarKind NotationVarConstrKind NotationBinderSource NotationBinderKind PrimTokenInfos PrimTokenInterpInfo PrimTokenUid PrimTokenNotationObj TargetKind StringTargetKind OptionKind ToPostArg NumnotOption IntTy ZPosTy NumberTy PosNegInt63Ty AbbrAbbreviation ImpDischargeRequest ImpImplicitsFlags ImpInteractiveRequest ImplicitSideCondition ImplicitStatusInfo ImplicitExplanation ArgumentPosition NtnArgsScopeDischargeRequest LogicalKind AssumptionObjectKind DefinitionObjectKind TheoremKind
 
 ///|
 pub impl @clib.VoCodec for SortNameExpr with vo_encode(self, w) {
@@ -2012,25 +2012,6 @@ pub impl @clib.VoCodec for ArgumentPosition with vo_decode(r) {
     }
     n => @clib.vo_bad_tag("ArgumentPosition", n)
   }
-}
-
-///|
-impl @clib.VoCodec for NtnArgumentsScopeObj with vo_encode(self, w) {
-  @clib.vo_encode(self.asc_discharge_request, w)
-  @clib.vo_encode(self.asc_gref, w)
-  @clib.vo_encode(self.asc_scopes, w)
-  @clib.vo_encode(self.asc_classes, w)
-  @clib.vo_encode(self.asc_available_scopes, w)
-}
-
-///|
-impl @clib.VoCodec for NtnArgumentsScopeObj with vo_decode(r) {
-  let a0 = @clib.vo_decode(r)
-  let a1 = @clib.vo_decode(r)
-  let a2 = @clib.vo_decode(r)
-  let a3 = @clib.vo_decode(r)
-  let a4 = @clib.vo_decode(r)
-  NtnArgumentsScopeObj::{ asc_discharge_request: a0, asc_gref: a1, asc_scopes: a2, asc_classes: a3, asc_available_scopes: a4 }
 }
 
 ///|

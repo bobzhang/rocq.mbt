@@ -430,10 +430,24 @@ Not ported: nativelib/vm* (see below).
   `Vconv`/`Nativeconv`, `vm*.ml`, `native*.ml`, `genlambda.ml` and the C
   bytecode interpreter (`kernel/byterun`) are not ported.
 - **Opaque proofs.** `Opaqueproof.opaque` (an indirect handle into a
-  per-library table, with delayed substitutions and discharges) is
-  represented by an `OpaqueProof` record holding the body directly;
-  discharge and substitution are applied eagerly. The result is the same,
-  but proofs are not loaded lazily.
+  per-library table, with delayed substitutions and discharges) is an
+  `OpaqueProof` record (private universes, handle) whose `repr`
+  (`OpaqueRepr`) is `Here(body, pristine)` for the proofs of the current
+  library (the body in memory; `pristine` when it is the entry of its
+  handle in the current opaque table), `Indirect(substs)` for the proofs
+  of loaded libraries (upstream's `Indirect`: the entry of the handle in
+  the opaque table of its library, the "opaques" segment of its .vo file,
+  loaded on demand, then the delayed substitutions), or `Delayed(substs,
+  base)` (a `Here` proof with delayed substitutions). `subst_opaque`
+  delays the substitution as upstream, also on a proof not filled yet
+  (`fill_opaque` writes the base record, read through the `Delayed` view;
+  so are its private universes, `get_private_univs()`);
+  `OpaqueProof::force(fetch)` (the
+  indirect accessor fetching table entries) computes the body,
+  `local_body()` that of a proof of the current library. Deviation:
+  discharge is eager (the cooked body is a `Here` proof, stored in the
+  "library" segment), so the delayed discharge of upstream's `Indirect`
+  does not exist.
 - **Primitive floats.** `Float64.of_string` is not ported yet; printing
   (`%h`, `%.17g`) and all arithmetic are bit-exact ports.
 - **Opaque table in `safe_typing`.** Handles map to the `OpaqueProof`
@@ -912,7 +926,7 @@ the ones that matter across modules:
   library store:
   - *Layout* (src/lib/obj_file.mbt, `@lib.ObjFile`; integers big-endian):
     magic number `0x436F7121` ("Coq!", upstream's), int32 version
-    (`obj_vo_version` = `0x4D420004`, "MB" + format revision, not
+    (`obj_vo_version` = `0x4D420006`, "MB" + format revision, not
     `Coq_config.vo_version`, so a .vo written by OCaml Rocq is rejected),
     int64 position of the summary, the segments (each followed by its
     16-byte MD5), then the summary: int32 count and, per segment in name
@@ -928,14 +942,21 @@ the ones that matter across modules:
     Integers are LEB128 varints (zigzag for signed); a unit is one byte, so
     every value takes at least one byte. Kernel terms go into
     the side table `constr` as a DAG (one entry per distinct node, children
-    first), so shared subterms are written once; on reading, every node is
-    hash-consed (`GenHCons` with the kernel's global term table), which
-    restores sharing with the terms already in memory and makes the opaque
-    proofs of the `opaques` segment physically equal to the bodies of the
-    `library` segment. Library finds the entry of a proof in the opaque
-    tables with the library and handle the `OpaqueProof` record carries
-    (`Opaqueproof.repr`). Upstream does not hash-cons on load (Marshal
-    preserves sharing).
+    first), so shared subterms are written once; as upstream (Marshal
+    preserves the sharing of the written value), the nodes are not
+    hash-consed again on reading. An opaque proof whose body is the entry
+    of its handle in an opaque table is written as upstream's `Indirect`
+    (its delayed substitutions, each written once per segment in the side
+    table `subst`, and its handle): its body is only in the `opaques`
+    segment, of its own library or of the library it comes from, which
+    Library reads when the proof is forced (`Opaqueproof.repr` gives the
+    library and handle). A proof cooked by discharge is written with its
+    body. Values that Marshal would write once because the objects of a
+    segment share them, but that the generic encoders would copy, go to a
+    `VoSharedTable` (one side table per kind, a value written once and
+    referred to by index, decoded once and shared on reading): the delayed
+    substitutions above and the scope class map of the arguments scope
+    objects (`interp.scope_class_map`).
   - *Errors* as upstream: `System.with_magic_number_check` ("File F has bad
     magic number A (expected E). It is corrupted or was compiled with
     another version of Rocq.", same for the version), `error_corrupted`
@@ -945,7 +966,8 @@ the ones that matter across modules:
     F) for library D: ...", and "Compiled library D (in file F) makes
     inconsistent assumptions over library D'" for a dependency whose
     digest changed. The opaque table is decoded on first access
-    (`ToFetch`/`Fetched`), but the file is read whole; a table that does
+    (`ToFetch`/`Fetched`), but the file is read whole (the `opaques`
+    segment is kept, and its MD5 checked when it is fetched); a table that does
     not decode is upstream's "The file F (bound to D) is corrupted, cannot
     load some opaque proofs in it." (raised by the opaque accessor of
     `Global`, whose functions raise `UserError`). The `Sys_error` of the
@@ -1719,9 +1741,10 @@ which resets the checker state and returns the output.
   `Safe_typing.import`-like environment building. `mind_reloc_tbl` (VM)
   does not exist in the port, so it is not compared; upstream's private
   `Partial_subst` of the rewrite-rule checker is a local write-once table.
-  Opaque proofs are eager in the port (their bodies are in the library
-  segment), so the indirect accessor reads them from the declaration; the
-  "opaques" segment is still read, decoded and kept. Their private
+  As upstream, the "opaques" segment of each library is read, decoded and
+  registered in the opaque tables (`opaque_tables`), where the indirect
+  accessor fetches the proofs (with their delayed substitutions); a proof
+  cooked by discharge (eager in the port) has its body in the declaration. Their private
   universes are one context set (empty for upstream's
   `PrivateMonomorphic ()`): a monomorphic constant with non-empty ones is
   upstream's `assert false` (an abort). Declarations are compared with the

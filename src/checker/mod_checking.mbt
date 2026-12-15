@@ -3,17 +3,17 @@
 //
 // Deviations:
 // - [BadConstant] is a suberror.
-// - Opaque proofs: the kernel port keeps the body of an opaque constant in
-//   its [OpaqueProof] record (PORTING.md, Kernel: Opaque proofs), which is
-//   part of the "library" segment, so [indirect_accessor] reads the record
-//   (upstream: the table of the "opaques" segment, through the library and
-//   handle of the proof, which do not exist here). The private universes
-//   of the proof are pushed when the constant is polymorphic, as upstream's
-//   [PrivatePolymorphic]; a monomorphic constant's private universes are
-//   part of the library's universes ([PrivateMonomorphic ()]), so they must
-//   be empty: non-empty ones on a monomorphic constant are upstream's
-//   [PrivatePolymorphic _, Monomorphic] case, the [assert false] (an empty
-//   set cannot be told from [PrivateMonomorphic ()], see
+// - Opaque proofs: [indirect_accessor] fetches the proof from the opaque
+//   table of its library (check_library.mbt) with the delayed
+//   substitutions, as upstream, unless its body is in the record (a proof
+//   cooked by discharge, which is eager in the port: PORTING.md, Kernel:
+//   Opaque proofs). The private universes (those of the record, upstream:
+//   those of the table entry) are pushed when the constant is polymorphic,
+//   as upstream's [PrivatePolymorphic]; a monomorphic constant's private
+//   universes are part of the library's universes ([PrivateMonomorphic
+//   ()]), so they must be empty: non-empty ones on a monomorphic constant
+//   are upstream's [PrivatePolymorphic _, Monomorphic] case, the [assert
+//   false] (an empty set cannot be told from [PrivateMonomorphic ()], see
 //   [chk_opaque_universes]).
 // - No VM: [Modops.compile_signature] is never called (the bytecode of
 //   implementations is only compiled with -bytecode-compiler yes upstream,
@@ -105,11 +105,17 @@ pub(all) suberror BadConstant {
 fn chk_indirect_accessor(
   o : @kernel.OpaqueProof,
 ) -> (@kernel.Constr, @kernel.ContextSet) raise {
-  match o.body {
+  let body = o.force((dp, i) => {
+    match chk_access_opaque_table(dp, i) {
+      None => None
+      Some(((c, _), _)) => Some(c)
+    }
+  })
+  match body {
     None =>
       @lib.user_err(@lib.str("Cannot access opaque delayed proof."))
     Some(c) => {
-      let (levels, constraints) = o.private_univs
+      let (levels, constraints) = o.get_private_univs()
       (c, { levels, constraints })
     }
   }

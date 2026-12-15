@@ -2,7 +2,7 @@
 // types stored in compiled libraries (see src/clib/vo_codec.mbt). Do not
 // edit; re-run `python3 scripts/gen_vo_codec.py --regen src/kernel/vo_codec_gen.mbt`.
 // pkg: src/kernel
-// types: Name DirPath MBId ModPath Inductive Constructor ProjRepr Projection GlobRef UGlobal RawLevel Universe ConstraintKind UnivConstraint QGlobal QVar QConst Quality Sort Relevance SortFamily ElimConstraint PConstraints Variance Instance BoundNames UContext AbstractContext CaseStyle CaseInfo BinderAnnot CastKind RelDecl RelContext NamedDecl TemplateUniverses OpaqueProof ConstantDef Universes TypingFlags ConstantBody RecargType Recarg HasEta RecordInfo SquashInfo OneInductiveBody RecursivityKind MutualInductiveBody QualityPattern InstanceMask SortPattern HeadPattern PatternElimination HeadElimination PatternArgument MachineRewriteRule RewriteRulesBody Functorize WithDeclaration ModuleAlgExpr ModuleExpression StructureFieldBody ModuleImplementation WhenModBody GenericModuleBody UnivAbstracted MpHint DeltaResolver Substitution Pred[A:Compare] TransparentState OracleLevel Evaluable Oracle Rtree Automaton CPrimitive CPrimConst Retroknowledge PrimType PrimInd RetroAction VoDigest PermanentFlags CompiledLibrary ContextSet DelayedUniverses
+// types: Name DirPath MBId ModPath Inductive Constructor ProjRepr Projection GlobRef UGlobal RawLevel Universe ConstraintKind UnivConstraint QGlobal QVar QConst Quality Sort Relevance SortFamily ElimConstraint PConstraints Variance Instance BoundNames UContext AbstractContext CaseStyle CaseInfo BinderAnnot CastKind RelDecl RelContext NamedDecl TemplateUniverses ConstantDef Universes TypingFlags ConstantBody RecargType Recarg HasEta RecordInfo SquashInfo OneInductiveBody RecursivityKind MutualInductiveBody QualityPattern InstanceMask SortPattern HeadPattern PatternElimination HeadElimination PatternArgument MachineRewriteRule RewriteRulesBody Functorize WithDeclaration ModuleAlgExpr ModuleExpression StructureFieldBody ModuleImplementation WhenModBody GenericModuleBody UnivAbstracted MpHint DeltaResolver Substitution Pred[A:Compare] TransparentState OracleLevel Evaluable Oracle Rtree Automaton CPrimitive CPrimConst Retroknowledge PrimType PrimInd RetroAction VoDigest PermanentFlags CompiledLibrary ContextSet DelayedUniverses
 
 ///|
 pub impl @clib.VoCodec for Name with vo_encode(self, w) {
@@ -766,21 +766,6 @@ pub impl @clib.VoCodec for TemplateUniverses with vo_decode(r) {
   let a2 = @clib.vo_decode(r)
   let a3 = @clib.vo_decode(r)
   TemplateUniverses::{ template_param_arguments: a0, template_concl: a1, template_context: a2, template_defaults: a3 }
-}
-
-///|
-pub impl @clib.VoCodec for OpaqueProof with vo_encode(self, w) {
-  @clib.vo_encode(self.body, w)
-  @clib.vo_encode(self.private_univs, w)
-  @clib.vo_encode(self.handle, w)
-}
-
-///|
-pub impl @clib.VoCodec for OpaqueProof with vo_decode(r) {
-  let a0 = @clib.vo_decode(r)
-  let a1 = @clib.vo_decode(r)
-  let a2 = @clib.vo_decode(r)
-  OpaqueProof::{ body: a0, private_univs: a1, handle: a2 }
 }
 
 ///|

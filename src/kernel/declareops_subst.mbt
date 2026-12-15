@@ -5,9 +5,9 @@
 // * [subst_rel_context] and [subst_rel_declaration] already exist in the
 //   package with another meaning (Vars), so the Declareops versions are named
 //   [declareops_subst_rel_context] / [declareops_subst_rel_declaration].
-// * Opaque proofs are substituted eagerly: OCaml delays the substitution
-//   ([Opaqueproof.subst_opaque] pushes it on a list of pending substitutions);
-//   here a fresh [OpaqueProof] is built with the substituted body (if loaded).
+// * Opaque proofs: as upstream ([Opaqueproof.subst_opaque]), the
+//   substitution is pushed on the list of pending substitutions of the proof
+//   ([OpaqueRepr]), applied when the body is forced.
 // * There is no VM code ([const_body_code], [mind_reloc_tbl]) to substitute.
 // * Aliases ([const_aliasing], [mind_aliasing]) are canonical kernel names;
 //   substituting them is [subst_constant]/[subst_mind] (see mod_subst.mbt).
@@ -93,18 +93,30 @@ pub fn subst_const_type(subst : Substitution, arity : Constr) -> Constr {
 }
 
 ///|
-/// Opaqueproof.subst_opaque (eager, see header).
+/// Opaqueproof.subst_opaque: the substitution is delayed (see header),
+/// also on a proof of the current library that is not computed yet: its
+/// body is written into [o] by [fill_opaque], and read through the
+/// [Delayed] view.
 pub fn subst_opaque(subst : Substitution, o : OpaqueProof) -> OpaqueProof {
-  match o.body {
-    None => o
-    Some(c) => {
-      let c2 = subst_mps(subst, c)
-      if physical_equal(c, c2) {
-        o
-      } else {
-        { body: Some(c2), private_univs: o.private_univs, handle: o.handle }
+  match o.repr {
+    Here(_, _) =>
+      {
+        repr: Delayed(@list.List([subst]), o),
+        private_univs: o.private_univs,
+        handle: o.handle,
       }
-    }
+    Delayed(substs, base) =>
+      {
+        repr: Delayed(substs.prepend(subst), base),
+        private_univs: o.private_univs,
+        handle: o.handle,
+      }
+    Indirect(substs) =>
+      {
+        repr: Indirect(substs.prepend(subst)),
+        private_univs: o.private_univs,
+        handle: o.handle,
+      }
   }
 }
 

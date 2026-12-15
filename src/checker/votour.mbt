@@ -149,9 +149,18 @@ fn vt_constant(lab : String, cb : @kernel.ConstantBody) -> VtNode {
       match cb.const_body {
         Def(c) => res.push(vt_constr("const_body", c))
         OpaqueDef(o) =>
-          match o.body {
-            Some(c) => res.push(vt_constr("const_body (opaque)", c))
-            None => res.push(vt_leaf("const_body (opaque)", " [none]", 1))
+          match o.repr {
+            Here(Some(c), _) => res.push(vt_constr("const_body (opaque)", c))
+            Here(None, _) | Delayed(_, _) =>
+              res.push(vt_leaf("const_body (opaque)", " [none]", 1))
+            Indirect(substs) =>
+              res.push(
+                vt_leaf(
+                  "const_body (opaque)",
+                  " [indirect, \{substs.length()} substitution(s)]",
+                  1,
+                ),
+              )
           }
         _ => ()
       }

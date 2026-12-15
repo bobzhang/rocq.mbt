@@ -98,7 +98,9 @@ fn asm_t_push(
 /// Opaque proofs are stored eagerly: an unfilled proof cannot be read.
 let asm_t_accessor : @library.IndirectAccessor = {
   access_proof: o => {
-    o.body.map(c => {
+    o
+    .local_body()
+    .map(c => {
       (
         c,
         @kernel.DelayedUniverses::PrivateMonomorphic(@kernel.empty_context_set),

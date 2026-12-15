@@ -434,8 +434,47 @@ fn utf8_bytes_iter(s : String, f : (Int) -> Unit) -> Unit {
 /// computed modulo 2^32 (the low 32 bits of OCaml's value).
 pub fn CString::hash(s : String) -> Int {
   let mut accu = 0
-  utf8_bytes_iter(s, c => accu = accu * 19 + c)
+  let n = s.length()
+  let mut i = 0
+  while i < n {
+    let u = s.unsafe_charcode_at(i)
+    if u < 0x80 {
+      // ASCII: one byte (the common case, without decoding)
+      accu = accu * 19 + u
+      i += 1
+    } else {
+      let (k, w) = cstring_scalar_at(s, i, u)
+      i += w
+      if k < 0x800 {
+        accu = accu * 19 + (0xC0 | (k >> 6))
+        accu = accu * 19 + (0x80 | (k & 0x3F))
+      } else if k < 0x10000 {
+        accu = accu * 19 + (0xE0 | (k >> 12))
+        accu = accu * 19 + (0x80 | ((k >> 6) & 0x3F))
+        accu = accu * 19 + (0x80 | (k & 0x3F))
+      } else {
+        accu = accu * 19 + (0xF0 | (k >> 18))
+        accu = accu * 19 + (0x80 | ((k >> 12) & 0x3F))
+        accu = accu * 19 + (0x80 | ((k >> 6) & 0x3F))
+        accu = accu * 19 + (0x80 | (k & 0x3F))
+      }
+    }
+  }
   accu
+}
+
+///|
+/// The scalar value starting at the code unit [i] of [s] (whose value is
+/// [u]) and its width in code units: a surrogate pair is one scalar value, a
+/// lone surrogate stands for itself (as [String] iteration gives it).
+fn cstring_scalar_at(s : String, i : Int, u : Int) -> (Int, Int) {
+  if u >= 0xD800 && u < 0xDC00 && i + 1 < s.length() {
+    let v = s.unsafe_charcode_at(i + 1)
+    if v >= 0xDC00 && v < 0xE000 {
+      return (0x10000 + ((u - 0xD800) << 10) + (v - 0xDC00), 2)
+    }
+  }
+  (u, 1)
 }
 
 ///|
@@ -443,7 +482,32 @@ pub fn CString::hash(s : String) -> Int {
 /// its buckets by).
 pub fn CString::ocaml_hash(s : String) -> Int64 {
   let mut accu = 0L
-  utf8_bytes_iter(s, c => accu = accu * 19L + c.to_int64())
+  let n = s.length()
+  let mut i = 0
+  while i < n {
+    let u = s.unsafe_charcode_at(i)
+    if u < 0x80 {
+      accu = accu * 19L + u.to_int64()
+      i += 1
+    } else {
+      let (k, w) = cstring_scalar_at(s, i, u)
+      i += w
+      let add = (b : Int) => accu = accu * 19L + b.to_int64()
+      if k < 0x800 {
+        add(0xC0 | (k >> 6))
+        add(0x80 | (k & 0x3F))
+      } else if k < 0x10000 {
+        add(0xE0 | (k >> 12))
+        add(0x80 | ((k >> 6) & 0x3F))
+        add(0x80 | (k & 0x3F))
+      } else {
+        add(0xF0 | (k >> 18))
+        add(0x80 | ((k >> 12) & 0x3F))
+        add(0x80 | ((k >> 6) & 0x3F))
+        add(0x80 | (k & 0x3F))
+      }
+    }
+  }
   ocaml_int(accu)
 }
 
@@ -467,21 +531,60 @@ pub fn CString::hcons(s : String) -> (Int, String) {
 /// OCaml's [String.compare]: lexicographic on the UTF-8 bytes, i.e. on
 /// Unicode scalar values (MoonBit's own [String] order is length-first and
 /// a code-unit comparison would misorder astral characters).
+///
+/// The code units are compared directly while they are below the
+/// surrogates (their order is then the order of the scalar values); at the
+/// first difference involving a surrogate or a unit from U+E000, the scalar
+/// values of the characters at that position are compared (a lone
+/// surrogate stands for itself, encoded in 3 bytes as in WTF-8, which keeps
+/// the order of the code points). The units before the first difference
+/// are equal, so both strings are at the same position of a character,
+/// except after a common high surrogate, which pairs with a following low
+/// surrogate in one string and maybe not in the other.
 pub fn CString::compare(s1 : String, s2 : String) -> Int {
-  let it1 = s1.iter()
-  let it2 = s2.iter()
-  while true {
-    match (it1.next(), it2.next()) {
-      (None, None) => return 0
-      (None, Some(_)) => return -1
-      (Some(_), None) => return 1
-      (Some(c1), Some(c2)) =>
-        if c1 != c2 {
-          return if c1.to_int() < c2.to_int() { -1 } else { 1 }
+  if physical_equal(s1, s2) {
+    return 0
+  }
+  let n1 = s1.length()
+  let n2 = s2.length()
+  let n = if n1 < n2 { n1 } else { n2 }
+  for i in 0..<n {
+    let a = s1.unsafe_charcode_at(i)
+    let b = s2.unsafe_charcode_at(i)
+    if a != b {
+      if a < 0xD800 && b < 0xD800 {
+        return if a < b { -1 } else { 1 }
+      }
+      if i > 0 {
+        let p = s1.unsafe_charcode_at(i - 1)
+        if p >= 0xD800 && p < 0xDC00 {
+          // [p] starts a character in both strings: a pair with a low
+          // surrogate (a code point from 0x10000), or a lone surrogate
+          let a_low = a >= 0xDC00 && a < 0xE000
+          let b_low = b >= 0xDC00 && b < 0xE000
+          if a_low && b_low {
+            return if a < b { -1 } else { 1 }
+          } else if a_low {
+            return 1
+          } else if b_low {
+            return -1
+          }
         }
+      }
+      let ca = cstring_scalar_at(s1, i, a).0
+      let cb = cstring_scalar_at(s2, i, b).0
+      return if ca < cb { -1 } else { 1 }
     }
   }
-  0
+  // a proper prefix is smaller (also when it ends with a lone high
+  // surrogate that pairs in the longer string: ED xx xx < F0 xx xx xx)
+  if n1 < n2 {
+    -1
+  } else if n1 > n2 {
+    1
+  } else {
+    0
+  }
 }
 
 ///|

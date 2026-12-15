@@ -834,6 +834,106 @@ pub impl[
 }
 
 // ---------------------------------------------------------------------------
+// Shared values
+
+///|
+/// The state of a [VoSharedTable] on a writer.
+struct VoSharedOut[T] {
+  table : VoWriter
+  recent : Array[(T, Int)]
+  index : Map[Bytes, Int]
+  mut count : Int
+}
+
+///|
+/// A side table of values of type [T] written once per segment: OCaml's
+/// [Marshal] writes a value shared by several parts of a segment once,
+/// which the generic encoders, which copy values, do not do. A value is
+/// written to the side table [name] the first time it is met (identified by
+/// its physical identity among the last values written, then by its
+/// encoding) and referred to by its index; the reader decodes the side
+/// table on first use, so the decoded values are shared again. Create the
+/// tables at top level (the name of a side table is unique).
+pub struct VoSharedTable[T] {
+  priv name : String
+  priv out_tag : DynTag[VoSharedOut[T]]
+  priv in_tag : DynTag[Array[T]]
+}
+
+///|
+/// The number of values compared physically with a value to write.
+let vo_shared_recent : Int = 16
+
+///|
+pub fn[T] VoSharedTable::new(name : String) -> VoSharedTable[T] {
+  {
+    name,
+    out_tag: vo_ext_registry.create("shared.out." + name) catch {
+      _ => abort("VoSharedTable: table " + name + " already declared")
+    },
+    in_tag: vo_ext_registry.create("shared.in." + name) catch {
+      _ => abort("VoSharedTable: table " + name + " already declared")
+    },
+  }
+}
+
+///|
+/// Write [x] (its index in the side table).
+pub fn[T : VoCodec] VoSharedTable::encode(
+  self : VoSharedTable[T],
+  x : T,
+  w : VoWriter,
+) -> Unit {
+  let st = w.ext(self.out_tag, () => {
+    { table: w.side_table(self.name), recent: [], index: Map([]), count: 0 }
+  })
+  let n = st.recent.length()
+  let lo = if n > vo_shared_recent { n - vo_shared_recent } else { 0 }
+  for k = n - 1; k >= lo; k = k - 1 {
+    if physical_equal(st.recent[k].0, x) {
+      w.uvarint(st.recent[k].1)
+      return
+    }
+  }
+  let sub = st.table.scratch()
+  VoCodec::vo_encode(x, sub)
+  let key = sub.to_bytes()
+  let i = match st.index.get(key) {
+    Some(i) => i
+    None => {
+      let i = st.count
+      st.count += 1
+      st.index[key] = i
+      st.table.append(sub)
+      i
+    }
+  }
+  st.recent.push((x, i))
+  w.uvarint(i)
+}
+
+///|
+/// Read a value written by [encode].
+pub fn[T : VoCodec] VoSharedTable::decode(
+  self : VoSharedTable[T],
+  r : VoReader,
+) -> T raise VoDecodeError {
+  let tbl = r.ext(self.in_tag, () => {
+    let tr = r.side_table(self.name)
+    let t : Array[T] = []
+    while !tr.at_end() {
+      t.push(vo_decode(tr))
+    }
+    t
+  })
+  let i = r.uvarint()
+  if i < 0 || i >= tbl.length() {
+    raise VoDecodeError("bad index in table " + self.name)
+  }
+  tbl[i]
+}
+
+// ---------------------------------------------------------------------------
 // Dynamic values
 
 ///|

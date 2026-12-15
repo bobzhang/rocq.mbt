@@ -38,14 +38,16 @@
 //   [System.check_caml_version] is kept.
 // - The table of opaque proofs is decoded on first use ([ToFetch], as
 //   upstream fetches it from the file), but the file is read whole when the
-//   library is interned (the store reads files as a whole). Opaque proofs
-//   are eager in the kernel port (the [OpaqueProof] record holds its cooked
-//   and substituted body, see PORTING.md, Kernel), so the bodies are also
-//   part of the "library" segment, and [indirect_accessor.access_proof]
-//   returns the record's body; the entry of the proof in the opaque table
-//   of its library (found with the record's [handle], [Opaqueproof.repr])
-//   gives the monomorphic/polymorphic kind of the private universes and
-//   the "unchecked" flag.
+//   library is interned (the store reads files as a whole), and kept until
+//   then. The digest of the "opaques" segment is checked when it is
+//   fetched.
+//   [indirect_accessor.access_proof] forces the [OpaqueProof] record
+//   (PORTING.md, Kernel: Opaque proofs) with the entries of the opaque
+//   tables (upstream's [access_opaque_table]); a proof cooked by discharge
+//   (eager in the port) holds its body. The entry of the proof in the
+//   opaque table of its library (found with the record's [handle],
+//   [Opaqueproof.repr]) gives the monomorphic/polymorphic kind of the
+//   private universes and the "unchecked" flag.
 // - No VM / native compiler: there is no [library_vm] / [Vmlibrary]
 //   component; [register_native_library] records the library in the
 //   NATIVE-LIBRARY-LOAD summary but there is no [Nativelib.enable_library];
@@ -368,10 +370,10 @@ pub fn Library::loaded_libraries() -> @list.List[@kernel.DirPath] {
 // Opaque tables
 
 ///|
-/// [table_status]: an opaque table to decode (the data of the "opaques"
-/// segment, with the name of its file) or decoded.
+/// [table_status]: an opaque table to decode (the "opaques" segment of a
+/// file) or decoded.
 priv enum LibTableStatus {
-  ToFetch(String, Bytes)
+  ToFetch(@lib.ObjDelayedSegment)
   Fetched(OpaqueDisk)
 }
 
@@ -388,13 +390,30 @@ fn lib_add_opaque_table(dp : @kernel.DirPath, st : LibTableStatus) -> Unit {
 }
 
 ///|
+/// The error of a malformed opaque table.
+fn[T] lib_error_opaque_table(
+  f : String,
+  dp : @kernel.DirPath,
+) -> T raise @lib.UserError {
+  @lib.user_err(
+    @lib.str("The file ") +
+    @lib.str(f) +
+    @lib.str(" (bound to ") +
+    @lib.str(dp.to_string()) +
+    @lib.str(") is corrupted,\ncannot load some ") +
+    @lib.str("opaque proofs") +
+    @lib.str(" in it.\n"),
+  )
+}
+
+///|
 /// [access_table]: the opaque table of a library, decoded on first use. A
 /// malformed table is reported as upstream reports a [Faulty] one.
 fn lib_access_table(dp : @kernel.DirPath) -> OpaqueDisk? raise @lib.UserError {
   match lib_opaque_tables.val.get(dp) {
     None => None
     Some(Fetched(t)) => Some(t)
-    Some(ToFetch(f, data)) => {
+    Some(ToFetch(seg)) => {
       let dir_path = dp.to_string()
       @lib.Flags::if_verbose(
         x => @lib.Feedback::msg_info(x),
@@ -403,17 +422,8 @@ fn lib_access_table(dp : @kernel.DirPath) -> OpaqueDisk? raise @lib.UserError {
         @lib.str(" from disk for ") +
         @lib.str(dir_path),
       )
-      let t : OpaqueDisk = @clib.vo_of_bytes(data) catch {
-        _ =>
-          @lib.user_err(
-            @lib.str("The file ") +
-            @lib.str(f) +
-            @lib.str(" (bound to ") +
-            @lib.str(dir_path) +
-            @lib.str(") is corrupted,\ncannot load some ") +
-            @lib.str("opaque proofs") +
-            @lib.str(" in it.\n"),
-          )
+      let t : OpaqueDisk = @clib.vo_of_bytes(seg.force()) catch {
+        _ => lib_error_opaque_table(seg.filename(), dp)
       }
       lib_add_opaque_table(dp, Fetched(t))
       Some(t)
@@ -422,24 +432,22 @@ fn lib_access_table(dp : @kernel.DirPath) -> OpaqueDisk? raise @lib.UserError {
 }
 
 ///|
-/// [find_opaque dp i] on the handle of a proof ([Opaqueproof.repr]): its
-/// entry in the current table of Opaques, or in the opaque table of the
-/// loaded library [dp] (its private universes, and whether it was
+/// [find_opaque dp i]: the entry [i] of the current table of Opaques
+/// ([dp] is the current library), or of the opaque table of the loaded
+/// library [dp] (the proof, its private universes, and whether it was
 /// unchecked). A proof of the current library that is not computed yet has
-/// no entry (upstream forces it).
-fn lib_find_opaque_entry(
-  o : @kernel.OpaqueProof,
-) -> (@kernel.DelayedUniverses, Bool)? raise @lib.UserError {
-  guard o.handle is Some((dp, i)) else { return None }
+/// no entry (upstream forces it). A handle outside the table of a loaded
+/// library (a malformed file) is reported as a corrupted table.
+fn lib_find_opaque_at(
+  dp : @kernel.DirPath,
+  i : Int32,
+) -> ((@kernel.Constr, @kernel.DelayedUniverses), Bool)? raise @lib.UserError {
   if dp == @library.Global::current_dirpath() {
     match opq_state.val.get(i) {
-      Some(OpaqueValue(p, b)) => Some((p.1, b))
+      Some(OpaqueValue(p, b)) => Some((p, b))
       Some(OpaqueCertif(cert)) =>
         match cert.peek_val() {
-          Some(certif) => {
-            let ((_, u), b) = opq_proof_of_certificate(certif)
-            Some((u, b))
-          }
+          Some(certif) => Some(opq_proof_of_certificate(certif))
           None => None
         }
       None => None
@@ -447,12 +455,44 @@ fn lib_find_opaque_entry(
   } else {
     match lib_access_table(dp) {
       None => None
-      Some(t) =>
-        match get_opaque_disk(i, t) {
-          Some(((_, u), b)) => Some((u, b))
-          None => None
+      Some(t) => {
+        guard 0 <= i && i < t.length() else {
+          lib_error_opaque_table(lib_library_full_filename(dp), dp)
         }
+        get_opaque_disk(i, t)
+      }
     }
+  }
+}
+
+///|
+/// The entry of a proof in the opaque tables, by its handle
+/// ([Opaqueproof.repr]): its private universes and whether it was
+/// unchecked.
+fn lib_find_opaque_entry(
+  o : @kernel.OpaqueProof,
+) -> (@kernel.DelayedUniverses, Bool)? raise @lib.UserError {
+  guard o.handle is Some((dp, i)) else { return None }
+  match lib_find_opaque_at(dp, i) {
+    Some(((_, u), b)) => Some((u, b))
+    None => None
+  }
+}
+
+///|
+/// The body of a proof: [Opaqueproof.force_proof] with the entries of the
+/// opaque tables (upstream's [access_opaque_table] fetching [dp], [i]).
+fn lib_proof_body(
+  o : @kernel.OpaqueProof,
+) -> @kernel.Constr? raise @lib.UserError {
+  o.force((dp, i) => {
+    match lib_find_opaque_at(dp, i) {
+      Some(((c, _), _)) => Some(c)
+      None => None
+    }
+  }) catch {
+    @lib.UserError(_, _) as e => raise e
+    e => abort("Library: opaque proof: " + e.to_string())
   }
 }
 
@@ -461,10 +501,10 @@ fn lib_find_opaque_entry(
 fn lib_access_opaque_table(
   o : @kernel.OpaqueProof,
 ) -> (@kernel.Constr, @kernel.DelayedUniverses)? raise @lib.UserError {
-  match o.body {
+  match lib_proof_body(o) {
     None => None
     Some(c) => {
-      let (levels, constraints) = o.private_univs
+      let (levels, constraints) = o.get_private_univs()
       let ctx : @kernel.ContextSet = { levels, constraints, }
       let poly = if !ctx.is_empty() {
         true
@@ -489,13 +529,12 @@ fn lib_access_opaque_table(
 fn lib_access_opaque_unchecked(
   o : @kernel.OpaqueProof,
 ) -> Bool raise @lib.UserError {
-  match o.body {
+  if !o.has_body() {
+    return false
+  }
+  match lib_find_opaque_entry(o) {
     None => false
-    Some(_) =>
-      match lib_find_opaque_entry(o) {
-        None => false
-        Some((_, unchecked)) => unchecked
-      }
+    Some((_, unchecked)) => unchecked
   }
 }
 
@@ -571,8 +610,7 @@ fn lib_intern_from_file(file : String) -> LibraryT raise {
   let lsd : LibrarySummaryDisk = lib_marshal_in(file, lsd_data)
   let (lmd_data, digest_lmd) = ch.get_segment(lib_library_seg)
   let lmd : LibraryDisk = lib_marshal_in(file, lmd_data)
-  let (opaque_data, _) = ch.get_segment(lib_opaques_seg)
-  let del_opaque = ToFetch(file, opaque_data)
+  let del_opaque = ToFetch(ch.get_segment_delayed(lib_opaques_seg))
   lib_check_caml_version(caml=lsd.md_ocaml, file~)
   lib_register_library_filename(lsd.md_name, file)
   @library.warn_library_info(transitive=true, lsd.md_name, lsd.md_info)

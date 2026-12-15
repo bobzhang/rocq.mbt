@@ -274,6 +274,40 @@ priv struct NtnArgumentsScopeObj {
 }
 
 ///|
+/// The scope class maps of the arguments scope objects: every object
+/// carries the map current when it was declared, which OCaml's [Marshal]
+/// writes once for all the objects sharing it; the generic encoders would
+/// copy it into each object, so it is written once per segment instead.
+let ntn_scope_class_map_table : @clib.VoSharedTable[NtnScopeClassMap] = @clib.VoSharedTable::new(
+  "interp.scope_class_map",
+)
+
+///|
+impl @clib.VoCodec for NtnArgumentsScopeObj with vo_encode(self, w) {
+  @clib.vo_encode(self.asc_discharge_request, w)
+  @clib.vo_encode(self.asc_gref, w)
+  @clib.vo_encode(self.asc_scopes, w)
+  @clib.vo_encode(self.asc_classes, w)
+  ntn_scope_class_map_table.encode(self.asc_available_scopes, w)
+}
+
+///|
+impl @clib.VoCodec for NtnArgumentsScopeObj with vo_decode(r) {
+  let asc_discharge_request = @clib.vo_decode(r)
+  let asc_gref = @clib.vo_decode(r)
+  let asc_scopes = @clib.vo_decode(r)
+  let asc_classes = @clib.vo_decode(r)
+  let asc_available_scopes = ntn_scope_class_map_table.decode(r)
+  {
+    asc_discharge_request,
+    asc_gref,
+    asc_scopes,
+    asc_classes,
+    asc_available_scopes,
+  }
+}
+
+///|
 fn ntn_load_arguments_scope(_i : Int, asc : NtnArgumentsScopeObj) -> Unit raise {
   asc.asc_scopes.each(l => l.each(p => ntn_check_scope(false, p.1)))
   // force recomputation to take into account the possible extra "Bind
