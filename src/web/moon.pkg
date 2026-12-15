@@ -9,6 +9,7 @@ import {
   "bobzhang/rocq/src/boot",
   "bobzhang/rocq/src/sysinit",
   "bobzhang/rocq/src/stm",
+  "bobzhang/rocq/src/nativecomp",
   "bobzhang/rocq/src/plugins/ltac",
   "bobzhang/rocq/src/plugins/tauto",
   "bobzhang/rocq/src/plugins/syntax",
@@ -48,6 +49,10 @@ pkgtype(kind: "foreign_library")
 warnings = "-29"
 
 options(
+  targets: {
+    "native_runner_js.mbt": [ "js" ],
+    "native_runner_wasm.mbt": [ "wasm-gc" ],
+  },
   link: {
     "js": { "format": "esm" },
     "wasm-gc": { "use-js-builtin-string": true },

@@ -17,10 +17,10 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `clib/`       | `src/clib`         | ported |
 | `lib/`        | `src/lib`          | ported |
 | `gramlib/`    | `src/gramlib`      | ported |
-| `kernel/`     | `src/kernel`       | ported (no VM/native) |
+| `kernel/`     | `src/kernel`       | ported (no VM; native compiler: see Native compiler) |
 | `library/`    | `src/library`      | ported |
 | `engine/`     | `src/engine`       | ported |
-| `pretyping/`  | `src/pretyping`    | ported (no nativenorm/vnorm) |
+| `pretyping/`  | `src/pretyping`    | ported (no vnorm) |
 | `interp/`    | `src/interp`       | ported |
 | `parsing/`    | `src/parsing`      | ported |
 | `printing/`  | `src/printing`     | ported |
@@ -73,7 +73,9 @@ section, discharge, entries, constant_typing.
 Also ported: uGraph, mod_subst, mod_declarations, modops, subtyping,
 indTyping, indtypes, mod_typing, safe_typing.
 
-Not ported: nativelib/vm* (see below).
+Not ported: vm* (see below). The native compiler (nativecode,
+nativelambda, nativevalues, nativeconv, nativelib) generates WebAssembly:
+see Native compiler.
 
 ## Deliberate differences
 
@@ -425,10 +427,11 @@ Not ported: nativelib/vm* (see below).
   `eqappr` and `ccnv` are inlined (`eqappr_whd`; see "Tail calls" above).
 - **Type errors** are specialised to kernel terms (OCaml parameterises them
   so the pretyper can reuse them with `EConstr`).
-- **Casts.** There is no bytecode VM and no native compiler, so `VMcast`
-  and `NATIVEcast` are checked with the default conversion, and
-  `Vconv`/`Nativeconv`, `vm*.ml`, `native*.ml`, `genlambda.ml` and the C
-  bytecode interpreter (`kernel/byterun`) are not ported.
+- **Casts.** There is no bytecode VM, so `VMcast` is checked with the
+  default conversion and `Vconv`, `vm*.ml` and the C bytecode interpreter
+  (`kernel/byterun`) are not ported. `NATIVEcast` uses the native compiler
+  (`Typeops.native_conv_hook`, see Native compiler) when a WebAssembly
+  engine is installed, and the default conversion otherwise.
 - **Opaque proofs.** `Opaqueproof.opaque` (an indirect handle into a
   per-library table, with delayed substitutions and discharges) is an
   `OpaqueProof` record (private universes, handle) whose `repr`
@@ -545,8 +548,8 @@ discharge against the expected results of the OCaml implementation.
 
 ### Pretyping
 
-Ported: every module of `pretyping/` except `nativenorm` and `vnorm`
-(bytecode/native compilation is out of scope), plus `tactics/indrec.ml`,
+Ported: every module of `pretyping/` except `vnorm` (there is no VM;
+`nativenorm` is described in Native compiler), plus `tactics/indrec.ml`,
 `tactics/declareScheme.ml` and the scheme-independent part of
 `tactics/allScheme.ml` (in `indrec*.mbt`, used by pretyping tests).
 Large modules are split into `foo.mbt`, `foo_part2.mbt`, ...;
@@ -579,8 +582,10 @@ Every file header lists its own deviations; the main ones are:
 - **Hooks set elsewhere in OCaml.** The typeclass resolution engine
   (`Typeclasses.set_solve_all_instances`, installed by `Class_tactics`) is
   not ported; the default asserts as in OCaml, and tests install a stub.
-- **Casts.** `VMcast`/`NATIVEcast` use the conversion fallbacks of
-  `vm_infer_conv`/`native_infer_conv` (no VM/native compiler).
+- **Casts.** `VMcast` uses the default conversion (`vm_infer_conv`: no
+  VM); `NATIVEcast` uses `native_infer_conv`, i.e. the native compiler (see
+  Native compiler), or the default conversion without a WebAssembly
+  engine. `Genconv`'s functions may raise (the native compiler's errors).
 - **Not present upstream.** `interp_known_glob_level` and
   `interp_univ_constraints` do not exist in the ported version of
   `pretyping.ml` (its universe functions are `glob_level`, `glob_quality`,
@@ -1559,7 +1564,8 @@ helpers made `pub`. `Extraction Language MoonBit` selects it.
 
 `src/boot` ports boot/ (env, path, util, usage) and config/coq_config
 (the values of a relocatable Unix installation of 9.4+alpha, with
-`caml_version = "MoonBit"`, no native compiler and no dynlink), plus the
+`caml_version = "MoonBit"`, `native_compiler = NativeOn(ondemand=true)`
+(see Native compiler) and no dynlink), plus the
 parts of OCaml's Stdlib that boot and sysinit use (`Filename`, `exit`/
 `at_exit`, `Sys.executable_name` = the first command-line argument).
 `src/sysinit` ports sysinit/ (coqargs, coqinit, coqloadpath) and
@@ -1714,6 +1720,135 @@ there are no signals (Ctrl-C does not interrupt), and Coqtop's
   of two unary numbers, one level per `S`) overflow sooner. Long
   reductions do not depend on it: the reduction machines run in constant
   stack (see "Tail calls").
+
+### Native compiler (native_compute)
+
+Upstream's native compiler (`kernel/nativecode.ml` and friends) compiles
+terms to OCaml, runs `ocamlfind ocamlopt` and loads the result with
+Dynlink. The port keeps its structure and semantics but generates
+WebAssembly (GC and tail calls) and runs it with a WebAssembly engine.
+
+- **Packages.** `src/nativecomp` (all targets) ports
+  `kernel/nativelambda.ml` (the `Genlambda` instance, `NValue` for
+  structured constants), `kernel/nativecode.ml` (the `mllambda` IR, its
+  optimisations, the compilation of constants, inductives and their
+  dependencies, `mk_norm_code`/`mk_conv_code`), `kernel/nativevalues.ml`
+  (the host side: `NQuery`, `kind_of_value`, `atom_of_accu`, ...),
+  `kernel/nativeconv.ml` (`conv_val`/`conv_accu`/`conv_atom`/`conv_fix`,
+  generic in the universe state as upstream) and `kernel/nativelib.ml`
+  (`compile`, `execute_library`, `get_prefix`, the session symbol table).
+  `nativewasm.mbt` replaces the printing of OCaml code (`pp_global`): it
+  translates the `mllambda` globals to a WebAssembly text module, which is
+  parsed, validated and encoded with `Milky2018/wasm_core`.
+  `runtime.wat` is the runtime (`nativevalues.ml`'s OCaml code and the
+  primitive operations of `kernel/uint63`, `float64`, `pstring`, `parray`),
+  written in WebAssembly text; `scripts/gen_native_runtime.py` expands its
+  macros and embeds it (`runtime_wat.mbt`; re-run it after editing
+  runtime.wat). `src/pretyping/nativenorm.mbt` ports
+  `pretyping/nativenorm.ml` (readback, the options `NativeCompute Timing`,
+  `NativeCompute Profiling` and `NativeCompute Profile Filename`, the
+  error "Native_compute reduction has been disabled.").
+- **Engines.** `@nativecomp.NativeRunner` abstracts the engine
+  (`instantiate(name, bytes)`, `call(instance, export, args)`):
+  - native driver: Wasmoon (`Milky2018/wasmoon` and `wasmoon_jit` 0.23.0,
+    with `Milky2018/wasm_core` 0.23.0 for the text format and validation;
+    added with `moon add`; chosen because it is the WebAssembly engine
+    written in MoonBit, supports Wasm GC and tail calls, and compiles to
+    native code with a JIT). `src/nativewasmoon` wraps it (one store and
+    linker per session, JIT at opt level 1, a 1 GiB fiber stack for the
+    evaluation, export lookup). It runs in a separate worker process,
+    `src/nativeworker` (executable `nativeworker.exe`), driven over two
+    pipes by `src/nativepipe` (C stubs: `posix_spawn`, `read`, `write`;
+    protocol in `nativecomp/nativeproto.mbt`): linked into `src/topbin`,
+    Wasmoon adds about 85 MB of generated C, and the release build's
+    single C file (already 1.7 GB) then exceeds clang's limit ("translation
+    unit is too large for Clang to process"). The worker is found at
+    `$ROCQ_NATIVE_WORKER`, else next to the driver (`rocq-native-worker`)
+    or in the build tree (`../nativeworker/nativeworker.exe`); the scripts
+    build it with the driver (`moon build --target native src/topbin
+    src/nativeworker`). It is started by the first query; if it dies, the
+    query fails with an error and the next one starts a new worker (the
+    session's compiled code is forgotten, `reset_session`).
+  - browser: the JavaScript engine's WebAssembly, through
+    `playground/rocq-native.js` (synchronous `WebAssembly.Module`/`Instance`
+    in the worker; the WebAssembly build imports the functions as
+    `rocq_native`, the JavaScript build calls `globalThis.__rocq_native`;
+    see `src/web/native_runner*.mbt`). A stack overflow (`RangeError`) or a
+    trap is reported as an error of the sentence.
+  Without an engine (e.g. the tests of the libraries, or a driver whose
+  worker is missing), the native compiler is disabled as if configured off
+  (below).
+- **Modules.** One canonical recursive type group (closures `$clK` by
+  arity, partial applications, accumulators, blocks, boxed Uint63/Float64,
+  strings, persistent arrays, products, universes, lazy values) is shared by
+  all modules (identical rec groups are the same types across modules).
+  The runtime is a module of its own (`rocq_rt`, instantiated by the first
+  query); each query or set of dependencies compiled on demand is a module
+  `Rocq_native<n>` that imports the runtime functions it calls, the result
+  globals, and the globals (constants, inductives) of the earlier modules,
+  as upstream's `.cmxs` files refer to each other through the link
+  information. Its `init` computes its values (the query's results end in
+  the runtime's `rt1`/`rt2`). Values are read back through handles into a
+  table of the runtime (`rt_mark`/`rt_release` around a query).
+- **Code generation.** Known functions with exact arity are called
+  directly (`call`/`return_call`), other calls go through `$apply1..6`
+  (fast path for exact arity) and `$apply_gen` (accumulators, partial and
+  over-application); tail calls are `return_call`, so recursion in tail
+  position runs in constant stack. Functions take at most 6 arguments plus
+  the closure (more are passed in an array: a Wasmoon bug breaks tail calls
+  to functions of 8 or more parameters). Constructors are `i31` (constant)
+  or `$block` (tag, fields), with upstream's tags (constant constructors
+  from 0, blocks from 1, `mk_bool` as in OCaml).
+- **Deviations.**
+  - The link information (`lk_info` in the declarations) is a side table
+    of src/nativecomp (`link_table`), keyed by the constant/inductive and
+    the physical identity of its body, instead of mutable fields of the
+    kernel's declarations (`register_native_file`, `update_locations`).
+  - Checked primitives test all their arguments with one condition
+    (`MLif(Is_int a && Is_int b, opt, naive)`) instead of nested ones.
+  - The recursive positions of a fixpoint accumulator are a symbol
+    (`SymbRecPos`, `Get_rec_pos`), as values cannot embed OCaml arrays.
+  - No hash-consing of the generated globals across queries (upstream
+    shares identical code through `Hashtbl` on `global`).
+  - `-native-compiler yes` (compile each library ahead of time when its
+    .vo is written, `rocq native-precompile`, `nativelibrary.ml`) is not
+    implemented: `yes` behaves as `ondemand`, and the code compiled on
+    demand is cached for the session only (by the link table: each
+    constant and inductive is compiled once per session).
+  - Kernel `NATIVEcast`: a failure of the native code (a trap, a stack
+    overflow, a dead worker) makes the kernel decide the conversion with
+    its default algorithm, after a warning (the kernel's errors are type
+    errors); a warning turned into an error is dropped there.
+  - Timings use the wall clock (`NativeCompute Timing`); profiling is
+    reported as unsupported (upstream supports `perf` on Linux only).
+- **Configuration.** `Coq_config.native_compiler` is
+  `NativeOn(ondemand=true)` (upstream's configure default is `NativeOff`,
+  as it needs an OCaml toolchain at run time; here nothing external is
+  needed). Without an engine, `Coqinit` disables the native compiler in the
+  typing flags and `-native-compiler yes|ondemand` warns as upstream does
+  when configured off; `-native-compiler no` disables it, and then
+  `native_compute` warns ("native-compiler-disabled") and uses
+  `vm_compute`, and the kernel and `native_infer_conv` warn and use the
+  VM conversion (the default conversion here), as upstream.
+  `Nativeconv.w_native_disabled` is `@nativecomp.w_native_disabled`.
+- **Trust.** Wasmoon is young and unaudited, so it is kept out of the
+  default kernel path: it is used only by explicit `native_compute`,
+  `Eval native_compute`, `native_cast_no_check` and `<<:` casts, exactly
+  where upstream uses its native compiler; the checker (`rocq check`) never
+  uses it (as upstream's checker, it checks `NATIVEcast` with the default
+  conversion). Every generated module is validated before it is run, and
+  the engine runs in a separate process.
+- **Tests.** `src/nativecomp` (runtime and empty module valid, protocol),
+  `src/nativewasmoon` (instantiation and readback with Wasmoon);
+  `scripts/native_compute.sh WORKDIR [diff] [suite] [bench]` runs the
+  differential tests of `scripts/native_compute/diff.v` (native_compute
+  against lazy and cbv: inductive types, mutual and nested fixpoints,
+  accumulators, cofixpoints, primitive records, universe polymorphism,
+  section variables, sorts and products, Uint63, Float64, arrays,
+  strings, binary integers, native casts), the test-suite files using
+  native_compute or `<<:`, and the timings of
+  `scripts/native_compute/bench.v`; the playground has a native_compute
+  example checked by `scripts/web_smoke.mjs`.
 
 ### Checker
 

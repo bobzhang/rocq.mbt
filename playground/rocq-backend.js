@@ -5,7 +5,8 @@
 //   "wasm:js-string" builtins (Chrome/Edge 131+, Firefox 134+, Node 22+);
 // - rocq.js: the JavaScript backend (an ES module), for the other browsers.
 // Both export the same functions (see src/web/api.mbt): strings in, JSON
-// strings out.
+// strings out. Both use rocq-native.js to run the WebAssembly modules of
+// native_compute.
 
 // A tiny module declaring a GC struct type and importing
 // "wasm:js-string" "length": it compiles only with WebAssembly GC, and the
@@ -19,6 +20,8 @@ const PROBE = new Uint8Array([
   ...Array.from("wasm:js-string", (c) => c.charCodeAt(0)),
   0x06, ...Array.from("length", (c) => c.charCodeAt(0)), 0x00, 0x01,
 ]);
+
+import { nativeRunner } from "./rocq-native.js";
 
 const COMPILE_OPTIONS = { builtins: ["js-string"], importedStringConstants: "_" };
 
@@ -40,6 +43,8 @@ function wasmImports(log) {
     // the import name is the string
     _: new Proxy({}, { get: (_, name) => name }),
     console: { log: (s) => log(String(s)) },
+    // the WebAssembly runner of the native compiler (rocq-native.js)
+    rocq_native: nativeRunner,
     __moonbit_sys_unstable: {
       exit: (code) => {
         throw new Error("Rocq exited with code " + code);

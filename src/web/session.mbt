@@ -221,6 +221,8 @@ fn session_init(args : Array[String]) -> String {
   }
   initialised.val = true
   mem_install_hooks()
+  // the WebAssembly engine of the native compiler (native_compute)
+  install_native_runner()
   ignore(@boot.set_exit_hook(code => abort("Rocq exited with code \{code}")))
   ignore(@lib.Feedback::add_feeder(feed))
   try {

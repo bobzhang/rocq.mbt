@@ -370,4 +370,33 @@ Require Import Corelib.extraction.ExtrMoonBitNat.
 Extraction sum_to.
 `,
   },
+  {
+    id: "native-compute",
+    title: "native_compute (WebAssembly)",
+    code: `(* native_compute compiles the term to WebAssembly, runs it with the
+   browser's engine and reads the value back (see PORTING.md). *)
+
+Fixpoint fact (n : nat) : nat :=
+  match n with 0 => 1 | S p => n * fact p end.
+
+Eval native_compute in Nat.eqb (fact 8) 40320.
+Eval native_compute in Nat.modulo (fact 9) 1000.
+
+(* open terms are evaluated with accumulators *)
+Eval native_compute in fun n => fact 2 + n.
+Eval native_compute in fun b : bool => if b then fact 3 else 0.
+
+CoInductive stream := Cons : nat -> stream -> stream.
+CoFixpoint from (n : nat) := Cons n (from (S n)).
+Fixpoint take (n : nat) (s : stream) :=
+  match n, s with 0, _ => nil | S n, Cons x s => cons x (take n s) end.
+Eval native_compute in take 4 (from 10).
+
+(* the kernel checks native casts with the native compiler *)
+Check (eq_refl true <<: Nat.eqb (fact 6) 720 = true).
+
+Goal fact 5 = 120.
+Proof. native_compute. reflexivity. Qed.
+`,
+  },
 ];
