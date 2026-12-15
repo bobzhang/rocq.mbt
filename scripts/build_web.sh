@@ -3,8 +3,9 @@
 # in the browser) into site/:
 #   1. build the native driver and compile Corelib's Init, derive and
 #      extraction libraries with it (scripts/corelib_plugins.sh), the ssr
-#      libraries (scripts/corelib_ssr.sh) and the Ltac2 standard library
-#      (scripts/ltac2.sh);
+#      libraries (scripts/corelib_ssr.sh), the support files of the
+#      MoonBit extraction (ExtrMoonBitBasic, ExtrMoonBitNat) and the Ltac2
+#      standard library (scripts/ltac2.sh);
 #   2. build the browser entry src/web in release mode for the WebAssembly
 #      GC backend (rocq.wasm) and the JavaScript backend (rocq.js, the
 #      fallback for browsers without WebAssembly GC or JS string builtins);
@@ -40,6 +41,17 @@ else
   # dependencies); recompiling Init gives byte-identical .vo files
   sh "$ROOT/scripts/corelib_ssr.sh" "$SRC" "$CORELIB"
 fi
+
+# the MoonBit extraction support files ExtrMoonBitBasic and ExtrMoonBitNat
+# (src/plugins/extraction_moonbit/theories, depending only on Extraction),
+# compiled into Corelib/extraction: the playground loads them with
+# Require Import Corelib.extraction.ExtrMoonBitNat
+echo "== MoonBit extraction support files (native driver)"
+ROCQ=$ROOT/_build/native/${ROCQ_NATIVE_MODE:-release}/build/src/topbin/topbin.exe
+for f in ExtrMoonBitBasic ExtrMoonBitNat; do
+  cp "$ROOT/src/plugins/extraction_moonbit/theories/$f.v" "$CORELIB/extraction/"
+  (cd "$CORELIB" && "$ROCQ" compile -boot -R . Corelib "extraction/$f.v")
+done
 
 echo "== Ltac2 (native driver)"
 LTAC2=$WORK/ltac2

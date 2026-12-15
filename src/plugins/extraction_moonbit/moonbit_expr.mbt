@@ -360,7 +360,6 @@ fn mb_texpr(
     MLfloat(f) => mb_float_lit(f)
     MLstring(s) => mb_bytes_lit(s)
     MLparray(t, d) => {
-      mb_needs.parray = true
       let pa = t.map(x => mb_texpr(c, env, la, ind, x, []))
       let pd = mb_texpr(c, env, la, ind, d, [])
       "rocq_parray_of_array([" + pa.join(", ") + "], " + pd + ")"
@@ -414,7 +413,6 @@ fn mb_tcons(c : Ctx, r : @extraction.Global, pa : Array[String]) -> String raise
     }
   }
   if mb_is_coind(c, indr) {
-    mb_needs.lazy_ = true
     "RocqLazy::make(fn() { " + v + " })"
   } else {
     v
@@ -475,10 +473,8 @@ fn mb_tcase(
 ) -> String raise {
   if @extraction.is_custom_match(pv) {
     if !@extraction.is_regular_match(pv) {
-      ignore(
-        @lib.user_err(
-          @lib.str("Cannot mix yet user-given match and general patterns."),
-        ),
+      return @lib.user_err(
+        @lib.str("Cannot mix yet user-given match and general patterns."),
       )
     }
     let brs = pv.map(br => mb_texpr(c, env, la, ind + 2, mb_branch_fun(br), []))
@@ -608,7 +604,6 @@ fn mb_uexpr(
   t : @extraction.MlAst,
   args : Array[String],
 ) -> String raise {
-  mb_needs.obj = true
   match t {
     MLrel(n) => {
       let id = @extraction.get_db_name(n, env)
@@ -681,7 +676,6 @@ fn mb_uexpr(
     MLfloat(f) => "RocqObj::D(" + mb_float_lit(f) + ")"
     MLstring(s) => "RocqObj::By(" + mb_bytes_lit(s) + ")"
     MLparray(t, d) => {
-      mb_needs.parray = true
       let pa = t.map(x => mb_uexpr(c, env, la, ind, x, []))
       let pd = mb_uexpr(c, env, la, ind, d, [])
       "RocqObj::PA(rocq_parray_of_array([" + pa.join(", ") + "], " + pd + "))"
@@ -790,7 +784,6 @@ fn mb_ucons(c : Ctx, r : @extraction.Global, pa : Array[String]) -> String raise
   }
   let v = "RocqObj::Con(" + mb_ctor_tag(r).to_string() + ", [" + pa.join(", ") + "])"
   if mb_is_coind(c, indr) {
-    mb_needs.lazy_ = true
     "RocqObj::Lz(RocqLazy::make(fn() { " + v + " }))"
   } else {
     v

@@ -359,7 +359,6 @@ fn mb_pp_packet(
       "\n\n"
   }
   if mb_is_uonly(r) {
-    mb_needs.obj = true
     return "// " +
       tname +
       ": a non-regular inductive type, represented by RocqObj\n\n"
@@ -396,10 +395,8 @@ fn mb_pp_packet(
     }
   }
   if conv {
-    mb_needs.obj = true
     let ty = mb_packet_type(c, p, vl)
     let ty = if coind {
-      mb_needs.lazy_ = true
       "RocqLazy[" + ty + "]"
     } else {
       ty
@@ -588,9 +585,6 @@ fn mb_lines(s : String) -> @lib.Pp {
 ///|
 /// [pp_struct]
 fn mb_pp_struct(table : @extraction.State, s : @extraction.MlStructure) -> @lib.Pp raise {
-  mb_needs.lazy_ = false
-  mb_needs.obj = false
-  mb_needs.parray = false
   mb_file_has_univ.val = false
   for e in s {
     mb_collect_sel(e.1)
@@ -619,10 +613,10 @@ fn mb_pp_struct(table : @extraction.State, s : @extraction.MlStructure) -> @lib.
   // drop the final empty lines
   let mut text = buf.to_string()
   while text.has_suffix("\n\n") {
-    text = text.clamped_view(end=text.length() - 1).to_string()
+    text = text.clamped_view(end=text.length() - 1).to_owned()
   }
   if text.has_suffix("\n") {
-    text = text.clamped_view(end=text.length() - 1).to_string()
+    text = text.clamped_view(end=text.length() - 1).to_owned()
   }
   mb_lines(text)
 }
@@ -679,7 +673,7 @@ fn mb_pp_decl_descr(table : @extraction.State, d : @extraction.MlDecl) -> @lib.P
   let s = mb_pp_decl(c, false, d)
   let mut text = s
   while text.has_suffix("\n") {
-    text = text.clamped_view(end=text.length() - 1).to_string()
+    text = text.clamped_view(end=text.length() - 1).to_owned()
   }
   mb_lines(text)
 }

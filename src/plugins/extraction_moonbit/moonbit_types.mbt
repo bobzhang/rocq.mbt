@@ -10,16 +10,6 @@ priv struct Ctx {
   mut fresh : Int
 }
 
-///|
-/// The runtime support used by the file being printed.
-priv struct Needs {
-  mut lazy_ : Bool
-  mut obj : Bool
-  mut parray : Bool
-}
-
-///|
-let mb_needs : Needs = { lazy_: false, obj: false, parray: false }
 
 ///|
 fn Ctx::new(table : @extraction.State) -> Ctx {
@@ -164,13 +154,11 @@ fn mb_type(c : Ctx, vl : Array[String], t : @extraction.MlType) -> String raise 
       if @extraction.is_inline_custom(r) {
         mb_custom_type(@extraction.find_custom(r), args)
       } else if mb_is_uonly(r) {
-        mb_needs.obj = true
         "RocqObj"
       } else {
         let n = mb_global(c, Type, r)
         let n = mb_custom_type(n, args)
         if mb_is_coind(c, r) {
-          mb_needs.lazy_ = true
           "RocqLazy[" + n + "]"
         } else {
           n
@@ -180,7 +168,6 @@ fn mb_type(c : Ctx, vl : Array[String], t : @extraction.MlType) -> String raise 
     Tarr(t1, t2) => "(" + mb_type(c, vl, t1) + ") -> " + mb_type(c, vl, t2)
     Tdummy(_) => "Unit"
     Tunknown => {
-      mb_needs.obj = true
       "RocqObj"
     }
     Taxiom => "Unit"
@@ -290,8 +277,8 @@ fn mb_box_variant(s : String) -> String? {
 /// The base name of a custom type string ([Option[A]] gives [Option]).
 fn mb_type_base(s : String) -> String {
   match s.find("[") {
-    Some(i) => s.clamped_view(end=i).to_owned().trim(chars=" ").to_string()
-    None => s.trim(chars=" ").to_string()
+    Some(i) => s.clamped_view(end=i).to_owned().trim(chars=" ").to_owned()
+    None => s.trim(chars=" ").to_owned()
   }
 }
 
@@ -303,7 +290,6 @@ fn mb_box(
   t : @extraction.MlType,
   e : String,
 ) -> String raise {
-  mb_needs.obj = true
   match t {
     Tvar(i) =>
       match vc(i, true) {
@@ -347,7 +333,6 @@ fn mb_unbox(
   t : @extraction.MlType,
   e : String,
 ) -> String raise {
-  mb_needs.obj = true
   match t {
     Tvar(i) =>
       match vc(i, false) {
@@ -466,7 +451,6 @@ fn mb_box_custom(
         "Option" if l.length() == 1 =>
           "RocqObj::Opt((" + e + ").map(" + mb_conv_fn(c, vc, l[0], true) + "))"
         "RocqPArray" if l.length() == 1 => {
-          mb_needs.parray = true
           "rocq_parray_to_obj(" + e + ", " + mb_conv_fn(c, vc, l[0], true) + ")"
         }
         _ if s.has_prefix("(") && l.length() >= 2 => {
@@ -506,7 +490,6 @@ fn mb_unbox_custom(
         "Option" if l.length() == 1 =>
           "rocq_of_obj_Opt(" + e + ").map(" + mb_conv_fn(c, vc, l[0], false) + ")"
         "RocqPArray" if l.length() == 1 => {
-          mb_needs.parray = true
           "rocq_parray_of_obj(" + e + ", " + mb_conv_fn(c, vc, l[0], false) + ")"
         }
         _ if s.has_prefix("(") && l.length() >= 2 => {

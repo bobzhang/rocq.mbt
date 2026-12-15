@@ -113,6 +113,12 @@ const CHECKS = {
     check(out.includes("mirror"), "mirror extracted");
     check(/let rec firsts = function\s*\| \[\] -> \[\]/.test(out), "extraction with ExtrOcamlBasic");
   },
+  "extraction-moonbit"(steps) {
+    const out = allText(steps);
+    check(steps.at(-1).status === "eof", "runs to the end");
+    check(out.includes("pub fn sum_to(n : Nat) -> Nat {"), "MoonBit extraction");
+    check(out.includes("pub fn sum_to(n : BigInt) -> BigInt {"), "MoonBit extraction with ExtrMoonBitNat");
+  },
 };
 
 async function runBackend(kind) {
