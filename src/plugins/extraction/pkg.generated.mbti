@@ -369,6 +369,8 @@ pub fn put_magic_if(Bool, MlAst) -> MlAst
 
 pub fn record_fields_of_type(Table, MlType) -> @list.List[Global?]
 
+pub fn register_implementation_expansion(Lang) -> Unit
+
 pub fn register_language(Lang, LanguageDescr[State]) -> Unit
 
 pub fn remove_info_axiom(Table, @kernel.GlobRef) -> Unit
