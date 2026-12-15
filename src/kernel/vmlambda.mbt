@@ -70,10 +70,19 @@ fn vml_hash_block(tag : Int, args : Array[Lambda[(Int, Value)]]) -> Int {
 }
 
 ///|
-/// [==] on the fields of a block (see the header).
+/// [==] on the fields of a block (see the header). Upstream's float and
+/// string values are the (hash-consed) OCaml values themselves, so [==] can
+/// identify them; here [val_of_float]/[val_of_string] allocate a fresh
+/// [VFloat]/[VString] wrapper on every call, so they are compared by value
+/// (bitwise for floats, so that 0.0/-0.0 and NaN payloads are never
+/// merged). Comparing them physically would never share a block holding a
+/// float or a string, and [vml_block_table] would grow without bound.
 fn vml_field_eq(v1 : Value, v2 : Value) -> Bool {
   match (v1, v2) {
     (VInt(a), VInt(b)) => a == b
+    (VFloat(a), VFloat(b)) =>
+      a.reinterpret_as_int64() == b.reinterpret_as_int64()
+    (VString(a), VString(b)) => pstring_equal(a, b)
     _ => physical_equal(v1, v2)
   }
 }

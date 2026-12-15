@@ -1159,3 +1159,35 @@ test "e2e: vm_compute reads back cofixpoints under binders" {
     #|     : forall A : Type, A -> A -> Stream A
   ))
 }
+
+///|
+/// The VM's global table caches the slot of a constant by its user name, as
+/// upstream's [Environ.constant_key] (agy review): a module alias shares the
+/// canonical name of its target but has its own declaration, and keying by
+/// the canonical name made [M.f] and [N.f] evict each other, re-evaluating
+/// both and adding slots on every [vm_compute].
+test "e2e: vm_compute caches the constants of a module alias" {
+  let gram = @parsing.Procq::freeze()
+  defer @parsing.Procq::unfreeze(gram)
+  let s0 = @vernac.freeze_full_state()
+  defer (@vernac.unfreeze_full_state(s0) catch { _ => () })
+  let t = e2e_new("E2eVmAlias")
+  t.prelude()
+  for c in [
+    "Inductive prod (A B : Type) : Type := pair : A -> B -> prod A B.",
+    "Arguments pair {A B} _ _.",
+    "Module M.", "Definition f : nat := S O + S O.", "End M.",
+    "Module N := M.",
+  ] {
+    ignore(t.run(c))
+  }
+  inspect(t.run("Eval vm_compute in pair M.f N.f."), content=(
+    #||     = pair (S (S O)) (S (S O))
+    #|     : prod nat nat
+  ))
+  let n = @kernel.vm_global_table_length()
+  for _ in 0..<3 {
+    ignore(t.run("Eval vm_compute in pair M.f N.f."))
+  }
+  assert_eq(@kernel.vm_global_table_length(), n)
+}

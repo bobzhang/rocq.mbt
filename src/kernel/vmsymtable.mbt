@@ -56,7 +56,9 @@ priv struct GlobalTable {
   glob_sconst : @hashmap.HashMap[SConstKey, Int]
   glob_annot : @hashmap.HashMap[AnnotKey, Int]
   glob_prim : FixedArray[Int]
-  /// Environ.constant_key
+  /// Environ.constant_key, keyed by the user name as upstream's [Cmap]
+  /// (Constant.UserOrd): module aliases share their canonical name but have
+  /// distinct declarations, which would evict each other.
   glob_keys : @hashmap.HashMap[KerName, (ConstantBody, Int)]
 }
 
@@ -176,7 +178,7 @@ fn vmst_slot_for_getglobal(
   while pos < 0 {
     let cb = lookup_constant_handler(env, sigma.evars_val, kn)
     let cached = if env.mem_constant(kn) {
-      match table.glob_keys.get(kn.canonical) {
+      match table.glob_keys.get(kn.user) {
         Some((cb1, n)) if physical_equal(cb1, cb) => Some(n)
         _ => None
       }
@@ -217,7 +219,7 @@ fn vmst_slot_for_getglobal(
     }
   }
   for p in pending {
-    table.glob_keys.set(p.0.canonical, (p.1, pos))
+    table.glob_keys.set(p.0.user, (p.1, pos))
   }
   pos
 }
@@ -364,4 +366,11 @@ pub fn vm_interp(
   k : Int,
 ) -> Value raise @lib.Break {
   vm_interprete(code, v, get_atom_rel(), vmst_global_table.glob_val, env, k)
+}
+
+///|
+/// The number of slots of the VM's global table (diagnostics and tests:
+/// re-evaluating a term whose constants are cached must not add slots).
+pub fn vm_global_table_length() -> Int {
+  vmst_global_table.glob_val.length()
 }

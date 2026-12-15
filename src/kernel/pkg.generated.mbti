@@ -2004,6 +2004,8 @@ pub fn vm_dom(Value) -> Value
 
 pub fn vm_field(Value, Int32) -> Value
 
+pub fn vm_global_table_length() -> Int32
+
 pub fn vm_interp(Int32, Value, Value, Int32) -> Value raise @lib.Break
 
 pub fn vm_interprete(Int32, Value, FixedArray[Value], Array[Value], Value, Int32) -> Value raise @lib.Break
