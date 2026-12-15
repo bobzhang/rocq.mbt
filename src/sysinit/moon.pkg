@@ -5,6 +5,7 @@ import {
   "bobzhang/rocq/src/library",
   "bobzhang/rocq/src/vernac",
   "bobzhang/rocq/src/boot",
+  "bobzhang/rocq/src/nativecomp",
   "moonbitlang/core/list",
   "moonbitlang/core/string",
   "moonbitlang/core/env",

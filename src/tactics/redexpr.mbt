@@ -14,12 +14,12 @@
 //   enabled in the typing flags computes the normal form with
 //   [Tacred.compute] (the result of [Vnorm.cbv_vm]; the type of the term,
 //   only needed by the VM, is not computed); with the VM disabled it warns
-//   and falls back to [compute] as OCaml does. [cbv_native] with the native
-//   compiler enabled computes the normal form with [compute]; when it is
-//   disabled it warns and falls back to [cbv_vm] as OCaml does.
-//   [Nativeconv.w_native_disabled] (kernel/nativeconv.ml, not ported) is
-//   created here (warning "native-compiler-disabled", category
-//   "native-compiler").
+//   and falls back to [compute] as OCaml does. [cbv_native] is upstream's:
+//   [Nativenorm.native_norm] (src/pretyping/nativenorm.mbt, the native
+//   compiler of src/nativecomp) when the native compiler is enabled, and a
+//   warning and [cbv_vm] otherwise (the native compiler is disabled in the
+//   typing flags when no WebAssembly engine is installed, see
+//   src/sysinit/coqinit.mbt).
 // * [User]: the GADT ['l user_red_expr] (indexed by [Genarg.rlevel] /
 //   [glevel]) is [UserRedExpr[L]] with [L] = [@pretyping.RLevel] or
 //   [@pretyping.GLevel]; its payload is a [@clib.Dyn] injected with a
@@ -79,10 +79,7 @@ pub fn cbv_vm(
 
 ///|
 /// [Nativeconv.w_native_disabled]
-let redexpr_w_native_disabled : @lib.Warning = @lib.CWarnings::create_warning(
-  from=[@lib.CoreCategories::native_compiler()],
-  name="native-compiler-disabled",
-)
+let redexpr_w_native_disabled : @lib.Warning = @nativecomp.w_native_disabled
 
 ///|
 let redexpr_warn_native_compute_disabled : @lib.WarnMsg[Unit] = @lib.CWarnings::create_in(
@@ -99,10 +96,15 @@ fn redexpr_cbv_native(
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
 ) -> @kernel.Constr raise {
-  if env.typing_flags().enable_native_compiler {
-    // No native compiler: [Nativenorm.native_norm env sigma c ctyp] is the
-    // normal form of [c].
-    @pretyping.compute(env, sigma, c)
+  if env.typing_flags().enable_native_compiler &&
+    !@pretyping.native_compute_available() {
+    // Not upstream: the native compiler is enabled in the typing flags but
+    // this program has no WebAssembly engine (e.g. the tests of the
+    // libraries): compute as [vm_compute] does.
+    cbv_vm(env, sigma, c)
+  } else if env.typing_flags().enable_native_compiler {
+    let ctyp = @pretyping.get_type_of(env, sigma, c)
+    @pretyping.native_norm(env, sigma, c, ctyp)
   } else {
     redexpr_warn_native_compute_disabled.warn(())
     cbv_vm(env, sigma, c)

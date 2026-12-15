@@ -911,7 +911,11 @@ pub fn more_specific_occurrences(OccurrencesCount) -> Bool
 
 pub fn naming_of_glob_kind(@engine.GlobEvarKind) -> @engine.IntroPatternNamingExpr
 
+pub fn native_compute_available() -> Bool
+
 pub fn native_infer_conv(pb? : @kernel.ConvPb, @kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> @engine.EvarMap? raise
+
+pub fn native_norm(@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> @kernel.Constr raise
 
 pub fn nconstructors(@kernel.Env, @kernel.Inductive) -> Int32
 
@@ -1981,8 +1985,8 @@ pub struct GenargType[R, G, T] {
 pub fn[R, G, T] GenargType::argument_type(Self[R, G, T]) -> ArgumentType
 
 pub(all) struct Genconv {
-  genconv_problems : (@kernel.ConvPb, Bool, @engine.EvarMap, @kernel.TransparentState, @kernel.Env, @engine.UnivProblemSet, @kernel.UniverseCompare[@engine.UnivProblemSet, Error], @kernel.Constr, @kernel.Constr) -> Result[@engine.UnivProblemSet, Error?]
-  genconv_sigma : (@kernel.ConvPb, Bool, @engine.EvarMap, @kernel.TransparentState, @kernel.Env, @engine.EvarMap, @kernel.UniverseCompare[@engine.EvarMap, Error], @kernel.Constr, @kernel.Constr) -> Result[@engine.EvarMap, Error?]
+  genconv_problems : (@kernel.ConvPb, Bool, @engine.EvarMap, @kernel.TransparentState, @kernel.Env, @engine.UnivProblemSet, @kernel.UniverseCompare[@engine.UnivProblemSet, Error], @kernel.Constr, @kernel.Constr) -> Result[@engine.UnivProblemSet, Error?] raise
+  genconv_sigma : (@kernel.ConvPb, Bool, @engine.EvarMap, @kernel.TransparentState, @kernel.Env, @engine.EvarMap, @kernel.UniverseCompare[@engine.EvarMap, Error], @kernel.Constr, @kernel.Constr) -> Result[@engine.EvarMap, Error?] raise
 }
 
 pub struct GenericArgument[L] {

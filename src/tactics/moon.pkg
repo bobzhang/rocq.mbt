@@ -5,6 +5,7 @@ import {
   "bobzhang/rocq/src/library",
   "bobzhang/rocq/src/engine",
   "bobzhang/rocq/src/pretyping",
+  "bobzhang/rocq/src/nativecomp",
   "bobzhang/rocq/src/interp",
   "bobzhang/rocq/src/parsing",
   "bobzhang/rocq/src/printing",

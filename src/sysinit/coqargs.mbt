@@ -598,7 +598,8 @@ fn coqargs_get_native_compiler(
   }
   if n == NativeOff {
     (n, @list.List([]))
-  } else if @boot.coq_config.native_compiler == NativeOff {
+  } else if @boot.coq_config.native_compiler == NativeOff ||
+    !@nativecomp.runner_available() {
     (NativeOff, @list.List([WarnNativeDeprecated, WarnNoNative(s)]))
   } else {
     (n, @list.List([WarnNativeDeprecated]))

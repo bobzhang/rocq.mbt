@@ -230,7 +230,7 @@ test "coqargs: default" {
   assert_eq(d.config.rcfile, None)
   assert_eq(d.config.coqlib, None)
   assert_true(d.config.enable_VM)
-  assert_eq(d.config.native_compiler, NativeOff)
+  assert_eq(d.config.native_compiler, NativeOn(ondemand=true))
   assert_eq(d.config.native_output_dir, ".coq-native")
   assert_eq(d.config.output_directory, None)
   assert_false(d.config.quiet)
@@ -396,8 +396,8 @@ test "coqargs: bytecode and native compiler" {
   let (opts, _) = st_parse("-native-compiler off")
   assert_eq(opts.config.native_compiler, NativeOff)
   assert_true(opts.pre.injections.is_empty())
-  // the native compiler is disabled in the configuration: NativeOff, and
-  // the warnings ([warn @ injections] of the reversed accumulator, hence
+  // no WebAssembly engine is installed in the tests: the native compiler
+  // is disabled as if configured off (NativeOff), with the warnings ([warn @ injections] of the reversed accumulator, hence
   // in reverse order in the result)
   let (opts, _) = st_parse(
     "-w x -native-compiler yes -w y -native-compiler ondemand",

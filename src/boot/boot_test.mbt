@@ -162,7 +162,7 @@ test "boot: Coq_config" {
   assert_eq(c.caml_version, "MoonBit")
   assert_eq(c.caml_version, @vernac.lib_caml_version)
   assert_eq(c.vo_version, 90399)
-  assert_eq(c.native_compiler, NativeOff)
+  assert_eq(c.native_compiler, NativeOn(ondemand=true))
   assert_true(c.bytecode_compiler)
   assert_eq(c.wwwrefman, "http://rocq-prover.org/doc/V9.4+alpha/refman/")
   assert_eq(c.all_src_dirs[0], "boot")
@@ -327,7 +327,7 @@ test "boot: Env.init_with with ROCQLIB and ROCQRUNTIMELIB" {
       assert_eq(lines[5], "X_WARN=-warn-error +a-3")
       assert_eq(lines[6], "X_HASNATDYNLINK=false")
       assert_true(lines[7].has_prefix("X_COQ_SRC_SUBDIRS=boot config lib "))
-      assert_eq(lines[8], "X_COQ_NATIVE_COMPILER_DEFAULT=no")
+      assert_eq(lines[8], "X_COQ_NATIVE_COMPILER_DEFAULT=ondemand")
     },
   )
 }

@@ -878,6 +878,8 @@ pub fn mp_of_delta(DeltaResolver, ModPath) -> ModPath
 
 pub fn names_info(CookingInfo) -> @sorted_set.SortedSet[String]
 
+pub let native_conv_hook : @ref.Ref[((Env, Constr, Constr) -> Bool)?]
+
 pub fn new_global_sort(SafeEnvironment) -> (QGlobal, SafeEnvironment) raise
 
 pub fn nf_relevance(Env, Relevance) -> Relevance

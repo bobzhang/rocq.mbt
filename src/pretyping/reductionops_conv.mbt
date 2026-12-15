@@ -17,9 +17,10 @@
 //   [UniverseCompare] callbacks cannot raise, such an error is stored in a
 //   cell, the conversion is stopped with [Err(None)] and the error is
 //   re-raised after [generic_conv] returns.
-// * [vm_infer_conv] / [native_infer_conv]: there is no VM nor native
-//   compiler; they use the default conversion (as the kernel does for
-//   [VMcast] / [NATIVEcast]).
+// * [vm_infer_conv]: there is no VM; it uses the default conversion (as
+//   the kernel does for [VMcast]). [native_infer_conv] uses the native
+//   compiler (src/nativecomp); without a WebAssembly engine in the program
+//   it uses the default conversion.
 // * [Reduction.NotArity] is [@kernel.NotArity] (read-only outside the
 //   kernel: the raised value is obtained once from [Environ.dest_arity]); [Invalid_argument] of the
 //   [whd_decompose_*_n*] functions is [InvalidArgument]; the [anomaly] of
@@ -303,7 +304,7 @@ pub(all) struct Genconv {
     @kernel.UniverseCompare[@engine.UnivProblemSet, Error],
     @kernel.Constr,
     @kernel.Constr,
-  ) -> Result[@engine.UnivProblemSet, Error?]
+  ) -> Result[@engine.UnivProblemSet, Error?] raise
   genconv_sigma : (
     @kernel.ConvPb,
     Bool,
@@ -314,7 +315,7 @@ pub(all) struct Genconv {
     @kernel.UniverseCompare[@engine.EvarMap, Error],
     @kernel.Constr,
     @kernel.Constr,
-  ) -> Result[@engine.EvarMap, Error?]
+  ) -> Result[@engine.EvarMap, Error?] raise
 }
 
 ///|
@@ -484,8 +485,47 @@ pub fn vm_infer_conv(
 }
 
 ///|
-/// [native_infer_conv ?pb env sigma t1 t2] (no native compiler: default
-/// conversion).
+/// [Nativeconv.native_conv_gen pb (evars_of_evar_map sigma)], with its
+/// fallback (a warning and the VM conversion, here the default conversion)
+/// when the native compiler is disabled in the typing flags. Without a
+/// WebAssembly engine in the program, the default conversion is used.
+fn[S] native_conv_generic(
+  pb : @kernel.ConvPb,
+  sigma : @engine.EvarMap,
+  ts : @kernel.TransparentState,
+  env : @kernel.Env,
+  st : S,
+  cmp : @kernel.UniverseCompare[S, Error],
+  x : @kernel.Constr,
+  y : @kernel.Constr,
+) -> Result[S, Error?] raise {
+  let fallback = () => @kernel.generic_conv(
+    pb,
+    l2r=false,
+    ts,
+    env,
+    evars=sigma.evar_handler(),
+    st,
+    cmp,
+    x,
+    y,
+  )
+  if !env.typing_flags().enable_native_compiler {
+    @nativecomp.warn_no_native_compiler.warn(())
+    fallback()
+  } else if !@nativecomp.runner_available() {
+    fallback()
+  } else {
+    let evars : @kernel.GenlambdaEvars = { evars_val: sigma.evar_handler() }
+    @nativecomp.native_conv_gen(pb, evars, env, st, cmp, x, y) catch {
+      @nativecomp.NativeError(s) => raise @lib.UserError(None, @lib.str(s))
+      e => raise e
+    }
+  }
+}
+
+///|
+/// [native_infer_conv ?pb env sigma t1 t2]
 pub fn native_infer_conv(
   pb? : @kernel.ConvPb = CUMUL,
   env : @kernel.Env,
@@ -493,7 +533,15 @@ pub fn native_infer_conv(
   t1 : @kernel.Constr,
   t2 : @kernel.Constr,
 ) -> @engine.EvarMap? raise {
-  infer_conv_gen(default_genconv(), catch_incon=true, pb~, env, sigma, t1, t2)
+  let genconv : Genconv = {
+    genconv_problems: (pb, _, sigma, ts, env, st, cmp, x, y) => native_conv_generic(
+      pb, sigma, ts, env, st, cmp, x, y,
+    ),
+    genconv_sigma: (pb, _, sigma, ts, env, st, cmp, x, y) => native_conv_generic(
+      pb, sigma, ts, env, st, cmp, x, y,
+    ),
+  }
+  infer_conv_gen(genconv, catch_incon=true, pb~, env, sigma, t1, t2)
 }
 
 // Special-purpose reduction -------------------------------------------------

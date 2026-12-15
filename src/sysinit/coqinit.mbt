@@ -18,18 +18,22 @@
 // - [init_profile] (option [-profile]): [NewProfile] is not ported (no
 //   profiler, see src/vernac/vernac_control.mbt), so it only records the
 //   file name ([profile_file]); no file is written.
-// - [Nativelib.include_dirs] / [Nativelib.output_dir] (kernel/nativelib.ml
-//   is not ported: no native compiler) are the refs
-//   [nativelib_include_dirs] / [nativelib_output_dir], set as upstream;
-//   [Nativelib.default_include_dirs env] is [[native_cmi env "kernel"]].
+// - [Nativelib.include_dirs] / [Nativelib.output_dir] are the refs
+//   [nativelib_include_dirs] / [nativelib_output_dir], set as upstream (the
+//   native compiler, src/nativecomp, keeps its modules in memory and does
+//   not use them); [Nativelib.default_include_dirs env] is
+//   [[native_cmi env "kernel"]].
+// - The native compiler is enabled in the typing flags only when a
+//   WebAssembly engine is installed (@nativecomp.runner_available); without
+//   one, [-native-compiler yes|ondemand] warns as when upstream is
+//   configured without the native compiler.
 // - [Findlib.init ~env_ocamlpath] is a no-op (plugins are statically
 //   linked, see src/vernac/mltop.mbt); the path it would get is recorded in
 //   [findlib_env_ocamlpath]. [Rocq_package.resolve] is
 //   [RocqPackage::resolve] (rocq_package.mbt).
 // - [CWarnings.warn_ignored_coqlib] (lib/cWarnings.ml, warning
-//   "boot-ignored-coqlib") and [Nativeconv.w_native_disabled] (warning
-//   "native-compiler-disabled", declared by src/tactics/redexpr.mbt, looked
-//   up by name) are declared/looked up here.
+//   "boot-ignored-coqlib") is declared here; [Nativeconv.w_native_disabled]
+//   is @nativecomp.w_native_disabled.
 // - [Names.Id.of_string] (in [dirpath_of_file]) checks the identifier with
 //   [Unicode.ident_refutation], as upstream.
 // - Located errors: [UnmappedLibrary] / [NotFoundLibrary] raised by
@@ -311,10 +315,12 @@ pub fn init_document(opts : Coqargs) -> Unit raise {
   @library.Global::set_indices_matter(opts.config.logic.indices_matter)
   @library.Global::set_check_universes(!opts.config.logic.type_in_type)
   @library.Global::set_VM(opts.config.enable_VM)
+  // Not upstream: without a WebAssembly engine (see src/nativecomp) the
+  // native compiler is disabled, as if configured off.
   @library.Global::set_native_compiler(
     match opts.config.native_compiler {
       NativeOff => false
-      NativeOn(_) => true
+      NativeOn(_) => @nativecomp.runner_available()
     },
   )
   @library.Global::set_rewrite_rules_allowed(opts.config.logic.rewrite_rules)
@@ -404,17 +410,9 @@ let coqinit_warn_no_bytecode : @lib.WarnMsg[Unit] = @lib.CWarnings::create(
 )
 
 ///|
-/// [Nativeconv.w_native_disabled]: declared by src/tactics/redexpr.mbt
-/// (kernel/nativeconv.ml is not ported); looked up by name.
+/// [Nativeconv.w_native_disabled]
 fn coqinit_w_native_disabled() -> @lib.Warning {
-  match @lib.CWarnings::get_warning("native-compiler-disabled") {
-    There(w) => w
-    _ =>
-      @lib.CWarnings::create_warning(
-        from=[@lib.CoreCategories::native_compiler()],
-        name="native-compiler-disabled",
-      )
-  }
+  @nativecomp.w_native_disabled
 }
 
 ///|

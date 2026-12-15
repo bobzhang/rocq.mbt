@@ -1,8 +1,10 @@
 // Port of kernel/typeops.ml: the type inference engine of the kernel.
 //
 // Differences with the OCaml implementation:
-// - only the default conversion is available for casts (no VM / native
-//   compilation), so [VMcast] and [NATIVEcast] use it as well.
+// - [VMcast] uses the default conversion (no VM); [NATIVEcast] uses the
+//   native compiler through [native_conv_hook], installed by the native
+//   compiler (src/nativecomp) when a WebAssembly engine is available, and
+//   the default conversion otherwise.
 
 ///|
 priv suberror ArgumentsMismatch
@@ -419,14 +421,26 @@ pub fn type_of_product(env : Env, s1 : Sort, s2 : Sort) -> Constr {
 }
 
 ///|
-/// Typeops.check_cast: only the default conversion is available.
+/// [Nativeconv.native_conv CUMUL]: set by the native compiler
+/// (src/nativecomp) when it is available; it decides itself what to do when
+/// the native compiler is disabled in the typing flags.
+pub let native_conv_hook : Ref[((Env, Constr, Constr) -> Bool)?] = Ref(None)
+
+///|
+/// Typeops.check_cast. [VMcast] uses the default conversion (no VM);
+/// [NATIVEcast] uses the native compiler when it is available.
 fn check_cast_k(
   env : Env,
   c : Constr,
   ct : Constr,
+  k? : CastKind = DEFAULTcast,
   expected_type : Constr,
 ) -> Unit raise TypeError {
-  if !default_conv(CUMUL, env, ct, expected_type) {
+  let ok = match (k, native_conv_hook.val) {
+    (NATIVEcast, Some(native_conv)) => native_conv(env, ct, expected_type)
+    _ => default_conv(CUMUL, env, ct, expected_type)
+  }
+  if !ok {
     raise TypeError(env, ActualType(make_judge(c, ct), expected_type))
   }
 }
@@ -925,10 +939,10 @@ fn execute_aux(tbl : ExecTbl, env : Env, cstr : HConstr) -> Constr raise {
       let c3t = execute(tbl, env1, c3)
       subst1(c1, c3t)
     }
-    KCast(c, _, t) => {
+    KCast(c, k, t) => {
       let ct = execute(tbl, env, c)
       ignore(execute_is_type(tbl, env, t))
-      check_cast_k(env, c.self_(), ct, t.self_())
+      check_cast_k(env, c.self_(), ct, k~, t.self_())
       t.self_()
     }
     // Inductive types
@@ -1297,10 +1311,10 @@ pub fn check_context(env : Env, rels : RelContext) -> (Env, RelContext) raise {
 pub fn check_cast(
   env : Env,
   cj : Judgment,
-  _k : CastKind,
+  k : CastKind,
   tj : TypeJudgment,
 ) -> Unit raise TypeError {
-  check_cast_k(env, cj.uj_val, cj.uj_type, tj.utj_val)
+  check_cast_k(env, cj.uj_val, cj.uj_type, k~, tj.utj_val)
 }
 
 ///|
