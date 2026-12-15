@@ -93,7 +93,9 @@ fn mb_term_info(
 ) -> GInfo {
   if @extraction.is_custom(r) {
     let k = mb_nb_arrows(t)
-    return { arity: k, thunk: k == 0 && mb_has_tvar(t), univ: false, facade: false, typ: t }
+    // an enumeration is a thunk, as below (moonc's wasm-gc linker crash)
+    let thunk = k == 0 && (mb_has_tvar(t) || mb_const_enum_type(t))
+    return { arity: k, thunk, univ: false, facade: false, typ: t }
   }
   let k = mb_min(@extraction.nb_lams(a), mb_nb_arrows(t))
   let thunk = k == 0 &&
@@ -144,6 +146,37 @@ fn mb_collect_decl(d : @extraction.MlDecl) -> Unit {
       let uonly = mb_nonregular(ind)
       for i, p in ind.ind_packets {
         mb_inds.val = mb_inds.val.insert(p.ip_typename_ref, { ind, packet: i, uonly })
+        // the core computes [ind_equiv] for OCaml only: the canonical name
+        // of the inductive, if it is not its user name. Only for the
+        // inductives printed as a MoonBit type with constructors (not a
+        // singleton, an inductive represented by RocqObj or a custom one,
+        // which are printed as in an extraction without the original).
+        if p.ip_typename_ref.glob is IndRef({ mind: kp, .. }) &&
+          kp.canonical != kp.user &&
+          !(ind.ind_kind is Singleton) &&
+          !uonly &&
+          !p.ip_logical {
+          let mind = @kernel.KerPair::make1(kp.canonical)
+          let inst = p.ip_typename_ref.inst
+          let canon = (g : @kernel.GlobRef) => (
+            { glob: g, inst } : @extraction.Global)
+          let orig = canon(@kernel.GlobRef::IndRef({ mind, idx: i }))
+          if !@extraction.is_custom(p.ip_typename_ref) &&
+            !@extraction.is_custom(orig) {
+            mb_equivs.val = mb_equivs.val.insert(p.ip_typename_ref, orig)
+            for j, cr in p.ip_consnames_ref {
+              mb_equivs.val = mb_equivs.val.insert(
+                cr,
+                canon(
+                  @kernel.GlobRef::ConstructRef({
+                    ind: { mind, idx: i },
+                    idx: j + 1,
+                  }),
+                ),
+              )
+            }
+          }
+        }
         for j, cr in p.ip_consnames_ref {
           mb_ctors.val = mb_ctors.val.insert(cr, (ind, i, j))
         }
@@ -341,6 +374,16 @@ fn mb_pp_packet(
   }
   let vl = mb_tvars(p.ip_vars)
   let gen = if vl.is_empty() { "" } else { "[" + vl.join(", ") + "]" }
+  // an inductive equal to another one: an alias, whose constructors and
+  // conversions are those of the original (see [mb_canon])
+  if !(ind.ind_kind is Singleton) && mb_canon(r) != r {
+    return "pub type " +
+      mb_global(c, Type, r) +
+      gen +
+      " = " +
+      mb_packet_type(c, p, vl) +
+      "\n\n"
+  }
   let tname = mb_type_name(c, r)
   if ind.ind_kind is Singleton {
     let t = match p.ip_types[0] {
@@ -416,6 +459,7 @@ fn mb_pp_packet(
     let cs_of = cs
     let arms_to = []
     let arms_of = []
+    c.in_conv = true
     for j, l in p.ip_types {
       let l = l.to_array()
       let xs = l.mapi((i, _) => "a" + (i + 1).to_string())
@@ -445,6 +489,7 @@ fn mb_pp_packet(
         "RocqObj::Con(" + j.to_string() + ", [" + xs.join(", ") + "]) => " + v,
       )
     }
+    c.in_conv = false
     arms_of.push("_ => " + mb_abort("rocq: bad value of " + tname))
     let conv_to = mb_conv_name(c, r, true)
     let conv_of = mb_conv_name(c, r, false)

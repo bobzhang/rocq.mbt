@@ -1310,6 +1310,157 @@ test "moonbit e2e: custom extractions and arity" {
 }
 
 ///|
+/// Patterns of CompCert: an application of a functor with an opaque
+/// signature is extracted from the code of the functor (not as axioms); a
+/// match / an if as a match subject / an if condition is parenthesized; a
+/// local function (polymorphic in Rocq) is inlined; an inductive of a copy
+/// of a module ([Module L1 := L] in the functor) is an alias of the
+/// original.
+test "moonbit e2e: opaque functors, nested matches, local functions" {
+  let out = me2e_mb(
+    "Mb_compcert",
+    (
+      #|Module Type T. Parameter t : Type. Parameter f : t -> t. End T.
+      #|Module Type A. Parameter a : nat. End A.
+      #|Module F (X : A) : T with Definition t := nat.
+      #|  Definition t := nat. Definition f (n : t) := S (S X.a).
+      #|End F.
+      #|Module One. Definition a := S O. End One.
+      #|Module M := F One.
+      #|Definition nested (o : option nat) (b c : bool) : nat :=
+      #|  match (match o with Some k => k | None => O end) with
+      #|  | O => if (if b then c else b) then O else M.f O
+      #|  | S k => if (match o with Some _ => b | None => c end) then k else O
+      #|  end.
+      #|Fixpoint len {A} (l : list A) := match l with nil => O | cons _ r => S (len r) end.
+      #|Definition lens (l1 : list nat) (l2 : list bool) : nat :=
+      #|  let f := fun (A : Type) (l : list A) => len (cons (len l) nil) in
+      #|  match f nat l1 with O => f bool l2 | S _ => O end.
+      #|Module Type LAT. Parameter t : Type. Parameter bot : t. End LAT.
+      #|Module Solver (L : LAT). Module L1 := L. Definition init := L1.bot. End Solver.
+      #|Module Ab. Inductive t' := Bot | Top. Definition t := t'. Definition bot := Bot. End Ab.
+      #|Module S := Solver Ab.
+      #|Definition use (x : Ab.t) := match x with Ab.Bot => S.init | Ab.Top => Ab.Top end.
+      #|Recursive Extraction nested lens use.
+    ),
+  )
+  inspect(out, content=(
+    #|// Code extracted from Rocq by the MoonBit backend of extraction.
+    #|
+    #|pub(all) enum Bool0 {
+    #|  True
+    #|  False
+    #|}
+    #|
+    #|pub(all) enum Nat {
+    #|  O
+    #|  S(Nat)
+    #|}
+    #|
+    #|pub(all) enum Option0[A] {
+    #|  Some(A)
+    #|  None
+    #|}
+    #|
+    #|pub(all) enum List[A] {
+    #|  Nil
+    #|  Cons(A, List[A])
+    #|}
+    #|
+    #|pub let a : Nat = Nat::S(Nat::O)
+    #|
+    #|pub type T = Nat
+    #|
+    #|pub fn f(_ : Nat) -> Nat {
+    #|  Nat::S(Nat::S(a))
+    #|}
+    #|
+    #|pub fn nested(o : Option0[Nat], b : Bool0, c : Bool0) -> Nat {
+    #|  match (match o {
+    #|    Option0::Some(k) => k
+    #|    Option0::None => Nat::O
+    #|  }) {
+    #|    Nat::O => match (match b {
+    #|      Bool0::True => c
+    #|      Bool0::False => b
+    #|    }) {
+    #|      Bool0::True => Nat::O
+    #|      Bool0::False => f(Nat::O)
+    #|    }
+    #|    Nat::S(k) => match (match o {
+    #|      Option0::Some(_) => b
+    #|      Option0::None => c
+    #|    }) {
+    #|      Bool0::True => k
+    #|      Bool0::False => Nat::O
+    #|    }
+    #|  }
+    #|}
+    #|
+    #|pub fn[A] len(l : List[A]) -> Nat {
+    #|  match l {
+    #|    List::Nil => Nat::O
+    #|    List::Cons(_, r) => Nat::S(len(r))
+    #|  }
+    #|}
+    #|
+    #|pub fn lens(l1 : List[Nat], l2 : List[Bool0]) -> Nat {
+    #|  match (fn(l) {
+    #|    len(List::Cons(len(l), List::Nil))
+    #|  })(l1) {
+    #|    Nat::O => (fn(l) {
+    #|      len(List::Cons(len(l), List::Nil))
+    #|    })(l2)
+    #|    Nat::S(_) => Nat::O
+    #|  }
+    #|}
+    #|
+    #|pub(all) enum T__q {
+    #|  Bot
+    #|  Top
+    #|}
+    #|
+    #|pub type T0 = T__q
+    #|
+    #|pub type T__q0 = T__q
+    #|
+    #|pub fn[A] t__q_rect(bot0 : A, top : A, t : T__q0) -> A {
+    #|  match t {
+    #|    T__q::Bot => bot0
+    #|    T__q::Top => top
+    #|  }
+    #|}
+    #|
+    #|pub fn[A] t__q_rec(bot0 : A, top : A, t : T__q0) -> A {
+    #|  match t {
+    #|    T__q::Bot => bot0
+    #|    T__q::Top => top
+    #|  }
+    #|}
+    #|
+    #|pub type T1 = T__q0
+    #|
+    #|pub fn bot() -> T__q0 {
+    #|  T__q::Bot
+    #|}
+    #|
+    #|pub fn init0() -> T__q0 {
+    #|  bot()
+    #|}
+    #|
+    #|pub fn use0(x : T__q) -> T__q0 {
+    #|  match x {
+    #|    T__q::Bot => init0()
+    #|    T__q::Top => T__q::Top
+    #|  }
+    #|}
+    #|
+    #|
+
+  ))
+}
+
+///|
 test "moonbit e2e: Extraction to a file and an isolated declaration" {
   let out = me2e_mb(
     "Mb_file",
@@ -1405,6 +1556,92 @@ test "moonbit e2e: Separate Extraction writes one package" {
 
   ))
   inspect(me2e_file("/out/rocq_runtime.mbt").contains("pub(all) enum RocqObj"), content="true")
+}
+
+///|
+/// In a modular extraction, every inductive has conversions to the
+/// universal representation: those of a custom type without one abort
+/// (CompCert's Cabs.loc, a struct) instead of failing the extraction. A
+/// custom constant of an enumeration type is a thunk (CompCert's Archi.abi:
+/// a top-level [let] crashes moonc's wasm-gc linker).
+test "moonbit e2e: Separate Extraction with a custom type without box" {
+  let out = me2e_mb(
+    "Mb_custom_box",
+    (
+      #|Set Extraction Output Directory "/out".
+      #|Axiom loc : Type.
+      #|Extract Constant loc => "Loc".
+      #|Inductive located := At : loc -> nat -> located.
+      #|Definition pos (l : located) := match l with At _ n => n end.
+      #|Inductive kind := K1 | K2.
+      #|Axiom k : kind.
+      #|Extract Constant k => "Mb_custom_box_kind::K2".
+      #|Definition is_k2 := match k with K2 => true | K1 => false end.
+      #|Separate Extraction pos is_k2.
+    ),
+  )
+  inspect(out, content="")
+  inspect(me2e_file("/out/Mb_custom_box.mbt"), content=(
+    #|// Code extracted from Rocq by the MoonBit backend of extraction.
+    #|
+    #|pub type Mb_custom_box_loc = Loc
+    #|
+    #|pub(all) enum Mb_custom_box_located {
+    #|  At(Mb_custom_box_loc, Datatypes_nat)
+    #|}
+    #|
+    #|pub fn mb_custom_box_located__to_obj(x : Mb_custom_box_located) -> RocqObj {
+    #|  match x {
+    #|    Mb_custom_box_located::At(a1, a2) => RocqObj::Con(0, [{ ignore(a1); abort("MoonBit extraction: the custom type \"Loc\" has no universal representation (supported: Bool, Int, Int64, Double, BigInt, String, Char, Bytes, Unit, Option, RocqPArray, tuples)") }, datatypes_nat__to_obj(a2)])
+    #|  }
+    #|}
+    #|
+    #|pub fn mb_custom_box_located__of_obj(o : RocqObj) -> Mb_custom_box_located {
+    #|  match o {
+    #|    RocqObj::Con(0, [a1, a2]) => Mb_custom_box_located::At({ ignore(a1); abort("MoonBit extraction: the custom type \"Loc\" has no universal representation (supported: Bool, Int, Int64, Double, BigInt, String, Char, Bytes, Unit, Option, RocqPArray, tuples)") }, datatypes_nat__of_obj(a2))
+    #|    _ => abort("rocq: bad value of Mb_custom_box_located")
+    #|  }
+    #|}
+    #|
+    #|pub fn mb_custom_box_pos(l : Mb_custom_box_located) -> Datatypes_nat {
+    #|  match l {
+    #|    Mb_custom_box_located::At(_, n) => n
+    #|  }
+    #|}
+    #|
+    #|pub(all) enum Mb_custom_box_kind {
+    #|  K1
+    #|  K2
+    #|}
+    #|
+    #|pub fn mb_custom_box_kind__to_obj(x : Mb_custom_box_kind) -> RocqObj {
+    #|  match x {
+    #|    Mb_custom_box_kind::K1 => RocqObj::Con(0, [])
+    #|    Mb_custom_box_kind::K2 => RocqObj::Con(1, [])
+    #|  }
+    #|}
+    #|
+    #|pub fn mb_custom_box_kind__of_obj(o : RocqObj) -> Mb_custom_box_kind {
+    #|  match o {
+    #|    RocqObj::Con(0, []) => Mb_custom_box_kind::K1
+    #|    RocqObj::Con(1, []) => Mb_custom_box_kind::K2
+    #|    _ => abort("rocq: bad value of Mb_custom_box_kind")
+    #|  }
+    #|}
+    #|
+    #|// User defined extraction
+    #|pub fn mb_custom_box_k() -> Mb_custom_box_kind {
+    #|  Mb_custom_box_kind::K2
+    #|}
+    #|
+    #|pub fn mb_custom_box_is_k2() -> Datatypes_bool {
+    #|  match mb_custom_box_k() {
+    #|    Mb_custom_box_kind::K1 => Datatypes_bool::False
+    #|    Mb_custom_box_kind::K2 => Datatypes_bool::True
+    #|  }
+    #|}
+    #|
+  ))
 }
 
 ///|
