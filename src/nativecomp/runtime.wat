@@ -889,10 +889,19 @@
   (func (export "rt_mark") (result i32) (global.get $hn))
   (func (export "rt_release") (param $m i32)
     (array.fill $arr (global.get $H) (local.get $m) (ref.null eq) (i32.sub (global.get $hn) (local.get $m)))
-    (global.set $hn (local.get $m)))
+    (global.set $hn (local.get $m))
+    ;; all released: give back a large table
+    (if (i32.and (i32.eqz (local.get $m)) (i32.gt_u (array.len (global.get $H)) (i32.const 4096)))
+      (then (global.set $H (array.new_default $arr (i32.const 256))))))
   (func (export "rt_set_sym_base") (param $b i32) (global.set $sym_base (local.get $b)))
+  ;; the result [i] of the last query, read once (the globals do not keep
+  ;; it alive)
   (func (export "rt_result") (param $i i32) (result i32)
-    (call $push (if (result eqref) (i32.eqz (local.get $i)) (then (global.get $rt1)) (else (global.get $rt2)))))
+    (local $v eqref)
+    (if (i32.eqz (local.get $i))
+      (then (local.set $v (global.get $rt1)) (global.set $rt1 (ref.null eq)))
+      (else (local.set $v (global.get $rt2)) (global.set $rt2 (ref.null eq))))
+    (call $push (local.get $v)))
   (func (export "rt_eq") (param $a i32) (param $b i32) (result i32)
     (ref.eq (call $get (local.get $a)) (call $get (local.get $b))))
   ;; kind_of_value: 0 accu, 1 fun, 2 prod, 3 const, 4 block, 5 int,

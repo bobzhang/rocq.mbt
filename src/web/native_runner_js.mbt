@@ -1,6 +1,6 @@
 ///|
 extern "js" fn native_available() -> Int =
-  #|() => (globalThis.__rocq_native ? 1 : 0)
+  #|() => (globalThis.__rocq_native ? globalThis.__rocq_native.available() : 0)
 
 ///|
 extern "js" fn native_instantiate(name : String, bytes : String) -> Int =
@@ -24,3 +24,11 @@ extern "js" fn native_result_hi() -> Int =
 ///|
 extern "js" fn native_error() -> String =
   #|() => globalThis.__rocq_native.error()
+
+///|
+extern "js" fn native_done(inst : Int, keep : Int) -> Unit =
+  #|(inst, keep) => globalThis.__rocq_native.done(inst, keep)
+
+///|
+extern "js" fn native_reset() -> Unit =
+  #|() => globalThis.__rocq_native.reset()

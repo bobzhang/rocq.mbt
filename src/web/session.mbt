@@ -370,6 +370,9 @@ fn session_edit_at(sid : Int32) -> String {
   let s = get_session() catch {
     e => return reply({ "status": "error", "error": error_json(e, None) })
   }
+  // no query of the native compiler is running (its handles are left
+  // behind when its readback was interrupted, e.g. by a stack overflow)
+  @nativecomp.release_handles()
   try {
     let (doc, focus) = @stm.Stm::edit_at(doc=s.doc, @lib.Stateid::of_int(sid))
     s.doc = doc

@@ -200,6 +200,35 @@ async function runBackend(kind) {
   }
 }
 
+// a browser without WebAssembly GC or tail calls: the runner reports
+// itself unavailable, and native_compute falls back to vm_compute (fresh
+// instances of the builds, as the runner is installed at initialisation)
+async function runNoNative(kind) {
+  const before = failures;
+  const runner = globalThis.__rocq_native;
+  const saved = runner.available;
+  runner.available = () => 0;
+  try {
+    const api = kind === "wasm"
+      ? await instantiateWasm(fs.readFileSync(path.join(site, "rocq/rocq.wasm")), () => {})
+      : await importJs(pathToFileURL(path.join(site, "rocq/rocq.js")).href + "?no-native");
+    const pack = fs.readFileSync(path.join(site, "corelib.pack"));
+    for (const f of unpack(pack.buffer.slice(pack.byteOffset, pack.byteOffset + pack.length))) {
+      api.rocq_add_file(f.path, bytesToLatin1(f.bytes));
+    }
+    const init = JSON.parse(api.rocq_init(JSON.stringify({ args: ["-boot", "-R", "/corelib", "Corelib"] })));
+    if (!check(init.status === "ok", `init without native (${JSON.stringify(init)})`)) return;
+    const doc = new RocqDocument(api, init.sid);
+    const steps = runAll(doc, "Eval native_compute in 6 * 7.");
+    const out = allText(steps);
+    check(out.includes("= 42"), "native_compute without the runner");
+    check(out.includes("falling back to vm_compute"), "warning of the fallback");
+  } finally {
+    runner.available = saved;
+  }
+  console.log(`  ${failures === before ? "OK  " : "FAIL"} ${kind}: native_compute without Wasm GC falls back to vm_compute`);
+}
+
 const kinds = which === "both" ? ["wasm", "js"] : [which];
 for (const k of kinds) {
   if (k === "wasm" && !wasmSupported()) {
@@ -208,6 +237,7 @@ for (const k of kinds) {
     continue;
   }
   await runBackend(k);
+  await runNoNative(k);
 }
 console.log(failures ? `${failures} check(s) failed` : "All checks passed");
 process.exit(failures ? 1 : 0);

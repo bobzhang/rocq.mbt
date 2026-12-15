@@ -6,7 +6,8 @@
 // answers the requests of src/nativecomp/nativeproto.mbt on two pipes.
 //
 // The worker is found at $ROCQ_NATIVE_WORKER, else next to the driver
-// (rocq-native-worker) or in the build tree of the driver
+// (its real path, then argv[0] as found in PATH): rocq-native-worker, or in
+// the build tree of the driver
 // (../nativeworker/nativeworker.exe, as built by
 // `moon build --target native src/topbin src/nativeworker`).
 
@@ -19,15 +20,14 @@ extern "C" fn np_is_file(path : Bytes) -> Int = "rocq_np_is_file"
 extern "C" fn np_realpath(path : Bytes, buf : FixedArray[Byte], len : Int) -> Int = "rocq_np_realpath"
 
 ///|
-/// The absolute path of [p] (the worker is started lazily, possibly after
-/// a change of the current directory).
-fn absolute(p : String) -> String {
-  let buf = FixedArray::make(4096, b'\x00')
-  if np_realpath(c_path(p), buf, 4096) != 0 {
-    return p
-  }
+#borrow(buf)
+extern "C" fn np_exe_path(buf : FixedArray[Byte], len : Int) -> Int = "rocq_np_exe_path"
+
+///|
+/// The NUL-terminated string in [buf].
+fn c_string(buf : FixedArray[Byte]) -> String? {
   let mut n = 0
-  while n < 4096 && buf[n] != b'\x00' {
+  while n < buf.length() && buf[n] != b'\x00' {
     n += 1
   }
   let b = @buffer.new(size_hint=n)
@@ -35,8 +35,32 @@ fn absolute(p : String) -> String {
     b.write_byte(buf[i])
   }
   @utf8.decode(b.to_bytes()) catch {
-    _ => p
+    _ => None
+  } noraise {
+    s => Some(s)
   }
+}
+
+///|
+/// The absolute path of [p] (the worker is started lazily, possibly after
+/// a change of the current directory).
+fn absolute(p : String) -> String {
+  let buf = FixedArray::make(4096, b'\x00')
+  if np_realpath(c_path(p), buf, 4096) != 0 {
+    return p
+  }
+  c_string(buf).unwrap_or(p)
+}
+
+///|
+/// The directory of the running executable, symbolic links resolved.
+fn exe_dir() -> String? {
+  let buf = FixedArray::make(4096, b'\x00')
+  if np_exe_path(buf, 4096) != 0 {
+    return None
+  }
+  guard c_string(buf) is Some(p) else { return None }
+  Some(dirname(absolute(p)))
 }
 
 ///|
@@ -87,8 +111,9 @@ fn program_dir() -> String? {
   }
   let path = @env.get_env_var("PATH").unwrap_or("")
   for d in path.split(":") {
-    let d = d.to_string()
-    if d != "" && is_file(d + "/" + a0) {
+    // an empty entry is the current directory
+    let d = if d.is_empty() { "." } else { d.to_string() }
+    if is_file(d + "/" + a0) {
       return Some(d)
     }
   }
@@ -101,10 +126,19 @@ pub fn find_worker() -> String? {
   if @env.get_env_var("ROCQ_NATIVE_WORKER") is Some(p) && p != "" {
     return if is_file(p) { Some(p) } else { None }
   }
-  guard program_dir() is Some(dir) else { return None }
-  for c in [dir + "/rocq-native-worker", dir + "/../nativeworker/nativeworker.exe"] {
-    if is_file(c) {
-      return Some(c)
+  // next to the executable (its real path, then as invoked)
+  let dirs = []
+  if exe_dir() is Some(d) {
+    dirs.push(d)
+  }
+  if program_dir() is Some(d) {
+    dirs.push(d)
+  }
+  for dir in dirs {
+    for c in [dir + "/rocq-native-worker", dir + "/../nativeworker/nativeworker.exe"] {
+      if is_file(c) {
+        return Some(c)
+      }
     }
   }
   None
@@ -118,10 +152,10 @@ let started : Ref[Bool] = Ref(false)
 
 ///|
 fn fail(what : String) -> @nativecomp.NativeError {
+  // the modules lived in the worker (this also stops it)
+  @nativecomp.reset_session()
   np_close()
   started.val = false
-  // the modules lived in the worker
-  @nativecomp.reset_session()
   @nativecomp.NativeError(
     "The worker process of the native compiler (\{worker_path.val}) \{what}.",
   )
@@ -189,5 +223,12 @@ pub fn install() -> Unit {
     name: "Wasmoon (worker process)",
     instantiate: (name, bytes) => request(Instantiate(name, bytes)).to_int(),
     call: (inst, name, args) => request(Call(inst, name, args)),
+    // the modules live in the worker, which registers them at
+    // instantiation
+    done: (_, _) => (),
+    reset: () => {
+      np_close()
+      started.val = false
+    },
   })
 }

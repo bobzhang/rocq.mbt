@@ -19,3 +19,9 @@ fn native_result_hi() -> Int = "rocq_native" "hi"
 
 ///|
 fn native_error() -> String = "rocq_native" "error"
+
+///|
+fn native_done(inst : Int, keep : Int) -> Unit = "rocq_native" "done"
+
+///|
+fn native_reset() -> Unit = "rocq_native" "reset"

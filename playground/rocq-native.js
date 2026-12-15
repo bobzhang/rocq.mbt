@@ -9,8 +9,13 @@
 // of the runtime module. Errors (traps, stack overflows) are kept for
 // error() and reported by Rocq as errors of the computation.
 
-const instances = [];        // instance index -> exports
+// The instances being initialised (and the runtime module), by index; a
+// query's module is dropped once initialised (done), and registered for
+// the imports of later modules only if it defines linked globals.
+const instances = new Map(); // index -> { name, exports }
 const registry = new Map();  // module name -> exports
+let nextInstance = 0;
+const RUNTIME = "rocq_rt";   // the runtime module: no initialisation
 let lastError = "";
 let resultHi = 0;
 let supported;             // Wasm GC and tail calls (probed once)
@@ -63,9 +68,10 @@ export const nativeRunner = {
         (imports[imp.module] ??= {})[imp.name] = from[imp.name];
       }
       const instance = new WebAssembly.Instance(module, imports);
-      registry.set(name, instance.exports);
-      instances.push(instance.exports);
-      return instances.length - 1;
+      const i = nextInstance++;
+      instances.set(i, { name, exports: instance.exports });
+      if (name === RUNTIME) registry.set(name, instance.exports);
+      return i;
     } catch (e) {
       lastError = message(e);
       return -1;
@@ -75,7 +81,8 @@ export const nativeRunner = {
     lastError = "";
     resultHi = 0;
     try {
-      const f = instances[inst][name];
+      const entry = instances.get(inst);
+      const f = entry && entry.exports[name];
       if (typeof f !== "function") throw new Error("no export " + name);
       const args = [a0, a1, a2].slice(0, nargs);
       const r = f(...args);
@@ -90,6 +97,17 @@ export const nativeRunner = {
       lastError = message(e);
       return 0;
     }
+  },
+  done(inst, keep) {
+    const entry = instances.get(inst);
+    if (!entry) return;
+    if (keep) registry.set(entry.name, entry.exports);
+    if (entry.name !== RUNTIME) instances.delete(inst);
+  },
+  reset() {
+    instances.clear();
+    registry.clear();
+    lastError = "";
   },
   hi() {
     return resultHi;

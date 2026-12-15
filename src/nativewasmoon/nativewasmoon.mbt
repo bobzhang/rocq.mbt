@@ -167,7 +167,13 @@ fn error_message(e : Error) -> String {
 ///|
 /// Installs Wasmoon as the runner of the native compiler.
 pub fn install() -> Unit {
-  @nativecomp.set_runner({ name: "Wasmoon", instantiate, call })
+  @nativecomp.set_runner({
+    name: "Wasmoon",
+    instantiate,
+    call,
+    done: (_, _) => (),
+    reset: () => session.val = None,
+  })
   // ROCQ_NATIVE_DUMP=<dir>: write the generated modules to <dir>
   if @env.get_env_var("ROCQ_NATIVE_DUMP") is Some(dir) {
     let n = Ref(0)

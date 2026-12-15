@@ -1747,8 +1747,9 @@ fn const_link(env : @kernel.Env, c : @kernel.Constant) -> String? {
   match link_table.consts.get(string_of_con(c)) {
     Some((cb, prefix)) =>
       match env.lookup_constant_opt(c) {
-        Some(cb2) if physical_equal(cb, cb2) && is_loaded_native_file(prefix) =>
-          Some(prefix)
+        Some(cb2) if physical_equal(cb, cb2) &&
+          cb2.const_hyps.is_empty() &&
+          is_loaded_native_file(prefix) => Some(prefix)
         _ => None
       }
     None => None
@@ -2092,20 +2093,38 @@ pub fn compile_deps(
     match t {
       Ind(ind, _) =>
         compile_mind_deps(cenv, env, prefix, stack, upds, ind.mind)
-      Const(c, _) => {
-        let (c, _) = @kernel.get_alias(env, sigma, c)
-        let cb = env.lookup_constant(c)
-        let key = string_of_con(c)
-        if const_link(env, c) is Some(_) || upds.const_updates.contains(key) {
-          stack
-        } else {
-          let stack = match cb.const_body {
-            Def(t) => aux(env, lvl, stack, t)
-            _ => stack
+      Const(c0, _) => {
+        fn compile_const_dep(
+          lvl : Int,
+          stack : @list.List[Global],
+          c : @kernel.Constant,
+        ) -> @list.List[Global] raise {
+          let cb = env.lookup_constant(c)
+          let key = string_of_con(c)
+          if const_link(env, c) is Some(_) || upds.const_updates.contains(key) {
+            stack
+          } else {
+            let stack = match cb.const_body {
+              Def(t) => aux(env, lvl, stack, t)
+              _ => stack
+            }
+            let code = compile_constant(cenv, env, sigma, c, cb)
+            upds.const_updates[key] = (cb, prefix)
+            code.concat(stack)
           }
-          let code = compile_constant(cenv, env, sigma, c, cb)
-          upds.const_updates[key] = (cb, prefix)
-          code.concat(stack)
+        }
+        let (c, _) = @kernel.get_alias(env, sigma, c0)
+        let stack = compile_const_dep(lvl, stack, c)
+        // Deviation (upstream bug): Genlambda applies a primitive through
+        // the constant as written ([lambda_of_prim] gets [kn0]), whose code
+        // is also needed when it is an alias (e.g. of a module alias) of
+        // the primitive
+        if !physical_equal(c, c0) &&
+          string_of_con(c) != string_of_con(c0) &&
+          env.lookup_constant(c).const_body is Primitive(_) {
+          compile_const_dep(lvl, stack, c0)
+        } else {
+          stack
         }
       }
       Construct(c, _) =>
@@ -2196,7 +2215,14 @@ pub fn update_locations(upds : LinkUpdates) -> Unit {
     link_table.minds[k] = v
   }
   for k, v in upds.const_updates {
-    link_table.consts[k] = v
+    // Deviation: the code of a constant of an open section depends on the
+    // section variables of the environment of the query (a let-in may have
+    // lost its body, e.g. after clearbody): it is not reused by later
+    // queries (upstream shares this weakness through the link information
+    // of the declaration)
+    if v.0.const_hyps.is_empty() {
+      link_table.consts[k] = v
+    }
   }
 }
 

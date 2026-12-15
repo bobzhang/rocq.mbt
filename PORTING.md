@@ -1842,15 +1842,25 @@ WebAssembly (GC and tail calls) and runs it with a WebAssembly engine.
     `$ROCQ_NATIVE_WORKER`, else next to the driver (`rocq-native-worker`)
     or in the build tree (`../nativeworker/nativeworker.exe`); the scripts
     build it with the driver (`moon build --target native src/topbin
-    src/nativeworker`). It is started by the first query; if it dies, the
-    query fails with an error and the next one starts a new worker (the
-    session's compiled code is forgotten, `reset_session`).
+    src/nativeworker`); the driver's real path (`_NSGetExecutablePath`,
+    `/proc/self/exe`) is tried before `argv[0]`. It is started by the first
+    query; if it dies, the query fails with an error and the next one
+    starts a new worker (the session's compiled code is forgotten,
+    `reset_session`, which also resets the engine through
+    `NativeRunner.reset`). The worker exits when its parent is no longer
+    the driver (a watchdog thread compares `getppid()` with the pid passed
+    in `ROCQ_NATIVE_PARENT`), so a killed driver leaves no computation
+    running.
   - browser: the JavaScript engine's WebAssembly, through
     `playground/rocq-native.js` (synchronous `WebAssembly.Module`/`Instance`
     in the worker; the WebAssembly build imports the functions as
     `rocq_native`, the JavaScript build calls `globalThis.__rocq_native`;
     see `src/web/native_runner*.mbt`). A stack overflow (`RangeError`) or a
-    trap is reported as an error of the sentence. The runner probes Wasm GC and tail
+    trap is reported as an error of the sentence; the handles of an
+    interrupted readback are released when the document goes back
+    (`rocq_edit_at`). A query's module is dropped once initialised, and
+    kept for the imports of later modules only if it defines linked
+    constants or inductive types (`NativeRunner.done`). The runner probes Wasm GC and tail
     calls (`WebAssembly.validate`); without them the native compiler is
     disabled. The computation runs on the worker's stack (about 1 MB in
     browsers and Node.js): recursions of some 10^4–10^5 calls work (e.g.
@@ -1921,6 +1931,19 @@ WebAssembly (GC and tail calls) and runs it with a WebAssembly engine.
     accumulator, is bound to a checked variable. The identical definitions
     of a context variable compiled for several functions are emitted once
     (OCaml shadows them; Wasm rejects duplicates).
+  - The code of a constant of an open section (non-empty `const_hyps`) is
+    not reused by later queries: it depends on the bodies of the section
+    variables in the environment of the query (`clearbody` in a proof
+    makes a let-in an assumption). Upstream shares this weakness: the link
+    information is a mutable field of the declaration, which `clearbody`
+    does not change.
+  - A primitive reached through an alias (e.g. `Module M := A`, where
+    `M.add` is strengthened to an alias of the primitive `A.add`) is
+    applied by Genlambda through the alias (`lambda_of_prim` gets the
+    constant as written, as upstream); `compile_deps` also compiles the
+    alias (upstream refers to it without compiling it).
+  - An inconsistency met while generating a module is a `NativeError`
+    (a user error), not an abort.
   - `Set Debug "native-compiler"` prints the text of each generated module
     (upstream keeps the generated OCaml files).
   - Timings use the wall clock (`NativeCompute Timing`); profiling is

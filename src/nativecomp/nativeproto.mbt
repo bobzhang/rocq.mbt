@@ -5,7 +5,7 @@
 // little-endian length, then the payload); payloads:
 // - request Instantiate: 1, name, module bytes;
 // - request Call: 2, instance (i32), export name, number of arguments
-//   (byte), the arguments (i64 each);
+//   (i32), the arguments (i64 each);
 // - reply: 0 and the result (i64), or 1 and an error message.
 // Strings and byte strings are a 32-bit length followed by the bytes
 // (UTF-8 for strings); integers are little-endian.
@@ -37,7 +37,7 @@ pub fn encode_request(r : WorkerRequest) -> Bytes {
       b.write_byte(2)
       b.write_int_le(inst)
       proto_write_string(b, name)
-      b.write_byte(args.length().to_byte())
+      b.write_int_le(args.length())
       for a in args {
         b.write_int64_le(a)
       }
@@ -132,7 +132,11 @@ pub fn decode_request(b : Bytes) -> WorkerRequest raise NativeError {
     2 => {
       let inst = r.int()
       let name = r.string()
-      let n = r.byte()
+      let n = r.int()
+      // each argument takes 8 bytes
+      guard n >= 0 && n <= (r.b.length() - r.pos) / 8 else {
+        raise NativeError("native worker: bad number of arguments")
+      }
       let args = []
       for _ in 0..<n {
         args.push(r.int64())

@@ -74,6 +74,8 @@ pub fn prefix_of_gname(GName) -> String
 
 pub fn register_native_file(String) -> Unit
 
+pub fn release_handles() -> Unit
+
 pub fn reset_link_table() -> Unit
 
 pub fn reset_session() -> Unit
@@ -94,7 +96,7 @@ pub fn string_of_kn(@kernel.KerName) -> String
 
 pub fn update_locations(LinkUpdates) -> Unit
 
-pub fn wat_of_globals(Array[Global], Array[Symbol]) -> String
+pub fn wat_of_globals(Array[Global], Array[Symbol]) -> String raise NativeError
 
 // Errors
 pub(all) suberror NativeError {
@@ -234,6 +236,8 @@ pub(all) struct NativeRunner {
   name : String
   instantiate : (String, Bytes) -> Int32 raise NativeError
   call : (Int32, String, Array[Int64]) -> Int64 raise NativeError
+  done : (Int32, Bool) -> Unit
+  reset : () -> Unit
 }
 
 pub(all) enum Primitive {

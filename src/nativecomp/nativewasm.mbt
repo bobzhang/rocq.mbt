@@ -34,6 +34,18 @@ priv enum GInfo {
 }
 
 ///|
+/// The first inconsistency met while generating a module (reported by
+/// [wat_of_globals] as a [NativeError] instead of aborting).
+let wasm_error : Ref[String?] = Ref(None)
+
+///|
+fn wasm_fail(msg : String) -> Unit {
+  if wasm_error.val is None {
+    wasm_error.val = Some("Nativewasm: " + msg)
+  }
+}
+
+///|
 priv struct WMod {
   symbols : Array[Symbol]
   ginfo : Map[String, GInfo]
@@ -180,7 +192,10 @@ fn WMod::global_ref(self : WMod, g : GName) -> String {
   } else {
     match self.ginfo.get(string_of_gname(g)) {
       Some(GIFun(_, v, _)) | Some(GIVal(v)) => v
-      None => abort("Nativewasm: unknown global " + string_of_gname(g))
+      None => {
+        wasm_fail("unknown global " + string_of_gname(g))
+        "$missing"
+      }
     }
   }
 }
@@ -319,7 +334,10 @@ fn sym_of(e : ML) -> String {
       [MLint(i)]
     ) => sym_code(i)
     MLprimitive(MLmagic, [e]) => sym_of(e)
-    _ => abort("Nativewasm: symbol expected")
+    _ => {
+      wasm_fail("symbol expected")
+      "(i32.const 0)"
+    }
   }
 }
 
@@ -369,7 +387,10 @@ fn FCtx::cond(self : FCtx, b : StringBuilder, e : ML) -> Unit {
       b.write_string(")")
     }
     MLprimitive(MLmagic, [x]) => self.cond(b, x)
-    _ => abort("Nativewasm: condition expected")
+    _ => {
+      wasm_fail("condition expected")
+      b.write_string("(i32.const 0)")
+    }
   }
 }
 
@@ -383,9 +404,25 @@ fn FCtx::args(self : FCtx, b : StringBuilder, args : ArrayView[ML]) -> Unit {
 
 ///|
 fn FCtx::array(self : FCtx, b : StringBuilder, args : ArrayView[ML]) -> Unit {
-  b.write_string("(array.new_fixed $arr \{args.length()}")
-  self.args(b, args)
-  b.write_string(")")
+  if args.length() <= 64 {
+    b.write_string("(array.new_fixed $arr \{args.length()}")
+    self.args(b, args)
+    b.write_string(")")
+  } else {
+    // large arrays (e.g. primitive array literals): array.new_fixed is
+    // limited to 10000 operands in V8, and its operands are all live at
+    // once; fill a fresh array instead
+    let t = self.temp("(ref null $arr)")
+    b.write_string(
+      "(block (result (ref $arr)) (local.set \{t} (array.new_default $arr (i32.const \{args.length()})))\n",
+    )
+    for i, a in args {
+      b.write_string("(array.set $arr (local.get \{t}) (i32.const \{i}) ")
+      self.expr(b, a)
+      b.write_string(")\n")
+    }
+    b.write_string("(ref.as_non_null (local.get \{t})))")
+  }
 }
 
 ///|
@@ -544,8 +581,10 @@ fn FCtx::expr(self : FCtx, b : StringBuilder, e : ML) -> Unit {
       self.array(b, args)
       b.write_string(")")
     }
-    MLint(_) | MLuint(_) | MLfloat(_) | MLstring(_) =>
-      abort("Nativewasm: unboxed constant")
+    MLint(_) | MLuint(_) | MLfloat(_) | MLstring(_) => {
+      wasm_fail("unboxed constant")
+      b.write_string("(ref.null eq)")
+    }
     MLsetref(r, x) => {
       b.write_string("(block (result eqref) (global.set $\{r} ")
       self.expr(b, x)
@@ -559,7 +598,10 @@ fn FCtx::expr(self : FCtx, b : StringBuilder, e : ML) -> Unit {
       b.write_string(")")
     }
     MLarray(args) => self.array(b, args)
-    MLisaccu(_) => abort("Nativewasm: MLisaccu as a value")
+    MLisaccu(_) => {
+      wasm_fail("MLisaccu as a value")
+      b.write_string("(ref.null eq)")
+    }
   }
 }
 
@@ -690,9 +732,14 @@ fn FCtx::prim(
     }
     (Coq_primitive(op, false), args) => self.call_rt(b, "nc_" + prim_name(op), args)
     (Mk_empty_instance, []) => b.write_string("(call $empty_instance)")
-    (Mk_fix(_), _) | (Coq_primitive(_, true), _) =>
-      abort("Nativewasm: unapplied primitive")
-    _ => abort("Nativewasm: unexpected primitive")
+    (Mk_fix(_), _) | (Coq_primitive(_, true), _) => {
+      wasm_fail("unapplied primitive")
+      b.write_string("(ref.null eq)")
+    }
+    _ => {
+      wasm_fail("unexpected primitive")
+      b.write_string("(ref.null eq)")
+    }
   }
 }
 
@@ -1055,7 +1102,11 @@ fn is_exported(g : GName) -> Bool {
 ///|
 /// The text of the module of [globals] (with the module's [symbols], which
 /// may grow), the runtime included.
-pub fn wat_of_globals(globals : Array[Global], symbols : Array[Symbol]) -> String {
+pub fn wat_of_globals(
+  globals : Array[Global],
+  symbols : Array[Symbol],
+) -> String raise NativeError {
+  wasm_error.val = None
   let m : WMod = {
     symbols,
     ginfo: {},
@@ -1178,7 +1229,7 @@ pub fn wat_of_globals(globals : Array[Global], symbols : Array[Symbol]) -> Strin
             m.emit_cofix_function(f, gn, params, body, kind / 10)
           }
         }
-        _ => abort("Nativewasm: function global")
+        _ => wasm_fail("function global")
       }
     }
   }
@@ -1191,7 +1242,7 @@ pub fn wat_of_globals(globals : Array[Global], symbols : Array[Symbol]) -> Strin
           init.expr(init_b, body)
           init_b.write_string(")\n")
         }
-        _ => abort("Nativewasm: value global")
+        _ => wasm_fail("value global")
       }
     } else if kind == 3 {
       init_b.write_string("(drop ")
@@ -1257,6 +1308,9 @@ pub fn wat_of_globals(globals : Array[Global], symbols : Array[Symbol]) -> Strin
     out.write_string("  (data $d\{i} \{wat_bytes(d)})\n")
   }
   out.write_string(")\n")
+  if wasm_error.val is Some(e) {
+    raise NativeError(e)
+  }
   out.to_string()
 }
 
@@ -1272,7 +1326,10 @@ fn FCtx::knot(
 ) -> Unit {
   let s = match body {
     MLarray(s) => s
-    _ => abort("Nativewasm: knot")
+    _ => {
+      wasm_fail("knot")
+      return
+    }
   }
   let luid = -knot
   let x = self.lname({ lname: Anonymous, luid })

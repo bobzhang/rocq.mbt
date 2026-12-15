@@ -70,6 +70,8 @@ fn install_native_runner() -> Unit {
       name: "WebAssembly",
       instantiate: web_native_instantiate,
       call: web_native_call,
+      done: (inst, keep) => native_done(inst, if keep { 1 } else { 0 }),
+      reset: native_reset,
     })
   }
 }

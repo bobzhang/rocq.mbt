@@ -4,6 +4,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
+#include <stdio.h>
 #include <signal.h>
 #include <spawn.h>
 #include <stdlib.h>
@@ -14,6 +15,10 @@
 #include <unistd.h>
 
 #include "moonbit.h"
+
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#endif
 
 extern char **environ;
 
@@ -88,8 +93,27 @@ MOONBIT_FFI_EXPORT int rocq_np_spawn(moonbit_bytes_t path) {
     return e;
   }
   char *argv[] = {(char *)path, NULL};
+  // the environment, plus ROCQ_NATIVE_PARENT=<our pid>: the worker exits
+  // when its parent is no longer this process (see nativeworker_stubs.c)
+  size_t nenv = 0;
+  while (environ[nenv] != NULL) nenv++;
+  char **envp = malloc(sizeof(char *) * (nenv + 2));
+  char parent[64];
+  if (envp == NULL) {
+    posix_spawn_file_actions_destroy(&fa);
+    np_close_pipes(in, out);
+    return ENOMEM;
+  }
+  size_t k = 0;
+  for (size_t i = 0; i < nenv; i++) {
+    if (strncmp(environ[i], "ROCQ_NATIVE_PARENT=", 19) != 0) envp[k++] = environ[i];
+  }
+  snprintf(parent, sizeof(parent), "ROCQ_NATIVE_PARENT=%ld", (long)getpid());
+  envp[k++] = parent;
+  envp[k] = NULL;
   pid_t pid;
-  int r = posix_spawn(&pid, (const char *)path, &fa, NULL, argv, environ);
+  int r = posix_spawn(&pid, (const char *)path, &fa, NULL, argv, envp);
+  free(envp);
   posix_spawn_file_actions_destroy(&fa);
   close(in[0]);
   close(out[1]);
@@ -152,5 +176,23 @@ MOONBIT_FFI_EXPORT int rocq_np_read(moonbit_bytes_t buf, int len) {
     if (n == 0) return -1;
     off += (int)n;
   }
+  return 0;
+}
+
+// The path of the running executable (as src/toplevel/os_stubs.c finds it)
+// in [buf] (NUL-terminated, of size [len]); 0 on success, -1 on error.
+MOONBIT_FFI_EXPORT int rocq_np_exe_path(moonbit_bytes_t buf, int len) {
+  char path[PATH_MAX + 1];
+#ifdef __APPLE__
+  uint32_t size = sizeof(path);
+  if (_NSGetExecutablePath(path, &size) != 0) return -1;
+#else
+  ssize_t n = readlink("/proc/self/exe", path, PATH_MAX);
+  if (n <= 0) return -1;
+  path[n] = '\0';
+#endif
+  size_t l = strlen(path);
+  if ((int)l + 1 > len) return -1;
+  memcpy(buf, path, l + 1);
   return 0;
 }

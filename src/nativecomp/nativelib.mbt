@@ -36,6 +36,13 @@ pub(all) struct NativeRunner {
   /// [call instance export args]: calls an exported function; the arguments
   /// and result are i32 or i64 values (0 when there is no result)
   call : (Int, String, Array[Int64]) -> Int64 raise NativeError
+  /// [done instance keep]: the initialisation of the module has run (or
+  /// failed); the instance is no longer called. Its exports stay
+  /// importable by later modules only if [keep] (engines that register
+  /// modules at instantiation may ignore it)
+  done : (Int, Bool) -> Unit
+  /// drops all the modules (see [reset_session])
+  reset : () -> Unit
 }
 
 ///|
@@ -188,8 +195,22 @@ pub fn execute_library(
   ignore(runtime_instance())
   let base = session_symbols.length()
   let inst = (r.instantiate)(prefix, bytes)
-  ignore((r.call)(inst, "rt_set_sym_base", [base.to_int64()]))
-  ignore((r.call)(inst, "init", []))
+  try {
+    ignore((r.call)(inst, "rt_set_sym_base", [base.to_int64()]))
+    ignore((r.call)(inst, "init", []))
+  } catch {
+    e => {
+      (r.done)(inst, false)
+      raise e
+    }
+  }
+  // the module is imported by later modules only if it defines constants or
+  // inductive types that are linked
+  (r.done)(
+    inst,
+    !upds.mind_updates.is_empty() ||
+    upds.const_updates.values().any(v => v.0.const_hyps.is_empty()),
+  )
   // after a successful initialisation only (the symbols of a module whose
   // init trapped would never be used)
   for s in symbols {
@@ -201,9 +222,25 @@ pub fn execute_library(
 }
 
 ///|
-/// Forgets the loaded modules (when the engine lost them, e.g. its worker
+/// Releases all the handles of the runtime (the handles of a query whose
+/// readback was interrupted, e.g. by a stack overflow of the browser).
+pub fn release_handles() -> Unit {
+  if runtime_inst.val is Some(i) && the_runner.val is Some(r) {
+    ignore((r.call)(i, "rt_release", [0L])) catch {
+      _ => ()
+    }
+  }
+}
+
+///|
+/// Forgets the loaded modules, in the engine too (e.g. when the worker
 /// process died): the next query recompiles what it needs.
 pub fn reset_session() -> Unit {
+  // the engine forgets its modules too (otherwise a new runtime module
+  // would be registered next to the old one)
+  if the_runner.val is Some(r) {
+    (r.reset)()
+  }
   reset_link_table()
   session_symbols.clear()
   runtime_inst.val = None

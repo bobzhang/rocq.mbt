@@ -3,6 +3,8 @@
 
 #include <errno.h>
 #include <fcntl.h>
+#include <pthread.h>
+#include <stdlib.h>
 #include <unistd.h>
 
 #include "moonbit.h"
@@ -13,7 +15,37 @@
 // reaches the pipe).
 static int proto_out = 1;
 
+// The parent (ROCQ_NATIVE_PARENT, set by src/nativepipe; else the parent
+// at startup): when it dies during a long computation (the worker only
+// notices the end of its input between requests), this process is
+// reparented, and the watchdog thread makes it exit. Comparing with the pid
+// passed by the parent avoids the race of a parent dying before startup.
+static pid_t parent_pid;
+
+static void *rocq_nw_watchdog(void *arg) {
+  (void)arg;
+  for (;;) {
+    if (getppid() != parent_pid) _exit(3);
+    usleep(200000);
+  }
+  return NULL;
+}
+
+static void rocq_nw_watch_parent(void) {
+  const char *e = getenv("ROCQ_NATIVE_PARENT");
+  parent_pid = e != NULL ? (pid_t)atol(e) : getppid();
+  if (getppid() != parent_pid) _exit(3);
+  pthread_t t;
+  pthread_attr_t a;
+  if (pthread_attr_init(&a) != 0) return;
+  pthread_attr_setdetachstate(&a, PTHREAD_CREATE_DETACHED);
+  pthread_attr_setstacksize(&a, 64 * 1024);
+  pthread_create(&t, &a, rocq_nw_watchdog, NULL);
+  pthread_attr_destroy(&a);
+}
+
 MOONBIT_FFI_EXPORT void rocq_nw_init(void) {
+  rocq_nw_watch_parent();
   int fd = fcntl(1, F_DUPFD_CLOEXEC, 3);
   if (fd < 0) return;
   proto_out = fd;
