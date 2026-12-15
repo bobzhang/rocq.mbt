@@ -567,4 +567,53 @@ test "glob_constr_of_notation_constr_with_binders: evaluation order" {
     order(NArray([v("x1"), v("x2")], v("def"), v("ty"))),
     "ty def x1 x2",
   )
+  // (e, (na, None, Explicit, Option.map (f e) oc, f e b)) for each binder,
+  // then GRec (fk, idl, dll, Array.map (f e) tl, Array.map (f e') bl)
+  assert_eq(
+    order(
+      NRec(
+        GCoFix(0),
+        ["fx"],
+        [@list.List([(Name("y"), Some(v("oc")), v("b"))])],
+        [v("t1")],
+        [v("bl1")],
+      ),
+    ),
+    "b oc bl1 t1",
+  )
+}
+
+///|
+/// The let-in of a pattern: [apply_cases_pattern_term ?loc disjpat (f e b)
+/// (f e' c)] interns the body before the bound term.
+test "glob_constr_of_notation_constr_with_binders: let-in of a pattern" {
+  let log : Array[String] = []
+  let f : (Unit, @interp.NotationConstr) -> @pretyping.GlobConstr raise = (
+    _u,
+    x,
+  ) => {
+    match x {
+      NVar(id) => log.push(id)
+      _ => ()
+    }
+    nopt_var("_")
+  }
+  let g : @interp.NotationBinderFun[Unit] = (u, na, t) => {
+    let pat = @lib.DAst::make(@pretyping.PatVar(Anonymous))
+    (
+      u,
+      Some(((@list.List([]), @list.List([pat])), "p")),
+      na,
+      @pretyping.BindingKind::Explicit,
+      t,
+    )
+  }
+  let nc = @interp.NotationConstr::NLetIn(
+    Name("x"),
+    NVar("b"),
+    None,
+    NVar("c"),
+  )
+  ignore(@interp.glob_constr_of_notation_constr_with_binders(g, f, (), nc))
+  assert_eq(log.join(" "), "c b")
 }

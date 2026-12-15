@@ -55,9 +55,9 @@
 //   tuples right to left; this is followed where internalization has side
 //   effects ([intern_impargs] internalizes the rest of the arguments before
 //   the current one, [if_] and [array] internalize their last components
-//   first). [Id.Set.fold] in [cases] follows the order of MoonBit's
-//   [SortedSet] of strings (which differs from OCaml's string order); this
-//   only affects the numbering of the uids dumped for coqdoc.
+//   first). [Id.Set.fold] in [cases] visits the identifiers in
+//   [Id.compare] order ([id_set_elements]; MoonBit's [SortedSet] of
+//   strings is length-first), which numbers the uids dumped for coqdoc.
 // * Options: "Asymmetric Patterns" and the deprecated "Asymmetric Patterns
 //   No Implicits" are declared at initialisation (top-level [let]s);
 //   warnings "inconsistent-scopes", "shadowed-implicit-name",

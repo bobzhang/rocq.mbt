@@ -36,10 +36,12 @@
 //   [notation_raw_type] (see [NotationRawLeaf] in notation_term.mbt): the
 //   pairs are flattened at the leaves ([nops_raw_leaf_names]).
 // * [set_temporary_memory] in [match_extended_binders] is a local value.
-// * OCaml's right-to-left evaluation of tuple/constructor arguments is not
-//   reproduced (it only affects which of two user errors is reported
-//   first, and the order of the list of collected variables, which is only
-//   used as a set).
+// * OCaml's right-to-left evaluation of tuple/constructor arguments is
+//   reproduced in [glob_constr_of_notation_constr_with_binders], whose
+//   callback interns the notation arguments (its order shows in the .glob
+//   files). Elsewhere it is not (it only affects which of two user errors
+//   is reported first, and the order of the list of collected variables,
+//   which is only used as a set).
 // * [GlobRef.CanOrd.equal], [Construct.CanOrd.equal], [Ind.CanOrd.equal] are
 //   structural equalities; [Uint63.equal] / [Pstring.equal] are [==];
 //   [Float64.equal] is [@kernel.float64_equal].
