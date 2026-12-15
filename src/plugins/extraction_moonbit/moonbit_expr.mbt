@@ -190,7 +190,7 @@ fn mb_abort(s : String) -> String {
 /// The fields of a record printed as a [struct] (all fields named, not
 /// coinductive), [None] otherwise.
 fn mb_struct_fields(c : Ctx, indr : @extraction.Global) -> Array[String]? raise {
-  match mb_inds.val.get(indr) {
+  match mb_inds.val.get(mb_canon(indr)) {
     Some({ ind: { ind_kind: Record(fields), ind_packets, .. }, .. }) if ind_packets.length() ==
       1 &&
       !fields.is_empty() &&

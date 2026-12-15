@@ -144,6 +144,27 @@ fn mb_collect_decl(d : @extraction.MlDecl) -> Unit {
       let uonly = mb_nonregular(ind)
       for i, p in ind.ind_packets {
         mb_inds.val = mb_inds.val.insert(p.ip_typename_ref, { ind, packet: i, uonly })
+        // the core computes [ind_equiv] for OCaml only: the canonical name
+        // of the inductive, if it is not its user name
+        if p.ip_typename_ref.glob is IndRef({ mind: kp, .. }) &&
+          kp.canonical != kp.user {
+          let mind = @kernel.KerPair::make1(kp.canonical)
+          let inst = p.ip_typename_ref.inst
+          let canon = (g : @kernel.GlobRef) => (
+            { glob: g, inst } : @extraction.Global)
+          mb_equivs.val = mb_equivs.val.insert(
+            p.ip_typename_ref,
+            canon(@kernel.GlobRef::IndRef({ mind, idx: i })),
+          )
+          for j, cr in p.ip_consnames_ref {
+            mb_equivs.val = mb_equivs.val.insert(
+              cr,
+              canon(
+                @kernel.GlobRef::ConstructRef({ ind: { mind, idx: i }, idx: j + 1 }),
+              ),
+            )
+          }
+        }
         for j, cr in p.ip_consnames_ref {
           mb_ctors.val = mb_ctors.val.insert(cr, (ind, i, j))
         }
@@ -341,6 +362,16 @@ fn mb_pp_packet(
   }
   let vl = mb_tvars(p.ip_vars)
   let gen = if vl.is_empty() { "" } else { "[" + vl.join(", ") + "]" }
+  // an inductive equal to another one: an alias, whose constructors and
+  // conversions are those of the original (see [mb_canon])
+  if !(ind.ind_kind is Singleton) && mb_canon(r) != r {
+    return "pub type " +
+      mb_global(c, Type, r) +
+      gen +
+      " = " +
+      mb_packet_type(c, p, vl) +
+      "\n\n"
+  }
   let tname = mb_type_name(c, r)
   if ind.ind_kind is Singleton {
     let t = match p.ip_types[0] {

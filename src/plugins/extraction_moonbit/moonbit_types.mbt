@@ -92,7 +92,7 @@ fn mb_global(c : Ctx, k : @extraction.Kind, r : @extraction.Global) -> String ra
 ///|
 /// The name of the inductive type of a packet or a constructor.
 fn mb_type_name(c : Ctx, ind : @extraction.Global) -> String raise {
-  mb_global(c, Type, ind)
+  mb_global(c, Type, mb_canon(ind))
 }
 
 ///|
@@ -528,6 +528,7 @@ fn mb_unprefix(k : @extraction.Kind, s : String) -> String {
 /// The name of a constructor (always qualified by its type: no module
 /// prefix).
 fn mb_ctor_name(c : Ctx, r : @extraction.Global) -> String raise {
+  let r = mb_canon(r)
   let s = @extraction.pp_global(c.table, Cons, r)
   let s = match s.find(".") {
     Some(i) if c.table.get_modular() => s.clamped_view(start=i + 1).to_owned()

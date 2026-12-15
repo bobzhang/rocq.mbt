@@ -202,6 +202,38 @@ let mb_aliases : Ref[
 ] = Ref(@sorted_map.SortedMap::empty())
 
 ///|
+/// The inductives equal to another one (whose canonical kernel name is
+/// not their user name: in a copy of a module, e.g. [Module L := LAT] in a
+/// functor application expanded by extract_env; what [ind_equiv] gives in
+/// OCaml): their packets and constructors, mapped to those of the
+/// original inductive, whose MoonBit type and constructors they use (see
+/// [mb_canon]).
+let mb_equivs : Ref[@sorted_map.SortedMap[@extraction.Global, @extraction.Global]] = Ref(
+  @sorted_map.SortedMap::empty(),
+)
+
+///|
+/// The original of a packet or constructor [r] of an inductive equal to
+/// another one, if that one is extracted; [r] otherwise.
+fn mb_canon(r : @extraction.Global) -> @extraction.Global {
+  match mb_equivs.val.get(r) {
+    Some(r1) => {
+      let ind = match r1.glob {
+        ConstructRef(c) =>
+          ({ glob: @kernel.GlobRef::IndRef(c.ind), inst: r1.inst } : @extraction.Global)
+        _ => r1
+      }
+      if mb_inds.val.contains(ind) {
+        r1
+      } else {
+        r
+      }
+    }
+    None => r
+  }
+}
+
+///|
 /// The global of the inductive type of a constructor.
 fn mb_ind_of_ctor(r : @extraction.Global) -> @extraction.Global? {
   match r.glob {
