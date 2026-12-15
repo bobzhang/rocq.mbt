@@ -315,6 +315,17 @@ fn mb_block(ind : Int, stmts : Array[String], last : String) -> String {
 // The typed printer.
 
 ///|
+/// Is [a], bound by a local [let], inlined? Local functions are: MoonBit
+/// does not generalize local definitions, and a function that is
+/// polymorphic in Rocq ([let len := fun A (l : list A) => .. in ..]) may
+/// be used at several types. Its type arguments may have been removed by
+/// the optimizations, and the backend has no types to tell: every local
+/// function is inlined (a function is a value: the meaning is unchanged).
+fn mb_inline_let(a : @extraction.MlAst) -> Bool {
+  a is MLlam(_)
+}
+
+///|
 fn mb_texpr(
   c : Ctx,
   env : @extraction.Env,
@@ -357,6 +368,9 @@ fn mb_texpr(
       }
       mb_app(s, args[:])
     }
+    // a local function: inlined (see [mb_inline_let])
+    MLletin(_, a1, a2) if mb_inline_let(a1) =>
+      mb_texpr(c, env, la, ind, @extraction.ast_subst(a1, a2), args)
     MLletin(id, a1, a2) => {
       let (i, env_) = @extraction.push_vars(
         @list.List([@extraction.id_of_mlid(id)]),
