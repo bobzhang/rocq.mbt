@@ -455,6 +455,15 @@ fn init {
   init_pretyping_main_part3()
 }
 
+// Nativenorm (nativenorm.mbt)
+
+///|
+fn init {
+  @clib.keep_alive(nativenorm_timing)
+  @clib.keep_alive(nativenorm_profiling)
+  @clib.keep_alive(nativenorm_profile_filename)
+}
+
 // LibBinding (lib_binding.mbt)
 
 ///|

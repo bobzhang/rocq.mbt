@@ -262,18 +262,23 @@ pub fn[S, E] native_conv_gen(
   let inst = execute_library(prefix, bytes, symbols, upds)
   let q = NQuery::new(inst)
   let mark = q.mark()
-  let rt1 = q.result(0)
-  let rt2 = q.result(1)
   let cu = { state, cmp, err: None }
   let c = { q, env, cu }
-  // TODO change 0 when we can have de Bruijn
+  // Deviation: upstream starts at level 0 ("TODO change 0 when we can have
+  // de Bruijn"), which confuses the binders met during the comparison with
+  // the free variables of open terms (Reductionops.native_infer_conv); as
+  // Vconv, start after the rel context of [env].
   let r = try {
-    c.conv_val(pb, 0, rt1, rt2)
+    let rt1 = q.result(0)
+    let rt2 = q.result(1)
+    c.conv_val(pb, env.nb_rel(), rt1, rt2)
     Ok(cu.state)
   } catch {
     NotConv => Err(cu.err)
     e => {
-      q.release(mark)
+      q.release(mark) catch {
+        _ => ()
+      }
       raise e
     }
   }

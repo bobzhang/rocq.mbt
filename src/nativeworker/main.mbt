@@ -20,8 +20,10 @@ fn read_message() -> Bytes? {
     (h[1].to_int() << 8) |
     (h[2].to_int() << 16) |
     (h[3].to_int() << 24)
+  // a request is at most a module (bounded by Rocq's arrays)
+  guard n > 0 && n <= 0x40000000 else { return None }
   let b = FixedArray::make(n, b'\x00')
-  if n > 0 && nw_read(b, n) != 0 {
+  if nw_read(b, n) != 0 {
     return None
   }
   Some(Bytes::from_array(b))

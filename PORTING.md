@@ -1885,6 +1885,23 @@ WebAssembly (GC and tail calls) and runs it with a WebAssembly engine.
     worker process) is a user error, also in the kernel's `NATIVEcast`
     check (upstream raises the errors of the OCaml compiler and of the
     loaded code there too).
+  - Upstream bugs fixed (each marked "Deviation (upstream ...)" in the
+    code; `diff.v` has regression tests): `native_conv_gen` compares from
+    level `nb_rel env` instead of 0 (open terms of `native_infer_conv`
+    were confused with the binders met during the comparison);
+    `compile_deps` looks up a free `Rel n` under `lvl` binders at `n - lvl`,
+    and follows the expanded `match` (let-ins of the contexts) and the
+    instances of evars; the definitions of section and rel-context
+    variables are compiled outside the universe abstraction of a
+    polymorphic constant (with the global instance); the readback of a
+    cofixpoint lifts the types of the bodies over the pushed cofixpoints
+    and returns the type of the applied cofixpoint; a nested primitive
+    returning an array element (`get`, `default`), which may be an
+    accumulator, is bound to a checked variable. The identical definitions
+    of a context variable compiled for several functions are emitted once
+    (OCaml shadows them; Wasm rejects duplicates).
+  - `Set Debug "native-compiler"` prints the text of each generated module
+    (upstream keeps the generated OCaml files).
   - Timings use the wall clock (`NativeCompute Timing`); profiling is
     reported as unsupported (upstream supports `perf` on Linux only).
 - **Configuration.** `Coq_config.native_compiler` is

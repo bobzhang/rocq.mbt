@@ -15,6 +15,31 @@
 extern "C" fn np_is_file(path : Bytes) -> Int = "rocq_np_is_file"
 
 ///|
+#borrow(path, buf)
+extern "C" fn np_realpath(path : Bytes, buf : FixedArray[Byte], len : Int) -> Int = "rocq_np_realpath"
+
+///|
+/// The absolute path of [p] (the worker is started lazily, possibly after
+/// a change of the current directory).
+fn absolute(p : String) -> String {
+  let buf = FixedArray::make(4096, b'\x00')
+  if np_realpath(c_path(p), buf, 4096) != 0 {
+    return p
+  }
+  let mut n = 0
+  while n < 4096 && buf[n] != b'\x00' {
+    n += 1
+  }
+  let b = @buffer.new(size_hint=n)
+  for i in 0..<n {
+    b.write_byte(buf[i])
+  }
+  @utf8.decode(b.to_bytes()) catch {
+    _ => p
+  }
+}
+
+///|
 #borrow(path)
 extern "C" fn np_spawn(path : Bytes) -> Int = "rocq_np_spawn"
 
@@ -103,6 +128,10 @@ fn fail(what : String) -> @nativecomp.NativeError {
 }
 
 ///|
+/// The largest reply accepted (bytes).
+let max_reply : Int = 1 << 24
+
+///|
 fn ensure_started() -> Unit raise @nativecomp.NativeError {
   if !started.val {
     let r = np_spawn(c_path(worker_path.val))
@@ -132,12 +161,19 @@ fn request(r : @nativecomp.WorkerRequest) -> Int64 raise @nativecomp.NativeError
     (h[1].to_int() << 8) |
     (h[2].to_int() << 16) |
     (h[3].to_int() << 24)
+  // a reply is at most a result or an error message
+  guard m > 0 && m <= max_reply else {
+    raise fail("sent a malformed reply")
+  }
   let rb = FixedArray::make(m, b'\x00')
   if m > 0 && np_read(rb, m) != 0 {
     raise fail("died")
   }
   let rb = Bytes::from_array(rb)
-  match @nativecomp.decode_reply(rb) {
+  let reply = @nativecomp.decode_reply(rb) catch {
+    _ => raise fail("sent a malformed reply")
+  }
+  match reply {
     Ok(v) => v
     Err(s) => raise @nativecomp.NativeError(s)
   }
@@ -148,7 +184,7 @@ fn request(r : @nativecomp.WorkerRequest) -> Int64 raise @nativecomp.NativeError
 /// its executable is found.
 pub fn install() -> Unit {
   guard find_worker() is Some(p) else { return }
-  worker_path.val = p
+  worker_path.val = absolute(p)
   @nativecomp.set_runner({
     name: "Wasmoon (worker process)",
     instantiate: (name, bytes) => request(Instantiate(name, bytes)).to_int(),

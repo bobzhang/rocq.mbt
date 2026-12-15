@@ -3,6 +3,7 @@ package "bobzhang/rocq/src/nativecomp"
 
 import {
   "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
   "moonbitlang/core/immut/sorted_set",
   "moonbitlang/core/list",
   "moonbitlang/core/ref",
@@ -20,6 +21,8 @@ pub fn compile_deps(Cenv, @kernel.Env, @kernel.GenlambdaEvars, String, @list.Lis
 pub fn compile_mind(Cenv, @kernel.MutualInductiveBody, @kernel.KerPair, @list.List[Global]) -> @list.List[Global]
 
 pub fn compile_mind_field(Cenv, @kernel.ModPath, String, @list.List[Global], @kernel.MutualInductiveBody) -> @list.List[Global]
+
+pub fn debug_native_compiler(() -> @lib.Pp raise) -> Unit raise
 
 pub fn decode_reply(Bytes) -> Result[Int64, String] raise NativeError
 
@@ -49,7 +52,7 @@ pub fn get_symbol(Int32) -> Symbol
 
 pub fn is_loaded_native_file(String) -> Bool
 
-pub let keep_debug_files : @ref.Ref[Bool]
+pub fn keep_debug_files() -> Bool
 
 pub fn lambda_of_constr(@kernel.Env, @kernel.GenlambdaEvars, @kernel.Constr) -> @kernel.Lambda[NValue] raise
 
@@ -195,6 +198,7 @@ pub(all) enum MLPattern {
 pub struct NQuery {
   runner : NativeRunner
   inst : Int32
+  gen : Int32
 }
 pub fn NQuery::accu_args(Self, Int32) -> Array[Int32] raise NativeError
 pub fn NQuery::accu_nargs(Self, Int32) -> Int32 raise NativeError

@@ -548,18 +548,25 @@ fn NNorm::nf_atom_type(
       } : @kernel.BinderAnnot))
       let lvl = env.nb_rel()
       let fargs = q.mk_rels_accu(lvl, ft.length())
-      let (_, args) = self.nf_args(env, args, tt[s])
+      let (ty, args) = self.nf_args(env, args, tt[s])
       let env = env.push_rec_types({ names, types: tt, bodies: [] })
+      let nbfix = ft.length()
       let bodies = []
       for i, v in ft {
-        bodies.push(self.nf_val(env, q.napply(v, fargs), tt[i]))
+        // Deviation (upstream bug): as for [Afix], the types are lifted over
+        // the cofixpoints pushed in [env]
+        bodies.push(
+          self.nf_val(env, q.napply(v, fargs), @kernel.lift(nbfix, tt[i])),
+        )
       }
+      // Deviation (upstream bug): the type of the applied cofixpoint, not
+      // [tt.(s)]
       (
         @kernel.mk_app(
           CoFix({ index: s, decl: { names, types: tt, bodies } }),
           args,
         ),
-        tt[s],
+        ty,
       )
     }
     Aevar(evk, args) => self.nf_evar(env, evk, args)
@@ -719,12 +726,13 @@ fn native_norm_aux(
   let inst = @nativecomp.execute_library(prefix, bytes, symbols, upds)
   let q = @nativecomp.NQuery::new(inst)
   let mark = q.mark()
-  let rt1 = q.result(0)
   let t1 = nn_time()
   nn_timing(print_timing, "Evaluation", t0, t1)
-  let res = { q, sigma }.nf_val(env, rt1, ty) catch {
+  let res = { q, sigma }.nf_val(env, q.result(0), ty) catch {
     e => {
-      q.release(mark)
+      q.release(mark) catch {
+        _ => ()
+      }
       raise e
     }
   }

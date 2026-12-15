@@ -13,6 +13,7 @@ const instances = [];        // instance index -> exports
 const registry = new Map();  // module name -> exports
 let lastError = "";
 let resultHi = 0;
+let supported;             // Wasm GC and tail calls (probed once)
 
 function message(e) {
   if (e instanceof RangeError) {
@@ -32,7 +33,22 @@ function latin1ToBytes(s) {
 
 export const nativeRunner = {
   available() {
-    return typeof WebAssembly === "object" ? 1 : 0;
+    // the generated modules use Wasm GC and tail calls: probe a module
+    // with a struct type and a return_call (otherwise native_compute falls
+    // back to vm_compute, as when the native compiler is disabled)
+    if (supported === undefined) {
+      try {
+        supported = typeof WebAssembly === "object" && WebAssembly.validate(new Uint8Array([
+          0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
+          0x01, 0x07, 0x02, 0x5f, 0x00, 0x60, 0x00, 0x01, 0x7f, // (struct) (func (result i32))
+          0x03, 0x02, 0x01, 0x01,
+          0x0a, 0x06, 0x01, 0x04, 0x00, 0x12, 0x00, 0x0b,       // (return_call 0)
+        ]));
+      } catch (e) {
+        supported = false;
+      }
+    }
+    return supported ? 1 : 0;
   },
   instantiate(name, bytes) {
     lastError = "";
@@ -67,7 +83,9 @@ export const nativeRunner = {
         resultHi = Number(BigInt.asIntN(32, r >> 32n));
         return Number(BigInt.asIntN(32, r));
       }
-      return r === undefined ? 0 : r | 0;
+      const v = r === undefined ? 0 : r | 0;
+      resultHi = v < 0 ? -1 : 0; // sign-extended, as an i64
+      return v;
     } catch (e) {
       lastError = message(e);
       return 0;

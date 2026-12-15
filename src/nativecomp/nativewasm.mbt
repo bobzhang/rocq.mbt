@@ -1045,7 +1045,19 @@ pub fn wat_of_globals(globals : Array[Global], symbols : Array[Symbol]) -> Strin
     m.globals_text.write_string("  (global \{v}\{exp} (mut eqref) (ref.null eq))\n")
     v
   }
+  let seen_locals : Map[String, Bool] = {}
   for g in globals {
+    // the code of a variable of the context ([compile_rel],
+    // [compile_named]) is generated each time a function needs it: the
+    // copies are identical (upstream's later OCaml definitions shadow the
+    // earlier ones), keep the first
+    if g is Glet((Grel(_) | Gnamed(_)) as gn, _) {
+      let k = string_of_gname(gn)
+      if seen_locals.contains(k) {
+        continue
+      }
+      seen_locals[k] = true
+    }
     match g {
       Glet(Ginternal("_"), body) => items.push((Ginternal("_"), [], body, 3))
       Glet(gn, body) => {

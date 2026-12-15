@@ -99,7 +99,7 @@ fn ProtoReader::int64(self : ProtoReader) -> Int64 raise NativeError {
 ///|
 fn ProtoReader::bytes(self : ProtoReader) -> Bytes raise NativeError {
   let n = self.int()
-  guard n >= 0 && self.pos + n <= self.b.length() else {
+  guard n >= 0 && n <= self.b.length() - self.pos else {
     raise NativeError("native worker: truncated message")
   }
   let r = self.b[self.pos:self.pos + n].to_owned()
@@ -115,9 +115,16 @@ fn ProtoReader::string(self : ProtoReader) -> String raise NativeError {
 }
 
 ///|
+fn ProtoReader::finish(self : ProtoReader) -> Unit raise NativeError {
+  guard self.pos == self.b.length() else {
+    raise NativeError("native worker: trailing bytes in a message")
+  }
+}
+
+///|
 pub fn decode_request(b : Bytes) -> WorkerRequest raise NativeError {
   let r = { b, pos: 0 }
-  match r.byte() {
+  let req = match r.byte() {
     1 => {
       let name = r.string()
       Instantiate(name, r.bytes())
@@ -134,13 +141,18 @@ pub fn decode_request(b : Bytes) -> WorkerRequest raise NativeError {
     }
     k => raise NativeError("native worker: unknown request \{k}")
   }
+  r.finish()
+  req
 }
 
 ///|
 pub fn decode_reply(b : Bytes) -> Result[Int64, String] raise NativeError {
   let r = { b, pos: 0 }
-  match r.byte() {
+  let rep = match r.byte() {
     0 => Ok(r.int64())
-    _ => Err(r.string())
+    1 => Err(r.string())
+    k => raise NativeError("native worker: unknown reply \{k}")
   }
+  r.finish()
+  rep
 }

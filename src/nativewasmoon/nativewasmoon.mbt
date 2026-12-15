@@ -55,16 +55,20 @@ pub let opt_level : Ref[Int] = Ref(1)
 ///|
 fn func_params(m : @types.Module, idx : Int) -> Array[@types.ValueType] {
   // imported functions come first in the function index space
-  let mut nimported = 0
+  let mut k = 0
+  let mut tidx = -1
   for imp in m.imports {
-    if imp.desc is Func(_) {
-      nimported += 1
+    if imp.desc is Func(t) {
+      if k == idx {
+        tidx = t
+      }
+      k += 1
     }
   }
-  if idx < nimported {
-    return []
+  if idx >= k {
+    tidx = m.funcs[idx - k]
   }
-  let tidx = m.funcs[idx - nimported]
+  guard tidx >= 0 && tidx < m.types.length() else { return [] }
   match m.types[tidx].composite {
     Func(ft) => ft.params.iter().collect()
     _ => []
@@ -78,8 +82,11 @@ pub fn instantiate(name : String, bytes : Bytes) -> Int raise @nativecomp.Native
   let s = get_session()
   try {
     let m = @parser.parse_module(bytes)
-    let instance = @executor.instantiate_with_linker(s.linker, name, m)
-    s.linker.register(name, instance)
+    let instance = @executor.instantiate_module_with_imports(
+      s.store,
+      m,
+      s.linker.build_imports(),
+    )
     let (artifact, _) = @wasmoon_jit.compile_module_to_jit(
       m,
       debug=false,
@@ -102,6 +109,8 @@ pub fn instantiate(name : String, bytes : Bytes) -> Int raise @nativecomp.Native
     )
     // after binding, which sets its own size
     ignore(jm.configure_native_fiber_stack_size(fiber_stack_size.val))
+    // registered (for the imports of the later modules) once compiled
+    s.linker.register(name, instance)
     let exports = Map([])
     for e in m.exports {
       if e.desc is Func(i) {
@@ -120,6 +129,9 @@ pub fn instantiate(name : String, bytes : Bytes) -> Int raise @nativecomp.Native
 /// Calls the export [name] of instance [inst].
 pub fn call(inst : Int, name : String, args : Array[Int64]) -> Int64 raise @nativecomp.NativeError {
   let s = get_session()
+  guard inst >= 0 && inst < s.instances.length() else {
+    raise @nativecomp.NativeError("Wasmoon: no instance \{inst}")
+  }
   let i = s.instances[inst]
   let (idx, params) = match i.exports.get(name) {
     Some(p) => p

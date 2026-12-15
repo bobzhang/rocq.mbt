@@ -81,8 +81,32 @@ pub fn get_prefix() -> String {
 }
 
 ///|
-/// Keep the generated modules (Set Debug "native-compiler").
-pub let keep_debug_files : Ref[Bool] = Ref(false)
+/// [Nativecode.debug_native_flag], [debug_native_compiler] (Set Debug
+/// "native-compiler"). Upstream keeps the generated OCaml files; here the
+/// text of each generated module is printed as a debug message and kept in
+/// [last_module_text].
+let debug_native : (@lib.CDebugFlag, @lib.CDebugT) = @lib.CDebug::create_full(
+  name="native-compiler",
+) catch {
+  _ => abort("CDebug.create native-compiler")
+}
+
+///|
+fn init {
+  @clib.keep_alive(debug_native)
+}
+
+///|
+/// [Nativecode.keep_debug_files]
+pub fn keep_debug_files() -> Bool {
+  @lib.CDebug::get_flag(debug_native.0)
+}
+
+///|
+/// [Nativecode.debug_native_compiler]
+pub fn debug_native_compiler(pp : () -> @lib.Pp raise) -> Unit raise {
+  (debug_native.1)(pp)
+}
 
 ///|
 pub let last_module_text : Ref[String] = Ref("")
@@ -94,6 +118,11 @@ pub let dump_hook : Ref[((String) -> Unit)?] = Ref(None)
 
 ///|
 let runtime_inst : Ref[Int?] = Ref(None)
+
+///|
+/// Incremented by [reset_session] (the instances and handles of the
+/// engine are then lost).
+let session_generation : Ref[Int] = Ref(0)
 
 ///|
 /// The instance of the runtime module (instantiated once, by the first
@@ -136,8 +165,11 @@ pub fn compile(code : Array[Global], symbols : Array[Symbol]) -> Bytes raise Nat
   if dump_hook.val is Some(f) {
     f(text)
   }
-  if keep_debug_files.val {
+  if keep_debug_files() {
     last_module_text.val = text
+    debug_native_compiler(() => @lib.str(text)) catch {
+      _ => ()
+    }
   }
   validate_text(text)
 }
@@ -156,11 +188,13 @@ pub fn execute_library(
   ignore(runtime_instance())
   let base = session_symbols.length()
   let inst = (r.instantiate)(prefix, bytes)
+  ignore((r.call)(inst, "rt_set_sym_base", [base.to_int64()]))
+  ignore((r.call)(inst, "init", []))
+  // after a successful initialisation only (the symbols of a module whose
+  // init trapped would never be used)
   for s in symbols {
     session_symbols.push(s)
   }
-  ignore((r.call)(inst, "rt_set_sym_base", [base.to_int64()]))
-  ignore((r.call)(inst, "init", []))
   register_native_file(prefix)
   update_locations(upds)
   inst
@@ -173,4 +207,5 @@ pub fn reset_session() -> Unit {
   reset_link_table()
   session_symbols.clear()
   runtime_inst.val = None
+  session_generation.val += 1
 }

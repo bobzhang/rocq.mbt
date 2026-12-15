@@ -153,6 +153,8 @@ let runtime_wat : String =
   #|    (local $c (ref $clos)) (local $k i32) (local $n i32) (local $p (ref $pap))
   #|    (loop $l
   #|      (local.set $n (array.len (local.get $a)))
+  #|      ;; no argument (e.g. from the host's rt_napply): the value itself
+  #|      (if (i32.eqz (local.get $n)) (then (return (local.get $f))))
   #|      (if (ref.test (ref $accu) (local.get $f))
   #|        (then (return_call $accu_append (ref.cast (ref $accu) (local.get $f)) (local.get $a))))
   #|      (if (ref.test (ref $pap) (local.get $f))

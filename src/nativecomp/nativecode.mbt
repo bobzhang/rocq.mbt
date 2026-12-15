@@ -1414,13 +1414,22 @@ fn extract_prim(
 ) -> (Array[(LName, ML)], Array[(@kernel.PrimType, ML)], PrimAux) raise {
   let decl : Array[(LName, ML)] = []
   let cond : Array[(@kernel.PrimType, ML)] = []
-  fn aux(t : NLambda) -> PrimAux raise {
+  fn aux(top : Bool, t : NLambda) -> PrimAux raise {
     match t.node {
+      // Deviation (upstream bug): a nested primitive whose result is not of
+      // a primitive type (the element of an array: [get], [default]) may be
+      // an accumulator; it is bound to a variable, which is then checked
+      // (upstream would apply the unboxed operation to it; here it traps)
+      Lprim(_, _, p, _) if !top && p.types().2 is PITT_param(_) => {
+        let x = fresh_lname(env.env_cenv, Anonymous)
+        decl.insert(0, (x, ml_of_lam(env, l, t)))
+        PAml(MLlocal(x))
+      }
       Lprim(kn, u, p, args) => {
         let prefix = (env.env_const_prefix)(kn)
         let (params, targs, _) = p.types()
         let nparams = params.length()
-        let args = args.map(aux)
+        let args = args.map(a => aux(false, a))
         add_check(cond, targs, args[nparams:].to_owned())
         PAprim(prefix, kn, u, p, args)
       }
@@ -1434,7 +1443,7 @@ fn extract_prim(
     }
   }
 
-  let res = aux(t)
+  let res = aux(true, t)
   (decl, cond, res)
 }
 
@@ -1885,8 +1894,12 @@ fn compile_rel(
   match decl {
     LocalDef(_, t, _) => {
       let code = lambda_of_constr(env1, sigma, t)
+      // Deviation (upstream bug): the definition is a toplevel global,
+      // outside the abstraction over the universe instance of a polymorphic
+      // constant ([univ]); its body has no bound universe
+      ignore(univ)
       let (auxdefs, code) = compile_with_fv(
-        cenv, env1, sigma, univ, auxdefs, None, code,
+        cenv, env1, sigma, UGlobal, auxdefs, None, code,
       )
       auxdefs.prepend(Glet(Grel(k), code))
     }
@@ -1906,8 +1919,10 @@ fn compile_named(
   match env.lookup_named(id) {
     Some(NLocalDef(_, _, t, _)) => {
       let code = lambda_of_constr(env, sigma, t)
+      // as in [compile_rel]
+      ignore(univ)
       let (auxdefs, code) = compile_with_fv(
-        cenv, env, sigma, univ, auxdefs, None, code,
+        cenv, env, sigma, UGlobal, auxdefs, None, code,
       )
       auxdefs.prepend(Glet(Gnamed(id), code))
     }
@@ -2106,7 +2121,10 @@ pub fn compile_deps(
         )
         aux(env, lvl, stack, c)
       }
-      Case(ci, _, _, _, _, _, _) => {
+      // Deviation (upstream omission): the expanded match, as compiled by
+      // Genlambda (the let-ins of the contexts of the branches and of the
+      // return clause come from the declaration of the inductive type)
+      Case(ci, u, pms, p, iv, c, br) => {
         let stack = compile_mind_deps(
           cenv,
           env,
@@ -2115,24 +2133,43 @@ pub fn compile_deps(
           upds,
           ci.ind.mind,
         )
-        @kernel.fold_with_binders(
-          fn(l : Int) -> Int raise { l + 1 },
-          fn(l : Int, s : @list.List[Global], c : @kernel.Constr) -> @list.List[Global] raise {
-            aux(env, l, s, c)
-          },
-          lvl,
-          stack,
-          t,
-        )
+        let ec = @kernel.expand_case(env, ci, u, pms, p, iv, c, br)
+        let mut stack = aux(env, lvl, stack, ec.ret)
+        stack = aux(env, lvl, stack, ec.scrutinee)
+        for b in ec.branches {
+          stack = aux(env, lvl, stack, b)
+        }
+        if iv is CaseInvert(idx) {
+          for i in idx {
+            stack = aux(env, lvl, stack, i)
+          }
+        }
+        stack
       }
+      // Deviation (upstream omission): an evar is compiled as its
+      // instance, or its arguments, as Genlambda does
+      Evar(evk, args) =>
+        match (sigma.evars_val.evar_expand)(evk, args) {
+          EvarDefined(t) => aux(env, lvl, stack, t)
+          EvarUndefined(_, args) => {
+            let mut stack = stack
+            for a in args {
+              stack = aux(env, lvl, stack, a)
+            }
+            stack
+          }
+        }
       Var(id) =>
         match env.lookup_named(id) {
           Some(NLocalDef(_, _, t, _)) => aux(env, lvl, stack, t)
           _ => stack
         }
+      // Deviation (upstream bug): under [lvl] binders (not pushed in
+      // [env]), [Rel n] is the [n - lvl]-th variable of [env]
       Rel(n) if n > lvl =>
-        match env.lookup_rel_opt(n) {
-          Some(LocalDef(_, t, _)) => aux(env.env_of_rel(n), lvl, stack, t)
+        match env.lookup_rel_opt(n - lvl) {
+          Some(LocalDef(_, t, _)) =>
+            aux(env.env_of_rel(n - lvl), 0, stack, t)
           _ => stack
         }
       _ =>

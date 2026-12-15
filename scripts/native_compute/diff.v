@@ -224,3 +224,38 @@ Goal Nat.pow 2 12 = 4096. Proof. native_compute. reflexivity. Qed.
 Goal Nat.pow 2 12 = 4096. Proof. native_cast_no_check (eq_refl 4096). Qed.
 Goal forall x, 0 + x = x. Proof. intros x. native_compute. reflexivity. Qed.
 Fail Check (eq_refl 4 <<: 2 + 2 = 5).
+
+(** * Regressions *)
+(* conversion of open terms (Reductionops.native_infer_conv): the binders
+   met during the comparison are not the free variables *)
+Fail Check (fun x : nat =>
+  (@eq_refl (nat -> nat) (fun y : nat => x) <<: (fun y : nat => x) = (fun y : nat => y))).
+Check (fun x : nat =>
+  (@eq_refl (nat -> nat) (fun y : nat => 0 + x) <<: (fun y : nat => 0 + x) = (fun y : nat => 0 + (0 + x)))).
+(* the dependencies of a let-in of the context reached under binders *)
+Definition k2 := 5.
+Check (fun (x : nat) (c := k2) =>
+  (@eq_refl (nat -> nat) (fun y : nat => c) <<: (fun y : nat => c) = (fun y : nat => 5))).
+(* the code of a section variable needed by several definitions *)
+Section Lets.
+Let f := fun x : nat => S x.
+Let y := f 0.
+Goal True. Proof. SAME (f y). exact I. Qed.
+Let a := Set.
+Polymorphic Definition pf@{u +} := (Type@{u}, a).
+Goal True. Proof. let r := eval native_compute in (snd pf) in constr_eq r Set. exact I. Qed.
+End Lets.
+(* a cofixpoint under binders *)
+CoInductive Stream (A : Type) := SCons : A -> Stream A -> Stream A.
+Goal True. Proof.
+  let r := eval native_compute in (fun (A : Type) (x : A) => cofix g (y : A) : Stream A := SCons A x (g y)) in
+  let t := type of r in
+  constr_eq t (forall A : Type, A -> A -> Stream A). exact I. Qed.
+(* not compared with vm_compute: Vnorm.nf_cofix has the same missing lift
+   (upstream too) *)
+Goal True. Proof.
+  let r := eval native_compute in (fun (A : Type) (x : A) => cofix g (y : A) : Stream A := SCons A x (g y)) in
+  constr_eq r (fun (A : Type) (x y : A) => (cofix g (y : A) : Stream A := SCons A x (g y)) y). exact I. Qed.
+(* primitive operations on array elements which are accumulators *)
+Goal True. Proof. SAME (fun x : int => PrimInt63.add (PrimArray.get (PrimArray.make 1 x) 0) 1). exact I. Qed.
+Goal True. Proof. SAME (fun x : int => PrimInt63.mul (PrimArray.default (PrimArray.make 2 x)) 2). exact I. Qed.

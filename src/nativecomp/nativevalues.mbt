@@ -12,17 +12,23 @@
 pub struct NQuery {
   runner : NativeRunner
   inst : Int
+  /// [session_generation] when the query was made: the handles are lost
+  /// when the session is reset (e.g. the worker process died)
+  gen : Int
 }
 
 ///|
 /// The query of the results of the module instance [_inst] (the values of
 /// all the modules live in the handle table of the runtime module).
 pub fn NQuery::new(_inst : Int) -> NQuery raise NativeError {
-  { runner: get_runner(), inst: runtime_instance() }
+  { runner: get_runner(), inst: runtime_instance(), gen: session_generation.val }
 }
 
 ///|
 fn NQuery::call(self : NQuery, f : String, args : Array[Int64]) -> Int64 raise NativeError {
+  guard self.gen == session_generation.val else {
+    raise NativeError("The values of the native computation were lost.")
+  }
   (self.runner.call)(self.inst, f, args)
 }
 
@@ -75,7 +81,10 @@ pub fn NQuery::mark(self : NQuery) -> Int raise NativeError {
 
 ///|
 pub fn NQuery::release(self : NQuery, mark : Int) -> Unit raise NativeError {
-  ignore(self.calli("rt_release", [mark]))
+  // nothing to release in a new session
+  if self.gen == session_generation.val {
+    ignore(self.calli("rt_release", [mark]))
+  }
 }
 
 ///|
