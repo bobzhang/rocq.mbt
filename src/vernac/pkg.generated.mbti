@@ -1952,6 +1952,7 @@ pub(all) enum OpaqueAccessKind {
 pub struct OpaqueDisk {
   // private fields
 }
+pub fn OpaqueDisk::length(Self) -> Int32
 pub impl @clib.VoCodec for OpaqueDisk
 
 pub(all) enum OpaqueResult {

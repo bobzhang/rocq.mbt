@@ -17,14 +17,108 @@ pub(all) struct TemplateUniverses {
 /// opaque table ([Opaqueproof.repr]'s [DirPath.t * int]), set when the
 /// proof is pushed in the opaque table of [Safe_typing] and kept by
 /// discharge and substitution, as upstream's [Indirect] keeps them.
+/// [repr] says where the body is (see [OpaqueRepr]): use
+/// [OpaqueProof::force] (or [local_body] for a proof of the current
+/// library), not [repr], to read it.
 #derive(Debug)
 pub(all) struct OpaqueProof {
-  mut body : Constr?
+  mut repr : OpaqueRepr
   mut private_univs : (
     @sorted_set.SortedSet[Level],
     @sorted_set.SortedSet[UnivConstraint],
   )
   mut handle : (DirPath, Int32)?
+}
+
+///|
+/// Where the body of an [OpaqueProof] is. Upstream's [Indirect (substs,
+/// discharge, handle)] fetches the proof from the opaque table of its
+/// library and applies the delayed discharge and substitutions when it is
+/// forced; here discharge is eager, and so are the bodies of the current
+/// library.
+#derive(Debug)
+pub(all) enum OpaqueRepr {
+  /// The body, in memory ([None]: a proof of the current library not
+  /// computed yet). The flag is set when the body is the entry [handle] of
+  /// the current library's opaque table (the record created with the
+  /// handle, neither discharged nor substituted), which a compiled library
+  /// stores as [Indirect([])] (its proof is in the "opaques" segment).
+  Here(Constr?, Bool)
+  /// Upstream's [Indirect (substs, _, handle)] for a proof of a loaded
+  /// library: the entry [handle] of that library's opaque table (loaded on
+  /// demand) with the substitutions [substs] (most recent first) applied.
+  Indirect(@list.List[Substitution])
+  /// The substitutions [substs] (most recent first, applied on demand) of
+  /// the body of a [Here] proof (the delayed substitution of
+  /// [Opaqueproof.subst_opaque]).
+  Delayed(@list.List[Substitution], OpaqueProof)
+}
+
+///|
+/// A proof whose body is [body] (not in an opaque table).
+pub fn OpaqueProof::make(
+  body : Constr?,
+  private_univs : (
+    @sorted_set.SortedSet[Level],
+    @sorted_set.SortedSet[UnivConstraint],
+  ),
+  handle : (DirPath, Int32)?,
+) -> OpaqueProof {
+  { repr: Here(body, false), private_univs, handle, }
+}
+
+///|
+/// The body of a proof whose body is in memory ([Here] or [Delayed]): the
+/// proofs of the current library. A proof of a loaded library ([Indirect])
+/// is an anomaly (use [force]).
+pub fn OpaqueProof::local_body(self : OpaqueProof) -> Constr? {
+  match self.repr {
+    Here(b, _) => b
+    Delayed(substs, base) =>
+      match base.local_body() {
+        None => None
+        Some(c) => Some(subst_mps_list(substs.to_array(), c))
+      }
+    Indirect(_) => abort("OpaqueProof::local_body: proof of a loaded library")
+  }
+}
+
+///|
+/// [Opaqueproof.force_proof]: the body of the proof, [fetch(dp, i)] giving
+/// the entry [i] of the opaque table of the loaded library [dp] (upstream's
+/// indirect accessor).
+pub fn OpaqueProof::force(
+  self : OpaqueProof,
+  fetch : (DirPath, Int32) -> Constr? raise,
+) -> Constr? raise {
+  match self.repr {
+    Here(_, _) | Delayed(_, _) => self.local_body()
+    Indirect(substs) =>
+      match self.handle {
+        None => abort("OpaqueProof::force: indirect proof without a handle")
+        Some((dp, i)) =>
+          match fetch(dp, i) {
+            None => None
+            Some(c) =>
+              if substs.is_empty() {
+                Some(c)
+              } else {
+                Some(subst_mps_list(substs.to_array(), c))
+              }
+          }
+      }
+  }
+}
+
+///|
+/// Whether the body of the proof is known to be computed (a proof of a
+/// loaded library is).
+pub fn OpaqueProof::has_body(self : OpaqueProof) -> Bool {
+  match self.repr {
+    Here(b, _) => b is Some(_)
+    Delayed(_, base) => base.has_body()
+    Indirect(_) => true
+  }
 }
 
 ///|

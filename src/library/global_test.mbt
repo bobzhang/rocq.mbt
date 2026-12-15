@@ -20,7 +20,9 @@ fn gt_def(body : @kernel.Constr) -> @kernel.ConstantEntry {
 /// Opaque proofs are stored eagerly: read the body of the record.
 let gt_accessor : @library.IndirectAccessor = {
   access_proof: o => {
-    o.body.map(c => {
+    o
+    .local_body()
+    .map(c => {
       (
         c,
         @kernel.DelayedUniverses::PrivateMonomorphic(@kernel.empty_context_set),

@@ -26,9 +26,12 @@
 // - The "library" segment is decoded whole, library objects included,
 //   through the decoders registered by the linked packages (vernac and the
 //   plugins: the rocq executable links all of them), as Library does.
-// - Opaque proofs: their bodies are in the "library" segment (see
-//   mod_checking.mbt); the "opaques" segment is read and decoded (hence
-//   validated) as upstream, and kept in [library_opaques].
+// - Opaque proofs: as upstream, the "opaques" segment is read and decoded
+//   (hence validated), kept in [library_opaques] and registered in
+//   [opaque_tables], where [indirect_accessor] (mod_checking.mbt) finds the
+//   proofs of the loaded libraries. Proofs cooked by discharge are stored
+//   in the "library" segment (discharge is eager in the port, see
+//   PORTING.md, Kernel: Opaque proofs).
 // - [LibrarySet]/[LibraryMap] are sorted sets/maps of [ChkLib], whose order
 //   is upstream's [LibraryOrdered.compare] (lexicographic on the outermost
 //   first identifiers, with OCaml's string order).
@@ -158,6 +161,32 @@ impl Compare for ChkLib with compare(a, b) {
 let chk_libraries_table : Ref[@sorted_map.SortedMap[ChkLib, LibraryT]] = Ref(
   @sorted_map.SortedMap::empty(),
 )
+
+///|
+/// [opaque_tables]: a map from library names to their tables of opaque
+/// terms.
+let chk_opaque_tables : Ref[@sorted_map.SortedMap[ChkLib, @vernac.OpaqueDisk]] = Ref(
+  @sorted_map.SortedMap::empty(),
+)
+
+///|
+/// [access_opaque_table dp i]: the entry [i] of the table of [dp] (a handle
+/// outside the table of a validated library is an anomaly, upstream's
+/// [assert]).
+fn chk_access_opaque_table(
+  dp : @kernel.DirPath,
+  i : Int32,
+) -> ((@kernel.Constr, @kernel.DelayedUniverses), Bool)? {
+  match chk_opaque_tables.val.get(ChkLib(dp)) {
+    None => abort("CheckLibrary.access_opaque_table: assert false")
+    Some(t) => {
+      guard 0 <= i && i < t.length() else {
+        abort("CheckLibrary.access_opaque_table: assert false")
+      }
+      @vernac.get_opaque_disk(i, t)
+    }
+  }
+}
 
 ///|
 fn chk_find_library(dir : @kernel.DirPath) -> LibraryT? {
@@ -601,6 +630,7 @@ fn chk_intern_from_file(
       raise e
     }
   }
+  chk_opaque_tables.val = chk_opaque_tables.val.add(ChkLib(sd.md_name), table)
   chk_depgraph.val = chk_depgraph.val.add(ChkLib(sd.md_name), sd.md_deps)
   {
     library_name: sd.md_name,

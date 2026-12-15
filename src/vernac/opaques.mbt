@@ -152,6 +152,12 @@ pub struct OpaqueDisk {
 }
 
 ///|
+/// The number of entries of the table.
+pub fn OpaqueDisk::length(self : OpaqueDisk) -> Int32 {
+  self.table.length()
+}
+
+///|
 pub fn get_opaque_disk(
   i : @kernel.OpaqueHandle,
   t : OpaqueDisk,

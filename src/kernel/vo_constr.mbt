@@ -10,11 +10,9 @@
 //   subterms are written once (a node is identified by its encoding, which
 //   contains the indices of its children), so the table is maximally shared,
 //   as the hash-consed terms that OCaml marshals with sharing. On load, the
-//   table is decoded once per segment and every node is hash-consed with
-//   [Constr.hcons]'s tables (children first, so each node is hashed once),
-//   making the loaded terms shared with those of the other libraries and of
-//   the current environment. Evars (never in library terms) are not
-//   hash-consed.
+//   table is decoded once per segment, children first; as upstream (Marshal
+//   restores the sharing of the written value but does not hash-cons), the
+//   nodes are not hash-consed again.
 
 ///|
 pub impl @clib.VoCodec for KerName with vo_encode(self, w) {
@@ -307,72 +305,6 @@ pub impl @clib.VoCodec for Constr with vo_encode(self, w) {
 }
 
 ///|
-/// The decoded nodes of the table, as a [GenHCons] node: the children of a
-/// node are the (already hash-consed) earlier nodes.
-priv struct VoNode {
-  idx : Int
-  tbl : VoTermIn
-}
-
-///|
-priv struct VoTermIn {
-  kinds : Array[KindOfTerm[Int]]
-  raw : Array[Constr]
-  res : Array[(Int, Constr)]
-}
-
-///|
-impl HConsNode for VoNode with hc_kind(self) {
-  let n = (i : Int) => { idx: i, tbl: self.tbl }
-  match self.tbl.kinds[self.idx] {
-    KRel(i) => KRel(i)
-    KVar(id) => KVar(id)
-    KMeta(i) => KMeta(i)
-    KEvar(e, l) => KEvar(e, vo_slist_map(l, n))
-    KSort(s) => KSort(s)
-    KCast(c, k, t) => KCast(n(c), k, n(t))
-    KProd(na, t, c) => KProd(na, n(t), n(c))
-    KLambda(na, t, c) => KLambda(na, n(t), n(c))
-    KLetIn(na, b, t, c) => KLetIn(na, n(b), n(t), n(c))
-    KApp(f, a) => KApp(n(f), a.map(n))
-    KConst(c, u) => KConst(c, u)
-    KInd(i, u) => KInd(i, u)
-    KConstruct(c, u) => KConstruct(c, u)
-    KCase(ci, u, pms, p, r, iv, c, bl) =>
-      KCase(
-        ci,
-        u,
-        pms.map(n),
-        (p.0, n(p.1)),
-        r,
-        match iv {
-          KNoInvert => KNoInvert
-          KCaseInvert(a) => KCaseInvert(a.map(n))
-        },
-        n(c),
-        bl.map(b => (b.0, n(b.1))),
-      )
-    KFix(ln, i, lna, tl, bl) => KFix(ln, i, lna, tl.map(n), bl.map(n))
-    KCoFix(i, lna, tl, bl) => KCoFix(i, lna, tl.map(n), bl.map(n))
-    KProj(p, r, c) => KProj(p, r, n(c))
-    KInt(i) => KInt(i)
-    KFloat(f) => KFloat(f)
-    KString(s) => KString(s)
-    KArray(u, a, def, ty) => KArray(u, a.map(n), n(def), n(ty))
-  }
-}
-
-///|
-impl HConsNode for VoNode with hc_self(self) {
-  self.tbl.raw[self.idx]
-}
-
-///|
-impl HConsNode for VoNode with hc_refcount(_) {
-  2
-}
-
-///|
 fn vo_get_terms(r : @clib.VoReader, n : Int) -> Array[Int] raise @clib.VoDecodeError {
   let len = r.uvarint()
   if len < 0 || len > 0x3FFFFFFF {
@@ -528,9 +460,9 @@ fn vo_get_kind(
 }
 
 ///|
-/// The term of a node whose children are the hash-consed earlier nodes.
-fn vo_build(t : VoTermIn, k : KindOfTerm[Int]) -> Constr {
-  let c = (i : Int) => t.res[i].1
+/// The term of a node whose children are the earlier nodes [t].
+fn vo_build(t : Array[Constr], k : KindOfTerm[Int]) -> Constr {
+  let c = (i : Int) => t[i]
   match k {
     KRel(i) => Rel(i)
     KVar(id) => Var(id)
@@ -578,35 +510,19 @@ fn vo_build(t : VoTermIn, k : KindOfTerm[Int]) -> Constr {
 }
 
 ///|
-/// Decode the term table of a segment, hash-consing each node.
+/// Decode the term table of a segment. As upstream (whose [Marshal]
+/// restores the sharing of the marshalled value), the terms are not
+/// hash-consed again: the table already shares every subterm of the segment.
 fn vo_read_term_table(
   r : @clib.VoReader,
 ) -> Array[Constr] raise @clib.VoDecodeError {
   let tr = r.side_table("constr")
-  let t : VoTermIn = { kinds: [], raw: [], res: [] }
-  let g : GenHCons[VoNode] = {
-    find_opt: node => if node.idx < t.res.length() {
-      Some(t.res[node.idx])
-    } else {
-      None
-    },
-    add: (_, _) => (),
-    via_hconstr: false,
-    steps: { val: 0 },
-  }
+  let t : Array[Constr] = []
   while !tr.at_end() {
-    let i = t.kinds.length()
-    let k = vo_get_kind(tr, i)
-    t.kinds.push(k)
-    let raw = vo_build(t, k)
-    t.raw.push(raw)
-    let res = match k {
-      KEvar(_, _) => (0, raw)
-      _ => sh_rec(g, { idx: i, tbl: t })
-    }
-    t.res.push(res)
+    let k = vo_get_kind(tr, t.length())
+    t.push(vo_build(t, k))
   }
-  t.res.map(x => x.1)
+  t
 }
 
 ///|
@@ -626,4 +542,139 @@ fn[A, B] vo_slist_map(l : @clib.SList[A], f : (A) -> B) -> @clib.SList[B] {
     Cons(x, tl) => Cons(f(x), vo_slist_map(tl, f))
     Default(n, tl) => Default(n, vo_slist_map(tl, f))
   }
+}
+
+// ---------------------------------------------------------------------------
+// Opaque proofs
+
+///|
+/// The substitutions written to the side table "subst" of a segment: the
+/// delayed substitutions of opaque proofs ([OpaqueRepr]), which a functor
+/// application shares between all the proofs of the functor. A
+/// substitution is written once per segment (identified by its physical
+/// identity, then by its encoding) and referred to by its index.
+priv struct VoSubstOut {
+  table : @clib.VoWriter
+  seen : Array[(Substitution, Int32)]
+  index : @hashmap.HashMap[Bytes, Int32]
+  mut count : Int32
+}
+
+///|
+let vo_subst_out_tag : @clib.DynTag[VoSubstOut] = @clib.vo_ext_registry.create(
+  "kernel.subst.out",
+) catch {
+  _ => abort("vo_subst_out_tag")
+}
+
+///|
+let vo_subst_in_tag : @clib.DynTag[Array[Substitution]] = @clib.vo_ext_registry.create(
+  "kernel.subst.in",
+) catch {
+  _ => abort("vo_subst_in_tag")
+}
+
+///|
+fn vo_put_subst(w : @clib.VoWriter, s : Substitution) -> Unit {
+  let st = w.ext(vo_subst_out_tag, () => {
+    table: w.side_table("subst"),
+    seen: [],
+    index: @hashmap.HashMap([]),
+    count: 0,
+  })
+  for x in st.seen {
+    if physical_equal(x.0, s) {
+      w.uvarint(x.1)
+      return
+    }
+  }
+  let sub = st.table.scratch()
+  @clib.vo_encode(s, sub)
+  let key = sub.to_bytes()
+  let i = match st.index.get(key) {
+    Some(i) => i
+    None => {
+      let i = st.count
+      st.count += 1
+      st.index.set(key, i)
+      st.table.append(sub)
+      i
+    }
+  }
+  st.seen.push((s, i))
+  w.uvarint(i)
+}
+
+///|
+fn vo_get_subst(r : @clib.VoReader) -> Substitution raise @clib.VoDecodeError {
+  let tbl = r.ext(vo_subst_in_tag, () => {
+    let tr = r.side_table("subst")
+    let t : Array[Substitution] = []
+    while !tr.at_end() {
+      t.push(@clib.vo_decode(tr))
+    }
+    t
+  })
+  let i = r.uvarint()
+  if i < 0 || i >= tbl.length() {
+    raise @clib.VoDecodeError("bad substitution index")
+  }
+  tbl[i]
+}
+
+///|
+/// [OpaqueProof]: tag 0 and the body (a proof whose body is not an entry of
+/// an opaque table: cooked by discharge, or a substituted one), or tag 1
+/// and the delayed substitutions (upstream's [Indirect]: the entry [handle]
+/// of the opaque table of its library, which is the "opaques" segment of a
+/// compiled library); then the private universes and the handle.
+pub impl @clib.VoCodec for OpaqueProof with fn vo_encode(self, w) {
+  let indirect : @list.List[Substitution]? = match self.repr {
+    Here(_, true) => Some(@list.List([]))
+    Here(_, false) => None
+    Delayed(substs, base) =>
+      if base.repr is Here(_, true) && physical_equal(base.handle, self.handle) {
+        Some(substs)
+      } else {
+        None
+      }
+    Indirect(substs) => Some(substs)
+  }
+  match indirect {
+    Some(substs) if self.handle is Some(_) => {
+      w.tag(1)
+      w.uvarint(substs.length())
+      for s in substs {
+        vo_put_subst(w, s)
+      }
+    }
+    _ => {
+      w.tag(0)
+      @clib.vo_encode(self.local_body(), w)
+    }
+  }
+  @clib.vo_encode(self.private_univs, w)
+  @clib.vo_encode(self.handle, w)
+}
+
+///|
+pub impl @clib.VoCodec for OpaqueProof with fn vo_decode(r) {
+  let repr : OpaqueRepr = match r.tag() {
+    0 => Here(@clib.vo_decode(r), false)
+    1 => {
+      let n = r.length()
+      let a : Array[Substitution] = []
+      for _ in 0..<n {
+        a.push(vo_get_subst(r))
+      }
+      Indirect(@list.List(a))
+    }
+    t => @clib.vo_bad_tag("OpaqueProof", t)
+  }
+  let private_univs = @clib.vo_decode(r)
+  let handle : (DirPath, Int32)? = @clib.vo_decode(r)
+  if repr is Indirect(_) && handle is None {
+    raise @clib.VoDecodeError("indirect opaque proof without a handle")
+  }
+  { repr, private_univs, handle, }
 }

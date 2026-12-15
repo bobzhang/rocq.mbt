@@ -3,8 +3,8 @@
 //
 // Opaque proofs: OCaml records the cooking information in the indirect
 // opaque proof handle and applies it when the proof is forced. Our
-// [OpaqueProof] stores the body directly, so it is cooked eagerly; the
-// result is the same.
+// proofs of the current library ([OpaqueRepr]'s [Here]) are cooked eagerly;
+// the result is the same.
 
 ///|
 fn lift_univs(
@@ -37,7 +37,7 @@ fn discharge_opaque(
   univs : Universes,
   o : OpaqueProof,
 ) -> OpaqueProof {
-  let body = match o.body {
+  let body = match o.local_body() {
     None => None
     Some(c) => Some(abstract_as_body(create_cache(info), c))
   }
@@ -49,7 +49,7 @@ fn discharge_opaque(
       (ctx.levels, ctx.constraints)
     }
   }
-  { body, private_univs, handle: o.handle }
+  OpaqueProof::make(body, private_univs, o.handle)
 }
 
 ///|

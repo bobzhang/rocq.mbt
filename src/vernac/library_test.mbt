@@ -491,7 +491,7 @@ test "library: corrupted files" {
     libt_err(() => libt_require(["Lt.A"])),
     content=(
       #|Error when parsing .vo (from file /lib/A.vo) for library Lt.A: File /lib/A.vo
-      #|has bad version number 1296171263 (expected 1296171012). It is corrupted or
+      #|has bad version number 1296171263 (expected 1296171013). It is corrupted or
       #|was compiled with another version of Rocq.
     ),
   )

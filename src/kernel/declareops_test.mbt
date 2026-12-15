@@ -160,11 +160,13 @@ test "constant predicates" {
   assert_true(!@kernel.is_opaque(d))
   let o = {
     ..cb,
-    const_body: OpaqueDef({
-      body: None,
-      private_univs: (@sorted_set.SortedSet([]), @sorted_set.SortedSet([])),
-      handle: None,
-    }),
+    const_body: OpaqueDef(
+      @kernel.OpaqueProof::make(
+        None,
+        (@sorted_set.SortedSet([]), @sorted_set.SortedSet([])),
+        None,
+      ),
+    ),
   }
   assert_true(@kernel.constant_has_body(o))
   assert_true(@kernel.is_opaque(o))

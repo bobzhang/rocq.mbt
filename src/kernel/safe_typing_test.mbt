@@ -200,7 +200,9 @@ test "safe_typing: constants, opaque certificate, inductive and fixpoint" {
   match env.lookup_constant(sft_kn("pp")).const_body {
     OpaqueDef(o) =>
       assert_true(
-        o.body.map(b => {
+        o
+        .local_body()
+        .map(b => {
           @kernel.eq_constr(
             b,
             Lambda(sft_na("x"), sft_const(sft_kn("P")), Rel(1)),
@@ -341,7 +343,9 @@ test "safe_typing: section variables are discharged at section closing" {
   match @kernel.env_of_safe_env(senv).lookup_constant(oa).const_body {
     OpaqueDef(o) =>
       assert_true(
-        o.body.map(b => {
+        o
+        .local_body()
+        .map(b => {
           @kernel.eq_constr(
             b,
             Lambda(
@@ -495,7 +499,7 @@ test "safe_typing: export a library and import it elsewhere" {
     is Def(_),
   )
   match env.lookup_constant(sft_kn("pp")).const_body {
-    OpaqueDef(o) => assert_true(o.body is Some(_))
+    OpaqueDef(o) => assert_true(o.local_body() is Some(_))
     _ => fail("pp should be opaque")
   }
   // The imported constants can be used

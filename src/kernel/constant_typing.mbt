@@ -469,14 +469,13 @@ pub fn infer_opaque(
   let typ = entry.opaque_entry_type
   let typj = infer_type(env, typ)
   let context = { env, tyj: typj, declared: entry.opaque_entry_secctx, univs, }
-  let def : ConstantDef = OpaqueDef({
-    body: None,
-    private_univs: (
-      @sorted_set.SortedSet::empty(),
-      @sorted_set.SortedSet::empty(),
+  let def : ConstantDef = OpaqueDef(
+    OpaqueProof::make(
+      None,
+      (@sorted_set.SortedSet::empty(), @sorted_set.SortedSet::empty()),
+      None,
     ),
-    handle: None,
-  })
+  )
   let typ = typj.utj_val
   let hyps = used_section_variables(
     env,

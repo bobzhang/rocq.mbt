@@ -386,6 +386,12 @@ fn push_opaque_proof(
   }
   // [Opaqueproof.create dp id]
   o.handle = Some((opaque_dir, id))
+  // the body of the record is (or will be, see [fill_opaque]) the entry of
+  // the handle
+  o.repr = match o.repr {
+    Here(b, _) => Here(b, true)
+    _ => abort("push_opaque_proof: not a proof of the current library")
+  }
   let entry : OpaqueTabEntry = { origin: o, views: @list.List([]), }
   let tab = {
     opaque_dir,
@@ -426,7 +432,7 @@ fn register_derived_opaque(
   derived : OpaqueProof,
   f : (OpaqueProof) -> OpaqueProof,
 ) -> SafeEnvironment {
-  if o.body is Some(_) || physical_equal(o, derived) {
+  if o.local_body() is Some(_) || physical_equal(o, derived) {
     return senv
   }
   match find_opaque(senv.opaquetab, o) {
@@ -507,7 +513,7 @@ fn inline_side_effects(
     let cb = e.seff_body
     let (b, is_opaque_) = match cb.const_body {
       Def(b) => (b, false)
-      OpaqueDef({ body: Some(b), .. }) => (b, true)
+      OpaqueDef(o) if o.local_body() is Some(b) => (b, true)
       _ => abort("inline_side_effects: not a definition")
     }
     match cb.const_universes {
@@ -641,7 +647,7 @@ fn constant_entry_of_side_effect(eff : SideEffect) -> SideEffectDeclaration {
     Polymorphic(auctx) => Polymorphic_entry(auctx)
   }
   let p = match cb.const_body {
-    OpaqueDef({ body: Some(b), .. }) => b
+    OpaqueDef(o) if o.local_body() is Some(b) => b
     Def(b) => b
     _ => abort("constant_entry_of_side_effect")
   }
@@ -704,11 +710,9 @@ fn infer_direct_opaque(
     hbody,
     {
       ..cb,
-      const_body: OpaqueDef({
-        body: Some(c),
-        private_univs: empty_private_univs(),
-        handle: None,
-      }),
+      const_body: OpaqueDef(
+        OpaqueProof::make(Some(c), empty_private_univs(), None),
+      ),
     },
   )
 }
@@ -795,7 +799,7 @@ pub fn export_private_constants(
       OpaqueDef(o) => {
         // The body has been checked by [infer_direct_opaque]; the record
         // already holds it, so the handle is born filled.
-        let body = match o.body {
+        let body = match o.local_body() {
           Some(b) => b
           None => abort("export_private_constants: missing body")
         }
@@ -809,11 +813,7 @@ pub fn export_private_constants(
             hbody.hcons().1
           }
         }
-        let o : OpaqueProof = {
-          body: Some(body),
-          private_univs: empty_private_univs(),
-          handle: None,
-        }
+        let o = OpaqueProof::make(Some(body), empty_private_univs(), None)
         let (senv2, h) = push_opaque_proof(senv, o)
         senv = senv2
         let univs = match c.const_universes {
@@ -954,7 +954,7 @@ pub fn check_opaque(
 /// actually fill it with the proof. Precondition: the underlying handle
 /// must exist and must not have been filled.
 ///
-/// Eager opaque proofs: the body is written into the [OpaqueProof] record
+/// The body is written into the [OpaqueProof] record
 /// of the constant (and into the records derived from it by discharge).
 pub fn fill_opaque(
   cert : OpaqueCertificate,
@@ -978,12 +978,12 @@ pub fn fill_opaque(
   match senv.opaquetab.opaque_entries.get(i) {
     None => abort("fill_opaque: handle not in the opaque table")
     Some(entry) => {
-      entry.origin.body = Some(cert.opq_body)
+      entry.origin.repr = Here(Some(cert.opq_body), true)
       entry.origin.private_univs = private_univs
       for view in entry.views.rev() {
         let (target, f) = view
         let filled = f(entry.origin)
-        target.body = filled.body
+        target.repr = filled.repr
         target.private_univs = filled.private_univs
       }
     }
