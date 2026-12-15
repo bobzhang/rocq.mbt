@@ -44,7 +44,7 @@ pub let obj_magic_number : Int = 0x436F7121
 /// The version of the .vo format of this port: "MB" followed by the
 /// revision of the format (incremented on each incompatible change of the
 /// encoding of a stored type).
-pub let obj_vo_version : Int = 0x4D420005
+pub let obj_vo_version : Int = 0x4D420006
 
 ///|
 /// [System.Bad_magic_number]
@@ -327,23 +327,72 @@ pub fn ObjFileIn::get_segment(
   self : ObjFileIn,
   segment : String,
 ) -> (Bytes, String) raise {
+  let d = self.get_segment_delayed(segment)
+  (d.force(), d.digest())
+}
+
+///|
+/// A segment read but whose digest is not checked yet (as
+/// [Library.in_delayed] records where a segment is, to read it on demand).
+pub struct ObjDelayedSegment {
+  priv filename : String
+  priv name : String
+  priv data : Bytes
+  priv stored : Bytes
+  priv hash : FixedArray[Byte]
+  priv mut checked : Bool
+}
+
+///|
+/// The segment [segment] of [self], whose digest [ObjDelayedSegment::force]
+/// checks.
+pub fn ObjFileIn::get_segment_delayed(
+  self : ObjFileIn,
+  segment : String,
+) -> ObjDelayedSegment raise {
   match self.segments.get(segment) {
     None => ObjFile::error_corrupted(self.filename, "missing segment " + segment)
-    Some((pos, len, hash)) => {
-      let data = self.data[pos:pos + len]
-      let stored = self.data[pos + len:pos + len + 16]
-      let actual = @crypto.md5(data)
-      for i in 0..<16 {
-        if stored[i] != hash[i] || actual[i] != hash[i] {
-          ObjFile::error_corrupted(
-            self.filename,
-            "the digest of segment " + segment + " does not match",
-          )
-        }
+    Some((pos, len, hash)) =>
+      {
+        filename: self.filename,
+        name: segment,
+        data: self.data[pos:pos + len].to_owned(),
+        stored: self.data[pos + len:pos + len + 16].to_owned(),
+        hash,
+        checked: false,
       }
-      (data.to_owned(), obj_hex(hash))
-    }
   }
+}
+
+///|
+/// The data of the segment, once its digest is checked: the digest after
+/// the segment and the one of its summary must be the MD5 of its data.
+pub fn ObjDelayedSegment::force(self : ObjDelayedSegment) -> Bytes raise {
+  if !self.checked {
+    let actual = @crypto.md5(self.data)
+    for i in 0..<16 {
+      if self.stored[i] != self.hash[i] || actual[i] != self.hash[i] {
+        ObjFile::error_corrupted(
+          self.filename,
+          "the digest of segment " + self.name + " does not match",
+        )
+      }
+    }
+    self.checked = true
+  }
+  self.data
+}
+
+///|
+/// The name of the file of the segment.
+pub fn ObjDelayedSegment::filename(self : ObjDelayedSegment) -> String {
+  self.filename
+}
+
+///|
+/// The digest of the segment (in hexadecimal), as recorded in the file.
+pub fn ObjDelayedSegment::digest(self : ObjDelayedSegment) -> String {
+  obj_hex(self.hash)
 }
 
 ///|

@@ -398,6 +398,15 @@ pub fn VoReader::tag(Self) -> Int32 raise VoDecodeError
 pub fn VoReader::uvarint(Self) -> Int32 raise VoDecodeError
 pub fn VoReader::varint(Self) -> Int32 raise VoDecodeError
 
+type VoSharedOut[T]
+
+pub struct VoSharedTable[T] {
+  // private fields
+}
+pub fn[T : VoCodec] VoSharedTable::decode(Self[T], VoReader) -> T raise VoDecodeError
+pub fn[T : VoCodec] VoSharedTable::encode(Self[T], T, VoWriter) -> Unit
+pub fn[T] VoSharedTable::new(String) -> Self[T]
+
 pub struct VoWriter {
   // private fields
 }

@@ -38,7 +38,9 @@
 //   [System.check_caml_version] is kept.
 // - The table of opaque proofs is decoded on first use ([ToFetch], as
 //   upstream fetches it from the file), but the file is read whole when the
-//   library is interned (the store reads files as a whole).
+//   library is interned (the store reads files as a whole), and kept until
+//   then. The digest of the "opaques" segment is checked when it is
+//   fetched.
 //   [indirect_accessor.access_proof] forces the [OpaqueProof] record
 //   (PORTING.md, Kernel: Opaque proofs) with the entries of the opaque
 //   tables (upstream's [access_opaque_table]); a proof cooked by discharge
@@ -368,10 +370,10 @@ pub fn Library::loaded_libraries() -> @list.List[@kernel.DirPath] {
 // Opaque tables
 
 ///|
-/// [table_status]: an opaque table to decode (the data of the "opaques"
-/// segment, with the name of its file) or decoded.
+/// [table_status]: an opaque table to decode (the "opaques" segment of a
+/// file) or decoded.
 priv enum LibTableStatus {
-  ToFetch(String, Bytes)
+  ToFetch(@lib.ObjDelayedSegment)
   Fetched(OpaqueDisk)
 }
 
@@ -411,7 +413,7 @@ fn lib_access_table(dp : @kernel.DirPath) -> OpaqueDisk? raise @lib.UserError {
   match lib_opaque_tables.val.get(dp) {
     None => None
     Some(Fetched(t)) => Some(t)
-    Some(ToFetch(f, data)) => {
+    Some(ToFetch(seg)) => {
       let dir_path = dp.to_string()
       @lib.Flags::if_verbose(
         x => @lib.Feedback::msg_info(x),
@@ -420,8 +422,8 @@ fn lib_access_table(dp : @kernel.DirPath) -> OpaqueDisk? raise @lib.UserError {
         @lib.str(" from disk for ") +
         @lib.str(dir_path),
       )
-      let t : OpaqueDisk = @clib.vo_of_bytes(data) catch {
-        _ => lib_error_opaque_table(f, dp)
+      let t : OpaqueDisk = @clib.vo_of_bytes(seg.force()) catch {
+        _ => lib_error_opaque_table(seg.filename(), dp)
       }
       lib_add_opaque_table(dp, Fetched(t))
       Some(t)
@@ -608,8 +610,7 @@ fn lib_intern_from_file(file : String) -> LibraryT raise {
   let lsd : LibrarySummaryDisk = lib_marshal_in(file, lsd_data)
   let (lmd_data, digest_lmd) = ch.get_segment(lib_library_seg)
   let lmd : LibraryDisk = lib_marshal_in(file, lmd_data)
-  let (opaque_data, _) = ch.get_segment(lib_opaques_seg)
-  let del_opaque = ToFetch(file, opaque_data)
+  let del_opaque = ToFetch(ch.get_segment_delayed(lib_opaques_seg))
   lib_check_caml_version(caml=lsd.md_ocaml, file~)
   lib_register_library_filename(lsd.md_name, file)
   @library.warn_library_info(transitive=true, lsd.md_name, lsd.md_info)

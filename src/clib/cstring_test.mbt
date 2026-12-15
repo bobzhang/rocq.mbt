@@ -222,3 +222,66 @@ test "CString::escaped is OCaml's String.escaped" {
     ),
   )
 }
+
+///|
+test "CString::compare and hash agree with the scalar values" {
+  // reference: compare the scalar values, hash the UTF-8 bytes
+  let ref_compare = (a : String, b : String) => {
+    let x = a.iter().collect()
+    let y = b.iter().collect()
+    let mut i = 0
+    while i < x.length() && i < y.length() {
+      if x[i] != y[i] {
+        return if x[i].to_int() < y[i].to_int() { -1 } else { 1 }
+      }
+      i += 1
+    }
+    if x.length() < y.length() {
+      -1
+    } else if x.length() > y.length() {
+      1
+    } else {
+      0
+    }
+  }
+  let ref_bytes = (s : String) => {
+    let bs : Array[Int] = []
+    for c in s {
+      let k = c.to_int()
+      if k < 0x80 {
+        bs.push(k)
+      } else if k < 0x800 {
+        bs.push(0xC0 | (k >> 6))
+        bs.push(0x80 | (k & 0x3F))
+      } else if k < 0x10000 {
+        bs.push(0xE0 | (k >> 12))
+        bs.push(0x80 | ((k >> 6) & 0x3F))
+        bs.push(0x80 | (k & 0x3F))
+      } else {
+        bs.push(0xF0 | (k >> 18))
+        bs.push(0x80 | ((k >> 12) & 0x3F))
+        bs.push(0x80 | ((k >> 6) & 0x3F))
+        bs.push(0x80 | (k & 0x3F))
+      }
+    }
+    bs
+  }
+  let words = [
+    "", "a", "ab", "b", "abc", "é", "\u{7FF}", "\u{800}", "\u{D7FF}", "\u{E000}",
+    "\u{FF0B}", "\u{FFFF}", "\u{10000}", "\u{1D400}", "\u{10FFFF}", "a\u{1D400}",
+    "a\u{FF0B}", "x\u{E000}y", "x\u{10000}y",
+  ]
+  for a in words {
+    let mut h = 0
+    let mut h64 = 0L
+    for b in ref_bytes(a) {
+      h = h * 19 + b
+      h64 = h64 * 19L + b.to_int64()
+    }
+    assert_eq(@clib.CString::hash(a), h)
+    assert_eq(@clib.CString::ocaml_hash(a), @clib.ocaml_int(h64))
+    for b in words {
+      assert_eq(@clib.CString::compare(a, b), ref_compare(a, b))
+    }
+  }
+}

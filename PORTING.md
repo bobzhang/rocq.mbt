@@ -902,7 +902,7 @@ the ones that matter across modules:
   library store:
   - *Layout* (src/lib/obj_file.mbt, `@lib.ObjFile`; integers big-endian):
     magic number `0x436F7121` ("Coq!", upstream's), int32 version
-    (`obj_vo_version` = `0x4D420005`, "MB" + format revision, not
+    (`obj_vo_version` = `0x4D420006`, "MB" + format revision, not
     `Coq_config.vo_version`, so a .vo written by OCaml Rocq is rejected),
     int64 position of the summary, the segments (each followed by its
     16-byte MD5), then the summary: int32 count and, per segment in name
@@ -927,7 +927,12 @@ the ones that matter across modules:
     segment, of its own library or of the library it comes from, which
     Library reads when the proof is forced (`Opaqueproof.repr` gives the
     library and handle). A proof cooked by discharge is written with its
-    body.
+    body. Values that Marshal would write once because the objects of a
+    segment share them, but that the generic encoders would copy, go to a
+    `VoSharedTable` (one side table per kind, a value written once and
+    referred to by index, decoded once and shared on reading): the delayed
+    substitutions above and the scope class map of the arguments scope
+    objects (`interp.scope_class_map`).
   - *Errors* as upstream: `System.with_magic_number_check` ("File F has bad
     magic number A (expected E). It is corrupted or was compiled with
     another version of Rocq.", same for the version), `error_corrupted`
@@ -937,7 +942,8 @@ the ones that matter across modules:
     F) for library D: ...", and "Compiled library D (in file F) makes
     inconsistent assumptions over library D'" for a dependency whose
     digest changed. The opaque table is decoded on first access
-    (`ToFetch`/`Fetched`), but the file is read whole; a table that does
+    (`ToFetch`/`Fetched`), but the file is read whole (the `opaques`
+    segment is kept, and its MD5 checked when it is fetched); a table that does
     not decode is upstream's "The file F (bound to D) is corrupted, cannot
     load some opaque proofs in it." (raised by the opaque accessor of
     `Global`, whose functions raise `UserError`). The `Sys_error` of the

@@ -548,79 +548,12 @@ fn[A, B] vo_slist_map(l : @clib.SList[A], f : (A) -> B) -> @clib.SList[B] {
 // Opaque proofs
 
 ///|
-/// The substitutions written to the side table "subst" of a segment: the
-/// delayed substitutions of opaque proofs ([OpaqueRepr]), which a functor
-/// application shares between all the proofs of the functor. A
-/// substitution is written once per segment (identified by its physical
-/// identity, then by its encoding) and referred to by its index.
-priv struct VoSubstOut {
-  table : @clib.VoWriter
-  seen : Array[(Substitution, Int32)]
-  index : @hashmap.HashMap[Bytes, Int32]
-  mut count : Int32
-}
-
-///|
-let vo_subst_out_tag : @clib.DynTag[VoSubstOut] = @clib.vo_ext_registry.create(
-  "kernel.subst.out",
-) catch {
-  _ => abort("vo_subst_out_tag")
-}
-
-///|
-let vo_subst_in_tag : @clib.DynTag[Array[Substitution]] = @clib.vo_ext_registry.create(
-  "kernel.subst.in",
-) catch {
-  _ => abort("vo_subst_in_tag")
-}
-
-///|
-fn vo_put_subst(w : @clib.VoWriter, s : Substitution) -> Unit {
-  let st = w.ext(vo_subst_out_tag, () => {
-    table: w.side_table("subst"),
-    seen: [],
-    index: @hashmap.HashMap([]),
-    count: 0,
-  })
-  for x in st.seen {
-    if physical_equal(x.0, s) {
-      w.uvarint(x.1)
-      return
-    }
-  }
-  let sub = st.table.scratch()
-  @clib.vo_encode(s, sub)
-  let key = sub.to_bytes()
-  let i = match st.index.get(key) {
-    Some(i) => i
-    None => {
-      let i = st.count
-      st.count += 1
-      st.index.set(key, i)
-      st.table.append(sub)
-      i
-    }
-  }
-  st.seen.push((s, i))
-  w.uvarint(i)
-}
-
-///|
-fn vo_get_subst(r : @clib.VoReader) -> Substitution raise @clib.VoDecodeError {
-  let tbl = r.ext(vo_subst_in_tag, () => {
-    let tr = r.side_table("subst")
-    let t : Array[Substitution] = []
-    while !tr.at_end() {
-      t.push(@clib.vo_decode(tr))
-    }
-    t
-  })
-  let i = r.uvarint()
-  if i < 0 || i >= tbl.length() {
-    raise @clib.VoDecodeError("bad substitution index")
-  }
-  tbl[i]
-}
+/// The delayed substitutions of opaque proofs ([OpaqueRepr]), which a
+/// functor application shares between all the proofs of the functor, are
+/// written once per segment, in the side table "subst".
+let vo_subst_table : @clib.VoSharedTable[Substitution] = @clib.VoSharedTable::new(
+  "subst",
+)
 
 ///|
 /// [OpaqueProof]: tag 0 and the body (a proof whose body is not an entry of
@@ -645,7 +578,7 @@ pub impl @clib.VoCodec for OpaqueProof with fn vo_encode(self, w) {
       w.tag(1)
       w.uvarint(substs.length())
       for s in substs {
-        vo_put_subst(w, s)
+        vo_subst_table.encode(s, w)
       }
     }
     _ => {
@@ -665,7 +598,7 @@ pub impl @clib.VoCodec for OpaqueProof with fn vo_decode(r) {
       let n = r.length()
       let a : Array[Substitution] = []
       for _ in 0..<n {
-        a.push(vo_get_subst(r))
+        a.push(vo_subst_table.decode(r))
       }
       Indirect(@list.List(a))
     }
