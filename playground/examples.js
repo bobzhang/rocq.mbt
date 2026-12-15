@@ -326,4 +326,48 @@ Fixpoint firsts {A B : Type} (l : list (A * B)) : list A :=
 Extraction firsts.
 `,
   },
+  {
+    id: "extraction-moonbit",
+    title: "Verified function extracted to MoonBit",
+    code: `(* A function proved correct, then extracted to MoonBit: the code in
+   the messages can be pasted into a MoonBit package (moon run). *)
+
+Require Extraction.
+
+Fixpoint sum_to (n : nat) : nat :=
+  match n with
+  | 0 => 0
+  | S p => n + sum_to p
+  end.
+
+Lemma add_succ_r : forall n m, n + S m = S (n + m).
+Proof. intros n m; induction n as [| n IH]; simpl; [reflexivity | rewrite IH; reflexivity]. Qed.
+
+Lemma add_assoc : forall n m k, n + (m + k) = n + m + k.
+Proof. intros n m k; induction n as [| n IH]; simpl; [reflexivity | rewrite IH; reflexivity]. Qed.
+
+Lemma add_comm : forall n m, n + m = m + n.
+Proof.
+  intros n m; induction n as [| n IH]; simpl.
+  - rewrite <- plus_n_O; reflexivity.
+  - rewrite IH, add_succ_r; reflexivity.
+Qed.
+
+(* Gauss: twice the sum of 0..n is n * (n + 1) *)
+Lemma sum_to_spec : forall n, sum_to n + sum_to n = n * S n.
+Proof.
+  induction n as [| p IH]; [reflexivity |].
+  simpl. rewrite add_succ_r. f_equal. f_equal.
+  rewrite <- mult_n_Sm, <- IH, <- !add_assoc.
+  f_equal. f_equal. apply add_comm.
+Qed.
+
+Extraction Language MoonBit.
+Recursive Extraction sum_to.
+
+(* Rocq's nat becomes MoonBit's BigInt, with its arithmetic *)
+Require Import Corelib.extraction.ExtrMoonBitNat.
+Extraction sum_to.
+`,
+  },
 ];

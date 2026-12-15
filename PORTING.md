@@ -1446,6 +1446,93 @@ is `src/plugins/syntax`. Every module and grammar file is ported (the
   Stdlib.funind.Recdef (the modules the well-founded `Function` needs,
   proved with Corelib alone) into an in-memory library store.
 
+### Extraction to MoonBit
+
+Not a port of upstream: `src/plugins/extraction_moonbit` is a new backend
+of `plugins/extraction` (plugin `rocq-runtime.plugins.extraction_moonbit`,
+depending on the extraction plugin; init_order.mbt declares it and calls
+`register_language(External("MoonBit"), moonbit_descr)`; linked into
+src/topbin and src/web). `plugins/extraction` is unchanged apart from
+helpers made `pub`. `Extraction Language MoonBit` selects it.
+
+- **Typed mode (default).** Inductive types become `pub(all) enum`s
+  (records with all fields named become `pub(all) struct`s, built with
+  `T::{ f: .. }` and matched with `{ f: p }`), constructors are always
+  qualified (`List::Cons`), type variables are uppercase, functions are
+  `pub fn[A, ..]` with typed parameters. Calls are uncurried up to the
+  arity of the definition (min of its lambdas and the arrows of its type;
+  for axioms and `Extract Constant`, the arrows of the type): saturated
+  `f(a, b)`, over-application `f(a, b)(c)`, partial application an eta
+  `fn(x) { f(a, x) }`, whose arguments are evaluated once, before the
+  closure (`{ let a__1 = e; fn(x__2) { f(a__1, x__2) } }`). Local `MLlam`s
+  are curried closures. With `Extraction Conservative Types`, the logical
+  arguments that patterns and constructor applications keep (upstream's
+  OCaml output has the same mismatch) are dropped according to
+  `extracted_constructor_mask` (a helper added to plugins/extraction). A constant of
+  arity 0 that is a fixpoint, polymorphic, raises (`MLexn`, axioms) or has
+  an enumeration type is a thunk `name()` (top-level `let`s are evaluated
+  eagerly in dependency order; the enumeration case works around a moonc
+  wasm-gc linker crash, Key_not_found, when such a `let` is used from
+  another package). Local fixpoints are local `fn`s, mutual ones
+  `letrec f = fn .. and g = fn ..`. Singleton inductives become type
+  aliases; aliases of a bare type variable (`sig`, which MoonBit rejects)
+  are expanded. Coinductive types are `RocqLazy[T]` (memoized, aborting on
+  reentrant forcing), constructors `RocqLazy::make(fn() { .. })`, matches
+  force. Tunknown is `RocqObj`; logical types and `__` are `Unit`;
+  unrealized axioms abort.
+- **Universal mode.** A declaration that the type system cannot express
+  (it contains `MLmagic`, uses a nested/non-regular inductive, or calls a
+  universal declaration without facade) is printed over the universal
+  type `RocqObj` (`Con(tag, fields)`, `Fun`, `Lz`, boxes of custom types:
+  `B I L D Z S C By U Opt PA Tup`) as `name__u`, followed by a typed facade
+  `name` converting arguments and result when its type is closed (no type
+  variables). Every typed inductive then has `t__to_obj`/`t__of_obj`
+  conversions (taking both conversions of each parameter). A fixpoint
+  group is universal as a whole. `Set Extraction MoonBit Universal`
+  (goptions) prints every declaration this way. A custom inductive whose
+  MoonBit type has no box is an error in universal code.
+- **Customs.** Types: a string with `$0..` for the arguments, or the
+  arguments appended in brackets. Constructors: `""` is a tuple, an
+  identifier is a constructor (usable in patterns), anything else is
+  applied (then a match function is required: `(m)(f1, .., fn, x)`, with
+  `fn(_) { .. }` for constant constructors). ExtrMoonBitBasic, Nat, Z
+  (positive/N/Z as BigInt, floor division as Rocq), Int63 (Int64 masked to
+  63 bits), Floats (Double), PArray (`RocqPArray`, copy-on-write) and String
+  (PrimString as Bytes) are in theories/. Primitive types found by the
+  retroknowledge print as Int64, Double, Bytes, `RocqPArray[A]` without
+  customs; the literals are printed accordingly.
+- **Files.** Names are MoonBit identifiers by an injective encoding
+  (after an underscore, `_` is written `U_` and `U` is `UU`; `'` is `__q`;
+  other characters `__u<hex>_`), so the generated names, which all contain
+  `__` (`x__1`, `f__u`, `t__to_obj`), never capture or clash with Rocq
+  names; keywords and prelude names are renamed with a digit. `Extraction "f"` and Recursive
+  Extraction append the runtime (only the parts the text uses) to the
+  file. `Separate Extraction`/`Extraction Library` (modular) write one
+  MoonBit package: one .mbt per Rocq file, items prefixed by their module
+  (`datatypes_app`, `Datatypes_List`), one shared `rocq_runtime.mbt`, and an
+  empty `moon.pkg` if absent.
+- **Tests.** moonbit_e2e_test.mbt (in-process, reviewed snapshots of the
+  printed code, the file-writing commands and the errors);
+  `scripts/extraction_moonbit.sh WORK` compiles Corelib and the support
+  files, extracts each corpus file (corpus/: lists and sorting, binnums,
+  records with Type fields, sigma, dependent if, mutual inductives and
+  fixpoints, streams, primitives, strings, peano, separate, conservative
+  types, and review: regressions of the agy review) in typed and
+  universal mode into a fresh MoonBit module with a `main`, runs it on
+  native, wasm-gc and js and compares with NAME.expected; then compiles
+  (`moon build`) what the upstream test-suite extraction files without
+  Stdlib or OCaml customs extract (env: TARGETS, MODES, ONLY, UPSTREAM,
+  ROCQ_NATIVE_MODE). The playground example "Verified function extracted
+  to MoonBit" (web_smoke.mjs checks it) uses ExtrMoonBitBasic/Nat, which
+  scripts/build_web.sh compiles and packs.
+- **Limitations.** No type reconstruction: polymorphic recursion and
+  polymorphic local lets that MoonBit cannot generalize are not detected
+  (the generated code then fails to type-check; universal mode is the
+  fallback). Submodules are flattened (clashing names are renamed by the
+  usual renaming: `t`, `t0`); module types and unapplied functors are
+  discarded, so code using functors is not extracted. The universal facade is omitted for polymorphic types.
+  `Extract Callback`/`Extract Foreign Constant` are OCaml-only upstream.
+
 ### Boot and sysinit
 
 `src/boot` ports boot/ (env, path, util, usage) and config/coq_config

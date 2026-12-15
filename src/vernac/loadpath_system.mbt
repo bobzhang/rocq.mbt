@@ -412,6 +412,13 @@ fn sys_all_subdirs_traverse(
 }
 
 ///|
+/// Does the file [f] exist (the [file_exists] of the file system hook)?
+/// Exported for the MoonBit backend of extraction.
+pub fn system_file_exists(f : String) -> Bool {
+  (sys_fs.val.file_exists)(f)
+}
+
+///|
 /// [System.exists_dir] (exported for rocq check).
 pub fn system_exists_dir(dir : String) -> Bool {
   sys_exists_dir(dir)

@@ -816,6 +816,8 @@ pub fn system_exclude_directory(String) -> Unit
 
 pub fn system_exists_dir(String) -> Bool
 
+pub fn system_file_exists(String) -> Bool
+
 pub fn system_fmt_time_difference(SystemDuration, SystemDuration) -> @lib.Pp
 
 pub fn system_get_time() -> SystemDuration

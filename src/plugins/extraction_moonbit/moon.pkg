@@ -1,0 +1,18 @@
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/boot",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/library",
+  "bobzhang/rocq/src/vernac",
+  "bobzhang/rocq/src/plugins/extraction",
+  "moonbitlang/core/immut/sorted_map",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
+}
+
+import {
+  "bobzhang/rocq/src/parsing",
+  "bobzhang/rocq/src/gramlib",
+  "bobzhang/rocq/src/plugins/ltac",
+} for "test"
