@@ -51,7 +51,11 @@ fn handle(b : Bytes) -> Result[Int64, String] {
 }
 
 ///|
+extern "C" fn nw_init() -> Unit = "rocq_nw_init"
+
+///|
 fn main {
+  nw_init()
   while read_message() is Some(b) {
     if !write_message(@nativecomp.encode_reply(handle(b))) {
       break

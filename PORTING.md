@@ -1796,7 +1796,8 @@ WebAssembly (GC and tail calls) and runs it with a WebAssembly engine.
   over-application); tail calls are `return_call`, so recursion in tail
   position runs in constant stack. Functions take at most 6 arguments plus
   the closure (more are passed in an array: a Wasmoon bug breaks tail calls
-  to functions of 8 or more parameters). Constructors are `i31` (constant)
+  to functions of 8 or more parameters,
+  https://github.com/Milky2018/wasmoon/issues/700). Constructors are `i31` (constant)
   or `$block` (tag, fields), with upstream's tags (constant constructors
   from 0, blocks from 1, `mk_bool` as in OCaml).
 - **Deviations.**

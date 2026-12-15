@@ -16,7 +16,9 @@ let runtime_wat : String =
   #|    (type $bytes (array (mut i8)))
   #|    ;; 2: callable values; $ar is the arity (>= 1), -1 for accumulators
   #|    (type $clos (sub (struct (field $ar i32))))
-  #|    ;; 3-8: code of closures of arity 1-6; 9: arity > 6 (arguments in an array)
+  #|    ;; 3-8: code of closures of arity 1-6; 9: arity > 6 (arguments in an
+  #|    ;; array: tail calls to functions of 8 or more parameters grow the stack
+  #|    ;; in Wasmoon, https://github.com/Milky2018/wasmoon/issues/700)
   #|    (type $fn1 (func (param eqref) (param eqref) (result eqref)))
   #|    (type $fn2 (func (param eqref) (param eqref eqref) (result eqref)))
   #|    (type $fn3 (func (param eqref) (param eqref eqref eqref) (result eqref)))

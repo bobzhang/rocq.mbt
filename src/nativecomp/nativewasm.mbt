@@ -8,7 +8,10 @@
 // - A [Glet] of a function ([MLlam]), a [Gletcase] and the [Gtbl*] with
 //   parameters become Wasm functions with the closure calling convention
 //   (the closure itself, then the arguments; more than 6 arguments are
-//   passed in an array) and a global holding the closure.
+//   passed in an array) and a global holding the closure. The limit works
+//   around a Wasmoon bug: a tail call to a function of 8 or more
+//   parameters does not run in constant stack
+//   (https://github.com/Milky2018/wasmoon/issues/700; see [max_direct]).
 // - The other globals are computed, in order, by the exported function
 //   [init] (which thus runs the computation of a query).
 // - Local functions ([MLlam], [MLletrec]) are closure-converted: their free
@@ -132,8 +135,15 @@ fn WMod::push_symbol(self : WMod, s : Symbol) -> Int {
 }
 
 ///|
+/// The largest arity passed in Wasm parameters (with the closure: 7
+/// parameters); larger ones use an argument array. Workaround for
+/// https://github.com/Milky2018/wasmoon/issues/700 (tail calls to functions
+/// of 8 or more parameters grow the stack); the [6]s below are this limit.
+let max_direct : Int = 6
+
+///|
 fn fn_type(arity : Int) -> String {
-  if arity <= 6 {
+  if arity <= max_direct {
     "$fn" + arity.to_string()
   } else {
     "$fnN"
@@ -142,7 +152,7 @@ fn fn_type(arity : Int) -> String {
 
 ///|
 fn cl_type(arity : Int) -> String {
-  if arity <= 6 {
+  if arity <= max_direct {
     "$cl" + arity.to_string()
   } else {
     "$clN"
@@ -345,7 +355,7 @@ fn FCtx::apply_gen(
   let n = args.length()
   if n == 0 {
     f(b)
-  } else if n <= 6 {
+  } else if n <= max_direct {
     b.write_string("(\{call} $apply\{n} ")
     f(b)
     self.args(b, args)
@@ -378,7 +388,7 @@ fn FCtx::direct(
   } else if n == ar {
     let call = if tail { "return_call" } else { "call" }
     b.write_string("(\{call} \{fname} \{self_}")
-    if ar <= 6 {
+    if ar <= max_direct {
       self.args(b, args)
     } else {
       b.write_char(' ')
@@ -834,7 +844,7 @@ fn WMod::emit_function(
   let header = StringBuilder()
   header.write_string("  (func \{fname} (type \{fn_type(ar)}) (param $self eqref)")
   let prologue = StringBuilder()
-  if ar <= 6 {
+  if ar <= max_direct {
     for p in params {
       c.params[p.luid] = true
       header.write_string(" (param \{lname_of_luid(p.luid)} eqref)")
@@ -1268,7 +1278,7 @@ fn WMod::emit_cofix_function(
   let header = StringBuilder()
   header.write_string("  (func \{fname} (type \{fn_type(ar)}) (param $self eqref)")
   let prologue = StringBuilder()
-  if ar <= 6 {
+  if ar <= max_direct {
     for p in params {
       c.params[p.luid] = true
       header.write_string(" (param \{lname_of_luid(p.luid)} eqref)")

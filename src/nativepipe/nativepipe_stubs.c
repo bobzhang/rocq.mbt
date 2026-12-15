@@ -2,6 +2,7 @@
 // (src/nativeworker), started with posix_spawn and connected by two pipes.
 
 #include <errno.h>
+#include <fcntl.h>
 #include <signal.h>
 #include <spawn.h>
 #include <stdlib.h>
@@ -41,8 +42,6 @@ MOONBIT_FFI_EXPORT void rocq_np_close(void) {
 MOONBIT_FFI_EXPORT int rocq_np_spawn(moonbit_bytes_t path) {
   int in[2], out[2];
   rocq_np_close();
-  // a write to a dead worker must not kill Rocq
-  signal(SIGPIPE, SIG_IGN);
   if (pipe(in) != 0) return errno;
   if (pipe(out) != 0) {
     int e = errno;
@@ -67,6 +66,19 @@ MOONBIT_FFI_EXPORT int rocq_np_spawn(moonbit_bytes_t path) {
     close(out[0]);
     return r;
   }
+  // Rocq's ends are not inherited by later children
+  fcntl(in[1], F_SETFD, FD_CLOEXEC);
+  fcntl(out[0], F_SETFD, FD_CLOEXEC);
+  // a write to a dead worker must fail with EPIPE, not kill Rocq
+#ifdef F_SETNOSIGPIPE
+  fcntl(in[1], F_SETNOSIGPIPE, 1);
+#else
+  {
+    struct sigaction sa;
+    if (sigaction(SIGPIPE, NULL, &sa) == 0 && sa.sa_handler == SIG_DFL)
+      signal(SIGPIPE, SIG_IGN);
+  }
+#endif
   to_worker = in[1];
   from_worker = out[0];
   worker_pid = pid;
