@@ -975,3 +975,59 @@ test "e2e: universe inconsistencies (UnivBinders.v, sort_poly_elab.v)" {
     ),
   )
 }
+
+///|
+/// Long reductions of small terms: [loop big true] makes [2^18] iterations
+/// of a tail-recursive fixpoint. The reduction machines (CClosure for
+/// [lazy] and the kernel's conversion, Cbv for [cbv], [compute] and
+/// [vm_compute]) run in constant stack as upstream's tail calls do in
+/// OCaml; one stack frame per step overflows the default 8 MiB stack.
+test "e2e: long reductions in constant stack" {
+  let gram = @parsing.Procq::freeze()
+  defer @parsing.Procq::unfreeze(gram)
+  let s0 = @vernac.freeze_full_state()
+  defer (@vernac.unfreeze_full_state(s0) catch { _ => () })
+  let t = e2e_new("E2eLongRed")
+  t.prelude()
+  ignore(t.run("Inductive bool : Set := true : bool | false : bool."))
+  ignore(
+    t.run(
+      "Inductive positive : Set := xI : positive -> positive | xO : positive -> positive | xH : positive.",
+    ),
+  )
+  ignore(
+    t.run(
+      "Definition negb (b : bool) := match b with true => false | false => true end.",
+    ),
+  )
+  // [mk p n] is [n + p] in unary, built by tail calls on the binary [p]
+  ignore(
+    t.run(
+      "Fixpoint mk (p : positive) (acc : nat) : nat := match p with xH => S acc | xO p => mk p (mk p acc) | xI p => mk p (mk p (S acc)) end.",
+    ),
+  )
+  ignore(
+    t.run(
+      "Fixpoint loop (n : nat) (b : bool) : bool := match n with O => b | S p => loop p (negb b) end.",
+    ),
+  )
+  let mut p = "xH"
+  for _ in 0..<18 {
+    p = "(xO \{p})"
+  }
+  ignore(t.run("Definition big := mk \{p} O."))
+  for red in ["lazy", "cbv", "compute", "vm_compute"] {
+    inspect(
+      t.run("Eval \{red} in loop big true."),
+      content=(
+        #||     = true
+        #|     : bool
+      ),
+    )
+  }
+  // pretyping ([Evarconv] through the kernel's conversion) and the kernel
+  inspect(
+    t.run("Definition t : loop big true = true := eq_refl."),
+    content="Info: |t is defined",
+  )
+}

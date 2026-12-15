@@ -146,6 +146,25 @@ Not ported: nativelib/vm* (see below).
   (src/kernel/traversal_order_test.mbt).
 - **Optional arguments.** `?evars`, `?l2r` etc. become MoonBit optional
   arguments (`evars? : EvarHandler`), usually placed last.
+- **Tail calls.** OCaml compiles every call in tail position into a jump,
+  and the reduction machines rely on it to run in constant stack however
+  many steps they make. MoonBit (moon 0.1.20261207, native) eliminates only
+  the tail calls of a function to itself (top-level or local, raising or
+  not, generic or not), not mutual ones, so a group of functions that call
+  one another in tail position once per step uses one stack frame per step
+  and overflows on a long reduction. The hot groups are restructured so
+  that every per-step tail call is a self call or a loop iteration:
+  `CClosure.knh`/`knht` (a loop, and `knht_step`, which returns the `knh`
+  call it would make), `knr`/`knr_ret`/`kni`/`knit` and the rewrite-rule
+  matcher (they return their tail call as a `Kn` step, run by `kn_run`;
+  src/kernel/cclosure_kn.mbt), `Conversion.ccnv`/`eqappr`/`eqwhnf` (the
+  tail calls of `eqwhnf` to `eqappr` and `ccnv` are inlined into calls of
+  `eqwhnf` to itself) and `Cbv.cbv_stack_term`/`cbv_stack_value` (a loop).
+  Bounded mutual tail calls (by the size of a pattern or a term) are left
+  as they are. `src/kernel/long_reduction_test.mbt`,
+  `src/pretyping/long_reduction_test.mbt` and the "long reductions" test
+  of `src/vernac/vernac_e2e_test.mbt` make millions of steps on small terms
+  and overflow the default 8 MiB stack without this.
 - **Registration by top-level `let`.** OCaml runs every module-level
   `let x = register ...` when the module is linked. MoonBit (checked with
   moon 0.1.20261207, native, wasm-gc and wasm, debug and `--release`, main
@@ -398,10 +417,12 @@ Not ported: nativelib/vm* (see below).
 - **Closures.** `CClosure.fconstr` is a mutable struct
   `{ mut mark, mut term }` for call-by-need sharing. The GADT-typed
   `depth`/`escape` machinery of the rewrite-rule matcher is replaced by
-  functions returning `(FConstr, Stack)?`.
+  functions returning `(FConstr, Stack)?` (through a `Kn` step, see "Tail
+  calls" above).
 - **Conversion.** The universe-state parameter of `Conversion.generic_conv`
   is a type parameter `[S, E]`; the error payload is carried in a shared
-  cell instead of an exception argument.
+  cell instead of an exception argument. The tail calls of `eqwhnf` to
+  `eqappr` and `ccnv` are inlined (`eqappr_whd`; see "Tail calls" above).
 - **Type errors** are specialised to kernel terms (OCaml parameterises them
   so the pretyper can reuse them with `EConstr`).
 - **Casts.** There is no bytecode VM and no native compiler, so `VMcast`
@@ -1579,7 +1600,11 @@ there are no signals (Ctrl-C does not interrupt), and Coqtop's
   limit) and re-executes itself (`@toplevel.os_grow_stack`, os_stubs.c;
   the environment variable `ROCQ_STACK_REEXEC` marks the re-executed
   process), so deep recursions (e.g. test-suite/primitive/*/specs.v) do
-  not overflow.
+  not overflow. On macOS the hard limit is 64 MiB, far below OCaml's
+  1 GiB: recursions that are deep in OCaml as well (e.g. the conversion
+  of two unary numbers, one level per `S`) overflow sooner. Long
+  reductions do not depend on it: the reduction machines run in constant
+  stack (see "Tail calls").
 
 ### Checker
 

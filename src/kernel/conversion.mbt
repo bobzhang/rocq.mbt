@@ -604,10 +604,24 @@ fn[S, E] eqappr(
   v2 : Stack,
   cuniv : S,
 ) -> S raise NotConvertible {
+  let (h1, s1, h2, s2) = eqappr_whd(infos, t1, v1, t2, v2)
+  eqwhnf(cv_pb, l2r, infos, lft1, h1, s1, lft2, h2, s2, cuniv)
+}
+
+///|
+/// The head reduction of [eqappr]: the weak head normal forms of
+/// [(t1, v1)] and [(t2, v2)].
+fn[S, E] eqappr_whd(
+  infos : ConvTab[S, E],
+  t1 : FConstr,
+  v1 : Stack,
+  t2 : FConstr,
+  v2 : Stack,
+) -> (FConstr, Stack, FConstr, Stack) {
   let ninfos = infos.cnv_inf.with_reds(red_betaiotazeta)
   let (h1, s1) = whd_stack(ninfos, infos.lft_tab, t1, v1)
   let (h2, s2) = whd_stack(ninfos, infos.rgt_tab, t2, v2)
-  eqwhnf(cv_pb, l2r, infos, lft1, h1, s1, lft2, h2, s2, cuniv)
+  (h1, s1, h2, s2)
 }
 
 ///|
@@ -617,6 +631,13 @@ fn red_all_transparent(infos : ClosInfos) -> Reds {
 
 ///|
 /// Assumes that the two terms are in whnf.
+///
+/// Upstream's [ccnv], [eqappr] and [eqwhnf] call one another in tail
+/// position, which OCaml compiles into jumps (e.g. one call per product of
+/// a telescope, or per delta step). MoonBit eliminates only a function's
+/// tail calls to itself: here the tail calls of [eqwhnf] to [eqappr] and
+/// [ccnv] are inlined ([eqappr_whd], then [eqwhnf] on the result), so that
+/// every tail call of [eqwhnf] is one to itself and runs in constant stack.
 fn[S, E] eqwhnf(
   cv_pb : ConvPb,
   l2r : Bool,
@@ -785,34 +806,28 @@ fn[S, E] eqwhnf(
     }
     (FProj(p1, r1, c1), FProj(p2, r2, c2)) =>
       match unfold_projection(cinf, p1, r1) {
-        Some(s1) =>
-          eqappr(
-            cv_pb,
-            l2r,
+        Some(s1) => {
+          let (nh1, ns1, nh2, ns2) = eqappr_whd(
             infos,
-            lft1,
             c1,
             v1.prepend(s1),
-            lft2,
             hd2,
             v2,
-            cuniv,
           )
+          eqwhnf(cv_pb, l2r, infos, lft1, nh1, ns1, lft2, nh2, ns2, cuniv)
+        }
         None =>
           match unfold_projection(cinf, p2, r2) {
-            Some(s2) =>
-              eqappr(
-                cv_pb,
-                l2r,
+            Some(s2) => {
+              let (nh1, ns1, nh2, ns2) = eqappr_whd(
                 infos,
-                lft1,
                 hd1,
                 v1,
-                lft2,
                 c2,
                 v2.prepend(s2),
-                cuniv,
               )
+              eqwhnf(cv_pb, l2r, infos, lft1, nh1, ns1, lft2, nh2, ns2, cuniv)
+            }
             None =>
               if p1.repr == p2.repr && compare_stack_shape(v1, v2) {
                 let el1 = el_stack(lft1, v1)
@@ -826,25 +841,26 @@ fn[S, E] eqwhnf(
       }
     (FProj(p1, r1, c1), t2) =>
       match unfold_projection(cinf, p1, r1) {
-        Some(s1) =>
-          eqappr(
-            cv_pb,
-            l2r,
+        Some(s1) => {
+          let (nh1, ns1, nh2, ns2) = eqappr_whd(
             infos,
-            lft1,
             c1,
             v1.prepend(s1),
-            lft2,
             hd2,
             v2,
-            cuniv,
           )
+          eqwhnf(cv_pb, l2r, infos, lft1, nh1, ns1, lft2, nh2, ns2, cuniv)
+        }
         None =>
           match t2 {
             FFlex(fl2) =>
               match unfold_ref_with_args(cinf, infos.rgt_tab, fl2, v2) {
-                Some((t2, v2)) =>
-                  eqappr(cv_pb, l2r, infos, lft1, hd1, v1, lft2, t2, v2, cuniv)
+                Some((t2, v2)) => {
+                  let (nh1, ns1, nh2, ns2) = eqappr_whd(infos, hd1, v1, t2, v2)
+                  eqwhnf(
+                    cv_pb, l2r, infos, lft1, nh1, ns1, lft2, nh2, ns2, cuniv,
+                  )
+                }
                 None => raise NotConvertible
               }
             _ => raise NotConvertible
@@ -852,25 +868,26 @@ fn[S, E] eqwhnf(
       }
     (t1, FProj(p2, r2, c2)) =>
       match unfold_projection(cinf, p2, r2) {
-        Some(s2) =>
-          eqappr(
-            cv_pb,
-            l2r,
+        Some(s2) => {
+          let (nh1, ns1, nh2, ns2) = eqappr_whd(
             infos,
-            lft1,
             hd1,
             v1,
-            lft2,
             c2,
             v2.prepend(s2),
-            cuniv,
           )
+          eqwhnf(cv_pb, l2r, infos, lft1, nh1, ns1, lft2, nh2, ns2, cuniv)
+        }
         None =>
           match t1 {
             FFlex(fl1) =>
               match unfold_ref_with_args(cinf, infos.lft_tab, fl1, v1) {
-                Some((t1, v1)) =>
-                  eqappr(cv_pb, l2r, infos, lft1, t1, v1, lft2, hd2, v2, cuniv)
+                Some((t1, v1)) => {
+                  let (nh1, ns1, nh2, ns2) = eqappr_whd(infos, t1, v1, hd2, v2)
+                  eqwhnf(
+                    cv_pb, l2r, infos, lft1, nh1, ns1, lft2, nh2, ns2, cuniv,
+                  )
+                }
                 None => raise NotConvertible
               }
             _ => raise NotConvertible
@@ -885,16 +902,18 @@ fn[S, E] eqwhnf(
       let el1 = el_stack(lft1, v1)
       let el2 = el_stack(lft2, v2)
       let cuniv = ccnv(CONV, l2r, infos, el1, el2, ty1, ty2, cuniv)
-      ccnv(
-        CONV,
-        l2r,
-        push_relevance_c(infos, x1),
-        el_lift(el1),
-        el_lift(el2),
-        bd1,
-        bd2,
-        cuniv,
-      )
+      // [ccnv CONV l2r infos' (el_lift el1) (el_lift el2) bd1 bd2 cuniv],
+      // inlined so that the tail call is one of [eqwhnf] to itself
+      let infos = push_relevance_c(infos, x1)
+      let (el1, el2) = (el_lift(el1), el_lift(el2))
+      if fast_test(el1, bd1, el2, bd2) {
+        cuniv
+      } else {
+        let (nh1, ns1, nh2, ns2) = eqappr_whd(
+          infos, bd1, empty_stack, bd2, empty_stack,
+        )
+        eqwhnf(CONV, l2r, infos, el1, nh1, ns1, el2, nh2, ns2, cuniv)
+      }
     }
     (FProd(x1, c1, c2, e), FProd(_, c12, c22, e2)) => {
       if !(is_empty_stack(v1) && is_empty_stack(v2)) {
@@ -904,16 +923,20 @@ fn[S, E] eqwhnf(
       let el2 = el_stack(lft2, v2)
       let cuniv = ccnv(CONV, l2r, infos, el1, el2, c1, c12, cuniv)
       let x1 = usubst_binder(e, x1)
-      ccnv(
-        cv_pb,
-        l2r,
-        push_relevance_c(infos, x1),
-        el_lift(el1),
-        el_lift(el2),
-        mk_clos(usubs_lift(e), c2),
-        mk_clos(usubs_lift(e2), c22),
-        cuniv,
-      )
+      // [ccnv cv_pb l2r infos' (el_lift el1) (el_lift el2) c2' c22' cuniv],
+      // inlined so that the tail call is one of [eqwhnf] to itself
+      let infos = push_relevance_c(infos, x1)
+      let (el1, el2) = (el_lift(el1), el_lift(el2))
+      let b1 = mk_clos(usubs_lift(e), c2)
+      let b2 = mk_clos(usubs_lift(e2), c22)
+      if fast_test(el1, b1, el2, b2) {
+        cuniv
+      } else {
+        let (nh1, ns1, nh2, ns2) = eqappr_whd(
+          infos, b1, empty_stack, b2, empty_stack,
+        )
+        eqwhnf(cv_pb, l2r, infos, el1, nh1, ns1, el2, nh2, ns2, cuniv)
+      }
     }
     // Eta-expansion on the fly
     (FLambda(_, _, _, _), _) => {
@@ -922,16 +945,23 @@ fn[S, E] eqwhnf(
       }
       let (x1, _, bd1) = dest_flambda(mk_clos, hd1)
       let infos = push_relevance_c(infos, x1)
-      eqappr(
+      let (nh1, ns1, nh2, ns2) = eqappr_whd(
+        infos,
+        bd1,
+        empty_stack,
+        hd2,
+        eta_expand_stack(infos.cnv_inf, x1, v2),
+      )
+      eqwhnf(
         CONV,
         l2r,
         infos,
         el_lift(lft1),
-        bd1,
-        empty_stack,
+        nh1,
+        ns1,
         el_lift(lft2),
-        hd2,
-        eta_expand_stack(infos.cnv_inf, x1, v2),
+        nh2,
+        ns2,
         cuniv,
       )
     }
@@ -941,16 +971,23 @@ fn[S, E] eqwhnf(
       }
       let (x2, _, bd2) = dest_flambda(mk_clos, hd2)
       let infos = push_relevance_c(infos, x2)
-      eqappr(
+      let (nh1, ns1, nh2, ns2) = eqappr_whd(
+        infos,
+        hd1,
+        eta_expand_stack(infos.cnv_inf, x2, v1),
+        bd2,
+        empty_stack,
+      )
+      eqwhnf(
         CONV,
         l2r,
         infos,
         el_lift(lft1),
-        hd1,
-        eta_expand_stack(infos.cnv_inf, x2, v1),
+        nh1,
+        ns1,
         el_lift(lft2),
-        bd2,
-        empty_stack,
+        nh2,
+        ns2,
         cuniv,
       )
     }
@@ -1042,7 +1079,8 @@ fn[S, E] eqwhnf(
               let env = cinf.env()
               let hd1 = eta_expand_ind(env, ind1, u1)
               let hd2 = eta_expand_ind(env, ind2, u2)
-              eqappr(cv_pb, l2r, infos, lft1, hd1, v1, lft2, hd2, v2, cuniv)
+              let (nh1, ns1, nh2, ns2) = eqappr_whd(infos, hd1, v1, hd2, v2)
+              eqwhnf(cv_pb, l2r, infos, lft1, nh1, ns1, lft2, nh2, ns2, cuniv)
             }
           }
         }
@@ -1092,7 +1130,8 @@ fn[S, E] eqwhnf(
               let env = cinf.env()
               let hd1 = eta_expand_constructor(env, c1, u1)
               let hd2 = eta_expand_constructor(env, c2, u2)
-              eqappr(cv_pb, l2r, infos, lft1, hd1, v1, lft2, hd2, v2, cuniv)
+              let (nh1, ns1, nh2, ns2) = eqappr_whd(infos, hd1, v1, hd2, v2)
+              eqwhnf(cv_pb, l2r, infos, lft1, nh1, ns1, lft2, nh2, ns2, cuniv)
             }
           }
         }

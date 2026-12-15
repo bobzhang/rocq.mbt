@@ -809,142 +809,160 @@ fn cbv_stack_term(
 
 ///|
 /// [cbv_stack_value]
+///
+/// Upstream's [cbv_stack_term] and [cbv_stack_value] call each other in
+/// tail position, once per reduction step (constant stack in OCaml).
+/// MoonBit does not eliminate mutual tail calls: here [cbv_stack_value] is
+/// a loop, and its tail calls [cbv_stack_term info stk env t] (that is,
+/// [cbv_stack_value info env (norm_head info env t stk)]) and
+/// [cbv_stack_value info env vs] go round it.
 fn cbv_stack_value(
   info : CbvInfos,
   env : @kernel.Subs[CbvValue],
   vs : (CbvValue, CbvStack),
 ) -> CbvValue raise {
-  match vs {
-    // a lambda meets an application -> BETA
-    (LAMBDA(nlams, ctxt, b, env), APP(args, stk)) if info.reds.set(
-        @kernel.fBETA,
-      ) => {
-      let mut env = env
-      let mut lams = nlams
-      let mut args = args
-      while true {
-        if lams == 0 {
-          let stk = if args.is_empty() { stk } else { APP(args, stk) }
-          return cbv_stack_term(info, stk, env, b)
-        }
-        match args {
-          Empty => {
-            let ctxt2 = ctxt.drop(nlams - lams)
-            return LAMBDA(lams, ctxt2, b, env)
+  let mut cur_env = env
+  let mut vs = vs
+  while true {
+    match vs {
+      // a lambda meets an application -> BETA
+      (LAMBDA(nlams, ctxt, b, env), APP(args, stk)) if info.reds.set(
+          @kernel.fBETA,
+        ) => {
+        let mut env = env
+        let mut lams = nlams
+        let mut args = args
+        while lams != 0 {
+          match args {
+            Empty => {
+              let ctxt2 = ctxt.drop(nlams - lams)
+              return LAMBDA(lams, ctxt2, b, env)
+            }
+            More(v, tail=rest) => {
+              env = @kernel.subs_cons(v, env)
+              lams = lams - 1
+              args = rest
+            }
           }
-          More(v, tail=rest) => {
-            env = @kernel.subs_cons(v, env)
-            lams = lams - 1
-            args = rest
+        }
+        let stk = if args.is_empty() { stk } else { APP(args, stk) }
+        cur_env = env
+        vs = cbv_norm_head(info, env, b, stk)
+      }
+      // a Fix applied enough -> IOTA
+      (FIX(fix, env, Empty), stk) if cbv_fixp_reducible(info.reds, fix, stk) => {
+        let (envf, redfix) = cbv_contract_fixp(env, fix)
+        cur_env = envf
+        vs = cbv_norm_head(info, envf, redfix, stk)
+      }
+      // constructor guard satisfied or Cofix in a Case -> IOTA
+      (COFIX(cofix, env, Empty), stk) if cbv_cofixp_reducible(info.reds, stk) => {
+        let (envf, redfix) = cbv_contract_cofixp(env, cofix)
+        cur_env = envf
+        vs = cbv_norm_head(info, envf, redfix, stk)
+      }
+      // constructor in a Case -> IOTA
+      (CONSTRUCT((c, _), Empty), APP(args, CASE(u, pms, _, br, _, ci, env, stk))
+      ) if info.reds.set(@kernel.fMATCH) => {
+        let n = c.idx
+        let cargs = args.drop(ci.npar)
+        let env = if ci.cstr_ndecls[n - 1] == ci.cstr_nargs[n - 1] {
+          // no lets
+          cargs.fold(init=env, (accu, v) => @kernel.subs_cons(v, accu))
+        } else {
+          let mkclos = (env, c) => cbv_stack_term(info, TOP, env, c)
+          let ctx = cbv_expand_branch(info.env, u, pms, c, br)
+          cbv_subst_of_rel_context_instance_list(mkclos, ctx, cargs, env)
+        }
+        cur_env = env
+        vs = cbv_norm_head(info, env, br[n - 1].body, stk)
+      }
+      // constructor of arity 0 in a Case -> IOTA
+      (CONSTRUCT((c, _), Empty), CASE(u, pms, _, br, _, ci, env, stk)) if info.reds.set(
+          @kernel.fMATCH,
+        ) => {
+        let n = c.idx
+        let env = if ci.cstr_ndecls[n - 1] == ci.cstr_nargs[n - 1] {
+          // no lets
+          env
+        } else {
+          let mkclos = (env, c) => cbv_stack_term(info, TOP, env, c)
+          let ctx = cbv_expand_branch(info.env, u, pms, c, br)
+          cbv_subst_of_rel_context_instance_list(
+            mkclos,
+            ctx,
+            @list.List([]),
+            env,
+          )
+        }
+        cur_env = env
+        vs = cbv_norm_head(info, env, br[n - 1].body, stk)
+      }
+      // constructor in a Projection -> IOTA
+      (CONSTRUCT(_, Empty), APP(args, PROJ(p, _, stk))) if info.reds.set(
+          @kernel.fMATCH,
+        ) &&
+        p.unfolded => {
+        let arg = match args.nth(p.npars() + p.arg()) {
+          Some(a) => a
+          None => raise Failure("nth")
+        }
+        vs = cbv_strip_appl(arg, stk)
+      }
+      // may be reduced later by application
+      (FIX(fix, env, Empty), APP(appl, TOP)) => return FIX(fix, env, appl)
+      (COFIX(cofix, env, Empty), APP(appl, TOP)) =>
+        return COFIX(cofix, env, appl)
+      (CONSTRUCT(c, Empty), APP(appl, TOP)) => return CONSTRUCT(c, appl)
+      // primitive apply to arguments
+      (PRIMITIVE(op, c, Empty), APP(appl, stk)) => {
+        let nargs = op.arity()
+        if appl.length() >= nargs {
+          let args = appl.take(nargs)
+          let appl = appl.drop(nargs)
+          let stk = if appl.is_empty() { stk } else { cbv_stack_app(appl, stk) }
+          match
+            @kernel.red_prim(
+              cbv_native_entries(),
+              info.env,
+              op,
+              c.1,
+              args.to_array(),
+            ) {
+            Some(CONSTRUCT(c, args)) =>
+              // args must be moved to the stack to allow future reductions
+              vs = (CONSTRUCT(c, @list.List([])), cbv_stack_app(args, stk))
+            Some(v) => vs = (v, stk)
+            None => return cbv_mk_stack(PRIMITIVE(op, c, args), stk)
           }
+        } else {
+          // partial application
+          guard stk is TOP else { abort("assert failure: stk = TOP") }
+          return PRIMITIVE(op, c, appl)
         }
       }
-      abort("unreachable")
-    }
-    // a Fix applied enough -> IOTA
-    (FIX(fix, env, Empty), stk) if cbv_fixp_reducible(info.reds, fix, stk) => {
-      let (envf, redfix) = cbv_contract_fixp(env, fix)
-      cbv_stack_term(info, stk, envf, redfix)
-    }
-    // constructor guard satisfied or Cofix in a Case -> IOTA
-    (COFIX(cofix, env, Empty), stk) if cbv_cofixp_reducible(info.reds, stk) => {
-      let (envf, redfix) = cbv_contract_cofixp(env, cofix)
-      cbv_stack_term(info, stk, envf, redfix)
-    }
-    // constructor in a Case -> IOTA
-    (CONSTRUCT((c, _), Empty), APP(args, CASE(u, pms, _, br, _, ci, env, stk))) if info.reds.set(
-        @kernel.fMATCH,
-      ) => {
-      let n = c.idx
-      let cargs = args.drop(ci.npar)
-      let env = if ci.cstr_ndecls[n - 1] == ci.cstr_nargs[n - 1] {
-        // no lets
-        cargs.fold(init=env, (accu, v) => @kernel.subs_cons(v, accu))
-      } else {
-        let mkclos = (env, c) => cbv_stack_term(info, TOP, env, c)
-        let ctx = cbv_expand_branch(info.env, u, pms, c, br)
-        cbv_subst_of_rel_context_instance_list(mkclos, ctx, cargs, env)
-      }
-      cbv_stack_term(info, stk, env, br[n - 1].body)
-    }
-    // constructor of arity 0 in a Case -> IOTA
-    (CONSTRUCT((c, _), Empty), CASE(u, pms, _, br, _, ci, env, stk)) if info.reds.set(
-        @kernel.fMATCH,
-      ) => {
-      let n = c.idx
-      let env = if ci.cstr_ndecls[n - 1] == ci.cstr_nargs[n - 1] {
-        // no lets
-        env
-      } else {
-        let mkclos = (env, c) => cbv_stack_term(info, TOP, env, c)
-        let ctx = cbv_expand_branch(info.env, u, pms, c, br)
-        cbv_subst_of_rel_context_instance_list(
-          mkclos,
-          ctx,
-          @list.List([]),
-          env,
-        )
-      }
-      cbv_stack_term(info, stk, env, br[n - 1].body)
-    }
-    // constructor in a Projection -> IOTA
-    (CONSTRUCT(_, Empty), APP(args, PROJ(p, _, stk))) if info.reds.set(
-        @kernel.fMATCH,
-      ) &&
-      p.unfolded => {
-      let arg = match args.nth(p.npars() + p.arg()) {
-        Some(a) => a
-        None => raise Failure("nth")
-      }
-      cbv_stack_value(info, env, cbv_strip_appl(arg, stk))
-    }
-    // may be reduced later by application
-    (FIX(fix, env, Empty), APP(appl, TOP)) => FIX(fix, env, appl)
-    (COFIX(cofix, env, Empty), APP(appl, TOP)) => COFIX(cofix, env, appl)
-    (CONSTRUCT(c, Empty), APP(appl, TOP)) => CONSTRUCT(c, appl)
-    // primitive apply to arguments
-    (PRIMITIVE(op, c, Empty), APP(appl, stk)) => {
-      let nargs = op.arity()
-      if appl.length() >= nargs {
-        let args = appl.take(nargs)
-        let appl = appl.drop(nargs)
-        let stk = if appl.is_empty() { stk } else { cbv_stack_app(appl, stk) }
-        match
-          @kernel.red_prim(
-            cbv_native_entries(),
-            info.env,
-            op,
-            c.1,
-            args.to_array(),
-          ) {
-          Some(CONSTRUCT(c, args)) =>
-            // args must be moved to the stack to allow future reductions
-            cbv_stack_value(info, env, (
-              CONSTRUCT(c, @list.List([])),
-              cbv_stack_app(args, stk),
-            ))
-          Some(v) => cbv_stack_value(info, env, (v, stk))
-          None => cbv_mk_stack(PRIMITIVE(op, c, args), stk)
+      (SYMBOL(s), stk2) => {
+        let stk = cbv_stack_concat(s.stk, stk2)
+        // the call is inside the handler's scope, not a tail call
+        return try {
+          let (rhs, stack) = cbv_apply_rules(
+            info,
+            cur_env,
+            s.cst.1,
+            s.rules,
+            stk,
+          )
+          cbv_stack_value(info, cur_env, cbv_destack(rhs, stack))
+        } catch {
+          PatternFailure => SYMBOL({ ..s, stk, })
+          e => raise e
         }
-      } else {
-        // partial application
-        guard stk is TOP else { abort("assert failure: stk = TOP") }
-        PRIMITIVE(op, c, appl)
       }
+      // definitely a value
+      (head, stk) => return cbv_mk_stack(head, stk)
     }
-    (SYMBOL(s), stk2) => {
-      let stk = cbv_stack_concat(s.stk, stk2)
-      try {
-        let (rhs, stack) = cbv_apply_rules(info, env, s.cst.1, s.rules, stk)
-        cbv_stack_value(info, env, cbv_destack(rhs, stack))
-      } catch {
-        PatternFailure => SYMBOL({ ..s, stk, })
-        e => raise e
-      }
-    }
-    // definitely a value
-    (head, stk) => cbv_mk_stack(head, stk)
   }
+  panic()
 }
 
 ///|

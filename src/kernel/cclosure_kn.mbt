@@ -3,8 +3,9 @@
 //
 // The OCaml code is polymorphic in its return type through the GADT
 // [_ depth]: with [Nil No] it returns [fconstr * stack], with [Nil Yes] an
-// option of it. Here every function returns [(FConstr, Stack)?]; the [No]
-// mode never returns [None].
+// option of it. Here the machine returns [(FConstr, Stack)?]; the [No]
+// mode never returns [None]. The functions of the machine return their tail
+// call as a [Kn] step, run by [kn_run] (see [Kn]).
 
 ///|
 /// Partial_subst.t, specialised to the closure machine.
@@ -311,9 +312,9 @@ fn match_main(
   pat_state : PatState,
   states : Array[SubstStatus],
   loc : State,
-) -> (FConstr, Stack)? {
+) -> Kn {
   if all_dead(states) {
-    return match_kill(info, tab, pat_state, loc)
+    return match_kill(pat_state, loc)
   }
   match loc {
     LocStart(elims, depth, stack, Return(_, _, _) as next) => {
@@ -341,8 +342,8 @@ fn match_main(
           }
           let m2 = mk_clos({ subs: s, univs: usubst, }, rhs)
           match pat_state {
-            PNil(true) => Some((m2, stack))
-            _ => kni_p(info, tab, pat_state, m2, stack)
+            PNil(true) => KnDone(Some((m2, stack)))
+            _ => KnI(pat_state, m2, stack)
           }
         }
         None =>
@@ -357,17 +358,11 @@ fn match_main(
 }
 
 ///|
-fn match_kill(
-  info : ClosInfos,
-  tab : ClosTab,
-  pat_state : PatState,
-  loc : State,
-) -> (FConstr, Stack)? {
+fn match_kill(pat_state : PatState, loc : State) -> Kn {
   match loc {
-    LocArg(_, _, _, next) => match_kill(info, tab, pat_state, next)
-    LocStart(_, _, _, Continue(next)) => match_kill(info, tab, pat_state, next)
-    LocStart(_, _, _, Return(b, m, stk)) =>
-      try_unfoldfix(info, tab, pat_state, b, m, stk)
+    LocArg(_, _, _, next) => match_kill(pat_state, next)
+    LocStart(_, _, _, Continue(next)) => match_kill(pat_state, next)
+    LocStart(_, _, _, Return(b, m, stk)) => try_unfoldfix(pat_state, b, m, stk)
   }
 }
 
@@ -378,36 +373,34 @@ fn match_endstack(
   pat_state : PatState,
   states : Array[SubstStatus],
   next : Next,
-) -> (FConstr, Stack)? {
+) -> Kn {
   match next {
     Continue(next) => match_main(info, tab, pat_state, states, next)
     Return(b, m, stk) => {
       guard! all_dead(states)
-      try_unfoldfix(info, tab, pat_state, b, m, stk)
+      try_unfoldfix(pat_state, b, m, stk)
     }
   }
 }
 
 ///|
 fn try_unfoldfix(
-  info : ClosInfos,
-  tab : ClosTab,
   pat_state : PatState,
   b : Bool,
   m : FConstr,
   stk : Stack,
-) -> (FConstr, Stack)? {
+) -> Kn {
   if !b {
-    return knr_ret(info, tab, pat_state, true, m, stk)
+    return KnRet(pat_state, true, m, stk)
   }
   let (rarg, stack) = strip_update_shift_absorb_app(m, stk)
   match stack {
     More(Zfix(fx, par), tail=s) => {
       let stk2 = par.concat(append_stack([rarg], s))
       let (fxe, fxbd) = contract_fix_vect(fx.term)
-      knit_p(info, tab, pat_state, fxe, fxbd, stk2)
+      KnIt(pat_state, fxe, fxbd, stk2)
     }
-    _ => knr_ret(info, tab, pat_state, true, m, stk)
+    _ => KnRet(pat_state, true, m, stk)
   }
 }
 
@@ -421,7 +414,7 @@ fn match_elim(
   states : Array[SubstStatus],
   elims : Array[Status[@list.List[PatternElimination]]],
   stk : Stack,
-) -> (FConstr, Stack)? {
+) -> Kn {
   match stk {
     More(Zapp(args), tail=s) => {
       let (pargselims, states) = extract_or_kill2(
@@ -567,7 +560,7 @@ fn match_arg(
   states : Array[SubstStatus],
   patterns : Array[Status[PatternArgument]],
   t : FConstr,
-) -> (FConstr, Stack)? {
+) -> Kn {
   let mut match_deeper = false
   let pats : Array[Status[HeadElimination]] = []
   let sts = []
@@ -601,7 +594,7 @@ fn match_arg(
       { states: sts, depth, patterns: pats, next, },
       pat_state,
     )
-    kni_p(info, tab, pat_state, t, empty_stack)
+    KnI(pat_state, t, empty_stack)
   } else {
     match_main(info, tab, pat_state, sts, next)
   }
@@ -623,11 +616,11 @@ fn match_head(
   patterns : Array[Status[HeadElimination]],
   t : FConstr,
   stack : Stack,
-) -> (FConstr, Stack)? {
+) -> Kn {
   fn simple(
     filter : (HeadPattern, PartialSubst) -> PartialSubst?,
     stack : Stack,
-  ) -> (FConstr, Stack)? {
+  ) -> Kn {
     let (elims, states) = extract_or_kill2(
       (h : HeadElimination, ps) => {
         match filter(h.head, ps) {
@@ -887,7 +880,7 @@ fn match_symbol(
   b : Bool,
   rules : Array[MachineRewriteRule],
   stk : Stack,
-) -> (FConstr, Stack)? {
+) -> Kn {
   let unfold_fix = b && info.i_flags.set(fFIX)
   let states = []
   let elims = []
@@ -929,17 +922,17 @@ fn knr(
   pat_state : PatState,
   m : FConstr,
   stk : Stack,
-) -> (FConstr, Stack)? {
+) -> Kn {
   let flags = info.i_flags
   match m.term {
     FLambda(n, tys, f, e) if flags.set(fBETA) =>
       match get_args(n, tys, f, e, stk) {
-        (ArgsSubst(e2), s) => knit_p(info, tab, pat_state, e2, f, s)
+        (ArgsSubst(e2), s) => KnIt(pat_state, e2, f, s)
         (ArgsLam(lam), s) => knr_ret(info, tab, pat_state, false, lam, s)
       }
     FFlex(fl) if flags.set(fDELTA) =>
       match tab.lookup(info, fl) {
-        TDef(v, _) => kni_p(info, tab, pat_state, v, stk)
+        TDef(v, _) => KnI(pat_state, v, stk)
         TPrimitive(op) =>
           if check_native_args(op, stk) {
             let c = match fl {
@@ -947,13 +940,7 @@ fn knr(
               _ => abort("knr: primitive")
             }
             let (rargs, a, nargs, stk) = get_native_args1(op, c, stk)
-            kni_p(
-              info,
-              tab,
-              pat_state,
-              a,
-              stk.prepend(Zprimitive(op, c, rargs, nargs)),
-            )
+            KnI(pat_state, a, stk.prepend(Zprimitive(op, c, rargs, nargs)))
           } else {
             knr_ret(info, tab, pat_state, false, m, stk)
           }
@@ -971,16 +958,16 @@ fn knr(
           abort("knr: construct")
         More(ZcaseT(ci, _, pms, _, br, e), tail=s) if use_match => {
           let (br, e) = get_branch(info, ci, pms, c, u, args, br, e)
-          knit_p(info, tab, pat_state, e, br, s)
+          KnIt(pat_state, e, br, s)
         }
         More(Zfix(fx, par), tail=s) if use_fix => {
           let stk2 = par.concat(append_stack([m], s))
           let (fxe, fxbd) = contract_fix_vect(fx.term)
-          knit_p(info, tab, pat_state, fxe, fxbd, stk2)
+          KnIt(pat_state, fxe, fxbd, stk2)
         }
         More(Zproj(p, _), tail=s) if use_match => {
           let rargs = drop_parameters(p.npars, args)
-          kni_p(info, tab, pat_state, rargs[p.arg], s)
+          KnI(pat_state, rargs[p.arg], s)
         }
         _ =>
           if is_irrelevant_constructor(info, c, u) {
@@ -1018,7 +1005,7 @@ fn knr(
             More(ZcaseT(_, _, _, _, _, _) | Zproj(_, _), tail=_) as stk2,
           ) => {
             let (fxe, fxbd) = contract_fix_vect(m.term)
-            knit_p(info, tab, pat_state, fxe, fxbd, args.concat(stk2))
+            KnIt(pat_state, fxe, fxbd, args.concat(stk2))
           }
           (_, _, args, s) =>
             knr_ret(info, tab, pat_state, false, m, args.concat(s))
@@ -1027,7 +1014,7 @@ fn knr(
         knr_ret(info, tab, pat_state, false, m, stk)
       }
     FLetIn(_, v, _, bd, e) if flags.set(fZETA) =>
-      knit_p(info, tab, pat_state, usubs_cons(v, e), bd, stk)
+      KnIt(pat_state, usubs_cons(v, e), bd, stk)
     FInt(_) | FFloat(_) | FString(_) | FArray(_, _, _, _) =>
       match strip_update_shift_app(m, stk) {
         (_, m2, _, More(Zprimitive(op, c, rargs, nargs), tail=s)) => {
@@ -1036,19 +1023,13 @@ fn knr(
             Empty => {
               let args = rargs.rev().to_array()
               match fred_prim(info.env(), op, c.1, args) {
-                Some(m) => kni_p(info, tab, pat_state, m, s)
+                Some(m) => KnI(pat_state, m, s)
                 None => abort("knr: primitive reduction failed")
               }
             }
             More((kd, a), tail=nargs) => {
               guard! kd == Kwhnf
-              kni_p(
-                info,
-                tab,
-                pat_state,
-                a,
-                s.prepend(Zprimitive(op, c, rargs, nargs)),
-              )
+              KnI(pat_state, a, s.prepend(Zprimitive(op, c, rargs, nargs)))
             }
           }
         }
@@ -1057,7 +1038,7 @@ fn knr(
       }
     FCaseInvert(ci, u, pms, p, iv, _, v, env) if flags.set(fMATCH) =>
       match case_inversion(info, tab, ci, u, pms, p, iv, v, env) {
-        Some(c) => knit_p(info, tab, pat_state, env, c, stk)
+        Some(c) => KnIt(pat_state, env, c, stk)
         None => knr_ret(info, tab, pat_state, false, m, stk)
       }
     FIrrelevant => {
@@ -1091,7 +1072,7 @@ fn knr_ret(
   failed : Bool,
   m : FConstr,
   stk : Stack,
-) -> (FConstr, Stack)? {
+) -> Kn {
   match pat_state {
     PCons(patt, pat_state) => {
       let (m, stk) = strip_update_shift(m, stk)
@@ -1107,8 +1088,53 @@ fn knr_ret(
         stk,
       )
     }
-    PNil(yes) => if yes && failed { None } else { Some((m, stk)) }
+    PNil(yes) => KnDone(if yes && failed { None } else { Some((m, stk)) })
   }
+}
+
+///|
+/// One step of the reduction machine. Upstream's [knr], [knr_ret], [kni],
+/// [knit] and the [RedPattern] matcher call one another in tail position,
+/// which OCaml compiles into jumps, so a reduction of any length runs in
+/// constant stack. MoonBit does not eliminate mutual tail calls; instead
+/// the functions of that group return the tail call they would make as a
+/// [Kn] value and [kn_run] performs it in a loop. Only the tail calls into
+/// [kni]/[knit] (the unbounded ones: one per reduction step) and the
+/// [knr_ret] calls of [try_unfoldfix] go through [Kn]; the matcher's
+/// internal tail calls ([match_main] -> [match_elim] -> [match_main], ...)
+/// stay direct, as their depth is bounded by the size of a rewrite rule's
+/// pattern.
+priv enum Kn {
+  /// [kni info tab ~pat_state m stk]
+  KnI(PatState, FConstr, Stack)
+  /// [knit info tab ~pat_state e t stk]
+  KnIt(PatState, USubs, Constr, Stack)
+  /// [knr_ret info tab ~pat_state ~failed (m, stk)]
+  KnRet(PatState, Bool, FConstr, Stack)
+  /// The result of the whole reduction.
+  KnDone((FConstr, Stack)?)
+}
+
+///|
+/// Run the reduction machine from [k] until it returns.
+fn kn_run(info : ClosInfos, tab : ClosTab, k : Kn) -> (FConstr, Stack)? {
+  let mut k = k
+  while true {
+    match k {
+      KnI(pat_state, m, stk) => {
+        let (hm, s) = knh(info, m, stk)
+        k = knr(info, tab, pat_state, hm, s)
+      }
+      KnIt(pat_state, e, t, stk) => {
+        let (ht, s) = knht(info, e, t, stk)
+        k = knr(info, tab, pat_state, ht, s)
+      }
+      KnRet(pat_state, failed, m, stk) =>
+        k = knr_ret(info, tab, pat_state, failed, m, stk)
+      KnDone(r) => return r
+    }
+  }
+  panic()
 }
 
 ///|
@@ -1119,8 +1145,7 @@ fn kni_p(
   m : FConstr,
   stk : Stack,
 ) -> (FConstr, Stack)? {
-  let (hm, s) = knh(info, m, stk)
-  knr(info, tab, pat_state, hm, s)
+  kn_run(info, tab, KnI(pat_state, m, stk))
 }
 
 ///|
@@ -1132,8 +1157,7 @@ fn knit_p(
   t : Constr,
   stk : Stack,
 ) -> (FConstr, Stack)? {
-  let (ht, s) = knht(info, e, t, stk)
-  knr(info, tab, pat_state, ht, s)
+  kn_run(info, tab, KnIt(pat_state, e, t, stk))
 }
 
 ///|
@@ -1574,8 +1598,10 @@ pub fn unfold_ref_with_args(
       let (rargs, a, nargs, v) = get_native_args1(op, c, v)
       Some((a, v.prepend(Zprimitive(op, c, rargs, nargs)).prepend(Zupdate(a))))
     }
-    TSymbol(u, b, r) =>
-      match_symbol(infos.with_reds(red_all), tab, PNil(true), fl, u, b, r, v)
+    TSymbol(u, b, r) => {
+      let infos = infos.with_reds(red_all)
+      kn_run(infos, tab, match_symbol(infos, tab, PNil(true), fl, u, b, r, v))
+    }
     TUndef | TPrimitive(_) => None
   }
 }

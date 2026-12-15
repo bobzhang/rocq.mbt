@@ -1827,62 +1827,84 @@ fn is_irrelevant_constructor(
 /// A machine that inspects the head of a term until it finds an atom or a
 /// subterm that may produce a redex (abstraction, constructor, cofix, letin,
 /// constant), or a neutral term (product, inductive).
+///
+/// Upstream's [knh] and [knht] call themselves and each other in tail
+/// position (constant stack in OCaml); here [knh] is a loop and [knht_step]
+/// returns the [knh] call it would make instead of making it.
 fn knh(info : ClosInfos, m : FConstr, stk : Stack) -> (FConstr, Stack) {
-  match m.term {
-    FLIFT(k, a) => knh(info, a, zshift(k, stk))
-    FCLOS(t, e) => knht(info, e, t, zupdate(info, m, stk))
-    FLOCKED => abort("knh: locked")
-    FApp(a, b) => knh(info, a, append_stack(b, zupdate(info, m, stk)))
-    FCaseT(ci, u, pms, p, t, br, e) => {
-      let r2 = usubst_relevance(e, p.relevance)
-      if info.is_irrelevant(r2) {
-        (mk_irrelevant(), skip_irrelevant_stack(info, stk))
-      } else {
-        knh(
-          info,
-          t,
-          zupdate(info, m, stk).prepend(ZcaseT(ci, u, pms, p, br, e)),
-        )
+  let mut m = m
+  let mut stk = stk
+  while true {
+    match m.term {
+      FLIFT(k, a) => {
+        stk = zshift(k, stk)
+        m = a
       }
-    }
-    FFix(fx, e) => {
-      let n = fx.index
-      if info.is_irrelevant(usubst_relevance(e, fx.decl.names[n].relevance)) {
-        (mk_irrelevant(), skip_irrelevant_stack(info, stk))
-      } else {
+      FCLOS(t, e) => {
+        let (m2, s2, more) = knht_step(info, e, t, zupdate(info, m, stk))
+        if !more {
+          return (m2, s2)
+        }
+        m = m2
+        stk = s2
+      }
+      FLOCKED => abort("knh: locked")
+      FApp(a, b) => {
+        stk = append_stack(b, zupdate(info, m, stk))
+        m = a
+      }
+      FCaseT(ci, u, pms, p, t, br, e) => {
+        let r2 = usubst_relevance(e, p.relevance)
+        if info.is_irrelevant(r2) {
+          return (mk_irrelevant(), skip_irrelevant_stack(info, stk))
+        }
+        stk = zupdate(info, m, stk).prepend(ZcaseT(ci, u, pms, p, br, e))
+        m = t
+      }
+      FFix(fx, e) => {
+        let n = fx.index
+        if info.is_irrelevant(usubst_relevance(e, fx.decl.names[n].relevance)) {
+          return (mk_irrelevant(), skip_irrelevant_stack(info, stk))
+        }
         match get_nth_arg(m, fx.recindxs[n], stk) {
-          (Some((pars, arg)), stk2) =>
-            knh(info, arg, stk2.prepend(Zfix(m, pars)))
-          (None, stk2) => (m, stk2)
+          (Some((pars, arg)), stk2) => {
+            stk = stk2.prepend(Zfix(m, pars))
+            m = arg
+          }
+          (None, stk2) => return (m, stk2)
         }
       }
-    }
-    FProj(p, r, c) =>
-      if info.is_irrelevant(r) {
-        (mk_irrelevant(), skip_irrelevant_stack(info, stk))
-      } else {
+      FProj(p, r, c) => {
+        if info.is_irrelevant(r) {
+          return (mk_irrelevant(), skip_irrelevant_stack(info, stk))
+        }
         match unfold_projection(info, p, r) {
-          None => (m, stk)
-          Some(s) => knh(info, c, zupdate(info, m, stk).prepend(s))
+          None => return (m, stk)
+          Some(s) => {
+            stk = zupdate(info, m, stk).prepend(s)
+            m = c
+          }
         }
       }
-    FConstruct(_, _, _) => strip_update_shift_absorb_app(m, stk)
-    FFlex(_)
-    | FLetIn(_, _, _, _, _)
-    | FEvar(_, _, _, _)
-    | FCaseInvert(_, _, _, _, _, _, _, _)
-    | FIrrelevant
-    | FCoFix(_, _)
-    | FLambda(_, _, _, _)
-    | FRel(_)
-    | FAtom(_)
-    | FInd(_, _)
-    | FProd(_, _, _, _)
-    | FInt(_)
-    | FFloat(_)
-    | FString(_)
-    | FArray(_, _, _, _) => (m, stk)
+      FConstruct(_, _, _) => return strip_update_shift_absorb_app(m, stk)
+      FFlex(_)
+      | FLetIn(_, _, _, _, _)
+      | FEvar(_, _, _, _)
+      | FCaseInvert(_, _, _, _, _, _, _, _)
+      | FIrrelevant
+      | FCoFix(_, _)
+      | FLambda(_, _, _, _)
+      | FRel(_)
+      | FAtom(_)
+      | FInd(_, _)
+      | FProd(_, _, _, _)
+      | FInt(_)
+      | FFloat(_)
+      | FString(_)
+      | FArray(_, _, _, _) => return (m, stk)
+    }
   }
+  panic()
 }
 
 ///|
@@ -1893,113 +1915,158 @@ fn knht(
   t : Constr,
   stk : Stack,
 ) -> (FConstr, Stack) {
-  match t {
-    Rel(n) =>
-      match clos_rel(e.subs, n) {
-        Regular(v) => knh(info, v, stk)
-        HigherOrder(_, _) => abort("Uncaught pattern variable")
-      }
-    App(f, args) =>
-      match f {
-        Rel(n) => {
-          let args = mk_clos_vect(e, args)
-          match clos_rel(e.subs, n) {
-            Regular(t) => knh(info, t, append_stack(args, stk))
-            HigherOrder(nargs, term) => {
-              let mut s2 : Subs[SubsContent] = subs_id(
-                info.i_relevances.length(),
-              )
-              for k in 0..<nargs {
-                s2 = subs_cons(Regular(args[k]), s2)
+  let (m, s, more) = knht_step(info, e, t, stk)
+  if more {
+    knh(info, m, s)
+  } else {
+    (m, s)
+  }
+}
+
+///|
+/// [knht] up to its first call of [knh]: [(m, stk, true)] stands for the
+/// call [knh info m stk], [(m, stk, false)] for the result [(m, stk)].
+fn knht_step(
+  info : ClosInfos,
+  e : USubs,
+  t : Constr,
+  stk : Stack,
+) -> (FConstr, Stack, Bool) {
+  let mut t = t
+  let mut stk = stk
+  while true {
+    match t {
+      Rel(n) =>
+        match clos_rel(e.subs, n) {
+          Regular(v) => return (v, stk, true)
+          HigherOrder(_, _) => abort("Uncaught pattern variable")
+        }
+      App(f, args) =>
+        match f {
+          Rel(n) => {
+            let args = mk_clos_vect(e, args)
+            match clos_rel(e.subs, n) {
+              Regular(t) => return (t, append_stack(args, stk), true)
+              HigherOrder(nargs, term) => {
+                let mut s2 : Subs[SubsContent] = subs_id(
+                  info.i_relevances.length(),
+                )
+                for k in 0..<nargs {
+                  s2 = subs_cons(Regular(args[k]), s2)
+                }
+                let head = resubst(s2, term)
+                return (head, append_stack(args[nargs:].to_owned(), stk), true)
               }
-              let head = resubst(s2, term)
-              knh(info, head, append_stack(args[nargs:].to_owned(), stk))
             }
           }
+          _ => {
+            stk = append_stack(mk_clos_vect(e, args), stk)
+            t = f
+          }
         }
-        _ => knht(info, e, f, append_stack(mk_clos_vect(e, args), stk))
+      Case(ci, u, pms, p, NoInvert, c, br) => {
+        if info.is_irrelevant(usubst_relevance(e, p.relevance)) {
+          return (mk_irrelevant(), skip_irrelevant_stack(info, stk), false)
+        }
+        stk = stk.prepend(ZcaseT(ci, u, pms, p, br, e))
+        t = c
       }
-    Case(ci, u, pms, p, NoInvert, t, br) =>
-      if info.is_irrelevant(usubst_relevance(e, p.relevance)) {
-        (mk_irrelevant(), skip_irrelevant_stack(info, stk))
-      } else {
-        knht(info, e, t, stk.prepend(ZcaseT(ci, u, pms, p, br, e)))
-      }
-    Case(ci, u, pms, p, CaseInvert(indices), t, br) =>
-      if info.is_irrelevant(usubst_relevance(e, p.relevance)) {
-        (mk_irrelevant(), skip_irrelevant_stack(info, stk))
-      } else {
+      Case(ci, u, pms, p, CaseInvert(indices), c, br) => {
+        if info.is_irrelevant(usubst_relevance(e, p.relevance)) {
+          return (mk_irrelevant(), skip_irrelevant_stack(info, stk), false)
+        }
         let term = FCaseInvert(
           ci,
           u,
           pms,
           p,
           indices.map(x => mk_clos(e, x)),
-          mk_clos(e, t),
+          mk_clos(e, c),
           br,
           e,
         )
-        ({ mark: Red, term, }, stk)
+        return ({ mark: Red, term, }, stk, false)
       }
-    Fix(fx) => {
-      let n = fx.index
-      if info.is_irrelevant(usubst_relevance(e, fx.decl.names[n].relevance)) {
-        (mk_irrelevant(), skip_irrelevant_stack(info, stk))
-      } else {
-        knh(info, { mark: Cstr, term: FFix(fx, e), }, stk)
-      }
-    }
-    Cast(a, _, _) => knht(info, e, a, stk)
-    Proj(p, r, c) => {
-      let r = usubst_relevance(e, r)
-      if info.is_irrelevant(r) {
-        (mk_irrelevant(), skip_irrelevant_stack(info, stk))
-      } else {
-        match unfold_projection(info, p, r) {
-          None => ({ mark: Red, term: FProj(p, r, mk_clos(e, c)), }, stk)
-          Some(s) => knht(info, e, c, stk.prepend(s))
+      Fix(fx) => {
+        let n = fx.index
+        if info.is_irrelevant(usubst_relevance(e, fx.decl.names[n].relevance)) {
+          return (mk_irrelevant(), skip_irrelevant_stack(info, stk), false)
         }
+        return ({ mark: Cstr, term: FFix(fx, e), }, stk, true)
       }
-    }
-    Construct(_, _) => knh(info, mk_clos(e, t), stk)
-    Ind(_, _)
-    | Const(_, _)
-    | Var(_)
-    | Meta(_)
-    | Sort(_)
-    | Int(_)
-    | Float(_)
-    | String(_) => (mk_clos(e, t), stk)
-    CoFix(cfx) => ({ mark: Cstr, term: FCoFix(cfx, e), }, stk)
-    Lambda(_, _, _) => ({ mark: Cstr, term: mk_lambda(e, t), }, stk)
-    Prod(n, t, c) => ({ mark: Ntrl, term: FProd(n, mk_clos(e, t), c, e), }, stk)
-    LetIn(n, b, t, c) =>
-      ({ mark: Red, term: FLetIn(n, mk_clos(e, b), mk_clos(e, t), c, e), }, stk)
-    Evar(evk, args) => {
-      let sigma = info.i_cache.i_sigma
-      match (sigma.evar_expand)(evk, args) {
-        EvarDefined(c) => knht(info, e, c, stk)
-        EvarUndefined(evk, args) => {
-          guard! e.univs.is_empty()
-          if info.i_cache.i_mode == Conversion &&
-            (sigma.evar_irrelevant)(evk, @clib.SList::of_full_array(args)) {
-            (mk_irrelevant(), skip_irrelevant_stack(info, stk))
-          } else {
-            ({ mark: Ntrl, term: FEvar(evk, args, e, sigma.evar_repack), }, stk)
+      Cast(a, _, _) => t = a
+      Proj(p, r, c) => {
+        let r = usubst_relevance(e, r)
+        if info.is_irrelevant(r) {
+          return (mk_irrelevant(), skip_irrelevant_stack(info, stk), false)
+        }
+        match unfold_projection(info, p, r) {
+          None =>
+            return (
+              { mark: Red, term: FProj(p, r, mk_clos(e, c)), },
+              stk,
+              false,
+            )
+          Some(s) => {
+            stk = stk.prepend(s)
+            t = c
           }
         }
       }
-    }
-    Array(u, t, def, ty) => {
-      let u = usubst_instance(e, u)
-      let len = t.length()
-      let ty = mk_clos(e, ty)
-      let t = Parray::init(
-        len.to_int64(),
-        i => mk_clos(e, t[i]),
-        mk_clos(e, def),
-      )
-      knh(info, { mark: Cstr, term: FArray(u, t, ty, 0), }, stk)
+      Construct(_, _) => return (mk_clos(e, t), stk, true)
+      Ind(_, _)
+      | Const(_, _)
+      | Var(_)
+      | Meta(_)
+      | Sort(_)
+      | Int(_)
+      | Float(_)
+      | String(_) => return (mk_clos(e, t), stk, false)
+      CoFix(cfx) => return ({ mark: Cstr, term: FCoFix(cfx, e), }, stk, false)
+      Lambda(_, _, _) =>
+        return ({ mark: Cstr, term: mk_lambda(e, t), }, stk, false)
+      Prod(n, a, c) =>
+        return (
+          { mark: Ntrl, term: FProd(n, mk_clos(e, a), c, e), },
+          stk,
+          false,
+        )
+      LetIn(n, b, a, c) =>
+        return (
+          { mark: Red, term: FLetIn(n, mk_clos(e, b), mk_clos(e, a), c, e), },
+          stk,
+          false,
+        )
+      Evar(evk, args) => {
+        let sigma = info.i_cache.i_sigma
+        match (sigma.evar_expand)(evk, args) {
+          EvarDefined(c) => t = c
+          EvarUndefined(evk, args) => {
+            guard! e.univs.is_empty()
+            if info.i_cache.i_mode == Conversion &&
+              (sigma.evar_irrelevant)(evk, @clib.SList::of_full_array(args)) {
+              return (mk_irrelevant(), skip_irrelevant_stack(info, stk), false)
+            }
+            return (
+              { mark: Ntrl, term: FEvar(evk, args, e, sigma.evar_repack), },
+              stk,
+              false,
+            )
+          }
+        }
+      }
+      Array(u, a, def, ty) => {
+        let u = usubst_instance(e, u)
+        let len = a.length()
+        let ty = mk_clos(e, ty)
+        let a = Parray::init(
+          len.to_int64(),
+          i => mk_clos(e, a[i]),
+          mk_clos(e, def),
+        )
+        return ({ mark: Cstr, term: FArray(u, a, ty, 0), }, stk, true)
+      }
     }
   }
+  panic()
 }
