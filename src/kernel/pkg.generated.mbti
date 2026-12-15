@@ -504,7 +504,7 @@ pub fn compare_recarg_type(RecargType, RecargType) -> Int32
 
 pub fn[A] compile_alias(KerPair) -> PBodyCode[A]
 
-pub fn compile_constant_body(fail_on_error~ : Bool, Env, Universes, ConstantDef) -> PBodyCode[ToPatch] raise
+pub fn compile_constant_body(fail_on_error~ : Bool, sigma? : GenlambdaEvars, Env, Universes, ConstantDef) -> PBodyCode[ToPatch] raise
 
 pub fn compose_lam(@list.List[(BinderAnnot, Constr)], Constr) -> Constr
 

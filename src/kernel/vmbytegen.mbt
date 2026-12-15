@@ -29,7 +29,10 @@
 //   [Bound]); [argument] is [VmArgument].
 // - [get_alias] is [vm_get_alias]: the VM code of constants is not stored
 //   in their declaration but computed on demand by [constant_body_code]
-//   (vmlibrary.mbt), which it reads instead of [cb.const_body_code].
+//   (vmlibrary.mbt), which it reads instead of [cb.const_body_code]. It
+//   and [compile_constant_body] take the evar map of the caller, which
+//   gives the private constants of a proof (upstream compiles them in the
+//   safe environment where the previous ones are pushed).
 // - [compile ~share ~fail_on_error] is [vm_compile(share~, fail_on_error~,
 //   ...)] (to avoid clashes in the flat kernel package); the profiling
 //   wrapper ([NewProfile.profile "vm_compile"]) is not ported.
@@ -670,12 +673,12 @@ fn compile_structured_constant(
 fn[B] comp_args(
   comp_expr : (CompEnv, B, Int, @list.List[Instruction]) -> @list.List[
     Instruction,
-  ],
+  ] raise @clib.NotFound,
   cenv : CompEnv,
   args : Array[B],
   sz : Int,
   cont : @list.List[Instruction],
-) -> @list.List[Instruction] {
+) -> @list.List[Instruction] raise @clib.NotFound {
   let nargs_m_1 = args.length() - 1
   let mut c = comp_expr(cenv, args[0], sz + nargs_m_1, cont)
   for i in 1..=nargs_m_1 {
@@ -689,16 +692,16 @@ fn[B] comp_args(
 fn[A, B] comp_app(
   comp_fun : (CompEnv, A, Int, @list.List[Instruction]) -> @list.List[
     Instruction,
-  ],
+  ] raise @clib.NotFound,
   comp_arg : (CompEnv, B, Int, @list.List[Instruction]) -> @list.List[
     Instruction,
-  ],
+  ] raise @clib.NotFound,
   cenv : CompEnv,
   f : A,
   args : Array[B],
   sz : Int,
   cont : @list.List[Instruction],
-) -> @list.List[Instruction] {
+) -> @list.List[Instruction] raise @clib.NotFound {
   let nargs = args.length()
   if nargs == 0 {
     comp_fun(cenv, f, sz, cont)
@@ -773,11 +776,11 @@ fn compile_fv(
 /// Vmbytegen.get_alias: the constant whose code is used for [kn],
 /// following the aliases of the VM code (computed by [constant_body_code]
 /// rather than read from [cb.const_body_code]).
-fn vm_get_alias(env : Env, kn : Constant) -> Constant raise {
+fn vm_get_alias(env : Env, sigma : GenlambdaEvars, kn : Constant) -> Constant raise {
   let mut kn = kn
   while true {
-    let cb = env.lookup_constant(kn)
-    match constant_body_code(env, empty_evars(env), kn, cb) {
+    let cb = lookup_constant_handler(env, sigma.evars_val, kn)
+    match constant_body_code(env, sigma, kn, cb) {
       BCalias(kn1) => kn = kn1
       _ => return kn
     }
@@ -814,7 +817,7 @@ fn compile_lam(
   lam : Lambda[(Int, Value)],
   sz : Int,
   cont : @list.List[Instruction],
-) -> @list.List[Instruction] {
+) -> @list.List[Instruction] raise @clib.NotFound {
   set_max_stack_size(cenv, sz)
   match lam.node {
     Lrel(_, i) => cont.prepend(pos_rel(i, cenv, sz))
@@ -825,9 +828,14 @@ fn compile_lam(
     Lstring(s) => compile_structured_constant(cenv, Const_string(s), sz, cont)
     Lproj(p, arg) => compile_lam(env, cenv, arg, sz, cont.prepend(Kproj(p.arg)))
     Lvar(id) =>
-      match env.env.named_body(id) {
-        None => compile_structured_constant(cenv, Const_var(id), sz, cont)
-        Some(_) => cont.prepend(pos_named(id, cenv))
+      // Environ.named_body raises Not_found on an unbound variable
+      match env.env.lookup_named(id) {
+        None => raise @clib.NotFound
+        Some(d) =>
+          match d.get_value() {
+            None => compile_structured_constant(cenv, Const_var(id), sz, cont)
+            Some(_) => cont.prepend(pos_named(id, cenv))
+          }
       }
     Levar(evk, args) =>
       if args.is_empty() {
@@ -837,7 +845,7 @@ fn compile_lam(
         let args = args.copy()
         args.rev_in_place()
         comp_app(
-          compile_structured_constant,
+          (cenv, sc, sz, cont) => compile_structured_constant(cenv, sc, sz, cont),
           (cenv, l, sz, cont) => compile_lam(env, cenv, l, sz, cont),
           cenv,
           Const_evar(evk),
@@ -852,7 +860,7 @@ fn compile_lam(
         compile_structured_constant(cenv, Const_ind(ind), sz, cont)
       } else {
         comp_app(
-          compile_structured_constant,
+          (cenv, sc, sz, cont) => compile_structured_constant(cenv, sc, sz, cont),
           (cenv, u, sz, cont) => compile_instance(env, cenv, u, sz, cont),
           cenv,
           Const_ind(ind),
@@ -875,8 +883,8 @@ fn compile_lam(
         compile_structured_constant(cenv, Const_sort(s), sz, cont)
       } else {
         comp_app(
-          compile_structured_constant,
-          compile_instance,
+          (cenv, sc, sz, cont) => compile_structured_constant(cenv, sc, sz, cont),
+          (cenv, u, sz, cont) => compile_instance(cenv, u, sz, cont),
           cenv,
           Const_sort(s),
           [()],
@@ -1125,7 +1133,7 @@ fn compile_case(
   branches : LamBranches[(Int, Value)],
   sz : Int,
   cont : @list.List[Instruction],
-) -> @list.List[Instruction] {
+) -> @list.List[Instruction] raise @clib.NotFound {
   let ci = annot.ci
   let rtbl = annot.rtbl
   let ind = ci.ind
@@ -1246,7 +1254,7 @@ fn compile_get_global(
   u : Instance,
   sz : Int,
   cont : @list.List[Instruction],
-) -> @list.List[Instruction] {
+) -> @list.List[Instruction] raise @clib.NotFound {
   set_max_stack_size(cenv, sz)
   if u.is_empty() {
     cont.prepend(Kgetglobal(kn))
@@ -1296,7 +1304,7 @@ fn compile_constant(
   args : Array[Lambda[(Int, Value)]],
   sz : Int,
   cont : @list.List[Instruction],
-) -> @list.List[Instruction] {
+) -> @list.List[Instruction] raise @clib.NotFound {
   set_max_stack_size(cenv, sz)
   if u.is_empty() {
     // normal compilation
@@ -1378,10 +1386,11 @@ fn dump_bytecodes(
 }
 
 ///|
-/// Vmbytegen.skip_suffix: drop the trailing [false]s.
+/// Vmbytegen.skip_suffix: drop the trailing [true]s (the arguments beyond
+/// a mask are used).
 fn skip_suffix(l : Array[Bool]) -> Array[Bool] {
   let mut n = l.length()
-  while n > 0 && !l[n - 1] {
+  while n > 0 && l[n - 1] {
     n = n - 1
   }
   l[0:n].to_owned()
@@ -1488,13 +1497,20 @@ fn vm_compile_checked(
 }
 
 ///|
-/// Vmbytegen.compile_constant_body: the VM code of a constant body.
+/// Vmbytegen.compile_constant_body: the VM code of a constant body. [sigma]
+/// gives the private constants of a proof, which are not in [env] (see
+/// vmlibrary.mbt).
 pub fn compile_constant_body(
   fail_on_error~ : Bool,
+  sigma? : GenlambdaEvars,
   env : Env,
   univs : Universes,
   body : ConstantDef,
 ) -> BodyCode raise {
+  let sigma = match sigma {
+    Some(sigma) => sigma
+    None => empty_evars(env)
+  }
   match body {
     Undef(_) | OpaqueDef(_) | Primitive(_) => BCconstant
     Symbol(_) => BCuncompiled
@@ -1504,8 +1520,8 @@ pub fn compile_constant_body(
         Const(kn1, u) if is_univ_copy(instance_size, u) => {
           // we use the canonical name of the constant
           let con = KerPair::make1(kn1.canonical)
-          let kn = vm_get_alias(env, con)
-          let cb = env.lookup_constant(kn)
+          let kn = vm_get_alias(env, sigma, con)
+          let cb = lookup_constant_handler(env, sigma.evars_val, kn)
           match cb.const_body {
             Primitive(_) => None
             _ => Some(kn)
@@ -1523,7 +1539,7 @@ pub fn compile_constant_body(
               fail_on_error~,
               uinstance~,
               env,
-              empty_evars(env),
+              sigma,
               body,
             ) {
             None => BCuncompiled

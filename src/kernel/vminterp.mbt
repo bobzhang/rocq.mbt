@@ -786,7 +786,8 @@ fn vm_interprete_loop(
             if index == CLOSURE_TAG {
               index = 0
             }
-            pc += code[pc + (sizes >> 8) + index]
+            // [sizes] is an unsigned 32-bit word upstream
+            pc += code[pc + ((sizes >> 8) & 0xFFFFFF) + index]
           }
         }
       }

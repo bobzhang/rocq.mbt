@@ -1,16 +1,21 @@
-// Port of kernel/vmlibrary.ml (in progress): the VM code of constants.
+// Port of kernel/vmlibrary.ml: the VM code of constants.
 //
-// Temporary: upstream stores the VM code of a constant in its declaration
+// Deviation: upstream stores the VM code of a constant in its declaration
 // ([const_body_code], computed by [Vmbytegen.compile_constant_body] when the
-// constant is added to the environment, and kept in the .vo files). Here
-// the code is compiled on demand by [constant_body_code] and cached per
-// constant body: the cache is keyed by the canonical name of the constant
-// and an entry is valid only for the physically same [ConstantBody] (a
-// substituted or rebuilt declaration is recompiled). The compilation runs
-// in the environment without its rel context and with the typing flags of
-// the declaration (upstream compiles in the environment of the
-// declaration, whose flags are [const_typing_flags]), without failing on
-// compile errors (as Safe_typing does). A constant whose compilation is in
+// constant is added to the environment, and kept in the [vmlibrary]
+// segment of the .vo files). Here the code is compiled on demand by
+// [constant_body_code] and cached per declaration: the cache is keyed by the
+// user name of the constant and an entry is valid only for the physically
+// same [ConstantBody] (a substituted or rebuilt declaration is recompiled).
+// The compilation reproduces the environment of the declaration: no rel
+// context, the section variables of the declaration ([const_hyps]) as
+// named context, the typing flags of the declaration, and the evar map of
+// the caller (for the private constants of a proof, which upstream compiles
+// in the safe environment where the previous ones are pushed); it does not
+// fail on compile errors (as Safe_typing does). The declarations built by
+// [Modops.strengthen_const] (a body [Const(c)] where [c] has the canonical
+// name of the constant itself) are [BCalias] of that canonical name, as
+// upstream's [Vmbytegen.compile_alias]. A constant whose compilation is in
 // progress (reached again through the aliases of its own body, which a
 // well-formed environment cannot do) is [BCuncompiled]. The label counter
 // of the bytecode compiler is saved and restored around the compilation,
@@ -37,8 +42,7 @@ pub fn constant_body_code(
   kn : Constant,
   cb : ConstantBody,
 ) -> BodyCode raise {
-  ignore(sigma)
-  let key = kn.canonical
+  let key = kn.user
   match vm_code_cache.codes.get(key) {
     Some((cb1, code)) if physical_equal(cb1, cb) => return code
     _ => ()
@@ -46,9 +50,18 @@ pub fn constant_body_code(
   if vm_code_cache.in_progress.contains(key) {
     return BCuncompiled
   }
+  // Modops.strengthen_const: Vmbytegen.compile_alias
+  if cb.const_body is Def(Const(con, _)) && con.canonical == kn.canonical {
+    let code = BCalias(KerPair::make1(con.canonical))
+    vm_code_cache.codes.set(key, (cb, code))
+    return code
+  }
   vm_code_cache.in_progress.set(key, ())
   let saved_label = get_label_counter()
-  let env = env.env_of_rel(env.nb_rel()).set_typing_flags(cb.const_typing_flags)
+  let env = env
+    .reset_context()
+    .push_named_context(cb.const_hyps.map(d => (SecVar, d)))
+    .set_typing_flags(cb.const_typing_flags)
   let code = {
     defer {
       vm_code_cache.in_progress.remove(key)
@@ -56,6 +69,7 @@ pub fn constant_body_code(
     }
     compile_constant_body(
       fail_on_error=false,
+      sigma~,
       env,
       cb.const_universes,
       cb.const_body,

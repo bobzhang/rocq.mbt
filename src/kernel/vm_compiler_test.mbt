@@ -228,7 +228,7 @@ test "vm compile: identity" {
   let env = vmc_env()
   let id = @kernel.Constr::Lambda(vmc_na("x"), @kernel.mk_set, Rel(1))
   let (mask, tp, pl) = vmc_compile(env, id)
-  assert_eq(mask, [true])
+  assert_eq(mask, [])
   // CLOSURE 0 L; STOP; L: ACC0; RETURN 1
   assert_eq(Array::from_iter(tp.tp_code.iter()), [
     @kernel.OP_CLOSURE,
@@ -254,26 +254,26 @@ test "vm compile: identity" {
 ///|
 test "vm compile: unused argument mask" {
   let env = vmc_env()
-  // fun x y => y
+  // fun x y => y (the mask drops the trailing used arguments)
   let k = @kernel.Constr::Lambda(
     vmc_na("x"),
     @kernel.mk_set,
     Lambda(vmc_na("y"), @kernel.mk_set, Rel(1)),
   )
   let (mask, tp, _) = vmc_compile(env, k)
-  assert_eq(mask, [false, true])
+  assert_eq(mask, [false])
   // the stack is x : y : ..., so y (Rel 1) is sp[1]
   assert_eq(vmc_decode(tp), [
     "CLOSURE", "STOP", "RESTART", "GRAB", "ACC1", "RETURN",
   ])
-  // fun x y => x: the trailing unused argument is dropped from the mask
+  // fun x y => x: the trailing unused argument stays in the mask
   let k = @kernel.Constr::Lambda(
     vmc_na("x"),
     @kernel.mk_set,
     Lambda(vmc_na("y"), @kernel.mk_set, Rel(2)),
   )
   let (mask, _, _) = vmc_compile(env, k)
-  assert_eq(mask, [true])
+  assert_eq(mask, [true, false])
 }
 
 ///|
@@ -298,7 +298,7 @@ test "vm compile: match on bool" {
   )
   let neg = @kernel.Constr::Lambda(vmc_na("b"), vmc_bool, case_)
   let (mask, tp, pl) = vmc_compile(env, neg)
-  assert_eq(mask, [true])
+  assert_eq(mask, [])
   let names = vmc_decode(tp)
   assert_true(names.contains("SWITCH"))
   assert_true(names.contains("MAKESWITCHBLOCK"))
@@ -417,7 +417,7 @@ test "vm compile: constants, aliases and nested compilation" {
   let code1 = @kernel.constant_body_code(env, sigma, id_kn, id_cb)
   match code1 {
     BCdefined(mask, tp, _) => {
-      assert_eq(mask, [true])
+      assert_eq(mask, [])
       ignore(vmc_decode(tp))
     }
     _ => fail("id_nat should be compiled")
