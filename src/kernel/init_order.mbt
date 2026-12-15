@@ -88,6 +88,18 @@ fn init {
   @clib.keep_alive(hconstr_dbg)
 }
 
+// Nativeconv (nativeconv.mbt)
+
+///|
+fn init {
+  @clib.keep_alive(w_native_disabled)
+}
+
+///|
+fn init {
+  @clib.keep_alive(warn_no_native_compiler)
+}
+
 // Safe_typing (safe_typing_decls.mbt, safe_typing_mod.mbt)
 
 ///|

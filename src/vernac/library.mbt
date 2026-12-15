@@ -9,7 +9,8 @@
 //   dependencies with their digests, toolchain, library attributes),
 //   "library" ([library_disk]: the compiled kernel library and the synterp
 //   and interp [Declaremods.library_objects]) and "opaques" (the table of
-//   opaque proofs). There is no "vm" segment (no bytecode). The digest of
+//   opaque proofs). There is no "vm" segment (the VM code of
+//   constants is compiled on demand, PORTING.md, Virtual machine). The digest of
 //   the "library" segment (its MD5, in hexadecimal) identifies this version
 //   of the library (the one leading to "inconsistent assumptions"
 //   messages).
@@ -48,8 +49,8 @@
 //   opaque table of its library (found with the record's [handle],
 //   [Opaqueproof.repr]) gives the monomorphic/polymorphic kind of the
 //   private universes and the "unchecked" flag.
-// - No VM / native compiler: there is no [library_vm] / [Vmlibrary]
-//   component; [register_native_library] records the library in the
+// - VM code compiled on demand, no native compiler: there is no
+//   [library_vm] / [Vmlibrary] component; [register_native_library] records the library in the
 //   NATIVE-LIBRARY-LOAD summary but there is no [Nativelib.enable_library];
 //   [save_library_to ~output_native_objects:true] compiles no native code;
 //   [Nativelib.get_load_paths := get_used_load_paths] has no hook to set

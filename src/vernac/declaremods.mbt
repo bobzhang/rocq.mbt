@@ -44,7 +44,8 @@
 //   [@lib.anomaly].
 // - The private exception [NoIncludeSelf] of [RawIncludeOps] is an
 //   [Option] result.
-// - No VM: the [vm_state] argument of the [Mod_typing] functions and the
+// - The VM code of constants is compiled on demand (PORTING.md, Virtual
+//   machine): the [vm_state] argument of the [Mod_typing] functions and the
 //   VM / native components of [end_library] do not exist in the kernel port.
 // - [Reductionops.inferred_universes] is [@pretyping.inferred_universes];
 //   the universe state [(UGraph.t * Constraints.t)] is

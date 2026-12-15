@@ -1,8 +1,9 @@
 // Port of kernel/typeops.ml: the type inference engine of the kernel.
 //
 // Differences with the OCaml implementation:
-// - only the default conversion is available for casts (no VM / native
-//   compilation), so [VMcast] and [NATIVEcast] use it as well.
+// - there is no native compiler: [NATIVEcast] is checked by
+//   [Nativeconv.native_conv], which falls back to the VM as upstream does
+//   when the native compiler is disabled.
 
 ///|
 priv suberror ArgumentsMismatch
@@ -419,14 +420,21 @@ pub fn type_of_product(env : Env, s1 : Sort, s2 : Sort) -> Constr {
 }
 
 ///|
-/// Typeops.check_cast: only the default conversion is available.
+/// Typeops.check_cast
 fn check_cast_k(
   env : Env,
   c : Constr,
   ct : Constr,
+  k? : CastKind = DEFAULTcast,
   expected_type : Constr,
-) -> Unit raise TypeError {
-  if !default_conv(CUMUL, env, ct, expected_type) {
+) -> Unit raise {
+  let ok = match k {
+    VMcast => vm_conv(CUMUL, env, ct, expected_type) is Ok(_)
+    DEFAULTcast => default_conv(CUMUL, env, ct, expected_type)
+    NATIVEcast =>
+      native_conv(CUMUL, empty_evars(env), env, ct, expected_type) is Ok(_)
+  }
+  if !ok {
     raise TypeError(env, ActualType(make_judge(c, ct), expected_type))
   }
 }
@@ -925,10 +933,10 @@ fn execute_aux(tbl : ExecTbl, env : Env, cstr : HConstr) -> Constr raise {
       let c3t = execute(tbl, env1, c3)
       subst1(c1, c3t)
     }
-    KCast(c, _, t) => {
+    KCast(c, k, t) => {
       let ct = execute(tbl, env, c)
       ignore(execute_is_type(tbl, env, t))
-      check_cast_k(env, c.self_(), ct, t.self_())
+      check_cast_k(env, c.self_(), ct, k~, t.self_())
       t.self_()
     }
     // Inductive types
@@ -1297,10 +1305,10 @@ pub fn check_context(env : Env, rels : RelContext) -> (Env, RelContext) raise {
 pub fn check_cast(
   env : Env,
   cj : Judgment,
-  _k : CastKind,
+  k : CastKind,
   tj : TypeJudgment,
-) -> Unit raise TypeError {
-  check_cast_k(env, cj.uj_val, cj.uj_type, tj.utj_val)
+) -> Unit raise {
+  check_cast_k(env, cj.uj_val, cj.uj_type, k~, tj.utj_val)
 }
 
 ///|

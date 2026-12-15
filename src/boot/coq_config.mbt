@@ -17,9 +17,8 @@
 //   would write (they are only printed by [-config]).
 // - [arch] is ["unknown"] (configure runs [uname -s]); [browser] is
 //   therefore the generic [xdg-open "%s"].
-// - [bytecode_compiler] is [true] (configure's default; there is no VM in
-//   this port, the kernel and Redexpr emulate it with the reduction
-//   machines, see PORTING.md); [native_compiler] is [NativeOff]
+// - [bytecode_compiler] is [true] (configure's default; the bytecode VM is
+//   ported, see PORTING.md, Virtual machine); [native_compiler] is [NativeOff]
 //   (configure's default, and there is no native compiler);
 //   [has_natdynlink] is [false] (no dynamic linking: plugins are statically
 //   linked).

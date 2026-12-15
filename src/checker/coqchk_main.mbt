@@ -12,8 +12,8 @@
 //   @sysio.
 // - -profile records the file name only (no NewProfile, as rocq compile,
 //   PORTING.md Boot and sysinit); -m prints a heap size of 0.
-// - -bytecode-compiler yes only sets the flags: there is no VM
-//   (PORTING.md, Kernel: Casts). The warning "bytecode-compiler-disabled"
+// - -bytecode-compiler yes only sets the flags: the VM code of constants
+//   is compiled on demand (PORTING.md, Virtual machine). The warning "bytecode-compiler-disabled"
 //   is not declared here (it already is by src/sysinit, linked in the same
 //   program, and cannot be declared twice; Coq_config.bytecode_compiler is
 //   true so upstream never emits it from coqchk either).

@@ -17,9 +17,6 @@
 //   [UniverseCompare] callbacks cannot raise, such an error is stored in a
 //   cell, the conversion is stopped with [Err(None)] and the error is
 //   re-raised after [generic_conv] returns.
-// * [vm_infer_conv] / [native_infer_conv]: there is no VM nor native
-//   compiler; they use the default conversion (as the kernel does for
-//   [VMcast] / [NATIVEcast]).
 // * [Reduction.NotArity] is [@kernel.NotArity] (read-only outside the
 //   kernel: the raised value is obtained once from [Environ.dest_arity]); [Invalid_argument] of the
 //   [whd_decompose_*_n*] functions is [InvalidArgument]; the [anomaly] of
@@ -303,7 +300,7 @@ pub(all) struct Genconv {
     @kernel.UniverseCompare[@engine.UnivProblemSet, Error],
     @kernel.Constr,
     @kernel.Constr,
-  ) -> Result[@engine.UnivProblemSet, Error?]
+  ) -> Result[@engine.UnivProblemSet, Error?] raise
   genconv_sigma : (
     @kernel.ConvPb,
     Bool,
@@ -314,7 +311,7 @@ pub(all) struct Genconv {
     @kernel.UniverseCompare[@engine.EvarMap, Error],
     @kernel.Constr,
     @kernel.Constr,
-  ) -> Result[@engine.EvarMap, Error?]
+  ) -> Result[@engine.EvarMap, Error?] raise
 }
 
 ///|
@@ -472,7 +469,7 @@ pub fn infer_conv(
 }
 
 ///|
-/// [vm_infer_conv ?pb env sigma t1 t2] (no VM: default conversion).
+/// [vm_infer_conv ?pb env sigma t1 t2]
 pub fn vm_infer_conv(
   pb? : @kernel.ConvPb = CUMUL,
   env : @kernel.Env,
@@ -480,12 +477,31 @@ pub fn vm_infer_conv(
   t1 : @kernel.Constr,
   t2 : @kernel.Constr,
 ) -> @engine.EvarMap? raise {
-  infer_conv_gen(default_genconv(), catch_incon=true, pb~, env, sigma, t1, t2)
+  let vm_genconv : Genconv = {
+    genconv_problems: (pb, _l2r, sigma, _ts, env, st, cmp, x, y) => @kernel.vm_conv_gen(
+      pb,
+      evars_of_evar_map(sigma),
+      env,
+      st,
+      cmp,
+      x,
+      y,
+    ),
+    genconv_sigma: (pb, _l2r, sigma, _ts, env, st, cmp, x, y) => @kernel.vm_conv_gen(
+      pb,
+      evars_of_evar_map(sigma),
+      env,
+      st,
+      cmp,
+      x,
+      y,
+    ),
+  }
+  infer_conv_gen(vm_genconv, catch_incon=true, pb~, env, sigma, t1, t2)
 }
 
 ///|
-/// [native_infer_conv ?pb env sigma t1 t2] (no native compiler: default
-/// conversion).
+/// [native_infer_conv ?pb env sigma t1 t2]
 pub fn native_infer_conv(
   pb? : @kernel.ConvPb = CUMUL,
   env : @kernel.Env,
@@ -493,7 +509,27 @@ pub fn native_infer_conv(
   t1 : @kernel.Constr,
   t2 : @kernel.Constr,
 ) -> @engine.EvarMap? raise {
-  infer_conv_gen(default_genconv(), catch_incon=true, pb~, env, sigma, t1, t2)
+  let native_genconv : Genconv = {
+    genconv_problems: (pb, _l2r, sigma, _ts, env, st, cmp, x, y) => @kernel.native_conv_gen(
+      pb,
+      evars_of_evar_map(sigma),
+      env,
+      st,
+      cmp,
+      x,
+      y,
+    ),
+    genconv_sigma: (pb, _l2r, sigma, _ts, env, st, cmp, x, y) => @kernel.native_conv_gen(
+      pb,
+      evars_of_evar_map(sigma),
+      env,
+      st,
+      cmp,
+      x,
+      y,
+    ),
+  }
+  infer_conv_gen(native_genconv, catch_incon=true, pb~, env, sigma, t1, t2)
 }
 
 // Special-purpose reduction -------------------------------------------------

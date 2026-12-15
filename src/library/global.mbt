@@ -14,7 +14,8 @@
 //   unknown names, as their kernel counterparts ([Env::lookup_constant]);
 //   [lookup_named], [lookup_module] and [lookup_modtype] raise [NotFound]
 //   (the OCaml [Not_found]).
-// * There is no bytecode VM nor native compiler: [export] returns only the
+// * The VM code of constants is compiled on demand (PORTING.md, Virtual
+//   machine) and there is no native compiler: [export] returns only the
 //   kernel [CompiledLibrary], [import] takes no VM segment, and [set_VM] /
 //   [set_native_compiler] only record the flags (as Safe_typing does).
 // * [NewProfile] instrumentation is not ported.

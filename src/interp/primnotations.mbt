@@ -39,10 +39,6 @@
 // * [NotAValidPrimToken] is the private suberror [PrimNotAValidPrimToken].
 //   [uninterp] catches [Type_errors.TypeError] and [PretypeError] (also when
 //   wrapped in [@lib.LocatedError]) and [NotAValidPrimToken], as in OCaml.
-// * [TokenValue.make]: there is no bytecode VM in this port, so the
-//   [enable_VM] branch ([Vnorm.cbv_vm]) is not available and terms are
-//   always normalized with [Tacred.compute] ([@pretyping.compute]), which is
-//   what OCaml does when the VM is disabled.
 // * [token_kind] is specialised to [PrimTokenValue] arguments, stored in
 //   arrays ([Constr.decompose_app] instead of [decompose_app_list]).
 // * [Environ.QConstruct/QInd/QConstant/QGlobRef.equal] are [==] (the
@@ -457,14 +453,26 @@ fn PrimTokenValue::kind(self : PrimTokenValue) -> PrimTokenKind {
 }
 
 ///|
-/// [TokenValue.make]: no VM in this port, [Tacred.compute] is always used.
+/// [TokenValue.make]
 fn PrimTokenValue::make(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Judgment,
 ) -> PrimTokenValue raise {
-  let c_ = @pretyping.compute(env, sigma, c.uj_val)
-  { c: c_ }
+  let flags = env.typing_flags()
+  if flags.enable_VM {
+    // Don't share the subterms, they are going to be reified away
+    // immediately
+    let flags : @pretyping.VmFlags = {
+      vm_normalize_params: true,
+      vm_share_values: false,
+    }
+    let c_ = @pretyping.cbv_vm(flags~, env, sigma, c.uj_val, c.uj_type)
+    { c: c_ }
+  } else {
+    let c_ = @pretyping.compute(env, sigma, c.uj_val)
+    { c: c_ }
+  }
 }
 
 ///|

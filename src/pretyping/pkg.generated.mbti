@@ -1985,8 +1985,8 @@ pub struct GenargType[R, G, T] {
 pub fn[R, G, T] GenargType::argument_type(Self[R, G, T]) -> ArgumentType
 
 pub(all) struct Genconv {
-  genconv_problems : (@kernel.ConvPb, Bool, @engine.EvarMap, @kernel.TransparentState, @kernel.Env, @engine.UnivProblemSet, @kernel.UniverseCompare[@engine.UnivProblemSet, Error], @kernel.Constr, @kernel.Constr) -> Result[@engine.UnivProblemSet, Error?]
-  genconv_sigma : (@kernel.ConvPb, Bool, @engine.EvarMap, @kernel.TransparentState, @kernel.Env, @engine.EvarMap, @kernel.UniverseCompare[@engine.EvarMap, Error], @kernel.Constr, @kernel.Constr) -> Result[@engine.EvarMap, Error?]
+  genconv_problems : (@kernel.ConvPb, Bool, @engine.EvarMap, @kernel.TransparentState, @kernel.Env, @engine.UnivProblemSet, @kernel.UniverseCompare[@engine.UnivProblemSet, Error], @kernel.Constr, @kernel.Constr) -> Result[@engine.UnivProblemSet, Error?] raise
+  genconv_sigma : (@kernel.ConvPb, Bool, @engine.EvarMap, @kernel.TransparentState, @kernel.Env, @engine.EvarMap, @kernel.UniverseCompare[@engine.EvarMap, Error], @kernel.Constr, @kernel.Constr) -> Result[@engine.EvarMap, Error?] raise
 }
 
 pub struct GenericArgument[L] {

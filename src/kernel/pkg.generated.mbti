@@ -430,7 +430,7 @@ pub fn check_assumption(Env, BinderAnnot, Constr, Constr) -> Unit raise TypeErro
 
 pub fn check_case_info(Env, Inductive, Instance, CaseInfo) -> Unit raise TypeError
 
-pub fn check_cast(Env, Judgment, CastKind, TypeJudgment) -> Unit raise TypeError
+pub fn check_cast(Env, Judgment, CastKind, TypeJudgment) -> Unit raise
 
 pub fn check_cofix(Env, CoFixpoint, evars? : EvarHandler) -> Unit raise
 
@@ -1290,6 +1290,10 @@ pub fn mp_of_delta(DeltaResolver, ModPath) -> ModPath
 
 pub fn names_info(CookingInfo) -> @sorted_set.SortedSet[String]
 
+pub fn native_conv(ConvPb, GenlambdaEvars, Env, Constr, Constr) -> Result[Unit, Unit] raise
+
+pub fn[S, E] native_conv_gen(ConvPb, GenlambdaEvars, Env, S, UniverseCompare[S, E], Constr, Constr) -> Result[S, E?] raise
+
 pub fn new_global_sort(SafeEnvironment) -> (QGlobal, SafeEnvironment) raise
 
 pub fn nf_relevance(Env, Relevance) -> Relevance
@@ -2029,6 +2033,8 @@ pub fn vm_set_field(Value, Int32, Value) -> Unit
 pub fn vm_val_of_constr(share~ : Bool, Env, GenlambdaEvars, Constr) -> Value raise
 
 pub fn vm_whd_val(Value) -> VKind
+
+pub let w_native_disabled : @lib.Warning
 
 pub fn whd_stack(ClosInfos, ClosTab, FConstr, @list.List[StackMember]) -> (FConstr, @list.List[StackMember])
 
