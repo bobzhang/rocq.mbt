@@ -1122,3 +1122,40 @@ test "e2e: vm_compute and VMcast" {
     #|     : fact (S (S (S O))) = mul (S (S O)) (S (S (S O)))
   ))
 }
+
+///|
+/// Regression test of a fixed upstream bug: [Vnorm.nf_cofix] reads the
+/// bodies of a cofixpoint with types lifted over the cofixpoints (upstream
+/// does not, and prints an ill-typed term under outer binders); the result
+/// of [vm_compute] is re-typechecked by [Definition].
+test "e2e: vm_compute reads back cofixpoints under binders" {
+  let gram = @parsing.Procq::freeze()
+  defer @parsing.Procq::unfreeze(gram)
+  let s0 = @vernac.freeze_full_state()
+  defer (@vernac.unfreeze_full_state(s0) catch { _ => () })
+  let t = e2e_new("E2eVmCofix")
+  t.prelude()
+  ignore(
+    t.run(
+      "CoInductive Stream (A : Type) := SCons : A -> Stream A -> Stream A.",
+    ),
+  )
+  let term = "(fun (A : Type) (x : A) => cofix g (y : A) : Stream A := SCons A x (g y))"
+  inspect(t.run("Eval vm_compute in \{term}."), content=(
+    #||     = fun (A : Type) (x : A) =>
+    #|       cofix Fcofix (x0 : A) : Stream A := SCons A x (Fcofix x0)
+    #|     : forall A : Type, A -> A -> Stream A
+  ))
+  inspect(t.run("Eval cbv in \{term}."), content=(
+    #||     = fun (A : Type) (x : A) =>
+    #|       cofix g (y : A) : Stream A := SCons A x (g y)
+    #|     : forall A : Type, A -> A -> Stream A
+  ))
+  inspect(t.run("Definition t := Eval vm_compute in \{term}."), content=(
+    #|Info: |t is defined
+  ))
+  inspect(t.run("Check t."), content=(
+    #||t
+    #|     : forall A : Type, A -> A -> Stream A
+  ))
+}
