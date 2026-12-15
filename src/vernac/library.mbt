@@ -9,7 +9,8 @@
 //   dependencies with their digests, toolchain, library attributes),
 //   "library" ([library_disk]: the compiled kernel library and the synterp
 //   and interp [Declaremods.library_objects]) and "opaques" (the table of
-//   opaque proofs). There is no "vm" segment (no bytecode). The digest of
+//   opaque proofs). There is no "vm" segment (the VM code of
+//   constants is compiled on demand, PORTING.md, Virtual machine). The digest of
 //   the "library" segment (its MD5, in hexadecimal) identifies this version
 //   of the library (the one leading to "inconsistent assumptions"
 //   messages).
@@ -48,8 +49,9 @@
 //   opaque table of its library (found with the record's [handle],
 //   [Opaqueproof.repr]) gives the monomorphic/polymorphic kind of the
 //   private universes and the "unchecked" flag.
-// - No VM / native compiler: there is no [library_vm] / [Vmlibrary]
-//   component; [register_native_library] records the library in the
+// - VM and native code compiled on demand (no ahead-of-time native
+//   compilation, PORTING.md, Native compiler): there is no
+//   [library_vm] / [Vmlibrary] component; [register_native_library] records the library in the
 //   NATIVE-LIBRARY-LOAD summary but there is no [Nativelib.enable_library];
 //   [save_library_to ~output_native_objects:true] compiles no native code;
 //   [Nativelib.get_load_paths := get_used_load_paths] has no hook to set
@@ -348,7 +350,7 @@ fn lib_register_loaded_library(root~ : Bool, m : LibraryT) -> Unit {
 }
 
 ///|
-/// [register_native_library] (no native compiler: see the header).
+/// [register_native_library] (no ahead-of-time native compilation: see the header).
 fn lib_register_native_library(libname : @kernel.DirPath) -> Unit {
   if @library.Global::typing_flags().enable_native_compiler &&
     !lib_loaded_native_libraries.val.contains(libname) {
@@ -1002,7 +1004,8 @@ pub fn Library::save_library(dir : @kernel.DirPath) -> LibraryT raise {
 /// [Library.save_library_to]: end the compilation of a library and save it
 /// to a ".vo" file, or a ".vos" file, depending on the [todo_proofs]
 /// argument. [output_native_objects]: when producing vo objects, also
-/// compile the native-code version (no native compiler here).
+/// compile the native-code version (not implemented: native code is
+/// compiled on demand, PORTING.md, Native compiler).
 pub fn Library::save_library_to(
   todo_proofs : TodoProofs,
   output_native_objects~ : Bool,
@@ -1029,7 +1032,8 @@ pub fn Library::save_library_to(
   let (sd, md) = lib_save_library_struct(output_native_objects~, dir)
   // Writing vo payload
   lib_save_library_base(f, sd, md, opaque_table)
-  // Writing native code files: no native compiler
+  // Writing native code files: not implemented (native code is compiled on
+  // demand)
 }
 
 ///|

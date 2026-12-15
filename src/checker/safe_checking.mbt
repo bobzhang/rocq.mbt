@@ -2,7 +2,8 @@
 // safe environment after re-checking its module with the kernel.
 //
 // Deviations:
-// - No VM (PORTING.md, Kernel: Casts): there is no [vmlibrary] to recompile
+// - VM code is compiled on demand (PORTING.md, Virtual machine): there is
+//   no [vmlibrary] to recompile
 //   nor to hand to [Safe_typing.import] (upstream hands an empty table with
 //   the default -bytecode-compiler no); [vm_library_of] does not exist.
 // - The [assert] on undeclared qualities aborts (uncaught [Assert_failure]

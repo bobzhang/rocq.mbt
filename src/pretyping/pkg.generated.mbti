@@ -101,6 +101,8 @@ pub fn cbv_norm(CbvInfos, @kernel.Constr) -> @kernel.Constr raise
 
 pub fn cbv_norm_flags(@kernel.Reds, strong~ : Bool, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @kernel.Constr raise
 
+pub fn cbv_vm(flags? : VmFlags, @kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> @kernel.Constr raise
+
 pub fn check(@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> @engine.EvarMap raise
 
 pub fn check_actual_type(@kernel.Env, @engine.EvarMap, @kernel.Judgment, @kernel.Constr) -> @engine.EvarMap raise
@@ -280,6 +282,8 @@ pub fn default_occurrences_selection(allowed_evars? : AllowedEvars, @kernel.Tran
 pub let default_pretyper : Pretyper
 
 pub fn default_unify_flags() -> UnificationFlags
+
+pub let default_vm_flags : VmFlags
 
 pub fn define_evar_as_inductive(@kernel.Env, @engine.EvarMap, (Int32, @clib.SList[@kernel.Constr]), @kernel.Inductive) -> (@engine.EvarMap, (@kernel.Inductive, @kernel.Instance), Array[@kernel.Constr]) raise
 
@@ -2780,6 +2784,11 @@ pub fn ValuePattern::equal(@kernel.Env, Self, Self) -> Bool
 pub fn ValuePattern::of_constr(@engine.EvarMap, @kernel.Constr) -> (Self, Int32?, @list.List[@kernel.Constr]) raise @kernel.DestKO
 pub fn ValuePattern::print(Self) -> @lib.Pp raise @clib.NotFound
 pub impl Compare for ValuePattern
+
+pub(all) struct VmFlags {
+  vm_normalize_params : Bool
+  vm_share_values : Bool
+}
 
 pub enum WarningSchemeAll {
 }

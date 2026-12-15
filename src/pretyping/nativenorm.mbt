@@ -54,7 +54,7 @@ fn nativenorm_anomaly(s : String) -> Error {
 }
 
 ///|
-fn invert_tag(cst : Bool, tag : Int, reloc_tbl : Array[(Int, Int)]) -> Int raise {
+fn nn_invert_tag(cst : Bool, tag : Int, reloc_tbl : Array[(Int, Int)]) -> Int raise {
   for j in 0..<reloc_tbl.length() {
     let (tagj, arity) = reloc_tbl[j]
     if tag == tagj && ((cst && arity == 0) || !(cst || arity == 0)) {
@@ -95,7 +95,7 @@ fn nn_app_type(
 }
 
 ///|
-fn find_rectype_a(
+fn nn_find_rectype_a(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
@@ -127,7 +127,7 @@ fn construct_of_constr(
       let (mib, mip) = @kernel.lookup_mind_specif(env, ind)
       let nparams = mib.mind_nparams
       let params = l[0:nparams].to_owned()
-      let i = invert_tag(cst, tag, reloc_tbl(mip))
+      let i = nn_invert_tag(cst, tag, reloc_tbl(mip))
       let ctyp = instantiate_constructor_params(
         { ind, idx: i },
         u,
@@ -144,7 +144,7 @@ fn construct_of_constr(
 }
 
 ///|
-fn construct_of_constr_const(
+fn nn_construct_of_constr_const(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   tag : Int,
@@ -154,7 +154,7 @@ fn construct_of_constr_const(
 }
 
 ///|
-fn get_case_annot(decls : @list.List[@kernel.RelDecl]) -> Array[@kernel.BinderAnnot] {
+fn nn_get_case_annot(decls : @list.List[@kernel.RelDecl]) -> Array[@kernel.BinderAnnot] {
   decls.rev().map(d => d.annot()).to_array()
 }
 
@@ -167,7 +167,7 @@ priv struct BranchType {
 }
 
 ///|
-fn build_branches_type(
+fn nn_build_branches_type(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   mib : @kernel.MutualInductiveBody,
@@ -189,7 +189,7 @@ fn build_branches_type(
       paramsl,
     )
     let (decl, indapp) = whd_decompose_prod(env, sigma, typi)
-    let ((ind1, u1), cargs) = find_rectype_a(env, sigma, indapp)
+    let ((ind1, u1), cargs) = nn_find_rectype_a(env, sigma, indapp)
     let nparams = params.length()
     let carity = rtbl[i].1
     let crealargs = cargs[nparams:].to_owned()
@@ -206,7 +206,7 @@ fn build_branches_type(
       @kernel.mk_app(papp, [dep_cstr])
     }
     let decl_with_letin = ctx.decls.take(mip.mind_consnrealdecls[i])
-    let nas = get_case_annot(decl_with_letin).map(na => {
+    let nas = nn_get_case_annot(decl_with_letin).map(na => {
       ..na,
       relevance: @kernel.subst_instance_relevance(u, na.relevance),
     })
@@ -229,7 +229,7 @@ fn build_branches_type(
 }
 
 ///|
-fn build_case_type(
+fn nn_build_case_type(
   pctx : @kernel.RelContext,
   p : @kernel.Constr,
   realargs : Array[@kernel.Constr],
@@ -293,7 +293,7 @@ fn NNorm::nf_val(
       let body = self.nf_val(env, q.apply(f, q.mk_rel_accu(lvl)), codom)
       Lambda(name, dom, body)
     }
-    Vconst(n) => construct_of_constr_const(env, self.sigma, n, typ)
+    Vconst(n) => nn_construct_of_constr_const(env, self.sigma, n, typ)
     Vint64(i) => Int(i)
     Vfloat64(f) => Float(f)
     Vstring(s) => String(s)
@@ -444,7 +444,7 @@ fn NNorm::nf_atom(
     Aproj(ind, k, c) => {
       let (c, cty) = self.nf_accu_type(env, c)
       let (p, r) = nn_get_proj(env, ind, k)
-      let ((_, u), _) = find_rectype_a(env, self.sigma, cty)
+      let ((_, u), _) = nn_find_rectype_a(env, self.sigma, cty)
       let r = @kernel.subst_instance_relevance(u, r)
       Proj(p, r, c)
     }
@@ -471,7 +471,7 @@ fn NNorm::nf_atom_type(
     Avar(id) => (Var(id), @kernel.type_of_variable(env, id))
     Acase(ans, accu, p, bs) => {
       let (a, ta) = self.nf_accu_type(env, accu)
-      let ((ind, u), allargs) = find_rectype_a(env, sigma, ta)
+      let ((ind, u), allargs) = nn_find_rectype_a(env, sigma, ta)
       let (mib, mip) = @kernel.lookup_mind_specif(env, ind)
       let nparams = mib.mind_nparams
       let params = allargs[0:nparams].to_owned()
@@ -485,7 +485,7 @@ fn NNorm::nf_atom_type(
       }
       let (p, relevance) = self.nf_predicate(env, p, pctx)
       // the types of the branches
-      let btypes = build_branches_type(
+      let btypes = nn_build_branches_type(
         env, sigma, mib, mip, ind, u, params, pctx, p,
       )
       // the branches
@@ -498,9 +498,9 @@ fn NNorm::nf_atom_type(
           ({ names: bt.nas, body: @kernel.exliftn(bt.lft, b) } : @kernel.CaseBranch),
         )
       }
-      let tcase = build_case_type(pctx, p, realargs, a)
+      let tcase = nn_build_case_type(pctx, p, realargs, a)
       let ret : @kernel.CaseReturn = {
-        names: get_case_annot(pctx.decls),
+        names: nn_get_case_annot(pctx.decls),
         body: p,
         relevance,
       }

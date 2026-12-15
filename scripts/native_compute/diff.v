@@ -1,15 +1,18 @@
 (** Differential tests of the native compiler (native_compute, NATIVEcast):
-    each term is normalised with native_compute, lazy and cbv, and the
-    normal forms must be syntactically equal (constr_eq: up to the names of
-    the binders). Where the normal forms legitimately differ (eta-expanded
+    each term is normalised with native_compute, vm_compute (the reference
+    evaluator), lazy and cbv, and the normal forms must be syntactically
+    equal (constr_eq: up to the names of the binders). Where the normal
+    forms of the reduction machines legitimately differ (eta-expanded
     functions: the native compiler reads functional values back as
     lambdas, as the VM does), the native result is compared with the
-    expected term. Run by scripts/native_compute.sh. *)
+    expected term and with vm_compute. Run by scripts/native_compute.sh. *)
 From Corelib Require Import ListDef BinNums PosDef IntDef NatDef PrimInt63
   Uint63Axioms Sint63Axioms PrimFloat FloatOps PrimArray PrimString.
 
 Ltac same t :=
   let a := eval native_compute in t in
+  let v := eval vm_compute in t in
+  first [ constr_eq a v | fail 1 "native_compute and vm_compute differ:" a "<>" v ];
   let b := eval lazy in t in
   let c := eval cbv in t in
   first [ constr_eq a b | fail 1 "native_compute and lazy differ:" a "<>" b ];
@@ -17,6 +20,8 @@ Ltac same t :=
 
 Ltac native_is t r :=
   let a := eval native_compute in t in
+  let v := eval vm_compute in t in
+  first [ constr_eq a v | fail 1 "native_compute and vm_compute differ:" a "<>" v ];
   first [ constr_eq a r | fail 1 "unexpected native_compute result:" a "<>" r ].
 
 Tactic Notation "SAME" constr(u) := same u.

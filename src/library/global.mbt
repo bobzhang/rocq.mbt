@@ -14,7 +14,8 @@
 //   unknown names, as their kernel counterparts ([Env::lookup_constant]);
 //   [lookup_named], [lookup_module] and [lookup_modtype] raise [NotFound]
 //   (the OCaml [Not_found]).
-// * There is no bytecode VM nor native compiler: [export] returns only the
+// * The VM code of constants is compiled on demand (PORTING.md, Virtual
+//   machine) and native code on demand (PORTING.md, Native compiler): [export] returns only the
 //   kernel [CompiledLibrary], [import] takes no VM segment, and [set_VM] /
 //   [set_native_compiler] only record the flags (as Safe_typing does).
 // * [NewProfile] instrumentation is not ported.
@@ -634,7 +635,8 @@ pub fn Global::start_library(dir : @kernel.DirPath) -> @kernel.ModPath {
 }
 
 ///|
-/// Global.export ([export] is a reserved word). No VM / native segments are produced.
+/// Global.export ([export] is a reserved word). No VM / native segments are produced
+/// (VM code is compiled on demand).
 pub fn Global::export_(
   output_native_objects~ : Bool,
   s : @kernel.DirPath,
@@ -643,7 +645,8 @@ pub fn Global::export_(
 }
 
 ///|
-/// Global.import ([import] is a keyword). There is no VM segment to pass.
+/// Global.import ([import] is a keyword). There is no VM segment to pass (VM
+/// code is compiled on demand).
 pub fn Global::import_(
   c : @kernel.CompiledLibrary,
   d : @kernel.VoDigest,

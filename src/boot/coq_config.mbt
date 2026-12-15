@@ -17,14 +17,13 @@
 //   would write (they are only printed by [-config]).
 // - [arch] is ["unknown"] (configure runs [uname -s]); [browser] is
 //   therefore the generic [xdg-open "%s"].
-// - [bytecode_compiler] is [true] (configure's default; there is no VM in
-//   this port, the kernel and Redexpr emulate it with the reduction
-//   machines, see PORTING.md); [native_compiler] is
+// - [bytecode_compiler] is [true] (configure's default; the bytecode VM is
+//   ported, see PORTING.md, Virtual machine); [native_compiler] is
 //   [NativeOn(ondemand=true)], not configure's default ([NativeOff]): the
 //   native compiler generates WebAssembly and needs no external OCaml
-//   toolchain (src/nativecomp, see PORTING.md); it is still disabled at
-//   run time (as if configured off) when no WebAssembly engine is
-//   installed;
+//   toolchain (src/nativecomp, see PORTING.md, Native compiler); it is
+//   still disabled at run time (as if configured off) when no WebAssembly
+//   engine is installed;
 //   [has_natdynlink] is [false] (no dynamic linking: plugins are statically
 //   linked).
 // - [vo_version] is the number configure computes for 9.4+alpha

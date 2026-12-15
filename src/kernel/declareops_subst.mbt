@@ -8,7 +8,8 @@
 // * Opaque proofs: as upstream ([Opaqueproof.subst_opaque]), the
 //   substitution is pushed on the list of pending substitutions of the proof
 //   ([OpaqueRepr]), applied when the body is forced.
-// * There is no VM code ([const_body_code], [mind_reloc_tbl]) to substitute.
+// * There is no VM code ([const_body_code], [mind_reloc_tbl]) to substitute:
+//   it is compiled on demand (PORTING.md, Virtual machine).
 // * Aliases ([const_aliasing], [mind_aliasing]) are canonical kernel names;
 //   substituting them is [subst_constant]/[subst_mind] (see mod_subst.mbt).
 // * [mind_recargs] (absent from recent OCaml versions, which only keep the

@@ -7,7 +7,8 @@
 // safe_typing_decls.mbt, modules/libraries/sections in safe_typing_mod.mbt.
 //
 // Deviations from OCaml (see also PORTING.md):
-// * No VM / native compilation: [set_vm_library], [vm_state],
+// * VM code compiled on demand (PORTING.md, Virtual machine), no native
+//   compilation: [set_vm_library], [vm_state],
 //   [push_const_bytecode], [compile_bytecode], [recompile_vm_library],
 //   [empty_vm_library] and the [Nativelibrary] part of [export] are not
 //   ported; [import] takes no [Vmlibrary.on_disk] argument and [export]
@@ -360,13 +361,13 @@ pub fn set_unfold_height_heuristic(
 }
 
 ///|
-/// Safe_typing.set_VM (flag only: there is no VM in this port)
+/// Safe_typing.set_VM (flag only: VM code is compiled on demand)
 pub fn set_VM(b : Bool, senv : SafeEnvironment) -> SafeEnvironment raise {
   set_typing_flags({ ..senv.env.typing_flags(), enable_VM: b, }, senv)
 }
 
 ///|
-/// Safe_typing.set_native_compiler (flag only: no native compiler)
+/// Safe_typing.set_native_compiler (flag only: native code is compiled on demand)
 pub fn set_native_compiler(
   b : Bool,
   senv : SafeEnvironment,

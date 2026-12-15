@@ -1,10 +1,11 @@
 // Port of kernel/typeops.ml: the type inference engine of the kernel.
 //
 // Differences with the OCaml implementation:
-// - [VMcast] uses the default conversion (no VM); [NATIVEcast] uses the
-//   native compiler through [native_conv_hook], installed by the native
-//   compiler (src/nativecomp) when a WebAssembly engine is available, and
-//   the default conversion otherwise.
+// - [NATIVEcast] is checked by [Nativeconv.native_conv]
+//   (src/kernel/nativeconv.mbt), which uses the native compiler of
+//   src/nativecomp through [native_conv_hook] when it is installed and
+//   enabled, and falls back to the VM as upstream does when the native
+//   compiler is disabled.
 
 ///|
 priv suberror ArgumentsMismatch
@@ -421,24 +422,19 @@ pub fn type_of_product(env : Env, s1 : Sort, s2 : Sort) -> Constr {
 }
 
 ///|
-/// [Nativeconv.native_conv CUMUL]: set by the native compiler
-/// (src/nativecomp) when it is available; it decides itself what to do when
-/// the native compiler is disabled in the typing flags.
-pub let native_conv_hook : Ref[((Env, Constr, Constr) -> Bool)?] = Ref(None)
-
-///|
-/// Typeops.check_cast. [VMcast] uses the default conversion (no VM);
-/// [NATIVEcast] uses the native compiler when it is available.
+/// Typeops.check_cast
 fn check_cast_k(
   env : Env,
   c : Constr,
   ct : Constr,
   k? : CastKind = DEFAULTcast,
   expected_type : Constr,
-) -> Unit raise TypeError {
-  let ok = match (k, native_conv_hook.val) {
-    (NATIVEcast, Some(native_conv)) => native_conv(env, ct, expected_type)
-    _ => default_conv(CUMUL, env, ct, expected_type)
+) -> Unit raise {
+  let ok = match k {
+    VMcast => vm_conv(CUMUL, env, ct, expected_type) is Ok(_)
+    DEFAULTcast => default_conv(CUMUL, env, ct, expected_type)
+    NATIVEcast =>
+      native_conv(CUMUL, empty_evars(env), env, ct, expected_type) is Ok(_)
   }
   if !ok {
     raise TypeError(env, ActualType(make_judge(c, ct), expected_type))
@@ -1313,7 +1309,7 @@ pub fn check_cast(
   cj : Judgment,
   k : CastKind,
   tj : TypeJudgment,
-) -> Unit raise TypeError {
+) -> Unit raise {
   check_cast_k(env, cj.uj_val, cj.uj_type, k~, tj.utj_val)
 }
 

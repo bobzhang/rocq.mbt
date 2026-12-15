@@ -3,7 +3,11 @@
 //
 // The universe state is generic as upstream ([S] with its comparison
 // functions); a failed comparison with an error is raised as
-// [ConvUnivError] and turned back into [Err(Some e)].
+// [ConvUnivError] and turned back into [Err(Some e)]. The warning
+// [native-compiler-disabled], the fallback to the VM when the native
+// compiler is disabled and the wrapper [native_conv] are in
+// src/kernel/nativeconv.mbt (which this package depends on); the kernel
+// reaches [kernel_native_conv] through [@kernel.native_conv_hook].
 
 ///|
 priv suberror ConvFail {
@@ -278,84 +282,35 @@ pub fn[S, E] native_conv_gen(
 }
 
 ///|
-/// Nativeconv.native_conv (kernel): conversion against the universe graph.
-pub fn native_conv(
+/// The native compiler in [Nativeconv.native_conv] of the kernel
+/// ([@kernel.native_conv_hook], used by [Typeops.check_cast] for
+/// [NATIVEcast]): upstream's inner [native_conv_gen] at the state
+/// [(universes, checked_universes)], on closed terms. Errors of the native
+/// code (a trap, a stack overflow, a dead worker process) are raised, as
+/// upstream's compilation and execution errors are.
+fn kernel_native_conv(
   pb : @kernel.ConvPb,
   sigma : @kernel.GenlambdaEvars,
   env : @kernel.Env,
   t1 : @kernel.Constr,
   t2 : @kernel.Constr,
-) -> Bool raise {
-  let univs = env.universes()
-  let b = if pb == CUMUL {
-    @kernel.leq_constr_univs(univs, t1, t2)
-  } else {
-    @kernel.eq_constr_univs(univs, t1, t2)
+) -> Result[Unit, Unit] raise {
+  let r = native_conv_gen(
+    pb,
+    sigma,
+    env,
+    env.universes(),
+    @kernel.checked_universes,
+    t1,
+    t2,
+  ) catch {
+    NativeError(s) => raise @lib.UserError(None, @lib.str(s))
+    e => raise e
   }
-  if b {
-    return true
-  }
-  let t1 = @kernel.it_mk_lambda_or_letin(t1, env.rel_context())
-  let t2 = @kernel.it_mk_lambda_or_letin(t2, env.rel_context())
-  native_conv_gen(pb, sigma, env, univs, @kernel.checked_universes, t1, t2)
-  is Ok(_)
-}
-
-///|
-/// [Nativeconv.w_native_disabled] (looked up by name by the other users of
-/// the warning, e.g. src/tactics/redexpr.mbt and src/sysinit/coqinit.mbt).
-pub let w_native_disabled : @lib.Warning = match
-  @lib.CWarnings::get_warning("native-compiler-disabled") {
-  There(w) => w
-  _ =>
-    @lib.CWarnings::create_warning(
-      from=[@lib.CoreCategories::native_compiler()],
-      name="native-compiler-disabled",
-    )
-}
-
-///|
-/// [Nativeconv.warn_no_native_compiler]
-pub let warn_no_native_compiler : @lib.WarnMsg[Unit] = @lib.CWarnings::create_in(
-  w_native_disabled,
-  _ => @lib.strbrk("Native compiler is disabled,") +
-    @lib.strbrk(" falling back to VM conversion test."),
-)
-
-///|
-/// Not upstream: the native code failed (e.g. its stack overflowed); the
-/// kernel then decides the conversion with its own (trusted) algorithm.
-let warn_native_conv_failed : @lib.WarnMsg[String] = @lib.CWarnings::create_in(
-  w_native_disabled,
-  s => @lib.strbrk("Native conversion test failed (") +
-    @lib.str(s) +
-    @lib.strbrk("), falling back to the default conversion test."),
-)
-
-///|
-/// The NATIVEcast conversion of the kernel ([Typeops.check_cast]):
-/// [Nativeconv.native_conv CUMUL (Genlambda.empty_evars env) env].
-/// Without the native compiler in the typing flags, it warns and uses the
-/// default conversion (there is no VM conversion yet: see PORTING.md).
-fn kernel_native_conv(
-  env : @kernel.Env,
-  t1 : @kernel.Constr,
-  t2 : @kernel.Constr,
-) -> Bool {
-  if !env.typing_flags().enable_native_compiler {
-    // the kernel's errors are type errors: a warning turned into an error
-    // cannot be raised from here and is dropped
-    warn_no_native_compiler.warn(()) catch {
-      _ => ()
-    }
-    return @kernel.default_conv(CUMUL, env, t1, t2)
-  }
-  native_conv(CUMUL, @kernel.empty_evars(env), env, t1, t2) catch {
-    e => {
-      warn_native_conv_failed.warn("\{e}") catch {
-        _ => ()
-      }
-      @kernel.default_conv(CUMUL, env, t1, t2)
-    }
+  match r {
+    Ok(_) => Ok(())
+    Err(None) => Err(())
+    // checked_universes cannot raise this
+    Err(Some(_)) => abort("Nativeconv.native_conv: unexpected universe error")
   }
 }

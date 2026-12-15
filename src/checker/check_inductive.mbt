@@ -4,8 +4,8 @@
 //
 // Deviations:
 // - [InductiveMismatch] is a suberror.
-// - [mind_reloc_tbl] does not exist (no VM, see PORTING.md, Kernel: Casts),
-//   so it is not compared; every other field is.
+// - [mind_reloc_tbl] is not a field (the VM computes it from the other
+//   fields, PORTING.md, Virtual machine), so it is not compared; every other field is.
 // - [assert] failures (shape of the record information, template
 //   parameters) abort, as uncaught [Assert_failure]s would end upstream's
 //   checker; [mind_recargs] (not compared upstream either: the automaton
@@ -371,7 +371,7 @@ fn chk_check_packet(
   )
   check("mind_nb_args", ind.mind_nb_args == p.mind_nb_args)
   check("mind_nb_constant", ind.mind_nb_constant == p.mind_nb_constant)
-  // mind_reloc_tbl: no VM
+  // mind_reloc_tbl: computed from mind_consnrealargs
 }
 
 ///|

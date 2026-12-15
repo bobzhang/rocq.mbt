@@ -15,9 +15,10 @@
 //   are upstream's [PrivatePolymorphic _, Monomorphic] case, the [assert
 //   false] (an empty set cannot be told from [PrivateMonomorphic ()], see
 //   [chk_opaque_universes]).
-// - No VM: [Modops.compile_signature] is never called (the bytecode of
-//   implementations is only compiled with -bytecode-compiler yes upstream,
-//   and there is no bytecode compiler here).
+// - [Modops.compile_signature] is never called (the bytecode of
+//   implementations is only compiled with -bytecode-compiler yes upstream;
+//   here the VM code of constants is compiled on demand, PORTING.md,
+//   Virtual machine).
 // - [Partial_subst] (whose implementation is private to the kernel port) is
 //   [ChkLincheck] here: only the write-once discipline matters, the values
 //   are units except the number of arguments of term holes. Its errors are
@@ -755,7 +756,7 @@ fn chk_check_module(
         sign_struct,
         @kernel.mod_type(mb),
       )
-      // (no VM: the bytecode of the implementation is not compiled)
+      // (the bytecode of the implementation is compiled on demand)
       let st = chk_check_signature(env, st, sign_struct, mp, reso)
       (Some((sign_struct, reso)), st)
     }

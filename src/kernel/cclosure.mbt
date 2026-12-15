@@ -1452,7 +1452,7 @@ fn get_nth_arg(
 }
 
 ///|
-fn usubs_cons(x : FConstr, e : USubs) -> USubs {
+pub fn usubs_cons(x : FConstr, e : USubs) -> USubs {
   { subs: subs_cons(Regular(x), e.subs), univs: e.univs, }
 }
 

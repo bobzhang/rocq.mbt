@@ -17,10 +17,6 @@
 //   [UniverseCompare] callbacks cannot raise, such an error is stored in a
 //   cell, the conversion is stopped with [Err(None)] and the error is
 //   re-raised after [generic_conv] returns.
-// * [vm_infer_conv]: there is no VM; it uses the default conversion (as
-//   the kernel does for [VMcast]). [native_infer_conv] uses the native
-//   compiler (src/nativecomp); without a WebAssembly engine in the program
-//   it uses the default conversion.
 // * [Reduction.NotArity] is [@kernel.NotArity] (read-only outside the
 //   kernel: the raised value is obtained once from [Environ.dest_arity]); [Invalid_argument] of the
 //   [whd_decompose_*_n*] functions is [InvalidArgument]; the [anomaly] of
@@ -473,7 +469,7 @@ pub fn infer_conv(
 }
 
 ///|
-/// [vm_infer_conv ?pb env sigma t1 t2] (no VM: default conversion).
+/// [vm_infer_conv ?pb env sigma t1 t2]
 pub fn vm_infer_conv(
   pb? : @kernel.ConvPb = CUMUL,
   env : @kernel.Env,
@@ -481,46 +477,52 @@ pub fn vm_infer_conv(
   t1 : @kernel.Constr,
   t2 : @kernel.Constr,
 ) -> @engine.EvarMap? raise {
-  infer_conv_gen(default_genconv(), catch_incon=true, pb~, env, sigma, t1, t2)
+  let vm_genconv : Genconv = {
+    genconv_problems: (pb, _l2r, sigma, _ts, env, st, cmp, x, y) => @kernel.vm_conv_gen(
+      pb,
+      evars_of_evar_map(sigma),
+      env,
+      st,
+      cmp,
+      x,
+      y,
+    ),
+    genconv_sigma: (pb, _l2r, sigma, _ts, env, st, cmp, x, y) => @kernel.vm_conv_gen(
+      pb,
+      evars_of_evar_map(sigma),
+      env,
+      st,
+      cmp,
+      x,
+      y,
+    ),
+  }
+  infer_conv_gen(vm_genconv, catch_incon=true, pb~, env, sigma, t1, t2)
 }
 
 ///|
-/// [Nativeconv.native_conv_gen pb (evars_of_evar_map sigma)], with its
-/// fallback (a warning and the VM conversion, here the default conversion)
-/// when the native compiler is disabled in the typing flags. Without a
-/// WebAssembly engine in the program, the default conversion is used.
+/// [Nativeconv.native_conv_gen pb (evars_of_evar_map sigma)]: the native
+/// compiler of src/nativecomp when it is enabled in the typing flags and a
+/// WebAssembly engine is installed, otherwise upstream's fallback (a
+/// warning and the VM conversion, [@kernel.native_conv_gen]).
 fn[S] native_conv_generic(
   pb : @kernel.ConvPb,
   sigma : @engine.EvarMap,
-  ts : @kernel.TransparentState,
   env : @kernel.Env,
   st : S,
   cmp : @kernel.UniverseCompare[S, Error],
   x : @kernel.Constr,
   y : @kernel.Constr,
 ) -> Result[S, Error?] raise {
-  let fallback = () => @kernel.generic_conv(
-    pb,
-    l2r=false,
-    ts,
-    env,
-    evars=sigma.evar_handler(),
-    st,
-    cmp,
-    x,
-    y,
-  )
-  if !env.typing_flags().enable_native_compiler {
-    @nativecomp.warn_no_native_compiler.warn(())
-    fallback()
-  } else if !@nativecomp.runner_available() {
-    fallback()
-  } else {
-    let evars : @kernel.GenlambdaEvars = { evars_val: sigma.evar_handler() }
+  let evars = evars_of_evar_map(sigma)
+  if env.typing_flags().enable_native_compiler &&
+    @nativecomp.runner_available() {
     @nativecomp.native_conv_gen(pb, evars, env, st, cmp, x, y) catch {
       @nativecomp.NativeError(s) => raise @lib.UserError(None, @lib.str(s))
       e => raise e
     }
+  } else {
+    @kernel.native_conv_gen(pb, evars, env, st, cmp, x, y)
   }
 }
 
@@ -534,11 +536,11 @@ pub fn native_infer_conv(
   t2 : @kernel.Constr,
 ) -> @engine.EvarMap? raise {
   let genconv : Genconv = {
-    genconv_problems: (pb, _, sigma, ts, env, st, cmp, x, y) => native_conv_generic(
-      pb, sigma, ts, env, st, cmp, x, y,
+    genconv_problems: (pb, _, sigma, _, env, st, cmp, x, y) => native_conv_generic(
+      pb, sigma, env, st, cmp, x, y,
     ),
-    genconv_sigma: (pb, _, sigma, ts, env, st, cmp, x, y) => native_conv_generic(
-      pb, sigma, ts, env, st, cmp, x, y,
+    genconv_sigma: (pb, _, sigma, _, env, st, cmp, x, y) => native_conv_generic(
+      pb, sigma, env, st, cmp, x, y,
     ),
   }
   infer_conv_gen(genconv, catch_incon=true, pb~, env, sigma, t1, t2)

@@ -34,6 +34,39 @@ fn init {
   @clib.keep_alive(constr_dbg)
 }
 
+// Vmerrors (vmerrors.mbt)
+
+///|
+fn init {
+  init_vmerrors()
+}
+
+// Vmlambda (vmlambda.mbt)
+
+///|
+fn init {
+  @clib.keep_alive(vmlambda_dump)
+}
+
+// Vmbytegen (vmbytegen.mbt)
+
+///|
+fn init {
+  @clib.keep_alive(vmbytegen_dump)
+}
+
+///|
+fn init {
+  @clib.keep_alive(warn_compile_error)
+}
+
+// Vmsymtable (vmsymtable.mbt)
+
+///|
+fn init {
+  @clib.keep_alive(warn_uncompiled)
+}
+
 // Conversion (conversion.mbt)
 
 ///|
@@ -41,11 +74,30 @@ fn init {
   init_conversion()
 }
 
+// Vconv (vconv.mbt)
+
+///|
+fn init {
+  @clib.keep_alive(warn_bytecode_compiler_failed)
+}
+
 // HConstr (hconstr.mbt)
 
 ///|
 fn init {
   @clib.keep_alive(hconstr_dbg)
+}
+
+// Nativeconv (nativeconv.mbt)
+
+///|
+fn init {
+  @clib.keep_alive(w_native_disabled)
+}
+
+///|
+fn init {
+  @clib.keep_alive(warn_no_native_compiler)
 }
 
 // Safe_typing (safe_typing_decls.mbt, safe_typing_mod.mbt)

@@ -1,63 +1,66 @@
 // Port of kernel/vmlibrary.ml (in progress): the VM code of constants.
 //
-// Temporary: until the bytecode compiler is ported, the code of a constant
-// only records the aliases (as [Vmbytegen.compile_constant_body] detects
-// them) and keeps every argument ([BCdefined] with an empty mask).
+// Temporary: upstream stores the VM code of a constant in its declaration
+// ([const_body_code], computed by [Vmbytegen.compile_constant_body] when the
+// constant is added to the environment, and kept in the .vo files). Here
+// the code is compiled on demand by [constant_body_code] and cached per
+// constant body: the cache is keyed by the canonical name of the constant
+// and an entry is valid only for the physically same [ConstantBody] (a
+// substituted or rebuilt declaration is recompiled). The compilation runs
+// in the environment without its rel context and with the typing flags of
+// the declaration (upstream compiles in the environment of the
+// declaration, whose flags are [const_typing_flags]), without failing on
+// compile errors (as Safe_typing does). A constant whose compilation is in
+// progress (reached again through the aliases of its own body, which a
+// well-formed environment cannot do) is [BCuncompiled]. The label counter
+// of the bytecode compiler is saved and restored around the compilation,
+// which may happen inside the compilation of another term.
 
 ///|
-/// Vmemitcodes.pbody_code (the code itself is not compiled yet).
-pub(all) enum BodyCode {
-  BCdefined(Array[Bool], Unit, Unit)
-  BCalias(Constant)
-  BCconstant
-  BCuncompiled
+priv struct VmCodeCache {
+  codes : @hashmap.HashMap[KerName, (ConstantBody, BodyCode)]
+  in_progress : @hashmap.HashMap[KerName, Unit]
 }
 
 ///|
-fn vm_quality_var_index(q : Quality) -> Int? {
-  match q {
-    QVar(v) => v.var_index()
-    _ => None
-  }
+let vm_code_cache : VmCodeCache = {
+  codes: @hashmap.HashMap([], capacity=1024),
+  in_progress: @hashmap.HashMap([], capacity=16),
 }
 
 ///|
-/// Vmbytegen.is_univ_copy
-fn is_univ_copy(max : (Int, Int), u : Instance) -> Bool {
-  let (maxq, maxu) = max
-  u.quals.length() == maxq &&
-  u.quals.mapi((i, q) => vm_quality_var_index(q) == Some(i)).iter().all(b => b) &&
-  u.univs.length() == maxu &&
-  u.univs.mapi((i, l) => l.var_index() == Some(i)).iter().all(b => b)
-}
-
-///|
-/// The VM code of the constant [kn] whose body is [cb].
+/// The VM code of the constant [kn] whose body is [cb] (upstream:
+/// [cb.const_body_code]).
 pub fn constant_body_code(
   env : Env,
   sigma : GenlambdaEvars,
   kn : Constant,
   cb : ConstantBody,
 ) -> BodyCode raise {
-  ignore(kn)
-  match cb.const_body {
-    Undef(_) | OpaqueDef(_) | Primitive(_) => BCconstant
-    Symbol(_) => BCuncompiled
-    Def(body) => {
-      let instance_size = universes_context(cb.const_universes).size()
-      match body {
-        Const(kn1, u) if is_univ_copy(instance_size, u) => {
-          // we use the canonical name of the constant
-          let con = KerPair::make1(kn1.canonical)
-          let (kn2, _) = get_alias(env, sigma, con)
-          let cb2 = lookup_constant_handler(env, sigma.evars_val, kn2)
-          match cb2.const_body {
-            Primitive(_) => BCdefined([], (), ())
-            _ => BCalias(kn2)
-          }
-        }
-        _ => BCdefined([], (), ())
-      }
-    }
+  ignore(sigma)
+  let key = kn.canonical
+  match vm_code_cache.codes.get(key) {
+    Some((cb1, code)) if physical_equal(cb1, cb) => return code
+    _ => ()
   }
+  if vm_code_cache.in_progress.contains(key) {
+    return BCuncompiled
+  }
+  vm_code_cache.in_progress.set(key, ())
+  let saved_label = get_label_counter()
+  let env = env.env_of_rel(env.nb_rel()).set_typing_flags(cb.const_typing_flags)
+  let code = {
+    defer {
+      vm_code_cache.in_progress.remove(key)
+      set_label_counter(saved_label)
+    }
+    compile_constant_body(
+      fail_on_error=false,
+      env,
+      cb.const_universes,
+      cb.const_body,
+    )
+  }
+  vm_code_cache.codes.set(key, (cb, code))
+  code
 }

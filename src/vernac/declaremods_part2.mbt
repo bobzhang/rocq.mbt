@@ -1914,7 +1914,7 @@ fn dmods_run_end_library_hooks() -> Unit raise {
 ///|
 /// [Declaremods.end_library]: the compiled kernel library, the interp and
 /// the synterp library objects and the library attributes (no VM / native
-/// components).
+/// components: VM code is compiled on demand).
 pub fn end_library(
   output_native_objects~ : Bool,
   dir : LibraryName,

@@ -33,7 +33,7 @@
 //   digests stored in the "ML-MODULE" objects is empty.
 // - [has_dynlink] is [true] (statically linked plugins can always be
 //   "loaded"). [set_top] / [remove] do not set [Nativelib.load_obj]: there
-//   is no native compiler.
+//   is no ahead-of-time native compilation (native code is compiled on demand).
 // - [Util.protect_state] on the backtrace status in [ml_load] is dropped
 //   (no backtraces). [Util.atomify] (no asynchronous exceptions) too.
 // - [cache_obj] (an existential record) is [CacheObj], built with

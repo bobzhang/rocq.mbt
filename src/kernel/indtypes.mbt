@@ -11,7 +11,8 @@
 //   env_ar_par = env_ar + declaration of parameters
 //   nmr = ongoing computation of recursive parameters
 //
-// Differences with the OCaml version: no VM tags ([mind_reloc_tbl]); the
+// Differences with the OCaml version: no VM tags ([mind_reloc_tbl], computed
+// by the VM itself, Genlambda.mind_reloc_tbl); the
 // number of constant / non-constant constructors is still computed. Terms
 // are not hash-consed.
 

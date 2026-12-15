@@ -17,10 +17,10 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `clib/`       | `src/clib`         | ported |
 | `lib/`        | `src/lib`          | ported |
 | `gramlib/`    | `src/gramlib`      | ported |
-| `kernel/`     | `src/kernel`       | ported (no VM; native compiler: see Native compiler) |
+| `kernel/`     | `src/kernel`       | ported (native compiler: see Native compiler) |
 | `library/`    | `src/library`      | ported |
 | `engine/`     | `src/engine`       | ported |
-| `pretyping/`  | `src/pretyping`    | ported (no vnorm) |
+| `pretyping/`  | `src/pretyping`    | ported |
 | `interp/`    | `src/interp`       | ported |
 | `parsing/`    | `src/parsing`      | ported |
 | `printing/`  | `src/printing`     | ported |
@@ -73,9 +73,10 @@ section, discharge, entries, constant_typing.
 Also ported: uGraph, mod_subst, mod_declarations, modops, subtyping,
 indTyping, indtypes, mod_typing, safe_typing.
 
-Not ported: vm* (see below). The native compiler (nativecode,
-nativelambda, nativevalues, nativeconv, nativelib) generates WebAssembly:
-see Native compiler.
+Also ported: the bytecode VM (genlambda, vm*, vconv and the C interpreter
+of kernel/byterun, see "Virtual machine" below) and the native compiler
+(nativecode, nativelambda, nativevalues, nativeconv, nativelib), which
+generates WebAssembly (see "Native compiler" below).
 
 ## Deliberate differences
 
@@ -427,11 +428,11 @@ see Native compiler.
   `eqappr` and `ccnv` are inlined (`eqappr_whd`; see "Tail calls" above).
 - **Type errors** are specialised to kernel terms (OCaml parameterises them
   so the pretyper can reuse them with `EConstr`).
-- **Casts.** There is no bytecode VM, so `VMcast` is checked with the
-  default conversion and `Vconv`, `vm*.ml` and the C bytecode interpreter
-  (`kernel/byterun`) are not ported. `NATIVEcast` uses the native compiler
-  (`Typeops.native_conv_hook`, see Native compiler) when a WebAssembly
-  engine is installed, and the default conversion otherwise.
+- **Casts.** `VMcast` uses the VM; `NATIVEcast` uses
+  `Nativeconv.native_conv` (`nativeconv.mbt`), which runs the native
+  compiler of src/nativecomp through `native_conv_hook` (see Native
+  compiler) and, as upstream when the native compiler is disabled (or no
+  WebAssembly engine is installed), falls back to the VM.
 - **Opaque proofs.** `Opaqueproof.opaque` (an indirect handle into a
   per-library table, with delayed substitutions and discharges) is an
   `OpaqueProof` record (private universes, handle) whose `repr`
@@ -471,6 +472,69 @@ see Native compiler.
 - **Template polymorphism.** The `default:Sorts.t -> template_univ` closures
   of `Inductive.param_univs` are `(Sort) -> TemplateUniv raise TypeError`.
 
+### Virtual machine
+
+The bytecode VM is ported in src/kernel (and `vnorm` in src/pretyping):
+`genlambda.mbt` (the lambda IR shared with native compilers, generic in
+the embedded values: `Lambda[V]`, the functor `Genlambda.Make` is the
+record `GenlambdaVal[V]`), `vmlambda`, `vmbytecodes`, `vmerrors`,
+`vmopcodes` (genOpcodeFiles.ml), `vmemitcodes`, `vmbytegen`, `vmvalues`,
+`vminterp` (kernel/byterun: rocq_interp.c, rocq_memory.c, rocq_values.c,
+rocq_fix_code.c, the uint63/float64 primitives), `vmsymtable`, `vm`,
+`vmlibrary`, `vconv`; `src/pretyping/vnorm.mbt`. The VM is the
+implementation of `vm_compute`, of `VMcast` in the kernel (Typeops,
+hence the checker too) and in the pretyper (`<:`, `vm_infer_conv`), of
+`vm_cast_no_check` (used by micromega/lia) and of the evaluation of number
+and string notations (PrimNotations), all as upstream, under the typing
+flag `enable_VM` (`-bytecode-compiler yes|no`).
+
+- **Values.** No C: the interpreter is MoonBit, so it runs on every
+  backend (native, wasm-gc, js). VM values are the enum `Value` of
+  vmvalues.mbt; each case stands for one kind of OCaml block that the C
+  interpreter reads, and the field numbering of upstream is kept
+  (`vm_field`): immediates (`VInt`: constant constructors, uint63),
+  structured blocks (`VBlock(tag, fields)`: constructors, products, the
+  atoms of accumulators), closures (`VClos`: functions, partial
+  applications, accumulators, cofixpoints), pointers to the functions of a
+  mutual fixpoint block (`VFix(block, i)`: an infix pointer when `i > 0`;
+  the block keeps code pointers, free variables and type codes apart, so
+  fixpoints create no reference cycle), floats, strings, primitive arrays,
+  code vectors and the opaque OCaml records of switches and annotations.
+  Cofixpoints keep upstream's cycles (the forced value is stored in the
+  accumulator); on the native backend they are not reclaimed.
+- **Interpreter.** One loop over the words of a global code arena
+  (`vm_code`; code pointers are indices; code is never freed, as the
+  C-allocated bytecode of upstream) with upstream's registers (pc, sp,
+  accu, env, extra_args) and one global stack growing downward that holds
+  values, return addresses and saved `extra_args` interleaved, so frames
+  are exactly upstream's (GRAB/GRABREC/RESTART partial applications,
+  MAKESWITCHBLOCK's saved stack, PROJ/MAKESWITCHBLOCK forcing cofixpoints,
+  ACCUMULATE/MAKEACCU). Each opcode transcribes its `Instruct` case; a
+  `goto` is a re-dispatch. OCaml callbacks (CHECKCAMLCALL*: Parray and
+  Pstring operations, SUBSTINSTANCE) are called directly. The interpreter
+  polls `Control.check_for_interrupt` where upstream processes pending
+  signals, and resets the stack on an interruption.
+- **Code of constants.** Upstream compiles the code of a constant when
+  it is declared (`const_body_code`) and stores it in the `vmlibrary`
+  segment of .vo files. Here it is compiled on demand
+  (`Vmlibrary.constant_body_code`), the first time the VM needs it, in the
+  global environment with the typing flags of the declaration, and cached
+  per declaration (canonical name and physical identity of the
+  `ConstantBody`, which also keys the slot of its value in the global
+  table, upstream's `Environ.constant_key`). So the .vo format is unchanged
+  and the warning `bytecode-compiler-failed-compilation` is printed when
+  the constant is first used by the VM rather than when it is declared.
+- **Primitive arrays** are `VArray(Parray[Value])`, not OCaml blocks: the
+  blocks built by `Genlambda.unsafe_mkPArray` with the layout of
+  `Parray.t` are always followed by `CAML_Arraycopy`, which turns them
+  into primitive arrays.
+- **Uint63/Float64** operations reuse the kernel's Uint63/Float64 modules
+  (whose results coincide with the C macros on every input).
+- The lambda IR (`genlambda.mbt`) and the readback (`vnorm.mbt`) are
+  separate from the bytecode: a backend embeds its own values `V` in
+  `Lambda[V]` (`Lval`) and uses `get_alias` (which reads the argument
+  masks of `constant_body_code`) as the VM does.
+
 ## Tests
 
 Each package has `*_test.mbt` files; run them with
@@ -500,7 +564,8 @@ discharge against the expected results of the OCaml implementation.
   record of closures). `Rocqlib`/`Coqlib` functions are top-level
   (`register_ref`, `lib_ref`, `has_ref`, ...).
 - `Global.export` / `Global.import` are `Global::export_` / `Global::import_`
-  (reserved words); there is no VM/native segment. `Global.constant_of_kn`
+  (reserved words); there is no VM/native segment (VM code is compiled on
+  demand). `Global.constant_of_kn`
   and `mind_of_kn` rebuild the user/canonical pair from the environment
   (as upstream, they abort if the name is not declared).
   `Global.lookup_named`/`lookup_module`/`lookup_modtype` raise `NotFound`;
@@ -548,8 +613,9 @@ discharge against the expected results of the OCaml implementation.
 
 ### Pretyping
 
-Ported: every module of `pretyping/` except `vnorm` (there is no VM;
-`nativenorm` is described in Native compiler), plus `tactics/indrec.ml`,
+Ported: every module of `pretyping/` (`vnorm.mbt` reads back the values
+of the bytecode VM of src/kernel; `nativenorm.mbt` is described in Native
+compiler), plus `tactics/indrec.ml`,
 `tactics/declareScheme.ml` and the scheme-independent part of
 `tactics/allScheme.ml` (in `indrec*.mbt`, used by pretyping tests).
 Large modules are split into `foo.mbt`, `foo_part2.mbt`, ...;
@@ -582,10 +648,11 @@ Every file header lists its own deviations; the main ones are:
 - **Hooks set elsewhere in OCaml.** The typeclass resolution engine
   (`Typeclasses.set_solve_all_instances`, installed by `Class_tactics`) is
   not ported; the default asserts as in OCaml, and tests install a stub.
-- **Casts.** `VMcast` uses the default conversion (`vm_infer_conv`: no
-  VM); `NATIVEcast` uses `native_infer_conv`, i.e. the native compiler (see
-  Native compiler), or the default conversion without a WebAssembly
-  engine. `Genconv`'s functions may raise (the native compiler's errors).
+- **Casts.** `vm_infer_conv` uses the VM; `native_infer_conv` uses the
+  native compiler (see Native compiler), or the VM fallback of
+  `Nativeconv.native_conv_gen` when it is disabled or no WebAssembly engine
+  is installed. `Genconv`'s functions may raise (the native compiler's
+  errors).
 - **Not present upstream.** `interp_known_glob_level` and
   `interp_univ_constraints` do not exist in the ported version of
   `pretyping.ml` (its universe functions are `glob_level`, `glob_quality`,
@@ -689,9 +756,7 @@ prefix (`cops_`, `gint_`, `sloc_`, `decls_`, `dglob_`, `rsv_`, `abbr_`,
   order is observable, the lexicographic `String.compare` is reimplemented
   (`notation_compare`, `browse_notation`); fold orders over sorted maps of
   strings (scope listings, coqdoc uid numbering) follow MoonBit's order.
-- **No VM.** PrimNotations evaluates the conversion functions of number and
-  string notations with `@pretyping.compute` (Tacred), as OCaml does when
-  the VM is disabled. Decimal float literals use `@string.parse_double`
+- **Floats.** Decimal float literals use `@string.parse_double`
   (`Float64.of_string` is not ported in the kernel).
 - **No file I/O.** Dumpglob writes to output channels opened through the
   hook `set_glob_open_out` (default: an in-memory buffer per file name,
@@ -1201,7 +1266,7 @@ is `src/plugins/syntax`. Every module and grammar file is ported (the
   evaluation is kept in `Bool.quote` (it numbers the atoms, hence the order
   of the counterexample) and in term construction. The lazy counterexample
   message is a memoised closure; an error raised while computing it is
-  printed as the message. VM normalisation uses the VM-less fallback.
+  printed as the message.
   Stdlib's Btauto theory is not available: the e2e tests define a stand-in
   (Stdlib's `formula`/`formula_eval` and `Register` names, a truth-table
   decision procedure, an axiomatic soundness lemma), so which
@@ -1816,10 +1881,10 @@ WebAssembly (GC and tail calls) and runs it with a WebAssembly engine.
     implemented: `yes` behaves as `ondemand`, and the code compiled on
     demand is cached for the session only (by the link table: each
     constant and inductive is compiled once per session).
-  - Kernel `NATIVEcast`: a failure of the native code (a trap, a stack
-    overflow, a dead worker) makes the kernel decide the conversion with
-    its default algorithm, after a warning (the kernel's errors are type
-    errors); a warning turned into an error is dropped there.
+  - A failure of the native code (a trap, a stack overflow, a dead
+    worker process) is a user error, also in the kernel's `NATIVEcast`
+    check (upstream raises the errors of the OCaml compiler and of the
+    loaded code there too).
   - Timings use the wall clock (`NativeCompute Timing`); profiling is
     reported as unsupported (upstream supports `perf` on Linux only).
 - **Configuration.** `Coq_config.native_compiler` is
@@ -1830,14 +1895,15 @@ WebAssembly (GC and tail calls) and runs it with a WebAssembly engine.
   when configured off; `-native-compiler no` disables it, and then
   `native_compute` warns ("native-compiler-disabled") and uses
   `vm_compute`, and the kernel and `native_infer_conv` warn and use the
-  VM conversion (the default conversion here), as upstream.
-  `Nativeconv.w_native_disabled` is `@nativecomp.w_native_disabled`.
+  VM conversion, as upstream (`src/kernel/nativeconv.mbt`, which holds
+  `w_native_disabled`, upstream's wrapper `native_conv` and the fallback;
+  src/nativecomp installs the compiler in `Nativeconv.native_conv_hook`).
 - **Trust.** Wasmoon is young and unaudited, so it is kept out of the
   default kernel path: it is used only by explicit `native_compute`,
   `Eval native_compute`, `native_cast_no_check` and `<<:` casts, exactly
   where upstream uses its native compiler; the checker (`rocq check`) never
-  uses it (as upstream's checker, it checks `NATIVEcast` with the default
-  conversion). Every generated module is validated before it is run, and
+  uses it (as upstream's checker, it disables the native compiler, so
+  `NATIVEcast` is checked by the VM). Every generated module is validated before it is run, and
   the engine runs in a separate process.
 - **Tests.** `src/nativecomp` (runtime and empty module valid, protocol),
   `src/nativewasmoon` (instantiation and readback with Wasmoon);
@@ -1892,7 +1958,8 @@ which resets the checker state and returns the output.
   `-indices-matter`, `-bytecode-compiler`, `-d`, `-debug`, `-where`, `-v`,
   `-h`); the usage text is upstream's. Deviations: `-profile` only records
   the file (no NewProfile), `-m` prints a heap size of 0,
-  `-bytecode-compiler yes` only sets the flag (no VM); the warning
+  `-bytecode-compiler yes|no` sets the flag (`VMcast`s are checked with
+  the VM when it is set, as upstream); the warning
   `bytecode-compiler-disabled` is not declared again (src/sysinit already
   declares it and `Coq_config.bytecode_compiler` is true).
   OCaml-only

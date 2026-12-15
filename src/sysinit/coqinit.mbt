@@ -33,7 +33,7 @@
 //   [RocqPackage::resolve] (rocq_package.mbt).
 // - [CWarnings.warn_ignored_coqlib] (lib/cWarnings.ml, warning
 //   "boot-ignored-coqlib") is declared here; [Nativeconv.w_native_disabled]
-//   is @nativecomp.w_native_disabled.
+//   is @kernel.w_native_disabled.
 // - [Names.Id.of_string] (in [dirpath_of_file]) checks the identifier with
 //   [Unicode.ident_refutation], as upstream.
 // - Located errors: [UnmappedLibrary] / [NotFoundLibrary] raised by
@@ -412,7 +412,7 @@ let coqinit_warn_no_bytecode : @lib.WarnMsg[Unit] = @lib.CWarnings::create(
 ///|
 /// [Nativeconv.w_native_disabled]
 fn coqinit_w_native_disabled() -> @lib.Warning {
-  @nativecomp.w_native_disabled
+  @kernel.w_native_disabled
 }
 
 ///|

@@ -610,8 +610,8 @@ pub fn start_library(
 }
 
 ///|
-/// Safe_typing.export. There is no VM library nor native objects in this
-/// port, so only the module path and the compiled library are returned;
+/// Safe_typing.export. There is no VM library (VM code is compiled on
+/// demand) nor native objects in this port, so only the module path and the compiled library are returned;
 /// [output_native_objects] is accepted for API compatibility and ignored.
 pub fn safe_export(
   senv : SafeEnvironment,

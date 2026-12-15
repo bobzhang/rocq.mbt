@@ -162,11 +162,6 @@ fn init {
 
 ///|
 fn init {
-  @clib.keep_alive(redexpr_w_native_disabled)
-}
-
-///|
-fn init {
   @clib.keep_alive(redexpr_warn_native_compute_disabled)
 }
 

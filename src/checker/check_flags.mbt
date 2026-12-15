@@ -1,9 +1,8 @@
 // Port of checker/checkFlags.ml.
 //
 // Deviations:
-// - [enable_vm] is kept (set by -bytecode-compiler) but there is no VM in
-//   the port (PORTING.md, Kernel: Casts): no bytecode is ever compiled or
-//   run, whatever its value.
+// - [enable_vm] is set by -bytecode-compiler; as upstream it decides
+//   whether [VMcast]s are checked with the VM.
 
 ///|
 /// [axiom_free] (-axiom-free)
