@@ -26,7 +26,7 @@ fn main {
   println(p(@lib.t_pos))
   println(z(@lib.t_z))
   println(
-    match @lib.t_cmp {
+    match @lib.t_cmp() {
       @lib.Comparison::Eq0 => "Eq"
       @lib.Comparison::Lt => "Lt"
       @lib.Comparison::Gt => "Gt"

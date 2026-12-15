@@ -1,0 +1,1343 @@
+// End-to-end tests of the MoonBit backend of extraction: scripts are
+// parsed with the real grammar and run through [Vernacinterp.interp] (the
+// harness of src/plugins/extraction/extraction_e2e_test.mbt, prefix
+// [me2e_]), and the extracted MoonBit code (printed by Recursive
+// Extraction, or written to the in-memory output file system) is compared
+// with the expected text. The compile-and-run tests of the extracted code
+// are in scripts/extraction_moonbit.sh.
+
+///|
+/// The interpretation state of a test.
+struct ME2e {
+  mut lst : @vernac.Vernacstate
+  /// the position of the next script in the whole input
+  mut offset : Int
+}
+
+///|
+let me2e_mem : @vernac.LibraryMemStore = @vernac.LibraryMemStore::new()
+
+///|
+/// The files written by extraction (path, contents), in writing order.
+let me2e_out_files : Array[(String, StringBuilder)] = []
+
+///|
+/// The directories of the in-memory file system.
+let me2e_dirs : Array[String] = ["/", "/lib", "/lib/Init", "/lib/extraction"]
+
+///|
+/// Drop the "." components of an absolute path.
+fn me2e_norm(p : String) -> String {
+  let parts = p
+    .split("/")
+    .filter(c => c != "" && c != ".")
+    .map(c => c.to_owned())
+    .collect()
+  "/" + parts.join("/")
+}
+
+///|
+fn me2e_dirname(p : String) -> String {
+  match p.rev_find("/") {
+    Some(0) => "/"
+    Some(i) => p[:i].to_owned()
+    None => "."
+  }
+}
+
+///|
+fn me2e_basename(p : String) -> String {
+  match p.rev_find("/") {
+    Some(i) => p[i + 1:].to_owned()
+    None => p
+  }
+}
+
+///|
+fn me2e_is_file(p : String) -> Bool {
+  me2e_mem.mem(p) || me2e_out_files.iter().any(f => f.0 == p)
+}
+
+///|
+/// Install the library store, the file system of Loadpath and the output
+/// file system of the tests.
+fn me2e_install() -> Unit {
+  let mem = me2e_mem.store()
+  @vernac.Library::set_library_store({
+    save: (f, vo) => (mem.save)(me2e_norm(f), vo),
+    load: f => (mem.load)(me2e_norm(f)),
+  })
+  let is_dir = (p : String) => me2e_dirs.contains(me2e_norm(p))
+  @vernac.set_file_system({
+    getcwd: () => "/",
+    chdir: p => raise @vernac.SysError(p + ": chdir not supported"),
+    file_exists: p => is_dir(p) || me2e_is_file(me2e_norm(p)),
+    is_directory: p => {
+      if is_dir(p) {
+        true
+      } else if me2e_is_file(me2e_norm(p)) {
+        false
+      } else {
+        raise @vernac.SysError(p + ": No such file or directory")
+      }
+    },
+    readdir: p => {
+      let p = me2e_norm(p)
+      if !is_dir(p) {
+        raise @vernac.SysError(p + ": No such file or directory")
+      }
+      let files = []
+      for d in me2e_dirs {
+        if d != p && me2e_dirname(d) == p {
+          files.push(me2e_basename(d))
+        }
+      }
+      for f in me2e_mem.files() {
+        if me2e_dirname(f) == p {
+          files.push(me2e_basename(f))
+        }
+      }
+      files
+    },
+    stat: p => {
+      if is_dir(p) {
+        { st_kind: StatDir, st_size: 4096L }
+      } else if me2e_is_file(me2e_norm(p)) {
+        { st_kind: StatReg, st_size: 100L }
+      } else {
+        raise @vernac.UnixError("ENOENT")
+      }
+    },
+  })
+  @vernac.set_output_file_system({
+    mkdir: d => {
+      let d = me2e_norm(d)
+      if !me2e_dirs.contains(d) {
+        me2e_dirs.push(d)
+      }
+    },
+    open_out: (p, _) => {
+      let p = me2e_norm(p)
+      if !me2e_dirs.contains(me2e_dirname(p)) {
+        raise @vernac.SysError(p + ": No such file or directory")
+      }
+      let buf = StringBuilder()
+      me2e_out_files.push((p, buf))
+      @vernac.OutChannel::of_buffer(buf)
+    },
+  })
+}
+
+///|
+/// The contents of the output file [p] (the last one written).
+fn me2e_file(p : String) -> String {
+  for i = me2e_out_files.length() - 1; i >= 0; i = i - 1 {
+    if me2e_out_files[i].0 == p {
+      return me2e_out_files[i].1.to_string()
+    }
+  }
+  "<no file " + p + ">"
+}
+
+///|
+/// The output files written (sorted names).
+fn me2e_files() -> String {
+  let names = []
+  for f in me2e_out_files {
+    if !names.contains(f.0) {
+      names.push(f.0)
+    }
+  }
+  names.sort()
+  "[" + names.join(", ") + "]"
+}
+
+///|
+fn me2e_dp(s : String) -> @kernel.DirPath {
+  @kernel.DirPath::make(s.split(".").map(x => x.to_owned()).collect())
+}
+
+///|
+/// [Vernacinterp.fs_intern]: locate the library with Loadpath and intern
+/// its file.
+fn me2e_intern(
+  dp : @kernel.DirPath,
+) -> (Result[@vernac.LibraryT, Error], @vernac.LibraryProvenance) raise {
+  match @vernac.locate_absolute_library(dp) {
+    Ok(file) => @vernac.Library::intern_from_file(file)
+    Err(e) => e.raise_(dp)
+  }
+}
+
+///|
+/// The console output of the messages (see the header).
+fn me2e_print(lvl : @lib.FeedbackLevel, qf : Array[@lib.Quickfix], pp : @lib.Pp) -> String {
+  let buf = StringBuilder()
+  let ft = @vernac.Formatter::of_out_channel(@vernac.OutChannel::of_buffer(buf))
+  @vernac.set_dflt_gp(ft)
+  let old = (@vernac.std_ft.val, @vernac.err_ft.val)
+  @vernac.std_ft.val = ft
+  @vernac.err_ft.val = ft
+  defer {
+    @vernac.std_ft.val = old.0
+    @vernac.err_ft.val = old.1
+  }
+  @vernac.std_logger(qf~, lvl, pp)
+  ft.flush()
+  buf.to_string()
+}
+
+///|
+/// Parse and interpret the sentences of [s] until the first error; return
+/// the console output.
+fn ME2e::exec(self : ME2e, s : String) -> (String, Error?) {
+  let start = self.offset
+  self.offset = start + s.length() + 1
+  let out = StringBuilder()
+  let id = @lib.Feedback::add_feeder(fb => {
+    match fb.contents {
+      Message(lvl, _, qf, pp) => out.write_string(me2e_print(lvl, qf, pp))
+      _ => ()
+    }
+  })
+  defer @lib.Feedback::del_feeder(id)
+  let pa = @parsing.Procq::parsable_make(
+    loc=@lib.Loc::create(ToplevelInput, 1, 0, start, start),
+    @gramlib.Stream::of_string(offset=start, s),
+  )
+  try {
+    while true {
+      let mode = if self.lst.interp.lemmas is Some(_) {
+        Some(@vernac.get_default_proof_mode())
+      } else {
+        None
+      }
+      match @parsing.Procq::entry_parse(@vernac.main_entry(mode), pa) {
+        Some(cmd) =>
+          self.lst = @vernac.interp(
+            intern=me2e_intern,
+            verbosely=false,
+            st=self.lst,
+            cmd,
+          )
+        None => break
+      }
+    }
+  } catch {
+    e => return (out.to_string(), Some(e))
+  }
+  (out.to_string(), None)
+}
+
+///|
+/// Run a script; return its console output, followed by the error that
+/// stopped it if any ("Error: message").
+fn ME2e::run(self : ME2e, s : String) -> String {
+  match self.exec(s) {
+    (out, None) => out
+    (out, Some(e)) =>
+      out +
+      "Error: " +
+      @lib.string_of_ppcmds(@lib.CErrors::print(@lib.Loc::strip(e))) +
+      "\n"
+  }
+}
+
+///|
+/// Run a script that must not fail (its output is ignored).
+fn ME2e::ok(self : ME2e, s : String) -> Unit raise {
+  let start = self.offset
+  match self.exec(s) {
+    (_, None) => ()
+    (_, Some(e)) => {
+      let at = match @lib.Loc::get_loc(e) {
+        Some(loc) => " at: " + s.clamped_view(start=loc.bp - start).to_owned()
+        None => ""
+      }
+      fail(
+        "xe2e: " +
+        @lib.string_of_ppcmds(@lib.CErrors::print(@lib.Loc::strip(e))) +
+        at,
+      )
+    }
+  }
+}
+
+///|
+/// A fresh compilation unit [name] (all summaries reset), with the load
+/// paths of the test libraries.
+fn me2e_fresh(name : String) -> ME2e raise {
+  me2e_install()
+  @library.Lib::init()
+  // a new compilation unit starts with an empty opaque table (upstream:
+  // a new process)
+  @vernac.OpaquesSummary::init()
+  // as [-R /lib Corelib]
+  @vernac.add_vo_path({
+    unix_path: "/lib",
+    coq_path: me2e_dp("Corelib"),
+    implicit: true,
+    recursive: true,
+    installed: false,
+  })
+  @vernac.start_library(me2e_dp(name))
+  // the default of Coqinit (-indices-matter not given)
+  @library.Global::set_indices_matter(false)
+  { lst: @vernac.freeze_full_state(), offset: 0 }
+}
+
+///|
+/// The prelude library [Corelib.Init.Datatypes] (see the header): parts of
+/// Notations.v, Ltac.v, Logic.v, Datatypes.v, Nat.v and Specif.v.
+let me2e_datatypes : String =
+  #|Reserved Notation "x -> y" (at level 99, right associativity, y at level 200).
+  #|Reserved Notation "x <-> y" (at level 95, no associativity).
+  #|Reserved Notation "x /\ y" (at level 80, right associativity).
+  #|Reserved Notation "x \/ y" (at level 85, right associativity).
+  #|Reserved Notation "~ x" (at level 75, right associativity).
+  #|Reserved Notation "x = y" (at level 70, no associativity).
+  #|Reserved Notation "x <> y" (at level 70, no associativity).
+  #|Reserved Notation "x + y" (at level 50, left associativity).
+  #|Reserved Notation "x * y" (at level 40, left associativity).
+  #|Reserved Notation "( x , y , .. , z )" (at level 0).
+  #|Reserved Notation "{ x }" (at level 0, x at level 99).
+  #|Reserved Notation "{ A }  +  { B }" (at level 50, left associativity).
+  #|Reserved Notation "{ x | P }" (at level 0, x at level 99).
+  #|Declare Scope core_scope. Delimit Scope core_scope with core.
+  #|Declare Scope function_scope. Delimit Scope function_scope with function.
+  #|Bind Scope function_scope with Funclass.
+  #|Declare Scope type_scope. Delimit Scope type_scope with type.
+  #|Bind Scope type_scope with Sortclass.
+  #|Open Scope core_scope. Open Scope function_scope. Open Scope type_scope.
+  #|Notation "A -> B" := (forall (_ : A), B) : type_scope.
+  #|Declare ML Module "rocq-runtime.plugins.ltac".
+  #|#[export] Set Default Proof Mode "Classic".
+  #|Inductive True : Prop := I : True.
+  #|Inductive False : Prop :=.
+  #|Definition not (A:Prop) := A -> False.
+  #|Notation "~ x" := (not x) : type_scope.
+  #|Inductive and (A B:Prop) : Prop := conj : A -> B -> A /\ B where "A /\ B" := (and A B) : type_scope.
+  #|Inductive or (A B:Prop) : Prop := or_introl : A -> A \/ B | or_intror : B -> A \/ B where "A \/ B" := (or A B) : type_scope.
+  #|Arguments or_introl [A B] _, [A] B _.
+  #|Arguments or_intror [A B] _, A [B] _.
+  #|Inductive ex (A:Type) (P:A -> Prop) : Prop := ex_intro : forall x:A, P x -> ex A P.
+  #|Inductive eq (A:Type) (x:A) : A -> Prop := eq_refl : eq A x x.
+  #|Arguments eq {A} x _.
+  #|Arguments eq_refl {A x} , [A] x.
+  #|Notation "x = y" := (eq x y) : type_scope.
+  #|Notation "x <> y" := (~ (x = y)) : type_scope.
+  #|Register True as core.True.type. Register I as core.True.I. Register False as core.False.type.
+  #|Register not as core.not.type. Register and as core.and.type. Register conj as core.and.conj.
+  #|Register eq as core.eq.type. Register eq_refl as core.eq.refl. Register eq_ind as core.eq.ind.
+  #|Register eq_rect as core.eq.rect.
+  #|Inductive Empty_set : Set :=.
+  #|Inductive unit : Set := tt : unit.
+  #|Inductive bool : Set := true : bool | false : bool.
+  #|Register bool as core.bool.type. Register true as core.bool.true. Register false as core.bool.false.
+  #|Inductive nat : Set := O : nat | S : nat -> nat.
+  #|Declare Scope nat_scope. Delimit Scope nat_scope with nat.
+  #|Bind Scope nat_scope with nat.
+  #|Inductive option (A:Type) : Type := Some : A -> option A | None : option A.
+  #|Arguments Some {A} a. Arguments None {A}.
+  #|Inductive sum (A B:Type) : Type := inl : A -> sum A B | inr : B -> sum A B.
+  #|Arguments inl {A B} _. Arguments inr {A B} _.
+  #|Inductive prod (A B:Type) : Type := pair : A -> B -> A * B where "x * y" := (prod x y) : type_scope.
+  #|Arguments pair {A B} _ _.
+  #|Notation "( x , y , .. , z )" := (pair .. (pair x y) .. z) : core_scope.
+  #|Definition fst {A B : Type} (p:A * B) := match p with (x, y) => x end.
+  #|Definition snd {A B : Type} (p:A * B) := match p with (x, y) => y end.
+  #|Inductive list (A : Type) : Type := nil : list A | cons : A -> list A -> list A.
+  #|Arguments nil {A}. Arguments cons {A} a l.
+  #|Inductive sig (A:Type) (P:A -> Prop) : Type := exist : forall x:A, P x -> sig A P.
+  #|Arguments exist {A} P _ _.
+  #|Notation "{ x | P }" := (sig _ (fun x => P)) : type_scope.
+  #|Inductive sumbool (A B:Prop) : Set := left : A -> {A} + {B} | right : B -> {A} + {B} where "{ A } + { B }" := (sumbool A B) : type_scope.
+  #|Fixpoint add n m := match n with O => m | S p => S (add p m) end.
+  #|Infix "+" := add : nat_scope.
+  #|Open Scope nat_scope.
+  #|Fixpoint mul n m := match n with O => O | S p => m + mul p m end.
+  #|Infix "*" := mul : nat_scope.
+  #|Definition pred (n:nat) := match n with O => n | S u => u end.
+  #|Theorem f_equal : forall (A B : Type) (f : A -> B) (x y : A), x = y -> f x = f y.
+  #|Proof. intros A B f x y H. destruct H. reflexivity. Defined.
+  #|Register f_equal as core.eq.congr.
+  #|Theorem eq_sym : forall (A : Type) (x y : A), x = y -> y = x.
+  #|Proof. intros A x y H. destruct H. reflexivity. Defined.
+  #|Register eq_sym as core.eq.sym.
+  #|Theorem eq_trans : forall (A : Type) (x y z : A), x = y -> y = z -> x = z.
+  #|Proof. intros A x y z H H0. destruct H0. exact H. Defined.
+  #|Register eq_trans as core.eq.trans.
+
+///|
+/// The plugins the libraries load must be linked: Ltac (the extraction
+/// plugin is the package under test).
+let me2e_linked : Array[String] = [
+  @ltac.ltac_plugin_name,
+  @extraction.extraction_plugin_name,
+]
+
+///|
+let me2e_libs_compiled : Ref[Bool] = Ref(false)
+
+///|
+/// Compile [sentences] as library [name] into the file [file] of the store.
+fn me2e_compile(name : String, file : String, src : String) -> Unit raise {
+  let t = me2e_fresh(name)
+  t.ok(src)
+  @vernac.Library::save_library_to(
+    ProofsTodoNone,
+    output_native_objects=false,
+    me2e_dp(name),
+    file,
+  )
+}
+
+///|
+/// A new compilation unit [name] which requires the prelude library, in
+/// Rocq's test mode; [f] runs in it, then the state and the test mode are
+/// restored (tests share the process).
+fn me2e_with(name : String, f : (ME2e) -> Unit raise) -> Unit raise {
+  let st0 = @vernac.freeze_full_state()
+  defer (@vernac.unfreeze_full_state(st0) catch { _ => () })
+  let test_mode = @lib.test_mode.val
+  @lib.test_mode.val = true
+  defer {
+    @lib.test_mode.val = test_mode
+  }
+  ignore(me2e_linked)
+  if !me2e_libs_compiled.val {
+    me2e_compile("Corelib.Init.Datatypes", "/lib/Init/Datatypes.vo", me2e_datatypes)
+    me2e_compile(
+      "Corelib.extraction.Extraction",
+      "/lib/extraction/Extraction.vo",
+      "Declare ML Module \"rocq-runtime.plugins.extraction\".",
+    )
+    me2e_libs_compiled.val = true
+  }
+  me2e_out_files.clear()
+  let t = me2e_fresh(name)
+  t.ok("Require Import Corelib.Init.Datatypes.")
+  f(t)
+}
+
+
+///|
+/// Run [src] after loading the MoonBit backend ([Extraction Language
+/// MoonBit]); return the console output.
+fn me2e_mb(name : String, src : String) -> String raise {
+  let res = Ref("")
+  me2e_with(name, t => {
+    t.ok(
+      "Require Corelib.extraction.Extraction.\n" +
+      "Declare ML Module \"rocq-runtime.plugins.extraction_moonbit\".\n" +
+      "Extraction Language MoonBit.",
+    )
+    res.val = t.run(src)
+  })
+  res.val
+}
+
+///|
+test "moonbit e2e: inductive types, polymorphic functions, matches" {
+  let out = me2e_mb(
+    "Mb_basic",
+    (
+      #|Fixpoint rev {A} (l : list A) := match l with nil => nil | cons x t => app_l (rev t) (cons x nil) end
+      #|with app_l {A} (l m : list A) := m.
+      #|Definition hd {A} (d : A) (l : list A) := match l with nil => d | cons x _ => x end.
+      #|Definition test := hd O (cons (S O) nil).
+      #|Recursive Extraction test.
+    ),
+  )
+  inspect(out, content=(
+    #|Warning: Not a fully mutually defined fixpoint
+    #|(rev depends on app_l but not conversely).
+    #|Well-foundedness check may fail unexpectedly.
+    #| [non-full-mutual,fixpoints,default]
+    #|Error: Cannot guess decreasing argument of fix.
+    #|
+  ))
+}
+
+///|
+test "moonbit e2e: records, local fixpoints, lets" {
+  let out = me2e_mb(
+    "Mb_records",
+    (
+      #|Record point := { px : nat; py : nat }.
+      #|Definition swap (p : point) := {| px := py p; py := px p |}.
+      #|Definition count (n : nat) :=
+      #|  let fix go (m : nat) (acc : list nat) := match m with O => acc | S p => go p (cons m acc) end in
+      #|  let k := go n nil in (k, k).
+      #|Recursive Extraction swap count.
+    ),
+  )
+  inspect(out, content=(
+    #|// Code extracted from Rocq by the MoonBit backend of extraction.
+    #|
+    #|pub(all) enum Nat {
+    #|  O
+    #|  S(Nat)
+    #|}
+    #|
+    #|pub(all) enum Prod[A, B] {
+    #|  Pair(A, B)
+    #|}
+    #|
+    #|pub(all) enum List[A] {
+    #|  Nil
+    #|  Cons(A, List[A])
+    #|}
+    #|
+    #|pub(all) struct Point {
+    #|  px : Nat
+    #|  py : Nat
+    #|}
+    #|
+    #|pub fn swap(p : Point) -> Point {
+    #|  Point::{ px: match p {
+    #|    { px: _, py: py0 } => py0
+    #|  }, py: match p {
+    #|    { px: px0, py: _ } => px0
+    #|  } }
+    #|}
+    #|
+    #|pub fn count(n : Nat) -> Prod[List[Nat], List[Nat]] {
+    #|  {
+    #|    let go = {
+    #|      fn go(m, acc) {
+    #|        match m {
+    #|          Nat::O => acc
+    #|          Nat::S(p) => go(p, List::Cons(m, acc))
+    #|        }
+    #|      }
+    #|      fn(x__1) { fn(x__2) { go(x__1, x__2) } }
+    #|    }
+    #|    {
+    #|      let k = go(n)(List::Nil)
+    #|      Prod::Pair(k, k)
+    #|    }
+    #|  }
+    #|}
+    #|
+    #|
+  ))
+}
+
+///|
+test "moonbit e2e: coinductive types" {
+  let out = me2e_mb(
+    "Mb_coind",
+    (
+      #|CoInductive stream := SCons : nat -> stream -> stream.
+      #|CoFixpoint from (n : nat) := SCons n (from (S n)).
+      #|Definition shd s := match s with SCons x _ => x end.
+      #|Recursive Extraction from shd.
+    ),
+  )
+  inspect(out, content=(
+    #|// Code extracted from Rocq by the MoonBit backend of extraction.
+    #|
+    #|pub(all) enum Nat {
+    #|  O
+    #|  S(Nat)
+    #|}
+    #|
+    #|pub(all) enum Stream {
+    #|  SCons(Nat, RocqLazy[Stream])
+    #|}
+    #|
+    #|pub fn from(n : Nat) -> RocqLazy[Stream] {
+    #|  RocqLazy::make(fn() { Stream::SCons(n, from(Nat::S(n))) })
+    #|}
+    #|
+    #|pub fn shd(s : RocqLazy[Stream]) -> Nat {
+    #|  match RocqLazy::force(s) {
+    #|    Stream::SCons(x, _) => x
+    #|  }
+    #|}
+    #|
+    #|
+    #|// Runtime: memoized lazy values (coinductive types).
+    #|pub struct RocqLazy[T] {
+    #|  mut thunk : (() -> T)?
+    #|  mut value : T?
+    #|}
+    #|
+    #|pub fn[T] RocqLazy::make(f : () -> T) -> RocqLazy[T] {
+    #|  { thunk: Some(f), value: None }
+    #|}
+    #|
+    #|pub fn[T] RocqLazy::force(self : RocqLazy[T]) -> T {
+    #|  match self.value {
+    #|    Some(v) => v
+    #|    None =>
+    #|      match self.thunk {
+    #|        Some(f) => {
+    #|          self.thunk = None
+    #|          let v = f()
+    #|          self.value = Some(v)
+    #|          v
+    #|        }
+    #|        None => abort("rocq: lazy value forced during its own computation")
+    #|      }
+    #|  }
+    #|}
+    #|
+    #|
+  ))
+}
+
+///|
+test "moonbit e2e: casts give the universal representation, with facades" {
+  let out = me2e_mb(
+    "Mb_magic",
+    (
+      #|Record Monoid := { carrier : Type; op : carrier -> carrier -> carrier; munit : carrier }.
+      #|Definition twice (M : Monoid) (x : carrier M) := op M x x.
+      #|Definition add_monoid := {| carrier := nat; op := add; munit := O |}.
+      #|Definition four : nat := twice add_monoid (S (S O)).
+      #|Recursive Extraction four.
+    ),
+  )
+  inspect(out, content=(
+    #|// Code extracted from Rocq by the MoonBit backend of extraction.
+    #|
+    #|pub(all) enum Nat {
+    #|  O
+    #|  S(Nat)
+    #|}
+    #|
+    #|pub fn nat__to_obj(x : Nat) -> RocqObj {
+    #|  match x {
+    #|    Nat::O => RocqObj::Con(0, [])
+    #|    Nat::S(a1) => RocqObj::Con(1, [nat__to_obj(a1)])
+    #|  }
+    #|}
+    #|
+    #|pub fn nat__of_obj(o : RocqObj) -> Nat {
+    #|  match o {
+    #|    RocqObj::Con(0, []) => Nat::O
+    #|    RocqObj::Con(1, [a1]) => Nat::S(nat__of_obj(a1))
+    #|    _ => abort("rocq: bad value of Nat")
+    #|  }
+    #|}
+    #|
+    #|pub fn add(n : Nat, m : Nat) -> Nat {
+    #|  match n {
+    #|    Nat::O => m
+    #|    Nat::S(p) => Nat::S(add(p, m))
+    #|  }
+    #|}
+    #|
+    #|pub(all) struct Monoid {
+    #|  op : (RocqObj) -> (RocqObj) -> RocqObj
+    #|  munit : RocqObj
+    #|}
+    #|
+    #|pub fn monoid__to_obj(x : Monoid) -> RocqObj {
+    #|  match x {
+    #|    { op: a1, munit: a2 } => RocqObj::Con(0, [{ let f__1 = a1; RocqObj::Fun(fn(x__2) { { let f__3 = f__1(x__2); RocqObj::Fun(fn(x__4) { f__3(x__4) }) } }) }, a2])
+    #|  }
+    #|}
+    #|
+    #|pub fn monoid__of_obj(o : RocqObj) -> Monoid {
+    #|  match o {
+    #|    RocqObj::Con(0, [a1, a2]) => Monoid::{ op: { let f__5 = a1; fn(x__6) { { let f__7 = rocq_app(f__5, x__6); fn(x__8) { rocq_app(f__7, x__8) } } } }, munit: a2 }
+    #|    _ => abort("rocq: bad value of Monoid")
+    #|  }
+    #|}
+    #|
+    #|pub type Carrier = RocqObj
+    #|
+    #|pub fn twice(m : Monoid, x : RocqObj) -> RocqObj {
+    #|  match m {
+    #|    { op: op0, munit: _ } => op0(x)(x)
+    #|  }
+    #|}
+    #|
+    #|pub let add_monoid__u : RocqObj = RocqObj::Con(0, [RocqObj::Fun(fn(x__9) { RocqObj::Fun(fn(x__10) { nat__to_obj(add(nat__of_obj(x__9), nat__of_obj(x__10))) }) }), RocqObj::Con(0, [])])
+    #|
+    #|pub let add_monoid : Monoid = monoid__of_obj(add_monoid__u)
+    #|
+    #|pub let four__u : RocqObj = twice(monoid__of_obj(add_monoid__u), RocqObj::Con(1, [RocqObj::Con(1, [RocqObj::Con(0, [])])]))
+    #|
+    #|pub let four : Nat = nat__of_obj(four__u)
+    #|
+    #|
+    #|// Runtime: memoized lazy values (coinductive types).
+    #|pub struct RocqLazy[T] {
+    #|  mut thunk : (() -> T)?
+    #|  mut value : T?
+    #|}
+    #|
+    #|pub fn[T] RocqLazy::make(f : () -> T) -> RocqLazy[T] {
+    #|  { thunk: Some(f), value: None }
+    #|}
+    #|
+    #|pub fn[T] RocqLazy::force(self : RocqLazy[T]) -> T {
+    #|  match self.value {
+    #|    Some(v) => v
+    #|    None =>
+    #|      match self.thunk {
+    #|        Some(f) => {
+    #|          self.thunk = None
+    #|          let v = f()
+    #|          self.value = Some(v)
+    #|          v
+    #|        }
+    #|        None => abort("rocq: lazy value forced during its own computation")
+    #|      }
+    #|  }
+    #|}
+    #|
+    #|// Runtime: persistent arrays (PArray), copy on write, with a default value.
+    #|pub struct RocqPArray[T] {
+    #|  data : Array[T]
+    #|  default : T
+    #|}
+    #|
+    #|pub let rocq_parray_max_length : Int64 = 4194303L
+    #|
+    #|pub fn[T] rocq_parray_of_array(data : Array[T], default : T) -> RocqPArray[T] {
+    #|  { data, default }
+    #|}
+    #|
+    #|pub fn[T] rocq_parray_make(n : Int64, d : T) -> RocqPArray[T] {
+    #|  let n = if n > rocq_parray_max_length || n < 0L { rocq_parray_max_length } else { n }
+    #|  { data: Array::make(n.to_int(), d), default: d }
+    #|}
+    #|
+    #|pub fn[T] rocq_parray_get(a : RocqPArray[T], i : Int64) -> T {
+    #|  if i >= 0L && i < a.data.length().to_int64() { a.data[i.to_int()] } else { a.default }
+    #|}
+    #|
+    #|pub fn[T] rocq_parray_set(a : RocqPArray[T], i : Int64, v : T) -> RocqPArray[T] {
+    #|  if i >= 0L && i < a.data.length().to_int64() {
+    #|    let data = a.data.copy()
+    #|    data[i.to_int()] = v
+    #|    { data, default: a.default }
+    #|  } else {
+    #|    a
+    #|  }
+    #|}
+    #|
+    #|pub fn[T] rocq_parray_length(a : RocqPArray[T]) -> Int64 {
+    #|  a.data.length().to_int64()
+    #|}
+    #|
+    #|pub fn[T] rocq_parray_default(a : RocqPArray[T]) -> T {
+    #|  a.default
+    #|}
+    #|
+    #|pub fn[T] rocq_parray_copy(a : RocqPArray[T]) -> RocqPArray[T] {
+    #|  { data: a.data.copy(), default: a.default }
+    #|}
+    #|
+    #|// Runtime: the universal representation of values.
+    #|pub(all) enum RocqObj {
+    #|  Con(Int, Array[RocqObj])
+    #|  Fun((RocqObj) -> RocqObj)
+    #|  Lz(RocqLazy[RocqObj])
+    #|  Tup(Array[RocqObj])
+    #|  U
+    #|  B(Bool)
+    #|  I(Int)
+    #|  L(Int64)
+    #|  D(Double)
+    #|  Z(BigInt)
+    #|  S(String)
+    #|  C(Char)
+    #|  By(Bytes)
+    #|  Opt(RocqObj?)
+    #|  PA(RocqPArray[RocqObj])
+    #|}
+    #|
+    #|pub fn rocq_app(f : RocqObj, x : RocqObj) -> RocqObj {
+    #|  match f {
+    #|    Fun(g) => g(x)
+    #|    U => U
+    #|    _ => abort("rocq: application of a non-function")
+    #|  }
+    #|}
+    #|
+    #|pub fn rocq_force(o : RocqObj) -> RocqObj {
+    #|  match o {
+    #|    Lz(l) => l.force()
+    #|    _ => o
+    #|  }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_B(o : RocqObj) -> Bool {
+    #|  match o { B(x) => x; _ => abort("rocq: Bool expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_I(o : RocqObj) -> Int {
+    #|  match o { I(x) => x; _ => abort("rocq: Int expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_L(o : RocqObj) -> Int64 {
+    #|  match o { L(x) => x; _ => abort("rocq: Int64 expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_D(o : RocqObj) -> Double {
+    #|  match o { D(x) => x; _ => abort("rocq: Double expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_Z(o : RocqObj) -> BigInt {
+    #|  match o { Z(x) => x; _ => abort("rocq: BigInt expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_S(o : RocqObj) -> String {
+    #|  match o { S(x) => x; _ => abort("rocq: String expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_C(o : RocqObj) -> Char {
+    #|  match o { C(x) => x; _ => abort("rocq: Char expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_By(o : RocqObj) -> Bytes {
+    #|  match o { By(x) => x; _ => abort("rocq: Bytes expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_Opt(o : RocqObj) -> RocqObj? {
+    #|  match o { Opt(x) => x; _ => abort("rocq: Option expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_Tup(o : RocqObj) -> Array[RocqObj] {
+    #|  match o { Tup(x) => x; _ => abort("rocq: tuple expected") }
+    #|}
+    #|
+    #|pub fn[T] rocq_parray_to_obj(a : RocqPArray[T], f : (T) -> RocqObj) -> RocqObj {
+    #|  PA({ data: a.data.map(f), default: f(a.default) })
+    #|}
+    #|
+    #|pub fn[T] rocq_parray_of_obj(o : RocqObj, f : (RocqObj) -> T) -> RocqPArray[T] {
+    #|  match o {
+    #|    PA(a) => { data: a.data.map(f), default: f(a.default) }
+    #|    _ => abort("rocq: PArray expected")
+    #|  }
+    #|}
+    #|
+    #|
+  ))
+}
+
+///|
+test "moonbit e2e: Set Extraction MoonBit Universal" {
+  let out = me2e_mb(
+    "Mb_universal",
+    (
+      #|Set Extraction MoonBit Universal.
+      #|Definition idf {A} (x : A) := x.
+      #|Definition two := idf (S (S O)).
+      #|Definition pairf (n : nat) := (n, S n).
+      #|Recursive Extraction two pairf.
+    ),
+  )
+  inspect(out, content=(
+    #|// Code extracted from Rocq by the MoonBit backend of extraction.
+    #|
+    #|pub(all) enum Nat {
+    #|  O
+    #|  S(Nat)
+    #|}
+    #|
+    #|pub fn nat__to_obj(x : Nat) -> RocqObj {
+    #|  match x {
+    #|    Nat::O => RocqObj::Con(0, [])
+    #|    Nat::S(a1) => RocqObj::Con(1, [nat__to_obj(a1)])
+    #|  }
+    #|}
+    #|
+    #|pub fn nat__of_obj(o : RocqObj) -> Nat {
+    #|  match o {
+    #|    RocqObj::Con(0, []) => Nat::O
+    #|    RocqObj::Con(1, [a1]) => Nat::S(nat__of_obj(a1))
+    #|    _ => abort("rocq: bad value of Nat")
+    #|  }
+    #|}
+    #|
+    #|pub(all) enum Prod[A, B] {
+    #|  Pair(A, B)
+    #|}
+    #|
+    #|pub fn[A, B] prod__to_obj(x : Prod[A, B], t1 : (A) -> RocqObj, o1 : (RocqObj) -> A, t2 : (B) -> RocqObj, o2 : (RocqObj) -> B) -> RocqObj {
+    #|  match x {
+    #|    Prod::Pair(a1, a2) => RocqObj::Con(0, [t1(a1), t2(a2)])
+    #|  }
+    #|}
+    #|
+    #|pub fn[A, B] prod__of_obj(o : RocqObj, t1 : (A) -> RocqObj, o1 : (RocqObj) -> A, t2 : (B) -> RocqObj, o2 : (RocqObj) -> B) -> Prod[A, B] {
+    #|  match o {
+    #|    RocqObj::Con(0, [a1, a2]) => Prod::Pair(o1(a1), o2(a2))
+    #|    _ => abort("rocq: bad value of Prod")
+    #|  }
+    #|}
+    #|
+    #|pub fn idf__u(x : RocqObj) -> RocqObj {
+    #|  x
+    #|}
+    #|
+    #|pub let two__u : RocqObj = idf__u(RocqObj::Con(1, [RocqObj::Con(1, [RocqObj::Con(0, [])])]))
+    #|
+    #|pub let two : Nat = nat__of_obj(two__u)
+    #|
+    #|pub fn pairf__u(n : RocqObj) -> RocqObj {
+    #|  RocqObj::Con(0, [n, RocqObj::Con(1, [n])])
+    #|}
+    #|
+    #|pub fn pairf(x__1 : Nat) -> Prod[Nat, Nat] {
+    #|  prod__of_obj(pairf__u(nat__to_obj(x__1)), fn(x__1) { nat__to_obj(x__1) }, fn(x__2) { nat__of_obj(x__2) }, fn(x__3) { nat__to_obj(x__3) }, fn(x__4) { nat__of_obj(x__4) })
+    #|}
+    #|
+    #|
+    #|// Runtime: memoized lazy values (coinductive types).
+    #|pub struct RocqLazy[T] {
+    #|  mut thunk : (() -> T)?
+    #|  mut value : T?
+    #|}
+    #|
+    #|pub fn[T] RocqLazy::make(f : () -> T) -> RocqLazy[T] {
+    #|  { thunk: Some(f), value: None }
+    #|}
+    #|
+    #|pub fn[T] RocqLazy::force(self : RocqLazy[T]) -> T {
+    #|  match self.value {
+    #|    Some(v) => v
+    #|    None =>
+    #|      match self.thunk {
+    #|        Some(f) => {
+    #|          self.thunk = None
+    #|          let v = f()
+    #|          self.value = Some(v)
+    #|          v
+    #|        }
+    #|        None => abort("rocq: lazy value forced during its own computation")
+    #|      }
+    #|  }
+    #|}
+    #|
+    #|// Runtime: persistent arrays (PArray), copy on write, with a default value.
+    #|pub struct RocqPArray[T] {
+    #|  data : Array[T]
+    #|  default : T
+    #|}
+    #|
+    #|pub let rocq_parray_max_length : Int64 = 4194303L
+    #|
+    #|pub fn[T] rocq_parray_of_array(data : Array[T], default : T) -> RocqPArray[T] {
+    #|  { data, default }
+    #|}
+    #|
+    #|pub fn[T] rocq_parray_make(n : Int64, d : T) -> RocqPArray[T] {
+    #|  let n = if n > rocq_parray_max_length || n < 0L { rocq_parray_max_length } else { n }
+    #|  { data: Array::make(n.to_int(), d), default: d }
+    #|}
+    #|
+    #|pub fn[T] rocq_parray_get(a : RocqPArray[T], i : Int64) -> T {
+    #|  if i >= 0L && i < a.data.length().to_int64() { a.data[i.to_int()] } else { a.default }
+    #|}
+    #|
+    #|pub fn[T] rocq_parray_set(a : RocqPArray[T], i : Int64, v : T) -> RocqPArray[T] {
+    #|  if i >= 0L && i < a.data.length().to_int64() {
+    #|    let data = a.data.copy()
+    #|    data[i.to_int()] = v
+    #|    { data, default: a.default }
+    #|  } else {
+    #|    a
+    #|  }
+    #|}
+    #|
+    #|pub fn[T] rocq_parray_length(a : RocqPArray[T]) -> Int64 {
+    #|  a.data.length().to_int64()
+    #|}
+    #|
+    #|pub fn[T] rocq_parray_default(a : RocqPArray[T]) -> T {
+    #|  a.default
+    #|}
+    #|
+    #|pub fn[T] rocq_parray_copy(a : RocqPArray[T]) -> RocqPArray[T] {
+    #|  { data: a.data.copy(), default: a.default }
+    #|}
+    #|
+    #|// Runtime: the universal representation of values.
+    #|pub(all) enum RocqObj {
+    #|  Con(Int, Array[RocqObj])
+    #|  Fun((RocqObj) -> RocqObj)
+    #|  Lz(RocqLazy[RocqObj])
+    #|  Tup(Array[RocqObj])
+    #|  U
+    #|  B(Bool)
+    #|  I(Int)
+    #|  L(Int64)
+    #|  D(Double)
+    #|  Z(BigInt)
+    #|  S(String)
+    #|  C(Char)
+    #|  By(Bytes)
+    #|  Opt(RocqObj?)
+    #|  PA(RocqPArray[RocqObj])
+    #|}
+    #|
+    #|pub fn rocq_app(f : RocqObj, x : RocqObj) -> RocqObj {
+    #|  match f {
+    #|    Fun(g) => g(x)
+    #|    U => U
+    #|    _ => abort("rocq: application of a non-function")
+    #|  }
+    #|}
+    #|
+    #|pub fn rocq_force(o : RocqObj) -> RocqObj {
+    #|  match o {
+    #|    Lz(l) => l.force()
+    #|    _ => o
+    #|  }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_B(o : RocqObj) -> Bool {
+    #|  match o { B(x) => x; _ => abort("rocq: Bool expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_I(o : RocqObj) -> Int {
+    #|  match o { I(x) => x; _ => abort("rocq: Int expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_L(o : RocqObj) -> Int64 {
+    #|  match o { L(x) => x; _ => abort("rocq: Int64 expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_D(o : RocqObj) -> Double {
+    #|  match o { D(x) => x; _ => abort("rocq: Double expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_Z(o : RocqObj) -> BigInt {
+    #|  match o { Z(x) => x; _ => abort("rocq: BigInt expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_S(o : RocqObj) -> String {
+    #|  match o { S(x) => x; _ => abort("rocq: String expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_C(o : RocqObj) -> Char {
+    #|  match o { C(x) => x; _ => abort("rocq: Char expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_By(o : RocqObj) -> Bytes {
+    #|  match o { By(x) => x; _ => abort("rocq: Bytes expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_Opt(o : RocqObj) -> RocqObj? {
+    #|  match o { Opt(x) => x; _ => abort("rocq: Option expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_Tup(o : RocqObj) -> Array[RocqObj] {
+    #|  match o { Tup(x) => x; _ => abort("rocq: tuple expected") }
+    #|}
+    #|
+    #|pub fn[T] rocq_parray_to_obj(a : RocqPArray[T], f : (T) -> RocqObj) -> RocqObj {
+    #|  PA({ data: a.data.map(f), default: f(a.default) })
+    #|}
+    #|
+    #|pub fn[T] rocq_parray_of_obj(o : RocqObj, f : (RocqObj) -> T) -> RocqPArray[T] {
+    #|  match o {
+    #|    PA(a) => { data: a.data.map(f), default: f(a.default) }
+    #|    _ => abort("rocq: PArray expected")
+    #|  }
+    #|}
+    #|
+    #|
+  ))
+}
+
+///|
+test "moonbit e2e: custom extractions and arity" {
+  let out = me2e_mb(
+    "Mb_custom",
+    (
+      #|Extract Inductive bool => "Bool" [ "true" "false" ].
+      #|Extract Inductive prod => "($0, $1)" [ "" ].
+      #|Extract Inductive nat => "BigInt" [ "0N" "(fn(n : BigInt) { n + 1N })" ]
+      #|  "(fn(fo, fs, n : BigInt) { if n <= 0N { fo(()) } else { fs(n - 1N) } })".
+      #|Extract Inlined Constant add => "(fn(a : BigInt, b : BigInt) { a + b })".
+      #|Definition is_zero n := match n with O => true | S _ => false end.
+      #|Definition f (b : bool) (n : nat) := if b then (n + n, b) else (n, is_zero n).
+      #|Definition g := f true.
+      #|Recursive Extraction f g.
+      #|Set Extraction MoonBit Universal.
+      #|Recursive Extraction f.
+    ),
+  )
+  inspect(out, content=(
+    #|// Code extracted from Rocq by the MoonBit backend of extraction.
+    #|
+    #|pub fn is_zero(n : BigInt) -> Bool {
+    #|  ((fn(fo, fs, n : BigInt) { if n <= 0N { fo(()) } else { fs(n - 1N) } }))(
+    #|    fn(_) {
+    #|      true
+    #|    },
+    #|    fn(_) {
+    #|      false
+    #|    },
+    #|    n
+    #|  )
+    #|}
+    #|
+    #|pub fn f(b : Bool, n : BigInt) -> (BigInt, Bool) {
+    #|  if b {
+    #|    ((((fn(a : BigInt, b : BigInt) { a + b })))(n, n), b)
+    #|  } else {
+    #|    (n, is_zero(n))
+    #|  }
+    #|}
+    #|
+    #|pub let g : (BigInt) -> (BigInt, Bool) = fn(x__1) { f(true, x__1) }
+    #|
+    #|// Code extracted from Rocq by the MoonBit backend of extraction.
+    #|
+    #|pub fn is_zero__u(n : RocqObj) -> RocqObj {
+    #|  ((fn(fo, fs, n : BigInt) { if n <= 0N { fo(()) } else { fs(n - 1N) } }))(
+    #|    fn(_) { RocqObj::B(true) },
+    #|    fn(_) { RocqObj::B(false) },
+    #|    rocq_of_obj_Z(n)
+    #|  )
+    #|}
+    #|
+    #|pub fn is_zero(x__1 : BigInt) -> Bool {
+    #|  rocq_of_obj_B(is_zero__u(RocqObj::Z(x__1)))
+    #|}
+    #|
+    #|pub fn f__u(b : RocqObj, n : RocqObj) -> RocqObj {
+    #|  if rocq_of_obj_B(b) {
+    #|    { let (t0__1, t1__2) = (RocqObj::Z((((fn(a : BigInt, b : BigInt) { a + b })))(rocq_of_obj_Z(n), rocq_of_obj_Z(n))), b); RocqObj::Tup([t0__1, t1__2]) }
+    #|  } else {
+    #|    { let (t0__3, t1__4) = (n, is_zero__u(n)); RocqObj::Tup([t0__3, t1__4]) }
+    #|  }
+    #|}
+    #|
+    #|pub fn f(x__1 : Bool, x__2 : BigInt) -> (BigInt, Bool) {
+    #|  { let a__5 = rocq_of_obj_Tup(f__u(RocqObj::B(x__1), RocqObj::Z(x__2))); (rocq_of_obj_Z(a__5[0]), rocq_of_obj_B(a__5[1])) }
+    #|}
+    #|
+    #|
+    #|// Runtime: memoized lazy values (coinductive types).
+    #|pub struct RocqLazy[T] {
+    #|  mut thunk : (() -> T)?
+    #|  mut value : T?
+    #|}
+    #|
+    #|pub fn[T] RocqLazy::make(f : () -> T) -> RocqLazy[T] {
+    #|  { thunk: Some(f), value: None }
+    #|}
+    #|
+    #|pub fn[T] RocqLazy::force(self : RocqLazy[T]) -> T {
+    #|  match self.value {
+    #|    Some(v) => v
+    #|    None =>
+    #|      match self.thunk {
+    #|        Some(f) => {
+    #|          self.thunk = None
+    #|          let v = f()
+    #|          self.value = Some(v)
+    #|          v
+    #|        }
+    #|        None => abort("rocq: lazy value forced during its own computation")
+    #|      }
+    #|  }
+    #|}
+    #|
+    #|// Runtime: persistent arrays (PArray), copy on write, with a default value.
+    #|pub struct RocqPArray[T] {
+    #|  data : Array[T]
+    #|  default : T
+    #|}
+    #|
+    #|pub let rocq_parray_max_length : Int64 = 4194303L
+    #|
+    #|pub fn[T] rocq_parray_of_array(data : Array[T], default : T) -> RocqPArray[T] {
+    #|  { data, default }
+    #|}
+    #|
+    #|pub fn[T] rocq_parray_make(n : Int64, d : T) -> RocqPArray[T] {
+    #|  let n = if n > rocq_parray_max_length || n < 0L { rocq_parray_max_length } else { n }
+    #|  { data: Array::make(n.to_int(), d), default: d }
+    #|}
+    #|
+    #|pub fn[T] rocq_parray_get(a : RocqPArray[T], i : Int64) -> T {
+    #|  if i >= 0L && i < a.data.length().to_int64() { a.data[i.to_int()] } else { a.default }
+    #|}
+    #|
+    #|pub fn[T] rocq_parray_set(a : RocqPArray[T], i : Int64, v : T) -> RocqPArray[T] {
+    #|  if i >= 0L && i < a.data.length().to_int64() {
+    #|    let data = a.data.copy()
+    #|    data[i.to_int()] = v
+    #|    { data, default: a.default }
+    #|  } else {
+    #|    a
+    #|  }
+    #|}
+    #|
+    #|pub fn[T] rocq_parray_length(a : RocqPArray[T]) -> Int64 {
+    #|  a.data.length().to_int64()
+    #|}
+    #|
+    #|pub fn[T] rocq_parray_default(a : RocqPArray[T]) -> T {
+    #|  a.default
+    #|}
+    #|
+    #|pub fn[T] rocq_parray_copy(a : RocqPArray[T]) -> RocqPArray[T] {
+    #|  { data: a.data.copy(), default: a.default }
+    #|}
+    #|
+    #|// Runtime: the universal representation of values.
+    #|pub(all) enum RocqObj {
+    #|  Con(Int, Array[RocqObj])
+    #|  Fun((RocqObj) -> RocqObj)
+    #|  Lz(RocqLazy[RocqObj])
+    #|  Tup(Array[RocqObj])
+    #|  U
+    #|  B(Bool)
+    #|  I(Int)
+    #|  L(Int64)
+    #|  D(Double)
+    #|  Z(BigInt)
+    #|  S(String)
+    #|  C(Char)
+    #|  By(Bytes)
+    #|  Opt(RocqObj?)
+    #|  PA(RocqPArray[RocqObj])
+    #|}
+    #|
+    #|pub fn rocq_app(f : RocqObj, x : RocqObj) -> RocqObj {
+    #|  match f {
+    #|    Fun(g) => g(x)
+    #|    U => U
+    #|    _ => abort("rocq: application of a non-function")
+    #|  }
+    #|}
+    #|
+    #|pub fn rocq_force(o : RocqObj) -> RocqObj {
+    #|  match o {
+    #|    Lz(l) => l.force()
+    #|    _ => o
+    #|  }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_B(o : RocqObj) -> Bool {
+    #|  match o { B(x) => x; _ => abort("rocq: Bool expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_I(o : RocqObj) -> Int {
+    #|  match o { I(x) => x; _ => abort("rocq: Int expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_L(o : RocqObj) -> Int64 {
+    #|  match o { L(x) => x; _ => abort("rocq: Int64 expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_D(o : RocqObj) -> Double {
+    #|  match o { D(x) => x; _ => abort("rocq: Double expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_Z(o : RocqObj) -> BigInt {
+    #|  match o { Z(x) => x; _ => abort("rocq: BigInt expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_S(o : RocqObj) -> String {
+    #|  match o { S(x) => x; _ => abort("rocq: String expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_C(o : RocqObj) -> Char {
+    #|  match o { C(x) => x; _ => abort("rocq: Char expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_By(o : RocqObj) -> Bytes {
+    #|  match o { By(x) => x; _ => abort("rocq: Bytes expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_Opt(o : RocqObj) -> RocqObj? {
+    #|  match o { Opt(x) => x; _ => abort("rocq: Option expected") }
+    #|}
+    #|
+    #|pub fn rocq_of_obj_Tup(o : RocqObj) -> Array[RocqObj] {
+    #|  match o { Tup(x) => x; _ => abort("rocq: tuple expected") }
+    #|}
+    #|
+    #|pub fn[T] rocq_parray_to_obj(a : RocqPArray[T], f : (T) -> RocqObj) -> RocqObj {
+    #|  PA({ data: a.data.map(f), default: f(a.default) })
+    #|}
+    #|
+    #|pub fn[T] rocq_parray_of_obj(o : RocqObj, f : (RocqObj) -> T) -> RocqPArray[T] {
+    #|  match o {
+    #|    PA(a) => { data: a.data.map(f), default: f(a.default) }
+    #|    _ => abort("rocq: PArray expected")
+    #|  }
+    #|}
+    #|
+    #|
+  ))
+}
+
+///|
+test "moonbit e2e: Extraction to a file and an isolated declaration" {
+  let out = me2e_mb(
+    "Mb_file",
+    (
+      #|Set Extraction Output Directory "/out".
+      #|CoInductive s := C : s -> s.
+      #|CoFixpoint c := C c.
+      #|Extraction "/out/c.mbt" c.
+      #|Extraction pred.
+    ),
+  )
+  inspect(out, content=(
+    #|Error: System error: "/out/c.mbt: No such file or directory"
+    #|
+  ))
+  inspect(me2e_files(), content=(
+    #|[]
+  ))
+  inspect(me2e_file("/out/c.mbt").contains("pub struct RocqLazy[T]"), content=(
+    #|false
+  ))
+}
+
+///|
+test "moonbit e2e: Separate Extraction writes one package" {
+  let out = me2e_mb(
+    "Mb_separate",
+    (
+      #|Set Extraction Output Directory "/out".
+      #|Definition l := cons O nil.
+      #|Separate Extraction l.
+    ),
+  )
+  inspect(out, content="")
+  inspect(me2e_files(), content=(
+    #|[/out/moon.pkg, /out/Datatypes.mbt, /out/Mb_separate.mbt, /out/rocq_runtime.mbt]
+  ))
+  inspect(me2e_file("/out/Mb_separate.mbt"), content=(
+    #|// Code extracted from Rocq by the MoonBit backend of extraction.
+    #|
+    #|pub let mb_separate_l : Datatypes_List[Datatypes_Nat] = Datatypes_List::Cons(Datatypes_Nat::O, Datatypes_List::Nil)
+    #|
+  ))
+  inspect(me2e_file("/out/rocq_runtime.mbt").contains("pub(all) enum RocqObj"), content="true")
+}
+
+///|
+test "moonbit e2e: errors" {
+  let out = me2e_mb(
+    "Mb_errors",
+    (
+      #|Extract Inductive nat => "MyNat" [ "zero" "succ" ].
+      #|Set Extraction MoonBit Universal.
+      #|Definition two := S (S O).
+      #|Recursive Extraction two.
+    ),
+  )
+  inspect(out, content=(
+    #|Error: MoonBit extraction: the custom type "MyNat" has no universal representation (supported: Bool, Int, Int64, Double, BigInt, String, Char, Bytes, Unit, Option, RocqPArray, tuples)
+    #|
+  ))
+}

@@ -96,7 +96,8 @@ fn mb_term_info(
     return { arity: k, thunk: k == 0 && mb_has_tvar(t), univ: false, facade: false, typ: t }
   }
   let k = mb_min(@extraction.nb_lams(a), mb_nb_arrows(t))
-  let thunk = k == 0 && (isfix || mb_has_tvar(t) || mb_has_exn(a))
+  let thunk = k == 0 &&
+    (isfix || mb_has_tvar(t) || mb_has_exn(a) || mb_const_enum_type(t))
   let facade = univ && !mb_has_tvar(t) && !mb_type_exists(mb_is_uonly, t)
   { arity: k, thunk, univ, facade, typ: t }
 }
@@ -519,7 +520,9 @@ fn mb_pp_decl(c : Ctx, conv : Bool, d : @extraction.MlDecl) -> String raise {
         }
         None => {
           let gen = if vs.is_empty() { "" } else { "[" + vs.join(", ") + "]" }
-          if t is Tvar(_) {
+          if t is Taxiom && mb_prim_type(r) is Some(pt) {
+            "pub type " + name + gen + " = " + mb_custom_type(pt, vs) + "\n\n"
+          } else if t is Tvar(_) {
             "// type " + name + " (expanded)\n\n"
           } else if t is Taxiom {
             "pub type " + name + gen + " = Unit // AXIOM TO BE REALIZED\n\n"
@@ -717,4 +720,26 @@ pub let moonbit_descr : @extraction.LanguageDescr[@extraction.State] = {
   string_type: Some("String"),
   modular: true,
   id_of_filename: f => mb_id_of_filename(f),
+}
+
+///|
+/// Is [t] an enumeration (an inductive type whose constructors are all
+/// constant)? A top-level [let] of such a type, used from another package,
+/// crashes the wasm-gc linker of moonc (v1.0.0-rc2): such constants are
+/// printed as functions [name()].
+fn mb_const_enum_type(t : @extraction.MlType) -> Bool {
+  match t {
+    Tglob(r, _) =>
+      match mb_inds.val.get(r) {
+        Some(ii) => {
+          let p = ii.ind.ind_packets[ii.packet]
+          !@extraction.is_custom(r) &&
+          !(ii.ind.ind_kind is (Singleton | Coinductive)) &&
+          p.ip_types.length() > 0 &&
+          p.ip_types.iter().all(l => l.is_empty())
+        }
+        None => false
+      }
+    _ => false
+  }
 }

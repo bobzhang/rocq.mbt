@@ -140,6 +140,8 @@ src, d = sys.argv[1], sys.argv[2]
 s = open(src, encoding='utf-8', errors='replace').read()
 if re.search(r'\b(Stdlib|Coq\.|From Coq|Require Import (Arith|List|ZArith|String|Ascii|Lia|Program|Bool|Vector|Fin))\b', s):
     sys.exit(3)
+if re.search(r'^\s*Extract\s+(Inductive|Constant|Inlined|Foreign|Callback)', s, re.M):
+    sys.exit(4)  # custom extractions written in OCaml
 n = [0]
 def pkg():
     n[0] += 1
@@ -165,7 +167,7 @@ for line in s.split('\n'):
 open(os.path.join(d, 'T.v'), 'w').write('\n'.join(out) + '\n')
 PY
     code=$?
-    [ -f "$dir/T.v" ] || { uskip=$((uskip+1)); echo "SKIP  upstream $name (needs Stdlib)"; continue; }
+    [ -f "$dir/T.v" ] || { uskip=$((uskip+1)); echo "SKIP  upstream $name (needs Stdlib, or OCaml custom extractions)"; continue; }
     if ! out=$(cd "$dir" && "$ROCQ" compile -boot -R "$WORK" Corelib -w -all T.v 2>&1); then
       if echo "$out" | grep -q 'MoonBit extraction\|not modular\|Extraction'; then
         utotal=$((utotal+1)); echo "FAIL  upstream $name: extraction"

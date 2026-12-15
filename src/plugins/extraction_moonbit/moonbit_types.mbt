@@ -423,6 +423,10 @@ fn mb_alias(r : @extraction.Global) -> @extraction.MlType? {
 /// The custom type string of an inductive or a type ([Extract
 /// Inductive], [Extract Constant] on a type).
 fn mb_custom_of_type(r : @extraction.Global) -> String? {
+  match mb_prim_type(r) {
+    Some(s) if !@extraction.is_custom(r) => return Some(s)
+    _ => ()
+  }
   if @extraction.is_inline_custom(r) {
     try Some(@extraction.find_custom(r)) catch {
       _ => None
@@ -585,5 +589,24 @@ fn mb_is_coind_type(c : Ctx, t : @extraction.MlType) -> Bool {
   match t {
     Tglob(r, _) => mb_is_coind(c, r)
     _ => false
+  }
+}
+
+///|
+/// The MoonBit type of a primitive type of Rocq without custom extraction
+/// (the types of the literals [MLuint], [MLfloat], [MLstring],
+/// [MLparray]).
+fn mb_prim_type(r : @extraction.Global) -> String? {
+  if @library.check_ref("num.int63.type", r.glob) {
+    Some("Int64")
+  } else if @library.check_ref("num.float.type", r.glob) {
+    Some("Double")
+  } else if @library.check_ref("strings.pstring.type", r.glob) {
+    Some("Bytes")
+  } else if @extraction.label_of_r(r) == "array" &&
+    @extraction.modpath_of_r(r).to_string().contains("PrimArray") {
+    Some("RocqPArray[$0]")
+  } else {
+    None
   }
 }

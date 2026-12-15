@@ -441,6 +441,7 @@ fn mb_tpat(
 
 ///|
 fn mb_tcons_pat(c : Ctx, r : @extraction.Global, ps : Array[String]) -> String raise {
+  let ps = mb_fit_pats(r, ps)
   match mb_custom_ctor_of(r) {
     Some(s) => return mb_custom_ctor_pat(s, ps)
     None => ()
@@ -824,7 +825,7 @@ fn mb_upat(
       "RocqObj::Con(" +
       mb_ctor_tag(r).to_string() +
       ", [" +
-      ids.map(mb_var).join(", ") +
+      mb_fit_pats(r, ids.map(mb_var)).join(", ") +
       "])"
     }
     Pcons(r, l) => {
@@ -986,4 +987,25 @@ fn mb_ucase(
   }
   buf.write_string(mb_nl(ind) + "}")
   buf.to_string()
+}
+
+///|
+/// The patterns of the arguments of a constructor: with [Extraction
+/// Conservative Types], a pattern may bind more (anonymous) variables than
+/// the constructor has arguments; the extra anonymous ones are dropped.
+fn mb_fit_pats(r : @extraction.Global, ps : Array[String]) -> Array[String] {
+  let n = match mb_ctors.val.get(r) {
+    Some((ind, i, j)) => ind.ind_packets[i].ip_types[j].length()
+    None => return ps
+  }
+  let ps = ps.copy()
+  let mut i = 0
+  while ps.length() > n && i < ps.length() {
+    if ps[i] == "_" {
+      ps.remove(i) |> ignore
+    } else {
+      i = i + 1
+    }
+  }
+  ps
 }
