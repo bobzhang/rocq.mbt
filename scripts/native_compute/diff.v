@@ -251,11 +251,15 @@ Goal True. Proof.
   let r := eval native_compute in (fun (A : Type) (x : A) => cofix g (y : A) : Stream A := SCons A x (g y)) in
   let t := type of r in
   constr_eq t (forall A : Type, A -> A -> Stream A). exact I. Qed.
-(* not compared with vm_compute: Vnorm.nf_cofix has the same missing lift
-   (upstream too) *)
+(* the native compiler reads a cofixpoint with parameters back
+   eta-expanded (it is a function, as upstream), vm_compute does not: both
+   are compared with their expected normal forms *)
 Goal True. Proof.
-  let r := eval native_compute in (fun (A : Type) (x : A) => cofix g (y : A) : Stream A := SCons A x (g y)) in
-  constr_eq r (fun (A : Type) (x y : A) => (cofix g (y : A) : Stream A := SCons A x (g y)) y). exact I. Qed.
+  let t := constr:(fun (A : Type) (x : A) => cofix g (y : A) : Stream A := SCons A x (g y)) in
+  let r := eval native_compute in t in
+  constr_eq r (fun (A : Type) (x y : A) => (cofix g (y : A) : Stream A := SCons A x (g y)) y);
+  let v := eval vm_compute in t in
+  constr_eq v t. exact I. Qed.
 (* primitive operations on array elements which are accumulators *)
 Goal True. Proof. SAME (fun x : int => PrimInt63.add (PrimArray.get (PrimArray.make 1 x) 0) 1). exact I. Qed.
 Goal True. Proof. SAME (fun x : int => PrimInt63.mul (PrimArray.default (PrimArray.make 2 x)) 2). exact I. Qed.
