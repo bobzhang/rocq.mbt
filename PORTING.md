@@ -1600,7 +1600,7 @@ selects it.
   OCaml output has the same mismatch) are dropped according to
   `extracted_constructor_mask` (a helper added to plugins/extraction). A constant of
   arity 0 that is a fixpoint, polymorphic, raises (`MLexn`, axioms) or has
-  an enumeration type is a thunk `name()` (top-level `let`s are evaluated
+  an enumeration type (also an `Extract Constant`) is a thunk `name()` (top-level `let`s are evaluated
   eagerly in dependency order; the enumeration case works around a moonc
   wasm-gc linker crash, Key_not_found, when such a `let` is used from
   another package). Local fixpoints are local `fn`s, mutual ones

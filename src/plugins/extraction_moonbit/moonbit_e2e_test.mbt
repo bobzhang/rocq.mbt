@@ -1561,7 +1561,9 @@ test "moonbit e2e: Separate Extraction writes one package" {
 ///|
 /// In a modular extraction, every inductive has conversions to the
 /// universal representation: those of a custom type without one abort
-/// (CompCert's Cabs.loc, a struct) instead of failing the extraction.
+/// (CompCert's Cabs.loc, a struct) instead of failing the extraction. A
+/// custom constant of an enumeration type is a thunk (CompCert's Archi.abi:
+/// a top-level [let] crashes moonc's wasm-gc linker).
 test "moonbit e2e: Separate Extraction with a custom type without box" {
   let out = me2e_mb(
     "Mb_custom_box",
@@ -1571,7 +1573,11 @@ test "moonbit e2e: Separate Extraction with a custom type without box" {
       #|Extract Constant loc => "Loc".
       #|Inductive located := At : loc -> nat -> located.
       #|Definition pos (l : located) := match l with At _ n => n end.
-      #|Separate Extraction pos.
+      #|Inductive kind := K1 | K2.
+      #|Axiom k : kind.
+      #|Extract Constant k => "Mb_custom_box_kind::K2".
+      #|Definition is_k2 := match k with K2 => true | K1 => false end.
+      #|Separate Extraction pos is_k2.
     ),
   )
   inspect(out, content="")
@@ -1600,6 +1606,38 @@ test "moonbit e2e: Separate Extraction with a custom type without box" {
     #|pub fn mb_custom_box_pos(l : Mb_custom_box_located) -> Datatypes_nat {
     #|  match l {
     #|    Mb_custom_box_located::At(_, n) => n
+    #|  }
+    #|}
+    #|
+    #|pub(all) enum Mb_custom_box_kind {
+    #|  K1
+    #|  K2
+    #|}
+    #|
+    #|pub fn mb_custom_box_kind__to_obj(x : Mb_custom_box_kind) -> RocqObj {
+    #|  match x {
+    #|    Mb_custom_box_kind::K1 => RocqObj::Con(0, [])
+    #|    Mb_custom_box_kind::K2 => RocqObj::Con(1, [])
+    #|  }
+    #|}
+    #|
+    #|pub fn mb_custom_box_kind__of_obj(o : RocqObj) -> Mb_custom_box_kind {
+    #|  match o {
+    #|    RocqObj::Con(0, []) => Mb_custom_box_kind::K1
+    #|    RocqObj::Con(1, []) => Mb_custom_box_kind::K2
+    #|    _ => abort("rocq: bad value of Mb_custom_box_kind")
+    #|  }
+    #|}
+    #|
+    #|// User defined extraction
+    #|pub fn mb_custom_box_k() -> Mb_custom_box_kind {
+    #|  Mb_custom_box_kind::K2
+    #|}
+    #|
+    #|pub fn mb_custom_box_is_k2() -> Datatypes_bool {
+    #|  match mb_custom_box_k() {
+    #|    Mb_custom_box_kind::K1 => Datatypes_bool::False
+    #|    Mb_custom_box_kind::K2 => Datatypes_bool::True
     #|  }
     #|}
     #|

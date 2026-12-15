@@ -93,7 +93,9 @@ fn mb_term_info(
 ) -> GInfo {
   if @extraction.is_custom(r) {
     let k = mb_nb_arrows(t)
-    return { arity: k, thunk: k == 0 && mb_has_tvar(t), univ: false, facade: false, typ: t }
+    // an enumeration is a thunk, as below (moonc's wasm-gc linker crash)
+    let thunk = k == 0 && (mb_has_tvar(t) || mb_const_enum_type(t))
+    return { arity: k, thunk, univ: false, facade: false, typ: t }
   }
   let k = mb_min(@extraction.nb_lams(a), mb_nb_arrows(t))
   let thunk = k == 0 &&
