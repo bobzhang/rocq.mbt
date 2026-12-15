@@ -1,0 +1,21 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/nativewasmoon"
+
+import {
+  "moonbitlang/core/ref",
+}
+
+// Values
+pub let fiber_stack_size : @ref.Ref[Int64]
+
+pub fn install() -> Unit
+
+pub let opt_level : @ref.Ref[Int32]
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

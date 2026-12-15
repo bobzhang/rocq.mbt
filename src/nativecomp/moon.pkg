@@ -1,0 +1,19 @@
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/lib",
+  "bobzhang/rocq/src/kernel",
+  "moonbitlang/core/immut/sorted_map",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
+  "moonbitlang/core/cmp",
+  "moonbitlang/core/encoding/utf8",
+  "Milky2018/wasm_core/types",
+  "Milky2018/wasm_core/wat",
+  "Milky2018/wasm_core/encoder",
+  "Milky2018/wasm_core/validator",
+}
+
+// The native compiler (native_compute), compiling to WebAssembly: see
+// nativewasm.mbt and PORTING.md.
+
+warnings = "-29"

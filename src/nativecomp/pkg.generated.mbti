@@ -1,0 +1,303 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/nativecomp"
+
+import {
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/lib",
+  "moonbitlang/core/immut/sorted_set",
+  "moonbitlang/core/list",
+  "moonbitlang/core/ref",
+}
+
+// Values
+pub fn compile(Array[Global], Array[Symbol]) -> Bytes raise NativeError
+
+pub fn compile_constant(Cenv, @kernel.Env, @kernel.GenlambdaEvars, @kernel.KerPair, @kernel.ConstantBody) -> @list.List[Global] raise
+
+pub fn compile_constant_field(Cenv, @kernel.Env, @kernel.KerPair, @list.List[Global], @kernel.ConstantBody) -> @list.List[Global] raise
+
+pub fn compile_deps(Cenv, @kernel.Env, @kernel.GenlambdaEvars, String, @list.List[Global], LinkUpdates, @kernel.Constr) -> @list.List[Global] raise
+
+pub fn compile_mind(Cenv, @kernel.MutualInductiveBody, @kernel.KerPair, @list.List[Global]) -> @list.List[Global]
+
+pub fn compile_mind_field(Cenv, @kernel.ModPath, String, @list.List[Global], @kernel.MutualInductiveBody) -> @list.List[Global]
+
+pub let dump_hook : @ref.Ref[((String) -> Unit)?]
+
+pub fn empty_updates() -> LinkUpdates
+
+pub fn eq_mllambda(ML, ML) -> Bool
+
+pub fn execute_library(String, Bytes, Array[Symbol], LinkUpdates) -> Int32 raise NativeError
+
+pub fn export_name_of_gname(GName) -> String
+
+pub fn fv_lam(ML) -> @sorted_set.SortedSet[Int32]
+
+pub fn get_prefix() -> String
+
+pub fn get_runner() -> NativeRunner raise NativeError
+
+pub fn get_symbol(Int32) -> Symbol
+
+pub fn is_loaded_native_file(String) -> Bool
+
+pub let keep_debug_files : @ref.Ref[Bool]
+
+pub fn lambda_of_constr(@kernel.Env, @kernel.GenlambdaEvars, @kernel.Constr) -> @kernel.Lambda[NValue] raise
+
+pub let last_module_text : @ref.Ref[String]
+
+pub fn make_cenv() -> Cenv
+
+pub fn mk_conv_code(@kernel.Env, @kernel.GenlambdaEvars, String, @kernel.Constr, @kernel.Constr) -> (Array[Global], Array[Symbol], LinkUpdates) raise
+
+pub fn mk_ml_app(ML, Array[ML]) -> ML
+
+pub fn mk_ml_lam(Array[LName], ML) -> ML
+
+pub fn mk_norm_code(@kernel.Env, @kernel.GenlambdaEvars, String, @kernel.Constr) -> (Array[Global], Array[Symbol], LinkUpdates) raise
+
+pub fn native_conv(@kernel.ConvPb, @kernel.GenlambdaEvars, @kernel.Env, @kernel.Constr, @kernel.Constr) -> Bool raise
+
+pub fn[S, E] native_conv_gen(@kernel.ConvPb, @kernel.GenlambdaEvars, @kernel.Env, S, @kernel.UniverseCompare[S, E], @kernel.Constr, @kernel.Constr) -> Result[S, E?] raise
+
+pub fn prefix_of_gname(GName) -> String
+
+pub fn register_native_file(String) -> Unit
+
+pub fn reset_link_table() -> Unit
+
+pub fn runner_available() -> Bool
+
+pub fn set_runner(NativeRunner) -> Unit
+
+pub fn string_of_gname(GName) -> String
+
+pub fn string_of_kn(@kernel.KerName) -> String
+
+pub fn update_locations(LinkUpdates) -> Unit
+
+pub let w_native_disabled : @lib.Warning
+
+pub let warn_no_native_compiler : @lib.WarnMsg[Unit]
+
+pub fn wat_of_globals(Array[Global], Array[Symbol]) -> String
+
+// Errors
+pub(all) suberror NativeError {
+  NativeError(String)
+}
+pub impl Show for NativeError
+
+// Types and methods
+pub(all) struct AnnotSw {
+  asw_ind : @kernel.Inductive
+  asw_reloc : Array[(Int32, Int32)]
+  asw_prefix : String
+}
+
+pub(all) enum Atom {
+  Arel(Int32)
+  Aconstant(@kernel.KerPair, @kernel.Instance)
+  Aind(@kernel.Inductive, @kernel.Instance)
+  Asort(@kernel.Sort)
+  Avar(String)
+  Acase(AnnotSw, Int32, Int32, Int32)
+  Afix(Array[Int32], Array[Int32], Array[Int32], Int32)
+  Acofix(Array[Int32], Array[Int32], Int32, Array[Int32])
+  Aevar(Int32, Array[Int32])
+  Aproj(@kernel.Inductive, Int32, Int32)
+}
+
+pub(all) struct Cenv {
+  mut lname_ctr : Int32
+  mut case_ctr : Int32
+  mut pred_ctr : Int32
+  mut fixtype_ctr : Int32
+  mut norm_ctr : Int32
+  mut normtbl_ctr : Int32
+  mut global_stack : @list.List[Global]
+  symb_tbl : Array[Symbol]
+  symb_keys : Map[String, Int32]
+}
+
+pub(all) enum GName {
+  Gind(String, @kernel.Inductive)
+  Gconstant(String, @kernel.KerPair)
+  Gproj(String, @kernel.Inductive, Int32)
+  Gcase(String?, Int32)
+  Gpred(String?, Int32)
+  Gfixtype(String?, Int32)
+  Gnorm(String?, Int32)
+  Gnormtbl(String?, Int32)
+  Ginternal(String)
+  Grel(Int32)
+  Gnamed(String)
+}
+
+pub(all) enum Global {
+  Gtblnorm(GName, Array[LName], Array[ML])
+  Gtblcofix(GName, Array[LName], Array[ML])
+  Gtblfixtype(GName, Array[LName], Array[ML])
+  Glet(GName, ML)
+  Gletcase(GName, Array[LName], AnnotSw, ML, ML, Array[(Array[MLPattern], ML)])
+  Gopen(String)
+  Gtype(@kernel.Inductive, Array[(Int32, Int32)])
+  Gcomment(String)
+}
+
+pub(all) struct LName {
+  lname : @kernel.Name
+  luid : Int32
+}
+
+pub(all) struct LinkUpdates {
+  mind_updates : Map[String, (@kernel.MutualInductiveBody, String)]
+  const_updates : Map[String, (@kernel.ConstantBody, String)]
+}
+
+pub(all) enum ML {
+  MLlocal(LName)
+  MLglobal(GName)
+  MLprimitive(Primitive, Array[ML])
+  MLlam(Array[LName], ML)
+  MLletrec(Array[(LName, Array[LName], ML)], ML)
+  MLlet(LName, ML, ML)
+  MLapp(ML, Array[ML])
+  MLif(ML, ML, ML)
+  MLmatch(AnnotSw, ML, ML, Array[(Array[MLPattern], ML)])
+  MLconstruct(String, @kernel.Inductive, Int32, Array[ML])
+  MLint(Int32)
+  MLuint(Int64)
+  MLfloat(Double)
+  MLstring(Bytes)
+  MLsetref(String, ML)
+  MLsequence(ML, ML)
+  MLarray(Array[ML])
+  MLisaccu(String, @kernel.Inductive, ML)
+}
+
+pub(all) enum MLPattern {
+  ConstPattern(Int32)
+  NonConstPattern(Int32, Array[LName?])
+}
+
+pub struct NQuery {
+  runner : NativeRunner
+  inst : Int32
+}
+pub fn NQuery::accu_args(Self, Int32) -> Array[Int32] raise NativeError
+pub fn NQuery::accu_nargs(Self, Int32) -> Int32 raise NativeError
+pub fn NQuery::apply(Self, Int32, Int32) -> Int32 raise NativeError
+pub fn NQuery::atom_of_accu(Self, Int32) -> Atom raise NativeError
+pub fn NQuery::block_field(Self, Int32, Int32) -> Int32 raise NativeError
+pub fn NQuery::block_size(Self, Int32) -> Int32 raise NativeError
+pub fn NQuery::block_tag(Self, Int32) -> Int32 raise NativeError
+pub fn NQuery::kind_of_value(Self, Int32) -> ValueKind raise NativeError
+pub fn NQuery::mark(Self) -> Int32 raise NativeError
+pub fn NQuery::mk_block(Self, Int32, Array[Int32]) -> Int32 raise NativeError
+pub fn NQuery::mk_const(Self, Int32) -> Int32 raise NativeError
+pub fn NQuery::mk_rel_accu(Self, Int32) -> Int32 raise NativeError
+pub fn NQuery::mk_rels_accu(Self, Int32, Int32) -> Array[Int32] raise NativeError
+pub fn NQuery::napply(Self, Int32, Array[Int32]) -> Int32 raise NativeError
+pub fn NQuery::new(Int32) -> Self raise NativeError
+pub fn NQuery::parray_default(Self, Int32) -> Int32 raise NativeError
+pub fn NQuery::parray_get(Self, Int32, Int32) -> Int32 raise NativeError
+pub fn NQuery::parray_length(Self, Int32) -> Int32 raise NativeError
+pub fn NQuery::phys_equal(Self, Int32, Int32) -> Bool raise NativeError
+pub fn NQuery::release(Self, Int32) -> Unit raise NativeError
+pub fn NQuery::result(Self, Int32) -> Int32 raise NativeError
+
+pub(all) enum NValue {
+  NConst(Int32)
+  NUint(Int64)
+  NFloat(Double)
+  NString(Bytes)
+  NBlock(Int32, Array[NValue])
+}
+
+pub(all) struct NativeRunner {
+  name : String
+  instantiate : (String, Bytes) -> Int32 raise NativeError
+  call : (Int32, String, Array[Int64]) -> Int64 raise NativeError
+}
+
+pub(all) enum Primitive {
+  Mk_prod
+  Mk_sort
+  Mk_ind
+  Mk_const
+  Mk_sw
+  Mk_fix(Array[Int32], Int32)
+  Mk_cofix(Int32)
+  Mk_rel(Int32)
+  Mk_var(String)
+  Mk_proj
+  Is_int
+  Is_float
+  Is_string
+  Is_parray
+  Cast_accu
+  Array_get
+  Force_cofix
+  Mk_uint
+  Mk_float
+  Mk_string
+  Mk_int
+  Val_to_int
+  Mk_evar
+  MLand
+  MLnot
+  MLland
+  MLmagic
+  MLsubst_instance_instance
+  MLsubst_instance_sort
+  MLparray_of_array
+  Get_value
+  Get_sort
+  Get_name
+  Get_const
+  Get_match
+  Get_ind
+  Get_evar
+  Get_instance
+  Get_proj
+  Get_rec_pos
+  Get_symbols
+  Lazy
+  Coq_primitive(@kernel.CPrimitive, Bool)
+  Mk_empty_instance
+}
+
+pub(all) enum Symbol {
+  SymbValue(NValue)
+  SymbSort(@kernel.Sort)
+  SymbName(@kernel.Name)
+  SymbConst(@kernel.KerPair)
+  SymbMatch(AnnotSw)
+  SymbInd(@kernel.Inductive)
+  SymbEvar(Int32)
+  SymbInstance(@kernel.Instance)
+  SymbProj(@kernel.Inductive, Int32)
+  SymbRecPos(Array[Int32])
+}
+
+pub(all) enum ValueKind {
+  Vaccu(Int32)
+  Vfun(Int32)
+  Vprod(@kernel.Name, Int32, Int32)
+  Vconst(Int32)
+  Vblock(Int32)
+  Vint64(Int64)
+  Vfloat64(Double)
+  Vstring(Bytes)
+  Varray(Int32)
+}
+
+// Type aliases
+pub type NLambda = @kernel.Lambda[NValue]
+
+pub type NVal = Int32
+
+// Traits

@@ -16,4 +16,7 @@ description = "A MoonBit port of the Rocq (formerly Coq) proof assistant"
 
 import {
   "moonbitlang/x@0.5.10",
+  "Milky2018/wasm_core@0.23.0",
+  "Milky2018/wasmoon@0.23.0",
+  "Milky2018/wasmoon_jit@0.23.0",
 }
