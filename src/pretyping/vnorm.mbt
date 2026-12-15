@@ -473,21 +473,7 @@ fn nf_whd(
       @kernel.mk_app(cfd, args)
     }
     Vconst(n) => construct_of_constr_const(env, sigma, n, typ)
-    Vblock(b) => {
-      let tag = @kernel.btag(b)
-      let (tag, ofs) = if tag == @kernel.LAST_NON_CONSTANT_CONSTRUCTOR_TAG {
-        match @kernel.vm_whd_val(@kernel.bfield(b, 0)) {
-          Vconst(tag) =>
-            (tag.to_int() + @kernel.LAST_NON_CONSTANT_CONSTRUCTOR_TAG, 1)
-          _ => abort("Vnorm.nf_whd: Vblock")
-        }
-      } else {
-        (tag, 0)
-      }
-      let (capp, ctyp) = construct_of_constr_block(env, sigma, tag, typ)
-      let args = nf_bargs(env, sigma, b, ofs, ctyp)
-      @kernel.mk_app(capp, args)
-    }
+    Vblock(_) => nf_blocks(env, sigma, whd, typ)
     Vfloat64(f) => Float(f)
     Vstring(s) => String(s)
     Varray(t) => nf_array(env, sigma, t, typ)
@@ -854,22 +840,87 @@ fn nf_args(
 }
 
 ///|
-/// [nf_bargs env sigma b ofs (ctx, typ)]
-fn nf_bargs(
+/// The [Vblock] case of [nf_whd] (deviation: a loop). Upstream reads the
+/// fields of a constructor block with [nf_bargs], each by a recursive
+/// [nf_val]: a value such as a unary [nat], a list or a [positive] is read
+/// with a recursion as deep as the value, which overflows the small stack
+/// of a browser's worker after a few hundred levels. Here the last field
+/// (the tail [n] of [S n], [l] of [cons x l]) is read by this loop when it
+/// is itself a block: the readback goes down the spine, keeping the
+/// constructor and the other fields of each level, and the terms are built
+/// on the way back. The fields are read in the same order as upstream, with
+/// the same types.
+fn nf_blocks(
+  env : VnormEnv,
+  sigma : @engine.EvarMap,
+  whd : @kernel.VKind,
+  typ : @kernel.Constr,
+) -> @kernel.Constr raise {
+  let spine : Array[(@kernel.Constr, Array[@kernel.Constr])] = []
+  let mut whd = whd
+  let mut typ = typ
+  let mut result : @kernel.Constr? = None
+  while result is None {
+    guard whd is Vblock(b) else {
+      result = Some(nf_whd(env, sigma, whd, typ))
+      break
+    }
+    let tag = @kernel.btag(b)
+    let (tag, ofs) = if tag == @kernel.LAST_NON_CONSTANT_CONSTRUCTOR_TAG {
+      match @kernel.vm_whd_val(@kernel.bfield(b, 0)) {
+        Vconst(tag) =>
+          (tag.to_int() + @kernel.LAST_NON_CONSTANT_CONSTRUCTOR_TAG, 1)
+        _ => abort("Vnorm.nf_whd: Vblock")
+      }
+    } else {
+      (tag, 0)
+    }
+    let (capp, ctyp) = construct_of_constr_block(env, sigma, tag, typ)
+    match nf_bargs_but_last(env, sigma, b, ofs, ctyp) {
+      (args, None) => result = Some(@kernel.mk_app(capp, args))
+      (args, Some((v, dom))) => {
+        spine.push((capp, args))
+        whd = @kernel.vm_whd_val(v)
+        typ = dom
+      }
+    }
+  }
+  let mut c = result.unwrap()
+  while spine.pop() is Some((capp, args)) {
+    args.push(c)
+    c = @kernel.mk_app(capp, args)
+  }
+  c
+}
+
+///|
+/// [nf_bargs], except that the value of the last field and its type are
+/// returned unread (see [nf_blocks]) when the block has fields.
+fn nf_bargs_but_last(
   env : VnormEnv,
   sigma : @engine.EvarMap,
   b : @kernel.Value,
   ofs : Int,
   ctyp : (@kernel.RelContext, @kernel.Constr),
-) -> Array[@kernel.Constr] raise {
+) -> (Array[@kernel.Constr], (@kernel.Value, @kernel.Constr)?) raise {
   let (ctx, _) = ctyp
+  let decls = ctx.oldest_first()
+  let mut last = -1
+  for k, decl in decls {
+    if decl is LocalAssum(_, _) {
+      last = k
+    }
+  }
   let ans = []
   let mut i = 0
   let mut subst : @kernel.Subs[@kernel.Constr] = @kernel.subs_id(0)
-  for decl in ctx.oldest_first() {
+  for k, decl in decls {
     match decl {
       LocalAssum(_, dom) => {
         let dom = @kernel.esubst_constr(subst, dom)
+        if k == last {
+          return (ans, Some((@kernel.bfield(b, i + ofs), dom)))
+        }
         let arg = nf_val(env, sigma, @kernel.bfield(b, i + ofs), dom)
         subst = @kernel.subs_cons(arg, subst)
         ans.push(arg)
@@ -881,7 +932,7 @@ fn nf_bargs(
       }
     }
   }
-  ans
+  (ans, None)
 }
 
 ///|

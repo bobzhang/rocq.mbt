@@ -1,10 +1,9 @@
 #!/bin/sh
 # Build the web playground (a static site running the MoonBit-compiled Rocq
 # in the browser) into site/:
-#   1. build the native driver and compile Corelib's Init, derive and
-#      extraction libraries with it (scripts/corelib_plugins.sh), the ssr
-#      libraries (scripts/corelib_ssr.sh), the support files of the
-#      MoonBit extraction (ExtrMoonBitBasic, ExtrMoonBitNat) and the Ltac2
+#   1. build the native driver and compile the whole Corelib with it
+#      (scripts/corelib_all.sh), the support files of the MoonBit
+#      extraction (ExtrMoonBitBasic, ExtrMoonBitNat) and the Ltac2
 #      standard library (scripts/ltac2.sh);
 #   2. build the browser entry src/web in release mode for the WebAssembly
 #      GC backend (rocq.wasm) and the JavaScript backend (rocq.js, the
@@ -20,8 +19,9 @@
 #   SITE_DIR      the output directory (default: site, replaced)
 # Serve the result with e.g. `python3 -m http.server -d site 8000`.
 # If `esbuild` is on the PATH, rocq.js is minified with it. With
-# CORELIB_DIR set to the work directory of an earlier run of
-# scripts/corelib_plugins.sh, step 1 is skipped and its .vo files are used.
+# CORELIB_DIR set to a compiled Corelib (WORKDIR/Corelib of an earlier run
+# of scripts/corelib_all.sh), its compilation is skipped and its .vo files
+# are used.
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SRC=${1:-$ROOT/.repos/rocq}
@@ -35,11 +35,12 @@ if [ -n "${CORELIB_DIR:-}" ]; then
   CORELIB=$CORELIB_DIR
 else
   echo "== Corelib (native driver)"
-  CORELIB=$WORK/corelib
-  sh "$ROOT/scripts/corelib_plugins.sh" "$SRC" "$CORELIB"
-  # ssrmatching and ssreflect (with Program, Relations and Classes, their
-  # dependencies); recompiling Init gives byte-identical .vo files
-  sh "$ROOT/scripts/corelib_ssr.sh" "$SRC" "$CORELIB"
+  # the whole Corelib: Init, the plugins' libraries (derive, extraction,
+  # ssr), the primitive integers, floats, strings and arrays
+  sh "$ROOT/scripts/corelib_all.sh" "$SRC" "$WORK/all" > "$WORK/corelib.log" 2>&1 || {
+    cat "$WORK/corelib.log"; exit 2; }
+  tail -1 "$WORK/corelib.log"
+  CORELIB=$WORK/all/Corelib
 fi
 
 # the MoonBit extraction support files ExtrMoonBitBasic and ExtrMoonBitNat
@@ -83,11 +84,14 @@ python3 - "$CORELIB" "$LTAC2/Ltac2" "$SITE/corelib.pack" <<'EOF'
 import json, os, struct, sys
 src, ltac2, out = sys.argv[1], sys.argv[2], sys.argv[3]
 files = []
-for d in ("Init", "derive", "extraction", "Program", "Relations", "Classes",
-          "ssrmatching", "ssr"):
-    for f in sorted(os.listdir(os.path.join(src, d))):
+# every compiled library of Corelib, at any depth (Numbers/Cyclic/Int63, ...)
+for root, dirs, fs in sorted(os.walk(src)):
+    dirs.sort()
+    rel = os.path.relpath(root, src)
+    for f in sorted(fs):
         if f.endswith(".vo"):
-            files.append(("/corelib/%s/%s" % (d, f), os.path.join(src, d, f)))
+            v = "/corelib/" + ("" if rel == "." else rel + "/") + f
+            files.append((v, os.path.join(root, f)))
 for d in ("", "Compat"):
     for f in sorted(os.listdir(os.path.join(ltac2, d))):
         if f.endswith(".vo"):

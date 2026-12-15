@@ -439,16 +439,67 @@ function loadExample(id, text) {
   updatePosition();
 }
 
-examplesEl.addEventListener("change", () => {
+/** Load example `id` (after a confirmation if the script was edited). */
+function chooseExample(id) {
   const modified = currentExample && src.value !== currentExample.code;
-  if (modified && !confirm("Replace your changes with the example?")) {
-    examplesEl.value = currentExample.id;
-    return;
-  }
-  history.replaceState(null, "", "#" + examplesEl.value);
-  loadExample(examplesEl.value);
+  if (modified && !confirm("Replace your changes with the example?")) return false;
+  history.replaceState(null, "", "#" + id);
+  loadExample(id);
   save();
+  return true;
+}
+
+examplesEl.addEventListener("change", () => {
+  if (!chooseExample(examplesEl.value)) examplesEl.value = currentExample.id;
 });
+
+// ---------------------------------------------------------------- demos
+
+const galleryEl = $("gallery");
+const cardsEl = $("cards");
+const DEMOS_SEEN_KEY = "rocq-playground-demos-seen";
+
+function renderCards() {
+  cardsEl.textContent = "";
+  // the demos first, then the other examples in their order
+  const isDemo = (e) => e.title.startsWith("Demo:");
+  for (const ex of [...EXAMPLES.filter(isDemo), ...EXAMPLES.filter((e) => !isDemo(e))]) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "card" + (currentExample && currentExample.id === ex.id ? " current" : "");
+    const title = document.createElement("span");
+    title.className = "card-title";
+    title.textContent = ex.title.replace(/^Demo: /, "");
+    const blurb = document.createElement("span");
+    blurb.className = "card-blurb";
+    blurb.textContent = ex.blurb || "";
+    const tags = document.createElement("span");
+    tags.className = "card-tags";
+    for (const t of ex.tags || []) {
+      const tag = document.createElement("span");
+      tag.className = "card-tag";
+      tag.textContent = t;
+      tags.append(tag);
+    }
+    card.append(title, blurb, tags);
+    card.addEventListener("click", () => {
+      if (chooseExample(ex.id)) galleryEl.close();
+    });
+    cardsEl.append(card);
+  }
+}
+
+function openGallery() {
+  renderCards();
+  galleryEl.showModal();
+  try {
+    localStorage.setItem(DEMOS_SEEN_KEY, "1");
+  } catch (_) {
+    // storage unavailable
+  }
+}
+
+$("btn-demos").addEventListener("click", openGallery);
 
 let saveTimer = 0;
 function save() {
@@ -508,4 +559,15 @@ async function updateBuildInfo() {
 }
 
 restore();
+// first visit (no example in the address, demos never shown): the demos
+{
+  let seen = true;
+  try {
+    seen = localStorage.getItem(DEMOS_SEEN_KEY) !== null ||
+      localStorage.getItem(STORAGE_KEY) !== null;
+  } catch (_) {
+    // storage unavailable: do not insist
+  }
+  if (!seen && !location.hash) openGallery();
+}
 startWorker();

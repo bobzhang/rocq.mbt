@@ -392,6 +392,44 @@ kbd {
 
 .dialog-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
 
+/* ---- demos ---- */
+
+dialog.gallery-dialog { max-width: min(900px, calc(100vw - 32px)); }
+.gallery { padding: 20px 26px 18px; }
+.gallery h2 { margin: 0 0 6px; font-size: 19px; }
+.gallery-intro { margin: 0 0 14px; color: var(--muted); }
+.gallery-intro code { font: 12.5px var(--code-font); }
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 10px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  font: inherit;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  cursor: pointer;
+}
+.card:hover, .card:focus-visible { border-color: var(--accent, #264d73); }
+.card.current { box-shadow: inset 0 0 0 1px var(--accent, #264d73); }
+.card-title { font-weight: 600; }
+.card-blurb { color: var(--muted); font-size: 13px; line-height: 1.4; }
+.card-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; }
+.card-tag {
+  font: 11px var(--code-font);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0 6px;
+  color: var(--muted);
+}
+
 /* ---- small screens ---- */
 
 @media (max-width: 860px) {

@@ -26,6 +26,33 @@ pub impl Show for NativeError with output(self, logger) {
 }
 
 ///|
+/// Whether the native code stopped on a stack overflow of the JavaScript
+/// engine (playground/rocq-native.js reports a [RangeError] with this
+/// prefix). Not upstream: in a browser, the stack of a worker is small
+/// (about 512 KB in Chrome on macOS), so a computation that fits in the
+/// stack of a native program can overflow it.
+pub fn NativeError::is_stack_overflow(self : NativeError) -> Bool {
+  let NativeError(s) = self
+  s.has_prefix("Stack overflow")
+}
+
+///|
+/// Not upstream: the warning printed when a computation of the native
+/// compiler overflowed the engine's stack and is redone with the VM, whose
+/// stack is in the heap ([native_compute], [NATIVEcast] and the native
+/// conversion of the pretyper).
+pub let warn_stack_overflow : @lib.WarnMsg[Unit] = @lib.CWarnings::create_in(
+  @lib.CWarnings::create_warning(
+    from=[@lib.CoreCategories::native_compiler()],
+    name="native-compute-stack-overflow",
+  ),
+  (_ : Unit) => @lib.strbrk(
+    "The native code overflowed the stack of the WebAssembly engine;",
+  ) +
+    @lib.strbrk(" computing with the VM instead."),
+)
+
+///|
 /// The interface of an engine running the modules.
 pub(all) struct NativeRunner {
   /// for messages

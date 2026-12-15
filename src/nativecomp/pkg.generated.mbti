@@ -96,12 +96,15 @@ pub fn string_of_kn(@kernel.KerName) -> String
 
 pub fn update_locations(LinkUpdates) -> Unit
 
+pub let warn_stack_overflow : @lib.WarnMsg[Unit]
+
 pub fn wat_of_globals(Array[Global], Array[Symbol]) -> String raise NativeError
 
 // Errors
 pub(all) suberror NativeError {
   NativeError(String)
 }
+pub fn NativeError::is_stack_overflow(Self) -> Bool
 pub impl Show for NativeError
 
 // Types and methods

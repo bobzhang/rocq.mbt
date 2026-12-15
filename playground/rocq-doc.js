@@ -109,8 +109,11 @@ export class RocqDocument {
   /** After a JavaScript exception: go back to `back` and report it. */
   crashed(e, sentence, back = this.tip) {
     const msg = e instanceof RangeError
-      ? "Stack overflow: the computation is too deep for the browser's stack " +
-        "(" + e.message + ")."
+      ? "Stack overflow: this command recursed deeper than the browser's stack " +
+        "allows (" + e.message + "). A browser worker has a much smaller stack " +
+        "than a native program (about 512 KB in Chrome on macOS), so deep terms " +
+        "such as large unary nat numbers (a few hundred and up) may not fit: " +
+        "prefer binary numbers (N, Z, positive) or primitive integers (Uint63)."
       : "Internal error: " + (e && e.message ? e.message : String(e));
     let goals = null;
     try {

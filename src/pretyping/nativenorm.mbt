@@ -298,18 +298,64 @@ fn NNorm::nf_val(
     Vfloat64(f) => Float(f)
     Vstring(s) => String(s)
     Varray(t) => self.nf_array(env, t, typ)
-    Vblock(b) => {
-      let (capp, ctyp) = construct_of_constr(
-        false,
-        env,
-        self.sigma,
-        q.block_tag(b),
-        typ,
-      )
-      let args = self.nf_bargs(env, b, ctyp)
-      @kernel.mk_app(capp, args)
+    Vblock(_) => self.nf_blocks(env, v, typ)
+  }
+}
+
+///|
+/// The [Vblock] case of [nf_val] (deviation: a loop, as [nf_blocks] in
+/// vnorm.mbt). The last field of a constructor block (the tail [n] of
+/// [S n], [l] of [cons x l]) is read by this loop when it is itself a
+/// block, instead of a recursive [nf_val] as deep as the value, which
+/// overflows the small stack of a browser's worker. The fields are read in
+/// the same order and with the same types as [nf_bargs].
+fn NNorm::nf_blocks(
+  self : NNorm,
+  env : @kernel.Env,
+  v : @nativecomp.NVal,
+  typ : @kernel.Constr,
+) -> @kernel.Constr raise {
+  let q = self.q
+  let spine : Array[(@kernel.Constr, Array[@kernel.Constr])] = []
+  let mut v = v
+  let mut typ = typ
+  let mut c : @kernel.Constr? = None
+  while c is None {
+    guard q.kind_of_value(v) is Vblock(b) else {
+      c = Some(self.nf_val(env, v, typ))
+      break
+    }
+    let (capp, ctyp) = construct_of_constr(
+      false,
+      env,
+      self.sigma,
+      q.block_tag(b),
+      typ,
+    )
+    let len = q.block_size(b)
+    let mut t = ctyp
+    let args = []
+    for i in 0..<(len - 1) {
+      let (_, dom, codom) = nn_decompose_prod(env, t)
+      let a = self.nf_val(env, q.block_field(b, i), dom)
+      t = @kernel.subst1(a, codom)
+      args.push(a)
+    }
+    if len == 0 {
+      c = Some(@kernel.mk_app(capp, args))
+    } else {
+      let (_, dom, _) = nn_decompose_prod(env, t)
+      spine.push((capp, args))
+      v = q.block_field(b, len - 1)
+      typ = dom
     }
   }
+  let mut c = c.unwrap()
+  while spine.pop() is Some((capp, args)) {
+    args.push(c)
+    c = @kernel.mk_app(capp, args)
+  }
+  c
 }
 
 ///|
@@ -396,19 +442,6 @@ fn NNorm::nf_args(
     l.push(c)
   }
   (t, l)
-}
-
-///|
-fn NNorm::nf_bargs(
-  self : NNorm,
-  env : @kernel.Env,
-  b : @nativecomp.NVal,
-  t : @kernel.Constr,
-) -> Array[@kernel.Constr] raise {
-  let q = self.q
-  let len = q.block_size(b)
-  let fields = Array::makei(len, i => i).map(i => q.block_field(b, i))
-  self.nf_args(env, fields, t).1
 }
 
 ///|
@@ -757,6 +790,12 @@ pub fn native_norm(
     )
   }
   native_norm_aux(env, sigma, c, ty) catch {
+    @nativecomp.NativeError(_) as e if e.is_stack_overflow() => {
+      // not upstream: redo the computation with the VM (see
+      // [@nativecomp.warn_stack_overflow])
+      @nativecomp.warn_stack_overflow.warn(())
+      cbv_vm(env, sigma, c, ty)
+    }
     @nativecomp.NativeError(s) => raise @lib.UserError(None, @lib.str(s))
     e => raise e
   }

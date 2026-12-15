@@ -518,6 +518,12 @@ fn[S] native_conv_generic(
   if env.typing_flags().enable_native_compiler &&
     @nativecomp.runner_available() {
     @nativecomp.native_conv_gen(pb, evars, env, st, cmp, x, y) catch {
+      @nativecomp.NativeError(_) as e if e.is_stack_overflow() => {
+        // not upstream: the VM conversion (see
+        // [@nativecomp.warn_stack_overflow])
+        @nativecomp.warn_stack_overflow.warn(())
+        @kernel.vm_conv_gen(pb, evars, env, st, cmp, x, y)
+      }
       @nativecomp.NativeError(s) => raise @lib.UserError(None, @lib.str(s))
       e => raise e
     }

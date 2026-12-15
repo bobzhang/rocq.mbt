@@ -309,6 +309,11 @@ fn kernel_native_conv(
     t1,
     t2,
   ) catch {
+    NativeError(_) as e if e.is_stack_overflow() => {
+      // not upstream: the VM conversion (see [warn_stack_overflow])
+      warn_stack_overflow.warn(())
+      return @kernel.vm_conv(pb, env, t1, t2)
+    }
     NativeError(s) => raise @lib.UserError(None, @lib.str(s))
     e => raise e
   }

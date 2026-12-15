@@ -30,6 +30,7 @@
         <button id="btn-end" title="Run to end (Alt+End)" disabled>To end</button>
       </div>
     </nav>
+    <button id="btn-demos" class="link">Demos</button>
     <button id="btn-about" class="link">About</button>
   </header>
 
@@ -64,6 +65,20 @@
     </section>
   </main>
 
+  <dialog id="gallery" class="gallery-dialog">
+    <form method="dialog" class="gallery">
+      <h2>Demos</h2>
+      <p class="gallery-intro">
+        Rocq, compiled from MoonBit to WebAssembly, running in this page.
+        Pick an example: it opens in the editor, and <em>To end</em> runs it.
+        <code>native_compute</code> compiles Gallina to WebAssembly on the fly
+        and runs it in your browser.
+      </p>
+      <div class="cards" id="cards"></div>
+      <div class="dialog-actions"><button value="close">Close</button></div>
+    </form>
+  </dialog>
+
   <dialog id="about">
     <form method="dialog" class="about">
       <h2>About</h2>
@@ -90,24 +105,31 @@
           port are linked in (ltac, tauto, syntax, cc, firstorder, derive,
           extraction, btauto, rtauto, ring, nsatz); <code>Derive</code> and
           <code>Extraction</code> have their libraries here.</li>
-        <li><code>Extraction</code> to OCaml, Haskell and Scheme (the code is
-          shown in the messages), inductive types, records, notations,
-          <code>Compute</code>, sections and modules.</li>
+        <li><code>Extraction</code> to OCaml, Haskell, Scheme and MoonBit
+          (the code is shown in the messages), inductive types, records,
+          notations, <code>Compute</code>, sections and modules.</li>
+        <li><code>vm_compute</code> and <code>VMcast</code> with Rocq's
+          bytecode virtual machine, and <code>native_compute</code>: the
+          native compiler of the port generates WebAssembly, which the
+          browser compiles and runs (this needs WebAssembly GC; without it,
+          <code>native_compute</code> uses the VM).</li>
+        <li>The whole Corelib: primitive 63-bit integers, floats, strings and
+          arrays, ssreflect, Ltac2, Program, Setoids, …</li>
       </ul>
       <h3>Limitations</h3>
       <ul>
-        <li>No asynchronous proof workers, no bytecode virtual machine and
-          no native compiler: <code>vm_compute</code> and
-          <code>native_compute</code> fall back to the ordinary reduction
-          machinery.</li>
+        <li>No asynchronous proof workers.</li>
         <li>The port has its own <code>.vo</code> format: it cannot load
-          libraries compiled by OCaml Rocq. Only Corelib's <code>Init</code>,
-          <code>Derive</code> and <code>Extraction</code> libraries are
-          available here (no Stdlib).</li>
-        <li>The browser's stack is small: very deep terms (e.g. unary natural
-          numbers in the hundreds) can overflow it; this is reported as an
-          error. A long computation can only be interrupted by restarting
-          Rocq (the <em>Stop</em> button), which resets the document.</li>
+          libraries compiled by OCaml Rocq. Corelib and Ltac2 are available
+          here, not Stdlib.</li>
+        <li>The browser's stack is small (about 512 KB for a worker in Chrome
+          on macOS): very deep terms, e.g. unary natural numbers in the
+          hundreds, can overflow it, which is reported as an error. Binary
+          numbers and primitive integers do not have this problem. When the
+          native code of <code>native_compute</code> overflows the stack, the
+          computation is redone by the VM, whose stack is in the heap. A long
+          computation can only be interrupted by restarting Rocq (the
+          <em>Stop</em> button), which resets the document.</li>
       </ul>
       <h3>Credits</h3>
       <p>

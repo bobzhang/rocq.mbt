@@ -116,13 +116,51 @@ const CHECKS = {
   "native-compute"(steps) {
     const out = allText(steps);
     check(steps.at(-1).status === "eof", "runs to the end");
-    check(!steps.some((s) => s.messages.some((m) => m.level === "error" || m.level === "warning")), "no errors or warnings");
+    check(!steps.some((s) => s.messages.some((m) => m.level === "error")), "no errors");
+    check(!steps.some((s) => s.messages.some((m) => m.level === "warning" &&
+      !m.text.includes("native-compute-stack-overflow"))), "no other warnings");
     check(out.includes("= true\n     : bool"), "native_compute of a boolean");
     check(out.includes("= 20\n     : nat"), "native_compute of fact 8 mod 100");
     check(out.includes("= fun n : nat => S (S n)\n     : nat -> nat"), "open term");
     check(out.includes("10 :: 11 :: 12 :: 13 :: nil"), "cofixpoint");
     check(out.includes("eq_refl <<: Nat.eqb (fact 6) (6 * fact 5) = true"), "native cast");
-    check(out.includes("The command has indeed failed with message:\nStack overflow in native_compute"), "stack overflow is an error");
+    // deep (10^6) overflows the stack in the native code and is redone by the VM
+    // (with a warning when the native code overflowed; how deep it gets
+    // depends on the engine's stack)
+    const last = steps.at(-2);
+    check(allText([last]).includes("= true\n     : bool"), "deep recursion: computed");
+  },
+  mandelbrot(steps) {
+    const out = allText(steps);
+    check(steps.at(-1).status === "eof", "runs to the end");
+    check(!steps.some((s) => s.messages.some((m) => m.level === "error" || m.level === "warning")), "no errors or warnings");
+    // the main cardioid and the real axis, drawn by both evaluators
+    const row = "\n      @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#+--:::::.\n";
+    check(out.split(row).length - 1 === 2, "the picture, by native_compute and vm_compute");
+    check(out.split("Finished transaction").length - 1 === 3, "timings");
+  },
+  life(steps) {
+    const out = allText(steps);
+    check(steps.at(-1).status === "eof", "runs to the end");
+    check(!steps.some((s) => s.messages.some((m) => m.level === "error" || m.level === "warning")), "no errors or warnings");
+    check(out.includes("..#.....................\n...#...............##...\n.###...............##..."), "start");
+    check(out.split("Finished transaction").length - 1 === 2, "timings");
+  },
+  reflection(steps) {
+    const out = allText(steps);
+    check(steps.at(-1).status === "eof", "runs to the end");
+    check(!steps.some((s) => s.messages.some((m) => m.level === "error")), "no errors");
+    check(out.includes("= true\n     : bool") && out.includes("= false\n     : bool"), "the checker computes");
+    check(out.includes("Closed under the global context"), "xor_rev is axiom free");
+    check(out.includes("The command has indeed failed"), "a non-tautology is rejected");
+  },
+  collatz(steps) {
+    const out = allText(steps);
+    check(steps.at(-1).status === "eof", "runs to the end");
+    check(!steps.some((s) => s.messages.some((m) => m.level === "error" || m.level === "warning")), "no errors or warnings");
+    check(out.includes("= (27, 111)"), "below 30");
+    check(out.split("= (6171, 261)").length - 1 === 2, "below 10000, by both");
+    check(out.split("= (26623, 307)").length - 1 === 2, "below 30000, by both");
   },
   "extraction-moonbit"(steps) {
     const out = allText(steps);
