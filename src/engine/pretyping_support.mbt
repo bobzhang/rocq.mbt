@@ -81,14 +81,30 @@ pub fn eq_constr_universes_proj(
     true
   }
   fn eq_constr2(nargs : Int, m : @kernel.Constr, n : @kernel.Constr) -> Bool {
-    physical_equal(m, n) ||
-    compare_head_gen_proj(
-      env,
-      sigma,
-      eq_univs,
-      eq_sorts,
-      (e1, e2) => eq_existential_e(sigma, (a, b) => eq_constr2(0, a, b), e1, e2),
+    // (not in upstream: deep applications by a loop; two applications are
+    // compared by [compare_head_gen_leq_with], the case of projections of
+    // [compare_head_gen_proj] being for one projection)
+    @kernel.eq_app_spine(
+      c => kind_nocast(sigma, c),
+      c => kind_nocast(sigma, c),
+      true,
       eq_constr2,
+      (nargs, m, n) => compare_head_gen_proj(
+        env,
+        sigma,
+        eq_univs,
+        eq_sorts,
+        (e1, e2) => eq_existential_e(
+          sigma,
+          (a, b) => eq_constr2(0, a, b),
+          e1,
+          e2,
+        ),
+        eq_constr2,
+        nargs,
+        m,
+        n,
+      ),
       nargs,
       m,
       n,

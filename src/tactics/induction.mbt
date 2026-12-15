@@ -833,7 +833,12 @@ fn ind_expand_projections(
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
 ) -> @kernel.Constr raise {
-  fn aux(env : @kernel.Env, c : @kernel.Constr) -> @kernel.Constr raise {
+  // the cases of [aux] but that of applications with arguments, given [aux]
+  fn aux_node(
+    aux : (@kernel.Env, @kernel.Constr) -> @kernel.Constr raise,
+    env : @kernel.Env,
+    c : @kernel.Constr,
+  ) -> @kernel.Constr raise {
     match @engine.kind(sigma, c) {
       Proj(p, _, c) =>
         @pretyping.expand_projection(env, sigma, p, aux(env, c), @list.List([]))
@@ -851,6 +856,45 @@ fn ind_expand_projections(
         )
       }
     }
+  }
+
+  // Not as upstream, which recurses into every argument: the last argument
+  // of an application is followed by a loop
+  // ([map_constr_with_full_binders] on an application: the head, then the
+  // arguments), so that deep terms do not exhaust a small stack (a
+  // browser's); the steps are the same, in the same order.
+  fn aux(env : @kernel.Env, c : @kernel.Constr) -> @kernel.Constr raise {
+    let spine : Array[
+      (@kernel.Constr, @kernel.Constr, Array[@kernel.Constr], @kernel.Constr, Array[@kernel.Constr]),
+    ] = []
+    let leaf = for c = c {
+      let k = @engine.kind(sigma, c)
+      match k {
+        App(h, al) if al.length() > 0 => {
+          let h2 = aux(env, h)
+          let n = al.length()
+          let al2 = []
+          for i in 0..<(n - 1) {
+            al2.push(aux(env, al[i]))
+          }
+          spine.push((k, h, al, h2, al2))
+          continue al[n - 1]
+        }
+        _ => break aux_node(aux, env, c)
+      }
+    }
+    let mut r = leaf
+    for i = spine.length() - 1; i >= 0; i = i - 1 {
+      let (k, h, al, h2, al2) = spine[i]
+      let n = al.length()
+      let mut same = physical_equal(h2, h) && physical_equal(r, al[n - 1])
+      for j in 0..<(n - 1) {
+        same = same && physical_equal(al2[j], al[j])
+      }
+      al2.push(r)
+      r = if same { k } else { @engine.mk_app_e(h2, al2) }
+    }
+    r
   }
 
   aux(env, c)

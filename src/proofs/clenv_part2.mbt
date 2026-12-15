@@ -61,7 +61,12 @@ fn make_proof(
   let metas : Ref[@sorted_set.SortedSet[Int]] = Ref(
     @sorted_set.SortedSet::empty(),
   )
-  fn make(c : @kernel.Constr) -> RfProof raise {
+  // the cases of [make] but that of applications with arguments, given
+  // [make]
+  fn make_node(
+    make : (@kernel.Constr) -> RfProof raise,
+    c : @kernel.Constr,
+  ) -> RfProof raise {
     match @engine.kind(sigma, c) {
       Meta(mv) =>
         if metas.val.contains(mv) {
@@ -94,6 +99,41 @@ fn make_proof(
           RfGround(c)
         }
     }
+  }
+
+  // Not as upstream, which recurses into every argument: the last argument
+  // of an application is followed by a loop, so that deep terms do not
+  // exhaust a small stack (a browser's); the steps are the same, in the
+  // same order.
+  fn make(c : @kernel.Constr) -> RfProof raise {
+    let spine : Array[(@kernel.Constr, RfProof, Array[RfProof])] = []
+    let leaf = for c = c {
+      match @engine.kind(sigma, c) {
+        App(f, args) if args.length() > 0 => {
+          let f = make(f)
+          let n = args.length()
+          let pre = Array::new(capacity=n)
+          for i in 0..<(n - 1) {
+            pre.push(make(args[i]))
+          }
+          spine.push((c, f, pre))
+          continue args[n - 1]
+        }
+        _ => break make_node(make, c)
+      }
+    }
+    let mut r = leaf
+    for i = spine.length() - 1; i >= 0; i = i - 1 {
+      let (c, f, pre) = spine[i]
+      pre.push(r)
+      let args = @list.List(pre)
+      r = if is_ground(f) && args.iter().all(is_ground) {
+        RfGround(c)
+      } else {
+        RfApp(f, args)
+      }
+    }
+    r
   }
 
   make(c) catch {
@@ -639,11 +679,12 @@ pub fn case_pf(
     let sigma = @pretyping.make_unresolvables(_ => true, sigma)
     // Note that the environment rel context does not matter for betaiota
     let mh = meta_handler(metas)
+    // (not in upstream: deep applications by a loop)
     fn nf_betaiota(c : @kernel.Constr) -> @kernel.Constr raise {
-      @engine.map_e(
+      @engine.map_e_whd(
         sigma,
-        nf_betaiota,
-        @pretyping.whd_betaiota(env, sigma, c, metas=mh),
+        c => @pretyping.whd_betaiota(env, sigma, c, metas=mh),
+        c,
       )
     }
 

@@ -172,6 +172,8 @@ fn cbn_esubst(subst : CbnSubs, c : @kernel.Constr) -> @kernel.Constr {
           Ok((k, v)) => CbnClos::lift(k, v).force()
           Err((m, _)) => @engine.mk_rel(m)
         }
+      // (not in upstream: deep applications by a loop)
+      App(_) => @kernel.map_app_spine(c, c => go(subst, c))
       _ => @kernel.map_with_binders(s => @kernel.subs_lift(s), go, subst, c)
     }
   }

@@ -1257,53 +1257,168 @@ fn is_val(v : FConstr) -> Bool {
 
 ///|
 fn kl(info : ClosInfos, tab : ClosTab, m : FConstr) -> Constr {
-  if is_val(m) {
-    return term_of_fconstr(m)
-  }
-  let (nm, s) = kni(info, tab, m, empty_stack)
-  if info.i_cache.i_share {
-    ignore(fapp_stack(nm, s))
-  }
-  zip_term(info, tab, norm_head(info, tab, nm), s)
+  kl_loop(info, tab, KlS(m))
 }
 
 ///|
 fn klt(info : ClosInfos, tab : ClosTab, e : USubs, t : Constr) -> Constr {
-  match t {
-    Rel(i) =>
-      match expand_rel(i, e.subs) {
-        Ok((n, Regular(mt))) => kl(info, tab, lift_fconstr(n, mt))
-        Ok((n, HigherOrder(nargs, term))) => {
-          guard! nargs == 0
-          kl(info, tab, lift_fconstr(n, term))
+  kl_loop(info, tab, KltS(e, t))
+}
+
+///|
+/// A state of [kl_loop]: [kl info tab m], [klt info tab e t], or
+/// [norm_head info tab m] after [kni].
+priv enum KlState {
+  KlS(FConstr)
+  KltS(USubs, Constr)
+  KlHead(FConstr)
+}
+
+///|
+/// What remains to do with the result of a state of [kl_loop]: zip it with
+/// a stack ([kl]); make it the last argument of a constructor whose other
+/// arguments are read back ([norm_head]); make it the last argument of an
+/// application with a stuck head ([klt]: the application, its head and
+/// its other arguments read back).
+priv enum KlFrame {
+  KlZip(Stack)
+  KlConstruct(FConstr, Array[Constr])
+  KltApp(Constr, USubs, Array[Constr])
+}
+
+///|
+/// [kl], [klt] and [norm_head]. Not as upstream, which are mutually
+/// recursive: the last argument of a constructor or of an application with
+/// a stuck head is read back by a loop, the rest of the work being kept in
+/// [frames], so that deep terms ([S (S ...)], lists) do not exhaust a small
+/// stack (a browser's). The steps are the same, in the same order.
+fn kl_loop(info : ClosInfos, tab : ClosTab, st : KlState) -> Constr {
+  let frames : Array[KlFrame] = []
+  let leaf = for st = st {
+    match st {
+      KlS(m) => {
+        if is_val(m) {
+          break term_of_fconstr(m)
         }
-        Err((k, None)) => if k == i { t } else { Rel(k) }
-        Err((k, Some(p))) =>
-          kl(
-            info,
-            tab,
-            lift_fconstr(k - p, { mark: Red, term: FFlex(RelKey(p)), }),
-          )
+        let (nm, s) = kni(info, tab, m, empty_stack)
+        if info.i_cache.i_share {
+          ignore(fapp_stack(nm, s))
+        }
+        frames.push(KlZip(s))
+        continue KlHead(nm)
       }
-    App(hd, args) => {
-      let ts = info.i_flags.ts
-      let is_stuck = match hd {
-        Ind(_, _) | Construct(_, _) => true
-        Const(cst, _) => !ts.is_transparent_constant(cst)
-        Var(id) => !ts.is_transparent_variable(id)
-        App(_, _) => abort("klt: nested App")
-        _ => false
+      KlHead(m) => {
+        if is_val(m) {
+          break term_of_fconstr(m)
+        }
+        match m.term {
+          FConstruct(_, _, args) if args.length() > 0 => {
+            let n = args.length()
+            let pre = Array::new(capacity=n)
+            for i in 0..<(n - 1) {
+              pre.push(kl(info, tab, args[i]))
+            }
+            frames.push(KlConstruct(m, pre))
+            continue KlS(args[n - 1])
+          }
+          _ => break norm_head(info, tab, m)
+        }
       }
-      if is_stuck {
-        let args2 = smart_map_array(c => klt(info, tab, e, c), args)
+      KltS(e, t) =>
+        match t {
+          Rel(i) =>
+            match expand_rel(i, e.subs) {
+              Ok((n, Regular(mt))) => continue KlS(lift_fconstr(n, mt))
+              Ok((n, HigherOrder(nargs, term))) => {
+                guard! nargs == 0
+                continue KlS(lift_fconstr(n, term))
+              }
+              Err((k, None)) => break (if k == i { t } else { Rel(k) })
+              Err((k, Some(p))) =>
+                continue KlS(
+                  lift_fconstr(k - p, { mark: Red, term: FFlex(RelKey(p)), }),
+                )
+            }
+          App(hd, args) => {
+            let ts = info.i_flags.ts
+            let is_stuck = match hd {
+              Ind(_, _) | Construct(_, _) => true
+              Const(cst, _) => !ts.is_transparent_constant(cst)
+              Var(id) => !ts.is_transparent_variable(id)
+              App(_, _) => abort("klt: nested App")
+              _ => false
+            }
+            if is_stuck && args.length() > 0 {
+              let n = args.length()
+              let pre = Array::new(capacity=n)
+              for i in 0..<(n - 1) {
+                pre.push(klt(info, tab, e, args[i]))
+              }
+              frames.push(KltApp(t, e, pre))
+              continue KltS(e, args[n - 1])
+            } else if is_stuck {
+              break klt_node(info, tab, e, t)
+            } else {
+              // [klt_reduce]
+              let (nm, s) = knit(info, tab, e, t, empty_stack)
+              if info.i_cache.i_share {
+                ignore(fapp_stack(nm, s))
+              }
+              frames.push(KlZip(s))
+              continue KlHead(nm)
+            }
+          }
+          _ => break klt_node(info, tab, e, t)
+        }
+    }
+  }
+  let mut r = leaf
+  for i = frames.length() - 1; i >= 0; i = i - 1 {
+    r = match frames[i] {
+      KlZip(s) => zip_term(info, tab, r, s)
+      KlConstruct(m, pre) => {
+        guard m.term is FConstruct(c, u, _) else { abort("kl_loop") }
+        pre.push(r)
+        mk_app(Construct(c, u), pre)
+      }
+      KltApp(t, e, pre) => {
+        guard t is App(hd, args) else { abort("kl_loop") }
+        // (after the arguments, as in [klt])
         let hd2 = subst_instance_constr(e.univs, hd)
-        if physical_equal(hd2, hd) && physical_equal(args2, args) {
+        let n = args.length()
+        let mut same = physical_equal(hd2, hd) && physical_equal(args[n - 1], r)
+        for j in 0..<(n - 1) {
+          if !physical_equal(args[j], pre[j]) {
+            same = false
+            break
+          }
+        }
+        if same {
           t
         } else {
-          App(hd2, args2)
+          pre.push(r)
+          App(hd2, pre)
         }
+      }
+    }
+  }
+  r
+}
+
+///|
+/// The cases of [klt] other than variables and applications (see
+/// [kl_loop]).
+fn klt_node(info : ClosInfos, tab : ClosTab, e : USubs, t : Constr) -> Constr {
+  match t {
+    Rel(_) => abort("klt_node")
+    App(hd, args) => {
+      // a stuck head without arguments
+      let args2 = smart_map_array(c => klt(info, tab, e, c), args)
+      let hd2 = subst_instance_constr(e.univs, hd)
+      if physical_equal(hd2, hd) && physical_equal(args2, args) {
+        t
       } else {
-        klt_reduce(info, tab, e, t)
+        App(hd2, args2)
       }
     }
     Lambda(na, u, c) => {

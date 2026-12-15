@@ -157,10 +157,30 @@ fn[S, E] conv_val(
   v2 : Value,
   cu : S,
 ) -> S raise {
-  if physical_equal(v1, v2) {
-    cu
-  } else {
-    conv_whd(box, env, pb, k, vm_whd_val(v1), vm_whd_val(v2), cu)
+  // Not as upstream, which recurses into every field of two blocks (the
+  // case [Vblock] of [conv_whd]): the last fields are compared by a loop,
+  // so that deep values (unary numbers, lists) do not exhaust a small stack
+  // (a browser's); the comparisons are the same, in the same order.
+  for pb = pb, v1 = v1, v2 = v2, cu = cu {
+    if physical_equal(v1, v2) {
+      break cu
+    }
+    let whd1 = vm_whd_val(v1)
+    let whd2 = vm_whd_val(v2)
+    match (whd1, whd2) {
+      (Vblock(b1), Vblock(b2)) if bsize(b1) > 0 => {
+        let sz = bsize(b1)
+        if btag(b1) != btag(b2) || sz != bsize(b2) {
+          raise NotConvertible
+        }
+        let mut cu = cu
+        for i in 0..<(sz - 1) {
+          cu = conv_val(box, env, CONV, k, bfield(b1, i), bfield(b2, i), cu)
+        }
+        continue CONV, bfield(b1, sz - 1), bfield(b2, sz - 1), cu
+      }
+      _ => break conv_whd(box, env, pb, k, whd1, whd2, cu)
+    }
   }
 }
 

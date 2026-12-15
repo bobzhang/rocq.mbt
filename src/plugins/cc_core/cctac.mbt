@@ -132,7 +132,42 @@ fn decompose_term(
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
 ) -> ATerm raise {
-  match @engine.kind(sigma, cctac_whd(env, sigma, t)) {
+  // Not as upstream, which recurses into every argument: the last argument
+  // of an application is followed by a loop, so that deep terms do not
+  // exhaust a small stack (a browser's); the steps are the same, in the
+  // same order.
+  let spine : Array[(ATerm, Array[ATerm])] = []
+  let leaf = for t = t {
+    let c = @engine.kind(sigma, cctac_whd(env, sigma, t))
+    match c {
+      App(f, args) if args.length() > 0 => {
+        let tf = decompose_term(env, sigma, f)
+        let targs = args[:args.length() - 1].map(a => decompose_term(env, sigma, a))
+        spine.push((tf, targs))
+        continue args[args.length() - 1]
+      }
+      _ => break decompose_term_node(env, sigma, t, c)
+    }
+  }
+  let mut r = leaf
+  for i = spine.length() - 1; i >= 0; i = i - 1 {
+    let (tf, targs) = spine[i]
+    targs.push(r)
+    r = targs.fold(init=tf, (s, t) => ATerm::mk_appli(s, t))
+  }
+  r
+}
+
+///|
+/// The cases of [decompose_term] on [t], whose weak head normal form is [c]
+/// (see there).
+fn decompose_term_node(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  t : @kernel.Constr,
+  c : @kernel.Constr,
+) -> ATerm raise {
+  match c {
     App(f, args) => {
       let tf = decompose_term(env, sigma, f)
       let targs = args.map(a => decompose_term(env, sigma, a))

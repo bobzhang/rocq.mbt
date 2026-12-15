@@ -802,6 +802,9 @@ pub fn check_evars(
             error_unsolvable_implicit(loc?, env, sigma, evk, None)
           }
         }
+      // (not in upstream: deep applications by a loop)
+      App(_) =>
+        @kernel.fold_app_spine(c => @engine.kind(sigma, c), (_, c) => proc_rec(c), (), c)
       _ => @engine.iter_e(sigma, proc_rec, c)
     }
   }

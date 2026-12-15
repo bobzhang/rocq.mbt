@@ -751,6 +751,9 @@ fn clenv_subst_meta(
         Some(v) => v
         None => c
       }
+    // (not in upstream: deep applications by a loop)
+    App(_) as tv =>
+      @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, c => clenv_subst_meta(sigma, s, c))
     _ => @engine.map_e(sigma, c => clenv_subst_meta(sigma, s, c), c)
   }
 }

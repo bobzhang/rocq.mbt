@@ -203,7 +203,12 @@ fn pattern_of_constr_gen(
   } else {
     @engine.kind_upto(sigma, c)
   }
-  fn aux(env : @kernel.Env, t : @kernel.Constr) -> ConstrPattern raise {
+  // the cases of [aux] but that of applications with arguments, given [aux]
+  fn aux_node(
+    aux : (@kernel.Env, @kernel.Constr) -> ConstrPattern raise,
+    env : @kernel.Env,
+    t : @kernel.Constr,
+  ) -> ConstrPattern raise {
     match kind(t) {
       Rel(n) => PRel(n)
       Meta(n) => PMeta(Some("META" + n.to_string()))
@@ -341,6 +346,53 @@ fn pattern_of_constr_gen(
       }
     }
   }
+
+  // Not as upstream, which recurses into every argument: the last argument
+  // of an application is followed by a loop, so that deep terms do not
+  // exhaust a small stack (a browser's); the steps are the same, in the
+  // same order.
+  fn aux(env : @kernel.Env, t : @kernel.Constr) -> ConstrPattern raise {
+    // the applications met: the second-order variable of their head or
+    // their head, and their arguments but the last one
+    let spine : Array[(String?, ConstrPattern?, Array[ConstrPattern])] = []
+    let leaf = for t = t {
+      match kind(t) {
+        App(f, a) if a.length() > 0 => {
+          let so = match kind(f) {
+            Evar(evk, _) =>
+              match @engine.evar_source(sigma.find(evk)).1 {
+                MatchingVar(SecondOrderPatVar(id)) => Some(id)
+                _ => None
+              }
+            _ => None
+          }
+          let f2 = match so {
+            Some(_) => None
+            None => Some(aux(env, f))
+          }
+          let args = []
+          for x in a[:a.length() - 1] {
+            args.push(aux(env, x))
+          }
+          spine.push((so, f2, args))
+          continue a[a.length() - 1]
+        }
+        _ => break aux_node(aux, env, t)
+      }
+    }
+    let mut r = leaf
+    for i = spine.length() - 1; i >= 0; i = i - 1 {
+      let (so, f2, args) = spine[i]
+      args.push(r)
+      r = match (so, f2) {
+        (Some(n), _) => PSoApp(n, @list.List(args))
+        (None, Some(f2)) => PApp(f2, args)
+        (None, None) => abort("pattern_of_constr")
+      }
+    }
+    r
+  }
+
 
   aux(env, t)
 }

@@ -301,6 +301,9 @@ fn rew_result_apply_subst(
           Some(v) => @engine.Vars::lift(n, v)
           None => c
         }
+      // (not in upstream: deep applications by a loop)
+      App(_) as tv =>
+        @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, c => substrec(n, c))
       _ => @engine.map_with_binders_e(sigma, k => k + 1, substrec, n, c)
     }
   }

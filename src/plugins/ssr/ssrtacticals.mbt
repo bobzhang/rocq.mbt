@@ -245,6 +245,9 @@ fn ssrt_endclausestac(
             unmark(t),
             unmark(c_),
           )
+        // (not in upstream: deep applications by a loop)
+        App(_) as tv =>
+          @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, unmark)
         _ => @engine.map_e(sigma, unmark, c)
       }
     }

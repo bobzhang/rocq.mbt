@@ -106,6 +106,9 @@ fn ssrelim_analyze_eliminator(
         match @engine.kind(sigma, c) {
           Rel(m) => if m == n { count.val += 1 }
           Evar(_, args) => args.skip_iter(c => occur_rec(n, c))
+          // (not in upstream: deep applications by a loop)
+          App(_) =>
+            @kernel.fold_app_spine(c => @engine.kind(sigma, c), (_, c) => occur_rec(n, c), (), c)
           _ => @engine.iter_with_binders_e(sigma, k => k + 1, occur_rec, n, c)
         }
       }

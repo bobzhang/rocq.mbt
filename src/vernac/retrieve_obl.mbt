@@ -219,6 +219,8 @@ fn robl_subst_vars(
           Some(i) => Rel(depth + i)
           None => c
         }
+      // (not in upstream: deep applications by a loop)
+      App(_) => @kernel.map_app_spine(c, c => substrec(depth, c))
       _ => @kernel.map_with_binders(x => x + 1, substrec, depth, c)
     }
   }

@@ -920,6 +920,8 @@ fn map_kn(
         }
       }
     }
+    // (not in upstream: deep applications by a loop)
+    App(_) => map_app_spine(c, func)
     _ => map_constr(func, c)
   }
 }

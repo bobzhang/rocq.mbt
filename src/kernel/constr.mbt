@@ -379,6 +379,227 @@ pub fn[A] map_branches_with_binders(
 }
 
 ///|
+/// Not in upstream: the case of applications of [map]/[map_with_binders]
+/// in a traversal [f] that maps every application this way (its head, then
+/// its arguments from left to right, rebuilding it with [mk_app] if
+/// something changed). The last argument, when it is an application
+/// ([S (S ...)], a list), is followed by a loop instead of a call of [f],
+/// so that deep terms do not exhaust a small stack (a browser's): [f] is
+/// applied to the same subterms in the same order, and the result is the
+/// same (with the same sharing).
+pub fn map_app_spine(c : Constr, f : (Constr) -> Constr raise?) -> Constr raise? {
+  // the applications met, with their mapped head and arguments but the last
+  let spine : Array[(Constr, Constr, Array[Constr])] = []
+  let leaf = for c = c {
+    match c {
+      App(h, args) if args.length() > 0 => {
+        let h2 = f(h)
+        let n = args.length()
+        let pre_args = Array::new(capacity=n)
+        for i in 0..<(n - 1) {
+          pre_args.push(f(args[i]))
+        }
+        spine.push((c, h2, pre_args))
+        continue args[n - 1]
+      }
+      // (as [map_constr]; not met in well-formed terms)
+      App(h, []) => {
+        let h2 = f(h)
+        break if physical_equal(h2, h) { c } else { mk_app(h2, []) }
+      }
+      _ => break f(c)
+    }
+  }
+  rebuild_app_spine(spine, leaf)
+}
+
+///|
+/// The applications of [spine] (each with its mapped head and arguments
+/// but the last), from the last to the first, around [leaf]; an
+/// application is kept if nothing changed (see [map_app_spine]).
+fn rebuild_app_spine(
+  spine : Array[(Constr, Constr, Array[Constr])],
+  leaf : Constr,
+) -> Constr {
+  let mut r = leaf
+  for i = spine.length() - 1; i >= 0; i = i - 1 {
+    let (c, h2, pre_args) = spine[i]
+    guard c is App(h, args) else { abort("map_app_spine") }
+    let n = args.length()
+    let mut same = physical_equal(h, h2) && physical_equal(args[n - 1], r)
+    for j in 0..<(n - 1) {
+      if !physical_equal(args[j], pre_args[j]) {
+        same = false
+        break
+      }
+    }
+    r = if same {
+      c
+    } else {
+      pre_args.push(r)
+      mk_app(h2, pre_args)
+    }
+  }
+  r
+}
+
+///|
+/// Not in upstream: the case of applications of [fold_constr] in a fold
+/// [f] that folds every application this way (its head, then its arguments
+/// from left to right), the terms being seen through [view] (the identity,
+/// or [whd_evar sigma] for the folds of EConstr). The last argument, when
+/// it is an application, is followed by a loop instead of a call of [f], so
+/// that deep terms do not exhaust a small stack: [f] is applied to the same
+/// subterms in the same order.
+pub fn[A] fold_app_spine(
+  view : (Constr) -> Constr,
+  f : (A, Constr) -> A raise?,
+  acc : A,
+  c : Constr,
+) -> A raise? {
+  for acc = acc, c = c {
+    match view(c) {
+      App(h, args) if args.length() > 0 => {
+        let mut acc = f(acc, h)
+        for i in 0..<(args.length() - 1) {
+          acc = f(acc, args[i])
+        }
+        continue acc, args[args.length() - 1]
+      }
+      // (as [fold_constr]; not met in well-formed terms)
+      App(h, []) => break f(acc, h)
+      _ => break f(acc, c)
+    }
+  }
+}
+
+///|
+/// [map_app_spine] for a traversal [f] that first transforms a term with
+/// [pre] (e.g. a weak-head reduction, then a view up to evars) and then
+/// maps the result with [node] ([f t = node (pre t)]); [c] is the result of
+/// [pre] on an application.
+pub fn map_app_spine_pre(
+  c : Constr,
+  pre : (Constr) -> Constr raise?,
+  f : (Constr) -> Constr raise?,
+  node : (Constr) -> Constr raise?,
+) -> Constr raise? {
+  // the applications met, with their mapped head and arguments but the last
+  let spine : Array[(Constr, Constr, Array[Constr])] = []
+  let leaf = for c = c {
+    match c {
+      App(h, args) if args.length() > 0 => {
+        let h2 = f(h)
+        let n = args.length()
+        let pre_args = Array::new(capacity=n)
+        for i in 0..<(n - 1) {
+          pre_args.push(f(args[i]))
+        }
+        spine.push((c, h2, pre_args))
+        continue pre(args[n - 1])
+      }
+      // (as [map_constr]; not met in well-formed terms)
+      App(h, []) => {
+        let h2 = f(h)
+        break if physical_equal(h2, h) { c } else { mk_app(h2, []) }
+      }
+      _ => break node(c)
+    }
+  }
+  rebuild_app_spine(spine, leaf)
+}
+
+///|
+/// Not in upstream: the case of applications of a map [f] over terms seen
+/// through [view] (e.g. [fun c -> map_e sigma f c] in a function [f] that
+/// matches [kind sigma c]) whose case of applications is the generic one
+/// for the applications [u] such that [spine_ok(u)]: [c] is such an
+/// application, seen through [view]. The last argument, when it is such an
+/// application, is followed by a loop instead of a call of [f]; [f] is
+/// applied to the other arguments (and heads) in the same order, and to
+/// the last argument met that is not such an application (as it is, not
+/// seen through [view], as [f] would be); the applications are rebuilt as
+/// [map_constr] does.
+pub fn map_app_spine_view(
+  c : Constr,
+  view : (Constr) -> Constr,
+  spine_ok : (Constr) -> Bool,
+  f : (Constr) -> Constr raise?,
+) -> Constr raise? {
+  // the applications met, with their mapped head and arguments but the last
+  let spine : Array[(Constr, Constr, Array[Constr])] = []
+  let leaf = for raw = c, top = true {
+    let c = if top { raw } else { view(raw) }
+    match c {
+      App(h, args) if args.length() > 0 && (top || spine_ok(c)) => {
+        let h2 = f(h)
+        let n = args.length()
+        let pre_args = Array::new(capacity=n)
+        for i in 0..<(n - 1) {
+          pre_args.push(f(args[i]))
+        }
+        spine.push((c, h2, pre_args))
+        continue args[n - 1], false
+      }
+      // (as [map_constr]; not met in well-formed terms)
+      App(h, []) if top => {
+        let h2 = f(h)
+        break if physical_equal(h2, h) { c } else { mk_app(h2, []) }
+      }
+      _ => {
+        guard !top else { abort("map_app_spine_view") }
+        break f(raw)
+      }
+    }
+  }
+  rebuild_app_spine(spine, leaf)
+}
+
+///|
+/// [map_app_spine_pre], where an application [u] met as a last argument
+/// (seen through [pre]) is followed by the loop only if [spine(u)], and is
+/// given to [node] otherwise ([c] is followed whatever [spine(c)]).
+pub fn map_app_spine_if(
+  c : Constr,
+  pre : (Constr) -> Constr raise,
+  spine_ok : (Constr) -> Bool raise,
+  f : (Constr) -> Constr raise,
+  node : (Constr) -> Constr raise,
+) -> Constr raise {
+  // the applications met, with their mapped head and arguments but the last
+  let spine : Array[(Constr, Constr, Array[Constr])] = []
+  let leaf = for c = c, top = true {
+    match c {
+      App(h, args) if args.length() > 0 && (top || spine_ok(c)) => {
+        let h2 = f(h)
+        let n = args.length()
+        let pre_args = Array::new(capacity=n)
+        for i in 0..<(n - 1) {
+          pre_args.push(f(args[i]))
+        }
+        spine.push((c, h2, pre_args))
+        continue pre(args[n - 1]), false
+      }
+      // (as [map_constr]; not met in well-formed terms; a last argument is
+      // given to [node])
+      App(h, []) if top => {
+        let h2 = f(h)
+        break if physical_equal(h2, h) { c } else { mk_app(h2, []) }
+      }
+      _ => break node(c)
+    }
+  }
+  rebuild_app_spine(spine, leaf)
+}
+
+///|
+/// [is_app_spine(args)]: whether the last of the arguments [args] of an
+/// application is an application (see [map_app_spine]).
+pub fn is_app_spine(args : Array[Constr]) -> Bool {
+  args.length() > 0 && args[args.length() - 1] is App(_)
+}
+
+///|
 /// Constr.map_with_binders: [g] is applied to the accumulator under binders.
 pub fn[A] map_with_binders(
   g : (A) -> A raise?,
@@ -975,6 +1196,48 @@ pub fn float64_equal(f1 : Double, f2 : Double) -> Bool {
 }
 
 ///|
+/// Not in upstream: a comparison [eq] of the form [eq nargs m n = (refl &&
+/// m == n) || node nargs m n], where [node] is [compare_head_gen] (with
+/// [eq] for subterms, applications included) on the terms seen through
+/// [view1] and [view2]. Two applications (so seen) with as many arguments
+/// are compared as [compare_head_gen] does (the heads with [nargs] plus
+/// their number of arguments, then the arguments from left to right), the
+/// last arguments by a loop instead of a call of [eq], so that deep terms
+/// do not exhaust a small stack; [node] is given the other pairs of terms
+/// (not seen through the views).
+pub fn eq_app_spine(
+  view1 : (Constr) -> Constr,
+  view2 : (Constr) -> Constr,
+  refl : Bool,
+  eq : (Int32, Constr, Constr) -> Bool raise?,
+  node : (Int32, Constr, Constr) -> Bool raise?,
+  nargs : Int32,
+  m : Constr,
+  n : Constr,
+) -> Bool raise? {
+  for nargs = nargs, m = m, n = n {
+    if refl && physical_equal(m, n) {
+      break true
+    }
+    match (view1(m), view2(n)) {
+      (App(c1, l1), App(c2, l2)) if l1.length() > 0 => {
+        let len = l1.length()
+        if len != l2.length() || !eq(nargs + len, c1, c2) {
+          return false
+        }
+        for i in 0..<(len - 1) {
+          if !eq(0, l1[i], l2[i]) {
+            return false
+          }
+        }
+        continue 0, l1[len - 1], l2[len - 1]
+      }
+      _ => break node(nargs, m, n)
+    }
+  }
+}
+
+///|
 /// Constr.compare_head_gen
 pub fn compare_head_gen(
   eq_universes : ((GlobRef, Int32)?, Instance, Instance) -> Bool raise?,
@@ -1023,6 +1286,12 @@ fn slist_equal(
 
 ///|
 fn eq_constr_n(nargs : Int32, m : Constr, n : Constr) -> Bool {
+  // (not in upstream: deep applications by a loop)
+  eq_app_spine(c => c, c => c, true, eq_constr_n, eq_constr_n_node, nargs, m, n)
+}
+
+///|
+fn eq_constr_n_node(nargs : Int32, m : Constr, n : Constr) -> Bool {
   physical_equal(m, n) ||
   compare_head_gen(
     (_, u1, u2) => u1 == u2,
@@ -1057,12 +1326,21 @@ pub fn eq_constr_univs(g : UGraph, m : Constr, n : Constr) -> Bool {
   }
 
   fn eq(nargs : Int32, m : Constr, n : Constr) -> Bool {
-    physical_equal(m, n) ||
-    compare_head_gen(
-      eq_universes,
-      eq_sorts,
-      (e1, e2) => eq_existential((a, b) => eq(0, a, b), e1, e2),
+    // (not in upstream: deep applications by a loop)
+    eq_app_spine(
+      c => c,
+      c => c,
+      true,
       eq,
+      (nargs, m, n) => compare_head_gen(
+        eq_universes,
+        eq_sorts,
+        (e1, e2) => eq_existential((a, b) => eq(0, a, b), e1, e2),
+        eq,
+        nargs,
+        m,
+        n,
+      ),
       nargs,
       m,
       n,
@@ -1092,12 +1370,21 @@ pub fn leq_constr_univs(g : UGraph, m : Constr, n : Constr) -> Bool {
   }
 
   fn eq(nargs : Int32, m : Constr, n : Constr) -> Bool {
-    physical_equal(m, n) ||
-    compare_head_gen(
-      eq_universes,
-      eq_sorts,
-      (e1, e2) => eq_existential((a, b) => eq(0, a, b), e1, e2),
+    // (not in upstream: deep applications by a loop)
+    eq_app_spine(
+      c => c,
+      c => c,
+      true,
       eq,
+      (nargs, m, n) => compare_head_gen(
+        eq_universes,
+        eq_sorts,
+        (e1, e2) => eq_existential((a, b) => eq(0, a, b), e1, e2),
+        eq,
+        nargs,
+        m,
+        n,
+      ),
       nargs,
       m,
       n,
@@ -1580,19 +1867,85 @@ fn[T : HConsNode] sh_rec_main(g : GenHCons[T], t : T) -> (Int, Constr) {
 
 ///|
 fn[T : HConsNode] sh_rec(g : GenHCons[T], t : T) -> (Int, Constr) {
-  g.steps.val += 1
-  if t.hc_refcount() == 1 {
-    sh_rec_main(g, t)
-  } else {
-    match (g.find_opt)(t) {
-      Some(res) => res
-      None => {
+  // Not as upstream, which recurses into every subterm: the last argument
+  // of an application (the case [App] of [hash_term]) is hash-consed by a
+  // loop, so that deep terms do not exhaust a small stack (a browser's);
+  // the steps are the same, in the same order.
+  let spine : Array[ShRecFrame[T]] = []
+  let leaf = for t = t {
+    g.steps.val += 1
+    if t.hc_refcount() != 1 {
+      match (g.find_opt)(t) {
+        Some(res) => break res
+        None => ()
+      }
+    }
+    match t.hc_kind() {
+      KApp(c, l) if l.length() > 0 => {
+        guard t.hc_self() is App(_, cl) else { abort("hash_term: App") }
+        guard cl.length() == l.length() else { abort("hashcons_array2") }
+        let (hc, c) = sh_rec(g, c)
+        // [hashcons_array2], but for the last argument
+        let n = l.length()
+        let mut h = 0
+        let mut res = cl
+        for i in 0..<(n - 1) {
+          let (hx, x) = sh_rec(g, l[i])
+          h = combine(hx, h)
+          if !physical_equal(x, cl[i]) {
+            if physical_equal(res, cl) {
+              res = cl.copy()
+            }
+            res[i] = x
+          }
+        }
+        spine.push({ t, hc, c, cl, res, h })
+        continue l[n - 1]
+      }
+      _ => {
         let res = sh_rec_main(g, t)
-        (g.add)(t, res)
-        res
+        if t.hc_refcount() != 1 {
+          (g.add)(t, res)
+        }
+        break res
       }
     }
   }
+  let mut r = leaf
+  for i = spine.length() - 1; i >= 0; i = i - 1 {
+    let { t, hc, c, cl, res, h } = spine[i]
+    let (hx, x) = r
+    let h = combine(hx, h)
+    let n = cl.length()
+    let res = if physical_equal(x, cl[n - 1]) {
+      res
+    } else {
+      let res = if physical_equal(res, cl) { cl.copy() } else { res }
+      res[n - 1] = x
+      res
+    }
+    // [hash_term_array], [hash_term] and [sh_rec_main]
+    let l = term_array_table.repr(h, res)
+    let hy = combinesmall(7, combine(h, hc))
+    r = (hy, term_table.repr(hy, App(c, l)))
+    if t.hc_refcount() != 1 {
+      (g.add)(t, r)
+    }
+  }
+  r
+}
+
+///|
+/// An application being hash-consed by [sh_rec]: its head, hash-consed,
+/// with its hash; the arguments, hash-consed but for the last one; the hash
+/// of those.
+priv struct ShRecFrame[T] {
+  t : T
+  hc : Int
+  c : Constr
+  cl : Array[Constr]
+  res : Array[Constr]
+  h : Int
 }
 
 ///|

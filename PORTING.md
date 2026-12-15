@@ -168,6 +168,50 @@ generates WebAssembly (see "Native compiler" below).
   `src/pretyping/long_reduction_test.mbt` and the "long reductions" test
   of `src/vernac/vernac_e2e_test.mbt` make millions of steps on small terms
   and overflow the default 8 MiB stack without this.
+- **Deep terms.** Upstream's term traversals recurse into every subterm,
+  one OCaml frame per level, and a unary number or a list of a few
+  thousand elements nests as deep (`S (S (...))`, the last argument of
+  each application). The browser gives a Web Worker about 512 KB of stack,
+  in which those recursions overflow at a few hundred levels. The
+  traversals that such terms go through follow the last argument of an
+  application by a loop instead, keeping the other arguments (and the
+  head) recursive, in the same order, with the same side effects and
+  sharing:
+  - the helpers of src/kernel/constr.mbt, used where the case of
+    applications is the generic one of a map, iteration, fold or equality
+    (`map_e`, `iter_e`, `fold_e`, `map_constr`, `map_with_binders`,
+    `compare_head_gen`, ...; each such case is marked "not in upstream:
+    deep applications by a loop"): `map_app_spine` (and its variants
+    `_pre`, `_if`, `_view`), `fold_app_spine` and `eq_app_spine` (the
+    `eq_constr` family, `EConstr.eq_constr_universes_proj`); and
+    `EConstr.map_e_whd`, a map that reduces each subterm first;
+  - the kernel: `Typeops.execute`, `HConstr.of_constr`, the hash-consing
+    `sh_rec`, the readback `kl`/`klt` (a loop with explicit frames, `kl_loop`),
+    `CClosure.subst_constr`, `Genlambda.lambda_of_app` (VM and native
+    compilers), `Conversion.eqwhnf`, which compares the arguments of two
+    applications of the same constructor in a loop (`eqwhnf_step` leaves
+    them in frames), `Conversion.compare_under`, the VM's `conv_val` and
+    `eq_structured_values`;
+  - `Cbv`: `norm_head`, `cbv_stack_term` and `cbv_stack_value` are one
+    machine (`cbv_run`) whose continuations are on an explicit stack, and
+    `cbv_norm_value` follows the last argument of constructors;
+  - pretyping: applications (`default_pretype_app`, when the hook is the
+    default one), `Typing.execute`, the number notations
+    (`Primnotations`), `simpl`/`cbn` (`strongrec`), the VM and native
+    readbacks (`nf_blocks`), `Termops` (the `occur_*` tests, `dependent`,
+    `replace_term`, `ConstrData.compare`), `Patternops.pattern_of_constr`,
+    `Constr_matching`, `Find_subterm.replace_term_occ` (`change`,
+    `pattern`, `set`), unification's `aconstr_make`;
+  - tactics: `Clenv.make_proof`, the `nf_betaiota` of `case`,
+    `Equality.find_positions` and the discriminators and injectors of
+    `discriminate` and `injection` (the continuations of the path are
+    applied after a loop), the projections of `induction`, `congruence`
+    (`decompose_term`, `add_aterm`, `ATerm.constr`); the native
+    conversion (`Nativeconv.conv_val`) and readback (`nvalue_flat`).
+  The branching recursions (a balanced tree, a deep `match` or binder
+  nest) are unchanged; so `discriminate` on `5000 <> 4999`, whose
+  discriminator nests one `match` per constructor of the position, still
+  overflows the browser's stack.
 - **Registration by top-level `let`.** OCaml runs every module-level
   `let x = register ...` when the module is linked. MoonBit (checked with
   moon 0.1.20261207, native, wasm-gc and wasm, debug and `--release`, main
@@ -1931,8 +1975,8 @@ WebAssembly (GC and tail calls) and runs it with a WebAssembly engine.
     disabled. The computation runs on the worker's stack (about 1 MB in
     browsers and Node.js): recursions of some 10^4–10^5 calls work (e.g.
     the unary `fact 8`), deeper ones are reported as "Stack overflow in
-    native_compute"; independently, the playground's Rocq itself overflows
-    on unary numbers of a few hundred (as with `lazy` or `vm_compute`).
+    native_compute". Rocq itself handles unary numbers of several thousand
+    there (see "Deep terms").
   Without an engine (e.g. the tests of the libraries, or a driver whose
   worker is missing), the native compiler is disabled as if configured off
   (below).
@@ -2343,15 +2387,21 @@ by `.github/workflows/pages.yml`.
   WebAssembly GC and the JS string builtins (probed with a tiny module), and
   the JavaScript build otherwise (`?backend=js|wasm` forces one). Measured
   with Node.js 22 on an Apple M-series laptop (release builds, December
-  2026): wasm-gc 12.9 MB (4.6 MB gzipped), instantiation 0.15 s, prelude
+  2026): wasm-gc 11.6 MB after Binaryen's `wasm-opt -O2` (3.8 MB
+  gzipped; `WASM_OPT=none` skips it), instantiation 0.15 s, prelude
   0.09 s, the six examples (about 180 sentences) 0.2 s; js 67 MB (4.8 MB
   gzipped; minified by `esbuild` when it is on the PATH), module load
   0.7 s, prelude 0.17 s, examples 0.4 s. WebAssembly is about twice as
   fast and uses about half as much stack.
-- **Limitations.** The browser's stack (about 1 MB) is much smaller than a
-  native one: deeply nested terms overflow it (with Node's default stack,
-  `Definition x := 300.` already does: the unary `nat` is pretyped
-  recursively). The JavaScript `RangeError` is reported as an error of the
+- **Limitations.** The browser's stack (about 1 MB; 0.5–0.7 MB in a Web
+  Worker) is much smaller than a native one. Deep applications are
+  traversed by loops (see "Deep terms"): with a 0.7 MB stack, `Check`,
+  `Compute`, `cbv`, `lazy`, `simpl`, `cbn`, `vm_compute`,
+  `native_compute`, `reflexivity`, `subst`, `destruct`, `induction`,
+  `inversion`, `injection`, `change`, `congruence` and `firstorder` work on
+  the unary 5000 (the release build, December 2026); other deep nestings
+  (of `match`es, binders, balanced trees) still overflow it, e.g.
+  `discriminate` on `1000 <> 999`. The JavaScript `RangeError` is reported as an error of the
   sentence and the document goes back to the previous state with
   `rocq_edit_at`, which has been enough to keep the session usable in the
   tests. A computation cannot be interrupted except by terminating the

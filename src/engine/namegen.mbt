@@ -675,6 +675,9 @@ fn visible_ids(
             visible(n, a)
           }
         }
+      // (not in upstream: deep applications by a loop)
+      App(_) =>
+        @kernel.fold_app_spine(c => kind(sigma, c), (_, c) => visible(n, c), (), c)
       _ => iter_with_binders_e(sigma, n => n + 1, visible, n, c)
     }
   }

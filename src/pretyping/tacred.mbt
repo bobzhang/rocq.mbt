@@ -1136,6 +1136,9 @@ fn tacred_substl_with_function(
           // A variable bound beyond the scope of the fix
           @engine.mk_rel(i - v.length())
         }
+      // (not in upstream: deep applications by a loop)
+      App(_) as tv =>
+        @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, c => subst_total(k, c))
       _ => @engine.map_with_binders_e(sigma, k => k + 1, subst_total, k, c)
     }
   }

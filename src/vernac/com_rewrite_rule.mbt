@@ -1063,6 +1063,9 @@ fn crr_originals_evar_subst(
           @engine.instantiate_evar_array(evd, evi, def, inst)
         }
       }
+    // (not in upstream: deep applications by a loop)
+    App(_) as tv =>
+      @kernel.map_app_spine_view(tv, c => @engine.kind(evd, c), _ => true, c => crr_originals_evar_subst(evmap, evd, c))
     _ => @engine.map_e(evd, c => crr_originals_evar_subst(evmap, evd, c), t)
   }
 }

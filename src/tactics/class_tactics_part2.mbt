@@ -94,6 +94,8 @@ fn ctac_defined_evars(
           }
         }
       }
+      // (not in upstream: deep applications by a loop)
+      App(_) => @kernel.fold_app_spine(c => c, aux, acc, c)
       _ => @kernel.fold_constr(aux, acc, c)
     }
   }

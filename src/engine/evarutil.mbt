@@ -175,13 +175,25 @@ pub fn nf_evar_map_undefined(evm : EvarMap) -> EvarMap {
 ///|
 /// Evarutil.has_undefined_evars
 pub fn has_undefined_evars(evd : EvarMap, t : @kernel.Constr) -> Bool {
+  // (not as upstream: the last argument of an application is followed by a
+  // loop, so that deep terms do not exhaust a small stack)
   fn f(h : ExpandHandle, t : @kernel.Constr) -> Unit raise NotInstantiatedEvar {
-    let (h, knd) = expand_kind(evd, h, t)
-    match knd {
-      Evar(_) => raise NotInstantiatedEvar
-      _ => {
-        let g : (Unit) -> Unit raise NotInstantiatedEvar = _ => ()
-        expand_iter_with_binders(evd, g, (_, h, c) => f(h, c), (), h, knd)
+    for h = h, t = t {
+      let (h, knd) = expand_kind(evd, h, t)
+      match knd {
+        Evar(_) => raise NotInstantiatedEvar
+        App(hd, args) if args.length() > 0 => {
+          f(h, hd)
+          for a in args[:args.length() - 1] {
+            f(h, a)
+          }
+          continue h, args[args.length() - 1]
+        }
+        _ => {
+          let g : (Unit) -> Unit raise NotInstantiatedEvar = _ => ()
+          expand_iter_with_binders(evd, g, (_, h, c) => f(h, c), (), h, knd)
+          break
+        }
       }
     }
   }
@@ -1161,6 +1173,9 @@ fn check_and_clear_in_constr_main(
         }
       }
     }
+    // (not in upstream: deep applications by a loop)
+    App(_) as tv =>
+      @kernel.map_app_spine_view(tv, c => kind(evdref.val, c), _ => true, c => check_and_clear_in_constr_main( cache, env, evdref, err, ids, global, c, ))
     _ =>
       map_e(
         evdref.val,
@@ -1330,6 +1345,8 @@ pub fn undefined_evars_of_term(
         let acc = acc.insert(n)
         l.skip_fold(init=acc, evrec)
       }
+      // (not in upstream: deep applications by a loop)
+      App(_) => @kernel.fold_app_spine(c => kind(evd, c), evrec, acc, c)
       _ => fold_e(evd, evrec, acc, c)
     }
   }
@@ -1455,6 +1472,9 @@ pub fn occur_evar_upto(sigma : EvarMap, n : Int, c : @kernel.Constr) -> Bool {
   fn occur_rec(c : @kernel.Constr) -> Unit raise TermopsOccur {
     match kind(sigma, c) {
       Evar(evk, _) => if evk == n { raise TermopsOccur }
+      // (not in upstream: deep applications by a loop)
+      App(_) =>
+        @kernel.fold_app_spine(c => kind(sigma, c), (_, c) => occur_rec(c), (), c)
       _ => iter_e(sigma, occur_rec, c)
     }
   }
@@ -1599,15 +1619,30 @@ pub fn eq_constr_univs_test(
     extended_evd, s1, s2,
   )
   fn eq_constr2(nargs : Int, m : @kernel.Constr, n : @kernel.Constr) -> Bool {
-    @kernel.compare_head_gen_leq_with(
-      eq_universes,
-      eq_sorts,
-      (e1, e2) => eq_existential_e(evd, (c1, c2) => eq_constr2(0, c1, c2), e1, e2),
+    // (not in upstream: deep applications by a loop)
+    @kernel.eq_app_spine(
+      c => kind_nocast_upto(evd, c),
+      c => kind_nocast_upto(extended_evd, c),
+      false,
       eq_constr2,
-      eq_constr2,
+      (nargs, m, n) => @kernel.compare_head_gen_leq_with(
+        eq_universes,
+        eq_sorts,
+        (e1, e2) => eq_existential_e(
+          evd,
+          (c1, c2) => eq_constr2(0, c1, c2),
+          e1,
+          e2,
+        ),
+        eq_constr2,
+        eq_constr2,
+        nargs,
+        kind_nocast_upto(evd, m),
+        kind_nocast_upto(extended_evd, n),
+      ),
       nargs,
-      kind_nocast_upto(evd, m),
-      kind_nocast_upto(extended_evd, n),
+      m,
+      n,
     )
   }
 

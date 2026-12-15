@@ -331,6 +331,9 @@ fn himsg_canonize_constr(
       Prod(x, t, b) => Prod({ ..x, name: Anonymous, }, t, b)
       Lambda(x, t, b) => Lambda({ ..x, name: Anonymous, }, t, b)
       LetIn(x, u, t, b) => LetIn({ ..x, name: Anonymous, }, u, t, b)
+      // (not in upstream: deep applications by a loop)
+      App(_) as tv =>
+        @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, canonize_binders)
       _ => @engine.map_e(sigma, canonize_binders, c)
     }
   }

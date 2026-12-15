@@ -197,14 +197,19 @@ fn eq_find_positions(
   let eqqual = @engine.ESorts::kind(sigma, eqsort).quality()
   let goalsort = @engine.ESorts::kind(sigma, goalsort)
   let false_inst : @kernel.Instance = { quals: [eqqual], univs: [] }
-  fn findrec(
+  // the steps of [findrec] (see there), given [findrec]
+  fn findrec_step(
+    findrec : (
+      @list.List[(@kernel.Constructor, Int)],
+      @kernel.Quality,
+      @kernel.Constr,
+      @kernel.Constr,
+    ) -> @list.List[(@list.List[(@kernel.Constructor, Int)], @kernel.Constr, @kernel.Constr)] raise,
     posn : @list.List[(@kernel.Constructor, Int)],
     s : @kernel.Quality,
     t1 : @kernel.Constr,
     t2 : @kernel.Constr,
-  ) -> @list.List[
-    (@list.List[(@kernel.Constructor, Int)], @kernel.Constr, @kernel.Constr),
-  ] raise {
+  ) -> EqFindStep raise {
     let (hd1, args1) = @pretyping.whd_all_stack(env, sigma, t1)
     let (hd2, args2) = @pretyping.whd_all_stack(env, sigma, t2)
     let ty1 = @pretyping.get_type_of(env, sigma, t1)
@@ -246,13 +251,24 @@ fn eq_find_positions(
           let ctxt = @pretyping.get_constructor((ind1, u1), mib, mip, params1, i1).cs_args
           let adjust = (i : Int) => eq_adjust_rel_to_rel_context(ctxt, i + 1) -
             1
+          let n = rargs1.length()
+          if n == 0 {
+            return EqFindDone(@list.List([]))
+          }
           let res = []
-          for i in 0..<rargs1.length() {
+          for i in 0..<(n - 1) {
             res.push(
               findrec(posn.prepend((sp1, adjust(i))), s1, rargs1[i], rargs2[i]),
             )
           }
-          res.fold(init=@list.List([]), (acc, l) => acc.concat(l))
+          // the last argument: by the loop of [findrec]
+          EqFindLast(
+            res.fold(init=@list.List([]), (acc, l) => acc.concat(l)),
+            posn.prepend((sp1, adjust(n - 1))),
+            s1,
+            rargs1[n - 1],
+            rargs2[n - 1],
+          )
         } else if ind_allowed_elim &&
           eq_allowed_elim &&
           allowed_elim_on_sort &&
@@ -262,30 +278,32 @@ fn eq_find_positions(
         } else {
           // if we cannot eliminate to Type, we cannot discriminate but we
           // may still try to project
-          project(
-            env,
-            posn,
-            allowed_elim_on_sort,
-            @engine.applist(hd1, args1),
-            @engine.applist(hd2, args2),
+          EqFindDone(
+            project(
+              env,
+              posn,
+              allowed_elim_on_sort,
+              @engine.applist(hd1, args1),
+              @engine.applist(hd2, args2),
+            ),
           )
         }
       }
       (Int(i1), Int(i2)) =>
         if @kernel.uint63_equal(i1, i2) {
-          @list.List([])
+          EqFindDone(@list.List([]))
         } else {
           raise EqDiscrFound(posn.rev(), DInt(i1, i2))
         }
       (Float(f1), Float(f2)) =>
         if eq_float64_equal(f1, f2) {
-          @list.List([])
+          EqFindDone(@list.List([]))
         } else {
           raise EqDiscrFound(posn.rev(), DFloat(f1, f2))
         }
       (String(s1), String(s2)) =>
         if @kernel.pstring_equal(s1, s2) {
-          @list.List([])
+          EqFindDone(@list.List([]))
         } else {
           raise EqDiscrFound(posn.rev(), DString(s1, s2))
         }
@@ -293,12 +311,39 @@ fn eq_find_positions(
         let t1_0 = @engine.applist(hd1, args1)
         let t2_0 = @engine.applist(hd2, args2)
         if @pretyping.is_conv(env, sigma, t1_0, t2_0) {
-          @list.List([])
+          EqFindDone(@list.List([]))
         } else {
-          project(env, posn, allowed_elim_on_sort, t1_0, t2_0)
+          EqFindDone(project(env, posn, allowed_elim_on_sort, t1_0, t2_0))
         }
       }
     }
+  }
+
+  // Not as upstream, which recurses into every argument of two applications
+  // of the same constructor: the last ones are compared by a loop, so that
+  // deep terms do not exhaust a small stack (a browser's); the steps are the
+  // same, in the same order, and so are the positions found.
+  fn findrec(
+    posn : @list.List[(@kernel.Constructor, Int)],
+    s : @kernel.Quality,
+    t1 : @kernel.Constr,
+    t2 : @kernel.Constr,
+  ) -> @list.List[(@list.List[(@kernel.Constructor, Int)], @kernel.Constr, @kernel.Constr)] raise {
+    let prefixes : Array[@list.List[(@list.List[(@kernel.Constructor, Int)], @kernel.Constr, @kernel.Constr)]] = []
+    let last = for posn = posn, s = s, t1 = t1, t2 = t2 {
+      match findrec_step(findrec, posn, s, t1, t2) {
+        EqFindDone(l) => break l
+        EqFindLast(pre, posn, s, t1, t2) => {
+          prefixes.push(pre)
+          continue posn, s, t1, t2
+        }
+      }
+    }
+    let mut r = last
+    for i = prefixes.length() - 1; i >= 0; i = i - 1 {
+      r = prefixes[i].concat(r)
+    }
+    r
   }
 
   try {
@@ -309,6 +354,21 @@ fn eq_find_positions(
     EqDiscrFound(path, d) => EqDiscr(path, d)
     e => raise e
   }
+}
+
+///|
+/// A step of [findrec]: its result; or, for two applications of the same
+/// constructor, the positions of the arguments but the last one and the
+/// last ones to compare (with their position and sort).
+priv enum EqFindStep {
+  EqFindDone(@list.List[(@list.List[(@kernel.Constructor, Int)], @kernel.Constr, @kernel.Constr)])
+  EqFindLast(
+    @list.List[(@list.List[(@kernel.Constructor, Int)], @kernel.Constr, @kernel.Constr)],
+    @list.List[(@kernel.Constructor, Int)],
+    @kernel.Quality,
+    @kernel.Constr,
+    @kernel.Constr,
+  )
 }
 
 ///|
@@ -420,6 +480,42 @@ fn eq_build_rocq_I() -> @engine.Tactic[@kernel.Constr] raise {
 
 ///|
 fn eq_build_discriminator(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  true_0 : @kernel.Constr,
+  false_0 : (@kernel.Constr, @kernel.Constr),
+  pos : EqDiscriminator,
+  c : @kernel.Constr,
+  path : @list.List[(@kernel.Constructor, Int)],
+) -> @kernel.Constr raise {
+  // Not as upstream, which recurses once per constructor of the path: a
+  // loop descends along it and the continuations are applied afterwards,
+  // from the innermost one, so that deep positions (in unary numbers,
+  // lists) do not exhaust a small stack (a browser's)
+  let konts = []
+  let base = for env = env, c = c, path = path {
+    match path {
+      More(({ idx: cnum, .. }, argnum), tail=l) => {
+        let (cnum_nlams, cnum_env, kont) = eq_descend_then(env, sigma, c, cnum)
+        konts.push(kont)
+        continue cnum_env, @engine.mk_rel(cnum_nlams - argnum), l
+      }
+      Empty =>
+        break eq_build_discriminator_node(
+          env, sigma, true_0, false_0, pos, c, path,
+        )
+    }
+  }
+  let mut r = base
+  for i = konts.length() - 1; i >= 0; i = i - 1 {
+    r = (konts[i])(sigma, r, false_0)
+  }
+  r
+}
+
+///|
+/// The steps of [eq_build_discriminator] (see there).
+fn eq_build_discriminator_node(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   true_0 : @kernel.Constr,
@@ -867,6 +963,48 @@ pub fn discr_hyp(id : String) -> @engine.Tactic[Unit] {
 
 ///|
 fn eq_build_injrec(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  default_ : @kernel.Constr,
+  c : @kernel.Constr,
+  path : @list.List[(@kernel.Constructor, Int)],
+) -> (@engine.EvarMap, (@kernel.Constr, @kernel.Constr, @kernel.Constr)) raise {
+  // Not as upstream, which recurses once per constructor of the path: a
+  // loop descends along it and the continuations are applied afterwards,
+  // from the innermost one, so that deep positions (in unary numbers,
+  // lists) do not exhaust a small stack (a browser's). A user error below a
+  // constructor of the path is a failure, as upstream.
+  if path is Empty {
+    return eq_build_injrec_node(env, sigma, default_, c, path)
+  }
+  try {
+    let konts = []
+    let (sigma, (subval, tuplety, dfltval)) = for env = env, c = c, path = path {
+      match path {
+        More(({ idx: cnum, .. }, argnum), tail=l) => {
+          let (cnum_nlams, cnum_env, kont) = eq_descend_then(
+            env, sigma, c, cnum,
+          )
+          konts.push(kont)
+          continue cnum_env, @engine.mk_rel(cnum_nlams - argnum), l
+        }
+        Empty => break eq_build_injrec_node(env, sigma, default_, c, path)
+      }
+    }
+    let mut res = subval
+    for i = konts.length() - 1; i >= 0; i = i - 1 {
+      res = (konts[i])(sigma, res, (dfltval, tuplety))
+    }
+    (sigma, (res, tuplety, dfltval))
+  } catch {
+    @lib.UserError(_, _) => raise Failure("caught")
+    e => raise e
+  }
+}
+
+///|
+/// The steps of [eq_build_injrec] (see there).
+fn eq_build_injrec_node(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   default_ : @kernel.Constr,

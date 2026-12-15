@@ -180,6 +180,9 @@ fn linv_fill_holes(
       own_sign.val = own_sign.val.prepend(NLocalAssum(h, Relevant, ty))
       @engine.applist(Var(h), inst)
     }
+    // (not in upstream: deep applications by a loop)
+    App(_) as tv =>
+      @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, c => linv_fill_holes(sigma, own_sign, avoid, c))
     _ =>
       @engine.map_e(sigma, c => linv_fill_holes(sigma, own_sign, avoid, c), c)
   }

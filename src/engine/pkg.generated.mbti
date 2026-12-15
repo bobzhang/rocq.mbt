@@ -620,6 +620,8 @@ pub fn[A] map_constr_with_full_binders(@kernel.Env, EvarMap, (@kernel.RelDecl, A
 
 pub fn map_e(EvarMap, (@kernel.Constr) -> @kernel.Constr raise?, @kernel.Constr) -> @kernel.Constr raise?
 
+pub fn map_e_whd(EvarMap, (@kernel.Constr) -> @kernel.Constr raise?, @kernel.Constr) -> @kernel.Constr raise?
+
 pub fn map_evar_body((@kernel.Constr) -> @kernel.Constr raise?, EvarBody) -> EvarBody raise?
 
 pub fn map_evar_info((@kernel.Constr) -> @kernel.Constr raise?, EvarInfo) -> EvarInfo raise?

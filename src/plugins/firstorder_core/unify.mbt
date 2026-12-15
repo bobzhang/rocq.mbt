@@ -237,6 +237,9 @@ fn unify_mk_rel_inst(evd : @engine.EvarMap, t : @kernel.Constr) -> Item {
             @engine.mk_rel(m + d)
           }
         }
+      // (not in upstream: deep applications by a loop)
+      App(_) as tv =>
+        @kernel.map_app_spine_view(tv, c => @engine.kind(evd, c), _ => true, c => renum_rec(d, c))
       _ => @engine.map_with_binders_e(evd, d => d + 1, renum_rec, d, t)
     }
   }

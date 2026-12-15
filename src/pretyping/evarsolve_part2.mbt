@@ -1613,6 +1613,9 @@ fn occur_evar_upto_types(
           seen.val = seen.val.insert(sp)
           occur_rec(@engine.existential_type(sigma, (sp, args)))
         }
+      // (not in upstream: deep applications by a loop)
+      App(_) =>
+        @kernel.fold_app_spine(c => @engine.kind(sigma, c), (_, c) => occur_rec(c), (), c)
       _ => @engine.iter_e(sigma, occur_rec, c)
     }
   }

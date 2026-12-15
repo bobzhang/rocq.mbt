@@ -658,7 +658,56 @@ fn prim_constr_of_glob_post_args(
 
 ///|
 /// [constr_of_glob to_post post env sigma g] (the recursive function).
+/// Not as upstream, which recurses into every argument: the last argument
+/// of an application without post-processing (the [n] of [S n]) is
+/// followed by a loop, so that deep values do not exhaust a small stack (a
+/// browser's); the steps are the same, in the same order.
 fn prim_constr_of_glob_rec(
+  to_post : Array[
+    @list.List[(@kernel.GlobRef, @kernel.GlobRef, @list.List[ToPostArg])],
+  ],
+  post : @list.List[(@kernel.GlobRef, @kernel.GlobRef, @list.List[ToPostArg])],
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  g : @pretyping.GlobConstr,
+) -> (@engine.EvarMap, @kernel.Constr) raise {
+  let spine : Array[(@kernel.Constr, Array[@kernel.Constr])] = []
+  let (sigma, leaf) = for g = g, sigma = sigma {
+    match g.get() {
+      GApp(gc, gcl) if !gcl.is_empty() &&
+        (match gc.get() {
+          GRef(r, _) => prim_find_post_target(post, r) is None
+          _ => true
+        }) => {
+        let (sigma, c) = prim_constr_of_glob_rec(to_post, post, env, sigma, gc)
+        let gcl = gcl.to_array()
+        let mut sigma = sigma
+        let cl = []
+        for g in gcl[:gcl.length() - 1] {
+          let (sigma_, c) = prim_constr_of_glob_rec(
+            to_post, post, env, sigma, g,
+          )
+          sigma = sigma_
+          cl.push(c)
+        }
+        spine.push((c, cl))
+        continue gcl[gcl.length() - 1], sigma
+      }
+      _ => break prim_constr_of_glob_node(to_post, post, env, sigma, g)
+    }
+  }
+  let mut c = leaf
+  for i = spine.length() - 1; i >= 0; i = i - 1 {
+    let (hd, cl) = spine[i]
+    cl.push(c)
+    c = @kernel.mk_app(hd, cl)
+  }
+  (sigma, c)
+}
+
+///|
+/// A step of [constr_of_glob] (see [prim_constr_of_glob_rec]).
+fn prim_constr_of_glob_node(
   to_post : Array[
     @list.List[(@kernel.GlobRef, @kernel.GlobRef, @list.List[ToPostArg])],
   ],
@@ -815,6 +864,12 @@ fn prim_mk_gapp(
 
 ///|
 /// [glob_of_token token_kind ?loc env sigma c] (the recursive function).
+/// Not as upstream, which recurses into every argument: the last argument
+/// of an application (the [n] of [S n]) is followed by a loop, the heads
+/// and the other arguments being kept in [spine] and the applications
+/// rebuilt afterwards, so that deep values (unary numbers, lists) do not
+/// exhaust a small stack (a browser's). The arguments are still converted
+/// from left to right.
 fn prim_glob_of_token_rec(
   token_kind : String,
   loc : @lib.Loc?,
@@ -822,31 +877,45 @@ fn prim_glob_of_token_rec(
   sigma : @engine.EvarMap,
   c : PrimTokenValue,
 ) -> @pretyping.GlobConstr raise {
-  fn args(l : Array[PrimTokenValue]) -> @list.List[@pretyping.GlobConstr] raise {
-    let cel = []
-    for x in l {
-      cel.push(prim_glob_of_token_rec(token_kind, loc, env, sigma, x))
+  let spine : Array[(@pretyping.GlobConstr, Array[@pretyping.GlobConstr])] = []
+  let leaf = for c = c {
+    let (hd, l) = match c.kind() {
+      TConstruct(c, l) => (prim_gmk(loc, GRef(ConstructRef(c), None)), l)
+      TConst(c, l) => (prim_gmk(loc, GRef(ConstRef(c), None)), l)
+      TInd(ind, l) => (prim_gmk(loc, GRef(IndRef(ind), None)), l)
+      TVar(id, l) => (prim_gmk(loc, GRef(VarRef(id), None)), l)
+      _ => break prim_glob_of_token_leaf(token_kind, loc, env, sigma, c)
     }
-    @list.List(cel)
+    let ce = hd
+    if l.is_empty() {
+      break ce
+    }
+    let args = []
+    for x in l[:l.length() - 1] {
+      args.push(prim_glob_of_token_rec(token_kind, loc, env, sigma, x))
+    }
+    spine.push((ce, args))
+    continue l[l.length() - 1]
   }
+  let mut g = leaf
+  for k = spine.length() - 1; k >= 0; k = k - 1 {
+    let (ce, args) = spine[k]
+    args.push(g)
+    g = prim_mk_gapp(loc, ce, @list.List(args))
+  }
+  g
+}
 
+///|
+/// The cases of [glob_of_token] other than applications.
+fn prim_glob_of_token_leaf(
+  token_kind : String,
+  loc : @lib.Loc?,
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  c : PrimTokenValue,
+) -> @pretyping.GlobConstr raise {
   match c.kind() {
-    TConstruct(c, l) => {
-      let ce = prim_gmk(loc, GRef(ConstructRef(c), None))
-      prim_mk_gapp(loc, ce, args(l))
-    }
-    TConst(c, l) => {
-      let ce = prim_gmk(loc, GRef(ConstRef(c), None))
-      prim_mk_gapp(loc, ce, args(l))
-    }
-    TInd(ind, l) => {
-      let ce = prim_gmk(loc, GRef(IndRef(ind), None))
-      prim_mk_gapp(loc, ce, args(l))
-    }
-    TVar(id, l) => {
-      let ce = prim_gmk(loc, GRef(VarRef(id), None))
-      prim_mk_gapp(loc, ce, args(l))
-    }
     TInt(i) => prim_gmk(loc, GInt(i))
     TFloat(f) => prim_gmk(loc, GFloat(f))
     TString(s) => prim_gmk(loc, GString(s))
@@ -868,7 +937,7 @@ fn prim_glob_of_token_rec(
       let q = @pretyping.GlobQuality::GQuality(QGlobal(q))
       prim_gmk(loc, GSort((Some(q), @pretyping.glob_rigid_univ())))
     }
-    TOther => {
+    TConstruct(_) | TConst(_) | TInd(_) | TVar(_) | TOther => {
       let c = c.repr()
       @lib.Loc::raise_with_loc(
         PrimTokenNotationError(token_kind, env, sigma, UnexpectedTerm(c)),

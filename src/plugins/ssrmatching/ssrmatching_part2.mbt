@@ -619,6 +619,9 @@ fn evars_for_FO(
         sigma.val = sigma.val.define(k, @engine.applist(@engine.mk_meta(m), a))
         put(c)
       }
+      // (not in upstream: deep applications by a loop)
+      App(_) as tv =>
+        @kernel.map_app_spine_view(tv, c => @engine.kind(sigma.val, c), _ => true, put)
       _ => @engine.map_e(sigma.val, put, c)
     }
   }

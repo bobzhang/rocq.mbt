@@ -954,6 +954,9 @@ fn nf_open_term(
         }
         @engine.mk_evar((k, a2))
       }
+      // (not in upstream: deep applications by a loop)
+      App(_) as tv =>
+        @kernel.map_app_spine_view(tv, c => @engine.kind(ise, c), _ => true, nf)
       _ => @engine.map_e(ise, nf, c2)
     }
   }

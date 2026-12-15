@@ -736,6 +736,21 @@ fn nstr_strip_casts(c : @kernel.Constr) -> @kernel.Constr {
 ///|
 /// [eq_constr_nounivs m n]
 fn nstr_eq_constr_nounivs(m : @kernel.Constr, n : @kernel.Constr) -> Bool {
+  // (not in upstream: deep applications by a loop)
+  @kernel.eq_app_spine(
+    c => nstr_strip_casts(c),
+    c => nstr_strip_casts(c),
+    true,
+    (_, m, n) => nstr_eq_constr_nounivs(m, n),
+    (_, m, n) => nstr_eq_constr_nounivs_node(m, n),
+    0,
+    m,
+    n,
+  )
+}
+
+///|
+fn nstr_eq_constr_nounivs_node(m : @kernel.Constr, n : @kernel.Constr) -> Bool {
   physical_equal(m, n) ||
   @kernel.compare_head_gen_leq_with(
     (_, _, _) => true,

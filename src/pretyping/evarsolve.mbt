@@ -327,6 +327,17 @@ pub fn refresh_universes(
             refresh_sort(@engine.univ_flexible, false, s)
           _ => t
         }
+      // (not in upstream: deep applications by a loop; the last arguments
+      // that are applications of other heads than those of the cases above
+      // (with [top] false) are those of this case)
+      App(_) as tv =>
+        @kernel.map_app_spine_view(
+          tv,
+          c => @engine.kind(evdref.val, c),
+          u => !(u is App(f, _) &&
+            @engine.is_template_polymorphic_ref(env, evdref.val, f)),
+          c => refresh_term_evars(onevars, false, c),
+        )
       _ =>
         @engine.map_e(evdref.val, c => refresh_term_evars(onevars, false, c), t)
     }

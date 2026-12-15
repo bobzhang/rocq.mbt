@@ -2116,6 +2116,9 @@ fn prepare_predicate_from_arsign_tycon(
           // A variable that is not matched
           None => c
         }
+      // (not in upstream: deep applications by a loop)
+      App(_) as tv =>
+        @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, c => predicate(lift, c))
       _ => @engine.map_with_binders_e(sigma, k => k + 1, predicate, lift, c)
     }
   }

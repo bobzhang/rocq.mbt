@@ -1362,6 +1362,12 @@ fn[V] gl_lambda_of_constr(
 }
 
 ///|
+/// [lambda_of_app]. Not as upstream, which compiles every argument by a
+/// recursive call: when the last argument is an application ([S (S ...)],
+/// a list), what remains to do with its compiled form is kept in [pending]
+/// and the argument is compiled by this loop, so that deep terms do not
+/// exhaust a small stack (a browser's). The steps are the same, in the same
+/// order.
 fn[V] gl_lambda_of_app(
   ctx : GlCtx[V],
   env : Env,
@@ -1369,58 +1375,144 @@ fn[V] gl_lambda_of_app(
   f : Constr,
   args : Array[Constr],
 ) -> Lambda[V] raise {
+  let pending : Array[(Lambda[V]) -> Lambda[V] raise] = []
+  let mut r = for f = f, args = args {
+    match gl_lambda_of_app_step(ctx, env, sigma, f, args) {
+      GlAppDone(l) => break l
+      GlAppInline(f, args) => continue f, args
+      GlAppLast(App(f, args), k) => {
+        pending.push(k)
+        continue f, args
+      }
+      GlAppLast(c, k) => {
+        pending.push(k)
+        break gl_lambda_of_constr(ctx, env, sigma, c)
+      }
+    }
+  }
+  for i = pending.length() - 1; i >= 0; i = i - 1 {
+    r = (pending[i])(r)
+  }
+  r
+}
+
+///|
+/// A step of [gl_lambda_of_app]: the compiled application; or the inlined
+/// body of its head, applied to the arguments; or its last argument and
+/// what remains to do with its compiled form (the other arguments are
+/// compiled).
+priv enum GlAppStep[V] {
+  GlAppDone(Lambda[V])
+  GlAppInline(Constr, Array[Constr])
+  GlAppLast(Constr, (Lambda[V]) -> Lambda[V] raise)
+}
+
+///|
+/// [gl_lambda_of_args ctx env sigma start args] but the last argument, and
+/// [k] applied to the compiled arguments with the compiled last one
+/// ([start < args.length()]).
+fn[V] gl_lambda_of_args_last(
+  ctx : GlCtx[V],
+  env : Env,
+  sigma : GenlambdaEvars,
+  start : Int,
+  args : Array[Constr],
+  k : (Array[Lambda[V]]) -> Lambda[V] raise,
+) -> GlAppStep[V] raise {
+  let nargs = args.length()
+  let pre = gl_lambda_of_args(ctx, env, sigma, start, args[:nargs - 1].to_owned())
+  GlAppLast(args[nargs - 1], l => {
+    pre.push(l)
+    k(pre)
+  })
+}
+
+///|
+/// A step of [gl_lambda_of_app] (upstream's [lambda_of_app]).
+fn[V] gl_lambda_of_app_step(
+  ctx : GlCtx[V],
+  env : Env,
+  sigma : GenlambdaEvars,
+  f : Constr,
+  args : Array[Constr],
+) -> GlAppStep[V] raise {
+  let nargs = args.length()
   match f {
     Const(kn0, u) => {
       let (kn, mask) = get_alias(env, sigma, kn0)
       let cb = lookup_constant_handler(env, sigma.evars_val, kn)
       match cb.const_body {
         Primitive(op) =>
-          lambda_of_prim(
-            kn0,
-            u,
-            op,
-            gl_lambda_of_args(ctx, env, sigma, 0, args),
-          )
+          if nargs > 0 {
+            gl_lambda_of_args_last(ctx, env, sigma, 0, args, args => lambda_of_prim(
+              kn0,
+              u,
+              op,
+              args,
+            ))
+          } else {
+            GlAppDone(lambda_of_prim(kn0, u, op, []))
+          }
         Def(csubst) =>
           // TODO optimize if f is a proj and argument is known
           if cb.const_inline_code {
             let csubst = subst_instance_constr(u, csubst)
-            gl_lambda_of_app(ctx, env, sigma, csubst, args)
+            GlAppInline(csubst, args)
           } else {
             // Erase unused arguments
-            let args = Array::makei(args.length(), i => {
-              let keep = if i < mask.length() { mask[i] } else { true }
-              if keep {
-                gl_lambda_of_constr(ctx, env, sigma, args[i])
-              } else {
-                mknode(Lint(0)) // dummy
-              }
-            })
-            mk_lapp(mknode(Lconst(kn, u)), args)
+            let keep = (i : Int) => if i < mask.length() { mask[i] } else { true }
+            let arg = (i : Int) => if keep(i) {
+              gl_lambda_of_constr(ctx, env, sigma, args[i])
+            } else {
+              mknode(Lint(0)) // dummy
+            }
+            if nargs > 0 && keep(nargs - 1) {
+              let pre = Array::makei(nargs - 1, arg)
+              GlAppLast(args[nargs - 1], l => {
+                pre.push(l)
+                mk_lapp(mknode(Lconst(kn, u)), pre)
+              })
+            } else {
+              GlAppDone(mk_lapp(mknode(Lconst(kn, u)), Array::makei(nargs, arg)))
+            }
           }
         OpaqueDef(_) | Undef(_) | Symbol(_) =>
-          mk_lapp(
-            mknode(Lconst(kn, u)),
-            gl_lambda_of_args(ctx, env, sigma, 0, args),
-          )
+          if nargs > 0 {
+            gl_lambda_of_args_last(ctx, env, sigma, 0, args, args => mk_lapp(
+              mknode(Lconst(kn, u)),
+              args,
+            ))
+          } else {
+            GlAppDone(mk_lapp(mknode(Lconst(kn, u)), []))
+          }
       }
     }
     Construct(c, _) => {
       let ind = c.ind
       let (tag, nparams, arity) = get_construct_info(ctx, env, c)
-      let nargs = args.length()
       if nparams < nargs {
         // got all parameters
-        let args = gl_lambda_of_args(ctx, env, sigma, nparams, args)
-        gl_makeblock(ctx.val.as_value, ind, tag, 0, arity, args)
+        gl_lambda_of_args_last(ctx, env, sigma, nparams, args, args => gl_makeblock(
+          ctx.val.as_value,
+          ind,
+          tag,
+          0,
+          arity,
+          args,
+        ))
       } else {
-        gl_makeblock(ctx.val.as_value, ind, tag, nparams - nargs, arity, [])
+        GlAppDone(
+          gl_makeblock(ctx.val.as_value, ind, tag, nparams - nargs, arity, []),
+        )
       }
     }
     _ => {
       let f = gl_lambda_of_constr(ctx, env, sigma, f)
-      let args = gl_lambda_of_args(ctx, env, sigma, 0, args)
-      mk_lapp(f, args)
+      if nargs > 0 {
+        gl_lambda_of_args_last(ctx, env, sigma, 0, args, args => mk_lapp(f, args))
+      } else {
+        GlAppDone(mk_lapp(f, []))
+      }
     }
   }
 }

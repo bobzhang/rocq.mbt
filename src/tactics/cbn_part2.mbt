@@ -1683,14 +1683,26 @@ pub fn norm_cbn(
   // over the delayed stack directly, application arguments are normalized
   // before enclosing case/fix/constant frames can refold or discard them.
   fn strongrec(env : @kernel.Env, t : @kernel.Constr) -> @kernel.Constr raise {
-    @engine.map_constr_with_full_binders(
+    // (not in upstream: deep applications by a loop)
+    let node = (t : @kernel.Constr) => @engine.map_constr_with_full_binders(
       env,
       sigma,
       push_rel_check_zeta,
       strongrec,
       env,
-      whd_cbn(flags, env, sigma, t),
+      t,
     )
+    let t = @engine.kind(sigma, whd_cbn(flags, env, sigma, t))
+    match t {
+      App(_) =>
+        @kernel.map_app_spine_pre(
+          t,
+          t => @engine.kind(sigma, whd_cbn(flags, env, sigma, t)),
+          t => strongrec(env, t),
+          node,
+        )
+      _ => node(t)
+    }
   }
 
   strongrec(env, t)

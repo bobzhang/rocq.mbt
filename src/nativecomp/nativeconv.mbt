@@ -54,6 +54,44 @@ fn[S, E] Conv::conv_val(
   v1 : NVal,
   v2 : NVal,
 ) -> Unit raise {
+  // Not as upstream, which recurses into every field of two blocks: the
+  // last fields are compared by a loop, so that deep values (unary numbers,
+  // lists) do not exhaust a small stack (a browser's); the comparisons are
+  // the same, in the same order.
+  let q = self.q
+  for pb = pb, v1 = v1, v2 = v2 {
+    if q.phys_equal(v1, v2) {
+      break
+    }
+    match (q.kind_of_value(v1), q.kind_of_value(v2)) {
+      (Vblock(b1), Vblock(b2)) if q.block_size(b1) > 0 => {
+        let n1 = q.block_size(b1)
+        let n2 = q.block_size(b2)
+        if q.block_tag(b1) != q.block_tag(b2) || n1 != n2 {
+          raise NotConv
+        }
+        for i in 0..<(n1 - 1) {
+          self.conv_val(CONV, lvl, q.block_field(b1, i), q.block_field(b2, i))
+        }
+        continue CONV, q.block_field(b1, n1 - 1), q.block_field(b2, n1 - 1)
+      }
+      _ => {
+        self.conv_val_node(pb, lvl, v1, v2)
+        break
+      }
+    }
+  }
+}
+
+///|
+/// The cases of [conv_val] (see there).
+fn[S, E] Conv::conv_val_node(
+  self : Conv[S, E],
+  pb : @kernel.ConvPb,
+  lvl : Int,
+  v1 : NVal,
+  v2 : NVal,
+) -> Unit raise {
   let q = self.q
   if q.phys_equal(v1, v2) {
     return

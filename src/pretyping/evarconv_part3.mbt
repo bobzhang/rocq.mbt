@@ -183,6 +183,9 @@ fn occur_evars(
           } else {
             args.skip_iter(occur_rec)
           }
+        // (not in upstream: deep applications by a loop)
+        App(_) =>
+          @kernel.fold_app_spine(c => @engine.kind(sigma, c), (_, c) => occur_rec(c), (), c)
         _ => @engine.iter_e(sigma, occur_rec, c)
       }
     }

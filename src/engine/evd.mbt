@@ -969,6 +969,8 @@ pub fn replace_vars_evd(
           Evar(evk, args2)
         }
       }
+      // (not in upstream: deep applications by a loop)
+      App(_) => @kernel.map_app_spine(c, c => substrec(n, c))
       _ => @kernel.map_with_binders(k => k + 1, substrec, n, c)
     }
   }
@@ -3282,6 +3284,8 @@ fn expand0(
         }
         Evar(evk, res)
       }
+      // (not in upstream: deep applications by a loop)
+      App(_) => @kernel.map_app_spine(c, c => aux(h, c))
       _ => @kernel.map_with_binders((h : ExpandHandle) => h.liftn(1), aux, h, c)
     }
   }
@@ -3557,6 +3561,9 @@ fn to_constr_gen(
               EvarEmpty => abort("to_constr_gen")
             }
         }
+      // (not in upstream: deep applications by a loop)
+      App(_, args) if @kernel.is_app_spine(args) =>
+        @kernel.map_app_spine(c, c => self_(clos, c))
       _ =>
         map_universes_opt_subst_with_binders(
           next,
@@ -3608,6 +3615,8 @@ fn check_evar(c : @kernel.Constr) -> Bool {
     }
     match c {
       Evar(_, _) => saw = true
+      // (not in upstream: deep applications by a loop)
+      App(_) => @kernel.fold_app_spine(c => c, (_, c) => iter(c), (), c)
       _ => @kernel.iter_constr(iter, c)
     }
   }
@@ -3680,6 +3689,8 @@ pub fn evars_of_term(
         l.skip_iter(c => acc = evrec(acc, c))
         acc.insert(n)
       }
+      // (not in upstream: deep applications by a loop)
+      App(_) => @kernel.fold_app_spine(c => c, evrec, acc, c)
       _ => @kernel.fold_constr(evrec, acc, c)
     }
   }

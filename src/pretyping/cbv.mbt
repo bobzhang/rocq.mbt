@@ -560,6 +560,8 @@ fn cbv_apply_env(
         Ok((k, v)) => cbv_reify_value(cbv_shift_value(k, v))
         Err((k, _)) => Rel(k)
       }
+    // (not in upstream: deep applications by a loop)
+    App(_) => @kernel.map_app_spine(t, c => cbv_apply_env(env, c))
     _ => @kernel.map_with_binders(e => @kernel.subs_lift(e), cbv_apply_env, env, t)
   }
 }
@@ -656,12 +658,15 @@ fn cbv_subst_of_rel_context_instance_list(
 
 ///|
 /// [norm_head]
-fn cbv_norm_head(
+fn cbv_norm_head_node(
   info : CbvInfos,
   env : @kernel.Subs[CbvValue],
   t : @kernel.Constr,
   stack : CbvStack,
 ) -> (CbvValue, CbvStack) raise {
+  // (the cases of applications, matches, casts, projections, let-ins and
+  // defined evars are those of [cbv_run], which does not call this
+  // function on them)
   match t {
     App(head, args) => {
       let (rem, stack) = match stack {
@@ -804,7 +809,189 @@ fn cbv_stack_term(
   env : @kernel.Subs[CbvValue],
   t : @kernel.Constr,
 ) -> CbvValue raise {
-  cbv_stack_value(info, env, cbv_norm_head(info, env, t, stack))
+  guard cbv_run(info, CbvMHead(env, t, stack), [CbvKValue(env)]) is CbvRValue(v) else {
+    abort("cbv_stack_term")
+  }
+  v
+}
+
+///|
+/// [norm_head info env t stack]: the weak head normal form of [t] under
+/// [env], with its stack (see [cbv_run]).
+fn cbv_norm_head(
+  info : CbvInfos,
+  env : @kernel.Subs[CbvValue],
+  t : @kernel.Constr,
+  stack : CbvStack,
+) -> (CbvValue, CbvStack) raise {
+  guard cbv_run(info, CbvMHead(env, t, stack), []) is CbvRPair(p) else {
+    abort("cbv_norm_head")
+  }
+  p
+}
+
+///|
+/// [cbv_stack_value info env vs] (see [cbv_stack_value_step] and [cbv_run]).
+fn cbv_stack_value(
+  info : CbvInfos,
+  env : @kernel.Subs[CbvValue],
+  vs : (CbvValue, CbvStack),
+) -> CbvValue raise {
+  guard cbv_run(info, CbvMValue(env, vs), []) is CbvRValue(v) else {
+    abort("cbv_stack_value")
+  }
+  v
+}
+
+///|
+/// A step of [cbv_stack_value]: its value, or the [norm_head] of a term
+/// (under an environment, with a stack) to go on with.
+priv enum CbvStep {
+  CbvDone(CbvValue)
+  CbvHead(@kernel.Subs[CbvValue], @kernel.Constr, CbvStack)
+}
+
+///|
+/// A state of [cbv_run]: [norm_head env t stack]; [stack_value env vs];
+/// a result of [norm_head] or a value, for the continuation.
+priv enum CbvMState {
+  CbvMHead(@kernel.Subs[CbvValue], @kernel.Constr, CbvStack)
+  CbvMValue(@kernel.Subs[CbvValue], (CbvValue, CbvStack))
+  CbvMPair((CbvValue, CbvStack))
+  CbvMRet(CbvValue)
+}
+
+///|
+/// A continuation of [cbv_run]: [stack_value env] of the result of
+/// [norm_head] ([cbv_stack_term]); the arguments of an application, from
+/// right to left: the value received is that of argument [i], [accu] has
+/// the values of the next ones (and of the arguments of the stack); the
+/// body of a let-in, under its value (zeta); a let-in kept, with its value.
+priv enum CbvK {
+  CbvKValue(@kernel.Subs[CbvValue])
+  CbvKArgs(
+    @kernel.Subs[CbvValue],
+    @kernel.Constr,
+    Array[@kernel.Constr],
+    Int,
+    @list.List[CbvValue],
+    CbvStack,
+  )
+  CbvKLetIn(@kernel.Subs[CbvValue], @kernel.Constr, CbvStack)
+  CbvKLetInKept(
+    @kernel.BinderAnnot,
+    @kernel.Constr,
+    @kernel.Constr,
+    @kernel.Subs[CbvValue],
+    CbvStack,
+  )
+}
+
+///|
+/// The result of [cbv_run]: a result of [norm_head] or a value.
+priv enum CbvResult {
+  CbvRPair((CbvValue, CbvStack))
+  CbvRValue(CbvValue)
+}
+
+///|
+/// [norm_head], [cbv_stack_term] and [cbv_stack_value]. Not as upstream,
+/// where they call each other (in tail position, except for the arguments
+/// of applications and let-ins, evaluated by recursive calls of
+/// [cbv_stack_term]): here they are a machine whose continuations are in
+/// [ks], so that deep terms (unary numbers, lists) and deep call-by-value
+/// recursions do not exhaust a small stack (a browser's). The reductions
+/// are the same, in the same order (the arguments of an application from
+/// right to left).
+fn cbv_run(
+  info : CbvInfos,
+  st : CbvMState,
+  ks : Array[CbvK],
+) -> CbvResult raise {
+  for st = st {
+    match st {
+      CbvMHead(env, t, stack) =>
+        match t {
+          App(head, args) => {
+            let (rem, stack) = match stack {
+              APP(nargs, stack) => (nargs, stack)
+              _ => (@list.List([]), stack)
+            }
+            let n = args.length()
+            if n == 0 {
+              continue CbvMHead(env, head, APP(rem, stack))
+            }
+            ks.push(CbvKArgs(env, head, args, n - 1, rem, stack))
+            ks.push(CbvKValue(env))
+            continue CbvMHead(env, args[n - 1], TOP)
+          }
+          Case(ci, u, pms, p, iv, c, v) =>
+            continue CbvMHead(env, c, CASE(u, pms, p, v, iv, ci, env, stack))
+          Cast(ct, _, _) => continue CbvMHead(env, ct, stack)
+          Proj(p, r, c) => {
+            let p2 = if info.reds.set(@kernel.RedKind::PROJ(p.repr)) {
+              p.unfold()
+            } else {
+              p
+            }
+            continue CbvMHead(env, c, PROJ(p2, r, stack))
+          }
+          LetIn(na, b, u, c) => {
+            // zeta means letin are contracted; delta without zeta means we
+            // allow bindings but leave let's in place
+            if info.reds.set(@kernel.fZETA) {
+              // New rule: for Cbv, Delta does not apply to locally bound
+              // variables
+              ks.push(CbvKLetIn(env, c, stack))
+            } else {
+              // Note: we may also consider a commutative cut!
+              ks.push(CbvKLetInKept(na, u, c, env, stack))
+            }
+            ks.push(CbvKValue(env))
+            continue CbvMHead(env, b, TOP)
+          }
+          Evar(e, args) =>
+            match info.sigma.existential_opt_value0((e, args)) {
+              Some(c) => continue CbvMHead(env, c, stack)
+              None =>
+                continue CbvMPair(cbv_norm_head_node(info, env, t, stack))
+            }
+          _ => continue CbvMPair(cbv_norm_head_node(info, env, t, stack))
+        }
+      CbvMPair(p) =>
+        match ks.pop() {
+          None => break CbvRPair(p)
+          Some(CbvKValue(env)) => continue CbvMValue(env, p)
+          Some(_) => abort("cbv_run: a value is expected")
+        }
+      CbvMValue(env, vs) =>
+        match cbv_stack_value_step(info, env, vs) {
+          CbvDone(v) => continue CbvMRet(v)
+          CbvHead(env, t, stk) => {
+            ks.push(CbvKValue(env))
+            continue CbvMHead(env, t, stk)
+          }
+        }
+      CbvMRet(v) =>
+        match ks.pop() {
+          None => break CbvRValue(v)
+          Some(CbvKArgs(env, head, args, i, accu, stack)) => {
+            let accu = accu.prepend(v)
+            if i > 0 {
+              ks.push(CbvKArgs(env, head, args, i - 1, accu, stack))
+              ks.push(CbvKValue(env))
+              continue CbvMHead(env, args[i - 1], TOP)
+            }
+            continue CbvMHead(env, head, APP(accu, stack))
+          }
+          Some(CbvKLetIn(env, c, stack)) =>
+            continue CbvMHead(@kernel.subs_cons(v, env), c, stack)
+          Some(CbvKLetInKept(na, u, c, env, stack)) =>
+            continue CbvMPair((LETIN(na, v, u, c, env), stack))
+          Some(CbvKValue(_)) => abort("cbv_run: a result of norm_head is expected")
+        }
+    }
+  }
 }
 
 ///|
@@ -816,12 +1003,12 @@ fn cbv_stack_term(
 /// a loop, and its tail calls [cbv_stack_term info stk env t] (that is,
 /// [cbv_stack_value info env (norm_head info env t stk)]) and
 /// [cbv_stack_value info env vs] go round it.
-fn cbv_stack_value(
+fn cbv_stack_value_step(
   info : CbvInfos,
   env : @kernel.Subs[CbvValue],
   vs : (CbvValue, CbvStack),
-) -> CbvValue raise {
-  let mut cur_env = env
+) -> CbvStep raise {
+  let cur_env = env
   let mut vs = vs
   while true {
     match vs {
@@ -836,7 +1023,7 @@ fn cbv_stack_value(
           match args {
             Empty => {
               let ctxt2 = ctxt.drop(nlams - lams)
-              return LAMBDA(lams, ctxt2, b, env)
+              return CbvDone(LAMBDA(lams, ctxt2, b, env))
             }
             More(v, tail=rest) => {
               env = @kernel.subs_cons(v, env)
@@ -846,20 +1033,17 @@ fn cbv_stack_value(
           }
         }
         let stk = if args.is_empty() { stk } else { APP(args, stk) }
-        cur_env = env
-        vs = cbv_norm_head(info, env, b, stk)
+        return CbvHead(env, b, stk)
       }
       // a Fix applied enough -> IOTA
       (FIX(fix, env, Empty), stk) if cbv_fixp_reducible(info.reds, fix, stk) => {
         let (envf, redfix) = cbv_contract_fixp(env, fix)
-        cur_env = envf
-        vs = cbv_norm_head(info, envf, redfix, stk)
+        return CbvHead(envf, redfix, stk)
       }
       // constructor guard satisfied or Cofix in a Case -> IOTA
       (COFIX(cofix, env, Empty), stk) if cbv_cofixp_reducible(info.reds, stk) => {
         let (envf, redfix) = cbv_contract_cofixp(env, cofix)
-        cur_env = envf
-        vs = cbv_norm_head(info, envf, redfix, stk)
+        return CbvHead(envf, redfix, stk)
       }
       // constructor in a Case -> IOTA
       (CONSTRUCT((c, _), Empty), APP(args, CASE(u, pms, _, br, _, ci, env, stk))
@@ -874,8 +1058,7 @@ fn cbv_stack_value(
           let ctx = cbv_expand_branch(info.env, u, pms, c, br)
           cbv_subst_of_rel_context_instance_list(mkclos, ctx, cargs, env)
         }
-        cur_env = env
-        vs = cbv_norm_head(info, env, br[n - 1].body, stk)
+        return CbvHead(env, br[n - 1].body, stk)
       }
       // constructor of arity 0 in a Case -> IOTA
       (CONSTRUCT((c, _), Empty), CASE(u, pms, _, br, _, ci, env, stk)) if info.reds.set(
@@ -895,8 +1078,7 @@ fn cbv_stack_value(
             env,
           )
         }
-        cur_env = env
-        vs = cbv_norm_head(info, env, br[n - 1].body, stk)
+        return CbvHead(env, br[n - 1].body, stk)
       }
       // constructor in a Projection -> IOTA
       (CONSTRUCT(_, Empty), APP(args, PROJ(p, _, stk))) if info.reds.set(
@@ -910,10 +1092,10 @@ fn cbv_stack_value(
         vs = cbv_strip_appl(arg, stk)
       }
       // may be reduced later by application
-      (FIX(fix, env, Empty), APP(appl, TOP)) => return FIX(fix, env, appl)
+      (FIX(fix, env, Empty), APP(appl, TOP)) => return CbvDone(FIX(fix, env, appl))
       (COFIX(cofix, env, Empty), APP(appl, TOP)) =>
-        return COFIX(cofix, env, appl)
-      (CONSTRUCT(c, Empty), APP(appl, TOP)) => return CONSTRUCT(c, appl)
+        return CbvDone(COFIX(cofix, env, appl))
+      (CONSTRUCT(c, Empty), APP(appl, TOP)) => return CbvDone(CONSTRUCT(c, appl))
       // primitive apply to arguments
       (PRIMITIVE(op, c, Empty), APP(appl, stk)) => {
         let nargs = op.arity()
@@ -933,18 +1115,18 @@ fn cbv_stack_value(
               // args must be moved to the stack to allow future reductions
               vs = (CONSTRUCT(c, @list.List([])), cbv_stack_app(args, stk))
             Some(v) => vs = (v, stk)
-            None => return cbv_mk_stack(PRIMITIVE(op, c, args), stk)
+            None => return CbvDone(cbv_mk_stack(PRIMITIVE(op, c, args), stk))
           }
         } else {
           // partial application
           guard stk is TOP else { abort("assert failure: stk = TOP") }
-          return PRIMITIVE(op, c, appl)
+          return CbvDone(PRIMITIVE(op, c, appl))
         }
       }
       (SYMBOL(s), stk2) => {
         let stk = cbv_stack_concat(s.stk, stk2)
         // the call is inside the handler's scope, not a tail call
-        return try {
+        return CbvDone(try {
           let (rhs, stack) = cbv_apply_rules(
             info,
             cur_env,
@@ -956,10 +1138,10 @@ fn cbv_stack_value(
         } catch {
           PatternFailure => SYMBOL({ ..s, stk, })
           e => raise e
-        }
+        })
       }
       // definitely a value
-      (head, stk) => return cbv_mk_stack(head, stk)
+      (head, stk) => return CbvDone(cbv_mk_stack(head, stk))
     }
   }
   panic()
@@ -1584,8 +1766,40 @@ fn cbv_norm_term(
 }
 
 ///|
-/// [cbv_norm_value]: reduction of a cbv_value to a constr.
+/// [cbv_norm_value]: reduction of a cbv_value to a constr. Not as
+/// upstream, which recurses into every argument: the last argument of a
+/// constructor is read back by a loop, so that deep values (unary numbers,
+/// lists) do not exhaust a small stack (a browser's); the steps are the
+/// same, in the same order.
 fn cbv_norm_value(info : CbvInfos, v : CbvValue) -> @kernel.Constr raise {
+  let spine : Array[(@kernel.Constr, Array[@kernel.Constr])] = []
+  let leaf = for v = v {
+    match v {
+      CONSTRUCT(c, args) if !args.is_empty() => {
+        let args = args.to_array()
+        let n = args.length()
+        let pre = Array::new(capacity=n)
+        for i in 0..<(n - 1) {
+          pre.push(cbv_norm_value(info, args[i]))
+        }
+        spine.push((Construct(c.0, c.1), pre))
+        continue args[n - 1]
+      }
+      _ => break cbv_norm_value_node(info, v)
+    }
+  }
+  let mut r = leaf
+  for i = spine.length() - 1; i >= 0; i = i - 1 {
+    let (hd, pre) = spine[i]
+    pre.push(r)
+    r = @kernel.mk_app(hd, pre)
+  }
+  r
+}
+
+///|
+/// A step of [cbv_norm_value] (see there).
+fn cbv_norm_value_node(info : CbvInfos, v : CbvValue) -> @kernel.Constr raise {
   let aux : (@kernel.Subs[CbvValue], @kernel.Constr) -> @kernel.Constr raise = if info.strong {
     (e, c) => cbv_norm_term(info, e, c)
   } else {

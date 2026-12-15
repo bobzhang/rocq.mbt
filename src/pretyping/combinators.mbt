@@ -171,6 +171,9 @@ pub fn expand_let_rels(
           LocalDef(_, b, _) => aux(k, @kernel.lift(n, b))
           LocalAssum(_) => c
         }
+      // (not in upstream: deep applications by a loop)
+      App(_) as tv =>
+        @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, c => aux(k, c))
       _ => @engine.map_with_binders_e(sigma, succ, aux, k, c)
     }
   }

@@ -1088,8 +1088,9 @@ fn unif_make_pattern_test(
     None => None
     Some((sigma, _, l)) => {
       let metas = Meta::empty() // FIXME ?
+      // (not in upstream: deep applications by a loop)
       fn strong_whd_meta(t : @kernel.Constr) -> @kernel.Constr {
-        @engine.map_e(sigma, strong_whd_meta, unif_whd_meta(metas, sigma, t))
+        @engine.map_e_whd(sigma, t => unif_whd_meta(metas, sigma, t), t)
       }
 
       let c = @engine.applist(strong_whd_meta(c), l)
@@ -1131,6 +1132,8 @@ fn unif_get_rigid_evars(
     match @engine.kind(sigma, c) {
       Var(id) => vars.insert(id)
       Evar(_) => vars // do not take evar instances into account
+      // (not in upstream: deep applications by a loop)
+      App(_) => @kernel.fold_app_spine(c => @engine.kind(sigma, c), aux, vars, c)
       _ => @engine.fold_e(sigma, aux, vars, c)
     }
   }
@@ -1566,6 +1569,9 @@ fn aconstr_get_max_rel(sigma : @engine.EvarMap, c : @kernel.Constr) -> Int {
   fn aux(n : Int, accu : Int, c : @kernel.Constr) -> Int {
     match @engine.kind(sigma, c) {
       Rel(i) => if i <= n { accu } else { aconstr_max(accu, i - n) }
+      // (not in upstream: deep applications by a loop)
+      App(_) =>
+        @kernel.fold_app_spine(c => @engine.kind(sigma, c), (acc, c) => aux(n, acc, c), accu, c)
       _ => @engine.fold_with_binders_e(sigma, k => k + 1, aux, n, accu, c)
     }
   }
@@ -1586,6 +1592,48 @@ let aconstr_anorec : AKind = AOther([])
 
 ///|
 fn aconstr_make0(
+  table : ATable,
+  atyp : ATyp,
+  sigma : @engine.EvarMap,
+  c0 : @kernel.Constr,
+) -> AConstr {
+  // Not as upstream, which recurses into every argument: the last argument
+  // of an application is followed by a loop, so that deep terms do not
+  // exhaust a small stack (a browser's); the steps are the same, in the
+  // same order.
+  let spine : Array[(@kernel.Constr, ATyp, AConstr, Int, Array[AConstr])] = []
+  let leaf = for atyp = atyp, c0 = c0 {
+    match @engine.kind(sigma, c0) {
+      App(c, al) if al.length() > 0 => {
+        let c = aconstr_make0(table, ATyProd, sigma, c)
+        // [aconstr_make_array], but for the last argument
+        let n = al.length()
+        let mut accu = 0
+        let res : Array[AConstr] = []
+        for a in al[:n - 1] {
+          let a = aconstr_make(table, sigma, a)
+          accu = aconstr_max(accu, a.data)
+          res.push(a)
+        }
+        spine.push((c0, atyp, c, accu, res))
+        continue ATyOther, al[n - 1]
+      }
+      _ => break aconstr_make0_node(table, atyp, sigma, c0)
+    }
+  }
+  let mut r = leaf
+  for i = spine.length() - 1; i >= 0; i = i - 1 {
+    let (c0, atyp, c, accu, al) = spine[i]
+    let ald = aconstr_max(accu, r.data)
+    al.push(r)
+    r = aconstr_node(table, c0, AApp(c, al), aconstr_max(c.data, ald), atyp)
+  }
+  r
+}
+
+///|
+/// The steps of [aconstr_make0] (see there).
+fn aconstr_make0_node(
   table : ATable,
   atyp : ATyp,
   sigma : @engine.EvarMap,

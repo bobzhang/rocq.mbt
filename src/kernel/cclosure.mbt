@@ -815,12 +815,64 @@ fn cusubs_lift(e : CUSubs) -> CUSubs {
 
 ///|
 fn subst_constr(e : CUSubs, c : Constr) -> Constr {
+  // Not as upstream, which recurses into every argument: the last argument
+  // of an application is followed by a loop, so that deep terms do not
+  // exhaust a small stack (a browser's); the result is the same.
   let u = e.univs
-  let c = if u.is_empty() {
-    c
-  } else {
-    map_constr_relevance(r => subst_instance_relevance(u, r), c)
+  let spine : Array[(Constr, Array[Constr])] = []
+  let leaf = for c = c {
+    let c = if u.is_empty() {
+      c
+    } else {
+      map_constr_relevance(r => subst_instance_relevance(u, r), c)
+    }
+    match c {
+      App(f, args) if args.length() > 0 => {
+        let n = args.length()
+        let args2 = []
+        for i in 0..<(n - 1) {
+          args2.push(subst_constr(e, args[i]))
+        }
+        spine.push((f, args2))
+        continue args[n - 1]
+      }
+      _ => break subst_constr_node(e, c)
+    }
   }
+  let mut r = leaf
+  for i = spine.length() - 1; i >= 0; i = i - 1 {
+    let (f, args) = spine[i]
+    args.push(r)
+    r = subst_constr_app(e, f, args)
+  }
+  r
+}
+
+///|
+/// [subst_constr] on an application of [f] to [args], substituted.
+fn subst_constr_app(e : CUSubs, f : Constr, args : Array[Constr]) -> Constr {
+  match f {
+    Rel(i) =>
+      match expand_rel(i, e.subs) {
+        Ok((k, CReg(v))) => mk_app(lift(k, v.force()), args)
+        Err((m, _)) => mk_app(Rel(m), args)
+        Ok((k, CHO(nargs, term))) => {
+          let term = liftn(k, nargs + 1, term)
+          let subs2 = args[0:nargs].to_owned()
+          subs2.rev_in_place()
+          let head = substl(subs2, term)
+          mk_app(head, args[nargs:].to_owned())
+        }
+      }
+    _ => mk_app(subst_constr(e, f), args)
+  }
+}
+
+///|
+/// The cases of [subst_constr] on [c], whose relevances are substituted
+/// (see there).
+fn subst_constr_node(e : CUSubs, c : Constr) -> Constr {
+  let u = e.univs
   match c {
     App(f, args) => {
       let args = args.map(a => subst_constr(e, a))

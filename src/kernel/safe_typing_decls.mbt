@@ -552,6 +552,8 @@ fn inline_side_effects(
         }
       // Lift free rel variables
       Rel(n) => if n <= k { t } else { Rel(n + len - i - 1) }
+      // (not in upstream: deep applications by a loop)
+      App(_) => map_app_spine(t, c => ((k, t) => subst_const(i, k, t))(k, c))
       _ => map_with_binders(k => k + 1, (k, t) => subst_const(i, k, t), k, t)
     }
   }

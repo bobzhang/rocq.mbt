@@ -271,15 +271,25 @@ let nvalue_flat_threshold : Int = 64
 
 ///|
 /// The code pushing [v] on the runtime's value stack, in postfix order.
+/// A loop with an explicit stack (a unary number nests as deep as it is
+/// large): an entry [(v, true)] is a block whose fields are pushed.
 fn WMod::nvalue_flat(self : WMod, b : StringBuilder, v : NValue) -> Unit {
-  match v {
-    NBlock(tag, args) => {
-      for a in args {
-        self.nvalue_flat(b, a)
-      }
-      b.write_string("(call $vs_block (i32.const \{tag}) (i32.const \{args.length()}))\n")
+  let todo : Array[(NValue, Bool)] = [(v, false)]
+  while todo.pop() is Some((v, fields_done)) {
+    match v {
+      NBlock(tag, args) =>
+        if fields_done {
+          b.write_string(
+            "(call $vs_block (i32.const \{tag}) (i32.const \{args.length()}))\n",
+          )
+        } else {
+          todo.push((v, true))
+          for i = args.length() - 1; i >= 0; i = i - 1 {
+            todo.push((args[i], false))
+          }
+        }
+      _ => b.write_string("(call $vs_push \{self.nvalue_code(v)})\n")
     }
-    _ => b.write_string("(call $vs_push \{self.nvalue_code(v)})\n")
   }
 }
 

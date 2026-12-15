@@ -265,6 +265,8 @@ fn expand_constr(
           Some(n) => Rel(n)
           None => c
         }
+      // (not in upstream: deep applications by a loop)
+      App(_) => map_app_spine(c, c => substrec(k, c))
       _ => map_with_binders(k => k + 1, substrec, k, c)
     }
   }
@@ -297,6 +299,8 @@ pub fn subst_univs_level_constr(subst : SortLevelSubst, c : Constr) -> Constr {
           map_constr(aux, Case(ci, f(u), pms, p, iv, c, br))
         }
       Array(u, elems, def, ty) => Array(f(u), elems.map(aux), aux(def), aux(ty))
+      // (not in upstream: deep applications by a loop)
+      App(_) => map_app_spine(t, aux)
       _ => map_constr(aux, t)
     }
   }

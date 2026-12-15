@@ -913,6 +913,9 @@ fn recdef_clear_goals(
           @engine.mk_prod(na, t2, b2)
         }
       }
+      // (not in upstream: deep applications by a loop)
+      App(_) as tv =>
+        @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, clear_goal)
       _ => @engine.map_e(sigma, clear_goal, t)
     }
   }

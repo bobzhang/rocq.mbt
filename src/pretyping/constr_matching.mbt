@@ -462,6 +462,44 @@ fn cm_sorec(
   p : ConstrPattern,
   t : @kernel.Constr,
 ) -> CmSubst raise {
+  // Not as upstream, which recurses into every argument: in the generic
+  // case of an application pattern against an application (that of
+  // [cm_sorec_node], the cases before it excluded: a pattern with
+  // arguments whose head is neither an application nor a metavariable, a
+  // term whose head is not a projection), the last arguments are matched
+  // by a loop, so that deep terms do not exhaust a small stack (a
+  // browser's); the steps are the same, in the same order.
+  let sigma = st.sigma
+  for subst = subst, p = p, t = t {
+    match (p, @engine.kind(sigma, t)) {
+      (PApp(c1, arg1), App(c2, arg2)) if arg1.length() > 0 &&
+        !(c1 is PApp(_) || c1 is PMeta(_)) &&
+        !(@engine.kind(sigma, c2) is Proj(_)) => {
+        let n = arg1.length()
+        if n != arg2.length() {
+          raise PatternMatchingFailure
+        }
+        let mut subst = cm_sorec(st, ctx, env, subst, c1, c2)
+        for i in 0..<(n - 1) {
+          subst = cm_sorec(st, ctx, env, subst, arg1[i], arg2[i])
+        }
+        continue subst, arg1[n - 1], arg2[n - 1]
+      }
+      _ => break cm_sorec_node(st, ctx, env, subst, p, t)
+    }
+  }
+}
+
+///|
+/// The cases of [cm_sorec] (see there).
+fn cm_sorec_node(
+  st : CmState,
+  ctx : @list.List[CmBinder],
+  env : @kernel.Env,
+  subst : CmSubst,
+  p : ConstrPattern,
+  t : @kernel.Constr,
+) -> CmSubst raise {
   let sigma = st.sigma
   let binding_vars = st.binding_vars
   match (p, @engine.kind(sigma, t)) {

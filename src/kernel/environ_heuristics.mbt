@@ -29,6 +29,8 @@ fn collect_constant_dependencies(
                   collect_constant_dependencies(env, cache, kn2),
                 )
               }
+              // (not in upstream: deep applications by a loop)
+              App(_) => fold_app_spine(c => c, (_, c) => go(c), (), c)
               _ => iter_constr(go, c)
             }
           }
@@ -83,6 +85,8 @@ pub fn Env::constant_definitional_height(
               acc = h
             }
           }
+          // (not in upstream: deep applications by a loop)
+          App(_) => fold_app_spine(c => c, (_, c) => height(c), (), c)
           _ => iter_constr(height, c)
         }
       }

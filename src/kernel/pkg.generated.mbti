@@ -690,6 +690,8 @@ pub fn env_of_senv(SafeEnvironment) -> Env
 
 pub fn eq_annot_switch(AnnotSwitch, AnnotSwitch) -> Bool
 
+pub fn eq_app_spine((Constr) -> Constr, (Constr) -> Constr, Bool, (Int32, Constr, Constr) -> Bool raise?, (Int32, Constr, Constr) -> Bool raise?, Int32, Constr, Constr) -> Bool raise?
+
 pub fn eq_constr(Constr, Constr) -> Bool
 
 pub fn eq_constr_univs(UGraph, Constr, Constr) -> Bool
@@ -886,6 +888,8 @@ pub fn float64_to_string(Double) -> String
 
 pub fn float64_total_compare(Double, Double) -> Int32
 
+pub fn[A] fold_app_spine((Constr) -> Constr, (A, Constr) -> A raise?, A, Constr) -> A raise?
+
 pub fn[A] fold_constr((A, Constr) -> A raise?, A, Constr) -> A raise?
 
 pub fn[B] fold_inline_body_delta_resolver((KerName, UnivAbstracted[Constr], B) -> B raise?, DeltaResolver, B) -> B raise?
@@ -1060,6 +1064,8 @@ pub fn is_allowed_elimination_actions(QGraph, Sort) -> AllowEliminationActions[B
 
 pub fn is_allowed_fixpoint((Quality, Quality) -> Bool, Sort, Sort) -> Bool
 
+pub fn is_app_spine(Array[Constr]) -> Bool
+
 pub fn is_arity(Constr) -> Bool
 
 pub fn is_block(Value) -> Bool
@@ -1175,6 +1181,14 @@ pub fn make_module_body(Functorize[GenericModuleBody, Array[(String, StructureFi
 pub fn make_module_type(Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver) -> GenericModuleBody
 
 pub fn make_universe_inconsistency(printer? : SortPrinter, ConstraintKind, Sort, Sort, UnivExplanation?) -> UniverseInconsistency
+
+pub fn map_app_spine(Constr, (Constr) -> Constr raise?) -> Constr raise?
+
+pub fn map_app_spine_if(Constr, (Constr) -> Constr raise, (Constr) -> Bool raise, (Constr) -> Constr raise, (Constr) -> Constr raise) -> Constr raise
+
+pub fn map_app_spine_pre(Constr, (Constr) -> Constr raise?, (Constr) -> Constr raise?, (Constr) -> Constr raise?) -> Constr raise?
+
+pub fn map_app_spine_view(Constr, (Constr) -> Constr, (Constr) -> Bool, (Constr) -> Constr raise?) -> Constr raise?
 
 pub fn[A] map_branches_with_binders((A) -> A raise?, (A, Constr) -> Constr raise?, A, Array[CaseBranch]) -> Array[CaseBranch] raise?
 

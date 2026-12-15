@@ -1717,20 +1717,40 @@ priv suberror TermopsOccur
 ///|
 /// Termops.occur_meta: does a metavariable occur in [c]?
 pub fn occur_meta(sigma : EvarMap, c : @kernel.Constr) -> Bool {
+  // (not as upstream: the last argument of an application is followed by a
+  // loop, so that deep terms do not exhaust a small stack)
   fn occrec(h : ExpandHandle, c : @kernel.Constr) -> Unit raise TermopsOccur {
-    let (h, knd) = expand_kind(sigma, h, c)
-    match knd {
-      Meta(_) => raise TermopsOccur
-      Evar(evk, args) => {
-        let evi = sigma.find_undefined(evk) catch {
-          _ => abort("unknown evar in a term (ill-scoped term)")
+    for h = h, c = c {
+      let (h, knd) = expand_kind(sigma, h, c)
+      match knd {
+        Meta(_) => raise TermopsOccur
+        Evar(evk, args) => {
+          let evi = sigma.find_undefined(evk) catch {
+            _ => abort("unknown evar in a term (ill-scoped term)")
+          }
+          let args = expand_instance(skip=true, evi, h, args)
+          args.skip_iter(c => occrec(h, c))
+          break
         }
-        let args = expand_instance(skip=true, evi, h, args)
-        args.skip_iter(c => occrec(h, c))
-      }
-      _ => {
-        let g : (Unit) -> Unit raise TermopsOccur = _ => ()
-        expand_iter_with_binders(sigma, g, (_, h, c) => occrec(h, c), (), h, knd)
+        App(hd, args) if args.length() > 0 => {
+          occrec(h, hd)
+          for a in args[:args.length() - 1] {
+            occrec(h, a)
+          }
+          continue h, args[args.length() - 1]
+        }
+        _ => {
+          let g : (Unit) -> Unit raise TermopsOccur = _ => ()
+          expand_iter_with_binders(
+            sigma,
+            g,
+            (_, h, c) => occrec(h, c),
+            (),
+            h,
+            knd,
+          )
+          break
+        }
       }
     }
   }
@@ -1746,13 +1766,32 @@ pub fn occur_meta(sigma : EvarMap, c : @kernel.Constr) -> Bool {
 ///|
 /// Termops.occur_existential
 pub fn occur_existential(sigma : EvarMap, c : @kernel.Constr) -> Bool {
+  // (not as upstream: the last argument of an application is followed by a
+  // loop, so that deep terms do not exhaust a small stack)
   fn occrec(h : ExpandHandle, c : @kernel.Constr) -> Unit raise TermopsOccur {
-    let (h, knd) = expand_kind(sigma, h, c)
-    match knd {
-      Evar(_) => raise TermopsOccur
-      _ => {
-        let g : (Unit) -> Unit raise TermopsOccur = _ => ()
-        expand_iter_with_binders(sigma, g, (_, h, c) => occrec(h, c), (), h, knd)
+    for h = h, c = c {
+      let (h, knd) = expand_kind(sigma, h, c)
+      match knd {
+        Evar(_) => raise TermopsOccur
+        App(hd, args) if args.length() > 0 => {
+          occrec(h, hd)
+          for a in args[:args.length() - 1] {
+            occrec(h, a)
+          }
+          continue h, args[args.length() - 1]
+        }
+        _ => {
+          let g : (Unit) -> Unit raise TermopsOccur = _ => ()
+          expand_iter_with_binders(
+            sigma,
+            g,
+            (_, h, c) => occrec(h, c),
+            (),
+            h,
+            knd,
+          )
+          break
+        }
       }
     }
   }
@@ -1768,13 +1807,32 @@ pub fn occur_existential(sigma : EvarMap, c : @kernel.Constr) -> Bool {
 ///|
 /// Termops.occur_meta_or_existential
 pub fn occur_meta_or_existential(sigma : EvarMap, c : @kernel.Constr) -> Bool {
+  // (not as upstream: the last argument of an application is followed by a
+  // loop, so that deep terms do not exhaust a small stack)
   fn occrec(h : ExpandHandle, c : @kernel.Constr) -> Unit raise TermopsOccur {
-    let (h, knd) = expand_kind(sigma, h, c)
-    match knd {
-      Evar(_) | Meta(_) => raise TermopsOccur
-      _ => {
-        let g : (Unit) -> Unit raise TermopsOccur = _ => ()
-        expand_iter_with_binders(sigma, g, (_, h, c) => occrec(h, c), (), h, knd)
+    for h = h, c = c {
+      let (h, knd) = expand_kind(sigma, h, c)
+      match knd {
+        Evar(_) | Meta(_) => raise TermopsOccur
+        App(hd, args) if args.length() > 0 => {
+          occrec(h, hd)
+          for a in args[:args.length() - 1] {
+            occrec(h, a)
+          }
+          continue h, args[args.length() - 1]
+        }
+        _ => {
+          let g : (Unit) -> Unit raise TermopsOccur = _ => ()
+          expand_iter_with_binders(
+            sigma,
+            g,
+            (_, h, c) => occrec(h, c),
+            (),
+            h,
+            knd,
+          )
+          break
+        }
       }
     }
   }
@@ -1794,6 +1852,9 @@ pub fn occur_metavariable(sigma : EvarMap, m : Int, c : @kernel.Constr) -> Bool 
     match kind(sigma, c) {
       Meta(m2) => if m == m2 { raise TermopsOccur }
       Evar(_, args) => args.skip_iter(occrec)
+      // (not in upstream: deep applications by a loop)
+      App(_) =>
+        @kernel.fold_app_spine(c => kind(sigma, c), (_, c) => occrec(c), (), c)
       _ => iter_e(sigma, occrec, c)
     }
   }
@@ -1819,6 +1880,9 @@ pub fn occur_evar(sigma : EvarMap, n : Int, c : @kernel.Constr) -> Bool {
         } else {
           args.skip_iter(occur_rec)
         }
+      // (not in upstream: deep applications by a loop)
+      App(_) =>
+        @kernel.fold_app_spine(c => kind(sigma, c), (_, c) => occur_rec(c), (), c)
       _ => iter_e(sigma, occur_rec, c)
     }
   }
@@ -1863,6 +1927,9 @@ pub fn occur_var(
   fn occur_rec(c : @kernel.Constr) -> Unit raise TermopsOccur {
     match dest_ref_opt(sigma, c) {
       Some((gr, _)) => if occur_in_global(env, id, gr) { raise TermopsOccur }
+      // (not in upstream: deep applications by a loop)
+      None if kind(sigma, c) is App(_) =>
+        @kernel.fold_app_spine(c => kind(sigma, c), (_, c) => occur_rec(c), (), c)
       None => iter_e(sigma, occur_rec, c)
     }
   }
@@ -1924,6 +1991,9 @@ pub fn occur_var_indirectly(
         if gr != var_ref && occur_in_global(env, id, gr) {
           raise OccurInGlobal(gr)
         }
+      // (not in upstream: deep applications by a loop)
+      None if kind(sigma, c) is App(_) =>
+        @kernel.fold_app_spine(c => kind(sigma, c), (_, c) => occur_rec(c), (), c)
       None => iter_e(sigma, occur_rec, c)
     }
   }
@@ -1965,6 +2035,9 @@ pub fn local_occur_var(sigma : EvarMap, id : String, c : @kernel.Constr) -> Bool
   fn occur(c : @kernel.Constr) -> Unit raise TermopsOccur {
     match kind(sigma, c) {
       Var(id2) => if id == id2 { raise TermopsOccur }
+      // (not in upstream: deep applications by a loop)
+      App(_) =>
+        @kernel.fold_app_spine(c => kind(sigma, c), (_, c) => occur(c), (), c)
       _ => iter_e(sigma, occur, c)
     }
   }
@@ -1998,6 +2071,9 @@ pub fn free_rels(sigma : EvarMap, m : @kernel.Constr) -> @sorted_set.SortedSet[I
     match kind(sigma, c) {
       Rel(n) => if n >= depth { acc.insert(n - depth + 1) } else { acc }
       Evar(_, args) => args.skip_fold(init=acc, (acc, c) => frec(depth, acc, c))
+      // (not in upstream: deep applications by a loop)
+      App(_) =>
+        @kernel.fold_app_spine(c => kind(sigma, c), (acc, c) => frec(depth, acc, c), acc, c)
       _ => fold_with_binders_e(sigma, d => d + 1, frec, depth, acc, c)
     }
   }
@@ -2014,6 +2090,9 @@ pub fn collect_metas(sigma : EvarMap, c : @kernel.Constr) -> Array[Int] {
     match kind(sigma, c) {
       Meta(mv) => if !acc.contains(mv) { acc.push(mv) }
       Evar(_, args) => args.skip_iter(collrec)
+      // (not in upstream: deep applications by a loop)
+      App(_) =>
+        @kernel.fold_app_spine(c => kind(sigma, c), (_, c) => collrec(c), (), c)
       _ => iter_e(sigma, collrec, c)
     }
   }
@@ -2032,6 +2111,8 @@ pub fn collect_vars(sigma : EvarMap, c : @kernel.Constr) -> @sorted_set.SortedSe
   ) -> @sorted_set.SortedSet[String] {
     match kind(sigma, c) {
       Var(id) => vars.insert(id)
+      // (not in upstream: deep applications by a loop)
+      App(_) => @kernel.fold_app_spine(c => kind(sigma, c), aux, vars, c)
       _ => fold_e(sigma, aux, vars, c)
     }
   }
@@ -2047,24 +2128,38 @@ fn dependent_main(
   t : @kernel.Constr,
 ) -> Bool {
   let eqc = (x, y) => eq_constr_nounivs(sigma, x, y)
+  // (not as upstream: the last argument of an application is followed by a
+  // loop, so that deep terms do not exhaust a small stack)
   fn deprec(m : @kernel.Constr, t : @kernel.Constr) -> Unit raise TermopsOccur {
-    if eqc(m, t) {
-      raise TermopsOccur
-    } else {
+    for t = t {
+      if eqc(m, t) {
+        raise TermopsOccur
+      }
       match (kind(sigma, m), kind(sigma, t)) {
         (App(_, lm), App(ft, lt)) if lm.length() < lt.length() => {
           deprec(m, mk_app_e(ft, lt[0:lm.length()].to_owned()))
-          for x in lt[lm.length():] {
+          for x in lt[lm.length():lt.length() - 1] {
             deprec(m, x)
           }
+          continue lt[lt.length() - 1]
         }
-        (_, Cast(c, _, _)) if noevar && is_meta(sigma, c) => ()
-        (_, Evar(_)) if noevar => ()
+        (_, Cast(c, _, _)) if noevar && is_meta(sigma, c) => break
+        (_, Evar(_)) if noevar => break
+        // [iter_with_binders_e] on an application: its head, then its
+        // arguments
+        (_, App(h, args)) if args.length() > 0 => {
+          deprec(m, h)
+          for x in args[:args.length() - 1] {
+            deprec(m, x)
+          }
+          continue args[args.length() - 1]
+        }
         _ => {
           let g : (@kernel.Constr) -> @kernel.Constr raise TermopsOccur = c => @kernel.lift(
             1, c,
           )
           iter_with_binders_e(sigma, g, deprec, m, t)
+          break
         }
       }
     }
@@ -2176,6 +2271,8 @@ pub fn subst_meta(bl : MetaValueMap, c : @kernel.Constr) -> @kernel.Constr {
         Some(k) => bl[k].1
         None => c
       }
+    // (not in upstream: deep applications by a loop)
+    App(_) => @kernel.map_app_spine(c, x => subst_meta(bl, x))
     _ => @kernel.map_constr(x => subst_meta(bl, x), c)
   }
 }
@@ -2227,17 +2324,54 @@ pub fn replace_term_gen(
   by_c : @kernel.Constr,
   in_t : @kernel.Constr,
 ) -> @kernel.Constr raise? {
+  // Not as upstream, which recurses into every argument: the last argument
+  // of an application is followed by a loop ([map_with_binders_e] on an
+  // application: the head, then the arguments), so that deep terms do not
+  // exhaust a small stack (a browser's); the steps are the same, in the
+  // same order.
   fn substrec(k : Int, t : @kernel.Constr) -> @kernel.Constr raise? {
-    match prefix_application(sigma, eq_fun, k, ar, t) {
-      Some(args) => mk_app_e(Vars::lift(k, by_c), args)
-      None =>
-        if eq_fun(sigma, k, t) {
-          Vars::lift(k, by_c)
-        } else {
-          let g : (Int) -> Int raise? = k => k + 1
-          map_with_binders_e(sigma, g, substrec, k, t)
-        }
+    let spine : Array[
+      (@kernel.Constr, @kernel.Constr, Array[@kernel.Constr], @kernel.Constr, Array[@kernel.Constr]),
+    ] = []
+    let leaf = for t = t {
+      match prefix_application(sigma, eq_fun, k, ar, t) {
+        Some(args) => break mk_app_e(Vars::lift(k, by_c), args)
+        None =>
+          if eq_fun(sigma, k, t) {
+            break Vars::lift(k, by_c)
+          } else {
+            let w = whd_evar(sigma, t)
+            match w {
+              App(h, args) if args.length() > 0 => {
+                let h2 = substrec(k, h)
+                let n = args.length()
+                let args2 = []
+                for i in 0..<(n - 1) {
+                  args2.push(substrec(k, args[i]))
+                }
+                spine.push((w, h, args, h2, args2))
+                continue args[n - 1]
+              }
+              _ => {
+                let g : (Int) -> Int raise? = k => k + 1
+                break map_with_binders_e(sigma, g, substrec, k, t)
+              }
+            }
+          }
+      }
     }
+    let mut r = leaf
+    for i = spine.length() - 1; i >= 0; i = i - 1 {
+      let (w, h, args, h2, args2) = spine[i]
+      let n = args.length()
+      let mut same = physical_equal(h2, h) && physical_equal(r, args[n - 1])
+      for j in 0..<(n - 1) {
+        same = same && physical_equal(args2[j], args[j])
+      }
+      args2.push(r)
+      r = if same { w } else { @kernel.mk_app(h2, args2) }
+    }
+    r
   }
 
   substrec(0, in_t)
@@ -2837,6 +2971,9 @@ pub fn global_vars_set(
   ) -> @sorted_set.SortedSet[String] {
     match dest_ref_opt(sigma, c) {
       Some((gr, _)) => env.vars_of_global(gr).union(acc)
+      // (not in upstream: deep applications by a loop)
+      None if kind(sigma, c) is App(_) =>
+        @kernel.fold_app_spine(c => kind(sigma, c), filtrec, acc, c)
       None => fold_e(sigma, filtrec, acc, c)
     }
   }
@@ -2970,6 +3107,53 @@ fn constr_tag(c : @kernel.Constr) -> Int {
 ///|
 /// ConstrData.compare
 pub fn ConstrData::compare(t1 : @kernel.Constr, t2 : @kernel.Constr) -> Int {
+  // Not as upstream, which recurses: two applications (whose heads are not
+  // casts) are compared by their heads, then by the number of their
+  // arguments, then by their arguments from the last one down; the last
+  // arguments are compared by a loop and the others afterwards, from the
+  // innermost applications, so that deep terms do not exhaust a small stack
+  // (a browser's). The result is the same.
+  let pending : Array[(Array[@kernel.Constr], Array[@kernel.Constr])] = []
+  let r = for t1 = t1, t2 = t2 {
+    match (t1, t2) {
+      (App(c1, l1), App(c2, l2)) if l1.length() > 0 &&
+        !(c1 is Cast(_)) &&
+        !(c2 is Cast(_)) => {
+        let c = ConstrData::compare(c1, c2)
+        if c != 0 {
+          break c
+        }
+        if physical_equal(l1, l2) {
+          break 0
+        }
+        let c = l1.length().compare(l2.length())
+        if c != 0 {
+          break c
+        }
+        pending.push((l1, l2))
+        continue l1[l1.length() - 1], l2[l2.length() - 1]
+      }
+      _ => break constr_data_compare_node(t1, t2)
+    }
+  }
+  if r != 0 {
+    return r
+  }
+  for i = pending.length() - 1; i >= 0; i = i - 1 {
+    let (l1, l2) = pending[i]
+    for j = l1.length() - 2; j >= 0; j = j - 1 {
+      let c = ConstrData::compare(l1[j], l2[j])
+      if c != 0 {
+        return c
+      }
+    }
+  }
+  0
+}
+
+///|
+/// The cases of [ConstrData::compare] (see there).
+fn constr_data_compare_node(t1 : @kernel.Constr, t2 : @kernel.Constr) -> Int {
   let f = ConstrData::compare
   match (t1, t2) {
     (Cast(c1, _, _), _) => f(c1, t2)

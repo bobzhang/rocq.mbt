@@ -671,6 +671,61 @@ fn default_pretype_app(
   env : GlobEnv,
   sigma : @engine.EvarMap,
 ) -> (@engine.EvarMap, @kernel.Judgment) raise {
+  // Not as upstream, which pretypes the last argument by a recursive call:
+  // when the last argument is itself an application ([S (S ...)]), the
+  // rest of the typing of the application ([k]) is kept in [pending] and
+  // the argument is typed by this loop, so that deep terms (unary numbers,
+  // lists) do not exhaust a small stack (a browser's). The steps are the
+  // same, in the same order.
+  let pending : Array[
+    ((@engine.EvarMap, @kernel.Judgment)) -> (@engine.EvarMap, @kernel.Judgment) raise,
+  ] = []
+  // (only when [pretype_app] is this function; otherwise by [eval_pretyper])
+  let loops = physical_equal(self.pretype_app, default_pretype_app)
+  let mut res = for x = x, loc = loc, tycon = tycon, sigma = sigma {
+    match default_pretype_app_step(self, x, loc, flags, tycon, env, sigma) {
+      AppDone(r) => break r
+      AppLast(sigma, arg, argty, k) => {
+        pending.push(k)
+        match arg.get() {
+          GApp(c, args) if loops => continue (c, args), arg.loc, Some(argty), sigma
+          _ => break eval_pretyper(self, flags~, Some(argty), env, sigma, arg)
+        }
+      }
+    }
+  }
+  for i = pending.length() - 1; i >= 0; i = i - 1 {
+    res = (pending[i])(res)
+  }
+  res
+}
+
+///|
+/// A step of [default_pretype_app]: the typing of the application, or the
+/// last argument (an application), its expected type and the rest of the
+/// typing of the application given the typing of this argument.
+priv enum AppStep {
+  AppDone((@engine.EvarMap, @kernel.Judgment))
+  AppLast(
+    @engine.EvarMap,
+    GlobConstr,
+    @kernel.Constr,
+    ((@engine.EvarMap, @kernel.Judgment)) -> (@engine.EvarMap, @kernel.Judgment) raise,
+  )
+}
+
+///|
+/// [pretype_app] (upstream's [pretype_app]), up to the typing of its last
+/// argument when it is an application (see [default_pretype_app]).
+fn default_pretype_app_step(
+  self : Pretyper,
+  x : (GlobConstr, @list.List[GlobConstr]),
+  loc : @lib.Loc?,
+  flags : PretypeFlags,
+  tycon : TypeConstraint,
+  env : GlobEnv,
+  sigma : @engine.EvarMap,
+) -> AppStep raise {
   let (f, args) = x
   let pretype = (
     tycon : TypeConstraint,
@@ -680,7 +735,7 @@ fn default_pretype_app(
   ) => eval_pretyper(self, flags~, tycon, env, sigma, c)
   if args.is_empty() {
     // "@foo" produces "GApp (foo, [])"
-    return pretype(tycon, env, sigma, f)
+    return AppDone(pretype(tycon, env, sigma, f))
   }
   let genv = env.env()
   let (sigma, fj) = pretype(empty_tycon, env, sigma, f)
@@ -735,6 +790,33 @@ fn default_pretype_app(
   } else {
     @list.List([])
   }
+  // the rest of [pretype_arg], after the typing of the argument
+  fn pretype_arg_rest(
+    env : GlobEnv,
+    sigma : @engine.EvarMap,
+    state : PretypingArgState,
+    bidi : Bool,
+    body : DelayedAppBody,
+    c : @kernel.Constr,
+    na : @kernel.Name,
+  ) -> (@engine.EvarMap, PretypingArgState, DelayedAppBody, @kernel.Constr) raise {
+    let (n, val_before_bidi, bidiargs, candargs) = state
+    let (sigma, candargs, c) = match candargs {
+      Empty => (sigma, @list.List([]), c)
+      More(arg, tail=args) => {
+        let sigma = unify_delay(env.env(), sigma, c, arg) catch {
+          UnableToUnify(sigma, e) =>
+            raise PretypeError(env.env(), sigma, CannotUnify(c, arg, Some(e)))
+          e => raise e
+        }
+        (sigma, args, @engine.nf_evar(sigma, c))
+      }
+    }
+    let (sigma, c) = adjust_evar_source(sigma, na, c)
+    let body = push_arg(body, c)
+    let val_before_bidi = if bidi { val_before_bidi } else { body }
+    (sigma, (n + 1, val_before_bidi, bidiargs, candargs), body, c)
+  }
   let pretype_arg = (
     trace : CoercionTrace,
     env : GlobEnv,
@@ -757,21 +839,70 @@ fn default_pretype_app(
       let (sigma, j) = pretype(Some(tycon), env, sigma, arg)
       (sigma, j.uj_val, bidiargs)
     }
-    let (sigma, candargs, c) = match candargs {
-      Empty => (sigma, @list.List([]), c)
-      More(arg, tail=args) => {
-        let sigma = unify_delay(env.env(), sigma, c, arg) catch {
-          UnableToUnify(sigma, e) =>
-            raise PretypeError(env.env(), sigma, CannotUnify(c, arg, Some(e)))
-          e => raise e
-        }
-        (sigma, args, @engine.nf_evar(sigma, c))
+    pretype_arg_rest(
+      env,
+      sigma,
+      (n, val_before_bidi, bidiargs, candargs),
+      bidi,
+      body,
+      c,
+      na,
+    )
+  }
+  // the end of the typing of the application, after its arguments
+  fn finish_app(
+    sigma : @engine.EvarMap,
+    resj : @kernel.Judgment,
+    val_before_bidi : DelayedAppBody,
+    bidiargs : @list.List[(@kernel.Constr, @kernel.Constr, GlobConstr, CoercionTrace)],
+  ) -> (@engine.EvarMap, @kernel.Judgment) raise {
+    let (sigma, resj, otrace) = inh_conv_coerce_to_tycon(
+      loc?,
+      flags~,
+      env,
+      sigma,
+      resj,
+      tycon,
+    )
+    let refine_arg = (
+      acc : (@engine.EvarMap, DelayedAppBody),
+      x : (@kernel.Constr, @kernel.Constr, GlobConstr, CoercionTrace),
+    ) => {
+      // Refine an argument (originally `origarg`) represented by an evar
+      // (`newarg`) to use typing information from the context
+      let (sigma, t) = acc
+      let (newarg, ty, origarg, trace) = x
+      // Type the argument using the expected type
+      let (sigma, j) = pretype(Some(ty), env, sigma, origarg)
+      // Unify the (possibly refined) existential variable with the
+      // (typechecked) original value
+      let sigma = unify_delay(env.env(), sigma, newarg, j.uj_val) catch {
+        UnableToUnify(sigma, e) =>
+          raise PretypeError(
+            env.env(),
+            sigma,
+            CannotUnify(newarg, j.uj_val, Some(e)),
+          )
+        e => raise e
       }
+      (sigma, push_arg(reapply_coercions_body(sigma, trace, t), j.uj_val))
     }
-    let (sigma, c) = adjust_evar_source(sigma, na, c)
-    let body = push_arg(body, c)
-    let val_before_bidi = if bidi { val_before_bidi } else { body }
-    (sigma, (n + 1, val_before_bidi, bidiargs, candargs), body, c)
+    // We now refine any arguments whose typing was delayed for
+    // bidirectionality
+    let mut acc = (sigma, val_before_bidi)
+    for b in bidiargs {
+      acc = refine_arg(acc, b)
+    }
+    let (sigma, t) = acc
+    let t = force_app_body(t)
+    // If we did not get a coercion trace (e.g. with `Program` coercions, we
+    // replaced user-provided arguments with inferred ones. Otherwise, we apply
+    // the coercion trace to the user-provided arguments.
+    let resj = match otrace {
+      None => resj
+      Some(trace) => { ..resj, uj_val: reapply_coercions(sigma, trace, t) }
+    }
+    (sigma, resj)
   }
   fn apply_rec(
     env : GlobEnv,
@@ -780,12 +911,7 @@ fn default_pretype_app(
     body : DelayedAppBody,
     st : (@kernel.Subs[@kernel.Constr], @kernel.Constr),
     args : @list.List[GlobConstr],
-  ) -> (
-    @engine.EvarMap,
-    @kernel.Judgment,
-    DelayedAppBody,
-    @list.List[(@kernel.Constr, @kernel.Constr, GlobConstr, CoercionTrace)],
-  ) raise {
+  ) -> AppStep raise {
     let (subs, typ) = st
     match args {
       Empty => {
@@ -793,7 +919,7 @@ fn default_pretype_app(
         let body = force_app_body(body)
         let resj : @kernel.Judgment = { uj_val: body, uj_type: typ }
         let (_, val_before_bidi, bidiargs, _) = arg_state
-        (sigma, resj, val_before_bidi, bidiargs.rev())
+        AppDone(finish_app(sigma, resj, val_before_bidi, bidiargs.rev()))
       }
       More(c, tail=rest) => {
         let argloc = loc_of_glob_constr(c)
@@ -835,6 +961,28 @@ fn default_pretype_app(
             }
             (sigma, body, na, c1, @kernel.subs_id(0), c2, trace)
           }
+        }
+        // the last argument, an application, typed normally (not delayed
+        // for bidirectionality): by the loop of [default_pretype_app]
+        let (n, _, _, _) = arg_state
+        if rest.is_empty() && n < nargs_before_bidi && c.get() is GApp(_) {
+          return AppLast(sigma, c, c1, r => {
+            let (sigma, j) = r
+            let (sigma, arg_state, body, arg) = pretype_arg_rest(
+              env,
+              sigma,
+              arg_state,
+              false,
+              body,
+              j.uj_val,
+              na.name,
+            )
+            let subs = @kernel.subs_cons(arg, subs)
+            match apply_rec(env, sigma, arg_state, body, (subs, c2), rest) {
+              AppDone(r) => r
+              AppLast(_) => abort("default_pretype_app: no argument left")
+            }
+          })
         }
         let (sigma, arg_state, body, arg) = pretype_arg(
           trace,
@@ -893,61 +1041,7 @@ fn default_pretype_app(
         typ,
       )
   }
-  let (sigma, resj, val_before_bidi, bidiargs) = apply_rec(
-    env,
-    sigma,
-    arg_state,
-    body,
-    (subst, typ),
-    args,
-  )
-  let (sigma, resj, otrace) = inh_conv_coerce_to_tycon(
-    loc?,
-    flags~,
-    env,
-    sigma,
-    resj,
-    tycon,
-  )
-  let refine_arg = (
-    acc : (@engine.EvarMap, DelayedAppBody),
-    x : (@kernel.Constr, @kernel.Constr, GlobConstr, CoercionTrace),
-  ) => {
-    // Refine an argument (originally `origarg`) represented by an evar
-    // (`newarg`) to use typing information from the context
-    let (sigma, t) = acc
-    let (newarg, ty, origarg, trace) = x
-    // Type the argument using the expected type
-    let (sigma, j) = pretype(Some(ty), env, sigma, origarg)
-    // Unify the (possibly refined) existential variable with the
-    // (typechecked) original value
-    let sigma = unify_delay(env.env(), sigma, newarg, j.uj_val) catch {
-      UnableToUnify(sigma, e) =>
-        raise PretypeError(
-          env.env(),
-          sigma,
-          CannotUnify(newarg, j.uj_val, Some(e)),
-        )
-      e => raise e
-    }
-    (sigma, push_arg(reapply_coercions_body(sigma, trace, t), j.uj_val))
-  }
-  // We now refine any arguments whose typing was delayed for
-  // bidirectionality
-  let mut acc = (sigma, val_before_bidi)
-  for b in bidiargs {
-    acc = refine_arg(acc, b)
-  }
-  let (sigma, t) = acc
-  let t = force_app_body(t)
-  // If we did not get a coercion trace (e.g. with `Program` coercions, we
-  // replaced user-provided arguments with inferred ones. Otherwise, we apply
-  // the coercion trace to the user-provided arguments.
-  let resj = match otrace {
-    None => resj
-    Some(trace) => { ..resj, uj_val: reapply_coercions(sigma, trace, t) }
-  }
-  (sigma, resj)
+  apply_rec(env, sigma, arg_state, body, (subst, typ), args)
 }
 
 ///|

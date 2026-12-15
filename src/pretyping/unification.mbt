@@ -83,6 +83,8 @@ pub fn metavars_of(c : @kernel.Constr) -> @sorted_set.SortedSet[Int] {
   ) -> @sorted_set.SortedSet[Int] {
     match c {
       Meta(mv) => acc.insert(mv)
+      // (not in upstream: deep applications by a loop)
+      App(_) => @kernel.fold_app_spine(c => c, collrec, acc, c)
       _ => @kernel.fold_constr(collrec, acc, c)
     }
   }
@@ -249,7 +251,18 @@ pub fn Meta::meta_instance(
 ) -> @kernel.Constr raise {
   let metas = self.meta_handler()
   fn strongrec(t : @kernel.Constr) -> @kernel.Constr raise {
-    @engine.map_e(sigma, strongrec, whd_betaiota(env, sigma, t, metas~))
+    // (not in upstream: deep applications by a loop)
+    match @engine.kind(sigma, whd_betaiota(env, sigma, t, metas~)) {
+      App(_) as tv =>
+        @kernel.map_app_spine_if(
+          tv,
+          t => @engine.kind(sigma, whd_betaiota(env, sigma, t, metas~)),
+          _ => true,
+          strongrec,
+          t => @engine.map_e(sigma, strongrec, t),
+        )
+      tv => @engine.map_e(sigma, strongrec, tv)
+    }
   }
 
   strongrec(c)
@@ -594,6 +607,8 @@ fn unif_occur_meta_or_undefined_evar(
               EvarEmpty => raise UnifOccur
             }
         }
+      // (not in upstream: deep applications by a loop)
+      App(_) => @kernel.fold_app_spine(c => c, (_, c) => occrec(c), (), c)
       _ => @kernel.iter_constr(occrec, c)
     }
   }
@@ -637,6 +652,9 @@ fn unif_occur_meta_evd(
     match @engine.kind(sigma, c) {
       Meta(mv1) if mv == mv1 => raise UnifOccur
       Evar(_, args) => args.skip_iter(occrec)
+      // (not in upstream: deep applications by a loop)
+      App(_) =>
+        @kernel.fold_app_spine(c => @engine.kind(sigma, c), (_, c) => occrec(c), (), c)
       _ => @engine.iter_e(sigma, occrec, c)
     }
   }
@@ -838,6 +856,9 @@ fn unif_subst_meta_instances(
         Some(b) => b.1
         None => c
       }
+    // (not in upstream: deep applications by a loop)
+    App(_) as tv =>
+      @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, x => unif_subst_meta_instances(sigma, bl, x))
     _ => @engine.map_e(sigma, x => unif_subst_meta_instances(sigma, bl, x), c)
   }
 }
@@ -895,6 +916,9 @@ pub fn pose_all_metas_as_evars(
             ev
           }
         }
+      // (not in upstream: deep applications by a loop)
+      App(_) as tv =>
+        @kernel.map_app_spine_view(tv, c => @engine.kind(evdref.val, c), _ => true, aux)
       _ => @engine.map_e(evdref.val, aux, t)
     }
   }
@@ -1675,6 +1699,8 @@ fn unif_subst_defined_metas_evars(
           }
         }
       }
+      // (not in upstream: deep applications by a loop)
+      App(_) => @kernel.map_app_spine(c, substrec)
       _ => @kernel.map_constr(substrec, c)
     }
   }

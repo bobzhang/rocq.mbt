@@ -1614,12 +1614,22 @@ fn compare_gen(
 /// universe normalisation.
 pub fn eq_constr_e(sigma : EvarMap, c1 : @kernel.Constr, c2 : @kernel.Constr) -> Bool {
   fn eq(nargs : Int, c1 : @kernel.Constr, c2 : @kernel.Constr) -> Bool {
-    compare_gen(
-      sigma,
-      (_, i1, i2) => EInstance::equal(sigma, i1, i2),
-      (s1, s2) => ESorts::equal(sigma, s1, s2),
-      (e1, e2) => eq_existential_e(sigma, (a, b) => eq(0, a, b), e1, e2),
+    // (not in upstream: deep applications by a loop)
+    @kernel.eq_app_spine(
+      c => kind_nocast(sigma, c),
+      c => kind_nocast(sigma, c),
+      true,
       eq,
+      (nargs, c1, c2) => compare_gen(
+        sigma,
+        (_, i1, i2) => EInstance::equal(sigma, i1, i2),
+        (s1, s2) => ESorts::equal(sigma, s1, s2),
+        (e1, e2) => eq_existential_e(sigma, (a, b) => eq(0, a, b), e1, e2),
+        eq,
+        nargs,
+        c1,
+        c2,
+      ),
       nargs,
       c1,
       c2,
@@ -1637,12 +1647,22 @@ pub fn eq_constr_nounivs(
   c2 : @kernel.Constr,
 ) -> Bool {
   fn eq(nargs : Int, c1 : @kernel.Constr, c2 : @kernel.Constr) -> Bool {
-    compare_gen(
-      sigma,
-      (_, _, _) => true,
-      (_, _) => true,
-      (e1, e2) => eq_existential_e(sigma, (a, b) => eq(0, a, b), e1, e2),
+    // (not in upstream: deep applications by a loop)
+    @kernel.eq_app_spine(
+      c => kind_nocast(sigma, c),
+      c => kind_nocast(sigma, c),
+      true,
       eq,
+      (nargs, c1, c2) => compare_gen(
+        sigma,
+        (_, _, _) => true,
+        (_, _) => true,
+        (e1, e2) => eq_existential_e(sigma, (a, b) => eq(0, a, b), e1, e2),
+        eq,
+        nargs,
+        c1,
+        c2,
+      ),
       nargs,
       c1,
       c2,
@@ -1839,16 +1859,30 @@ fn test_constr_universes(
     true
   }
   fn eq_constr2(nargs : Int, m : @kernel.Constr, n : @kernel.Constr) -> Bool {
-    physical_equal(m, n) ||
-    @kernel.compare_head_gen_leq_with(
-      eq_univs,
-      eq_sorts,
-      (e1, e2) => eq_existential_e(sigma, (a, b) => eq_constr2(0, a, b), e1, e2),
+    // (not in upstream: deep applications by a loop)
+    @kernel.eq_app_spine(
+      c => kind_nocast(sigma, c),
+      c => kind_nocast(sigma, c),
+      true,
       eq_constr2,
-      eq_constr2,
+      (nargs, m, n) => @kernel.compare_head_gen_leq_with(
+        eq_univs,
+        eq_sorts,
+        (e1, e2) => eq_existential_e(
+          sigma,
+          (a, b) => eq_constr2(0, a, b),
+          e1,
+          e2,
+        ),
+        eq_constr2,
+        eq_constr2,
+        nargs,
+        kind_nocast(sigma, m),
+        kind_nocast(sigma, n),
+      ),
       nargs,
-      kind_nocast(sigma, m),
-      kind_nocast(sigma, n),
+      m,
+      n,
     )
   }
 
@@ -1984,6 +2018,51 @@ pub fn map_e(
     }
     _ => @kernel.map_constr(f, c)
   }
+}
+
+///|
+/// [let rec f c = map_e sigma f (whd c) in f c] (not in upstream, where
+/// such functions recurse into every argument: the last argument of an
+/// application is followed by a loop, so that deep terms do not exhaust a
+/// small stack (a browser's); the steps are the same, in the same order)
+pub fn map_e_whd(
+  sigma : EvarMap,
+  whd : (@kernel.Constr) -> @kernel.Constr raise?,
+  c : @kernel.Constr,
+) -> @kernel.Constr raise? {
+  // the applications met, their head and arguments, and the maps of their
+  // head and arguments but the last one
+  let spine : Array[
+    (@kernel.Constr, @kernel.Constr, Array[@kernel.Constr], @kernel.Constr, Array[@kernel.Constr]),
+  ] = []
+  let leaf = for c = c {
+    let w = whd_evar(sigma, whd(c))
+    match w {
+      App(h, args) if args.length() > 0 => {
+        let h2 = map_e_whd(sigma, whd, h)
+        let n = args.length()
+        let args2 = []
+        for i in 0..<(n - 1) {
+          args2.push(map_e_whd(sigma, whd, args[i]))
+        }
+        spine.push((w, h, args, h2, args2))
+        continue args[n - 1]
+      }
+      _ => break map_e(sigma, c => map_e_whd(sigma, whd, c), w)
+    }
+  }
+  let mut r = leaf
+  for i = spine.length() - 1; i >= 0; i = i - 1 {
+    let (w, h, args, h2, args2) = spine[i]
+    let n = args.length()
+    let mut same = physical_equal(h2, h) && physical_equal(r, args[n - 1])
+    for j in 0..<(n - 1) {
+      same = same && physical_equal(args2[j], args[j])
+    }
+    args2.push(r)
+    r = if same { w } else { @kernel.mk_app(h2, args2) }
+  }
+  r
 }
 
 ///|
@@ -2236,6 +2315,8 @@ pub fn universes_of_constr_e(
         })
         fold_e(sigma, aux, aux(s, concl), kc)
       }
+      // (not in upstream: deep applications by a loop)
+      App(_) => @kernel.fold_app_spine(c => kind(sigma, c), aux, s, kc)
       _ => fold_e(sigma, aux, s, kc)
     }
   }
@@ -2390,20 +2471,38 @@ fn occur_check(
   n : Int,
   term : @kernel.Constr,
 ) -> Bool {
+  // (not as upstream: the last argument of an application is followed by a
+  // loop, so that deep terms do not exhaust a small stack)
   fn occur_rec(n : Int, h : ExpandHandle, c : @kernel.Constr) -> Unit raise LocalOccur {
-    let (h, knd) = expand_kind(sigma, h, c)
-    match knd {
-      Rel(m) => if on_rel(n, m) { raise LocalOccur }
-      Evar(evk, l) => {
-        let evi = sigma.find_undefined(evk) catch {
-          _ => abort("unknown evar in a term (ill-scoped term)")
+    for h = h, c = c {
+      let (h, knd) = expand_kind(sigma, h, c)
+      match knd {
+        Rel(m) => {
+          if on_rel(n, m) {
+            raise LocalOccur
+          }
+          break
         }
-        let l = expand_instance(skip=true, evi, h, l)
-        l.skip_iter(c => occur_rec(n, h, c))
-      }
-      _ => {
-        let g : (Int) -> Int raise LocalOccur = n => n + 1
-        expand_iter_with_binders(sigma, g, occur_rec, n, h, knd)
+        Evar(evk, l) => {
+          let evi = sigma.find_undefined(evk) catch {
+            _ => abort("unknown evar in a term (ill-scoped term)")
+          }
+          let l = expand_instance(skip=true, evi, h, l)
+          l.skip_iter(c => occur_rec(n, h, c))
+          break
+        }
+        App(hd, args) if args.length() > 0 => {
+          occur_rec(n, h, hd)
+          for a in args[:args.length() - 1] {
+            occur_rec(n, h, a)
+          }
+          continue h, args[args.length() - 1]
+        }
+        _ => {
+          let g : (Int) -> Int raise LocalOccur = n => n + 1
+          expand_iter_with_binders(sigma, g, occur_rec, n, h, knd)
+          break
+        }
       }
     }
   }

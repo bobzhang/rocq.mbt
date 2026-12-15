@@ -205,14 +205,26 @@ pub fn simpl(
     d, env,
   )
   fn strongrec(env : @kernel.Env, t : @kernel.Constr) -> @kernel.Constr raise {
-    @engine.map_constr_with_full_binders(
+    // (not in upstream: deep applications by a loop)
+    let node = (t : @kernel.Constr) => @engine.map_constr_with_full_binders(
       env,
       sigma,
       push,
       strongrec,
       env,
-      tacred_whd_simpl_with_reds(infos, env, sigma, t),
+      t,
     )
+    let t = @engine.kind(sigma, tacred_whd_simpl_with_reds(infos, env, sigma, t))
+    match t {
+      App(_) =>
+        @kernel.map_app_spine_pre(
+          t,
+          t => @engine.kind(sigma, tacred_whd_simpl_with_reds(infos, env, sigma, t)),
+          t => strongrec(env, t),
+          node,
+        )
+      _ => node(t)
+    }
   }
 
   strongrec(env, c)

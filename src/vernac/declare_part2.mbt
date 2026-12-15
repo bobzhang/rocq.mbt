@@ -996,6 +996,8 @@ fn dcl_replace_vars(
           Some((_, v)) => @kernel.lift(n, v)
           None => c
         }
+      // (not in upstream: deep applications by a loop)
+      App(_) => @kernel.map_app_spine(c, c => substrec(n, c))
       _ => @kernel.map_with_binders(k => k + 1, substrec, n, c)
     }
   }

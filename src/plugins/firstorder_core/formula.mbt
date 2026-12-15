@@ -320,6 +320,8 @@ fn formula_fresh_atom(
           } else {
             @kernel.Constr::Rel(k - nmetas)
           }
+        // (not in upstream: deep applications by a loop)
+        App(_) => @kernel.map_app_spine(c, c => substrec(depth, c))
         _ => @kernel.map_with_binders(d => d + 1, substrec, depth, c)
       }
     }

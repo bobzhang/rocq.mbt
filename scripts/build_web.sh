@@ -8,6 +8,9 @@
 #   2. build the browser entry src/web in release mode for the WebAssembly
 #      GC backend (rocq.wasm) and the JavaScript backend (rocq.js, the
 #      fallback for browsers without WebAssembly GC or JS string builtins);
+#      rocq.wasm is optimized by Binaryen (moon-wasm-opt, shipped with
+#      MoonBit): besides halving its size, this makes its stack frames
+#      much smaller, and a browser worker's stack is small (about 512 KB);
 #   3. assemble site/: the page and its scripts (playground/), the two
 #      builds (rocq/), and the compiled libraries packed into one file
 #      (corelib.pack, read by playground/rocq-backend.js's unpack): Corelib
@@ -68,7 +71,17 @@ rm -rf "$SITE"
 mkdir -p "$SITE/rocq"
 cp "$ROOT"/playground/*.html "$ROOT"/playground/*.css "$ROOT"/playground/*.js \
   "$SITE/"
-cp "$ROOT/_build/wasm-gc/release/build/src/web/web.wasm" "$SITE/rocq/rocq.wasm"
+# only the features browsers have (no custom descriptors, stringref, ...);
+# WASM_OPT=none skips the optimization
+if [ "${WASM_OPT:-}" = none ]; then
+  cp "$ROOT/_build/wasm-gc/release/build/src/web/web.wasm" "$SITE/rocq/rocq.wasm"
+else
+  "${WASM_OPT:-moon-wasm-opt}" "$ROOT/_build/wasm-gc/release/build/src/web/web.wasm" \
+    -all --disable-custom-descriptors --disable-strings \
+    --disable-shared-everything --disable-stack-switching --disable-threads \
+    --disable-fp16 --disable-relaxed-simd --disable-multimemory \
+    --disable-memory64 -O2 -o "$SITE/rocq/rocq.wasm"
+fi
 if command -v esbuild >/dev/null 2>&1; then
   esbuild --minify --log-level=warning \
     "$ROOT/_build/js/release/build/src/web/web.js" --outfile="$SITE/rocq/rocq.js"

@@ -462,26 +462,31 @@ pub fn wosize_val(v : Value) -> Int {
 
 ///|
 fn eq_structured_values(v1 : Value, v2 : Value) -> Bool {
-  if physical_equal(v1, v2) {
-    return true
-  }
-  match (v1, v2) {
-    (VInt(a), VInt(b)) => a == b
-    (VFloat(a), VFloat(b)) => float64_equal(a, b)
-    (VString(a), VString(b)) => a == b
-    (VBlock(t1, f1), VBlock(t2, f2)) => {
-      if t1 != t2 || f1.length() != f2.length() {
-        return false
-      }
-      for i in 0..<f1.length() {
-        if !eq_structured_values(f1[i], f2[i]) {
+  // (OCaml's [=], whose C implementation keeps the pairs of values still
+  // to compare on an explicit stack: deep values, e.g. unary numbers, do
+  // not exhaust the stack)
+  let todo : Array[(Value, Value)] = [(v1, v2)]
+  while todo.pop() is Some((v1, v2)) {
+    if physical_equal(v1, v2) {
+      continue
+    }
+    match (v1, v2) {
+      (VInt(a), VInt(b)) => if a != b { return false }
+      (VFloat(a), VFloat(b)) => if !float64_equal(a, b) { return false }
+      (VString(a), VString(b)) => if a != b { return false }
+      (VBlock(t1, f1), VBlock(t2, f2)) => {
+        if t1 != t2 || f1.length() != f2.length() {
           return false
         }
+        // from left to right
+        for i = f1.length() - 1; i >= 0; i = i - 1 {
+          todo.push((f1[i], f2[i]))
+        }
       }
-      true
+      _ => return false
     }
-    _ => false
   }
+  true
 }
 
 ///|

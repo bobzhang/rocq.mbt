@@ -863,18 +863,68 @@ type ExecTbl = HConstrTbl[Constr]
 /// types of subterms occurring more than once ([refcount > 1]) are cached
 /// in [tbl], so shared subterms are typed once.
 fn execute(tbl : ExecTbl, env : Env, cstr : HConstr) -> Constr raise {
-  if cstr.refcount() == 1 {
-    execute_aux(tbl, env, cstr)
-  } else {
-    match tbl.find_opt(cstr) {
-      Some(v) => v
-      None => {
+  // Not as upstream, which recurses into every subterm: the type of the
+  // last argument of an application (the case [App] of [execute_aux]) is
+  // computed by a loop, so that deep terms do not exhaust a small stack (a
+  // browser's); the steps are the same, in the same order.
+  let spine : Array[(HConstr, Array[Constr])] = []
+  let leaf = for cstr = cstr {
+    if cstr.refcount() != 1 {
+      match tbl.find_opt(cstr) {
+        Some(v) => break v
+        None => ()
+      }
+    }
+    match cstr.kind() {
+      KApp(_, args) if args.length() > 0 => {
+        let n = args.length()
+        let pre = Array::new(capacity=n)
+        for i in 0..<(n - 1) {
+          pre.push(execute(tbl, env, args[i]))
+        }
+        spine.push((cstr, pre))
+        continue args[n - 1]
+      }
+      _ => {
         let v = execute_aux(tbl, env, cstr)
-        tbl.add(cstr, v)
-        v
+        if cstr.refcount() != 1 {
+          tbl.add(cstr, v)
+        }
+        break v
       }
     }
   }
+  let mut r = leaf
+  for i = spine.length() - 1; i >= 0; i = i - 1 {
+    let (cstr, argst) = spine[i]
+    argst.push(r)
+    r = execute_app(tbl, env, cstr, argst)
+    if cstr.refcount() != 1 {
+      tbl.add(cstr, r)
+    }
+  }
+  r
+}
+
+///|
+/// The case [App] of [execute_aux], given the types of the arguments.
+fn execute_app(
+  tbl : ExecTbl,
+  env : Env,
+  cstr : HConstr,
+  argst : Array[Constr],
+) -> Constr raise {
+  guard cstr.kind() is KApp(f, _) else { abort("execute: App") }
+  guard cstr.self_() is App(_, args) else { abort("execute: App") }
+  let ft = match f.kind() {
+    KInd(ind, u) if env.template_polymorphic_pind(ind, u) =>
+      env.type_of_inductive_knowing_parameters(ind, u, args, argst)
+    KConstruct(c, u) if env.template_polymorphic_ind(c.ind) =>
+      env.type_of_constructor_knowing_parameters(c, u, args, argst)
+    // No template polymorphism
+    _ => execute(tbl, env, f)
+  }
+  type_of_apply(env, f.self_(), ft, args, argst)
 }
 
 ///|
@@ -897,19 +947,7 @@ fn execute_aux(tbl : ExecTbl, env : Env, cstr : HConstr) -> Constr raise {
       ty
     }
     // Lambda calculus operators
-    KApp(f, args) => {
-      let argst = execute_array(tbl, env, args)
-      guard cstr.self_() is App(_, args) else { abort("execute: App") }
-      let ft = match f.kind() {
-        KInd(ind, u) if env.template_polymorphic_pind(ind, u) =>
-          env.type_of_inductive_knowing_parameters(ind, u, args, argst)
-        KConstruct(c, u) if env.template_polymorphic_ind(c.ind) =>
-          env.type_of_constructor_knowing_parameters(c, u, args, argst)
-        // No template polymorphism
-        _ => execute(tbl, env, f)
-      }
-      type_of_apply(env, f.self_(), ft, args, argst)
-    }
+    KApp(_, args) => execute_app(tbl, env, cstr, execute_array(tbl, env, args))
     KLambda(name, c1, c2) => {
       let s = execute_is_type(tbl, env, c1)
       check_assum_annot(env, s, name, c1.self_())
@@ -1187,6 +1225,11 @@ pub fn sort_and_universes_of_constr(
   }
 
   fn aux(c : Constr) -> Unit {
+    // (not in upstream: deep applications by a loop)
+    if c is App(_) {
+      fold_app_spine(c => c, (_, c) => aux(c), (), c)
+      return
+    }
     match c {
       Prod(na, _, _) | Lambda(na, _, _) | LetIn(na, _, _, _) => visit_annot(na)
       Const(_, u) | Ind(_, u) | Construct(_, u) | Array(u, _, _, _) =>

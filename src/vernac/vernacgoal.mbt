@@ -493,6 +493,8 @@ fn vgoal_evar_nodes_of_term_rec(
 ) -> @sorted_set.SortedSet[Int32] {
   match c {
     Evar(n, l) => l.skip_fold(init=acc, vgoal_evar_nodes_of_term_rec).insert(n)
+    // (not in upstream: deep applications by a loop)
+    App(_) => @kernel.fold_app_spine(c => c, vgoal_evar_nodes_of_term_rec, acc, c)
     _ => @kernel.fold_constr(vgoal_evar_nodes_of_term_rec, acc, c)
   }
 }

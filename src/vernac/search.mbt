@@ -336,6 +336,8 @@ fn search_symbols(
     Const(c, _) => acc.insert(ConstRef(c))
     Ind(i, _) => acc.insert(IndRef(i))
     Construct(c, _) => acc.insert(ConstructRef(c))
+    // (not in upstream: deep applications by a loop)
+    App(_) => @kernel.fold_app_spine(c => c, search_symbols, acc, t)
     _ => @kernel.fold_constr(search_symbols, acc, t)
   }
 }

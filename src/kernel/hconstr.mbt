@@ -462,47 +462,77 @@ fn nonrel_leaf(tbl : HConstrTbl[HConstr], c : Constr) -> HConstr? {
 
 ///|
 fn of_constr_rec(henv : HEnv, c : Constr) -> HConstr {
-  henv.steps.val += 1
-  match nonrel_leaf(henv.tbl, c) {
-    Some(v) => v
+  // Not as upstream, which recurses into every subterm: the last argument
+  // of an application is followed by a loop, so that deep terms do not
+  // exhaust a small stack (a browser's); the steps are the same, in the
+  // same order.
+  let spine : Array[(Constr, HConstr, Array[HConstr])] = []
+  let leaf = for c = c {
+    henv.steps.val += 1
+    match nonrel_leaf(henv.tbl, c) {
+      Some(v) => break v
+      None =>
+        match c {
+          App(h, args) if args.length() > 0 => {
+            let h = of_constr_rec(henv, h)
+            let n = args.length()
+            let pre = Array::new(capacity=n)
+            for i in 0..<(n - 1) {
+              pre.push(of_constr_rec(henv, args[i]))
+            }
+            spine.push((c, h, pre))
+            continue args[n - 1]
+          }
+          _ => break of_constr_node(henv, c, of_constr_aux(henv, c))
+        }
+    }
+  }
+  let mut r = leaf
+  for i = spine.length() - 1; i >= 0; i = i - 1 {
+    let (c, h, pre) = spine[i]
+    pre.push(r)
+    r = of_constr_node(henv, c, KApp(h, pre))
+  }
+  r
+}
+
+///|
+/// The node of [c], of kind [kind] (see [of_constr_rec]).
+fn of_constr_node(henv : HEnv, c : Constr, kind : KindOfTerm[HConstr]) -> HConstr {
+  let hash = hash_kind(kind)
+  let (is_rel, hash) = match kind {
+    KRel(n) => {
+      let uid = if n >= 1 && n <= henv.nrels {
+        henv.rels.get(n - 1)
+      } else {
+        // unbound: typing will report it
+        henv.binder_cnt.val += 1
+        henv.unknown_cnt.val += 1
+        henv.binder_cnt.val
+      }
+      guard uid != 0 else { abort("HConstr.of_constr: null binder uid") }
+      (uid, combine(uid, hash))
+    }
+    _ => (0, hash)
+  }
+  match henv.tbl.raw_find(hash, c2 => raw_equal(c2, is_rel, kind)) {
+    Some(c2) => {
+      c2.refcount += 1
+      c2
+    }
     None => {
-      let kind = of_constr_aux(henv, c)
-      let hash = hash_kind(kind)
-      let (is_rel, hash) = match kind {
-        KRel(n) => {
-          let uid = if n >= 1 && n <= henv.nrels {
-            henv.rels.get(n - 1)
-          } else {
-            // unbound: typing will report it
-            henv.binder_cnt.val += 1
-            henv.unknown_cnt.val += 1
-            henv.binder_cnt.val
-          }
-          guard uid != 0 else { abort("HConstr.of_constr: null binder uid") }
-          (uid, combine(uid, hash))
-        }
-        _ => (0, hash)
+      let self_ = kind_to_constr(kind)
+      let self_ = if constr_hasheq(self_, c) { c } else { self_ }
+      let node = {
+        self_,
+        kind,
+        hash,
+        is_rel,
+        tag: fresh_hconstr_tag(),
+        refcount: 1,
       }
-      match henv.tbl.raw_find(hash, c2 => raw_equal(c2, is_rel, kind)) {
-        Some(c2) => {
-          c2.refcount += 1
-          c2
-        }
-        None => {
-          let self_ = kind_to_constr(kind)
-          let self_ = if constr_hasheq(self_, c) { c } else { self_ }
-          let node = {
-            self_,
-            kind,
-            hash,
-            is_rel,
-            tag: fresh_hconstr_tag(),
-            refcount: 1,
-          }
-          henv.tbl.add(node, node)
-          node
-        }
-      }
+      henv.tbl.add(node, node)
+      node
     }
   }
 }

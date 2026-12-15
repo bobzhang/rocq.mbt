@@ -256,6 +256,8 @@ pub fn Env::global_vars_set(
       Const(kn, _) => self.lookup_constant_variables(kn).union(acc)
       Ind(ind, _) => self.lookup_inductive_variables(ind).union(acc)
       Construct(cs, _) => self.lookup_inductive_variables(cs.ind).union(acc)
+      // (not in upstream: deep applications by a loop)
+      App(_) => fold_app_spine(c => c, filtrec, acc, c)
       _ => fold_constr(filtrec, acc, c)
     }
   }

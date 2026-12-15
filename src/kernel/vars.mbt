@@ -67,6 +67,8 @@ pub fn exliftn(el : Lift, c : Constr) -> Constr {
         Rel(j)
       }
     }
+    // (not in upstream: deep applications by a loop)
+    App(_) => map_app_spine(c, c => exliftn(el, c))
     _ => map_with_binders(el_lift, exliftn, el, c)
   }
 }
@@ -81,6 +83,8 @@ pub fn liftn(n : Int32, k : Int32, c : Constr) -> Constr {
     match c {
       Rel(i) => if i >= depth { Rel(i + n) } else { c }
       Sort(_) | Const(_) | Ind(_) | Construct(_) | Var(_) | Meta(_) => c
+      // (not in upstream: deep applications by a loop)
+      App(_) => map_app_spine(c, c => go(depth, c))
       _ => map_with_binders(d => d + 1, go, depth, c)
     }
   }
@@ -114,6 +118,8 @@ pub fn substnl(lamv : Array[Constr], n : Int32, c : Constr) -> Constr {
           Rel(k - lv)
         }
       Sort(_) | Const(_) | Ind(_) | Construct(_) | Var(_) | Meta(_) => c
+      // (not in upstream: deep applications by a loop)
+      App(_) => map_app_spine(c, c => go(depth, c))
       _ => map_with_binders(d => d + 1, go, depth, c)
     }
   }
@@ -146,6 +152,8 @@ pub fn substn_vars(p : Int32, vars : Array[String], c : Constr) -> Constr {
           Some(i) => Rel(depth + i + 1)
           None => c
         }
+      // (not in upstream: deep applications by a loop)
+      App(_) => map_app_spine(c, c => go(depth, c))
       _ => map_with_binders(d => d + 1, go, depth, c)
     }
   }
@@ -290,6 +298,8 @@ pub fn subst_instance_constr(u : Instance, c : Constr) -> Constr {
           Array(v2, elems2, def2, ty2)
         }
       }
+      // (not in upstream: deep applications by a loop)
+      App(_) => map_app_spine(t, aux)
       _ => map_constr(aux, t)
     }
   }
@@ -481,6 +491,8 @@ pub fn esubst_constr(subst : Subs[Constr], c : Constr) -> Constr {
           Ok((k, v)) => lift(k, v)
           Err((m, _)) => Rel(m)
         }
+      // (not in upstream: deep applications by a loop)
+      App(_) => map_app_spine(c, c => go(subst, c))
       _ => map_with_binders(subs_lift, go, subst, c)
     }
   }

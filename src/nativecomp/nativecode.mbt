@@ -2191,6 +2191,16 @@ pub fn compile_deps(
             aux(env.env_of_rel(n - lvl), 0, stack, t)
           _ => stack
         }
+      // (not in upstream: deep applications by a loop)
+      App(_) =>
+        @kernel.fold_app_spine(
+          c => c,
+          fn(s : @list.List[Global], c : @kernel.Constr) -> @list.List[Global] raise {
+            aux(env, lvl, s, c)
+          },
+          stack,
+          t,
+        )
       _ =>
         @kernel.fold_with_binders(
           fn(l : Int) -> Int raise { l + 1 },

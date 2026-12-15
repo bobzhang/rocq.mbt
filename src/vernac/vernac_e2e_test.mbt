@@ -1191,3 +1191,46 @@ test "e2e: vm_compute caches the constants of a module alias" {
   }
   assert_eq(@kernel.vm_global_table_length(), n)
 }
+
+///|
+/// Not in upstream: the kernel's conversion compares the arguments of two
+/// applications of the same constructor by a loop (deep values do not
+/// exhaust a small stack). Under binders, the arguments are compared in
+/// the context of the constructors (the relevances of its variables), and
+/// a difference deep in a value is found.
+test "e2e: conversion of constructor arguments under binders and deep" {
+  let gram = @parsing.Procq::freeze()
+  defer @parsing.Procq::unfreeze(gram)
+  let s0 = @vernac.freeze_full_state()
+  defer (@vernac.unfreeze_full_state(s0) catch { _ => () })
+  let t = e2e_new("E2eConvArgs")
+  t.prelude()
+  inspect(
+    t.run(
+      "Definition t1 : (fun x y : nat => S (S x)) = (fun x y : nat => S (S (add O x))) := eq_refl.",
+    ),
+    content="Info: |t1 is defined",
+  )
+  inspect(
+    t.run(
+      "Definition t2 : (fun (P : SProp) (p : P) (x : nat) => S x) = (fun (P : SProp) (p : P) (x : nat) => S (add O x)) := eq_refl.",
+    ),
+    content="Info: |t2 is defined",
+  )
+  ignore(
+    t.run(
+      "Fixpoint dbl (n : nat) (acc : nat) : nat := match n with O => acc | S p => dbl p (S (S acc)) end.",
+    ),
+  )
+  ignore(t.run("Definition ten := S (S (S (S (S (S (S (S (S (S O)))))))))."))
+  ignore(t.run("Definition big := dbl (dbl (dbl ten O) O) O."))
+  inspect(
+    t.run("Definition t3 : big = add big O := eq_refl."),
+    content="Info: |t3 is defined",
+  )
+  assert_true(t.err("Definition t4 : big = S big := eq_refl.") != "no error")
+  assert_true(
+    t.err("Definition t5 : (fun x : nat => S (S x)) = (fun x : nat => S x) := eq_refl.") !=
+    "no error",
+  )
+}

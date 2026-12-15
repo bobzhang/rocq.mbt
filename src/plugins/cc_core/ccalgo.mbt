@@ -260,6 +260,21 @@ priv enum Term {
 /// [eq_constr_nounivs] (on kernel terms, ignoring casts, universes and
 /// sorts)
 fn eq_constr_nounivs(m : @kernel.Constr, n : @kernel.Constr) -> Bool {
+  // (not in upstream: deep applications by a loop)
+  @kernel.eq_app_spine(
+    c => @kernel.strip_outer_cast(c),
+    c => @kernel.strip_outer_cast(c),
+    true,
+    (_, m, n) => eq_constr_nounivs(m, n),
+    (_, m, n) => eq_constr_nounivs_node(m, n),
+    0,
+    m,
+    n,
+  )
+}
+
+///|
+fn eq_constr_nounivs_node(m : @kernel.Constr, n : @kernel.Constr) -> Bool {
   physical_equal(m, n) ||
   @kernel.compare_head_gen_leq_with(
     (_, _, _) => true,
@@ -415,9 +430,40 @@ pub fn ATerm::constr(t : ATerm) -> @kernel.Constr {
   match t.constr_ {
     Some(c) => c
     None => {
-      let c = cc_constr_of_term(t.term)
-      t.constr_ = Some(c)
-      c
+      // Not as upstream, which recurses: the terms of the subterms (those
+      // [cc_constr_of_term] and [cc_make_app] use) are computed first, by a
+      // loop, so that deep terms do not exhaust a small stack (a
+      // browser's); the terms, memoized, are the same.
+      let todo : Array[(ATerm, Bool)] = [(t, false)]
+      while todo.pop() is Some((u, ready)) {
+        if u.constr_ is Some(_) {
+          continue
+        }
+        if ready {
+          u.constr_ = Some(cc_constr_of_term(u.term))
+          continue
+        }
+        todo.push((u, true))
+        if u.term is Appli(s1, s2) {
+          todo.push((s2, false))
+          for s1 = s1 {
+            match s1.term {
+              Appli(a, b) => {
+                todo.push((b, false))
+                continue a
+              }
+              _ => {
+                todo.push((s1, false))
+                break
+              }
+            }
+          }
+        }
+      }
+      match t.constr_ {
+        Some(c) => c
+        None => abort("ATerm::constr")
+      }
     }
   }
 }
@@ -434,6 +480,8 @@ fn cc_drop_univ(c : @kernel.Constr) -> @kernel.Constr {
     Ind(c, _u) => Ind(c, @kernel.empty_instance)
     Construct(c, _u) => Construct(c, @kernel.empty_instance)
     Sort(Type(_u)) => Sort(@kernel.type1_sort)
+    // (not in upstream: deep applications by a loop)
+    App(_) => @kernel.map_app_spine(c, cc_drop_univ)
     _ => @kernel.map_constr(cc_drop_univ, c)
   }
 }
@@ -976,7 +1024,60 @@ fn pr_term(
 
 ///|
 /// [add_aterm state t']
+///
+/// Not as upstream, which recurses into both sides of an application: the
+/// argument of an application is followed by a loop, so that deep terms do
+/// not exhaust a small stack (a browser's); the steps are the same, in the
+/// same order.
 pub fn add_aterm(state : State, t_ : ATerm) -> Int32 raise {
+  let uf = state.uf
+  // the applications met, with their node, type and function's node
+  let spine : Array[(ATerm, Int32, @kernel.Constr, Int32)] = []
+  let leaf = for t_ = t_ {
+    match uf.syms.find(t_) {
+      Some(b) => break b
+      None =>
+        match t_.proj() {
+          Appli(t1_, t2_) => {
+            let b = next(uf)
+            let trm = t_.constr()
+            let typ = @pretyping.get_type_of(state.env, state.sigma, trm)
+            let typ = canonize_name(typ)
+            let i1 = add_aterm(state, t1_)
+            spine.push((t_, b, typ, i1))
+            continue t2_
+          }
+          _ => break add_aterm_node(state, t_)
+        }
+    }
+  }
+  let mut i2 = leaf
+  for i = spine.length() - 1; i >= 0; i = i - 1 {
+    let (t_, b, typ, i1) = spine[i]
+    add_lfather(uf, find(uf, i1), b)
+    add_rfather(uf, find(uf, i2), b)
+    state.terms = state.terms.insert(b)
+    uf.map[b] = {
+      clas: Rep(new_representative(typ)),
+      cpath: -1,
+      constructors: @sorted_map.SortedMap::empty(),
+      vertex: Node(i1, i2),
+      aterm: t_,
+    }
+    uf.syms.add(t_, b)
+    let prev = match state.by_type.find(typ) {
+      Some(s) => s
+      None => @sorted_set.SortedSet::empty()
+    }
+    state.by_type.replace(typ, prev.insert(b))
+    i2 = b
+  }
+  i2
+}
+
+///|
+/// The steps of [add_aterm] (see there).
+fn add_aterm_node(state : State, t_ : ATerm) -> Int32 raise {
   let uf = state.uf
   match uf.syms.find(t_) {
     Some(b) => b

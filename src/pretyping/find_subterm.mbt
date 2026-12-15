@@ -99,17 +99,17 @@ priv struct ReplaceCtx[A, B] {
 }
 
 ///|
-fn[A, B] replace_substrec(
+fn[A, B] replace_substrec_step(
   ctx : ReplaceCtx[A, B],
   nk : (Bool, Int),
   t : @kernel.Constr,
-) -> @kernel.Constr raise {
+) -> ReplaceStep raise {
   let (nested, k) = nk
   let tst = ctx.tst
   let count = ctx.count
   let cl = ctx.cl
   if occurrences_done(count.val) {
-    return t
+    return ReplaceDone(t)
   }
   match (tst.match_fun)(k, tst.testing_state, t) {
     Ok(subst) => {
@@ -131,11 +131,11 @@ fn[A, B] replace_substrec(
               if more_specific_occurrences(count.val) {
                 ignore(replace_subst_below(ctx, (true, k), t))
               }
-              @kernel.lift(k, (ctx.bywhat)())
+              ReplaceDone(@kernel.lift(k, (ctx.bywhat)()))
             }
             Err(_) =>
               if ctx.like_first {
-                replace_subst_below(ctx, (nested, k), t)
+                ReplaceBelow((nested, k), t)
               } else {
                 let lastpos = last_found_get(tst)
                 raise SubtermUnificationError((nested, ((cl, pos), t), lastpos))
@@ -143,11 +143,62 @@ fn[A, B] replace_substrec(
           }
         }
       } else {
-        replace_subst_below(ctx, (nested, k), t)
+        ReplaceBelow((nested, k), t)
       }
     }
-    Err(_) => replace_subst_below(ctx, (nested, k), t)
+    Err(_) => ReplaceBelow((nested, k), t)
   }
+}
+
+///|
+/// A step of [replace_substrec]: its result, or the subterms of a term to
+/// go on with ([replace_subst_below]).
+priv enum ReplaceStep {
+  ReplaceDone(@kernel.Constr)
+  ReplaceBelow((Bool, Int), @kernel.Constr)
+}
+
+///|
+/// Not as upstream, which recurses into every subterm: [replace_subst_below]
+/// on an application (the case of applications of
+/// [map_constr_with_binders_left_to_right]: the application without its
+/// last argument, then the last argument) follows the last argument by a
+/// loop, so that deep terms do not exhaust a small stack (a browser's); the
+/// steps are the same, in the same order.
+fn[A, B] replace_substrec(
+  ctx : ReplaceCtx[A, B],
+  nk : (Bool, Int),
+  t : @kernel.Constr,
+) -> @kernel.Constr raise {
+  // the applications met, with the application without its last argument
+  // and its replacement, and the last argument
+  let spine : Array[(@kernel.Constr, @kernel.Constr, @kernel.Constr, @kernel.Constr)] = []
+  let leaf = for nk = nk, t = t {
+    match replace_substrec_step(ctx, nk, t) {
+      ReplaceDone(r) => break r
+      ReplaceBelow(nk, t) =>
+        match @engine.kind(ctx.sigma, t) {
+          App(h, al) as c if al.length() > 0 => {
+            let a = al[al.length() - 1]
+            let app = @engine.mk_app_e(h, al[0:al.length() - 1].to_owned())
+            let app2 = replace_substrec(ctx, nk, app)
+            spine.push((c, app, app2, a))
+            continue nk, a
+          }
+          _ => break replace_subst_below(ctx, nk, t)
+        }
+    }
+  }
+  let mut r = leaf
+  for i = spine.length() - 1; i >= 0; i = i - 1 {
+    let (c, app, app2, a) = spine[i]
+    r = if physical_equal(app2, app) && physical_equal(r, a) {
+      c
+    } else {
+      @engine.mk_app_e(app2, [r])
+    }
+  }
+  r
 }
 
 ///|

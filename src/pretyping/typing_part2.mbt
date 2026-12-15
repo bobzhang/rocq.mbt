@@ -336,8 +336,39 @@ fn typing_ht_node(
 }
 
 ///|
-/// [HTConstr.make table c]
+/// [HTConstr.make table c]. Not as upstream, which recurses into every
+/// subterm: the last argument of an application is followed by a loop, so
+/// that deep terms do not exhaust a small stack (a browser's); the nodes
+/// are made in the same order.
 fn typing_ht_make(table : TypingHTTable, c : @kernel.Constr) -> TypingHT {
+  let spine : Array[(@kernel.Constr, TypingHT, Array[TypingHT])] = []
+  let leaf = for c = c {
+    match c {
+      App(f, al) if al.length() > 0 => {
+        let f = typing_ht_make(table, f)
+        let n = al.length()
+        let args = Array::new(capacity=n)
+        for i in 0..<(n - 1) {
+          args.push(typing_ht_make(table, al[i]))
+        }
+        spine.push((c, f, args))
+        continue al[n - 1]
+      }
+      _ => break typing_ht_make_node(table, c)
+    }
+  }
+  let mut r = leaf
+  for i = spine.length() - 1; i >= 0; i = i - 1 {
+    let (c, f, args) = spine[i]
+    args.push(r)
+    r = typing_ht_node(table, c, KApp(f, args))
+  }
+  r
+}
+
+///|
+/// A node of [HTConstr.make table c] (see [typing_ht_make]).
+fn typing_ht_make_node(table : TypingHTTable, c : @kernel.Constr) -> TypingHT {
   let mk = (c : @kernel.Constr) => typing_ht_make(table, c)
   let self_ : @kernel.KindOfTerm[TypingHT] = match c {
     Rel(n) => KRel(n)
@@ -474,14 +505,46 @@ fn typing_execute_node(
   sigma : @engine.EvarMap,
   n : TypingHT,
 ) -> (@engine.EvarMap, @kernel.Judgment) raise {
-  match typing_ht_find_judgment(env, n) {
-    Some(j) => (sigma, j)
-    None => {
-      let (sigma, j) = typing_execute_node_core(tbl, env, sigma, n)
-      typing_ht_add_judgment(env, n, j)
-      (sigma, j)
+  // Not as upstream, which recurses into every subterm: the last argument
+  // of an application (the case [App] of [execute_node_core]) is followed
+  // by a loop, so that deep terms do not exhaust a small stack (a
+  // browser's); the steps are the same, in the same order.
+  let spine : Array[(TypingHT, @kernel.Judgment, Array[@kernel.Judgment])] = []
+  let (sigma, j) = for n = n, sigma = sigma {
+    match typing_ht_find_judgment(env, n) {
+      Some(j) => break (sigma, j)
+      None =>
+        match n.self_ {
+          KApp(f, args) if args.length() > 0 => {
+            let (sigma, fj) = typing_execute_node(tbl, env, sigma, f)
+            let (sigma, jl) = typing_execute_nodes(
+              tbl,
+              env,
+              sigma,
+              args[:args.length() - 1],
+            )
+            spine.push((n, fj, jl))
+            continue args[args.length() - 1], sigma
+          }
+          _ => {
+            let (sigma, j) = typing_execute_node_core(tbl, env, sigma, n)
+            typing_ht_add_judgment(env, n, j)
+            break (sigma, j)
+          }
+        }
     }
   }
+  let mut sigma = sigma
+  let mut j = j
+  for i = spine.length() - 1; i >= 0; i = i - 1 {
+    let (n, fj, jl) = spine[i]
+    jl.push(j)
+    let (sigma1, j1) = judge_of_apply(env, sigma, fj, jl)
+    typing_ht_add_judgment(env, n, j1)
+    sigma = sigma1
+    j = j1
+  }
+  (sigma, j)
 }
 
 ///|
@@ -728,7 +791,7 @@ fn typing_execute_nodes(
   tbl : TypingExecuteState,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  v : Array[TypingHT],
+  v : ArrayView[TypingHT],
 ) -> (@engine.EvarMap, Array[@kernel.Judgment]) raise {
   let mut sigma = sigma
   let res = []
