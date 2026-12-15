@@ -504,7 +504,7 @@ fn lib_access_opaque_table(
   match lib_proof_body(o) {
     None => None
     Some(c) => {
-      let (levels, constraints) = o.private_univs
+      let (levels, constraints) = o.get_private_univs()
       let ctx : @kernel.ContextSet = { levels, constraints, }
       let poly = if !ctx.is_empty() {
         true

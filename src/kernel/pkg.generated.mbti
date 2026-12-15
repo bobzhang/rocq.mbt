@@ -2807,6 +2807,7 @@ pub(all) struct OpaqueProof {
   mut handle : (DirPath, Int32)?
 }
 pub fn OpaqueProof::force(Self, (DirPath, Int32) -> Constr? raise) -> Constr? raise
+pub fn OpaqueProof::get_private_univs(Self) -> (@sorted_set.SortedSet[Level], @sorted_set.SortedSet[UnivConstraint])
 pub fn OpaqueProof::has_body(Self) -> Bool
 pub fn OpaqueProof::local_body(Self) -> Constr?
 pub fn OpaqueProof::make(Constr?, (@sorted_set.SortedSet[Level], @sorted_set.SortedSet[UnivConstraint]), (DirPath, Int32)?) -> Self

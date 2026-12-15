@@ -728,3 +728,93 @@ test "safe_typing: section universes are abstracted at section closing" {
     ),
   )
 }
+
+///|
+test "safe_typing: functor instance of an opaque proof filled afterwards" {
+  // delayed proofs may stay unfilled at the end of a module (-async-proofs)
+  let delayed0 = @kernel.allow_delayed_constants.val
+  @kernel.allow_delayed_constants.val = true
+  defer {
+    @kernel.allow_delayed_constants.val = delayed0
+  }
+  let (senv, mp) = sft_library()
+  let nat = sft_nat()
+  // Module Type T. Parameter c : nat. End T.
+  let (t, senv) = @kernel.start_modtype("T", senv)
+  let (_, senv) = @kernel.add_constant("c", sft_param(nat), senv)
+  let (_, senv) = @kernel.end_modtype("T", senv)
+  // Module M. Definition c := O. End M.
+  let (m, senv) = @kernel.start_module("M", senv)
+  let (_, senv) = @kernel.add_constant("c", sft_def(sft_cstr(1), ty=nat), senv)
+  let (_, senv) = @kernel.end_module("M", None, senv)
+  // Module F (X : T). Lemma e : nat. Proof. exact X.c. Qed. End F.
+  // with the proof delayed: not filled when F is applied
+  let (f, senv) = @kernel.start_module("F", senv)
+  let x = @kernel.MBId::make(sft_dp(), "X")
+  let (_, senv) = @kernel.safe_add_module_parameter(x, MEident(t), None, senv)
+  let (e, senv) = @kernel.add_constant("e", sft_opaque(nat), senv)
+  let h = @kernel.opaque_handle_of_constant(e, senv).unwrap()
+  let xc = sft_const(@kernel.KerPair::make2(MPbound(x), "c"))
+  let cert = @kernel.check_opaque(admit=false, senv, h, sft_no_eff(xc))
+  let (_, senv) = @kernel.end_module("F", None, senv)
+  // Module FM := F M.
+  let ((fm, _), senv) = @kernel.safe_add_module(
+    "FM",
+    MExpr([], MEapply(MEident(f), m), None),
+    None,
+    senv,
+  )
+  assert_eq(fm, MPdot(mp, "FM"))
+  assert_false(@kernel.is_filled_opaque(h, senv))
+  let senv = @kernel.fill_opaque(cert, senv)
+  let env = @kernel.env_of_safe_env(senv)
+  let mc = sft_const(@kernel.KerPair::make2(m, "c"))
+  let o = match env.lookup_constant(@kernel.KerPair::make2(fm, "e")).const_body {
+    OpaqueDef(o) => o
+    _ => fail("FM.e should be opaque")
+  }
+  // the body of the instance is substituted ...
+  guard o.local_body() is Some(b) else { fail("FM.e should have a body") }
+  assert_true(@kernel.eq_constr(b, mc))
+  assert_true(@kernel.eq_constr(@kernel.infer(env, b).uj_type, nat))
+  // ... and so is the proof of a compiled library: the entry of the
+  // handle in the opaque table with the substitution
+  let o2 : @kernel.OpaqueProof = @clib.vo_of_bytes(@clib.vo_to_bytes(o))
+  guard o2.repr is Indirect(substs) else { fail("FM.e should be indirect") }
+  assert_false(substs.is_empty())
+  assert_eq(o2.handle, o.handle)
+  let fetched = o2.force((_, i) => {
+    assert_eq(i, h)
+    Some(xc)
+  })
+  guard fetched is Some(b2) else { fail("FM.e should have a body") }
+  assert_true(@kernel.eq_constr(b2, mc))
+}
+
+///|
+test "subst_opaque: private universes of an unfilled proof, set by filling" {
+  let dp = sft_dp()
+  let o = @kernel.OpaqueProof::make(
+    None,
+    (@sorted_set.SortedSet::empty(), @sorted_set.SortedSet::empty()),
+    Some((dp, 0)),
+  )
+  o.repr = Here(None, true)
+  let x = @kernel.MBId::make(dp, "X")
+  let subst = @kernel.map_mbid(
+    x,
+    MPfile(dp),
+    @kernel.DeltaResolver::empty(MPfile(dp)),
+  )
+  let so = @kernel.subst_opaque(subst, o)
+  assert_true(so.repr is Delayed(_, _))
+  // [fill_opaque] writes the base record
+  let lvl = @kernel.Level::set()
+  o.repr = Here(Some(@kernel.mk_set), true)
+  o.private_univs = (
+    @sorted_set.SortedSet::singleton(lvl),
+    @sorted_set.SortedSet::empty(),
+  )
+  assert_true(so.get_private_univs().0.contains(lvl))
+  assert_true(so.local_body() is Some(_))
+}

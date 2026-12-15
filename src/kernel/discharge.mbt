@@ -42,9 +42,9 @@ fn discharge_opaque(
     Some(c) => Some(abstract_as_body(create_cache(info), c))
   }
   let private_univs = match univs {
-    Monomorphic => lift_private_mono_univs(info, o.private_univs)
+    Monomorphic => lift_private_mono_univs(info, o.get_private_univs())
     Polymorphic(_) => {
-      let (levels, constraints) = o.private_univs
+      let (levels, constraints) = o.get_private_univs()
       let ctx = lift_private_poly_univs(info, { levels, constraints, })
       (ctx.levels, ctx.constraints)
     }

@@ -586,7 +586,7 @@ pub impl @clib.VoCodec for OpaqueProof with fn vo_encode(self, w) {
       @clib.vo_encode(self.local_body(), w)
     }
   }
-  @clib.vo_encode(self.private_univs, w)
+  @clib.vo_encode(self.get_private_univs(), w)
   @clib.vo_encode(self.handle, w)
 }
 

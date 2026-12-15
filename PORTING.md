@@ -418,7 +418,10 @@ Not ported: nativelib/vm* (see below).
   the opaque table of its library, the "opaques" segment of its .vo file,
   loaded on demand, then the delayed substitutions), or `Delayed(substs,
   base)` (a `Here` proof with delayed substitutions). `subst_opaque`
-  delays the substitution as upstream; `OpaqueProof::force(fetch)` (the
+  delays the substitution as upstream, also on a proof not filled yet
+  (`fill_opaque` writes the base record, read through the `Delayed` view;
+  so are its private universes, `get_private_univs()`);
+  `OpaqueProof::force(fetch)` (the
   indirect accessor fetching table entries) computes the body,
   `local_body()` that of a proof of the current library. Deviation:
   discharge is eager (the cooked body is a `Here` proof, stored in the

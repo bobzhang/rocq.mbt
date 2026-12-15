@@ -115,7 +115,7 @@ fn chk_indirect_accessor(
     None =>
       @lib.user_err(@lib.str("Cannot access opaque delayed proof."))
     Some(c) => {
-      let (levels, constraints) = o.private_univs
+      let (levels, constraints) = o.get_private_univs()
       (c, { levels, constraints })
     }
   }

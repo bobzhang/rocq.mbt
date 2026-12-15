@@ -111,6 +111,19 @@ pub fn OpaqueProof::force(
 }
 
 ///|
+/// The private universes of the proof (those of its base proof for a
+/// [Delayed] one, which [fill_opaque] may set after the substitution;
+/// upstream keeps them with the body, in the opaque table).
+pub fn OpaqueProof::get_private_univs(
+  self : OpaqueProof,
+) -> (@sorted_set.SortedSet[Level], @sorted_set.SortedSet[UnivConstraint]) {
+  match self.repr {
+    Delayed(_, base) => base.get_private_univs()
+    Here(_, _) | Indirect(_) => self.private_univs
+  }
+}
+
+///|
 /// Whether the body of the proof is known to be computed (a proof of a
 /// loaded library is).
 pub fn OpaqueProof::has_body(self : OpaqueProof) -> Bool {

@@ -532,11 +532,15 @@ pub fn CString::hcons(s : String) -> (Int, String) {
 /// Unicode scalar values (MoonBit's own [String] order is length-first and
 /// a code-unit comparison would misorder astral characters).
 ///
-/// The code units are compared directly: their order is the order of the
-/// scalar values except between a surrogate (D800-DFFF, the code points from
-/// 0x10000) and a unit E000-FFFF, which [cstring_unit_rank] fixes. Since
-/// the units before the first difference are equal, both strings are then
-/// at the same position of a character.
+/// The code units are compared directly while they are below the
+/// surrogates (their order is then the order of the scalar values); at the
+/// first difference involving a surrogate or a unit from U+E000, the scalar
+/// values of the characters at that position are compared (a lone
+/// surrogate stands for itself, encoded in 3 bytes as in WTF-8, which keeps
+/// the order of the code points). The units before the first difference
+/// are equal, so both strings are at the same position of a character,
+/// except after a common high surrogate, which pairs with a following low
+/// surrogate in one string and maybe not in the other.
 pub fn CString::compare(s1 : String, s2 : String) -> Int {
   if physical_equal(s1, s2) {
     return 0
@@ -548,28 +552,38 @@ pub fn CString::compare(s1 : String, s2 : String) -> Int {
     let a = s1.unsafe_charcode_at(i)
     let b = s2.unsafe_charcode_at(i)
     if a != b {
-      return if cstring_unit_rank(a) < cstring_unit_rank(b) { -1 } else { 1 }
+      if a < 0xD800 && b < 0xD800 {
+        return if a < b { -1 } else { 1 }
+      }
+      if i > 0 {
+        let p = s1.unsafe_charcode_at(i - 1)
+        if p >= 0xD800 && p < 0xDC00 {
+          // [p] starts a character in both strings: a pair with a low
+          // surrogate (a code point from 0x10000), or a lone surrogate
+          let a_low = a >= 0xDC00 && a < 0xE000
+          let b_low = b >= 0xDC00 && b < 0xE000
+          if a_low && b_low {
+            return if a < b { -1 } else { 1 }
+          } else if a_low {
+            return 1
+          } else if b_low {
+            return -1
+          }
+        }
+      }
+      let ca = cstring_scalar_at(s1, i, a).0
+      let cb = cstring_scalar_at(s2, i, b).0
+      return if ca < cb { -1 } else { 1 }
     }
   }
+  // a proper prefix is smaller (also when it ends with a lone high
+  // surrogate that pairs in the longer string: ED xx xx < F0 xx xx xx)
   if n1 < n2 {
     -1
   } else if n1 > n2 {
     1
   } else {
     0
-  }
-}
-
-///|
-/// A UTF-16 code unit, renumbered so that the order of the units is the
-/// order of the scalar values they start (surrogates last).
-fn cstring_unit_rank(u : Int) -> Int {
-  if u < 0xD800 {
-    u
-  } else if u >= 0xE000 {
-    u - 0x800
-  } else {
-    u + 0x2000
   }
 }
 

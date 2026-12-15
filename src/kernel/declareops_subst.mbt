@@ -93,12 +93,13 @@ pub fn subst_const_type(subst : Substitution, arity : Constr) -> Constr {
 }
 
 ///|
-/// Opaqueproof.subst_opaque: the substitution is delayed (see header). A
-/// proof of the current library that is not computed yet is returned as is.
+/// Opaqueproof.subst_opaque: the substitution is delayed (see header),
+/// also on a proof of the current library that is not computed yet: its
+/// body is written into [o] by [fill_opaque], and read through the
+/// [Delayed] view.
 pub fn subst_opaque(subst : Substitution, o : OpaqueProof) -> OpaqueProof {
   match o.repr {
-    Here(None, _) => o
-    Here(Some(_), _) =>
+    Here(_, _) =>
       {
         repr: Delayed(@list.List([subst]), o),
         private_univs: o.private_univs,

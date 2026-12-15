@@ -224,26 +224,9 @@ test "CString::escaped is OCaml's String.escaped" {
 }
 
 ///|
-test "CString::compare and hash agree with the scalar values" {
-  // reference: compare the scalar values, hash the UTF-8 bytes
-  let ref_compare = (a : String, b : String) => {
-    let x = a.iter().collect()
-    let y = b.iter().collect()
-    let mut i = 0
-    while i < x.length() && i < y.length() {
-      if x[i] != y[i] {
-        return if x[i].to_int() < y[i].to_int() { -1 } else { 1 }
-      }
-      i += 1
-    }
-    if x.length() < y.length() {
-      -1
-    } else if x.length() > y.length() {
-      1
-    } else {
-      0
-    }
-  }
+test "CString::compare and hash agree with the UTF-8 bytes" {
+  // reference: the bytes of the UTF-8 encoding (WTF-8 for lone surrogates:
+  // the code point in 3 bytes), compared lexicographically and hashed
   let ref_bytes = (s : String) => {
     let bs : Array[Int] = []
     for c in s {
@@ -266,10 +249,52 @@ test "CString::compare and hash agree with the scalar values" {
     }
     bs
   }
+  let ref_compare = (a : String, b : String) => {
+    let x = ref_bytes(a)
+    let y = ref_bytes(b)
+    let mut i = 0
+    while i < x.length() && i < y.length() {
+      if x[i] != y[i] {
+        return if x[i] < y[i] { -1 } else { 1 }
+      }
+      i += 1
+    }
+    if x.length() < y.length() {
+      -1
+    } else if x.length() > y.length() {
+      1
+    } else {
+      0
+    }
+  }
+  // strings of UTF-16 code units, lone surrogates included
+  let units = (us : Array[Int]) => {
+    let sb = StringBuilder::new()
+    for u in us {
+      sb.write_char(u.unsafe_to_char())
+    }
+    sb.to_string()
+  }
   let words = [
     "", "a", "ab", "b", "abc", "é", "\u{7FF}", "\u{800}", "\u{D7FF}", "\u{E000}",
     "\u{FF0B}", "\u{FFFF}", "\u{10000}", "\u{1D400}", "\u{10FFFF}", "a\u{1D400}",
     "a\u{FF0B}", "x\u{E000}y", "x\u{10000}y",
+    // lone high and low surrogates, and the U+DC80..U+DCFF that stand for
+    // raw bytes in rocqmakefile
+    units([0xD800]),
+    units([0xD801]),
+    units([0xDBFF]),
+    units([0xDC00]),
+    units([0xDC80]),
+    units([0xDCFF]),
+    units([0xDFFF]),
+    units([0xD801, 0x61]),
+    units([0xD800, 0xE000]),
+    units([0xD800, 0xD800, 0xDC00]),
+    units([0x61, 0xDC80, 0x62]),
+    units([0x61, 0xDCFF]),
+    units([0xDC00, 0xD800]),
+    units([0xD800, 0xDC00, 0xDC00]),
   ]
   for a in words {
     let mut h = 0
