@@ -60,11 +60,25 @@ fn init {
   @clib.keep_alive(warn_compile_error)
 }
 
+// Vmsymtable (vmsymtable.mbt)
+
+///|
+fn init {
+  @clib.keep_alive(warn_uncompiled)
+}
+
 // Conversion (conversion.mbt)
 
 ///|
 fn init {
   init_conversion()
+}
+
+// Vconv (vconv.mbt)
+
+///|
+fn init {
+  @clib.keep_alive(warn_bytecode_compiler_failed)
 }
 
 // HConstr (hconstr.mbt)

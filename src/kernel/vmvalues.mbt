@@ -1130,11 +1130,11 @@ pub fn vm_check_cofix(vcf1 : Value, vcf2 : Value) -> Bool {
 ///|
 /// Vmvalues.mk_cofix_body
 pub fn mk_cofix_body(
-  apply_varray : (Value, FixedArray[Value]) -> Value,
+  apply_varray : (Value, FixedArray[Value]) -> Value raise @lib.Break,
   k : Int,
   ndef : Int,
   vcf : Value,
-) -> Array[Value] {
+) -> Array[Value] raise @lib.Break {
   let c = match vcf {
     VClos(c) => c
     _ => abort("Vmvalues.mk_cofix_body")
@@ -1144,13 +1144,15 @@ pub fn mk_cofix_body(
     e.env[i] = val_of_rel(k + i)
   }
   let ev = VClos(e)
-  Array::makei(ndef, i => {
+  let res = []
+  for i in 0..<ndef {
     let vcfi = get_fcofix(vcf, i)
     e.code = fun_code(vcfi)
     let atom = VBlock(COFIX_TAG, [val_int(0)])
     let self = val_of_atom_value(atom)
-    apply_varray(ev, [self])
-  })
+    res.push(apply_varray(ev, [self]))
+  }
+  res
 }
 
 // Blocks ------------------------------------------------------------------------------------------------

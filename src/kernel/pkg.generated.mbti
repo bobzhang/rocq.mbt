@@ -322,6 +322,8 @@ pub const SWITCH_TAG : Int32 = 5
 
 pub const TYPE_ATOM_TAG : Int32 = 2
 
+pub const VM_STACK_THRESHOLD : Int32 = 256
+
 pub fn abstract_as_body(CookingCache, Constr) -> Constr
 
 pub fn abstract_as_sort(CookingCache, Sort) -> Sort
@@ -384,7 +386,17 @@ pub fn anon_relevant() -> BinderAnnot
 
 pub fn append_stack(Array[FConstr], @list.List[StackMember]) -> @list.List[StackMember]
 
+pub fn apply_arguments(Value, Value) -> Value raise @lib.Break
+
+pub fn apply_stack(Value, @list.List[VZipper], Value) -> Value raise @lib.Break
+
+pub fn apply_switch(VSwitchRec, Value) -> Value raise @lib.Break
+
 pub fn apply_to_hyp(NamedContextVal, String, (@list.List[NamedDecl], VarStatus, NamedDecl, @list.List[NamedDecl]) -> (VarStatus, NamedDecl)) -> NamedContextVal raise HypNotFound
+
+pub fn apply_varray(Value, FixedArray[Value]) -> Value raise @lib.Break
+
+pub fn apply_whd(Int32, VKind) -> Value raise @lib.Break
 
 pub fn arities_of_constructors(Inductive, Instance, (MutualInductiveBody, OneInductiveBody)) -> Array[Constr]
 
@@ -403,6 +415,8 @@ pub fn bfield(Value, Int32) -> Value raise @clib.InvalidArgument
 pub fn body_of_prim_const(CPrimConst) -> Constr
 
 pub fn branch_arg(Int32, (Int32, Int32)) -> Value
+
+pub fn branch_of_switch(Int32, VSwitchRec) -> Array[(Int32, Value)] raise @lib.Break
 
 pub fn bsize(Value) -> Int32
 
@@ -575,6 +589,8 @@ pub fn[V] decompose_llam(Lambda[V]) -> (Array[BinderAnnot], Lambda[V])
 pub fn decompose_prod_decls(Constr) -> (RelContext, Constr)
 
 pub fn decompose_prod_n_decls(Int32, Constr) -> (RelContext, Constr)
+
+pub fn decompose_vfun2(Int32, Value, Value) -> (Int32, Value, Value) raise @lib.Break
 
 pub fn default_conv(ConvPb, Env, Constr, Constr) -> Bool
 
@@ -1200,7 +1216,7 @@ pub fn mk_arrow(Constr, Relevance, Constr) -> Constr
 
 pub fn mk_clos(USubs, Constr) -> FConstr
 
-pub fn mk_cofix_body((Value, FixedArray[Value]) -> Value, Int32, Int32, Value) -> Array[Value]
+pub fn mk_cofix_body((Value, FixedArray[Value]) -> Value raise @lib.Break, Int32, Int32, Value) -> Array[Value] raise @lib.Break
 
 pub fn mk_const(KerPair) -> Constr
 
@@ -1419,6 +1435,12 @@ pub let red_delta : Reds
 pub fn[E] red_prim(NativeEntries[E], Env, CPrimitive, Instance, Array[E]) -> E?
 
 pub let red_zeta : Reds
+
+pub fn reduce_cofix(Int32, Value) -> (Array[Value], Array[Value]) raise @lib.Break
+
+pub fn reduce_fix(Int32, Value) -> (Array[Value], Array[Value]) raise @lib.Break
+
+pub fn reduce_fun(Int32, Value) -> Value raise @lib.Break
 
 pub fn register_inductive(Inductive, PrimInd, SafeEnvironment) -> SafeEnvironment raise
 
@@ -1788,6 +1810,8 @@ pub fn type_of_sort(Sort) -> Constr
 
 pub fn type_of_string(Env) -> Constr raise @lib.UserError
 
+pub fn type_of_switch(VSwitchRec) -> Value raise @lib.Break
+
 pub fn type_of_variable(Env, String) -> Constr raise TypeError
 
 pub fn typecheck_inductive(Env, sec_univs~ : Instance?, MutualInductiveEntry) -> TypecheckedInductive raise
@@ -1964,9 +1988,17 @@ pub fn vm_codom(Value) -> Value
 
 pub fn vm_compile(share~ : Bool, fail_on_error~ : Bool, Env, GenlambdaEvars, Constr) -> (Array[Bool], ToPatch, Patches)? raise
 
+pub fn vm_conv(ConvPb, Env, Constr, Constr) -> Result[Unit, Unit] raise
+
+pub fn[S, E] vm_conv_gen(ConvPb, GenlambdaEvars, Env, S, UniverseCompare[S, E], Constr, Constr) -> Result[S, E?] raise
+
 pub fn vm_dom(Value) -> Value
 
 pub fn vm_field(Value, Int32) -> Value
+
+pub fn vm_interp(Int32, Value, Value, Int32) -> Value raise @lib.Break
+
+pub fn vm_interprete(Int32, Value, FixedArray[Value], Array[Value], Value, Int32) -> Value raise @lib.Break
 
 pub fn vm_lambda_of_constr(share~ : Bool, Env, GenlambdaEvars, Constr) -> Lambda[(Int32, Value)] raise
 
@@ -1982,7 +2014,17 @@ pub let vm_opcode_names : FixedArray[String]
 
 pub fn vm_pr_error(VmError) -> @lib.Pp
 
+pub fn vm_push_arguments(Value) -> Unit
+
+pub fn vm_push_ra(Int32) -> Unit
+
+pub fn vm_push_val(Value) -> Unit
+
+pub fn vm_push_vstack(FixedArray[Value], Int32) -> Unit
+
 pub fn vm_set_field(Value, Int32, Value) -> Unit
+
+pub fn vm_val_of_constr(share~ : Bool, Env, GenlambdaEvars, Constr) -> Value raise
 
 pub fn vm_whd_val(Value) -> VKind
 
