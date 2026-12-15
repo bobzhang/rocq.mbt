@@ -48,6 +48,18 @@ fn init {
   @clib.keep_alive(vmlambda_dump)
 }
 
+// Vmbytegen (vmbytegen.mbt)
+
+///|
+fn init {
+  @clib.keep_alive(vmbytegen_dump)
+}
+
+///|
+fn init {
+  @clib.keep_alive(warn_compile_error)
+}
+
 // Conversion (conversion.mbt)
 
 ///|

@@ -488,6 +488,10 @@ pub fn compare_recarg(Recarg, Recarg) -> Int32
 
 pub fn compare_recarg_type(RecargType, RecargType) -> Int32
 
+pub fn[A] compile_alias(KerPair) -> PBodyCode[A]
+
+pub fn compile_constant_body(fail_on_error~ : Bool, Env, Universes, ConstantDef) -> PBodyCode[ToPatch] raise
+
 pub fn compose_lam(@list.List[(BinderAnnot, Constr)], Constr) -> Constr
 
 pub fn compute_projections(Inductive, nparamargs~ : Int32, nf_lc~ : Array[(RelContext, Constr)], consnrealdecls~ : Array[Int32]) -> (Array[String], Array[Relevance], Array[Constr])
@@ -599,6 +603,8 @@ pub fn dirpath_of_library(CompiledLibrary) -> DirPath
 pub fn discharge_proj_repr(CookingInfo, ProjRepr) -> ProjRepr
 
 pub let dummy_module_name : String
+
+pub fn dump_bytecode_flag() -> @ref.Ref[Bool]
 
 pub fn dump_lambda_flag() -> @ref.Ref[Bool]
 
@@ -1955,6 +1961,8 @@ pub fn vm_code() -> FixedArray[Int32]
 pub fn vm_code_append(ArrayView[Int32]) -> Int32
 
 pub fn vm_codom(Value) -> Value
+
+pub fn vm_compile(share~ : Bool, fail_on_error~ : Bool, Env, GenlambdaEvars, Constr) -> (Array[Bool], ToPatch, Patches)? raise
 
 pub fn vm_dom(Value) -> Value
 
