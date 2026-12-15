@@ -43,9 +43,15 @@ WORK=${2:-$(mktemp -d)}
 export PATH="$HOME/.moon/bin:$PATH"
 MODE=${ROCQ_NATIVE_MODE:-release}
 if [ "$MODE" = release ]; then MFLAG=--release; else MFLAG=; fi
-(cd "$ROOT" && moon build --target native $MFLAG src/topbin >/dev/null 2>&1) || {
-  echo "build failed"; exit 2; }
-ROCQ=$ROOT/_build/native/$MODE/build/src/topbin/topbin.exe
+# ROCQ_BIN: another driver to run instead (e.g. an upstream OCaml `rocq`,
+# to compare); the MoonBit driver is then not built.
+if [ -n "${ROCQ_BIN:-}" ]; then
+  ROCQ=$ROCQ_BIN
+else
+  (cd "$ROOT" && moon build --target native $MFLAG src/topbin >/dev/null 2>&1) || {
+    echo "build failed"; exit 2; }
+  ROCQ=$ROOT/_build/native/$MODE/build/src/topbin/topbin.exe
+fi
 mkdir -p "$WORK"
 rm -rf "$WORK/Corelib"
 cp -R "$SRC/theories/Corelib" "$WORK/Corelib"
