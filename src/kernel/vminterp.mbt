@@ -26,6 +26,9 @@
 //   are called directly: their global-table slot holds [VInt(k)] with [k]
 //   the index of [Vmsymtable.eval_caml_prim]. SUBSTINSTANCE calls
 //   [subst_instance_instance] directly.
+// - The OCaml primitive [Parray.copy] also turns the blocks of array
+//   literals (built with the memory layout of [Parray.t], see
+//   vmbytegen.mbt) into primitive arrays.
 // - CHECKNEXT{UP,DOWN}FLOATINPLACE allocate a new float instead of
 //   overwriting the (fresh, unshared) boxed float in the accumulator.
 // - There is no garbage collector to interact with; [check_stack] polls
@@ -231,6 +234,23 @@ fn vm_parray(v : Value) -> Parray[Value] {
 }
 
 ///|
+/// The primitive array of a block built by [Genlambda.unsafe_mkPArray]
+/// ([0_[0_[0_[elements] | default]]], the layout of an OCaml [Parray.t]).
+fn parray_of_block(v : Value) -> Parray[Value] {
+  match v {
+    VBlock(0, [VBlock(0, [ar, def])]) => {
+      let elems = match ar {
+        VBlock(0, f) => Array::makei(f.length(), i => f[i])
+        VInt(_) => []
+        _ => abort("Rocq VM: ill-formed primitive array literal")
+      }
+      Parray::of_array(elems, def)
+    }
+    _ => abort("Rocq VM: not a primitive array")
+  }
+}
+
+///|
 fn vm_pstring(v : Value) -> Bytes {
   match v {
     VString(s) => s
@@ -246,7 +266,11 @@ fn vm_caml_call(k : Int, a1 : Value, a2 : Value, a3 : Value) -> Value {
     1 => vm_parray(a1).get(val_uint(a2))
     2 => vm_parray(a1).default()
     3 => VArray(vm_parray(a1).set(val_uint(a2), a3))
-    4 => VArray(vm_parray(a1).copy())
+    4 =>
+      match a1 {
+        VArray(t) => VArray(t.copy())
+        _ => VArray(parray_of_block(a1))
+      }
     5 => val_long(vm_parray(a1).length())
     6 => VString(pstring_make(val_uint(a1), val_uint(a2)))
     7 => val_long(pstring_length(vm_pstring(a1)))

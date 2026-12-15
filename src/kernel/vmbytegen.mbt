@@ -36,6 +36,11 @@
 // - [rocq_subst_instance] (an OCaml callback registered for the C
 //   interpreter) is not registered: the interpreter port calls
 //   [subst_instance_instance] directly.
+// - Primitive arrays are not OCaml blocks ([VArray] in vmvalues.mbt), so
+//   the blocks that [Genlambda.unsafe_mkPArray] builds with the memory
+//   layout of [Parray.t] are always followed by [CAML_Arraycopy] (upstream:
+//   only for the [unsafe_mkPArray_val] blob), whose implementation in the
+//   interpreter turns such a block into a fresh primitive array.
 // - The [assert]s are aborts.
 
 // Compilation of variables + computing free variables ------------------------
@@ -1035,9 +1040,16 @@ fn compile_lam(
     }
     Lparray(args, def) => {
       let (v, cont) = match as_value(share=true, 0, args) {
-        None =>
-          // build the ocaml array
-          (unsafe_mk_parray(args, def), cont)
+        None => {
+          // build the ocaml array (deviation: the block is turned into a
+          // primitive array by the [CAML_Arraycopy] primitive, see the
+          // header)
+          let lbl = label_create()
+          (
+            unsafe_mk_parray(args, def),
+            cont.prepend(Kcamlprim(CAML_Arraycopy, lbl)).prepend(Klabel(lbl)),
+          )
+        }
         Some(v) => {
           // dump the blob as is, but copy the resulting parray afterwards so
           // that the blob is left untouched by modifications to the
