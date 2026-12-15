@@ -55,6 +55,17 @@ fn mb_simple_head(h : String) -> Bool {
 }
 
 ///|
+/// The subject of a [match] or the condition of an [if]: MoonBit rejects
+/// a [match] or an [if] expression there without parentheses.
+fn mb_subject(s : String) -> String {
+  if s.has_prefix("match ") || s.has_prefix("if ") {
+    "(" + s + ")"
+  } else {
+    s
+  }
+}
+
+///|
 fn mb_paren(h : String) -> String {
   if mb_simple_head(h) {
     h
@@ -545,7 +556,7 @@ fn mb_tcase(
     let pthe = mb_texpr(c, env, la, ind + 2, pv[0].2, [])
     let pels = mb_texpr(c, env, la, ind + 2, pv[1].2, [])
     return "if " +
-      head +
+      mb_subject(head) +
       " {" +
       mb_nl(ind + 2) +
       pthe +
@@ -557,7 +568,7 @@ fn mb_tcase(
       "}"
   }
   let buf = StringBuilder()
-  buf.write_string("match " + head + " {")
+  buf.write_string("match " + mb_subject(head) + " {")
   for br in pv {
     let (ids, p, body) = br
     let (ids_, env_) = @extraction.push_vars(ids.rev_map(@extraction.id_of_mlid), env)
@@ -1006,7 +1017,7 @@ fn mb_ucase(
       let pthe = mb_uexpr(c, env, la, ind + 2, pv[0].2, [])
       let pels = mb_uexpr(c, env, la, ind + 2, pv[1].2, [])
       return "if " +
-        scrut +
+        mb_subject(scrut) +
         " {" +
         mb_nl(ind + 2) +
         pthe +
@@ -1018,7 +1029,7 @@ fn mb_ucase(
         "}"
     }
     let buf = StringBuilder()
-    buf.write_string("match " + scrut + " {")
+    buf.write_string("match " + mb_subject(scrut) + " {")
     for br in pv {
       let (pat, _, pb) = branch(br, false)
       buf.write_string(mb_nl(ind + 2) + pat + " => " + pb)
@@ -1034,7 +1045,7 @@ fn mb_ucase(
     })
   let head = if coind { "rocq_force(" + pe + ")" } else { pe }
   let buf = StringBuilder()
-  buf.write_string("match " + head + " {")
+  buf.write_string("match " + mb_subject(head) + " {")
   let mut total = false
   for br in pv {
     let (ids, p, body) = br
