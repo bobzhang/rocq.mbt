@@ -422,12 +422,66 @@ fn factor_fix(
 // proposed by Elie)
 
 ///|
+/// Not in upstream: the languages whose expansion of functor applications
+/// uses the implementation of the functors (see [implementation_env]).
+let implementation_expansion_langs : Array[Lang] = []
+
+///|
+/// Not in upstream: in the languages that expand functor applications
+/// (all but OCaml), use the implementation of a functor with an opaque
+/// signature ([Module F (X : S) : T. ... End F]) instead of its signature
+/// [T], whose constants have no body (they would be extracted as axioms).
+/// Called by the MoonBit backend; OCaml (which keeps the applications),
+/// Haskell, Scheme and JSON behave as upstream.
+pub fn register_implementation_expansion(l : Lang) -> Unit {
+  if !implementation_expansion_langs.contains(l) {
+    implementation_expansion_langs.push(l)
+  }
+}
+
+///|
+/// Not in upstream: [env] where the functor at the head of the application
+/// [me], if it has an opaque signature ([Struct] implementation), has its
+/// implementation as signature. The functor is then applied as one with a
+/// transparent signature ([Module F (X : S) <: T]), whose body is its
+/// implementation.
+fn implementation_env(
+  env : @kernel.Env,
+  me : @kernel.ModuleAlgExpr,
+) -> @kernel.Env {
+  match me {
+    MEapply(f, _) => implementation_env(env, f)
+    MEwith(_) => env
+    MEident(mp) =>
+      match env.lookup_module(mp) {
+        Some(mb) =>
+          match (@kernel.mod_type(mb), mb.mod_expr) {
+            (MoreFunctor(_) as sign, ModBodyVal(Struct(reso, struc))) =>
+              env.shallow_add_module(mp, {
+                mod_expr: ModBodyVal(FullStruct),
+                mod_type: @kernel.annotate_struct_body(struc, sign),
+                mod_type_alg: None,
+                mod_delta: reso,
+              })
+            _ => env
+          }
+        None => env
+      }
+  }
+}
+
+///|
 /// [expand_mexpr env mp me]
 fn expand_mexpr(
   env : @kernel.Env,
   mp : @kernel.ModPath,
   me : @kernel.ModuleAlgExpr,
 ) -> (@kernel.ModuleSignature, @kernel.DeltaResolver) raise {
+  let env = if implementation_expansion_langs.contains(lang()) {
+    implementation_env(env, me)
+  } else {
+    env
+  }
   let inl = @vernac.default_inline_level()
   // hack: in order not to overwrite the module binding mp, we first give it a
   // name that should not be part of the env and then substitute it away
