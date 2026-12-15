@@ -3,8 +3,8 @@
 // [tl = tr :> bool] is reified into two formulas over an environment of
 // atoms, the conclusion is changed to [eval env fl = eval env fr], the
 // soundness lemma of Stdlib's Btauto theory is applied, the remaining
-// goal is normalised (VM compute, here [@tactics.normalise_vm_in_concl],
-// which falls back to strong reduction without a VM), and it is closed by
+// goal is normalised (VM compute, [@tactics.normalise_vm_in_concl]), and
+// it is closed by
 // reflexivity or a counterexample is printed.
 //
 // Deviations:

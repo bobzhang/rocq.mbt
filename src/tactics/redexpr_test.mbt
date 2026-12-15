@@ -590,7 +590,7 @@ test "redexpr: unfold, fold, pattern" {
     "no error",
     content="true",
   )
-  // cbv_vm falls back to cbv
+  // cbv_vm computes the normal form with the VM
   let (f, k) = @tactics.reduction_of_red_expr(env, CbvVm(None))
   assert_true(k is VMcast)
   redexpr_t_check(

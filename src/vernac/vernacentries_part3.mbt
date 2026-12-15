@@ -8,10 +8,6 @@
 // Search, Locate, Register, proof management and [translate_vernac].
 //
 // Deviations:
-// - The options "Dump Bytecode" and "Dump Lambda" read and write the debug
-//   flags of the VM compiler (Vmbytegen, Vmlambda), which is not ported
-//   (see PORTING.md): they are declared on plain flags, so that the keys and
-//   their deprecation warnings exist.
 // - [Coq_config.gc_ramp_up] (GC tuning around Require) is the identity.
 // - [Not_found] raised by [Nametab.extended_global_of_path],
 //   [Global.lookup_module] and [Nametab.locate_module(type)] is
@@ -1118,14 +1114,6 @@ fn ve_vernac_generalizable(
 // ---------------------------------------------------------------------------
 
 ///|
-/// The debug flag [Vmbytegen.dump_bytecode_flag] (the VM is not ported).
-let ve_dump_bytecode_flag : Ref[Bool] = Ref(false)
-
-///|
-/// The debug flag [Vmlambda.dump_lambda_flag] (the VM is not ported).
-let ve_dump_lambda_flag : Ref[Bool] = Ref(false)
-
-///|
 fn ve_declare_bool_option(
   key : Array[String],
   read : () -> Bool,
@@ -1225,8 +1213,8 @@ fn init_vernacentries_part3() -> Unit {
       ),
     ),
     optkey: ["Dump", "Bytecode"],
-    optread: () => ve_dump_bytecode_flag.val,
-    optwrite: b => ve_dump_bytecode_flag.val = b,
+    optread: () => @lib.CDebug::get_flag(@kernel.dump_bytecode_flag()),
+    optwrite: b => @lib.CDebug::set_flag(@kernel.dump_bytecode_flag(), b),
   }) catch {
     _ => abort("Vernacentries: failed to declare option")
   }
@@ -1240,8 +1228,8 @@ fn init_vernacentries_part3() -> Unit {
       ),
     ),
     optkey: ["Dump", "Lambda"],
-    optread: () => ve_dump_lambda_flag.val,
-    optwrite: b => ve_dump_lambda_flag.val = b,
+    optread: () => @lib.CDebug::get_flag(@kernel.dump_lambda_flag()),
+    optwrite: b => @lib.CDebug::set_flag(@kernel.dump_lambda_flag(), b),
   }) catch {
     _ => abort("Vernacentries: failed to declare option")
   }

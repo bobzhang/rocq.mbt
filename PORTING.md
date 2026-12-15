@@ -560,7 +560,8 @@ discharge against the expected results of the OCaml implementation.
   record of closures). `Rocqlib`/`Coqlib` functions are top-level
   (`register_ref`, `lib_ref`, `has_ref`, ...).
 - `Global.export` / `Global.import` are `Global::export_` / `Global::import_`
-  (reserved words); there is no VM/native segment. `Global.constant_of_kn`
+  (reserved words); there is no VM/native segment (VM code is compiled on
+  demand). `Global.constant_of_kn`
   and `mind_of_kn` rebuild the user/canonical pair from the environment
   (as upstream, they abort if the name is not declared).
   `Global.lookup_named`/`lookup_module`/`lookup_modtype` raise `NotFound`;
@@ -1819,7 +1820,8 @@ which resets the checker state and returns the output.
   `-indices-matter`, `-bytecode-compiler`, `-d`, `-debug`, `-where`, `-v`,
   `-h`); the usage text is upstream's. Deviations: `-profile` only records
   the file (no NewProfile), `-m` prints a heap size of 0,
-  `-bytecode-compiler yes` only sets the flag (no VM); the warning
+  `-bytecode-compiler yes|no` sets the flag (`VMcast`s are checked with
+  the VM when it is set, as upstream); the warning
   `bytecode-compiler-disabled` is not declared again (src/sysinit already
   declares it and `Coq_config.bytecode_compiler` is true).
   OCaml-only

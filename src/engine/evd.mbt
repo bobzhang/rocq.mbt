@@ -1492,8 +1492,9 @@ pub fn get_senv_side_effects(
 
 ///|
 /// Evd.evar_handler. The OCaml [abstr_const] drops the opaque proof and the
-/// VM code of the constant body; the kernel port has no VM code and the
-/// opaque proof is kept as is.
+/// VM code of the constant body; the kernel port has no VM code in
+/// declarations (it is compiled on demand) and the opaque proof is kept as
+/// is.
 pub fn EvarMap::evar_handler(self : EvarMap) -> @kernel.EvarHandler {
   let sigma = self
   {

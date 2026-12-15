@@ -1,7 +1,9 @@
 // Port of kernel/modops.ml: operations on modules and module types.
 //
 // Simplifications with respect to the OCaml code:
-// * There is no VM nor native compiler: the bytecode recompilation functions
+// * The VM code of constants is compiled on demand (PORTING.md, Virtual
+//   machine) and there is no native compiler: the bytecode recompilation
+//   functions
 //   ([push_bytecode], [compile_constant_bytecode], [compile_structure],
 //   [compile_signature], [compile_module_bytecode]) are not ported, link
 //   information is dropped ([add_linked_module] = [add_module]), and

@@ -3,7 +3,8 @@
 // constraints and [Include]).
 //
 // Simplifications with respect to the OCaml code:
-// * There is no VM: the ['b vm_state] argument and result (bytecode of
+// * VM code is compiled on demand (PORTING.md, Virtual machine): the
+//   ['b vm_state] argument and result (bytecode of
 //   [with Definition] bodies, [const_body_code]) are dropped.
 // * The universe state is generic as in OCaml ([SubtypingState[S]]);
 //   universe/quality failures carry their [GraphInconsistency].

@@ -635,7 +635,8 @@ pub fn Global::start_library(dir : @kernel.DirPath) -> @kernel.ModPath {
 }
 
 ///|
-/// Global.export ([export] is a reserved word). No VM / native segments are produced.
+/// Global.export ([export] is a reserved word). No VM / native segments are produced
+/// (VM code is compiled on demand).
 pub fn Global::export_(
   output_native_objects~ : Bool,
   s : @kernel.DirPath,
@@ -644,7 +645,8 @@ pub fn Global::export_(
 }
 
 ///|
-/// Global.import ([import] is a keyword). There is no VM segment to pass.
+/// Global.import ([import] is a keyword). There is no VM segment to pass (VM
+/// code is compiled on demand).
 pub fn Global::import_(
   c : @kernel.CompiledLibrary,
   d : @kernel.VoDigest,
