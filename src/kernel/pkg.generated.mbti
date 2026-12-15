@@ -12,6 +12,314 @@ import {
 }
 
 // Values
+pub const ABSTRACT_TAG : Int32 = 251
+
+pub const CLOSURE_TAG : Int32 = 247
+
+pub const COFIX_EVALUATED_TAG : Int32 = 7
+
+pub const COFIX_TAG : Int32 = 6
+
+pub const DOUBLE_TAG : Int32 = 253
+
+pub const FIX_APP_TAG : Int32 = 4
+
+pub const INFIX_TAG : Int32 = 249
+
+pub const LAST_NON_CONSTANT_CONSTRUCTOR_TAG : Int32 = 245
+
+pub const MAX_ATOM_TAG : Int32 = 2
+
+pub const OP_ACC : Int32 = 8
+
+pub const OP_ACC0 : Int32 = 0
+
+pub const OP_ACC1 : Int32 = 1
+
+pub const OP_ACC2 : Int32 = 2
+
+pub const OP_ACC3 : Int32 = 3
+
+pub const OP_ACC4 : Int32 = 4
+
+pub const OP_ACC5 : Int32 = 5
+
+pub const OP_ACC6 : Int32 = 6
+
+pub const OP_ACC7 : Int32 = 7
+
+pub const OP_ACCUMULATE : Int32 = 79
+
+pub const OP_APPLY : Int32 = 32
+
+pub const OP_APPLY1 : Int32 = 33
+
+pub const OP_APPLY2 : Int32 = 34
+
+pub const OP_APPLY3 : Int32 = 35
+
+pub const OP_APPLY4 : Int32 = 36
+
+pub const OP_APPTERM : Int32 = 37
+
+pub const OP_APPTERM1 : Int32 = 38
+
+pub const OP_APPTERM2 : Int32 = 39
+
+pub const OP_APPTERM3 : Int32 = 40
+
+pub const OP_BRANCH : Int32 = 83
+
+pub const OP_CHECKABSFLOAT : Int32 = 115
+
+pub const OP_CHECKADDCARRYCINT63 : Int32 = 86
+
+pub const OP_CHECKADDCINT63 : Int32 = 85
+
+pub const OP_CHECKADDFLOAT : Int32 = 122
+
+pub const OP_CHECKADDINT63 : Int32 = 84
+
+pub const OP_CHECKADDMULDIVINT63 : Int32 = 104
+
+pub const OP_CHECKASRINT63 : Int32 = 103
+
+pub const OP_CHECKCAMLCALL1 : Int32 = 136
+
+pub const OP_CHECKCAMLCALL2 : Int32 = 137
+
+pub const OP_CHECKCAMLCALL2_1 : Int32 = 135
+
+pub const OP_CHECKCAMLCALL3 : Int32 = 138
+
+pub const OP_CHECKCAMLCALL3_1 : Int32 = 139
+
+pub const OP_CHECKCLASSIFYFLOAT : Int32 = 121
+
+pub const OP_CHECKCOMPAREFLOAT : Int32 = 119
+
+pub const OP_CHECKCOMPAREINT63 : Int32 = 110
+
+pub const OP_CHECKCOMPARESINT63 : Int32 = 111
+
+pub const OP_CHECKDIV21INT63 : Int32 = 97
+
+pub const OP_CHECKDIVEUCLINT63 : Int32 = 96
+
+pub const OP_CHECKDIVFLOAT : Int32 = 125
+
+pub const OP_CHECKDIVINT63 : Int32 = 92
+
+pub const OP_CHECKDIVSINT63 : Int32 = 94
+
+pub const OP_CHECKEQFLOAT : Int32 = 116
+
+pub const OP_CHECKEQINT63 : Int32 = 105
+
+pub const OP_CHECKEQUALFLOAT : Int32 = 120
+
+pub const OP_CHECKFLOATNORMFRMANTISSA : Int32 = 128
+
+pub const OP_CHECKFLOATOFINT63 : Int32 = 127
+
+pub const OP_CHECKFRSHIFTEXP : Int32 = 129
+
+pub const OP_CHECKHEAD0INT63 : Int32 = 112
+
+pub const OP_CHECKLANDINT63 : Int32 = 100
+
+pub const OP_CHECKLDSHIFTEXP : Int32 = 130
+
+pub const OP_CHECKLEFLOAT : Int32 = 118
+
+pub const OP_CHECKLEINT63 : Int32 = 107
+
+pub const OP_CHECKLESINT63 : Int32 = 109
+
+pub const OP_CHECKLORINT63 : Int32 = 99
+
+pub const OP_CHECKLSLINT63 : Int32 = 101
+
+pub const OP_CHECKLSRINT63 : Int32 = 102
+
+pub const OP_CHECKLTFLOAT : Int32 = 117
+
+pub const OP_CHECKLTINT63 : Int32 = 106
+
+pub const OP_CHECKLTSINT63 : Int32 = 108
+
+pub const OP_CHECKLXORINT63 : Int32 = 98
+
+pub const OP_CHECKMODINT63 : Int32 = 93
+
+pub const OP_CHECKMODSINT63 : Int32 = 95
+
+pub const OP_CHECKMULCINT63 : Int32 = 91
+
+pub const OP_CHECKMULFLOAT : Int32 = 124
+
+pub const OP_CHECKMULINT63 : Int32 = 90
+
+pub const OP_CHECKNEXTDOWNFLOAT : Int32 = 132
+
+pub const OP_CHECKNEXTDOWNFLOATINPLACE : Int32 = 134
+
+pub const OP_CHECKNEXTUPFLOAT : Int32 = 131
+
+pub const OP_CHECKNEXTUPFLOATINPLACE : Int32 = 133
+
+pub const OP_CHECKOPPFLOAT : Int32 = 114
+
+pub const OP_CHECKSQRTFLOAT : Int32 = 126
+
+pub const OP_CHECKSUBCARRYCINT63 : Int32 = 89
+
+pub const OP_CHECKSUBCINT63 : Int32 = 88
+
+pub const OP_CHECKSUBFLOAT : Int32 = 123
+
+pub const OP_CHECKSUBINT63 : Int32 = 87
+
+pub const OP_CHECKTAIL0INT63 : Int32 = 113
+
+pub const OP_CLOSURE : Int32 = 45
+
+pub const OP_CLOSURECOFIX : Int32 = 47
+
+pub const OP_CLOSUREREC : Int32 = 46
+
+pub const OP_CONST0 : Int32 = 69
+
+pub const OP_CONST1 : Int32 = 70
+
+pub const OP_CONST2 : Int32 = 71
+
+pub const OP_CONST3 : Int32 = 72
+
+pub const OP_CONSTINT : Int32 = 73
+
+pub const OP_ENSURESTACKCAPACITY : Int32 = 68
+
+pub const OP_ENVACC : Int32 = 24
+
+pub const OP_ENVACC0 : Int32 = 20
+
+pub const OP_ENVACC1 : Int32 = 21
+
+pub const OP_ENVACC2 : Int32 = 22
+
+pub const OP_ENVACC3 : Int32 = 23
+
+pub const OP_GETFIELD : Int32 = 65
+
+pub const OP_GETFIELD0 : Int32 = 63
+
+pub const OP_GETFIELD1 : Int32 = 64
+
+pub const OP_GETGLOBAL : Int32 = 54
+
+pub const OP_GRAB : Int32 = 43
+
+pub const OP_GRABREC : Int32 = 44
+
+pub const OP_MAKEACCU : Int32 = 81
+
+pub const OP_MAKEBLOCK : Int32 = 56
+
+pub const OP_MAKEBLOCK1 : Int32 = 57
+
+pub const OP_MAKEBLOCK2 : Int32 = 58
+
+pub const OP_MAKEBLOCK3 : Int32 = 59
+
+pub const OP_MAKEBLOCK4 : Int32 = 60
+
+pub const OP_MAKESWITCHBLOCK : Int32 = 80
+
+pub const OP_OFFSETCLOSURE : Int32 = 50
+
+pub const OP_OFFSETCLOSURE0 : Int32 = 48
+
+pub const OP_OFFSETCLOSURE1 : Int32 = 49
+
+pub const OP_POP : Int32 = 19
+
+pub const OP_PROJ : Int32 = 67
+
+pub const OP_PUSH : Int32 = 9
+
+pub const OP_PUSHACC : Int32 = 17
+
+pub const OP_PUSHACC1 : Int32 = 10
+
+pub const OP_PUSHACC2 : Int32 = 11
+
+pub const OP_PUSHACC3 : Int32 = 12
+
+pub const OP_PUSHACC4 : Int32 = 13
+
+pub const OP_PUSHACC5 : Int32 = 14
+
+pub const OP_PUSHACC6 : Int32 = 15
+
+pub const OP_PUSHACC7 : Int32 = 16
+
+pub const OP_PUSHACCMANY : Int32 = 18
+
+pub const OP_PUSHCONST0 : Int32 = 74
+
+pub const OP_PUSHCONST1 : Int32 = 75
+
+pub const OP_PUSHCONST2 : Int32 = 76
+
+pub const OP_PUSHCONST3 : Int32 = 77
+
+pub const OP_PUSHCONSTINT : Int32 = 78
+
+pub const OP_PUSHENVACC : Int32 = 29
+
+pub const OP_PUSHENVACC0 : Int32 = 25
+
+pub const OP_PUSHENVACC1 : Int32 = 26
+
+pub const OP_PUSHENVACC2 : Int32 = 27
+
+pub const OP_PUSHENVACC3 : Int32 = 28
+
+pub const OP_PUSHENVACCMANY : Int32 = 30
+
+pub const OP_PUSHFIELDS : Int32 = 62
+
+pub const OP_PUSHGETGLOBAL : Int32 = 55
+
+pub const OP_PUSHOFFSETCLOSURE : Int32 = 53
+
+pub const OP_PUSHOFFSETCLOSURE0 : Int32 = 51
+
+pub const OP_PUSHOFFSETCLOSURE1 : Int32 = 52
+
+pub const OP_PUSH_RETADDR : Int32 = 31
+
+pub const OP_RESTART : Int32 = 42
+
+pub const OP_RETURN : Int32 = 41
+
+pub const OP_SETFIELD : Int32 = 66
+
+pub const OP_STOP : Int32 = 140
+
+pub const OP_SUBSTINSTANCE : Int32 = 82
+
+pub const OP_SWITCH : Int32 = 61
+
+pub const PROJ_TAG : Int32 = 3
+
+pub const STRING_TAG : Int32 = 252
+
+pub const SWITCH_TAG : Int32 = 5
+
+pub const TYPE_ATOM_TAG : Int32 = 2
+
 pub fn abstract_as_body(CookingCache, Constr) -> Constr
 
 pub fn abstract_as_sort(CookingCache, Sort) -> Sort
@@ -23,6 +331,8 @@ pub fn abstract_constructor_type_relatively_to_inductive_types_context(Int32, Ke
 pub fn abstract_mind_lc(Env, Int32, Int32, KerPair, Array[(RelContext, Constr)]) -> Array[Constr]
 
 pub fn abstract_universes(UContext) -> (Instance, AbstractContext)
+
+pub let accumulate : Int32
 
 pub fn add_constant(String, ConstantEntry, SafeEnvironment, typing_flags? : TypingFlags) -> (KerPair, SafeEnvironment) raise
 
@@ -84,7 +394,15 @@ pub fn beta_appvect(Constr, Array[Constr]) -> Constr
 
 pub fn betazeta_appvect(Int32, Constr, Array[Constr]) -> Constr
 
+pub fn bfield(Value, Int32) -> Value raise @clib.InvalidArgument
+
 pub fn body_of_prim_const(CPrimConst) -> Constr
+
+pub fn branch_arg(Int32, (Int32, Int32)) -> Value
+
+pub fn bsize(Value) -> Int32
+
+pub fn btag(Value) -> Int32
 
 pub fn build_branches_type(Inductive, Instance, (MutualInductiveBody, OneInductiveBody), Array[Constr], Constr) -> Array[Constr]
 
@@ -124,6 +442,8 @@ pub fn check_relevance(Env, Relevance, Relevance) -> Bool
 
 pub fn[S] check_subtypes((S, UniverseCompare[S, GraphInconsistency]), Env, ModPath, ModPath, GenericModuleBody) -> S raise
 
+pub fn check_switch(VSwitchRec, VSwitchRec) -> Bool
+
 pub fn check_type(Env, Constr, Constr) -> Sort raise TypeError
 
 pub fn check_wellformed_universes(Env, Constr) -> Unit raise TypeError
@@ -143,6 +463,12 @@ pub fn[A] close_section(Section[A]) -> (Section[A]?, @list.List[SectionEntry], C
 pub fn closed0(Constr) -> Bool
 
 pub fn closedn(Int32, Constr) -> Bool
+
+pub fn closure_arity(Value) -> Int32
+
+pub fn code_val(Value) -> Int32
+
+pub fn cofix_types(Value) -> FixedArray[Int32]
 
 pub fn[A, B] comp((Subs[A], B) -> A, (Int32, A) -> A, Subs[A], Subs[B]) -> Subs[A]
 
@@ -194,6 +520,8 @@ pub fn cook_inductive(CookingInfo, MutualInductiveBody) -> MutualInductiveBody
 
 pub fn cook_rel_context(CookingInfo, RelContext) -> RelContext
 
+pub let crazy_val : Value
+
 pub fn create_cache(CookingInfo) -> CookingCache
 
 pub fn create_clos_infos(univs? : UGraph, evars? : EvarHandler, Reds, Env) -> ClosInfos
@@ -204,7 +532,11 @@ pub fn create_infos(ReductionMode, univs? : UGraph, evars? : EvarHandler, Reds, 
 
 pub fn create_tab() -> ClosTab
 
+pub fn current_cofix(Value) -> Int32
+
 pub fn current_dirpath(SafeEnvironment) -> DirPath
+
+pub fn current_fix(Value) -> Int32
 
 pub fn current_modpath(SafeEnvironment) -> ModPath
 
@@ -324,11 +656,15 @@ pub fn env_of_safe_env(SafeEnvironment) -> Env
 
 pub fn env_of_senv(SafeEnvironment) -> Env
 
+pub fn eq_annot_switch(AnnotSwitch, AnnotSwitch) -> Bool
+
 pub fn eq_constr(Constr, Constr) -> Bool
 
 pub fn eq_constr_univs(UGraph, Constr, Constr) -> Bool
 
 pub fn eq_existential((Constr, Constr) -> Bool raise?, (Int32, @clib.SList[Constr]), (Int32, @clib.SList[Constr])) -> Bool raise?
+
+pub fn eq_id_key(IdKey, IdKey) -> Bool
 
 pub fn eq_lift(Lift, Lift) -> Bool
 
@@ -337,6 +673,8 @@ pub fn eq_named_context_val(NamedContextVal, NamedContextVal) -> Bool
 pub fn eq_recarg(Recarg, Recarg) -> Bool
 
 pub fn eq_sizes((Int32, Int32), (Int32, Int32)) -> Bool
+
+pub fn eq_structured_constant(StructuredConstant, StructuredConstant) -> Bool
 
 pub fn[A] error_abstract_module_expected(String) -> A raise ModuleTypingError
 
@@ -440,6 +778,12 @@ pub fn find_inductive(Env, Constr, evars? : EvarHandler) -> ((Inductive, Instanc
 
 pub fn find_rectype(Env, Constr, evars? : EvarHandler) -> ((Inductive, Instance), Array[Constr])?
 
+pub fn first_fix(Value) -> Value
+
+pub fn fix_env(Value) -> Value
+
+pub fn fix_types(Value) -> FixedArray[Int32]
+
 pub fn flatten_env(SafeEnvironment) -> (ModPath, @list.List[(String, StructureFieldBody)]) raise
 
 pub fn float64_abs(Double) -> Double
@@ -518,6 +862,8 @@ pub fn forget_inline_delta_resolver(DeltaResolver) -> DeltaResolver
 
 pub fn[V] free_rels(Lambda[V]) -> @sorted_set.SortedSet[Int32]
 
+pub fn fun_code(Value) -> Int32
+
 pub fn functorize_module(Array[(MBId, GenericModuleBody)], GenericModuleBody) -> GenericModuleBody
 
 pub fn gen_conv(typed~ : Bool, ConvPb, l2r? : Bool, reds? : TransparentState, Env, evars? : EvarHandler, Constr, Constr) -> Bool
@@ -525,6 +871,8 @@ pub fn gen_conv(typed~ : Bool, ConvPb, l2r? : Bool, reds? : TransparentState, En
 pub fn[S, E] generic_conv(ConvPb, l2r~ : Bool, TransparentState, Env, evars? : EvarHandler, S, UniverseCompare[S, E], Constr, Constr) -> Result[S, E?]
 
 pub fn get_alias(Env, GenlambdaEvars, KerPair) -> (KerPair, Array[Bool]) raise
+
+pub fn get_atom_rel() -> FixedArray[Value]
 
 pub fn get_bool_constructors(Env) -> (Constructor, Constructor)
 
@@ -558,7 +906,11 @@ pub fn has_root_delta_resolver(ModPath, DeltaResolver) -> Bool
 
 pub fn has_valid_relevance(Instance, Relevance, Array[Relevance]) -> Bool
 
+pub fn hash_annot_switch(AnnotSwitch) -> Int32
+
 pub fn hash_cast_kind(CastKind) -> Int32
+
+pub fn hash_structured_constant(StructuredConstant) -> Int32
 
 pub fn[T] hasheq_kind(KindOfTerm[T], KindOfTerm[T]) -> Bool
 
@@ -658,6 +1010,10 @@ pub fn instantiate_template_constraints(TemplateSubst, TemplateUniverses) -> PCo
 
 pub fn instantiate_template_universes(MutualInductiveBody, Array[(Sort) -> TemplateUniv raise TypeError]) -> (PConstraints, RelContext, TemplateSubst) raise TypeError
 
+pub fn int_tcode(Int32, Int32) -> Int32
+
+pub fn is_accu(Value) -> Bool
+
 pub fn is_allowed_elimination(Env, (MutualInductiveBody, OneInductiveBody), Instance, Sort) -> Bool
 
 pub fn is_allowed_elimination_actions(QGraph, Sort) -> AllowEliminationActions[Bool]
@@ -665,6 +1021,8 @@ pub fn is_allowed_elimination_actions(QGraph, Sort) -> AllowEliminationActions[B
 pub fn is_allowed_fixpoint((Quality, Quality) -> Bool, Sort, Sort) -> Bool
 
 pub fn is_arity(Constr) -> Bool
+
+pub fn is_block(Value) -> Bool
 
 pub fn is_curmod_library(SafeEnvironment) -> Bool
 
@@ -802,6 +1160,8 @@ pub fn mind_of_delta_kn(DeltaResolver, KerName) -> KerPair
 
 pub fn mind_reloc_tbl(OneInductiveBody) -> Array[(Int32, Int32)]
 
+pub fn mk_accu_code(Int32) -> Int32
+
 pub fn mk_app(Constr, Array[Constr]) -> Constr
 
 pub fn mk_arity(RelContext, Sort) -> Constr
@@ -810,9 +1170,13 @@ pub fn mk_arrow(Constr, Relevance, Constr) -> Constr
 
 pub fn mk_clos(USubs, Constr) -> FConstr
 
+pub fn mk_cofix_body((Value, FixedArray[Value]) -> Value, Int32, Int32, Value) -> Array[Value]
+
 pub fn mk_const(KerPair) -> Constr
 
 pub fn mk_construct(Constructor) -> Constr
+
+pub fn mk_fix_body(Int32, Int32, Value) -> Array[Value]
 
 pub fn mk_ind(Inductive) -> Constr
 
@@ -825,6 +1189,8 @@ pub fn mk_modtype(Functorize[GenericModuleBody, Array[(String, StructureFieldBod
 pub fn mk_norec() -> Rtree[Recarg]
 
 pub fn mk_paths(Recarg, Array[Array[Rtree[Recarg]]]) -> Rtree[Recarg]
+
+pub fn mk_pop_stop_code(Int32) -> Int32
 
 pub let mk_prop : Constr
 
@@ -918,7 +1284,15 @@ pub fn pop_private(PrivateConstants, Int32) -> (PrivateConstants, PrivateConstan
 
 pub fn[V] pp_lam(Lambda[V]) -> @lib.Pp
 
+pub fn pp_struct_const(StructuredConstant) -> @lib.Pp
+
+pub fn pr_atom(Atom) -> @lib.Pp
+
 pub fn pr_elim_constraints((Quality) -> @lib.Pp, @sorted_set.SortedSet[ElimConstraint]) -> @lib.Pp
+
+pub fn pr_kind(VKind) -> @lib.Pp
+
+pub fn pr_stack(@list.List[VZipper]) -> @lib.Pp
 
 pub fn pr_univ_constraints((Level) -> @lib.Pp, @sorted_set.SortedSet[UnivConstraint]) -> @lib.Pp
 
@@ -981,6 +1355,8 @@ pub let quality_raw_printer : QualityPrinter
 pub fn[A] raise_type_error(Env, TypeErrorKind) -> A raise TypeError
 
 pub fn raw_eliminates_to(Quality, Quality) -> Bool
+
+pub fn rec_args(Value) -> Array[Int32]
 
 pub fn recarg_to_string(Recarg) -> String
 
@@ -1286,6 +1662,8 @@ pub fn substn_vars(Int32, Array[String], Constr) -> Constr
 
 pub fn substnl(Array[Constr], Int32, Constr) -> Constr
 
+pub fn tag_val(Value) -> Int32
+
 pub fn template_bind_kind(Sort) -> (Int32?, Int32?)
 
 pub fn template_subst_sort(TemplateSubst, Sort) -> Sort
@@ -1462,6 +1840,8 @@ pub let uint63_zero : Int64
 
 pub fn unfold_ref_with_args(ClosInfos, ClosTab, TableKey, @list.List[StackMember]) -> (FConstr, @list.List[StackMember])?
 
+pub fn uni_instance(Value) -> Instance
+
 pub fn univ_constraints_hcons(@sorted_set.SortedSet[UnivConstraint]) -> (Int32, @sorted_set.SortedSet[UnivConstraint])
 
 pub fn univ_instantiate_constr(Instance, UnivAbstracted[Constr]) -> Constr
@@ -1484,11 +1864,71 @@ pub fn[V] unsafe_mk_parray_val(V, Lambda[V]) -> Lambda[V]
 
 pub fn upcast_delta_resolver(ModPath, DeltaResolver) -> DeltaResolver
 
+pub fn val_int(Int32) -> Value
+
+pub fn val_long(Int64) -> Value
+
+pub fn val_of_annot_switch(AnnotSwitch) -> Value
+
+pub fn val_of_atom(Atom) -> Value
+
+pub fn val_of_atom_value(Value) -> Value
+
+pub fn val_of_block(Int32, FixedArray[Value]) -> Value
+
+pub fn val_of_constant(KerPair) -> Value
+
+pub fn val_of_evar(Int32) -> Value
+
+pub fn val_of_float(Double) -> Value
+
+pub fn val_of_int(Int32) -> Value
+
+pub fn val_of_named(String) -> Value
+
 pub fn val_of_named_context(@list.List[(VarStatus, NamedDecl)]) -> NamedContextVal
+
+pub fn val_of_proj(Int32, Value) -> Value
+
+pub fn val_of_rel(Int32) -> Value
+
+pub fn val_of_str_const(StructuredConstant) -> Value
+
+pub fn val_of_string(Bytes) -> Value
+
+pub fn val_of_uint(Int64) -> Value
+
+pub fn vm_arg(Value, Int32) -> Value raise @clib.InvalidArgument
+
+pub fn vm_check_cofix(Value, Value) -> Bool
+
+pub fn vm_check_fix(Value, Value) -> Bool
+
+pub fn vm_code() -> FixedArray[Int32]
+
+pub fn vm_code_append(ArrayView[Int32]) -> Int32
+
+pub fn vm_codom(Value) -> Value
+
+pub fn vm_dom(Value) -> Value
+
+pub fn vm_field(Value, Int32) -> Value
+
+pub fn vm_nargs(Value) -> Int32
+
+pub let vm_opcode_arity : FixedArray[Int32]
+
+pub let vm_opcode_names : FixedArray[String]
+
+pub fn vm_set_field(Value, Int32, Value) -> Unit
+
+pub fn vm_whd_val(Value) -> VKind
 
 pub fn whd_stack(ClosInfos, ClosTab, FConstr, @list.List[StackMember]) -> (FConstr, @list.List[StackMember])
 
 pub fn whd_val(ClosInfos, ClosTab, FConstr) -> Constr
+
+pub fn wosize_val(Value) -> Int32
 
 pub fn zip(FConstr, @list.List[StackMember]) -> FConstr
 
@@ -1580,11 +2020,23 @@ pub(all) struct AllowEliminationActions[A] {
   squashed_to_quality : (Quality) -> A
 }
 
+pub(all) struct AnnotSwitch {
+  rtbl : Array[(Int32, Int32)]
+  tailcall : Bool
+  max_stack_size : Int32
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) enum ArgKind {
   Kparam
   Kwhnf
   Karg
+}
+
+pub(all) enum Atom {
+  Aid(IdKey)
+  Aind(Inductive)
+  Asort(Sort)
 }
 
 #derive(Eq, @debug.Debug)
@@ -2245,6 +2697,12 @@ pub(all) enum FTerm {
   FLOCKED
 }
 
+pub struct FixBlock {
+  codes : FixedArray[Int32]
+  fvs : FixedArray[Value]
+  types : FixedArray[Int32]
+}
+
 pub(all) struct FixDecl[V] {
   names : Array[BinderAnnot]
   types : Array[Lambda[V]]
@@ -2391,6 +2849,13 @@ pub(all) enum HeadPattern {
   PHProd(Array[PatternArgument], PatternArgument)
 }
 pub impl @clib.VoCodec for HeadPattern
+
+pub(all) enum IdKey {
+  IdConstKey(KerPair)
+  IdVarKey(String)
+  IdRelKey(Int32)
+  IdEvarKey(Int32)
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum IndOrType {
@@ -3574,6 +4039,19 @@ pub(all) enum StructureFieldBody {
 }
 pub impl @clib.VoCodec for StructureFieldBody
 
+pub(all) enum StructuredConstant {
+  Const_sort(Sort)
+  Const_ind(Inductive)
+  Const_var(String)
+  Const_evar(Int32)
+  Const_b0(Int32)
+  Const_univ_instance(Instance)
+  Const_val(Value)
+  Const_uint(Int64)
+  Const_float(Double)
+  Const_string(Bytes)
+}
+
 #derive(@debug.Debug)
 pub enum Subs[A] {
   Nil(Int32, Int32)
@@ -3882,6 +4360,49 @@ pub(all) enum UniversesEntry {
   Polymorphic_entry(AbstractContext)
 }
 
+pub enum VKind {
+  Vprod(Value)
+  Vfun(Value)
+  Vfix(Value, Value?)
+  Vcofix(Value, Value, Value?)
+  Vconst(Int64)
+  Vblock(Value)
+  Vfloat64(Double)
+  Vstring(Bytes)
+  Varray(Parray[Value])
+  Vaccu(Atom, @list.List[VZipper])
+}
+
+pub struct VSwitchRec {
+  sw_type_code : Int32
+  sw_code : Int32
+  sw_annot : AnnotSwitch
+  sw_stk : FixedArray[Value]
+  sw_env : Value
+}
+
+pub enum VZipper {
+  VZapp(Value)
+  VZfix(Value, Value)
+  VZswitch(VSwitchRec)
+  VZproj(Int32)
+}
+
+pub enum Value {
+  VInt(Int64)
+  VBlock(Int32, FixedArray[Value])
+  VClos(VmClos)
+  VFix(FixBlock, Int32)
+  VAtom(Atom)
+  VFloat(Double)
+  VString(Bytes)
+  VArray(Parray[Value])
+  VCodes(FixedArray[Int32])
+  VSwitch(VSwitchRec)
+  VAnnot(AnnotSwitch)
+  VInst(Instance)
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) enum VarStatus {
   SecVar
@@ -3897,6 +4418,11 @@ pub(all) enum Variance {
 pub fn Variance::check_subtype(Self, Self) -> Bool
 pub fn Variance::sup(Self, Self) -> Self
 pub impl @clib.VoCodec for Variance
+
+pub struct VmClos {
+  mut code : Int32
+  env : FixedArray[Value]
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum VoDigest {
@@ -3978,6 +4504,10 @@ pub type UGraphNode = @lib.AcyclicGraphNode[Level]
 pub type UnivConstraints = @sorted_set.SortedSet[UnivConstraint]
 
 pub type VarianceEntry = Array[Variance?]
+
+pub type VmRelocTable = Array[(Int32, Int32)]
+
+pub type VmTag = Int32
 
 pub type WfPaths = Rtree[Recarg]
 
