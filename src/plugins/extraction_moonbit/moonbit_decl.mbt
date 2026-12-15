@@ -147,24 +147,34 @@ fn mb_collect_decl(d : @extraction.MlDecl) -> Unit {
       for i, p in ind.ind_packets {
         mb_inds.val = mb_inds.val.insert(p.ip_typename_ref, { ind, packet: i, uonly })
         // the core computes [ind_equiv] for OCaml only: the canonical name
-        // of the inductive, if it is not its user name
+        // of the inductive, if it is not its user name. Only for the
+        // inductives printed as a MoonBit type with constructors (not a
+        // singleton, an inductive represented by RocqObj or a custom one,
+        // which are printed as in an extraction without the original).
         if p.ip_typename_ref.glob is IndRef({ mind: kp, .. }) &&
-          kp.canonical != kp.user {
+          kp.canonical != kp.user &&
+          !(ind.ind_kind is Singleton) &&
+          !uonly &&
+          !p.ip_logical {
           let mind = @kernel.KerPair::make1(kp.canonical)
           let inst = p.ip_typename_ref.inst
           let canon = (g : @kernel.GlobRef) => (
             { glob: g, inst } : @extraction.Global)
-          mb_equivs.val = mb_equivs.val.insert(
-            p.ip_typename_ref,
-            canon(@kernel.GlobRef::IndRef({ mind, idx: i })),
-          )
-          for j, cr in p.ip_consnames_ref {
-            mb_equivs.val = mb_equivs.val.insert(
-              cr,
-              canon(
-                @kernel.GlobRef::ConstructRef({ ind: { mind, idx: i }, idx: j + 1 }),
-              ),
-            )
+          let orig = canon(@kernel.GlobRef::IndRef({ mind, idx: i }))
+          if !@extraction.is_custom(p.ip_typename_ref) &&
+            !@extraction.is_custom(orig) {
+            mb_equivs.val = mb_equivs.val.insert(p.ip_typename_ref, orig)
+            for j, cr in p.ip_consnames_ref {
+              mb_equivs.val = mb_equivs.val.insert(
+                cr,
+                canon(
+                  @kernel.GlobRef::ConstructRef({
+                    ind: { mind, idx: i },
+                    idx: j + 1,
+                  }),
+                ),
+              )
+            }
           }
         }
         for j, cr in p.ip_consnames_ref {

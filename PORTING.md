@@ -1583,7 +1583,13 @@ selects it.
   given its implementation as signature in the environment of the
   expansion (`implementation_env`), so the application is extracted from
   the code of the functor, as for a functor with a transparent signature
-  (`<:`). OCaml, Haskell, Scheme and JSON are unchanged.
+  (`<:`). OCaml, Haskell, Scheme and JSON are unchanged. Only a functor
+  defined interactively is handled (`mod_expr = Struct`): an alias of
+  such a functor, or one defined by an application
+  (`Module G := F`, `Module F (X : S) : T := H(X)`), still gives axioms.
+  A `Parameter t : Type` of `T` implemented by an inductive is the
+  inductive in the expansion while code outside it may refer to the
+  constant `t` (as in a non-functor module with an opaque signature).
 
 - **Typed mode (default).** Inductive types become `pub(all) enum`s
   (records with all fields named become `pub(all) struct`s, built with
@@ -1666,10 +1672,17 @@ selects it.
   original (`pub type L_t = VA_t`), and its constructors, record fields
   and conversions are those of the original, when that one is extracted
   (`mb_equivs`, `mb_canon`); otherwise the copy is printed as usual.
+  Singletons (a type alias anyway), inductives represented by `RocqObj`
+  and custom inductives are always printed as usual. The tables persist
+  across extraction commands (as `mb_inds`); unlike OCaml, the original
+  is not added to the extracted code: two copies of an inductive that is
+  not itself extracted are distinct MoonBit types.
 - **Customs without universal representation.** A modular extraction
   prints the conversions of every inductive (another file may use them):
   there, a component of a custom type that has no universal box converts
-  by aborting; universal code that uses one is still an error.
+  by aborting; universal code that uses one is still an error, unless
+  it goes through the conversions of an inductive containing it (which
+  then abort at run time).
 - **Syntax.** A `match` or an `if` that is the subject of a `match` or
   the condition of an `if` is parenthesized (MoonBit rejects it bare).
 - **Local functions.** MoonBit does not generalize local definitions, and
@@ -1678,7 +1691,9 @@ selects it.
   arguments may have been removed by the optimizations. Without types to
   tell, the typed printer inlines every `let` whose definition is a
   function (`MLletin(_, MLlam(..), _)`, by `ast_subst`): a function is a
-  value, so the meaning is unchanged, at the cost of duplicated code.
+  value, so the meaning is unchanged, at the cost of duplicated code
+  (exponential in the worst case: nested local functions each using the
+  previous one twice; CompCert's extraction is fine).
 - **Limitations.** No type reconstruction: polymorphic recursion and
   polymorphic local fixpoints, which MoonBit cannot generalize, are not
   detected (the generated code then fails to type-check; universal mode

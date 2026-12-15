@@ -1,6 +1,6 @@
 (* Patterns of CompCert: applications of functors with an opaque signature
    (extracted from the implementation of the functor, not as axioms), also
-   nested in a functor; a match or an if as the subject of a match or the
+   nested in a functor; copies of inductives in a functor; a match or an if as the subject of a match or the
    condition of an if (parenthesized); a polymorphic local function used at
    two types (inlined: MoonBit does not generalize local definitions). *)
 Require Corelib.extraction.Extraction.
@@ -77,6 +77,20 @@ Definition t_lat : nat :=
   | _ => 0
   end.
 
+(* the same with a singleton inductive (a type alias, not an alias of the
+   original) *)
+Module Ab2.
+  Inductive w' := W (n : nat).
+  Definition t := w'.
+  Definition bot := W 1.
+  Definition join (x y : t) := match x, y with W a, W b => W (a + b) end.
+End Ab2.
+Module AbW := Solver Ab2.
+Definition t_w : nat :=
+  match AbW.fix3 (fun x => match x with Ab2.W n => Ab2.W (n + n) end) with
+  | Ab2.W n => n
+  end.
+
 Definition input := cons 3 (cons 1 (cons 4 (cons 1 (cons 5 nil)))).
 Definition t_sort := S.sort input.
 Definition t_both := T.sort_both input.
@@ -101,5 +115,6 @@ Definition t_lens := lens input (cons true nil).
 Example e3 : t_nested = 26 := eq_refl.
 Example e4 : t_lens = 12 := eq_refl.
 Example e5 : t_lat = 6 := eq_refl.
+Example e6 : t_w = 8 := eq_refl.
 
-Extraction "functors.mbt" t_sort t_both t_nested t_lens t_lat.
+Extraction "functors.mbt" t_sort t_both t_nested t_lens t_lat t_w.

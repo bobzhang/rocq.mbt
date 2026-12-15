@@ -12,4 +12,5 @@ fn main {
   println(@lib.t_nested)
   println(@lib.t_lens)
   println(@lib.t_lat)
+  println(@lib.t_w)
 }
