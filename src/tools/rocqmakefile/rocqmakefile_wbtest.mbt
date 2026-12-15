@@ -328,9 +328,10 @@ test "rocq makefile: emptyprefix, defs, --rocq-package, META generation" {
     "-f", "_CoqProject", "-o", "Makefile", "-coqlib", coqlib, "-generate-meta-for-package",
     "foo", "--package-version", "1.0", "--no-rocq-package-warning",
   ])
-  assert_eq(
-    err, "Warning: native compilation is globally deactivated by the configure flag\n",
-  )
+  // Coq_config.native_compiler is NativeOn(ondemand=true) (PORTING.md,
+  // Native compiler): no "native compilation is globally deactivated"
+  // warning
+  assert_eq(err, "")
   let conf = read_file(dir + "/Makefile.conf")
   assert_true(
     conf.contains("\nCOQMF_COQLIBS = -I src  -R theories '' -R src ''\n"),

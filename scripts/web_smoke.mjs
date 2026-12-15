@@ -122,6 +122,7 @@ const CHECKS = {
     check(out.includes("= fun n : nat => S (S n)\n     : nat -> nat"), "open term");
     check(out.includes("= 10 :: 11 :: 12 :: 13 :: nil"), "cofixpoint");
     check(out.includes("eq_refl <<: Nat.eqb (fact 6) 720 = true"), "native cast");
+    check(out.includes("The command has indeed failed with message:\nStack overflow in native_compute"), "stack overflow is an error");
   },
   "extraction-moonbit"(steps) {
     const out = allText(steps);

@@ -1898,6 +1898,9 @@ WebAssembly (GC and tail calls) and runs it with a WebAssembly engine.
   VM conversion, as upstream (`src/kernel/nativeconv.mbt`, which holds
   `w_native_disabled`, upstream's wrapper `native_conv` and the fallback;
   src/nativecomp installs the compiler in `Nativeconv.native_conv_hook`).
+  Consequently `rocq makefile` does not print "native compilation is
+  globally deactivated by the configure flag" for `-native-compiler
+  yes|ondemand` in a project file.
 - **Trust.** Wasmoon is young and unaudited, so it is kept out of the
   default kernel path: it is used only by explicit `native_compute`,
   `Eval native_compute`, `native_cast_no_check` and `<<:` casts, exactly

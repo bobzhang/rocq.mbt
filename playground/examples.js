@@ -397,6 +397,12 @@ Check (eq_refl true <<: Nat.eqb (fact 6) 720 = true).
 
 Goal fact 5 = 120.
 Proof. native_compute. reflexivity. Qed.
+
+(* the computation runs on the browser's stack: a very deep recursion is
+   reported as an error (the native driver has a larger stack) *)
+Fixpoint deep (n : nat) : bool :=
+  match n with 0 => true | S m => negb (deep m) end.
+Fail Eval native_compute in deep (Nat.pow 10 6).
 `,
   },
 ];
