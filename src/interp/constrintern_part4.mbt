@@ -1626,8 +1626,9 @@ fn cint_h_cases(
     match_from_in = match_td.rev().concat(match_from_in)
   }
   let tms = inds
-  let env2 = ex_ids
-    .union(as_in_vars)
+  // [Id.Set.fold] visits the identifiers in [Id.compare] order, which
+  // numbers the binders dumped to the .glob file.
+  let env2 = @kernel.id_set_elements(ex_ids.union(as_in_vars))
     .fold(init=cint_restart_lambda_binders(env), (bli, v) => cint_push_name_env(
       dump=true,
       lvar.1,
