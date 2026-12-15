@@ -1160,6 +1160,7 @@ fn[V] get_construct_info(
 /// context prefix before the recursive argument.
 fn get_fix_struct(
   env : Env,
+  evars : EvarHandler,
   i : Int,
   t : Constr,
   accu : @list.List[BinderAnnot],
@@ -1169,10 +1170,10 @@ fn get_fix_struct(
   let mut t = t
   let mut accu = accu
   while true {
-    match env.whd_all(t) {
+    match env.whd_all(evars~, t) {
       Prod(na, dom, t1) =>
         if i == 0 {
-          let dom = env.whd_all(dom)
+          let dom = env.whd_all(evars~, dom)
           let (dom, _) = decompose_app(dom)
           match dom {
             Ind(ind, _) => return (ind, accu.prepend(na))
@@ -1305,6 +1306,7 @@ fn[V] gl_lambda_of_constr(
       let ltypes = gl_lambda_of_args(ctx, env, sigma, 0, type_bodies)
       let structs = Array::makei(pos.length(), j => get_fix_struct(
         env,
+        sigma.evars_val,
         pos[j],
         type_bodies[j],
         @list.List([]),
@@ -1342,6 +1344,7 @@ fn[V] gl_lambda_of_constr(
       let env = env.push_rec_types(cfx.decl)
       let ndef = type_bodies.length()
       let rec_bodies = Array::makei(ndef, j => env.eta_expand(
+        evars=sigma.evars_val,
         rec_bodies[j],
         lift(ndef, type_bodies[j]),
       ))

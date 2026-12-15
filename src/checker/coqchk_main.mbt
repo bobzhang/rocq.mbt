@@ -281,6 +281,8 @@ fn chk_make_senv() -> @kernel.SafeEnvironment raise {
   // (Coq_config.bytecode_compiler is true: the warning
   // bytecode-compiler-disabled is never emitted, see the header)
   enable_vm.val = chk_enable_vm.val
+  // Safe_checking.vm_library_of: the checker's VM flag, not the libraries'
+  @kernel.vm_compile_with_env_flag.val = chk_enable_vm.val
   let senv = @kernel.set_VM(chk_enable_vm.val, senv)
   let senv = @kernel.set_allow_sprop(true, senv) // be smarter later
   @kernel.set_native_compiler(false, senv)
@@ -758,6 +760,7 @@ fn chk_reset() -> Unit {
   chk_compile_list.clear()
   axiom_free.val = false
   enable_vm.val = false
+  @kernel.vm_compile_with_env_flag.val = false
   memory_stat.val = false
 }
 

@@ -519,11 +519,21 @@ flag `enable_VM` (`-bytecode-compiler yes|no`).
   segment of .vo files. Here it is compiled on demand
   (`Vmlibrary.constant_body_code`), the first time the VM needs it, in the
   global environment with the typing flags of the declaration, and cached
-  per declaration (canonical name and physical identity of the
+  per declaration (user name and physical identity of the
   `ConstantBody`, which also keys the slot of its value in the global
   table, upstream's `Environ.constant_key`). So the .vo format is unchanged
   and the warning `bytecode-compiler-failed-compilation` is printed when
   the constant is first used by the VM rather than when it is declared.
+  Consequences: `rocq check -bytecode-compiler yes` compiles with the
+  checker's VM flag rather than the declaration's
+  (`Vmlibrary.vm_compile_with_env_flag`; upstream recompiles every checked
+  library, `Safe_checking.vm_library_of`); `Mod_typing.check_with_def`
+  gives fresh `ConstantBody` records to the fields after the redefined
+  one, so that code cached where that field has one body is not reused
+  in the next `with Definition` of a chain (upstream: a fresh
+  `constant_key` per `add_constant`); the compilation unfolds the private
+  constants of a proof through the evar handler (upstream compiles them
+  in the environment where the earlier ones are pushed).
 - **Fixed upstream bug in `Vnorm.nf_cofix`.** Upstream reads the bodies
   of a cofixpoint with the types `cft.(i)` unlifted, although they are
   read under the cofixpoints pushed by `push_rec_types`; under outer

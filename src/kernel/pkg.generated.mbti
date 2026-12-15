@@ -1996,6 +1996,8 @@ pub fn vm_codom(Value) -> Value
 
 pub fn vm_compile(share~ : Bool, fail_on_error~ : Bool, Env, GenlambdaEvars, Constr) -> (Array[Bool], ToPatch, Patches)? raise
 
+pub let vm_compile_with_env_flag : @ref.Ref[Bool]
+
 pub fn vm_conv(ConvPb, Env, Constr, Constr) -> Result[Unit, Unit] raise
 
 pub fn[S, E] vm_conv_gen(ConvPb, GenlambdaEvars, Env, S, UniverseCompare[S, E], Constr, Constr) -> Result[S, E?] raise

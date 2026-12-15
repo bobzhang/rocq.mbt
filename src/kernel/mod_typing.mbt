@@ -50,6 +50,31 @@ fn split_struc(
 }
 
 ///|
+/// The fields [after] a [with Definition], with fresh [ConstantBody] records
+/// (deviation). The VM caches the code and the value of a constant per
+/// declaration record ([Vmlibrary.constant_body_code] and
+/// [Vmsymtable.slot_for_getglobal]), compiled on demand in the environment of
+/// the caller, where the code may depend on the other constants (argument
+/// erasure, inlining, their values). Upstream compiles the code at
+/// declaration time and gives every constant added to an environment a fresh
+/// cache key ([Environ.add_constant_key]). The fields after the redefined
+/// one may refer to it: sharing their records with the original signature
+/// would let code cached in the environment of one [with Definition] be
+/// reused in another, where the redefined constant has a different body.
+fn mod_typing_fresh_struc(struc : StructureBody) -> StructureBody {
+  struc.map(field => match field {
+    (l, SFBconst(cb)) => (l, SFBconst({ ..cb, const_body: cb.const_body }))
+    (l, SFBmodule(mb)) =>
+      match mb.mod_type {
+        NoFunctor(s) =>
+          (l, SFBmodule({ ..mb, mod_type: NoFunctor(mod_typing_fresh_struc(s)) }))
+        _ => field
+      }
+    _ => field
+  })
+}
+
+///|
 /// [before @ (lab, field) :: after]
 fn mod_typing_rebuild_struc(
   before : StructureBody,
@@ -286,7 +311,15 @@ fn[S] check_with_def(
       const_type: typ,
       const_universes: univs,
     }
-    (mod_typing_rebuild_struc(before, lab, SFBconst(cb1), after), ctx1)
+    (
+      mod_typing_rebuild_struc(
+        before,
+        lab,
+        SFBconst(cb1),
+        mod_typing_fresh_struc(after),
+      ),
+      ctx1,
+    )
   } else {
     // Definition inside a sub-module
     let mb = match spec {
@@ -306,7 +339,15 @@ fn[S] check_with_def(
           mod_delta(mb),
         )
         let mb1 = replace_module_body(struc1, mod_delta(mb), mb)
-        (mod_typing_rebuild_struc(before, lab, SFBmodule(mb1), after), cst)
+        (
+          mod_typing_rebuild_struc(
+            before,
+            lab,
+            SFBmodule(mb1),
+            mod_typing_fresh_struc(after),
+          ),
+          cst,
+        )
       }
       _ => error_abstract_module_expected(lab)
     }

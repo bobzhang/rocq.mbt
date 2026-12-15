@@ -34,6 +34,15 @@ let vm_code_cache : VmCodeCache = {
 }
 
 ///|
+/// Set by [rocq check -bytecode-compiler yes]: compile every constant with
+/// the VM flag of the environment instead of the one of its declaration.
+/// Upstream's checker recompiles the bytecode of each library it checks in
+/// its own environment ([Safe_typing.recompile_vm_library]), whose
+/// [enable_VM] is the checker's, so a library compiled with
+/// [-bytecode-compiler no] is still run by the VM there.
+pub let vm_compile_with_env_flag : Ref[Bool] = Ref(false)
+
+///|
 /// The VM code of the constant [kn] whose body is [cb] (upstream:
 /// [cb.const_body_code]).
 pub fn constant_body_code(
@@ -61,7 +70,13 @@ pub fn constant_body_code(
   let env = env
     .reset_context()
     .push_named_context(cb.const_hyps.map(d => (SecVar, d)))
-    .set_typing_flags(cb.const_typing_flags)
+    .set_typing_flags(
+      if vm_compile_with_env_flag.val {
+        { ..cb.const_typing_flags, enable_VM: env.typing_flags().enable_VM }
+      } else {
+        cb.const_typing_flags
+      },
+    )
   let code = {
     defer {
       vm_code_cache.in_progress.remove(key)

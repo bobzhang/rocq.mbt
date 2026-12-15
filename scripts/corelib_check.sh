@@ -26,4 +26,20 @@ start=$(date +%s)
 "$ROCQ" check -silent -boot -Q . Corelib -o $LIBS
 code=$?
 echo "rocq check: exit $code, $(echo "$LIBS" | wc -l | tr -d ' ') libraries in $(( $(date +%s) - start )) s (work directory: $WORK)"
+# -bytecode-compiler yes recompiles the libraries with the checker's VM flag
+# (upstream Safe_checking.vm_library_of): a library compiled with
+# -bytecode-compiler no, whose proof is a VMcast, is still checked by the VM.
+V=$(mktemp -d)
+cat > "$V/VmNo.v" <<'VEOF'
+From Corelib Require Import Init.Prelude.
+Definition one := 1.
+Lemma ok : one = 1.
+Proof. vm_cast_no_check (eq_refl 1). Qed.
+VEOF
+"$ROCQ" c -q -boot -Q . Corelib -R "$V" VmCheck -bytecode-compiler no "$V/VmNo.v" &&
+  "$ROCQ" check -silent -boot -Q . Corelib -R "$V" VmCheck -bytecode-compiler yes VmCheck.VmNo
+vcode=$?
+rm -rf "$V"
+echo "rocq check -bytecode-compiler yes on a library compiled without the VM: exit $vcode"
+[ $code -eq 0 ] && code=$vcode
 exit $code
