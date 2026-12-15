@@ -160,6 +160,8 @@ pub fn compute_projections(Inductive, nparamargs~ : Int32, nf_lc~ : Array[(RelCo
 
 pub fn concat_private(PrivateConstants, PrivateConstants) -> PrivateConstants
 
+pub fn constant_body_code(Env, GenlambdaEvars, KerPair, ConstantBody) -> BodyCode raise
+
 pub fn constant_has_body(ConstantBody) -> Bool
 
 pub fn constant_is_polymorphic(ConstantBody) -> Bool
@@ -224,6 +226,8 @@ pub fn decompose_lambda(Constr) -> (@list.List[(BinderAnnot, Constr)], Constr)
 
 pub fn decompose_lambda_n_decls(Int32, Constr) -> (RelContext, Constr)
 
+pub fn[V] decompose_llam(Lambda[V]) -> (Array[BinderAnnot], Lambda[V])
+
 pub fn decompose_prod_decls(Constr) -> (RelContext, Constr)
 
 pub fn decompose_prod_n_decls(Int32, Constr) -> (RelContext, Constr)
@@ -279,6 +283,8 @@ pub let empty_cooking_info : CookingInfo
 pub fn empty_delta_resolver(ModPath) -> DeltaResolver
 
 pub fn empty_environment() -> SafeEnvironment
+
+pub fn empty_evars(Env) -> GenlambdaEvars
 
 pub let empty_instance : Instance
 
@@ -510,11 +516,15 @@ pub fn[L, A] fold_with_binders((L) -> L raise?, (L, A, Constr) -> A raise?, L, A
 
 pub fn forget_inline_delta_resolver(DeltaResolver) -> DeltaResolver
 
+pub fn[V] free_rels(Lambda[V]) -> @sorted_set.SortedSet[Int32]
+
 pub fn functorize_module(Array[(MBId, GenericModuleBody)], GenericModuleBody) -> GenericModuleBody
 
 pub fn gen_conv(typed~ : Bool, ConvPb, l2r? : Bool, reds? : TransparentState, Env, evars? : EvarHandler, Constr, Constr) -> Bool
 
 pub fn[S, E] generic_conv(ConvPb, l2r~ : Bool, TransparentState, Env, evars? : EvarHandler, S, UniverseCompare[S, E], Constr, Constr) -> Result[S, E?]
+
+pub fn get_alias(Env, GenlambdaEvars, KerPair) -> (KerPair, Array[Bool]) raise
 
 pub fn get_bool_constructors(Env) -> (Constructor, Constructor)
 
@@ -706,6 +716,10 @@ pub fn kni(ClosInfos, ClosTab, FConstr, @list.List[StackMember]) -> (FConstr, @l
 
 pub fn knit(ClosInfos, ClosTab, USubs, Constr, @list.List[StackMember]) -> (FConstr, @list.List[StackMember])
 
+pub fn[V] lam_lift(Int32, Lambda[V]) -> Lambda[V]
+
+pub fn[V] lambda_of_constr(GenlambdaVal[V], Env, GenlambdaEvars, Constr) -> Lambda[V] raise
+
 pub fn length_private(PrivateConstants) -> Int32
 
 pub fn leq_constr_univs(UGraph, Constr, Constr) -> Bool
@@ -743,6 +757,8 @@ pub fn lift_relevance(CookingInfo, Relevance) -> Relevance
 pub fn[A, B] lift_subst((Lift, A) -> B, Lift, Subs[A]) -> Subs[B]
 
 pub fn liftn(Int32, Int32, Constr) -> Constr
+
+pub fn lookup_constant_handler(Env, EvarHandler, KerPair) -> ConstantBody
 
 pub fn lookup_mind_specif(Env, Inductive) -> (MutualInductiveBody, OneInductiveBody)
 
@@ -784,6 +800,8 @@ pub fn mind_of_decl(KerName, MutualInductiveBody) -> KerPair
 
 pub fn mind_of_delta_kn(DeltaResolver, KerName) -> KerPair
 
+pub fn mind_reloc_tbl(OneInductiveBody) -> Array[(Int32, Int32)]
+
 pub fn mk_app(Constr, Array[Constr]) -> Constr
 
 pub fn mk_arity(RelContext, Sort) -> Constr
@@ -797,6 +815,10 @@ pub fn mk_const(KerPair) -> Constr
 pub fn mk_construct(Constructor) -> Constr
 
 pub fn mk_ind(Inductive) -> Constr
+
+pub fn[V] mk_lapp(Lambda[V], Array[Lambda[V]]) -> Lambda[V]
+
+pub fn[V] mk_llam(Array[BinderAnnot], Lambda[V]) -> Lambda[V]
 
 pub fn mk_modtype(Functorize[GenericModuleBody, Array[(String, StructureFieldBody)]], DeltaResolver) -> GenericModuleBody
 
@@ -882,6 +904,8 @@ pub fn opaque_handle_of_constant(KerPair, SafeEnvironment) -> Int32?
 
 pub fn[A] open_section(custom~ : A, Section[A]?) -> Section[A]
 
+pub fn[V] optimize(Lambda[V]) -> Lambda[V]
+
 pub fn oracle_compare(Oracle, Evaluable?, Evaluable?) -> OracleOrder
 
 pub let oracle_default : OracleLevel
@@ -891,6 +915,8 @@ pub let oracle_empty : Oracle
 pub let parray_max_length : Int64
 
 pub fn pop_private(PrivateConstants, Int32) -> (PrivateConstants, PrivateConstants)
+
+pub fn[V] pp_lam(Lambda[V]) -> @lib.Pp
 
 pub fn pr_elim_constraints((Quality) -> @lib.Pp, @sorted_set.SortedSet[ElimConstraint]) -> @lib.Pp
 
@@ -1452,6 +1478,10 @@ pub fn universes_of_private(PrivateConstants) -> ContextSet
 
 pub fn univs_of_library(CompiledLibrary) -> ((@sorted_set.SortedSet[QGlobal], @sorted_set.SortedSet[ElimConstraint]), ContextSet)
 
+pub fn[V] unsafe_mk_parray(Array[Lambda[V]], Lambda[V]) -> Lambda[V]
+
+pub fn[V] unsafe_mk_parray_val(V, Lambda[V]) -> Lambda[V]
+
 pub fn upcast_delta_resolver(ModPath, DeltaResolver) -> DeltaResolver
 
 pub fn val_of_named_context(@list.List[(VarStatus, NamedDecl)]) -> NamedContextVal
@@ -1582,6 +1612,13 @@ pub fn BinderAnnot::hash(Self) -> Int32
 pub fn BinderAnnot::make(Name, Relevance) -> Self
 pub impl @clib.VoCodec for BinderAnnot
 
+pub(all) enum BodyCode {
+  BCdefined(Array[Bool], Unit, Unit)
+  BCalias(KerPair)
+  BCconstant
+  BCuncompiled
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) struct BoundNames {
   quals : Array[Name]
@@ -1669,6 +1706,12 @@ pub fn CPrimitive::to_string(Self) -> String
 pub fn CPrimitive::types(Self) -> (RelContext, Array[IndOrType], IndOrType)
 pub fn CPrimitive::univs(Self) -> AbstractContext
 pub impl @clib.VoCodec for CPrimitive
+
+pub(all) struct CaseAnnot {
+  ci : CaseInfo
+  rtbl : Array[(Int32, Int32)]
+  finite : RecursivityKind
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct CaseBranch {
@@ -2202,6 +2245,12 @@ pub(all) enum FTerm {
   FLOCKED
 }
 
+pub(all) struct FixDecl[V] {
+  names : Array[BinderAnnot]
+  types : Array[Lambda[V]]
+  bodies : Array[Lambda[V]]
+}
+
 pub(all) enum FixGuardError {
   NotEnoughAbstractionInFixBody(Int32)
   RecCallInFixBinderType
@@ -2256,6 +2305,15 @@ pub(all) struct GenericModuleBody {
   mod_delta : DeltaResolver
 }
 pub impl @clib.VoCodec for GenericModuleBody
+
+pub(all) struct GenlambdaEvars {
+  evars_val : EvarHandler
+}
+
+pub(all) struct GenlambdaVal[V] {
+  as_value : (Int32, Array[Lambda[V]]) -> V?
+  check_inductive : (Inductive, MutualInductiveBody) -> Unit raise
+}
 
 #derive(Eq, Hash, @debug.Debug)
 pub(all) enum GlobRef {
@@ -2508,6 +2566,41 @@ pub(all) enum KindOfTerm[T] {
   KString(Bytes)
   KArray(Instance, Array[T], T, T)
 }
+
+pub(all) struct LamBranches[V] {
+  constant_branches : Array[Lambda[V]]
+  nonconstant_branches : Array[(Array[BinderAnnot], Lambda[V])]
+}
+
+pub(all) enum LamNode[V] {
+  Lrel(Name, Int32)
+  Lvar(String)
+  Levar(Int32, Array[Lambda[V]])
+  Lprod(Lambda[V], Lambda[V])
+  Llam(Array[BinderAnnot], Lambda[V])
+  Llet(BinderAnnot, Lambda[V], Lambda[V])
+  Lapp(Lambda[V], Array[Lambda[V]])
+  Lconst(KerPair, Instance)
+  Lproj(ProjRepr, Lambda[V])
+  Lprim(KerPair, Instance, CPrimitive, Array[Lambda[V]])
+  Lcase(CaseAnnot, Lambda[V], Lambda[V], LamBranches[V])
+  Lfix(Array[Int32], Array[Inductive], Int32, FixDecl[V])
+  Lcofix(Int32, FixDecl[V])
+  Lint(Int32)
+  Lparray(Array[Lambda[V]], Lambda[V])
+  Lmakeblock(Inductive, Int32, Array[Lambda[V]])
+  Luint(Int64)
+  Lfloat(Double)
+  Lstring(Bytes)
+  Lval(V)
+  Lsort(Sort)
+  Lind(Inductive, Instance)
+}
+
+pub(all) struct Lambda[V] {
+  node : LamNode[V]
+}
+pub fn[V] Lambda::node(Self[V]) -> LamNode[V]
 
 #derive(@debug.Debug)
 pub struct Level {
@@ -3843,6 +3936,8 @@ pub type ExpandInfo = EntryMap[AbstrInstInfo]
 pub type ExportedPrivateConstant = (KerPair, ExportedOpaque?)
 
 pub type Id = String
+
+pub type LamRelocTable = Array[(Int32, Int32)]
 
 pub type LibraryInfo = (DirPath, VoDigest)
 
