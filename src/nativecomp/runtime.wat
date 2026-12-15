@@ -80,6 +80,35 @@
   (global $sym_base (mut i32) (i32.const 0))
   (global $rt1 (mut eqref) (ref.null eq))
   (global $rt2 (mut eqref) (ref.null eq))
+  ;; the stack of [vs_push]/[vs_block]/[vs_pop]
+  (global $VS (mut (ref $arr)) (array.new_default $arr (i32.const 64)))
+  (global $vsn (mut i32) (i32.const 0))
+
+  ;; ---------------------------------------------------------------------
+  ;; Large structured constants: built in postfix order on a stack (flat
+  ;; code instead of deeply nested struct.new, e.g. for unary naturals)
+
+  (func $vs_push (param $v eqref)
+    (local $a (ref $arr))
+    (if (i32.eq (global.get $vsn) (array.len (global.get $VS)))
+      (then
+        (local.set $a (array.new_default $arr (i32.mul (global.get $vsn) (i32.const 2))))
+        (array.copy $arr $arr (local.get $a) (i32.const 0) (global.get $VS) (i32.const 0) (global.get $vsn))
+        (global.set $VS (local.get $a))))
+    (array.set $arr (global.get $VS) (global.get $vsn) (local.get $v))
+    (global.set $vsn (i32.add (global.get $vsn) (i32.const 1))))
+
+  ;; replaces the [n] values on top of the stack by the block [tag] of them
+  (func $vs_block (param $tag i32) (param $n i32)
+    (local $f (ref $arr))
+    (local.set $f (array.new_default $arr (local.get $n)))
+    (global.set $vsn (i32.sub (global.get $vsn) (local.get $n)))
+    (array.copy $arr $arr (local.get $f) (i32.const 0) (global.get $VS) (global.get $vsn) (local.get $n))
+    (call $vs_push (struct.new $block (local.get $tag) (local.get $f))))
+
+  (func $vs_pop (result eqref)
+    (global.set $vsn (i32.sub (global.get $vsn) (i32.const 1)))
+    (array.get $arr (global.get $VS) (global.get $vsn)))
 
   ;; ---------------------------------------------------------------------
   ;; Application

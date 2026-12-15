@@ -1,6 +1,7 @@
 (** Timings of native_compute, vm_compute and lazy (run by
-    scripts/native_compute.sh bench). In this port vm_compute uses the
-    reduction machines (there is no VM yet, see PORTING.md). *)
+    scripts/native_compute.sh bench). The native_compute timings include
+    the compilation of the dependencies (once per session) and, for the
+    first query, the instantiation of the runtime. *)
 From Corelib Require Import PrimInt63 BinNums PosDef IntDef.
 
 Definition pow2 k := Nat.iter k xO xH.

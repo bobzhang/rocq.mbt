@@ -379,8 +379,9 @@ Extraction sum_to.
 Fixpoint fact (n : nat) : nat :=
   match n with 0 => 1 | S p => n * fact p end.
 
-Eval native_compute in Nat.eqb (fact 8) 40320.
-Eval native_compute in Nat.modulo (fact 9) 1000.
+(* fact 8 is 40320 in unary notation, built by the native code *)
+Eval native_compute in Nat.eqb (fact 8) (8 * fact 7).
+Eval native_compute in Nat.modulo (fact 8) 100.
 
 (* open terms are evaluated with accumulators *)
 Eval native_compute in fun n => fact 2 + n.
@@ -393,13 +394,14 @@ Fixpoint take (n : nat) (s : stream) :=
 Eval native_compute in take 4 (from 10).
 
 (* the kernel checks native casts with the native compiler *)
-Check (eq_refl true <<: Nat.eqb (fact 6) 720 = true).
+Check (eq_refl true <<: Nat.eqb (fact 6) (6 * fact 5) = true).
 
-Goal fact 5 = 120.
+Goal fact 5 = 5 * 24.
 Proof. native_compute. reflexivity. Qed.
 
-(* the computation runs on the browser's stack: a very deep recursion is
-   reported as an error (the native driver has a larger stack) *)
+(* the computation runs on the browser's stack: a very deep recursion
+   (here a million calls) is reported as an error; the native driver has
+   a larger stack *)
 Fixpoint deep (n : nat) : bool :=
   match n with 0 => true | S m => negb (deep m) end.
 Fail Eval native_compute in deep (Nat.pow 10 6).

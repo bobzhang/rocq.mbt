@@ -233,8 +233,54 @@ fn WMod::string_code(self : WMod, s : Bytes) -> String {
 }
 
 ///|
+/// The number of nodes of [v], up to [limit].
+fn nvalue_size(v : NValue, limit : Int) -> Int {
+  match v {
+    NBlock(_, args) => {
+      let mut n = 1
+      for a in args {
+        if n >= limit {
+          break
+        }
+        n += nvalue_size(a, limit - n)
+      }
+      n
+    }
+    _ => 1
+  }
+}
+
+///|
+/// Constants of more nodes are built by flat code ([nvalue_flat]).
+let nvalue_flat_threshold : Int = 64
+
+///|
+/// The code pushing [v] on the runtime's value stack, in postfix order.
+fn WMod::nvalue_flat(self : WMod, b : StringBuilder, v : NValue) -> Unit {
+  match v {
+    NBlock(tag, args) => {
+      for a in args {
+        self.nvalue_flat(b, a)
+      }
+      b.write_string("(call $vs_block (i32.const \{tag}) (i32.const \{args.length()}))\n")
+    }
+    _ => b.write_string("(call $vs_push \{self.nvalue_code(v)})\n")
+  }
+}
+
+///|
 fn WMod::nvalue_code(self : WMod, v : NValue) -> String {
   match v {
+    NBlock(_, _) if nvalue_size(v, nvalue_flat_threshold + 1) >
+      nvalue_flat_threshold => {
+      // e.g. a unary natural number: no deeply nested expression (which the
+      // text parser and the JIT handle slowly)
+      let b = StringBuilder()
+      b.write_string("(block (result eqref)\n")
+      self.nvalue_flat(b, v)
+      b.write_string("(call $vs_pop))")
+      b.to_string()
+    }
     NConst(t) => "(ref.i31 (i32.const \{t}))"
     NUint(i) => "(struct.new $int (i64.const \{i}))"
     NFloat(f) =>

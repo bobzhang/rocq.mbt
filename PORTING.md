@@ -1850,7 +1850,13 @@ WebAssembly (GC and tail calls) and runs it with a WebAssembly engine.
     in the worker; the WebAssembly build imports the functions as
     `rocq_native`, the JavaScript build calls `globalThis.__rocq_native`;
     see `src/web/native_runner*.mbt`). A stack overflow (`RangeError`) or a
-    trap is reported as an error of the sentence.
+    trap is reported as an error of the sentence. The runner probes Wasm GC and tail
+    calls (`WebAssembly.validate`); without them the native compiler is
+    disabled. The computation runs on the worker's stack (about 1 MB in
+    browsers and Node.js): recursions of some 10^4–10^5 calls work (e.g.
+    the unary `fact 8`), deeper ones are reported as "Stack overflow in
+    native_compute"; independently, the playground's Rocq itself overflows
+    on unary numbers of a few hundred (as with `lazy` or `vm_compute`).
   Without an engine (e.g. the tests of the libraries, or a driver whose
   worker is missing), the native compiler is disabled as if configured off
   (below).
@@ -1876,6 +1882,10 @@ WebAssembly (GC and tail calls) and runs it with a WebAssembly engine.
   https://github.com/Milky2018/wasmoon/issues/700). Constructors are `i31` (constant)
   or `$block` (tag, fields), with upstream's tags (constant constructors
   from 0, blocks from 1, `mk_bool` as in OCaml).
+  Structured constants (`NValue`) of more than 64 nodes, e.g. unary
+  natural numbers, are built by flat code on a value stack of the runtime
+  (`vs_push`/`vs_block`/`vs_pop`) instead of nested `struct.new`
+  expressions, which the text parser and the JIT handle slowly.
 - **Deviations.**
   - The link information (`lk_info` in the declarations) is a side table
     of src/nativecomp (`link_table`), keyed by the constant/inductive and
