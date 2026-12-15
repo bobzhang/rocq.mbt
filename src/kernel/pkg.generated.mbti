@@ -494,7 +494,7 @@ pub fn compute_projections(Inductive, nparamargs~ : Int32, nf_lc~ : Array[(RelCo
 
 pub fn concat_private(PrivateConstants, PrivateConstants) -> PrivateConstants
 
-pub fn constant_body_code(Env, GenlambdaEvars, KerPair, ConstantBody) -> BodyCode raise
+pub fn constant_body_code(Env, GenlambdaEvars, KerPair, ConstantBody) -> PBodyCode[ToPatch] raise
 
 pub fn constant_has_body(ConstantBody) -> Bool
 
@@ -681,6 +681,8 @@ pub fn eq_lift(Lift, Lift) -> Bool
 pub fn eq_named_context_val(NamedContextVal, NamedContextVal) -> Bool
 
 pub fn eq_recarg(Recarg, Recarg) -> Bool
+
+pub fn eq_reloc_info(RelocInfo, RelocInfo) -> Bool
 
 pub fn eq_sizes((Int32, Int32), (Int32, Int32)) -> Bool
 
@@ -923,6 +925,8 @@ pub fn has_valid_relevance(Instance, Relevance, Array[Relevance]) -> Bool
 pub fn hash_annot_switch(AnnotSwitch) -> Int32
 
 pub fn hash_cast_kind(CastKind) -> Int32
+
+pub fn hash_reloc_info(RelocInfo) -> Int32
 
 pub fn hash_structured_constant(StructuredConstant) -> Int32
 
@@ -1274,6 +1278,8 @@ pub fn noccur_between(Int32, Int32, Constr) -> Bool
 
 pub fn noccurn(Int32, Constr) -> Bool
 
+pub fn non_subst_reloc_to_reloc(NonSubstReloc) -> RelocInfo
+
 pub fn norm_term(ClosInfos, ClosTab, USubs, Constr) -> Constr
 
 pub fn norm_val(ClosInfos, ClosTab, FConstr) -> Constr
@@ -1299,6 +1305,8 @@ pub let oracle_default : OracleLevel
 pub let oracle_empty : Oracle
 
 pub let parray_max_length : Int64
+
+pub fn patch((ToPatch, Patches), (RelocInfo) -> Int32 raise?) -> (Int32, Array[FvElem]) raise?
 
 pub fn pop_private(PrivateConstants, Int32) -> (PrivateConstants, PrivateConstants)
 
@@ -1432,6 +1440,10 @@ pub fn relevance_of_var(Env, String) -> Relevance raise @clib.NotFound
 
 pub fn reloc_rel(Int32, Lift) -> Int32
 
+pub fn reloc_subst(Substitution, Reloc) -> Reloc
+
+pub fn reloc_to_reloc(Array[NonSubstReloc], Reloc) -> RelocInfo
+
 pub fn remove_hyps(@sorted_set.SortedSet[String], (VarStatus, NamedDecl) -> (VarStatus, NamedDecl) raise?, NamedContextVal) -> NamedContextVal raise?
 
 pub fn replace_module_body(Array[(String, StructureFieldBody)], DeltaResolver, GenericModuleBody) -> GenericModuleBody
@@ -1563,6 +1575,8 @@ pub fn[A] subs_shft(Int32, Subs[A]) -> Subs[A]
 pub fn subst1(Constr, Constr) -> Constr
 
 pub fn subst_automaton(Substitution, Automaton[Recarg]) -> Automaton[Recarg]
+
+pub fn[A] subst_body_code(Substitution, PBodyCode[A]) -> PBodyCode[A]
 
 pub let subst_codom : SubstKind
 
@@ -1701,6 +1715,8 @@ pub fn term_of_fconstr(FConstr) -> Constr
 pub fn term_of_process(FConstr, @list.List[StackMember]) -> Constr
 
 pub fn to_constr(Lift, FConstr) -> Constr
+
+pub fn to_memory(Array[FvElem], @list.List[Instruction]) -> (ToPatch, Patches) raise
 
 pub fn too_large_code() -> Unit raise CompileError
 
@@ -1948,6 +1964,8 @@ pub fn vm_lambda_of_constr(share~ : Bool, Env, GenlambdaEvars, Constr) -> Lambda
 
 pub fn vm_lambda_val(Bool) -> GenlambdaVal[(Int32, Value)]
 
+pub let vm_max_code_words : Int32
+
 pub fn vm_nargs(Value) -> Int32
 
 pub let vm_opcode_arity : FixedArray[Int32]
@@ -2103,13 +2121,6 @@ pub(all) struct BinderAnnot {
 pub fn BinderAnnot::hash(Self) -> Int32
 pub fn BinderAnnot::make(Name, Relevance) -> Self
 pub impl @clib.VoCodec for BinderAnnot
-
-pub(all) enum BodyCode {
-  BCdefined(Array[Bool], Unit, Unit)
-  BCalias(KerPair)
-  BCconstant
-  BCuncompiled
-}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct BoundNames {
@@ -3399,6 +3410,20 @@ pub(all) struct NativeEntries[E] {
   mk_array : (Env, Instance, Parray[E], E) -> E
 }
 
+pub(all) enum NonSubstReloc {
+  SReloc_Const_sort(Sort)
+  SReloc_Const_var(String)
+  SReloc_Const_evar(Int32)
+  SReloc_Const_b0(Int32)
+  SReloc_Const_univ_instance(Instance)
+  SReloc_Const_val(Value)
+  SReloc_Const_uint(Int64)
+  SReloc_Const_float(Double)
+  SReloc_Const_string(Bytes)
+  SReloc_annot(AnnotSwitch)
+  SReloc_caml_prim(CamlPrim)
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) enum NotPrimRecordReason {
   MustNotBeSquashed
@@ -3520,6 +3545,13 @@ pub(all) enum OracleOrder {
   Same
 }
 
+pub(all) enum PBodyCode[A] {
+  BCdefined(Array[Bool], A, Patches)
+  BCalias(KerPair)
+  BCconstant
+  BCuncompiled
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) struct PConstraints {
   elims : @sorted_set.SortedSet[ElimConstraint]
@@ -3558,6 +3590,10 @@ pub fn[A, B] Parray::map(Self[A], (A) -> B raise?) -> Self[B] raise?
 pub fn[A] Parray::of_array(Array[A], A) -> Self[A]
 pub fn[A] Parray::set(Self[A], Int64, A) -> Self[A]
 pub fn[A] Parray::to_array(Self[A]) -> (Array[A], A)
+
+pub(all) struct Patches {
+  reloc_infos : Array[Reloc]
+}
 
 pub struct PathExplanation {
   // private fields
@@ -3908,6 +3944,21 @@ pub fn Relevance::is_relevant(Self) -> Bool
 pub fn Relevance::subst_fn(Self, (QVar) -> Quality raise?) -> Self raise?
 pub impl @clib.VoCodec for Relevance
 
+pub(all) enum Reloc {
+  SReloc_Const_ind(Inductive)
+  SReloc_getglobal(KerPair)
+  SReloc_indirect(Int32)
+}
+
+pub(all) enum RelocInfo {
+  Reloc_annot(AnnotSwitch)
+  Reloc_const(StructuredConstant)
+  Reloc_getglobal(KerPair)
+  Reloc_caml_prim(CamlPrim)
+}
+pub impl Eq for RelocInfo
+pub impl Hash for RelocInfo
+
 #derive(Eq, @debug.Debug)
 pub(all) enum RetroAction {
   Register_ind(PrimInd, Inductive)
@@ -4223,6 +4274,13 @@ pub(all) struct TemplateUniverses {
   template_defaults : Instance
 }
 pub impl @clib.VoCodec for TemplateUniverses
+
+pub(all) struct ToPatch {
+  tp_code : FixedArray[Int32]
+  tp_fv : Array[FvElem]
+  tp_pos : Array[Int32]
+  tp_reloc : Array[NonSubstReloc]
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct TransparentState {
@@ -4556,6 +4614,8 @@ pub(all) enum WithDeclaration {
 pub impl @clib.VoCodec for WithDeclaration
 
 // Type aliases
+pub type BodyCode = PBodyCode[ToPatch]
+
 pub type Bytecodes = @list.List[Instruction]
 
 pub type EffectHandler[A] = (Env, Constr, A) -> (Constr, ContextSet, Int32) raise

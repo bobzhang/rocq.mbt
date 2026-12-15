@@ -5,15 +5,6 @@
 // them) and keeps every argument ([BCdefined] with an empty mask).
 
 ///|
-/// Vmemitcodes.pbody_code (the code itself is not compiled yet).
-pub(all) enum BodyCode {
-  BCdefined(Array[Bool], Unit, Unit)
-  BCalias(Constant)
-  BCconstant
-  BCuncompiled
-}
-
-///|
 fn vm_quality_var_index(q : Quality) -> Int? {
   match q {
     QVar(v) => v.var_index()
@@ -52,11 +43,11 @@ pub fn constant_body_code(
           let (kn2, _) = get_alias(env, sigma, con)
           let cb2 = lookup_constant_handler(env, sigma.evars_val, kn2)
           match cb2.const_body {
-            Primitive(_) => BCdefined([], (), ())
+            Primitive(_) => BCuncompiled
             _ => BCalias(kn2)
           }
         }
-        _ => BCdefined([], (), ())
+        _ => BCuncompiled
       }
     }
   }

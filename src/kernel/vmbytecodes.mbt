@@ -192,7 +192,7 @@ pub fn pp_fv_elem(fv : FvElem) -> @lib.Pp {
 
 ///|
 fn vm_pp_lbls(l : Array[Int]) -> @lib.Pp {
-  @lib.prlist_with_sep(@lib.spc, vm_pp_lbl, @list.List::from_array(l))
+  @lib.prlist_with_sep(@lib.spc, vm_pp_lbl, @list.List(l))
 }
 
 ///|
