@@ -20,7 +20,7 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `kernel/`     | `src/kernel`       | ported (no VM/native) |
 | `library/`    | `src/library`      | ported |
 | `engine/`     | `src/engine`       | ported |
-| `pretyping/`  | `src/pretyping`    | ported (no nativenorm/vnorm) |
+| `pretyping/`  | `src/pretyping`    | ported (no nativenorm) |
 | `interp/`    | `src/interp`       | ported |
 | `parsing/`    | `src/parsing`      | ported |
 | `printing/`  | `src/printing`     | ported |
@@ -545,8 +545,9 @@ discharge against the expected results of the OCaml implementation.
 
 ### Pretyping
 
-Ported: every module of `pretyping/` except `nativenorm` and `vnorm`
-(bytecode/native compilation is out of scope), plus `tactics/indrec.ml`,
+Ported: every module of `pretyping/` except `nativenorm` (native
+compilation is out of scope; `vnorm.mbt` reads back the values of the
+bytecode VM of src/kernel), plus `tactics/indrec.ml`,
 `tactics/declareScheme.ml` and the scheme-independent part of
 `tactics/allScheme.ml` (in `indrec*.mbt`, used by pretyping tests).
 Large modules are split into `foo.mbt`, `foo_part2.mbt`, ...;

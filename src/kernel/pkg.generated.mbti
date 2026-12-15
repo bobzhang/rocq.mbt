@@ -1940,6 +1940,8 @@ pub fn[V] unsafe_mk_parray_val(V, Lambda[V]) -> Lambda[V]
 
 pub fn upcast_delta_resolver(ModPath, DeltaResolver) -> DeltaResolver
 
+pub fn usubs_cons(FConstr, USubs) -> USubs
+
 pub fn val_int(Int32) -> Value
 
 pub fn val_long(Int64) -> Value
