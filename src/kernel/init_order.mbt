@@ -41,6 +41,13 @@ fn init {
   init_vmerrors()
 }
 
+// Vmlambda (vmlambda.mbt)
+
+///|
+fn init {
+  @clib.keep_alive(vmlambda_dump)
+}
+
 // Conversion (conversion.mbt)
 
 ///|

@@ -388,6 +388,8 @@ pub fn apply_to_hyp(NamedContextVal, String, (@list.List[NamedDecl], VarStatus, 
 
 pub fn arities_of_constructors(Inductive, Instance, (MutualInductiveBody, OneInductiveBody)) -> Array[Constr]
 
+pub fn as_value(share~ : Bool, Int32, Array[Lambda[(Int32, Value)]]) -> (Int32, Value)?
+
 pub fn assumption_of_judgment(Env, Judgment) -> Relevance raise TypeError
 
 pub fn beta_app(Constr, Constr) -> Constr
@@ -597,6 +599,8 @@ pub fn dirpath_of_library(CompiledLibrary) -> DirPath
 pub fn discharge_proj_repr(CookingInfo, ProjRepr) -> ProjRepr
 
 pub let dummy_module_name : String
+
+pub fn dump_lambda_flag() -> @ref.Ref[Bool]
 
 pub let el_id : Lift
 
@@ -901,6 +905,8 @@ pub fn get_global_delta(GenericModuleBody) -> DeltaResolver
 pub fn get_int_type(Env) -> KerPair
 
 pub fn get_label_counter() -> Int32
+
+pub fn get_lval((Int32, Value)) -> Value
 
 pub fn get_pair_constructor(Env) -> Constructor
 
@@ -1937,6 +1943,10 @@ pub fn vm_codom(Value) -> Value
 pub fn vm_dom(Value) -> Value
 
 pub fn vm_field(Value, Int32) -> Value
+
+pub fn vm_lambda_of_constr(share~ : Bool, Env, GenlambdaEvars, Constr) -> Lambda[(Int32, Value)] raise
+
+pub fn vm_lambda_val(Bool) -> GenlambdaVal[(Int32, Value)]
 
 pub fn vm_nargs(Value) -> Int32
 
@@ -4605,6 +4615,10 @@ pub type UnivConstraints = @sorted_set.SortedSet[UnivConstraint]
 pub type VarianceEntry = Array[Variance?]
 
 pub type VmLabel = Int32
+
+pub type VmLambda = Lambda[(Int32, Value)]
+
+pub type VmLval = (Int32, Value)
 
 pub type VmRelocTable = Array[(Int32, Int32)]
 
