@@ -447,6 +447,7 @@ fn mb_pp_packet(
     let cs_of = cs
     let arms_to = []
     let arms_of = []
+    c.in_conv = true
     for j, l in p.ip_types {
       let l = l.to_array()
       let xs = l.mapi((i, _) => "a" + (i + 1).to_string())
@@ -476,6 +477,7 @@ fn mb_pp_packet(
         "RocqObj::Con(" + j.to_string() + ", [" + xs.join(", ") + "]) => " + v,
       )
     }
+    c.in_conv = false
     arms_of.push("_ => " + mb_abort("rocq: bad value of " + tname))
     let conv_to = mb_conv_name(c, r, true)
     let conv_of = mb_conv_name(c, r, false)

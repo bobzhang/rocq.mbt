@@ -8,12 +8,15 @@ priv struct Ctx {
   table : @extraction.State
   /// fresh names ([x__N])
   mut fresh : Int
+  /// printing the conversions of a typed inductive: a custom type without
+  /// universal representation converts by aborting (see [mb_no_box])
+  mut in_conv : Bool
 }
 
 
 ///|
 fn Ctx::new(table : @extraction.State) -> Ctx {
-  { table, fresh: 0 }
+  { table, fresh: 0, in_conv: false }
 }
 
 ///|
@@ -441,6 +444,21 @@ fn mb_conv_name(c : Ctx, r : @extraction.Global, to : Bool) -> String raise {
 }
 
 ///|
+/// The conversion of [e], of the custom type [s] that has no universal
+/// representation: an error, except in the conversions of a typed
+/// inductive ([c.in_conv]), which a modular extraction prints for every
+/// inductive (another file may use them): there, the conversion aborts.
+fn mb_no_box(c : Ctx, s : String, e : String) -> String raise {
+  let msg = "the custom type \"" + s +
+    "\" has no universal representation (supported: Bool, Int, Int64, Double, BigInt, String, Char, Bytes, Unit, Option, RocqPArray, tuples)"
+  if c.in_conv {
+    "{ ignore(" + e + "); " + mb_abort("MoonBit extraction: " + msg) + " }"
+  } else {
+    mb_fail(msg)
+  }
+}
+
+///|
 fn mb_box_custom(
   c : Ctx,
   vc : (Int, Bool) -> String?,
@@ -470,11 +488,7 @@ fn mb_box_custom(
           items.join(", ") +
           "]) }"
         }
-        _ =>
-          mb_fail(
-            "the custom type \"" + s +
-            "\" has no universal representation (supported: Bool, Int, Int64, Double, BigInt, String, Char, Bytes, Unit, Option, RocqPArray, tuples)",
-          )
+        _ => mb_no_box(c, s, e)
       }
   }
 }
@@ -503,10 +517,7 @@ fn mb_unbox_custom(
           let items = l.mapi((i, t) => mb_unbox(c, vc, t, a + "[" + i.to_string() + "]"))
           "{ let " + a + " = rocq_of_obj_Tup(" + e + "); (" + items.join(", ") + ") }"
         }
-        _ =>
-          mb_fail(
-            "the custom type \"" + s + "\" has no universal representation",
-          )
+        _ => mb_no_box(c, s, e)
       }
   }
 }
