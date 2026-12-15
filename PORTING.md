@@ -1566,7 +1566,24 @@ of `plugins/extraction` (plugin `rocq-runtime.plugins.extraction_moonbit`,
 depending on the extraction plugin; init_order.mbt declares it and calls
 `register_language(External("MoonBit"), moonbit_descr)`; linked into
 src/topbin and src/web). `plugins/extraction` is unchanged apart from
-helpers made `pub`. `Extraction Language MoonBit` selects it.
+helpers made `pub` and one hook (below). `Extraction Language MoonBit`
+selects it.
+
+- **Functor applications.** As Haskell and Scheme, MoonBit has no
+  functors: extract_env expands a functor application `F(X)` into the
+  signature computed by the kernel (`expand_mexpr`). Upstream, for a
+  functor with an opaque signature (`Module F (X : S) : T. .. End F`,
+  e.g. CompCert's `UnionFind.UF` or Kildall's `Backward_Dataflow_Solver`),
+  that signature is `T`, whose constants have no body: the application
+  is extracted as aborting axioms (upstream's Haskell and Scheme
+  extractions have the same gap; OCaml keeps `F(X)` and runs the code of
+  `F`). The MoonBit backend registers its language with
+  `register_implementation_expansion` (extract_env.mbt, not upstream):
+  for such languages, the functor at the head of the application is
+  given its implementation as signature in the environment of the
+  expansion (`implementation_env`), so the application is extracted from
+  the code of the functor, as for a functor with a transparent signature
+  (`<:`). OCaml, Haskell, Scheme and JSON are unchanged.
 
 - **Typed mode (default).** Inductive types become `pub(all) enum`s
   (records with all fields named become `pub(all) struct`s, built with
@@ -1630,7 +1647,9 @@ helpers made `pub`. `Extraction Language MoonBit` selects it.
   files, extracts each corpus file (corpus/: lists and sorting, binnums,
   records with Type fields, sigma, dependent if, mutual inductives and
   fixpoints, streams, primitives, strings, peano, separate, conservative
-  types, and review: regressions of the agy review) in typed and
+  types, review: regressions of the agy review, and functors: patterns
+  of CompCert, i.e. applications of functors with opaque signatures,
+  nested match/if, polymorphic local functions) in typed and
   universal mode into a fresh MoonBit module with a `main`, runs it on
   native, wasm-gc and js and compares with NAME.expected; then compiles
   (`moon build`) what the upstream test-suite extraction files without
@@ -1638,10 +1657,32 @@ helpers made `pub`. `Extraction Language MoonBit` selects it.
   ROCQ_NATIVE_MODE). The playground example "Verified function extracted
   to MoonBit" (web_smoke.mjs checks it) uses ExtrMoonBitBasic/Nat, which
   scripts/build_web.sh compiles and packs.
+- **Copies of inductives.** An expanded module that is a copy of another
+  (`Module L := LAT` in Kildall's `Dataflow_Solver`, applied to
+  ValueDomain's `VA`) contains copies of its inductives, whose canonical
+  kernel name is the original (upstream's core records that in
+  `ind_equiv` for OCaml only, printed `type t = M.t = ..`). The backend
+  reads it from the kernel name: a copy is printed as an alias of the
+  original (`pub type L_t = VA_t`), and its constructors, record fields
+  and conversions are those of the original, when that one is extracted
+  (`mb_equivs`, `mb_canon`); otherwise the copy is printed as usual.
+- **Customs without universal representation.** A modular extraction
+  prints the conversions of every inductive (another file may use them):
+  there, a component of a custom type that has no universal box converts
+  by aborting; universal code that uses one is still an error.
+- **Syntax.** A `match` or an `if` that is the subject of a `match` or
+  the condition of an `if` is parenthesized (MoonBit rejects it bare).
+- **Local functions.** MoonBit does not generalize local definitions, and
+  a local function that is polymorphic in Rocq may be used at several
+  types (CompCert: `let x := fun A => list_eq_dec A in ..`); its type
+  arguments may have been removed by the optimizations. Without types to
+  tell, the typed printer inlines every `let` whose definition is a
+  function (`MLletin(_, MLlam(..), _)`, by `ast_subst`): a function is a
+  value, so the meaning is unchanged, at the cost of duplicated code.
 - **Limitations.** No type reconstruction: polymorphic recursion and
-  polymorphic local lets that MoonBit cannot generalize are not detected
-  (the generated code then fails to type-check; universal mode is the
-  fallback). Submodules are flattened (clashing names are renamed by the
+  polymorphic local fixpoints, which MoonBit cannot generalize, are not
+  detected (the generated code then fails to type-check; universal mode
+  is the fallback). Submodules are flattened (clashing names are renamed by the
   usual renaming: `t`, `t0`); module types and unapplied functors are
   discarded, so code using functors is not extracted. The universal facade is omitted for polymorphic types.
   `Extract Callback`/`Extract Foreign Constant` are OCaml-only upstream.
