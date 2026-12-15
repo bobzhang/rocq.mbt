@@ -442,20 +442,51 @@ test "moonbit e2e: inductive types, polymorphic functions, matches" {
   let out = me2e_mb(
     "Mb_basic",
     (
-      #|Fixpoint rev {A} (l : list A) := match l with nil => nil | cons x t => app_l (rev t) (cons x nil) end
-      #|with app_l {A} (l m : list A) := m.
+      #|Fixpoint app_l {A} (l m : list A) := match l with nil => m | cons x t => cons x (app_l t m) end.
+      #|Fixpoint rev {A} (l : list A) := match l with nil => nil | cons x t => app_l (rev t) (cons x nil) end.
       #|Definition hd {A} (d : A) (l : list A) := match l with nil => d | cons x _ => x end.
       #|Definition test := hd O (cons (S O) nil).
-      #|Recursive Extraction test.
+      #|Recursive Extraction rev test.
     ),
   )
   inspect(out, content=(
-    #|Warning: Not a fully mutually defined fixpoint
-    #|(rev depends on app_l but not conversely).
-    #|Well-foundedness check may fail unexpectedly.
-    #| [non-full-mutual,fixpoints,default]
-    #|Error: Cannot guess decreasing argument of fix.
+    #|// Code extracted from Rocq by the MoonBit backend of extraction.
     #|
+    #|pub(all) enum Nat {
+    #|  O
+    #|  S(Nat)
+    #|}
+    #|
+    #|pub(all) enum List[A] {
+    #|  Nil
+    #|  Cons(A, List[A])
+    #|}
+    #|
+    #|pub fn[A] app_l(l : List[A], m : List[A]) -> List[A] {
+    #|  match l {
+    #|    List::Nil => m
+    #|    List::Cons(x, t) => List::Cons(x, app_l(t, m))
+    #|  }
+    #|}
+    #|
+    #|pub fn[A] rev(l : List[A]) -> List[A] {
+    #|  match l {
+    #|    List::Nil => List::Nil
+    #|    List::Cons(x, t) => app_l(rev(t), List::Cons(x, List::Nil))
+    #|  }
+    #|}
+    #|
+    #|pub fn[A] hd(d : A, l : List[A]) -> A {
+    #|  match l {
+    #|    List::Nil => d
+    #|    List::Cons(x, _) => x
+    #|  }
+    #|}
+    #|
+    #|pub let test0 : Nat = hd(Nat::O, List::Cons(Nat::S(Nat::O), List::Nil))
+    #|
+    #|
+
   ))
 }
 
@@ -1284,21 +1315,71 @@ test "moonbit e2e: Extraction to a file and an isolated declaration" {
     "Mb_file",
     (
       #|Set Extraction Output Directory "/out".
-      #|CoInductive s := C : s -> s.
-      #|CoFixpoint c := C c.
-      #|Extraction "/out/c.mbt" c.
+      #|CoInductive s : Type := C : bool -> s -> s.
+      #|CoFixpoint c := C true c.
+      #|Extraction "c" c.
       #|Extraction pred.
     ),
   )
   inspect(out, content=(
-    #|Error: System error: "/out/c.mbt: No such file or directory"
+    #|pub fn pred(n : Nat) -> Nat {
+    #|  match n {
+    #|    Nat::O => n
+    #|    Nat::S(u) => u
+    #|  }
+    #|}
     #|
+    #|
+
   ))
   inspect(me2e_files(), content=(
-    #|[]
+    #|[/out/c.mbt]
+
   ))
-  inspect(me2e_file("/out/c.mbt").contains("pub struct RocqLazy[T]"), content=(
-    #|false
+  inspect(me2e_file("/out/c.mbt"), content=(
+    #|// Code extracted from Rocq by the MoonBit backend of extraction.
+    #|
+    #|pub(all) enum Bool0 {
+    #|  True
+    #|  False
+    #|}
+    #|
+    #|pub(all) enum S {
+    #|  C(Bool0, RocqLazy[S])
+    #|}
+    #|
+    #|pub fn c() -> RocqLazy[S] {
+    #|  RocqLazy::make(fn() { S::C(Bool0::True, c()) })
+    #|}
+    #|
+    #|
+    #|// Runtime: memoized lazy values (coinductive types).
+    #|pub struct RocqLazy[T] {
+    #|  mut thunk : (() -> T)?
+    #|  mut value : T?
+    #|}
+    #|
+    #|pub fn[T] RocqLazy::make(f : () -> T) -> RocqLazy[T] {
+    #|  { thunk: Some(f), value: None }
+    #|}
+    #|
+    #|pub fn[T] RocqLazy::force(self : RocqLazy[T]) -> T {
+    #|  match self.value {
+    #|    Some(v) => v
+    #|    None =>
+    #|      match self.thunk {
+    #|        Some(f) => {
+    #|          self.thunk = None
+    #|          let v = f()
+    #|          self.value = Some(v)
+    #|          v
+    #|        }
+    #|        None => abort("rocq: lazy value forced during its own computation")
+    #|      }
+    #|  }
+    #|}
+    #|
+
   ))
 }
 

@@ -597,14 +597,15 @@ fn mb_is_coind_type(c : Ctx, t : @extraction.MlType) -> Bool {
 /// (the types of the literals [MLuint], [MLfloat], [MLstring],
 /// [MLparray]).
 fn mb_prim_type(r : @extraction.Global) -> String? {
-  if @library.check_ref("num.int63.type", r.glob) {
+  guard r.glob is ConstRef(kn) else { None }
+  let env = @library.Global::env()
+  if env.is_int63_type(kn) {
     Some("Int64")
-  } else if @library.check_ref("num.float.type", r.glob) {
+  } else if env.is_float64_type(kn) {
     Some("Double")
-  } else if @library.check_ref("strings.pstring.type", r.glob) {
+  } else if env.is_string_type(kn) {
     Some("Bytes")
-  } else if @extraction.label_of_r(r) == "array" &&
-    @extraction.modpath_of_r(r).to_string().contains("PrimArray") {
+  } else if env.is_array_type(kn) {
     Some("RocqPArray[$0]")
   } else {
     None
