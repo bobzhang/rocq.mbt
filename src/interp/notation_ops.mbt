@@ -1003,12 +1003,15 @@ pub fn[A] glob_constr_of_notation_constr_with_binders(
     NVar(id) => GVar(id)
     NApp(a, args) => {
       let e = (h.no)(e)
-      let fa = f(e, a)
-      @pretyping.mk_gapp(fa, args.map(x => f(e, x))).get()
+      // OCaml evaluates [mkGApp (f e a) (List.map (f e) args)] right to
+      // left: the arguments, then the head.
+      let fargs = args.map(x => f(e, x))
+      @pretyping.mk_gapp(f(e, a), fargs).get()
     }
     NProj(p, args, c) => {
       let e = (h.no)(e)
-      GProj(p, args.map(x => f(e, x)), f(e, c))
+      let fc = f(e, c)
+      GProj(p, args.map(x => f(e, x)), fc)
     }
     NList(x, y, iter, tail, swap) | NBinderList(x, y, iter, tail, swap) => {
       let t = f(e, tail)
@@ -1064,10 +1067,14 @@ pub fn[A] glob_constr_of_notation_constr_with_binders(
       let (e2, disjpat, na, bk, t) = g(e, na, t)
       nops_test_implicit_argument_mark(bk)
       match disjpat {
-        None => GLetIn(na, None, f((h.restart_lambda)(e), b), t, f(e2, c))
+        None => {
+          let fc = f(e2, c)
+          GLetIn(na, None, f((h.restart_lambda)(e), b), t, fc)
+        }
         Some((disjpat, _id)) => {
           nops_test_pattern_cast(t)
-          nops_apply_cases_pattern_term(loc, disjpat, f(e, b), f(e2, c)).get()
+          let fc = f(e2, c)
+          nops_apply_cases_pattern_term(loc, disjpat, f(e, b), fc).get()
         }
       }
     }
@@ -1135,6 +1142,8 @@ pub fn[A] glob_constr_of_notation_constr_with_binders(
         nal,
       )
       let (e3, na) = nops_protect(g, e, na)
+      let fc = f(e2, c)
+      let fb = f(e, b)
       GLetTuple(
         nal,
         (
@@ -1144,25 +1153,20 @@ pub fn[A] glob_constr_of_notation_constr_with_binders(
             Some(p) => Some(f(e3, p))
           },
         ),
-        f(e, b),
-        f(e2, c),
+        fb,
+        fc,
       )
     }
     NIf(c, (na, po), b1, b2) => {
       let e = (h.no)(e)
       let (e2, na) = nops_protect(g, e, na)
-      GIf(
-        f(e, c),
-        (
-          na,
-          match po {
-            None => None
-            Some(p) => Some(f(e2, p))
-          },
-        ),
-        f(e, b1),
-        f(e, b2),
-      )
+      let fb2 = f(e, b2)
+      let fb1 = f(e, b1)
+      let fpo = match po {
+        None => None
+        Some(p) => Some(f(e2, p))
+      }
+      GIf(f(e, c), (na, fpo), fb1, fb2)
     }
     NRec(fk, idl, dll, tl, bl) => {
       let mut e = (h.no)(e)
@@ -1172,6 +1176,7 @@ pub fn[A] glob_constr_of_notation_constr_with_binders(
           (e, d : (@kernel.Name, NotationConstr?, NotationConstr)) => {
             let (na, oc, b) = d
             let (e, na) = nops_protect(g, e, na)
+            let fb = f(e, b)
             let decl : @pretyping.GlobDecl = (
               na,
               None,
@@ -1180,7 +1185,7 @@ pub fn[A] glob_constr_of_notation_constr_with_binders(
                 None => None
                 Some(c) => Some(f(e, c))
               },
-              f(e, b),
+              fb,
             )
             (e, decl)
           },
@@ -1197,9 +1202,13 @@ pub fn[A] glob_constr_of_notation_constr_with_binders(
         e2 = e3
         idl2.push(nops_name_to_ident(na))
       }
-      GRec(fk, idl2, dll2, tl.map(x => f(e, x)), bl.map(x => f(e2, x)))
+      let fbl = bl.map(x => f(e2, x))
+      GRec(fk, idl2, dll2, tl.map(x => f(e, x)), fbl)
     }
-    NCast(c, k, t) => GCast(f(e, c), k, f((h.slide)(e), t))
+    NCast(c, k, t) => {
+      let ft = f((h.slide)(e), t)
+      GCast(f(e, c), k, ft)
+    }
     NSort(x) => GSort(x)
     NHole(x) => GHole(x)
     NGenarg(arg) => GGenarg(arg)
@@ -1207,7 +1216,11 @@ pub fn[A] glob_constr_of_notation_constr_with_binders(
     NInt(i) => GInt(i)
     NFloat(f) => GFloat(f)
     NString(s) => GString(s)
-    NArray(t, def, ty) => GArray(None, t.map(x => f(e, x)), f(e, def), f(e, ty))
+    NArray(t, def, ty) => {
+      let fty = f(e, ty)
+      let fdef = f(e, def)
+      GArray(None, t.map(x => f(e, x)), fdef, fty)
+    }
   }
   lt(r)
 }

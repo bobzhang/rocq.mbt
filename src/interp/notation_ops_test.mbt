@@ -518,3 +518,53 @@ test "reserve: declare and find reserved types" {
   )
   assert_eq(id, "nres")
 }
+
+///|
+/// [glob_constr_of_notation_constr_with_binders] interprets the subterms of
+/// a notation in OCaml's evaluation order (constructor and function
+/// arguments right to left), which decides the order of the side effects of
+/// the callback: Constrintern's interning of the notation arguments, whose
+/// references are dumped to the .glob file in that order (CompCert's
+/// `Notation "a # b" := (a b)`: `rs#PC` dumps `PC` before `rs`).
+test "glob_constr_of_notation_constr_with_binders: evaluation order" {
+  fn order(nc : @interp.NotationConstr) -> String raise {
+    let log : Array[String] = []
+    let f : (Unit, @interp.NotationConstr) -> @pretyping.GlobConstr raise = (
+      _u,
+      x,
+    ) => {
+      match x {
+        NVar(id) => log.push(id)
+        _ => ()
+      }
+      nopt_var("_")
+    }
+    let g : @interp.NotationBinderFun[Unit] = (u, na, t) => {
+      (u, None, na, @pretyping.BindingKind::Explicit, t)
+    }
+    ignore(@interp.glob_constr_of_notation_constr_with_binders(g, f, (), nc))
+    log.join(" ")
+  }
+  let v = (id : String) => @interp.NotationConstr::NVar(id)
+  // mkGApp (f e a) (List.map (f e) args)
+  assert_eq(order(NApp(v("hd"), @list.List([v("a1"), v("a2")]))), "a1 a2 hd")
+  // GCast (f e c, k, f (h.slide e) t)
+  assert_eq(order(NCast(v("c"), None, v("t"))), "t c")
+  // GIf (f e c, (na, Option.map (f e') po), f e b1, f e b2)
+  assert_eq(
+    order(NIf(v("c"), (Anonymous, Some(v("p"))), v("b1"), v("b2"))),
+    "b2 b1 p c",
+  )
+  // the type first (let-bound), then GLetIn (na, None, f e b, t, f e' c)
+  assert_eq(order(NLetIn(Name("x"), v("b"), Some(v("t")), v("c"))), "t c b")
+  // GLetTuple (nal, (na, Option.map (f e'') po), f e b, f e' c)
+  assert_eq(
+    order(NLetTuple(@list.List([]), (Anonymous, Some(v("p"))), v("b"), v("c"))),
+    "c b p",
+  )
+  // GArray (None, Array.map (f e) t, f e def, f e ty)
+  assert_eq(
+    order(NArray([v("x1"), v("x2")], v("def"), v("ty"))),
+    "ty def x1 x2",
+  )
+}
