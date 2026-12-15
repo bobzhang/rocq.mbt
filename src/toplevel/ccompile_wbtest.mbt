@@ -592,3 +592,75 @@ test "compile: Print Assumptions finds the opaque proof by its handle" {
     ),
   )
 }
+
+///|
+/// The .glob file lists the references in the order upstream interns them,
+/// with the same binder numbers (found compiling CompCert; the expected file
+/// is upstream's): the variables of an "in" clause are bound in [Id.compare]
+/// order (Id.Set.fold), and the arguments of a notation [(a b)] are
+/// interned before its head (OCaml's right-to-left evaluation).
+test "compile: .glob order of notation arguments and match binders" {
+  let dir = tc_tmpdir("globorder")
+  defer tc_rm_rf(dir)
+  tc_write(
+    dir + "/G.v",
+    (
+      #|Inductive nat : Set := O : nat | S : forall _ : nat, nat.
+      #|Inductive T : forall (_ : nat) (_ : nat), Set := C : T O O.
+      #|Definition f (x : T O O) := match x in T word symbs return T symbs word with C => C end.
+      #|Notation "a # b" := (a b) (at level 1, only parsing).
+      #|Definition g (rs : forall _ : nat, nat) := rs#O.
+      #|
+    ),
+  )
+  inspect(tc_compile(["-noinit", "-R", dir, "Lib", dir + "/G.v"]), content="")
+  let glob = tc_read(dir + "/G.glob")
+  inspect(
+    glob.split("\n").drop(1).map(s => s.to_string()).collect().join("\n"),
+    content=(
+      #|FLib.G
+      #|ind 10:12 <> nat
+      #|constr 23:23 <> O
+      #|constr 33:33 <> S
+      #|R27:29 Lib.G <> nat:1 ind
+      #|R48:50 Lib.G <> nat:1 ind
+      #|R53:55 Lib.G <> nat:1 ind
+      #|scheme 10:12 <> nat_rect
+      #|scheme 10:12 <> nat_ind
+      #|scheme 10:12 <> nat_rec
+      #|scheme 10:12 <> nat_sind
+      #|ind 68:68 <> T
+      #|constr 107:107 <> C
+      #|R84:86 Lib.G <> nat ind
+      #|R94:96 Lib.G <> nat ind
+      #|R111:111 Lib.G <> T:3 ind
+      #|R115:115 Lib.G <> O constr
+      #|R113:113 Lib.G <> O constr
+      #|scheme 68:68 <> T_rect
+      #|scheme 68:68 <> T_ind
+      #|scheme 68:68 <> T_rec
+      #|scheme 68:68 <> T_sind
+      #|def 129:129 <> f
+      #|R136:136 Lib.G <> T ind
+      #|R138:138 Lib.G <> O constr
+      #|R140:140 Lib.G <> O constr
+      #|binder 132:132 <> x:5
+      #|R152:152 Lib.G <> x:5 var
+      #|R157:157 Lib.G <> T ind
+      #|R177:177 Lib.G <> T ind
+      #|R179:183 Lib.G <> symbs:6 var
+      #|R185:188 Lib.G <> word:7 var
+      #|R195:195 Lib.G <> C constr
+      #|R200:200 Lib.G <> C constr
+      #|not 216:216 <> :::x_'#'_x
+      #|def 272:272 <> g
+      #|R291:293 Lib.G <> nat ind
+      #|R296:298 Lib.G <> nat ind
+      #|binder 275:276 <> rs:9
+      #|R306:306 Lib.G <> :::x_'#'_x not
+      #|R307:307 Lib.G <> O constr
+      #|R304:305 Lib.G <> rs:9 var
+      #|
+    ),
+  )
+}
