@@ -946,6 +946,30 @@ pub fn extract_constr(
 }
 
 ///|
+/// Not upstream (for the MoonBit backend): for the constructor [r], which
+/// of the arguments bound by a pattern (the arguments that are not
+/// implicit) survive in the extracted constructor type, as
+/// [filter_extracted_constructor_types] decides. With [Extraction
+/// Conservative Types], patterns and constructor applications keep the
+/// logical arguments that the type drops.
+pub fn extracted_constructor_mask(
+  table : State,
+  env : @kernel.Env,
+  r : Global,
+) -> Array[Bool] raise {
+  guard r.glob is ConstructRef({ ind: { mind, idx: i }, idx: j }) else { [] }
+  let ind = extract_ind(table, env, mind, r.inst)
+  let implicits = implicits_of_global(r)
+  let res = []
+  for k, t in ind.ind_packets[i].ip_types[j - 1].to_array() {
+    if !implicits.contains(1 + ind.ind_nparams + k) {
+      res.push(!isTdummy(extr_expand(table, env, t)))
+    }
+  }
+  res
+}
+
+///|
 /// Extraction's [extract_inductive table env kn inst].
 pub fn extraction_extract_inductive(
   table : State,

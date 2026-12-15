@@ -147,6 +147,8 @@ pub fn extract_inductive(@lib.CAst[@library.FullPath], String, @list.List[String
 
 pub fn extract_with_type(State, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> (@list.List[String], MlType)? raise
 
+pub fn extracted_constructor_mask(State, @kernel.Env, Global) -> Array[Bool] raise
+
 pub fn extraction_blacklist(@list.List[String]) -> Unit raise
 
 pub fn extraction_extract_inductive(State, @kernel.Env, @kernel.KerPair, InfvInst) -> MlInd raise

@@ -59,22 +59,24 @@ fn mb_global(c : Ctx, k : @extraction.Kind, r : @extraction.Global) -> String ra
     Some(i) if c.table.get_modular() => s.clamped_view(start=i + 1).to_owned()
     _ => s
   }
-  let s = mb_id(s)
   // the modular renaming of [common] prefixes with [Rocq_] / [rocq_] the
-  // names of the wrong case: they are recapitalized when this makes no
-  // keyword (the module prefix added below makes them distinct)
-  let s = if c.table.get_modular() {
+  // names of the wrong case: the prefix is dropped, keeping the case (the
+  // module prefix added below makes a valid name, and [Foo] / [foo] stay
+  // distinct)
+  let s = if c.table.get_modular() && !(k is Cons) {
     mb_unprefix(k, s)
   } else {
     s
   }
+  let s = mb_id(s)
   let s = match k {
     Term =>
       match s.get_char(0) {
         Some(ch) if ch >= 'A' && ch <= 'Z' => "_" + s
         _ => s
       }
-    _ => s
+    _ if c.table.get_modular() => s
+    _ => mb_upper_id(s)
   }
   if c.table.get_modular() && !(k is Cons) {
     let p = mb_module_prefix(c, r)
@@ -179,7 +181,11 @@ fn mb_type(c : Ctx, vl : Array[String], t : @extraction.MlType) -> String raise 
 fn mb_type_vars(t : @extraction.MlType, acc : Array[Int]) -> Unit {
   match t {
     Tvar(i) => if !acc.contains(i) { acc.push(i) }
-    Tglob(_, l) => for t in l { mb_type_vars(t, acc) }
+    Tglob(r, l) =>
+      match mb_alias(r) {
+        Some(u) => mb_type_vars(mb_subst(l.to_array(), u), acc)
+        None => for t in l { mb_type_vars(t, acc) }
+      }
     Tarr(a, b) => {
       mb_type_vars(a, acc)
       mb_type_vars(b, acc)
@@ -219,7 +225,7 @@ fn mb_decomp(
   let args = []
   let mut t = t
   while args.length() < n {
-    match t {
+    match mb_expand(t) {
       Tarr(a, b) => {
         args.push(a)
         t = b
@@ -234,7 +240,7 @@ fn mb_decomp(
 ///|
 /// The number of arrows of [t].
 fn mb_nb_arrows(t : @extraction.MlType) -> Int {
-  match t {
+  match mb_expand(t) {
     Tarr(_, b) => 1 + mb_nb_arrows(b)
     Tmeta({ contents: Some(u), .. }) => mb_nb_arrows(u)
     _ => 0
@@ -298,7 +304,7 @@ fn mb_box(
       }
     Tmeta({ contents: Some(u), .. }) => mb_box(c, vc, u, e)
     Tunknown | TvarPrime(_) | Tmeta(_) => e
-    Tdummy(_) | Taxiom => "RocqObj::U"
+    Tdummy(_) | Taxiom => mb_ignore(e, "RocqObj::U")
     Tarr(a, b) => {
       let f = c.fresh("f")
       let x = c.fresh("x")
@@ -341,7 +347,7 @@ fn mb_unbox(
       }
     Tmeta({ contents: Some(u), .. }) => mb_unbox(c, vc, u, e)
     Tunknown | TvarPrime(_) | Tmeta(_) => e
-    Tdummy(_) | Taxiom => "()"
+    Tdummy(_) | Taxiom => mb_ignore(e, "()")
     Tarr(a, b) => {
       let f = c.fresh("f")
       let x = c.fresh("x")
@@ -453,7 +459,7 @@ fn mb_box_custom(
         "RocqPArray" if l.length() == 1 => {
           "rocq_parray_to_obj(" + e + ", " + mb_conv_fn(c, vc, l[0], true) + ")"
         }
-        _ if s.has_prefix("(") && l.length() >= 2 => {
+        _ if mb_is_tuple_custom(s, l.length()) => {
           let xs = l.mapi((i, _) => c.fresh("t" + i.to_string()))
           let items = l.mapi((i, t) => mb_box(c, vc, t, xs[i]))
           "{ let (" +
@@ -492,7 +498,7 @@ fn mb_unbox_custom(
         "RocqPArray" if l.length() == 1 => {
           "rocq_parray_of_obj(" + e + ", " + mb_conv_fn(c, vc, l[0], false) + ")"
         }
-        _ if s.has_prefix("(") && l.length() >= 2 => {
+        _ if mb_is_tuple_custom(s, l.length()) => {
           let a = c.fresh("a")
           let items = l.mapi((i, t) => mb_unbox(c, vc, t, a + "[" + i.to_string() + "]"))
           "{ let " + a + " = rocq_of_obj_Tup(" + e + "); (" + items.join(", ") + ") }"
@@ -507,18 +513,12 @@ fn mb_unbox_custom(
 
 ///|
 fn mb_unprefix(k : @extraction.Kind, s : String) -> String {
-  let (pre, upper) = match k {
-    Term => ("rocq_", false)
-    _ => ("Rocq_", true)
+  let pre = match k {
+    Term => "rocq_"
+    _ => "Rocq_"
   }
   if s.has_prefix(pre) && s.length() > pre.length() {
-    let rest = s.clamped_view(start=pre.length()).to_owned()
-    let rest = if upper { mb_capitalize(rest) } else { mb_uncapitalize(rest) }
-    if moonbit_keywords.contains(rest) || rest.has_prefix(pre) {
-      s
-    } else {
-      rest
-    }
+    s.clamped_view(start=pre.length()).to_owned()
   } else {
     s
   }
@@ -533,12 +533,19 @@ fn mb_ctor_name(c : Ctx, r : @extraction.Global) -> String raise {
     Some(i) if c.table.get_modular() => s.clamped_view(start=i + 1).to_owned()
     _ => s
   }
-  let s = mb_id(s)
-  if c.table.get_modular() {
-    mb_unprefix(Cons, s)
-  } else {
-    s
+  // modular renaming: [Rocq_nil] becomes [Nil] unless another constructor
+  // of the type is named [Nil]
+  if c.table.get_modular() && s.has_prefix("Rocq_") && s.length() > 5 {
+    let n = mb_upper_id(mb_id(s.clamped_view(start=5).to_owned()))
+    let clash = match mb_ctors.val.get(r) {
+      Some((ind, i, _)) => ind.ind_packets[i].ip_consnames.iter().any(x => x == n)
+      None => true
+    }
+    if !clash && !moonbit_keywords.contains(n) {
+      return n
+    }
   }
+  mb_upper_id(mb_id(s))
 }
 
 ///|
@@ -569,7 +576,7 @@ fn mb_conv_fns(
 ///|
 /// Is [t] a coinductive type?
 fn mb_is_coind_type(c : Ctx, t : @extraction.MlType) -> Bool {
-  match t {
+  match mb_expand(t) {
     Tglob(r, _) => mb_is_coind(c, r)
     _ => false
   }
@@ -593,4 +600,37 @@ fn mb_prim_type(r : @extraction.Global) -> String? {
   } else {
     None
   }
+}
+
+///|
+/// [t] with its type abbreviations (and singleton inductives) expanded at
+/// the head.
+fn mb_expand(t : @extraction.MlType) -> @extraction.MlType {
+  match t {
+    Tglob(r, l) =>
+      match mb_alias(r) {
+        Some(u) => mb_expand(mb_subst(l.to_array(), u))
+        None => t
+      }
+    Tmeta({ contents: Some(u), .. }) => mb_expand(u)
+    _ => t
+  }
+}
+
+///|
+/// [v], after evaluating [e] (unless it is a variable or a literal).
+fn mb_ignore(e : String, v : String) -> String {
+  if mb_is_path(e) || e == "()" {
+    v
+  } else {
+    "{ ignore(" + e + "); " + v + " }"
+  }
+}
+
+///|
+/// Is the custom type [s] the tuple of its [n] arguments ([($0, $1)])?
+fn mb_is_tuple_custom(s : String, n : Int) -> Bool {
+  n >= 2 &&
+  s.replace_all(old=" ", new="") ==
+  "(" + Array::makei(n, i => "$" + i.to_string()).join(",") + ")"
 }

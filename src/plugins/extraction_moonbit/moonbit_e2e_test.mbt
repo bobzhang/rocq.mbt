@@ -1400,8 +1400,9 @@ test "moonbit e2e: Separate Extraction writes one package" {
   inspect(me2e_file("/out/Mb_separate.mbt"), content=(
     #|// Code extracted from Rocq by the MoonBit backend of extraction.
     #|
-    #|pub let mb_separate_l : Datatypes_List[Datatypes_Nat] = Datatypes_List::Cons(Datatypes_Nat::O, Datatypes_List::Nil)
+    #|pub let mb_separate_l : Datatypes_list[Datatypes_nat] = Datatypes_list::Cons(Datatypes_nat::O, Datatypes_list::Nil)
     #|
+
   ))
   inspect(me2e_file("/out/rocq_runtime.mbt").contains("pub(all) enum RocqObj"), content="true")
 }

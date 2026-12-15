@@ -1,7 +1,7 @@
-fn show(l : @lib.Datatypes_List[BigInt]) -> String {
+fn show(l : @lib.Datatypes_list[BigInt]) -> String {
   match l {
-    @lib.Datatypes_List::Nil => "[]"
-    @lib.Datatypes_List::Cons(x, t) => x.to_string() + "::" + show(t)
+    @lib.Datatypes_list::Nil => "[]"
+    @lib.Datatypes_list::Cons(x, t) => x.to_string() + "::" + show(t)
   }
 }
 

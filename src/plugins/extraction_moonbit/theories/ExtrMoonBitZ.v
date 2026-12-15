@@ -3,10 +3,11 @@
     of [Pos], [N] and [Z]. [Z.div] / [Z.modulo] round towards minus
     infinity, [Z.quot] / [Z.rem] towards zero, as in Rocq (division by
     zero gives 0, the modulo gives the dividend). Requires
-    ExtrMoonBitBasic ([bool], [comparison], [prod]). *)
+    ExtrMoonBitBasic ([bool], [comparison], [prod]) and ExtrMoonBitNat
+    ([nat] as [BigInt], for the conversions [Z.of_nat], ...). *)
 
 Require Corelib.extraction.Extraction.
-Require Import Corelib.extraction.ExtrMoonBitBasic.
+Require Import Corelib.extraction.ExtrMoonBitBasic Corelib.extraction.ExtrMoonBitNat.
 Require Import Corelib.BinNums.PosDef Corelib.BinNums.NatDef Corelib.BinNums.IntDef.
 
 Extract Inductive positive => "BigInt"

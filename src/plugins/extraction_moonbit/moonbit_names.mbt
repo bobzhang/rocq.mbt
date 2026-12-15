@@ -43,23 +43,46 @@ fn mb_is_ident_char(c : Char) -> Bool {
 }
 
 ///|
-/// A valid MoonBit identifier for the (already renamed) Rocq name [s]: a
-/// prime becomes [_q], a dot [_], other characters outside [A-Za-z0-9_]
-/// become [_uXXXX].
+/// A valid MoonBit identifier for the (already renamed) Rocq name [s], by
+/// an injective encoding: after an underscore of the output, [_] is
+/// written [U_] and [U] is written [UU] (so the output never contains
+/// [__] otherwise); a prime is [__q], a dot [_] (qualified paths), another
+/// character outside [A-Za-z0-9_] is [__u<hex>_]. The generated names
+/// ([x__1], [f__u], [t__to_obj], [t__of_obj]) can therefore neither
+/// capture nor clash with a Rocq name, nor two Rocq names with each other.
 fn mb_id(s : String) -> String {
   let buf = StringBuilder()
+  let mut us = false // the output ends with an underscore
   for c in s {
-    if mb_is_ident_char(c) {
+    if c == '_' || c == '.' {
+      buf.write_string(if us { "U_" } else { "_" })
+      us = true
+    } else if c == 'U' && us {
+      buf.write_string("UU")
+      us = false
+    } else if mb_is_ident_char(c) {
       buf.write_char(c)
+      us = false
     } else if c == '\'' {
-      buf.write_string("_q")
-    } else if c == '.' {
-      buf.write_string("_")
+      buf.write_string("__q")
+      us = false
     } else {
-      buf.write_string("_u" + c.to_int().to_string(radix=16))
+      buf.write_string("__u" + c.to_int().to_string(radix=16) + "_")
+      us = true
     }
   }
   buf.to_string()
+}
+
+///|
+/// [s] made a valid name of type, type variable or constructor (starting
+/// with an uppercase letter).
+fn mb_upper_id(s : String) -> String {
+  let s = mb_capitalize(s)
+  match s.get_char(0) {
+    Some(c) if c >= 'A' && c <= 'Z' => s
+    _ => "T" + s
+  }
 }
 
 ///|
@@ -102,10 +125,7 @@ fn mb_tvars(vl : @list.List[String]) -> Array[String] {
   let res : Array[String] = []
   for v in vl {
     let v = if v.has_prefix("'") { v.clamped_view(start=1).to_owned() } else { v }
-    let mut n = mb_capitalize(mb_id(v))
-    if n == "" || n == "_" {
-      n = "T"
-    }
+    let mut n = if v == "" || v == "_" { "T" } else { mb_upper_id(mb_id(v)) }
     let base = n
     let mut i = 0
     while moonbit_keywords.contains(n) || res.contains(n) {

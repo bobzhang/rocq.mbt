@@ -17,12 +17,41 @@ fn mb_simple_head(h : String) -> Bool {
   if mb_is_path(h) {
     return true
   }
-  match (h.get_char(0), h.get_char(h.length() - 1)) {
-    (Some(a), Some(')')) =>
-      (mb_is_ident_char(a) || a == '@') && !h.contains("\n") && !h.has_prefix("fn(")
-    (Some('b'), Some('"')) => true
-    _ => false
+  // a path applied to arguments: [f(a, b)], whose first parenthesis closes
+  // at the end
+  let chars = h.to_array()
+  let mut i = 0
+  while i < chars.length() &&
+        (mb_is_ident_char(chars[i]) || chars[i] == '@' || chars[i] == ':' || chars[i] == '.') {
+    i = i + 1
   }
+  if i == 0 || i >= chars.length() || chars[i] != '(' || h.has_prefix("fn(") {
+    return false
+  }
+  let mut depth = 0
+  let mut in_str = false
+  let mut k = i
+  while k < chars.length() {
+    let ch = chars[k]
+    if in_str {
+      if ch == '\\' {
+        k = k + 1
+      } else if ch == '"' {
+        in_str = false
+      }
+    } else if ch == '"' {
+      in_str = true
+    } else if ch == '(' {
+      depth = depth + 1
+    } else if ch == ')' {
+      depth = depth - 1
+      if depth == 0 {
+        return k == chars.length() - 1
+      }
+    }
+    k = k + 1
+  }
+  false
 }
 
 ///|
@@ -80,6 +109,7 @@ fn mb_call(
   if n >= k {
     app(mb_paren(head) + "(" + args[:k].join(", ") + ")", args[k:])
   } else {
+    let (binds, args) = mb_bind_args(c, args)
     let xs = Array::makei(k - n, _ => c.fresh("x"))
     let mut s = mb_paren(head) + "(" + (args + xs).join(", ") + ")"
     for i = xs.length() - 1; i >= 0; i = i - 1 {
@@ -89,7 +119,7 @@ fn mb_call(
         "fn(" + xs[i] + ") { " + s + " }"
       }
     }
-    s
+    mb_with_binds(binds, s)
   }
 }
 
@@ -394,6 +424,7 @@ fn mb_tglob(c : Ctx, r : @extraction.Global, args : Array[String]) -> String rai
 ///|
 /// A constructor application in typed code.
 fn mb_tcons(c : Ctx, r : @extraction.Global, pa : Array[String]) -> String raise {
+  let pa = mb_fit_args(c, r, pa)
   match mb_custom_ctor_of(r) {
     Some(s) => return mb_custom_ctor(s, pa)
     None => ()
@@ -439,7 +470,7 @@ fn mb_tpat(
 
 ///|
 fn mb_tcons_pat(c : Ctx, r : @extraction.Global, ps : Array[String]) -> String raise {
-  let ps = mb_fit_pats(r, ps)
+  let ps = mb_fit_args(c, r, ps)
   match mb_custom_ctor_of(r) {
     Some(s) => return mb_custom_ctor_pat(s, ps)
     None => ()
@@ -477,6 +508,15 @@ fn mb_tcase(
         @lib.str("Cannot mix yet user-given match and general patterns."),
       )
     }
+    for br in pv {
+      if br.1 is Pusual(r) &&
+        mb_fit_args(c, r, br.0.to_array().map(_ => "")).length() !=
+        br.0.length() {
+        return mb_fail(
+          "user-given match on a constructor with logical arguments kept by Extraction Conservative Types",
+        )
+      }
+    }
     let brs = pv.map(br => mb_texpr(c, env, la, ind + 2, mb_branch_fun(br), []))
     let pe = mb_texpr(c, env, la, ind + 2, e, [])
     let m = @extraction.find_custom_match(pv)
@@ -488,10 +528,18 @@ fn mb_tcase(
       ")"
   }
   let head = mb_texpr(c, env, la, ind, e, [])
-  let head = if mb_is_coind_type(c, typ) {
-    "RocqLazy::force(" + head + ")"
+  // a coinductive scrutinee is forced; a variable pattern binds the lazy
+  // value itself
+  let coind = mb_is_coind_type(c, typ)
+  let lazy_var = if coind && pv.iter().any(br => br.1 is Prel(_)) {
+    Some(c.fresh("s"))
   } else {
-    head
+    None
+  }
+  let head = match lazy_var {
+    Some(sv) => "RocqLazy::force(" + sv + ")"
+    None if coind => "RocqLazy::force(" + head + ")"
+    None => head
   }
   if mb_is_ifthenelse(pv) {
     let pthe = mb_texpr(c, env, la, ind + 2, pv[0].2, [])
@@ -514,12 +562,25 @@ fn mb_tcase(
     let (ids, p, body) = br
     let (ids_, env_) = @extraction.push_vars(ids.rev_map(@extraction.id_of_mlid), env)
     let la_ = mb_remove_all(la, ids_)
-    let pp = mb_tpat(c, ids_.rev().to_array(), env_, p)
     let pb = mb_texpr(c, env_, la_, ind + 2, body, [])
-    buf.write_string(mb_nl(ind + 2) + pp + " => " + pb)
+    match (lazy_var, p) {
+      (Some(sv), Prel(n)) => {
+        let x = mb_var(@extraction.get_db_name(n, env_))
+        buf.write_string(
+          mb_nl(ind + 2) + "_ => { let " + x + " = " + sv + "; " + pb + " }",
+        )
+      }
+      _ => {
+        let pp = mb_tpat(c, ids_.rev().to_array(), env_, p)
+        buf.write_string(mb_nl(ind + 2) + pp + " => " + pb)
+      }
+    }
   }
   buf.write_string(mb_nl(ind) + "}")
-  buf.to_string()
+  match lazy_var {
+    Some(sv) => "{ let " + sv + " = " + mb_texpr(c, env, la, ind, e, []) + "; " + buf.to_string() + " }"
+    None => buf.to_string()
+  }
 }
 
 ///|
@@ -708,12 +769,13 @@ fn mb_typed_call_from_u(
     let call = mb_paren(head) + "(" + pa.join(", ") + ")"
     mb_uapp(mb_box(c, none, rt, call), args[k:])
   } else {
+    let (binds, args) = mb_bind_args(c, args)
     let xs = Array::makei(k - n, _ => c.fresh("x"))
     let mut s = mb_typed_call_from_u(c, head, k, false, t, args + xs)
     for i = xs.length() - 1; i >= 0; i = i - 1 {
       s = "RocqObj::Fun(fn(" + xs[i] + ") { " + s + " })"
     }
-    s
+    mb_with_binds(binds, s)
   }
 }
 
@@ -772,6 +834,7 @@ fn mb_ctor_tag(r : @extraction.Global) -> Int {
 ///|
 /// A constructor application in universal code.
 fn mb_ucons(c : Ctx, r : @extraction.Global, pa : Array[String]) -> String raise {
+  let pa = mb_fit_args(c, r, pa)
   let indr = mb_ind_of_ctor(r).unwrap()
   let none = (_ : Int, _ : Bool) => (None : String?)
   match mb_custom_ctor_of(r) {
@@ -818,7 +881,7 @@ fn mb_upat(
       "RocqObj::Con(" +
       mb_ctor_tag(r).to_string() +
       ", [" +
-      mb_fit_pats(r, ids.map(mb_var)).join(", ") +
+      mb_fit_args(c, r, ids.map(mb_var)).join(", ") +
       "])"
     }
     Pcons(r, l) => {
@@ -857,6 +920,11 @@ fn mb_ucase(
     None => false
   }
   if @extraction.is_custom_match(pv) || custom {
+    if @extraction.is_custom_match(pv) && !@extraction.is_regular_match(pv) {
+      return @lib.user_err(
+        @lib.str("Cannot mix yet user-given match and general patterns."),
+      )
+    }
     let indr = mb_ind_of_ctor(r0.unwrap()).unwrap()
     let scrut = mb_unbox(c, none, mb_ind_type(indr), pe)
     // a branch: the typed arguments of the constructor are rebound boxed
@@ -865,6 +933,10 @@ fn mb_ucase(
       let (ids_, env_) = @extraction.push_vars(ids.rev_map(@extraction.id_of_mlid), env)
       let la_ = mb_remove_all(la, ids_)
       let names = ids_.rev().to_array()
+      let names = match p {
+        Pusual(r) => mb_fit_args(c, r, names)
+        _ => names
+      }
       let rebind = []
       let pat = match p {
         Pusual(r) => {
@@ -983,22 +1055,67 @@ fn mb_ucase(
 }
 
 ///|
-/// The patterns of the arguments of a constructor: with [Extraction
-/// Conservative Types], a pattern may bind more (anonymous) variables than
-/// the constructor has arguments; the extra anonymous ones are dropped.
-fn mb_fit_pats(r : @extraction.Global, ps : Array[String]) -> Array[String] {
+/// The arguments (patterns or expressions) of the constructor [r]: with
+/// [Extraction Conservative Types], patterns and applications also have
+/// the logical arguments that the constructor type drops; they are removed
+/// according to [extracted_constructor_mask].
+fn mb_fit_args(c : Ctx, r : @extraction.Global, ps : Array[String]) -> Array[String] raise {
   let n = match mb_ctors.val.get(r) {
     Some((ind, i, j)) => ind.ind_packets[i].ip_types[j].length()
     None => return ps
   }
-  let ps = ps.copy()
-  let mut i = 0
-  while ps.length() > n && i < ps.length() {
-    if ps[i] == "_" {
-      ps.remove(i) |> ignore
-    } else {
-      i = i + 1
+  if ps.length() <= n {
+    return ps
+  }
+  let mask = @extraction.extracted_constructor_mask(
+    c.table,
+    @library.Global::env(),
+    r,
+  )
+  if mask.length() != ps.length() {
+    return mb_fail("constructor applied to an unexpected number of arguments")
+  }
+  let res = []
+  for k, p in ps {
+    if mask[k] {
+      res.push(p)
     }
   }
-  ps
+  res
+}
+
+///|
+/// The arguments of a partial application are evaluated once, before the
+/// closure is built (call by value, and sharing): the arguments that are
+/// not variables or literals are bound to fresh names.
+fn mb_bind_args(c : Ctx, args : Array[String]) -> (Array[String], Array[String]) {
+  let binds = []
+  let res = []
+  for a in args {
+    if mb_is_path(a) || mb_is_literal(a) {
+      res.push(a)
+    } else {
+      let x = c.fresh("a")
+      binds.push("let " + x + " = " + a)
+      res.push(x)
+    }
+  }
+  (binds, res)
+}
+
+///|
+fn mb_with_binds(binds : Array[String], s : String) -> String {
+  if binds.is_empty() {
+    s
+  } else {
+    "{ " + binds.join("; ") + "; " + s + " }"
+  }
+}
+
+///|
+/// A number or unit literal.
+fn mb_is_literal(a : String) -> Bool {
+  a == "()" ||
+  (a.length() > 0 &&
+  a.iter().all(ch => (ch >= '0' && ch <= '9') || ch == 'N' || ch == 'L' || ch == '-'))
 }

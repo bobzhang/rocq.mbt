@@ -1442,7 +1442,12 @@ helpers made `pub`. `Extraction Language MoonBit` selects it.
   arity of the definition (min of its lambdas and the arrows of its type;
   for axioms and `Extract Constant`, the arrows of the type): saturated
   `f(a, b)`, over-application `f(a, b)(c)`, partial application an eta
-  `fn(x) { f(a, x) }`. Local `MLlam`s are curried closures. A constant of
+  `fn(x) { f(a, x) }`, whose arguments are evaluated once, before the
+  closure (`{ let a__1 = e; fn(x__2) { f(a__1, x__2) } }`). Local `MLlam`s
+  are curried closures. With `Extraction Conservative Types`, the logical
+  arguments that patterns and constructor applications keep (upstream's
+  OCaml output has the same mismatch) are dropped according to
+  `extracted_constructor_mask` (a helper added to plugins/extraction). A constant of
   arity 0 that is a fixpoint, polymorphic, raises (`MLexn`, axioms) or has
   an enumeration type is a thunk `name()` (top-level `let`s are evaluated
   eagerly in dependency order; the enumeration case works around a moonc
@@ -1475,8 +1480,11 @@ helpers made `pub`. `Extraction Language MoonBit` selects it.
   (PrimString as Bytes) are in theories/. Primitive types found by the
   retroknowledge print as Int64, Double, Bytes, `RocqPArray[A]` without
   customs; the literals are printed accordingly.
-- **Files.** Names are MoonBit identifiers (`'` as `_q`, keywords and
-  prelude names renamed with a digit). `Extraction "f"` and Recursive
+- **Files.** Names are MoonBit identifiers by an injective encoding
+  (after an underscore, `_` is written `U_` and `U` is `UU`; `'` is `__q`;
+  other characters `__u<hex>_`), so the generated names, which all contain
+  `__` (`x__1`, `f__u`, `t__to_obj`), never capture or clash with Rocq
+  names; keywords and prelude names are renamed with a digit. `Extraction "f"` and Recursive
   Extraction append the runtime (only the parts the text uses) to the
   file. `Separate Extraction`/`Extraction Library` (modular) write one
   MoonBit package: one .mbt per Rocq file, items prefixed by their module
@@ -1487,7 +1495,8 @@ helpers made `pub`. `Extraction Language MoonBit` selects it.
   `scripts/extraction_moonbit.sh WORK` compiles Corelib and the support
   files, extracts each corpus file (corpus/: lists and sorting, binnums,
   records with Type fields, sigma, dependent if, mutual inductives and
-  fixpoints, streams, primitives, strings, peano, separate) in typed and
+  fixpoints, streams, primitives, strings, peano, separate, conservative
+  types, and review: regressions of the agy review) in typed and
   universal mode into a fresh MoonBit module with a `main`, runs it on
   native, wasm-gc and js and compares with NAME.expected; then compiles
   (`moon build`) what the upstream test-suite extraction files without

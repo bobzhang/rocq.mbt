@@ -147,6 +147,9 @@ fn mb_collect_decl(d : @extraction.MlDecl) -> Unit {
         for j, cr in p.ip_consnames_ref {
           mb_ctors.val = mb_ctors.val.insert(cr, (ind, i, j))
         }
+        // stale entries of an earlier extraction (e.g. before Set
+        // Extraction KeepSingleton) are removed
+        mb_aliases.val = mb_aliases.val.remove(p.ip_typename_ref)
         if ind.ind_kind is Singleton && !p.ip_logical && p.ip_types.length() > 0 {
           match p.ip_types[0] {
             More(t, ..) =>
@@ -162,6 +165,8 @@ fn mb_collect_decl(d : @extraction.MlDecl) -> Unit {
     Dtype(r, vl, t) =>
       if !@extraction.is_custom(r) && !(t is Taxiom) {
         mb_aliases.val = mb_aliases.val.insert(r, (vl.length(), t))
+      } else {
+        mb_aliases.val = mb_aliases.val.remove(r)
       }
     Dterm(r, a, t) => {
       let univ = !@extraction.is_custom(r) && (univ_all || mb_needs_univ(a, t))
@@ -342,7 +347,7 @@ fn mb_pp_packet(
       More(t, ..) => mb_type(c, vl, t)
       Empty => "Unit"
     }
-    if p.ip_types[0] is More(Tvar(_), ..) {
+    if p.ip_types[0] is More(t0, ..) && mb_expand(t0) is Tvar(_) {
       return "// singleton inductive " +
         tname +
         ", whose constructor was " +
@@ -513,16 +518,19 @@ fn mb_pp_decl(c : Ctx, conv : Bool, d : @extraction.MlDecl) -> String raise {
         Some((ids, s)) => {
           let ids = mb_tvars(ids)
           let gen = if ids.is_empty() { "" } else { "[" + ids.join(", ") + "]" }
-          "pub type " + name + gen + " = " + s + "\n\n"
+          // the type variables are [$0, $1, ...] or their names
+          let body = if s.contains("$") { mb_custom_type(s, ids) } else { s }
+          "pub type " + name + gen + " = " + body + "\n\n"
         }
         None => {
           let gen = if vs.is_empty() { "" } else { "[" + vs.join(", ") + "]" }
           if t is Taxiom && mb_prim_type(r) is Some(pt) {
             "pub type " + name + gen + " = " + mb_custom_type(pt, vs) + "\n\n"
-          } else if t is Tvar(_) {
+          } else if mb_expand(t) is Tvar(_) {
             "// type " + name + " (expanded)\n\n"
           } else if t is Taxiom {
-            "pub type " + name + gen + " = Unit // AXIOM TO BE REALIZED\n\n"
+            "pub type " + name + gen + " = Unit // AXIOM TO BE REALIZED\n\n" +
+            (if conv { mb_axiom_convs(c, r, name + gen, vs) } else { "" })
           } else {
             "pub type " + name + gen + " = " + mb_type(c, vs, t) + "\n\n"
           }
@@ -722,7 +730,7 @@ pub let moonbit_descr : @extraction.LanguageDescr[@extraction.State] = {
 /// crashes the wasm-gc linker of moonc (v1.0.0-rc2): such constants are
 /// printed as functions [name()].
 fn mb_const_enum_type(t : @extraction.MlType) -> Bool {
-  match t {
+  match mb_expand(t) {
     Tglob(r, _) =>
       match mb_inds.val.get(r) {
         Some(ii) => {
@@ -736,4 +744,25 @@ fn mb_const_enum_type(t : @extraction.MlType) -> Bool {
       }
     _ => false
   }
+}
+
+///|
+/// The conversions of an unrealized axiom type (represented by [Unit]).
+fn mb_axiom_convs(
+  c : Ctx,
+  r : @extraction.Global,
+  ty : String,
+  vs : Array[String],
+) -> String raise {
+  let gen = if vs.is_empty() { "" } else { "[" + vs.join(", ") + "]" }
+  let cs = []
+  for i, v in vs {
+    cs.push("t" + (i + 1).to_string() + " : (" + v + ") -> RocqObj")
+    cs.push("o" + (i + 1).to_string() + " : (RocqObj) -> " + v)
+  }
+  let extra = cs.map(x => ", " + x).join("")
+  "pub fn" + gen + " " + mb_conv_name(c, r, true) + "(x : " + ty + extra +
+  ") -> RocqObj {\n  ignore(x)\n  RocqObj::U\n}\n\n" +
+  "pub fn" + gen + " " + mb_conv_name(c, r, false) + "(o : RocqObj" + extra +
+  ") -> " + ty + " {\n  ignore(o)\n  ()\n}\n\n"
 }
