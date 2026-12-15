@@ -11,7 +11,8 @@
 #                 scripts/corelib_init.sh, unless CORELIB_DIR is set) and
 #                 theories/Ltac2 is copied to
 #                 WORKDIR/Ltac2, where its outputs are written.
-# The driver is built with `moon build --target native --release src/topbin`.
+# The driver is built with `moon build --target native --release src/topbin`
+# (and the worker process of native_compute, src/nativeworker).
 # ROCQ_NATIVE_MODE=debug uses a debug build of the driver instead. With
 # CORELIB_DIR set to a directory holding a compiled Corelib/Init (e.g. the
 # work directory of scripts/corelib_plugins.sh), Init is not recompiled and
@@ -33,7 +34,7 @@ if [ "$MODE" = release ]; then MFLAG=--release; else MFLAG=; fi
 mkdir -p "$WORK"
 if [ -n "${CORELIB_DIR:-}" ]; then
   CORELIB=$(cd "$CORELIB_DIR" && pwd)
-  (cd "$ROOT" && moon build --target native $MFLAG src/topbin >/dev/null 2>&1) || {
+  (cd "$ROOT" && moon build --target native $MFLAG src/topbin src/nativeworker >/dev/null 2>&1) || {
     echo "build failed"; exit 2; }
   echo "OK    Corelib/Init (using $CORELIB)"
 else

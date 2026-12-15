@@ -8,15 +8,17 @@
 // computed by the host from the description the code builds.
 
 ///|
-/// A query: the instance whose exports read the values.
+/// A query: the values are read by the exports of the runtime module.
 pub struct NQuery {
   runner : NativeRunner
   inst : Int
 }
 
 ///|
-pub fn NQuery::new(inst : Int) -> NQuery raise NativeError {
-  { runner: get_runner(), inst }
+/// The query of the results of the module instance [_inst] (the values of
+/// all the modules live in the handle table of the runtime module).
+pub fn NQuery::new(_inst : Int) -> NQuery raise NativeError {
+  { runner: get_runner(), inst: runtime_instance() }
 }
 
 ///|

@@ -33,7 +33,7 @@ if [ "$MODE" = release ]; then MFLAG=--release; else MFLAG=; fi
 if [ -n "${ROCQ_BIN:-}" ]; then
   ROCQ=$ROCQ_BIN
 else
-  (cd "$ROOT" && moon build --target native $MFLAG src/topbin >/dev/null 2>&1) || {
+  (cd "$ROOT" && moon build --target native $MFLAG src/topbin src/nativeworker >/dev/null 2>&1) || {
     echo "build failed"; exit 2; }
   ROCQ=$ROOT/_build/native/$MODE/build/src/topbin/topbin.exe
 fi

@@ -1,9 +1,11 @@
 ///|
 test "runtime module: compile, instantiate, readback" {
-  install()
+  @nativewasmoon.install()
   let bytes = @nativecomp.compile([], [])
   let r = @nativecomp.get_runner()
+  ignore(@nativecomp.runtime_instance())
   let inst = (r.instantiate)("Rocq_test_rt", bytes)
+  ignore((r.call)(inst, "rt_set_sym_base", [0L]))
   ignore((r.call)(inst, "init", []))
   let q = @nativecomp.NQuery::new(inst)
   let v = q.mk_rel_accu(3)

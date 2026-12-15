@@ -1,0 +1,15 @@
+import {
+  "bobzhang/rocq/src/nativecomp",
+  "moonbitlang/core/env",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/buffer",
+}
+
+// The runner of the native compiler in the native driver (not upstream):
+// the worker process src/nativeworker, through two pipes.
+
+options(
+  "native-stub": [ "nativepipe_stubs.c" ],
+)
+
+supported_targets = "native"

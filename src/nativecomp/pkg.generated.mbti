@@ -22,9 +22,17 @@ pub fn compile_mind(Cenv, @kernel.MutualInductiveBody, @kernel.KerPair, @list.Li
 
 pub fn compile_mind_field(Cenv, @kernel.ModPath, String, @list.List[Global], @kernel.MutualInductiveBody) -> @list.List[Global]
 
+pub fn decode_reply(Bytes) -> Result[Int64, String] raise NativeError
+
+pub fn decode_request(Bytes) -> WorkerRequest raise NativeError
+
 pub let dump_hook : @ref.Ref[((String) -> Unit)?]
 
 pub fn empty_updates() -> LinkUpdates
+
+pub fn encode_reply(Result[Int64, String]) -> Bytes
+
+pub fn encode_request(WorkerRequest) -> Bytes
 
 pub fn eq_mllambda(ML, ML) -> Bool
 
@@ -68,7 +76,15 @@ pub fn register_native_file(String) -> Unit
 
 pub fn reset_link_table() -> Unit
 
+pub fn reset_session() -> Unit
+
 pub fn runner_available() -> Bool
+
+pub fn runtime_instance() -> Int32 raise NativeError
+
+pub let runtime_module_name : String
+
+pub fn runtime_module_wat() -> String
 
 pub fn set_runner(NativeRunner) -> Unit
 
@@ -293,6 +309,11 @@ pub(all) enum ValueKind {
   Vfloat64(Double)
   Vstring(Bytes)
   Varray(Int32)
+}
+
+pub(all) enum WorkerRequest {
+  Instantiate(String, Bytes)
+  Call(Int32, String, Array[Int64])
 }
 
 // Type aliases

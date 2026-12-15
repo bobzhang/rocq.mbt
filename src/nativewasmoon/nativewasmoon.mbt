@@ -1,6 +1,9 @@
-// The runner of the native compiler in the native executables: the modules
-// produced by src/nativecomp are compiled by Wasmoon's JIT (no counterpart
-// upstream, where the OCaml compiler and Dynlink play this role).
+// The WebAssembly engine of the native compiler on the native target: the
+// modules produced by src/nativecomp are compiled by Wasmoon's JIT (no
+// counterpart upstream, where the OCaml compiler and Dynlink play this
+// role). It runs in the worker process src/nativeworker (Rocq talks to it
+// through src/nativepipe); [install] runs it in the current process
+// instead (tests).
 //
 // All the modules of a session live in one store and are registered in one
 // linker, so that a module imports the globals of the modules loaded
@@ -69,7 +72,9 @@ fn func_params(m : @types.Module, idx : Int) -> Array[@types.ValueType] {
 }
 
 ///|
-fn instantiate(name : String, bytes : Bytes) -> Int raise @nativecomp.NativeError {
+/// Instantiates (and compiles) the module [bytes] under [name]; returns the
+/// instance.
+pub fn instantiate(name : String, bytes : Bytes) -> Int raise @nativecomp.NativeError {
   let s = get_session()
   try {
     let m = @parser.parse_module(bytes)
@@ -112,7 +117,8 @@ fn instantiate(name : String, bytes : Bytes) -> Int raise @nativecomp.NativeErro
 }
 
 ///|
-fn call(inst : Int, name : String, args : Array[Int64]) -> Int64 raise @nativecomp.NativeError {
+/// Calls the export [name] of instance [inst].
+pub fn call(inst : Int, name : String, args : Array[Int64]) -> Int64 raise @nativecomp.NativeError {
   let s = get_session()
   let i = s.instances[inst]
   let (idx, params) = match i.exports.get(name) {

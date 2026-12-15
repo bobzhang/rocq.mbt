@@ -34,8 +34,9 @@
 // - Not in upstream: the program first raises its stack limit and
 //   re-executes itself ([@toplevel.os_grow_stack]), as OCaml 5's stack
 //   grows up to 1 GiB.
-// - Not in upstream: the program installs Wasmoon (src/nativewasmoon) as
-//   the WebAssembly engine of the native compiler (src/nativecomp).
+// - Not in upstream: the program installs the worker process of the
+//   native compiler (src/nativepipe, running Wasmoon in src/nativeworker)
+//   as the WebAssembly engine of the native compiler (src/nativecomp).
 
 ///|
 /// [Rocqshim.init_opts] (the part [try_run_queries] uses)
@@ -331,7 +332,7 @@ fn main {
   // the stack of OCaml 5 (see [@toplevel.os_grow_stack])
   @toplevel.os_grow_stack(argv)
   // the WebAssembly engine of the native compiler (native_compute)
-  @nativewasmoon.install()
+  @nativepipe.install()
   if argv.length() < 2 {
     error_usage()
   }

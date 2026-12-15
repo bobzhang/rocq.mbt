@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 # Generates src/nativecomp/runtime_wat.mbt from src/nativecomp/runtime.wat:
-# expands the @@ macro lines (families of checked primitives) and embeds the
-# text as a MoonBit string. Run from the repository root.
+# expands the @@ macro lines (families of checked primitives), embeds the
+# text as a MoonBit string and lists the named functions with their types
+# (the generated modules import the functions of the runtime module they
+# use). Run from the repository root.
 import os
+import re
 
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "nativecomp")
 
@@ -28,6 +31,57 @@ def expand(line):
     kinds = {"@@INT2": "ii", "@@INT3": "iii", "@@FLOAT1": "f", "@@FLOAT2": "ff"}[macro]
     return "".join(checked(n, kinds) for n in names)
 
+def mbt_string(s):
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+def sexp_end(text, i):
+    # index after the parenthesised group starting at text[i] == "("
+    depth = 0
+    while True:
+        c = text[i]
+        if c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        elif c == '"':
+            i = text.index('"', i + 1)
+        i += 1
+
+def signatures(text):
+    # (name, "(type ..) (param ..) (result ..)") of each named function
+    sigs = []
+    pos = 0
+    while True:
+        i = text.find("(func $", pos)
+        if i < 0:
+            return sigs
+        j = i + len("(func $")
+        k = j
+        while text[k] not in " \n)":
+            k += 1
+        name = text[j:k]
+        parts = []
+        while True:
+            while text[k] in " \n":
+                k += 1
+            if text[k] != "(":
+                break
+            e = sexp_end(text, k)
+            group = text[k:e]
+            head = group[1:].split()[0]
+            if head in ("type", "param", "result"):
+                group = " ".join(group.split())
+                # drop the names of the parameters
+                group = re.sub(r"^\(param \$\S+ ", "(param ", group)
+                parts.append(group)
+            elif head != "export":
+                break
+            k = e
+        sigs.append((name, " ".join(parts)))
+        pos = k
+
 def main():
     src = open(os.path.join(HERE, "runtime.wat")).read().splitlines()
     out = []
@@ -41,5 +95,12 @@ def main():
         f.write("///|\nlet runtime_wat : String =\n")
         for line in out:
             f.write("  #|" + line + "\n")
+        text = "\n".join(out)
+        body = text[text.index(";; @@imports"):]
+        f.write("\n///|\n/// The functions of the runtime and their types.\n")
+        f.write("let runtime_funcs : Array[(String, String)] = [\n")
+        for name, sig in signatures(body):
+            f.write("  (%s, %s),\n" % (mbt_string(name), mbt_string(sig)))
+        f.write("]\n")
 
 main()

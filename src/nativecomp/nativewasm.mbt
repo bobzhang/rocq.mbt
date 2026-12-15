@@ -1146,20 +1146,38 @@ pub fn wat_of_globals(globals : Array[Global], symbols : Array[Symbol]) -> Strin
     }
   }
   // 3. the module
+  let code = StringBuilder()
+  code.write_string(m.globals_text.to_string())
+  code.write_string(m.funcs_text.to_string())
+  code.write_string("  (func $init (export \"init\")")
+  code.write_string(init.decls())
+  code.write_string("\n")
+  code.write_string(init_clos.to_string())
+  code.write_string(m.pool_init.to_string())
+  code.write_string(sv.to_string())
+  code.write_string(init_b.to_string())
+  code.write_string("  )\n")
+  let code = code.to_string()
   let out = StringBuilder()
   out.write_string(runtime_head())
+  // the functions and result globals of the runtime module
+  for f in used_runtime_funcs(code) {
+    out.write_string(
+      "  (import \"\{runtime_module_name}\" \"f_\{f}\" (func $\{f} \{runtime_sigs()[f]}))\n",
+    )
+  }
+  for g in ["rt1", "rt2"] {
+    out.write_string(
+      "  (import \"\{runtime_module_name}\" \"g_\{g}\" (global $\{g} (mut eqref)))\n",
+    )
+  }
   out.write_string(m.import_text.to_string())
-  out.write_string(runtime_body())
-  out.write_string(m.globals_text.to_string())
-  out.write_string(m.funcs_text.to_string())
-  out.write_string("  (func $init (export \"init\")")
-  out.write_string(init.decls())
-  out.write_string("\n")
-  out.write_string(init_clos.to_string())
-  out.write_string(m.pool_init.to_string())
-  out.write_string(sv.to_string())
-  out.write_string(init_b.to_string())
-  out.write_string("  )\n")
+  // the symbols of the module are numbered from [sym_base]
+  out.write_string("  (global $sym_base (mut i32) (i32.const 0))\n")
+  out.write_string(
+    "  (func (export \"rt_set_sym_base\") (param $b i32) (global.set $sym_base (local.get $b)))\n",
+  )
+  out.write_string(code)
   if !m.elems.is_empty() {
     out.write_string("  (elem declare func")
     for f in m.elems {
@@ -1312,4 +1330,69 @@ fn runtime_head() -> String {
 ///|
 fn runtime_body() -> String {
   runtime_parts().1
+}
+
+///|
+/// The name under which the runtime module is registered: the generated
+/// modules import its functions (not upstream: there the runtime is the
+/// OCaml library nativevalues, linked with each compiled file).
+pub let runtime_module_name : String = "rocq_rt"
+
+///|
+let runtime_sigs_cache : Ref[Map[String, String]?] = Ref(None)
+
+///|
+fn runtime_sigs() -> Map[String, String] {
+  match runtime_sigs_cache.val {
+    Some(m) => m
+    None => {
+      let m = Map::from_array(runtime_funcs)
+      runtime_sigs_cache.val = Some(m)
+      m
+    }
+  }
+}
+
+///|
+/// The functions of the runtime called by [code] (in order of first use).
+fn used_runtime_funcs(code : String) -> Array[String] {
+  let sigs = runtime_sigs()
+  let seen : Map[String, Unit] = Map([])
+  let res = []
+  let pat = "call $"
+  let mut start = 0
+  while code[start:].find(pat) is Some(i) {
+    let j = start + i + pat.length()
+    let mut k = j
+    while k < code.length() {
+      let c = code[k]
+      if c == ' ' || c == ')' || c == '\n' {
+        break
+      }
+      k += 1
+    }
+    let name = code[j:k].to_owned()
+    if sigs.contains(name) && !seen.contains(name) {
+      seen[name] = ()
+      res.push(name)
+    }
+    start = k
+  }
+  res
+}
+
+///|
+/// The text of the runtime module: the runtime, exporting its functions
+/// (as "f_<name>") and the result globals (as "g_rt1", "g_rt2").
+pub fn runtime_module_wat() -> String {
+  let out = StringBuilder()
+  out.write_string(runtime_head())
+  out.write_string(runtime_body())
+  for f in runtime_funcs {
+    out.write_string("  (export \"f_\{f.0}\" (func $\{f.0}))\n")
+  }
+  out.write_string("  (export \"g_rt1\" (global $rt1))\n")
+  out.write_string("  (export \"g_rt2\" (global $rt2))\n")
+  out.write_string(")\n")
+  out.to_string()
 }

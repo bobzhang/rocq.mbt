@@ -41,7 +41,7 @@ if [ ! -f "$WORK/Corelib/Init/Prelude.vo" ]; then
 else
   export PATH="$HOME/.moon/bin:$PATH"
   if [ "$MODE" = release ]; then MFLAG=--release; else MFLAG=; fi
-  (cd "$ROOT" && moon build --target native $MFLAG src/topbin >/dev/null 2>&1) || {
+  (cd "$ROOT" && moon build --target native $MFLAG src/topbin src/nativeworker >/dev/null 2>&1) || {
     echo "build failed"; exit 2; }
 fi
 mkdir -p "$WORK/coqlib/user-contrib" "$WORK/rocq-runtime/plugins"

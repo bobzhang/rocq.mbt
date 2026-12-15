@@ -11,7 +11,8 @@
 #   WORKDIR       scratch directory where theories/Corelib is copied
 #                 (default: a fresh temporary directory); the .vo, .glob
 #                 and .aux files are written there.
-# The driver is built with `moon build --target native --release src/topbin`.
+# The driver is built with `moon build --target native --release src/topbin`
+# (and the worker process of native_compute, src/nativeworker).
 # ROCQ_NATIVE_MODE=debug uses a debug build of the driver instead (cheaper
 # to compile: the generated C file is ~1.5 GB, see .github/workflows/pages.yml).
 #
@@ -27,7 +28,7 @@ WORK=${2:-$(mktemp -d)}
 export PATH="$HOME/.moon/bin:$PATH"
 MODE=${ROCQ_NATIVE_MODE:-release}
 if [ "$MODE" = release ]; then MFLAG=--release; else MFLAG=; fi
-(cd "$ROOT" && moon build --target native $MFLAG src/topbin >/dev/null 2>&1) || {
+(cd "$ROOT" && moon build --target native $MFLAG src/topbin src/nativeworker >/dev/null 2>&1) || {
   echo "build failed"; exit 2; }
 ROCQ=$ROOT/_build/native/$MODE/build/src/topbin/topbin.exe
 mkdir -p "$WORK"

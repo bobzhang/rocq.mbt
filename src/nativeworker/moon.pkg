@@ -1,0 +1,18 @@
+import {
+  "bobzhang/rocq/src/nativecomp",
+  "bobzhang/rocq/src/nativewasmoon",
+  "moonbitlang/core/buffer",
+}
+
+// The worker process of the native compiler (not upstream): runs the
+// WebAssembly modules of native_compute with Wasmoon, on requests read
+// from its standard input (see src/nativecomp/nativeproto.mbt and
+// src/nativepipe).
+
+pkgtype(kind: "executable")
+
+options(
+  "native-stub": [ "nativeworker_stubs.c" ],
+)
+
+supported_targets = "native"

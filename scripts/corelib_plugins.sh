@@ -11,7 +11,8 @@
 #   WORKDIR       scratch directory where Corelib/{Init,derive,extraction}
 #                 are copied (default: a fresh temporary directory); the
 #                 outputs are written there.
-# The driver is built with `moon build --target native --release src/topbin`.
+# The driver is built with `moon build --target native --release src/topbin`
+# (and the worker process of native_compute, src/nativeworker).
 # ROCQ_NATIVE_MODE=debug uses a debug build of the driver instead (cheaper
 # to compile: the generated C file is ~1.5 GB, see .github/workflows/pages.yml).
 #

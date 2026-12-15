@@ -20,7 +20,8 @@
 #                 Corelib is copied to WORKDIR/Corelib, the prerequisites
 #                 to WORKDIR/TestSuite and the test files to WORKDIR/bugs
 #                 and WORKDIR/output; the outputs are written there.
-# The driver is built with `moon build --target native --release src/topbin`.
+# The driver is built with `moon build --target native --release src/topbin`
+# (and the worker process of native_compute, src/nativeworker).
 # ROCQ_NATIVE_MODE=debug uses a debug build of the driver instead.
 set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd)

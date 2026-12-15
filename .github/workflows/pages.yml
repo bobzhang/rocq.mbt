@@ -70,7 +70,7 @@ jobs:
         run: |
           moon version --all
           moon update
-          moon build --target native src/topbin
+          moon build --target native src/topbin src/nativeworker
 
       - name: Build the site
         run: |

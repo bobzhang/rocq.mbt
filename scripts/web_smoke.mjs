@@ -113,6 +113,16 @@ const CHECKS = {
     check(out.includes("mirror"), "mirror extracted");
     check(/let rec firsts = function\s*\| \[\] -> \[\]/.test(out), "extraction with ExtrOcamlBasic");
   },
+  "native-compute"(steps) {
+    const out = allText(steps);
+    check(steps.at(-1).status === "eof", "runs to the end");
+    check(!steps.some((s) => s.messages.some((m) => m.level === "error" || m.level === "warning")), "no errors or warnings");
+    check(out.includes("= true\n     : bool"), "native_compute of a boolean");
+    check(out.includes("= 880\n     : nat"), "native_compute of fact 9 mod 1000");
+    check(out.includes("= fun n : nat => S (S n)\n     : nat -> nat"), "open term");
+    check(out.includes("= 10 :: 11 :: 12 :: 13 :: nil"), "cofixpoint");
+    check(out.includes("eq_refl <<: Nat.eqb (fact 6) 720 = true"), "native cast");
+  },
   "extraction-moonbit"(steps) {
     const out = allText(steps);
     check(steps.at(-1).status === "eof", "runs to the end");

@@ -4,7 +4,7 @@ import {
   "bobzhang/rocq/src/boot",
   "bobzhang/rocq/src/toplevel",
   "bobzhang/rocq/src/checker",
-  "bobzhang/rocq/src/nativewasmoon",
+  "bobzhang/rocq/src/nativepipe",
   "bobzhang/rocq/src/tools/coqdep",
   "bobzhang/rocq/src/tools/coqdoc",
   "bobzhang/rocq/src/tools/rocqwc",

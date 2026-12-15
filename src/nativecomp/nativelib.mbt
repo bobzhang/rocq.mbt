@@ -93,15 +93,25 @@ pub let last_module_text : Ref[String] = Ref("")
 pub let dump_hook : Ref[((String) -> Unit)?] = Ref(None)
 
 ///|
-/// Nativelib.compile: the bytes of the module of [code] (validated).
-pub fn compile(code : Array[Global], symbols : Array[Symbol]) -> Bytes raise NativeError {
-  let text = wat_of_globals(code, symbols)
-  if dump_hook.val is Some(f) {
-    f(text)
+let runtime_inst : Ref[Int?] = Ref(None)
+
+///|
+/// The instance of the runtime module (instantiated once, by the first
+/// query), whose exports read the values back.
+pub fn runtime_instance() -> Int raise NativeError {
+  match runtime_inst.val {
+    Some(i) => i
+    None => {
+      let bytes = validate_text(runtime_module_wat())
+      let i = (get_runner().instantiate)(runtime_module_name, bytes)
+      runtime_inst.val = Some(i)
+      i
+    }
   }
-  if keep_debug_files.val {
-    last_module_text.val = text
-  }
+}
+
+///|
+fn validate_text(text : String) -> Bytes raise NativeError {
   let m = @wat.parse(text) catch {
     e => {
       last_module_text.val = text
@@ -120,6 +130,19 @@ pub fn compile(code : Array[Global], symbols : Array[Symbol]) -> Bytes raise Nat
 }
 
 ///|
+/// Nativelib.compile: the bytes of the module of [code] (validated).
+pub fn compile(code : Array[Global], symbols : Array[Symbol]) -> Bytes raise NativeError {
+  let text = wat_of_globals(code, symbols)
+  if dump_hook.val is Some(f) {
+    f(text)
+  }
+  if keep_debug_files.val {
+    last_module_text.val = text
+  }
+  validate_text(text)
+}
+
+///|
 /// Nativelib.execute_library: loads the module, runs its initialisation
 /// (thus the computation of a query) and marks the compiled code as linked.
 /// Returns the instance.
@@ -130,6 +153,7 @@ pub fn execute_library(
   upds : LinkUpdates,
 ) -> Int raise NativeError {
   let r = get_runner()
+  ignore(runtime_instance())
   let base = session_symbols.length()
   let inst = (r.instantiate)(prefix, bytes)
   for s in symbols {
@@ -140,4 +164,13 @@ pub fn execute_library(
   register_native_file(prefix)
   update_locations(upds)
   inst
+}
+
+///|
+/// Forgets the loaded modules (when the engine lost them, e.g. its worker
+/// process died): the next query recompiles what it needs.
+pub fn reset_session() -> Unit {
+  reset_link_table()
+  session_symbols.clear()
+  runtime_inst.val = None
 }
