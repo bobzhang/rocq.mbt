@@ -14,7 +14,7 @@
 //   Boot.Env's own reading of coq_environment.txt.
 // - The plugins linked in the program (statically: see PORTING.md,
 //   Plugins) are the Ltac plugin, tauto, Number/String Notation, cc,
-//   firstorder, derive, extraction, btauto, rtauto, ring, nsatz,
+//   firstorder, derive, extraction, extraction_moonbit, btauto, rtauto, ring, nsatz,
 //   ssrmatching, ssreflect, ssreflect_rewrite, micromega (with its core)
 //   and zify; their initialisation runs because this package imports them.
 //   The file operations of micromega's persistent caches are installed
