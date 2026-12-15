@@ -572,10 +572,32 @@ pub fn hash_annot_switch(a : AnnotSwitch) -> Int {
 }
 
 ///|
+/// Sorts.raw_pr
+fn vm_sort_raw_pr(s : Sort) -> @lib.Pp {
+  match s {
+    GSort(q, u) =>
+      @lib.hov(
+        0,
+        @lib.str("Type@{γ" + q.to_string() + ";") +
+        @lib.spc() +
+        @lib.str(u.to_string() + "}"),
+      )
+    VSort(q, u) =>
+      @lib.hov(
+        0,
+        @lib.str("Type@{" + q.to_string() + ";") +
+        @lib.spc() +
+        @lib.str(u.to_string() + "}"),
+      )
+    _ => @lib.str(s.to_string())
+  }
+}
+
+///|
 /// Vmvalues.pp_struct_const
 pub fn pp_struct_const(c : StructuredConstant) -> @lib.Pp {
   match c {
-    Const_sort(s) => s.debug_print()
+    Const_sort(s) => vm_sort_raw_pr(s)
     Const_ind(ind) => ind.mind.print() + @lib.str("#") + @lib.int(ind.idx)
     Const_var(id) => @lib.str("Var(") + @lib.str(id) + @lib.str(")")
     Const_evar(e) => @lib.str("Evar(") + @lib.int(e) + @lib.str(")")
@@ -1237,7 +1259,11 @@ pub fn pr_kind(w : VKind) -> @lib.Pp {
     Vfun(_) => @lib.str("Vfun")
     Vfix(_, _) => @lib.str("Vfix")
     Vcofix(_, _, _) => @lib.str("Vcofix")
-    Vconst(i) => @lib.str("Vconst(" + i.to_string() + ")")
+    // an OCaml int: the uint63 immediates of 2^62 and above are negative
+    Vconst(i) => {
+      let i = if i >= 0x4000000000000000L { i - 0x8000000000000000L } else { i }
+      @lib.str("Vconst(" + i.to_string() + ")")
+    }
     Vblock(_) => @lib.str("Vblock")
     Vfloat64(f) => @lib.str("Vfloat64(" + float64_to_string(f) + ")")
     Vstring(s) => @lib.str("Vstring(" + gl_quoted(s) + ")")

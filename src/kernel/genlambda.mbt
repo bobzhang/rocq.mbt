@@ -149,7 +149,7 @@ fn gl_pr_con(sp : Constant) -> @lib.Pp {
 ///|
 /// Sorts.raw_pr
 fn gl_pr_sort(s : Sort) -> @lib.Pp {
-  s.debug_print()
+  vm_sort_raw_pr(s)
 }
 
 ///|

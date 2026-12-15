@@ -242,7 +242,8 @@ fn vmst_slot_for_fv(
                 Some(c) => vm_val_of_constr_gen(true, env, sigma, c, envcache, table)
                 None => abort("Vmsymtable.slot_for_fv: named assumption")
               }
-            None => abort("Vmsymtable.slot_for_fv: unbound named variable")
+            // Environ.lookup_named raises Not_found
+            None => raise @clib.NotFound
           }
           vmst_cache_named(envcache, id, v)
           v
