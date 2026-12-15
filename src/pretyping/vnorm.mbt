@@ -33,6 +33,14 @@
 //   [Array.sub], [Array.chop], [List.chop] and [List.firstn] on too short
 //   arguments (which upstream reports with [Invalid_argument] / [Failure])
 //   cannot happen on well-typed values and abort here.
+// * Deliberate fix of an upstream bug (pretyping/vnorm.ml, [nf_cofix]):
+//   upstream reads the bodies of a cofixpoint with the types [cft.(i)]
+//   unlifted although they live under the cofixpoints pushed by
+//   [push_rec_types], so under outer binders the readback has wrong de
+//   Bruijn indices (e.g. [Eval vm_compute in fun (A : Type) (x : A) =>
+//   cofix g (y : A) : Stream A := SCons A x (g y)] prints the ill-typed
+//   [cofix Fcofix (x0 : x) : Stream A := SCons x x (Fcofix x0)]). Here
+//   they are read with [lift (Array.length cft) t], as [nf_fix] does.
 // * Stack use: [nf_stk] tail-calls itself once per zipper, which MoonBit
 //   turns into a loop; [nf_telescope] (hence [nf_args]) and [nf_bargs] are
 //   loops, as upstream ([Array.init] and the tail-recursive [norm]). The
@@ -960,9 +968,13 @@ fn nf_cofix(
     relevance: relevance_of_type(env.env, sigma, t),
   })
   let env = env.push_rec_types({ names, types: cft, bodies: cft })
+  // Deliberate fix of an upstream bug: the bodies live under the
+  // cofixpoints, so their types are lifted as in [nf_fix] (upstream reads
+  // them with the unlifted [cft.(i)], see the header).
+  let ndef = cft.length()
   let cfb = []
   for i, v in vb {
-    cfb.push(nf_val(env, sigma, v, cft[i]))
+    cfb.push(nf_val(env, sigma, v, @kernel.lift(ndef, cft[i])))
   }
   CoFix({ index: init, decl: { names, types: cft, bodies: cfb } })
 }

@@ -524,6 +524,17 @@ flag `enable_VM` (`-bytecode-compiler yes|no`).
   table, upstream's `Environ.constant_key`). So the .vo format is unchanged
   and the warning `bytecode-compiler-failed-compilation` is printed when
   the constant is first used by the VM rather than when it is declared.
+- **Fixed upstream bug in `Vnorm.nf_cofix`.** Upstream reads the bodies
+  of a cofixpoint with the types `cft.(i)` unlifted, although they are
+  read under the cofixpoints pushed by `push_rec_types`; under outer
+  binders the readback is ill-typed. With
+  `CoInductive Stream (A : Type) := SCons : A -> Stream A -> Stream A.`,
+  upstream's `Eval vm_compute in (fun (A : Type) (x : A) => cofix g (y : A)
+  : Stream A := SCons A x (g y)).` prints `cofix Fcofix (x0 : x) : Stream
+  A := SCons x x (Fcofix x0)` and `Definition t := Eval vm_compute in ...`
+  fails ("The term x has type A which should be Set, Prop or Type"). The
+  port reads the bodies with `lift (Array.length cft) t`, as `nf_fix`
+  does, and prints the term that `cbv` gives.
 - **Primitive arrays** are `VArray(Parray[Value])`, not OCaml blocks: the
   blocks built by `Genlambda.unsafe_mkPArray` with the layout of
   `Parray.t` are always followed by `CAML_Arraycopy`, which turns them
