@@ -1677,6 +1677,20 @@ selects it.
   group is universal as a whole. `Set Extraction MoonBit Universal`
   (goptions) prints every declaration this way. A custom inductive whose
   MoonBit type has no box is an error in universal code.
+- **Universal contagion** (not in upstream). Converting a value of a
+  recursive inductive type (a list, a tree) between the typed and the
+  universal representations copies it, so a typed caller threading such a
+  value through a universal function converted it at every call. A typed
+  declaration that passes a variable of a recursive type to a universal
+  one with facade is therefore universal too (forward, in the collect
+  pass). Conversely, the typed declarations of the same structure that
+  universal code calls with such a variable, whose result has a recursive
+  type, or that are constants of a recursive type, become universal
+  (backward, iterated to a fixed point). CompCert's extracted Menhir
+  interpreter (`step`, `parse_fix`, `state_of_stack`, `prod_rhs_rev`) no
+  longer converts its stack at each step (parsing 2.2x faster), nor its
+  register-allocation validator its sets (`EqSet`). Test: corpus
+  contagion.v.
 - **Customs.** Types: a string with `$0..` for the arguments, or the
   arguments appended in brackets. Constructors: `""` is a tuple, an
   identifier is a constructor (usable in patterns), anything else is

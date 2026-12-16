@@ -64,6 +64,7 @@ fn mb_needs_univ(a : @extraction.MlAst, t : @extraction.MlType) -> Bool {
           None => false
         }
       MLcons(_, r, _) => mb_ctor_uonly(r)
+      MLapp(MLglob(g), args) => mb_threads_univ(g, args)
       MLcase(ty, _, pv) =>
         mb_type_exists(mb_is_uonly, ty) ||
         pv.iter().any(br => mb_pat_exists(mb_ctor_uonly, br.1))
@@ -71,6 +72,145 @@ fn mb_needs_univ(a : @extraction.MlAst, t : @extraction.MlType) -> Bool {
     },
     a,
   )
+}
+
+///|
+/// (not in upstream) Does the call [g args] pass a variable whose
+/// conversion between the typed and the universal representations is
+/// proportional to its size (a value of a recursive inductive type) to a
+/// universal constant [g] with a typed facade? The caller is then printed
+/// in the universal representation too, so that the value, typically the
+/// state of a loop (the stack of the extracted Menhir interpreter), is not
+/// converted back and forth at each call: "contagion" from callee to
+/// caller, decided in the collect pass, which sees the callees first.
+fn mb_threads_univ(g : @extraction.Global, args : @list.List[@extraction.MlAst]) -> Bool {
+  match mb_ginfo.val.get(g) {
+    Some(i) if i.univ && i.facade => {
+      let args = args.to_array()
+      let (ts, _) = mb_decomp(i.typ, args.length())
+      args
+      .mapi((k, x) => x is MLrel(_) && k < ts.length() && mb_costly_type(ts[k]))
+      .iter()
+      .any(b => b)
+    }
+    _ => false
+  }
+}
+
+///|
+/// (not in upstream) The typed constants of the current structure that
+/// universal code calls with a variable of a recursive type (see
+/// [mb_backward_sel]): printed in the universal representation.
+let mb_force_univ : Ref[@sorted_set.SortedSet[@extraction.Global]] = Ref(
+  @sorted_set.SortedSet::empty(),
+)
+
+///|
+/// The constants (Dterm, Dfix) of a structure.
+fn mb_defined_sel(
+  sel : @extraction.MlModuleStructure,
+  acc : Array[(@extraction.Global, @extraction.MlAst)],
+) -> Unit {
+  for e in sel {
+    match e.1 {
+      SEdecl(Dterm(r, a, _)) => acc.push((r, a))
+      SEdecl(Dfix(rv, defs, _)) => for i, r in rv { acc.push((r, defs[i])) }
+      SEmodule({ ml_mod_expr: MEstruct(_, sel), .. }) => mb_defined_sel(sel, acc)
+      _ => ()
+    }
+  }
+}
+
+///|
+/// The converse of [mb_threads_univ]: a universal constant of the
+/// structure that calls a typed constant [g] of the same structure with a
+/// variable of a recursive type, or whose result has a recursive type,
+/// or that uses a typed constant [g] (no parameter) of a recursive type,
+/// would convert the value at each call (the extracted Menhir
+/// interpreter's [step] calling [state_of_stack] on its stack,
+/// [reduce_step] calling [prod_rhs_rev]); [g] is added to
+/// [mb_force_univ]. Returns whether the set grew (the collect pass is then
+/// run again, until a fixed point).
+fn mb_backward_sel(decls : Array[(@extraction.Global, @extraction.MlAst)]) -> Bool {
+  let defined = @sorted_set.SortedSet::from_array(decls.map(d => d.0))
+  let mut grew = false
+  for d in decls {
+    let univ = match mb_ginfo.val.get(d.0) {
+      Some(i) => i.univ
+      None => false
+    }
+    if !univ {
+      continue
+    }
+    ignore(
+      mb_ast_exists(
+        x => {
+          if x is MLapp(MLglob(g), args) &&
+            defined.contains(g) &&
+            !@extraction.is_custom(g) &&
+            !mb_force_univ.val.contains(g) &&
+            mb_ginfo.val.get(g) is Some(gi) &&
+            !gi.univ {
+            let args = args.to_array()
+            let (ts, rt) = mb_decomp(gi.typ, args.length())
+            let costly_result = ts.length() == args.length() &&
+              args.length() >= gi.arity &&
+              mb_costly_type(rt)
+            if costly_result ||
+              args
+              .mapi((k, a) => a is MLrel(_) && k < ts.length() && mb_costly_type(ts[k]))
+              .iter()
+              .any(b => b) {
+              mb_force_univ.val = mb_force_univ.val.add(g)
+              grew = true
+            }
+          } else if x is MLglob(g) &&
+            defined.contains(g) &&
+            !@extraction.is_custom(g) &&
+            !mb_force_univ.val.contains(g) &&
+            mb_ginfo.val.get(g) is Some(gi) &&
+            !gi.univ &&
+            gi.arity == 0 &&
+            mb_costly_type(gi.typ) {
+            // a constant of a recursive type, converted at each use
+            mb_force_univ.val = mb_force_univ.val.add(g)
+            grew = true
+          }
+          false
+        },
+        d.1,
+      ),
+    )
+  }
+  grew
+}
+
+///|
+/// Is [t] built on a recursive inductive type (its conversion to the
+/// universal representation copies the whole value)?
+fn mb_costly_type(t : @extraction.MlType) -> Bool {
+  match mb_expand(t) {
+    Tglob(r, l) =>
+      (match mb_inds.val.get(r) {
+        Some(ii) => mb_ind_recursive(ii.ind)
+        None => false
+      }) ||
+      l.iter().any(mb_costly_type)
+    Tarr(_, _) => false
+    Tmeta({ contents: Some(u), .. }) => mb_costly_type(u)
+    _ => false
+  }
+}
+
+///|
+/// Does a constructor of [ind] have an argument of one of its types?
+fn mb_ind_recursive(ind : @extraction.MlInd) -> Bool {
+  let refs = ind.ind_packets.map(p => p.ip_typename_ref)
+  ind.ind_packets
+  .iter()
+  .any(p => p.ip_types
+    .iter()
+    .any(l => l.iter().any(t => mb_type_exists(r => refs.contains(r), t))))
 }
 
 ///|
@@ -202,7 +342,8 @@ fn mb_collect_decl(d : @extraction.MlDecl) -> Unit {
         mb_aliases.val = mb_aliases.val.remove(r)
       }
     Dterm(r, a, t) => {
-      let univ = !@extraction.is_custom(r) && (univ_all || mb_needs_univ(a, t))
+      let univ = !@extraction.is_custom(r) &&
+        (univ_all || mb_force_univ.val.contains(r) || mb_needs_univ(a, t))
       if univ {
         mb_file_has_univ.val = true
       }
@@ -219,7 +360,8 @@ fn mb_collect_decl(d : @extraction.MlDecl) -> Unit {
       }
       let univ = univ_all ||
         rv
-        .mapi((i, r) => !@extraction.is_custom(r) && mb_needs_univ(defs[i], typs[i]))
+        .mapi((i, r) => !@extraction.is_custom(r) &&
+          (mb_force_univ.val.contains(r) || mb_needs_univ(defs[i], typs[i])))
         .iter()
         .any(b => b)
       if univ {
@@ -664,8 +806,18 @@ fn mb_pp_struct(table : @extraction.State, s : @extraction.MlStructure) -> @lib.
   if !modular {
     mb_foreign_types.val = @sorted_set.SortedSet::empty()
   }
+  mb_force_univ.val = @sorted_set.SortedSet::empty()
   for e in s {
     mb_collect_sel(e.1)
+  }
+  let decls = []
+  for e in s {
+    mb_defined_sel(e.1, decls)
+  }
+  while mb_backward_sel(decls) {
+    for e in s {
+      mb_collect_sel(e.1)
+    }
   }
   let conv = modular || mb_file_has_univ.val
   let buf = StringBuilder()
