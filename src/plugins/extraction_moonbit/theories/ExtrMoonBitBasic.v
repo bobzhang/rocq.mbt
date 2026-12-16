@@ -37,6 +37,6 @@ Extract Inductive sumor => "Option" [ "Some" "None" ].
 Extract Inductive comparison => "Int" [ "0" "(-1)" "1" ]
   "(fn(fe, fl, fg, c : Int) { if c == 0 { fe(()) } else if c < 0 { fl(()) } else { fg(()) } })".
 
-Extract Inlined Constant andb => "(fn(a : Bool, b : Bool) { a && b })".
-Extract Inlined Constant orb => "(fn(a : Bool, b : Bool) { a || b })".
+Extract Inlined Constant andb => "(&&)".
+Extract Inlined Constant orb => "(||)".
 Extract Inlined Constant negb => "not".

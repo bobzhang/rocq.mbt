@@ -1681,6 +1681,11 @@ selects it.
   (PrimString as Bytes) are in theories/. Primitive types found by the
   retroknowledge print as Int64, Double, Bytes, `RocqPArray[A]` without
   customs; the literals are printed accordingly.
+  A constant extracted inline as `"(&&)"` or `"(||)"` (andb and orb in
+  ExtrMoonBitBasic, as `(&&)`/`(||)` in upstream's ExtrOcamlBasic) is
+  printed infix when applied to two arguments, so its right operand is
+  evaluated only when needed (CompCert's Selection relies on it); partly
+  applied, it is a closure.
 - **Files.** Names are MoonBit identifiers by an injective encoding
   (after an underscore, `_` is written `U_` and `U` is `UU`; `'` is `__q`;
   other characters `__u<hex>_`), so the generated names, which all contain

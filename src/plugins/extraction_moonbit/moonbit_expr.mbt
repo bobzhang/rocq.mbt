@@ -423,10 +423,42 @@ fn mb_texpr(
 }
 
 ///|
+/// The operator of an inlined custom constant written as an operator in
+/// parentheses ([Extract Inlined Constant andb => "(&&)"]): applied to two
+/// arguments, it is printed infix, so that [&&] and [||] evaluate their
+/// right operand only when needed (as OCaml's [(&&)] in upstream's
+/// ExtrOcamlBasic; CompCert relies on it). Only the lazy Boolean
+/// operators are recognised.
+fn mb_infix_op(s : String) -> String? {
+  let mut t = s.trim(chars=" ").to_owned()
+  while t.has_prefix("(") && t.has_suffix(")") && t.length() >= 2 {
+    t = t.unsafe_substring(start=1, end=t.length() - 1).trim(chars=" ").to_owned()
+  }
+  match t {
+    "&&" | "||" => Some(t)
+    _ => None
+  }
+}
+
+///|
 /// A reference to a constant in typed code.
 fn mb_tglob(c : Ctx, r : @extraction.Global, args : Array[String]) -> String raise {
   if @extraction.is_inline_custom(r) {
     let s = @extraction.find_custom(r)
+    match mb_infix_op(s) {
+      Some(op) if args.length() >= 2 =>
+        return mb_app("(" + args[0] + " " + op + " " + args[1] + ")", args[2:])
+      Some(op) =>
+        return mb_call(
+          c,
+          false,
+          "(fn(a : Bool, b : Bool) { a " + op + " b })",
+          2,
+          false,
+          args,
+        )
+      None => ()
+    }
     let k = match mb_ginfo.val.get(r) {
       Some(i) => i.arity
       None => 0
@@ -791,7 +823,10 @@ fn mb_typed_call_from_u(
       return mb_fail("internal: arity of " + head)
     }
     let pa = ts.mapi((i, ti) => mb_unbox(c, none, ti, args[i]))
-    let call = mb_paren(head) + "(" + pa.join(", ") + ")"
+    let call = match mb_infix_op(head) {
+      Some(op) if k == 2 => "(" + pa[0] + " " + op + " " + pa[1] + ")"
+      _ => mb_paren(head) + "(" + pa.join(", ") + ")"
+    }
     mb_uapp(mb_box(c, none, rt, call), args[k:])
   } else {
     let (binds, args) = mb_bind_args(c, args)
