@@ -441,13 +441,33 @@ fn mb_infix_op(s : String) -> String? {
 }
 
 ///|
+/// [a op b] for an operator of [mb_infix_op]; an operand that is a
+/// [match], an [if], a block or a function is parenthesized (MoonBit
+/// rejects it bare there).
+fn mb_infix(op : String, a : String, b : String) -> String {
+  fn operand(e : String) -> String {
+    if e.has_prefix("match ") ||
+      e.has_prefix("if ") ||
+      e.has_prefix("{") ||
+      e.has_prefix("fn") ||
+      e.has_prefix("let ") {
+      "(" + e + ")"
+    } else {
+      e
+    }
+  }
+
+  "(" + operand(a) + " " + op + " " + operand(b) + ")"
+}
+
+///|
 /// A reference to a constant in typed code.
 fn mb_tglob(c : Ctx, r : @extraction.Global, args : Array[String]) -> String raise {
   if @extraction.is_inline_custom(r) {
     let s = @extraction.find_custom(r)
     match mb_infix_op(s) {
       Some(op) if args.length() >= 2 =>
-        return mb_app("(" + args[0] + " " + op + " " + args[1] + ")", args[2:])
+        return mb_app(mb_infix(op, args[0], args[1]), args[2:])
       Some(op) =>
         return mb_call(
           c,
@@ -824,7 +844,7 @@ fn mb_typed_call_from_u(
     }
     let pa = ts.mapi((i, ti) => mb_unbox(c, none, ti, args[i]))
     let call = match mb_infix_op(head) {
-      Some(op) if k == 2 => "(" + pa[0] + " " + op + " " + pa[1] + ")"
+      Some(op) if k == 2 => mb_infix(op, pa[0], pa[1])
       _ => mb_paren(head) + "(" + pa.join(", ") + ")"
     }
     mb_uapp(mb_box(c, none, rt, call), args[k:])

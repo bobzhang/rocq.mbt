@@ -9,6 +9,7 @@ fn main {
   println(@lib.t_and)
   println(@lib.t_or)
   println(@lib.t_both(false))
+  println(@lib.t_match(true))
   println(@lib.t_partial)
   println(show(@lib.t_map))
 }
