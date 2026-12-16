@@ -503,7 +503,28 @@ fn mb_pp_packet(
       " {\n" +
       arms_of.map(a => "    " + a + "\n").join("") +
       "  }"
-    let (body_to, body_of) = if coind {
+    let (body_to, body_of) = if coind && vl.is_empty() {
+      // (not in upstream) the universal version keeps a way back to the
+      // typed value, through the cell of the type: a value converted back
+      // and forth (at each step of the extracted Menhir interpreter) does
+      // not get a new layer of conversion each time
+      let cell = conv_to + "_cell"
+      buf.write_string(
+        "\nlet " + cell + " : RocqForeignCell[" + ty + "] = { v: None }\n",
+      )
+      (
+        "let u = RocqLazy::make(fn() { " +
+        match_to("x.force()") +
+        " })\n  u.set_back(fn() { " +
+        cell +
+        ".v = Some(x) })\n  RocqObj::Lz(u)",
+        "match rocq_lazy_of_obj_back(" +
+        cell +
+        ", o) {\n    Some(x) => x\n    None => RocqLazy::make(fn() { " +
+        match_of("rocq_force(o)") +
+        " })\n  }",
+      )
+    } else if coind {
       (
         "RocqObj::Lz(RocqLazy::make(fn() { " + match_to("x.force()") + " }))",
         "RocqLazy::make(fn() { " + match_of("rocq_force(o)") + " })",

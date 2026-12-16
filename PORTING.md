@@ -1660,6 +1660,12 @@ selects it.
   reentrant forcing), constructors `RocqLazy::make(fn() { .. })`, matches
   force. Tunknown is `RocqObj`; logical types and `__` are `Unit`;
   unrealized axioms abort.
+  The universal version (`RocqObj::Lz`) of a typed lazy value of a type
+  without parameters keeps a way back to it (`back`, through a typed cell
+  as for customs), so converting back and forth gives the same value
+  instead of one more layer of conversion: CompCert's extracted Menhir
+  interpreter converts its token stream at each step, which was quadratic
+  (parsing qsort.c: 7.3 s, now 0.1 s).
 - **Universal mode.** A declaration that the type system cannot express
   (it contains `MLmagic`, uses a nested/non-regular inductive, or calls a
   universal declaration without facade) is printed over the universal

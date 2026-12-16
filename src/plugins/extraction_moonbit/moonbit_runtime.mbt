@@ -9,10 +9,17 @@ let mb_runtime_lazy : String =
   #|pub struct RocqLazy[T] {
   #|  mut thunk : (() -> T)?
   #|  mut value : T?
+  #|  // for the universal version of a typed lazy value: gives back the
+  #|  // typed one (see rocq_lazy_of_obj_back)
+  #|  mut back : (() -> Unit)?
   #|}
   #|
   #|pub fn[T] RocqLazy::make(f : () -> T) -> RocqLazy[T] {
-  #|  { thunk: Some(f), value: None }
+  #|  { thunk: Some(f), value: None, back: None }
+  #|}
+  #|
+  #|pub fn[T] RocqLazy::set_back(self : RocqLazy[T], back : () -> Unit) -> Unit {
+  #|  self.back = Some(back)
   #|}
   #|
   #|pub fn[T] RocqLazy::force(self : RocqLazy[T]) -> T {
@@ -165,6 +172,26 @@ let mb_runtime_obj : String =
   #|  match o {
   #|    PA(a) => { data: a.data.map(f), default: f(a.default) }
   #|    _ => abort("rocq: PArray expected")
+  #|  }
+  #|}
+  #|
+  #|// The typed lazy value whose universal version is [o], if [o] is one
+  #|// (its [back] puts it in [cell]): converting a lazy value back and forth
+  #|// gives the value itself, instead of a new layer of conversion.
+  #|pub fn[T] rocq_lazy_of_obj_back(cell : RocqForeignCell[RocqLazy[T]], o : RocqObj) -> RocqLazy[T]? {
+  #|  match o {
+  #|    Lz(u) =>
+  #|      match u.back {
+  #|        Some(put) => {
+  #|          cell.v = None
+  #|          put()
+  #|          let r = cell.v
+  #|          cell.v = None
+  #|          r
+  #|        }
+  #|        None => None
+  #|      }
+  #|    _ => None
   #|  }
   #|}
   #|
