@@ -486,7 +486,6 @@ test "moonbit e2e: inductive types, polymorphic functions, matches" {
     #|pub let test0 : Nat = hd(Nat::O, List::Cons(Nat::S(Nat::O), List::Nil))
     #|
     #|
-
   ))
 }
 
@@ -782,6 +781,7 @@ test "moonbit e2e: casts give the universal representation, with facades" {
     #|  By(Bytes)
     #|  Opt(RocqObj?)
     #|  PA(RocqPArray[RocqObj])
+    #|  Foreign(() -> Unit)
     #|}
     #|
     #|pub fn rocq_app(f : RocqObj, x : RocqObj) -> RocqObj {
@@ -847,6 +847,30 @@ test "moonbit e2e: casts give the universal representation, with facades" {
     #|  match o {
     #|    PA(a) => { data: a.data.map(f), default: f(a.default) }
     #|    _ => abort("rocq: PArray expected")
+    #|  }
+    #|}
+    #|
+    #|// A value of a custom type without a representation of its own: a
+    #|// closure that puts it in the cell of its type (one cell per type).
+    #|pub(all) struct RocqForeignCell[T] {
+    #|  mut v : T?
+    #|}
+    #|
+    #|pub fn[T] rocq_foreign_to_obj(cell : RocqForeignCell[T], x : T) -> RocqObj {
+    #|  Foreign(fn() { cell.v = Some(x) })
+    #|}
+    #|
+    #|pub fn[T] rocq_foreign_of_obj(cell : RocqForeignCell[T], o : RocqObj) -> T {
+    #|  match o {
+    #|    Foreign(put) => {
+    #|      cell.v = None
+    #|      put()
+    #|      match cell.v {
+    #|        Some(x) => { cell.v = None; x }
+    #|        None => abort("rocq: value of another custom type")
+    #|      }
+    #|    }
+    #|    _ => abort("rocq: value of a custom type expected")
     #|  }
     #|}
     #|
@@ -1009,6 +1033,7 @@ test "moonbit e2e: Set Extraction MoonBit Universal" {
     #|  By(Bytes)
     #|  Opt(RocqObj?)
     #|  PA(RocqPArray[RocqObj])
+    #|  Foreign(() -> Unit)
     #|}
     #|
     #|pub fn rocq_app(f : RocqObj, x : RocqObj) -> RocqObj {
@@ -1074,6 +1099,30 @@ test "moonbit e2e: Set Extraction MoonBit Universal" {
     #|  match o {
     #|    PA(a) => { data: a.data.map(f), default: f(a.default) }
     #|    _ => abort("rocq: PArray expected")
+    #|  }
+    #|}
+    #|
+    #|// A value of a custom type without a representation of its own: a
+    #|// closure that puts it in the cell of its type (one cell per type).
+    #|pub(all) struct RocqForeignCell[T] {
+    #|  mut v : T?
+    #|}
+    #|
+    #|pub fn[T] rocq_foreign_to_obj(cell : RocqForeignCell[T], x : T) -> RocqObj {
+    #|  Foreign(fn() { cell.v = Some(x) })
+    #|}
+    #|
+    #|pub fn[T] rocq_foreign_of_obj(cell : RocqForeignCell[T], o : RocqObj) -> T {
+    #|  match o {
+    #|    Foreign(put) => {
+    #|      cell.v = None
+    #|      put()
+    #|      match cell.v {
+    #|        Some(x) => { cell.v = None; x }
+    #|        None => abort("rocq: value of another custom type")
+    #|      }
+    #|    }
+    #|    _ => abort("rocq: value of a custom type expected")
     #|  }
     #|}
     #|
@@ -1237,6 +1286,7 @@ test "moonbit e2e: custom extractions and arity" {
     #|  By(Bytes)
     #|  Opt(RocqObj?)
     #|  PA(RocqPArray[RocqObj])
+    #|  Foreign(() -> Unit)
     #|}
     #|
     #|pub fn rocq_app(f : RocqObj, x : RocqObj) -> RocqObj {
@@ -1302,6 +1352,30 @@ test "moonbit e2e: custom extractions and arity" {
     #|  match o {
     #|    PA(a) => { data: a.data.map(f), default: f(a.default) }
     #|    _ => abort("rocq: PArray expected")
+    #|  }
+    #|}
+    #|
+    #|// A value of a custom type without a representation of its own: a
+    #|// closure that puts it in the cell of its type (one cell per type).
+    #|pub(all) struct RocqForeignCell[T] {
+    #|  mut v : T?
+    #|}
+    #|
+    #|pub fn[T] rocq_foreign_to_obj(cell : RocqForeignCell[T], x : T) -> RocqObj {
+    #|  Foreign(fn() { cell.v = Some(x) })
+    #|}
+    #|
+    #|pub fn[T] rocq_foreign_of_obj(cell : RocqForeignCell[T], o : RocqObj) -> T {
+    #|  match o {
+    #|    Foreign(put) => {
+    #|      cell.v = None
+    #|      put()
+    #|      match cell.v {
+    #|        Some(x) => { cell.v = None; x }
+    #|        None => abort("rocq: value of another custom type")
+    #|      }
+    #|    }
+    #|    _ => abort("rocq: value of a custom type expected")
     #|  }
     #|}
     #|
@@ -1456,7 +1530,6 @@ test "moonbit e2e: opaque functors, nested matches, local functions" {
     #|}
     #|
     #|
-
   ))
 }
 
@@ -1481,7 +1554,6 @@ test "moonbit e2e: Extraction to a file and an isolated declaration" {
     #|}
     #|
     #|
-
   ))
   inspect(me2e_files(), content=(
     #|[/out/c.mbt]
@@ -1530,7 +1602,6 @@ test "moonbit e2e: Extraction to a file and an isolated declaration" {
     #|  }
     #|}
     #|
-
   ))
 }
 
@@ -1553,7 +1624,6 @@ test "moonbit e2e: Separate Extraction writes one package" {
     #|
     #|pub let mb_separate_l : Datatypes_list[Datatypes_nat] = Datatypes_list::Cons(Datatypes_nat::O, Datatypes_list::Nil)
     #|
-
   ))
   inspect(me2e_file("/out/rocq_runtime.mbt").contains("pub(all) enum RocqObj"), content="true")
 }
@@ -1592,13 +1662,13 @@ test "moonbit e2e: Separate Extraction with a custom type without box" {
     #|
     #|pub fn mb_custom_box_located__to_obj(x : Mb_custom_box_located) -> RocqObj {
     #|  match x {
-    #|    Mb_custom_box_located::At(a1, a2) => RocqObj::Con(0, [{ ignore(a1); abort("MoonBit extraction: the custom type \"Loc\" has no universal representation (supported: Bool, Int, Int64, Double, BigInt, String, Char, Bytes, Unit, Option, RocqPArray, tuples)") }, datatypes_nat__to_obj(a2)])
+    #|    Mb_custom_box_located::At(a1, a2) => RocqObj::Con(0, [rocq_foreign_to_obj(rocq_foreign_cell__Loc, a1), datatypes_nat__to_obj(a2)])
     #|  }
     #|}
     #|
     #|pub fn mb_custom_box_located__of_obj(o : RocqObj) -> Mb_custom_box_located {
     #|  match o {
-    #|    RocqObj::Con(0, [a1, a2]) => Mb_custom_box_located::At({ ignore(a1); abort("MoonBit extraction: the custom type \"Loc\" has no universal representation (supported: Bool, Int, Int64, Double, BigInt, String, Char, Bytes, Unit, Option, RocqPArray, tuples)") }, datatypes_nat__of_obj(a2))
+    #|    RocqObj::Con(0, [a1, a2]) => Mb_custom_box_located::At(rocq_foreign_of_obj(rocq_foreign_cell__Loc, a1), datatypes_nat__of_obj(a2))
     #|    _ => abort("rocq: bad value of Mb_custom_box_located")
     #|  }
     #|}
@@ -1641,6 +1711,11 @@ test "moonbit e2e: Separate Extraction with a custom type without box" {
     #|  }
     #|}
     #|
+  ))  // the cell of the custom type, shared by the files of the package
+  inspect(me2e_file("/out/rocq_foreign_Loc.mbt"), content=(
+    #|// The cell of a custom type in the universal representation.
+    #|let rocq_foreign_cell__Loc : RocqForeignCell[Loc] = { v: None }
+    #|
   ))
 }
 
@@ -1649,14 +1724,14 @@ test "moonbit e2e: errors" {
   let out = me2e_mb(
     "Mb_errors",
     (
-      #|Extract Inductive nat => "MyNat" [ "zero" "succ" ].
+      #|Extract Inductive list => "MyList" [ "nil" "cons" ].
       #|Set Extraction MoonBit Universal.
-      #|Definition two := S (S O).
+      #|Definition two := cons O (cons O nil).
       #|Recursive Extraction two.
     ),
   )
   inspect(out, content=(
-    #|Error: MoonBit extraction: the custom type "MyNat" has no universal representation (supported: Bool, Int, Int64, Double, BigInt, String, Char, Bytes, Unit, Option, RocqPArray, tuples)
+    #|Error: MoonBit extraction: the custom type "MyList" has no universal representation (supported: Bool, Int, Int64, Double, BigInt, String, Char, Bytes, Unit, Option, RocqPArray, tuples, types without parameters)
     #|
   ))
 }

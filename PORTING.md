@@ -1721,12 +1721,19 @@ selects it.
   across extraction commands (as `mb_inds`); unlike OCaml, the original
   is not added to the extracted code: two copies of an inductive that is
   not itself extracted are distinct MoonBit types.
-- **Customs without universal representation.** A modular extraction
-  prints the conversions of every inductive (another file may use them):
-  there, a component of a custom type that has no universal box converts
-  by aborting; universal code that uses one is still an error, unless
-  it goes through the conversions of an inductive containing it (which
-  then abort at run time).
+- **Customs in the universal representation.** A custom type without a
+  box of its own (not Bool, Int, ..., tuples) and without parameters
+  (`Extract Constant Cabs.loc => "GlueCabsLoc"`, CompCert's verified
+  parser) is boxed as `RocqObj::Foreign`, a closure that puts the value in
+  the cell of its type (`rocq_foreign_to_obj` / `rocq_foreign_of_obj`, the
+  classic universal type by closures and references: typed, on every
+  target). The cells (`rocq_foreign_cell__T`) are printed after the
+  runtime of a file, or, in a modular extraction, one file per type
+  (`rocq_foreign_T.mbt`) so that all the files of the package share them.
+  A custom type with parameters still has no universal representation: in
+  the conversions of an inductive, which a modular extraction prints for
+  every inductive (another file may use them), it converts by aborting;
+  universal code that uses one directly is an error.
 - **Syntax.** A `match` or an `if` that is the subject of a `match` or
   the condition of an `if` is parenthesized (MoonBit rejects it bare).
 - **Local functions.** MoonBit does not generalize local definitions, and

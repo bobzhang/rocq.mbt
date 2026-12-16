@@ -639,10 +639,13 @@ fn mb_lines(s : String) -> @lib.Pp {
 /// [pp_struct]
 fn mb_pp_struct(table : @extraction.State, s : @extraction.MlStructure) -> @lib.Pp raise {
   mb_file_has_univ.val = false
+  let modular = table.get_modular()
+  if !modular {
+    mb_foreign_types.val = @sorted_set.SortedSet::empty()
+  }
   for e in s {
     mb_collect_sel(e.1)
   }
-  let modular = table.get_modular()
   let conv = modular || mb_file_has_univ.val
   let buf = StringBuilder()
   for e in s {
@@ -652,6 +655,7 @@ fn mb_pp_struct(table : @extraction.State, s : @extraction.MlStructure) -> @lib.
   if modular {
     if table.get_phase() is Impl {
       mb_write_runtime()
+      mb_write_foreign_cells()
     }
   } else {
     // the runtime parts used by the file
@@ -661,6 +665,12 @@ fn mb_pp_struct(table : @extraction.State, s : @extraction.MlStructure) -> @lib.
     let parray = obj || text.contains("RocqPArray") || text.contains("rocq_parray")
     if lazy_ || parray {
       buf.write_string(mb_runtime(lazy_, obj, parray))
+    }
+    if !mb_foreign_types.val.is_empty() {
+      buf.write_string("\n")
+      for t in mb_foreign_types.val {
+        buf.write_string(mb_foreign_cell_def(t))
+      }
     }
   }
   // drop the final empty lines
@@ -692,6 +702,24 @@ fn mb_write_runtime() -> Unit raise {
   let pkg = @boot.Filename::concat(dir, "moon.pkg")
   if !@vernac.system_file_exists(pkg) {
     write("moon.pkg", "")
+  }
+}
+
+///|
+/// The cells of the custom types boxed by [RocqObj::Foreign] in a modular
+/// extraction: one file per type ([rocq_foreign_T.mbt]), so that the
+/// files of the package share them whichever extraction command printed
+/// them.
+fn mb_write_foreign_cells() -> Unit raise {
+  let dir = @extraction.output_directory()
+  for t in mb_foreign_types.val {
+    let f = "rocq_foreign_" + mb_foreign_mangle(t) + ".mbt"
+    let ch = @vernac.system_open_out(@boot.Filename::concat(dir, f), truncate=true)
+    (ch.output_string)(
+      "// The cell of a custom type in the universal representation.\n" +
+      mb_foreign_cell_def(t),
+    )
+    (ch.close)()
   }
 }
 

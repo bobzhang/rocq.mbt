@@ -99,6 +99,7 @@ let mb_runtime_obj : String =
   #|  By(Bytes)
   #|  Opt(RocqObj?)
   #|  PA(RocqPArray[RocqObj])
+  #|  Foreign(() -> Unit)
   #|}
   #|
   #|pub fn rocq_app(f : RocqObj, x : RocqObj) -> RocqObj {
@@ -164,6 +165,30 @@ let mb_runtime_obj : String =
   #|  match o {
   #|    PA(a) => { data: a.data.map(f), default: f(a.default) }
   #|    _ => abort("rocq: PArray expected")
+  #|  }
+  #|}
+  #|
+  #|// A value of a custom type without a representation of its own: a
+  #|// closure that puts it in the cell of its type (one cell per type).
+  #|pub(all) struct RocqForeignCell[T] {
+  #|  mut v : T?
+  #|}
+  #|
+  #|pub fn[T] rocq_foreign_to_obj(cell : RocqForeignCell[T], x : T) -> RocqObj {
+  #|  Foreign(fn() { cell.v = Some(x) })
+  #|}
+  #|
+  #|pub fn[T] rocq_foreign_of_obj(cell : RocqForeignCell[T], o : RocqObj) -> T {
+  #|  match o {
+  #|    Foreign(put) => {
+  #|      cell.v = None
+  #|      put()
+  #|      match cell.v {
+  #|        Some(x) => { cell.v = None; x }
+  #|        None => abort("rocq: value of another custom type")
+  #|      }
+  #|    }
+  #|    _ => abort("rocq: value of a custom type expected")
   #|  }
   #|}
   #|

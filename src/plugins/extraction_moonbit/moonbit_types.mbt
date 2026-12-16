@@ -445,17 +445,69 @@ fn mb_conv_name(c : Ctx, r : @extraction.Global, to : Bool) -> String raise {
 
 ///|
 /// The conversion of [e], of the custom type [s] that has no universal
-/// representation: an error, except in the conversions of a typed
-/// inductive ([c.in_conv]), which a modular extraction prints for every
-/// inductive (another file may use them): there, the conversion aborts.
+/// representation (a type with parameters): an error, except in the
+/// conversions of a typed inductive ([c.in_conv]), which a modular
+/// extraction prints for every inductive (another file may use them):
+/// there, the conversion aborts.
 fn mb_no_box(c : Ctx, s : String, e : String) -> String raise {
   let msg = "the custom type \"" + s +
-    "\" has no universal representation (supported: Bool, Int, Int64, Double, BigInt, String, Char, Bytes, Unit, Option, RocqPArray, tuples)"
+    "\" has no universal representation (supported: Bool, Int, Int64, Double, BigInt, String, Char, Bytes, Unit, Option, RocqPArray, tuples, types without parameters)"
   if c.in_conv {
     "{ ignore(" + e + "); " + mb_abort("MoonBit extraction: " + msg) + " }"
   } else {
     mb_fail(msg)
   }
+}
+
+///|
+/// The custom types without parameters boxed by [RocqObj::Foreign] in the
+/// current output (their cells are printed with the runtime).
+let mb_foreign_types : Ref[@sorted_set.SortedSet[String]] = Ref(
+  @sorted_set.SortedSet::empty(),
+)
+
+///|
+/// [s] is a type name, possibly qualified ([T], [@pkg.T]): a custom type
+/// that gets a cell of its own.
+fn mb_is_foreign_type(s : String) -> Bool {
+  let s = s.trim(chars=" ").to_owned()
+  s.length() > 0 &&
+  s.iter().all(ch => ch.is_ascii_alphabetic() ||
+    ch.is_ascii_digit() ||
+    ch == '_' ||
+    ch == '@' ||
+    ch == '.' ||
+    ch == '/')
+}
+
+///|
+/// The name of the cell of the custom type [s] (recorded as used).
+fn mb_foreign_cell(s : String) -> String {
+  let s = s.trim(chars=" ").to_owned()
+  mb_foreign_types.val = mb_foreign_types.val.add(s)
+  "rocq_foreign_cell__" + mb_foreign_mangle(s)
+}
+
+///|
+fn mb_foreign_mangle(s : String) -> String {
+  let buf = StringBuilder()
+  for ch in s {
+    if ch.is_ascii_alphabetic() || ch.is_ascii_digit() {
+      buf.write_char(ch)
+    } else if ch == '_' {
+      buf.write_string("__")
+    } else {
+      buf.write_string("_" + ch.to_int().to_string(radix=16))
+    }
+  }
+  buf.to_string()
+}
+
+///|
+/// The definition of the cell of the custom type [s].
+fn mb_foreign_cell_def(s : String) -> String {
+  "let rocq_foreign_cell__" + mb_foreign_mangle(s) + " : RocqForeignCell[" + s +
+  "] = { v: None }\n"
 }
 
 ///|
@@ -488,6 +540,8 @@ fn mb_box_custom(
           items.join(", ") +
           "]) }"
         }
+        _ if l.length() == 0 && mb_is_foreign_type(s) =>
+          "rocq_foreign_to_obj(" + mb_foreign_cell(s) + ", " + e + ")"
         _ => mb_no_box(c, s, e)
       }
   }
@@ -517,6 +571,8 @@ fn mb_unbox_custom(
           let items = l.mapi((i, t) => mb_unbox(c, vc, t, a + "[" + i.to_string() + "]"))
           "{ let " + a + " = rocq_of_obj_Tup(" + e + "); (" + items.join(", ") + ") }"
         }
+        _ if l.length() == 0 && mb_is_foreign_type(s) =>
+          "rocq_foreign_of_obj(" + mb_foreign_cell(s) + ", " + e + ")"
         _ => mb_no_box(c, s, e)
       }
   }
