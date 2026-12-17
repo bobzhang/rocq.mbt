@@ -1,0 +1,83 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/plugins/micromega_plugin"
+
+import {
+  "bobzhang/rocq/src/clib",
+  "bobzhang/rocq/src/engine",
+  "bobzhang/rocq/src/kernel",
+  "bobzhang/rocq/src/plugins/micromega_core",
+  "moonbitlang/core/list",
+}
+
+// Values
+pub let micromega_plugin_name : String
+
+pub fn mp_lia(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn mp_lra_q(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn mp_lra_r(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn mp_nia(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn mp_nra_q(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn mp_nra_r(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn mp_psatz_q(Int32, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn mp_psatz_r(Int32, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn mp_psatz_z(Int32, @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn mp_sos_q(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn mp_sos_r(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn mp_sos_z(@engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn mp_wlia(String, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn mp_wlra_q(String, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn mp_wnia(String, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn mp_wnra_q(String, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn mp_wpsatz_q(Int32, String, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn mp_wpsatz_z(Int32, String, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn mp_wsos_q(String, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn mp_wsos_z(String, @kernel.Constr) -> @engine.BackState[Unit, @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], @engine.LogicalState[@engine.PEnv, Bool, (@engine.Proofview, @kernel.Env), @engine.TraceIncr[@engine.InfoTag]], Error]
+
+pub fn print_lia_profile() -> Unit
+
+// Errors
+
+// Types and methods
+pub(all) struct PCacheKey[K] {
+  equal : (K, K) -> Bool
+  hash : (K) -> Int32
+}
+
+pub struct PHashtable[K, V] {
+  // private fields
+}
+pub fn[K : @clib.VoCodec, V : @clib.VoCodec] PHashtable::add(Self[K, V], K, V) -> Unit raise
+pub fn[K : @clib.VoCodec, V : @clib.VoCodec] PHashtable::find(Self[K, V], K) -> V raise
+pub fn[K : @clib.VoCodec, V : @clib.VoCodec] PHashtable::memo(String, PCacheKey[K], (K) -> V raise) -> (K) -> V raise
+pub fn[K : @clib.VoCodec, V : @clib.VoCodec] PHashtable::memo_cond(String, PCacheKey[K], (K) -> Bool raise, (K) -> V raise) -> (K) -> V raise
+pub fn[K, V] PHashtable::open_in(String, PCacheKey[K]) -> Self[K, V] raise
+
+// Type aliases
+pub using @micromega_core {type Formula as McAtom}
+
+pub type McClause[C] = @list.List[((@micromega_core.Pol[C], @micromega_core.Op1), (Int32, @kernel.Constr))]
+
+pub type McCnf[C] = @list.List[@list.List[((@micromega_core.Pol[C], @micromega_core.Op1), (Int32, @kernel.Constr))]]
+
+pub type McFormula[C] = @micromega_core.GFormula[@micromega_core.Formula[C], @kernel.Constr, (Int32, @kernel.Constr), String]
+
+// Traits

@@ -17,8 +17,11 @@
 //   Plugins) are the Ltac plugin, tauto, Number/String Notation, cc,
 //   firstorder, derive, extraction, extraction_moonbit, btauto, rtauto, ring, nsatz,
 //   ssrmatching, ssreflect, ssreflect_rewrite, micromega (with its core)
-//   and zify; their initialisation runs because this package imports them.
-//   The file operations of micromega's persistent caches are installed
+//   and zify, and the two plugins of the rocq-micromega-plugin package
+//   (rocq-micromega-plugin.plugin and .tify, src/plugins/micromega_plugin
+//   and src/plugins/micromega_tify); their initialisation runs because
+//   this package imports them. The file operations of micromega's
+//   persistent caches (also used by rocq-micromega-plugin's) are installed
 //   with the OS hooks ([install_micromega_cache_fs]).
 // - The programs of the subcommands check (rocqchk, src/checker), votour
 //   (src/checker/votour.mbt), dep (rocqdep, src/tools/coqdep), doc

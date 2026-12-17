@@ -32,6 +32,8 @@ import {
   "bobzhang/rocq/src/plugins/micromega_core",
   "bobzhang/rocq/src/plugins/micromega",
   "bobzhang/rocq/src/plugins/zify",
+  "bobzhang/rocq/src/plugins/micromega_plugin",
+  "bobzhang/rocq/src/plugins/micromega_tify",
   "bobzhang/rocq/src/plugins/ltac2",
   "bobzhang/rocq/src/plugins/ltac2_ltac1",
   "moonbitlang/core/list",

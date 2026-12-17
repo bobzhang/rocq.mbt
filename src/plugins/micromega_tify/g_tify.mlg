@@ -1,0 +1,264 @@
+(************************************************************************)
+(*         *      The Rocq Prover / The Rocq Development Team           *)
+(*  v      *         Copyright INRIA, CNRS and contributors             *)
+(* <O___,, * (see version control and CREDITS file for authors & dates) *)
+(*   \VV/  **************************************************************)
+(*    //   *    This file is distributed under the terms of the         *)
+(*         *     GNU Lesser General Public License Version 2.1          *)
+(*         *     (see LICENSE file for the text of the license)         *)
+(************************************************************************)
+
+(* Port of src/g_tify.mlg of the rocq-micromega-plugin package (github
+   rocq-prover/micromega-plugin; dune library [tify_ml_plugin]): the
+   grammar rules are upstream's, the code blocks are MoonBit. Regenerate
+   g_tify.mbt with
+
+     moon run src/coqpp -- -o src/plugins/micromega_tify/g_tify.mbt \
+       --init g_tify_init src/plugins/micromega_tify/g_tify.mlg
+
+   (checked by uptodate_test.mbt). The extension blocks are run by
+   [g_tify_init], called from init_order.mbt after the plugin is declared
+   to Mltop and the module-level effects of Tify and of the first code
+   block are run.
+
+   Deviations:
+   - [open Ltac_plugin / Stdarg / Tacarg]: the witnesses of [Stdarg] /
+     [Tacarg] that the generated code names unqualified
+     ([wit_reference], [wit_tactic]) are package-level aliases defined in
+     the first code block.
+   - The warnings ([CWarnings.create], whose result is a function
+     [?loc -> unit -> unit] upstream) are [@lib.WarnMsg[Unit]]s, emitted
+     with [.warn(())]; the category and the warnings are top-level [let]s
+     kept alive in source order by init_order.mbt. [deprecate_zify_tac]
+     and [deprecate_zify_vernac] return the warning.
+   - The modules [Tify.InjTable], [Tify.BinOp], ... (instances of the
+     functor [MakeTable]) are the values [inj_table], [binop_table], ...
+     of type [ZifyTable] (tify.mbt); the tactics [Tify.saturate],
+     [Tify.iter_specs], [Tify.elim_let] are functions of no argument. *)
+
+{
+
+// Port of src/g_tify.mlg of the rocq-micromega-plugin package (generated
+// from g_tify.mlg by coqpp: the code blocks are copied verbatim). See
+// g_tify.mlg for the deviations.
+
+///|
+/// [Stdarg.wit_reference] (upstream opens [Stdarg])
+#warnings("-unused_value")
+let wit_reference : @pretyping.GenargType[
+  @library.Qualid,
+  @pretyping.OrVar[(@lib.Loc?, @kernel.GlobRef)],
+  @kernel.GlobRef,
+] = @tactics.wit_reference
+
+///|
+/// [Tacarg.wit_tactic] (upstream opens [Tacarg])
+#warnings("-unused_value")
+let wit_tactic : @pretyping.GenargType[
+  @ltac.RawTacticExpr,
+  @ltac.GlobTacticExpr,
+  @ltac.TacValue,
+] = @ltac.wit_tactic
+
+///|
+/// [let locality = Tify.zify_register_locality]
+let locality : @vernac.Attribute[@library.Locality] = zify_register_locality
+
+///|
+/// [depr_since_mp_1_0]
+let depr_since_mp_1_0 : @lib.WarnCategory = @lib.CWarnings::create_category(
+  from=[@lib.CoreCategories::deprecated()],
+  name="deprecated-since-micromega-plugin-v1.0",
+)
+
+///|
+/// [deprecate_zify_tac zify_tac tify_tac]
+fn deprecate_zify_tac(zify_tac : String, tify_tac : String) -> @lib.WarnMsg[Unit] {
+  @lib.CWarnings::create(
+    category=depr_since_mp_1_0,
+    name="deprecated-" + zify_tac,
+    _ => @lib.str("The tactic ") +
+      @lib.str(zify_tac) +
+      @lib.str(" is deprecated. Use ") +
+      @lib.str(tify_tac) +
+      @lib.str(" instead."),
+  )
+}
+
+///|
+/// [deprecate_zify_vernac cmd1 cmd2]
+fn deprecate_zify_vernac(cmd1 : String, cmd2 : String) -> @lib.WarnMsg[Unit] {
+  @lib.CWarnings::create(
+    category=depr_since_mp_1_0,
+    name="deprecated-" + cmd1 + "-Zify-" + cmd2,
+    _ => @lib.str(cmd1) +
+      @lib.str(" Zify ") +
+      @lib.str(cmd2) +
+      @lib.str(" is deprecated. Use ") +
+      @lib.str(cmd1) +
+      @lib.str(" Tify ") +
+      @lib.str(cmd2) +
+      @lib.str(" instead."),
+  )
+}
+
+///|
+let deprecate_zify_iter_specs : @lib.WarnMsg[Unit] = deprecate_zify_tac("zify_iter_specs", "tify_iter_specs")
+
+///|
+let deprecate_zify_iter_let : @lib.WarnMsg[Unit] = deprecate_zify_tac("zify_iter_let", "tify_iter_let")
+
+///|
+let deprecate_zify_elim_let : @lib.WarnMsg[Unit] = deprecate_zify_tac("zify_elim_let", "tify_elim_let")
+
+///|
+let deprecate_zify_op : @lib.WarnMsg[Unit] = deprecate_zify_tac("zify_op", "tify_op Z")
+
+///|
+let deprecate_zify_saturate : @lib.WarnMsg[Unit] = deprecate_zify_tac("zify_saturate", "tify_saturate")
+
+///|
+let deprecate_Add_InjTyp : @lib.WarnMsg[Unit] = deprecate_zify_vernac("Add", "InjTyp")
+
+///|
+let deprecate_Add_BinOp : @lib.WarnMsg[Unit] = deprecate_zify_vernac("Add", "BinOp")
+
+///|
+let deprecate_Add_UnOp : @lib.WarnMsg[Unit] = deprecate_zify_vernac("Add", "UnOp")
+
+///|
+let deprecate_Add_CstOp : @lib.WarnMsg[Unit] = deprecate_zify_vernac("Add", "CstOp")
+
+///|
+let deprecate_Add_BinRel : @lib.WarnMsg[Unit] = deprecate_zify_vernac("Add", "BinRel")
+
+///|
+let deprecate_Add_PropOp : @lib.WarnMsg[Unit] = deprecate_zify_vernac("Add", "PropOp")
+
+///|
+let deprecate_Add_PropBinOp : @lib.WarnMsg[Unit] = deprecate_zify_vernac("Add", "PropBinOp")
+
+///|
+let deprecate_Add_PropUOp : @lib.WarnMsg[Unit] = deprecate_zify_vernac("Add", "PropUOp")
+
+///|
+let deprecate_Add_BinOpSpec : @lib.WarnMsg[Unit] = deprecate_zify_vernac("Add", "BinOpSpec")
+
+///|
+let deprecate_Add_UnOpSpec : @lib.WarnMsg[Unit] = deprecate_zify_vernac("Add", "UnOpSpec")
+
+///|
+let deprecate_Add_Saturate : @lib.WarnMsg[Unit] = deprecate_zify_vernac("Add", "Saturate")
+
+///|
+let deprecate_Show_InjTyp : @lib.WarnMsg[Unit] = deprecate_zify_vernac("Show", "InjTyp")
+
+///|
+let deprecate_Show_BinOp : @lib.WarnMsg[Unit] = deprecate_zify_vernac("Show", "BinOp")
+
+///|
+let deprecate_Show_UnOp : @lib.WarnMsg[Unit] = deprecate_zify_vernac("Show", "UnOp")
+
+///|
+let deprecate_Show_CstOp : @lib.WarnMsg[Unit] = deprecate_zify_vernac("Show", "CstOp")
+
+///|
+let deprecate_Show_BinRel : @lib.WarnMsg[Unit] = deprecate_zify_vernac("Show", "BinRel")
+
+///|
+let deprecate_Show_BinOpSpec : @lib.WarnMsg[Unit] = deprecate_zify_vernac("Show", "BinOpSpec")
+
+///|
+let deprecate_Show_UnOpSpec : @lib.WarnMsg[Unit] = deprecate_zify_vernac("Show", "UnOpSpec")
+
+}
+
+DECLARE PLUGIN "rocq-micromega-plugin.tify"
+
+VERNAC COMMAND EXTEND DECLAREZIFYINJECTION CLASSIFIED AS SIDEFF
+| #[ locality ] ["Add" "Zify" "InjTyp"   reference(t) ] -> {
+  deprecate_Add_InjTyp.warn(()); inj_table.register(locality, t) }
+| #[ locality ] ["Add" "Zify" "BinOp"     reference(t) ] -> {
+  deprecate_Add_BinOp.warn(()); binop_table.register(locality, t) }
+| #[ locality ] ["Add" "Zify" "UnOp"      reference(t) ] -> {
+  deprecate_Add_UnOp.warn(()); unop_table.register(locality, t) }
+| #[ locality ] ["Add" "Zify" "CstOp"     reference(t) ] -> {
+  deprecate_Add_CstOp.warn(()); cstop_table.register(locality, t) }
+| #[ locality ] ["Add" "Zify" "BinRel"    reference(t) ] -> {
+  deprecate_Add_BinRel.warn(()); binrel_table.register(locality, t) }
+| #[ locality ] ["Add" "Zify" "PropOp"    reference(t) ] -> {
+  deprecate_Add_PropOp.warn(()); prop_binop_table.register(locality, t) }
+| #[ locality ] ["Add" "Zify" "PropBinOp"    reference(t) ] -> {
+  deprecate_Add_PropBinOp.warn(()); prop_binop_table.register(locality, t) }
+| #[ locality ] ["Add" "Zify" "PropUOp"   reference(t) ] -> {
+  deprecate_Add_PropUOp.warn(()); prop_unop_table.register(locality, t) }
+| #[ locality ] ["Add" "Zify" "BinOpSpec" reference(t) ] -> {
+  deprecate_Add_BinOpSpec.warn(()); binop_spec_table.register(locality, t) }
+| #[ locality ] ["Add" "Zify" "UnOpSpec"  reference(t) ] -> {
+  deprecate_Add_UnOpSpec.warn(()); unop_spec_table.register(locality, t) }
+| #[ locality ] ["Add" "Zify" "Saturate"  reference(t) ] -> {
+  deprecate_Add_Saturate.warn(()); saturate_table.register(locality, t) }
+END
+
+VERNAC COMMAND EXTEND TIFYDECLAREINJECTION CLASSIFIED AS SIDEFF
+| #[ locality ] ["Add" "Tify" "InjTyp"   reference(t) ] -> { inj_table.register(locality, t) }
+| #[ locality ] ["Add" "Tify" "BinOp"     reference(t) ] -> { binop_table.register(locality, t) }
+| #[ locality ] ["Add" "Tify" "UnOp"      reference(t) ] -> { unop_table.register(locality, t) }
+| #[ locality ] ["Add" "Tify" "CstOp"     reference(t) ] -> { cstop_table.register(locality, t) }
+| #[ locality ] ["Add" "Tify" "BinRel"    reference(t) ] -> { binrel_table.register(locality, t) }
+| #[ locality ] ["Add" "Tify" "PropOp"    reference(t) ] -> { prop_binop_table.register(locality, t) }
+| #[ locality ] ["Add" "Tify" "PropBinOp"    reference(t) ] -> { prop_binop_table.register(locality, t) }
+| #[ locality ] ["Add" "Tify" "PropUOp"   reference(t) ] -> { prop_unop_table.register(locality, t) }
+| #[ locality ] ["Add" "Tify" "BinOpSpec" reference(t) ] -> { binop_spec_table.register(locality, t) }
+| #[ locality ] ["Add" "Tify" "UnOpSpec"  reference(t) ] -> { unop_spec_table.register(locality, t) }
+| #[ locality ] ["Add" "Tify" "Saturate"  reference(t) ] -> { saturate_table.register(locality, t) }
+END
+
+
+TACTIC EXTEND ITER
+| [ "zify_iter_specs"] -> {
+  deprecate_zify_iter_specs.warn(()); iter_specs() }
+| [ "tify_iter_specs"] -> { iter_specs() }
+END
+
+TACTIC EXTEND TRANS
+| [ "zify_op"  ] -> {
+    deprecate_zify_op.warn(()); zify_op() }
+| [ "zify_saturate"  ] -> {
+    deprecate_zify_saturate.warn(()); saturate() }
+| [ "zify_iter_let" tactic(t)] -> {
+    deprecate_zify_iter_let.warn(()); iter_let(t) }
+| [ "zify_elim_let" ] -> {
+  deprecate_zify_elim_let.warn(()); elim_let() }
+| [ "tify_op" reference(t) ] -> { tify_op(t) }
+| [ "tify_saturate"  ] -> { saturate() }
+| [ "tify_elim_let" ] -> { elim_let() }
+| [ "tify_iter_let" tactic(t)] -> { iter_let(t) }
+END
+
+VERNAC COMMAND EXTEND ZifyPrint CLASSIFIED AS SIDEFF
+|[ "Show" "Zify" "InjTyp" ] -> {
+   deprecate_Show_InjTyp.warn(()); inj_table.print() }
+|[ "Show" "Zify" "BinOp" ]  -> {
+   deprecate_Show_BinOp.warn(()); binop_table.print() }
+|[ "Show" "Zify" "UnOp" ]   -> {
+   deprecate_Show_UnOp.warn(()); unop_table.print() }
+|[ "Show" "Zify" "CstOp"]   -> {
+   deprecate_Show_CstOp.warn(()); cstop_table.print() }
+|[ "Show" "Zify" "BinRel"]  -> {
+   deprecate_Show_BinRel.warn(()); binrel_table.print() }
+|[ "Show" "Zify" "UnOpSpec"] -> {
+   deprecate_Show_UnOpSpec.warn(()); unop_spec_table.print() }
+|[ "Show" "Zify" "BinOpSpec"] -> {
+   deprecate_Show_BinOpSpec.warn(()); binop_spec_table.print() }
+END
+
+VERNAC COMMAND EXTEND TifyPrint CLASSIFIED AS SIDEFF
+|[ "Show" "Tify" "InjTyp" ] -> { inj_table.print() }
+|[ "Show" "Tify" "BinOp" ]  -> { binop_table.print() }
+|[ "Show" "Tify" "UnOp" ]   -> { unop_table.print() }
+|[ "Show" "Tify" "CstOp"]   -> { cstop_table.print() }
+|[ "Show" "Tify" "BinRel"]  -> { binrel_table.print() }
+|[ "Show" "Tify" "UnOpSpec"] -> { unop_spec_table.print() }
+|[ "Show" "Tify" "BinOpSpec"] -> { binop_spec_table.print() }
+END

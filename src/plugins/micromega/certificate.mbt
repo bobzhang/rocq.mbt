@@ -11,7 +11,12 @@
 //   [checksat] is [CertificateCheckSat], whose [Unsat] is qualified as
 //   [CertificateCheckSat::Unsat]).
 // - The option "Dump Arith" is the registering top-level
-//   [certificate_dump_file] (kept alive by init_order.mbt). [gen_bench]
+//   [certificate_dump_file] (kept alive by init_order.mbt). [lia] and
+//   [nlia] are [lia_dumped_to] / [nlia_dumped_to] applied to the getter of
+//   the option, so that the rocq-micromega-plugin package
+//   (src/plugins/micromega_plugin, whose certificate.ml only renames the
+//   option "Micromega Dump Arith") reuses them with its own option (not
+//   upstream). [gen_bench]
 //   writes the goal through [@vernac.system_open_out]; the file name is
 //   ["./" ^ file ^ hex6 ^ ".v"]: OCaml's [Filename.temp_file ~temp_dir:
 //   (Sys.getcwd ())] (the current directory is not available here, the
@@ -44,12 +49,6 @@ pub let certificate_dump_file : @library.Getter[String?] = @library.declare_stri
   value=None,
 ) catch {
   e => abort("Certificate: " + @lib.string_of_ppcmds(@lib.CErrors::print(e)))
-}
-
-///|
-/// [dump_file ()]
-fn certificate_get_dump_file() -> String? {
-  (certificate_dump_file.get)()
 }
 
 ///|
@@ -1753,6 +1752,7 @@ fn certificate_temp_file(prefix : String, suffix : String) -> String {
 /// [gen_bench (tac, prover) prfdepth sys]: for regression testing, if the
 /// option "Dump Arith" is set, generate a Rocq goal
 fn certificate_gen_bench(
+  dump_file : @library.Getter[String?],
   tac : String,
   prover : (
     Int,
@@ -1762,7 +1762,7 @@ fn certificate_gen_bench(
   sys : @list.List[(@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1)],
 ) -> ZRes raise {
   let res = prover(prfdepth, sys)
-  match certificate_get_dump_file() {
+  match (dump_file.get)() {
     None => ()
     Some(file) => {
       let o = @vernac.system_open_out(certificate_temp_file(file, ".v"), truncate=true)
@@ -1957,7 +1957,18 @@ pub fn Certificate::lia(
   prfdepth : Int,
   sys : @list.List[(@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1)],
 ) -> ZRes raise {
-  certificate_gen_bench("lia", certificate_lia_raw, prfdepth, sys)
+  Certificate::lia_dumped_to(certificate_dump_file, prfdepth, sys)
+}
+
+///|
+/// [lia] whose [gen_bench] reads the option [dump_file] (not upstream: see
+/// the header)
+pub fn Certificate::lia_dumped_to(
+  dump_file : @library.Getter[String?],
+  prfdepth : Int,
+  sys : @list.List[(@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1)],
+) -> ZRes raise {
+  certificate_gen_bench(dump_file, "lia", certificate_lia_raw, prfdepth, sys)
 }
 
 ///|
@@ -1967,5 +1978,16 @@ pub fn Certificate::nlia(
   prfdepth : Int,
   sys : @list.List[(@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1)],
 ) -> ZRes raise {
-  certificate_gen_bench("nia", certificate_nlia_raw, prfdepth, sys)
+  Certificate::nlia_dumped_to(certificate_dump_file, prfdepth, sys)
+}
+
+///|
+/// [nlia] whose [gen_bench] reads the option [dump_file] (not upstream: see
+/// the header)
+pub fn Certificate::nlia_dumped_to(
+  dump_file : @library.Getter[String?],
+  prfdepth : Int,
+  sys : @list.List[(@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1)],
+) -> ZRes raise {
+  certificate_gen_bench(dump_file, "nia", certificate_nlia_raw, prfdepth, sys)
 }

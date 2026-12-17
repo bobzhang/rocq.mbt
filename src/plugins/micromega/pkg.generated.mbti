@@ -23,6 +23,8 @@ pub let micromega_plugin_name : String
 
 pub fn[V] monmap_union((Monomial, V, V) -> V? raise?, @sorted_map.SortedMap[Monomial, V], @sorted_map.SortedMap[Monomial, V]) -> @sorted_map.SortedMap[Monomial, V] raise?
 
+pub fn pcache_file_system() -> PCacheFileSystem
+
 pub fn polynomial_compare_op(PolOp, PolOp) -> Int32
 
 pub fn polynomial_eval_op(PolOp, @zarith.Q, @zarith.Q) -> Bool
@@ -98,8 +100,10 @@ pub fn BoundWithProof::proof(Self) -> WithProof
 pub enum Certificate {
 }
 pub fn Certificate::lia(Int32, @list.List[(@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1)]) -> CertificateRes[@micromega_core.ZArithProof, (Int32, @list.List[@micromega_core.Z])] raise
+pub fn Certificate::lia_dumped_to(@library.Getter[String?], Int32, @list.List[(@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1)]) -> CertificateRes[@micromega_core.ZArithProof, (Int32, @list.List[@micromega_core.Z])] raise
 pub fn Certificate::linear_prover_with_cert(Int32, @list.List[(@micromega_core.PExpr[@micromega_core.Q], @micromega_core.Op1)]) -> CertificateRes[@micromega_core.Psatz[@micromega_core.Q], (Int32, @list.List[@micromega_core.Q])] raise
 pub fn Certificate::nlia(Int32, @list.List[(@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1)]) -> CertificateRes[@micromega_core.ZArithProof, (Int32, @list.List[@micromega_core.Z])] raise
+pub fn Certificate::nlia_dumped_to(@library.Getter[String?], Int32, @list.List[(@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1)]) -> CertificateRes[@micromega_core.ZArithProof, (Int32, @list.List[@micromega_core.Z])] raise
 pub fn Certificate::nlinear_prover(Int32, @list.List[(@micromega_core.PExpr[@micromega_core.Q], @micromega_core.Op1)]) -> CertificateRes[@micromega_core.Psatz[@micromega_core.Q], (Int32, @list.List[@micromega_core.Q])] raise
 pub fn Certificate::q_cert_of_pos(@micromega_core.Positivstellensatz) -> @micromega_core.Psatz[@micromega_core.Q] raise
 pub fn Certificate::z_cert_of_pos(@micromega_core.Positivstellensatz) -> @micromega_core.Psatz[@micromega_core.Z] raise

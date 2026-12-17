@@ -55,6 +55,14 @@ pub fn set_pcache_file_system(fs : PCacheFileSystem) -> Unit {
 }
 
 ///|
+/// The installed file operations of the persistent caches (not upstream:
+/// also used by the persistent caches of the rocq-micromega-plugin package,
+/// src/plugins/micromega_plugin).
+pub fn pcache_file_system() -> PCacheFileSystem {
+  pcache_fs.val
+}
+
+///|
 /// [Key : HashedType]
 pub(all) struct PCacheKey[K] {
   equal : (K, K) -> Bool
