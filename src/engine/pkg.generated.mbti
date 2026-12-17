@@ -80,7 +80,7 @@ pub fn[A] compute_displayed_let_name_in(Generator[A], @kernel.Env, EvarMap, Rena
 
 pub fn[A] compute_displayed_name_in(Generator[A], @kernel.Env, EvarMap, RenamingFlags, A, @kernel.Name, @kernel.Constr) -> (@kernel.Name, A)
 
-pub fn[A] compute_displayed_name_in_gen(Generator[A], (EvarMap, Int32, @kernel.Constr) -> Bool, @kernel.Env, EvarMap, A, @kernel.Name, @kernel.Constr) -> (@kernel.Name, A)
+pub fn[A, B] compute_displayed_name_in_gen(Generator[A], (EvarMap, Int32, B) -> Bool, @kernel.Env, EvarMap, A, @kernel.Name, B) -> (@kernel.Name, A)
 
 pub fn constant_value_in(@kernel.Env, EvarMap, (@kernel.KerPair, @kernel.Instance)) -> @kernel.Constr raise
 

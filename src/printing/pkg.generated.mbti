@@ -167,6 +167,8 @@ pub fn pr_in_comment(@lib.Pp) -> @lib.Pp
 
 pub fn pr_inductive(@kernel.Env, @kernel.Inductive) -> @lib.Pp raise @clib.NotFound
 
+pub fn pr_instance(@kernel.SortPrinter, variance? : Array[@kernel.Variance], @kernel.Instance) -> @lib.Pp
+
 pub fn pr_lconstr_env(inctx? : Bool, scope? : String, flags? : @pretyping.PrintingFlags, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @lib.Pp raise
 
 pub fn pr_lconstr_expr(flags~ : PpFlags, @kernel.Env, @engine.EvarMap, @lib.CAst[@interp.ConstrExprR]) -> @lib.Pp raise
