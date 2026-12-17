@@ -930,15 +930,15 @@ fn[A] next_name_for_display(
 }
 
 ///|
-fn[A] compute_displayed_name_in_gen_poly(
+fn[A, B] compute_displayed_name_in_gen_poly(
   gen : Generator[A],
-  noccurn_fun : (EvarMap, Int, @kernel.Constr) -> Bool,
+  noccurn_fun : (EvarMap, Int, B) -> Bool,
   env : @kernel.Env,
   sigma : EvarMap,
   flags : RenamingFlags,
   avoid : A,
   na : @kernel.Name,
-  c : @kernel.Constr,
+  c : B,
 ) -> (@kernel.Name, A) {
   let noccurs = noccurn_fun(sigma, 1, c)
   if noccurs {
@@ -977,15 +977,16 @@ pub fn[A] compute_displayed_name_in(
 }
 
 ///|
-/// Namegen.compute_displayed_name_in_gen
-pub fn[A] compute_displayed_name_in_gen(
+/// Namegen.compute_displayed_name_in_gen (polymorphic in the term, as
+/// upstream: rocq-elpi passes a [Constr option])
+pub fn[A, B] compute_displayed_name_in_gen(
   gen : Generator[A],
-  f : (EvarMap, Int, @kernel.Constr) -> Bool,
+  f : (EvarMap, Int, B) -> Bool,
   env : @kernel.Env,
   sigma : EvarMap,
   avoid : A,
   na : @kernel.Name,
-  c : @kernel.Constr,
+  c : B,
 ) -> (@kernel.Name, A) {
   // only flag which does not need a constr, maybe to be refined
   compute_displayed_name_in_gen_poly(
