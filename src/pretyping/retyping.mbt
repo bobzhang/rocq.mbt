@@ -3,7 +3,6 @@
 // Deviations:
 // * [retype] returns a triple of closures in OCaml; here the three
 //   functions are top-level functions taking a [RetypeCtx] record.
-// * [anomaly_on_error] turns [RetypeError] into an [abort] (an anomaly).
 // * [Not_found] of [get_type_from_constraints] is an option.
 // * [Reduction.NotArity] is [@kernel.NotArity].
 // * [relevance_of_term]: the [Range.t] of binder relevances is a list.
@@ -66,10 +65,7 @@ fn[A] retype_error(re : RetypeErrorKind) -> A raise RetypeError {
 fn[A] anomaly_on_error(f : () -> A raise) -> A raise {
   f() catch {
     RetypeError(e) =>
-      abort(
-        "Anomaly: retyping: " +
-        @lib.string_of_ppcmds(print_retype_error(e) + @lib.str(".")),
-      )
+      @lib.anomaly(label="retyping", print_retype_error(e) + @lib.str("."))
     e => raise e
   }
 }
