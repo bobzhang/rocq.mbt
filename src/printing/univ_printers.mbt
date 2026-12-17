@@ -57,7 +57,7 @@ fn pr_pconstraints(
 
 ///|
 /// [UVars.Instance.pr]
-fn pr_instance(
+pub fn pr_instance(
   printer : @engine.SortPrinter,
   variance? : Array[@kernel.Variance],
   inst : @kernel.Instance,

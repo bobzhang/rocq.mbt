@@ -544,7 +544,7 @@ fn himsg_pr_variance(v : @kernel.Variance) -> @lib.Pp {
 ///|
 /// [UGraph.explain_universe_inconsistency default_printer err] (see the
 /// header).
-fn himsg_explain_universe_inconsistency(
+pub fn himsg_explain_universe_inconsistency(
   default_printer : @engine.SortPrinter,
   err : @kernel.UniverseInconsistency,
 ) -> @lib.Pp {
