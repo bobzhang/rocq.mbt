@@ -3614,6 +3614,7 @@ pub(all) enum OracleLevel {
   Level(Int32)
   Opaque
 }
+pub fn OracleLevel::pr(Self) -> @lib.Pp
 pub impl @clib.VoCodec for OracleLevel
 
 #derive(Eq, @debug.Debug)

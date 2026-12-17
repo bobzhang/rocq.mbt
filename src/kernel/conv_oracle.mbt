@@ -142,6 +142,17 @@ pub(all) enum OracleLevel {
 }
 
 ///|
+/// [Conv_oracle.pr_level]
+pub fn OracleLevel::pr(self : OracleLevel) -> @lib.Pp {
+  match self {
+    Expand => @lib.str("expand")
+    Level(0) => @lib.str("transparent")
+    Level(n) => @lib.int(n)
+    Opaque => @lib.str("opaque")
+  }
+}
+
+///|
 pub let oracle_default : OracleLevel = Level(0)
 
 ///|
