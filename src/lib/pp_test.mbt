@@ -379,3 +379,16 @@ test "pp: comment" {
     ),
   )
 }
+
+///|
+test "real is OCaml's string_of_float (%.12g)" {
+  let s = (r : Double) => string_of_ppcmds(real(r))
+  inspect(s(0.47000000000000003), content="0.47")
+  inspect(s(0.0), content="0.")
+  inspect(s(3.0), content="3.")
+  inspect(s(-2.0), content="-2.")
+  inspect(s(0.046), content="0.046")
+  inspect(s(1.0e20), content="1e+20")
+  inspect(s(123456789012345.0), content="1.23456789012e+14")
+  inspect(s(1.0 / 0.0), content="inf")
+}

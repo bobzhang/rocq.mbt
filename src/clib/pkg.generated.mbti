@@ -11,6 +11,8 @@ import {
 // Values
 pub fn clear_hashcons_tables() -> Unit
 
+pub fn format_float_g(Double, Int32) -> String
+
 pub fn[V] hashcons_array((V) -> (Int32, V), Array[V]) -> (Int32, Array[V])
 
 pub fn[X] keep_alive(X) -> Unit

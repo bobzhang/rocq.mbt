@@ -165,17 +165,23 @@ pub fn int64(n : Int64) -> Pp {
 }
 
 ///|
-/// Print a float like OCaml's [string_of_float] (a trailing "." for
-/// integral values).
+/// [Pp.real]: OCaml's [string_of_float], i.e. [valid_float_lexem
+/// (Printf.sprintf "%.12g" r)] (a trailing "." when only digits and a
+/// sign are printed).
 pub fn real(r : Double) -> Pp {
-  let s = r.to_string()
-  let s = if s.contains(".") ||
-    s.contains("e") ||
-    s.contains("n") ||
-    s.contains("I") {
-    s
+  let s = if r != r {
+    "nan"
+  } else if r == 1.0 / 0.0 {
+    "inf"
+  } else if r == -1.0 / 0.0 {
+    "-inf"
   } else {
+    @clib.format_float_g(r, 12)
+  }
+  let s = if s.iter().all(c => c == '-' || (c >= '0' && c <= '9')) {
     s + "."
+  } else {
+    s
   }
   str(s)
 }
