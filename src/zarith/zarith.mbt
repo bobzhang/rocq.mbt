@@ -713,9 +713,15 @@ pub fn Q::to_float(x : Q) -> Double {
 }
 
 ///|
-/// A hash of [x], consistent with [Q::equal].
+/// A hash of [x], consistent with [Q::equal]. It is the same in every
+/// process (a hasher with a fixed seed: MoonBit's default seed is drawn at
+/// random per process on native targets), as OCaml's [Hashtbl.hash] that
+/// it stands for: micromega's persistent caches store it in their files.
 pub fn Q::hash_q(x : Q) -> Int32 {
-  x.num.hash() * 31 + x.den.hash()
+  let h = Hasher(seed=0)
+  h.combine(x.num)
+  h.combine(x.den)
+  h.finalize()
 }
 
 ///|

@@ -20,9 +20,13 @@
 //   does not exist ([Failure("Unix.create_process: <exe>: No such file or
 //   directory")]); its only caller ([Coq_micromega.really_call_csdpcert])
 //   never reaches it, since the csdp prover is reported as absent first.
-// - [Hash.hash_string] and [Hash.hash_q] use MoonBit hashes instead of
-//   OCaml's [Hashtbl.hash]: the hashes only place keys in the persistent
-//   caches (their values are not observable).
+// - [Hash.hash_string] and [Hash.hash_q] use other hashes than OCaml's
+//   [Hashtbl.hash] ([@clib.CString::hash] and [@zarith.Q::hash_q]): the
+//   hashes only place keys in the persistent caches (their values are not
+//   observable). As [Hashtbl.hash], they are the same in every process
+//   (they are stored in the cache files: MoonBit's default [Hash], whose
+//   seed is random per process, made every lookup in a cache written by
+//   another process miss, and the cache grow).
 
 ///|
 /// [ISet.pp]
@@ -818,7 +822,7 @@ pub fn[A] McHash::hash_elt(f : (A) -> Int, h : Int, e : A) -> Int {
 ///|
 /// [Hash.hash_string]
 pub fn McHash::hash_string(h : Int, e : String) -> Int {
-  McHash::hash_elt((s : String) => s.hash(), h, e)
+  McHash::hash_elt(@clib.CString::hash, h, e)
 }
 
 ///|
