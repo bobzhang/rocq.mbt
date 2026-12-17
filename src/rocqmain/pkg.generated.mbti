@@ -1,0 +1,13 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "bobzhang/rocq/src/rocqmain"
+
+// Values
+pub fn run() -> Unit
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

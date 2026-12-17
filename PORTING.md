@@ -47,7 +47,7 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `sysinit/`, `lib/envars.ml`, `lib/rocq_package.ml` | `src/sysinit` | ported (see Boot and sysinit) |
 | `stm/`        | `src/stm`          | ported without workers (see STM) |
 | `toplevel/`, `lib/aux_file.ml` | `src/toplevel` | ported (see Toplevel and driver) |
-| `topbin/`, `tools/rocqshim` | `src/topbin` (`rocq` executable) | `compile`, `repl`, `check`, `votour`, `dep`, `doc`, `wc`, `tex`, `makefile` (see Toplevel and driver) |
+| `topbin/`, `tools/rocqshim` | `src/rocqmain` (the driver, a library), `src/topbin` (`rocq` executable) | `compile`, `repl`, `check`, `votour`, `dep`, `doc`, `wc`, `tex`, `makefile` (see Toplevel and driver) |
 | `checker/` (rocqchk, votour) | `src/checker` | ported (see Checker) |
 | `tools/coqdep/` | `src/tools/coqdep` | ported (see Tools) |
 | `tools/coqdoc/` | `src/tools/coqdoc` | ported (see Tools) |
@@ -1223,7 +1223,11 @@ is `src/plugins/syntax`. Every module and grammar file is ported (the
   by `Declare ML Module "rocq-runtime.plugins.ltac"` (resp. `...tauto`,
   `...number_string_notation`, `...cc`, `...firstorder`) as upstream. A
   program must import the package for its initialisation to run; the
-  driver (src/topbin) links all of them. The core libraries of cc and
+  driver links all of them. The driver is the library `src/rocqmain`
+  (`@rocqmain.run()`), and `src/topbin` is the `rocq` executable that
+  calls it, so a program in another module can link more plugins: its
+  `main` package imports `bobzhang/rocq/src/rocqmain` and the plugin
+  packages, and calls `@rocqmain.run()` (the port of coq-elpi does this). The core libraries of cc and
   firstorder (`cc_core_plugin`, `firstorder_core_plugin`), which have no
   extension point upstream, also declare themselves (without deps) so that
   Prelude.v's `Declare ML Module "rocq-runtime.plugins.cc_core"` (resp.
