@@ -2,7 +2,7 @@
 // types stored in compiled libraries (see src/clib/vo_codec.mbt). Do not
 // edit; re-run `python3 scripts/gen_vo_codec.py --regen src/vernac/vo_codec_gen.mbt`.
 // pkg: src/vernac
-// types: DclConstantObj ClassesInstance DunvUniverseSource DunvSortNameDecl DunvSortSource InductiveObj MltopMlModuleObject PluginSpec MsynSyntaxExtension MsynNotationObj MsynScopeCommand TacOptionLocality SearchBlacklistArg LibraryObjects LibrarySummaryDisk LibraryDisk OpaqueDisk
+// types: DclConstantObj ClassesInstance DunvUniverseSource DunvSortNameDecl DunvSortSource InductiveObj MltopMlModuleObject PluginSpec MsynSyntaxExtension MsynNotationObj MsynScopeCommand TacOptionLocality SearchBlacklistArg LibraryObjects LibrarySummaryDisk LibraryDisk OpaqueDisk VernacFlagType VernacFlagValue
 
 ///|
 pub impl @clib.VoCodec for DclConstantObj with vo_encode(self, w) {
@@ -319,4 +319,64 @@ pub impl @clib.VoCodec for OpaqueDisk with vo_encode(self, w) {
 pub impl @clib.VoCodec for OpaqueDisk with vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   OpaqueDisk::{ table: a0 }
+}
+
+///|
+pub impl @clib.VoCodec for VernacFlagType with vo_encode(self, w) {
+  match self {
+    VernacFlagType::FlagQualid(a0) => {
+      w.tag(0)
+      @clib.vo_encode(a0, w)
+    }
+    VernacFlagType::FlagString(a0) => {
+      w.tag(1)
+      @clib.vo_encode(a0, w)
+    }
+  }
+}
+
+///|
+pub impl @clib.VoCodec for VernacFlagType with vo_decode(r) {
+  match r.tag() {
+    0 => {
+      let a0 = @clib.vo_decode(r)
+      VernacFlagType::FlagQualid(a0)
+    }
+    1 => {
+      let a0 = @clib.vo_decode(r)
+      VernacFlagType::FlagString(a0)
+    }
+    n => @clib.vo_bad_tag("VernacFlagType", n)
+  }
+}
+
+///|
+pub impl @clib.VoCodec for VernacFlagValue with vo_encode(self, w) {
+  match self {
+    VernacFlagValue::VernacFlagEmpty => w.tag(0)
+    VernacFlagValue::VernacFlagLeaf(a0) => {
+      w.tag(1)
+      @clib.vo_encode(a0, w)
+    }
+    VernacFlagValue::VernacFlagList(a0) => {
+      w.tag(2)
+      @clib.vo_encode(a0, w)
+    }
+  }
+}
+
+///|
+pub impl @clib.VoCodec for VernacFlagValue with vo_decode(r) {
+  match r.tag() {
+    0 => VernacFlagValue::VernacFlagEmpty
+    1 => {
+      let a0 = @clib.vo_decode(r)
+      VernacFlagValue::VernacFlagLeaf(a0)
+    }
+    2 => {
+      let a0 = @clib.vo_decode(r)
+      VernacFlagValue::VernacFlagList(a0)
+    }
+    n => @clib.vo_bad_tag("VernacFlagValue", n)
+  }
 }

@@ -380,6 +380,8 @@ pub let goal_selector : @parsing.Entry[@proofs.GoalSelect]
 
 pub fn has_query_control(@lib.CAst[VernacControlGenR[@lib.CAst[ControlFlagR], SynterpVernacExpr]]) -> Bool
 
+pub fn himsg_explain_universe_inconsistency(@kernel.SortPrinter, @kernel.UniverseInconsistency) -> @lib.Pp
+
 pub let hint : @parsing.Entry[HintsExpr]
 
 pub let hint_info : @parsing.Entry[@pretyping.HintInfoGen[@lib.CAst[@interp.ConstrExprR]]]
@@ -2638,6 +2640,7 @@ pub(all) enum VernacFlagType {
   FlagQualid(@lib.CAst[@library.FullPath])
   FlagString(String)
 }
+pub impl @clib.VoCodec for VernacFlagType
 
 pub(all) enum VernacFlagValue {
   VernacFlagEmpty
@@ -2645,6 +2648,7 @@ pub(all) enum VernacFlagValue {
   VernacFlagList(@list.List[@lib.CAst[(String, VernacFlagValue)]])
 }
 pub fn VernacFlagValue::equal(Self, Self) -> Bool
+pub impl @clib.VoCodec for VernacFlagValue
 
 #derive(Eq, @debug.Debug)
 pub(all) enum VernacKeepAs {
