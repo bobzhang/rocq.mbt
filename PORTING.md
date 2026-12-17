@@ -37,6 +37,7 @@ module-level functions on a type become methods (`Env::whd_all`,
 | `plugins/ring/` | `src/plugins/ring` | ported (see Plugins) |
 | `plugins/nsatz/` | `src/plugins/nsatz_core`, `src/plugins/nsatz` | ported (see Plugins) |
 | `plugins/micromega/` | `src/plugins/micromega_core`, `src/plugins/micromega`, `src/plugins/zify`, `src/zarith` | ported (see Plugins) |
+| rocq-micromega-plugin (github rocq-prover/micromega-plugin, not in Rocq) | `src/plugins/micromega_plugin`, `src/plugins/micromega_tify` | ported (see Plugins, "rocq-micromega-plugin") |
 | `plugins/ssrmatching/` | `src/plugins/ssrmatching` | ported (see Plugins) |
 | `plugins/ssr/` | `src/plugins/ssr` | ported (see Plugins) |
 | `plugins/ssrrewrite/` | `src/plugins/ssrrewrite` | ported (see Plugins) |
@@ -1415,6 +1416,55 @@ is `src/plugins/syntax`. Every module and grammar file is ported (the
   run `lia`, `nia`, `lra` (`xlia zchecker`, ...) to `Qed`, the witness
   generators and the options; the certificates are checked against the
   extracted checker by unit tests.
+- **rocq-micromega-plugin.** The opam package rocq-micromega-plugin
+  (github rocq-prover/micromega-plugin, master c5a80bb191, LGPL-2.1; a
+  copy of Rocq's micromega made independent of Stdlib: theories with the
+  logical name `micromega_plugin`, tactics `mp_lia`, `mp_wlia`, ...,
+  and `tify`) is not part of Rocq; its two dune libraries are
+  `src/plugins/micromega_plugin` (findlib `rocq-micromega-plugin.plugin`)
+  and `src/plugins/micromega_tify` (`rocq-micromega-plugin.tify`), declared
+  to Mltop under these names (deps: ltac) and linked by `src/rocqmain`, so
+  that the package's theories (`Declare ML Module
+  "rocq-micromega-plugin.plugin"` / `".tify"`) load them; Rocq's own
+  micromega and zify plugins are untouched and can be loaded together with
+  them, as upstream (distinct plugin names, options, registered
+  references, summaries, CDebug flags). Upstream's modules identical to
+  Rocq's (vect, itv, polynomial, linsolve, simplex, micromega, mutils,
+  numCompat, sos, sos_lib, sos_types; csdpcert is not linked) are reused
+  from `micromega`/`micromega_core` (`reuse.mbt`); what differs is ported:
+  coq_micromega (options prefixed with "Micromega", references
+  `micromega_plugin.*` for the syntax types and `rat.Q.type`/`Qmake`,
+  tactics renamed `mp_*`), persistent_cache (version 15585, hash mask
+  0x3FFFFFFF), certificate (only its option "Micromega Dump Arith": [lia]
+  and [nlia] are `@micromega.Certificate::lia_dumped_to`/`nlia_dumped_to`
+  applied to it), g_micromega.mlg (through coqpp), and tify.ml (zify.ml
+  with a target type and scored operator matching; ppx_optcomp's branches
+  for Rocq > 9.3) and g_tify.mlg (deprecation warnings for the `Zify`
+  forms). `coq_micromega*.mbt`, `persistent_cache.mbt` and `tify*.mbt` are
+  copies of the ports of Rocq's coq_micromega and zify, regenerated with
+  upstream's changes by `scripts/micromega_plugin_copies.py` (re-run it
+  after changing the originals). Module-level state of the reused modules:
+  Simplex's `profile_info` ("Show Lia Profile") is per plugin, as upstream
+  (`@micromega.Simplex::with_profile_info`, made current by the plugin's
+  `lia`/`nlia` and its profile printer, `micromega_plugin/simplex.mbt`);
+  Polynomial's `MonT` and `max_nb_cstr` are reset by every prover
+  (`develop_constraints`), `nb_pivot` by every `integer_solver`, so sharing
+  them is unobservable; Certificate's counter naming the "Dump Arith" files
+  and the file operations of the persistent caches
+  (`@micromega.pcache_file_system`) are shared. Initialisation
+  (init_order.mbt): link order of the built `.cma`s (Certificate,
+  Coq_micromega, G_micromega; Tify, G_tify); as for every statically linked
+  plugin, the options, summaries and warnings exist from startup rather
+  than from `Declare ML Module`. Verification:
+  `~/.cache/rocq-mbt/micromega/cmp/cmp.py` compiles the package's 16
+  theories (`-R theories micromega_plugin`, dependency order), its
+  test-suite (witness_tactics.v) and extra tests (`cmp/extra`: more
+  witnesses, options, "Show Lia Profile" with both plugins, tify with and
+  without Stdlib, `Print ML Modules`) with upstream Rocq (the oracle plugin
+  on OCAMLPATH) and with topbin, each in its own copy: all identical
+  (exit codes, messages, .glob) except the value printed by `Test
+  Micromega Lia Depth` (OCaml's `max_int`, 2^62-1, is 2^31-1 here, as for
+  Rocq's micromega).
 - **extraction.** `plugins/extraction` is `src/plugins/extraction` (one
   package; init_order.mbt in dune link order: Miniml, Table, Mlutil,
   Common, Scheme, Modutil, Ocaml, Json, Haskell, Extraction, Extract_env,

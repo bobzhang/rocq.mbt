@@ -10,8 +10,11 @@
 //   upstream), and [lia] and [nlia], which read it in [gen_bench], are
 //   [certificate_lia] / [certificate_nlia], calling
 //   [@micromega.Certificate::lia] / [nlia] with the getter of this option.
-//   The other module-level state of certificate.ml (the counter naming the
-//   dumped files) is shared with the built-in plugin.
+//   They run with the plugin's own [Simplex.profile_info] ([with_simplex],
+//   simplex.mbt), which only [lia] and [nlia] update (through
+//   [Simplex.integer_solver]). The other module-level state of
+//   certificate.ml (the counter naming the dumped files) is shared with the
+//   built-in plugin.
 // - The option is the registering top-level [certificate_dump_file] (kept
 //   alive by init_order.mbt).
 
@@ -34,7 +37,9 @@ fn certificate_lia(
     (@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1),
   ],
 ) -> ZRes raise {
-  Certificate::lia_dumped_to(certificate_dump_file, prfdepth, sys)
+  with_simplex(() => {
+    Certificate::lia_dumped_to(certificate_dump_file, prfdepth, sys)
+  })
 }
 
 ///|
@@ -45,5 +50,7 @@ fn certificate_nlia(
     (@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1),
   ],
 ) -> ZRes raise {
-  Certificate::nlia_dumped_to(certificate_dump_file, prfdepth, sys)
+  with_simplex(() => {
+    Certificate::nlia_dumped_to(certificate_dump_file, prfdepth, sys)
+  })
 }

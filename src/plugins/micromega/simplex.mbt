@@ -15,7 +15,13 @@
 //   [SimplexCertificate::Unsat] are qualified where needed).
 // - [Simplex.simplex]'s result type [Opt of tableau * result] is a pair.
 // - The profiling counters ([profile_info], [nb_pivot]) are module-level
-//   references, as upstream.
+//   references, as upstream. The rocq-micromega-plugin package
+//   (src/plugins/micromega_plugin) reuses this module instead of linking
+//   its own copy, as upstream does: [profile_info] (read and reset by
+//   "Show Lia Profile") is therefore the content of the reference that
+//   [simplex_profile_info] designates, which the plugin replaces by its own
+//   while its provers run ([Simplex::with_profile_info]; not upstream).
+//   [nb_pivot], reset by every [integer_solver], needs no copy.
 // - [failwith] is [Failure]; [IMap.find]'s and [ISet.max_elt]'s
 //   [Not_found] is [@clib.NotFound]; [Invalid_argument "find_pivot"] is
 //   [@clib.InvalidArgument]. The functions that can raise them are
@@ -39,8 +45,32 @@ priv enum SimplexSum[A, B] {
 let simplex_debug : Bool = false
 
 ///|
-/// [profile_info] (exploiting profiling information)
-let simplex_profile_info : Ref[@list.List[(Bool, Int)]] = { val: @list.List([]) }
+/// [profile_info] (exploiting profiling information): the reference of
+/// the plugin whose provers are running (see the header)
+let simplex_profile_info : Ref[Ref[@list.List[(Bool, Int)]]] = {
+  val: { val: @list.List([]) },
+}
+
+///|
+/// A fresh [profile_info] (not upstream: for the copies of this module, see
+/// the header).
+pub fn Simplex::new_profile_info() -> Ref[@list.List[(Bool, Int)]] {
+  { val: @list.List([]) }
+}
+
+///|
+/// [f ()] with [p] as [profile_info] (not upstream: see the header).
+pub fn[T] Simplex::with_profile_info(
+  p : Ref[@list.List[(Bool, Int)]],
+  f : () -> T raise,
+) -> T raise {
+  let saved = simplex_profile_info.val
+  simplex_profile_info.val = p
+  defer {
+    simplex_profile_info.val = saved
+  }
+  f()
+}
 
 ///|
 /// [nb_pivot]
@@ -84,8 +114,8 @@ pub fn Simplex::get_profile_info() -> ProfileInfo {
       maximum_pivots: if p.maximum_pivots >= i { p.maximum_pivots } else { i },
     }
   }
-  let p = simplex_profile_info.val.fold(init=init_profile, update_profile)
-  simplex_profile_info.val = @list.List([])
+  let p = simplex_profile_info.val.val.fold(init=init_profile, update_profile)
+  simplex_profile_info.val.val = @list.List([])
   {
     ..p,
     average_pivots: if p.average_pivots == 0 {
@@ -1368,14 +1398,14 @@ pub fn Simplex::integer_solver(lp : @list.List[WithProof]) -> Proof? raise {
   }
   match simplex_integer_solver_rec(lp) {
     None => {
-      simplex_profile_info.val = simplex_profile_info.val.prepend((
+      simplex_profile_info.val.val = simplex_profile_info.val.val.prepend((
         false,
         simplex_nb_pivot.val,
       ))
       None
     }
     Some(prf) => {
-      simplex_profile_info.val = simplex_profile_info.val.prepend((
+      simplex_profile_info.val.val = simplex_profile_info.val.val.prepend((
         true,
         simplex_nb_pivot.val,
       ))

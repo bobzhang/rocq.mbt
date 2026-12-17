@@ -22,7 +22,8 @@
 // The modules this one uses (Certificate, Simplex, Vect, ...; Micromega,
 // Mutils, ...) are those of src/plugins/micromega and micromega_core
 // (identical upstream; see reuse.mbt), except Certificate's [lia] and
-// [nlia] (certificate.mbt) and Persistent_cache (persistent_cache.mbt).
+// [nlia] (certificate.mbt), Simplex's [profile_info] (simplex.mbt) and
+// Persistent_cache (persistent_cache.mbt).
 //
 // Rocq's coq_micromega.ml (header of the original port): the
 // toplevel definition of the micromega tactics (lia, nia, lra, nra, psatz,

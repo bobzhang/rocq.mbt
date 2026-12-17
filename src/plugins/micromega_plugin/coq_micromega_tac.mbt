@@ -1680,7 +1680,7 @@ pub fn print_lia_profile() -> Unit {
     failure_pivots,
     average_pivots,
     maximum_pivots,
-  } = Simplex::get_profile_info()
+  } = simplex_get_profile_info()
   @lib.Feedback::msg_notice(
     // successes
     @lib.str("number of successes: ") +

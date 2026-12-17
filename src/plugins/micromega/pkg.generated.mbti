@@ -301,6 +301,8 @@ pub fn Simplex::find_point(@list.List[Cstr]) -> Vect? raise
 pub fn Simplex::find_unsat_certificate(@list.List[Cstr]) -> Vect? raise
 pub fn Simplex::get_profile_info() -> ProfileInfo
 pub fn Simplex::integer_solver(@list.List[WithProof]) -> Proof? raise
+pub fn Simplex::new_profile_info() -> @ref.Ref[@list.List[(Bool, Int32)]]
+pub fn[T] Simplex::with_profile_info(@ref.Ref[@list.List[(Bool, Int32)]], () -> T raise) -> T raise
 
 pub struct Vect(@list.List[VectMono])
 pub fn Vect::add(Self, Self) -> Self

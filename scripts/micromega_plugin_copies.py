@@ -81,7 +81,8 @@ for f in ("coq_micromega.mbt", "coq_micromega_formula.mbt",
 // The modules this one uses (Certificate, Simplex, Vect, ...; Micromega,
 // Mutils, ...) are those of src/plugins/micromega and micromega_core
 // (identical upstream; see reuse.mbt), except Certificate's [lia] and
-// [nlia] (certificate.mbt) and Persistent_cache (persistent_cache.mbt).
+// [nlia] (certificate.mbt), Simplex's [profile_info] (simplex.mbt) and
+// Persistent_cache (persistent_cache.mbt).
 //
 // Rocq's coq_micromega.ml (header of the original port): the''')
     elif f == "coq_micromega_parse.mbt":
@@ -115,6 +116,8 @@ fn evd_add_constraints(
               "// [mp_wlia], ...)")
         e.rep("Certificate::lia(bs.0, s)", "certificate_lia(bs.0, s)")
         e.rep("Certificate::nlia(bs.0, s)", "certificate_nlia(bs.0, s)")
+        # the plugin's own Simplex.profile_info (simplex.mbt)
+        e.rep("} = Simplex::get_profile_info()", "} = simplex_get_profile_info()")
         e.s = re.sub(r"/// \[([xw])(lra|nra|sos|psatz)_([QRZ])( [^\]]*)\]\npub fn [xw]\2_([qrz])\(",
                      lambda m: "/// [mp_%s%s_%s%s]\npub fn mp_%s%s_%s(" % (
                          "" if m.group(1) == "x" else "w", m.group(2), m.group(3), m.group(4),
