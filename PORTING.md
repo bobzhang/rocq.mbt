@@ -1456,15 +1456,22 @@ is `src/plugins/syntax`. Every module and grammar file is ported (the
   Coq_micromega, G_micromega; Tify, G_tify); as for every statically linked
   plugin, the options, summaries and warnings exist from startup rather
   than from `Declare ML Module`. Verification:
-  `~/.cache/rocq-mbt/micromega/cmp/cmp.py` compiles the package's 16
+  `scripts/micromega_plugin_cmp.py` (paths of this machine: the package
+  in `~/.cache/rocq-mbt/micromega/up`, its oracle build in `.../oracle`)
+  compiles the package's 16
   theories (`-R theories micromega_plugin`, dependency order), its
-  test-suite (witness_tactics.v) and extra tests (`cmp/extra`: more
+  test-suite (witness_tactics.v) and extra tests
+  (`scripts/micromega_plugin_extra`: more
   witnesses, options, "Show Lia Profile" with both plugins, tify with and
   without Stdlib, `Print ML Modules`) with upstream Rocq (the oracle plugin
   on OCAMLPATH) and with topbin, each in its own copy: all identical
   (exit codes, messages, .glob) except the value printed by `Test
   Micromega Lia Depth` (OCaml's `max_int`, 2^62-1, is 2^31-1 here, as for
   Rocq's micromega).
+  Regression check of Rocq's own micromega/zify:
+  `scripts/micromega_stdlib_cmp.py` runs Stdlib's test-suite/micromega/*.v
+  and output/InfoMicromega.v twice each (the second run reads the
+  persistent caches) with both Rocqs: 78/78 runs identical.
 - **extraction.** `plugins/extraction` is `src/plugins/extraction` (one
   package; init_order.mbt in dune link order: Miniml, Table, Mlutil,
   Common, Scheme, Modutil, Ocaml, Json, Haskell, Extraction, Extract_env,
