@@ -1237,8 +1237,9 @@ fn simplex_isolve(
             let vr = MonT::get_fresh()
             let wp1 = WithProof::def(v, Ge, vr)
             let wp2 = WithProof::def(Vect::mul(@zarith.Q::minus_one(), v), Ge, vr)
-            let c2 = WithProof::cutting_plane(wp2)
+            // the scrutinee of a match on a tuple is evaluated from the left
             let c1 = WithProof::cutting_plane(wp1)
+            let c2 = WithProof::cutting_plane(wp2)
             match (c1, c2) {
               (None, _) | (_, None) =>
                 raise Failure("Error: splitting over an integer variable")

@@ -333,9 +333,11 @@ pub fn glob_cpattern(gs : @interp.GlobSign, p : Cpattern) -> Cpattern raise {
           More(NtnTypeArg(NtnTypeArgConstr(t1)), tail=More(NtnTypeArg(NtnTypeArgConstr(t2)), tail=Empty))
         ) =>
           (fn() raise {
-            // [glob t1, glob t2]: OCaml evaluates the pair from the right
-            let g2 = glob(t2)
+            // [match glob t1, glob t2 with]: the scrutinee of a match on a
+            // tuple is evaluated from the left (OCaml compiles it without
+            // building the tuple), unlike a tuple expression
             let g1 = glob(t1)
+            let g2 = glob(t2)
             match (g1, g2) {
               ((r1, None), (r2, None)) => encode(k, "In", @list.List([r1, r2]))
               ((r1, Some(_)), (r2, Some(_))) if is_c_var(t1) => {

@@ -108,9 +108,10 @@ pub fn[A] tcl_seqat(
       }
     }
 
-    // OCaml evaluates the components of the matched tuple right to left
-    let tacs2 = atacs2.map(evotac)
+    // [match dir, mk_pad (i - 1), List.map evotac atacs2 with]: the
+    // scrutinee of a match on a tuple is evaluated from the left
     let pad = mk_pad(i - 1)
+    let tacs2 = atacs2.map(evotac)
     match (dir, pad, tacs2) {
       (L2R, Empty, More(tac2, tail=Empty)) if atac3 is None =>
         @tactics.tcl_thenfirst(tac1, tac2)

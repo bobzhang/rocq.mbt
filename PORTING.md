@@ -148,6 +148,16 @@ generates WebAssembly (see "Native compiler" below).
   branches, unlike `map_with_binders`; the folds visit each fixpoint type
   followed by its body, the iterations all types then all bodies
   (src/kernel/traversal_order_test.mbt).
+  **Exception: the scrutinee of a match on a tuple.** OCaml compiles
+  `match e1, e2 with` (also `match (e1, e2) with`, and whatever the
+  patterns) without building the tuple and evaluates `e1` first, left to
+  right, in native code and bytecode alike; only a tuple *expression*
+  (`let p = (e1, e2) in`, an argument) is evaluated right to left. A port
+  that binds `e2` before `e1` to "keep OCaml's order" for a match is wrong
+  (found 2026-12-17 through a MathComp `.glob` file: the order of the
+  references of the ssreflect pattern `(X in X = _)`; fixed in
+  ssrmatching, auto_ind_decl, zify/tify, ssrtacticals, ltac2's unify0,
+  micromega's simplex and polynomial).
 - **Optional arguments.** `?evars`, `?l2r` etc. become MoonBit optional
   arguments (`evars? : EvarHandler`), usually placed last.
 - **Tail calls.** OCaml compiles every call in tail position into a jump,

@@ -1535,9 +1535,10 @@ fn sat_constr(
         let h1 = @pretyping.cbv_beta(env, evd, @kernel.mk_app(d.parg1, [args[0]]))
         let h2 = @pretyping.cbv_beta(env, evd, @kernel.mk_app(d.parg2, [args[1]]))
         let n = @engine.add_subscript("__sat", sub)
-        // the components of the tuple are evaluated right to left
-        let fp2 = find_proof(evd, h2, hyps)
+        // [match (find_proof evd h1 hyps, find_proof evd h2 hyps) with]:
+        // the scrutinee of a match on a tuple is evaluated from the left
         let fp1 = find_proof(evd, h1, hyps)
+        let fp2 = find_proof(evd, h2, hyps)
         let trm = match (fp1, fp2) {
           (Some(h1), Some(h2)) =>
             @kernel.mk_app(d.satOK, [args[0], args[1], h1, h2])

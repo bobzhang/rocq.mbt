@@ -1017,9 +1017,10 @@ fn aid_translate_term_eq(
         None
       }
     Cast(c, k, t) => {
-      // OCaml evaluates the pair right to left
-      let t_ = aid_translate_type_eq(b, env_lift, aid_anon_r, c, t)
+      // [match translate_term_eq .., translate_type_eq .. with]: the
+      // scrutinee of a match on a tuple is evaluated from the left
       let c_ = aid_translate_term_eq(b, env_lift, c)
+      let t_ = aid_translate_type_eq(b, env_lift, aid_anon_r, c, t)
       match (c_, t_) {
         (Some(c), Some(t)) => Some(Cast(c, k, t))
         (None, None) => None
@@ -1203,7 +1204,9 @@ fn aid_translate_context_eq(
     let env_lift_ = aid_shiftn_env_lift(n - 1, el_pushed)
     match decl {
       LocalDef(na, c, t) => {
-        // OCaml evaluates the pair right to left
+        // [match translate_term_eq .., translate_type_eq .. with]: the
+        // scrutinee of a match on a tuple is evaluated from the left
+        let eq_c = aid_translate_term_eq(b, env_lift_, @kernel.lift(1, c))
         let eq_typ = aid_translate_type_eq(
           b,
           env_lift_,
@@ -1211,7 +1214,6 @@ fn aid_translate_context_eq(
           Rel(1),
           @kernel.lift(1, t),
         )
-        let eq_c = aid_translate_term_eq(b, env_lift_, @kernel.lift(1, c))
         match (eq_c, eq_typ) {
           (Some(eq_c), Some(eq_typ)) => {
             el = aid_set_replicate(1, n, el_pushed)

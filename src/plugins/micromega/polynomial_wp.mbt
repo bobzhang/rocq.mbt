@@ -347,8 +347,9 @@ fn WithProof::linear_pivot_rec(
         WithProof::linear_pivot_rec(sys, wp1, x, wp2)
       }
       (Ge | Gt, Ge | Gt) => {
-        let s2 = WithProof::get_sign(sys, a2)
+        // the scrutinee of a match on a tuple is evaluated from the left
         let s1 = WithProof::get_sign(sys, a1)
+        let s2 = WithProof::get_sign(sys, a2)
         match (s1, s2) {
           (Some((b1, o1, p1)), Some((b2, o2, p2))) =>
             if b1 != b2 {

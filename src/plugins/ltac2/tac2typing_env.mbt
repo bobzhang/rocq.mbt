@@ -595,8 +595,10 @@ pub fn unify0(
   t1 : GlbTypexpr[Int],
   t2 : GlbTypexpr[Int],
 ) -> Unit raise {
-  let k2 = kind(env, t2)
+  // [match kind env t1, kind env t2 with]: the scrutinee of a match on a
+  // tuple is evaluated from the left
   let k1 = kind(env, t1)
+  let k2 = kind(env, t2)
   match (k1, k2) {
     (GTypVar(id), _) => t2tenv_unify_var(env, id, t2)
     (_, GTypVar(id)) => t2tenv_unify_var(env, id, t1)
