@@ -89,6 +89,11 @@ fn cw_init() -> Unit {
   let all = create_category_raw([], "all")
   cw_state.all = Some(all)
   cw_state.default_cat = Some(create_category_raw([all], "default"))
+  // [warn_unknown_warnings] is created at module initialisation upstream
+  // (before the core categories): "unknown-warning" is a known warning
+  // even before an unknown one is enabled (e.g. "Set Warnings
+  // \"+unknown-warning\"" does not warn)
+  warn_unknown_warnings_msg.val = Some(make_warn_unknown_warnings())
   for name in core_category_names {
     ignore(CWarnings::create_category(name~))
   }
@@ -710,20 +715,19 @@ let warn_unknown_warnings_msg : Ref[WarnMsg[Array[String]]?] = Ref(None)
 pub let override_unknown_warning : Ref[Bool] = Ref(false)
 
 ///|
+fn make_warn_unknown_warnings() -> WarnMsg[Array[String]] {
+  CWarnings::create(name="unknown-warning", (flags : Array[String]) => {
+    str("Could not enable unknown ") +
+    str(@clib.CString::plural(flags.length(), "warning")) +
+    spc() +
+    prvect_with_sep(spc, str, flags)
+  })
+}
+
+///|
 fn warn_unknown_warnings(flags : Array[String]) -> Unit raise WarnError {
-  let msg = match warn_unknown_warnings_msg.val {
-    Some(m) => m
-    None => {
-      let m = CWarnings::create(name="unknown-warning", (flags : Array[String]) => {
-        str("Could not enable unknown ") +
-        str(@clib.CString::plural(flags.length(), "warning")) +
-        spc() +
-        prvect_with_sep(spc, str, flags)
-      })
-      warn_unknown_warnings_msg.val = Some(m)
-      m
-    }
-  }
+  cw_init()
+  let msg = warn_unknown_warnings_msg.val.unwrap()
   if !override_unknown_warning.val {
     msg.warn(flags)
   }
