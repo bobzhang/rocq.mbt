@@ -21,9 +21,10 @@
 //   "no-memprof-limits" (declared in lib/cWarnings.ml upstream, here) is
 //   emitted and nothing is counted.
 // - The parts of lib/system.ml used here are ported here: durations
-//   ([SystemDuration]; [System.get_time] takes the real time from
-//   [@env.now()]; the user and system CPU times are not available and are
-//   0), [measure_duration], [fmt_transaction_result], instruction counts
+//   ([SystemDuration]; [System.get_time] reads the clocks installed by the
+//   toplevel with [set_system_time] (gettimeofday, getrusage); without
+//   them the real time is [@env.now()] and the CPU times are 0),
+//   [measure_duration], [fmt_transaction_result], instruction counts
 //   (lib/instr.noperf.ml: [Instr.read_counter] is
 //   [Error "not supported"]).
 // - The parts of lib/newProfile.ml used by [Profile] are ported here
@@ -58,9 +59,24 @@ let system_empty_duration : SystemDuration = {
 }
 
 ///|
+/// The clocks of [System.get_time]: set by the toplevel (os_hooks.mbt:
+/// [Unix.gettimeofday], [Unix.times]); by default the real time of
+/// [@env.now()] and no CPU times.
+let system_time_hook : Ref[() -> SystemDuration] = Ref(() => {
+  real: @env.now().to_double() / 1000.0,
+  user: 0.0,
+  system: 0.0,
+})
+
+///|
+pub fn set_system_time(f : () -> SystemDuration) -> Unit {
+  system_time_hook.val = f
+}
+
+///|
 /// [System.get_time] (see the header).
 pub fn system_get_time() -> SystemDuration {
-  { real: @env.now().to_double() / 1000.0, user: 0.0, system: 0.0, }
+  (system_time_hook.val)()
 }
 
 ///|

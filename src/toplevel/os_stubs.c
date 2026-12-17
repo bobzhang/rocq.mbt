@@ -121,3 +121,21 @@ MOONBIT_FFI_EXPORT void rocq_toplevel_grow_stack(moonbit_bytes_t args) {
   setrlimit(RLIMIT_STACK, &old);
   free(argv);
 }
+
+// [System.get_time]'s clocks: Unix.gettimeofday and Unix.times (OCaml's
+// Unix.times reads getrusage(RUSAGE_SELF)): 0 real, 1 user, 2 system.
+#include <sys/resource.h>
+#include <sys/time.h>
+
+MOONBIT_FFI_EXPORT double rocq_toplevel_time(int kind) {
+  if (kind == 0) {
+    struct timeval tv;
+    gettimeofday(&tv, NULL);
+    return (double)tv.tv_sec + (double)tv.tv_usec / 1e6;
+  } else {
+    struct rusage ru;
+    getrusage(RUSAGE_SELF, &ru);
+    struct timeval t = kind == 1 ? ru.ru_utime : ru.ru_stime;
+    return (double)t.tv_sec + (double)t.tv_usec / 1e6;
+  }
+}

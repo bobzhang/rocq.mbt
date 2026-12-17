@@ -283,6 +283,11 @@ pub fn install_os_hooks() -> Unit {
     }
   })
   @interp.set_glob_digest_file(f => os_digest_file(f))
+  @vernac.set_system_time(() => {
+    real: os_time_ffi(0),
+    user: os_time_ffi(1),
+    system: os_time_ffi(2),
+  })
   @vernac.Library::set_library_store({
     save: (f, vo) => os_save_library(f, vo),
     load: f => os_load_library(f),
@@ -454,6 +459,10 @@ pub fn os_getcwd() -> String {
 pub fn os_isatty(fd : Int32) -> Bool {
   os_isatty_ffi(fd) != 0
 }
+
+///|
+/// [Unix.gettimeofday] (0), [Unix.times]'s user (1) and system (2) times
+extern "C" fn os_time_ffi(kind : Int32) -> Double = "rocq_toplevel_time"
 
 ///|
 extern "C" fn os_fflush_stdout_ffi() = "rocq_toplevel_fflush_stdout"

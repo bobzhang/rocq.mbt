@@ -750,6 +750,8 @@ pub fn set_par_implementation((DeclareProof, Int32?, Interpretable, Bool) -> Dec
 
 pub fn set_source_file_reader((String) -> String raise) -> Unit
 
+pub fn set_system_time(() -> SystemDuration) -> Unit
+
 pub fn set_typeclass_mode(typeclasses_db? : String, locality~ : @library.Locality, @kernel.GlobRef, @list.List[@tactics.HintMode]) -> Unit raise
 
 pub fn set_typeclass_transparency(typeclasses_db? : String, locality~ : @library.Locality, @list.List[@pretyping.EvaluableRef], Bool) -> Unit raise
