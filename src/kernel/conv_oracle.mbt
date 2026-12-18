@@ -165,12 +165,93 @@ pub(all) enum Evaluable {
 }
 
 ///|
+/// A constant as a key of [Conv_oracle.Cmap] = [HMap.Make(Constant.CanOrd)]
+/// (kernel/conv_oracle.ml:36): ordered and compared by its CANONICAL name
+/// (the [Compare] of [KerPair] is the order of [Names.Cmap], [UserOrd]), so
+/// that [Opaque GRing.add] (an alias, user name [GRing.add], canonical name
+/// [Algebra.add]) is found when [Algebra.add] is looked up. Encoded as the
+/// constant itself.
+#derive(Debug)
+pub(all) struct CanConstant(Constant)
+
+///|
+pub impl Eq for CanConstant with fn equal(x, y) {
+  x.0.canonical == y.0.canonical
+}
+
+///|
+/// HMap order of [Constant.CanOrd]: [KerName.hash], then [KerName.compare],
+/// of the canonical names.
+pub impl Compare for CanConstant with fn compare(x, y) {
+  Compare::compare(x.0.canonical, y.0.canonical)
+}
+
+///|
+pub impl @clib.VoCodec for CanConstant with fn vo_encode(self, w) {
+  @clib.vo_encode(self.0, w)
+}
+
+///|
+pub impl @clib.VoCodec for CanConstant with fn vo_decode(r) {
+  CanConstant(@clib.vo_decode(r))
+}
+
+///|
+/// A projection as a key of [Conv_oracle.PRmap] =
+/// [HMap.Make(Projection.Repr.CanOrd)] (kernel/conv_oracle.ml:37): the
+/// [UserOrd] order of [ProjRepr] on the canonized representations, which is
+/// [CanOrd]'s. Encoded as the projection itself.
+#derive(Debug)
+pub(all) struct CanProjRepr(ProjRepr)
+
+///|
+pub impl Eq for CanProjRepr with fn equal(x, y) {
+  Compare::compare(x, y) == 0
+}
+
+///|
+pub impl Compare for CanProjRepr with fn compare(x, y) {
+  Compare::compare(x.0.canonize(), y.0.canonize())
+}
+
+///|
+pub impl @clib.VoCodec for CanProjRepr with fn vo_encode(self, w) {
+  @clib.vo_encode(self.0, w)
+}
+
+///|
+pub impl @clib.VoCodec for CanProjRepr with fn vo_decode(r) {
+  CanProjRepr(@clib.vo_decode(r))
+}
+
+///|
+/// OCaml's [Map.add k l m] when [m] has a binding [k' -> l'] with [k] equal
+/// to [k']: [m] itself if [l == l'] (physically: only for the constant
+/// constructors [Expand] and [Opaque]), otherwise the binding [k -> l] (the
+/// NEW key; [SortedMap::insert] would keep [k'], whose user name may be
+/// another alias).
+fn[K : Compare] oracle_map_add(
+  m : @sorted_map.SortedMap[K, OracleLevel],
+  k : K,
+  l : OracleLevel,
+) -> @sorted_map.SortedMap[K, OracleLevel] {
+  match m.get(k) {
+    Some(Expand) if l is Expand => m
+    Some(Opaque) if l is Opaque => m
+    Some(_) => m.remove(k).insert(k, l)
+    None => m.insert(k, l)
+  }
+}
+
+///|
 /// Conv_oracle.oracle
 #derive(Eq, Debug)
 pub(all) struct Oracle {
   var_opacity : @sorted_map.SortedMap[String, OracleLevel]
-  cst_opacity : @sorted_map.SortedMap[Constant, OracleLevel]
-  prj_opacity : @sorted_map.SortedMap[ProjRepr, OracleLevel]
+  /// [Cmap] of kernel/conv_oracle.ml: keyed by the canonical names
+  cst_opacity : @sorted_map.SortedMap[CanConstant, OracleLevel]
+  /// [PRmap] of kernel/conv_oracle.ml: keyed by the canonical projections
+  prj_opacity : @sorted_map.SortedMap[CanProjRepr, OracleLevel]
   var_trstate : Pred[String]
   /// the canonical names ([Cpred])
   cst_trstate : Pred[KerName]
@@ -191,8 +272,10 @@ pub let oracle_empty : Oracle = {
 pub fn Oracle::get_strategy(self : Oracle, k : Evaluable) -> OracleLevel {
   match k {
     EvalVarRef(id) => self.var_opacity.get(id).unwrap_or(oracle_default)
-    EvalConstRef(c) => self.cst_opacity.get(c).unwrap_or(oracle_default)
-    EvalProjectionRef(p) => self.prj_opacity.get(p).unwrap_or(oracle_default)
+    EvalConstRef(c) =>
+      self.cst_opacity.get(CanConstant(c)).unwrap_or(oracle_default)
+    EvalProjectionRef(p) =>
+      self.prj_opacity.get(CanProjRepr(p)).unwrap_or(oracle_default)
   }
 }
 
@@ -219,9 +302,9 @@ pub fn Oracle::set_strategy(
     }
     EvalConstRef(c) => {
       let cst_opacity = if is_default {
-        self.cst_opacity.remove(c)
+        self.cst_opacity.remove(CanConstant(c))
       } else {
-        self.cst_opacity.insert(c, l)
+        oracle_map_add(self.cst_opacity, CanConstant(c), l)
       }
       let cst_trstate = if l is Opaque {
         self.cst_trstate.remove(c.canonical)
@@ -232,9 +315,9 @@ pub fn Oracle::set_strategy(
     }
     EvalProjectionRef(p) => {
       let prj_opacity = if is_default {
-        self.prj_opacity.remove(p)
+        self.prj_opacity.remove(CanProjRepr(p))
       } else {
-        self.prj_opacity.insert(p, l)
+        oracle_map_add(self.prj_opacity, CanProjRepr(p), l)
       }
       let prj_trstate = if l is Opaque {
         self.prj_trstate.remove(p)

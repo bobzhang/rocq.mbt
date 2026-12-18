@@ -2304,6 +2304,18 @@ pub(all) enum CamlPrim {
   CAML_Stringcompare
 }
 
+#derive(@debug.Debug)
+pub(all) struct CanConstant(KerPair)
+pub impl @clib.VoCodec for CanConstant
+pub impl Compare for CanConstant
+pub impl Eq for CanConstant
+
+#derive(@debug.Debug)
+pub(all) struct CanProjRepr(ProjRepr)
+pub impl @clib.VoCodec for CanProjRepr
+pub impl Compare for CanProjRepr
+pub impl Eq for CanProjRepr
+
 pub(all) struct CaseAnnot {
   ci : CaseInfo
   rtbl : Array[(Int32, Int32)]
@@ -3596,8 +3608,8 @@ pub(all) enum OrVar[A] {
 #derive(Eq, @debug.Debug)
 pub(all) struct Oracle {
   var_opacity : @sorted_map.SortedMap[String, OracleLevel]
-  cst_opacity : @sorted_map.SortedMap[KerPair, OracleLevel]
-  prj_opacity : @sorted_map.SortedMap[ProjRepr, OracleLevel]
+  cst_opacity : @sorted_map.SortedMap[CanConstant, OracleLevel]
+  prj_opacity : @sorted_map.SortedMap[CanProjRepr, OracleLevel]
   var_trstate : Pred[String]
   cst_trstate : Pred[KerName]
   prj_trstate : Pred[ProjRepr]

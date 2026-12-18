@@ -756,10 +756,10 @@ fn[A] ve_fold_strategy(
     accu = f(EvalVarRef(b.0), b.1, accu)
   }
   for cst, lvl in oracle.cst_opacity {
-    accu = f(EvalConstRef(cst), lvl, accu)
+    accu = f(EvalConstRef(cst.0), lvl, accu)
   }
   for p, lvl in oracle.prj_opacity {
-    accu = f(EvalProjectionRef(p), lvl, accu)
+    accu = f(EvalProjectionRef(p.0), lvl, accu)
   }
   accu
 }
