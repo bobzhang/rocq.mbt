@@ -1333,11 +1333,11 @@ fn kl_loop(info : ClosInfos, tab : ClosTab, st : KlState) -> Constr {
                 guard! nargs == 0
                 continue KlS(lift_fconstr(n, term))
               }
-              Err((k, None)) => break (if k == i { t } else { Rel(k) })
+              Err((k, None)) => break if k == i { t } else { Rel(k) }
               Err((k, Some(p))) =>
                 continue KlS(
-                  lift_fconstr(k - p, { mark: Red, term: FFlex(RelKey(p)), }),
-                )
+                    lift_fconstr(k - p, { mark: Red, term: FFlex(RelKey(p)), }),
+                  )
             }
           App(hd, args) => {
             let ts = info.i_flags.ts
@@ -1425,7 +1425,9 @@ fn klt_node(info : ClosInfos, tab : ClosTab, e : USubs, t : Constr) -> Constr {
       let na2 = usubst_binder(e, na)
       let u2 = klt(info, tab, e, u)
       let c2 = klt(info.push_relevance(na2), tab, usubs_lift(e), c)
-      if physical_equal(na2, na) && physical_equal(u2, u) && physical_equal(c2, c) {
+      if physical_equal(na2, na) &&
+        physical_equal(u2, u) &&
+        physical_equal(c2, c) {
         t
       } else {
         Lambda(na2, u2, c2)
@@ -1435,7 +1437,9 @@ fn klt_node(info : ClosInfos, tab : ClosTab, e : USubs, t : Constr) -> Constr {
       let na2 = usubst_binder(e, na)
       let u2 = klt(info, tab, e, u)
       let v2 = klt(info.push_relevance(na2), tab, usubs_lift(e), v)
-      if physical_equal(na2, na) && physical_equal(u2, u) && physical_equal(v2, v) {
+      if physical_equal(na2, na) &&
+        physical_equal(u2, u) &&
+        physical_equal(v2, v) {
         t
       } else {
         Prod(na2, u2, v2)

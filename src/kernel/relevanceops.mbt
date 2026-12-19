@@ -7,7 +7,10 @@ pub fn relevance_of_rel(env : Env, n : Int32) -> Relevance raise @clib.NotFound 
 }
 
 ///|
-pub fn relevance_of_var(env : Env, x : String) -> Relevance raise @clib.NotFound {
+pub fn relevance_of_var(
+  env : Env,
+  x : String,
+) -> Relevance raise @clib.NotFound {
   match env.lookup_named(x) {
     Some(d) => d.relevance()
     None => raise @clib.NotFound
@@ -15,7 +18,11 @@ pub fn relevance_of_var(env : Env, x : String) -> Relevance raise @clib.NotFound
 }
 
 ///|
-pub fn relevance_of_constant(env : Env, c : Constant, u : Instance) -> Relevance {
+pub fn relevance_of_constant(
+  env : Env,
+  c : Constant,
+  u : Instance,
+) -> Relevance {
   subst_instance_relevance(u, env.lookup_constant(c).const_relevance)
 }
 
@@ -94,6 +101,9 @@ fn relevance_of_term_extra(
 }
 
 ///|
-pub fn relevance_of_term(env : Env, c : Constr) -> Relevance raise @clib.NotFound {
+pub fn relevance_of_term(
+  env : Env,
+  c : Constr,
+) -> Relevance raise @clib.NotFound {
   relevance_of_term_extra(env, @clib.Range::empty(), 0, c)
 }

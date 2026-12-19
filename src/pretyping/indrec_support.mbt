@@ -71,10 +71,9 @@ fn subst_scheme(
 }
 
 ///|
-let in_scheme : ((
-  @library.Locality,
-  (String, (@kernel.GlobRef, @kernel.GlobRef)),
-)) -> @clib.Dyn = @library.declare_object(
+let in_scheme : (
+  (@library.Locality, (String, (@kernel.GlobRef, @kernel.GlobRef))),
+) -> @clib.Dyn = @library.declare_object(
   @library.object_with_locality(
     "SCHEME",
     cache=o => cache_one_scheme(o.0, o.1),
@@ -126,7 +125,7 @@ pub fn lookup_scheme_opt(
   kind : String,
   gr : @kernel.GlobRef,
 ) -> @kernel.GlobRef? {
-  lookup_scheme(kind, gr) catch {
+  try lookup_scheme(kind, gr) catch {
     @library.NotFound => None
   } noraise {
     c => Some(c)
@@ -154,7 +153,7 @@ pub let allscheme_dbg_strpos : @lib.CDebugT = @lib.CDebug::create(name="strpos")
 /// [Context.Rel.chop_nhyps n ctx] on a list of declarations: the prefix
 /// holding [n] assumptions, and the rest.
 fn rel_chop_nhyps(
-  n : Int,
+  n : Int32,
   ctx : @list.List[@kernel.RelDecl],
 ) -> (@list.List[@kernel.RelDecl], @list.List[@kernel.RelDecl]) {
   let acc = []
@@ -180,7 +179,7 @@ fn rel_chop_nhyps(
 ///|
 /// [List.chop n l]
 fn[A] allscheme_list_chop(
-  n : Int,
+  n : Int32,
   l : @list.List[A],
 ) -> (@list.List[A], @list.List[A]) {
   if n < 0 || n > l.length() {
@@ -191,7 +190,7 @@ fn[A] allscheme_list_chop(
 
 ///|
 /// [Array.chop n a]
-fn[A] allscheme_array_chop(n : Int, a : Array[A]) -> (Array[A], Array[A]) {
+fn[A] allscheme_array_chop(n : Int32, a : Array[A]) -> (Array[A], Array[A]) {
   if n < 0 || n > a.length() {
     abort("Failure: Array.chop")
   }
@@ -200,7 +199,7 @@ fn[A] allscheme_array_chop(n : Int, a : Array[A]) -> (Array[A], Array[A]) {
 
 ///|
 /// [List.nth l n]
-fn[A] allscheme_list_nth(l : @list.List[A], n : Int) -> A {
+fn[A] allscheme_list_nth(l : @list.List[A], n : Int32) -> A {
   match l.nth(n) {
     Some(x) => x
     None => abort("Failure: List.nth")
@@ -227,7 +226,7 @@ fn split_uparams_nuparams(
     mib.mind_nparams_rec,
     params.decls.rev(),
   )
-  ({ decls: uparams.rev() }, { decls: nuparams.rev() })
+  ({ decls: uparams.rev(), }, { decls: nuparams.rev(), })
 }
 
 ///|
@@ -334,8 +333,8 @@ fn compute_params_rec_strpos_arg(
   env : @kernel.Env,
   kn : @kernel.MutInd,
   uparams : @kernel.RelContext,
-  nparams_rec : Int,
-  nparams : Int,
+  nparams_rec : Int32,
+  nparams : Int32,
   init_value : @list.List[Bool],
   arg : @kernel.Constr,
 ) -> @list.List[Bool] {
@@ -371,9 +370,9 @@ fn compute_params_rec_strpos_arg(
           inst_args,
         )
         let uparams_nested = split_uparams_nuparams(
-          mib_nested,
-          mib_nested.mind_params_ctxt,
-        ).0
+            mib_nested,
+            mib_nested.mind_params_ctxt,
+          ).0
         let inst_uparams = @engine.eta_expand_instantiation(
           env, inst_uparams, uparams_nested,
         )
@@ -407,9 +406,11 @@ fn compute_params_rec_strpos_arg(
     Const(c, _) =>
       if env.is_array_type(c) {
         andl_array(
-          x => compute_params_rec_strpos_arg(
-            cache, env, kn, uparams, nparams_rec, nparams, init_value, x,
-          ),
+          x => {
+            compute_params_rec_strpos_arg(
+              cache, env, kn, uparams, nparams_rec, nparams, init_value, x,
+            )
+          },
           init_value,
           inst_args,
         )
@@ -428,8 +429,8 @@ fn compute_params_rec_strpos_ctor(
   env : @kernel.Env,
   kn : @kernel.MutInd,
   uparams : @kernel.RelContext,
-  nparams_rec : Int,
-  nparams : Int,
+  nparams_rec : Int32,
+  nparams : Int32,
   init_value : @list.List[Bool],
   ctor : (@list.List[@kernel.RelDecl], @kernel.Constr),
 ) -> @list.List[Bool] {
@@ -476,8 +477,8 @@ fn compute_params_rec_strpos_ind(
   env : @kernel.Env,
   kn : @kernel.MutInd,
   uparams : @kernel.RelContext,
-  nparams_rec : Int,
-  nparams : Int,
+  nparams_rec : Int32,
+  nparams : Int32,
   init_value : @list.List[Bool],
   ind : (
     @kernel.RelContext,
@@ -517,13 +518,10 @@ fn compute_params_rec_strpos_aux(
   kn : @kernel.MutInd,
   uparams : @kernel.RelContext,
   nuparams : @kernel.RelContext,
-  nparams_rec : Int,
-  nparams : Int,
+  nparams_rec : Int32,
+  nparams : Int32,
   inds : Array[
-    (
-      @kernel.RelContext,
-      Array[(@list.List[@kernel.RelDecl], @kernel.Constr)],
-    ),
+    (@kernel.RelContext, Array[(@list.List[@kernel.RelDecl], @kernel.Constr)]),
   ],
 ) -> @list.List[Bool] {
   if nparams_rec == 0 {
@@ -554,9 +552,9 @@ fn compute_params_rec_strpos_aux(
   }
   let res = and_list(strpos_nuparams, strpos_inds)
   // the message cannot raise ([CDebug.t] is typed [raise])
-  allscheme_dbg_strpos(() => kn.print() +
-    @lib.str(": Final Result = ") +
-    pp_strpos(res)) catch {
+  allscheme_dbg_strpos(() => {
+    kn.print() + @lib.str(": Final Result = ") + pp_strpos(res)
+  }) catch {
     _ => ()
   }
   res
@@ -573,7 +571,7 @@ fn compute_params_rec_strpos_cached(
     Some(unf) => unf
     None => {
       // reset the context
-      let env = env.set_rel_context({ decls: @list.List([]) })
+      let env = env.set_rel_context({ decls: @list.List([]), })
       // compute the data expected
       let inds = mib.mind_packets.map(ind => {
         let (indices, _) = allscheme_list_chop(
@@ -588,7 +586,7 @@ fn compute_params_rec_strpos_cached(
           )
           (args, hd)
         })
-        (({ decls: indices } : @kernel.RelContext), ctors)
+        (({ decls: indices, } : @kernel.RelContext), ctors)
       })
       let (uparams, nuparams) = split_uparams_nuparams(
         mib,
@@ -618,7 +616,7 @@ pub fn compute_params_rec_strpos(
   kn : @kernel.MutInd,
   mib : @kernel.MutualInductiveBody,
 ) -> @list.List[Bool] {
-  let cache : AllSchemeCache = { uniform: @sorted_map.SortedMap::empty() }
+  let cache : AllSchemeCache = { uniform: @sorted_map.SortedMap::empty(), }
   compute_params_rec_strpos_cached(cache, env, kn, mib)
 }
 
@@ -668,7 +666,7 @@ pub enum WarningSchemeAll {}
 ///|
 /// [Warning_scheme_all.empty_cache ()]
 pub fn WarningSchemeAll::empty_cache() -> WarningSchemeAllCache {
-  { set: @sorted_set.SortedSet::empty() }
+  { set: @sorted_set.SortedSet::empty(), }
 }
 
 ///|
@@ -787,10 +785,17 @@ fn mk_fun_unit(x : @kernel.Constr) -> LibBindingT[@kernel.Constr] {
     Fresh,
     LibBinding::naming_id,
     x,
-    _ => (_, sigma) => (
-      sigma,
-      @engine.mk_ref_e(@library.lib_ref("core.unit.type"), @kernel.empty_instance),
-    ),
+    _ => {
+      (_, sigma) => {
+        (
+          sigma,
+          @engine.mk_ref_e(
+            @library.lib_ref("core.unit.type"),
+            @kernel.empty_instance,
+          ),
+        )
+      }
+    },
   )
 }
 
@@ -803,10 +808,17 @@ fn mk_funtt(x : @kernel.Constr) -> LibBindingT[@kernel.Constr] {
     Fresh,
     LibBinding::naming_id,
     x,
-    _ => (_, sigma) => (
-      sigma,
-      @engine.mk_ref_e(@library.lib_ref("core.unit.tt"), @kernel.empty_instance),
-    ),
+    _ => {
+      (_, sigma) => {
+        (
+          sigma,
+          @engine.mk_ref_e(
+            @library.lib_ref("core.unit.tt"),
+            @kernel.empty_instance,
+          ),
+        )
+      }
+    },
   )
 }
 
@@ -931,7 +943,8 @@ fn instantiate_all_theorem_uparams(
                 LibBindingState::run_state(s, sigma, mk_funtt(inst_uparam)).1,
               ]
             }
-          _ => abort("Assert_failure: AllScheme.instantiate_all_theorem_uparams")
+          _ =>
+            abort("Assert_failure: AllScheme.instantiate_all_theorem_uparams")
         }
       }
       acc.push(part)
@@ -979,9 +992,9 @@ pub fn make_all_theorem(
 /// [head_argument]
 pub(all) enum HeadArgument {
   /// position of the uniform parameter, args
-  ArgIsSPUparam(Int, Array[@kernel.Constr])
+  ArgIsSPUparam(Int32, Array[@kernel.Constr])
   /// position of the one_inductive body, inst_nuparams, inst_indices
-  ArgIsInd(Int, Array[@kernel.Constr], Array[@kernel.Constr])
+  ArgIsInd(Int32, Array[@kernel.Constr], Array[@kernel.Constr])
   /// nested_container, strict positivity of its uniform parameters, uniform
   /// parameters, their instantiation, and that of both non-uniform
   /// parameters and indices
@@ -990,7 +1003,7 @@ pub(all) enum HeadArgument {
     @list.List[Bool],
     @kernel.RelContext,
     Array[@kernel.Constr],
-    Array[@kernel.Constr]
+    Array[@kernel.Constr],
   )
   ArgIsCst
 }
@@ -1012,68 +1025,101 @@ pub fn view_argument(
 ) -> LibBindingT[Argument] {
   (s, sigma) => {
     let (sigma, (cxt, hd)) = LibBinding::whd_decompose_prod_decls(t)(s, sigma)
-    LibBinding::add_context(Old, LibBinding::naming_id, cxt, _ => (s, sigma) => {
-      let (sigma, (hd, iargs)) = LibBinding::decompose_app(hd)(s, sigma)
-      match @engine.kind(sigma, hd) {
-        Rel(k) => {
-          // Check if the de Bruijn variable corresponds to a strictly
-          // positive uniform parameter
-          let (sigma, pos_up) = LibBindingState::check_key_in(k, key_uparams)(
-            s, sigma,
-          )
-          match pos_up {
-            None => (sigma, (cxt, ArgIsCst))
-            Some(i) =>
-              if allscheme_list_nth(strpos, i) {
-                (sigma, (cxt, ArgIsSPUparam(i, iargs)))
+    LibBinding::add_context(Old, LibBinding::naming_id, cxt, _ => {
+      (s, sigma) => {
+        let (sigma, (hd, iargs)) = LibBinding::decompose_app(hd)(s, sigma)
+        match @engine.kind(sigma, hd) {
+          Rel(k) => {
+            // Check if the de Bruijn variable corresponds to a strictly
+            // positive uniform parameter
+            let (sigma, pos_up) = LibBindingState::check_key_in(k, key_uparams)(
+              s, sigma,
+            )
+            match pos_up {
+              None => (sigma, (cxt, ArgIsCst))
+              Some(i) =>
+                if allscheme_list_nth(strpos, i) {
+                  (sigma, (cxt, ArgIsSPUparam(i, iargs)))
+                } else {
+                  (sigma, (cxt, ArgIsCst))
+                }
+            }
+          }
+          Ind(ind, _) =>
+            // If it is the inductive
+            if kn == ind.mind {
+              let (_, local_nuparams_indices) = allscheme_array_chop(
+                mib.mind_nparams_rec,
+                iargs,
+              )
+              let nb_nuparams = mib.mind_nparams - mib.mind_nparams_rec
+              let (local_nuparams, local_indices) = allscheme_array_chop(
+                nb_nuparams, local_nuparams_indices,
+              )
+              (sigma, (cxt, ArgIsInd(ind.idx, local_nuparams, local_indices)))
+            } else if iargs.length() == 0 {
+              // if there is no argument, it cannot be nested
+              (sigma, (cxt, ArgIsCst))
+            } else {
+              // If it may be nested
+              let env = s.env
+              let (mib_nested, _) = @kernel.lookup_mind_specif(env, ind)
+              let mib_nested_strpos = compute_params_rec_strpos(
+                env,
+                ind.mind,
+                mib_nested,
+              )
+              // Check if at least one parameter can be nested upon
+              if mib_nested_strpos.any(a => a) {
+                let uparams_nested = @engine.of_rel_context(
+                  split_uparams_nuparams(
+                    mib_nested,
+                    mib_nested.mind_params_ctxt,
+                  ).0,
+                )
+                let (inst_uparams, inst_nuparams_indices) = allscheme_array_chop(
+                  mib_nested.mind_nparams_rec,
+                  iargs,
+                )
+                (
+                  sigma,
+                  (
+                    cxt,
+                    ArgIsNested(
+                      IndRef(ind),
+                      mib_nested_strpos,
+                      uparams_nested,
+                      inst_uparams,
+                      inst_nuparams_indices,
+                    ),
+                  ),
+                )
               } else {
                 (sigma, (cxt, ArgIsCst))
               }
-          }
-        }
-        Ind(ind, _) =>
-          // If it is the inductive
-          if kn == ind.mind {
-            let (_, local_nuparams_indices) = allscheme_array_chop(
-              mib.mind_nparams_rec,
-              iargs,
-            )
-            let nb_nuparams = mib.mind_nparams - mib.mind_nparams_rec
-            let (local_nuparams, local_indices) = allscheme_array_chop(
-              nb_nuparams, local_nuparams_indices,
-            )
-            (sigma, (cxt, ArgIsInd(ind.idx, local_nuparams, local_indices)))
-          } else if iargs.length() == 0 {
-            // if there is no argument, it cannot be nested
-            (sigma, (cxt, ArgIsCst))
-          } else {
-            // If it may be nested
+            }
+          Const(c, _) => {
             let env = s.env
-            let (mib_nested, _) = @kernel.lookup_mind_specif(env, ind)
-            let mib_nested_strpos = compute_params_rec_strpos(
-              env,
-              ind.mind,
-              mib_nested,
-            )
-            // Check if at least one parameter can be nested upon
-            if mib_nested_strpos.any(a => a) {
-              let uparams_nested = @engine.of_rel_context(
-                split_uparams_nuparams(mib_nested, mib_nested.mind_params_ctxt).0,
+            if env.is_array_type(c) {
+              let uparam_annot = @kernel.BinderAnnot::make(Name("A"), Relevant)
+              let uparam_type = @engine.mk_type(
+                @kernel.Universe::make(@kernel.Level::make_var(0)),
               )
-              let (inst_uparams, inst_nuparams_indices) = allscheme_array_chop(
-                mib_nested.mind_nparams_rec,
-                iargs,
-              )
+              if iargs.length() != 1 {
+                abort("Assert_failure: AllScheme.view_argument")
+              }
               (
                 sigma,
                 (
                   cxt,
                   ArgIsNested(
-                    IndRef(ind),
-                    mib_nested_strpos,
-                    uparams_nested,
-                    inst_uparams,
-                    inst_nuparams_indices,
+                    ConstRef(c),
+                    @list.List([true]),
+                    {
+                      decls: @list.List([LocalAssum(uparam_annot, uparam_type)]),
+                    },
+                    iargs,
+                    [],
                   ),
                 ),
               )
@@ -1081,34 +1127,8 @@ pub fn view_argument(
               (sigma, (cxt, ArgIsCst))
             }
           }
-        Const(c, _) => {
-          let env = s.env
-          if env.is_array_type(c) {
-            let uparam_annot = @kernel.BinderAnnot::make(Name("A"), Relevant)
-            let uparam_type = @engine.mk_type(
-              @kernel.Universe::make(@kernel.Level::make_var(0)),
-            )
-            if iargs.length() != 1 {
-              abort("Assert_failure: AllScheme.view_argument")
-            }
-            (
-              sigma,
-              (
-                cxt,
-                ArgIsNested(
-                  ConstRef(c),
-                  @list.List([true]),
-                  { decls: @list.List([LocalAssum(uparam_annot, uparam_type)]) },
-                  iargs,
-                  [],
-                ),
-              ),
-            )
-          } else {
-            (sigma, (cxt, ArgIsCst))
-          }
+          _ => (sigma, (cxt, ArgIsCst))
         }
-        _ => (sigma, (cxt, ArgIsCst))
       }
     })(s, sigma)
   }

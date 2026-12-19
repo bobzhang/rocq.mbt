@@ -39,32 +39,34 @@ pub type SsrDir = @ssrmatching.SsrDir
 ///|
 /// [ssrsimpl]: simpl: "/=", cut: "//", simplcut: "//=", nop: commodity
 /// placeholder
+#derive(Eq)
 pub(all) enum SsrSimpl {
-  Simpl(Int)
-  Cut(Int)
-  SimplCut(Int, Int)
+  Simpl(Int32)
+  Cut(Int32)
+  SimplCut(Int32, Int32)
   Nop
-} derive(Eq)
+}
 
 ///|
 /// [ssrmmod]: modality for rewrite and do: ! ?
+#derive(Eq)
 pub(all) enum SsrMmod {
   May
   Must
   Once
-} derive(Eq)
+}
 
 ///|
 /// [ssrmult]: modality with a bound for rewrite and do: !n ?n
-pub type SsrMult = (Int, SsrMmod)
+pub type SsrMult = (Int32, SsrMmod)
 
 ///|
 /// [ssrocc]: occurrence switch {1 2}, all is [Some (false, [])]
-pub type SsrOcc = (Bool, @list.List[Int])?
+pub type SsrOcc = (Bool, @list.List[Int32])?
 
 ///|
 /// [ssrindex]
-pub type SsrIndex = @pretyping.OrVar[Int]
+pub type SsrIndex = @pretyping.OrVar[Int32]
 
 ///|
 /// [ssrclear]: clear switch {H G}
@@ -94,12 +96,13 @@ pub(all) struct AstGlobEnv {
 
 ///|
 /// The polymorphic variant [annotation] of [ast_closure_term].
+#derive(Eq)
 pub(all) enum AstAnnotation {
   ANone
   AParens
   ADoubleParens
   AAt
-} derive(Eq)
+}
 
 ///|
 /// [ast_closure_term] (NEW ssr terms): raw terms closed with the
@@ -124,7 +127,7 @@ pub type SsrView = @list.List[AstClosureTerm]
 pub(all) enum IdBlock {
   Prefix(String)
   SuffixId(String)
-  SuffixNum(Int)
+  SuffixNum(Int32)
 }
 
 ///|
@@ -204,17 +207,18 @@ pub(all) enum SsrBind[Term] {
 ///|
 /// [ssrbindfmt]: an intermediate structure to correctly render the binder
 /// list abbreviations.
+#derive(Eq)
 pub(all) enum SsrBindFmt {
   BFvar
   /// #xs
-  BFdecl(Int)
+  BFdecl(Int32)
   /// final cast
   BFcast
   /// has cast?
   BFdef
   /// has struct? * has cast?
   BFrec(Bool, Bool)
-} derive(Eq)
+}
 
 ///|
 /// ['term ssrbindval]
@@ -225,11 +229,12 @@ pub type SsrBindVal[Term] = (@list.List[SsrBind[Term]], Term)
 /// - Hint: type only, cast to Type, may have proof hint.
 /// - Have: type option + value, no space before type
 /// - Pose: binders + value, space before binders.
+#derive(Eq)
 pub(all) enum SsrFwdKind {
   FwdHint(String, Bool)
   FwdHave
   FwdPose
-} derive(Eq)
+}
 
 ///|
 /// [ssrfwdfmt]
@@ -237,6 +242,7 @@ pub type SsrFwdFmt = (SsrFwdKind, @list.List[SsrBindFmt])
 
 ///|
 /// [ssrclseq]
+#derive(Eq)
 pub(all) enum SsrClseq {
   InGoal
   InHyps
@@ -246,7 +252,7 @@ pub(all) enum SsrClseq {
   InHypsSeq
   InAll
   InAllHyps
-} derive(Eq)
+}
 
 ///|
 /// ['tac ssrhint]
@@ -268,10 +274,7 @@ pub type FfwBinders[Tac] = (
 
 ///|
 /// [clause]
-pub type Clause = (
-  SsrClear,
-  ((SsrHypOrId, String), @ssrmatching.Cpattern?)?,
-)
+pub type Clause = (SsrClear, ((SsrHypOrId, String), @ssrmatching.Cpattern?)?)
 
 ///|
 /// [clauses]
@@ -311,10 +314,7 @@ pub type SsrAgens[A] = (@list.List[@list.List[(SsrDocc, A)]], SsrClear)
 
 ///|
 /// [ssrapplyarg]
-pub type SsrApplyArg = (
-  @list.List[SsrTerm],
-  (SsrAgens[SsrTerm], SsrIpats),
-)
+pub type SsrApplyArg = (@list.List[SsrTerm], (SsrAgens[SsrTerm], SsrIpats))
 
 ///|
 /// [gist]
@@ -326,4 +326,4 @@ pub type Ist = @ltac.InterpSign
 
 ///|
 /// [goal]
-pub type Goal = Int
+pub type Goal = Int32

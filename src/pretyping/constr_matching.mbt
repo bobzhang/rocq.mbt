@@ -59,15 +59,17 @@ pub(all) suberror PatternMatchingFailure
 ///|
 /// [special_meta]: the default name of the meta holding the surrounding
 /// context in subterm matching.
-pub let special_meta : Int = -1
+pub let special_meta : Int32 = -1
 
 ///|
 let warn_meta_collision : @lib.WarnMsg[String] = @lib.CWarnings::create(
   name="meta-collision",
   category=@lib.CoreCategories::ltac(),
-  name => @lib.strbrk("Collision between bound variable ") +
+  name => {
+    @lib.strbrk("Collision between bound variable ") +
     @lib.str(name) +
-    @lib.strbrk(" and a metavariable of same name."),
+    @lib.strbrk(" and a metavariable of same name.")
+  },
 )
 
 ///|
@@ -107,7 +109,7 @@ fn cm_constrain(
       if subst.names.contains(n) {
         warn_meta_collision.warn(n)
       }
-      { ..subst, terms: subst.terms.insert(n, (ids, m)) }
+      { ..subst, terms: subst.terms.insert(n, (ids, m)), }
     }
   }
 }
@@ -131,7 +133,7 @@ fn cm_add_binders(
         if subst.terms.contains(id1) {
           warn_meta_collision.warn(id1)
         }
-        { names, seen, terms: subst.terms }
+        { names, seen, terms: subst.terms, }
       }
     _ => subst
   }
@@ -163,7 +165,7 @@ fn cm_is_nondep(
 ///|
 fn cm_build_lambda(
   sigma : @engine.EvarMap,
-  vars : @list.List[Int],
+  vars : @list.List[Int32],
   ctx : Array[CmBinder],
   m : @kernel.Constr,
 ) -> @kernel.Constr raise {
@@ -186,7 +188,7 @@ fn cm_build_lambda(
         abort("Constr_matching.build_lambda: assert false")
       }
       let y = suf0[0]
-      let na : @kernel.BinderAnnot = { name: Name(y.id), relevance: y.rel }
+      let na : @kernel.BinderAnnot = { name: Name(y.id), relevance: y.rel, }
       let t = y.ty
       let suf = suf0[1:].to_owned()
       // Check that the abstraction is legal by generating a transitive
@@ -206,7 +208,7 @@ fn cm_build_lambda(
       }
       // Create the abstracted term
       let mut keep = 0
-      let shift : Array[Int?] = []
+      let shift : Array[Int32?] = []
       for b in clear_arr {
         if b {
           keep = keep + 1
@@ -234,11 +236,11 @@ fn cm_build_lambda(
         let i = i0 + 1
         let sub = subst[i:].to_owned().map(c => @engine.Vars::lift(-i, c))
         if clear_arr[i0] {
-          pre2.push({ ..b, ty: @engine.Vars::substl(sub, b.ty) })
+          pre2.push({ ..b, ty: @engine.Vars::substl(sub, b.ty), })
         }
       }
       let m = @engine.Vars::substl(subst, m)
-      let vars2 : Array[Int] = []
+      let vars2 : Array[Int32] = []
       for i in vars {
         if i > n {
           vars2.push(i - n + keep)
@@ -262,7 +264,7 @@ fn cm_build_lambda(
 
 ///|
 fn cm_extract_bound_vars(
-  frels : @sorted_set.SortedSet[Int],
+  frels : @sorted_set.SortedSet[Int32],
   ctx : @list.List[CmBinder],
 ) -> @sorted_set.SortedSet[String] raise PatternMatchingFailure {
   let mut accu : @sorted_set.SortedSet[String] = @sorted_set.SortedSet::empty()
@@ -310,7 +312,7 @@ fn cm_push_binder(
       @engine.next_ident_away(@engine.default_non_dependent_ident, avoid)
     }
   }
-  ctx.prepend({ na: na1, id: id2, rel: na2.relevance, ty: t })
+  ctx.prepend({ na: na1, id: id2, rel: na2.relevance, ty: t, })
 }
 
 ///|
@@ -330,7 +332,9 @@ fn cm_merge_binding(
         let vars = cm_extract_bound_vars(frels, ctx)
         // [Id.Set.elements] (pretyping/constr_matching.ml:227)
         let ordered_vars = @kernel.id_set_elements(vars)
-        let renaming = ctx.map(b => cm_make_renaming(ordered_vars, b)).to_array()
+        let renaming = ctx
+          .map(b => cm_make_renaming(ordered_vars, b))
+          .to_array()
         (@list.List(ordered_vars), @engine.Vars::substl(renaming, cT))
       } else {
         let depth = ctx.length()
@@ -415,8 +419,7 @@ fn cm_match_under_common_fix_binders(
         st, ctx, ctx2, env, env2, subst, t1_, t2_, b1_, b2_,
       )
     }
-    _ =>
-      cm_sorec(st, ctx2, env2, cm_sorec(st, ctx, env, subst, t1, t2), b1, b2)
+    _ => cm_sorec(st, ctx2, env2, cm_sorec(st, ctx, env, subst, t1, t2), b1, b2)
   }
 }
 
@@ -505,8 +508,8 @@ fn cm_sorec_node(
   match (p, @engine.kind(sigma, t)) {
     (_, Cast(t, _, _)) => cm_sorec(st, ctx, env, subst, p, t)
     (PSoApp(n, args), _) => {
-      let mut relargs : @list.List[Int] = @list.List([])
-      let mut relset : @sorted_set.SortedSet[Int] = @sorted_set.SortedSet::empty()
+      let mut relargs : @list.List[Int32] = @list.List([])
+      let mut relset : @sorted_set.SortedSet[Int32] = @sorted_set.SortedSet::empty()
       for a in args {
         match a {
           PRel(n) => {
@@ -592,7 +595,8 @@ fn cm_sorec_node(
         let c = @engine.mk_app_e(c2, args21)
         let subst = match meta {
           None => subst
-          Some(n) => cm_merge_binding(sigma, st.allow_bound_rels, ctx, n, c, subst)
+          Some(n) =>
+            cm_merge_binding(sigma, st.allow_bound_rels, ctx, n, c, subst)
         }
         cm_fold_left2(st, ctx, env, subst, args1[:], args22)
       } else {
@@ -730,12 +734,9 @@ fn cm_sorec_node(
       let n_ = ctx_b2_.length()
       if @engine.Vars::noccur_between(sigma, 1, n, b2) &&
         @engine.Vars::noccur_between(sigma, 1, n_, b2_) {
-        let f = (l : @list.List[CmBinder], d : @kernel.RelDecl) => cm_push_binder(
-          Anonymous,
-          d.annot(),
-          d.get_type(),
-          l,
-        )
+        let f = (l : @list.List[CmBinder], d : @kernel.RelDecl) => {
+          cm_push_binder(Anonymous, d.annot(), d.get_type(), l)
+        }
         let ctx_br = ctx_b2.decls.fold(init=ctx, f)
         let ctx_br_ = ctx_b2_.decls.fold(init=ctx, f)
         let b1 = lift_pattern(n, b1)
@@ -882,7 +883,14 @@ fn cm_sorec_node(
         st,
         ctx,
         env,
-        cm_sorec(st, ctx, env, cm_fold_left2(st, ctx, env, subst, pt[:], t[:]), pdef, def),
+        cm_sorec(
+          st,
+          ctx,
+          env,
+          cm_fold_left2(st, ctx, env, subst, pt[:], t[:]),
+          pdef,
+          def,
+        ),
         pty,
         ty,
       )
@@ -972,7 +980,7 @@ fn cm_matches_core(
   c : @kernel.Constr,
 ) -> CmSubst raise {
   let (binding_vars, pat) = pat
-  let st : CmState = { sigma, allow_bound_rels, binding_vars }
+  let st : CmState = { sigma, allow_bound_rels, binding_vars, }
   cm_sorec(
     st,
     @list.List([]),
@@ -1029,19 +1037,19 @@ pub fn matches(
 
 ///|
 /// [context]: a (lazy) term with a hole denoted by [special_meta].
-pub struct MatchingContext {
-  priv mut value : @kernel.Constr?
-  priv thunk : () -> @kernel.Constr
+struct MatchingContext {
+  mut value : @kernel.Constr?
+  thunk : () -> @kernel.Constr
 }
 
 ///|
 fn cm_context_from_val(c : @kernel.Constr) -> MatchingContext {
-  { value: Some(c), thunk: () => c }
+  { value: Some(c), thunk: () => c, }
 }
 
 ///|
 fn cm_context_lazy(f : () -> @kernel.Constr) -> MatchingContext {
-  { value: None, thunk: f }
+  { value: None, thunk: f, }
 }
 
 ///|
@@ -1142,13 +1150,15 @@ fn cm_authorized_occ(
       if closed && subst.1.iter().any(kv => !@engine.Vars::closed0(sigma, kv.1)) {
         next => next()
       } else {
-        next => @clib.IStream::cons(
-          {
-            m_sub: subst,
-            m_ctx: cm_context_lazy(() => mk_ctx(@engine.mk_meta(special_meta))),
-          },
-          @clib.IStream::thunk(() => next().peek()),
-        )
+        next => {
+          @clib.IStream::cons(
+            {
+              m_sub: subst,
+              m_ctx: cm_context_lazy(() => mk_ctx(@engine.mk_meta(special_meta))),
+            },
+            @clib.IStream::thunk(() => next().peek()),
+          )
+        }
       }
   }
 }
@@ -1228,156 +1238,176 @@ fn cm_sub_aux(
 ) -> @clib.IStream[MatchingResult] {
   let sigma = sm.sigma
   let here = cm_authorized_occ(env, sigma, sm.closed, sm.pat, c, mk_ctx)
-  let next = () => match @engine.kind(sigma, c) {
-    Cast(c1, k, c2) => {
-      let next_mk_ctx = (l : @list.List[@kernel.Constr]) => match l {
-        More(c1, tail=Empty) => mk_ctx(@engine.mk_cast(c1, k, c2))
-        _ => abort("Constr_matching: assert false")
-      }
-      cm_try_aux(sm, @list.List([(env, c1)]), next_mk_ctx, next)
-    }
-    Lambda(x, c1, c2) => {
-      let next_mk_ctx = (l : @list.List[@kernel.Constr]) => match l {
-        More(c1, tail=More(c2, tail=Empty)) => mk_ctx(@engine.mk_lambda(x, c1, c2))
-        _ => abort("Constr_matching: assert false")
-      }
-      let env_ = @engine.push_rel(LocalAssum(x, c1), env)
-      cm_try_aux(sm, @list.List([(env, c1), (env_, c2)]), next_mk_ctx, next)
-    }
-    Prod(x, c1, c2) => {
-      let next_mk_ctx = (l : @list.List[@kernel.Constr]) => match l {
-        More(c1, tail=More(c2, tail=Empty)) => mk_ctx(@engine.mk_prod(x, c1, c2))
-        _ => abort("Constr_matching: assert false")
-      }
-      let env_ = @engine.push_rel(LocalAssum(x, c1), env)
-      cm_try_aux(sm, @list.List([(env, c1), (env_, c2)]), next_mk_ctx, next)
-    }
-    LetIn(x, c1, t, c2) => {
-      let next_mk_ctx = (l : @list.List[@kernel.Constr]) => match l {
-        More(c1, tail=More(c2, tail=Empty)) =>
-          mk_ctx(@engine.mk_letin(x, c1, t, c2))
-        _ => abort("Constr_matching: assert false")
-      }
-      let env_ = @engine.push_rel(LocalDef(x, c1, t), env)
-      cm_try_aux(sm, @list.List([(env, c1), (env_, c2)]), next_mk_ctx, next)
-    }
-    App(c1, lc) => {
-      let lc1 = lc[0:lc.length() - 1].to_owned()
-      let app = @engine.mk_app_e(c1, lc1)
-      let mk_ctx = (l : @list.List[@kernel.Constr]) => match l {
-        More(app_, tail=More(c, tail=Empty)) => mk_ctx(@engine.mk_app_e(app_, [c]))
-        _ => abort("Constr_matching: assert false")
-      }
-      cm_try_aux(
-        sm,
-        @list.List([(env, app), (env, lc[lc.length() - 1])]),
-        mk_ctx,
-        next,
-      )
-    }
-    Case(ci, u, pms, hd0, iv, _, lc0) as cc => {
-      let ec = @engine.expand_case_e(env, sigma, cc)
-      let hdr = ec.ret_relevance
-      let next_mk_ctx = (l : @list.List[@kernel.Constr]) => match l {
-        More(c1, tail=rem) => {
-          let rem = rem.to_array()
-          let npms = pms.length()
-          if rem.length() < npms + 1 {
-            abort("Constr_matching: assert false")
+  let next = () => {
+    match @engine.kind(sigma, c) {
+      Cast(c1, k, c2) => {
+        let next_mk_ctx = (l : @list.List[@kernel.Constr]) => {
+          match l {
+            More(c1, tail=Empty) => mk_ctx(@engine.mk_cast(c1, k, c2))
+            _ => abort("Constr_matching: assert false")
           }
-          let pms = rem[0:npms].to_owned()
-          let hd = rem[npms]
-          let lc = rem[npms + 1:].to_owned()
-          let ret : @kernel.CaseReturn = {
-            names: hd0.names,
-            body: hd,
-            relevance: hdr,
-          }
-          if lc.length() != lc0.length() {
-            abort("Constr_matching: Array.map2: Invalid_argument")
-          }
-          let brs : Array[@kernel.CaseBranch] = lc0.mapi((i, b) => {
-            names: b.names,
-            body: lc[i],
-          })
-          mk_ctx(Case(ci, u, pms, ret, iv, c1, brs))
         }
-        _ => abort("Constr_matching: assert false")
+        cm_try_aux(sm, @list.List([(env, c1)]), next_mk_ctx, next)
       }
-      cm_try_aux(sm, cm_case_subterms(env, sigma, cc), next_mk_ctx, next)
-    }
-    Fix(fp) => {
-      let nb_fix = fp.decl.types.length()
-      let next_mk_ctx = (le : @list.List[@kernel.Constr]) => {
-        let le = le.to_array()
-        if le.length() < nb_fix {
-          abort("Constr_matching: List.chop")
+      Lambda(x, c1, c2) => {
+        let next_mk_ctx = (l : @list.List[@kernel.Constr]) => {
+          match l {
+            More(c1, tail=More(c2, tail=Empty)) =>
+              mk_ctx(@engine.mk_lambda(x, c1, c2))
+            _ => abort("Constr_matching: assert false")
+          }
         }
-        mk_ctx(
-          @engine.mk_fix({
-            ..fp,
-            decl: {
-              names: fp.decl.names,
-              types: le[0:nb_fix].to_owned(),
-              bodies: le[nb_fix:].to_owned(),
-            },
-          }),
+        let env_ = @engine.push_rel(LocalAssum(x, c1), env)
+        cm_try_aux(sm, @list.List([(env, c1), (env_, c2)]), next_mk_ctx, next)
+      }
+      Prod(x, c1, c2) => {
+        let next_mk_ctx = (l : @list.List[@kernel.Constr]) => {
+          match l {
+            More(c1, tail=More(c2, tail=Empty)) =>
+              mk_ctx(@engine.mk_prod(x, c1, c2))
+            _ => abort("Constr_matching: assert false")
+          }
+        }
+        let env_ = @engine.push_rel(LocalAssum(x, c1), env)
+        cm_try_aux(sm, @list.List([(env, c1), (env_, c2)]), next_mk_ctx, next)
+      }
+      LetIn(x, c1, t, c2) => {
+        let next_mk_ctx = (l : @list.List[@kernel.Constr]) => {
+          match l {
+            More(c1, tail=More(c2, tail=Empty)) =>
+              mk_ctx(@engine.mk_letin(x, c1, t, c2))
+            _ => abort("Constr_matching: assert false")
+          }
+        }
+        let env_ = @engine.push_rel(LocalDef(x, c1, t), env)
+        cm_try_aux(sm, @list.List([(env, c1), (env_, c2)]), next_mk_ctx, next)
+      }
+      App(c1, lc) => {
+        let lc1 = lc[0:lc.length() - 1].to_owned()
+        let app = @engine.mk_app_e(c1, lc1)
+        let mk_ctx = (l : @list.List[@kernel.Constr]) => {
+          match l {
+            More(app_, tail=More(c, tail=Empty)) =>
+              mk_ctx(@engine.mk_app_e(app_, [c]))
+            _ => abort("Constr_matching: assert false")
+          }
+        }
+        cm_try_aux(
+          sm,
+          @list.List([(env, app), (env, lc[lc.length() - 1])]),
+          mk_ctx,
+          next,
         )
       }
-      let env_ = env.push_rec_types(fp.decl)
-      let sub = cm_subargs(env, fp.decl.types).concat(
-        cm_subargs(env_, fp.decl.bodies),
-      )
-      cm_try_aux(sm, sub, next_mk_ctx, next)
-    }
-    CoFix(fp) => {
-      let nb_fix = fp.decl.types.length()
-      let next_mk_ctx = (le : @list.List[@kernel.Constr]) => {
-        let le = le.to_array()
-        if le.length() < nb_fix {
-          abort("Constr_matching: List.chop")
+      Case(ci, u, pms, hd0, iv, _, lc0) as cc => {
+        let ec = @engine.expand_case_e(env, sigma, cc)
+        let hdr = ec.ret_relevance
+        let next_mk_ctx = (l : @list.List[@kernel.Constr]) => {
+          match l {
+            More(c1, tail=rem) => {
+              let rem = rem.to_array()
+              let npms = pms.length()
+              if rem.length() < npms + 1 {
+                abort("Constr_matching: assert false")
+              }
+              let pms = rem[0:npms].to_owned()
+              let hd = rem[npms]
+              let lc = rem[npms + 1:].to_owned()
+              let ret : @kernel.CaseReturn = {
+                names: hd0.names,
+                body: hd,
+                relevance: hdr,
+              }
+              if lc.length() != lc0.length() {
+                abort("Constr_matching: Array.map2: Invalid_argument")
+              }
+              let brs : Array[@kernel.CaseBranch] = lc0.mapi((i, b) => {
+                names: b.names,
+                body: lc[i],
+              })
+              mk_ctx(Case(ci, u, pms, ret, iv, c1, brs))
+            }
+            _ => abort("Constr_matching: assert false")
+          }
         }
-        mk_ctx(
-          @engine.mk_cofix({
-            ..fp,
-            decl: {
-              names: fp.decl.names,
-              types: le[0:nb_fix].to_owned(),
-              bodies: le[nb_fix:].to_owned(),
-            },
-          }),
+        cm_try_aux(sm, cm_case_subterms(env, sigma, cc), next_mk_ctx, next)
+      }
+      Fix(fp) => {
+        let nb_fix = fp.decl.types.length()
+        let next_mk_ctx = (le : @list.List[@kernel.Constr]) => {
+          let le = le.to_array()
+          if le.length() < nb_fix {
+            abort("Constr_matching: List.chop")
+          }
+          mk_ctx(
+            @engine.mk_fix({
+              ..fp,
+              decl: {
+                names: fp.decl.names,
+                types: le[0:nb_fix].to_owned(),
+                bodies: le[nb_fix:].to_owned(),
+              },
+            }),
+          )
+        }
+        let env_ = env.push_rec_types(fp.decl)
+        let sub = cm_subargs(env, fp.decl.types).concat(
+          cm_subargs(env_, fp.decl.bodies),
         )
+        cm_try_aux(sm, sub, next_mk_ctx, next)
       }
-      let env_ = env.push_rec_types(fp.decl)
-      let sub = cm_subargs(env, fp.decl.types).concat(
-        cm_subargs(env_, fp.decl.bodies),
-      )
-      cm_try_aux(sm, sub, next_mk_ctx, next)
+      CoFix(fp) => {
+        let nb_fix = fp.decl.types.length()
+        let next_mk_ctx = (le : @list.List[@kernel.Constr]) => {
+          let le = le.to_array()
+          if le.length() < nb_fix {
+            abort("Constr_matching: List.chop")
+          }
+          mk_ctx(
+            @engine.mk_cofix({
+              ..fp,
+              decl: {
+                names: fp.decl.names,
+                types: le[0:nb_fix].to_owned(),
+                bodies: le[nb_fix:].to_owned(),
+              },
+            }),
+          )
+        }
+        let env_ = env.push_rec_types(fp.decl)
+        let sub = cm_subargs(env, fp.decl.types).concat(
+          cm_subargs(env_, fp.decl.bodies),
+        )
+        cm_try_aux(sm, sub, next_mk_ctx, next)
+      }
+      Proj(p, _, c_) =>
+        match cm_sub_expand_projection(env, sigma, p, c_) {
+          Some(term) => cm_sub_aux(sm, env, term, mk_ctx, next)
+          None => next()
+        }
+      Array(u, t, def, ty) => {
+        let next_mk_ctx = (l : @list.List[@kernel.Constr]) => {
+          match l {
+            More(def, tail=More(ty, tail=l)) =>
+              mk_ctx(Array(u, l.to_array(), def, ty))
+            _ => abort("Constr_matching: assert false")
+          }
+        }
+        let sub = @list.List([(env, def), (env, ty)]).concat(cm_subargs(env, t))
+        cm_try_aux(sm, sub, next_mk_ctx, next)
+      }
+      Construct(_)
+      | Ind(_)
+      | Evar(_)
+      | Const(_)
+      | Rel(_)
+      | Meta(_)
+      | Var(_)
+      | Sort(_)
+      | Int(_)
+      | Float(_)
+      | String(_) => next()
     }
-    Proj(p, _, c_) =>
-      match cm_sub_expand_projection(env, sigma, p, c_) {
-        Some(term) => cm_sub_aux(sm, env, term, mk_ctx, next)
-        None => next()
-      }
-    Array(u, t, def, ty) => {
-      let next_mk_ctx = (l : @list.List[@kernel.Constr]) => match l {
-        More(def, tail=More(ty, tail=l)) => mk_ctx(Array(u, l.to_array(), def, ty))
-        _ => abort("Constr_matching: assert false")
-      }
-      let sub = @list.List([(env, def), (env, ty)]).concat(cm_subargs(env, t))
-      cm_try_aux(sm, sub, next_mk_ctx, next)
-    }
-    Construct(_)
-    | Ind(_)
-    | Evar(_)
-    | Const(_)
-    | Rel(_)
-    | Meta(_)
-    | Var(_)
-    | Sort(_)
-    | Int(_)
-    | Float(_)
-    | String(_) => next()
   }
   here(next)
 }
@@ -1404,16 +1434,12 @@ fn cm_try_sub_match_rec(
   match lc {
     Empty => next()
     More((env, c), tail=tl) => {
-      let mk_ctx_ = (ce : @kernel.Constr) => mk_ctx(
-        lacc.rev_concat(tl.map(x => x.1).prepend(ce)),
-      )
-      let next_ = () => cm_try_sub_match_rec(
-        sm,
-        mk_ctx,
-        next,
-        lacc.prepend(c),
-        tl,
-      )
+      let mk_ctx_ = (ce : @kernel.Constr) => {
+        mk_ctx(lacc.rev_concat(tl.map(x => x.1).prepend(ce)))
+      }
+      let next_ = () => {
+        cm_try_sub_match_rec(sm, mk_ctx, next, lacc.prepend(c), tl)
+      }
       cm_sub_aux(sm, env, c, mk_ctx_, next_)
     }
   }
@@ -1422,13 +1448,13 @@ fn cm_try_sub_match_rec(
 ///|
 /// [sub_match]: tries to match a subterm of [c] with [pat].
 fn cm_sub_match(
-  closed? : Bool = true,
+  closed~ : Bool = true,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   pat : (BindingBoundVars, ConstrPattern),
   c : @kernel.Constr,
 ) -> @clib.IStream[MatchingResult] {
-  let sm : CmSubMatch = { sigma, closed, pat }
+  let sm : CmSubMatch = { sigma, closed, pat, }
   @clib.IStream::thunk(() => {
     cm_sub_aux(sm, env, c, x => x, () => @clib.IStream::empty()).peek()
   })
@@ -1484,7 +1510,7 @@ pub fn is_matching_head(
 /// [is_matching_appsubterm pat c] tells if a subterm of [c] matches against
 /// [pat] taking partial subterms into consideration.
 pub fn is_matching_appsubterm(
-  closed? : Bool = true,
+  closed~ : Bool = true,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   pat : ConstrPattern,
@@ -1496,7 +1522,7 @@ pub fn is_matching_appsubterm(
 }
 
 ///|
-let cm_cache_size : Int = 1 << 18
+let cm_cache_size : Int32 = 1 << 18
 
 ///|
 priv enum CmSubtermCacheEntry {
@@ -1506,49 +1532,50 @@ priv enum CmSubtermCacheEntry {
 
 ///|
 /// [subterm_cache]
-pub struct SubtermCache {
-  priv keys : Array[CmSubtermCacheEntry]
+struct SubtermCache {
+  keys : Array[CmSubtermCacheEntry]
 }
 
 ///|
 /// [make_subterm_cache ()]
 pub fn make_subterm_cache() -> SubtermCache {
-  { keys: Array::make(cm_cache_size, Missing) }
+  { keys: Array::make(cm_cache_size, Missing), }
 }
 
 ///|
 /// A bounded hash of the top of the term. Any function of a term agrees
 /// with [==]; what this one has to be is O(1), where [Constr.hash] walks the
 /// whole term.
-fn cm_hash_top_n(n : Int, sigma : @engine.EvarMap, c : @kernel.Constr) -> Int {
+fn cm_hash_top_n(
+  n : Int32,
+  sigma : @engine.EvarMap,
+  c : @kernel.Constr,
+) -> Int32 {
   let combine = @clib.Combine::combine
   let combine3 = @clib.Combine::combine3
   let combinesmall = @clib.Combine::combinesmall
-  let sub = (c : @kernel.Constr) => if n <= 1 {
-    0
-  } else {
-    cm_hash_top_n(n - 1, sigma, c)
+  let sub = (c : @kernel.Constr) => {
+    if n <= 1 {
+      0
+    } else {
+      cm_hash_top_n(n - 1, sigma, c)
+    }
   }
   match @engine.kind(sigma, c) {
     Const(kn, _) => combinesmall(1, kn.user_hash())
     Ind(ind, _) => combinesmall(2, combine(ind.mind.user_hash(), ind.idx))
     Construct(cstr, _) =>
-      combinesmall(3, combine3(cstr.ind.mind.user_hash(), cstr.ind.idx, cstr.idx))
+      combinesmall(
+        3,
+        combine3(cstr.ind.mind.user_hash(), cstr.ind.idx, cstr.idx),
+      )
     Var(id) => combinesmall(4, id.hash())
     Rel(i) => combinesmall(5, i)
     App(f, args) => {
       let k = args.length()
       combinesmall(
         6,
-        combine3(
-          sub(f),
-          k,
-          if k == 0 {
-            0
-          } else {
-            sub(args[k - 1])
-          },
-        ),
+        combine3(sub(f), k, if k == 0 { 0 } else { sub(args[k - 1]) }),
       )
     }
     Lambda(_, t, b) => combinesmall(7, combine(sub(t), sub(b)))
@@ -1571,7 +1598,7 @@ fn cm_hash_top_n(n : Int, sigma : @engine.EvarMap, c : @kernel.Constr) -> Int {
 }
 
 ///|
-fn cm_hash_top(sigma : @engine.EvarMap, c : @kernel.Constr) -> Int {
+fn cm_hash_top(sigma : @engine.EvarMap, c : @kernel.Constr) -> Int32 {
   cm_hash_top_n(3, sigma, c)
 }
 
@@ -1606,63 +1633,73 @@ fn cm_sub_match_cached_aux(
       }
       false
     }
-    let next = () => match @engine.kind(sigma, c) {
-      Cast(c1, _, _) => try_aux(@list.List([(env, c1)]))
-      Lambda(x, c1, c2) => {
-        let env_ = @engine.push_rel(LocalAssum(x, c1), env)
-        try_aux(@list.List([(env, c1), (env_, c2)]))
-      }
-      Prod(x, c1, c2) => {
-        let env_ = @engine.push_rel(LocalAssum(x, c1), env)
-        try_aux(@list.List([(env, c1), (env_, c2)]))
-      }
-      LetIn(x, c1, t, c2) => {
-        let env_ = @engine.push_rel(LocalDef(x, c1, t), env)
-        try_aux(@list.List([(env, c1), (env_, c2)]))
-      }
-      App(c1, lc) => {
-        let lc1 = lc[0:lc.length() - 1].to_owned()
-        let app = @engine.mk_app_e(c1, lc1)
-        try_aux(@list.List([(env, app), (env, lc[lc.length() - 1])]))
-      }
-      Case(_) as cc => try_aux(cm_case_subterms(env, sigma, cc))
-      Fix(fp) => {
-        let env_ = env.push_rec_types(fp.decl)
-        try_aux(
-          cm_subargs(env, fp.decl.types).concat(cm_subargs(env_, fp.decl.bodies)),
-        )
-      }
-      CoFix(fp) => {
-        let env_ = env.push_rec_types(fp.decl)
-        try_aux(
-          cm_subargs(env, fp.decl.types).concat(cm_subargs(env_, fp.decl.bodies)),
-        )
-      }
-      Proj(p, _, c_) => {
-        let term = try expand_projection(env, sigma, p, c_, @list.List([])) catch {
-          RetypeError(_) => None
-          e => raise e
-        } noraise {
-          t => Some(t)
+    let next = () => {
+      match @engine.kind(sigma, c) {
+        Cast(c1, _, _) => try_aux(@list.List([(env, c1)]))
+        Lambda(x, c1, c2) => {
+          let env_ = @engine.push_rel(LocalAssum(x, c1), env)
+          try_aux(@list.List([(env, c1), (env_, c2)]))
         }
-        match term {
-          Some(term) => cm_sub_match_cached_aux(cache, sigma, pat, env, term)
-          None => false
+        Prod(x, c1, c2) => {
+          let env_ = @engine.push_rel(LocalAssum(x, c1), env)
+          try_aux(@list.List([(env, c1), (env_, c2)]))
         }
+        LetIn(x, c1, t, c2) => {
+          let env_ = @engine.push_rel(LocalDef(x, c1, t), env)
+          try_aux(@list.List([(env, c1), (env_, c2)]))
+        }
+        App(c1, lc) => {
+          let lc1 = lc[0:lc.length() - 1].to_owned()
+          let app = @engine.mk_app_e(c1, lc1)
+          try_aux(@list.List([(env, app), (env, lc[lc.length() - 1])]))
+        }
+        Case(_) as cc => try_aux(cm_case_subterms(env, sigma, cc))
+        Fix(fp) => {
+          let env_ = env.push_rec_types(fp.decl)
+          try_aux(
+            cm_subargs(env, fp.decl.types).concat(
+              cm_subargs(env_, fp.decl.bodies),
+            ),
+          )
+        }
+        CoFix(fp) => {
+          let env_ = env.push_rec_types(fp.decl)
+          try_aux(
+            cm_subargs(env, fp.decl.types).concat(
+              cm_subargs(env_, fp.decl.bodies),
+            ),
+          )
+        }
+        Proj(p, _, c_) => {
+          let term = try
+            expand_projection(env, sigma, p, c_, @list.List([]))
+          catch {
+            RetypeError(_) => None
+            e => raise e
+          } noraise {
+            t => Some(t)
+          }
+          match term {
+            Some(term) => cm_sub_match_cached_aux(cache, sigma, pat, env, term)
+            None => false
+          }
+        }
+        Array(_, t, def, ty) =>
+          try_aux(
+            @list.List([(env, def), (env, ty)]).concat(cm_subargs(env, t)),
+          )
+        Construct(_)
+        | Ind(_)
+        | Evar(_)
+        | Const(_)
+        | Rel(_)
+        | Meta(_)
+        | Var(_)
+        | Sort(_)
+        | Int(_)
+        | Float(_)
+        | String(_) => false
       }
-      Array(_, t, def, ty) =>
-        try_aux(@list.List([(env, def), (env, ty)]).concat(cm_subargs(env, t)))
-      Construct(_)
-      | Ind(_)
-      | Evar(_)
-      | Const(_)
-      | Rel(_)
-      | Meta(_)
-      | Var(_)
-      | Sort(_)
-      | Int(_)
-      | Float(_)
-      | String(_) => false
     }
     let result = here || next()
     keys[hash] = Found(term=c, result~) // add result to the cache

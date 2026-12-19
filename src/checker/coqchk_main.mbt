@@ -40,7 +40,7 @@ fn chk_flush_all() -> Unit {
 
 ///|
 /// [fatal_error info code]
-fn[T] chk_fatal_error(info : @lib.Pp, code : Int) -> T {
+fn[T] chk_fatal_error(info : @lib.Pp, code : Int32) -> T {
   chk_flush_all()
   @sysio.prerr_string(
     @lib.string_of_ppcmds(
@@ -96,7 +96,10 @@ fn chk_path_of_string(s : String) -> ObjectFile? {
       dir => {
         let n = dir.length()
         Some(
-          LogicalFile({ dirpath: dir[0:n - 1].to_owned(), basename: dir[n - 1] }),
+          LogicalFile({
+            dirpath: dir[0:n - 1].to_owned(),
+            basename: dir[n - 1],
+          }),
         )
       }
     }
@@ -113,7 +116,7 @@ fn chk_get_version(env : @boot.MaybeEnv) -> String {
       let text = @fs.read_file_to_string(revision) catch {
         _ => return @boot.coq_config.version
       }
-      let lines = text.split("\n").map(l => l.to_string()).collect()
+      let lines = text.split("\n").map(l => l.to_owned()).collect()
       // [input_line] twice: End_of_file when there are fewer lines
       if lines.length() < 2 || (lines.length() == 2 && lines[1] == "") {
         @boot.coq_config.version
@@ -166,7 +169,10 @@ fn chk_if_verbose_warning(pp : () -> @lib.Pp) -> Unit {
 
 ///|
 /// [add_rec_path ~unix_path ~rocq_root]
-fn chk_add_rec_path(unix_path : String, rocq_root : @kernel.DirPath) -> Unit raise {
+fn chk_add_rec_path(
+  unix_path : String,
+  rocq_root : @kernel.DirPath,
+) -> Unit raise {
   if @vernac.system_exists_dir(unix_path) {
     let dirs = @vernac.system_all_subdirs(unix_path)
     let prefix = rocq_root.ids
@@ -241,7 +247,8 @@ fn chk_init_load_path(rocqenv : @boot.Env) -> Unit raise {
     chk_add_rec_path(user_contrib, default_root_prefix())
   }
   // then directories in XDG_DATA_DIRS and XDG_DATA_HOME
-  for s in @sysinit.Envars::xdg_dirs(warn=x => {
+  for
+    s in @sysinit.Envars::xdg_dirs(warn=x => {
       @lib.Feedback::msg_warning(@lib.str(x))
     }) {
     chk_add_rec_path(s, default_root_prefix())
@@ -368,7 +375,7 @@ fn chk_print_usage(command : String) -> Unit {
 
 ///|
 /// [usage exitcode]
-fn[T] chk_usage(exitcode : Int) -> T {
+fn[T] chk_usage(exitcode : Int32) -> T {
   chk_print_usage("Usage: coqchk <options> modules\n\n")
   @boot.exit(exitcode)
 }
@@ -380,9 +387,7 @@ fn chk_anomaly_string() -> @lib.Pp {
 
 ///|
 fn chk_report() -> @lib.Pp {
-  @lib.strbrk(
-    ". Please report at " + @boot.coq_config.wwwbugtracker + ".",
-  )
+  @lib.strbrk(". Please report at " + @boot.coq_config.wwwbugtracker + ".")
 }
 
 ///|
@@ -415,7 +420,7 @@ fn chk_type_error_name(
     ActualType(_, _) => @lib.str("ActualType")
     IncorrectPrimitive(_, _, _) => @lib.str("IncorrectPrimitive")
     CantApplyBadType((n, a, b), hdj, args) => {
-      let pp_arg = (i : Int, judge : @kernel.Judgment) => {
+      let pp_arg = (i : Int32, judge : @kernel.Judgment) => {
         @lib.hv(
           1,
           @lib.str("arg ") +
@@ -515,7 +520,10 @@ pub fn explain_exn(e : Error) -> @lib.Pp {
       } else {
         @lib.mt()
       }
-      @lib.hov(0, @lib.str("Error: Universe inconsistency") + msg + @lib.str("."))
+      @lib.hov(
+        0,
+        @lib.str("Error: Universe inconsistency") + msg + @lib.str("."),
+      )
     }
     @kernel.EliminationErrorExn(err) => {
       let msg = if @lib.CDebug::get_flag(@lib.CDebug::misc()) {
@@ -549,7 +557,7 @@ pub fn explain_exn(e : Error) -> @lib.Pp {
 ///|
 /// [CErrors.exit_code e] with the handlers of upstream's rocqchk (see the
 /// header): 1 for the errors that a handler prints, 129 for the others.
-fn chk_exit_code(e : Error) -> Int {
+fn chk_exit_code(e : Error) -> Int32 {
   match @lib.Loc::strip(e) {
     @lib.UserError(_, _) | @lib.WarnError(_, _, _) => 1
     _ => 129
@@ -669,11 +677,9 @@ fn chk_parse_args(args : Array[String]) -> Unit raise {
 /// The body of [init_with_argv argv] (after the feeder is added).
 fn chk_init(args : Array[String]) -> @kernel.SafeEnvironment raise {
   chk_parse_args(args)
-  let coqenv = @boot.Env::maybe_init(
-    boot=chk_boot.val,
-    coqlib=chk_coqlib.val,
-    warn_ignored_coqlib=() => @sysinit.warn_ignored_coqlib(),
-  )
+  let coqenv = @boot.Env::maybe_init(boot=chk_boot.val, coqlib=chk_coqlib.val, warn_ignored_coqlib=() => {
+    @sysinit.warn_ignored_coqlib()
+  })
   if !@lib.quiet.val {
     chk_print_header(coqenv)
   }
@@ -709,9 +715,7 @@ fn chk_init_with_argv(args : Array[String]) -> @kernel.SafeEnvironment {
 
 ///|
 /// [run senv]
-fn chk_run(
-  senv : @kernel.SafeEnvironment,
-) -> (@kernel.SafeEnvironment, Axioms) {
+fn chk_run(senv : @kernel.SafeEnvironment) -> (@kernel.SafeEnvironment, Axioms) {
   try {
     let res = chk_compile_files(senv)
     chk_flush_all()
@@ -783,7 +787,7 @@ pub fn rocqchk_capture(args : Array[String]) -> String {
     @lib.Feedback::console_feedback_listener(s => buf.write_string(s)),
   )
   defer @lib.Feedback::del_feeder(fid)
-  let fatal = (pp : @lib.Pp, code : Int) => {
+  let fatal = (pp : @lib.Pp, code : Int32) => {
     buf.write_string(
       "Fatal Error: " +
       @lib.string_of_ppcmds(@lib.hov(0, pp)) +

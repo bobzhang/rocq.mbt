@@ -179,12 +179,11 @@ pub fn hdchar(
   sigma : EvarMap,
   c : @kernel.Constr,
 ) -> String raise @library.NotFound {
-  fn hdrec(k : Int, c : @kernel.Constr) -> String raise @library.NotFound {
+  fn hdrec(k : Int32, c : @kernel.Constr) -> String raise @library.NotFound {
     match kind(sigma, c) {
       Prod(_, _, c) | Lambda(_, _, c) | LetIn(_, _, _, c) => hdrec(k + 1, c)
       Cast(c, _, _) | App(c, _) => hdrec(k, c)
-      Proj(kn, _, _) =>
-        lowercase_first_char(env.projection_repr_label(kn.repr))
+      Proj(kn, _, _) => lowercase_first_char(env.projection_repr_label(kn.repr))
       Const(kn, _) => lowercase_first_char(kn.label)
       Ind(x, _) => basename_of_global_or_zz(IndRef(x))
       Construct(x, _) => basename_of_global_or_zz(ConstructRef(x))
@@ -261,7 +260,7 @@ fn map_annot_name(
   f : (@kernel.Name) -> @kernel.Name raise?,
   na : @kernel.BinderAnnot,
 ) -> @kernel.BinderAnnot raise? {
-  { name: f(na.name), relevance: na.relevance }
+  { name: f(na.name), relevance: na.relevance, }
 }
 
 ///|
@@ -314,7 +313,7 @@ pub fn prod_create(
   rab : (@kernel.Relevance, @kernel.Constr, @kernel.Constr),
 ) -> @kernel.Constr raise @library.NotFound {
   let (r, a, b) = rab
-  mk_prod({ name: named_hd(env, sigma, a, Anonymous), relevance: r }, a, b)
+  mk_prod({ name: named_hd(env, sigma, a, Anonymous), relevance: r, }, a, b)
 }
 
 ///|
@@ -325,7 +324,7 @@ pub fn lambda_create(
   rab : (@kernel.Relevance, @kernel.Constr, @kernel.Constr),
 ) -> @kernel.Constr raise @library.NotFound {
   let (r, a, b) = rab
-  mk_lambda({ name: named_hd(env, sigma, a, Anonymous), relevance: r }, a, b)
+  mk_lambda({ name: named_hd(env, sigma, a, Anonymous), relevance: r, }, a, b)
 }
 
 ///|
@@ -357,7 +356,7 @@ pub fn name_context(
     env = push_rel(d2, env)
     acc = acc.prepend(d2)
   }
-  { decls: acc }
+  { decls: acc, }
 }
 
 ///|
@@ -435,10 +434,12 @@ fn init_namegen() -> Unit {
   )
   mangle_names_prefix_getter.val = Some(
     @library.declare_interpreted_string_option_and_ref(
-      x => match @clib.Unicode::ident_refutation(x) {
-        Some(_) =>
-          @lib.user_err(@lib.str("Not a valid identifier: \"" + x + "\"."))
-        _ => x
+      x => {
+        match @clib.Unicode::ident_refutation(x) {
+          Some(_) =>
+            @lib.user_err(@lib.str("Not a valid identifier: \"" + x + "\"."))
+          _ => x
+        }
       },
       x => x,
       key=["Mangle", "Names", "Prefix"],
@@ -521,10 +522,10 @@ fn restart_subscript(id : String) -> String {
 /// Namegen.Generator.t: a strategy for generating fresh identifiers with
 /// respect to an avoidance state of type [A] ([Fresh] or a set of
 /// identifiers).
-pub struct Generator[A] {
-  priv max_map_ : (A) -> @sorted_map.SortedMap[String, Subscript]
-  priv is_fresh_ : (String, A) -> Bool
-  priv gen_ident_ : (Bool, (String) -> Bool, String, A) -> (String, A)
+struct Generator[A] {
+  max_map_ : (A) -> @sorted_map.SortedMap[String, Subscript]
+  is_fresh_ : (String, A) -> Bool
+  gen_ident_ : (Bool, (String) -> Bool, String, A) -> (String, A)
 }
 
 ///|
@@ -589,7 +590,11 @@ pub fn[A] Generator::max_map(
 
 ///|
 /// Namegen.Generator.is_fresh
-pub fn[A] Generator::is_fresh(self : Generator[A], id : String, avoid : A) -> Bool {
+pub fn[A] Generator::is_fresh(
+  self : Generator[A],
+  id : String,
+  avoid : A,
+) -> Bool {
   (self.is_fresh_)(id, avoid)
 }
 
@@ -597,8 +602,8 @@ pub fn[A] Generator::is_fresh(self : Generator[A], id : String, avoid : A) -> Bo
 /// Namegen.Generator.gen_ident
 pub fn[A] Generator::gen_ident(
   self : Generator[A],
-  mangle? : Bool = true,
-  filter? : (String) -> Bool = _ => false,
+  mangle~ : Bool = true,
+  filter~ : (String) -> Bool = _ => false,
   id : String,
   state : A,
 ) -> (String, A) {
@@ -632,9 +637,9 @@ fn visible_ids(
   let (nenv, c) = env_t
   let nenv_arr = nenv.to_array()
   let mut gseen : @sorted_set.SortedSet[@kernel.GlobRef] = @sorted_set.SortedSet::empty()
-  let mut vseen : @sorted_set.SortedSet[Int] = @sorted_set.SortedSet::empty()
+  let mut vseen : @sorted_set.SortedSet[Int32] = @sorted_set.SortedSet::empty()
   let mut ids : @sorted_set.SortedSet[String] = @sorted_set.SortedSet::empty()
-  fn visible(n : Int, c : @kernel.Constr) -> Unit {
+  fn visible(n : Int32, c : @kernel.Constr) -> Unit {
     match kind(sigma, c) {
       Const(_) | Ind(_) | Construct(_) | Var(_) as c => {
         let g = global_of_constr(c)
@@ -677,7 +682,12 @@ fn visible_ids(
         }
       // (not in upstream: deep applications by a loop)
       App(_) =>
-        @kernel.fold_app_spine(c => kind(sigma, c), (_, c) => visible(n, c), (), c)
+        @kernel.fold_app_spine(
+          c => kind(sigma, c),
+          (_, c) => visible(n, c),
+          (),
+          c,
+        )
       _ => iter_with_binders_e(sigma, n => n + 1, visible, n, c)
     }
   }
@@ -715,8 +725,9 @@ pub fn next_ident_away_in_goal(
   avoid : @sorted_set.SortedSet[String],
 ) -> String {
   let id = if avoid.contains(id) { restart_subscript(id) } else { id }
-  let bad = (id : String) => avoid.contains(id) ||
-    (is_global(id) && !env.mem_named(id))
+  let bad = (id : String) => {
+    avoid.contains(id) || (is_global(id) && !env.mem_named(id))
+  }
   next_ident_away_from(id, bad)
 }
 
@@ -745,8 +756,9 @@ pub fn next_global_ident_away(
   avoid : @sorted_set.SortedSet[String],
 ) -> String {
   let id = if avoid.contains(id) { restart_subscript(id) } else { id }
-  let bad = (id : String) => avoid.contains(id) ||
-    @kernel.exists_objlabel(id, senv)
+  let bad = (id : String) => {
+    avoid.contains(id) || @kernel.exists_objlabel(id, senv)
+  }
   next_ident_away_from(id, bad)
 }
 
@@ -759,9 +771,9 @@ pub fn next_ident_away(
 ) -> String {
   let id = mangle_id(id)
   if avoid.contains(id) {
-    next_ident_away_from_post_mangling(restart_subscript(id), id => avoid.contains(
-      id,
-    ))
+    next_ident_away_from_post_mangling(restart_subscript(id), id => {
+      avoid.contains(id)
+    })
   } else {
     id
   }
@@ -782,9 +794,9 @@ pub fn next_name_away_with_default(
 }
 
 ///|
-let reserved_type_name : Ref[(@kernel.Env, EvarMap, @kernel.Constr) -> @kernel.Name] = Ref(
-  (_, _, _) => Anonymous,
-)
+let reserved_type_name : Ref[
+  (@kernel.Env, EvarMap, @kernel.Constr) -> @kernel.Name,
+] = Ref((_, _, _) => Anonymous)
 
 ///|
 /// Namegen.set_reserved_typed_name
@@ -847,18 +859,21 @@ pub fn make_all_rel_context_name_different(
     let id = next_name_away(na, avoid)
     avoid = avoid.insert(id)
     let decl : @kernel.RelDecl = match decl {
-      LocalAssum(na, t) => LocalAssum({ ..na, name: Name(id) }, t)
-      LocalDef(na, b, t) => LocalDef({ ..na, name: Name(id) }, b, t)
+      LocalAssum(na, t) => LocalAssum({ ..na, name: Name(id), }, t)
+      LocalDef(na, b, t) => LocalDef({ ..na, name: Name(id), }, b, t)
     }
     newenv = push_rel(decl, newenv)
     acc = acc.prepend(decl)
   }
-  (newenv, { decls: acc })
+  (newenv, { decls: acc, })
 }
 
 ///|
 /// Namegen.make_all_name_different
-pub fn make_all_name_different(env : @kernel.Env, sigma : EvarMap) -> @kernel.Env raise @library.NotFound {
+pub fn make_all_name_different(
+  env : @kernel.Env,
+  sigma : EvarMap,
+) -> @kernel.Env raise @library.NotFound {
   // FIXME: this is inefficient, but only used in printing
   let sign = env.named_context_val()
   let rels = rel_context(env)
@@ -932,7 +947,7 @@ fn[A] next_name_for_display(
 ///|
 fn[A, B] compute_displayed_name_in_gen_poly(
   gen : Generator[A],
-  noccurn_fun : (EvarMap, Int, B) -> Bool,
+  noccurn_fun : (EvarMap, Int32, B) -> Bool,
   env : @kernel.Env,
   sigma : EvarMap,
   flags : RenamingFlags,
@@ -981,7 +996,7 @@ pub fn[A] compute_displayed_name_in(
 /// upstream: rocq-elpi passes a [Constr option])
 pub fn[A, B] compute_displayed_name_in_gen(
   gen : Generator[A],
-  f : (EvarMap, Int, B) -> Bool,
+  f : (EvarMap, Int32, B) -> Bool,
   env : @kernel.Env,
   sigma : EvarMap,
   avoid : A,
@@ -990,7 +1005,14 @@ pub fn[A, B] compute_displayed_name_in_gen(
 ) -> (@kernel.Name, A) {
   // only flag which does not need a constr, maybe to be refined
   compute_displayed_name_in_gen_poly(
-    gen, f, env, sigma, RenamingForGoal, avoid, na, c,
+    gen,
+    f,
+    env,
+    sigma,
+    RenamingForGoal,
+    avoid,
+    na,
+    c,
   )
 }
 

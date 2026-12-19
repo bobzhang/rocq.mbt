@@ -1,7 +1,7 @@
 // Tests for genintern.mbt (port of interp/genintern.ml).
 
 ///|
-let gint_t_wit : @pretyping.GenargType[Int, String, Unit] = @pretyping.Genarg::make0(
+let gint_t_wit : @pretyping.GenargType[Int32, String, Unit] = @pretyping.Genarg::make0(
   "gint_test_arg",
 )
 
@@ -26,10 +26,7 @@ fn gint_t_setup() -> @interp.GlobSign raise {
 ///|
 test "genintern: generic_intern dispatches to the registered function" {
   let ist = gint_t_setup()
-  let raw = @pretyping.Genarg::in_gen(
-    @pretyping.Genarg::rawwit(gint_t_wit),
-    3,
-  )
+  let raw = @pretyping.Genarg::in_gen(@pretyping.Genarg::rawwit(gint_t_wit), 3)
   let (ist2, glb) = @interp.generic_intern(ist, raw)
   assert_eq(
     @pretyping.Genarg::out_gen(@pretyping.Genarg::glbwit(gint_t_wit), glb),
@@ -37,7 +34,7 @@ test "genintern: generic_intern dispatches to the registered function" {
   )
   assert_true(ist2.strict_check)
   // typed access
-  let (_, s) = (@interp.intern(gint_t_wit))(ist, 42)
+  let (_, s) = @interp.intern(gint_t_wit)(ist, 42)
   assert_eq(s, "v42")
   // errors of the intern function propagate
   let r = try {
@@ -56,7 +53,7 @@ test "genintern: generic_intern dispatches to the registered function" {
 }
 
 ///|
-let gint_t_uniform : @pretyping.GenConstrTag[Int, Int] = @interp.create_uniform_genconstr(
+let gint_t_uniform : @pretyping.GenConstrTag[Int32, Int32] = @interp.create_uniform_genconstr(
   "gint_test_uniform",
 )
 
@@ -90,7 +87,7 @@ test "genintern: uniform genconstr and generic_intern_constr" {
 
 ///|
 test "genintern: notation substitution" {
-  let tag : @pretyping.GenConstrTag[Int, Int] = @pretyping.GenConstr::create(
+  let tag : @pretyping.GenConstrTag[Int32, Int32] = @pretyping.GenConstr::create(
     "gint_test_ntn",
   )
   @interp.register_ntn_subst0(tag, (_, _, n) => n + 1)
@@ -131,7 +128,7 @@ test "genintern: with_used_ntnvars" {
   assert_eq(y.ntnvar_used.to_array(), [])
   // the marks are popped when [f] raises
   let r = try {
-    let _ : (@sorted_set.SortedSet[String], Int) = @interp.with_used_ntnvars(
+    let _ : (@sorted_set.SortedSet[String], Int32) = @interp.with_used_ntnvars(
       vars,
       () => @lib.user_err(@lib.str("boom")),
     )
@@ -145,7 +142,7 @@ test "genintern: with_used_ntnvars" {
 
 ///|
 test "genintern: store" {
-  let f : @interp.StoreField[Int] = @interp.Store::field("gint_test_field")
+  let f : @interp.StoreField[Int32] = @interp.Store::field("gint_test_field")
   let s = @interp.Store::empty()
   assert_true(s.is_empty())
   let s = s.set(f, 3)

@@ -4,7 +4,7 @@
 
 ///|
 fn pt_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
@@ -19,18 +19,18 @@ fn pt_kn(l : String) -> @kernel.Constant {
 
 ///|
 fn pt_nat() -> @kernel.Constr {
-  @kernel.mk_ind({ mind: pt_kn("nat"), idx: 0 })
+  @kernel.mk_ind({ mind: pt_kn("nat"), idx: 0, })
 }
 
 ///|
 fn pt_o() -> @kernel.Constr {
-  @kernel.mk_construct({ ind: { mind: pt_kn("nat"), idx: 0 }, idx: 1 })
+  @kernel.mk_construct({ ind: { mind: pt_kn("nat"), idx: 0, }, idx: 1, })
 }
 
 ///|
 fn pt_s(c : @kernel.Constr) -> @kernel.Constr {
   @kernel.mk_app(
-    @kernel.mk_construct({ ind: { mind: pt_kn("nat"), idx: 0 }, idx: 2 }),
+    @kernel.mk_construct({ ind: { mind: pt_kn("nat"), idx: 0, }, idx: 2, }),
     [c],
   )
 }
@@ -38,7 +38,7 @@ fn pt_s(c : @kernel.Constr) -> @kernel.Constr {
 ///|
 /// [eq nat x y]
 fn pt_eq(x : @kernel.Constr, y : @kernel.Constr) -> @kernel.Constr {
-  @kernel.mk_app(@kernel.mk_ind({ mind: pt_kn("eq"), idx: 0 }), [
+  @kernel.mk_app(@kernel.mk_ind({ mind: pt_kn("eq"), idx: 0, }), [
     pt_nat(),
     x,
     y,
@@ -47,7 +47,7 @@ fn pt_eq(x : @kernel.Constr, y : @kernel.Constr) -> @kernel.Constr {
 
 ///|
 fn pt_eq_refl() -> @kernel.Constr {
-  @kernel.mk_construct({ ind: { mind: pt_kn("eq"), idx: 0 }, idx: 1 })
+  @kernel.mk_construct({ ind: { mind: pt_kn("eq"), idx: 0, }, idx: 1, })
 }
 
 ///|
@@ -132,10 +132,9 @@ fn pt_refl() -> @engine.Tactic[Unit] {
     guard @engine.kind(sigma, concl) is App(_, args) else {
       fail("refl: not an equality")
     }
-    @proofs.refine(typecheck=true, sigma => (
-      sigma,
-      @kernel.mk_app(pt_eq_refl(), [args[0], args[1]]),
-    ))
+    @proofs.refine(typecheck=true, sigma => {
+      (sigma, @kernel.mk_app(pt_eq_refl(), [args[0], args[1]]))
+    })
   })
 }
 
@@ -146,7 +145,7 @@ fn pt_exact(c : @kernel.Constr) -> @engine.Tactic[Unit] {
 }
 
 ///|
-fn pt_ngoals(p : @proofs.Proof) -> Int {
+fn pt_ngoals(p : @proofs.Proof) -> Int32 {
   p.data().goals.length()
 }
 
@@ -224,7 +223,7 @@ test "proof: refine typecheck failure is a tactic failure" {
 }
 
 ///|
-let pt_test_kind : @proofs.FocusKind[Int] = @proofs.new_focus_kind(
+let pt_test_kind : @proofs.FocusKind[Int32] = @proofs.new_focus_kind(
   "proofs_test_kind",
 )
 
@@ -335,7 +334,9 @@ test "proof: solve with a goal selector" {
   assert_eq(pt_ngoals(pr2), 1)
   // a non-existing goal: SuggestNoSuchGoals inside the tactic failure
   let r = try {
-    ignore(@proofs.Proof::solve(env, @proofs.select_nth(3), None, pt_refl(), pr))
+    ignore(
+      @proofs.Proof::solve(env, @proofs.select_nth(3), None, pt_refl(), pr),
+    )
     None
   } catch {
     @engine.TacticFailure(@proofs.SuggestNoSuchGoals(n, _)) => Some(n)
@@ -424,7 +425,11 @@ fn pt_sym_type() -> @kernel.Constr {
     Prod(
       pt_na("y"),
       pt_nat(),
-      Prod(@kernel.anon_relevant(), pt_eq(Rel(2), Rel(1)), pt_eq(Rel(2), Rel(3))),
+      Prod(
+        @kernel.anon_relevant(),
+        pt_eq(Rel(2), Rel(1)),
+        pt_eq(Rel(2), Rel(3)),
+      ),
     ),
   )
 }
@@ -460,7 +465,12 @@ test "clenv: mk_clenv_from, clenv_unify and res_pf" {
   guard @proofs.clenv_type(clenv) is App(_, targs) else { fail("type") }
   assert_true(targs[1] is Meta(_) && targs[2] is Meta(_))
   let goal = pt_eq(b, a)
-  let clenv2 = @proofs.clenv_unify(CUMUL, @proofs.clenv_type(clenv), goal, clenv)
+  let clenv2 = @proofs.clenv_unify(
+    CUMUL,
+    @proofs.clenv_type(clenv),
+    goal,
+    clenv,
+  )
   guard @proofs.clenv_value(clenv2) is App(f, args) else { fail("value") }
   assert_true(@kernel.eq_constr(f, sym))
   assert_true(@kernel.eq_constr(args[0], a))
@@ -470,12 +480,7 @@ test "clenv: mk_clenv_from, clenv_unify and res_pf" {
   // unification failure
   let r = try {
     ignore(
-      @proofs.clenv_unify(
-        CUMUL,
-        @proofs.clenv_type(clenv),
-        pt_nat(),
-        clenv,
-      ),
+      @proofs.clenv_unify(CUMUL, @proofs.clenv_type(clenv), pt_nat(), clenv),
     )
     false
   } catch {
@@ -511,10 +516,7 @@ test "clenv: mk_clenv_from, clenv_unify and res_pf" {
   match pr.partial_proof() {
     More(p, tail=Empty) =>
       assert_true(
-        @kernel.eq_constr(
-          p,
-          @kernel.mk_app(sym, [a, b, @engine.mk_var("h")]),
-        ),
+        @kernel.eq_constr(p, @kernel.mk_app(sym, [a, b, @engine.mk_var("h")])),
       )
     _ => fail("expected one partial proof")
   }
@@ -527,10 +529,11 @@ test "clenv: bindings" {
   let sigma = @engine.EvarMap::from_env(env)
   let a = @engine.mk_var("a")
   let sym = @engine.mk_var("sym")
-  let bind = (id : String, c : @kernel.Constr) => @lib.CAst::make((
-    @proofs.QuantifiedHypothesis::NamedHyp(@lib.CAst::make(id)),
-    c,
-  ))
+  let bind = (id : String, c : @kernel.Constr) => {
+    @lib.CAst::make(
+      (@proofs.QuantifiedHypothesis::NamedHyp(@lib.CAst::make(id)), c),
+    )
+  }
   // with (x := a)
   let clenv = @proofs.make_clenv_binding(
     env,
@@ -709,7 +712,8 @@ test "goal_select: parsing and printing" {
   assert_true(@proofs.parse_goal_selector("all") is SelectAll)
   assert_true(@proofs.parse_goal_selector("!") is SelectAlreadyFocused)
   assert_true(
-    @proofs.parse_goal_selector("3") is SelectList(More(NthSelector(3), tail=Empty)),
+    @proofs.parse_goal_selector("3")
+    is SelectList(More(NthSelector(3), tail=Empty)),
   )
   let r = try {
     ignore(@proofs.parse_goal_selector("x"))
@@ -721,9 +725,9 @@ test "goal_select: parsing and printing" {
     r,
     Some("The default selector must be \"all\", \"!\" or a natural number."),
   )
-  let pr = (g : @proofs.GoalSelect) => @lib.string_of_ppcmds(
-    @proofs.pr_goal_selector(g),
-  )
+  let pr = (g : @proofs.GoalSelect) => {
+    @lib.string_of_ppcmds(@proofs.pr_goal_selector(g))
+  }
   assert_eq(pr(SelectAll), "all")
   assert_eq(pr(SelectAlreadyFocused), "!")
   assert_eq(pr(@proofs.select_nth(2)), "2")
@@ -731,7 +735,10 @@ test "goal_select: parsing and printing" {
     pr(SelectList(@list.List([RangeSelector((1, 3)), NthSelector(5)]))),
     "1-3, 5",
   )
-  assert_true(@proofs.get_default_goal_selector() is SelectList(More(NthSelector(1), tail=Empty)))
+  assert_true(
+    @proofs.get_default_goal_selector()
+    is SelectList(More(NthSelector(1), tail=Empty)),
+  )
 }
 
 ///|
@@ -784,9 +791,7 @@ test "subproof: refine_by_tactic and shrink_entry" {
     Prod(pt_na("b"), pt_nat(), pt_nat()),
   )
   let (body2, typ2, args) = @proofs.shrink_entry(sign, body, typ)
-  assert_true(
-    @kernel.eq_constr(body2, Lambda(pt_na("b"), pt_nat(), Rel(1))),
-  )
+  assert_true(@kernel.eq_constr(body2, Lambda(pt_na("b"), pt_nat(), Rel(1))))
   assert_true(@kernel.eq_constr(typ2, Prod(pt_na("b"), pt_nat(), pt_nat())))
   assert_eq(args.length(), 1)
   assert_true(@kernel.eq_constr(args.nth(0).unwrap(), @engine.mk_var("b")))
@@ -824,6 +829,8 @@ test "subproof: declare_abstract of a universe polymorphic proof" {
   assert_eq(auctx.size(), (0, 1))
   let ty0 = @kernel.mk_type(@kernel.Universe::make(@kernel.Level::make_var(0)))
   assert_true(@kernel.eq_constr(cb.const_type, Prod(pt_na("A"), ty0, ty0)))
-  guard cb.const_body is Def(b) else { fail("declare_abstract: not a definition") }
+  guard cb.const_body is Def(b) else {
+    fail("declare_abstract: not a definition")
+  }
   assert_true(@kernel.eq_constr(b, Lambda(pt_na("A"), ty0, Rel(1))))
 }

@@ -14,7 +14,7 @@
 
 ///|
 fn evtac_define_and_solve_constraints(
-  evk : Int,
+  evk : Int32,
   c : @kernel.Constr,
   env : @kernel.Env,
   evd : @engine.EvarMap,
@@ -26,10 +26,7 @@ fn evtac_define_and_solve_constraints(
   let (evd, pbs) = evd.extract_changed_conv_pbs_from(
     Some(@sorted_set.SortedSet::singleton(evk)),
   )
-  let res = pbs.fold(init=@pretyping.UnificationResult::Success(evd), (
-    p,
-    pb,
-  ) => {
+  let res = pbs.fold(init=@pretyping.UnificationResult::Success(evd), (p, pb) => {
     let (pbty, env, t1, t2) = pb
     match p {
       Success(evd) =>
@@ -55,7 +52,7 @@ fn evtac_define_and_solve_constraints(
 
 ///|
 fn evtac_w_refine(
-  evk : Int,
+  evk : Int32,
   rawc : @pretyping.ClosedGlobConstr,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
@@ -107,25 +104,27 @@ fn evtac_w_refine(
 
 ///|
 fn evtac_instantiate_evar(
-  evk : Int,
+  evk : Int32,
   rawc : @pretyping.ClosedGlobConstr,
 ) -> @engine.Tactic[Unit] {
-  @engine.tcl_bind(@engine.tcl_env(), env => @engine.Goal::enter(gl => {
-    let sigma = gl.sigma()
-    let sigma2 = evtac_w_refine(evk, rawc, env, sigma)
-    @engine.PvUnsafe::tcl_evars(sigma2)
-  }))
+  @engine.tcl_bind(@engine.tcl_env(), env => {
+    @engine.Goal::enter(gl => {
+      let sigma = gl.sigma()
+      let sigma2 = evtac_w_refine(evk, rawc, env, sigma)
+      @engine.PvUnsafe::tcl_evars(sigma2)
+    })
+  })
 }
 
 ///|
 fn evtac_evar_list(
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
-) -> @list.List[(Int, @clib.SList[@kernel.Constr])] {
+) -> @list.List[(Int32, @clib.SList[@kernel.Constr])] {
   fn evrec(
-    acc : @list.List[(Int, @clib.SList[@kernel.Constr])],
+    acc : @list.List[(Int32, @clib.SList[@kernel.Constr])],
     c : @kernel.Constr,
-  ) -> @list.List[(Int, @clib.SList[@kernel.Constr])] {
+  ) -> @list.List[(Int32, @clib.SList[@kernel.Constr])] {
     match @engine.kind(sigma, c) {
       Evar(evk, args) => acc.prepend((evk, args))
       _ => @engine.fold_e(sigma, evrec, acc, c)
@@ -140,7 +139,7 @@ fn evtac_evar_list(
 /// (counted from the right) of the conclusion, or of the hypothesis [ido],
 /// with [c].
 pub fn instantiate_tac(
-  n : Int,
+  n : Int32,
   c : @pretyping.ClosedGlobConstr,
   ido : (String, @pretyping.HypLocationFlag)?,
 ) -> @engine.Tactic[Unit] {
@@ -201,8 +200,7 @@ pub fn instantiate_tac_by_name(
     let id = @library.make_qualid(@kernel.DirPath::empty(), id)
     let evk = match sigma.evar_key(id) {
       Some(evk) => evk
-      None =>
-        @lib.CErrors::user_err(@lib.str("Unknown existential variable."))
+      None => @lib.CErrors::user_err(@lib.str("Unknown existential variable."))
     }
     evtac_instantiate_evar(evk, c)
   })
@@ -211,7 +209,10 @@ pub fn instantiate_tac_by_name(
 ///|
 /// [let_evar name typ]: introduces a local definition [name := ?e : typ]
 /// for a fresh goal-evar [?e].
-pub fn let_evar(name : @kernel.Name, typ : @kernel.Constr) -> @engine.Tactic[Unit] {
+pub fn let_evar(
+  name : @kernel.Name,
+  typ : @kernel.Constr,
+) -> @engine.Tactic[Unit] {
   let src : (@lib.Loc?, @engine.EvarKind) = (None, GoalEvar)
   @engine.Goal::enter(gl => {
     let sigma = gl.sigma()

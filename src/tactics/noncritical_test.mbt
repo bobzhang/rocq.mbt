@@ -6,7 +6,7 @@
 
 ///|
 /// A generic tactic tag with nothing registered for it.
-let nc_unregistered_tag : @tactics.GentacticTag[Unit, Int] = @tactics.Gentactic::make(
+let nc_unregistered_tag : @tactics.GentacticTag[Unit, Int32] = @tactics.Gentactic::make(
   "noncritical_test:unregistered",
 )
 
@@ -84,7 +84,9 @@ test "noncritical: Gentactic Not_found is a tactic failure caught by tclTRY/tclO
 test "noncritical: cbn on an unbound Rel / unknown Var raises Not_found" {
   let env = tt_setup()
   let sigma = @engine.EvarMap::from_env(env)
-  let r = try @tactics.whd_cbn(@kernel.red_all, env, sigma, @engine.mk_rel(5)) catch {
+  let r = try
+    @tactics.whd_cbn(@kernel.red_all, env, sigma, @engine.mk_rel(5))
+  catch {
     e => nc_describe(e)
   } noraise {
     _ => "no error"
@@ -100,7 +102,9 @@ test "noncritical: cbn on an unbound Rel / unknown Var raises Not_found" {
   inspect(r, content="Not_found")
   // inside a tactic: a failure of the enclosing [Goal.enter]
   let tac = @engine.Goal::enter(gl => {
-    ignore(@tactics.whd_cbn(@kernel.red_all, gl.env(), gl.sigma(), @engine.mk_rel(5)))
+    ignore(
+      @tactics.whd_cbn(@kernel.red_all, gl.env(), gl.sigma(), @engine.mk_rel(5)),
+    )
     @engine.tcl_unit(())
   })
   inspect(nc_run(tac), content="fails: Not_found")
@@ -132,7 +136,7 @@ test "noncritical: match_with_nodep_ind on a partially applied inductive" {
 
 ///|
 test "noncritical: pr_with_occurrences on NoOccurrences raises Failure" {
-  let pr : (Int) -> @lib.Pp raise = n => @lib.int(n)
+  let pr : (Int32) -> @lib.Pp raise = n => @lib.int(n)
   let r = try
     @tactics.pr_with_occurrences(pr, pr, s => @lib.str(s), (NoOccurrences, 1))
   catch {
@@ -141,10 +145,12 @@ test "noncritical: pr_with_occurrences on NoOccurrences raises Failure" {
     _ => "no error"
   }
   inspect(r, content="Failure(pr_with_occurrences: no occurrences)")
-  let ok = @tactics.pr_with_occurrences(pr, pr, s => @lib.str(s), (
-    OnlyOccurrences(@list.List([2])),
-    1,
-  ))
+  let ok = @tactics.pr_with_occurrences(
+    pr,
+    pr,
+    s => @lib.str(s),
+    (OnlyOccurrences(@list.List([2])), 1),
+  )
   inspect(@lib.string_of_ppcmds(ok), content="1 at 2")
 }
 
@@ -156,7 +162,10 @@ test "noncritical: an AbstractPattern test that raises is a non-match" {
   let env = tt_setup()
   let sigma = @engine.EvarMap::from_env(env)
   let ccl = tt_eq_nat(tt_num(0), tt_num(0))
-  let occs : @pretyping.Clause = { onhyps: Some(@list.List([])), concl_occs: AllOccurrences }
+  let occs : @pretyping.Clause = {
+    onhyps: Some(@list.List([])),
+    concl_occs: AllOccurrences,
+  }
   let abstract_with = (check : (@kernel.Constr) -> Bool raise) => {
     let abs = @pretyping.AbstractionRequest::AbstractPattern(
       false,

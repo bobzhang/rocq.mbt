@@ -70,9 +70,7 @@ fn gtr_decompose_raw_eq(
   ) -> @list.List[(@pretyping.GlobConstr, @pretyping.GlobConstr)] raise {
     let p_rhs = gtr_pr_glob_constr_env(env, rhs)
     let p_lhs = gtr_pr_glob_constr_env(env, lhs)
-    gtr_observe(
-      @lib.str("decomposing eq for ") + p_lhs + @lib.str(" ") + p_rhs,
-    )
+    gtr_observe(@lib.str("decomposing eq for ") + p_lhs + @lib.str(" ") + p_rhs)
     let (rhd, lrhs) = glob_decompose_app(rhs)
     let (lhd, llhs) = glob_decompose_app(lhs)
     gtr_observe(@lib.str("lhd := ") + gtr_pr_glob_constr_env(env, lhd))
@@ -112,11 +110,11 @@ fn gtr_push_rel_assum(
 /// meaningless equalities, applies some rewrites...
 fn gtr_rebuild_cons_aux(
   env : @kernel.Env,
-  nb_args : Int,
+  nb_args : Int32,
   relname : String,
   args : @list.List[@pretyping.GlobConstr],
   crossed_types : @list.List[@pretyping.GlobConstr],
-  depth : Int,
+  depth : Int32,
   rt : @pretyping.GlobConstr,
 ) -> (@pretyping.GlobConstr, @sorted_set.SortedSet[String]) raise {
   gtr_observe(@lib.str("rebuilding : ") + gtr_pr_glob_constr_env(env, rt))
@@ -195,29 +193,35 @@ fn gtr_rebuild_cons_aux(
             GVar(id) => id
             _ => abort("Glob_term_to_relation.rebuild_cons: assert false")
           }
-          fn attempt() -> (
-            @pretyping.GlobConstr,
-            @sorted_set.SortedSet[String],
-          ) raise {
+          fn attempt() -> (@pretyping.GlobConstr, @sorted_set.SortedSet[String]) raise {
             gtr_observe(
               @lib.str("computing new type for eq : ") +
               gtr_pr_glob_constr_env(env, rt),
             )
             //FIXME
             let t1 = gtr_understand(env, t).0 catch {
-              e if @lib.CErrors::noncritical(e) => raise GtrContinue
-              e => raise e
-            }
+                e if @lib.CErrors::noncritical(e) => raise GtrContinue
+                e => raise e
+              }
             let is_in_b = is_free_in(id, b)
             let _keep_eq = !args.any(a => is_free_in(id, a)) ||
               is_in_b ||
               crossed_types.any(a => is_free_in(id, a))
             let new_args = args.map(a => replace_var_by_term(id, rt, a))
-            let subst_b = if is_in_b { b } else { replace_var_by_term(id, rt, b) }
+            let subst_b = if is_in_b {
+              b
+            } else {
+              replace_var_by_term(id, rt, b)
+            }
             // TODO relevance
             let new_env = gtr_push_rel_assum(env, n, t1)
             let (new_b, id_to_exclude) = gtr_rebuild_cons_aux(
-              new_env, nb_args, relname, new_args, new_crossed_types, depth + 1,
+              new_env,
+              nb_args,
+              relname,
+              new_args,
+              new_crossed_types,
+              depth + 1,
               subst_b,
             )
             (mk_gprod(n, t, new_b), id_to_exclude)
@@ -246,13 +250,14 @@ fn gtr_rebuild_cons_aux(
                 mk_ghole(),
               )
               // XXX should we use full printing flags?
-              let params_rt = params.map(p => gtops_detype_now(
-                env,
-                @engine.EvarMap::from_env(env),
-                p,
-              ))
+              let params_rt = params.map(p => {
+                gtops_detype_now(env, @engine.EvarMap::from_env(env), p)
+              })
               let rt_typ = gtops_mk(
-                GApp(gtops_mk(GRef(IndRef(ind.0), None)), params_rt.concat(holes)),
+                GApp(
+                  gtops_mk(GRef(IndRef(ind.0), None)),
+                  params_rt.concat(holes),
+                ),
               )
               let eq1 = gtops_mk(
                 GApp(
@@ -277,39 +282,39 @@ fn gtr_rebuild_cons_aux(
                       acc : @list.List[(String, @pretyping.GlobConstr)],
                       var_as_constr : @kernel.Constr,
                       arg : @kernel.Constr,
-                    ) => if @engine.is_rel(
-                        sigma, var_as_constr,
-                      ) {
-                      let na = env
-                        .lookup_rel(@engine.dest_rel(sigma, var_as_constr))
-                        .name()
-                      match na {
-                        Anonymous => acc
-                        Name(id1) =>
-                          acc.prepend(
-                            (
-                              id1,
-                              // XXX should we use full printing flags?
-                              gtops_detype_now(
-                                env,
-                                @engine.EvarMap::from_env(env),
-                                arg,
+                    ) => {
+                      if @engine.is_rel(sigma, var_as_constr) {
+                        let na = env
+                          .lookup_rel(@engine.dest_rel(sigma, var_as_constr))
+                          .name()
+                        match na {
+                          Anonymous => acc
+                          Name(id1) =>
+                            acc.prepend(
+                              (
+                                id1,
+                                // XXX should we use full printing flags?
+                                gtops_detype_now(
+                                  env,
+                                  @engine.EvarMap::from_env(env),
+                                  arg,
+                                ),
                               ),
-                            ),
-                          )
+                            )
+                        }
+                      } else if @engine.is_var(sigma, var_as_constr) {
+                        // XXX should we use full printing flags?
+                        let arg_rt = gtops_detype_now(
+                          env,
+                          @engine.EvarMap::from_env(env),
+                          arg,
+                        )
+                        acc.prepend(
+                          (@engine.dest_var(sigma, var_as_constr), arg_rt),
+                        )
+                      } else {
+                        acc
                       }
-                    } else if @engine.is_var(sigma, var_as_constr) {
-                      // XXX should we use full printing flags?
-                      let arg_rt = gtops_detype_now(
-                        env,
-                        @engine.EvarMap::from_env(env),
-                        arg,
-                      )
-                      acc.prepend(
-                        (@engine.dest_var(sigma, var_as_constr), arg_rt),
-                      )
-                    } else {
-                      acc
                     },
                     @list.List([]),
                     arg1,
@@ -339,7 +344,12 @@ fn gtr_rebuild_cons_aux(
                 gtr_push_rel_assum(env, n, t1)
               }
               let (new_b, id_to_exclude) = gtr_rebuild_cons_aux(
-                new_env, nb_args, relname, new_args, new_crossed_types, depth + 1,
+                new_env,
+                nb_args,
+                relname,
+                new_args,
+                new_crossed_types,
+                depth + 1,
                 subst_b,
               )
               (mk_gprod(n, eq1, new_b), id_to_exclude)
@@ -358,10 +368,7 @@ fn gtr_rebuild_cons_aux(
             @library.lib_ref("core.eq.type"),
           ) &&
           n == Anonymous => {
-          fn attempt() -> (
-            @pretyping.GlobConstr,
-            @sorted_set.SortedSet[String],
-          ) raise {
+          fn attempt() -> (@pretyping.GlobConstr, @sorted_set.SortedSet[String]) raise {
             let l = gtr_decompose_raw_eq(env, rt1, rt2)
             if l.length() > 1 {
               let new_rt = l.fold(init=b, (acc, x) => {
@@ -495,7 +502,7 @@ fn gtr_rebuild_cons_aux(
 /// wrapper)
 fn gtr_rebuild_cons(
   env : @kernel.Env,
-  nb_args : Int,
+  nb_args : Int32,
   relname : String,
   args : @list.List[@pretyping.GlobConstr],
   crossed_types : @list.List[@pretyping.GlobConstr],
@@ -522,8 +529,13 @@ fn gtr_compute_cst_params(
 ) -> @list.List[(@kernel.Name, @pretyping.GlobConstr, @pretyping.GlobConstr?)] raise {
   let rec_ = (params, x) => gtr_compute_cst_params(relnames, params, x)
   match gt.get() {
-    GRef(_) | GVar(_) | GEvar(_) | GPatVar(_) | GInt(_) | GFloat(_) | GString(_) =>
-      params
+    GRef(_)
+    | GVar(_)
+    | GEvar(_)
+    | GPatVar(_)
+    | GInt(_)
+    | GFloat(_)
+    | GString(_) => params
     GApp(f, args) =>
       match f.get() {
         GVar(relname1) if relnames.contains(relname1) =>
@@ -565,9 +577,11 @@ fn gtr_compute_cst_params_from_app(
   ],
   rtl : @list.List[@pretyping.GlobConstr],
 ) -> @list.List[(@kernel.Name, @pretyping.GlobConstr, @pretyping.GlobConstr?)] {
-  let is_gid = (id : String, c : @pretyping.GlobConstr) => match c.get() {
-    GVar(id1) => id == id1
-    _ => false
+  let is_gid = (id : String, c : @pretyping.GlobConstr) => {
+    match c.get() {
+      GVar(id1) => id == id1
+      _ => false
+    }
   }
   match (params, rtl) {
     // the rel has at least nargs + 1 arguments !
@@ -600,7 +614,7 @@ fn gtr_compute_params_name(
   }
   let l : Ref[
     @list.List[(@kernel.Name, @pretyping.GlobConstr, @pretyping.GlobConstr?)],
-  ] = { val: @list.List([]) }
+  ] = { val: @list.List([]), }
   fn iter() -> Unit raise {
     for i, param in gtr_array_get(rels_params, 0) {
       let (n, nt, typ) = param
@@ -721,7 +735,10 @@ fn gtr_repack_rel_inds(
     (
       (
         @lib.CAst[String],
-        (@list.List[@interp.LocalBinderExpr], @list.List[@interp.LocalBinderExpr]?),
+        (
+          @list.List[@interp.LocalBinderExpr],
+          @list.List[@interp.LocalBinderExpr]?,
+        ),
         @interp.ConstrExpr?,
         @list.List[
           (
@@ -741,9 +758,12 @@ fn gtr_repack_rel_inds(
   let repacked_rel_inds = rel_inds.map(x => {
     let ((a, b, c, l), ntn) = x
     (
-      ((@vernac.CoercionFlag::NoCoercion, (a, None)), b, c, @vernac.ConstructorListOrRecordDeclExpr::Constructors(
-        l,
-      )),
+      (
+        (@vernac.CoercionFlag::NoCoercion, (a, None)),
+        b,
+        c,
+        @vernac.ConstructorListOrRecordDeclExpr::Constructors(l),
+      ),
       ntn,
     )
   })
@@ -779,10 +799,10 @@ fn gtr_do_build_inductive(
   // The next call to mk_rel_id is valid since we are constructing the
   // graph. Ensures by: obvious
   let relnames = funnames.map(mk_rel_id)
-  let relnames_as_set = relnames.rev_fold(
-    init=@sorted_set.SortedSet::empty(),
-    (s, id) => s.insert(id),
-  )
+  let relnames_as_set = relnames.rev_fold(init=@sorted_set.SortedSet::empty(), (
+    s,
+    id,
+  ) => s.insert(id))
   // Construction of the pseudo constructors
   let funconstants_a = funconstants.to_array()
   if funnames.length() != funconstants_a.length() {
@@ -816,9 +836,7 @@ fn gtr_do_build_inductive(
   }
   let resa = []
   for rt in rta {
-    resa.push(
-      gtr_build_entry_lc(env, evd, funnames_as_set, @list.List([]), rt),
-    )
+    resa.push(gtr_build_entry_lc(env, evd, funnames_as_set, @list.List([]), rt))
   }
   let env_with_graphs = {
     // We need to lift back our work topconstr but only with all
@@ -827,9 +845,7 @@ fn gtr_do_build_inductive(
     let rel_arities = []
     for i, funargs in funsargs {
       // Rebuilding arities (with parameters)
-      rel_arities.push(
-        gtr_rel_arity(funargs, gtr_array_get(returned_types, i)),
-      )
+      rel_arities.push(gtr_rel_arity(funargs, gtr_array_get(returned_types, i)))
     }
     if relnames.length() != rel_arities.length() {
       raise @clib.InvalidArgument("Array.fold_left2")
@@ -845,8 +861,8 @@ fn gtr_do_build_inductive(
     env
   }
   // and of the real constructors
-  let constr = (i : Int, res : GtrReturn[@pretyping.GlobConstr]) => res.result.map(
-    result => {
+  let constr = (i : Int32, res : GtrReturn[@pretyping.GlobConstr]) => {
+    res.result.map(result => {
       let rt = gtr_compose_glob_context(result.context, result.value)
       let nb_args = gtr_array_get(funsargs, i).length()
       gtr_rebuild_cons(
@@ -857,11 +873,11 @@ fn gtr_do_build_inductive(
         @list.List([]),
         rt,
       ).0
-    },
-  )
+    })
+  }
   // adding names to constructors
-  let next_constructor_id : Ref[Int] = { val: -1 }
-  let mk_constructor_id = (i : Int) => {
+  let next_constructor_id : Ref[Int32] = { val: -1, }
+  let mk_constructor_id = (i : Int32) => {
     next_constructor_id.val += 1
     // The next call to mk_rel_id is valid since we are constructing the
     // graph. Ensures by: obvious
@@ -969,7 +985,7 @@ fn gtr_do_build_inductive(
     }
     @list.List(res)
   }
-  {
+  try {
     let flags : @vernac.ComInductiveFlags = {
       poly: @engine.PolyFlags::default(),
       template: Some(false),
@@ -977,16 +993,20 @@ fn gtr_do_build_inductive(
       mode: None,
       schemes: DefaultSchemes,
     }
-    without_implicit_declarations(() => @lib.Flags::silently(
-      _ => @vernac.do_mutual_inductive(
-        flags~,
-        None,
-        rel_inds,
-        private_ind=false,
-        uniform=NonUniformParameters,
-      ),
-      (),
-    ))
+    without_implicit_declarations(() => {
+      @lib.Flags::silently(
+        _ => {
+          @vernac.do_mutual_inductive(
+            flags~,
+            None,
+            rel_inds,
+            private_ind=false,
+            uniform=NonUniformParameters,
+          )
+        },
+        (),
+      )
+    })
   } catch {
     e =>
       match @lib.Loc::strip(e) {
@@ -1029,7 +1049,7 @@ pub fn build_inductive(
   // XXX pass functionally (is it just the marked XXX near Detype.current
   // calls?)
   let pu = @pretyping.print_universes.val
-  {
+  try {
     @pretyping.print_universes.val = true
     gtr_do_build_inductive(evd, funconstants, funsargs, returned_types, rtl)
     @pretyping.print_universes.val = pu

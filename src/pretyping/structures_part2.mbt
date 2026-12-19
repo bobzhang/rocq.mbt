@@ -36,10 +36,10 @@ priv struct StructuresObj {
   o_origin : @kernel.GlobRef
   o_def : @kernel.Constr
   o_ctx : @kernel.AbstractContext
-  o_inj : Int? // position of trivial argument if any
+  o_inj : Int32? // position of trivial argument if any
   o_tabs : @list.List[@kernel.Constr] // ordered
   o_tparams : @list.List[@kernel.Constr] // ordered
-  o_nparams : Int
+  o_nparams : Int32
   o_tcomps : @list.List[@kernel.Constr] // ordered
 }
 
@@ -57,10 +57,9 @@ pub fn PrimitiveProjections::find_opt_with_relevance(
   cu : (@kernel.Constant, @kernel.Instance),
 ) -> (@kernel.ProjRepr, @kernel.Relevance)? {
   let (c, u) = cu
-  PrimitiveProjections::find_opt(c).map(p => (
-    p,
-    relevance_of_projection_repr(@library.Global::env(), p, u),
-  ))
+  PrimitiveProjections::find_opt(c).map(p => {
+    (p, relevance_of_projection_repr(@library.Global::env(), p, u))
+  })
 }
 
 // ValuePattern --------------------------------------------------------------
@@ -106,7 +105,7 @@ pub fn ValuePattern::equal(
 ///|
 /// Rank of a constructor in OCaml's [Stdlib.compare] order: constant
 /// constructors (immediates) before blocks, blocks by tag.
-fn structures_vp_rank(p : ValuePattern) -> Int {
+fn structures_vp_rank(p : ValuePattern) -> Int32 {
   match p {
     Prod_cs => 0
     Default_cs => 1
@@ -118,7 +117,7 @@ fn structures_vp_rank(p : ValuePattern) -> Int {
 
 ///|
 /// [ValuePattern.compare]
-pub impl Compare for ValuePattern with compare(p1, p2) {
+pub impl Compare for ValuePattern with fn compare(p1, p2) {
   match (p1, p2) {
     // [GlobRef.UserOrd.compare], [Projection.Repr.UserOrd.compare]
     // (pretyping/structures.ml:216), not the HMap key orders
@@ -137,9 +136,9 @@ pub impl Compare for ValuePattern with compare(p1, p2) {
 /// same value as the projection of that record.
 fn structures_vp_of_app(
   patt : ValuePattern,
-  n : Int?,
+  n : Int32?,
   args : @list.List[@kernel.Constr],
-) -> (ValuePattern, Int?, @list.List[@kernel.Constr]) {
+) -> (ValuePattern, Int32?, @list.List[@kernel.Constr]) {
   match patt {
     Const_cs(ConstRef(c)) =>
       match PrimitiveProjections::find_opt(c) {
@@ -157,7 +156,7 @@ fn structures_vp_of_app(
 pub fn ValuePattern::of_constr(
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> (ValuePattern, Int?, @list.List[@kernel.Constr]) raise @engine.DestKO {
+) -> (ValuePattern, Int32?, @list.List[@kernel.Constr]) raise @engine.DestKO {
   match @engine.kind(sigma, t) {
     App(f, vargs) => {
       let (patt, n, args) = ValuePattern::of_constr(sigma, f)
@@ -180,7 +179,8 @@ pub fn ValuePattern::of_constr(
 /// [ValuePattern.print]
 pub fn ValuePattern::print(p : ValuePattern) -> @lib.Pp raise @library.NotFound {
   match p {
-    Const_cs(c) => @library.Nametab::pr_global_env(@sorted_set.SortedSet::empty(), c)
+    Const_cs(c) =>
+      @library.Nametab::pr_global_env(@sorted_set.SortedSet::empty(), c)
     Proj_cs(p) => {
       let ind = @library.Nametab::pr_global_env(
         @sorted_set.SortedSet::empty(),
@@ -225,7 +225,9 @@ fn structures_pr_econstr_list(
 }
 
 ///|
-fn structures_pr_global(gr : @kernel.GlobRef) -> @lib.Pp raise @library.NotFound {
+fn structures_pr_global(
+  gr : @kernel.GlobRef,
+) -> @lib.Pp raise @library.NotFound {
   @library.Nametab::pr_global_env(@sorted_set.SortedSet::empty(), gr)
 }
 
@@ -257,10 +259,12 @@ let structures_prim_projections_table : Ref[
 fn structures_keep_true_projections(
   projs : @list.List[StructureProjection],
 ) -> @list.List[(@kernel.Constant?, Bool)] {
-  projs.filter_map(p => if p.proj_true {
-    Some((p.proj_body, p.proj_canonical))
-  } else {
-    None
+  projs.filter_map(p => {
+    if p.proj_true {
+      Some((p.proj_body, p.proj_canonical))
+    } else {
+      None
+    }
   })
 }
 
@@ -279,9 +283,7 @@ let structures_warn_projection_no_head_constant : @lib.WarnMsg[
   arg => {
     let (sign, env, t, ref_, proji_sp) = arg
     let env = env.push_rel_context(sign)
-    let pr_gr = gr => structures_pr_global(gr) catch {
-      _ => gr.print()
-    }
+    let pr_gr = gr => structures_pr_global(gr) catch { _ => gr.print() }
     let con_pp = pr_gr(ref_)
     let proji_sp_pp = pr_gr(ConstRef(proji_sp))
     let term_pp = @engine.Internal::print_constr_env(
@@ -315,7 +317,11 @@ fn structures_fold_projection(
             Some(p) if args.length() > p.npars => {
               let npars = p.npars
               let r = relevance_of_projection_repr(env, p, u)
-              let hd = @engine.mk_proj({ repr: p, unfolded: false }, r, args[npars])
+              let hd = @engine.mk_proj(
+                { repr: p, unfolded: false, },
+                r,
+                args[npars],
+              )
               @kernel.mk_app(hd, args[npars + 1:].to_owned())
             }
             _ => t
@@ -472,9 +478,9 @@ fn structures_compute_canonical_projections(
           ])
         })
         if warn {
-          structures_warn_projection_no_head_constant.warn((
-            sign, env, t, gref, proji_sp,
-          ))
+          structures_warn_projection_no_head_constant.warn(
+            (sign, env, t, gref, proji_sp),
+          )
         }
       }
     }
@@ -595,11 +601,13 @@ pub fn StructureInstance::make(
     _ =>
       structures_error_not_structure(
         ref_,
-        @lib.str("Expected a record or structure constructor applied to arguments"),
+        @lib.str(
+          "Expected a record or structure constructor applied to arguments",
+        ),
       )
   }
   let indsp = match f {
-    Construct({ ind, idx: 1 }, _) => ind
+    Construct({ ind, idx: 1, }, _) => ind
     _ =>
       structures_error_not_structure(
         ref_,
@@ -665,12 +673,16 @@ pub fn StructureInstance::register(
             sigma,
             cs.o_def,
           )
-          let new_can_s = @engine.Internal::print_constr_env(env, sigma, s.o_def)
+          let new_can_s = @engine.Internal::print_constr_env(
+            env,
+            sigma,
+            s.o_def,
+          )
           let prj = structures_pr_global(proj)
           let hd_val = ValuePattern::print(cs_pat)
-          structures_warn_redundant_canonical_projection.warn((
-            hd_val, prj, new_can_s, old_can_s,
-          ))
+          structures_warn_redundant_canonical_projection.warn(
+            (hd_val, prj, new_can_s, old_can_s),
+          )
         }
     }
   }
@@ -690,9 +702,9 @@ pub(all) struct CanonicalSolution {
   constant : @kernel.Constr
   abstractions_ty : @list.List[@kernel.Constr]
   body : @kernel.Constr
-  nparams : Int
+  nparams : Int32
   params : @list.List[@kernel.Constr]
-  cvalue_abstraction : Int?
+  cvalue_abstraction : Int32?
   cvalue_arguments : @list.List[@kernel.Constr]
 }
 
@@ -736,7 +748,7 @@ pub fn CanonicalSolution::find(
 
 ///|
 fn structures_get_nth(
-  n : Int,
+  n : Int32,
   args : @list.List[Array[@kernel.Constr]],
 ) -> @kernel.Constr? {
   let mut n = n
@@ -765,10 +777,12 @@ fn structures_decompose_projection(
         Some(m) =>
           match (m.meta_value)(mv) {
             None => None
-            Some(v) => structures_decompose_projection(env, sigma, v, args, metas?)
+            Some(v) =>
+              structures_decompose_projection(env, sigma, v, args, metas?)
           }
       }
-    Cast(c, _, _) => structures_decompose_projection(env, sigma, c, args, metas?)
+    Cast(c, _, _) =>
+      structures_decompose_projection(env, sigma, c, args, metas?)
     App(c, arg) =>
       structures_decompose_projection(env, sigma, c, args.prepend(arg), metas?)
     Const(c, _) => {
@@ -784,8 +798,8 @@ fn structures_decompose_projection(
     }
     Proj(p, _, c) => {
       guard structures_object_table.val.contains(
-          ConstRef(env.projection_repr_constant(p.repr).canonize()),
-        ) else {
+        ConstRef(env.projection_repr_constant(p.repr).canonize()),
+      ) else {
         return None
       }
       Some(c)
@@ -803,8 +817,7 @@ pub fn CanonicalSolution::is_open_canonical_projection(
   c : @kernel.Constr,
   metas? : MetaHandler,
 ) -> Bool raise {
-  match
-    structures_decompose_projection(env, sigma, c, @list.List([]), metas?) {
+  match structures_decompose_projection(env, sigma, c, @list.List([]), metas?) {
     None => false
     Some(arg) => {
       let arg = whd_all(env, sigma, arg, metas?)
@@ -825,9 +838,11 @@ pub fn CanonicalSolution::print(
   s : CanonicalSolution,
 ) -> @lib.Pp {
   let pr_econstr = c => @engine.Internal::debug_print_constr(sigma, c)
-  let pr_econstr_list = l => @lib.str("[ ") +
+  let pr_econstr_list = l => {
+    @lib.str("[ ") +
     @lib.prlist_with_sep(() => @lib.str("; "), pr_econstr, l) +
     @lib.str(" ]")
+  }
   @lib.str("{ constant = ") +
   pr_econstr(s.constant) +
   @lib.cut() +
@@ -873,18 +888,17 @@ fn structures_canonical_entry_of_object(
   value : ValuePattern,
   o : (@kernel.Constr, StructuresObj),
 ) -> CSTableEntry {
-  { projection, value, solution: o.1.o_origin }
+  { projection, value, solution: o.1.o_origin, }
 }
 
 ///|
 /// [CSTable.entries ()]: all the tuples [{ p; v; s }] (note: [p s = v]).
 pub fn CSTable::entries() -> @list.List[CSTableEntry] {
-  structures_object_table.val.fold(init=@list.List([]), (acc, p, ol) => ol.fold(
-    init=acc,
-    (acc, pat, o) => acc.prepend(
-      structures_canonical_entry_of_object(p, pat, o),
-    ),
-  ))
+  structures_object_table.val.fold(init=@list.List([]), (acc, p, ol) => {
+    ol.fold(init=acc, (acc, pat, o) => {
+      acc.prepend(structures_canonical_entry_of_object(p, pat, o))
+    })
+  })
 }
 
 ///|
@@ -930,9 +944,9 @@ pub fn CSTable::entries_for(
     None => @list.List([])
     Some(m) =>
       m
-      .fold(init=@list.List([]), (accu, pat, o) => accu.prepend(
-        structures_canonical_entry_of_object(projection, pat, o),
-      ))
+      .fold(init=@list.List([]), (accu, pat, o) => {
+        accu.prepend(structures_canonical_entry_of_object(projection, pat, o))
+      })
       .rev()
   }
 }

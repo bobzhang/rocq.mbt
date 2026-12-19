@@ -103,8 +103,7 @@ fn ssrip_pr_ipatop(op : Ssriop) -> @lib.Pp raise {
     IOpInaccessible(None) => @lib.str("?")
     IOpInaccessible(Some(s)) => @lib.str("?«" + s + "»")
     IOpInaccessibleAll => @lib.str("*")
-    IOpAbstractVars(l) =>
-      @lib.str("[:" + l.to_array().join(" ") + "]")
+    IOpAbstractVars(l) => @lib.str("[:" + l.to_array().join(" ") + "]")
     IOpFastNondep => @lib.str(">")
     IOpInj(l) => @lib.str("[=") + ssrip_ppl(l) + @lib.str("]")
     IOpDispatchBlock(b) => @lib.str("(") + pr_block(b) + @lib.str(")")
@@ -218,7 +217,7 @@ fn ssrip_is_print(g : @engine.Goal) -> @lib.Pp {
 /// [isCLR_PUSH id]
 fn ssrip_is_clr_push(id : String) -> @engine.Tactic[Unit] {
   ssrip_state.tcl_get(s => {
-    ssrip_state.tcl_set({ ..s, to_clear: s.to_clear.prepend(id) })
+    ssrip_state.tcl_set({ ..s, to_clear: s.to_clear.prepend(id), })
   })
 }
 
@@ -226,7 +225,7 @@ fn ssrip_is_clr_push(id : String) -> @engine.Tactic[Unit] {
 /// [isCLR_PUSHL more_ids]
 fn ssrip_is_clr_pushl(more_ids : @list.List[String]) -> @engine.Tactic[Unit] {
   ssrip_state.tcl_get(s => {
-    ssrip_state.tcl_set({ ..s, to_clear: more_ids.concat(s.to_clear) })
+    ssrip_state.tcl_set({ ..s, to_clear: more_ids.concat(s.to_clear), })
   })
 }
 
@@ -236,7 +235,7 @@ fn ssrip_is_clr_consume() -> @engine.Tactic[Unit] {
   ssrip_state.tcl_get(s => {
     let ids = s.to_clear
     @engine.tcl_then(
-      ssrip_state.tcl_set({ ..s, to_clear: @list.List([]) }),
+      ssrip_state.tcl_set({ ..s, to_clear: @list.List([]), }),
       @tactics.clear(ids),
     )
   })
@@ -246,13 +245,16 @@ fn ssrip_is_clr_consume() -> @engine.Tactic[Unit] {
 /// [isGEN_PUSH dg]
 fn ssrip_is_gen_push(dg : SsripDelayedGen) -> @engine.Tactic[Unit] {
   ssrip_state.tcl_get(s => {
-    ssrip_state.tcl_set({ ..s, to_generalize: s.to_generalize.prepend(dg) })
+    ssrip_state.tcl_set({ ..s, to_generalize: s.to_generalize.prepend(dg), })
   })
 }
 
 ///|
 /// [gen_astac id new_name]: generalizes [id] as [new_name].
-fn ssrip_gen_astac(id : String, new_name : @kernel.Name) -> @engine.Tactic[Unit] {
+fn ssrip_gen_astac(
+  id : String,
+  new_name : @kernel.Name,
+) -> @engine.Tactic[Unit] {
   let gen = (
     (None, Some((false, @list.List([])))),
     @ssrmatching.cpattern_of_id(id),
@@ -267,7 +269,7 @@ fn ssrip_is_gen_consume() -> @engine.Tactic[Unit] {
     let dgs = s.to_generalize
     @engine.tcl_then(
       @engine.tcl_then(
-        ssrip_state.tcl_set({ ..s, to_generalize: @list.List([]) }),
+        ssrip_state.tcl_set({ ..s, to_generalize: @list.List([]), }),
         @tactics.tcl_thenlist(
           dgs.map(g => ssrip_gen_astac(g.tmp_id, g.orig_name)),
         ),
@@ -280,7 +282,7 @@ fn ssrip_is_gen_consume() -> @engine.Tactic[Unit] {
 ///|
 /// [isNSEED_SET ty]
 fn ssrip_is_nseed_set(ty : @list.List[@kernel.Name]) -> @engine.Tactic[Unit] {
-  ssrip_state.tcl_get(s => ssrip_state.tcl_set({ ..s, name_seed: Some(ty) }))
+  ssrip_state.tcl_get(s => ssrip_state.tcl_set({ ..s, name_seed: Some(ty), }))
 }
 
 ///|
@@ -291,7 +293,7 @@ fn ssrip_is_nseed_consume(
   ssrip_state.tcl_get(s => {
     let x = s.name_seed
     let kx = k(x)
-    @engine.tcl_then(ssrip_state.tcl_set({ ..s, name_seed: None }), kx)
+    @engine.tcl_then(ssrip_state.tcl_set({ ..s, name_seed: None, }), kx)
   })
 }
 
@@ -300,7 +302,8 @@ fn ssrip_is_nseed_consume(
 fn ssrip_is_tick(op : Ssriop) -> @engine.Tactic[Unit] {
   match op {
     IOpSimpl(_) | IOpClear(_, _) => @engine.tcl_unit(())
-    _ => ssrip_state.tcl_get(s => ssrip_state.tcl_set({ ..s, name_seed: None }))
+    _ =>
+      ssrip_state.tcl_get(s => ssrip_state.tcl_set({ ..s, name_seed: None, }))
   }
 }
 
@@ -312,11 +315,11 @@ fn ssrip_is_tick(op : Ssriop) -> @engine.Tactic[Unit] {
 /// [nb_assums]: the number of dependent premises. Warning: unlike
 /// [nb_deps_assums], it does not perform reduction.
 fn ssrip_nb_assums(
-  cur : Int,
+  cur : Int32,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> Int {
+) -> Int32 {
   match @engine.kind(sigma, t) {
     Prod(_, _, body) => ssrip_nb_assums(cur + 1, env, sigma, body)
     LetIn(_, _, _, t2) => ssrip_nb_assums(cur + 1, env, sigma, t2)
@@ -342,11 +345,11 @@ fn ssrip_intro_anon_all() -> @engine.Tactic[Unit] {
 ///|
 /// [nb_deps_assums]: the number of dependent premises.
 fn ssrip_nb_deps_assums(
-  cur : Int,
+  cur : Int32,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> Int raise {
+) -> Int32 raise {
   let t_ = @pretyping.whd_allnolet(env, sigma, t)
   match @engine.kind(sigma, t_) {
     Prod(_, ty, body) =>
@@ -388,7 +391,7 @@ fn ssrip_intro_drop() -> @engine.Tactic[Unit] {
 /// introduced assumption for a regeneralization.
 fn ssrip_intro_anon_temp() -> @engine.Tactic[Unit] {
   tcl_intro(id=Anon, conclusion=(orig_name, new_name) => {
-    ssrip_is_gen_push({ tmp_id: new_name, orig_name })
+    ssrip_is_gen_push({ tmp_id: new_name, orig_name, })
   })
 }
 
@@ -434,7 +437,9 @@ fn ssrip_intro_clear(ids : @list.List[String]) -> @engine.Tactic[Unit] {
 
 ///|
 /// [tacCHECK_HYPS_EXIST hyps]
-fn ssrip_tac_check_hyps_exist(hyps : @list.List[SsrHyp]) -> @engine.Tactic[Unit] {
+fn ssrip_tac_check_hyps_exist(
+  hyps : @list.List[SsrHyp],
+) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => {
     let ctx = gl.hyps()
     hyps.each(h => check_hyp_exists(ctx, h))
@@ -472,7 +477,7 @@ fn ssrip_tac_filter_hyp_exist(
 /// number of subgoals.
 fn ssrip_tcl_then_in(
   t1 : @engine.Tactic[Unit],
-  t2 : (Int, Int) -> @engine.Tactic[Unit] raise,
+  t2 : (Int32, Int32) -> @engine.Tactic[Unit] raise,
 ) -> @engine.Tactic[Unit] {
   @engine.tcl_bind(@engine.tcl_unit(()), _ => {
     let i = Ref(-1)
@@ -508,7 +513,7 @@ fn ssrip_tcl_seed_subgoals(
 
 ///|
 /// [a.(i)]: raises [Invalid_argument "index out of bounds"] as OCaml.
-fn[A] ssrip_array_get(a : Array[A], i : Int) -> A raise {
+fn[A] ssrip_array_get(a : Array[A], i : Int32) -> A raise {
   if i < 0 || i >= a.length() {
     raise @clib.InvalidArgument("index out of bounds")
   }
@@ -585,7 +590,7 @@ fn ssrip_tac_intro_seed(
 ///|
 /// The counter of [mk_abstract_id] (the summary reference
 /// [SSR:abstractid], registered at initialisation, see init_order.mbt).
-let ssrip_abstract_id : Ref[Int] = @library.Summary::ref_(
+let ssrip_abstract_id : Ref[Int32] = @library.Summary::ref_(
   name="SSR:abstractid",
   0,
 )
@@ -606,7 +611,7 @@ fn ssrip_mk_abstract_id(
     sigma,
     @library.lib_ref("num.nat.S"),
   )
-  fn nat_of_n(n : Int) -> @kernel.Constr {
+  fn nat_of_n(n : Int32) -> @kernel.Constr {
     if n == 0 {
       zero
     } else {
@@ -628,9 +633,7 @@ fn ssrip_tcl_mk_abstract_var(id : String) -> @engine.Tactic[Unit] {
       (sigma : @engine.EvarMap) => {
         let (sigma, (abstract_proof, abstract_ty)) = {
           let (sigma, (ty, _)) = @engine.new_type_evar(
-            env,
-            sigma,
-            @engine.univ_flexible_alg,
+            env, sigma, @engine.univ_flexible_alg,
           )
           let (sigma, lock) = @engine.new_evar(env, sigma, ablock)
           let (sigma, abstract_id) = ssrip_mk_abstract_id(env, sigma)
@@ -783,16 +786,12 @@ fn ssrip_ipat_tac1(ipat : Ssriop) -> @engine.Tactic[Bool] {
         None => (false, @list.List([]))
         Some(x) => (true, x.map(hyp_id))
       }
-      tcl_ipat_views(
-        views=l,
-        clear_if_id~,
-        conclusion=clr => {
-          let inter = ssrip_list_intersect(clr, extra_clear)
-          inter.each(id => ssrip_duplicate_clear.warn(id))
-          let cl = ssrip_list_union(clr, extra_clear)
-          ssrip_intro_clear(cl)
-        },
-      )
+      tcl_ipat_views(views=l, clear_if_id~, conclusion=clr => {
+        let inter = ssrip_list_intersect(clr, extra_clear)
+        inter.each(id => ssrip_duplicate_clear.warn(id))
+        let cl = ssrip_list_union(clr, extra_clear)
+        ssrip_intro_clear(cl)
+      })
     }
     IOpDispatchBranches(ipatss) =>
       @engine.tcl_then(
@@ -943,7 +942,7 @@ fn ssrip_split_loop(
       | IOpCaseBranches(_)
       | IOpDispatchBlock(_)
       | IOpDispatchBranches(_) as x,
-      tail=xs
+      tail=xs,
     ) => (acc.rev(), Some(x), xs)
     pats => (acc.rev(), None, pats)
   }
@@ -976,8 +975,7 @@ fn ssrip_elab(l : SsrIpats) -> Ssriops {
       ssrip_elab(rest).prepend(IOpInj(pats.map(ssrip_elab)))
     More(IPatRewrite(occ, dir), tail=rest) =>
       ssrip_elab(rest).prepend(IOpRewrite(occ, dir))
-    More(IPatView(vs), tail=rest) =>
-      ssrip_elab(rest).prepend(IOpView(None, vs))
+    More(IPatView(vs), tail=rest) => ssrip_elab(rest).prepend(IOpView(None, vs))
     More(IPatSimpl(s), tail=rest) => ssrip_elab(rest).prepend(IOpSimpl(s))
     More(IPatClear(cl), tail=rest) =>
       ssrip_elab(rest).prepend(IOpClear(cl, None))

@@ -31,7 +31,7 @@ pub(all) suberror ClearDependency {
     @engine.EvarMap,
     String?,
     @engine.ClearDependencyErrorKind,
-    @kernel.GlobRef?
+    @kernel.GlobRef?,
   )
 }
 
@@ -42,7 +42,7 @@ pub(all) suberror ReplacingDependency {
     @engine.EvarMap,
     String,
     @engine.ClearDependencyErrorKind,
-    @kernel.GlobRef?
+    @kernel.GlobRef?,
   )
 }
 
@@ -67,7 +67,7 @@ pub(all) suberror ConvertIncompatibleTypes {
     @kernel.Env,
     @engine.EvarMap,
     @kernel.Constr,
-    @kernel.Constr
+    @kernel.Constr,
   )
 }
 
@@ -76,7 +76,9 @@ pub(all) suberror ConvertNotAType
 
 ///|
 pub(all) suberror NotConvertible {
-  NotConvertible((@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr)?)
+  NotConvertible(
+    (@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr)?,
+  )
 }
 
 ///|
@@ -106,7 +108,7 @@ pub(all) suberror UnableToApplyLemma {
     @kernel.Env,
     @engine.EvarMap,
     @kernel.Constr,
-    @kernel.Constr
+    @kernel.Constr,
   )
 }
 
@@ -117,7 +119,7 @@ pub(all) suberror DependsOnBody {
 
 ///|
 pub(all) suberror NotRightNumberConstructors {
-  NotRightNumberConstructors(Int)
+  NotRightNumberConstructors(Int32)
 }
 
 ///|
@@ -132,8 +134,8 @@ pub(all) suberror NoConstructors
 ///|
 pub(all) suberror UnexpectedExtraPattern {
   UnexpectedExtraPattern(
-    Int?,
-    @proofs.IntroPatternExpr[@proofs.DelayedOpenConstr]
+    Int32?,
+    @proofs.IntroPatternExpr[@proofs.DelayedOpenConstr],
   )
 }
 
@@ -171,7 +173,7 @@ pub(all) suberror NeedDependentProduct
 priv suberror TerrOptionIsNone
 
 ///|
-impl Show for TerrOptionIsNone with output(_, logger) {
+impl Show for TerrOptionIsNone with fn output(_, logger) {
   logger.write_string("Option.IsNone")
 }
 
@@ -196,13 +198,17 @@ pub fn clear_dependency_msg(
   err : @engine.ClearDependencyErrorKind,
   inglobal : @kernel.GlobRef?,
 ) -> @lib.Pp raise {
-  let ppidupper = (id : String?) => match id {
-    Some(id) => @lib.str(id)
-    None => @lib.str("This variable")
+  let ppidupper = (id : String?) => {
+    match id {
+      Some(id) => @lib.str(id)
+      None => @lib.str("This variable")
+    }
   }
-  let ppid = (id : String?) => match id {
-    Some(id) => @lib.str(id)
-    None => @lib.str("this variable")
+  let ppid = (id : String?) => {
+    match id {
+      Some(id) => @lib.str(id)
+      None => @lib.str("this variable")
+    }
   }
   let pp = terr_clear_in_global_msg(inglobal)
   match err {
@@ -298,7 +304,7 @@ fn terr_msg_quantified_hypothesis(h : @proofs.QuantifiedHypothesis) -> @lib.Pp {
 
 ///|
 fn terr_explain_unexpected_extra_pattern(
-  bound : Int?,
+  bound : Int32?,
   pat : @proofs.IntroPatternExpr[@proofs.DelayedOpenConstr],
 ) -> @lib.Pp raise TerrOptionIsNone {
   let nb = match bound {
@@ -371,11 +377,7 @@ fn terr_tactic_interp_error_handler(e : Error) -> @lib.Pp? raise {
       @lib.str("No ") +
       terr_msg_quantified_hypothesis(id) +
       @lib.strbrk(" in current goal") +
-      (if red {
-        @lib.strbrk(" even after head-reduction")
-      } else {
-        @lib.mt()
-      }) +
+      (if red { @lib.strbrk(" even after head-reduction") } else { @lib.mt() }) +
       @lib.str(".")
     CannotFindInstance(id) =>
       @lib.str("Cannot find an instance for ") + @lib.str(id) + @lib.str(".")
@@ -398,16 +400,19 @@ fn terr_tactic_interp_error_handler(e : Error) -> @lib.Pp? raise {
     }
     DependsOnBody(idl, ids, where_) => {
       let idl = idl.filter(id => ids.contains(id))
-      let on_the_bodies = (l : @list.List[String]) => match l {
-        Empty => abort("Assert_failure: TacticErrors.DependsOnBody")
-        More(id, tail=Empty) =>
-          @lib.str(" depends on the body of ") + @lib.str(id)
-        l => @lib.str(" depends on the bodies of ") + @lib.pr_sequence(@lib.str, l)
+      let on_the_bodies = (l : @list.List[String]) => {
+        match l {
+          Empty => abort("Assert_failure: TacticErrors.DependsOnBody")
+          More(id, tail=Empty) =>
+            @lib.str(" depends on the body of ") + @lib.str(id)
+          l =>
+            @lib.str(" depends on the bodies of ") +
+            @lib.pr_sequence(@lib.str, l)
+        }
       }
       match where_ {
         None => @lib.str("Conclusion") + on_the_bodies(idl)
-        Some(id) =>
-          @lib.str("Hypothesis ") + @lib.str(id) + on_the_bodies(idl)
+        Some(id) => @lib.str("Hypothesis ") + @lib.str(id) + on_the_bodies(idl)
       }
     }
     NotRightNumberConstructors(n) =>
@@ -448,13 +453,15 @@ fn terr_tactic_interp_error_handler(e : Error) -> @lib.Pp? raise {
 /// Register the exception handler so that exceptions are nicely printed to
 /// the user.
 fn init_tactic_errors() -> Unit {
-  @lib.CErrors::register_handler(e => terr_tactic_interp_error_handler(e) catch {
-    e2 =>
-      Some(
-        @lib.str("<in exception printer>:") +
-        @lib.spc() +
-        @lib.CErrors::print(e2),
-      )
+  @lib.CErrors::register_handler(e => {
+    terr_tactic_interp_error_handler(e) catch {
+      e2 =>
+        Some(
+          @lib.str("<in exception printer>:") +
+          @lib.spc() +
+          @lib.CErrors::print(e2),
+        )
+    }
   })
 }
 
@@ -592,7 +599,7 @@ pub fn[T] depends_on_body(
 }
 
 ///|
-pub fn[T] not_right_number_constructors(n : Int, loc? : @lib.Loc) -> T raise {
+pub fn[T] not_right_number_constructors(n : Int32, loc? : @lib.Loc) -> T raise {
   @lib.Loc::raise_with_loc(NotRightNumberConstructors(n), loc?)
 }
 
@@ -613,7 +620,7 @@ pub fn[T] no_constructors(loc? : @lib.Loc) -> T raise {
 
 ///|
 pub fn[T] unexpected_extra_pattern(
-  n : Int?,
+  n : Int32?,
   patt : @proofs.IntroPatternExpr[@proofs.DelayedOpenConstr],
   loc? : @lib.Loc,
 ) -> T raise {
@@ -631,7 +638,9 @@ pub fn[T] one_intro_pattern_expected(loc? : @lib.Loc) -> T raise {
 }
 
 ///|
-pub fn[T] keep_and_clear_modifier_only_for_hypotheses(loc? : @lib.Loc) -> T raise {
+pub fn[T] keep_and_clear_modifier_only_for_hypotheses(
+  loc? : @lib.Loc,
+) -> T raise {
   @lib.Loc::raise_with_loc(KeepAndClearModifierOnlyForHypotheses, loc?)
 }
 

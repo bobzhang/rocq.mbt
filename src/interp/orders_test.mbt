@@ -3,7 +3,9 @@
 /// ([String.compare] on the keys), SpecificNotationSet by
 /// [specific_notation_compare].
 test "orders: notation sets in notation_compare order" {
-  let ntn = (k : String) => ({ ntn_entry: InConstrEntry, ntn_key: k } : @interp.Notation)
+  let ntn = (k : String) => {
+    ({ ntn_entry: InConstrEntry, ntn_key: k, } : @interp.Notation)
+  }
   let s : @interp.NotationSet = @sorted_set.SortedSet([
     ntn("b"),
     ntn("_ + _"),

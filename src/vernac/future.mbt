@@ -213,11 +213,11 @@ priv enum FutComp[A] {
 
 ///|
 /// ['a Future.computation]
-pub struct Future[A] {
-  priv name : String
-  priv uuid : FutureUUID
-  priv fix_exn : StateidExnInfo?
-  priv comp : Ref[FutComp[A]]
+struct Future[A] {
+  name : String
+  uuid : FutureUUID
+  fix_exn : StateidExnInfo?
+  comp : Ref[FutComp[A]]
 }
 
 ///|

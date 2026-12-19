@@ -148,7 +148,7 @@ fn project_parse(f : String) -> Array[String] raise ProjectFileError {
   let chars = s.to_array()
   let n = chars.length()
   let res = []
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   let mut i = 0
   // parse_args
   while i < n {
@@ -230,7 +230,7 @@ fn[A] parse_native(
         "invalid option \"" + flag + "\" passed to -native-compiler",
       )
   }
-  { ..proj, native_compiler: Some(native) }
+  { ..proj, native_compiler: Some(native), }
 }
 
 ///|
@@ -251,7 +251,8 @@ fn check_filename(f : String) -> Unit raise ProjectFileError {
   let mut a = None
   for c in f {
     match c {
-      '\n' | '\r' | '\t' | '\\' | '\'' | '"' | ' ' | '#' | '$' | '%' => a = Some(c)
+      '\n' | '\r' | '\t' | '\\' | '\'' | '"' | ' ' | '#' | '$' | '%' =>
+        a = Some(c)
       _ => ()
     }
   }
@@ -273,7 +274,7 @@ fn check_filename(f : String) -> Unit raise ProjectFileError {
 /// keep it literal. But only unquoted spaces split arguments apart. i.e
 /// the string "a'b c'd" produces the list ["ab cd"].
 fn process_extra_args(arg : String) -> Array[String] raise ProjectFileError {
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   let out_list = []
   let mut inside_quotes = false
   let mut has_leftovers = false
@@ -343,7 +344,7 @@ fn expand_dir(
     if [".v", ".mli", ".ml", ".mlg", ".mlpack", ".mllib"].contains(
         filename_extension(f),
       ) {
-      rv.push({ thing: abs_f(f), source: ProjectFile })
+      rv.push({ thing: abs_f(f), source: ProjectFile, })
     }
   }
   if sys_file_exists(path) && sys_is_directory(path) {
@@ -371,22 +372,22 @@ fn[A] process_cmd_line(
   proj : Project[A],
   args : Array[String],
 ) -> Project[A] raise {
-  let parsing_project_file = Ref(proj.project_file is Some(_))
-  let orig_dir = // avoids turning foo.v in ./foo.v
-    if orig_dir == "." {
-      ""
-    } else {
-      orig_dir
-    }
+  let parsing_project_file = Ref(proj.project_file is Some(_)) // avoids turning foo.v in ./foo.v
+  let orig_dir = if orig_dir == "." { "" } else { orig_dir }
   let proj = pcl_aux(
-    warning_fn, orig_dir, parse_extra, parsing_project_file, proj, args[:],
+    warning_fn,
+    orig_dir,
+    parse_extra,
+    parsing_project_file,
+    proj,
+    args[:],
   )
   // Short-circuit -native-compiler options passed via -args
   let project = pcl_filter_extra(warning_fn, proj, proj.extra_args[:])
   // [CList.rev (CList.map_filter ... project.files)]
   let cmd_line_files = project.files.filter(f => f.source == CmdLine).rev()
   let files = expand_paths(project)
-  { ..project, cmd_line_files, files }
+  { ..project, cmd_line_files, files, }
 }
 
 ///|
@@ -397,14 +398,14 @@ fn[A] pcl_filter_extra(
   l : ArrayView[Sourced[String]],
 ) -> Project[A] raise {
   match l {
-    [] => { ..proj, extra_args: [] }
+    [] => { ..proj, extra_args: [], }
     [{ thing: "-native-compiler", .. }, { thing: flag, .. }, .. r] => {
       let proj = parse_native(warning_fn, proj, flag)
       pcl_filter_extra(warning_fn, proj, r)
     }
     [extra, .. r] => {
       let proj = pcl_filter_extra(warning_fn, proj, r)
-      { ..proj, extra_args: [extra, ..proj.extra_args] }
+      { ..proj, extra_args: [extra, ..proj.extra_args], }
     }
   }
 }
@@ -433,15 +434,27 @@ fn[A] pcl_aux(
   let mut args = args
   let sourced = (x : String) => Sourced::{
     thing: x,
-    source: if parsing_project_file.val { ProjectFile } else { CmdLine },
+    source: if parsing_project_file.val {
+      ProjectFile
+    } else {
+      CmdLine
+    },
   }
   let sourced_path = (x : ProjPath) => Sourced::{
     thing: x,
-    source: if parsing_project_file.val { ProjectFile } else { CmdLine },
+    source: if parsing_project_file.val {
+      ProjectFile
+    } else {
+      CmdLine
+    },
   }
   let sourced_pair = (x : (ProjPath, String)) => Sourced::{
     thing: x,
-    source: if parsing_project_file.val { ProjectFile } else { CmdLine },
+    source: if parsing_project_file.val {
+      ProjectFile
+    } else {
+      CmdLine
+    },
   }
   let error = (s : String) => ProjectFileError::ParsingError(s)
   while true {
@@ -455,14 +468,20 @@ fn[A] pcl_aux(
         let lp = if lp == "Coq" { "Corelib" } else { lp }
         proj = {
           ..proj,
-          q_includes: [..proj.q_includes, sourced_pair((pcl_mk_path(orig_dir, d), lp))],
+          q_includes: [
+            ..proj.q_includes,
+            sourced_pair((pcl_mk_path(orig_dir, d), lp)),
+          ],
         }
         args = r
       }
       ["-I", d, .. r] => {
         proj = {
           ..proj,
-          ml_includes: [..proj.ml_includes, sourced_path(pcl_mk_path(orig_dir, d))],
+          ml_includes: [
+            ..proj.ml_includes,
+            sourced_path(pcl_mk_path(orig_dir, d)),
+          ],
         }
         args = r
       }
@@ -473,12 +492,15 @@ fn[A] pcl_aux(
         // updated version of Dune.
         proj = {
           ..proj,
-          r_includes: [..proj.r_includes, sourced_pair((pcl_mk_path(orig_dir, d), lp))],
+          r_includes: [
+            ..proj.r_includes,
+            sourced_pair((pcl_mk_path(orig_dir, d), lp)),
+          ],
         }
         args = r
       }
       ["-package", p, .. r] => {
-        proj = { ..proj, packages: [p, ..proj.packages] }
+        proj = { ..proj, packages: [p, ..proj.packages], }
         args = r
       }
       ["-native-compiler", flag, .. r] => {
@@ -506,7 +528,7 @@ fn[A] pcl_aux(
           orig_dir,
           parse_extra,
           parsing_project_file,
-          { ..proj, project_file: Some(file) },
+          { ..proj, project_file: Some(file), },
           r2[:],
         )
         parsing_project_file.val = false
@@ -525,21 +547,21 @@ fn[A] pcl_aux(
         if proj.makefile is Some(_) {
           raise error("Option -o given more than once")
         }
-        proj = { ..proj, makefile: Some(file) }
+        proj = { ..proj, makefile: Some(file), }
         args = r
       }
       ["-docroot", p, .. r] => {
         if proj.docroot is Some(_) {
           raise error("Option -docroot given more than once")
         }
-        proj = { ..proj, docroot: Some(p) }
+        proj = { ..proj, docroot: Some(p), }
         args = r
       }
       ["-generate-meta-for-package", m, .. r] => {
         if proj.meta_file != Absent {
           raise error("Option -generate-meta-for-package cannot be repeated")
         }
-        proj = { ..proj, meta_file: Generate(m) }
+        proj = { ..proj, meta_file: Generate(m), }
         args = r
       }
       ["--rocq-package", p, .. r] => {
@@ -549,33 +571,39 @@ fn[A] pcl_aux(
         if p == "" {
           raise error("Option --rocq-package requires a non-empty package name")
         }
-        proj = { ..proj, rocq_package: Some(p) }
+        proj = { ..proj, rocq_package: Some(p), }
         args = r
       }
       ["--package-version", v, .. r] => {
         if proj.package_version is Some(_) {
           raise error("Option --package-version given more than once")
         }
-        proj = { ..proj, package_version: Some(v) }
+        proj = { ..proj, package_version: Some(v), }
         args = r
       }
       ["--description", d, .. r] => {
         if proj.package_description is Some(_) {
           raise error("Option --description given more than once")
         }
-        proj = { ..proj, package_description: Some(d) }
+        proj = { ..proj, package_description: Some(d), }
         args = r
       }
       ["--legacy-support", .. r] => {
-        proj = { ..proj, legacy_support: true }
+        proj = { ..proj, legacy_support: true, }
         args = r
       }
       ["--no-rocq-package-warning", .. r] => {
-        proj = { ..proj, warn_missing_rocq_package: false }
+        proj = { ..proj, warn_missing_rocq_package: false, }
         args = r
       }
       [v, "=", def, .. r] => {
-        proj = { ..proj, defs: [..proj.defs, Sourced::{ thing: (v, def), source: sourced(v).source }] }
+        proj = {
+          ..proj,
+          defs: [
+            ..proj.defs,
+            Sourced::{ thing: (v, def), source: sourced(v).source, },
+          ],
+        }
         args = r
       }
       ["-arg", a, .. r] => {
@@ -599,7 +627,7 @@ fn[A] pcl_aux(
         proj = match ext {
           ".v" | ".ml" | ".mli" | ".mlg" | ".mllib" | ".mlpack" => {
             check_filename(f)
-            { ..proj, files: [sourced(abs_f), ..proj.files] }
+            { ..proj, files: [sourced(abs_f), ..proj.files], }
           }
           ".ml4" => {
             let msg = "camlp5 macro files not supported anymore, please port " +
@@ -613,13 +641,13 @@ fn[A] pcl_aux(
                 @boot.Filename::basename(abs_f),
               ) {
               if proj.meta_file == Absent {
-                { ..proj, meta_file: Present(abs_f) }
+                { ..proj, meta_file: Present(abs_f), }
               } else {
                 raise error("only one META.package file can be specified")
               }
             } else if ext == "" && !@clib.CString::is_prefix("-", f) {
               check_filename(f) // consider it a directory
-              { ..proj, files: [sourced(abs_f), ..proj.files] }
+              { ..proj, files: [sourced(abs_f), ..proj.files], }
             } else {
               raise error("Unknown option " + f)
             }

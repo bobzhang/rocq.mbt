@@ -25,7 +25,9 @@ fn cstr_table_register(
 /// [CstrTable.get ()]
 fn cstr_table_get() -> @list.List[(@kernel.Constr, @kernel.Constr)] {
   let l = cstr_table.fold(
-    (k, i, acc : @list.List[(@kernel.Constr, @kernel.Constr)]) => acc.prepend((k, i)),
+    (k, i, acc : @list.List[(@kernel.Constr, @kernel.Constr)]) => {
+      acc.prepend((k, i))
+    },
     @list.List([]),
   )
   cstr_table.clear()
@@ -52,17 +54,23 @@ fn gen_cstr(
       m
     }
     // adds the constraint [cstr k] if it is not already present
-    let gen = (k : @kernel.Constr, cstr : @kernel.Constr) => @engine.Goal::enter(gl => {
-      let env = gl.env()
-      let term = @kernel.mk_app(cstr, [k])
-      let types = get_type_of(env, evd, term)
-      if has_hyp(types) {
-        @tactics.tcl_idtac()
-      } else {
-        let n = @tactics.fresh_id_in_env(@sorted_set.SortedSet::empty(), "cstr", env)
-        @tactics.pose_proof(Name(n), term)
-      }
-    })
+    let gen = (k : @kernel.Constr, cstr : @kernel.Constr) => {
+      @engine.Goal::enter(gl => {
+        let env = gl.env()
+        let term = @kernel.mk_app(cstr, [k])
+        let types = get_type_of(env, evd, term)
+        if has_hyp(types) {
+          @tactics.tcl_idtac()
+        } else {
+          let n = @tactics.fresh_id_in_env(
+            @sorted_set.SortedSet::empty(),
+            "cstr",
+            env,
+          )
+          @tactics.pose_proof(Name(n), term)
+        }
+      })
+    }
     table.fold(init=@tactics.tcl_idtac(), (acc, ki) => {
       @tactics.tcl_then(gen(ki.0, ki.1), acc)
     })
@@ -326,12 +334,7 @@ fn app_binop(
   let to_conv = (inj : EInjT, arg : @kernel.Constr, p : Prf) => {
     match p {
       Term => conv_of_term(evd, inj.inj, inj.isid, arg)
-      Same =>
-        if inj.isid {
-          arg
-        } else {
-          @kernel.mk_app(inj.inj, [arg])
-        }
+      Same => if inj.isid { arg } else { @kernel.mk_app(inj.inj, [arg]) }
       Conv(t) => t
       Prf(_) => raise Failure("Prf is not convertible")
     }
@@ -400,7 +403,7 @@ let arrow : @kernel.Constr = @engine.mk_lambda(
     name("y"),
     @engine.mk_prop,
     @engine.mk_prod(
-      { name: Anonymous, relevance: Relevant },
+      { name: Anonymous, relevance: Relevant, },
       @engine.mk_rel(2),
       @engine.mk_rel(2),
     ),
@@ -495,7 +498,7 @@ fn[Op] mk_propop(
   c1 : @kernel.Constr,
   c2 : @kernel.Constr,
 ) -> PropOpR[Op] {
-  { op, op_constr: c1, op_iff: c2 }
+  { op, op_constr: c1, op_iff: c2, }
 }
 
 ///|
@@ -639,7 +642,7 @@ fn match_operator(
   td : (TermKind, DeclKind),
 ) -> (Score, (DeclKind, @kernel.Constr))? raise {
   let (t, d) = td
-  let decomp = (s : Score, t : @kernel.Constr, i : Int) => {
+  let decomp = (s : Score, t : @kernel.Constr, i : Int32) => {
     let n = args.length()
     let t2 = @kernel.mk_app(hd, array_sub(args, 0, n - i))
     if is_convertible(env, evd, t2, t) {
@@ -717,9 +720,7 @@ fn pp_trans_expr(
   e : TypedConstr,
   res : Prf,
 ) -> Prf raise {
-  debug_zify(() => {
-    @lib.str("\ntrans_expr ") + pp_prf(evd, e.inj, e.constr, res)
-  })
+  debug_zify(() => @lib.str("\ntrans_expr ") + pp_prf(evd, e.inj, e.constr, res))
   res
 }
 
@@ -1028,7 +1029,7 @@ fn trans_prop(
         )
         let n = a.length()
         match k {
-          BinRel({ decl: _, deriv: rop }) => {
+          BinRel({ decl: _, deriv: rop, }) => {
             let (evd, a1) = trans_expr(dtyp, env, evd, {
               constr: aget(a, n - 2),
               typ: rop.source,
@@ -1039,7 +1040,16 @@ fn trans_prop(
               typ: rop.source,
               inj: rop.inj,
             })
-            trans_binrel(env, evd, e, rop, aget(a, n - 2), a1, aget(a, n - 1), a2)
+            trans_binrel(
+              env,
+              evd,
+              e,
+              rop,
+              aget(a, n - 2),
+              a1,
+              aget(a, n - 1),
+              a2,
+            )
           }
           _ => (evd, IProof)
         }
@@ -1122,7 +1132,11 @@ fn trans_hyp(
         let env = gl.env()
         let evd = gl.sigma()
         let target = @pretyping.nf_betaiota(env, evd, t2)
-        let h2 = @tactics.fresh_id_in_env(@sorted_set.SortedSet::empty(), h, env)
+        let h2 = @tactics.fresh_id_in_env(
+          @sorted_set.SortedSet::empty(),
+          h,
+          env,
+        )
         let prf = @kernel.mk_app(rew_iff(), [t0, target, prf, @engine.mk_var(h)])
         @tactics.tcl_then(
           @tactics.pose_proof(Name(h2), prf),
@@ -1212,22 +1226,26 @@ fn do_let(
         let evd = gl.sigma()
         try {
           let x = id
-          ignore({
-            let eq = eq()
-            find_best(
-              y => match_operator(
-                // (* eq ??? *) (upstream)
-                eq,
-                env,
-                evd,
-                eq,
-                [ty, @engine.mk_var(x), t],
-                None,
-                y,
-              ),
-              cmap_find_all(env, evd, eq, table_cache.val),
-            )
-          })
+          ignore(
+            {
+              let eq = eq()
+              find_best(
+                y => {
+                  match_operator(
+                    // (* eq ??? *) (upstream)
+                    eq,
+                    env,
+                    evd,
+                    eq,
+                    [ty, @engine.mk_var(x), t],
+                    None,
+                    y,
+                  )
+                },
+                cmap_find_all(env, evd, eq, table_cache.val),
+              )
+            },
+          )
           tac(x, t, ty)
         } catch {
           e if @lib.Loc::strip(e) is @clib.NotFound => @tactics.tcl_idtac()
@@ -1295,7 +1313,11 @@ pub fn tify_op(ty : @kernel.GlobRef) -> @engine.Tactic[Unit] {
     let tac_hyps = @tactics.tcl_thenlist(
       hyps.rev_map(hpt => trans_hyp(hpt.0, hpt.1, hpt.2)),
     )
-    let tac = tcl_then_opt(concl, p => trans_concl(p), @tactics.tcl_then(tac_hyps, gen))
+    let tac = tcl_then_opt(
+      concl,
+      p => trans_concl(p),
+      @tactics.tcl_then(tac_hyps, gen),
+    )
     @engine.tcl_then(@engine.PvUnsafe::tcl_evars(evd), tac)
   })
 }
@@ -1450,8 +1472,7 @@ fn interp_pscript(s : PScript) -> @engine.Tactic[Unit] {
 fn interp_pscripts(l : @list.List[PScript]) -> @engine.Tactic[Unit] {
   match l {
     Empty => @tactics.tcl_idtac()
-    More(s, tail=l) =>
-      @tactics.tcl_then(interp_pscript(s), interp_pscripts(l))
+    More(s, tail=l) => @tactics.tcl_then(interp_pscript(s), interp_pscripts(l))
   }
 }
 
@@ -1532,8 +1553,16 @@ fn sat_constr(
   match @engine.kind(evd, c) {
     App(_, args) =>
       if args.length() == 2 {
-        let h1 = @pretyping.cbv_beta(env, evd, @kernel.mk_app(d.parg1, [args[0]]))
-        let h2 = @pretyping.cbv_beta(env, evd, @kernel.mk_app(d.parg2, [args[1]]))
+        let h1 = @pretyping.cbv_beta(
+          env,
+          evd,
+          @kernel.mk_app(d.parg1, [args[0]]),
+        )
+        let h2 = @pretyping.cbv_beta(
+          env,
+          evd,
+          @kernel.mk_app(d.parg2, [args[1]]),
+        )
         let n = @engine.add_subscript("__sat", sub)
         // [match (find_proof evd h1 hyps, find_proof evd h2 hyps) with]:
         // the scrutinee of a match on a tuple is evaluated from the left

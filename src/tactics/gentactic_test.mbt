@@ -4,7 +4,7 @@
 
 ///|
 /// A generic tactic with raw values [String] and globalized values [Int].
-let gtac_test_tag : @tactics.GentacticTag[String, Int] = @tactics.Gentactic::make(
+let gtac_test_tag : @tactics.GentacticTag[String, Int32] = @tactics.Gentactic::make(
   "gtac_test:len",
 )
 
@@ -23,18 +23,22 @@ fn gtac_test_register() -> Unit {
   @tactics.Gentactic::register_print(
     gtac_test_tag,
     s => PrinterBasic((_, _) => @lib.str("raw:") + @lib.str(s)),
-    n => PrinterNeedsLevel({
-      default_already_surrounded: LevelSome,
-      default_ensure_surrounded: LevelSome,
-      printer: (_, _, lev) => @lib.str("glb:") +
-        @lib.int(n) +
-        @lib.str(
-          match lev {
-            LevelSome => "@some"
-            _ => "@other"
-          },
-        ),
-    }),
+    n => {
+      PrinterNeedsLevel({
+        default_already_surrounded: LevelSome,
+        default_ensure_surrounded: LevelSome,
+        printer: (_, _, lev) => {
+          @lib.str("glb:") +
+          @lib.int(n) +
+          @lib.str(
+            match lev {
+              LevelSome => "@some"
+              _ => "@other"
+            },
+          )
+        },
+      })
+    },
   )
   @tactics.Gentactic::register_subst(gtac_test_tag, (_, n) => n * 10)
   @tactics.Gentactic::register_intern(gtac_test_tag, (ist, s) => {
@@ -118,12 +122,15 @@ test "gentactic: intern, subst, print, interp" {
   ignore(
     @tactics.Gentactic::interp(
       lfun=@sorted_map.SortedMap([
-        ("x", @pretyping.Geninterp::val_inject(
-          @pretyping.Geninterp::val_tag(
-            @pretyping.Genarg::topwit(@tactics.wit_int),
+        (
+          "x",
+          @pretyping.Geninterp::val_inject(
+            @pretyping.Geninterp::val_tag(
+              @pretyping.Genarg::topwit(@tactics.wit_int),
+            ),
+            1,
           ),
-          1,
-        )),
+        ),
       ]),
       glb,
     ),

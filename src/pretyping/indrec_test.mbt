@@ -3,7 +3,10 @@
 // (nat and [opt (A : Set)] of pretyping_ops_test.mbt).
 
 ///|
-fn indrec_t_app(f : @kernel.Constr, args : Array[@kernel.Constr]) -> @kernel.Constr {
+fn indrec_t_app(
+  f : @kernel.Constr,
+  args : Array[@kernel.Constr],
+) -> @kernel.Constr {
   @kernel.mk_app(f, args)
 }
 
@@ -127,10 +130,10 @@ test "indrec: opt_rect with a uniform parameter" {
   let (_, ty) = @pretyping.type_of(env, sigma, opt_rect)
   // forall (A : Set) (P : opt A -> Prop), P (None A) ->
   //   (forall a : A, P (Some A a)) -> forall o : opt A, P o
-  let opt = (a : @kernel.Constr) => indrec_t_app(@kernel.mk_ind(pt_opt_ind()), [
-    a,
-  ])
-  let none_c = @kernel.mk_construct({ ind: pt_opt_ind(), idx: 1 })
+  let opt = (a : @kernel.Constr) => {
+    indrec_t_app(@kernel.mk_ind(pt_opt_ind()), [a])
+  }
+  let none_c = @kernel.mk_construct({ ind: pt_opt_ind(), idx: 1, })
   let some_c = @kernel.mk_construct(pt_some_c())
   let expected = @kernel.Constr::Prod(
     pt_na("A"),
@@ -161,12 +164,14 @@ test "indrec: recursion scheme errors" {
   let env = typing_t_env()
   let sigma = @engine.EvarMap::from_env(env)
   // nat and opt are not mutual
-  let not_mutual = @pretyping.build_mutual_induction_scheme(
-    env,
-    sigma,
-    @list.List([(pt_nat_ind(), true, Prop), (pt_opt_ind(), true, Prop)]),
-    @kernel.empty_instance,
-  ) catch {
+  let not_mutual = try
+    @pretyping.build_mutual_induction_scheme(
+      env,
+      sigma,
+      @list.List([(pt_nat_ind(), true, Prop), (pt_opt_ind(), true, Prop)]),
+      @kernel.empty_instance,
+    )
+  catch {
     @pretyping.RecursionSchemeError(_, NotMutualInScheme(i1, i2)) =>
       i1 == pt_nat_ind() && i2 == pt_opt_ind()
     _ => false
@@ -175,12 +180,14 @@ test "indrec: recursion scheme errors" {
   }
   assert_true(not_mutual)
   // the same block twice
-  let duplicate = @pretyping.build_mutual_induction_scheme(
-    env,
-    sigma,
-    @list.List([(pt_nat_ind(), true, Prop), (pt_nat_ind(), false, Prop)]),
-    @kernel.empty_instance,
-  ) catch {
+  let duplicate = try
+    @pretyping.build_mutual_induction_scheme(
+      env,
+      sigma,
+      @list.List([(pt_nat_ind(), true, Prop), (pt_nat_ind(), false, Prop)]),
+      @kernel.empty_instance,
+    )
+  catch {
     @pretyping.RecursionSchemeError(_, DuplicateInductiveBlock(i)) =>
       i == pt_nat_ind()
     _ => false
@@ -195,15 +202,17 @@ test "combinators: make_selector on nat" {
   let env = typing_t_env()
   let sigma = @engine.EvarMap::from_env(env)
   let one = pt_s(pt_o())
-  let sel = (c : @kernel.Constr) => @pretyping.make_selector(
-    env,
-    sigma,
-    pos=2,
-    special=one,
-    default=pt_o(),
-    c,
-    pt_nat(),
-  )
+  let sel = (c : @kernel.Constr) => {
+    @pretyping.make_selector(
+      env,
+      sigma,
+      pos=2,
+      special=one,
+      default=pt_o(),
+      c,
+      pt_nat(),
+    )
+  }
   let c1 = sel(pt_s(pt_s(pt_o())))
   let c0 = sel(pt_o())
   assert_true(@kernel.eq_constr(env.whd_all(c1), one))

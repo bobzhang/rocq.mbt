@@ -49,7 +49,7 @@ pub(all) enum AdaptorKind {
 }
 
 ///|
-pub impl @clib.VoCodec for AdaptorKind with vo_encode(self, w) {
+pub impl @clib.VoCodec for AdaptorKind with fn vo_encode(self, w) {
   match self {
     AdaptorKind::Forward => w.tag(0)
     AdaptorKind::Backward => w.tag(1)
@@ -58,7 +58,7 @@ pub impl @clib.VoCodec for AdaptorKind with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for AdaptorKind with vo_decode(r) {
+pub impl @clib.VoCodec for AdaptorKind with fn vo_decode(r) {
   match r.tag() {
     0 => AdaptorKind::Forward
     1 => AdaptorKind::Backward
@@ -164,7 +164,10 @@ priv struct VState {
 ///|
 /// [include Ssrcommon.MakeState(struct type state = vstate option let init
 /// = None let name = "ssrview" end)]
-let ssrv_vstate : MakeState[VState?] = make_state({ init: None, name: "ssrview" })
+let ssrv_vstate : MakeState[VState?] = make_state({
+  init: None,
+  name: "ssrview",
+})
 
 ///|
 /// [vsINIT ~view ~subject_name ~to_clear]
@@ -173,7 +176,7 @@ fn ssrv_vs_init(
   subject_name~ : @list.List[String],
   to_clear~ : @list.List[String],
 ) -> @engine.Tactic[Unit] {
-  ssrv_vstate.tcl_set(Some({ subject_name, view, to_clear }))
+  ssrv_vstate.tcl_set(Some({ subject_name, view, to_clear, }))
 }
 
 ///|
@@ -193,7 +196,7 @@ let ssrv_vs_bootstrap : @engine.Tactic[Unit] = @engine.Goal::enter_one(
     @engine.tcl_then(
       tcl_intro_id(id),
       ssrv_vstate.tcl_set(
-        Some({ subject_name: @list.List([id]), view, to_clear: @list.List([]) }),
+        Some({ subject_name: @list.List([id]), view, to_clear: @list.List([]), }),
       ),
     )
   },
@@ -205,15 +208,17 @@ fn ssrv_vs_push(
   k : (@kernel.Constr) -> @engine.Tactic[(@kernel.Constr, @list.List[String])] raise,
 ) -> @engine.Tactic[Unit] {
   @engine.tcl_independent(
-    ssrv_vstate.tcl_get(s => match s {
-      Some({ subject_name, view, to_clear }) =>
-        @engine.tcl_bind(k(view), p => {
-          let (view, clr) = p
-          ssrv_vstate.tcl_set(
-            Some({ subject_name, view, to_clear: to_clear.concat(clr) }),
-          )
-        })
-      None => @engine.tcl_then(ssrv_vs_bootstrap, ssrv_vs_push(k))
+    ssrv_vstate.tcl_get(s => {
+      match s {
+        Some({ subject_name, view, to_clear, }) =>
+          @engine.tcl_bind(k(view), p => {
+            let (view, clr) = p
+            ssrv_vstate.tcl_set(
+              Some({ subject_name, view, to_clear: to_clear.concat(clr), }),
+            )
+          })
+        None => @engine.tcl_then(ssrv_vs_bootstrap, ssrv_vs_push(k))
+      }
     }),
   )
 }
@@ -226,13 +231,15 @@ fn ssrv_vs_consume(
   ] raise,
 ) -> @engine.Tactic[Unit] {
   @engine.tcl_independent(
-    ssrv_vstate.tcl_get(s => match s {
-      Some({ subject_name, view, to_clear }) =>
-        @engine.tcl_then(
-          ssrv_vstate.tcl_set(None),
-          k(subject_name, view, to_clear),
-        )
-      None => @engine.tcl_then(ssrv_vs_bootstrap, ssrv_vs_consume(k))
+    ssrv_vstate.tcl_get(s => {
+      match s {
+        Some({ subject_name, view, to_clear, }) =>
+          @engine.tcl_then(
+            ssrv_vstate.tcl_set(None),
+            k(subject_name, view, to_clear),
+          )
+        None => @engine.tcl_then(ssrv_vs_bootstrap, ssrv_vs_consume(k))
+      }
     }),
   )
 }
@@ -247,13 +254,15 @@ fn ssrv_vs_consume_if_present(
 ) -> @engine.Tactic[Bool] {
   @engine.tcl_bind(
     @engine.tcl_independentl(
-      ssrv_vstate.tcl_get1(s => match s {
-        Some({ subject_name, view, to_clear }) =>
-          @engine.tcl_then(
-            ssrv_vstate.tcl_set(None),
-            k(subject_name, Some(view), to_clear),
-          )
-        None => k(@list.List([]), None, @list.List([]))
+      ssrv_vstate.tcl_get1(s => {
+        match s {
+          Some({ subject_name, view, to_clear, }) =>
+            @engine.tcl_then(
+              ssrv_vstate.tcl_set(None),
+              k(subject_name, Some(view), to_clear),
+            )
+          None => k(@list.List([]), None, @list.List([]))
+        }
       }),
     ),
     l => ssrv_reduce_or(l),
@@ -262,10 +271,11 @@ fn ssrv_vs_consume_if_present(
 
 ///|
 /// [vsASSERT_EMPTY]
-let ssrv_vs_assert_empty : @engine.Tactic[Unit] = ssrv_vstate.tcl_get(s => match
-  s {
-  Some(_) => anomaly("vsASSERT_EMPTY: not empty")
-  _ => @engine.tcl_unit(())
+let ssrv_vs_assert_empty : @engine.Tactic[Unit] = ssrv_vstate.tcl_get(s => {
+  match s {
+    Some(_) => anomaly("vsASSERT_EMPTY: not empty")
+    _ => @engine.tcl_unit(())
+  }
 })
 
 ///|
@@ -275,7 +285,7 @@ fn ssrv_intern_constr_expr(
   sigma : @engine.EvarMap,
   ce : @interp.ConstrExpr,
 ) -> @pretyping.GlobConstr raise {
-  let ltacvars = { ..@interp.empty_ltac_sign, ltac_vars: ist.ltacvars }
+  let ltacvars = { ..@interp.empty_ltac_sign, ltac_vars: ist.ltacvars, }
   @interp.intern_gen(WithoutTypeConstraint, ist.genv, sigma, ce, ltacvars~)
 }
 
@@ -295,7 +305,7 @@ fn ssrv_is_tac_in_term(
   t : AstClosureTerm,
   extra_scope? : String,
 ) -> @engine.Tactic[SsrvTermOrTac] {
-  let { annotation, body, glob_env, interp_env } = t
+  let { annotation, body, glob_env, interp_env, } = t
   @engine.Goal::enter_one(loc="plugins/ssr/ssrview.ml is_tac_in_term", goal => {
     let genv = goal.env()
     let sigma = goal.sigma()
@@ -350,7 +360,7 @@ fn ssrv_mk_g_hole() -> @pretyping.GlobConstr {
 
 ///|
 /// [mkGHoles n]
-fn ssrv_mk_g_holes(n : Int) -> @list.List[@pretyping.GlobConstr] {
+fn ssrv_mk_g_holes(n : Int32) -> @list.List[@pretyping.GlobConstr] {
   if n > 0 {
     ssrv_mk_g_holes(n - 1).prepend(ssrv_mk_g_hole())
   } else {
@@ -385,10 +395,14 @@ fn ssrv_interp_glob(
       @lib.str("interp-in: ") + @printing.pr_glob_constr_env(env, sigma, glob)
     })
     try {
-      let (sigma, term) = @ltac.interp_open_constr(ist, env, sigma, (glob, None))
+      let (sigma, term) = @ltac.interp_open_constr(
+        ist,
+        env,
+        sigma,
+        (glob, None),
+      )
       debug_ssr(() => {
-        @lib.str("interp-out: ") +
-        @printing.pr_econstr_env(env, sigma, term)
+        @lib.str("interp-out: ") + @printing.pr_econstr_env(env, sigma, term)
       })
       @engine.tcl_unit((env, sigma, term))
     } catch {
@@ -446,7 +460,7 @@ fn[P, X] ssrv_tcl_pair(p : P, x : X) -> @engine.Tactic[(X, P)] {
 fn ssrv_guess_max_implicits(
   ist : @ltac.InterpSign,
   glob : @pretyping.GlobConstr,
-) -> @engine.Tactic[Int] {
+) -> @engine.Tactic[Int32] {
   @engine.tcl_orelse(
     @engine.tcl_bind(
       ssrv_interp_glob(ist, ssrv_mk_g_app(glob, ssrv_mk_g_holes(6))),
@@ -500,9 +514,11 @@ fn ssrv_interp_view(
   v : @pretyping.GlobConstr,
   p : @kernel.Constr,
 ) -> @engine.Tactic[(@kernel.Constr, @list.List[String])] {
-  let is_specialize = (hd : @pretyping.GlobConstr) => match hd.get() {
-    GHole(_) => true
-    _ => false
+  let is_specialize = (hd : @pretyping.GlobConstr) => {
+    match hd.get() {
+      GHole(_) => true
+      _ => false
+    }
   }
   // We cast the pile of views p into a term p_id
   @engine.tcl_bind(ssrv_tcl_inj_constr_ist(ist, p), ip => {
@@ -512,10 +528,9 @@ fn ssrv_interp_view(
       GApp(hd, rargs) if is_specialize(hd) => {
         debug_ssr(() => @lib.str("specialize"))
         @engine.tcl_bind(
-          @engine.tcl_bind(
-            ssrv_interp_glob(ist, ssrv_mk_g_app(p_id, rargs)),
-            ot => ssrv_tcl_keep_open_constr(ot),
-          ),
+          @engine.tcl_bind(ssrv_interp_glob(ist, ssrv_mk_g_app(p_id, rargs)), ot => {
+            ssrv_tcl_keep_open_constr(ot)
+          }),
           x => ssrv_tcl_pair(@list.List([]), x),
         )
       }
@@ -601,19 +616,21 @@ fn ssrv_finalize_view(
     let env = g.env()
     let sigma = g.sigma()
     let evars_of_p = @engine.evars_of_term(sigma, p)
-    let filter = (x : Int, _) => evars_of_p.contains(x)
+    let filter = (x : Int32, _) => evars_of_p.contains(x)
     let sigma = sigma.push_shelf()
     let sigma = @pretyping.resolve_typeclasses(fail=false, filter~, env, sigma)
     let (_, sigma) = sigma.pop_shelf()
     let p = @engine.nf_evar(sigma, p)
-    let get_body = (b : @engine.EvarBody) => match b {
-      EvarDefined(x) => x
-      EvarEmpty => abort("Ssrview.finalize_view: undefined evar")
+    let get_body = (b : @engine.EvarBody) => {
+      match b {
+        EvarDefined(x) => x
+        EvarEmpty => abort("Ssrview.finalize_view: undefined evar")
+      }
     }
     let evars_of_econstr = (sigma : @engine.EvarMap, t : @kernel.Constr) => {
       @engine.undefined_evars_of_term(sigma, t)
     }
-    let rigid_of = (s : @list.List[Int]) => {
+    let rigid_of = (s : @list.List[Int32]) => {
       s.fold(init=@list.List([]), (l, k) => {
         if sigma.is_defined(k) {
           let evi = sigma.find(k)
@@ -658,10 +675,13 @@ fn ssrv_pose_proof(
   p : @kernel.Constr,
 ) -> @engine.Tactic[Unit] {
   @engine.tcl_then(
-    @engine.tcl_then(@tactics.generalize(@list.List([p])), match subject_name {
-      More(id, ..) => tcl_rename_hd_prod(Name(id))
-      _ => @engine.tcl_unit(())
-    }),
+    @engine.tcl_then(
+      @tactics.generalize(@list.List([p])),
+      match subject_name {
+        More(id, ..) => tcl_rename_hd_prod(Name(id))
+        _ => @engine.tcl_unit(())
+      },
+    ),
     @tactics.reduce_after_refine(),
   )
 }
@@ -719,18 +739,20 @@ fn ssrv_apply_all_views_aux(
                 debug_ssr(() => @lib.str("..was the last view"))
                 @engine.tcl_then(conclusion(name), @engine.tcl_unit(true))
               } else {
-                let rest = @engine.tcl_independentl({
-                  debug_ssr(() => @lib.str("..was NOT the last view"))
-                  @engine.Goal::enter_one(gl => {
-                    ssrv_apply_all_views_aux(
-                      clear_if_id~,
-                      vs,
-                      finalization,
-                      conclusion,
-                      gl,
-                    )
-                  })
-                })
+                let rest = @engine.tcl_independentl(
+                  {
+                    debug_ssr(() => @lib.str("..was NOT the last view"))
+                    @engine.Goal::enter_one(gl => {
+                      ssrv_apply_all_views_aux(
+                        clear_if_id~,
+                        vs,
+                        finalization,
+                        conclusion,
+                        gl,
+                      )
+                    })
+                  },
+                )
                 @engine.tcl_bind(@engine.tcl_then(@tactics.clear(name), rest), l => {
                   ssrv_reduce_or(l)
                 })
@@ -790,11 +812,13 @@ fn ssrv_apply_all_views_to(
     match vs {
       Empty => @engine.tcl_unit(())
       More(v, tail=vs) =>
-        @engine.tcl_bind(ssrv_is_tac_in_term(v), r => match r {
-          Tac(_) => errorstrm(@lib.str("tactic view not supported"))
-          Term(v) => {
-            let rest = process_all_vs(vs)
-            @engine.tcl_then(ssrv_pile_up_view(clear_if_id=false, v), rest)
+        @engine.tcl_bind(ssrv_is_tac_in_term(v), r => {
+          match r {
+            Tac(_) => errorstrm(@lib.str("tactic view not supported"))
+            Term(v) => {
+              let rest = process_all_vs(vs)
+              @engine.tcl_then(ssrv_pile_up_view(clear_if_id=false, v), rest)
+            }
           }
         })
     }
@@ -803,7 +827,11 @@ fn ssrv_apply_all_views_to(
   @engine.tcl_then(
     @engine.tcl_then(
       ssrv_vs_assert_empty,
-      ssrv_vs_init(subject_name=@list.List([]), to_clear=@list.List([]), view=subject),
+      ssrv_vs_init(
+        subject_name=@list.List([]),
+        to_clear=@list.List([]),
+        view=subject,
+      ),
     ),
     @engine.Goal::enter_one(s0 => {
       @engine.tcl_then(

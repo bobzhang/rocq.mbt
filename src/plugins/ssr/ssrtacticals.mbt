@@ -23,7 +23,7 @@ let ssrt_hidden_goal_tag : String = "the_hidden_goal"
 
 ///|
 /// [get_index]
-fn ssrt_get_index(i : @pretyping.OrVar[Int]) -> Int raise {
+fn ssrt_get_index(i : @pretyping.OrVar[Int32]) -> Int32 raise {
   match i {
     ArgArg(i) => i
     _ => anomaly("Uninterpreted index")
@@ -35,7 +35,9 @@ fn ssrt_get_index(i : @pretyping.OrVar[Int]) -> Int raise {
 ///|
 /// [tclPERM perm tac]
 fn ssrt_tcl_perm(
-  perm : (@list.List[(Int, @engine.Store)]) -> @list.List[(Int, @engine.Store)] raise,
+  perm : (@list.List[(Int32, @engine.Store)]) -> @list.List[
+    (Int32, @engine.Store),
+  ] raise,
   tac : @engine.Tactic[Unit],
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(_ => {
@@ -52,7 +54,7 @@ fn ssrt_tcl_perm(
 /// [rot_hyps dir i hyps]
 fn[A] ssrt_rot_hyps(
   dir : @ssrmatching.SsrDir,
-  i : Int,
+  i : Int32,
   hyps : @list.List[A],
 ) -> @list.List[A] raise {
   let n = hyps.length()
@@ -65,7 +67,7 @@ fn[A] ssrt_rot_hyps(
       L2R => i
       R2L => n - i
     }
-    fn rot(i : Int, l_hyps : @list.List[A], hyps : @list.List[A]) {
+    fn rot(i : Int32, l_hyps : @list.List[A], hyps : @list.List[A]) {
       match hyps {
         More(hyp, tail=hyps_) if i > 0 => rot(i - 1, l_hyps.prepend(hyp), hyps_)
         hyps_ => hyps_.concat(l_hyps.rev())
@@ -84,7 +86,7 @@ pub fn[A] tcl_seqat(
   atac1 : @ltac.TacValue,
   dir : @ssrmatching.SsrDir,
   arg : (
-    @pretyping.OrVar[Int],
+    @pretyping.OrVar[Int32],
     ((A, @list.List[@ltac.TacValue?]), @ltac.TacValue?),
   ),
 ) -> @engine.Tactic[Unit] raise {
@@ -95,12 +97,14 @@ pub fn[A] tcl_seqat(
   if atacs2.is_empty() && atac3 is Some(_) {
     ssrt_tcl_perm(gls => ssrt_rot_hyps(dir, i, gls), tac1)
   } else {
-    let evotac = (t : @ltac.TacValue?) => match t {
-      Some(atac) => evtac(atac)
-      _ => @tactics.tcl_idtac()
+    let evotac = (t : @ltac.TacValue?) => {
+      match t {
+        Some(atac) => evtac(atac)
+        _ => @tactics.tcl_idtac()
+      }
     }
     let tac3 = evotac(atac3)
-    fn mk_pad(n : Int) -> @list.List[@engine.Tactic[Unit]] {
+    fn mk_pad(n : Int32) -> @list.List[@engine.Tactic[Unit]] {
       if n > 0 {
         mk_pad(n - 1).prepend(tac3)
       } else {
@@ -132,9 +136,11 @@ pub fn[A] tcl_seqat(
 fn ssrt_check_wgen_uniq(gens : @list.List[Wgen]) -> Unit raise {
   let clears = gens.map(g => g.0).flatten()
   check_hyps_uniq(@list.List([]), clears)
-  let ids = gens.filter_map(g => match g {
-    (_, Some(((id, _), _))) => Some(hoi_id(id))
-    _ => None
+  let ids = gens.filter_map(g => {
+    match g {
+      (_, Some(((id, _), _))) => Some(hoi_id(id))
+      _ => None
+    }
   })
   fn check(ids : @list.List[String], l : @list.List[String]) -> Unit raise {
     match l {
@@ -210,9 +216,11 @@ fn ssrt_endclausestac(
     let concl = gl.concl()
     let mem_assoc = (id : String) => id_map.iter().any(p => p.0 == id)
     let not_hyp_ = (id : String) => !mem_assoc(id)
-    let orig_id = (id : String) => match id_map.lookup(id) {
-      Some(id) => id
-      None => id
+    let orig_id = (id : String) => {
+      match id_map.lookup(id) {
+        Some(id) => id
+        None => id
+      }
     }
     let (dc, c) = @engine.decompose_prod_decls_e(sigma, concl)
     let hide_goal = ssrt_hidden_clseq(clseq)
@@ -226,7 +234,9 @@ fn ssrt_endclausestac(
         (More((id, _), tail=ids), More(decl, tail=dc_)) if decl.name() ==
           Name(id) => fits(true, (ids, dc_))
         (ids, dc_) =>
-          forced && ids.is_empty() && (!hide_goal || (dc_.is_empty() && c_hidden))
+          forced &&
+          ids.is_empty() &&
+          (!hide_goal || (dc_.is_empty() && c_hidden))
       }
     }
 
@@ -235,20 +245,25 @@ fn ssrt_endclausestac(
         Var(id) if ssrt_hidden_clseq(clseq) && id == gl_id => cl0
         Prod({ name: Name(id), .. } as na, t, c_) if mem_assoc(id) =>
           @engine.mk_prod(
-            { ..na, name: Name(orig_id(id)) },
+            { ..na, name: Name(orig_id(id)), },
             unmark(t),
             unmark(c_),
           )
         LetIn({ name: Name(id), .. } as na, v, t, c_) if mem_assoc(id) =>
           @engine.mk_letin(
-            { ..na, name: Name(orig_id(id)) },
+            { ..na, name: Name(orig_id(id)), },
             unmark(v),
             unmark(t),
             unmark(c_),
           )
         // (not in upstream: deep applications by a loop)
         App(_) as tv =>
-          @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, unmark)
+          @kernel.map_app_spine_view(
+            tv,
+            c => @engine.kind(sigma, c),
+            _ => true,
+            unmark,
+          )
         _ => @engine.map_e(sigma, unmark, c)
       }
     }
@@ -326,12 +341,14 @@ pub fn tcl_clauses(
         )
       })
       let endtac = {
-        let id_map = gens.filter_map(g => match g {
-          (_, Some(((x, _), _))) => {
-            let id = hoi_id(x)
-            Some((mk_discharged_id(id), id))
+        let id_map = gens.filter_map(g => {
+          match g {
+            (_, Some(((x, _), _))) => {
+              let id = hoi_id(x)
+              Some((mk_discharged_id(id), id))
+            }
+            (_, None) => None
           }
-          (_, None) => None
         })
         ssrt_endclausestac(id_map, clseq, gl_id, cl0)
       }
@@ -357,9 +374,11 @@ pub fn hinttac(
   let (is_or, atacs) = hint
   @engine.Goal::enter(_ => {
     let dtac = if is_by { donetac(-1) } else { @tactics.tcl_idtac() }
-    let mktac = (t : @ltac.TacValue?) => match t {
-      Some(atac) => @tactics.tcl_then(ssrevaltac(ist, atac), dtac)
-      _ => dtac
+    let mktac = (t : @ltac.TacValue?) => {
+      match t {
+        Some(atac) => @tactics.tcl_then(ssrevaltac(ist, atac), dtac)
+        _ => dtac
+      }
     }
     match atacs.map(mktac) {
       Empty => if is_or { dtac } else { @tactics.tcl_idtac() }

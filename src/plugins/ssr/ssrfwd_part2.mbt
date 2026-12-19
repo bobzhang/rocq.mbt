@@ -213,7 +213,12 @@ pub fn[A, B, C] wlogtac(
             hinttac
           },
           @tactics.tcl_thenlist(
-            @list.List([name_general_hyp, tac_specialize, tacipat(pats), cleanup]),
+            @list.List([
+              name_general_hyp,
+              tac_specialize,
+              tacipat(pats),
+              cleanup,
+            ]),
           ),
         )
       }
@@ -289,7 +294,7 @@ fn ssrf_is_app_evar(sigma : @engine.EvarMap, t : @kernel.Constr) -> Bool {
 
 ///|
 /// [ncons n e]
-fn[A] ssrf_ncons(n : Int, e : A) -> @list.List[A] raise {
+fn[A] ssrf_ncons(n : Int32, e : A) -> @list.List[A] raise {
   if n == 0 {
     @list.List([])
   } else if n > 0 {
@@ -301,7 +306,7 @@ fn[A] ssrf_ncons(n : Int, e : A) -> @list.List[A] raise {
 
 ///|
 /// [Array.sub a ofs len]
-fn[A] ssrf_array_sub(a : Array[A], ofs : Int, len : Int) -> Array[A] raise {
+fn[A] ssrf_array_sub(a : Array[A], ofs : Int32, len : Int32) -> Array[A] raise {
   if ofs < 0 || len < 0 || ofs > a.length() - len {
     raise @clib.InvalidArgument("Array.sub")
   }
@@ -348,17 +353,20 @@ fn ssrf_lock_eq() -> @engine.Tactic[Unit] {
           let sigma = gl.sigma()
           let env = gl.env()
           match @engine.kind_of_type(sigma, c) {
-            AtomicType(hd, args) if (args.length() >= 2 &&
-              ssrf_is_app_evar(sigma, args[args.length() - 1]) &&
-              ssr_is_setoid(env, sigma, hd, args)) ||
+            AtomicType(hd, args) if (
+                args.length() >= 2 &&
+                ssrf_is_app_evar(sigma, args[args.length() - 1]) &&
+                ssr_is_setoid(env, sigma, hd, args)
+              ) ||
               // if the last condition above [ssr_is_setoid ...] holds then
               // [Corelib.Classes.RelationClasses] has been required
               // if this is not the case, the tactic can still succeed when
               // the considered relation is [Corelib.Init.Logic.iff]
-              (is_const_ref(env, sigma, hd, @library.lib_ref("core.iff.type")) &&
-              args.length() == 2 &&
-              ssrf_is_app_evar(sigma, args[1])) =>
-              ssrf_protect_subgoal(env, sigma, hd, args)
+              (
+                is_const_ref(env, sigma, hd, @library.lib_ref("core.iff.type")) &&
+                args.length() == 2 &&
+                ssrf_is_app_evar(sigma, args[1])
+              ) => ssrf_protect_subgoal(env, sigma, hd, args)
             _ => {
               let t = @pretyping.whd_all(env, sigma, c)
               match @engine.kind_of_type(sigma, t) {
@@ -421,8 +429,7 @@ fn ssrf_pretty_rename(
         }
         More(Name(_) as name, tail=varnames) => {
           let ({ relevance: r, .. }, types, body) = @engine.dest_lambda(
-            evar_map,
-            term,
+            evar_map, term,
           )
           let res = aux(body, varnames)
           @engine.mk_lambda(@kernel.BinderAnnot::make(name, r), types, res)
@@ -442,7 +449,7 @@ pub let overtac : @engine.Tactic[Unit] = ssr_n_tac("over", -1)
 
 ///|
 /// [check_numgoals ?(minus = 0) nh]
-fn ssrf_check_numgoals(nh : Int, minus~ : Int = 0) -> @engine.Tactic[Unit] {
+fn ssrf_check_numgoals(nh : Int32, minus~ : Int32 = 0) -> @engine.Tactic[Unit] {
   @engine.tcl_bind(@engine.numgoals(), ng => {
     if nh != ng {
       let errmsg = @lib.str("Incorrect number of tactics") +
@@ -493,11 +500,14 @@ pub fn undertac(
       }
     }
 
-    aux(@list.List([]), match ipats {
-      None => @list.List([])
-      Some(More(IPatCase(Regular(More(l, tail=_))), tail=_)) => l
-      Some(l) => l
-    })
+    aux(
+      @list.List([]),
+      match ipats {
+        None => @list.List([])
+        Some(More(IPatCase(Regular(More(l, tail=_))), tail=_)) => l
+        Some(l) => l
+      },
+    )
   }
   // If we find a "=> [|]" we add 1 | to get "=> [||]" for the extra goal
   // (the one that is left once we run over)
@@ -531,7 +541,8 @@ pub fn undertac(
       let (f, ar) = @engine.dest_app(evar_map, t)
       let lam = ar[ar.length() - 1]
       debug_ssr(() => {
-        @lib.str("under: mapping:") + @printing.pr_econstr_env(env, evar_map, lam)
+        @lib.str("under: mapping:") +
+        @printing.pr_econstr_env(env, evar_map, lam)
       })
       let new_lam = ssrf_pretty_rename(evar_map, lam, varnames)
       let (new_ar, len1) = (ar.copy(), ar.length() - 1)
@@ -554,21 +565,20 @@ pub fn undertac(
   let undertacs = if is_nohint {
     @engine.tcl_unit(())
   } else {
-    let betaiota = @tactics.reduct_in_concl(cast=false, check=false, (
-      (env, sigma, c) => @pretyping.nf_betaiota(env, sigma, c),
-      DEFAULTcast,
-    ))
+    let betaiota = @tactics.reduct_in_concl(
+      cast=false,
+      check=false,
+      ((env, sigma, c) => @pretyping.nf_betaiota(env, sigma, c), DEFAULTcast),
+    )
     // Usefulness of check_numgoals: tclDISPATCH would be enough, except for
     // the error message w.r.t. the number of provided/expected tactics, as
     // the last one is implied
-    let tacs = (if is_nullhint { @list.List([None]) } else { hint.1 }).map(
-      x => {
-        match x {
-          None => overtac
-          Some(e) => @engine.tcl_then(ssrevaltac(ist, e), overtac)
-        }
-      },
-    )
+    let tacs = (if is_nullhint { @list.List([None]) } else { hint.1 }).map(x => {
+      match x {
+        None => overtac
+        Some(e) => @engine.tcl_then(ssrevaltac(ist, e), overtac)
+      }
+    })
     @engine.tcl_then(
       ssrf_check_numgoals(minus=1, nh),
       @engine.tcl_dispatch(tacs.concat(@list.List([betaiota]))),

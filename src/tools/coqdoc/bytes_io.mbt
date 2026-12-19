@@ -50,19 +50,19 @@ fn unbs(s : String) -> String {
 
 ///|
 /// [s.[i]] (unchecked).
-fn bch(s : String, i : Int) -> Char {
+fn bch(s : String, i : Int32) -> Char {
   s[i].to_int().unsafe_to_char()
 }
 
 ///|
 /// [String.sub s start len] (unchecked).
-fn bsub(s : String, start : Int, len : Int) -> String {
+fn bsub(s : String, start : Int32, len : Int32) -> String {
   s.unsafe_substring(start~, end=start + len)
 }
 
 ///|
 /// OCaml's [String.compare] (byte-lexicographic).
-fn str_compare(a : String, b : String) -> Int {
+fn str_compare(a : String, b : String) -> Int32 {
   let la = a.length()
   let lb = b.length()
   let n = if la < lb { la } else { lb }
@@ -83,7 +83,7 @@ fn str_compare(a : String, b : String) -> Int {
 
 ///|
 /// [String.index_from s i c], [None] for [Not_found].
-fn bindex_from(s : String, i : Int, c : Char) -> Int? {
+fn bindex_from(s : String, i : Int32, c : Char) -> Int32? {
   for j in i..<s.length() {
     if bch(s, j) == c {
       return Some(j)
@@ -132,7 +132,7 @@ fn capitalize_ascii(s : String) -> String {
 
 ///|
 /// [String.make n c]
-fn string_make(n : Int, c : Char) -> String {
+fn string_make(n : Int32, c : Char) -> String {
   let sb = StringBuilder()
   for _ in 0..<n {
     sb.write_char(c)
@@ -142,7 +142,7 @@ fn string_make(n : Int, c : Char) -> String {
 
 ///|
 /// [string_of_int]
-fn soi(n : Int) -> String {
+fn soi(n : Int32) -> String {
   n.to_string()
 }
 
@@ -250,13 +250,13 @@ priv suberror EndOfFile
 /// An input channel: the contents of a file and a position.
 priv struct InChannel {
   data : String
-  mut pos : Int
+  mut pos : Int32
 }
 
 ///|
 /// [open_in f]
 fn open_in(f : String) -> InChannel raise @sysio.SysError {
-  { data: read_file(f), pos: 0 }
+  { data: read_file(f), pos: 0, }
 }
 
 ///|
@@ -307,7 +307,11 @@ let stdout_writer : Ref[(Bytes) -> Unit] = Ref(@sysio.print_bytes)
 let stderr_writer : Ref[(String) -> Unit] = Ref(@sysio.prerr_string)
 
 ///|
-let stdout_chan : OutChannel = { path: None, buf: StringBuilder(), is_open: true }
+let stdout_chan : OutChannel = {
+  path: None,
+  buf: StringBuilder(),
+  is_open: true,
+}
 
 ///|
 let open_channels : Array[OutChannel] = []
@@ -318,7 +322,7 @@ fn open_out(f : String) -> OutChannel raise @sysio.SysError {
   @fs.write_bytes_to_file(unbs(f), Bytes::make(0, b'\x00')) catch {
     e => raise sys_error(f, e)
   }
-  let ch = { path: Some(f), buf: StringBuilder(), is_open: true }
+  let ch = { path: Some(f), buf: StringBuilder(), is_open: true, }
   open_channels.push(ch)
   ch
 }

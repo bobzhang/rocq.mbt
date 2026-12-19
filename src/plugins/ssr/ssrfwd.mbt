@@ -48,9 +48,9 @@
 
 ///|
 /// [ssrposetac (id, (_, t))]: [pose id := t].
-pub fn ssrposetac(arg : (String, (SsrFwdFmt, AstClosureTerm))) -> @engine.Tactic[
-  Unit,
-] {
+pub fn ssrposetac(
+  arg : (String, (SsrFwdFmt, AstClosureTerm)),
+) -> @engine.Tactic[Unit] {
   let (id, (_, t)) = arg
   @engine.Goal::enter(gl => {
     let env = gl.env()
@@ -185,7 +185,8 @@ fn ssrf_combine_cg(
 ) -> SsrTerm raise {
   match (t1, t2) {
     ((x, (t1, None)), (_, (t2, None))) => (x, (g(t1, t2), None))
-    ((x, (_, Some(t1))), (_, (_, Some(t2)))) => (x, (mk_r_hole, Some(f(t1, t2))))
+    ((x, (_, Some(t1))), (_, (_, Some(t2)))) =>
+      (x, (mk_r_hole, Some(f(t1, t2))))
     (_, (_, (_, None))) => anomaly("have: mixed C-G constr")
     _ => anomaly("have: mixed G-C constr")
   }
@@ -209,9 +210,9 @@ pub fn basecuttac(k : CutKind, c : @kernel.Constr) -> @engine.Tactic[Unit] {
     let env = gl.env()
     let sigma = gl.sigma()
     let concl = gl.concl()
-    let sort_res : Result[(@engine.EvarMap, @kernel.Sort), Error] = try
-      Ok(@pretyping.sort_of(env, sigma, c))
-    catch {
+    let sort_res : Result[(@engine.EvarMap, @kernel.Sort), Error] = Ok(
+      @pretyping.sort_of(env, sigma, c),
+    ) catch {
       e => Err(e)
     }
     match sort_res {
@@ -355,12 +356,11 @@ fn ssrf_introstac(ipats : Ssriops) -> @engine.Tactic[Unit] {
 /// (a cast [(ct : cty)]), with the location of the cast.
 fn ssrf_make_ct(t : AstClosureTerm) -> (SsrTerm, SsrTerm, SsrTerm, @lib.Loc?) {
   let mkt = (t : @interp.ConstrExpr) => mk_term(NoFlag, t)
-  let mkl = (t : @pretyping.GlobConstr) => (
-    @ssrmatching.SsrTermKind::NoFlag,
-    (t, (None : @interp.ConstrExpr?)),
-  )
+  let mkl = (t : @pretyping.GlobConstr) => {
+    (@ssrmatching.SsrTermKind::NoFlag, (t, (None : @interp.ConstrExpr?)))
+  }
   match ssrterm_of_ast_closure_term(t) {
-    (_, (_, Some({ loc, v: CCast(ct, Some(DEFAULTcast), cty) }))) =>
+    (_, (_, Some({ loc, v: CCast(ct, Some(DEFAULTcast), cty), }))) =>
       (mkt(ct), mkt(cty), mkt(mk_c_hole(None)), loc)
     (_, (_, Some(ct))) =>
       (mkt(ct), mkt(mk_c_hole(None)), mkt(mk_c_hole(None)), None)
@@ -378,7 +378,7 @@ fn ssrf_make_ct(t : AstClosureTerm) -> (SsrTerm, SsrTerm, SsrTerm, @lib.Loc?) {
 ///|
 /// [drop_state]
 fn ssrf_drop_state() -> @engine.Tactic[Unit] {
-  let map = (gl : (Int, @engine.Store)) => {
+  let map = (gl : (Int32, @engine.Store)) => {
     @engine.with_empty_state(@engine.drop_state(gl))
   }
   @engine.tcl_bind(@engine.PvUnsafe::tcl_getgoals(), gls => {
@@ -389,7 +389,7 @@ fn ssrf_drop_state() -> @engine.Tactic[Unit] {
 ///|
 /// [set_state s]
 fn ssrf_set_state(s : @engine.Store) -> @engine.Tactic[Unit] {
-  let map = (gl : (Int, @engine.Store)) => {
+  let map = (gl : (Int32, @engine.Store)) => {
     @engine.goal_with_state(@engine.drop_state(gl), s)
   }
   @engine.tcl_bind(@engine.PvUnsafe::tcl_getgoals(), gls => {
@@ -422,14 +422,12 @@ fn ssrf_assert_is_conv(
 
 ///|
 /// [push_goals gs]
-fn ssrf_push_goals(gs : @list.List[Int]) -> @engine.Tactic[Unit] {
+fn ssrf_push_goals(gs : @list.List[Int32]) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => {
     // FIXME: do we really want to preserve state?
     let gstate = gl.state()
-    let map = (ev : Int) => @engine.goal_with_state(ev, gstate)
-    @engine.PvUnsafe::tcl_setgoals(
-      gs.concat(@list.List([gl.goal()])).map(map),
-    )
+    let map = (ev : Int32) => @engine.goal_with_state(ev, gstate)
+    @engine.PvUnsafe::tcl_setgoals(gs.concat(@list.List([gl.goal()])).map(map))
   })
 }
 
@@ -472,7 +470,7 @@ pub fn[A] havetac(
             )
         }
         let (itac, clr) = (ssrf_introstac(pats), cleartac(clr))
-        let binderstac = (n : Int) => {
+        let binderstac = (n : Int32) => {
           let aux = @list.List::repeat(n, IOpInaccessible(None))
           @tactics.tcl_then(
             if !binders.is_empty() {
@@ -511,17 +509,15 @@ pub fn[A] havetac(
               @engine.Goal::enter(gl => {
                 let env = gl.env()
                 let sigma = gl.sigma()
-                let interp = (
-                  sigma : @engine.EvarMap,
-                  rtc : Bool,
-                  t : SsrTerm,
-                ) => {
+                let interp = (sigma : @engine.EvarMap, rtc : Bool, t : SsrTerm) => {
                   abs_ssrterm(resolve_typeclasses=rtc, ist, env, sigma, t)
                 }
                 let (ct, cty, hole, loc) = ssrf_make_ct(t)
                 let (sigma, cut, itac1, itac2) = match (fk, namefst, suff) {
                   (FwdHave, true, true) =>
-                    errorstrm(@lib.str("Suff have does not accept a proof term"))
+                    errorstrm(
+                      @lib.str("Suff have does not accept a proof term"),
+                    )
                   (FwdHave, false, true) => {
                     let cty = ssrf_combine_cg(
                       cty,
@@ -541,9 +537,7 @@ pub fn[A] havetac(
                     )
                     let (sigma, ty) = @pretyping.type_of(env, sigma, t)
                     let (ctx, _) = @engine.decompose_prod_n_decls_e(
-                      sigma,
-                      1,
-                      ty,
+                      sigma, 1, ty,
                     )
                     (
                       sigma,
@@ -570,7 +564,9 @@ pub fn[A] havetac(
                     })
                     let sigma = skols_args
                       .rev()
-                      .fold(init=sigma, (sigma, ia) => unlock_abs(env, ia, sigma))
+                      .fold(init=sigma, (sigma, ia) => {
+                        unlock_abs(env, ia, sigma)
+                      })
                     let (sigma, t, n_evars) = interp(
                       sigma,
                       false,

@@ -310,7 +310,7 @@ fn t2extravals_custom_qid() -> @library.Qualid {
 fn t2extravals_constr_args0(
   s : String,
   arg : @list.List[Sexpr],
-) -> (@lib.CAst[Int]?, @library.Qualid?, @list.List[String]) raise {
+) -> (@lib.CAst[Int32]?, @library.Qualid?, @list.List[String]) raise {
   let fail = () => t2extravals_syntax_class_fail(s, arg)
   let extract_id = (a : Sexpr) => {
     match a {
@@ -325,7 +325,7 @@ fn t2extravals_constr_args0(
       None => fail()
     }
   }
-  let mut lev : @lib.CAst[Int]? = None
+  let mut lev : @lib.CAst[Int32]? = None
   let mut custom : @library.Qualid? = None
   let mut raw_delims : @list.List[String] = @list.List([])
   let mut all_delims : @list.List[@list.List[String]] = @list.List([])
@@ -355,7 +355,7 @@ fn t2extravals_constr_args0(
       SexprRec(
         _,
         { v: Some(qid), .. },
-        More(SexprRec(_, { v: Some(custom2), .. }, Empty), tail=Empty)
+        More(SexprRec(_, { v: Some(custom2), .. }, Empty), tail=Empty),
       ) if @library.qualid_eq(qid, t2extravals_custom_qid()) =>
         if custom is Some(_) {
           t2extravals_syntax_class_fail(s, arg)
@@ -365,9 +365,9 @@ fn t2extravals_constr_args0(
       _ => t2extravals_syntax_class_fail(s, arg)
     }
   }
-  let all_delims = all_delims.rev().fold(init=@list.List([]), (acc, l) => {
-    acc.concat(l)
-  })
+  let all_delims = all_delims
+    .rev()
+    .fold(init=@list.List([]), (acc, l) => acc.concat(l))
   match (raw_delims, arg) {
     (Empty, _) => ()
     (More(delim, tail=Empty), More(a, tail=Empty)) if extract_id(a) ==
@@ -464,16 +464,14 @@ fn t2extravals_add_constr_classes(
       syntax_rule(t2extravals_constr_symb(symb), e => quote(delimiters, e))
     })
   }
-  {
-    let s = lname
-    t2extravals_add_syntax_class(
-      s,
-      arg => t2extravals_constr_delimiters(s, arg),
-      delimiters => {
-        syntax_rule(Syntax::nterm(Syntax::lconstr()), e => quote(delimiters, e))
-      },
-    )
-  }
+  let s = lname
+  t2extravals_add_syntax_class(
+    s,
+    arg => t2extravals_constr_delimiters(s, arg),
+    delimiters => {
+      syntax_rule(Syntax::nterm(Syntax::lconstr()), e => quote(delimiters, e))
+    },
+  )
 }
 
 // seq syntax class, a bit hairy -----------------------------------------------
@@ -490,10 +488,9 @@ fn t2extravals_interp_seq_rule0(
   toks : @list.List[(Bool, SyntaxClass)],
 ) -> T2extravalsSeqRule raise {
   match toks {
-    Empty =>
-      { syn: Syntax::nil().erase(), f: _ => @list.List([]) }
+    Empty => { syn: Syntax::nil().erase(), f: _ => @list.List([]), }
     More((skipx, synx), tail=rest) => {
-      let { syn: synrest, f: frest } = t2extravals_interp_seq_rule0(rest)
+      let { syn: synrest, f: frest, } = t2extravals_interp_seq_rule0(rest)
       let rule = interp_syntax_class(synx)
       let fx = rule.rule_act
       let f = (v : SynValue) => {
@@ -509,7 +506,7 @@ fn t2extravals_interp_seq_rule0(
           rest.prepend(x)
         }
       }
-      { syn: Syntax::snoc(synrest, rule.rule_syntax).erase(), f }
+      { syn: Syntax::snoc(synrest, rule.rule_syntax).erase(), f, }
     }
   }
 }
@@ -518,7 +515,7 @@ fn t2extravals_interp_seq_rule0(
 fn t2extravals_interp_seq_rule(
   toks : @list.List[(Bool, SyntaxClass)],
 ) -> SyntaxClassRule raise {
-  let { syn, f } = t2extravals_interp_seq_rule0(toks.rev())
+  let { syn, f, } = t2extravals_interp_seq_rule0(toks.rev())
   let f = (x : SynValue) => quote_of_tuple(f(x).rev())
   syntax_rule(Syntax::seq(syn), f)
 }
@@ -557,26 +554,20 @@ fn init_tac2extravals_3() -> Unit {
     of_anti(id => quote_of_ident(id), id)
   })
   t2extravals_add_expr_syntax_class("bindings", q_bindings, of_bindings)
-  t2extravals_add_expr_syntax_class("with_bindings", q_with_bindings, of_bindings)
   t2extravals_add_expr_syntax_class(
-    "intropattern",
-    q_intropattern,
-    of_intro_pattern,
+    "with_bindings", q_with_bindings, of_bindings,
   )
   t2extravals_add_expr_syntax_class(
-    "intropatterns",
-    q_intropatterns,
-    of_intro_patterns,
+    "intropattern", q_intropattern, of_intro_pattern,
   )
   t2extravals_add_expr_syntax_class(
-    "destruction_arg",
-    q_destruction_arg,
-    of_destruction_arg,
+    "intropatterns", q_intropatterns, of_intro_patterns,
   )
   t2extravals_add_expr_syntax_class(
-    "induction_clause",
-    q_induction_clause,
-    of_induction_clause,
+    "destruction_arg", q_destruction_arg, of_destruction_arg,
+  )
+  t2extravals_add_expr_syntax_class(
+    "induction_clause", q_induction_clause, of_induction_clause,
   )
   t2extravals_add_expr_syntax_class("conversion", q_conversion, of_conversion)
   t2extravals_add_expr_syntax_class("orient", q_orient, x => of_orient(x))
@@ -584,33 +575,25 @@ fn init_tac2extravals_3() -> Unit {
   t2extravals_add_expr_syntax_class("clause", q_clause, of_clause)
   t2extravals_add_expr_syntax_class("hintdb", q_hintdb, of_hintdb)
   t2extravals_add_expr_syntax_class(
-    "occurrences",
-    q_occurrences,
-    of_occurrences,
+    "occurrences", q_occurrences, of_occurrences,
   )
   t2extravals_add_expr_syntax_class("dispatch", q_dispatch, x => of_dispatch(x))
   t2extravals_add_expr_syntax_class(
-    "strategy",
-    q_strategy_flag,
-    of_strategy_flag,
+    "strategy", q_strategy_flag, of_strategy_flag,
   )
-  t2extravals_add_expr_syntax_class("reference", q_reference, quote_of_reference)
   t2extravals_add_expr_syntax_class(
-    "move_location",
-    q_move_location,
-    of_move_location,
+    "reference", q_reference, quote_of_reference,
+  )
+  t2extravals_add_expr_syntax_class(
+    "move_location", q_move_location, of_move_location,
   )
   t2extravals_add_expr_syntax_class("pose", q_pose, of_pose)
   t2extravals_add_expr_syntax_class("assert", q_assert, of_assertion)
   t2extravals_add_expr_syntax_class(
-    "constr_matching",
-    q_constr_matching,
-    of_constr_matching,
+    "constr_matching", q_constr_matching, of_constr_matching,
   )
   t2extravals_add_expr_syntax_class(
-    "goal_matching",
-    q_goal_matching,
-    of_goal_matching,
+    "goal_matching", q_goal_matching, of_goal_matching,
   )
   t2extravals_add_expr_syntax_class("format", @parsing.lstring, of_format)
   t2extravals_add_expr_syntax_class("module", @parsing.qualid, x => of_module(x))

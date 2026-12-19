@@ -10,8 +10,8 @@ priv enum UFNode[A] {
 
 ///|
 /// Imperative partition structure.
-pub struct UnionFind[A] {
-  priv mut map : @sorted_map.SortedMap[A, Ref[UFNode[A]]]
+struct UnionFind[A] {
+  mut map : @sorted_map.SortedMap[A, Ref[UFNode[A]]]
 }
 
 ///|

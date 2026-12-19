@@ -18,7 +18,10 @@ priv struct VConvBox[S, E] {
 }
 
 ///|
-fn[S, E] vfail_check(box : VConvBox[S, E], r : Result[S, E?]) -> S raise NotConvertible {
+fn[S, E] vfail_check(
+  box : VConvBox[S, E],
+  r : Result[S, E?],
+) -> S raise NotConvertible {
   match r {
     Ok(s) => s
     Err(None) => raise NotConvertible
@@ -152,7 +155,7 @@ fn[S, E] conv_val(
   box : VConvBox[S, E],
   env : Env,
   pb : ConvPb,
-  k : Int,
+  k : Int32,
   v1 : Value,
   v2 : Value,
   cu : S,
@@ -190,7 +193,7 @@ fn[S, E] conv_whd(
   box : VConvBox[S, E],
   env : Env,
   pb : ConvPb,
-  k : Int,
+  k : Int32,
   whd1 : VKind,
   whd2 : VKind,
   cu : S,
@@ -297,7 +300,7 @@ fn[S, E] conv_atom(
   box : VConvBox[S, E],
   env : Env,
   pb : ConvPb,
-  k : Int,
+  k : Int32,
   a1 : Atom,
   stk1 : @list.List[VZipper],
   a2 : Atom,
@@ -376,7 +379,7 @@ fn[S, E] conv_atom(
 fn[S, E] conv_stack(
   box : VConvBox[S, E],
   env : Env,
-  k : Int,
+  k : Int32,
   stk1 : @list.List[VZipper],
   stk2 : @list.List[VZipper],
   cu : S,
@@ -438,7 +441,7 @@ fn[S, E] conv_fun(
   box : VConvBox[S, E],
   env : Env,
   pb : ConvPb,
-  k : Int,
+  k : Int32,
   f1 : Value,
   f2 : Value,
   cu : S,
@@ -456,7 +459,7 @@ fn[S, E] conv_fun(
 fn[S, E] conv_fix(
   box : VConvBox[S, E],
   env : Env,
-  k : Int,
+  k : Int32,
   f1 : Value,
   f2 : Value,
   cu : S,
@@ -497,7 +500,7 @@ fn same_fix(f1 : Value, f2 : Value) -> Bool {
 fn[S, E] conv_cofix(
   box : VConvBox[S, E],
   env : Env,
-  k : Int,
+  k : Int32,
   cf1 : Value,
   cf2 : Value,
   cu : S,
@@ -538,8 +541,8 @@ fn same_closure_value(v1 : Value, v2 : Value) -> Bool {
 fn[S, E] conv_arguments(
   box : VConvBox[S, E],
   env : Env,
-  from? : Int = 0,
-  k : Int,
+  from~ : Int32 = 0,
+  k : Int32,
   args1 : Value,
   args2 : Value,
   cu : S,
@@ -595,7 +598,7 @@ pub fn[S, E] vm_conv_gen(
       t2,
     )
   }
-  let box : VConvBox[S, E] = { cmp, err: Ref(None) }
+  let box : VConvBox[S, E] = { cmp, err: Ref(None), }
   try {
     // Is it more efficient to share here?
     let v1 = vm_val_of_constr(share=true, env, sigma, t1)
@@ -642,7 +645,16 @@ pub fn vm_conv(
   if b {
     Ok(())
   } else {
-    match vm_conv_gen(cv_pb, empty_evars(env), env, univs, checked_universes, t1, t2) {
+    match
+      vm_conv_gen(
+        cv_pb,
+        empty_evars(env),
+        env,
+        univs,
+        checked_universes,
+        t1,
+        t2,
+      ) {
       Ok(_) => Ok(())
       Err(None) => Err(())
       Err(Some(_)) => abort("Vconv.vm_conv: unexpected universe error")

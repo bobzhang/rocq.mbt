@@ -6,10 +6,11 @@
 /// [(nl as s)?]: [is_nl s] / [s <> None] is whether the lexeme ends with a
 /// newline character.
 fn ends_with_nl(lb : Lexbuf) -> Bool {
-  lb.curr_pos > lb.start_pos && {
+  lb.curr_pos > lb.start_pos &&
+  ({
     let c = bch(lb.buf, lb.curr_pos - 1)
     c == '\n' || c == '\r'
-  }
+  })
 }
 
 ///|
@@ -110,8 +111,7 @@ fn coq_main(lb : Lexbuf, bol : Bool) -> Unit raise {
           let (_, i) = count_spaces(lb.lexeme())
           let s = bsub(lb.lexeme(), i, lb.lexeme().length() - i)
           new_lines(s.length(), lb)
-          if !(in_proof.val is Some(_) &&
-            (prefs.val.gallina || prefs.val.light)) {
+          if !(in_proof.val is Some(_) && (prefs.val.gallina || prefs.val.light)) {
             out_empty_line_of_code()
           }
           bol = true
@@ -397,15 +397,15 @@ fn coq_bol(lb : Lexbuf) -> Unit raise {
 /// assumptions middle conclusions] (the conclusions most recent first).
 priv enum DocState {
   DocBol
-  DocListBol(Array[Int])
-  Doc(Array[Int]?)
-  InfRules(Array[Int]?)
-  InfAssumptions(Array[Int]?, Array[(Int, String)])
+  DocListBol(Array[Int32])
+  Doc(Array[Int32]?)
+  InfRules(Array[Int32]?)
+  InfAssumptions(Array[Int32]?, Array[(Int32, String)])
   InfConclusion(
-    Array[Int]?,
-    Array[(Int, String)],
-    (Int, String, String?),
-    Array[(Int, String)]
+    Array[Int32]?,
+    Array[(Int32, String)],
+    (Int32, String, String?),
+    Array[(Int32, String)],
   )
 }
 
@@ -429,11 +429,7 @@ let doc_bol_rules : Array[Re] = [
     ),
     r_opt(r_seq([r_plus(r_ch('*')), re_nl])),
   ]),
-  r_seq([
-    r_opt(r_seq([r_star(re_space_nl), re_nl])),
-    re_sps,
-    r_plus(r_ch('-')),
-  ]),
+  r_seq([r_opt(r_seq([r_star(re_space_nl), re_nl])), re_sps, r_plus(r_ch('-'))]),
   r_seq([r_star(re_space_nl), re_nl]),
   r_seq([r_lit("<<"), re_sps, re_nl]),
   r_lit("<<"),
@@ -493,13 +489,7 @@ let re_not_newline : Re = r_nset([('\n', '\n')])
 
 ///|
 let inf_rules_assumptions_rules : Array[Re] = [
-  r_seq([
-    re_sps,
-    r_lit("---"),
-    r_star(r_ch('-')),
-    r_star(re_not_newline),
-    re_nl,
-  ]),
+  r_seq([re_sps, r_lit("---"), r_star(r_ch('-')), r_star(re_not_newline), re_nl]),
   r_seq([r_star(re_not_newline), re_nl]),
 ]
 
@@ -510,7 +500,7 @@ let inf_rules_conclusion_rules : Array[Re] = [
 ]
 
 ///|
-fn bol_of_indents(indents : Array[Int]?) -> DocState {
+fn bol_of_indents(indents : Array[Int32]?) -> DocState {
   match indents {
     Some(ls) => DocListBol(ls)
     None => DocBol
@@ -542,7 +532,7 @@ fn doc_main(lb : Lexbuf, st : DocState) -> Bool raise {
             // [s]: up to the last newline character; [line]: the rest
             let mut k = lexeme.length()
             while k > 0 &&
-              !(bch(lexeme, k - 1) == '\n' || bch(lexeme, k - 1) == '\r') {
+                  !(bch(lexeme, k - 1) == '\n' || bch(lexeme, k - 1) == '\r') {
               k -= 1
             }
             let s = bsub(lexeme, 0, k)
@@ -890,7 +880,12 @@ fn doc_main(lb : Lexbuf, st : DocState) -> Bool raise {
               }
               None => (dashes_and_name, None)
             }
-            st = InfConclusion(indents, assumptions.rev(), (spaces, dashes, name), [])
+            st = InfConclusion(
+              indents,
+              assumptions.rev(),
+              (spaces, dashes, name),
+              [],
+            )
           }
           _ => {
             // if it's not the horizontal line, it's an assumption
@@ -941,7 +936,7 @@ fn doc_bol(lb : Lexbuf) -> Bool raise {
 }
 
 ///|
-fn doc(indents : Array[Int]?, lb : Lexbuf) -> Bool raise {
+fn doc(indents : Array[Int32]?, lb : Lexbuf) -> Bool raise {
   doc_main(lb, Doc(indents))
 }
 
@@ -1847,8 +1842,8 @@ fn coq_file(f : String, m : String) -> Unit raise {
   reset()
   let c = open_in(f)
   let lb = Lexbuf::from_string(c.data)
-  lb.curr_p = { ..lb.curr_p, pos_fname: f }
-  lb.start_p = { ..lb.start_p, pos_fname: f }
+  lb.curr_p = { ..lb.curr_p, pos_fname: f, }
+  lb.start_p = { ..lb.start_p, pos_fname: f, }
   current_library.val = m
   out_initialize()
   out_start_module()

@@ -16,6 +16,7 @@ pub enum Empty {}
 /// [Util.Empty.abort]
 pub fn[A] Empty::abort(self : Empty) -> A {
   match self {
+
   }
 }
 
@@ -38,8 +39,8 @@ pub(all) struct CaseInfoPattern {
 pub(all) enum ConstrPatternR[I] {
   PRef(@kernel.GlobRef)
   PVar(String)
-  PEvar(Int, @list.List[ConstrPatternR[I]])
-  PRel(Int)
+  PEvar(Int32, @list.List[ConstrPatternR[I]])
+  PRel(Int32)
   PApp(ConstrPatternR[I], Array[ConstrPatternR[I]])
   PSoApp(String, @list.List[ConstrPatternR[I]])
   PProj(@kernel.Projection, ConstrPatternR[I])
@@ -55,15 +56,15 @@ pub(all) enum ConstrPatternR[I] {
     CaseInfoPattern,
     (Array[@kernel.Name], ConstrPatternR[I])?,
     ConstrPatternR[I],
-    @list.List[(Int, Array[@kernel.Name], ConstrPatternR[I])]
+    @list.List[(Int32, Array[@kernel.Name], ConstrPatternR[I])],
   )
   PFix(
-    (Array[Int], Int),
-    (Array[@kernel.Name], Array[ConstrPatternR[I]], Array[ConstrPatternR[I]])
+    (Array[Int32], Int32),
+    (Array[@kernel.Name], Array[ConstrPatternR[I]], Array[ConstrPatternR[I]]),
   )
   PCoFix(
-    Int,
-    (Array[@kernel.Name], Array[ConstrPatternR[I]], Array[ConstrPatternR[I]])
+    Int32,
+    (Array[@kernel.Name], Array[ConstrPatternR[I]], Array[ConstrPatternR[I]]),
   )
   PInt(Int64)
   PFloat(Double)

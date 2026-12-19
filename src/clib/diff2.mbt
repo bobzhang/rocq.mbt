@@ -44,8 +44,8 @@ pub(all) struct Diff2SeqType[T, E] {
 
 ///|
 /// [Diff2.S]: the result of [Diff2.Make].
-pub struct Diff2[T, E] {
-  priv seq : Diff2SeqType[T, E]
+struct Diff2[T, E] {
+  seq : Diff2SeqType[T, E]
 }
 
 ///|

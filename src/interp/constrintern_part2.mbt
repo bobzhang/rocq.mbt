@@ -55,7 +55,10 @@ fn cint_find_fresh_name(
   avoid : @sorted_set.SortedSet[String],
   id : String,
 ) -> String {
-  let fold_atom = (a : NotationArgKind[_, _, _], accu : @sorted_set.SortedSet[String]) => {
+  let fold_atom = (
+    a : NotationArgKind[_, _, _],
+    accu : @sorted_set.SortedSet[String],
+  ) => {
     let ids = match a {
       NtnTypeArgConstr(c) => free_vars_of_constr_expr(c)
       NtnTypeArgPattern((c, _)) => free_vars_of_cases_pattern_expr(c)
@@ -63,11 +66,9 @@ fn cint_find_fresh_name(
     }
     ids.union(accu)
   }
-  let fvs1 = subst.fold(init=avoid, (accu, _, a) => cint_fold_ntn_arg(
-    fold_atom,
-    a.0,
-    accu,
-  ))
+  let fvs1 = subst.fold(init=avoid, (accu, _, a) => {
+    cint_fold_ntn_arg(fold_atom, a.0, accu)
+  })
   let fvs2 = renaming.fold(init=fvs1, (accu, _, x) => accu.insert(x))
   // TODO binders
   @engine.next_ident_away_from(id, id => fvs2.contains(id))
@@ -76,14 +77,23 @@ fn cint_find_fresh_name(
 ///|
 /// [fold_arg] of [find_fresh_name].
 fn cint_fold_ntn_arg(
-  fold_atom : (NotationArgKind[ConstrExpr, KindedCasesPatternExpr, @list.List[LocalBinderExpr]], @sorted_set.SortedSet[String]) -> @sorted_set.SortedSet[String],
+  fold_atom : (
+    NotationArgKind[
+      ConstrExpr,
+      KindedCasesPatternExpr,
+      @list.List[LocalBinderExpr],
+    ],
+    @sorted_set.SortedSet[String],
+  ) -> @sorted_set.SortedSet[String],
   a : NotationArgTypeExpr,
   accu : @sorted_set.SortedSet[String],
 ) -> @sorted_set.SortedSet[String] {
   match a {
     NtnTypeArg(a) => fold_atom(a, accu)
     NtnTypeArgList(l) | NtnTypeArgTuple(l) =>
-      l.rev().fold(init=accu, (accu, a) => cint_fold_ntn_arg(fold_atom, a, accu))
+      l
+      .rev()
+      .fold(init=accu, (accu, a) => cint_fold_ntn_arg(fold_atom, a, accu))
   }
 }
 
@@ -107,9 +117,7 @@ fn cint_out_patvar(p : CasesPatternExpr) -> @lib.CAst[@kernel.Name] {
 
 ///|
 /// [canonize_type]
-fn cint_canonize_type(
-  t : @pretyping.GlobConstr?,
-) -> @pretyping.GlobConstr? {
+fn cint_canonize_type(t : @pretyping.GlobConstr?) -> @pretyping.GlobConstr? {
   match t {
     None => None
     Some(t2) =>
@@ -148,7 +156,10 @@ fn cint_set_type(
 /// [cook_pattern ((disjpat, ids), id)]
 fn cint_cook_pattern(
   p : CintPatBinder,
-) -> (((@list.List[String], @list.List[@pretyping.CasesPattern]), String)?, @kernel.Name) {
+) -> (
+  ((@list.List[String], @list.List[@pretyping.CasesPattern]), String)?,
+  @kernel.Name,
+) {
   let ((disjpat, ids), id) = p
   match disjpat {
     More(pat, tail=Empty) if pat.get() is PatVar(na) => (None, na)
@@ -168,7 +179,10 @@ fn cint_extract_pattern_from_binder(
 ) raise {
   match b.get() {
     GLocalDef(_) =>
-      @lib.user_err(loc?=b.loc, @lib.str("Local definitions not supported here."))
+      @lib.user_err(
+        loc?=b.loc,
+        @lib.str("Local definitions not supported here."),
+      )
     GLocalAssum(na, _, bk, t) => (None, na, bk, t)
     GLocalPattern(patl, id, bk, ty) => {
       let (pat, na) = cint_cook_pattern((patl, id))
@@ -294,7 +308,7 @@ fn cint_get_pattern(
       NtnTypeVar(
         scopes,
         NtnTypeVarPattern(_)
-        | NtnTypeVarConstr(NtnConstrForConstrAndPatternForPattern)
+        | NtnTypeVarConstr(NtnConstrForConstrAndPatternForPattern),
       ),
     ) => {
       cint_check_explicit(bk)
@@ -315,8 +329,9 @@ fn cint_get_binder_opt(
       NtnTypeVar(
         scopes,
         NtnTypeVarPattern(
-          (NtnBinderParsedAsBinder | NtnBinderParsedAsSomeBinderKind(_)) as k
-        )
+          NtnBinderParsedAsBinder
+          | NtnBinderParsedAsSomeBinderKind(_) as k,
+        ),
       ),
     ) => Some(((c, bk), (cint_only_ntn_binder_kind(k), scopes)))
     (
@@ -350,16 +365,18 @@ fn cint_get_binders(
   x : (NotationArgTypeExpr, NotationVarType),
 ) -> (@list.List[LocalBinderExpr], CintNtnScopes) raise {
   match x {
-    (NtnTypeArg(NtnTypeArgBinders(bl)), NtnTypeVar(scopes, NtnTypeVarBinders(_))) =>
-      (bl, scopes)
+    (NtnTypeArg(NtnTypeArgBinders(bl)), NtnTypeVar(scopes, NtnTypeVarBinders(_))
+    ) => (bl, scopes)
     (
       NtnTypeArgList(l),
       NtnTypeVar(scopes, NtnTypeVarBinders(NtnBinderParsedAsConstr(k))),
     ) => {
-      let bl = l.map(a => match a {
-        NtnTypeArg(NtnTypeArgConstr(a)) =>
-          CLocalPattern(cint_cases_pattern_of_binder_as_constr(a, k))
-        _ => abort("Ill-typed notation variable.")
+      let bl = l.map(a => {
+        match a {
+          NtnTypeArg(NtnTypeArgConstr(a)) =>
+            CLocalPattern(cint_cases_pattern_of_binder_as_constr(a, k))
+          _ => abort("Ill-typed notation variable.")
+        }
       })
       (bl, scopes)
     }
@@ -399,7 +416,8 @@ fn cint_traverse_binder(
 ) raise {
   let (renaming, env) = e
   match na {
-    Anonymous => ((renaming, env), None, Anonymous, Explicit, cint_set_type(ty, None))
+    Anonymous =>
+      ((renaming, env), None, Anonymous, Explicit, cint_set_type(ty, None))
     Name(id) => {
       let test_kind : CintTestKind = (loc, g) => cint_test_kind_tolerant(loc, g)
       try {
@@ -408,7 +426,13 @@ fn cint_traverse_binder(
         let pat = coerce_to_cases_pattern_expr(
           cint_get_term(cint_find(id, subst)).0,
         )
-        let (env, pat, bk, t) = intern_pat(test_kind, ntnvars, env, Explicit, pat)
+        let (env, pat, bk, t) = intern_pat(
+          test_kind,
+          ntnvars,
+          env,
+          Explicit,
+          pat,
+        )
         let (pat, na) = cint_cook_pattern(pat)
         ((renaming, env), pat, na, bk, cint_set_type(ty, Some(t)))
       } catch {
@@ -435,7 +459,9 @@ fn cint_traverse_binder(
               ((renaming, env), None, na.v, bk, cint_set_type(ty, Some(ty2)))
             } else {
               // Interpret as a pattern
-              let (env, pat, bk, t) = intern_pat(test_kind, ntnvars, env, bk, pat)
+              let (env, pat, bk, t) = intern_pat(
+                test_kind, ntnvars, env, bk, pat,
+              )
               let (pat, na) = cint_cook_pattern(pat)
               ((renaming, env), pat, na, bk, cint_set_type(ty, Some(t)))
             }
@@ -450,7 +476,13 @@ fn cint_traverse_binder(
                 // variables outside the notation (i.e. in the substitution)
                 let id2 = cint_find_fresh_name(renaming, subst, avoid, id)
                 let renaming = renaming.insert(id, id2)
-                ((renaming, env), None, Name(id2), Explicit, cint_set_type(ty, None))
+                (
+                  (renaming, env),
+                  None,
+                  Name(id2),
+                  Explicit,
+                  cint_set_type(ty, None),
+                )
               }
             e => raise e
           }
@@ -482,7 +514,10 @@ fn[T] cint_error_cannot_coerce_wildcard_term(loc : @lib.Loc?) -> T raise {
 fn[T] cint_error_cannot_coerce_disjunctive_pattern_term(
   loc : @lib.Loc?,
 ) -> T raise {
-  @lib.user_err(loc?, @lib.str("Cannot turn a disjunctive pattern into a term."))
+  @lib.user_err(
+    loc?,
+    @lib.str("Cannot turn a disjunctive pattern into a term."),
+  )
 }
 
 ///|
@@ -553,9 +588,11 @@ fn cint_flatten_generalized_binders_if_any(
     l =>
       // if l has more than one element, this means we had a generalized
       // binder
-      l.map(a => match a.get() {
-        GLocalAssum(Name(id), _, _, _) if id == ldots_var => AddNList
-        _ => AddBinderIter(y, a)
+      l.map(a => {
+        match a.get() {
+          GLocalAssum(Name(id), _, _, _) if id == ldots_var => AddNList
+          _ => AddBinderIter(y, a)
+        }
       })
   }
 }
@@ -565,10 +602,12 @@ fn cint_flatten_generalized_binders_if_any(
 fn cint_flatten_binders(
   bl : @list.List[LocalBinderExpr],
 ) -> @list.List[LocalBinderExpr] {
-  bl.flat_map(b => match b {
-    CLocalAssum(nal, r, bk, t) =>
-      nal.map(na => LocalBinderExpr::CLocalAssum(@list.List([na]), r, bk, t))
-    a => @list.List([a])
+  bl.flat_map(b => {
+    match b {
+      CLocalAssum(nal, r, bk, t) =>
+        nal.map(na => LocalBinderExpr::CLocalAssum(@list.List([na]), r, bk, t))
+      a => @list.List([a])
+    }
   })
 }
 
@@ -649,11 +688,7 @@ fn cint_subst_var(
           (loc, g) => cint_test_kind_pattern_in_notation(loc, g)
         }
         let (_, ((disjpat, _), _), _, _) = intern_pat(
-          test_kind,
-          ntnvars,
-          env,
-          bk,
-          pat,
+          test_kind, ntnvars, env, bk, pat,
         )
         // TODO: use cast?
         match disjpat {
@@ -723,7 +758,8 @@ fn cint_inst_aux_letin(
   let loc = ctx.loc
   let (actions, terminator, iter) = it
   match actions {
-    Empty => cint_inst_aux(ctx, (terms, None, None), (renaming, env), terminator)
+    Empty =>
+      cint_inst_aux(ctx, (terms, None, None), (renaming, env), terminator)
     More(AddPreBinderIter(y, binder), tail=rest) => {
       let (env, binders) = cint_intern_local_binder_aux(
         dump=true,
@@ -733,11 +769,13 @@ fn cint_inst_aux_letin(
         binder,
       )
       let binders = cint_flatten_generalized_binders_if_any(y, binders)
-      cint_inst_aux_letin(ctx, terms, renaming, env, (
-        binders.concat(rest),
-        terminator,
-        iter,
-      ))
+      cint_inst_aux_letin(
+        ctx,
+        terms,
+        renaming,
+        env,
+        (binders.concat(rest), terminator, iter),
+      )
     }
     More(AddBinderIter(y, binder), tail=rest) =>
       // [y] is the placeholder for the [binder] in [iter]
@@ -770,7 +808,13 @@ fn cint_inst_aux_letin(
           None,
           c,
           t,
-          cint_inst_aux_letin(ctx, terms, renaming, env, (rest, terminator, iter)),
+          cint_inst_aux_letin(
+            ctx,
+            terms,
+            renaming,
+            env,
+            (rest, terminator, iter),
+          ),
         ),
         loc?,
       )
@@ -780,9 +824,13 @@ fn cint_inst_aux_letin(
         GApp(
           @lib.DAst::make(GVar(ldots_var), loc?),
           @list.List([
-            cint_inst_aux_letin(ctx, terms, renaming, env, (
-              rest, terminator, iter,
-            )),
+            cint_inst_aux_letin(
+              ctx,
+              terms,
+              renaming,
+              env,
+              (rest, terminator, iter),
+            ),
           ]),
         ),
         loc?,
@@ -833,16 +881,15 @@ fn cint_inst_aux(
         @library.NotFound =>
           try {
             let (bl, _) = cint_get_binders(cint_find(x, subst))
-            let (_, bl2) = bl.fold(
-              init=(env, @list.List([])),
-              (acc, b) => cint_intern_local_binder_aux(
+            let (_, bl2) = bl.fold(init=(env, @list.List([])), (acc, b) => {
+              cint_intern_local_binder_aux(
                 dump=true,
                 ctx.intern,
                 ctx.ntnvars,
                 acc,
                 b,
-              ),
-            )
+              )
+            })
             cint_terms_of_binders(if revert { bl2 } else { bl2.rev() })
           } catch {
             @library.NotFound =>
@@ -858,14 +905,17 @@ fn cint_inst_aux(
             @library.qualid_basename(qid) == ldots_var => AddNList
           _ =>
             AddTermIter(
-              subst.insert(y, (
-                NtnTypeArg(NtnTypeArgConstr(a)),
-                NtnTypeVar(
-                  scopes,
-                  // Does not matter:
-                  NtnTypeVarConstr(NtnConstrForConstrAndPatternForPattern),
+              subst.insert(
+                y,
+                (
+                  NtnTypeArg(NtnTypeArgConstr(a)),
+                  NtnTypeVar(
+                    scopes,
+                    // Does not matter:
+                    NtnTypeVarConstr(NtnConstrForConstrAndPatternForPattern),
+                  ),
                 ),
-              )),
+              ),
             )
         }
       }
@@ -880,16 +930,14 @@ fn cint_inst_aux(
     NHole(knd) => {
       let knd : @engine.GlobEvarKind = match knd {
         GBinderType(Name(id) as na) => {
-          let na = try {
-            coerce_to_name(cint_get_term(cint_find(id, terms)).0).v
-          } catch {
-            @library.NotFound =>
-              match renaming.get(id) {
-                Some(id2) => Name(id2)
-                None => na
-              }
-            e => raise e
-          }
+          let na = coerce_to_name(cint_get_term(cint_find(id, terms)).0).v catch {
+              @library.NotFound =>
+                match renaming.get(id) {
+                  Some(id2) => Name(id2)
+                  None => na
+                }
+              e => raise e
+            }
           GBinderType(na)
         }
         _ => knd
@@ -926,17 +974,19 @@ fn cint_inst_aux(
           _ => cint_error_cannot_coerce_disjunctive_pattern_term(c.loc)
         }
       }
-      let get_glob = (id : String) => match subst.get(id) {
-        None => None
-        Some(a) =>
-          match cint_get_term_opt(a) {
-            Some(v) => Some(glob_of_term(v))
-            None =>
-              match cint_get_binder_opt(a) {
-                Some(v) => Some(glob_of_binder(v))
-                None => None
-              }
-          }
+      let get_glob = (id : String) => {
+        match subst.get(id) {
+          None => None
+          Some(a) =>
+            match cint_get_term_opt(a) {
+              Some(v) => Some(glob_of_term(v))
+              None =>
+                match cint_get_binder_opt(a) {
+                  Some(v) => Some(glob_of_binder(v))
+                  None => None
+                }
+            }
+        }
       }
       let arg = generic_substitute_notation(ctx.ntnvars, get_glob, arg)
       @lib.DAst::make(GGenarg(arg), loc?)
@@ -951,9 +1001,11 @@ fn cint_inst_aux(
         let bl = if revert { bl.rev() } else { bl }
         // We isolate let-ins which do not contribute to the repeated
         // pattern
-        let l = bl.map(b => match b {
-          CLocalDef(na, _, c, t) => AddLetIn(na, c, t)
-          binder => AddPreBinderIter(y, binder)
+        let l = bl.map(b => {
+          match b {
+            CLocalDef(na, _, c, t) => AddLetIn(na, c, t)
+            binder => AddPreBinderIter(y, binder)
+          }
         })
         // We stack the binders to iterate or let-ins to insert
         cint_inst_aux(
@@ -988,16 +1040,18 @@ fn cint_inst_aux(
     t =>
       glob_constr_of_notation_constr_with_binders(
         loc?,
-        (e, na, ty) => cint_traverse_binder(
-          ctx.intern_pat,
-          ctx.ntnvars,
-          subst,
-          binderopt,
-          ctx.avoid,
-          e,
-          na,
-          ty,
-        ),
+        (e, na, ty) => {
+          cint_traverse_binder(
+            ctx.intern_pat,
+            ctx.ntnvars,
+            subst,
+            binderopt,
+            ctx.avoid,
+            e,
+            na,
+            ty,
+          )
+        },
         (e, c) => cint_inst_aux(ctx, substs, e, c),
         h=cint_binder_status_fun(),
         subinfos,
@@ -1022,7 +1076,7 @@ fn cint_instantiate_notation_constr(
   // binders of the expression by variables bound by the notation (see
   // #3892)
   let avoid = @sorted_set.SortedSet::from_iter(ntnvars.keys())
-  let ctx = { loc, intern, intern_pat, ntnvars, subst, avoid }
+  let ctx = { loc, intern, intern_pat, ntnvars, subst, avoid, }
   cint_inst_aux(ctx, (subst, None, None), infos, c)
 }
 
@@ -1049,15 +1103,17 @@ fn cint_split_by_type(
 /// The [intern_pat] closure used for notations
 /// ([intern_cases_pattern_as_binder ~dump:true intern]).
 fn cint_intern_pat_of(intern : CintIntern) -> CintInternPat {
-  (test_kind, ntnvars, env, bk, p) => cint_intern_cases_pattern_as_binder(
-    dump=true,
-    intern,
-    test_kind,
-    ntnvars,
-    env,
-    bk,
-    p,
-  )
+  (test_kind, ntnvars, env, bk, p) => {
+    cint_intern_cases_pattern_as_binder(
+      dump=true,
+      intern,
+      test_kind,
+      ntnvars,
+      env,
+      bk,
+      p,
+    )
+  }
 }
 
 ///|
@@ -1260,9 +1316,7 @@ fn cint_intern_sort_name(
       match local_ {
         Some(u) => GUniv(u)
         None =>
-          try {
-            GUniv(@kernel.Level::make(@library.Nametab::locate_universe(qid)))
-          } catch {
+          GUniv(@kernel.Level::make(@library.Nametab::locate_universe(qid))) catch {
             @library.NotFound =>
               if is_id && local_univs.unb_univs {
                 GLocalUniv(
@@ -1305,9 +1359,7 @@ fn cint_intern_quality(
       match local_ {
         Some(u) => GQuality(QVar(u))
         None =>
-          try {
-            GQuality(@library.quality.locate(qid))
-          } catch {
+          GQuality(@library.quality.locate(qid)) catch {
             @library.NotFound =>
               if is_id && local_univs.unb_univs {
                 GLocalQVar(
@@ -1357,10 +1409,9 @@ fn cint_intern_sort(
   (
     q,
     cint_map_glob_sort_gen(
-      (l : @list.List[(SortNameExpr, Int)]) => l.map(p => (
-        cint_intern_sort_name(local_univs, p.0),
-        p.1,
-      )),
+      (l : @list.List[(SortNameExpr, Int32)]) => {
+        l.map(p => (cint_intern_sort_name(local_univs, p.0), p.1))
+      },
       l,
     ),
   )
@@ -1375,11 +1426,12 @@ fn cint_intern_instance(
   match i {
     None => None
     Some(i) => {
-      let qs = i.univannot_qualities.map(q => cint_intern_quality(local_univs, q))
-      let us = i.univannot_levels.map(l => cint_map_glob_sort_gen(
-        s => cint_intern_sort_name(local_univs, s),
-        l,
-      ))
+      let qs = i.univannot_qualities.map(q => {
+        cint_intern_quality(local_univs, q)
+      })
+      let us = i.univannot_levels.map(l => {
+        cint_map_glob_sort_gen(s => cint_intern_sort_name(local_univs, s), l)
+      })
       Some({
         qualities: qs,
         extensible_qualities: i.univannot_extensible_qualities,
@@ -1398,9 +1450,7 @@ pub fn intern_name_alias(
 ) -> (@kernel.GlobRef, @pretyping.GlobInstance?)? raise {
   match c.v {
     CRef(qid, u) => {
-      let r = try {
-        Some(cint_intern_extended_global_of_qualid(qid))
-      } catch {
+      let r = Some(cint_intern_extended_global_of_qualid(qid)) catch {
         @library.NotFound => None
         e => raise e
       }
@@ -1409,7 +1459,8 @@ pub fn intern_name_alias(
         Some(r) =>
           match global_of_extended_global(r) {
             None => None
-            Some(r) => Some((r, cint_intern_instance(cint_empty_local_univs(), u)))
+            Some(r) =>
+              Some((r, cint_intern_instance(cint_empty_local_univs(), u)))
           }
       }
     }
@@ -1423,13 +1474,12 @@ fn cint_intern_field_ref(
   qid : @library.Qualid,
 ) -> (@kernel.GlobRef, @pretyping.Structure) raise {
   let r = try {
-    match global_of_extended_global(cint_intern_extended_global_of_qualid(qid)) {
+    match
+      global_of_extended_global(cint_intern_extended_global_of_qualid(qid)) {
       None => None
       Some(ConstRef(c) as x) =>
-        match @pretyping.Structure::find_from_projection(
-          @library.Global::env(),
-          c,
-        ) {
+        match
+          @pretyping.Structure::find_from_projection(@library.Global::env(), c) {
           Some(s) => Some((x, s))
           None => raise @library.NotFound
         }
@@ -1463,7 +1513,11 @@ fn cint_find_appl_head_data(
   env : InternEnv,
   lvar : (LtacSign, CintNtnVars),
   c : @pretyping.GlobConstr,
-) -> (@lib.CAst[@kernel.GlobRef]?, @list.List[ImplicitsList], @list.List[Subscopes]) {
+) -> (
+  @lib.CAst[@kernel.GlobRef]?,
+  @list.List[ImplicitsList],
+  @list.List[Subscopes],
+) {
   let ntnvars = lvar.1
   let loc = c.loc
   match c.get() {
@@ -1540,7 +1594,9 @@ fn cint_check_no_explicitation(
 ///|
 /// [Structure.projection_nparams], raising [NotFound] (OCaml's
 /// [Not_found]) if [cst] is not a projection.
-fn cint_projection_nparams(cst : @kernel.Constant) -> Int raise @library.NotFound {
+fn cint_projection_nparams(
+  cst : @kernel.Constant,
+) -> Int32 raise @library.NotFound {
   match @pretyping.Structure::projection_nparams(@library.Global::env(), cst) {
     Some(n) => n
     None => raise @library.NotFound
@@ -1555,12 +1611,13 @@ fn cint_find_projection_data(
   @kernel.Constant,
   @pretyping.GlobInstance?,
   @list.List[@pretyping.GlobConstr],
-  Int,
+  Int32,
 )? raise @library.NotFound {
   match c.get() {
     GApp(r, l) =>
       match r.get() {
-        GRef(ConstRef(cst), us) => Some((cst, us, l, cint_projection_nparams(cst)))
+        GRef(ConstRef(cst), us) =>
+          Some((cst, us, l, cint_projection_nparams(cst)))
         _ => None
       }
     GRef(ConstRef(cst), us) =>
@@ -1573,8 +1630,8 @@ fn cint_find_projection_data(
 /// [glob_sort_of_level level gu]
 fn cint_glob_sort_of_level(
   level : @pretyping.GlobLevel?,
-  gu : @pretyping.GlobSortGen[@list.List[(@pretyping.GlobSortName, Int)]],
-) -> @pretyping.GlobSortGen[@list.List[(@pretyping.GlobSortName, Int)]] {
+  gu : @pretyping.GlobSortGen[@list.List[(@pretyping.GlobSortName, Int32)]],
+) -> @pretyping.GlobSortGen[@list.List[(@pretyping.GlobSortName, Int32)]] {
   match level {
     None => gu
     Some(UAnonymous(rigid~)) => UAnonymous(rigid~)
@@ -1604,7 +1661,8 @@ fn cint_intern_qualid(
     // Rule out section vars since these should have been found by
     // intern_var
     TrueGlobal(VarRef(_)) if no_secvar => raise @library.NotFound
-    TrueGlobal(ref_) => (@lib.DAst::make(GRef(ref_, us), loc?), Some(ref_), args)
+    TrueGlobal(ref_) =>
+      (@lib.DAst::make(GRef(ref_, us), loc?), Some(ref_), args)
     Abbrev(sp) => {
       let (ids, c) = Abbreviation::find_interp(sp)
       let nids = ids.length()
@@ -1628,14 +1686,16 @@ fn cint_intern_qualid(
         c,
       )
       let loc = c.loc
-      let err = () => @lib.user_err(
-        loc?,
-        @lib.str("Cannot apply a universe instance to notation ") +
-        @library.pr_qualid(qid) +
-        @lib.str(
-          " : after expansion, it does not refer to a universe-instantiable term",
-        ),
-      )
+      let err = () => {
+        @lib.user_err(
+          loc?,
+          @lib.str("Cannot apply a universe instance to notation ") +
+          @library.pr_qualid(qid) +
+          @lib.str(
+            " : after expansion, it does not refer to a universe-instantiable term",
+          ),
+        )
+      }
       let c = match (us, c.get()) {
         (None, _) => c
         (Some(_), GRef(ref_, None)) => @lib.DAst::make(GRef(ref_, us), loc?)
@@ -1729,7 +1789,11 @@ fn cint_intern_qualid_for_pattern(
       test_global(g)
       match @library.Nametab::is_warned_xref(xref) {
         Some(warn) =>
-          @library.Nametab::warn_user_warn_xref(loc?=qid.loc, warn, TrueGlobal(g))
+          @library.Nametab::warn_user_warn_xref(
+            loc?=qid.loc,
+            warn,
+            TrueGlobal(g),
+          )
         None => ()
       }
       cint_dump_extended_global(qid.loc, TrueGlobal(g))
@@ -1769,9 +1833,9 @@ fn cint_intern_qualid_for_pattern(
             let (pats1, pats2) = cint_chop(nvars, pats).unwrap()
             let subst = cint_split_by_type(
               vars,
-              pats1.map(c => NotationArgType::NtnTypeArg(
-                NtnTypeArgPattern((c, Explicit)),
-              )),
+              pats1.map(c => {
+                NotationArgType::NtnTypeArg(NtnTypeArgPattern((c, Explicit)))
+              }),
             )
             let args = args.map(a => intern_not(subst, a))
             Some((g, Some(args), pats2))
@@ -1808,8 +1872,10 @@ let cint_warn_nonprimitive_projection : @lib.WarnMsg[@library.Qualid] = @lib.CWa
   name="nonprimitive-projection-syntax",
   category=@lib.CoreCategories::syntax(),
   default=Disabled,
-  f => @library.pr_qualid(f) +
-    @lib.str(" used as a primitive projection but is not one."),
+  f => {
+    @library.pr_qualid(f) +
+    @lib.str(" used as a primitive projection but is not one.")
+  },
 )
 
 ///|
@@ -1817,7 +1883,10 @@ fn[T] cint_error_nonprojection_syntax(
   loc : @lib.Loc?,
   qid : @library.Qualid,
 ) -> T raise {
-  @lib.user_err(loc?, @library.pr_qualid(qid) + @lib.str(" is not a projection."))
+  @lib.user_err(
+    loc?,
+    @library.pr_qualid(qid) + @lib.str(" is not a projection."),
+  )
 }
 
 ///|
@@ -1906,12 +1975,7 @@ fn cint_intern_applied_reference(
   } else {
     try {
       let (res, realref, args2) = cint_intern_qualid(
-        qid,
-        intern,
-        env,
-        ntnvars,
-        us,
-        args,
+        qid, intern, env, ntnvars, us, args,
       )
       cint_check_applied_projection(isproj, realref, qid)
       (res, args2)

@@ -130,12 +130,7 @@ pub fn introduction(id : String) -> @engine.Tactic[Unit] {
       Prod(id0, t, b) =>
         tac_unsafe_intro(env, NLocalAssum(id, id0.relevance, t), relevance~, b)
       LetIn(id0, c, t, b) =>
-        tac_unsafe_intro(
-          env,
-          NLocalDef(id, id0.relevance, c, t),
-          relevance~,
-          b,
-        )
+        tac_unsafe_intro(env, NLocalDef(id, id0.relevance, c, t), relevance~, b)
       _ => raise @proofs.RefinerError(env, sigma, IntroNeedsProduct)
     }
   })
@@ -237,9 +232,9 @@ pub fn convert_leq(
 let tac_warn_clear_nohyp : @lib.WarnMsg[String] = @lib.CWarnings::create(
   name="clear-no-such-hyp",
   category=@lib.CoreCategories::tactics(),
-  (id : String) => @lib.str("No such hypothesis: ") +
-    @lib.str(id) +
-    @lib.str("."),
+  (id : String) => {
+    @lib.str("No such hypothesis: ") + @lib.str(id) + @lib.str(".")
+  },
 )
 
 ///|
@@ -297,26 +292,18 @@ fn tac_clear_gen(
 ///|
 /// [clear ids] removes hypotheses [ids] from the context.
 pub fn clear(ids : @list.List[String]) -> @engine.Tactic[Unit] {
-  let fail = (env, sigma, id, err, inglobal) => clear_dependency(
-    env,
-    sigma,
-    Some(id),
-    err,
-    inglobal,
-  )
+  let fail = (env, sigma, id, err, inglobal) => {
+    clear_dependency(env, sigma, Some(id), err, inglobal)
+  }
   tac_clear_gen(fail, ids)
 }
 
 ///|
 /// [clear_for_replacing ids]
 fn tac_clear_for_replacing(ids : @list.List[String]) -> @engine.Tactic[Unit] {
-  let fail = (env, sigma, id, err, inglobal) => replacing_dependency(
-    env,
-    sigma,
-    id,
-    err,
-    inglobal,
-  )
+  let fail = (env, sigma, id, err, inglobal) => {
+    replacing_dependency(env, sigma, id, err, inglobal)
+  }
   tac_clear_gen(fail, ids)
 }
 
@@ -508,11 +495,9 @@ pub fn rename_hyp(repl : @list.List[(String, String)]) -> @engine.Tactic[Unit] {
         tac_check_renaming(src~, dst~, env, sigma, concl)
         // All is well
         let subst = repl.map(p => (p.0, @engine.mk_var(p.1)))
-        let subst = (c : @kernel.Constr) => @engine.Vars::replace_vars(
-          sigma,
-          subst,
-          c,
-        )
+        let subst = (c : @kernel.Constr) => {
+          @engine.Vars::replace_vars(sigma, subst, c)
+        }
         let map = (sd : (@kernel.VarStatus, @kernel.NamedDecl)) => {
           let (status, decl) = sd
           let decl = decl.map(subst)
@@ -655,7 +640,7 @@ fn tac_find_name(
       tac_new_fresh_id(idl, tac_default_id(env, sigma, decl), gl)
     }
     NamingBasedOn(id, idl) => tac_new_fresh_id(idl, id, gl)
-    NamingMustBe({ loc, v: id }) => {
+    NamingMustBe({ loc, v: id, }) => {
       // When name is given, we allow to hide a global name.
       let ids_of_hyps = @proofs.pf_ids_set_of_hyps(gl)
       if !mayrepl && ids_of_hyps.contains(id) {
@@ -736,7 +721,7 @@ fn tac_clear_hyps2(
 ///|
 /// [internal_cut ?check replace id t]
 fn tac_internal_cut(
-  check? : Bool = true,
+  check~ : Bool = true,
   replace : Bool,
   id : String,
   t : @kernel.Constr,
@@ -774,7 +759,12 @@ fn tac_internal_cut(
       if check && @engine.mem_named_context_val(id, sign) {
         intro_already_declared(id)
       }
-      (@engine.push_named(ProofVar, NLocalAssum(id, r, t), env), t, concl, sigma)
+      (
+        @engine.push_named(ProofVar, NLocalAssum(id, r, t), env),
+        t,
+        concl,
+        sigma,
+      )
     }
     let nf_t = @pretyping.nf_betaiota(env, sigma, t)
     @engine.tcl_then(
@@ -783,7 +773,7 @@ fn tac_internal_cut(
         let (sigma, ev) = @engine.new_evar(env, sigma, nf_t)
         let (sigma, ev2) = @engine.new_evar(env2, sigma, concl)
         let term = @engine.mk_letin(
-          { name: Name(id), relevance: r },
+          { name: Name(id), relevance: r, },
           ev,
           t,
           @engine.Vars::subst_var(sigma, id, ev2),
@@ -805,7 +795,7 @@ fn tac_assert_before_then_gen(
   @engine.Goal::enter(gl => {
     let id = tac_find_name(
       b,
-      LocalAssum({ name: Anonymous, relevance: Relevant }, t),
+      LocalAssum({ name: Anonymous, relevance: Relevant, }, t),
       naming,
       gl,
     )
@@ -826,7 +816,10 @@ fn tac_assert_before_gen(
 ///|
 /// [assert_before x T] first asks to prove [T], then to prove the original
 /// goal augmented with a new hypothesis of type [x : T].
-pub fn assert_before(na : @kernel.Name, t : @kernel.Constr) -> @engine.Tactic[Unit] {
+pub fn assert_before(
+  na : @kernel.Name,
+  t : @kernel.Constr,
+) -> @engine.Tactic[Unit] {
   tac_assert_before_gen(false, tac_naming_of_name(na), t)
 }
 
@@ -862,7 +855,7 @@ fn tac_assert_after_then_gen(
   @engine.Goal::enter(gl => {
     let id = tac_find_name(
       b,
-      LocalAssum({ name: Anonymous, relevance: Relevant }, t),
+      LocalAssum({ name: Anonymous, relevance: Relevant, }, t),
       naming,
       gl,
     )
@@ -886,7 +879,10 @@ fn tac_assert_after_gen(
 ///|
 /// [assert_after x T] first asks the original goal augmented with a new
 /// hypothesis of type [x : T], then to prove [T].
-pub fn assert_after(na : @kernel.Name, t : @kernel.Constr) -> @engine.Tactic[Unit] {
+pub fn assert_after(
+  na : @kernel.Name,
+  t : @kernel.Constr,
+) -> @engine.Tactic[Unit] {
   tac_assert_after_gen(false, tac_naming_of_name(na), t)
 }
 
@@ -912,9 +908,12 @@ pub type ETacticReduction = EReductionFunction
 ///|
 /// [redfun deep env sigma c]: a change function knowing whether it applies
 /// to the body of a local definition.
-type TacDeepChangeFunction = (Bool, @kernel.Env, @engine.EvarMap, @kernel.Constr) -> @pretyping.Change[
-  (@engine.EvarMap, @kernel.Constr),
-] raise
+type TacDeepChangeFunction = (
+  Bool,
+  @kernel.Env,
+  @engine.EvarMap,
+  @kernel.Constr,
+) -> @pretyping.Change[(@engine.EvarMap, @kernel.Constr)] raise
 
 ///|
 /// A change function on declarations.
@@ -943,9 +942,8 @@ fn tac_e_pf_change_decl(
       }
     }
     NLocalDef(id, r, b, ty) => {
-      let (sigma, b2) : (@engine.EvarMap, @kernel.Constr?) = if !(
-          where_ is InHypTypeOnly
-        ) {
+      let (sigma, b2) : (@engine.EvarMap, @kernel.Constr?) = if !(where_
+        is InHypTypeOnly) {
         match redfun(true, env, sigma, b) {
           NoChange => (sigma, None)
           Changed((sigma, b2)) => (sigma, Some(b2))
@@ -953,9 +951,8 @@ fn tac_e_pf_change_decl(
       } else {
         (sigma, None)
       }
-      let (sigma, ty2) : (@engine.EvarMap, @kernel.Constr?) = if !(
-          where_ is InHypValueOnly
-        ) {
+      let (sigma, ty2) : (@engine.EvarMap, @kernel.Constr?) = if !(where_
+        is InHypValueOnly) {
         match redfun(false, env, sigma, ty) {
           NoChange => (sigma, None)
           Changed((sigma, ty2)) => (sigma, Some(ty2))
@@ -1044,11 +1041,9 @@ fn tac_e_change_option(
     None => tac_e_change_in_concl(cast=true, check~, redfun_sty)
     Some(id) => {
       let redfun0 = redfun_sty.0
-      let redfun : TacDeepChangeFunction = (_, env, sigma, c) => redfun0(
-        env,
-        sigma,
-        c,
-      )
+      let redfun : TacDeepChangeFunction = (_, env, sigma, c) => {
+        redfun0(env, sigma, c)
+      }
       tac_e_change_in_hyp(check~, reorder~, redfun, id)
     }
   }
@@ -1136,13 +1131,9 @@ fn[A] tac_e_change_in_hyps(
               acc = match redfun(env, sigma, hyp) {
                 NoChange => (env, sigma)
                 Changed((sigma2, d)) => {
-                  let sign = @proofs.convert_hyp(
-                    check~,
-                    reorder~,
-                    env,
-                    sigma2,
-                    d,
-                  ) catch {
+                  let sign = try
+                    @proofs.convert_hyp(check~, reorder~, env, sigma2, d)
+                  catch {
                     @proofs.SelfReferringHyp(_) if nofail => None
                     e => raise e
                   } noraise {
@@ -1179,9 +1170,9 @@ pub fn e_reduct_in_concl(
   redfun_sty : (ETacticReduction, @kernel.CastKind),
 ) -> @engine.Tactic[Unit] {
   let (redfun0, sty) = redfun_sty
-  let redfun : @pretyping.ChangeFunction = (env, sigma, c) => Changed(
-    redfun0(env, sigma, c),
-  )
+  let redfun : @pretyping.ChangeFunction = (env, sigma, c) => {
+    Changed(redfun0(env, sigma, c))
+  }
   tac_e_change_in_concl(cast~, check~, (redfun, sty))
 }
 
@@ -1194,9 +1185,9 @@ pub fn reduct_in_concl(
   redfun_sty : (TacticReduction, @kernel.CastKind),
 ) -> @engine.Tactic[Unit] {
   let (redfun0, sty) = redfun_sty
-  let redfun : @pretyping.ChangeFunction = (env, sigma, c) => Changed(
-    (sigma, redfun0(env, sigma, c)),
-  )
+  let redfun : @pretyping.ChangeFunction = (env, sigma, c) => {
+    Changed((sigma, redfun0(env, sigma, c)))
+  }
   tac_e_change_in_concl(cast~, check~, (redfun, sty))
 }
 
@@ -1208,9 +1199,9 @@ fn tac_e_reduct_in_hyp(
   redfun0 : ETacticReduction,
   hyploc : @pretyping.HypLocation,
 ) -> @engine.Tactic[Unit] {
-  let redfun : TacDeepChangeFunction = (_, env, sigma, c) => Changed(
-    redfun0(env, sigma, c),
-  )
+  let redfun : TacDeepChangeFunction = (_, env, sigma, c) => {
+    Changed(redfun0(env, sigma, c))
+  }
   tac_e_change_in_hyp(check~, reorder~, redfun, hyploc)
 }
 
@@ -1223,9 +1214,9 @@ pub fn reduct_in_hyp(
   redfun0 : TacticReduction,
   hyploc : @pretyping.HypLocation,
 ) -> @engine.Tactic[Unit] {
-  let redfun : TacDeepChangeFunction = (_, env, sigma, c) => Changed(
-    (sigma, redfun0(env, sigma, c)),
-  )
+  let redfun : TacDeepChangeFunction = (_, env, sigma, c) => {
+    Changed((sigma, redfun0(env, sigma, c)))
+  }
   tac_e_change_in_hyp(check~, reorder~, redfun, hyploc)
 }
 
@@ -1251,10 +1242,9 @@ pub fn reduct_option(
   where_ : @pretyping.GoalLocation,
 ) -> @engine.Tactic[Unit] {
   let (redfun0, sty) = redfun_sty
-  let redfun : ETacticReduction = (env, sigma, c) => (
-    sigma,
-    redfun0(env, sigma, c),
-  )
+  let redfun : ETacticReduction = (env, sigma, c) => {
+    (sigma, redfun0(env, sigma, c))
+  }
   tac_e_reduct_option(check~, (redfun, sty), where_)
 }
 
@@ -1267,9 +1257,11 @@ pub type ChangeArg = (@pretyping.PatvarMap, @kernel.Env, @engine.EvarMap) -> @pr
 ///|
 /// [make_change_arg c]
 pub fn make_change_arg(c : @kernel.Constr) -> ChangeArg {
-  (pats, _env, sigma) => Changed(
-    (sigma, @engine.Vars::replace_vars(sigma, @list.List(pats.to_array()), c)),
-  ) // TODO (upstream): fast-path
+  (pats, _env, sigma) => {
+    Changed(
+      (sigma, @engine.Vars::replace_vars(sigma, @list.List(pats.to_array()), c)),
+    ) // TODO (upstream): fast-path
+  }
 }
 
 ///|
@@ -1399,15 +1391,17 @@ fn tac_change_on_subterm(
     Some(occl) => {
       let f = (subst : @pretyping.PatvarMap) => {
         let g : @pretyping.ChangeFunction = if check {
-          (env, sigma, c) => tac_change_and_check(
-            CONV,
-            mayneedglobalcheck,
-            true,
-            (env, sigma) => t(subst, env, sigma),
-            env,
-            sigma,
-            c,
-          )
+          (env, sigma, c) => {
+            tac_change_and_check(
+              CONV,
+              mayneedglobalcheck,
+              true,
+              (env, sigma) => t(subst, env, sigma),
+              env,
+              sigma,
+              c,
+            )
+          }
         } else {
           (env, sigma, _c) => t(subst, env, sigma)
         }
@@ -1450,16 +1444,9 @@ pub fn change_in_concl(
     cast=false,
     check=false,
     (
-      (env, sigma, c) => tac_change_on_subterm(
-        check~,
-        CUMUL,
-        false,
-        t,
-        occl,
-        env,
-        sigma,
-        c,
-      ),
+      (env, sigma, c) => {
+        tac_change_on_subterm(check~, CUMUL, false, t, occl, env, sigma, c)
+      },
       DEFAULTcast,
     ),
   )
@@ -1478,16 +1465,9 @@ pub fn change_in_hyp(
   tac_e_change_in_hyp(
     check=false,
     reorder=check,
-    (x, env, sigma, c) => tac_change_on_subterm(
-      check~,
-      CONV,
-      x,
-      t,
-      occl,
-      env,
-      sigma,
-      c,
-    ),
+    (x, env, sigma, c) => {
+      tac_change_on_subterm(check~, CONV, x, t, occl, env, sigma, c)
+    },
     id,
   )
 }
@@ -1497,7 +1477,9 @@ pub fn change_in_hyp(
 fn tac_concrete_clause_of(
   enum_hyps : () -> @list.List[String],
   cl : @pretyping.Clause,
-) -> @list.List[(String, @pretyping.OccurrencesExpr, @pretyping.HypLocationFlag)] {
+) -> @list.List[
+  (String, @pretyping.OccurrencesExpr, @pretyping.HypLocationFlag),
+] {
   match cl.onhyps {
     None => enum_hyps().map(id => (id, AllOccurrences, InHyp))
     Some(l) => l.map(x => (x.0.1, x.0.0, x.1))
@@ -1515,26 +1497,17 @@ pub fn change(
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => {
     let hyps = tac_concrete_clause_of(() => @proofs.pf_ids_of_hyps(gl), cls)
-    let f = (h : (String, @pretyping.OccurrencesExpr, @pretyping.HypLocationFlag)) => {
+    let f = (
+      h : (String, @pretyping.OccurrencesExpr, @pretyping.HypLocationFlag),
+    ) => {
       let (id, occs, where_) = h
       let occl = tac_bind_change_occurrences(occs, chg)
-      let redfun : TacDeepChangeFunction = (deep, env, sigma, t) => tac_change_on_subterm(
-        check~,
-        CONV,
-        deep,
-        c,
-        occl,
-        env,
-        sigma,
-        t,
-      )
-      let redfun : TacDeclChangeFunction = (env, sigma, d) => tac_e_pf_change_decl(
-        redfun,
-        where_,
-        env,
-        sigma,
-        d,
-      )
+      let redfun : TacDeepChangeFunction = (deep, env, sigma, t) => {
+        tac_change_on_subterm(check~, CONV, deep, c, occl, env, sigma, t)
+      }
+      let redfun : TacDeclChangeFunction = (env, sigma, d) => {
+        tac_e_pf_change_decl(redfun, where_, env, sigma, d)
+      }
       (id, redfun)
     }
     let reorder = if check { AnyHypConv } else { StableHypConv }
@@ -1543,8 +1516,7 @@ pub fn change(
     let rest = tac_e_change_in_hyps(nofail~, check=false, reorder~, f, hyps)
     let first = match cls.concl_occs {
       NoOccurrences => @engine.tcl_unit(())
-      occs =>
-        change_in_concl(check~, tac_bind_change_occurrences(occs, chg), c)
+      occs => change_in_concl(check~, tac_bind_change_occurrences(occs, chg), c)
     }
     @engine.tcl_then(first, rest)
   })
@@ -1591,10 +1563,11 @@ pub fn red_option(loc : @pretyping.GoalLocation) -> @engine.Tactic[Unit] {
 ///|
 /// [hnf_in_concl] reduces the conclusion to head normal form.
 pub fn hnf_in_concl() -> @engine.Tactic[Unit] {
-  reduct_in_concl(cast=true, check=false, (
-    (env, sigma, c) => @pretyping.hnf_constr(env, sigma, c),
-    DEFAULTcast,
-  ))
+  reduct_in_concl(
+    cast=true,
+    check=false,
+    ((env, sigma, c) => @pretyping.hnf_constr(env, sigma, c), DEFAULTcast),
+  )
 }
 
 ///|
@@ -1621,10 +1594,11 @@ pub fn hnf_option(loc : @pretyping.GoalLocation) -> @engine.Tactic[Unit] {
 ///|
 /// [simpl_in_concl] reduces the conclusion using [simpl].
 pub fn simpl_in_concl() -> @engine.Tactic[Unit] {
-  reduct_in_concl(cast=true, check=false, (
-    (env, sigma, c) => @pretyping.simpl(env, sigma, c),
-    DEFAULTcast,
-  ))
+  reduct_in_concl(
+    cast=true,
+    check=false,
+    ((env, sigma, c) => @pretyping.simpl(env, sigma, c), DEFAULTcast),
+  )
 }
 
 ///|
@@ -1651,10 +1625,11 @@ pub fn simpl_option(loc : @pretyping.GoalLocation) -> @engine.Tactic[Unit] {
 ///|
 /// [normalise_in_concl] reduces the conclusion to normal form.
 pub fn normalise_in_concl() -> @engine.Tactic[Unit] {
-  reduct_in_concl(cast=true, check=false, (
-    (env, sigma, c) => @pretyping.compute(env, sigma, c),
-    DEFAULTcast,
-  ))
+  reduct_in_concl(
+    cast=true,
+    check=false,
+    ((env, sigma, c) => @pretyping.compute(env, sigma, c), DEFAULTcast),
+  )
 }
 
 ///|
@@ -1682,10 +1657,11 @@ pub fn normalise_option(loc : @pretyping.GoalLocation) -> @engine.Tactic[Unit] {
 /// [normalise_vm_in_concl] reduces the conclusion to normal form using VM
 /// compute.
 pub fn normalise_vm_in_concl() -> @engine.Tactic[Unit] {
-  reduct_in_concl(cast=true, check=false, (
-    (env, sigma, c) => cbv_vm(env, sigma, c),
-    VMcast,
-  ))
+  reduct_in_concl(
+    cast=true,
+    check=false,
+    ((env, sigma, c) => cbv_vm(env, sigma, c), VMcast),
+  )
 }
 
 ///|
@@ -1693,10 +1669,14 @@ pub fn normalise_vm_in_concl() -> @engine.Tactic[Unit] {
 pub fn unfold_in_concl(
   loccname : @list.List[(@pretyping.Occurrences, @pretyping.EvaluableRef)],
 ) -> @engine.Tactic[Unit] {
-  reduct_in_concl(cast=true, check=false, (
-    (env, sigma, c) => @pretyping.unfoldn(loccname, env, sigma, c),
-    DEFAULTcast,
-  ))
+  reduct_in_concl(
+    cast=true,
+    check=false,
+    (
+      (env, sigma, c) => @pretyping.unfoldn(loccname, env, sigma, c),
+      DEFAULTcast,
+    ),
+  )
 }
 
 ///|
@@ -1754,10 +1734,12 @@ fn tac_is_local_flag(
   if flags.r_delta {
     false
   } else {
-    flags.r_const.all(r => match r {
-      EvalVarRef(_) => false
-      EvalConstRef(c) => env.vars_of_global(ConstRef(c)).is_empty()
-      EvalProjectionRef(_) => false // FIXME (upstream)
+    flags.r_const.all(r => {
+      match r {
+        EvalVarRef(_) => false
+        EvalConstRef(c) => env.vars_of_global(ConstRef(c)).is_empty()
+        EvalProjectionRef(_) => false // FIXME (upstream)
+      }
     })
   }
 }
@@ -1765,25 +1747,29 @@ fn tac_is_local_flag(
 ///|
 fn tac_is_local_unfold(
   env : @kernel.Env,
-  flags : @list.List[(@pretyping.OccurrencesGen[Int], @pretyping.EvaluableRef)],
+  flags : @list.List[
+    (@pretyping.OccurrencesGen[Int32], @pretyping.EvaluableRef),
+  ],
 ) -> Bool {
-  flags.all(oc => match oc.1 {
-    EvalVarRef(_) => false
-    EvalConstRef(c) => env.vars_of_global(ConstRef(c)).is_empty()
-    EvalProjectionRef(_) => false // FIXME (upstream)
+  flags.all(oc => {
+    match oc.1 {
+      EvalVarRef(_) => false
+      EvalConstRef(c) => env.vars_of_global(ConstRef(c)).is_empty()
+      EvalProjectionRef(_) => false // FIXME (upstream)
+    }
   })
 }
 
 ///|
 /// [change_of_red_expr_val ?occs redexp]
 fn tac_change_of_red_expr_val(
-  occs? : (@pretyping.Occurrences, Int),
+  occs? : (@pretyping.Occurrences, Int32),
   redexp : RedExprVal,
 ) -> (@pretyping.ChangeFunction, @kernel.CastKind) raise {
   let (redfun, kind) = reduction_of_red_expr_val(occs?, redexp)
-  let redfun : @pretyping.ChangeFunction = (env, sigma, c) => Changed(
-    redfun(env, sigma, c),
-  ) // TODO (upstream): fast-path
+  let redfun : @pretyping.ChangeFunction = (env, sigma, c) => {
+    Changed(redfun(env, sigma, c))
+  } // TODO (upstream): fast-path
   (redfun, kind)
 }
 
@@ -1801,20 +1787,20 @@ pub fn reduce(redexp : RedExpr, cl : @pretyping.Clause) -> @engine.Tactic[Unit] 
       sigma,
       c,
     ) => @printing.pr_leconstr_env(env, sigma, c)
-    let pr_ref : (@pretyping.EvaluableRef) -> @lib.Pp raise = e => @printing.pr_evaluable_reference(
-      env, e,
-    )
+    let pr_ref : (@pretyping.EvaluableRef) -> @lib.Pp raise = e => {
+      @printing.pr_evaluable_reference(env, e)
+    }
     let pr_pat : (@kernel.Env, @engine.EvarMap, @pretyping.ConstrPattern) -> @lib.Pp raise = (
       env,
       sigma,
       p,
     ) => @printing.pr_constr_pattern_env(env, sigma, p)
-    let pr_var : (Int) -> @lib.Pp raise = i => @lib.int(i)
-    let pr_user : (
-      @kernel.Env,
-      @engine.EvarMap,
-      UserRedExpr[@pretyping.GLevel],
-    ) -> @lib.Pp raise = (env, sigma, u) => pr_glob_user_red_expr(env, sigma, u)
+    let pr_var : (Int32) -> @lib.Pp raise = i => @lib.int(i)
+    let pr_user : (@kernel.Env, @engine.EvarMap, UserRedExpr[@pretyping.GLevel]) -> @lib.Pp raise = (
+      env,
+      sigma,
+      u,
+    ) => pr_glob_user_red_expr(env, sigma, u)
     let pr = (pr_c, pr_lc, pr_ref, pr_pat, pr_var, pr_user)
     @lib.hov(
       2,
@@ -1852,16 +1838,18 @@ pub fn reduce(redexp : RedExpr, cl : @pretyping.Clause) -> @engine.Tactic[Unit] 
       UserRed(_) => AnyHypConv // TODO (upstream): ask it in the API
     }
     let redexp = eval_red_expr(env, redexp)
-    let f = (h : (String, @pretyping.OccurrencesExpr, @pretyping.HypLocationFlag)) => {
+    let f = (
+      h : (String, @pretyping.OccurrencesExpr, @pretyping.HypLocationFlag),
+    ) => {
       let (id, occs, where_) = h
       let occs = out_occurrences(occs)
       let (redfun, _) = tac_change_of_red_expr_val(occs=(occs, nbcl), redexp)
-      let redfun : TacDeepChangeFunction = (_, env, sigma, c) => redfun(
-        env, sigma, c,
-      )
-      let redfun : TacDeclChangeFunction = (env, sigma, d) => tac_e_pf_change_decl(
-        redfun, where_, env, sigma, d,
-      )
+      let redfun : TacDeepChangeFunction = (_, env, sigma, c) => {
+        redfun(env, sigma, c)
+      }
+      let redfun : TacDeclChangeFunction = (env, sigma, d) => {
+        tac_e_pf_change_decl(redfun, where_, env, sigma, d)
+      }
       (id, redfun)
     }
     let nofail = cl.onhyps is None
@@ -1887,7 +1875,8 @@ pub fn unfold_constr(gr : @kernel.GlobRef) -> @engine.Tactic[Unit] raise {
   match gr {
     ConstRef(sp) =>
       unfold_in_concl(@list.List([(AllOccurrences, EvalConstRef(sp))]))
-    VarRef(id) => unfold_in_concl(@list.List([(AllOccurrences, EvalVarRef(id))]))
+    VarRef(id) =>
+      unfold_in_concl(@list.List([(AllOccurrences, EvalVarRef(id))]))
     _ => not_unfoldable()
   }
 }

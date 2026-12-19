@@ -307,7 +307,7 @@ fn vctl_fixed(r : Int64, dec : Int32) -> String {
 ///|
 /// The exact decimal expansion of a finite [a >= 0]: [(n, scale)] with
 /// [a = n / 10^scale].
-fn vctl_exact_decimal(a : Double) -> (@bigint.BigInt, Int) {
+fn vctl_exact_decimal(a : Double) -> (@bigint.BigInt, Int32) {
   let bits = a.reinterpret_as_uint64()
   let biased = ((bits >> 52) & 0x7FFUL).to_int()
   let frac = bits & ((1UL << 52) - 1UL)

@@ -22,7 +22,7 @@ priv struct NopsFoundVariables {
 
 ///|
 fn nops_add_id(r : Ref[NopsFoundVariables], id : String) -> Unit {
-  r.val = { ..r.val, vars: r.val.vars.prepend(id) }
+  r.val = { ..r.val, vars: r.val.vars.prepend(id), }
 }
 
 ///|
@@ -59,7 +59,9 @@ fn nops_split_at_recursive_part(
   c : @pretyping.GlobConstr,
 ) -> (@pretyping.GlobConstr, @pretyping.GlobConstr) raise NopsNotFound {
   let sub : Ref[@pretyping.GlobConstr?] = Ref(None)
-  fn aux(c : @pretyping.GlobConstr) -> @pretyping.GlobConstr raise NopsNotFound {
+  fn aux(
+    c : @pretyping.GlobConstr,
+  ) -> @pretyping.GlobConstr raise NopsNotFound {
     let loc0 = c.loc
     match c.get() {
       GApp(f, More(c, tail=l)) if nops_is_gvar(ldots_var, f) => {
@@ -210,33 +212,32 @@ fn nops_compare_recursive_parts(
     y : @kernel.Name,
     t_x : @pretyping.GlobConstr?,
     t_y : @pretyping.GlobConstr?,
-  ) => match (x, y) {
-    (Name(x), Name(y)) if nops_mem_recursive_pair((x, y), recvars) ||
-      nops_mem_recursive_pair((y, x), recvars) => {
-      // We found a binding position where it differs
-      nops_check_is_hole(x, t_x)
-      nops_check_is_hole(y, t_y)
-      let revert = nops_mem_recursive_pair((y, x), recvars)
-      let (x, y) = if revert { (y, x) } else { (x, y) }
-      match diff.val {
-        None => diff.val = Some((x, y, RecursiveBinders(revert)))
-        Some((x2, y2, RecursiveBinders(revert2))) =>
-          nops_check_pair_matching(loc, x, y, x2, y2, revert, revert2)
-        Some((x2, y2, RecursiveTerms(revert2))) => {
-          // Recursive binders have precedence: they can be coerced to
-          // terms but not reciprocally
-          nops_check_pair_matching(loc, x, y, x2, y2, revert, revert2)
-          diff.val = Some((x, y, RecursiveBinders(revert)))
+  ) => {
+    match (x, y) {
+      (Name(x), Name(y)) if nops_mem_recursive_pair((x, y), recvars) ||
+        nops_mem_recursive_pair((y, x), recvars) => {
+        // We found a binding position where it differs
+        nops_check_is_hole(x, t_x)
+        nops_check_is_hole(y, t_y)
+        let revert = nops_mem_recursive_pair((y, x), recvars)
+        let (x, y) = if revert { (y, x) } else { (x, y) }
+        match diff.val {
+          None => diff.val = Some((x, y, RecursiveBinders(revert)))
+          Some((x2, y2, RecursiveBinders(revert2))) =>
+            nops_check_pair_matching(loc, x, y, x2, y2, revert, revert2)
+          Some((x2, y2, RecursiveTerms(revert2))) => {
+            // Recursive binders have precedence: they can be coerced to
+            // terms but not reciprocally
+            nops_check_pair_matching(loc, x, y, x2, y2, revert, revert2)
+            diff.val = Some((x, y, RecursiveBinders(revert)))
+          }
         }
+        true
       }
-      true
+      _ => x == y
     }
-    _ => x == y
   }
-  fn aux(
-    c1 : @pretyping.GlobConstr,
-    c2 : @pretyping.GlobConstr,
-  ) -> Bool raise {
+  fn aux(c1 : @pretyping.GlobConstr, c2 : @pretyping.GlobConstr) -> Bool raise {
     let tb : (
       @kernel.Name,
       @kernel.Name,
@@ -287,9 +288,11 @@ fn nops_compare_recursive_parts(
   }
 
   if aux(iterator, subc) {
-    let get_terminator = () => match terminator.val {
-      Some(t) => t
-      None => abort("Invalid_argument: Option.get")
+    let get_terminator = () => {
+      match terminator.val {
+        Some(t) => t
+        None => abort("Invalid_argument: Option.get")
+      }
     }
     match diff.val {
       None => {
@@ -499,21 +502,23 @@ fn nops_ntn_aux2(
     }
     GRec(fk, idl, dll, tl, bl) => {
       idl.each(id => nops_add_id(found, id))
-      let dll = dll.map(dl => dl.map(d => {
-        let (na, _, bk, oc, b) = d
-        if bk != Explicit {
-          @lib.user_err(
-            @lib.str("Binders marked as implicit not allowed in notations."),
-          )
-        }
-        nops_add_name(found, na)
-        (na, nops_ntn_aux_opt(ctx, oc), aux(b))
-      }))
+      let dll = dll.map(dl => {
+        dl.map(d => {
+          let (na, _, bk, oc, b) = d
+          if bk != Explicit {
+            @lib.user_err(
+              @lib.str("Binders marked as implicit not allowed in notations."),
+            )
+          }
+          nops_add_name(found, na)
+          (na, nops_ntn_aux_opt(ctx, oc), aux(b))
+        })
+      })
       NRec(fk, idl, dll, tl.map(aux), bl.map(aux))
     }
     GCast(c, k, t) => {
       if k is None {
-        ctx.forgetful.val = { ..ctx.forgetful.val, forget_volatile_cast: true }
+        ctx.forgetful.val = { ..ctx.forgetful.val, forget_volatile_cast: true, }
       }
       NCast(aux(c), k, aux(t))
     }
@@ -523,15 +528,13 @@ fn nops_ntn_aux2(
     GString(s) => NString(s)
     GHole(w) => NHole(w)
     GGenarg(arg) => {
-      ctx.forgetful.val = { ..ctx.forgetful.val, forget_ltac: true }
+      ctx.forgetful.val = { ..ctx.forgetful.val, forget_ltac: true, }
       NGenarg(arg)
     }
     GRef(r, u) => NRef(r, u)
     GArray(_, t, def, ty) => NArray(t.map(aux), aux(def), aux(ty))
     GEvar(_) | GPatVar(_) =>
-      @lib.user_err(
-        @lib.str("Existential variables not allowed in notations."),
-      )
+      @lib.user_err(@lib.str("Existential variables not allowed in notations."))
   }
 }
 
@@ -547,7 +550,7 @@ fn nops_notation_constr_and_vars_of_glob_constr(
       recursive_term_vars: @list.List([]),
       recursive_binders_vars: @list.List([]),
     }),
-    forgetful: Ref({ forget_ltac: false, forget_volatile_cast: false }),
+    forgetful: Ref({ forget_ltac: false, forget_volatile_cast: false, }),
   }
   let t = nops_ntn_aux(ctx, a)
   // Side effect
@@ -599,18 +602,18 @@ fn nops_check_variables_and_reversibility(
   // We have iterated tuples (pairs, pairs of pairs, etc.) where the first
   // name is the reference
   let recvars = recvars.filter(l => !l.is_empty())
-  let useless_vars = recvars.fold(
-    init=@sorted_set.SortedSet::empty(),
-    (accu : @sorted_set.SortedSet[String], l) => l
-      .drop(1)
-      .fold(init=accu, (s, x) => s.insert(x)),
-  )
+  let useless_vars = recvars.fold(init=@sorted_set.SortedSet::empty(), (
+    accu : @sorted_set.SortedSet[String],
+    l,
+  ) => l.drop(1).fold(init=accu, (s, x) => s.insert(x)))
   let vars = nenv.ninterp_var_type.filter((y, _) => !useless_vars.contains(y))
-  let check_recvar = (x : String) => if found.contains(x) {
-    @lib.user_err(
-      @lib.str(x) +
-      @lib.strbrk(" should only be used in the recursive part of a pattern."),
-    )
+  let check_recvar = (x : String) => {
+    if found.contains(x) {
+      @lib.user_err(
+        @lib.str(x) +
+        @lib.strbrk(" should only be used in the recursive part of a pattern."),
+      )
+    }
   }
   let check = (p : (String, String)) => {
     check_recvar(p.0)
@@ -618,22 +621,27 @@ fn nops_check_variables_and_reversibility(
   }
   foundrec.each(check)
   foundrecbinding.each(check)
-  let mem_assoc = (x : String, l : @list.List[(String, String)]) => l.any(p => p.0 ==
-    x)
-  let mem_assoc_sym = (x : String, l : @list.List[(String, String)]) => l.any(p => p.1 ==
-    x)
-  let check_bound = (x : String) => if !found.contains(x) {
-    if mem_assoc(x, foundrec) ||
-      mem_assoc(x, foundrecbinding) ||
-      mem_assoc_sym(x, foundrec) ||
-      mem_assoc_sym(x, foundrecbinding) {
-      @lib.user_err(
-        @lib.str(
-          x + " should not be bound in a recursive pattern of the right-hand side.",
-        ),
-      )
-    } else {
-      injective.val = injective.val.prepend(x)
+  let mem_assoc = (x : String, l : @list.List[(String, String)]) => {
+    l.any(p => p.0 == x)
+  }
+  let mem_assoc_sym = (x : String, l : @list.List[(String, String)]) => {
+    l.any(p => p.1 == x)
+  }
+  let check_bound = (x : String) => {
+    if !found.contains(x) {
+      if mem_assoc(x, foundrec) ||
+        mem_assoc(x, foundrecbinding) ||
+        mem_assoc_sym(x, foundrec) ||
+        mem_assoc_sym(x, foundrecbinding) {
+        @lib.user_err(
+          @lib.str(
+            x +
+            " should not be bound in a recursive pattern of the right-hand side.",
+          ),
+        )
+      } else {
+        injective.val = injective.val.prepend(x)
+      }
     }
   }
   let check_pair = (
@@ -641,37 +649,42 @@ fn nops_check_variables_and_reversibility(
     x : String,
     y : String,
     where_ : @list.List[(String, String)],
-  ) => if !nops_mem_recursive_pair((x, y), where_) {
-    @lib.user_err(
-      @lib.strbrk("in the right-hand side, ") +
-      @lib.str(x) +
-      @lib.str(" and ") +
-      @lib.str(y) +
-      @lib.strbrk(" should appear in ") +
-      @lib.str(s) +
-      @lib.str(" position as part of a recursive pattern."),
-    )
+  ) => {
+    if !nops_mem_recursive_pair((x, y), where_) {
+      @lib.user_err(
+        @lib.strbrk("in the right-hand side, ") +
+        @lib.str(x) +
+        @lib.str(" and ") +
+        @lib.str(y) +
+        @lib.strbrk(" should appear in ") +
+        @lib.str(s) +
+        @lib.str(" position as part of a recursive pattern."),
+      )
+    }
   }
   // TEMPORARY : no iteration
-  let recvars = recvars.fold(
-    init=@sorted_map.SortedMap::empty(),
-    (m : @sorted_map.SortedMap[String, String], l) => match l {
+  let recvars = recvars.fold(init=@sorted_map.SortedMap::empty(), (
+    m : @sorted_map.SortedMap[String, String],
+    l,
+  ) => {
+    match l {
       More(a, tail=More(b, tail=_)) => m.insert(a, b)
       _ => abort("Failure: hd")
-    },
-  )
-  let check_type = (x : String, typ : NotationVarInternalizationType) => match
-    typ {
-    NtnInternTypeAny(_) =>
-      match recvars.get(x) {
-        Some(y) => check_pair("term", x, y, foundrec)
-        None => check_bound(x)
-      }
-    NtnInternTypeOnlyBinder =>
-      match recvars.get(x) {
-        Some(y) => check_pair("binding", x, y, foundrecbinding)
-        None => check_bound(x)
-      }
+    }
+  })
+  let check_type = (x : String, typ : NotationVarInternalizationType) => {
+    match typ {
+      NtnInternTypeAny(_) =>
+        match recvars.get(x) {
+          Some(y) => check_pair("term", x, y, foundrec)
+          None => check_bound(x)
+        }
+      NtnInternTypeOnlyBinder =>
+        match recvars.get(x) {
+          Some(y) => check_pair("binding", x, y, foundrecbinding)
+          None => check_bound(x)
+        }
+    }
   }
   vars.each(check_type)
   injective.val.rev()
@@ -694,9 +707,11 @@ pub fn notation_constr_of_glob_constr(
   // TEMPORARY : no iteration
   let recvars = recvars
     .filter(l => !l.is_empty())
-    .map(l => match l {
-      More(a, tail=More(b, tail=_)) => (a, b)
-      _ => abort("Failure: hd")
+    .map(l => {
+      match l {
+        More(a, tail=More(b, tail=_)) => (a, b)
+        _ => abort("Failure: hd")
+      }
     })
   let (a, found, forgetful) = nops_notation_constr_and_vars_of_glob_constr(
     recvars, a,
@@ -733,10 +748,7 @@ fn nops_notation_constr_of_constr(
 }
 
 ///|
-fn[A] nops_list_smart_map(
-  f : (A) -> A,
-  l : @list.List[A],
-) -> @list.List[A] {
+fn[A] nops_list_smart_map(f : (A) -> A, l : @list.List[A]) -> @list.List[A] {
   match l {
     Empty => l
     More(x, tail=tl) => {
@@ -799,7 +811,7 @@ fn nops_subst_pat(
       } else {
         @lib.DAst::make(
           @pretyping.PatCstr(
-            { ind: { mind: kn2, idx: c.ind.idx }, idx: c.idx },
+            { ind: { mind: kn2, idx: c.ind.idx, }, idx: c.idx, },
             cpl2,
             n,
           ),
@@ -816,9 +828,7 @@ fn nops_subst_notation_constr(
   bound : (@engine.Generator[@engine.Fresh], @engine.Fresh),
   raw : NotationConstr,
 ) -> NotationConstr {
-  let sub = (r : NotationConstr) => nops_subst_notation_constr(
-    subst, bound, r,
-  )
+  let sub = (r : NotationConstr) => nops_subst_notation_constr(subst, bound, r)
   match raw {
     NRef(ref_, u) => {
       let (ref2, t) = @library.subst_global(subst, ref_)
@@ -936,7 +946,7 @@ fn nops_subst_notation_constr(
               if physical_equal(ind.mind, indkn2) {
                 Some(z)
               } else {
-                Some(({ mind: indkn2, idx: ind.idx }, nal))
+                Some(({ mind: indkn2, idx: ind.idx, }, nal))
               }
             }
           }
@@ -997,19 +1007,21 @@ fn nops_subst_notation_constr(
     }
     NRec(fk, idl, dll, tl, bl) => {
       let dll2 = nops_array_smart_map(
-        dl => nops_list_smart_map(
-          x => {
-            let (na, oc, b) = x
-            let oc2 = nops_option_smart_map(sub, oc)
-            let b2 = sub(b)
-            if physical_equal(oc2, oc) && physical_equal(b2, b) {
-              x
-            } else {
-              (na, oc2, b2)
-            }
-          },
-          dl,
-        ),
+        dl => {
+          nops_list_smart_map(
+            x => {
+              let (na, oc, b) = x
+              let oc2 = nops_option_smart_map(sub, oc)
+              let b2 = sub(b)
+              if physical_equal(oc2, oc) && physical_equal(b2, b) {
+                x
+              } else {
+                (na, oc2, b2)
+              }
+            },
+            dl,
+          )
+        },
         dll,
       )
       let tl2 = nops_array_smart_map(sub, tl)
@@ -1084,15 +1096,9 @@ pub fn subst_interpretation(
   i : Interpretation,
 ) -> Interpretation {
   let (metas, pat) = i
-  let bound = metas.fold(init=@engine.Fresh::empty(), (accu, p) => accu.add(
-    p.0,
-  ))
+  let bound = metas.fold(init=@engine.Fresh::empty(), (accu, p) => accu.add(p.0))
   (
     metas,
-    nops_subst_notation_constr(
-      subst,
-      (@engine.Generator::fresh(), bound),
-      pat,
-    ),
+    nops_subst_notation_constr(subst, (@engine.Generator::fresh(), bound), pat),
   )
 }

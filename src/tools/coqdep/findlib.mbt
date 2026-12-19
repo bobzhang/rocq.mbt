@@ -76,7 +76,7 @@ suberror FindlibError {
 }
 
 ///|
-impl Show for FindlibError with output(self, logger) {
+impl Show for FindlibError with fn output(self, logger) {
   match self {
     NoSuchPackage(p, m) =>
       logger.write_string(
@@ -107,7 +107,7 @@ fn findlib_init_path(env_ocamlpath~ : String) -> Unit {
   fl_search_path.val = env_ocamlpath
     .split(":")
     .filter(s => s != "")
-    .map(s => s.to_string())
+    .map(s => s.to_owned())
     .to_array()
   fl_meta_cache.clear()
 }
@@ -157,12 +157,30 @@ fn meta_tokens(file : String, s : String) -> Array[MetaTok] raise {
     let c = chars[i]
     match c {
       ' ' | '\t' | '\r' | '\n' => i = i + 1
-      '#' => while i < n && chars[i] != '\n' { i = i + 1 }
-      '(' => { toks.push(TLParen); i = i + 1 }
-      ')' => { toks.push(TRParen); i = i + 1 }
-      ',' => { toks.push(TComma); i = i + 1 }
-      '=' => { toks.push(TEqual); i = i + 1 }
-      '-' => { toks.push(TMinus); i = i + 1 }
+      '#' =>
+        while i < n && chars[i] != '\n' {
+          i = i + 1
+        }
+      '(' => {
+        toks.push(TLParen)
+        i = i + 1
+      }
+      ')' => {
+        toks.push(TRParen)
+        i = i + 1
+      }
+      ',' => {
+        toks.push(TComma)
+        i = i + 1
+      }
+      '=' => {
+        toks.push(TEqual)
+        i = i + 1
+      }
+      '-' => {
+        toks.push(TMinus)
+        i = i + 1
+      }
       '+' =>
         if i + 1 < n && chars[i + 1] == '=' {
           toks.push(TPlusEq)
@@ -171,7 +189,7 @@ fn meta_tokens(file : String, s : String) -> Array[MetaTok] raise {
           meta_syntax_error(file)
         }
       '"' => {
-        let buf = StringBuilder::new()
+        let buf = StringBuilder::StringBuilder()
         i = i + 1
         while true {
           if i >= n {
@@ -193,7 +211,7 @@ fn meta_tokens(file : String, s : String) -> Array[MetaTok] raise {
         toks.push(TString(buf.to_string()))
       }
       c if meta_is_name_char(c) => {
-        let buf = StringBuilder::new()
+        let buf = StringBuilder::StringBuilder()
         while i < n && meta_is_name_char(chars[i]) {
           buf.write_char(chars[i])
           i = i + 1
@@ -213,16 +231,16 @@ fn meta_tokens(file : String, s : String) -> Array[MetaTok] raise {
 fn meta_parse_pkg(
   file : String,
   toks : Array[MetaTok],
-  pos : Int,
+  pos : Int32,
   nested : Bool,
-) -> (MetaPkg, Int) raise {
+) -> (MetaPkg, Int32) raise {
   let defs = []
   let children = []
   let mut pos = pos
   while true {
     match toks[pos] {
-      TRParen if nested => return ({ defs, children }, pos + 1)
-      TEof if !nested => return ({ defs, children }, pos)
+      TRParen if nested => return ({ defs, children, }, pos + 1)
+      TEof if !nested => return ({ defs, children, }, pos)
       TName("package") =>
         // ([TEof] ends [toks]: [toks[pos + 1]] exists)
         match (toks[pos + 1], toks.get(pos + 2)) {
@@ -270,7 +288,7 @@ fn meta_parse_pkg(
           _ => meta_syntax_error(file)
         }
         match toks[pos + 1] {
-          TString(value) => defs.push({ vname, preds, append, value })
+          TString(value) => defs.push({ vname, preds, append, value, })
           _ => meta_syntax_error(file)
         }
         pos = pos + 2
@@ -333,7 +351,12 @@ fn meta_of_main(main : String) -> (String, String, MetaPkg)? raise {
     match found {
       Some((file, pdir)) => {
         let contents = @utf8.decode_lossy(read_whole_file(file))
-        let (pkg, _) = meta_parse_pkg(file, meta_tokens(file, contents), 0, false)
+        let (pkg, _) = meta_parse_pkg(
+          file,
+          meta_tokens(file, contents),
+          0,
+          false,
+        )
         res = Some((file, pdir, pkg))
         break
       }
@@ -352,7 +375,11 @@ fn meta_directory(defs : Array[MetaDef], parent_dir : String) -> String {
   if d == "" {
     parent_dir
   } else {
-    let d = if d[0] == '^' || d[0] == '+' { str_sub(d, 1, d.length() - 1) } else { d }
+    let d = if d[0] == '^' || d[0] == '+' {
+      str_sub(d, 1, d.length() - 1)
+    } else {
+      d
+    }
     if @boot.Filename::is_relative(d) {
       @boot.Filename::concat(parent_dir, d)
     } else {
@@ -368,8 +395,9 @@ let fl_linked_libraries : Array[String] = [
   "rocq-runtime.lib", "rocq-runtime.gramlib", "rocq-runtime.kernel", "rocq-runtime.library",
   "rocq-runtime.engine", "rocq-runtime.pretyping", "rocq-runtime.interp", "rocq-runtime.proofs",
   "rocq-runtime.parsing", "rocq-runtime.printing", "rocq-runtime.tactics", "rocq-runtime.vernac",
-  "rocq-runtime.stm", "rocq-runtime.sysinit", "rocq-runtime.toplevel", "zarith", "unix",
-  "str", "dynlink", "threads", "threads.posix", "findlib", "findlib.internal", "findlib.dynload",
+  "rocq-runtime.stm", "rocq-runtime.sysinit", "rocq-runtime.toplevel", "zarith",
+  "unix", "str", "dynlink", "threads", "threads.posix", "findlib", "findlib.internal",
+  "findlib.dynload",
 ]
 
 ///|
@@ -389,12 +417,12 @@ fn fl_is_linked(name : String) -> Bool {
 ///|
 /// Find the package [name] ([Fl_package_base.query]).
 fn find_package(name : String) -> FlPackage raise {
-  let path = name.split(".").map(s => s.to_string()).to_array()
+  let path = name.split(".").map(s => s.to_owned()).to_array()
   let main = path[0]
   match meta_of_main(main) {
     None =>
       if fl_is_linked(name) {
-        { name, dir: "", meta_file: "", defs: [], linked: true }
+        { name, dir: "", meta_file: "", defs: [], linked: true, }
       } else {
         raise NoSuchPackage(name, "")
       }
@@ -417,7 +445,7 @@ fn find_package(name : String) -> FlPackage raise {
           None => raise NoSuchPackage(name, "")
         }
       }
-      { name, dir, meta_file: file, defs: pkg.defs, linked: false }
+      { name, dir, meta_file: file, defs: pkg.defs, linked: false, }
     }
   }
 }
@@ -484,7 +512,7 @@ fn fl_visit(
   if visiting.contains(p) {
     raise PackageLoop(p)
   }
-  visiting.add(p)
+  visiting.insert(p)
   let pkg = find_package(p) catch {
     NoSuchPackage(_, _) as e =>
       match parent {
@@ -498,7 +526,7 @@ fn fl_visit(
     fl_visit(preds, r, Some(p), res, done, visiting)
   }
   visiting.remove(p)
-  done.add(p)
+  done.insert(p)
   res.push(p)
 }
 

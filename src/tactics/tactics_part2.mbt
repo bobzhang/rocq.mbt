@@ -85,7 +85,7 @@ fn tac_intro_then_gen(
       Evar(evk, args) if force => {
         let name = tac_find_name(
           false,
-          LocalAssum({ name: Anonymous, relevance: Relevant }, concl),
+          LocalAssum({ name: Anonymous, relevance: Relevant, }, concl),
           name_flag,
           gl,
         )
@@ -103,7 +103,9 @@ fn tac_intro_then_gen(
       _ =>
         @engine.tcl_then(
           if !force {
-            @engine.tcl_zero(@proofs.RefinerError(env, sigma, IntroNeedsProduct))
+            @engine.tcl_zero(
+              @proofs.RefinerError(env, sigma, IntroNeedsProduct),
+            )
             // Note: red_in_concl includes betaiotazeta and this was like
             // this since at least V6.3 (a pity that intro do betaiotazeta
             // only when reduction is needed; and probably also a pity that
@@ -116,13 +118,15 @@ fn tac_intro_then_gen(
               hnf_in_concl(),
               tac_intro_then_gen(name_flag, move_flag, force=false, dep~, tac),
             ),
-            e => match tac_strip_loc(e) {
-              @proofs.RefinerError(_, _, IntroNeedsProduct) =>
-                tcl_zeromsg(
-                  loc?=tac_loc_of_error(e),
-                  @lib.str("No product even after head-reduction."),
-                )
-              _ => @engine.tcl_zero(e)
+            e => {
+              match tac_strip_loc(e) {
+                @proofs.RefinerError(_, _, IntroNeedsProduct) =>
+                  tcl_zeromsg(
+                    loc?=tac_loc_of_error(e),
+                    @lib.str("No product even after head-reduction."),
+                  )
+                _ => @engine.tcl_zero(e)
+              }
             },
           ),
         )
@@ -272,11 +276,9 @@ fn tac_intros_using_then_helper(
   match l {
     Empty => tac(acc.rev())
     More(str, tail=l) =>
-      intro_using_then(str, str2 => tac_intros_using_then_helper(
-        tac,
-        acc.prepend(str2),
-        l,
-      ))
+      intro_using_then(str, str2 => {
+        tac_intros_using_then_helper(tac, acc.prepend(str2), l)
+      })
   }
 }
 
@@ -290,7 +292,7 @@ pub fn intros_using_then(
 }
 
 ///|
-fn tac_is_overbound(bound : Int?, n : Int) -> Bool {
+fn tac_is_overbound(bound : Int32?, n : Int32) -> Bool {
   match bound {
     None => false
     Some(p) => n >= p
@@ -302,8 +304,8 @@ fn tac_is_overbound(bound : Int?, n : Int) -> Bool {
 fn tac_intro_forthcoming_last_then_gen(
   avoid : @sorted_set.SortedSet[String],
   dep_flag : Bool,
-  bound : Int?,
-  n : Int,
+  bound : Int32?,
+  n : Int32,
   tac : (@list.List[String]) -> @engine.Tactic[Unit] raise,
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => {
@@ -332,8 +334,8 @@ fn tac_intro_forthcoming_last_then_gen(
         match @engine.kind(sigma, concl) {
           Prod(na, t, u) if !dep_flag || !@engine.Vars::noccurn(sigma, 1, u) =>
             Some((LocalAssum(na, t), u))
-          LetIn(na, b, t, u) if !dep_flag ||
-            !@engine.Vars::noccurn(sigma, 1, u) => Some((LocalDef(na, b, t), u))
+          LetIn(na, b, t, u) if !dep_flag || !@engine.Vars::noccurn(sigma, 1, u) =>
+            Some((LocalDef(na, b, t), u))
           _ => None
         }
       }
@@ -423,8 +425,8 @@ fn tac_intro_forthcoming_then_gen(
   avoid : @sorted_set.SortedSet[String],
   move_flag : @proofs.MoveLocation[String],
   dep~ : Bool,
-  bound : Int?,
-  n : Int,
+  bound : Int32?,
+  n : Int32,
   tac : (@list.List[String]) -> @engine.Tactic[Unit] raise,
 ) -> @engine.Tactic[Unit] raise {
   match move_flag {
@@ -432,7 +434,10 @@ fn tac_intro_forthcoming_then_gen(
       // Fast path
       tac_intro_forthcoming_last_then_gen(avoid, dep, bound, n, tac)
     MoveFirst | MoveAfter(_) | MoveBefore(_) => {
-      fn aux(n : Int, ids : @list.List[String]) -> @engine.Tactic[Unit] raise {
+      fn aux(
+        n : Int32,
+        ids : @list.List[String],
+      ) -> @engine.Tactic[Unit] raise {
         // Note: we always use the bound when there is one for "*" and "**"
         if !tac_is_overbound(bound, n) {
           @engine.tcl_orelse(
@@ -443,9 +448,11 @@ fn tac_intro_forthcoming_then_gen(
               dep~,
               id => aux(n + 1, ids.prepend(id)),
             ),
-            e => match tac_strip_loc(e) {
-              @proofs.RefinerError(_, _, IntroNeedsProduct) => tac(ids)
-              _ => @engine.tcl_zero(e)
+            e => {
+              match tac_strip_loc(e) {
+                @proofs.RefinerError(_, _, IntroNeedsProduct) => tac(ids)
+                _ => @engine.tcl_zero(e)
+              }
             },
           )
         } else {
@@ -493,10 +500,9 @@ pub fn intros_possibly_replacing(
     let env = gl.env()
     let sigma = gl.sigma()
     let hyps = gl.hyps()
-    let posl = ids.map(id => (
-      id,
-      tac_get_next_hyp_position(env, sigma, id, hyps),
-    ))
+    let posl = ids.map(id => {
+      (id, tac_get_next_hyp_position(env, sigma, id, hyps))
+    })
     tcl_then(
       tcl_map(
         id => tcl_try(tac_clear_for_replacing(@list.List([id]))),
@@ -507,10 +513,12 @@ pub fn intros_possibly_replacing(
         },
       ),
       tcl_map(
-        (idpos : (String, @proofs.MoveLocation[String])) => tcl_orelse(
-          intro_move(Some(idpos.0), idpos.1),
-          tac_intro_using(idpos.0),
-        ),
+        (idpos : (String, @proofs.MoveLocation[String])) => {
+          tcl_orelse(
+            intro_move(Some(idpos.0), idpos.1),
+            tac_intro_using(idpos.0),
+          )
+        },
         posl,
       ),
     )
@@ -524,13 +532,17 @@ pub fn intros_replacing(ids : @list.List[String]) -> @engine.Tactic[Unit] {
     let hyps = gl.hyps()
     let env = gl.env()
     let sigma = gl.sigma()
-    let posl = ids.map(id => (
-      id,
-      tac_get_next_hyp_position(env, sigma, id, hyps),
-    ))
+    let posl = ids.map(id => {
+      (id, tac_get_next_hyp_position(env, sigma, id, hyps))
+    })
     tcl_then(
       tac_clear_for_replacing(ids),
-      tcl_map((idpos : (String, @proofs.MoveLocation[String])) => intro_move(Some(idpos.0), idpos.1), posl),
+      tcl_map(
+        (idpos : (String, @proofs.MoveLocation[String])) => {
+          intro_move(Some(idpos.0), idpos.1)
+        },
+        posl,
+      ),
     )
   })
 }
@@ -538,15 +550,18 @@ pub fn intros_replacing(ids : @list.List[String]) -> @engine.Tactic[Unit] {
 ///|
 /// The standard for implementing Automatic Introduction.
 pub fn auto_intros_tac(ids : @list.List[@kernel.Name]) -> @engine.Tactic[Unit] {
-  let used = ids.fold(init=@sorted_set.SortedSet::empty(), (used, na) => match
-    na {
-    Name(id) => used.insert(id)
-    Anonymous => used
+  let used = ids.fold(init=@sorted_set.SortedSet::empty(), (used, na) => {
+    match na {
+      Name(id) => used.insert(id)
+      Anonymous => used
+    }
   })
   let avoid = NamingAvoid(used)
-  let naming = (na : @kernel.Name) => match na {
-    Name(id) => NamingMustBe(@lib.CAst::make(id))
-    Anonymous => avoid
+  let naming = (na : @kernel.Name) => {
+    match na {
+      Name(id) => NamingMustBe(@lib.CAst::make(id))
+      Anonymous => avoid
+    }
   }
   tcl_map(
     name => tac_intro_gen(naming(name), MoveLast, force=true, dep=false),
@@ -562,7 +577,7 @@ fn tac_lookup_hypothesis_as_renamed(
   sigma : @engine.EvarMap,
   ccl : @kernel.Constr,
   h : @proofs.QuantifiedHypothesis,
-) -> Int? {
+) -> Int32? {
   match h {
     AnonHyp(n) => @pretyping.lookup_index_as_renamed(env, sigma, ccl, n)
     NamedHyp(id) => @pretyping.lookup_name_as_displayed(env, sigma, ccl, id.v)
@@ -574,7 +589,7 @@ fn tac_lookup_hypothesis_as_renamed_gen(
   red : Bool,
   h : @proofs.QuantifiedHypothesis,
   gl : @engine.Goal,
-) -> Int? raise {
+) -> Int32? raise {
   let env = gl.env()
   for ccl = gl.concl() {
     match tac_lookup_hypothesis_as_renamed(env, gl.sigma(), ccl, h) {
@@ -613,9 +628,11 @@ pub fn is_quantified_hypothesis(id : String, gl : @engine.Goal) -> Bool {
 let tac_warn_deprecated_intros_until_0 : @lib.WarnMsg[Unit] = @lib.CWarnings::create(
   name="deprecated-intros-until-0",
   category=@lib.CoreCategories::tactics(),
-  (_ : Unit) => @lib.strbrk(
-    "\"intros until 0\" is deprecated, use \"intros *\"; instead of \"induction 0\" and \"destruct 0\" use explicitly a name.",
-  ),
+  (_ : Unit) => {
+    @lib.strbrk(
+      "\"intros until 0\" is deprecated, use \"intros *\"; instead of \"induction 0\" and \"destruct 0\" use explicitly a name.",
+    )
+  },
 )
 
 ///|
@@ -623,7 +640,7 @@ fn tac_depth_of_quantified_hypothesis(
   red : Bool,
   h : @proofs.QuantifiedHypothesis,
   gl : @engine.Goal,
-) -> Int raise {
+) -> Int32 raise {
   if h is AnonHyp(0) {
     tac_warn_deprecated_intros_until_0.warn(())
   }
@@ -650,7 +667,7 @@ fn tac_intros_until_id(id : String) -> @engine.Tactic[Unit] {
 }
 
 ///|
-fn tac_intros_until_n_gen(red : Bool, n : Int) -> @engine.Tactic[Unit] {
+fn tac_intros_until_n_gen(red : Bool, n : Int32) -> @engine.Tactic[Unit] {
   tac_intros_until_gen(red, AnonHyp(n))
 }
 
@@ -663,7 +680,7 @@ pub fn intros_until(h : @proofs.QuantifiedHypothesis) -> @engine.Tactic[Unit] {
 
 ///|
 /// [intros_until_n n]
-fn tac_intros_until_n(n : Int) -> @engine.Tactic[Unit] {
+fn tac_intros_until_n(n : Int32) -> @engine.Tactic[Unit] {
   tac_intros_until_n_gen(true, n)
 }
 
@@ -759,14 +776,14 @@ pub type ClearFlag = Bool?
 pub(all) enum CoreDestructionArg[A] {
   ElimOnConstr(A)
   ElimOnIdent(@lib.CAst[String])
-  ElimOnAnonHyp(Int)
+  ElimOnAnonHyp(Int32)
 }
 
 ///|
 /// [equality_position_on_elim]
 pub(all) enum EqualityPositionOnElim {
   UnknownPosition
-  AtPosition(Int)
+  AtPosition(Int32)
 }
 
 ///|
@@ -815,7 +832,7 @@ fn[A, B] tac_map_destruction_arg(
 ///|
 /// [finish_evar_resolution ?flags env sigma (pending, c)]
 pub fn finish_evar_resolution(
-  flags? : @pretyping.InferenceFlags = @pretyping.all_and_fail_flags,
+  flags~ : @pretyping.InferenceFlags = @pretyping.all_and_fail_flags,
   env : @kernel.Env,
   current_sigma : @engine.EvarMap,
   pc : (@engine.EvarMap?, @kernel.Constr),
@@ -839,7 +856,12 @@ fn tac_finish_delayed_evar_resolution(
 ) -> (@engine.EvarMap, @proofs.WithBindings[@kernel.Constr]) raise {
   let (sigma2, (c, lbind)) = f(env, sigma)
   let flags = tac_tactic_infer_flags(with_evars)
-  let (sigma2, c) = finish_evar_resolution(flags~, env, sigma2, (Some(sigma), c))
+  let (sigma2, c) = finish_evar_resolution(
+    flags~,
+    env,
+    sigma2,
+    (Some(sigma), c),
+  )
   (sigma2, (c, lbind))
 }
 
@@ -894,7 +916,7 @@ pub fn cut(c : @kernel.Constr) -> @engine.Tactic[Unit] {
             let ev = @engine.dest_evar(h, f).0
             let (h, x) = @engine.new_evar(env, h, c)
             let f = @engine.mk_letin(
-              { name: Name(id), relevance: r },
+              { name: Name(id), relevance: r, },
               x,
               c,
               @kernel.mk_app(f, [@engine.mk_rel(1)]),
@@ -916,21 +938,23 @@ fn tac_check_unresolved_evars_of_metas(
   // This checks that Metas turned into Evars by
   // Refiner.pose_all_metas_as_evars are resolved
   let metas = @proofs.clenv_meta_list(clenv)
-  let iter = (mv : Int, _u : Unit) => match metas.meta_opt_fvalue(mv) {
-    Some(c) =>
-      match @engine.Unsafe::to_constr(c.rebus) {
-        Evar(evk, _) if @proofs.clenv_evd(clenv).is_undefined(evk) &&
-          !sigma.mem(evk) => {
-          let na = metas.meta_name(mv)
-          let id = match na {
-            Name(id) => id
-            _ => abort("Anomaly: unnamed dependent meta.")
+  let iter = (mv : Int32, _u : Unit) => {
+    match metas.meta_opt_fvalue(mv) {
+      Some(c) =>
+        match @engine.Unsafe::to_constr(c.rebus) {
+          Evar(evk, _) if @proofs.clenv_evd(clenv).is_undefined(evk) &&
+            !sigma.mem(evk) => {
+            let na = metas.meta_name(mv)
+            let id = match na {
+              Name(id) => id
+              _ => abort("Anomaly: unnamed dependent meta.")
+            }
+            cannot_find_instance(id)
           }
-          cannot_find_instance(id)
+          _ => ()
         }
-        _ => ()
-      }
-    None => ()
+      None => ()
+    }
   }
   metas.fold(iter, ())
 }
@@ -980,7 +1004,7 @@ fn tac_clenv_refine_in(
     @engine.Goal::enter(gl => {
       let id = tac_find_name(
         replace,
-        LocalAssum({ name: Anonymous, relevance: Relevant }, new_hyp_typ),
+        LocalAssum({ name: Anonymous, relevance: Relevant, }, new_hyp_typ),
         naming,
         gl,
       )
@@ -999,7 +1023,7 @@ fn tac_clenv_refine_in(
 
 ///|
 /// [nth_arg i c] ([None] for OCaml's [Failure]/[Invalid_argument])
-fn tac_nth_arg(i : Int?, c : @list.List[Int]) -> Int? {
+fn tac_nth_arg(i : Int32?, c : @list.List[Int32]) -> Int32? {
   match i {
     None => c.last()
     Some(i) => if i < 0 { None } else { c.nth(i) }
@@ -1011,8 +1035,8 @@ fn tac_nth_arg(i : Int?, c : @list.List[Int]) -> Int? {
 fn tac_index_of_ind_arg(
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> Int raise {
-  let i0 : Int? = None
+) -> Int32 raise {
+  let i0 : Int32? = None
   for i = i0, j = 0, t = t {
     match @engine.kind(sigma, t) {
       LetIn(_, _, _, t) => continue i, j, t
@@ -1050,7 +1074,7 @@ pub(all) enum TacEliminator {
 fn tac_general_elim_clause0(
   with_evars : Bool,
   flags : @pretyping.UnificationFlags,
-  arg : ((@list.List[Int], @pretyping.Meta), @kernel.Constr, @kernel.Constr),
+  arg : ((@list.List[Int32], @pretyping.Meta), @kernel.Constr, @kernel.Constr),
   elim : TacEliminator,
 ) -> @engine.Tactic[Unit] {
   let (submetas, c, ty) = arg
@@ -1073,8 +1097,7 @@ fn tac_general_elim_clause0(
       }
     }
     let elimclause = @proofs.make_clenv_binding(env, sigma, clause, bindings)
-    let indmv = match
-      tac_nth_arg(index, @proofs.clenv_arguments(elimclause)) {
+    let indmv = match tac_nth_arg(index, @proofs.clenv_arguments(elimclause)) {
       Some(mv) => mv
       None => ill_formed_elimination_type()
     }
@@ -1096,7 +1119,7 @@ fn tac_general_elim_clause_in0(
   with_evars : Bool,
   flags : @pretyping.UnificationFlags,
   id : String,
-  arg : ((@list.List[Int], @pretyping.Meta), @kernel.Constr, @kernel.Constr),
+  arg : ((@list.List[Int32], @pretyping.Meta), @kernel.Constr, @kernel.Constr),
   elimc : @kernel.Constr,
   indarg : EqualityPositionOnElim,
 ) -> @engine.Tactic[Unit] {
@@ -1180,12 +1203,12 @@ fn tac_general_elim(
       _ => None
     }
     let t = @pretyping.reduce_to_quantified_ind(env, sigma, ct).1 catch {
-      e =>
-        match tac_strip_loc(e) {
-          @lib.UserError(_) => ct
-          _ => raise e
-        }
-    }
+        e =>
+          match tac_strip_loc(e) {
+            @lib.UserError(_) => ct
+            _ => raise e
+          }
+      }
     let indclause = @proofs.make_clenv_binding(env, sigma, (c, t), lbindc)
     let flags = @pretyping.elim_flags()
     let metas = @proofs.clenv_meta_list(indclause)
@@ -1211,7 +1234,7 @@ pub fn general_elim_clause(
   with_evars : Bool,
   flags : @pretyping.UnificationFlags,
   where_ : String?,
-  arg : ((@list.List[Int], @pretyping.Meta), @kernel.Constr, @kernel.Constr),
+  arg : ((@list.List[Int32], @pretyping.Meta), @kernel.Constr, @kernel.Constr),
   elim : @kernel.Constr,
   indarg : EqualityPositionOnElim,
 ) -> @engine.Tactic[Unit] {
@@ -1272,9 +1295,10 @@ fn tac_general_case_analysis_in_context(
       @engine.tcl_then(
         @engine.PvUnsafe::tcl_evars(sigma),
         @engine.tcl_then(
-          @engine.PvUnsafe::tcl_newgoals(before=true, @list.List([
-            @engine.goal_with_state(evk, state),
-          ])),
+          @engine.PvUnsafe::tcl_newgoals(
+            before=true,
+            @list.List([@engine.goal_with_state(evk, state)]),
+          ),
           @engine.tcl_then(
             @engine.tcl_dispatch(
               @list.List([
@@ -1282,9 +1306,11 @@ fn tac_general_case_analysis_in_context(
                 tcl_idtac(),
               ]),
             ),
-            @engine.tcl_extend(@list.List([]), tcl_idtac(), @list.List([
-              @proofs.case_pf(with_evars~, dep~, (ev, argtype)),
-            ])),
+            @engine.tcl_extend(
+              @list.List([]),
+              tcl_idtac(),
+              @list.List([@proofs.case_pf(with_evars~, dep~, (ev, argtype))]),
+            ),
           ),
         ),
       )
@@ -1308,14 +1334,15 @@ pub fn general_case_analysis(
   cx : @proofs.WithBindings[@kernel.Constr],
 ) -> @engine.Tactic[Unit] {
   let (c, lbindc) = cx
-  @engine.tcl_bind(@engine.tcl_evarmap(), sigma => match
-    @engine.kind(sigma, c) {
-    Var(id) if lbindc is NoBindings =>
-      tcl_then(
-        tac_try_intros_until_id_check(id),
-        tac_general_case_analysis_in_context(with_evars, clear_flag, cx),
-      )
-    _ => tac_general_case_analysis_in_context(with_evars, clear_flag, cx)
+  @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+    match @engine.kind(sigma, c) {
+      Var(id) if lbindc is NoBindings =>
+        tcl_then(
+          tac_try_intros_until_id_check(id),
+          tac_general_case_analysis_in_context(with_evars, clear_flag, cx),
+        )
+      _ => tac_general_case_analysis_in_context(with_evars, clear_flag, cx)
+    }
   })
 }
 
@@ -1390,12 +1417,14 @@ pub fn default_elim(
         ),
       )
     }),
-    e => match e {
-      TacIsNonrec =>
-        // For records, induction principles aren't there by default
-        // anymore. Instead, we do a case analysis.
-        general_case_analysis(with_evars, clear_flag, cx)
-      e => @engine.tcl_zero(e)
+    e => {
+      match e {
+        TacIsNonrec =>
+          // For records, induction principles aren't there by default
+          // anymore. Instead, we do a case analysis.
+          general_case_analysis(with_evars, clear_flag, cx)
+        e => @engine.tcl_zero(e)
+      }
     },
   )
 }
@@ -1422,14 +1451,15 @@ pub fn elim(
   elim : @proofs.WithBindings[@kernel.Constr]?,
 ) -> @engine.Tactic[Unit] {
   let (c, lbindc) = cx
-  @engine.tcl_bind(@engine.tcl_evarmap(), sigma => match
-    @engine.kind(sigma, c) {
-    Var(id) if lbindc is NoBindings =>
-      tcl_then(
-        tac_try_intros_until_id_check(id),
-        tac_elim_in_context(with_evars, clear_flag, cx, elim),
-      )
-    _ => tac_elim_in_context(with_evars, clear_flag, cx, elim)
+  @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+    match @engine.kind(sigma, c) {
+      Var(id) if lbindc is NoBindings =>
+        tcl_then(
+          tac_try_intros_until_id_check(id),
+          tac_elim_in_context(with_evars, clear_flag, cx, elim),
+        )
+      _ => tac_elim_in_context(with_evars, clear_flag, cx, elim)
+    }
   })
 }
 
@@ -1466,8 +1496,8 @@ fn tac_make_projection(
   cstr : @pretyping.ConstructorSummary,
   sign : @kernel.RelContext,
   elim : TacConjunctionStatus,
-  i : Int,
-  n : Int,
+  i : Int32,
+  n : Int32,
   c : @kernel.Constr,
   indu : (@kernel.Inductive, @kernel.Instance),
 ) -> (@engine.EvarMap, @kernel.Constr, @kernel.Constr)? raise {
@@ -1485,9 +1515,8 @@ fn tac_make_projection(
         LocalAssum(_, _) => @engine.mk_rel(i + 1)
         LocalDef(_, b, _) => b
       }
-      if
-        // excludes dependent projection types
-        @engine.Vars::noccur_between(sigma, 1, n - i - 1, t) &&
+      // excludes dependent projection types
+      if @engine.Vars::noccur_between(sigma, 1, n - i - 1, t) &&
         // to avoid surprising unifications, excludes flexible projection
         // types or lambda which will be instantiated by Meta/Evar
         !@engine.is_evar(sigma, @pretyping.whd_betaiota_stack(env, sigma, t).0) &&
@@ -1502,26 +1531,25 @@ fn tac_make_projection(
         )
         if @pretyping.elim_sort(specif).eliminates_to(ksort) {
           let arity = mip.mind_arity_ctxt.firstn(mip.mind_nrealdecls)
-          let mknas = (ctx : @kernel.RelContext) => ctx.decls
-            .rev()
-            .map(d => d.annot())
-            .to_array()
+          let mknas = (ctx : @kernel.RelContext) => {
+            ctx.decls.rev().map(d => d.annot()).to_array()
+          }
           let ci = @pretyping.make_case_info(env, ind, MatchStyle)
           let br : Array[@kernel.CaseBranch] = [
-            { names: mknas(cs_args), body: b },
+            { names: mknas(cs_args), body: b, },
           ]
           let args = sign.instance(0)
           let indr = @engine.ERelevance::make(
             @kernel.relevance_of_ind_body(mip, @engine.Unsafe::to_instance(u)),
           )
           let pnas = mknas(@engine.of_rel_context(arity))
-          pnas.push({ name: Anonymous, relevance: indr })
+          pnas.push({ name: Anonymous, relevance: indr, })
           let p_body = @engine.Vars::lift(pnas.length(), t)
           let c = @kernel.Constr::Case(
             ci,
             u,
             params.to_array(),
-            { names: pnas, body: p_body, relevance: decl.relevance() },
+            { names: pnas, body: p_body, relevance: decl.relevance(), },
             NoInvert,
             @kernel.mk_app(c, args),
             br,
@@ -1551,7 +1579,7 @@ fn tac_make_projection(
               (
                 sigma,
                 @engine.mk_proj(
-                  { repr: proj, unfolded: false },
+                  { repr: proj, unfolded: false, },
                   r,
                   @kernel.mk_app(c, args),
                 ),
@@ -1609,7 +1637,7 @@ fn tac_descend_in_conjunctions(
             Some(l) => DefinedRecord(l)
             None => NotADefinedRecordUseScheme
           }
-          fn alt(i : Int, err : Error) -> @engine.Tactic[Unit] {
+          fn alt(i : Int32, err : Error) -> @engine.Tactic[Unit] {
             if i >= n {
               @engine.tcl_zero(err)
             } else {

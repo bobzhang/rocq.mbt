@@ -61,7 +61,9 @@ test "rewrite argument values" {
   assert_true(clr is None && occ is None && rx is None)
   assert_true(@ssr.noclr is (None, None))
   assert_true(@ssr.nodocc is (Some(Empty), None))
-  assert_true(@ssr.mkocc(Some((true, @list.List([1, 2])))) is (None, Some((true, _))))
+  assert_true(
+    @ssr.mkocc(Some((true, @list.List([1, 2])))) is (None, Some((true, _))),
+  )
   let h = @ssr.SsrHyp((None, "H"))
   match @ssr.mkclr(@list.List([h])) {
     (Some(More(SsrHyp((_, "H")), tail=Empty)), None) => ()
@@ -84,10 +86,11 @@ test "mk_rwarg" {
   assert_true(m == (3, May) && rx is None && k == RWeq)
   assert_true(docc is (None, Some((false, _))))
   // an unfolding may be right-to-left (a fold)
-  let ((d, _), (_, (k, _))) = @ssr.mk_rwarg(@ssr.norwmult, @ssr.norwocc, (
-    RWdef,
-    t,
-  ))
+  let ((d, _), (_, (k, _))) = @ssr.mk_rwarg(
+    @ssr.norwmult,
+    @ssr.norwocc,
+    (RWdef, t),
+  )
   inspect(d, content="L2R")
   assert_true(k == RWdef)
   let _ = @ssr.mk_rwarg((R2L, @ssr.nomult), @ssr.norwocc, (RWdef, t))
@@ -140,7 +143,6 @@ test "mk_rwarg" {
     (RWred(Nop), t),
   )
   let _ = @ssr.mk_rwarg(@ssr.norwmult, @ssr.norwocc, (RWred(Nop), t))
-
 }
 
 ///|
@@ -234,7 +236,7 @@ fn ssreq_test_setup() -> @kernel.Inductive raise {
     mind_entry_private: None,
   }
   let (kn, _) = @library.Global::add_mind("ssreq_bool", e)
-  let ind : @kernel.Inductive = { mind: kn, idx: 0 }
+  let ind : @kernel.Inductive = { mind: kn, idx: 0, }
   let push = (name : String, gr : @kernel.GlobRef) => {
     @library.Nametab::push(
       Until(1),
@@ -243,8 +245,8 @@ fn ssreq_test_setup() -> @kernel.Inductive raise {
     )
   }
   push("ssreq_bool", IndRef(ind))
-  push("ssreq_true", ConstructRef({ ind, idx: 1 }))
-  push("ssreq_false", ConstructRef({ ind, idx: 2 }))
+  push("ssreq_true", ConstructRef({ ind, idx: 1, }))
+  push("ssreq_false", ConstructRef({ ind, idx: 2, }))
   ssreq_test_bool.val = Some(ind)
   ind
 }
@@ -284,25 +286,29 @@ test "casetac on a variable of an enumerated type" {
   let ind = ssreq_test_setup()
   let b_ty = @kernel.mk_ind(ind)
   let p_ty : @kernel.Constr = Prod(
-    { name: Anonymous, relevance: Relevant },
+    { name: Anonymous, relevance: Relevant, },
     b_ty,
     Sort(Prop),
   )
   let concl : @kernel.Constr = App(Var("P"), [Var("b")])
   let seeds = []
-  let goals = ssreq_test_goals([("b", b_ty), ("P", p_ty)], concl, @ssr.casetac(
-    Var("b"),
-    (seed, k) => {
+  let goals = ssreq_test_goals(
+    [("b", b_ty), ("P", p_ty)],
+    concl,
+    @ssr.casetac(Var("b"), (seed, k) => {
       match seed {
         Some(s) => seeds.push(s.length())
         None => ()
       }
       k
-    },
-  ))
-  inspect(goals, content=(
-    #|[(P ssreq_true), (P ssreq_false)]
-  ))
+    }),
+  )
+  inspect(
+    goals,
+    content=(
+      #|[(P ssreq_true), (P ssreq_false)]
+    ),
+  )
   // one (empty) list of name seeds per constructor
   inspect(seeds, content="[2]")
   // [ssrscase_or_inj_tac] does the same on a term that is not an equation
@@ -311,7 +317,10 @@ test "casetac on a variable of an enumerated type" {
     concl,
     @ssr.ssrscase_or_inj_tac(Var("b")),
   )
-  inspect(goals, content=(
-    #|[(P ssreq_true), (P ssreq_false)]
-  ))
+  inspect(
+    goals,
+    content=(
+      #|[(P ssreq_true), (P ssreq_false)]
+    ),
+  )
 }

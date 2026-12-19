@@ -88,9 +88,11 @@ pub fn Constr::debug_print(c : Constr) -> @lib.Pp {
     Evar(e, l) => {
       let items : Array[@lib.Pp] = l
         .to_array()
-        .map(o => match o {
-          None => @lib.str("?")
-          Some(c) => c.debug_print()
+        .map(o => {
+          match o {
+            None => @lib.str("?")
+            Some(c) => c.debug_print()
+          }
         })
       @lib.hov(
         1,
@@ -104,7 +106,9 @@ pub fn Constr::debug_print(c : Constr) -> @lib.Pp {
     Const(c, u) =>
       @lib.str("Cst(") + debug_pr_puniverses(c.print(), u) + @lib.str(")")
     Ind(ind, u) =>
-      @lib.str("Ind(") + debug_pr_puniverses(debug_pr_ind(ind), u) + @lib.str(")")
+      @lib.str("Ind(") +
+      debug_pr_puniverses(debug_pr_ind(ind), u) +
+      @lib.str(")")
     Construct(cstr, u) =>
       @lib.str("Constr(") +
       debug_pr_puniverses(
@@ -121,19 +125,21 @@ pub fn Constr::debug_print(c : Constr) -> @lib.Pp {
       c.debug_print() +
       @lib.str(")")
     Case(_, _, pms, p, iv, c, bl) => {
-      let pr_ctx = (nas : Array[BinderAnnot], c : Constr) => @lib.hov(
-        2,
+      let pr_ctx = (nas : Array[BinderAnnot], c : Constr) => {
         @lib.hov(
-          0,
-          @lib.prvect(
-            (na : BinderAnnot) => @lib.str(na.name.to_string()) + @lib.spc(),
-            nas[:],
+          2,
+          @lib.hov(
+            0,
+            @lib.prvect(
+              (na : BinderAnnot) => @lib.str(na.name.to_string()) + @lib.spc(),
+              nas[:],
+            ) +
+            @lib.str("|-"),
           ) +
-          @lib.str("|-"),
-        ) +
-        @lib.spc() +
-        c.debug_print(),
-      )
+          @lib.spc() +
+          c.debug_print(),
+        )
+      }
       let pr_invert = match iv {
         NoInvert => @lib.mt()
         CaseInvert(indices) =>
@@ -161,7 +167,10 @@ pub fn Constr::debug_print(c : Constr) -> @lib.Pp {
           @lib.spc() +
           @lib.str("with"),
         ) +
-        @lib.prvect((b : CaseBranch) => @lib.spc() + pr_ctx(b.names, b.body), bl[:]) +
+        @lib.prvect(
+          (b : CaseBranch) => @lib.spc() + pr_ctx(b.names, b.body),
+          bl[:],
+        ) +
         @lib.spc() +
         @lib.str("end"),
       )
@@ -242,11 +251,11 @@ fn debug_quote_bytes(b : Bytes) -> String {
     let c = byte.to_int()
     if c == '"'.to_int() || c == '\\'.to_int() {
       buf.write_char('\\')
-      buf.write_char(Int::unsafe_to_char(c))
+      buf.write_char(Int32::unsafe_to_char(c))
     } else if c == '\n'.to_int() {
       buf.write_string("\\n")
     } else if c >= 32 && c < 127 {
-      buf.write_char(Int::unsafe_to_char(c))
+      buf.write_char(Int32::unsafe_to_char(c))
     } else {
       let s = c.to_string()
       buf.write_char('\\')

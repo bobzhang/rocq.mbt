@@ -39,7 +39,7 @@ pub fn PContextSet::union(self : PContextSet, y : PContextSet) -> PContextSet {
   if physical_equal(self, y) {
     self
   } else {
-    { levels: self.levels.union(y.levels), csts: self.csts.union(y.csts) }
+    { levels: self.levels.union(y.levels), csts: self.csts.union(y.csts), }
   }
 }
 
@@ -48,7 +48,7 @@ pub fn PContextSet::add_level(
   self : PContextSet,
   u : @kernel.Level,
 ) -> PContextSet {
-  { ..self, levels: self.levels.insert(u) }
+  { ..self, levels: self.levels.insert(u), }
 }
 
 ///|
@@ -62,7 +62,7 @@ pub fn PContextSet::pr(self : PContextSet, printer : SortPrinter) -> @lib.Pp {
 
 ///|
 pub fn PContextSet::univ_context_set(self : PContextSet) -> @kernel.ContextSet {
-  { levels: self.levels, constraints: self.csts.univs }
+  { levels: self.levels, constraints: self.csts.univs, }
 }
 
 ///|
@@ -113,7 +113,7 @@ pub fn add_template_default_univs(
     None => ()
     Some(template) => {
       let (_, us) = template.template_defaults.levels()
-      @library.Lib::add_leaf((template_default_univs_obj)(us))
+      @library.Lib::add_leaf(template_default_univs_obj(us))
     }
   }
 }
@@ -132,7 +132,7 @@ pub(all) enum UniversesEntry {
   /// unification levels it replaces to them.
   MonomorphicEntry(
     @kernel.ContextSet,
-    @sorted_map.SortedMap[@kernel.Level, @kernel.Level]
+    @sorted_map.SortedMap[@kernel.Level, @kernel.Level],
   )
   PolymorphicEntry(@kernel.UContext)
 }
@@ -184,7 +184,12 @@ fn sort_inconsistency_payload(
 /// UState.SortInconsistency (internal).
 priv suberror SortInconsistency {
   SortInconsistency(
-    (@kernel.ConstraintKind, @kernel.Sort, @kernel.Sort, @kernel.UnivExplanation?)
+    (
+      @kernel.ConstraintKind,
+      @kernel.Sort,
+      @kernel.Sort,
+      @kernel.UnivExplanation?,
+    ),
   )
 }
 
@@ -228,15 +233,15 @@ priv enum QNode {
 
 ///|
 /// UState.QState.t: the sort variables of a state.
-pub struct QState {
-  priv qmap : @sorted_map.SortedMap[@kernel.QVar, QNode]
+struct QState {
+  qmap : @sorted_map.SortedMap[@kernel.QVar, QNode]
   /// Set for quality variables known to be either in Prop or Type. If q is in
   /// above_prop then it must map to None in qmap.
-  priv above_prop : @sorted_map.SortedMap[@kernel.QVar, AboveProp]
+  above_prop : @sorted_map.SortedMap[@kernel.QVar, AboveProp]
   /// Elimination graph for quality variables.
-  priv elims : @kernel.QGraph
+  elims : @kernel.QGraph
   /// Keep the qvar domain without any constraints to optimize computation.
-  priv initial_elims : @kernel.QGraph
+  initial_elims : @kernel.QGraph
 }
 
 ///|
@@ -407,9 +412,11 @@ pub fn QState::unify_quality(
   q1 : @kernel.Quality,
   q2 : @kernel.Quality,
 ) -> QState raise {
-  let or_fail = (r : QState?) => match r {
-    Some(l) => l
-    None => fail()
+  let or_fail = (r : QState?) => {
+    match r {
+      Some(l) => l
+      None => fail()
+    }
   }
   match (q1, q2) {
     (QConstant(QType), QConstant(QType))
@@ -425,8 +432,8 @@ pub fn QState::unify_quality(
       }
     (QVar(q), QConstant(QType)) if c == CUMUL =>
       or_fail(self.set_above_prop(q, BelowType))
-    (QVar(q), (QConstant(_) | QGlobal(_)) as qv)
-    | ((QConstant(_) | QGlobal(_)) as qv, QVar(q)) => or_fail(self.set(q, qv))
+    (QVar(q), QConstant(_) | QGlobal(_) as qv)
+    | (QConstant(_) | QGlobal(_) as qv, QVar(q)) => or_fail(self.set(q, qv))
     (QGlobal(_), QConstant(_)) | (QConstant(_), QGlobal(_)) => fail()
     (QConstant(QType), QConstant(QProp | QSProp)) => fail()
     (QConstant(QProp), QConstant(QType)) =>
@@ -507,18 +514,23 @@ pub fn QState::union(
     match above.get(k) {
       None => above = above.insert(k, b)
       Some(a) =>
-        above = above.insert(k, match (a, b) {
-          (AboveProp, AboveProp) => AboveProp
-          _ => BelowType
-        })
+        above = above.insert(
+          k,
+          match (a, b) {
+            (AboveProp, AboveProp) => AboveProp
+            _ => BelowType
+          },
+        )
     }
   }
-  let above_prop = above.filter((v, _) => match qmap.get(v) {
-    None | Some(Canonical(_)) => true
-    Some(Equiv(_)) => false
+  let above_prop = above.filter((v, _) => {
+    match qmap.get(v) {
+      None | Some(Canonical(_)) => true
+      Some(Equiv(_)) => false
+    }
   })
   let elims = qstate_add_qvars(s2, qmap, qs)
-  let mut s : QState = { qmap, above_prop, elims, initial_elims: elims }
+  let mut s : QState = { qmap, above_prop, elims, initial_elims: elims, }
   for e in extra.rev() {
     let q1 = s.nf_quality(e.0)
     let q2 = s.nf_quality(e.1)
@@ -566,7 +578,7 @@ pub fn QState::add(
 ///|
 /// QState.of_elims
 pub fn QState::of_elims(elims : @kernel.QGraph) -> QState {
-  { ..qstate_empty, elims, initial_elims: elims }
+  { ..qstate_empty, elims, initial_elims: elims, }
 }
 
 ///|
@@ -585,14 +597,16 @@ pub fn QState::undefined(self : QState) -> @sorted_set.SortedSet[@kernel.QVar] {
 /// QState.collapse
 pub fn QState::collapse(
   self : QState,
-  except? : @sorted_set.SortedSet[@kernel.QVar] = @sorted_set.SortedSet::empty(),
+  except~ : @sorted_set.SortedSet[@kernel.QVar] = @sorted_set.SortedSet::empty(),
   only_above_prop~ : Bool,
 ) -> QState raise @kernel.EliminationErrorExn {
   let free_qualities = self.undefined()
   let m0 = self
-  let dominates_above_prop = (q : @kernel.QVar, q2 : @kernel.QVar) => q != q2 &&
+  let dominates_above_prop = (q : @kernel.QVar, q2 : @kernel.QVar) => {
+    q != q2 &&
     m0.elims.eliminates_to(QVar(q), QVar(q2)) &&
     !m0.above_prop.contains(q)
+  }
   let mut m = self
   for q, v in self.qmap {
     match v {
@@ -612,10 +626,7 @@ pub fn QState::collapse(
                 m = m.set(q, @kernel.qtype).unwrap()
               }
             Some(AboveProp) => m = m.set(q, @kernel.qprop).unwrap()
-            None =>
-              if !only_above_prop {
-                m = m.set(q, @kernel.qtype).unwrap()
-              }
+            None => if !only_above_prop { m = m.set(q, @kernel.qtype).unwrap() }
           }
         }
     }
@@ -631,19 +642,23 @@ pub fn QState::pr(
   local_name : (@kernel.QVar) -> String?,
 ) -> @lib.Pp {
   // Print the "body" of the QVar, e.g. "α1 := Type", "α2 >= Prop"
-  let prbody = (u : @kernel.QVar, n : QNode) => match n {
-    Canonical(rigid) =>
-      match self.get_above_prop(u) {
-        Some(AboveProp) => @lib.str(" >= Prop")
-        Some(BelowType) => @lib.str(" <= Type")
-        None => if rigid { @lib.str(" (rigid)") } else { @lib.mt() }
-      }
-    Equiv(q) => @lib.str(" := ") + pr_quality(prqvar, q)
+  let prbody = (u : @kernel.QVar, n : QNode) => {
+    match n {
+      Canonical(rigid) =>
+        match self.get_above_prop(u) {
+          Some(AboveProp) => @lib.str(" >= Prop")
+          Some(BelowType) => @lib.str(" <= Type")
+          None => if rigid { @lib.str(" (rigid)") } else { @lib.mt() }
+        }
+      Equiv(q) => @lib.str(" := ") + pr_quality(prqvar, q)
+    }
   }
   // Print the "name" (given by the user) of the Qvar, e.g. "(named s)"
-  let prqvar_name = (q : @kernel.QVar) => match local_name(q) {
-    None => @lib.mt()
-    Some(qid) => @lib.str(" (named " + qid + ")")
+  let prqvar_name = (q : @kernel.QVar) => {
+    match local_name(q) {
+      None => @lib.mt()
+      Some(qid) => @lib.str(" (named " + qid + ")")
+    }
   }
   let mut body = @lib.mt()
   let mut first = true
@@ -659,10 +674,7 @@ pub fn QState::pr(
     body +
     @lib.str(" |=") +
     @lib.brk(1, 2) +
-    @lib.hov(
-      0,
-      self.elims.pr_qualities(prqvar),
-    ),
+    @lib.hov(0, self.elims.pr_qualities(prqvar)),
   )
 }
 
@@ -690,7 +702,7 @@ pub fn QState::merge_constraints(
   self : QState,
   f : (@kernel.QGraph) -> @kernel.QGraph raise,
 ) -> QState raise {
-  { ..self, elims: f(self.elims) }
+  { ..self, elims: f(self.elims), }
 }
 
 ///|
@@ -699,14 +711,13 @@ pub fn QState::normalize_elim_constraints(
   self : QState,
   cstrs : @kernel.ElimConstraints,
 ) -> @kernel.ElimConstraints {
-  let is_instantiated = (q : @kernel.Quality) => q.is_qconst() ||
-    q.is_qglobal()
+  let is_instantiated = (q : @kernel.Quality) => q.is_qconst() || q.is_qglobal()
   let mut out = @sorted_set.SortedSet::empty()
   for c in cstrs {
     let l = self.nf_quality(c.left)
     let r = self.nf_quality(c.right)
     if !(is_instantiated(l) && is_instantiated(r)) && l != r {
-      out = out.insert(({ left: l, right: r } : @kernel.ElimConstraint))
+      out = out.insert(({ left: l, right: r, } : @kernel.ElimConstraint))
     }
   }
   out
@@ -717,23 +728,23 @@ pub fn QState::normalize_elim_constraints(
 ///|
 /// UState.t: universe unification states. They allow the incremental
 /// building of universe constraints during an interactive proof.
-pub struct UState {
+struct UState {
   /// Printing/location information
-  priv names : UStateNames
+  names : UStateNames
   /// The lcl graph of universes (variables and constraints)
-  priv lcl : PContextSet
+  lcl : PContextSet
   /// The lcl universes that are unification variables
-  priv univ_variables : UnivFlex
+  univ_variables : UnivFlex
   /// Local quality variables.
-  priv sort_variables : QState
+  sort_variables : QState
   /// The current graph extended with the lcl constraints
-  priv universes : @kernel.UGraph
+  universes : @kernel.UGraph
   /// The graph at the creation of the evar_map + lcl universes (but not
   /// lcl constraints)
-  priv initial_universes : @kernel.UGraph
-  priv minim_extra : MinimExtra
+  initial_universes : @kernel.UGraph
+  minim_extra : MinimExtra
   /// Fresh w.r.t. the unification levels and sort variables of the state
-  priv supply : Supply
+  supply : Supply
 }
 
 ///|
@@ -848,7 +859,10 @@ fn pr_uctx_level_names(names : UStateNames, l : @kernel.Level) -> @lib.Pp {
 
 ///|
 fn sort_printer_names(names : UStateNames) -> SortPrinter {
-  { prq: quality_printer_names(names), pru: l => pr_uctx_level_names(names, l) }
+  {
+    prq: quality_printer_names(names),
+    pru: l => pr_uctx_level_names(names, l),
+  }
 }
 
 ///|
@@ -913,7 +927,7 @@ pub(all) enum ConstraintSource {
 
 ///|
 fn merge_elim_constraints(
-  src? : ConstraintSource = Internal,
+  src~ : ConstraintSource = Internal,
   uctx : UState,
   cstrs : @kernel.ElimConstraints,
   g : @kernel.QGraph,
@@ -939,11 +953,7 @@ fn merge_elim_constraints(
   } catch {
     EliminationErrorExn(QualityInconsistency((_, i))) => {
       let prv = uctx.quality_printer()
-      raise EliminationErrorExn(
-        QualityInconsistency(
-          (Some(prv), i),
-        ),
-      )
+      raise EliminationErrorExn(QualityInconsistency((Some(prv), i)))
     }
     e => raise e
   }
@@ -980,7 +990,7 @@ fn names_union(a : UStateNames, b : UStateNames) -> UStateNames {
       urev = urev.insert(k, v)
     }
   }
-  { binders: { qbinders: qbind, ubinders: ubind }, qrev, urev }
+  { binders: { qbinders: qbind, ubinders: ubind, }, qrev, urev, }
 }
 
 ///|
@@ -1009,7 +1019,11 @@ pub fn UState::merge(self : UState, uctx2 : UState) -> UState raise {
     }
     g
   }
-  let fail_union = fn(s : QState, q1 : @kernel.Quality, q2 : @kernel.Quality) -> QState raise {
+  let fail_union = fn(
+    s : QState,
+    q1 : @kernel.Quality,
+    q2 : @kernel.Quality,
+  ) -> QState raise {
     if uctx.sort_variables.elims.ignores_constraints() {
       s
     } else {
@@ -1088,19 +1102,23 @@ pub fn UState::compute_instance_binders(
 ) -> @kernel.BoundNames {
   let qrev = self.names.qrev
   let urev = self.names.urev
-  let qmap = (q : @kernel.Quality) => match q {
-    QVar(q) =>
-      match qrev.get(q).bind(i => i.uname) {
-        Some(id) => @kernel.Name::Name(id)
-        None => Anonymous
-      }
-    QConstant(_) | QGlobal(_) => abort("compute_instance_binders")
+  let qmap = (q : @kernel.Quality) => {
+    match q {
+      QVar(q) =>
+        match qrev.get(q).bind(i => i.uname) {
+          Some(id) => @kernel.Name::Name(id)
+          None => Anonymous
+        }
+      QConstant(_) | QGlobal(_) => abort("compute_instance_binders")
+    }
   }
-  let umap = (lvl : @kernel.Level) => match urev.get(lvl).bind(i => i.uname) {
-    Some(id) => @kernel.Name::Name(id)
-    None => Anonymous
+  let umap = (lvl : @kernel.Level) => {
+    match urev.get(lvl).bind(i => i.uname) {
+      Some(id) => @kernel.Name::Name(id)
+      None => Anonymous
+    }
   }
-  { quals: inst.quals.map(qmap), univs: inst.univs.map(umap) }
+  { quals: inst.quals.map(qmap), univs: inst.univs.map(umap), }
 }
 
 ///|
@@ -1123,7 +1141,7 @@ pub fn UState::check_mono_sort_constraints(self : UState) -> @kernel.ContextSet 
   if !self.lcl.csts.elims.is_empty() {
     abort("check_mono_sort_constraints: elimination constraints")
   }
-  { levels: self.lcl.levels, constraints: self.lcl.csts.univs }
+  { levels: self.lcl.levels, constraints: self.lcl.csts.univs, }
 }
 
 ///|
@@ -1134,7 +1152,7 @@ fn globalized_entry(
 ) -> NamedUniversesEntry {
   let (ctx, subst) = globalize_context_set(subst~, ctx)
   let us = binders.ubinders.map((_, l) => subst.get(l).unwrap_or(l))
-  (MonomorphicEntry(ctx, subst), { qbinders: binders.qbinders, ubinders: us })
+  (MonomorphicEntry(ctx, subst), { qbinders: binders.qbinders, ubinders: us, })
 }
 
 ///|
@@ -1158,7 +1176,11 @@ fn uctx_monomorphic_entry(
 ) -> NamedUniversesEntry {
   let subst = uctx.univ_variables.global_definitions()
   let ls = ctx.levels.filter(l => !subst.contains(l))
-  globalized_entry(subst~, { levels: ls, constraints: ctx.constraints }, binders)
+  globalized_entry(
+    subst~,
+    { levels: ls, constraints: ctx.constraints, },
+    binders,
+  )
 }
 
 ///|
@@ -1175,7 +1197,10 @@ pub fn entry_subst(
 
 ///|
 /// UState.univ_entry: pick from [context] or [context_set] based on [poly].
-pub fn UState::univ_entry(self : UState, poly~ : PolyFlags) -> NamedUniversesEntry {
+pub fn UState::univ_entry(
+  self : UState,
+  poly~ : PolyFlags,
+) -> NamedUniversesEntry {
   let binders = self.names.binders
   if poly.univ_poly() {
     (PolymorphicEntry(self.context()), binders)
@@ -1226,15 +1251,15 @@ pub fn UState::of_names(
   binders : UniverseBinders,
   rev : RevBinders,
 ) -> UState raise {
-  let qrev = rev.qrev.map((_, id) => ({ uname: Some(id), uloc: None } : UInfo))
-  let urev = rev.urev.map((_, id) => ({ uname: Some(id), uloc: None } : UInfo))
+  let qrev = rev.qrev.map((_, id) => ({ uname: Some(id), uloc: None, } : UInfo))
+  let urev = rev.urev.map((_, id) => ({ uname: Some(id), uloc: None, } : UInfo))
   let mut qgraph = @kernel.QGraph::initial()
   for v, _ in qrev {
     qgraph = qgraph.add_quality(QVar(v))
   }
   {
     ..ustate_empty,
-    names: { binders, qrev, urev },
+    names: { binders, qrev, urev, },
     sort_variables: QState::of_elims(qgraph),
   }
 }
@@ -1263,11 +1288,11 @@ pub fn UState::name_level(
     abort("UState.name_level: name already used")
   }
   let ubind = self.names.binders.ubinders.insert(id, level)
-  let urev = self.names.urev.insert(level, { uname: Some(id), uloc: None })
+  let urev = self.names.urev.insert(level, { uname: Some(id), uloc: None, })
   {
     ..self,
     names: {
-      binders: { ..self.names.binders, ubinders: ubind },
+      binders: { ..self.names.binders, ubinders: ubind, },
       qrev: self.names.qrev,
       urev,
     },
@@ -1317,15 +1342,10 @@ fn[T] level_inconsistency(
   l : @kernel.Level,
   r : @kernel.Level,
 ) -> T raise @kernel.UniverseInconsistency {
-  let mk = (u : @kernel.Level) => @kernel.Sort::of_univ(
-    @kernel.Universe::make(u),
-  )
-  raise @kernel.make_universe_inconsistency(
-    cst,
-    mk(l),
-    mk(r),
-    None,
-  )
+  let mk = (u : @kernel.Level) => {
+    @kernel.Sort::of_univ(@kernel.Universe::make(u))
+  }
+  raise @kernel.make_universe_inconsistency(cst, mk(l), mk(r), None)
 }
 
 ///|
@@ -1461,11 +1481,8 @@ priv struct LocalCsts {
 }
 
 ///|
-fn add_univ_local(
-  cst : @kernel.UnivConstraint,
-  lcl : LocalCsts,
-) -> LocalCsts {
-  { ..lcl, local_cst: lcl.local_cst.add_univ(cst) }
+fn add_univ_local(cst : @kernel.UnivConstraint, lcl : LocalCsts) -> LocalCsts {
+  { ..lcl, local_cst: lcl.local_cst.add_univ(cst), }
 }
 
 ///|
@@ -1480,7 +1497,7 @@ fn enforce_leq_up(
     @kernel.Universe::make(v),
     lcl.local_cst.univs,
   )
-  { ..lcl, local_cst: { elims: lcl.local_cst.elims, univs: univ_csts } }
+  { ..lcl, local_cst: { elims: lcl.local_cst.elims, univs: univ_csts, }, }
 }
 
 ///|
@@ -1512,7 +1529,9 @@ fn get_warn_template() -> (
         default=Disabled,
         name="bad-template-constraint",
       )
-      let m = @lib.CWarnings::create_in(w, (p : (UState, @kernel.UnivConstraints)) => {
+      let m = @lib.CWarnings::create_in(w, (
+        p : (UState, @kernel.UnivConstraints),
+      ) => {
         let (uctx, csts) = p
         @lib.str("Adding constraints involving global template universes:") +
         @lib.spc() +
@@ -1533,10 +1552,12 @@ fn warn_template(uctx : UState, csts : @kernel.UnivConstraints) -> Unit raise {
     Enabled | AsError => {
       let tdu = template_default_univs()
       let is_template = (u : @kernel.Level) => tdu.contains(u)
-      let csts = csts.filter(c => !c.left.is_set() &&
+      let csts = csts.filter(c => {
+        !c.left.is_set() &&
         !c.right.is_set() &&
         (is_template(c.left) || is_template(c.right)) &&
-        !uctx.universes.check_constraint(c))
+        !uctx.universes.check_constraint(c)
+      })
       if !csts.is_empty() {
         m.warn((uctx, csts))
       }
@@ -1560,7 +1581,12 @@ fn unify_quality_local(
   }
   {
     ..l,
-    local_sorts: l.local_sorts.unify_quality(fail, c, s1.quality(), s2.quality()),
+    local_sorts: l.local_sorts.unify_quality(
+      fail,
+      c,
+      s1.quality(),
+      s2.quality(),
+    ),
   }
 }
 
@@ -1573,9 +1599,7 @@ priv struct ProcessConstraints {
 }
 
 ///|
-fn ProcessConstraints::normalize(
-  self : ProcessConstraints,
-) -> UniverseSubstFn {
+fn ProcessConstraints::normalize(self : ProcessConstraints) -> UniverseSubstFn {
   self.vars.val.normalize_univ_variable()
 }
 
@@ -1603,8 +1627,10 @@ fn ProcessConstraints::nf_constraint(
     QEq(a, b) => QEq(qn(a), qn(b))
     ULub(u, v) => ULub(ln(u), ln(v))
     UWeak(u, v) => UWeak(ln(u), ln(v))
-    UEq(u, v) => UEq(self.normalize_sort(sorts, u), self.normalize_sort(sorts, v))
-    ULe(u, v) => ULe(self.normalize_sort(sorts, u), self.normalize_sort(sorts, v))
+    UEq(u, v) =>
+      UEq(self.normalize_sort(sorts, u), self.normalize_sort(sorts, v))
+    ULe(u, v) =>
+      ULe(self.normalize_sort(sorts, u), self.normalize_sort(sorts, v))
   }
 }
 
@@ -1639,7 +1665,7 @@ fn ProcessConstraints::equalize_small(
     ULevel(r) =>
       if self.is_local(r) {
         self.instantiate_variable(r, @kernel.type0)
-        add_univ_local({ left: @kernel.Level::set(), kind: Eq, right: r }, lcl)
+        add_univ_local({ left: @kernel.Level::set(), kind: Eq, right: r, }, lcl)
       } else {
         univ_inconsistency(Eq, Set, @kernel.Sort::of_univ(s))
       }
@@ -1677,7 +1703,7 @@ fn ProcessConstraints::equalize_variables(
       raise UniversesDiffer
     }
   }
-  add_univ_local({ left: l2, kind: Eq, right: r2 }, lcl)
+  add_univ_local({ left: l2, kind: Eq, right: r2, }, lcl)
 }
 
 ///|
@@ -1722,7 +1748,11 @@ fn ProcessConstraints::equalize_universes(
       if self.univs.check_eq(l, r) {
         lcl
       } else {
-        univ_inconsistency(Eq, @kernel.Sort::of_univ(l), @kernel.Sort::of_univ(r))
+        univ_inconsistency(
+          Eq,
+          @kernel.Sort::of_univ(l),
+          @kernel.Sort::of_univ(r),
+        )
       }
   }
 }
@@ -1744,7 +1774,7 @@ fn ProcessConstraints::unify_universes_raw(
     QEq(a, b) => unify_quality_local(CONV, mk(a), mk(b), lcl)
     QLeq(a, b) => unify_quality_local(CUMUL, mk(a), mk(b), lcl)
     QElimTo(a, b) =>
-      { ..lcl, local_cst: lcl.local_cst.add_quality({ left: a, right: b }) }
+      { ..lcl, local_cst: lcl.local_cst.add_quality({ left: a, right: b, }), }
     ULe(l, r) => {
       let lcl = unify_quality_local(CUMUL, l, r, lcl)
       let l = self.normalize_sort(lcl.local_sorts, l)
@@ -1776,7 +1806,10 @@ fn ProcessConstraints::unify_universes_raw(
                 if self.is_local(l2) {
                   // Unbounded universe constrained from above, we equalize it
                   self.instantiate_variable(l2, @kernel.type0)
-                  add_univ_local({ left: l2, kind: Eq, right: @kernel.Level::set() }, lcl)
+                  add_univ_local(
+                    { left: l2, kind: Eq, right: @kernel.Level::set(), },
+                    lcl,
+                  )
                 } else {
                   univ_inconsistency(Le, l, r)
                 }
@@ -1785,7 +1818,12 @@ fn ProcessConstraints::unify_universes_raw(
                 for l2 in levels {
                   let ls = @kernel.Sort::of_univ(@kernel.Universe::make(l2))
                   if l2.is_set() || self.is_local(l2) {
-                    lcl = self.equalize_variables(false, l2, @kernel.Level::set(), lcl)
+                    lcl = self.equalize_variables(
+                      false,
+                      l2,
+                      @kernel.Level::set(),
+                      lcl,
+                    )
                   } else {
                     univ_inconsistency(Le, ls, r)
                   }
@@ -1801,16 +1839,20 @@ fn ProcessConstraints::unify_universes_raw(
           match classify(l.univ()) {
             USmall =>
               if l.is_prop() {
-                { ..lcl, local_above_prop: lcl.local_above_prop.insert(r2) }
+                { ..lcl, local_above_prop: lcl.local_above_prop.insert(r2), }
               } else {
-                add_univ_local({ left: @kernel.Level::set(), kind: Le, right: r2 }, lcl)
+                add_univ_local(
+                  { left: @kernel.Level::set(), kind: Le, right: r2, },
+                  lcl,
+                )
               }
-            ULevel(l2) => add_univ_local({ left: l2, kind: Le, right: r2 }, lcl)
+            ULevel(l2) =>
+              add_univ_local({ left: l2, kind: Le, right: r2, }, lcl)
             UAlgebraic(l) => enforce_leq_up(l, r2, lcl)
             UMax(_, ls) => {
               let mut accu = lcl
               for l2 in ls {
-                accu = add_univ_local({ left: l2, kind: Le, right: r2 }, accu)
+                accu = add_univ_local({ left: l2, kind: Le, right: r2, }, accu)
               }
               accu
             }
@@ -1820,7 +1862,7 @@ fn ProcessConstraints::unify_universes_raw(
     ULub(l, r) => self.equalize_variables(true, l, r, lcl)
     UWeak(l, r) =>
       if weak_constraints() {
-        { ..lcl, local_weak: lcl.local_weak.add(l, r) }
+        { ..lcl, local_weak: lcl.local_weak.add(l, r), }
       } else {
         lcl
       }
@@ -1895,15 +1937,12 @@ pub fn UState::add_constraints(
   let (vars, extra, local2, sorts) = process_constraints(uctx, cstrs)
   {
     ..uctx,
-    lcl: { levels: uctx.lcl.levels, csts: uctx.lcl.csts.union(local2) },
+    lcl: { levels: uctx.lcl.levels, csts: uctx.lcl.csts.union(local2), },
     univ_variables: vars,
     universes: merge_univ_constraints(uctx, local2.univs, uctx.universes),
-    sort_variables: sorts.merge_constraints(g => merge_elim_constraints(
-      src?,
-      uctx,
-      local2.elims,
-      g,
-    )),
+    sort_variables: sorts.merge_constraints(g => {
+      merge_elim_constraints(src?, uctx, local2.elims, g)
+    }),
     minim_extra: extra,
   }
 }
@@ -1919,9 +1958,13 @@ pub fn UState::set_above_prop(
   // more uniform errors
   match above {
     AboveProp =>
-      self.add_constraints(UnivProblemSet::singleton(QLeq(@kernel.qprop, QVar(q))))
+      self.add_constraints(
+        UnivProblemSet::singleton(QLeq(@kernel.qprop, QVar(q))),
+      )
     BelowType =>
-      self.add_constraints(UnivProblemSet::singleton(QLeq(QVar(q), @kernel.qtype)))
+      self.add_constraints(
+        UnivProblemSet::singleton(QLeq(QVar(q), @kernel.qtype)),
+      )
   }
 }
 
@@ -1978,13 +2021,10 @@ pub fn UState::add_poly_constraints(
     levels: uctx.lcl.levels,
     csts: uctx.lcl.csts.union(@kernel.PConstraints::of_qualities(csts.elims)),
   }
-  let sort_variables = uctx.sort_variables.merge_constraints(cst => merge_elim_constraints(
-    src?,
-    uctx,
-    csts.elims,
-    cst,
-  ))
-  { ..uctx, lcl, sort_variables }
+  let sort_variables = uctx.sort_variables.merge_constraints(cst => {
+    merge_elim_constraints(src?, uctx, csts.elims, cst)
+  })
+  { ..uctx, lcl, sort_variables, }
 }
 
 ///|
@@ -1999,14 +2039,11 @@ fn UState::add_trusted_poly_constraints(
   let uctx = self
   {
     ..uctx,
-    lcl: { levels: uctx.lcl.levels, csts: uctx.lcl.csts.union(cstrs) },
+    lcl: { levels: uctx.lcl.levels, csts: uctx.lcl.csts.union(cstrs), },
     universes: merge_univ_constraints(uctx, cstrs.univs, uctx.universes),
-    sort_variables: uctx.sort_variables.merge_constraints(g => merge_elim_constraints(
-      src?,
-      uctx,
-      cstrs.elims,
-      g,
-    )),
+    sort_variables: uctx.sort_variables.merge_constraints(g => {
+      merge_elim_constraints(src?, uctx, cstrs.elims, g)
+    }),
   }
 }
 
@@ -2053,9 +2090,17 @@ fn UState::check_constraint(self : UState, c : UnivProblem) -> Bool {
         self.nf_quality(b),
       )
     ULe(u, v) =>
-      self.universes.check_leq_sort((q1, q2) => self.check_eq_quality(q1, q2), u, v)
+      self.universes.check_leq_sort(
+        (q1, q2) => self.check_eq_quality(q1, q2),
+        u,
+        v,
+      )
     UEq(u, v) =>
-      self.universes.check_eq_sort((q1, q2) => self.check_eq_quality(q1, q2), u, v)
+      self.universes.check_eq_sort(
+        (q1, q2) => self.check_eq_quality(q1, q2),
+        u,
+        v,
+      )
     ULub(u, v) => self.universes.check_eq_level(u, v)
     UWeak(_, _) => true
   }
@@ -2081,7 +2126,7 @@ pub fn UState::constrain_variables(
     ..self,
     lcl: {
       levels: ctx.levels,
-      csts: { elims: self.lcl.csts.elims, univs: ctx.constraints },
+      csts: { elims: self.lcl.csts.elims, univs: ctx.constraints, },
     },
     univ_variables: vars,
   }
@@ -2121,7 +2166,10 @@ pub let default_univ_decl : UniverseDecl = {
 
 ///|
 fn univ_decl_csts(decl : UniverseDecl) -> @kernel.PConstraints {
-  { elims: decl.univdecl_elim_constraints, univs: decl.univdecl_univ_constraints }
+  {
+    elims: decl.univdecl_elim_constraints,
+    univs: decl.univdecl_univ_constraints,
+  }
 }
 
 ///|
@@ -2140,7 +2188,7 @@ fn capitalize_ascii(s : String) -> String {
   } else {
     let c = s.get_char(0).unwrap()
     let c = if c >= 'a' && c <= 'z' {
-      Int::unsafe_to_char(c.to_int() - 32)
+      Int32::unsafe_to_char(c.to_int() - 32)
     } else {
       c
     }
@@ -2156,18 +2204,20 @@ pub fn pr_error_unbound_universes(
   names : UStateNames,
 ) -> @lib.Pp {
   let nqs = quals.length()
-  let prloc = (info : UInfo?) => match info {
-    Some({ uloc: Some(loc), .. }) =>
-      @lib.spc() + @lib.str("(") + loc.pr() + @lib.str(")")
-    _ => @lib.mt()
+  let prloc = (info : UInfo?) => {
+    match info {
+      Some({ uloc: Some(loc), .. }) =>
+        @lib.spc() + @lib.str("(") + loc.pr() + @lib.str(")")
+      _ => @lib.mt()
+    }
   }
-  let prqvar = (q : @kernel.QVar) => @lib.h(
-    pr_uctx_qvar_names(names, q) + prloc(names.qrev.get(q)),
-  )
+  let prqvar = (q : @kernel.QVar) => {
+    @lib.h(pr_uctx_qvar_names(names, q) + prloc(names.qrev.get(q)))
+  }
   let nus = univs.length()
-  let prlev = (u : @kernel.Level) => @lib.h(
-    pr_uctx_level_names(names, u) + prloc(names.urev.get(u)),
-  )
+  let prlev = (u : @kernel.Level) => {
+    @lib.h(pr_uctx_level_names(names, u) + prloc(names.urev.get(u)))
+  }
   let prlist = (pps : Array[@lib.Pp]) => {
     let mut pp = @lib.mt()
     for i, p in pps {
@@ -2218,7 +2268,7 @@ pub(all) suberror UnboundUnivs {
     @lib.Loc?,
     @sorted_set.SortedSet[@kernel.QVar],
     @sorted_set.SortedSet[@kernel.Level],
-    UStateNames
+    UStateNames,
   )
 }
 
@@ -2229,10 +2279,12 @@ fn init_ustate_2() -> Unit {
 
 ///|
 fn init_ustate_handlers() -> Unit {
-  @lib.CErrors::register_handler(e => match e {
-    UnboundUnivs(_, qs, us, names) =>
-      Some(pr_error_unbound_universes(qs, us, names))
-    _ => None
+  @lib.CErrors::register_handler(e => {
+    match e {
+      UnboundUnivs(_, qs, us, names) =>
+        Some(pr_error_unbound_universes(qs, us, names))
+      _ => None
+    }
   })
 }
 
@@ -2294,9 +2346,10 @@ fn universe_context_inst(
     leftqs.to_array().map(q => @kernel.Quality::QVar(q)),
   )
   let leftus = @kernel.ucontext_sort_levels(leftus.to_array())
-  let instq = decl.univdecl_qualities.map(q => @kernel.Quality::QVar(q)) + leftqs
+  let instq = decl.univdecl_qualities.map(q => @kernel.Quality::QVar(q)) +
+    leftqs
   let instu = decl.univdecl_instance + leftus
-  { quals: instq, univs: instu }
+  { quals: instq, univs: instu, }
 }
 
 ///|
@@ -2376,7 +2429,9 @@ pub fn UState::check_template_univ_decl(
       }
       pp = pp + uctx.pr_uctx_qvar(q)
     }
-    @lib.user_err(@lib.str("Qualities ") + pp + @lib.str(" cannot be template."))
+    @lib.user_err(
+      @lib.str("Qualities ") + pp + @lib.str(" cannot be template."),
+    )
   } else if template_qvars != uctx.sort_variables.undefined() {
     abort("Anomaly: Bugged template univ declaration.")
   }
@@ -2397,7 +2452,7 @@ pub fn UState::check_template_univ_decl(
     uctx.lcl.univ_context_set()
   } else {
     check_implication(uctx, univ_decl_csts(decl), uctx.lcl.csts)
-    { levels, constraints: decl.univdecl_univ_constraints }
+    { levels, constraints: decl.univdecl_univ_constraints, }
   }
 }
 
@@ -2431,7 +2486,7 @@ pub fn UState::check_mono_univ_decl(
       abort("check_mono_univ_decl: elimination constraints")
     }
     check_implication(uctx, univ_decl_csts(decl), csts)
-    { levels, constraints: decl.univdecl_univ_constraints }
+    { levels, constraints: decl.univdecl_univ_constraints, }
   }
 }
 
@@ -2466,7 +2521,7 @@ fn UState::check_poly_univ_decl(
     )
     decl.univdecl_elim_constraints
   }
-  @kernel.UContext::make(nas, inst, { elims: elim_csts, univs: univ_csts })
+  @kernel.UContext::make(nas, inst, { elims: elim_csts, univs: univ_csts, })
 }
 
 ///|
@@ -2519,7 +2574,7 @@ pub fn restrict_universe_context(
     .union(allunivs.difference(removed))
   let univ_csts = g.constraints_for(kept=allkept)
   let univ_csts = univ_csts.filter(c => !(c.left.is_set() && c.kind == Le))
-  { levels: univs.intersection(keep), constraints: univ_csts }
+  { levels: univs.intersection(keep), constraints: univ_csts, }
 }
 
 ///|
@@ -2528,10 +2583,10 @@ fn restrict_universe_pcontext(
   keep : @sorted_set.SortedSet[@kernel.Level],
 ) -> PContextSet raise {
   let r = restrict_universe_context(
-    { levels: ctx.levels, constraints: ctx.csts.univs },
+    { levels: ctx.levels, constraints: ctx.csts.univs, },
     keep,
   )
-  { levels: r.levels, csts: { elims: ctx.csts.elims, univs: r.constraints } }
+  { levels: r.levels, csts: { elims: ctx.csts.elims, univs: r.constraints, }, }
 }
 
 ///|
@@ -2546,7 +2601,7 @@ pub fn UState::restrict(
   for _, l in self.names.binders.ubinders {
     vars = vars.insert(l)
   }
-  { ..self, lcl: restrict_universe_pcontext(self.lcl, vars) }
+  { ..self, lcl: restrict_universe_pcontext(self.lcl, vars), }
 }
 
 ///|
@@ -2555,7 +2610,7 @@ pub fn UState::restrict_even_binders(
   self : UState,
   vars : @sorted_set.SortedSet[@kernel.Level],
 ) -> UState raise {
-  { ..self, lcl: restrict_universe_pcontext(self.lcl, vars) }
+  { ..self, lcl: restrict_universe_pcontext(self.lcl, vars), }
 }
 
 ///|
@@ -2567,7 +2622,10 @@ fn UState::restrict_univ_constraints(
     ..self,
     lcl: {
       levels: self.lcl.levels,
-      csts: { elims: self.lcl.csts.elims, univs: @sorted_set.SortedSet::empty() },
+      csts: {
+        elims: self.lcl.csts.elims,
+        univs: @sorted_set.SortedSet::empty(),
+      },
     },
     universes: self.initial_universes,
   }
@@ -2585,17 +2643,14 @@ fn UState::restrict_elim_constraints(
   // XXX we are wreaking havoc with elimination constraints
   let sort_variables = uctx.sort_variables.set_elims(g)
   let elim_csts = uctx.lcl.csts.elims
-  let sort_variables = sort_variables.merge_constraints(cst => merge_elim_constraints(
-    src?,
-    uctx,
-    elim_csts,
-    cst,
-  ))
+  let sort_variables = sort_variables.merge_constraints(cst => {
+    merge_elim_constraints(src?, uctx, elim_csts, cst)
+  })
   {
     ..uctx,
     lcl: {
       levels: uctx.lcl.levels,
-      csts: { elims: csts, univs: uctx.lcl.csts.univs },
+      csts: { elims: csts, univs: uctx.lcl.csts.univs, },
     },
     sort_variables,
   }
@@ -2623,10 +2678,10 @@ pub let univ_flexible_alg : Rigid = UnivFlexible(true)
 fn update_uinfo(loc : @lib.Loc?) -> (UInfo?) -> UInfo? {
   fn(info) {
     match info {
-      None => Some({ uname: None, uloc: loc })
+      None => Some({ uname: None, uloc: loc, })
       Some(info) =>
         match info.uloc {
-          None => Some({ ..info, uloc: loc })
+          None => Some({ ..info, uloc: loc, })
           Some(_) => Some(info)
         }
     }
@@ -2650,7 +2705,12 @@ pub fn UState::merge_universe_context_set(
     let mut g = g
     for u in levels {
       g = g.add_universe(u, strict=false) catch {
-        @lib.AlreadyDeclared => if sideff { g } else { raise @lib.AlreadyDeclared }
+        @lib.AlreadyDeclared =>
+          if sideff {
+            g
+          } else {
+            raise @lib.AlreadyDeclared
+          }
       }
     }
     g
@@ -2670,7 +2730,7 @@ pub fn UState::merge_universe_context_set(
         abort("merge_universe_context_set: sideff with flexible")
       }
       let uvars2 = self.univ_variables.add_levels(levels, algebraic=b)
-      { ..self, univ_variables: uvars2 }
+      { ..self, univ_variables: uvars2, }
     }
   }
   let lcl : PContextSet = {
@@ -2681,14 +2741,14 @@ pub fn UState::merge_universe_context_set(
     },
   }
   let supply = uctx.supply.add_levels(levels)
-  { ..uctx, names, lcl, universes, initial_universes: initial, supply }
+  { ..uctx, names, lcl, universes, initial_universes: initial, supply, }
 }
 
 ///|
 fn UState::merge_sort_variables(
   self : UState,
   loc? : @lib.Loc,
-  sort_rigid? : Bool = false,
+  sort_rigid~ : Bool = false,
   src? : ConstraintSource,
   sideff~ : Bool,
   qvars : @sorted_set.SortedSet[@kernel.QVar],
@@ -2707,12 +2767,9 @@ fn UState::merge_sort_variables(
     qrev = qrev.update(u, update_uinfo(loc))
   }
   let names = { ..self.names, qrev, }
-  let sort_variables = sort_variables.merge_constraints(g => merge_elim_constraints(
-    src?,
-    self,
-    csts,
-    g,
-  ))
+  let sort_variables = sort_variables.merge_constraints(g => {
+    merge_elim_constraints(src?, self, csts, g)
+  })
   let lcl : PContextSet = {
     levels: self.lcl.levels,
     csts: {
@@ -2721,7 +2778,7 @@ fn UState::merge_sort_variables(
     },
   }
   let supply = self.supply.add_qvars(qvars)
-  { ..self, lcl, sort_variables, names, supply }
+  { ..self, lcl, sort_variables, names, supply, }
 }
 
 ///|
@@ -2729,7 +2786,7 @@ fn UState::merge_sort_variables(
 pub fn UState::merge_sort_context_set(
   self : UState,
   loc? : @lib.Loc,
-  sort_rigid? : Bool = false,
+  sort_rigid~ : Bool = false,
   src? : ConstraintSource,
   sideff~ : Bool,
   rigid : Rigid,
@@ -2769,9 +2826,7 @@ pub fn UState::demote_global_univs(
   let update_ugraph = (g : @kernel.UGraph) => {
     let mut g = g
     for u in lvl_set {
-      g = g.add_universe(u, strict=true) catch {
-        @lib.AlreadyDeclared => g
-      }
+      g = g.add_universe(u, strict=true) catch { @lib.AlreadyDeclared => g }
     }
     g.merge_constraints(univ_csts)
   }
@@ -2779,7 +2834,7 @@ pub fn UState::demote_global_univs(
   let universes = update_ugraph(self.universes)
   {
     ..self,
-    lcl: { levels: local_univs, csts: self.lcl.csts },
+    lcl: { levels: local_univs, csts: self.lcl.csts, },
     univ_variables,
     universes,
     initial_universes,
@@ -2793,10 +2848,15 @@ fn UState::define_levels(
   self : UState,
   subst : @sorted_map.SortedMap[@kernel.Level, @kernel.Level],
 ) -> UState raise {
-  let uctx = { ..self, univ_variables: self.univ_variables.subst_levels(subst) }
+  let uctx = {
+    ..self,
+    univ_variables: self.univ_variables.subst_levels(subst),
+  }
   let mut cstrs = @sorted_set.SortedSet::empty()
   for l, g in subst {
-    cstrs = cstrs.insert(({ left: l, kind: Eq, right: g } : @kernel.UnivConstraint))
+    cstrs = cstrs.insert(
+      ({ left: l, kind: Eq, right: g, } : @kernel.UnivConstraint),
+    )
   }
   {
     ..uctx,
@@ -2852,16 +2912,14 @@ fn UState::merge_seff(self : UState, uctx2 : PContextSet) -> UState raise {
   let declare_ = (g : @kernel.UGraph) => {
     let mut g = g
     for u in levels {
-      g = g.add_universe(u, strict=false) catch {
-        @lib.AlreadyDeclared => g
-      }
+      g = g.add_universe(u, strict=false) catch { @lib.AlreadyDeclared => g }
     }
     g
   }
   let initial_universes = declare_(self.initial_universes)
   let univs = declare_(self.universes)
   let universes = merge_univ_constraints(self, uctx2.univ_constraints(), univs)
-  { ..self, universes, initial_universes }
+  { ..self, universes, initial_universes, }
 }
 
 ///|
@@ -2870,7 +2928,7 @@ pub fn UState::update_sigma_univs(
   self : UState,
   univs : @kernel.UGraph,
 ) -> UState raise {
-  let eunivs = { ..self, initial_universes: univs, universes: univs }
+  let eunivs = { ..self, initial_universes: univs, universes: univs, }
   eunivs.merge_seff(eunivs.lcl)
 }
 
@@ -2885,11 +2943,8 @@ fn add_qnames(
     @lib.user_err(loc?, @lib.str("Quality " + s + " already bound."))
   }
   {
-    binders: {
-      ..names.binders,
-      qbinders: names.binders.qbinders.insert(s, l),
-    },
-    qrev: names.qrev.insert(l, { uname: Some(s), uloc: loc }),
+    binders: { ..names.binders, qbinders: names.binders.qbinders.insert(s, l), },
+    qrev: names.qrev.insert(l, { uname: Some(s), uloc: loc, }),
     urev: names.urev,
   }
 }
@@ -2905,12 +2960,9 @@ fn add_names(
     @lib.user_err(loc?, @lib.str("Universe " + s + " already bound."))
   }
   {
-    binders: {
-      ..names.binders,
-      ubinders: names.binders.ubinders.insert(s, l),
-    },
+    binders: { ..names.binders, ubinders: names.binders.ubinders.insert(s, l), },
     qrev: names.qrev,
-    urev: names.urev.insert(l, { uname: Some(s), uloc: loc }),
+    urev: names.urev.insert(l, { uname: Some(s), uloc: loc, }),
   }
 }
 
@@ -2922,7 +2974,8 @@ fn add_qloc(
 ) -> UStateNames {
   match loc {
     None => names
-    Some(_) => { ..names, qrev: names.qrev.insert(l, { uname: None, uloc: loc }) }
+    Some(_) =>
+      { ..names, qrev: names.qrev.insert(l, { uname: None, uloc: loc, }), }
   }
 }
 
@@ -2934,7 +2987,8 @@ fn add_loc(
 ) -> UStateNames {
   match loc {
     None => names
-    Some(_) => { ..names, urev: names.urev.insert(l, { uname: None, uloc: loc }) }
+    Some(_) =>
+      { ..names, urev: names.urev.insert(l, { uname: None, uloc: loc, }), }
   }
 }
 
@@ -2942,7 +2996,7 @@ fn add_loc(
 fn UState::add_quality_variable(
   self : UState,
   loc? : @lib.Loc,
-  check_fresh? : Bool = true,
+  check_fresh~ : Bool = true,
   name~ : String?,
   rigid~ : Bool,
   q : @kernel.QVar,
@@ -2953,7 +3007,7 @@ fn UState::add_quality_variable(
     None => add_qloc(q, loc, self.names)
   }
   let supply = self.supply.add_qvars(@sorted_set.SortedSet::singleton(q))
-  { ..self, sort_variables, names, supply }
+  { ..self, sort_variables, names, supply, }
 }
 
 ///|
@@ -2972,7 +3026,7 @@ fn UState::add_universe(
     None => add_loc(u, loc, self.names)
   }
   let supply = self.supply.add_levels(@sorted_set.SortedSet::singleton(u))
-  { ..self, names, lcl, initial_universes, universes, supply }
+  { ..self, names, lcl, initial_universes, universes, supply, }
 }
 
 ///|
@@ -2996,7 +3050,7 @@ pub fn UState::supply_namespace(self : UState) -> String {
 ///|
 /// UState.set_supply_namespace
 pub fn UState::set_supply_namespace(self : UState, ns : String) -> UState {
-  { ..self, supply: self.supply.set_namespace(ns) }
+  { ..self, supply: self.supply.set_namespace(ns), }
 }
 
 ///|
@@ -3027,13 +3081,18 @@ pub fn UState::fresh_instance(
 pub fn UState::new_quality_variable(
   self : UState,
   loc? : @lib.Loc,
-  sort_rigid? : Bool = false,
+  sort_rigid~ : Bool = false,
   name? : String,
 ) -> (UState, @kernel.QVar) raise {
   let (uctx, q) = self.with_supply(s => s.fresh_qvar())
   // don't need to check_fresh as it's guaranteed new
   (
-    uctx.add_quality_variable(loc?, name~, rigid=sort_rigid || name is Some(_), q),
+    uctx.add_quality_variable(
+      loc?,
+      name~,
+      rigid=sort_rigid || name is Some(_),
+      q,
+    ),
     q,
   )
 }
@@ -3053,7 +3112,7 @@ pub fn UState::new_univ_level_variable(
   let uctx = match rigid {
     UnivRigid => uctx
     UnivFlexible(algebraic) =>
-      { ..uctx, univ_variables: uctx.univ_variables.add(u, algebraic~) }
+      { ..uctx, univ_variables: uctx.univ_variables.add(u, algebraic~), }
   }
   (uctx.add_universe(loc?, name, false, u), u)
 }
@@ -3113,20 +3172,19 @@ fn get_warn_unsat_constraints() -> @lib.WarnMsg[
   match warn_unsat_constraints.val {
     Some(w) => w
     None => {
-      let w = @lib.CWarnings::create(
-        name="print-unsatisfiable-ref",
-        (p : (UState, @kernel.UniverseInconsistency)) => {
-          let (ustate, e) = p
-          @lib.str("This reference relies on unsatisfiable constraints:") +
-          @lib.spc() +
-          @lib.hov(
-            2,
-            @kernel.explain_universe_inconsistency(e, pru=l => ustate.pr_uctx_level(
-              l,
-            )),
-          )
-        },
-      )
+      let w = @lib.CWarnings::create(name="print-unsatisfiable-ref", (
+        p : (UState, @kernel.UniverseInconsistency),
+      ) => {
+        let (ustate, e) = p
+        @lib.str("This reference relies on unsatisfiable constraints:") +
+        @lib.spc() +
+        @lib.hov(
+          2,
+          @kernel.explain_universe_inconsistency(e, pru=l => {
+            ustate.pr_uctx_level(l)
+          }),
+        )
+      })
       warn_unsat_constraints.val = Some(w)
       w
     }
@@ -3137,15 +3195,17 @@ fn get_warn_unsat_constraints() -> @lib.WarnMsg[
 /// UState.from_auctx: main entry point when the universe declaration has
 /// already been computed, e.g. for printing.
 pub fn UState::from_auctx(
-  of_template? : Bool = false,
+  of_template~ : Bool = false,
   env : @kernel.Env,
   auctx : @kernel.AbstractContext,
 ) -> UState raise {
   let ustate = UState::from_env(env)
   let names = auctx.names
-  let name_to_option = (n : @kernel.Name) => match n {
-    Name(id) => Some(id)
-    Anonymous => None
+  let name_to_option = (n : @kernel.Name) => {
+    match n {
+      Name(id) => Some(id)
+      Anonymous => None
+    }
   }
   // Inlined call to [AbstractContext.repr] to know what qvars, levels and
   // constraints to add
@@ -3184,7 +3244,7 @@ pub fn UState::make_nonalgebraic_variable(
   self : UState,
   u : @kernel.Level,
 ) -> UState {
-  { ..self, univ_variables: self.univ_variables.make_nonalgebraic_variable(u) }
+  { ..self, univ_variables: self.univ_variables.make_nonalgebraic_variable(u), }
 }
 
 ///|
@@ -3222,7 +3282,7 @@ fn UState::normalize_quality_variables(self : UState) -> UState {
   )
   {
     ..self,
-    lcl: { levels: self.lcl.levels, csts: { ..self.lcl.csts, elims, } },
+    lcl: { levels: self.lcl.levels, csts: { ..self.lcl.csts, elims, }, },
   }
 }
 
@@ -3235,7 +3295,7 @@ pub fn UState::normalize_variables(self : UState) -> UState raise {
 ///|
 /// UState.fix_undefined_variables
 pub fn UState::fix_undefined_variables(self : UState) -> UState {
-  { ..self, univ_variables: self.univ_variables.fix_undefined_variables() }
+  { ..self, univ_variables: self.univ_variables.fix_undefined_variables(), }
 }
 
 ///|
@@ -3246,7 +3306,7 @@ pub fn UState::collapse_sort_variables(
   only_above_prop~ : Bool,
 ) -> UState raise {
   let sorts = self.sort_variables.collapse(except?, only_above_prop~)
-  { ..self, sort_variables: sorts }.normalize_quality_variables()
+  { ..self, sort_variables: sorts, }.normalize_quality_variables()
 }
 
 ///|
@@ -3256,7 +3316,7 @@ pub fn UState::minimize(self : UState) -> UState raise {
   let ucst = self.lcl.csts.univs
   let (vars2, ctx2) = normalize_context_set(
     self.universes,
-    { levels: us, constraints: ucst },
+    { levels: us, constraints: ucst, },
     self.univ_variables,
     self.minim_extra,
   )
@@ -3268,7 +3328,7 @@ pub fn UState::minimize(self : UState) -> UState raise {
       names: self.names,
       lcl: {
         levels: ctx2.levels,
-        csts: { elims: self.lcl.csts.elims, univs: ctx2.constraints },
+        csts: { elims: self.lcl.csts.elims, univs: ctx2.constraints, },
       },
       univ_variables: vars2,
       sort_variables: self.sort_variables,
@@ -3308,13 +3368,13 @@ fn universe_context_inst_decl(
   if !(unboundqs.is_empty() && unboundus.is_empty()) {
     error_unbound_universes(unboundqs, unboundus, names)
   }
-  let instq = (decl.univdecl_qualities + leftqs.to_array()).map(q => @kernel.Quality::QVar(
-    q,
-  ))
+  let instq = (decl.univdecl_qualities + leftqs.to_array()).map(q => {
+    @kernel.Quality::QVar(q)
+  })
   // [Level.Set.elements leftus] (engine/uState.ml:1695): the reverse of the
   // HMap iteration order
   let instu = decl.univdecl_instance + @kernel.level_set_elements(leftus)
-  { quals: instq, univs: instu }
+  { quals: instq, univs: instu, }
 }
 
 ///|
@@ -3403,9 +3463,9 @@ pub fn UState::pr_weak(
 ///|
 /// UState.pr_sort_opt_subst
 pub fn UState::pr_sort_opt_subst(self : UState) -> @lib.Pp {
-  let local_name = (q : @kernel.QVar) => self.names.qrev
-    .get(q)
-    .bind(i => i.uname)
+  let local_name = (q : @kernel.QVar) => {
+    self.names.qrev.get(q).bind(i => i.uname)
+  }
   self.sort_variables.pr(self.quality_printer(), local_name)
 }
 
@@ -3460,13 +3520,13 @@ pub fn ustate_internal_reboot(
   for l, g in local_subst {
     let u = uctx2.add_universe(None, false, l)
     let cst = @sorted_set.SortedSet::singleton(
-      ({ left: l, kind: Eq, right: g } : @kernel.UnivConstraint),
+      ({ left: l, kind: Eq, right: g, } : @kernel.UnivConstraint),
     )
     uctx2 = {
       ..u,
       lcl: {
         levels: u.lcl.levels,
-        csts: { elims: u.lcl.csts.elims, univs: cst.union(u.lcl.csts.univs) },
+        csts: { elims: u.lcl.csts.elims, univs: cst.union(u.lcl.csts.univs), },
       },
       universes: merge_univ_constraints(u, cst, u.universes),
     }

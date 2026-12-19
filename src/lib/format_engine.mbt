@@ -407,7 +407,7 @@ fn FormatState::open_box(self : FormatState, indent : Int32, ty : FBox) -> Unit 
     self.scan_push(false, e)
   } else if self.curr_depth == self.max_boxes {
     let len = utf8_length(self.ellipsis)
-    self.enqueue_advance({ size: len, token: Text(self.ellipsis), length: len })
+    self.enqueue_advance({ size: len, token: Text(self.ellipsis), length: len, })
   }
 }
 
@@ -509,7 +509,7 @@ pub struct FormatGeometry {
 ///|
 /// The geometry of a fresh formatter ([Format.pp_make_formatter]).
 pub fn FormatGeometry::new() -> FormatGeometry {
-  { margin: 78, min_space_left: 10, max_indent: 68 }
+  { margin: 78, min_space_left: 10, max_indent: 68, }
 }
 
 ///|

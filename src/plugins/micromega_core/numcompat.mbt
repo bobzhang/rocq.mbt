@@ -148,7 +148,10 @@ pub fn NumQ::round(q : @zarith.Q) -> @zarith.Q raise @zarith.DivisionByZero {
 
 ///|
 /// [quo]
-fn NumQ::quo(x : @zarith.Q, y : @zarith.Q) -> @zarith.Q raise @zarith.DivisionByZero {
+fn NumQ::quo(
+  x : @zarith.Q,
+  y : @zarith.Q,
+) -> @zarith.Q raise @zarith.DivisionByZero {
   let s = y.sign()
   let res = NumQ::floor(x / y.abs())
   if s == -1 {
@@ -160,7 +163,10 @@ fn NumQ::quo(x : @zarith.Q, y : @zarith.Q) -> @zarith.Q raise @zarith.DivisionBy
 
 ///|
 /// [NumCompat.Q.mod_]
-pub fn NumQ::mod_(x : @zarith.Q, y : @zarith.Q) -> @zarith.Q raise @zarith.DivisionByZero {
+pub fn NumQ::mod_(
+  x : @zarith.Q,
+  y : @zarith.Q,
+) -> @zarith.Q raise @zarith.DivisionByZero {
   x - y * NumQ::quo(x, y)
 }
 

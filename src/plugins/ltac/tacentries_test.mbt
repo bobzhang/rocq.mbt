@@ -332,10 +332,9 @@ test "tacentries: Tactic Notation with an empty separator" {
   le2e_with("TentEmptySep", t => {
     inspect(
       t.script([
-        "Tactic Notation \"tent_sep\" constr_list_sep(l, \"\") := idtac.",
-        "Fail Tactic Notation \"tent_sep\" constr_list_sep(l, \" \") := idtac.",
-        "Tactic Notation \"tent_sep\" constr_list_sep(l, \",\") := idtac l.",
-        "Goal True.", "Proof.", "tent_sep I, I.", "Abort.",
+        "Tactic Notation \"tent_sep\" constr_list_sep(l, \"\") := idtac.", "Fail Tactic Notation \"tent_sep\" constr_list_sep(l, \" \") := idtac.",
+        "Tactic Notation \"tent_sep\" constr_list_sep(l, \",\") := idtac l.", "Goal True.",
+        "Proof.", "tent_sep I, I.", "Abort.",
       ]),
       content=(
         #|Tactic Notation "tent_sep" constr_list_sep(l, "") := idtac. => error: Anomaly "Uncaught exception Failure("empty token.")."

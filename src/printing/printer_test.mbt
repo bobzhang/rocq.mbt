@@ -82,7 +82,7 @@ fn pt_declare_infix(
   x : String,
   y : String,
   g : @pretyping.GlobConstr,
-  level : Int,
+  level : Int32,
   left : @interp.EntryRelativeLevel,
   right : @interp.EntryRelativeLevel,
   scope : String?,
@@ -109,14 +109,14 @@ fn pt_declare_infix(
     @interp.dummy_subscopes,
     NtnTypeVarConstr(NtnConstrForConstrAndPatternForPattern),
   )
-  let pat : @interp.Interpretation = (
-    @list.List(vars.map(v => (v, typ))),
-    nc,
+  let pat : @interp.Interpretation = (@list.List(vars.map(v => (v, typ))), nc)
+  @interp.declare_notation_level(
+    ntn,
+    (
+      { notation_entry: InConstrEntry, notation_level: level, },
+      @list.List([left, right]),
+    ),
   )
-  @interp.declare_notation_level(ntn, (
-    { notation_entry: InConstrEntry, notation_level: level },
-    @list.List([left, right]),
-  ))
   let which : @interp.NotationWithOptionalScope = match scope {
     None => LastLonelyNotation
     Some(sc) => NotationInScope(sc)
@@ -174,7 +174,7 @@ fn pt_setup() -> @kernel.Env raise {
           it_na("P"),
           Prod(it_na("k"), nat, @kernel.mk_prop),
           Prod(
-            { name: Anonymous, relevance: Relevant },
+            { name: Anonymous, relevance: Relevant, },
             App(Rel(1), [Rel(3)]),
             App(Rel(2), [Rel(3)]),
           ),
@@ -276,7 +276,7 @@ fn pt_flags_with(
   f : (@pretyping.ExternFlags) -> @pretyping.ExternFlags,
 ) -> @pretyping.PrintingFlags {
   let flags = @pretyping.PrintingFlags::current()
-  { ..flags, extern_: f(flags.extern_) }
+  { ..flags, extern_: f(flags.extern_), }
 }
 
 ///|
@@ -323,11 +323,7 @@ test "printer: fun, forall and arrows" {
   )
   assert_eq(pt_pr_type(env, c), "forall A B : Set, A -> B")
   // nat -> nat -> nat (right associative)
-  let c = @kernel.Constr::Prod(
-    it_na("n"),
-    nat,
-    Prod(it_na("m"), nat, nat),
-  )
+  let c = @kernel.Constr::Prod(it_na("n"), nat, Prod(it_na("m"), nat, nat))
   assert_eq(pt_pr_type(env, c), "nat -> nat -> nat")
   // (nat -> nat) -> nat
   let c = @kernel.Constr::Prod(it_na("f"), Prod(it_na("n"), nat, nat), nat)
@@ -341,7 +337,7 @@ test "printer: fun, forall and arrows" {
   )
   assert_eq(pt_pr_type(env, c), "forall n : nat, n = n -> nat")
   // Printing Notations off: the arrow is printed as a product
-  let flags = pt_flags_with(e => { ..e, notations: false })
+  let flags = pt_flags_with(e => { ..e, notations: false, })
   let c = @kernel.Constr::Prod(it_na("n"), nat, nat)
   assert_eq(pt_pr(flags~, env, c), "forall _ : nat, nat")
 }
@@ -379,21 +375,25 @@ test "printer: let-in, match and fix" {
       Anonymous,
     ),
   )
-  let eqns = (rhs_s : @pretyping.GlobConstr) => (
-    @list.List([
-      @lib.CAst::make(
-        (@list.List([]), @list.List([pat_o]), pt_gref(ConstructRef(it_o_c()))),
+  let eqns = (rhs_s : @pretyping.GlobConstr) => {
+    (
+      @list.List([
+        @lib.CAst::make(
+          (@list.List([]), @list.List([pat_o]), pt_gref(ConstructRef(it_o_c()))),
+        ),
+        @lib.CAst::make((@list.List(["m"]), @list.List([pat_s]), rhs_s)),
+      ]) : @list.List[@pretyping.CasesClause])
+  }
+  let mtch = (rhs_s : @pretyping.GlobConstr) => {
+    pt_g(
+      GCases(
+        MatchStyle,
+        None,
+        @list.List([(pt_gvar("n"), (Anonymous, None))]),
+        eqns(rhs_s),
       ),
-      @lib.CAst::make((@list.List(["m"]), @list.List([pat_s]), rhs_s)),
-    ]) : @list.List[@pretyping.CasesClause])
-  let mtch = (rhs_s : @pretyping.GlobConstr) => pt_g(
-    GCases(
-      MatchStyle,
-      None,
-      @list.List([(pt_gvar("n"), (Anonymous, None))]),
-      eqns(rhs_s),
-    ),
-  )
+    )
+  }
   let g = pt_g(
     GLambda(
       Name("n"),
@@ -440,10 +440,17 @@ test "printer: sorts and casts" {
   assert_eq(pt_pr(env, @kernel.mk_set), "Set")
   assert_eq(pt_pr(env, @kernel.mk_type(@kernel.type1)), "Type")
   let sigma = @engine.EvarMap::from_env(env)
-  assert_eq(@lib.string_of_ppcmds(@printing.pr_sort(sigma, @kernel.Sort::Prop)), "Prop")
+  assert_eq(
+    @lib.string_of_ppcmds(@printing.pr_sort(sigma, @kernel.Sort::Prop)),
+    "Prop",
+  )
   assert_eq(
     @lib.string_of_ppcmds(
-      @printing.pr_sort(universes=true, sigma, @kernel.Sort::Type(@kernel.type1)),
+      @printing.pr_sort(
+        universes=true,
+        sigma,
+        @kernel.Sort::Type(@kernel.type1),
+      ),
     ),
     "Type@{Set+1}",
   )
@@ -466,7 +473,7 @@ test "printer: implicit arguments" {
   let c = @kernel.mk_app(pt_const("pt_id"), [it_nat(), pt_o()])
   assert_eq(pt_pr(env, c), "pt_id O")
   // Printing Implicit
-  let flags = pt_flags_with(e => { ..e, implicits: true })
+  let flags = pt_flags_with(e => { ..e, implicits: true, })
   assert_eq(pt_pr(flags~, env, c), "@pt_id nat O")
   // the constant alone
   assert_eq(pt_pr(env, pt_const("pt_id")), "@pt_id")
@@ -479,17 +486,15 @@ test "printer: implicit arguments" {
 ///|
 test "printer: notations and parenthesisation" {
   let env = pt_setup()
-  let add = (a : @kernel.Constr, b : @kernel.Constr) => @kernel.mk_app(
-    pt_const("pt_add"),
-    [a, b],
-  )
-  let mul = (a : @kernel.Constr, b : @kernel.Constr) => @kernel.mk_app(
-    pt_const("pt_mul"),
-    [a, b],
-  )
+  let add = (a : @kernel.Constr, b : @kernel.Constr) => {
+    @kernel.mk_app(pt_const("pt_add"), [a, b])
+  }
+  let mul = (a : @kernel.Constr, b : @kernel.Constr) => {
+    @kernel.mk_app(pt_const("pt_mul"), [a, b])
+  }
   let o = pt_o()
   // primitive tokens are disabled, in case a number notation is in scope
-  let flags = pt_flags_with(e => { ..e, raw_literals: true })
+  let flags = pt_flags_with(e => { ..e, raw_literals: true, })
   assert_eq(pt_pr(flags~, env, add(o, o)), "O + O")
   assert_eq(pt_pr(flags~, env, add(add(o, o), o)), "O + O + O")
   assert_eq(pt_pr(flags~, env, add(o, add(o, o))), "O + (O + O)")
@@ -499,12 +504,14 @@ test "printer: notations and parenthesisation" {
   // an application binds tighter than the notations
   let so = @kernel.mk_app(pt_s(), [o])
   assert_eq(pt_pr(flags~, env, add(so, so)), "S O + S O")
-  assert_eq(pt_pr(flags~, env, @kernel.mk_app(pt_s(), [add(o, o)])), "S (O + O)")
-  // = (level 70, non associative) over + (level 50)
-  let eqn = (a : @kernel.Constr, b : @kernel.Constr) => @kernel.mk_app(
-    pt_const("pt_eqn"),
-    [a, b],
+  assert_eq(
+    pt_pr(flags~, env, @kernel.mk_app(pt_s(), [add(o, o)])),
+    "S (O + O)",
   )
+  // = (level 70, non associative) over + (level 50)
+  let eqn = (a : @kernel.Constr, b : @kernel.Constr) => {
+    @kernel.mk_app(pt_const("pt_eqn"), [a, b])
+  }
   assert_eq(pt_pr(flags~, env, eqn(add(o, so), o)), "O + S O = O")
   // a long notation is broken after the operator
   let mut c = so
@@ -516,15 +523,23 @@ test "printer: notations and parenthesisation" {
     "S O + S O + S O + S O + S O + S O + S O + S O + S O + S O + S O + S O + S O +\nS O",
   )
   // Printing Notations off
-  let flags_nn = pt_flags_with(e => { ..e, notations: false, raw_literals: true })
+  let flags_nn = pt_flags_with(e => {
+    ..e,
+    notations: false,
+    raw_literals: true,
+  })
   assert_eq(pt_pr(flags=flags_nn, env, add(o, o)), "pt_add O O")
   // Printing Parentheses
-  let flags_par = pt_flags_with(e => { ..e, parentheses: true, raw_literals: true })
+  let flags_par = pt_flags_with(e => {
+    ..e,
+    parentheses: true,
+    raw_literals: true,
+  })
   assert_eq(pt_pr(flags=flags_par, env, add(add(o, o), o)), "(O + O) + O")
 }
 
 ///|
-fn pt_nat_of_glob(g : @pretyping.GlobConstr) -> Int? {
+fn pt_nat_of_glob(g : @pretyping.GlobConstr) -> Int32? {
   match g.get() {
     GRef(ConstructRef(c), _) if c == it_o_c() => Some(0)
     GApp(f, More(x, tail=Empty)) =>
@@ -551,12 +566,13 @@ test "printer: number notation" {
     }
     g
   }
-  let uninterp : @interp.PrimTokenUninterpreter[@bigint.BigInt] = g => pt_nat_of_glob(
-    g,
-  ).map(n => @bigint.BigInt::from_int(n))
-  let uid = @interp.register_bignumeral_interpretation("pt_nat_uid", (
-    interp, uninterp,
-  ))
+  let uninterp : @interp.PrimTokenUninterpreter[@bigint.BigInt] = g => {
+    pt_nat_of_glob(g).map(n => @bigint.BigInt::from_int(n))
+  }
+  let uid = @interp.register_bignumeral_interpretation(
+    "pt_nat_uid",
+    (interp, uninterp),
+  )
   @interp.enable_prim_token_interpretation({
     pt_local: false,
     pt_scope: "pt_num_scope",
@@ -579,7 +595,7 @@ test "printer: number notation" {
   }
   assert_eq(r, ("2", "2 + 1", "plus_one 2"))
   // Printing Raw Literals
-  let flags = pt_flags_with(e => { ..e, raw_literals: true })
+  let flags = pt_flags_with(e => { ..e, raw_literals: true, })
   assert_eq(pt_pr(flags~, env, two), "S (S O)")
 }
 
@@ -591,9 +607,14 @@ fn pt_show(proof : @proofs.Proof) -> String raise {
   let data = proof.data()
   let sigma = data.sigma
   let goals = data.goals.to_array()
-  let pr_goal = (g : Int) => {
+  let pr_goal = (g : Int32) => {
     let (env, concl) = @printing.debug_goal_repr(sigma, g)
-    let pconcl = @printing.pr_letype_env(goal_concl_style=true, env, sigma, concl)
+    let pconcl = @printing.pr_letype_env(
+      goal_concl_style=true,
+      env,
+      sigma,
+      concl,
+    )
     let goal = @printing.pr_context_of(env, sigma) +
       @lib.cut() +
       @lib.str("============================") +
@@ -617,10 +638,9 @@ fn pt_show(proof : @proofs.Proof) -> String raise {
 test "printer: goal display" {
   let env = pt_setup()
   let nat = it_nat()
-  let eqn = (a : @kernel.Constr, b : @kernel.Constr) => @kernel.mk_app(
-    pt_const("pt_eqn"),
-    [a, b],
-  )
+  let eqn = (a : @kernel.Constr, b : @kernel.Constr) => {
+    @kernel.mk_app(pt_const("pt_eqn"), [a, b])
+  }
   // n : nat |- n = n
   let genv = env.push_named(ProofVar, NLocalAssum("n", Relevant, nat))
   let sigma = @engine.EvarMap::from_env(genv)
@@ -692,11 +712,15 @@ test "printer: misc printers" {
   let env = pt_setup()
   let sigma = @engine.EvarMap::from_env(env)
   assert_eq(
-    @lib.string_of_ppcmds(@printing.pr_transparent_state(@kernel.transparent_state_full)),
+    @lib.string_of_ppcmds(
+      @printing.pr_transparent_state(@kernel.transparent_state_full),
+    ),
     "VARIABLES: all\nCONSTANTS: all\nPROJECTIONS: all\n",
   )
   assert_eq(
-    @lib.string_of_ppcmds(@printing.pr_transparent_state(@kernel.transparent_state_empty)),
+    @lib.string_of_ppcmds(
+      @printing.pr_transparent_state(@kernel.transparent_state_empty),
+    ),
     "VARIABLES: none\nCONSTANTS: none\nPROJECTIONS: none\n",
   )
   assert_eq(
@@ -747,15 +771,38 @@ test "printer: assumptions" {
   }
   assert_eq(
     @lib.string_of_ppcmds(
-      @printing.pr_assumptionset(env, sigma, theory, @sorted_map.SortedMap::empty()),
+      @printing.pr_assumptionset(
+        env,
+        sigma,
+        theory,
+        @sorted_map.SortedMap::empty(),
+      ),
     ),
     "Closed under the global context",
   )
   let s = @sorted_map.SortedMap::empty()
-    .insert(@printing.ContextObject::Axiom(@printing.Axiom::Constant(it_kn("plus_one")), @list.List([])), it_nat())
-    .insert(@printing.ContextObject::Axiom(@printing.Axiom::Constant(it_kn("pt_add")), @list.List([])), it_nat())
+    .insert(
+      @printing.ContextObject::Axiom(
+        @printing.Axiom::Constant(it_kn("plus_one")),
+        @list.List([]),
+      ),
+      it_nat(),
+    )
+    .insert(
+      @printing.ContextObject::Axiom(
+        @printing.Axiom::Constant(it_kn("pt_add")),
+        @list.List([]),
+      ),
+      it_nat(),
+    )
     .insert(@printing.ContextObject::Variable("v"), it_nat())
-    .insert(@printing.ContextObject::Axiom(@printing.Axiom::Positive(it_kn("nat")), @list.List([])), it_nat())
+    .insert(
+      @printing.ContextObject::Axiom(
+        @printing.Axiom::Positive(it_kn("nat")),
+        @list.List([]),
+      ),
+      it_nat(),
+    )
   // (as upstream, the line of a section variable is not boxed: the space
   // before its type breaks in the vertical box of the section)
   assert_eq(

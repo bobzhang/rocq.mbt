@@ -230,9 +230,9 @@ pub fn pr_global_env(
 pub fn evar_suggested_name(
   env : @kernel.Env,
   sigma : EvarMap,
-  evk : Int,
+  evk : Int32,
 ) -> String raise @library.NotFound {
-  fn base_id(evk2 : Int, evi : EvarInfo) -> String raise @library.NotFound {
+  fn base_id(evk2 : Int32, evi : EvarInfo) -> String raise @library.NotFound {
     match sigma.evar_ident(evk2) {
       Some(id) => id.basename
       None =>
@@ -248,7 +248,7 @@ pub fn evar_suggested_name(
         }
     }
   }
-  let names : Array[(Int, String)] = []
+  let names : Array[(Int32, String)] = []
   for k, evi in sigma.undefined_map() {
     names.push((k, base_id(k, evi)))
   }
@@ -277,7 +277,11 @@ pub fn evar_suggested_name(
 
 ///|
 /// Termops.evar_string
-pub fn evar_string(env : @kernel.Env, sigma : EvarMap, evk : Int) -> String raise @library.NotFound {
+pub fn evar_string(
+  env : @kernel.Env,
+  sigma : EvarMap,
+  evk : Int32,
+) -> String raise @library.NotFound {
   match sigma.evar_ident(evk) {
     Some(id) => @library.string_of_path(id)
     None => evar_suggested_name(env, sigma, evk)
@@ -289,7 +293,7 @@ pub fn evar_string(env : @kernel.Env, sigma : EvarMap, evk : Int) -> String rais
 pub fn pr_existential_key(
   env : @kernel.Env,
   sigma : EvarMap,
-  evk : Int,
+  evk : Int32,
 ) -> @lib.Pp raise @library.NotFound {
   match sigma.evar_ident(evk) {
     None => @lib.str("?") + @lib.str(evar_suggested_name(env, sigma, evk))
@@ -387,7 +391,11 @@ pub fn pr_evar_info(
     None => {
       let ds = ctx.map(c => (c, true))
       ds.rev_in_place()
-      @lib.prvect_with_sep(@lib.spc, (d : (@kernel.NamedDecl, Bool)) => pr_decl(env, sigma, d.0, d.1), ds[:])
+      @lib.prvect_with_sep(
+        @lib.spc,
+        (d : (@kernel.NamedDecl, Bool)) => pr_decl(env, sigma, d.0, d.1),
+        ds[:],
+      )
     }
     Some(filter) =>
       if filter.length() != ctx.length() {
@@ -443,17 +451,19 @@ pub fn pr_evar_info(
 ///|
 fn compute_evar_dependency_graph(
   sigma : EvarMap,
-) -> @sorted_map.SortedMap[Int, @sorted_set.SortedSet[Int]] {
+) -> @sorted_map.SortedMap[Int32, @sorted_set.SortedSet[Int32]] {
   sigma.fold(
-    (evk, evi, acc) => match evar_body(evi) {
-      EvarEmpty => acc
-      EvarDefined(c) => {
-        let mut acc = acc
-        for evk2 in evars_of_term(sigma, c) {
-          let tab = acc.get(evk2).unwrap_or(@sorted_set.SortedSet::empty())
-          acc = acc.insert(evk2, tab.insert(evk))
+    (evk, evi, acc) => {
+      match evar_body(evi) {
+        EvarEmpty => acc
+        EvarDefined(c) => {
+          let mut acc = acc
+          for evk2 in evars_of_term(sigma, c) {
+            let tab = acc.get(evk2).unwrap_or(@sorted_set.SortedSet::empty())
+            acc = acc.insert(evk2, tab.insert(evk))
+          }
+          acc
         }
-        acc
       }
     },
     @sorted_map.SortedMap::empty(),
@@ -462,18 +472,18 @@ fn compute_evar_dependency_graph(
 
 ///|
 fn evar_dependency_closure(
-  n : Int,
+  n : Int32,
   sigma : EvarMap,
-) -> Array[(Int, EvarInfo)] raise @library.NotFound {
+) -> Array[(Int32, EvarInfo)] raise @library.NotFound {
   let graph = compute_evar_dependency_graph(sigma)
   let mut n = n
-  let mut curr : @sorted_set.SortedSet[Int] = @sorted_set.SortedSet::empty()
+  let mut curr : @sorted_set.SortedSet[Int32] = @sorted_set.SortedSet::empty()
   for k, _ in sigma.undefined_map() {
     curr = curr.insert(k)
   }
-  let mut accu : @sorted_set.SortedSet[Int] = @sorted_set.SortedSet::empty()
+  let mut accu : @sorted_set.SortedSet[Int32] = @sorted_set.SortedSet::empty()
   while n != 0 {
-    let mut ncurr : @sorted_set.SortedSet[Int] = @sorted_set.SortedSet::empty()
+    let mut ncurr : @sorted_set.SortedSet[Int32] = @sorted_set.SortedSet::empty()
     for evk in curr {
       match graph.get(evk) {
         Some(deps) => ncurr = ncurr.union(deps)
@@ -534,14 +544,16 @@ pub fn pr_evar_universe_context(u : UState) -> @lib.Pp {
 
 ///|
 fn print_env_short(env : @kernel.Env, sigma : EvarMap) -> @lib.Pp {
-  let pr_rel_decl = (d : @kernel.RelDecl) => match d {
-    LocalAssum(n, _) => @lib.str(n.name.to_string())
-    LocalDef(n, b, _) =>
-      @lib.str("(") +
-      @lib.str(n.name.to_string()) +
-      @lib.str(" := ") +
-      Internal::print_kconstr(env, sigma, b) +
-      @lib.str(")")
+  let pr_rel_decl = (d : @kernel.RelDecl) => {
+    match d {
+      LocalAssum(n, _) => @lib.str(n.name.to_string())
+      LocalDef(n, b, _) =>
+        @lib.str("(") +
+        @lib.str(n.name.to_string()) +
+        @lib.str(" := ") +
+        Internal::print_kconstr(env, sigma, b) +
+        @lib.str(")")
+    }
   }
   let pr_named_decl = (d : @kernel.NamedDecl) => pr_rel_decl(d.to_rel_decl())
   let nc = env.named_context().rev()
@@ -609,11 +621,13 @@ fn pr_evar_map_gen(
     pr_evar_constraints(sigma, conv_pbs) +
     @lib.fnl()
   }
-  let pr_evset = (s : @sorted_set.SortedSet[Int]) => @lib.prvect_with_sep(
-    @lib.spc,
-    (e : Int) => @lib.str("?X" + e.to_string()),
-    s.to_array()[:],
-  )
+  let pr_evset = (s : @sorted_set.SortedSet[Int32]) => {
+    @lib.prvect_with_sep(
+      @lib.spc,
+      (e : Int32) => @lib.str("?X" + e.to_string()),
+      s.to_array()[:],
+    )
+  }
   let typeclasses = {
     let evars = sigma.get_typeclass_evars()
     if evars.is_empty() {
@@ -645,12 +659,16 @@ fn pr_evar_map_gen(
 fn pr_evar_list_t(
   env : @kernel.Env,
   sigma : EvarMap,
-  l : Array[(Int, EvarInfo)],
+  l : Array[(Int32, EvarInfo)],
 ) -> @lib.Pp raise @library.NotFound {
-  let pr_alias = (ev : Int) => match sigma.is_aliased_evar(ev) {
-    None => @lib.mt()
-    Some(ev2) =>
-      @lib.str(" (aliased to ") + @lib.str("?X" + ev2.to_string()) + @lib.str(")")
+  let pr_alias = (ev : Int32) => {
+    match sigma.is_aliased_evar(ev) {
+      None => @lib.mt()
+      Some(ev2) =>
+        @lib.str(" (aliased to ") +
+        @lib.str("?X" + ev2.to_string()) +
+        @lib.str(")")
+    }
   }
   let items : Array[@lib.Pp] = []
   for p in l {
@@ -673,21 +691,25 @@ fn pr_evar_list_t(
 }
 
 ///|
-fn evd_to_list(d : EvarMap) -> Array[(Int, EvarInfo)] {
+fn evd_to_list(d : EvarMap) -> Array[(Int32, EvarInfo)] {
   // Defined evars first (in decreasing order), then undefined ones, the
   // whole list being reversed as in OCaml.
-  let l : Array[(Int, EvarInfo)] = []
+  let l : Array[(Int32, EvarInfo)] = []
   d.fold(
-    (evk, evi, _) => match evar_body(evi) {
-      EvarDefined(_) => l.push((evk, evi))
-      EvarEmpty => ()
+    (evk, evi, _) => {
+      match evar_body(evi) {
+        EvarDefined(_) => l.push((evk, evi))
+        EvarEmpty => ()
+      }
     },
     (),
   )
   d.fold(
-    (evk, evi, _) => match evar_body(evi) {
-      EvarEmpty => l.push((evk, evi))
-      EvarDefined(_) => ()
+    (evk, evi, _) => {
+      match evar_body(evi) {
+        EvarEmpty => l.push((evk, evi))
+        EvarDefined(_) => ()
+      }
     },
     (),
   )
@@ -697,7 +719,7 @@ fn evd_to_list(d : EvarMap) -> Array[(Int, EvarInfo)] {
 
 ///|
 fn pr_evar_by_depth(
-  depth : Int?,
+  depth : Int32?,
   env : @kernel.Env,
   sigma : EvarMap,
 ) -> @lib.Pp raise @library.NotFound {
@@ -722,16 +744,18 @@ fn pr_evar_by_depth(
 
 ///|
 fn pr_evar_by_filter(
-  filter : (Int, EvarInfo) -> Bool,
+  filter : (Int32, EvarInfo) -> Bool,
   env : @kernel.Env,
   sigma : EvarMap,
 ) -> @lib.Pp raise @library.NotFound {
-  let elts : Array[(Int, EvarInfo)] = []
+  let elts : Array[(Int32, EvarInfo)] = []
   sigma.fold((evk, evi, _) => elts.push((evk, evi)), ())
-  let defined = elts.filter(p => evar_body(p.1) is EvarDefined(_) &&
-    filter(p.0, p.1))
-  let undefined = elts.filter(p => evar_body(p.1) is EvarEmpty &&
-    filter(p.0, p.1))
+  let defined = elts.filter(p => {
+    evar_body(p.1) is EvarDefined(_) && filter(p.0, p.1)
+  })
+  let undefined = elts.filter(p => {
+    evar_body(p.1) is EvarEmpty && filter(p.0, p.1)
+  })
   let prdef = if defined.is_empty() {
     @lib.mt()
   } else {
@@ -753,19 +777,23 @@ fn pr_evar_by_filter(
 /// Termops.pr_evar_map: [depth = None] prints all evars, [Some(n)] the
 /// undefined ones and the closure of depth [n] of their dependencies.
 pub fn pr_evar_map(
-  with_univs? : Bool = true,
-  depth : Int?,
+  with_univs~ : Bool = true,
+  depth : Int32?,
   env : @kernel.Env,
   sigma : EvarMap,
 ) -> @lib.Pp raise @library.NotFound {
-  pr_evar_map_gen(with_univs, sigma => pr_evar_by_depth(depth, env, sigma), sigma)
+  pr_evar_map_gen(
+    with_univs,
+    sigma => pr_evar_by_depth(depth, env, sigma),
+    sigma,
+  )
 }
 
 ///|
 /// Termops.pr_evar_map_filter
 pub fn pr_evar_map_filter(
-  with_univs? : Bool = true,
-  filter : (Int, EvarInfo) -> Bool,
+  with_univs~ : Bool = true,
+  filter : (Int32, EvarInfo) -> Bool,
   env : @kernel.Env,
   sigma : EvarMap,
 ) -> @lib.Pp raise @library.NotFound {
@@ -780,13 +808,13 @@ pub fn pr_evar_map_filter(
 
 ///|
 /// Termops.rel_vect: [|Rel (n+m);...;Rel(n+1)|]
-pub fn rel_vect(n : Int, m : Int) -> Array[@kernel.Constr] {
+pub fn rel_vect(n : Int32, m : Int32) -> Array[@kernel.Constr] {
   Array::makei(m, i => Rel(n + m - i))
 }
 
 ///|
 /// Termops.rel_list: [Rel (n+m);...;Rel(n+1)]
-pub fn rel_list(n : Int, m : Int) -> @list.List[@kernel.Constr] {
+pub fn rel_list(n : Int32, m : Int32) -> @list.List[@kernel.Constr] {
   let mut l : @list.List[@kernel.Constr] = @list.List([])
   for p = 1; p <= m; p = p + 1 {
     l = l.prepend(mk_rel(n + p))
@@ -820,7 +848,7 @@ pub fn push_rels_assum(
 pub fn lookup_rel_id(
   id : String,
   sign : @kernel.RelContext,
-) -> (Int, @kernel.Constr?, @kernel.Constr) raise @library.NotFound {
+) -> (Int32, @kernel.Constr?, @kernel.Constr) raise @library.NotFound {
   let mut n = 1
   for decl in sign.decls {
     if decl.name() is Name(id2) && id2 == id {
@@ -839,11 +867,7 @@ fn mk_named_prod_wo_letin_constr(
 ) -> @kernel.Constr {
   match decl {
     NLocalAssum(id, r, t) =>
-      Prod(
-        { name: Name(id), relevance: r },
-        t,
-        @kernel.subst_vars([id], c),
-      )
+      Prod({ name: Name(id), relevance: r, }, t, @kernel.subst_vars([id], c))
     NLocalDef(id, _, b, _) => @kernel.subst1(b, @kernel.subst_vars([id], c))
   }
 }
@@ -867,7 +891,7 @@ pub fn it_mk_lambda_or_letin_from_no_letin(
   decls : @kernel.RelContext,
 ) -> @kernel.Constr {
   let ds = decls.oldest_first()
-  fn aux(k : Int, i : Int, c : @kernel.Constr) -> @kernel.Constr {
+  fn aux(k : Int32, i : Int32, c : @kernel.Constr) -> @kernel.Constr {
     if i >= ds.length() {
       c
     } else {
@@ -972,7 +996,12 @@ pub fn adjust_app_array_size(
   l1 : Array[@kernel.Constr],
   f2 : @kernel.Constr,
   l2 : Array[@kernel.Constr],
-) -> (@kernel.Constr, Array[@kernel.Constr], @kernel.Constr, Array[@kernel.Constr]) {
+) -> (
+  @kernel.Constr,
+  Array[@kernel.Constr],
+  @kernel.Constr,
+  Array[@kernel.Constr],
+) {
   let len1 = l1.length()
   let len2 = l2.length()
   if len1 == len2 {
@@ -1011,11 +1040,9 @@ pub fn annotate_case(
       // the case_info instead.
       let (_, mip) = @kernel.lookup_mind_specif(env, ci.ind)
       let p = decompose_lambda_n_decls_e(sigma, mip.mind_nrealdecls + 1, ec.ret)
-      let bl = ec.branches.mapi((i, b) => decompose_lambda_n_decls_e(
-        sigma,
-        ci.cstr_ndecls[i],
-        b,
-      ))
+      let bl = ec.branches.mapi((i, b) => {
+        decompose_lambda_n_decls_e(sigma, ci.cstr_ndecls[i], b)
+      })
       (ci, u, pms, (p, ec.ret_relevance), iv, scrut, bl)
     }
     _ => abort("annotate_case: not a case")
@@ -1132,13 +1159,16 @@ pub fn[A] map_constr_with_binders_left_to_right(
       let bo2 = f(l, bo)
       let t2 = f(l, t)
       let b2 = f(g(LocalDef(na, bo, t), l), b)
-      if physical_equal(bo2, bo) && physical_equal(t2, t) && physical_equal(b2, b) {
+      if physical_equal(bo2, bo) &&
+        physical_equal(t2, t) &&
+        physical_equal(b2, b) {
         c
       } else {
         LetIn(na, bo2, t2, b2)
       }
     }
-    App(_, al) if al.length() == 0 => abort("map_constr_with_binders_left_to_right")
+    App(_, al) if al.length() == 0 =>
+      abort("map_constr_with_binders_left_to_right")
     App(t, al) => {
       // Special treatment to be able to recognize partially applied subterms
       let a = al[al.length() - 1]
@@ -1191,7 +1221,7 @@ pub fn[A] map_constr_with_binders_left_to_right(
       let bl2 = bl.mapi((i, br) => {
         let (_, body2, ch) = f_ctx(br.names, br.body, bl0[i].0, bl0[i].1)
         if ch {
-          ({ names: br.names, body: body2 } : @kernel.CaseBranch)
+          ({ names: br.names, body: body2, } : @kernel.CaseBranch)
         } else {
           br
         }
@@ -1206,7 +1236,7 @@ pub fn[A] map_constr_with_binders_left_to_right(
         bl.length() == 0 {
         c
       } else {
-        Case(ci, u, pms2, { ..p, body: pbody2 }, iv2, b2, bl2)
+        Case(ci, u, pms2, { ..p, body: pbody2, }, iv2, b2, bl2)
       }
     }
     Fix(fx) => {
@@ -1217,10 +1247,11 @@ pub fn[A] map_constr_with_binders_left_to_right(
         tl2.push(f(l, t))
         bl2.push(f(l2, fx.decl.bodies[i]))
       }
-      if arrays_phys_eq(fx.decl.types, tl2) && arrays_phys_eq(fx.decl.bodies, bl2) {
+      if arrays_phys_eq(fx.decl.types, tl2) &&
+        arrays_phys_eq(fx.decl.bodies, bl2) {
         c
       } else {
-        Fix({ ..fx, decl: { names: fx.decl.names, types: tl2, bodies: bl2 } })
+        Fix({ ..fx, decl: { names: fx.decl.names, types: tl2, bodies: bl2, }, })
       }
     }
     CoFix(fx) => {
@@ -1231,10 +1262,14 @@ pub fn[A] map_constr_with_binders_left_to_right(
         tl2.push(f(l, t))
         bl2.push(f(l2, fx.decl.bodies[i]))
       }
-      if arrays_phys_eq(fx.decl.types, tl2) && arrays_phys_eq(fx.decl.bodies, bl2) {
+      if arrays_phys_eq(fx.decl.types, tl2) &&
+        arrays_phys_eq(fx.decl.bodies, bl2) {
         c
       } else {
-        CoFix({ ..fx, decl: { names: fx.decl.names, types: tl2, bodies: bl2 } })
+        CoFix({
+          ..fx,
+          decl: { names: fx.decl.names, types: tl2, bodies: bl2, },
+        })
       }
     }
     Array(u, t, def, ty) => {
@@ -1350,7 +1385,7 @@ pub fn[A] map_constr_with_full_binders(
           br
         } else {
           bl_changed = true
-          ({ names: br.names, body: c3 } : @kernel.CaseBranch)
+          ({ names: br.names, body: c3, } : @kernel.CaseBranch)
         }
       })
       if arrays_phys_eq(pms, pms2) &&
@@ -1365,7 +1400,7 @@ pub fn[A] map_constr_with_full_binders(
           u,
           pms2,
           if pchanged {
-            { ..p, body: pb }
+            { ..p, body: pb, }
           } else {
             p
           },
@@ -1379,27 +1414,34 @@ pub fn[A] map_constr_with_full_binders(
       let tl2 = fx.decl.types.map(x => f(l, x))
       let l2 = fold_rec_types(g, fx.decl, l)
       let bl2 = fx.decl.bodies.map(x => f(l2, x))
-      if arrays_phys_eq(fx.decl.types, tl2) && arrays_phys_eq(fx.decl.bodies, bl2) {
+      if arrays_phys_eq(fx.decl.types, tl2) &&
+        arrays_phys_eq(fx.decl.bodies, bl2) {
         cstr
       } else {
-        Fix({ ..fx, decl: { names: fx.decl.names, types: tl2, bodies: bl2 } })
+        Fix({ ..fx, decl: { names: fx.decl.names, types: tl2, bodies: bl2, }, })
       }
     }
     CoFix(fx) => {
       let tl2 = fx.decl.types.map(x => f(l, x))
       let l2 = fold_rec_types(g, fx.decl, l)
       let bl2 = fx.decl.bodies.map(x => f(l2, x))
-      if arrays_phys_eq(fx.decl.types, tl2) && arrays_phys_eq(fx.decl.bodies, bl2) {
+      if arrays_phys_eq(fx.decl.types, tl2) &&
+        arrays_phys_eq(fx.decl.bodies, bl2) {
         cstr
       } else {
-        CoFix({ ..fx, decl: { names: fx.decl.names, types: tl2, bodies: bl2 } })
+        CoFix({
+          ..fx,
+          decl: { names: fx.decl.names, types: tl2, bodies: bl2, },
+        })
       }
     }
     Array(u, t, def, ty) => {
       let t2 = t.map(x => f(l, x))
       let def2 = f(l, def)
       let ty2 = f(l, ty)
-      if physical_equal(def, def2) && arrays_phys_eq(t, t2) && physical_equal(ty, ty2) {
+      if physical_equal(def, def2) &&
+        arrays_phys_eq(t, t2) &&
+        physical_equal(ty, ty2) {
         cstr
       } else {
         Array(u, t2, def2, ty2)
@@ -1461,11 +1503,9 @@ pub fn[A, B] fold_constr_with_full_binders(
     }
     Case(_, _, pms, _, iv, _, _) => {
       let (_, _, _, (p, _), _, cc, bl) = annotate_case(env, sigma, c)
-      let f_ctx = (acc : B, ctxc : (@kernel.RelContext, @kernel.Constr)) => f(
-        fold_ctx_outside(g, ctxc.0, n),
-        acc,
-        ctxc.1,
-      )
+      let f_ctx = (acc : B, ctxc : (@kernel.RelContext, @kernel.Constr)) => {
+        f(fold_ctx_outside(g, ctxc.0, n), acc, ctxc.1)
+      }
       let mut acc = acc
       for x in pms {
         acc = f(n, acc, x)
@@ -1636,7 +1676,7 @@ pub fn[A, B] fold_map_constr_with_full_binders(
           bl2.push(br)
         } else {
           bl_changed = true
-          bl2.push(({ names: br.names, body: c3 } : @kernel.CaseBranch))
+          bl2.push(({ names: br.names, body: c3, } : @kernel.CaseBranch))
         }
       }
       if physical_equal(pms, pms2) &&
@@ -1653,7 +1693,7 @@ pub fn[A, B] fold_map_constr_with_full_binders(
             u,
             pms2,
             if pchanged {
-              { ..p, body: pb }
+              { ..p, body: pb, }
             } else {
               p
             },
@@ -1665,33 +1705,52 @@ pub fn[A, B] fold_map_constr_with_full_binders(
       }
     }
     Fix(fx) => {
-      let (acc, tl2) = fold_map_array((acc, x) => f(l, acc, x), acc, fx.decl.types)
+      let (acc, tl2) = fold_map_array(
+        (acc, x) => f(l, acc, x),
+        acc,
+        fx.decl.types,
+      )
       let l2 = fold_rec_types(g, fx.decl, l)
       let (acc, bl2) = fold_map_array(
         (acc, x) => f(l2, acc, x),
         acc,
         fx.decl.bodies,
       )
-      if physical_equal(tl2, fx.decl.types) && physical_equal(bl2, fx.decl.bodies) {
-        (acc, cstr)
-      } else {
-        (acc, Fix({ ..fx, decl: { names: fx.decl.names, types: tl2, bodies: bl2 } }))
-      }
-    }
-    CoFix(fx) => {
-      let (acc, tl2) = fold_map_array((acc, x) => f(l, acc, x), acc, fx.decl.types)
-      let l2 = fold_rec_types(g, fx.decl, l)
-      let (acc, bl2) = fold_map_array(
-        (acc, x) => f(l2, acc, x),
-        acc,
-        fx.decl.bodies,
-      )
-      if physical_equal(tl2, fx.decl.types) && physical_equal(bl2, fx.decl.bodies) {
+      if physical_equal(tl2, fx.decl.types) &&
+        physical_equal(bl2, fx.decl.bodies) {
         (acc, cstr)
       } else {
         (
           acc,
-          CoFix({ ..fx, decl: { names: fx.decl.names, types: tl2, bodies: bl2 } }),
+          Fix({
+            ..fx,
+            decl: { names: fx.decl.names, types: tl2, bodies: bl2, },
+          }),
+        )
+      }
+    }
+    CoFix(fx) => {
+      let (acc, tl2) = fold_map_array(
+        (acc, x) => f(l, acc, x),
+        acc,
+        fx.decl.types,
+      )
+      let l2 = fold_rec_types(g, fx.decl, l)
+      let (acc, bl2) = fold_map_array(
+        (acc, x) => f(l2, acc, x),
+        acc,
+        fx.decl.bodies,
+      )
+      if physical_equal(tl2, fx.decl.types) &&
+        physical_equal(bl2, fx.decl.bodies) {
+        (acc, cstr)
+      } else {
+        (
+          acc,
+          CoFix({
+            ..fx,
+            decl: { names: fx.decl.names, types: tl2, bodies: bl2, },
+          }),
         )
       }
     }
@@ -1699,7 +1758,9 @@ pub fn[A, B] fold_map_constr_with_full_binders(
       let (acc, t2) = fold_map_array((acc, x) => f(l, acc, x), acc, t)
       let (acc, def2) = f(l, acc, def)
       let (acc, ty2) = f(l, acc, ty)
-      if physical_equal(def, def2) && physical_equal(t, t2) && physical_equal(ty, ty2) {
+      if physical_equal(def, def2) &&
+        physical_equal(t, t2) &&
+        physical_equal(ty, ty2) {
         (acc, cstr)
       } else {
         (acc, Array(u, t2, def2, ty2))
@@ -1847,7 +1908,11 @@ pub fn occur_meta_or_existential(sigma : EvarMap, c : @kernel.Constr) -> Bool {
 
 ///|
 /// Termops.occur_metavariable
-pub fn occur_metavariable(sigma : EvarMap, m : Int, c : @kernel.Constr) -> Bool {
+pub fn occur_metavariable(
+  sigma : EvarMap,
+  m : Int32,
+  c : @kernel.Constr,
+) -> Bool {
   fn occrec(c : @kernel.Constr) -> Unit raise TermopsOccur {
     match kind(sigma, c) {
       Meta(m2) => if m == m2 { raise TermopsOccur }
@@ -1871,7 +1936,7 @@ pub fn occur_metavariable(sigma : EvarMap, m : Int, c : @kernel.Constr) -> Bool 
 /// Termops.occur_evar: does the evar [n] occur in [c] (defined evars being
 /// expanded, but the bodies of the evars of the instances not being looked
 /// into)?
-pub fn occur_evar(sigma : EvarMap, n : Int, c : @kernel.Constr) -> Bool {
+pub fn occur_evar(sigma : EvarMap, n : Int32, c : @kernel.Constr) -> Bool {
   fn occur_rec(c : @kernel.Constr) -> Unit raise TermopsOccur {
     match kind(sigma, c) {
       Evar(sp, args) =>
@@ -1882,7 +1947,12 @@ pub fn occur_evar(sigma : EvarMap, n : Int, c : @kernel.Constr) -> Bool {
         }
       // (not in upstream: deep applications by a loop)
       App(_) =>
-        @kernel.fold_app_spine(c => kind(sigma, c), (_, c) => occur_rec(c), (), c)
+        @kernel.fold_app_spine(
+          c => kind(sigma, c),
+          (_, c) => occur_rec(c),
+          (),
+          c,
+        )
       _ => iter_e(sigma, occur_rec, c)
     }
   }
@@ -1911,7 +1981,11 @@ fn dest_ref_opt(
 }
 
 ///|
-fn occur_in_global(env : @kernel.Env, id : String, gr : @kernel.GlobRef) -> Bool {
+fn occur_in_global(
+  env : @kernel.Env,
+  id : String,
+  gr : @kernel.GlobRef,
+) -> Bool {
   env.vars_of_global(gr).contains(id)
 }
 
@@ -1929,7 +2003,12 @@ pub fn occur_var(
       Some((gr, _)) => if occur_in_global(env, id, gr) { raise TermopsOccur }
       // (not in upstream: deep applications by a loop)
       None if kind(sigma, c) is App(_) =>
-        @kernel.fold_app_spine(c => kind(sigma, c), (_, c) => occur_rec(c), (), c)
+        @kernel.fold_app_spine(
+          c => kind(sigma, c),
+          (_, c) => occur_rec(c),
+          (),
+          c,
+        )
       None => iter_e(sigma, occur_rec, c)
     }
   }
@@ -1993,7 +2072,12 @@ pub fn occur_var_indirectly(
         }
       // (not in upstream: deep applications by a loop)
       None if kind(sigma, c) is App(_) =>
-        @kernel.fold_app_spine(c => kind(sigma, c), (_, c) => occur_rec(c), (), c)
+        @kernel.fold_app_spine(
+          c => kind(sigma, c),
+          (_, c) => occur_rec(c),
+          (),
+          c,
+        )
       None => iter_e(sigma, occur_rec, c)
     }
   }
@@ -2031,7 +2115,11 @@ pub fn occur_vars_in_decl(
 ///|
 /// Termops.local_occur_var: as [occur_var], assuming [id] not to be a
 /// section variable.
-pub fn local_occur_var(sigma : EvarMap, id : String, c : @kernel.Constr) -> Bool {
+pub fn local_occur_var(
+  sigma : EvarMap,
+  id : String,
+  c : @kernel.Constr,
+) -> Bool {
   fn occur(c : @kernel.Constr) -> Unit raise TermopsOccur {
     match kind(sigma, c) {
       Var(id2) => if id == id2 { raise TermopsOccur }
@@ -2062,18 +2150,26 @@ pub fn local_occur_var_in_decl(
 
 ///|
 /// Termops.free_rels: the free de Bruijn indices of [m].
-pub fn free_rels(sigma : EvarMap, m : @kernel.Constr) -> @sorted_set.SortedSet[Int] {
+pub fn free_rels(
+  sigma : EvarMap,
+  m : @kernel.Constr,
+) -> @sorted_set.SortedSet[Int32] {
   fn frec(
-    depth : Int,
-    acc : @sorted_set.SortedSet[Int],
+    depth : Int32,
+    acc : @sorted_set.SortedSet[Int32],
     c : @kernel.Constr,
-  ) -> @sorted_set.SortedSet[Int] {
+  ) -> @sorted_set.SortedSet[Int32] {
     match kind(sigma, c) {
       Rel(n) => if n >= depth { acc.insert(n - depth + 1) } else { acc }
       Evar(_, args) => args.skip_fold(init=acc, (acc, c) => frec(depth, acc, c))
       // (not in upstream: deep applications by a loop)
       App(_) =>
-        @kernel.fold_app_spine(c => kind(sigma, c), (acc, c) => frec(depth, acc, c), acc, c)
+        @kernel.fold_app_spine(
+          c => kind(sigma, c),
+          (acc, c) => frec(depth, acc, c),
+          acc,
+          c,
+        )
       _ => fold_with_binders_e(sigma, d => d + 1, frec, depth, acc, c)
     }
   }
@@ -2084,8 +2180,8 @@ pub fn free_rels(sigma : EvarMap, m : @kernel.Constr) -> @sorted_set.SortedSet[I
 ///|
 /// Termops.collect_metas: all metavariable occurrences, in left-to-right
 /// order, without repetition.
-pub fn collect_metas(sigma : EvarMap, c : @kernel.Constr) -> Array[Int] {
-  let acc : Array[Int] = []
+pub fn collect_metas(sigma : EvarMap, c : @kernel.Constr) -> Array[Int32] {
+  let acc : Array[Int32] = []
   fn collrec(c : @kernel.Constr) -> Unit {
     match kind(sigma, c) {
       Meta(mv) => if !acc.contains(mv) { acc.push(mv) }
@@ -2104,7 +2200,10 @@ pub fn collect_metas(sigma : EvarMap, c : @kernel.Constr) -> Array[Int] {
 ///|
 /// Termops.collect_vars: the visible variables of [c] (not the section
 /// variables the global references depend on; see [global_vars_set]).
-pub fn collect_vars(sigma : EvarMap, c : @kernel.Constr) -> @sorted_set.SortedSet[String] {
+pub fn collect_vars(
+  sigma : EvarMap,
+  c : @kernel.Constr,
+) -> @sorted_set.SortedSet[String] {
   fn aux(
     vars : @sorted_set.SortedSet[String],
     c : @kernel.Constr,
@@ -2155,9 +2254,9 @@ fn dependent_main(
           continue args[args.length() - 1]
         }
         _ => {
-          let g : (@kernel.Constr) -> @kernel.Constr raise TermopsOccur = c => @kernel.lift(
-            1, c,
-          )
+          let g : (@kernel.Constr) -> @kernel.Constr raise TermopsOccur = c => {
+            @kernel.lift(1, c)
+          }
           iter_with_binders_e(sigma, g, deprec, m, t)
           break
         }
@@ -2176,7 +2275,11 @@ fn dependent_main(
 ///|
 /// Termops.dependent: is [m] a subterm of [t] ([m] being lifted through
 /// the binders of [t])?
-pub fn dependent(sigma : EvarMap, c : @kernel.Constr, t : @kernel.Constr) -> Bool {
+pub fn dependent(
+  sigma : EvarMap,
+  c : @kernel.Constr,
+  t : @kernel.Constr,
+) -> Bool {
   dependent_main(false, sigma, c, t)
 }
 
@@ -2206,7 +2309,7 @@ pub fn count_occurrences(
   sigma : EvarMap,
   m : @kernel.Constr,
   t : @kernel.Constr,
-) -> Int {
+) -> Int32 {
   let n = Ref(0)
   fn countrec(m : @kernel.Constr, t : @kernel.Constr) -> Unit {
     if eq_constr_e(sigma, m, t) {
@@ -2247,15 +2350,15 @@ pub fn pop(t : @kernel.Constr) -> @kernel.Constr {
 
 ///|
 /// Termops.meta_value_map
-pub type MetaValueMap = Array[(Int, @kernel.Constr)]
+pub type MetaValueMap = Array[(Int32, @kernel.Constr)]
 
 ///|
 /// Termops.meta_type_map
-pub type MetaTypeMap = Array[(Int, @kernel.Constr)]
+pub type MetaTypeMap = Array[(Int32, @kernel.Constr)]
 
 ///|
 /// Termops.isMetaOf
-pub fn is_meta_of(sigma : EvarMap, mv : Int, c : @kernel.Constr) -> Bool {
+pub fn is_meta_of(sigma : EvarMap, mv : Int32, c : @kernel.Constr) -> Bool {
   match kind(sigma, c) {
     Meta(mv2) => mv == mv2
     _ => false
@@ -2291,9 +2394,9 @@ pub fn strip_outer_cast(sigma : EvarMap, c : @kernel.Constr) -> @kernel.Constr {
 ///|
 fn prefix_application(
   sigma : EvarMap,
-  eq_fun : (EvarMap, Int, @kernel.Constr) -> Bool raise?,
-  k : Int,
-  l1 : Int,
+  eq_fun : (EvarMap, Int32, @kernel.Constr) -> Bool raise?,
+  k : Int32,
+  l1 : Int32,
   t : @kernel.Constr,
 ) -> Array[@kernel.Constr]? raise? {
   if 0 < l1 {
@@ -2319,8 +2422,8 @@ fn prefix_application(
 /// handled atomically.
 pub fn replace_term_gen(
   sigma : EvarMap,
-  eq_fun : (EvarMap, Int, @kernel.Constr) -> Bool raise?,
-  ar : Int,
+  eq_fun : (EvarMap, Int32, @kernel.Constr) -> Bool raise?,
+  ar : Int32,
   by_c : @kernel.Constr,
   in_t : @kernel.Constr,
 ) -> @kernel.Constr raise? {
@@ -2329,9 +2432,15 @@ pub fn replace_term_gen(
   // application: the head, then the arguments), so that deep terms do not
   // exhaust a small stack (a browser's); the steps are the same, in the
   // same order.
-  fn substrec(k : Int, t : @kernel.Constr) -> @kernel.Constr raise? {
+  fn substrec(k : Int32, t : @kernel.Constr) -> @kernel.Constr raise? {
     let spine : Array[
-      (@kernel.Constr, @kernel.Constr, Array[@kernel.Constr], @kernel.Constr, Array[@kernel.Constr]),
+      (
+        @kernel.Constr,
+        @kernel.Constr,
+        Array[@kernel.Constr],
+        @kernel.Constr,
+        Array[@kernel.Constr],
+      ),
     ] = []
     let leaf = for t = t {
       match prefix_application(sigma, eq_fun, k, ar, t) {
@@ -2353,7 +2462,7 @@ pub fn replace_term_gen(
                 continue args[n - 1]
               }
               _ => {
-                let g : (Int) -> Int raise? = k => k + 1
+                let g : (Int32) -> Int32 raise? = k => k + 1
                 break map_with_binders_e(sigma, g, substrec, k, t)
               }
             }
@@ -2386,9 +2495,9 @@ pub fn replace_term(
   byc : @kernel.Constr,
   t : @kernel.Constr,
 ) -> @kernel.Constr {
-  let cache : Map[Int, @kernel.Constr] = Map([])
+  let cache : Map[Int32, @kernel.Constr] = Map([])
   let ar = decompose_app_e(sigma, c).1.length()
-  let eq = (sigma : EvarMap, k : Int, t : @kernel.Constr) => {
+  let eq = (sigma : EvarMap, k : Int32, t : @kernel.Constr) => {
     let c = match cache.get(k) {
       Some(c) => c
       None => {
@@ -2404,7 +2513,11 @@ pub fn replace_term(
 
 ///|
 /// Termops.subst_term: replaces [c] by [Rel 1] in [t].
-pub fn subst_term(sigma : EvarMap, c : @kernel.Constr, t : @kernel.Constr) -> @kernel.Constr {
+pub fn subst_term(
+  sigma : EvarMap,
+  c : @kernel.Constr,
+  t : @kernel.Constr,
+) -> @kernel.Constr {
   replace_term(sigma, c, mk_rel(1), t)
 }
 
@@ -2435,7 +2548,7 @@ pub fn add_name(n : @kernel.Name, nl : NamesContext) -> NamesContext {
 ///|
 /// Termops.lookup_name_of_rel
 pub fn lookup_name_of_rel(
-  p : Int,
+  p : Int32,
   names : NamesContext,
 ) -> @kernel.Name raise @library.NotFound {
   if p < 1 {
@@ -2452,7 +2565,7 @@ pub fn lookup_name_of_rel(
 pub fn lookup_rel_of_name(
   id : String,
   names : NamesContext,
-) -> Int raise @library.NotFound {
+) -> Int32 raise @library.NotFound {
   let mut n = 1
   for na in names {
     if na is Name(id2) && id2 == id {
@@ -2472,9 +2585,11 @@ pub let empty_names_context : NamesContext = @list.List([])
 /// (as [Context.Rel.fold_outside] builds them).
 pub fn ids_of_rel_context(sign : @kernel.RelContext) -> @list.List[String] {
   rel_fold_outside(
-    (decl, l) => match decl.name() {
-      Name(id) => l.prepend(id)
-      Anonymous => l
+    (decl, l) => {
+      match decl.name() {
+        Name(id) => l.prepend(id)
+        Anonymous => l
+      }
     },
     sign,
     init=@list.List([]),
@@ -2486,7 +2601,9 @@ pub fn ids_of_rel_context(sign : @kernel.RelContext) -> @list.List[String] {
 pub fn ids_of_named_context(
   sign : @list.List[@kernel.NamedDecl],
 ) -> @list.List[String] {
-  sign.to_array().rev_fold(init=@list.List([]), (idl, decl) => idl.prepend(decl.id()))
+  sign
+  .to_array()
+  .rev_fold(init=@list.List([]), (idl, decl) => idl.prepend(decl.id()))
 }
 
 ///|
@@ -2507,7 +2624,7 @@ pub fn names_of_rel_context(env : @kernel.Env) -> NamesContext {
 /// Termops.is_section_variable_sign: whether [id] has [SecVar] status in
 /// the context. With [check] (default), [id] must be bound.
 pub fn is_section_variable_sign(
-  check? : Bool = true,
+  check~ : Bool = true,
   sign : @kernel.NamedContextVal,
   id : String,
 ) -> Bool {
@@ -2520,7 +2637,7 @@ pub fn is_section_variable_sign(
 ///|
 /// Termops.is_section_variable_env
 pub fn is_section_variable_env(
-  check? : Bool = true,
+  check~ : Bool = true,
   env : @kernel.Env,
   id : String,
 ) -> Bool {
@@ -2672,7 +2789,7 @@ pub fn eq_constr(
 
 ///|
 /// Termops.nb_lam: the number of head lambdas, ignoring casts.
-pub fn nb_lam(sigma : EvarMap, c : @kernel.Constr) -> Int {
+pub fn nb_lam(sigma : EvarMap, c : @kernel.Constr) -> Int32 {
   let mut n = 0
   let mut c = c
   while true {
@@ -2690,7 +2807,7 @@ pub fn nb_lam(sigma : EvarMap, c : @kernel.Constr) -> Int {
 
 ///|
 /// Termops.nb_prod: the number of head products, ignoring casts.
-pub fn nb_prod(sigma : EvarMap, c : @kernel.Constr) -> Int {
+pub fn nb_prod(sigma : EvarMap, c : @kernel.Constr) -> Int32 {
   let mut n = 0
   let mut c = c
   while true {
@@ -2708,7 +2825,7 @@ pub fn nb_prod(sigma : EvarMap, c : @kernel.Constr) -> Int {
 
 ///|
 /// Termops.nb_prod_modulo_zeta
-pub fn nb_prod_modulo_zeta(sigma : EvarMap, x : @kernel.Constr) -> Int {
+pub fn nb_prod_modulo_zeta(sigma : EvarMap, x : @kernel.Constr) -> Int32 {
   let mut n = 0
   let mut c = x
   while true {
@@ -2819,7 +2936,7 @@ pub fn prod_applist(
 /// arguments only the products.
 pub fn prod_applist_decls(
   sigma : EvarMap,
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
   l : Array[@kernel.Constr],
 ) -> @kernel.Constr {
@@ -2858,7 +2975,7 @@ pub fn prod_applist_decls(
 /// Termops.env_rel_context_chop: extracts the [k] top declarations of the
 /// rel context of [env] (let-ins included).
 pub fn env_rel_context_chop(
-  k : Int,
+  k : Int32,
   env : @kernel.Env,
 ) -> (@kernel.Env, @kernel.RelContext) raise Failure {
   let rels = rel_context(env)
@@ -2895,9 +3012,11 @@ pub fn assums_of_rel_context(
   sign : @kernel.RelContext,
 ) -> @list.List[(@kernel.BinderAnnot, @kernel.Constr)] {
   rel_fold_outside(
-    (decl, l) => match decl {
-      LocalDef(_) => l
-      LocalAssum(na, t) => l.prepend((na, t))
+    (decl, l) => {
+      match decl {
+        LocalDef(_) => l
+        LocalAssum(na, t) => l.prepend((na, t))
+      }
     },
     sign,
     init=@list.List([]),
@@ -2918,7 +3037,7 @@ pub fn map_rel_context_in_env(
     acc = acc.prepend(d.map(c => f(env0, c)))
     env = env.push_rel(d)
   }
-  { decls: acc }
+  { decls: acc, }
 }
 
 ///|
@@ -2940,7 +3059,10 @@ pub fn[A] fold_named_context_both_sides(
 
 ///|
 /// Termops.mem_named_context_val
-pub fn mem_named_context_val(id : String, ctxt : @kernel.NamedContextVal) -> Bool {
+pub fn mem_named_context_val(
+  id : String,
+  ctxt : @kernel.NamedContextVal,
+) -> Bool {
   ctxt.env_named_map.contains(id)
 }
 
@@ -2949,10 +3071,12 @@ pub fn mem_named_context_val(id : String, ctxt : @kernel.NamedContextVal) -> Boo
 /// assumption.
 pub fn clear_named_body(id : String, env : @kernel.Env) -> @kernel.Env {
   env.fold_named_context(
-    (_, status, d, env) => match d {
-      NLocalDef(id2, r, _, t) if id == id2 =>
-        env.push_named(status, NLocalAssum(id2, r, t))
-      d => env.push_named(status, d)
+    (_, status, d, env) => {
+      match d {
+        NLocalDef(id2, r, _, t) if id == id2 =>
+          env.push_named(status, NLocalAssum(id2, r, t))
+        d => env.push_named(status, d)
+      }
     },
     init=env.reset_context(),
   )
@@ -3048,7 +3172,7 @@ pub fn global_app_of_constr(
 pub(all) struct ConstrData {}
 
 ///|
-fn compare_lex(l : Array[() -> Int]) -> Int {
+fn compare_lex(l : Array[() -> Int32]) -> Int32 {
   for f in l {
     let c = f()
     if c != 0 {
@@ -3059,7 +3183,11 @@ fn compare_lex(l : Array[() -> Int]) -> Int {
 }
 
 ///|
-fn[A] carray_compare(f : (A, A) -> Int, a1 : Array[A], a2 : Array[A]) -> Int {
+fn[A] carray_compare(
+  f : (A, A) -> Int32,
+  a1 : Array[A],
+  a2 : Array[A],
+) -> Int32 {
   if physical_equal(a1, a2) {
     return 0
   }
@@ -3078,7 +3206,7 @@ fn[A] carray_compare(f : (A, A) -> Int, a1 : Array[A], a2 : Array[A]) -> Int {
 }
 
 ///|
-fn constr_tag(c : @kernel.Constr) -> Int {
+fn constr_tag(c : @kernel.Constr) -> Int32 {
   match c {
     Rel(_) => 0
     Var(_) => 1
@@ -3106,7 +3234,7 @@ fn constr_tag(c : @kernel.Constr) -> Int {
 
 ///|
 /// ConstrData.compare
-pub fn ConstrData::compare(t1 : @kernel.Constr, t2 : @kernel.Constr) -> Int {
+pub fn ConstrData::compare(t1 : @kernel.Constr, t2 : @kernel.Constr) -> Int32 {
   // Not as upstream, which recurses: two applications (whose heads are not
   // casts) are compared by their heads, then by the number of their
   // arguments, then by their arguments from the last one down; the last
@@ -3153,7 +3281,7 @@ pub fn ConstrData::compare(t1 : @kernel.Constr, t2 : @kernel.Constr) -> Int {
 
 ///|
 /// The cases of [ConstrData::compare] (see there).
-fn constr_data_compare_node(t1 : @kernel.Constr, t2 : @kernel.Constr) -> Int {
+fn constr_data_compare_node(t1 : @kernel.Constr, t2 : @kernel.Constr) -> Int32 {
   let f = ConstrData::compare
   match (t1, t2) {
     (Cast(c1, _, _), _) => f(c1, t2)
@@ -3171,7 +3299,11 @@ fn constr_data_compare_node(t1 : @kernel.Constr, t2 : @kernel.Constr) -> Int {
           // SList.compare: lexicographic on the option lists
           let a1 = l1.to_array()
           let a2 = l2.to_array()
-          let n = if a1.length() < a2.length() { a1.length() } else { a2.length() }
+          let n = if a1.length() < a2.length() {
+            a1.length()
+          } else {
+            a2.length()
+          }
           for i in 0..<n {
             let c = match (a1[i], a2[i]) {
               (None, None) => 0
@@ -3187,7 +3319,8 @@ fn constr_data_compare_node(t1 : @kernel.Constr, t2 : @kernel.Constr) -> Int {
         },
       ])
     (Sort(s1), Sort(s2)) => Compare::compare(s1, s2)
-    (Prod(_, t1, c1), Prod(_, t2, c2)) | (Lambda(_, t1, c1), Lambda(_, t2, c2)) =>
+    (Prod(_, t1, c1), Prod(_, t2, c2))
+    | (Lambda(_, t1, c1), Lambda(_, t2, c2)) =>
       compare_lex([() => f(t1, t2), () => f(c1, c2)])
     (LetIn(_, b1, t1, c1), LetIn(_, b2, t2, c2)) =>
       compare_lex([() => f(b1, b2), () => f(t1, t2), () => f(c1, c2)])
@@ -3202,22 +3335,34 @@ fn constr_data_compare_node(t1 : @kernel.Constr, t2 : @kernel.Constr) -> Int {
       compare_lex([
         () => carray_compare(f, pms1, pms2),
         () => f(p1.body, p2.body),
-        () => match (iv1, iv2) {
-          (NoInvert, NoInvert) => 0
-          (NoInvert, CaseInvert(_)) => -1
-          (CaseInvert(_), NoInvert) => 1
-          (CaseInvert(i1), CaseInvert(i2)) => carray_compare(f, i1, i2)
+        () => {
+          match (iv1, iv2) {
+            (NoInvert, NoInvert) => 0
+            (NoInvert, CaseInvert(_)) => -1
+            (CaseInvert(_), NoInvert) => 1
+            (CaseInvert(i1), CaseInvert(i2)) => carray_compare(f, i1, i2)
+          }
         },
         () => f(c1, c2),
-        () => carray_compare(
-          (b1 : @kernel.CaseBranch, b2 : @kernel.CaseBranch) => f(b1.body, b2.body),
-          bl1,
-          bl2,
-        ),
+        () => {
+          carray_compare(
+            (b1 : @kernel.CaseBranch, b2 : @kernel.CaseBranch) => {
+              f(b1.body, b2.body)
+            },
+            bl1,
+            bl2,
+          )
+        },
       ])
     (Fix(f1), Fix(f2)) =>
       compare_lex([
-        () => carray_compare((a : Int, b : Int) => a.compare(b), f1.recindxs, f2.recindxs),
+        () => {
+          carray_compare(
+            (a : Int32, b : Int32) => a.compare(b),
+            f1.recindxs,
+            f2.recindxs,
+          )
+        },
         () => f1.index.compare(f2.index),
         () => carray_compare(f, f1.decl.types, f2.decl.types),
         () => carray_compare(f, f1.decl.bodies, f2.decl.bodies),
@@ -3250,17 +3395,17 @@ pub fn ConstrData::equal(m : @kernel.Constr, n : @kernel.Constr) -> Bool {
 }
 
 ///|
-fn hcombine(x : Int, y : Int) -> Int {
+fn hcombine(x : Int32, y : Int32) -> Int32 {
   x * 65599 + y
 }
 
 ///|
-fn hcombinesmall(x : Int, y : Int) -> Int {
+fn hcombinesmall(x : Int32, y : Int32) -> Int32 {
   x * 7 + y
 }
 
 ///|
-fn hash_term_array(t : Array[@kernel.Constr]) -> Int {
+fn hash_term_array(t : Array[@kernel.Constr]) -> Int32 {
   let mut acc = 0
   for x in t {
     acc = hcombine(acc, ConstrData::hash(x))
@@ -3271,12 +3416,13 @@ fn hash_term_array(t : Array[@kernel.Constr]) -> Int {
 ///|
 /// ConstrData.hash: a hash compatible with [ConstrData::equal] (casts are
 /// ignored, as are binder names and universe instances of the cases).
-pub fn ConstrData::hash(t : @kernel.Constr) -> Int {
+pub fn ConstrData::hash(t : @kernel.Constr) -> Int32 {
   match t {
     Var(i) => hcombinesmall(1, Hash::hash(i))
     Sort(s) => hcombinesmall(2, Hash::hash(s))
     Cast(c, _, _) => ConstrData::hash(c)
-    Prod(_, t, c) => hcombinesmall(4, hcombine(ConstrData::hash(t), ConstrData::hash(c)))
+    Prod(_, t, c) =>
+      hcombinesmall(4, hcombine(ConstrData::hash(t), ConstrData::hash(c)))
     Lambda(_, t, c) =>
       hcombinesmall(5, hcombine(ConstrData::hash(t), ConstrData::hash(c)))
     LetIn(_, b, t, c) =>
@@ -3288,7 +3434,8 @@ pub fn ConstrData::hash(t : @kernel.Constr) -> Int {
         ),
       )
     App(Cast(c, _, _), l) => ConstrData::hash(@kernel.mk_app(c, l))
-    App(c, l) => hcombinesmall(7, hcombine(hash_term_array(l), ConstrData::hash(c)))
+    App(c, l) =>
+      hcombinesmall(7, hcombine(hash_term_array(l), ConstrData::hash(c)))
     Evar(e, l) =>
       hcombinesmall(
         8,
@@ -3335,7 +3482,8 @@ pub fn ConstrData::hash(t : @kernel.Constr) -> Int {
       )
     Meta(n) => hcombinesmall(15, n)
     Rel(n) => hcombinesmall(16, n)
-    Proj(p, _, c) => hcombinesmall(17, hcombine(Hash::hash(p), ConstrData::hash(c)))
+    Proj(p, _, c) =>
+      hcombinesmall(17, hcombine(Hash::hash(p), ConstrData::hash(c)))
     Int(i) => hcombinesmall(18, @kernel.uint63_hash(i))
     Float(f) => hcombinesmall(19, @kernel.float64_hash(f))
     String(s) => hcombinesmall(20, @kernel.pstring_hash(s))

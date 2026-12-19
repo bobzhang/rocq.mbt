@@ -36,12 +36,12 @@ fn nopt_s(x : @pretyping.GlobConstr) -> @pretyping.GlobConstr {
 
 ///|
 fn nopt_cons_ref() -> @kernel.GlobRef {
-  ConstructRef({ ind: it_list_ind(), idx: 2 })
+  ConstructRef({ ind: it_list_ind(), idx: 2, })
 }
 
 ///|
 fn nopt_nil_ref() -> @kernel.GlobRef {
-  ConstructRef({ ind: it_list_ind(), idx: 1 })
+  ConstructRef({ ind: it_list_ind(), idx: 1, })
 }
 
 ///|
@@ -67,9 +67,12 @@ fn nopt_nenv(
 ) -> @interp.NotationInterpEnv {
   let mut m = @sorted_map.SortedMap::empty()
   for v in vars {
-    m = m.insert(v, @interp.NotationVarInternalizationType::NtnInternTypeAny(None))
+    m = m.insert(
+      v,
+      @interp.NotationVarInternalizationType::NtnInternTypeAny(None),
+    )
   }
-  { ninterp_var_type: m, ninterp_raw_types: @list.List(raw) }
+  { ninterp_var_type: m, ninterp_raw_types: @list.List(raw), }
 }
 
 ///|
@@ -93,13 +96,13 @@ fn nopt_get_term(
 fn nopt_binary() -> (@interp.Interpretation, @interp.ReversibilityStatus) raise {
   let g = nopt_app(nopt_id(), [nopt_var("x"), nopt_var("y")])
   let (nc, status) = @interp.notation_constr_of_glob_constr(
-    nopt_nenv(["x", "y"], [NtnRawTypeVar(NtnRawLeaf("x")), NtnRawTypeVar(NtnRawLeaf("y"))]),
+    nopt_nenv(["x", "y"], [
+      NtnRawTypeVar(NtnRawLeaf("x")),
+      NtnRawTypeVar(NtnRawLeaf("y")),
+    ]),
     g,
   )
-  (
-    (@list.List([("x", nopt_term_type()), ("y", nopt_term_type())]), nc),
-    status,
-  )
+  ((@list.List([("x", nopt_term_type()), ("y", nopt_term_type())]), nc), status)
 }
 
 ///|
@@ -108,8 +111,10 @@ test "notation_constr_of_glob_constr: binary notation" {
   let ((_, nc), status) = nopt_binary()
   assert_true(status == APrioriReversible)
   match nc {
-    NApp(NRef(ConstRef(kn), None), More(NVar("x"), tail=More(NVar("y"), tail=Empty))) =>
-      assert_true(kn == it_id_kn())
+    NApp(
+      NRef(ConstRef(kn), None),
+      More(NVar("x"), tail=More(NVar("y"), tail=Empty)),
+    ) => assert_true(kn == it_id_kn())
     _ => fail("unexpected notation_constr")
   }
   // back to a glob_constr
@@ -141,7 +146,10 @@ test "notation_constr_of_glob_constr: non injective and errors" {
   ignore(it_setup())
   let g = nopt_app(nopt_ref(ConstRef(it_plus_one_kn())), [nopt_var("x")])
   let (_, status) = @interp.notation_constr_of_glob_constr(
-    nopt_nenv(["x", "y"], [NtnRawTypeVar(NtnRawLeaf("x")), NtnRawTypeVar(NtnRawLeaf("y"))]),
+    nopt_nenv(["x", "y"], [
+      NtnRawTypeVar(NtnRawLeaf("x")),
+      NtnRawTypeVar(NtnRawLeaf("y")),
+    ]),
     g,
   )
   assert_true(status == NonInjective(@list.List(["y"])))
@@ -150,9 +158,7 @@ test "notation_constr_of_glob_constr: non injective and errors" {
     @pretyping.GEvar(@lib.CAst::make("e"), @list.List([])),
   )
   let r = try {
-    ignore(
-      @interp.notation_constr_of_glob_constr(nopt_nenv([], []), ev),
-    )
+    ignore(@interp.notation_constr_of_glob_constr(nopt_nenv([], []), ev))
     false
   } catch {
     @lib.UserError(_) => true
@@ -173,7 +179,9 @@ test "match_notation_constr: binary notation" {
     vars=@sorted_set.SortedSet::empty(),
     interp,
   )
-  assert_true(@pretyping.glob_constr_eq(nopt_get_term(sigma, "x"), nopt_s(nopt_o())))
+  assert_true(
+    @pretyping.glob_constr_eq(nopt_get_term(sigma, "x"), nopt_s(nopt_o())),
+  )
   assert_true(@pretyping.glob_constr_eq(nopt_get_term(sigma, "y"), nopt_o()))
   // failure: wrong head
   let t2 = nopt_app(nopt_ref(ConstRef(it_plus_one_kn())), [nopt_o()])
@@ -221,7 +229,11 @@ fn nopt_list_notation() -> (@interp.Interpretation, @interp.ReversibilityStatus)
     ]),
   )
   let (nc, status) = @interp.notation_constr_of_glob_constr(
-    nopt_nenv(["x", "y"], [NtnRawTypeVarList(NtnRawTypeVar(NtnRawPair(NtnRawLeaf("x"), NtnRawLeaf("y"))))]),
+    nopt_nenv(["x", "y"], [
+      NtnRawTypeVarList(
+        NtnRawTypeVar(NtnRawPair(NtnRawLeaf("x"), NtnRawLeaf("y"))),
+      ),
+    ]),
     g,
   )
   (
@@ -247,7 +259,7 @@ test "recursive notation [ x ; .. ; y ]" {
       "y",
       NApp(NRef(c, None), More(NVar("y"), tail=More(NVar(".."), tail=Empty))),
       NRef(n, None),
-      false
+      false,
     ) => {
       assert_true(c == nopt_cons_ref())
       assert_true(n == nopt_nil_ref())
@@ -270,9 +282,11 @@ test "recursive notation [ x ; .. ; y ]" {
   )
   match sigma.get("x") {
     Some(NtnTypeArgList(l)) => {
-      let elts = l.map(a => match a {
-        NtnTypeArg(NtnTypeArgConstr((_, _, c))) => c
-        _ => abort("not a term")
+      let elts = l.map(a => {
+        match a {
+          NtnTypeArg(NtnTypeArgConstr((_, _, c))) => c
+          _ => abort("not a term")
+        }
       })
       assert_eq(elts.length(), 3)
       let expected = [nopt_o(), nopt_s(nopt_o()), nopt_o()]
@@ -312,7 +326,10 @@ test "binder notation and lambda matching" {
     @pretyping.GLambda(Name("x"), None, Explicit, hole, nopt_var("P")),
   )
   let (nc, status) = @interp.notation_constr_of_glob_constr(
-    nopt_nenv(["x", "P"], [NtnRawTypeVar(NtnRawLeaf("x")), NtnRawTypeVar(NtnRawLeaf("P"))]),
+    nopt_nenv(["x", "P"], [
+      NtnRawTypeVar(NtnRawLeaf("x")),
+      NtnRawTypeVar(NtnRawLeaf("P")),
+    ]),
     g,
   )
   assert_true(status == APrioriReversible)
@@ -400,14 +417,16 @@ test "match_notation_constr_cases_pattern" {
 test "notationextern: declare and find uninterpretations" {
   let env = it_setup()
   let (interp, _) = nopt_binary()
-  let ntn : @interp.Notation = { ntn_entry: InConstrEntry, ntn_key: "_ +++ _" }
+  let ntn : @interp.Notation = { ntn_entry: InConstrEntry, ntn_key: "_ +++ _", }
   let rule = @interp.InterpRule::NotationRule((LastLonelyNotation, ntn))
   @interp.declare_uninterpretation(env, rule, interp)
   let t = nopt_app(nopt_id(), [nopt_o(), nopt_o()])
   let rules = @interp.uninterp_notations(env, t)
   assert_true(
-    rules.any(r => r.not_rule is NotationRule((_, { ntn_key: "_ +++ _", .. })) &&
-      r.not_status == AppBoundedNotation(2)),
+    rules.any(r => {
+      r.not_rule is NotationRule((_, { ntn_key: "_ +++ _", .. })) &&
+      r.not_status == AppBoundedNotation(2)
+    }),
   )
   // protection restores the table
   @interp.with_notation_uninterpretation_protection(
@@ -419,11 +438,13 @@ test "notationextern: declare and find uninterpretations" {
   )
   @interp.remove_uninterpretation(env, rule, interp)
   assert_false(
-    @interp.uninterp_notations(env, t).any(r => r.not_rule is NotationRule((_, { ntn_key: "_ +++ _", .. }))),
+    @interp.uninterp_notations(env, t).any(r => {
+      r.not_rule is NotationRule((_, { ntn_key: "_ +++ _", .. }))
+    }),
   )
   assert_true(@interp.interpretation_eq(interp, interp))
   assert_eq(
-    @interp.notation_compare(ntn, { ntn_entry: InConstrEntry, ntn_key: "a" }) <
+    @interp.notation_compare(ntn, { ntn_entry: InConstrEntry, ntn_key: "a", }) <
     0,
     true,
   )
@@ -452,7 +473,10 @@ test "abbreviation: declare and find" {
     Some(d) => {
       assert_true(@interp.Abbreviation::enabled(d))
       assert_false(@interp.Abbreviation::only_parsing(d))
-      assert_eq(@interp.Abbreviation::full_path(d).basename(), "nopt_succ_abbrev")
+      assert_eq(
+        @interp.Abbreviation::full_path(d).basename(),
+        "nopt_succ_abbrev",
+      )
     }
     None => fail("abbreviation not found")
   }
@@ -468,7 +492,10 @@ test "abbreviation: declare and find" {
     Some(d) => assert_false(@interp.Abbreviation::enabled(d))
     None => fail("abbreviation not found")
   }
-  let n = @interp.Abbreviation::fold((k, _, acc) => if k == kn { acc + 1 } else { acc }, 0)
+  let n = @interp.Abbreviation::fold(
+    (k, _, acc) => if k == kn { acc + 1 } else { acc },
+    0,
+  )
   assert_eq(n, 1)
   // unknown abbreviation
   let missing = try {
@@ -608,12 +635,7 @@ test "glob_constr_of_notation_constr_with_binders: let-in of a pattern" {
       t,
     )
   }
-  let nc = @interp.NotationConstr::NLetIn(
-    Name("x"),
-    NVar("b"),
-    None,
-    NVar("c"),
-  )
+  let nc = @interp.NotationConstr::NLetIn(Name("x"), NVar("b"), None, NVar("c"))
   ignore(@interp.glob_constr_of_notation_constr_with_binders(g, f, (), nc))
   assert_eq(log.join(" "), "c b")
 }

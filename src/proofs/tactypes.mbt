@@ -40,7 +40,7 @@ pub(all) enum OrAndIntroPatternExpr[C] {
 ///|
 /// Tactypes.quantified_hypothesis
 pub(all) enum QuantifiedHypothesis {
-  AnonHyp(Int)
+  AnonHyp(Int32)
   NamedHyp(@lib.CAst[String])
 }
 
@@ -64,10 +64,7 @@ pub type WithBindings[A] = (A, Bindings[A])
 
 ///|
 /// Tactypes.delayed_open
-pub type DelayedOpen[A] = (@kernel.Env, @engine.EvarMap) -> (
-  @engine.EvarMap,
-  A,
-) raise
+pub type DelayedOpen[A] = (@kernel.Env, @engine.EvarMap) -> (@engine.EvarMap, A) raise
 
 ///|
 /// Tactypes.delayed_open_constr

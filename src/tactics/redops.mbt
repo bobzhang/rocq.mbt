@@ -59,12 +59,12 @@ fn[A : Eq] redops_make_red_flag0(
   }
   for f in l {
     red = match f {
-      FHead => { ..red, r_strength: Head }
-      FBeta => { ..red, r_beta: true }
-      FMatch => { ..red, r_match: true }
-      FFix => { ..red, r_fix: true }
-      FCofix => { ..red, r_cofix: true }
-      FZeta => { ..red, r_zeta: true }
+      FHead => { ..red, r_strength: Head, }
+      FBeta => { ..red, r_beta: true, }
+      FMatch => { ..red, r_match: true, }
+      FFix => { ..red, r_fix: true, }
+      FCofix => { ..red, r_cofix: true, }
+      FZeta => { ..red, r_zeta: true, }
       FConst(l) => {
         if red.r_delta {
           @lib.CErrors::user_err(
@@ -73,7 +73,7 @@ fn[A : Eq] redops_make_red_flag0(
             ),
           )
         }
-        { ..red, r_const: redops_union_consts(red.r_const, l) }
+        { ..red, r_const: redops_union_consts(red.r_const, l), }
       }
       FDeltaBut(l) => {
         if !red.r_const.is_empty() && !red.r_delta {
@@ -83,7 +83,7 @@ fn[A : Eq] redops_make_red_flag0(
             ),
           )
         }
-        { ..red, r_const: redops_union_consts(red.r_const, l), r_delta: true }
+        { ..red, r_const: redops_union_consts(red.r_const, l), r_delta: true, }
       }
     }
   }
@@ -96,7 +96,7 @@ pub fn[A : Eq] make_red_flag(
   l : @list.List[RedAtom[A]],
 ) -> GlobRedFlag[A] raise @lib.UserError {
   match l {
-    More(FHead, tail=Empty) => { ..all_flags(), r_strength: Head }
+    More(FHead, tail=Empty) => { ..all_flags(), r_strength: Head, }
     l => redops_make_red_flag0(l)
   }
 }

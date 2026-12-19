@@ -13,7 +13,7 @@
 
 ///|
 /// [Simplex.profile_info] of the plugin
-let simplex_profile_info : Ref[@list.List[(Bool, Int)]] = Simplex::new_profile_info()
+let simplex_profile_info : Ref[@list.List[(Bool, Int32)]] = Simplex::new_profile_info()
 
 ///|
 /// [f ()] with the plugin's [Simplex.profile_info]

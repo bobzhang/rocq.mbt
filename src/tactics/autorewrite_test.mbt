@@ -101,18 +101,12 @@ fn arwt_setup() -> @kernel.Env raise {
     arwt_axiom("arwt_g", fnat)
     arwt_axiom(
       "arwt_g_id",
-      Prod(
-        tt_na("n"),
-        nat,
-        tt_eq_nat(Rel(1), tt_app(tt_c("arwt_g"), [Rel(1)])),
-      ),
+      Prod(tt_na("n"), nat, tt_eq_nat(Rel(1), tt_app(tt_c("arwt_g"), [Rel(1)]))),
     )
     @tactics.create_rewrite_hint_db(local_=false, name="arwt_db")
-    let rule = (name : String, l2r : Bool) => @lib.CAst::make((
-      (tt_c(name), @engine.empty_sort_context),
-      l2r,
-      None,
-    ))
+    let rule = (name : String, l2r : Bool) => {
+      @lib.CAst::make(((tt_c(name), @engine.empty_sort_context), l2r, None))
+    }
     @tactics.add_rew_rules(
       locality=Export,
       "arwt_db",
@@ -170,7 +164,7 @@ fn arwt_run_err(
 
 ///|
 fn arwt_concl() -> @pretyping.Clause {
-  { onhyps: Some(@list.List([])), concl_occs: AllOccurrences }
+  { onhyps: Some(@list.List([])), concl_occs: AllOccurrences, }
 }
 
 ///|
@@ -178,13 +172,15 @@ test "autorewrite: rewrites the conclusion to normal form" {
   ignore(arwt_setup())
   let f = tt_c("arwt_f")
   let pr = tt_start(tt_eq_nat(tt_app(f, [tt_num(2)]), tt_num(2)))
-  let pr = arwt_run(pr, () => @tactics.autorewrite(
-    @tactics.tcl_idtac(),
-    @list.List(["arwt_db"]),
-  ))
-  inspect(tt_goals(pr), content=(
-    #| |- (eq nat (S (S O)) (S (S O)))
-  ))
+  let pr = arwt_run(pr, () => {
+    @tactics.autorewrite(@tactics.tcl_idtac(), @list.List(["arwt_db"]))
+  })
+  inspect(
+    tt_goals(pr),
+    content=(
+      #| |- (eq nat (S (S O)) (S (S O)))
+    ),
+  )
   let pr = arwt_run(pr, () => @tactics.reflexivity())
   inspect(tt_goals(pr), content="")
   assert_true(pr.is_done())
@@ -200,13 +196,18 @@ test "autorewrite: right-to-left rule and several bases" {
   let pr = tt_start(
     tt_eq_nat(tt_app(f, [tt_app(g, [tt_num(1)])]), tt_app(g, [tt_c("O")])),
   )
-  let pr = arwt_run(pr, () => @tactics.autorewrite(
-    @tactics.tcl_idtac(),
-    @list.List(["arwt_db2", "arwt_db"]),
-  ))
-  inspect(tt_goals(pr), content=(
-    #| |- (eq nat (S O) O)
-  ))
+  let pr = arwt_run(pr, () => {
+    @tactics.autorewrite(
+      @tactics.tcl_idtac(),
+      @list.List(["arwt_db2", "arwt_db"]),
+    )
+  })
+  inspect(
+    tt_goals(pr),
+    content=(
+      #| |- (eq nat (S O) O)
+    ),
+  )
 }
 
 ///|
@@ -222,22 +223,27 @@ test "autorewrite: in a hypothesis" {
     ),
   )
   let pr = arwt_run(pr, () => @tactics.intro())
-  let pr = arwt_run(pr, () => @tactics.autorewrite_in(
-    "H",
-    @tactics.tcl_idtac(),
-    @list.List(["arwt_db"]),
-  ))
-  inspect(tt_goals(pr), content=(
-    #|H : (eq nat (S O) O) |- False
-  ))
+  let pr = arwt_run(pr, () => {
+    @tactics.autorewrite_in("H", @tactics.tcl_idtac(), @list.List(["arwt_db"]))
+  })
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|H : (eq nat (S O) O) |- False
+    ),
+  )
   // the hypothesis must exist (Logic.RefinerError NoSuchHyp, whose printer
   // belongs to vernac/himsg)
-  let missing = tt_run(
-    pr,
-    @tactics.autorewrite_in("nohyp", @tactics.tcl_idtac(), @list.List([
-      "arwt_db",
-    ])),
-  ) catch {
+  let missing = try
+    tt_run(
+      pr,
+      @tactics.autorewrite_in(
+        "nohyp",
+        @tactics.tcl_idtac(),
+        @list.List(["arwt_db"]),
+      ),
+    )
+  catch {
     e => arwt_strip(e) is @proofs.RefinerError(_, _, NoSuchHyp("nohyp"))
   } noraise {
     _ => false
@@ -258,13 +264,18 @@ test "autorewrite: auto_multi_rewrite on the conclusion and every hypothesis" {
     ),
   )
   let pr = arwt_run(pr, () => @tactics.intro())
-  let pr = arwt_run(pr, () => @tactics.auto_multi_rewrite(
-    @list.List(["arwt_db"]),
-    { onhyps: None, concl_occs: AllOccurrences },
-  ))
-  inspect(tt_goals(pr), content=(
-    #|H : (eq nat (S O) O) |- (eq nat O (S (S O)))
-  ))
+  let pr = arwt_run(pr, () => {
+    @tactics.auto_multi_rewrite(@list.List(["arwt_db"]), {
+      onhyps: None,
+      concl_occs: AllOccurrences,
+    })
+  })
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|H : (eq nat (S O) O) |- (eq nat O (S (S O)))
+    ),
+  )
 }
 
 ///|
@@ -273,9 +284,11 @@ test "autorewrite: errors" {
   let pr = tt_start(tt_eq_nat(tt_c("O"), tt_c("O")))
   // unknown base: raised while the tactic is built
   inspect(
-    tt_err(() => ignore(
-      @tactics.autorewrite(@tactics.tcl_idtac(), @list.List(["arwt_nodb"])),
-    )),
+    tt_err(() => {
+      ignore(
+        @tactics.autorewrite(@tactics.tcl_idtac(), @list.List(["arwt_nodb"])),
+      )
+    }),
     content="Rewriting base arwt_nodb does not exist.",
   )
   inspect(
@@ -284,29 +297,32 @@ test "autorewrite: errors" {
   )
   // no progress is not an error ([tclREPEAT_MAIN] stops)
   inspect(
-    arwt_run_err(pr, () => @tactics.autorewrite(
-      @tactics.tcl_idtac(),
-      @list.List(["arwt_db"]),
-    )),
+    arwt_run_err(pr, () => {
+      @tactics.autorewrite(@tactics.tcl_idtac(), @list.List(["arwt_db"]))
+    }),
     content=(
       #|no error
     ),
   )
   // "at" occurrences
   inspect(
-    arwt_run_err(pr, () => @tactics.auto_multi_rewrite(@list.List(["arwt_db"]), {
-      onhyps: Some(@list.List([])),
-      concl_occs: AllOccurrencesBut(@list.List([ArgArg(1)])),
-    })),
+    arwt_run_err(pr, () => {
+      @tactics.auto_multi_rewrite(@list.List(["arwt_db"]), {
+        onhyps: Some(@list.List([])),
+        concl_occs: AllOccurrencesBut(@list.List([ArgArg(1)])),
+      })
+    }),
     content="The \"at\" syntax isn't available yet for the autorewrite tactic.",
   )
   // "using" on several hypotheses
   inspect(
-    arwt_run_err(pr, () => @tactics.auto_multi_rewrite_with(
-      @tactics.tcl_idtac(),
-      @list.List(["arwt_db"]),
-      { onhyps: None, concl_occs: AllOccurrences },
-    )),
+    arwt_run_err(pr, () => {
+      @tactics.auto_multi_rewrite_with(
+        @tactics.tcl_idtac(),
+        @list.List(["arwt_db"]),
+        { onhyps: None, concl_occs: AllOccurrences, },
+      )
+    }),
     content=(
       #|autorewrite .. in .. using can only be used either with a unique hypothesis
       #|or on the conclusion.
@@ -314,24 +330,28 @@ test "autorewrite: errors" {
   )
   // "using" on the conclusion is accepted
   inspect(
-    arwt_run_err(pr, () => @tactics.auto_multi_rewrite_with(
-      @tactics.tcl_idtac(),
-      @list.List(["arwt_db"]),
-      arwt_concl(),
-    )),
+    arwt_run_err(pr, () => {
+      @tactics.auto_multi_rewrite_with(
+        @tactics.tcl_idtac(),
+        @list.List(["arwt_db"]),
+        arwt_concl(),
+      )
+    }),
     content=(
       #|no error
     ),
   )
   // a lemma whose type is not an applied relation
   inspect(
-    tt_err(() => @tactics.add_rew_rules(
-      locality=Export,
-      "arwt_db",
-      @list.List([
-        @lib.CAst::make(((tt_c("O"), @engine.empty_sort_context), true, None)),
-      ]),
-    )),
+    tt_err(() => {
+      @tactics.add_rew_rules(
+        locality=Export,
+        "arwt_db",
+        @list.List([
+          @lib.CAst::make(((tt_c("O"), @engine.empty_sort_context), true, None)),
+        ]),
+      )
+    }),
     content="The type nat of this term does not end with an applied relation.",
   )
 }
@@ -339,9 +359,11 @@ test "autorewrite: errors" {
 ///|
 test "autorewrite: find_rewrites, find_matches and print_rewrite_hintdb" {
   let env = arwt_setup()
-  let name = (r : @tactics.RewRule) => @lib.string_of_ppcmds(
-    @printing.pr_lconstr_env(env, @engine.EvarMap::from_env(env), r.rew_lemma),
-  )
+  let name = (r : @tactics.RewRule) => {
+    @lib.string_of_ppcmds(
+      @printing.pr_lconstr_env(env, @engine.EvarMap::from_env(env), r.rew_lemma),
+    )
+  }
   // most recent first
   let rules = @tactics.find_rewrites("arwt_db")
   inspect(rules.map(name).to_array().join(" "), content="arwt_f_S arwt_f_O")
@@ -352,7 +374,11 @@ test "autorewrite: find_rewrites, find_matches and print_rewrite_hintdb" {
   inspect(m.map(name).to_array().join(" "), content="arwt_f_S")
   let m = @tactics.find_matches(env, "arwt_db", tt_app(f, [tt_c("O")]))
   inspect(m.map(name).to_array().join(" "), content="arwt_f_O")
-  let m = @tactics.find_matches(env, "arwt_db2", tt_app(tt_c("arwt_g"), [tt_c("O")]))
+  let m = @tactics.find_matches(
+    env,
+    "arwt_db2",
+    tt_app(tt_c("arwt_g"), [tt_c("O")]),
+  )
   inspect(m.map(name).to_array().join(" "), content="arwt_g_id")
   inspect(
     @lib.string_of_ppcmds(@tactics.print_rewrite_hintdb("arwt_db")),

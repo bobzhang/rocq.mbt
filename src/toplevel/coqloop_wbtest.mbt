@@ -6,7 +6,7 @@
 /// Run [f] with [std_ft] and [err_ft] writing to one buffer; returns what
 /// was printed.
 fn cl_capture(f : () -> Unit raise) -> String raise {
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   let std0 = @vernac.std_ft.val
   let err0 = @vernac.err_ft.val
   @vernac.std_ft.val = @vernac.Formatter::make(s => buf.write_string(s), () => {
@@ -476,7 +476,7 @@ test "loop: end of file, BackTo, Drop, Show errors" {
 /// Replace the state numbers of the emacs prompts (the counter of state
 /// ids is global to the test process) by [#].
 fn cl_hide_state_numbers(s : String) -> String {
-  let b = StringBuilder::new()
+  let b = StringBuilder::StringBuilder()
   let chars = s.to_array()
   let mut i = 0
   while i < chars.length() {

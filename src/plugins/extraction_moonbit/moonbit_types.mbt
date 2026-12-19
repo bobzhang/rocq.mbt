@@ -7,16 +7,15 @@
 priv struct Ctx {
   table : @extraction.State
   /// fresh names ([x__N])
-  mut fresh : Int
+  mut fresh : Int32
   /// printing the conversions of a typed inductive: a custom type without
   /// universal representation converts by aborting (see [mb_no_box])
   mut in_conv : Bool
 }
 
-
 ///|
 fn Ctx::new(table : @extraction.State) -> Ctx {
-  { table, fresh: 0, in_conv: false }
+  { table, fresh: 0, in_conv: false, }
 }
 
 ///|
@@ -26,7 +25,7 @@ fn Ctx::fresh(self : Ctx, base : String) -> String {
 }
 
 ///|
-fn mb_nl(ind : Int) -> String {
+fn mb_nl(ind : Int32) -> String {
   "\n" + " ".repeat(ind)
 }
 
@@ -54,7 +53,11 @@ fn mb_module_prefix(c : Ctx, r : @extraction.Global) -> String {
 
 ///|
 /// The MoonBit name of a global reference (not an inline custom).
-fn mb_global(c : Ctx, k : @extraction.Kind, r : @extraction.Global) -> String raise {
+fn mb_global(
+  c : Ctx,
+  k : @extraction.Kind,
+  r : @extraction.Global,
+) -> String raise {
   let s = @extraction.pp_global(c.table, k, r)
   // the modular printer of [common] qualifies the names of the other
   // files: [Mod.name]
@@ -102,7 +105,7 @@ fn mb_type_name(c : Ctx, ind : @extraction.Global) -> String raise {
 /// Is [r] (a packet) a custom inductive ([Extract Inductive])?
 fn mb_custom(r : @extraction.Global) -> String? {
   if @extraction.is_custom(r) {
-    try Some(@extraction.find_custom(r)) catch {
+    Some(@extraction.find_custom(r)) catch {
       _ => None
     }
   } else {
@@ -172,22 +175,23 @@ fn mb_type(c : Ctx, vl : Array[String], t : @extraction.MlType) -> String raise 
     }
     Tarr(t1, t2) => "(" + mb_type(c, vl, t1) + ") -> " + mb_type(c, vl, t2)
     Tdummy(_) => "Unit"
-    Tunknown => {
-      "RocqObj"
-    }
+    Tunknown => "RocqObj"
     Taxiom => "Unit"
   }
 }
 
 ///|
 /// The type variables occurring in [t].
-fn mb_type_vars(t : @extraction.MlType, acc : Array[Int]) -> Unit {
+fn mb_type_vars(t : @extraction.MlType, acc : Array[Int32]) -> Unit {
   match t {
     Tvar(i) => if !acc.contains(i) { acc.push(i) }
     Tglob(r, l) =>
       match mb_alias(r) {
         Some(u) => mb_type_vars(mb_subst(l.to_array(), u), acc)
-        None => for t in l { mb_type_vars(t, acc) }
+        None =>
+          for t in l {
+            mb_type_vars(t, acc)
+          }
       }
     Tarr(a, b) => {
       mb_type_vars(a, acc)
@@ -223,7 +227,7 @@ fn mb_has_tvar(t : @extraction.MlType) -> Bool {
 /// fewer arrows).
 fn mb_decomp(
   t : @extraction.MlType,
-  n : Int,
+  n : Int32,
 ) -> (Array[@extraction.MlType], @extraction.MlType) {
   let args = []
   let mut t = t
@@ -242,7 +246,7 @@ fn mb_decomp(
 
 ///|
 /// The number of arrows of [t].
-fn mb_nb_arrows(t : @extraction.MlType) -> Int {
+fn mb_nb_arrows(t : @extraction.MlType) -> Int32 {
   match mb_expand(t) {
     Tarr(_, b) => 1 + mb_nb_arrows(b)
     Tmeta({ contents: Some(u), .. }) => mb_nb_arrows(u)
@@ -252,7 +256,10 @@ fn mb_nb_arrows(t : @extraction.MlType) -> Int {
 
 ///|
 /// [type_subst_list]: [Tvar i] becomes [l[i-1]].
-fn mb_subst(l : Array[@extraction.MlType], t : @extraction.MlType) -> @extraction.MlType {
+fn mb_subst(
+  l : Array[@extraction.MlType],
+  t : @extraction.MlType,
+) -> @extraction.MlType {
   match t {
     Tvar(i) if i >= 1 && i <= l.length() => l[i - 1]
     Tglob(r, a) => Tglob(r, a.map(x => mb_subst(l, x)))
@@ -295,7 +302,7 @@ fn mb_type_base(s : String) -> String {
 /// [e] (typed, of type [t]) as a [RocqObj].
 fn mb_box(
   c : Ctx,
-  vc : (Int, Bool) -> String?,
+  vc : (Int32, Bool) -> String?,
   t : @extraction.MlType,
   e : String,
 ) -> String raise {
@@ -312,7 +319,15 @@ fn mb_box(
       let f = c.fresh("f")
       let x = c.fresh("x")
       let body = mb_box(c, vc, b, f + "(" + mb_unbox(c, vc, a, x) + ")")
-      "{ let " + f + " = " + e + "; RocqObj::Fun(fn(" + x + ") { " + body + " }) }"
+      "{ let " +
+      f +
+      " = " +
+      e +
+      "; RocqObj::Fun(fn(" +
+      x +
+      ") { " +
+      body +
+      " }) }"
     }
     Tglob(r, l) => {
       let l = l.to_array()
@@ -338,7 +353,7 @@ fn mb_box(
 /// [e] (a [RocqObj]) in the typed representation of [t].
 fn mb_unbox(
   c : Ctx,
-  vc : (Int, Bool) -> String?,
+  vc : (Int32, Bool) -> String?,
   t : @extraction.MlType,
   e : String,
 ) -> String raise {
@@ -386,7 +401,7 @@ fn mb_unbox(
 /// The conversion function of [t] (to [RocqObj] if [to]).
 fn mb_conv_fn(
   c : Ctx,
-  vc : (Int, Bool) -> String?,
+  vc : (Int32, Bool) -> String?,
   t : @extraction.MlType,
   to : Bool,
 ) -> String raise {
@@ -422,16 +437,13 @@ fn mb_custom_of_type(r : @extraction.Global) -> String? {
     _ => ()
   }
   if @extraction.is_inline_custom(r) {
-    try Some(@extraction.find_custom(r)) catch {
+    Some(@extraction.find_custom(r)) catch {
       _ => None
     }
   } else {
     match mb_custom(r) {
       Some(s) => Some(s)
-      None =>
-        try Some(@extraction.find_type_custom(r).1) catch {
-          _ => None
-        }
+      None => Some(@extraction.find_type_custom(r).1) catch { _ => None }
     }
   }
 }
@@ -450,7 +462,8 @@ fn mb_conv_name(c : Ctx, r : @extraction.Global, to : Bool) -> String raise {
 /// extraction prints for every inductive (another file may use them):
 /// there, the conversion aborts.
 fn mb_no_box(c : Ctx, s : String, e : String) -> String raise {
-  let msg = "the custom type \"" + s +
+  let msg = "the custom type \"" +
+    s +
     "\" has no universal representation (supported: Bool, Int, Int64, Double, BigInt, String, Char, Bytes, Unit, Option, RocqPArray, tuples, types without parameters)"
   if c.in_conv {
     "{ ignore(" + e + "); " + mb_abort("MoonBit extraction: " + msg) + " }"
@@ -472,19 +485,23 @@ let mb_foreign_types : Ref[@sorted_set.SortedSet[String]] = Ref(
 fn mb_is_foreign_type(s : String) -> Bool {
   let s = s.trim(chars=" ").to_owned()
   s.length() > 0 &&
-  s.iter().all(ch => ch.is_ascii_alphabetic() ||
+  s
+  .iter()
+  .all(ch => {
+    ch.is_ascii_alphabetic() ||
     ch.is_ascii_digit() ||
     ch == '_' ||
     ch == '@' ||
     ch == '.' ||
-    ch == '/')
+    ch == '/'
+  })
 }
 
 ///|
 /// The name of the cell of the custom type [s] (recorded as used).
 fn mb_foreign_cell(s : String) -> String {
   let s = s.trim(chars=" ").to_owned()
-  mb_foreign_types.val = mb_foreign_types.val.add(s)
+  mb_foreign_types.val = mb_foreign_types.val.insert(s)
   "rocq_foreign_cell__" + mb_foreign_mangle(s)
 }
 
@@ -506,14 +523,17 @@ fn mb_foreign_mangle(s : String) -> String {
 ///|
 /// The definition of the cell of the custom type [s].
 fn mb_foreign_cell_def(s : String) -> String {
-  "let rocq_foreign_cell__" + mb_foreign_mangle(s) + " : RocqForeignCell[" + s +
+  "let rocq_foreign_cell__" +
+  mb_foreign_mangle(s) +
+  " : RocqForeignCell[" +
+  s +
   "] = { v: None }\n"
 }
 
 ///|
 fn mb_box_custom(
   c : Ctx,
-  vc : (Int, Bool) -> String?,
+  vc : (Int32, Bool) -> String?,
   s : String,
   l : Array[@extraction.MlType],
   e : String,
@@ -526,9 +546,8 @@ fn mb_box_custom(
         "Unit" | "()" => "{ ignore(" + e + "); RocqObj::U }"
         "Option" if l.length() == 1 =>
           "RocqObj::Opt((" + e + ").map(" + mb_conv_fn(c, vc, l[0], true) + "))"
-        "RocqPArray" if l.length() == 1 => {
+        "RocqPArray" if l.length() == 1 =>
           "rocq_parray_to_obj(" + e + ", " + mb_conv_fn(c, vc, l[0], true) + ")"
-        }
         _ if mb_is_tuple_custom(s, l.length()) => {
           let xs = l.mapi((i, _) => c.fresh("t" + i.to_string()))
           let items = l.mapi((i, t) => mb_box(c, vc, t, xs[i]))
@@ -550,7 +569,7 @@ fn mb_box_custom(
 ///|
 fn mb_unbox_custom(
   c : Ctx,
-  vc : (Int, Bool) -> String?,
+  vc : (Int32, Bool) -> String?,
   s : String,
   l : Array[@extraction.MlType],
   e : String,
@@ -562,14 +581,29 @@ fn mb_unbox_custom(
       match base {
         "Unit" | "()" => "{ ignore(" + e + "); () }"
         "Option" if l.length() == 1 =>
-          "rocq_of_obj_Opt(" + e + ").map(" + mb_conv_fn(c, vc, l[0], false) + ")"
-        "RocqPArray" if l.length() == 1 => {
-          "rocq_parray_of_obj(" + e + ", " + mb_conv_fn(c, vc, l[0], false) + ")"
-        }
+          "rocq_of_obj_Opt(" +
+          e +
+          ").map(" +
+          mb_conv_fn(c, vc, l[0], false) +
+          ")"
+        "RocqPArray" if l.length() == 1 =>
+          "rocq_parray_of_obj(" +
+          e +
+          ", " +
+          mb_conv_fn(c, vc, l[0], false) +
+          ")"
         _ if mb_is_tuple_custom(s, l.length()) => {
           let a = c.fresh("a")
-          let items = l.mapi((i, t) => mb_unbox(c, vc, t, a + "[" + i.to_string() + "]"))
-          "{ let " + a + " = rocq_of_obj_Tup(" + e + "); (" + items.join(", ") + ") }"
+          let items = l.mapi((i, t) => {
+            mb_unbox(c, vc, t, a + "[" + i.to_string() + "]")
+          })
+          "{ let " +
+          a +
+          " = rocq_of_obj_Tup(" +
+          e +
+          "); (" +
+          items.join(", ") +
+          ") }"
         }
         _ if l.length() == 0 && mb_is_foreign_type(s) =>
           "rocq_foreign_of_obj(" + mb_foreign_cell(s) + ", " + e + ")"
@@ -606,7 +640,8 @@ fn mb_ctor_name(c : Ctx, r : @extraction.Global) -> String raise {
   if c.table.get_modular() && s.has_prefix("Rocq_") && s.length() > 5 {
     let n = mb_upper_id(mb_id(s.clamped_view(start=5).to_owned()))
     let clash = match mb_ctors.val.get(r) {
-      Some((ind, i, _)) => ind.ind_packets[i].ip_consnames.iter().any(x => x == n)
+      Some((ind, i, _)) =>
+        ind.ind_packets[i].ip_consnames.iter().any(x => x == n)
       None => true
     }
     if !clash && !moonbit_keywords.contains(n) {
@@ -630,7 +665,7 @@ fn mb_is_coind(c : Ctx, r : @extraction.Global) -> Bool {
 /// for its arguments [l]: both directions for each argument.
 fn mb_conv_fns(
   c : Ctx,
-  vc : (Int, Bool) -> String?,
+  vc : (Int32, Bool) -> String?,
   l : Array[@extraction.MlType],
 ) -> Array[String] raise {
   let res = []
@@ -697,7 +732,7 @@ fn mb_ignore(e : String, v : String) -> String {
 
 ///|
 /// Is the custom type [s] the tuple of its [n] arguments ([($0, $1)])?
-fn mb_is_tuple_custom(s : String, n : Int) -> Bool {
+fn mb_is_tuple_custom(s : String, n : Int32) -> Bool {
   n >= 2 &&
   s.replace_all(old=" ", new="") ==
   "(" + Array::makei(n, i => "$" + i.to_string()).join(",") + ")"

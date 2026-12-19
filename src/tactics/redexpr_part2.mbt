@@ -101,7 +101,11 @@ fn[C, R, P] redexpr_intern_evaluable(
       let loc = r.loc
       let check = (r : @kernel.GlobRef) => r is (ConstRef(_) | VarRef(_))
       let r = @interp.interp_notation_as_global_reference(
-        loc?, head=true, check, ntn, sc,
+        loc?,
+        head=true,
+        check,
+        ntn,
+        sc,
       )
       let r = redexpr_evalref_of_globref(loc?, r)
       (ist.global_ref)(None, r)
@@ -115,7 +119,7 @@ fn[C, R, P] redexpr_intern_interp_ref(
   ist : RedexprInternEnv[C, R, P],
   r : @interp.OrByNotation[@library.Qualid],
 ) -> @clib.Union[R, P] raise {
-  try Inl(redexpr_intern_evaluable(ist, r)) catch {
+  Inl(redexpr_intern_evaluable(ist, r)) catch {
     e => {
       if !@lib.CErrors::noncritical(e) {
         raise e
@@ -190,10 +194,15 @@ fn[C, R, P] redexpr_intern_flag(
 pub fn[C, R, P] RedexprIntern::intern_red_expr(
   ist : RedexprInternEnv[C, R, P],
   e : RawRedExpr,
-) -> RedExprGen[C, R, P, @pretyping.OrVar[Int], UserRedExpr[@pretyping.GLevel]] raise {
+) -> RedExprGen[
+  C,
+  R,
+  P,
+  @pretyping.OrVar[Int32],
+  UserRedExpr[@pretyping.GLevel],
+] raise {
   match e {
-    Unfold(l) =>
-      Unfold(l.map(x => (x.0, redexpr_intern_evaluable(ist, x.1))))
+    Unfold(l) => Unfold(l.map(x => (x.0, redexpr_intern_evaluable(ist, x.1))))
     Fold(l) => Fold(l.map(c => (ist.intern_constr)(c)))
     Cbv(f) => Cbv(redexpr_intern_flag(ist, f))
     Cbn(f) => Cbn(redexpr_intern_flag(ist, f))
@@ -286,7 +295,7 @@ pub fn RedexprIntern::from_env(
 ///|
 /// [Interp.interp_env]
 pub(all) struct RedexprInterpEnv[C, E, P] {
-  interp_occurrence_var : (@lib.CAst[String]) -> @list.List[Int] raise
+  interp_occurrence_var : (@lib.CAst[String]) -> @list.List[Int32] raise
   interp_constr : (@kernel.Env, @engine.EvarMap, C) -> (
     @engine.EvarMap,
     @kernel.Constr,
@@ -314,7 +323,7 @@ fn[C, E, P] redexpr_interp_occurrences(
   occs : @pretyping.OccurrencesExpr,
 ) -> @pretyping.Occurrences raise {
   @pretyping.occurrences_map(
-    (l : @list.List[@pretyping.OrVar[Int]]) => {
+    (l : @list.List[@pretyping.OrVar[Int32]]) => {
       // List.concat_map
       let res = []
       for x in l {
@@ -371,8 +380,8 @@ fn[C, E, P] redexpr_interp_context(
   ist : RedexprInterpEnv[C, E, P],
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  o : RedContext[E, P, @pretyping.OrVar[Int]],
-) -> RedContext[@pretyping.EvaluableRef, @pretyping.ConstrPattern, Int] raise {
+  o : RedContext[E, P, @pretyping.OrVar[Int32]],
+) -> RedContext[@pretyping.EvaluableRef, @pretyping.ConstrPattern, Int32] raise {
   match o {
     None => None
     Some(x) =>
@@ -422,7 +431,13 @@ pub fn[C, E, P] RedexprInterp::interp_red_expr(
   ist : RedexprInterpEnv[C, E, P],
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  e : RedExprGen[C, E, P, @pretyping.OrVar[Int], UserRedExpr[@pretyping.GLevel]],
+  e : RedExprGen[
+    C,
+    E,
+    P,
+    @pretyping.OrVar[Int32],
+    UserRedExpr[@pretyping.GLevel],
+  ],
 ) -> (@engine.EvarMap, RedExpr) raise {
   match e {
     Unfold(l) =>
@@ -450,7 +465,8 @@ pub fn[C, E, P] RedexprInterp::interp_red_expr(
     Pattern(l) => {
       // Evd.Monad.List.map_right: from the last element
       let mut sigma = sigma
-      let mut l_interp : @list.List[(@pretyping.Occurrences, @kernel.Constr)] = @list.List([])
+      let mut l_interp : @list.List[(@pretyping.Occurrences, @kernel.Constr)] = @list.List([],
+      )
       for c in l.rev() {
         let (sigma2, x) = redexpr_interp_constr_with_occurrences(
           ist, env, sigma, c,
@@ -533,10 +549,12 @@ pub fn RedexprInterp::without_ltac() -> RedexprInterpEnv[
   @pretyping.GlobConstr,
 ] {
   {
-    interp_occurrence_var: lid => @lib.CErrors::user_err(
-      loc?=lid.loc,
-      @lib.str("Unbound variable ") + @lib.str(lid.v) + @lib.str("."),
-    ),
+    interp_occurrence_var: lid => {
+      @lib.CErrors::user_err(
+        loc?=lid.loc,
+        @lib.str("Unbound variable ") + @lib.str(lid.v) + @lib.str("."),
+      )
+    },
     interp_constr: redexpr_interp_constr,
     interp_constr_list: redexpr_interp_constr_list,
     interp_evaluable: (_, _, x) => x,

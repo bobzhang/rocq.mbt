@@ -34,9 +34,11 @@ pub(all) suberror UnableToUnify {
 pub let evarconv_unify_leq_delay_ref : Ref[
   (@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> @engine.EvarMap raise,
 ] = {
-  val: (_, _, _, _) => abort(
-    "Anomaly: Evarconv.unify_leq_delay is not linked yet (pretyping stage 3)",
-  ),
+  val: (_, _, _, _) => {
+    abort(
+      "Anomaly: Evarconv.unify_leq_delay is not linked yet (pretyping stage 3)",
+    )
+  },
 }
 
 ///|
@@ -67,19 +69,21 @@ pub let evarsolve_refresh_universes_ref : Ref[
     @kernel.Constr,
   ) -> (@engine.EvarMap, @kernel.Constr) raise,
 ] = {
-  val: (_, _, _, _, _, _, _, _) => abort(
-    "Anomaly: Evarsolve.refresh_universes is not linked yet (pretyping stage 3)",
-  ),
+  val: (_, _, _, _, _, _, _, _) => {
+    abort(
+      "Anomaly: Evarsolve.refresh_universes is not linked yet (pretyping stage 3)",
+    )
+  },
 }
 
 ///|
 /// [Evarsolve.refresh_universes ?allowed_evars ?status ?onlyalg ?refreshset
 /// pbty env sigma t] (through [evarsolve_refresh_universes_ref]).
 pub fn evarsolve_refresh_universes(
-  allowed_evars? : AllowedEvars = AllowedEvars::all(),
-  status? : @engine.Rigid = @engine.univ_rigid,
-  onlyalg? : Bool = false,
-  refreshset? : Bool = false,
+  allowed_evars~ : AllowedEvars = AllowedEvars::all(),
+  status~ : @engine.Rigid = @engine.univ_rigid,
+  onlyalg~ : Bool = false,
+  refreshset~ : Bool = false,
   pbty : Bool?,
   env : @kernel.Env,
   sigma : @engine.EvarMap,

@@ -34,13 +34,13 @@ let valt_registry : @clib.DynRegistry = @clib.DynRegistry::new()
 
 ///|
 /// ['a Val.typ]: a dynamic type of toplevel values.
-pub struct ValTyp[A] {
-  priv tag : @clib.DynTag[A]
+struct ValTyp[A] {
+  tag : @clib.DynTag[A]
 }
 
 ///|
 /// Unique integer of a value type.
-pub fn[A] ValTyp::id(self : ValTyp[A]) -> Int {
+pub fn[A] ValTyp::id(self : ValTyp[A]) -> Int32 {
   self.tag.id()
 }
 
@@ -52,16 +52,20 @@ pub fn[A] ValTyp::repr(self : ValTyp[A]) -> String {
 
 ///|
 /// [Val.t]: a toplevel value together with its dynamic type.
-pub struct Val {
-  priv typ_id : Int
-  priv typ_name : String
-  priv v : @clib.Dyn
+struct Val {
+  typ_id : Int32
+  typ_name : String
+  v : @clib.Dyn
 }
 
 ///|
 /// [Val.Dyn (typ, x)]
 pub fn[A] Val::make(typ : ValTyp[A], x : A) -> Val {
-  { typ_id: typ.tag.id(), typ_name: typ.tag.repr(), v: @clib.Dyn::inj(x, typ.tag) }
+  {
+    typ_id: typ.tag.id(),
+    typ_name: typ.tag.repr(),
+    v: @clib.Dyn::inj(x, typ.tag),
+  }
 }
 
 ///|
@@ -84,7 +88,7 @@ pub fn Val::typ_repr(self : Val) -> String {
 
 ///|
 /// The unique integer of the dynamic type of a value.
-pub fn Val::typ_id(self : Val) -> Int {
+pub fn Val::typ_id(self : Val) -> Int32 {
   self.typ_id
 }
 
@@ -148,7 +152,7 @@ pub fn Geninterp::val_typ_pair() -> ValTyp[(Val, Val)] {
 #derive(Eq, Debug)
 pub(all) enum ValTagRepr {
   /// [Base t]: the name and unique integer of [t].
-  VBase(String, Int)
+  VBase(String, Int32)
   VList(ValTagRepr)
   VOpt(ValTagRepr)
   VPair(ValTagRepr, ValTagRepr)
@@ -157,10 +161,10 @@ pub(all) enum ValTagRepr {
 
 ///|
 /// ['a Val.tag]: how toplevel values of type [A] are represented.
-pub struct ValTag[A] {
-  priv repr : ValTagRepr
-  priv inject : (A) -> Val
-  priv project : (Val) -> A?
+struct ValTag[A] {
+  repr : ValTagRepr
+  inject : (A) -> Val
+  project : (Val) -> A?
 }
 
 ///|
@@ -198,17 +202,19 @@ pub fn[A] Geninterp::val_list(tag : ValTag[A]) -> ValTag[@list.List[A]] {
   {
     repr: VList(tag.repr),
     inject: l => Val::make(val_typ_list_v, l.map(tag.inject)),
-    project: v => match v.prj(val_typ_list_v) {
-      None => None
-      Some(l) => {
-        let res = []
-        for x in l {
-          match (tag.project)(x) {
-            Some(y) => res.push(y)
-            None => return None
+    project: v => {
+      match v.prj(val_typ_list_v) {
+        None => None
+        Some(l) => {
+          let res = []
+          for x in l {
+            match (tag.project)(x) {
+              Some(y) => res.push(y)
+              None => return None
+            }
           }
+          Some(@list.List(res))
         }
-        Some(@list.List(res))
       }
     },
   }
@@ -220,14 +226,16 @@ pub fn[A] Geninterp::val_opt(tag : ValTag[A]) -> ValTag[A?] {
   {
     repr: VOpt(tag.repr),
     inject: o => Val::make(val_typ_opt_v, o.map(tag.inject)),
-    project: v => match v.prj(val_typ_opt_v) {
-      None => None
-      Some(None) => Some(None)
-      Some(Some(x)) =>
-        match (tag.project)(x) {
-          Some(y) => Some(Some(y))
-          None => None
-        }
+    project: v => {
+      match v.prj(val_typ_opt_v) {
+        None => None
+        Some(None) => Some(None)
+        Some(Some(x)) =>
+          match (tag.project)(x) {
+            Some(y) => Some(Some(y))
+            None => None
+          }
+      }
     },
   }
 }
@@ -240,14 +248,18 @@ pub fn[A, B] Geninterp::val_pair(
 ) -> ValTag[(A, B)] {
   {
     repr: VPair(tag1.repr, tag2.repr),
-    inject: p => Val::make(val_typ_pair_v, ((tag1.inject)(p.0), (tag2.inject)(p.1))),
-    project: v => match v.prj(val_typ_pair_v) {
-      None => None
-      Some((x, y)) =>
-        match ((tag1.project)(x), (tag2.project)(y)) {
-          (Some(a), Some(b)) => Some((a, b))
-          _ => None
-        }
+    inject: p => {
+      Val::make(val_typ_pair_v, ((tag1.inject)(p.0), (tag2.inject)(p.1)))
+    },
+    project: v => {
+      match v.prj(val_typ_pair_v) {
+        None => None
+        Some((x, y)) =>
+          match ((tag1.project)(x), (tag2.project)(y)) {
+            (Some(a), Some(b)) => Some((a, b))
+            _ => None
+          }
+      }
     },
   }
 }
@@ -255,7 +267,7 @@ pub fn[A, B] Geninterp::val_pair(
 ///|
 /// [Val.Any]
 pub fn Geninterp::val_any() -> ValTag[Val] {
-  { repr: VAny, inject: x => x, project: v => Some(v) }
+  { repr: VAny, inject: x => x, project: v => Some(v), }
 }
 
 ///|
@@ -269,9 +281,7 @@ priv struct ValReprErased {
 
 ///|
 /// [ValRepr = Register(ValReprObj)]
-let val_repr_register : GenRegister[ValReprErased] = GenRegister::new(
-  "valrepr",
-)
+let val_repr_register : GenRegister[ValReprErased] = GenRegister::new("valrepr")
 
 ///|
 fn val_tag_repr_of(t : ArgumentType) -> ValTagRepr {
@@ -343,9 +353,11 @@ pub fn[A] Geninterp::val_tag(t : AbstractArgumentType[A, TLevel]) -> ValTag[A] {
   {
     repr: val_tag_repr_of(t.repr),
     inject: x => inject_genval(t.repr, (t.inj)(x)),
-    project: v => match project_genval(t.repr, v) {
-      None => None
-      Some(g) => (t.prj)(g)
+    project: v => {
+      match project_genval(t.repr, v) {
+        None => None
+        Some(g) => (t.prj)(g)
+      }
     },
   }
 }
@@ -370,9 +382,11 @@ pub fn[R, G, T] Geninterp::register_val0(
   }
   let erased : ValReprErased = {
     repr: tag.repr,
-    inject: g => match (wit.top_prj)(g) {
-      Some(x) => (tag.inject)(x)
-      None => abort("Anomaly: Geninterp: ill-typed generic value")
+    inject: g => {
+      match (wit.top_prj)(g) {
+        Some(x) => (tag.inject)(x)
+        None => abort("Anomaly: Geninterp: ill-typed generic value")
+      }
     },
     project: v => (tag.project)(v).map(wit.top_inj),
   }

@@ -5,7 +5,7 @@
 
 ///|
 fn prtnc_name(f : () -> Unit raise) -> String {
-  f() catch {
+  try f() catch {
     @library.NotFound => "Not_found"
     @clib.InvalidArgument(msg) => "Invalid_argument(" + msg + ")"
     Failure(msg) => "Failure(" + msg + ")"
@@ -47,9 +47,7 @@ test "pr_context_limit_compact: a negative Hyps Limit raises Failure" {
     "Failure(List.chop)",
   )
   assert_eq(
-    prtnc_name(() => {
-      ignore(@printing.pr_context_limit_compact(n=0, env, sigma))
-    }),
+    prtnc_name(() => ignore(@printing.pr_context_limit_compact(n=0, env, sigma))),
     "ok",
   )
 }

@@ -17,7 +17,7 @@ test "mod_typing_fresh_struc: fresh constant records, same contents" {
     const_typing_flags: safe_flags(oracle_empty),
     const_def_height: None,
   }
-  let mp = MPfile({ ids: ["T"] })
+  let mp = MPfile({ ids: ["T"], })
   let d = cb(Def(mk_const(KerPair::make2(mp, "c"))))
   let s = cb(Undef(None))
   let sub = make_module_type(

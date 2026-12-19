@@ -14,7 +14,7 @@ fn ck_segments(f : String) -> Array[(String, Bytes)] raise {
 ///|
 /// [data] with every occurrence of [old] replaced by [new] (of the same
 /// length), and the number of replacements.
-fn ck_replace(data : Bytes, old : Bytes, new : Bytes) -> (Bytes, Int) {
+fn ck_replace(data : Bytes, old : Bytes, new : Bytes) -> (Bytes, Int32) {
   let a = data.to_array()
   let n = old.length()
   let mut count = 0
@@ -50,8 +50,8 @@ fn ck_tamper(
   seg : String,
   old : String,
   new : String,
-  redigest? : Bool = true,
-) -> Int raise {
+  redigest~ : Bool = true,
+) -> Int32 raise {
   let enc = (s : String) => {
     // a VoCodec string: its length then its characters (ASCII: 1 byte each)
     let a : Array[Byte] = [s.length().to_byte()]
@@ -123,11 +123,27 @@ test "check: sound libraries, with the context summary" {
     ),
   )
   inspect(
-    tc_compile(["-noinit", "-w", "-deprecated-exact-proof", "-R", dir, "Lib", dir + "/B.v"]),
+    tc_compile([
+      "-noinit",
+      "-w",
+      "-deprecated-exact-proof",
+      "-R",
+      dir,
+      "Lib",
+      dir + "/B.v",
+    ]),
     content="",
   )
   inspect(
-    tc_compile(["-noinit", "-w", "-deprecated-exact-proof", "-R", dir, "Lib", dir + "/A.v"]),
+    tc_compile([
+      "-noinit",
+      "-w",
+      "-deprecated-exact-proof",
+      "-R",
+      dir,
+      "Lib",
+      dir + "/A.v",
+    ]),
     content="",
   )
   inspect(
@@ -213,7 +229,13 @@ test "check: sound libraries, with the context summary" {
   )
   inspect(
     ck_check(dir, [
-      "-boot", "-silent", "-Q", dir, "Lib", "-axiom-free", dir + "/A.vo",
+      "-boot",
+      "-silent",
+      "-Q",
+      dir,
+      "Lib",
+      "-axiom-free",
+      dir + "/A.vo",
     ]),
     content=(
       #|Fatal Error: User error: Axioms or unsafe features found (-axiom-free).
@@ -290,7 +312,15 @@ test "check: tampered libraries are rejected" {
   )
   for f in ["B", "A", "I"] {
     inspect(
-      tc_compile(["-noinit", "-w", "-deprecated-exact-proof", "-R", dir, "Lib", dir + "/" + f + ".v"]),
+      tc_compile([
+        "-noinit",
+        "-w",
+        "-deprecated-exact-proof",
+        "-R",
+        dir,
+        "Lib",
+        dir + "/" + f + ".v",
+      ]),
       content="",
     )
   }
@@ -299,68 +329,116 @@ test "check: tampered libraries are rejected" {
   inspect(ck_check(dir, args("Lib.I")), content="")
   // A: x : nat := ttt (a constant of type bin)
   inspect(ck_tamper(dir + "/A.vo", "library", "one", "ttt"), content="1")
-  inspect(ck_check(dir, args("Lib.A")), content=(
-    #|Fatal Error: Type error: ActualType
-    #|[exit 129]
-    #|
-  ))
+  inspect(
+    ck_check(dir, args("Lib.A")),
+    content=(
+      #|Fatal Error: Type error: ActualType
+      #|[exit 129]
+      #|
+    ),
+  )
   // I: W : tzz -> w (tzz : Type is not in Set)
   inspect(ck_tamper(dir + "/I.vo", "library", "tyy", "tzz"), content="1")
-  inspect(ck_check(dir, args("Lib.I")), content=(
-    #|Fatal Error: Error related to inductive types
-    #|[exit 129]
-    #|
-  ))
+  inspect(
+    ck_check(dir, args("Lib.I")),
+    content=(
+      #|Fatal Error: Error related to inductive types
+      #|[exit 129]
+      #|
+    ),
+  )
   // without a valid digest, the file is corrupted
-  tc_compile(["-noinit", "-w", "-deprecated-exact-proof", "-R", dir, "Lib", dir + "/A.v"]) |> ignore
+  tc_compile([
+    "-noinit",
+    "-w",
+    "-deprecated-exact-proof",
+    "-R",
+    dir,
+    "Lib",
+    dir + "/A.v",
+  ])
+  |> ignore
   inspect(
     ck_tamper(redigest=false, dir + "/A.vo", "library", "one", "ttt"),
     content="1",
   )
-  inspect(ck_check(dir, args("Lib.A")), content=(
-    #|Fatal Error: User error: Corrupted file "<dir>/A.vo"
-    #|[exit 1]
-    #|
-  ))
+  inspect(
+    ck_check(dir, args("Lib.A")),
+    content=(
+      #|Fatal Error: User error: Corrupted file "<dir>/A.vo"
+      #|[exit 1]
+      #|
+    ),
+  )
   // a dependency that changed after the compilation
-  tc_compile(["-noinit", "-w", "-deprecated-exact-proof", "-R", dir, "Lib", dir + "/A.v"]) |> ignore
+  tc_compile([
+    "-noinit",
+    "-w",
+    "-deprecated-exact-proof",
+    "-R",
+    dir,
+    "Lib",
+    dir + "/A.v",
+  ])
+  |> ignore
   tc_write(dir + "/B.v", ck_nat_bin + "Definition extra := O.\n")
-  tc_compile(["-noinit", "-w", "-deprecated-exact-proof", "-R", dir, "Lib", dir + "/B.v"]) |> ignore
-  inspect(ck_check(dir, args("Lib.A")), content=(
-    #|Fatal Error: User error: Inconsistent assumptions over module Lib.B .
-    #|[exit 1]
-    #|
-  ))
+  tc_compile([
+    "-noinit",
+    "-w",
+    "-deprecated-exact-proof",
+    "-R",
+    dir,
+    "Lib",
+    dir + "/B.v",
+  ])
+  |> ignore
+  inspect(
+    ck_check(dir, args("Lib.A")),
+    content=(
+      #|Fatal Error: User error: Inconsistent assumptions over module Lib.B .
+      #|[exit 1]
+      #|
+    ),
+  )
   // a library segment that does not decode (with a valid digest)
   let segs = ck_segments(dir + "/B.vo").map(s => {
     if s.0 == "library" {
-      (s.0, s.1[0:s.1.length() / 2].to_bytes())
+      (s.0, s.1[0:s.1.length() / 2].to_owned())
     } else {
       s
     }
   })
   @fs.write_bytes_to_file(dir + "/B.vo", vf_rebuild(segs))
-  inspect(ck_check(dir, args("Lib.B")), content=(
-    #|Fatal Error: Failure: Validation failed: premature end of segment. Please report at
-    #|http://rocq-prover.org/bugs/.
-    #|[exit 129]
-    #|
-  ))
+  inspect(
+    ck_check(dir, args("Lib.B")),
+    content=(
+      #|Fatal Error: Failure: Validation failed: premature end of segment. Please report at
+      #|http://rocq-prover.org/bugs/.
+      #|[exit 129]
+      #|
+    ),
+  )
   // not a .vo file
   @fs.write_string_to_file(dir + "/B.vo", "not a vo file")
-  inspect(ck_check(dir, args("Lib.B")), content=(
-    #|Fatal Error: User error: File <dir>/B.vo
-    #| has bad magic number 1852797984 (expected 1131376929). It is corrupted or
-    #| was compiled with another version of Rocq.
-    #|[exit 1]
-    #|
-  ))
+  inspect(
+    ck_check(dir, args("Lib.B")),
+    content=(
+      #|Fatal Error: User error: File <dir>/B.vo
+      #| has bad magic number 1852797984 (expected 1131376929). It is corrupted or
+      #| was compiled with another version of Rocq.
+      #|[exit 1]
+      #|
+    ),
+  )
   // no such library
-  inspect(ck_check(dir, args("Lib.Z")), content=(
-    #|Fatal Error: User error: Cannot find library Lib.Z in loadpath.
-    #|[exit 1]
-    #|
-  ))
+  inspect(
+    ck_check(dir, args("Lib.Z")),
+    content=(
+      #|Fatal Error: User error: Cannot find library Lib.Z in loadpath.
+      #|[exit 1]
+      #|
+    ),
+  )
 }
 
 ///|
@@ -368,35 +446,44 @@ test "check: library names are identifiers" {
   let dir = tc_tmpdir("check_ident")
   defer tc_rm_rf(dir)
   tc_write(dir + "/B.v", ck_nat_bin)
-  inspect(
-    tc_compile(["-noinit", "-R", dir, "Lib", dir + "/B.v"]),
-    content="",
-  )
+  inspect(tc_compile(["-noinit", "-R", dir, "Lib", dir + "/B.v"]), content="")
   @fs.write_bytes_to_file(dir + "/1x.vo", @fs.read_file_to_bytes(dir + "/B.vo"))
   let args = (lib : String) => ["-boot", "-silent", "-Q", dir, "Lib", lib]
   // the base name of a physical file
-  inspect(ck_check(dir, args(dir + "/1x.vo")), content=(
-    #|Fatal Error: User error: Invalid character '1' at beginning of identifier "1x".
-    #|[exit 1]
-    #|
-  ))
+  inspect(
+    ck_check(dir, args(dir + "/1x.vo")),
+    content=(
+      #|Fatal Error: User error: Invalid character '1' at beginning of identifier "1x".
+      #|[exit 1]
+      #|
+    ),
+  )
   // the base name of a logical name
-  inspect(ck_check(dir, args("Lib.1x")), content=(
-    #|Fatal Error: User error: Invalid character '1' at beginning of identifier "1x".
-    #|[exit 1]
-    #|
-  ))
+  inspect(
+    ck_check(dir, args("Lib.1x")),
+    content=(
+      #|Fatal Error: User error: Invalid character '1' at beginning of identifier "1x".
+      #|[exit 1]
+      #|
+    ),
+  )
   // its prefix
-  inspect(ck_check(dir, args("1y.B")), content=(
-    #|Fatal Error: User error: Invalid character '1' at beginning of identifier "1y".
-    #|[exit 1]
-    #|
-  ))
-  inspect(ck_check(dir, args("Lib..B")), content=(
-    #|Fatal Error: User error: The empty string is not an identifier.
-    #|[exit 1]
-    #|
-  ))
+  inspect(
+    ck_check(dir, args("1y.B")),
+    content=(
+      #|Fatal Error: User error: Invalid character '1' at beginning of identifier "1y".
+      #|[exit 1]
+      #|
+    ),
+  )
+  inspect(
+    ck_check(dir, args("Lib..B")),
+    content=(
+      #|Fatal Error: User error: The empty string is not an identifier.
+      #|[exit 1]
+      #|
+    ),
+  )
   // the logical name of -Q / -R
   inspect(
     ck_check(dir, ["-boot", "-silent", "-Q", dir, "Lib.1z", "Lib.1z.B"]),

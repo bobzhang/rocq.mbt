@@ -90,21 +90,18 @@ priv enum AGEntry {
 
 ///|
 /// A persistent acyclic graph over points of type [P].
-pub struct AcyclicGraph[P] {
-  priv entries : @sorted_map.SortedMap[Int32, AGEntry]
-  priv index : Int32
-  priv n_nodes : Int32
-  priv n_edges : Int32
-  priv table : IndexTable[P]
+struct AcyclicGraph[P] {
+  entries : @sorted_map.SortedMap[Int32, AGEntry]
+  index : Int32
+  n_nodes : Int32
+  n_edges : Int32
+  table : IndexTable[P]
   /// elements ordered topologically, by k-level then i-level
-  priv components : @sorted_map.SortedMap[
-    Int32,
-    @sorted_map.SortedMap[Int32, Int32],
-  ]
+  components : @sorted_map.SortedMap[Int32, @sorted_map.SortedMap[Int32, Int32]]
   /// nodes strictly above the root
-  priv rootlt : @sorted_set.SortedSet[Int32]
-  priv root : P?
-  priv anomaly_err : (P) -> Pp
+  rootlt : @sorted_set.SortedSet[Int32]
+  root : P?
+  anomaly_err : (P) -> Pp
 }
 
 ///|

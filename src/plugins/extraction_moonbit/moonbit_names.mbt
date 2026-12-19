@@ -14,23 +14,23 @@ let moonbit_keywords : @sorted_set.SortedSet[String] = @sorted_set.SortedSet([
   "with", "guard", "async", "is", "suberror", "and", "letrec", "enumview", "noraise",
   "defer", "init", "main", "lexmatch", "where", "nobreak", "declare", "extend",
   // reserved words
-  "module", "move", "ref", "static", "super", "unsafe", "use", "await", "dyn",
-  "abstract", "do", "final", "macro", "override", "typeof", "virtual", "yield", "local",
-  "method", "alias", "assert", "package", "recur", "isnot", "define", "downcast",
-  "inherit", "member", "namespace", "upcast", "void", "lazy", "include", "mixin",
-  "protected", "sealed", "constructor", "atomic", "volatile", "anyframe", "anytype",
-  "asm", "comptime", "errdefer", "export", "opaque", "orelse", "resume",
-  "threadlocal", "unreachable", "dynclass", "dynobj", "dynrec", "var", "finally",
-  "sizeof", "self", "Self", "it", "then", "of",
+   "module", "move", "ref", "static", "super", "unsafe", "use", "await", "dyn", "abstract",
+  "do", "final", "macro", "override", "typeof", "virtual", "yield", "local", "method",
+  "alias", "assert", "package", "recur", "isnot", "define", "downcast", "inherit",
+  "member", "namespace", "upcast", "void", "lazy", "include", "mixin", "protected",
+  "sealed", "constructor", "atomic", "volatile", "anyframe", "anytype", "asm", "comptime",
+  "errdefer", "export", "opaque", "orelse", "resume", "threadlocal", "unreachable",
+  "dynclass", "dynobj", "dynrec", "var", "finally", "sizeof", "self", "Self", "it",
+  "then", "of",
   // prelude names
-  "Option", "Result", "Unit", "Bool", "Int", "Int16",
-  "Int64", "UInt", "UInt16", "UInt64", "Float", "Double", "Byte", "Char", "String",
-  "Bytes", "Array", "FixedArray", "ArrayView", "Ref", "Error", "Map", "Set", "Json",
-  "BigInt", "Iter", "Iter2", "StringBuilder", "Show", "Eq", "Compare", "Hash",
-  "Default", "Debug", "Lazy", "Logger", "Failure", "abort", "panic", "ignore",
-  "not", "fail", "println", "print", "physical_equal", "tuple", "repr", "inspect",
+   "Option", "Result", "Unit", "Bool", "Int", "Int16", "Int64", "UInt", "UInt16",
+  "UInt64", "Float", "Double", "Byte", "Char", "String", "Bytes", "Array", "FixedArray",
+  "ArrayView", "Ref", "Error", "Map", "Set", "Json", "BigInt", "Iter", "Iter2", "StringBuilder",
+  "Show", "Eq", "Compare", "Hash", "Default", "Debug", "Lazy", "Logger", "Failure",
+  "abort", "panic", "ignore", "not", "fail", "println", "print", "physical_equal",
+  "tuple", "repr", "inspect",
   // the runtime
-  "RocqObj", "RocqLazy", "RocqPArray", "rocq_app", "rocq_force",
+   "RocqObj", "RocqLazy", "RocqPArray", "rocq_app", "rocq_force",
 ])
 
 ///|
@@ -89,7 +89,8 @@ fn mb_upper_id(s : String) -> String {
 fn mb_capitalize(s : String) -> String {
   match s.get_char(0) {
     Some(c) if c >= 'a' && c <= 'z' =>
-      (c.to_int() - 32).unsafe_to_char().to_string() + s.clamped_view(start=1).to_owned()
+      (c.to_int() - 32).unsafe_to_char().to_string() +
+      s.clamped_view(start=1).to_owned()
     _ => s
   }
 }
@@ -98,7 +99,8 @@ fn mb_capitalize(s : String) -> String {
 fn mb_uncapitalize(s : String) -> String {
   match s.get_char(0) {
     Some(c) if c >= 'A' && c <= 'Z' =>
-      (c.to_int() + 32).unsafe_to_char().to_string() + s.clamped_view(start=1).to_owned()
+      (c.to_int() + 32).unsafe_to_char().to_string() +
+      s.clamped_view(start=1).to_owned()
     _ => s
   }
 }
@@ -124,7 +126,11 @@ fn mb_is_path(s : String) -> Bool {
 fn mb_tvars(vl : @list.List[String]) -> Array[String] {
   let res : Array[String] = []
   for v in vl {
-    let v = if v.has_prefix("'") { v.clamped_view(start=1).to_owned() } else { v }
+    let v = if v.has_prefix("'") {
+      v.clamped_view(start=1).to_owned()
+    } else {
+      v
+    }
     let mut n = if v == "" || v == "_" { "T" } else { mb_upper_id(mb_id(v)) }
     let base = n
     let mut i = 0
@@ -139,7 +145,7 @@ fn mb_tvars(vl : @list.List[String]) -> Array[String] {
 
 ///|
 /// The name of the [i]-th type variable of a declaration schema.
-fn mb_schema_var(i : Int) -> String {
+fn mb_schema_var(i : Int32) -> String {
   if i >= 1 && i <= 26 {
     ('A'.to_int() + i - 1).unsafe_to_char().to_string()
   } else {
@@ -156,7 +162,7 @@ fn mb_schema_var(i : Int) -> String {
 /// What is known of a constant.
 priv struct GInfo {
   /// number of parameters of the MoonBit function
-  arity : Int
+  arity : Int32
   /// a constant with no parameter that is a function [name()] (not a
   /// [let]): polymorphic, recursive, or possibly failing
   thunk : Bool
@@ -172,7 +178,7 @@ priv struct GInfo {
 /// What is known of an inductive packet.
 priv struct IInfo {
   ind : @extraction.MlInd
-  packet : Int
+  packet : Int32
   /// a non-regular (nested) inductive, only in the universal
   /// representation
   uonly : Bool
@@ -191,14 +197,14 @@ let mb_inds : Ref[@sorted_map.SortedMap[@extraction.Global, IInfo]] = Ref(
 ///|
 /// Constructors: the inductive, the packet, the 0-based index.
 let mb_ctors : Ref[
-  @sorted_map.SortedMap[@extraction.Global, (@extraction.MlInd, Int, Int)],
+  @sorted_map.SortedMap[@extraction.Global, (@extraction.MlInd, Int32, Int32)],
 ] = Ref(@sorted_map.SortedMap::empty())
 
 ///|
 /// Type abbreviations (Dtype, singletons): the number of parameters and
 /// the body.
 let mb_aliases : Ref[
-  @sorted_map.SortedMap[@extraction.Global, (Int, @extraction.MlType)],
+  @sorted_map.SortedMap[@extraction.Global, (Int32, @extraction.MlType)],
 ] = Ref(@sorted_map.SortedMap::empty())
 
 ///|
@@ -208,9 +214,9 @@ let mb_aliases : Ref[
 /// OCaml): their packets and constructors, mapped to those of the
 /// original inductive, whose MoonBit type and constructors they use (see
 /// [mb_canon]).
-let mb_equivs : Ref[@sorted_map.SortedMap[@extraction.Global, @extraction.Global]] = Ref(
-  @sorted_map.SortedMap::empty(),
-)
+let mb_equivs : Ref[
+  @sorted_map.SortedMap[@extraction.Global, @extraction.Global],
+] = Ref(@sorted_map.SortedMap::empty())
 
 ///|
 /// The original of a packet or constructor [r] of an inductive equal to
@@ -220,7 +226,9 @@ fn mb_canon(r : @extraction.Global) -> @extraction.Global {
     Some(r1) => {
       let ind = match r1.glob {
         ConstructRef(c) =>
-          ({ glob: @kernel.GlobRef::IndRef(c.ind), inst: r1.inst } : @extraction.Global)
+          (
+            { glob: @kernel.GlobRef::IndRef(c.ind), inst: r1.inst, } :
+            @extraction.Global)
         _ => r1
       }
       if mb_inds.val.contains(ind) {
@@ -237,13 +245,13 @@ fn mb_canon(r : @extraction.Global) -> @extraction.Global {
 /// The global of the inductive type of a constructor.
 fn mb_ind_of_ctor(r : @extraction.Global) -> @extraction.Global? {
   match r.glob {
-    ConstructRef(c) => Some({ glob: IndRef(c.ind), inst: r.inst })
+    ConstructRef(c) => Some({ glob: IndRef(c.ind), inst: r.inst, })
     _ => None
   }
 }
 
 ///|
-fn mb_min(a : Int, b : Int) -> Int {
+fn mb_min(a : Int32, b : Int32) -> Int32 {
   if a < b {
     a
   } else {

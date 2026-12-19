@@ -17,7 +17,7 @@ fn t2stdlib1_pname(
   plugin~ : String = ltac2_ltac1_plugin,
   s : String,
 ) -> @ltac2.MlTacticName {
-  { mltac_plugin: plugin, mltac_tactic: s }
+  { mltac_plugin: plugin, mltac_tactic: s, }
 }
 
 ///|

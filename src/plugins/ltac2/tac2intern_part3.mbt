@@ -6,9 +6,9 @@
 fn t2intern_check(
   loc? : @lib.Loc,
   env : TypingEnv,
-  tycon : GlbTypexpr[Int]?,
-  et : (GlbTacexpr, GlbTypexpr[Int]),
-) -> (GlbTacexpr, GlbTypexpr[Int]) raise {
+  tycon : GlbTypexpr[Int32]?,
+  et : (GlbTacexpr, GlbTypexpr[Int32]),
+) -> (GlbTacexpr, GlbTypexpr[Int32]) raise {
   match tycon {
     None => et
     Some(tycon) => {
@@ -24,9 +24,9 @@ fn t2intern_check(
 fn t2intern_tycon_fun_body(
   loc? : @lib.Loc,
   env : TypingEnv,
-  tycon : GlbTypexpr[Int],
-  dom : GlbTypexpr[Int],
-) -> GlbTypexpr[Int] raise {
+  tycon : GlbTypexpr[Int32],
+  dom : GlbTypexpr[Int32],
+) -> GlbTypexpr[Int32] raise {
   match kind(env, tycon) {
     GTypVar(_) => {
       let codom = GTypVar(fresh_id(env))
@@ -58,9 +58,9 @@ fn t2intern_tycon_fun_body(
 fn t2intern_tycon_app(
   loc? : @lib.Loc,
   env : TypingEnv,
-  ft~ : GlbTypexpr[Int],
-  t : GlbTypexpr[Int],
-) -> (GlbTypexpr[Int], GlbTypexpr[Int]) raise {
+  ft~ : GlbTypexpr[Int32],
+  t : GlbTypexpr[Int32],
+) -> (GlbTypexpr[Int32], GlbTypexpr[Int32]) raise {
   match kind(env, t) {
     GTypVar(_) => {
       let dom = GTypVar(fresh_id(env))
@@ -234,9 +234,9 @@ fn t2intern_check_unused_variables(
 ///|
 /// [List.fold_right (fun t accu -> GTypArrow (t, accu)) tl t]
 fn t2intern_arrows(
-  tl : @list.List[GlbTypexpr[Int]],
-  t : GlbTypexpr[Int],
-) -> GlbTypexpr[Int] {
+  tl : @list.List[GlbTypexpr[Int32]],
+  t : GlbTypexpr[Int32],
+) -> GlbTypexpr[Int32] {
   let tl = tl.to_array()
   let mut accu = t
   for i = tl.length() - 1; i >= 0; i = i - 1 {
@@ -249,11 +249,11 @@ fn t2intern_arrows(
 /// [intern_rec env tycon e]
 fn t2intern_intern_rec(
   env : TypingEnv,
-  tycon : GlbTypexpr[Int]?,
+  tycon : GlbTypexpr[Int32]?,
   e : RawTacexpr,
-) -> (GlbTacexpr, GlbTypexpr[Int]) raise {
+) -> (GlbTacexpr, GlbTypexpr[Int32]) raise {
   let loc = e.loc
-  let check = (et : (GlbTacexpr, GlbTypexpr[Int])) => {
+  let check = (et : (GlbTacexpr, GlbTypexpr[Int32])) => {
     t2intern_check(loc?, env, tycon, et)
   }
   match e.v {
@@ -284,9 +284,11 @@ fn t2intern_intern_rec(
     }
     CTacFun(bnd, e) => {
       let bnd = bnd.map(t2intern_extract_pattern_type)
-      let map = (pt : (RawPatexpr, RawTypexpr?)) => match pt.1 {
-        None => GTypVar(fresh_id(env))
-        Some(t) => t2intern_intern_type(env, t)
+      let map = (pt : (RawPatexpr, RawTypexpr?)) => {
+        match pt.1 {
+          None => GTypVar(fresh_id(env))
+          Some(t) => t2intern_intern_type(env, t)
+        }
       }
       let tl = bnd.map(map)
       let (nas, exp) = t2intern_expand_pattern(bound_vars(env), bnd)
@@ -316,11 +318,11 @@ fn t2intern_intern_rec(
       }
       (GTacFun(nas, e), t)
     }
-    CTacApp({ loc: floc, v: CTacCst(qid) }, args) => {
+    CTacApp({ loc: floc, v: CTacCst(qid), }, args) => {
       let kn = t2intern_get_constructor(env, qid)
       t2intern_intern_constructor(env, floc, tycon, kn, args)
     }
-    CTacApp({ v: CTacRef(qid), loc: aloc }, args) if t2intern_is_abbrev(
+    CTacApp({ v: CTacRef(qid), loc: aloc, }, args) if t2intern_is_abbrev(
         env, qid,
       ) => {
       let kn = match get_variable(env, qid) {
@@ -434,16 +436,20 @@ fn t2intern_intern_rec(
       let (kn, tparam, args) = t2intern_intern_record(env, loc, fs)
       let (def, args) : (
         (String?, GlbTacexpr)?,
-        Array[T2internField[(RawTacexpr, GlbTypexpr[Int]), Int]],
+        Array[T2internField[(RawTacexpr, GlbTypexpr[Int32]), Int32]],
       ) = match def {
         None => {
-          let args = args.map(arg => match arg {
-            PresentField(arg) => PresentField(arg)
-            MissingField((_, field, _, _)) =>
-              @lib.user_err(
-                @lib.str("Field ") + @lib.str(field) + @lib.str(" is undefined"),
-                loc?,
-              )
+          let args = args.map(arg => {
+            match arg {
+              PresentField(arg) => PresentField(arg)
+              MissingField((_, field, _, _)) =>
+                @lib.user_err(
+                  @lib.str("Field ") +
+                  @lib.str(field) +
+                  @lib.str(" is undefined"),
+                  loc?,
+                )
+            }
           })
           (None, args)
         }
@@ -457,17 +463,19 @@ fn t2intern_intern_rec(
             GTypVar(fresh_id(env))
           })
           let mut used = false
-          let args = args.map(arg => match arg {
-            PresentField(arg) => PresentField(arg)
-            MissingField((i, _, ftyp, expectedtyp)) => {
-              used = true
-              let deftyp = typing_env_subst_type(
-                (i : Int) => deftparam[i],
-                ftyp,
-              )
-              // Can this fail? ie does loc matter?
-              typing_env_unify(loc?, env, deftyp, expectedtyp)
-              MissingField(i)
+          let args = args.map(arg => {
+            match arg {
+              PresentField(arg) => PresentField(arg)
+              MissingField((i, _, ftyp, expectedtyp)) => {
+                used = true
+                let deftyp = typing_env_subst_type(
+                  (i : Int32) => deftparam[i],
+                  ftyp,
+                )
+                // Can this fail? ie does loc matter?
+                typing_env_unify(loc?, env, deftyp, expectedtyp)
+                MissingField(i)
+              }
             }
           })
           if !used {
@@ -486,15 +494,17 @@ fn t2intern_intern_rec(
         }
       }
       let args = @list.List(
-        args.map(arg => match arg {
-          PresentField((arg, argty)) =>
-            t2intern_intern_rec_with_constraint(env, arg, argty)
-          MissingField(i) =>
-            match def {
-              None => abort("Tac2intern.intern_rec: assertion failed")
-              Some((None, def)) => GTacPrj(kn, def, i)
-              Some((Some(var_), _)) => GTacPrj(kn, GTacVar(var_), i)
-            }
+        args.map(arg => {
+          match arg {
+            PresentField((arg, argty)) =>
+              t2intern_intern_rec_with_constraint(env, arg, argty)
+            MissingField(i) =>
+              match def {
+                None => abort("Tac2intern.intern_rec: assertion failed")
+                Some((None, def)) => GTacPrj(kn, def, i)
+                Some((Some(var_), _)) => GTacPrj(kn, GTacVar(var_), i)
+              }
+          }
         }),
       )
       let e = GTacCst(Other(kn), 0, args)
@@ -514,7 +524,7 @@ fn t2intern_intern_rec(
       let params = @list.List(subst.map(i => GTypVar(i)))
       let exp = GTypRef(Other(pinfo.pdata_type), params)
       typing_env_unify(loc?, env, t, exp)
-      let substf = (i : Int) => GTypVar(subst[i])
+      let substf = (i : Int32) => GTypVar(subst[i])
       let ret = typing_env_subst_type(substf, pinfo.pdata_ptyp)
       check((GTacPrj(pinfo.pdata_type, e, pinfo.pdata_indx), ret))
     }
@@ -531,7 +541,7 @@ fn t2intern_intern_rec(
       let params = @list.List(subst.map(i => GTypVar(i)))
       let exp = GTypRef(Other(pinfo.pdata_type), params)
       let e = t2intern_intern_rec_with_constraint(env, e, exp)
-      let substf = (i : Int) => GTypVar(subst[i])
+      let substf = (i : Int32) => GTypVar(subst[i])
       let ret = typing_env_subst_type(substf, pinfo.pdata_ptyp)
       let r = t2intern_intern_rec_with_constraint(env, r, ret)
       check(
@@ -553,11 +563,11 @@ fn t2intern_intern_rec(
         genv,
         env_univs(env),
       )
-      let ist = { ..ist, extra: ist.extra.set(t2intern_ltac2_env, env) }
+      let ist = { ..ist, extra: ist.extra.set(t2intern_ltac2_env, env), }
       let (arg, tpe) = (obj.ml_intern)(ist, arg)
       // [ml_intern] returns a closed type
       let tpe = typing_env_subst_type(
-        (_ : Int) => abort("Tac2intern: ml_intern returned an open type"),
+        (_ : Int32) => abort("Tac2intern: ml_intern returned an open type"),
         tpe,
       )
       let e = match arg {
@@ -568,7 +578,7 @@ fn t2intern_intern_rec(
     }
     CTacGlb(prms, args, body, ty) => {
       let tysubst = Array::makei(prms, _ => fresh_id(env))
-      let tysubst = (i : Int) => GTypVar(tysubst[i])
+      let tysubst = (i : Int32) => GTypVar(tysubst[i])
       let ty = typing_env_subst_type(tysubst, ty)
       let ty = match tycon {
         None => ty
@@ -602,7 +612,7 @@ fn t2intern_intern_rec(
 fn t2intern_intern_rec_with_constraint(
   env : TypingEnv,
   e : RawTacexpr,
-  exp : GlbTypexpr[Int],
+  exp : GlbTypexpr[Int32],
 ) -> GlbTacexpr raise {
   let (er, _) = t2intern_intern_rec(env, Some(exp), e)
   er
@@ -615,9 +625,9 @@ fn t2intern_intern_let(
   loc : @lib.Loc?,
   ids : @sorted_set.SortedSet[String],
   el : @list.List[(RawPatexpr, RawTypexpr?, RawTacexpr)],
-  tycon : GlbTypexpr[Int]?,
+  tycon : GlbTypexpr[Int32]?,
   e : RawTacexpr,
-) -> (GlbTacexpr, GlbTypexpr[Int]) raise {
+) -> (GlbTacexpr, GlbTypexpr[Int32]) raise {
   let avoid = ids.union(bound_vars(env))
   let mut avoid = avoid
   let el_ = []
@@ -654,11 +664,7 @@ fn t2intern_intern_let(
   let e = body
   let env = elp.fold(init=env, (accu, x) => push_name(x.0, x.2, accu))
   let (e, t) = t2intern_intern_rec(env, tycon, e)
-  t2intern_check_unused_variables(
-    loc?,
-    env,
-    @list.List(elp.map(x => x.0)),
-  )
+  t2intern_check_unused_variables(loc?, env, @list.List(elp.map(x => x.0)))
   let el = @list.List(elp.map(x => (x.0, x.1)))
   (GTacLet(false, el, e), t)
 }
@@ -669,9 +675,9 @@ fn t2intern_intern_let_rec(
   env : TypingEnv,
   loc : @lib.Loc?,
   el : @list.List[(RawPatexpr, RawTypexpr?, RawTacexpr)],
-  tycon : GlbTypexpr[Int]?,
+  tycon : GlbTypexpr[Int32]?,
   e : RawTacexpr,
-) -> (GlbTacexpr, GlbTypexpr[Int]) raise {
+) -> (GlbTacexpr, GlbTypexpr[Int32]) raise {
   let mut env_ = env
   let el1 = []
   for x in el {
@@ -705,7 +711,7 @@ fn t2intern_intern_let_rec(
   //
   // This produces nicer type errors but is otherwise semantically
   // equivalent.
-  let map = (x : (@kernel.Name, GlbTypexpr[Int], RawTacexpr)) => {
+  let map = (x : (@kernel.Name, GlbTypexpr[Int32], RawTacexpr)) => {
     let (na, t, e) = x
     match e.v {
       CTacCnv(e_, t_) => {
@@ -715,9 +721,11 @@ fn t2intern_intern_let_rec(
       }
       CTacFun(bnd, e_) => {
         let bnd = bnd.map(t2intern_extract_pattern_type)
-        let map = (pt : (RawPatexpr, RawTypexpr?)) => match pt.1 {
-          None => GTypVar(fresh_id(env))
-          Some(t) => t2intern_intern_type(env, t)
+        let map = (pt : (RawPatexpr, RawTypexpr?)) => {
+          match pt.1 {
+            None => GTypVar(fresh_id(env))
+            Some(t) => t2intern_intern_type(env, t)
+          }
         }
         let tl = bnd.map(map)
         let (nas, exp) = t2intern_expand_pattern(bound_vars(env), bnd)
@@ -763,11 +771,7 @@ fn t2intern_intern_let_rec(
   })
   let (e, t) = t2intern_intern_rec(env, tycon, e)
   // TODO better loc?
-  t2intern_check_unused_variables(
-    loc?,
-    env,
-    @list.List(el.map(x => x.0)),
-  )
+  t2intern_check_unused_variables(loc?, env, @list.List(el.map(x => x.0)))
   (GTacLet(true, @list.List(el), e), t)
 }
 
@@ -776,17 +780,17 @@ fn t2intern_intern_let_rec(
 fn t2intern_intern_constructor(
   env : TypingEnv,
   loc : @lib.Loc?,
-  tycon : GlbTypexpr[Int]?,
+  tycon : GlbTypexpr[Int32]?,
   kn : OrTuple[@kernel.KerName],
   args : @list.List[RawTacexpr],
-) -> (GlbTacexpr, GlbTypexpr[Int]) raise {
+) -> (GlbTacexpr, GlbTypexpr[Int32]) raise {
   match kn {
     Other(kn) => {
       let cstr = interp_constructor(kn)
       let nargs = cstr.cdata_args.length()
       if nargs == args.length() {
         let subst = Array::makei(cstr.cdata_prms, _ => fresh_id(env))
-        let substf = (i : Int) => GTypVar(subst[i])
+        let substf = (i : Int32) => GTypVar(subst[i])
         let types = cstr.cdata_args.map(t => typing_env_subst_type(substf, t))
         let targs = @list.List(
           Array::makei(cstr.cdata_prms, i => GTypVar(subst[i])),
@@ -799,7 +803,7 @@ fn t2intern_intern_constructor(
             tycon
           }
         }
-        let map = (arg : RawTacexpr, tpe : GlbTypexpr[Int]) => {
+        let map = (arg : RawTacexpr, tpe : GlbTypexpr[Int32]) => {
           t2intern_intern_rec_with_constraint(env, arg, tpe)
         }
         let args = t2intern_map2(map, args, types)
@@ -835,9 +839,7 @@ fn t2intern_intern_constructor(
           GTypVar(fresh_id(env)),
         )
       } else {
-        let types = @list.List(
-          Array::makei(n, _ => GTypVar(fresh_id(env))),
-        )
+        let types = @list.List(Array::makei(n, _ => GTypVar(fresh_id(env))))
         let ans = GTypRef(Tuple(n), types)
         let ans = match tycon {
           None => ans
@@ -846,7 +848,7 @@ fn t2intern_intern_constructor(
             tycon
           }
         }
-        let map = (arg : RawTacexpr, tpe : GlbTypexpr[Int]) => {
+        let map = (arg : RawTacexpr, tpe : GlbTypexpr[Int32]) => {
           t2intern_intern_rec_with_constraint(env, arg, tpe)
         }
         let args = t2intern_map2(map, args, types)
@@ -861,12 +863,12 @@ fn t2intern_intern_case(
   env : TypingEnv,
   loc : @lib.Loc?,
   e : RawTacexpr,
-  tycon : GlbTypexpr[Int]?,
+  tycon : GlbTypexpr[Int32]?,
   pl : @list.List[RawTaccase],
 ) -> (
-  (GlbTacexpr, GlbTypexpr[Int]),
+  (GlbTacexpr, GlbTypexpr[Int32]),
   @list.List[(T2internWipPat, GlbTacexpr)],
-  GlbTypexpr[Int],
+  GlbTypexpr[Int32],
 ) raise {
   let (e, et) = t2intern_intern_rec(env, None, e)
   let rt = match tycon {

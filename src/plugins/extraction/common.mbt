@@ -81,13 +81,20 @@ pub fn pp_par(par : Bool, st : @lib.Pp) -> @lib.Pp {
 ///|
 /// [pp_apply st par args]: a head part applied to arguments, possibly with
 /// parenthesis.
-pub fn pp_apply(st : @lib.Pp, par : Bool, args : @list.List[@lib.Pp]) -> @lib.Pp {
+pub fn pp_apply(
+  st : @lib.Pp,
+  par : Bool,
+  args : @list.List[@lib.Pp],
+) -> @lib.Pp {
   match args {
     Empty => st
     _ =>
       @lib.hov(
         2,
-        pp_par(par, st + @lib.spc() + @lib.prlist_with_sep(@lib.spc, x => x, args)),
+        pp_par(
+          par,
+          st + @lib.spc() + @lib.prlist_with_sep(@lib.spc, x => x, args),
+        ),
       )
   }
 }
@@ -95,7 +102,11 @@ pub fn pp_apply(st : @lib.Pp, par : Bool, args : @list.List[@lib.Pp]) -> @lib.Pp
 ///|
 /// [pp_apply2 st par args]: same as [pp_apply], but with also protection
 /// of the head by parenthesis.
-pub fn pp_apply2(st : @lib.Pp, par : Bool, args : @list.List[@lib.Pp]) -> @lib.Pp {
+pub fn pp_apply2(
+  st : @lib.Pp,
+  par : Bool,
+  args : @list.List[@lib.Pp],
+) -> @lib.Pp {
   let par_ = !args.is_empty() || par
   pp_apply(pp_par(par_, st), par, args)
 }
@@ -133,18 +144,26 @@ pub fn[A] pp_tuple_light(
     l =>
       pp_par(
         true,
-        com_prlist_with_sep(() => @lib.str(",") + @lib.spc(), x => f(false, x), l),
+        com_prlist_with_sep(
+          () => @lib.str(",") + @lib.spc(),
+          x => f(false, x),
+          l,
+        ),
       )
   }
 }
 
 ///|
 /// [pp_tuple f l]
-pub fn[A] pp_tuple(f : (A) -> @lib.Pp raise?, l : @list.List[A]) -> @lib.Pp raise? {
+pub fn[A] pp_tuple(
+  f : (A) -> @lib.Pp raise?,
+  l : @list.List[A],
+) -> @lib.Pp raise? {
   match l {
     Empty => @lib.mt()
     More(x, tail=Empty) => f(x)
-    l => pp_par(true, com_prlist_with_sep(() => @lib.str(",") + @lib.spc(), f, l))
+    l =>
+      pp_par(true, com_prlist_with_sep(() => @lib.str(",") + @lib.spc(), f, l))
   }
 }
 
@@ -207,13 +226,13 @@ fn begins_with_CoqXX(s : String) -> Bool {
   s[0] == 'C' &&
   s[1] == 'o' &&
   s[2] == 'q' &&
-  {
+  ({
     let mut i = 3
     let mut ok = true
     while i < n {
       match s[i] {
         '_' => i = n // Stop
-        '0'..='9' => i += 1
+        '0'..<='9' => i += 1
         _ => {
           ok = false
           break
@@ -221,7 +240,7 @@ fn begins_with_CoqXX(s : String) -> Bool {
       }
     }
     ok
-  }
+  })
 }
 
 ///|
@@ -262,7 +281,7 @@ fn com_first_char(s : String) -> Char {
 /// [is_upper s]
 fn is_upper(s : String) -> Bool {
   match com_first_char(s) {
-    'A'..='Z' => true
+    'A'..<='Z' => true
     _ => false
   }
 }
@@ -271,7 +290,7 @@ fn is_upper(s : String) -> Bool {
 /// [is_lower s]
 fn is_lower(s : String) -> Bool {
   match com_first_char(s) {
-    'a'..='z' | '_' => true
+    'a'..<='z' | '_' => true
     _ => false
   }
 }
@@ -320,7 +339,7 @@ pub(all) enum Kind {
 
 ///|
 /// The rank of the constructor ([Stdlib.compare] on [kind]).
-fn Kind::rank(k : Kind) -> Int {
+fn Kind::rank(k : Kind) -> Int32 {
   match k {
     Term => 0
     Type => 1
@@ -337,13 +356,13 @@ priv struct ComKey {
 }
 
 ///|
-impl Eq for ComKey with equal(k1, k2) {
+impl Eq for ComKey with fn equal(k1, k2) {
   k1.kind == k2.kind && k1.s == k2.s
 }
 
 ///|
 /// [KOrd.compare]
-impl Compare for ComKey with compare(k1, k2) {
+impl Compare for ComKey with fn compare(k1, k2) {
   let c = k1.kind.rank().compare(k2.kind.rank())
   if c == 0 {
     @clib.CString::compare(k1.s, k2.s)
@@ -416,7 +435,10 @@ pub fn rename_tvars(
 
 ///|
 /// [push_vars ids (db,avoid)]
-pub fn push_vars(ids : @list.List[String], env : Env) -> (@list.List[String], Env) raise {
+pub fn push_vars(
+  ids : @list.List[String],
+  env : Env,
+) -> (@list.List[String], Env) raise {
   let (db, avoid) = env
   let (ids_, avoid_) = rename_vars(avoid, ids)
   (ids_, (ids_ + db, avoid_))
@@ -424,7 +446,7 @@ pub fn push_vars(ids : @list.List[String], env : Env) -> (@list.List[String], En
 
 ///|
 /// [get_db_name n (db,_)]
-pub fn get_db_name(n : Int, env : Env) -> String {
+pub fn get_db_name(n : Int32, env : Env) -> String {
   mlu_list_nth(env.0, n - 1)
 }
 
@@ -445,13 +467,13 @@ priv struct ComDupKey {
 }
 
 ///|
-impl Eq for ComDupKey with equal(k1, k2) {
+impl Eq for ComDupKey with fn equal(k1, k2) {
   k1.l == k2.l && k1.mp == k2.mp
 }
 
 ///|
 /// [DupOrd.compare]
-impl Compare for ComDupKey with compare(k1, k2) {
+impl Compare for ComDupKey with fn compare(k1, k2) {
   let c = k1.l.compare(k2.l)
   if c == 0 {
     Compare::compare(k1.mp, k2.mp)
@@ -484,11 +506,11 @@ priv struct ComVisibleLayer {
 /// [State.state]
 priv struct ComStateData {
   global_ids : @sorted_set.SortedSet[String]
-  mod_index : @sorted_map.SortedMap[String, Int]
+  mod_index : @sorted_map.SortedMap[String, Int32]
   ref_renaming : @sorted_map.SortedMap[Global, @list.List[String]]
   mp_renaming : @sorted_map.SortedMap[@kernel.ModPath, @list.List[String]]
   params_ren : @sorted_set.SortedSet[@kernel.MBId] // List of module parameters that we should alpha-rename
-  duplicates : (Int, @sorted_map.SortedMap[ComDupKey, String]) // table of local module wrappers used to provide non-ambiguous names
+  duplicates : (Int32, @sorted_map.SortedMap[ComDupKey, String]) // table of local module wrappers used to provide non-ambiguous names
 }
 
 ///|
@@ -512,20 +534,20 @@ fn ComModular::empty() -> ComModular {
 
 ///|
 /// [Common.State.t]
-pub struct State {
-  priv table : Table
-  priv state : Ref[ComStateData]
-  priv visibility : @list.List[Ref[ComVisibleLayer]]
-  priv modular : ComModular?
+struct State {
+  table : Table
+  state : Ref[ComStateData]
+  visibility : @list.List[Ref[ComVisibleLayer]]
+  modular : ComModular?
   // fields below are read-only
-  priv library : Bool
+  library : Bool
   // Extraction modes: modular or monolithic, library or minimal ?
   // Nota:
   // - Recursive Extraction : monolithic, minimal
   // - Separate Extraction : modular, minimal
   // - Extraction Library : modular, library
-  priv keywords : @sorted_set.SortedSet[String]
-  priv phase : Phase
+  keywords : @sorted_set.SortedSet[String]
+  phase : Phase
 }
 
 ///|
@@ -551,7 +573,11 @@ pub fn State::make(
   {
     table: make_table(),
     state: Ref(com_make_state(keywords)),
-    modular: if modular { Some(ComModular::empty()) } else { None },
+    modular: if modular {
+      Some(ComModular::empty())
+    } else {
+      None
+    },
     library,
     keywords,
     phase: Impl,
@@ -615,8 +641,8 @@ pub fn[A] State::with_visibility(
   mps : @list.List[@kernel.MBId],
   k : (State) -> A raise?,
 ) -> A raise? {
-  let v = Ref({ mp, params: mps, content: @sorted_map.SortedMap::empty() })
-  let ans = k({ ..s, visibility: s.visibility.prepend(v) })
+  let v = Ref({ mp, params: mps, content: @sorted_map.SortedMap::empty(), })
+  let ans = k({ ..s, visibility: s.visibility.prepend(v), })
   // we save the 1st-level-content of MPfile for later use
   if s.phase is Impl {
     match (mp, s.modular) {
@@ -633,7 +659,7 @@ pub fn[A] State::with_visibility(
 fn State::add_visible(s : State, ks : ComKey, l : String) -> Unit {
   match s.visibility {
     Empty => abort("add_visible: assert false")
-    More(v, ..) => v.val = { ..v.val, content: v.val.content.insert(ks, l) }
+    More(v, ..) => v.val = { ..v.val, content: v.val.content.insert(ks, l), }
   }
 }
 
@@ -664,7 +690,7 @@ pub fn State::get_top_visible_mp(s : State) -> @kernel.ModPath {
 /// [State.add_global_ids s id]
 fn State::add_global_ids(s : State, id : String) -> Unit {
   let state = s.state.val
-  s.state.val = { ..state, global_ids: state.global_ids.insert(id) }
+  s.state.val = { ..state, global_ids: state.global_ids.insert(id), }
 }
 
 ///|
@@ -675,22 +701,26 @@ fn State::get_global_ids(s : State) -> @sorted_set.SortedSet[String] {
 
 ///|
 /// [State.add_mod_index s id i]
-fn State::add_mod_index(s : State, id : String, i : Int) -> Unit {
+fn State::add_mod_index(s : State, id : String, i : Int32) -> Unit {
   let state = s.state.val
-  s.state.val = { ..state, mod_index: state.mod_index.insert(id, i) }
+  s.state.val = { ..state, mod_index: state.mod_index.insert(id, i), }
 }
 
 ///|
 /// [State.get_mod_index s id] ([None] for [Not_found])
-fn State::get_mod_index(s : State, id : String) -> Int? {
+fn State::get_mod_index(s : State, id : String) -> Int32? {
   s.state.val.mod_index.get(id)
 }
 
 ///|
 /// [State.add_ref_renaming s r l]
-fn State::add_ref_renaming(s : State, r : Global, l : @list.List[String]) -> Unit {
+fn State::add_ref_renaming(
+  s : State,
+  r : Global,
+  l : @list.List[String],
+) -> Unit {
   let state = s.state.val
-  s.state.val = { ..state, ref_renaming: state.ref_renaming.insert(r, l) }
+  s.state.val = { ..state, ref_renaming: state.ref_renaming.insert(r, l), }
 }
 
 ///|
@@ -716,14 +746,14 @@ fn State::add_mp_renaming(
   l : @list.List[String],
 ) -> Unit {
   let state = s.state.val
-  s.state.val = { ..state, mp_renaming: state.mp_renaming.insert(mp, l) }
+  s.state.val = { ..state, mp_renaming: state.mp_renaming.insert(mp, l), }
 }
 
 ///|
 /// [State.add_params_ren s mp]
 fn State::add_params_ren(s : State, mp : @kernel.MBId) -> Unit {
   let state = s.state.val
-  s.state.val = { ..state, params_ren: state.params_ren.insert(mp) }
+  s.state.val = { ..state, params_ren: state.params_ren.insert(mp), }
 }
 
 ///|
@@ -734,7 +764,9 @@ fn State::mem_params_ren(s : State, mp : @kernel.MBId) -> Bool {
 
 ///|
 /// [State.get_mpfiles s]
-fn ComModular::get_mpfiles(s : ComModular) -> @sorted_set.SortedSet[@kernel.DirPath] {
+fn ComModular::get_mpfiles(
+  s : ComModular,
+) -> @sorted_set.SortedSet[@kernel.DirPath] {
   s.mpfiles
 }
 
@@ -756,8 +788,8 @@ fn State::add_duplicate(s : State, mp : @kernel.ModPath, l : String) -> Unit {
   let state = s.state.val
   let (index, dups) = state.duplicates
   let ren = uppercase_prefix() + "__" + (index + 1).to_string()
-  let dups = dups.insert({ mp, l }, ren)
-  s.state.val = { ..state, duplicates: (index + 1, dups) }
+  let dups = dups.insert({ mp, l, }, ren)
+  s.state.val = { ..state, duplicates: (index + 1, dups), }
 }
 
 ///|
@@ -767,7 +799,7 @@ pub fn State::get_duplicate(
   mp : @kernel.ModPath,
   l : String,
 ) -> String? {
-  s.state.val.duplicates.1.get({ mp, l })
+  s.state.val.duplicates.1.get({ mp, l, })
 }
 
 ///|
@@ -949,7 +981,10 @@ fn[A] com_list_hd(l : @list.List[A]) -> A {
 ///|
 /// [mp_renaming_fun table mp]: creating renaming for a [module_path] :
 /// first, the real function ...
-fn mp_renaming_fun(table : State, mp : @kernel.ModPath) -> @list.List[String] raise {
+fn mp_renaming_fun(
+  table : State,
+  mp : @kernel.ModPath,
+) -> @list.List[String] raise {
   if !table.get_modular() && at_toplevel(mp) {
     return @list.List::singleton("")
   }
@@ -1012,7 +1047,11 @@ fn mp_renaming(table : State, x : @kernel.ModPath) -> @list.List[String] raise {
 /// [ref_renaming_fun table (k,r)]: renamings creation for a
 /// [global_reference]: we build its fully-qualified name in a
 /// [string list] form (head is the short name).
-fn ref_renaming_fun(table : State, k : Kind, r : Global) -> @list.List[String] raise {
+fn ref_renaming_fun(
+  table : State,
+  k : Kind,
+  r : Global,
+) -> @list.List[String] raise {
   let mp = modpath_of_r(r)
   let l = mp_renaming(table, mp)
   let l = if !(lang() is Ocaml) && !table.get_modular() {
@@ -1022,9 +1061,11 @@ fn ref_renaming_fun(table : State, k : Kind, r : Global) -> @list.List[String] r
   }
   let s = {
     let idg = safe_basename_of_global(table.get_table(), r)
-    let app_suf = (s : String) => match r.inst.encode() {
-      None => s
-      Some(suf) => s + "__" + suf
+    let app_suf = (s : String) => {
+      match r.inst.encode() {
+        None => s
+        Some(suf) => s + "__" + suf
+      }
     }
     match l {
       More("", tail=Empty) => {
@@ -1042,7 +1083,11 @@ fn ref_renaming_fun(table : State, k : Kind, r : Global) -> @list.List[String] r
 
 ///|
 /// [ref_renaming table (k,r)]: cached version of the last function.
-fn ref_renaming(table : State, k : Kind, r : Global) -> @list.List[String] raise {
+fn ref_renaming(
+  table : State,
+  k : Kind,
+  r : Global,
+) -> @list.List[String] raise {
   let cached = if is_mp_bound(base_mp(modpath_of_r(r))) {
     None
   } else {
@@ -1079,7 +1124,11 @@ fn com_clash(
 
 ///|
 /// [mpfiles_clash mdl mp0 ks]
-fn mpfiles_clash(mdl : ComModular, mp0 : @kernel.ModPath, ks : ComKey) -> Bool raise {
+fn mpfiles_clash(
+  mdl : ComModular,
+  mp0 : @kernel.ModPath,
+  ks : ComKey,
+) -> Bool raise {
   com_clash(
     (mp, k) => get_mpfiles_content(mdl, mp).contains(k),
     mp0,
@@ -1101,7 +1150,7 @@ fn params_lookup(
     More(param, ..) if mp0 == MPbound(param) => true
     More(param, tail=params) => {
       match ks {
-        { kind: Mod, s: mp } if com_list_hd(mp_renaming(table, MPbound(param))) ==
+        { kind: Mod, s: mp, } if com_list_hd(mp_renaming(table, MPbound(param))) ==
           mp => table.add_params_ren(param)
         _ => ()
       }
@@ -1112,7 +1161,11 @@ fn params_lookup(
 
 ///|
 /// [visible_clash table mp0 ks]
-fn visible_clash(table : State, mp0 : @kernel.ModPath, ks : ComKey) -> Bool raise {
+fn visible_clash(
+  table : State,
+  mp0 : @kernel.ModPath,
+  ks : ComKey,
+) -> Bool raise {
   fn clash(l : @list.List[ComVisibleLayer]) -> Bool raise {
     match l {
       Empty => false
@@ -1149,7 +1202,9 @@ fn visible_clash_dbg(
   mp0 : @kernel.ModPath,
   ks : ComKey,
 ) -> (@kernel.ModPath, String)? raise {
-  fn clash(l : @list.List[ComVisibleLayer]) -> (@kernel.ModPath, String)? raise {
+  fn clash(
+    l : @list.List[ComVisibleLayer],
+  ) -> (@kernel.ModPath, String)? raise {
     match l {
       Empty => None
       More(v, ..) if v.mp == mp0 => None
@@ -1172,7 +1227,9 @@ fn visible_clash_dbg(
 ///|
 /// [opened_libraries table]: after the 1st pass, we can decide which
 /// modules will be opened initially.
-pub fn opened_libraries(table : State) -> @sorted_set.SortedSet[@kernel.DirPath] raise {
+pub fn opened_libraries(
+  table : State,
+) -> @sorted_set.SortedSet[@kernel.DirPath] raise {
   match table.get_modular_state() {
     None => @sorted_set.SortedSet::empty()
     Some(mdl) => {
@@ -1259,8 +1316,8 @@ fn pp_duplicate(
 fn fstlev_ks(k : Kind, l : @list.List[String]) -> ComKey {
   match l {
     Empty => abort("fstlev_ks: assert false")
-    More(s, tail=Empty) => { kind: k, s }
-    More(s, ..) => { kind: Mod, s }
+    More(s, tail=Empty) => { kind: k, s, }
+    More(s, ..) => { kind: Mod, s, }
   }
 }
 
@@ -1301,7 +1358,7 @@ fn pp_ocaml_bound(
   // clash with a MPbound will be detected and fixed by renaming this
   // MPbound
   if table.get_phase() is Pre {
-    ignore(visible_clash(table, base, { kind: Mod, s: com_list_hd(rls) }))
+    ignore(visible_clash(table, base, { kind: Mod, s: com_list_hd(rls), }))
   }
   dottify(rls)
 }
@@ -1330,7 +1387,7 @@ fn pp_ocaml_extern(
             visible_clash(table, base, fstlev_ks(k, rls_)) // Local conflict
         }) {
         // We need to fully qualify. Last clash situation is unsupported
-        match visible_clash_dbg(table, base, { kind: Mod, s: base_s }) {
+        match visible_clash_dbg(table, base, { kind: Mod, s: base_s, }) {
           None => dottify(rls)
           Some((mp, l)) => error_module_clash(base, MPdot(mp, l))
         }
@@ -1406,7 +1463,7 @@ pub fn pp_global_with_key(
   if mp == table.get_top_visible_mp() {
     // simplest situation: definition of r (or use in the same context)
     // we update the visible environment
-    table.add_visible({ kind: k, s }, l)
+    table.add_visible({ kind: k, s, }, l)
     unquote(s)
   } else {
     let rls = ls.rev() // for what come next it's easier this way
@@ -1458,7 +1515,7 @@ pub fn pp_module(table : State, mp : @kernel.ModPath) -> String raise {
       // simplest situation: definition of mp (or use in the same context)
       // we update the visible environment
       let s = com_list_hd(ls)
-      table.add_visible({ kind: Mod, s }, l)
+      table.add_visible({ kind: Mod, s, }, l)
       s
     }
     _ => pp_ocaml_gen(table, Mod, mp, ls.rev(), None)
@@ -1495,7 +1552,7 @@ fn com_lib_ref(name : String) -> @kernel.GlobRef {
 /// [ascii_type_ref ()]
 fn ascii_type_ref() -> Global {
   // FIXME: support sort poly?
-  { glob: com_lib_ref(ascii_type_name), inst: InfvInst::empty() }
+  { glob: com_lib_ref(ascii_type_name), inst: InfvInst::empty(), }
 }
 
 ///|
@@ -1518,9 +1575,11 @@ fn is_constructor(r : Global) -> Bool {
 ///|
 /// [is_list_cons l]
 fn is_list_cons(l : @list.List[MlAst]) -> Bool {
-  l.all(x => match x {
-    MLcons(_, r, Empty) => is_constructor(r)
-    _ => false
+  l.all(x => {
+    match x {
+      MLcons(_, r, Empty) => is_constructor(r)
+      _ => false
+    }
   })
 }
 
@@ -1539,7 +1598,7 @@ pub fn is_native_char(c : MlAst) -> Bool raise {
 
 ///|
 /// [get_constructor r]
-fn get_constructor(r : Global) -> Int {
+fn get_constructor(r : Global) -> Int32 {
   match r.glob {
     ConstructRef(c) => c.idx
     _ => abort("get_constructor: assert false")
@@ -1549,7 +1608,7 @@ fn get_constructor(r : Global) -> Int {
 ///|
 /// [get_native_char c]
 pub fn get_native_char(c : MlAst) -> Byte raise {
-  fn cumul(l : @list.List[MlAst]) -> Int {
+  fn cumul(l : @list.List[MlAst]) -> Int32 {
     match l {
       Empty => 0
       More(MLcons(_, r, Empty), tail=l) => 2 - get_constructor(r) + 2 * cumul(l)
@@ -1646,7 +1705,7 @@ fn is_string_registered() -> Bool {
 /// [string_type_ref ()]
 fn string_type_ref() -> Global {
   // FIXME: support sort poly?
-  { glob: com_lib_ref(string_type_name), inst: InfvInst::empty() }
+  { glob: com_lib_ref(string_type_name), inst: InfvInst::empty(), }
 }
 
 ///|

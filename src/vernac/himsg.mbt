@@ -333,7 +333,12 @@ fn himsg_canonize_constr(
       LetIn(x, u, t, b) => LetIn({ ..x, name: Anonymous, }, u, t, b)
       // (not in upstream: deep applications by a loop)
       App(_) as tv =>
-        @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, canonize_binders)
+        @kernel.map_app_spine_view(
+          tv,
+          c => @engine.kind(sigma, c),
+          _ => true,
+          canonize_binders,
+        )
       _ => @engine.map_e(sigma, canonize_binders, c)
     }
   }

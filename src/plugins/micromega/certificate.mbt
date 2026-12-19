@@ -64,14 +64,14 @@ pub(all) enum CertificateRes[P, M] {
 /// [Certificate.zres]
 pub type ZRes = CertificateRes[
   @micromega_core.ZArithProof,
-  (Int, @list.List[@micromega_core.Z]),
+  (Int32, @list.List[@micromega_core.Z]),
 ]
 
 ///|
 /// [Certificate.qres]
 pub type QRes = CertificateRes[
   @micromega_core.Psatz[@micromega_core.Q],
-  (Int, @list.List[@micromega_core.Q]),
+  (Int32, @list.List[@micromega_core.Q]),
 ]
 
 ///|
@@ -88,7 +88,9 @@ priv struct CertificateNumberSpec[A] {
 /// [z_spec]
 fn certificate_z_spec() -> CertificateNumberSpec[@micromega_core.Z] {
   {
-    number_to_num: x => @zarith.Q::of_bigint(@micromega_core.CoqToCaml::z_big_int(x)),
+    number_to_num: x => {
+      @zarith.Q::of_bigint(@micromega_core.CoqToCaml::z_big_int(x))
+    },
     zero: @micromega_core.Z0,
     unit: @micromega_core.Zpos(@micromega_core.XH),
     mult: @micromega_core.Z::mul,
@@ -101,8 +103,11 @@ fn certificate_z_spec() -> CertificateNumberSpec[@micromega_core.Z] {
 fn certificate_q_spec() -> CertificateNumberSpec[@micromega_core.Q] {
   {
     number_to_num: @micromega_core.CoqToCaml::q_to_num,
-    zero: { qnum: @micromega_core.Z0, qden: @micromega_core.XH },
-    unit: { qnum: @micromega_core.Zpos(@micromega_core.XH), qden: @micromega_core.XH },
+    zero: { qnum: @micromega_core.Z0, qden: @micromega_core.XH, },
+    unit: {
+      qnum: @micromega_core.Zpos(@micromega_core.XH),
+      qden: @micromega_core.XH,
+    },
     mult: @micromega_core.qmult,
     eqb: @micromega_core.qeq_bool,
   }
@@ -137,7 +142,7 @@ fn[A] certificate_dev_form(
       PEpow(p, n) => {
         let p = dev_form(p)
         let n = @micromega_core.CoqToCaml::n(n)
-        fn pow(n : Int) -> Poly {
+        fn pow(n : Int32) -> Poly {
           if n == 0 {
             Poly::constant((n_spec.number_to_num)(n_spec.unit))
           } else {
@@ -173,13 +178,15 @@ fn[A] certificate_rec_simpl_cone(
   n_spec : CertificateNumberSpec[A],
   e : @micromega_core.Psatz[A],
 ) -> @micromega_core.Psatz[A] {
-  let simpl_cone = (x : @micromega_core.Psatz[A]) => @micromega_core.simpl_cone(
-    n_spec.zero,
-    n_spec.unit,
-    n_spec.mult,
-    n_spec.eqb,
-    x,
-  )
+  let simpl_cone = (x : @micromega_core.Psatz[A]) => {
+    @micromega_core.simpl_cone(
+      n_spec.zero,
+      n_spec.unit,
+      n_spec.mult,
+      n_spec.eqb,
+      x,
+    )
+  }
   fn rec_simpl_cone(e : @micromega_core.Psatz[A]) -> @micromega_core.Psatz[A] {
     match e {
       PsatzMulE(t1, t2) => {
@@ -210,8 +217,10 @@ fn[A : Eq] certificate_simplify_cone(
 
 ///|
 /// [constrain_variable v l]
-fn certificate_constrain_variable(v : Int, l : @list.List[Cstr]) -> Cstr {
-  let coeffs = l.fold(init=@list.List([]), (acc, p) => acc.prepend(Vect::get(v, p.coeffs)))
+fn certificate_constrain_variable(v : Int32, l : @list.List[Cstr]) -> Cstr {
+  let coeffs = l.fold(init=@list.List([]), (acc, p) => {
+    acc.prepend(Vect::get(v, p.coeffs))
+  })
   {
     coeffs: Vect::from_list(
       coeffs
@@ -243,7 +252,7 @@ fn certificate_constrain_constant(l : @list.List[Cstr]) -> Cstr {
 ///|
 /// [positivity l]
 fn certificate_positivity(l : @list.List[Cstr]) -> @list.List[Cstr] {
-  fn xpositivity(i : Int, l : @list.List[Cstr]) -> @list.List[Cstr] {
+  fn xpositivity(i : Int32, l : @list.List[Cstr]) -> @list.List[Cstr] {
     match l {
       Empty => @list.List([])
       More(c, tail=l) =>
@@ -266,7 +275,7 @@ fn certificate_positivity(l : @list.List[Cstr]) -> @list.List[Cstr] {
 /// [cstr_of_poly (p, o)]
 fn certificate_cstr_of_poly(p : Vect, o : PolOp) -> Cstr {
   let (c, l) = Vect::decomp_cst(p)
-  { coeffs: l, op: o, cst: c.neg() }
+  { coeffs: l, op: o, cst: c.neg(), }
 }
 
 ///|
@@ -282,13 +291,15 @@ fn certificate_make_cstr_system(
 
 ///|
 /// [variables_of_cstr]
-fn certificate_variables_of_cstr(c : Cstr) -> @sorted_set.SortedSet[Int] {
+fn certificate_variables_of_cstr(c : Cstr) -> @sorted_set.SortedSet[Int32] {
   Vect::variables(c.coeffs)
 }
 
 ///|
 /// [build_dual_linear_system l]
-fn certificate_build_dual_linear_system(l : @list.List[Cstr]) -> @list.List[Cstr] {
+fn certificate_build_dual_linear_system(
+  l : @list.List[Cstr],
+) -> @list.List[Cstr] {
   let variables = l.fold(init=@sorted_set.SortedSet::empty(), (acc, p) => {
     acc.union(certificate_variables_of_cstr(p))
   })
@@ -301,10 +312,12 @@ fn certificate_build_dual_linear_system(l : @list.List[Cstr]) -> @list.List[Cstr
   let strict : Cstr = {
     coeffs: Vect::from_list(
       l
-      .map(c => if polynomial_is_strict(c) {
-        @zarith.Q::of_bigint(@zarith.z_one())
-      } else {
-        @zarith.Q::of_bigint(@zarith.z_zero())
+      .map(c => {
+        if polynomial_is_strict(c) {
+          @zarith.Q::of_bigint(@zarith.z_one())
+        } else {
+          @zarith.Q::of_bigint(@zarith.z_zero())
+        }
       })
       .prepend(@zarith.Q::of_bigint(@zarith.z_one()))
       .prepend(@zarith.Q::of_bigint(@zarith.z_zero())),
@@ -443,7 +456,9 @@ fn certificate_simple_linear_prover(l : @list.List[Cstr]) -> Vect? raise {
 
 ///|
 /// [env_of_list l]
-fn[A] certificate_env_of_list(l : @list.List[A]) -> @sorted_map.SortedMap[Int, A] {
+fn[A] certificate_env_of_list(
+  l : @list.List[A],
+) -> @sorted_map.SortedMap[Int32, A] {
   l.fold(init=(0, @sorted_map.SortedMap::empty()), (im, p) => {
     (im.0 + 1, im.1.insert(im.0, p))
   }).1
@@ -451,7 +466,9 @@ fn[A] certificate_env_of_list(l : @list.List[A]) -> @sorted_map.SortedMap[Int, A
 
 ///|
 /// [linear_prover_cstr sys]
-fn certificate_linear_prover_cstr(sys : @list.List[(Cstr, PrfRule)]) -> PrfRule? raise {
+fn certificate_linear_prover_cstr(
+  sys : @list.List[(Cstr, PrfRule)],
+) -> PrfRule? raise {
   if certificate_debug {
     vect_printf("<linear_prover")
   }
@@ -469,7 +486,7 @@ fn certificate_linear_prover_cstr(sys : @list.List[(Cstr, PrfRule)]) -> PrfRule?
 
 ///|
 /// [compute_max_nb_cstr l d]
-fn[A] certificate_compute_max_nb_cstr(l : @list.List[A], d : Int) -> Int {
+fn[A] certificate_compute_max_nb_cstr(l : @list.List[A], d : Int32) -> Int32 {
   let len = l.length()
   let m = if d >= len * d { d } else { len * d }
   if len >= m {
@@ -516,9 +533,11 @@ priv suberror CertificateFoundProof {
 ///|
 /// [check_int_sat (cstr, prf)]: detects constraints that are not
 /// satisfiable; normalises constraints and generate cuts.
-fn certificate_check_int_sat(cp : (Cstr, PrfRule)) -> CertificateCheckSat raise Failure {
+fn certificate_check_int_sat(
+  cp : (Cstr, PrfRule),
+) -> CertificateCheckSat raise Failure {
   let (cstr, prf) = cp
-  let { coeffs, op, cst } = cstr
+  let { coeffs, op, cst, } = cstr
   match Vect::choose(coeffs) {
     None =>
       if polynomial_eval_op(op, @zarith.Q::zero(), cst) {
@@ -539,7 +558,7 @@ fn certificate_check_int_sat(cp : (Cstr, PrfRule)) -> CertificateCheckSat raise 
         if !(gcd.sign() >= 1) {
           abort("Assert_failure certificate.ml: check_int_sat")
         }
-        let cstr = { coeffs: Vect::div(gcd, coeffs), op, cst: cst / gcd }
+        let cstr = { coeffs: Vect::div(gcd, coeffs), op, cst: cst / gcd, }
         Normalise(cstr, Gcd(gcdi, prf))
       } else {
         match op {
@@ -582,7 +601,10 @@ fn certificate_apply_and_normalise(
 
 ///|
 /// [is_linear_for v pc]
-fn certificate_is_linear_for(v : Int, pc : WithProof) -> Bool raise @clib.NotFound {
+fn certificate_is_linear_for(
+  v : Int32,
+  pc : WithProof,
+) -> Bool raise @clib.NotFound {
   LinPoly::is_linear(WithProof::polynomial(pc)) ||
   LinPoly::is_linear_for(v, WithProof::polynomial(pc))
 }
@@ -592,10 +614,11 @@ fn certificate_is_linear_for(v : Int, pc : WithProof) -> Bool raise @clib.NotFou
 fn certificate_is_linear_substitution(
   sys : @list.List[WithProof],
   wp : WithProof,
-) -> Int? raise {
+) -> Int32? raise {
   let ((p, o), _) = WithProof::repr(wp)
-  let pred = (v : @zarith.Q) => v.equal(@zarith.Q::one()) ||
-    v.equal(@zarith.Q::minus_one())
+  let pred = (v : @zarith.Q) => {
+    v.equal(@zarith.Q::one()) || v.equal(@zarith.Q::minus_one())
+  }
   match o {
     Eq =>
       match
@@ -633,7 +656,9 @@ fn certificate_elim_simple_linear_equality(
 
 ///|
 /// [subst sys]
-fn certificate_subst(sys : @list.List[WithProof]) -> @list.List[WithProof] raise {
+fn certificate_subst(
+  sys : @list.List[WithProof],
+) -> @list.List[WithProof] raise {
   certificate_tr_sys("subst", WithProof::subst, sys)
 }
 
@@ -653,7 +678,9 @@ fn certificate_saturate_by_linear_equalities(
 
 ///|
 /// [elim_redundant sys]
-fn certificate_elim_redundant_raw(sys : @list.List[WithProof]) -> @list.List[WithProof] raise {
+fn certificate_elim_redundant_raw(
+  sys : @list.List[WithProof],
+) -> @list.List[WithProof] raise {
   let elim_eq = (sys : @list.List[WithProof]) => {
     sys.fold(init=@list.List([]), (acc, wp) => {
       let ((_, o), _) = WithProof::repr(wp)
@@ -698,7 +725,9 @@ fn certificate_elim_redundant_raw(sys : @list.List[WithProof]) -> @list.List[Wit
 
 ///|
 /// [elim_redundant sys] (traced)
-fn certificate_elim_redundant(sys : @list.List[WithProof]) -> @list.List[WithProof] raise {
+fn certificate_elim_redundant(
+  sys : @list.List[WithProof],
+) -> @list.List[WithProof] raise {
   certificate_tr_sys("elim_redundant", certificate_elim_redundant_raw, sys)
 }
 
@@ -717,7 +746,7 @@ fn certificate_bound_monomials_raw(
     LinPoly::monomials(WithProof::polynomial(wp)).union(acc)
   })
   fn build_constraints(
-    l : @list.List[(Int, (Int, Monomial, BoundWithProof))],
+    l : @list.List[(Int32, (Int32, Monomial, BoundWithProof))],
   ) -> LinsolveSystem {
     match l {
       Empty => Linsolve::empty()
@@ -736,16 +765,16 @@ fn certificate_bound_monomials_raw(
   let eqn = build_constraints(mon)
   let set_constants_for = (m : Monomial, e : LinsolveSystem) => {
     Monomial::fold(
-      (x, d, acc : @list.List[LinsolveEqnT]) => acc.prepend(
-        Linsolve::set_constant(x, d, e),
-      ),
+      (x, d, acc : @list.List[LinsolveEqnT]) => {
+        acc.prepend(Linsolve::set_constant(x, d, e))
+      },
       m,
       @list.List([]),
     )
   }
   // [exp_bound b j] computes the bound at the power j for j >=1. The current
   // algorithm is not complete. It performs iterative multiplications.
-  fn exp_bound(b : BoundWithProof, j : Int) -> BoundWithProof? raise {
+  fn exp_bound(b : BoundWithProof, j : Int32) -> BoundWithProof? raise {
     if j == 1 {
       Some(b)
     } else {
@@ -766,9 +795,11 @@ fn certificate_bound_monomials_raw(
     }
   }
 
-  let assoc = (x : Int) => match mon.lookup(x) {
-    Some(r) => r
-    None => raise @clib.NotFound
+  let assoc = (x : Int32) => {
+    match mon.lookup(x) {
+      Some(r) => r
+      None => raise @clib.NotFound
+    }
   }
   fn bound_using_sol(sol : LinsolveSolution) -> BoundWithProof? raise {
     match sol {
@@ -791,7 +822,7 @@ fn certificate_bound_monomials_raw(
     }
   }
 
-  let bound_one_monomial = (x : Int) => {
+  let bound_one_monomial = (x : Int32) => {
     let m = MonT::retrieve(x)
     if Monomial::degree(m) <= 1 {
       @list.List([])
@@ -811,9 +842,11 @@ fn certificate_bound_monomials_raw(
         )
       }
       let l = certificate_elim_redundant(
-        sol.filter_map(s => match bound_using_sol(s) {
-          None => None
-          Some(b) => Some(BoundWithProof::proof(b))
+        sol.filter_map(s => {
+          match bound_using_sol(s) {
+            None => None
+            Some(b) => Some(BoundWithProof::proof(b))
+          }
         }),
       )
       if certificate_debug {
@@ -822,19 +855,23 @@ fn certificate_bound_monomials_raw(
       l
     }
   }
-  vars.fold(init=@list.List([]), (acc, m) => bound_one_monomial(m).rev_concat(acc))
+  vars.fold(init=@list.List([]), (acc, m) => {
+    bound_one_monomial(m).rev_concat(acc)
+  })
 }
 
 ///|
 /// [bound_monomials sys] (traced)
-fn certificate_bound_monomials(sys : @list.List[WithProof]) -> @list.List[WithProof] raise {
+fn certificate_bound_monomials(
+  sys : @list.List[WithProof],
+) -> @list.List[WithProof] raise {
   certificate_tr_sys("bound_monomials", certificate_bound_monomials_raw, sys)
 }
 
 ///|
 /// [develop_constraints prfdepth n_spec sys]
 fn[A] certificate_develop_constraints(
-  prfdepth : Int,
+  prfdepth : Int32,
   n_spec : CertificateNumberSpec[A],
   sys : @list.List[(@micromega_core.PExpr[A], @micromega_core.Op1)],
 ) -> (ProofFormatEnv, @list.List[WithProof]) {
@@ -849,7 +886,7 @@ fn[A] certificate_develop_constraints(
 
 ///|
 /// [square_of_var i]
-fn certificate_square_of_var(i : Int) -> WithProof raise @clib.NotFound {
+fn certificate_square_of_var(i : Int32) -> WithProof raise @clib.NotFound {
   let x = LinPoly::var_(i)
   WithProof::square(LinPoly::product(x, x), x)
 }
@@ -890,7 +927,9 @@ fn certificate_nlinear_preprocess_raw(
 fn certificate_nlinear_preprocess(
   sys : @list.List[WithProof],
 ) -> @list.List[WithProof] raise {
-  certificate_tr_sys("nlinear_preprocess", certificate_nlinear_preprocess_raw, sys)
+  certificate_tr_sys(
+    "nlinear_preprocess", certificate_nlinear_preprocess_raw, sys,
+  )
 }
 
 ///|
@@ -901,8 +940,10 @@ pub enum Certificate {}
 /// [Certificate.nlinear_prover depth sys]: an unsat proof for the
 /// non-linear constraints in [sys] (incomplete).
 pub fn Certificate::nlinear_prover(
-  prfdepth : Int,
-  sys : @list.List[(@micromega_core.PExpr[@micromega_core.Q], @micromega_core.Op1)],
+  prfdepth : Int32,
+  sys : @list.List[
+    (@micromega_core.PExpr[@micromega_core.Q], @micromega_core.Op1),
+  ],
 ) -> QRes raise {
   let (env, sys) = certificate_develop_constraints(
     prfdepth,
@@ -931,8 +972,10 @@ pub fn Certificate::nlinear_prover(
 /// [Certificate.linear_prover_with_cert depth sys]: an unsat proof for the
 /// linear constraints in [sys] (complete over the rationals).
 pub fn Certificate::linear_prover_with_cert(
-  prfdepth : Int,
-  sys : @list.List[(@micromega_core.PExpr[@micromega_core.Q], @micromega_core.Op1)],
+  prfdepth : Int32,
+  sys : @list.List[
+    (@micromega_core.PExpr[@micromega_core.Q], @micromega_core.Op1),
+  ],
 ) -> QRes raise {
   let (env, sys) = certificate_develop_constraints(
     prfdepth,
@@ -982,8 +1025,12 @@ fn certificate_scale_term(
           e,
           @micromega_core.Add(
             (
-              @micromega_core.Mul((@micromega_core.Const(@zarith.Q::of_bigint(s2p)), y1)),
-              @micromega_core.Mul((@micromega_core.Const(@zarith.Q::of_bigint(s1p)), y2)),
+              @micromega_core.Mul(
+                (@micromega_core.Const(@zarith.Q::of_bigint(s2p)), y1),
+              ),
+              @micromega_core.Mul(
+                (@micromega_core.Const(@zarith.Q::of_bigint(s1p)), y2),
+              ),
             ),
           ),
         )
@@ -1057,7 +1104,7 @@ fn certificate_scale_certificate(
 
 ///|
 /// The value of a digit in base 36 (-1 if [c] is not a digit).
-fn certificate_digit_value(c : Char) -> Int {
+fn certificate_digit_value(c : Char) -> Int32 {
   if c >= '0' && c <= '9' {
     c.to_int() - '0'.to_int()
   } else if c >= 'a' && c <= 'z' {
@@ -1075,7 +1122,7 @@ fn certificate_digit_value(c : Char) -> Int {
 /// first digit), restricted to the values of a 32-bit [Int]; [None] for
 /// [Failure "int_of_string"]. Same as [coqargs_int_of_string]
 /// (src/sysinit/coqargs.mbt).
-fn certificate_int_of_string(chars : Array[Char]) -> Int? {
+fn certificate_int_of_string(chars : Array[Char]) -> Int32? {
   let n = chars.length()
   let mut p = 0
   let mut neg = false
@@ -1170,7 +1217,7 @@ fn certificate_int_of_string(chars : Array[Char]) -> Int? {
 /// name of the SOS certificates. [String.sub] removes the first byte of the
 /// UTF-8 encoding: when the first character is not ASCII, the rest starts
 /// with a continuation byte, which [int_of_string] rejects.
-fn certificate_index_of_var(s : String) -> Int raise {
+fn certificate_index_of_var(s : String) -> Int32 raise {
   let chars = s.to_array()
   if chars.length() < 1 {
     raise @clib.InvalidArgument("String.sub / Bytes.sub")
@@ -1190,7 +1237,8 @@ fn certificate_term_to_q_expr(
   t : @micromega_core.Term,
 ) -> @micromega_core.PExpr[@micromega_core.Q] raise {
   match t {
-    @micromega_core.Const(n) => @micromega_core.PEc(@micromega_core.CamlToCoq::q(n))
+    @micromega_core.Const(n) =>
+      @micromega_core.PEc(@micromega_core.CamlToCoq::q(n))
     @micromega_core.Zero =>
       @micromega_core.PEc(@micromega_core.CamlToCoq::q(@zarith.Q::zero()))
     @micromega_core.Var(s) =>
@@ -1207,7 +1255,8 @@ fn certificate_term_to_q_expr(
       let e1 = certificate_term_to_q_expr(p1)
       @micromega_core.PEadd(e1, e2)
     }
-    @micromega_core.Opp(p) => @micromega_core.PEopp(certificate_term_to_q_expr(p))
+    @micromega_core.Opp(p) =>
+      @micromega_core.PEopp(certificate_term_to_q_expr(p))
     @micromega_core.Pow((t, n)) => {
       let nn = @micromega_core.CamlToCoq::n(n)
       @micromega_core.PEpow(certificate_term_to_q_expr(t), nn)
@@ -1240,10 +1289,11 @@ fn certificate_term_to_q_pol(
 
 ///|
 /// [product l]
-fn[C] certificate_product(l : @list.List[Int]) -> @micromega_core.Psatz[C] {
+fn[C] certificate_product(l : @list.List[Int32]) -> @micromega_core.Psatz[C] {
   match l {
     Empty => @micromega_core.PsatzZ
-    More(i, tail=Empty) => @micromega_core.PsatzIn(@micromega_core.CamlToCoq::nat(i))
+    More(i, tail=Empty) =>
+      @micromega_core.PsatzIn(@micromega_core.CamlToCoq::nat(i))
     More(i, tail=l) =>
       @micromega_core.PsatzMulE(
         @micromega_core.PsatzIn(@micromega_core.CamlToCoq::nat(i)),
@@ -1316,7 +1366,8 @@ fn certificate_term_to_z_expr(
       let e1 = certificate_term_to_z_expr(p1)
       @micromega_core.PEadd(e1, e2)
     }
-    @micromega_core.Opp(p) => @micromega_core.PEopp(certificate_term_to_z_expr(p))
+    @micromega_core.Opp(p) =>
+      @micromega_core.PEopp(certificate_term_to_z_expr(p))
     @micromega_core.Pow((t, n)) => {
       let nn = @micromega_core.CamlToCoq::n(n)
       @micromega_core.PEpow(certificate_term_to_z_expr(t), nn)
@@ -1366,7 +1417,9 @@ pub fn Certificate::z_cert_of_pos(
         if n.compare(@zarith.Q::zero()) == 0 {
           @micromega_core.PsatzZ
         } else {
-          @micromega_core.PsatzC(@micromega_core.CamlToCoq::bigint(n.to_bigint()))
+          @micromega_core.PsatzC(
+            @micromega_core.CamlToCoq::bigint(n.to_bigint()),
+          )
         }
       Square(t) => @micromega_core.PsatzSquare(certificate_term_to_z_pol(t))
       Eqmul(t, y) => {
@@ -1405,14 +1458,14 @@ pub fn Certificate::z_cert_of_pos(
 /// The inner [pivot v (a, c1, p1) (c2, p2)]: proof generating pivoting over
 /// variable v (assumes [a] is the non-zero coefficient for [v] in [c1]).
 fn certificate_pivot_raw(
-  v : Int,
+  v : Int32,
   acp1 : (@zarith.Q, Cstr, PrfRule),
   cp2 : (Cstr, PrfRule),
 ) -> (Cstr, PrfRule)? {
   let (a, c1, p1) = acp1
   let (c2, p2) = cp2
-  let { coeffs: v1, op: op1, cst: n1 } = c1
-  let { coeffs: v2, op: op2, cst: n2 } = c2
+  let { coeffs: v1, op: op1, cst: n1, } = c1
+  let { coeffs: v2, op: op2, cst: n2, } = c2
   if op1 != Eq {
     abort("Assert_failure certificate.ml: pivot")
   }
@@ -1447,7 +1500,7 @@ fn certificate_pivot_raw(
 ///|
 /// [pivot v c1 c2]
 fn certificate_pivot(
-  v : Int,
+  v : Int32,
   c1 : (@zarith.Q, Cstr, PrfRule),
   c2 : (Cstr, PrfRule),
 ) -> (Cstr, PrfRule)? {
@@ -1458,7 +1511,9 @@ fn certificate_pivot(
       if Vect::get(v, c.coeffs).equal(@zarith.Q::zero()) {
         ()
       } else {
-        vect_printf("pivot error " + vect_sprint(polynomial_output_cstr, c) + "\n")
+        vect_printf(
+          "pivot error " + vect_sprint(polynomial_output_cstr, c) + "\n",
+        )
       }
   }
   res
@@ -1487,7 +1542,7 @@ fn certificate_ext_gcd(
 fn certificate_extract_coprime(
   cp1 : (Cstr, PrfRule),
   cp2 : (Cstr, PrfRule),
-) -> (Int, @zarith.Q, @zarith.Q)? {
+) -> (Int32, @zarith.Q, @zarith.Q)? {
   let (c1, _) = cp1
   let (c2, _) = cp2
   if c1.op != Eq {
@@ -1495,8 +1550,10 @@ fn certificate_extract_coprime(
   }
   if c2.op == Eq {
     Vect::exists2(
-      (n1, n2) => @zarith.z_compare(@zarith.z_gcd(n1.num(), n2.num()), @zarith.z_one()) ==
-        0,
+      (n1, n2) => {
+        @zarith.z_compare(@zarith.z_gcd(n1.num(), n2.num()), @zarith.z_one()) ==
+        0
+      },
       c1.coeffs,
       c2.coeffs,
     )
@@ -1510,14 +1567,14 @@ fn certificate_extract_coprime(
 fn certificate_extract_coprime_equation(
   psys : @list.List[(Cstr, PrfRule)],
 ) -> (
-  ((Int, @zarith.Q, @zarith.Q), (Cstr, PrfRule), (Cstr, PrfRule))?,
+  ((Int32, @zarith.Q, @zarith.Q), (Cstr, PrfRule), (Cstr, PrfRule))?,
   @list.List[(Cstr, PrfRule)],
 ) {
   fn xextract2(
     rl : @list.List[(Cstr, PrfRule)],
     l : @list.List[(Cstr, PrfRule)],
   ) -> (
-    ((Int, @zarith.Q, @zarith.Q), (Cstr, PrfRule), (Cstr, PrfRule))?,
+    ((Int32, @zarith.Q, @zarith.Q), (Cstr, PrfRule), (Cstr, PrfRule))?,
     @list.List[(Cstr, PrfRule)],
   ) {
     match l {
@@ -1544,7 +1601,7 @@ fn certificate_extract_coprime_equation(
 ///|
 /// [pivot_sys v (cstr, prf) psys]
 fn certificate_pivot_sys(
-  v : Int,
+  v : Int32,
   cp : (Cstr, PrfRule),
   psys : @list.List[(Cstr, PrfRule)],
 ) -> @list.List[(Cstr, PrfRule)] raise {
@@ -1597,10 +1654,12 @@ fn certificate_reduce_unary(
     let (cstr, _) = cp
     if cstr.op == Eq {
       Vect::find(
-        (v, n) => if n.equal(@zarith.Q::one()) || n.equal(@zarith.Q::minus_one()) {
-          Some(v)
-        } else {
-          None
+        (v, n) => {
+          if n.equal(@zarith.Q::one()) || n.equal(@zarith.Q::minus_one()) {
+            Some(v)
+          } else {
+            None
+          }
         },
         cstr.coeffs,
       )
@@ -1627,7 +1686,7 @@ fn certificate_reduce_var_change(
 ) -> @list.List[(Cstr, PrfRule)]? raise {
   fn rel_prime_vect(
     vect : Vect,
-  ) -> ((Int, @bigint.BigInt), (Int, @bigint.BigInt))? {
+  ) -> ((Int32, @bigint.BigInt), (Int32, @bigint.BigInt))? {
     match Vect::choose(vect) {
       None => None
       Some((x, v, vect)) => {
@@ -1667,18 +1726,26 @@ fn certificate_reduce_var_change(
       let (l1, l2) = (@zarith.Q::of_bigint(l1), @zarith.Q::of_bigint(l2))
       let pivot_eq : ((Cstr, PrfRule)) -> (Cstr, PrfRule)? raise Failure = cpp => {
         let (cp, pp) = cpp
-        let { coeffs, op, cst } = cp
+        let { coeffs, op, cst, } = cp
         let vx = Vect::get(x, coeffs)
         let vxp = Vect::get(xp, coeffs)
         let m = (vx * l1 + vxp * l2).neg()
         Some(
           (
-            { coeffs: Vect::add(Vect::mul(m, c.coeffs), coeffs), op, cst: m * c.cst + cst },
+            {
+              coeffs: Vect::add(Vect::mul(m, c.coeffs), coeffs),
+              op,
+              cst: m * c.cst + cst,
+            },
             ProofFormat::add_proof(ProofFormat::mul_cst_proof(m, p), pp),
           ),
         )
       }
-      Some(certificate_apply_and_normalise(certificate_check_int_sat, pivot_eq, sys))
+      Some(
+        certificate_apply_and_normalise(
+          certificate_check_int_sat, pivot_eq, sys,
+        ),
+      )
     }
   }
 }
@@ -1691,9 +1758,7 @@ fn certificate_reduction_equations_raw(
   let funs : @list.List[
     (@list.List[(Cstr, PrfRule)]) -> @list.List[(Cstr, PrfRule)]? raise,
   ] = @list.List([
-    certificate_reduce_unary,
-    certificate_reduce_coprime,
-    certificate_reduce_var_change,
+    certificate_reduce_unary, certificate_reduce_coprime, certificate_reduce_var_change,
   ])
   @micromega_core.iterate_until_stable(
     x => @micromega_core.app_funs(funs, x),
@@ -1707,17 +1772,18 @@ fn certificate_reduction_equations(
   psys : @list.List[(Cstr, PrfRule)],
 ) -> @list.List[(Cstr, PrfRule)] raise {
   certificate_tr_cstr_sys(
-    "reduction_equations",
-    certificate_reduction_equations_raw,
-    psys,
+    "reduction_equations", certificate_reduction_equations_raw, psys,
   )
 }
 
 ///|
 /// [xlia env sys]
-fn certificate_xlia(env : ProofFormatEnv, sys : @list.List[WithProof]) -> ZRes raise {
+fn certificate_xlia(
+  env : ProofFormatEnv,
+  sys : @list.List[WithProof],
+) -> ZRes raise {
   let sys = certificate_make_cstr_system(sys)
-  let reduced = try certificate_reduction_equations(sys) catch {
+  let reduced = certificate_reduction_equations(sys) catch {
     CertificateFoundProof(prf) =>
       return Prf(ProofFormat::compile_proof(env, Step(0, prf, Done)))
     e => raise e
@@ -1732,7 +1798,7 @@ fn certificate_xlia(env : ProofFormatEnv, sys : @list.List[WithProof]) -> ZRes r
 ///|
 /// The counter standing for the random part of [Filename.temp_file] (see
 /// the header).
-let certificate_temp_counter : Ref[Int] = { val: 0 }
+let certificate_temp_counter : Ref[Int32] = { val: 0, }
 
 ///|
 /// [Filename.temp_file ~temp_dir:(Sys.getcwd ()) prefix suffix] (see the
@@ -1755,17 +1821,22 @@ fn certificate_gen_bench(
   dump_file : @library.Getter[String?],
   tac : String,
   prover : (
-    Int,
+    Int32,
     @list.List[(@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1)],
   ) -> ZRes raise,
-  prfdepth : Int,
-  sys : @list.List[(@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1)],
+  prfdepth : Int32,
+  sys : @list.List[
+    (@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1),
+  ],
 ) -> ZRes raise {
   let res = prover(prfdepth, sys)
   match (dump_file.get)() {
     None => ()
     Some(file) => {
-      let o = @vernac.system_open_out(certificate_temp_file(file, ".v"), truncate=true)
+      let o = @vernac.system_open_out(
+        certificate_temp_file(file, ".v"),
+        truncate=true,
+      )
       let (_, sys) = certificate_develop_constraints(
         prfdepth,
         certificate_z_spec(),
@@ -1791,7 +1862,9 @@ fn certificate_gen_bench(
 
 ///|
 /// [normalise sys]
-fn certificate_normalise_raw(sys : @list.List[WithProof]) -> @list.List[WithProof] raise {
+fn certificate_normalise_raw(
+  sys : @list.List[WithProof],
+) -> @list.List[WithProof] raise {
   sys.fold(init=@list.List([]), (acc, s) => {
     match WithProof::cutting_plane(s) {
       None => acc.prepend(s)
@@ -1802,14 +1875,16 @@ fn certificate_normalise_raw(sys : @list.List[WithProof]) -> @list.List[WithProo
 
 ///|
 /// [normalise] (traced)
-fn certificate_normalise(sys : @list.List[WithProof]) -> @list.List[WithProof] raise {
+fn certificate_normalise(
+  sys : @list.List[WithProof],
+) -> @list.List[WithProof] raise {
   certificate_tr_sys("normalise", certificate_normalise_raw, sys)
 }
 
 ///|
 /// [try_pivot qx wp wp']
 fn certificate_try_pivot(
-  qx : (@zarith.Q, Int),
+  qx : (@zarith.Q, Int32),
   wp : WithProof,
   wpp : WithProof,
 ) -> WithProof? raise Failure {
@@ -1831,9 +1906,9 @@ fn certificate_fourier_small_raw(
 ) -> @list.List[WithProof] raise {
   let gen_pivot = (
     acc : @sorted_set.SortedSet[WithProof],
-    qx : (@zarith.Q, Int),
+    qx : (@zarith.Q, Int32),
     wp : WithProof,
-    l : @list.List[((Int, (@zarith.Q, Int)), WithProof)],
+    l : @list.List[((Int32, (@zarith.Q, Int32)), WithProof)],
   ) => {
     let fold = (acc : @sorted_set.SortedSet[WithProof], wpp : WithProof) => {
       match certificate_try_pivot(qx, wp, wpp) {
@@ -1846,7 +1921,7 @@ fn certificate_fourier_small_raw(
   }
   fn all_pivots(
     acc : @sorted_set.SortedSet[WithProof],
-    l : @list.List[((Int, (@zarith.Q, Int)), WithProof)],
+    l : @list.List[((Int32, (@zarith.Q, Int32)), WithProof)],
   ) -> @sorted_set.SortedSet[WithProof] raise {
     match l {
       Empty => acc
@@ -1861,7 +1936,9 @@ fn certificate_fourier_small_raw(
 
 ///|
 /// [fourier_small] (traced)
-fn certificate_fourier_small(sys : @list.List[WithProof]) -> @list.List[WithProof] raise {
+fn certificate_fourier_small(
+  sys : @list.List[WithProof],
+) -> @list.List[WithProof] raise {
   certificate_tr_sys("fourier_small", certificate_fourier_small_raw, sys)
 }
 
@@ -1873,7 +1950,9 @@ fn[A] certificate_rev_concat(l : @list.List[@list.List[A]]) -> @list.List[A] {
 
 ///|
 /// [pre_process sys]
-fn certificate_pre_process(sys : @list.List[WithProof]) -> @list.List[WithProof] raise {
+fn certificate_pre_process(
+  sys : @list.List[WithProof],
+) -> @list.List[WithProof] raise {
   let sys = certificate_normalise(sys)
   let bnd1 = certificate_bound_monomials(sys)
   let sys1 = certificate_normalise(certificate_subst(sys.rev_concat(bnd1)))
@@ -1888,8 +1967,10 @@ fn certificate_pre_process(sys : @list.List[WithProof]) -> @list.List[WithProof]
 ///|
 /// The prover [lia] (without [gen_bench])
 fn certificate_lia_raw(
-  prfdepth : Int,
-  sys : @list.List[(@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1)],
+  prfdepth : Int32,
+  sys : @list.List[
+    (@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1),
+  ],
 ) -> ZRes raise {
   let (env, sys) = certificate_develop_constraints(
     prfdepth,
@@ -1900,14 +1981,18 @@ fn certificate_lia_raw(
     vect_printf("Input problem\n")
     sys.each(s => vect_printf(vect_sprint(WithProof::output, s) + "\n"))
     vect_printf("Input problem\n")
-    let string_of_op = (op : PolOp) => match op {
-      Eq => "="
-      Ge => ">="
-      Gt => ">"
+    let string_of_op = (op : PolOp) => {
+      match op {
+        Eq => "="
+        Ge => ">="
+        Gt => ">"
+      }
     }
     sys.each(wp => {
       let ((p, op), _) = WithProof::repr(wp)
-      vect_printf("(assert (\{string_of_op(op)} " + vect_sprint(Vect::pp_smt, p) + "))\n")
+      vect_printf(
+        "(assert (\{string_of_op(op)} " + vect_sprint(Vect::pp_smt, p) + "))\n",
+      )
     })
   }
   let sys = certificate_pre_process(sys)
@@ -1917,8 +2002,10 @@ fn certificate_lia_raw(
 ///|
 /// The prover [nlia] (without [gen_bench])
 fn certificate_nlia_raw(
-  prfdepth : Int,
-  sys : @list.List[(@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1)],
+  prfdepth : Int32,
+  sys : @list.List[
+    (@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1),
+  ],
 ) -> ZRes raise {
   let (env, sys) = certificate_develop_constraints(
     prfdepth,
@@ -1954,8 +2041,10 @@ fn certificate_nlia_raw(
 /// [Certificate.lia depth sys]: an unsat proof for the linear constraints
 /// in [sys]
 pub fn Certificate::lia(
-  prfdepth : Int,
-  sys : @list.List[(@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1)],
+  prfdepth : Int32,
+  sys : @list.List[
+    (@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1),
+  ],
 ) -> ZRes raise {
   Certificate::lia_dumped_to(certificate_dump_file, prfdepth, sys)
 }
@@ -1965,8 +2054,10 @@ pub fn Certificate::lia(
 /// the header)
 pub fn Certificate::lia_dumped_to(
   dump_file : @library.Getter[String?],
-  prfdepth : Int,
-  sys : @list.List[(@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1)],
+  prfdepth : Int32,
+  sys : @list.List[
+    (@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1),
+  ],
 ) -> ZRes raise {
   certificate_gen_bench(dump_file, "lia", certificate_lia_raw, prfdepth, sys)
 }
@@ -1975,8 +2066,10 @@ pub fn Certificate::lia_dumped_to(
 /// [Certificate.nlia depth sys]: an unsat proof for the non-linear
 /// constraints in [sys] (incomplete: the problem is undecidable)
 pub fn Certificate::nlia(
-  prfdepth : Int,
-  sys : @list.List[(@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1)],
+  prfdepth : Int32,
+  sys : @list.List[
+    (@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1),
+  ],
 ) -> ZRes raise {
   Certificate::nlia_dumped_to(certificate_dump_file, prfdepth, sys)
 }
@@ -1986,8 +2079,10 @@ pub fn Certificate::nlia(
 /// the header)
 pub fn Certificate::nlia_dumped_to(
   dump_file : @library.Getter[String?],
-  prfdepth : Int,
-  sys : @list.List[(@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1)],
+  prfdepth : Int32,
+  sys : @list.List[
+    (@micromega_core.PExpr[@micromega_core.Z], @micromega_core.Op1),
+  ],
 ) -> ZRes raise {
   certificate_gen_bench(dump_file, "nia", certificate_nlia_raw, prfdepth, sys)
 }

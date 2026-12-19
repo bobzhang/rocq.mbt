@@ -110,7 +110,7 @@ pub fn glob_buffer_contents(name : String) -> String? {
 fn dglob_default_open_out(name : String) -> GlobChannel {
   let b = StringBuilder()
   dglob_buffers.set(name, b)
-  { output_string: s => b.write_string(s), close_out: () => () }
+  { output_string: s => b.write_string(s), close_out: () => (), }
 }
 
 ///|
@@ -128,10 +128,12 @@ pub fn set_glob_open_out(f : (String) -> GlobChannel raise) -> Unit {
 
 ///|
 /// [Digest.to_hex (Digest.file f)]
-let dglob_digest_file : Ref[(String) -> String raise] = Ref(f => abort(
-  "Dumpglob: no file digest function installed (set_glob_digest_file) for " +
-  f,
-))
+let dglob_digest_file : Ref[(String) -> String raise] = Ref(f => {
+  abort(
+    "Dumpglob: no file digest function installed (set_glob_digest_file) for " +
+    f,
+  )
+})
 
 ///|
 /// Install the function computing the hexadecimal MD5 digest of a file
@@ -208,7 +210,7 @@ pub fn push_output(g : GlobOutput) -> Unit raise {
   let g = match g {
     NoGlob => StNoGlob
     Feedback => StFeedback
-    MultFiles({ vofile, vfile }) => {
+    MultFiles({ vofile, vfile, }) => {
       let ch = (dglob_open_out.val)(dglob_chop_extension(vofile) + ".glob")
       (ch.output_string)("DIGEST ")
       (ch.output_string)((dglob_digest_file.val)(vfile))
@@ -330,10 +332,7 @@ pub fn type_of_global_ref(gr : @kernel.GlobRef) -> String {
         "var" + dglob_type_of_logical_kind(knd)
       }
       IndRef(ind) => {
-        let (mib, oib) = @kernel.lookup_mind_specif(
-          @library.Global::env(),
-          ind,
-        )
+        let (mib, oib) = @kernel.lookup_mind_specif(@library.Global::env(), ind)
         if !(oib.mind_record is NotRecord) {
           match mib.mind_finite {
             Finite => "indrec"
@@ -368,7 +367,7 @@ fn dglob_remove_sections(dir : @kernel.DirPath) -> @kernel.DirPath {
 
 ///|
 /// [interval]
-fn dglob_interval(loc : @lib.Loc) -> (Int, Int) {
+fn dglob_interval(loc : @lib.Loc) -> (Int32, Int32) {
   let (loc1, loc2) = loc.unloc()
   (loc1, loc2 - 1)
 }
@@ -406,7 +405,10 @@ pub fn dump_reference(loc? : @lib.Loc, ident : String, ty : RefType) -> Unit {
 
 ///|
 /// [dump_secvar]
-pub fn dump_secvar(loc? : @lib.Loc, id : String) -> Unit raise @library.NotFound {
+pub fn dump_secvar(
+  loc? : @lib.Loc,
+  id : String,
+) -> Unit raise @library.NotFound {
   dump_reference(
     loc?,
     @library.string_of_qualid(variable_secpath(id)),
@@ -459,7 +461,7 @@ fn dglob_cook_notation(
   ntn : Notation,
   sc : String?,
 ) -> String raise @library.NotFound {
-  let { ntn_entry: from, ntn_key: df } = ntn
+  let { ntn_entry: from, ntn_key: df, } = ntn
   let df = df.to_array()
   let out = StringBuilder()
   let l = df.length() - 1
@@ -511,7 +513,7 @@ fn dglob_cook_notation(
 ///|
 /// [dump_notation_location posl df (((path,secpath,_),_),sc)]
 pub fn dump_notation_location(
-  posl : @list.List[(Int, Int)],
+  posl : @list.List[(Int32, Int32)],
   df : Notation,
   loc_sc : (((@kernel.DirPath, @kernel.DirPath, @lib.Loc?), String), String?),
 ) -> Unit raise @library.NotFound {
@@ -520,13 +522,9 @@ pub fn dump_notation_location(
     let path = path.to_string_ocaml()
     let secpath = secpath.to_string_ocaml()
     let df = dglob_cook_notation(df, sc)
-    posl.each(l => dglob_dump_ref(
-      loc=@lib.Loc::make_loc(l.0, l.1),
-      path,
-      secpath,
-      df,
-      "not",
-    ))
+    posl.each(l => {
+      dglob_dump_ref(loc=@lib.Loc::make_loc(l.0, l.1), path, secpath, df, "not")
+    })
   }
 }
 

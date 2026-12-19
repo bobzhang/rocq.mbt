@@ -66,11 +66,16 @@ pub let raw_sort_printer : SortPrinter = {
 
 ///|
 /// Univ.Universe.pr
-pub fn pr_universe(prl : (@kernel.Level) -> @lib.Pp, u : @kernel.Universe) -> @lib.Pp {
-  let pe = (e : (@kernel.Level, Int32)) => if e.1 == 0 {
-    prl(e.0)
-  } else {
-    prl(e.0) + @lib.str("+" + e.1.to_string())
+pub fn pr_universe(
+  prl : (@kernel.Level) -> @lib.Pp,
+  u : @kernel.Universe,
+) -> @lib.Pp {
+  let pe = (e : (@kernel.Level, Int32)) => {
+    if e.1 == 0 {
+      prl(e.0)
+    } else {
+      prl(e.0) + @lib.str("+" + e.1.to_string())
+    }
   }
   if u.exprs.length() == 1 {
     pe(u.exprs[0])
@@ -120,9 +125,7 @@ pub fn qualid_of_level(
 ) -> @library.Qualid? {
   match l.name() {
     Some(qid) =>
-      Some(
-        @library.Nametab::shortest_qualid_of_universe(binders.ubinders, qid),
-      ) catch {
+      Some(@library.Nametab::shortest_qualid_of_universe(binders.ubinders, qid)) catch {
         _ => None
       }
     None => None
@@ -132,7 +135,7 @@ pub fn qualid_of_level(
 ///|
 /// UnivNames.pr_level_with_global_universes
 pub fn pr_level_with_global_universes(
-  binders? : UniverseBinders = empty_binders,
+  binders~ : UniverseBinders = empty_binders,
   l : @kernel.Level,
 ) -> @lib.Pp {
   match qualid_of_level(binders, l) {
@@ -157,7 +160,7 @@ pub fn qualid_of_quality(
 ///|
 /// UnivNames.pr_quality_with_global_universes
 pub fn pr_quality_with_global_universes(
-  binders? : UniverseBinders = empty_binders,
+  binders~ : UniverseBinders = empty_binders,
   q : @kernel.Quality,
 ) -> @lib.Pp {
   match qualid_of_quality(binders, q) {

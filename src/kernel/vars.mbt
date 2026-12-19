@@ -385,7 +385,10 @@ fn map_annots_relevance(
 ///|
 /// Vars.map_constr_relevance: apply [f] to the relevance annotations at the
 /// head of [c].
-pub fn map_constr_relevance(f : (Relevance) -> Relevance raise?, c : Constr) -> Constr raise? {
+pub fn map_constr_relevance(
+  f : (Relevance) -> Relevance raise?,
+  c : Constr,
+) -> Constr raise? {
   match c {
     Prod(na, x, y) => {
       let na2 = map_annot_relevance(f, na)

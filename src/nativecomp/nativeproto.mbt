@@ -13,7 +13,7 @@
 ///|
 pub(all) enum WorkerRequest {
   Instantiate(String, Bytes)
-  Call(Int, String, Array[Int64])
+  Call(Int32, String, Array[Int64])
 }
 
 ///|
@@ -65,11 +65,11 @@ pub fn encode_reply(r : Result[Int64, String]) -> Bytes {
 ///|
 priv struct ProtoReader {
   b : Bytes
-  mut pos : Int
+  mut pos : Int32
 }
 
 ///|
-fn ProtoReader::byte(self : ProtoReader) -> Int raise NativeError {
+fn ProtoReader::byte(self : ProtoReader) -> Int32 raise NativeError {
   guard self.pos < self.b.length() else {
     raise NativeError("native worker: truncated message")
   }
@@ -79,7 +79,7 @@ fn ProtoReader::byte(self : ProtoReader) -> Int raise NativeError {
 }
 
 ///|
-fn ProtoReader::int(self : ProtoReader) -> Int raise NativeError {
+fn ProtoReader::int(self : ProtoReader) -> Int32 raise NativeError {
   let mut v = 0
   for i in 0..<4 {
     v = v | (self.byte() << (8 * i))
@@ -123,7 +123,7 @@ fn ProtoReader::finish(self : ProtoReader) -> Unit raise NativeError {
 
 ///|
 pub fn decode_request(b : Bytes) -> WorkerRequest raise NativeError {
-  let r = { b, pos: 0 }
+  let r = { b, pos: 0, }
   let req = match r.byte() {
     1 => {
       let name = r.string()
@@ -151,7 +151,7 @@ pub fn decode_request(b : Bytes) -> WorkerRequest raise NativeError {
 
 ///|
 pub fn decode_reply(b : Bytes) -> Result[Int64, String] raise NativeError {
-  let r = { b, pos: 0 }
+  let r = { b, pos: 0, }
   let rep = match r.byte() {
     0 => Ok(r.int64())
     1 => Err(r.string())

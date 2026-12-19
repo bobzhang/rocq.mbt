@@ -39,11 +39,11 @@ fn[A] t2extravals_return(x : A) -> @engine.Tactic[A] {
 /// Embed all Ltac2 data into Values
 fn t2extravals_to_lvar(ist : Environment) -> @pretyping.LtacVarMap {
   let lfun = set_env(ist, @sorted_map.SortedMap::empty())
-  { ..@pretyping.empty_lvar, ltac_genargs: lfun }
+  { ..@pretyping.empty_lvar, ltac_genargs: lfun, }
 }
 
 ///|
-fn t2extravals_gtypref(kn : @kernel.KerName) -> GlbTypexpr[Int] {
+fn t2extravals_gtypref(kn : @kernel.KerName) -> GlbTypexpr[Int32] {
   GTypRef(Other(kn), @list.List([]))
 }
 
@@ -79,7 +79,7 @@ fn t2extravals_intern_constr(
 fn t2extravals_intern_constr_tacexpr(
   ist : @interp.GlobSign,
   c : @interp.ConstrExpr,
-) -> (OrGlbTacexpr[@pretyping.GlobConstr], GlbTypexpr[Int]) raise {
+) -> (OrGlbTacexpr[@pretyping.GlobConstr], GlbTypexpr[Int32]) raise {
   let c = t2extravals_intern_constr(ist, c)
   let v = t2extravals_of_glob_constr(c)
   (v, t2extravals_gtypref(refs_t_constr))
@@ -94,7 +94,12 @@ fn t2extravals_interp_constr(
   let ist = t2extravals_to_lvar(ist)
   pf_apply(catch_exceptions=true, (env, sigma) => {
     let (sigma, c) = @pretyping.understand_ltac(
-      flags, env, sigma, ist, WithoutTypeConstraint, c,
+      flags,
+      env,
+      sigma,
+      ist,
+      WithoutTypeConstraint,
+      c,
     )
     let c = of_constr(c)
     @engine.tcl_bind(@engine.PvUnsafe::tcl_evars(sigma), _ => {
@@ -114,12 +119,7 @@ fn t2extravals_define_constr() -> Unit {
   }
   let raw_print = (env, sigma, c) => {
     @lib.str("constr:(") +
-    @printing.pr_lconstr_expr(
-      flags=@printing.current_flags(),
-      env,
-      sigma,
-      c,
-    ) +
+    @printing.pr_lconstr_expr(flags=@printing.current_flags(), env, sigma, c) +
     @lib.str(")")
   }
   let subst = (subst, c) => {
@@ -148,12 +148,7 @@ fn t2extravals_define_open_constr() -> Unit {
   }
   let raw_print = (env, sigma, c) => {
     @lib.str("open_constr:(") +
-    @printing.pr_lconstr_expr(
-      flags=@printing.current_flags(),
-      env,
-      sigma,
-      c,
-    ) +
+    @printing.pr_lconstr_expr(flags=@printing.current_flags(), env, sigma, c) +
     @lib.str(")")
   }
   let subst = (subst, c) => {
@@ -273,7 +268,7 @@ fn t2extravals_define_preterm() -> Unit {
       untyped,
       genargs: set_env(env, @sorted_map.SortedMap::empty()),
     }
-    let c : @pretyping.ClosedGlobConstr = { closure, term: c }
+    let c : @pretyping.ClosedGlobConstr = { closure, term: c, }
     t2extravals_return(of_preterm(c))
   }
   let subst = (
@@ -311,12 +306,7 @@ fn t2extravals_define_preterm() -> Unit {
   }
   let raw_print = (env, sigma, c) => {
     @lib.str("preterm:(") +
-    @printing.pr_lconstr_expr(
-      flags=@printing.current_flags(),
-      env,
-      sigma,
-      c,
-    ) +
+    @printing.pr_lconstr_expr(flags=@printing.current_flags(), env, sigma, c) +
     @lib.str(")")
   }
   let obj : MlObject[
@@ -357,7 +347,8 @@ fn t2extravals_define_reference() -> Unit {
   }
   let print = (_ : @kernel.Env, _ : @engine.EvarMap, r : @kernel.GlobRef) => {
     match r {
-      VarRef(id) => @lib.str("reference:(") + @lib.str("&") + @lib.str(id) + @lib.str(")")
+      VarRef(id) =>
+        @lib.str("reference:(") + @lib.str("&") + @lib.str(id) + @lib.str(")")
       r => @lib.str("reference:(") + @printing.pr_global(r) + @lib.str(")")
     }
   }
@@ -466,7 +457,7 @@ fn t2extravals_register_ltac2_constr_interp() -> Unit {
       concl,
       tac,
     )
-    let j : @kernel.Judgment = { uj_val: c, uj_type: concl }
+    let j : @kernel.Judgment = { uj_val: c, uj_type: concl, }
     (j, sigma)
   }
   @pretyping.register_constr_interp0(wit_ltac2_constr, interp)
@@ -491,7 +482,7 @@ fn t2extravals_check_judge(
             _ => raise e
           }
       }
-      ({ ..j, uj_type: ty }, sigma)
+      ({ ..j, uj_type: ty, }, sigma)
     }
   }
 }
@@ -517,7 +508,7 @@ fn t2extravals_interp_constr_var_as_constr(
   let c = t2extravals_find_var(ist, id)
   let c = to_constr(c)
   let t = @pretyping.get_type_of(env, sigma, c)
-  let j : @kernel.Judgment = { uj_val: c, uj_type: t }
+  let j : @kernel.Judgment = { uj_val: c, uj_type: t, }
   t2extravals_check_judge(loc?, env, sigma, tycon, j)
 }
 
@@ -533,7 +524,7 @@ fn t2extravals_interp_preterm_var_as_constr(
   let ist = get_env(env.lfun())
   let env = env.renamed_env()
   let c = t2extravals_find_var(ist, id)
-  let { closure, term } = to_preterm(c)
+  let { closure, term, } = to_preterm(c)
   let vars : @pretyping.LtacVarMap = {
     ltac_constrs: closure.typed,
     ltac_uconstrs: closure.untyped,
@@ -611,7 +602,8 @@ fn t2extravals_register_var_quotation_interp() -> Unit {
         t2extravals_interp_constr_var_as_constr(loc?, env, sigma, tycon, id)
       PretermVar =>
         t2extravals_interp_preterm_var_as_constr(loc?, env, sigma, tycon, id)
-      HypVar => t2extravals_interp_hyp_var_as_constr(loc?, env, sigma, tycon, id)
+      HypVar =>
+        t2extravals_interp_hyp_var_as_constr(loc?, env, sigma, tycon, id)
       PatternVar => abort("Tac2extravals: assertion failed (pattern variable)")
     }
   }
@@ -620,7 +612,10 @@ fn t2extravals_register_var_quotation_interp() -> Unit {
 
 ///|
 fn t2extravals_register_ltac2_tac_interp() -> Unit {
-  let interp = (_ist : @sorted_map.SortedMap[String, @pretyping.Val], tac : GlbTacexpr) => {
+  let interp = (
+    _ist : @sorted_map.SortedMap[String, @pretyping.Val],
+    tac : GlbTacexpr,
+  ) => {
     // XXX should we be doing something with the ist?
     let tac = interp(empty_environment, tac)
     @engine.tcl_ignore(tac)
@@ -675,7 +670,9 @@ fn t2extravals_register_var_quotation_print() -> Unit {
       @lib.str("$") + ppkind + @lib.str(id)
     })
   }
-  @printing.register_constr_print(wit_ltac2_var_quotation, x => pr_raw(x), x => pr_glb(x))
+  @printing.register_constr_print(wit_ltac2_var_quotation, x => pr_raw(x), x => {
+    pr_glb(x)
+  })
 }
 
 ///|
@@ -747,7 +744,9 @@ fn t2extravals_register_ltac2_constr_print() -> Unit {
       ids + pr_glbexpr(avoid=@sorted_set.SortedSet::empty(), e)
     })
   }
-  @printing.register_constr_print(wit_ltac2_constr, x => pr_raw(x), x => pr_glb(x))
+  @printing.register_constr_print(wit_ltac2_constr, x => pr_raw(x), x => {
+    pr_glb(x)
+  })
 }
 
 ///|
@@ -762,7 +761,9 @@ fn t2extravals_register_ltac2_tac_print() -> Unit {
       pr_glbexpr(avoid=@sorted_set.SortedSet::empty(), e)
     })
   }
-  @tactics.Gentactic::register_print(wit_ltac2_tac, x => pr_raw(x), x => pr_glb(x))
+  @tactics.Gentactic::register_print(wit_ltac2_tac, x => pr_raw(x), x => {
+    pr_glb(x)
+  })
 }
 
 ///|

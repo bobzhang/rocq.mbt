@@ -72,8 +72,8 @@ pub(all) struct Metadata {
 /// [Monomial.t]: an array of exponents, whose first element is the total
 /// degree.
 #derive(Eq, Hash)
-pub struct Monomial {
-  priv m : Array[Int32]
+struct Monomial {
+  m : Array[Int32]
 }
 
 ///|

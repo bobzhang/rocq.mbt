@@ -23,20 +23,25 @@
 /// [Lexing.position]
 priv struct Position {
   pos_fname : String
-  pos_lnum : Int
-  pos_bol : Int
-  pos_cnum : Int
+  pos_lnum : Int32
+  pos_bol : Int32
+  pos_cnum : Int32
 }
 
 ///|
-let zero_pos : Position = { pos_fname: "", pos_lnum: 1, pos_bol: 0, pos_cnum: 0 }
+let zero_pos : Position = {
+  pos_fname: "",
+  pos_lnum: 1,
+  pos_bol: 0,
+  pos_cnum: 0,
+}
 
 ///|
 /// [Lexing.lexbuf] (see the header).
 priv struct Lexbuf {
   buf : String
-  mut start_pos : Int
-  mut curr_pos : Int
+  mut start_pos : Int32
+  mut curr_pos : Int32
   mut start_p : Position
   mut curr_p : Position
 }
@@ -45,7 +50,7 @@ priv struct Lexbuf {
 /// [Lexing.from_string s] (also [Lexing.from_channel] on a file whose
 /// contents are [s]).
 fn Lexbuf::from_string(s : String) -> Lexbuf {
-  { buf: s, start_pos: 0, curr_pos: 0, start_p: zero_pos, curr_p: zero_pos }
+  { buf: s, start_pos: 0, curr_pos: 0, start_p: zero_pos, curr_p: zero_pos, }
 }
 
 ///|
@@ -56,13 +61,13 @@ fn Lexbuf::lexeme(self : Lexbuf) -> String {
 
 ///|
 /// [Lexing.lexeme_char]
-fn Lexbuf::lexeme_char(self : Lexbuf, i : Int) -> Char {
+fn Lexbuf::lexeme_char(self : Lexbuf, i : Int32) -> Char {
   bch(self.buf, self.start_pos + i)
 }
 
 ///|
 /// [Lexing.lexeme_start]
-fn Lexbuf::lexeme_start(self : Lexbuf) -> Int {
+fn Lexbuf::lexeme_start(self : Lexbuf) -> Int32 {
   self.start_p.pos_cnum
 }
 
@@ -70,7 +75,7 @@ fn Lexbuf::lexeme_start(self : Lexbuf) -> Int {
 /// [Lexing.new_line]
 fn Lexbuf::new_line(self : Lexbuf) -> Unit {
   let lcp = self.curr_p
-  self.curr_p = { ..lcp, pos_lnum: lcp.pos_lnum + 1, pos_bol: lcp.pos_cnum }
+  self.curr_p = { ..lcp, pos_lnum: lcp.pos_lnum + 1, pos_bol: lcp.pos_cnum, }
 }
 
 // ---------------------------------------------------------------------------
@@ -92,7 +97,7 @@ priv enum Re {
 fn cset(ranges : Array[(Char, Char)]) -> FixedArray[Bool] {
   let s = FixedArray::make(256, false)
   for r in ranges {
-    for c in r.0.to_int()..=r.1.to_int() {
+    for c in r.0.to_int()..<=r.1.to_int() {
       s[c] = true
     }
   }
@@ -123,14 +128,14 @@ fn r_ch(c : Char) -> Re {
 
 ///|
 /// One byte given by its code.
-fn r_byte(n : Int) -> Re {
+fn r_byte(n : Int32) -> Re {
   let c = n.unsafe_to_char()
   r_set([(c, c)])
 }
 
 ///|
 /// A byte range given by codes.
-fn r_brange(a : Int, b : Int) -> Re {
+fn r_brange(a : Int32, b : Int32) -> Re {
   r_set([(a.unsafe_to_char(), b.unsafe_to_char())])
 }
 
@@ -179,7 +184,7 @@ let r_eps : Re = Seq([])
 
 ///|
 /// Union of two sorted arrays of distinct positions.
-fn pos_union(a : Array[Int], b : Array[Int]) -> Array[Int] {
+fn pos_union(a : Array[Int32], b : Array[Int32]) -> Array[Int32] {
   if a.is_empty() {
     return b
   }
@@ -208,7 +213,7 @@ fn pos_union(a : Array[Int], b : Array[Int]) -> Array[Int] {
 ///|
 /// The positions where a match of [re] starting at one of [starts]
 /// (sorted, distinct) can end.
-fn re_ends(re : Re, buf : String, starts : Array[Int]) -> Array[Int] {
+fn re_ends(re : Re, buf : String, starts : Array[Int32]) -> Array[Int32] {
   if starts.is_empty() {
     return starts
   }
@@ -295,7 +300,7 @@ fn re_ends(re : Re, buf : String, starts : Array[Int]) -> Array[Int] {
 
 ///|
 /// The ocamllex engine (see the header): returns the index of the rule.
-fn Lexbuf::lex(self : Lexbuf, rules : Array[Re]) -> Int raise {
+fn Lexbuf::lex(self : Lexbuf, rules : Array[Re]) -> Int32 raise {
   let start = self.curr_pos
   self.start_pos = start
   let mut best = -1
@@ -315,6 +320,6 @@ fn Lexbuf::lex(self : Lexbuf, rules : Array[Re]) -> Int raise {
   }
   self.curr_pos = best_end
   self.start_p = self.curr_p
-  self.curr_p = { ..self.curr_p, pos_cnum: best_end }
+  self.curr_p = { ..self.curr_p, pos_cnum: best_end, }
   best
 }

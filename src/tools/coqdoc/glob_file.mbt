@@ -19,8 +19,14 @@
 ///|
 fn type_of_string(s : String) -> EntryType raise {
   match s {
-    "def" | "coe" | "subclass" | "canonstruc" | "fix" | "cofix" | "ex" | "scheme" =>
-      Definition
+    "def"
+    | "coe"
+    | "subclass"
+    | "canonstruc"
+    | "fix"
+    | "cofix"
+    | "ex"
+    | "scheme" => Definition
     "prf" | "thm" => Lemma
     "ind" | "variant" | "coind" => Inductive
     "constr" => Constructor
@@ -50,17 +56,14 @@ fn ill_formed_glob_file(f : String) -> Unit {
 ///|
 fn outdated_glob_file(f : String) -> Unit {
   eprint(
-    "Warning: " + f +
+    "Warning: " +
+    f +
     " not consistent with corresponding .v file (links will not be available)\n",
   )
 }
 
 ///|
-fn correct_file(
-  vfile : String?,
-  f : String,
-  c : InChannel,
-) -> Bool raise {
+fn correct_file(vfile : String?, f : String, c : InChannel) -> Bool raise {
   let s = c.input_line()
   if s.length() < 7 || bsub(s, 0, 7) != "DIGEST " {
     ill_formed_glob_file(f)
@@ -79,10 +82,10 @@ fn correct_file(
       }
       (Some(vfile), s) =>
         s == digest_hex(read_file(vfile)) ||
-        {
+        ({
           outdated_glob_file(f)
           false
-        }
+        })
     }
   }
 }
@@ -99,7 +102,7 @@ priv suberror ScanFailure {
 ///|
 priv struct Scanner {
   s : String
-  mut pos : Int
+  mut pos : Int32
 }
 
 ///|
@@ -126,7 +129,7 @@ fn Scanner::char(self : Scanner, c : Char) -> Unit raise {
 }
 
 ///|
-fn Scanner::int(self : Scanner) -> Int raise {
+fn Scanner::int(self : Scanner) -> Int32 raise {
   let n = self.s.length()
   let mut neg = false
   if self.pos >= n {
@@ -175,8 +178,8 @@ fn Scanner::string(self : Scanner) -> String {
 
 ///|
 /// [Scanf.sscanf s "R%d:%d %s %s %s %s" f]
-fn scan_ref(s : String) -> (Int, Int, String, String, String, String) raise {
-  let sc = { s, pos: 0 }
+fn scan_ref(s : String) -> (Int32, Int32, String, String, String, String) raise {
+  let sc = { s, pos: 0, }
   sc.char('R')
   let loc1 = sc.int()
   sc.char(':')
@@ -194,8 +197,8 @@ fn scan_ref(s : String) -> (Int, Int, String, String, String, String) raise {
 
 ///|
 /// [Scanf.sscanf s "%s %d:%d %s %s" f]
-fn scan_def(s : String) -> (String, Int, Int, String, String) raise {
-  let sc = { s, pos: 0 }
+fn scan_def(s : String) -> (String, Int32, Int32, String, String) raise {
+  let sc = { s, pos: 0, }
   let ty = sc.string()
   sc.skip_spaces()
   let loc1 = sc.int()
@@ -252,7 +255,7 @@ fn read_glob(vfile : String?, f : String) -> Unit raise {
                 EndOfFile => raise ScanFailure("end of input")
                 e => raise e
               }
-              for loc in loc1..=loc2 {
+              for loc in loc1..<=loc2 {
                 add_ref(cur_mod, loc, lib_dp, sp, id, type_of_string(ty))
                 // Also add an entry for each module mentioned in [lib_dp],
                 // to use in interpolation.
@@ -273,7 +276,7 @@ fn read_glob(vfile : String?, f : String) -> Unit raise {
               _ => ()
             }
           _ => {
-            let r = try Ok(scan_def(s)) catch { e => Err(e) }
+            let r = Ok(scan_def(s)) catch { e => Err(e) }
             match r {
               Ok((ty, loc1, loc2, sp, id)) =>
                 add_def(loc1, loc2, type_of_string(ty), sp, id)

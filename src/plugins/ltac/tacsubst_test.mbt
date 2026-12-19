@@ -37,7 +37,12 @@ fn tsub_test_ref(kn : @kernel.KerName) -> @ltac.GlobTacticArg {
 /// [TacsubstA.c] as a glob term.
 fn tsub_test_term() -> @ltac.GTrm {
   (
-    @lib.DAst::make(GRef(ConstRef(@kernel.KerPair::make1(tsub_test_kn(tsub_test_mpa, "c"))), None)),
+    @lib.DAst::make(
+      GRef(
+        ConstRef(@kernel.KerPair::make1(tsub_test_kn(tsub_test_mpa, "c"))),
+        None,
+      ),
+    ),
     None,
   )
 }
@@ -268,10 +273,10 @@ fn tsub_test_log_tac(s : String) -> @ltac.GlobTacticExpr {
 ///|
 /// The term [ltac:(tsub_test_log_tac(s))].
 fn tsub_test_log_term(s : String) -> @ltac.GTrm {
-  let g = @pretyping.GenConstr::glb(@ltac.wit_ltac_in_term, (
-    @sorted_set.SortedSet::empty(),
-    tsub_test_log_tac(s),
-  ))
+  let g = @pretyping.GenConstr::glb(
+    @ltac.wit_ltac_in_term,
+    (@sorted_set.SortedSet::empty(), tsub_test_log_tac(s)),
+  )
   (@lib.DAst::make(GGenarg(g)), None)
 }
 

@@ -50,7 +50,7 @@ priv struct DetypingFlg {
 
 ///|
 fn dt_nongoal(f : DetypingFlg) -> DetypingFlg {
-  { ..f, flg_isgoal: false }
+  { ..f, flg_isgoal: false, }
 }
 
 ///|
@@ -96,7 +96,7 @@ fn dt_instantiate_context(
       }
     }
   }
-  Some({ decls: @list.List(out) })
+  Some({ decls: @list.List(out), })
 }
 
 ///|
@@ -378,8 +378,8 @@ fn dt_next_name_away(
 ///|
 fn dt_set_name(na : @kernel.Name, decl : @kernel.RelDecl) -> @kernel.RelDecl {
   match decl {
-    LocalAssum(a, t) => LocalAssum({ ..a, name: na }, t)
-    LocalDef(a, b, t) => LocalDef({ ..a, name: na }, b, t)
+    LocalAssum(a, t) => LocalAssum({ ..a, name: na, }, t)
+    LocalDef(a, b, t) => LocalDef({ ..a, name: na, }, b, t)
   }
 }
 
@@ -394,7 +394,7 @@ fn dt_add_name(decl : @kernel.RelDecl, e : DtEnv) -> DtEnv {
 fn dt_index_name(
   na : @kernel.Name,
   l : @list.List[@kernel.Name],
-) -> Int raise DetypingFallback {
+) -> Int32 raise DetypingFallback {
   let mut i = 1
   for x in l {
     if x == na {
@@ -423,14 +423,14 @@ fn dt_name_fold_add(
 fn dt_encode_inductive(
   env : @kernel.Env,
   r : @lib.CAst[@library.FullPath],
-) -> (@kernel.Inductive, Array[Int]) raise {
+) -> (@kernel.Inductive, Array[Int32]) raise {
   let indsp = @library.Nametab::global_inductive(r)
   let constr_lengths = constructors_nrealargs(env, indsp)
   (indsp, constr_lengths)
 }
 
 ///|
-fn dt_isomorphic_to_tuple(lc : Array[Int]) -> Bool {
+fn dt_isomorphic_to_tuple(lc : Array[Int32]) -> Bool {
   lc.length() == 1
 }
 
@@ -453,23 +453,26 @@ fn dt_encode_tuple(
 /// [PrintingLet = Goptions.MakeRefTable(PrintingCasesLet)]: table for Cases
 /// printing under a "let" form.
 pub let printing_let : @library.Table[@kernel.Inductive] = @library.make_ref_table({
-  encode: dt_encode_tuple,
-  subst: @kernel.subst_ind,
-  check_local: (_, _) => (),
-  discharge: i => i,
-  printer: printing_inductive_printer,
-  key: ["Printing", "Let"],
-  title: "Types leading to a pretty-printing of Cases using a `let' form:",
-  member_message: (x, b) => @lib.str("Cases on elements of ") +
-    printing_inductive_printer(x) +
-    @lib.str(
-      if b {
-        " are printed using a `let' form"
-      } else {
-        " are not printed using a `let' form"
-      },
-    ),
-})
+    encode: dt_encode_tuple,
+    subst: @kernel.subst_ind,
+    check_local: (_, _) => (),
+    discharge: i => i,
+    printer: printing_inductive_printer,
+    key: ["Printing", "Let"],
+    title: "Types leading to a pretty-printing of Cases using a `let' form:",
+    member_message: (x, b) => {
+      @lib.str("Cases on elements of ") +
+      printing_inductive_printer(x) +
+      @lib.str(
+        if b {
+          " are printed using a `let' form"
+        } else {
+          " are not printed using a `let' form"
+        },
+      )
+    },
+  },
+)
 
 // ---------------------------------------------------------------------------
 // univ and sort detyping
@@ -517,10 +520,8 @@ fn dt_detype_quality(
 fn dt_detype_universe(
   sigma : @engine.EvarMap,
   u : @kernel.Universe,
-) -> GlobSortGen[@list.List[(GlobSortName, Int)]] {
-  UNamed(
-    @list.List(u.repr().map(p => (dt_detype_level_name(sigma, p.0), p.1))),
-  )
+) -> GlobSortGen[@list.List[(GlobSortName, Int32)]] {
+  UNamed(@list.List(u.repr().map(p => (dt_detype_level_name(sigma, p.0), p.1))))
 }
 
 ///|
@@ -558,7 +559,10 @@ pub fn detype_sort(
         }
         (q, dt_detype_universe(sigma, u))
       } else if sigma.is_rigid_qvar(q) {
-        (Some(dt_detype_qvar(sigma, q)), UAnonymous(rigid=@engine.univ_flexible))
+        (
+          Some(dt_detype_qvar(sigma, q)),
+          UAnonymous(rigid=@engine.univ_flexible),
+        )
       } else {
         glob_univ_sort
       }
@@ -637,7 +641,7 @@ fn dt_join_eqns(
 }
 
 ///|
-fn dt_number_of_patterns(eqn : DisjunctiveCasesClause) -> Int {
+fn dt_number_of_patterns(eqn : DisjunctiveCasesClause) -> Int32 {
   eqn.v.1.length()
 }
 
@@ -649,7 +653,7 @@ fn dt_is_default_candidate(eqn : DisjunctiveCasesClause) -> Bool {
 ///|
 fn dt_move_more_factorized_default_candidate_to_end(
   eqn : DisjunctiveCasesClause,
-  n : Int,
+  n : Int32,
   eqns : @list.List[DisjunctiveCasesClause],
 ) -> (Bool, DisjunctiveCasesClause?, @list.List[DisjunctiveCasesClause]) {
   match eqns {
@@ -718,14 +722,17 @@ pub fn factorize_eqns(
     rest = rest2
   }
   let eqns = found
-  let mk_anon = (patl : @list.List[CasesPattern]) => patl.map(_ => @lib.DAst::make(
-    PatVar(Anonymous),
-  ))
+  let mk_anon = (patl : @list.List[CasesPattern]) => {
+    patl.map(_ => @lib.DAst::make(PatVar(Anonymous)))
+  }
   if flags.allow_match_default_clause && !eqns.is_empty() {
     match dt_select_default_clause(eqns) {
       // At least two clauses and the last one is disjunctive with no
       // variables
-      (Some({ loc: gloc, v: (Empty, More(patl, tail=More(_)), rhs) }), More(_) as eqns) =>
+      (
+        Some({ loc: gloc, v: (Empty, More(patl, tail=More(_)), rhs), }),
+        More(_) as eqns,
+      ) =>
         eqns.concat(
           @list.List([
             @lib.CAst::make(
@@ -737,7 +744,10 @@ pub fn factorize_eqns(
       // Only one clause which is disjunctive with no variables: we keep at
       // least one constructor so that it is not interpreted as a dummy
       // "match"
-      (Some({ loc: gloc, v: (Empty, More(patl, tail=More(patl_, ..)), rhs) }), Empty) =>
+      (
+        Some({ loc: gloc, v: (Empty, More(patl, tail=More(patl_, ..)), rhs), }),
+        Empty,
+      ) =>
         @list.List([
           @lib.CAst::make(
             (@list.List([]), @list.List([patl, mk_anon(patl_)]), rhs),
@@ -832,19 +842,14 @@ fn dt_build_tree(
   ),
 ) -> @list.List[DtClause] raise DetypingFallback {
   let (ci, u, pms, cl) = case_
-  let cl = cl.mapi((i, br) => dt_robust_branch(
-    e.1.1,
-    sigma,
-    { ind: ci.ind, idx: i + 1 },
-    u,
-    pms,
-    br,
-  ))
+  let cl = cl.mapi((i, br) => {
+    dt_robust_branch(e.1.1, sigma, { ind: ci.ind, idx: i + 1, }, u, pms, br)
+  })
   let out : Array[DtClause] = []
   for i in 0..<cl.length() {
     let mkpat = (rhs : DtRhs, pl : @list.List[CasesPattern]) => {
       let na = dt_update_name(flags, sigma, na, rhs)
-      (na, @lib.DAst::make(PatCstr({ ind: ci.ind, idx: i + 1 }, pl, na)))
+      (na, @lib.DAst::make(PatCstr({ ind: ci.ind, idx: i + 1, }, pl, na)))
     }
     for x in dt_contract_branch(flags, e, sigma, mkpat, cl[i]) {
       out.push(x)
@@ -933,7 +938,10 @@ fn dt_contract_branch(
 // clauses
 
 ///|
-fn dt_is_nondep_branch(sigma : @engine.EvarMap, br : @kernel.CaseBranch) -> Bool {
+fn dt_is_nondep_branch(
+  sigma : @engine.EvarMap,
+  br : @kernel.CaseBranch,
+) -> Bool {
   @engine.Vars::noccur_between(sigma, 1, br.names.length(), br.body)
 }
 
@@ -1006,7 +1014,7 @@ fn dt_it_destRLambda_or_LetIn_names(
 
 ///|
 /// [Context.Rel.to_tags (List.firstn n ctx)]
-fn dt_to_tags(n : Int, ctx : @kernel.RelContext) -> @list.List[Bool] {
+fn dt_to_tags(n : Int32, ctx : @kernel.RelContext) -> @list.List[Bool] {
   let decls = ctx.decls.take(n).to_array()
   decls.rev_in_place()
   @list.List(decls.map(d => d is LocalDef(_)))
@@ -1095,9 +1103,7 @@ fn dt_detype_case(
       }
     }
   }
-  let (alias_, aliastyp, pred) = if synth_type &&
-    computable &&
-    bl.length() != 0 {
+  let (alias_, aliastyp, pred) = if synth_type && computable && bl.length() != 0 {
     (@kernel.Name::Anonymous, None, None)
   } else {
     let ind_tags = dt_get_ind_tag(env.1, ci.ind, p)
@@ -1145,11 +1151,11 @@ fn dt_detype_case(
       tag
     }
   }
-  let branch_term = (i : Int, br : @kernel.CaseBranch) => {
+  let branch_term = (i : Int32, br : @kernel.CaseBranch) => {
     let (ctx, body) = dt_robust_branch(
       env.1,
       sigma,
-      { ind: ci.ind, idx: i + 1 },
+      { ind: ci.ind, idx: i + 1, },
       univs,
       params,
       br,
@@ -1173,10 +1179,9 @@ fn dt_detype_case(
         if bl_.length() != constagsl.length() {
           abort("Detyping.detype_case: Array.map2: Invalid_argument")
         }
-        let nondepbrs = bl_.mapi((i, b) => dt_extract_nondep_branches(
-          b,
-          constagsl[i],
-        ))
+        let nondepbrs = bl_.mapi((i, b) => {
+          dt_extract_nondep_branches(b, constagsl[i])
+        })
         GIf(tomatch, (alias_, pred), nondepbrs[0], nondepbrs[1])
       } else {
         let eqnl = detype_eqns(constructs, (ci, univs, params, bl))
@@ -1212,13 +1217,19 @@ fn dt_pick_annot(
 ///|
 /// The partially applied [detype d] passed to [share_names], [detype_fix]
 /// and [detype_cofix].
-type DtDetype = (DetypingFlg, DetypingAvoid, DtEnv, @engine.EvarMap, @kernel.Constr) -> GlobConstr raise
+type DtDetype = (
+  DetypingFlg,
+  DetypingAvoid,
+  DtEnv,
+  @engine.EvarMap,
+  @kernel.Constr,
+) -> GlobConstr raise
 
 ///|
 fn dt_share_names(
   detype : DtDetype,
   flags : DetypingFlg,
-  n : Int,
+  n : Int32,
   l : @list.List[GlobDecl],
   avoid : DetypingAvoid,
   env : DtEnv,
@@ -1326,8 +1337,7 @@ fn dt_share_names(
     _ if n > 0 => {
       let t_ = whd_all(env.1, sigma, t)
       match @engine.kind(sigma, t_) {
-        Prod(_) =>
-          dt_share_names(detype, flags, n, l, avoid, env, sigma, c, t_)
+        Prod(_) => dt_share_names(detype, flags, n, l, avoid, env, sigma, c, t_)
         _ => {
           @lib.Feedback::msg_debug(
             @lib.strbrk("Detyping.detype: cannot factorize fix enough"),
@@ -1350,8 +1360,13 @@ fn dt_share_names(
 ///|
 /// [share_pattern_names detype n l avoid env sigma c t]
 pub fn[G, C, D, A, E, B] share_pattern_names(
-  detype : ((@engine.Generator[G], G), @list.List[@kernel.Name], C, ConstrPatternR[D]) -> A raise?,
-  n : Int,
+  detype : (
+    (@engine.Generator[G], G),
+    @list.List[@kernel.Name],
+    C,
+    ConstrPatternR[D],
+  ) -> A raise?,
+  n : Int32,
   l : @list.List[(@kernel.Name, E?, BindingKind, B?, A)],
   avoid : (@engine.Generator[G], G),
   env : @list.List[@kernel.Name],
@@ -1429,7 +1444,7 @@ fn dt_detype_fix(
   avoid : DetypingAvoid,
   env : DtEnv,
   sigma : @engine.EvarMap,
-  nvn : (Array[Int], Int),
+  nvn : (Array[Int32], Int32),
   rd : @kernel.RecDecl,
 ) -> GlobConstrR raise {
   let (vn, _) = nvn
@@ -1438,17 +1453,19 @@ fn dt_detype_fix(
   if rd.bodies.length() != n || vn.length() != n {
     abort("Detyping.detype_fix: Array.map3: Invalid_argument")
   }
-  let v = rd.bodies.mapi((k, c) => dt_share_names(
-    detype,
-    flags,
-    vn[k] + 1,
-    @list.List([]),
-    def_avoid,
-    def_env,
-    sigma,
-    c,
-    @engine.Vars::lift(n, rd.types[k]),
-  ))
+  let v = rd.bodies.mapi((k, c) => {
+    dt_share_names(
+      detype,
+      flags,
+      vn[k] + 1,
+      @list.List([]),
+      def_avoid,
+      def_env,
+      sigma,
+      c,
+      @engine.Vars::lift(n, rd.types[k]),
+    )
+  })
   GRec(
     GFix(vn.map(i => Some(i)), nvn.1),
     lfi.rev().to_array(),
@@ -1465,7 +1482,7 @@ fn dt_detype_cofix(
   avoid : DetypingAvoid,
   env : DtEnv,
   sigma : @engine.EvarMap,
-  n : Int,
+  n : Int32,
   rd : @kernel.RecDecl,
 ) -> GlobConstrR raise {
   let (def_avoid, def_env, lfi) = dt_fix_names(flags, avoid, env, rd)
@@ -1473,17 +1490,19 @@ fn dt_detype_cofix(
   if rd.bodies.length() != ntys {
     abort("Detyping.detype_cofix: Array.map2: Invalid_argument")
   }
-  let v = rd.bodies.mapi((k, c) => dt_share_names(
-    detype,
-    flags,
-    0,
-    @list.List([]),
-    def_avoid,
-    def_env,
-    sigma,
-    c,
-    @engine.Vars::lift(ntys, rd.types[k]),
-  ))
+  let v = rd.bodies.mapi((k, c) => {
+    dt_share_names(
+      detype,
+      flags,
+      0,
+      @list.List([]),
+      def_avoid,
+      def_env,
+      sigma,
+      c,
+      @engine.Vars::lift(ntys, rd.types[k]),
+    )
+  })
   GRec(
     GCoFix(n),
     lfi.rev().to_array(),
@@ -1541,11 +1560,14 @@ fn dt_detype(
     Now => @lib.DAst::make(dt_detype_r(d, flags, avoid, env, sigma, t))
     Later =>
       // kept: non-raising closure type ([DAst.delay] thunks cannot raise)
-      @lib.DAst::delay(() => dt_detype_r(d, flags, avoid, env, sigma, t) catch {
-        e =>
-          abort(
-            "Detyping.detype: " + @lib.string_of_ppcmds(@lib.CErrors::print(e)),
-          )
+      @lib.DAst::delay(() => {
+        dt_detype_r(d, flags, avoid, env, sigma, t) catch {
+          e =>
+            abort(
+              "Detyping.detype: " +
+              @lib.string_of_ppcmds(@lib.CErrors::print(e)),
+            )
+        }
       })
   }
 }
@@ -1595,7 +1617,16 @@ fn dt_detype_r(
       GCast(d1, Some(k), d2)
     }
     Prod(na, ty, c) =>
-      dt_detype_binder(d, flags, BProd, avoid, env, sigma, LocalAssum(na, ty), c)
+      dt_detype_binder(
+        d,
+        flags,
+        BProd,
+        avoid,
+        env,
+        sigma,
+        LocalAssum(na, ty),
+        c,
+      )
     Lambda(na, ty, c) =>
       dt_detype_binder(
         d,
@@ -1640,9 +1671,9 @@ fn dt_detype_r(
         flags,
         comp,
         c => dt_detype(d, flags, avoid, env, sigma, c),
-        (constructs, bl) => dt_detype_eqns(
-          d, flags, avoid, env, sigma, comp, constructs, bl,
-        ),
+        (constructs, bl) => {
+          dt_detype_eqns(d, flags, avoid, env, sigma, comp, constructs, bl)
+        },
         env,
         sigma,
         (ci, u, pms, p, iv, c, bl),
@@ -1714,14 +1745,16 @@ fn dt_detype_proj(
     }
     let pathole = @lib.DAst::make(PatVar(Anonymous))
     let patargs = @list.List(
-      Array::makei(nargs, i => if i == parg {
-        @lib.DAst::make(PatVar(Name(id)))
-      } else {
-        pathole
+      Array::makei(nargs, i => {
+        if i == parg {
+          @lib.DAst::make(PatVar(Name(id)))
+        } else {
+          pathole
+        }
       }),
     )
     let pat = @lib.DAst::make(
-      PatCstr({ ind: p.inductive(), idx: 1 }, patargs, Anonymous),
+      PatCstr({ ind: p.inductive(), idx: 1, }, patargs, Anonymous),
     )
     let br = (@list.List([id]), @list.List([pat]), @lib.DAst::make(GVar(id)))
     // MatchStyle looks relatively heavy
@@ -1768,28 +1801,29 @@ fn dt_detype_evar(
   avoid : DetypingAvoid,
   env : DtEnv,
   sigma : @engine.EvarMap,
-  evk : Int,
+  evk : Int32,
   cl : @clib.SList[@kernel.Constr],
 ) -> GlobConstrR raise {
-  let bound_to_itself_or_letin = (
-    decl : @kernel.NamedDecl,
-    c : @kernel.Constr,
-  ) => match decl {
-    NLocalDef(_) => true
-    NLocalAssum(id, _, _) =>
-      try dt_index_name(Name(id), env.0) catch {
-        DetypingFallback => @engine.is_var_id_e(sigma, id, c)
-      } noraise {
-        n => @engine.is_rel_n(sigma, n, c)
-      }
+  let bound_to_itself_or_letin = (decl : @kernel.NamedDecl, c : @kernel.Constr) => {
+    match decl {
+      NLocalDef(_) => true
+      NLocalAssum(id, _, _) =>
+        try dt_index_name(Name(id), env.0) catch {
+          DetypingFallback => @engine.is_var_id_e(sigma, id, c)
+        } noraise {
+          n => @engine.is_rel_n(sigma, n, c)
+        }
+    }
   }
   let fallback = () => {
     let cl = @list.List(
       cl
       .to_array()
-      .map(c => match c {
-        None => @engine.mk_meta(0) // FIXME?
-        Some(c) => c
+      .map(c => {
+        match c {
+          None => @engine.mk_meta(0) // FIXME?
+          Some(c) => c
+        }
       }),
     )
     ("X" + evk.to_string(), cl.map(c => (@lib.CAst::make("__"), c)))
@@ -1800,7 +1834,15 @@ fn dt_detype_evar(
       let id = match sigma.evar_ident(evk) {
         None =>
           @engine.evar_suggested_name(env.1, sigma, evk) catch {
-            @library.NotFound => return dt_detype_evar_finish(d, flags, avoid, env, sigma, fallback())
+            @library.NotFound =>
+              return dt_detype_evar_finish(
+                d,
+                flags,
+                avoid,
+                env,
+                sigma,
+                fallback(),
+              )
           }
         Some(id) => @library.basename(id) // XXX: is this reasonable?
       }
@@ -1824,7 +1866,7 @@ fn dt_detype_evar(
       // variables. NB if the instance is {x:=f y; y:=y} we only print
       // {x:=f y}
       let mut fvs : @sorted_set.SortedSet[String] = @sorted_set.SortedSet::empty()
-      let mut rels : @sorted_set.SortedSet[Int] = @sorted_set.SortedSet::empty()
+      let mut rels : @sorted_set.SortedSet[Int32] = @sorted_set.SortedSet::empty()
       for x in l {
         match @engine.kind(sigma, x.1) {
           Rel(n) => rels = rels.insert(n)
@@ -1832,13 +1874,15 @@ fn dt_detype_evar(
           _ => ()
         }
       }
-      let l = get_instance((d, c) => !flags.flg.evar_instances &&
+      let l = get_instance((d, c) => {
+        !flags.flg.evar_instances &&
         bound_to_itself_or_letin(d, c) &&
         !(match @engine.kind(sigma, c) {
           Rel(n) => rels.contains(n)
           Var(id) => fvs.contains(id)
           _ => false
-        }))
+        })
+      })
       (id, l.map(x => (@lib.CAst::make(x.0), x.1)))
     }
     None => fallback()
@@ -1906,9 +1950,9 @@ fn dt_detype_eqns(
         abort("Detyping.detype_eqns: Array.map2: Invalid_argument")
       }
       @list.List(
-        constructs.mapi((i, constr) => dt_detype_eqn(
-          d, flags, avoid, env, sigma, u, pms, constr, bl[i],
-        )),
+        constructs.mapi((i, constr) => {
+          dt_detype_eqn(d, flags, avoid, env, sigma, u, pms, constr, bl[i])
+        }),
       )
     }
   }
@@ -1934,32 +1978,34 @@ fn dt_detype_eqn(
     env : DtEnv,
     b : @kernel.Constr,
     ids : @sorted_set.SortedSet[String],
-  ) => if flags.flg.wildcard &&
-    !@lib.in_debugger.val &&
-    @engine.Vars::noccurn(sigma, 1, b) {
-    (
-      @lib.DAst::make(PatVar(Anonymous)),
-      avoid,
-      dt_add_name(dt_set_name(Anonymous, decl), env),
-      ids,
-    )
-  } else {
-    let (na, avoid_) = dt_compute_name(
-      sigma,
-      let_in=false,
-      pattern=true,
-      flags,
-      avoid,
-      env,
-      decl.name(),
-      b,
-    )
-    (
-      @lib.DAst::make(PatVar(na)),
-      avoid_,
-      dt_add_name(dt_set_name(na, decl), env),
-      @engine.add_vname(ids, na),
-    )
+  ) => {
+    if flags.flg.wildcard &&
+      !@lib.in_debugger.val &&
+      @engine.Vars::noccurn(sigma, 1, b) {
+      (
+        @lib.DAst::make(PatVar(Anonymous)),
+        avoid,
+        dt_add_name(dt_set_name(Anonymous, decl), env),
+        ids,
+      )
+    } else {
+      let (na, avoid_) = dt_compute_name(
+        sigma,
+        let_in=false,
+        pattern=true,
+        flags,
+        avoid,
+        env,
+        decl.name(),
+        b,
+      )
+      (
+        @lib.DAst::make(PatVar(na)),
+        avoid_,
+        dt_add_name(dt_set_name(na, decl), env),
+        @engine.add_vname(ids, na),
+      )
+    }
   }
   let mut ids : @sorted_set.SortedSet[String] = @sorted_set.SortedSet::empty()
   let mut patlist : @list.List[CasesPattern] = @list.List([])
@@ -2069,13 +2115,12 @@ fn dt_detype_binder(
           RetypeError(_) => @kernel.qtype
           e => raise e
         }
+      } // XXX also sprop?
+      let t = if flags.flg.nonpropositional_letin_types || s == @kernel.qprop {
+        Some(dt_detype(d, dt_nongoal(flags), avoid, env, sigma, ty))
+      } else {
+        None
       }
-      let t = // XXX also sprop?
-        if flags.flg.nonpropositional_letin_types || s == @kernel.qprop {
-          Some(dt_detype(d, dt_nongoal(flags), avoid, env, sigma, ty))
-        } else {
-          None
-        }
       GLetIn(na_, rinfo, c, t, r)
     }
   }

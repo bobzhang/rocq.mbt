@@ -15,7 +15,7 @@
 
 ///|
 /// The union-find partition of evars ([Intpart.t]).
-type CtacIntpart = @clib.UnionFind[Int]
+type CtacIntpart = @clib.UnionFind[Int32]
 
 ///|
 /// [deps_of_constraints cstrs evm p]: we compute dependencies via a
@@ -37,7 +37,7 @@ fn ctac_deps_of_constraints(
 ///|
 /// [evar_dependencies pred evm p]
 fn ctac_evar_dependencies(
-  pred : (@engine.EvarMap, Int, @engine.EvarInfo) -> Bool raise,
+  pred : (@engine.EvarMap, Int32, @engine.EvarInfo) -> Bool raise,
   evm : @engine.EvarMap,
   p : CtacIntpart,
 ) -> Unit raise {
@@ -45,10 +45,10 @@ fn ctac_evar_dependencies(
   for ev, evi in evm.undefined_map() {
     if evm.is_typeclass_evar(ev) && pred(evm, ev, evi) {
       let evars = @engine.filtered_undefined_evars_of_evar_info(
-          cache~,
-          evm,
-          evi,
-        ).insert(ev)
+        cache~,
+        evm,
+        evi,
+      ).insert(ev)
       p.union_set(evars)
     }
   }
@@ -58,15 +58,15 @@ fn ctac_evar_dependencies(
 /// [split_evars pred env evm]: returns groups of undefined evars according
 /// to dependencies.
 fn ctac_split_evars(
-  pred : (@engine.EvarMap, Int, @engine.EvarInfo) -> Bool raise,
+  pred : (@engine.EvarMap, Int32, @engine.EvarInfo) -> Bool raise,
   env : @kernel.Env,
   evm : @engine.EvarMap,
-) -> @list.List[@sorted_set.SortedSet[Int]] raise {
+) -> @list.List[@sorted_set.SortedSet[Int32]] raise {
   let p : CtacIntpart = @clib.UnionFind::new()
   ctac_evar_dependencies(pred, evm, p)
   ctac_deps_of_constraints(evm.extract_all_conv_pbs().1, evm, p)
   let part = p.partition()
-  fn is_strictly_unique(ev : Int) -> Bool raise {
+  fn is_strictly_unique(ev : Int32) -> Bool raise {
     let evi = evm.find_undefined(ev)
     let concl = @engine.evar_concl(evi)
     match @pretyping.class_of_constr(env, evm, concl) {
@@ -97,9 +97,9 @@ fn ctac_split_evars(
 ///|
 /// [is_inference_forced p evd ev]
 fn ctac_is_inference_forced(
-  p : (Int) -> Bool raise,
+  p : (Int32) -> Bool raise,
   evd : @engine.EvarMap,
-  ev : Int,
+  ev : Int32,
 ) -> Bool raise {
   if evd.get_typeclass_evars().contains(ev) && p(ev) {
     let evi = match evd.find_undefined_opt(ev) {
@@ -120,8 +120,8 @@ fn ctac_is_inference_forced(
 ///|
 /// [is_mandatory p comp evd]
 fn ctac_is_mandatory(
-  p : (Int) -> Bool raise,
-  comp : @sorted_set.SortedSet[Int],
+  p : (Int32) -> Bool raise,
+  comp : @sorted_set.SortedSet[Int32],
   evd : @engine.EvarMap,
 ) -> Bool raise {
   for ev in comp {
@@ -138,11 +138,11 @@ fn ctac_is_mandatory(
 /// the current component). Invariant : this should only be applied to
 /// undefined evars.
 fn ctac_select_and_update_evars(
-  p : (@engine.EvarMap, Int, @engine.EvarInfo) -> Bool raise,
+  p : (@engine.EvarMap, Int32, @engine.EvarInfo) -> Bool raise,
   oevd : @engine.EvarMap,
-  in_comp : (Int) -> Bool,
+  in_comp : (Int32) -> Bool,
   evd : @engine.EvarMap,
-  ev : Int,
+  ev : Int32,
 ) -> Bool raise {
   if oevd.is_typeclass_evar(ev) {
     in_comp(ev) &&
@@ -159,7 +159,7 @@ fn ctac_select_and_update_evars(
 /// [has_undefined p oevd evd]: do we still have unresolved evars that
 /// should be resolved?
 fn ctac_has_undefined(
-  p : (@engine.EvarMap, Int) -> Bool raise,
+  p : (@engine.EvarMap, Int32) -> Bool raise,
   oevd : @engine.EvarMap,
   evd : @engine.EvarMap,
 ) -> Bool raise {
@@ -174,10 +174,10 @@ fn ctac_has_undefined(
 ///|
 /// [find_undefined p oevd evd]
 fn ctac_find_undefined(
-  p : (@engine.EvarMap, Int) -> Bool raise,
+  p : (@engine.EvarMap, Int32) -> Bool raise,
   oevd : @engine.EvarMap,
   evd : @engine.EvarMap,
-) -> @sorted_set.SortedSet[Int] raise {
+) -> @sorted_set.SortedSet[Int32] raise {
   let mut s = @sorted_set.SortedSet::empty()
   for ev, _ in evd.undefined_map() {
     if p(oevd, ev) {
@@ -195,7 +195,11 @@ priv suberror CtacUnresolved {
 
 ///|
 /// [condition]
-pub type Condition = (@kernel.Env, @engine.EvarMap, @sorted_set.SortedSet[Int]) -> Bool raise
+pub type Condition = (
+  @kernel.Env,
+  @engine.EvarMap,
+  @sorted_set.SortedSet[Int32],
+) -> Bool raise
 
 ///|
 /// [tc_solver]: a solver and a condition telling when the solver should be
@@ -212,7 +216,7 @@ let ctac_class_solvers : Ref[@sorted_map.SortedMap[String, TcSolver]] = Ref(
 /// [register_solver ~name ?override h]
 pub fn register_solver(
   name~ : String,
-  override_? : Bool = false,
+  override_~ : Bool = false,
   h : TcSolver,
 ) -> Unit raise {
   if !override_ && ctac_class_solvers.val.contains(name) {
@@ -252,7 +256,7 @@ pub fn activate_solver(name~ : String) -> Unit {
 fn ctac_find_solver(
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  s : @sorted_set.SortedSet[Int],
+  s : @sorted_set.SortedSet[Int32],
 ) -> Solver raise {
   for hd in ctac_active_solvers.val {
     match ctac_class_solvers.val.get(hd) {
@@ -276,14 +280,15 @@ fn ctac_find_solver(
 /// [true], we try to separate the problem in several components and then
 /// solve them separately.
 fn ctac_resolve_all_evars(
-  depth : Int?,
+  depth : Int32?,
   unique : Bool,
   env : @kernel.Env,
-  p : (@engine.EvarMap, Int, @engine.EvarInfo) -> Bool raise,
+  p : (@engine.EvarMap, Int32, @engine.EvarInfo) -> Bool raise,
   oevd : @engine.EvarMap,
   fail : Bool,
 ) -> @engine.EvarMap raise {
-  ctac_ppdebug(0, () => @lib.str("Calling typeclass resolution with flags: ") +
+  ctac_ppdebug(0, () => {
+    @lib.str("Calling typeclass resolution with flags: ") +
     @lib.str("depth = ") +
     (match depth {
       None => @lib.str("∞")
@@ -294,21 +299,24 @@ fn ctac_resolve_all_evars(
     @lib.bool(unique) +
     @lib.str(",") +
     @lib.str("fail = ") +
-    @lib.bool(fail))
-  ctac_ppdebug(2, () => @lib.str("Initial evar map: ") +
+    @lib.bool(fail)
+  })
+  ctac_ppdebug(2, () => {
+    @lib.str("Initial evar map: ") +
     @engine.pr_evar_map(
       with_univs=@pretyping.print_universes.val,
       None,
       env,
       oevd,
-    ))
+    )
+  })
   let split = ctac_split_evars(p, env, oevd)
   let mut evd = oevd
   for comp in split {
-    let in_comp = (ev : Int) => comp.contains(ev)
-    let p = (evd : @engine.EvarMap, ev : Int) => ctac_select_and_update_evars(
-      p, oevd, in_comp, evd, ev,
-    )
+    let in_comp = (ev : Int32) => comp.contains(ev)
+    let p = (evd : @engine.EvarMap, ev : Int32) => {
+      ctac_select_and_update_evars(p, oevd, in_comp, evd, ev)
+    }
     let cur = evd
     fn attempt() -> @engine.EvarMap raise {
       try {
@@ -318,7 +326,13 @@ fn ctac_resolve_all_evars(
             let solver = ctac_find_solver(env, cur, comp)
             let (evd1, sorted_goals) = ctac_preprocess_goals(cur, goals)
             let (finished, evd1) = (solver.solver)(
-              None, env, evd1, depth, unique, true, sorted_goals,
+              None,
+              env,
+              evd1,
+              depth,
+              unique,
+              true,
+              sorted_goals,
             )
             let evd1 = ctac_post_process_goals(
               goals~,
@@ -328,16 +342,16 @@ fn ctac_resolve_all_evars(
             )
             if ctac_has_undefined(p, oevd, evd1) {
               if finished {
-                ctac_ppdebug(1, () => @lib.str(
+                ctac_ppdebug(1, () => {
+                  @lib.str(
                     "Proof is finished but there remain undefined evars: ",
                   ) +
                   ctac_prlist_with_sep(
                     @lib.spc,
                     ev => ctac_pr_ev(evd1, ev),
-                    @list.List(
-                      ctac_find_undefined(p, oevd, evd1).to_array(),
-                    ),
-                  ))
+                    @list.List(ctac_find_undefined(p, oevd, evd1).to_array()),
+                  )
+                })
               }
               raise CtacUnresolved(evd1)
             } else {
@@ -366,13 +380,15 @@ fn ctac_resolve_all_evars(
       e => raise e
     }
   }
-  ctac_ppdebug(2, () => @lib.str("Final evar map: ") +
+  ctac_ppdebug(2, () => {
+    @lib.str("Final evar map: ") +
     @engine.pr_evar_map(
       with_univs=@pretyping.print_universes.val,
       None,
       env,
       evd,
-    ))
+    )
+  })
   evd
 }
 
@@ -381,7 +397,7 @@ fn ctac_resolve_all_evars(
 fn ctac_initial_select_evars(
   env : @kernel.Env,
   filter : @pretyping.EvarFilter,
-) -> (@engine.EvarMap, Int, @engine.EvarInfo) -> Bool raise {
+) -> (@engine.EvarMap, Int32, @engine.EvarInfo) -> Bool raise {
   (evd, ev, evi) => {
     let k = @engine.evar_source(evi).1
     filter(ev, () => k) &&
@@ -407,7 +423,7 @@ fn ctac_classes_transparent_state(
 ///|
 /// [resolve_typeclass_evars depth unique env evd filter fail]
 fn ctac_resolve_typeclass_evars(
-  depth : Int?,
+  depth : Int32?,
   unique : Bool,
   env : @kernel.Env,
   evd : @engine.EvarMap,
@@ -508,12 +524,12 @@ pub fn resolve_one_typeclass(
 
 ///|
 fn init_class_tactics_part3() -> Unit {
-  @pretyping.set_solve_all_instances((env, evd, filter, unique, fail) => ctac_solve_inst(
-    env, evd, filter, unique, fail,
-  ))
-  @pretyping.set_solve_one_instance((env, sigma, concl) => resolve_one_typeclass(
-    env, sigma, concl,
-  ))
+  @pretyping.set_solve_all_instances((env, evd, filter, unique, fail) => {
+    ctac_solve_inst(env, evd, filter, unique, fail)
+  })
+  @pretyping.set_solve_one_instance((env, sigma, concl) => {
+    resolve_one_typeclass(env, sigma, concl)
+  })
 }
 
 ///|
@@ -544,21 +560,23 @@ pub fn head_of_constr(h : String, c : @kernel.Constr) -> @engine.Tactic[Unit] {
 ///|
 /// [not_evar c]
 pub fn not_evar(c : @kernel.Constr) -> @engine.Tactic[Unit] {
-  @engine.tcl_bind(@engine.tcl_evarmap(), sigma => match @engine.kind(sigma, c) {
-    Evar(_, _) => tcl_fail(@lib.str("Evar"))
-    _ => @engine.tcl_unit(())
+  @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+    match @engine.kind(sigma, c) {
+      Evar(_, _) => tcl_fail(@lib.str("Evar"))
+      _ => @engine.tcl_unit(())
+    }
   })
 }
 
 ///|
 /// [is_ground c]
 pub fn is_ground(c : @kernel.Constr) -> @engine.Tactic[Unit] {
-  @engine.tcl_bind(@engine.tcl_evarmap(), sigma => if @engine.is_ground_term(
-      sigma, c,
-    ) {
-    tcl_idtac()
-  } else {
-    tcl_fail(@lib.str("Not ground"))
+  @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+    if @engine.is_ground_term(sigma, c) {
+      tcl_idtac()
+    } else {
+      tcl_fail(@lib.str("Not ground"))
+    }
   })
 }
 
@@ -601,13 +619,14 @@ pub fn autoapply(c : @kernel.Constr, i : String) -> @engine.Tactic[Unit] {
 ///|
 /// [resolve_tc c]
 pub fn resolve_tc(c : @kernel.Constr) -> @engine.Tactic[Unit] {
-  @engine.tcl_bind(@engine.tcl_env(), env => @engine.tcl_bind(
-    @engine.tcl_evarmap(),
-    sigma => {
+  @engine.tcl_bind(@engine.tcl_env(), env => {
+    @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
       let depth = ctac_get_typeclasses_depth()
       let unique = @pretyping.get_typeclasses_unique_solutions()
       let evars = @engine.undefined_evars_of_term(sigma, c)
-      let filter = (ev : Int, _ : () -> @engine.EvarKind) => evars.contains(ev)
+      let filter = (ev : Int32, _ : () -> @engine.EvarKind) => {
+        evars.contains(ev)
+      }
       let fail = true
       let sigma = ctac_resolve_all_evars(
         depth,
@@ -618,6 +637,6 @@ pub fn resolve_tc(c : @kernel.Constr) -> @engine.Tactic[Unit] {
         fail,
       )
       @engine.PvUnsafe::tcl_evars(sigma)
-    },
-  ))
+    })
+  })
 }

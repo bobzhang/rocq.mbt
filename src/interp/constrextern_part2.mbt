@@ -27,16 +27,16 @@
 /// avoid work on subterms which will anyway be ellipsis'd out.
 priv enum CextDepth {
   CextUnlimited
-  CextUntil(Int, Int) // current, max
+  CextUntil(Int32, Int32) // current, max
 }
 
 ///|
 /// [max_depth]
-let cext_max_depth : Ref[Int?] = Ref(None)
+let cext_max_depth : Ref[Int32?] = Ref(None)
 
 ///|
 /// [set_max_depth d]
-pub fn set_max_depth(d : Int?) -> Unit {
+pub fn set_max_depth(d : Int32?) -> Unit {
   cext_max_depth.val = d
 }
 
@@ -182,7 +182,7 @@ fn cext_extern_no_notation(
                 flags,
                 inctx,
                 select_stronger_impargs(implicits_of_global(ref_)),
-                (ref_, extern_reference(eenv.vars, ref_, loc?=loc)),
+                (ref_, extern_reference(eenv.vars, ref_, loc?)),
                 cext_extern_instance(eenv.uvars, us),
                 args,
               )
@@ -193,10 +193,12 @@ fn cext_extern_no_notation(
             depth, inctx, scopes, eenv, f, params, c, args,
           )
         _ => {
-          let args = args.map(c => (
-            cext_sub_extern(depth, true, scopes, eenv, c),
-            (None : @lib.CAst[Explicitation]?),
-          ))
+          let args = args.map(c => {
+            (
+              cext_sub_extern(depth, true, scopes, eenv, c),
+              (None : @lib.CAst[Explicitation]?),
+            )
+          })
           let head = cext_sub_extern(depth, false, scopes, eenv, f)
           cext_mk_flattened_capp(head, args)
         }
@@ -214,7 +216,7 @@ fn cext_extern_no_notation(
       )
     GLetIn(na, _, b, t, c) =>
       CLetIn(
-        @lib.CAst::make(na, loc?=loc),
+        @lib.CAst::make(na, loc?),
         cext_sub_extern(depth, t is Some(_), scopes, eenv, b),
         match t {
           None => None
@@ -227,11 +229,11 @@ fn cext_extern_no_notation(
     GLambda(na, r, bk, t, c) =>
       cext_factorize_lambda(depth, inctx, scopes, eenv, na, r, bk, t, c)
     GCases(sty, rtntypopt, tml, eqns) => {
-      let vars_ = @pretyping.cases_predicate_names(tml).fold(
-        init=eenv.vars,
-        (s, na) => cext_add_name_to_set(na, s),
-      )
-      let eenv_ = { ..eenv, vars: vars_ }
+      let vars_ = @pretyping.cases_predicate_names(tml).fold(init=eenv.vars, (
+        s,
+        na,
+      ) => cext_add_name_to_set(na, s))
+      let eenv_ = { ..eenv, vars: vars_, }
       let rtntypopt_ = match rtntypopt {
         None => None
         Some(t) => Some(cext_extern_typ(depth, scopes, eenv_, t))
@@ -275,13 +277,9 @@ fn cext_extern_no_notation(
       let eqns = @pretyping.factorize_eqns(
         flags=eenv.flags.factorize_eqns,
         eqns,
-      ).map(e => cext_extern_eqn(
-        depth,
-        inctx || rtntypopt is Some(_),
-        scopes,
-        eenv,
-        e,
-      ))
+      ).map(e => {
+        cext_extern_eqn(depth, inctx || rtntypopt is Some(_), scopes, eenv, e)
+      })
       CCases(sty, rtntypopt_, tml, eqns)
     }
     GLetTuple(nal, (na, typopt), tm, b) => {
@@ -333,10 +331,12 @@ fn cext_extern_no_notation(
         s => idv.rev_fold(init=s, (s, id) => s.insert(id)),
         eenv,
       )
-      let add_ids = (ids : @list.List[@kernel.Name], e : ExternEnv) => cext_on_eenv_vars(
-        s => ids.fold(init=s, (s, na) => cext_add_name_to_set(na, s)),
-        e,
-      )
+      let add_ids = (ids : @list.List[@kernel.Name], e : ExternEnv) => {
+        cext_on_eenv_vars(
+          s => ids.fold(init=s, (s, na) => cext_add_name_to_set(na, s)),
+          e,
+        )
+      }
       match fk {
         GFix(nv, n) => {
           let listdecl : Array[FixExpr] = []
@@ -360,35 +360,39 @@ fn cext_extern_no_notation(
                 Some(@lib.CAst::make(CStructRec(@lib.CAst::make(id))))
               }
             }
-            listdecl.push((
-              @lib.CAst::make(fi),
-              None,
-              n,
-              bl,
-              cext_extern_typ(depth, scopes, eenv0, ty),
-              cext_sub_extern(depth, true, scopes, eenv1, def),
-            ))
+            listdecl.push(
+              (
+                @lib.CAst::make(fi),
+                None,
+                n,
+                bl,
+                cext_extern_typ(depth, scopes, eenv0, ty),
+                cext_sub_extern(depth, true, scopes, eenv1, def),
+              ),
+            )
           }
-          CFix(@lib.CAst::make(idv[n], loc?=loc), @list.List(listdecl))
+          CFix(@lib.CAst::make(idv[n], loc?), @list.List(listdecl))
         }
         GCoFix(n) => {
           let listdecl : Array[CofixExpr] = []
           for i, fi in idv {
-            let bl = blv[i].map(d => cext_extended_glob_local_binder_of_decl(
-              loc, d,
-            ))
+            let bl = blv[i].map(d => {
+              cext_extended_glob_local_binder_of_decl(loc, d)
+            })
             let (_, ids, bl) = cext_extern_local_binder(depth, scopes, eenv, bl)
             let eenv0 = add_ids(ids, eenv)
             let eenv1 = add_ids(ids, eenv_)
-            listdecl.push((
-              @lib.CAst::make(fi),
-              None,
-              bl,
-              cext_extern_typ(depth, scopes, eenv0, tyv[i]),
-              cext_sub_extern(depth, true, scopes, eenv1, bv[i]),
-            ))
+            listdecl.push(
+              (
+                @lib.CAst::make(fi),
+                None,
+                bl,
+                cext_extern_typ(depth, scopes, eenv0, tyv[i]),
+                cext_sub_extern(depth, true, scopes, eenv1, bv[i]),
+              ),
+            )
           }
-          CCoFix(@lib.CAst::make(idv[n], loc?=loc), @list.List(listdecl))
+          CCoFix(@lib.CAst::make(idv[n], loc?), @list.List(listdecl))
         }
       }
     }
@@ -486,11 +490,10 @@ fn cext_single_let_pattern_eqn(
         LetPatternStyle,
         None,
         More((e, (Anonymous, None)), tail=Empty),
-        More(_, tail=_) as eqns
+        More(_, tail=_) as eqns,
       ),
     ) if cext_is_gvar(id, e) =>
-      match
-        @pretyping.factorize_eqns(flags=eenv.flags.factorize_eqns, eqns) {
+      match @pretyping.factorize_eqns(flags=eenv.flags.factorize_eqns, eqns) {
         More(eqn, tail=Empty) => Some((id, eqn))
         _ => None
       }
@@ -508,9 +511,11 @@ fn cext_let_pattern_binder(
   disj_of_patl : @list.List[@list.List[@pretyping.CasesPattern]],
   b : @pretyping.GlobConstr,
 ) -> LocalBinderExpr raise {
-  let disjpat = disj_of_patl.map(l => match l {
-    More(pat, tail=Empty) => pat
-    _ => abort("Constrextern: factorize")
+  let disjpat = disj_of_patl.map(l => {
+    match l {
+      More(pat, tail=Empty) => pat
+      _ => abort("Constrextern: factorize")
+    }
   })
   let disjpat = if @pretyping.occur_glob_constr(id, b) {
     disjpat.map(p => @pretyping.set_pat_alias(id, p))
@@ -518,12 +523,9 @@ fn cext_let_pattern_binder(
     disjpat
   }
   let p = mk_cpat_or(
-    disjpat.map(p => cext_extern_cases_pattern_in_scope(
-      eenv.flags,
-      scopes,
-      eenv.vars,
-      p,
-    )),
+    disjpat.map(p => {
+      cext_extern_cases_pattern_in_scope(eenv.flags, scopes, eenv.vars, p)
+    }),
   )
   CLocalPattern(p)
 }
@@ -556,22 +558,23 @@ fn cext_factorize_prod(
     None => {
       let c_ = cext_extern_typ(depth, scopes, eenv, c)
       match (na, c_.v) {
-        (Name(id), CProdN(More(CLocalAssum(nal, r_, Default(bk_), ty), tail=bl), b)) if relevance_info_expr_eq(
-            r, r_,
-          ) &&
+        (
+          Name(id),
+          CProdN(More(CLocalAssum(nal, r_, Default(bk_), ty), tail=bl), b),
+        ) if relevance_info_expr_eq(r, r_) &&
           @pretyping.binding_kind_eq(bk, bk_) &&
           !occur_var_constr_expr(id, ty) && // avoid na in ty escapes scope
-          (constr_expr_eq(aty, ty) ||
-          (constr_expr_eq(ty, cext_hole()) && cext_same_binder_type(t, nal, c))) => {
+          (
+            constr_expr_eq(aty, ty) ||
+            (
+              constr_expr_eq(ty, cext_hole()) &&
+              cext_same_binder_type(t, nal, c)
+            )
+          ) => {
           let ty = if implicit_type { ty } else { aty }
           CProdN(
             bl.prepend(
-              CLocalAssum(
-                nal.prepend(@lib.CAst::make(na)),
-                r,
-                Default(bk),
-                ty,
-              ),
+              CLocalAssum(nal.prepend(@lib.CAst::make(na)), r, Default(bk), ty),
             ),
             b,
           )
@@ -633,17 +636,17 @@ fn cext_factorize_lambda(
           ) &&
           @pretyping.binding_kind_eq(bk, bk_) &&
           !cext_occur_name(na, ty) && // avoid na in ty escapes scope
-          (constr_expr_eq(aty, ty) ||
-          (constr_expr_eq(ty, cext_hole()) && cext_same_binder_type(t, nal, c))) => {
+          (
+            constr_expr_eq(aty, ty) ||
+            (
+              constr_expr_eq(ty, cext_hole()) &&
+              cext_same_binder_type(t, nal, c)
+            )
+          ) => {
           let aty = if implicit_type { ty } else { aty }
           CLambdaN(
             bl.prepend(
-              CLocalAssum(
-                nal.prepend(@lib.CAst::make(na)),
-                r,
-                Default(bk),
-                aty,
-              ),
+              CLocalAssum(nal.prepend(@lib.CAst::make(na)), r, Default(bk), aty),
             ),
             b,
           )
@@ -721,10 +724,10 @@ fn cext_extern_local_binder(
               cext_on_eenv_vars(s => cext_add_name_to_set(na, s), eenv),
               l,
             ) {
-            (assums, ids, More(CLocalAssum(nal, r_, k, ty_), tail=l)) if (constr_expr_eq(
-                  ty, ty_,
-                ) ||
-                (implicit_type && constr_expr_eq(ty_, cext_hole()))) &&
+            (assums, ids, More(CLocalAssum(nal, r_, k, ty_), tail=l)) if (
+                constr_expr_eq(ty, ty_) ||
+                (implicit_type && constr_expr_eq(ty_, cext_hole()))
+              ) &&
               binder_kind_eq(k, Default(bk)) &&
               (match na {
                 Name(id) => !occur_var_constr_expr(id, ty_)
@@ -777,12 +780,11 @@ fn cext_extern_eqn(
   eqn : @pretyping.DisjunctiveCasesClause,
 ) -> BranchExpr raise {
   let (_, pll, c) = eqn.v
-  let pll = pll.map(pl => pl.map(p => cext_extern_cases_pattern_in_scope(
-    eenv.flags,
-    scopes,
-    eenv.vars,
-    p,
-  )))
+  let pll = pll.map(pl => {
+    pl.map(p => {
+      cext_extern_cases_pattern_in_scope(eenv.flags, scopes, eenv.vars, p)
+    })
+  })
   @lib.CAst::make(
     (pll, cext_extern(depth, inctx, scopes, eenv, c)),
     loc?=eqn.loc,
@@ -796,7 +798,7 @@ fn cext_extern_notations(
   inctx : Bool,
   scopes : CextAllScopes,
   eenv : ExternEnv,
-  nargs : Int?,
+  nargs : Int32?,
   t : @pretyping.GlobConstr,
 ) -> ConstrExpr raise {
   cext_extern_possible_prim_token(eenv.flags, scopes, t) catch {
@@ -886,8 +888,7 @@ fn cext_extern_notation_rule(
       }
       (cext_gmk(None, GApp(f, args1)), args2, args2scopes, args2impls)
     }
-    AppUnboundedNotation =>
-      (t, @list.List([]), @list.List([]), @list.List([]))
+    AppUnboundedNotation => (t, @list.List([]), @list.List([]), @list.List([]))
     NotAppNotation =>
       match f.get() {
         GRef(_, _) => (f, args, argsscopes, argsimpls)
@@ -979,17 +980,22 @@ fn cext_extern_notation_rule(
         }
         cext_extern_notation_substitution(depth, fullscopes, typ, a)
       })
-      let l = subst.map(a => match a {
-        NtnTypeArg(NtnTypeArgConstr(c)) => c
-        _ => abort("Constrextern.extern_notation: abbreviation argument")
+      let l = subst.map(a => {
+        match a {
+          NtnTypeArg(NtnTypeArgConstr(c)) => c
+          _ => abort("Constrextern.extern_notation: abbreviation argument")
+        }
       })
       let cf = @library.Nametab::shortest_qualid_of_abbreviation(
-        loc?=loc,
+        loc?,
         eenv.vars,
         kn,
       )
       let a = CRef(cf, None)
-      let c = cext_cmk(loc, cext_extern_applied_abbreviation((a, cf), l, extra_args))
+      let c = cext_cmk(
+        loc,
+        cext_extern_applied_abbreviation((a, cf), l, extra_args),
+      )
       if cext_is_cref_no_univ(c.v) && entry_has_global(custom) {
         c
       } else {
@@ -1005,7 +1011,11 @@ fn cext_extern_notation_rule(
 ///|
 /// The arguments of a substitution returned by [match_notation_constr].
 type CextGlobSubstArg = NotationArgKind[
-  (@sorted_set.SortedSet[String], @list.List[(@kernel.Name, String)], @pretyping.GlobConstr),
+  (
+    @sorted_set.SortedSet[String],
+    @list.List[(@kernel.Name, String)],
+    @pretyping.GlobConstr,
+  ),
   (
     @sorted_set.SortedSet[String],
     @list.List[(@kernel.Name, String)],
@@ -1024,20 +1034,25 @@ type CextGlobSubstArg = NotationArgKind[
 /// types.
 fn cext_extern_notation_substitution_arg(
   depth : CextDepth,
-  fullscopes : (NotationEntryLevel, Int?, Bool, Subscopes, ExternEnv),
+  fullscopes : (NotationEntryLevel, Int32?, Bool, Subscopes, ExternEnv),
   subscopes : ExtendedSubscopes,
   typ : NotationVarKind,
   arg : CextGlobSubstArg,
 ) -> NotationArgTypeExpr raise {
   let (entry, lev_after, closed, scopes_, eenv) = fullscopes
   let scopes = cext_update_with_subscope(
-    eenv.flags, entry, subscopes, lev_after, closed, scopes_,
+    eenv.flags,
+    entry,
+    subscopes,
+    lev_after,
+    closed,
+    scopes_,
   )
   match (typ, arg) {
     (NtnTypeVarConstr(_), NtnTypeArgConstr((vars, _, c))) =>
       // assuming no overloading:
       NtnTypeArg(
-        NtnTypeArgConstr(cext_extern(depth, true, scopes, { ..eenv, vars }, c)),
+        NtnTypeArgConstr(cext_extern(depth, true, scopes, { ..eenv, vars, }, c)),
       )
     (NtnTypeVarPattern(k), NtnTypeArgPattern((vars, _, patl))) => {
       let b : NotationArgKind[
@@ -1049,19 +1064,23 @@ fn cext_extern_notation_substitution_arg(
           NtnTypeArgPattern(
             (
               mk_cpat_or(
-                patl.map(p => cext_extern_cases_pattern_in_scope(
-                  eenv.flags,
-                  scopes,
-                  vars,
-                  p,
-                )),
+                patl.map(p => {
+                  cext_extern_cases_pattern_in_scope(
+                    eenv.flags,
+                    scopes,
+                    vars,
+                    p,
+                  )
+                }),
               ),
               Explicit,
             ),
           )
         NtnBinderParsedAsConstr(_) => {
           let c = cext_glob_constr_of_disjunctive_cases_pattern(patl)
-          NtnTypeArgConstr(cext_extern(depth, true, scopes, { ..eenv, vars }, c))
+          NtnTypeArgConstr(
+            cext_extern(depth, true, scopes, { ..eenv, vars, }, c),
+          )
         }
       }
       NtnTypeArg(b)
@@ -1071,7 +1090,7 @@ fn cext_extern_notation_substitution_arg(
         NtnBinderParsedAsBinder | NtnBinderParsedAsSomeBinderKind(_) =>
           NtnTypeArg(
             NtnTypeArgBinders(
-              cext_extern_local_binder(depth, scopes, { ..eenv, vars }, bl).2,
+              cext_extern_local_binder(depth, scopes, { ..eenv, vars, }, bl).2,
             ),
           )
         NtnBinderParsedAsConstr(_) => {
@@ -1083,11 +1102,13 @@ fn cext_extern_notation_substitution_arg(
           }
           NtnTypeArgList(
             @list.List(
-              l.map(c => NtnTypeArg(
-                NtnTypeArgConstr(
-                  cext_extern(depth, true, scopes, { ..eenv, vars }, c),
-                ),
-              )),
+              l.map(c => {
+                NtnTypeArg(
+                  NtnTypeArgConstr(
+                    cext_extern(depth, true, scopes, { ..eenv, vars, }, c),
+                  ),
+                )
+              }),
             ),
           )
         }
@@ -1100,10 +1121,14 @@ fn cext_extern_notation_substitution_arg(
 /// [extern_notation_substitution depth fullscopes typ arg]
 fn cext_extern_notation_substitution(
   depth : CextDepth,
-  fullscopes : (NotationEntryLevel, Int?, Bool, Subscopes, ExternEnv),
+  fullscopes : (NotationEntryLevel, Int32?, Bool, Subscopes, ExternEnv),
   typ : NotationVarType,
   arg : NotationArgType[
-    (@sorted_set.SortedSet[String], @list.List[(@kernel.Name, String)], @pretyping.GlobConstr),
+    (
+      @sorted_set.SortedSet[String],
+      @list.List[(@kernel.Name, String)],
+      @pretyping.GlobConstr,
+    ),
     (
       @sorted_set.SortedSet[String],
       @list.List[(@kernel.Name, String)],
@@ -1213,7 +1238,7 @@ pub fn extern_constr(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-  inctx? : Bool = false,
+  inctx~ : Bool = false,
   scope? : String,
 ) -> ConstrExpr raise {
   let r = @pretyping.detype(
@@ -1254,7 +1279,10 @@ fn cext_make_avoid(
   if goal_concl_style {
     // TODO: this is linear in the size of the environment, maybe we can do
     // better
-    (@engine.Generator::fresh(), @engine.Fresh::of_set(@engine.vars_of_env(env)))
+    (
+      @engine.Generator::fresh(),
+      @engine.Fresh::of_set(@engine.vars_of_env(env)),
+    )
   } else {
     (@engine.Generator::fresh(), @engine.Fresh::empty())
   }
@@ -1274,7 +1302,7 @@ pub fn extern_type(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-  goal_concl_style? : Bool = false,
+  goal_concl_style~ : Bool = false,
   impargs? : @list.List[@pretyping.BindingKind],
 ) -> ConstrExpr raise {
   let avoid = cext_make_avoid(goal_concl_style, env)
@@ -1311,8 +1339,8 @@ pub fn extern_closed_glob(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @pretyping.ClosedGlobConstr,
-  goal_concl_style? : Bool = false,
-  inctx? : Bool = false,
+  goal_concl_style~ : Bool = false,
+  inctx~ : Bool = false,
   scope? : String,
 ) -> ConstrExpr raise {
   let avoid = cext_make_avoid(goal_concl_style, env)
@@ -1338,11 +1366,13 @@ pub fn extern_closed_glob(
 ///|
 /// [any_any_branch ()]: | _ => _
 fn cext_any_any_branch() -> @pretyping.CasesClause {
-  @lib.CAst::make((
-    @list.List([]),
-    @list.List([cext_patmk(None, PatVar(Anonymous))]),
-    cext_gmk(None, GHole(GInternalHole)),
-  ))
+  @lib.CAst::make(
+    (
+      @list.List([]),
+      @list.List([cext_patmk(None, PatVar(Anonymous))]),
+      cext_gmk(None, GHole(GInternalHole)),
+    ),
+  )
 }
 
 ///|
@@ -1442,28 +1472,31 @@ fn[G, I] cext_glob_of_pat(
   sigma : @engine.EvarMap,
   pat : @pretyping.ConstrPatternR[I],
 ) -> @pretyping.GlobConstr raise {
-  let rec_ = (p : @pretyping.ConstrPatternR[I]) => cext_glob_of_pat(
-    of_extra, avoid, env, sigma, p,
-  )
+  let rec_ = (p : @pretyping.ConstrPatternR[I]) => {
+    cext_glob_of_pat(of_extra, avoid, env, sigma, p)
+  }
   let g : @pretyping.GlobConstrR = match pat {
     PRef(ref_) => GRef(ref_, None)
     PVar(id) => GVar(id)
     PEvar(evk, l) => {
       let evi = sigma.find(evk)
       let hyps = @engine.evar_filtered_context(evi)
-      let l = cext_map2((decl : @kernel.NamedDecl, pat) => (decl.id(), pat), hyps, l)
-      let l = l.filter(x => match x.1 {
-        PVar(id_) => x.0 == id_
-        _ => true
+      let l = cext_map2(
+        (decl : @kernel.NamedDecl, pat) => (decl.id(), pat),
+        hyps,
+        l,
+      )
+      let l = l.filter(x => {
+        match x.1 {
+          PVar(id_) => x.0 == id_
+          _ => true
+        }
       })
       let id = match sigma.evar_ident(evk) {
         None => "__"
         Some(id) => @library.string_of_path(id)
       }
-      GEvar(
-        @lib.CAst::make(id),
-        l.map(x => (@lib.CAst::make(x.0), rec_(x.1))),
-      )
+      GEvar(@lib.CAst::make(id), l.map(x => (@lib.CAst::make(x.0), rec_(x.1))))
     }
     PRel(n) => {
       let id = try {
@@ -1574,27 +1607,30 @@ fn[G, I] cext_glob_of_pat(
             let p = cext_patmk(
               None,
               PatCstr(
-                { ind, idx: i + 1 },
+                { ind, idx: i + 1, },
                 nal.map(na => cext_patmk(None, PatVar(na))),
                 Anonymous,
               ),
             )
-            let ids = nal.filter_map(na => match na {
-              Name(id) => Some(id)
-              Anonymous => None
+            let ids = nal.filter_map(na => {
+              match na {
+                Name(id) => Some(id)
+                Anonymous => None
+              }
             })
             @lib.CAst::make((ids, @list.List([p]), c))
           })
-        (_, None) =>
-          abort("PCase with some branches but unknown inductive.")
+        (_, None) => abort("PCase with some branches but unknown inductive.")
       }
       let mat = if info.cip_extensible {
         mat.concat(@list.List([cext_any_any_branch()]))
       } else {
         mat
       }
-      let (indnames, rtn) : (@pretyping.PredicatePattern, @pretyping.GlobConstr?) = match
-        (p, info.cip_ind) {
+      let (indnames, rtn) : (
+        @pretyping.PredicatePattern,
+        @pretyping.GlobConstr?,
+      ) = match (p, info.cip_ind) {
         (None, _) => ((Anonymous, None), None)
         (Some(p), Some(ind)) => {
           let (nas, p) = cext_glob_of_pat_under_context(
@@ -1607,8 +1643,7 @@ fn[G, I] cext_glob_of_pat(
           }
           ((hd, Some(@lib.CAst::make((ind, tl)))), Some(p))
         }
-        _ =>
-          abort("PCase with non-trivial predicate but unknown inductive.")
+        _ => abort("PCase with non-trivial predicate but unknown inductive.")
       }
       GCases(MatchStyle, rtn, @list.List([(rec_(tm), indnames)]), mat)
     }
@@ -1670,13 +1705,7 @@ fn[G, I] cext_glob_of_pat(
           ),
         )
       }
-      GRec(
-        GCoFix(ln),
-        lfi,
-        v.map(x => x.0),
-        v.map(x => x.2),
-        v.map(x => x.1),
-      )
+      GRec(GCoFix(ln), lfi, v.map(x => x.0), v.map(x => x.2), v.map(x => x.1))
     }
     PSort(Qual(QConstant(QSProp))) => GSort(@pretyping.glob_sprop_sort)
     PSort(Qual(QConstant(QProp))) => GSort(@pretyping.glob_prop_sort)
@@ -1697,13 +1726,17 @@ fn[G, I] cext_glob_of_pat(
 /// sigma c t]: returns the binders, the body and the type.
 fn[G, I] cext_share_pattern_names(
   of_extra : (I) -> @pretyping.GlobConstrR,
-  n : Int,
+  n : Int32,
   avoid : (@engine.Generator[G], G),
   env : @list.List[@kernel.Name],
   sigma : @engine.EvarMap,
   c : @pretyping.ConstrPatternR[I],
   t : @pretyping.ConstrPatternR[I],
-) -> (@list.List[@pretyping.GlobDecl], @pretyping.GlobConstr, @pretyping.GlobConstr) raise {
+) -> (
+  @list.List[@pretyping.GlobDecl],
+  @pretyping.GlobConstr,
+  @pretyping.GlobConstr,
+) raise {
   let l : @list.List[@pretyping.GlobDecl] = @list.List([])
   @pretyping.share_pattern_names(
     (avoid, env, sigma, p) => cext_glob_of_pat(of_extra, avoid, env, sigma, p),
@@ -1753,7 +1786,13 @@ pub fn extern_constr_pattern(
   sigma : @engine.EvarMap,
   pat : @pretyping.ConstrPattern,
 ) -> ConstrExpr raise {
-  cext_extern_constr_pattern_gen((e : @pretyping.Empty) => e.abort(), flags, env, sigma, pat)
+  cext_extern_constr_pattern_gen(
+    (e : @pretyping.Empty) => e.abort(),
+    flags,
+    env,
+    sigma,
+    pat,
+  )
 }
 
 ///|

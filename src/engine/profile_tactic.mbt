@@ -77,7 +77,7 @@ pub(all) struct TreeNode {
   name : String
   total : Double
   local_ : Double
-  ncalls : Int
+  ncalls : Int32
   max_total : Double
   children : @sorted_map.SortedMap[String, TreeNode]
 }
@@ -181,8 +181,13 @@ fn xml_of_string(s : String) -> Xml raise XmlParseError {
   let pos = Ref(0)
   let n = chars.length()
   fn skip_ws() -> Unit {
-    while pos.val < n && (chars[pos.val] == ' ' || chars[pos.val] == '\n' ||
-          chars[pos.val] == '\t' || chars[pos.val] == '\r') {
+    while pos.val < n &&
+          (
+            chars[pos.val] == ' ' ||
+            chars[pos.val] == '\n' ||
+            chars[pos.val] == '\t' ||
+            chars[pos.val] == '\r'
+          ) {
       pos.val += 1
     }
   }
@@ -275,7 +280,10 @@ fn xml_of_string(s : String) -> Xml raise XmlParseError {
 ///|
 fn of_ltacprof_tactic(name : String, t : TreeNode) -> Xml {
   guard name == t.name else { abort("of_ltacprof_tactic") }
-  let children = t.children.iter().map(p => of_ltacprof_tactic(p.0, p.1)).to_array()
+  let children = t.children
+    .iter()
+    .map(p => of_ltacprof_tactic(p.0, p.1))
+    .to_array()
   Element(
     "ltacprof_tactic",
     [
@@ -292,7 +300,10 @@ fn of_ltacprof_tactic(name : String, t : TreeNode) -> Xml {
 ///|
 fn of_ltacprof_results(t : TreeNode) -> Xml {
   guard t.name == profile_root else { abort("of_ltacprof_results") }
-  let children = t.children.iter().map(p => of_ltacprof_tactic(p.0, p.1)).to_array()
+  let children = t.children
+    .iter()
+    .map(p => of_ltacprof_tactic(p.0, p.1))
+    .to_array()
   Element("ltacprof", [("total_time", t.total.to_string())], children)
 }
 
@@ -311,17 +322,26 @@ fn to_ltacprof_tactic(
         ("ncalls", ncalls),
         ("max_total", max_total),
       ],
-      xs
+      xs,
     ) => {
       let node : TreeNode = {
         name,
-        total: @string.parse_double(total) catch { _ => abort("float_of_string") },
-        local_: @string.parse_double(local_s) catch { _ => abort("float_of_string") },
-        ncalls: @string.parse_int(ncalls) catch { _ => abort("int_of_string") },
+        total: @string.parse_double(total) catch {
+          _ => abort("float_of_string")
+        },
+        local_: @string.parse_double(local_s) catch {
+          _ => abort("float_of_string")
+        },
+        ncalls: @string.parse_int(ncalls) catch {
+          _ => abort("int_of_string")
+        },
         max_total: @string.parse_double(max_total) catch {
           _ => abort("float_of_string")
         },
-        children: xs.fold(init=@sorted_map.SortedMap::empty(), to_ltacprof_tactic),
+        children: xs.fold(
+          init=@sorted_map.SortedMap::empty(),
+          to_ltacprof_tactic,
+        ),
       }
       m.insert(name, node)
     }
@@ -335,11 +355,16 @@ fn to_ltacprof_results(xml : Xml) -> TreeNode {
     Element("ltacprof", [("total_time", t)], xs) =>
       {
         name: profile_root,
-        total: @string.parse_double(t) catch { _ => abort("float_of_string") },
+        total: @string.parse_double(t) catch {
+          _ => abort("float_of_string")
+        },
         ncalls: 0,
         max_total: 0.0,
         local_: 0.0,
-        children: xs.fold(init=@sorted_map.SortedMap::empty(), to_ltacprof_tactic),
+        children: xs.fold(
+          init=@sorted_map.SortedMap::empty(),
+          to_ltacprof_tactic,
+        ),
       }
     _ => abort("Anomaly: Malformed ltacprof XML.")
   }
@@ -349,7 +374,11 @@ fn to_ltacprof_results(xml : Xml) -> TreeNode {
 /// Profile_tactic.feedback_results
 pub fn feedback_results(results : TreeNode) -> Unit {
   @lib.Feedback::feedback(
-    Custom(None, "ltacprof_results", xml_to_string(of_ltacprof_results(results))),
+    Custom(
+      None,
+      "ltacprof_results",
+      xml_to_string(of_ltacprof_results(results)),
+    ),
   )
 }
 
@@ -357,7 +386,7 @@ pub fn feedback_results(results : TreeNode) -> Unit {
 
 ///|
 /// [Printf.sprintf "%.<digits>f"]
-fn format_fixed(x : Double, digits : Int) -> String {
+fn format_fixed(x : Double, digits : Int32) -> String {
   let neg = x < 0.0
   let x = if neg { -x } else { x }
   let mut scale = 1L
@@ -388,13 +417,13 @@ fn format_ratio(x : Double) -> String {
 }
 
 ///|
-fn padl(n : Int, s : String) -> @lib.Pp {
+fn padl(n : Int32, s : String) -> @lib.Pp {
   let k = n - @clib.Unicode::utf8_length(s)
   @lib.ws(if k > 0 { k } else { 0 }) + @lib.str(s)
 }
 
 ///|
-fn padr_with(c : Char, n : Int, s : String) -> @lib.Pp {
+fn padr_with(c : Char, n : Int32, s : String) -> @lib.Pp {
   let ulength = @clib.Unicode::utf8_length(s)
   if n == ulength {
     @lib.str(s)
@@ -411,7 +440,7 @@ fn[A, B] list_map_is_last(f : (Bool, A) -> B, l : Array[A]) -> Array[B] {
 }
 
 ///|
-fn repeat_str(n : Int, s : String) -> String {
+fn repeat_str(n : Int32, s : String) -> String {
   let sb = StringBuilder()
   for _ in 0..<n {
     sb.write_string(s)
@@ -426,7 +455,7 @@ let header_name : String = " tactic"
 let header_rest : String = "┴──────┴──────┴───────┴─────────┘"
 
 ///|
-fn header(name_width : Int) -> @lib.Pp {
+fn header(name_width : Int32) -> @lib.Pp {
   let header_name_width = @clib.Unicode::utf8_length(header_name)
   @lib.str(" tactic") +
   @lib.str(String::make(name_width - header_name_width, ' ')) +
@@ -444,12 +473,12 @@ priv struct Line {
   tac_name : String
   local_ : Double
   total : Double
-  calls : Int
+  calls : Int32
   maxtime : Double
 }
 
 ///|
-fn Line::pr(name_width~ : Int, l : Line) -> @lib.Pp {
+fn Line::pr(name_width~ : Int32, l : Line) -> @lib.Pp {
   @lib.h(
     padr_with('-', name_width, l.prefix + l.tac_name + " ") +
     padl(7, format_ratio(l.local_)) +
@@ -531,11 +560,11 @@ fn linearize_table(
 }
 
 ///|
-let get_printing_width_ref : Ref[() -> Int] = Ref(() => 78)
+let get_printing_width_ref : Ref[() -> Int32] = Ref(() => 78)
 
 ///|
 /// Profile_tactic.set_get_printing_width
-pub fn set_get_printing_width(f : () -> Int) -> Unit {
+pub fn set_get_printing_width(f : () -> Int32) -> Unit {
   get_printing_width_ref.val = f
 }
 
@@ -587,30 +616,39 @@ fn profile_to_string(
   let global : Ref[@sorted_map.SortedMap[String, TreeNode]] = Ref(
     @sorted_map.SortedMap::empty(),
   )
-  let find_tactic = (tname : String) => match global.val.get(tname) {
-    Some(e) => e
-    None => {
-      let e = empty_treenode(tname)
-      global.val = global.val.insert(tname, e)
-      e
+  let find_tactic = (tname : String) => {
+    match global.val.get(tname) {
+      Some(e) => e
+      None => {
+        let e = empty_treenode(tname)
+        global.val = global.val.insert(tname, e)
+        e
+      }
     }
   }
-  let sum_stats = (add_total : Bool, s1 : TreeNode, s2 : TreeNode) => ({
-    name: s1.name,
-    total: if add_total { s1.total + s2.total } else { s1.total },
-    local_: s1.local_ + s2.local_,
-    ncalls: s1.ncalls + s2.ncalls,
-    max_total: if add_total {
-      if s1.max_total > s2.max_total {
-        s1.max_total
-      } else {
-        s2.max_total
-      }
-    } else {
-      s1.max_total
-    },
-    children: @sorted_map.SortedMap::empty(),
-  } : TreeNode)
+  let sum_stats = (add_total : Bool, s1 : TreeNode, s2 : TreeNode) => {
+    (
+      {
+        name: s1.name,
+        total: if add_total {
+          s1.total + s2.total
+        } else {
+          s1.total
+        },
+        local_: s1.local_ + s2.local_,
+        ncalls: s1.ncalls + s2.ncalls,
+        max_total: if add_total {
+          if s1.max_total > s2.max_total {
+            s1.max_total
+          } else {
+            s2.max_total
+          }
+        } else {
+          s1.max_total
+        },
+        children: @sorted_map.SortedMap::empty(),
+      } : TreeNode)
+  }
   fn cumulate(table : @sorted_map.SortedMap[String, TreeNode]) -> Unit {
     for _, statistics in table {
       if filter(statistics.name) {
@@ -626,8 +664,9 @@ fn profile_to_string(
 
   cumulate(tree)
   let flat_tree = global.val
-  let filter2 = (s : String, n : Double) => filter(s) &&
-    (all_total <= 0.0 || n / all_total >= cutoff / 100.0)
+  let filter2 = (s : String, n : Double) => {
+    filter(s) && (all_total <= 0.0 || n / all_total >= cutoff / 100.0)
+  }
   @lib.h(@lib.str("total time: ") + padl(11, format_sec(all_total))) +
   @lib.fnl() +
   @lib.fnl() +
@@ -665,8 +704,9 @@ fn string_of_call(ck : @lib.Pp) -> String {
       break
     }
   }
-  let is_ws = (c : Char) => c == ' ' || c == '\t' || c == '\n' || c == '\r' ||
-    c == '\u{0C}'
+  let is_ws = (c : Char) => {
+    c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\u{0C}'
+  }
   let mut b = 0
   while b < stop && is_ws(chars[b]) {
     b += 1
@@ -709,7 +749,11 @@ fn merge_sub_tree(
 }
 
 ///|
-fn merge_roots(disjoint? : Bool = true, t1 : TreeNode, t2 : TreeNode) -> TreeNode {
+fn merge_roots(
+  disjoint~ : Bool = true,
+  t1 : TreeNode,
+  t2 : TreeNode,
+) -> TreeNode {
   guard t1.name == t2.name else { abort("merge_roots") }
   let mut children = t1.children
   for k, v in t2.children {
@@ -718,8 +762,16 @@ fn merge_roots(disjoint? : Bool = true, t1 : TreeNode, t2 : TreeNode) -> TreeNod
   {
     name: t1.name,
     ncalls: t1.ncalls + t2.ncalls,
-    local_: if disjoint { t1.local_ + t2.local_ } else { t1.local_ },
-    total: if disjoint { t1.total + t2.total } else { t1.total },
+    local_: if disjoint {
+      t1.local_ + t2.local_
+    } else {
+      t1.local_
+    },
+    total: if disjoint {
+      t1.total + t2.total
+    } else {
+      t1.total
+    },
     max_total: if disjoint {
       if t1.max_total > t2.max_total {
         t1.max_total
@@ -771,7 +823,11 @@ fn exit_tactic(count_call~ : Bool, start_time : Double, name : String) -> Unit {
         total: node.total + diff,
         local_: node.local_ + diff,
         ncalls: node.ncalls + (if count_call { 1 } else { 0 }),
-        max_total: if node.max_total > diff { node.max_total } else { diff },
+        max_total: if node.max_total > diff {
+          node.max_total
+        } else {
+          diff
+        },
       }
       // updating the stack
       let parent = match find_in_stack(node.name, @list.List([]), full_stack) {
@@ -821,15 +877,17 @@ pub fn[A, B] tcl_wrapfinally(
   tac : Tactic[B],
   finally_ : (A) -> Tactic[Unit],
 ) -> Tactic[B] {
-  tcl_bind(before, v => tcl_bind(tcl_case(tac), r => match r {
-    Err(e) => tcl_bind(finally_(v), _ => tcl_zero(e))
-    Ok((ret, tac2)) =>
-      tcl_or(tcl_bind(finally_(v), _ => tcl_unit(ret)), e => tcl_wrapfinally(
-        before,
-        tac2(e),
-        finally_,
-      ))
-  }))
+  tcl_bind(before, v => {
+    tcl_bind(tcl_case(tac), r => {
+      match r {
+        Err(e) => tcl_bind(finally_(v), _ => tcl_zero(e))
+        Ok((ret, tac2)) =>
+          tcl_or(tcl_bind(finally_(v), _ => tcl_unit(ret)), e => {
+            tcl_wrapfinally(before, tac2(e), finally_)
+          })
+      }
+    })
+  })
 }
 
 ///|
@@ -838,36 +896,44 @@ pub fn[A, B] tcl_wrapfinally(
 pub fn[A, B] do_profile_gen(
   pp_call : (A) -> @lib.Pp? raise,
   call_trace : A,
-  count_call? : Bool = true,
+  count_call~ : Bool = true,
   tac : Tactic[B],
 ) -> Tactic[B] {
   // Early check of [is_profiling], to save the overhead of
   // [tcl_wrapfinally] when profiling is not set.
-  tcl_bind(tcl_lift(NonLogical::make(() => profile_ltac.val)), b => if !b {
-    tac
-  } else {
-    tcl_wrapfinally(
-      tcl_lift(
-        NonLogical::make(() => match (pp_call(call_trace), profile_stack.val) {
-          (Some(c), More(parent, tail=rest)) => {
-            let name = string_of_call(c)
-            let node = get_child(name, parent)
-            profile_stack.val = rest.prepend(parent).prepend(node)
-            Some((name, profile_time()))
+  tcl_bind(tcl_lift(NonLogical::make(() => profile_ltac.val)), b => {
+    if !b {
+      tac
+    } else {
+      tcl_wrapfinally(
+        tcl_lift(
+          NonLogical::make(() => {
+            match (pp_call(call_trace), profile_stack.val) {
+              (Some(c), More(parent, tail=rest)) => {
+                let name = string_of_call(c)
+                let node = get_child(name, parent)
+                profile_stack.val = rest.prepend(parent).prepend(node)
+                Some((name, profile_time()))
+              }
+              (Some(_), Empty) => abort("do_profile_gen")
+              _ => None
+            }
+          }),
+        ),
+        tac,
+        x => {
+          match x {
+            Some((name, start_time)) =>
+              tcl_lift(
+                NonLogical::make(() => {
+                  exit_tactic(count_call~, start_time, name)
+                }),
+              )
+            None => tcl_unit(())
           }
-          (Some(_), Empty) => abort("do_profile_gen")
-          _ => None
-        }),
-      ),
-      tac,
-      x => match x {
-        Some((name, start_time)) =>
-          tcl_lift(
-            NonLogical::make(() => exit_tactic(count_call~, start_time, name)),
-          )
-        None => tcl_unit(())
-      },
-    )
+        },
+      )
+    }
   })
 }
 
@@ -881,47 +947,51 @@ pub fn get_local_profiling_results() -> TreeNode {
 
 ///|
 /// Document data, keyed by (doc_id, state id).
-let profile_data : Ref[@sorted_map.SortedMap[(Int, Int), TreeNode]] = Ref(
+let profile_data : Ref[@sorted_map.SortedMap[(Int32, Int32), TreeNode]] = Ref(
   @sorted_map.SortedMap::empty(),
 )
 
 ///|
-let stateid_is_valid : Ref[(Int, @lib.Stateid) -> Bool] = Ref((_, _) => true)
+let stateid_is_valid : Ref[(Int32, @lib.Stateid) -> Bool] = Ref((_, _) => true)
 
 ///|
 /// Hook for [Stateid.is_valid ~doc id] (default: always valid).
-pub fn set_stateid_is_valid(f : (Int, @lib.Stateid) -> Bool) -> Unit {
+pub fn set_stateid_is_valid(f : (Int32, @lib.Stateid) -> Bool) -> Unit {
   stateid_is_valid.val = f
 }
 
 ///|
 fn init_profile_tactic() -> Unit {
-  @lib.Feedback::add_feeder(fb => match fb.contents {
-    Custom(_, "ltacprof_results", xml) => {
-      let xml = xml_of_string(xml) catch {
-        _ => abort("Anomaly: Malformed ltacprof XML.")
+  @lib.Feedback::add_feeder(fb => {
+    match fb.contents {
+      Custom(_, "ltacprof_results", xml) => {
+        let xml = xml_of_string(xml) catch {
+          _ => abort("Anomaly: Malformed ltacprof XML.")
+        }
+        let results = to_ltacprof_results(xml)
+        let key = (fb.doc_id, fb.span_id.to_int())
+        let other_results = match profile_data.val.get(key) {
+          Some(r) => r // Multi success can cause this
+          None => empty_treenode(profile_root)
+        }
+        profile_data.val = profile_data.val.insert(
+          key,
+          merge_roots(results, other_results),
+        )
       }
-      let results = to_ltacprof_results(xml)
-      let key = (fb.doc_id, fb.span_id.to_int())
-      let other_results = match profile_data.val.get(key) {
-        Some(r) => r // Multi success can cause this
-        None => empty_treenode(profile_root)
-      }
-      profile_data.val = profile_data.val.insert(
-        key,
-        merge_roots(results, other_results),
-      )
+      _ => ()
     }
-    _ => ()
   })
   |> ignore
   warn_invalid_stack_no_self.val = Some(
     @lib.CWarnings::create(
       name="profile-invalid-stack-no-self",
       category=@lib.CoreCategories::ltac(),
-      (_ : Unit) => @lib.strbrk(
-        "Ltac Profiler encountered an invalid stack (no self node). This can happen if you reset the profile during tactic execution.",
-      ),
+      (_ : Unit) => {
+        @lib.strbrk(
+          "Ltac Profiler encountered an invalid stack (no self node). This can happen if you reset the profile during tactic execution.",
+        )
+      },
     ),
   )
   @library.declare_bool_option({
@@ -995,15 +1065,12 @@ pub fn finish_timing(prefix~ : String, name : String?) -> Unit {
 }
 
 ///|
-fn print_results_filter(
-  cutoff~ : Double?,
-  filter~ : (String) -> Bool,
-) -> Unit {
+fn print_results_filter(cutoff~ : Double?, filter~ : (String) -> Bool) -> Unit {
   let cutoff = match cutoff {
     Some(c) => c
     None => profile_ltac_cutoff.val
   }
-  let mut data : @sorted_map.SortedMap[(Int, Int), TreeNode] = @sorted_map.SortedMap::empty()
+  let mut data : @sorted_map.SortedMap[(Int32, Int32), TreeNode] = @sorted_map.SortedMap::empty()
   for k, v in profile_data.val {
     if (stateid_is_valid.val)(k.0, @lib.Stateid::of_int(k.1)) {
       data = data.insert(k, v)

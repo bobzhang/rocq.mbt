@@ -20,7 +20,7 @@ pub(all) suberror NativeError {
 }
 
 ///|
-pub impl Show for NativeError with output(self, logger) {
+pub impl Show for NativeError with fn output(self, logger) {
   let NativeError(s) = self
   logger.write_string(s)
 }
@@ -46,10 +46,12 @@ pub let warn_stack_overflow : @lib.WarnMsg[Unit] = @lib.CWarnings::create_in(
     from=[@lib.CoreCategories::native_compiler()],
     name="native-compute-stack-overflow",
   ),
-  (_ : Unit) => @lib.strbrk(
-    "The native code overflowed the stack of the WebAssembly engine;",
-  ) +
-    @lib.strbrk(" computing with the VM instead."),
+  (_ : Unit) => {
+    @lib.strbrk(
+      "The native code overflowed the stack of the WebAssembly engine;",
+    ) +
+    @lib.strbrk(" computing with the VM instead.")
+  },
 )
 
 ///|
@@ -59,15 +61,15 @@ pub(all) struct NativeRunner {
   name : String
   /// [instantiate name bytes]: instantiates a module, whose exports are
   /// then importable by later modules under [name]; returns an instance id
-  instantiate : (String, Bytes) -> Int raise NativeError
+  instantiate : (String, Bytes) -> Int32 raise NativeError
   /// [call instance export args]: calls an exported function; the arguments
   /// and result are i32 or i64 values (0 when there is no result)
-  call : (Int, String, Array[Int64]) -> Int64 raise NativeError
+  call : (Int32, String, Array[Int64]) -> Int64 raise NativeError
   /// [done instance keep]: the initialisation of the module has run (or
   /// failed); the instance is no longer called. Its exports stay
   /// importable by later modules only if [keep] (engines that register
   /// modules at instantiation may ignore it)
-  done : (Int, Bool) -> Unit
+  done : (Int32, Bool) -> Unit
   /// drops all the modules (see [reset_session])
   reset : () -> Unit
 }
@@ -100,12 +102,12 @@ pub fn get_runner() -> NativeRunner raise NativeError {
 let session_symbols : Array[Symbol] = []
 
 ///|
-pub fn get_symbol(i : Int) -> Symbol {
+pub fn get_symbol(i : Int32) -> Symbol {
   session_symbols[i]
 }
 
 ///|
-let module_counter : Ref[Int] = Ref(0)
+let module_counter : Ref[Int32] = Ref(0)
 
 ///|
 /// Nativelib.get_ml_filename: a fresh prefix for a module.
@@ -151,17 +153,17 @@ pub let last_module_text : Ref[String] = Ref("")
 pub let dump_hook : Ref[((String) -> Unit)?] = Ref(None)
 
 ///|
-let runtime_inst : Ref[Int?] = Ref(None)
+let runtime_inst : Ref[Int32?] = Ref(None)
 
 ///|
 /// Incremented by [reset_session] (the instances and handles of the
 /// engine are then lost).
-let session_generation : Ref[Int] = Ref(0)
+let session_generation : Ref[Int32] = Ref(0)
 
 ///|
 /// The instance of the runtime module (instantiated once, by the first
 /// query), whose exports read the values back.
-pub fn runtime_instance() -> Int raise NativeError {
+pub fn runtime_instance() -> Int32 raise NativeError {
   match runtime_inst.val {
     Some(i) => i
     None => {
@@ -194,7 +196,10 @@ fn validate_text(text : String) -> Bytes raise NativeError {
 
 ///|
 /// Nativelib.compile: the bytes of the module of [code] (validated).
-pub fn compile(code : Array[Global], symbols : Array[Symbol]) -> Bytes raise NativeError {
+pub fn compile(
+  code : Array[Global],
+  symbols : Array[Symbol],
+) -> Bytes raise NativeError {
   let text = wat_of_globals(code, symbols)
   if dump_hook.val is Some(f) {
     f(text)
@@ -217,7 +222,7 @@ pub fn execute_library(
   bytes : Bytes,
   symbols : Array[Symbol],
   upds : LinkUpdates,
-) -> Int raise NativeError {
+) -> Int32 raise NativeError {
   let r = get_runner()
   ignore(runtime_instance())
   let base = session_symbols.length()

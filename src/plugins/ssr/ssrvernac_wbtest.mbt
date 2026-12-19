@@ -58,9 +58,11 @@ test "mkhintref and pr_raw_ssrhintref" {
   let qid = @library.qualid_of_ident("foo")
   let r = @lib.CAst::make(@interp.ConstrExprR::CRef(qid, None))
   let pr = (c : @interp.ConstrExpr) => {
-    ssrvn_test_show(pr_raw_ssrhintref(env, sigma)((e, s, c) => ssrvn_test_prc(e, s, c))(())(())(
-        c,
-      ))
+    ssrvn_test_show(
+      pr_raw_ssrhintref(env, sigma)((e, s, c) => ssrvn_test_prc(e, s, c))(())(
+        (),
+      )(c),
+    )
   }
   // "foo | 3" on a reference: an explicit application to holes
   let h = mkhintref(r, 3)
@@ -79,7 +81,9 @@ test "mkhintref and pr_raw_ssrhintref" {
   // is false on every list (it is false on the empty one), so the third
   // case of [pr_raw_ssrhintref] never applies
   let hole_app = @interp.mk_app_c(
-    @lib.CAst::make(@interp.ConstrExprR::CDelimiters(DelimUnboundedScope, "s", r)),
+    @lib.CAst::make(
+      @interp.ConstrExprR::CDelimiters(DelimUnboundedScope, "s", r),
+    ),
     mk_c_holes(2),
   )
   inspect(pr(hole_app), content="?")
@@ -110,7 +114,7 @@ test "rot_hyps" {
   inspect(ssrt_rot_hyps(R2L, 1, l).to_array(), content="[4, 1, 2, 3]")
   inspect(ssrt_rot_hyps(L2R, 4, l).to_array(), content="[1, 2, 3, 4]")
   let msg = ssrt_rot_hyps(L2R, 5, l).to_array().to_string() catch {
-    e => @lib.string_of_ppcmds(@lib.CErrors::print(e))
-  }
+      e => @lib.string_of_ppcmds(@lib.CErrors::print(e))
+    }
   inspect(msg, content="Not enough goals")
 }

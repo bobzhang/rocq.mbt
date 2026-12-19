@@ -8,7 +8,7 @@
 
 ///|
 fn str_t_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
@@ -18,7 +18,7 @@ fn str_t_kn(l : String) -> @kernel.Constant {
 
 ///|
 fn str_t_ind(l : String) -> @kernel.Inductive {
-  { mind: str_t_kn(l), idx: 0 }
+  { mind: str_t_kn(l), idx: 0, }
 }
 
 ///|
@@ -47,17 +47,17 @@ fn str_t_entry(
 
 ///|
 fn str_t_o() -> @kernel.Constr {
-  @kernel.mk_construct({ ind: str_t_ind("nat"), idx: 1 })
+  @kernel.mk_construct({ ind: str_t_ind("nat"), idx: 1, })
 }
 
 ///|
 fn str_t_s_ref() -> @kernel.GlobRef {
-  ConstructRef({ ind: str_t_ind("nat"), idx: 2 })
+  ConstructRef({ ind: str_t_ind("nat"), idx: 2, })
 }
 
 ///|
 fn str_t_o_ref() -> @kernel.GlobRef {
-  ConstructRef({ ind: str_t_ind("nat"), idx: 1 })
+  ConstructRef({ ind: str_t_ind("nat"), idx: 1, })
 }
 
 ///|
@@ -81,12 +81,14 @@ fn str_t_env() -> @kernel.Env raise {
     senv,
   )
   let r = @kernel.mk_ind(str_t_ind("R"))
-  let param = (ty : @kernel.Constr) => @kernel.ConstantEntry::ParameterEntry({
-    parameter_entry_secctx: None,
-    parameter_entry_type: ty,
-    parameter_entry_universes: Monomorphic_entry,
-    parameter_entry_inline_code: None,
-  })
+  let param = (ty : @kernel.Constr) => {
+    @kernel.ConstantEntry::ParameterEntry({
+      parameter_entry_secctx: None,
+      parameter_entry_type: ty,
+      parameter_entry_universes: Monomorphic_entry,
+      parameter_entry_inline_code: None,
+    })
+  }
   let (_, senv) = @kernel.add_constant(
     "px",
     param(Prod(str_t_na("r"), r, nat)),
@@ -97,8 +99,8 @@ fn str_t_env() -> @kernel.Env raise {
     param(Prod(str_t_na("r"), r, nat)),
     senv,
   )
-  let mk_r = @kernel.mk_construct({ ind: str_t_ind("R"), idx: 1 })
-  let s = @kernel.mk_construct({ ind: str_t_ind("nat"), idx: 2 })
+  let mk_r = @kernel.mk_construct({ ind: str_t_ind("R"), idx: 1, })
+  let s = @kernel.mk_construct({ ind: str_t_ind("nat"), idx: 2, })
   let (_, senv) = @kernel.add_constant(
     "inst",
     DefinitionEntry({
@@ -136,10 +138,11 @@ test "structures: register a structure and a canonical instance" {
   let inst : @kernel.GlobRef = ConstRef(str_t_kn("inst"))
   // The structure.
   assert_false(@pretyping.Structure::mem(env, r_ind))
-  let s = @pretyping.Structure::make(env, r_ind, @list.List([
-    str_t_proj("x"),
-    str_t_proj("y"),
-  ]))
+  let s = @pretyping.Structure::make(
+    env,
+    r_ind,
+    @list.List([str_t_proj("x"), str_t_proj("y")]),
+  )
   assert_eq(s.nparams, 0)
   @pretyping.Structure::register(s)
   assert_true(@pretyping.Structure::mem(env, r_ind))
@@ -162,9 +165,10 @@ test "structures: register a structure and a canonical instance" {
   assert_true(@pretyping.CSTable::is_canonical_projection(env, py))
   let s_pat : @pretyping.ValuePattern = Const_cs(str_t_s_ref())
   let o_pat : @pretyping.ValuePattern = Const_cs(str_t_o_ref())
-  assert_eq(@pretyping.CSTable::entries_for(env, projection=ConstRef(px)).to_array(), [
-    { projection: ConstRef(px), value: s_pat, solution: inst },
-  ])
+  assert_eq(
+    @pretyping.CSTable::entries_for(env, projection=ConstRef(px)).to_array(),
+    [{ projection: ConstRef(px), value: s_pat, solution: inst, }],
+  )
   assert_eq(@pretyping.CSTable::entries().length(), 2)
   // Registering again is redundant and changes nothing.
   @pretyping.StructureInstance::register(warn=false, env, sigma, o)
@@ -178,7 +182,12 @@ test "structures: register a structure and a canonical instance" {
   assert_eq(sol.nparams, 0)
   assert_true(sol.params.is_empty())
   assert_true(sol.abstractions_ty.is_empty())
-  assert_eq(sol.body, @kernel.mk_app(@kernel.mk_construct({ ind: str_t_ind("nat"), idx: 2 }), [str_t_o()]))
+  assert_eq(
+    sol.body,
+    @kernel.mk_app(@kernel.mk_construct({ ind: str_t_ind("nat"), idx: 2, }), [
+      str_t_o(),
+    ]),
+  )
   assert_eq(sol.cvalue_arguments.to_array(), [str_t_o()])
   assert_eq(sol.cvalue_abstraction, None)
   assert_true(
@@ -228,7 +237,7 @@ test "structures: value patterns" {
   assert_eq(n, Some(3))
   assert_true(args.is_empty())
   let t = @kernel.mk_app(
-    @kernel.mk_construct({ ind: str_t_ind("nat"), idx: 2 }),
+    @kernel.mk_construct({ ind: str_t_ind("nat"), idx: 2, }),
     [str_t_o()],
   )
   let (p, n, args) = @pretyping.ValuePattern::of_constr(sigma, t)
@@ -258,5 +267,8 @@ test "structures: value patterns" {
   ]
   pats.sort()
   assert_eq(pats, [Prod_cs, Default_cs, Const_cs(str_t_o_ref())])
-  assert_eq(@lib.string_of_ppcmds(@pretyping.ValuePattern::print(Prod_cs)), "forall _, _")
+  assert_eq(
+    @lib.string_of_ppcmds(@pretyping.ValuePattern::print(Prod_cs)),
+    "forall _, _",
+  )
 }

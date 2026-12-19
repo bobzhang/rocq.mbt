@@ -10,7 +10,7 @@
 ///|
 /// Local functions in scope (their MoonBit arity; 0 is a function of no
 /// argument, called as [f()]).
-type LocalAr = @sorted_map.SortedMap[String, Int]
+type LocalAr = @sorted_map.SortedMap[String, Int32]
 
 ///|
 fn mb_simple_head(h : String) -> Bool {
@@ -22,7 +22,12 @@ fn mb_simple_head(h : String) -> Bool {
   let chars = h.to_array()
   let mut i = 0
   while i < chars.length() &&
-        (mb_is_ident_char(chars[i]) || chars[i] == '@' || chars[i] == ':' || chars[i] == '.') {
+        (
+          mb_is_ident_char(chars[i]) ||
+          chars[i] == '@' ||
+          chars[i] == ':' ||
+          chars[i] == '.'
+        ) {
     i = i + 1
   }
   if i == 0 || i >= chars.length() || chars[i] != '(' || h.has_prefix("fn(") {
@@ -105,7 +110,7 @@ fn mb_call(
   c : Ctx,
   univ : Bool,
   head : String,
-  k : Int,
+  k : Int32,
   thunk : Bool,
   args : Array[String],
 ) -> String {
@@ -164,7 +169,7 @@ fn mb_bytes_lit(b : Bytes) -> String {
   for x in b {
     let i = x.to_int()
     if i >= 32 && i < 127 && i != 34 && i != 92 {
-      buf.write_char((i).unsafe_to_char())
+      buf.write_char(i.unsafe_to_char())
     } else {
       let h = i.to_string(radix=16)
       buf.write_string("\\x" + (if h.length() == 1 { "0" + h } else { h }))
@@ -231,7 +236,8 @@ fn mb_custom_ctor_pat(s : String, ps : Array[String]) -> String raise {
     s + "(" + ps.join(", ") + ")"
   } else {
     mb_fail(
-      "the custom constructor \"" + s +
+      "the custom constructor \"" +
+      s +
       "\" cannot be used in a pattern: give a match function to Extract Inductive",
     )
   }
@@ -240,7 +246,7 @@ fn mb_custom_ctor_pat(s : String, ps : Array[String]) -> String raise {
 ///|
 fn mb_custom_ctor_of(r : @extraction.Global) -> String? {
   if @extraction.is_custom(r) {
-    try Some(@extraction.find_custom(r)) catch {
+    Some(@extraction.find_custom(r)) catch {
       _ => None
     }
   } else {
@@ -301,7 +307,7 @@ fn mb_var(id : String) -> String {
 }
 
 ///|
-fn mb_block(ind : Int, stmts : Array[String], last : String) -> String {
+fn mb_block(ind : Int32, stmts : Array[String], last : String) -> String {
   let buf = StringBuilder()
   buf.write_string("{")
   for s in stmts {
@@ -330,7 +336,7 @@ fn mb_texpr(
   c : Ctx,
   env : @extraction.Env,
   la : LocalAr,
-  ind : Int,
+  ind : Int32,
   t : @extraction.MlAst,
   args : Array[String],
 ) -> String raise {
@@ -351,7 +357,10 @@ fn mb_texpr(
     }
     MLlam(_) => {
       let (fl, body) = @extraction.collect_lams(t)
-      let (names, env_) = @extraction.push_vars(fl.map(@extraction.id_of_mlid), env)
+      let (names, env_) = @extraction.push_vars(
+        fl.map(@extraction.id_of_mlid),
+        env,
+      )
       let la = mb_remove_all(la, names)
       let names = names.rev().to_array()
       let n = names.length()
@@ -394,7 +403,10 @@ fn mb_texpr(
       }
       if @extraction.is_native_string(t) {
         return mb_string_lit(
-          @extraction.get_native_string(t).iter().map(b => (b.to_int()).unsafe_to_char()).collect()
+          @extraction.get_native_string(t)
+          .iter()
+          .map(b => b.to_int().unsafe_to_char())
+          .collect()
           |> String::from_array,
         )
       }
@@ -432,7 +444,10 @@ fn mb_texpr(
 fn mb_infix_op(s : String) -> String? {
   let mut t = s.trim(chars=" ").to_owned()
   while t.has_prefix("(") && t.has_suffix(")") && t.length() >= 2 {
-    t = t.unsafe_substring(start=1, end=t.length() - 1).trim(chars=" ").to_owned()
+    t = t
+      .unsafe_substring(start=1, end=t.length() - 1)
+      .trim(chars=" ")
+      .to_owned()
   }
   match t {
     "&&" | "||" => Some(t)
@@ -462,7 +477,11 @@ fn mb_infix(op : String, a : String, b : String) -> String {
 
 ///|
 /// A reference to a constant in typed code.
-fn mb_tglob(c : Ctx, r : @extraction.Global, args : Array[String]) -> String raise {
+fn mb_tglob(
+  c : Ctx,
+  r : @extraction.Global,
+  args : Array[String],
+) -> String raise {
   if @extraction.is_inline_custom(r) {
     let s = @extraction.find_custom(r)
     match mb_infix_op(s) {
@@ -500,7 +519,11 @@ fn mb_tglob(c : Ctx, r : @extraction.Global, args : Array[String]) -> String rai
 
 ///|
 /// A constructor application in typed code.
-fn mb_tcons(c : Ctx, r : @extraction.Global, pa : Array[String]) -> String raise {
+fn mb_tcons(
+  c : Ctx,
+  r : @extraction.Global,
+  pa : Array[String],
+) -> String raise {
   let pa = mb_fit_args(c, r, pa)
   match mb_custom_ctor_of(r) {
     Some(s) => return mb_custom_ctor(s, pa)
@@ -537,7 +560,8 @@ fn mb_tpat(
 ) -> String raise {
   match p {
     Pusual(r) => mb_tcons_pat(c, r, ids.map(mb_var))
-    Pcons(r, l) => mb_tcons_pat(c, r, l.map(p => mb_tpat(c, ids, env, p)).to_array())
+    Pcons(r, l) =>
+      mb_tcons_pat(c, r, l.map(p => mb_tpat(c, ids, env, p)).to_array())
     Ptuple(l) =>
       "(" + l.map(p => mb_tpat(c, ids, env, p)).to_array().join(", ") + ")"
     Pwild => "_"
@@ -546,7 +570,11 @@ fn mb_tpat(
 }
 
 ///|
-fn mb_tcons_pat(c : Ctx, r : @extraction.Global, ps : Array[String]) -> String raise {
+fn mb_tcons_pat(
+  c : Ctx,
+  r : @extraction.Global,
+  ps : Array[String],
+) -> String raise {
   let ps = mb_fit_args(c, r, ps)
   match mb_custom_ctor_of(r) {
     Some(s) => return mb_custom_ctor_pat(s, ps)
@@ -574,7 +602,7 @@ fn mb_tcase(
   c : Ctx,
   env : @extraction.Env,
   la : LocalAr,
-  ind : Int,
+  ind : Int32,
   typ : @extraction.MlType,
   e : @extraction.MlAst,
   pv : Array[@extraction.MlBranch],
@@ -637,7 +665,10 @@ fn mb_tcase(
   buf.write_string("match " + mb_subject(head) + " {")
   for br in pv {
     let (ids, p, body) = br
-    let (ids_, env_) = @extraction.push_vars(ids.rev_map(@extraction.id_of_mlid), env)
+    let (ids_, env_) = @extraction.push_vars(
+      ids.rev_map(@extraction.id_of_mlid),
+      env,
+    )
     let la_ = mb_remove_all(la, ids_)
     let pb = mb_texpr(c, env_, la_, ind + 2, body, [])
     match (lazy_var, p) {
@@ -655,7 +686,14 @@ fn mb_tcase(
   }
   buf.write_string(mb_nl(ind) + "}")
   match lazy_var {
-    Some(sv) => "{ let " + sv + " = " + mb_texpr(c, env, la, ind, e, []) + "; " + buf.to_string() + " }"
+    Some(sv) =>
+      "{ let " +
+      sv +
+      " = " +
+      mb_texpr(c, env, la, ind, e, []) +
+      "; " +
+      buf.to_string() +
+      " }"
     None => buf.to_string()
   }
 }
@@ -667,8 +705,8 @@ fn mb_fix(
   univ : Bool,
   env : @extraction.Env,
   la : LocalAr,
-  ind : Int,
-  i : Int,
+  ind : Int32,
+  i : Int32,
   ids : Array[String],
   defs : Array[@extraction.MlAst],
   args : Array[String],
@@ -685,11 +723,10 @@ fn mb_fix(
     let (bl, body) = lams[j]
     let (ps, env2) = @extraction.push_vars(bl.map(@extraction.id_of_mlid), env_)
     let la2 = mb_remove_all(la_, ps)
-    let ps = ps.rev().to_array().map(p => if univ {
-      mb_var(p) + " : RocqObj"
-    } else {
-      mb_var(p)
-    })
+    let ps = ps
+      .rev()
+      .to_array()
+      .map(p => if univ { mb_var(p) + " : RocqObj" } else { mb_var(p) })
     let pb = if univ {
       mb_uexpr(c, env2, la2, ind + 4, body, [])
     } else {
@@ -738,7 +775,7 @@ fn mb_uexpr(
   c : Ctx,
   env : @extraction.Env,
   la : LocalAr,
-  ind : Int,
+  ind : Int32,
   t : @extraction.MlAst,
   args : Array[String],
 ) -> String raise {
@@ -759,7 +796,10 @@ fn mb_uexpr(
     }
     MLlam(_) => {
       let (fl, body) = @extraction.collect_lams(t)
-      let (names, env_) = @extraction.push_vars(fl.map(@extraction.id_of_mlid), env)
+      let (names, env_) = @extraction.push_vars(
+        fl.map(@extraction.id_of_mlid),
+        env,
+      )
       let la = mb_remove_all(la, names)
       let names = names.rev().to_array()
       let n = names.length()
@@ -804,7 +844,8 @@ fn mb_uexpr(
       let pa = l.map(x => mb_uexpr(c, env, la, ind, x, [])).to_array()
       mb_uapp("RocqObj::Tup([" + pa.join(", ") + "])", args[:])
     }
-    MLcase(typ, e, pv) => mb_uapp(mb_ucase(c, env, la, ind, typ, e, pv), args[:])
+    MLcase(typ, e, pv) =>
+      mb_uapp(mb_ucase(c, env, la, ind, typ, e, pv), args[:])
     MLfix(i, ids, defs) => mb_fix(c, true, env, la, ind, i, ids, defs, args)
     MLexn(s) => mb_abort(s)
     MLdummy(_) => "RocqObj::U"
@@ -826,12 +867,12 @@ fn mb_uexpr(
 fn mb_typed_call_from_u(
   c : Ctx,
   head : String,
-  k : Int,
+  k : Int32,
   thunk : Bool,
   t : @extraction.MlType,
   args : Array[String],
 ) -> String raise {
-  let none = (_ : Int, _ : Bool) => (None : String?)
+  let none = (_ : Int32, _ : Bool) => (None : String?)
   if thunk || k == 0 {
     let h = if thunk { head + "()" } else { head }
     return mb_uapp(mb_box(c, none, t, h), args[:])
@@ -861,12 +902,17 @@ fn mb_typed_call_from_u(
 
 ///|
 /// A reference to a constant in universal code.
-fn mb_uglob(c : Ctx, r : @extraction.Global, args : Array[String]) -> String raise {
+fn mb_uglob(
+  c : Ctx,
+  r : @extraction.Global,
+  args : Array[String],
+) -> String raise {
   let info = mb_ginfo.val.get(r)
   if @extraction.is_inline_custom(r) {
     let s = @extraction.find_custom(r)
     return match info {
-      Some(i) => mb_typed_call_from_u(c, mb_paren(s), i.arity, false, i.typ, args)
+      Some(i) =>
+        mb_typed_call_from_u(c, mb_paren(s), i.arity, false, i.typ, args)
       None => mb_fail("unknown type of the custom constant \"" + s + "\"")
     }
   }
@@ -904,7 +950,7 @@ fn mb_ctor_types(r : @extraction.Global) -> Array[@extraction.MlType] raise {
 
 ///|
 /// The tag of a constructor (its 0-based index).
-fn mb_ctor_tag(r : @extraction.Global) -> Int {
+fn mb_ctor_tag(r : @extraction.Global) -> Int32 {
   match r.glob {
     ConstructRef(c) => c.idx - 1
     _ => 0
@@ -913,10 +959,14 @@ fn mb_ctor_tag(r : @extraction.Global) -> Int {
 
 ///|
 /// A constructor application in universal code.
-fn mb_ucons(c : Ctx, r : @extraction.Global, pa : Array[String]) -> String raise {
+fn mb_ucons(
+  c : Ctx,
+  r : @extraction.Global,
+  pa : Array[String],
+) -> String raise {
   let pa = mb_fit_args(c, r, pa)
   let indr = mb_ind_of_ctor(r).unwrap()
-  let none = (_ : Int, _ : Bool) => (None : String?)
+  let none = (_ : Int32, _ : Bool) => (None : String?)
   match mb_custom_ctor_of(r) {
     Some(s) => {
       let ts = mb_ctor_types(r)
@@ -925,7 +975,11 @@ fn mb_ucons(c : Ctx, r : @extraction.Global, pa : Array[String]) -> String raise
     }
     None => ()
   }
-  let v = "RocqObj::Con(" + mb_ctor_tag(r).to_string() + ", [" + pa.join(", ") + "])"
+  let v = "RocqObj::Con(" +
+    mb_ctor_tag(r).to_string() +
+    ", [" +
+    pa.join(", ") +
+    "])"
   if mb_is_coind(c, indr) {
     "RocqObj::Lz(RocqLazy::make(fn() { " + v + " }))"
   } else {
@@ -975,7 +1029,9 @@ fn mb_upat(
       "])"
     }
     Ptuple(l) =>
-      "RocqObj::Tup([" + l.map(p => mb_upat(c, ids, env, p)).to_array().join(", ") + "])"
+      "RocqObj::Tup([" +
+      l.map(p => mb_upat(c, ids, env, p)).to_array().join(", ") +
+      "])"
     Pwild => "_"
     Prel(n) => mb_var(@extraction.get_db_name(n, env))
   }
@@ -987,12 +1043,12 @@ fn mb_ucase(
   c : Ctx,
   env : @extraction.Env,
   la : LocalAr,
-  ind : Int,
+  ind : Int32,
   typ : @extraction.MlType,
   e : @extraction.MlAst,
   pv : Array[@extraction.MlBranch],
 ) -> String raise {
-  let none = (_ : Int, _ : Bool) => (None : String?)
+  let none = (_ : Int32, _ : Bool) => (None : String?)
   let pe = mb_uexpr(c, env, la, ind + 2, e, [])
   let r0 = mb_case_ctor(pv)
   let custom = match r0 {
@@ -1010,7 +1066,10 @@ fn mb_ucase(
     // a branch: the typed arguments of the constructor are rebound boxed
     let branch = (br : @extraction.MlBranch, as_fun : Bool) => {
       let (ids, p, body) = br
-      let (ids_, env_) = @extraction.push_vars(ids.rev_map(@extraction.id_of_mlid), env)
+      let (ids_, env_) = @extraction.push_vars(
+        ids.rev_map(@extraction.id_of_mlid),
+        env,
+      )
       let la_ = mb_remove_all(la, ids_)
       let names = ids_.rev().to_array()
       let names = match p {
@@ -1037,21 +1096,20 @@ fn mb_ucase(
             mb_custom_ctor_pat(mb_custom_ctor_of(r).unwrap(), names.map(mb_var))
           }
         }
-        Pcons(r, l) => {
+        Pcons(r, l) =>
           if !l.iter().all(x => x is Pwild) {
             mb_fail("deep pattern on a custom constructor in universal code")
           } else {
-            mb_custom_ctor_pat(mb_custom_ctor_of(r).unwrap(), l.map(_ => "_").to_array())
+            mb_custom_ctor_pat(
+              mb_custom_ctor_of(r).unwrap(),
+              l.map(_ => "_").to_array(),
+            )
           }
-        }
         Pwild => "_"
         Prel(n) => {
           let x = mb_var(@extraction.get_db_name(n, env_))
           rebind.push(
-            "let " +
-            x +
-            " : RocqObj = " +
-            mb_box(c, none, mb_ind_type(indr), x),
+            "let " + x + " : RocqObj = " + mb_box(c, none, mb_ind_type(indr), x),
           )
           x
         }
@@ -1059,7 +1117,15 @@ fn mb_ucase(
           mb_fail("tuple pattern on a custom constructor in universal code")
       }
       let pb = mb_uexpr(c, env_, la_, ind + 4, body, [])
-      (pat, names, if rebind.is_empty() { pb } else { mb_block(ind + 2, rebind, pb) })
+      (
+        pat,
+        names,
+        if rebind.is_empty() {
+          pb
+        } else {
+          mb_block(ind + 2, rebind, pb)
+        },
+      )
     }
     if @extraction.is_custom_match(pv) {
       let brs = pv.map(br => {
@@ -1108,8 +1174,7 @@ fn mb_ucase(
   }
   let coind = mb_is_coind_type(c, typ) ||
     (match r0 {
-      Some(r) =>
-        mb_is_coind(c, mb_ind_of_ctor(r).unwrap())
+      Some(r) => mb_is_coind(c, mb_ind_of_ctor(r).unwrap())
       None => false
     })
   let head = if coind { "rocq_force(" + pe + ")" } else { pe }
@@ -1118,7 +1183,10 @@ fn mb_ucase(
   let mut total = false
   for br in pv {
     let (ids, p, body) = br
-    let (ids_, env_) = @extraction.push_vars(ids.rev_map(@extraction.id_of_mlid), env)
+    let (ids_, env_) = @extraction.push_vars(
+      ids.rev_map(@extraction.id_of_mlid),
+      env,
+    )
     let la_ = mb_remove_all(la, ids_)
     let pp = mb_upat(c, ids_.rev().to_array(), env_, p)
     if p is (Pwild | Prel(_)) {
@@ -1139,7 +1207,11 @@ fn mb_ucase(
 /// [Extraction Conservative Types], patterns and applications also have
 /// the logical arguments that the constructor type drops; they are removed
 /// according to [extracted_constructor_mask].
-fn mb_fit_args(c : Ctx, r : @extraction.Global, ps : Array[String]) -> Array[String] raise {
+fn mb_fit_args(
+  c : Ctx,
+  r : @extraction.Global,
+  ps : Array[String],
+) -> Array[String] raise {
   let n = match mb_ctors.val.get(r) {
     Some((ind, i, j)) => ind.ind_packets[i].ip_types[j].length()
     None => return ps
@@ -1168,7 +1240,10 @@ fn mb_fit_args(c : Ctx, r : @extraction.Global, ps : Array[String]) -> Array[Str
 /// The arguments of a partial application are evaluated once, before the
 /// closure is built (call by value, and sharing): the arguments that are
 /// not variables or literals are bound to fresh names.
-fn mb_bind_args(c : Ctx, args : Array[String]) -> (Array[String], Array[String]) {
+fn mb_bind_args(
+  c : Ctx,
+  args : Array[String],
+) -> (Array[String], Array[String]) {
   let binds = []
   let res = []
   for a in args {
@@ -1196,6 +1271,10 @@ fn mb_with_binds(binds : Array[String], s : String) -> String {
 /// A number or unit literal.
 fn mb_is_literal(a : String) -> Bool {
   a == "()" ||
-  (a.length() > 0 &&
-  a.iter().all(ch => (ch >= '0' && ch <= '9') || ch == 'N' || ch == 'L' || ch == '-'))
+  (
+    a.length() > 0 &&
+    a
+    .iter()
+    .all(ch => (ch >= '0' && ch <= '9') || ch == 'N' || ch == 'L' || ch == '-')
+  )
 }

@@ -164,10 +164,7 @@ fn[A] msyn_firstn(n : Int32, l : @list.List[A]) -> @list.List[A]? {
 ///|
 /// [CList.duplicates eq l]: computed on the tail first, an element is
 /// added (in front, unless already there) when it occurs again later.
-fn[A] msyn_duplicates(
-  eq : (A, A) -> Bool,
-  l : @list.List[A],
-) -> @list.List[A] {
+fn[A] msyn_duplicates(eq : (A, A) -> Bool, l : @list.List[A]) -> @list.List[A] {
   // iterate from the end, as the recursion on the tail does
   let arr = l.to_array()
   let mut res : @list.List[A] = @list.List([])
@@ -622,11 +619,7 @@ fn msyn_fmt_make_loc(f : MsynFormat, i : Int32, j : Int32) -> @lib.Loc? {
 ///|
 /// [make_loc i (j - 1)] where [j] is a code-unit position: OCaml's [j - 1]
 /// is the last byte before [j] (the last byte of a multi-byte character).
-fn msyn_fmt_make_loc_before(
-  f : MsynFormat,
-  i : Int32,
-  j : Int32,
-) -> @lib.Loc? {
+fn msyn_fmt_make_loc_before(f : MsynFormat, i : Int32, j : Int32) -> @lib.Loc? {
   match f.loc {
     None => None
     Some(loc) =>

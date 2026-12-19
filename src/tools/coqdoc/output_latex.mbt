@@ -34,7 +34,9 @@ fn latex_utf8x_extra_support() -> Unit {
     "%Utf8 codes missing a LaTeX interpretation can be defined by using\n",
   )
   output_string("%\\DeclareUnicodeCharacter{code}{interpretation}.\n")
-  output_string("%Use coqdoc's option -p to add new packages or declarations.\n")
+  output_string(
+    "%Use coqdoc's option -p to add new packages or declarations.\n",
+  )
   output_string("\\usepackage{tipa}\n")
   output_string("\n")
 }
@@ -44,7 +46,9 @@ fn latex_header() -> Unit {
   if prefs.val.header_trailer {
     output_string("\\documentclass[12pt]{report}\n")
     // [!prefs.encoding.inputenc != ""] (physical inequality, see the header)
-    output_string("\\usepackage[" + prefs.val.encoding.inputenc + "]{inputenc}\n")
+    output_string(
+      "\\usepackage[" + prefs.val.encoding.inputenc + "]{inputenc}\n",
+    )
     if prefs.val.encoding.inputenc == "utf8x" {
       latex_utf8x_extra_support()
     }
@@ -106,7 +110,7 @@ fn latex_char(c : Char) -> Unit {
 
 ///|
 /// [printf "%X"]
-fn hex_upper(n : Int) -> String {
+fn hex_upper(n : Int32) -> String {
   let digits = "0123456789ABCDEF"
   if n == 0 {
     return "0"
@@ -190,7 +194,7 @@ fn latex_start_module() -> Unit {
 }
 
 ///|
-fn latex_indentation(n : Int) -> Unit {
+fn latex_indentation(n : Int32) -> Unit {
   if n == 0 {
     output_string("\\coqdocnoindent\n")
   } else {
@@ -201,7 +205,12 @@ fn latex_indentation(n : Int) -> Unit {
 }
 
 ///|
-fn latex_ident_ref(m : String, fid : String, typ : EntryType, s : String) -> Unit {
+fn latex_ident_ref(
+  m : String,
+  fid : String,
+  typ : EntryType,
+  s : String,
+) -> Unit {
   let id = if fid != "" { m + "." + fid } else { m }
   match find_module(m) {
     Local => {
@@ -275,7 +284,7 @@ fn latex_output_sublexer_string(
 let latex_last_was_in : Ref[Bool] = Ref(false)
 
 ///|
-fn latex_sublexer(c : Char, loc : Int) -> Unit raise {
+fn latex_sublexer(c : Char, loc : Int32) -> Unit raise {
   if c == '*' && latex_last_was_in.val {
     flush_sublexer()
     output_char('*')
@@ -308,12 +317,12 @@ fn latex_translate(s : String) -> String {
 }
 
 ///|
-fn latex_keyword(s : String, _loc : Int) -> Unit {
+fn latex_keyword(s : String, _loc : Int32) -> Unit {
   output_string("\\coqdockw{" + latex_translate(s) + "}")
 }
 
 ///|
-fn latex_ident_inner(s : String, loc : Int?) -> Unit raise {
+fn latex_ident_inner(s : String, loc : Int32?) -> Unit raise {
   latex_last_was_in.val = s == "in"
   let tag = match loc {
     None => None
@@ -339,7 +348,7 @@ fn latex_ident_inner(s : String, loc : Int?) -> Unit raise {
 }
 
 ///|
-fn latex_ident(s : String, l : Int?) -> Unit raise {
+fn latex_ident(s : String, l : Int32?) -> Unit raise {
   if latex_in_title.val {
     output_string("\\texorpdfstring{\\protect")
     latex_ident_inner(s, l)
@@ -352,7 +361,7 @@ fn latex_ident(s : String, l : Int?) -> Unit raise {
 // Translating structure
 
 ///|
-fn latex_reach_item_level(n : Int) -> Unit {
+fn latex_reach_item_level(n : Int32) -> Unit {
   while true {
     if item_level.val < n {
       output_string("\n\\begin{itemize}\n\\item ")
@@ -367,7 +376,7 @@ fn latex_reach_item_level(n : Int) -> Unit {
 }
 
 ///|
-fn latex_item(n : Int) -> Unit {
+fn latex_item(n : Int32) -> Unit {
   let old_level = item_level.val
   latex_reach_item_level(n)
   if n <= old_level {
@@ -381,7 +390,7 @@ fn latex_stop_item() -> Unit {
 }
 
 ///|
-fn latex_section_kind(lev : Int) -> String {
+fn latex_section_kind(lev : Int32) -> String {
   match lev {
     1 => "\\section{"
     2 => "\\subsection{"
@@ -392,7 +401,7 @@ fn latex_section_kind(lev : Int) -> String {
 }
 
 ///|
-fn latex_section(lev : Int, f : () -> Unit raise) -> Unit raise {
+fn latex_section(lev : Int32, f : () -> Unit raise) -> Unit raise {
   latex_stop_item()
   output_string(latex_section_kind(lev))
   latex_in_title.val = true

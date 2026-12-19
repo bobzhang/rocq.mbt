@@ -64,8 +64,8 @@ fn tac2_apply_flags(
 /// [general_apply ?with_classes ?respect_opaque with_delta with_destruct
 /// with_evars clear_flag {loc; v=(c,lbind)}]
 fn tac2_general_apply(
-  with_classes? : Bool = true,
-  respect_opaque? : Bool = false,
+  with_classes~ : Bool = true,
+  respect_opaque~ : Bool = false,
   with_delta : Bool,
   with_destruct : Bool,
   with_evars : Bool,
@@ -105,7 +105,7 @@ fn tac2_general_apply(
         )
         fn try_apply(
           thm_ty : @kernel.Constr,
-          nprod : Int,
+          nprod : Int32,
         ) -> @engine.Tactic[Unit] raise {
           try {
             let n = @engine.nb_prod_modulo_zeta(sigma, thm_ty) - nprod
@@ -132,9 +132,9 @@ fn tac2_general_apply(
           match @pretyping.red_product(env, sigma, thm_ty) {
             Some(red_thm) =>
               // Try to head-reduce the conclusion of the theorem
-              @engine.tcl_orelse(try_apply(red_thm, concl_nprod), _ => try_red_apply(
-                red_thm, exn0,
-              ))
+              @engine.tcl_orelse(try_apply(red_thm, concl_nprod), _ => {
+                try_red_apply(red_thm, exn0)
+              })
             None => {
               // Last chance: if the head is a variable, apply may try
               // second order unification
@@ -146,10 +146,12 @@ fn tac2_general_apply(
                 @engine.tcl_orelse(
                   tac_descend_in_conjunctions(
                     @sorted_set.SortedSet::empty(),
-                    (_ : Error, b : Bool, id : String) => tcl_then(
-                      try_main_apply(b, @engine.mk_var(id)),
-                      clear(@list.List([id])),
-                    ),
+                    (_ : Error, b : Bool, id : String) => {
+                      tcl_then(
+                        try_main_apply(b, @engine.mk_var(id)),
+                        clear(@list.List([id])),
+                      )
+                    },
                     exn0,
                     c,
                   ),
@@ -167,18 +169,20 @@ fn tac2_general_apply(
           }
         }
 
-        @engine.tcl_orelse(try_apply(thm_ty, concl_nprod), e => try_red_apply(
-          thm_ty, e,
-        ))
+        @engine.tcl_orelse(try_apply(thm_ty, concl_nprod), e => {
+          try_red_apply(thm_ty, e)
+        })
       })
     }
 
-    let trace = () => @lib.hov(
-      2,
-      @lib.str("apply") +
-      @lib.spc() +
-      @engine.Internal::print_constr_env(env, sigma, c),
-    )
+    let trace = () => {
+      @lib.hov(
+        2,
+        @lib.str("apply") +
+        @lib.spc() +
+        @engine.Internal::print_constr_env(env, sigma, c),
+      )
+    }
     tcl_then(
       try_main_apply(with_destruct, c),
       @engine.tcl_then(
@@ -233,14 +237,20 @@ pub fn apply_with_delayed_bindings_gen(
     f : @lib.CAst[
       @engine.Tactic[(@kernel.Constr, @proofs.Bindings[@kernel.Constr])],
     ],
-  ) => @engine.Goal::enter(_ => tcl_runwithholes(e, f.v, cb => tac2_general_apply(
-    respect_opaque=!b,
-    b,
-    b,
-    e,
-    k,
-    @lib.CAst::make(cb, loc?=f.loc),
-  )))
+  ) => {
+    @engine.Goal::enter(_ => {
+      tcl_runwithholes(e, f.v, cb => {
+        tac2_general_apply(
+          respect_opaque=!b,
+          b,
+          b,
+          e,
+          k,
+          @lib.CAst::make(cb, loc?=f.loc),
+        )
+      })
+    })
+  }
   fn aux(
     l : @list.List[
       (
@@ -267,7 +277,11 @@ pub fn apply_with_delayed_bindings_gen(
 pub fn apply_with_bindings(
   cb : (@kernel.Constr, @proofs.Bindings[@kernel.Constr]),
 ) -> @engine.Tactic[Unit] {
-  apply_with_bindings_gen(false, false, @list.List([(None, @lib.CAst::make(cb))]))
+  apply_with_bindings_gen(
+    false,
+    false,
+    @list.List([(None, @lib.CAst::make(cb))]),
+  )
 }
 
 ///|
@@ -329,7 +343,7 @@ fn tac2_progress_with_clause(
   flags : @pretyping.UnificationFlags,
   idt : (String, @kernel.Constr),
   clause : @proofs.Clausenv,
-  mvs : @list.List[Int],
+  mvs : @list.List[Int32],
 ) -> @proofs.Clausenv raise {
   let (id, t) = idt
   let innerclause = @proofs.mk_clenv_from_n(
@@ -341,7 +355,7 @@ fn tac2_progress_with_clause(
   if mvs.is_empty() {
     raise Tac2UnableToApply
   }
-  let f = (mv : Int) => {
+  let f = (mv : Int32) => {
     fn find(innerclause : @proofs.Clausenv) -> @proofs.Clausenv? raise {
       let metas = @proofs.clenv_meta_list(innerclause)
       let submetas = (@proofs.clenv_arguments(innerclause), metas)
@@ -394,21 +408,14 @@ fn tac2_apply_in_once_main(
   )
   fn aux(
     clause : @proofs.Clausenv,
-    mvs : @list.List[Int],
+    mvs : @list.List[Int32],
   ) -> @proofs.Clausenv raise {
     tac2_progress_with_clause(env, flags, idt, clause, mvs) catch {
       e =>
         if @lib.CErrors::noncritical(e) {
           match @proofs.clenv_push_prod(clause) {
             Some((mv, dep, clause)) =>
-              aux(
-                clause,
-                if dep {
-                  @list.List([])
-                } else {
-                  @list.List([mv])
-                },
-              )
+              aux(clause, if dep { @list.List([]) } else { @list.List([mv]) })
             None =>
               match e {
                 Tac2UnableToApply =>
@@ -429,7 +436,7 @@ fn tac2_apply_in_once_main(
 
 ///|
 fn tac2_apply_in_once(
-  respect_opaque? : Bool = false,
+  respect_opaque~ : Bool = false,
   with_delta : Bool,
   with_destruct : Bool,
   with_evars : Bool,
@@ -438,13 +445,16 @@ fn tac2_apply_in_once(
   arg : (Bool?, @lib.CAst[(@kernel.Constr, @proofs.Bindings[@kernel.Constr])]),
   tac : (String) -> @engine.Tactic[Unit] raise,
 ) -> @engine.Tactic[Unit] {
-  let (clear_flag, { loc, v: (d, lbind) }) = arg
+  let (clear_flag, { loc, v: (d, lbind), }) = arg
   @engine.Goal::enter(gl => {
     let t2 = @proofs.pf_get_hyp_typ(id, gl)
     let targetid = tac_find_name(
       true,
       @kernel.RelDecl::LocalAssum(
-        { name: @kernel.Name::Anonymous, relevance: @kernel.Relevance::Relevant },
+        {
+          name: @kernel.Name::Anonymous,
+          relevance: @kernel.Relevance::Relevant,
+        },
         t2,
       ),
       naming,
@@ -463,15 +473,21 @@ fn tac2_apply_in_once(
         let idc = tac2_dest_var_opt(gl.sigma(), c)
         let flags = tac2_apply_flags(env, respect_opaque, with_delta)
         try {
-          let clause = tac2_apply_in_once_main(flags, (id, t2), env, sigma, (
-            loc, c, lbind,
-          ))
+          let clause = tac2_apply_in_once_main(
+            flags,
+            (id, t2),
+            env,
+            sigma,
+            (loc, c, lbind),
+          )
           let cleartac = @engine.tcl_then(
             apply_clear_request(clear_flag, false, idc),
             clear(idstoclear),
           )
           let refine = tcl_thenfirst(
-            tac_clenv_refine_in(with_evars, targetid, replace, env, sigma, clause),
+            tac_clenv_refine_in(
+              with_evars, targetid, replace, env, sigma, clause,
+            ),
             cleartac,
           )
           tcl_thenfirst(tac_replace_error_option(err, refine), tac(targetid))
@@ -484,12 +500,9 @@ fn tac2_apply_in_once(
               }
               tac_descend_in_conjunctions(
                 @sorted_set.SortedSet::singleton(targetid),
-                (err, b, id) => aux(
-                  Some(err),
-                  idstoclear.prepend(id),
-                  b,
-                  @engine.mk_var(id),
-                ),
+                (err, b, id) => {
+                  aux(Some(err), idstoclear.prepend(id), b, @engine.mk_var(id))
+                },
                 err,
                 c,
               )
@@ -506,7 +519,7 @@ fn tac2_apply_in_once(
 
 ///|
 fn tac2_apply_in_delayed_once(
-  respect_opaque? : Bool = false,
+  respect_opaque~ : Bool = false,
   with_delta : Bool,
   with_destruct : Bool,
   with_evars : Bool,
@@ -520,17 +533,21 @@ fn tac2_apply_in_delayed_once(
   ),
   tac : (String) -> @engine.Tactic[Unit] raise,
 ) -> @engine.Tactic[Unit] {
-  let (clear_flag, { loc, v: f }) = arg
-  @engine.Goal::enter(_ => tcl_runwithholes(with_evars, f, c => tac2_apply_in_once(
-    respect_opaque~,
-    with_delta,
-    with_destruct,
-    with_evars,
-    naming,
-    id,
-    (clear_flag, @lib.CAst::make(c, loc?)),
-    tac,
-  )))
+  let (clear_flag, { loc, v: f, }) = arg
+  @engine.Goal::enter(_ => {
+    tcl_runwithholes(with_evars, f, c => {
+      tac2_apply_in_once(
+        respect_opaque~,
+        with_delta,
+        with_destruct,
+        with_evars,
+        naming,
+        id,
+        (clear_flag, @lib.CAst::make(c, loc?)),
+        tac,
+      )
+    })
+  })
 }
 
 // A useful resolution tactic which, if c:A->B, transforms |- C into
@@ -557,7 +574,7 @@ pub fn cut_and_apply(c : @kernel.Constr) -> @engine.Tactic[Unit] {
           @engine.PvUnsafe::tcl_evars(sigma),
           @proofs.refine(typecheck=false, sigma => {
             let typ = @engine.mk_prod(
-              { name: Anonymous, relevance: Relevant },
+              { name: Anonymous, relevance: Relevant, },
               c2,
               concl,
             )
@@ -629,13 +646,15 @@ pub fn exact_proof(c : @interp.ConstrExpr) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => {
     let env = gl.env()
     let concl = gl.concl()
-    @proofs.refine(typecheck=false, sigma => @interp.interp_casted_constr_evars(
-      env,
-      sigma,
-      c,
-      concl,
-      flags=@pretyping.all_and_fail_flags,
-    ))
+    @proofs.refine(typecheck=false, sigma => {
+      @interp.interp_casted_constr_evars(
+        env,
+        sigma,
+        c,
+        concl,
+        flags=@pretyping.all_and_fail_flags,
+      )
+    })
   })
 }
 
@@ -833,7 +852,12 @@ pub fn clear_body(idl : @list.List[String]) -> @engine.Tactic[Unit] {
         }),
       )
     } catch {
-      e => if tac2_is_depends_on_body(e) { @engine.tcl_zero(e) } else { raise e }
+      e =>
+        if tac2_is_depends_on_body(e) {
+          @engine.tcl_zero(e)
+        } else {
+          raise e
+        }
     }
   })
 }
@@ -843,13 +867,17 @@ fn tac2_clear_wildcards(
   ids : @list.List[@lib.CAst[String]],
 ) -> @engine.Tactic[Unit] {
   tcl_map(
-    (lid : @lib.CAst[String]) => tac_clear_gen(
-      (env, sigma, _id, err, inglobal) => @lib.CErrors::user_err(
-        loc?=lid.loc,
-        clear_dependency_msg(env, sigma, None, err, inglobal),
-      ),
-      @list.List([lid.v]),
-    ),
+    (lid : @lib.CAst[String]) => {
+      tac_clear_gen(
+        (env, sigma, _id, err, inglobal) => {
+          @lib.CErrors::user_err(
+            loc?=lid.loc,
+            clear_dependency_msg(env, sigma, None, err, inglobal),
+          )
+        },
+        @list.List([lid.v]),
+      )
+    },
     ids,
   )
 }
@@ -878,25 +906,27 @@ pub fn intros_clearing(l : @list.List[Bool]) -> @engine.Tactic[Unit] {
 /// hypotheses which occur in the conclusion, and the hypotheses which occur
 /// in the type or body of a kept hypothesis.
 pub fn keep(hyps : @list.List[String]) -> @engine.Tactic[Unit] {
-  @engine.Goal::enter(gl => @engine.tcl_bind(@engine.tcl_env(), env => {
-    let ccl = gl.concl()
-    let sigma = gl.sigma()
-    let mut cl : @list.List[String] = @list.List([])
-    let mut kept : @list.List[@kernel.NamedDecl] = @list.List([])
-    // [fold_named_context_reverse]: from the most recent declaration
-    for decl in gl.env().named_context_val().named_context_with_status() {
-      let decl = @engine.of_named_decl(decl.1)
-      let hyp = decl.id()
-      if hyps.contains(hyp) ||
-        kept.iter().any(d => @engine.occur_var_in_decl(env, sigma, hyp, d)) ||
-        @engine.occur_var(env, sigma, hyp, ccl) {
-        kept = kept.prepend(decl)
-      } else {
-        cl = cl.prepend(hyp)
+  @engine.Goal::enter(gl => {
+    @engine.tcl_bind(@engine.tcl_env(), env => {
+      let ccl = gl.concl()
+      let sigma = gl.sigma()
+      let mut cl : @list.List[String] = @list.List([])
+      let mut kept : @list.List[@kernel.NamedDecl] = @list.List([])
+      // [fold_named_context_reverse]: from the most recent declaration
+      for decl in gl.env().named_context_val().named_context_with_status() {
+        let decl = @engine.of_named_decl(decl.1)
+        let hyp = decl.id()
+        if hyps.contains(hyp) ||
+          kept.iter().any(d => @engine.occur_var_in_decl(env, sigma, hyp, d)) ||
+          @engine.occur_var(env, sigma, hyp, ccl) {
+          kept = kept.prepend(decl)
+        } else {
+          cl = cl.prepend(hyp)
+        }
       }
-    }
-    clear(cl)
-  }))
+      clear(cl)
+    })
+  })
 }
 
 // Basic generalization tactics ----------------------------------------------
@@ -919,10 +949,10 @@ pub fn apply_type(
       let (sigma, ev) = @engine.new_evar(env, sigma, newcl)
       let (sigma, c) = if typecheck {
         let (sigma, _) = @pretyping.sort_of(env, sigma, newcl)
-        let mk = (c : @kernel.Constr) => @pretyping.get_judgment_of(
-          env, sigma, c,
-        )
-        let jev : @kernel.Judgment = { uj_val: ev, uj_type: newcl }
+        let mk = (c : @kernel.Constr) => {
+          @pretyping.get_judgment_of(env, sigma, c)
+        }
+        let jev : @kernel.Judgment = { uj_val: ev, uj_type: newcl, }
         let jargs = []
         for a in args {
           jargs.push(mk(a))
@@ -942,9 +972,9 @@ pub fn apply_type(
 
 ///|
 fn tac2_check_number_of_constructors(
-  expctdnumopt : Int?,
-  i : Int,
-  nconstr : Int,
+  expctdnumopt : Int32?,
+  i : Int32,
+  nconstr : Int32,
 ) -> Unit raise {
   if i == 0 {
     constructors_numbered_from_one()
@@ -986,8 +1016,8 @@ fn tac2_constructor_core(
 /// [ind].
 pub fn constructor_tac(
   with_evars : Bool,
-  expctdnumopt : Int?,
-  i : Int,
+  expctdnumopt : Int32?,
+  i : Int32,
   lbind : @proofs.Bindings[@kernel.Constr],
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => {
@@ -1003,7 +1033,7 @@ pub fn constructor_tac(
       @list.List([
         convert_concl(cast=false, check=false, redcl, DEFAULTcast),
         intros(),
-        tac2_constructor_core(with_evars, { ind, idx: i }, lbind),
+        tac2_constructor_core(with_evars, { ind, idx: i, }, lbind),
       ]),
     )
   })
@@ -1012,7 +1042,7 @@ pub fn constructor_tac(
 ///|
 /// [one_constructor i bindings] is [constructor_tac false None i bindings].
 pub fn one_constructor(
-  i : Int,
+  i : Int32,
   lbind : @proofs.Bindings[@kernel.Constr],
 ) -> @engine.Tactic[Unit] {
   constructor_tac(false, None, i, lbind)
@@ -1026,20 +1056,22 @@ pub fn any_constructor(
   with_evars : Bool,
   tacopt : @engine.Tactic[Unit]?,
 ) -> @engine.Tactic[Unit] {
-  let tac = (cstr : @kernel.Constructor) => tac2_constructor_core(
-    with_evars,
-    cstr,
-    NoBindings,
-  )
+  let tac = (cstr : @kernel.Constructor) => {
+    tac2_constructor_core(with_evars, cstr, NoBindings)
+  }
   let one_constr = match tacopt {
     None => tac
     Some(t) => (cstr : @kernel.Constructor) => tcl_then(tac(cstr), t)
   }
-  fn any_constr(ind : @kernel.Inductive, n : Int, i : Int) -> @engine.Tactic[Unit] {
+  fn any_constr(
+    ind : @kernel.Inductive,
+    n : Int32,
+    i : Int32,
+  ) -> @engine.Tactic[Unit] {
     if i == n {
-      one_constr({ ind, idx: i })
+      one_constr({ ind, idx: i, })
     } else {
-      tcl_ord(one_constr({ ind, idx: i }), () => any_constr(ind, n, i + 1))
+      tcl_ord(one_constr({ ind, idx: i, }), () => any_constr(ind, n, i + 1))
     }
   }
 
@@ -1098,12 +1130,9 @@ pub fn split_with_delayed_bindings(
   with_evars : Bool,
   bl : @list.List[@proofs.DelayedOpen[@proofs.Bindings[@kernel.Constr]]],
 ) -> @engine.Tactic[Unit] {
-  tcl_mapdelayedwithholes(with_evars, bl, b => constructor_tac(
-    with_evars,
-    Some(1),
-    1,
-    b,
-  ))
+  tcl_mapdelayedwithholes(with_evars, bl, b => {
+    constructor_tac(with_evars, Some(1), 1, b)
+  })
 }
 
 ///|

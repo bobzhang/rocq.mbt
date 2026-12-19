@@ -26,10 +26,10 @@ fn pt_rev_setup() -> @kernel.Env raise {
       nenv,
       pt_gref(ConstRef(it_kn("pt_zero_c"))),
     )
-    @interp.declare_notation_level(ntn, (
-      { notation_entry: InConstrEntry, notation_level: 0 },
-      @list.List([]),
-    ))
+    @interp.declare_notation_level(
+      ntn,
+      ({ notation_entry: InConstrEntry, notation_level: 0, }, @list.List([])),
+    )
     @interp.declare_notation(
       (LastLonelyNotation, ntn),
       (@list.List([]), nc),
@@ -53,7 +53,7 @@ fn pt_rev_setup() -> @kernel.Env raise {
 test "reversible printing: the ladder of printing flags" {
   let env = pt_rev_setup()
   let c = @kernel.mk_app(pt_s(), [pt_const("pt_zero_c")])
-  let flags = pt_flags_with(e => { ..e, raw_literals: true })
+  let flags = pt_flags_with(e => { ..e, raw_literals: true, })
   // without the check, the notation is used
   assert_eq(pt_pr(flags~, env, c), "S pt_zero")
   let key = ["Printing", "Reversible", "Up", "To", "Conversion"]

@@ -387,7 +387,10 @@ pub fn[A] map_branches_with_binders(
 /// so that deep terms do not exhaust a small stack (a browser's): [f] is
 /// applied to the same subterms in the same order, and the result is the
 /// same (with the same sharing).
-pub fn map_app_spine(c : Constr, f : (Constr) -> Constr raise?) -> Constr raise? {
+pub fn map_app_spine(
+  c : Constr,
+  f : (Constr) -> Constr raise?,
+) -> Constr raise? {
   // the applications met, with their mapped head and arguments but the last
   let spine : Array[(Constr, Constr, Array[Constr])] = []
   let leaf = for c = c {
@@ -818,7 +821,7 @@ pub fn map_constr(f : (Constr) -> Constr raise?, c : Constr) -> Constr raise? {
       let p2 = if physical_equal(pbody, p.body) {
         p
       } else {
-        { ..p, body: pbody }
+        { ..p, body: pbody, }
       }
       // map_branches (Array.map, then [Array.for_all2 (==)])
       let bl1 = bl.map(br => {
@@ -826,7 +829,7 @@ pub fn map_constr(f : (Constr) -> Constr raise?, c : Constr) -> Constr raise? {
         if physical_equal(body, br.body) {
           br
         } else {
-          { names: br.names, body }
+          { names: br.names, body, }
         }
       })
       let mut same = true
@@ -854,7 +857,7 @@ pub fn map_constr(f : (Constr) -> Constr raise?, c : Constr) -> Constr raise? {
       if physical_equal(tl, d.types) && physical_equal(bl, d.bodies) {
         c
       } else {
-        Fix({ ..fx, decl: { names: d.names, types: tl, bodies: bl } })
+        Fix({ ..fx, decl: { names: d.names, types: tl, bodies: bl, }, })
       }
     }
     CoFix(fx) => {
@@ -864,7 +867,7 @@ pub fn map_constr(f : (Constr) -> Constr raise?, c : Constr) -> Constr raise? {
       if physical_equal(tl, d.types) && physical_equal(bl, d.bodies) {
         c
       } else {
-        CoFix({ ..fx, decl: { names: d.names, types: tl, bodies: bl } })
+        CoFix({ ..fx, decl: { names: d.names, types: tl, bodies: bl, }, })
       }
     }
     Array(u, t, def, ty) => {
@@ -1332,15 +1335,17 @@ pub fn eq_constr_univs(g : UGraph, m : Constr, n : Constr) -> Bool {
       c => c,
       true,
       eq,
-      (nargs, m, n) => compare_head_gen(
-        eq_universes,
-        eq_sorts,
-        (e1, e2) => eq_existential((a, b) => eq(0, a, b), e1, e2),
-        eq,
-        nargs,
-        m,
-        n,
-      ),
+      (nargs, m, n) => {
+        compare_head_gen(
+          eq_universes,
+          eq_sorts,
+          (e1, e2) => eq_existential((a, b) => eq(0, a, b), e1, e2),
+          eq,
+          nargs,
+          m,
+          n,
+        )
+      },
       nargs,
       m,
       n,
@@ -1376,15 +1381,17 @@ pub fn leq_constr_univs(g : UGraph, m : Constr, n : Constr) -> Bool {
       c => c,
       true,
       eq,
-      (nargs, m, n) => compare_head_gen(
-        eq_universes,
-        eq_sorts,
-        (e1, e2) => eq_existential((a, b) => eq(0, a, b), e1, e2),
-        eq,
-        nargs,
-        m,
-        n,
-      ),
+      (nargs, m, n) => {
+        compare_head_gen(
+          eq_universes,
+          eq_sorts,
+          (e1, e2) => eq_existential((a, b) => eq(0, a, b), e1, e2),
+          eq,
+          nargs,
+          m,
+          n,
+        )
+      },
       nargs,
       m,
       n,
@@ -1427,10 +1434,10 @@ pub(all) enum KindInvert[T] {
 /// and its body; [KFix] carries [(recindxs, index)] and the declaration
 /// [(names, types, bodies)], [KCoFix] the index and the declaration.
 pub(all) enum KindOfTerm[T] {
-  KRel(Int)
+  KRel(Int32)
   KVar(String)
-  KMeta(Int)
-  KEvar(Int, @clib.SList[T])
+  KMeta(Int32)
+  KEvar(Int32, @clib.SList[T])
   KSort(Sort)
   KCast(T, CastKind, T)
   KProd(BinderAnnot, T, T)
@@ -1450,8 +1457,8 @@ pub(all) enum KindOfTerm[T] {
     T,
     Array[(Array[BinderAnnot], T)],
   )
-  KFix(Array[Int], Int, Array[BinderAnnot], Array[T], Array[T])
-  KCoFix(Int, Array[BinderAnnot], Array[T], Array[T])
+  KFix(Array[Int32], Int32, Array[BinderAnnot], Array[T], Array[T])
+  KCoFix(Int32, Array[BinderAnnot], Array[T], Array[T])
   KProj(Projection, Relevance, T)
   KInt(Int64)
   KFloat(Double)
@@ -1514,7 +1521,7 @@ pub fn Constr::kind(self : Constr) -> KindOfTerm[Constr] {
 
 ///|
 /// Constr.hash_cast_kind
-pub fn hash_cast_kind(k : CastKind) -> Int {
+pub fn hash_cast_kind(k : CastKind) -> Int32 {
   match k {
     VMcast => 0
     NATIVEcast => 1
@@ -1585,12 +1592,9 @@ pub fn constr_hasheq(t1 : Constr, t2 : Constr) -> Bool {
       physical_equal(c1, c2) &&
       bl1.length() == bl2.length() &&
       @clib.CArray::for_all2(
-        (b1 : CaseBranch, b2 : CaseBranch) => hasheq_ctx(
-          b1.names,
-          b1.body,
-          b2.names,
-          b2.body,
-        ),
+        (b1 : CaseBranch, b2 : CaseBranch) => {
+          hasheq_ctx(b1.names, b1.body, b2.names, b2.body)
+        },
         bl1,
         bl2,
       )
@@ -1713,7 +1717,7 @@ let term_array_table : @clib.Hashset[Array[Constr]] = {
 
 ///|
 /// Constr.CaseinfoHash.hash
-fn caseinfo_hash(hind : Int, ci : CaseInfo) -> Int {
+fn caseinfo_hash(hind : Int32, ci : CaseInfo) -> Int32 {
   let h1 = hind
   let h2 = int_hash(ci.npar)
   let h3 = ci.cstr_ndecls.fold(init=0, combine)
@@ -1728,7 +1732,7 @@ fn caseinfo_hash(hind : Int, ci : CaseInfo) -> Int {
 }
 
 ///|
-let caseinfo_hcons_fn : (CaseInfo) -> (Int, CaseInfo) = @clib.simple_hcons(
+let caseinfo_hcons_fn : (CaseInfo) -> (Int32, CaseInfo) = @clib.simple_hcons(
   @clib.Hashcons::make(
     ci => {
       let (hind, ind) = hcons_ind(ci.ind)
@@ -1741,28 +1745,30 @@ let caseinfo_hcons_fn : (CaseInfo) -> (Int, CaseInfo) = @clib.simple_hcons(
         },
       )
     },
-    (ci1, ci2) => physical_equal(ci1.ind, ci2.ind) &&
+    (ci1, ci2) => {
+      physical_equal(ci1.ind, ci2.ind) &&
       ci1.npar == ci2.npar &&
       ci1.cstr_ndecls == ci2.cstr_ndecls &&
       ci1.cstr_nargs == ci2.cstr_nargs &&
-      ci1.style == ci2.style,
+      ci1.style == ci2.style
+    },
   ),
 )
 
 ///|
 /// Constr.hcons_caseinfo
-pub fn hcons_caseinfo(ci : CaseInfo) -> (Int, CaseInfo) {
+pub fn hcons_caseinfo(ci : CaseInfo) -> (Int32, CaseInfo) {
   caseinfo_hcons_fn(ci)
 }
 
 ///|
 /// Context.hash_annot Name.hash
-pub fn BinderAnnot::hash(self : BinderAnnot) -> Int {
+pub fn BinderAnnot::hash(self : BinderAnnot) -> Int32 {
   combinesmall(self.relevance.hash(), self.name.hash())
 }
 
 ///|
-let annot_hcons_fn : (BinderAnnot) -> (Int, BinderAnnot) = @clib.simple_hcons(
+let annot_hcons_fn : (BinderAnnot) -> (Int32, BinderAnnot) = @clib.simple_hcons(
   @clib.Hashcons::make(
     a => {
       let (hna, na) = a.name.hcons()
@@ -1772,7 +1778,7 @@ let annot_hcons_fn : (BinderAnnot) -> (Int, BinderAnnot) = @clib.simple_hcons(
         if physical_equal(na, a.name) {
           a
         } else {
-          { name: na, relevance: a.relevance }
+          { name: na, relevance: a.relevance, }
         },
       )
     },
@@ -1782,7 +1788,7 @@ let annot_hcons_fn : (BinderAnnot) -> (Int, BinderAnnot) = @clib.simple_hcons(
 
 ///|
 /// Constr.hcons_annot
-pub fn hcons_annot(a : BinderAnnot) -> (Int, BinderAnnot) {
+pub fn hcons_annot(a : BinderAnnot) -> (Int32, BinderAnnot) {
   annot_hcons_fn(a)
 }
 
@@ -1790,23 +1796,23 @@ pub fn hcons_annot(a : BinderAnnot) -> (Int, BinderAnnot) {
 /// The nodes the generic hash-consing ([GenHCons]) can traverse: plain
 /// terms (each subterm counted once, no table) and [HConstr]s.
 priv trait HConsNode {
-  hc_kind(Self) -> KindOfTerm[Self]
-  hc_self(Self) -> Constr
-  hc_refcount(Self) -> Int
+  fn hc_kind(Self) -> KindOfTerm[Self]
+  fn hc_self(Self) -> Constr
+  fn hc_refcount(Self) -> Int32
 }
 
 ///|
-impl HConsNode for Constr with hc_kind(self) {
+impl HConsNode for Constr with fn hc_kind(self) {
   self.kind()
 }
 
 ///|
-impl HConsNode for Constr with hc_self(self) {
+impl HConsNode for Constr with fn hc_self(self) {
   self
 }
 
 ///|
-impl HConsNode for Constr with hc_refcount(_) {
+impl HConsNode for Constr with fn hc_refcount(_) {
   1
 }
 
@@ -1821,18 +1827,18 @@ let constr_dbg : @lib.CDebugT = @lib.CDebug::create(name="hcons") catch {
 /// hash-consed nodes occurring more than once, and [via_hconstr]. [steps]
 /// is the counter of the functor instance.
 priv struct GenHCons[T] {
-  find_opt : (T) -> (Int, Constr)?
-  add : (T, (Int, Constr)) -> Unit
+  find_opt : (T) -> (Int32, Constr)?
+  add : (T, (Int32, Constr)) -> Unit
   via_hconstr : Bool
-  steps : Ref[Int]
+  steps : Ref[Int32]
 }
 
 ///|
 fn[A, B] hashcons_array2(
-  hcons : (B) -> (Int, A),
+  hcons : (B) -> (Int32, A),
   a : Array[A],
   a2 : Array[B],
-) -> (Int, Array[A]) {
+) -> (Int32, Array[A]) {
   guard a.length() == a2.length() else { abort("hashcons_array2") }
   let mut h = 0
   let mut res = a
@@ -1854,19 +1860,19 @@ fn[T : HConsNode] hash_term_array(
   g : GenHCons[T],
   ct : Array[Constr],
   t : Array[T],
-) -> (Int, Array[Constr]) {
+) -> (Int32, Array[Constr]) {
   let (h, ct) = hashcons_array2(x => sh_rec(g, x), ct, t)
   (h, term_array_table.repr(h, ct))
 }
 
 ///|
-fn[T : HConsNode] sh_rec_main(g : GenHCons[T], t : T) -> (Int, Constr) {
+fn[T : HConsNode] sh_rec_main(g : GenHCons[T], t : T) -> (Int32, Constr) {
   let (h, y) = hash_term(g, t)
   (h, term_table.repr(h, y))
 }
 
 ///|
-fn[T : HConsNode] sh_rec(g : GenHCons[T], t : T) -> (Int, Constr) {
+fn[T : HConsNode] sh_rec(g : GenHCons[T], t : T) -> (Int32, Constr) {
   // Not as upstream, which recurses into every subterm: the last argument
   // of an application (the case [App] of [hash_term]) is hash-consed by a
   // loop, so that deep terms do not exhaust a small stack (a browser's);
@@ -1899,7 +1905,7 @@ fn[T : HConsNode] sh_rec(g : GenHCons[T], t : T) -> (Int, Constr) {
             res[i] = x
           }
         }
-        spine.push({ t, hc, c, cl, res, h })
+        spine.push({ t, hc, c, cl, res, h, })
         continue l[n - 1]
       }
       _ => {
@@ -1913,7 +1919,7 @@ fn[T : HConsNode] sh_rec(g : GenHCons[T], t : T) -> (Int, Constr) {
   }
   let mut r = leaf
   for i = spine.length() - 1; i >= 0; i = i - 1 {
-    let { t, hc, c, cl, res, h } = spine[i]
+    let { t, hc, c, cl, res, h, } = spine[i]
     let (hx, x) = r
     let h = combine(hx, h)
     let n = cl.length()
@@ -1941,11 +1947,11 @@ fn[T : HConsNode] sh_rec(g : GenHCons[T], t : T) -> (Int, Constr) {
 /// of those.
 priv struct ShRecFrame[T] {
   t : T
-  hc : Int
+  hc : Int32
   c : Constr
   cl : Array[Constr]
   res : Array[Constr]
-  h : Int
+  h : Int32
 }
 
 ///|
@@ -1954,14 +1960,14 @@ fn[T : HConsNode] hcons_ctx(
   orig : Array[BinderAnnot],
   lna : Array[BinderAnnot],
   c : T,
-) -> (Int, Array[BinderAnnot], Constr) {
+) -> (Int32, Array[BinderAnnot], Constr) {
   let (hna, lna) = hashcons_array2(hcons_annot, orig, lna)
   let (hc, c) = sh_rec(g, c)
   (combine(hna, hc), lna, c)
 }
 
 ///|
-fn[T : HConsNode] hash_term(g : GenHCons[T], t : T) -> (Int, Constr) {
+fn[T : HConsNode] hash_term(g : GenHCons[T], t : T) -> (Int32, Constr) {
   match t.hc_kind() {
     KVar(i) => {
       let (hi, i) = id_hcons(i)
@@ -2026,10 +2032,11 @@ fn[T : HConsNode] hash_term(g : GenHCons[T], t : T) -> (Int, Constr) {
       let (hu, u) = u.hcons()
       let (hpms, pms) = hash_term_array(g, cpms, pms)
       let (hp, pnas, pbody) = hcons_ctx(g, cp.names, p.0, p.1)
-      let p = if physical_equal(pnas, cp.names) && physical_equal(pbody, cp.body) {
+      let p = if physical_equal(pnas, cp.names) &&
+        physical_equal(pbody, cp.body) {
         cp
       } else {
-        { names: pnas, body: pbody, relevance: r }
+        { names: pnas, body: pbody, relevance: r, }
       }
       let (hiv, iv) = match (civ, iv) {
         (NoInvert, KNoInvert) => (0, civ)
@@ -2047,7 +2054,7 @@ fn[T : HConsNode] hash_term(g : GenHCons[T], t : T) -> (Int, Constr) {
           if physical_equal(nas, cbr.names) && physical_equal(body, cbr.body) {
             (h, cbr)
           } else {
-            (h, { names: nas, body })
+            (h, { names: nas, body, })
           }
         },
         cbl,
@@ -2070,7 +2077,7 @@ fn[T : HConsNode] hash_term(g : GenHCons[T], t : T) -> (Int, Constr) {
         Fix({
           recindxs: ln,
           index: i,
-          decl: { names: lna, types: tl, bodies: bl },
+          decl: { names: lna, types: tl, bodies: bl, },
         }),
       )
     }
@@ -2082,7 +2089,7 @@ fn[T : HConsNode] hash_term(g : GenHCons[T], t : T) -> (Int, Constr) {
       let h = combine3(hna, hbl, htl)
       (
         combinesmall(14, h),
-        CoFix({ index: ln, decl: { names: lna, types: tl, bodies: bl } }),
+        CoFix({ index: ln, decl: { names: lna, types: tl, bodies: bl, }, }),
       )
     }
     KMeta(n) => (combinesmall(15, n), Meta(n))
@@ -2098,7 +2105,9 @@ fn[T : HConsNode] hash_term(g : GenHCons[T], t : T) -> (Int, Constr) {
     KFloat(f) => (combinesmall(19, float64_hash(f)), Float(f))
     KString(s) => (combinesmall(20, pstring_hash(s)), String(s))
     KArray(u, ar, def, ty) => {
-      guard t.hc_self() is Array(_, car, _, _) else { abort("hash_term: Array") }
+      guard t.hc_self() is Array(_, car, _, _) else {
+        abort("hash_term: Array")
+      }
       let (hu, u) = u.hcons()
       let (ht, ar) = hash_term_array(g, car, ar)
       let (hdef, def) = sh_rec(g, def)
@@ -2113,7 +2122,7 @@ fn[T : HConsNode] hash_term(g : GenHCons[T], t : T) -> (Int, Constr) {
 /// [GenHCons(C).hcons]: hash-conses [t], then prints the statistics of the
 /// table with the debug flag "hcons". The message cannot raise (it is
 /// discarded if it does: [CDebug.t] is typed [raise]).
-fn[T : HConsNode] gen_hcons(g : GenHCons[T], t : T) -> (Int, Constr) {
+fn[T : HConsNode] gen_hcons(g : GenHCons[T], t : T) -> (Int32, Constr) {
   g.steps.val = 0
   let res = sh_rec(g, t)
   constr_dbg(() => {
@@ -2148,14 +2157,14 @@ let plain_hcons : GenHCons[Constr] = {
   find_opt: _ => None,
   add: (_, _) => abort("Constr.hcons: add"),
   via_hconstr: false,
-  steps: { val: 0 },
+  steps: { val: 0, },
 }
 
 ///|
 /// Constr.hcons: the canonical representative of [c] (shared with every
 /// structurally equal term hash-consed before) together with its hash.
 /// Evars are not supported (as in OCaml).
-pub fn Constr::hcons_with_hash(self : Constr) -> (Int, Constr) {
+pub fn Constr::hcons_with_hash(self : Constr) -> (Int32, Constr) {
   gen_hcons(plain_hcons, self)
 }
 
@@ -2169,6 +2178,6 @@ pub fn Constr::hcons(self : Constr) -> Constr {
 /// The hash computed by [Constr::hcons] (a function of the term only, so
 /// structurally equal terms have the same hash). As a side effect, [c] is
 /// hash-consed.
-pub fn Constr::hash(self : Constr) -> Int {
+pub fn Constr::hash(self : Constr) -> Int32 {
   sh_rec(plain_hcons, self).0
 }

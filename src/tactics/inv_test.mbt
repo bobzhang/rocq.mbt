@@ -67,9 +67,7 @@ fn invt_id(id : String) -> @proofs.IntroPattern {
 fn invt_or_pattern(
   l : Array[Array[@proofs.IntroPattern]],
 ) -> @proofs.OrAndIntroPattern {
-  @lib.CAst::make(
-    @proofs.IntroOrPattern(@list.List(l.map(a => @list.List(a)))),
-  )
+  @lib.CAst::make(@proofs.IntroOrPattern(@list.List(l.map(a => @list.List(a)))))
 }
 
 ///|
@@ -115,9 +113,12 @@ test "inversion: le n O gives n = O" {
   )
   let pr = arwt_run(pr, () => @tactics.intros())
   let pr = arwt_run(pr, () => @tactics.inv_tac("H"))
-  inspect(tt_goals(pr), content=(
-    #|n : nat, H : (le n O), H0 : (eq nat n O) |- (eq nat O O)
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|n : nat, H : (le n O), H0 : (eq nat n O) |- (eq nat O O)
+    ),
+  )
   let pr = arwt_run(pr, () => @tactics.reflexivity())
   assert_true(pr.is_done())
 }
@@ -133,12 +134,9 @@ test "inversion: quantified hypothesis is introduced first" {
       Prod(tt_anon(), invt_le(invt_s(Rel(1)), tt_c("O")), tt_c("False")),
     ),
   )
-  let pr = arwt_run(pr, () => @tactics.inv_clause(
-    FullInversion,
-    None,
-    @list.List([]),
-    AnonHyp(1),
-  ))
+  let pr = arwt_run(pr, () => {
+    @tactics.inv_clause(FullInversion, None, @list.List([]), AnonHyp(1))
+  })
   assert_true(pr.is_done())
 }
 
@@ -154,18 +152,24 @@ test "inversion: a user-defined predicate (even)" {
   let pr = tt_start(goal)
   let pr = arwt_run(pr, () => @tactics.intros())
   let pr = arwt_run(pr, () => @tactics.inv_tac("H"))
-  inspect(tt_goals(pr), content=(
-    #|n : nat, H : (invt_even (S (S n))), n0 : nat, H1 : (invt_even n), H0 : (eq nat n0 n) |- (invt_even n)
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|n : nat, H : (invt_even (S (S n))), n0 : nat, H1 : (invt_even n), H0 : (eq nat n0 n) |- (invt_even n)
+    ),
+  )
   let pr = arwt_run(pr, () => @tactics.assumption())
   assert_true(pr.is_done())
   // inversion_clear removes H
   let pr = tt_start(goal)
   let pr = arwt_run(pr, () => @tactics.intros())
   let pr = arwt_run(pr, () => @tactics.inv_clear_tac("H"))
-  inspect(tt_goals(pr), content=(
-    #|n : nat, H0 : (invt_even n) |- (invt_even n)
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|n : nat, H0 : (invt_even n) |- (invt_even n)
+    ),
+  )
   let pr = arwt_run(pr, () => @tactics.assumption())
   assert_true(pr.is_done())
   // invt_even (S O) is impossible
@@ -189,16 +193,16 @@ test "inversion: simple inversion, as patterns, in" {
   // simple inversion: the equations are only introduced
   let pr = tt_start(goal)
   let pr = arwt_run(pr, () => @tactics.intros())
-  let pr = arwt_run(pr, () => @tactics.inv_clause(
-    SimpleInversion,
-    None,
-    @list.List([]),
-    invt_hyp("H"),
-  ))
-  inspect(tt_goals(pr), content=(
-    #|n : nat, H : (invt_even (S (S n))), H0 : (eq nat O (S (S n))) |- (invt_even n)
-    #|n : nat, H : (invt_even (S (S n))), n0 : nat, H1 : (eq nat (S (S n0)) (S (S n))) |- (forall _ : invt_even n0, invt_even n)
-  ))
+  let pr = arwt_run(pr, () => {
+    @tactics.inv_clause(SimpleInversion, None, @list.List([]), invt_hyp("H"))
+  })
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|n : nat, H : (invt_even (S (S n))), H0 : (eq nat O (S (S n))) |- (invt_even n)
+      #|n : nat, H : (invt_even (S (S n))), n0 : nat, H1 : (eq nat (S (S n0)) (S (S n))) |- (forall _ : invt_even n0, invt_even n)
+    ),
+  )
   // inversion H as [ Heq | m Hm Heq ]
   let pr = tt_start(goal)
   let pr = arwt_run(pr, () => @tactics.intros())
@@ -206,15 +210,20 @@ test "inversion: simple inversion, as patterns, in" {
     [invt_id("Heq")],
     [invt_id("m"), invt_id("Hm"), invt_id("Heq")],
   ])
-  let pr = arwt_run(pr, () => @tactics.inv_clause(
-    FullInversion,
-    Some(names),
-    @list.List([]),
-    invt_hyp("H"),
-  ))
-  inspect(tt_goals(pr), content=(
-    #|n : nat, H : (invt_even (S (S n))), m : nat, Hm : (invt_even n), Heq : (eq nat m n) |- (invt_even n)
-  ))
+  let pr = arwt_run(pr, () => {
+    @tactics.inv_clause(
+      FullInversion,
+      Some(names),
+      @list.List([]),
+      invt_hyp("H"),
+    )
+  })
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|n : nat, H : (invt_even (S (S n))), m : nat, Hm : (invt_even n), Heq : (eq nat m n) |- (invt_even n)
+    ),
+  )
   // inversion H in H2
   let pr = tt_start(
     Prod(
@@ -228,15 +237,15 @@ test "inversion: simple inversion, as patterns, in" {
     ),
   )
   let pr = arwt_run(pr, () => @tactics.intros())
-  let pr = arwt_run(pr, () => @tactics.inv_clause(
-    FullInversion,
-    None,
-    @list.List(["H2"]),
-    invt_hyp("H"),
-  ))
-  inspect(tt_goals(pr), content=(
-    #|n : nat, H : (le n O), H2 : (invt_even O), H0 : (eq nat n O) |- (invt_even O)
-  ))
+  let pr = arwt_run(pr, () => {
+    @tactics.inv_clause(FullInversion, None, @list.List(["H2"]), invt_hyp("H"))
+  })
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|n : nat, H : (le n O), H2 : (invt_even O), H0 : (eq nat n O) |- (invt_even O)
+    ),
+  )
 }
 
 ///|
@@ -253,7 +262,7 @@ test "inversion: errors" {
   )
   // no such hypothesis (Logic.RefinerError NoSuchHyp, whose printer belongs
   // to vernac/himsg)
-  let missing = tt_run(pr, @tactics.inv_tac("g")) catch {
+  let missing = try tt_run(pr, @tactics.inv_tac("g")) catch {
     e => arwt_strip(e) is @proofs.RefinerError(_, _, NoSuchHyp("g"))
   } noraise {
     _ => false
@@ -272,12 +281,16 @@ test "inversion: errors" {
     content="Current goal does not depend on H.",
   )
   // bad patterns for the equations
-  let bad = (names : Array[Array[@proofs.IntroPattern]]) => arwt_run_err(pr, () => @tactics.inv_clause(
-    FullInversion,
-    Some(invt_or_pattern(names)),
-    @list.List([]),
-    invt_hyp("H"),
-  ))
+  let bad = (names : Array[Array[@proofs.IntroPattern]]) => {
+    arwt_run_err(pr, () => {
+      @tactics.inv_clause(
+        FullInversion,
+        Some(invt_or_pattern(names)),
+        @list.List([]),
+        invt_hyp("H"),
+      )
+    })
+  }
   inspect(
     bad([
       [@lib.CAst::make(@proofs.IntroNaming(IntroAnonymous))],
@@ -288,7 +301,11 @@ test "inversion: errors" {
   inspect(
     bad([
       [invt_id("Heq")],
-      [invt_id("m"), invt_id("Hm"), @lib.CAst::make(@proofs.IntroAction(IntroWildcard))],
+      [
+        invt_id("m"),
+        invt_id("Hm"),
+        @lib.CAst::make(@proofs.IntroAction(IntroWildcard)),
+      ],
     ]),
     content="Discarding pattern not allowed for inversion equations.",
   )

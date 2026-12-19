@@ -26,8 +26,8 @@ let ctac_interp_map : Map[Int32, (@clib.Dyn) -> @engine.Tactic[Unit] raise] = Ma
 ///|
 /// [ComTactic.interpretable]: a tactic expression together with the tag of
 /// its interpreter.
-pub struct Interpretable {
-  priv value : @clib.Dyn
+struct Interpretable {
+  value : @clib.Dyn
 }
 
 ///|

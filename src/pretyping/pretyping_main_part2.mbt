@@ -44,14 +44,9 @@ fn default_pretype_var(
   env : GlobEnv,
   sigma : @engine.EvarMap,
 ) -> (@engine.EvarMap, @kernel.Judgment) raise {
-  let pretype = (e : GlobEnv, r : @engine.EvarMap, t : GlobConstr) => eval_pretyper(
-    self,
-    flags~,
-    tycon,
-    e,
-    r,
-    t,
-  )
+  let pretype = (e : GlobEnv, r : @engine.EvarMap, t : GlobConstr) => {
+    eval_pretyper(self, flags~, tycon, e, r, t)
+  }
   let (sigma, t_id) = pretype_id(pretype, loc, env, sigma, id)
   pretyping_discard_trace(
     inh_conv_coerce_to_tycon(loc?, flags~, env, sigma, t_id, tycon),
@@ -68,7 +63,7 @@ fn default_pretype_evar(
   env : GlobEnv,
   sigma : @engine.EvarMap,
 ) -> (@engine.EvarMap, @kernel.Judgment) raise {
-  let ({ v: id, loc: locid }, inst) = x
+  let ({ v: id, loc: locid, }, inst) = x
   let id = env.interp_ltac_id(id)
   let (sigma, evk) = match
     sigma.evar_key(@library.make_qualid(@kernel.DirPath::empty(), id)) {
@@ -121,7 +116,7 @@ fn default_pretype_patvar(
 ) -> (@engine.EvarMap, @kernel.Judgment) raise {
   let k : @engine.EvarKind = MatchingVar(kind)
   let (sigma, uj_val, uj_type) = new_typed_evar(env, sigma, src=(loc, k), tycon)
-  (sigma, { uj_val, uj_type })
+  (sigma, { uj_val, uj_type, })
 }
 
 ///|
@@ -152,7 +147,7 @@ fn default_pretype_hole(
   } else {
     sigma
   }
-  (sigma, { uj_val, uj_type })
+  (sigma, { uj_val, uj_type, })
 }
 
 ///|
@@ -165,7 +160,13 @@ fn default_pretype_genarg(
   env : GlobEnv,
   sigma : @engine.EvarMap,
 ) -> (@engine.EvarMap, @kernel.Judgment) raise {
-  let (j, sigma) = env.interp_glob_genarg(loc?, poly=flags.poly, sigma, tycon, arg)
+  let (j, sigma) = env.interp_glob_genarg(
+    loc?,
+    poly=flags.poly,
+    sigma,
+    tycon,
+    arg,
+  )
   (sigma, j)
 }
 
@@ -210,7 +211,7 @@ fn default_pretype_rec(
         let (sigma, ty2) = pretype_type(empty_valcon, env, sigma, ty)
         let rty2 = @engine.ESorts::relevance_of_sort(ty2.utj_type)
         let dcl : @kernel.RelDecl = LocalAssum(
-          { name: na, relevance: rty2 },
+          { name: na, relevance: rty2, },
           ty2.utj_val,
         )
         let (dcl2, env) = env.push_rel(sigma, dcl)
@@ -221,7 +222,7 @@ fn default_pretype_rec(
         let rty2 = @engine.ESorts::relevance_of_sort(ty2.utj_type)
         let (sigma, bd2) = pretype(mk_tycon(ty2.utj_val), env, sigma, bd)
         let dcl : @kernel.RelDecl = LocalDef(
-          { name: na, relevance: rty2 },
+          { name: na, relevance: rty2, },
           bd2.uj_val,
           ty2.utj_val,
         )
@@ -304,12 +305,14 @@ fn default_pretype_rec(
       // delta-reduction, and it finally doesn't seem worth the effort
       // (except for huge mutual fixpoints ?)
       let possible_fix_indices = @list.List(
-        vn.mapi((i, annot) => match annot {
-          Some(n) => @list.List::singleton(n)
-          None => @list.List(Array::makei(ctxtv[i].nhyps(), k => k))
+        vn.mapi((i, annot) => {
+          match annot {
+            Some(n) => @list.List::singleton(n)
+            None => @list.List(Array::makei(ctxtv[i].nhyps(), k => k))
+          }
         }),
       )
-      let fixdecls : @kernel.RecDecl = { names, types: ftys, bodies: fdefs }
+      let fixdecls : @kernel.RecDecl = { names, types: ftys, bodies: fdefs, }
       let (sigma, indexes) = esearch_fix_guard(
         loc?,
         env.env(),
@@ -320,14 +323,14 @@ fn default_pretype_rec(
       (
         sigma,
         @kernel.make_judge(
-          @engine.mk_fix({ recindxs: indexes, index: i, decl: fixdecls }),
+          @engine.mk_fix({ recindxs: indexes, index: i, decl: fixdecls, }),
           ftys[i],
         ),
       )
     }
     GCoFix(i) => {
-      let fixdecls : @kernel.RecDecl = { names, types: ftys, bodies: fdefs }
-      let cofix : @kernel.CoFixpoint = { index: i, decl: fixdecls }
+      let fixdecls : @kernel.RecDecl = { names, types: ftys, bodies: fdefs, }
+      let cofix : @kernel.CoFixpoint = { index: i, decl: fixdecls, }
       esearch_cofix_guard(loc?, env.env(), sigma, fixdecls)
       (sigma, @kernel.make_judge(@engine.mk_cofix(cofix), ftys[i]))
     }
@@ -359,8 +362,8 @@ fn default_pretype_sort(
 /// The template bound before [enforce_template_csts]: qualities to be
 /// maximised and bound universes.
 priv struct PretypingTemplateBound {
-  qbound : @sorted_map.SortedMap[Int, @list.List[@kernel.Quality]]
-  ubound : @sorted_map.SortedMap[Int, @kernel.Universe]
+  qbound : @sorted_map.SortedMap[Int32, @list.List[@kernel.Quality]]
+  ubound : @sorted_map.SortedMap[Int32, @kernel.Universe]
 }
 
 ///|
@@ -370,24 +373,26 @@ fn default_enforce_template_csts(
   bound : PretypingTemplateBound,
   csts : @kernel.TemplateUniverses,
 ) -> (@engine.EvarMap, @kernel.TemplateSubst) raise {
-  let max_quality_opt = (a : @kernel.Quality?, b : @kernel.Quality) => match a {
-    None => None
-    Some(a) =>
-      match (a, b) {
-        (QConstant(QSProp), _) | (_, QConstant(QSProp)) =>
-          abort("Assert_failure: Pretyping.enforce_template_csts")
-        (QConstant(QProp), q) | (q, QConstant(QProp)) => Some(q)
-        (QConstant(QType) as q, _) | (_, QConstant(QType) as q) => Some(q)
-        (QGlobal(a2), QGlobal(b2)) =>
-          // XXX error since cannot be above prop?
-          if a2 == b2 {
-            Some(a)
-          } else {
-            None
-          }
-        (QGlobal(_), _) | (_, QGlobal(_)) => None
-        (QVar(a2), QVar(b2)) => if a2 == b2 { Some(a) } else { None }
-      }
+  let max_quality_opt = (a : @kernel.Quality?, b : @kernel.Quality) => {
+    match a {
+      None => None
+      Some(a) =>
+        match (a, b) {
+          (QConstant(QSProp), _) | (_, QConstant(QSProp)) =>
+            abort("Assert_failure: Pretyping.enforce_template_csts")
+          (QConstant(QProp), q) | (q, QConstant(QProp)) => Some(q)
+          (QConstant(QType) as q, _) | (_, QConstant(QType) as q) => Some(q)
+          (QGlobal(a2), QGlobal(b2)) =>
+            // XXX error since cannot be above prop?
+            if a2 == b2 {
+              Some(a)
+            } else {
+              None
+            }
+          (QGlobal(_), _) | (_, QGlobal(_)) => None
+          (QVar(a2), QVar(b2)) => if a2 == b2 { Some(a) } else { None }
+        }
+    }
   }
   let sigma_ref = Ref(sigma)
   let gen_max_quality = (qs : @list.List[@kernel.Quality]) => {
@@ -401,9 +406,9 @@ fn default_enforce_template_csts(
         match qs {
           Empty => abort("Assert_failure: Pretyping.enforce_template_csts")
           More(q, tail=rest) => {
-            let mk = (q : @kernel.Quality) => @engine.ESorts::make(
-              @kernel.Sort::make(q, @kernel.type0),
-            )
+            let mk = (q : @kernel.Quality) => {
+              @engine.ESorts::make(@kernel.Sort::make(q, @kernel.type0))
+            }
             let mut sigma2 = sigma_ref.val
             for q2 in rest {
               if q2 != @kernel.qprop {
@@ -422,7 +427,7 @@ fn default_enforce_template_csts(
     qsubst = qsubst.insert(k, gen_max_quality(qs))
   }
   let sigma = sigma_ref.val
-  let bound : @kernel.TemplateSubst = { qsubst, usubst: bound.ubound }
+  let bound : @kernel.TemplateSubst = { qsubst, usubst: bound.ubound, }
   let csts = @kernel.instantiate_template_constraints(bound, csts)
   let sigma = sigma.add_poly_constraints(src=Internal, csts)
   (sigma, bound)
@@ -469,7 +474,7 @@ fn default_bind_template(
       }
     }
   }
-  { qbound, ubound }
+  { qbound, ubound, }
 }
 
 ///|
@@ -556,7 +561,7 @@ fn default_freshen_template(
 /// The argument state of [pretype_app]: [(n, val_before_bidi, bidiargs,
 /// candargs)].
 type PretypingArgState = (
-  Int,
+  Int32,
   DelayedAppBody,
   @list.List[(@kernel.Constr, @kernel.Constr, GlobConstr, CoercionTrace)],
   @list.List[@kernel.Constr],
@@ -688,14 +693,15 @@ fn default_pretype_app(
       AppLast(sigma, arg, argty, k) => {
         pending.push(k)
         match arg.get() {
-          GApp(c, args) if loops => continue (c, args), arg.loc, Some(argty), sigma
+          GApp(c, args) if loops =>
+            continue (c, args), arg.loc, Some(argty), sigma
           _ => break eval_pretyper(self, flags~, Some(argty), env, sigma, arg)
         }
       }
     }
   }
   for i = pending.length() - 1; i >= 0; i = i - 1 {
-    res = (pending[i])(res)
+    res = pending[i](res)
   }
   res
 }
@@ -778,8 +784,10 @@ fn default_pretype_app_step(
               if ind == ind2 {
                 pars
               } else {
-                // Let the usual code throw an error
-                @list.List([])
+                @list.List(
+                  // Let the usual code throw an error
+                  [],
+                )
               }
             }
             None => @list.List([])
@@ -854,7 +862,9 @@ fn default_pretype_app_step(
     sigma : @engine.EvarMap,
     resj : @kernel.Judgment,
     val_before_bidi : DelayedAppBody,
-    bidiargs : @list.List[(@kernel.Constr, @kernel.Constr, GlobConstr, CoercionTrace)],
+    bidiargs : @list.List[
+      (@kernel.Constr, @kernel.Constr, GlobConstr, CoercionTrace),
+    ],
   ) -> (@engine.EvarMap, @kernel.Judgment) raise {
     let (sigma, resj, otrace) = inh_conv_coerce_to_tycon(
       loc?,
@@ -900,7 +910,7 @@ fn default_pretype_app_step(
     // the coercion trace to the user-provided arguments.
     let resj = match otrace {
       None => resj
-      Some(trace) => { ..resj, uj_val: reapply_coercions(sigma, trace, t) }
+      Some(trace) => { ..resj, uj_val: reapply_coercions(sigma, trace, t), }
     }
     (sigma, resj)
   }
@@ -917,7 +927,7 @@ fn default_pretype_app_step(
       Empty => {
         let typ = @kernel.esubst_constr(subs, typ)
         let body = force_app_body(body)
-        let resj : @kernel.Judgment = { uj_val: body, uj_type: typ }
+        let resj : @kernel.Judgment = { uj_val: body, uj_type: typ, }
         let (_, val_before_bidi, bidiargs, _) = arg_state
         AppDone(finish_app(sigma, resj, val_before_bidi, bidiargs.rev()))
       }
@@ -1009,34 +1019,27 @@ fn default_pretype_app_step(
       Some(get_template_arity(genv, cstr.ind, ctoropt=Some(cstr.idx)))
     _ => None
   }
-  let arg_state : PretypingArgState = (
-    0,
-    body,
-    @list.List([]),
-    candargs,
-  )
+  let arg_state : PretypingArgState = (0, body, @list.List([]), candargs)
   let subst : @kernel.Subs[@kernel.Constr] = @kernel.subs_id(0)
   let typ = fj.uj_type
   let (sigma, body, subst, typ, arg_state, args) = match template_arity {
     None => (sigma, body, subst, typ, arg_state, args)
     Some(typ) =>
       default_apply_template(
-        (env, sigma, arg_state, body, arg, na, tycon) => pretype_arg(
-          empty_coercion_trace,
-          env,
-          sigma,
-          arg_state,
-          body,
-          arg,
-          na,
-          tycon,
-        ),
+        (env, sigma, arg_state, body, arg, na, tycon) => {
+          pretype_arg(
+            empty_coercion_trace, env, sigma, arg_state, body, arg, na, tycon,
+          )
+        },
         arg_state,
         env,
         sigma,
         body,
         subst,
-        { qbound: @sorted_map.SortedMap::empty(), ubound: @sorted_map.SortedMap::empty() },
+        {
+          qbound: @sorted_map.SortedMap::empty(),
+          ubound: @sorted_map.SortedMap::empty(),
+        },
         args,
         typ,
       )
@@ -1163,11 +1166,14 @@ fn default_pretype_prod(
   let (sigma, name, j2) = match name {
     Anonymous => {
       let (sigma, j) = pretype_type(empty_valcon, env, sigma, c2)
-      (sigma, name, { ..j, utj_val: @kernel.lift(1, j.utj_val) })
+      (sigma, name, { ..j, utj_val: @kernel.lift(1, j.utj_val), })
     }
     Name(_) => {
       let r = @engine.ESorts::relevance_of_sort(j.utj_type)
-      let vdecl : @kernel.RelDecl = LocalAssum({ name, relevance: r }, j.utj_val)
+      let vdecl : @kernel.RelDecl = LocalAssum(
+        { name, relevance: r, },
+        j.utj_val,
+      )
       let (vdecl, env2) = env.push_rel(sigma, vdecl)
       let (sigma, c2_j) = pretype_type(empty_valcon, env2, sigma, c2)
       (sigma, vdecl.name(), c2_j)
@@ -1214,7 +1220,7 @@ fn default_pretype_letin(
     j.uj_type,
   )
   let r = relevance_of_term(env.env(), sigma, j.uj_val)
-  let vdecl : @kernel.RelDecl = LocalDef({ name, relevance: r }, j.uj_val, t)
+  let vdecl : @kernel.RelDecl = LocalDef({ name, relevance: r, }, j.uj_val, t)
   let tycon = lift_tycon(1, tycon)
   let (vdecl, env) = env.push_rel(sigma, vdecl)
   let (sigma, j2) = eval_pretyper(self, flags~, tycon, env, sigma, c2)
@@ -1222,7 +1228,7 @@ fn default_pretype_letin(
   (
     sigma,
     {
-      uj_val: @engine.mk_letin({ name, relevance: r }, j.uj_val, t, j2.uj_val),
+      uj_val: @engine.mk_letin({ name, relevance: r, }, j.uj_val, t, j2.uj_val),
       uj_type: @kernel.subst1(j.uj_val, j2.uj_type),
     },
   )

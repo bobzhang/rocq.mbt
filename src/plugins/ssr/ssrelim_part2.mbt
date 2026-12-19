@@ -16,14 +16,14 @@ fn ssrelim_generate_pred(
   sigma0 : @engine.EvarMap,
   concl~ : @kernel.Constr,
   patterns : @list.List[
-    (Int, @ssrmatching.PatternExtension, @kernel.Constr, @ssrmatching.Occ),
+    (Int32, @ssrmatching.PatternExtension, @kernel.Constr, @ssrmatching.Occ),
   ],
   predty : @kernel.Constr,
   eqid : SsrIpat?,
   is_rec : Bool,
   deps : @list.List[((SsrHyps?, SsrOcc), @ssrmatching.Cpattern)],
-  elim_args : @list.List[(Int, @kernel.Constr, @kernel.Constr)],
-  n_elim_args : Int,
+  elim_args : @list.List[(Int32, @kernel.Constr, @kernel.Constr)],
+  n_elim_args : Int32,
   c_is_head_p : Bool,
   clr : SsrHyps,
   sigma : @engine.EvarMap,
@@ -54,11 +54,11 @@ fn ssrelim_generate_pred(
       @kernel.Constr,
       @engine.EvarMap,
       @list.List[
-        (Int, @ssrmatching.PatternExtension, @kernel.Constr, @ssrmatching.Occ),
+        (Int32, @ssrmatching.PatternExtension, @kernel.Constr, @ssrmatching.Occ),
       ],
     ),
     pat : (
-      Int,
+      Int32,
       @ssrmatching.PatternExtension,
       @kernel.Constr,
       @ssrmatching.Occ,
@@ -109,7 +109,7 @@ fn ssrelim_generate_pred(
     concl : @kernel.Constr,
     sigma : @engine.EvarMap,
     patterns : @list.List[
-      (Int, @ssrmatching.PatternExtension, @kernel.Constr, @ssrmatching.Occ),
+      (Int32, @ssrmatching.PatternExtension, @kernel.Constr, @ssrmatching.Occ),
     ],
   ) -> (@kernel.Constr, @engine.EvarMap) raise {
     let (concl, sigma, postponed) = patterns.fold(
@@ -131,9 +131,9 @@ fn ssrelim_generate_pred(
 
   let (concl, sigma) = match_all(concl, sigma, patterns)
   let pred_rctx = @engine.decompose_prod_decls_e(
-    sigma,
-    ssrelim_fire_subst(sigma, predty),
-  ).0
+      sigma,
+      ssrelim_fire_subst(sigma, predty),
+    ).0
   let penv = @engine.push_rel_context(pred_rctx, env)
   let (sigma, _) = @pretyping.recheck_against(
     penv,
@@ -172,7 +172,7 @@ fn ssrelim_generate_pred(
           // is [sigma0], hence [ucst] extends its universe state
           let sigma = sigma.set_ustate(ucst)
           let mut sigma = sigma
-          let mut shelve : @list.List[Int] = @list.List([])
+          let mut shelve : @list.List[Int32] = @list.List([])
           for ei in evds {
             let (e, info) = ei
             if !sigma.mem(e) {
@@ -263,23 +263,23 @@ fn ssrelim_compute_patterns(
 ) -> (
   @engine.EvarMap,
   @list.List[
-    (Int, @ssrmatching.PatternExtension, @kernel.Constr, @ssrmatching.Occ),
+    (Int32, @ssrmatching.PatternExtension, @kernel.Constr, @ssrmatching.Occ),
   ],
   SsrHyps,
 ) raise {
   fn loop_(
     patterns : @list.List[
-      (Int, @ssrmatching.PatternExtension, @kernel.Constr, @ssrmatching.Occ),
+      (Int32, @ssrmatching.PatternExtension, @kernel.Constr, @ssrmatching.Occ),
     ],
     clr : SsrHyps,
-    i : Int,
+    i : Int32,
     l : (
       @list.List[((SsrHyps?, SsrOcc), @ssrmatching.Cpattern)],
       @list.List[@kernel.Constr],
     ),
   ) -> (
     @list.List[
-      (Int, @ssrmatching.PatternExtension, @kernel.Constr, @ssrmatching.Occ),
+      (Int32, @ssrmatching.PatternExtension, @kernel.Constr, @ssrmatching.Occ),
     ],
     SsrHyps,
     @engine.EvarMap,
@@ -293,10 +293,16 @@ fn ssrelim_compute_patterns(
           t,
           None,
         )
-        let clr_t = interp_clr(sigma, (
-          oclr,
-          (@ssrmatching.tag_of_cpattern(t), ssrelim_redex_of_pattern(env, p).0),
-        ))
+        let clr_t = interp_clr(
+          sigma,
+          (
+            oclr,
+            (
+              @ssrmatching.tag_of_cpattern(t),
+              ssrelim_redex_of_pattern(env, p).0,
+            ),
+          ),
+        )
         // if we are the index for the equation we do not clear
         let clr_t = if deps.is_empty() && eqid is Some(_) {
           @list.List([])
@@ -446,12 +452,12 @@ pub fn ssrelim(
         // computed looking at the ones provided by the user and the inferred
         // ones looking at the type of the elimination principle
         let (sigma, patterns, clr) = ssrelim_compute_patterns(
-          env, sigma0, what, c_is_head_p, cty, deps, inf_deps_r, occ, orig_clr,
-          eqid, sigma,
+          env, sigma0, what, c_is_head_p, cty, deps, inf_deps_r, occ, orig_clr, eqid,
+          sigma,
         )
         let pp_pat = (
           p : (
-            Int,
+            Int32,
             @ssrmatching.PatternExtension,
             @kernel.Constr,
             @ssrmatching.Occ,
@@ -462,7 +468,7 @@ pub fn ssrelim(
         }
         let pp_inf_pat = (
           p : (
-            Int,
+            Int32,
             @ssrmatching.PatternExtension,
             @kernel.Constr,
             @ssrmatching.Occ,
@@ -493,7 +499,8 @@ pub fn ssrelim(
           sigma,
         )
         debug_ssr(() => {
-          @lib.str("elim_pred=") + @printing.pr_econstr_env(env, sigma, elim_pred)
+          @lib.str("elim_pred=") +
+          @printing.pr_econstr_env(env, sigma, elim_pred)
         })
         debug_ssr(() => {
           @lib.str("elim_pred_ty=") +
@@ -572,14 +579,14 @@ let injecteq_id : String = mk_internal_id("injection equation")
 ///|
 /// [revtoptac n0]: reverts the order of the premises of the goal beyond the
 /// first [n0] ones.
-fn ssrelim_revtoptac(n0 : Int) -> @engine.Tactic[Unit] {
+fn ssrelim_revtoptac(n0 : Int32) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => {
     let sigma = gl.sigma()
     let concl = gl.concl()
     let env = gl.env()
     let n = @engine.nb_prod(sigma, concl) - n0
     let (dc, cl) = @engine.decompose_prod_n_decls_e(sigma, n, concl)
-    let ty = @engine.it_mk_prod_or_letin_e(cl, { decls: dc.decls.rev() })
+    let ty = @engine.it_mk_prod_or_letin_e(cl, { decls: dc.decls.rev(), })
     let dc_ : @kernel.RelContext = {
       decls: dc.decls.concat(
         @list.List::singleton(

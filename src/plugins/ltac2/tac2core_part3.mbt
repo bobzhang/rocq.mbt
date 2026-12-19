@@ -18,12 +18,14 @@
 /// [is_permutation len l]: whether [l] (seen as a 1-indexed list) maps the
 /// ints of [1; len] to [1; len] injectively (thanks to the pigeonhole
 /// theorem, [l] is then a permutation of [1; len]).
-fn t2core_is_permutation(len : Int, l : Array[Int]) -> Bool {
+fn t2core_is_permutation(len : Int32, l : Array[Int32]) -> Bool {
   if len != l.length() {
     false
   } else {
     let items = Array::make(len, false)
-    l.iter().all(x => {
+    l
+    .iter()
+    .all(x => {
       if 1 <= x && x <= len && !items[x - 1] {
         items[x - 1] = true
         true
@@ -214,7 +216,7 @@ fn t2core_module_contents(m : @kernel.ModPath) -> @list.List[ModField]? raise {
       }
       SFBmind(_) => {
         let kn = @kernel.KerName::make(m, lab)
-        ModFieldRef(IndRef({ mind: @library.Global::mind_of_kn(kn), idx: 0 }))
+        ModFieldRef(IndRef({ mind: @library.Global::mind_of_kn(kn), idx: 0, }))
       }
       SFBrules(_) => Rewrule
       SFBmodule(_) => Submodule(MPdot(m, lab))
@@ -266,8 +268,8 @@ fn init_tac2core_3() -> Unit {
     let (e, info) = ie
     throw_(info~, e)
   })
-  t2core_define("throw_bt", arrow(exn, arrow(exninfo, tac(valexpr))), ie => info => {
-    t2core_lift_raise(ie.0, info)
+  t2core_define("throw_bt", arrow(exn, arrow(exninfo, tac(valexpr))), ie => {
+    info => t2core_lift_raise(ie.0, info)
   })
   t2core_define("clear_err_info", arrow(err, ret(err)), ie => {
     (t2core_clear_loc(ie.0), exninfo_null)
@@ -287,8 +289,8 @@ fn init_tac2core_3() -> Unit {
     let (e, info) = ie
     t2core_fail(info~, e)
   })
-  t2core_define("zero_bt", arrow(exn, arrow(exninfo, tac(valexpr))), ie => info => {
-    tcl_zero_info(ie.0, info)
+  t2core_define("zero_bt", arrow(exn, arrow(exninfo, tac(valexpr))), ie => {
+    info => tcl_zero_info(ie.0, info)
   })
   // (unit -> 'a) -> (exn -> 'a) -> 'a
   t2core_define(
@@ -299,11 +301,13 @@ fn init_tac2core_3() -> Unit {
   t2core_define(
     "plus_bt",
     arrow(thunk(valexpr), arrow(fun2(exn, exninfo, valexpr), tac(valexpr))),
-    run => handle => {
-      @engine.tcl_or(t2core_thaw(run), e => {
-        let e = exninfo_capture(e)
-        handle(e, e.1)
-      })
+    run => {
+      handle => {
+        @engine.tcl_or(t2core_thaw(run), e => {
+          let e = exninfo_capture(e)
+          handle(e, e.1)
+        })
+      }
     },
   )
   // (unit -> 'a) -> 'a
@@ -345,11 +349,15 @@ fn init_tac2core_3() -> Unit {
       list(thunk(unit)),
       arrow(thunk(unit), arrow(list(thunk(unit)), tac(unit))),
     ),
-    lft => tac => rgt => {
-      let lft = lft.map(f => t2core_thaw(f))
-      let tac = t2core_thaw(tac)
-      let rgt = rgt.map(f => t2core_thaw(f))
-      @engine.tcl_extend(lft, tac, rgt)
+    lft => {
+      tac => {
+        rgt => {
+          let lft = lft.map(f => t2core_thaw(f))
+          let tac = t2core_thaw(tac)
+          let rgt = rgt.map(f => t2core_thaw(f))
+          @engine.tcl_extend(lft, tac, rgt)
+        }
+      }
     },
   )
   // (unit -> unit) -> unit
@@ -398,9 +406,7 @@ fn init_tac2core_3() -> Unit {
         throw_(err_invalid_arg(@lib.str("reorder_goals")))
       } else {
         let gls = gls.to_array()
-        let gls = @list.List(
-          Array::makei(len, i => gls[l[i] - 1]),
-        )
+        let gls = @list.List(Array::makei(len, i => gls[l[i] - 1]))
         @engine.PvUnsafe::tcl_setgoals(gls)
       }
     })
@@ -464,11 +470,7 @@ fn init_tac2core_3() -> Unit {
           NLocalAssum(id, _, t) =>
             of_tuple([of_ident(id), of_option(of_constr, None), of_constr(t)])
           NLocalDef(id, _, c, t) =>
-            of_tuple([
-              of_ident(id),
-              of_option(of_constr, Some(c)),
-              of_constr(t),
-            ])
+            of_tuple([of_ident(id), of_option(of_constr, Some(c)), of_constr(t)])
         }
       }
       t2core_return(of_list(map, hyps))
@@ -482,7 +484,7 @@ fn init_tac2core_3() -> Unit {
   // (unit -> constr) -> unit
   t2core_define("refine", arrow(thunk(constr), tac(unit)), c => {
     let c = @engine.tcl_bind(t2core_thaw(c), c => {
-      @engine.tcl_unit(((), c, (None : Int?)))
+      @engine.tcl_unit(((), c, (None : Int32?)))
     })
     @engine.Goal::enter(gl => @proofs.generic_refine(typecheck=true, c, gl))
   })
@@ -507,26 +509,22 @@ fn init_tac2core_3() -> Unit {
     arrow(option(string), arrow(thunk(valexpr), tac(valexpr))),
     s => f => @engine.tcl_time(s, t2core_thaw(f)),
   )
-  t2core_define(
-    "timeout",
-    arrow(int, arrow(thunk(valexpr), tac(valexpr))),
-    i => f => @engine.tcl_timeout(i, t2core_thaw(f)),
-  )
-  t2core_define(
-    "timeoutf",
-    arrow(float, arrow(thunk(valexpr), tac(valexpr))),
-    f64 => f => @engine.tcl_timeoutf(f64, t2core_thaw(f)),
-  )
+  t2core_define("timeout", arrow(int, arrow(thunk(valexpr), tac(valexpr))), i => {
+    f => @engine.tcl_timeout(i, t2core_thaw(f))
+  })
+  t2core_define("timeoutf", arrow(float, arrow(thunk(valexpr), tac(valexpr))), f64 => {
+    f => @engine.tcl_timeoutf(f64, t2core_thaw(f))
+  })
   t2core_define("check_interrupt", arrow(unit, tac(unit)), _ => {
     @engine.tcl_checkinterrupt()
   })
   // Fresh
   t2core_define("fresh_free_empty", ret(free), @engine.Fresh::empty())
-  t2core_define("fresh_free_add", arrow(ident, arrow(free, ret(free))), id => s => {
-    s.add(id)
+  t2core_define("fresh_free_add", arrow(ident, arrow(free, ret(free))), id => {
+    s => s.add(id)
   })
-  t2core_define("fresh_free_union", arrow(free, arrow(free, ret(free))), a => b => {
-    a.union(b)
+  t2core_define("fresh_free_union", arrow(free, arrow(free, ret(free))), a => {
+    b => a.union(b)
   })
   t2core_define("fresh_free_of_ids", arrow(list(ident), ret(free)), ids => {
     ids.rev().fold(init=@engine.Fresh::empty(), (accu, id) => accu.add(id))
@@ -548,14 +546,18 @@ fn init_tac2core_3() -> Unit {
   t2core_define(
     "fresh_next",
     arrow(free, arrow(ident, ret(pair(ident, free)))),
-    avoid => id => {
-      let id = @engine.mangle_id(id)
-      avoid.fresh(id)
+    avoid => {
+      id => {
+        let id = @engine.mangle_id(id)
+        avoid.fresh(id)
+      }
     },
   )
-  t2core_define("fresh_fresh", arrow(free, arrow(ident, ret(ident))), avoid => id => {
-    let id = @engine.mangle_id(id)
-    avoid.next(id)
+  t2core_define("fresh_fresh", arrow(free, arrow(ident, ret(ident))), avoid => {
+    id => {
+      let id = @engine.mangle_id(id)
+      avoid.next(id)
+    }
   })
   // Env
   t2core_define("env_get", arrow(list(ident), ret(option(reference))), ids => {
@@ -581,9 +583,7 @@ fn init_tac2core_3() -> Unit {
     }
   })
   t2core_define("env_path", arrow(reference, tac(list(ident))), r => {
-    let fp = try Ok(@library.Nametab::path_of_global(r)) catch {
-      e => Err(e)
-    }
+    let fp = Ok(@library.Nametab::path_of_global(r)) catch { e => Err(e) }
     match fp {
       Ok(fp) => {
         let (path, id) = @library.repr_path(fp)
@@ -605,11 +605,9 @@ fn init_tac2core_3() -> Unit {
     })
   })
   // Ind
-  t2core_define(
-    "ind_equal",
-    arrow(inductive, arrow(inductive, ret(bool))),
-    a => b => a.user_equal(b),
-  )
+  t2core_define("ind_equal", arrow(inductive, arrow(inductive, ret(bool))), a => {
+    b => a.user_equal(b)
+  })
   t2core_define("ind_data", arrow(inductive, tac(ind_data)), ind => {
     @engine.tcl_bind(@engine.tcl_env(), env => {
       if env.mem_mind(ind.mind) {
@@ -628,26 +626,30 @@ fn init_tac2core_3() -> Unit {
     let (ind, mib) = d
     mib.mind_packets[ind.idx].mind_consnames.length()
   })
-  t2core_define("ind_get_block", arrow(ind_data, arrow(int, tac(ind_data))), d => n => {
-    let (ind, mib) = d
-    if 0 <= n && n < mib.mind_packets.length() {
-      t2core_return(({ mind: ind.mind, idx: n }, mib))
-    } else {
-      throw_(err_notfound)
+  t2core_define("ind_get_block", arrow(ind_data, arrow(int, tac(ind_data))), d => {
+    n => {
+      let (ind, mib) = d
+      if 0 <= n && n < mib.mind_packets.length() {
+        t2core_return(({ mind: ind.mind, idx: n, }, mib))
+      } else {
+        throw_(err_notfound)
+      }
     }
   })
   t2core_define(
     "ind_get_constructor",
     arrow(ind_data, arrow(int, tac(constructor))),
-    d => i => {
-      let (ind, mib) = d
-      let ncons = mib.mind_packets[ind.idx].mind_consnames.length()
-      if 0 <= i && i < ncons {
-        // WARNING: In the ML API constructors are indexed from 1 for
-        // historical reasons, but Ltac2 uses 0-indexing instead.
-        t2core_return({ ind, idx: i + 1 })
-      } else {
-        throw_(err_notfound)
+    d => {
+      i => {
+        let (ind, mib) = d
+        let ncons = mib.mind_packets[ind.idx].mind_consnames.length()
+        if 0 <= i && i < ncons {
+          // WARNING: In the ML API constructors are indexed from 1 for
+          // historical reasons, but Ltac2 uses 0-indexing instead.
+          t2core_return({ ind, idx: i + 1, })
+        } else {
+          throw_(err_notfound)
+        }
       }
     },
   )
@@ -679,7 +681,7 @@ fn init_tac2core_3() -> Unit {
     d => {
       let (ind, mib) = d
       @kernel.inductive_make_projections(ind, mib).map(ps => {
-        ps.map(p => ({ repr: p.0, unfolded: false } : @kernel.Projection))
+        ps.map(p => ({ repr: p.0, unfolded: false, } : @kernel.Projection))
       })
     },
   )
@@ -727,14 +729,14 @@ fn init_tac2core_3() -> Unit {
   t2core_define(
     "projection_set_unfolded",
     arrow(projection, arrow(bool, ret(projection))),
-    p => b => ({ repr: p.repr, unfolded: b } : @kernel.Projection),
+    p => b => ({ repr: p.repr, unfolded: b, } : @kernel.Projection),
   )
   t2core_define(
     "projection_of_constant",
     arrow(constant, ret(option(projection))),
     c => {
       @pretyping.PrimitiveProjections::find_opt(c).map(p => {
-        ({ repr: p, unfolded: false } : @kernel.Projection)
+        ({ repr: p, unfolded: false, } : @kernel.Projection)
       })
     },
   )
@@ -743,8 +745,8 @@ fn init_tac2core_3() -> Unit {
     arrow(projection, ret(option(constant))),
     p => Some(@library.Global::env().projection_repr_constant(p.repr)),
   )
-  t2core_define("module_equal", arrow(modpath, arrow(modpath, ret(bool))), a => b => {
-    a == b
+  t2core_define("module_equal", arrow(modpath, arrow(modpath, ret(bool))), a => {
+    b => a == b
   })
   t2core_define("module_to_message", arrow(modpath, ret(pp)), m => {
     // XXX upstream: use ModPath.print instead? (nametab is ambiguous since
@@ -752,30 +754,34 @@ fn init_tac2core_3() -> Unit {
     // external?
     t2core_module_to_message(m)
   })
-  t2core_define("module_is_modtype", arrow(modpath, eret(bool)), m => (env, _) => {
-    if t2core_is_openmod(m) {
-      t2core_open_module_is_modtype(m)
-    } else {
-      env.lookup_modtype(m) is Some(_)
+  t2core_define("module_is_modtype", arrow(modpath, eret(bool)), m => {
+    (env, _) => {
+      if t2core_is_openmod(m) {
+        t2core_open_module_is_modtype(m)
+      } else {
+        env.lookup_modtype(m) is Some(_)
+      }
     }
   })
-  t2core_define("module_is_functor", arrow(modpath, eret(bool)), m => (env, _) => {
-    if t2core_is_openmod(m) {
-      t2core_open_module_is_functor(m)
-    } else {
-      let modbody_is_functor = (m : @kernel.GenericModuleBody) => {
-        match @kernel.mod_type(m) {
-          NoFunctor(_) => false
-          MoreFunctor(_) => true
-        }
-      }
-      match env.lookup_module(m) {
-        Some(m) => modbody_is_functor(m)
-        None =>
-          match env.lookup_modtype(m) {
-            Some(m) => modbody_is_functor(m)
-            None => abort("Tac2core.module_is_functor: assertion failed")
+  t2core_define("module_is_functor", arrow(modpath, eret(bool)), m => {
+    (env, _) => {
+      if t2core_is_openmod(m) {
+        t2core_open_module_is_functor(m)
+      } else {
+        let modbody_is_functor = (m : @kernel.GenericModuleBody) => {
+          match @kernel.mod_type(m) {
+            NoFunctor(_) => false
+            MoreFunctor(_) => true
           }
+        }
+        match env.lookup_module(m) {
+          Some(m) => modbody_is_functor(m)
+          None =>
+            match env.lookup_modtype(m) {
+              Some(m) => modbody_is_functor(m)
+              None => abort("Tac2core.module_is_functor: assertion failed")
+            }
+        }
       }
     }
   })
@@ -817,12 +823,14 @@ fn init_tac2core_3() -> Unit {
   t2core_define(
     "module_field_handle",
     arrow(module_field, arrow(t2core_module_field_handler, tac(valexpr))),
-    f => handler => {
-      let (handle_submodule, handle_reference, handle_rewrule) = handler
-      match f {
-        ModFieldRef(x) => handle_reference(x)
-        Submodule(x) => handle_submodule(x)
-        Rewrule => handle_rewrule(())
+    f => {
+      handler => {
+        let (handle_submodule, handle_reference, handle_rewrule) = handler
+        match f {
+          ModFieldRef(x) => handle_reference(x)
+          Submodule(x) => handle_submodule(x)
+          Rewrule => handle_rewrule(())
+        }
       }
     },
   )

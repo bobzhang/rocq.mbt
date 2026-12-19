@@ -48,15 +48,17 @@ pub fn[A, B] occurrences_map(
 /// [occurrences_count]: a counter of occurrences associated to a list of
 /// occurrences.
 #derive(Eq, Debug)
-pub struct OccurrencesCount {
-  priv current : Int
-  priv remaining : @list.List[Int]
-  priv where_ : (Bool, Int)
+struct OccurrencesCount {
+  current : Int32
+  remaining : @list.List[Int32]
+  where_ : (Bool, Int32)
 }
 
 ///|
 /// [error_invalid_occurrence]
-pub fn[A] error_invalid_occurrence(l : @list.List[Int]) -> A raise @lib.UserError {
+pub fn[A] error_invalid_occurrence(
+  l : @list.List[Int32],
+) -> A raise @lib.UserError {
   let s = if l.length() > 1 { "numbers" } else { "number" }
   @lib.user_err(
     @lib.str("Invalid occurrence " + s + ": ") +
@@ -66,10 +68,10 @@ pub fn[A] error_invalid_occurrence(l : @list.List[Int]) -> A raise @lib.UserErro
 }
 
 ///|
-fn sort_uniquize_int(l : @list.List[Int]) -> @list.List[Int] {
+fn sort_uniquize_int(l : @list.List[Int32]) -> @list.List[Int32] {
   let a = l.to_array()
   a.sort()
-  let res : Array[Int] = []
+  let res : Array[Int32] = []
   for x in a {
     match res.last() {
       Some(y) if y == x => ()
@@ -82,7 +84,7 @@ fn sort_uniquize_int(l : @list.List[Int]) -> @list.List[Int] {
 ///|
 /// [initialize_occurrence_counter]
 pub fn initialize_occurrence_counter(
-  occs : OccurrencesGen[Int],
+  occs : OccurrencesGen[Int32],
 ) -> OccurrencesCount raise @lib.UserError {
   let (nowhere_except_in, occs) = match occs {
     AtLeastOneOccurrence => (false, @list.List([]))
@@ -96,7 +98,7 @@ pub fn initialize_occurrence_counter(
     Empty => 0
     _ => occs.unsafe_last()
   }
-  { current: 0, remaining: occs, where_: (nowhere_except_in, max) }
+  { current: 0, remaining: occs, where_: (nowhere_except_in, max), }
 }
 
 ///|
@@ -109,14 +111,20 @@ pub fn update_occurrence_counter(
   let current = c.current + 1
   match c.remaining {
     More(occ, tail=remaining) if current == occ =>
-      (nowhere_except_in, { current, remaining, where_: c.where_ })
-    _ => (!nowhere_except_in, { current, remaining: c.remaining, where_: c.where_ })
+      (nowhere_except_in, { current, remaining, where_: c.where_, })
+    _ =>
+      (
+        !nowhere_except_in,
+        { current, remaining: c.remaining, where_: c.where_, },
+      )
   }
 }
 
 ///|
 /// [check_used_occurrences]
-pub fn check_used_occurrences(c : OccurrencesCount) -> Unit raise @lib.UserError {
+pub fn check_used_occurrences(
+  c : OccurrencesCount,
+) -> Unit raise @lib.UserError {
   if !c.remaining.is_empty() {
     error_invalid_occurrence(c.remaining)
   }
@@ -132,7 +140,7 @@ pub fn occurrences_done(c : OccurrencesCount) -> Bool {
 
 ///|
 /// [current_occurrence]
-pub fn current_occurrence(c : OccurrencesCount) -> Int {
+pub fn current_occurrence(c : OccurrencesCount) -> Int32 {
   c.current
 }
 
@@ -146,7 +154,7 @@ pub fn more_specific_occurrences(c : OccurrencesCount) -> Bool {
 
 ///|
 /// [is_selected]
-pub fn is_selected(occ : Int, o : OccurrencesGen[Int]) -> Bool {
+pub fn is_selected(occ : Int32, o : OccurrencesGen[Int32]) -> Bool {
   match o {
     AtLeastOneOccurrence => true
     AllOccurrences => true
@@ -159,25 +167,25 @@ pub fn is_selected(occ : Int, o : OccurrencesGen[Int]) -> Bool {
 ///|
 /// [allHypsAndConcl]
 pub fn[A] all_hyps_and_concl() -> ClauseExpr[A] {
-  { onhyps: None, concl_occs: AllOccurrences }
+  { onhyps: None, concl_occs: AllOccurrences, }
 }
 
 ///|
 /// [allHyps]
 pub fn[A] all_hyps() -> ClauseExpr[A] {
-  { onhyps: None, concl_occs: NoOccurrences }
+  { onhyps: None, concl_occs: NoOccurrences, }
 }
 
 ///|
 /// [onConcl]
 pub fn[A] on_concl() -> ClauseExpr[A] {
-  { onhyps: Some(@list.List([])), concl_occs: AllOccurrences }
+  { onhyps: Some(@list.List([])), concl_occs: AllOccurrences, }
 }
 
 ///|
 /// [nowhere]
 pub fn[A] nowhere() -> ClauseExpr[A] {
-  { onhyps: Some(@list.List([])), concl_occs: NoOccurrences }
+  { onhyps: Some(@list.List([])), concl_occs: NoOccurrences, }
 }
 
 ///|
@@ -193,7 +201,7 @@ pub fn[A] on_hyp(h : A) -> ClauseExpr[A] {
 /// [is_nowhere]
 pub fn[A] is_nowhere(c : ClauseExpr[A]) -> Bool {
   match c {
-    { onhyps: Some(Empty), concl_occs: NoOccurrences } => true
+    { onhyps: Some(Empty), concl_occs: NoOccurrences, } => true
     _ => false
   }
 }
@@ -232,7 +240,9 @@ pub fn simple_clause_of(
   if cl.concl_occs == NoOccurrences {
     hyps
   } else if !is_all_occurrences(cl.concl_occs) {
-    @lib.user_err(@lib.str("This tactic does not support occurrences selection"))
+    @lib.user_err(
+      @lib.str("This tactic does not support occurrences selection"),
+    )
   } else {
     hyps.prepend(None)
   }
@@ -260,7 +270,7 @@ pub fn concrete_clause_of(
 }
 
 ///|
-fn out_arg(x : OrVar[Int]) -> Int {
+fn out_arg(x : OrVar[Int32]) -> Int32 {
   match x {
     ArgVar(_) => abort("Anomaly: Unevaluated or_var variable.")
     ArgArg(x) => x
@@ -272,10 +282,10 @@ fn out_arg(x : OrVar[Int]) -> Int {
 pub fn occurrences_of_hyp(
   id : String,
   cls : ClauseExpr[String],
-) -> (OccurrencesGen[Int], HypLocationFlag) {
+) -> (OccurrencesGen[Int32], HypLocationFlag) {
   fn hyp_occ(
-    l : @list.List[((OccurrencesGen[OrVar[Int]], String), HypLocationFlag)],
-  ) -> (OccurrencesGen[Int], HypLocationFlag) {
+    l : @list.List[((OccurrencesGen[OrVar[Int32]], String), HypLocationFlag)],
+  ) -> (OccurrencesGen[Int32], HypLocationFlag) {
     match l {
       Empty => (NoOccurrences, InHyp)
       More(((occs, id2), hl), tail=_) if id == id2 =>
@@ -292,7 +302,7 @@ pub fn occurrences_of_hyp(
 
 ///|
 /// [occurrences_of_goal]
-pub fn occurrences_of_goal(cls : ClauseExpr[String]) -> OccurrencesGen[Int] {
+pub fn occurrences_of_goal(cls : ClauseExpr[String]) -> OccurrencesGen[Int32] {
   occurrences_map(l => l.map(out_arg), cls.concl_occs)
 }
 
@@ -308,9 +318,11 @@ pub fn[A] clause_with_generic_occurrences(cls : ClauseExpr[A]) -> Bool {
   let hyps = match cls.onhyps {
     None => true
     Some(hyps) =>
-      hyps.all(h => match h {
-        ((AllOccurrences, _), _) => true
-        _ => false
+      hyps.all(h => {
+        match h {
+          ((AllOccurrences, _), _) => true
+          _ => false
+        }
       })
   }
   let concl = match cls.concl_occs {
@@ -326,9 +338,11 @@ pub fn[A] clause_with_generic_context_selection(cls : ClauseExpr[A]) -> Bool {
   let hyps = match cls.onhyps {
     None => true
     Some(hyps) =>
-      hyps.all(h => match h {
-        ((AllOccurrences, _), InHyp) => true
-        _ => false
+      hyps.all(h => {
+        match h {
+          ((AllOccurrences, _), InHyp) => true
+          _ => false
+        }
       })
   }
   let concl = match cls.concl_occs {

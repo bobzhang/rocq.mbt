@@ -34,9 +34,11 @@ fn tclt_run(tac : @engine.Tactic[Unit], loc : @lib.Loc) -> String raise {
 test "tacticals: catch_failerror looks through located FailError" {
   ignore(tt_setup())
   let loc = @lib.Loc::make_loc(3, 7)
-  let fail_at = (lvl : Int) => @engine.tcl_zero(
-    @lib.Loc::add_loc(@tactics.FailError(lvl, () => @lib.str("boom")), loc),
-  )
+  let fail_at = (lvl : Int32) => {
+    @engine.tcl_zero(
+      @lib.Loc::add_loc(@tactics.FailError(lvl, () => @lib.str("boom")), loc),
+    )
+  }
   // level 1: [tclTRY] fails at level 0, keeping the location
   inspect(
     tclt_run(@tactics.tcl_try(fail_at(1)), loc),
@@ -79,7 +81,11 @@ test "tacticals: tclFIRST_PROGRESS_ON builds the tactics from the last item" {
   let goal = @engine.mk_prod(
     tt_na("A"),
     prop,
-    @engine.mk_prod(tt_na("B"), prop, @engine.mk_prod(tt_na("C"), prop, tt_c("True"))),
+    @engine.mk_prod(
+      tt_na("B"),
+      prop,
+      @engine.mk_prod(tt_na("C"), prop, tt_c("True")),
+    ),
   )
   let pr = tt_start(goal)
   let pr = tt_run(
@@ -109,8 +115,7 @@ test "tacticals: nth hypothesis 0 is a catchable Invalid_argument" {
     ignore(tt_run(pr, tac))
     "success"
   } catch {
-    @engine.TacticFailure(@clib.InvalidArgument(s)) =>
-      "Invalid_argument " + s
+    @engine.TacticFailure(@clib.InvalidArgument(s)) => "Invalid_argument " + s
     e => "other: " + e.to_string()
   }
   inspect(r, content="Invalid_argument List.nth")

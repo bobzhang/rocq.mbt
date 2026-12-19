@@ -31,9 +31,9 @@ pub struct UGraph {
 /// UGraph.path_explanation: lazily computed explanation of an
 /// inconsistency, a starting level [u0] and a path [(r1, u1); ...]
 /// meaning [u0 <(r1) u1 <(r2) ...].
-pub struct PathExplanation {
-  priv mut cache : (Level, Array[(ConstraintKind, Level)])?
-  priv compute : () -> (Level, Array[(ConstraintKind, Level)])
+struct PathExplanation {
+  mut cache : (Level, Array[(ConstraintKind, Level)])?
+  compute : () -> (Level, Array[(ConstraintKind, Level)])
 }
 
 ///|
@@ -64,7 +64,13 @@ pub(all) enum UnivExplanation {
 /// A constraint on an undeclared level is an anomaly, as in OCaml
 /// ([@lib.Anomaly], see [enforce_constraint0]), not an inconsistency.
 pub suberror UniverseInconsistency {
-  UniverseInconsistency(SortPrinter?, ConstraintKind, Sort, Sort, UnivExplanation?)
+  UniverseInconsistency(
+    SortPrinter?,
+    ConstraintKind,
+    Sort,
+    Sort,
+    UnivExplanation?,
+  )
 }
 
 ///|
@@ -85,7 +91,10 @@ fn level_anomaly_err(u : Level) -> @lib.Pp {
 /// UGraph.empty_universes
 pub fn UGraph::empty() -> UGraph {
   {
-    graph: @lib.AcyclicGraph::empty(root=Level::set(), anomaly_err=level_anomaly_err),
+    graph: @lib.AcyclicGraph::empty(
+      root=Level::set(),
+      anomaly_err=level_anomaly_err,
+    ),
     type_in_type: false,
     above_prop_qvars: @sorted_set.SortedSet::empty(),
   }
@@ -199,7 +208,10 @@ fn UGraph::real_check_leq(self : UGraph, u : Universe, v : Universe) -> Bool {
 ///|
 /// UGraph.check_leq
 pub fn UGraph::check_leq(self : UGraph, u : Universe, v : Universe) -> Bool {
-  self.type_in_type || physical_equal(u, v) || u == v || self.real_check_leq(u, v)
+  self.type_in_type ||
+  physical_equal(u, v) ||
+  u == v ||
+  self.real_check_leq(u, v)
 }
 
 ///|
@@ -505,7 +517,11 @@ pub fn UGraph::add_universe(
   let graph = self.graph.add(u)
   let d = if strict { Lt } else { Le }
   // Set <(=) u for a fresh u cannot fail.
-  { ..self, graph, }.enforce_constraint({ left: Level::set(), kind: d, right: u, }) catch {
+  { ..self, graph, }.enforce_constraint({
+    left: Level::set(),
+    kind: d,
+    right: u,
+  }) catch {
     _ => abort("UGraph.add_universe")
   }
 }

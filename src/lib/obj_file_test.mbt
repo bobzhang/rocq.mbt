@@ -15,7 +15,7 @@ fn oft_error(f : () -> Unit raise) -> String {
 }
 
 ///|
-fn oft_int32(buf : Array[Byte], n : Int) -> Unit {
+fn oft_int32(buf : Array[Byte], n : Int32) -> Unit {
   buf.push((n >> 24).to_byte())
   buf.push((n >> 16).to_byte())
   buf.push((n >> 8).to_byte())
@@ -45,7 +45,7 @@ fn oft_file(summary : Array[Byte]) -> Bytes {
 
 ///|
 /// A summary of one segment named "s".
-fn oft_summary(nlen~ : Int = 1, spos : Int64, len : Int64) -> Array[Byte] {
+fn oft_summary(nlen~ : Int32 = 1, spos : Int64, len : Int64) -> Array[Byte] {
   let buf = []
   oft_int32(buf, 1)
   oft_int32(buf, nlen)
@@ -155,7 +155,13 @@ test "ObjFile: every truncation and byte change of a file is an error or a valid
   for i in 0..<data.length() {
     for x in [b'\x00', b'\x01', b'\x7f', b'\x80', b'\xff'] {
       if data[i] != x {
-        let c = Bytes::makei(data.length(), j => if j == i { x } else { data[j] })
+        let c = Bytes::makei(data.length(), j => {
+          if j == i {
+            x
+          } else {
+            data[j]
+          }
+        })
         let msg = oft_error(() => read(c))
         assert_true(!msg.has_prefix("unexpected error"))
       }

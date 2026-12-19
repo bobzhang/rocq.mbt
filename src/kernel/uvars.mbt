@@ -318,7 +318,7 @@ pub fn subst_instance_instance(s : Instance, i : Instance) -> Instance {
   if physical_equal(qs, i.quals) && physical_equal(us, i.univs) {
     i
   } else {
-    { quals: qs, univs: us }
+    { quals: qs, univs: us, }
   }
 }
 
@@ -342,7 +342,10 @@ pub fn Universe::of_exprs(es : Array[(Level, Int32)]) -> Universe {
 }
 
 ///|
-pub fn Universe::map_levels(self : Universe, f : (Level) -> Level raise?) -> Universe raise? {
+pub fn Universe::map_levels(
+  self : Universe,
+  f : (Level) -> Level raise?,
+) -> Universe raise? {
   let mut changed = false
   let es = self.exprs.map(e => {
     let l = f(e.0)
@@ -505,7 +508,7 @@ pub fn abstract_universes(uctx : UContext) -> (Instance, AbstractContext) {
   let instance = uctx.instance
   let subst = make_instance_subst(instance)
   let cstrs = subst_poly_constraints(subst, uctx.constraints)
-  let ctx = { names: nas, constraints: cstrs }
+  let ctx = { names: nas, constraints: cstrs, }
   (instance, ctx)
 }
 
@@ -543,7 +546,7 @@ pub fn make_instance_subst(i : Instance) -> SortLevelSubst {
   for n, l in i.univs {
     levels = levels.insert(l, Level::make_var(n))
   }
-  { quals, levels }
+  { quals, levels, }
 }
 
 ///|
@@ -587,7 +590,7 @@ pub fn subst_sort_level_relevance(
 // ------------------------------------------------------------------------
 
 ///|
-let pconstraints_hcons_fn : (PConstraints) -> (Int, PConstraints) = @clib.simple_hcons(
+let pconstraints_hcons_fn : (PConstraints) -> (Int32, PConstraints) = @clib.simple_hcons(
   @clib.Hashcons::make(
     c => {
       let (hqf, qf) = elim_constraints_hcons(c.elims)
@@ -597,35 +600,38 @@ let pconstraints_hcons_fn : (PConstraints) -> (Int, PConstraints) = @clib.simple
         if physical_equal(qf, c.elims) && physical_equal(uf, c.univs) {
           c
         } else {
-          { elims: qf, univs: uf }
+          { elims: qf, univs: uf, }
         },
       )
     },
-    (c1, c2) => physical_equal(c1.elims, c2.elims) &&
-      physical_equal(c1.univs, c2.univs),
+    (c1, c2) => {
+      physical_equal(c1.elims, c2.elims) && physical_equal(c1.univs, c2.univs)
+    },
   ),
 )
 
 ///|
 /// PConstraints.hcons
-pub fn PConstraints::hcons(self : PConstraints) -> (Int, PConstraints) {
+pub fn PConstraints::hcons(self : PConstraints) -> (Int32, PConstraints) {
   pconstraints_hcons_fn(self)
 }
 
 ///|
-let instance_hcons_fn : (Instance) -> (Int, Instance) = @clib.simple_hcons(
+let instance_hcons_fn : (Instance) -> (Int32, Instance) = @clib.simple_hcons(
   @clib.Hashcons::make(
-    a => if a.quals.length() == 0 && a.univs.length() == 0 {
-      (0, empty_instance)
-    } else {
-      let (hq, aq) = @clib.hashcons_array(Quality::hcons, a.quals)
-      let (hu, au) = @clib.hashcons_array(Level::hcons, a.univs)
-      let a2 = if physical_equal(aq, a.quals) && physical_equal(au, a.univs) {
-        a
+    a => {
+      if a.quals.length() == 0 && a.univs.length() == 0 {
+        (0, empty_instance)
       } else {
-        { quals: aq, univs: au }
+        let (hq, aq) = @clib.hashcons_array(Quality::hcons, a.quals)
+        let (hu, au) = @clib.hashcons_array(Level::hcons, a.univs)
+        let a2 = if physical_equal(aq, a.quals) && physical_equal(au, a.univs) {
+          a
+        } else {
+          { quals: aq, univs: au, }
+        }
+        (combine(hq, hu), a2)
       }
-      (combine(hq, hu), a2)
     },
     (t1, t2) => array_eqeq(t1.quals, t2.quals) && array_eqeq(t1.univs, t2.univs),
   ),
@@ -633,13 +639,13 @@ let instance_hcons_fn : (Instance) -> (Int, Instance) = @clib.simple_hcons(
 
 ///|
 /// UVars.Instance.hcons
-pub fn Instance::hcons(self : Instance) -> (Int, Instance) {
+pub fn Instance::hcons(self : Instance) -> (Int32, Instance) {
   instance_hcons_fn(self)
 }
 
 ///|
 /// UVars.Instance.hash
-pub fn Instance::hash(self : Instance) -> Int {
+pub fn Instance::hash(self : Instance) -> Int32 {
   let mut accu = 0
   for q in self.quals {
     accu = combine(accu, q.hash())
@@ -653,7 +659,7 @@ pub fn Instance::hash(self : Instance) -> Int {
 
 ///|
 /// UVars.UContext.hcons
-pub fn UContext::hcons(self : UContext) -> (Int, UContext) {
+pub fn UContext::hcons(self : UContext) -> (Int32, UContext) {
   let (hqnames, qnames) = @clib.hashcons_array(Name::hcons, self.names.quals)
   let (hunames, unames) = @clib.hashcons_array(Name::hcons, self.names.univs)
   let (hunivs, univs) = self.instance.hcons()
@@ -661,7 +667,7 @@ pub fn UContext::hcons(self : UContext) -> (Int, UContext) {
   (
     combine4(hqnames, hunames, hunivs, hcsts),
     {
-      names: { quals: qnames, univs: unames },
+      names: { quals: qnames, univs: unames, },
       instance: univs,
       constraints: csts,
     },
@@ -670,12 +676,14 @@ pub fn UContext::hcons(self : UContext) -> (Int, UContext) {
 
 ///|
 /// UVars.AbstractContext.hcons
-pub fn AbstractContext::hcons(self : AbstractContext) -> (Int, AbstractContext) {
+pub fn AbstractContext::hcons(
+  self : AbstractContext,
+) -> (Int32, AbstractContext) {
   let (hqnames, qnames) = @clib.hashcons_array(Name::hcons, self.names.quals)
   let (hunames, unames) = @clib.hashcons_array(Name::hcons, self.names.univs)
   let (hcst, cst) = self.constraints.hcons()
   (
     combine3(hqnames, hunames, hcst),
-    { names: { quals: qnames, univs: unames }, constraints: cst },
+    { names: { quals: qnames, univs: unames, }, constraints: cst, },
   )
 }

@@ -10,7 +10,7 @@
 
 ///|
 fn coe_t_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
@@ -20,7 +20,7 @@ fn coe_t_kn(l : String) -> @kernel.Constant {
 
 ///|
 fn coe_t_ind(l : String) -> @kernel.Inductive {
-  { mind: coe_t_kn(l), idx: 0 }
+  { mind: coe_t_kn(l), idx: 0, }
 }
 
 ///|
@@ -79,7 +79,7 @@ fn coe_t_env() -> @kernel.Env raise {
     coe_t_mind("C", "mkC", Prod(coe_t_na("x"), b, Rel(2))),
     senv,
   )
-  let mk_b = @kernel.mk_construct({ ind: coe_t_ind("B"), idx: 1 })
+  let mk_b = @kernel.mk_construct({ ind: coe_t_ind("B"), idx: 1, })
   let (_, senv) = @kernel.add_constant(
     "f",
     coe_t_def(Lambda(coe_t_na("x"), a, @kernel.mk_app(mk_b, [Rel(1)]))),
@@ -125,7 +125,7 @@ test "coercionops: declare coercions and look up paths" {
   let cl_c : @pretyping.ClTyp = CL_IND(coe_t_ind("C"))
   let f : @kernel.GlobRef = ConstRef(coe_t_kn("f"))
   let g : @kernel.GlobRef = ConstRef(coe_t_kn("g"))
-  let mk_c_c : @kernel.Constructor = { ind: coe_t_ind("C"), idx: 1 }
+  let mk_c_c : @kernel.Constructor = { ind: coe_t_ind("C"), idx: 1, }
   let mk_c : @kernel.GlobRef = ConstructRef(mk_c_c)
   // Before declaring: A is not a class, Funclass and Sortclass are.
   assert_false(@pretyping.class_exists(cl_a))
@@ -189,17 +189,17 @@ test "coercionops: declare coercions and look up paths" {
   assert_false(@pretyping.path_is_reversible(p))
   // Pattern paths: only constructor coercions.
   assert_eq(
-    @pretyping.lookup_pattern_path_between(env, (
-      coe_t_ind("B"),
-      coe_t_ind("C"),
-    )).map(l => l.to_array()),
+    @pretyping.lookup_pattern_path_between(
+      env,
+      (coe_t_ind("B"), coe_t_ind("C")),
+    ).map(l => l.to_array()),
     Some([(mk_c_c, 0)]),
   )
   assert_eq(
-    @pretyping.lookup_pattern_path_between(env, (
-      coe_t_ind("A"),
-      coe_t_ind("C"),
-    )),
+    @pretyping.lookup_pattern_path_between(
+      env,
+      (coe_t_ind("A"), coe_t_ind("C")),
+    ),
     None,
   )
 }
@@ -251,10 +251,7 @@ test "coercionops: class_of and find_class_type" {
     @pretyping.class_of(env, sigma, ta),
     Some((ta, CL_IND(coe_t_ind("A")))),
   )
-  assert_eq(
-    @pretyping.class_of(env, sigma, arrow),
-    Some((arrow, CL_FUN)),
-  )
+  assert_eq(@pretyping.class_of(env, sigma, arrow), Some((arrow, CL_FUN)))
   // Glob types.
   assert_eq(
     @pretyping.find_class_glob_type(
@@ -264,12 +261,16 @@ test "coercionops: class_of and find_class_type" {
   )
   assert_eq(
     @pretyping.find_class_glob_type(
-      @lib.DAst::make(GRef(ConstructRef({ ind: coe_t_ind("A"), idx: 1 }), None)),
+      @lib.DAst::make(
+        GRef(ConstructRef({ ind: coe_t_ind("A"), idx: 1, }), None),
+      ),
     ),
     None,
   )
   // Ordering.
   assert_true(@pretyping.cl_typ_ord(CL_SORT, CL_FUN) < 0)
   assert_true(@pretyping.cl_typ_ord(CL_FUN, CL_SECVAR("x")) < 0)
-  assert_true(@pretyping.cl_typ_eq(CL_IND(coe_t_ind("A")), CL_IND(coe_t_ind("A"))))
+  assert_true(
+    @pretyping.cl_typ_eq(CL_IND(coe_t_ind("A")), CL_IND(coe_t_ind("A"))),
+  )
 }

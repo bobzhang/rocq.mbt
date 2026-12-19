@@ -14,9 +14,10 @@
 // * [control_only_guard]: the traversal callback cannot raise, so the first
 //   guard error is kept in a cell and re-raised (as a [PretypeError]) after
 //   the traversal.
+
 ///|
 /// [inductive_nparams]: number of parameters (without local definitions).
-pub fn inductive_nparams(env : @kernel.Env, ind : @kernel.Inductive) -> Int {
+pub fn inductive_nparams(env : @kernel.Env, ind : @kernel.Inductive) -> Int32 {
   let (mib, _) = @kernel.lookup_mind_specif(env, ind)
   mib.mind_nparams
 }
@@ -24,7 +25,10 @@ pub fn inductive_nparams(env : @kernel.Env, ind : @kernel.Inductive) -> Int {
 ///|
 /// [inductive_nrealdecls]: number of real arguments (with local
 /// definitions).
-pub fn inductive_nrealdecls(env : @kernel.Env, ind : @kernel.Inductive) -> Int {
+pub fn inductive_nrealdecls(
+  env : @kernel.Env,
+  ind : @kernel.Inductive,
+) -> Int32 {
   let (_, mip) = @kernel.lookup_mind_specif(env, ind)
   mip.mind_nrealdecls
 }
@@ -159,8 +163,8 @@ pub fn map_ind_family(
 ///|
 /// [liftn_inductive_family n d indf]
 pub fn liftn_inductive_family(
-  n : Int,
-  d : Int,
+  n : Int32,
+  d : Int32,
   indf : InductiveFamily,
 ) -> InductiveFamily {
   map_ind_family(c => @kernel.liftn(n, d, c), indf)
@@ -168,7 +172,10 @@ pub fn liftn_inductive_family(
 
 ///|
 /// [lift_inductive_family n indf]
-pub fn lift_inductive_family(n : Int, indf : InductiveFamily) -> InductiveFamily {
+pub fn lift_inductive_family(
+  n : Int32,
+  indf : InductiveFamily,
+) -> InductiveFamily {
   liftn_inductive_family(n, 1, indf)
 }
 
@@ -176,7 +183,7 @@ pub fn lift_inductive_family(n : Int, indf : InductiveFamily) -> InductiveFamily
 /// [substnl_ind_family l n indf]
 pub fn substnl_ind_family(
   l : @list.List[@kernel.Constr],
-  n : Int,
+  n : Int32,
   indf : InductiveFamily,
 ) -> InductiveFamily {
   let l = l.to_array()
@@ -245,13 +252,17 @@ pub fn map_inductive_type(
 
 ///|
 /// [liftn_inductive_type n d t]
-pub fn liftn_inductive_type(n : Int, d : Int, t : InductiveType) -> InductiveType {
+pub fn liftn_inductive_type(
+  n : Int32,
+  d : Int32,
+  t : InductiveType,
+) -> InductiveType {
   map_inductive_type(c => @engine.Vars::liftn(n, d, c), t)
 }
 
 ///|
 /// [lift_inductive_type n t]
-pub fn lift_inductive_type(n : Int, t : InductiveType) -> InductiveType {
+pub fn lift_inductive_type(n : Int32, t : InductiveType) -> InductiveType {
   liftn_inductive_type(n, 1, t)
 }
 
@@ -259,7 +270,7 @@ pub fn lift_inductive_type(n : Int, t : InductiveType) -> InductiveType {
 /// [substnl_ind_type l n t]
 pub fn substnl_ind_type(
   l : @list.List[@kernel.Constr],
-  n : Int,
+  n : Int32,
   t : InductiveType,
 ) -> InductiveType {
   let l = l.to_array()
@@ -306,9 +317,11 @@ pub fn dest_subterms(
 pub fn mis_is_recursive(mip : @kernel.OneInductiveBody) -> Bool {
   let ra = mip.mind_automaton
   let trans = ra.transitions(ra.initial())
-  let check = (tr : Int) => match ra.data(tr) {
-    Mrec(_) => true
-    Norec => false
+  let check = (tr : Int32) => {
+    match ra.data(tr) {
+      Mrec(_) => true
+      Norec => false
+    }
   }
   trans.iter().any(v => v.iter().any(check))
 }
@@ -327,12 +340,16 @@ pub fn mis_is_nested(
     let trans = ra.transitions(ra.initial())
     trans
     .iter()
-    .any(rvec => rvec
+    .any(rvec => {
+      rvec
       .iter()
-      .any(tr => match ra.data(tr) {
-        Mrec(RecArgInd(kni)) => kn != kni.mind
-        Mrec(RecArgPrim(_)) | Norec => false
-      }))
+      .any(tr => {
+        match ra.data(tr) {
+          Mrec(RecArgInd(kni)) => kn != kni.mind
+          Mrec(RecArgPrim(_)) | Norec => false
+        }
+      })
+    })
   })
 }
 
@@ -358,7 +375,7 @@ pub fn mis_nf_constructor_type(
 
 ///|
 /// [nconstructors env ind]: number of constructors.
-pub fn nconstructors(env : @kernel.Env, ind : @kernel.Inductive) -> Int {
+pub fn nconstructors(env : @kernel.Env, ind : @kernel.Inductive) -> Int32 {
   let (_, mip) = @kernel.lookup_mind_specif(env, ind)
   mip.mind_consnames.length()
 }
@@ -369,7 +386,7 @@ pub fn nconstructors(env : @kernel.Env, ind : @kernel.Inductive) -> Int {
 pub fn constructors_nrealargs(
   env : @kernel.Env,
   ind : @kernel.Inductive,
-) -> Array[Int] {
+) -> Array[Int32] {
   let (_, mip) = @kernel.lookup_mind_specif(env, ind)
   mip.mind_consnrealargs
 }
@@ -380,7 +397,7 @@ pub fn constructors_nrealargs(
 pub fn constructors_nrealdecls(
   env : @kernel.Env,
   ind : @kernel.Inductive,
-) -> Array[Int] {
+) -> Array[Int32] {
   let (_, mip) = @kernel.lookup_mind_specif(env, ind)
   mip.mind_consnrealdecls
 }
@@ -388,7 +405,10 @@ pub fn constructors_nrealdecls(
 ///|
 /// [constructor_nallargs env (ind, j)]: including parameters, excluding
 /// local defs.
-pub fn constructor_nallargs(env : @kernel.Env, c : @kernel.Constructor) -> Int {
+pub fn constructor_nallargs(
+  env : @kernel.Env,
+  c : @kernel.Constructor,
+) -> Int32 {
   let (mib, mip) = @kernel.lookup_mind_specif(env, c.ind)
   mip.mind_consnrealargs[c.idx - 1] + mib.mind_nparams
 }
@@ -396,7 +416,10 @@ pub fn constructor_nallargs(env : @kernel.Env, c : @kernel.Constructor) -> Int {
 ///|
 /// [constructor_nalldecls env (ind, j)]: including params, including local
 /// defs.
-pub fn constructor_nalldecls(env : @kernel.Env, c : @kernel.Constructor) -> Int {
+pub fn constructor_nalldecls(
+  env : @kernel.Env,
+  c : @kernel.Constructor,
+) -> Int32 {
   let (mib, mip) = @kernel.lookup_mind_specif(env, c.ind)
   mip.mind_consnrealdecls[c.idx - 1] + mib.mind_params_ctxt.length()
 }
@@ -404,7 +427,10 @@ pub fn constructor_nalldecls(env : @kernel.Env, c : @kernel.Constructor) -> Int 
 ///|
 /// [constructor_nrealargs env (ind, j)]: excluding params, excluding local
 /// defs.
-pub fn constructor_nrealargs(env : @kernel.Env, c : @kernel.Constructor) -> Int {
+pub fn constructor_nrealargs(
+  env : @kernel.Env,
+  c : @kernel.Constructor,
+) -> Int32 {
   let (_, mip) = @kernel.lookup_mind_specif(env, c.ind)
   mip.mind_consnrealargs[c.idx - 1]
 }
@@ -412,7 +438,10 @@ pub fn constructor_nrealargs(env : @kernel.Env, c : @kernel.Constructor) -> Int 
 ///|
 /// [constructor_nrealdecls env (ind, j)]: excluding params, including local
 /// defs.
-pub fn constructor_nrealdecls(env : @kernel.Env, c : @kernel.Constructor) -> Int {
+pub fn constructor_nrealdecls(
+  env : @kernel.Env,
+  c : @kernel.Constructor,
+) -> Int32 {
   let (_, mip) = @kernel.lookup_mind_specif(env, c.ind)
   mip.mind_consnrealdecls[c.idx - 1]
 }
@@ -420,28 +449,31 @@ pub fn constructor_nrealdecls(env : @kernel.Env, c : @kernel.Constructor) -> Int
 ///|
 /// [inductive_nrealargs env ind]: length of arity, excluding params,
 /// excluding local defs.
-pub fn inductive_nrealargs(env : @kernel.Env, ind : @kernel.Inductive) -> Int {
+pub fn inductive_nrealargs(env : @kernel.Env, ind : @kernel.Inductive) -> Int32 {
   let (_, mip) = @kernel.lookup_mind_specif(env, ind)
   mip.mind_nrealargs
 }
 
 ///|
 /// [inductive_nallargs env ind]: full length of arity (w/o local defs).
-pub fn inductive_nallargs(env : @kernel.Env, ind : @kernel.Inductive) -> Int {
+pub fn inductive_nallargs(env : @kernel.Env, ind : @kernel.Inductive) -> Int32 {
   let (mib, mip) = @kernel.lookup_mind_specif(env, ind)
   mib.mind_nparams + mip.mind_nrealargs
 }
 
 ///|
 /// [inductive_nparamdecls env ind]: number of parameters (with local defs).
-pub fn inductive_nparamdecls(env : @kernel.Env, ind : @kernel.Inductive) -> Int {
+pub fn inductive_nparamdecls(
+  env : @kernel.Env,
+  ind : @kernel.Inductive,
+) -> Int32 {
   let (mib, _) = @kernel.lookup_mind_specif(env, ind)
   mib.mind_params_ctxt.length()
 }
 
 ///|
 /// [inductive_nalldecls env ind]: full length of arity (with local defs).
-pub fn inductive_nalldecls(env : @kernel.Env, ind : @kernel.Inductive) -> Int {
+pub fn inductive_nalldecls(env : @kernel.Env, ind : @kernel.Inductive) -> Int32 {
   let (mib, mip) = @kernel.lookup_mind_specif(env, ind)
   mib.mind_params_ctxt.length() + mip.mind_nrealdecls
 }
@@ -487,9 +519,11 @@ pub fn inductive_alldecls(
 ///|
 /// [Context.Rel.to_tags]: [true] for local definitions, oldest first.
 fn rel_context_to_tags(ctx : @kernel.RelContext) -> @list.List[Bool] {
-  ctx.decls.rev_map(d => match d {
-    LocalDef(_) => true
-    LocalAssum(_) => false
+  ctx.decls.rev_map(d => {
+    match d {
+      LocalDef(_) => true
+      LocalAssum(_) => false
+    }
   })
 }
 
@@ -626,7 +660,7 @@ fn make_allowed_elimination_actions(
   sigma : @engine.EvarMap,
   s : @kernel.Sort,
 ) -> @kernel.AllowEliminationActions[@engine.EvarMap?] raise {
-  let squashed_to_set_above = try Some(sigma.set_leq_sort(s, Set)) catch {
+  let squashed_to_set_above = Some(sigma.set_leq_sort(s, Set)) catch {
     e => if is_elim_or_univ_error(e) { None } else { raise e }
   }
   {
@@ -638,9 +672,11 @@ fn make_allowed_elimination_actions(
       if sigma.elim_graph().eliminates_to(indq, sq) {
         Some(sigma)
       } else {
-        // OCaml lets other errors than elimination / universe errors
-        // escape; [set_elim_to] only raises those.
-        try Some(sigma.set_elim_to(indq, sq)) catch {
+        Some(
+          // OCaml lets other errors than elimination / universe errors
+          // escape; [set_elim_to] only raises those.
+          sigma.set_elim_to(indq, sq),
+        ) catch {
           e =>
             if is_elim_or_univ_error(e) {
               None
@@ -726,9 +762,9 @@ pub fn top_allowed_sort(
 pub fn constant_sorts_below(
   top : @engine.QualityOrSet,
 ) -> @list.List[@engine.QualityOrSet] {
-  @list.List(@engine.quality_or_set_all_constants).filter(q => top.eliminates_to(
-    q,
-  ))
+  @list.List(@engine.quality_or_set_all_constants).filter(q => {
+    top.eliminates_to(q)
+  })
 }
 
 ///|
@@ -752,10 +788,12 @@ fn has_valid_relevance(
     RelevanceVar(qv) =>
       flds
       .iter()
-      .all(r => match @engine.ERelevance::kind(sigma, r) {
-        Relevant => true
-        Irrelevant => false
-        RelevanceVar(qv2) => qv == qv2
+      .all(r => {
+        match @engine.ERelevance::kind(sigma, r) {
+          Relevant => true
+          Irrelevant => false
+          RelevanceVar(qv2) => qv == qv2
+        }
       })
   }
 }
@@ -801,9 +839,9 @@ pub fn has_dependent_elim(
             u,
             mip.mind_relevance,
           )
-          let flds = relevances.map(r => @engine.Vars::subst_instance_relevance(
-            u, r,
-          ))
+          let flds = relevances.map(r => {
+            @engine.Vars::subst_instance_relevance(u, r)
+          })
           has_valid_relevance(sigma, ind_relevance, flds)
         }
       }
@@ -833,25 +871,26 @@ pub(all) struct ConstructorSummary {
   cs_name : String
   cs_cstr : (@kernel.Constructor, @kernel.Instance)
   cs_params : @list.List[@kernel.Constr]
-  cs_nargs : Int
+  cs_nargs : Int32
   cs_args : @kernel.RelContext
   cs_concl_realargs : Array[@kernel.Constr]
 }
 
 ///|
 /// [lift_constructor n cs]
-pub fn lift_constructor(n : Int, cs : ConstructorSummary) -> ConstructorSummary {
+pub fn lift_constructor(
+  n : Int32,
+  cs : ConstructorSummary,
+) -> ConstructorSummary {
   {
     cs_name: cs.cs_name,
     cs_cstr: cs.cs_cstr,
     cs_params: cs.cs_params.map(c => @kernel.lift(n, c)),
     cs_nargs: cs.cs_nargs,
     cs_args: @engine.Vars::lift_rel_context(n, cs.cs_args),
-    cs_concl_realargs: cs.cs_concl_realargs.map(c => @kernel.liftn(
-      n,
-      cs.cs_nargs + 1,
-      c,
-    )),
+    cs_concl_realargs: cs.cs_concl_realargs.map(c => {
+      @kernel.liftn(n, cs.cs_nargs + 1, c)
+    }),
   }
 }
 
@@ -859,7 +898,7 @@ pub fn lift_constructor(n : Int, cs : ConstructorSummary) -> ConstructorSummary 
 /// [Context.Rel.chop_nhyps n ctx]: the [n] oldest assumptions (with the
 /// let-ins among them) and the rest.
 fn rel_context_chop_nhyps(
-  n : Int,
+  n : Int32,
   ctx : @kernel.RelContext,
 ) -> (@kernel.RelContext, @kernel.RelContext) {
   // OCaml works on the list (most recent first) from its tail.
@@ -924,13 +963,13 @@ pub fn get_constructor(
   mib : @kernel.MutualInductiveBody,
   mip : @kernel.OneInductiveBody,
   params : @list.List[@kernel.Constr],
-  j : Int,
+  j : Int32,
 ) -> ConstructorSummary {
   let (ind, u) = indu
   guard j <= mip.mind_consnames.length() else {
     abort("assert false: Inductiveops.get_constructor")
   }
-  let cstr : @kernel.Constructor = { ind, idx: j }
+  let cstr : @kernel.Constructor = { ind, idx: j, }
   let typi = instantiate_constructor_params(cstr, u, (mib, mip), params) catch {
     _ => abort("Inductiveops.get_constructor: not enough constructors")
   }
@@ -955,13 +994,9 @@ pub fn get_constructors(
 ) -> Array[ConstructorSummary] {
   let (ind, params) = indf
   let (mib, mip) = @kernel.lookup_mind_specif(env, ind.0)
-  Array::makei(mip.mind_consnames.length(), j => get_constructor(
-    ind,
-    mib,
-    mip,
-    params,
-    j + 1,
-  ))
+  Array::makei(mip.mind_consnames.length(), j => {
+    get_constructor(ind, mib, mip, params, j + 1)
+  })
 }
 
 ///|
@@ -999,7 +1034,7 @@ fn internal_should_invert_case(
   ci : @kernel.CaseInfo,
 ) -> Bool {
   internal_nf_relevance(sigma, r) is Relevant &&
-  {
+  ({
     let (mib, mip) = @kernel.lookup_mind_specif(env, ci.ind)
     // mind_relevance cannot be a pseudo sort poly variable so don't use
     // check_relevance
@@ -1009,7 +1044,7 @@ fn internal_should_invert_case(
       1 => mip.mind_nf_lc[0].0.length() == mib.mind_params_ctxt.length()
       _ => false
     })
-  }
+  })
 }
 
 ///|
@@ -1046,7 +1081,8 @@ fn make_project(
   let (na, ty, t) = @engine.dest_lambda(sigma, pred)
   let (_, u) = @engine.dest_ind(sigma, @engine.decompose_app_e(sigma, ty).0)
   let (_, mip) as specif = @kernel.lookup_mind_specif(env, ind)
-  if !@engine.Vars::noccurn(sigma, 1, t) && !has_dependent_elim(sigma, specif, u) {
+  if !@engine.Vars::noccurn(sigma, 1, t) &&
+    !has_dependent_elim(sigma, specif, u) {
     error_not_allowed_dependent_elimination(env, sigma, false, ind)
   }
   let branch = branches[0]
@@ -1055,10 +1091,10 @@ fn make_project(
     mip.mind_consnrealdecls[0],
     branch,
   )
-  let mk_proj = (i : Int, c : @kernel.Constr) => {
+  let mk_proj = (i : Int32, c : @kernel.Constr) => {
     let (p, r) = ps[i]
     let r = @engine.Vars::subst_instance_relevance(u, r)
-    @engine.mk_proj({ repr: p, unfolded: true }, r, c)
+    @engine.mk_proj({ repr: p, unfolded: true, }, r, c)
   }
   let proj = match @engine.kind(sigma, br) {
     Rel(i) => {
@@ -1073,7 +1109,7 @@ fn make_project(
           More(LocalDef(_), ..) => None
           // This match is just a projection
           More(LocalAssum(_), tail=ctx2) =>
-            Some(mk_proj(@kernel.RelContext::{ decls: ctx2 }.nhyps(), c))
+            Some(mk_proj(@kernel.RelContext::{ decls: ctx2, }.nhyps(), c))
         }
       }
     }
@@ -1109,7 +1145,7 @@ fn make_project(
         ty,
         @engine.it_mk_lambda_or_letin_e(
           @kernel.liftn(1, mip.mind_consnrealdecls[0] + 1, br),
-          { decls: ctx2 },
+          { decls: ctx2, },
         ),
       )
     }
@@ -1174,7 +1210,7 @@ pub fn make_case_or_project(
 /// [substnl_rel_context subst n sign]: substitution in a signature.
 fn ind_substnl_rel_context(
   subst : Array[@kernel.Constr],
-  n : Int,
+  n : Int32,
   sign : @kernel.RelContext,
 ) -> @kernel.RelContext {
   let oldest = sign.oldest_first()
@@ -1187,7 +1223,10 @@ fn ind_substnl_rel_context(
 
 ///|
 /// [get_arity env ((ind, u), params)]
-pub fn get_arity(env : @kernel.Env, indf : InductiveFamily) -> @kernel.RelContext {
+pub fn get_arity(
+  env : @kernel.Env,
+  indf : InductiveFamily,
+) -> @kernel.RelContext {
   let ((ind, u), params) = indf
   let (mib, mip) = @kernel.lookup_mind_specif(env, ind)
   // Dynamically detect if called with an instance of recursively uniform
@@ -1253,14 +1292,14 @@ pub fn make_arity_signature(
 ) -> @kernel.RelContext raise {
   let arsign = get_arity(env, indf)
   let r = relevance_of_inductive(env, indf.0)
-  let anon : @kernel.BinderAnnot = { name: Anonymous, relevance: r }
+  let anon : @kernel.BinderAnnot = { name: Anonymous, relevance: r, }
   if dep {
     // We need names everywhere
-    @engine.name_context(
-      env,
-      sigma,
-      { decls: arsign.decls.prepend(LocalAssum(anon, build_dependent_inductive(env, indf))) },
-    )
+    @engine.name_context(env, sigma, {
+      decls: arsign.decls.prepend(
+        LocalAssum(anon, build_dependent_inductive(env, indf)),
+      ),
+    })
   } else {
     // No need to enforce names
     arsign
@@ -1299,7 +1338,7 @@ pub fn compute_projections(
       abort(
         "Anomaly: Trying to build primitive projections for a non-primitive record",
       )
-    PrimRecord(id~, ..) => { name: Name(id), relevance: pkt.mind_relevance }
+    PrimRecord(id~, ..) => { name: Name(id), relevance: pkt.mind_relevance, }
   }
   let params = mib.mind_params_ctxt
   let (ctx0, _) = pkt.mind_nf_lc[0]
@@ -1330,18 +1369,22 @@ pub fn compute_projections(
         match na.name {
           Name(_) => {
             let proj_relevant = na.relevance
-            let kn : @kernel.ProjRepr = { ind, npars: mib.mind_nparams, arg: proj_arg }
+            let kn : @kernel.ProjRepr = {
+              ind,
+              npars: mib.mind_nparams,
+              arg: proj_arg,
+            }
             let t = @kernel.liftn(1, j, t)
             let sa = subst.copy()
             sa.rev_in_place()
             let ty = @kernel.substl(sa, t)
             let term = @engine.mk_proj(
-              { repr: kn, unfolded: true },
+              { repr: kn, unfolded: true, },
               proj_relevant,
               @engine.mk_rel(1),
             )
             let fterm = @engine.mk_proj(
-              { repr: kn, unfolded: false },
+              { repr: kn, unfolded: false, },
               proj_relevant,
               @engine.mk_rel(1),
             )
@@ -1380,6 +1423,7 @@ pub fn extract_mrectype(
     _ => None
   }
 }
+
 ///|
 /// [find_mrectype_vect env sigma c]: [None] stands for [Not_found].
 pub fn find_mrectype_vect(
@@ -1536,7 +1580,7 @@ pub fn control_only_guard(
 ) -> Unit raise {
   let evars = sigma.evar_handler()
   let c = @engine.nf_evar(sigma, c)
-  let failure : Ref[(@kernel.Env, @kernel.TypeErrorKind)?] = { val: None }
+  let failure : Ref[(@kernel.Env, @kernel.TypeErrorKind)?] = { val: None, }
   let check_fix_cofix = (e : @kernel.Env, c : @kernel.Constr) => {
     // [c] has already been normalized upfront
     try {
@@ -1550,10 +1594,9 @@ pub fn control_only_guard(
       err => raise err
     }
   }
-  let push_rel : (@kernel.RelDecl, @kernel.Env) -> @kernel.Env raise = (
-    d,
-    env,
-  ) => @engine.push_rel(d, env)
+  let push_rel : (@kernel.RelDecl, @kernel.Env) -> @kernel.Env raise = (d, env) => {
+    @engine.push_rel(d, env)
+  }
   fn iter(env : @kernel.Env, c : @kernel.Constr) -> Unit raise {
     if failure.val is Some(_) {
       return
@@ -1598,13 +1641,15 @@ pub fn paramdecls_fresh_template(
         abort("assert false: Inductiveops.paramdecls_fresh_template")
       }
       let mut sigma = sigma
-      let univs : Array[(@kernel.Sort) -> @kernel.TemplateUniv raise @kernel.TypeError] = []
+      let univs : Array[
+        (@kernel.Sort) -> @kernel.TemplateUniv raise @kernel.TypeError,
+      ] = []
       for arg in templ.template_param_arguments {
         match arg {
           None =>
-            univs.push(_ => abort(
-              "assert false: Inductiveops.paramdecls_fresh_template",
-            ))
+            univs.push(_ => {
+              abort("assert false: Inductiveops.paramdecls_fresh_template")
+            })
           Some(s) => {
             let univ = match @kernel.template_bind_kind(s).1 {
               None => @kernel.Universe::make(@kernel.Level::set())

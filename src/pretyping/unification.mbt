@@ -65,22 +65,22 @@
 
 ///|
 /// [Metaset]
-pub type Metaset = @sorted_set.SortedSet[Int]
+pub type Metaset = @sorted_set.SortedSet[Int32]
 
 ///|
 /// ['a freelisted]
 pub struct Freelisted[A] {
   rebus : A
-  freemetas : @sorted_set.SortedSet[Int]
+  freemetas : @sorted_set.SortedSet[Int32]
 }
 
 ///|
 /// [metavars_of c]: the metas of [c] (no evar expansion).
-pub fn metavars_of(c : @kernel.Constr) -> @sorted_set.SortedSet[Int] {
+pub fn metavars_of(c : @kernel.Constr) -> @sorted_set.SortedSet[Int32] {
   fn collrec(
-    acc : @sorted_set.SortedSet[Int],
+    acc : @sorted_set.SortedSet[Int32],
     c : @kernel.Constr,
-  ) -> @sorted_set.SortedSet[Int] {
+  ) -> @sorted_set.SortedSet[Int32] {
     match c {
       Meta(mv) => acc.insert(mv)
       // (not in upstream: deep applications by a loop)
@@ -94,7 +94,7 @@ pub fn metavars_of(c : @kernel.Constr) -> @sorted_set.SortedSet[Int] {
 
 ///|
 fn unif_mk_freelisted(c : @kernel.Constr) -> Freelisted[@kernel.Constr] {
-  { rebus: c, freemetas: metavars_of(c) }
+  { rebus: c, freemetas: metavars_of(c), }
 }
 
 ///|
@@ -102,7 +102,7 @@ fn unif_map_fl(
   f : (@kernel.Constr) -> @kernel.Constr raise?,
   cfl : Freelisted[@kernel.Constr],
 ) -> Freelisted[@kernel.Constr] raise? {
-  { ..cfl, rebus: f(cfl.rebus) }
+  { ..cfl, rebus: f(cfl.rebus), }
 }
 
 ///|
@@ -134,7 +134,7 @@ pub(all) enum Clbinding {
   Clval(
     @kernel.Name,
     (Freelisted[@kernel.Constr], InstanceStatus),
-    Freelisted[@kernel.Constr]
+    Freelisted[@kernel.Constr],
   )
 }
 
@@ -162,18 +162,22 @@ fn unif_clb_name(cl : Clbinding) -> (@kernel.Name, Bool) {
 ///|
 /// [Meta.t]: the clausal bindings of the metas.
 pub struct Meta {
-  map : @sorted_map.SortedMap[Int, Clbinding]
+  map : @sorted_map.SortedMap[Int32, Clbinding]
 }
 
 ///|
 /// [Meta.empty]
 pub fn Meta::empty() -> Meta {
-  { map: @sorted_map.SortedMap::empty() }
+  { map: @sorted_map.SortedMap::empty(), }
 }
 
 ///|
 /// [Meta.fold f map accu]
-pub fn[A] Meta::fold(self : Meta, f : (Int, A) -> A raise?, accu : A) -> A raise? {
+pub fn[A] Meta::fold(
+  self : Meta,
+  f : (Int32, A) -> A raise?,
+  accu : A,
+) -> A raise? {
   self.map.fold(init=accu, (accu, mv, _) => f(mv, accu))
 }
 
@@ -183,13 +187,13 @@ pub fn Meta::map_metas(
   f : (@kernel.Constr) -> @kernel.Constr raise?,
   metas : Meta,
 ) -> Meta raise? {
-  { map: metas.map.map((_, cl) => unif_map_clb(f, cl)) }
+  { map: metas.map.map((_, cl) => unif_map_clb(f, cl)), }
 }
 
 ///|
 fn Meta::meta_opt_fvalue0(
   self : Meta,
-  mv : Int,
+  mv : Int32,
 ) -> (Freelisted[@kernel.Constr], InstanceStatus)?? {
   match self.map.get(mv) {
     None => None
@@ -204,7 +208,7 @@ fn Meta::meta_opt_fvalue0(
 /// header); use [meta_opt_fvalue] for the OCaml behaviour of a declared meta.
 pub fn Meta::meta_opt_fvalue(
   self : Meta,
-  mv : Int,
+  mv : Int32,
 ) -> Freelisted[@kernel.Constr]? {
   match self.meta_opt_fvalue0(mv) {
     Some(Some((b, _))) => Some(b)
@@ -214,7 +218,7 @@ pub fn Meta::meta_opt_fvalue(
 
 ///|
 /// [Meta.meta_value metas mv]: [None] stands for [Not_found].
-fn Meta::meta_value(self : Meta, mv : Int) -> @kernel.Constr? {
+fn Meta::meta_value(self : Meta, mv : Int32) -> @kernel.Constr? {
   match self.meta_opt_fvalue(mv) {
     Some(body) => Some(body.rebus)
     None => None
@@ -223,10 +227,7 @@ fn Meta::meta_value(self : Meta, mv : Int) -> @kernel.Constr? {
 
 ///|
 /// [Meta.meta_ftype metas mv]: [None] stands for [Not_found].
-pub fn Meta::meta_ftype(
-  self : Meta,
-  mv : Int,
-) -> Freelisted[@kernel.Constr]? {
+pub fn Meta::meta_ftype(self : Meta, mv : Int32) -> Freelisted[@kernel.Constr]? {
   match self.map.get(mv) {
     Some(Cltyp(_, b)) => Some(b)
     Some(Clval(_, _, b)) => Some(b)
@@ -237,7 +238,7 @@ pub fn Meta::meta_ftype(
 ///|
 /// [Meta.meta_handler metas]
 fn Meta::meta_handler(self : Meta) -> MetaHandler {
-  { meta_value: mv => self.meta_value(mv) }
+  { meta_value: mv => self.meta_value(mv), }
 }
 
 ///|
@@ -274,7 +275,7 @@ pub fn Meta::meta_type(
   self : Meta,
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  mv : Int,
+  mv : Int32,
 ) -> @kernel.Constr raise {
   let ty = match self.meta_ftype(mv) {
     Some(ty) => ty
@@ -290,17 +291,17 @@ pub fn Meta::meta_type(
 ///|
 /// [Meta.meta_declare mv v ?name metas]
 pub fn Meta::meta_declare(
-  mv : Int,
+  mv : Int32,
   v : @kernel.Constr,
-  name? : @kernel.Name = Anonymous,
+  name~ : @kernel.Name = Anonymous,
   metas : Meta,
 ) -> Meta {
-  { map: metas.map.insert(mv, Cltyp(name, unif_mk_freelisted(v))) }
+  { map: metas.map.insert(mv, Cltyp(name, unif_mk_freelisted(v))), }
 }
 
 ///|
 /// [Meta.meta_name metas mv]: the name of a meta ([Anonymous] if unknown).
-pub fn Meta::meta_name(self : Meta, mv : Int) -> @kernel.Name {
+pub fn Meta::meta_name(self : Meta, mv : Int32) -> @kernel.Name {
   match self.map.get(mv) {
     Some(cl) => unif_clb_name(cl).0
     None => Anonymous
@@ -310,7 +311,7 @@ pub fn Meta::meta_name(self : Meta, mv : Int) -> @kernel.Name {
 ///|
 /// [Meta.evar_source_of_meta mv metas]
 pub fn Meta::evar_source_of_meta(
-  mv : Int,
+  mv : Int32,
   metas : Meta,
 ) -> (@lib.Loc?, @engine.EvarKind) {
   match metas.meta_name(mv) {
@@ -323,7 +324,7 @@ pub fn Meta::evar_source_of_meta(
 fn Meta::use_meta_source(
   metas : Meta,
   evd : @engine.EvarMap,
-  mv : Int,
+  mv : Int32,
   v : @kernel.Constr,
 ) -> @engine.EvarMap raise {
   match v {
@@ -343,7 +344,7 @@ fn Meta::use_meta_source(
 
 ///|
 fn Meta::meta_assign0(
-  mv : Int,
+  mv : Int32,
   vpb : (@kernel.Constr, InstanceStatus),
   metas : Meta,
   evd : @engine.EvarMap,
@@ -354,7 +355,7 @@ fn Meta::meta_assign0(
     Some(_) => abort("anomaly (meta_assign): already defined.")
     None => raise @library.NotFound
   }
-  let metas : Meta = { map: metas.map.insert(mv, cl) }
+  let metas : Meta = { map: metas.map.insert(mv, cl), }
   let evd = Meta::use_meta_source(metas, evd, mv, v)
   (evd, metas)
 }
@@ -362,7 +363,7 @@ fn Meta::meta_assign0(
 ///|
 /// [Meta.meta_assign mv (v, pb) metas evd]
 pub fn Meta::meta_assign(
-  mv : Int,
+  mv : Int32,
   vpb : (@kernel.Constr, InstanceTypingStatus),
   metas : Meta,
   evd : @engine.EvarMap,
@@ -374,12 +375,12 @@ pub fn Meta::meta_assign(
 ///|
 /// [Meta.meta_merge metas sigma]: [sigma] extended with the metas of [metas].
 pub fn Meta::meta_merge(metas : Meta, sigma : Meta) -> Meta {
-  { map: metas.map.fold(init=sigma.map, (acc, k, v) => acc.insert(k, v)) }
+  { map: metas.map.fold(init=sigma.map, (acc, k, v) => acc.insert(k, v)), }
 }
 
 ///|
 fn Meta::meta_reassign(
-  mv : Int,
+  mv : Int32,
   vpb : (@kernel.Constr, InstanceStatus),
   metas : Meta,
 ) -> Meta raise {
@@ -389,7 +390,7 @@ fn Meta::meta_reassign(
     Some(_) => abort("anomaly (meta_reassign): not yet defined.")
     None => raise @library.NotFound
   }
-  { map: metas.map.insert(mv, cl) }
+  { map: metas.map.insert(mv, cl), }
 }
 
 ///|
@@ -398,35 +399,40 @@ fn Meta::map_metas_fvalue(
   metas : Meta,
 ) -> Meta {
   {
-    map: metas.map.map((_, cl) => match cl {
-      Clval(id, (c, s), typ) => Clval(id, (unif_mk_freelisted(f(c.rebus)), s), typ)
-      x => x
+    map: metas.map.map((_, cl) => {
+      match cl {
+        Clval(id, (c, s), typ) =>
+          Clval(id, (unif_mk_freelisted(f(c.rebus)), s), typ)
+        x => x
+      }
     }),
   }
 }
 
 ///|
 /// [metabinding]
-pub type Metabinding = (Int, @kernel.Constr, InstanceStatus)
+pub type Metabinding = (Int32, @kernel.Constr, InstanceStatus)
 
 ///|
 fn Meta::retract_coercible_metas(
   metas : Meta,
 ) -> (@list.List[Metabinding], Meta) {
-  let mc : Ref[@list.List[Metabinding]] = { val: @list.List([]) }
-  let map = metas.map.map((n, v) => match v {
-    Clval(na, (b, (Conv, CoerceToType) as s), typ) => {
-      mc.val = mc.val.prepend((n, b.rebus, s))
-      Cltyp(na, typ)
+  let mc : Ref[@list.List[Metabinding]] = { val: @list.List([]), }
+  let map = metas.map.map((n, v) => {
+    match v {
+      Clval(na, (b, (Conv, CoerceToType) as s), typ) => {
+        mc.val = mc.val.prepend((n, b.rebus, s))
+        Cltyp(na, typ)
+      }
+      v => v
     }
-    v => v
   })
   (mc.val, { map, })
 }
 
 ///|
 /// [Meta.pr_metaset]
-pub fn Meta::pr_metaset(metas : @sorted_set.SortedSet[Int]) -> @lib.Pp {
+pub fn Meta::pr_metaset(metas : @sorted_set.SortedSet[Int32]) -> @lib.Pp {
   @lib.str("[") +
   @lib.pr_sequence(@engine.pr_meta, @list.List(metas.to_array())) +
   @lib.str("]")
@@ -456,33 +462,37 @@ pub fn Meta::pr_metamap(
   metas : Meta,
 ) -> @lib.Pp {
   let print_constr = @engine.Internal::print_kconstr
-  let pr_name = (na : @kernel.Name) => match na {
-    Name(id) => @lib.str("[") + @lib.str(id) + @lib.str("]")
-    _ => @lib.mt()
+  let pr_name = (na : @kernel.Name) => {
+    match na {
+      Name(id) => @lib.str("[") + @lib.str(id) + @lib.str("]")
+      _ => @lib.mt()
+    }
   }
-  let pr_meta_binding = (b : (Int, Clbinding)) => match b {
-    (mv, Cltyp(na, b)) =>
-      @lib.hov(
-        0,
-        @engine.pr_meta(mv) +
-        pr_name(na) +
-        @lib.str(" : ") +
-        print_constr(env, sigma, b.rebus) +
-        @lib.fnl(),
-      )
-    (mv, Clval(na, (b, s), t)) =>
-      @lib.hov(
-        0,
-        @engine.pr_meta(mv) +
-        pr_name(na) +
-        @lib.str(" := ") +
-        print_constr(env, sigma, b.rebus) +
-        @lib.str(" : ") +
-        print_constr(env, sigma, t.rebus) +
-        @lib.spc() +
-        unif_pr_instance_status(s) +
-        @lib.fnl(),
-      )
+  let pr_meta_binding = (b : (Int32, Clbinding)) => {
+    match b {
+      (mv, Cltyp(na, b)) =>
+        @lib.hov(
+          0,
+          @engine.pr_meta(mv) +
+          pr_name(na) +
+          @lib.str(" : ") +
+          print_constr(env, sigma, b.rebus) +
+          @lib.fnl(),
+        )
+      (mv, Clval(na, (b, s), t)) =>
+        @lib.hov(
+          0,
+          @engine.pr_meta(mv) +
+          pr_name(na) +
+          @lib.str(" := ") +
+          print_constr(env, sigma, b.rebus) +
+          @lib.str(" : ") +
+          print_constr(env, sigma, t.rebus) +
+          @lib.spc() +
+          unif_pr_instance_status(s) +
+          @lib.fnl(),
+        )
+    }
   }
   @lib.prlist(pr_meta_binding, @list.List(metas.map.to_array()))
 }
@@ -494,13 +504,13 @@ priv struct Subst0 {
   subst_metas : @list.List[Metabinding]
   subst_metam : Meta
   subst_evars : @list.List[
-    ((@kernel.Env, Int), (Int, @clib.SList[@kernel.Constr]), @kernel.Constr),
+    ((@kernel.Env, Int32), (Int32, @clib.SList[@kernel.Constr]), @kernel.Constr),
   ]
 }
 
 ///|
 fn unif_push_sigma(sigma : @engine.EvarMap, s : Subst0) -> Subst0 {
-  { ..s, subst_sigma: sigma }
+  { ..s, subst_sigma: sigma, }
 }
 
 ///|
@@ -509,21 +519,25 @@ fn unif_push_metas(
   m : Metabinding,
   s : Subst0,
 ) -> Subst0 {
-  { ..s, subst_sigma: sigma, subst_metas: s.subst_metas.prepend(m) }
+  { ..s, subst_sigma: sigma, subst_metas: s.subst_metas.prepend(m), }
 }
 
 ///|
 fn unif_push_evars(
   sigma : @engine.EvarMap,
-  e : ((@kernel.Env, Int), (Int, @clib.SList[@kernel.Constr]), @kernel.Constr),
+  e : (
+    (@kernel.Env, Int32),
+    (Int32, @clib.SList[@kernel.Constr]),
+    @kernel.Constr,
+  ),
   s : Subst0,
 ) -> Subst0 {
-  { ..s, subst_sigma: sigma, subst_evars: s.subst_evars.prepend(e) }
+  { ..s, subst_sigma: sigma, subst_evars: s.subst_evars.prepend(e), }
 }
 
 ///|
 /// The value of the option "Keyed Unification".
-let unif_keyed_unification : Ref[Bool] = { val: false }
+let unif_keyed_unification : Ref[Bool] = { val: false, }
 
 ///|
 /// [is_keyed_unification ()]
@@ -561,10 +575,9 @@ let unif_debug_tactic_unification : @lib.CDebugT = @lib.CDebug::create(
 fn unif_debug_canonical_tactic_unification(
   pp : () -> @lib.Pp raise,
 ) -> Unit raise {
-  debug_canonical_structures(() => @lib.v(
-    0,
-    @lib.str("tactic-unification:") + @lib.fnl() + pp(),
-  ))
+  debug_canonical_structures(() => {
+    @lib.v(0, @lib.str("tactic-unification:") + @lib.fnl() + pp())
+  })
 }
 
 ///|
@@ -643,7 +656,7 @@ fn unif_whd_meta(
 fn unif_occur_meta_evd(
   metas : Meta,
   sigma : @engine.EvarMap,
-  mv : Int,
+  mv : Int32,
   c : @kernel.Constr,
 ) -> Bool {
   fn occrec(c : @kernel.Constr) -> Unit raise UnifOccur {
@@ -654,7 +667,12 @@ fn unif_occur_meta_evd(
       Evar(_, args) => args.skip_iter(occrec)
       // (not in upstream: deep applications by a loop)
       App(_) =>
-        @kernel.fold_app_spine(c => @engine.kind(sigma, c), (_, c) => occrec(c), (), c)
+        @kernel.fold_app_spine(
+          c => @engine.kind(sigma, c),
+          (_, c) => occrec(c),
+          (),
+          c,
+        )
       _ => @engine.iter_e(sigma, occrec, c)
     }
   }
@@ -682,11 +700,13 @@ fn unif_abstract_scheme(
     n : @kernel.BinderAnnot,
     a : @kernel.Constr,
     b : @kernel.Constr,
-  ) => @engine.mk_lambda(
-    { ..n, name: @engine.named_hd(env, evd, a, n.name) },
-    a,
-    b,
-  )
+  ) => {
+    @engine.mk_lambda(
+      { ..n, name: @engine.named_hd(env, evd, a, n.name), },
+      a,
+      b,
+    )
+  }
   let l = l.rev().to_array()
   let lt = lname_typ.to_array()
   guard l.length() == lt.length() else {
@@ -698,7 +718,7 @@ fn unif_abstract_scheme(
     let (locc, a) = l[i]
     let (na, ta) = lt[i]
     let na = match @engine.kind(evd, a) {
-      Var(id) => { ..na, name: Name(id) }
+      Var(id) => { ..na, name: Name(id), }
       _ => na
     }
     // [occur_meta ta] test removed for support of eelim/ecase
@@ -752,8 +772,12 @@ pub fn abstract_list_all(
 }
 
 ///|
-fn unif_set_occurrences_of_last_arg(n : Int) -> @list.List[OccurrenceSelection] {
-  guard n > 0 else { abort("Failure: tl (Unification.set_occurrences_of_last_arg)") }
+fn unif_set_occurrences_of_last_arg(
+  n : Int32,
+) -> @list.List[OccurrenceSelection] {
+  guard n > 0 else {
+    abort("Failure: tl (Unification.set_occurrences_of_last_arg)")
+  }
   let l : Array[OccurrenceSelection] = [AtOccurrences(AllOccurrences)]
   for _ in 1..<n {
     l.push(Unspecified(Abstract))
@@ -771,7 +795,7 @@ fn unif_occurrence_test(
   match @engine.eq_constr_universes(env, sigma, c1, c2) {
     None => (false, sigma)
     Some(cstr) =>
-      try (true, sigma.add_constraints(cstr)) catch {
+      (true, sigma.add_constraints(cstr)) catch {
         @engine.UniversesDiffer => (false, sigma)
         @kernel.UniverseInconsistency(_) => (false, sigma)
         e => raise e
@@ -858,7 +882,9 @@ fn unif_subst_meta_instances(
       }
     // (not in upstream: deep applications by a loop)
     App(_) as tv =>
-      @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, x => unif_subst_meta_instances(sigma, bl, x))
+      @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, x => {
+        unif_subst_meta_instances(sigma, bl, x)
+      })
     _ => @engine.map_e(sigma, x => unif_subst_meta_instances(sigma, bl, x), c)
   }
 }
@@ -873,13 +899,13 @@ pub fn pose_all_metas_as_evars(
   evd : @engine.EvarMap,
   t : @kernel.Constr,
 ) -> (@engine.EvarMap, Meta, @kernel.Constr) raise {
-  let evdref : Ref[@engine.EvarMap] = { val: evd }
-  let metasref : Ref[Meta] = { val: metas }
+  let evdref : Ref[@engine.EvarMap] = { val: evd, }
+  let metasref : Ref[Meta] = { val: metas, }
   fn aux(t : @kernel.Constr) -> @kernel.Constr raise {
     match @engine.kind(evdref.val, t) {
       Meta(mv) =>
         match metasref.val.meta_opt_fvalue(mv) {
-          Some({ rebus: c, freemetas: mvs }) => {
+          Some({ rebus: c, freemetas: mvs, }) => {
             let c = if mvs.is_empty() { c } else { aux(c) }
             metasref.val = Meta::meta_reassign(
               mv,
@@ -889,7 +915,7 @@ pub fn pose_all_metas_as_evars(
             c
           }
           None => {
-            let { rebus: ty, freemetas: mvs } = match
+            let { rebus: ty, freemetas: mvs, } = match
               metasref.val.meta_ftype(mv) {
               Some(x) => x
               None => raise @library.NotFound
@@ -918,7 +944,12 @@ pub fn pose_all_metas_as_evars(
         }
       // (not in upstream: deep applications by a loop)
       App(_) as tv =>
-        @kernel.map_app_spine_view(tv, c => @engine.kind(evdref.val, c), _ => true, aux)
+        @kernel.map_app_spine_view(
+          tv,
+          c => @engine.kind(evdref.val, c),
+          _ => true,
+          aux,
+        )
       _ => @engine.map_e(evdref.val, aux, t)
     }
   }
@@ -929,7 +960,7 @@ pub fn pose_all_metas_as_evars(
 
 ///|
 fn unif_solve_pattern_eqn_array(
-  envnb : (@kernel.Env, Int),
+  envnb : (@kernel.Env, Int32),
   f : @kernel.Constr,
   l : @list.List[Alias],
   c : @kernel.Constr,
@@ -952,7 +983,7 @@ fn unif_solve_pattern_eqn_array(
           (k, @engine.Vars::lift(-nb, c), pb),
           subst,
         )
-        { ..subst, subst_metam: metas }
+        { ..subst, subst_metam: metas, }
       } else {
         let l = l.map(of_alias)
         error_cannot_unify_local(env, sigma, (@engine.applist(f, l), c, c))
@@ -966,7 +997,7 @@ fn unif_solve_pattern_eqn_array(
         ((env, nb), (evk, args), solve_pattern_eqn(env, sigma, l, c)),
         subst,
       )
-      { ..subst, subst_metam: metas }
+      { ..subst, subst_metam: metas, }
     }
     _ => abort("assertion failed (Unification.solve_pattern_eqn_array)")
   }
@@ -975,8 +1006,8 @@ fn unif_solve_pattern_eqn_array(
 ///|
 fn unif_push(
   d : (@kernel.BinderAnnot, @kernel.Constr),
-  envn : (@kernel.Env, Int),
-) -> (@kernel.Env, Int) {
+  envn : (@kernel.Env, Int32),
+) -> (@kernel.Env, Int32) {
   (@engine.push_rel_assum(d, envn.0), envn.1 + 1)
 }
 
@@ -1066,7 +1097,7 @@ pub fn default_unify_flags() -> UnificationFlags {
   {
     core_unify_flags: flags,
     merge_unify_flags: flags,
-    subterm_unify_flags: { ..flags, modulo_delta: unif_ts_var_full },
+    subterm_unify_flags: { ..flags, modulo_delta: unif_ts_var_full, },
     allow_K_in_toplevel_higher_order_unification: false, // Why not?
     resolve_evars: false,
   }
@@ -1100,7 +1131,11 @@ fn unif_set_no_delta_flags(flags : UnificationFlags) -> UnificationFlags {
 /// For the first phase of keyed unification, restrict to conversion
 /// (including beta-iota) only on closed terms.
 fn unif_set_no_delta_open_core_flags(flags : CoreUnifyFlags) -> CoreUnifyFlags {
-  { ..flags, modulo_delta: @kernel.transparent_state_empty, modulo_betaiota: false }
+  {
+    ..flags,
+    modulo_delta: @kernel.transparent_state_empty,
+    modulo_betaiota: false,
+  }
 }
 
 ///|
@@ -1162,7 +1197,7 @@ fn unif_allow_new_evars(sigma : @engine.EvarMap) -> AllowedEvars {
 /// [elim_core_flags]: default flags for looking for subterms in elimination
 /// tactics.
 fn unif_elim_core_flags() -> CoreUnifyFlags {
-  { ..default_core_unify_flags(), modulo_betaiota: false }
+  { ..default_core_unify_flags(), modulo_betaiota: false, }
 }
 
 ///|
@@ -1172,7 +1207,10 @@ pub fn elim_flags() -> UnificationFlags {
   {
     core_unify_flags: flags,
     merge_unify_flags: flags,
-    subterm_unify_flags: { ..flags, modulo_delta: @kernel.transparent_state_empty },
+    subterm_unify_flags: {
+      ..flags,
+      modulo_delta: @kernel.transparent_state_empty,
+    },
     allow_K_in_toplevel_higher_order_unification: true,
     resolve_evars: false,
   }
@@ -1225,15 +1263,21 @@ fn unif_use_evars_pattern_unification(flags : CoreUnifyFlags) -> Bool {
 fn unif_use_metas_pattern_unification(
   sigma : @engine.EvarMap,
   flags : CoreUnifyFlags,
-  nb : Int,
+  nb : Int32,
   l : Array[@kernel.Constr],
 ) -> Bool {
   flags.use_pattern_unification ||
-  (flags.use_meta_bound_pattern_unification &&
-  l.iter().all(c => match @engine.kind(sigma, c) {
-    Rel(n) => n <= nb
-    _ => false
-  }))
+  (
+    flags.use_meta_bound_pattern_unification &&
+    l
+    .iter()
+    .all(c => {
+      match @engine.kind(sigma, c) {
+        Rel(n) => n <= nb
+        _ => false
+      }
+    })
+  )
 }
 
 ///|
@@ -1250,10 +1294,12 @@ fn unif_unfold_projection_under_eta(
     p : @kernel.Projection,
     r : @kernel.Relevance,
     c : @kernel.Constr,
-  ) => if ts.is_transparent_projection(p.repr) {
-    Some(@kernel.Constr::Proj(p.unfold(), r, c))
-  } else {
-    None
+  ) => {
+    if ts.is_transparent_projection(p.repr) {
+      Some(@kernel.Constr::Proj(p.unfold(), r, c))
+    } else {
+      None
+    }
   }
   fn go(
     c : @kernel.Constr,
@@ -1265,7 +1311,9 @@ fn unif_unfold_projection_under_eta(
         match unfold_projection(p, r, c) {
           None => None
           Some(c) =>
-            Some(lams.fold(init=c, (c, bt) => @kernel.Constr::Lambda(bt.0, bt.1, c)))
+            Some(
+              lams.fold(init=c, (c, bt) => @kernel.Constr::Lambda(bt.0, bt.1, c)),
+            )
         }
       _ => None
     }
@@ -1323,17 +1371,23 @@ fn unif_expand_table_key(
               guard args_red.length() <= args.length() else {
                 abort("assertion failed (Unification.expand_table_key)")
               }
-              let red = (arg : @kernel.Constr, k : @kernel.ArgKind) => match k {
-                Kparam | Karg => arg
-                Kwhnf => {
-                  let flags = @kernel.red_all.add_transparent(ts)
-                  clos_whd_flags(flags, env, sigma, arg)
+              let red = (arg : @kernel.Constr, k : @kernel.ArgKind) => {
+                match k {
+                  Kparam | Karg => arg
+                  Kwhnf => {
+                    let flags = @kernel.red_all.add_transparent(ts)
+                    clos_whd_flags(flags, env, sigma, arg)
+                  }
                 }
               }
               guard args.length() == args_red.length() else {
-                abort("Invalid_argument: Array.map2 (Unification.expand_table_key)")
+                abort(
+                  "Invalid_argument: Array.map2 (Unification.expand_table_key)",
+                )
               }
-              let args = Array::makei(args.length(), i => red(args[i], args_red[i]))
+              let args = Array::makei(args.length(), i => {
+                red(args[i], args_red[i])
+              })
               match cred_native_red_prim(env, sigma, op, u, args) {
                 Some(v) => Some((v, appl))
                 None => None
@@ -1345,13 +1399,15 @@ fn unif_expand_table_key(
             let sk = stack_append_app(args, @list.List([]))
             let res = try
               apply_rules(
-                (ctx, st) => whd_betaiota_deltazeta_for_iota_state(
-                  ts,
-                  @engine.push_rel_context(ctx, env),
-                  sigma,
-                  st,
-                  metas=mh,
-                ),
+                (ctx, st) => {
+                  whd_betaiota_deltazeta_for_iota_state(
+                    ts,
+                    @engine.push_rel_context(ctx, env),
+                    sigma,
+                    st,
+                    metas=mh,
+                  )
+                },
                 env,
                 sigma,
                 u,
@@ -1469,15 +1525,17 @@ fn unif_key_of(
   }
   match @engine.kind(sigma, f) {
     Const(cst, u) if is_transparent(env, EvalConstRef(cst)) &&
-      (PrimitiveProjections::is_transparent_constant(flags.modulo_delta, cst) ||
-      PrimitiveProjections::mem(cst)) =>
-      Some(IsKey(ConstKey(cst, u)))
+      (
+        PrimitiveProjections::is_transparent_constant(flags.modulo_delta, cst) ||
+        PrimitiveProjections::mem(cst)
+      ) => Some(IsKey(ConstKey(cst, u)))
     Var(id) if is_transparent(env, EvalVarRef(id)) &&
       flags.modulo_delta.is_transparent_variable(id) => Some(IsKey(VarKey(id)))
     Proj(p, r, c) if p.unfolded ||
-      (is_transparent(env, EvalProjectionRef(p.repr)) &&
-      flags.modulo_delta.is_transparent_projection(p.repr)) =>
-      Some(IsProj(p, r, c))
+      (
+        is_transparent(env, EvalProjectionRef(p.repr)) &&
+        flags.modulo_delta.is_transparent_projection(p.repr)
+      ) => Some(IsProj(p, r, c))
     _ => None
   }
 }
@@ -1509,10 +1567,12 @@ fn unif_oracle_order(
       match cf2 {
         None => Some(true)
         Some(k2) => {
-          let unfolded = (k : UnifKey) => match k {
-            IsProj(p, _, c) =>
-              p.unfolded && CSTable::has_canonical_instances(env, sigma, p, c)
-            IsKey(_) => false
+          let unfolded = (k : UnifKey) => {
+            match k {
+              IsProj(p, _, c) =>
+                p.unfolded && CSTable::has_canonical_instances(env, sigma, p, c)
+              IsKey(_) => false
+            }
           }
           // An unfolded primitive projection whose record may matter for
           // canonical structure inference only reduces by unfolding that
@@ -1579,7 +1639,7 @@ fn unif_constr_cmp(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   flags : CoreUnifyFlags,
-  nargs? : Int = 0,
+  nargs~ : Int32 = 0,
   t : @kernel.Constr,
   u : @kernel.Constr,
 ) -> @engine.EvarMap? raise {
@@ -1590,11 +1650,11 @@ fn unif_constr_cmp(
   }
   match cstrs {
     Some(cstrs) =>
-      try Some(sigma.add_constraints(cstrs)) catch {
+      Some(sigma.add_constraints(cstrs)) catch {
         @kernel.UniverseInconsistency(_) => None
         @engine.UniversesDiffer =>
           if unif_is_rigid_head(sigma, flags, t) {
-            try Some(sigma.add_constraints(cstrs.force())) catch {
+            Some(sigma.add_constraints(cstrs.force())) catch {
               @kernel.UniverseInconsistency(_) => None
               e => raise e
             }
@@ -1611,7 +1671,7 @@ fn unif_constr_cmp(
 fn unif_do_reduce(
   metas : Meta,
   ts : @kernel.TransparentState,
-  envnb : (@kernel.Env, Int),
+  envnb : (@kernel.Env, Int32),
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
 ) -> @kernel.Constr raise {
@@ -1633,7 +1693,7 @@ fn unif_do_reduce(
 fn unif_is_evar_allowed(
   sigma : @engine.EvarMap,
   flags : CoreUnifyFlags,
-  evk : Int,
+  evk : Int32,
 ) -> Bool {
   flags.allowed_evars.mem(sigma, evk)
 }
@@ -1661,7 +1721,11 @@ fn unif_subst_defined_metas_evars(
     Meta,
     @list.List[Metabinding],
     @list.List[
-      ((@kernel.Env, Int), (Int, @clib.SList[@kernel.Constr]), @kernel.Constr),
+      (
+        (@kernel.Env, Int32),
+        (Int32, @clib.SList[@kernel.Constr]),
+        @kernel.Constr,
+      ),
     ],
   ),
   c : @kernel.Constr,
@@ -1680,14 +1744,16 @@ fn unif_subst_defined_metas_evars(
           None => raise UnifSubstNotFound
         }
       Evar(evk, args) => {
-        let eq = (c1 : @kernel.Constr, c2 : @kernel.Constr) => @kernel.eq_constr(
-          c1, c2,
-        )
-        let select = (e : (
-          (@kernel.Env, Int),
-          (Int, @clib.SList[@kernel.Constr]),
-          @kernel.Constr,
-        )) => {
+        let eq = (c1 : @kernel.Constr, c2 : @kernel.Constr) => {
+          @kernel.eq_constr(c1, c2)
+        }
+        let select = (
+          e : (
+            (@kernel.Env, Int32),
+            (Int32, @clib.SList[@kernel.Constr]),
+            @kernel.Constr,
+          ),
+        ) => {
           let (_, (evk1, args1), _) = e
           evk == evk1 && args.equal(args1, eq)
         }
@@ -1705,7 +1771,7 @@ fn unif_subst_defined_metas_evars(
     }
   }
 
-  try Some(substrec(c)) catch {
+  Some(substrec(c)) catch {
     UnifSubstNotFound => None
   }
 }
@@ -1736,7 +1802,8 @@ fn unif_check_compatibility(
         ) {
         None => sigma
         Some(n) =>
-          if @engine.is_ground_term(sigma, m) && @engine.is_ground_term(sigma, n) {
+          if @engine.is_ground_term(sigma, m) &&
+            @engine.is_ground_term(sigma, n) {
             match
               infer_conv(pb=pbty, ts=flags.modulo_delta_types, env, sigma, m, n) {
               Some(sigma) => sigma
@@ -1774,7 +1841,8 @@ fn unif_check_compatibility_nounivs(
         ) {
         None => ()
         Some(n) =>
-          if @engine.is_ground_term(sigma, m) && @engine.is_ground_term(sigma, n) {
+          if @engine.is_ground_term(sigma, m) &&
+            @engine.is_ground_term(sigma, n) {
             if is_conv_nounivs(reds=flags.modulo_delta_types, env, sigma, m, n) {
               ()
             } else {
@@ -1865,10 +1933,12 @@ fn unif_eta_constructor_app(
           let pars = l1[:npars].to_owned()
           let l1p = l1[npars:].to_owned()
           let arg = pars + [term]
-          let l2 = projs.map(pr => @engine.mk_app_e(
-            @engine.mk_const_u(env.projection_repr_constant(pr.0), u),
-            arg,
-          ))
+          let l2 = projs.map(pr => {
+            @engine.mk_app_e(
+              @engine.mk_const_u(env.projection_repr_constant(pr.0), u),
+              arg,
+            )
+          })
           (l1p, l2)
         }
         None => abort("assertion failed (Unification.eta_constructor_app)")
@@ -1881,14 +1951,16 @@ fn unif_eta_constructor_app(
 ///|
 fn unif_get_type_of_with_metas(
   metas : Meta,
-  lax? : Bool = false,
+  lax~ : Bool = false,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
 ) -> @kernel.Constr raise {
-  let metas = (n : Int) => match metas.meta_ftype(n) {
-    Some(b) => Some(b.rebus)
-    None => None
+  let metas = (n : Int32) => {
+    match metas.meta_ftype(n) {
+      Some(b) => Some(b.rebus)
+      None => None
+    }
   }
   get_type_of(metas~, lax~, env, sigma, c)
 }
@@ -1949,7 +2021,11 @@ priv enum MaybeGround {
 fn[A] unif_error_cannot_unify_local(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  mnp : ((@kernel.Constr, MaybeGround), (@kernel.Constr, MaybeGround), @kernel.Constr),
+  mnp : (
+    (@kernel.Constr, MaybeGround),
+    (@kernel.Constr, MaybeGround),
+    @kernel.Constr,
+  ),
 ) -> A raise {
   let (m, n, p) = mnp
   error_cannot_unify_local(env, sigma, (m.0, n.0, p))

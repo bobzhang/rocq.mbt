@@ -25,7 +25,7 @@ fn fixtac_mk_holes(
 fn fixtac_check_mutind(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  k : Int,
+  k : Int32,
   cl : @kernel.Constr,
 ) -> Unit raise {
   match @engine.kind(sigma, @engine.strip_outer_cast(sigma, cl)) {
@@ -62,8 +62,8 @@ fn fixtac_check_mutind(
 ///   other fixpoint in the mutual block.
 pub fn mutual_fix(
   f : String,
-  n : Int,
-  others : @list.List[(String, Int, @kernel.Constr)],
+  n : Int32,
+  others : @list.List[(String, Int32, @kernel.Constr)],
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => {
     let env = gl.env()
@@ -96,14 +96,16 @@ pub fn mutual_fix(
       let indxs = all.map(e => e.2 - 1).to_array()
       let funnames = ids
         .zip(rs)
-        .map(ir => ({ name: Name(ir.0), relevance: ir.1 } : @kernel.BinderAnnot))
+        .map(ir => {
+          ({ name: Name(ir.0), relevance: ir.1, } : @kernel.BinderAnnot)
+        })
         .to_array()
       let bodies = evs.to_array()
       let typarray = ars.to_array()
       let oterm = @engine.mk_fix({
         recindxs: indxs,
         index: 0,
-        decl: { names: funnames, types: typarray, bodies },
+        decl: { names: funnames, types: typarray, bodies, },
       })
       (sigma, oterm)
     })
@@ -115,7 +117,7 @@ pub fn mutual_fix(
 /// - [f] is the name of the variable which represents the fixpoint.
 /// - [idx] is the index of the structurally recursive argument (starting at
 ///   1).
-pub fn fix(id : String, n : Int) -> @engine.Tactic[Unit] {
+pub fn fix(id : String, n : Int32) -> @engine.Tactic[Unit] {
   mutual_fix(id, n, @list.List([]))
 }
 
@@ -128,7 +130,11 @@ fn fixtac_check_is_mutcoind(
   let b = @pretyping.whd_all(env, sigma, cl)
   match @engine.kind(sigma, b) {
     Prod(na, c1, b) =>
-      fixtac_check_is_mutcoind(@engine.push_rel(LocalAssum(na, c1), env), sigma, b)
+      fixtac_check_is_mutcoind(
+        @engine.push_rel(LocalAssum(na, c1), env),
+        sigma,
+        b,
+      )
     _ =>
       match @pretyping.find_coinductive(env, sigma, b) {
         Some(_) => ()
@@ -178,13 +184,15 @@ pub fn mutual_cofix(
       // TODO relevance
       let funnames = ids
         .zip(rs)
-        .map(ir => ({ name: Name(ir.0), relevance: ir.1 } : @kernel.BinderAnnot))
+        .map(ir => {
+          ({ name: Name(ir.0), relevance: ir.1, } : @kernel.BinderAnnot)
+        })
         .to_array()
       let typarray = types.to_array()
       let bodies = evs.to_array()
       let oterm = @engine.mk_cofix({
         index: 0,
-        decl: { names: funnames, types: typarray, bodies },
+        decl: { names: funnames, types: typarray, bodies, },
       })
       (sigma, oterm)
     })

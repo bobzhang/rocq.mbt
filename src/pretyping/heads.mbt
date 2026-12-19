@@ -32,7 +32,7 @@ pub(all) enum HeadApproximation {
   RigidHead(RigidHeadKind)
   ConstructorHead
   // [true] if a surrounding case
-  FlexibleHead(Int, Int, Int, Bool)
+  FlexibleHead(Int32, Int32, Int32, Bool)
   NotImmediatelyComputableHead
 }
 
@@ -62,7 +62,7 @@ fn compute_head_var(
 }
 
 ///|
-fn[A] list_nth_opt(l : @list.List[A], n : Int) -> A? {
+fn[A] list_nth_opt(l : @list.List[A], n : Int32) -> A? {
   if n < 0 {
     None
   } else {
@@ -74,20 +74,17 @@ fn[A] list_nth_opt(l : @list.List[A], n : Int) -> A? {
 fn kind_of_head_aux(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  k : Int,
+  k : Int32,
   l : @list.List[@kernel.Constr],
   t : @kernel.Constr,
   b : Bool,
 ) -> HeadApproximation raise {
   let aux = (k, l, t, b) => kind_of_head_aux(env, sigma, k, l, t, b)
-  let on_subterm = (k, l, b, h) => kind_of_head_on_subterm(
-    env, sigma, k, l, b, h,
-  )
+  let on_subterm = (k, l, b, h) => {
+    kind_of_head_on_subterm(env, sigma, k, l, b, h)
+  }
   match
-    @engine.kind(
-      sigma,
-      clos_whd_flags(@kernel.red_betaiotazeta, env, sigma, t),
-    ) {
+    @engine.kind(sigma, clos_whd_flags(@kernel.red_betaiotazeta, env, sigma, t)) {
     Rel(n) if n > k => NotImmediatelyComputableHead
     Rel(n) => FlexibleHead(k, k + 1 - n, l.length(), b)
     Var(id) =>
@@ -140,7 +137,7 @@ fn kind_of_head_aux(
 fn kind_of_head_on_subterm(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  k : Int,
+  k : Int32,
   l : @list.List[@kernel.Constr],
   with_case : Bool,
   h : HeadApproximation,

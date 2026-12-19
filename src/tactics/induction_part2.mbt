@@ -106,11 +106,7 @@ fn ind_find_induction_type(
       )
       // We drop the scheme and elimc/elimt waiting to know if it is
       // dependent, this needs no update to sigma at this point.
-      let elim = if is_elim {
-        ElimOver(hyp0, ind)
-      } else {
-        CaseOver(hyp0, ind)
-      }
+      let elim = if is_elim { ElimOver(hyp0, ind) } else { CaseOver(hyp0, ind) }
       (sigma, typ, elim)
     }
     Some(e) => {
@@ -155,7 +151,7 @@ fn ind_is_functional_induction(
 /// variables of elimclause using lid, some elts of lid are parameters (first
 /// ones), the other are arguments. Returns the clause obtained.
 fn ind_recolle_clenv(
-  i : Int?,
+  i : Int32?,
   params : @list.List[String],
   args : @list.List[String],
   elimclause : @proofs.Clausenv,
@@ -167,7 +163,7 @@ fn ind_recolle_clenv(
     Some(i) => i
   }
   // parameters correspond to first elts of lid.
-  let clauses : Array[(String, Int)] = []
+  let clauses : Array[(String, Int32)] = []
   for i, id in params.to_array() {
     clauses.push((id, lindmv[i]))
   }
@@ -258,9 +254,11 @@ fn ind_apply_induction_in_context(
     )
     let tmpcl = @engine.it_mk_named_prod_or_letin(sigma, concl, deps)
     let s = @pretyping.get_sort_quality_or_set_of(env, sigma, tmpcl)
-    let deps_cstr = deps.fold(init=@list.List([]), (a, decl) => match decl {
-      NLocalAssum(id, _, _) => a.prepend(@engine.mk_var(id))
-      NLocalDef(_, _, _, _) => a
+    let deps_cstr = deps.fold(init=@list.List([]), (a, decl) => {
+      match decl {
+        NLocalAssum(id, _, _) => a.prepend(@engine.mk_var(id))
+        NLocalDef(_, _, _, _) => a
+      }
     })
     // Wait the last moment to guess the eliminator so as to know if we need
     // a dependent one or not
@@ -333,14 +331,16 @@ fn ind_apply_induction_in_context(
     guard indsign.length() == names.length() else {
       abort("Invalid_argument: Array.map2")
     }
-    let branches = Array::makei(indsign.length(), i => ind_induct_discharge(
-      with_evars,
-      lhyp0,
-      avoid,
-      dests => ind_re_intro_dependent_hypotheses(statuslists, dests),
-      indsign[i],
-      names[i],
-    ))
+    let branches = Array::makei(indsign.length(), i => {
+      ind_induct_discharge(
+        with_evars,
+        lhyp0,
+        avoid,
+        dests => ind_re_intro_dependent_hypotheses(statuslists, dests),
+        indsign[i],
+        names[i],
+      )
+    })
     let main = tcl_thenlist(
       @list.List([
         // Generalize dependent hyps (but not args)
@@ -384,23 +384,24 @@ fn ind_induction_with_atomization_of_ind_arg(
     )
     let (letins, avoid, t) = ind_atomize_param_of_ind(env, sigma, ty)
     let letins = tcl_map(
-      (x : (String, @kernel.Constr)) => letin_tac(
-        None,
-        Name(x.0),
-        x.1,
-        None,
-        @pretyping.all_hyps_and_concl(),
-      ),
+      (x : (String, @kernel.Constr)) => {
+        letin_tac(None, Name(x.0), x.1, None, @pretyping.all_hyps_and_concl())
+      },
       letins,
     )
     tcl_thenlist(
       @list.List([
         @engine.PvUnsafe::tcl_evars(sigma),
         letins,
-        change_in_hyp(check=false, None, make_change_arg(t), (
-          hyp0, InHypTypeOnly,
-        )),
-        ind_apply_induction_in_context(with_evars, inhyps, elim_info, avoid, names),
+        change_in_hyp(
+          check=false,
+          None,
+          make_change_arg(t),
+          (hyp0, InHypTypeOnly),
+        ),
+        ind_apply_induction_in_context(
+          with_evars, inhyps, elim_info, avoid, names,
+        ),
       ]),
     )
   })
@@ -554,9 +555,9 @@ fn ind_clear_unselected_context(
             None
           } else {
             // erase if not selected and dependent on id or selected hyps
-            let test_ = (id : String) => @engine.occur_var_in_decl(
-              env, sigma, id, d,
-            )
+            let test_ = (id : String) => {
+              @engine.occur_var_in_decl(env, sigma, id, d)
+            }
             if inhyps.prepend(id).any(test_) {
               Some(id2)
             } else {
@@ -582,10 +583,9 @@ fn ind_use_bindings(
   cl : @proofs.WithBindings[@kernel.Constr],
   typ : @kernel.Constr,
 ) -> (@engine.EvarMap, @kernel.Constr, @kernel.Constr) raise {
-  let (c, lbind) = cl
-  let typ = // Normalize [typ] until the induction reference becomes plainly
+  let (c, lbind) = cl // Normalize [typ] until the induction reference becomes plainly
   // visible
-  match elim {
+  let typ = match elim {
     None => {
       // w/o an scheme, the term has to be applied at least until obtaining
       // an inductive type (even though the arity might be known only by
@@ -727,15 +727,18 @@ fn ind_check_enough_applied(
 ///|
 /// [guard_no_unifiable]
 fn ind_guard_no_unifiable() -> @engine.Tactic[Unit] {
-  @engine.tcl_bind(@engine.guard_no_unifiable(), r => match r {
-    None => @engine.tcl_unit(())
-    Some(l) =>
-      @engine.tcl_bind(@engine.tcl_env(), env => @engine.tcl_bind(
-        @engine.tcl_evarmap(),
-        sigma => @engine.tcl_zero(
-          @proofs.RefinerError(env, sigma, UnresolvedBindings(l)),
-        ),
-      ))
+  @engine.tcl_bind(@engine.guard_no_unifiable(), r => {
+    match r {
+      None => @engine.tcl_unit(())
+      Some(l) =>
+        @engine.tcl_bind(@engine.tcl_env(), env => {
+          @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+            @engine.tcl_zero(
+              @proofs.RefinerError(env, sigma, UnresolvedBindings(l)),
+            )
+          })
+        })
+    }
   })
 }
 
@@ -835,9 +838,9 @@ fn ind_pose_induction_arg_then(
               ind_guard_no_unifiable()
             },
             if is_arg_pure_hyp {
-              @engine.tcl_bind(@engine.tcl_evarmap(), sigma => tcl_try(
-                clear(@list.List([@engine.dest_var(sigma, c0)])),
-              ))
+              @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+                tcl_try(clear(@list.List([@engine.dest_var(sigma, c0)])))
+              })
             } else {
               @engine.tcl_unit(())
             },
@@ -875,14 +878,16 @@ fn ind_pose_induction_arg_then(
         }
         let tac = tcl_thenlist(
           @list.List([
-            @proofs.refine_with_principal(typecheck=false, sigma => ind_mkletin_goal(
-              env,
-              sigma,
-              with_eq,
-              true,
-              (id, lastlhyp, ccl, c),
-              None,
-            )),
+            @proofs.refine_with_principal(typecheck=false, sigma => {
+              ind_mkletin_goal(
+                env,
+                sigma,
+                with_eq,
+                true,
+                (id, lastlhyp, ccl, c),
+                None,
+              )
+            }),
             tac(inhyps),
           ]),
         )
@@ -903,8 +908,10 @@ fn ind_has_generic_occurrences_but_goal(
 ) -> Bool {
   @pretyping.clause_with_generic_context_selection(cls) &&
   // TODO: whd_evar of goal
-  (!(cls.concl_occs is NoOccurrences) ||
-  !@engine.occur_var(env, sigma, id, ccl))
+  (
+    !(cls.concl_occs is NoOccurrences) ||
+    !@engine.occur_var(env, sigma, id, ccl)
+  )
 }
 
 ///|
@@ -986,9 +993,11 @@ fn ind_induction_gen(
         t,
         inhyps,
         cls,
-        inhyps => ind_induction_with_atomization_of_ind_arg(
-          isrec, with_evars, elim, names, id, inhyps,
-        ),
+        inhyps => {
+          ind_induction_with_atomization_of_ind_arg(
+            isrec, with_evars, elim, names, id, inhyps,
+          )
+        },
       )
     }
   })
@@ -1008,10 +1017,12 @@ fn ind_induction_gen_l(
   lc : @list.List[(@kernel.Constr, @proofs.IntroPatternNaming?)],
 ) -> @engine.Tactic[Unit] raise {
   let newlc : Ref[@list.List[String]] = Ref(@list.List([]))
-  let lc = lc.map(x => match x {
-    (c, None) => c
-    (_, Some({ loc, v: eqname })) =>
-      ind_error(loc?=loc, DontKnowWhatToDoWith(eqname))
+  let lc = lc.map(x => {
+    match x {
+      (c, None) => c
+      (_, Some({ loc, v: eqname, })) =>
+        ind_error(loc?, DontKnowWhatToDoWith(eqname))
+    }
   })
   fn atomize_list(l : @list.List[@kernel.Constr]) -> @engine.Tactic[Unit] {
     match l {
@@ -1029,12 +1040,9 @@ fn ind_induction_gen_l(
               let (sigma, t) = @pretyping.type_of(env, sigma, c)
               let x = @engine.id_of_name_using_hdchar(env, sigma, t, Anonymous)
               let id = ind_new_fresh_id(@sorted_set.SortedSet::empty(), x, gl)
-              let newl2 = l2.map(r => @engine.replace_term(
-                sigma,
-                c,
-                @engine.mk_var(id),
-                r,
-              ))
+              let newl2 = l2.map(r => {
+                @engine.replace_term(sigma, c, @engine.mk_var(id), r)
+              })
               newlc.val = newlc.val.prepend(id)
               tcl_thenlist(
                 @list.List([
@@ -1059,13 +1067,15 @@ fn ind_induction_gen_l(
     @list.List([
       atomize_list(lc),
       // ensure newlc has been computed
-      @engine.tcl_bind(@engine.tcl_unit(()), _ => ind_induction_without_atomization(
-        isrec,
-        with_evars,
-        elim,
-        names,
-        newlc.val,
-      )),
+      @engine.tcl_bind(@engine.tcl_unit(()), _ => {
+        ind_induction_without_atomization(
+          isrec,
+          with_evars,
+          elim,
+          names,
+          newlc.val,
+        )
+      }),
     ]),
   )
 }
@@ -1107,13 +1117,15 @@ pub fn induction_destruct(
             }
             let (_, c) = force_destruction_arg(false, env, sigma, c)
             on_induction_arg(
-              (_clear_flag, c) => ind_induction_gen_l(
-                isrec,
-                with_evars,
-                elim,
-                names,
-                @list.List([(ind_with_no_bindings(c), eqname)]),
-              ),
+              (_clear_flag, c) => {
+                ind_induction_gen_l(
+                  isrec,
+                  with_evars,
+                  elim,
+                  names,
+                  @list.List([(ind_with_no_bindings(c), eqname)]),
+                )
+              },
               c,
             )
           }
@@ -1122,14 +1134,16 @@ pub fn induction_destruct(
             ind_on_open_induction_arg(
               env,
               sigma,
-              (clear_flag, c) => ind_induction_gen(
-                clear_flag~,
-                isrec~,
-                with_evars~,
-                elim,
-                (c, allnames),
-                cls,
-              ),
+              (clear_flag, c) => {
+                ind_induction_gen(
+                  clear_flag~,
+                  isrec~,
+                  with_evars~,
+                  elim,
+                  (c, allnames),
+                  cls,
+                )
+              },
               c,
             )
         }
@@ -1153,22 +1167,26 @@ pub fn induction_destruct(
               ind_on_open_induction_arg(
                 env,
                 sigma,
-                (clear_flag, a) => ind_induction_gen(
-                  clear_flag~,
-                  isrec~,
-                  with_evars~,
-                  None,
-                  (a, b),
-                  cl,
-                ),
+                (clear_flag, a) => {
+                  ind_induction_gen(
+                    clear_flag~,
+                    isrec~,
+                    with_evars~,
+                    None,
+                    (a, b),
+                    cl,
+                  )
+                },
                 a,
               ),
               tcl_map(
-                (x : (
-                  DestructionArg[@proofs.DelayedOpenConstrWithBindings],
-                  (@proofs.IntroPatternNaming?, @proofs.OrAndIntroPattern?),
-                  @pretyping.Clause?,
-                )) => {
+                (
+                  x : (
+                    DestructionArg[@proofs.DelayedOpenConstrWithBindings],
+                    (@proofs.IntroPatternNaming?, @proofs.OrAndIntroPattern?),
+                    @pretyping.Clause?,
+                  ),
+                ) => {
                   let (a, b, cl) = x
                   @engine.Goal::enter(gl => {
                     let env = gl.env()
@@ -1176,14 +1194,16 @@ pub fn induction_destruct(
                     ind_on_open_induction_arg(
                       env,
                       sigma,
-                      (clear_flag, a) => ind_induction_gen(
-                        clear_flag~,
-                        isrec=false,
-                        with_evars~,
-                        None,
-                        (a, b),
-                        cl,
-                      ),
+                      (clear_flag, a) => {
+                        ind_induction_gen(
+                          clear_flag~,
+                          isrec=false,
+                          with_evars~,
+                          None,
+                          (a, b),
+                          cl,
+                        )
+                      },
                       a,
                     )
                   })
@@ -1221,7 +1241,9 @@ pub fn induction_destruct(
             if rest.iter().any(n => !(n is None)) {
               ind_error(MultipleAsAndUsingClauseOnlyList)
             }
-            let newlc = newlc.map(x => (x.0, (None : @proofs.IntroPatternNaming?)))
+            let newlc = newlc.map(x => {
+              (x.0, (None : @proofs.IntroPatternNaming?))
+            })
             ind_induction_gen_l(isrec, with_evars, elim, names, newlc)
           }
         }

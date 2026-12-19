@@ -84,7 +84,12 @@ test "unfoldn on plus and mult" {
     cbvt_nat(),
     cbvt_app(cbvt_plus(), [Rel(1), cbvt_o()]),
   )
-  let u = @pretyping.unfoldn(@list.List([(AllOccurrences, plus_ref)]), env, sigma, t)
+  let u = @pretyping.unfoldn(
+    @list.List([(AllOccurrences, plus_ref)]),
+    env,
+    sigma,
+    t,
+  )
   assert_true(
     @kernel.eq_constr(
       u,
@@ -97,7 +102,12 @@ test "unfoldn on plus and mult" {
   )
   // unfold mult only: plus stays folded in the result
   let t2 = cbvt_app(cbvt_mult(), [cbvt_num(1), cbvt_num(3)])
-  let u2 = @pretyping.unfoldn(@list.List([(AllOccurrences, mult_ref)]), env, sigma, t2)
+  let u2 = @pretyping.unfoldn(
+    @list.List([(AllOccurrences, mult_ref)]),
+    env,
+    sigma,
+    t2,
+  )
   assert_true(
     @kernel.eq_constr(u2, cbvt_app(cbvt_plus(), [cbvt_num(3), cbvt_o()])),
   )
@@ -166,7 +176,9 @@ test "red_product, fold_commands and cbv wrappers" {
   )
   // cbv wrappers
   let t2 = cbvt_app(cbvt_mult(), [cbvt_num(2), cbvt_num(2)])
-  assert_true(@kernel.eq_constr(@pretyping.compute(env, sigma, t2), cbvt_num(4)))
+  assert_true(
+    @kernel.eq_constr(@pretyping.compute(env, sigma, t2), cbvt_num(4)),
+  )
   assert_true(
     @kernel.eq_constr(@pretyping.whd_compute(env, sigma, t2), cbvt_num(4)),
   )
@@ -210,7 +222,12 @@ test "evaluable references and reduce_to_*" {
   assert_true(args.is_empty())
   assert_true(
     @kernel.eq_constr(
-      @pretyping.reduce_to_atomic_ref(env, sigma, IndRef(cbvt_nat_ind()), cbvt_nat()),
+      @pretyping.reduce_to_atomic_ref(
+        env,
+        sigma,
+        IndRef(cbvt_nat_ind()),
+        cbvt_nat(),
+      ),
       cbvt_nat(),
     ),
   )

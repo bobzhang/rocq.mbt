@@ -142,7 +142,9 @@ fn decompose_term(
     match c {
       App(f, args) if args.length() > 0 => {
         let tf = decompose_term(env, sigma, f)
-        let targs = args[:args.length() - 1].map(a => decompose_term(env, sigma, a))
+        let targs = args[:args.length() - 1].map(a => {
+          decompose_term(env, sigma, a)
+        })
         spine.push((tf, targs))
         continue args[args.length() - 1]
       }
@@ -197,7 +199,7 @@ fn decompose_term_node(
     Ind(ind, u) => {
       let u = @engine.EInstance::kind(sigma, u)
       let canon_mind = @kernel.KerPair::make1(ind.mind.canonical)
-      let canon_ind = { ..ind, mind: canon_mind }
+      let canon_ind = { ..ind, mind: canon_mind, }
       ATerm::mk_symb(Ind(canon_ind, u))
     }
     Const(c, u) => {

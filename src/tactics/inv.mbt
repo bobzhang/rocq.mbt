@@ -78,8 +78,8 @@ fn inv_var_occurs_in_pf(gl : @engine.Goal, id : String) -> Bool {
 fn inv_compute_eqn(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  n : Int,
-  i : Int,
+  n : Int32,
+  i : Int32,
   _ai : @kernel.Constr,
 ) -> (@kernel.Constr, @kernel.Constr) raise {
   (
@@ -167,15 +167,14 @@ fn inv_make_inv_predicate(
               1,
               @lib.str("(needs \"core.eq.type\" and \"core.eq.refl\"") +
               @lib.spc() +
-              @lib.str(
-                "or \"core.identity.type\" and \"core.identy.refl\").",
-              ),
+              @lib.str("or \"core.identity.type\" and \"core.identy.refl\")."),
             ),
           )
       }
   }
   let mut sigma = sigma
-  let mut eqns : @list.List[(@kernel.BinderAnnot, @kernel.Constr)] = @list.List([])
+  let mut eqns : @list.List[(@kernel.BinderAnnot, @kernel.Constr)] = @list.List([],
+  )
   let mut args : @list.List[@kernel.Constr] = @list.List([])
   let mut n = 0
   for ai in realargs {
@@ -196,9 +195,12 @@ fn inv_make_inv_predicate(
       (tele.telescope_value, tele.telescope_type, default_value)
     }
     let (sigma1, eq) = @engine.fresh_global_e(env, sigma, eq_term)
-    let (sigma1, eqn) = @pretyping.checked_applist(env_, sigma1, eq, @list.List([
-      eqnty, lhs, rhs,
-    ]))
+    let (sigma1, eqn) = @pretyping.checked_applist(
+      env_,
+      sigma1,
+      eq,
+      @list.List([eqnty, lhs, rhs]),
+    )
     sigma = sigma1
     let refl_term = {
       let (_, u) = @engine.dest_ref(sigma, eq) catch {
@@ -209,7 +211,7 @@ fn inv_make_inv_predicate(
     let refl = @kernel.mk_app(refl_term, [eqnty, rhs])
     let r = @pretyping.relevance_of_term(env, sigma, refl)
     eqns = eqns.prepend(
-      ({ name: Anonymous, relevance: r }, @kernel.lift(n, eqn)),
+      ({ name: Anonymous, relevance: r, }, @kernel.lift(n, eqn)),
     )
     args = args.prepend(refl)
     n = n + 1
@@ -321,24 +323,26 @@ fn inv_generalize_rewrite_intros(
   depids : @list.List[@kernel.NamedDecl],
   id : String,
 ) -> @engine.Tactic[Unit] {
-  @engine.tcl_bind(@engine.tcl_env(), env0 => @engine.Goal::enter(gl => {
-    let env = gl.env()
-    let sigma = gl.sigma()
-    let dids = inv_dependent_hyps(env0, env, sigma, id, depids)
-    let reintros = if as_mode {
-      intros_replacing
-    } else {
-      intros_possibly_replacing
-    }
-    tcl_thenlist(
-      @list.List([
-        bring_hyps(dids),
-        tac,
-        // may actually fail to replace if dependent in a previous eq
-        reintros(@engine.ids_of_named_context(dids)),
-      ]),
-    )
-  }))
+  @engine.tcl_bind(@engine.tcl_env(), env0 => {
+    @engine.Goal::enter(gl => {
+      let env = gl.env()
+      let sigma = gl.sigma()
+      let dids = inv_dependent_hyps(env0, env, sigma, id, depids)
+      let reintros = if as_mode {
+        intros_replacing
+      } else {
+        intros_possibly_replacing
+      }
+      tcl_thenlist(
+        @list.List([
+          bring_hyps(dids),
+          tac,
+          // may actually fail to replace if dependent in a previous eq
+          reintros(@engine.ids_of_named_context(dids)),
+        ]),
+      )
+    })
+  })
 }
 
 ///|
@@ -355,9 +359,8 @@ fn inv_error_too_many_names(
     None => abort("Failure: List.last")
   }
   let loc = @lib.Loc::merge_opt(first.loc, last.loc)
-  @engine.tcl_bind(@engine.tcl_env(), env => @engine.tcl_bind(
-    @engine.tcl_evarmap(),
-    sigma => {
+  @engine.tcl_bind(@engine.tcl_env(), env => {
+    @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
       let err : Ref[Error?] = Ref(None)
       let prc = (c : @proofs.DelayedOpenConstr) => {
         let pp = @printing.pr_econstr_env(
@@ -381,15 +384,13 @@ fn inv_error_too_many_names(
       tcl_zeromsg(
         loc?,
         @lib.str("Unexpected ") +
-        @lib.str(
-          @clib.CString::plural(pats.length(), "introduction pattern"),
-        ) +
+        @lib.str(@clib.CString::plural(pats.length(), "introduction pattern")) +
         @lib.str(": ") +
         pr +
         @lib.str("."),
       )
-    },
-  ))
+    })
+  })
 }
 
 ///|
@@ -420,15 +421,20 @@ fn inv_get_names(
       (None, @list.List([]))
     IntroAction(
       IntroOrAndPattern(
-        IntroAndPattern(More({ v: IntroNaming(IntroIdentifier(id)), .. }, ..) as l)
-      )
+        IntroAndPattern(
+          More({ v: IntroNaming(IntroIdentifier(id)), .. }, ..) as l,
+        ),
+      ),
     ) if allow_conj => (Some(id), l)
     IntroAction(
       IntroOrAndPattern(
         IntroOrPattern(
-          More(More({ v: IntroNaming(IntroIdentifier(id)), .. }, ..) as l, tail=Empty)
-        )
-      )
+          More(
+            More({ v: IntroNaming(IntroIdentifier(id)), .. }, ..) as l,
+            tail=Empty,
+          ),
+        ),
+      ),
     ) if allow_conj => (Some(id), l)
     IntroAction(IntroOrAndPattern(IntroAndPattern(_))) =>
       if issimple {
@@ -464,7 +470,7 @@ fn inv_get_names(
 /// [tclMAP_i allow_conj n tacfun l]
 fn inv_tcl_map_i(
   allow_conj : (Bool, Bool),
-  n : Int,
+  n : Int32,
   tacfun : ((String?, @proofs.IntroPatterns)) -> @engine.Tactic[Unit] raise,
   l : @list.List[@proofs.IntroPattern],
 ) -> @engine.Tactic[Unit] raise {
@@ -509,15 +515,20 @@ fn inv_dest_nf_eq(
 ) -> (@kernel.Constr, @kernel.Constr, @kernel.Constr) raise {
   match @engine.kind(sigma, t) {
     App(r, [t, x, y]) => {
-      let is_global_exists = (gr : String, c : @kernel.Constr) => match
-        @library.lib_ref_opt(gr) {
-        Some(gr) => @engine.is_ref_x(env, sigma, gr, c)
-        None => false
+      let is_global_exists = (gr : String, c : @kernel.Constr) => {
+        match @library.lib_ref_opt(gr) {
+          Some(gr) => @engine.is_ref_x(env, sigma, gr, c)
+          None => false
+        }
       }
       let is_eq = is_global_exists("core.eq.type", r)
       let is_identity = is_global_exists("core.identity.type", r)
       if is_eq || is_identity {
-        (t, @pretyping.whd_all(env, sigma, x), @pretyping.whd_all(env, sigma, y))
+        (
+          t,
+          @pretyping.whd_all(env, sigma, x),
+          @pretyping.whd_all(env, sigma, y),
+        )
       } else {
         @lib.user_err(@lib.str("Not an equality."))
       }
@@ -550,26 +561,33 @@ fn inv_project_and_apply(
   let subst_hyp_if_variable = (
     tac : (String) -> @engine.Tactic[Unit] raise,
     id : String,
-  ) => @engine.Goal::enter(gl => {
-    let env = gl.env()
-    let sigma = gl.sigma()
-    // We only look at the type of hypothesis "id"
-    let hyp = @pretyping.nf_evar(sigma, @proofs.pf_get_hyp_typ(id, gl))
-    let (_t, t1, t2) = inv_dest_nf_eq(env, sigma, hyp)
-    match (@engine.kind(sigma, t1), @engine.kind(sigma, t2)) {
-      (Var(id1), _) =>
-        inv_generalize_rewrite_intros(as_mode, subst_hyp(true, id), depids, id1)
-      (_, Var(id2)) =>
-        inv_generalize_rewrite_intros(
-          as_mode,
-          subst_hyp(false, id),
-          depids,
-          id2,
-        )
-      _ => tac(id)
-    }
-  })
-  let deq_trailer = (id : String, neqns : Int) => {
+  ) => {
+    @engine.Goal::enter(gl => {
+      let env = gl.env()
+      let sigma = gl.sigma()
+      // We only look at the type of hypothesis "id"
+      let hyp = @pretyping.nf_evar(sigma, @proofs.pf_get_hyp_typ(id, gl))
+      let (_t, t1, t2) = inv_dest_nf_eq(env, sigma, hyp)
+      match (@engine.kind(sigma, t1), @engine.kind(sigma, t2)) {
+        (Var(id1), _) =>
+          inv_generalize_rewrite_intros(
+            as_mode,
+            subst_hyp(true, id),
+            depids,
+            id1,
+          )
+        (_, Var(id2)) =>
+          inv_generalize_rewrite_intros(
+            as_mode,
+            subst_hyp(false, id),
+            depids,
+            id2,
+          )
+        _ => tac(id)
+      }
+    })
+  }
+  let deq_trailer = (id : String, neqns : Int32) => {
     let first = if as_mode {
       clear(@list.List::singleton(id))
     } else {
@@ -594,10 +612,9 @@ fn inv_project_and_apply(
                 // try again to substitute and if still not a variable after
                 // decomposition, arbitrarily try to rewrite RL !?
                 tcl_try(
-                  on_last_hyp_id(id => subst_hyp_if_variable(
-                    id => subst_hyp(false, id),
-                    id,
-                  )),
+                  on_last_hyp_id(id => {
+                    subst_hyp_if_variable(id => subst_hyp(false, id), id)
+                  }),
                 ),
               ),
             )
@@ -614,12 +631,14 @@ fn inv_project_and_apply(
   subst_hyp_if_variable(
     // If no immediate variable in the equation, try to decompose it
     // and apply a trailer which again try to substitute
-    id => d_eq_then(
-      keep_proofs=None,
-      false,
-      neqns => deq_trailer(id, neqns),
-      Some((None, ElimOnConstr((@engine.mk_var(id), @proofs.NoBindings)))),
-    ),
+    id => {
+      d_eq_then(
+        keep_proofs=None,
+        false,
+        neqns => deq_trailer(id, neqns),
+        Some((None, ElimOnConstr((@engine.mk_var(id), @proofs.NoBindings)))),
+      )
+    },
     id,
   )
 }
@@ -627,7 +646,7 @@ fn inv_project_and_apply(
 ///|
 /// [nLastDecls i tac]
 fn inv_n_last_decls(
-  i : Int,
+  i : Int32,
   tac : (@list.List[@kernel.NamedDecl]) -> @engine.Tactic[Unit],
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => tac(n_last_decls(gl, i)))
@@ -642,7 +661,7 @@ fn inv_n_last_decls(
 fn inv_rewrite_equations(
   as_mode : Bool,
   othin : Bool?,
-  neqns : Int,
+  neqns : Int32,
   names : @proofs.IntroPatterns,
   ba : @list.List[@kernel.NamedDecl],
 ) -> @engine.Tactic[Unit] {
@@ -658,17 +677,19 @@ fn inv_rewrite_equations(
       Some(thin) => {
         // the list elements are evaluated right to left
         let t8 = tcl_map(
-          (d : @kernel.NamedDecl) => tcl_try(
-            clear(@list.List::singleton(d.id())),
-          ),
+          (d : @kernel.NamedDecl) => {
+            tcl_try(clear(@list.List::singleton(d.id())))
+          },
           depids,
         )
         let t7 = tcl_map(
-          (d : @kernel.NamedDecl) => @engine.tcl_bind(tcl_idtac(), _ => {
-            // delay for [first_eq].
-            let idopt = if as_mode { Some(d.id()) } else { None }
-            intro_move(idopt, if thin { MoveLast } else { first_eq.val })
-          }),
+          (d : @kernel.NamedDecl) => {
+            @engine.tcl_bind(tcl_idtac(), _ => {
+              // delay for [first_eq].
+              let idopt = if as_mode { Some(d.id()) } else { None }
+              intro_move(idopt, if thin { MoveLast } else { first_eq.val })
+            })
+          },
           nodepids,
         )
         let t6 = inv_tcl_map_i(
@@ -678,11 +699,13 @@ fn inv_rewrite_equations(
             let (idopt, names) = idnames
             tcl_then(
               intro_move_avoid(idopt, avoid, MoveLast),
-              on_last_hyp_id(id => tcl_try(
-                inv_project_and_apply(
-                  as_mode, thin, avoid, id, first_eq, names, depids,
-                ),
-              )),
+              on_last_hyp_id(id => {
+                tcl_try(
+                  inv_project_and_apply(
+                    as_mode, thin, avoid, id, first_eq, names, depids,
+                  ),
+                )
+              }),
             )
           },
           names,
@@ -693,9 +716,9 @@ fn inv_rewrite_equations(
             bring_hyps(nodepids),
             clear(@engine.ids_of_named_context(nodepids)),
             inv_n_last_decls(neqns, ctx => bring_hyps(ctx.rev())),
-            inv_n_last_decls(neqns, ctx => clear(
-              @engine.ids_of_named_context(ctx),
-            )),
+            inv_n_last_decls(neqns, ctx => {
+              clear(@engine.ids_of_named_context(ctx))
+            }),
             t6,
             t7,
             t8,
@@ -743,7 +766,7 @@ fn inv_rewrite_equations_tac(
   as_mode : Bool,
   othin : InversionKind,
   id : String,
-  neqns : Int,
+  neqns : Int32,
   names : @proofs.IntroPatterns,
   ba : @list.List[@kernel.NamedDecl],
 ) -> @engine.Tactic[Unit] {
@@ -770,20 +793,18 @@ fn inv_raw_inversion(
     let env = gl.env()
     let concl = gl.concl()
     let c = @engine.mk_var(id)
-    let ((ind, u), t) = {
-      @pretyping.reduce_to_atomic_ind(
-        env,
-        sigma,
-        @pretyping.get_type_of(env, sigma, c),
-      ) catch {
-        e if @lib.Loc::strip(e) is @lib.UserError(_) => {
-          let msg = @lib.str("The type of ") +
-            @lib.str(id) +
-            @lib.str(" is not inductive.")
-          @lib.CErrors::user_err(msg)
-        }
-        e => raise e
+    let ((ind, u), t) = @pretyping.reduce_to_atomic_ind(
+      env,
+      sigma,
+      @pretyping.get_type_of(env, sigma, c),
+    ) catch {
+      e if @lib.Loc::strip(e) is @lib.UserError(_) => {
+        let msg = @lib.str("The type of ") +
+          @lib.str(id) +
+          @lib.str(" is not inductive.")
+        @lib.CErrors::user_err(msg)
       }
+      e => raise e
     }
     let (indf, realargs) = match @pretyping.find_rectype(env, sigma, t) {
       Some(IndType(indf, realargs)) => (indf, realargs)
@@ -794,10 +815,7 @@ fn inv_raw_inversion(
     )
     let dep = !(status is NoDep) && @engine.local_occur_var(sigma, id, concl)
     let cut_concl = if dep {
-      @engine.applist(
-        elim_predicate,
-        realargs.concat(@list.List::singleton(c)),
-      )
+      @engine.applist(elim_predicate, realargs.concat(@list.List::singleton(c)))
     } else {
       @engine.applist(elim_predicate, realargs)
     }
@@ -808,20 +826,19 @@ fn inv_raw_inversion(
     let neqns = realargs.length()
     let as_mode = names is Some(_)
     let (_, args) = @engine.decompose_app_e(sigma, t)
-    let solve_tac =
-      // We have to change again because assert_before performs βι-reduction
-      @engine.tcl_then(
-        change_concl(cut_concl),
-        case_tac(
-          dep,
-          names,
-          (names, ba) => inv_rewrite_equations_tac(
-            as_mode, inv_kind, id, neqns, names, ba,
-          ),
-          (ind, u, args),
-          id,
-        ),
-      )
+    // We have to change again because assert_before performs βι-reduction
+    let solve_tac = @engine.tcl_then(
+      change_concl(cut_concl),
+      case_tac(
+        dep,
+        names,
+        (names, ba) => {
+          inv_rewrite_equations_tac(as_mode, inv_kind, id, neqns, names, ba)
+        },
+        (ind, u, args),
+        id,
+      ),
+    )
     tcl_then(
       @engine.PvUnsafe::tcl_evars(sigma),
       tcl_thens(
@@ -842,16 +859,17 @@ fn inv_wrap_inv_error(_id : String, e : Error) -> @engine.Tactic[Unit] {
     @pretyping.PretypeError(_, sigma, NotAllowedElimination(_, s, i)) =>
       match @engine.ESorts::kind(sigma, s) {
         Type(_) | Set as k =>
-          @engine.tcl_bind(@engine.tcl_env(), env => @engine.tcl_bind(
-            @engine.tcl_evarmap(),
-            sigma => tcl_zeromsg(
-              @lib.strbrk("Inversion would require case analysis on sort ") +
-              @printing.pr_sort(sigma, k) +
-              @lib.strbrk(" which is not allowed for inductive definition ") +
-              @printing.pr_inductive(env, i.0) +
-              @lib.str("."),
-            ),
-          ))
+          @engine.tcl_bind(@engine.tcl_env(), env => {
+            @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+              tcl_zeromsg(
+                @lib.strbrk("Inversion would require case analysis on sort ") +
+                @printing.pr_sort(sigma, k) +
+                @lib.strbrk(" which is not allowed for inductive definition ") +
+                @printing.pr_inductive(env, i.0) +
+                @lib.str("."),
+              )
+            })
+          })
         _ => @engine.tcl_zero(e)
       }
     _ => @engine.tcl_zero(e)
@@ -866,9 +884,9 @@ fn inv_inversion(
   names : @proofs.OrAndIntroPattern?,
   id : String,
 ) -> @engine.Tactic[Unit] {
-  @engine.tcl_orelse(inv_raw_inversion(inv_kind, id, status, names), e => inv_wrap_inv_error(
-    id, e,
-  ))
+  @engine.tcl_orelse(inv_raw_inversion(inv_kind, id, status, names), e => {
+    inv_wrap_inv_error(id, e)
+  })
 }
 
 // Specializing it...

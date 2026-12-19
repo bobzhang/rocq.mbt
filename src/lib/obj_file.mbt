@@ -38,24 +38,24 @@
 
 ///|
 /// [ObjFile.magic_number]: "Coq!".
-pub let obj_magic_number : Int = 0x436F7121
+pub let obj_magic_number : Int32 = 0x436F7121
 
 ///|
 /// The version of the .vo format of this port: "MB" followed by the
 /// revision of the format (incremented on each incompatible change of the
 /// encoding of a stored type).
-pub let obj_vo_version : Int = 0x4D420006
+pub let obj_vo_version : Int32 = 0x4D420006
 
 ///|
 /// [System.Bad_magic_number]
 pub(all) suberror BadMagicNumber {
-  BadMagicNumber(filename~ : String, actual~ : Int, expected~ : Int)
+  BadMagicNumber(filename~ : String, actual~ : Int32, expected~ : Int32)
 }
 
 ///|
 /// [System.Bad_version_number]
 pub(all) suberror BadVersionNumber {
-  BadVersionNumber(filename~ : String, actual~ : Int, expected~ : Int)
+  BadVersionNumber(filename~ : String, actual~ : Int32, expected~ : Int32)
 }
 
 ///|
@@ -133,7 +133,7 @@ fn obj_hex(d : FixedArray[Byte]) -> String {
 }
 
 ///|
-fn obj_put_int32(buf : Array[Byte], n : Int) -> Unit {
+fn obj_put_int32(buf : Array[Byte], n : Int32) -> Unit {
   buf.push((n >> 24).to_byte())
   buf.push((n >> 16).to_byte())
   buf.push((n >> 8).to_byte())
@@ -149,9 +149,9 @@ fn obj_put_int64(buf : Array[Byte], n : Int64) -> Unit {
 
 ///|
 /// [ObjFile.out_handle]: a .vo file being written.
-pub struct ObjFileOut {
-  priv buf : Array[Byte]
-  priv segments : Map[String, (Int, Int, FixedArray[Byte])]
+struct ObjFileOut {
+  buf : Array[Byte]
+  segments : Map[String, (Int32, Int32, FixedArray[Byte])]
 }
 
 ///|
@@ -162,7 +162,7 @@ pub fn ObjFile::open_out() -> ObjFileOut {
   obj_put_int32(buf, obj_magic_number)
   obj_put_int32(buf, obj_vo_version)
   obj_put_int64(buf, 0L)
-  { buf, segments: Map([]) }
+  { buf, segments: Map([]), }
 }
 
 ///|
@@ -218,17 +218,17 @@ pub fn ObjFileOut::contents(self : ObjFileOut) -> Bytes {
 
 ///|
 /// [ObjFile.in_handle]: a .vo file being read.
-pub struct ObjFileIn {
-  priv filename : String
-  priv data : Bytes
-  priv segments : Map[String, (Int, Int, FixedArray[Byte])]
+struct ObjFileIn {
+  filename : String
+  data : Bytes
+  segments : Map[String, (Int32, Int32, FixedArray[Byte])]
 }
 
 ///|
 priv suberror ObjEof
 
 ///|
-fn obj_get_int32(data : Bytes, pos : Int) -> Int raise ObjEof {
+fn obj_get_int32(data : Bytes, pos : Int32) -> Int32 raise ObjEof {
   if pos < 0 || data.length() - pos < 4 {
     raise ObjEof
   }
@@ -239,7 +239,7 @@ fn obj_get_int32(data : Bytes, pos : Int) -> Int raise ObjEof {
 }
 
 ///|
-fn obj_get_int64(data : Bytes, pos : Int) -> Int64 raise ObjEof {
+fn obj_get_int64(data : Bytes, pos : Int32) -> Int64 raise ObjEof {
   if pos < 0 || data.length() - pos < 8 {
     raise ObjEof
   }
@@ -318,7 +318,7 @@ pub fn ObjFile::open_in(file~ : String, data : Bytes) -> ObjFileIn raise {
   } catch {
     _ => ObjFile::error_corrupted(file, "premature end of file")
   }
-  { filename: file, data, segments }
+  { filename: file, data, segments, }
 }
 
 ///|
@@ -334,13 +334,13 @@ pub fn ObjFileIn::get_segment(
 ///|
 /// A segment read but whose digest is not checked yet (as
 /// [Library.in_delayed] records where a segment is, to read it on demand).
-pub struct ObjDelayedSegment {
-  priv filename : String
-  priv name : String
-  priv data : Bytes
-  priv stored : Bytes
-  priv hash : FixedArray[Byte]
-  priv mut checked : Bool
+struct ObjDelayedSegment {
+  filename : String
+  name : String
+  data : Bytes
+  stored : Bytes
+  hash : FixedArray[Byte]
+  mut checked : Bool
 }
 
 ///|
@@ -351,7 +351,8 @@ pub fn ObjFileIn::get_segment_delayed(
   segment : String,
 ) -> ObjDelayedSegment raise {
   match self.segments.get(segment) {
-    None => ObjFile::error_corrupted(self.filename, "missing segment " + segment)
+    None =>
+      ObjFile::error_corrupted(self.filename, "missing segment " + segment)
     Some((pos, len, hash)) =>
       {
         filename: self.filename,
@@ -404,7 +405,9 @@ pub fn ObjFileIn::filename(self : ObjFileIn) -> String {
 ///|
 /// [ObjFile.segments]: the names of the segments, with their position,
 /// length and digest.
-pub fn ObjFileIn::segments(self : ObjFileIn) -> Array[(String, Int, Int, String)] {
+pub fn ObjFileIn::segments(
+  self : ObjFileIn,
+) -> Array[(String, Int32, Int32, String)] {
   let res = []
   for name, s in self.segments {
     res.push((name, s.0, s.1, obj_hex(s.2)))

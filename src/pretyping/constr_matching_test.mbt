@@ -47,13 +47,20 @@ test "constr_matching: first-order metas" {
     ),
   )
   assert_false(
-    @pretyping.is_matching(env, sigma, pat, @kernel.mk_app(some, [pt_nat(), pt_o()])),
+    @pretyping.is_matching(
+      env,
+      sigma,
+      pat,
+      @kernel.mk_app(some, [pt_nat(), pt_o()]),
+    ),
   )
   // Anonymous metas and a wrong head
   assert_true(
     @pretyping.is_matching(env, sigma, cm_test_ps(PMeta(None)), pt_s(pt_o())),
   )
-  assert_false(@pretyping.is_matching(env, sigma, cm_test_ps(PMeta(None)), pt_o()))
+  assert_false(
+    @pretyping.is_matching(env, sigma, cm_test_ps(PMeta(None)), pt_o()),
+  )
 }
 
 ///|
@@ -226,7 +233,9 @@ test "constr_matching: match_subterm" {
     ),
   )
   let cache = @pretyping.make_subterm_cache()
-  assert_true(@pretyping.is_matching_appsubterm_cached(cache, env, sigma, pat, t))
+  assert_true(
+    @pretyping.is_matching_appsubterm_cached(cache, env, sigma, pat, t),
+  )
   assert_false(
     @pretyping.is_matching_appsubterm_cached(
       cache,

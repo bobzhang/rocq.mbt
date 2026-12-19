@@ -14,12 +14,15 @@ fn iqpt_setup() -> @kernel.Env raise {
     ignore(
       @library.Global::add_mind(
         "IqtBox",
-        it_simple_ind("IqtBox", [LocalAssum(it_na("A"), @kernel.mk_set)], [
-          "iqt_mk",
-        ], [Prod(it_na("a"), Rel(1), App(Rel(3), [Rel(2)]))]),
+        it_simple_ind(
+          "IqtBox",
+          [LocalAssum(it_na("A"), @kernel.mk_set)],
+          ["iqt_mk"],
+          [Prod(it_na("a"), Rel(1), App(Rel(3), [Rel(2)]))],
+        ),
       ),
     )
-    let ind : @kernel.Inductive = { mind: it_kn("IqtBox"), idx: 0 }
+    let ind : @kernel.Inductive = { mind: it_kn("IqtBox"), idx: 0, }
     it_push("IqtBox", IndRef(ind))
     let env = @library.Global::env()
     let (mib, _) = @kernel.lookup_mind_specif(env, ind)
@@ -33,7 +36,10 @@ fn iqpt_setup() -> @kernel.Env raise {
       cl_strict: false,
       cl_unique: false,
     })
-    @interp.declare_generalizable(local_=true, Some(@list.List([@lib.CAst::make("iqptB")])))
+    @interp.declare_generalizable(
+      local_=true,
+      Some(@list.List([@lib.CAst::make("iqptB")])),
+    )
   }
   ignore(env)
   @library.Global::env()
@@ -45,11 +51,17 @@ test "implicit_quantifiers: free_vars_of_constr_expr" {
   // fun (x : iqptB) => S (x iqptB0) : iqptB, iqptB0 free and generalizable.
   let t = @interp.mk_clambda_n(
     @list.List([copst_assum(["x"], Default(Explicit), copst_id("iqptB"))]),
-    @interp.mk_app_c(copst_id("S"), @list.List([
-      @interp.mk_app_c(copst_id("x"), @list.List([copst_id("iqptB0")])),
-    ])),
+    @interp.mk_app_c(
+      copst_id("S"),
+      @list.List([
+        @interp.mk_app_c(copst_id("x"), @list.List([copst_id("iqptB0")])),
+      ]),
+    ),
   )
-  let l = @interp.implicit_quantifiers_free_vars_of_constr_expr(t, @list.List([]))
+  let l = @interp.implicit_quantifiers_free_vars_of_constr_expr(
+    t,
+    @list.List([]),
+  )
   assert_eq(l.to_array(), ["iqptB0", "iqptB"])
   let l2 = @interp.implicit_quantifiers_free_vars_of_constr_expr(
     t,
@@ -58,9 +70,14 @@ test "implicit_quantifiers: free_vars_of_constr_expr" {
   )
   assert_eq(l2.to_array(), ["iqptB0"])
   // Not generalizable: error located at the variable.
-  let bad = @interp.mk_app_c(copst_id("S"), @list.List([copst_id_at("iqptq", 3, 8)]))
+  let bad = @interp.mk_app_c(
+    copst_id("S"),
+    @list.List([copst_id_at("iqptq", 3, 8)]),
+  )
   let r = try {
-    ignore(@interp.implicit_quantifiers_free_vars_of_constr_expr(bad, @list.List([])))
+    ignore(
+      @interp.implicit_quantifiers_free_vars_of_constr_expr(bad, @list.List([])),
+    )
     false
   } catch {
     @lib.UserError(loc, _) => loc.map(@lib.Loc::unloc) == Some((3, 8))
@@ -89,9 +106,13 @@ test "implicit_quantifiers: implicit_application" {
   }
   assert_eq(avoid.to_array(), ["A"])
   // An avoided name gets a fresh one.
-  let (t, _) = @interp.implicit_application(@sorted_set.SortedSet(["A"]), copst_id("IqtBox"))
+  let (t, _) = @interp.implicit_application(
+    @sorted_set.SortedSet(["A"]),
+    copst_id("IqtBox"),
+  )
   match t.v {
-    CAppExpl(_, More(a, tail=Empty)) => assert_true(@interp.constr_expr_eq(a, copst_id("A0")))
+    CAppExpl(_, More(a, tail=Empty)) =>
+      assert_true(@interp.constr_expr_eq(a, copst_id("A0")))
     _ => fail("expected CAppExpl")
   }
   // An explicit argument is used.
@@ -100,35 +121,51 @@ test "implicit_quantifiers: implicit_application" {
     @interp.mk_app_c(copst_id("IqtBox"), @list.List([nat])),
   )
   match t.v {
-    CAppExpl(_, More(a, tail=Empty)) => assert_true(@interp.constr_expr_eq(a, nat))
+    CAppExpl(_, More(a, tail=Empty)) =>
+      assert_true(@interp.constr_expr_eq(a, nat))
     _ => fail("expected CAppExpl")
   }
   // A named argument.
   let named = @lib.CAst::make(
     @interp.ConstrExprR::CApp(
       copst_id("IqtBox"),
-      @list.List([(nat, Some(@lib.CAst::make(@interp.Explicitation::ExplByName("A"))))]),
+      @list.List([
+        (nat, Some(@lib.CAst::make(@interp.Explicitation::ExplByName("A")))),
+      ]),
     ),
   )
   let (t, _) = @interp.implicit_application(env0, named)
   match t.v {
-    CAppExpl(_, More(a, tail=Empty)) => assert_true(@interp.constr_expr_eq(a, nat))
+    CAppExpl(_, More(a, tail=Empty)) =>
+      assert_true(@interp.constr_expr_eq(a, nat))
     _ => fail("expected CAppExpl")
   }
   // Wrong argument name / too many arguments.
   let wrong = @lib.CAst::make(
     @interp.ConstrExprR::CApp(
       copst_id("IqtBox"),
-      @list.List([(nat, Some(@lib.CAst::make(@interp.Explicitation::ExplByName("Z"))))]),
+      @list.List([
+        (nat, Some(@lib.CAst::make(@interp.Explicitation::ExplByName("Z")))),
+      ]),
     ),
   )
-  assert_true(iqt_is_user_error(() => ignore(@interp.implicit_application(env0, wrong))))
   assert_true(
-    iqt_is_user_error(() => ignore(
-      @interp.implicit_application(env0, @interp.mk_app_c(copst_id("IqtBox"), @list.List([nat, nat]))),
-    )),
+    iqt_is_user_error(() => ignore(@interp.implicit_application(env0, wrong))),
+  )
+  assert_true(
+    iqt_is_user_error(() => {
+      ignore(
+        @interp.implicit_application(
+          env0,
+          @interp.mk_app_c(copst_id("IqtBox"), @list.List([nat, nat])),
+        ),
+      )
+    }),
   )
   // A class name bound in the environment is not a class application.
-  let (t, _) = @interp.implicit_application(@sorted_set.SortedSet(["IqtBox"]), copst_id("IqtBox"))
+  let (t, _) = @interp.implicit_application(
+    @sorted_set.SortedSet(["IqtBox"]),
+    copst_id("IqtBox"),
+  )
   assert_true(t.v is CRef(_))
 }

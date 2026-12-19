@@ -48,8 +48,8 @@
 ///|
 /// [list_chop ?(msg = "") n l]
 fn[A] fpp_list_chop(
-  msg? : String = "",
-  n : Int,
+  msg~ : String = "",
+  n : Int32,
   l : @list.List[A],
 ) -> (@list.List[A], @list.List[A]) raise {
   fpp_chop(n, l) catch {
@@ -61,7 +61,7 @@ fn[A] fpp_list_chop(
 ///|
 /// [List.chop n l]
 fn[A] fpp_chop(
-  n : Int,
+  n : Int32,
   l : @list.List[A],
 ) -> (@list.List[A], @list.List[A]) raise {
   if n < 0 {
@@ -83,7 +83,7 @@ fn[A] fpp_chop(
 
 ///|
 /// [a.(i)]: raises [Invalid_argument "index out of bounds"] as OCaml does.
-fn[A] fpp_aget(a : Array[A], i : Int) -> A raise {
+fn[A] fpp_aget(a : Array[A], i : Int32) -> A raise {
   if i < 0 || i >= a.length() {
     raise @clib.InvalidArgument("index out of bounds")
   }
@@ -114,7 +114,8 @@ fn[A, B] fpp_exists2(
 ) -> Bool raise {
   match (l1, l2) {
     (Empty, Empty) => false
-    (More(a1, tail=l1), More(a2, tail=l2)) => p(a1, a2) || fpp_exists2(p, l1, l2)
+    (More(a1, tail=l1), More(a2, tail=l2)) =>
+      p(a1, a2) || fpp_exists2(p, l1, l2)
     _ => raise @clib.InvalidArgument("List.exists2")
   }
 }
@@ -165,7 +166,7 @@ priv struct FppPteInfo {
 ///  eq_hyps : Id.t list; info : 'a}] ([body_info] is
 /// [FppDynamicInfo[@kernel.Constr]])
 priv struct FppDynamicInfo[A] {
-  nb_rec_hyps : Int
+  nb_rec_hyps : Int32
   rec_hyps : @list.List[String]
   eq_hyps : @list.List[String]
   info : A
@@ -174,7 +175,12 @@ priv struct FppDynamicInfo[A] {
 ///|
 /// [{ d with info = x }]
 fn[A, B] fpp_with_info(d : FppDynamicInfo[A], info : B) -> FppDynamicInfo[B] {
-  { nb_rec_hyps: d.nb_rec_hyps, rec_hyps: d.rec_hyps, eq_hyps: d.eq_hyps, info }
+  {
+    nb_rec_hyps: d.nb_rec_hyps,
+    rec_hyps: d.rec_hyps,
+    eq_hyps: d.eq_hyps,
+    info,
+  }
 }
 
 ///|
@@ -212,10 +218,7 @@ fn fpp_eq_constr(
 
 ///|
 /// [is_trivial_eq sigma t]
-fn fpp_is_trivial_eq(
-  sigma : @engine.EvarMap,
-  t : @kernel.Constr,
-) -> Bool raise {
+fn fpp_is_trivial_eq(sigma : @engine.EvarMap, t : @kernel.Constr) -> Bool raise {
   let res = try {
     match @engine.kind(sigma, t) {
       App(f, [_, t1, t2]) if fpp_eq_constr(sigma, f, eq()) =>
@@ -244,12 +247,14 @@ fn fpp_incompatible_constructor_terms(
   !fpp_eq_constr(sigma, t1, t2) &&
   @engine.is_construct(sigma, c1) &&
   @engine.is_construct(sigma, c2) &&
-  (!fpp_eq_constr(sigma, c1, c2) ||
-  fpp_exists2(
-    (a, b) => fpp_incompatible_constructor_terms(sigma, a, b),
-    arg1,
-    arg2,
-  ))
+  (
+    !fpp_eq_constr(sigma, c1, c2) ||
+    fpp_exists2(
+      (a, b) => fpp_incompatible_constructor_terms(sigma, a, b),
+      arg1,
+      arg2,
+    )
+  )
 }
 
 ///|
@@ -273,8 +278,9 @@ fn fpp_is_incompatible_eq(
     e => raise e
   }
   if res {
-    observe(() => @lib.str("is_incompatible_eq ") +
-      @printing.pr_leconstr_env(env, sigma, t))
+    observe(() => {
+      @lib.str("is_incompatible_eq ") + @printing.pr_leconstr_env(env, sigma, t)
+    })
   }
   res
 }
@@ -335,15 +341,18 @@ fn fpp_prove_trivial_eq(
       @engine.Goal::enter(g => {
         let hyps = g.hyps()
         let context_hyps = fpp_list_chop(
-          msg="prove_trivial_eq : ",
-          nb_intros,
-          @engine.ids_of_named_context(hyps),
-        ).0
+            msg="prove_trivial_eq : ",
+            nb_intros,
+            @engine.ids_of_named_context(hyps),
+          ).0
         let context_hyps_ = @list.cons(
           @engine.mk_app_e(cstr, [type_of_term, term]),
           context_hyps.map(@engine.mk_var),
         )
-        let to_refine = @engine.applist(@engine.mk_var(h_id), context_hyps_.rev())
+        let to_refine = @engine.applist(
+          @engine.mk_var(h_id),
+          context_hyps_.rev(),
+        )
         @tactics.exact_check(to_refine)
       }),
     ]),
@@ -425,11 +434,13 @@ fn fpp_change_eq(
   end_of_type : @kernel.Constr,
 ) -> (@kernel.RelContext, @kernel.Constr, @engine.Tactic[Unit]) raise {
   let eq_constr = (c1 : @kernel.Constr, c2 : @kernel.Constr) => {
-    ignore(@pretyping.unify_delay(env, sigma, c1, c2))
-    true
-  } catch {
-    e if @lib.Loc::strip(e) is @pretyping.UnableToUnify(_) => false
-    e => raise e
+    try {
+      ignore(@pretyping.unify_delay(env, sigma, c1, c2))
+      true
+    } catch {
+      e if @lib.Loc::strip(e) is @pretyping.UnableToUnify(_) => false
+      e => raise e
+    }
   }
   if !@engine.Vars::noccurn(sigma, 1, end_of_type) {
     fpp_nochange(env, sigma, t, "dependent")
@@ -463,10 +474,10 @@ fn fpp_change_eq(
     fpp_nochange(env, sigma, t, "not a closed lhs")
   }
   fn compute_substitution(
-    sub : @sorted_map.SortedMap[Int, @kernel.Constr],
+    sub : @sorted_map.SortedMap[Int32, @kernel.Constr],
     t1 : @kernel.Constr,
     t2 : @kernel.Constr,
-  ) -> @sorted_map.SortedMap[Int, @kernel.Constr] raise {
+  ) -> @sorted_map.SortedMap[Int32, @kernel.Constr] raise {
     //       observe (str "compute_substitution : " ++ pr_lconstr t1 ++ str " === " ++ pr_lconstr t2);
     if @engine.is_rel(sigma, t2) {
       let t2 = @engine.dest_rel(sigma, t2)
@@ -499,11 +510,7 @@ fn fpp_change_eq(
         env,
         sigma,
         t,
-        t_=fpp_make_refl_eq(
-          cstr,
-          @pretyping.whd_all(env, sigma, t1),
-          t2,
-        ),
+        t_=fpp_make_refl_eq(cstr, @pretyping.whd_all(env, sigma, t1), t2),
         "cannot solve (diff)",
       )
     }
@@ -533,9 +540,9 @@ fn fpp_change_eq(
     t,
     @engine.mk_app_e(
       @engine.mk_var(hyp_id),
-      Array::makei(old_context_length, i => @engine.mk_rel(
-        old_context_length - i,
-      )),
+      Array::makei(old_context_length, i => {
+        @engine.mk_rel(old_context_length - i)
+      }),
     ),
   )
   let (new_type_of_hyp, ctxt_size, witness_fun) = {
@@ -551,7 +558,12 @@ fn fpp_change_eq(
           (
             fpp_pop(end_of_type),
             ctxt_size,
-            @engine.mk_letin(decl.annot(), witness, decl.get_type(), witness_fun),
+            @engine.mk_letin(
+              decl.annot(),
+              witness,
+              decl.get_type(),
+              witness_fun,
+            ),
           )
         }
         None =>
@@ -574,7 +586,10 @@ fn fpp_change_eq(
     @engine.Goal::enter(g => {
       let all_ids = @proofs.pf_ids_of_hyps(g)
       let (new_ids, _) = fpp_list_chop(ctxt_size, all_ids)
-      let to_refine = @engine.applist(witness_fun, new_ids.rev_map(@engine.mk_var))
+      let to_refine = @engine.applist(
+        witness_fun,
+        new_ids.rev_map(@engine.mk_var),
+      )
       let (evm, _) = @pretyping.type_of(g.env(), g.sigma(), to_refine)
       @tactics.tcl_then(
         @engine.PvUnsafe::tcl_evars(evm),
@@ -583,10 +598,7 @@ fn fpp_change_eq(
     }),
   )
   let simpl_eq_tac = fpp_change_hyp_with_using(
-    "prove_pattern_simplification",
-    hyp_id,
-    new_type_of_hyp,
-    prove_new_hyp,
+    "prove_pattern_simplification", hyp_id, new_type_of_hyp, prove_new_hyp,
   )
   (new_ctxt, new_end_of_type, simpl_eq_tac)
 }
@@ -634,13 +646,13 @@ fn fpp_is_letin(sigma : @engine.EvarMap, t : @kernel.Constr) -> Bool {
 fn fpp_h_reduce_with_zeta(
   cl : @pretyping.ClauseExpr[String],
 ) -> @engine.Tactic[Unit] {
-  @tactics.reduce(Cbv({ ..@tactics.all_flags(), r_delta: false }), cl)
+  @tactics.reduce(Cbv({ ..@tactics.all_flags(), r_delta: false, }), cl)
 }
 
 ///|
 /// [rewrite_until_var arg_num eq_ids]
 fn fpp_rewrite_until_var(
-  arg_num : Int,
+  arg_num : Int32,
   eq_ids : @list.List[String],
 ) -> @engine.Tactic[Unit] {
   // tests if the declares recursive argument is neither a Constructor nor
@@ -650,25 +662,25 @@ fn fpp_rewrite_until_var(
     let sigma = g.sigma()
     let env = g.env()
     let (_, args) = @engine.dest_app(sigma, g.concl())
-    !(
-      @engine.is_construct(sigma, fpp_aget(args, arg_num)) ||
-      fpp_is_app_construct(env, sigma, fpp_aget(args, arg_num))
-    )
+    !(@engine.is_construct(sigma, fpp_aget(args, arg_num)) ||
+    fpp_is_app_construct(env, sigma, fpp_aget(args, arg_num)))
   }
   fn do_rewrite(eq_ids : @list.List[String]) -> @engine.Tactic[Unit] {
-    @engine.Goal::enter(g => if test_var(g) {
-      @engine.tcl_unit(())
-    } else {
-      match eq_ids {
-        Empty =>
-          @lib.anomaly(
-            @lib.str("Cannot find a way to prove recursive property."),
-          )
-        More(eq_id, tail=eq_ids) =>
-          @tactics.tcl_then(
-            @tactics.tcl_try(@tactics.rewrite_rl(@engine.mk_var(eq_id))),
-            do_rewrite(eq_ids),
-          )
+    @engine.Goal::enter(g => {
+      if test_var(g) {
+        @engine.tcl_unit(())
+      } else {
+        match eq_ids {
+          Empty =>
+            @lib.anomaly(
+              @lib.str("Cannot find a way to prove recursive property."),
+            )
+          More(eq_id, tail=eq_ids) =>
+            @tactics.tcl_then(
+              @tactics.tcl_try(@tactics.rewrite_rl(@engine.mk_var(eq_id))),
+              do_rewrite(eq_ids),
+            )
+        }
       }
     })
   }
@@ -696,7 +708,10 @@ fn fpp_clean_hyp_with_heq(
     ),
   )
   let rocq_True = @engine.of_constr(
-    @engine.constr_of_monomorphic_global(env, @library.lib_ref("core.True.type")),
+    @engine.constr_of_monomorphic_global(
+      env,
+      @library.lib_ref("core.True.type"),
+    ),
   )
   let rocq_I = @engine.of_constr(
     @engine.constr_of_monomorphic_global(env, @library.lib_ref("core.True.I")),
@@ -739,10 +754,10 @@ fn fpp_clean_hyp_with_heq(
               @engine.Goal::enter(g => {
                 let hyps = g.hyps()
                 let context_hyps_ids = fpp_list_chop(
-                  msg="rec hyp : context_hyps",
-                  context_length,
-                  @engine.ids_of_named_context(hyps),
-                ).0
+                    msg="rec hyp : context_hyps",
+                    context_length,
+                    @engine.ids_of_named_context(hyps),
+                  ).0
                 let rec_pte_id = fpp_pf_get_new_id(fpp_rec_pte_id, hyps)
                 let to_refine = @engine.applist(
                   @engine.mk_var(hyp_id),
@@ -759,7 +774,7 @@ fn fpp_clean_hyp_with_heq(
                     // observe_tac "prove rec hyp"
                     prove,
                     //                      observe_tac "prove rec hyp"
-                    exact,
+                     exact,
                   ]),
                 )
               }),
@@ -798,10 +813,10 @@ fn fpp_clean_hyp_with_heq(
               @engine.Goal::enter(g => {
                 let hyps = g.hyps()
                 let context_hyps = fpp_list_chop(
-                  msg="removing True : context_hyps ",
-                  nb_intro,
-                  @engine.ids_of_named_context(hyps),
-                ).0
+                    msg="removing True : context_hyps ",
+                    nb_intro,
+                    @engine.ids_of_named_context(hyps),
+                  ).0
                 let to_refine = @engine.applist(
                   @engine.mk_var(hyp_id),
                   @list.cons(rocq_I, context_hyps.map(@engine.mk_var)).rev(),
@@ -815,11 +830,9 @@ fn fpp_clean_hyp_with_heq(
         @tactics.tcl_thenlist(
           @list.List([
             fpp_change_hyp_with_using(
-              "prove_trivial",
-              hyp_id,
-              real_type_of_hyp,
+              "prove_trivial", hyp_id, real_type_of_hyp,
               // observe_tac "prove_trivial"
-              prove_trivial,
+               prove_trivial,
             ),
             rest,
           ]),
@@ -829,18 +842,16 @@ fn fpp_clean_hyp_with_heq(
         let popped_t_ = fpp_pop(t_)
         let real_type_of_hyp = @engine.it_mk_prod_or_letin_e(popped_t_, context)
         let (hd, args) = @engine.dest_app(sigma, t_x)
-        let get_args = (hd : @kernel.Constr, args : Array[@kernel.Constr]) => if fpp_eq_constr(
-            sigma,
-            hd,
-            eq(),
-          ) {
-          let a1 = fpp_aget(args, 1)
-          let a0 = fpp_aget(args, 0)
-          (refl_equal(), a0, a1)
-        } else {
-          let a1 = fpp_aget(args, 1)
-          let a0 = fpp_aget(args, 0)
-          (jmeq_refl(), a0, a1)
+        let get_args = (hd : @kernel.Constr, args : Array[@kernel.Constr]) => {
+          if fpp_eq_constr(sigma, hd, eq()) {
+            let a1 = fpp_aget(args, 1)
+            let a0 = fpp_aget(args, 0)
+            (refl_equal(), a0, a1)
+          } else {
+            let a1 = fpp_aget(args, 1)
+            let a0 = fpp_aget(args, 0)
+            (jmeq_refl(), a0, a1)
+          }
         }
         let rest = scan_type(context, popped_t_)
         @tactics.tcl_thenlist(
@@ -865,7 +876,7 @@ fn fpp_clean_hyp_with_heq(
           FppNoChange =>
             // Last thing todo : push the rel in the context and continue
             scan_type(
-              { decls: @list.cons(LocalAssum(x, t_x), context.decls) },
+              { decls: @list.cons(LocalAssum(x, t_x), context.decls), },
               t_,
             )
           e => raise e
@@ -876,15 +887,13 @@ fn fpp_clean_hyp_with_heq(
     }
   }
 
-  try {
-    (
-      scan_type(
-        { decls: @list.List([]) },
-        @pretyping.type_of_variable(env, hyp_id),
-      ),
-      @list.List([hyp_id]),
-    )
-  } catch {
+  (
+    scan_type(
+      { decls: @list.List([]), },
+      @pretyping.type_of_variable(env, hyp_id),
+    ),
+    @list.List([hyp_id]),
+  ) catch {
     FppToremove => (fpp_thin(@list.List([hyp_id])), @list.List([]))
     e => raise e
   }
@@ -936,7 +945,7 @@ let fpp_heq_id : String = "Heq"
 /// [treat_new_case ptes_infos nb_prod continue_tac term dyn_infos]
 fn fpp_treat_new_case(
   ptes_infos : @sorted_map.SortedMap[String, FppPteInfo],
-  nb_prod : Int,
+  nb_prod : Int32,
   continue_tac : (FppDynamicInfo[@kernel.Constr]) -> @engine.Tactic[Unit] raise,
   term : @kernel.Constr,
   dyn_infos : FppDynamicInfo[@kernel.Constr],
@@ -958,66 +967,68 @@ fn fpp_treat_new_case(
           // we get the fresh name with onLastHypId
           _ => @engine.tcl_unit(()),
         ),
-        @tactics.on_last_hyp_id(heq_id => @tactics.tcl_thenlist(
-          @list.List([
-            // Then the new hypothesis
-            @tactics.tcl_map(@tactics.introduction, dyn_infos.rec_hyps),
-            fpp_observe_tac(
-              "after_introduction",
-              @engine.Goal::enter(g_ => {
-                let env = g_.env()
-                let sigma = g_.sigma()
-                let concl = g_.concl()
-                // We get infos on the equations introduced
-                let new_term_value_eq = @proofs.pf_get_hyp_typ(heq_id, g_)
-                // compute the new value of the body
-                let new_term_value = match
-                  @engine.kind(sigma, new_term_value_eq) {
-                  App(_, [_, _, args2]) => args2
-                  _ => {
-                    observe(() => {
-                      let p2 = @printing.pr_leconstr_env(
-                        env, sigma, new_term_value_eq,
-                      )
-                      let p1 = @engine.Internal::print_constr_env(
-                        env, sigma, concl,
-                      )
-                      @lib.str("cannot compute new term value : ") +
-                      p1 +
-                      @lib.fnl() +
-                      @lib.str("last hyp is") +
-                      p2
-                    })
-                    @lib.anomaly(@lib.str("cannot compute new term value."))
+        @tactics.on_last_hyp_id(heq_id => {
+          @tactics.tcl_thenlist(
+            @list.List([
+              // Then the new hypothesis
+              @tactics.tcl_map(@tactics.introduction, dyn_infos.rec_hyps),
+              fpp_observe_tac(
+                "after_introduction",
+                @engine.Goal::enter(g_ => {
+                  let env = g_.env()
+                  let sigma = g_.sigma()
+                  let concl = g_.concl()
+                  // We get infos on the equations introduced
+                  let new_term_value_eq = @proofs.pf_get_hyp_typ(heq_id, g_)
+                  // compute the new value of the body
+                  let new_term_value = match
+                    @engine.kind(sigma, new_term_value_eq) {
+                    App(_, [_, _, args2]) => args2
+                    _ => {
+                      observe(() => {
+                        let p2 = @printing.pr_leconstr_env(
+                          env, sigma, new_term_value_eq,
+                        )
+                        let p1 = @engine.Internal::print_constr_env(
+                          env, sigma, concl,
+                        )
+                        @lib.str("cannot compute new term value : ") +
+                        p1 +
+                        @lib.fnl() +
+                        @lib.str("last hyp is") +
+                        p2
+                      })
+                      @lib.anomaly(@lib.str("cannot compute new term value."))
+                    }
                   }
-                }
-                @tactics.tcl_typeofthen(term, (sigma, termtyp) => {
-                  let fun_body = @engine.mk_lambda(
-                    @kernel.BinderAnnot::make(Anonymous, Relevant),
-                    termtyp,
-                    @engine.replace_term(
+                  @tactics.tcl_typeofthen(term, (sigma, termtyp) => {
+                    let fun_body = @engine.mk_lambda(
+                      @kernel.BinderAnnot::make(Anonymous, Relevant),
+                      termtyp,
+                      @engine.replace_term(
+                        sigma,
+                        term,
+                        @engine.mk_rel(1),
+                        dyn_infos.info,
+                      ),
+                    )
+                    let new_body = @pretyping.nf_betaiota(
+                      env,
                       sigma,
-                      term,
-                      @engine.mk_rel(1),
-                      dyn_infos.info,
-                    ),
-                  )
-                  let new_body = @pretyping.nf_betaiota(
-                    env,
-                    sigma,
-                    @engine.mk_app_e(fun_body, [new_term_value]),
-                  )
-                  let new_infos = {
-                    ..dyn_infos,
-                    info: new_body,
-                    eq_hyps: @list.cons(heq_id, dyn_infos.eq_hyps),
-                  }
-                  fpp_clean_goal_with_heq(ptes_infos, continue_tac, new_infos)
-                })
-              }),
-            ),
-          ]),
-        )),
+                      @engine.mk_app_e(fun_body, [new_term_value]),
+                    )
+                    let new_infos = {
+                      ..dyn_infos,
+                      info: new_body,
+                      eq_hyps: @list.cons(heq_id, dyn_infos.eq_hyps),
+                    }
+                    fpp_clean_goal_with_heq(ptes_infos, continue_tac, new_infos)
+                  })
+                }),
+              ),
+            ]),
+          )
+        }),
       ]),
     )
   })
@@ -1031,30 +1042,34 @@ fn fpp_instantiate_hyps_with_args(
   args_id : @list.List[String],
 ) -> @engine.Tactic[Unit] raise {
   let args = args_id.map(@engine.mk_var).to_array()
-  let instantiate_one_hyp = (hid : String) => @tactics.tcl_orelse0(
-    // we instantiate the hyp if possible
-    @engine.Goal::enter(g => {
-      let prov_hid = @proofs.pf_get_new_id(hid, g)
-      let c = @engine.mk_app_e(@engine.mk_var(hid), args)
-      // Check typing
-      @tactics.tcl_typeofthen(c, (_, _) => @tactics.tcl_thenlist(
-        @list.List([
-          @tactics.pose_proof(Name(prov_hid), c),
-          fpp_thin(@list.List([hid])),
-          @tactics.rename_hyp(@list.List([(prov_hid, hid)])),
-        ]),
-      ))
-    }),
-    //
-    //    if not then we are in a mutual function block
-    //    and this hyp is a recursive hyp on an other function.
-    //
-    //    We are not supposed to use it while proving this
-    //    principle so that we can trash it
-    //
-    //         observe (str "Instantiation: removing hyp " ++ Ppconstr.pr_id hid);
-    fpp_thin(@list.List([hid])),
-  )
+  let instantiate_one_hyp = (hid : String) => {
+    @tactics.tcl_orelse0(
+      // we instantiate the hyp if possible
+      @engine.Goal::enter(g => {
+        let prov_hid = @proofs.pf_get_new_id(hid, g)
+        let c = @engine.mk_app_e(@engine.mk_var(hid), args)
+        // Check typing
+        @tactics.tcl_typeofthen(c, (_, _) => {
+          @tactics.tcl_thenlist(
+            @list.List([
+              @tactics.pose_proof(Name(prov_hid), c),
+              fpp_thin(@list.List([hid])),
+              @tactics.rename_hyp(@list.List([(prov_hid, hid)])),
+            ]),
+          )
+        })
+      }),
+      //
+      //    if not then we are in a mutual function block
+      //    and this hyp is a recursive hyp on an other function.
+      //
+      //    We are not supposed to use it while proving this
+      //    principle so that we can trash it
+      //
+      //         observe (str "Instantiation: removing hyp " ++ Ppconstr.pr_id hid);
+      fpp_thin(@list.List([hid])),
+    )
+  }
   if args_id.is_empty() {
     let prove = do_prove(hyps)
     @tactics.tcl_thenlist(
@@ -1077,9 +1092,9 @@ fn fpp_instantiate_hyps_with_args(
         @engine.Goal::enter(g => {
           let all_g_hyps_id = @proofs.pf_ids_of_hyps(g)
             .to_array()
-            .rev_fold(init=@sorted_set.SortedSet::empty(), (s, id) => s.insert(
-              id,
-            ))
+            .rev_fold(init=@sorted_set.SortedSet::empty(), (s, id) => {
+              s.insert(id)
+            })
           let remaining_hyps = hyps.filter(id => all_g_hyps_id.contains(id))
           do_prove(remaining_hyps)
         }),
@@ -1121,10 +1136,7 @@ fn fpp_build_proof_aux(
     do_finalize : (FppDynamicInfo[@kernel.Constr]) -> @engine.Tactic[Unit] raise,
     dyn_infos : FppDynamicInfo[@kernel.Constr],
   ) => fpp_build_proof_rec(fnames, ptes_infos, do_finalize, dyn_infos)
-  let reduce_and_continue = (
-    env : @kernel.Env,
-    sigma : @engine.EvarMap,
-  ) => {
+  let reduce_and_continue = (env : @kernel.Env, sigma : @engine.EvarMap) => {
     let new_infos = {
       ..dyn_infos,
       info: @pretyping.nf_betaiotazeta(env, sigma, dyn_infos.info),
@@ -1146,52 +1158,59 @@ fn fpp_build_proof_aux(
     //      observe (str "proving on " ++ Printer.pr_lconstr_env (pf_env g) term);
     match @engine.kind(sigma, dyn_infos.info) {
       Case(ci, u, pms, ct, iv, t, cb) => {
-        let do_finalize_t : (FppDynamicInfo[@kernel.Constr]) -> @engine.Tactic[Unit] raise = dyn_info_ => @engine.Goal::enter(g => {
-          let t = dyn_info_.info
-          let dyn_infos = {
-            ..dyn_info_,
-            info: @kernel.Constr::Case(ci, u, pms, ct, iv, t, cb),
-          }
-          let g_nb_prod = @engine.nb_prod(g.sigma(), g.concl())
-          @tactics.tcl_typeofthen(t, (_, type_of_term) => {
-            let term_eq = fpp_make_refl_eq(refl_equal(), type_of_term, t)
-            @tactics.tcl_thenlist(
-              @list.List([
-                @tactics.generalize(
-                  @list.cons(term_eq, dyn_infos.rec_hyps.map(@engine.mk_var)),
-                ),
-                fpp_thin(dyn_infos.rec_hyps),
-                @tactics.pattern_option(
-                  @list.List([(AllOccurrencesBut(@list.List([1])), t)]),
-                  None,
-                ),
-                fpp_observe_tac(
-                  "toto",
-                  @tactics.tcl_thenlist(
-                    @list.List([
-                      @tactics.Simple::case(t),
-                      @engine.Goal::enter(g_ => {
-                        let g__nb_prod = @engine.nb_prod(g_.sigma(), g_.concl())
-                        let nb_instantiate_partial = g__nb_prod - g_nb_prod
-                        fpp_observe_tac(
-                          "treat_new_case",
-                          fpp_treat_new_case(
-                            ptes_infos,
-                            nb_instantiate_partial,
-                            d => build_proof(do_finalize, d),
-                            t,
-                            dyn_infos,
-                          ),
-                        )
-                      }),
-                    ]),
+        let do_finalize_t : (FppDynamicInfo[@kernel.Constr]) -> @engine.Tactic[
+          Unit,
+        ] raise = dyn_info_ => {
+          @engine.Goal::enter(g => {
+            let t = dyn_info_.info
+            let dyn_infos = {
+              ..dyn_info_,
+              info: @kernel.Constr::Case(ci, u, pms, ct, iv, t, cb),
+            }
+            let g_nb_prod = @engine.nb_prod(g.sigma(), g.concl())
+            @tactics.tcl_typeofthen(t, (_, type_of_term) => {
+              let term_eq = fpp_make_refl_eq(refl_equal(), type_of_term, t)
+              @tactics.tcl_thenlist(
+                @list.List([
+                  @tactics.generalize(
+                    @list.cons(term_eq, dyn_infos.rec_hyps.map(@engine.mk_var)),
                   ),
-                ),
-              ]),
-            )
+                  fpp_thin(dyn_infos.rec_hyps),
+                  @tactics.pattern_option(
+                    @list.List([(AllOccurrencesBut(@list.List([1])), t)]),
+                    None,
+                  ),
+                  fpp_observe_tac(
+                    "toto",
+                    @tactics.tcl_thenlist(
+                      @list.List([
+                        @tactics.Simple::case(t),
+                        @engine.Goal::enter(g_ => {
+                          let g__nb_prod = @engine.nb_prod(
+                            g_.sigma(),
+                            g_.concl(),
+                          )
+                          let nb_instantiate_partial = g__nb_prod - g_nb_prod
+                          fpp_observe_tac(
+                            "treat_new_case",
+                            fpp_treat_new_case(
+                              ptes_infos,
+                              nb_instantiate_partial,
+                              d => build_proof(do_finalize, d),
+                              t,
+                              dyn_infos,
+                            ),
+                          )
+                        }),
+                      ]),
+                    ),
+                  ),
+                ]),
+              )
+            })
           })
-        })
-        build_proof(do_finalize_t, { ..dyn_infos, info: t })
+        }
+        build_proof(do_finalize_t, { ..dyn_infos, info: t, })
       }
       Lambda(_, _, _) =>
         match @engine.kind(sigma, g.concl()) {
@@ -1207,15 +1226,14 @@ fn fpp_build_proof_aux(
                   sigma,
                   @engine.mk_app_e(dyn_infos.info, [@engine.mk_var(id)]),
                 )
-                let new_infos = { ..dyn_infos, info: new_term }
-                let do_prove : (@list.List[String]) -> @engine.Tactic[Unit] raise = new_hyps => build_proof(
-                  do_finalize,
-                  {
+                let new_infos = { ..dyn_infos, info: new_term, }
+                let do_prove : (@list.List[String]) -> @engine.Tactic[Unit] raise = new_hyps => {
+                  build_proof(do_finalize, {
                     ..new_infos,
                     rec_hyps: new_hyps,
                     nb_rec_hyps: new_hyps.length(),
-                  },
-                )
+                  })
+                }
                 //                         observe_tac "Lambda"
                 fpp_instantiate_hyps_with_args(
                   do_prove,
@@ -1227,7 +1245,7 @@ fn fpp_build_proof_aux(
             )
           _ => do_finalize(dyn_infos)
         }
-      Cast(t, _, _) => build_proof(do_finalize, { ..dyn_infos, info: t })
+      Cast(t, _, _) => build_proof(do_finalize, { ..dyn_infos, info: t, })
       Const(_)
       | Var(_)
       | Meta(_)
@@ -1274,18 +1292,20 @@ fn fpp_build_proof_aux(
           Const(_) => do_finalize(dyn_infos)
           Lambda(_) => {
             let new_term = @pretyping.nf_beta(env, sigma, dyn_infos.info)
-            build_proof(do_finalize, { ..dyn_infos, info: new_term })
+            build_proof(do_finalize, { ..dyn_infos, info: new_term, })
           }
           LetIn(_) => reduce_and_continue(env, sigma)
-          Cast(b, _, _) => build_proof(do_finalize, { ..dyn_infos, info: b })
+          Cast(b, _, _) => build_proof(do_finalize, { ..dyn_infos, info: b, })
           Case(_) | Fix(_) | CoFix(_) => {
-            let new_finalize : (FppDynamicInfo[@kernel.Constr]) -> @engine.Tactic[Unit] raise = dyn_infos => {
+            let new_finalize : (FppDynamicInfo[@kernel.Constr]) -> @engine.Tactic[
+              Unit,
+            ] raise = dyn_infos => {
               let new_infos = fpp_with_info(dyn_infos, (dyn_infos.info, args))
               fpp_build_proof_args(
                 fnames, ptes_infos, env, sigma, do_finalize, new_infos,
               )
             }
-            build_proof(new_finalize, { ..dyn_infos, info: f })
+            build_proof(new_finalize, { ..dyn_infos, info: f, })
           }
         }
       }
@@ -1313,8 +1333,10 @@ fn fpp_build_proof_rec(
   //     observe (str "proving with "++Printer.pr_lconstr dyn_infos.info++ str " on goal " ++ pr_gls g);
   observe_tac(
     header=@lib.str("observation"),
-    (env, sigma) => @lib.str("build_proof with ") +
-      @printing.pr_leconstr_env(env, sigma, dyn_infos.info),
+    (env, sigma) => {
+      @lib.str("build_proof with ") +
+      @printing.pr_leconstr_env(env, sigma, dyn_infos.info)
+    },
     fpp_build_proof_aux(fnames, ptes_infos, do_finalize, dyn_infos),
   )
 }
@@ -1340,7 +1362,9 @@ fn fpp_build_proof_args(
         //                        fnl () ++
         //                        pr_goal (Tacmach.sig_it g)
         //                        );
-        let do_finalize : (FppDynamicInfo[@kernel.Constr]) -> @engine.Tactic[Unit] raise = dyn_infos => {
+        let do_finalize : (FppDynamicInfo[@kernel.Constr]) -> @engine.Tactic[
+          Unit,
+        ] raise = dyn_infos => {
           let new_arg = dyn_infos.info
           //              tclTRYD
           fpp_build_proof_args(
@@ -1349,10 +1373,10 @@ fn fpp_build_proof_args(
             env,
             sigma,
             do_finalize,
-            fpp_with_info(dyn_infos, (
-              @engine.mk_app_e(f_args_, [new_arg]),
-              args,
-            )),
+            fpp_with_info(
+              dyn_infos,
+              (@engine.mk_app_e(f_args_, [new_arg]), args),
+            ),
           )
         }
         fpp_build_proof_rec(

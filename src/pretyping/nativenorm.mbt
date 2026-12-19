@@ -54,7 +54,11 @@ fn nativenorm_anomaly(s : String) -> Error {
 }
 
 ///|
-fn nn_invert_tag(cst : Bool, tag : Int, reloc_tbl : Array[(Int, Int)]) -> Int raise {
+fn nn_invert_tag(
+  cst : Bool,
+  tag : Int32,
+  reloc_tbl : Array[(Int32, Int32)],
+) -> Int32 raise {
   for j in 0..<reloc_tbl.length() {
     let (tagj, arity) = reloc_tbl[j]
     if tag == tagj && ((cst && arity == 0) || !(cst || arity == 0)) {
@@ -72,7 +76,7 @@ fn nn_decompose_prod(
   match env.whd_all(t) {
     Prod(name, dom, codom) => {
       let name = match name.name {
-        Anonymous => { ..name, name: Name("x") }
+        Anonymous => { ..name, name: Name("x"), }
         _ => name
       }
       (name, dom, codom)
@@ -108,7 +112,7 @@ fn nn_find_rectype_a(
 }
 
 ///|
-fn reloc_tbl(mip : @kernel.OneInductiveBody) -> Array[(Int, Int)] {
+fn reloc_tbl(mip : @kernel.OneInductiveBody) -> Array[(Int32, Int32)] {
   @kernel.mind_reloc_tbl(mip)
 }
 
@@ -117,7 +121,7 @@ fn construct_of_constr(
   cst : Bool,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  tag : Int,
+  tag : Int32,
   typ : @kernel.Constr,
 ) -> (@kernel.Constr, @kernel.Constr) raise {
   let typ = clos_whd_flags(@kernel.red_all, env, sigma, typ)
@@ -129,12 +133,12 @@ fn construct_of_constr(
       let params = l[0:nparams].to_owned()
       let i = nn_invert_tag(cst, tag, reloc_tbl(mip))
       let ctyp = instantiate_constructor_params(
-        { ind, idx: i },
+        { ind, idx: i, },
         u,
         (mib, mip),
         @list.List::from_array(params),
       )
-      (@kernel.mk_app(Construct({ ind, idx: i }, u), params), ctyp)
+      (@kernel.mk_app(Construct({ ind, idx: i, }, u), params), ctyp)
     }
     _ => {
       guard @kernel.eq_constr(t, @kernel.type_of_int(env))
@@ -147,14 +151,16 @@ fn construct_of_constr(
 fn nn_construct_of_constr_const(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  tag : Int,
+  tag : Int32,
   typ : @kernel.Constr,
 ) -> @kernel.Constr raise {
   construct_of_constr(true, env, sigma, tag, typ).0
 }
 
 ///|
-fn nn_get_case_annot(decls : @list.List[@kernel.RelDecl]) -> Array[@kernel.BinderAnnot] {
+fn nn_get_case_annot(
+  decls : @list.List[@kernel.RelDecl],
+) -> Array[@kernel.BinderAnnot] {
   decls.rev().map(d => d.annot()).to_array()
 }
 
@@ -181,9 +187,9 @@ fn nn_build_branches_type(
   let rtbl = reloc_tbl(mip)
   let paramsl = @list.List::from_array(params)
   let p = @kernel.it_mk_lambda_or_letin(p, pctx)
-  let build_one_branch = (i : Int, ctx : @kernel.RelContext) => {
+  let build_one_branch = (i : Int32, ctx : @kernel.RelContext) => {
     let typi = instantiate_constructor_params(
-      { ind, idx: i + 1 },
+      { ind, idx: i + 1, },
       u,
       (mib, mip),
       paramsl,
@@ -196,7 +202,7 @@ fn nn_build_branches_type(
     let codom = {
       let ndecl = decl.length()
       let papp = @kernel.mk_app(@kernel.lift(ndecl, p), crealargs)
-      let cstr : @kernel.Constructor = { ind: ind1, idx: i + 1 }
+      let cstr : @kernel.Constructor = { ind: ind1, idx: i + 1, }
       let relargs = Array::makei(carity, k => @kernel.Constr::Rel(carity - k))
       let params = params.map(c => @kernel.lift(ndecl, c))
       let dep_cstr = @kernel.mk_app(
@@ -219,7 +225,7 @@ fn nn_build_branches_type(
       }
     }
 
-    { decl, nas, lft: get_lift(decl_with_letin), codom }
+    { decl, nas, lft: get_lift(decl_with_letin), codom, }
   }
   let res = []
   for i, lc in mip.mind_nf_lc {
@@ -249,7 +255,7 @@ priv struct NNorm {
 ///|
 fn NNorm::branch_of_switch(
   self : NNorm,
-  lvl : Int,
+  lvl : Int32,
   ans : @nativecomp.AnnotSw,
   bs : @nativecomp.NVal,
 ) -> Array[@nativecomp.NVal] raise {
@@ -269,10 +275,10 @@ fn NNorm::branch_of_switch(
 fn nn_get_proj(
   env : @kernel.Env,
   ind : @kernel.Inductive,
-  proj_arg : Int,
+  proj_arg : Int32,
 ) -> (@kernel.Projection, @kernel.Relevance) {
   let (p, r) = env.get_projection(ind, proj_arg~)
-  ({ repr: p, unfolded: true }, r)
+  ({ repr: p, unfolded: true, }, r)
 }
 
 ///|
@@ -455,7 +461,7 @@ fn NNorm::nf_prod(
   let q = self.q
   let (dom, sdom) = self.nf_type_sort(env, dom)
   let rdom = sdom.relevance()
-  let na : @kernel.BinderAnnot = { name: na, relevance: rdom }
+  let na : @kernel.BinderAnnot = { name: na, relevance: rdom, }
   let vn = q.mk_rel_accu(env.nb_rel())
   let env = env.push_rel(LocalAssum(na, dom))
   let (codom, scodom) = self.nf_type_sort(env, q.apply(codom, vn))
@@ -513,7 +519,7 @@ fn NNorm::nf_atom_type(
         let realdecls = mip.mind_arity_ctxt.decls.take(mip.mind_nrealdecls)
         // NB expand_arity doesn't look at the relevances in nas
         let nas = realdecls.rev().map(d => d.annot()).to_array()
-        nas.push({ name: Name("c"), relevance: Relevant })
+        nas.push({ name: Name("c"), relevance: Relevant, })
         @kernel.expand_arity(mib, mip, ind, u, params, nas)
       }
       let (p, relevance) = self.nf_predicate(env, p, pctx)
@@ -528,7 +534,9 @@ fn NNorm::nf_atom_type(
         let bt = btypes[i]
         let b = self.nf_val(@engine.push_rels_assum(bt.decl, env), v, bt.codom)
         branches.push(
-          ({ names: bt.nas, body: @kernel.exliftn(bt.lft, b) } : @kernel.CaseBranch),
+          (
+            { names: bt.nas, body: @kernel.exliftn(bt.lft, b), } :
+            @kernel.CaseBranch),
         )
       }
       let tcase = nn_build_case_type(pctx, p, realargs, a)
@@ -539,8 +547,8 @@ fn NNorm::nf_atom_type(
       }
       let ci = make_case_info(env, ind, MatchStyle)
       let iv : @kernel.CaseInvert = if internal_should_invert_case(
-        env, sigma, relevance, ci,
-      ) {
+          env, sigma, relevance, ci,
+        ) {
         CaseInvert(realargs)
       } else {
         NoInvert
@@ -550,15 +558,16 @@ fn NNorm::nf_atom_type(
     Afix(tt, ft, rp, s) => {
       let tts = tt.map(t => self.nf_type_sort(env, t))
       let tt = tts.map(x => x.0)
-      let names = tts.map(x => ({
-        name: Name("Ffix"),
-        relevance: x.1.relevance(),
-      } : @kernel.BinderAnnot))
+      let names = tts.map(x => {
+        (
+          { name: Name("Ffix"), relevance: x.1.relevance(), } :
+          @kernel.BinderAnnot)
+      })
       let lvl = env.nb_rel()
       let nbfix = ft.length()
       let fargs = q.mk_rels_accu(lvl, nbfix)
       // the bodies are ignored by push_rec_types
-      let env = env.push_rec_types({ names, types: tt, bodies: [] })
+      let env = env.push_rec_types({ names, types: tt, bodies: [], })
       // the types of the arguments (in tt) are evaluated in an environment
       // where the fixpoints have been pushed
       let bodies = []
@@ -568,21 +577,22 @@ fn NNorm::nf_atom_type(
         )
       }
       (
-        Fix({ recindxs: rp, index: s, decl: { names, types: tt, bodies } }),
+        Fix({ recindxs: rp, index: s, decl: { names, types: tt, bodies, }, }),
         tt[s],
       )
     }
     Acofix(tt, ft, s, args) => {
       let tts = tt.map(t => self.nf_type_sort(env, t))
       let tt = tts.map(x => x.0)
-      let names = tts.map(x => ({
-        name: Name("Fcofix"),
-        relevance: x.1.relevance(),
-      } : @kernel.BinderAnnot))
+      let names = tts.map(x => {
+        (
+          { name: Name("Fcofix"), relevance: x.1.relevance(), } :
+          @kernel.BinderAnnot)
+      })
       let lvl = env.nb_rel()
       let fargs = q.mk_rels_accu(lvl, ft.length())
       let (ty, args) = self.nf_args(env, args, tt[s])
-      let env = env.push_rec_types({ names, types: tt, bodies: [] })
+      let env = env.push_rec_types({ names, types: tt, bodies: [], })
       let nbfix = ft.length()
       let bodies = []
       for i, v in ft {
@@ -596,7 +606,7 @@ fn NNorm::nf_atom_type(
       // [tt.(s)]
       (
         @kernel.mk_app(
-          CoFix({ index: s, decl: { names, types: tt, bodies } }),
+          CoFix({ index: s, decl: { names, types: tt, bodies, }, }),
           args,
         ),
         ty,
@@ -647,7 +657,7 @@ fn NNorm::nf_predicate(
 fn NNorm::nf_evar(
   self : NNorm,
   env : @kernel.Env,
-  evk : Int,
+  evk : Int32,
   args : Array[@nativecomp.NVal],
 ) -> (@kernel.Constr, @kernel.Constr) raise {
   let sigma = self.sigma
@@ -714,7 +724,12 @@ fn nn_time() -> Double {
 }
 
 ///|
-fn nn_timing(print_timing : Bool, what : String, t0 : Double, t1 : Double) -> Unit {
+fn nn_timing(
+  print_timing : Bool,
+  what : String,
+  t0 : Double,
+  t1 : Double,
+) -> Unit {
   if print_timing {
     let d = t1 - t0
     let ms = (d * 100000.0).round() / 100000.0
@@ -746,7 +761,7 @@ fn native_norm_aux(
     )
   }
   let prefix = @nativecomp.get_prefix()
-  let evars : @kernel.GenlambdaEvars = { evars_val: sigma.evar_handler() }
+  let evars : @kernel.GenlambdaEvars = { evars_val: sigma.evar_handler(), }
   let tnc0 = nn_time()
   let (code, symbols, upds) = @nativecomp.mk_norm_code(env, evars, prefix, c)
   let tnc1 = nn_time()
@@ -761,7 +776,7 @@ fn native_norm_aux(
   let mark = q.mark()
   let t1 = nn_time()
   nn_timing(print_timing, "Evaluation", t0, t1)
-  let res = { q, sigma }.nf_val(env, q.result(0), ty) catch {
+  let res = { q, sigma, }.nf_val(env, q.result(0), ty) catch {
     e => {
       q.release(mark) catch {
         _ => ()

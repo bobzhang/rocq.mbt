@@ -17,9 +17,9 @@
 ///|
 /// [unification_error]
 pub(all) enum UnificationError {
-  OccurCheck(Int, @kernel.Constr)
+  OccurCheck(Int32, @kernel.Constr)
   // Constr is a variable not in scope
-  NotClean((Int, @clib.SList[@kernel.Constr]), @kernel.Env, @kernel.Constr)
+  NotClean((Int32, @clib.SList[@kernel.Constr]), @kernel.Env, @kernel.Constr)
   NotSameArgSize
   NotSameHead
   NoCanonicalStructure
@@ -27,13 +27,13 @@ pub(all) enum UnificationError {
   ConversionFailed(@kernel.Env, @kernel.Constr, @kernel.Constr)
   IncompatibleInstances(
     @kernel.Env,
-    (Int, @clib.SList[@kernel.Constr]),
+    (Int32, @clib.SList[@kernel.Constr]),
     @kernel.Constr,
-    @kernel.Constr
+    @kernel.Constr,
   )
-  MetaOccurInBody(Int)
-  InstanceNotSameType(Int, @kernel.Env, @kernel.Constr?, @kernel.Constr)
-  InstanceNotFunctionalType(Int, @kernel.Env, @kernel.Constr, @kernel.Constr)
+  MetaOccurInBody(Int32)
+  InstanceNotSameType(Int32, @kernel.Env, @kernel.Constr?, @kernel.Constr)
+  InstanceNotFunctionalType(Int32, @kernel.Env, @kernel.Constr, @kernel.Constr)
   UnifUnivInconsistency(@kernel.UniverseInconsistency)
   CannotSolveConstraint(@engine.EvarConstraint, UnificationError)
   ProblemBeyondCapabilities
@@ -45,7 +45,7 @@ pub type Position = (String, HypLocationFlag)?
 
 ///|
 /// [position_reporting]
-pub type PositionReporting = ((Position, Int), @kernel.Constr)
+pub type PositionReporting = ((Position, Int32), @kernel.Constr)
 
 ///|
 /// [subterm_unification_error]
@@ -64,7 +64,7 @@ pub fn of_type_error(e : @kernel.TypeErrorKind) -> PTypeError {
 ///|
 /// [pcant_apply_bad_type]
 pub type CantApplyBadType = (
-  (Int, @kernel.Constr, @kernel.Constr),
+  (Int32, @kernel.Constr, @kernel.Constr),
   @kernel.Judgment,
   Array[@kernel.Judgment],
 )
@@ -77,8 +77,8 @@ pub(all) enum PretypeErrorKind {
   // Type inference unification
   ActualTypeNotCoercible(@kernel.Judgment, @kernel.Constr, UnificationError)
   // Tactic unification
-  UnifOccurCheck(Int, @kernel.Constr)
-  UnsolvableImplicit(Int, @engine.UnsolvabilityExplanation?)
+  UnifOccurCheck(Int32, @kernel.Constr)
+  UnsolvableImplicit(Int32, @engine.UnsolvabilityExplanation?)
   CannotUnify(@kernel.Constr, @kernel.Constr, UnificationError?)
   CannotUnifyLocal(@kernel.Constr, @kernel.Constr, @kernel.Constr)
   CannotUnifyBindingType(@kernel.Constr, @kernel.Constr)
@@ -87,9 +87,14 @@ pub(all) enum PretypeErrorKind {
   CannotFindWellTypedAbstraction(
     @kernel.Constr,
     @list.List[@kernel.Constr],
-    (@kernel.Env, PretypeErrorKind)?
+    (@kernel.Env, PretypeErrorKind)?,
   )
-  WrongAbstractionType(@kernel.Name, @kernel.Constr, @kernel.Constr, @kernel.Constr)
+  WrongAbstractionType(
+    @kernel.Name,
+    @kernel.Constr,
+    @kernel.Constr,
+    @kernel.Constr,
+  )
   AbstractionOverMeta(@kernel.Name, @kernel.Name)
   NonLinearUnification(@kernel.Name, @kernel.Constr)
   // Pretyping
@@ -100,10 +105,17 @@ pub(all) enum PretypeErrorKind {
   TypingError(PTypeError)
   CantApplyBadTypeExplained(CantApplyBadType, UnificationError)
   CannotUnifyOccurrences(SubtermUnificationError)
-  UnsatisfiableConstraints((Int, @engine.EvarKind)?, @sorted_set.SortedSet[Int])
+  UnsatisfiableConstraints(
+    (Int32, @engine.EvarKind)?,
+    @sorted_set.SortedSet[Int32],
+  )
   NotAllowedSProp
   // Elimination
-  NotAllowedElimination(Bool, @kernel.Sort, (@kernel.Inductive, @kernel.Instance))
+  NotAllowedElimination(
+    Bool,
+    @kernel.Sort,
+    (@kernel.Inductive, @kernel.Instance),
+  )
   NotAllowedDependentElimination(Bool, @kernel.Inductive)
 }
 
@@ -198,13 +210,14 @@ pub fn[A] error_cant_apply_bad_type(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   error? : UnificationError,
-  nct : (Int, @kernel.Constr, @kernel.Constr),
+  nct : (Int32, @kernel.Constr, @kernel.Constr),
   rator : @kernel.Judgment,
   randl : Array[@kernel.Judgment],
 ) -> A raise {
   let v = (nct, rator, randl)
   match error {
-    None => raise_type_error(loc?, env, sigma, CantApplyBadType(nct, rator, randl))
+    None =>
+      raise_type_error(loc?, env, sigma, CantApplyBadType(nct, rator, randl))
     Some(e) =>
       raise_pretype_error(loc?, env, sigma, CantApplyBadTypeExplained(v, e))
   }
@@ -231,7 +244,7 @@ pub fn[A] error_number_branches(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   cj : @kernel.Judgment,
-  expn : Int,
+  expn : Int32,
 ) -> A raise {
   raise_type_error(loc?, env, sigma, NumberBranches(cj, expn))
 }
@@ -253,7 +266,7 @@ pub fn[A] error_ill_typed_rec_body(
   loc? : @lib.Loc,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  i : Int,
+  i : Int32,
   na : Array[@kernel.BinderAnnot],
   jl : Array[@kernel.Judgment],
   tys : Array[@kernel.Constr],
@@ -305,7 +318,7 @@ pub fn[A] error_occur_check(
   loc? : @lib.Loc,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  ev : Int,
+  ev : Int32,
   c : @kernel.Constr,
 ) -> A raise {
   raise_pretype_error(loc?, env, sigma, UnifOccurCheck(ev, c))
@@ -317,7 +330,7 @@ pub fn[A] error_unsolvable_implicit(
   loc? : @lib.Loc,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  evk : Int,
+  evk : Int32,
   explain : @engine.UnsolvabilityExplanation?,
 ) -> A raise {
   raise_pretype_error(loc?, env, sigma, UnsolvableImplicit(evk, explain))
@@ -372,12 +385,7 @@ pub fn[A] error_cannot_find_well_typed_abstraction(
   l : @list.List[@kernel.Constr],
   e : (@kernel.Env, PretypeErrorKind)?,
 ) -> A raise {
-  raise_pretype_error(
-    loc?,
-    env,
-    sigma,
-    CannotFindWellTypedAbstraction(p, l, e),
-  )
+  raise_pretype_error(loc?, env, sigma, CannotFindWellTypedAbstraction(p, l, e))
 }
 
 ///|
@@ -507,12 +515,7 @@ pub fn[A] error_not_allowed_dependent_elimination(
   s : Bool,
   pind : @kernel.Inductive,
 ) -> A raise {
-  raise_pretype_error(
-    loc?,
-    env,
-    sigma,
-    NotAllowedDependentElimination(s, pind),
-  )
+  raise_pretype_error(loc?, env, sigma, NotAllowedDependentElimination(s, pind))
 }
 
 ///|
@@ -520,8 +523,8 @@ pub fn[A] error_not_allowed_dependent_elimination(
 pub fn[A] unsatisfiable_constraints(
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  ev : Int?,
-  comp : @sorted_set.SortedSet[Int],
+  ev : Int32?,
+  comp : @sorted_set.SortedSet[Int32],
 ) -> A raise {
   match ev {
     None => {

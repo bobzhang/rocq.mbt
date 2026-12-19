@@ -49,7 +49,7 @@
 
 ///|
 fn imp_usubs_lift(e : @kernel.USubs) -> @kernel.USubs {
-  { subs: @kernel.subs_lift(e.subs), univs: e.univs }
+  { subs: @kernel.subs_lift(e.subs), univs: e.univs, }
 }
 
 ///|
@@ -97,32 +97,32 @@ let imp_implicit_args : Ref[ImpImplicitsFlags] = Ref({
 
 ///|
 pub fn make_implicit_args(flag : Bool) -> Unit {
-  imp_implicit_args.val = { ..imp_implicit_args.val, auto: flag }
+  imp_implicit_args.val = { ..imp_implicit_args.val, auto: flag, }
 }
 
 ///|
 pub fn make_strict_implicit_args(flag : Bool) -> Unit {
-  imp_implicit_args.val = { ..imp_implicit_args.val, strict: flag }
+  imp_implicit_args.val = { ..imp_implicit_args.val, strict: flag, }
 }
 
 ///|
 pub fn make_strongly_strict_implicit_args(flag : Bool) -> Unit {
-  imp_implicit_args.val = { ..imp_implicit_args.val, strongly_strict: flag }
+  imp_implicit_args.val = { ..imp_implicit_args.val, strongly_strict: flag, }
 }
 
 ///|
 pub fn make_reversible_pattern_implicit_args(flag : Bool) -> Unit {
-  imp_implicit_args.val = { ..imp_implicit_args.val, reversible_pattern: flag }
+  imp_implicit_args.val = { ..imp_implicit_args.val, reversible_pattern: flag, }
 }
 
 ///|
 pub fn make_contextual_implicit_args(flag : Bool) -> Unit {
-  imp_implicit_args.val = { ..imp_implicit_args.val, contextual: flag }
+  imp_implicit_args.val = { ..imp_implicit_args.val, contextual: flag, }
 }
 
 ///|
 pub fn make_maximal_implicit_args(flag : Bool) -> Unit {
-  imp_implicit_args.val = { ..imp_implicit_args.val, maximal: flag }
+  imp_implicit_args.val = { ..imp_implicit_args.val, maximal: flag, }
 }
 
 ///|
@@ -173,7 +173,7 @@ priv enum ImpOnTrailing {
 fn imp_msg_trailing_implicit(
   fail : ImpOnTrailing,
   na : @kernel.Name,
-  i : Int,
+  i : Int32,
 ) -> Unit raise @lib.UserError {
   let pos = match na {
     Anonymous => "number " + i.to_string()
@@ -184,7 +184,8 @@ fn imp_msg_trailing_implicit(
     ImpError =>
       @lib.user_err(
         @lib.strbrk(
-          str1 + "so it can't be declared non maximal. Please use { } instead of [ ].",
+          str1 +
+          "so it can't be declared non maximal. Please use { } instead of [ ].",
         ),
       )
     ImpInfo =>
@@ -200,19 +201,19 @@ fn imp_msg_trailing_implicit(
 fn imp_set_maximality(
   fail : ImpOnTrailing,
   na : @kernel.Name,
-  i : Int,
+  i : Int32,
   imps : @list.List[ImplicitStatus],
   b : Bool,
 ) -> Bool raise @lib.UserError {
   // Force maximal insertion on ending implicits (compatibility)
   b ||
-  {
+  ({
     let b2 = imps.all(x => x is Some(_))
     if b2 {
       imp_msg_trailing_implicit(fail, na, i)
     }
     b2
-  }
+  })
 }
 
 // Computation of implicit arguments ----------------------------------------
@@ -222,7 +223,7 @@ fn imp_set_maximality(
 #derive(Eq, Debug)
 pub(all) enum ArgumentPosition {
   Conclusion
-  Hyp(Int)
+  Hyp(Int32)
 }
 
 ///|
@@ -312,8 +313,8 @@ fn imp_update(
 fn imp_is_flexible_reference(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  bound : Int,
-  depth : Int,
+  bound : Int32,
+  depth : Int32,
   f : @kernel.Constr,
 ) -> Bool {
   match @engine.kind(sigma, f) {
@@ -341,8 +342,8 @@ fn imp_is_flexible_reference(
 ///|
 fn imp_is_reversible_pattern(
   sigma : @engine.EvarMap,
-  bound : Int,
-  depth : Int,
+  bound : Int32,
+  depth : Int32,
   f : @kernel.Constr,
   l : Array[@kernel.Constr],
 ) -> Bool {
@@ -377,14 +378,14 @@ fn imp_add_free_rels_until(
   strict : Bool,
   strongly_strict : Bool,
   revpat : Bool,
-  bound : Int,
+  bound : Int32,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   m : @kernel.Constr,
   pos : ArgumentPosition,
   acc : Array[ImplicitExplanation?],
 ) -> Array[ImplicitExplanation?] {
-  fn frec(rig : Bool, ed : (@kernel.Env, Int), c : @kernel.Constr) -> Unit {
+  fn frec(rig : Bool, ed : (@kernel.Env, Int32), c : @kernel.Constr) -> Unit {
     let (env, depth) = ed
     let hd = if strict {
       @pretyping.clos_whd_flags(@kernel.red_all, env, sigma, c)
@@ -392,21 +393,24 @@ fn imp_add_free_rels_until(
       c
     }
     let c = if strongly_strict { hd } else { c }
-    let iter = (rig2 : Bool) => @engine.fold_constr_with_full_binders(
-      env,
-      sigma,
-      (d, ed : (@kernel.Env, Int)) => (ed.0.push_rel(d), ed.1 + 1),
-      (ed, _, c) => frec(rig2, ed, c),
-      ed,
-      (),
-      c,
-    )
+    let iter = (rig2 : Bool) => {
+      @engine.fold_constr_with_full_binders(
+        env,
+        sigma,
+        (d, ed : (@kernel.Env, Int32)) => (ed.0.push_rel(d), ed.1 + 1),
+        (ed, _, c) => frec(rig2, ed, c),
+        ed,
+        (),
+        c,
+      )
+    }
     match @engine.kind(sigma, hd) {
       Rel(n) if n < bound + depth && n >= depth => {
         let i = bound + depth - n - 1
         acc[i] = imp_update(pos, rig, acc[i])
       }
-      App(f, l) if revpat && imp_is_reversible_pattern(sigma, bound, depth, f, l) => {
+      App(f, l) if revpat &&
+        imp_is_reversible_pattern(sigma, bound, depth, f, l) => {
         let n = match @engine.kind(sigma, f) {
           Rel(n) => n
           _ => abort("destRel")
@@ -469,9 +473,9 @@ fn imp_is_rigid(
 
 ///|
 fn imp_set_names(
-  allrels : @list.List[@sorted_set.SortedSet[Int]],
-  names : @list.List[(@kernel.Name, @sorted_set.SortedSet[Int])],
-) -> (Int, Int, @list.List[ImplicitPosition]) {
+  allrels : @list.List[@sorted_set.SortedSet[Int32]],
+  names : @list.List[(@kernel.Name, @sorted_set.SortedSet[Int32])],
+) -> (Int32, Int32, @list.List[ImplicitPosition]) {
   match names {
     Empty => (1, 1, @list.List([]))
     More((na, rels2), tail=names) => {
@@ -505,7 +509,7 @@ pub fn compute_implicits_names(
 ) -> @list.List[ImplicitPosition] {
   fn aux(
     env : @kernel.Env,
-    names : @list.List[(@kernel.Name, @sorted_set.SortedSet[Int])],
+    names : @list.List[(@kernel.Name, @sorted_set.SortedSet[Int32])],
     t : @kernel.Constr,
   ) -> @list.List[ImplicitPosition] {
     match imp_whd_prod(env, sigma, t) {
@@ -536,7 +540,7 @@ fn imp_compute_implicits_explanation_gen(
 ) -> @list.List[ImplicitExplanation?] {
   fn aux(
     env : @kernel.Env,
-    n : Int,
+    n : Int32,
     t : @kernel.Constr,
   ) -> Array[ImplicitExplanation?] {
     match imp_whd_prod(env, sigma, t) {
@@ -556,7 +560,15 @@ fn imp_compute_implicits_explanation_gen(
         let v : Array[ImplicitExplanation?] = Array::make(n, None)
         if contextual {
           imp_add_free_rels_until(
-            strict, strongly_strict, revpat, n, env, sigma, t, Conclusion, v,
+            strict,
+            strongly_strict,
+            revpat,
+            n,
+            env,
+            sigma,
+            t,
+            Conclusion,
+            v,
           )
         } else {
           v
@@ -650,7 +662,7 @@ pub type ForceInference = Bool
 ///|
 /// [implicit_position]: name, absolute position, position among the
 /// non-dependent arguments.
-pub type ImplicitPosition = (@kernel.Name, Int, Int?)
+pub type ImplicitPosition = (@kernel.Name, Int32, Int32?)
 
 ///|
 /// [implicit_status_info]
@@ -671,7 +683,7 @@ pub type ImplicitStatus = ImplicitStatusInfo?
 #derive(Eq, Debug)
 enum ImplicitSideCondition {
   DefaultImpArgs
-  LessArgsThan(Int)
+  LessArgsThan(Int32)
 }
 
 ///|
@@ -684,7 +696,7 @@ pub fn is_status_implicit(st : ImplicitStatus) -> Bool {
 }
 
 ///|
-fn imp_name_of_pos(k : Int) -> String {
+fn imp_name_of_pos(k : Int32) -> String {
   "arg_" + k.to_string()
 }
 
@@ -735,17 +747,23 @@ pub fn force_inference_of(st : ImplicitStatus) -> Bool {
 }
 
 ///|
-pub fn is_nondep_implicit(p : Int, imps : @list.List[ImplicitStatus]) -> Bool {
-  imps.any(st => match st {
-    Some({ impl_pos: (_, _, Some(p2)), .. }) => p == p2
-    _ => false
+pub fn is_nondep_implicit(p : Int32, imps : @list.List[ImplicitStatus]) -> Bool {
+  imps.any(st => {
+    match st {
+      Some({ impl_pos: (_, _, Some(p2)), .. }) => p == p2
+      _ => false
+    }
   })
 }
 
 ///|
 /// [is_inferable_implicit in_ctx n st]: [in_ctx] means we know the expected
 /// type, [n] is the index of the argument.
-pub fn is_inferable_implicit(in_ctx : Bool, n : Int, st : ImplicitStatus) -> Bool {
+pub fn is_inferable_implicit(
+  in_ctx : Bool,
+  n : Int32,
+  st : ImplicitStatus,
+) -> Bool {
   match st {
     None => false
     Some({ impl_expl: DepRigid(Hyp(p)), .. }) => in_ctx || n >= p
@@ -774,8 +792,8 @@ pub fn explicitation(st : ImplicitStatus) -> Explicitation {
 }
 
 ///|
-pub fn positions_of_implicits(impls : ImplicitsList) -> @list.List[Int] {
-  let res : Array[Int] = []
+pub fn positions_of_implicits(impls : ImplicitsList) -> @list.List[Int32] {
+  let res : Array[Int32] = []
   let mut n = 1
   for st in impls.1 {
     if st is Some(_) {
@@ -790,7 +808,7 @@ pub fn positions_of_implicits(impls : ImplicitsList) -> @list.List[Int] {
 
 ///|
 fn imp_prepare_implicits(
-  i : Int,
+  i : Int32,
   f : ImpImplicitsFlags,
   imps : @list.List[(ImplicitPosition, ImplicitExplanation?)],
 ) -> @list.List[ImplicitStatus] raise @lib.UserError {
@@ -815,7 +833,7 @@ fn imp_set_manual_implicits_merge(
   silent : Bool,
   flags : ImpImplicitsFlags,
   enriching : Bool,
-  k : Int,
+  k : Int32,
   autoimps : @list.List[(ImplicitPosition, ImplicitExplanation?)],
   explimps : ManualImplicits,
 ) -> @list.List[ImplicitStatus] raise @lib.UserError {
@@ -952,7 +970,7 @@ fn imp_compute_mib_implicits(
   let mib = env.lookup_mind(kn)
   // No need to lift, arities contain no de Bruijn
   let ar : Array[@kernel.RelDecl] = mib.mind_packets.mapi((i, mip) => {
-    let ind : @kernel.Inductive = { mind: kn, idx: i }
+    let ind : @kernel.Inductive = { mind: kn, idx: i, }
     // No need to care about constraints here ([NotFound] is only raised
     // for an unbound [VarRef])
     let (ty, _) = @kernel.type_of_global_in_context(env, IndRef(ind)) catch {
@@ -969,7 +987,7 @@ fn imp_compute_mib_implicits(
   let env_ar = env.push_rel_context(ar_ctx)
   let res = []
   for i, mip in mib.mind_packets {
-    let ind : @kernel.Inductive = { mind: kn, idx: i }
+    let ind : @kernel.Inductive = { mind: kn, idx: i, }
     let (ar, _) = @kernel.type_of_global_in_context(env, IndRef(ind)) catch {
       _ => abort("unreachable")
     }
@@ -981,10 +999,12 @@ fn imp_compute_mib_implicits(
     for j, ctx_cty in mip.mind_nf_lc {
       let (ctx, cty) = ctx_cty
       let c = @kernel.it_mk_prod_or_letin(cty, ctx)
-      cstrs.push((
-        @kernel.GlobRef::ConstructRef({ ind, idx: j + 1 }),
-        imp_compute_semi_auto_implicits(env_ar, sigma, flags, c),
-      ))
+      cstrs.push(
+        (
+          @kernel.GlobRef::ConstructRef({ ind, idx: j + 1, }),
+          imp_compute_semi_auto_implicits(env_ar, sigma, flags, c),
+        ),
+      )
     }
     res.push((ind_imps, cstrs))
   }
@@ -1042,7 +1062,7 @@ fn imp_compute_global_implicits(
 ///|
 /// [List.chop n l]: [Failure "List.chop"] if [l] is too short.
 fn[A] imp_chop(
-  n : Int,
+  n : Int32,
   l : @list.List[A],
 ) -> (@list.List[A], @list.List[A]) raise {
   if n < 0 || l.length() < n {
@@ -1067,16 +1087,21 @@ fn[A, B, C] imp_map2(
 
 ///|
 /// Merge a manual implicit position with an implicit_status list.
-fn imp_merge_impls(old : ImplicitsList, new_ : ImplicitsList) -> ImplicitsList raise {
+fn imp_merge_impls(
+  old : ImplicitsList,
+  new_ : ImplicitsList,
+) -> ImplicitsList raise {
   let (cond, oldimpls) = old
   let (_, newimpls) = new_
   let (oldimpls, usersuffiximpls) = imp_chop(newimpls.length(), oldimpls)
   (
     cond,
     imp_map2(
-      (orig : ImplicitStatus, ni : ImplicitStatus) => match orig {
-        Some({ impl_expl: Manual, .. }) => orig
-        _ => ni
+      (orig : ImplicitStatus, ni : ImplicitStatus) => {
+        match orig {
+          Some({ impl_expl: Manual, .. }) => orig
+          _ => ni
+        }
       },
       oldimpls,
       newimpls,
@@ -1089,7 +1114,7 @@ fn imp_merge_impls(old : ImplicitsList, new_ : ImplicitsList) -> ImplicitsList r
 ///|
 priv enum ImpInteractiveRequest {
   ImplAuto
-  ImplManual(Int)
+  ImplManual(Int32)
 }
 
 ///|
@@ -1116,7 +1141,7 @@ fn imp_rename(
     (More(Some(impl_), tail=implicits), More(Name(id), tail=names)) => {
       let (_, n1, n2) = impl_.impl_pos
       imp_rename(implicits, names).prepend(
-        Some({ ..impl_, impl_pos: (Name(id), n1, n2) }),
+        Some({ ..impl_, impl_pos: (Name(id), n1, n2), }),
       )
     }
     (More(imp, tail=implicits), More(_, tail=names)) =>
@@ -1157,7 +1182,7 @@ type ImpImplicitsObj = (
 )
 
 ///|
-fn imp_load_implicits(_i : Int, o : ImpImplicitsObj) -> Unit {
+fn imp_load_implicits(_i : Int32, o : ImpImplicitsObj) -> Unit {
   o.1.each(imp_cache_implicits_decl)
 }
 
@@ -1222,9 +1247,9 @@ fn imp_impls_of_context(
       // [Id.Map.get] is [assert false] on a missing key.
       None => abort("Assert_failure: Impargs.impls_of_context")
       Some(NonMaxImplicit) =>
-        Some({ impl_pos, impl_expl: Manual, impl_max: false, impl_force: true })
+        Some({ impl_pos, impl_expl: Manual, impl_max: false, impl_force: true, })
       Some(MaxImplicit) =>
-        Some({ impl_pos, impl_expl: Manual, impl_max: true, impl_force: true })
+        Some({ impl_pos, impl_expl: Manual, impl_max: true, impl_force: true, })
       Some(Explicit) => None
     }
     res.push(st)
@@ -1235,7 +1260,7 @@ fn imp_impls_of_context(
 
 ///|
 fn imp_adjust_side_condition(
-  p : Int,
+  p : Int32,
   c : ImplicitSideCondition,
 ) -> ImplicitSideCondition {
   match c {
@@ -1246,7 +1271,7 @@ fn imp_adjust_side_condition(
 
 ///|
 fn imp_lift_argument_position(
-  p : Int,
+  p : Int32,
   a : ArgumentPosition,
 ) -> ArgumentPosition {
   match a {
@@ -1257,7 +1282,7 @@ fn imp_lift_argument_position(
 
 ///|
 fn imp_lift_explanation(
-  p : Int,
+  p : Int32,
   e : ImplicitExplanation,
 ) -> ImplicitExplanation {
   match e {
@@ -1274,7 +1299,7 @@ fn imp_lift_explanation(
 
 ///|
 fn imp_lift_implicits(
-  p : Int,
+  p : Int32,
   imp : ImplicitStatusInfo,
 ) -> ImplicitStatusInfo {
   let (na, n1, o) = imp.impl_pos
@@ -1307,22 +1332,20 @@ fn imp_discharge_implicits(o : ImpImplicitsObj) -> ImpImplicitsObj? raise {
     ImplMutualInductive(_, _) | ImplInteractive(_, _) | ImplConstant(_) => {
       // OCaml: [try ... with Not_found -> l]: [Global.section_instance]
       // of a reference not declared in the closing section.
-      let l2 = try {
-        l.map(p => {
-          let (gr, l) = p
-          let vars = @list.List(
-            @library.Global::section_instance(gr).map(c => match c {
+      let l2 = l.map(p => {
+        let (gr, l) = p
+        let vars = @list.List(
+          @library.Global::section_instance(gr).map(c => {
+            match c {
               Var(id) => id
               _ => abort("Anomaly: destVar: not a variable")
-            }),
-          )
-          let extra_impls = imp_impls_of_context(vars)
-          let newimpls = l.map(il => imp_add_section_impls(
-            vars, extra_impls, il,
-          ))
-          (gr, newimpls)
-        })
-      } catch {
+            }
+          }),
+        )
+        let extra_impls = imp_impls_of_context(vars)
+        let newimpls = l.map(il => imp_add_section_impls(vars, extra_impls, il))
+        (gr, newimpls)
+      }) catch {
         @library.NotFound => l
         e => raise e
       }
@@ -1333,7 +1356,7 @@ fn imp_discharge_implicits(o : ImpImplicitsObj) -> ImpImplicitsObj? raise {
 
 ///|
 /// [List.firstn n l]: [Failure "firstn"] if [l] is too short.
-fn[A] imp_firstn(n : Int, l : @list.List[A]) -> @list.List[A] raise {
+fn[A] imp_firstn(n : Int32, l : @list.List[A]) -> @list.List[A] raise {
   if n < 0 || l.length() < n {
     raise Failure("firstn")
   }
@@ -1358,10 +1381,9 @@ fn imp_rebuild_implicits(o : ImpImplicitsObj) -> ImpImplicitsObj raise {
       let newimpls = imp_compute_global_implicits(flags, ref_)
       (
         req,
-        @list.List::singleton((
-          ref_,
-          imp_map2(imp_merge_impls, oldimpls, newimpls),
-        )),
+        @list.List::singleton(
+          (ref_, imp_map2(imp_merge_impls, oldimpls, newimpls)),
+        ),
       )
     }
     ImplMutualInductive(kn, flags) => {
@@ -1393,10 +1415,9 @@ fn imp_rebuild_implicits(o : ImpImplicitsObj) -> ImpImplicitsObj raise {
       let l2 = match o {
         ImplAuto => {
           let newimpls = imp_compute_global_implicits(flags, ref_)
-          @list.List::singleton((
-            ref_,
-            imp_map2(imp_merge_impls, oldimpls, newimpls),
-          ))
+          @list.List::singleton(
+            (ref_, imp_map2(imp_merge_impls, oldimpls, newimpls)),
+          )
         }
         ImplManual(userimplsize) =>
           if flags.auto {
@@ -1405,10 +1426,9 @@ fn imp_rebuild_implicits(o : ImpImplicitsObj) -> ImpImplicitsObj raise {
             )
             let p = newimpls.1.length() - userimplsize
             let newimpls = (newimpls.0, imp_firstn(p, newimpls.1))
-            @list.List::singleton((
-              ref_,
-              oldimpls.map(o => imp_merge_impls(o, newimpls)),
-            ))
+            @list.List::singleton(
+              (ref_, oldimpls.map(o => imp_merge_impls(o, newimpls))),
+            )
           } else {
             @list.List::singleton((ref_, oldimpls))
           }
@@ -1428,14 +1448,15 @@ fn imp_classify_implicits(o : ImpImplicitsObj) -> @library.Substitutivity {
 
 ///|
 let imp_in_implicits : (ImpImplicitsObj) -> @clib.Dyn = @library.declare_object({
-  ..@library.default_object("IMPLICITS"),
-  cache_function: o => imp_cache_implicits(o),
-  load_function: (i, o) => imp_load_implicits(i, o),
-  subst_function: imp_subst_implicits,
-  classify_function: imp_classify_implicits,
-  discharge_function: o => imp_discharge_implicits(o),
-  rebuild_function: o => imp_rebuild_implicits(o),
-})
+    ..@library.default_object("IMPLICITS"),
+    cache_function: o => imp_cache_implicits(o),
+    load_function: (i, o) => imp_load_implicits(i, o),
+    subst_function: imp_subst_implicits,
+    classify_function: imp_classify_implicits,
+    discharge_function: o => imp_discharge_implicits(o),
+    rebuild_function: o => imp_rebuild_implicits(o),
+  },
+)
 
 ///|
 fn imp_is_local(local_ : Bool, ref_ : @kernel.GlobRef) -> Bool {
@@ -1458,7 +1479,7 @@ fn imp_declare_implicits_gen(
 /// [declare_implicits local ref]: declare the automatically computed
 /// implicit arguments of [ref] (as with "Implicit Arguments" on).
 pub fn declare_implicits(local_ : Bool, ref_ : @kernel.GlobRef) -> Unit raise {
-  let flags = { ..imp_implicit_args.val, auto: true }
+  let flags = { ..imp_implicit_args.val, auto: true, }
   let req = if imp_is_local(local_, ref_) {
     ImplLocal
   } else {
@@ -1509,7 +1530,7 @@ pub fn compute_implicits_with_manual(
   typ : @kernel.Constr,
   enriching : Bool,
   l : ManualImplicits,
-  silent? : Bool = true,
+  silent~ : Bool = true,
 ) -> @list.List[ImplicitStatus] raise @lib.UserError {
   let autoimpls = imp_compute_auto_implicits(
     env,
@@ -1529,15 +1550,17 @@ pub fn compute_implicits_with_manual(
 
 ///|
 fn imp_check_inclusion(
-  l : @list.List[(@list.List[(@kernel.Name, @pretyping.BindingKind)], Int)],
+  l : @list.List[(@list.List[(@kernel.Name, @pretyping.BindingKind)], Int32)],
 ) -> Unit raise @lib.UserError {
   // Check strict inclusion
-  fn aux(l : @list.List[Int]) -> Unit raise @lib.UserError {
+  fn aux(l : @list.List[Int32]) -> Unit raise @lib.UserError {
     match l {
       More(n1, tail=More(n2, tail=_) as nl) => {
         if n1 <= n2 {
           @lib.user_err(
-            @lib.str("Sequences of implicit arguments must be of different lengths."),
+            @lib.str(
+              "Sequences of implicit arguments must be of different lengths.",
+            ),
           )
         }
         aux(nl)
@@ -1591,10 +1614,12 @@ pub fn declare_manual_implicits(
     None => flags.auto
   }
   let autoimpls = imp_compute_auto_implicits(env, sigma, flags, enriching, t)
-  let l = @list.List::singleton((
-    DefaultImpArgs,
-    imp_set_manual_implicits(false, flags, enriching, autoimpls, l),
-  ))
+  let l = @list.List::singleton(
+    (
+      DefaultImpArgs,
+      imp_set_manual_implicits(false, flags, enriching, autoimpls, l),
+    ),
+  )
   let req = if imp_is_local(local_, ref_) {
     ImplLocal
   } else {
@@ -1634,7 +1659,7 @@ fn imp_compute_implicit_statuses(
   l : @list.List[(@kernel.Name, @pretyping.BindingKind)],
 ) -> @list.List[ImplicitStatus] raise @lib.UserError {
   fn aux(
-    i : Int,
+    i : Int32,
     autoimps : @list.List[ImplicitPosition],
     l : @list.List[(@kernel.Name, @pretyping.BindingKind)],
   ) -> @list.List[ImplicitStatus] raise @lib.UserError {
@@ -1692,10 +1717,11 @@ pub fn set_implicits(
     _ => {
       imp_check_rigidity(imp_is_rigid(env, sigma, t))
       // Sort by number of implicits, decreasing
-      let is_implicit = (p : (@kernel.Name, @pretyping.BindingKind)) => match
-        p.1 {
-        Explicit => false
-        _ => true
+      let is_implicit = (p : (@kernel.Name, @pretyping.BindingKind)) => {
+        match p.1 {
+          Explicit => false
+          _ => true
+        }
       }
       let arr = l
         .map(imps => (imps, imps.filter(is_implicit).length()))
@@ -1717,7 +1743,10 @@ pub fn set_implicits(
       for p in arr {
         let (imps, n) = p
         res.push(
-          (LessArgsThan(nargs - n), imp_compute_implicit_statuses(autoimpls, imps)),
+          (
+            LessArgsThan(nargs - n),
+            imp_compute_implicit_statuses(autoimpls, imps),
+          ),
         )
       }
       @list.List(res)
@@ -1737,11 +1766,11 @@ pub fn set_implicits(
 /// [extract_impargs_data impls]
 pub fn extract_impargs_data(
   impls : @list.List[ImplicitsList],
-) -> @list.List[((Int, Int)?, @list.List[ImplicitStatus])] {
+) -> @list.List[((Int32, Int32)?, @list.List[ImplicitStatus])] {
   fn aux(
-    p : Int,
+    p : Int32,
     l : @list.List[ImplicitsList],
-  ) -> @list.List[((Int, Int)?, @list.List[ImplicitStatus])] {
+  ) -> @list.List[((Int32, Int32)?, @list.List[ImplicitStatus])] {
     match l {
       More((DefaultImpArgs, imps), tail=_) =>
         @list.List::singleton((None, imps))
@@ -1762,7 +1791,7 @@ pub fn make_implicits_list(
 }
 
 ///|
-pub fn drop_first_implicits(p : Int, l : ImplicitsList) -> ImplicitsList {
+pub fn drop_first_implicits(p : Int32, l : ImplicitsList) -> ImplicitsList {
   if p == 0 {
     l
   } else {
@@ -1780,7 +1809,7 @@ pub fn drop_first_implicits(p : Int, l : ImplicitsList) -> ImplicitsList {
 
 ///|
 fn imp_chop_and_adjust(
-  n : Int,
+  n : Int32,
   l1 : @list.List[ImplicitStatus],
   l2 : @list.List[ImplicitStatus],
 ) -> (@list.List[ImplicitStatus], @list.List[ImplicitStatus]) {
@@ -1796,7 +1825,7 @@ fn imp_chop_and_adjust(
 
 ///|
 pub fn select_impargs_size(
-  n : Int,
+  n : Int32,
   l : @list.List[ImplicitsList],
 ) -> @list.List[ImplicitStatus] {
   match l {
@@ -1827,36 +1856,40 @@ pub fn select_stronger_impargs(
 /// impls]: [Ok] is OCaml's [Inl], [Err] (with a thunk for the lazy list)
 /// is [Inr].
 pub fn select_impargs_size_for_proj(
-  nexpectedparams~ : Int,
-  ngivenparams~ : Int,
-  nextraargs~ : Int,
+  nexpectedparams~ : Int32,
+  ngivenparams~ : Int32,
+  nextraargs~ : Int32,
   impls : @list.List[ImplicitsList],
 ) -> Result[
   (@list.List[ImplicitStatus], @list.List[ImplicitStatus]),
-  () -> @list.List[Int],
+  () -> @list.List[Int32],
 ] {
-  let split_implicit_params = (imps : @list.List[ImplicitStatus]) => if imps.is_empty() {
-    (nexpectedparams, @list.List([]), @list.List([]))
-  } else {
-    let (imps1, imps2) = imp_chop_and_adjust(
-      nexpectedparams,
-      @list.List([]),
-      imps,
-    )
-    let imps2 = match imps2 {
-      More(_, tail=imps2) => imps2
-      _ => @list.List([])
+  let split_implicit_params = (imps : @list.List[ImplicitStatus]) => {
+    if imps.is_empty() {
+      (nexpectedparams, @list.List([]), @list.List([]))
+    } else {
+      let (imps1, imps2) = imp_chop_and_adjust(
+        nexpectedparams,
+        @list.List([]),
+        imps,
+      )
+      let imps2 = match imps2 {
+        More(_, tail=imps2) => imps2
+        _ => @list.List([])
+      }
+      let nimps1 = nexpectedparams - imps1.filter(is_status_implicit).length()
+      // Force the main argument to be explicit
+      (nimps1, imps1.concat(@list.List::singleton(None)), imps2)
     }
-    let nimps1 = nexpectedparams - imps1.filter(is_status_implicit).length()
-    // Force the main argument to be explicit
-    (nimps1, imps1.concat(@list.List::singleton(None)), imps2)
   }
   let nallgivenargs = ngivenparams + nextraargs + 1
-  let little_enough_all_implicit = (il : ImplicitsList) => match il {
-    (DefaultImpArgs, impls) => Some(split_implicit_params(impls))
-    (LessArgsThan(r), impls) if nallgivenargs <= r =>
-      Some(split_implicit_params(impls))
-    _ => None
+  let little_enough_all_implicit = (il : ImplicitsList) => {
+    match il {
+      (DefaultImpArgs, impls) => Some(split_implicit_params(impls))
+      (LessArgsThan(r), impls) if nallgivenargs <= r =>
+        Some(split_implicit_params(impls))
+      _ => None
+    }
   }
   // Compute the implicit signatures with little enough implicit to match
   // the number of arguments
@@ -1873,7 +1906,7 @@ pub fn select_impargs_size_for_proj(
           // List.sort_uniq Int.compare (List.rev_map pi1 impls)
           let arr = impls.map(p => p.0).to_array()
           arr.sort()
-          let res : Array[Int] = []
+          let res : Array[Int32] = []
           for x in arr {
             if res.is_empty() || res[res.length() - 1] != x {
               res.push(x)
@@ -1888,13 +1921,12 @@ pub fn select_impargs_size_for_proj(
 ///|
 /// [impargs_for_proj ~nexpectedparams ~nextraargs imps]
 pub fn impargs_for_proj(
-  nexpectedparams~ : Int,
-  nextraargs~ : Int,
+  nexpectedparams~ : Int32,
+  nextraargs~ : Int32,
   imps : @list.List[ImplicitStatus],
 ) -> (@list.List[ImplicitStatus], @list.List[ImplicitStatus]) {
   // List.chop with [Failure _ -> imps, []]
-  let (imps1, imps2) = if nexpectedparams < 0 ||
-    imps.length() < nexpectedparams {
+  let (imps1, imps2) = if nexpectedparams < 0 || imps.length() < nexpectedparams {
     (imps, @list.List([]))
   } else {
     (imps.take(nexpectedparams), imps.drop(nexpectedparams))

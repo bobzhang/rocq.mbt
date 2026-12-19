@@ -13,23 +13,26 @@ priv struct TTree {
 }
 
 ///|
-let empty_ttree : TTree = { node: None, branch: @sorted_map.SortedMap::empty() }
+let empty_ttree : TTree = {
+  node: None,
+  branch: @sorted_map.SortedMap::empty(),
+}
 
 ///|
 fn ttree_add(ttree : TTree, str : String, translated : String) -> TTree {
-  fn insert(tt : TTree, i : Int) -> TTree {
+  fn insert(tt : TTree, i : Int32) -> TTree {
     if i == str.length() {
-      { node: Some(translated), branch: tt.branch }
+      { node: Some(translated), branch: tt.branch, }
     } else {
       let c = bch(str, i)
       let br = match tt.branch.get(c) {
         Some(tt2) => tt.branch.remove(c).insert(c, insert(tt2, i + 1))
         None => {
-          let tt2 = { node: None, branch: @sorted_map.SortedMap::empty() }
+          let tt2 = { node: None, branch: @sorted_map.SortedMap::empty(), }
           tt.branch.insert(c, insert(tt2, i + 1))
         }
       }
-      { node: tt.node, branch: br }
+      { node: tt.node, branch: br, }
     }
   }
 
@@ -40,16 +43,16 @@ fn ttree_add(ttree : TTree, str : String, translated : String) -> TTree {
 /// Removes a string from a dictionary: returns an equal dictionary if the
 /// word is not present.
 fn ttree_remove(ttree : TTree, str : String) -> TTree {
-  fn remove(tt : TTree, i : Int) -> TTree {
+  fn remove(tt : TTree, i : Int32) -> TTree {
     if i == str.length() {
-      { node: None, branch: tt.branch }
+      { node: None, branch: tt.branch, }
     } else {
       let c = bch(str, i)
       let br = match tt.branch.get(c) {
         Some(tt2) => tt.branch.remove(c).insert(c, remove(tt2, i + 1))
         None => tt.branch
       }
-      { node: tt.node, branch: br }
+      { node: tt.node, branch: br, }
     }
   }
 
@@ -79,9 +82,12 @@ fn ttree_find(ttree : TTree, str : String) -> TTree? {
 let token_tree : Ref[Ref[TTree]] = Ref(Ref(empty_ttree))
 
 ///|
-let outfun : Ref[(Bool, Bool, IndexEntry?, String) -> Unit raise] = Ref((_, _, _, _) => raise Failure(
-  "outfun not initialized",
-))
+let outfun : Ref[(Bool, Bool, IndexEntry?, String) -> Unit raise] = Ref((
+  _,
+  _,
+  _,
+  _,
+) => raise Failure("outfun not initialized"))
 
 // Translation automaton
 
@@ -124,7 +130,11 @@ priv enum SublexerState {
 let translation_state : Ref[SublexerState] = Ref(Neutral)
 
 ///|
-fn buffer_char(is_symbolchar : Bool, ctag : IndexEntry?, c : Char) -> Unit raise {
+fn buffer_char(
+  is_symbolchar : Bool,
+  ctag : IndexEntry?,
+  c : Char,
+) -> Unit raise {
   let restart_buffering = () => {
     let tt = match ttree_descend(token_tree.val.val, c) {
       Some(tt) => tt

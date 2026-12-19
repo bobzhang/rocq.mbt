@@ -459,7 +459,7 @@ fn cass_local_binders_of_decls(
       NoCoercion => ()
       AddCoercion =>
         for id in idl.rev() {
-          coercions = coercions.add(id.v)
+          coercions = coercions.insert(id.v)
         }
     }
     let make_name = (id : Lident) => {

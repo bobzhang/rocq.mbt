@@ -5,7 +5,7 @@
 // types: RingInfo FieldInfo
 
 ///|
-pub impl @clib.VoCodec for RingInfo with vo_encode(self, w) {
+pub impl @clib.VoCodec for RingInfo with fn vo_encode(self, w) {
   @clib.vo_encode(self.ring_name, w)
   @clib.vo_encode(self.ring_carrier, w)
   @clib.vo_encode(self.ring_req, w)
@@ -22,7 +22,7 @@ pub impl @clib.VoCodec for RingInfo with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for RingInfo with vo_decode(r) {
+pub impl @clib.VoCodec for RingInfo with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
@@ -36,11 +36,25 @@ pub impl @clib.VoCodec for RingInfo with vo_decode(r) {
   let a10 = @clib.vo_decode(r)
   let a11 = @clib.vo_decode(r)
   let a12 = @clib.vo_decode(r)
-  RingInfo::{ ring_name: a0, ring_carrier: a1, ring_req: a2, ring_setoid: a3, ring_ext: a4, ring_morph: a5, ring_th: a6, ring_cst_tac: a7, ring_pow_tac: a8, ring_lemma1: a9, ring_lemma2: a10, ring_pre_tac: a11, ring_post_tac: a12 }
+  RingInfo::{
+    ring_name: a0,
+    ring_carrier: a1,
+    ring_req: a2,
+    ring_setoid: a3,
+    ring_ext: a4,
+    ring_morph: a5,
+    ring_th: a6,
+    ring_cst_tac: a7,
+    ring_pow_tac: a8,
+    ring_lemma1: a9,
+    ring_lemma2: a10,
+    ring_pre_tac: a11,
+    ring_post_tac: a12,
+  }
 }
 
 ///|
-pub impl @clib.VoCodec for FieldInfo with vo_encode(self, w) {
+pub impl @clib.VoCodec for FieldInfo with fn vo_encode(self, w) {
   @clib.vo_encode(self.field_name, w)
   @clib.vo_encode(self.field_carrier, w)
   @clib.vo_encode(self.field_req, w)
@@ -56,7 +70,7 @@ pub impl @clib.VoCodec for FieldInfo with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for FieldInfo with vo_decode(r) {
+pub impl @clib.VoCodec for FieldInfo with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
@@ -69,5 +83,18 @@ pub impl @clib.VoCodec for FieldInfo with vo_decode(r) {
   let a9 = @clib.vo_decode(r)
   let a10 = @clib.vo_decode(r)
   let a11 = @clib.vo_decode(r)
-  FieldInfo::{ field_name: a0, field_carrier: a1, field_req: a2, field_cst_tac: a3, field_pow_tac: a4, field_ok: a5, field_simpl_eq_ok: a6, field_simpl_ok: a7, field_simpl_eq_in_ok: a8, field_cond: a9, field_pre_tac: a10, field_post_tac: a11 }
+  FieldInfo::{
+    field_name: a0,
+    field_carrier: a1,
+    field_req: a2,
+    field_cst_tac: a3,
+    field_pow_tac: a4,
+    field_ok: a5,
+    field_simpl_eq_ok: a6,
+    field_simpl_ok: a7,
+    field_simpl_eq_in_ok: a8,
+    field_cond: a9,
+    field_pre_tac: a10,
+    field_post_tac: a11,
+  }
 }

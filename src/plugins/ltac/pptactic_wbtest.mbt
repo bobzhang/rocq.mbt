@@ -8,10 +8,9 @@ test "pptactic: pr_non_empty_arg prints its argument twice" {
   // not empty: the comments extracted by the first call (when beautifying)
   // are lost
   @printing.beautify_comments.val = @list.List([((1, 3), "(*a*)")])
-  let pr = (id : String) => @printing.pr_with_comments(
-    loc=@lib.Loc::make_loc(5, 6),
-    @lib.str(id),
-  )
+  let pr = (id : String) => {
+    @printing.pr_with_comments(loc=@lib.Loc::make_loc(5, 6), @lib.str(id))
+  }
   let pp = pptac_pr_non_empty_arg(pr, "H")
   let left = @printing.beautify_comments.val
   @printing.beautify_comments.val = @list.List([])
@@ -34,7 +33,9 @@ test "pptactic: pr_hyp_location prints the occurrences first" {
   ) = (
     (
       OnlyOccurrences(
-        @list.List([ArgVar(@lib.CAst::make(loc=@lib.Loc::make_loc(10, 11), "n"))]),
+        @list.List([
+          ArgVar(@lib.CAst::make(loc=@lib.Loc::make_loc(10, 11), "n")),
+        ]),
       ),
       @lib.CAst::make(loc=@lib.Loc::make_loc(5, 6), "H"),
     ),

@@ -46,13 +46,13 @@ pub fn[A] repr_to(r : FfiRepr[A], x : Valexpr) -> A {
 ///|
 /// [make_repr r_of r_to]
 pub fn[A] make_repr(r_of : (A) -> Valexpr, r_to : (Valexpr) -> A) -> FfiRepr[A] {
-  { r_of, r_to }
+  { r_of, r_to, }
 }
 
 ///|
 /// [map_repr f g r]
 pub fn[A, B] map_repr(f : (A) -> B, g : (B) -> A, r : FfiRepr[A]) -> FfiRepr[B] {
-  { r_of: x => (r.r_of)(g(x)), r_to: x => f((r.r_to)(x)) }
+  { r_of: x => (r.r_of)(g(x)), r_to: x => f((r.r_to)(x)), }
 }
 
 ///|
@@ -104,7 +104,7 @@ pub let val_matching_context : @clib.DynTag[@pretyping.MatchingContext] = val_cr
 pub let val_pp : @clib.DynTag[@lib.Pp] = val_create("pp")
 
 ///|
-pub let val_evar : @clib.DynTag[Int] = val_create("evar")
+pub let val_evar : @clib.DynTag[Int32] = val_create("evar")
 
 ///|
 pub let val_sort : @clib.DynTag[@kernel.Sort] = val_create("sort")
@@ -173,9 +173,7 @@ pub let val_expected_type : @clib.DynTag[@pretyping.TypingConstraint] = val_crea
 )
 
 ///|
-pub let val_reduction : @clib.DynTag[@tactics.RedExpr] = val_create(
-  "reduction",
-)
+pub let val_reduction : @clib.DynTag[@tactics.RedExpr] = val_create("reduction")
 
 ///|
 pub let val_rewstrategy : @clib.DynTag[@tactics.Strategy] = val_create(
@@ -204,7 +202,7 @@ pub(all) suberror LtacError {
 
 ///|
 /// [valexpr]
-pub let valexpr : FfiRepr[Valexpr] = { r_of: obj => obj, r_to: obj => obj }
+pub let valexpr : FfiRepr[Valexpr] = { r_of: obj => obj, r_to: obj => obj, }
 
 ///|
 pub fn of_unit(_ : Unit) -> Valexpr {
@@ -220,15 +218,15 @@ pub fn to_unit(v : Valexpr) -> Unit {
 }
 
 ///|
-pub let unit : FfiRepr[Unit] = { r_of: of_unit, r_to: to_unit }
+pub let unit : FfiRepr[Unit] = { r_of: of_unit, r_to: to_unit, }
 
 ///|
-pub fn of_int(n : Int) -> Valexpr {
+pub fn of_int(n : Int32) -> Valexpr {
   ValInt(n)
 }
 
 ///|
-pub fn to_int(v : Valexpr) -> Int {
+pub fn to_int(v : Valexpr) -> Int32 {
   match v {
     ValInt(n) => n
     _ => abort("Tac2ffi.to_int: assertion failed")
@@ -236,7 +234,7 @@ pub fn to_int(v : Valexpr) -> Int {
 }
 
 ///|
-pub let int : FfiRepr[Int] = { r_of: of_int, r_to: to_int }
+pub let int : FfiRepr[Int32] = { r_of: of_int, r_to: to_int, }
 
 ///|
 pub fn of_bool(b : Bool) -> Valexpr {
@@ -257,7 +255,7 @@ pub fn to_bool(v : Valexpr) -> Bool {
 }
 
 ///|
-pub let bool : FfiRepr[Bool] = { r_of: of_bool, r_to: to_bool }
+pub let bool : FfiRepr[Bool] = { r_of: of_bool, r_to: to_bool, }
 
 ///|
 pub fn of_char(n : Byte) -> Valexpr {
@@ -276,7 +274,7 @@ pub fn to_char(v : Valexpr) -> Byte {
 }
 
 ///|
-pub let char : FfiRepr[Byte] = { r_of: of_char, r_to: to_char }
+pub let char : FfiRepr[Byte] = { r_of: of_char, r_to: to_char, }
 
 ///|
 pub fn of_bytes(s : FixedArray[Byte]) -> Valexpr {
@@ -292,7 +290,7 @@ pub fn to_bytes(v : Valexpr) -> FixedArray[Byte] {
 }
 
 ///|
-pub let bytes : FfiRepr[FixedArray[Byte]] = { r_of: of_bytes, r_to: to_bytes }
+pub let bytes : FfiRepr[FixedArray[Byte]] = { r_of: of_bytes, r_to: to_bytes, }
 
 ///|
 /// The UTF-8 bytes of a string ([Bytes.of_string]).
@@ -322,7 +320,7 @@ pub fn to_string(v : Valexpr) -> String {
 }
 
 ///|
-pub let string : FfiRepr[String] = { r_of: of_string, r_to: to_string }
+pub let string : FfiRepr[String] = { r_of: of_string, r_to: to_string, }
 
 ///|
 pub fn[A] of_list(f : (A) -> Valexpr, l : @list.List[A]) -> Valexpr {
@@ -351,7 +349,7 @@ pub fn[A] to_list(f : (Valexpr) -> A, v : Valexpr) -> @list.List[A] {
 
 ///|
 pub fn[A] list(r : FfiRepr[A]) -> FfiRepr[@list.List[A]] {
-  { r_of: l => of_list(r.r_of, l), r_to: l => to_list(r.r_to, l) }
+  { r_of: l => of_list(r.r_of, l), r_to: l => to_list(r.r_to, l), }
 }
 
 ///|
@@ -360,7 +358,7 @@ pub fn of_closure(cls : Closure) -> Valexpr {
 }
 
 ///|
-pub let closure : FfiRepr[Closure] = { r_of: of_closure, r_to: to_closure }
+pub let closure : FfiRepr[Closure] = { r_of: of_closure, r_to: to_closure, }
 
 ///|
 /// [('a, 'b) fun1 = 'a -> 'b Proofview.tactic]
@@ -385,7 +383,12 @@ pub fn[A, B] to_fun1(
   to_res : (Valexpr) -> B,
   f : Valexpr,
 ) -> (A) -> @engine.Tactic[B] raise {
-  x => @engine.tcl_map(x => to_res(x), apply(to_closure(f), @list.List([of_arg(x)])))
+  x => {
+    @engine.tcl_map(
+      x => to_res(x),
+      apply(to_closure(f), @list.List([of_arg(x)])),
+    )
+  }
 }
 
 ///|
@@ -393,7 +396,10 @@ pub fn[A, B] fun1(
   arg : FfiRepr[A],
   res : FfiRepr[B],
 ) -> FfiRepr[(A) -> @engine.Tactic[B] raise] {
-  { r_of: f => of_fun1(arg.r_to, res.r_of, f), r_to: f => to_fun1(arg.r_of, res.r_to, f) }
+  {
+    r_of: f => of_fun1(arg.r_to, res.r_of, f),
+    r_to: f => to_fun1(arg.r_of, res.r_to, f),
+  }
 }
 
 ///|
@@ -426,10 +432,12 @@ pub fn[A, B, C] to_fun2(
   to_res : (Valexpr) -> C,
   f : Valexpr,
 ) -> (A, B) -> @engine.Tactic[C] raise {
-  (x, y) => @engine.tcl_map(
-    x => to_res(x),
-    apply(to_closure(f), @list.List([of_arg1(x), of_arg2(y)])),
-  )
+  (x, y) => {
+    @engine.tcl_map(
+      x => to_res(x),
+      apply(to_closure(f), @list.List([of_arg1(x), of_arg2(y)])),
+    )
+  }
 }
 
 ///|
@@ -474,10 +482,12 @@ pub fn[A, B, C, D] to_fun3(
   to_res : (Valexpr) -> D,
   f : Valexpr,
 ) -> (A, B, C) -> @engine.Tactic[D] raise {
-  (x, y, z) => @engine.tcl_map(
-    x => to_res(x),
-    apply(to_closure(f), @list.List([of_arg1(x), of_arg2(y), of_arg3(z)])),
-  )
+  (x, y, z) => {
+    @engine.tcl_map(
+      x => to_res(x),
+      apply(to_closure(f), @list.List([of_arg1(x), of_arg2(y), of_arg3(z)])),
+    )
+  }
 }
 
 ///|
@@ -512,7 +522,7 @@ pub fn[A] to_ext(tag : @clib.DynTag[A], v : Valexpr) -> A {
 
 ///|
 pub fn[A] repr_ext(tag : @clib.DynTag[A]) -> FfiRepr[A] {
-  { r_of: e => of_ext(tag, e), r_to: e => to_ext(tag, e) }
+  { r_of: e => of_ext(tag, e), r_to: e => to_ext(tag, e), }
 }
 
 ///|
@@ -596,17 +606,17 @@ pub fn to_pattern(c : Valexpr) -> @pretyping.ConstrPattern {
 pub let pattern : FfiRepr[@pretyping.ConstrPattern] = repr_ext(val_pattern)
 
 ///|
-pub fn of_evar(ev : Int) -> Valexpr {
+pub fn of_evar(ev : Int32) -> Valexpr {
   of_ext(val_evar, ev)
 }
 
 ///|
-pub fn to_evar(ev : Valexpr) -> Int {
+pub fn to_evar(ev : Valexpr) -> Int32 {
   to_ext(val_evar, ev)
 }
 
 ///|
-pub let evar : FfiRepr[Int] = repr_ext(val_evar)
+pub let evar : FfiRepr[Int32] = repr_ext(val_evar)
 
 ///|
 pub fn of_sort(s : @kernel.Sort) -> Valexpr {
@@ -668,7 +678,7 @@ pub fn to_exninfo(v : Valexpr) -> ExnInfo {
 }
 
 ///|
-pub let exninfo : FfiRepr[ExnInfo] = { r_of: of_exninfo, r_to: to_exninfo }
+pub let exninfo : FfiRepr[ExnInfo] = { r_of: of_exninfo, r_to: to_exninfo, }
 
 ///|
 /// [of_err]. Invariant: no [LtacError] should be put into a value with tag
@@ -708,7 +718,7 @@ pub fn to_exn(c : Valexpr) -> IExn {
 }
 
 ///|
-pub let exn : FfiRepr[IExn] = { r_of: of_exn, r_to: to_exn }
+pub let exn : FfiRepr[IExn] = { r_of: of_exn, r_to: to_exn, }
 
 ///|
 pub fn[A] of_result(of_ok : (A) -> Valexpr, r : Result[A, IExn]) -> Valexpr {
@@ -729,7 +739,7 @@ pub fn[A] to_result(to_ok : (Valexpr) -> A, v : Valexpr) -> Result[A, IExn] {
 
 ///|
 pub fn[A] result(ok : FfiRepr[A]) -> FfiRepr[Result[A, IExn]] {
-  { r_of: r => of_result(ok.r_of, r), r_to: v => to_result(ok.r_to, v) }
+  { r_of: r => of_result(ok.r_of, r), r_to: v => to_result(ok.r_to, v), }
 }
 
 ///|
@@ -751,7 +761,7 @@ pub fn[A] to_option(f : (Valexpr) -> A, v : Valexpr) -> A? {
 
 ///|
 pub fn[A] option(r : FfiRepr[A]) -> FfiRepr[A?] {
-  { r_of: l => of_option(r.r_of, l), r_to: l => to_option(r.r_to, l) }
+  { r_of: l => of_option(r.r_of, l), r_to: l => to_option(r.r_to, l), }
 }
 
 ///|
@@ -781,12 +791,20 @@ pub fn to_tuple(v : Valexpr) -> Array[Valexpr] {
 }
 
 ///|
-pub fn[A, B] of_pair(f : (A) -> Valexpr, g : (B) -> Valexpr, p : (A, B)) -> Valexpr {
+pub fn[A, B] of_pair(
+  f : (A) -> Valexpr,
+  g : (B) -> Valexpr,
+  p : (A, B),
+) -> Valexpr {
   ValBlk(0, [f(p.0), g(p.1)])
 }
 
 ///|
-pub fn[A, B] to_pair(f : (Valexpr) -> A, g : (Valexpr) -> B, v : Valexpr) -> (A, B) {
+pub fn[A, B] to_pair(
+  f : (Valexpr) -> A,
+  g : (Valexpr) -> B,
+  v : Valexpr,
+) -> (A, B) {
   match v {
     ValBlk(0, [x, y]) => (f(x), g(y))
     _ => abort("Tac2ffi.to_pair: assertion failed")
@@ -851,16 +869,16 @@ pub fn[A] to_array(f : (Valexpr) -> A, v : Valexpr) -> Array[A] {
 
 ///|
 pub fn[A] array(r : FfiRepr[A]) -> FfiRepr[Array[A]] {
-  { r_of: l => of_array(r.r_of, l), r_to: l => to_array(r.r_to, l) }
+  { r_of: l => of_array(r.r_of, l), r_to: l => to_array(r.r_to, l), }
 }
 
 ///|
-pub fn of_block(b : (Int, Array[Valexpr])) -> Valexpr {
+pub fn of_block(b : (Int32, Array[Valexpr])) -> Valexpr {
   ValBlk(b.0, b.1)
 }
 
 ///|
-pub fn to_block(v : Valexpr) -> (Int, Array[Valexpr]) {
+pub fn to_block(v : Valexpr) -> (Int32, Array[Valexpr]) {
   match v {
     ValBlk(n, args) => (n, args)
     _ => abort("Tac2ffi.to_block: assertion failed")
@@ -868,7 +886,10 @@ pub fn to_block(v : Valexpr) -> (Int, Array[Valexpr]) {
 }
 
 ///|
-pub let block : FfiRepr[(Int, Array[Valexpr])] = { r_of: of_block, r_to: to_block }
+pub let block : FfiRepr[(Int32, Array[Valexpr])] = {
+  r_of: of_block,
+  r_to: to_block,
+}
 
 ///|
 pub fn of_open(o : (@kernel.KerName, Array[Valexpr])) -> Valexpr {
@@ -900,7 +921,7 @@ pub fn to_free(x : Valexpr) -> @engine.Fresh {
 }
 
 ///|
-pub let free : FfiRepr[@engine.Fresh] = { r_of: of_free, r_to: to_free }
+pub let free : FfiRepr[@engine.Fresh] = { r_of: of_free, r_to: to_free, }
 
 ///|
 pub fn of_uint63(n : Int64) -> Valexpr {
@@ -913,7 +934,7 @@ pub fn to_uint63(x : Valexpr) -> Int64 {
 }
 
 ///|
-pub let uint63 : FfiRepr[Int64] = { r_of: of_uint63, r_to: to_uint63 }
+pub let uint63 : FfiRepr[Int64] = { r_of: of_uint63, r_to: to_uint63, }
 
 ///|
 pub fn of_float(f : Double) -> Valexpr {
@@ -926,7 +947,7 @@ pub fn to_float(x : Valexpr) -> Double {
 }
 
 ///|
-pub let float : FfiRepr[Double] = { r_of: of_float, r_to: to_float }
+pub let float : FfiRepr[Double] = { r_of: of_float, r_to: to_float, }
 
 ///|
 pub fn of_pstring(s : Bytes) -> Valexpr {
@@ -939,7 +960,7 @@ pub fn to_pstring(x : Valexpr) -> Bytes {
 }
 
 ///|
-pub let pstring : FfiRepr[Bytes] = { r_of: of_pstring, r_to: to_pstring }
+pub let pstring : FfiRepr[Bytes] = { r_of: of_pstring, r_to: to_pstring, }
 
 ///|
 pub fn of_transparent_state(c : @kernel.TransparentState) -> Valexpr {
@@ -1195,25 +1216,16 @@ pub let strategy_level : FfiRepr[@kernel.OracleLevel] = {
 }
 
 ///|
-pub let err_notfocussed : Error = LtacError(
-  t2ffi_rocq_core("Not_focussed"),
-  [],
-)
+pub let err_notfocussed : Error = LtacError(t2ffi_rocq_core("Not_focussed"), [])
 
 ///|
-pub let err_outofbounds : Error = LtacError(
-  t2ffi_rocq_core("Out_of_bounds"),
-  [],
-)
+pub let err_outofbounds : Error = LtacError(t2ffi_rocq_core("Out_of_bounds"), [])
 
 ///|
 pub let err_notfound : Error = LtacError(t2ffi_rocq_core("Not_found"), [])
 
 ///|
-pub let err_matchfailure : Error = LtacError(
-  t2ffi_rocq_core("Match_failure"),
-  [],
-)
+pub let err_matchfailure : Error = LtacError(t2ffi_rocq_core("Match_failure"), [])
 
 ///|
 pub let err_division_by_zero : Error = LtacError(
@@ -1223,7 +1235,5 @@ pub let err_division_by_zero : Error = LtacError(
 
 ///|
 pub fn err_invalid_arg(msg : @lib.Pp) -> Error {
-  LtacError(t2ffi_rocq_core("Invalid_argument"), [
-    of_option(of_pp, Some(msg)),
-  ])
+  LtacError(t2ffi_rocq_core("Invalid_argument"), [of_option(of_pp, Some(msg))])
 }

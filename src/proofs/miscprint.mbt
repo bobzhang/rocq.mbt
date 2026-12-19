@@ -35,7 +35,10 @@ fn[A] pr_intro_pattern_action(
     IntroOrAndPattern(pll) => pr_or_and_intro_pattern(prc, pll)
     IntroInjection(pl) =>
       @lib.str("[=") +
-      @lib.hv(0, @lib.prlist_with_sep(@lib.spc, x => pr_intro_pattern(prc, x), pl)) +
+      @lib.hv(
+        0,
+        @lib.prlist_with_sep(@lib.spc, x => pr_intro_pattern(prc, x), pl),
+      ) +
       @lib.str("]")
     IntroApplyOn(c, pat) =>
       pr_intro_pattern(prc, pat) + @lib.str("%") + prc(c.v)
@@ -64,11 +67,9 @@ pub fn[A] pr_or_and_intro_pattern(
         0,
         @lib.prlist_with_sep(
           @lib.pr_bar,
-          pl => @lib.prlist_with_sep(
-            @lib.spc,
-            x => pr_intro_pattern(prc, x),
-            pl,
-          ),
+          pl => {
+            @lib.prlist_with_sep(@lib.spc, x => pr_intro_pattern(prc, x), pl)
+          },
           pll,
         ),
       ) +

@@ -40,7 +40,7 @@ pub type Entry = @list.List[
 ///|
 /// Proofview.proofview: the list of focused goals together with the
 /// [evar_map] context.
-pub fn proofview(p : Proofview) -> (@list.List[Int], EvarMap) {
+pub fn proofview(p : Proofview) -> (@list.List[Int32], EvarMap) {
   (p.comb.map(drop_state), p.solution)
 }
 
@@ -49,26 +49,21 @@ pub fn proofview(p : Proofview) -> (@list.List[Int], EvarMap) {
 pub fn compact(el : Entry, pv : Proofview) -> (Entry, Proofview) {
   let solution = pv.solution
   let nf = (c : @kernel.Constr) => nf_evar(solution, c)
-  let nf0 = (c : @kernel.Constr) => to_constr(
-    abort_on_undefined_evars=false,
-    solution,
-    c,
-  )
-  let nf_hyps = (hyps : @kernel.NamedContextVal) => hyps.map((status, d) => (
-    status,
-    d.map(nf0),
-  ))
+  let nf0 = (c : @kernel.Constr) => {
+    to_constr(abort_on_undefined_evars=false, solution, c)
+  }
+  let nf_hyps = (hyps : @kernel.NamedContextVal) => {
+    hyps.map((status, d) => (status, d.map(nf0)))
+  }
   let size = solution.fold((_, _, i) => i + 1, 0)
   let new_el = el.map(e => (nf_hyps(e.0), nf(e.1), nf(e.2)))
   let pruned_solution = solution.drop_all_defined()
-  let new_solution = pruned_solution.raw_map_undefined((_, ei) => map_evar_info(
-    nf, ei,
-  ))
+  let new_solution = pruned_solution.raw_map_undefined((_, ei) => {
+    map_evar_info(nf, ei)
+  })
   let new_size = new_solution.fold((_, _, i) => i + 1, 0)
-  @lib.Feedback::msg_info(
-    @lib.str("Evars: \{size} -> \{new_size}\n"),
-  )
-  (new_el, { ..pv, solution: new_solution })
+  @lib.Feedback::msg_info(@lib.str("Evars: \{size} -> \{new_size}\n"))
+  (new_el, { ..pv, solution: new_solution, })
 }
 
 // Starting and querying a proof view -------------------------------------------------
@@ -103,7 +98,7 @@ pub fn dependent_init(
   fn aux(t : Telescope) -> (Entry, Proofview) raise @library.NotFound {
     match t {
       TNil(sigma) =>
-        (@list.List([]), { solution: sigma, comb: @list.List([]) })
+        (@list.List([]), { solution: sigma, comb: @list.List([]), })
       TCons(env, sigma, typ, t) => {
         let (sigma, econstr) = new_evar(
           env,
@@ -118,7 +113,13 @@ pub fn dependent_init(
         }
         let (ret, pv) = aux(t(sigma, econstr))
         let entry = ret.prepend((env.named_context_val(), econstr, typ))
-        (entry, { solution: pv.solution, comb: pv.comb.prepend(with_empty_state(gl)) })
+        (
+          entry,
+          {
+            solution: pv.solution,
+            comb: pv.comb.prepend(with_empty_state(gl)),
+          },
+        )
       }
     }
   }
@@ -137,10 +138,14 @@ pub fn proofview_init(
   sigma : EvarMap,
   l : @list.List[(@kernel.Env, @kernel.Constr)],
 ) -> (Entry, Proofview) raise @library.NotFound {
-  fn aux(sigma : EvarMap, l : @list.List[(@kernel.Env, @kernel.Constr)]) -> Telescope {
+  fn aux(
+    sigma : EvarMap,
+    l : @list.List[(@kernel.Env, @kernel.Constr)],
+  ) -> Telescope {
     match l {
       Empty => TNil(sigma)
-      More((env, g), tail=l) => TCons(env, sigma, g, (sigma, _) => aux(sigma, l))
+      More((env, g), tail=l) =>
+        TCons(env, sigma, g, (sigma, _) => aux(sigma, l))
     }
   }
 
@@ -172,7 +177,10 @@ fn return_constr(pv : Proofview, c : @kernel.Constr) -> @kernel.Constr {
 
 ///|
 /// Proofview.partial_proof
-pub fn partial_proof(entry : Entry, pv : Proofview) -> @list.List[@kernel.Constr] {
+pub fn partial_proof(
+  entry : Entry,
+  pv : Proofview,
+) -> @list.List[@kernel.Constr] {
   entry.map(e => return_constr(pv, e.1))
 }
 
@@ -191,10 +199,10 @@ fn cleared_alias(evd : EvarMap, g : GoalWithState) -> GoalWithState? {
 ///|
 /// [undefined_evars defs l] is the list of goals in [l] which are still
 /// unsolved (after advancing cleared goals). Note that order matters.
-fn undefined_evars(defs : EvarMap, l : @list.List[Int]) -> @list.List[Int] {
+fn undefined_evars(defs : EvarMap, l : @list.List[Int32]) -> @list.List[Int32] {
   let arr = l.to_array()
-  let mut seen : @sorted_set.SortedSet[Int] = @sorted_set.SortedSet::empty()
-  let mut ans : @list.List[Int] = @list.List([])
+  let mut seen : @sorted_set.SortedSet[Int32] = @sorted_set.SortedSet::empty()
+  let mut ans : @list.List[Int32] = @list.List([])
   for i = arr.length() - 1; i >= 0; i = i - 1 {
     match advance(defs, arr[i]) {
       None => ()
@@ -214,7 +222,7 @@ fn undefined(
   l : @list.List[GoalWithState],
 ) -> @list.List[GoalWithState] {
   let arr = l.to_array()
-  let mut seen : @sorted_set.SortedSet[Int] = @sorted_set.SortedSet::empty()
+  let mut seen : @sorted_set.SortedSet[Int32] = @sorted_set.SortedSet::empty()
   let mut ans : @list.List[GoalWithState] = @list.List([])
   for i = arr.length() - 1; i >= 0; i = i - 1 {
     match cleared_alias(defs, arr[i]) {
@@ -247,7 +255,7 @@ pub type FocusContext = (@list.List[GoalWithState], @list.List[GoalWithState])
 pub fn focus_context(
   sigma : EvarMap,
   fc : FocusContext,
-) -> (@list.List[Int], @list.List[Int]) {
+) -> (@list.List[Int32], @list.List[Int32]) {
   (
     undefined_evars(sigma, fc.0.map(drop_state)),
     undefined_evars(sigma, fc.1.map(drop_state)),
@@ -257,7 +265,7 @@ pub fn focus_context(
 ///|
 /// CList.goto: [(rev prefix, rest)] where [prefix] has length [n].
 fn[A] list_goto(
-  n : Int,
+  n : Int32,
   l : @list.List[A],
 ) -> (@list.List[A], @list.List[A]) raise IndexOutOfRange {
   if n < 0 {
@@ -279,7 +287,7 @@ fn[A] list_goto(
 
 ///|
 fn[A] list_chop(
-  n : Int,
+  n : Int32,
   l : @list.List[A],
 ) -> (@list.List[A], @list.List[A]) raise IndexOutOfRange {
   let (rev_left, right) = list_goto(n, l)
@@ -288,8 +296,8 @@ fn[A] list_chop(
 
 ///|
 fn focus_sublist(
-  i : Int,
-  j : Int,
+  i : Int32,
+  j : Int32,
   l : @list.List[GoalWithState],
 ) -> (@list.List[GoalWithState], FocusContext) raise IndexOutOfRange {
   let (left, sub_right) = list_goto(i - 1, l)
@@ -309,12 +317,12 @@ fn unfocus_sublist(
 /// Proofview.focus: focuses on the goals from index [i] to index [j]
 /// (inclusive, goals are indexed from 1).
 pub fn focus(
-  i : Int,
-  j : Int,
+  i : Int32,
+  j : Int32,
   sp : Proofview,
 ) -> (Proofview, FocusContext) raise IndexOutOfRange {
   let (new_comb, ctx) = focus_sublist(i, j, sp.comb)
-  ({ ..sp, comb: new_comb }, ctx)
+  ({ ..sp, comb: new_comb, }, ctx)
 }
 
 ///|
@@ -323,7 +331,7 @@ pub fn focus(
 fn find_evar_in_pv(
   id : @library.Qualid,
   pv : Proofview,
-) -> (Int, Int?) raise {
+) -> (Int32, Int32?) raise {
   let ev = match pv.solution.evar_key(id) {
     Some(ev) => ev
     None => raise @library.NotFound
@@ -341,7 +349,7 @@ fn find_evar_in_pv(
 ///|
 /// Proofview.unfocus
 pub fn unfocus(fc : FocusContext, sp : Proofview) -> Proofview {
-  { ..sp, comb: undefined(sp.solution, unfocus_sublist(fc, sp.comb)) }
+  { ..sp, comb: undefined(sp.solution, unfocus_sublist(fc, sp.comb)), }
 }
 
 // The tactic monad --------------------------------------------------------------------
@@ -355,7 +363,7 @@ pub fn[A] apply(
   t : Tactic[A],
   sp : Proofview,
 ) -> (A, Proofview, @kernel.Env, Bool, InfoTree) raise {
-  let r = logical_run(p_param, t, { trace: false, name, poly }, (sp, env)) catch {
+  let r = logical_run(p_param, t, { trace: false, name, poly, }, (sp, env)) catch {
     Exception(e) => raise e
     e => raise e
   }
@@ -433,9 +441,9 @@ pub fn[A, B, C] tac_list_fold_left2(
     (Empty, Empty) => tcl_unit(x)
     (More(a, tail=Empty), More(b, tail=Empty)) => f(x, a, b)
     (More(a1, tail=More(a2, tail=l1)), More(b1, tail=More(b2, tail=l2))) =>
-      tcl_bind(f(x, a1, b1), x2 => tcl_bind(f(x2, a2, b2), x3 => tac_list_fold_left2(
-        err, f, x3, l1, l2,
-      )))
+      tcl_bind(f(x, a1, b1), x2 => {
+        tcl_bind(f(x2, a2, b2), x3 => tac_list_fold_left2(err, f, x3, l1, l2))
+      })
     _ => err
   }
 }
@@ -449,7 +457,9 @@ pub fn[A, B] tac_list_map(
   match l {
     Empty => tcl_unit(@list.List([]))
     More(a, tail=l) =>
-      tcl_bind(f(a), x => tcl_map((r : @list.List[B]) => r.prepend(x), tac_list_map(f, l)))
+      tcl_bind(f(a), x => {
+        tcl_map((r : @list.List[B]) => r.prepend(x), tac_list_map(f, l))
+      })
   }
 }
 
@@ -492,9 +502,11 @@ pub fn[A] tcl_orelse(
   t1 : Tactic[A],
   t2 : (Error) -> Tactic[A] raise,
 ) -> Tactic[A] {
-  tcl_bind(BackState::split(t1), r => match r {
-    Err(e) => t2(e)
-    Ok((a, t1b)) => BackState::plus(tcl_unit(a), t1b)
+  tcl_bind(BackState::split(t1), r => {
+    match r {
+      Err(e) => t2(e)
+      Ok((a, t1b)) => BackState::plus(tcl_unit(a), t1b)
+    }
   })
 }
 
@@ -505,9 +517,11 @@ pub fn[A, B] tcl_ifcatch(
   s : (A) -> Tactic[B] raise,
   f : (Error) -> Tactic[B] raise,
 ) -> Tactic[B] {
-  tcl_bind(BackState::split(a), r => match r {
-    Err(e) => f(e)
-    Ok((x, a2)) => BackState::plus(s(x), e => tcl_bind(a2(e), s))
+  tcl_bind(BackState::split(a), r => {
+    match r {
+      Err(e) => f(e)
+      Ok((x, a2)) => BackState::plus(s(x), e => tcl_bind(a2(e), s))
+    }
   })
 }
 
@@ -525,13 +539,17 @@ pub(all) suberror MoreThanOneSuccess
 /// Proofview.tclEXACTLY_ONCE: succeeds as [t] if [t] has exactly one
 /// success (asking for a second one with the error [e]).
 pub fn[A] tcl_exactly_once(e : Error, t : Tactic[A]) -> Tactic[A] {
-  tcl_bind(BackState::split(t), r => match r {
-    Err(e) => tcl_zero(e)
-    Ok((x, k)) =>
-      tcl_bind(BackState::split(k(e)), r2 => match r2 {
-        Err(_) => tcl_unit(x)
-        _ => tcl_zero(MoreThanOneSuccess)
-      })
+  tcl_bind(BackState::split(t), r => {
+    match r {
+      Err(e) => tcl_zero(e)
+      Ok((x, k)) =>
+        tcl_bind(BackState::split(k(e)), r2 => {
+          match r2 {
+            Err(_) => tcl_unit(x)
+            _ => tcl_zero(MoreThanOneSuccess)
+          }
+        })
+    }
   })
 }
 
@@ -556,15 +574,15 @@ pub fn[A] tcl_break(f : (Error) -> Error? raise, t : Tactic[A]) -> Tactic[A] {
 ///|
 /// Proofview.goal_range_selector
 pub(all) enum GoalRangeSelector {
-  NthSelector(Int)
-  RangeSelector((Int, Int))
+  NthSelector(Int32)
+  RangeSelector((Int32, Int32))
   IdSelector(@library.Qualid)
 }
 
 ///|
 /// Proofview.NoSuchGoals
 pub(all) suberror NoSuchGoals {
-  NoSuchGoals(Int)
+  NoSuchGoals(Int32)
 }
 
 ///|
@@ -574,7 +592,7 @@ pub(all) suberror CannotSelectShelvedAndFocused
 ///|
 /// Proofview.SizeMismatch
 pub(all) suberror SizeMismatch {
-  SizeMismatch(Int, Int)
+  SizeMismatch(Int32, Int32)
 }
 
 ///|
@@ -582,7 +600,7 @@ pub(all) suberror SizeMismatch {
 pub(all) suberror TacAllocLimit
 
 ///|
-fn pv_plural(n : Int, s : String) -> String {
+fn pv_plural(n : Int32, s : String) -> String {
   if n == 1 {
     s
   } else {
@@ -592,27 +610,30 @@ fn pv_plural(n : Int, s : String) -> String {
 
 ///|
 fn init_proofview() -> Unit {
-  @lib.CErrors::register_handler(e => match e {
-    MoreThanOneSuccess =>
-      Some(@lib.str("This tactic has more than one success."))
-    NoSuchGoals(n) =>
-      Some(@lib.str("No such " + pv_plural(n, "goal") + "."))
-    CannotSelectShelvedAndFocused =>
-      Some(@lib.str("Cannot simultaneously select shelved and unshelved goals."))
-    SizeMismatch(i, j) =>
-      Some(
-        @lib.str("Incorrect number of goals") +
-        @lib.spc() +
-        @lib.str("(expected ") +
-        @lib.int(i) +
-        @lib.str(pv_plural(i, " tactic")) +
-        @lib.str(", was given ") +
-        @lib.int(j) +
-        @lib.str(")."),
-      )
-    TacTimeout => Some(@lib.str("Tactic timeout!"))
-    TacAllocLimit => Some(@lib.str("Alloc limit"))
-    _ => None
+  @lib.CErrors::register_handler(e => {
+    match e {
+      MoreThanOneSuccess =>
+        Some(@lib.str("This tactic has more than one success."))
+      NoSuchGoals(n) => Some(@lib.str("No such " + pv_plural(n, "goal") + "."))
+      CannotSelectShelvedAndFocused =>
+        Some(
+          @lib.str("Cannot simultaneously select shelved and unshelved goals."),
+        )
+      SizeMismatch(i, j) =>
+        Some(
+          @lib.str("Incorrect number of goals") +
+          @lib.spc() +
+          @lib.str("(expected ") +
+          @lib.int(i) +
+          @lib.str(pv_plural(i, " tactic")) +
+          @lib.str(", was given ") +
+          @lib.int(j) +
+          @lib.str(")."),
+        )
+      TacTimeout => Some(@lib.str("Tactic timeout!"))
+      TacAllocLimit => Some(@lib.str("Alloc limit"))
+      _ => None
+    }
   })
 }
 
@@ -622,8 +643,8 @@ fn init_proofview() -> Unit {
 /// the range is not valid, behaves as [nosuchgoal].
 pub fn[A] tcl_focus(
   nosuchgoal? : Tactic[A],
-  i : Int,
-  j : Int,
+  i : Int32,
+  j : Int32,
   t : Tactic[A],
 ) -> Tactic[A] {
   let nosuchgoal = match nosuchgoal {
@@ -636,17 +657,16 @@ pub fn[A] tcl_focus(
     }
     tcl_then(
       Pv::set(focused),
-      tcl_bind(t, result => tcl_then(
-        Pv::modify(next => unfocus(context, next)),
-        tcl_unit(result),
-      )),
+      tcl_bind(t, result => {
+        tcl_then(Pv::modify(next => unfocus(context, next)), tcl_unit(result))
+      }),
     )
   })
 }
 
 ///|
 /// Proofview.tclTRYFOCUS
-pub fn tcl_tryfocus(i : Int, j : Int, t : Tactic[Unit]) -> Tactic[Unit] {
+pub fn tcl_tryfocus(i : Int32, j : Int32, t : Tactic[Unit]) -> Tactic[Unit] {
   tcl_focus(nosuchgoal=tcl_unit(()), i, j, t)
 }
 
@@ -655,7 +675,7 @@ pub fn tcl_tryfocus(i : Int, j : Int, t : Tactic[Unit]) -> Tactic[Unit] {
 /// shelves generated subgoals. [evs] must be existing evars.
 fn[A] tcl_focusshelf(
   nosuchgoal? : Tactic[A],
-  evs : @list.List[Int],
+  evs : @list.List[Int32],
   t : Tactic[A],
 ) -> Tactic[A] {
   let nosuchgoal = match nosuchgoal {
@@ -665,32 +685,38 @@ fn[A] tcl_focusshelf(
   if evs.is_empty() {
     nosuchgoal
   } else {
-    tcl_bind(Comb::get(), initial_comb => tcl_then(
-      Comb::set(evs.map(with_empty_state)),
-      tcl_bind(t, result => tcl_bind(Comb::get(), subgoals => tcl_then(
-        Comb::set(initial_comb),
-        {
-          let subgoals = subgoals.filter_map(ev => {
-            let ev = drop_state(ev)
-            // If ev is still undefined, leave it on its original shelf
-            if evs.contains(ev) {
-              None
-            } else {
-              Some(ev)
-            }
+    tcl_bind(Comb::get(), initial_comb => {
+      tcl_then(
+        Comb::set(evs.map(with_empty_state)),
+        tcl_bind(t, result => {
+          tcl_bind(Comb::get(), subgoals => {
+            tcl_then(
+              Comb::set(initial_comb),
+              {
+                let subgoals = subgoals.filter_map(ev => {
+                  let ev = drop_state(ev)
+                  // If ev is still undefined, leave it on its original shelf
+                  if evs.contains(ev) {
+                    None
+                  } else {
+                    Some(ev)
+                  }
+                })
+                tcl_then(
+                  Pv::modify(pv => {
+                    ..pv,
+                    solution: pv.solution.shelve(
+                      undefined_evars(pv.solution, subgoals).to_array(),
+                    ),
+                  }),
+                  tcl_unit(result),
+                )
+              },
+            )
           })
-          tcl_then(
-            Pv::modify(pv => {
-              ..pv,
-              solution: pv.solution.shelve(
-                undefined_evars(pv.solution, subgoals).to_array(),
-              ),
-            }),
-            tcl_unit(result),
-          )
-        },
-      ))),
-    ))
+        }),
+      )
+    })
   }
 }
 
@@ -699,7 +725,7 @@ fn[A] tcl_focusshelf(
 /// inclusive) ranges.
 pub fn[A] tcl_focuslist(
   nosuchgoal? : Tactic[A],
-  l : @list.List[(Int, Int)],
+  l : @list.List[(Int32, Int32)],
   t : Tactic[A],
 ) -> Tactic[A] {
   let nosuchgoal = match nosuchgoal {
@@ -708,7 +734,7 @@ pub fn[A] tcl_focuslist(
   }
   tcl_bind(Comb::get(), comb => {
     let n = comb.length()
-    let ok = (p : (Int, Int)) => 1 <= p.0 && p.0 <= p.1 && p.1 <= n
+    let ok = (p : (Int32, Int32)) => 1 <= p.0 && p.0 <= p.1 && p.1 <= n
     if !l.all(ok) {
       return nosuchgoal
     }
@@ -721,7 +747,7 @@ pub fn[A] tcl_focuslist(
         let (left, sub_right) = list_goto(mi - 1, comb) catch {
           _ => abort("tclFOCUSLIST")
         }
-        let p = (x : Int) => l.any(r => r.0 <= x + mi && x + mi <= r.1)
+        let p = (x : Int32) => l.any(r => r.0 <= x + mi && x + mi <= r.1)
         let sub = []
         let right = []
         for x, g in sub_right.to_array() {
@@ -803,10 +829,12 @@ pub fn[A] tcl_focusid(
         let (focused, context) = focus(n, n, initial)
         tcl_then(
           Pv::set(focused),
-          tcl_bind(t, result => tcl_then(
-            Pv::modify(next => unfocus(context, next)),
-            tcl_unit(result),
-          )),
+          tcl_bind(t, result => {
+            tcl_then(
+              Pv::modify(next => unfocus(context, next)),
+              tcl_unit(result),
+            )
+          }),
         )
       }
       // Goal is shelved.
@@ -827,58 +855,75 @@ fn[A] list_flatten_rev(subgoals : @list.List[@list.List[A]]) -> @list.List[A] {
 /// the current goal; goals solved by side effect are skipped and the
 /// generated subgoals are concatenated in order.
 fn iter_goal(i : (GoalWithState) -> Tactic[Unit]) -> Tactic[Unit] {
-  tcl_bind(Comb::get(), initial => tcl_bind(
-    tac_list_fold_left(
-      (subgoals : @list.List[@list.List[GoalWithState]], goal : GoalWithState) => tcl_bind(
-        Solution::get(),
-        step => match cleared_alias(step, goal) {
-          None => tcl_unit(subgoals)
-          Some(goal) =>
-            tcl_then(
-              Comb::set(@list.List([goal])),
-              tcl_then(
-                i(goal),
-                tcl_map(comb => subgoals.prepend(comb), Comb::get()),
-              ),
-            )
+  tcl_bind(Comb::get(), initial => {
+    tcl_bind(
+      tac_list_fold_left(
+        (subgoals : @list.List[@list.List[GoalWithState]], goal : GoalWithState) => {
+          tcl_bind(Solution::get(), step => {
+            match cleared_alias(step, goal) {
+              None => tcl_unit(subgoals)
+              Some(goal) =>
+                tcl_then(
+                  Comb::set(@list.List([goal])),
+                  tcl_then(
+                    i(goal),
+                    tcl_map(comb => subgoals.prepend(comb), Comb::get()),
+                  ),
+                )
+            }
+          })
         },
+        @list.List([]),
+        initial,
       ),
-      @list.List([]),
-      initial,
-    ),
-    subgoals => tcl_bind(Solution::get(), evd => Comb::set(
-      undefined(evd, list_flatten_rev(subgoals)),
-    )),
-  ))
+      subgoals => {
+        tcl_bind(Solution::get(), evd => {
+          Comb::set(undefined(evd, list_flatten_rev(subgoals)))
+        })
+      },
+    )
+  })
 }
 
 ///|
 /// [iter_goal] allocating the list of results.
 fn[A] map_goal(i : (GoalWithState) -> Tactic[A]) -> Tactic[@list.List[A]] {
-  tcl_bind(Comb::get(), initial => tcl_bind(
-    tac_list_fold_left(
-      (
-        cur : (@list.List[A], @list.List[@list.List[GoalWithState]]),
-        goal : GoalWithState,
-      ) => tcl_bind(Solution::get(), step => match cleared_alias(step, goal) {
-        None => tcl_unit(cur)
-        Some(goal) =>
+  tcl_bind(Comb::get(), initial => {
+    tcl_bind(
+      tac_list_fold_left(
+        (
+          cur : (@list.List[A], @list.List[@list.List[GoalWithState]]),
+          goal : GoalWithState,
+        ) => {
+          tcl_bind(Solution::get(), step => {
+            match cleared_alias(step, goal) {
+              None => tcl_unit(cur)
+              Some(goal) =>
+                tcl_then(
+                  Comb::set(@list.List([goal])),
+                  tcl_bind(i(goal), res => {
+                    tcl_bind(
+                      tcl_map(comb => cur.1.prepend(comb), Comb::get()),
+                      x => tcl_unit((cur.0.prepend(res), x)),
+                    )
+                  }),
+                )
+            }
+          })
+        },
+        (@list.List([]), @list.List([])),
+        initial,
+      ),
+      p => {
+        tcl_bind(Solution::get(), evd => {
           tcl_then(
-            Comb::set(@list.List([goal])),
-            tcl_bind(i(goal), res => tcl_bind(
-              tcl_map(comb => cur.1.prepend(comb), Comb::get()),
-              x => tcl_unit((cur.0.prepend(res), x)),
-            )),
+            Comb::set(undefined(evd, list_flatten_rev(p.1))),
+            tcl_unit(p.0.rev()),
           )
-      }),
-      (@list.List([]), @list.List([])),
-      initial,
-    ),
-    p => tcl_bind(Solution::get(), evd => tcl_then(
-      Comb::set(undefined(evd, list_flatten_rev(p.1))),
-      tcl_unit(p.0.rev()),
-    )),
-  ))
+        })
+      },
+    )
+  })
 }
 
 ///|
@@ -890,10 +935,12 @@ fn[A, B] fold_left2_goal(
   l : @list.List[A],
 ) -> Tactic[B] {
   tcl_bind(Pv::get(), initial => {
-    let err = tcl_bind(tcl_unit(()), _ => tcl_zero(
-      // Delay the computation of list lengths.
-      SizeMismatch(initial.comb.length(), l.length()),
-    ))
+    let err = tcl_bind(tcl_unit(()), _ => {
+      tcl_zero(
+        // Delay the computation of list lengths.
+        SizeMismatch(initial.comb.length(), l.length()),
+      )
+    })
     tcl_bind(
       tac_list_fold_left2(
         err,
@@ -901,25 +948,32 @@ fn[A, B] fold_left2_goal(
           cur : (B, @list.List[@list.List[GoalWithState]]),
           goal : GoalWithState,
           a : A,
-        ) => tcl_bind(Solution::get(), step => match cleared_alias(step, goal) {
-          None => tcl_unit(cur)
-          Some(goal) =>
-            tcl_then(
-              Comb::set(@list.List([goal])),
-              tcl_bind(i(goal, a, cur.0), r => tcl_map(
-                comb => (r, cur.1.prepend(comb)),
-                Comb::get(),
-              )),
-            )
-        }),
+        ) => {
+          tcl_bind(Solution::get(), step => {
+            match cleared_alias(step, goal) {
+              None => tcl_unit(cur)
+              Some(goal) =>
+                tcl_then(
+                  Comb::set(@list.List([goal])),
+                  tcl_bind(i(goal, a, cur.0), r => {
+                    tcl_map(comb => (r, cur.1.prepend(comb)), Comb::get())
+                  }),
+                )
+            }
+          })
+        },
         (s, @list.List([])),
         initial.comb,
         l,
       ),
-      p => tcl_bind(Solution::get(), evd => tcl_then(
-        Comb::set(undefined(evd, list_flatten_rev(p.1))),
-        tcl_unit(p.0),
-      )),
+      p => {
+        tcl_bind(Solution::get(), evd => {
+          tcl_then(
+            Comb::set(undefined(evd, list_flatten_rev(p.1))),
+            tcl_unit(p.0),
+          )
+        })
+      },
     )
   })
 }
@@ -931,24 +985,27 @@ fn[A, B] tcl_dispatchgen0(
 ) -> Tactic[B] {
   match tacs {
     Empty =>
-      tcl_bind(Comb::get(), comb => match comb {
-        Empty => tcl_unit(join(@list.List([])))
-        comb => tcl_zero(SizeMismatch(comb.length(), 0))
+      tcl_bind(Comb::get(), comb => {
+        match comb {
+          Empty => tcl_unit(join(@list.List([])))
+          comb => tcl_zero(SizeMismatch(comb.length(), 0))
+        }
       })
     More(tac, tail=Empty) =>
-      tcl_bind(Pv::get(), pv => match pv.comb {
-        More(goal, tail=Empty) =>
-          match cleared_alias(pv.solution, goal) {
-            None => tcl_unit(join(@list.List([])))
-            Some(_) => tcl_map(res => join(@list.List([res])), tac)
-          }
-        comb => tcl_zero(SizeMismatch(comb.length(), 1))
+      tcl_bind(Pv::get(), pv => {
+        match pv.comb {
+          More(goal, tail=Empty) =>
+            match cleared_alias(pv.solution, goal) {
+              None => tcl_unit(join(@list.List([])))
+              Some(_) => tcl_map(res => join(@list.List([res])), tac)
+            }
+          comb => tcl_zero(SizeMismatch(comb.length(), 1))
+        }
       })
     _ => {
-      let iter = (_ : GoalWithState, t : Tactic[A], cur : @list.List[A]) => tcl_map(
-        y => cur.prepend(y),
-        t,
-      )
+      let iter = (_ : GoalWithState, t : Tactic[A], cur : @list.List[A]) => {
+        tcl_map(y => cur.prepend(y), t)
+      }
       let ans = fold_left2_goal(iter, @list.List([]), tacs)
       tcl_map(l => join(l), ans)
     }
@@ -1020,12 +1077,14 @@ pub fn tcl_extend(
 ///|
 /// Proofview.tclINDEPENDENT: [tcl_extend([], tac, [])].
 pub fn tcl_independent(tac : Tactic[Unit]) -> Tactic[Unit] {
-  tcl_bind(Pv::get(), initial => match initial.comb {
-    Empty => tcl_unit(())
-    More(_, tail=Empty) => tac
-    _ => {
-      let tac = InfoL::tag(DBranch, tac)
-      InfoL::tag(Dispatch, iter_goal(_ => tac))
+  tcl_bind(Pv::get(), initial => {
+    match initial.comb {
+      Empty => tcl_unit(())
+      More(_, tail=Empty) => tac
+      _ => {
+        let tac = InfoL::tag(DBranch, tac)
+        InfoL::tag(Dispatch, iter_goal(_ => tac))
+      }
     }
   })
 }
@@ -1033,12 +1092,14 @@ pub fn tcl_independent(tac : Tactic[Unit]) -> Tactic[Unit] {
 ///|
 /// Proofview.tclINDEPENDENTL
 pub fn[A] tcl_independentl(tac : Tactic[A]) -> Tactic[@list.List[A]] {
-  tcl_bind(Pv::get(), initial => match initial.comb {
-    Empty => tcl_unit(@list.List([]))
-    More(_, tail=Empty) => tcl_map(x => @list.List([x]), tac)
-    _ => {
-      let tac = InfoL::tag(DBranch, tac)
-      InfoL::tag(Dispatch, map_goal(_ => tac))
+  tcl_bind(Pv::get(), initial => {
+    match initial.comb {
+      Empty => tcl_unit(@list.List([]))
+      More(_, tail=Empty) => tcl_map(x => @list.List([x]), tac)
+      _ => {
+        let tac = InfoL::tag(DBranch, tac)
+        InfoL::tag(Dispatch, map_goal(_ => tac))
+      }
     }
   })
 }
@@ -1048,28 +1109,30 @@ pub fn[A] tcl_independentl(tac : Tactic[A]) -> Tactic[@list.List[A]] {
 ///|
 /// Proofview.shelve: shelves all the goals under focus.
 pub fn shelve() -> Tactic[Unit] {
-  tcl_bind(Comb::get(), initial => tcl_then(
-    Comb::set(@list.List([])),
+  tcl_bind(Comb::get(), initial => {
     tcl_then(
-      InfoL::leaf(Tactic(() => @lib.str("shelve"))),
-      {
-        let initial = initial.map(drop_state).to_array()
-        Pv::modify(pv => { ..pv, solution: pv.solution.shelve(initial) })
-      },
-    ),
-  ))
+      Comb::set(@list.List([])),
+      tcl_then(
+        InfoL::leaf(Tactic(() => @lib.str("shelve"))),
+        {
+          let initial = initial.map(drop_state).to_array()
+          Pv::modify(pv => { ..pv, solution: pv.solution.shelve(initial), })
+        },
+      ),
+    )
+  })
 }
 
 ///|
 /// Proofview.shelve_goals
-pub fn shelve_goals(l : @list.List[Int]) -> Tactic[Unit] {
+pub fn shelve_goals(l : @list.List[Int32]) -> Tactic[Unit] {
   tcl_bind(Comb::get(), initial => {
     let comb = initial.filter(g => !l.contains(drop_state(g)))
     tcl_then(
       Comb::set(comb),
       tcl_then(
         InfoL::leaf(Tactic(() => @lib.str("shelve_goals"))),
-        Pv::modify(pv => { ..pv, solution: pv.solution.shelve(l.to_array()) }),
+        Pv::modify(pv => { ..pv, solution: pv.solution.shelve(l.to_array()), }),
       ),
     )
   })
@@ -1078,7 +1141,11 @@ pub fn shelve_goals(l : @list.List[Int]) -> Tactic[Unit] {
 ///|
 /// Proofview.depends_on: whether the goal [src] appears as an existential
 /// variable in the definition of the goal [tgt] in [sigma].
-pub fn depends_on(sigma : EvarMap, src : Int, tgt : Int) -> Bool raise @library.NotFound {
+pub fn depends_on(
+  sigma : EvarMap,
+  src : Int32,
+  tgt : Int32,
+) -> Bool raise @library.NotFound {
   let evi = sigma.find_undefined(tgt)
   evars_of_filtered_evar_info(sigma, nf_evar_info(sigma, evi)).contains(src)
 }
@@ -1086,12 +1153,12 @@ pub fn depends_on(sigma : EvarMap, src : Int, tgt : Int) -> Bool raise @library.
 ///|
 /// A lazily computed set of evars (OCaml [Evar.Set.t Lazy.t]).
 priv struct LazyEvars {
-  mut value : @sorted_set.SortedSet[Int]?
-  compute : () -> @sorted_set.SortedSet[Int]
+  mut value : @sorted_set.SortedSet[Int32]?
+  compute : () -> @sorted_set.SortedSet[Int32]
 }
 
 ///|
-fn LazyEvars::force(self : LazyEvars) -> @sorted_set.SortedSet[Int] {
+fn LazyEvars::force(self : LazyEvars) -> @sorted_set.SortedSet[Int32] {
   match self.value {
     Some(v) => v
     None => {
@@ -1103,12 +1170,15 @@ fn LazyEvars::force(self : LazyEvars) -> @sorted_set.SortedSet[Int] {
 }
 
 ///|
-fn unifiable_delayed(g : Int, l : @list.List[(Int, LazyEvars)]) -> Bool {
+fn unifiable_delayed(g : Int32, l : @list.List[(Int32, LazyEvars)]) -> Bool {
   l.any(p => p.0 != g && p.1.force().contains(g))
 }
 
 ///|
-fn free_evars(sigma : EvarMap, l : @list.List[Int]) -> @list.List[(Int, LazyEvars)] raise @library.NotFound {
+fn free_evars(
+  sigma : EvarMap,
+  l : @list.List[Int32],
+) -> @list.List[(Int32, LazyEvars)] raise @library.NotFound {
   let cache = create_undefined_evars_cache()
   l.map(ev => {
     // the set of evars appearing in the hypotheses, the conclusion or the
@@ -1124,7 +1194,11 @@ fn free_evars(sigma : EvarMap, l : @list.List[Int]) -> @list.List[(Int, LazyEvar
 
 ///|
 /// Proofview.unifiable: whether [g] appears in another subgoal of [l].
-pub fn unifiable(sigma : EvarMap, g : Int, l : @list.List[Int]) -> Bool raise @library.NotFound {
+pub fn unifiable(
+  sigma : EvarMap,
+  g : Int32,
+  l : @list.List[Int32],
+) -> Bool raise @library.NotFound {
   unifiable_delayed(g, free_evars(sigma, l))
 }
 
@@ -1149,7 +1223,7 @@ fn partition_unifiable(
 }
 
 ///|
-fn shelve_unifiable_informative() -> Tactic[@list.List[Int]] {
+fn shelve_unifiable_informative() -> Tactic[@list.List[Int32]] {
   tcl_bind(Pv::get(), initial => {
     let (u, n) = partition_unifiable(initial.solution, initial.comb)
     tcl_then(
@@ -1159,7 +1233,10 @@ fn shelve_unifiable_informative() -> Tactic[@list.List[Int]] {
         {
           let u = u.map(drop_state)
           tcl_then(
-            Pv::modify(pv => { ..pv, solution: pv.solution.shelve(u.to_array()) }),
+            Pv::modify(pv => {
+              ..pv,
+              solution: pv.solution.shelve(u.to_array()),
+            }),
             tcl_unit(u),
           )
         },
@@ -1183,9 +1260,11 @@ pub fn guard_no_unifiable() -> Tactic[@list.List[@kernel.Name]?] {
     match u {
       Empty => tcl_unit(None)
       gls => {
-        let l = gls.map(g => @kernel.Name::Name(
-          initial.solution.dependent_evar_ident(drop_state(g)),
-        ))
+        let l = gls.map(g => {
+          @kernel.Name::Name(
+            initial.solution.dependent_evar_ident(drop_state(g)),
+          )
+        })
         tcl_unit(Some(l))
       }
     }
@@ -1195,22 +1274,26 @@ pub fn guard_no_unifiable() -> Tactic[@list.List[@kernel.Name]?] {
 ///|
 /// Proofview.unshelve: moves the goals [l] from the shelf to the end of the
 /// focused goals, if they are still undefined after [advance].
-pub fn unshelve(l : @list.List[Int], p : Proofview) -> Proofview {
+pub fn unshelve(l : @list.List[Int32], p : Proofview) -> Proofview {
   let solution = p.solution.unshelve(l.to_array())
   let l = l.map(with_empty_state)
   // advance the goals in case of clear
   let l = undefined(p.solution, l)
-  { comb: p.comb.concat(l), solution }
+  { comb: p.comb.concat(l), solution, }
 }
 
 ///|
 /// Proofview.filter_shelf
-pub fn filter_shelf(f : (Int) -> Bool, pv : Proofview) -> Proofview {
-  { ..pv, solution: pv.solution.filter_shelf(f) }
+pub fn filter_shelf(f : (Int32) -> Bool, pv : Proofview) -> Proofview {
+  { ..pv, solution: pv.solution.filter_shelf(f), }
 }
 
 ///|
-fn mark_in_evm(goal~ : Bool, evd : EvarMap, evars : @list.List[Int]) -> EvarMap raise @library.NotFound {
+fn mark_in_evm(
+  goal~ : Bool,
+  evd : EvarMap,
+  evars : @list.List[Int32],
+) -> EvarMap raise @library.NotFound {
   let evd = if goal {
     evars.fold(init=evd, (evd, content) => {
       let info = evd.find(content)
@@ -1230,37 +1313,41 @@ fn mark_in_evm(goal~ : Bool, evd : EvarMap, evars : @list.List[Int]) -> EvarMap 
     evd
   }
   let tcs = evd.get_typeclass_evars()
-  let evset = evars.fold(init=@sorted_set.SortedSet::empty(), (s, e) => s.insert(
-    e,
-  ))
+  let evset = evars.fold(init=@sorted_set.SortedSet::empty(), (s, e) => {
+    s.insert(e)
+  })
   evd.set_typeclass_evars(tcs.difference(evset))
 }
 
 ///|
 /// Proofview.with_shelf: runs [tac], returning the goals it shelved (or
 /// created as future goals) that are still unsolved.
-pub fn[A] with_shelf(tac : Tactic[A]) -> Tactic[(@list.List[Int], A)] {
-  tcl_bind(Pv::get(), pv => tcl_then(
-    Pv::set({ ..pv, solution: pv.solution.push_future_goals().push_shelf() }),
-    tcl_bind(tac, ans => tcl_bind(Pv::get(), npv => {
-      let sigma = npv.solution
-      let (gls, sigma) = sigma.pop_shelf()
-      // The pending future goals are necessarily coming from legacy tactics
-      // and thus considered as to shelve, as in Proof.run_tactic
-      let (fgl, sigma) = sigma.pop_future_goals()
-      // Ensure we mark and return only unsolved goals
-      let gls2 = @list.List(fgl.comb()).rev_concat(gls)
-      let gls2 = undefined_evars(sigma, gls2)
-      let sigma = mark_in_evm(goal=false, sigma, gls2)
-      let npv = { ..npv, solution: sigma }
-      tcl_then(Pv::set(npv), tcl_unit((gls2, ans)))
-    })),
-  ))
+pub fn[A] with_shelf(tac : Tactic[A]) -> Tactic[(@list.List[Int32], A)] {
+  tcl_bind(Pv::get(), pv => {
+    tcl_then(
+      Pv::set({ ..pv, solution: pv.solution.push_future_goals().push_shelf(), }),
+      tcl_bind(tac, ans => {
+        tcl_bind(Pv::get(), npv => {
+          let sigma = npv.solution
+          let (gls, sigma) = sigma.pop_shelf()
+          // The pending future goals are necessarily coming from legacy tactics
+          // and thus considered as to shelve, as in Proof.run_tactic
+          let (fgl, sigma) = sigma.pop_future_goals()
+          // Ensure we mark and return only unsolved goals
+          let gls2 = @list.List(fgl.comb()).rev_concat(gls)
+          let gls2 = undefined_evars(sigma, gls2)
+          let sigma = mark_in_evm(goal=false, sigma, gls2)
+          let npv = { ..npv, solution: sigma, }
+          tcl_then(Pv::set(npv), tcl_unit((gls2, ans)))
+        })
+      }),
+    )
+  })
 }
 
 ///|
 /// [goodmod p m]: the representative of [p] modulo [m] in [0, m-1].
-fn goodmod(p : Int, m : Int) -> Int {
+fn goodmod(p : Int32, m : Int32) -> Int32 {
   if m == 0 {
     0
   } else {
@@ -1275,15 +1362,13 @@ fn goodmod(p : Int, m : Int) -> Int {
 
 ///|
 /// Proofview.cycle: rotates the focused goals by [n].
-pub fn cycle(n : Int) -> Tactic[Unit] {
+pub fn cycle(n : Int32) -> Tactic[Unit] {
   tcl_then(
     InfoL::leaf(Tactic(() => @lib.str("cycle ") + @lib.int(n))),
     Comb::modify(initial => {
       let l = initial.length()
       let n2 = goodmod(n, l)
-      let (front, rear) = list_chop(n2, initial) catch {
-        _ => abort("cycle")
-      }
+      let (front, rear) = list_chop(n2, initial) catch { _ => abort("cycle") }
       rear.concat(front)
     }),
   )
@@ -1292,13 +1377,15 @@ pub fn cycle(n : Int) -> Tactic[Unit] {
 ///|
 /// Proofview.swap: swaps the goals [i] and [j] (1-based; negative indices
 /// count from the end).
-pub fn swap(i : Int, j : Int) -> Tactic[Unit] {
+pub fn swap(i : Int32, j : Int32) -> Tactic[Unit] {
   tcl_then(
     InfoL::leaf(
-      Tactic(() => @lib.hov(
-        2,
-        @lib.str("swap") + @lib.spc() + @lib.int(i) + @lib.spc() + @lib.int(j),
-      )),
+      Tactic(() => {
+        @lib.hov(
+          2,
+          @lib.str("swap") + @lib.spc() + @lib.int(i) + @lib.spc() + @lib.int(j),
+        )
+      }),
     ),
     Comb::modify(initial => {
       let l = initial.length()
@@ -1308,12 +1395,14 @@ pub fn swap(i : Int, j : Int) -> Tactic[Unit] {
       let j = goodmod(j, l)
       let arr = initial.to_array()
       @list.List(
-        arr.mapi((k, x) => if k == i {
-          arr[j]
-        } else if k == j {
-          arr[i]
-        } else {
-          x
+        arr.mapi((k, x) => {
+          if k == i {
+            arr[j]
+          } else if k == j {
+            arr[i]
+          } else {
+            x
+          }
         }),
       )
     }),
@@ -1331,7 +1420,7 @@ pub fn revgoals() -> Tactic[Unit] {
 
 ///|
 /// Proofview.numgoals
-pub fn numgoals() -> Tactic[Int] {
+pub fn numgoals() -> Tactic[Int32] {
   tcl_bind(Comb::get(), comb => tcl_unit(comb.length()))
 }
 
@@ -1357,25 +1446,27 @@ pub fn mark_as_unsafe() -> Tactic[Unit] {
 
 ///|
 fn give_up_goals(evs : @list.List[GoalWithState], pv : Proofview) -> Proofview {
-  let solution = evs.fold(init=pv.solution, (sigma, ev) => sigma.give_up(
-    drop_state(ev),
-  ))
+  let solution = evs.fold(init=pv.solution, (sigma, ev) => {
+    sigma.give_up(drop_state(ev))
+  })
   { ..pv, solution, }
 }
 
 ///|
 /// Proofview.give_up: gives up on the goals under focus (unsafe status).
 pub fn give_up() -> Tactic[Unit] {
-  tcl_bind(Comb::get(), initial => tcl_then(
-    Comb::set(@list.List([])),
+  tcl_bind(Comb::get(), initial => {
     tcl_then(
-      mark_as_unsafe(),
+      Comb::set(@list.List([])),
       tcl_then(
-        InfoL::leaf(Tactic(() => @lib.str("give_up"))),
-        Pv::modify(pv => give_up_goals(initial, pv)),
+        mark_as_unsafe(),
+        tcl_then(
+          InfoL::leaf(Tactic(() => @lib.str("give_up"))),
+          Pv::modify(pv => give_up_goals(initial, pv)),
+        ),
       ),
-    ),
-  ))
+    )
+  })
 }
 
 // Control primitives -----------------------------------------------------------------
@@ -1402,7 +1493,8 @@ fn[A, B] list_for_all2eq(
 ) -> Bool raise? {
   match (l1, l2) {
     (Empty, Empty) => true
-    (More(a, tail=l1), More(b, tail=l2)) => f(a, b) && list_for_all2eq(f, l1, l2)
+    (More(a, tail=l1), More(b, tail=l2)) =>
+      f(a, b) && list_for_all2eq(f, l1, l2)
     _ => false
   }
 }
@@ -1415,15 +1507,16 @@ fn progress_eq_named_context_val(
   ctx1 : @kernel.NamedContextVal,
   ctx2 : @kernel.NamedContextVal,
 ) -> Bool {
-  let eq_named_declaration = (d1 : @kernel.NamedDecl, d2 : @kernel.NamedDecl) => match
-    (d1, d2) {
-    (NLocalAssum(i1, _, t1), NLocalAssum(i2, _, t2)) =>
-      i1 == i2 && progress_eq_constr(sigma1, sigma2, t1, t2)
-    (NLocalDef(i1, _, c1, t1), NLocalDef(i2, _, c2, t2)) =>
-      i1 == i2 &&
-      progress_eq_constr(sigma1, sigma2, c1, c2) &&
-      progress_eq_constr(sigma1, sigma2, t1, t2)
-    _ => false
+  let eq_named_declaration = (d1 : @kernel.NamedDecl, d2 : @kernel.NamedDecl) => {
+    match (d1, d2) {
+      (NLocalAssum(i1, _, t1), NLocalAssum(i2, _, t2)) =>
+        i1 == i2 && progress_eq_constr(sigma1, sigma2, t1, t2)
+      (NLocalDef(i1, _, c1, t1), NLocalDef(i2, _, c2, t2)) =>
+        i1 == i2 &&
+        progress_eq_constr(sigma1, sigma2, c1, c2) &&
+        progress_eq_constr(sigma1, sigma2, t1, t2)
+      _ => false
+    }
   }
   // NB: can't use List.equal because it shortcuts on physical equality
   list_for_all2eq(eq_named_declaration, ctx1.env_named_ctx, ctx2.env_named_ctx)
@@ -1480,10 +1573,12 @@ fn progress_fast_eq_evar_info(ei1 : EvarInfo, ei2 : EvarInfo) -> Bool {
   }
   fast_body &&
   list_for_all2eq(
-    (d1 : @kernel.NamedDecl, d2 : @kernel.NamedDecl) => match (d1, d2) {
-      (NLocalAssum(i1, _, _), NLocalAssum(i2, _, _)) => i1 == i2
-      (NLocalDef(i1, _, _, _), NLocalDef(i2, _, _, _)) => i1 == i2
-      _ => false
+    (d1 : @kernel.NamedDecl, d2 : @kernel.NamedDecl) => {
+      match (d1, d2) {
+        (NLocalAssum(i1, _, _), NLocalAssum(i2, _, _)) => i1 == i2
+        (NLocalDef(i1, _, _, _), NLocalDef(i2, _, _, _)) => i1 == i2
+        _ => false
+      }
     },
     evar_hyps(ei1).env_named_ctx,
     evar_hyps(ei2).env_named_ctx,
@@ -1496,8 +1591,8 @@ fn progress_fast_eq_evar_info(ei1 : EvarInfo, ei2 : EvarInfo) -> Bool {
 pub fn Progress::goal_equal(
   evd~ : EvarMap,
   extended_evd~ : EvarMap,
-  evar : Int,
-  extended_evar : Int,
+  evar : Int32,
+  extended_evar : Int32,
 ) -> Bool raise @library.NotFound {
   let evi = evd.find(evar)
   let extended_evi = extended_evd.find(extended_evar)
@@ -1512,31 +1607,39 @@ pub fn Progress::goal_equal(
 /// Proofview.tclPROGRESS: fails with "Failed to progress." if [t] does not
 /// change the proofview.
 pub fn[A] tcl_progress(t : Tactic[A]) -> Tactic[A] {
-  tcl_bind(Pv::get(), initial => tcl_bind(t, res => tcl_bind(Pv::get(), final_ => {
-    // [quick_test] is approximate whereas the complete test is exhaustive.
-    let quick_test = physical_equal(
-      initial.solution.defined_map(),
-      final_.solution.defined_map(),
-    ) &&
-      physical_equal(initial.comb, final_.comb)
-    let test_ = quick_test ||
-      (initial.comb.length() == final_.comb.length() &&
-      list_for_all2eq(
-        (i : GoalWithState, f : GoalWithState) => Progress::goal_equal(
-          evd=initial.solution,
-          extended_evd=final_.solution,
-          drop_state(i),
-          drop_state(f),
-        ),
-        initial.comb,
-        final_.comb,
-      ))
-    if !test_ {
-      tcl_unit(res)
-    } else {
-      tcl_zero(@lib.UserError(None, @lib.str("Failed to progress.")))
-    }
-  })))
+  tcl_bind(Pv::get(), initial => {
+    tcl_bind(t, res => {
+      tcl_bind(Pv::get(), final_ => {
+        // [quick_test] is approximate whereas the complete test is exhaustive.
+        let quick_test = physical_equal(
+            initial.solution.defined_map(),
+            final_.solution.defined_map(),
+          ) &&
+          physical_equal(initial.comb, final_.comb)
+        let test_ = quick_test ||
+          (
+            initial.comb.length() == final_.comb.length() &&
+            list_for_all2eq(
+              (i : GoalWithState, f : GoalWithState) => {
+                Progress::goal_equal(
+                  evd=initial.solution,
+                  extended_evd=final_.solution,
+                  drop_state(i),
+                  drop_state(f),
+                )
+              },
+              initial.comb,
+              final_.comb,
+            )
+          )
+        if !test_ {
+          tcl_unit(res)
+        } else {
+          tcl_zero(@lib.UserError(None, @lib.str("Failed to progress.")))
+        }
+      })
+    })
+  })
 }
 
 ///|
@@ -1562,29 +1665,36 @@ fn[A] reinstall_run_result(
 pub fn[A] tcl_timeoutf(n : Double, t : Tactic[A]) -> Tactic[A] {
   // Force the computation to be threaded inside the IO monad.
   let t = tcl_then(tcl_lift(NonLogical::return_(())), t)
-  tcl_bind(logical_get(), initial => tcl_bind(logical_current(), envvar => tcl_bind(
-    tcl_lift(
-      NonLogical::bind(
-        NonLogical::timeout(
-          n,
-          NonLogical::make(() => logical_run(p_param, t, envvar, initial)),
+  tcl_bind(logical_get(), initial => {
+    tcl_bind(logical_current(), envvar => {
+      tcl_bind(
+        tcl_lift(
+          NonLogical::bind(
+            NonLogical::timeout(
+              n,
+              NonLogical::make(() => logical_run(p_param, t, envvar, initial)),
+            ),
+            r => {
+              NonLogical::return_(
+                (
+                  match r {
+                    Err(_) => Err(TacTimeout)
+                    Ok(Nil(e)) => Err(e)
+                    Ok(Cons(r, _)) => Ok(r)
+                  } : Result[(A, PState, Bool, InfoState), Error]),
+              )
+            },
+          ),
         ),
-        r => NonLogical::return_(
-          (match r {
-            Err(_) => Err(TacTimeout)
-            Ok(Nil(e)) => Err(e)
-            Ok(Cons(r, _)) => Ok(r)
-          } : Result[(A, PState, Bool, InfoState), Error]),
-        ),
-      ),
-    ),
-    r => reinstall_run_result(r),
-  )))
+        r => reinstall_run_result(r),
+      )
+    })
+  })
 }
 
 ///|
 /// Proofview.tclTIMEOUT
-pub fn[A] tcl_timeout(n : Int, t : Tactic[A]) -> Tactic[A] {
+pub fn[A] tcl_timeout(n : Int32, t : Tactic[A]) -> Tactic[A] {
   tcl_timeoutf(n.to_double(), t)
 }
 
@@ -1593,26 +1703,28 @@ pub fn[A] tcl_timeout(n : Int, t : Tactic[A]) -> Tactic[A] {
 /// tactic runs to completion.
 pub fn[A] tcl_alloclimit(n : Int64, t : Tactic[A]) -> Tactic[A] {
   let t = tcl_then(tcl_lift(NonLogical::return_(())), t)
-  tcl_bind(logical_get(), initial => tcl_bind(logical_current(), envvar => {
-    let r = (NonLogical::alloc_limit(n, {
+  tcl_bind(logical_get(), initial => {
+    tcl_bind(logical_current(), envvar => {
+      let r = (NonLogical::alloc_limit(n, {
         thunk: () => logical_run(p_param, t, envvar, initial),
       }).thunk)()
-    match r {
-      Err(_) => ()
-      Ok((_, n)) =>
-        @lib.Feedback::msg_info(
-          @lib.str("Allocated ") +
-          @lib.str((n / 1000L).to_string()) +
-          @lib.str("Mw."),
-        )
-    }
-    let r : Result[(A, PState, Bool, InfoState), Error] = match r {
-      Err(_) => Err(TacAllocLimit)
-      Ok((Nil(e), _)) => Err(e)
-      Ok((Cons(r, _), _)) => Ok(r)
-    }
-    reinstall_run_result(r)
-  }))
+      match r {
+        Err(_) => ()
+        Ok((_, n)) =>
+          @lib.Feedback::msg_info(
+            @lib.str("Allocated ") +
+            @lib.str((n / 1000L).to_string()) +
+            @lib.str("Mw."),
+          )
+      }
+      let r : Result[(A, PState, Bool, InfoState), Error] = match r {
+        Err(_) => Err(TacAllocLimit)
+        Ok((Nil(e), _)) => Err(e)
+        Ok((Cons(r, _), _)) => Ok(r)
+      }
+      reinstall_run_result(r)
+    })
+  })
 }
 
 ///|
@@ -1625,7 +1737,7 @@ fn fmt_time_difference(t1 : UInt64, t2 : UInt64) -> @lib.Pp {
 /// Proofview.tclTIME: reports the (wall-clock) time of each success and
 /// failure of [t].
 pub fn[A] tcl_time(s : String?, t : Tactic[A]) -> Tactic[A] {
-  let pr_time = (t1 : UInt64, t2 : UInt64, n : Int, msg : String) => {
+  let pr_time = (t1 : UInt64, t2 : UInt64, n : Int32, msg : String) => {
     let msg = if n == 0 {
       @lib.str(msg)
     } else {
@@ -1642,19 +1754,21 @@ pub fn[A] tcl_time(s : String?, t : Tactic[A]) -> Tactic[A] {
       @lib.surround(msg),
     )
   }
-  fn aux(n : Int, t : Tactic[A]) -> Tactic[A] {
+  fn aux(n : Int32, t : Tactic[A]) -> Tactic[A] {
     tcl_bind(tcl_unit(()), _ => {
       let tstart = @env.now()
-      tcl_bind(BackState::split(t), r => match r {
-        Err(e) => {
-          let tend = @env.now()
-          pr_time(tstart, tend, n, "failure")
-          tcl_zero(e)
-        }
-        Ok((x, k)) => {
-          let tend = @env.now()
-          pr_time(tstart, tend, n, "success")
-          tcl_or(tcl_unit(x), e => aux(n + 1, k(e)))
+      tcl_bind(BackState::split(t), r => {
+        match r {
+          Err(e) => {
+            let tend = @env.now()
+            pr_time(tstart, tend, n, "failure")
+            tcl_zero(e)
+          }
+          Ok((x, k)) => {
+            let tend = @env.now()
+            pr_time(tstart, tend, n, "success")
+            tcl_or(tcl_unit(x), e => aux(n + 1, k(e)))
+          }
         }
       })
     })
@@ -1678,35 +1792,39 @@ pub(all) struct PvUnsafe {}
 ///|
 /// Unsafe.tclEVARS: replaces the evar map (without advancing the goals).
 pub fn PvUnsafe::tcl_evars(evd : EvarMap) -> Tactic[Unit] {
-  Pv::modify(ps => { ..ps, solution: evd })
+  Pv::modify(ps => { ..ps, solution: evd, })
 }
 
 ///|
 /// Unsafe.tclNEWGOALS: adds goals to the focused goals (at the end, or at
 /// the beginning if [before]).
 pub fn PvUnsafe::tcl_newgoals(
-  before? : Bool = false,
+  before~ : Bool = false,
   gls : @list.List[GoalWithState],
 ) -> Tactic[Unit] {
   Pv::modify(step => {
     let gls = undefined(step.solution, gls)
-    let comb = if before { gls.concat(step.comb) } else { step.comb.concat(gls) }
+    let comb = if before {
+      gls.concat(step.comb)
+    } else {
+      step.comb.concat(gls)
+    }
     { ..step, comb, }
   })
 }
 
 ///|
 /// Unsafe.tclNEWSHELVED
-pub fn PvUnsafe::tcl_newshelved(gls : @list.List[Int]) -> Tactic[Unit] {
+pub fn PvUnsafe::tcl_newshelved(gls : @list.List[Int32]) -> Tactic[Unit] {
   Pv::modify(step => {
     let gls = undefined_evars(step.solution, gls)
-    { ..step, solution: step.solution.shelve(gls.to_array()) }
+    { ..step, solution: step.solution.shelve(gls.to_array()), }
   })
 }
 
 ///|
 /// Unsafe.tclGETSHELF
-pub fn PvUnsafe::tcl_getshelf() -> Tactic[@list.List[Int]] {
+pub fn PvUnsafe::tcl_getshelf() -> Tactic[@list.List[Int32]] {
   tcl_bind(tcl_evarmap(), sigma => tcl_unit(@list.List(sigma.shelf())))
 }
 
@@ -1731,30 +1849,33 @@ pub fn PvUnsafe::tcl_setgoals(gls : @list.List[GoalWithState]) -> Tactic[Unit] {
 ///|
 /// Unsafe.tclEVARSADVANCE: replaces the evar map and advances the goals.
 pub fn PvUnsafe::tcl_evarsadvance(evd : EvarMap) -> Tactic[Unit] {
-  Pv::modify(ps => { solution: evd, comb: undefined(evd, ps.comb) })
+  Pv::modify(ps => { solution: evd, comb: undefined(evd, ps.comb), })
 }
 
 ///|
 /// Unsafe.tclEVARUNIVCONTEXT
 pub fn PvUnsafe::tcl_evarunivcontext(ctx : UState) -> Tactic[Unit] {
-  Pv::modify(ps => { ..ps, solution: ps.solution.set_ustate(ctx) })
+  Pv::modify(ps => { ..ps, solution: ps.solution.set_ustate(ctx), })
 }
 
 ///|
 /// Unsafe.push_future_goals
 pub fn PvUnsafe::push_future_goals(p : Proofview) -> Proofview {
-  { ..p, solution: p.solution.push_future_goals() }
+  { ..p, solution: p.solution.push_future_goals(), }
 }
 
 ///|
 /// Unsafe.mark_as_goals
-pub fn PvUnsafe::mark_as_goals(evd : EvarMap, content : @list.List[Int]) -> EvarMap raise @library.NotFound {
+pub fn PvUnsafe::mark_as_goals(
+  evd : EvarMap,
+  content : @list.List[Int32],
+) -> EvarMap raise @library.NotFound {
   mark_in_evm(goal=true, evd, content)
 }
 
 ///|
 /// Unsafe.advance
-pub fn PvUnsafe::advance(sigma : EvarMap, evk : Int) -> Int? {
+pub fn PvUnsafe::advance(sigma : EvarMap, evk : Int32) -> Int32? {
   advance(sigma, evk)
 }
 
@@ -1769,7 +1890,10 @@ pub fn PvUnsafe::undefined(
 
 ///|
 /// Unsafe.mark_unresolvables
-pub fn PvUnsafe::mark_unresolvables(evm : EvarMap, evs : @list.List[Int]) -> EvarMap raise @library.NotFound {
+pub fn PvUnsafe::mark_unresolvables(
+  evm : EvarMap,
+  evs : @list.List[Int32],
+) -> EvarMap raise @library.NotFound {
   mark_in_evm(goal=false, evm, evs)
 }
 
@@ -1777,9 +1901,9 @@ pub fn PvUnsafe::mark_unresolvables(evm : EvarMap, evs : @list.List[Int]) -> Eva
 /// Unsafe.mark_as_unresolvables
 pub fn PvUnsafe::mark_as_unresolvables(
   p : Proofview,
-  evs : @list.List[Int],
+  evs : @list.List[Int32],
 ) -> Proofview raise @library.NotFound {
-  { ..p, solution: mark_in_evm(goal=false, p.solution, evs) }
+  { ..p, solution: mark_in_evm(goal=false, p.solution, evs), }
 }
 
 ///|
@@ -1788,14 +1912,14 @@ pub fn PvUnsafe::update_sigma_univs(
   ugraph : @kernel.UGraph,
   pv : Proofview,
 ) -> Proofview raise {
-  { ..pv, solution: pv.solution.update_sigma_univs(ugraph) }
+  { ..pv, solution: pv.solution.update_sigma_univs(ugraph), }
 }
 
 ///|
 /// Unsafe.purge_side_effects
 pub fn PvUnsafe::purge_side_effects(pv : Proofview) -> (Proofview, SideEffects) {
   let effs = pv.solution.eval_side_effects()
-  ({ ..pv, solution: pv.solution.set_side_effects(empty_side_effects) }, effs)
+  ({ ..pv, solution: pv.solution.set_side_effects(empty_side_effects), }, effs)
 }
 
 ///|
@@ -1841,12 +1965,12 @@ fn catchable_exception(e : Error) -> Bool {
 
 ///|
 /// Proofview.Goal.t: a goal together with its environment and evar map.
-pub struct Goal {
-  priv env : @kernel.Env
-  priv sigma : EvarMap
-  priv concl : @kernel.Constr
-  priv state : Store
-  priv self_ : Int // for compatibility with old-style definitions
+struct Goal {
+  env : @kernel.Env
+  sigma : EvarMap
+  concl : @kernel.Constr
+  state : Store
+  self_ : Int32 // for compatibility with old-style definitions
 }
 
 ///|
@@ -1887,7 +2011,7 @@ pub fn Goal::relevance(gl : Goal) -> @kernel.Relevance raise @library.NotFound {
 
 ///|
 /// Goal.goal (compatibility)
-pub fn Goal::goal(gl : Goal) -> Int {
+pub fn Goal::goal(gl : Goal) -> Int32 {
   gl.self_
 }
 
@@ -1896,7 +2020,7 @@ fn goal_gmake_with(
   info : EvarInfo,
   env : @kernel.Env,
   sigma : EvarMap,
-  goal : Int,
+  goal : Int32,
   state : Store,
 ) -> Goal {
   {
@@ -1909,7 +2033,11 @@ fn goal_gmake_with(
 }
 
 ///|
-fn goal_gmake(env : @kernel.Env, sigma : EvarMap, goal : GoalWithState) -> Goal raise @library.NotFound {
+fn goal_gmake(
+  env : @kernel.Env,
+  sigma : EvarMap,
+  goal : GoalWithState,
+) -> Goal raise @library.NotFound {
   let state = get_state(goal)
   let goal = drop_state(goal)
   let info = sigma.find_undefined(goal)
@@ -1923,28 +2051,36 @@ pub fn Goal::enter(f : (Goal) -> Tactic[Unit] raise) -> Tactic[Unit] {
   let f = (gl : Goal) => InfoL::tag(DBranch, f(gl))
   InfoL::tag(
     Dispatch,
-    iter_goal(goal => tcl_bind(EnvL::get(), env => tcl_bind(tcl_evarmap(), sigma => f(
-      goal_gmake(env, sigma, goal),
-    ) catch {
-      e => if catchable_exception(e) { tcl_zero(e) } else { raise e }
-    }))),
+    iter_goal(goal => {
+      tcl_bind(EnvL::get(), env => {
+        tcl_bind(tcl_evarmap(), sigma => {
+          f(goal_gmake(env, sigma, goal)) catch {
+            e => if catchable_exception(e) { tcl_zero(e) } else { raise e }
+          }
+        })
+      })
+    }),
   )
 }
 
 ///|
 /// Goal.enter_one: [f] on the single focused goal (anomaly otherwise).
 pub fn[A] Goal::enter_one(
-  loc? : String = "Goal.enter_one",
+  loc~ : String = "Goal.enter_one",
   f : (Goal) -> Tactic[A] raise,
 ) -> Tactic[A] {
-  tcl_bind(Comb::get(), comb => match comb {
-    More(goal, tail=Empty) =>
-      tcl_bind(EnvL::get(), env => tcl_bind(tcl_evarmap(), sigma => f(
-        goal_gmake(env, sigma, goal),
-      ) catch {
-        e => if catchable_exception(e) { tcl_zero(e) } else { raise e }
-      }))
-    _ => abort("Anomaly: " + loc + " enter_one")
+  tcl_bind(Comb::get(), comb => {
+    match comb {
+      More(goal, tail=Empty) =>
+        tcl_bind(EnvL::get(), env => {
+          tcl_bind(tcl_evarmap(), sigma => {
+            f(goal_gmake(env, sigma, goal)) catch {
+              e => if catchable_exception(e) { tcl_zero(e) } else { raise e }
+            }
+          })
+        })
+      _ => abort("Anomaly: " + loc + " enter_one")
+    }
   })
 }
 
@@ -1953,23 +2089,27 @@ pub fn[A] Goal::enter_one(
 pub fn Goal::goals() -> Tactic[@list.List[Tactic[Goal]]] {
   tcl_bind(Pv::get(), step => {
     let sigma = step.solution
-    let map = (goal : GoalWithState) => match cleared_alias(sigma, goal) {
-      None => None // ppedrot: Is this check really necessary?
-      Some(goal) => {
-        let oinfo = sigma.find_undefined(drop_state(goal))
-        let gl = tcl_bind(EnvL::get(), env => tcl_bind(tcl_evarmap(), sigma => {
-          let state = get_state(goal)
-          let goal = drop_state(goal)
-          let info = sigma.find(goal)
-          tcl_unit({
-            env: env.reset_with_named_context(evar_filtered_hyps(info)),
-            sigma,
-            concl: evar_concl(oinfo),
-            state,
-            self_: goal,
+    let map = (goal : GoalWithState) => {
+      match cleared_alias(sigma, goal) {
+        None => None // ppedrot: Is this check really necessary?
+        Some(goal) => {
+          let oinfo = sigma.find_undefined(drop_state(goal))
+          let gl = tcl_bind(EnvL::get(), env => {
+            tcl_bind(tcl_evarmap(), sigma => {
+              let state = get_state(goal)
+              let goal = drop_state(goal)
+              let info = sigma.find(goal)
+              tcl_unit({
+                env: env.reset_with_named_context(evar_filtered_hyps(info)),
+                sigma,
+                concl: evar_concl(oinfo),
+                state,
+                self_: goal,
+              })
+            })
           })
-        }))
-        Some(gl)
+          Some(gl)
+        }
       }
     }
     tcl_unit(step.comb.filter_map(map))
@@ -2011,7 +2151,7 @@ pub fn[A] PvTrace::name_tactic(m : LazyMsg, t : Tactic[A]) -> Tactic[A] {
 pub fn PvTrace::pr_info(
   env : @kernel.Env,
   sigma : EvarMap,
-  lvl? : Int = 0,
+  lvl~ : Int32 = 0,
   info : InfoTree,
 ) -> @lib.Pp {
   guard lvl >= 0 else { abort("Trace.pr_info: negative level") }

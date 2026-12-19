@@ -7,8 +7,7 @@
 test "registration: warnings of top-level lets" {
   for
     name in [
-      "inline-parameter-in-module", "failed-abstract-certificate",
-      "include-module-type-in-module",
+      "inline-parameter-in-module", "failed-abstract-certificate", "include-module-type-in-module",
     ] {
     assert_true(@lib.CWarnings::get_warning(name) is There(_), msg=name)
   }

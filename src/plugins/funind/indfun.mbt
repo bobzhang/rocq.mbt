@@ -20,9 +20,9 @@ fn indfun_is_rec_info(
   sigma : @engine.EvarMap,
   scheme_info : @tactics.ElimScheme,
 ) -> Bool {
-  let test_branche = (min : Int, acc : Bool, decl : @kernel.RelDecl) => {
+  let test_branche = (min : Int32, acc : Bool, decl : @kernel.RelDecl) => {
     acc ||
-    {
+    ({
       let new_branche = @kernel.it_mk_prod_or_letin(
         @engine.mk_prop,
         @engine.decompose_prod_decls_e(sigma, decl.get_type()).0,
@@ -30,7 +30,7 @@ fn indfun_is_rec_info(
       let free_rels_in_br = @engine.free_rels(sigma, new_branche)
       let max = min + scheme_info.npredicates
       free_rels_in_br.iter().any(i => i >= min && i < max)
-    }
+    })
   }
   let mut acc = false
   let mut i = 1
@@ -57,10 +57,7 @@ fn indfun_choose_dest_or_ind(
             ) raise,
           ],
         ),
-        (
-          @lib.CAst[@engine.IntroPatternNamingExpr]?,
-          @proofs.OrAndIntroPattern?,
-        ),
+        (@lib.CAst[@engine.IntroPatternNamingExpr]?, @proofs.OrAndIntroPattern?),
         @pretyping.ClauseExpr[String]?,
       ),
     ],
@@ -116,8 +113,7 @@ pub fn functional_induction(
                       @engine.pr_global_env(env, ConstRef(c2)),
                     )
                 }
-                match
-                  @pretyping.get_sort_quality_or_set_of(env, sigma, concl) {
+                match @pretyping.get_sort_quality_or_set_of(env, sigma, concl) {
                   Qual(QConstant(QSProp)) => finfo.sprop_lemma
                   Qual(QConstant(QProp)) => finfo.prop_lemma
                   QSet => finfo.rec_lemma
@@ -154,7 +150,9 @@ pub fn functional_induction(
               let princt = @pretyping.get_type_of(env, sigma, princ)
               @engine.tcl_then(
                 @engine.PvUnsafe::tcl_evars(sigma),
-                @engine.tcl_unit((princ, @proofs.Bindings::NoBindings, princt, args)),
+                @engine.tcl_unit(
+                  (princ, @proofs.Bindings::NoBindings, princt, args),
+                ),
               )
             }
             _ =>
@@ -224,44 +222,46 @@ pub fn functional_induction(
           ),
         ] = args_as_induction_constr
         let princ2 = Some((princ, bindings))
-        let princ_vars = args.rev_fold(
-          init=@sorted_set.SortedSet::empty(),
-          (acc, a) => acc.add(@engine.dest_var(sigma, a)) catch {
-            @kernel.DestKO => acc
-          },
-        )
-        let old_idl = @proofs.pf_ids_of_hyps(gl).rev_fold(
-          init=@sorted_set.SortedSet::empty(),
-          (acc, id) => acc.add(id),
-        )
-        let old_idl = old_idl.difference(princ_vars)
-        let subst_and_reduce : (@engine.Goal) -> @engine.Tactic[Unit] raise = gl => if with_clean {
-          let idl = @proofs.pf_ids_of_hyps(gl).filter(id => {
-            !old_idl.contains(id)
+        let princ_vars = args
+          .rev()
+          .fold(init=@sorted_set.SortedSet::empty(), (acc, a) => {
+            acc.insert(@engine.dest_var(sigma, a)) catch {
+              @kernel.DestKO => acc
+            }
           })
-          let flag : @tactics.GlobRedFlag[@pretyping.EvaluableRef] = {
-            ..@tactics.all_flags(),
-            r_delta: false,
+        let old_idl = @proofs.pf_ids_of_hyps(gl)
+          .rev()
+          .fold(init=@sorted_set.SortedSet::empty(), (acc, id) => acc.insert(id))
+        let old_idl = old_idl.difference(princ_vars)
+        let subst_and_reduce : (@engine.Goal) -> @engine.Tactic[Unit] raise = gl => {
+          if with_clean {
+            let idl = @proofs.pf_ids_of_hyps(gl).filter(id => {
+              !old_idl.contains(id)
+            })
+            let flag : @tactics.GlobRedFlag[@pretyping.EvaluableRef] = {
+              ..@tactics.all_flags(),
+              r_delta: false,
+            }
+            @tactics.tcl_then(
+              @tactics.tcl_map(
+                id => {
+                  @tactics.tcl_try(
+                    @tactics.subst_gen(do_rewrite_dependent(), @list.List([id])),
+                  )
+                },
+                idl,
+              ),
+              @tactics.reduce(Cbv(flag), @pretyping.all_hyps_and_concl()),
+            )
+          } else {
+            @tactics.tcl_idtac()
           }
-          @tactics.tcl_then(
-            @tactics.tcl_map(
-              id => {
-                @tactics.tcl_try(
-                  @tactics.subst_gen(do_rewrite_dependent(), @list.List([id])),
-                )
-              },
-              idl,
-            ),
-            @tactics.reduce(Cbv(flag), @pretyping.all_hyps_and_concl()),
-          )
-        } else {
-          @tactics.tcl_idtac()
         }
         @tactics.tcl_then(
-          indfun_choose_dest_or_ind(princ_infos, (
-            args_as_induction_constr,
-            princ2,
-          )),
+          indfun_choose_dest_or_ind(
+            princ_infos,
+            (args_as_induction_constr, princ2),
+          ),
           @engine.Goal::enter(subst_and_reduce),
         )
       })

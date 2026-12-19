@@ -58,52 +58,52 @@
 
 ///|
 /// Vmvalues.tag
-pub type VmTag = Int
+pub type VmTag = Int32
 
 ///|
-pub const TYPE_ATOM_TAG : Int = 2
+pub const TYPE_ATOM_TAG : Int32 = 2
 
 ///|
-pub const MAX_ATOM_TAG : Int = 2
+pub const MAX_ATOM_TAG : Int32 = 2
 
 ///|
-pub const PROJ_TAG : Int = 3
+pub const PROJ_TAG : Int32 = 3
 
 ///|
-pub const FIX_APP_TAG : Int = 4
+pub const FIX_APP_TAG : Int32 = 4
 
 ///|
-pub const SWITCH_TAG : Int = 5
+pub const SWITCH_TAG : Int32 = 5
 
 ///|
-pub const COFIX_TAG : Int = 6
+pub const COFIX_TAG : Int32 = 6
 
 ///|
-pub const COFIX_EVALUATED_TAG : Int = 7
+pub const COFIX_EVALUATED_TAG : Int32 = 7
 
 ///|
 /// Obj.last_non_constant_constructor_tag
-pub const LAST_NON_CONSTANT_CONSTRUCTOR_TAG : Int = 245
+pub const LAST_NON_CONSTANT_CONSTRUCTOR_TAG : Int32 = 245
 
 ///|
 /// OCaml's Closure_tag
-pub const CLOSURE_TAG : Int = 247
+pub const CLOSURE_TAG : Int32 = 247
 
 ///|
 /// OCaml's Infix_tag
-pub const INFIX_TAG : Int = 249
+pub const INFIX_TAG : Int32 = 249
 
 ///|
 /// OCaml's Abstract_tag
-pub const ABSTRACT_TAG : Int = 251
+pub const ABSTRACT_TAG : Int32 = 251
 
 ///|
 /// OCaml's String_tag
-pub const STRING_TAG : Int = 252
+pub const STRING_TAG : Int32 = 252
 
 ///|
 /// OCaml's Double_tag
-pub const DOUBLE_TAG : Int = 253
+pub const DOUBLE_TAG : Int32 = 253
 
 // Ids and atoms ----------------------------------------------------------------
 
@@ -112,8 +112,8 @@ pub const DOUBLE_TAG : Int = 253
 pub(all) enum IdKey {
   IdConstKey(Constant)
   IdVarKey(String)
-  IdRelKey(Int)
-  IdEvarKey(Int)
+  IdRelKey(Int32)
+  IdEvarKey(Int32)
 }
 
 ///|
@@ -140,14 +140,14 @@ pub(all) enum Atom {
 
 ///|
 /// Vmvalues.reloc_table
-pub type VmRelocTable = Array[(Int, Int)]
+pub type VmRelocTable = Array[(Int32, Int32)]
 
 ///|
 /// Vmvalues.annot_switch
 pub(all) struct AnnotSwitch {
-  rtbl : Array[(Int, Int)]
+  rtbl : Array[(Int32, Int32)]
   tailcall : Bool
-  max_stack_size : Int
+  max_stack_size : Int32
 }
 
 ///|
@@ -156,8 +156,8 @@ pub(all) enum StructuredConstant {
   Const_sort(Sort)
   Const_ind(Inductive)
   Const_var(String)
-  Const_evar(Int)
-  Const_b0(Int)
+  Const_evar(Int32)
+  Const_b0(Int32)
   Const_univ_instance(Instance)
   Const_val(Value)
   Const_uint(Int64)
@@ -171,14 +171,14 @@ pub(all) enum StructuredConstant {
 /// Vmvalues.values (see the header for the meaning of each case).
 pub enum Value {
   VInt(Int64)
-  VBlock(Int, FixedArray[Value])
+  VBlock(Int32, FixedArray[Value])
   VClos(VmClos)
-  VFix(FixBlock, Int)
+  VFix(FixBlock, Int32)
   VAtom(Atom)
   VFloat(Double)
   VString(Bytes)
   VArray(Parray[Value])
-  VCodes(FixedArray[Int])
+  VCodes(FixedArray[Int32])
   VSwitch(VSwitchRec)
   VAnnot(AnnotSwitch)
   VInst(Instance)
@@ -188,7 +188,7 @@ pub enum Value {
 /// A closure block other than a fixpoint: field 0 is [code], fields 2,
 /// 3, ... are [env] (field 1, envofs, is always 2).
 pub struct VmClos {
-  mut code : Int
+  mut code : Int32
   env : FixedArray[Value]
 }
 
@@ -196,16 +196,16 @@ pub struct VmClos {
 /// A mutual fixpoint block: the code pointers of the functions, the free
 /// variables and the code pointers of the types.
 pub struct FixBlock {
-  codes : FixedArray[Int]
+  codes : FixedArray[Int32]
   fvs : FixedArray[Value]
-  types : FixedArray[Int]
+  types : FixedArray[Int32]
 }
 
 ///|
 /// Vmvalues.vswitch
 pub struct VSwitchRec {
-  sw_type_code : Int
-  sw_code : Int
+  sw_type_code : Int32
+  sw_code : Int32
   sw_annot : AnnotSwitch
   sw_stk : FixedArray[Value]
   sw_env : Value
@@ -217,9 +217,9 @@ pub let crazy_val : Value = VInt(0L)
 
 ///|
 /// Shared immediates for the small integers (CONST0..3, CONSTINT, tags).
-let vm_small_ints : FixedArray[Value] = FixedArray::makei(256, i => VInt(
-  i.to_int64(),
-))
+let vm_small_ints : FixedArray[Value] = FixedArray::makei(256, i => {
+  VInt(i.to_int64())
+})
 
 ///|
 /// [Val_long n], shared for small [n].
@@ -233,7 +233,7 @@ pub fn val_long(n : Int64) -> Value {
 
 ///|
 /// [Val_int n]
-pub fn val_int(n : Int) -> Value {
+pub fn val_int(n : Int32) -> Value {
   if n >= 0 && n < 256 {
     vm_small_ints[n]
   } else {
@@ -245,22 +245,22 @@ pub fn val_int(n : Int) -> Value {
 
 ///|
 priv struct CodeArena {
-  mut words : FixedArray[Int]
-  mut len : Int
+  mut words : FixedArray[Int32]
+  mut len : Int32
 }
 
 ///|
-let vm_arena : CodeArena = { words: FixedArray::make(65536, 0), len: 0 }
+let vm_arena : CodeArena = { words: FixedArray::make(65536, 0), len: 0, }
 
 ///|
 /// The code arena (valid until the next [vm_code_append]).
-pub fn vm_code() -> FixedArray[Int] {
+pub fn vm_code() -> FixedArray[Int32] {
   vm_arena.words
 }
 
 ///|
 /// Copy [words] into the code arena and return its code pointer.
-pub fn vm_code_append(words : ArrayView[Int]) -> Int {
+pub fn vm_code_append(words : ArrayView[Int32]) -> Int32 {
   let n = words.length()
   let start = vm_arena.len
   if start + n > vm_arena.words.length() {
@@ -281,17 +281,17 @@ pub fn vm_code_append(words : ArrayView[Int]) -> Int {
 
 ///|
 /// rocq_accumulate: the code [ACCUMULATE] of accumulators.
-pub let accumulate : Int = vm_code_append([OP_ACCUMULATE])
+pub let accumulate : Int32 = vm_code_append([OP_ACCUMULATE])
 
 ///|
 /// rocq_makeaccu
-pub fn mk_accu_code(i : Int) -> Int {
+pub fn mk_accu_code(i : Int32) -> Int32 {
   vm_code_append([OP_MAKEACCU, i])
 }
 
 ///|
 /// rocq_pushpop
-pub fn mk_pop_stop_code(i : Int) -> Int {
+pub fn mk_pop_stop_code(i : Int32) -> Int32 {
   if i == 0 {
     vm_code_append([OP_STOP])
   } else {
@@ -301,13 +301,13 @@ pub fn mk_pop_stop_code(i : Int) -> Int {
 
 ///|
 /// rocq_is_instruction
-fn vm_is_instruction(pc : Int, instr : Int) -> Bool {
+fn vm_is_instruction(pc : Int32, instr : Int32) -> Bool {
   vm_arena.words[pc] == instr
 }
 
 ///|
 /// rocq_int_tcode
-pub fn int_tcode(pc : Int, offset : Int) -> Int {
+pub fn int_tcode(pc : Int32, offset : Int32) -> Int32 {
   vm_arena.words[pc + offset]
 }
 
@@ -325,19 +325,19 @@ pub fn get_atom_rel() -> FixedArray[Value] {
 }
 
 ///|
-fn realloc_atom_rel(n : Int) -> Unit {
+fn realloc_atom_rel(n : Int32) -> Unit {
   let n = 2 * n + 0x100
   atom_rel.val = FixedArray::makei(n, i => VAtom(Aid(IdRelKey(i))))
 }
 
 ///|
-let relaccu_tbl : Ref[Array[Int]] = Ref(
+let relaccu_tbl : Ref[Array[Int32]] = Ref(
   Array::makei(atom_rel.val.length(), mk_accu_code),
 )
 
 ///|
 /// Vmvalues.relaccu_code
-fn relaccu_code(i : Int) -> Int {
+fn relaccu_code(i : Int32) -> Int32 {
   let len = relaccu_tbl.val.length()
   if i < len {
     relaccu_tbl.val[i]
@@ -345,10 +345,12 @@ fn relaccu_code(i : Int) -> Int {
     realloc_atom_rel(i)
     let nl = atom_rel.val.length()
     let old = relaccu_tbl.val
-    relaccu_tbl.val = Array::makei(nl, j => if j < len {
-      old[j]
-    } else {
-      mk_accu_code(j)
+    relaccu_tbl.val = Array::makei(nl, j => {
+      if j < len {
+        old[j]
+      } else {
+        mk_accu_code(j)
+      }
     })
     relaccu_tbl.val[i]
   }
@@ -364,7 +366,7 @@ pub fn is_block(v : Value) -> Bool {
 
 ///|
 /// [Tag_val v]
-pub fn tag_val(v : Value) -> Int {
+pub fn tag_val(v : Value) -> Int32 {
   match v {
     VInt(_) => abort("Vmvalues.tag_val: immediate")
     VBlock(t, _) => t
@@ -392,7 +394,7 @@ pub fn is_accu(v : Value) -> Bool {
 
 ///|
 /// [Code_val v]
-pub fn code_val(v : Value) -> Int {
+pub fn code_val(v : Value) -> Int32 {
   match v {
     VClos(c) => c.code
     VFix(b, i) => b.codes[i]
@@ -402,7 +404,7 @@ pub fn code_val(v : Value) -> Int {
 
 ///|
 /// [Field(v, i)] for the fields that hold values.
-pub fn vm_field(v : Value, i : Int) -> Value {
+pub fn vm_field(v : Value, i : Int32) -> Value {
   match v {
     VBlock(_, f) => f[i]
     VClos(c) =>
@@ -437,7 +439,7 @@ pub fn vm_field(v : Value, i : Int) -> Value {
 
 ///|
 /// [caml_modify(&Field(v, i), x)]
-pub fn vm_set_field(v : Value, i : Int, x : Value) -> Unit {
+pub fn vm_set_field(v : Value, i : Int32, x : Value) -> Unit {
   match v {
     VBlock(_, f) => f[i] = x
     VClos(c) if i >= 2 => c.env[i - 2] = x
@@ -447,11 +449,16 @@ pub fn vm_set_field(v : Value, i : Int, x : Value) -> Unit {
 
 ///|
 /// [Wosize_val v]
-pub fn wosize_val(v : Value) -> Int {
+pub fn wosize_val(v : Value) -> Int32 {
   match v {
     VBlock(_, f) => f.length()
     VClos(c) => c.env.length() + 2
-    VFix(b, j) => if j == 0 { 3 * b.codes.length() + b.fvs.length() } else { 3 * j }
+    VFix(b, j) =>
+      if j == 0 {
+        3 * b.codes.length() + b.fvs.length()
+      } else {
+        3 * j
+      }
     VCodes(t) => t.length()
     VArray(_) => 1
     _ => abort("Vmvalues.wosize_val")
@@ -492,7 +499,7 @@ fn eq_structured_values(v1 : Value, v2 : Value) -> Bool {
 ///|
 /// [Hashtbl.hash] of a structured value (meaningful up to 10 nodes, as
 /// OCaml's generic hash).
-fn hash_structured_values(v : Value) -> Int {
+fn hash_structured_values(v : Value) -> Int32 {
   let queue : Array[Value] = [v]
   let mut h = 0
   let mut count = 0
@@ -541,7 +548,7 @@ pub fn eq_structured_constant(
 
 ///|
 /// Vmvalues.hash_structured_constant
-pub fn hash_structured_constant(c : StructuredConstant) -> Int {
+pub fn hash_structured_constant(c : StructuredConstant) -> Int32 {
   let cs = @clib.Combine::combinesmall
   match c {
     Const_sort(s) => cs(1, s.hash())
@@ -567,7 +574,7 @@ pub fn eq_annot_switch(a1 : AnnotSwitch, a2 : AnnotSwitch) -> Bool {
 
 ///|
 /// Vmvalues.hash_annot_switch
-pub fn hash_annot_switch(a : AnnotSwitch) -> Int {
+pub fn hash_annot_switch(a : AnnotSwitch) -> Int32 {
   let mut h1 = 0
   for p in a.rtbl {
     h1 = @clib.Combine::combine3(h1, p.0, p.1)
@@ -626,7 +633,7 @@ pub enum VZipper {
   VZfix(Value, Value)
   VZswitch(VSwitchRec)
   /// index of the projection as in Projection.Repr
-  VZproj(Int)
+  VZproj(Int32)
 }
 
 ///|
@@ -648,13 +655,13 @@ pub enum VKind {
 
 ///|
 /// Vmvalues.nargs
-pub fn vm_nargs(args : Value) -> Int {
+pub fn vm_nargs(args : Value) -> Int32 {
   wosize_val(args) - 3
 }
 
 ///|
 /// Vmvalues.arg
-pub fn vm_arg(args : Value, i : Int) -> Value raise @clib.InvalidArgument {
+pub fn vm_arg(args : Value, i : Int32) -> Value raise @clib.InvalidArgument {
   if 0 <= i && i < vm_nargs(args) {
     vm_field(args, i + 3)
   } else {
@@ -665,7 +672,7 @@ pub fn vm_arg(args : Value, i : Int) -> Value raise @clib.InvalidArgument {
 }
 
 ///|
-fn arg_unsafe(args : Value, i : Int) -> Value {
+fn arg_unsafe(args : Value, i : Int32) -> Value {
   vm_field(args, i + 3)
 }
 
@@ -727,7 +734,8 @@ fn vm_whd_accu(a : Value, stk : @list.List[VZipper]) -> VKind {
         let to_up = a
         match stk1 {
           Empty => return Vcofix(vcfx, to_up, None)
-          More(VZapp(args), tail=Empty) => return Vcofix(vcfx, to_up, Some(args))
+          More(VZapp(args), tail=Empty) =>
+            return Vcofix(vcfx, to_up, Some(args))
           _ => abort("Vmvalues.whd_accu: cofix")
         }
       }
@@ -736,7 +744,8 @@ fn vm_whd_accu(a : Value, stk : @list.List[VZipper]) -> VKind {
         let res = a
         match stk1 {
           Empty => return Vcofix(vcofix, res, None)
-          More(VZapp(args), tail=Empty) => return Vcofix(vcofix, res, Some(args))
+          More(VZapp(args), tail=Empty) =>
+            return Vcofix(vcofix, res, Some(args))
           _ => abort("Vmvalues.whd_accu: cofix")
         }
       }
@@ -781,7 +790,7 @@ fn kind_of_closure(v : Value) -> VmClosureKind {
 
 ///|
 /// rocq_is_accumulate_code
-fn is_accumulate(code : Int) -> Bool {
+fn is_accumulate(code : Int32) -> Bool {
   vm_is_instruction(code, OP_ACCUMULATE)
 }
 
@@ -798,7 +807,8 @@ pub fn vm_whd_val(v : Value) -> VKind {
         VCfun => Vfun(v)
         VCfix => Vfix(v, None)
         VCfix_partial => Vfix(vm_field(v, 2), Some(v))
-        VCaccu => Vaccu(Aid(IdRelKey(int_tcode(code_val(v), 1))), @list.List([]))
+        VCaccu =>
+          Vaccu(Aid(IdRelKey(int_tcode(code_val(v), 1))), @list.List([]))
       }
     VFloat(f) => Vfloat64(f)
     VString(s) => Vstring(s)
@@ -811,7 +821,7 @@ pub fn vm_whd_val(v : Value) -> VKind {
 ///|
 /// obj_of_atom, for an atom given as a value (an [atom] or an atom block).
 pub fn val_of_atom_value(a : Value) -> Value {
-  VClos({ code: accumulate, env: [a] })
+  VClos({ code: accumulate, env: [a], })
 }
 
 ///|
@@ -839,13 +849,13 @@ pub fn val_of_str_const(c : StructuredConstant) -> Value {
 
 ///|
 /// Vmvalues.val_of_block
-pub fn val_of_block(tag : Int, args : FixedArray[Value]) -> Value {
+pub fn val_of_block(tag : Int32, args : FixedArray[Value]) -> Value {
   VBlock(tag, args)
 }
 
 ///|
 /// Vmvalues.val_of_int
-pub fn val_of_int(i : Int) -> Value {
+pub fn val_of_int(i : Int32) -> Value {
   val_int(i)
 }
 
@@ -869,7 +879,7 @@ pub fn val_of_string(s : Bytes) -> Value {
 
 ///|
 /// Vmvalues.val_of_proj
-pub fn val_of_proj(kn : Int, v : Value) -> Value {
+pub fn val_of_proj(kn : Int32, v : Value) -> Value {
   val_of_atom_value(VBlock(PROJ_TAG, [val_int(kn), v]))
 }
 
@@ -879,8 +889,8 @@ pub fn val_of_proj(kn : Int, v : Value) -> Value {
 priv struct IdKeyTables {
   consts : @hashmap.HashMap[KerName, Array[(Constant, Value)]]
   vars : @hashmap.HashMap[String, Value]
-  rels : @hashmap.HashMap[Int, Value]
-  evars : @hashmap.HashMap[Int, Value]
+  rels : @hashmap.HashMap[Int32, Value]
+  evars : @hashmap.HashMap[Int32, Value]
 }
 
 ///|
@@ -893,7 +903,7 @@ let idkey_tbl : IdKeyTables = {
 
 ///|
 /// Vmvalues.val_of_rel
-pub fn val_of_rel(k : Int) -> Value {
+pub fn val_of_rel(k : Int32) -> Value {
   match idkey_tbl.rels.get(k) {
     Some(v) => v
     None => {
@@ -940,7 +950,7 @@ pub fn val_of_constant(c : Constant) -> Value {
 
 ///|
 /// Vmvalues.val_of_evar
-pub fn val_of_evar(evk : Int) -> Value {
+pub fn val_of_evar(evk : Int32) -> Value {
   match idkey_tbl.evars.get(evk) {
     Some(v) => v
     None => {
@@ -975,7 +985,7 @@ pub fn vm_codom(p : Value) -> Value {
 
 ///|
 /// rocq_closure_arity
-pub fn closure_arity(clos : Value) -> Int {
+pub fn closure_arity(clos : Value) -> Int32 {
   let mut c = code_val(clos)
   if vm_is_instruction(c, OP_RESTART) {
     c += 1
@@ -996,14 +1006,14 @@ pub fn closure_arity(clos : Value) -> Int {
 
 ///|
 /// Vmvalues.fun_code
-pub fn fun_code(v : Value) -> Int {
+pub fn fun_code(v : Value) -> Int32 {
   code_val(v)
 }
 
 // Fixpoints --------------------------------------------------------------------------------------------
 
 ///|
-fn fix_block(v : Value) -> (FixBlock, Int) {
+fn fix_block(v : Value) -> (FixBlock, Int32) {
   match v {
     VFix(b, i) => (b, i)
     _ => abort("Vmvalues: not a fixpoint")
@@ -1012,7 +1022,7 @@ fn fix_block(v : Value) -> (FixBlock, Int) {
 
 ///|
 /// rocq_current_fix
-pub fn current_fix(v : Value) -> Int {
+pub fn current_fix(v : Value) -> Int32 {
   fix_block(v).1
 }
 
@@ -1041,13 +1051,13 @@ pub fn fix_env(v : Value) -> Value {
 
 ///|
 /// Vmvalues.fix_types
-pub fn fix_types(v : Value) -> FixedArray[Int] {
+pub fn fix_types(v : Value) -> FixedArray[Int32] {
   fix_block(v).0.types
 }
 
 ///|
 /// Vmvalues.cofix_types: the last field of the cofixpoint function.
-pub fn cofix_types(v : Value) -> FixedArray[Int] {
+pub fn cofix_types(v : Value) -> FixedArray[Int32] {
   match v {
     VClos(c) =>
       match c.env[c.env.length() - 1] {
@@ -1059,13 +1069,13 @@ pub fn cofix_types(v : Value) -> FixedArray[Int] {
 }
 
 ///|
-fn unsafe_rec_arg(b : FixBlock, i : Int) -> Int {
+fn unsafe_rec_arg(b : FixBlock, i : Int32) -> Int32 {
   int_tcode(b.codes[i], 1)
 }
 
 ///|
 /// Vmvalues.rec_args
-pub fn rec_args(vf : Value) -> Array[Int] {
+pub fn rec_args(vf : Value) -> Array[Int32] {
   let (b, _) = fix_block(vf)
   Array::makei(b.types.length(), i => unsafe_rec_arg(b, i))
 }
@@ -1098,14 +1108,16 @@ pub fn vm_check_fix(f1 : Value, f2 : Value) -> Bool {
 ///|
 /// Vmvalues.mk_fix_body: the bodies of the fixpoint, where the recursive
 /// calls are the rels [k], ..., [k + ndef - 1].
-pub fn mk_fix_body(k : Int, ndef : Int, fb : Value) -> Array[Value] {
+pub fn mk_fix_body(k : Int32, ndef : Int32, fb : Value) -> Array[Value] {
   let (b, _) = fix_block(fb)
   // Obj.dup, with the code fields replaced by MAKEACCU codes
   let e : FixBlock = {
-    codes: FixedArray::makei(b.codes.length(), i => if i < ndef {
-      relaccu_code(k + i)
-    } else {
-      b.codes[i]
+    codes: FixedArray::makei(b.codes.length(), i => {
+      if i < ndef {
+        relaccu_code(k + i)
+      } else {
+        b.codes[i]
+      }
     }),
     fvs: b.fvs,
     types: b.types,
@@ -1113,14 +1125,14 @@ pub fn mk_fix_body(k : Int, ndef : Int, fb : Value) -> Array[Value] {
   let env = fix_env(VFix(e, 0))
   Array::makei(ndef, i => {
     let c = b.codes[i] + 2
-    VClos({ code: c, env: [env] })
+    VClos({ code: c, env: [env], })
   })
 }
 
 // Cofixpoints ------------------------------------------------------------------------------------------
 
 ///|
-fn get_fcofix(vcf : Value, i : Int) -> Value {
+fn get_fcofix(vcf : Value, i : Int32) -> Value {
   match vm_whd_val(vm_field(vcf, i + 2)) {
     Vcofix(vcfi, _, _) => vcfi
     _ => abort("Vmvalues.get_fcofix")
@@ -1137,7 +1149,7 @@ fn same_closure(v1 : Value, v2 : Value) -> Bool {
 
 ///|
 /// Vmvalues.current_cofix
-pub fn current_cofix(vcf : Value) -> Int {
+pub fn current_cofix(vcf : Value) -> Int32 {
   let ndef = cofix_types(vcf).length()
   for pos in 0..<ndef {
     if same_closure(get_fcofix(vcf, pos), vcf) {
@@ -1158,15 +1170,15 @@ pub fn vm_check_cofix(vcf1 : Value, vcf2 : Value) -> Bool {
 /// Vmvalues.mk_cofix_body
 pub fn mk_cofix_body(
   apply_varray : (Value, FixedArray[Value]) -> Value raise @lib.Break,
-  k : Int,
-  ndef : Int,
+  k : Int32,
+  ndef : Int32,
   vcf : Value,
 ) -> Array[Value] raise @lib.Break {
   let c = match vcf {
     VClos(c) => c
     _ => abort("Vmvalues.mk_cofix_body")
   }
-  let e : VmClos = { code: c.code, env: c.env.copy() }
+  let e : VmClos = { code: c.code, env: c.env.copy(), }
   for i in 0..<ndef {
     e.env[i] = val_of_rel(k + i)
   }
@@ -1186,19 +1198,19 @@ pub fn mk_cofix_body(
 
 ///|
 /// Vmvalues.btag
-pub fn btag(b : Value) -> Int {
+pub fn btag(b : Value) -> Int32 {
   tag_val(b)
 }
 
 ///|
 /// Vmvalues.bsize
-pub fn bsize(b : Value) -> Int {
+pub fn bsize(b : Value) -> Int32 {
   wosize_val(b)
 }
 
 ///|
 /// Vmvalues.bfield
-pub fn bfield(b : Value, i : Int) -> Value raise @clib.InvalidArgument {
+pub fn bfield(b : Value, i : Int32) -> Value raise @clib.InvalidArgument {
   if 0 <= i && i < bsize(b) {
     vm_field(b, i)
   } else {
@@ -1216,7 +1228,7 @@ pub fn check_switch(sw1 : VSwitchRec, sw2 : VSwitchRec) -> Bool {
 
 ///|
 /// Vmvalues.branch_arg
-pub fn branch_arg(k : Int, ta : (Int, Int)) -> Value {
+pub fn branch_arg(k : Int32, ta : (Int32, Int32)) -> Value {
   let (tag, arity) = ta
   if arity == 0 {
     val_int(tag)
@@ -1274,7 +1286,11 @@ pub fn pr_kind(w : VKind) -> @lib.Pp {
     Vstring(s) => @lib.str("Vstring(" + gl_quoted(s) + ")")
     Varray(_) => @lib.str("Varray")
     Vaccu(a, stk) =>
-      @lib.str("Vaccu(") + pr_atom(a) + @lib.str(", ") + pr_stack(stk) + @lib.str(")")
+      @lib.str("Vaccu(") +
+      pr_atom(a) +
+      @lib.str(", ") +
+      pr_stack(stk) +
+      @lib.str(")")
   }
 }
 
@@ -1290,8 +1306,10 @@ pub fn pr_stack(stk : @list.List[VZipper]) -> @lib.Pp {
 ///|
 fn pr_zipper(z : VZipper) -> @lib.Pp {
   match z {
-    VZapp(args) => @lib.str("Zapp(len = ") + @lib.int(vm_nargs(args)) + @lib.str(")")
-    VZfix(_, args) => @lib.str("Zfix(..., len=") + @lib.int(vm_nargs(args)) + @lib.str(")")
+    VZapp(args) =>
+      @lib.str("Zapp(len = ") + @lib.int(vm_nargs(args)) + @lib.str(")")
+    VZfix(_, args) =>
+      @lib.str("Zfix(..., len=") + @lib.int(vm_nargs(args)) + @lib.str(")")
     VZswitch(_) => @lib.str("Zswitch(...)")
     VZproj(n) => @lib.str("Zproj(") + @lib.int(n) + @lib.str(")")
   }

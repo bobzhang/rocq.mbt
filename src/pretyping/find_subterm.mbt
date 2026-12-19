@@ -39,7 +39,9 @@ pub fn[A] map_named_declaration_with_hyploc(
   acc : A,
   decl : @kernel.NamedDecl,
 ) -> (A, @kernel.NamedDecl) raise {
-  let f = (acc : A, typ : @kernel.Constr) => f(Some((decl.id(), hyploc)), acc, typ)
+  let f = (acc : A, typ : @kernel.Constr) => {
+    f(Some((decl.id(), hyploc)), acc, typ)
+  }
   match (decl, hyploc) {
     (NLocalAssum(id, _, _), InHypValueOnly) =>
       @lib.user_err(explain_incorrect_in_value_occurrence(id))
@@ -72,7 +74,7 @@ pub(all) suberror SubtermUnificationErrorExn {
 ///|
 /// [testing_function]
 pub(all) struct TestingFunction[A, B] {
-  match_fun : (Int, A, @kernel.Constr) -> Result[B, Unit] raise
+  match_fun : (Int32, A, @kernel.Constr) -> Result[B, Unit] raise
   merge_fun : (B, A) -> Result[A, Unit] raise
   mut testing_state : A
   mut last_found : PositionReporting?
@@ -101,7 +103,7 @@ priv struct ReplaceCtx[A, B] {
 ///|
 fn[A, B] replace_substrec_step(
   ctx : ReplaceCtx[A, B],
-  nk : (Bool, Int),
+  nk : (Bool, Int32),
   t : @kernel.Constr,
 ) -> ReplaceStep raise {
   let (nested, k) = nk
@@ -155,7 +157,7 @@ fn[A, B] replace_substrec_step(
 /// go on with ([replace_subst_below]).
 priv enum ReplaceStep {
   ReplaceDone(@kernel.Constr)
-  ReplaceBelow((Bool, Int), @kernel.Constr)
+  ReplaceBelow((Bool, Int32), @kernel.Constr)
 }
 
 ///|
@@ -167,12 +169,14 @@ priv enum ReplaceStep {
 /// steps are the same, in the same order.
 fn[A, B] replace_substrec(
   ctx : ReplaceCtx[A, B],
-  nk : (Bool, Int),
+  nk : (Bool, Int32),
   t : @kernel.Constr,
 ) -> @kernel.Constr raise {
   // the applications met, with the application without its last argument
   // and its replacement, and the last argument
-  let spine : Array[(@kernel.Constr, @kernel.Constr, @kernel.Constr, @kernel.Constr)] = []
+  let spine : Array[
+    (@kernel.Constr, @kernel.Constr, @kernel.Constr, @kernel.Constr),
+  ] = []
   let leaf = for nk = nk, t = t {
     match replace_substrec_step(ctx, nk, t) {
       ReplaceDone(r) => break r
@@ -204,13 +208,12 @@ fn[A, B] replace_substrec(
 ///|
 fn[A, B] replace_subst_below(
   ctx : ReplaceCtx[A, B],
-  nk : (Bool, Int),
+  nk : (Bool, Int32),
   t : @kernel.Constr,
 ) -> @kernel.Constr raise {
-  let g : (@kernel.RelDecl, (Bool, Int)) -> (Bool, Int) raise = (_, nk) => (
-    nk.0,
-    nk.1 + 1,
-  )
+  let g : (@kernel.RelDecl, (Bool, Int32)) -> (Bool, Int32) raise = (_, nk) => {
+    (nk.0, nk.1 + 1)
+  }
   @engine.map_constr_with_binders_left_to_right(
     ctx.env,
     ctx.sigma,
@@ -234,15 +237,7 @@ fn[A, B] replace_term_occ_gen_modulo(
   count : OccurrencesCount,
   t : @kernel.Constr,
 ) -> (OccurrencesCount, @kernel.Constr) raise {
-  let ctx = {
-    env,
-    sigma,
-    like_first,
-    tst,
-    bywhat,
-    cl,
-    count: Ref(count),
-  }
+  let ctx = { env, sigma, like_first, tst, bywhat, cl, count: Ref(count), }
   let t2 = replace_substrec(ctx, (false, 0), t)
   (ctx.count.val, t2)
 }
@@ -262,9 +257,18 @@ pub fn[A, B] replace_term_occ_modulo(
     LikeFirst => (AllOccurrences, true)
   }
   proceed_with_occurrences(
-    (count, t) => replace_term_occ_gen_modulo(
-      env, evd, like_first, tst, bywhat, None, count, t,
-    ),
+    (count, t) => {
+      replace_term_occ_gen_modulo(
+        env,
+        evd,
+        like_first,
+        tst,
+        bywhat,
+        None,
+        count,
+        t,
+      )
+    },
     occs2,
     t,
   )
@@ -285,14 +289,18 @@ pub fn[A, B] replace_term_occ_decl_modulo(
     LikeFirst => ((AllOccurrences, InHyp), true)
   }
   proceed_with_occurrences(
-    (count, d) => map_named_declaration_with_hyploc(
-      (cl, count, t) => replace_term_occ_gen_modulo(
-        env, evd, like_first, tst, bywhat, cl, count, t,
-      ),
-      hyploc,
-      count,
-      d,
-    ),
+    (count, d) => {
+      map_named_declaration_with_hyploc(
+        (cl, count, t) => {
+          replace_term_occ_gen_modulo(
+            env, evd, like_first, tst, bywhat, cl, count, t,
+          )
+        },
+        hyploc,
+        count,
+        d,
+      )
+    },
     plocs,
     d,
   )
@@ -307,15 +315,16 @@ pub fn make_eq_univs_test(
   c : @kernel.Constr,
 ) -> TestingFunction[@engine.EvarMap, @engine.EvarMap] {
   {
-    match_fun: (_, evd, c2) => match
-      @engine.eq_constr_universes_proj(env, evd, c, c2) {
-      None => Err(())
-      Some(cst) =>
-        Ok(evd.add_constraints(cst)) catch {
-          @engine.UniversesDiffer => Err(())
-          @kernel.UniverseInconsistency(_) => Err(())
-          e => raise e
-        }
+    match_fun: (_, evd, c2) => {
+      match @engine.eq_constr_universes_proj(env, evd, c, c2) {
+        None => Err(())
+        Some(cst) =>
+          Ok(evd.add_constraints(cst)) catch {
+            @engine.UniversesDiffer => Err(())
+            @kernel.UniverseInconsistency(_) => Err(())
+            e => raise e
+          }
+      }
     },
     merge_fun: (evd, _) => Ok(evd),
     testing_state: evd,
@@ -354,14 +363,25 @@ pub fn subst_closed_term_occ_decl(
   }
   let bywhat : () -> @kernel.Constr raise = () => @engine.mk_rel(1)
   let d2 = proceed_with_occurrences(
-    (count, d) => map_named_declaration_with_hyploc(
-      (_, count, t) => replace_term_occ_gen_modulo(
-        env, evd, like_first, tst, bywhat, None, count, t,
-      ),
-      hyploc,
-      count,
-      d,
-    ),
+    (count, d) => {
+      map_named_declaration_with_hyploc(
+        (_, count, t) => {
+          replace_term_occ_gen_modulo(
+            env,
+            evd,
+            like_first,
+            tst,
+            bywhat,
+            None,
+            count,
+            t,
+          )
+        },
+        hyploc,
+        count,
+        d,
+      )
+    },
     plocs,
     d,
   )

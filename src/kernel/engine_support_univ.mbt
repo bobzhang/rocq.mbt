@@ -5,8 +5,12 @@
 
 ///|
 /// Univ.UGlobal.make
-pub fn UGlobal::make(library : DirPath, process : String, uid : Int32) -> UGlobal {
-  { uid, library, process }
+pub fn UGlobal::make(
+  library : DirPath,
+  process : String,
+  uid : Int32,
+) -> UGlobal {
+  { uid, library, process, }
 }
 
 ///|
@@ -16,9 +20,9 @@ pub fn Level::make(g : UGlobal) -> Level {
 }
 
 ///|
-let level_vars : FixedArray[Level] = FixedArray::makei(20, i => Level::of_raw(
-  LVar(i),
-))
+let level_vars : FixedArray[Level] = FixedArray::makei(20, i => {
+  Level::of_raw(LVar(i))
+})
 
 ///|
 /// Univ.Level.var: the first 20 variables are shared, as in OCaml.
@@ -124,7 +128,7 @@ pub fn univ_level_mem(u : Level, v : Universe) -> Bool {
 pub fn univ_level_rem(u : Level, v : Universe, min : Universe) -> Universe {
   match v.level() {
     Some(u2) => if u == u2 { min } else { v }
-    None => { exprs: v.exprs.filter(e => !(e.1 == 0 && e.0 == u)) }
+    None => { exprs: v.exprs.filter(e => !(e.1 == 0 && e.0 == u)), }
   }
 }
 
@@ -215,7 +219,7 @@ pub fn Instance::subst_fn(
     l2
   })
   if changed {
-    { quals, univs }
+    { quals, univs, }
   } else {
     self
   }
@@ -228,7 +232,7 @@ pub fn UContext::make(
   instance : Instance,
   constraints : PConstraints,
 ) -> UContext {
-  { names, instance, constraints }
+  { names, instance, constraints, }
 }
 
 ///|
@@ -259,8 +263,12 @@ pub fn UContext::of_context_set(
 ) -> UContext {
   let quals = ucontext_sort_qualities(qctx.to_array().map(q => QVar(q)))
   let univs = ucontext_sort_levels(levels.to_array())
-  let inst : Instance = { quals, univs }
-  { names: f(inst), instance: inst, constraints: { elims: qcst, univs: lcst } }
+  let inst : Instance = { quals, univs, }
+  {
+    names: f(inst),
+    instance: inst,
+    constraints: { elims: qcst, univs: lcst, },
+  }
 }
 
 ///|
@@ -269,7 +277,7 @@ pub fn PConstraints::make(
   elims : @sorted_set.SortedSet[ElimConstraint],
   univs : @sorted_set.SortedSet[UnivConstraint],
 ) -> PConstraints {
-  { elims, univs }
+  { elims, univs, }
 }
 
 ///|
@@ -277,7 +285,7 @@ pub fn PConstraints::make(
 pub fn PConstraints::of_qualities(
   elims : @sorted_set.SortedSet[ElimConstraint],
 ) -> PConstraints {
-  { elims, univs: @sorted_set.SortedSet::empty() }
+  { elims, univs: @sorted_set.SortedSet::empty(), }
 }
 
 ///|
@@ -286,7 +294,7 @@ pub fn PConstraints::add_quality(
   self : PConstraints,
   c : ElimConstraint,
 ) -> PConstraints {
-  { ..self, elims: self.elims.insert(c) }
+  { ..self, elims: self.elims.insert(c), }
 }
 
 ///|
@@ -302,10 +310,12 @@ pub fn pr_univ_constraints(
     0,
     @lib.prlist_with_sep(
       @lib.spc,
-      (c : UnivConstraint) => @lib.hov(
-        0,
-        prl(c.left) + @lib.str(" " + c.kind.to_string() + " ") + prl(c.right),
-      ),
+      (c : UnivConstraint) => {
+        @lib.hov(
+          0,
+          prl(c.left) + @lib.str(" " + c.kind.to_string() + " ") + prl(c.right),
+        )
+      },
       @list.List(csts.to_array()),
     ),
   )
@@ -324,10 +334,12 @@ pub fn pr_elim_constraints(
     0,
     @lib.prlist_with_sep(
       @lib.spc,
-      (c : ElimConstraint) => @lib.hov(
-        0,
-        prq(c.left) + @lib.spc() + @lib.str("->") + @lib.spc() + prq(c.right),
-      ),
+      (c : ElimConstraint) => {
+        @lib.hov(
+          0,
+          prq(c.left) + @lib.spc() + @lib.str("->") + @lib.spc() + prq(c.right),
+        )
+      },
       @list.List(csts.to_array()),
     ),
   )
@@ -357,7 +369,7 @@ pub fn SortLevelSubst::make(
   quals : @sorted_map.SortedMap[QVar, Quality],
   levels : @sorted_map.SortedMap[Level, Level],
 ) -> SortLevelSubst {
-  { quals, levels }
+  { quals, levels, }
 }
 
 ///|
@@ -365,7 +377,7 @@ pub fn SortLevelSubst::make(
 pub fn SortLevelSubst::of_levels(
   levels : @sorted_map.SortedMap[Level, Level],
 ) -> SortLevelSubst {
-  { quals: @sorted_map.SortedMap::empty(), levels }
+  { quals: @sorted_map.SortedMap::empty(), levels, }
 }
 
 ///|

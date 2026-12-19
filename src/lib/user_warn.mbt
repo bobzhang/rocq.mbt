@@ -88,29 +88,23 @@ pub fn UserWarnMsg::make(note~ : String, cats? : String) -> UserWarnMsg {
 }
 
 ///|
-fn user_warn_get_generic_cat(
-  cat : String,
-) -> WarnCategory raise UserError {
+fn user_warn_get_generic_cat(cat : String) -> WarnCategory raise UserError {
   match CWarnings::get_category(cat) {
     There(c) => c
     NotThere =>
-      CWarnings::create_category(
-        from=[CoreCategories::user_warn()],
-        name=cat,
-      )
-    OtherType =>
-      user_err(str("Cannot use " + cat + " as a category name."))
+      CWarnings::create_category(from=[CoreCategories::user_warn()], name=cat)
+    OtherType => user_err(str("Cannot use " + cat + " as a category name."))
   }
 }
 
 ///|
 /// The emitter returned by [UserWarn.create_warning].
-pub struct UserWarning {
-  priv main_cat : WarnCategory
-  priv main_w : WarnMsg[String]
-  priv warnings : Map[String, WarnMsg[String]]
-  priv default : WarnStatus
-  priv name : String
+struct UserWarning {
+  main_cat : WarnCategory
+  main_w : WarnMsg[String]
+  warnings : Map[String, WarnMsg[String]]
+  default : WarnStatus
+  name : String
 }
 
 ///|
@@ -156,11 +150,7 @@ pub fn UserWarning::warn(
           from.push(user_warn_get_generic_cat(c))
         }
         let name = [self.name, ..l].join("-")
-        let wr = CWarnings::create_warning(
-          default=self.default,
-          from~,
-          name~,
-        )
+        let wr = CWarnings::create_warning(default=self.default, from~, name~)
         let m = CWarnings::create_in(wr, strbrk)
         self.warnings[w.cats] = m
         m
@@ -172,9 +162,9 @@ pub fn UserWarning::warn(
 
 ///|
 /// The emitter returned by [UserWarn.create_depr_and_user_warnings_qf].
-pub struct DeprAndUserWarnings[A, Q] {
-  priv depr_warning : DeprecationWarning[A, Q]
-  priv user_warning : UserWarning
+struct DeprAndUserWarnings[A, Q] {
+  depr_warning : DeprecationWarning[A, Q]
+  user_warning : UserWarning
 }
 
 ///|

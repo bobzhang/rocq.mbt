@@ -24,7 +24,11 @@ fn make_flag(key : Array[String], v : Bool) -> Ref[Bool] {
     optread: () => r.val,
     optwrite: b => r.val = b,
   }) catch {
-    e => abort("PrintingFlags: cannot declare option: " + @lib.string_of_ppcmds(@lib.CErrors::print(e)))
+    e =>
+      abort(
+        "PrintingFlags: cannot declare option: " +
+        @lib.string_of_ppcmds(@lib.CErrors::print(e)),
+      )
   }
   r
 }
@@ -32,7 +36,11 @@ fn make_flag(key : Array[String], v : Bool) -> Ref[Bool] {
 ///|
 fn make_getter(key : Array[String], value : Bool) -> @library.Getter[Bool] {
   @library.declare_bool_option_and_ref(key~, value~) catch {
-    e => abort("PrintingFlags: cannot declare option: " + @lib.string_of_ppcmds(@lib.CErrors::print(e)))
+    e =>
+      abort(
+        "PrintingFlags: cannot declare option: " +
+        @lib.string_of_ppcmds(@lib.CErrors::print(e)),
+      )
   }
 }
 
@@ -42,7 +50,10 @@ pub let raw_print : Ref[Bool] = make_flag(["Printing", "All"], false)
 
 ///|
 /// detyping + extern + a few extra things (eg About)
-pub let print_universes : Ref[Bool] = make_flag(["Printing", "Universes"], false)
+pub let print_universes : Ref[Bool] = make_flag(
+  ["Printing", "Universes"],
+  false,
+)
 
 ///|
 let print_sort_quality_getter : @library.Getter[Bool] = make_getter(
@@ -187,7 +198,10 @@ pub let print_allow_match_default_clause : Ref[Bool] = make_flag(
 
 ///|
 /// extern
-pub let print_coercions : Ref[Bool] = make_flag(["Printing", "Coercions"], false)
+pub let print_coercions : Ref[Bool] = make_flag(
+  ["Printing", "Coercions"],
+  false,
+)
 
 ///|
 /// extern + ppconstr
@@ -233,7 +247,11 @@ pub let print_no_symbol : Ref[Bool] = {
     optread: () => !r.val,
     optwrite: b => r.val = !b,
   }) catch {
-    e => abort("PrintingFlags: cannot declare option: " + @lib.string_of_ppcmds(@lib.CErrors::print(e)))
+    e =>
+      abort(
+        "PrintingFlags: cannot declare option: " +
+        @lib.string_of_ppcmds(@lib.CErrors::print(e)),
+      )
   }
   r
 }
@@ -283,17 +301,17 @@ pub fn print_float() -> Bool {
 
 ///|
 /// extern (option handled by topfmt)
-let extern_depth_ref : Ref[Int?] = Ref(None)
+let extern_depth_ref : Ref[Int32?] = Ref(None)
 
 ///|
 /// [set_extern_depth d]
-pub fn set_extern_depth(d : Int?) -> Unit {
+pub fn set_extern_depth(d : Int32?) -> Unit {
   extern_depth_ref.val = d
 }
 
 ///|
 /// [extern_depth ()]
-pub fn extern_depth() -> Int? {
+pub fn extern_depth() -> Int32? {
   extern_depth_ref.val
 }
 
@@ -342,7 +360,8 @@ pub let printing_record : @library.Table[@kernel.Inductive] = @library.make_ref_
   printing_inductive_make(
     "Record",
     "Types leading to pretty-printing using record notation: ",
-    (s, b) => @lib.str("Terms of ") +
+    (s, b) => {
+      @lib.str("Terms of ") +
       s +
       @lib.str(
         if b {
@@ -350,7 +369,8 @@ pub let printing_record : @library.Table[@kernel.Inductive] = @library.make_ref_
         } else {
           " are not printed using record notation"
         },
-      ),
+      )
+    },
   ),
 )
 
@@ -360,7 +380,8 @@ pub let printing_constructor : @library.Table[@kernel.Inductive] = @library.make
   printing_inductive_make(
     "Constructor",
     "Types leading to pretty-printing using constructor form: ",
-    (s, b) => @lib.str("Terms of ") +
+    (s, b) => {
+      @lib.str("Terms of ") +
       s +
       @lib.str(
         if b {
@@ -368,7 +389,8 @@ pub let printing_constructor : @library.Table[@kernel.Inductive] = @library.make
         } else {
           " are not printed using constructor form"
         },
-      ),
+      )
+    },
   ),
 )
 
@@ -459,7 +481,7 @@ pub fn FactorizeEqnsFlags::current_ignore_raw() -> FactorizeEqnsFlags {
 pub fn FactorizeEqnsFlags::make_raw(
   _flags : FactorizeEqnsFlags,
 ) -> FactorizeEqnsFlags {
-  { factorize_match_patterns: false, allow_match_default_clause: false }
+  { factorize_match_patterns: false, allow_match_default_clause: false, }
 }
 
 ///|
@@ -539,7 +561,7 @@ pub(all) struct ExternFlags {
   projections : Bool
   float : Bool
   factorize_eqns : FactorizeEqnsFlags
-  depth : Int?
+  depth : Int32?
 }
 
 ///|
@@ -610,7 +632,7 @@ pub fn PrintingFlags::make_raw(flags : PrintingFlags) -> PrintingFlags {
 ///|
 /// [current ()]
 pub fn PrintingFlags::current() -> PrintingFlags {
-  { detype: DetypeFlags::current(), extern_: ExternFlags::current() }
+  { detype: DetypeFlags::current(), extern_: ExternFlags::current(), }
 }
 
 ///|

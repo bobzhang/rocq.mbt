@@ -67,7 +67,7 @@ pub type TopPrinter[A] = (A) -> TopPrinterResult raise
 
 ///|
 let print0_val_map : Ref[
-  @sorted_map.SortedMap[Int, (@pretyping.Val) -> TopPrinterResult raise],
+  @sorted_map.SortedMap[Int32, (@pretyping.Val) -> TopPrinterResult raise],
 ] = Ref(@sorted_map.SortedMap::empty())
 
 ///|
@@ -91,13 +91,15 @@ pub fn generic_val_print(v : @pretyping.Val) -> TopPrinterResult raise {
 
 ///|
 fn[A] register_val_print_erased(
-  id : Int,
+  id : Int32,
   prj : (@pretyping.Val) -> A?,
   pr : (A) -> TopPrinterResult raise,
 ) -> Unit {
-  print0_val_map.val = print0_val_map.val.insert(id, v => match prj(v) {
-    Some(x) => pr(x)
-    None => abort("Anomaly: Genprint: ill-typed generic value")
+  print0_val_map.val = print0_val_map.val.insert(id, v => {
+    match prj(v) {
+      Some(x) => pr(x)
+      None => abort("Anomaly: Genprint: ill-typed generic value")
+    }
   })
 }
 
@@ -193,19 +195,23 @@ fn genprint_pr_cons(a : @lib.Pp, b : @lib.Pp) -> @lib.Pp {
 
 ///|
 fn init_genprint() -> Unit {
-  register_val_print0(@pretyping.Geninterp::val_typ_list(), l => match l {
-    Empty => TopPrinterBasic(() => @lib.mt())
-    More(a, tail=l) => {
-      let mut acc = generic_val_print(a)
-      for x in l {
-        acc = combine(genprint_pr_cons, acc, x)
+  register_val_print0(@pretyping.Geninterp::val_typ_list(), l => {
+    match l {
+      Empty => TopPrinterBasic(() => @lib.mt())
+      More(a, tail=l) => {
+        let mut acc = generic_val_print(a)
+        for x in l {
+          acc = combine(genprint_pr_cons, acc, x)
+        }
+        acc
       }
-      acc
     }
   })
-  register_val_print0(@pretyping.Geninterp::val_typ_opt(), o => match o {
-    None => TopPrinterBasic(() => @lib.mt())
-    Some(v) => generic_val_print(v)
+  register_val_print0(@pretyping.Geninterp::val_typ_opt(), o => {
+    match o {
+      None => TopPrinterBasic(() => @lib.mt())
+      Some(v) => generic_val_print(v)
+    }
   })
   register_val_print0(@pretyping.Geninterp::val_typ_pair(), p => {
     let (v1, v2) = p
@@ -235,7 +241,7 @@ let print_register : @pretyping.GenRegister[GenPrinterErased] = @pretyping.GenRe
   "printer",
   default=tag => {
     let name = tag.repr()
-    Some({ raw: _ => basic_default(name), glb: _ => basic_default(name) })
+    Some({ raw: _ => basic_default(name), glb: _ => basic_default(name), })
   },
 )
 
@@ -362,13 +368,17 @@ pub fn[R, G] register_constr_print(
   glb : (G) -> PrinterResult raise,
 ) -> Unit {
   cprint_register.register(tag.to_any(), {
-    raw: r => match r.prj(tag) {
-      Some(v) => raw(v)
-      None => abort("Anomaly: Genprint.raw_print_constr: ill-typed term")
+    raw: r => {
+      match r.prj(tag) {
+        Some(v) => raw(v)
+        None => abort("Anomaly: Genprint.raw_print_constr: ill-typed term")
+      }
     },
-    glb: g => match g.prj(tag) {
-      Some(v) => glb(v)
-      None => abort("Anomaly: Genprint.glb_print_constr: ill-typed term")
+    glb: g => {
+      match g.prj(tag) {
+        Some(v) => glb(v)
+        None => abort("Anomaly: Genprint.glb_print_constr: ill-typed term")
+      }
     },
   })
 }

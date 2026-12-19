@@ -155,7 +155,7 @@ let dve2e_prelude : Array[String] = [
   // Ltac.v
    "Declare ML Module \"rocq-runtime.plugins.ltac\".", "Set Default Proof Mode \"Classic\".",
   // Prelude.v
-   
+
   // Logic.v
    "Set Implicit Arguments.", "Inductive True : Prop := I : True.", "Register True as core.True.type.",
   "Register I as core.True.I.", "Inductive False : Prop :=.", "Register False as core.False.type.",
@@ -218,7 +218,10 @@ let dve2e_prelude : Array[String] = [
 /// A new compilation unit [name] with the prelude (which activates the Ltac
 /// plugin), in Rocq's test mode; [f] runs in it, then the grammar, the
 /// state and the test mode are restored (tests share the process).
-fn dve2e_with(name : Array[String], f : (DeriveE2e) -> Unit raise) -> Unit raise {
+fn dve2e_with(
+  name : Array[String],
+  f : (DeriveE2e) -> Unit raise,
+) -> Unit raise {
   let st0 = @vernac.freeze_full_state()
   defer (@vernac.unfreeze_full_state(st0) catch { _ => () })
   let test_mode = @lib.test_mode.val
@@ -248,20 +251,17 @@ test "derive e2e: test-suite/success/Derive.v" {
   dve2e_with(["Derive_test"], t => {
     inspect(
       t.script([
-        "Module M.", dve2e_derive_v, "End M.",
-        "Derive x in (eq_refl x = eq_refl O) as x_ok.", "reflexivity.", "Qed.",
-        "Derive s in (forall z, eq_refl (s z) = eq_refl (S z)) as s_ok.", "reflexivity.", "Qed.",
-        "Derive foo : nat in (foo = foo) as bar.", "Proof.", "reflexivity.", "Unshelve.", "exact O.", "Qed.",
-        "Derive id : (forall {A}, A -> A) in (forall {A} (a:A), id a = a) as spec.",
+        "Module M.", dve2e_derive_v, "End M.", "Derive x in (eq_refl x = eq_refl O) as x_ok.",
+        "reflexivity.", "Qed.", "Derive s in (forall z, eq_refl (s z) = eq_refl (S z)) as s_ok.",
+        "reflexivity.", "Qed.", "Derive foo : nat in (foo = foo) as bar.", "Proof.",
+        "reflexivity.", "Unshelve.", "exact O.", "Qed.", "Derive id : (forall {A}, A -> A) in (forall {A} (a:A), id a = a) as spec.",
         "Proof.", "unfold id.", "reflexivity.", "Qed.", "About id.", "Check id O.",
-        "Set Universe Polymorphism.",
-        "Derive id' : (forall {A}, A -> A) in (forall {A} (a:A), id' a = a) as spec'.",
+        "Set Universe Polymorphism.", "Derive id' : (forall {A}, A -> A) in (forall {A} (a:A), id' a = a) as spec'.",
         "Proof.", "Unshelve.", "2: exact (fun A a => a).", "reflexivity.", "Qed.",
         "Derive id'' : (forall {A}, A -> A) in (forall {A} (a:A), id'' a = a) as spec''.",
-        "Proof.", "unfold id''.", "reflexivity.", "Qed.",
-        "Check id'@{Set} O.",
-        "Derive (X : Type) (l : list X) in (l = l) as foo_dep.", "exact (eq_refl (@nil unit)).", "Defined.",
-        "Derive (X' : Type) in X' as X'_val.", "Proof.", "[X']: exact nat.", "Fail exact true.", "exact O.", "Defined.",
+        "Proof.", "unfold id''.", "reflexivity.", "Qed.", "Check id'@{Set} O.", "Derive (X : Type) (l : list X) in (l = l) as foo_dep.",
+        "exact (eq_refl (@nil unit)).", "Defined.", "Derive (X' : Type) in X' as X'_val.",
+        "Proof.", "[X']: exact nat.", "Fail exact true.", "exact O.", "Defined.",
       ]),
       content=(
         #|Module M. => Info: |Interactive Module M started
@@ -321,20 +321,19 @@ test "derive e2e: test-suite/bugs (Derive)" {
         "Proof.", "constructor.", "Unshelve.", "exact I.", "Unshelve.", "all: exact nat.",
         "Qed.",
         // bug_18951.v
-        "Derive foo1 : nat in True as bar1.", "Proof. Admitted.", "Check foo1.", "Check bar1.",
-        "Derive foo' in True as bar'.", "Proof.", "Fail Admitted.", "Unshelve.", "3:exact nat.",
-        "Fail Admitted.", "Abort.",
+         "Derive foo1 : nat in True as bar1.", "Proof. Admitted.", "Check foo1.",
+        "Check bar1.", "Derive foo' in True as bar'.", "Proof.", "Fail Admitted.",
+        "Unshelve.", "3:exact nat.", "Fail Admitted.", "Abort.",
         // bug_6631.v
-        "Derive f in (f = S O + S O) as feq.", "Proof.",
-        "transitivity (S (S O)); [refine (eq_refl (S (S O)))|].", "transitivity (S (S O)).",
-        "2:abstract exact (eq_refl (S (S O))).", "Abort.",
+         "Derive f in (f = S O + S O) as feq.", "Proof.", "transitivity (S (S O)); [refine (eq_refl (S (S O)))|].",
+        "transitivity (S (S O)).", "2:abstract exact (eq_refl (S (S O))).", "Abort.",
         // bug_20890.v
-        "Derive (f : _) in (f = f) as H.", "Proof (eq_refl O).",
+         "Derive (f : _) in (f = f) as H.", "Proof (eq_refl O).",
         // bug_10890.v
-        "Derive foo2 in (foo2 = foo2 :> nat) as bar2.", "Proof.", "Unshelve.",
-        "2:abstract exact O.", "exact eq_refl.", "Defined.",
+         "Derive foo2 in (foo2 = foo2 :> nat) as bar2.", "Proof.", "Unshelve.", "2:abstract exact O.",
+        "exact eq_refl.", "Defined.",
         // bug_19234.v
-        "Derive b in b as spec.", "Unshelve.", "2:exact Type.", "unfold b.", "exact Type.",
+         "Derive b in b as spec.", "Unshelve.", "2:exact Type.", "unfold b.", "exact Type.",
         "Defined.",
       ]),
       content=(
@@ -375,9 +374,9 @@ test "derive e2e: test-suite/bugs/bug_12608.v (Proof using)" {
         "Set Proof Using Clear Unused.", "Derive A in (A = S O) as B.", "Proof using Type.",
         "unfold A;reflexivity.", "Qed.", "Section S.", "Variable n : nat.", "Derive (A':nat) in nat as B'.",
         "Proof using .", "Unshelve.", "Fail all:exact n.", "Abort.", "Derive (A':nat) in nat as B'.",
-        "Proof using n.", "Unshelve.", "all:exact n.", "Qed.", "Variable A0 : Type.", "Derive X : A0 -> A0 in (X = X) as H.",
-        "Proof using Type*.", "reflexivity.", "Unshelve.", "exact (fun x => x).", "Qed.",
-        "End S.",
+        "Proof using n.", "Unshelve.", "all:exact n.", "Qed.", "Variable A0 : Type.",
+        "Derive X : A0 -> A0 in (X = X) as H.", "Proof using Type*.", "reflexivity.",
+        "Unshelve.", "exact (fun x => x).", "Qed.", "End S.",
       ]),
       content=(
         #|Qed. => Info: |A is defined
@@ -401,11 +400,11 @@ test "derive e2e: deprecated syntax, errors" {
     t.ok([dve2e_derive_v])
     inspect(
       t.script([
-        "Derive f SuchThat (f = O) As f_eq.", "Proof.", "subst f.", "reflexivity.", "Qed.",
-        "Fail Derive {g} in (g = O) as g_eq.", "Fail Derive [g] in (g = O) as g_eq.",
+        "Derive f SuchThat (f = O) As f_eq.", "Proof.", "subst f.", "reflexivity.",
+        "Qed.", "Fail Derive {g} in (g = O) as g_eq.", "Fail Derive [g] in (g = O) as g_eq.",
         "Fail Derive `{g} in (g = O) as g_eq.", "#[program] Derive g in (g = O) as g_eq.",
-        "Derive (g := O) (h : nat) in (g = h) as gh.", "Proof.", "unfold g, h.", "reflexivity.", "Qed.",
-        "Print gh.", "Print h.",
+        "Derive (g := O) (h : nat) in (g = h) as gh.", "Proof.", "unfold g, h.",
+        "reflexivity.", "Qed.", "Print gh.", "Print h.",
       ]),
       content=(
         #|Derive f SuchThat (f = O) As f_eq. => Warning: |Use of "SuchThat" and "As" in "Derive" is deprecated; replace them

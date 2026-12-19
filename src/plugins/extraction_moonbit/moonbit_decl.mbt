@@ -3,7 +3,10 @@
 // "Extraction to MoonBit").
 
 ///|
-fn mb_ast_exists(p : (@extraction.MlAst) -> Bool, t : @extraction.MlAst) -> Bool {
+fn mb_ast_exists(
+  p : (@extraction.MlAst) -> Bool,
+  t : @extraction.MlAst,
+) -> Bool {
   if p(t) {
     return true
   }
@@ -16,13 +19,17 @@ fn mb_ast_exists(p : (@extraction.MlAst) -> Bool, t : @extraction.MlAst) -> Bool
       mb_ast_exists(p, e) || pv.iter().any(br => mb_ast_exists(p, br.2))
     MLfix(_, _, defs) => defs.iter().any(x => mb_ast_exists(p, x))
     MLmagic(a) => mb_ast_exists(p, a)
-    MLparray(t, d) => t.iter().any(x => mb_ast_exists(p, x)) || mb_ast_exists(p, d)
+    MLparray(t, d) =>
+      t.iter().any(x => mb_ast_exists(p, x)) || mb_ast_exists(p, d)
     _ => false
   }
 }
 
 ///|
-fn mb_pat_exists(p : (@extraction.Global) -> Bool, pat : @extraction.MlPattern) -> Bool {
+fn mb_pat_exists(
+  p : (@extraction.Global) -> Bool,
+  pat : @extraction.MlPattern,
+) -> Bool {
   match pat {
     Pcons(r, l) => p(r) || l.iter().any(x => mb_pat_exists(p, x))
     Pusual(r) => p(r)
@@ -32,7 +39,10 @@ fn mb_pat_exists(p : (@extraction.Global) -> Bool, pat : @extraction.MlPattern) 
 }
 
 ///|
-fn mb_type_exists(p : (@extraction.Global) -> Bool, t : @extraction.MlType) -> Bool {
+fn mb_type_exists(
+  p : (@extraction.Global) -> Bool,
+  t : @extraction.MlType,
+) -> Bool {
   match t {
     Tglob(r, l) => p(r) || l.iter().any(x => mb_type_exists(p, x))
     Tarr(a, b) => mb_type_exists(p, a) || mb_type_exists(p, b)
@@ -56,19 +66,21 @@ fn mb_ctor_uonly(r : @extraction.Global) -> Bool {
 fn mb_needs_univ(a : @extraction.MlAst, t : @extraction.MlType) -> Bool {
   mb_type_exists(mb_is_uonly, t) ||
   mb_ast_exists(
-    x => match x {
-      MLmagic(_) => true
-      MLglob(r) =>
-        match mb_ginfo.val.get(r) {
-          Some(i) => i.univ && !i.facade
-          None => false
-        }
-      MLcons(_, r, _) => mb_ctor_uonly(r)
-      MLapp(MLglob(g), args) => mb_threads_univ(g, args)
-      MLcase(ty, _, pv) =>
-        mb_type_exists(mb_is_uonly, ty) ||
-        pv.iter().any(br => mb_pat_exists(mb_ctor_uonly, br.1))
-      _ => false
+    x => {
+      match x {
+        MLmagic(_) => true
+        MLglob(r) =>
+          match mb_ginfo.val.get(r) {
+            Some(i) => i.univ && !i.facade
+            None => false
+          }
+        MLcons(_, r, _) => mb_ctor_uonly(r)
+        MLapp(MLglob(g), args) => mb_threads_univ(g, args)
+        MLcase(ty, _, pv) =>
+          mb_type_exists(mb_is_uonly, ty) ||
+          pv.iter().any(br => mb_pat_exists(mb_ctor_uonly, br.1))
+        _ => false
+      }
     },
     a,
   )
@@ -83,7 +95,10 @@ fn mb_needs_univ(a : @extraction.MlAst, t : @extraction.MlType) -> Bool {
 /// state of a loop (the stack of the extracted Menhir interpreter), is not
 /// converted back and forth at each call: "contagion" from callee to
 /// caller, decided in the collect pass, which sees the callees first.
-fn mb_threads_univ(g : @extraction.Global, args : @list.List[@extraction.MlAst]) -> Bool {
+fn mb_threads_univ(
+  g : @extraction.Global,
+  args : @list.List[@extraction.MlAst],
+) -> Bool {
   match mb_ginfo.val.get(g) {
     Some(i) if i.univ && i.facade => {
       let args = args.to_array()
@@ -114,8 +129,12 @@ fn mb_defined_sel(
   for e in sel {
     match e.1 {
       SEdecl(Dterm(r, a, _)) => acc.push((r, a))
-      SEdecl(Dfix(rv, defs, _)) => for i, r in rv { acc.push((r, defs[i])) }
-      SEmodule({ ml_mod_expr: MEstruct(_, sel), .. }) => mb_defined_sel(sel, acc)
+      SEdecl(Dfix(rv, defs, _)) =>
+        for i, r in rv {
+          acc.push((r, defs[i]))
+        }
+      SEmodule({ ml_mod_expr: MEstruct(_, sel), .. }) =>
+        mb_defined_sel(sel, acc)
       _ => ()
     }
   }
@@ -131,7 +150,9 @@ fn mb_defined_sel(
 /// [reduce_step] calling [prod_rhs_rev]); [g] is added to
 /// [mb_force_univ]. Returns whether the set grew (the collect pass is then
 /// run again, until a fixed point).
-fn mb_backward_sel(decls : Array[(@extraction.Global, @extraction.MlAst)]) -> Bool {
+fn mb_backward_sel(
+  decls : Array[(@extraction.Global, @extraction.MlAst)],
+) -> Bool {
   let defined = @sorted_set.SortedSet::from_array(decls.map(d => d.0))
   let mut grew = false
   for d in decls {
@@ -158,10 +179,12 @@ fn mb_backward_sel(decls : Array[(@extraction.Global, @extraction.MlAst)]) -> Bo
               mb_costly_type(rt)
             if costly_result ||
               args
-              .mapi((k, a) => a is MLrel(_) && k < ts.length() && mb_costly_type(ts[k]))
+              .mapi((k, a) => {
+                a is MLrel(_) && k < ts.length() && mb_costly_type(ts[k])
+              })
               .iter()
               .any(b => b) {
-              mb_force_univ.val = mb_force_univ.val.add(g)
+              mb_force_univ.val = mb_force_univ.val.insert(g)
               grew = true
             }
           } else if x is MLglob(g) &&
@@ -173,7 +196,7 @@ fn mb_backward_sel(decls : Array[(@extraction.Global, @extraction.MlAst)]) -> Bo
             gi.arity == 0 &&
             mb_costly_type(gi.typ) {
             // a constant of a recursive type, converted at each use
-            mb_force_univ.val = mb_force_univ.val.add(g)
+            mb_force_univ.val = mb_force_univ.val.insert(g)
             grew = true
           }
           false
@@ -208,9 +231,11 @@ fn mb_ind_recursive(ind : @extraction.MlInd) -> Bool {
   let refs = ind.ind_packets.map(p => p.ip_typename_ref)
   ind.ind_packets
   .iter()
-  .any(p => p.ip_types
+  .any(p => {
+    p.ip_types
     .iter()
-    .any(l => l.iter().any(t => mb_type_exists(r => refs.contains(r), t))))
+    .any(l => l.iter().any(t => mb_type_exists(r => refs.contains(r), t)))
+  })
 }
 
 ///|
@@ -235,13 +260,13 @@ fn mb_term_info(
     let k = mb_nb_arrows(t)
     // an enumeration is a thunk, as below (moonc's wasm-gc linker crash)
     let thunk = k == 0 && (mb_has_tvar(t) || mb_const_enum_type(t))
-    return { arity: k, thunk, univ: false, facade: false, typ: t }
+    return { arity: k, thunk, univ: false, facade: false, typ: t, }
   }
   let k = mb_min(@extraction.nb_lams(a), mb_nb_arrows(t))
   let thunk = k == 0 &&
     (isfix || mb_has_tvar(t) || mb_has_exn(a) || mb_const_enum_type(t))
   let facade = univ && !mb_has_tvar(t) && !mb_type_exists(mb_is_uonly, t)
-  { arity: k, thunk, univ, facade, typ: t }
+  { arity: k, thunk, univ, facade, typ: t, }
 }
 
 ///|
@@ -249,7 +274,9 @@ fn mb_term_info(
 /// the constructors, with other arguments than its own parameters?
 fn mb_nonregular(ind : @extraction.MlInd) -> Bool {
   let refs = ind.ind_packets.map(p => p.ip_typename_ref)
-  ind.ind_packets.iter().any(p => {
+  ind.ind_packets
+  .iter()
+  .any(p => {
     let n = p.ip_vars.length()
     p.ip_types
     .iter()
@@ -260,17 +287,22 @@ fn mb_nonregular(ind : @extraction.MlInd) -> Bool {
 ///|
 fn mb_type_exists_args(
   refs : Array[@extraction.Global],
-  n : Int,
+  n : Int32,
   t : @extraction.MlType,
 ) -> Bool {
   match t {
     Tglob(r, l) => {
       let bad = refs.contains(r) &&
         !(l.length() == n &&
-        l.to_array().mapi((i, x) => x is Tvar(j) && j == i + 1).iter().all(b => b))
+        l
+        .to_array()
+        .mapi((i, x) => x is Tvar(j) && j == i + 1)
+        .iter()
+        .all(b => b))
       bad || l.iter().any(x => mb_type_exists_args(refs, n, x))
     }
-    Tarr(a, b) => mb_type_exists_args(refs, n, a) || mb_type_exists_args(refs, n, b)
+    Tarr(a, b) =>
+      mb_type_exists_args(refs, n, a) || mb_type_exists_args(refs, n, b)
     _ => false
   }
 }
@@ -285,7 +317,11 @@ fn mb_collect_decl(d : @extraction.MlDecl) -> Unit {
     Dind(ind) => {
       let uonly = mb_nonregular(ind)
       for i, p in ind.ind_packets {
-        mb_inds.val = mb_inds.val.insert(p.ip_typename_ref, { ind, packet: i, uonly })
+        mb_inds.val = mb_inds.val.insert(p.ip_typename_ref, {
+          ind,
+          packet: i,
+          uonly,
+        })
         // the core computes [ind_equiv] for OCaml only: the canonical name
         // of the inductive, if it is not its user name. Only for the
         // inductives printed as a MoonBit type with constructors (not a
@@ -298,9 +334,10 @@ fn mb_collect_decl(d : @extraction.MlDecl) -> Unit {
           !p.ip_logical {
           let mind = @kernel.KerPair::make1(kp.canonical)
           let inst = p.ip_typename_ref.inst
-          let canon = (g : @kernel.GlobRef) => (
-            { glob: g, inst } : @extraction.Global)
-          let orig = canon(@kernel.GlobRef::IndRef({ mind, idx: i }))
+          let canon = (g : @kernel.GlobRef) => {
+            ({ glob: g, inst, } : @extraction.Global)
+          }
+          let orig = canon(@kernel.GlobRef::IndRef({ mind, idx: i, }))
           if !@extraction.is_custom(p.ip_typename_ref) &&
             !@extraction.is_custom(orig) {
             mb_equivs.val = mb_equivs.val.insert(p.ip_typename_ref, orig)
@@ -309,7 +346,7 @@ fn mb_collect_decl(d : @extraction.MlDecl) -> Unit {
                 cr,
                 canon(
                   @kernel.GlobRef::ConstructRef({
-                    ind: { mind, idx: i },
+                    ind: { mind, idx: i, },
                     idx: j + 1,
                   }),
                 ),
@@ -360,8 +397,10 @@ fn mb_collect_decl(d : @extraction.MlDecl) -> Unit {
       }
       let univ = univ_all ||
         rv
-        .mapi((i, r) => !@extraction.is_custom(r) &&
-          (mb_force_univ.val.contains(r) || mb_needs_univ(defs[i], typs[i])))
+        .mapi((i, r) => {
+          !@extraction.is_custom(r) &&
+          (mb_force_univ.val.contains(r) || mb_needs_univ(defs[i], typs[i]))
+        })
         .iter()
         .any(b => b)
       if univ {
@@ -369,7 +408,10 @@ fn mb_collect_decl(d : @extraction.MlDecl) -> Unit {
       }
       for i, r in rv {
         let u = univ && !@extraction.is_custom(r)
-        mb_ginfo.val = mb_ginfo.val.insert(r, mb_term_info(r, defs[i], typs[i], true, u))
+        mb_ginfo.val = mb_ginfo.val.insert(
+          r,
+          mb_term_info(r, defs[i], typs[i], true, u),
+        )
       }
     }
   }
@@ -389,7 +431,7 @@ fn mb_collect_sel(sel : @extraction.MlModuleStructure) -> Unit {
 // Printing of declarations.
 
 ///|
-fn mb_vc_none(_ : Int, _ : Bool) -> String? {
+fn mb_vc_none(_ : Int32, _ : Bool) -> String? {
   None
 }
 
@@ -457,11 +499,25 @@ fn mb_pp_term(
   let names = names.rev().to_array().map(mb_var)
   if !info.univ {
     let params = names.mapi((i, x) => x + " : " + mb_type(c, [], ts[i]))
-    let pb = mb_texpr(c, env, (@sorted_map.SortedMap::empty() : LocalAr), 2, body, [])
+    let pb = mb_texpr(
+      c,
+      env,
+      (@sorted_map.SortedMap::empty() : LocalAr),
+      2,
+      body,
+      [],
+    )
     mb_print_fn(c, name, info, params, mb_type(c, [], rt), gen, pb)
   } else {
     let params = names.map(x => x + " : RocqObj")
-    let pb = mb_uexpr(c, env, (@sorted_map.SortedMap::empty() : LocalAr), 2, body, [])
+    let pb = mb_uexpr(
+      c,
+      env,
+      (@sorted_map.SortedMap::empty() : LocalAr),
+      2,
+      body,
+      [],
+    )
     let impl_ = mb_print_fn(c, name + "__u", info, params, "RocqObj", "", pb)
     if !info.facade {
       return impl_
@@ -480,13 +536,19 @@ fn mb_pp_term(
       ")"
     }
     let body = mb_unbox(c, mb_vc_none, rt, call)
-    impl_ + "\n" + mb_print_fn(c, name, info, params, mb_type(c, [], rt), gen, body)
+    impl_ +
+    "\n" +
+    mb_print_fn(c, name, info, params, mb_type(c, [], rt), gen, body)
   }
 }
 
 ///|
 /// [Name[A, B]] of a packet.
-fn mb_packet_type(c : Ctx, p : @extraction.MlIndPacket, vl : Array[String]) -> String raise {
+fn mb_packet_type(
+  c : Ctx,
+  p : @extraction.MlIndPacket,
+  vl : Array[String],
+) -> String raise {
   let n = mb_type_name(c, p.ip_typename_ref)
   if vl.is_empty() {
     n
@@ -566,7 +628,7 @@ fn mb_pp_packet(
       }
       buf.write_string("}\n")
     }
-    None => {
+    None =>
       if p.ip_types.is_empty() {
         buf.write_string("pub(all) enum " + tname + gen + " {}\n")
       } else {
@@ -582,16 +644,13 @@ fn mb_pp_packet(
         }
         buf.write_string("}\n")
       }
-    }
   }
   if conv {
     let ty = mb_packet_type(c, p, vl)
-    let ty = if coind {
-      "RocqLazy[" + ty + "]"
-    } else {
-      ty
+    let ty = if coind { "RocqLazy[" + ty + "]" } else { ty }
+    let vc = (i : Int32, to : Bool) => {
+      Some((if to { "t" } else { "o" }) + i.to_string())
     }
-    let vc = (i : Int, to : Bool) => Some((if to { "t" } else { "o" }) + i.to_string())
     let cs = []
     for i, v in vl {
       cs.push("t" + (i + 1).to_string() + " : (" + v + ") -> RocqObj")
@@ -615,12 +674,20 @@ fn mb_pp_packet(
       }
       let boxed = l.mapi((i, t) => mb_box(c, vc, t, xs[i]))
       arms_to.push(
-        pat + " => RocqObj::Con(" + j.to_string() + ", [" + boxed.join(", ") + "])",
+        pat +
+        " => RocqObj::Con(" +
+        j.to_string() +
+        ", [" +
+        boxed.join(", ") +
+        "])",
       )
       let unboxed = l.mapi((i, t) => mb_unbox(c, vc, t, xs[i]))
       let v = match fields {
         Some(fs) =>
-          tname + "::{ " + fs.mapi((i, f) => f + ": " + unboxed[i]).join(", ") + " }"
+          tname +
+          "::{ " +
+          fs.mapi((i, f) => f + ": " + unboxed[i]).join(", ") +
+          " }"
         None =>
           tname +
           "::" +
@@ -635,16 +702,20 @@ fn mb_pp_packet(
     arms_of.push("_ => " + mb_abort("rocq: bad value of " + tname))
     let conv_to = mb_conv_name(c, r, true)
     let conv_of = mb_conv_name(c, r, false)
-    let match_to = (x : String) => "match " +
+    let match_to = (x : String) => {
+      "match " +
       x +
       " {\n" +
       arms_to.map(a => "    " + a + "\n").join("") +
       "  }"
-    let match_of = (x : String) => "match " +
+    }
+    let match_of = (x : String) => {
+      "match " +
       x +
       " {\n" +
       arms_of.map(a => "    " + a + "\n").join("") +
       "  }"
+    }
     let (body_to, body_of) = if coind && vl.is_empty() {
       // (not in upstream) the universal version keeps a way back to the
       // typed value, through the cell of the type: a value converted back
@@ -722,7 +793,7 @@ fn mb_pp_decl(c : Ctx, conv : Bool, d : @extraction.MlDecl) -> String raise {
       }
       let name = mb_global(c, Type, r)
       let vs = mb_tvars(vl)
-      match (try Some(@extraction.find_type_custom(r)) catch { _ => None }) {
+      match (Some(@extraction.find_type_custom(r)) catch { _ => None }) {
         Some((ids, s)) => {
           let ids = mb_tvars(ids)
           let gen = if ids.is_empty() { "" } else { "[" + ids.join(", ") + "]" }
@@ -737,7 +808,10 @@ fn mb_pp_decl(c : Ctx, conv : Bool, d : @extraction.MlDecl) -> String raise {
           } else if mb_expand(t) is Tvar(_) {
             "// type " + name + " (expanded)\n\n"
           } else if t is Taxiom {
-            "pub type " + name + gen + " = Unit // AXIOM TO BE REALIZED\n\n" +
+            "pub type " +
+            name +
+            gen +
+            " = Unit // AXIOM TO BE REALIZED\n\n" +
             (if conv { mb_axiom_convs(c, r, name + gen, vs) } else { "" })
           } else {
             "pub type " + name + gen + " = " + mb_type(c, vs, t) + "\n\n"
@@ -800,7 +874,10 @@ fn mb_lines(s : String) -> @lib.Pp {
 
 ///|
 /// [pp_struct]
-fn mb_pp_struct(table : @extraction.State, s : @extraction.MlStructure) -> @lib.Pp raise {
+fn mb_pp_struct(
+  table : @extraction.State,
+  s : @extraction.MlStructure,
+) -> @lib.Pp raise {
   mb_file_has_univ.val = false
   let modular = table.get_modular()
   if !modular {
@@ -823,7 +900,9 @@ fn mb_pp_struct(table : @extraction.State, s : @extraction.MlStructure) -> @lib.
   let buf = StringBuilder()
   for e in s {
     let (mp, sel) = e
-    table.with_visibility(mp, @list.List([]), table => mb_pp_sel(table, conv, sel, buf))
+    table.with_visibility(mp, @list.List([]), table => {
+      mb_pp_sel(table, conv, sel, buf)
+    })
   }
   if modular {
     if table.get_phase() is Impl {
@@ -835,7 +914,9 @@ fn mb_pp_struct(table : @extraction.State, s : @extraction.MlStructure) -> @lib.
     let text = buf.to_string()
     let obj = text.contains("RocqObj")
     let lazy_ = obj || text.contains("RocqLazy")
-    let parray = obj || text.contains("RocqPArray") || text.contains("rocq_parray")
+    let parray = obj ||
+      text.contains("RocqPArray") ||
+      text.contains("rocq_parray")
     if lazy_ || parray {
       buf.write_string(mb_runtime(lazy_, obj, parray))
     }
@@ -863,7 +944,10 @@ fn mb_pp_struct(table : @extraction.State, s : @extraction.MlStructure) -> @lib.
 fn mb_write_runtime() -> Unit raise {
   let dir = @extraction.output_directory()
   let write = (f : String, s : String) => {
-    let ch = @vernac.system_open_out(@boot.Filename::concat(dir, f), truncate=true)
+    let ch = @vernac.system_open_out(
+      @boot.Filename::concat(dir, f),
+      truncate=true,
+    )
     (ch.output_string)(s)
     (ch.close)()
   }
@@ -887,7 +971,10 @@ fn mb_write_foreign_cells() -> Unit raise {
   let dir = @extraction.output_directory()
   for t in mb_foreign_types.val {
     let f = "rocq_foreign_" + mb_foreign_mangle(t) + ".mbt"
-    let ch = @vernac.system_open_out(@boot.Filename::concat(dir, f), truncate=true)
+    let ch = @vernac.system_open_out(
+      @boot.Filename::concat(dir, f),
+      truncate=true,
+    )
     (ch.output_string)(
       "// The cell of a custom type in the universal representation.\n" +
       mb_foreign_cell_def(t),
@@ -911,9 +998,11 @@ fn mb_preamble(
     None => @lib.mt()
     Some(com) =>
       mb_lines(
-        @lib.string_of_ppcmds(com).split("\n").map(l => "// " + l.to_owned()).collect().join(
-          "\n",
-        ),
+        @lib.string_of_ppcmds(com)
+        .split("\n")
+        .map(l => "// " + l.to_owned())
+        .collect()
+        .join("\n"),
       )
   }) +
   @extraction.fnl()
@@ -921,7 +1010,10 @@ fn mb_preamble(
 
 ///|
 /// [pp_decl] of the description (an isolated declaration).
-fn mb_pp_decl_descr(table : @extraction.State, d : @extraction.MlDecl) -> @lib.Pp raise {
+fn mb_pp_decl_descr(
+  table : @extraction.State,
+  d : @extraction.MlDecl,
+) -> @lib.Pp raise {
   mb_collect_decl(d)
   let c = Ctx::new(table)
   let s = mb_pp_decl(c, false, d)
@@ -1007,8 +1099,21 @@ fn mb_axiom_convs(
     cs.push("o" + (i + 1).to_string() + " : (RocqObj) -> " + v)
   }
   let extra = cs.map(x => ", " + x).join("")
-  "pub fn" + gen + " " + mb_conv_name(c, r, true) + "(x : " + ty + extra +
+  "pub fn" +
+  gen +
+  " " +
+  mb_conv_name(c, r, true) +
+  "(x : " +
+  ty +
+  extra +
   ") -> RocqObj {\n  ignore(x)\n  RocqObj::U\n}\n\n" +
-  "pub fn" + gen + " " + mb_conv_name(c, r, false) + "(o : RocqObj" + extra +
-  ") -> " + ty + " {\n  ignore(o)\n  ()\n}\n\n"
+  "pub fn" +
+  gen +
+  " " +
+  mb_conv_name(c, r, false) +
+  "(o : RocqObj" +
+  extra +
+  ") -> " +
+  ty +
+  " {\n  ignore(o)\n  ()\n}\n\n"
 }

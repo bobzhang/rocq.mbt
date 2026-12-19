@@ -5,20 +5,22 @@
 // interpreter; so do these (vminterp.mbt). [apply_stack] is a loop.
 
 ///|
-let popstop_tbl : Ref[Array[Int]] = Ref(Array::makei(30, mk_pop_stop_code))
+let popstop_tbl : Ref[Array[Int32]] = Ref(Array::makei(30, mk_pop_stop_code))
 
 ///|
 /// Vm.popstop_code
-fn popstop_code(i : Int) -> Int {
+fn popstop_code(i : Int32) -> Int32 {
   let len = popstop_tbl.val.length()
   if i < len {
     popstop_tbl.val[i]
   } else {
     let old = popstop_tbl.val
-    popstop_tbl.val = Array::makei(i + 10, j => if j < len {
-      old[j]
-    } else {
-      mk_pop_stop_code(j)
+    popstop_tbl.val = Array::makei(i + 10, j => {
+      if j < len {
+        old[j]
+      } else {
+        mk_pop_stop_code(j)
+      }
     })
     popstop_tbl.val[i]
   }
@@ -26,7 +28,7 @@ fn popstop_code(i : Int) -> Int {
 
 ///|
 /// Vm.stop
-let vm_stop : Int = popstop_code(0)
+let vm_stop : Int32 = popstop_code(0)
 
 ///|
 /// Vm.apply_arguments: apply a value to arguments contained in [vargs].
@@ -61,14 +63,14 @@ pub fn apply_varray(
 
 ///|
 /// Vm.mkrel_vstack
-fn mkrel_vstack(k : Int, arity : Int) -> FixedArray[Value] {
+fn mkrel_vstack(k : Int32, arity : Int32) -> FixedArray[Value] {
   let max = k + arity - 1
   FixedArray::makei(arity, i => val_of_rel(max - i))
 }
 
 ///|
 /// Vm.reduce_fun
-pub fn reduce_fun(k : Int, vf : Value) -> Value raise @lib.Break {
+pub fn reduce_fun(k : Int32, vf : Value) -> Value raise @lib.Break {
   let vargs = mkrel_vstack(k, 1)
   apply_varray(vf, vargs)
 }
@@ -76,10 +78,10 @@ pub fn reduce_fun(k : Int, vf : Value) -> Value raise @lib.Break {
 ///|
 /// Vm.decompose_vfun2
 pub fn decompose_vfun2(
-  k : Int,
+  k : Int32,
   vf1 : Value,
   vf2 : Value,
-) -> (Int, Value, Value) raise @lib.Break {
+) -> (Int32, Value, Value) raise @lib.Break {
   let a1 = closure_arity(vf1)
   let a2 = closure_arity(vf2)
   let arity = if a1 < a2 { a1 } else { a2 }
@@ -93,7 +95,7 @@ pub fn decompose_vfun2(
 ///|
 /// Vm.reduce_fix
 pub fn reduce_fix(
-  k : Int,
+  k : Int32,
   vf : Value,
 ) -> (Array[Value], Array[Value]) raise @lib.Break {
   let fb = first_fix(vf)
@@ -112,7 +114,7 @@ pub fn reduce_fix(
 ///|
 /// Vm.reduce_cofix
 pub fn reduce_cofix(
-  k : Int,
+  k : Int32,
   vcf : Value,
 ) -> (Array[Value], Array[Value]) raise @lib.Break {
   let fc_typ = cofix_types(vcf)
@@ -152,9 +154,9 @@ pub fn apply_switch(sw : VSwitchRec, arg : Value) -> Value raise @lib.Break {
 ///|
 /// Vm.branch_of_switch
 pub fn branch_of_switch(
-  k : Int,
+  k : Int32,
   sw : VSwitchRec,
-) -> Array[(Int, Value)] raise @lib.Break {
+) -> Array[(Int32, Value)] raise @lib.Break {
   let res = []
   for ta in sw.sw_annot.rtbl {
     let arg = branch_arg(k, ta)
@@ -214,15 +216,11 @@ pub fn apply_stack(
 
 ///|
 /// Vm.apply_whd
-pub fn apply_whd(k : Int, whd : VKind) -> Value raise @lib.Break {
+pub fn apply_whd(k : Int32, whd : VKind) -> Value raise @lib.Break {
   let v = val_of_rel(k)
   match whd {
-    Vprod(_)
-    | Vconst(_)
-    | Vblock(_)
-    | Vfloat64(_)
-    | Vstring(_)
-    | Varray(_) => abort("Vm.apply_whd")
+    Vprod(_) | Vconst(_) | Vblock(_) | Vfloat64(_) | Vstring(_) | Varray(_) =>
+      abort("Vm.apply_whd")
     Vfun(f) => reduce_fun(k, f)
     Vfix(f, None) => {
       vm_push_ra(vm_stop)

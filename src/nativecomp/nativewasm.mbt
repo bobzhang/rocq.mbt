@@ -28,7 +28,7 @@
 ///|
 priv enum GInfo {
   /// function, closure global, arity
-  GIFun(String, String, Int)
+  GIFun(String, String, Int32)
   /// global (computed by init)
   GIVal(String)
 }
@@ -58,7 +58,7 @@ priv struct WMod {
   pool_init : StringBuilder
   exports : Map[String, Bool]
   data : Array[Bytes]
-  mut counter : Int
+  mut counter : Int32
 }
 
 ///|
@@ -70,12 +70,12 @@ priv enum Cont {
 ///|
 priv struct FCtx {
   m : WMod
-  params : Map[Int, Bool]
-  locals : Map[Int, Bool]
+  params : Map[Int32, Bool]
+  locals : Map[Int32, Bool]
   temps : Array[(String, String)]
-  known : Map[Int, (String, Int)]
+  known : Map[Int32, (String, Int32)]
   /// globals that are local variables in this function (cofix knots)
-  local_globals : Map[String, Int]
+  local_globals : Map[String, Int32]
 }
 
 ///|
@@ -86,14 +86,7 @@ fn WMod::fresh(self : WMod, base : String) -> String {
 
 ///|
 fn new_fctx(m : WMod) -> FCtx {
-  {
-    m,
-    params: {},
-    locals: {},
-    temps: [],
-    known: {},
-    local_globals: {},
-  }
+  { m, params: {}, locals: {}, temps: [], known: {}, local_globals: {}, }
 }
 
 ///|
@@ -112,7 +105,7 @@ fn FCtx::lname(self : FCtx, l : LName) -> String {
 }
 
 ///|
-fn lname_of_luid(luid : Int) -> String {
+fn lname_of_luid(luid : Int32) -> String {
   if luid < 0 {
     "$y" + (-luid).to_string()
   } else {
@@ -135,12 +128,12 @@ fn FCtx::decls(self : FCtx) -> String {
 }
 
 ///|
-fn sym_code(i : Int) -> String {
+fn sym_code(i : Int32) -> String {
   "(i32.add (global.get $sym_base) (i32.const \{i}))"
 }
 
 ///|
-fn WMod::push_symbol(self : WMod, s : Symbol) -> Int {
+fn WMod::push_symbol(self : WMod, s : Symbol) -> Int32 {
   let i = self.symbols.length()
   self.symbols.push(s)
   i
@@ -151,10 +144,10 @@ fn WMod::push_symbol(self : WMod, s : Symbol) -> Int {
 /// parameters); larger ones use an argument array. Workaround for
 /// https://github.com/Milky2018/wasmoon/issues/700 (tail calls to functions
 /// of 8 or more parameters grow the stack); the [6]s below are this limit.
-let max_direct : Int = 6
+let max_direct : Int32 = 6
 
 ///|
-fn fn_type(arity : Int) -> String {
+fn fn_type(arity : Int32) -> String {
   if arity <= max_direct {
     "$fn" + arity.to_string()
   } else {
@@ -163,7 +156,7 @@ fn fn_type(arity : Int) -> String {
 }
 
 ///|
-fn cl_type(arity : Int) -> String {
+fn cl_type(arity : Int32) -> String {
   if arity <= max_direct {
     "$cl" + arity.to_string()
   } else {
@@ -213,7 +206,7 @@ fn wat_bytes(b : Bytes) -> String {
   for c in b {
     let c = c.to_int()
     if c >= 0x20 && c < 0x7f && c != '"'.to_int() && c != '\\'.to_int() {
-      sb.write_char(Int::unsafe_to_char(c))
+      sb.write_char(Int32::unsafe_to_char(c))
     } else {
       sb.write_char('\\')
       sb.write_char(hex[c >> 4].to_int().unsafe_to_char())
@@ -233,7 +226,9 @@ fn WMod::pool_const(self : WMod, key : String, code : String) -> String {
     None => {
       let v = self.fresh("c")
       self.pool[key] = v
-      self.globals_text.write_string("  (global \{v} (mut eqref) (ref.null eq))\n")
+      self.globals_text.write_string(
+        "  (global \{v} (mut eqref) (ref.null eq))\n",
+      )
       self.pool_init.write_string("    (global.set \{v} \{code})\n")
       "(global.get \{v})"
     }
@@ -249,7 +244,7 @@ fn WMod::string_code(self : WMod, s : Bytes) -> String {
 
 ///|
 /// The number of nodes of [v], up to [limit].
-fn nvalue_size(v : NValue, limit : Int) -> Int {
+fn nvalue_size(v : NValue, limit : Int32) -> Int32 {
   match v {
     NBlock(_, args) => {
       let mut n = 1
@@ -267,7 +262,7 @@ fn nvalue_size(v : NValue, limit : Int) -> Int {
 
 ///|
 /// Constants of more nodes are built by flat code ([nvalue_flat]).
-let nvalue_flat_threshold : Int = 64
+let nvalue_flat_threshold : Int32 = 64
 
 ///|
 /// The code pushing [v] on the runtime's value stack, in postfix order.
@@ -341,7 +336,7 @@ fn sym_of(e : ML) -> String {
       | Get_evar
       | Get_proj
       | Get_rec_pos,
-      [MLint(i)]
+      [MLint(i)],
     ) => sym_code(i)
     MLprimitive(MLmagic, [e]) => sym_of(e)
     _ => {
@@ -469,7 +464,7 @@ fn FCtx::direct(
   self : FCtx,
   b : StringBuilder,
   fname : String,
-  ar : Int,
+  ar : Int32,
   self_ : String,
   clos : String,
   args : ArrayView[ML],
@@ -489,15 +484,9 @@ fn FCtx::direct(
     }
     b.write_string(")")
   } else {
-    let head = (b : StringBuilder) => self.direct(
-      b,
-      fname,
-      ar,
-      self_,
-      clos,
-      args[0:ar],
-      false,
-    )
+    let head = (b : StringBuilder) => {
+      self.direct(b, fname, ar, self_, clos, args[0:ar], false)
+    }
     self.apply_gen(b, head, args[ar:], tail)
   }
 }
@@ -525,7 +514,7 @@ fn FCtx::app(
         self.expr(b, args[0])
         b.write_string(")")
       }
-      self.apply_gen(b, head, args[1:].to_array(), tail)
+      self.apply_gen(b, head, args[1:].to_owned(), tail)
     }
     MLprimitive(Coq_primitive(op, true), [k]) => {
       b.write_string("(\{call} $ck_\{prim_name(op)} ")
@@ -537,7 +526,15 @@ fn FCtx::app(
     MLglobal(g) if !self.local_globals.contains(string_of_gname(g)) &&
       prefix_of_gname(g) == "" &&
       self.m.ginfo.get(string_of_gname(g)) is Some(GIFun(fname, cg, ar)) =>
-      self.direct(b, fname, ar, "(ref.null eq)", "(global.get \{cg})", args, tail)
+      self.direct(
+        b,
+        fname,
+        ar,
+        "(ref.null eq)",
+        "(global.get \{cg})",
+        args,
+        tail,
+      )
     MLlocal(x) if self.known.get(x.luid) is Some((fname, ar)) => {
       let l = "(local.get \{self.lname(x)})"
       self.direct(b, fname, ar, l, l, args, tail)
@@ -697,7 +694,10 @@ fn FCtx::prim(
     (Force_cofix, [x]) => self.call_rt(b, "force_cofix", [x])
     (Mk_uint, [MLuint(i)]) =>
       b.write_string(
-        self.m.pool_const("u" + i.to_string(), "(struct.new $int (i64.const \{i}))"),
+        self.m.pool_const(
+          "u" + i.to_string(),
+          "(struct.new $int (i64.const \{i}))",
+        ),
       )
     (Mk_float, [MLfloat(f)]) => {
       let bits = f.reinterpret_as_int64()
@@ -710,7 +710,9 @@ fn FCtx::prim(
     }
     (Mk_string, [MLstring(s)]) => {
       let code = self.m.string_code(s)
-      b.write_string(self.m.pool_const("s" + self.m.data.length().to_string(), code))
+      b.write_string(
+        self.m.pool_const("s" + self.m.data.length().to_string(), code),
+      )
     }
     (Mk_int, [MLint(t)]) => b.write_string("(ref.i31 (i32.const \{t}))")
     (Mk_evar, [s, a]) => {
@@ -729,18 +731,20 @@ fn FCtx::prim(
       self.expr(b, def)
       b.write_string("))")
     }
-    (MLparray_of_array, [a, def]) => self.call_rt(b, "parray_of_array", [a, def])
+    (MLparray_of_array, [a, def]) =>
+      self.call_rt(b, "parray_of_array", [a, def])
     (Get_value, [MLint(i)]) => b.write_string("(global.get $sv\{i})")
     (Get_instance, [MLint(i)]) =>
       b.write_string("(call $get_instance \{sym_code(i)})")
     (Get_sort, [MLint(i)]) => b.write_string("(call $get_sort \{sym_code(i)})")
     (Lazy, [t]) => {
       b.write_string("(call $mk_lazy ")
-      self.closure(b, [{ lname: Anonymous, luid: -1 - self.m.counter }], t)
+      self.closure(b, [{ lname: Anonymous, luid: -1 - self.m.counter, }], t)
       self.m.counter += 1
       b.write_string(")")
     }
-    (Coq_primitive(op, false), args) => self.call_rt(b, "nc_" + prim_name(op), args)
+    (Coq_primitive(op, false), args) =>
+      self.call_rt(b, "nc_" + prim_name(op), args)
     (Mk_empty_instance, []) => b.write_string("(call $empty_instance)")
     (Mk_fix(_), _) | (Coq_primitive(_, true), _) => {
       wasm_fail("unapplied primitive")
@@ -924,7 +928,7 @@ fn FCtx::match_(
 // Closures
 
 ///|
-fn sorted_fv(e : ML) -> Array[Int] {
+fn sorted_fv(e : ML) -> Array[Int32] {
   fv_lam(e).iter().collect()
 }
 
@@ -936,8 +940,8 @@ fn WMod::emit_function(
   fname : String,
   params : Array[LName],
   body : ML,
-  env_vars : Array[(Int, Int)],
-  known : Map[Int, (String, Int)],
+  env_vars : Array[(Int32, Int32)],
+  known : Map[Int32, (String, Int32)],
 ) -> Unit {
   let c = new_fctx(self)
   for k, v in known {
@@ -945,7 +949,9 @@ fn WMod::emit_function(
   }
   let ar = params.length()
   let header = StringBuilder()
-  header.write_string("  (func \{fname} (type \{fn_type(ar)}) (param $self eqref)")
+  header.write_string(
+    "  (func \{fname} (type \{fn_type(ar)}) (param $self eqref)",
+  )
   let prologue = StringBuilder()
   if ar <= max_direct {
     for p in params {
@@ -984,7 +990,10 @@ fn WMod::emit_function(
 }
 
 ///|
-fn FCtx::known_of(self : FCtx, fvs : Array[Int]) -> Map[Int, (String, Int)] {
+fn FCtx::known_of(
+  self : FCtx,
+  fvs : Array[Int32],
+) -> Map[Int32, (String, Int32)] {
   let m = Map([])
   for v in fvs {
     if self.known.get(v) is Some(k) {
@@ -1037,13 +1046,13 @@ fn FCtx::bind_rec(
   defs : Array[(LName, Array[LName], ML)],
 ) -> Unit {
   let names = Map::from_array(defs.map(d => (d.0.luid, true)))
-  let fv_all : @sorted_set.SortedSet[Int] = defs.fold(
+  let fv_all : @sorted_set.SortedSet[Int32] = defs.fold(
     init=@sorted_set.SortedSet::empty(),
     (acc, d) => acc.union(fv_lam(MLlam(d.1, d.2))),
   )
   let fvs = fv_all.iter().filter(v => !names.contains(v)).collect()
   let m = fvs.length()
-  let index : Map[Int, Int] = Map([])
+  let index : Map[Int32, Int32] = Map([])
   for i, v in fvs {
     index[v] = i
   }
@@ -1093,11 +1102,11 @@ fn FCtx::bind_rec(
 ///|
 /// Universe-polymorphic inductives and axioms are functions of their
 /// instance ([mk_ind_accu ind] is a partial application upstream).
-fn eta_global(cenv_ctr : Ref[Int], body : ML) -> ML {
+fn eta_global(cenv_ctr : Ref[Int32], body : ML) -> ML {
   match body {
-    MLprimitive((Mk_ind | Mk_const) as p, [s]) => {
+    MLprimitive(Mk_ind | Mk_const as p, [s]) => {
       cenv_ctr.val -= 1
-      let u = { lname: Name("u"), luid: cenv_ctr.val }
+      let u = { lname: Name("u"), luid: cenv_ctr.val, }
       MLlam([u], MLprimitive(p, [s, MLlocal(u)]))
     }
     _ => body
@@ -1135,7 +1144,7 @@ pub fn wat_of_globals(
   // 1. declare the globals
   // kind: 0 function, 1 value, 3 init action, 2 + 10 * k a cofix knot
   // (local -k)
-  let items : Array[(GName, Array[LName], ML, Int)] = []
+  let items : Array[(GName, Array[LName], ML, Int32)] = []
   let decl_global = (g : GName) => {
     let v = m.fresh("g")
     let exp = if is_exported(g) {
@@ -1149,7 +1158,9 @@ pub fn wat_of_globals(
     } else {
       ""
     }
-    m.globals_text.write_string("  (global \{v}\{exp} (mut eqref) (ref.null eq))\n")
+    m.globals_text.write_string(
+      "  (global \{v}\{exp} (mut eqref) (ref.null eq))\n",
+    )
     v
   }
   let seen_locals : Map[String, Bool] = {}
@@ -1158,7 +1169,7 @@ pub fn wat_of_globals(
     // [compile_named]) is generated each time a function needs it: the
     // copies are identical (upstream's later OCaml definitions shadow the
     // earlier ones), keep the first
-    if g is Glet((Grel(_) | Gnamed(_)) as gn, _) {
+    if g is Glet(Grel(_) | Gnamed(_) as gn, _) {
       let k = string_of_gname(gn)
       if seen_locals.contains(k) {
         continue
@@ -1207,7 +1218,7 @@ pub fn wat_of_globals(
         let v = decl_global(gn)
         // the knot is a local variable of the code building it
         ctr.val -= 1
-        let knot = { lname: Anonymous, luid: ctr.val }
+        let knot = { lname: Anonymous, luid: ctr.val, }
         if params.is_empty() {
           m.ginfo[string_of_gname(gn)] = GIVal(v)
         } else {
@@ -1215,7 +1226,7 @@ pub fn wat_of_globals(
           m.elems.push(f)
           m.ginfo[string_of_gname(gn)] = GIFun(f, v, params.length())
         }
-        items.push((gn, params, MLarray(s), 2 + 10 * (-knot.luid)))
+        items.push((gn, params, MLarray(s), 2 + 10 * -knot.luid))
       }
       Gopen(_) | Gtype(_) | Gcomment(_) => ()
     }
@@ -1270,7 +1281,9 @@ pub fn wat_of_globals(
   let sv = StringBuilder()
   for i, s in m.symbols {
     if s is SymbValue(v) {
-      m.globals_text.write_string("  (global $sv\{i} (mut eqref) (ref.null eq))\n")
+      m.globals_text.write_string(
+        "  (global $sv\{i} (mut eqref) (ref.null eq))\n",
+      )
       sv.write_string("    (global.set $sv\{i} \{m.nvalue_code(v)})\n")
     }
   }
@@ -1332,7 +1345,7 @@ fn FCtx::knot(
   b : StringBuilder,
   gn : GName,
   body : ML,
-  knot : Int,
+  knot : Int32,
 ) -> Unit {
   let s = match body {
     MLarray(s) => s
@@ -1342,14 +1355,16 @@ fn FCtx::knot(
     }
   }
   let luid = -knot
-  let x = self.lname({ lname: Anonymous, luid })
+  let x = self.lname({ lname: Anonymous, luid, })
   self.local_globals[string_of_gname(gn)] = luid
   b.write_string("(block (result eqref) ")
   b.write_string(
     "(local.set \{x} (array.new_default $arr (i32.const \{s.length()})))\n",
   )
   for i, e in s {
-    b.write_string("(array.set $arr (ref.cast (ref $arr) (local.get \{x})) (i32.const \{i}) ")
+    b.write_string(
+      "(array.set $arr (ref.cast (ref $arr) (local.get \{x})) (i32.const \{i}) ",
+    )
     self.expr(b, rename_global(gn, luid, e))
     b.write_string(")\n")
   }
@@ -1359,14 +1374,18 @@ fn FCtx::knot(
 
 ///|
 /// Replaces the global [gn] by the local [luid] in [e].
-fn rename_global(gn : GName, luid : Int, e : ML) -> ML {
+fn rename_global(gn : GName, luid : Int32, e : ML) -> ML {
   let key = string_of_gname(gn)
   fn aux(e : ML) -> ML {
     match e {
       MLglobal(g) if string_of_gname(g) == key =>
-        MLlocal({ lname: Anonymous, luid })
-      MLlocal(_) | MLglobal(_) | MLint(_) | MLuint(_) | MLfloat(_) | MLstring(_) =>
-        e
+        MLlocal({ lname: Anonymous, luid, })
+      MLlocal(_)
+      | MLglobal(_)
+      | MLint(_)
+      | MLuint(_)
+      | MLfloat(_)
+      | MLstring(_) => e
       MLprimitive(p, args) => MLprimitive(p, args.map(aux))
       MLlam(params, body) => MLlam(params, aux(body))
       MLletrec(defs, body) =>
@@ -1396,12 +1415,14 @@ fn WMod::emit_cofix_function(
   gn : GName,
   params : Array[LName],
   body : ML,
-  knot : Int,
+  knot : Int32,
 ) -> Unit {
   let c = new_fctx(self)
   let ar = params.length()
   let header = StringBuilder()
-  header.write_string("  (func \{fname} (type \{fn_type(ar)}) (param $self eqref)")
+  header.write_string(
+    "  (func \{fname} (type \{fn_type(ar)}) (param $self eqref)",
+  )
   let prologue = StringBuilder()
   if ar <= max_direct {
     for p in params {

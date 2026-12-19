@@ -28,7 +28,7 @@
 /// [global_data]
 pub(all) struct GlobalData {
   gdata_expr : GlbTacexpr
-  gdata_type : (Int, GlbTypexpr[Int])
+  gdata_type : (Int32, GlbTypexpr[Int32])
   gdata_mutable : Bool
   gdata_deprecation : @lib.Deprecation?
   gdata_mutation_history : @list.List[@kernel.ModPath]
@@ -38,38 +38,38 @@ pub(all) struct GlobalData {
 /// [constructor_data]
 pub(all) struct ConstructorData {
   /// Type parameters
-  cdata_prms : Int
+  cdata_prms : Int32
   /// Inductive definition to which the constructor pertains
   cdata_type : @kernel.KerName
   /// Types of the constructor arguments
-  cdata_args : @list.List[GlbTypexpr[Int]]
+  cdata_args : @list.List[GlbTypexpr[Int32]]
   /// Index of the constructor in the ADT. Numbering is duplicated between
   /// argumentless and argument-using constructors, e.g. in type ['a option]
   /// [None] and [Some] have both index 0. This field is empty whenever the
   /// constructor is a member of an open type.
-  cdata_indx : Int?
+  cdata_indx : Int32?
 }
 
 ///|
 /// [projection_data]
 pub(all) struct ProjectionData {
   /// Type parameters
-  pdata_prms : Int
+  pdata_prms : Int32
   /// Record definition to which the projection pertains
   pdata_type : @kernel.KerName
   /// Type of the projection
-  pdata_ptyp : GlbTypexpr[Int]
+  pdata_ptyp : GlbTypexpr[Int32]
   /// Whether the field is mutable
   pdata_mutb : Bool
   /// Index of the projection
-  pdata_indx : Int
+  pdata_indx : Int32
 }
 
 ///|
 /// [abbrev_data]
 pub(all) struct AbbrevData {
-  abbrev_prms : Int
-  abbrev_ty : GlbTypexpr[Int]
+  abbrev_prms : Int32
+  abbrev_ty : GlbTypexpr[Int32]
   abbrev_body : GlbTacexpr
   abbrev_depr : @lib.Deprecation?
 }
@@ -80,7 +80,7 @@ struct LtacState {
   ltac_tactics : @sorted_map.SortedMap[@kernel.KerName, GlobalData]
   ltac_constructors : @sorted_map.SortedMap[@kernel.KerName, ConstructorData]
   ltac_projections : @sorted_map.SortedMap[@kernel.KerName, ProjectionData]
-  ltac_types : @sorted_map.SortedMap[@kernel.KerName, (Int, GlbTypedef)]
+  ltac_types : @sorted_map.SortedMap[@kernel.KerName, (Int32, GlbTypedef)]
   ltac_abbrevs : @sorted_map.SortedMap[@kernel.KerName, AbbrevData]
 }
 
@@ -127,7 +127,9 @@ pub fn define_global(kn : @kernel.KerName, e : GlobalData) -> Unit {
 
 ///|
 /// [interp_global kn]: raises [@library.NotFound].
-pub fn interp_global(kn : @kernel.KerName) -> GlobalData raise @library.NotFound {
+pub fn interp_global(
+  kn : @kernel.KerName,
+) -> GlobalData raise @library.NotFound {
   match t2env_ltac_state.val.ltac_tactics.get(kn) {
     Some(data) => data
     None => raise @library.NotFound
@@ -187,7 +189,9 @@ pub fn interp_constructor(
 pub fn find_all_constructors_in_type(
   kn : @kernel.KerName,
 ) -> @sorted_map.SortedMap[@kernel.KerName, ConstructorData] {
-  t2env_ltac_state.val.ltac_constructors.filter((_, data) => kn == data.cdata_type)
+  t2env_ltac_state.val.ltac_constructors.filter((_, data) => {
+    kn == data.cdata_type
+  })
 }
 
 ///|
@@ -213,16 +217,19 @@ pub fn interp_projection(
 
 ///|
 /// [define_type kn e]
-pub fn define_type(kn : @kernel.KerName, e : (Int, GlbTypedef)) -> Unit {
+pub fn define_type(kn : @kernel.KerName, e : (Int32, GlbTypedef)) -> Unit {
   let state = t2env_ltac_state.val
-  t2env_ltac_state.val = { ..state, ltac_types: state.ltac_types.insert(kn, e) }
+  t2env_ltac_state.val = {
+    ..state,
+    ltac_types: state.ltac_types.insert(kn, e),
+  }
 }
 
 ///|
 /// [interp_type kn]: raises [@library.NotFound].
 pub fn interp_type(
   kn : @kernel.KerName,
-) -> (Int, GlbTypedef) raise @library.NotFound {
+) -> (Int32, GlbTypedef) raise @library.NotFound {
   match t2env_ltac_state.val.ltac_types.get(kn) {
     Some(data) => data
     None => raise @library.NotFound
@@ -277,7 +284,7 @@ pub fn interp_primitive(name : MlTacticName) -> Valexpr raise @library.NotFound 
 
 ///|
 /// [TacRef.compare]
-pub impl Compare for Tacref with compare(r1, r2) {
+pub impl Compare for Tacref with fn compare(r1, r2) {
   match (r1, r2) {
     (TacConstant(c1), TacConstant(c2)) => @kernel.KerName::raw_compare(c1, c2)
     (TacAbbrev(c1), TacAbbrev(c2)) => @kernel.KerName::raw_compare(c1, c2)
@@ -353,7 +360,7 @@ pub fn path_of_ltac(kn : Tacref) -> @library.FullPath raise {
 /// [@library.NotFound].
 pub fn shortest_qualid_of_ltac(
   loc? : @lib.Loc,
-  force_short? : Bool = false,
+  force_short~ : Bool = false,
   avoid : @sorted_set.SortedSet[String],
   kn : Tacref,
 ) -> @library.Qualid raise {
@@ -491,7 +498,7 @@ pub(all) struct Environment {
 /// [('a, 'b) ml_object]. [ml_intern] must return a closed type (no
 /// [GTypVar]), see the header.
 pub(all) struct MlObject[A, B] {
-  ml_intern : (@interp.GlobSign, A) -> (OrGlbTacexpr[B], GlbTypexpr[Int]) raise
+  ml_intern : (@interp.GlobSign, A) -> (OrGlbTacexpr[B], GlbTypexpr[Int32]) raise
   ml_subst : (@kernel.Substitution, B) -> B raise
   ml_interp : (Environment, B) -> @engine.Tactic[Valexpr] raise
   ml_print : (@kernel.Env, @engine.EvarMap, B) -> @lib.Pp raise
@@ -501,7 +508,10 @@ pub(all) struct MlObject[A, B] {
 ///|
 /// An [ml_object] on erased payloads.
 pub(all) struct MlObjectAny {
-  ml_intern : (@interp.GlobSign, RawExt) -> (OrGlbTacexpr[GlbExt], GlbTypexpr[Int]) raise
+  ml_intern : (@interp.GlobSign, RawExt) -> (
+    OrGlbTacexpr[GlbExt],
+    GlbTypexpr[Int32],
+  ) raise
   ml_subst : (@kernel.Substitution, GlbExt) -> GlbExt raise
   ml_interp : (Environment, GlbExt) -> @engine.Tactic[Valexpr] raise
   ml_print : (@kernel.Env, @engine.EvarMap, GlbExt) -> @lib.Pp raise
@@ -510,7 +520,7 @@ pub(all) struct MlObjectAny {
 
 ///|
 /// [ml_object_table]
-let t2env_ml_object_table : Map[Int, MlObjectAny] = Map([])
+let t2env_ml_object_table : Map[Int32, MlObjectAny] = Map([])
 
 ///|
 fn[A, B] t2env_prj_raw(tag : ArgTag[A, B], x : RawExt) -> A {
@@ -551,19 +561,19 @@ pub fn[A, B] define_ml_object(tag : ArgTag[A, B], tpe : MlObject[A, B]) -> Unit 
       }
     },
     ml_interp: (ist, x) => (tpe.ml_interp)(ist, t2env_prj_glb(tag, x)),
-    ml_print: (env, sigma, x) => (tpe.ml_print)(env, sigma, t2env_prj_glb(tag, x)),
-    ml_raw_print: (env, sigma, x) => (tpe.ml_raw_print)(
-      env,
-      sigma,
-      t2env_prj_raw(tag, x),
-    ),
+    ml_print: (env, sigma, x) => {
+      (tpe.ml_print)(env, sigma, t2env_prj_glb(tag, x))
+    },
+    ml_raw_print: (env, sigma, x) => {
+      (tpe.ml_raw_print)(env, sigma, t2env_prj_raw(tag, x))
+    },
   }
   t2env_ml_object_table[tag.id()] = obj
 }
 
 ///|
 /// [interp_ml_object t] on the tag id of an erased payload.
-pub fn interp_ml_object_id(id : Int, repr : String) -> MlObjectAny {
+pub fn interp_ml_object_id(id : Int32, repr : String) -> MlObjectAny {
   match t2env_ml_object_table.get(id) {
     Some(obj) => obj
     None => abort("Anomaly: Unknown object type " + repr)

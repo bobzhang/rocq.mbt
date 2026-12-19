@@ -345,7 +345,7 @@ fn t2quote_of_string(n : @lib.CAst[String]) -> RawTacexpr {
 
 ///|
 /// [of_int {loc; v = n}]
-pub fn quote_of_int(n : @lib.CAst[Int]) -> RawTacexpr {
+pub fn quote_of_int(n : @lib.CAst[Int32]) -> RawTacexpr {
   @lib.CAst::make(loc?=n.loc, CTacAtm(AtmInt(n.v)))
 }
 
@@ -414,7 +414,7 @@ pub fn quote_of_ident(id : @lib.CAst[String]) -> RawTacexpr {
 ///|
 /// [quote_constr ?(delimiters = []) c]
 fn t2quote_quote_constr(
-  delimiters? : @list.List[String] = @list.List([]),
+  delimiters~ : @list.List[String] = @list.List([]),
   c : @interp.ConstrExpr,
 ) -> @interp.ConstrExpr {
   let loc = @interp.constr_loc(c)
@@ -530,10 +530,7 @@ pub fn[A] quote_of_list(
 
 ///|
 /// [array_literal ?loc a]
-pub fn array_literal(
-  loc? : @lib.Loc,
-  a : @list.List[RawTacexpr],
-) -> RawTacexpr {
+pub fn array_literal(loc? : @lib.Loc, a : @list.List[RawTacexpr]) -> RawTacexpr {
   if a.is_empty() {
     t2quote_global_ref(loc?, t2quote_kername(t2quote_array_prefix, "empty"))
   } else {
@@ -556,7 +553,11 @@ fn t2quote_of_qhyp(h : @lib.CAst[QQuantifiedHypothesis]) -> RawTacexpr {
     QAnonHyp(n) =>
       t2quote_std_constructor(loc?, "AnonHyp", @list.List([quote_of_int(n)]))
     QNamedHyp(id) =>
-      t2quote_std_constructor(loc?, "NamedHyp", @list.List([quote_of_ident(id)]))
+      t2quote_std_constructor(
+        loc?,
+        "NamedHyp",
+        @list.List([quote_of_ident(id)]),
+      )
   }
 }
 
@@ -567,18 +568,28 @@ pub fn of_bindings(b : QBindings) -> RawTacexpr raise {
   match b.v {
     QNoBindings => t2quote_std_constructor(loc?, "NoBindings", @list.List([]))
     QImplicitBindings(tl) =>
-      t2quote_std_constructor(loc?, "ImplicitBindings", @list.List([
-        quote_of_list(loc?, c => of_open_constr(c), tl),
-      ]))
+      t2quote_std_constructor(
+        loc?,
+        "ImplicitBindings",
+        @list.List([quote_of_list(loc?, c => of_open_constr(c), tl)]),
+      )
     QExplicitBindings(tl) => {
-      let map = (e : @lib.CAst[
-        (OrAnti[@lib.CAst[QQuantifiedHypothesis]], @interp.ConstrExpr),
-      ]) => {
-        quote_of_pair(q => of_anti(x => t2quote_of_qhyp(x), q), c => of_open_constr(c), e)
+      let map = (
+        e : @lib.CAst[
+          (OrAnti[@lib.CAst[QQuantifiedHypothesis]], @interp.ConstrExpr),
+        ],
+      ) => {
+        quote_of_pair(
+          q => of_anti(x => t2quote_of_qhyp(x), q),
+          c => of_open_constr(c),
+          e,
+        )
       }
-      t2quote_std_constructor(loc?, "ExplicitBindings", @list.List([
-        quote_of_list(loc?, map, tl),
-      ]))
+      t2quote_std_constructor(
+        loc?,
+        "ExplicitBindings",
+        @list.List([quote_of_list(loc?, map, tl)]),
+      )
     }
   }
 }
@@ -596,17 +607,23 @@ pub fn of_intro_pattern(pat : QIntroPattern) -> RawTacexpr raise {
   let loc = pat.loc
   match pat.v {
     QIntroForthcoming(b) =>
-      t2quote_std_constructor(loc?, "IntroForthcoming", @list.List([
-        t2quote_of_bool(b),
-      ]))
+      t2quote_std_constructor(
+        loc?,
+        "IntroForthcoming",
+        @list.List([t2quote_of_bool(b)]),
+      )
     QIntroNaming(iname) =>
-      t2quote_std_constructor(loc?, "IntroNaming", @list.List([
-        t2quote_of_intro_pattern_naming(iname),
-      ]))
+      t2quote_std_constructor(
+        loc?,
+        "IntroNaming",
+        @list.List([t2quote_of_intro_pattern_naming(iname)]),
+      )
     QIntroAction(iact) =>
-      t2quote_std_constructor(loc?, "IntroAction", @list.List([
-        t2quote_of_intro_pattern_action(iact),
-      ]))
+      t2quote_std_constructor(
+        loc?,
+        "IntroAction",
+        @list.List([t2quote_of_intro_pattern_action(iact)]),
+      )
   }
 }
 
@@ -618,13 +635,17 @@ fn t2quote_of_intro_pattern_naming(
   let loc = pat.loc
   match pat.v {
     QIntroIdentifier(id) =>
-      t2quote_std_constructor(loc?, "IntroIdentifier", @list.List([
-        of_anti(x => quote_of_ident(x), id),
-      ]))
+      t2quote_std_constructor(
+        loc?,
+        "IntroIdentifier",
+        @list.List([of_anti(x => quote_of_ident(x), id)]),
+      )
     QIntroFresh(id) =>
-      t2quote_std_constructor(loc?, "IntroFresh", @list.List([
-        of_anti(x => quote_of_ident(x), id),
-      ]))
+      t2quote_std_constructor(
+        loc?,
+        "IntroFresh",
+        @list.List([of_anti(x => quote_of_ident(x), id)]),
+      )
     QIntroAnonymous =>
       t2quote_std_constructor(loc?, "IntroAnonymous", @list.List([]))
   }
@@ -640,22 +661,28 @@ fn t2quote_of_intro_pattern_action(
     QIntroWildcard =>
       t2quote_std_constructor(loc?, "IntroWildcard", @list.List([]))
     QIntroOrAndPattern(pat) =>
-      t2quote_std_constructor(loc?, "IntroOrAndPattern", @list.List([
-        t2quote_of_or_and_intro_pattern(pat),
-      ]))
+      t2quote_std_constructor(
+        loc?,
+        "IntroOrAndPattern",
+        @list.List([t2quote_of_or_and_intro_pattern(pat)]),
+      )
     QIntroInjection(il) =>
-      t2quote_std_constructor(loc?, "IntroInjection", @list.List([
-        of_intro_patterns(il),
-      ]))
+      t2quote_std_constructor(
+        loc?,
+        "IntroInjection",
+        @list.List([of_intro_patterns(il)]),
+      )
     QIntroApplyOn(c, i) => {
       let i = of_intro_pattern(i)
       let c = quote_thunk(of_open_constr(c))
       t2quote_std_constructor(loc?, "IntroApplyOn", @list.List([c, i]))
     }
     QIntroRewrite(b) =>
-      t2quote_std_constructor(loc?, "IntroRewrite", @list.List([
-        t2quote_of_bool(loc?, b),
-      ]))
+      t2quote_std_constructor(
+        loc?,
+        "IntroRewrite",
+        @list.List([t2quote_of_bool(loc?, b)]),
+      )
   }
 }
 
@@ -667,13 +694,17 @@ fn t2quote_of_or_and_intro_pattern(
   let loc = pat.loc
   match pat.v {
     QIntroOrPattern(ill) =>
-      t2quote_std_constructor(loc?, "IntroOrPattern", @list.List([
-        quote_of_list(loc?, of_intro_patterns, ill),
-      ]))
+      t2quote_std_constructor(
+        loc?,
+        "IntroOrPattern",
+        @list.List([quote_of_list(loc?, of_intro_patterns, ill)]),
+      )
     QIntroAndPattern(il) =>
-      t2quote_std_constructor(loc?, "IntroAndPattern", @list.List([
-        of_intro_patterns(il),
-      ]))
+      t2quote_std_constructor(
+        loc?,
+        "IntroAndPattern",
+        @list.List([of_intro_patterns(il)]),
+      )
   }
 }
 
@@ -708,14 +739,18 @@ pub fn of_occurrences(occ : QOccurrences) -> RawTacexpr raise {
     QAllOccurrences =>
       t2quote_std_constructor(loc?, "AllOccurrences", @list.List([]))
     QAllOccurrencesBut(occs) => {
-      let map = (occ : OrAnti[@lib.CAst[Int]]) => of_anti(x => quote_of_int(x), occ)
+      let map = (occ : OrAnti[@lib.CAst[Int32]]) => {
+        of_anti(x => quote_of_int(x), occ)
+      }
       let occs = quote_of_list(loc?, map, occs)
       t2quote_std_constructor(loc?, "AllOccurrencesBut", @list.List([occs]))
     }
     QNoOccurrences =>
       t2quote_std_constructor(loc?, "NoOccurrences", @list.List([]))
     QOnlyOccurrences(occs) => {
-      let map = (occ : OrAnti[@lib.CAst[Int]]) => of_anti(x => quote_of_int(x), occ)
+      let map = (occ : OrAnti[@lib.CAst[Int32]]) => {
+        of_anti(x => quote_of_int(x), occ)
+      }
       let occs = quote_of_list(loc?, map, occs)
       t2quote_std_constructor(loc?, "OnlyOccurrences", @list.List([occs]))
     }
@@ -768,13 +803,17 @@ pub fn of_destruction_arg(arg : QDestructionArg) -> RawTacexpr raise {
       t2quote_std_constructor(loc?, "ElimOnConstr", @list.List([arg]))
     }
     QElimOnIdent(id) =>
-      t2quote_std_constructor(loc?, "ElimOnIdent", @list.List([
-        quote_of_ident(id),
-      ]))
+      t2quote_std_constructor(
+        loc?,
+        "ElimOnIdent",
+        @list.List([quote_of_ident(id)]),
+      )
     QElimOnAnonHyp(n) =>
-      t2quote_std_constructor(loc?, "ElimOnAnonHyp", @list.List([
-        quote_of_int(n),
-      ]))
+      t2quote_std_constructor(
+        loc?,
+        "ElimOnAnonHyp",
+        @list.List([quote_of_int(n)]),
+      )
   }
 }
 
@@ -784,8 +823,16 @@ pub fn of_induction_clause(cl : QInductionClause) -> RawTacexpr raise {
   let loc = cl.loc
   let cl = cl.v
   let arg = of_destruction_arg(cl.indcl_arg)
-  let eqn = t2quote_of_option(loc?, t2quote_of_intro_pattern_naming, cl.indcl_eqn)
-  let as_ = t2quote_of_option(loc?, t2quote_of_or_and_intro_pattern, cl.indcl_as)
+  let eqn = t2quote_of_option(
+    loc?,
+    t2quote_of_intro_pattern_naming,
+    cl.indcl_eqn,
+  )
+  let as_ = t2quote_of_option(
+    loc?,
+    t2quote_of_or_and_intro_pattern,
+    cl.indcl_as,
+  )
   let in_ = t2quote_of_option(loc?, of_clause, cl.indcl_in)
   @lib.CAst::make(
     loc?,
@@ -805,7 +852,10 @@ pub fn of_induction_clause(cl : QInductionClause) -> RawTacexpr raise {
 /// [check_pattern_id ?loc id]
 fn t2quote_check_pattern_id(loc? : @lib.Loc, id : String) -> Unit raise {
   if is_constructor(@library.qualid_of_ident(id)) {
-    @lib.user_err(loc?, @lib.str("Invalid pattern binding name ") + @lib.str(id))
+    @lib.user_err(
+      loc?,
+      @lib.str("Invalid pattern binding name ") + @lib.str(id),
+    )
   }
 }
 
@@ -843,9 +893,11 @@ fn t2quote_abstract_vars(
   vars : @list.List[@lib.CAst[@kernel.Name]],
   tac : RawTacexpr,
 ) -> RawTacexpr raise {
-  let get_name = (na : @lib.CAst[@kernel.Name]) => match na.v {
-    Name(id) => Some(@lib.CAst::make(loc?=na.loc, id))
-    Anonymous => None
+  let get_name = (na : @lib.CAst[@kernel.Name]) => {
+    match na.v {
+      Name(id) => Some(@lib.CAst::make(loc?=na.loc, id))
+      Anonymous => None
+    }
   }
   let mut def = None
   for na in vars {
@@ -964,10 +1016,12 @@ fn t2quote_of_repeat(r : QMulti) -> RawTacexpr {
 /// [of_orient {loc; v = b}]
 pub fn of_orient(b : QOrientation) -> RawTacexpr {
   let loc = b.loc
-  let helper = (b : Bool) => if b {
-    t2quote_std_constructor(loc?, "LTR", @list.List([]))
-  } else {
-    t2quote_std_constructor(loc?, "RTL", @list.List([]))
+  let helper = (b : Bool) => {
+    if b {
+      t2quote_std_constructor(loc?, "LTR", @list.List([]))
+    } else {
+      t2quote_std_constructor(loc?, "RTL", @list.List([]))
+    }
   }
   t2quote_of_option(loc?, helper, b.v)
 }
@@ -1027,9 +1081,11 @@ pub fn of_exact_var(
 /// [of_dispatch tacs]
 pub fn of_dispatch(tacs : QDispatch) -> RawTacexpr {
   let loc = tacs.loc
-  let default = (e : RawTacexpr?) => match e {
-    Some(e) => quote_thunk(e)
-    None => quote_thunk(@lib.CAst::make(loc?, CTacCst(AbsKn(Tuple(0)))))
+  let default = (e : RawTacexpr?) => {
+    match e {
+      Some(e) => quote_thunk(e)
+      None => quote_thunk(@lib.CAst::make(loc?, CTacCst(AbsKn(Tuple(0)))))
+    }
   }
   let map = (e : (RawTacexpr?, @list.List[RawTacexpr?])) => {
     quote_of_pair(
@@ -1058,13 +1114,13 @@ fn t2quote_make_red_flag(
       Empty => red
       More({ v: flag, .. }, tail=lf) => {
         let red = match flag {
-          QHead => { ..red, r_strength: Head }
-          QBeta => { ..red, r_beta: true }
-          QMatch => { ..red, r_match: true }
-          QFix => { ..red, r_fix: true }
-          QCofix => { ..red, r_cofix: true }
-          QZeta => { ..red, r_zeta: true }
-          QConst({ loc, v: l }) => {
+          QHead => { ..red, r_strength: Head, }
+          QBeta => { ..red, r_beta: true, }
+          QMatch => { ..red, r_match: true, }
+          QFix => { ..red, r_fix: true, }
+          QCofix => { ..red, r_cofix: true, }
+          QZeta => { ..red, r_zeta: true, }
+          QConst({ loc, v: l, }) => {
             if red.r_delta {
               @lib.user_err(
                 loc?,
@@ -1073,9 +1129,9 @@ fn t2quote_make_red_flag(
                 ),
               )
             }
-            { ..red, r_const: red.r_const.concat(l) }
+            { ..red, r_const: red.r_const.concat(l), }
           }
-          QDeltaBut({ loc, v: l }) => {
+          QDeltaBut({ loc, v: l, }) => {
             if !red.r_const.is_empty() && !red.r_delta {
               @lib.user_err(
                 loc?,
@@ -1084,9 +1140,9 @@ fn t2quote_make_red_flag(
                 ),
               )
             }
-            { ..red, r_const: red.r_const.concat(l), r_delta: true }
+            { ..red, r_const: red.r_const.concat(l), r_delta: true, }
           }
-          QIota => { ..red, r_match: true, r_fix: true, r_cofix: true }
+          QIota => { ..red, r_match: true, r_fix: true, r_cofix: true, }
         }
         add_flag(red, lf)
       }
@@ -1144,7 +1200,10 @@ pub fn of_strategy_flag(flag : QStrategyFlag) -> RawTacexpr raise {
     CTacRec(
       None,
       @list.List([
-        (t2quote_std_proj("rStrength"), t2quote_of_strength(loc?, flag.r_strength)),
+        (
+          t2quote_std_proj("rStrength"),
+          t2quote_of_strength(loc?, flag.r_strength),
+        ),
         (t2quote_std_proj("rBeta"), t2quote_of_bool(loc?, flag.r_beta)),
         (t2quote_std_proj("rMatch"), t2quote_of_bool(loc?, flag.r_match)),
         (t2quote_std_proj("rFix"), t2quote_of_bool(loc?, flag.r_fix)),
@@ -1172,10 +1231,7 @@ pub fn of_hintdb(hdb : QHintdb) -> RawTacexpr raise {
 
 ///|
 /// [extract_name ?loc oid]
-fn t2quote_extract_name(
-  loc? : @lib.Loc,
-  oid : String?,
-) -> @kernel.Name raise {
+fn t2quote_extract_name(loc? : @lib.Loc, oid : String?) -> @kernel.Name raise {
   match oid {
     None => Anonymous
     Some(id) => {
@@ -1301,15 +1357,16 @@ pub fn of_goal_matching(gm : QGoalMatching) -> RawTacexpr raise {
       }
     }
     let hyps_pats = @list.List(hyps_pats_)
-    let concl = quote_of_tuple(@list.List([
-      concl_knd,
-      t2quote_of_pattern(concl_pat),
-    ]))
-    let of_hyp_pat = (h : (
-      @vernac.Lname,
-      (@lib.CAst[@kernel.Name], RawTacexpr, @interp.ConstrExpr)?,
-      (@lib.CAst[@kernel.Name], RawTacexpr, @interp.ConstrExpr),
-    )) => {
+    let concl = quote_of_tuple(
+      @list.List([concl_knd, t2quote_of_pattern(concl_pat)]),
+    )
+    let of_hyp_pat = (
+      h : (
+        @vernac.Lname,
+        (@lib.CAst[@kernel.Name], RawTacexpr, @interp.ConstrExpr)?,
+        (@lib.CAst[@kernel.Name], RawTacexpr, @interp.ConstrExpr),
+      ),
+    ) => {
       let (_, bpat, (_, knd, pat)) = h
       let bpat = bpat.map(b => (b.1, b.2))
       let of_mpat = (p : (RawTacexpr, @interp.ConstrExpr)) => {
@@ -1319,10 +1376,9 @@ pub fn of_goal_matching(gm : QGoalMatching) -> RawTacexpr raise {
       let o = t2quote_of_option(of_mpat, bpat)
       quote_of_tuple(@list.List([o, m]))
     }
-    let r = quote_of_tuple(@list.List([
-      quote_of_list(loc?, of_hyp_pat, hyps_pats),
-      concl,
-    ]))
+    let r = quote_of_tuple(
+      @list.List([quote_of_list(loc?, of_hyp_pat, hyps_pats), concl]),
+    )
     let hyps = hyps_pats.map(h => h.0)
     let hbctx = hyps_pats.filter_map(h => h.1.map(b => b.0))
     let hctx = hyps_pats.map(h => h.2.0)
@@ -1362,13 +1418,17 @@ pub fn of_move_location(mv : QMoveLocation) -> RawTacexpr raise {
   let loc = mv.loc
   match mv.v {
     QMoveAfter(id) =>
-      t2quote_std_constructor(loc?, "MoveAfter", @list.List([
-        of_anti(x => quote_of_ident(x), id),
-      ]))
+      t2quote_std_constructor(
+        loc?,
+        "MoveAfter",
+        @list.List([of_anti(x => quote_of_ident(x), id)]),
+      )
     QMoveBefore(id) =>
-      t2quote_std_constructor(loc?, "MoveBefore", @list.List([
-        of_anti(x => quote_of_ident(x), id),
-      ]))
+      t2quote_std_constructor(
+        loc?,
+        "MoveBefore",
+        @list.List([of_anti(x => quote_of_ident(x), id)]),
+      )
     QMoveFirst => t2quote_std_constructor(loc?, "MoveFirst", @list.List([]))
     QMoveLast => t2quote_std_constructor(loc?, "MoveLast", @list.List([]))
   }
@@ -1409,11 +1469,13 @@ priv suberror T2quoteInvalidFormat
 
 ///|
 /// [parse_format s]
-fn t2quote_parse_format(s : String) -> @list.List[Format] raise T2quoteInvalidFormat {
+fn t2quote_parse_format(
+  s : String,
+) -> @list.List[Format] raise T2quoteInvalidFormat {
   let s = s.to_array()
   let len = s.length()
   let buf = StringBuilder()
-  fn parse_literal(i : Int) -> Int {
+  fn parse_literal(i : Int32) -> Int32 {
     if len <= i {
       i
     } else {
@@ -1428,7 +1490,7 @@ fn t2quote_parse_format(s : String) -> @list.List[Format] raise T2quoteInvalidFo
   }
 
   fn parse(
-    i : Int,
+    i : Int32,
     accu : @list.List[Format],
   ) -> @list.List[Format] raise T2quoteInvalidFormat {
     if len <= i {
@@ -1476,7 +1538,10 @@ fn t2quote_parse_format(s : String) -> @list.List[Format] raise T2quoteInvalidFo
 fn t2quote_of_format_item(accu : RawTacexpr, fmt : Format) -> RawTacexpr {
   let app = (n : String, args : @list.List[RawTacexpr]) => {
     @lib.CAst::make(
-      CTacApp(t2quote_global_ref(t2quote_kername(t2quote_format_prefix, n)), args),
+      CTacApp(
+        t2quote_global_ref(t2quote_kername(t2quote_format_prefix, n)),
+        args,
+      ),
     )
   }
   match fmt {

@@ -58,9 +58,11 @@ fn[T] ind_error(loc? : @lib.Loc, e : IndError) -> T raise {
 /// [tactic_interp_error_handler]
 fn ind_tactic_interp_error_handler(e : Error) -> @lib.Pp? {
   match e {
-    IndError::IndAlreadyUsed(id) => Some(@lib.str(id) + @lib.str(" is already used."))
+    IndError::IndAlreadyUsed(id) =>
+      Some(@lib.str(id) + @lib.str(" is already used."))
     IndError::SchemeDontApply => Some(@lib.str("Scheme cannot be applied."))
-    IndError::NeedFullyAppliedArgument => Some(@lib.str("Need a fully applied argument."))
+    IndError::NeedFullyAppliedArgument =>
+      Some(@lib.str("Need a fully applied argument."))
     IndError::NotAnInductionScheme(s) => {
       let s = if s != "" { s + " " } else { s }
       Some(
@@ -84,8 +86,10 @@ fn ind_tactic_interp_error_handler(e : Error) -> @lib.Pp? {
         @lib.str("Do not know what to do with ") +
         @proofs.pr_intro_pattern_naming(id),
       )
-    IndError::UnsupportedEqnClause => Some(@lib.str("'eqn' clause not supported here."))
-    IndError::UnsupportedWithClause => Some(@lib.str("'with' clause not supported here."))
+    IndError::UnsupportedEqnClause =>
+      Some(@lib.str("'eqn' clause not supported here."))
+    IndError::UnsupportedWithClause =>
+      Some(@lib.str("'with' clause not supported here."))
     IndError::UnsupportedInClause(b) =>
       Some(
         @lib.str(
@@ -157,7 +161,7 @@ fn ind_new_fresh_id(
 
 ///|
 /// [intros_until_n n]
-fn ind_intros_until_n(n : Int) -> @engine.Tactic[Unit] raise {
+fn ind_intros_until_n(n : Int32) -> @engine.Tactic[Unit] raise {
   try_intros_until(_ => tcl_idtac(), AnonHyp(n))
 }
 
@@ -189,24 +193,28 @@ fn ind_tactic_infer_flags(with_evar : Bool) -> @pretyping.InferenceFlags {
 fn ind_on_open_induction_arg(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  tac : (
-    Bool?,
-    (@engine.EvarMap?, @proofs.WithBindings[@kernel.Constr]),
-  ) -> @engine.Tactic[Unit] raise,
+  tac : (Bool?, (@engine.EvarMap?, @proofs.WithBindings[@kernel.Constr])) -> @engine.Tactic[
+    Unit,
+  ] raise,
   arg : DestructionArg[@proofs.DelayedOpenConstrWithBindings],
 ) -> @engine.Tactic[Unit] raise {
   match arg {
     (clear_flag, ElimOnConstr(f)) => {
       let (sigma2, cbl) = f(env, sigma)
-      tcl_then(@engine.PvUnsafe::tcl_evars(sigma2), tac(clear_flag, (Some(sigma), cbl)))
+      tcl_then(
+        @engine.PvUnsafe::tcl_evars(sigma2),
+        tac(clear_flag, (Some(sigma), cbl)),
+      )
     }
     (clear_flag, ElimOnAnonHyp(n)) =>
       tcl_then(
         ind_intros_until_n(n),
-        on_last_hyp(c => @engine.Goal::enter(gl => {
-          let sigma = gl.sigma()
-          tac(clear_flag, (Some(sigma), (c, NoBindings)))
-        })),
+        on_last_hyp(c => {
+          @engine.Goal::enter(gl => {
+            let sigma = gl.sigma()
+            tac(clear_flag, (Some(sigma), (c, NoBindings)))
+          })
+        }),
       )
     (clear_flag, ElimOnIdent({ v: id, .. })) =>
       // A quantified hypothesis
@@ -239,8 +247,8 @@ fn ind_with_no_bindings(
 fn ind_index_of_ind_arg(
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
-) -> Int raise {
-  fn aux(i : Int?, j : Int, t : @kernel.Constr) -> Int raise {
+) -> Int32 raise {
+  fn aux(i : Int32?, j : Int32, t : @kernel.Constr) -> Int32 raise {
     match @engine.kind(sigma, t) {
       LetIn(_, _, _, t) => aux(i, j, t)
       Prod(_, t, u) =>
@@ -351,7 +359,7 @@ fn ind_mkletin_goal(
   dep : Bool,
   x : (String, String?, @kernel.Constr, @kernel.Constr),
   ty : @kernel.Constr?,
-) -> (@engine.EvarMap, @kernel.Constr, Int?) raise {
+) -> (@engine.EvarMap, @kernel.Constr, Int32?) raise {
   let (id, lastlhyp, ccl, c) = x
   let t = match ty {
     Some(t) => t
@@ -385,7 +393,10 @@ fn ind_mkletin_goal(
       let eq = @engine.applist(eq, args)
       let refl = @engine.applist(refl, @list.List([t, @engine.mk_var(id)]))
       let newenv = ind_insert_before(
-        @list.List([(ProofVar, NLocalAssum(heq, Relevant, eq)), (ProofVar, decl)]),
+        @list.List([
+          (ProofVar, NLocalAssum(heq, Relevant, eq)),
+          (ProofVar, decl),
+        ]),
         lastlhyp,
         env,
       )
@@ -436,7 +447,8 @@ let ind_warn_cannot_remove_as_expected : @lib.WarnMsg[
     let (id, inglobal) = x
     let pp = match inglobal {
       None => @lib.mt()
-      Some(ref_) => @lib.str(", it is used implicitly in ") + ind_pr_global(ref_)
+      Some(ref_) =>
+        @lib.str(", it is used implicitly in ") + ind_pr_global(ref_)
     }
     @lib.str("Cannot remove ") + @lib.str(id) + pp + @lib.str(".")
   },
@@ -447,17 +459,19 @@ let ind_warn_cannot_remove_as_expected : @lib.WarnMsg[
 fn ind_clear_for_destruct(ids : @list.List[String]) -> @engine.Tactic[Unit] {
   @engine.tcl_orelse(
     TacticsInternal::clear_gen(
-      (_env, _sigma, id, err, inglobal) => raise @engine.ClearDependencyError(
-        id, err, inglobal,
-      ),
+      (_env, _sigma, id, err, inglobal) => {
+        raise @engine.ClearDependencyError(id, err, inglobal)
+      },
       ids,
     ),
-    e => match @lib.Loc::strip(e) {
-      @engine.ClearDependencyError(id, _, inglobal) => {
-        ind_warn_cannot_remove_as_expected.warn((id, inglobal))
-        @engine.tcl_unit(())
+    e => {
+      match @lib.Loc::strip(e) {
+        @engine.ClearDependencyError(id, _, inglobal) => {
+          ind_warn_cannot_remove_as_expected.warn((id, inglobal))
+          @engine.tcl_unit(())
+        }
+        _ => raise e
       }
-      _ => raise e
     },
   )
 }
@@ -538,20 +552,14 @@ fn ind_consume_pattern(
       (@lib.CAst::make(ind_intropattern_of_name(gl, avoid, na)), @list.List([]))
     More({ v: IntroForthcoming(true), .. }, tail=names) if !isdep =>
       ind_consume_pattern(avoid, na, isdep, gl, names)
-    More({ loc, v: IntroForthcoming(_) }, ..) as fullpat =>
-      (
-        @lib.CAst::make(loc?=loc, ind_intropattern_of_name(gl, avoid, na)),
-        fullpat,
-      )
-    More({ loc, v: IntroNaming(IntroAnonymous) }, tail=names) =>
-      (
-        @lib.CAst::make(loc?=loc, ind_intropattern_of_name(gl, avoid, na)),
-        names,
-      )
-    More({ loc, v: IntroNaming(IntroFresh(id2)) }, tail=names) =>
+    More({ loc, v: IntroForthcoming(_), }, ..) as fullpat =>
+      (@lib.CAst::make(loc?, ind_intropattern_of_name(gl, avoid, na)), fullpat)
+    More({ loc, v: IntroNaming(IntroAnonymous), }, tail=names) =>
+      (@lib.CAst::make(loc?, ind_intropattern_of_name(gl, avoid, na)), names)
+    More({ loc, v: IntroNaming(IntroFresh(id2)), }, tail=names) =>
       (
         @lib.CAst::make(
-          loc?=loc,
+          loc?,
           IntroNaming(IntroIdentifier(ind_new_fresh_id(avoid, id2, gl))),
         ),
         names,
@@ -575,9 +583,11 @@ fn ind_re_intro_dependent_hypotheses(
     Some(hyp) => MoveAfter(hyp)
   }
   // if some IH has taken place at the top of hyps
-  let newlstatus = lstatus.map(x => match x {
-    (hyp, MoveLast) => (hyp, tophyp)
-    x => x
+  let newlstatus = lstatus.map(x => {
+    match x {
+      (hyp, MoveLast) => (hyp, tophyp)
+      x => x
+    }
   })
   tcl_then(intros_move(rstatus), intros_move(newlstatus))
 }
@@ -595,17 +605,26 @@ fn ind_safe_dest_intro_patterns(
   ] raise,
 ) -> @engine.Tactic[Unit] raise {
   @engine.tcl_orelse(
-    TacticsInternal::dest_intro_patterns(with_evars, avoid, thin, dest, pat, tac),
-    e => match @lib.Loc::strip(e) {
-      @proofs.CannotMoveHyp(_) =>
-        // May happen e.g. with "destruct x using s" with an hypothesis
-        // which is morally an induction hypothesis to be "MoveLast" if
-        // known as such but which is considered instead as a subterm of a
-        // constructor to be move at the place of x.
-        TacticsInternal::dest_intro_patterns(
-          with_evars, avoid, thin, MoveLast, pat, tac,
-        )
-      _ => @engine.tcl_zero(e)
+    TacticsInternal::dest_intro_patterns(
+      with_evars, avoid, thin, dest, pat, tac,
+    ),
+    e => {
+      match @lib.Loc::strip(e) {
+        @proofs.CannotMoveHyp(_) =>
+          // May happen e.g. with "destruct x using s" with an hypothesis
+          // which is morally an induction hypothesis to be "MoveLast" if
+          // known as such but which is considered instead as a subterm of a
+          // constructor to be move at the place of x.
+          TacticsInternal::dest_intro_patterns(
+            with_evars,
+            avoid,
+            thin,
+            MoveLast,
+            pat,
+            tac,
+          )
+        _ => @engine.tcl_zero(e)
+      }
     },
   )
 }
@@ -705,14 +724,23 @@ fn ind_induct_discharge(
     thin : @list.List[@lib.CAst[String]],
   ) -> @engine.Tactic[Unit] {
     match ra {
-      More({ ba_kind: RecArg, .. } as rarg, tail=More({ ba_kind: IndArg, .. } as iarg, tail=ra2)) =>
+      More(
+        { ba_kind: RecArg, .. } as rarg,
+        tail=More({ ba_kind: IndArg, .. } as iarg, tail=ra2),
+      ) =>
         @engine.Goal::enter(gl => {
           let (recpat, names) = match names {
             More({ v: IntroNaming(IntroIdentifier(id)), .. } as pat, tail=Empty) => {
-              let id2 = ind_new_fresh_id(avoid, @engine.add_prefix("IH", id), gl)
+              let id2 = ind_new_fresh_id(
+                avoid,
+                @engine.add_prefix("IH", id),
+                gl,
+              )
               (
                 pat,
-                @list.List([@lib.CAst::make(@proofs.IntroNaming(IntroIdentifier(id2)))]),
+                @list.List([
+                  @lib.CAst::make(@proofs.IntroNaming(IntroIdentifier(id2))),
+                ]),
               )
             }
             _ =>
@@ -731,28 +759,27 @@ fn ind_induct_discharge(
             thin,
             dest,
             @list.List([recpat]),
-            (_ids, thin) => @engine.Goal::enter(gl => {
-              let (hyprec, names) = ind_consume_pattern(
-                avoid,
-                Name(iarg.ba_name),
-                iarg.ba_dep,
-                gl,
-                names,
-              )
-              TacticsInternal::dest_intro_patterns(
-                with_evars,
-                avoid,
-                thin,
-                MoveLast,
-                @list.List([hyprec]),
-                (ids2, thin) => peel_tac(
-                  ra2,
-                  ind_update_dest(dests, ids2),
+            (_ids, thin) => {
+              @engine.Goal::enter(gl => {
+                let (hyprec, names) = ind_consume_pattern(
+                  avoid,
+                  Name(iarg.ba_name),
+                  iarg.ba_dep,
+                  gl,
                   names,
+                )
+                TacticsInternal::dest_intro_patterns(
+                  with_evars,
+                  avoid,
                   thin,
-                ),
-              )
-            }),
+                  MoveLast,
+                  @list.List([hyprec]),
+                  (ids2, thin) => {
+                    peel_tac(ra2, ind_update_dest(dests, ids2), names, thin)
+                  },
+                )
+              })
+            },
           )
         })
       More({ ba_kind: IndArg, .. } as iarg, tail=ra2) =>
@@ -772,7 +799,9 @@ fn ind_induct_discharge(
             thin,
             MoveLast,
             @list.List([pat]),
-            (ids, thin) => peel_tac(ra2, ind_update_dest(dests, ids), names, thin),
+            (ids, thin) => {
+              peel_tac(ra2, ind_update_dest(dests, ids), names, thin)
+            },
           )
         })
       More({ ba_kind: RecArg, .. } as rarg, tail=ra2) =>
@@ -843,9 +872,9 @@ fn ind_expand_projections(
       Proj(p, _, c) =>
         @pretyping.expand_projection(env, sigma, p, aux(env, c), @list.List([]))
       _ => {
-        let g : (@kernel.RelDecl, @kernel.Env) -> @kernel.Env raise = (d, env) => @engine.push_rel(
-          d, env,
-        )
+        let g : (@kernel.RelDecl, @kernel.Env) -> @kernel.Env raise = (d, env) => {
+          @engine.push_rel(d, env)
+        }
         @engine.map_constr_with_full_binders(
           env,
           sigma,
@@ -865,7 +894,13 @@ fn ind_expand_projections(
   // browser's); the steps are the same, in the same order.
   fn aux(env : @kernel.Env, c : @kernel.Constr) -> @kernel.Constr raise {
     let spine : Array[
-      (@kernel.Constr, @kernel.Constr, Array[@kernel.Constr], @kernel.Constr, Array[@kernel.Constr]),
+      (
+        @kernel.Constr,
+        @kernel.Constr,
+        Array[@kernel.Constr],
+        @kernel.Constr,
+        Array[@kernel.Constr],
+      ),
     ] = []
     let leaf = for c = c {
       let k = @engine.kind(sigma, c)
@@ -944,12 +979,12 @@ fn ind_atomize_param_of_ind(
       }
       More(c, tail=rem) =>
         match @engine.kind(sigma, c) {
-          Var(id) if !ind_exists_constr(args2, c => @engine.occur_var(
-              env, sigma, id, c,
-            )) &&
-            !ind_exists_constr(params2, c => @engine.occur_var(
-              env, sigma, id, c,
-            )) =>
+          Var(id) if !ind_exists_constr(args2, c => {
+              @engine.occur_var(env, sigma, id, c)
+            }) &&
+            !ind_exists_constr(params2, c => {
+              @engine.occur_var(env, sigma, id, c)
+            }) =>
             // Based on the knowledge given by the user, all constraints on
             // the variable are generalizable in the current environment so
             // that it is clearable after destruction
@@ -962,9 +997,9 @@ fn ind_atomize_param_of_ind(
             )
           _ => {
             let c2 = ind_expand_projections(env, sigma, c)
-            let dependent = (t : @kernel.Constr) => @engine.dependent(
-              sigma, c, t,
-            )
+            let dependent = (t : @kernel.Constr) => {
+              @engine.dependent(sigma, c, t)
+            }
             if ind_exists_constr(params2, dependent) ||
               ind_exists_constr(args2, dependent) {
               // This is a case where the argument is constrained in a way
@@ -1046,9 +1081,11 @@ fn ind_cook_sign(
   )
   let before = Ref(true)
   let maindep = Ref(false)
-  let is_hyp0 = (hyp : String) => match hyp0_opt {
-    Some(hyp0) => hyp == hyp0
-    None => false
+  let is_hyp0 = (hyp : String) => {
+    match hyp0_opt {
+      Some(hyp0) => hyp == hyp0
+      None => false
+    }
   }
   let seek_deps = (
     env : @kernel.Env,
@@ -1078,12 +1115,9 @@ fn ind_cook_sign(
       let depother = inhyps.is_empty() &&
         (
           indvars.any(id => @engine.occur_var_in_decl(env, sigma, id, decl)) ||
-          decldeps.val.any(decl2 => @engine.occur_var_in_decl(
-            env,
-            sigma,
-            decl2.id(),
-            decl,
-          ))
+          decldeps.val.any(decl2 => {
+            @engine.occur_var_in_decl(env, sigma, decl2.id(), decl)
+          })
         )
       if (!inhyps.is_empty() && inhyps.contains(hyp)) || dephyp0 || depother {
         decldeps.val = decldeps.val.prepend(decl)
@@ -1158,19 +1192,19 @@ pub(all) struct ElimScheme {
   /// (prm1,tprm1);(prm2,tprm2)...(prmp,tprmp)
   params : @kernel.RelContext
   /// number of parameters
-  nparams : Int
+  nparams : Int32
   /// (Qq, (Tq_1 -> Tq_2 ->...-> Tq_nq)), (Q1,...)
   predicates : @kernel.RelContext
   /// Number of predicates
-  npredicates : Int
+  npredicates : Int32
   /// branchr,...,branch1
   branches : @kernel.RelContext
   /// Number of branches
-  nbranches : Int
+  nbranches : Int32
   /// (xni, Ti_ni) ... (x1, Ti_1)
   args : @kernel.RelContext
   /// number of arguments
-  nargs : Int
+  nargs : Int32
   /// Some (H,I prm1..prmp x1...xni) if HI is in premisses, None otherwise
   indarg : @kernel.RelDecl?
   /// Qi x1...xni HI (f...), HI and (f...) are optional and mutually
@@ -1205,7 +1239,7 @@ fn ind_empty_scheme() -> ElimScheme {
 
 ///|
 /// [make_base n id]
-fn ind_make_base(n : Int, id : String) -> String {
+fn ind_make_base(n : Int32, id : String) -> String {
   if n == 0 || n == 1 {
     id
   } else {
@@ -1221,7 +1255,7 @@ fn ind_make_base(n : Int, id : String) -> String {
 /// avoid. If the inductive type is None, then hyprecname is IHi where i is a
 /// number.
 fn ind_make_up_names(
-  n : Int,
+  n : Int32,
   ind_opt : @kernel.GlobRef?,
   cname : String,
 ) -> (String, String, @sorted_set.SortedSet[String]) raise {
@@ -1269,14 +1303,18 @@ fn[T] ind_error_ind_scheme(s : String) -> T raise {
 
 ///|
 /// [occur_rel sigma n c]
-fn ind_occur_rel(sigma : @engine.EvarMap, n : Int, c : @kernel.Constr) -> Bool {
+fn ind_occur_rel(
+  sigma : @engine.EvarMap,
+  n : Int32,
+  c : @kernel.Constr,
+) -> Bool {
   !@engine.Vars::noccurn(sigma, n, c)
 }
 
 ///|
 /// [List.chop n l] on a rel context ([Failure] if [n] is out of range).
 fn ind_chop_ctx(
-  n : Int,
+  n : Int32,
   ctx : @kernel.RelContext,
 ) -> (@kernel.RelContext, @kernel.RelContext) raise {
   if n < 0 || n > ctx.length() {
@@ -1288,7 +1326,7 @@ fn ind_chop_ctx(
 ///|
 /// [List.chop n l] ([Failure] if [n] is out of range).
 fn[A] ind_chop_list(
-  n : Int,
+  n : Int32,
   l : @list.List[A],
 ) -> (@list.List[A], @list.List[A]) raise {
   if n < 0 || n > l.length() {
@@ -1310,7 +1348,12 @@ fn[A] ind_chop_list(
 fn ind_decompose_paramspred_branch_args(
   sigma : @engine.EvarMap,
   elimt : @kernel.Constr,
-) -> (@kernel.RelContext, @kernel.RelContext, @kernel.RelContext, @kernel.Constr) raise {
+) -> (
+  @kernel.RelContext,
+  @kernel.RelContext,
+  @kernel.RelContext,
+  @kernel.Constr,
+) raise {
   fn cut_noccur(
     elimt : @kernel.Constr,
     acc2 : @kernel.RelContext,
@@ -1318,9 +1361,9 @@ fn ind_decompose_paramspred_branch_args(
     match @engine.kind(sigma, elimt) {
       Prod(nme, tpe, elimt2) => {
         let hd_tpe = @engine.decompose_app_e(
-          sigma,
-          @engine.decompose_prod_decls_e(sigma, tpe).1,
-        ).0
+            sigma,
+            @engine.decompose_prod_decls_e(sigma, tpe).1,
+          ).0
         if !ind_occur_rel(sigma, 1, elimt2) && @engine.is_rel(sigma, hd_tpe) {
           cut_noccur(elimt2, acc2.push(LocalAssum(nme, tpe)))
         } else {
@@ -1457,8 +1500,7 @@ pub fn compute_elim_sig(
           _ => false
         }
         // has hi the right number of arguments?
-        let hi_args_enough = hi_args.length() ==
-          params.length() + res.nargs - 1
+        let hi_args_enough = hi_args.length() == params.length() + res.nargs - 1
         // FIXME: these two tests are not enough
         if !(hi_is_ind && hi_args_enough) {
           res // No indarg
@@ -1467,7 +1509,7 @@ pub fn compute_elim_sig(
             Empty => raise Failure("hd")
             More(LocalDef(_, _, _), ..) => ind_error_ind_scheme("")
             More(LocalAssum(_, ind) as indarg, tail=args) => {
-              let args : @kernel.RelContext = { decls: args }
+              let args : @kernel.RelContext = { decls: args, }
               (ind, indarg, args)
             }
           }
@@ -1491,7 +1533,7 @@ pub fn compute_elim_sig(
 
 ///|
 /// [List.lastn n l] ([Failure] if [l] is too short).
-fn[A] ind_lastn(n : Int, l : @list.List[A]) -> @list.List[A] raise {
+fn[A] ind_lastn(n : Int32, l : @list.List[A]) -> @list.List[A] raise {
   let len = l.length()
   if len < n {
     raise Failure("lastn")
@@ -1511,15 +1553,14 @@ fn ind_compute_scheme_signature(
   // Vérifier que les arguments de Qi sont bien les xi.
   let cond_check : (
     (@kernel.Constr) -> Bool,
-    ((Int, @kernel.Constr) -> IndElimArgKind, Int) -> Unit raise,
+    ((Int32, @kernel.Constr) -> IndElimArgKind, Int32) -> Unit raise,
   ) = match scheme.indarg {
     Some(LocalDef(_, _, _)) => ind_error(NotAnInductionSchemeLetIn)
     None => {
       // Non standard scheme
-      let cond = (hd : @kernel.Constr) => @engine.eq_constr_e(
-          evd, hd, ind_type_guess,
-        ) &&
-        !scheme.farg_in_concl
+      let cond = (hd : @kernel.Constr) => {
+        @engine.eq_constr_e(evd, hd, ind_type_guess) && !scheme.farg_in_concl
+      }
       (cond, (_, _) => ())
     }
     Some(LocalAssum(_, ind)) => {
@@ -1527,8 +1568,8 @@ fn ind_compute_scheme_signature(
       let (indhd, indargs) = @engine.decompose_app_list(evd, ind)
       let cond = (hd : @kernel.Constr) => @engine.eq_constr_e(evd, hd, indhd)
       let check_concl = (
-        is_pred : (Int, @kernel.Constr) -> IndElimArgKind,
-        p : Int,
+        is_pred : (Int32, @kernel.Constr) -> IndElimArgKind,
+        p : Int32,
       ) => {
         // Check again conclusion
         let ccl_arg_ok = is_pred(p + scheme.nargs + 1, f) == IndArg
@@ -1551,7 +1592,7 @@ fn ind_compute_scheme_signature(
     }
   }
   let (cond, check_concl) = cond_check
-  let is_pred = (n : Int, c : @kernel.Constr) => {
+  let is_pred = (n : Int32, c : @kernel.Constr) => {
     let hd = @engine.decompose_app_e(evd, c).0
     match @engine.kind(evd, hd) {
       Rel(q) if n < q && q <= n + scheme.npredicates => IndArg
@@ -1560,7 +1601,7 @@ fn ind_compute_scheme_signature(
     }
   }
   fn check_branch(
-    p : Int,
+    p : Int32,
     c : @kernel.Constr,
   ) -> @list.List[(IndElimArgKind, Bool, Bool)]? {
     match @engine.kind(evd, c) {
@@ -1578,7 +1619,9 @@ fn ind_compute_scheme_signature(
         match check_branch(p + 1, c) {
           None => None
           Some(rest) =>
-            Some(rest.prepend((OtherArg, false, !@engine.Vars::noccurn(evd, 1, c))))
+            Some(
+              rest.prepend((OtherArg, false, !@engine.Vars::noccurn(evd, 1, c))),
+            )
         }
       _ if is_pred(p, c) == IndArg => Some(@list.List([]))
       _ => None
@@ -1586,7 +1629,9 @@ fn ind_compute_scheme_signature(
   }
 
   // [find_branches] (left to right, as the [let]s of the OCaml code)
-  let result : Array[(@sorted_set.SortedSet[String], @list.List[IndBranchArgument])] = []
+  let result : Array[
+    (@sorted_set.SortedSet[String], @list.List[IndBranchArgument]),
+  ] = []
   let mut p = 0
   for decl in scheme.branches.decls.rev() {
     match decl {
@@ -1605,7 +1650,11 @@ fn ind_compute_scheme_signature(
                 ba_kind: b,
                 ba_assum: is_assum,
                 ba_dep: dep,
-                ba_name: if b == IndArg { hyprecname } else { recvarname },
+                ba_name: if b == IndArg {
+                  hyprecname
+                } else {
+                  recvarname
+                },
               }
             })
             result.push((avoid, namesign))
@@ -1629,7 +1678,9 @@ fn ind_compute_case_signature(
   names_info : String,
 ) -> IndSchemeSignature raise {
   let indref : @kernel.GlobRef = IndRef(mind)
-  fn check_branch(c : @kernel.Constr) -> @list.List[(IndElimArgKind, Bool, Bool)] {
+  fn check_branch(
+    c : @kernel.Constr,
+  ) -> @list.List[(IndElimArgKind, Bool, Bool)] {
     match c {
       Prod(_, t, c) => {
         let (hd, _) = @kernel.decompose_app(t)
@@ -1647,18 +1698,16 @@ fn ind_compute_case_signature(
   }
 
   let (mib, mip) = @kernel.lookup_mind_specif(env, mind)
-  let find_branches = (k : Int) => {
+  let find_branches = (k : Int32) => {
     let (ctx, typ) = mip.mind_nf_lc[k]
     let argctx = ctx.firstn(mip.mind_consnrealdecls[k])
     let (_, args) = @kernel.decompose_app(typ)
     let nparams = mib.mind_nparams
-    guard nparams <= args.length() else { abort("Invalid_argument: Array.chop") }
-    let indices = args[nparams:].to_owned()
-    let base = if dep {
-      indices + argctx.instance(0)
-    } else {
-      indices
+    guard nparams <= args.length() else {
+      abort("Invalid_argument: Array.chop")
     }
+    let indices = args[nparams:].to_owned()
+    let base = if dep { indices + argctx.instance(0) } else { indices }
     let base = @kernel.mk_app(@kernel.mk_prop, base) // only used for noccurn
     let lchck_brch = check_branch(@kernel.it_mk_prod_or_letin(base, argctx))
     let n = lchck_brch.iter().filter(x => x.0 == RecArg).count()
@@ -1669,7 +1718,7 @@ fn ind_compute_case_signature(
     )
     let namesign = lchck_brch.map(x => {
       let (b, is_assum, dep) = x
-      { ba_kind: b, ba_assum: is_assum, ba_dep: dep, ba_name: recvarname }
+      { ba_kind: b, ba_assum: is_assum, ba_dep: dep, ba_name: recvarname, }
     })
     (avoid, namesign)
   }

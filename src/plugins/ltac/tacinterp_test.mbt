@@ -629,14 +629,10 @@ test "tacinterp: the entry points val_interp and interp_ltac_constr" {
   ignore(
     tinterp_test_run(
       pr,
-      @ltac.val_interp(
-        ist,
-        tinterp_test_tac(TacArg(tinterp_test_int_arg(3))),
-        v => {
-          n.val = @ltac.Value::to_int(v)
-          @engine.tcl_unit(())
-        },
-      ),
+      @ltac.val_interp(ist, tinterp_test_tac(TacArg(tinterp_test_int_arg(3))), v => {
+        n.val = @ltac.Value::to_int(v)
+        @engine.tcl_unit(())
+      }),
     ),
   )
   assert_eq(n.val, Some(3))

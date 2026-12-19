@@ -25,7 +25,10 @@ test "common: rename_id and rename_vars" {
     _ => fail("rename_tvars")
   }
   assert_eq(tv.to_array(), ["a", "a0", "b"])
-  let (ids, env) = push_vars(@list.List(["z"]), (@list.List(["w"]), set_of(["z"]))) catch {
+  let (ids, env) = push_vars(
+    @list.List(["z"]),
+    (@list.List(["w"]), set_of(["z"])),
+  ) catch {
     _ => fail("push_vars")
   }
   assert_eq(ids.to_array(), ["z0"])
@@ -44,7 +47,12 @@ test "common: pretty-printing utilities" {
   assert_eq(p(pp_tuple(@lib.str, @list.List(["x", "y"]))), "(x, y)")
   assert_eq(p(pp_tuple(@lib.str, @list.List(["x"]))), "x")
   assert_eq(
-    p(pp_tuple_light((b, s) => @lib.str(if b { "!" + s } else { s }), @list.List(["x"]))),
+    p(
+      pp_tuple_light(
+        (b, s) => @lib.str(if b { "!" + s } else { s }),
+        @list.List(["x"]),
+      ),
+    ),
     "!x",
   )
   assert_eq(p(pr_binding(@list.List(["a", "b"]))), " a b")
@@ -80,11 +88,16 @@ test "common: native chars and strings escapes" {
     mind: @kernel.KerPair::make2(MPfile(@kernel.DirPath::make(["T"])), "bool"),
     idx: 0,
   }
-  let bit = (b : Bool) => MLcons(
-    Tunknown,
-    { glob: ConstructRef({ ind, idx: if b { 1 } else { 2 } }), inst: InfvInst::empty() },
-    @list.List([]),
-  )
+  let bit = (b : Bool) => {
+    MLcons(
+      Tunknown,
+      {
+        glob: ConstructRef({ ind, idx: if b { 1 } else { 2 }, }),
+        inst: InfvInst::empty(),
+      },
+      @list.List([]),
+    )
+  }
   let bits = [true, false, false, false, false, false, true, false].map(bit)
   let c = MLcons(Tunknown, test_cons(1), @list.List(bits))
   assert_eq(get_native_char(c), b'A')
@@ -92,14 +105,18 @@ test "common: native chars and strings escapes" {
   // [Char.chr] out of range: a noncritical [Invalid_argument] (nine bits,
   // or a constructor index above 2)
   let nine = MLcons(Tunknown, test_cons(1), @list.List([..bits, bit(true)]))
-  let e = try get_native_char(nine) |> Ok catch { e => Err(e) }
+  let e = try get_native_char(nine) |> Ok catch {
+    e => Err(e)
+  }
   assert_true(e is Err(@clib.InvalidArgument("Char.chr")))
   let third = MLcons(
     Tunknown,
-    { glob: ConstructRef({ ind, idx: 3 }), inst: InfvInst::empty() },
+    { glob: ConstructRef({ ind, idx: 3, }), inst: InfvInst::empty(), },
     @list.List([]),
   )
-  let e = try get_native_char(MLcons(Tunknown, test_cons(1), @list.List([third]))) |> Ok catch {
+  let e = try
+    get_native_char(MLcons(Tunknown, test_cons(1), @list.List([third]))) |> Ok
+  catch {
     e => Err(e)
   }
   assert_true(e is Err(@clib.InvalidArgument("Char.chr")))
@@ -146,8 +163,7 @@ test "common: registry of languages" {
   }
   lang_ref.val = saved
   assert_eq(
-    msg,
-    "Extraction language common-wbtest-missing is not available (is the plugin providing it loaded?).",
+    msg, "Extraction language common-wbtest-missing is not available (is the plugin providing it loaded?).",
   )
 }
 
@@ -164,12 +180,14 @@ test "common: state, visibility and duplicates" {
   let top = s.with_visibility(mp, @list.List([]), s => s.get_top_visible_mp())
   assert_true(top == mp)
   // the first-level content of an MPfile is recorded in the Impl phase
-  s.with_visibility(mp, @list.List([]), s => s.add_visible({ kind: Term, s: "f" }, "f"))
+  s.with_visibility(mp, @list.List([]), s => {
+    s.add_visible({ kind: Term, s: "f", }, "f")
+  })
   let content = match s.modular {
     Some(mdl) => mdl.get_mpfiles_content(@kernel.DirPath::make(["Top", "Lib"]))
     None => None
   }
-  assert_true(content is Some(c) && c.contains({ kind: Term, s: "f" }))
+  assert_true(content is Some(c) && c.contains({ kind: Term, s: "f", }))
   // duplicates are numbered from 1, with the prefix
   assert_true(s.get_duplicate(mp, "M") is None)
   s.add_duplicate(mp, "M")
@@ -187,7 +205,12 @@ test "common: modular renaming" {
   assert_eq(modular_rename(s, Term, "x") catch { _ => fail("") }, "x")
   assert_eq(modular_rename(s, Term, "X") catch { _ => fail("") }, "rocq_X")
   assert_eq(modular_rename(s, Term, "let") catch { _ => fail("") }, "rocq_let")
-  assert_eq(modular_rename(s, Term, "rocq_x") catch { _ => fail("") }, "rocq_rocq_x")
+  assert_eq(
+    modular_rename(s, Term, "rocq_x") catch {
+      _ => fail("")
+    },
+    "rocq_rocq_x",
+  )
   assert_eq(modular_rename(s, Mod, "m") catch { _ => fail("") }, "Rocq_m")
   // first-level modules of a monolithic extraction
   assert_eq(modfstlev_rename(s, "M") catch { _ => fail("") }, "M")
@@ -200,9 +223,13 @@ test "common: modular renaming" {
 ///|
 test "table: optimisation flags" {
   let o = flag_of_int(int_flag_init)
-  assert_true(o.opt_kill_dum && o.opt_fix_fun && o.opt_case_iot && o.opt_case_idr)
+  assert_true(
+    o.opt_kill_dum && o.opt_fix_fun && o.opt_case_iot && o.opt_case_idr,
+  )
   assert_false(o.opt_case_idg)
-  assert_true(o.opt_case_cst && o.opt_case_fun && o.opt_case_app && o.opt_let_app)
+  assert_true(
+    o.opt_case_cst && o.opt_case_fun && o.opt_case_app && o.opt_let_app,
+  )
   assert_false(o.opt_lin_let || o.opt_lin_beta)
   assert_eq(optims(), o)
   assert_eq(flag_of_int(0), flag_of_int(2048))

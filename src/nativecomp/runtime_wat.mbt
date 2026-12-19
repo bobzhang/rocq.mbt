@@ -1207,10 +1207,18 @@ let runtime_funcs : Array[(String, String)] = [
   ("apply_gen", "(param eqref) (param (ref $arr)) (result eqref)"),
   ("apply1", "(param eqref) (param eqref) (result eqref)"),
   ("apply2", "(param eqref) (param eqref) (param eqref) (result eqref)"),
-  ("apply3", "(param eqref) (param eqref) (param eqref) (param eqref) (result eqref)"),
-  ("apply4", "(param eqref) (param eqref) (param eqref) (param eqref) (param eqref) (result eqref)"),
-  ("apply5", "(param eqref) (param eqref) (param eqref) (param eqref) (param eqref) (param eqref) (result eqref)"),
-  ("apply6", "(param eqref) (param eqref) (param eqref) (param eqref) (param eqref) (param eqref) (param eqref) (result eqref)"),
+  (
+    "apply3", "(param eqref) (param eqref) (param eqref) (param eqref) (result eqref)",
+  ),
+  (
+    "apply4", "(param eqref) (param eqref) (param eqref) (param eqref) (param eqref) (result eqref)",
+  ),
+  (
+    "apply5", "(param eqref) (param eqref) (param eqref) (param eqref) (param eqref) (param eqref) (result eqref)",
+  ),
+  (
+    "apply6", "(param eqref) (param eqref) (param eqref) (param eqref) (param eqref) (param eqref) (param eqref) (result eqref)",
+  ),
   ("mk_accu", "(param (ref $atom)) (result eqref)"),
   ("accu_append", "(param (ref $accu)) (param (ref $arr)) (result eqref)"),
   ("is_accu", "(param eqref) (result i32)"),
@@ -1221,9 +1229,15 @@ let runtime_funcs : Array[(String, String)] = [
   ("mk_ind_accu", "(param i32) (param eqref) (result eqref)"),
   ("mk_sort_accu", "(param eqref) (result eqref)"),
   ("mk_var_accu", "(param i32) (result eqref)"),
-  ("mk_sw_accu", "(param i32) (param (ref $accu)) (param eqref) (param eqref) (result eqref)"),
-  ("mk_fix_accu", "(param i32) (param i32) (param eqref) (param eqref) (result eqref)"),
-  ("mk_cofix_accu", "(param i32) (param eqref) (param eqref) (param eqref) (param eqref) (result eqref)"),
+  (
+    "mk_sw_accu", "(param i32) (param (ref $accu)) (param eqref) (param eqref) (result eqref)",
+  ),
+  (
+    "mk_fix_accu", "(param i32) (param i32) (param eqref) (param eqref) (result eqref)",
+  ),
+  (
+    "mk_cofix_accu", "(param i32) (param eqref) (param eqref) (param eqref) (param eqref) (result eqref)",
+  ),
   ("mk_evar_accu", "(param i32) (param eqref) (result eqref)"),
   ("mk_proj_accu", "(param i32) (param (ref $accu)) (result eqref)"),
   ("mk_prod", "(param i32) (param eqref) (param eqref) (result eqref)"),
@@ -1374,8 +1388,12 @@ let runtime_funcs : Array[(String, String)] = [
   ("ck_les", "(param eqref) (param eqref) (param eqref) (result eqref)"),
   ("ck_compare", "(param eqref) (param eqref) (param eqref) (result eqref)"),
   ("ck_compares", "(param eqref) (param eqref) (param eqref) (result eqref)"),
-  ("ck_div21", "(param eqref) (param eqref) (param eqref) (param eqref) (result eqref)"),
-  ("ck_addMulDiv", "(param eqref) (param eqref) (param eqref) (param eqref) (result eqref)"),
+  (
+    "ck_div21", "(param eqref) (param eqref) (param eqref) (param eqref) (result eqref)",
+  ),
+  (
+    "ck_addMulDiv", "(param eqref) (param eqref) (param eqref) (param eqref) (result eqref)",
+  ),
   ("ck_fopp", "(param eqref) (param eqref) (result eqref)"),
   ("ck_fabs", "(param eqref) (param eqref) (result eqref)"),
   ("ck_fclassify", "(param eqref) (param eqref) (result eqref)"),
@@ -1395,18 +1413,30 @@ let runtime_funcs : Array[(String, String)] = [
   ("ck_fdiv", "(param eqref) (param eqref) (param eqref) (result eqref)"),
   ("ck_float_of_int", "(param eqref) (param eqref) (result eqref)"),
   ("ck_ldshiftexp", "(param eqref) (param eqref) (param eqref) (result eqref)"),
-  ("ck_arraymake", "(param eqref) (param eqref) (param eqref) (param eqref) (result eqref)"),
-  ("ck_arrayget", "(param eqref) (param eqref) (param eqref) (param eqref) (result eqref)"),
-  ("ck_arraydefault", "(param eqref) (param eqref) (param eqref) (result eqref)"),
-  ("ck_arrayset", "(param eqref) (param eqref) (param eqref) (param eqref) (param eqref) (result eqref)"),
+  (
+    "ck_arraymake", "(param eqref) (param eqref) (param eqref) (param eqref) (result eqref)",
+  ),
+  (
+    "ck_arrayget", "(param eqref) (param eqref) (param eqref) (param eqref) (result eqref)",
+  ),
+  (
+    "ck_arraydefault", "(param eqref) (param eqref) (param eqref) (result eqref)",
+  ),
+  (
+    "ck_arrayset", "(param eqref) (param eqref) (param eqref) (param eqref) (param eqref) (result eqref)",
+  ),
   ("ck_arraycopy", "(param eqref) (param eqref) (param eqref) (result eqref)"),
   ("ck_arraylength", "(param eqref) (param eqref) (param eqref) (result eqref)"),
   ("ck_string_make", "(param eqref) (param eqref) (param eqref) (result eqref)"),
   ("ck_string_length", "(param eqref) (param eqref) (result eqref)"),
   ("ck_string_get", "(param eqref) (param eqref) (param eqref) (result eqref)"),
-  ("ck_string_sub", "(param eqref) (param eqref) (param eqref) (param eqref) (result eqref)"),
+  (
+    "ck_string_sub", "(param eqref) (param eqref) (param eqref) (param eqref) (result eqref)",
+  ),
   ("ck_string_cat", "(param eqref) (param eqref) (param eqref) (result eqref)"),
-  ("ck_string_compare", "(param eqref) (param eqref) (param eqref) (result eqref)"),
+  (
+    "ck_string_compare", "(param eqref) (param eqref) (param eqref) (result eqref)",
+  ),
   ("push", "(param eqref) (result i32)"),
   ("get", "(param i32) (result eqref)"),
   ("kind", "(param i32) (result i32)"),

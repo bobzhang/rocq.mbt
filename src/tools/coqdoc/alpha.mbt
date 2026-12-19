@@ -52,7 +52,7 @@ fn norm_string(s : String) -> String {
 }
 
 ///|
-fn char_compare(a : Char, b : Char) -> Int {
+fn char_compare(a : Char, b : Char) -> Int32 {
   a.to_int() - b.to_int()
 }
 
@@ -62,7 +62,7 @@ fn is_upper(c : Char) -> Bool {
 }
 
 ///|
-fn compare_char(c1 : Char, c2 : Char) -> Int {
+fn compare_char(c1 : Char, c2 : Char) -> Int32 {
   let c1 = norm_char(c1)
   let c2 = norm_char(c2)
   if is_upper(c1) && is_upper(c2) {
@@ -81,7 +81,7 @@ fn compare_char(c1 : Char, c2 : Char) -> Int {
 }
 
 ///|
-fn compare_string(s1 : String, s2 : String) -> Int {
+fn compare_string(s1 : String, s2 : String) -> Int32 {
   let n1 = s1.length()
   let n2 = s2.length()
   let mut i = 0

@@ -22,7 +22,7 @@
 pub fn refine_by_tactic(
   name~ : String,
   poly~ : @engine.PolyFlags,
-  inline? : Bool = false,
+  inline~ : Bool = false,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   ty : @kernel.Constr,
@@ -34,12 +34,7 @@ pub fn refine_by_tactic(
   // Save the existing goals
   let sigma = sigma.push_future_goals()
   // Start a proof
-  let prf = Proof::start(
-    name~,
-    poly~,
-    sigma,
-    @list.List::singleton((env, ty)),
-  )
+  let prf = Proof::start(name~, poly~, sigma, @list.List::singleton((env, ty)))
   let (prf, _, _) = Proof::run_tactic(env, tac, prf) catch {
     // Catch the inner error of the monad tactic
     e =>
@@ -84,7 +79,9 @@ pub fn refine_by_tactic(
   // Push remaining goals as future_goals which is the only way we have to
   // inform the caller that there are goals to collect while not being
   // encapsulated in the monad (List.fold_right).
-  let sigma = goals.rev().fold(init=sigma, (sigma, g) => sigma.declare_future_goal(g))
+  let sigma = goals
+    .rev()
+    .fold(init=sigma, (sigma, g) => sigma.declare_future_goal(g))
   (ans, sigma)
 }
 
@@ -96,9 +93,11 @@ pub(all) suberror OpenProof
 
 ///|
 fn init_subproof() -> Unit {
-  @lib.CErrors::register_handler(e => match e {
-    OpenProof => Some(@lib.str("Attempt to save an incomplete proof."))
-    _ => None
+  @lib.CErrors::register_handler(e => {
+    match e {
+      OpenProof => Some(@lib.str("Attempt to save an incomplete proof."))
+      _ => None
+    }
   })
 }
 
@@ -135,7 +134,7 @@ fn shrink(
 /// Term.decompose_lambda_prod_n_decls: the declarations are returned most
 /// recent first.
 fn decompose_lambda_prod_n_decls(
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
   t : @kernel.Constr,
 ) -> (@list.List[@kernel.RelDecl], @kernel.Constr, @kernel.Constr) {
@@ -188,7 +187,11 @@ fn build_constant_by_tactic(
   poly~ : @engine.PolyFlags,
   typ : @kernel.Constr,
   tac : @engine.Tactic[Unit],
-) -> ((@engine.NamedUniversesEntry, @kernel.Constr, @kernel.Constr), Bool, @engine.EvarMap) raise {
+) -> (
+  (@engine.NamedUniversesEntry, @kernel.Constr, @kernel.Constr),
+  Bool,
+  @engine.EvarMap,
+) raise {
   let pfenv = env.reset_with_named_context(sign)
   let proof = Proof::start(
     name~,
@@ -207,9 +210,11 @@ fn build_constant_by_tactic(
       raise OpenProof
     }
     let evd = evd.minimize_universes()
-    let to_constr = (c : @kernel.Constr) => match @engine.to_constr_opt(evd, c) {
-      Some(p) => p
-      None => raise OpenProof
+    let to_constr = (c : @kernel.Constr) => {
+      match @engine.to_constr_opt(evd, c) {
+        Some(p) => p
+        None => raise OpenProof
+      }
     }
     let body = to_constr(body)
     let typ = to_constr(typ)
@@ -238,7 +243,12 @@ pub fn build_by_tactic(
   poly~ : @engine.PolyFlags,
   typ~ : @kernel.Constr,
   tac : @engine.Tactic[Unit],
-) -> (@kernel.Constr, @kernel.Constr, @engine.NamedUniversesEntry, @engine.UState) raise {
+) -> (
+  @kernel.Constr,
+  @kernel.Constr,
+  @engine.NamedUniversesEntry,
+  @engine.UState,
+) raise {
   let name = "temporary_proof"
   let sign = env.named_context_val()
   let sigma = @engine.EvarMap::from_ustate(uctx)
@@ -279,7 +289,12 @@ pub fn build_by_tactic_opt(
   poly~ : @engine.PolyFlags,
   typ~ : @kernel.Constr,
   tac : @engine.Tactic[Unit],
-) -> (@kernel.Constr, @kernel.Constr, @engine.NamedUniversesEntry, @engine.UState)? raise {
+) -> (
+  @kernel.Constr,
+  @kernel.Constr,
+  @engine.NamedUniversesEntry,
+  @engine.UState,
+)? raise {
   Some(build_by_tactic(env, uctx~, poly~, typ~, tac)) catch {
     OpenProof => None
     e => raise e
@@ -392,9 +407,7 @@ pub fn declare_abstract(
   let sigma = sigma.emit_side_effects(effs)
   // the constant was built from [sigma]: its unification levels replaced by
   // global levels are defined to them
-  let sigma = sigma.set_ustate(
-    sigma.ustate().demote_global_univ_entry(univs.0),
-  )
+  let sigma = sigma.set_ustate(sigma.ustate().demote_global_univ_entry(univs.0))
   let inst = match univs.0 {
     MonomorphicEntry(_) => @kernel.empty_instance
     PolymorphicEntry(uctx) => uctx.instance

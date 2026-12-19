@@ -4,22 +4,22 @@
 // not an ill-typed value that aborts when projected.
 
 ///|
-let vdt_wit_a : GenargType[Int, String, Int] = Genarg::create_arg(
+let vdt_wit_a : GenargType[Int32, String, Int32] = Genarg::create_arg(
   "vo_dyn_test_a",
 )
 
 ///|
-let vdt_wit_b : GenargType[Int, String, Int] = Genarg::create_arg(
+let vdt_wit_b : GenargType[Int32, String, Int32] = Genarg::create_arg(
   "vo_dyn_test_b",
 )
 
 ///|
-let vdt_constr_a : GenConstrTag[Int, String] = GenConstr::create(
+let vdt_constr_a : GenConstrTag[Int32, String] = GenConstr::create(
   "vo_dyn_test_ca",
 )
 
 ///|
-let vdt_constr_b : GenConstrTag[Int, String] = GenConstr::create(
+let vdt_constr_b : GenConstrTag[Int32, String] = GenConstr::create(
   "vo_dyn_test_cb",
 )
 

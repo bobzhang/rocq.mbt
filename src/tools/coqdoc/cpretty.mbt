@@ -29,7 +29,7 @@
 
 ///|
 /// [take n ls]
-fn[A] take(n : Int, ls : Array[A]) -> Array[A] {
+fn[A] take(n : Int32, ls : Array[A]) -> Array[A] {
   if n <= 0 {
     []
   } else if n >= ls.length() {
@@ -42,7 +42,7 @@ fn[A] take(n : Int, ls : Array[A]) -> Array[A] {
 ///|
 /// Count the number of spaces at the beginning of a string: the column
 /// and the index of the first non-space character.
-fn count_spaces(s : String) -> (Int, Int) {
+fn count_spaces(s : String) -> (Int32, Int32) {
   let n = s.length()
   let mut c = 0
   let mut i = 0
@@ -58,7 +58,7 @@ fn count_spaces(s : String) -> (Int, Int) {
 }
 
 ///|
-fn count_newlines(s : String) -> Int {
+fn count_newlines(s : String) -> Int32 {
   let len = s.length()
   let mut n = 0
   for i in 0..<len {
@@ -80,7 +80,7 @@ fn is_nl(s : String) -> Bool {
 }
 
 ///|
-fn remove_newline(s : String) -> (Int, String) {
+fn remove_newline(s : String) -> (Int32, String) {
   let n = s.length()
   let mut i = 0
   while i < n && bch(s, i) == '\n' {
@@ -90,7 +90,7 @@ fn remove_newline(s : String) -> (Int, String) {
 }
 
 ///|
-fn count_dashes(s : String) -> Int {
+fn count_dashes(s : String) -> Int32 {
   let mut c = 0
   for i in 0..<s.length() {
     if bch(s, i) == '-' {
@@ -119,7 +119,7 @@ fn cut_head_tail_spaces(s : String) -> String {
 }
 
 ///|
-fn sec_title(s : String) -> (Int, String) raise {
+fn sec_title(s : String) -> (Int32, String) raise {
   let mut i = match bindex_from(s, 0, '*') {
     Some(i) => i
     None => raise @clib.NotFound
@@ -145,10 +145,10 @@ fn strip_eol(s : String) -> (Bool, String) {
 let formatted : Ref[Position?] = Ref(None)
 
 ///|
-let brackets : Ref[Int] = Ref(0)
+let brackets : Ref[Int32] = Ref(0)
 
 ///|
-let comment_level : Ref[Int] = Ref(0)
+let comment_level : Ref[Int32] = Ref(0)
 
 ///|
 let in_proof : Ref[Bool?] = Ref(None)
@@ -209,7 +209,7 @@ fn backtrack(lb : Lexbuf) -> Unit {
 ///|
 /// The index of the first quote or newline of [s] (the delimiter of the
 /// Str regexp ["['\n']"]).
-fn index_quote_nl(s : String, from : Int) -> Int? {
+fn index_quote_nl(s : String, from : Int32) -> Int32? {
   for i in from..<s.length() {
     let c = bch(s, i)
     if c == '\'' || c == '\n' {
@@ -273,8 +273,8 @@ fn restore_state() -> Unit raise {
   match state_stack.pop() {
     None => raise StackEmpty
     Some((g, l)) => {
-      prefs.val = { ..prefs.val, gallina: g }
-      prefs.val = { ..prefs.val, light: l }
+      prefs.val = { ..prefs.val, gallina: g, }
+      prefs.val = { ..prefs.val, light: l, }
     }
   }
 }
@@ -282,7 +282,7 @@ fn restore_state() -> Unit raise {
 ///|
 fn begin_show() -> Unit {
   save_state()
-  prefs.val = { ..prefs.val, gallina: false, light: false }
+  prefs.val = { ..prefs.val, gallina: false, light: false, }
 }
 
 ///|
@@ -293,7 +293,7 @@ fn end_show() -> Unit raise {
 ///|
 fn begin_details(s : String?) -> Unit {
   save_state()
-  prefs.val = { ..prefs.val, gallina: false, light: false }
+  prefs.val = { ..prefs.val, gallina: false, light: false, }
   out_start_details(s)
 }
 
@@ -334,7 +334,7 @@ fn is_end(s : String) -> Bool {
 }
 
 ///|
-let sections_to_close : Ref[Int] = Ref(0)
+let sections_to_close : Ref[Int32] = Ref(0)
 
 ///|
 fn section_or_end(s : String) -> Bool {
@@ -361,12 +361,12 @@ fn section_or_end(s : String) -> Bool {
 /// but before any deeper dashes ([b] is true if this is the last level).
 priv enum ListCompare {
   Before
-  StartLevel(Int)
-  InLevel(Int, Bool)
+  StartLevel(Int32)
+  InLevel(Int32, Bool)
 }
 
 ///|
-fn find_level(levels : Array[Int], cur_indent : Int) -> ListCompare {
+fn find_level(levels : Array[Int32], cur_indent : Int32) -> ListCompare {
   if levels.is_empty() {
     return Before
   }
@@ -401,7 +401,7 @@ fn find_level(levels : Array[Int], cur_indent : Int) -> ListCompare {
 ///|
 priv enum IsStartList {
   Rule
-  List(Int)
+  List(Int32)
   Neither
 }
 
@@ -446,7 +446,7 @@ fn is_sp_tab(c : Char) -> Bool {
 /// Matches ["[ \t]*(\\*\\*[ \t]+" ^ w1 ^ "[ \t]+" ^ ... ^ "[ \t]+"] at the
 /// beginning of [s] (the words separated by spaces), returning the
 /// position after the last spaces.
-fn match_printing_prefix(s : String, words : Array[String]) -> Int? {
+fn match_printing_prefix(s : String, words : Array[String]) -> Int32? {
   let n = s.length()
   let mut i = 0
   while i < n && is_sp_tab(bch(s, i)) {
@@ -504,7 +504,7 @@ fn match_token_re(s : String) -> String? {
 /// The group 6 of [printing_token_re] starting at [p] (after the opening
 /// [#]): [\\(\\(&#\\|[^#]\\)*\\)#], explored as Str does (iterations
 /// first, the first alternative first); returns the end of the group.
-fn match_hash_body(s : String, p : Int) -> Int? {
+fn match_hash_body(s : String, p : Int32) -> Int32? {
   let n = s.length()
   if p + 1 < n && bch(s, p) == '&' && bch(s, p + 1) == '#' {
     match match_hash_body(s, p + 2) {
@@ -641,9 +641,9 @@ fn parse_comments() -> Bool {
 ///|
 /// Advance lexbuf by n lines. Equivalent to calling [Lexing.new_line
 /// lexbuf] n times.
-fn new_lines(n : Int, lb : Lexbuf) -> Unit {
+fn new_lines(n : Int32, lb : Lexbuf) -> Unit {
   let lcp = lb.curr_p
-  lb.curr_p = { ..lcp, pos_lnum: lcp.pos_lnum + n, pos_bol: lcp.pos_cnum }
+  lb.curr_p = { ..lcp, pos_lnum: lcp.pos_lnum + n, pos_bol: lcp.pos_cnum, }
 }
 
 ///|
@@ -746,8 +746,7 @@ let re_printing_token : Re = r_star(r_nset([(' ', ' '), ('\t', '\t')]))
 
 ///|
 let re_thm_token : Re = r_lits([
-  "Theorem", "Lemma", "Fact", "Remark", "Corollary", "Proposition", "Property",
-  "Goal",
+  "Theorem", "Lemma", "Fact", "Remark", "Corollary", "Proposition", "Property", "Goal",
 ])
 
 ///|
@@ -835,7 +834,9 @@ let re_notation_kw : Re = r_alt([
 
 ///|
 let re_commands : Re = r_alt([
-  r_lits(["Pwd", "Cd", "Drop", "ProtectedLoop", "Quit", "Restart", "Load", "Add"]),
+  r_lits([
+    "Pwd", "Cd", "Drop", "ProtectedLoop", "Quit", "Restart", "Load", "Add",
+  ]),
   kw2("Remove", r_lit("Loadpath")),
   r_lits([
     "Print", "Inspect", "About", "SearchAbout", "SearchPattern", "SearchRewrite",
@@ -918,7 +919,13 @@ let re_gallina_kw_to_hide : Re = r_alt([
   ),
   kw2("Declare", r_lits(["Morphism", "Step"])),
   r_seq([r_lits(["Set", "Unset"]), re_spp, re_set_kw]),
-  r_seq([r_lit("Declare"), re_spp, r_lits(["Left", "Right"]), re_spp, r_lit("Step")]),
+  r_seq([
+    r_lit("Declare"),
+    re_spp,
+    r_lits(["Left", "Right"]),
+    re_spp,
+    r_lit("Step"),
+  ]),
   kw2("Debug", r_lits(["On", "Off"])),
   r_lit("Collection"),
 ])

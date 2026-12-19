@@ -24,7 +24,7 @@ pub type ETypes = @kernel.Constr
 
 ///|
 /// EConstr.existential
-pub type EExistential = (Int, @clib.SList[@kernel.Constr])
+pub type EExistential = (Int32, @clib.SList[@kernel.Constr])
 
 ///|
 /// EConstr.rel_context (same representation as the kernel one)
@@ -218,7 +218,7 @@ pub fn EInstance::is_empty(i : @kernel.Instance) -> Bool {
 }
 
 ///|
-pub fn EInstance::length(i : @kernel.Instance) -> (Int, Int) {
+pub fn EInstance::length(i : @kernel.Instance) -> (Int32, Int32) {
   i.length()
 }
 
@@ -236,7 +236,9 @@ pub fn Unsafe::to_constr(c : @kernel.Constr) -> @kernel.Constr {
 }
 
 ///|
-pub fn Unsafe::to_constr_array(c : Array[@kernel.Constr]) -> Array[@kernel.Constr] {
+pub fn Unsafe::to_constr_array(
+  c : Array[@kernel.Constr],
+) -> Array[@kernel.Constr] {
   c
 }
 
@@ -374,7 +376,7 @@ pub fn to_binder_annot(
   sigma : EvarMap,
   a : @kernel.BinderAnnot,
 ) -> @kernel.BinderAnnot {
-  { name: a.name, relevance: ERelevance::kind(sigma, a.relevance) }
+  { name: a.name, relevance: ERelevance::kind(sigma, a.relevance), }
 }
 
 ///|
@@ -384,7 +386,11 @@ pub fn to_rel_decl(sigma : EvarMap, d : @kernel.RelDecl) -> @kernel.RelDecl {
     LocalAssum(na, t) =>
       LocalAssum(to_binder_annot(sigma, na), to_constr(sigma, t))
     LocalDef(na, b, t) =>
-      LocalDef(to_binder_annot(sigma, na), to_constr(sigma, b), to_constr(sigma, t))
+      LocalDef(
+        to_binder_annot(sigma, na),
+        to_constr(sigma, b),
+        to_constr(sigma, t),
+      )
   }
 }
 
@@ -394,7 +400,7 @@ pub fn to_rel_context(
   sigma : EvarMap,
   ctx : @kernel.RelContext,
 ) -> @kernel.RelContext {
-  { decls: ctx.decls.map(d => to_rel_decl(sigma, d)) }
+  { decls: ctx.decls.map(d => to_rel_decl(sigma, d)), }
 }
 
 ///|
@@ -471,7 +477,7 @@ pub fn kind_of_type(
 ///|
 /// EConstr.annotR
 pub fn annot_r(x : @kernel.Name) -> @kernel.BinderAnnot {
-  { name: x, relevance: Relevant }
+  { name: x, relevance: Relevant, }
 }
 
 ///|
@@ -482,12 +488,12 @@ pub fn name_r(id : String) -> @kernel.BinderAnnot {
 
 ///|
 /// EConstr.anonR
-pub let anon_r : @kernel.BinderAnnot = { name: Anonymous, relevance: Relevant }
+pub let anon_r : @kernel.BinderAnnot = { name: Anonymous, relevance: Relevant, }
 
 // Constructors --------------------------------------------------------------
 
 ///|
-pub fn mk_rel(n : Int) -> @kernel.Constr {
+pub fn mk_rel(n : Int32) -> @kernel.Constr {
   Rel(n)
 }
 
@@ -497,7 +503,7 @@ pub fn mk_var(id : String) -> @kernel.Constr {
 }
 
 ///|
-pub fn mk_meta(n : Int) -> @kernel.Constr {
+pub fn mk_meta(n : Int32) -> @kernel.Constr {
   Meta(n)
 }
 
@@ -564,7 +570,10 @@ pub fn mk_letin(
 
 ///|
 /// EConstr.mkApp (keeps the kernel smart-constructor invariants).
-pub fn mk_app_e(f : @kernel.Constr, args : Array[@kernel.Constr]) -> @kernel.Constr {
+pub fn mk_app_e(
+  f : @kernel.Constr,
+  args : Array[@kernel.Constr],
+) -> @kernel.Constr {
   @kernel.mk_app(f, args)
 }
 
@@ -590,9 +599,9 @@ pub fn mk_construct_u(
 pub fn mk_construct_ui(
   ind : @kernel.Inductive,
   u : @kernel.Instance,
-  i : Int,
+  i : Int32,
 ) -> @kernel.Constr {
-  Construct({ ind, idx: i }, u)
+  Construct({ ind, idx: i, }, u)
 }
 
 ///|
@@ -620,7 +629,7 @@ pub fn mk_arrow(
   r : @kernel.Relevance,
   t2 : @kernel.Constr,
 ) -> @kernel.Constr {
-  Prod({ name: Anonymous, relevance: r }, t1, t2)
+  Prod({ name: Anonymous, relevance: r, }, t1, t2)
 }
 
 ///|
@@ -644,13 +653,19 @@ pub let type1_constr : @kernel.Constr = Sort(@kernel.type1_sort)
 
 ///|
 /// EConstr.applist
-pub fn applist(f : @kernel.Constr, args : @list.List[@kernel.Constr]) -> @kernel.Constr {
+pub fn applist(
+  f : @kernel.Constr,
+  args : @list.List[@kernel.Constr],
+) -> @kernel.Constr {
   @kernel.mk_app(f, args.to_array())
 }
 
 ///|
 /// EConstr.mkProd_or_LetIn
-pub fn mk_prod_or_letin(decl : @kernel.RelDecl, c : @kernel.Constr) -> @kernel.Constr {
+pub fn mk_prod_or_letin(
+  decl : @kernel.RelDecl,
+  c : @kernel.Constr,
+) -> @kernel.Constr {
   match decl {
     LocalAssum(na, t) => Prod(na, t, c)
     LocalDef(na, b, t) => LetIn(na, b, t, c)
@@ -659,7 +674,10 @@ pub fn mk_prod_or_letin(decl : @kernel.RelDecl, c : @kernel.Constr) -> @kernel.C
 
 ///|
 /// EConstr.mkProd_wo_LetIn
-pub fn mk_prod_wo_letin(decl : @kernel.RelDecl, c : @kernel.Constr) -> @kernel.Constr {
+pub fn mk_prod_wo_letin(
+  decl : @kernel.RelDecl,
+  c : @kernel.Constr,
+) -> @kernel.Constr {
   match decl {
     LocalAssum(na, t) => Prod(na, t, c)
     LocalDef(_, b, _) => @kernel.subst1(b, c)
@@ -753,7 +771,7 @@ pub fn mk_named_prod(
   typ : @kernel.Constr,
   c : @kernel.Constr,
 ) -> @kernel.Constr {
-  Prod({ name: Name(id), relevance: r }, typ, Vars::subst_var(sigma, id, c))
+  Prod({ name: Name(id), relevance: r, }, typ, Vars::subst_var(sigma, id, c))
 }
 
 ///|
@@ -765,7 +783,7 @@ pub fn mk_named_lambda(
   typ : @kernel.Constr,
   c : @kernel.Constr,
 ) -> @kernel.Constr {
-  Lambda({ name: Name(id), relevance: r }, typ, Vars::subst_var(sigma, id, c))
+  Lambda({ name: Name(id), relevance: r, }, typ, Vars::subst_var(sigma, id, c))
 }
 
 ///|
@@ -779,7 +797,7 @@ pub fn mk_named_letin(
   c2 : @kernel.Constr,
 ) -> @kernel.Constr {
   LetIn(
-    { name: Name(id), relevance: r },
+    { name: Name(id), relevance: r, },
     c1,
     t,
     Vars::subst_var(sigma, id, c2),
@@ -964,7 +982,7 @@ pub fn is_var_id_e(sigma : EvarMap, id : String, c : @kernel.Constr) -> Bool {
 }
 
 ///|
-pub fn is_rel_n(sigma : EvarMap, n : Int, c : @kernel.Constr) -> Bool {
+pub fn is_rel_n(sigma : EvarMap, n : Int32, c : @kernel.Constr) -> Bool {
   kind(sigma, c) is Rel(n2) && n == n2
 }
 
@@ -1023,7 +1041,7 @@ pub fn is_arity_e(sigma : EvarMap, c : @kernel.Constr) -> Bool {
 // Destructors ---------------------------------------------------------------
 
 ///|
-pub fn dest_rel(sigma : EvarMap, c : @kernel.Constr) -> Int raise DestKO {
+pub fn dest_rel(sigma : EvarMap, c : @kernel.Constr) -> Int32 raise DestKO {
   match kind(sigma, c) {
     Rel(p) => p
     _ => raise DestKO
@@ -1050,7 +1068,10 @@ pub fn dest_ind(
 }
 
 ///|
-pub fn dest_evar(sigma : EvarMap, c : @kernel.Constr) -> EExistential raise DestKO {
+pub fn dest_evar(
+  sigma : EvarMap,
+  c : @kernel.Constr,
+) -> EExistential raise DestKO {
   match kind(sigma, c) {
     Evar(e, l) => (e, l)
     _ => raise DestKO
@@ -1058,7 +1079,7 @@ pub fn dest_evar(sigma : EvarMap, c : @kernel.Constr) -> EExistential raise Dest
 }
 
 ///|
-pub fn dest_meta(sigma : EvarMap, c : @kernel.Constr) -> Int raise DestKO {
+pub fn dest_meta(sigma : EvarMap, c : @kernel.Constr) -> Int32 raise DestKO {
   match kind(sigma, c) {
     Meta(p) => p
     _ => raise DestKO
@@ -1066,7 +1087,10 @@ pub fn dest_meta(sigma : EvarMap, c : @kernel.Constr) -> Int raise DestKO {
 }
 
 ///|
-pub fn dest_sort(sigma : EvarMap, c : @kernel.Constr) -> @kernel.Sort raise DestKO {
+pub fn dest_sort(
+  sigma : EvarMap,
+  c : @kernel.Constr,
+) -> @kernel.Sort raise DestKO {
   match kind(sigma, c) {
     Sort(s) => s
     _ => raise DestKO
@@ -1174,7 +1198,10 @@ pub fn dest_cofix(
 
 ///|
 /// EConstr.destCase: returns the [Case] node itself.
-pub fn dest_case(sigma : EvarMap, c : @kernel.Constr) -> @kernel.Constr raise DestKO {
+pub fn dest_case(
+  sigma : EvarMap,
+  c : @kernel.Constr,
+) -> @kernel.Constr raise DestKO {
   match kind(sigma, c) {
     Case(_, _, _, _, _, _, _) as k => k
     _ => raise DestKO
@@ -1306,7 +1333,7 @@ pub fn decompose_lambda_decls(
 /// EConstr.decompose_lambda_n: aborts if not enough abstractions.
 pub fn decompose_lambda_n(
   sigma : EvarMap,
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
 ) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) {
   if n < 0 {
@@ -1333,7 +1360,7 @@ pub fn decompose_lambda_n(
 /// EConstr.decompose_lambda_n_assum: [n] counts the lambdas only.
 pub fn decompose_lambda_n_assum(
   sigma : EvarMap,
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
 ) -> (@kernel.RelContext, @kernel.Constr) {
   if n < 0 {
@@ -1366,7 +1393,7 @@ pub fn decompose_lambda_n_assum(
 /// EConstr.decompose_lambda_n_decls_opt: [n] counts lambdas and let-ins.
 pub fn decompose_lambda_n_decls_opt(
   sigma : EvarMap,
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
 ) -> (@kernel.RelContext, @kernel.Constr)? {
   if n < 0 {
@@ -1400,19 +1427,22 @@ pub fn decompose_lambda_n_decls_opt(
 /// EConstr.decompose_lambda_n_decls: aborts if not enough abstractions.
 pub fn decompose_lambda_n_decls_e(
   sigma : EvarMap,
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
 ) -> (@kernel.RelContext, @kernel.Constr) {
   match decompose_lambda_n_decls_opt(sigma, n, c) {
     Some(r) => r
-    None =>
-      abort("Anomaly: decompose_lambda_n_decls: not enough abstractions.")
+    None => abort("Anomaly: decompose_lambda_n_decls: not enough abstractions.")
   }
 }
 
 ///|
 /// EConstr.to_lambda
-pub fn to_lambda(sigma : EvarMap, n : Int, prod : @kernel.Constr) -> @kernel.Constr {
+pub fn to_lambda(
+  sigma : EvarMap,
+  n : Int32,
+  prod : @kernel.Constr,
+) -> @kernel.Constr {
   if n == 0 {
     prod
   } else {
@@ -1449,7 +1479,7 @@ pub fn decompose_prod_e(
 /// EConstr.decompose_prod_n: aborts if not enough products.
 pub fn decompose_prod_n(
   sigma : EvarMap,
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
 ) -> (@list.List[(@kernel.BinderAnnot, @kernel.Constr)], @kernel.Constr) {
   if n < 0 {
@@ -1501,7 +1531,7 @@ pub fn decompose_prod_decls_e(
 /// EConstr.decompose_prod_n_decls: aborts if not enough assumptions.
 pub fn decompose_prod_n_decls_e(
   sigma : EvarMap,
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
 ) -> (@kernel.RelContext, @kernel.Constr) {
   if n < 0 {
@@ -1588,11 +1618,11 @@ pub fn eq_existential_e(
 ///|
 fn compare_gen(
   sigma : EvarMap,
-  eq_inst : ((@kernel.GlobRef, Int)?, @kernel.Instance, @kernel.Instance) -> Bool raise?,
+  eq_inst : ((@kernel.GlobRef, Int32)?, @kernel.Instance, @kernel.Instance) -> Bool raise?,
   eq_sort : (@kernel.Sort, @kernel.Sort) -> Bool raise?,
   eq_evars : (EExistential, EExistential) -> Bool raise?,
-  eq_constr : (Int, @kernel.Constr, @kernel.Constr) -> Bool raise?,
-  nargs : Int,
+  eq_constr : (Int32, @kernel.Constr, @kernel.Constr) -> Bool raise?,
+  nargs : Int32,
   c1 : @kernel.Constr,
   c2 : @kernel.Constr,
 ) -> Bool raise? {
@@ -1612,24 +1642,30 @@ fn compare_gen(
 ///|
 /// EConstr.eq_constr: syntactic equality modulo evar expansion and
 /// universe normalisation.
-pub fn eq_constr_e(sigma : EvarMap, c1 : @kernel.Constr, c2 : @kernel.Constr) -> Bool {
-  fn eq(nargs : Int, c1 : @kernel.Constr, c2 : @kernel.Constr) -> Bool {
+pub fn eq_constr_e(
+  sigma : EvarMap,
+  c1 : @kernel.Constr,
+  c2 : @kernel.Constr,
+) -> Bool {
+  fn eq(nargs : Int32, c1 : @kernel.Constr, c2 : @kernel.Constr) -> Bool {
     // (not in upstream: deep applications by a loop)
     @kernel.eq_app_spine(
       c => kind_nocast(sigma, c),
       c => kind_nocast(sigma, c),
       true,
       eq,
-      (nargs, c1, c2) => compare_gen(
-        sigma,
-        (_, i1, i2) => EInstance::equal(sigma, i1, i2),
-        (s1, s2) => ESorts::equal(sigma, s1, s2),
-        (e1, e2) => eq_existential_e(sigma, (a, b) => eq(0, a, b), e1, e2),
-        eq,
-        nargs,
-        c1,
-        c2,
-      ),
+      (nargs, c1, c2) => {
+        compare_gen(
+          sigma,
+          (_, i1, i2) => EInstance::equal(sigma, i1, i2),
+          (s1, s2) => ESorts::equal(sigma, s1, s2),
+          (e1, e2) => eq_existential_e(sigma, (a, b) => eq(0, a, b), e1, e2),
+          eq,
+          nargs,
+          c1,
+          c2,
+        )
+      },
       nargs,
       c1,
       c2,
@@ -1646,23 +1682,25 @@ pub fn eq_constr_nounivs(
   c1 : @kernel.Constr,
   c2 : @kernel.Constr,
 ) -> Bool {
-  fn eq(nargs : Int, c1 : @kernel.Constr, c2 : @kernel.Constr) -> Bool {
+  fn eq(nargs : Int32, c1 : @kernel.Constr, c2 : @kernel.Constr) -> Bool {
     // (not in upstream: deep applications by a loop)
     @kernel.eq_app_spine(
       c => kind_nocast(sigma, c),
       c => kind_nocast(sigma, c),
       true,
       eq,
-      (nargs, c1, c2) => compare_gen(
-        sigma,
-        (_, _, _) => true,
-        (_, _) => true,
-        (e1, e2) => eq_existential_e(sigma, (a, b) => eq(0, a, b), e1, e2),
-        eq,
-        nargs,
-        c1,
-        c2,
-      ),
+      (nargs, c1, c2) => {
+        compare_gen(
+          sigma,
+          (_, _, _) => true,
+          (_, _) => true,
+          (e1, e2) => eq_existential_e(sigma, (a, b) => eq(0, a, b), e1, e2),
+          eq,
+          nargs,
+          c1,
+          c2,
+        )
+      },
       nargs,
       c1,
       c2,
@@ -1680,14 +1718,14 @@ pub fn compare_constr(
   c1 : @kernel.Constr,
   c2 : @kernel.Constr,
 ) -> Bool raise? {
-  let eq_inst : (
-    (@kernel.GlobRef, Int)?,
-    @kernel.Instance,
-    @kernel.Instance,
-  ) -> Bool raise? = (_, i1, i2) => EInstance::equal(sigma, i1, i2)
-  let eq_sort : (@kernel.Sort, @kernel.Sort) -> Bool raise? = (s1, s2) => ESorts::equal(
-    sigma, s1, s2,
-  )
+  let eq_inst : ((@kernel.GlobRef, Int32)?, @kernel.Instance, @kernel.Instance) -> Bool raise? = (
+    _,
+    i1,
+    i2,
+  ) => EInstance::equal(sigma, i1, i2)
+  let eq_sort : (@kernel.Sort, @kernel.Sort) -> Bool raise? = (s1, s2) => {
+    ESorts::equal(sigma, s1, s2)
+  }
   compare_gen(
     sigma,
     eq_inst,
@@ -1704,8 +1742,8 @@ pub fn compare_constr(
 fn cmp_inductives(
   cv_pb : @kernel.ConvPb,
   mind : @kernel.MutualInductiveBody,
-  ind : Int,
-  nargs : Int,
+  ind : Int32,
+  nargs : Int32,
   u1 : @kernel.Instance,
   u2 : @kernel.Instance,
   cstrs : UnivProblemSet,
@@ -1726,9 +1764,9 @@ fn cmp_inductives(
 ///|
 fn cmp_constructors(
   mind : @kernel.MutualInductiveBody,
-  ind : Int,
-  cns : Int,
-  nargs : Int,
+  ind : Int32,
+  cns : Int32,
+  nargs : Int32,
   u1 : @kernel.Instance,
   u2 : @kernel.Instance,
   cstrs : UnivProblemSet,
@@ -1761,7 +1799,7 @@ fn eq_universes(
   sigma : EvarMap,
   cstrs : Ref[UnivProblemSet],
   cv_pb : @kernel.ConvPb,
-  refargs : (@kernel.GlobRef, Int)?,
+  refargs : (@kernel.GlobRef, Int32)?,
   l : @kernel.Instance,
   l2 : @kernel.Instance,
 ) -> Bool {
@@ -1815,7 +1853,7 @@ fn test_constr_universes(
   env : @kernel.Env,
   sigma : EvarMap,
   leq : Bool,
-  nargs : Int,
+  nargs : Int32,
   m : @kernel.Constr,
   n : @kernel.Constr,
 ) -> UnivProblemSet? {
@@ -1824,24 +1862,12 @@ fn test_constr_universes(
   }
   let cstrs = Ref(univ_problem_set_empty)
   let cv_pb : @kernel.ConvPb = if leq { CUMUL } else { CONV }
-  let eq_univs = (refargs, l, l2) => eq_universes(
-    env,
-    sigma,
-    cstrs,
-    CONV,
-    refargs,
-    l,
-    l2,
-  )
-  let leq_univs = (refargs, l, l2) => eq_universes(
-    env,
-    sigma,
-    cstrs,
-    cv_pb,
-    refargs,
-    l,
-    l2,
-  )
+  let eq_univs = (refargs, l, l2) => {
+    eq_universes(env, sigma, cstrs, CONV, refargs, l, l2)
+  }
+  let leq_univs = (refargs, l, l2) => {
+    eq_universes(env, sigma, cstrs, cv_pb, refargs, l, l2)
+  }
   let eq_sorts = (s1 : @kernel.Sort, s2 : @kernel.Sort) => {
     let s1 = ESorts::kind(sigma, s1)
     let s2 = ESorts::kind(sigma, s2)
@@ -1858,28 +1884,27 @@ fn test_constr_universes(
     }
     true
   }
-  fn eq_constr2(nargs : Int, m : @kernel.Constr, n : @kernel.Constr) -> Bool {
+  fn eq_constr2(nargs : Int32, m : @kernel.Constr, n : @kernel.Constr) -> Bool {
     // (not in upstream: deep applications by a loop)
     @kernel.eq_app_spine(
       c => kind_nocast(sigma, c),
       c => kind_nocast(sigma, c),
       true,
       eq_constr2,
-      (nargs, m, n) => @kernel.compare_head_gen_leq_with(
-        eq_univs,
-        eq_sorts,
-        (e1, e2) => eq_existential_e(
-          sigma,
-          (a, b) => eq_constr2(0, a, b),
-          e1,
-          e2,
-        ),
-        eq_constr2,
-        eq_constr2,
-        nargs,
-        kind_nocast(sigma, m),
-        kind_nocast(sigma, n),
-      ),
+      (nargs, m, n) => {
+        @kernel.compare_head_gen_leq_with(
+          eq_univs,
+          eq_sorts,
+          (e1, e2) => {
+            eq_existential_e(sigma, (a, b) => eq_constr2(0, a, b), e1, e2)
+          },
+          eq_constr2,
+          eq_constr2,
+          nargs,
+          kind_nocast(sigma, m),
+          kind_nocast(sigma, n),
+        )
+      },
       nargs,
       m,
       n,
@@ -1887,17 +1912,18 @@ fn test_constr_universes(
   }
 
   let res = if leq {
-    fn leq_constr2(nargs : Int, m : @kernel.Constr, n : @kernel.Constr) -> Bool {
+    fn leq_constr2(
+      nargs : Int32,
+      m : @kernel.Constr,
+      n : @kernel.Constr,
+    ) -> Bool {
       physical_equal(m, n) ||
       @kernel.compare_head_gen_leq_with(
         leq_univs,
         leq_sorts,
-        (e1, e2) => eq_existential_e(
-          sigma,
-          (a, b) => eq_constr2(0, a, b),
-          e1,
-          e2,
-        ),
+        (e1, e2) => {
+          eq_existential_e(sigma, (a, b) => eq_constr2(0, a, b), e1, e2)
+        },
         eq_constr2,
         leq_constr2,
         nargs,
@@ -1932,7 +1958,7 @@ fn test_constr_universes(
 pub fn eq_constr_universes(
   env : @kernel.Env,
   sigma : EvarMap,
-  nargs? : Int = 0,
+  nargs~ : Int32 = 0,
   m : @kernel.Constr,
   n : @kernel.Constr,
 ) -> UnivProblemSet? {
@@ -1944,7 +1970,7 @@ pub fn eq_constr_universes(
 pub fn leq_constr_universes(
   env : @kernel.Env,
   sigma : EvarMap,
-  nargs? : Int = 0,
+  nargs~ : Int32 = 0,
   m : @kernel.Constr,
   n : @kernel.Constr,
 ) -> UnivProblemSet? {
@@ -1957,7 +1983,7 @@ pub fn leq_constr_universes(
 fn map_instance(
   sigma : EvarMap,
   f : (@kernel.Constr) -> @kernel.Constr raise?,
-  evk : Int,
+  evk : Int32,
   args : @clib.SList[@kernel.Constr],
 ) -> @clib.SList[@kernel.Constr] raise? {
   let evi = sigma.find(evk) catch {
@@ -1965,7 +1991,7 @@ fn map_instance(
   }
   let ctx = evar_filtered_context(evi).to_array()
   fn go(
-    i : Int,
+    i : Int32,
     args : @clib.SList[@kernel.Constr],
   ) -> @clib.SList[@kernel.Constr] raise? {
     match (i < ctx.length(), args.view()) {
@@ -2033,7 +2059,13 @@ pub fn map_e_whd(
   // the applications met, their head and arguments, and the maps of their
   // head and arguments but the last one
   let spine : Array[
-    (@kernel.Constr, @kernel.Constr, Array[@kernel.Constr], @kernel.Constr, Array[@kernel.Constr]),
+    (
+      @kernel.Constr,
+      @kernel.Constr,
+      Array[@kernel.Constr],
+      @kernel.Constr,
+      Array[@kernel.Constr],
+    ),
   ] = []
   let leaf = for c = c {
     let w = whd_evar(sigma, whd(c))
@@ -2197,7 +2229,7 @@ pub fn map_branches(
     if physical_equal(body, b.body) {
       b
     } else {
-      { names: b.names, body }
+      { names: b.names, body, }
     }
   })
   for i, b in br2 {
@@ -2225,9 +2257,15 @@ pub fn map_return_predicate(
 ///|
 fn add_universes_of_relevance(
   sigma : EvarMap,
-  acc : (@sorted_set.SortedSet[@kernel.Quality], @sorted_set.SortedSet[@kernel.Level]),
+  acc : (
+    @sorted_set.SortedSet[@kernel.Quality],
+    @sorted_set.SortedSet[@kernel.Level],
+  ),
   r : @kernel.Relevance,
-) -> (@sorted_set.SortedSet[@kernel.Quality], @sorted_set.SortedSet[@kernel.Level]) {
+) -> (
+  @sorted_set.SortedSet[@kernel.Quality],
+  @sorted_set.SortedSet[@kernel.Level],
+) {
   // NB this normalizes above_prop to Relevant which makes it disappear
   match ERelevance::kind(sigma, r) {
     Irrelevant | Relevant => acc
@@ -2240,25 +2278,37 @@ fn add_universes_of_relevance(
 /// the term, including those of the types of the undefined evars occurring
 /// in it.
 pub fn universes_of_constr_e(
-  init? : (@sorted_set.SortedSet[@kernel.Quality], @sorted_set.SortedSet[@kernel.Level]) = (
-    @sorted_set.SortedSet::empty(),
-    @sorted_set.SortedSet::empty(),
-  ),
+  init~ : (
+    @sorted_set.SortedSet[@kernel.Quality],
+    @sorted_set.SortedSet[@kernel.Level],
+  ) = (@sorted_set.SortedSet::empty(), @sorted_set.SortedSet::empty()),
   sigma : EvarMap,
   c : @kernel.Constr,
-) -> (@sorted_set.SortedSet[@kernel.Quality], @sorted_set.SortedSet[@kernel.Level]) {
+) -> (
+  @sorted_set.SortedSet[@kernel.Quality],
+  @sorted_set.SortedSet[@kernel.Level],
+) {
   let visit_instance = (
-    acc : (@sorted_set.SortedSet[@kernel.Quality], @sorted_set.SortedSet[@kernel.Level]),
+    acc : (
+      @sorted_set.SortedSet[@kernel.Quality],
+      @sorted_set.SortedSet[@kernel.Level],
+    ),
     u : @kernel.Instance,
   ) => {
     let (qs, us) = EInstance::kind(sigma, u).levels()
     (acc.0.union(qs), acc.1.union(us))
   }
   let visit_sort = (
-    acc : (@sorted_set.SortedSet[@kernel.Quality], @sorted_set.SortedSet[@kernel.Level]),
+    acc : (
+      @sorted_set.SortedSet[@kernel.Quality],
+      @sorted_set.SortedSet[@kernel.Level],
+    ),
     s : @kernel.Sort,
   ) => {
-    let add_levels = (us : @sorted_set.SortedSet[@kernel.Level], u : @kernel.Universe) => {
+    let add_levels = (
+      us : @sorted_set.SortedSet[@kernel.Level],
+      u : @kernel.Universe,
+    ) => {
       let mut us = us
       for l in u.levels() {
         us = us.insert(l)
@@ -2281,9 +2331,15 @@ pub fn universes_of_constr_e(
     acc
   }
   fn aux(
-    s : (@sorted_set.SortedSet[@kernel.Quality], @sorted_set.SortedSet[@kernel.Level]),
+    s : (
+      @sorted_set.SortedSet[@kernel.Quality],
+      @sorted_set.SortedSet[@kernel.Level],
+    ),
     c : @kernel.Constr,
-  ) -> (@sorted_set.SortedSet[@kernel.Quality], @sorted_set.SortedSet[@kernel.Level]) {
+  ) -> (
+    @sorted_set.SortedSet[@kernel.Quality],
+    @sorted_set.SortedSet[@kernel.Level],
+  ) {
     let kc = kind(sigma, c)
     // Vars.visit_kind_univs
     let s = match kc {
@@ -2310,9 +2366,11 @@ pub fn universes_of_constr_e(
     }
     match kc {
       Evar(k, _) => {
-        let concl = evar_concl(sigma.find_undefined(k) catch {
-          _ => abort("unknown evar in a term (ill-scoped term)")
-        })
+        let concl = evar_concl(
+          sigma.find_undefined(k) catch {
+            _ => abort("unknown evar in a term (ill-scoped term)")
+          },
+        )
         fold_e(sigma, aux, aux(s, concl), kc)
       }
       // (not in upstream: deep applications by a loop)
@@ -2328,9 +2386,9 @@ pub fn universes_of_constr_e(
 
 ///|
 /// EConstr.Vars.substituend: a term together with a cache of its lifts.
-pub struct Substituend {
-  priv sinfo : Bool // closed
-  priv sit : @kernel.Constr
+struct Substituend {
+  sinfo : Bool // closed
+  sit : @kernel.Constr
 }
 
 ///|
@@ -2344,19 +2402,19 @@ pub fn Vars::exliftn(el : @kernel.Lift, c : @kernel.Constr) -> @kernel.Constr {
 }
 
 ///|
-pub fn Vars::lift(n : Int, c : @kernel.Constr) -> @kernel.Constr {
+pub fn Vars::lift(n : Int32, c : @kernel.Constr) -> @kernel.Constr {
   @kernel.lift(n, c)
 }
 
 ///|
-pub fn Vars::liftn(n : Int, m : Int, c : @kernel.Constr) -> @kernel.Constr {
+pub fn Vars::liftn(n : Int32, m : Int32, c : @kernel.Constr) -> @kernel.Constr {
   @kernel.liftn(n, m, c)
 }
 
 ///|
 pub fn Vars::substnl(
   subst : Array[@kernel.Constr],
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
 ) -> @kernel.Constr {
   @kernel.substnl(subst, n, c)
@@ -2378,7 +2436,7 @@ pub fn Vars::subst1(c : @kernel.Constr, r : @kernel.Constr) -> @kernel.Constr {
 ///|
 pub fn Vars::substnl_decl(
   subst : Array[@kernel.Constr],
-  n : Int,
+  n : Int32,
   d : @kernel.RelDecl,
 ) -> @kernel.RelDecl {
   d.map(c => @kernel.substnl(subst, n, c))
@@ -2393,19 +2451,22 @@ pub fn Vars::substl_decl(
 }
 
 ///|
-pub fn Vars::subst1_decl(c : @kernel.Constr, d : @kernel.RelDecl) -> @kernel.RelDecl {
+pub fn Vars::subst1_decl(
+  c : @kernel.Constr,
+  d : @kernel.RelDecl,
+) -> @kernel.RelDecl {
   Vars::substnl_decl([c], 0, d)
 }
 
 ///|
 /// Vars.make_substituend
 pub fn Vars::make_substituend(c : @kernel.Constr) -> Substituend {
-  { sinfo: @kernel.closed0(c), sit: c }
+  { sinfo: @kernel.closed0(c), sit: c, }
 }
 
 ///|
 /// Vars.lift_substituend
-pub fn Vars::lift_substituend(n : Int, s : Substituend) -> @kernel.Constr {
+pub fn Vars::lift_substituend(n : Int32, s : Substituend) -> @kernel.Constr {
   if s.sinfo || n == 0 {
     s.sit
   } else {
@@ -2438,7 +2499,7 @@ pub fn Vars::subst_var(
 /// [Var idj] by [Rel (p+j-1)].
 pub fn Vars::substn_vars(
   sigma : EvarMap,
-  p : Int,
+  p : Int32,
   vars : Array[String],
   c : @kernel.Constr,
 ) -> @kernel.Constr {
@@ -2467,13 +2528,17 @@ priv suberror LocalOccur
 /// [on_rel(n, m)] on each [Rel(m)] under [n] extra binders.
 fn occur_check(
   sigma : EvarMap,
-  on_rel : (Int, Int) -> Bool,
-  n : Int,
+  on_rel : (Int32, Int32) -> Bool,
+  n : Int32,
   term : @kernel.Constr,
 ) -> Bool {
   // (not as upstream: the last argument of an application is followed by a
   // loop, so that deep terms do not exhaust a small stack)
-  fn occur_rec(n : Int, h : ExpandHandle, c : @kernel.Constr) -> Unit raise LocalOccur {
+  fn occur_rec(
+    n : Int32,
+    h : ExpandHandle,
+    c : @kernel.Constr,
+  ) -> Unit raise LocalOccur {
     for h = h, c = c {
       let (h, knd) = expand_kind(sigma, h, c)
       match knd {
@@ -2499,20 +2564,19 @@ fn occur_check(
           continue h, args[args.length() - 1]
         }
         _ => {
-          let g : (Int) -> Int raise LocalOccur = n => n + 1
+          let g : (Int32) -> Int32 raise LocalOccur = n => n + 1
           expand_iter_with_binders(sigma, g, occur_rec, n, h, knd)
           break
         }
       }
     }
   }
-
-  (try {
+  try {
     occur_rec(n, expand_empty_handle, term)
     true
   } catch {
     LocalOccur => false
-  })
+  }
 }
 
 ///|
@@ -2525,7 +2589,7 @@ pub fn[A] expand_iter_with_binders(
   h : ExpandHandle,
   knd : @kernel.Constr,
 ) -> Unit raise? {
-  fn iterate(n : Int, l : A) -> A raise? {
+  fn iterate(n : Int32, l : A) -> A raise? {
     let mut l = l
     for _ in 0..<n {
       l = g(l)
@@ -2612,7 +2676,7 @@ pub fn[A] expand_iter_with_binders(
 
 ///|
 /// Vars.noccurn: [Rel n] does not occur in [term] (seen through [sigma]).
-pub fn Vars::noccurn(sigma : EvarMap, n : Int, term : @kernel.Constr) -> Bool {
+pub fn Vars::noccurn(sigma : EvarMap, n : Int32, term : @kernel.Constr) -> Bool {
   occur_check(sigma, (n, m) => m == n, n, term)
 }
 
@@ -2620,8 +2684,8 @@ pub fn Vars::noccurn(sigma : EvarMap, n : Int, term : @kernel.Constr) -> Bool {
 /// Vars.noccur_between: no [Rel p] with [n <= p < n+m] occurs in [term].
 pub fn Vars::noccur_between(
   sigma : EvarMap,
-  n : Int,
-  m : Int,
+  n : Int32,
+  m : Int32,
   term : @kernel.Constr,
 ) -> Bool {
   occur_check(sigma, (n, p) => n <= p && p < n + m, n, term)
@@ -2629,7 +2693,7 @@ pub fn Vars::noccur_between(
 
 ///|
 /// Vars.closedn: all [Rel]s of [c] are bound or [<= n].
-pub fn Vars::closedn(sigma : EvarMap, n : Int, c : @kernel.Constr) -> Bool {
+pub fn Vars::closedn(sigma : EvarMap, n : Int32, c : @kernel.Constr) -> Bool {
   occur_check(sigma, (n, m) => m > n, n, c)
 }
 
@@ -2681,8 +2745,8 @@ pub fn Vars::subst_of_rel_context_instance(
 
 ///|
 pub fn Vars::liftn_rel_context(
-  n : Int,
-  k : Int,
+  n : Int32,
+  k : Int32,
   ctx : @kernel.RelContext,
 ) -> @kernel.RelContext {
   let decls = ctx.to_array() // most recent first
@@ -2697,14 +2761,17 @@ pub fn Vars::liftn_rel_context(
 }
 
 ///|
-pub fn Vars::lift_rel_context(n : Int, ctx : @kernel.RelContext) -> @kernel.RelContext {
+pub fn Vars::lift_rel_context(
+  n : Int32,
+  ctx : @kernel.RelContext,
+) -> @kernel.RelContext {
   Vars::liftn_rel_context(n, 1, ctx)
 }
 
 ///|
 pub fn Vars::substnl_rel_context(
   subst : Array[@kernel.Constr],
-  n : Int,
+  n : Int32,
   ctx : @kernel.RelContext,
 ) -> @kernel.RelContext {
   let decls = ctx.to_array()
@@ -2740,7 +2807,10 @@ pub fn push_rel(d : @kernel.RelDecl, env : @kernel.Env) -> @kernel.Env {
 
 ///|
 /// EConstr.push_rel_context
-pub fn push_rel_context(ctx : @kernel.RelContext, env : @kernel.Env) -> @kernel.Env {
+pub fn push_rel_context(
+  ctx : @kernel.RelContext,
+  env : @kernel.Env,
+) -> @kernel.Env {
   env.push_rel_context(ctx)
 }
 
@@ -2768,7 +2838,7 @@ pub fn named_context(env : @kernel.Env) -> @list.List[@kernel.NamedDecl] {
 
 ///|
 /// EConstr.lookup_rel: [None] where OCaml raises [Not_found].
-pub fn lookup_rel(n : Int, env : @kernel.Env) -> @kernel.RelDecl? {
+pub fn lookup_rel(n : Int32, env : @kernel.Env) -> @kernel.RelDecl? {
   env.lookup_rel_opt(n)
 }
 
@@ -2821,7 +2891,7 @@ pub fn constant_value_in(
 /// EConstr.fresh_global
 pub fn fresh_global_e(
   loc? : @lib.Loc,
-  rigid? : Rigid = univ_flexible,
+  rigid~ : Rigid = univ_flexible,
   names? : @kernel.Instance,
   env : @kernel.Env,
   sigma : EvarMap,
@@ -2873,14 +2943,14 @@ pub fn contract_case_e(
         abort("contract_case: inductive mismatch")
       }
       let dummy = Array::make(mip.mind_nrealdecls, mk_prop)
-      let pms = args[0:mib.mind_nparams].map(c => @kernel.substl(
-        dummy, c,
-      ))
+      let pms = args[0:mib.mind_nparams].map(c => @kernel.substl(dummy, c))
       (u, pms)
     }
     _ => abort("contract_case")
   }
-  let names_of = (ctx : @kernel.RelContext) => ctx.oldest_first().map(d => d.annot())
+  let names_of = (ctx : @kernel.RelContext) => {
+    ctx.oldest_first().map(d => d.annot())
+  }
   let ret : @kernel.CaseReturn = {
     names: names_of(arity),
     body: p,
@@ -2891,11 +2961,9 @@ pub fn contract_case_e(
       decompose_lambda_n_decls_opt(sigma, mip.mind_consnrealdecls[i], br) {
       Some(v) => v
       None =>
-        abort(
-          "Anomaly: contract_case: not enough abstractions in branch \{i}.",
-        )
+        abort("Anomaly: contract_case: not enough abstractions in branch \{i}.")
     }
-    ({ names: names_of(ctx), body: br } : @kernel.CaseBranch)
+    ({ names: names_of(ctx), body: br, } : @kernel.CaseBranch)
   })
   Case(ci, u, pms, ret, ec.invert, ec.scrutinee, branches)
 }
@@ -2915,6 +2983,8 @@ pub fn expand_branch_e(
   let paramsubst = @kernel.subst_of_rel_context_instance(paramdecl, pms)
   let (ctx, _) = mip.mind_nf_lc[c.idx - 1]
   let n = mip.mind_consnrealdecls[c.idx - 1]
-  let ctx : @kernel.RelContext = { decls: list_of_array(ctx.to_array()[0:n].iter().collect()) }
+  let ctx : @kernel.RelContext = {
+    decls: list_of_array(ctx.to_array()[0:n].iter().collect()),
+  }
   @kernel.instantiate_context(u, paramsubst, br.names, ctx)
 }

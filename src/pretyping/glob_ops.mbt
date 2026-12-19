@@ -74,11 +74,13 @@ pub fn alias_of_pat(pat : CasesPattern) -> @kernel.Name {
 /// [set_pat_alias]
 pub fn set_pat_alias(id : String, pat : CasesPattern) -> CasesPattern {
   dast_map_eager(
-    p => match p {
-      PatVar(Anonymous) => PatVar(Name(id))
-      PatCstr(cstr, patl, Anonymous) => PatCstr(cstr, patl, Name(id))
-      PatVar(Name(id2)) | PatCstr(_, _, Name(id2)) if id == id2 => p
-      _ => abort("Assert_failure: Glob_ops.set_pat_alias")
+    p => {
+      match p {
+        PatVar(Anonymous) => PatVar(Name(id))
+        PatCstr(cstr, patl, Anonymous) => PatCstr(cstr, patl, Name(id))
+        PatVar(Name(id2)) | PatCstr(_, _, Name(id2)) if id == id2 => p
+        _ => abort("Assert_failure: Glob_ops.set_pat_alias")
+      }
     },
     pat,
   )
@@ -89,9 +91,11 @@ pub fn set_pat_alias(id : String, pat : CasesPattern) -> CasesPattern {
 pub fn cases_predicate_names(
   tml : @list.List[TomatchTuple],
 ) -> @list.List[@kernel.Name] {
-  tml.flat_map(t => match t {
-    (_, (na, None)) => @list.List([na])
-    (_, (na, Some({ v: (_, nal), .. }))) => nal.prepend(na)
+  tml.flat_map(t => {
+    match t {
+      (_, (na, None)) => @list.List([na])
+      (_, (na, Some({ v: (_, nal), .. }))) => nal.prepend(na)
+    }
   })
 }
 
@@ -248,15 +252,15 @@ pub fn glob_sort_eq(s1 : GlobSort, s2 : GlobSort) -> Bool {
   let (q2, l2) = s2
   option_equal(glob_quality_eq, q1, q2) &&
   glob_sort_gen_eq(
-    (a, b) => list_equal(
-      (x : (GlobSortName, Int), y : (GlobSortName, Int)) => glob_sort_name_eq(
-          x.0,
-          y.0,
-        ) &&
-        x.1 == y.1,
-      a,
-      b,
-    ),
+    (a, b) => {
+      list_equal(
+        (x : (GlobSortName, Int32), y : (GlobSortName, Int32)) => {
+          glob_sort_name_eq(x.0, y.0) && x.1 == y.1
+        },
+        a,
+        b,
+      )
+    },
     l1,
     l2,
   )
@@ -266,7 +270,9 @@ pub fn glob_sort_eq(s1 : GlobSort, s2 : GlobSort) -> Bool {
 /// [glob_sort_quality]: expect a Prop/SProp/Set/Type universe; raise
 /// [ComplexSort] if it contains a max, an increment, or a flexible
 /// universe.
-pub fn glob_sort_quality(s : GlobSort) -> @engine.QualityOrSet raise ComplexSort {
+pub fn glob_sort_quality(
+  s : GlobSort,
+) -> @engine.QualityOrSet raise ComplexSort {
   if glob_sort_eq(s, glob_type_sort) {
     @engine.quality_or_set_qtype
   } else {
@@ -363,9 +369,8 @@ fn mk_cases_pattern_eq(
 /// [cast_kind_eq]
 pub fn cast_kind_eq(t1 : @kernel.CastKind, t2 : @kernel.CastKind) -> Bool {
   match (t1, t2) {
-    (DEFAULTcast, DEFAULTcast)
-    | (VMcast, VMcast)
-    | (NATIVEcast, NATIVEcast) => true
+    (DEFAULTcast, DEFAULTcast) | (VMcast, VMcast) | (NATIVEcast, NATIVEcast) =>
+      true
     _ => false
   }
 }
@@ -394,8 +399,9 @@ fn tomatch_tuple_eq(
     a : @lib.CAst[(@kernel.Inductive, @list.List[@kernel.Name])],
     b : @lib.CAst[(@kernel.Inductive, @list.List[@kernel.Name])],
   ) => a.v.0 == b.v.0 && list_equal((x, y) => x == y, a.v.1, b.v.1)
-  let eq_pred = (x : PredicatePattern, y : PredicatePattern) => x.0 == y.0 &&
-    option_equal(eqp, x.1, y.1)
+  let eq_pred = (x : PredicatePattern, y : PredicatePattern) => {
+    x.0 == y.0 && option_equal(eqp, x.1, y.1)
+  }
   f(c1, c2) && eq_pred(p1, p2)
 }
 
@@ -431,7 +437,8 @@ fn glob_decl_eq(
 fn fix_kind_eq(k1 : GlobFixKind, k2 : GlobFixKind) -> Bool {
   match (k1, k2) {
     (GFix(a1, i1), GFix(a2, i2)) =>
-      i1 == i2 && array_equal((x, y) => option_equal((a, b) => a == b, x, y), a1, a2)
+      i1 == i2 &&
+      array_equal((x, y) => option_equal((a, b) => a == b, x, y), a1, a2)
     (GCoFix(i1), GCoFix(i2)) => i1 == i2
     _ => false
   }
@@ -456,7 +463,8 @@ pub fn mk_glob_constr_eq(
   c2 : GlobConstr,
 ) -> Bool raise? {
   match (c1.get(), c2.get()) {
-    (GRef(gr1, u1), GRef(gr2, u2)) => gr1 == gr2 && option_equal(instance_eq, u1, u2)
+    (GRef(gr1, u1), GRef(gr2, u2)) =>
+      gr1 == gr2 && option_equal(instance_eq, u1, u2)
     (GVar(id1), GVar(id2)) => id1 == id2
     (GEvar(id1, arg1), GEvar(id2, arg2)) =>
       id1.v == id2.v &&
@@ -486,7 +494,9 @@ pub fn mk_glob_constr_eq(
       option_equal(f, c1, c2) &&
       list_equal((a, b) => tomatch_tuple_eq(f, a, b), tp1, tp2) &&
       list_equal(
-        (a, b) => cases_clause_eq(f, (na1, na2) => g(na1, na2, None, None), a, b),
+        (a, b) => {
+          cases_clause_eq(f, (na1, na2) => g(na1, na2, None, None), a, b)
+        },
         cl1,
         cl2,
       )
@@ -573,22 +583,24 @@ fn map_case_pattern_binders(
   p : CasesPattern,
 ) -> CasesPattern raise? {
   dast_map_eager(
-    x => match x {
-      PatVar(na) => {
-        let r = f(na)
-        if physical_equal(r, na) {
-          x
-        } else {
-          PatVar(r)
+    x => {
+      match x {
+        PatVar(na) => {
+          let r = f(na)
+          if physical_equal(r, na) {
+            x
+          } else {
+            PatVar(r)
+          }
         }
-      }
-      PatCstr(c, ps, na) => {
-        let rna = f(na)
-        let rps = list_smart_map(p => map_case_pattern_binders(f, p), ps)
-        if physical_equal(rna, na) && physical_equal(rps, ps) {
-          x
-        } else {
-          PatCstr(c, rps, rna)
+        PatCstr(c, ps, na) => {
+          let rna = f(na)
+          let rps = list_smart_map(p => map_case_pattern_binders(f, p), ps)
+          if physical_equal(rna, na) && physical_equal(rps, ps) {
+            x
+          } else {
+            PatCstr(c, rps, rna)
+          }
         }
       }
     },
@@ -620,107 +632,105 @@ fn map_glob_constr_ltr_gen(
   get_id : (@kernel.Name) -> String raise?,
   c : GlobConstr,
 ) -> GlobConstr raise? {
-  let fo = (o : GlobConstr?) => match o {
-    None => None
-    Some(x) => Some(f(x))
+  let fo = (o : GlobConstr?) => {
+    match o {
+      None => None
+      Some(x) => Some(f(x))
+    }
   }
   dast_map_eager(
-    x => match x {
-      GApp(g0, args) => {
-        let comp1 = f(g0)
-        let comp2 = args.map(f)
-        GApp(comp1, comp2)
-      }
-      GLambda(na, r, bk, ty, c) => {
-        let comp1 = f(ty)
-        let comp2 = f(c)
-        GLambda(g(na), r, bk, comp1, comp2)
-      }
-      GProd(na, r, bk, ty, c) => {
-        let comp1 = f(ty)
-        let comp2 = f(c)
-        GProd(g(na), r, bk, comp1, comp2)
-      }
-      GLetIn(na, r, b, t, c) => {
-        let comp1 = f(b)
-        let compt = fo(t)
-        let comp2 = f(c)
-        GLetIn(g(na), r, comp1, compt, comp2)
-      }
-      GCases(sty, rtntypopt, tml, pl) => {
-        let comp1 = fo(rtntypopt)
-        let comp2 = tml.map(t => {
-          let (tm, (x, indxl)) = t
-          let tm2 = f(tm)
-          let x2 = g(x)
-          let indxl2 = match indxl {
-            None => None
-            Some(c) => {
-              let (ind, xl) = c.v
-              Some(@lib.CAst::make((ind, xl.map(g)), loc?=c.loc))
+    x => {
+      match x {
+        GApp(g0, args) => {
+          let comp1 = f(g0)
+          let comp2 = args.map(f)
+          GApp(comp1, comp2)
+        }
+        GLambda(na, r, bk, ty, c) => {
+          let comp1 = f(ty)
+          let comp2 = f(c)
+          GLambda(g(na), r, bk, comp1, comp2)
+        }
+        GProd(na, r, bk, ty, c) => {
+          let comp1 = f(ty)
+          let comp2 = f(c)
+          GProd(g(na), r, bk, comp1, comp2)
+        }
+        GLetIn(na, r, b, t, c) => {
+          let comp1 = f(b)
+          let compt = fo(t)
+          let comp2 = f(c)
+          GLetIn(g(na), r, comp1, compt, comp2)
+        }
+        GCases(sty, rtntypopt, tml, pl) => {
+          let comp1 = fo(rtntypopt)
+          let comp2 = tml.map(t => {
+            let (tm, (x, indxl)) = t
+            let tm2 = f(tm)
+            let x2 = g(x)
+            let indxl2 = match indxl {
+              None => None
+              Some(c) => {
+                let (ind, xl) = c.v
+                Some(@lib.CAst::make((ind, xl.map(g)), loc?=c.loc))
+              }
             }
-          }
-          (tm2, (x2, indxl2))
-        })
-        let comp3 = pl.map(cl => {
-          let (idl, p, c) = cl.v
-          let idl2 = idl.map(id => get_id(g(Name(id))))
-          let p2 = p.map(p => map_case_pattern_binders(g, p))
-          let c2 = f(c)
-          @lib.CAst::make((idl2, p2, c2), loc?=cl.loc)
-        })
-        GCases(sty, comp1, comp2, comp3)
+            (tm2, (x2, indxl2))
+          })
+          let comp3 = pl.map(cl => {
+            let (idl, p, c) = cl.v
+            let idl2 = idl.map(id => get_id(g(Name(id))))
+            let p2 = p.map(p => map_case_pattern_binders(g, p))
+            let c2 = f(c)
+            @lib.CAst::make((idl2, p2, c2), loc?=cl.loc)
+          })
+          GCases(sty, comp1, comp2, comp3)
+        }
+        GLetTuple(nal, (na, po), b, c) => {
+          let comp1 = fo(po)
+          let comp2 = f(b)
+          let comp3 = f(c)
+          GLetTuple(nal.map(g), (g(na), comp1), comp2, comp3)
+        }
+        GIf(c, (na, po), b1, b2) => {
+          let comp1 = fo(po)
+          let comp2 = f(b1)
+          let comp3 = f(b2)
+          GIf(f(c), (g(na), comp1), comp2, comp3)
+        }
+        GRec(fk, idl, bl, tyl, bv) => {
+          let comp1 = bl.map(l => l.map(d => map_glob_decl_left_to_right(f, d)))
+          let comp2 = tyl.map(f)
+          let comp3 = bv.map(f)
+          GRec(fk, idl.map(id => get_id(g(Name(id)))), comp1, comp2, comp3)
+        }
+        GCast(c, k, t) => {
+          let c = f(c)
+          let t = f(t)
+          GCast(c, k, t)
+        }
+        GProj(p, args, c) => {
+          let comp1 = args.map(f)
+          let comp2 = f(c)
+          GProj(p, comp1, comp2)
+        }
+        GArray(u, t, def, ty) => {
+          let comp1 = t.map(f)
+          let comp2 = f(def)
+          let comp3 = f(ty)
+          GArray(u, comp1, comp2, comp3)
+        }
+        GVar(_)
+        | GSort(_)
+        | GHole(_)
+        | GGenarg(_)
+        | GRef(_)
+        | GEvar(_)
+        | GPatVar(_)
+        | GInt(_)
+        | GFloat(_)
+        | GString(_) => x
       }
-      GLetTuple(nal, (na, po), b, c) => {
-        let comp1 = fo(po)
-        let comp2 = f(b)
-        let comp3 = f(c)
-        GLetTuple(nal.map(g), (g(na), comp1), comp2, comp3)
-      }
-      GIf(c, (na, po), b1, b2) => {
-        let comp1 = fo(po)
-        let comp2 = f(b1)
-        let comp3 = f(b2)
-        GIf(f(c), (g(na), comp1), comp2, comp3)
-      }
-      GRec(fk, idl, bl, tyl, bv) => {
-        let comp1 = bl.map(l => l.map(d => map_glob_decl_left_to_right(f, d)))
-        let comp2 = tyl.map(f)
-        let comp3 = bv.map(f)
-        GRec(
-          fk,
-          idl.map(id => get_id(g(Name(id)))),
-          comp1,
-          comp2,
-          comp3,
-        )
-      }
-      GCast(c, k, t) => {
-        let c = f(c)
-        let t = f(t)
-        GCast(c, k, t)
-      }
-      GProj(p, args, c) => {
-        let comp1 = args.map(f)
-        let comp2 = f(c)
-        GProj(p, comp1, comp2)
-      }
-      GArray(u, t, def, ty) => {
-        let comp1 = t.map(f)
-        let comp2 = f(def)
-        let comp3 = f(ty)
-        GArray(u, comp1, comp2, comp3)
-      }
-      GVar(_)
-      | GSort(_)
-      | GHole(_)
-      | GGenarg(_)
-      | GRef(_)
-      | GEvar(_)
-      | GPatVar(_)
-      | GInt(_)
-      | GFloat(_)
-      | GString(_) => x
     },
     c,
   )
@@ -733,10 +743,17 @@ pub fn map_glob_constr_left_to_right(
   c : GlobConstr,
 ) -> GlobConstr raise? {
   // [g] is the identity: [Name.get_id] is applied to [Name id] only
-  map_glob_constr_ltr_gen(f, na => na, na => match na {
-    Name(id) => id
-    Anonymous => abort("unreachable")
-  }, c)
+  map_glob_constr_ltr_gen(
+    f,
+    na => na,
+    na => {
+      match na {
+        Name(id) => id
+        Anonymous => abort("unreachable")
+      }
+    },
+    c,
+  )
 }
 
 ///|
@@ -749,7 +766,11 @@ pub fn map_glob_constr(
 }
 
 ///|
-fn[A] fold_opt(f : (A, GlobConstr) -> A raise?, acc : A, o : GlobConstr?) -> A raise? {
+fn[A] fold_opt(
+  f : (A, GlobConstr) -> A raise?,
+  acc : A,
+  o : GlobConstr?,
+) -> A raise? {
   match o {
     None => acc
     Some(c) => f(acc, c)
@@ -842,9 +863,11 @@ pub fn[A, B] fold_glob_constr_with_binders(
   acc : B,
   c : GlobConstr,
 ) -> B raise? {
-  let fold_opt_v = (v : A, acc : B, o : GlobConstr?) => match o {
-    None => acc
-    Some(c) => f(v, acc, c)
+  let fold_opt_v = (v : A, acc : B, o : GlobConstr?) => {
+    match o {
+      None => acc
+      Some(c) => f(v, acc, c)
+    }
   }
   match c.get() {
     GVar(_) => acc
@@ -902,7 +925,10 @@ pub fn[A, B] fold_glob_constr_with_binders(
         let (v3, acc2) = bll[i].fold(init=(v, acc), (vacc, d) => {
           let (v, acc) = vacc
           let (na, _, _, bbd, bty) = d
-          (@engine.name_fold_right(g, na, v), f(v, fold_opt_v(v, acc, bbd), bty))
+          (
+            @engine.name_fold_right(g, na, v),
+            f(v, fold_opt_v(v, acc, bbd), bty),
+          )
         })
         acc = f(v2, f(v3, acc2, tyl[i]), bv[i])
       }
@@ -955,8 +981,9 @@ fn occur_glob_constr_aux(
       // don't have to look in the corresponding subterm
       fold_glob_constr_with_binders(
         (id2, barred) => barred || id == id2,
-        (barred, acc, c) => acc ||
-          (!barred && occur_glob_constr_aux(id, false, acc, c)),
+        (barred, acc, c) => {
+          acc || (!barred && occur_glob_constr_aux(id, false, acc, c))
+        },
         barred,
         acc,
         c,
@@ -1034,8 +1061,9 @@ pub fn glob_visible_short_qualid(
 let warn_variable_collision_msg : @lib.WarnMsg[String] = @lib.CWarnings::create(
   name="variable-collision",
   category=@lib.CoreCategories::ltac(),
-  name => @lib.strbrk("Collision between bound variables of name ") +
-    @lib.str(name),
+  name => {
+    @lib.strbrk("Collision between bound variables of name ") + @lib.str(name)
+  },
 )
 
 ///|
@@ -1182,7 +1210,10 @@ fn collide_id(l : @list.List[(String, String)], id : String) -> Bool {
 }
 
 ///|
-fn test_id(l : @list.List[(String, String)], id : String) -> Unit raise UnsoundRenaming {
+fn test_id(
+  l : @list.List[(String, String)],
+  id : String,
+) -> Unit raise UnsoundRenaming {
   if collide_id(l, id) {
     raise UnsoundRenaming
   }
@@ -1220,8 +1251,9 @@ fn update_subst(
   na : @kernel.Name,
   l : @list.List[(String, String)],
 ) -> (@kernel.Name, @list.List[(String, String)]) {
-  let in_range = (id : String, l : @list.List[(String, String)]) => l.any(p => id ==
-    p.1)
+  let in_range = (id : String, l : @list.List[(String, String)]) => {
+    l.any(p => id == p.1)
+  }
   let l2 = match na {
     Name(id) => remove_assoc(id, l)
     Anonymous => l
@@ -1245,7 +1277,7 @@ pub fn rename_var(
   id : String,
 ) -> String raise UnsoundRenaming {
   match l.lookup(id) {
-    Some(id2) => {
+    Some(id2) =>
       // Check that no other earlier binding hides the one found
       match l.find(p => p.1 == id2) {
         Some((id3, _)) => if id == id3 { id2 } else { raise UnsoundRenaming }
@@ -1257,7 +1289,6 @@ pub fn rename_var(
             id
           }
       }
-    }
     None => if l.any(p => id == p.1) { raise UnsoundRenaming } else { id }
   }
 }
@@ -1272,83 +1303,89 @@ pub fn rename_glob_vars(
   c : GlobConstr,
 ) -> GlobConstr raise UnsoundRenaming {
   let ren = (x : GlobConstr) => rename_glob_vars(l, x)
-  let ren_opt = (o : GlobConstr?) => match o {
-    None => None
-    Some(x) => Some(ren(x))
+  let ren_opt = (o : GlobConstr?) => {
+    match o {
+      None => None
+      Some(x) => Some(ren(x))
+    }
   }
   dast_map_eager(
-    r => match r {
-      GVar(id) => {
-        let id2 = rename_var(l, id)
-        if physical_equal(id, id2) {
-          r
-        } else {
-          GVar(id2)
-        }
-      }
-      GRef(VarRef(id), _) =>
-        if l.any(p => id == p.1) {
-          raise UnsoundRenaming
-        } else {
-          r
-        }
-      GProd(na, r, bk, t, c) => {
-        let (na2, l2) = update_subst(na, l)
-        GProd(na2, r, bk, ren(t), rename_glob_vars(l2, c))
-      }
-      GLambda(na, r, bk, t, c) => {
-        let (na2, l2) = update_subst(na, l)
-        GLambda(na2, r, bk, ren(t), rename_glob_vars(l2, c))
-      }
-      GLetIn(na, r, b, t, c) => {
-        let (na2, l2) = update_subst(na, l)
-        GLetIn(na2, r, ren(b), ren_opt(t), rename_glob_vars(l2, c))
-      }
-      // Lazy strategy: we fail if a collision with renaming occurs, rather
-      // than renaming further
-      GCases(ci, po, tomatchl, cls) => {
-        let test_pred_pat = (x : PredicatePattern) => {
-          let (na, ino) = x
-          test_na(l, na)
-          match ino {
-            None => ()
-            Some({ v: (_, nal), .. }) => nal.each(na => test_na(l, na))
+    r => {
+      match r {
+        GVar(id) => {
+          let id2 = rename_var(l, id)
+          if physical_equal(id, id2) {
+            r
+          } else {
+            GVar(id2)
           }
         }
-        let test_clause = (idl : @list.List[String]) => idl.each(id => test_id(
-          l, id,
-        ))
-        let po = ren_opt(po)
-        let tomatchl = tomatchl.map(t => {
-          let (tm, x) = t
-          test_pred_pat(x)
-          (ren(tm), x)
-        })
-        let cls = cls.map(cl => {
-          let (idl, p, c) = cl.v
-          test_clause(idl)
-          @lib.CAst::make((idl, p, ren(c)), loc?=cl.loc)
-        })
-        GCases(ci, po, tomatchl, cls)
-      }
-      GLetTuple(nal, (na, po), c, b) => {
-        nal.prepend(na).each(na => test_na(l, na))
-        GLetTuple(nal, (na, ren_opt(po)), ren(c), ren(b))
-      }
-      GIf(c, (na, po), b1, b2) => {
-        test_na(l, na)
-        GIf(ren(c), (na, ren_opt(po)), ren(b1), ren(b2))
-      }
-      GRec(k, idl, decls, bs, ts) => {
-        idl.each(id => test_id(l, id))
-        let decls = decls.map(dl => dl.map(d => {
-          let (na, r, k, bbd, bty) = d
+        GRef(VarRef(id), _) =>
+          if l.any(p => id == p.1) {
+            raise UnsoundRenaming
+          } else {
+            r
+          }
+        GProd(na, r, bk, t, c) => {
+          let (na2, l2) = update_subst(na, l)
+          GProd(na2, r, bk, ren(t), rename_glob_vars(l2, c))
+        }
+        GLambda(na, r, bk, t, c) => {
+          let (na2, l2) = update_subst(na, l)
+          GLambda(na2, r, bk, ren(t), rename_glob_vars(l2, c))
+        }
+        GLetIn(na, r, b, t, c) => {
+          let (na2, l2) = update_subst(na, l)
+          GLetIn(na2, r, ren(b), ren_opt(t), rename_glob_vars(l2, c))
+        }
+        // Lazy strategy: we fail if a collision with renaming occurs, rather
+        // than renaming further
+        GCases(ci, po, tomatchl, cls) => {
+          let test_pred_pat = (x : PredicatePattern) => {
+            let (na, ino) = x
+            test_na(l, na)
+            match ino {
+              None => ()
+              Some({ v: (_, nal), .. }) => nal.each(na => test_na(l, na))
+            }
+          }
+          let test_clause = (idl : @list.List[String]) => {
+            idl.each(id => test_id(l, id))
+          }
+          let po = ren_opt(po)
+          let tomatchl = tomatchl.map(t => {
+            let (tm, x) = t
+            test_pred_pat(x)
+            (ren(tm), x)
+          })
+          let cls = cls.map(cl => {
+            let (idl, p, c) = cl.v
+            test_clause(idl)
+            @lib.CAst::make((idl, p, ren(c)), loc?=cl.loc)
+          })
+          GCases(ci, po, tomatchl, cls)
+        }
+        GLetTuple(nal, (na, po), c, b) => {
+          nal.prepend(na).each(na => test_na(l, na))
+          GLetTuple(nal, (na, ren_opt(po)), ren(c), ren(b))
+        }
+        GIf(c, (na, po), b1, b2) => {
           test_na(l, na)
-          (na, r, k, ren_opt(bbd), ren(bty))
-        }))
-        GRec(k, idl, decls, bs.map(ren), ts.map(ren))
+          GIf(ren(c), (na, ren_opt(po)), ren(b1), ren(b2))
+        }
+        GRec(k, idl, decls, bs, ts) => {
+          idl.each(id => test_id(l, id))
+          let decls = decls.map(dl => {
+            dl.map(d => {
+              let (na, r, k, bbd, bty) = d
+              test_na(l, na)
+              (na, r, k, ren_opt(bbd), ren(bty))
+            })
+          })
+          GRec(k, idl, decls, bs.map(ren), ts.map(ren))
+        }
+        _ => map_glob_constr(ren, c).get()
       }
-      _ => map_glob_constr(ren, c).get()
     },
     c,
   )
@@ -1374,35 +1411,37 @@ pub fn cases_pattern_of_glob_constr(
   c : GlobConstr,
 ) -> CasesPattern raise @library.NotFound {
   dast_map_eager(
-    x => match x {
-      GVar(id) =>
-        match na {
-          // Unable to manage the presence of both an alias and a variable
-          Name(_) => raise @library.NotFound
-          Anonymous => PatVar(Name(id))
-        }
-      GHole(_) => PatVar(na)
-      // XXX does this really make sense?
-      GGenarg(_) => PatVar(na)
-      GRef(VarRef(id), _) => PatVar(Name(id))
-      GRef(ConstructRef(cstr), _) => PatCstr(cstr, @list.List([]), na)
-      GApp(c, l) =>
-        match c.get() {
-          GRef(ConstructRef(cstr), _) => {
-            let nparams = inductive_nparams(env, cstr.ind)
-            let l = l.drop(nparams)
-            PatCstr(
-              cstr,
-              l.map(x => cases_pattern_of_glob_constr(env, Anonymous, x)),
-              na,
-            )
+    x => {
+      match x {
+        GVar(id) =>
+          match na {
+            // Unable to manage the presence of both an alias and a variable
+            Name(_) => raise @library.NotFound
+            Anonymous => PatVar(Name(id))
           }
-          _ => raise @library.NotFound
-        }
-      // A canonical encoding of aliases
-      GLetIn(Name(id) as na2, _, b, None, e) if is_gvar(id, e) &&
-        na is Anonymous => cases_pattern_of_glob_constr(env, na2, b).get()
-      _ => raise @library.NotFound
+        GHole(_) => PatVar(na)
+        // XXX does this really make sense?
+        GGenarg(_) => PatVar(na)
+        GRef(VarRef(id), _) => PatVar(Name(id))
+        GRef(ConstructRef(cstr), _) => PatCstr(cstr, @list.List([]), na)
+        GApp(c, l) =>
+          match c.get() {
+            GRef(ConstructRef(cstr), _) => {
+              let nparams = inductive_nparams(env, cstr.ind)
+              let l = l.drop(nparams)
+              PatCstr(
+                cstr,
+                l.map(x => cases_pattern_of_glob_constr(env, Anonymous, x)),
+                na,
+              )
+            }
+            _ => raise @library.NotFound
+          }
+        // A canonical encoding of aliases
+        GLetIn(Name(id) as na2, _, b, None, e) if is_gvar(id, e) &&
+          na is Anonymous => cases_pattern_of_glob_constr(env, na2, b).get()
+        _ => raise @library.NotFound
+      }
     },
     c,
   )
@@ -1489,29 +1528,32 @@ fn glob_constr_of_cases_pattern_aux(
   x : CasesPattern,
 ) -> GlobConstr raise @library.NotFound {
   dast_map_with_loc_eager(
-    (loc, p) => match p {
-      PatCstr(cstr, Empty, na) => add_alias(loc, na, GRef(ConstructRef(cstr), None))
-      PatCstr(cstr, l, na) => {
-        let ref_ = @lib.DAst::make(GRef(ConstructRef(cstr), None), loc?)
-        let l = add_patterns_for_params_remove_local_defs(env, cstr, l)
-        add_alias(
-          loc,
-          na,
-          GApp(
-            ref_,
-            l.map(p => glob_constr_of_cases_pattern_aux(env, isclosed, p)),
-          ),
-        )
+    (loc, p) => {
+      match p {
+        PatCstr(cstr, Empty, na) =>
+          add_alias(loc, na, GRef(ConstructRef(cstr), None))
+        PatCstr(cstr, l, na) => {
+          let ref_ = @lib.DAst::make(GRef(ConstructRef(cstr), None), loc?)
+          let l = add_patterns_for_params_remove_local_defs(env, cstr, l)
+          add_alias(
+            loc,
+            na,
+            GApp(
+              ref_,
+              l.map(p => glob_constr_of_cases_pattern_aux(env, isclosed, p)),
+            ),
+          )
+        }
+        PatVar(Name(id)) if !isclosed => GVar(id)
+        PatVar(Anonymous) if !isclosed =>
+          GHole(
+            GQuestionMark({
+              ..@engine.default_question_mark,
+              qm_obligation: Define(false),
+            }),
+          )
+        _ => raise @library.NotFound
       }
-      PatVar(Name(id)) if !isclosed => GVar(id)
-      PatVar(Anonymous) if !isclosed =>
-        GHole(
-          GQuestionMark({
-            ..@engine.default_question_mark,
-            qm_obligation: Define(false),
-          }),
-        )
-      _ => raise @library.NotFound
     },
     x,
   )

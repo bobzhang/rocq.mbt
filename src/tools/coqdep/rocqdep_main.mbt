@@ -63,16 +63,15 @@ fn coqdep(args : Array[String]) -> Unit raise {
       if sys_file_exists(user_contrib) {
         add_rec_dir_no_import(add_coqlib_known(lst), user_contrib, [])
       }
-      let add_dir = (s : String) => add_rec_dir_no_import(
-        add_coqlib_known(lst),
-        s,
-        [],
-      )
-      for d in @sysinit.Envars::xdg_dirs(warn=s => {
-        warn_home_dir.warn(s) catch {
-          _ => ()
-        }
-      }) {
+      let add_dir = (s : String) => {
+        add_rec_dir_no_import(add_coqlib_known(lst), s, [])
+      }
+      for
+        d in @sysinit.Envars::xdg_dirs(warn=s => {
+          warn_home_dir.warn(s) catch {
+            _ => ()
+          }
+        }) {
         add_dir(d)
       }
       for d in @sysinit.Envars::coqpath() {
@@ -87,7 +86,7 @@ fn coqdep(args : Array[String]) -> Unit raise {
     let worker = Other(get_worker_path(st.loadpath))
     for name in deps {
       let dep_info = mk_dep(st, name)
-      let dep_info = { ..dep_info, deps: [..dep_info.deps, worker] }
+      let dep_info = { ..dep_info, deps: [..dep_info.deps, worker], }
       print_dep(dep_info)
     }
   }
@@ -95,7 +94,7 @@ fn coqdep(args : Array[String]) -> Unit raise {
 
 ///|
 /// [main args] up to the exit (see the header): the exit code.
-fn rocqdep_run(args : Array[String]) -> Int {
+fn rocqdep_run(args : Array[String]) -> Int32 {
   reset_system()
   reset_dir_logpath()
   let fid = @lib.Feedback::add_feeder(err_formatter_listener())

@@ -45,8 +45,8 @@ pub enum Individual {}
 ///|
 /// ['a scheme_kind]
 #derive(Eq, Debug)
-pub struct SchemeKind[A] {
-  priv key : String
+struct SchemeKind[A] {
+  key : String
 }
 
 ///|
@@ -57,10 +57,10 @@ priv enum IndtabSideEffectRole {
 
 ///|
 /// [handle] (= the record [schemes]).
-pub struct Handle {
-  priv sch_eff : @engine.SideEffects
-  priv sch_roles : @sorted_map.SortedMap[@kernel.Constant, IndtabSideEffectRole]
-  priv sch_reg : @list.List[
+struct Handle {
+  sch_eff : @engine.SideEffects
+  sch_roles : @sorted_map.SortedMap[@kernel.Constant, IndtabSideEffectRole]
+  sch_reg : @list.List[
     (String, @kernel.Constant, @lib.Loc?, @engine.NamedUniversesEntry),
   ]
 }
@@ -109,11 +109,11 @@ pub(all) enum SchemeDependency {
 priv enum IndtabSchemeObjectFunction {
   MutualSchemeFunction(
     MutualSchemeObjectFunction,
-    ((@kernel.Env, @kernel.Constant) -> @list.List[SchemeDependency] raise)?
+    ((@kernel.Env, @kernel.Constant) -> @list.List[SchemeDependency] raise)?,
   )
   IndividualSchemeFunction(
     IndividualSchemeObjectFunction,
-    ((@kernel.Env, @kernel.Inductive) -> @list.List[SchemeDependency] raise)?
+    ((@kernel.Env, @kernel.Inductive) -> @list.List[SchemeDependency] raise)?,
   )
 }
 
@@ -139,7 +139,9 @@ fn indtab_declare_scheme_object(
   }
   if indtab_scheme_object_table.contains(key) {
     @lib.user_err(
-      @lib.str("Scheme object ") + @lib.str(key) + @lib.str(" already declared."),
+      @lib.str("Scheme object ") +
+      @lib.str(key) +
+      @lib.str(" already declared."),
     )
   } else {
     indtab_scheme_object_table.set(key, (suff, f))
@@ -155,7 +157,9 @@ pub fn declare_mutual_scheme_object(
   deps? : (@kernel.Env, @kernel.Constant) -> @list.List[SchemeDependency] raise,
   f : MutualSchemeObjectFunction,
 ) -> SchemeKind[Mutual] raise {
-  { key: indtab_declare_scheme_object(key, suff?, MutualSchemeFunction(f, deps)) }
+  {
+    key: indtab_declare_scheme_object(key, suff?, MutualSchemeFunction(f, deps)),
+  }
 }
 
 ///|
@@ -210,8 +214,9 @@ fn indtab_compute_name(
   avoid : @sorted_set.SortedSet[String],
 ) -> String raise {
   if internal {
-    let visible = (id : String) => indtab_is_visible_name(id) ||
-      avoid.contains(id)
+    let visible = (id : String) => {
+      indtab_is_visible_name(id) || avoid.contains(id)
+    }
     @engine.next_ident_away_from(@engine.add_prefix("internal_", id), visible)
   } else {
     id
@@ -242,7 +247,7 @@ pub fn[A] lookup_scheme(
   kind : SchemeKind[A],
   ind : @kernel.Inductive,
 ) -> @kernel.GlobRef? {
-  @pretyping.lookup_scheme(kind.key, IndRef(ind)) catch {
+  try @pretyping.lookup_scheme(kind.key, IndRef(ind)) catch {
     @library.NotFound => None
   } noraise {
     c => Some(c)
@@ -254,7 +259,7 @@ fn indtab_lookup_scheme_key(
   kind : String,
   ind : @kernel.Inductive,
 ) -> @kernel.GlobRef? {
-  @pretyping.lookup_scheme(kind, IndRef(ind)) catch {
+  try @pretyping.lookup_scheme(kind, IndRef(ind)) catch {
     @library.NotFound => None
   } noraise {
     c => Some(c)
@@ -285,10 +290,7 @@ fn indtab_redeclare_schemes(sch : Handle) -> Unit raise {
           Some(l) => l
           None => @list.List([])
         }
-        schemes = schemes.insert(
-          kind,
-          old.prepend((IndRef(ind), ConstRef(c))),
-        )
+        schemes = schemes.insert(kind, old.prepend((IndRef(ind), ConstRef(c))))
       }
     }
   }
@@ -369,15 +371,15 @@ fn indtab_define(
   let (cst, effs) = (declare_definition_scheme.val)(univs, id, effs, c)
   let reg = sch.sch_reg.prepend((id, cst, loc, univs))
   let roles = sch.sch_roles.insert(cst, role)
-  (cst, { sch_eff: effs, sch_reg: reg, sch_roles: roles })
+  (cst, { sch_eff: effs, sch_reg: reg, sch_roles: roles, })
 }
 
 ///|
 /// [Ind_tables.Locmap.t]
-pub struct Locmap {
-  priv default_ : @lib.Loc?
-  priv mind : @kernel.MutInd?
-  priv ind_to_loc : @sorted_map.SortedMap[Int, @lib.Loc]
+struct Locmap {
+  default_ : @lib.Loc?
+  mind : @kernel.MutInd?
+  ind_to_loc : @sorted_map.SortedMap[Int32, @lib.Loc]
 }
 
 ///|
@@ -385,7 +387,10 @@ pub struct Locmap {
 pub fn Locmap::lookup(locmap~ : Locmap, ind : @kernel.Inductive) -> @lib.Loc? {
   match locmap.mind {
     None => ()
-    Some(mind) => if !mind.user_equal(ind.mind) { abort("Locmap.lookup: assert") }
+    Some(mind) =>
+      if !mind.user_equal(ind.mind) {
+        abort("Locmap.lookup: assert")
+      }
   }
   match locmap.ind_to_loc.get(ind.idx) {
     Some(_) as loc => loc
@@ -396,7 +401,7 @@ pub fn Locmap::lookup(locmap~ : Locmap, ind : @kernel.Inductive) -> @lib.Loc? {
 ///|
 /// [Locmap.default default]
 pub fn Locmap::default(default_ : @lib.Loc?) -> Locmap {
-  { default_, ind_to_loc: @sorted_map.SortedMap::empty(), mind: None }
+  { default_, ind_to_loc: @sorted_map.SortedMap::empty(), mind: None, }
 }
 
 ///|
@@ -408,7 +413,7 @@ pub fn Locmap::make(
   locs : @list.List[@lib.Loc?],
 ) -> Locmap {
   let mut default_ = default_
-  let mut m : @sorted_map.SortedMap[Int, @lib.Loc] = @sorted_map.SortedMap::empty()
+  let mut m : @sorted_map.SortedMap[Int32, @lib.Loc] = @sorted_map.SortedMap::empty()
   for i, loc in locs {
     match loc {
       None => ()
@@ -418,7 +423,7 @@ pub fn Locmap::make(
       default_ = loc
     }
   }
-  { default_, ind_to_loc: m, mind: Some(mind) }
+  { default_, ind_to_loc: m, mind: Some(mind), }
 }
 
 ///|
@@ -513,7 +518,7 @@ fn indtab_define_mutual_scheme_base(
   suff : String,
   f : MutualSchemeObjectFunction,
   internal~ : Bool,
-  names : @list.List[(Int, String)],
+  names : @list.List[(Int32, String)],
   mind : @kernel.MutInd,
   eff : Handle,
 ) -> (Array[@kernel.Constant], Handle) raise {
@@ -527,8 +532,7 @@ fn indtab_define_mutual_scheme_base(
   let ids = Array::makei(mib.mind_packets.length(), i => {
     match names.lookup(i) {
       Some(id) => id
-      None =>
-        @engine.add_suffix(mib.mind_packets[i].mind_typename, "_" + suff)
+      None => @engine.add_suffix(mib.mind_packets[i].mind_typename, "_" + suff)
     }
   })
   if ids.length() != cl.length() {
@@ -537,8 +541,8 @@ fn indtab_define_mutual_scheme_base(
   let mut effs = eff
   let consts = []
   for i in 0..<ids.length() {
-    let role = Schema({ mind, idx: i }, kind)
-    let loc = Locmap::lookup(locmap~, { mind, idx: i })
+    let role = Schema({ mind, idx: i, }, kind)
+    let loc = Locmap::lookup(locmap~, { mind, idx: i, })
     let (cst, effs1) = indtab_define(
       loc?,
       internal,
@@ -561,7 +565,7 @@ fn indtab_define_mutual_scheme(
   poly~ : @engine.PolyFlags,
   kind : String,
   internal~ : Bool,
-  names : @list.List[(Int, String)],
+  names : @list.List[(Int32, String)],
   mind : @kernel.MutInd,
   eff : Handle,
 ) -> Handle raise {
@@ -614,7 +618,7 @@ fn indtab_declare_scheme_dependence(
         )
       }
     SchemeMutualDep(mind, kind) =>
-      if indtab_local_check_scheme(kind.key, { mind, idx: 0 }, eff) {
+      if indtab_local_check_scheme(kind.key, { mind, idx: 0, }, eff) {
         eff
       } else {
         indtab_define_mutual_scheme(
@@ -668,7 +672,7 @@ pub fn define_mutual_scheme(
   locmap? : Locmap,
   poly~ : @engine.PolyFlags,
   kind : SchemeKind[Mutual],
-  names : @list.List[(Int, String)],
+  names : @list.List[(Int32, String)],
   mind : @kernel.MutInd,
 ) -> Unit raise {
   let sch = indtab_empty_schemes(@engine.empty_side_effects)
@@ -762,7 +766,7 @@ fn indtab_cache_constant(
 
 ///|
 fn indtab_load_constant(
-  i : Int,
+  i : Int32,
   oname : (@library.FullPath, @kernel.KerName),
   obj : IndtabConstantObj,
 ) -> Unit raise {
@@ -782,7 +786,7 @@ fn indtab_load_constant(
 
 ///|
 fn indtab_open_constant(
-  i : Int,
+  i : Int32,
   oname : (@library.FullPath, @kernel.KerName),
   _obj : IndtabConstantObj,
 ) -> Unit raise {
@@ -793,15 +797,14 @@ fn indtab_open_constant(
 
 ///|
 /// [objConstant]
-let indtab_in_constant : (String, IndtabConstantObj) -> @library.Obj = @library.declare_named_object(
-  {
+let indtab_in_constant : (String, IndtabConstantObj) -> @library.Obj = @library.declare_named_object({
     ..@library.default_object("IND_TABLES-SCHEME-CONSTANT"),
     cache_function: o => indtab_cache_constant(o.0, o.1),
     load_function: (i, o) => indtab_load_constant(i, o.0, o.1),
-    open_function: @library.filtered_open((i, o : (
-      (@library.FullPath, @kernel.KerName),
-      IndtabConstantObj,
-    )) => indtab_open_constant(i, o.0, o.1)),
+    open_function: @library.filtered_open((
+      i,
+      o : ((@library.FullPath, @kernel.KerName), IndtabConstantObj),
+    ) => indtab_open_constant(i, o.0, o.1)),
     subst_function: @library.ident_subst_function,
     classify_function: _ => Substitute,
     discharge_function: o => Some(o),
@@ -817,7 +820,9 @@ fn indtab_register_constant(
   kind : @interp.LogicalKind,
 ) -> Unit raise {
   let id = cst.get_label()
-  @library.Lib::add_leaf(indtab_in_constant(id, { cst_kind: kind, cst_loc: loc }))
+  @library.Lib::add_leaf(
+    indtab_in_constant(id, { cst_kind: kind, cst_loc: loc, }),
+  )
   @interp.declare_constant_implicits(cst)
   @interp.declare_ref_arguments_scope(ConstRef(cst))
 }
@@ -850,8 +855,7 @@ fn indtab_do_univ_name(
 
 ///|
 /// [DeclareUniv.input_univ_names]
-let indtab_input_univ_names : (IndtabUnivNames) -> @library.Obj = @library.declare_named_object_gen(
-  {
+let indtab_input_univ_names : (IndtabUnivNames) -> @library.Obj = @library.declare_named_object_gen({
     ..@library.default_object("IND_TABLES-SCHEME-UNIV-NAMES"),
     cache_function: po => {
       let (prefix, o) = po
@@ -869,10 +873,10 @@ let indtab_input_univ_names : (IndtabUnivNames) -> @library.Obj = @library.decla
         indtab_do_univ_name(check=false, Until(i), prefix.obj_path, o.qual, u)
       }
     },
-    open_function: @library.filtered_open((i : Int, po : (
-      @library.ObjectPrefix,
-      IndtabUnivNames,
-    )) => {
+    open_function: @library.filtered_open((
+      i : Int32,
+      po : (@library.ObjectPrefix, IndtabUnivNames),
+    ) => {
       let (prefix, o) = po
       for u in o.univs {
         indtab_do_univ_name(check=false, Exactly(i), prefix.obj_path, o.qual, u)
@@ -969,7 +973,11 @@ fn indtab_default_register_definition_scheme(
   let floc = @lib.Loc::get_current_command_loc()
   indtab_register_constant(floc, kn, kind)
   indtab_declare_univ_binders(kn, univs)
-  @interp.dump_definition(@lib.CAst::make(kn.get_label(), loc?), false, "scheme")
+  @interp.dump_definition(
+    @lib.CAst::make(kn.get_label(), loc?),
+    false,
+    "scheme",
+  )
   if !internal {
     @lib.Flags::if_verbose(
       (x : @lib.Pp) => @lib.Feedback::msg_info(x),
@@ -980,16 +988,18 @@ fn indtab_default_register_definition_scheme(
 
 ///|
 fn init_ind_tables() -> Unit {
-  @lib.CErrors::register_handler(e => match e {
-    IndtabAlreadyDeclared(kind, id) =>
-      Some(
-        (match kind {
-          None => @lib.mt()
-          Some(s) => @lib.str(s) + @lib.spc()
-        }) +
-        @lib.str(id) +
-        @lib.str(" already exists."),
-      )
-    _ => None
+  @lib.CErrors::register_handler(e => {
+    match e {
+      IndtabAlreadyDeclared(kind, id) =>
+        Some(
+          (match kind {
+            None => @lib.mt()
+            Some(s) => @lib.str(s) + @lib.spc()
+          }) +
+          @lib.str(id) +
+          @lib.str(" already exists."),
+        )
+      _ => None
+    }
   })
 }

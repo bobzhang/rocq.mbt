@@ -68,8 +68,8 @@ fn default_pretype_lettuple(
     None => (cases_map2(cases_set_name, nal.rev(), cs.cs_args.decls), false)
     Some(ps) => {
       fn aux(
-        n : Int,
-        k : Int,
+        n : Int32,
+        k : Int32,
         names : @list.List[@kernel.Name],
         l : @list.List[@kernel.RelDecl],
       ) -> @list.List[@kernel.RelDecl] {
@@ -81,7 +81,7 @@ fn default_pretype_lettuple(
             }
             aux(n + 1, k + 1, names, l).prepend(
               LocalDef(
-                { ..na2, name: na },
+                { ..na2, name: na, },
                 @kernel.lift(
                   cs.cs_nargs - n,
                   @engine.mk_proj(proj, na2.relevance, cj.uj_val),
@@ -100,7 +100,9 @@ fn default_pretype_lettuple(
       (aux(1, 1, nal.rev(), cs.cs_args.decls), true)
     }
   }
-  let fsign = fsign.map(d => cases_map_constr(c => whd_betaiota(genv, sigma, c), d))
+  let fsign = fsign.map(d => {
+    cases_map_constr(c => whd_betaiota(genv, sigma, c), d)
+  })
   let (fsign, env_f) = env.push_rel_context(sigma, cases_rc(fsign))
   let obj = (
     sigma : @engine.EvarMap,
@@ -108,19 +110,21 @@ fn default_pretype_lettuple(
     rci : @kernel.Relevance,
     p : @kernel.Constr,
     f : @kernel.Constr,
-  ) => if !record {
-    let f = @engine.it_mk_lambda_or_letin_e(f, fsign)
-    let ci = make_case_info(genv, ind_of_ind_type(indt), LetStyle)
-    @engine.contract_case_e(genv, sigma, {
-      ci,
-      ret: p,
-      ret_relevance: rci,
-      invert: make_case_invert(genv, sigma, indt, case_relevance=rci, ci),
-      scrutinee: cj.uj_val,
-      branches: [f],
-    })
-  } else {
-    @engine.it_mk_lambda_or_letin_e(f, fsign)
+  ) => {
+    if !record {
+      let f = @engine.it_mk_lambda_or_letin_e(f, fsign)
+      let ci = make_case_info(genv, ind_of_ind_type(indt), LetStyle)
+      @engine.contract_case_e(genv, sigma, {
+        ci,
+        ret: p,
+        ret_relevance: rci,
+        invert: make_case_invert(genv, sigma, indt, case_relevance=rci, ci),
+        scrutinee: cj.uj_val,
+        branches: [f],
+      })
+    } else {
+      @engine.it_mk_lambda_or_letin_e(f, fsign)
+    }
   }
   // Make dependencies from arity signature impossible
   let (arsgn, indr) = {
@@ -132,7 +136,7 @@ fn default_pretype_lettuple(
   }
   let indt = build_dependent_inductive(genv, indf)
   // For locating names in [po]
-  let psign = arsgn.prepend(LocalAssum({ name: na, relevance: indr }, indt))
+  let psign = arsgn.prepend(LocalAssum({ name: na, relevance: indr, }, indt))
   let predenv = make_return_predicate_ltac_lvar(env, sigma, na, c, cj.uj_val)
   let nar = arsgn.length()
   let (psign2, env_p) = predenv.push_rel_context(
@@ -185,7 +189,7 @@ fn default_pretype_lettuple(
         let (sigma, rci) = check_allowed_sort(genv, sigma, ind, cj.uj_val, p)
         (sigma, obj(sigma, indty, rci, p, fj.uj_val))
       }
-      (sigma, { uj_val: v, uj_type: ccl })
+      (sigma, { uj_val: v, uj_type: ccl, })
     }
   }
 }
@@ -253,7 +257,9 @@ let warn_nonbool_if : @lib.WarnMsg[(@lib.Loc?, @kernel.Constructor)] = @lib.CWar
   },
   x => {
     let (_, ctor) = x
-    @lib.str("The \"if <c> then _\" syntax for non boolean guard is deprecated.") +
+    @lib.str(
+      "The \"if <c> then _\" syntax for non boolean guard is deprecated.",
+    ) +
     @lib.spc() +
     @lib.str("Use \"if <c> is ") +
     pretyping_pr_constructor(ctor) +
@@ -297,10 +303,11 @@ fn default_pretype_if(
   }
   {
     let ((ind, _), _) = dest_ind_family(indf)
-    let indf_is = (r : String) => match
-      @library.lib_ref_opt("core." + r + ".type") {
-      None => false
-      Some(b) => @kernel.GlobRef::IndRef(ind) == b
+    let indf_is = (r : String) => {
+      match @library.lib_ref_opt("core." + r + ".type") {
+        None => false
+        Some(b) => @kernel.GlobRef::IndRef(ind) == b
+      }
     }
     if !(indf_is("bool") || indf_is("sumbool") || indf_is("sumor")) {
       let cloc = loc_of_glob_constr(c)
@@ -318,7 +325,7 @@ fn default_pretype_if(
   let nar = arsgn.length()
   let indt = build_dependent_inductive(genv, indf)
   // For locating names in [po]
-  let psign = arsgn.prepend(LocalAssum({ name: na, relevance: indr }, indt))
+  let psign = arsgn.prepend(LocalAssum({ name: na, relevance: indr, }, indt))
   let predenv = make_return_predicate_ltac_lvar(env, sigma, na, c, cj.uj_val)
   let (psign, env_p) = predenv.push_rel_context(sigma, cases_rc(psign))
   let (sigma, pred, p) = match po {
@@ -356,14 +363,13 @@ fn default_pretype_if(
   let f = (sigma : @engine.EvarMap, cs : ConstructorSummary, b : GlobConstr) => {
     let n = cs.cs_args.length()
     let pi = @kernel.lift(n, pred) // liftn n 2 pred ?
-    let pi = beta_applist(sigma, (
-      pi,
-      @list.List::singleton(build_dependent_constructor(cs)),
-    ))
-    let cs_args = cs.cs_args.decls.map(d => cases_map_constr(
-      c => whd_betaiota(genv, sigma, c),
-      d,
-    ))
+    let pi = beta_applist(
+      sigma,
+      (pi, @list.List::singleton(build_dependent_constructor(cs))),
+    )
+    let cs_args = cs.cs_args.decls.map(d => {
+      cases_map_constr(c => whd_betaiota(genv, sigma, c), d)
+    })
     let csgn = cs_args.map(d => cases_set_name(Anonymous, d))
     let (_, env_c) = env.push_rel_context(sigma, cases_rc(csgn))
     let (sigma, bj) = pretype(mk_tycon(pi), env_c, sigma, b)
@@ -388,7 +394,7 @@ fn default_pretype_if(
       }),
     )
   }
-  let cj : @kernel.Judgment = { uj_val: v, uj_type: p }
+  let cj : @kernel.Judgment = { uj_val: v, uj_type: p, }
   pretyping_discard_trace(
     inh_conv_coerce_to_tycon(loc?, flags~, env, sigma, cj, tycon),
   )
@@ -497,7 +503,8 @@ fn default_pretype_type(
                   sigma,
                   @engine.existential_type(sigma, (evk, args)),
                 ) => define_evar_as_sort(genv, sigma, (evk, args))
-              _ => abort("Anomaly: Found a type constraint which is not a type.")
+              _ =>
+                abort("Anomaly: Found a type constraint which is not a type.")
             }
           }
           // Correction of bug #5315 : we need to define an evar for *all*
@@ -511,7 +518,7 @@ fn default_pretype_type(
           let ev = @engine.dest_evar(sigma, evkt).0
           let sigma = sigma.define(ev, @engine.nf_evar(sigma, v))
           // End of correction of bug #5315
-          (sigma, { utj_val: v, utj_type: s })
+          (sigma, { utj_val: v, utj_type: s, })
         }
         None => {
           let (sigma, s) = sigma.new_sort_variable(@engine.univ_flexible_alg)
@@ -526,7 +533,7 @@ fn default_pretype_type(
           } else {
             sigma
           }
-          (sigma, { utj_val, utj_type: s })
+          (sigma, { utj_val, utj_type: s, })
         }
       }
     }
@@ -637,7 +644,9 @@ fn default_pretype_array(
   }
   let (sigma, u) = match u {
     None => (sigma, None)
-    Some({ qualities: Empty, univlevels: Empty, extensible_univlevels: true, .. }) => {
+    Some(
+      { qualities: Empty, univlevels: Empty, extensible_univlevels: true, .. },
+    ) => {
       let u : GlobLevel = UAnonymous(rigid=UnivFlexible(false))
       let (sigma, u) = glob_level(loc?, sigma, u)
       (sigma, Some(u))
@@ -690,7 +699,7 @@ fn default_pretype_array(
     get_sort_of(genv, sigma, jty.utj_val),
     @engine.ESorts::make(@kernel.Sort::of_univ(@kernel.Universe::make(u))),
   )
-  let u : @kernel.Instance = { quals: [], univs: [u] }
+  let u : @kernel.Instance = { quals: [], univs: [u], }
   let ta = @engine.mk_const_u(array_kn, u)
   let j : @kernel.Judgment = {
     uj_val: Array(u, jt.map(j => j.uj_val), jdef.uj_val, jty.utj_val),
@@ -863,8 +872,8 @@ fn ise_pretype_gen_ctx(
 /// and compiling pattern-matching; by default all conversion problems must
 /// be solved and no unresolved evar may remain.
 pub fn understand(
-  flags? : InferenceFlags = all_and_fail_flags,
-  expected_type? : TypingConstraint = WithoutTypeConstraint,
+  flags~ : InferenceFlags = all_and_fail_flags,
+  expected_type~ : TypingConstraint = WithoutTypeConstraint,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : GlobConstr,
@@ -877,10 +886,10 @@ pub fn understand(
 /// [understand_tcc] but also returns the type of the elaborated term. The
 /// [expand_evars] flag is not applied to the type (only to the term).
 pub fn understand_tcc_ty(
-  flags? : InferenceFlags = all_no_fail_flags,
+  flags~ : InferenceFlags = all_no_fail_flags,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  expected_type? : TypingConstraint = WithoutTypeConstraint,
+  expected_type~ : TypingConstraint = WithoutTypeConstraint,
   c : GlobConstr,
 ) -> (@engine.EvarMap, @kernel.Constr, @kernel.Constr) raise {
   ise_pretype_gen(flags, env, sigma, empty_lvar, expected_type, c)
@@ -895,13 +904,7 @@ pub fn understand_tcc(
   expected_type? : TypingConstraint,
   c : GlobConstr,
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
-  let (sigma, c, _) = understand_tcc_ty(
-    flags?,
-    env,
-    sigma,
-    expected_type?,
-    c,
-  )
+  let (sigma, c, _) = understand_tcc_ty(flags?, env, sigma, expected_type?, c)
   (sigma, c)
 }
 
@@ -936,13 +939,13 @@ pub fn understand_ltac_ty(
 /// [understand_uconstr ?flags ?expected_type env sigma c]: fully evaluate
 /// an untyped constr.
 pub fn understand_uconstr(
-  flags? : InferenceFlags = all_and_fail_flags,
-  expected_type? : TypingConstraint = WithoutTypeConstraint,
+  flags~ : InferenceFlags = all_and_fail_flags,
+  expected_type~ : TypingConstraint = WithoutTypeConstraint,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : ClosedGlobConstr,
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
-  let { closure, term } = c
+  let { closure, term, } = c
   let vars : LtacVarMap = {
     ltac_constrs: closure.typed,
     ltac_uconstrs: closure.untyped,
@@ -963,12 +966,12 @@ pub fn path_convertible(
 ) -> Bool raise {
   let mk_gref = (r : @kernel.GlobRef) => @lib.DAst::make(GRef(r, None))
   let mk_gvar = (id : String) => @lib.DAst::make(GVar(id))
-  let mk_gapp = (rt : GlobConstr, rtl : @list.List[GlobConstr]) => @lib.DAst::make(
-    GApp(rt, rtl),
-  )
-  let mk_glambda = (n : @kernel.Name, t : GlobConstr, b : GlobConstr) => @lib.DAst::make(
-    GLambda(n, None, Explicit, t, b),
-  )
+  let mk_gapp = (rt : GlobConstr, rtl : @list.List[GlobConstr]) => {
+    @lib.DAst::make(GApp(rt, rtl))
+  }
+  let mk_glambda = (n : @kernel.Name, t : GlobConstr, b : GlobConstr) => {
+    @lib.DAst::make(GLambda(n, None, Explicit, t, b))
+  }
   let mk_gsort = (u : GlobSort) => @lib.DAst::make(GSort(u))
   let mk_ghole = () => @lib.DAst::make(GHole(GBinderType(Anonymous)))
   let lambdas = (names : Array[String], t : GlobConstr) => {
@@ -978,46 +981,48 @@ pub fn path_convertible(
     }
     t
   }
-  let path_to_gterm = (p : @list.List[CoeInfoTyp]) => match p {
-    More(ic, tail=p2) => {
-      let names = Array::makei(ic.coe_param + 1, n => "x" + n.to_string())
-      let mut t = mk_gapp(
-        mk_gref(ic.coe_value),
-        @list.List(names.map(mk_gvar)),
-      )
-      for ic in p2 {
-        t = mk_gapp(
+  let path_to_gterm = (p : @list.List[CoeInfoTyp]) => {
+    match p {
+      More(ic, tail=p2) => {
+        let names = Array::makei(ic.coe_param + 1, n => "x" + n.to_string())
+        let mut t = mk_gapp(
           mk_gref(ic.coe_value),
-          @list.List::repeat(ic.coe_param, mk_ghole()).concat(
-            @list.List::singleton(t),
+          @list.List(names.map(mk_gvar)),
+        )
+        for ic in p2 {
+          t = mk_gapp(
+            mk_gref(ic.coe_value),
+            @list.List::repeat(ic.coe_param, mk_ghole()).concat(
+              @list.List::singleton(t),
+            ),
+          )
+        }
+        lambdas(names, t)
+      }
+      Empty => {
+        // identity function for the class [i].
+        let params = match class_nparams(cl) {
+          Some(n) => n
+          None => raise @library.NotFound
+        }
+        let clty = match cl {
+          CL_SORT => mk_gsort((None, UAnonymous(rigid=UnivFlexible(false))))
+          CL_FUN => abort("Anomaly: A source class must not be Funclass.")
+          CL_SECVAR(v) => mk_gref(VarRef(v))
+          CL_CONST(c) => mk_gref(ConstRef(c))
+          CL_IND(i) => mk_gref(IndRef(i))
+          CL_PROJ(p) => mk_gref(ConstRef(env.projection_repr_constant(p)))
+        }
+        let names = Array::makei(params, n => "x" + n.to_string())
+        lambdas(
+          names,
+          mk_glambda(
+            Name("x"),
+            mk_gapp(clty, @list.List(names.map(mk_gvar))),
+            mk_gvar("x"),
           ),
         )
       }
-      lambdas(names, t)
-    }
-    Empty => {
-      // identity function for the class [i].
-      let params = match class_nparams(cl) {
-        Some(n) => n
-        None => raise @library.NotFound
-      }
-      let clty = match cl {
-        CL_SORT => mk_gsort((None, UAnonymous(rigid=UnivFlexible(false))))
-        CL_FUN => abort("Anomaly: A source class must not be Funclass.")
-        CL_SECVAR(v) => mk_gref(VarRef(v))
-        CL_CONST(c) => mk_gref(ConstRef(c))
-        CL_IND(i) => mk_gref(IndRef(i))
-        CL_PROJ(p) => mk_gref(ConstRef(env.projection_repr_constant(p)))
-      }
-      let names = Array::makei(params, n => "x" + n.to_string())
-      lambdas(
-        names,
-        mk_glambda(
-          Name("x"),
-          mk_gapp(clty, @list.List(names.map(mk_gvar))),
-          mk_gvar("x"),
-        ),
-      )
     }
   }
   try {

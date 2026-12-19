@@ -72,10 +72,13 @@ pub fn canonical_gr(r : @kernel.GlobRef) -> @kernel.GlobRef {
   match r {
     ConstRef(con) => ConstRef(@kernel.KerPair::make1(con.canonical))
     IndRef(ind) =>
-      IndRef({ mind: @kernel.KerPair::make1(ind.mind.canonical), idx: ind.idx })
+      IndRef({ mind: @kernel.KerPair::make1(ind.mind.canonical), idx: ind.idx, })
     ConstructRef(c) =>
       ConstructRef({
-        ind: { mind: @kernel.KerPair::make1(c.ind.mind.canonical), idx: c.ind.idx },
+        ind: {
+          mind: @kernel.KerPair::make1(c.ind.mind.canonical),
+          idx: c.ind.idx,
+        },
         idx: c.idx,
       })
     VarRef(_) => r
@@ -175,7 +178,7 @@ pub(all) enum ExtendedGlobalReference {
 ///|
 /// [ExtRefOrdered.equal] (library/globnames.ml:72): [GlobRef.UserOrd.equal]
 /// on [TrueGlobal]s.
-pub impl Eq for ExtendedGlobalReference with equal(x, y) {
+pub impl Eq for ExtendedGlobalReference with fn equal(x, y) {
   physical_equal(x, y) ||
   (match (x, y) {
     (TrueGlobal(rx), TrueGlobal(ry)) => rx.user_equal(ry)
@@ -186,7 +189,7 @@ pub impl Eq for ExtendedGlobalReference with equal(x, y) {
 
 ///|
 /// [ExtRefOrdered.hash]
-pub impl Hash for ExtendedGlobalReference with hash_combine(self, hasher) {
+pub impl Hash for ExtendedGlobalReference with fn hash_combine(self, hasher) {
   hasher.combine_int64(self.ocaml_hash())
 }
 
@@ -196,7 +199,7 @@ pub impl Hash for ExtendedGlobalReference with hash_combine(self, hasher) {
 pub fn ExtendedGlobalReference::raw_compare(
   x : ExtendedGlobalReference,
   y : ExtendedGlobalReference,
-) -> Int {
+) -> Int32 {
   match (x, y) {
     (TrueGlobal(rx), TrueGlobal(ry)) => @kernel.GlobRef::raw_compare(rx, ry)
     (Abbrev(knx), Abbrev(kny)) => @kernel.KerName::raw_compare(knx, kny)
@@ -208,7 +211,9 @@ pub fn ExtendedGlobalReference::raw_compare(
 ///|
 /// [ExtRefOrdered.hash] (library/globnames.ml:89) with OCaml's 63-bit
 /// integers.
-pub fn ExtendedGlobalReference::ocaml_hash(self : ExtendedGlobalReference) -> Int64 {
+pub fn ExtendedGlobalReference::ocaml_hash(
+  self : ExtendedGlobalReference,
+) -> Int64 {
   let r = match self {
     TrueGlobal(gr) => @clib.Combine::combinesmall64(1L, gr.ocaml_hash())
     Abbrev(kn) => @clib.Combine::combinesmall64(2L, kn.ocaml_hash())
@@ -219,7 +224,7 @@ pub fn ExtendedGlobalReference::ocaml_hash(self : ExtendedGlobalReference) -> In
 ///|
 /// The key order of [ExtRefMap]/[ExtRefSet] (HMaps, library/globnames.ml:95):
 /// [ExtRefOrdered.hash], then [ExtRefOrdered.compare].
-pub impl Compare for ExtendedGlobalReference with compare(x, y) {
+pub impl Compare for ExtendedGlobalReference with fn compare(x, y) {
   let c = x.ocaml_hash().compare(y.ocaml_hash())
   if c != 0 {
     c

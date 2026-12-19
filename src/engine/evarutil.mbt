@@ -65,14 +65,17 @@ pub fn kind_of_term_upto(sigma : EvarMap, c : @kernel.Constr) -> @kernel.Constr 
 
 ///|
 /// Evarutil.nf_evars_universes
-pub fn nf_evars_universes(sigma : EvarMap, t : @kernel.Constr) -> @kernel.Constr {
+pub fn nf_evars_universes(
+  sigma : EvarMap,
+  t : @kernel.Constr,
+) -> @kernel.Constr {
   to_constr(abort_on_undefined_evars=false, sigma, t)
 }
 
 ///|
 /// Evarutil.j_nf_evar
 pub fn j_nf_evar(sigma : EvarMap, j : @kernel.Judgment) -> @kernel.Judgment {
-  { uj_val: nf_evar(sigma, j.uj_val), uj_type: nf_evar(sigma, j.uj_type) }
+  { uj_val: nf_evar(sigma, j.uj_val), uj_type: nf_evar(sigma, j.uj_type), }
 }
 
 ///|
@@ -99,12 +102,15 @@ pub fn tj_nf_evar(
   sigma : EvarMap,
   tj : @kernel.TypeJudgment,
 ) -> @kernel.TypeJudgment {
-  { utj_val: nf_evar(sigma, tj.utj_val), utj_type: tj.utj_type }
+  { utj_val: nf_evar(sigma, tj.utj_val), utj_type: tj.utj_type, }
 }
 
 ///|
 /// Evarutil.nf_relevance
-pub fn nf_relevance(sigma : EvarMap, r : @kernel.Relevance) -> @kernel.Relevance {
+pub fn nf_relevance(
+  sigma : EvarMap,
+  r : @kernel.Relevance,
+) -> @kernel.Relevance {
   sigma.ustate().nf_relevance(r)
 }
 
@@ -128,16 +134,22 @@ pub fn nf_rel_context_evar(
   sigma : EvarMap,
   ctx : @kernel.RelContext,
 ) -> @kernel.RelContext {
-  let nf_r = (r : @kernel.Relevance) => ERelevance::make(
-    ERelevance::kind(sigma, r),
-  )
+  let nf_r = (r : @kernel.Relevance) => {
+    ERelevance::make(ERelevance::kind(sigma, r))
+  }
   let f = (c : @kernel.Constr) => nf_evar(sigma, c)
   {
-    decls: ctx.decls.map(d => match d {
-      LocalAssum(na, t) =>
-        LocalAssum({ name: na.name, relevance: nf_r(na.relevance) }, f(t))
-      LocalDef(na, b, t) =>
-        LocalDef({ name: na.name, relevance: nf_r(na.relevance) }, f(b), f(t))
+    decls: ctx.decls.map(d => {
+      match d {
+        LocalAssum(na, t) =>
+          LocalAssum({ name: na.name, relevance: nf_r(na.relevance), }, f(t))
+        LocalDef(na, b, t) =>
+          LocalDef(
+            { name: na.name, relevance: nf_r(na.relevance), },
+            f(b),
+            f(t),
+          )
+      }
     }),
   }
 }
@@ -233,19 +245,20 @@ pub fn is_ground_term(evd : EvarMap, t : @kernel.Constr) -> Bool {
 ///|
 /// Evarutil.is_ground_env
 pub fn is_ground_env(evd : EvarMap, env : @kernel.Env) -> Bool {
-  env
-  .rel_context()
-  .decls
-  .all(d => match d {
-    LocalDef(_, b, _) => is_ground_term(evd, b)
-    _ => true
+  env.rel_context().decls.all(d => {
+    match d {
+      LocalDef(_, b, _) => is_ground_term(evd, b)
+      _ => true
+    }
   }) &&
   env
   .named_context()
-  .all(d => match d {
-    // skip if SecVar?
-    NLocalDef(_, _, b, _) => is_ground_term(evd, b)
-    _ => true
+  .all(d => {
+    match d {
+      // skip if SecVar?
+      NLocalDef(_, _, b, _) => is_ground_term(evd, b)
+      _ => true
+    }
   })
 }
 
@@ -287,18 +300,18 @@ fn[A] Array::concat_all(args : Array[Array[A]]) -> Array[A] {
 // Creating new metas ------------------------------------------------------------------
 
 ///|
-let meta_counter : (Ref[Int], @clib.DynTag[Int]) = @library.Summary::ref_tag(
+let meta_counter : (Ref[Int32], @clib.DynTag[Int32]) = @library.Summary::ref_tag(
   name="meta counter",
   0,
 )
 
 ///|
 /// Evarutil.meta_counter_summary_tag
-pub let meta_counter_summary_tag : @clib.DynTag[Int] = meta_counter.1
+pub let meta_counter_summary_tag : @clib.DynTag[Int32] = meta_counter.1
 
 ///|
 /// Evarutil.new_meta: generator of metavariables.
-pub fn new_meta() -> Int {
+pub fn new_meta() -> Int32 {
   let r = meta_counter.0
   r.val = r.val + 1
   r.val
@@ -327,7 +340,7 @@ fn evarutil_next_ident_away(
 
 ///|
 priv enum SubstVal {
-  SRel(Int)
+  SRel(Int32)
   SVar(String)
 }
 
@@ -336,14 +349,14 @@ priv enum SubstVal {
 /// of an environment, together with its reverse substitution. All
 /// identifiers in the codomains of [csubst_var] and [csubst_rel] are
 /// pairwise distinct.
-pub struct CSubst {
-  priv csubst_len : Int
+struct CSubst {
+  csubst_len : Int32
   /// A mapping of variables to variables (all values are [Var _]).
-  priv csubst_var : @sorted_map.SortedMap[String, @kernel.Constr]
+  csubst_var : @sorted_map.SortedMap[String, @kernel.Constr]
   /// A contiguous mapping of integers to variables.
-  priv csubst_rel : @sorted_map.SortedMap[Int, @kernel.Constr]
+  csubst_rel : @sorted_map.SortedMap[Int32, @kernel.Constr]
   /// Reverse mapping of the substitution
-  priv csubst_rev : @sorted_map.SortedMap[String, SubstVal]
+  csubst_rev : @sorted_map.SortedMap[String, SubstVal]
 }
 
 ///|
@@ -359,7 +372,7 @@ pub let empty_csubst : CSubst = {
 fn csubst_subst_rec(
   sigma : EvarMap,
   cs : CSubst,
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
 ) -> @kernel.Constr {
   let k = cs.csubst_len
@@ -412,9 +425,9 @@ fn csubst_subst_rec(
 fn csubst_subst_instance(
   sigma : EvarMap,
   cs : CSubst,
-  n : Int,
+  n : Int32,
   ctx : Array[@kernel.NamedDecl],
-  i : Int,
+  i : Int32,
   args : @clib.SList[@kernel.Constr],
 ) -> @clib.SList[@kernel.Constr] {
   match (i < ctx.length(), args.view()) {
@@ -461,10 +474,10 @@ pub fn csubst_subst(
 
 ///|
 /// Evarutil.ext_named_context
-pub struct ExtNamedContext {
-  priv ext_subst : CSubst
-  priv ext_avoid : @sorted_set.SortedSet[String]
-  priv ext_ctx : @kernel.NamedContextVal
+struct ExtNamedContext {
+  ext_subst : CSubst
+  ext_avoid : @sorted_set.SortedSet[String]
+  ext_ctx : @kernel.NamedContextVal
 }
 
 ///|
@@ -498,18 +511,18 @@ fn update_var(src : String, tgt : String, subst : CSubst) -> CSubst {
       // Missing keys stand for identity substitution [src -> src]
       let csubst_var = subst.csubst_var.insert(src, Var(tgt))
       let csubst_rev = subst.csubst_rev.insert(tgt, SVar(src))
-      { ..subst, csubst_var, csubst_rev }
+      { ..subst, csubst_var, csubst_rev, }
     }
     Some(bnd) => {
       let csubst_rev = subst.csubst_rev.remove(src).insert(tgt, bnd)
       match bnd {
         SRel(m) => {
           let csubst_rel = subst.csubst_rel.insert(m, Var(tgt))
-          { ..subst, csubst_rel, csubst_rev }
+          { ..subst, csubst_rel, csubst_rev, }
         }
         SVar(id) => {
           let csubst_var = subst.csubst_var.insert(id, Var(tgt))
-          { ..subst, csubst_var, csubst_rev }
+          { ..subst, csubst_var, csubst_rev, }
         }
       }
     }
@@ -582,11 +595,9 @@ pub fn push_rel_decl_to_named_context(
         // spiwack: if [id0] is a section variable renaming it is incorrect.
         // We revert to a less robust behaviour where the new binder has
         // name [id].
-        let d = named_decl_of_rel_decl(id, decl).map(c => csubst_subst(
-          sigma,
-          ext.ext_subst,
-          c,
-        ))
+        let d = named_decl_of_rel_decl(id, decl).map(c => {
+          csubst_subst(sigma, ext.ext_subst, c)
+        })
         {
           ext_subst: push_var(id, ext.ext_subst),
           ext_avoid: ext.ext_avoid.insert(id),
@@ -597,9 +608,9 @@ pub fn push_rel_decl_to_named_context(
         // [id], we will keep [id0] (the name given by the user) and rename
         // [id0] into [id] in the named context.
         let subst = update_var(id0, id, ext.ext_subst)
-        let d = named_decl_of_rel_decl(id0, decl).map(c => csubst_subst(
-          sigma, subst, c,
-        ))
+        let d = named_decl_of_rel_decl(id0, decl).map(c => {
+          csubst_subst(sigma, subst, c)
+        })
         let nc = replace_var_named_declaration(id0, id, ext.ext_ctx)
         let avoid = ext.ext_avoid.insert(id0).insert(id)
         {
@@ -609,11 +620,9 @@ pub fn push_rel_decl_to_named_context(
         }
       }
     None => {
-      let d = named_decl_of_rel_decl(id, decl).map(c => csubst_subst(
-        sigma,
-        ext.ext_subst,
-        c,
-      ))
+      let d = named_decl_of_rel_decl(id, decl).map(c => {
+        csubst_subst(sigma, ext.ext_subst, c)
+      })
       {
         ext_subst: push_var(id, ext.ext_subst),
         ext_avoid: ext.ext_avoid.insert(id),
@@ -656,7 +665,9 @@ pub fn ext_rev_subst(
 
 ///|
 /// Evarutil.default_ext_instance
-pub fn default_ext_instance(ext : ExtNamedContext) -> @clib.SList[@kernel.Constr] {
+pub fn default_ext_instance(
+  ext : ExtNamedContext,
+) -> @clib.SList[@kernel.Constr] {
   csubst_instance(ext.ext_subst, ext.ext_ctx.env_named_ctx)
 }
 
@@ -667,7 +678,12 @@ pub fn push_rel_context_to_named_context(
   env : @kernel.Env,
   sigma : EvarMap,
   typ : @kernel.Constr,
-) -> (@kernel.NamedContextVal, @kernel.Constr, @clib.SList[@kernel.Constr], CSubst) raise @library.NotFound {
+) -> (
+  @kernel.NamedContextVal,
+  @kernel.Constr,
+  @clib.SList[@kernel.Constr],
+  CSubst,
+) raise @library.NotFound {
   let ctx = env.named_context_val()
   if env.rel_context().decls.is_empty() {
     let inst = @clib.SList::defaultn(ctx.length(), @clib.SList::empty())
@@ -677,7 +693,7 @@ pub fn push_rel_context_to_named_context(
     // move the rel context to a named context and extend the named instance
     // with vars of the rel context; we do keep the instances corresponding
     // to local definitions
-    let init = { ext_subst: empty_csubst, ext_avoid: avoid, ext_ctx: ctx }
+    let init = { ext_subst: empty_csubst, ext_avoid: avoid, ext_ctx: ctx, }
     let ext = rel_fold_outside(
       (d, acc) => push_rel_decl_to_named_context(env, sigma, d, acc),
       env.rel_context(),
@@ -718,13 +734,13 @@ pub fn new_pure_evar(
   abstract_arguments? : @list.List[Abstraction],
   candidates? : Array[@kernel.Constr],
   name? : (String, Bool),
-  parent? : Int,
+  parent? : Int32,
   typeclass_candidate? : Bool,
   rrpat? : Bool,
   sign : @kernel.NamedContextVal,
   evd : EvarMap,
   typ : @kernel.Constr,
-) -> (EvarMap, Int) {
+) -> (EvarMap, Int32) {
   evd.new_pure_evar(
     src?,
     filter?,
@@ -759,8 +775,8 @@ pub fn new_evar(
   relevance? : @kernel.Relevance,
   abstract_arguments? : @list.List[Abstraction],
   candidates? : Array[@kernel.Constr],
-  naming? : IntroPatternNamingExpr = IntroAnonymous,
-  parent? : Int,
+  naming~ : IntroPatternNamingExpr = IntroAnonymous,
+  parent? : Int32,
   typeclass_candidate? : Bool,
   rrpat? : Bool,
   env : @kernel.Env,
@@ -827,7 +843,7 @@ pub fn new_type_evar(
 ///|
 /// Evarutil.new_Type
 pub fn new_Type(
-  rigid? : Rigid = univ_flexible,
+  rigid~ : Rigid = univ_flexible,
   evd : EvarMap,
 ) -> (EvarMap, @kernel.Constr) raise {
   let (evd, s) = evd.new_sort_variable(rigid)
@@ -838,7 +854,12 @@ pub fn new_Type(
 
 ///|
 /// Evarutil.unification_pb
-pub type UnificationPb = (@kernel.ConvPb, @kernel.Env, @kernel.Constr, @kernel.Constr)
+pub type UnificationPb = (
+  @kernel.ConvPb,
+  @kernel.Env,
+  @kernel.Constr,
+  @kernel.Constr,
+)
 
 ///|
 fn eq_unification_pb(
@@ -858,7 +879,7 @@ fn eq_unification_pb(
 /// Evarutil.add_unification_pb: adds a unification problem to [evd] if not
 /// already present (at the end of the list if [tail]).
 pub fn add_unification_pb(
-  tail? : Bool = false,
+  tail~ : Bool = false,
   pb : UnificationPb,
   evd : EvarMap,
 ) -> EvarMap {
@@ -875,7 +896,7 @@ pub fn add_unification_pb(
 /// instance and generalizes it over only the de Bruijn part of the context.
 pub fn generalize_evar_over_rels(
   sigma : EvarMap,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
 ) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise @library.NotFound {
   let evi = sigma.find_undefined(ev.0)
   let args = expand_existential(sigma, ev)
@@ -900,8 +921,8 @@ pub fn generalize_evar_over_rels(
 /// Evarutil.clear_dependency_error
 pub(all) enum ClearDependencyErrorKind {
   OccurHypInSimpleClause(String?)
-  EvarTypingBreak((Int, @clib.SList[@kernel.Constr]))
-  NoCandidatesLeft(Int)
+  EvarTypingBreak((Int32, @clib.SList[@kernel.Constr]))
+  NoCandidatesLeft(Int32)
 }
 
 ///|
@@ -939,10 +960,10 @@ fn filter_effective_candidates(
 /// [NoCandidatesLeft] if the filter turns the candidates into an empty list.
 pub fn restrict_evar(
   evd : EvarMap,
-  evk : Int,
+  evk : Int32,
   filter : Filter,
   candidates : Array[@kernel.Constr]?,
-) -> (EvarMap, Int) raise {
+) -> (EvarMap, Int32) raise {
   let evar_info = evd.find_undefined(evk)
   let candidates = match candidates {
     None => None
@@ -977,8 +998,8 @@ pub fn vars_of_global(
 
 ///|
 /// Evarutil.clear_cache
-pub struct ClearCache {
-  priv mut cache : @sorted_map.SortedMap[
+struct ClearCache {
+  mut cache : @sorted_map.SortedMap[
     String,
     (@kernel.NamedDecl, @sorted_set.SortedSet[String]),
   ]
@@ -987,7 +1008,7 @@ pub struct ClearCache {
 ///|
 /// Evarutil.make_clear_cache
 pub fn make_clear_cache() -> ClearCache {
-  { cache: @sorted_map.SortedMap::empty() }
+  { cache: @sorted_map.SortedMap::empty(), }
 }
 
 ///|
@@ -1068,7 +1089,7 @@ fn check_and_clear_in_constr_main(
       } else {
         c
       }
-    (Const(_) | Ind(_) | Construct(_)) as rf => {
+    Const(_) | Ind(_) | Construct(_) as rf => {
       if global {
         let r : @kernel.GlobRef = match rf {
           Const(c, _) => ConstRef(c)
@@ -1135,10 +1156,9 @@ fn check_and_clear_in_constr_main(
       } else {
         // Check if some rid to clear in the context of ev has dependencies in
         // the type of ev and adjust the source of the dependency
-        let nids = ri.keys().fold(
-          init=@sorted_set.SortedSet::empty(),
-          (s, k) => s.insert(k),
-        )
+        let nids = ri
+          .keys()
+          .fold(init=@sorted_set.SortedSet::empty(), (s, k) => s.insert(k))
         let env2 = evar_filtered_env(env, evi)
         let global2 = nids.iter().any(id => is_section_variable_env(env2, id))
         let concl = evar_concl(evi)
@@ -1175,13 +1195,17 @@ fn check_and_clear_in_constr_main(
     }
     // (not in upstream: deep applications by a loop)
     App(_) as tv =>
-      @kernel.map_app_spine_view(tv, c => kind(evdref.val, c), _ => true, c => check_and_clear_in_constr_main( cache, env, evdref, err, ids, global, c, ))
+      @kernel.map_app_spine_view(tv, c => kind(evdref.val, c), _ => true, c => {
+        check_and_clear_in_constr_main(cache, env, evdref, err, ids, global, c)
+      })
     _ =>
       map_e(
         evdref.val,
-        c => check_and_clear_in_constr_main(
-          cache, env, evdref, err, ids, global, c,
-        ),
+        c => {
+          check_and_clear_in_constr_main(
+            cache, env, evdref, err, ids, global, c,
+          )
+        },
         c,
       )
   }
@@ -1217,9 +1241,9 @@ fn clear_hyps_in_evi_main(
   }
   let check_context = (status : @kernel.VarStatus, decl : @kernel.NamedDecl) => {
     let err = OccurHypInSimpleClause(Some(decl.id()))
-    let f = (c : @kernel.Constr) => check_and_clear_in_constr_main(
-      cache, env, evdref, err, ids, global, c,
-    )
+    let f = (c : @kernel.Constr) => {
+      check_and_clear_in_constr_main(cache, env, evdref, err, ids, global, c)
+    }
     (status, decl.map(f))
   }
   let nhyps = @kernel.remove_hyps(ids, check_context, hyps)
@@ -1290,7 +1314,7 @@ pub fn clear_hyps2_in_evi(
 /// Evarutil.advance: [Some(g')] if [g'] is undefined and is the current
 /// avatar of [g] (for instance [g] was changed by [clear] into [g']);
 /// [None] if [g] has been (partially) solved.
-pub fn advance(sigma : EvarMap, evk : Int) -> Int? {
+pub fn advance(sigma : EvarMap, evk : Int32) -> Int32? {
   if sigma.is_undefined(evk) {
     Some(evk)
   } else {
@@ -1306,13 +1330,13 @@ pub fn advance(sigma : EvarMap, evk : Int) -> Int? {
 /// restriction or evar-evar unifications in [sigma].
 pub fn reachable_from_evars(
   sigma : EvarMap,
-  evars : @sorted_set.SortedSet[Int],
-) -> @sorted_set.SortedSet[Int] {
+  evars : @sorted_set.SortedSet[Int32],
+) -> @sorted_set.SortedSet[Int32] {
   let aliased = sigma.get_aliased_evars()
   fn search(
-    evk : Int,
-    visited : @sorted_set.SortedSet[Int],
-  ) -> @sorted_set.SortedSet[Int] {
+    evk : Int32,
+    visited : @sorted_set.SortedSet[Int32],
+  ) -> @sorted_set.SortedSet[Int32] {
     if visited.contains(evk) {
       visited
     } else {
@@ -1324,9 +1348,11 @@ pub fn reachable_from_evars(
     }
   }
 
-  evars.iter().fold(init=@sorted_set.SortedSet::empty(), (visited, evk) => search(
-    evk, visited,
-  ))
+  evars
+  .iter()
+  .fold(init=@sorted_set.SortedSet::empty(), (visited, evk) => {
+    search(evk, visited)
+  })
 }
 
 ///|
@@ -1335,11 +1361,11 @@ pub fn reachable_from_evars(
 pub fn undefined_evars_of_term(
   evd : EvarMap,
   t : @kernel.Constr,
-) -> @sorted_set.SortedSet[Int] {
+) -> @sorted_set.SortedSet[Int32] {
   fn evrec(
-    acc : @sorted_set.SortedSet[Int],
+    acc : @sorted_set.SortedSet[Int32],
     c : @kernel.Constr,
-  ) -> @sorted_set.SortedSet[Int] {
+  ) -> @sorted_set.SortedSet[Int32] {
     match kind(evd, c) {
       Evar(n, l) => {
         let acc = acc.insert(n)
@@ -1356,10 +1382,12 @@ pub fn undefined_evars_of_term(
 
 ///|
 fn named_decl_fold_constr_acc(
-  f : (@kernel.Constr, @sorted_set.SortedSet[Int]) -> @sorted_set.SortedSet[Int],
+  f : (@kernel.Constr, @sorted_set.SortedSet[Int32]) -> @sorted_set.SortedSet[
+    Int32,
+  ],
   decl : @kernel.NamedDecl,
-  acc : @sorted_set.SortedSet[Int],
-) -> @sorted_set.SortedSet[Int] {
+  acc : @sorted_set.SortedSet[Int32],
+) -> @sorted_set.SortedSet[Int32] {
   // NamedDecl.fold_constr: the body (if any), then the type
   match decl {
     NLocalAssum(_, _, t) => f(t, acc)
@@ -1372,9 +1400,9 @@ fn named_decl_fold_constr_acc(
 pub fn undefined_evars_of_named_context(
   evd : EvarMap,
   nc : @list.List[@kernel.NamedDecl],
-) -> @sorted_set.SortedSet[Int] {
+) -> @sorted_set.SortedSet[Int32] {
   let arr = nc.to_array()
-  let mut acc : @sorted_set.SortedSet[Int] = @sorted_set.SortedSet::empty()
+  let mut acc : @sorted_set.SortedSet[Int32] = @sorted_set.SortedSet::empty()
   for i = arr.length() - 1; i >= 0; i = i - 1 {
     acc = named_decl_fold_constr_acc(
       (c, s) => s.union(undefined_evars_of_term(evd, c)),
@@ -1387,21 +1415,24 @@ pub fn undefined_evars_of_named_context(
 
 ///|
 /// Evarutil.undefined_evars_cache
-pub struct UndefinedEvarsCache {
-  priv mut cache : @sorted_map.SortedMap[
+struct UndefinedEvarsCache {
+  mut cache : @sorted_map.SortedMap[
     String,
-    Ref[(@kernel.NamedDecl, @sorted_set.SortedSet[Int])],
+    Ref[(@kernel.NamedDecl, @sorted_set.SortedSet[Int32])],
   ]
 }
 
 ///|
 /// Evarutil.create_undefined_evars_cache
 pub fn create_undefined_evars_cache() -> UndefinedEvarsCache {
-  { cache: @sorted_map.SortedMap::empty() }
+  { cache: @sorted_map.SortedMap::empty(), }
 }
 
 ///|
-fn named_decl_phys_equal(d1 : @kernel.NamedDecl, d2 : @kernel.NamedDecl) -> Bool {
+fn named_decl_phys_equal(
+  d1 : @kernel.NamedDecl,
+  d2 : @kernel.NamedDecl,
+) -> Bool {
   match (d1, d2) {
     (NLocalAssum(id1, r1, t1), NLocalAssum(id2, r2, t2)) =>
       id1 == id2 && r1 == r2 && physical_equal(t1, t2)
@@ -1416,11 +1447,11 @@ fn cached_evar_of_hyp(
   cache : UndefinedEvarsCache?,
   sigma : EvarMap,
   decl : @kernel.NamedDecl,
-  accu : @sorted_set.SortedSet[Int],
-) -> @sorted_set.SortedSet[Int] {
-  let fold = (c : @kernel.Constr, acc : @sorted_set.SortedSet[Int]) => undefined_evars_of_term(
-    sigma, c,
-  ).union(acc)
+  accu : @sorted_set.SortedSet[Int32],
+) -> @sorted_set.SortedSet[Int32] {
+  let fold = (c : @kernel.Constr, acc : @sorted_set.SortedSet[Int32]) => {
+    undefined_evars_of_term(sigma, c).union(acc)
+  }
   match cache {
     None => named_decl_fold_constr_acc(fold, decl, accu)
     Some(cache) => {
@@ -1452,7 +1483,7 @@ pub fn filtered_undefined_evars_of_evar_info(
   cache? : UndefinedEvarsCache,
   sigma : EvarMap,
   evi : EvarInfo,
-) -> @sorted_set.SortedSet[Int] {
+) -> @sorted_set.SortedSet[Int32] {
   let accu = match evar_body(evi) {
     EvarEmpty => undefined_evars_of_term(sigma, evar_concl(evi))
     EvarDefined(b) => evars_of_term(sigma, b)
@@ -1468,13 +1499,18 @@ pub fn filtered_undefined_evars_of_evar_info(
 ///|
 /// Evarutil.occur_evar_upto: a more complete version of
 /// [Termops.occur_evar], looking recursively into the evar map.
-pub fn occur_evar_upto(sigma : EvarMap, n : Int, c : @kernel.Constr) -> Bool {
+pub fn occur_evar_upto(sigma : EvarMap, n : Int32, c : @kernel.Constr) -> Bool {
   fn occur_rec(c : @kernel.Constr) -> Unit raise TermopsOccur {
     match kind(sigma, c) {
       Evar(evk, _) => if evk == n { raise TermopsOccur }
       // (not in upstream: deep applications by a loop)
       App(_) =>
-        @kernel.fold_app_spine(c => kind(sigma, c), (_, c) => occur_rec(c), (), c)
+        @kernel.fold_app_spine(
+          c => kind(sigma, c),
+          (_, c) => occur_rec(c),
+          (),
+          c,
+        )
       _ => iter_e(sigma, occur_rec, c)
     }
   }
@@ -1491,13 +1527,13 @@ pub fn occur_evar_upto(sigma : EvarMap, n : Int, c : @kernel.Constr) -> Bool {
 /// Evarutil.judge_of_new_Type
 pub fn judge_of_new_Type(evd : EvarMap) -> (EvarMap, @kernel.Judgment) raise {
   let (evd2, s) = evd.new_sort_variable(univ_rigid)
-  (evd2, { uj_val: mk_sort(s), uj_type: mk_sort(ESorts::super_(evd2, s)) })
+  (evd2, { uj_val: mk_sort(s), uj_type: mk_sort(ESorts::super_(evd2, s)), })
 }
 
 ///|
 /// Evarutil.subterm_source
 pub fn subterm_source(
-  evk : Int,
+  evk : Int32,
   where_? : SubevarKind,
   src : (@lib.Loc?, EvarKind),
 ) -> (@lib.Loc?, EvarKind) {
@@ -1514,9 +1550,7 @@ fn evarutil_add_constraints(
   sigma : EvarMap,
   c : UnivProblemSet,
 ) -> Result[EvarMap, @kernel.UniverseInconsistency] raise {
-  try {
-    Ok(sigma.add_constraints(c))
-  } catch {
+  Ok(sigma.add_constraints(c)) catch {
     @kernel.UniverseInconsistency(_) as p => Err(p)
     e => raise e
   }
@@ -1551,14 +1585,12 @@ pub fn evarutil_compare_cumulative_instances(
     match v {
       VIrrelevant => soft = soft.add(UWeak(l, l2))
       VCovariant if cv_pb is CUMUL =>
-        cstrs = cstrs.insert({ left: l, kind: Le, right: l2 })
+        cstrs = cstrs.insert({ left: l, kind: Le, right: l2, })
       VCovariant | VInvariant =>
-        cstrs = cstrs.insert({ left: l, kind: Eq, right: l2 })
+        cstrs = cstrs.insert({ left: l, kind: Eq, right: l2, })
     }
   }
-  let sigma = try {
-    sigma.add_univ_constraints(cstrs)
-  } catch {
+  let sigma = sigma.add_univ_constraints(cstrs) catch {
     @kernel.UniverseInconsistency(_) as p => return Err(p)
     e => raise e
   }
@@ -1612,34 +1644,35 @@ pub fn eq_constr_univs_test(
   t : @kernel.Constr,
   u : @kernel.Constr,
 ) -> Bool {
-  let eq_universes = (_ : (@kernel.GlobRef, Int)?, u1 : @kernel.Instance, u2 : @kernel.Instance) => EInstance::equal(
-    extended_evd, u1, u2,
-  )
-  let eq_sorts = (s1 : @kernel.Sort, s2 : @kernel.Sort) => ESorts::equal(
-    extended_evd, s1, s2,
-  )
-  fn eq_constr2(nargs : Int, m : @kernel.Constr, n : @kernel.Constr) -> Bool {
+  let eq_universes = (
+    _ : (@kernel.GlobRef, Int32)?,
+    u1 : @kernel.Instance,
+    u2 : @kernel.Instance,
+  ) => EInstance::equal(extended_evd, u1, u2)
+  let eq_sorts = (s1 : @kernel.Sort, s2 : @kernel.Sort) => {
+    ESorts::equal(extended_evd, s1, s2)
+  }
+  fn eq_constr2(nargs : Int32, m : @kernel.Constr, n : @kernel.Constr) -> Bool {
     // (not in upstream: deep applications by a loop)
     @kernel.eq_app_spine(
       c => kind_nocast_upto(evd, c),
       c => kind_nocast_upto(extended_evd, c),
       false,
       eq_constr2,
-      (nargs, m, n) => @kernel.compare_head_gen_leq_with(
-        eq_universes,
-        eq_sorts,
-        (e1, e2) => eq_existential_e(
-          evd,
-          (c1, c2) => eq_constr2(0, c1, c2),
-          e1,
-          e2,
-        ),
-        eq_constr2,
-        eq_constr2,
-        nargs,
-        kind_nocast_upto(evd, m),
-        kind_nocast_upto(extended_evd, n),
-      ),
+      (nargs, m, n) => {
+        @kernel.compare_head_gen_leq_with(
+          eq_universes,
+          eq_sorts,
+          (e1, e2) => {
+            eq_existential_e(evd, (c1, c2) => eq_constr2(0, c1, c2), e1, e2)
+          },
+          eq_constr2,
+          eq_constr2,
+          nargs,
+          kind_nocast_upto(evd, m),
+          kind_nocast_upto(extended_evd, n),
+        )
+      },
       nargs,
       m,
       n,

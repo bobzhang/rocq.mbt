@@ -31,7 +31,9 @@ pub fn UnivFlex::is_empty(self : UnivFlex) -> Bool {
 
 ///|
 /// UnivFlex.domain: both defined and undefined flexible levels.
-pub fn UnivFlex::domain(self : UnivFlex) -> @sorted_set.SortedSet[@kernel.Level] {
+pub fn UnivFlex::domain(
+  self : UnivFlex,
+) -> @sorted_set.SortedSet[@kernel.Level] {
   let mut s = @sorted_set.SortedSet::empty()
   for l in self.subst.keys() {
     s = s.insert(l)
@@ -72,13 +74,13 @@ pub fn UnivFlex::make_nonalgebraic_variable(
   self : UnivFlex,
   l : @kernel.Level,
 ) -> UnivFlex {
-  { subst: self.subst, algs: self.algs.remove(l) }
+  { subst: self.subst, algs: self.algs.remove(l), }
 }
 
 ///|
 /// UnivFlex.make_all_undefined_nonalgebraic
 pub fn UnivFlex::make_all_undefined_nonalgebraic(self : UnivFlex) -> UnivFlex {
-  { subst: self.subst, algs: @sorted_set.SortedSet::empty() }
+  { subst: self.subst, algs: @sorted_set.SortedSet::empty(), }
 }
 
 ///|
@@ -88,7 +90,7 @@ pub fn UnivFlex::fix_undefined_variables(self : UnivFlex) -> UnivFlex {
   let mut acc = self
   for u, v in self.subst {
     if v is None {
-      acc = { subst: acc.subst.remove(u), algs: acc.algs.remove(u) }
+      acc = { subst: acc.subst.remove(u), algs: acc.algs.remove(u), }
     }
   }
   acc
@@ -107,7 +109,7 @@ pub fn UnivFlex::add(
   }
   let subst = self.subst.insert(l, None)
   let algs = if algebraic { self.algs.insert(l) } else { self.algs }
-  { subst, algs }
+  { subst, algs, }
 }
 
 ///|
@@ -119,7 +121,7 @@ pub fn UnivFlex::remove(self : UnivFlex, l : @kernel.Level) -> UnivFlex {
     // removing [l := v] is unsound as it loses a constraint
     Some(Some(_)) => abort("UnivFlex.remove: defined level")
   }
-  { subst, algs: self.algs.remove(l) }
+  { subst, algs: self.algs.remove(l), }
 }
 
 ///|
@@ -155,7 +157,7 @@ pub fn UnivFlex::subst_levels(
     }
   }
   let algs = self.algs.filter(l => !s.contains(l))
-  { subst, algs }
+  { subst, algs, }
 }
 
 ///|
@@ -167,7 +169,7 @@ pub fn UnivFlex::define(
 ) -> UnivFlex {
   // XXX update algs?
   match self.subst.get(l) {
-    Some(None) => { subst: self.subst.insert(l, Some(v)), algs: self.algs }
+    Some(None) => { subst: self.subst.insert(l, Some(v)), algs: self.algs, }
     Some(Some(_)) => abort("UnivFlex.define: already defined")
     None => abort("UnivFlex.define: not flexible")
   }
@@ -194,13 +196,13 @@ pub fn UnivFlex::constrain_variables(
           None => ()
           Some(u) => {
             univs = univs.insert(l)
-            cstrs = cstrs.insert({ left: l, kind: Eq, right: u })
-            us = { subst: us.subst.remove(l), algs: us.algs }
+            cstrs = cstrs.insert({ left: l, kind: Eq, right: u, })
+            us = { subst: us.subst.remove(l), algs: us.algs, }
           }
         }
     }
   }
-  ({ levels: univs, constraints: cstrs }, us)
+  ({ levels: univs, constraints: cstrs, }, us)
 }
 
 ///|
@@ -219,7 +221,7 @@ pub fn UnivFlex::biased_union(self : UnivFlex, other : UnivFlex) -> UnivFlex {
         }
     }
   }
-  { subst, algs: self.algs.union(other.algs) }
+  { subst, algs: self.algs.union(other.algs), }
 }
 
 ///|
@@ -287,7 +289,7 @@ pub fn UnivFlex::normalize_universe(
 pub fn UnivFlex::normalize(self : UnivFlex) -> UnivFlex {
   let norm = self.normalize_univ_variable()
   let subst = self.subst.map((_, v) => v.map(v => subst_univs_universe(norm, v)))
-  { subst, algs: self.algs }
+  { subst, algs: self.algs, }
 }
 
 ///|
@@ -321,9 +323,11 @@ pub fn UnivFlex::pr(
   // engine/univFlex.ml:162
   let ppsubst = @kernel.level_map_pr(
     prl,
-    (v : @kernel.Universe?) => match v {
-      None => @lib.mt()
-      Some(x) => @lib.str(" := ") + pr_universe(prl, x)
+    (v : @kernel.Universe?) => {
+      match v {
+        None => @lib.mt()
+        Some(x) => @lib.str(" := ") + pr_universe(prl, x)
+      }
     },
     self.subst,
   )

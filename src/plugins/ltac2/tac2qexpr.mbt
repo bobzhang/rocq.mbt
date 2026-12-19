@@ -28,7 +28,7 @@ pub type QReference = @lib.CAst[QReferenceR]
 ///|
 /// [quantified_hypothesis]
 pub(all) enum QQuantifiedHypothesis {
-  QAnonHyp(@lib.CAst[Int])
+  QAnonHyp(@lib.CAst[Int32])
   QNamedHyp(@lib.CAst[String])
 }
 
@@ -39,7 +39,7 @@ pub(all) enum QBindingsR {
   QExplicitBindings(
     @list.List[
       @lib.CAst[(OrAnti[@lib.CAst[QQuantifiedHypothesis]], @interp.ConstrExpr)],
-    ]
+    ],
   )
   QNoBindings
 }
@@ -101,9 +101,9 @@ pub type QOrAndIntroPattern = @lib.CAst[QOrAndIntroPatternR]
 /// [occurrences_r]
 pub(all) enum QOccurrencesR {
   QAllOccurrences
-  QAllOccurrencesBut(@list.List[OrAnti[@lib.CAst[Int]]])
+  QAllOccurrencesBut(@list.List[OrAnti[@lib.CAst[Int32]]])
   QNoOccurrences
-  QOnlyOccurrences(@list.List[OrAnti[@lib.CAst[Int]]])
+  QOnlyOccurrences(@list.List[OrAnti[@lib.CAst[Int32]]])
 }
 
 ///|
@@ -137,7 +137,7 @@ pub type QConstrWithBindings = @lib.CAst[(@interp.ConstrExpr, QBindings)]
 pub(all) enum QDestructionArgR {
   QElimOnConstr(QConstrWithBindings)
   QElimOnIdent(@lib.CAst[String])
-  QElimOnAnonHyp(@lib.CAst[Int])
+  QElimOnAnonHyp(@lib.CAst[Int32])
 }
 
 ///|
@@ -171,8 +171,8 @@ pub type QConversion = @lib.CAst[QConversionR]
 ///|
 /// [multi_r]
 pub(all) enum QMultiR {
-  QPrecisely(@lib.CAst[Int])
-  QUpTo(@lib.CAst[Int])
+  QPrecisely(@lib.CAst[Int32])
+  QUpTo(@lib.CAst[Int32])
   QRepeatStar
   QRepeatPlus
 }

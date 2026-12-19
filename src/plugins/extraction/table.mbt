@@ -58,7 +58,7 @@ fn tbl_capitalize_ascii(s : String) -> String {
   let mut first = true
   for c in s {
     if first && c >= 'a' && c <= 'z' {
-      buf.write_char(Int::unsafe_to_char(c.to_int() - 32))
+      buf.write_char(Int32::unsafe_to_char(c.to_int() - 32))
     } else {
       buf.write_char(c)
     }
@@ -74,7 +74,7 @@ fn tbl_uncapitalize_ascii(s : String) -> String {
   let mut first = true
   for c in s {
     if first && c >= 'A' && c <= 'Z' {
-      buf.write_char(Int::unsafe_to_char(c.to_int() + 32))
+      buf.write_char(Int32::unsafe_to_char(c.to_int() + 32))
     } else {
       buf.write_char(c)
     }
@@ -95,7 +95,7 @@ fn tbl_dirpath_hd(dp : @kernel.DirPath) -> String {
 
 ///|
 /// [List.nth l n] (OCaml's exceptions).
-fn[A] tbl_list_nth(l : @list.List[A], n : Int) -> A raise {
+fn[A] tbl_list_nth(l : @list.List[A], n : Int32) -> A raise {
   if n < 0 {
     raise @clib.InvalidArgument("List.nth")
   }
@@ -184,9 +184,9 @@ pub fn at_toplevel(mp : @kernel.ModPath) -> Bool raise {
 
 ///|
 /// [mp_length mp]
-pub fn mp_length(mp : @kernel.ModPath) -> Int raise {
+pub fn mp_length(mp : @kernel.ModPath) -> Int32 raise {
   let mp0 = extraction_current_mp()
-  fn len(mp : @kernel.ModPath) -> Int {
+  fn len(mp : @kernel.ModPath) -> Int32 {
     if mp == mp0 {
       1
     } else {
@@ -202,7 +202,9 @@ pub fn mp_length(mp : @kernel.ModPath) -> Int raise {
 
 ///|
 /// [prefixes_mp mp]
-pub fn prefixes_mp(mp : @kernel.ModPath) -> @sorted_set.SortedSet[@kernel.ModPath] {
+pub fn prefixes_mp(
+  mp : @kernel.ModPath,
+) -> @sorted_set.SortedSet[@kernel.ModPath] {
   match mp {
     MPdot(mp_, _) => prefixes_mp(mp_).insert(mp)
     _ => @sorted_set.SortedSet::singleton(mp)
@@ -211,7 +213,7 @@ pub fn prefixes_mp(mp : @kernel.ModPath) -> @sorted_set.SortedSet[@kernel.ModPat
 
 ///|
 /// [get_nth_label_mp n mp]
-pub fn get_nth_label_mp(n : Int, mp : @kernel.ModPath) -> String raise {
+pub fn get_nth_label_mp(n : Int32, mp : @kernel.ModPath) -> String raise {
   match mp {
     MPdot(mp, l) => if n == 1 { l } else { get_nth_label_mp(n - 1, mp) }
     _ => raise Failure("get_nth_label: not enough MPdot")
@@ -299,8 +301,8 @@ priv struct TableData {
 
 ///|
 /// [Table.t]: the table of an extraction run.
-pub struct Table {
-  priv mut table : TableData
+struct Table {
+  mut table : TableData
 }
 
 ///|
@@ -325,7 +327,7 @@ fn tbl_empty_table() -> TableData {
 ///|
 /// [make_table ()]
 pub fn make_table() -> Table {
-  { table: { ..tbl_empty_table(), modfile_ids: blacklist_table.val } }
+  { table: { ..tbl_empty_table(), modfile_ids: blacklist_table.val, }, }
 }
 
 ///|
@@ -558,7 +560,7 @@ pub fn is_recursor(table : Table, r : Global) -> Bool {
 /// [add_projection table n kn ip]
 pub fn add_projection(
   table : Table,
-  _n : Int,
+  _n : Int32,
   kn : @kernel.Constant,
   _ip : @kernel.Inductive,
 ) -> Unit {
@@ -597,7 +599,7 @@ pub fn remove_info_axiom(table : Table, r : @kernel.GlobRef) -> Unit {
 ///|
 /// [add_log_axiom table r]
 pub fn add_log_axiom(table : Table, r : @kernel.GlobRef) -> Unit {
-  table.table = { ..table.table, log_axioms: table.table.log_axioms.insert(r) }
+  table.table = { ..table.table, log_axioms: table.table.log_axioms.insert(r), }
 }
 
 ///|
@@ -605,9 +607,11 @@ pub fn add_log_axiom(table : Table, r : @kernel.GlobRef) -> Unit {
 pub fn add_symbol(table : Table, r : @kernel.GlobRef) -> Unit {
   table.table = {
     ..table.table,
-    symbols: table.table.symbols.update(r, l => match l {
-      Some(l) => Some(l)
-      None => Some(@list.List([]))
+    symbols: table.table.symbols.update(r, l => {
+      match l {
+        Some(l) => Some(l)
+        None => Some(@list.List([]))
+      }
     }),
   }
 }
@@ -617,9 +621,11 @@ pub fn add_symbol(table : Table, r : @kernel.GlobRef) -> Unit {
 pub fn add_symbol_rule(table : Table, r : @kernel.GlobRef, l : String) -> Unit {
   table.table = {
     ..table.table,
-    symbols: table.table.symbols.update(r, lst => match lst {
-      Some(lst) => Some(lst.prepend(l))
-      None => Some(@list.List::singleton(l))
+    symbols: table.table.symbols.update(r, lst => {
+      match lst {
+        Some(lst) => Some(lst.prepend(l))
+        None => Some(@list.List::singleton(l))
+      }
     }),
   }
 }
@@ -627,13 +633,13 @@ pub fn add_symbol_rule(table : Table, r : @kernel.GlobRef, l : String) -> Unit {
 ///|
 /// [add_opaque table r]
 pub fn add_opaque(table : Table, r : @kernel.GlobRef) -> Unit {
-  table.table = { ..table.table, opaques: table.table.opaques.insert(r) }
+  table.table = { ..table.table, opaques: table.table.opaques.insert(r), }
 }
 
 ///|
 /// [remove_opaque table r]
 pub fn remove_opaque(table : Table, r : @kernel.GlobRef) -> Unit {
-  table.table = { ..table.table, opaques: table.table.opaques.remove(r) }
+  table.table = { ..table.table, opaques: table.table.opaques.remove(r), }
 }
 
 ///|
@@ -661,7 +667,11 @@ fn tbl_globref_set_elements(
 ///|
 /// [safe_basename_of_globref_gen table r]
 fn safe_basename_of_globref_gen(table : Table?, r : @kernel.GlobRef) -> String {
-  let last_chance = (r : @kernel.GlobRef, kn : @kernel.MutInd, pos : Array[Int]) => {
+  let last_chance = (
+    r : @kernel.GlobRef,
+    kn : @kernel.MutInd,
+    pos : Array[Int32],
+  ) => {
     @library.Nametab::basename_of_global(r) catch {
       @clib.NotFound => {
         let id = kn.label
@@ -670,22 +680,23 @@ fn safe_basename_of_globref_gen(table : Table?, r : @kernel.GlobRef) -> String {
     }
   }
   // [unsafe_lookup_ind table kn]; [None] for [Not_found]
-  let unsafe_lookup_ind = (table : Table, kn : @kernel.MutInd) => match
-    table.table.inductives.get(kn) {
-    None => None
-    Some(m) => {
-      let mut res = None
-      for _, v in m {
-        res = Some(v.1)
-        break
+  let unsafe_lookup_ind = (table : Table, kn : @kernel.MutInd) => {
+    match table.table.inductives.get(kn) {
+      None => None
+      Some(m) => {
+        let mut res = None
+        for _, v in m {
+          res = Some(v.1)
+          break
+        }
+        res
       }
-      res
     }
   }
   match r {
     ConstRef(kn) => kn.label
-    IndRef({ mind: kn, idx: 0 }) => kn.label
-    IndRef({ mind: kn, idx: i }) =>
+    IndRef({ mind: kn, idx: 0, }) => kn.label
+    IndRef({ mind: kn, idx: i, }) =>
       match table {
         None => last_chance(r, kn, [i])
         Some(table) =>
@@ -694,7 +705,7 @@ fn safe_basename_of_globref_gen(table : Table?, r : @kernel.GlobRef) -> String {
             None => last_chance(r, kn, [i])
           }
       }
-    ConstructRef({ ind: { mind: kn, idx: i }, idx: j }) =>
+    ConstructRef({ ind: { mind: kn, idx: i, }, idx: j, }) =>
       match table {
         None => last_chance(r, kn, [i, j])
         Some(table) =>
@@ -778,15 +789,18 @@ fn[T] err(loc? : @lib.Loc, s : @lib.Pp) -> T raise @lib.UserError {
 
 ///|
 /// [warn_extraction_axiom_to_realize]
-let warn_extraction_axiom_to_realize : @lib.WarnMsg[
-  @list.List[@kernel.GlobRef],
-] = @lib.CWarnings::create(
+let warn_extraction_axiom_to_realize : @lib.WarnMsg[@list.List[@kernel.GlobRef]] = @lib.CWarnings::create(
   name="extraction-axiom-to-realize",
   category=@lib.CoreCategories::extraction(),
   axioms => {
     let s = if axioms.length() == 1 { "axiom" } else { "axioms" }
-    @lib.strbrk("The following " + s + " must be realized in the extracted code:") +
-    @lib.hov(1, @lib.spc() + @lib.prlist_with_sep(@lib.spc, safe_pr_globref, axioms)) +
+    @lib.strbrk(
+      "The following " + s + " must be realized in the extracted code:",
+    ) +
+    @lib.hov(
+      1,
+      @lib.spc() + @lib.prlist_with_sep(@lib.spc, safe_pr_globref, axioms),
+    ) +
     @lib.str(".") +
     @lib.fnl()
   },
@@ -861,9 +875,9 @@ pub fn warning_axioms(table : Table) -> Unit raise {
     warn_extraction_logical_axiom.warn(log_axioms)
   }
   // [GlobRef.Map.bindings] (an HMap: the reverse of the sorted order)
-  let symbols = table.table.symbols.fold(init=@list.List([]), (acc, k, v) => acc.prepend(
-    (k, v),
-  ))
+  let symbols = table.table.symbols.fold(init=@list.List([]), (acc, k, v) => {
+    acc.prepend((k, v))
+  })
   if !symbols.is_empty() {
     warn_extraction_symbols.warn(symbols)
   }
@@ -874,13 +888,13 @@ pub fn warning_axioms(table : Table) -> Unit raise {
 let warn_extraction_opaque_accessed : @lib.WarnMsg[@lib.Pp] = @lib.CWarnings::create(
   name="extraction-opaque-accessed",
   category=@lib.CoreCategories::extraction(),
-  lst => @lib.strbrk("The extraction is currently set to bypass opacity, ") +
-    @lib.strbrk(
-      "the following opaque constant bodies have been accessed :",
-    ) +
+  lst => {
+    @lib.strbrk("The extraction is currently set to bypass opacity, ") +
+    @lib.strbrk("the following opaque constant bodies have been accessed :") +
     lst +
     @lib.str(".") +
-    @lib.fnl(),
+    @lib.fnl()
+  },
 )
 
 ///|
@@ -888,7 +902,8 @@ let warn_extraction_opaque_accessed : @lib.WarnMsg[@lib.Pp] = @lib.CWarnings::cr
 let warn_extraction_opaque_as_axiom : @lib.WarnMsg[@lib.Pp] = @lib.CWarnings::create(
   name="extraction-opaque-as-axiom",
   category=@lib.CoreCategories::extraction(),
-  lst => @lib.strbrk(
+  lst => {
+    @lib.strbrk(
       "The extraction now honors the opacity constraints by default, ",
     ) +
     @lib.strbrk(
@@ -900,7 +915,8 @@ let warn_extraction_opaque_as_axiom : @lib.WarnMsg[@lib.Pp] = @lib.CWarnings::cr
     @lib.strbrk(
       "If necessary, use \"Set Extraction AccessOpaque\" to change this.",
     ) +
-    @lib.fnl(),
+    @lib.fnl()
+  },
 )
 
 ///|
@@ -984,7 +1000,7 @@ pub fn warning_ambiguous_name(
 
 ///|
 /// [error_axiom_scheme ?loc r i]
-pub fn[T] error_axiom_scheme(loc? : @lib.Loc, r : Global, i : Int) -> T raise {
+pub fn[T] error_axiom_scheme(loc? : @lib.Loc, r : Global, i : Int32) -> T raise {
   err(
     loc?,
     @lib.str("The type scheme axiom ") +
@@ -1014,9 +1030,13 @@ pub fn check_inside_section() -> Unit raise {
 let warn_extraction_reserved_identifier : @lib.WarnMsg[String] = @lib.CWarnings::create(
   name="extraction-reserved-identifier",
   category=@lib.CoreCategories::extraction(),
-  s => @lib.strbrk(
-    "The identifier " + s + " contains __ which is reserved for the extraction",
-  ),
+  s => {
+    @lib.strbrk(
+      "The identifier " +
+      s +
+      " contains __ which is reserved for the extraction",
+    )
+  },
 )
 
 ///|
@@ -1081,7 +1101,7 @@ pub fn[T] error_no_module_expr(mp : @kernel.ModPath) -> T raise {
 /// [error_singleton_become_prop ind]
 pub fn[T] error_singleton_become_prop(ind : @kernel.Inductive) -> T raise {
   // Should be fine, only used for printing and with template poly inductives
-  let ind = { glob: IndRef(ind), inst: InfvInst::empty() }
+  let ind = { glob: IndRef(ind), inst: InfvInst::empty(), }
   err(
     @lib.str("The informative inductive type ") +
     safe_pr_global(ind) +
@@ -1089,13 +1109,9 @@ pub fn[T] error_singleton_become_prop(ind : @kernel.Inductive) -> T raise {
     @lib.str(".") +
     @lib.fnl() +
     @lib.str("This happens when a sort-polymorphic singleton inductive type\n") +
-    @lib.str(
-      "has logical parameters, such as (I,I) : (True * True) : Prop.\n",
-    ) +
+    @lib.str("has logical parameters, such as (I,I) : (True * True) : Prop.\n") +
     @lib.str("Extraction cannot handle this situation yet.\n") +
-    @lib.str(
-      "Instead, use a sort-monomorphic type such as (True /\\ True)\n",
-    ) +
+    @lib.str("Instead, use a sort-monomorphic type such as (True /\\ True)\n") +
     @lib.str("or extract to Haskell."),
   )
 }
@@ -1244,16 +1260,14 @@ fn[T] error_remaining_implicit(k : KillReason) -> T raise {
 let warn_extraction_remaining_implicit : @lib.WarnMsg[String] = @lib.CWarnings::create(
   name="extraction-remaining-implicit",
   category=@lib.CoreCategories::extraction(),
-  s => @lib.strbrk(
-      "At least an implicit occurs after extraction : " + s + ".",
-    ) +
+  s => {
+    @lib.strbrk("At least an implicit occurs after extraction : " + s + ".") +
     @lib.fnl() +
-    @lib.strbrk(
-      "Extraction SafeImplicits is unset, extracting nonetheless,",
-    ) +
+    @lib.strbrk("Extraction SafeImplicits is unset, extracting nonetheless,") +
     @lib.strbrk(
       "but this code is potentially unsafe, please review it manually.",
-    ),
+    )
+  },
 )
 
 ///|
@@ -1271,7 +1285,11 @@ pub fn check_loaded_modfile(mp : @kernel.ModPath) -> Unit raise {
       if !@vernac.Library::library_is_loaded(dp) {
         match base_mp(extraction_current_mp()) {
           MPfile(dp_) if dp != dp_ =>
-            err(@lib.str("Please load library ") + dp.print() + @lib.str(" first."))
+            err(
+              @lib.str("Please load library ") +
+              dp.print() +
+              @lib.str(" first."),
+            )
           _ => ()
         }
       }

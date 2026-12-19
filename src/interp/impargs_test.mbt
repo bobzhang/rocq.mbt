@@ -7,7 +7,7 @@ fn imp_t_id_ref() -> @kernel.GlobRef {
 
 ///|
 fn imp_t_list_ind() -> @kernel.Inductive {
-  { mind: it_kn("list"), idx: 0 }
+  { mind: it_kn("list"), idx: 0, }
 }
 
 ///|
@@ -248,11 +248,7 @@ test "impargs: list manipulation functions" {
   assert_eq(dropped.1.length(), 2)
   assert_eq(@interp.positions_of_implicits(dropped).length(), 0)
   assert_true(@interp.is_nondep_implicit(1, sts) == false)
-  let (p1, p2) = @interp.impargs_for_proj(
-    nexpectedparams=1,
-    nextraargs=1,
-    sts,
-  )
+  let (p1, p2) = @interp.impargs_for_proj(nexpectedparams=1, nextraargs=1, sts)
   assert_eq(p1.length(), 2)
   assert_eq(p2.length(), 1)
   match

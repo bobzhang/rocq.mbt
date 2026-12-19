@@ -58,7 +58,7 @@ fn default_transparent_state(_env : @kernel.Env) -> @kernel.TransparentState {
 /// [Evarconv.default_flags_of ?subterm_ts ts]: the default subterm
 /// transparent state is no unfoldings.
 pub fn default_flags_of(
-  subterm_ts? : @kernel.TransparentState = @kernel.transparent_state_empty,
+  subterm_ts~ : @kernel.TransparentState = @kernel.transparent_state_empty,
   ts : @kernel.TransparentState,
 ) -> UnifyFlags {
   {
@@ -131,7 +131,7 @@ fn generic_unit_judge(s : @kernel.Sort) -> @kernel.Judgment {
     name: Name("A"),
     relevance: @engine.ERelevance::relevant(),
   }
-  let na2 : @kernel.BinderAnnot = { name: Name("H"), relevance: r }
+  let na2 : @kernel.BinderAnnot = { name: Name("H"), relevance: r, }
   @kernel.make_judge(
     @engine.mk_lambda(
       na1,
@@ -264,11 +264,13 @@ fn eval_flexible_term(
             guard args_red.length() == args.length() else {
               abort("Evarconv.eval_flexible_term: List.map2")
             }
-            let args = args.mapi((i, arg) => match args_red[i] {
-              Kparam | Karg => arg
-              Kwhnf => {
-                let flags = @kernel.red_all.add_transparent(ts)
-                clos_whd_flags(flags, env, evd, arg)
+            let args = args.mapi((i, arg) => {
+              match args_red[i] {
+                Kparam | Karg => arg
+                Kwhnf => {
+                  let flags = @kernel.red_all.add_transparent(ts)
+                  clos_whd_flags(flags, env, evd, arg)
+                }
               }
             })
             match cred_native_red_prim(env, evd, op, u, args) {
@@ -284,12 +286,14 @@ fn eval_flexible_term(
             }
             try {
               let rhs_stack = apply_rules(
-                (ctx, st) => whd_betaiota_deltazeta_for_iota_state(
-                  ts,
-                  env.push_rel_context(ctx),
-                  evd,
-                  st,
-                ),
+                (ctx, st) => {
+                  whd_betaiota_deltazeta_for_iota_state(
+                    ts,
+                    env.push_rel_context(ctx),
+                    evd,
+                    st,
+                  )
+                },
                 env,
                 evd,
                 u,
@@ -339,7 +343,7 @@ priv enum FlexKind {
   FkRigid
   /// reducible but not necessarily reduced
   MaybeFlexible(State)
-  Flexible((Int, @clib.SList[@kernel.Constr]))
+  Flexible((Int32, @clib.SList[@kernel.Constr]))
 }
 
 ///|
@@ -446,7 +450,7 @@ pub fn[A, B] occur_rigidly(
   flags : UnifyFlags,
   env : A,
   evd : @engine.EvarMap,
-  ev : (Int, B),
+  ev : (Int32, B),
   t : @kernel.Constr,
 ) -> Bool {
   ignore(env)
@@ -455,7 +459,8 @@ pub fn[A, B] occur_rigidly(
     match @engine.kind(evd, t) {
       App(f, c) =>
         match aux(f) {
-          OccRigid(b) => OccRigid(b || c.iter().any(x => rigid_normal_occ(aux(x))))
+          OccRigid(b) =>
+            OccRigid(b || c.iter().any(x => rigid_normal_occ(aux(x))))
           OccNormal(b) =>
             OccNormal(b || c.iter().any(x => rigid_normal_occ(aux(x))))
           OccReducible => OccReducible
@@ -527,7 +532,11 @@ pub fn[A, B] occur_rigidly(
 pub type EvarconvHook = (
   @kernel.Env,
   @engine.EvarMap,
-  ((@kernel.Constant, @kernel.Instance), @list.List[@kernel.Constr]?, @kernel.Constr),
+  (
+    (@kernel.Constant, @kernel.Instance),
+    @list.List[@kernel.Constr]?,
+    @kernel.Constr,
+  ),
   (@kernel.Constr, @list.List[@kernel.Constr]),
 ) -> (@engine.EvarMap, CanonicalSolution)? raise
 
@@ -541,15 +550,13 @@ pub let all_hooks : Ref[@sorted_map.SortedMap[String, EvarconvHook]] = Ref(
 /// [register_hook ~name ?override h]
 pub fn register_hook(
   name~ : String,
-  override_? : Bool = false,
+  override_~ : Bool = false,
   h : EvarconvHook,
 ) -> Unit raise {
   if !override_ && all_hooks.val.contains(name) {
     @lib.anomaly(
       label="CanonicalSolution.register_hook",
-      @lib.str("Hook already registered: \"") +
-      @lib.str(name) +
-      @lib.str("\"."),
+      @lib.str("Hook already registered: \"") + @lib.str(name) + @lib.str("\"."),
     )
   }
   all_hooks.val = all_hooks.val.insert(name, h)
@@ -635,7 +642,11 @@ fn pr_cs_constr_list(
 }
 
 ///|
-fn pr_cs_stack(env : @kernel.Env, sigma : @engine.EvarMap, sk : Stack) -> @lib.Pp {
+fn pr_cs_stack(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  sk : Stack,
+) -> @lib.Pp {
   @lib.hov(1, stack_pr(c => pr_cs_constr(env, sigma, c), sk))
 }
 
@@ -646,10 +657,9 @@ fn pr_cs_field(label : String, pp : @lib.Pp) -> @lib.Pp {
 
 ///|
 fn debug_canonical_unification(pp : () -> @lib.Pp raise) -> Unit raise {
-  debug_canonical_structures(() => @lib.v(
-    0,
-    @lib.str("unification:") + @lib.fnl() + pp(),
-  ))
+  debug_canonical_structures(() => {
+    @lib.v(0, @lib.str("unification:") + @lib.fnl() + pp())
+  })
 }
 
 ///|
@@ -669,7 +679,11 @@ fn refold_proj(sigma : @engine.EvarMap, appr : State) -> State? {
 /// [known_stack_failure tried sk sk']: [tried] are the stacks of a
 /// first-order unification of a pending projection which failed: stacks
 /// ending with them would fail again.
-fn known_stack_failure(tried : (Stack, Stack)?, sk : Stack, sk2 : Stack) -> Bool {
+fn known_stack_failure(
+  tried : (Stack, Stack)?,
+  sk : Stack,
+  sk2 : Stack,
+) -> Bool {
   match tried {
     None => false
     Some((sk0, sk02)) => {
@@ -700,7 +714,7 @@ fn has_stuck_proj(sk : Stack) -> Bool {
 /// [fold_proj_value sigma ~nextra (t, sk)] (see the OCaml comment).
 fn fold_proj_value(
   sigma : @engine.EvarMap,
-  nextra~ : Int,
+  nextra~ : Int32,
   appr : State,
 ) -> State {
   match refold_proj(sigma, appr) {
@@ -714,7 +728,7 @@ fn fold_proj_value(
             Some((p, r)) =>
               match stack_strip_n_app(p.npars, sk) {
                 Some((_params, c, sk)) if stack_args_size(sk) >= nextra =>
-                  (@engine.mk_proj({ repr: p, unfolded: false }, r, c), sk)
+                  (@engine.mk_proj({ repr: p, unfolded: false, }, r, c), sk)
                 Some(_) | None => appr
               }
           }
@@ -746,14 +760,14 @@ pub type ConvRecordResult = (
   (@list.List[@kernel.Constr], @list.List[@kernel.Constr]),
   (Stack, Stack),
   @kernel.Constr,
-  (Int?, @kernel.Constr),
+  (Int32?, @kernel.Constr),
 )
 
 ///|
 /// [decompose_proj ?metas env sigma (t1, sk1)]: [None] is OCaml's
 /// [Not_found].
 pub fn decompose_proj(
-  metas? : (Int) -> @kernel.Constr?,
+  metas? : (Int32) -> @kernel.Constr?,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   appr1 : State,
@@ -779,9 +793,11 @@ pub fn decompose_proj(
   let (params1, c1, extra_args1) = match arg {
     Some(c) => {
       // A primitive projection applied to c
-      let meta_type = (mv : Int) => match metas {
-        None => None
-        Some(metas) => metas(mv)
+      let meta_type = (mv : Int32) => {
+        match metas {
+          None => None
+          Some(metas) => metas(mv)
+        }
       }
       let ty = get_type_of(metas=meta_type, lax=true, env, sigma, c) catch {
         RetypeError(_) => return None
@@ -816,24 +832,26 @@ pub fn check_conv_record(
 ) -> ConvRecordResult? raise {
   let ((proji, u), (params1, c1, extra_args1)) = proj
   let (t2, sk2) = appr2
-  debug_canonical_unification(() => @lib.v(
-    0,
-    @lib.str("try canonical projection") +
-    @lib.fnl() +
-    pr_cs_field(
-      "projection",
-      @library.Nametab::pr_global_env(
-        @sorted_set.SortedSet::empty(),
-        ConstRef(proji),
-      ),
-    ) +
-    @lib.fnl() +
-    pr_cs_field("record argument", pr_cs_constr(env, sigma, c1)) +
-    @lib.fnl() +
-    pr_cs_field("rhs head", pr_cs_constr(env, sigma, t2)) +
-    @lib.fnl() +
-    pr_cs_field("rhs stack", pr_cs_stack(env, sigma, sk2)),
-  ))
+  debug_canonical_unification(() => {
+    @lib.v(
+      0,
+      @lib.str("try canonical projection") +
+      @lib.fnl() +
+      pr_cs_field(
+        "projection",
+        @library.Nametab::pr_global_env(
+          @sorted_set.SortedSet::empty(),
+          ConstRef(proji),
+        ),
+      ) +
+      @lib.fnl() +
+      pr_cs_field("record argument", pr_cs_constr(env, sigma, c1)) +
+      @lib.fnl() +
+      pr_cs_field("rhs head", pr_cs_constr(env, sigma, t2)) +
+      @lib.fnl() +
+      pr_cs_field("rhs stack", pr_cs_stack(env, sigma, sk2)),
+    )
+  })
   let (h2, sk2_) = @engine.decompose_app_e(sigma, shrink_eta(sigma, t2))
   let sk2 = stack_append_app(sk2_, sk2)
   let nextra = stack_args_size(extra_args1)
@@ -849,11 +867,9 @@ pub fn check_conv_record(
   // application of the constant to the parameters and the record.
   let (t2, h2, sk2) = match @engine.kind(sigma, h2) {
     Proj(p, _, c) => {
-      let has = (key : ValuePattern) => CanonicalSolution::find(env, sigma, (
-          ConstRef(proji),
-          key,
-        ))
-        is Some(_)
+      let has = (key : ValuePattern) => {
+        CanonicalSolution::find(env, sigma, (ConstRef(proji), key)) is Some(_)
+      }
       let cst = env.projection_repr_constant(p.repr)
       if !has(Proj_cs(p.repr)) && has(Const_cs(ConstRef(cst))) {
         try expand_projection(env, sigma, p, c, @list.List([])) catch {
@@ -877,16 +893,20 @@ pub fn check_conv_record(
   let (args2, extra_args2) = if k == 0 {
     (@list.List([]), sk2)
   } else if k < 0 {
-    debug_canonical_unification(() => @lib.str(
-      "reject canonical projection: rhs has fewer arguments than projection context",
-    ))
+    debug_canonical_unification(() => {
+      @lib.str(
+        "reject canonical projection: rhs has fewer arguments than projection context",
+      )
+    })
     return None
   } else {
     match stack_strip_n_app(k - 1, sk2) {
       None => {
-        debug_canonical_unification(() => @lib.str(
-          "reject canonical projection: cannot split rhs application stack",
-        ))
+        debug_canonical_unification(() => {
+          @lib.str(
+            "reject canonical projection: cannot split rhs application stack",
+          )
+        })
         return None
       }
       Some((l2, el, s2)) => {
@@ -902,24 +922,28 @@ pub fn check_conv_record(
     @engine.DestKO => (Default_cs, None, @list.List([]))
   }
   let observed = k + args2p.length()
-  debug_canonical_unification(() => @lib.v(
-    0,
-    @lib.str("canonical projection rhs key") +
-    @lib.fnl() +
-    pr_cs_field("key", ValuePattern::print(pat)) +
-    @lib.fnl() +
-    pr_cs_field("key args", pr_cs_constr_list(env, sigma, args2p)) +
-    @lib.fnl() +
-    pr_cs_field("available rhs args", @lib.int(observed)),
-  ))
-  let find_solution = (pat : ValuePattern) => match
-    CanonicalSolution::find(env, sigma, (ConstRef(proji), pat)) {
-    None => {
-      debug_canonical_unification(() => @lib.str("no canonical entry for key ") +
-        ValuePattern::print(pat))
-      None
+  debug_canonical_unification(() => {
+    @lib.v(
+      0,
+      @lib.str("canonical projection rhs key") +
+      @lib.fnl() +
+      pr_cs_field("key", ValuePattern::print(pat)) +
+      @lib.fnl() +
+      pr_cs_field("key args", pr_cs_constr_list(env, sigma, args2p)) +
+      @lib.fnl() +
+      pr_cs_field("available rhs args", @lib.int(observed)),
+    )
+  })
+  let find_solution = (pat : ValuePattern) => {
+    match CanonicalSolution::find(env, sigma, (ConstRef(proji), pat)) {
+      None => {
+        debug_canonical_unification(() => {
+          @lib.str("no canonical entry for key ") + ValuePattern::print(pat)
+        })
+        None
+      }
+      Some((sigma, solution)) => Some((sigma, solution))
     }
-    Some((sigma, solution)) => Some((sigma, solution))
   }
   let accept_solution = (
     default_ : Bool,
@@ -930,58 +954,65 @@ pub fn check_conv_record(
     let (sigma, solution) = r
     let expected = solution.cvalue_arguments.length()
     if (default_ && expected == 0) || (!default_ && expected == observed) {
-      debug_canonical_unification(() => @lib.v(
-        0,
-        @lib.str("selected canonical entry") +
-        @lib.fnl() +
-        pr_cs_field("key", ValuePattern::print(pat)) +
-        @lib.fnl() +
-        pr_cs_field("instance", pr_cs_constr(env, sigma, solution.constant)) +
-        @lib.fnl() +
-        pr_cs_field("registered body", pr_cs_constr(env, sigma, solution.body)) +
-        @lib.fnl() +
-        pr_cs_field(
-          "stored key args",
-          pr_cs_constr_list(env, sigma, solution.cvalue_arguments),
-        ) +
-        @lib.fnl() +
-        pr_cs_field(
-          "matched rhs args",
-          pr_cs_constr_list(env, sigma, effective_args),
-        ),
-      ))
+      debug_canonical_unification(() => {
+        @lib.v(
+          0,
+          @lib.str("selected canonical entry") +
+          @lib.fnl() +
+          pr_cs_field("key", ValuePattern::print(pat)) +
+          @lib.fnl() +
+          pr_cs_field("instance", pr_cs_constr(env, sigma, solution.constant)) +
+          @lib.fnl() +
+          pr_cs_field(
+            "registered body",
+            pr_cs_constr(env, sigma, solution.body),
+          ) +
+          @lib.fnl() +
+          pr_cs_field(
+            "stored key args",
+            pr_cs_constr_list(env, sigma, solution.cvalue_arguments),
+          ) +
+          @lib.fnl() +
+          pr_cs_field(
+            "matched rhs args",
+            pr_cs_constr_list(env, sigma, effective_args),
+          ),
+        )
+      })
       Some((r, effective_args))
     } else {
-      debug_canonical_unification(() => @lib.v(
-        0,
-        @lib.str("reject canonical entry") +
-        @lib.fnl() +
-        pr_cs_field("key", ValuePattern::print(pat)) +
-        @lib.fnl() +
-        pr_cs_field("instance", pr_cs_constr(env, sigma, solution.constant)) +
-        @lib.fnl() +
-        pr_cs_field("expected stored key args", @lib.int(expected)) +
-        @lib.fnl() +
-        pr_cs_field("observed rhs args", @lib.int(observed)),
-      ))
+      debug_canonical_unification(() => {
+        @lib.v(
+          0,
+          @lib.str("reject canonical entry") +
+          @lib.fnl() +
+          pr_cs_field("key", ValuePattern::print(pat)) +
+          @lib.fnl() +
+          pr_cs_field("instance", pr_cs_constr(env, sigma, solution.constant)) +
+          @lib.fnl() +
+          pr_cs_field("expected stored key args", @lib.int(expected)) +
+          @lib.fnl() +
+          pr_cs_field("observed rhs args", @lib.int(observed)),
+        )
+      })
       None
     }
   }
   let try_hooks = () => {
-    debug_canonical_unification(() => @lib.str(
-      "no canonical entry selected; trying hooks",
-    ))
+    debug_canonical_unification(() => {
+      @lib.str("no canonical entry selected; trying hooks")
+    })
     match apply_hooks(env, sigma, ((proji, u), params1, c1), (t2, args2)) {
       Some(r) => {
-        debug_canonical_unification(() => @lib.str(
-          "canonical hook selected an entry",
-        ))
+        debug_canonical_unification(() => {
+          @lib.str("canonical hook selected an entry")
+        })
         Some((r, args2p.concat(args2)))
       }
       None => {
-        debug_canonical_unification(() => @lib.str(
-          "no canonical hook selected an entry",
-        ))
+        debug_canonical_unification(() => {
+          @lib.str("no canonical hook selected an entry")
+        })
         None
       }
     }
@@ -1050,14 +1081,17 @@ fn join_failures(
 
 ///|
 /// [ise_try evd fs]
-fn ise_try(evd : @engine.EvarMap, l : Array[IseStep]) -> UnificationResult raise {
-  fn go(i : Int) -> UnificationResult raise {
+fn ise_try(
+  evd : @engine.EvarMap,
+  l : Array[IseStep],
+) -> UnificationResult raise {
+  fn go(i : Int32) -> UnificationResult raise {
     if i >= l.length() {
       abort("Evarconv.ise_try")
     } else if i == l.length() - 1 {
-      (l[i])(evd)
+      l[i](evd)
     } else {
-      match (l[i])(evd) {
+      match l[i](evd) {
         Success(_) as x => x
         UnifFailure(evd1, e1) =>
           match go(i + 1) {
@@ -1076,16 +1110,19 @@ fn ise_try(evd : @engine.EvarMap, l : Array[IseStep]) -> UnificationResult raise
 
 ///|
 /// [ise_and evd fs]
-fn ise_and(evd : @engine.EvarMap, l : Array[IseStep]) -> UnificationResult raise {
+fn ise_and(
+  evd : @engine.EvarMap,
+  l : Array[IseStep],
+) -> UnificationResult raise {
   guard l.length() > 0 else { abort("Evarconv.ise_and") }
   let mut i = evd
   for k in 0..<(l.length() - 1) {
-    match (l[k])(i) {
+    match l[k](i) {
       Success(i2) => i = i2
       UnifFailure(_) as x => return x
     }
   }
-  (l[l.length() - 1])(i)
+  l[l.length() - 1](i)
 }
 
 ///|
@@ -1220,12 +1257,12 @@ fn compare_constructor_instances(
 /// [application]
 priv enum Application {
   FullyApplied
-  NumArgs(Int)
+  NumArgs(Int32)
 }
 
 ///|
 /// [is_applied o n]
-fn is_applied(o : Application, n : Int) -> Bool {
+fn is_applied(o : Application, n : Int32) -> Bool {
   match o {
     FullyApplied => true
     NumArgs(m) => m == n
@@ -1242,16 +1279,21 @@ fn compare_heads_gen(
   term : @kernel.Constr,
   term2 : @kernel.Constr,
 ) -> UnificationResult raise {
-  let check_strict = (evd : @engine.EvarMap, u : @kernel.Instance, u2 : @kernel.Instance) => {
-    let (qcst, ucst) = @kernel.enforce_eq_instances(u, u2, (
-      @sorted_set.SortedSet::empty(),
-      @sorted_set.SortedSet::empty(),
-    ))
+  let check_strict = (
+    evd : @engine.EvarMap,
+    u : @kernel.Instance,
+    u2 : @kernel.Instance,
+  ) => {
+    let (qcst, ucst) = @kernel.enforce_eq_instances(
+      u,
+      u2,
+      (@sorted_set.SortedSet::empty(), @sorted_set.SortedSet::empty()),
+    )
     try {
       let evd = evd.add_univ_constraints(ucst)
-      let qcst = qcst.fold(init=@engine.UnivProblemSet::empty(), (accu, q) => accu.add(
-        QEq(q.0, q.1),
-      ))
+      let qcst = qcst.fold(init=@engine.UnivProblemSet::empty(), (accu, q) => {
+        accu.add(QEq(q.0, q.1))
+      })
       let evd = evd.add_constraints(qcst)
       Success(evd)
     } catch {
@@ -1339,16 +1381,18 @@ fn ise_stack2(
     revsk1 : Stack,
     revsk2 : Stack,
   ) -> ((Stack, Stack)?, UnificationResult) raise {
-    let fail = (x : UnificationResult) => if deep {
-      (Some((revsk1.rev(), revsk2.rev())), Success(i))
-    } else {
-      (None, x)
+    let fail = (x : UnificationResult) => {
+      if deep {
+        (Some((revsk1.rev(), revsk2.rev())), Success(i))
+      } else {
+        (None, x)
+      }
     }
     match (revsk1, revsk2) {
       (Empty, Empty) => (None, Success(i))
       (More(SCase(cse1), tail=q1), More(SCase(cse2), tail=q2)) => {
-        let (ci1, u1, pms1, ((t1, _)), br1) = stack_expand_case(env, evd, cse1)
-        let (ci2, u2, pms2, ((t2, _)), br2) = stack_expand_case(env, evd, cse2)
+        let (ci1, u1, pms1, (t1, _), br1) = stack_expand_case(env, evd, cse1)
+        let (ci2, u2, pms2, (t2, _), br2) = stack_expand_case(env, evd, cse2)
         let hd1 = @engine.mk_ind_u(ci1.ind, u1)
         let hd2 = @engine.mk_ind_u(ci2.ind, u2)
         let fctx = (
@@ -1377,18 +1421,22 @@ fn ise_stack2(
         if fix1.index == fix2.index && fix1.recindxs == fix2.recindxs {
           match
             ise_and(i, [
-              i => ise_array2(
-                i,
-                (ii, a, b) => f(env, ii, CONV, a, b),
-                fix1.decl.types,
-                fix2.decl.types,
-              ),
-              i => ise_array2(
-                i,
-                (ii, a, b) => f(env.push_rec_types(fix1.decl), ii, CONV, a, b),
-                fix1.decl.bodies,
-                fix2.decl.bodies,
-              ),
+              i => {
+                ise_array2(
+                  i,
+                  (ii, a, b) => f(env, ii, CONV, a, b),
+                  fix1.decl.types,
+                  fix2.decl.types,
+                )
+              },
+              i => {
+                ise_array2(
+                  i,
+                  (ii, a, b) => f(env.push_rec_types(fix1.decl), ii, CONV, a, b),
+                  fix1.decl.bodies,
+                  fix2.decl.bodies,
+                )
+              },
               i => ise_stack2(no_app, env, i, f, a1, a2).1,
             ]) {
             Success(i2) => ise_rev_stack2(true, i2, q1, q2)
@@ -1431,8 +1479,8 @@ fn exact_ise_stack2(
     match (revsk1, revsk2) {
       (Empty, Empty) => Success(i)
       (More(SCase(cse1), tail=q1), More(SCase(cse2), tail=q2)) => {
-        let (ci1, u1, pms1, ((t1, _)), br1) = stack_expand_case(env, evd, cse1)
-        let (ci2, u2, pms2, ((t2, _)), br2) = stack_expand_case(env, evd, cse2)
+        let (ci1, u1, pms1, (t1, _), br1) = stack_expand_case(env, evd, cse1)
+        let (ci2, u2, pms2, (t2, _), br2) = stack_expand_case(env, evd, cse2)
         let hd1 = @engine.mk_ind_u(ci1.ind, u1)
         let hd2 = @engine.mk_ind_u(ci2.ind, u2)
         let fctx = (
@@ -1452,18 +1500,22 @@ fn exact_ise_stack2(
         if fix1.index == fix2.index && fix1.recindxs == fix2.recindxs {
           ise_and(i, [
             i => ise_rev_stack2(i, q1, q2),
-            i => ise_array2(
-              i,
-              (ii, a, b) => f(env, ii, CONV, a, b),
-              fix1.decl.types,
-              fix2.decl.types,
-            ),
-            i => ise_array2(
-              i,
-              (ii, a, b) => f(env.push_rec_types(fix1.decl), ii, CONV, a, b),
-              fix1.decl.bodies,
-              fix2.decl.bodies,
-            ),
+            i => {
+              ise_array2(
+                i,
+                (ii, a, b) => f(env, ii, CONV, a, b),
+                fix1.decl.types,
+                fix2.decl.types,
+              )
+            },
+            i => {
+              ise_array2(
+                i,
+                (ii, a, b) => f(env.push_rec_types(fix1.decl), ii, CONV, a, b),
+                fix1.decl.bodies,
+                fix2.decl.bodies,
+              )
+            },
             i => exact_ise_stack2(env, i, f, a1, a2),
           ])
         } else {
@@ -1499,7 +1551,7 @@ fn exact_ise_stack2(
 pub fn compare_heads(
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  nargs~ : Int,
+  nargs~ : Int32,
   term : @kernel.Constr,
   term2 : @kernel.Constr,
 ) -> UnificationResult raise {
@@ -1509,16 +1561,18 @@ pub fn compare_heads(
 ///|
 /// [conv_fun f flags on_types]
 pub fn conv_fun(f : UnifyFun) -> Unifier {
-  (flags, on_types, env, evd, pbty, term1, term2) => match on_types {
-    TypeUnification => {
-      let flags = {
-        ..default_flags(env),
-        with_cs: flags.with_cs,
-        allowed_evars: flags.allowed_evars,
+  (flags, on_types, env, evd, pbty, term1, term2) => {
+    match on_types {
+      TypeUnification => {
+        let flags = {
+          ..default_flags(env),
+          with_cs: flags.with_cs,
+          allowed_evars: flags.allowed_evars,
+        }
+        f(flags, env, evd, pbty, term1, term2)
       }
-      f(flags, env, evd, pbty, term1, term2)
+      TermUnification => f(flags, env, evd, pbty, term1, term2)
     }
-    TermUnification => f(flags, env, evd, pbty, term1, term2)
   }
 }
 
@@ -1534,7 +1588,7 @@ fn infer_conv_noticing_evars(
   t2 : @kernel.Constr,
 ) -> UnificationResult? raise {
   let has_evar : Ref[Bool] = Ref(false)
-  let evar_expand = (evk : Int, args : @clib.SList[@kernel.Constr]) => {
+  let evar_expand = (evk : Int32, args : @clib.SList[@kernel.Constr]) => {
     let v = sigma.existential_expand_value0((evk, args))
     match v {
       EvarUndefined(_) => has_evar.val = true
@@ -1544,30 +1598,16 @@ fn infer_conv_noticing_evars(
   }
   let evar_handler = { ..sigma.evar_handler(), evar_expand, }
   let conv : Genconv = {
-    genconv_problems: (pb, l2r, _sigma, ts, env, st, cmp, x, y) => @kernel.generic_conv(
-      pb,
-      l2r~,
-      ts,
-      env,
-      evars=evar_handler,
-      st,
-      cmp,
-      x,
-      y,
-    ),
-    genconv_sigma: (pb, l2r, _sigma, ts, env, st, cmp, x, y) => @kernel.generic_conv(
-      pb,
-      l2r~,
-      ts,
-      env,
-      evars=evar_handler,
-      st,
-      cmp,
-      x,
-      y,
-    ),
+    genconv_problems: (pb, l2r, _sigma, ts, env, st, cmp, x, y) => {
+      @kernel.generic_conv(pb, l2r~, ts, env, evars=evar_handler, st, cmp, x, y)
+    },
+    genconv_sigma: (pb, l2r, _sigma, ts, env, st, cmp, x, y) => {
+      @kernel.generic_conv(pb, l2r~, ts, env, evars=evar_handler, st, cmp, x, y)
+    },
   }
-  try infer_conv_gen(conv, catch_incon=false, pb~, ts~, env, sigma, t1, t2) catch {
+  try
+    infer_conv_gen(conv, catch_incon=false, pb~, ts~, env, sigma, t1, t2)
+  catch {
     @kernel.UniverseInconsistency(_) as e =>
       if has_evar.val {
         None
@@ -1607,15 +1647,15 @@ struct CsKeysCache {
 /// [Cs_keys_cache.empty ()]
 fn CsKeysCache::empty() -> CsKeysCache {
   {
-    left: { queue: [], map: @sorted_map.SortedMap::empty() },
-    right: { queue: [], map: @sorted_map.SortedMap::empty() },
+    left: { queue: [], map: @sorted_map.SortedMap::empty(), },
+    right: { queue: [], map: @sorted_map.SortedMap::empty(), },
   }
 }
 
 ///|
 /// [Cs_keys_cache.flip]
 fn CsKeysCache::flip(self : CsKeysCache) -> CsKeysCache {
-  { left: self.right, right: self.left }
+  { left: self.right, right: self.left, }
 }
 
 ///|
@@ -1662,7 +1702,10 @@ fn cs_keys_add_left(
       let k = k.canonize()
       if !c.left.map.contains(k) {
         c.left.queue.push(k)
-        { ..c, left: { queue: c.left.queue, map: c.left.map.insert(k, appr) } }
+        {
+          ..c,
+          left: { queue: c.left.queue, map: c.left.map.insert(k, appr), },
+        }
       } else {
         c
       }

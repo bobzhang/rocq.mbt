@@ -1,12 +1,12 @@
 // Tests of genprint.mbt and pputils.mbt.
 
 ///|
-let gpt_wit : @pretyping.GenargType[Int, Int, @pretyping.Empty] = @pretyping.Genarg::make0(
+let gpt_wit : @pretyping.GenargType[Int32, Int32, @pretyping.Empty] = @pretyping.Genarg::make0(
   "gpt_test_arg",
 )
 
 ///|
-let gpt_unregistered_wit : @pretyping.GenargType[Int, Int, @pretyping.Empty] = @pretyping.Genarg::make0(
+let gpt_unregistered_wit : @pretyping.GenargType[Int32, Int32, @pretyping.Empty] = @pretyping.Genarg::make0(
   "gpt_unregistered_arg",
 )
 
@@ -21,14 +21,18 @@ fn gpt_setup() -> @kernel.Env raise {
     @printing.register_noval_print0(
       gpt_wit,
       n => PrinterBasic((_, _) => @lib.str("#" + n.to_string())),
-      n => PrinterNeedsLevel({
-        default_already_surrounded: LevelLe(200),
-        default_ensure_surrounded: LevelLt(0),
-        printer: (_, _, lev) => match lev {
-          LevelLe(200) => @lib.str("g" + n.to_string())
-          _ => @lib.str("(g" + n.to_string() + ")")
-        },
-      }),
+      n => {
+        PrinterNeedsLevel({
+          default_already_surrounded: LevelLe(200),
+          default_ensure_surrounded: LevelLt(0),
+          printer: (_, _, lev) => {
+            match lev {
+              LevelLe(200) => @lib.str("g" + n.to_string())
+              _ => @lib.str("(g" + n.to_string() + ")")
+            }
+          },
+        })
+      },
     )
   }
   env
@@ -38,13 +42,12 @@ fn gpt_setup() -> @kernel.Env raise {
 test "genprint: generic printers" {
   let env = gpt_setup()
   let sigma = @engine.EvarMap::from_env(env)
-  let raw = (n : Int) => @pretyping.Genarg::in_gen(
-    @pretyping.Genarg::rawwit(gpt_wit),
-    n,
-  )
-  let pr = (g : @pretyping.GenericArgument[@pretyping.RLevel]) => @lib.string_of_ppcmds(
-    @printing.pr_raw_generic(env, sigma, g),
-  )
+  let raw = (n : Int32) => {
+    @pretyping.Genarg::in_gen(@pretyping.Genarg::rawwit(gpt_wit), n)
+  }
+  let pr = (g : @pretyping.GenericArgument[@pretyping.RLevel]) => {
+    @lib.string_of_ppcmds(@printing.pr_raw_generic(env, sigma, g))
+  }
   assert_eq(pr(raw(3)), "#3")
   // lists are printed as sequences, options with nothing for None
   let l = @pretyping.Genarg::in_gen(

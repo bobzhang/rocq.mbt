@@ -2,7 +2,7 @@
 // decls.mbt.
 
 ///|
-fn dgt_loc(b : Int, e : Int) -> @lib.Loc {
+fn dgt_loc(b : Int32, e : Int32) -> @lib.Loc {
   @lib.Loc::make_loc(b, e)
 }
 
@@ -62,8 +62,16 @@ test "dumpglob: glob file output" {
   @interp.push_output(File("dgt.glob"))
   assert_true(@interp.dump())
   @interp.dump_string("hello\n")
-  @interp.dump_definition(@lib.CAst::make(loc=dgt_loc(3, 7), "foo"), false, "def")
-  @interp.dump_constraint(@lib.CAst::make(loc=dgt_loc(1, 2), Anonymous), false, "x")
+  @interp.dump_definition(
+    @lib.CAst::make(loc=dgt_loc(3, 7), "foo"),
+    false,
+    "def",
+  )
+  @interp.dump_constraint(
+    @lib.CAst::make(loc=dgt_loc(1, 2), Anonymous),
+    false,
+    "x",
+  )
   @interp.dump_constraint(
     @lib.CAst::make(loc=dgt_loc(1, 2), Name("bar")),
     false,
@@ -81,7 +89,10 @@ test "dumpglob: glob file output" {
     @library.NotFound => @interp.dump_string("no secvar\n")
   }
   @interp.dump_notation(
-    @lib.CAst::make(loc=dgt_loc(30, 37), { ntn_entry: InConstrEntry, ntn_key: "_ + _" }),
+    @lib.CAst::make(loc=dgt_loc(30, 37), {
+      ntn_entry: InConstrEntry,
+      ntn_key: "_ + _",
+    }),
     Some("nat_scope"),
     false,
   )
@@ -95,12 +106,20 @@ test "dumpglob: glob file output" {
   )
   @interp.dump_notation_location(
     @list.List([(60, 63)]),
-    { ntn_entry: InConstrEntry, ntn_key: "_ _" },
-    ((((it_dp(), @kernel.DirPath::make([]), None), "")), None),
+    { ntn_entry: InConstrEntry, ntn_key: "_ _", },
+    (((it_dp(), @kernel.DirPath::make([]), None), ""), None),
   )
   @interp.dump_binding(loc=dgt_loc(70, 71), "x:1")
-  @interp.dump_libref(loc=dgt_loc(80, 84), @kernel.DirPath::make(["A", "B"]), "lib")
-  @interp.dump_modref(loc=dgt_loc(90, 91), MPdot(MPdot(MPfile(it_dp()), "M"), "N"), "mod")
+  @interp.dump_libref(
+    loc=dgt_loc(80, 84),
+    @kernel.DirPath::make(["A", "B"]),
+    "lib",
+  )
+  @interp.dump_modref(
+    loc=dgt_loc(90, 91),
+    MPdot(MPdot(MPfile(it_dp()), "M"), "N"),
+    "mod",
+  )
   @interp.dump_moddef(loc=dgt_loc(92, 93), MPdot(MPfile(it_dp()), "M"), "mod")
   @interp.dump_end_section(loc=dgt_loc(94, 95), "S")
   // pause / continue
@@ -153,7 +172,7 @@ test "dumpglob: glob file output" {
 test "dumpglob: one glob file per .v file" {
   ignore(it_setup())
   @interp.set_glob_digest_file(f => "digest-of-" + f)
-  @interp.push_output(MultFiles({ vfile: "dir/Dgt.v", vofile: "dir/Dgt.vo" }))
+  @interp.push_output(MultFiles({ vfile: "dir/Dgt.v", vofile: "dir/Dgt.vo", }))
   @interp.dump_string("x\n")
   @interp.pop_output()
   assert_eq(
@@ -163,9 +182,7 @@ test "dumpglob: one glob file per .v file" {
 }
 
 ///|
-fn mit_error(
-  f : () -> Unit raise,
-) -> @interp.ModuleInternalizationErrorKind? {
+fn mit_error(f : () -> Unit raise) -> @interp.ModuleInternalizationErrorKind? {
   f() catch {
     @interp.ModuleInternalizationError(k) => return Some(k)
     @lib.LocatedError(_, @interp.ModuleInternalizationError(k)) =>
@@ -199,8 +216,16 @@ test "modintern: known modules" {
   let env = it_setup()
   let mp_m : @kernel.ModPath = MPdot(MPfile(it_dp()), "MitM")
   let mp_t : @kernel.ModPath = MPdot(MPfile(it_dp()), "MitT")
-  @library.Nametab::push_module(Until(1), @library.make_path(it_dp(), "MitM"), mp_m)
-  @library.Nametab::push_modtype(Until(1), @library.make_path(it_dp(), "MitT"), mp_t)
+  @library.Nametab::push_module(
+    Until(1),
+    @library.make_path(it_dp(), "MitM"),
+    mp_m,
+  )
+  @library.Nametab::push_modtype(
+    Until(1),
+    @library.make_path(it_dp(), "MitT"),
+    mp_t,
+  )
   let qm = @library.qualid_of_ident("MitM")
   let qt = @library.qualid_of_ident("MitT")
   let ident = (q : @library.Qualid) => {
@@ -243,7 +268,10 @@ test "modintern: known modules" {
   )
   let (me, _, _) = @interp.intern_module_ast(ModType, w)
   assert_true(
-    me is MEwith(MEident(a), WithMod(p, b)) && a == mp_t && p == ["X"] && b == mp_m,
+    me is MEwith(MEident(a), WithMod(p, b)) &&
+    a == mp_t &&
+    p == ["X"] &&
+    b == mp_m,
   )
   // interpretation of expressions without definitions
   let (e, cst) = @interp.interp_module_ast(env, ModType, mp_t, me)

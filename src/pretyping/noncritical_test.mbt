@@ -6,7 +6,7 @@
 
 ///|
 fn pnc_name(f : () -> Unit raise) -> String {
-  f() catch {
+  try f() catch {
     @clib.NotFound => "Not_found"
     @kernel.DestKO => "DestKO"
     @clib.InvalidArgument(msg) => "Invalid_argument(" + msg + ")"
@@ -82,15 +82,19 @@ test "Reductionops.Stack.tail on a too short stack raises InvalidArgument" {
 test "Genarg.out_gen on a type mismatch raises Failure" {
   let g = @pretyping.Genarg::in_gen(@pretyping.Genarg::rawwit(wit_int_t), 1)
   assert_eq(
-    pnc_name(() => ignore(
-      @pretyping.Genarg::out_gen(@pretyping.Genarg::rawwit(wit_str_t), g),
-    )),
+    pnc_name(() => {
+      ignore(
+        @pretyping.Genarg::out_gen(@pretyping.Genarg::rawwit(wit_str_t), g),
+      )
+    }),
     "Failure(out_gen)",
   )
   assert_eq(
-    pnc_name(() => ignore(
-      @pretyping.Genarg::out_gen(@pretyping.Genarg::rawwit(wit_int_t), g),
-    )),
+    pnc_name(() => {
+      ignore(
+        @pretyping.Genarg::out_gen(@pretyping.Genarg::rawwit(wit_int_t), g),
+      )
+    }),
     "ok",
   )
 }
@@ -101,15 +105,22 @@ test "Meta.meta_assign / pose_all_metas_as_evars on an undeclared meta raise Not
   let sigma = @engine.EvarMap::from_env(env)
   let metas = @pretyping.Meta::empty()
   assert_eq(
-    pnc_name(() => ignore(
-      @pretyping.Meta::meta_assign(42, (pt_o(), TypeNotProcessed), metas, sigma),
-    )),
+    pnc_name(() => {
+      ignore(
+        @pretyping.Meta::meta_assign(
+          42,
+          (pt_o(), TypeNotProcessed),
+          metas,
+          sigma,
+        ),
+      )
+    }),
     "Not_found",
   )
   assert_eq(
-    pnc_name(() => ignore(
-      @pretyping.pose_all_metas_as_evars(metas~, env, sigma, Meta(42)),
-    )),
+    pnc_name(() => {
+      ignore(@pretyping.pose_all_metas_as_evars(metas~, env, sigma, Meta(42)))
+    }),
     "Not_found",
   )
 }
@@ -123,15 +134,19 @@ test "map_glob_constr_left_to_right_with_names raises IsAnonymous" {
   )
   let to_anon = (_ : @kernel.Name) => @kernel.Name::Anonymous
   assert_eq(
-    pnc_name(() => ignore(
-      @pretyping.map_glob_constr_left_to_right_with_names(x => x, to_anon, c),
-    )),
+    pnc_name(() => {
+      ignore(
+        @pretyping.map_glob_constr_left_to_right_with_names(x => x, to_anon, c),
+      )
+    }),
     "IsAnonymous",
   )
   assert_eq(
-    pnc_name(() => ignore(
-      @pretyping.map_glob_constr_left_to_right_with_names(x => x, na => na, c),
-    )),
+    pnc_name(() => {
+      ignore(
+        @pretyping.map_glob_constr_left_to_right_with_names(x => x, na => na, c),
+      )
+    }),
     "ok",
   )
 }
@@ -142,12 +157,7 @@ test "is_matching lets errors other than PatternMatchingFailure through" {
   let sigma = @engine.EvarMap::from_env(env)
   // a non-matching term: [false]
   assert_eq(
-    @pretyping.is_matching(
-      env,
-      sigma,
-      PRef(ConstructRef(pt_s_c())),
-      pt_o(),
-    ),
+    @pretyping.is_matching(env, sigma, PRef(ConstructRef(pt_s_c())), pt_o()),
     false,
   )
   // an error of the matcher: [?e@{x}] against an evar with another instance

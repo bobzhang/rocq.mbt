@@ -49,13 +49,13 @@ struct ProofTaskBuild {
 ///|
 /// [('a, 'b) Stateid.request]: a delegated proof, as dumped by
 /// [snapshot_vos].
-pub struct StmRequest {
-  priv exn_info : @vernac.StateidExnInfo
-  priv stop : @lib.Stateid
-  priv document : StmVcs
-  priv loc : @lib.Loc?
-  priv uuid : @vernac.FutureUUID
-  priv name : String
+struct StmRequest {
+  exn_info : @vernac.StateidExnInfo
+  stop : @lib.Stateid
+  document : StmVcs
+  loc : @lib.Loc?
+  uuid : @vernac.FutureUUID
+  name : String
 }
 
 ///|

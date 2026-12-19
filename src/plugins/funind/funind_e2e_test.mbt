@@ -136,9 +136,9 @@ fn fie2e_install() -> Unit {
     },
     stat: p => {
       if is_dir(p) {
-        { st_kind: StatDir, st_size: 4096L }
+        { st_kind: StatDir, st_size: 4096L, }
       } else if fie2e_mem.mem(fie2e_norm(p)) {
-        { st_kind: StatReg, st_size: 100L }
+        { st_kind: StatReg, st_size: 100L, }
       } else {
         raise @vernac.UnixError("ENOENT")
       }
@@ -235,7 +235,7 @@ fn FiE2e::exec(self : FiE2e, s : String) -> (String, Error?) {
             // [Reset id] is handled by the STM ([Backtrack]): back to the
             // state before the last command that defined [id] (its
             // classification lists it), or no change
-            VernacSynPure(VernacResetName({ v: name, .. })) => {
+            VernacSynPure(VernacResetName({ v: name, .. })) =>
               for i = self.defs.length() - 1; i >= 0; i = i - 1 {
                 if self.defs[i].1.contains(name) {
                   self.lst = self.defs[i].0
@@ -244,11 +244,9 @@ fn FiE2e::exec(self : FiE2e, s : String) -> (String, Error?) {
                   break
                 }
               }
-            }
             _ => {
-              let ids = match (try Some(@vernac.classify_vernac(cmd)) catch {
-                  _ => None
-                }) {
+              let ids = match
+                (Some(@vernac.classify_vernac(cmd)) catch { _ => None }) {
                 Some(VtSideff((ids, _))) | Some(VtStartProof((_, ids))) => ids
                 _ => @list.List([])
               }
@@ -329,7 +327,12 @@ fn fie2e_fresh(name : String, fname~ : String) -> FiE2e raise {
   @vernac.OpaquesSummary::init()
   // as [-R /corelib Corelib -R /testsuite TestSuite -R /stdlib Stdlib]
   // (Corelib implicit, as the ltac2 harness)
-  for p in [("/corelib", "Corelib"), ("/testsuite", "TestSuite"), ("/stdlib", "Stdlib")] {
+  for
+    p in [
+      ("/corelib", "Corelib"),
+      ("/testsuite", "TestSuite"),
+      ("/stdlib", "Stdlib"),
+    ] {
     @vernac.add_vo_path({
       unix_path: p.0,
       coq_path: fie2e_dp(p.1),
@@ -341,7 +344,7 @@ fn fie2e_fresh(name : String, fname~ : String) -> FiE2e raise {
   @vernac.start_library(fie2e_dp(name))
   // the default of Coqinit (-indices-matter not given)
   @library.Global::set_indices_matter(false)
-  { lst: @vernac.freeze_full_state(), fname, undo: [], defs: [] }
+  { lst: @vernac.freeze_full_state(), fname, undo: [], defs: [], }
 }
 
 ///|
@@ -353,7 +356,7 @@ let fie2e_init_files : Array[String] = [
 
 ///|
 /// Stand-in for Stdlib.Arith.Wf_nat (see the header).
-let fie2e_wf_nat : String = 
+let fie2e_wf_nat : String =
   #|(* Stand-in for Stdlib.Arith.Wf_nat: [ltof] and [well_founded_ltof] (used
   #|   by Function's measure), with the lemmas on [lt] that Stdlib registers
   #|   for the funind plugin (as num.nat.xxx). *)
@@ -391,7 +394,7 @@ let fie2e_wf_nat : String =
 
 ///|
 /// Stand-in for Stdlib.funind.Recdef (see the header).
-let fie2e_recdef : String = 
+let fie2e_recdef : String =
   #|(* Stand-in for Stdlib.funind.Recdef (the module the well-founded
   #|   [Function] needs: [iter], [le_lt_SS], [max]). *)
   #|Declare ML Module "rocq-runtime.plugins.funind".
@@ -528,14 +531,9 @@ fn fie2e_libs() -> Unit raise {
 /// The plugins the libraries load must be linked (see moon.pkg): the
 /// packages imported for the tests register them.
 let fie2e_linked : Array[String] = [
-  @ltac.ltac_plugin_name,
-  @syntax.number_string_plugin_name,
-  @cc_core.cc_core_plugin_name,
-  @cc.cc_plugin_name,
-  @firstorder_core.firstorder_core_plugin_name,
-  @firstorder.firstorder_plugin_name,
-  @extraction.extraction_plugin_name,
-  funind_plugin_name,
+  @ltac.ltac_plugin_name, @syntax.number_string_plugin_name, @cc_core.cc_core_plugin_name,
+  @cc.cc_plugin_name, @firstorder_core.firstorder_core_plugin_name, @firstorder.firstorder_plugin_name,
+  @extraction.extraction_plugin_name, funind_plugin_name,
 ]
 
 ///|
@@ -589,7 +587,6 @@ fn fie2e_output(file : String, src : String, expected : String) -> Unit raise {
   let out = fie2e_run(file, src)
   assert_eq(fie2e_strip(out), fie2e_strip(expected))
 }
-
 
 // Tests generated from upstream's test-suite files that use the funind
 // plugin (verbatim; test-suite/success has no Funind*.v, Function*.v or
@@ -1453,7 +1450,7 @@ test "funind e2e: Function with implicit and Type parameters" {
 /// [f e :: it l] right to left (the tail first).
 test "funind: array_get_start and filter_map" {
   assert_eq(@funind.array_get_start([1, 2, 3]), [1, 2])
-  let r = try @funind.array_get_start(([] : Array[Int])) catch {
+  let r = try @funind.array_get_start(([] : Array[Int32])) catch {
     @clib.InvalidArgument(s) => s
   } noraise {
     _ => "no error"
@@ -1491,29 +1488,33 @@ test "funind: expand_as evaluation order" {
     fail("num.nat.S")
   }
   let mk = (r : @pretyping.GlobConstrR) => @lib.DAst::make(r)
-  let pvar = (id : String) => @lib.DAst::make(
-    (PatVar(Name(id)) : @pretyping.CasesPatternR),
-  )
+  let pvar = (id : String) => {
+    @lib.DAst::make((PatVar(Name(id)) : @pretyping.CasesPatternR))
+  }
   let pat = @lib.DAst::make(
-    (PatCstr(s, @list.List([pvar("a"), pvar("b")]), Name("h")) : @pretyping.CasesPatternR),
+    (
+      PatCstr(s, @list.List([pvar("a"), pvar("b")]), Name("h")) :
+      @pretyping.CasesPatternR),
   )
-  let br : @pretyping.CasesClause = @lib.CAst::make((
-    @list.List(["a", "b", "h"]),
-    @list.List([pat]),
-    @funind.mk_gvar("h"),
-  ))
+  let br : @pretyping.CasesClause = @lib.CAst::make(
+    (@list.List(["a", "b", "h"]), @list.List([pat]), @funind.mk_gvar("h")),
+  )
   let cases = @funind.mk_gcases(
     None,
     @list.List([(@funind.mk_gvar("n"), (Anonymous, None))]),
     @list.List([br]),
   )
-  let grec = mk(GRec(GFix([None], 0), ["f"], [@list.List([])], [cases], [cases]))
-  let msg = (rt : @pretyping.GlobConstr) => try {
-    ignore(@funind.expand_as(rt))
-    "no error"
-  } catch {
-    @clib.InvalidArgument(s) => "Invalid_argument " + s
-    e => @lib.string_of_ppcmds(@lib.CErrors::print(e))
+  let grec = mk(
+    GRec(GFix([None], 0), ["f"], [@list.List([])], [cases], [cases]),
+  )
+  let msg = (rt : @pretyping.GlobConstr) => {
+    try {
+      ignore(@funind.expand_as(rt))
+      "no error"
+    } catch {
+      @clib.InvalidArgument(s) => "Invalid_argument " + s
+      e => @lib.string_of_ppcmds(@lib.CErrors::print(e))
+    }
   }
   inspect(msg(cases), content="Invalid_argument Array.init")
   inspect(msg(grec), content="Not handled GRec")
@@ -1521,10 +1522,7 @@ test "funind: expand_as evaluation order" {
     msg(@funind.mk_gapp(grec, @list.List([cases]))),
     content="Invalid_argument Array.init",
   )
-  inspect(
-    msg(mk(GCast(cases, None, grec))),
-    content="Not handled GRec",
-  )
+  inspect(msg(mk(GCast(cases, None, grec))), content="Not handled GRec")
   inspect(
     msg(mk(GLambda(Anonymous, None, Explicit, grec, cases))),
     content="Invalid_argument Array.init",

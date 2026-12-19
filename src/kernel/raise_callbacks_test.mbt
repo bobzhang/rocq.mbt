@@ -4,7 +4,7 @@
 
 ///|
 priv suberror RcStop {
-  RcStop(Int)
+  RcStop(Int32)
 }
 
 ///|
@@ -18,19 +18,17 @@ fn rc_term() -> @kernel.Constr {
 test "raise callbacks: fold_constr propagates the error" {
   let app = @kernel.Constr::App(Rel(1), [Rel(7), @kernel.mk_prop])
   let visited = []
-  let r = try {
-    @kernel.fold_constr(
-      (n, c) => {
-        visited.push(c)
-        match c {
-          Rel(7) => raise RcStop(n)
-          _ => n + 1
-        }
-      },
-      0,
-      app,
-    )
-  } catch {
+  let r = @kernel.fold_constr(
+    (n, c) => {
+      visited.push(c)
+      match c {
+        Rel(7) => raise RcStop(n)
+        _ => n + 1
+      }
+    },
+    0,
+    app,
+  ) catch {
     RcStop(n) => -n - 1
   }
   // Rel 1 is visited (n = 1), then Rel 7 raises: Prop is never visited.
@@ -43,13 +41,13 @@ test "raise callbacks: fold_constr propagates the error" {
 ///|
 test "raise callbacks: map_constr and map_with_binders propagate the error" {
   let t = rc_term()
-  fn f(k : Int, c : @kernel.Constr) -> @kernel.Constr raise RcStop {
+  fn f(k : Int32, c : @kernel.Constr) -> @kernel.Constr raise RcStop {
     match c {
       Rel(n) if n > k + 1 => raise RcStop(n)
       _ => {
         // [g] comes before [f]: an arrow lambda would be inferred as
         // non-raising and fix the error type of the call to "no error".
-        let g : (Int) -> Int raise RcStop = k => k + 1
+        let g : (Int32) -> Int32 raise RcStop = k => k + 1
         @kernel.map_with_binders(g, f, k, c)
       }
     }
@@ -81,10 +79,7 @@ test "raise callbacks: map_constr and map_with_binders propagate the error" {
 ///|
 test "raise callbacks: iter_constr and Env folds propagate the error" {
   let r = try {
-    @kernel.iter_constr(
-      c => if c is Sort(_) { raise RcStop(1) },
-      rc_term(),
-    )
+    @kernel.iter_constr(c => if c is Sort(_) { raise RcStop(1) }, rc_term())
     0
   } catch {
     RcStop(n) => n
@@ -96,18 +91,16 @@ test "raise callbacks: iter_constr and Env folds propagate the error" {
     .push_rel(LocalAssum(a, @kernel.mk_prop))
     .push_rel(LocalAssum(a, Rel(1)))
   let seen = []
-  let r2 = try {
-    env.fold_rel_context(
-      (_, d, n) => {
-        seen.push(n)
-        if d.get_type() is Sort(Prop) {
-          raise RcStop(n)
-        }
-        n + 1
-      },
-      init=0,
-    )
-  } catch {
+  let r2 = env.fold_rel_context(
+    (_, d, n) => {
+      seen.push(n)
+      if d.get_type() is Sort(Prop) {
+        raise RcStop(n)
+      }
+      n + 1
+    },
+    init=0,
+  ) catch {
     RcStop(n) => -n
   }
   // The oldest declaration (Set) is folded first, then Prop raises.

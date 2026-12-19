@@ -17,7 +17,7 @@ enum Dep {
 
 ///|
 /// [Dep.compare]
-impl Compare for Dep with compare(a, b) {
+impl Compare for Dep with fn compare(a, b) {
   match (a, b) {
     (Require(a), Require(b)) | (Ml(a), Ml(b)) | (Other(a), Other(b)) =>
       @clib.CString::compare(a, b)
@@ -38,5 +38,5 @@ struct DepInfo {
 ///|
 /// [Dep_info.make ~name ~deps]
 fn DepInfo::make(name~ : String, deps~ : Array[Dep]) -> DepInfo {
-  { name, deps }
+  { name, deps, }
 }

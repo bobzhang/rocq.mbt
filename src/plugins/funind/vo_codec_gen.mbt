@@ -5,7 +5,7 @@
 // types: FunctionInfo
 
 ///|
-pub impl @clib.VoCodec for FunctionInfo with vo_encode(self, w) {
+pub impl @clib.VoCodec for FunctionInfo with fn vo_encode(self, w) {
   @clib.vo_encode(self.function_constant, w)
   @clib.vo_encode(self.graph_ind, w)
   @clib.vo_encode(self.equation_lemma, w)
@@ -19,7 +19,7 @@ pub impl @clib.VoCodec for FunctionInfo with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for FunctionInfo with vo_decode(r) {
+pub impl @clib.VoCodec for FunctionInfo with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
   let a2 = @clib.vo_decode(r)
@@ -30,5 +30,16 @@ pub impl @clib.VoCodec for FunctionInfo with vo_decode(r) {
   let a7 = @clib.vo_decode(r)
   let a8 = @clib.vo_decode(r)
   let a9 = @clib.vo_decode(r)
-  FunctionInfo::{ function_constant: a0, graph_ind: a1, equation_lemma: a2, correctness_lemma: a3, completeness_lemma: a4, rect_lemma: a5, rec_lemma: a6, prop_lemma: a7, sprop_lemma: a8, is_general: a9 }
+  FunctionInfo::{
+    function_constant: a0,
+    graph_ind: a1,
+    equation_lemma: a2,
+    correctness_lemma: a3,
+    completeness_lemma: a4,
+    rect_lemma: a5,
+    rec_lemma: a6,
+    prop_lemma: a7,
+    sprop_lemma: a8,
+    is_general: a9,
+  }
 }

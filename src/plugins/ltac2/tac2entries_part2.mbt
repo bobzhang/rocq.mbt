@@ -66,7 +66,7 @@ fn t2entries_print_raw_error(
 ) -> @lib.Pp raise {
   let t_exn = @kernel.KerName::make(rocq_prefix, "exn")
   let v = of_open((kn, args))
-  let t : GlbTypexpr[Int] = GTypRef(Other(t_exn), @list.List([]))
+  let t : GlbTypexpr[Int32] = GTypRef(Other(t_exn), @list.List([]))
   let c = pr_valexpr(@library.Global::env(), @engine.EvarMap::empty(), v, t)
   @lib.hov(
     0,
@@ -133,7 +133,11 @@ fn init_tac2entries_2() -> Unit {
   @lib.CErrors::register_handler(e => {
     match e {
       LtacError(kn, args) =>
-        Some(t2entries_print_error(kn, args) catch { e => t2entries_in_printer(e) })
+        Some(
+          t2entries_print_error(kn, args) catch {
+            e => t2entries_in_printer(e)
+          },
+        )
       _ => None
     }
   })
@@ -264,10 +268,10 @@ fn t2entries_print_type(
 ) -> @lib.Pp raise {
   let (nparams, data) = interp_type(kn)
   let name = int_name()
-  let params : @list.List[GlbTypexpr[Int]] = t2entries_list_init(nparams, i => GTypVar(
-    i,
-  ))
-  let pr_glbtype_name = (t : GlbTypexpr[Int]) => pr_glbtype(name, t)
+  let params : @list.List[GlbTypexpr[Int32]] = t2entries_list_init(nparams, i => {
+    GTypVar(i)
+  })
+  let pr_glbtype_name = (t : GlbTypexpr[Int32]) => pr_glbtype(name, t)
   let ty = match params {
     Empty => @library.pr_qualid(qid)
     More(t, tail=Empty) =>
@@ -290,7 +294,7 @@ fn t2entries_print_type(
       GTydAlg({ galg_constructors: Empty, .. }) => @lib.str("[ ]")
       GTydAlg({ galg_constructors: ctors, .. }) => {
         let pr_ctor = (
-          c : (@lib.UserWarn?, String, @list.List[GlbTypexpr[Int]]),
+          c : (@lib.UserWarn?, String, @list.List[GlbTypexpr[Int32]]),
         ) => {
           let (_, id, argtys) = c
           // XXX print warning atrtribute?
@@ -302,7 +306,9 @@ fn t2entries_print_type(
             } else {
               @lib.spc() +
               @lib.surround(
-                t2entries_prlist_with_sep(@lib.pr_comma, pr_glbtype_name, argtys),
+                t2entries_prlist_with_sep(
+                  @lib.pr_comma, pr_glbtype_name, argtys,
+                ),
               )
             }),
           )
@@ -319,7 +325,7 @@ fn t2entries_print_type(
         )
       }
       GTydRec(fields) => {
-        let pr_field = (f : (String, Bool, GlbTypexpr[Int])) => {
+        let pr_field = (f : (String, Bool, GlbTypexpr[Int32])) => {
           let (id, ismut, t) = f
           @lib.hov(
             0,
@@ -358,9 +364,7 @@ fn t2entries_print_type(
                 @lib.spc() +
                 @lib.surround(
                   t2entries_prlist_with_sep(
-                    @lib.pr_comma,
-                    pr_glbtype_name,
-                    argtys,
+                    @lib.pr_comma, pr_glbtype_name, argtys,
                   ),
                 )
               }),
@@ -416,7 +420,7 @@ fn t2entries_print_constructor(
 ) -> @lib.Pp raise {
   let cdata = interp_constructor(kn)
   let name = int_name()
-  let ty : GlbTypexpr[Int] = GTypRef(
+  let ty : GlbTypexpr[Int32] = GTypRef(
     Other(cdata.cdata_type),
     t2entries_list_init(cdata.cdata_prms, i => GTypVar(i)),
   )
@@ -470,7 +474,9 @@ fn t2entries_shortest_qualid_of_object(
 }
 
 ///|
-fn t2entries_path_of_object(o : T2entriesLtac2Object) -> @library.FullPath raise {
+fn t2entries_path_of_object(
+  o : T2entriesLtac2Object,
+) -> @library.FullPath raise {
   match o {
     L2Type(kn) => path_of_type(kn)
     L2Constructor(kn) => path_of_constructor(kn)
@@ -696,7 +702,13 @@ pub fn call(
     Some(g) => g
     None => @proofs.get_default_goal_selector()
   }
-  @vernac.solve(pstate~, with_end_tac~, g, info=None, t2entries_ltac2_interp(tac))
+  @vernac.solve(
+    pstate~,
+    with_end_tac~,
+    g,
+    info=None,
+    t2entries_ltac2_interp(tac),
+  )
 }
 
 ///|
@@ -718,12 +730,15 @@ pub fn call_par(
 ///|
 fn t2entries_register_prim_alg(
   name : String,
-  params : Int,
-  def : @list.List[(String, @list.List[GlbTypexpr[Int]])],
+  params : Int32,
+  def : @list.List[(String, @list.List[GlbTypexpr[Int32]])],
 ) -> Unit raise {
   let id = name
   let def = def.map(p => (None, p.0, p.1))
-  let getn = (acc : (Int, Int), c : (@lib.UserWarn?, String, @list.List[GlbTypexpr[Int]])) => {
+  let getn = (
+    acc : (Int32, Int32),
+    c : (@lib.UserWarn?, String, @list.List[GlbTypexpr[Int32]]),
+  ) => {
     let (const_, nonconst) = acc
     match c.2 {
       Empty => (const_ + 1, nonconst)
@@ -771,16 +786,20 @@ fn init_tac2entries_4() -> Unit {
   let obj = () => {
     let unit = "unit"
     @library.Lib::add_leaf(t2entries_in_typ_def(unit, t2entries_def_unit()))
-    t2entries_register_prim_alg("list", 1, @list.List([
-      ("[]", @list.List([])),
-      (
-        "::",
-        @list.List([
-          GTypVar(0),
-          GTypRef(Other(t2entries_t_list()), @list.List([GTypVar(0)])),
-        ]),
-      ),
-    ]))
+    t2entries_register_prim_alg(
+      "list",
+      1,
+      @list.List([
+        ("[]", @list.List([])),
+        (
+          "::",
+          @list.List([
+            GTypVar(0),
+            GTypRef(Other(t2entries_t_list()), @list.List([GTypVar(0)])),
+          ]),
+        ),
+      ]),
+    )
   }
   @vernac.Mltop::declare_cache_obj_full(
     @vernac.Mltop::interp_only_obj(obj),

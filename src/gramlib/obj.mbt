@@ -8,10 +8,10 @@ let univ_counter : Ref[Int32] = Ref(0)
 /// A value of some statically unknown type. Built with [Tag::inj] and
 /// read back with [Tag::prj] (classic "universal type via references"
 /// encoding, which needs neither `Any` nor unsafe casts).
-pub struct Univ {
-  priv id : Int32
-  priv tag_name : String
-  priv write : () -> Unit
+struct Univ {
+  id : Int32
+  tag_name : String
+  write : () -> Unit
 }
 
 ///|

@@ -659,9 +659,9 @@ fn pdiff_db_goal_map(
 
 ///|
 /// [Proof_diffs.goal_map]
-pub struct GoalMap {
-  priv osigma : @engine.EvarMap
-  priv map : @sorted_map.SortedMap[Int32, Int32]
+struct GoalMap {
+  osigma : @engine.EvarMap
+  map : @sorted_map.SortedMap[Int32, Int32]
 }
 
 ///|

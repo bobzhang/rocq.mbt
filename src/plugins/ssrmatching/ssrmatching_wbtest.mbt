@@ -8,9 +8,7 @@ fn pp_to_string(p : @lib.Pp) -> String {
 
 ///|
 fn[A] raises(f : () -> A raise) -> Bool {
-  let _ = f() catch {
-    _ => return true
-  }
+  let _ = f() catch { _ => return true }
   false
 }
 
@@ -74,7 +72,7 @@ test "pr_dir_side, inv_dir" {
 
 ///|
 test "do_once, assert_done" {
-  let r : Ref[Int?] = Ref(None)
+  let r : Ref[Int32?] = Ref(None)
   assert_true(raises(() => assert_done(r)))
   do_once(r, () => 1)
   do_once(r, () => 2)
@@ -91,15 +89,18 @@ test "list_firstn, list_chop, mk_sub_arg" {
   assert_eq(a, @list.List([1]))
   assert_eq(b, @list.List([2, 3]))
   assert_true(raises(() => list_chop(4, l)))
-  assert_eq(mk_sub_arg(2, [@engine.mk_rel(1), @engine.mk_rel(2), @engine.mk_rel(3)]).length(), 2)
+  assert_eq(
+    mk_sub_arg(2, [@engine.mk_rel(1), @engine.mk_rel(2), @engine.mk_rel(3)]).length(),
+    2,
+  )
 }
 
 ///|
 test "pr_pattern" {
   let pr : (String) -> @lib.Pp raise = s => @lib.str(s)
-  let p = (p : SsrPattern[(String, String), String]) => pp_to_string(
-    pr_pattern(pr, pr, p),
-  )
+  let p = (p : SsrPattern[(String, String), String]) => {
+    pp_to_string(pr_pattern(pr, pr, p))
+  }
   assert_eq(p(T("t")), "t")
   assert_eq(p(In_T("t")), "in t")
   assert_eq(p(X_In_T(("x", "t"))), "x in t")
@@ -141,7 +142,13 @@ test "cpattern utilities" {
   }
   let i = interp_ssrterm0(ist, x)
   assert_true(i.interpretation is Some(j) && physical_equal(j, ist))
-  match internal_interp_rpattern(ist, @library.Global::env(), @engine.EvarMap::from_env(@library.Global::env()), X_In_T((x, hole))) {
+  match
+    internal_interp_rpattern(
+      ist,
+      @library.Global::env(),
+      @engine.EvarMap::from_env(@library.Global::env()),
+      X_In_T((x, hole)),
+    ) {
     X_In_T((a, b)) => {
       assert_true(a.interpretation is Some(_))
       assert_true(b.interpretation is Some(_))
@@ -156,7 +163,7 @@ test "combineCG" {
   let y = cpattern_of_id("y")
   // two interpretation signatures which are not physically equal
   assert_true(raises(() => combineCG(x, y, (a, _) => a, (a, _) => a)))
-  let z = { ..x, interpretation: None }
+  let z = { ..x, interpretation: None, }
   let c = combineCG(x, z, (a, _) => a, (_, b) => b)
   assert_true(c.interpretation is Some(_))
   assert_true(c.pattern.1 is None)
@@ -193,16 +200,15 @@ test "matching failure messages" {
     @list.List([]),
     SsrOccMissing(1, 3, @kernel.mk_prop),
   )
-  assert_eq(pp_to_string(@lib.CErrors::print(e)), "Only 1 < 3 occurrence of Prop")
+  assert_eq(
+    pp_to_string(@lib.CErrors::print(e)),
+    "Only 1 < 3 occurrence of Prop",
+  )
   // [source] needs a single pattern without origin
   assert_true(
-    raises(() => pr_ssrmatching_failure(
-      env,
-      sigma,
-      None,
-      @list.List([]),
-      SsrMatchFail,
-    )),
+    raises(() => {
+      pr_ssrmatching_failure(env, sigma, None, @list.List([]), SsrMatchFail)
+    }),
   )
 }
 
@@ -243,13 +249,15 @@ test "fill_occ_term: keyed matching and occurrence selection" {
   assert_true(cl2 == @kernel.Constr::Prod(anon, prop, Rel(2)))
   // a missing occurrence
   assert_true(
-    raises(() => fill_occ_term(
-      env,
-      sigma,
-      cl,
-      Some((false, @list.List([3]))),
-      (sigma, prop),
-    )),
+    raises(() => {
+      fill_occ_term(
+        env,
+        sigma,
+        cl,
+        Some((false, @list.List([3]))),
+        (sigma, prop),
+      )
+    }),
   )
   // no occurrence of a closed term: the goal is left unchanged
   let set = @kernel.Constr::Sort(Set)

@@ -121,7 +121,7 @@ test "UVars.make_instance_subst / abstract_universes: named to de Bruijn" {
   let v = @kernel.Level::make(@kernel.UGlobal::make(dp, "", 2))
   let g = @kernel.Level::make(@kernel.UGlobal::make(dp, "", 3))
   let q = @kernel.QVar::QSecvar(0)
-  let inst : @kernel.Instance = { quals: [QVar(q)], univs: [u, v] }
+  let inst : @kernel.Instance = { quals: [QVar(q)], univs: [u, v], }
   // make_instance_subst maps the i-th variable of the instance to Var i
   let s = @kernel.make_instance_subst(inst)
   assert_eq(@kernel.subst_univs_level_level(s, u), @kernel.Level::make_var(0))
@@ -135,10 +135,13 @@ test "UVars.make_instance_subst / abstract_universes: named to de Bruijn" {
   // abstract_universes keeps the named instance and abstracts the
   // constraints over it (constraints with other levels are kept)
   let csts : @kernel.PConstraints = {
-    elims: @sorted_set.SortedSet::singleton({ left: QVar(q), right: QConstant(QType) }),
+    elims: @sorted_set.SortedSet::singleton({
+      left: QVar(q),
+      right: QConstant(QType),
+    }),
     univs: @sorted_set.SortedSet([
-      { left: u, kind: Lt, right: v },
-      { left: g, kind: Le, right: u },
+      { left: u, kind: Lt, right: v, },
+      { left: g, kind: Le, right: u, },
     ]),
   }
   let names : @kernel.BoundNames = {
@@ -150,15 +153,18 @@ test "UVars.make_instance_subst / abstract_universes: named to de Bruijn" {
   )
   assert_eq(inst2, inst)
   assert_eq(auctx.names, names)
-  assert_eq(
-    auctx.constraints.elims.to_array(),
-    [{ left: QVar(QV(0)), right: QConstant(QType) }],
-  )
+  assert_eq(auctx.constraints.elims.to_array(), [
+    { left: QVar(QV(0)), right: QConstant(QType), },
+  ])
   assert_eq(
     auctx.constraints.univs,
     @sorted_set.SortedSet([
-      { left: @kernel.Level::make_var(0), kind: Lt, right: @kernel.Level::make_var(1) },
-      { left: g, kind: Le, right: @kernel.Level::make_var(0) },
+      {
+        left: @kernel.Level::make_var(0),
+        kind: Lt,
+        right: @kernel.Level::make_var(1),
+      },
+      { left: g, kind: Le, right: @kernel.Level::make_var(0), },
     ]),
   )
   // The abstract instance of the abstracted context is the image of the

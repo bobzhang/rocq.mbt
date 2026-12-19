@@ -29,11 +29,11 @@ pub fn too_large_code() -> Unit raise CompileError {
 ///|
 /// Vmerrors.max_nb_const: limit needed to make SWITCH work. The specific
 /// limit is arbitrary but nobody needs more than 0x1000000 constructors.
-pub let max_nb_const : Int = 0x1000000
+pub let max_nb_const : Int32 = 0x1000000
 
 ///|
 /// Vmerrors.max_nb_block
-pub let max_nb_block : Int = 0x1000000 + LAST_NON_CONSTANT_CONSTRUCTOR_TAG - 1
+pub let max_nb_block : Int32 = 0x1000000 + LAST_NON_CONSTANT_CONSTRUCTOR_TAG - 1
 
 ///|
 /// Vmerrors.str_max_constructors
@@ -46,8 +46,8 @@ fn str_max_constructors() -> String {
 /// [one_inductive_body] are passed rather than the body itself.
 pub fn check_compilable_ind(
   name~ : String,
-  mind_nb_args~ : Int,
-  mind_nb_constant~ : Int,
+  mind_nb_args~ : Int32,
+  mind_nb_constant~ : Int32,
 ) -> Unit raise CompileError {
   if !(mind_nb_args <= max_nb_block && mind_nb_constant <= max_nb_const) {
     raise CompileError(TooLargeInductive(name))
@@ -63,9 +63,7 @@ pub fn vm_pr_error(e : VmError) -> @lib.Pp {
         "Cannot compile code for virtual machine as it exceeds string size limits.",
       )
     TooLargeInductive(name) =>
-      @lib.str(
-        "Cannot compile code for virtual machine as it uses inductive ",
-      ) +
+      @lib.str("Cannot compile code for virtual machine as it uses inductive ") +
       @lib.str(name) +
       @lib.str(str_max_constructors())
   }
@@ -74,8 +72,10 @@ pub fn vm_pr_error(e : VmError) -> @lib.Pp {
 ///|
 /// The module-level [CErrors.register_handler] of Vmerrors.
 fn init_vmerrors() -> Unit {
-  @lib.CErrors::register_handler(e => match e {
-    CompileError(e) => Some(vm_pr_error(e))
-    _ => None
+  @lib.CErrors::register_handler(e => {
+    match e {
+      CompileError(e) => Some(vm_pr_error(e))
+      _ => None
+    }
   })
 }

@@ -10,13 +10,13 @@ fn hc_str(s : String) -> String {
 
 ///|
 fn hc_bind(s : String) -> @kernel.BinderAnnot {
-  { name: Name(hc_str(s)), relevance: Relevant }
+  { name: Name(hc_str(s)), relevance: Relevant, }
 }
 
 ///|
 fn hc_kn(l : String) -> @kernel.Constant {
   @kernel.KerPair::make2(
-    MPdot(MPfile({ ids: [hc_str("Top"), hc_str("M")] }), hc_str("N")),
+    MPdot(MPfile({ ids: [hc_str("Top"), hc_str("M")], }), hc_str("N")),
     hc_str(l),
   )
 }
@@ -24,8 +24,17 @@ fn hc_kn(l : String) -> @kernel.Constant {
 ///|
 /// fun (A : Type@{u}) (x : A) => c A x (with fresh copies of every leaf)
 fn hc_term() -> @kernel.Constr {
-  let u = @kernel.Universe::make(@kernel.Level::make({ uid: 3, library: { ids: [hc_str("Top")] }, process: hc_str("p") }))
-  let c = @kernel.Constr::Const(hc_kn("c"), { quals: [], univs: [@kernel.Level::make_var(0)] })
+  let u = @kernel.Universe::make(
+    @kernel.Level::make({
+      uid: 3,
+      library: { ids: [hc_str("Top")], },
+      process: hc_str("p"),
+    }),
+  )
+  let c = @kernel.Constr::Const(hc_kn("c"), {
+    quals: [],
+    univs: [@kernel.Level::make_var(0)],
+  })
   Lambda(
     hc_bind("A"),
     @kernel.mk_type(u),
@@ -83,25 +92,29 @@ test "hcons: names, universes and instances" {
   assert_eq(h1, hc_kn("foo").user.hash())
   let (_, mp1) = kn1.modpath.hcons()
   assert_true(physical_equal(mp1, kn1.modpath))
-  let ind1 = @kernel.hcons_ind({ mind: hc_kn("I"), idx: 0 }).1
-  let ind2 = @kernel.hcons_ind({ mind: hc_kn("I"), idx: 0 }).1
+  let ind1 = @kernel.hcons_ind({ mind: hc_kn("I"), idx: 0, }).1
+  let ind2 = @kernel.hcons_ind({ mind: hc_kn("I"), idx: 0, }).1
   assert_true(physical_equal(ind1, ind2))
   assert_true(physical_equal(ind1.mind, hc_kn("I").hcons().1))
   let (_, n1) = @kernel.Name::Name(hc_str("x")).hcons()
   let (_, n2) = @kernel.Name::Name(hc_str("x")).hcons()
   assert_true(physical_equal(n1, n2))
-  let mk_level = () => @kernel.Level::make({
-    uid: 7,
-    library: { ids: [hc_str("Lib")] },
-    process: hc_str(""),
-  })
+  let mk_level = () => {
+    @kernel.Level::make({
+      uid: 7,
+      library: { ids: [hc_str("Lib")], },
+      process: hc_str(""),
+    })
+  }
   let (hl1, l1) = mk_level().hcons()
   let (hl2, l2) = mk_level().hcons()
   assert_eq(hl1, hl2)
   assert_true(physical_equal(l1, l2))
-  let mk_univ = () => @kernel.Universe::make(mk_level()).sup(
-    @kernel.Universe::maken(@kernel.Level::make_var(2), 1),
-  )
+  let mk_univ = () => {
+    @kernel.Universe::make(mk_level()).sup(
+      @kernel.Universe::maken(@kernel.Level::make_var(2), 1),
+    )
+  }
   let (hu1, u1) = mk_univ().hcons()
   let (hu2, u2) = mk_univ().hcons()
   assert_eq(hu1, hu2)
@@ -119,13 +132,16 @@ test "hcons: names, universes and instances" {
   assert_true(physical_equal(i1, i2))
   assert_eq(mk_inst().hash(), mk_inst().hash())
   assert_true(
-    physical_equal(@kernel.Instance::{ quals: [], univs: [] }.hcons().1, @kernel.empty_instance),
+    physical_equal(
+      @kernel.Instance::{ quals: [], univs: [], }.hcons().1,
+      @kernel.empty_instance,
+    ),
   )
   // constraints and context sets
   let mk_cst = () => @kernel.ContextSet::{
     levels: @sorted_set.SortedSet([mk_level()]),
     constraints: @sorted_set.SortedSet([
-      { left: @kernel.Level::set(), kind: Lt, right: mk_level() },
+      { left: @kernel.Level::set(), kind: Lt, right: mk_level(), },
     ]),
   }
   let c1 = mk_cst().hcons().1
@@ -168,11 +184,9 @@ test "hconstr: refcount of a shared subterm" {
 ///|
 test "hconstr: variables are distinguished by their binders" {
   let env = @kernel.Env::empty()
-  let x_of = (ty : @kernel.Constr) => @kernel.Constr::Lambda(
-    hc_bind("x"),
-    ty,
-    Rel(1),
-  )
+  let x_of = (ty : @kernel.Constr) => {
+    @kernel.Constr::Lambda(hc_bind("x"), ty, Rel(1))
+  }
   // the [x] in [fun x : Prop => x] and [fun x : Set => x] are different
   let t = @kernel.Constr::App(Var(hc_str("f")), [
     x_of(Sort(Prop)),
@@ -228,7 +242,11 @@ test "hconstr: variables are distinguished by their binders" {
 ///|
 /// [App(f, [t, t])] nested [depth] times on top of [leaf], sharing [t]
 /// physically.
-fn hc_tree(depth : Int, f : @kernel.Constr, leaf : @kernel.Constr) -> @kernel.Constr {
+fn hc_tree(
+  depth : Int32,
+  f : @kernel.Constr,
+  leaf : @kernel.Constr,
+) -> @kernel.Constr {
   let mut t = leaf
   for _ in 0..<depth {
     t = App(f, [t, t])
@@ -247,11 +265,9 @@ test "typeops: shared subterms are typed once" {
       [slow_prop],
     )
   }
-  let arrow = (a : @kernel.Constr, b : @kernel.Constr) => @kernel.mk_arrow(
-    a,
-    Relevant,
-    b,
-  )
+  let arrow = (a : @kernel.Constr, b : @kernel.Constr) => {
+    @kernel.mk_arrow(a, Relevant, b)
+  }
   // p : slow_prop, f : Prop -> Prop -> slow_prop |- tree : slow_prop
   let env = @kernel.Env::empty()
     .push_rel(LocalAssum(hc_bind("p"), slow_prop))

@@ -9,7 +9,7 @@ fn tord_na() -> @kernel.BinderAnnot {
 
 ///|
 fn tord_ind() -> @kernel.Inductive {
-  { mind: @kernel.KerPair::make2(MPfile({ ids: ["TOrd"] }), "I"), idx: 0 }
+  { mind: @kernel.KerPair::make2(MPfile({ ids: ["TOrd"], }), "I"), idx: 0, }
 }
 
 ///|
@@ -27,10 +27,10 @@ fn tord_terms() -> Array[(String, @kernel.Constr)] {
     },
     @kernel.empty_instance,
     [Rel(1), Rel(2)],
-    { names: [na], body: Rel(3), relevance: Relevant },
+    { names: [na], body: Rel(3), relevance: Relevant, },
     CaseInvert([Rel(4)]),
     Rel(5),
-    [{ names: [], body: Rel(6) }, { names: [na], body: Rel(7) }],
+    [{ names: [], body: Rel(6), }, { names: [na], body: Rel(7), }],
   )
   let decl : @kernel.RecDecl = {
     names: [na, na],
@@ -44,13 +44,13 @@ fn tord_terms() -> Array[(String, @kernel.Constr)] {
     ("Cast", Cast(Rel(1), DEFAULTcast, Rel(2))),
     ("App", App(Rel(1), [Rel(2), Rel(3)])),
     ("Case", case_),
-    ("Fix", Fix({ recindxs: [0, 0], index: 0, decl })),
-    ("CoFix", CoFix({ index: 0, decl })),
+    ("Fix", Fix({ recindxs: [0, 0], index: 0, decl, })),
+    ("CoFix", CoFix({ index: 0, decl, })),
   ]
 }
 
 ///|
-fn tord_rel(c : @kernel.Constr) -> Int {
+fn tord_rel(c : @kernel.Constr) -> Int32 {
   match c {
     Rel(n) => n
     _ => abort("tord_rel")
@@ -102,7 +102,7 @@ test "traversal order: map_constr is Constr.map" {
 test "traversal order: map_with_binders" {
   // the binder function records when it is applied ("g")
   let out = tord_show((c, seen) => {
-    let g : (Int) -> Int = k => {
+    let g : (Int32) -> Int32 = k => {
       seen.push("g")
       k + 1
     }
@@ -166,7 +166,7 @@ test "traversal order: fold_constr is Constr.fold" {
 ///|
 test "traversal order: fold_with_binders is Constr.fold_constr_with_binders" {
   let out = tord_show((c, seen) => {
-    let g : (Int) -> Int = k => {
+    let g : (Int32) -> Int32 = k => {
       seen.push("g")
       k + 1
     }
@@ -220,7 +220,7 @@ test "traversal order: iter_constr and iter_with_binders" {
     ),
   )
   let out = tord_show((c, seen) => {
-    let g : (Int) -> Int = k => {
+    let g : (Int32) -> Int32 = k => {
       seen.push("g")
       k + 1
     }

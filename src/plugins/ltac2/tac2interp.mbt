@@ -45,7 +45,7 @@ priv struct T2interpClosure {
 ///|
 /// [push_id ist id v]
 pub fn push_id(ist : Environment, id : String, v : Valexpr) -> Environment {
-  { env_ist: ist.env_ist.insert(id, v) }
+  { env_ist: ist.env_ist.insert(id, v), }
 }
 
 ///|
@@ -268,7 +268,7 @@ pub fn interp(
     }
     GTacLet(true, el, e) => {
       let ist = t2interp_push_let_rec(ist.env_ist, el)
-      interp({ env_ist: ist }, e)
+      interp({ env_ist: ist, }, e)
     }
     GTacCst(_, n, Empty) => @engine.tcl_unit(Valexpr::make_int(n))
     GTacCst(_, n, el) =>
@@ -279,8 +279,10 @@ pub fn interp(
       @engine.tcl_bind(interp(ist, e), e => {
         t2interp_interp_case(ist, e, cse0, cse1)
       })
-    GTacWth({ opn_match: e, opn_branch: cse, opn_default: def }) =>
-      @engine.tcl_bind(interp(ist, e), e => t2interp_interp_with(ist, e, cse, def))
+    GTacWth({ opn_match: e, opn_branch: cse, opn_default: def, }) =>
+      @engine.tcl_bind(interp(ist, e), e => {
+        t2interp_interp_with(ist, e, cse, def)
+      })
     GTacFullMatch(e, brs) =>
       @engine.tcl_bind(interp(ist, e), e => {
         t2interp_interp_full_match(ist, e, brs)
@@ -323,11 +325,10 @@ fn t2interp_push_let_rec(
     }
   }
   let fixs = el.map(map)
-  let fold = (accu : @sorted_map.SortedMap[String, Valexpr], fix : (
-    @kernel.Name,
-    T2interpClosure,
-    Valexpr,
-  )) => {
+  let fold = (
+    accu : @sorted_map.SortedMap[String, Valexpr],
+    fix : (@kernel.Name, T2interpClosure, Valexpr),
+  ) => {
     let (na, _, cls) = fix
     match na {
       Anonymous => accu
@@ -344,12 +345,12 @@ fn t2interp_push_let_rec(
 /// [interp_closure f]
 fn t2interp_interp_closure(f : T2interpClosure) -> Valexpr {
   let ans = (args : @list.List[Valexpr]) => {
-    let { clos_env: ist, clos_var: ids, clos_exp: e, clos_ref: kn } = f
+    let { clos_env: ist, clos_var: ids, clos_exp: e, clos_ref: kn, } = f
     let frame = match kn {
       None => FrAnon(e)
       Some(kn) => FrLtac(kn)
     }
-    let mut ist : Environment = { env_ist: ist }
+    let mut ist : Environment = { env_ist: ist, }
     guard ids.length() == args.length() else {
       raise @clib.InvalidArgument("List.fold_left2")
     }
@@ -446,7 +447,7 @@ fn t2interp_interp_full_match(
 fn t2interp_interp_proj(
   _ist : Environment,
   e : Valexpr,
-  p : Int,
+  p : Int32,
 ) -> @engine.Tactic[Valexpr] {
   @engine.tcl_unit(e.field(p))
 }
@@ -456,7 +457,7 @@ fn t2interp_interp_proj(
 fn t2interp_interp_set(
   _ist : Environment,
   e : Valexpr,
-  p : Int,
+  p : Int32,
   r : Valexpr,
 ) -> @engine.Tactic[Valexpr] {
   e.set_field(p, r)
@@ -472,7 +473,11 @@ pub fn eval_global(kn : @kernel.KerName) -> Valexpr raise {
       let data = interp_global(kn) catch {
         _ => abort("Anomaly: Unbound reference" + kn.to_string())
       }
-      t2interp_eval_pure(@sorted_map.SortedMap::empty(), Some(kn), data.gdata_expr)
+      t2interp_eval_pure(
+        @sorted_map.SortedMap::empty(),
+        Some(kn),
+        data.gdata_expr,
+      )
     }
   }
 }

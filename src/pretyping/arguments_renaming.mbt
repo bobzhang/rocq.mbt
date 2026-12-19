@@ -21,7 +21,10 @@ pub(all) enum RenameReq {
 ///|
 let name_table : Ref[
   @sorted_map.SortedMap[@kernel.GlobRef, @list.List[@kernel.Name]],
-] = @library.Summary::ref_(name="rename-arguments", @sorted_map.SortedMap::empty())
+] = @library.Summary::ref_(
+  name="rename-arguments",
+  @sorted_map.SortedMap::empty(),
+)
 
 ///|
 fn load_rename_args(
@@ -53,9 +56,11 @@ fn discharge_rename_args(
       try {
         let inst = @library.Global::section_instance(c)
         let var_names = @list.List(
-          inst.map(c => match c {
-            Var(id) => @kernel.Name::Name(id)
-            _ => abort("Anomaly: destVar: not a variable")
+          inst.map(c => {
+            match c {
+              Var(id) => @kernel.Name::Name(id)
+              _ => abort("Anomaly: destVar: not a variable")
+            }
           }),
         )
         Some((ReqGlobal, (c, var_names.concat(names))))
@@ -69,16 +74,19 @@ fn discharge_rename_args(
 
 ///|
 let in_rename_args : ((RenameReq, (@kernel.GlobRef, @list.List[@kernel.Name]))) -> @clib.Dyn = @library.declare_object({
-  ..@library.default_object("RENAME-ARGUMENTS"),
-  load_function: (_, o) => load_rename_args(o),
-  cache_function: o => load_rename_args(o),
-  classify_function: o => match o.0 {
-    ReqLocal => Dispose
-    ReqGlobal => Substitute
+    ..@library.default_object("RENAME-ARGUMENTS"),
+    load_function: (_, o) => load_rename_args(o),
+    cache_function: o => load_rename_args(o),
+    classify_function: o => {
+      match o.0 {
+        ReqLocal => Dispose
+        ReqGlobal => Substitute
+      }
+    },
+    subst_function: subst_rename_args,
+    discharge_function: discharge_rename_args,
   },
-  subst_function: subst_rename_args,
-  discharge_function: discharge_rename_args,
-})
+)
 
 ///|
 /// [rename_arguments local r names]
@@ -116,10 +124,11 @@ pub fn rename_type(
   ty : @kernel.Constr,
   ref_ : @kernel.GlobRef,
 ) -> @kernel.Constr {
-  let name_override_ = (old : @kernel.BinderAnnot, override_ : @kernel.Name) => match
-    override_ {
-    Name(_) => { ..old, name: override_ }
-    Anonymous => old
+  let name_override_ = (old : @kernel.BinderAnnot, override_ : @kernel.Name) => {
+    match override_ {
+      Name(_) => { ..old, name: override_, }
+      Anonymous => old
+    }
   }
   fn rename_type_aux(
     c : @kernel.Constr,
@@ -152,10 +161,10 @@ pub fn rename_typing(
 ) -> @kernel.Judgment raise {
   let j = @kernel.infer(env, c)
   match c {
-    Const(c, _) => { ..j, uj_type: rename_type(env, j.uj_type, ConstRef(c)) }
-    Ind(i, _) => { ..j, uj_type: rename_type(env, j.uj_type, IndRef(i)) }
+    Const(c, _) => { ..j, uj_type: rename_type(env, j.uj_type, ConstRef(c)), }
+    Ind(i, _) => { ..j, uj_type: rename_type(env, j.uj_type, IndRef(i)), }
     Construct(k, _) =>
-      { ..j, uj_type: rename_type(env, j.uj_type, ConstructRef(k)) }
+      { ..j, uj_type: rename_type(env, j.uj_type, ConstructRef(k)), }
     _ => j
   }
 }

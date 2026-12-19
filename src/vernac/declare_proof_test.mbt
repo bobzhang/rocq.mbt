@@ -93,7 +93,7 @@ test "declare proof: map with run_tactic, Defined, Save with a new name" {
     idopt=Some(@lib.CAst::make("renamed")),
   )
   dclp_t_is(grs.length(), expected="1")
-  dclp_t_is(OblState::view(pm).size(), expected="0")
+  dclp_t_is(OblState::view(pm).length(), expected="0")
   let cb = dclp_t_cst(dp, "renamed")
   dclp_t_is(dclp_t_body_kind(cb), expected="Def")
 }
@@ -131,7 +131,7 @@ test "declare proof: admitted" {
   let dp = dclp_t_fresh("DclpD")
   let lemma = dclp_t_start("adm", dclp_t_false_type())
   let pm = DeclareProof::save_admitted(pm=OblState::empty(), proof=lemma)
-  dclp_t_is(OblState::view(pm).size(), expected="0")
+  dclp_t_is(OblState::view(pm).length(), expected="0")
   let cb = dclp_t_cst(dp, "adm")
   dclp_t_is(dclp_t_body_kind(cb), expected="Undef")
   dclp_t_is(
@@ -154,7 +154,7 @@ test "declare proof: delayed admitted proof object" {
     pm=OblState::empty(),
     proof=pobj,
   )
-  dclp_t_is(OblState::view(pm).size(), expected="0")
+  dclp_t_is(OblState::view(pm).length(), expected="0")
   dclp_t_is(dclp_t_body_kind(dclp_t_cst(dp, "adm2")), expected="Undef")
 }
 

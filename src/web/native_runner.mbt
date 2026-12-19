@@ -27,7 +27,7 @@ fn native_check() -> Unit raise @nativecomp.NativeError {
 fn bytes_to_latin1(b : Bytes) -> String {
   let sb = StringBuilder::new(size_hint=b.length())
   for x in b {
-    sb.write_char(Int::unsafe_to_char(x.to_int()))
+    sb.write_char(Int32::unsafe_to_char(x.to_int()))
   }
   sb.to_string()
 }
@@ -36,7 +36,7 @@ fn bytes_to_latin1(b : Bytes) -> String {
 fn web_native_instantiate(
   name : String,
   bytes : Bytes,
-) -> Int raise @nativecomp.NativeError {
+) -> Int32 raise @nativecomp.NativeError {
   let i = native_instantiate(name, bytes_to_latin1(bytes))
   native_check()
   i
@@ -44,13 +44,15 @@ fn web_native_instantiate(
 
 ///|
 fn web_native_call(
-  inst : Int,
+  inst : Int32,
   name : String,
   args : Array[Int64],
 ) -> Int64 raise @nativecomp.NativeError {
-  let a = (k : Int) => match args.get(k) {
-    Some(x) => x.to_int()
-    None => 0
+  let a = (k : Int32) => {
+    match args.get(k) {
+      Some(x) => x.to_int()
+      None => 0
+    }
   }
   if args.length() > 3 {
     raise @nativecomp.NativeError("native runner: too many arguments")

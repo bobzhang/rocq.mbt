@@ -20,9 +20,7 @@ test "registration: CDebug flag ssrmatching" {
 ///|
 test "registration: generic arguments" {
   for
-    name in [
-      "rpatternty", "rpattern", "cpattern", "lcpattern", "ssrpatternarg",
-    ] {
+    name in ["rpatternty", "rpattern", "cpattern", "lcpattern", "ssrpatternarg"] {
     assert_true(@pretyping.Genarg::argt_name(name) is Some(_))
   }
 }
@@ -37,7 +35,6 @@ test "registration: ML tactic ssrpattern" {
     mltac_index: 0,
   }
   let _ = @ltac.interp_ml_tactic(entry)
-
 }
 
 ///|
@@ -50,5 +47,4 @@ test "registration: ML tactic of the TACTIC EXTEND ssrinstoftpat" {
     mltac_index: 0,
   }
   let _ = @ltac.interp_ml_tactic(entry)
-
 }

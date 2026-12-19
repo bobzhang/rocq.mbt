@@ -426,7 +426,9 @@ pub fn system_exists_dir(dir : String) -> Bool {
 
 ///|
 /// [System.all_subdirs ~unix_path] (exported for rocq check).
-pub fn system_all_subdirs(unix_path : String) -> Array[(String, Array[String])] raise {
+pub fn system_all_subdirs(
+  unix_path : String,
+) -> Array[(String, Array[String])] raise {
   sys_all_subdirs(unix_path)
 }
 
@@ -434,7 +436,7 @@ pub fn system_all_subdirs(unix_path : String) -> Array[(String, Array[String])] 
 /// [System.where_in_path ?warn path filename] (exported for rocq check);
 /// [None] for [Not_found].
 pub fn system_where_in_path(
-  warn? : Bool = true,
+  warn~ : Bool = true,
   path : @list.List[String],
   filename : String,
 ) -> (String, String)? raise {

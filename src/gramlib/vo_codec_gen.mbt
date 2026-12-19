@@ -5,7 +5,7 @@
 // types: GAssoc
 
 ///|
-pub impl @clib.VoCodec for GAssoc with vo_encode(self, w) {
+pub impl @clib.VoCodec for GAssoc with fn vo_encode(self, w) {
   match self {
     GAssoc::NonA => w.tag(0)
     GAssoc::RightA => w.tag(1)
@@ -15,7 +15,7 @@ pub impl @clib.VoCodec for GAssoc with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for GAssoc with vo_decode(r) {
+pub impl @clib.VoCodec for GAssoc with fn vo_decode(r) {
   match r.tag() {
     0 => GAssoc::NonA
     1 => GAssoc::RightA

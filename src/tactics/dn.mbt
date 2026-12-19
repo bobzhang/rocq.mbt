@@ -28,26 +28,29 @@ pub(all) enum DnLookupRes[R] {
 
 ///|
 /// [Dn.Make(Y)(Z).t]: a trie node ([Trie.Node (hereset, arcs)]).
-pub struct Dn[Y, Z] {
-  priv here : @sorted_set.SortedSet[Z]
-  priv arcs : @sorted_map.SortedMap[(Y, Int)?, Dn[Y, Z]]
+struct Dn[Y, Z] {
+  here : @sorted_set.SortedSet[Z]
+  arcs : @sorted_map.SortedMap[(Y, Int32)?, Dn[Y, Z]]
 }
 
 ///|
 /// [Dn.Make(Y)(Z).pattern]: the nodes of a pattern in prefix order.
-pub struct DnPattern[Y] {
-  priv path : @list.List[(Y, Int)?]
+struct DnPattern[Y] {
+  path : @list.List[(Y, Int32)?]
 }
 
 ///|
 /// [Dn.Make(Y)(Z).empty] ([Trie.empty])
 pub fn[Y, Z] Dn::empty() -> Dn[Y, Z] {
-  { here: @sorted_set.SortedSet::empty(), arcs: @sorted_map.SortedMap::empty() }
+  {
+    here: @sorted_set.SortedSet::empty(),
+    arcs: @sorted_map.SortedMap::empty(),
+  }
 }
 
 ///|
 /// [Trie.next]: [None] when OCaml raises [Not_found].
-fn[Y : Compare, Z] dn_trie_next(tm : Dn[Y, Z], lbl : (Y, Int)?) -> Dn[Y, Z]? {
+fn[Y : Compare, Z] dn_trie_next(tm : Dn[Y, Z], lbl : (Y, Int32)?) -> Dn[Y, Z]? {
   tm.arcs.get(lbl)
 }
 
@@ -59,7 +62,7 @@ fn[Y, Z] dn_trie_get(tm : Dn[Y, Z]) -> @sorted_set.SortedSet[Z] {
 
 ///|
 /// [Trie.labels]: the labels of the arcs, in increasing order.
-fn[Y, Z] dn_trie_labels(tm : Dn[Y, Z]) -> @list.List[(Y, Int)?] {
+fn[Y, Z] dn_trie_labels(tm : Dn[Y, Z]) -> @list.List[(Y, Int32)?] {
   @list.List::from_iter(tm.arcs.keys())
 }
 
@@ -72,9 +75,9 @@ fn[Y, Z] dn_trie_is_empty_node(tm : Dn[Y, Z]) -> Bool {
 ///|
 /// [Trie.assure_arc]
 fn[Y : Compare, Z] dn_trie_assure_arc(
-  m : @sorted_map.SortedMap[(Y, Int)?, Dn[Y, Z]],
-  lbl : (Y, Int)?,
-) -> @sorted_map.SortedMap[(Y, Int)?, Dn[Y, Z]] {
+  m : @sorted_map.SortedMap[(Y, Int32)?, Dn[Y, Z]],
+  lbl : (Y, Int32)?,
+) -> @sorted_map.SortedMap[(Y, Int32)?, Dn[Y, Z]] {
   if m.contains(lbl) {
     m
   } else {
@@ -86,7 +89,7 @@ fn[Y : Compare, Z] dn_trie_assure_arc(
 /// [Trie.cleanse_arcs]
 fn[Y, Z] dn_trie_cleanse_arcs(
   here : @sorted_set.SortedSet[Z],
-  m : @sorted_map.SortedMap[(Y, Int)?, Dn[Y, Z]],
+  m : @sorted_map.SortedMap[(Y, Int32)?, Dn[Y, Z]],
 ) -> Dn[Y, Z] {
   // [codom_for_all is_empty_node m]
   let m = if m.values().all(dn_trie_is_empty_node) {
@@ -94,7 +97,7 @@ fn[Y, Z] dn_trie_cleanse_arcs(
   } else {
     m
   }
-  { here, arcs: m }
+  { here, arcs: m, }
 }
 
 ///|
@@ -102,7 +105,7 @@ fn[Y, Z] dn_trie_cleanse_arcs(
 fn[Y : Compare, Z] dn_trie_at_path(
   f : (@sorted_set.SortedSet[Z]) -> @sorted_set.SortedSet[Z],
   tm : Dn[Y, Z],
-  path : @list.List[(Y, Int)?],
+  path : @list.List[(Y, Int32)?],
 ) -> Dn[Y, Z] {
   match path {
     Empty => dn_trie_cleanse_arcs(f(tm.here), tm.arcs)
@@ -123,8 +126,8 @@ fn[Y : Compare, Z] dn_trie_at_path(
 fn[Y, A] dn_path_of(
   dna : (A) -> (Y, @list.List[A])? raise?,
   pat : A,
-) -> @list.List[(Y, Int)?] raise? {
-  let out : Array[(Y, Int)?] = []
+) -> @list.List[(Y, Int32)?] raise? {
+  let out : Array[(Y, Int32)?] = []
   // [pathrec deferred t] / [path_of_deferred deferred]
   let mut deferred : @list.List[A] = @list.List([])
   let mut cur : A? = Some(pat)
@@ -170,7 +173,7 @@ fn[A] dn_tail(l : @list.List[A]) -> @list.List[A] {
 /// [tm_of tm lbl]
 fn[Y : Compare, Z] dn_tm_of(
   tm : Dn[Y, Z],
-  lbl : (Y, Int)?,
+  lbl : (Y, Int32)?,
 ) -> @list.List[Dn[Y, Z]] {
   match dn_trie_next(tm, lbl) {
     Some(t) => @list.List::singleton(t)
@@ -195,12 +198,15 @@ fn[A, B] dn_map_append(
 
 ///|
 /// [skip_arg n tm]
-fn[Y : Compare, Z] dn_skip_arg(n : Int, tm : Dn[Y, Z]) -> @list.List[Dn[Y, Z]] {
+fn[Y : Compare, Z] dn_skip_arg(
+  n : Int32,
+  tm : Dn[Y, Z],
+) -> @list.List[Dn[Y, Z]] {
   if n == 0 {
     @list.List::singleton(tm)
   } else {
     let labels = dn_trie_labels(tm)
-    let map = (lbl : (Y, Int)?) => {
+    let map = (lbl : (Y, Int32)?) => {
       let next = match dn_trie_next(tm, lbl) {
         Some(t) => t
         None => abort("Not_found")
@@ -255,7 +261,7 @@ pub fn[Y, A] Dn::pattern(
   dna : (A) -> (Y, @list.List[A])? raise?,
   pat : A,
 ) -> DnPattern[Y] raise? {
-  { path: dn_path_of(dna, pat) }
+  { path: dn_path_of(dna, pat), }
 }
 
 ///|

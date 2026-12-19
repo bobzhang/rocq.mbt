@@ -70,8 +70,13 @@ fn e_whd_all(
     | Array(_) => @engine.of_kind(kind) // ensure head evar normalization
     App(c, _) =>
       match @engine.kind(sigma, c) {
-        Ind(_) | Construct(_) | Meta(_) | Int(_) | Float(_) | String(_) | Array(_) =>
-          @engine.of_kind(kind)
+        Ind(_)
+        | Construct(_)
+        | Meta(_)
+        | Int(_)
+        | Float(_)
+        | String(_)
+        | Array(_) => @engine.of_kind(kind)
         Sort(_)
         | Rel(_)
         | Var(_)
@@ -87,8 +92,14 @@ fn e_whd_all(
         | CoFix(_)
         | Proj(_) => clos_whd_flags(@kernel.red_all, env, sigma, t)
       }
-    Rel(_) | Evar(_) | Cast(_) | LetIn(_) | Case(_) | Proj(_) | Const(_) | Var(_) =>
-      clos_whd_flags(@kernel.red_all, env, sigma, t)
+    Rel(_)
+    | Evar(_)
+    | Cast(_)
+    | LetIn(_)
+    | Case(_)
+    | Proj(_)
+    | Const(_)
+    | Var(_) => clos_whd_flags(@kernel.red_all, env, sigma, t)
   }
 }
 
@@ -106,7 +117,7 @@ fn decompose_prod(
   match e_whd_all(env, sigma, t) {
     Prod(name, dom, codom) => {
       let name : @kernel.BinderAnnot = match name.name {
-        Anonymous => { ..name, name: @kernel.Name::Name("x") }
+        Anonymous => { ..name, name: @kernel.Name::Name("x"), }
         Name(_) => name
       }
       (name, dom, codom)
@@ -120,9 +131,9 @@ fn decompose_prod(
 /// [tag] ([cst] = true for a constant constructor), counted from 1.
 fn invert_tag(
   cst : Bool,
-  tag : Int,
-  reloc_tbl : Array[(Int, Int)],
-) -> Int raise @clib.NotFound {
+  tag : Int32,
+  reloc_tbl : Array[(Int32, Int32)],
+) -> Int32 raise @clib.NotFound {
   for j in 0..<reloc_tbl.length() {
     let (tagj, arity) = reloc_tbl[j]
     let no_arity = arity == 0
@@ -168,7 +179,7 @@ priv struct VnormEnv {
 ///|
 /// [push_rel decl env]
 fn VnormEnv::push_rel(self : VnormEnv, decl : @kernel.RelDecl) -> VnormEnv {
-  { ..self, env: self.env.push_rel(decl) }
+  { ..self, env: self.env.push_rel(decl), }
 }
 
 ///|
@@ -177,7 +188,7 @@ fn VnormEnv::push_rel_context(
   self : VnormEnv,
   ctx : @kernel.RelContext,
 ) -> VnormEnv {
-  { ..self, env: self.env.push_rel_context(ctx) }
+  { ..self, env: self.env.push_rel_context(ctx), }
 }
 
 ///|
@@ -192,7 +203,7 @@ fn VnormEnv::push_rels_assum(
     let (na, t) = decls[i]
     accu = accu.push_rel(LocalAssum(na, t))
   }
-  { ..self, env: accu }
+  { ..self, env: accu, }
 }
 
 ///|
@@ -201,7 +212,7 @@ fn VnormEnv::push_rec_types(
   self : VnormEnv,
   rdef : @kernel.RecDecl,
 ) -> VnormEnv {
-  { ..self, env: self.env.push_rec_types(rdef) }
+  { ..self, env: self.env.push_rec_types(rdef), }
 }
 
 ///|
@@ -211,7 +222,7 @@ fn type_constructor(
   _mind : @kernel.KerPair,
   mib : @kernel.MutualInductiveBody,
   mip : @kernel.OneInductiveBody,
-  i : Int,
+  i : Int32,
   u : @kernel.Instance,
   params : Array[@kernel.Constr],
 ) -> (@kernel.RelContext, @kernel.Constr) {
@@ -238,7 +249,7 @@ fn type_constructor(
 /// [Array.sub a 0 n]
 fn vnorm_array_prefix(
   a : Array[@kernel.Constr],
-  n : Int,
+  n : Int32,
 ) -> Array[@kernel.Constr] {
   guard n >= 0 && n <= a.length() else { abort("Array.sub") }
   a[0:n].to_owned()
@@ -249,7 +260,7 @@ fn vnorm_array_prefix(
 fn construct_of_constr_block(
   env : VnormEnv,
   sigma : @engine.EvarMap,
-  tag : Int,
+  tag : Int32,
   typ : @kernel.Constr,
 ) -> (@kernel.Constr, (@kernel.RelContext, @kernel.Constr)) raise {
   let (t, allargs) = app_type(env.env, sigma, typ)
@@ -270,7 +281,7 @@ fn construct_of_constr_block(
       } else {
         params
       }
-      (@kernel.mk_app(Construct({ ind, idx: i }, u), params), ctyp)
+      (@kernel.mk_app(Construct({ ind, idx: i, }, u), params), ctyp)
     }
     _ => {
       guard @kernel.eq_constr(t, @kernel.type_of_int(env.env)) else {
@@ -305,7 +316,7 @@ fn construct_of_constr_const(
       } else {
         params
       }
-      @kernel.mk_app(Construct({ ind, idx: i }, u), params)
+      @kernel.mk_app(Construct({ ind, idx: i, }, u), params)
     }
     _ => {
       guard @kernel.eq_constr(t, @kernel.type_of_int(env.env)) else {
@@ -360,7 +371,7 @@ fn build_branches_type(
   // [build_one_branch i cty] builds the type of the [i]-th branch (counted
   // from 0) and the lambdas of the real arguments
   let p = @kernel.it_mk_lambda_or_letin(p, pctx) // TODO: prevent useless cut?
-  let build_one_branch = (i : Int, cty : (@kernel.RelContext, @kernel.Constr)) => {
+  let build_one_branch = (i : Int32, cty : (@kernel.RelContext, @kernel.Constr)) => {
     let typi = type_constructor(mind, mib, mip, i, u, params)
     let typi = @kernel.it_mk_prod_or_letin(typi.1, typi.0)
     let (decl, indapp) = whd_decompose_prod(env, sigma, typi)
@@ -372,10 +383,10 @@ fn build_branches_type(
     let codom = {
       let ndecl = decl.length()
       let papp = @kernel.mk_app(@kernel.lift(ndecl, p), crealargs)
-      let cstr : @kernel.Constructor = { ind, idx: i + 1 }
-      let relargs : Array[@kernel.Constr] = Array::makei(carity, i => Rel(
-        carity - i,
-      ))
+      let cstr : @kernel.Constructor = { ind, idx: i + 1, }
+      let relargs : Array[@kernel.Constr] = Array::makei(carity, i => {
+        Rel(carity - i)
+      })
       let params = params.map(c => @kernel.lift(ndecl, c))
       let dep_cstr = @kernel.mk_app(
         @kernel.mk_app(Construct(cstr, u), params),
@@ -455,7 +466,7 @@ fn nf_whd(
       let name = @kernel.Name::Name("x")
       let vc = @kernel.reduce_fun(env.env.nb_rel(), @kernel.vm_codom(p))
       let r = relevance_of_type(env.env, sigma, dom)
-      let name : @kernel.BinderAnnot = { name, relevance: r }
+      let name : @kernel.BinderAnnot = { name, relevance: r, }
       let codom = nf_vtype(env.push_rel(LocalAssum(name, dom)), sigma, vc)
       Prod(name, dom, codom)
     }
@@ -465,7 +476,7 @@ fn nf_whd(
     Vcofix(cf, _, None) => nf_cofix(env, sigma, cf)
     Vcofix(cf, _, Some(vargs)) => {
       let cfd = nf_cofix(env, sigma, cf)
-      guard cfd is CoFix({ index: i, decl: { types: ta, .. } }) else {
+      guard cfd is CoFix({ index: i, decl: { types: ta, .. }, }) else {
         abort("destCoFix")
       }
       let t = ta[i]
@@ -497,7 +508,7 @@ fn nf_whd(
 ///|
 /// [nf_univ_args ~nb_univs mk env sigma stk]
 fn nf_univ_args(
-  nb_univs : (Int, Int),
+  nb_univs : (Int32, Int32),
   mk : (@kernel.Instance) -> (@kernel.Constr, @kernel.Constr) raise,
   env : VnormEnv,
   sigma : @engine.EvarMap,
@@ -528,7 +539,7 @@ fn nf_univ_args(
 fn vnorm_nf_evar(
   env : VnormEnv,
   sigma : @engine.EvarMap,
-  evk : Int,
+  evk : Int32,
   stk : @list.List[@kernel.VZipper],
 ) -> @kernel.Constr raise {
   let evi = sigma.find_undefined(evk) catch {
@@ -550,13 +561,15 @@ fn vnorm_nf_evar(
         // Let-bound arguments are present in the evar arguments but not in
         // the type, so we turn the let into a product.
         let concl = @engine.evar_concl(evi)
-        let hyps = hyps.map(d => match d {
-          NLocalDef(id, r, _, t) => @kernel.NamedDecl::NLocalAssum(id, r, t)
-          NLocalAssum(_) => d
+        let hyps = hyps.map(d => {
+          match d {
+            NLocalDef(id, r, _, t) => @kernel.NamedDecl::NLocalAssum(id, r, t)
+            NLocalAssum(_) => d
+          }
         })
-        let t = hyps.fold(init=concl, (accu, d) => @engine.mk_named_prod_or_letin(
-          sigma, d, accu,
-        ))
+        let t = hyps.fold(init=concl, (accu, d) => {
+          @engine.mk_named_prod_or_letin(sigma, d, accu)
+        })
         let t = @engine.to_constr(abort_on_undefined_evars=false, sigma, t)
         let (t, args) = nf_args(env, sigma, args, t)
         let nhyps = hyps.length()
@@ -620,14 +633,14 @@ fn nf_stk(
   c : @kernel.Constr,
   t : @kernel.Constr,
   stk : @list.List[@kernel.VZipper],
-  from? : Int = 0,
+  from~ : Int32 = 0,
 ) -> @kernel.Constr raise {
   nf_stk_from(from, env, sigma, c, t, stk)
 }
 
 ///|
 fn nf_stk_from(
-  from : Int,
+  from : Int32,
   env : VnormEnv,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
@@ -671,7 +684,7 @@ fn nf_stk_from(
         let realdecls = mip.mind_arity_ctxt.firstn(mip.mind_nrealdecls)
         // NB expand_arity doesn't look at the relevances in nas
         let nas = get_case_annot(realdecls)
-        nas.push({ name: Name("c"), relevance: Relevant })
+        nas.push({ name: Name("c"), relevance: Relevant, })
         @kernel.expand_arity(mib, mip, ind, u, params, nas)
       }
       let (p, relevance) = nf_predicate(
@@ -704,7 +717,7 @@ fn nf_stk_from(
         // No let-ins in [codom], so we have to ignore the ones from the
         // branch
         let b = @kernel.exliftn(lft, b)
-        branchs.push({ names: nas, body: b })
+        branchs.push({ names: nas, body: b, })
       }
       let tcase = build_case_type((pctx, p), realargs, c)
       let p : @kernel.CaseReturn = {
@@ -751,7 +764,7 @@ fn nf_stk_from(
         }
       }
       let (p, r) = @kernel.inductive_make_projection(ind, mib, proj_arg=p)
-      let p : @kernel.Projection = { repr: p, unfolded: true }
+      let p : @kernel.Projection = { repr: p, unfolded: true, }
       let r = @kernel.subst_instance_relevance(u, r)
       nf_stk_from(0, env, sigma, Proj(p, r, c), ty, stk)
     }
@@ -796,8 +809,8 @@ fn nf_predicate(
 fn nf_telescope(
   env : VnormEnv,
   sigma : @engine.EvarMap,
-  len : Int,
-  f : (Int) -> @kernel.Value raise,
+  len : Int32,
+  f : (Int32) -> @kernel.Value raise,
   typ : @kernel.Constr,
 ) -> (@kernel.FConstr, Array[@kernel.Constr]) raise {
   let mut t = @kernel.inject(typ)
@@ -828,13 +841,12 @@ fn nf_args(
   sigma : @engine.EvarMap,
   vargs : @kernel.Value,
   t : @kernel.Constr,
-  from? : Int = 0,
+  from~ : Int32 = 0,
 ) -> (@kernel.Constr, Array[@kernel.Constr]) raise {
   let len = @kernel.vm_nargs(vargs) - from
-  let fargs : (Int) -> @kernel.Value raise = i => @kernel.vm_arg(
-    vargs,
-    from + i,
-  )
+  let fargs : (Int32) -> @kernel.Value raise = i => {
+    @kernel.vm_arg(vargs, from + i)
+  }
   let (typ, args) = nf_telescope(env, sigma, len, fargs, t)
   (@kernel.term_of_fconstr(typ), args)
 }
@@ -900,7 +912,7 @@ fn nf_bargs_but_last(
   env : VnormEnv,
   sigma : @engine.EvarMap,
   b : @kernel.Value,
-  ofs : Int,
+  ofs : Int32,
   ctyp : (@kernel.RelContext, @kernel.Constr),
 ) -> (Array[@kernel.Constr], (@kernel.Value, @kernel.Constr)?) raise {
   let (ctx, _) = ctyp
@@ -975,14 +987,18 @@ fn vnorm_nf_fix(
     relevance: relevance_of_type(env.env, sigma, t),
   })
   // Body argument of the tuple is ignored by push_rec_types
-  let env = env.push_rec_types({ names, types: ft, bodies: ft })
+  let env = env.push_rec_types({ names, types: ft, bodies: ft, })
   // We lift here because the types of arguments (in tt) will be evaluated
   // in an environment where the fixpoints have been pushed
   let fb = []
   for i, v in vb {
     fb.push(nf_fun(env, sigma, v, @kernel.lift(ndef, ft[i])))
   }
-  Fix({ recindxs: rec_args, index: init, decl: { names, types: ft, bodies: fb } })
+  Fix({
+    recindxs: rec_args,
+    index: init,
+    decl: { names, types: ft, bodies: fb, },
+  })
 }
 
 ///|
@@ -1018,7 +1034,7 @@ fn nf_cofix(
     name,
     relevance: relevance_of_type(env.env, sigma, t),
   })
-  let env = env.push_rec_types({ names, types: cft, bodies: cft })
+  let env = env.push_rec_types({ names, types: cft, bodies: cft, })
   // Deliberate fix of an upstream bug: the bodies live under the
   // cofixpoints, so their types are lifted as in [nf_fix] (upstream reads
   // them with the unlifted [cft.(i)], see the header).
@@ -1027,7 +1043,7 @@ fn nf_cofix(
   for i, v in vb {
     cfb.push(nf_val(env, sigma, v, @kernel.lift(ndef, cft[i])))
   }
-  CoFix({ index: init, decl: { names, types: cft, bodies: cfb } })
+  CoFix({ index: init, decl: { names, types: cft, bodies: cfb, }, })
 }
 
 ///|
@@ -1056,7 +1072,7 @@ fn nf_array(
 ///|
 /// [evars_of_evar_map sigma]
 fn evars_of_evar_map(sigma : @engine.EvarMap) -> @kernel.GenlambdaEvars {
-  { evars_val: sigma.evar_handler() }
+  { evars_val: sigma.evar_handler(), }
 }
 
 ///|
@@ -1079,7 +1095,7 @@ pub let default_vm_flags : VmFlags = {
 /// [cbv_vm ?flags env sigma c t]: the normal form of [c] of type [t],
 /// computed by the bytecode virtual machine.
 pub fn cbv_vm(
-  flags? : VmFlags = default_vm_flags,
+  flags~ : VmFlags = default_vm_flags,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
@@ -1094,6 +1110,6 @@ pub fn cbv_vm(
   // This evar-normalizes terms beforehand
   let share = flags.vm_share_values
   let v = @kernel.vm_val_of_constr(share~, env, evars_of_evar_map(sigma), c)
-  let env = { env, norm_params: flags.vm_normalize_params }
+  let env = { env, norm_params: flags.vm_normalize_params, }
   nf_val(env, sigma, v, t)
 }

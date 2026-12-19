@@ -176,9 +176,9 @@ fn unify_value(evd : @engine.EvarMap, i : Int32, t : @kernel.Constr) -> Int32 {
 
 ///|
 /// [Unify.Item.t]: number of holes, term.
-pub struct Item {
-  priv nholes : Int32
-  priv term : @kernel.Constr
+struct Item {
+  nholes : Int32
+  term : @kernel.Constr
 }
 
 ///|
@@ -239,7 +239,9 @@ fn unify_mk_rel_inst(evd : @engine.EvarMap, t : @kernel.Constr) -> Item {
         }
       // (not in upstream: deep applications by a loop)
       App(_) as tv =>
-        @kernel.map_app_spine_view(tv, c => @engine.kind(evd, c), _ => true, c => renum_rec(d, c))
+        @kernel.map_app_spine_view(tv, c => @engine.kind(evd, c), _ => true, c => {
+          renum_rec(d, c)
+        })
       _ => @engine.map_with_binders_e(evd, d => d + 1, renum_rec, d, t)
     }
   }

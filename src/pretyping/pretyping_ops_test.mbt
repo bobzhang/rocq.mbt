@@ -8,7 +8,7 @@
 
 ///|
 fn pt_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
@@ -23,12 +23,12 @@ fn pt_kn(l : String) -> @kernel.Constant {
 
 ///|
 fn pt_nat_ind() -> @kernel.Inductive {
-  { mind: pt_kn("nat"), idx: 0 }
+  { mind: pt_kn("nat"), idx: 0, }
 }
 
 ///|
 fn pt_opt_ind() -> @kernel.Inductive {
-  { mind: pt_kn("opt"), idx: 0 }
+  { mind: pt_kn("opt"), idx: 0, }
 }
 
 ///|
@@ -38,17 +38,17 @@ fn pt_nat() -> @kernel.Constr {
 
 ///|
 fn pt_o_c() -> @kernel.Constructor {
-  { ind: pt_nat_ind(), idx: 1 }
+  { ind: pt_nat_ind(), idx: 1, }
 }
 
 ///|
 fn pt_s_c() -> @kernel.Constructor {
-  { ind: pt_nat_ind(), idx: 2 }
+  { ind: pt_nat_ind(), idx: 2, }
 }
 
 ///|
 fn pt_some_c() -> @kernel.Constructor {
-  { ind: pt_opt_ind(), idx: 2 }
+  { ind: pt_opt_ind(), idx: 2, }
 }
 
 ///|
@@ -155,13 +155,21 @@ test "glob_ops: equality" {
   assert_true(@pretyping.glob_constr_eq(t1, t2))
   assert_false(@pretyping.glob_constr_eq(t1, t3))
   assert_true(
-    @pretyping.glob_constr_eq(glam("x", ghole(), gvar("x")), glam("x", ghole(), gvar("x"))),
+    @pretyping.glob_constr_eq(
+      glam("x", ghole(), gvar("x")),
+      glam("x", ghole(), gvar("x")),
+    ),
   )
   assert_false(
-    @pretyping.glob_constr_eq(glam("x", ghole(), gvar("x")), glam("y", ghole(), gvar("x"))),
+    @pretyping.glob_constr_eq(
+      glam("x", ghole(), gvar("x")),
+      glam("y", ghole(), gvar("x")),
+    ),
   )
   assert_true(
-    @pretyping.glob_sort_eq(@pretyping.glob_prop_sort, @pretyping.glob_prop_sort),
+    @pretyping.glob_sort_eq(
+      @pretyping.glob_prop_sort, @pretyping.glob_prop_sort,
+    ),
   )
   assert_false(
     @pretyping.glob_sort_eq(@pretyping.glob_prop_sort, @pretyping.glob_set_sort),
@@ -172,7 +180,7 @@ test "glob_ops: equality" {
 test "glob_ops: map and fold" {
   let t = gapp(gvar("f"), [gvar("x"), glam("y", ghole(), gvar("x"))])
   // Count variables with a recursive fold.
-  fn count(acc : Int, c : @pretyping.GlobConstr) -> Int {
+  fn count(acc : Int32, c : @pretyping.GlobConstr) -> Int32 {
     match c.get() {
       GVar(_) => acc + 1
       _ => @pretyping.fold_glob_constr(count, acc, c)
@@ -196,8 +204,13 @@ test "glob_ops: map and fold" {
     ),
   )
   // mk_gapp flattens applications.
-  let t3 = @pretyping.mk_gapp(gapp(gvar("f"), [gvar("a")]), @list.List([gvar("b")]))
-  assert_true(@pretyping.glob_constr_eq(t3, gapp(gvar("f"), [gvar("a"), gvar("b")])))
+  let t3 = @pretyping.mk_gapp(
+    gapp(gvar("f"), [gvar("a")]),
+    @list.List([gvar("b")]),
+  )
+  assert_true(
+    @pretyping.glob_constr_eq(t3, gapp(gvar("f"), [gvar("a"), gvar("b")])),
+  )
 }
 
 ///|
@@ -244,7 +257,11 @@ test "glob_ops: renaming of bound variables" {
 test "glob_ops: cases patterns" {
   let env = pt_env()
   let s = g(GRef(ConstructRef(pt_s_c()), None))
-  let p = @pretyping.cases_pattern_of_glob_constr(env, Anonymous, gapp(s, [gvar("n")]))
+  let p = @pretyping.cases_pattern_of_glob_constr(
+    env,
+    Anonymous,
+    gapp(s, [gvar("n")]),
+  )
   match p.get() {
     PatCstr(c, More(arg, tail=Empty), Anonymous) => {
       assert_eq(c, pt_s_c())
@@ -272,7 +289,11 @@ test "glob_ops: cases patterns" {
   // not a pattern
   let raised = try {
     ignore(
-      @pretyping.cases_pattern_of_glob_constr(env, Anonymous, gapp(gvar("f"), [gvar("x")])),
+      @pretyping.cases_pattern_of_glob_constr(
+        env,
+        Anonymous,
+        gapp(gvar("f"), [gvar("x")]),
+      ),
     )
     false
   } catch {
@@ -317,9 +338,7 @@ test "patternops: pattern_of_constr and equality" {
     PApp(PRef(ConstructRef(pt_s_c())), [PRel(1)]),
   )
   assert_true(@pretyping.constr_pattern_eq(env, p, expected))
-  assert_false(
-    @pretyping.constr_pattern_eq(env, p, PRef(IndRef(pt_nat_ind()))),
-  )
+  assert_false(@pretyping.constr_pattern_eq(env, p, PRef(IndRef(pt_nat_ind()))))
   assert_eq(
     @pretyping.head_pattern_bound(PApp(PRef(ConstructRef(pt_s_c())), [PRel(1)])),
     ConstructRef(pt_s_c()),
@@ -355,7 +374,9 @@ test "patternops: lift and occurrences" {
 test "patternops: substitution" {
   let env = pt_env()
   let sigma = @engine.EvarMap::from_env(env)
-  let p : @pretyping.ConstrPattern = PApp(PRef(ConstructRef(pt_s_c())), [PMeta(Some("x"))])
+  let p : @pretyping.ConstrPattern = PApp(PRef(ConstructRef(pt_s_c())), [
+    PMeta(Some("x")),
+  ])
   let q = @pretyping.subst_pattern(env, sigma, @kernel.empty_subst, p)
   assert_true(physical_equal(p, q))
 }
@@ -376,10 +397,10 @@ test "patternops: glob patterns and instantiation" {
   // h is bound in the Ltac environment to the term [y] under binder y
   let ist = {
     ..@pretyping.empty_lvar,
-    ltac_constrs: @sorted_map.SortedMap::empty().insert("h", (
-      @list.List(["y"]),
-      @kernel.Constr::Rel(1),
-    )),
+    ltac_constrs: @sorted_map.SortedMap::empty().insert(
+      "h",
+      (@list.List(["y"]), @kernel.Constr::Rel(1)),
+    ),
   }
   let p2 = @pretyping.interp_pattern(env, sigma, ist, p)
   let expected : @pretyping.ConstrPattern = PLambda(
@@ -391,10 +412,10 @@ test "patternops: glob patterns and instantiation" {
   // a term referring to a variable not bound in the pattern
   let ist2 = {
     ..@pretyping.empty_lvar,
-    ltac_constrs: @sorted_map.SortedMap::empty().insert("h", (
-      @list.List(["z"]),
-      @kernel.Constr::Rel(1),
-    )),
+    ltac_constrs: @sorted_map.SortedMap::empty().insert(
+      "h",
+      (@list.List(["z"]), @kernel.Constr::Rel(1)),
+    ),
   }
   let raised = try {
     ignore(@pretyping.interp_pattern(env, sigma, ist2, p))
@@ -472,10 +493,7 @@ test "find_subterm: all occurrences" {
     pt_nat(),
     pt_three_nats(),
   )
-  assert_eq(
-    t,
-    Prod(pt_na("a"), Rel(1), Prod(pt_na("b"), Rel(2), Rel(3))),
-  )
+  assert_eq(t, Prod(pt_na("a"), Rel(1), Prod(pt_na("b"), Rel(2), Rel(3))))
   let (t2, _) = @pretyping.subst_closed_term_occ(
     env,
     sigma,
@@ -497,10 +515,7 @@ test "find_subterm: specific occurrences" {
     pt_nat(),
     pt_three_nats(),
   )
-  assert_eq(
-    t,
-    Prod(pt_na("a"), pt_nat(), Prod(pt_na("b"), Rel(2), pt_nat())),
-  )
+  assert_eq(t, Prod(pt_na("a"), pt_nat(), Prod(pt_na("b"), Rel(2), pt_nat())))
   let (t2, _) = @pretyping.subst_closed_term_occ(
     env,
     sigma,
@@ -508,10 +523,7 @@ test "find_subterm: specific occurrences" {
     pt_nat(),
     pt_three_nats(),
   )
-  assert_eq(
-    t2,
-    Prod(pt_na("a"), pt_nat(), Prod(pt_na("b"), Rel(2), Rel(3))),
-  )
+  assert_eq(t2, Prod(pt_na("a"), pt_nat(), Prod(pt_na("b"), Rel(2), Rel(3))))
   let (t3, _) = @pretyping.subst_closed_term_occ(
     env,
     sigma,
@@ -588,7 +600,10 @@ test "keys: constr_key and equivalence" {
   assert_true(@pretyping.equiv_keys(KLam, KLam))
   assert_false(@pretyping.equiv_keys(KLam, KProd))
   assert_false(
-    @pretyping.equiv_keys(KGlob(IndRef(pt_nat_ind())), KGlob(IndRef(pt_opt_ind()))),
+    @pretyping.equiv_keys(
+      KGlob(IndRef(pt_nat_ind())),
+      KGlob(IndRef(pt_opt_ind())),
+    ),
   )
 }
 
@@ -596,7 +611,10 @@ test "keys: constr_key and equivalence" {
 test "heads: kind_of_head" {
   let env = pt_env()
   let sigma = @engine.EvarMap::from_env(env)
-  assert_eq(@pretyping.kind_of_head(env, sigma, pt_nat()), RigidHead(RigidOther))
+  assert_eq(
+    @pretyping.kind_of_head(env, sigma, pt_nat()),
+    RigidHead(RigidOther),
+  )
   assert_eq(@pretyping.kind_of_head(env, sigma, pt_s(pt_o())), ConstructorHead)
   assert_eq(
     @pretyping.kind_of_head(env, sigma, Lambda(pt_na("x"), pt_nat(), Rel(1))),
@@ -618,7 +636,10 @@ test "retyping: get_type_of" {
     @pretyping.get_type_of(env, sigma, id),
     Prod(pt_na("x"), pt_nat(), pt_nat()),
   )
-  assert_eq(@pretyping.get_type_of(env, sigma, @kernel.mk_app(id, [pt_o()])), pt_nat())
+  assert_eq(
+    @pretyping.get_type_of(env, sigma, @kernel.mk_app(id, [pt_o()])),
+    pt_nat(),
+  )
   assert_eq(@pretyping.get_sort_of(env, sigma, pt_nat()), Set)
 }
 
@@ -628,11 +649,7 @@ test "retyping: get_type_of" {
 test "pretype_errors: construction" {
   let env = pt_env()
   let sigma = @engine.EvarMap::from_env(env)
-  let e1 = try {
-    @pretyping.error_not_product(env, sigma, pt_o())
-  } catch {
-    e => e
-  }
+  let e1 = @pretyping.error_not_product(env, sigma, pt_o()) catch { e => e }
   match e1 {
     @pretyping.PretypeError(_, _, NotProduct(c)) => assert_eq(c, pt_o())
     _ => fail("expected NotProduct")
@@ -641,9 +658,7 @@ test "pretype_errors: construction" {
   assert_false(@pretyping.unsatisfiable_exception(e1))
   // with a location, the error is wrapped
   let loc = @lib.Loc::initial(ToplevelInput)
-  let e2 = try {
-    @pretyping.error_var_not_found(loc~, env, sigma, "x")
-  } catch {
+  let e2 = @pretyping.error_var_not_found(loc~, env, sigma, "x") catch {
     e => e
   }
   match e2 {
@@ -652,18 +667,22 @@ test "pretype_errors: construction" {
   }
   assert_true(@pretyping.precatchable_exception(e2))
   // kernel type errors are embedded
-  let e3 = try {
-    @pretyping.error_not_a_type(env, sigma, { uj_val: pt_o(), uj_type: pt_nat() })
-  } catch {
+  let e3 = @pretyping.error_not_a_type(env, sigma, {
+    uj_val: pt_o(),
+    uj_type: pt_nat(),
+  }) catch {
     e => e
   }
   match e3 {
     @pretyping.PretypeError(_, _, TypingError(NotAType(_))) => ()
     _ => fail("expected TypingError")
   }
-  let e4 = try {
-    @pretyping.unsatisfiable_constraints(env, sigma, None, @sorted_set.SortedSet::empty())
-  } catch {
+  let e4 = @pretyping.unsatisfiable_constraints(
+    env,
+    sigma,
+    None,
+    @sorted_set.SortedSet::empty(),
+  ) catch {
     e => e
   }
   assert_true(@pretyping.unsatisfiable_exception(e4))

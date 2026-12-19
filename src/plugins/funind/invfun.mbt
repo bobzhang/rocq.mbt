@@ -68,8 +68,8 @@ fn revert_graph(
             None => @tactics.tcl_idtac()
             Some(f_complete) => {
               let n = args.length() - 1
-              let f_args = args[0:n].to_array()
-              let res = args[n:].to_array()
+              let f_args = args[0:n].to_owned()
+              let res = args[n:].to_owned()
               @tactics.tcl_thenlist(
                 @list.List([
                   @tactics.generalize(
@@ -116,10 +116,9 @@ fn functional_inversion(
   f_correct : @kernel.Constr,
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => {
-    let old_ids = @proofs.pf_ids_of_hyps(gl).rev_fold(
-      init=@sorted_set.SortedSet::empty(),
-      (acc, id) => acc.add(id),
-    )
+    let old_ids = @proofs.pf_ids_of_hyps(gl)
+      .rev()
+      .fold(init=@sorted_set.SortedSet::empty(), (acc, id) => acc.insert(id))
     let sigma = gl.sigma()
     let type_of_h = @proofs.pf_get_hyp_typ(hid, gl)
     match @engine.kind(sigma, type_of_h) {
@@ -214,90 +213,94 @@ pub fn invfun(
   match f {
     Some(f) => invfun_of_ref(qhyp, f)
     None => {
-      let tac_action : (String) -> @engine.Tactic[Unit] raise = hid => @engine.Goal::enter(gl => {
-        let sigma = gl.sigma()
-        let hyp_typ = @proofs.pf_get_hyp_typ(hid, gl)
-        match @engine.kind(sigma, hyp_typ) {
-          App(eq, args) if @engine.eq_constr_e(sigma, eq, make_eq()) => {
-            let (f1, _) = @engine.decompose_app_e(sigma, args[1])
-            let first : @engine.Tactic[Unit]? = try {
-              if !@engine.is_const(sigma, f1) {
-                raise InvfunNoFunction
-              }
-              let c1 = @engine.dest_const(sigma, f1).0 catch {
-                _ => abort("Invfun.invfun: destConst after isConst")
-              }
-              let finfos = invfun_get_opt(find_function_infos(c1))
-              let f_correct = @kernel.mk_const(invfun_get_opt(finfos.correctness_lemma))
-              let kn = finfos.graph_ind.mind
-              Some(functional_inversion(kn, hid, f1, f_correct))
-            } catch {
-              InvfunNoFunction => None
-            }
-            match first {
-              Some(tac) => tac
-              None => {
-                let (f2, _) = @engine.decompose_app_e(sigma, args[2])
-                if @engine.is_const(sigma, f2) {
-                  let c2 = @engine.dest_const(sigma, f2).0 catch {
+      let tac_action : (String) -> @engine.Tactic[Unit] raise = hid => {
+        @engine.Goal::enter(gl => {
+          let sigma = gl.sigma()
+          let hyp_typ = @proofs.pf_get_hyp_typ(hid, gl)
+          match @engine.kind(sigma, hyp_typ) {
+            App(eq, args) if @engine.eq_constr_e(sigma, eq, make_eq()) => {
+              let (f1, _) = @engine.decompose_app_e(sigma, args[1])
+              let first : @engine.Tactic[Unit]? = try {
+                if !@engine.is_const(sigma, f1) {
+                  raise InvfunNoFunction
+                }
+                let c1 = @engine.dest_const(sigma, f1).0 catch {
                     _ => abort("Invfun.invfun: destConst after isConst")
                   }
-                  match find_function_infos(c2) {
-                    None =>
-                      if do_observe() {
-                        @lib.user_err(
-                          @lib.str("No graph found for any side of equality"),
-                        )
-                      } else {
-                        @lib.user_err(
-                          @lib.str(
-                            "Cannot find inversion information for hypothesis ",
-                          ) +
-                          @printing.pr_id(hid),
-                        )
+                let finfos = invfun_get_opt(find_function_infos(c1))
+                let f_correct = @kernel.mk_const(
+                  invfun_get_opt(finfos.correctness_lemma),
+                )
+                let kn = finfos.graph_ind.mind
+                Some(functional_inversion(kn, hid, f1, f_correct))
+              } catch {
+                InvfunNoFunction => None
+              }
+              match first {
+                Some(tac) => tac
+                None => {
+                  let (f2, _) = @engine.decompose_app_e(sigma, args[2])
+                  if @engine.is_const(sigma, f2) {
+                    let c2 = @engine.dest_const(sigma, f2).0 catch {
+                        _ => abort("Invfun.invfun: destConst after isConst")
                       }
-                    Some(finfos) =>
-                      match finfos.correctness_lemma {
-                        None =>
-                          if do_observe() {
-                            @lib.user_err(
-                              @lib.str(
-                                "Cannot use equivalence with graph for any side of the equality",
-                              ),
-                            )
-                          } else {
-                            @lib.user_err(
-                              @lib.str(
-                                "Cannot find inversion information for hypothesis ",
-                              ) +
-                              @printing.pr_id(hid),
-                            )
-                          }
-                        Some(f_correct) => {
-                          // [let f_correct = ... and kn = ...]: right to left
-                          let kn = finfos.graph_ind.mind
-                          let f_correct = @kernel.mk_const(f_correct)
-                          functional_inversion(kn, hid, f2, f_correct)
+                    match find_function_infos(c2) {
+                      None =>
+                        if do_observe() {
+                          @lib.user_err(
+                            @lib.str("No graph found for any side of equality"),
+                          )
+                        } else {
+                          @lib.user_err(
+                            @lib.str(
+                              "Cannot find inversion information for hypothesis ",
+                            ) +
+                            @printing.pr_id(hid),
+                          )
                         }
-                      }
+                      Some(finfos) =>
+                        match finfos.correctness_lemma {
+                          None =>
+                            if do_observe() {
+                              @lib.user_err(
+                                @lib.str(
+                                  "Cannot use equivalence with graph for any side of the equality",
+                                ),
+                              )
+                            } else {
+                              @lib.user_err(
+                                @lib.str(
+                                  "Cannot find inversion information for hypothesis ",
+                                ) +
+                                @printing.pr_id(hid),
+                              )
+                            }
+                          Some(f_correct) => {
+                            // [let f_correct = ... and kn = ...]: right to left
+                            let kn = finfos.graph_ind.mind
+                            let f_correct = @kernel.mk_const(f_correct)
+                            functional_inversion(kn, hid, f2, f_correct)
+                          }
+                        }
+                    }
+                  } else {
+                    // NoFunction
+                    @lib.user_err(
+                      @lib.str("Hypothesis ") +
+                      @printing.pr_id(hid) +
+                      @lib.str(" must contain at least one Function"),
+                    )
                   }
-                } else {
-                  // NoFunction
-                  @lib.user_err(
-                    @lib.str("Hypothesis ") +
-                    @printing.pr_id(hid) +
-                    @lib.str(" must contain at least one Function"),
-                  )
                 }
               }
             }
+            _ =>
+              @lib.user_err(
+                @printing.pr_id(hid) + @lib.str(" must be an equality "),
+              )
           }
-          _ =>
-            @lib.user_err(
-              @printing.pr_id(hid) + @lib.str(" must be an equality "),
-            )
-        }
-      })
+        })
+      }
       @tactics.try_intros_until(tac_action, qhyp)
     }
   }

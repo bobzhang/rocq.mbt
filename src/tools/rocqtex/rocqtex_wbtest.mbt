@@ -138,9 +138,18 @@ test "rocq tex: Str matchers, tex_escaped, int_of_string_opt" {
   assert_eq(int_of_string_opt("4611686018427387904"), None)
   assert_eq(int_of_string_opt("0x7FFFFFFFFFFFFFFF"), Some(-1))
   // min_int (-2^62): negated before the 63-bit wrap-around
-  assert_eq(int_of_string_opt("-4611686018427387904"), Some(-4611686018427387904))
-  assert_eq(int_of_string_opt("-0x4000000000000000"), Some(-4611686018427387904))
-  assert_eq(int_of_string_opt("-0u4611686018427387904"), Some(-4611686018427387904))
+  assert_eq(
+    int_of_string_opt("-4611686018427387904"),
+    Some(-4611686018427387904),
+  )
+  assert_eq(
+    int_of_string_opt("-0x4000000000000000"),
+    Some(-4611686018427387904),
+  )
+  assert_eq(
+    int_of_string_opt("-0u4611686018427387904"),
+    Some(-4611686018427387904),
+  )
   assert_eq(int_of_string_opt("-4611686018427387905"), None)
   assert_eq(int_of_string_opt("-0x7FFFFFFFFFFFFFFF"), Some(1))
   assert_eq(int_of_string_opt("0x4000000000000000"), Some(-4611686018427387904))
@@ -320,7 +329,8 @@ test "rocq tex: extract and insert" {
 /// Init/Prelude.vo, e.g. the work directory of scripts/corelib_init.sh).
 /// It is skipped when either is unset or missing.
 fn e2e_paths() -> (String, String)? {
-  match (@env.get_env_var("ROCQ_E2E_DRIVER"), @env.get_env_var("ROCQ_E2E_CORELIB")) {
+  match
+    (@env.get_env_var("ROCQ_E2E_DRIVER"), @env.get_env_var("ROCQ_E2E_CORELIB")) {
     (Some(d), Some(c)) if @fs.path_exists(d) &&
       @fs.path_exists(c + "/Init/Prelude.vo") => Some((d, c))
     _ => None

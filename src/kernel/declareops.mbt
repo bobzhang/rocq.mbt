@@ -83,13 +83,13 @@ pub fn compare_recarg_type(t1 : RecargType, t2 : RecargType) -> Int32 {
 
 ///|
 /// [compare_recarg_type] (kernel/declareops.ml:173).
-pub impl Compare for RecargType with compare(t1, t2) {
+pub impl Compare for RecargType with fn compare(t1, t2) {
   compare_recarg_type(t1, t2)
 }
 
 ///|
 /// [compare_recarg] (kernel/declareops.ml:179).
-pub impl Compare for Recarg with compare(r1, r2) {
+pub impl Compare for Recarg with fn compare(r1, r2) {
   compare_recarg(r1, r2)
 }
 
@@ -277,14 +277,16 @@ pub fn is_record_with_eta(specif : MindSpecif, u : Instance) -> Bool {
 /// Declareops.hcons_template_universe
 fn hcons_template_universe(ar : TemplateUniverses) -> TemplateUniverses {
   let args = @clib.CArray::smart_map(
-    (o : Sort?) => match o {
-      None => o
-      Some(s) => {
-        let s2 = s.hcons().1
-        if physical_equal(s, s2) {
-          o
-        } else {
-          Some(s2)
+    (o : Sort?) => {
+      match o {
+        None => o
+        Some(s) => {
+          let s2 = s.hcons().1
+          if physical_equal(s, s2) {
+            o
+          } else {
+            Some(s2)
+          }
         }
       }
     },
@@ -309,7 +311,7 @@ fn rel_context_smart_map(
   if physical_equal(decls, decls2) {
     ctx
   } else {
-    { decls: @list.List(decls2) }
+    { decls: @list.List(decls2), }
   }
 }
 
@@ -319,7 +321,7 @@ fn hcons_annot_name(na : BinderAnnot) -> BinderAnnot {
   if physical_equal(n, na.name) {
     na
   } else {
-    { name: n, relevance: na.relevance }
+    { name: n, relevance: na.relevance, }
   }
 }
 
@@ -340,7 +342,9 @@ fn hcons_rel_decl(d : RelDecl) -> RelDecl {
       let na2 = hcons_annot_name(na)
       let b2 = b.hcons()
       let t2 = t.hcons()
-      if physical_equal(na, na2) && physical_equal(b, b2) && physical_equal(t, t2) {
+      if physical_equal(na, na2) &&
+        physical_equal(b, b2) &&
+        physical_equal(t, t2) {
         d
       } else {
         LocalDef(na2, b2, t2)
@@ -383,7 +387,7 @@ fn hcons_universes(cbu : Universes) -> Universes {
 /// internal fields are shared, not the record itself).
 pub fn hcons_const_body(
   cb : ConstantBody,
-  hbody? : (Constr) -> Constr = Constr::hcons,
+  hbody~ : (Constr) -> Constr = Constr::hcons,
 ) -> ConstantBody {
   {
     ..cb,
@@ -400,10 +404,7 @@ fn hcons_mind_packet(oib : OneInductiveBody) -> OneInductiveBody {
   let nf = @clib.CArray::smart_map(
     (p : (RelContext, Constr)) => {
       let (ctx, c) = p
-      (
-        rel_context_smart_map(d => d.map(Constr::hcons), ctx),
-        c.hcons(),
-      )
+      (rel_context_smart_map(d => d.map(Constr::hcons), ctx), c.hcons())
     },
     oib.mind_nf_lc,
   )

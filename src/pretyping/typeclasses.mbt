@@ -31,7 +31,7 @@
 ///|
 /// ['a hint_info_gen]: core type-class hints.
 pub(all) struct HintInfoGen[A] {
-  hint_priority : Int?
+  hint_priority : Int32?
   hint_pattern : A?
 }
 
@@ -107,7 +107,7 @@ pub fn instance_impl(inst : Instance) -> @kernel.GlobRef {
 
 ///|
 /// [hint_priority is]
-pub fn hint_priority(inst : Instance) -> Int? {
+pub fn hint_priority(inst : Instance) -> Int32? {
   inst.is_info.hint_priority
 }
 
@@ -116,9 +116,10 @@ pub fn hint_priority(inst : Instance) -> Int? {
 ///|
 /// [classes]: invariant: for any pair (gr, tc) in the map, gr and tc.cl_impl
 /// are equal.
-let typeclasses_classes : Ref[
-  @sorted_map.SortedMap[@kernel.GlobRef, Typeclass],
-] = @library.Summary::ref_(name="classes", @sorted_map.SortedMap::empty())
+let typeclasses_classes : Ref[@sorted_map.SortedMap[@kernel.GlobRef, Typeclass]] = @library.Summary::ref_(
+  name="classes",
+  @sorted_map.SortedMap::empty(),
+)
 
 ///|
 /// [instances]
@@ -158,9 +159,7 @@ fn typeclasses_global_class_of_constr(
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
 ) -> (Typeclass, @kernel.Instance) raise TypeClassError {
-  let r = try Some(@engine.dest_ref(sigma, c)) catch {
-    @engine.DestKO => None
-  }
+  let r = Some(@engine.dest_ref(sigma, c)) catch { @engine.DestKO => None }
   match r {
     Some((gr, u)) =>
       match typeclasses_classes.val.get(gr.canonize()) {
@@ -225,7 +224,7 @@ pub fn class_of_constr(
   @kernel.RelContext,
   ((Typeclass, @kernel.Instance), @list.List[@kernel.Constr]),
 )? raise {
-  try Some(typeclasses_dest_class_arity(env, sigma, c)) catch {
+  Some(typeclasses_dest_class_arity(env, sigma, c)) catch {
     e => if @lib.CErrors::noncritical(e) { None } else { raise e }
   }
 }
@@ -237,7 +236,7 @@ fn typeclasses_is_class_constr(
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
 ) -> Bool {
-  match (try Some(@engine.dest_ref(sigma, c)) catch { @engine.DestKO => None }) {
+  match (Some(@engine.dest_ref(sigma, c)) catch { @engine.DestKO => None }) {
     Some((gr, _)) => typeclasses_classes.val.contains(gr.canonize())
     None => false
   }
@@ -332,9 +331,9 @@ pub fn remove_instance(_env : @kernel.Env, inst : Instance) -> Unit {
 ///|
 /// [typeclasses ()]
 pub fn typeclasses() -> @list.List[Typeclass] {
-  typeclasses_classes.val.fold(init=@list.List([]), (acc, _, l) => acc.prepend(
-    l,
-  ))
+  typeclasses_classes.val.fold(init=@list.List([]), (acc, _, l) => {
+    acc.prepend(l)
+  })
 }
 
 ///|
@@ -360,10 +359,9 @@ fn typeclasses_instances_of(
 ///|
 /// [all_instances ()]
 pub fn all_instances() -> @list.List[Instance] {
-  typeclasses_instances.val.fold(init=@list.List([]), (acc, _, v) => v.fold(
-    init=acc,
-    (acc, _, v) => acc.prepend(v),
-  ))
+  typeclasses_instances.val.fold(init=@list.List([]), (acc, _, v) => {
+    v.fold(init=acc, (acc, _, v) => acc.prepend(v))
+  })
 }
 
 ///|
@@ -402,12 +400,12 @@ pub fn is_class(_env : @kernel.Env, gr : @kernel.GlobRef) -> Bool {
 ///|
 /// [evar_filter]: filter which evars to consider for resolution. The source
 /// of the evar is given lazily (a thunk).
-pub type EvarFilter = (Int, () -> @engine.EvarKind) -> Bool
+pub type EvarFilter = (Int32, () -> @engine.EvarKind) -> Bool
 
 ///|
 /// [make_unresolvables filter evd]
 pub fn make_unresolvables(
-  filter : (Int) -> Bool,
+  filter : (Int32) -> Bool,
   evd : @engine.EvarMap,
 ) -> @engine.EvarMap {
   let tcs = evd.get_typeclass_evars()
@@ -416,13 +414,13 @@ pub fn make_unresolvables(
 
 ///|
 /// [all_evars]
-pub fn all_evars(_ev : Int, _source : () -> @engine.EvarKind) -> Bool {
+pub fn all_evars(_ev : Int32, _source : () -> @engine.EvarKind) -> Bool {
   true
 }
 
 ///|
 /// [all_goals]
-pub fn all_goals(_ev : Int, source : () -> @engine.EvarKind) -> Bool {
+pub fn all_goals(_ev : Int32, source : () -> @engine.EvarKind) -> Bool {
   match source() {
     VarInstance(_) | GoalEvar => true
     _ => false
@@ -431,14 +429,14 @@ pub fn all_goals(_ev : Int, source : () -> @engine.EvarKind) -> Bool {
 
 ///|
 /// [no_goals]
-pub fn no_goals(ev : Int, source : () -> @engine.EvarKind) -> Bool {
+pub fn no_goals(ev : Int32, source : () -> @engine.EvarKind) -> Bool {
   !all_goals(ev, source)
 }
 
 ///|
 /// [no_goals_or_obligations]
 pub fn no_goals_or_obligations(
-  _ev : Int,
+  _ev : Int32,
   source : () -> @engine.EvarKind,
 ) -> Bool {
   match source() {
@@ -452,21 +450,23 @@ pub fn no_goals_or_obligations(
 /// (Evd.find_undefined evd ev)))]), memoised.
 fn typeclasses_lazy_source(
   evd : @engine.EvarMap,
-  ev : Int,
+  ev : Int32,
 ) -> () -> @engine.EvarKind {
   let cell : Ref[@engine.EvarKind?] = Ref(None)
-  () => match cell.val {
-    Some(k) => k
-    None => {
-      // OCaml: [Not_found] from a lazy of the filter; the filters of
-      // [EvarFilter] are non-raising closures, kept as an abort.
-      let k = @engine.evar_source(
-          evd.find_undefined(ev) catch {
-            _ => abort("typeclasses: unknown typeclass evar (Not_found)")
-          },
-        ).1
-      cell.val = Some(k)
-      k
+  () => {
+    match cell.val {
+      Some(k) => k
+      None => {
+        // OCaml: [Not_found] from a lazy of the filter; the filters of
+        // [EvarFilter] are non-raising closures, kept as an abort.
+        let k = @engine.evar_source(
+            evd.find_undefined(ev) catch {
+              _ => abort("typeclasses: unknown typeclass evar (Not_found)")
+            },
+          ).1
+        cell.val = Some(k)
+        k
+      }
     }
   }
 }
@@ -486,7 +486,7 @@ fn typeclasses_has_typeclasses(
 pub fn get_filtered_typeclass_evars(
   filter : EvarFilter,
   evd : @engine.EvarMap,
-) -> @sorted_set.SortedSet[Int] {
+) -> @sorted_set.SortedSet[Int32] {
   let tcs = evd.get_typeclass_evars()
   tcs.filter(ev => filter(ev, typeclasses_lazy_source(evd, ev)))
 }
@@ -496,7 +496,9 @@ pub fn get_filtered_typeclass_evars(
 let typeclasses_solve_all_instances_hook : Ref[
   (@kernel.Env, @engine.EvarMap, EvarFilter, Bool, Bool) -> @engine.EvarMap raise,
 ] = {
-  val: (_, _, _, _, _) => abort("Assert_failure: Typeclasses.solve_all_instances"),
+  val: (_, _, _, _, _) => {
+    abort("Assert_failure: Typeclasses.solve_all_instances")
+  },
 }
 
 ///|
@@ -523,9 +525,9 @@ pub fn set_solve_all_instances(
 ///|
 /// [resolve_typeclasses ?filter ?unique ?fail env evd]
 pub fn resolve_typeclasses(
-  filter? : EvarFilter = no_goals,
-  unique? : Bool = get_typeclasses_unique_solutions(),
-  fail? : Bool = true,
+  filter~ : EvarFilter = no_goals,
+  unique~ : Bool = get_typeclasses_unique_solutions(),
+  fail~ : Bool = true,
   env : @kernel.Env,
   evd : @engine.EvarMap,
 ) -> @engine.EvarMap raise {
@@ -542,10 +544,10 @@ pub fn resolve_typeclasses(
 pub fn[A] error_unresolvable(
   env : @kernel.Env,
   evd : @engine.EvarMap,
-  comp : @sorted_set.SortedSet[Int],
+  comp : @sorted_set.SortedSet[Int32],
 ) -> A raise {
   // [Evar.Set.fold fold comp None] with the local exception [MultipleFound]
-  let mut accu : Int? = None
+  let mut accu : Int32? = None
   let mut multiple = false
   for ev in comp {
     match evd.find_undefined_opt(ev) {

@@ -294,7 +294,7 @@ fn[A, R] find_option(pred : (A) -> R? raise, l : @list.List[A]) -> R raise {
 
 ///|
 /// [a.(i)]: [Invalid_argument "index out of bounds"] outside the array.
-fn[A] aget(a : Array[A], i : Int) -> A raise @clib.InvalidArgument {
+fn[A] aget(a : Array[A], i : Int32) -> A raise @clib.InvalidArgument {
   if i < 0 || i >= a.length() {
     raise @clib.InvalidArgument("index out of bounds")
   }
@@ -305,8 +305,8 @@ fn[A] aget(a : Array[A], i : Int) -> A raise @clib.InvalidArgument {
 /// [Array.sub a ofs len]
 fn[A] array_sub(
   a : Array[A],
-  ofs : Int,
-  len : Int,
+  ofs : Int32,
+  len : Int32,
 ) -> Array[A] raise @clib.InvalidArgument {
   if ofs < 0 || len < 0 || ofs > a.length() - len {
     raise @clib.InvalidArgument("Array.sub")
@@ -381,12 +381,12 @@ fn[A, B] cmap_fold(
 priv struct ZConstrKey(@kernel.Constr)
 
 ///|
-impl Eq for ZConstrKey with equal(a, b) {
+impl Eq for ZConstrKey with fn equal(a, b) {
   @engine.ConstrData::compare(a.0, b.0) == 0
 }
 
 ///|
-impl Compare for ZConstrKey with compare(a, b) {
+impl Compare for ZConstrKey with fn compare(a, b) {
   @engine.ConstrData::compare(a.0, b.0)
 }
 
@@ -458,7 +458,7 @@ priv enum ClassifyOp {
 ///|
 /// [name x]
 fn name(x : String) -> @kernel.BinderAnnot {
-  { name: Name(x), relevance: Relevant }
+  { name: Name(x), relevance: Relevant, }
 }
 
 ///|
@@ -546,7 +546,10 @@ fn mkconvert_rel(
 ///|
 /// [classify_op mkconvert inj op top]: [op] and [top] are closed terms.
 fn classify_op(
-  mkconvert : (@kernel.Constr, @kernel.Constr) -> (@kernel.Constr, @kernel.Constr),
+  mkconvert : (@kernel.Constr, @kernel.Constr) -> (
+    @kernel.Constr,
+    @kernel.Constr,
+  ),
   inj : @kernel.Constr,
   op : @kernel.Constr,
   top : @kernel.Constr,
@@ -713,7 +716,7 @@ priv struct Elt {
   /// [dest d <> None]
   dest : (DeclKind) -> Bool
   /// the type-index used as key for the instance
-  get_key : Int
+  get_key : Int32
   /// [cast {decl = c; deriv = mk_elt evd c a}]: the element of the table
   /// built from the type-instance [c] and the arguments [a] (type indexes
   /// and projections) of the type-class constructor.
@@ -785,7 +788,7 @@ fn einj_mk_elt(
   let inj = aget(a, 2)
   let target = aget(a, 1)
   let source = aget(a, 0)
-  EInjT::{ isid, source, target, inj, pred, cstr }
+  EInjT::{ isid, source, target, inj, pred, cstr, }
 }
 
 ///|
@@ -796,7 +799,7 @@ let einj : Elt = {
   table,
   dest: d => d is InjTyp(_),
   get_key: 0,
-  mk_decl: (evd, i, a) => InjTyp({ decl: i, deriv: einj_mk_elt(evd, i, a) }),
+  mk_decl: (evd, i, a) => InjTyp({ decl: i, deriv: einj_mk_elt(evd, i, a), }),
 }
 
 ///|
@@ -829,9 +832,11 @@ fn pp_type(
   for c in l {
     docs.push(pr_constr(env, evd, c))
   }
-  @lib.prlist_with_sep(() => @lib.str(" -> "), (d : @lib.Pp) => d, @list.List(
-    docs,
-  ))
+  @lib.prlist_with_sep(
+    () => @lib.str(" -> "),
+    (d : @lib.Pp) => d,
+    @list.List(docs),
+  )
 }
 
 ///|
@@ -928,7 +933,7 @@ let ebinop : Elt = {
   table,
   dest: d => d is BinOp(_),
   get_key: 6,
-  mk_decl: (evd, i, a) => BinOp({ decl: i, deriv: ebinop_mk_elt(evd, i, a) }),
+  mk_decl: (evd, i, a) => BinOp({ decl: i, deriv: ebinop_mk_elt(evd, i, a), }),
 }
 
 ///|
@@ -954,7 +959,7 @@ fn ecstop_mk_elt(
   let inj = get_inj(evd, aget(a, 3))
   let target = aget(a, 1)
   let source = aget(a, 0)
-  ECstOpT::{ source, target, inj, cst, cstinj, is_construct }
+  ECstOpT::{ source, target, inj, cst, cstinj, is_construct, }
 }
 
 ///|
@@ -965,7 +970,7 @@ let ecstop : Elt = {
   table,
   dest: d => d is CstOp(_),
   get_key: 2,
-  mk_decl: (evd, i, a) => CstOp({ decl: i, deriv: ecstop_mk_elt(evd, i, a) }),
+  mk_decl: (evd, i, a) => CstOp({ decl: i, deriv: ecstop_mk_elt(evd, i, a), }),
 }
 
 ///|
@@ -1016,7 +1021,7 @@ let eunop : Elt = {
   table,
   dest: d => d is UnOp(_),
   get_key: 4,
-  mk_decl: (evd, i, a) => UnOp({ decl: i, deriv: eunop_mk_elt(evd, i, a) }),
+  mk_decl: (evd, i, a) => UnOp({ decl: i, deriv: eunop_mk_elt(evd, i, a), }),
 }
 
 ///|
@@ -1041,7 +1046,7 @@ fn ebinrel_mk_elt(
   let inj = get_inj(evd, aget(a, 3))
   let target = aget(a, 1)
   let source = aget(a, 0)
-  EBinRelT::{ source, target, inj, brel, tbrel, brelinj, classify_rel }
+  EBinRelT::{ source, target, inj, brel, tbrel, brelinj, classify_rel, }
 }
 
 ///|
@@ -1052,7 +1057,7 @@ let ebinrel : Elt = {
   table,
   dest: d => d is BinRel(_),
   get_key: 2,
-  mk_decl: (evd, i, a) => BinRel({ decl: i, deriv: ebinrel_mk_elt(evd, i, a) }),
+  mk_decl: (evd, i, a) => BinRel({ decl: i, deriv: ebinrel_mk_elt(evd, i, a), }),
 }
 
 ///|
@@ -1066,7 +1071,7 @@ let epropbinop : Elt = {
   mk_decl: (_, i, a) => {
     let op_iff = aget(a, 1)
     let op = aget(a, 0)
-    PropOp({ decl: i, deriv: EPropBinOpT::{ op, op_iff } })
+    PropOp({ decl: i, deriv: EPropBinOpT::{ op, op_iff, }, })
   },
 }
 
@@ -1081,7 +1086,7 @@ let epropunop : Elt = {
   mk_decl: (_, i, a) => {
     let op_iff = aget(a, 1)
     let op = aget(a, 0)
-    PropUnOp({ decl: i, deriv: EPropUnOpT::{ op, op_iff } })
+    PropUnOp({ decl: i, deriv: EPropUnOpT::{ op, op_iff, }, })
   },
 }
 
@@ -1241,7 +1246,7 @@ fn make_table(e : Elt) -> ZifyTable {
       discharge=_ => abort("Zify.MakeTable.register_obj: assertion failed"),
     ),
   )
-  { elt: e, register_obj }
+  { elt: e, register_obj, }
 }
 
 ///|
@@ -1305,7 +1310,7 @@ let esat : Elt = {
     let satOK = aget(a, 5)
     let parg2 = aget(a, 3)
     let parg1 = aget(a, 2)
-    Saturate({ decl: i, deriv: ESatT::{ parg1, parg2, satOK } })
+    Saturate({ decl: i, deriv: ESatT::{ parg1, parg2, satOK, }, })
   },
 }
 
@@ -1317,7 +1322,9 @@ let eunopspec : Elt = {
   table: specs,
   dest: d => d is UnOpSpec(_),
   get_key: 2,
-  mk_decl: (_, i, a) => UnOpSpec({ decl: i, deriv: ESpecT::{ spec: aget(a, 4) } }),
+  mk_decl: (_, i, a) => {
+    UnOpSpec({ decl: i, deriv: ESpecT::{ spec: aget(a, 4), }, })
+  },
 }
 
 ///|
@@ -1328,7 +1335,9 @@ let ebinopspec : Elt = {
   table: specs,
   dest: d => d is BinOpSpec(_),
   get_key: 3,
-  mk_decl: (_, i, a) => BinOpSpec({ decl: i, deriv: ESpecT::{ spec: aget(a, 5) } }),
+  mk_decl: (_, i, a) => {
+    BinOpSpec({ decl: i, deriv: ESpecT::{ spec: aget(a, 5), }, })
+  },
 }
 
 ///|

@@ -73,10 +73,12 @@ pub(all) suberror TacticFailure {
 
 ///|
 fn init_logic_monad() -> Unit {
-  @lib.CErrors::register_handler(e => match e {
-    Exception(e) => Some(@lib.CErrors::print(e))
-    TacticFailure(e) => Some(@lib.CErrors::print(e))
-    _ => None
+  @lib.CErrors::register_handler(e => {
+    match e {
+      Exception(e) => Some(@lib.CErrors::print(e))
+      TacticFailure(e) => Some(@lib.CErrors::print(e))
+      _ => None
+    }
   })
 }
 
@@ -84,14 +86,14 @@ fn init_logic_monad() -> Unit {
 
 ///|
 /// Logic_monad.NonLogical.t: a simple [unit -> 'a] (i/o) monad.
-pub struct NonLogical[A] {
-  priv thunk : () -> A raise
+struct NonLogical[A] {
+  thunk : () -> A raise
 }
 
 ///|
 /// NonLogical.return
 pub fn[A] NonLogical::return_(a : A) -> NonLogical[A] {
-  { thunk: () => a }
+  { thunk: () => a, }
 }
 
 ///|
@@ -100,12 +102,15 @@ pub fn[A, B] NonLogical::bind(
   a : NonLogical[A],
   k : (A) -> NonLogical[B] raise,
 ) -> NonLogical[B] {
-  { thunk: () => (k((a.thunk)()).thunk)() }
+  { thunk: () => (k((a.thunk)()).thunk)(), }
 }
 
 ///|
 /// NonLogical.(>>)
-pub fn[A] NonLogical::seq(a : NonLogical[Unit], k : NonLogical[A]) -> NonLogical[A] {
+pub fn[A] NonLogical::seq(
+  a : NonLogical[Unit],
+  k : NonLogical[A],
+) -> NonLogical[A] {
   {
     thunk: () => {
       (a.thunk)()
@@ -120,37 +125,37 @@ pub fn[A, B] NonLogical::map(
   f : (A) -> B raise,
   a : NonLogical[A],
 ) -> NonLogical[B] {
-  { thunk: () => f((a.thunk)()) }
+  { thunk: () => f((a.thunk)()), }
 }
 
 ///|
 /// NonLogical.ignore
 pub fn[A] NonLogical::ignore(a : NonLogical[A]) -> NonLogical[Unit] {
-  { thunk: () => (a.thunk)() |> ignore }
+  { thunk: () => (a.thunk)() |> ignore, }
 }
 
 ///|
 /// NonLogical.ref
 pub fn[A] NonLogical::ref_(a : A) -> NonLogical[Ref[A]] {
-  { thunk: () => Ref(a) }
+  { thunk: () => Ref(a), }
 }
 
 ///|
 /// NonLogical.(:=)
 pub fn[A] NonLogical::assign(r : Ref[A], a : A) -> NonLogical[Unit] {
-  { thunk: () => r.val = a }
+  { thunk: () => r.val = a, }
 }
 
 ///|
 /// NonLogical.(!)
 pub fn[A] NonLogical::deref(r : Ref[A]) -> NonLogical[A] {
-  { thunk: () => r.val }
+  { thunk: () => r.val, }
 }
 
 ///|
 /// NonLogical.raise: exceptions are wrapped with [Exception].
 pub fn[A] NonLogical::raise_(e : Error) -> NonLogical[A] {
-  { thunk: () => raise Exception(e) }
+  { thunk: () => raise Exception(e), }
 }
 
 ///|
@@ -160,9 +165,11 @@ pub fn[A] NonLogical::catch_(
   h : (Error) -> NonLogical[A] raise,
 ) -> NonLogical[A] {
   {
-    thunk: () => (s.thunk)() catch {
-      Exception(e) => (h(e).thunk)()
-      e => raise e
+    thunk: () => {
+      (s.thunk)() catch {
+        Exception(e) => (h(e).thunk)()
+        e => raise e
+      }
     },
   }
 }
@@ -171,7 +178,7 @@ pub fn[A] NonLogical::catch_(
 /// NonLogical.print_char: there is no unbuffered character output in
 /// MoonBit; the character is printed on its own line.
 pub fn NonLogical::print_char(c : Char) -> NonLogical[Unit] {
-  { thunk: () => println(c.to_string()) }
+  { thunk: () => println(c.to_string()), }
 }
 
 ///|
@@ -181,7 +188,7 @@ pub fn[A] NonLogical::timeout(
   n : Double,
   t : NonLogical[A],
 ) -> NonLogical[Result[A, Unit]] {
-  { thunk: () => @lib.Control::timeout(n, t.thunk) }
+  { thunk: () => @lib.Control::timeout(n, t.thunk), }
 }
 
 ///|
@@ -191,7 +198,7 @@ pub fn[A] NonLogical::alloc_limit(
   _n : Int64,
   t : NonLogical[A],
 ) -> NonLogical[Result[(A, Int64), Unit]] {
-  { thunk: () => Ok(((t.thunk)(), 0L)) }
+  { thunk: () => Ok(((t.thunk)(), 0L)), }
 }
 
 ///|
@@ -199,8 +206,15 @@ pub fn[A] NonLogical::alloc_limit(
 /// [Exception].
 pub fn[A] NonLogical::make(f : () -> A raise) -> NonLogical[A] {
   {
-    thunk: () => f() catch {
-      e => if @lib.CErrors::noncritical(e) { raise Exception(e) } else { raise e }
+    thunk: () => {
+      f() catch {
+        e =>
+          if @lib.CErrors::noncritical(e) {
+            raise Exception(e)
+          } else {
+            raise e
+          }
+      }
     },
   }
 }
@@ -280,7 +294,7 @@ fn[A, B, E] lv_map(
 ///|
 /// BackState.return
 pub fn[A, S, E] BackState::return_(x : A) -> BackState[A, S, S, E] {
-  { iolist: s => Cons((x, s), e => Nil(e)) }
+  { iolist: s => Cons((x, s), e => Nil(e)), }
 }
 
 ///|
@@ -291,13 +305,10 @@ pub fn[A, B, I, M, O, E] BackState::bind(
 ) -> BackState[B, I, O, E] {
   {
     iolist: s => {
-      fn go(
-        l : ListView[(A, M), E],
-      ) -> ListView[(B, O), E] raise {
+      fn go(l : ListView[(A, M), E]) -> ListView[(B, O), E] raise {
         match l {
           Nil(e) => Nil(e)
-          Cons((x, s), next) =>
-            lv_append((f(x).iolist)(s), e => go(next(e)))
+          Cons((x, s), next) => lv_append((f(x).iolist)(s), e => go(next(e)))
         }
       }
 
@@ -321,13 +332,13 @@ pub fn[A, B, I, O, E] BackState::map(
   f : (A) -> B raise,
   m : BackState[A, I, O, E],
 ) -> BackState[B, I, O, E] {
-  { iolist: s => lv_map((m.iolist)(s), p => (f(p.0), p.1)) }
+  { iolist: s => lv_map((m.iolist)(s), p => (f(p.0), p.1)), }
 }
 
 ///|
 /// BackState.zero
 pub fn[A, I, O, E] BackState::zero(e : E) -> BackState[A, I, O, E] {
-  { iolist: _ => Nil(e) }
+  { iolist: _ => Nil(e), }
 }
 
 ///|
@@ -336,7 +347,7 @@ pub fn[A, I, O, E] BackState::plus(
   m1 : BackState[A, I, O, E],
   m2 : (E) -> BackState[A, I, O, E] raise,
 ) -> BackState[A, I, O, E] {
-  { iolist: s => lv_append((m1.iolist)(s), e => (m2(e).iolist)(s)) }
+  { iolist: s => lv_append((m1.iolist)(s), e => (m2(e).iolist)(s)), }
 }
 
 ///|
@@ -350,25 +361,27 @@ pub fn[A, I, O, E] BackState::ignore(
 ///|
 /// BackState.lift
 pub fn[A, S, E] BackState::lift(m : NonLogical[A]) -> BackState[A, S, S, E] {
-  { iolist: s => Cons(((m.thunk)(), s), e => Nil(e)) }
+  { iolist: s => Cons(((m.thunk)(), s), e => Nil(e)), }
 }
 
 ///|
 /// BackState.get
 pub fn[S, E] BackState::get() -> BackState[S, S, S, E] {
-  { iolist: s => Cons((s, s), e => Nil(e)) }
+  { iolist: s => Cons((s, s), e => Nil(e)), }
 }
 
 ///|
 /// BackState.set
 pub fn[I, O, E] BackState::set(s : O) -> BackState[Unit, I, O, E] {
-  { iolist: _ => Cons(((), s), e => Nil(e)) }
+  { iolist: _ => Cons(((), s), e => Nil(e)), }
 }
 
 ///|
 /// BackState.modify
-pub fn[I, O, E] BackState::modify(f : (I) -> O raise) -> BackState[Unit, I, O, E] {
-  { iolist: s => Cons(((), f(s)), e => Nil(e)) }
+pub fn[I, O, E] BackState::modify(
+  f : (I) -> O raise,
+) -> BackState[Unit, I, O, E] {
+  { iolist: s => Cons(((), f(s)), e => Nil(e)), }
 }
 
 ///|
@@ -385,7 +398,7 @@ pub fn[A, I, O, E1, E2] BackState::interleave(
     }
   }
 
-  { iolist: s => go((m.iolist)(s)) }
+  { iolist: s => go((m.iolist)(s)), }
 }
 
 ///|
@@ -394,9 +407,11 @@ pub fn[A, I, O, E] BackState::once(
   m : BackState[A, I, O, E],
 ) -> BackState[A, I, O, E] {
   {
-    iolist: s => match (m.iolist)(s) {
-      Nil(e) => Nil(e)
-      Cons(x, _) => Cons(x, e => Nil(e))
+    iolist: s => {
+      match (m.iolist)(s) {
+        Nil(e) => Nil(e)
+        Cons(x, _) => Cons(x, e => Nil(e))
+      }
     },
   }
 }
@@ -412,14 +427,16 @@ pub fn[A, I, O, E] BackState::break_(
     match l {
       Nil(e) => Nil(e)
       Cons(x, next) =>
-        Cons(x, e => match f(e) {
-          None => go(next(e))
-          Some(e) => Nil(e)
+        Cons(x, e => {
+          match f(e) {
+            None => go(next(e))
+            Some(e) => Nil(e)
+          }
         })
     }
   }
 
-  { iolist: s => go((m.iolist)(s)) }
+  { iolist: s => go((m.iolist)(s)), }
 }
 
 ///|
@@ -428,7 +445,7 @@ pub fn[A, I, O, E] BackState::break_(
 pub fn[A, I, O, E] BackState::reflect(
   m : ListView[(A, O), E],
 ) -> BackState[A, I, O, E] {
-  { iolist: _ => m }
+  { iolist: _ => m, }
 }
 
 ///|
@@ -447,11 +464,13 @@ pub fn[A, S, E] BackState::split(
   m : BackState[A, S, S, E],
 ) -> BackState[Result[(A, (E) -> BackState[A, S, S, E] raise), E], S, S, E] {
   {
-    iolist: s => match (m.iolist)(s) {
-      Nil(e) => Cons((Err(e), s), e => Nil(e))
-      Cons((x, s2), l) => {
-        let k = (e : E) => BackState::reflect(l(e))
-        Cons((Ok((x, k)), s2), e => Nil(e))
+    iolist: s => {
+      match (m.iolist)(s) {
+        Nil(e) => Cons((Err(e), s), e => Nil(e))
+        Cons((x, s2), l) => {
+          let k = (e : E) => BackState::reflect(l(e))
+          Cons((Ok((x, k)), s2), e => Nil(e))
+        }
       }
     },
   }
@@ -494,25 +513,27 @@ pub type Reified[A] = ListView[A, Error]
 ///|
 /// Logical.get (the [s] part of the state)
 pub fn[R, W, S, U] logical_get() -> Logical[S, R, W, S, U] {
-  { iolist: s => Cons((s.sstate, s), e => Nil(e)) }
+  { iolist: s => Cons((s.sstate, s), e => Nil(e)), }
 }
 
 ///|
 /// Logical.set
 pub fn[R, W, S, U] logical_set(sstate : S) -> Logical[Unit, R, W, S, U] {
-  { iolist: s => Cons(((), { ..s, sstate, }), e => Nil(e)) }
+  { iolist: s => Cons(((), { ..s, sstate, }), e => Nil(e)), }
 }
 
 ///|
 /// Logical.modify
-pub fn[R, W, S, U] logical_modify(f : (S) -> S raise) -> Logical[Unit, R, W, S, U] {
-  { iolist: s => Cons(((), { ..s, sstate: f(s.sstate) }), e => Nil(e)) }
+pub fn[R, W, S, U] logical_modify(
+  f : (S) -> S raise,
+) -> Logical[Unit, R, W, S, U] {
+  { iolist: s => Cons(((), { ..s, sstate: f(s.sstate), }), e => Nil(e)), }
 }
 
 ///|
 /// Logical.current (the read-only part)
 pub fn[R, W, S, U] logical_current() -> Logical[R, R, W, S, U] {
-  { iolist: s => Cons((s.rstate, s), e => Nil(e)) }
+  { iolist: s => Cons((s.rstate, s), e => Nil(e)), }
 }
 
 ///|
@@ -522,10 +543,11 @@ pub fn[A, R, W, S, U] logical_local(
   m : Logical[A, R, W, S, U],
 ) -> Logical[A, R, W, S, U] {
   {
-    iolist: s => lv_map((m.iolist)({ ..s, rstate: e }), p => (
-      p.0,
-      { ..p.1, rstate: s.rstate },
-    )),
+    iolist: s => {
+      lv_map((m.iolist)({ ..s, rstate: e, }), p => {
+        (p.0, { ..p.1, rstate: s.rstate, })
+      })
+    },
   }
 }
 
@@ -535,13 +557,19 @@ pub fn[R, W, S, U] logical_put(
   param : LogicalParam[W, U],
   w : W,
 ) -> Logical[Unit, R, W, S, U] {
-  { iolist: s => Cons(((), { ..s, wstate: (param.wprod)(s.wstate, w) }), e => Nil(e)) }
+  {
+    iolist: s => {
+      Cons(((), { ..s, wstate: (param.wprod)(s.wstate, w), }), e => Nil(e))
+    },
+  }
 }
 
 ///|
 /// Logical.update
-pub fn[R, W, S, U] logical_update(f : (U) -> U raise) -> Logical[Unit, R, W, S, U] {
-  { iolist: s => Cons(((), { ..s, ustate: f(s.ustate) }), e => Nil(e)) }
+pub fn[R, W, S, U] logical_update(
+  f : (U) -> U raise,
+) -> Logical[Unit, R, W, S, U] {
+  { iolist: s => Cons(((), { ..s, ustate: f(s.ustate), }), e => Nil(e)), }
 }
 
 ///|
@@ -553,7 +581,7 @@ pub fn[A, R, W, S, U] logical_run(
   r : R,
   s : S,
 ) -> ListView[(A, S, W, U), Error] raise {
-  let s = { wstate: param.wunit, ustate: param.uunit, rstate: r, sstate: s }
+  let s = { wstate: param.wunit, ustate: param.uunit, rstate: r, sstate: s, }
   lv_map((m.iolist)(s), p => (p.0, p.1.sstate, p.1.wstate, p.1.ustate))
 }
 

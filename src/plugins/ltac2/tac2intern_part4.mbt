@@ -4,16 +4,16 @@
 
 ///|
 /// [context]
-pub type Context = @list.List[(String, (Int, GlbTypexpr[Int]))]
+pub type Context = @list.List[(String, (Int32, GlbTypexpr[Int32]))]
 
 ///|
 /// [intern ~strict univs ctx e]
 pub fn intern(
   strict~ : Bool,
   univs : @engine.UniverseBinders,
-  ctx : @list.List[(String, (Int, GlbTypexpr[Int]))],
+  ctx : @list.List[(String, (Int32, GlbTypexpr[Int32]))],
   e : RawTacexpr,
-) -> (GlbTacexpr, (Int, GlbTypexpr[Int])) raise {
+) -> (GlbTacexpr, (Int32, GlbTypexpr[Int32])) raise {
   let env = empty_env(strict~, univs)
   // XXX not doing check_unused_variables
   let env = ctx.fold(init=env, (accu, it) => {
@@ -31,13 +31,9 @@ pub fn intern(
 /// [intern_accumulate_errors ~strict ctx e]
 pub fn intern_accumulate_errors(
   strict~ : Bool,
-  ctx : @list.List[(String, (Int, GlbTypexpr[Int]))],
+  ctx : @list.List[(String, (Int32, GlbTypexpr[Int32]))],
   e : RawTacexpr,
-) -> (
-  GlbTacexpr,
-  (Int, GlbTypexpr[Int]),
-  @list.List[(@lib.Loc?, @lib.Pp)],
-) raise {
+) -> (GlbTacexpr, (Int32, GlbTypexpr[Int32]), @list.List[(@lib.Loc?, @lib.Pp)]) raise {
   let env = empty_env(strict~, accumulate_errors=true, @engine.empty_binders)
   // XXX not doing check_unused_variables
   let env = ctx.fold(init=env, (accu, it) => {
@@ -54,16 +50,16 @@ pub fn intern_accumulate_errors(
 ///|
 /// [intern_typedef self (ids, t)]
 pub fn intern_typedef(
-  self_ : @sorted_map.SortedMap[String, (@kernel.KerName, Int)],
+  self_ : @sorted_map.SortedMap[String, (@kernel.KerName, Int32)],
   def : (@list.List[@vernac.Lident], RawTypedef),
-) -> (Int, GlbTypedef) raise {
+) -> (Int32, GlbTypedef) raise {
   let (ids, t) = def
   // univs should not matter for Ltac2 types
   let env = set_rec(self_, empty_env(@engine.empty_binders))
   // Initialize type parameters
   let ids = ids.map(id => get_alias(id, env))
   let count = Ref(ids.length())
-  let vars : Ref[@sorted_map.SortedMap[Int, GlbTypexpr[Int]]] = Ref(
+  let vars : Ref[@sorted_map.SortedMap[Int32, GlbTypexpr[Int32]]] = Ref(
     @sorted_map.SortedMap::empty(),
   )
   ids.eachi((n, id) => vars.val = vars.val.insert(id, GTypVar(n)))
@@ -78,7 +74,9 @@ pub fn intern_typedef(
     CTydDef(None) => (count, GTydDef(None))
     CTydDef(Some(t)) => (count, GTydDef(Some(intern(t))))
     CTydAlg(constrs) => {
-      let map = (x : (@vernac.VernacFlags, @vernac.Lident, @list.List[RawTypexpr])) => {
+      let map = (
+        x : (@vernac.VernacFlags, @vernac.Lident, @list.List[RawTypexpr]),
+      ) => {
         let (atts, c, t) = x
         let warn = @vernac.Attributes::parse(@vernac.attr_user_warns, atts)
         let t = t.map(intern)
@@ -86,8 +84,8 @@ pub fn intern_typedef(
       }
       let constrs = constrs.map(map)
       let getn = (
-        acc : (Int, Int),
-        c : (@lib.UserWarn?, String, @list.List[GlbTypexpr[Int]]),
+        acc : (Int32, Int32),
+        c : (@lib.UserWarn?, String, @list.List[GlbTypexpr[Int32]]),
       ) => {
         let (const_, nonconst) = acc
         match c.2 {
@@ -116,7 +114,7 @@ pub fn intern_typedef(
 
 ///|
 /// [intern_open_type t]
-pub fn intern_open_type(t : RawTypexpr) -> (Int, GlbTypexpr[Int]) raise {
+pub fn intern_open_type(t : RawTypexpr) -> (Int32, GlbTypexpr[Int32]) raise {
   let env = empty_env(@engine.empty_binders)
   let t = t2intern_intern_type(env, t)
   let count = Ref(0)
@@ -131,16 +129,16 @@ pub fn intern_open_type(t : RawTypexpr) -> (Int, GlbTypexpr[Int]) raise {
 /// [check_subtype t1 t2]: returns [true] iff all values of instances of
 /// type [t1] also have type [t2].
 pub fn check_subtype(
-  t1 : (Int, GlbTypexpr[Int]),
-  t2 : (Int, GlbTypexpr[Int]),
+  t1 : (Int32, GlbTypexpr[Int32]),
+  t2 : (Int32, GlbTypexpr[Int32]),
 ) -> Bool raise {
   let env = empty_env(@engine.empty_binders)
   let t1 = t2intern_fresh_type_scheme(env, t1)
   // We build a substitution mimicking rigid variable by using dummy tuples
-  let rigid = (i : Int) => GTypRef(Tuple(i + 1), @list.List([]))
+  let rigid = (i : Int32) => GTypRef(Tuple(i + 1), @list.List([]))
   let (n, t2) = t2
   let subst = Array::makei(n, rigid)
-  let substf = (i : Int) => subst[i]
+  let substf = (i : Int32) => subst[i]
   let t2 = typing_env_subst_type(substf, t2)
   try {
     unify0(env, t1, t2)
@@ -327,7 +325,8 @@ fn t2intern_globalize_pattern(
       let pl = pl.map(p => t2intern_globalize_pattern(ids, p))
       @lib.CAst::make(CPatOr(pl), loc?)
     }
-    CPatAs(p, x) => @lib.CAst::make(CPatAs(t2intern_globalize_pattern(ids, p), x), loc?)
+    CPatAs(p, x) =>
+      @lib.CAst::make(CPatAs(t2intern_globalize_pattern(ids, p), x), loc?)
     CPatRecord(pats) => {
       let map = (pe : (OrRelid[@kernel.KerName], RawPatexpr)) => {
         let (p, e) = pe
@@ -349,9 +348,7 @@ fn t2intern_globalize(
   let tacext : (@lib.Loc?, RawExt) -> RawTacexpr raise = (loc, ext) => {
     let arg = @lib.str(ext.tag_repr())
     @lib.user_err(
-      @lib.str("Cannot globalize generic arguments of type") +
-      @lib.spc() +
-      arg,
+      @lib.str("Cannot globalize generic arguments of type") + @lib.spc() + arg,
       loc?,
     )
   }
@@ -370,7 +367,7 @@ pub fn intern_abbrev(
   let vars = Ref(@sorted_map.SortedMap::empty())
   let ty = normalize(env, (count, vars), ty)
   let prms = count.val
-  { abbrev_body: body, abbrev_ty: ty, abbrev_prms: prms, abbrev_depr: depr }
+  { abbrev_body: body, abbrev_ty: ty, abbrev_prms: prms, abbrev_depr: depr, }
 }
 
 ///|
@@ -430,12 +427,12 @@ pub fn intern_notation_data(
 ///|
 /// [genintern_core ?check_unused ist locals expected v]
 fn t2intern_genintern_core(
-  check_unused? : Bool = true,
+  check_unused~ : Bool = true,
   ist : @interp.GlobSign,
   locals : @list.List[(@kernel.Name, MixTypeScheme)],
-  expected : GlbTypexpr[Int]?,
+  expected : GlbTypexpr[Int32]?,
   v : RawTacexpr,
-) -> (TypingEnv, GlbTacexpr, GlbTypexpr[Int]) raise {
+) -> (TypingEnv, GlbTacexpr, GlbTypexpr[Int32]) raise {
   let env = match ist.extra.get(t2intern_ltac2_env) {
     None =>
       // Only happens when Ltac2 is called from a toplevel ltac1 quotation
@@ -454,19 +451,13 @@ fn t2intern_genintern_core(
 ///|
 /// [genintern_warn_not_unit ?check_unused ist locals v]
 pub fn genintern_warn_not_unit(
-  check_unused? : Bool = true,
+  check_unused~ : Bool = true,
   ist : @interp.GlobSign,
   locals : @list.List[(@kernel.Name, MixTypeScheme)],
   v : RawTacexpr,
 ) -> GlbTacexpr raise {
   let loc = v.loc
-  let (env, v, t) = t2intern_genintern_core(
-    check_unused~,
-    ist,
-    locals,
-    None,
-    v,
-  )
+  let (env, v, t) = t2intern_genintern_core(check_unused~, ist, locals, None, v)
   t2intern_check_elt_unit(loc, env, t)
   v
 }
@@ -474,10 +465,10 @@ pub fn genintern_warn_not_unit(
 ///|
 /// [genintern ?check_unused ist locals expected v]
 pub fn genintern(
-  check_unused? : Bool = true,
+  check_unused~ : Bool = true,
   ist : @interp.GlobSign,
   locals : @list.List[(@kernel.Name, MixTypeScheme)],
-  expected : GlbTypexpr[Int],
+  expected : GlbTypexpr[Int32],
   v : RawTacexpr,
 ) -> GlbTacexpr raise {
   let (_, v, _) = t2intern_genintern_core(
@@ -545,7 +536,7 @@ fn t2intern_intern_var_quotation_gen(
   ist : @interp.GlobSign,
   v : (@vernac.Lident?, @vernac.Lident),
 ) -> (VarQuotationKind, String) raise {
-  let (kind, { v: id, loc }) = v
+  let (kind, { v: id, loc, }) = v
   let kind = match kind {
     None => ConstrVar
     Some(kind) =>
@@ -654,10 +645,7 @@ fn init_tac2intern_1() -> Unit {
   @interp.register_intern_constr(wit_ltac2_constr, t2intern_intern_ltac2_constr)
   @tactics.Gentactic::register_intern(wit_ltac2_tac, (ist, tac) => {
     // XXX should we try to get an env from the ist?
-    let env = empty_env(
-      strict=ist.strict_check,
-      ist.intern_sign.intern_univs,
-    )
+    let env = empty_env(strict=ist.strict_check, ist.intern_sign.intern_univs)
     let (tac, _) = t2intern_intern_rec(
       env,
       Some(GTypRef(Tuple(0), @list.List([]))),
@@ -666,12 +654,11 @@ fn init_tac2intern_1() -> Unit {
     (ist, tac)
   })
   @interp.register_intern_constr(
-    wit_ltac2_var_quotation,
-    t2intern_intern_var_quotation,
+    wit_ltac2_var_quotation, t2intern_intern_var_quotation,
   )
   @interp.register_intern_pat(
-    wit_ltac2_var_quotation,
-    t2intern_intern_var_quotation_pat,
+    wit_ltac2_var_quotation, t2intern_intern_var_quotation_pat,
   )
-  @pretyping.Gensubst::register_constr_subst(wit_ltac2_var_quotation, (_, v) => v)
+  @pretyping.Gensubst::register_constr_subst(wit_ltac2_var_quotation, (_, v) =>
+    v)
 }

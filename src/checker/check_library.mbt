@@ -66,7 +66,7 @@ fn chk_split_dirpath(d : @kernel.DirPath) -> (@kernel.DirPath, String) raise {
   if n == 0 {
     raise Failure("hd")
   }
-  (@kernel.DirPath::make(d.ids[0:n - 1].to_array()), d.ids[n - 1])
+  (@kernel.DirPath::make(d.ids[0:n - 1].to_owned()), d.ids[n - 1])
 }
 
 ///|
@@ -79,17 +79,19 @@ fn chk_extend_dirpath(p : @kernel.DirPath, id : String) -> @kernel.DirPath {
 
 ///|
 /// [section_path] ([dirpath] outermost first, see the header).
+#derive(Show)
 pub(all) struct SectionPath {
   dirpath : Array[String]
   basename : String
-} derive(Show)
+}
 
 ///|
 /// [object_file]
+#derive(Show)
 pub(all) enum ObjectFile {
   PhysicalFile(String)
   LogicalFile(SectionPath)
-} derive(Show)
+}
 
 ///|
 /// [dir_of_path p] ([List.map Id.of_string] on the innermost first list:
@@ -107,7 +109,7 @@ fn chk_path_of_dirpath(dir : @kernel.DirPath) -> SectionPath raise {
   if n == 0 {
     raise Failure("path_of_dirpath")
   }
-  { dirpath: dir.ids[0:n - 1].to_array(), basename: dir.ids[n - 1] }
+  { dirpath: dir.ids[0:n - 1].to_owned(), basename: dir.ids[n - 1], }
 }
 
 ///|
@@ -140,10 +142,11 @@ pub(all) struct LibraryT {
 
 ///|
 /// A library name ordered by [LibraryOrdered.compare].
-priv struct ChkLib(@kernel.DirPath) derive(Eq)
+#derive(Eq)
+priv struct ChkLib(@kernel.DirPath)
 
 ///|
-impl Compare for ChkLib with compare(a, b) {
+impl Compare for ChkLib with fn compare(a, b) {
   let a = a.0.ids
   let b = b.0.ids
   let n = if a.length() < b.length() { a.length() } else { b.length() }
@@ -195,7 +198,7 @@ fn chk_find_library(dir : @kernel.DirPath) -> LibraryT? {
 
 ///|
 fn chk_register_loaded_library(m : LibraryT) -> Unit {
-  chk_libraries_table.val = chk_libraries_table.val.add(
+  chk_libraries_table.val = chk_libraries_table.val.insert(
     ChkLib(m.library_name),
     m,
   )
@@ -280,7 +283,10 @@ fn chk_remove_load_path(dir : String) -> Unit {
 
 ///|
 /// [add_load_path (phys_path, rocq_path)]
-pub fn add_load_path(phys_path : String, rocq_path : @kernel.DirPath) -> Unit raise {
+pub fn add_load_path(
+  phys_path : String,
+  rocq_path : @kernel.DirPath,
+) -> Unit raise {
   if @lib.CDebug::get_flag(@lib.CDebug::misc()) {
     @lib.Feedback::msg_notice(
       @lib.str("path: ") +
@@ -296,10 +302,8 @@ pub fn add_load_path(phys_path : String, rocq_path : @kernel.DirPath) -> Unit ra
     More(dir, tail=Empty) =>
       if rocq_path != dir &&
         // If this is not the default -I . to coqtop
-        !(
-          phys_path == @vernac.canonical_path_name(".") &&
-          rocq_path == default_root_prefix()
-        ) {
+        !(phys_path == @vernac.canonical_path_name(".") &&
+        rocq_path == default_root_prefix()) {
         // Assume the user is concerned by library naming
         if dir != default_root_prefix() {
           @lib.Feedback::msg_warning(
@@ -483,11 +487,12 @@ fn chk_name_clash_message(
 ///|
 /// [intern_mode]: [Rec] = standard, [Root] = -norec, [Dep] = dependency of
 /// norec.
+#derive(Eq)
 priv enum ChkInternMode {
   Rec
   Root
   Dep
-} derive(Eq)
+}
 
 ///|
 /// [depgraph]: the dependencies of the interned libraries.
@@ -630,8 +635,11 @@ fn chk_intern_from_file(
       raise e
     }
   }
-  chk_opaque_tables.val = chk_opaque_tables.val.add(ChkLib(sd.md_name), table)
-  chk_depgraph.val = chk_depgraph.val.add(ChkLib(sd.md_name), sd.md_deps)
+  chk_opaque_tables.val = chk_opaque_tables.val.insert(
+    ChkLib(sd.md_name),
+    table,
+  )
+  chk_depgraph.val = chk_depgraph.val.insert(ChkLib(sd.md_name), sd.md_deps)
   {
     library_name: sd.md_name,
     library_filename: f,
@@ -676,7 +684,7 @@ fn chk_intern_library(
   }
   // [dir] is an absolute name which matches [f] which must be in loadpath
   let m = chk_intern_from_file(intern_mode~, validated~, dir, f)
-  let seen1 = seen.add(ChkLib(dir))
+  let seen1 = seen.insert(ChkLib(dir))
   let deps = m.library_deps.map(d => chk_try_locate_absolute_library(d.0))
   let intern_mode = match intern_mode {
     Rec => Rec
@@ -716,13 +724,13 @@ fn[A] chk_fold_deps(
       )
   }
   let deps = deps.map(d => chk_try_locate_absolute_library(d.0))
-  let seen1 = seen.add(ChkLib(dir))
+  let seen1 = seen.insert(ChkLib(dir))
   let mut sa = (s, acc)
   for i = deps.length() - 1; i >= 0; i = i - 1 {
     sa = chk_fold_deps(seen1, ff, deps[i], sa)
   }
   let (s1, acc1) = sa
-  (s1.add(ChkLib(dir)), ff(dir, acc1))
+  (s1.insert(ChkLib(dir)), ff(dir, acc1))
 }
 
 ///|
@@ -742,7 +750,7 @@ fn[A] chk_fold_deps_list(
 ///|
 /// [recheck_library ?output_context senv ~norec ~admit ~check]
 pub fn recheck_library(
-  output_context? : Bool = false,
+  output_context~ : Bool = false,
   senv : @kernel.SafeEnvironment,
   norec~ : Array[ObjectFile],
   admit~ : Array[ObjectFile],
@@ -758,10 +766,10 @@ pub fn recheck_library(
   let validated = {
     let mut s = @sorted_set.SortedSet::empty()
     for i = ml.length() - 1; i >= 0; i = i - 1 {
-      s = s.add(ChkLib(ml[i].0))
+      s = s.insert(ChkLib(ml[i].0))
     }
     for i = nrl.length() - 1; i >= 0; i = i - 1 {
-      s = s.add(ChkLib(nrl[i].0))
+      s = s.insert(ChkLib(nrl[i].0))
     }
     for i = al.length() - 1; i >= 0; i = i - 1 {
       s = s.remove(ChkLib(al[i].0))
@@ -790,12 +798,12 @@ pub fn recheck_library(
   let needed = needed.rev()
   // first compute the closure of norec, remove closure of check, add
   // closure of admit, and finally remove norec and check
-  let add = (d : @kernel.DirPath, s : @sorted_set.SortedSet[ChkLib]) => s.add(
-    ChkLib(d),
-  )
-  let remove = (d : @kernel.DirPath, s : @sorted_set.SortedSet[ChkLib]) => s.remove(
-    ChkLib(d),
-  )
+  let add = (d : @kernel.DirPath, s : @sorted_set.SortedSet[ChkLib]) => {
+    s.insert(ChkLib(d))
+  }
+  let remove = (d : @kernel.DirPath, s : @sorted_set.SortedSet[ChkLib]) => {
+    s.remove(ChkLib(d))
+  }
   let nochk = chk_fold_deps_list(add, nrl, @sorted_set.SortedSet::empty())
   let nochk = chk_fold_deps_list(remove, ml, nochk)
   let nochk = chk_fold_deps_list(add, al, nochk)

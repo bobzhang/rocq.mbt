@@ -47,7 +47,7 @@ let indrec_dbg : @lib.CDebugT = @lib.CDebug::create(name="generate_eliminators")
 ///|
 /// A block of the mutual inductive being eliminated:
 /// [(pos_ind, ind, dep, sort)].
-type IndrecBlock = (Int, @kernel.OneInductiveBody, Bool, @kernel.Sort)
+type IndrecBlock = (Int32, @kernel.OneInductiveBody, Bool, @kernel.Sort)
 
 ///|
 type Keys = @list.List[AccessKey]
@@ -126,16 +126,18 @@ fn closure_nuparams(
     binder,
     naming_scheme,
     nuparams,
-    key_uparams_opt1 => match (key_uparams_opt, key_uparams_opt1) {
-      (Some(z), None) | (None, Some(z)) => cc(z)
-      _ => abort("Assert_failure: Indrec.closure_nuparams")
+    key_uparams_opt1 => {
+      match (key_uparams_opt, key_uparams_opt1) {
+        (Some(z), None) | (None, Some(z)) => cc(z)
+        _ => abort("Assert_failure: Indrec.closure_nuparams")
+      }
     },
   )
 }
 
 ///|
 /// [find_opt_pos p l]: the position and the first element satisfying [p].
-fn[A] find_opt_pos(p : (A) -> Bool, l : @list.List[A]) -> (Int, A)? {
+fn[A] find_opt_pos(p : (A) -> Bool, l : @list.List[A]) -> (Int32, A)? {
   for i, h in l {
     if p(h) {
       return Some((i, h))
@@ -177,7 +179,7 @@ fn[A] indrec_list_hd(l : @list.List[A]) -> A {
 }
 
 ///|
-fn[A] indrec_list_nth(l : @list.List[A], n : Int) -> A {
+fn[A] indrec_list_nth(l : @list.List[A], n : Int32) -> A {
   match l.nth(n) {
     Some(x) => x
     None => abort("Failure: nth")
@@ -210,34 +212,40 @@ fn make_type_pred(
     LibBinding::naming_hd_fresh,
     nuparams,
     key_nuparams_opt,
-    key_nuparams => closure_indices(
-      BinderProd,
-      LibBinding::naming_hd_fresh_dep(dep),
-      ind,
-      u,
-      key_indices => (s, sigma) => if !dep {
-        // NOT DEP: return the sort
-        (sigma, @engine.mk_sort(sort))
-      } else {
-        // DEP: bind the inductive, and return the sort
-        let (sigma, ind_rev) = LibBinding::ind_relevance(ind, u)(s, sigma)
-        let ind_name = @kernel.BinderAnnot::make(Anonymous, ind_rev)
-        let (sigma, tind) = LibBinding::make_ind(
-          ({ mind: kn, idx: pos_ind }, u),
-          key_uparams,
-          key_nuparams,
-          key_indices,
-        )(s, sigma)
-        LibBinding::make_binder(
-          LibBinding::fid,
-          BinderProd,
-          LibBinding::naming_hd_fresh,
-          ind_name,
-          tind,
-          _ => (_, sigma) => (sigma, @engine.mk_sort(sort)),
-        )(s, sigma)
-      },
-    ),
+    key_nuparams => {
+      closure_indices(
+        BinderProd,
+        LibBinding::naming_hd_fresh_dep(dep),
+        ind,
+        u,
+        key_indices => {
+          (s, sigma) => {
+            if !dep {
+              // NOT DEP: return the sort
+              (sigma, @engine.mk_sort(sort))
+            } else {
+              // DEP: bind the inductive, and return the sort
+              let (sigma, ind_rev) = LibBinding::ind_relevance(ind, u)(s, sigma)
+              let ind_name = @kernel.BinderAnnot::make(Anonymous, ind_rev)
+              let (sigma, tind) = LibBinding::make_ind(
+                ({ mind: kn, idx: pos_ind, }, u),
+                key_uparams,
+                key_nuparams,
+                key_indices,
+              )(s, sigma)
+              LibBinding::make_binder(
+                LibBinding::fid,
+                BinderProd,
+                LibBinding::naming_hd_fresh,
+                ind_name,
+                tind,
+                _ => (_, sigma) => (sigma, @engine.mk_sort(sort)),
+              )(s, sigma)
+            }
+          }
+        },
+      )
+    },
   )
 }
 
@@ -247,7 +255,7 @@ fn make_type_pred(
 fn make_pred(
   rec_hyp : Bool,
   key_preds : Keys,
-  focus : Int,
+  focus : Int32,
   dep : Bool,
   inst_nuparams : Array[@kernel.Constr],
   inst_indices : Array[@kernel.Constr],
@@ -286,19 +294,21 @@ fn closure_preds(
   LibBinding::fold_right_state(
     (a : AccessKey, l : Keys) => l.prepend(a),
     ind_bodies,
-    (_, ind, cc) => (s, sigma) => {
-      let pred_name = @kernel.BinderAnnot::make(Name("P"), Relevant)
-      let (sigma, pred_type) = make_type_pred(
-        kn, u, ind, key_uparams, nuparams, key_nuparams_opt,
-      )(s, sigma)
-      LibBinding::make_binder(
-        LibBinding::fid,
-        binder,
-        LibBinding::naming_hd_fresh,
-        pred_name,
-        pred_type,
-        cc,
-      )(s, sigma)
+    (_, ind, cc) => {
+      (s, sigma) => {
+        let pred_name = @kernel.BinderAnnot::make(Name("P"), Relevant)
+        let (sigma, pred_type) = make_type_pred(
+          kn, u, ind, key_uparams, nuparams, key_nuparams_opt,
+        )(s, sigma)
+        LibBinding::make_binder(
+          LibBinding::fid,
+          binder,
+          LibBinding::naming_hd_fresh,
+          pred_name,
+          pred_type,
+          cc,
+        )(s, sigma)
+      }
     },
     cc,
   )
@@ -310,7 +320,7 @@ fn closure_preds(
 fn compute_pred(
   to_compute : Bool,
   f : (AccessKey, @kernel.Constr) -> LibBindingT[@kernel.Constr?],
-  _i : Int,
+  _i : Int32,
   x : @kernel.Constr,
 ) -> LibBindingT[@kernel.Constr?] {
   if to_compute {
@@ -324,27 +334,31 @@ fn compute_pred(
         Fresh,
         LibBinding::naming_id,
         locs,
-        _ => (s, sigma) => {
-          // create new variable
-          let (sigma, head_sort) = LibBinding::retyping_sort_of(head)(
-            s, sigma,
-          )
-          let arg_rev = relevance_of_sort(head_sort)
-          let arg_name = @kernel.BinderAnnot::make(Anonymous, arg_rev)
-          LibBinding::make_binder(
-            LibBinding::fopt,
-            BinderLambda,
-            LibBinding::naming_id,
-            arg_name,
-            head,
-            key_arg => (s, sigma) => {
-              let (sigma, arg_type) = LibBindingState::get_type(key_arg)(
-                s, sigma,
-              )
-              // compute rec call
-              f(key_arg, arg_type)(s, sigma)
-            },
-          )(s, sigma)
+        _ => {
+          (s, sigma) => {
+            // create new variable
+            let (sigma, head_sort) = LibBinding::retyping_sort_of(head)(
+              s, sigma,
+            )
+            let arg_rev = relevance_of_sort(head_sort)
+            let arg_name = @kernel.BinderAnnot::make(Anonymous, arg_rev)
+            LibBinding::make_binder(
+              LibBinding::fopt,
+              BinderLambda,
+              LibBinding::naming_id,
+              arg_name,
+              head,
+              key_arg => {
+                (s, sigma) => {
+                  let (sigma, arg_type) = LibBindingState::get_type(key_arg)(
+                    s, sigma,
+                  )
+                  // compute rec call
+                  f(key_arg, arg_type)(s, sigma)
+                }
+              },
+            )(s, sigma)
+          }
         },
       )(s, sigma)
     }
@@ -358,7 +372,7 @@ fn compute_pred(
 fn compute_pred_eta(
   to_compute : Bool,
   f : (AccessKey, @kernel.Constr) -> LibBindingT[@kernel.Constr?],
-  i : Int,
+  i : Int32,
   x : @kernel.Constr,
 ) -> LibBindingT[@kernel.Constr?] {
   (s, sigma) => {
@@ -374,7 +388,7 @@ fn compute_pred_eta(
 fn make_rec_call_hyp(
   cache : WarningSchemeAllCache,
   kn : @kernel.MutInd,
-  pos_ind : Int,
+  pos_ind : Int32,
   mib : @kernel.MutualInductiveBody,
   ind_bodies : @list.List[IndrecBlock],
   key_preds : Keys,
@@ -397,83 +411,93 @@ fn make_rec_call_hyp(
       Fresh,
       LibBinding::naming_id,
       locs,
-      key_locals => (s, sigma) => {
-        let (sigma, arg_term) = LibBindingState::get_term(key_arg)(s, sigma)
-        let (sigma, locs_term) = LibBindingState::get_terms(key_locals)(
-          s, sigma,
-        )
-        let inst_arg = @engine.mk_app_e(arg_term, locs_term)
-        // Match head
-        match head {
-          ArgIsInd(pos_ind_block, inst_nuparams, inst_indices) =>
-            // generate recursion hypotheses only for the blocks that are used
-            match find_opt_pos((b : IndrecBlock) => b.0 == pos_ind_block, ind_bodies) {
-              None => (sigma, None)
-              Some((pred_pos, (_, _, pred_dep, _))) => {
-                let (sigma, rec_hyp) = make_pred(
-                  true, key_preds, pred_pos, pred_dep, inst_nuparams, inst_indices,
-                  inst_arg,
-                )(s, sigma)
-                (sigma, Some(rec_hyp))
-              }
-            }
-          ArgIsNested(
-            nested_container,
-            nested_strpos,
-            uparams_nested,
-            inst_uparams,
-            inst_nuparams_indices
-          ) => {
-            // eta expand arguments
-            let (sigma, inst_uparams) = LibBinding::eta_expand_instantiation(
-              inst_uparams, uparams_nested,
-            )(s, sigma)
-            // Compute the recursive predicates
-            let compute_pred = (i : Int, x : @kernel.Constr, b : Bool) => compute_pred_eta(
-              b,
-              (k, t) => make_rec_call_hyp(
-                cache, kn, pos_ind, mib, ind_bodies, key_preds, k, t,
-              ),
-              i,
-              x,
-            )
-            let (sigma, rec_preds) = LibBindingState::array_map2i(
-              compute_pred,
-              inst_uparams,
-              nested_strpos.to_array(),
-            )(s, sigma)
-            // If at least one argument is nested, lookup the sparse
-            // parametricity
-            let args_are_nested = rec_preds.map(o => o is Some(_))
-            if args_are_nested.all(b => !b) {
-              (sigma, None)
-            } else {
+      key_locals => {
+        (s, sigma) => {
+          let (sigma, arg_term) = LibBindingState::get_term(key_arg)(s, sigma)
+          let (sigma, locs_term) = LibBindingState::get_terms(key_locals)(
+            s, sigma,
+          )
+          let inst_arg = @engine.mk_app_e(arg_term, locs_term)
+          // Match head
+          match head {
+            ArgIsInd(pos_ind_block, inst_nuparams, inst_indices) =>
+              // generate recursion hypotheses only for the blocks that are used
               match
-                lookup_all_theorem(
-                  { mind: kn, idx: pos_ind },
-                  nested_container,
-                  @list.List(args_are_nested),
+                find_opt_pos(
+                  (b : IndrecBlock) => b.0 == pos_ind_block,
+                  ind_bodies,
                 ) {
-                Err(warn) => {
-                  WarningSchemeAll::warn(warn, cache)
-                  (sigma, None)
-                }
-                Ok((partial_nesting, ref_pred, _)) => {
-                  let (sigma, rec_hyp) = make_all_predicate(
-                    partial_nesting~,
-                    ref_pred,
-                    nested_strpos,
-                    inst_uparams,
-                    rec_preds,
-                    inst_nuparams_indices,
+                None => (sigma, None)
+                Some((pred_pos, (_, _, pred_dep, _))) => {
+                  let (sigma, rec_hyp) = make_pred(
+                    true, key_preds, pred_pos, pred_dep, inst_nuparams, inst_indices,
                     inst_arg,
                   )(s, sigma)
                   (sigma, Some(rec_hyp))
                 }
               }
+            ArgIsNested(
+              nested_container,
+              nested_strpos,
+              uparams_nested,
+              inst_uparams,
+              inst_nuparams_indices,
+            ) => {
+              // eta expand arguments
+              let (sigma, inst_uparams) = LibBinding::eta_expand_instantiation(
+                inst_uparams, uparams_nested,
+              )(s, sigma)
+              // Compute the recursive predicates
+              let compute_pred = (i : Int32, x : @kernel.Constr, b : Bool) => {
+                compute_pred_eta(
+                  b,
+                  (k, t) => {
+                    make_rec_call_hyp(
+                      cache, kn, pos_ind, mib, ind_bodies, key_preds, k, t,
+                    )
+                  },
+                  i,
+                  x,
+                )
+              }
+              let (sigma, rec_preds) = LibBindingState::array_map2i(
+                compute_pred,
+                inst_uparams,
+                nested_strpos.to_array(),
+              )(s, sigma)
+              // If at least one argument is nested, lookup the sparse
+              // parametricity
+              let args_are_nested = rec_preds.map(o => o is Some(_))
+              if args_are_nested.all(b => !b) {
+                (sigma, None)
+              } else {
+                match
+                  lookup_all_theorem(
+                    { mind: kn, idx: pos_ind, },
+                    nested_container,
+                    @list.List(args_are_nested),
+                  ) {
+                  Err(warn) => {
+                    WarningSchemeAll::warn(warn, cache)
+                    (sigma, None)
+                  }
+                  Ok((partial_nesting, ref_pred, _)) => {
+                    let (sigma, rec_hyp) = make_all_predicate(
+                      partial_nesting~,
+                      ref_pred,
+                      nested_strpos,
+                      inst_uparams,
+                      rec_preds,
+                      inst_nuparams_indices,
+                      inst_arg,
+                    )(s, sigma)
+                    (sigma, Some(rec_hyp))
+                  }
+                }
+              }
             }
+            _ => (sigma, None)
           }
-          _ => (sigma, None)
         }
       },
     )(s, sigma)
@@ -488,11 +512,11 @@ fn make_rec_call_cc(
   cache : WarningSchemeAllCache,
   rec_hyp : Bool,
   kn : @kernel.MutInd,
-  pos_ind : Int,
+  pos_ind : Int32,
   mib : @kernel.MutualInductiveBody,
   ind_bodies : @list.List[IndrecBlock],
   key_preds : Keys,
-  _pos : Int,
+  _pos : Int32,
   key_arg : AccessKey,
   cc : (Keys) -> LibBindingT[@kernel.Constr],
 ) -> LibBindingT[@kernel.Constr] {
@@ -506,9 +530,9 @@ fn make_rec_call_cc(
         None => cc(@list.List([key_arg]))(s, sigma)
         Some(rec_hyp_type) => {
           // Compute the relevance after the instantiation
-          let (sigma, rec_hyp_sort) = LibBinding::retyping_sort_of(
-            rec_hyp_type,
-          )(s, sigma)
+          let (sigma, rec_hyp_sort) = LibBinding::retyping_sort_of(rec_hyp_type)(
+            s, sigma,
+          )
           let rec_hyp_rev = relevance_of_sort(rec_hyp_sort)
           let rec_hyp_name = @kernel.BinderAnnot::make(Anonymous, rec_hyp_rev)
           LibBinding::make_binder(
@@ -535,7 +559,7 @@ fn closure_args_and_rec_call(
   cache : WarningSchemeAllCache,
   rec_hyp : Bool,
   kn : @kernel.MutInd,
-  pos_ind : Int,
+  pos_ind : Int32,
   _u : @kernel.Instance,
   mib : @kernel.MutualInductiveBody,
   ind_bodies : @list.List[IndrecBlock],
@@ -546,18 +570,22 @@ fn closure_args_and_rec_call(
 ) -> LibBindingT[@kernel.Constr] {
   LibBinding::read_by_decl(
     args,
-    (decl, k) => LibBinding::build_binder(
-      LibBinding::fid,
-      BinderProd,
-      Old,
-      LibBinding::naming_hd_dep(dep),
-      decl,
-      k,
-    ),
+    (decl, k) => {
+      LibBinding::build_binder(
+        LibBinding::fid,
+        BinderProd,
+        Old,
+        LibBinding::naming_hd_dep(dep),
+        decl,
+        k,
+      )
+    },
     (_, _, cc) => cc(@list.List([])),
-    (pos, key_arg, cc) => make_rec_call_cc(
-      cache, rec_hyp, kn, pos_ind, mib, ind_bodies, key_preds, pos, key_arg, cc,
-    ),
+    (pos, key_arg, cc) => {
+      make_rec_call_cc(
+        cache, rec_hyp, kn, pos_ind, mib, ind_bodies, key_preds, pos, key_arg, cc,
+      )
+    },
     cc,
   )
 }
@@ -573,9 +601,9 @@ fn make_type_ctor(
   u : @kernel.Instance,
   mib : @kernel.MutualInductiveBody,
   ind_bodies : @list.List[IndrecBlock],
-  pos_list : Int,
+  pos_list : Int32,
   block : IndrecBlock,
-  pos_ctor : Int,
+  pos_ctor : Int32,
   ctor : (@kernel.RelContext, Array[@kernel.Constr]),
   key_uparams : Keys,
   nuparams : @kernel.RelContext,
@@ -590,40 +618,46 @@ fn make_type_ctor(
     LibBinding::naming_id,
     nuparams,
     key_nuparams_opt,
-    key_nuparams => closure_args_and_rec_call(
-      cache,
-      rec_hyp,
-      kn,
-      pos_ind,
-      u,
-      mib,
-      ind_bodies,
-      dep,
-      key_preds,
-      args,
-      key_args => (s, sigma) => {
-        // make cst
-        let (sigma, cst_args) = LibBindingState::get_terms(key_args)(s, sigma)
-        let (sigma, cst) = LibBinding::make_cst(
-          ({ mind: kn, idx: pos_ind }, u),
-          pos_ctor,
-          key_uparams,
-          key_nuparams,
-          cst_args,
-        )(s, sigma)
-        // make pred cst
-        let (sigma, inst_nuparams) = LibBindingState::get_terms(key_nuparams)(
-          s, sigma,
-        )
-        let (sigma, inst_indices) = LibBindingState::array_mapi(
-          (_, c) => LibBindingState::weaken(c),
-          indices,
-        )(s, sigma)
-        make_pred(
-          rec_hyp, key_preds, pos_list, dep, inst_nuparams, inst_indices, cst,
-        )(s, sigma)
-      },
-    ),
+    key_nuparams => {
+      closure_args_and_rec_call(
+        cache,
+        rec_hyp,
+        kn,
+        pos_ind,
+        u,
+        mib,
+        ind_bodies,
+        dep,
+        key_preds,
+        args,
+        key_args => {
+          (s, sigma) => {
+            // make cst
+            let (sigma, cst_args) = LibBindingState::get_terms(key_args)(
+              s, sigma,
+            )
+            let (sigma, cst) = LibBinding::make_cst(
+              ({ mind: kn, idx: pos_ind, }, u),
+              pos_ctor,
+              key_uparams,
+              key_nuparams,
+              cst_args,
+            )(s, sigma)
+            // make pred cst
+            let (sigma, inst_nuparams) = LibBindingState::get_terms(
+              key_nuparams,
+            )(s, sigma)
+            let (sigma, inst_indices) = LibBindingState::array_mapi(
+              (_, c) => LibBindingState::weaken(c),
+              indices,
+            )(s, sigma)
+            make_pred(
+              rec_hyp, key_preds, pos_list, dep, inst_nuparams, inst_indices, cst,
+            )(s, sigma)
+          }
+        },
+      )
+    },
   )
 }
 
@@ -653,23 +687,25 @@ fn closure_ctors(
         mib,
         ind,
         u,
-        (pos_ctor, ctor, cc) => (s, sigma) => {
-          let assum_name = @kernel.BinderAnnot::make(
-            Name(ind.mind_consnames[pos_ctor]),
-            relevance_of_sort(sort),
-          )
-          let (sigma, assum_type) = make_type_ctor(
-            cache, kn, u, mib, ind_bodies, pos_list, block, pos_ctor, ctor, key_uparams,
-            nuparams, key_nuparams_opt, key_preds,
-          )(s, sigma)
-          LibBinding::make_binder(
-            LibBinding::fid,
-            binder,
-            LibBinding::naming_hd_fresh,
-            assum_name,
-            assum_type,
-            cc,
-          )(s, sigma)
+        (pos_ctor, ctor, cc) => {
+          (s, sigma) => {
+            let assum_name = @kernel.BinderAnnot::make(
+              Name(ind.mind_consnames[pos_ctor]),
+              relevance_of_sort(sort),
+            )
+            let (sigma, assum_type) = make_type_ctor(
+              cache, kn, u, mib, ind_bodies, pos_list, block, pos_ctor, ctor, key_uparams,
+              nuparams, key_nuparams_opt, key_preds,
+            )(s, sigma)
+            LibBinding::make_binder(
+              LibBinding::fid,
+              binder,
+              LibBinding::naming_hd_fresh,
+              assum_name,
+              assum_type,
+              cc,
+            )(s, sigma)
+          }
         },
         cc,
       )
@@ -684,7 +720,7 @@ fn closure_ctors(
 fn make_ccl(
   rec_hyp : Bool,
   key_preds : Keys,
-  focus : Int,
+  focus : Int32,
   dep : Bool,
   key_nuparams : Keys,
   key_indices : Keys,
@@ -714,7 +750,7 @@ fn make_return_type(
   kn : @kernel.MutInd,
   u : @kernel.Instance,
   ind_bodies : @list.List[IndrecBlock],
-  focus : Int,
+  focus : Int32,
   key_uparams : Keys,
   nuparams : @kernel.RelContext,
   key_nuparams_opt : Keys?,
@@ -726,35 +762,33 @@ fn make_return_type(
     LibBinding::naming_hd_fresh,
     nuparams,
     key_nuparams_opt,
-    key_nuparams => closure_indices(
-      BinderProd,
-      LibBinding::naming_hd_fresh,
-      ind,
-      u,
-      key_indices => (s, sigma) => {
-        let (sigma, ind_rev) = LibBinding::ind_relevance(ind, u)(s, sigma)
-        let ind_name = @kernel.BinderAnnot::make(Anonymous, ind_rev)
-        let (sigma, ind_tm) = LibBinding::make_ind(
-          ({ mind: kn, idx: pos_ind }, u),
-          key_uparams,
-          key_nuparams,
-          key_indices,
-        )(s, sigma)
-        LibBinding::make_binder(
-          LibBinding::fid,
-          BinderProd,
-          LibBinding::naming_hd_fresh,
-          ind_name,
-          ind_tm,
-          key_var_match => {
-            let rec_hyp = key_nuparams_opt is None
-            make_ccl(
-              rec_hyp, key_preds, focus, dep, key_nuparams, key_indices, key_var_match,
-            )
-          },
-        )(s, sigma)
-      },
-    ),
+    key_nuparams => {
+      closure_indices(BinderProd, LibBinding::naming_hd_fresh, ind, u, key_indices => {
+        (s, sigma) => {
+          let (sigma, ind_rev) = LibBinding::ind_relevance(ind, u)(s, sigma)
+          let ind_name = @kernel.BinderAnnot::make(Anonymous, ind_rev)
+          let (sigma, ind_tm) = LibBinding::make_ind(
+            ({ mind: kn, idx: pos_ind, }, u),
+            key_uparams,
+            key_nuparams,
+            key_indices,
+          )(s, sigma)
+          LibBinding::make_binder(
+            LibBinding::fid,
+            BinderProd,
+            LibBinding::naming_hd_fresh,
+            ind_name,
+            ind_tm,
+            key_var_match => {
+              let rec_hyp = key_nuparams_opt is None
+              make_ccl(
+                rec_hyp, key_preds, focus, dep, key_nuparams, key_indices, key_var_match,
+              )
+            },
+          )(s, sigma)
+        }
+      })
+    },
   )
 }
 
@@ -762,7 +796,7 @@ fn make_return_type(
 fn indrec_pp_header(
   what : String,
   kn : @kernel.MutInd,
-  focus : Int,
+  focus : Int32,
   rec_hyp : Bool,
 ) -> @lib.Pp {
   @lib.str(what) +
@@ -791,7 +825,7 @@ fn gen_elim_type(
   uparams : @kernel.RelContext,
   nuparams : @kernel.RelContext,
   ind_bodies : @list.List[IndrecBlock],
-  focus : Int,
+  focus : Int32,
 ) -> LibBindingT[@kernel.Constr] {
   // Non-uniform parameters are quantified in predicates if and only if
   // recursion hypotheses are required and needed.
@@ -799,53 +833,54 @@ fn gen_elim_type(
     let (_, ind, _, _) = indrec_list_hd(ind_bodies)
     rec_hyp && mis_is_recursive(ind)
   }
-  let t = closure_uparams(
-    BinderProd,
-    LibBinding::naming_hd_fresh,
-    uparams,
-    key_uparams => closure_nuparams_opt(
+  let t = closure_uparams(BinderProd, LibBinding::naming_hd_fresh, uparams, key_uparams => {
+    closure_nuparams_opt(
       quantify=!need_rec_hyp,
       BinderProd,
       LibBinding::naming_hd_fresh,
       nuparams,
-      key_nuparams_opt => closure_preds(
-        kn,
-        u,
-        ind_bodies,
-        BinderProd,
-        key_uparams,
-        nuparams,
-        key_nuparams_opt,
-        key_preds => closure_ctors(
-          cache,
+      key_nuparams_opt => {
+        closure_preds(
           kn,
-          mib,
           u,
           ind_bodies,
           BinderProd,
           key_uparams,
           nuparams,
           key_nuparams_opt,
-          key_preds,
-          _key_ctors => make_return_type(
-            kn, u, ind_bodies, focus, key_uparams, nuparams, key_nuparams_opt, key_preds,
-          ),
-        ),
-      ),
-    ),
-  )
+          key_preds => {
+            closure_ctors(
+              cache,
+              kn,
+              mib,
+              u,
+              ind_bodies,
+              BinderProd,
+              key_uparams,
+              nuparams,
+              key_nuparams_opt,
+              key_preds,
+              _key_ctors => {
+                make_return_type(
+                  kn, u, ind_bodies, focus, key_uparams, nuparams, key_nuparams_opt,
+                  key_preds,
+                )
+              },
+            )
+          },
+        )
+      },
+    )
+  })
   (s, sigma) => {
     let (sigma, t) = t(s, sigma)
     let env = s.env
-    indrec_dbg(() => indrec_pp_header(
-        "Eliminator's Type for ",
-        kn,
-        focus,
-        rec_hyp,
-      ) +
+    indrec_dbg(() => {
+      indrec_pp_header("Eliminator's Type for ", kn, focus, rec_hyp) +
       @lib.fnl() +
       print_constr(env, sigma, t) +
-      @lib.fnl())
+      @lib.fnl()
+    })
     (sigma, t)
   }
 }
@@ -858,7 +893,7 @@ fn gen_elim_type(
 fn make_rec_call_proof(
   cache : WarningSchemeAllCache,
   kn : @kernel.MutInd,
-  pos_ind : Int,
+  pos_ind : Int32,
   mib : @kernel.MutualInductiveBody,
   ind_bodies : @list.List[IndrecBlock],
   key_preds : Keys,
@@ -882,102 +917,117 @@ fn make_rec_call_proof(
       Fresh,
       LibBinding::naming_id,
       locs,
-      key_locals => (s, sigma) => {
-        let (sigma, arg_term) = LibBindingState::get_term(key_arg)(s, sigma)
-        let (sigma, locs_term) = LibBindingState::get_terms(key_locals)(
-          s, sigma,
-        )
-        let inst_arg = @engine.mk_app_e(arg_term, locs_term)
-        // Match head
-        match head {
-          ArgIsInd(pos_ind_block, inst_nuparams, inst_indices) =>
-            // generate recursion hypotheses only for the blocks that are used
-            match find_opt_pos((b : IndrecBlock) => b.0 == pos_ind_block, ind_bodies) {
-              None => (sigma, None)
-              Some((pred_pos, _)) => {
-                // Fi B0 ... Bm i0 ... il (x a0 ... an)
-                let (sigma, fix) = LibBindingState::geti_term(
-                  key_fixs, pred_pos,
-                )(s, sigma)
-                (
-                  sigma,
-                  Some(
-                    @engine.mk_app_e(
-                      fix,
-                      inst_nuparams + inst_indices + [inst_arg],
+      key_locals => {
+        (s, sigma) => {
+          let (sigma, arg_term) = LibBindingState::get_term(key_arg)(s, sigma)
+          let (sigma, locs_term) = LibBindingState::get_terms(key_locals)(
+            s, sigma,
+          )
+          let inst_arg = @engine.mk_app_e(arg_term, locs_term)
+          // Match head
+          match head {
+            ArgIsInd(pos_ind_block, inst_nuparams, inst_indices) =>
+              // generate recursion hypotheses only for the blocks that are used
+              match
+                find_opt_pos(
+                  (b : IndrecBlock) => b.0 == pos_ind_block,
+                  ind_bodies,
+                ) {
+                None => (sigma, None)
+                Some((pred_pos, _)) => {
+                  // Fi B0 ... Bm i0 ... il (x a0 ... an)
+                  let (sigma, fix) = LibBindingState::geti_term(
+                    key_fixs, pred_pos,
+                  )(s, sigma)
+                  (
+                    sigma,
+                    Some(
+                      @engine.mk_app_e(
+                        fix,
+                        inst_nuparams + inst_indices + [inst_arg],
+                      ),
                     ),
-                  ),
+                  )
+                }
+              }
+            ArgIsNested(
+              nested_container,
+              nested_strpos,
+              uparams_nested,
+              inst_uparams,
+              inst_nuparams_indices,
+            ) => {
+              // eta expand arguments
+              let (sigma, inst_uparams) = LibBinding::eta_expand_instantiation(
+                inst_uparams, uparams_nested,
+              )(s, sigma)
+              // Compute the recursive predicates, and their proofs
+              let compute_pred_preds = (i : Int32, x : @kernel.Constr, b : Bool) => {
+                compute_pred_eta(
+                  b,
+                  (k, t) => {
+                    make_rec_call_hyp(
+                      cache, kn, pos_ind, mib, ind_bodies, key_preds, k, t,
+                    )
+                  },
+                  i,
+                  x,
                 )
               }
-            }
-          ArgIsNested(
-            nested_container,
-            nested_strpos,
-            uparams_nested,
-            inst_uparams,
-            inst_nuparams_indices
-          ) => {
-            // eta expand arguments
-            let (sigma, inst_uparams) = LibBinding::eta_expand_instantiation(
-              inst_uparams, uparams_nested,
-            )(s, sigma)
-            // Compute the recursive predicates, and their proofs
-            let compute_pred_preds = (i : Int, x : @kernel.Constr, b : Bool) => compute_pred_eta(
-              b,
-              (k, t) => make_rec_call_hyp(
-                cache, kn, pos_ind, mib, ind_bodies, key_preds, k, t,
-              ),
-              i,
-              x,
-            )
-            let strpos_arr = nested_strpos.to_array()
-            let (sigma, rec_preds) = LibBindingState::array_map2i(
-              compute_pred_preds, inst_uparams, strpos_arr,
-            )(s, sigma)
-            let compute_pred_holds = (i : Int, x : @kernel.Constr, b : Bool) => compute_pred_eta(
-              b,
-              (k, t) => make_rec_call_proof(
-                cache, kn, pos_ind, mib, ind_bodies, key_preds, key_fixs, k, t,
-              ),
-              i,
-              x,
-            )
-            let (sigma, rec_preds_hold) = LibBindingState::array_map2i(
-              compute_pred_holds, inst_uparams, strpos_arr,
-            )(s, sigma)
-            // If at least one argument is nested, lookup the local
-            // fundamental theorem
-            let args_are_nested = rec_preds_hold.map(o => o is Some(_))
-            if args_are_nested.all(b => !b) {
-              (sigma, None)
-            } else {
-              match
-                lookup_all_theorem(
-                  { mind: kn, idx: pos_ind },
-                  nested_container,
-                  @list.List(args_are_nested),
-                ) {
-                Err(warn) => {
-                  WarningSchemeAll::warn(warn, cache)
-                  (sigma, None)
-                }
-                Ok((partial_nesting, _, ref_thm)) => {
-                  let (sigma, rec_hyp) = make_all_theorem(
-                    partial_nesting~,
-                    ref_thm,
-                    nested_strpos,
-                    inst_uparams,
-                    rec_preds,
-                    rec_preds_hold,
-                    inst_nuparams_indices,
-                    inst_arg,
-                  )(s, sigma)
-                  (sigma, Some(rec_hyp))
+              let strpos_arr = nested_strpos.to_array()
+              let (sigma, rec_preds) = LibBindingState::array_map2i(
+                compute_pred_preds, inst_uparams, strpos_arr,
+              )(s, sigma)
+              let compute_pred_holds = (i : Int32, x : @kernel.Constr, b : Bool) => {
+                compute_pred_eta(
+                  b,
+                  (k, t) => {
+                    make_rec_call_proof(
+                      cache, kn, pos_ind, mib, ind_bodies, key_preds, key_fixs, k,
+                      t,
+                    )
+                  },
+                  i,
+                  x,
+                )
+              }
+              let (sigma, rec_preds_hold) = LibBindingState::array_map2i(
+                compute_pred_holds, inst_uparams, strpos_arr,
+              )(s, sigma)
+              // If at least one argument is nested, lookup the local
+              // fundamental theorem
+              let args_are_nested = rec_preds_hold.map(o => o is Some(_))
+              if args_are_nested.all(b => !b) {
+                (sigma, None)
+              } else {
+                match
+                  lookup_all_theorem(
+                    { mind: kn, idx: pos_ind, },
+                    nested_container,
+                    @list.List(args_are_nested),
+                  ) {
+                  Err(warn) => {
+                    WarningSchemeAll::warn(warn, cache)
+                    (sigma, None)
+                  }
+                  Ok((partial_nesting, _, ref_thm)) => {
+                    let (sigma, rec_hyp) = make_all_theorem(
+                      partial_nesting~,
+                      ref_thm,
+                      nested_strpos,
+                      inst_uparams,
+                      rec_preds,
+                      rec_preds_hold,
+                      inst_nuparams_indices,
+                      inst_arg,
+                    )(s, sigma)
+                    (sigma, Some(rec_hyp))
+                  }
                 }
               }
             }
+            _ => (sigma, None)
           }
-          _ => (sigma, None)
         }
       },
     )(s, sigma)
@@ -991,10 +1041,10 @@ fn compute_args_fix(
   cache : WarningSchemeAllCache,
   rec_hyp : Bool,
   kn : @kernel.MutInd,
-  pos_ind : Int,
+  pos_ind : Int32,
   mib : @kernel.MutualInductiveBody,
   ind_bodies : @list.List[IndrecBlock],
-  _pos_list : Int,
+  _pos_list : Int32,
   key_preds : Keys,
   key_fixs : Keys,
   key_args : Keys,
@@ -1040,7 +1090,7 @@ fn gen_elim_term(
   uparams : @kernel.RelContext,
   nuparams : @kernel.RelContext,
   ind_bodies : @list.List[IndrecBlock],
-  focus : Int,
+  focus : Int32,
 ) -> LibBindingT[@kernel.Constr] {
   // Non-uniform parameters are quantified in predicates if and only if
   // recursion hypotheses are required and needed.
@@ -1055,73 +1105,80 @@ fn gen_elim_term(
     indrec_dbg(() => @lib.str("need_rec_hyp is ") + @lib.bool(need_rec_hyp))
     indrec_dbg(() => @lib.str("need_fix is ") + @lib.bool(need_fix))
     // 1. Closure Uparams / preds / ctors
-    closure_uparams(
-      BinderLambda,
-      LibBinding::naming_hd_fresh,
-      uparams,
-      key_uparams => closure_nuparams_opt(
+    closure_uparams(BinderLambda, LibBinding::naming_hd_fresh, uparams, key_uparams => {
+      closure_nuparams_opt(
         quantify=!need_rec_hyp,
         BinderLambda,
         LibBinding::naming_hd_fresh,
         nuparams,
-        key_nuparams_opt => closure_preds(
-          kn,
-          u,
-          ind_bodies,
-          BinderLambda,
-          key_uparams,
-          nuparams,
-          key_nuparams_opt,
-          key_preds => closure_ctors(
-            cache,
+        key_nuparams_opt => {
+          closure_preds(
             kn,
-            mib,
             u,
             ind_bodies,
             BinderLambda,
             key_uparams,
             nuparams,
             key_nuparams_opt,
-            key_preds,
-            key_ctors => {
-              // 2. Fixpoint
-              let fix_name = (_ : Int, b : IndrecBlock) => @kernel.BinderAnnot::make(
-                Name("F"),
-                relevance_of_sort(b.3),
-              )
-              let fix_type = (pos_list : Int, _ : IndrecBlock) => make_return_type(
-                kn, u, ind_bodies, pos_list, key_uparams, nuparams, key_nuparams_opt,
+            key_preds => {
+              closure_ctors(
+                cache,
+                kn,
+                mib,
+                u,
+                ind_bodies,
+                BinderLambda,
+                key_uparams,
+                nuparams,
+                key_nuparams_opt,
                 key_preds,
+                key_ctors => {
+                  // 2. Fixpoint
+                  let fix_name = (_ : Int32, b : IndrecBlock) => {
+                    @kernel.BinderAnnot::make(Name("F"), relevance_of_sort(b.3))
+                  }
+                  let fix_type = (pos_list : Int32, _ : IndrecBlock) => {
+                    make_return_type(
+                      kn, u, ind_bodies, pos_list, key_uparams, nuparams, key_nuparams_opt,
+                      key_preds,
+                    )
+                  }
+                  let fix_rarg = (_ : Int32, b : IndrecBlock) => {
+                    mib.mind_nparams - mib.mind_nparams_rec + b.1.mind_nrealargs
+                  }
+                  let body = (fx : (Keys, Int32, IndrecBlock)) => {
+                    gen_elim_term_body(
+                      cache, rec_hyp, need_rec_hyp, need_fix, kn, u, mib, ind_bodies,
+                      key_uparams, nuparams, key_nuparams_opt, key_preds, key_ctors,
+                      fx,
+                    )
+                  }
+                  // Do not create a fix if it is not recursive and only has one
+                  // inductive body
+                  if need_fix {
+                    LibBinding::make_fix(
+                      ind_bodies, focus, fix_rarg, fix_name, fix_type, body,
+                    )
+                  } else {
+                    body((@list.List([]), 0, indrec_list_hd(ind_bodies)))
+                  }
+                },
               )
-              let fix_rarg = (_ : Int, b : IndrecBlock) => mib.mind_nparams -
-                mib.mind_nparams_rec +
-                b.1.mind_nrealargs
-              let body = (fx : (Keys, Int, IndrecBlock)) => gen_elim_term_body(
-                cache, rec_hyp, need_rec_hyp, need_fix, kn, u, mib, ind_bodies, key_uparams,
-                nuparams, key_nuparams_opt, key_preds, key_ctors, fx,
-              )
-              // Do not create a fix if it is not recursive and only has one
-              // inductive body
-              if need_fix {
-                LibBinding::make_fix(
-                  ind_bodies, focus, fix_rarg, fix_name, fix_type, body,
-                )
-              } else {
-                body((@list.List([]), 0, indrec_list_hd(ind_bodies)))
-              }
             },
-          ),
-        ),
-      ),
-    )(s, sigma)
+          )
+        },
+      )
+    })(s, sigma)
   }
   (s, sigma) => {
     let (sigma, t) = t(s, sigma)
     let env = s.env
-    indrec_dbg(() => indrec_pp_header("Eliminator's for ", kn, focus, rec_hyp) +
+    indrec_dbg(() => {
+      indrec_pp_header("Eliminator's for ", kn, focus, rec_hyp) +
       @lib.fnl() +
       print_constr(env, sigma, t) +
-      @lib.fnl())
+      @lib.fnl()
+    })
     (sigma, t)
   }
 }
@@ -1142,7 +1199,7 @@ fn gen_elim_term_body(
   key_nuparams_opt : Keys?,
   key_preds : Keys,
   key_ctors : @list.List[Keys],
-  fx : (Keys, Int, IndrecBlock),
+  fx : (Keys, Int32, IndrecBlock),
 ) -> LibBindingT[@kernel.Constr] {
   let (key_fixs, pos_list, (pos_ind, ind, dep, sort)) = fx
   // 3. Closure Nuparams / Indices / Var
@@ -1151,100 +1208,102 @@ fn gen_elim_term_body(
     LibBinding::naming_hd_fresh,
     nuparams,
     key_nuparams_opt,
-    key_nuparams => closure_indices(
-      BinderLambda,
-      LibBinding::naming_hd_fresh,
-      ind,
-      u,
-      key_indices => (s, sigma) => {
-        let (sigma, ind_rev) = LibBinding::ind_relevance(ind, u)(s, sigma)
-        let ind_name = @kernel.BinderAnnot::make(Anonymous, ind_rev)
-        let (sigma, tind) = LibBinding::make_ind(
-          ({ mind: kn, idx: pos_ind }, u),
-          key_uparams,
-          key_nuparams,
-          key_indices,
-        )(s, sigma)
-        LibBinding::make_binder(
-          LibBinding::fid,
-          BinderLambda,
-          LibBinding::naming_hd_fresh,
-          ind_name,
-          tind,
-          key_var_match => {
-            let ccl : LibBindingT[@kernel.Constr] = (s, sigma) => {
-              // 4. Match to prove P ... x
-              let (sigma, inst_params) = LibBindingState::get_terms(
-                key_uparams.concat(key_nuparams),
-              )(s, sigma)
-              let case_pred = (key_indices : Keys, key_var_match : AccessKey) => make_ccl(
-                need_rec_hyp, key_preds, pos_list, dep, key_nuparams, key_indices,
-                key_var_match,
-              )
-              let (sigma, var_match) = LibBindingState::get_term(key_var_match)(
-                s, sigma,
-              )
-              let (sigma, inst_indices) = LibBindingState::get_terms(
-                key_indices,
-              )(s, sigma)
-              LibBinding::make_case_or_projections(
-                LibBinding::naming_hd_fresh,
-                mib,
-                { mind: kn, idx: pos_ind },
-                ind,
-                u,
-                key_uparams,
-                key_nuparams,
-                inst_params,
-                inst_indices,
-                case_pred,
-                relevance_of_sort(sort),
-                var_match,
-                kc => (s, sigma) => {
-                  let (key_args, _, _, pos_ctor) = kc
-                  // 5. Body of the branch
-                  let (sigma, hyp) = LibBindingState::getij_term(
-                    key_ctors, pos_list, pos_ctor,
-                  )(s, sigma)
-                  let (sigma, inst_nuparams) = LibBindingState::get_terms(
-                    key_nuparams,
-                  )(s, sigma)
-                  let (sigma, cfix) = compute_args_fix(
-                    cache, rec_hyp, kn, pos_ind, mib, ind_bodies, pos_list, key_preds,
-                    key_fixs, key_args,
-                  )(s, sigma)
-                  if need_fix {
-                    LibBinding::typing_checked_appvect(
-                      hyp,
-                      inst_nuparams + cfix.to_array(),
-                    )(s, sigma)
-                  } else {
-                    LibBinding::typing_checked_appvect(hyp, cfix.to_array())(
-                      s, sigma,
-                    )
-                  }
-                },
-              )(s, sigma)
-            }
-            // 6. If it is not recursive, has primitive projections and is
-            // dependent => add a cast
-            (s, sigma) => {
-              let projs = s.env.get_projections({ mind: kn, idx: pos_ind })
-              if need_fix || projs is None || !dep {
-                ccl(s, sigma)
-              } else {
-                let (sigma, arg_type) = make_ccl(
-                  need_rec_hyp, key_preds, pos_list, dep, key_nuparams, key_indices,
+    key_nuparams => {
+      closure_indices(BinderLambda, LibBinding::naming_hd_fresh, ind, u, key_indices => {
+        (s, sigma) => {
+          let (sigma, ind_rev) = LibBinding::ind_relevance(ind, u)(s, sigma)
+          let ind_name = @kernel.BinderAnnot::make(Anonymous, ind_rev)
+          let (sigma, tind) = LibBinding::make_ind(
+            ({ mind: kn, idx: pos_ind, }, u),
+            key_uparams,
+            key_nuparams,
+            key_indices,
+          )(s, sigma)
+          LibBinding::make_binder(
+            LibBinding::fid,
+            BinderLambda,
+            LibBinding::naming_hd_fresh,
+            ind_name,
+            tind,
+            key_var_match => {
+              let ccl : LibBindingT[@kernel.Constr] = (s, sigma) => {
+                // 4. Match to prove P ... x
+                let (sigma, inst_params) = LibBindingState::get_terms(
+                  key_uparams.concat(key_nuparams),
+                )(s, sigma)
+                let case_pred = (key_indices : Keys, key_var_match : AccessKey) => {
+                  make_ccl(
+                    need_rec_hyp, key_preds, pos_list, dep, key_nuparams, key_indices,
+                    key_var_match,
+                  )
+                }
+                let (sigma, var_match) = LibBindingState::get_term(
                   key_var_match,
                 )(s, sigma)
-                let (sigma, ccl) = ccl(s, sigma)
-                (sigma, @engine.mk_cast(ccl, DEFAULTcast, arg_type))
+                let (sigma, inst_indices) = LibBindingState::get_terms(
+                  key_indices,
+                )(s, sigma)
+                LibBinding::make_case_or_projections(
+                  LibBinding::naming_hd_fresh,
+                  mib,
+                  { mind: kn, idx: pos_ind, },
+                  ind,
+                  u,
+                  key_uparams,
+                  key_nuparams,
+                  inst_params,
+                  inst_indices,
+                  case_pred,
+                  relevance_of_sort(sort),
+                  var_match,
+                  kc => {
+                    (s, sigma) => {
+                      let (key_args, _, _, pos_ctor) = kc
+                      // 5. Body of the branch
+                      let (sigma, hyp) = LibBindingState::getij_term(
+                        key_ctors, pos_list, pos_ctor,
+                      )(s, sigma)
+                      let (sigma, inst_nuparams) = LibBindingState::get_terms(
+                        key_nuparams,
+                      )(s, sigma)
+                      let (sigma, cfix) = compute_args_fix(
+                        cache, rec_hyp, kn, pos_ind, mib, ind_bodies, pos_list, key_preds,
+                        key_fixs, key_args,
+                      )(s, sigma)
+                      if need_fix {
+                        LibBinding::typing_checked_appvect(
+                          hyp,
+                          inst_nuparams + cfix.to_array(),
+                        )(s, sigma)
+                      } else {
+                        LibBinding::typing_checked_appvect(hyp, cfix.to_array())(
+                          s, sigma,
+                        )
+                      }
+                    }
+                  },
+                )(s, sigma)
               }
-            }
-          },
-        )(s, sigma)
-      },
-    ),
+              // 6. If it is not recursive, has primitive projections and is
+              // dependent => add a cast
+              (s, sigma) => {
+                let projs = s.env.get_projections({ mind: kn, idx: pos_ind, })
+                if need_fix || projs is None || !dep {
+                  ccl(s, sigma)
+                } else {
+                  let (sigma, arg_type) = make_ccl(
+                    need_rec_hyp, key_preds, pos_list, dep, key_nuparams, key_indices,
+                    key_var_match,
+                  )(s, sigma)
+                  let (sigma, ccl) = ccl(s, sigma)
+                  (sigma, @engine.mk_cast(ccl, DEFAULTcast, arg_type))
+                }
+              }
+            },
+          )(s, sigma)
+        }
+      })
+    },
   )
 }
 
@@ -1275,10 +1334,13 @@ fn check_valid_elimination(
     let ni = indi.idx
     // Check that all the blocks can be eliminated to s
     if !is_allowed_elimination(sigma, (mib, mib.mind_packets[ni]), u, s) {
-      error_not_allowed_elimination(env, sigma, rec_hyp, s, (
-        { mind: kn, idx: ni },
-        u,
-      ))
+      error_not_allowed_elimination(
+        env,
+        sigma,
+        rec_hyp,
+        s,
+        ({ mind: kn, idx: ni, }, u),
+      )
     }
     // Check if dep elim is allowed: rec (co)ind records with prim proj can
     // not be eliminated dependently
@@ -1314,7 +1376,7 @@ fn check_valid_mutual(
     if ln.contains(ni) {
       raise RecursionSchemeError(
         env,
-        DuplicateInductiveBlock({ mind: kn, idx: ni }),
+        DuplicateInductiveBlock({ mind: kn, idx: ni, }),
       )
     }
     ln = ln.prepend(ni)
@@ -1330,10 +1392,7 @@ fn build_mutual_induction_scheme_gen(
   sigma : @engine.EvarMap,
   lrecspec : @list.List[(@kernel.Inductive, Bool, @kernel.Sort)],
   u : @kernel.Instance,
-) -> (
-  @engine.EvarMap,
-  (@list.List[@kernel.Constr], @list.List[@kernel.Constr]),
-) raise {
+) -> (@engine.EvarMap, (@list.List[@kernel.Constr], @list.List[@kernel.Constr])) raise {
   match lrecspec {
     More((mind, dep, s), tail~) => {
       let (mib, mip) = @kernel.lookup_mind_specif(env, mind)
@@ -1367,9 +1426,9 @@ fn build_mutual_induction_scheme_gen(
             RelevanceVar(q) => VSort(q, @kernel.type0)
           }
           let g = sigma.elim_graph()
-          let elim_to = (q1 : @kernel.Quality, q2 : @kernel.Quality) => g.eliminates_to(
-            q1, q2,
-          )
+          let elim_to = (q1 : @kernel.Quality, q2 : @kernel.Quality) => {
+            g.eliminates_to(q1, q2)
+          }
           if !@kernel.is_allowed_fixpoint(elim_to, ind_sort, out_sort) {
             sigma = sigma.set_elim_to(ind_sort.quality(), out_sort.quality()) catch {
               @kernel.EliminationErrorExn(_) => sigma
@@ -1389,42 +1448,47 @@ fn build_mutual_induction_scheme_gen(
       // Get parameters, and generalize them for UnivPoly + TemplatePoly
       let (sigma, uparams, nuparams) = indrec_get_params_sep(sigma, mib, u)
       // Compute eliminators' types and terms
-      let print_constr = (env : @kernel.Env, sigma : @engine.EvarMap, c : @kernel.Constr) => @engine.Internal::print_constr_env(
-        env, sigma, c,
-      )
+      let print_constr = (
+        env : @kernel.Env,
+        sigma : @engine.EvarMap,
+        c : @kernel.Constr,
+      ) => @engine.Internal::print_constr_env(env, sigma, c)
       let twos = @list.List(Array::make(listdepkind.length(), 2))
-      let f : LibBindingT[(@list.List[@kernel.Constr], @list.List[@kernel.Constr])] = (
-        s,
-        sigma,
-      ) => {
+      let f : LibBindingT[
+        (@list.List[@kernel.Constr], @list.List[@kernel.Constr]),
+      ] = (s, sigma) => {
         let (sigma, recs_ty) = LibBindingState::list_mapi(
-          (i, _) => gen_elim_type(
-            cache,
-            print_constr,
-            rec_hyp,
-            mind.mind,
-            u,
-            mib,
-            uparams,
-            nuparams,
-            listdepkind,
-            i,
-          ),
+          (i, _) => {
+            gen_elim_type(
+              cache,
+              print_constr,
+              rec_hyp,
+              mind.mind,
+              u,
+              mib,
+              uparams,
+              nuparams,
+              listdepkind,
+              i,
+            )
+          },
           twos,
         )(s, sigma)
         let (sigma, recs_tm) = LibBindingState::list_mapi(
-          (i, _) => gen_elim_term(
-            cache,
-            print_constr,
-            rec_hyp,
-            mind.mind,
-            u,
-            mib,
-            uparams,
-            nuparams,
-            listdepkind,
-            i,
-          ),
+          (i, _) => {
+            gen_elim_term(
+              cache,
+              print_constr,
+              rec_hyp,
+              mind.mind,
+              u,
+              mib,
+              uparams,
+              nuparams,
+              listdepkind,
+              i,
+            )
+          },
           twos,
         )(s, sigma)
         (sigma, (recs_ty, recs_tm))
@@ -1444,7 +1508,7 @@ fn build_mutual_induction_scheme_gen(
 pub fn build_mutual_induction_scheme(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  force_mutual? : Bool = false,
+  force_mutual~ : Bool = false,
   lrecspec : @list.List[(@kernel.Inductive, DepFlag, @kernel.Sort)],
   u : @kernel.Instance,
 ) -> (@engine.EvarMap, @list.List[@kernel.Constr]) raise {

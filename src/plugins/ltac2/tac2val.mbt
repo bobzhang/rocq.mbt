@@ -23,15 +23,15 @@
 
 ///|
 /// [tag]
-pub type Tag = Int
+pub type Tag = Int32
 
 ///|
 /// [valexpr]
 pub(all) enum Valexpr {
   /// Immediate integers
-  ValInt(Int)
+  ValInt(Int32)
   /// Structured blocks
-  ValBlk(Int, Array[Valexpr])
+  ValBlk(Int32, Array[Valexpr])
   /// Strings
   ValStr(FixedArray[Byte])
   /// Closures
@@ -45,23 +45,23 @@ pub(all) enum Valexpr {
 ///|
 /// [closure]: an ML function of [arity] arguments, possibly annotated with
 /// a frame for backtraces.
-pub struct Closure {
-  priv arity : Int
-  priv frame : Frame?
-  priv f : (Array[Valexpr]) -> @engine.Tactic[Valexpr] raise
+struct Closure {
+  arity : Int32
+  frame : Frame?
+  f : (Array[Valexpr]) -> @engine.Tactic[Valexpr] raise
 }
 
 ///|
 /// ['a arity]: the number of arguments of a closure.
-pub type Arity = Int
+pub type Arity = Int32
 
 ///|
 /// [arity_one]
-pub let arity_one : Int = 1
+pub let arity_one : Int32 = 1
 
 ///|
 /// [arity_suc a]
-pub fn arity_suc(a : Int) -> Int {
+pub fn arity_suc(a : Int32) -> Int32 {
   a + 1
 }
 
@@ -70,17 +70,17 @@ pub fn arity_suc(a : Int) -> Int {
 /// function should not have effects before returning its tactic (use
 /// [purify_closure] otherwise).
 pub fn mk_closure(
-  arity : Int,
+  arity : Int32,
   f : (Array[Valexpr]) -> @engine.Tactic[Valexpr] raise,
 ) -> Closure {
   guard arity > 0 else { abort("Tac2val.mk_closure: arity must be positive") }
-  { arity, frame: None, f }
+  { arity, frame: None, f, }
 }
 
 ///|
 /// [mk_closure_val arity f]: composition of [mk_closure] and [ValCls].
 pub fn mk_closure_val(
-  arity : Int,
+  arity : Int32,
   f : (Array[Valexpr]) -> @engine.Tactic[Valexpr] raise,
 ) -> Valexpr {
   ValCls(mk_closure(arity, f))
@@ -88,7 +88,7 @@ pub fn mk_closure_val(
 
 ///|
 /// The arity of a closure.
-pub fn Closure::arity(self : Closure) -> Int {
+pub fn Closure::arity(self : Closure) -> Int32 {
   self.arity
 }
 
@@ -103,7 +103,7 @@ pub fn Valexpr::is_int(self : Valexpr) -> Bool {
 
 ///|
 /// [Valexpr.tag]
-pub fn Valexpr::tag(self : Valexpr) -> Int {
+pub fn Valexpr::tag(self : Valexpr) -> Int32 {
   match self {
     ValBlk(n, _) => n
     _ => abort("Anomaly: Unexpected value shape")
@@ -112,7 +112,7 @@ pub fn Valexpr::tag(self : Valexpr) -> Int {
 
 ///|
 /// [Valexpr.field]
-pub fn Valexpr::field(self : Valexpr, n : Int) -> Valexpr {
+pub fn Valexpr::field(self : Valexpr, n : Int32) -> Valexpr {
   match self {
     ValBlk(_, v) => v[n]
     _ => abort("Anomaly: Unexpected value shape")
@@ -121,7 +121,7 @@ pub fn Valexpr::field(self : Valexpr, n : Int) -> Valexpr {
 
 ///|
 /// [Valexpr.set_field]
-pub fn Valexpr::set_field(self : Valexpr, n : Int, w : Valexpr) -> Unit {
+pub fn Valexpr::set_field(self : Valexpr, n : Int32, w : Valexpr) -> Unit {
   match self {
     ValBlk(_, v) => v[n] = w
     _ => abort("Anomaly: Unexpected value shape")
@@ -130,13 +130,13 @@ pub fn Valexpr::set_field(self : Valexpr, n : Int, w : Valexpr) -> Unit {
 
 ///|
 /// [Valexpr.make_block]
-pub fn Valexpr::make_block(tag : Int, v : Array[Valexpr]) -> Valexpr {
+pub fn Valexpr::make_block(tag : Int32, v : Array[Valexpr]) -> Valexpr {
   ValBlk(tag, v)
 }
 
 ///|
 /// [Valexpr.make_int]
-pub fn Valexpr::make_int(n : Int) -> Valexpr {
+pub fn Valexpr::make_int(n : Int32) -> Valexpr {
   ValInt(n)
 }
 
@@ -193,8 +193,8 @@ fn t2val_apply(
   } else if n == cls.arity {
     t2val_wrap(cls.frame, (cls.f)(args))
   } else {
-    let first = args[0:cls.arity].to_array()
-    let rest = args[cls.arity:].to_array()
+    let first = args[0:cls.arity].to_owned()
+    let rest = args[cls.arity:].to_owned()
     @engine.tcl_bind(t2val_wrap(cls.frame, (cls.f)(first)), f => {
       t2val_apply(to_closure(f), rest)
     })
@@ -214,11 +214,11 @@ pub fn apply_val(
 /// [abstract n f]: turn a fixed-arity function into a closure. The inner
 /// function is guaranteed to be applied to a list whose size is [n].
 pub fn abstract_(
-  n : Int,
+  n : Int32,
   f : (@list.List[Valexpr]) -> @engine.Tactic[Valexpr] raise,
 ) -> Closure {
   guard n > 0 else { abort("Tac2val.abstract: assertion failed") }
-  { arity: n, frame: None, f: args => f(@list.List::from_array(args)) }
+  { arity: n, frame: None, f: args => f(@list.List::from_array(args)), }
 }
 
 ///|
@@ -227,14 +227,14 @@ pub fn annotate_closure(fr : Frame, cls : Closure) -> Closure {
   guard cls.frame is None else {
     abort("Tac2val.annotate_closure: assertion failed")
   }
-  { ..cls, frame: Some(fr) }
+  { ..cls, frame: Some(fr), }
 }
 
 ///|
 /// [purify_closure arity f]: wraps the applications of [f] so that they
 /// happen when the tactic runs.
 pub fn purify_closure(
-  _arity : Int,
+  _arity : Int32,
   f : (Array[Valexpr]) -> @engine.Tactic[Valexpr] raise,
 ) -> (Array[Valexpr]) -> @engine.Tactic[Valexpr] raise {
   args => @engine.tcl_bind(@engine.tcl_unit(()), _ => f(args))

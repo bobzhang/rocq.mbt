@@ -64,7 +64,7 @@ pub fn pr_instance(
 ) -> @lib.Pp {
   let q = inst.quals
   let u = inst.univs
-  let ppu = (i : Int, l : @kernel.Level) => {
+  let ppu = (i : Int32, l : @kernel.Level) => {
     let v = match variance {
       None => None
       Some(va) => Some(va[i])

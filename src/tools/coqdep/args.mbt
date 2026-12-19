@@ -55,11 +55,11 @@ let warn_unknown_option : @lib.WarnMsg[String] = cw_create_shared(
 ///|
 /// OCaml's [exit n] in coqdep (see the header).
 suberror CoqdepExit {
-  CoqdepExit(Int)
+  CoqdepExit(Int32)
 }
 
 ///|
-fn[T] coqdep_exit(n : Int) -> T raise CoqdepExit {
+fn[T] coqdep_exit(n : Int32) -> T raise CoqdepExit {
   raise CoqdepExit(n)
 }
 
@@ -164,19 +164,19 @@ fn Args::parse(st : Args, args : Array[String]) -> Args raise {
   while true {
     match ll {
       ["-boot", .. rest] => {
-        st = { ..st, boot: true }
+        st = { ..st, boot: true, }
         ll = rest
       }
       ["-sort", .. rest] => {
-        st = { ..st, sort: true }
+        st = { ..st, sort: true, }
         ll = rest
       }
       ["-vos", .. rest] => {
-        st = { ..st, vos: true }
+        st = { ..st, vos: true, }
         ll = rest
       }
       ["-noglob" | "-no-glob", .. rest] => {
-        st = { ..st, noglob: true }
+        st = { ..st, noglob: true, }
         ll = rest
       }
       ["-noinit", .. rest] => ll = rest // do nothing
@@ -209,7 +209,7 @@ fn Args::parse(st : Args, args : Array[String]) -> Args raise {
       }
       ["-exclude-dir"] => usage()
       ["-coqlib", r, .. rest] => {
-        st = { ..st, coqlib: Some(r) }
+        st = { ..st, coqlib: Some(r), }
         ll = rest
       }
       ["-coqlib"] => usage()
@@ -218,7 +218,7 @@ fn Args::parse(st : Args, args : Array[String]) -> Args raise {
         ll = rest
       }
       ["-worker", w, .. rest] => {
-        st = { ..st, worker: Some(w) }
+        st = { ..st, worker: Some(w), }
         ll = rest
       }
       ["-w", w, .. rest] => {

@@ -57,9 +57,9 @@ fn[T] qg_noanomaly(f : () -> T raise @lib.Anomaly) -> T {
 /// QGraph.path_explanation: [G.explanation Lazy.t], a starting quality
 /// [q0] and a path [(r1, q1); ...; (rn, qn)] meaning
 /// [q0 <(r1) q1 <(r2) ... <(rn) qn], computed when forced.
-pub struct QGraphPathExplanation {
-  priv mut cache : (Quality, Array[(@lib.ConstraintType, Quality)])?
-  priv compute : () -> (Quality, Array[(@lib.ConstraintType, Quality)])
+struct QGraphPathExplanation {
+  mut cache : (Quality, Array[(@lib.ConstraintType, Quality)])?
+  compute : () -> (Quality, Array[(@lib.ConstraintType, Quality)])
 }
 
 ///|
@@ -82,7 +82,7 @@ pub fn QGraphPathExplanation::force(
 pub fn QGraphPathExplanation::make(
   f : () -> (Quality, Array[(@lib.ConstraintType, Quality)]),
 ) -> QGraphPathExplanation {
-  { cache: None, compute: f }
+  { cache: None, compute: f, }
 }
 
 ///|
@@ -123,14 +123,14 @@ type RigidPaths = @sorted_map.SortedMap[Quality, @list.List[Quality]]
 
 ///|
 /// QGraph.t
-pub struct QGraph {
+struct QGraph {
   /// Connected components of the eliminability graph
-  priv graph : @lib.AcyclicGraph[Quality]
-  priv rigid_paths : RigidPaths
-  priv ground_and_global_sorts : @sorted_set.SortedSet[Quality]
-  priv dominant : @sorted_map.SortedMap[QVar, Quality]
-  priv delayed_check : @sorted_map.SortedMap[QVar, @sorted_set.SortedSet[QVar]]
-  priv ignore_constraints : Bool
+  graph : @lib.AcyclicGraph[Quality]
+  rigid_paths : RigidPaths
+  ground_and_global_sorts : @sorted_set.SortedSet[Quality]
+  dominant : @sorted_map.SortedMap[QVar, Quality]
+  delayed_check : @sorted_map.SortedMap[QVar, @sorted_set.SortedSet[QVar]]
+  ignore_constraints : Bool
 }
 
 // We only use G to track connected components of the eliminability relation.
@@ -234,11 +234,9 @@ fn get_new_rigid_paths(
       None => accu.insert(q1, @sorted_set.SortedSet::singleton(q2))
     }
   }
-  let all_paths = qg_noanomaly(() => g.constraints_for(
-    kept=dom,
-    add,
-    @sorted_map.SortedMap::empty(),
-  ))
+  let all_paths = qg_noanomaly(() => {
+    g.constraints_for(kept=dom, add, @sorted_map.SortedMap::empty())
+  })
   rigid_check_forbidden_path(all_paths, p)
 }
 
@@ -314,7 +312,7 @@ pub fn QGraph::update_dominance_if_valid(
   self : QGraph,
   cstr : ElimConstraint,
 ) -> QGraph? {
-  let { left: q1, right: q2 } = cstr
+  let { left: q1, right: q2, } = cstr
   // [k] is [ElimTo]
   match (q1, q2) {
     // if the constraint is s ~> g, dominants are not modified.
@@ -347,7 +345,7 @@ fn QGraph::dominance_check(
   self : QGraph,
   cstr : ElimConstraint,
 ) -> QGraph raise EliminationErrorExn {
-  let { left: q1, right: q2 } = cstr
+  let { left: q1, right: q2, } = cstr
   let dom_q1 = () => {
     match q1 {
       QConstant(_) | QGlobal(_) => q1
@@ -428,7 +426,7 @@ pub fn QGraph::enforce_constraint(
   self : QGraph,
   c : ElimConstraint,
 ) -> QGraph raise EliminationErrorExn {
-  let { left: q1, right: q2 } = c
+  let { left: q1, right: q2, } = c
   let k = ElimTo
   match self.enforce_func(k, q1, q2) {
     None =>
@@ -436,9 +434,9 @@ pub fn QGraph::enforce_constraint(
         self
       } else {
         let graph = self.graph
-        let e = QGraphPathExplanation::make(() => qg_noanomaly(() => graph.get_explanation(
-          (q1, to_graph_cstr(k), q2),
-        )))
+        let e = QGraphPathExplanation::make(() => {
+          qg_noanomaly(() => graph.get_explanation((q1, to_graph_cstr(k), q2)))
+        })
         raise EliminationErrorExn(
           QualityInconsistency((None, (k, q1, q2, Some(Path(e))))),
         )
@@ -469,10 +467,7 @@ pub fn QGraph::check_constraint(self : QGraph, c : ElimConstraint) -> Bool {
 
 ///|
 /// QGraph.check_constraints
-pub fn QGraph::check_constraints(
-  self : QGraph,
-  csts : ElimConstraints,
-) -> Bool {
+pub fn QGraph::check_constraints(self : QGraph, csts : ElimConstraints) -> Bool {
   csts.iter().all(c => self.check_constraint(c))
 }
 
@@ -484,7 +479,7 @@ pub fn QGraph::check_constraints(
 /// graph (in particular if it is a constant).
 pub fn QGraph::add_quality(self : QGraph, q : Quality) -> QGraph raise {
   let graph = self.graph.add(q)
-  let g = { ..self, graph, }.enforce_constraint({ left: qtype, right: q })
+  let g = { ..self, graph, }.enforce_constraint({ left: qtype, right: q, })
   let (paths, ground_and_global_sorts) = {
     let is_global = match q {
       QGlobal(_) => true
@@ -505,7 +500,7 @@ pub fn QGraph::add_quality(self : QGraph, q : Quality) -> QGraph raise {
     QVar(qv) => g.dominant.insert(qv, qtype)
     QConstant(_) | QGlobal(_) => g.dominant
   }
-  { ..g, rigid_paths: paths, ground_and_global_sorts, dominant }
+  { ..g, rigid_paths: paths, ground_and_global_sorts, dominant, }
 }
 
 ///|
@@ -517,7 +512,7 @@ pub fn QGraph::enforce_eliminates_to(
   s1 : Quality,
   s2 : Quality,
 ) -> QGraph raise EliminationErrorExn {
-  self.enforce_constraint({ left: s1, right: s2 })
+  self.enforce_constraint({ left: s1, right: s2, })
 }
 
 ///|
@@ -664,13 +659,15 @@ fn qg_pr_arc(
         @lib.spc() +
         @lib.v(
           0,
-          qg_pr_pmap(@lib.spc, (arc : (Quality, Bool)) => @lib.str("-> ") +
-            arc.0.pr(prq), ltle),
+          qg_pr_pmap(
+            @lib.spc,
+            (arc : (Quality, Bool)) => @lib.str("-> ") + arc.0.pr(prq),
+            ltle,
+          ),
         ) +
         @lib.fnl()
       }
-    (q1, Alias(q2)) =>
-      q1.pr(prq) + @lib.str(" <-> ") + q2.pr(prq) + @lib.fnl()
+    (q1, Alias(q2)) => q1.pr(prq) + @lib.str(" <-> ") + q2.pr(prq) + @lib.fnl()
   }
 }
 
@@ -706,15 +703,13 @@ pub fn QGraph::constraints_for(
   ) => {
     match k {
       Eq =>
-        accu.insert({ left: q2, right: q1 }).insert({ left: q1, right: q2 })
-      Le | Lt => accu.insert({ left: q1, right: q2 })
+        accu.insert({ left: q2, right: q1, }).insert({ left: q1, right: q2, })
+      Le | Lt => accu.insert({ left: q1, right: q2, })
     }
   }
-  qg_noanomaly(() => self.graph.constraints_for(
-    kept~,
-    add,
-    @sorted_set.SortedSet::empty(),
-  ))
+  qg_noanomaly(() => {
+    self.graph.constraints_for(kept~, add, @sorted_set.SortedSet::empty())
+  })
 }
 
 ///|
@@ -753,10 +748,9 @@ pub fn explain_quality_inconsistency(
         @lib.spc() +
         @lib.str("This is introduced by the constraints ") +
         @lib.prlist(
-          (rv : (@lib.ConstraintType, Quality)) => rv.1.pr(prv) +
-            @lib.spc() +
-            pr_cst(rv.0) +
-            @lib.spc(),
+          (rv : (@lib.ConstraintType, Quality)) => {
+            rv.1.pr(prv) + @lib.spc() + pr_cst(rv.0) + @lib.spc()
+          },
           @list.List(p),
         ) +
         pstart.pr(prv)

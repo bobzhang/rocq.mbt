@@ -19,8 +19,8 @@ pub(all) enum RetypeErrorKind {
   NotAType
   BadRel
   BadVariable(String)
-  BadEvar(Int)
-  BadMeta(Int)
+  BadEvar(Int32)
+  BadMeta(Int32)
   BadRecursiveType
   NonFunctionalConstruction
 }
@@ -179,7 +179,10 @@ fn sort_of_atomic_type(
 }
 
 ///|
-fn type_of_var(env : @kernel.Env, id : String) -> @kernel.Constr raise RetypeError {
+fn type_of_var(
+  env : @kernel.Env,
+  id : String,
+) -> @kernel.Constr raise RetypeError {
   match env.lookup_named(id) {
     Some(d) => d.get_type()
     None => retype_error(BadVariable(id))
@@ -210,12 +213,12 @@ fn decomp_sort(
 ///|
 fn betazetaevar_applist(
   sigma : @engine.EvarMap,
-  n : Int,
+  n : Int32,
   c : @kernel.Constr,
   l : @list.List[@kernel.Constr],
 ) -> @kernel.Constr {
   fn stacklam(
-    n : Int,
+    n : Int32,
     env : @list.List[@kernel.Constr],
     t : @kernel.Constr,
     stack : @list.List[@kernel.Constr],
@@ -233,7 +236,8 @@ fn betazetaevar_applist(
             c,
             stack,
           )
-        (Evar(_), _) => @engine.applist(@kernel.substl(env.to_array(), t), stack)
+        (Evar(_), _) =>
+          @engine.applist(@kernel.substl(env.to_array(), t), stack)
         _ => abort("Anomaly: Not enough lambda/let's.")
       }
     }
@@ -305,7 +309,7 @@ fn bind_template(
       }
     }
   }
-  { qsubst, usubst }
+  { qsubst, usubst, }
 }
 
 ///|
@@ -374,7 +378,7 @@ fn type_of_template_knowing_parameters(
 ///|
 /// The parameters of [Retyping.retype].
 priv struct RetypeCtx {
-  metas : ((Int) -> @kernel.Constr?)?
+  metas : ((Int32) -> @kernel.Constr?)?
   polyprop : Bool
   sigma : @engine.EvarMap
 }
@@ -433,7 +437,8 @@ fn retype_type_of(
       let IndType(indf, realargs) = indt
       let n = inductive_nrealdecls(env, dest_ind_family(indf).0.0)
       let t = betazetaevar_applist(sigma, n, p, realargs)
-      match @engine.kind(sigma, whd_all(env, sigma, retype_type_of(r, env, t))) {
+      match
+        @engine.kind(sigma, whd_all(env, sigma, retype_type_of(r, env, t))) {
         Prod(_) => whd_beta(env, sigma, @engine.applist(t, @list.List([c])))
         _ => t
       }
@@ -600,12 +605,12 @@ fn retype_type_of_global_reference_knowing_parameters(
 ///|
 /// [get_sort_quality_or_set_of ?polyprop env sigma t]
 pub fn get_sort_quality_or_set_of(
-  polyprop? : Bool = true,
+  polyprop~ : Bool = true,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
 ) -> @engine.QualityOrSet raise {
-  let r = { metas: None, polyprop, sigma }
+  let r = { metas: None, polyprop, sigma, }
   fn sort_quality_of(
     env : @kernel.Env,
     t : @kernel.Constr,
@@ -653,12 +658,12 @@ pub fn get_sort_quality_or_set_of(
 ///|
 /// [get_sort_quality_of ?polyprop env sigma t]
 pub fn get_sort_quality_of(
-  polyprop? : Bool = true,
+  polyprop~ : Bool = true,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
 ) -> @kernel.Quality raise {
-  let r = { metas: None, polyprop, sigma }
+  let r = { metas: None, polyprop, sigma, }
   fn sort_quality_of(
     env : @kernel.Env,
     t : @kernel.Constr,
@@ -677,7 +682,12 @@ pub fn get_sort_quality_of(
               None =>
                 @engine.ESorts::quality(
                   sigma,
-                  sort_of_atomic_type(env, sigma, retype_type_of(r, env, f), args),
+                  sort_of_atomic_type(
+                    env,
+                    sigma,
+                    retype_type_of(r, env, f),
+                    args,
+                  ),
                 )
               Some(templ) =>
                 match templ.template_concl.quality() {
@@ -731,13 +741,13 @@ pub fn get_sort_quality_of(
 ///|
 /// [get_sort_of ?polyprop ?lax env sigma t]
 pub fn get_sort_of(
-  polyprop? : Bool = true,
-  lax? : Bool = false,
+  polyprop~ : Bool = true,
+  lax~ : Bool = false,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
 ) -> @kernel.Sort raise {
-  let r = { metas: None, polyprop, sigma }
+  let r = { metas: None, polyprop, sigma, }
   if lax {
     retype_sort_of(r, env, t)
   } else {
@@ -753,23 +763,23 @@ pub fn type_of_global_reference_knowing_parameters(
   c : @kernel.Constr,
   args : Array[@kernel.Constr],
 ) -> @kernel.Constr raise {
-  let r = { metas: None, polyprop: true, sigma }
-  anomaly_on_error(() => retype_type_of_global_reference_knowing_parameters(
-    r, env, c, args,
-  ))
+  let r = { metas: None, polyprop: true, sigma, }
+  anomaly_on_error(() => {
+    retype_type_of_global_reference_knowing_parameters(r, env, c, args)
+  })
 }
 
 ///|
 /// [get_type_of ?metas ?polyprop ?lax env sigma c]
 pub fn get_type_of(
-  metas? : (Int) -> @kernel.Constr?,
-  polyprop? : Bool = true,
-  lax? : Bool = false,
+  metas? : (Int32) -> @kernel.Constr?,
+  polyprop~ : Bool = true,
+  lax~ : Bool = false,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
 ) -> @kernel.Constr raise {
-  let r = { metas, polyprop, sigma }
+  let r = { metas, polyprop, sigma, }
   if lax {
     retype_type_of(r, env, c)
   } else {
@@ -812,12 +822,18 @@ fn check_named(
     // args may disappear
     Evar(_) => ()
     _ => {
-      let failure : Ref[RetypeError?] = { val: None }
-      @engine.iter_e(sigma, c2 => if failure.val is None {
-        check_named(env, sigma, c2) catch {
-          e => failure.val = Some(e)
-        }
-      }, c)
+      let failure : Ref[RetypeError?] = { val: None, }
+      @engine.iter_e(
+        sigma,
+        c2 => {
+          if failure.val is None {
+            check_named(env, sigma, c2) catch {
+              e => failure.val = Some(e)
+            }
+          }
+        },
+        c,
+      )
       if failure.val is Some(e) {
         raise e
       }
@@ -858,14 +874,14 @@ pub fn get_judgment_of(
   evc : @engine.EvarMap,
   c : @kernel.Constr,
 ) -> @kernel.Judgment raise {
-  { uj_val: c, uj_type: get_type_of(env, evc, c) }
+  { uj_val: c, uj_type: get_type_of(env, evc, c), }
 }
 
 ///|
 /// [get_type_of_constr ?polyprop ?lax env ?uctx c]
 pub fn get_type_of_constr(
-  polyprop? : Bool = true,
-  lax? : Bool = false,
+  polyprop~ : Bool = true,
+  lax~ : Bool = false,
   env : @kernel.Env,
   uctx? : @engine.UState,
   c : @kernel.Constr,
@@ -927,7 +943,7 @@ pub fn relevance_of_term(
   if env.sprop_allowed() {
     fn aux(
       rels : @list.List[@kernel.Relevance],
-      len : Int,
+      len : Int32,
       c : @kernel.Constr,
     ) -> @kernel.Relevance raise {
       match @engine.kind(sigma, c) {

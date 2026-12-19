@@ -25,9 +25,7 @@ fn eq_decomp_tuple(
   let mut ex = c
   while true {
     let (sigdata, (_, _, _, car, cdr)) = find_sigma_data_decompose(
-      env,
-      sigma,
-      ex,
+      env, sigma, ex,
     ) catch {
       @pretyping.PatternMatchingFailure => break
       e => raise e
@@ -66,10 +64,10 @@ fn eq_make_tuple_ctx(
         match (@engine.kind(sigma, hd), args) {
           (Ind(_, u), [a, b]) if @engine.is_ref_x(env, sigma, sigdata.typ, hd) => {
             let decl : @kernel.RelDecl = LocalAssum(@engine.anon_r, a)
-            ty = @pretyping.beta_applist(sigma, (
-              @kernel.lift(1, b),
-              @list.List([@engine.mk_rel(1)]),
-            ))
+            ty = @pretyping.beta_applist(
+              sigma,
+              (@kernel.lift(1, b), @list.List([@engine.mk_rel(1)])),
+            )
             env = @engine.push_rel(decl, env)
             ctx = ctx.prepend(decl)
             tele.push((sigdata, u, a, b))
@@ -81,7 +79,7 @@ fn eq_make_tuple_ctx(
     }
   }
   let ctx = ctx.prepend(LocalAssum(@engine.anon_r, ty))
-  ({ decls: ctx }, @list.List(tele))
+  ({ decls: ctx, }, @list.List(tele))
 }
 
 ///|
@@ -172,7 +170,11 @@ fn eq_subst_tuple_term(
   let data1 = eq_decomp_tuple(env, sigma, dep_pair1)
   let data2 = eq_decomp_tuple(env, sigma, dep_pair2)
   // We adjust to the shortest decomposition
-  let n = if data1.length() < data2.length() { data1.length() } else { data2.length() }
+  let n = if data1.length() < data2.length() {
+    data1.length()
+  } else {
+    data2.length()
+  }
   let data1 = data1.take(n)
   // We compute the telescope of the abstracted subterms from the type
   let (ctx, tele) = eq_make_tuple_ctx(env, sigma, typ, data1)
@@ -198,11 +200,11 @@ fn eq_subst_tuple_term(
   // No need to lift [body] above as it is rel-free
   let pred_body = @kernel.substl(proj_list.rev().to_array(), abst_B)
   let body = @kernel.mk_app(
-    @engine.lambda_create(env, sigma, (
-      @engine.ERelevance::relevant(),
-      typ,
-      pred_body,
-    )),
+    @engine.lambda_create(
+      env,
+      sigma,
+      (@engine.ERelevance::relevant(), typ, pred_body),
+    ),
     [dep_pair1],
   )
   let expected_goal = @kernel.substl(e2_list.rev().to_array(), abst_B)
@@ -217,14 +219,19 @@ fn eq_subst_tuple_term(
 // on for further iterated sigma-tuples
 
 ///|
-fn eq_cut_subst_in_concl(l2r : Bool, eqn : @kernel.Constr) -> @engine.Tactic[Unit] {
+fn eq_cut_subst_in_concl(
+  l2r : Bool,
+  eqn : @kernel.Constr,
+) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => {
     let env = gl.env()
     let sigma = gl.sigma()
     let concl = gl.concl()
     let (_, _, (_, e1, e2)) = find_eq_data_decompose(env, sigma, eqn)
     let (e1, e2) = if l2r { (e1, e2) } else { (e2, e1) }
-    let (sigma, (typ, expected)) = eq_subst_tuple_term(env, sigma, e1, e2, concl)
+    let (sigma, (typ, expected)) = eq_subst_tuple_term(
+      env, sigma, e1, e2, concl,
+    )
     tcl_then(
       @engine.PvUnsafe::tcl_evars(sigma),
       tcl_thenfirst(
@@ -258,17 +265,21 @@ fn eq_cut_subst_in_hyp(
       tcl_thenfirst(
         tcl_thenlist(
           @list.List([
-            change_in_hyp(check=true, None, make_change_arg(typ), (
-              id,
-              InHypTypeOnly,
-            )),
+            change_in_hyp(
+              check=true,
+              None,
+              make_change_arg(typ),
+              (id, InHypTypeOnly),
+            ),
             eq_replace_core(@pretyping.on_hyp(id), l2r, eqn),
           ]),
         ),
-        change_in_hyp(check=true, None, make_change_arg(expected), (
-          id,
-          InHypTypeOnly,
-        )),
+        change_in_hyp(
+          check=true,
+          None,
+          make_change_arg(expected),
+          (id, InHypTypeOnly),
+        ),
       ),
     )
   })
@@ -366,9 +377,11 @@ fn eq_restrict_to_eq_and_identity(
   eq : @kernel.GlobRef,
 ) -> Unit raise @pretyping.PatternMatchingFailure {
   // compatibility
-  let is_ref = (b : String) => match @library.lib_ref_opt(b) {
-    None => false
-    Some(b) => eq == b
+  let is_ref = (b : String) => {
+    match @library.lib_ref_opt(b) {
+      None => false
+      Some(b) => eq == b
+    }
   }
   ignore(env)
   if !(is_ref("core.eq.type") || is_ref("core.identity.type")) {
@@ -392,10 +405,11 @@ fn eq_is_eq_x(
 ) -> Unit raise {
   let id = d.id()
   try {
-    let is_var = (id : String, c : @kernel.Constr) => match
-      @engine.kind(sigma, c) {
-      Var(id1) => id == id1
-      _ => false
+    let is_var = (id : String, c : @kernel.Constr) => {
+      match @engine.kind(sigma, c) {
+        Var(id1) => id == id1
+        _ => false
+      }
     }
     let c = @engine.nf_evar(sigma, d.get_type())
     let (_, _, (_, lhs, rhs)) = find_eq_data_decompose(env, sigma, c)
@@ -427,10 +441,11 @@ fn eq_test_non_indirectly_dependent_section_variable(
   let hyps = gl.hyps()
   let concl = gl.concl()
   for decl in hyps {
-    let check = (c : @kernel.Constr) => match
-      @engine.occur_var_indirectly(env, sigma, x, c) {
-      Some(gr) => raise EqFoundDepInGlobal(Some(decl.id()), gr)
-      None => ()
+    let check = (c : @kernel.Constr) => {
+      match @engine.occur_var_indirectly(env, sigma, x, c) {
+        Some(gr) => raise EqFoundDepInGlobal(Some(decl.id()), gr)
+        None => ()
+      }
     }
     match decl {
       NLocalAssum(_, _, ty) => check(ty)
@@ -502,8 +517,7 @@ pub fn subst_one(
     // The set of hypotheses using x
     let mut dest : @proofs.MoveLocation[String] = MoveBefore(x)
     let mut deps : @list.List[String] = @list.List([x])
-    let mut allhyps : @list.List[(@proofs.MoveLocation[String], String)] = @list.List(
-      [],
+    let mut allhyps : @list.List[(@proofs.MoveLocation[String], String)] = @list.List([],
     )
     // [List.fold_right]: from the oldest hypothesis
     let hyps_arr = hyps.to_array()
@@ -536,10 +550,9 @@ pub fn subst_one(
           (@engine.mk_var(hyp), NoBindings),
         ),
         tcl_map(
-          (x : (@proofs.MoveLocation[String], String)) => intro_move(
-            Some(x.1),
-            x.0,
-          ),
+          (x : (@proofs.MoveLocation[String], String)) => {
+            intro_move(Some(x.1), x.0)
+          },
           dephyps,
         ),
       ])
@@ -637,36 +650,35 @@ pub fn subst_all(flags? : SubstTacticFlags) -> @engine.Tactic[Unit] raise {
     eq_warn_deprecated_simple_subst.warn(())
   }
   // Find hypotheses to treat in linear time
-  let process = (hyp : String) => @engine.Goal::enter(gl => {
-    let env = gl.env()
-    let sigma = gl.sigma()
-    let c = @proofs.pf_get_hyp(hyp, gl).get_type()
-    try {
-      let (lbeq, _, (_, x, y)) = find_eq_data_decompose(env, sigma, c)
-      if flags.only_leibniz {
-        eq_restrict_to_eq_and_identity(env, lbeq.eq)
+  let process = (hyp : String) => {
+    @engine.Goal::enter(gl => {
+      let env = gl.env()
+      let sigma = gl.sigma()
+      let c = @proofs.pf_get_hyp(hyp, gl).get_type()
+      try {
+        let (lbeq, _, (_, x, y)) = find_eq_data_decompose(env, sigma, c)
+        if flags.only_leibniz {
+          eq_restrict_to_eq_and_identity(env, lbeq.eq)
+        }
+        match (@engine.kind(sigma, x), @engine.kind(sigma, y)) {
+          (Var(x), Var(y)) if x == y => @engine.tcl_unit(())
+          (Var(x1), _) if !@engine.local_occur_var(sigma, x1, y) &&
+            !@pretyping.is_evaluable(env, sigma, EvalVarRef(x1)) &&
+            eq_is_non_indirectly_dependent_section_variable(gl, x1) =>
+            subst_one(flags.rewrite_dependent_proof, x1, (hyp, y, true))
+          (_, Var(y1)) if !@engine.local_occur_var(sigma, y1, x) &&
+            !@pretyping.is_evaluable(env, sigma, EvalVarRef(y1)) &&
+            eq_is_non_indirectly_dependent_section_variable(gl, y1) =>
+            subst_one(flags.rewrite_dependent_proof, y1, (hyp, x, false))
+          _ => @engine.tcl_unit(())
+        }
+      } catch {
+        @pretyping.PatternMatchingFailure => @engine.tcl_unit(())
+        e => raise e
       }
-      match (@engine.kind(sigma, x), @engine.kind(sigma, y)) {
-        (Var(x), Var(y)) if x == y => @engine.tcl_unit(())
-        (Var(x1), _) if !@engine.local_occur_var(sigma, x1, y) &&
-          !@pretyping.is_evaluable(env, sigma, EvalVarRef(x1)) &&
-          eq_is_non_indirectly_dependent_section_variable(gl, x1) =>
-          subst_one(flags.rewrite_dependent_proof, x1, (hyp, y, true))
-        (_, Var(y1)) if !@engine.local_occur_var(sigma, y1, x) &&
-          !@pretyping.is_evaluable(env, sigma, EvalVarRef(y1)) &&
-          eq_is_non_indirectly_dependent_section_variable(gl, y1) =>
-          subst_one(flags.rewrite_dependent_proof, y1, (hyp, x, false))
-        _ => @engine.tcl_unit(())
-      }
-    } catch {
-      @pretyping.PatternMatchingFailure => @engine.tcl_unit(())
-      e => raise e
-    }
-  })
-  @engine.Goal::enter(gl => tcl_map(
-    process,
-    gl.hyps().map(d => d.id()).rev(),
-  ))
+    })
+  }
+  @engine.Goal::enter(gl => tcl_map(process, gl.hyps().map(d => d.id()).rev()))
 }
 
 // Rewrite the first assumption for which a condition holds
@@ -744,7 +756,12 @@ fn eq_rewrite_assumption_cond(
         let id = hyp.id()
         try {
           let dir = cond_eq_term(env, sigma, hyp.get_type())
-          general_rewrite_clause(dir, false, (@engine.mk_var(id), NoBindings), cl)
+          general_rewrite_clause(
+            dir,
+            false,
+            (@engine.mk_var(id), NoBindings),
+            cl,
+          )
         } catch {
           // XXX: use options
           Failure(_) | @lib.UserError(_, _) => arec(env, sigma, rest)
@@ -773,11 +790,16 @@ pub fn replace_term(
   c : @kernel.Constr,
   cl : @pretyping.Clause,
 ) -> @engine.Tactic[Unit] {
-  let cond_eq_fun = (env : @kernel.Env, sigma : @engine.EvarMap, t : @kernel.Constr) => match
-    dir_opt {
-    None => eq_cond_eq_term(env, sigma, c, t)
-    Some(true) => eq_cond_eq_term_left(env, sigma, c, t)
-    Some(false) => eq_cond_eq_term_right(env, sigma, c, t)
+  let cond_eq_fun = (
+    env : @kernel.Env,
+    sigma : @engine.EvarMap,
+    t : @kernel.Constr,
+  ) => {
+    match dir_opt {
+      None => eq_cond_eq_term(env, sigma, c, t)
+      Some(true) => eq_cond_eq_term_left(env, sigma, c, t)
+      Some(false) => eq_cond_eq_term_right(env, sigma, c, t)
+    }
   }
   eq_rewrite_assumption_cond(cond_eq_fun, cl)
 }

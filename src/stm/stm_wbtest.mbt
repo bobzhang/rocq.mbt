@@ -516,8 +516,8 @@ test "stm: async proofs (no workers) and error recovery in a { } block" {
 test "stm: par: (Partac)" {
   stmt_with(t => {
     t.ok([
-      "Inductive prod (A B : Type) : Type := pair : forall (_ : A) (_ : B), prod A B.", "Goal prod nat True.",
-      "Proof.", "split.",
+      "Inductive prod (A B : Type) : Type := pair : forall (_ : A) (_ : B), prod A B.",
+      "Goal prod nat True.", "Proof.", "split.",
     ])
     inspect(
       t.err("par: exact I."),
@@ -554,8 +554,7 @@ test "stm: rewrite in a goal with an evar (unification.v)" {
   stmt_with(t => {
     t.ok([
       "Inductive eq (A : Type) (x : A) : forall (_ : A), Prop := eq_refl : eq A x x.",
-      "Scheme Rewriting for eq.",
-      "Inductive ex (A : Type) (P : forall (_ : A), Prop) : Prop := ex_intro : forall (x : A) (_ : P x), ex A P.",
+      "Scheme Rewriting for eq.", "Inductive ex (A : Type) (P : forall (_ : A), Prop) : Prop := ex_intro : forall (x : A) (_ : P x), ex A P.",
       "Goal forall (H : forall x, eq nat (S (S (S x))) x), ex nat (fun x => eq nat (S x) O).",
       "Proof.", "intros H.", "eexists.", "rewrite H.", "Show.",
     ])

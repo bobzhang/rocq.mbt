@@ -66,7 +66,7 @@ pub fn zdeduce(f1 : NFormula[Z], f2 : NFormula[Z]) -> NFormula[Z]? {
 ///|
 /// [xnnormalise]
 pub fn xnnormalise(t0 : Formula[Z]) -> NFormula[Z] {
-  let { flhs: lhs, fop: o, frhs: rhs } = t0
+  let { flhs: lhs, fop: o, frhs: rhs, } = t0
   let lhs0 = norm_z(lhs)
   let rhs0 = norm_z(rhs)
   match o {
@@ -103,10 +103,12 @@ pub fn[A1] cnf_of_list0(
   l : @list.List[NFormula[Z]],
 ) -> @list.List[@list.List[(NFormula[Z], A1)]] {
   fold_right(
-    (x, acc) => if zunsat(x) {
-      acc
-    } else {
-      @list.List::cons(@list.List::cons((x, tg), @list.List([])), acc)
+    (x, acc) => {
+      if zunsat(x) {
+        acc
+      } else {
+        @list.List::cons(@list.List::cons((x, tg), @list.List([])), acc)
+      }
     },
     cnf_tt(),
     l,
@@ -218,16 +220,14 @@ pub fn gen_cutting_plane(f : NFormula[Z]) -> ((PolC[Z], Z), Op1)? {
   match op {
     Equal => {
       let (g, c) = zgcd_pol(e)
-      if Z::gtb(g, Z0) &&
-        (negb(Z::eqb(c, Z0)) && negb(Z::eqb(Z::gcd(g, c), g))) {
+      if Z::gtb(g, Z0) && negb(Z::eqb(c, Z0)) && negb(Z::eqb(Z::gcd(g, c), g)) {
         None
       } else {
         Some((make_cutting_plane(e), Equal))
       }
     }
     NonEqual => Some(((e, Z0), op))
-    Strict =>
-      Some((make_cutting_plane(psub_c(Z::sub, e, Zpos(XH))), NonStrict))
+    Strict => Some((make_cutting_plane(psub_c(Z::sub, e, Zpos(XH))), NonStrict))
     NonStrict => Some((make_cutting_plane(e), NonStrict))
   }
 }
@@ -255,10 +255,7 @@ pub fn is_pol_z0(p : PolC[Z]) -> Bool {
 
 ///|
 /// [eval_Psatz0]
-pub fn eval_psatz0(
-  l : @list.List[NFormula[Z]],
-  w : ZWitness,
-) -> NFormula[Z]? {
+pub fn eval_psatz0(l : @list.List[NFormula[Z]], w : ZWitness) -> NFormula[Z]? {
   eval_psatz(Z0, Zpos(XH), Z::add, Z::mul, Z::eqb, Z::leb, l, w)
 }
 
@@ -275,13 +272,13 @@ pub fn valid_cut_sign(op : Op1) -> Bool {
 ///|
 /// [bound_var]
 pub fn bound_var(v : Positive) -> Formula[Z] {
-  { flhs: PEX(v), fop: OpGe, frhs: PEc(Z0) }
+  { flhs: PEX(v), fop: OpGe, frhs: PEc(Z0), }
 }
 
 ///|
 /// [mk_eq_pos]
 pub fn mk_eq_pos(x : Positive, y : Positive, t0 : Positive) -> Formula[Z] {
-  { flhs: PEX(x), fop: OpEq, frhs: PEsub(PEX(y), PEX(t0)) }
+  { flhs: PEX(x), fop: OpEq, frhs: PEsub(PEX(y), PEX(t0)), }
 }
 
 ///|
@@ -368,10 +365,7 @@ pub fn z_checker(l : @list.List[NFormula[Z]], pf : ZArithProof) -> Bool {
                             @list.Empty => Z::gtb(lb, ub)
                             @list.More(pf1, tail=rsr) =>
                               z_checker(
-                                @list.List::cons(
-                                  (psub1(e1, Pc(lb)), Equal),
-                                  l,
-                                ),
+                                @list.List::cons((psub1(e1, Pc(lb)), Equal), l),
                                 pf1,
                               ) &&
                               label(rsr, Z::add(lb, Zpos(XH)), ub)
@@ -435,8 +429,8 @@ pub fn z_tauto_checker(
 /// [qWeakChecker]
 pub fn q_weak_checker(l : @list.List[NFormula[Q]], cm : Psatz[Q]) -> Bool {
   check_normalised_formulas(
-    { qnum: Z0, qden: XH },
-    { qnum: Zpos(XH), qden: XH },
+    { qnum: Z0, qden: XH, },
+    { qnum: Zpos(XH), qden: XH, },
     qplus,
     qmult,
     qeq_bool,
@@ -450,8 +444,8 @@ pub fn q_weak_checker(l : @list.List[NFormula[Q]], cm : Psatz[Q]) -> Bool {
 /// [qnormalise]
 pub fn[A1] qnormalise(t0 : Formula[Q], tg : A1) -> Cnf[NFormula[Q], A1] {
   cnf_normalise(
-    { qnum: Z0, qden: XH },
-    { qnum: Zpos(XH), qden: XH },
+    { qnum: Z0, qden: XH, },
+    { qnum: Zpos(XH), qden: XH, },
     qplus,
     qmult,
     qminus,
@@ -467,8 +461,8 @@ pub fn[A1] qnormalise(t0 : Formula[Q], tg : A1) -> Cnf[NFormula[Q], A1] {
 /// [qnegate]
 pub fn[A1] qnegate(t0 : Formula[Q], tg : A1) -> Cnf[NFormula[Q], A1] {
   cnf_negate(
-    { qnum: Z0, qden: XH },
-    { qnum: Zpos(XH), qden: XH },
+    { qnum: Z0, qden: XH, },
+    { qnum: Zpos(XH), qden: XH, },
     qplus,
     qmult,
     qminus,
@@ -483,21 +477,21 @@ pub fn[A1] qnegate(t0 : Formula[Q], tg : A1) -> Cnf[NFormula[Q], A1] {
 ///|
 /// [qunsat]
 pub fn qunsat(f : NFormula[Q]) -> Bool {
-  check_inconsistent({ qnum: Z0, qden: XH }, qeq_bool, qle_bool, f)
+  check_inconsistent({ qnum: Z0, qden: XH, }, qeq_bool, qle_bool, f)
 }
 
 ///|
 /// [qdeduce]
 pub fn qdeduce(f1 : NFormula[Q], f2 : NFormula[Q]) -> NFormula[Q]? {
-  nformula_plus_nformula({ qnum: Z0, qden: XH }, qplus, qeq_bool, f1, f2)
+  nformula_plus_nformula({ qnum: Z0, qden: XH, }, qplus, qeq_bool, f1, f2)
 }
 
 ///|
 /// [normQ]
 pub fn norm_q(pe : PExpr[Q]) -> Pol[Q] {
   norm(
-    { qnum: Z0, qden: XH },
-    { qnum: Zpos(XH), qden: XH },
+    { qnum: Z0, qden: XH, },
+    { qnum: Zpos(XH), qden: XH, },
     qplus,
     qmult,
     qminus,
@@ -546,10 +540,10 @@ pub fn z_of_exp(e : Sum[Z, Nat]) -> Z {
 /// [q_of_Rcst]
 pub fn q_of_rcst(r : Rcst) -> Q {
   match r {
-    C0 => { qnum: Z0, qden: XH }
-    C1 => { qnum: Zpos(XH), qden: XH }
+    C0 => { qnum: Z0, qden: XH, }
+    C1 => { qnum: Zpos(XH), qden: XH, }
     CQ(q0) => q0
-    CZ(z0) => { qnum: z0, qden: XH }
+    CZ(z0) => { qnum: z0, qden: XH, }
     CPlus(r1, r2) => qplus(q_of_rcst(r1), q_of_rcst(r2))
     CMinus(r1, r2) => qminus(q_of_rcst(r1), q_of_rcst(r2))
     CMult(r1, r2) => qmult(q_of_rcst(r1), q_of_rcst(r2))
@@ -563,8 +557,8 @@ pub fn q_of_rcst(r : Rcst) -> Q {
 /// [rWeakChecker]
 pub fn r_weak_checker(l : @list.List[NFormula[Q]], cm : Psatz[Q]) -> Bool {
   check_normalised_formulas(
-    { qnum: Z0, qden: XH },
-    { qnum: Zpos(XH), qden: XH },
+    { qnum: Z0, qden: XH, },
+    { qnum: Zpos(XH), qden: XH, },
     qplus,
     qmult,
     qeq_bool,
@@ -578,8 +572,8 @@ pub fn r_weak_checker(l : @list.List[NFormula[Q]], cm : Psatz[Q]) -> Bool {
 /// [rnormalise]
 pub fn[A1] rnormalise(t0 : Formula[Q], tg : A1) -> Cnf[NFormula[Q], A1] {
   cnf_normalise(
-    { qnum: Z0, qden: XH },
-    { qnum: Zpos(XH), qden: XH },
+    { qnum: Z0, qden: XH, },
+    { qnum: Zpos(XH), qden: XH, },
     qplus,
     qmult,
     qminus,
@@ -595,8 +589,8 @@ pub fn[A1] rnormalise(t0 : Formula[Q], tg : A1) -> Cnf[NFormula[Q], A1] {
 /// [rnegate]
 pub fn[A1] rnegate(t0 : Formula[Q], tg : A1) -> Cnf[NFormula[Q], A1] {
   cnf_negate(
-    { qnum: Z0, qden: XH },
-    { qnum: Zpos(XH), qden: XH },
+    { qnum: Z0, qden: XH, },
+    { qnum: Zpos(XH), qden: XH, },
     qplus,
     qmult,
     qminus,
@@ -611,13 +605,13 @@ pub fn[A1] rnegate(t0 : Formula[Q], tg : A1) -> Cnf[NFormula[Q], A1] {
 ///|
 /// [runsat]
 pub fn runsat(f : NFormula[Q]) -> Bool {
-  check_inconsistent({ qnum: Z0, qden: XH }, qeq_bool, qle_bool, f)
+  check_inconsistent({ qnum: Z0, qden: XH, }, qeq_bool, qle_bool, f)
 }
 
 ///|
 /// [rdeduce]
 pub fn rdeduce(f1 : NFormula[Q], f2 : NFormula[Q]) -> NFormula[Q]? {
-  nformula_plus_nformula({ qnum: Z0, qden: XH }, qplus, qeq_bool, f1, f2)
+  nformula_plus_nformula({ qnum: Z0, qden: XH, }, qplus, qeq_bool, f1, f2)
 }
 
 ///|

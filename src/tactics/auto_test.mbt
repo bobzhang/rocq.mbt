@@ -63,7 +63,9 @@ fn auto_t_setup() -> @kernel.Env raise {
   ignore(tt_add_def("auto_t_four", tt_num(4)))
   // the "core" database is created by the prelude upstream
   if !@tactics.current_db_names().contains("core") {
-    @tactics.create_hint_db(false, "core", @kernel.transparent_state_full, false)
+    @tactics.create_hint_db(
+      false, "core", @kernel.transparent_state_full, false,
+    )
   }
   let db = "auto_t_db"
   @tactics.create_hint_db(false, db, @kernel.transparent_state_full, false)
@@ -74,8 +76,8 @@ fn auto_t_setup() -> @kernel.Env raise {
     dbs,
     HintsResolveEntry(
       @list.List([
-        (info, false, ConstructRef({ ind: even, idx: 1 })),
-        (info, false, ConstructRef({ ind: even, idx: 2 })),
+        (info, false, ConstructRef({ ind: even, idx: 1, })),
+        (info, false, ConstructRef({ ind: even, idx: 2, })),
         (info, false, tt_ref("ex_intro")),
       ]),
     ),
@@ -98,9 +100,7 @@ fn auto_t_setup() -> @kernel.Env raise {
     }
     @engine.Goal::enter(gl => {
       auto_t_ext_log.push(
-        @lib.string_of_ppcmds(
-          @printing.pr_econstr_env(gl.env(), gl.sigma(), n),
-        ),
+        @lib.string_of_ppcmds(@printing.pr_econstr_env(gl.env(), gl.sigma(), n)),
       )
       @tactics.exact_check(tt_app(tt_c("auto_t_Pc"), [n]))
     })
@@ -142,7 +142,10 @@ let auto_t_dbs : @list.List[String] = @list.List(["auto_t_db"])
 
 ///|
 /// [auto with auto_t_db] (depth [n])
-fn auto_t_auto(n? : Int, debug? : @tactics.HintsDebug) -> @engine.Tactic[Unit] {
+fn auto_t_auto(
+  n? : Int32,
+  debug? : @tactics.HintsDebug,
+) -> @engine.Tactic[Unit] {
   @tactics.gen_auto(debug?, n, @list.List([]), Some(auto_t_dbs))
 }
 
@@ -150,9 +153,11 @@ fn auto_t_auto(n? : Int, debug? : @tactics.HintsDebug) -> @engine.Tactic[Unit] {
 /// Runs [f] and returns the notice messages it printed.
 fn auto_t_notices(f : () -> Unit raise) -> String raise {
   let msgs : Array[String] = []
-  let feeder = @lib.Feedback::add_feeder(fb => match fb.contents {
-    Message(Notice, _, _, pp) => msgs.push(@lib.string_of_ppcmds(pp))
-    _ => ()
+  let feeder = @lib.Feedback::add_feeder(fb => {
+    match fb.contents {
+      Message(Notice, _, _, pp) => msgs.push(@lib.string_of_ppcmds(pp))
+      _ => ()
+    }
   })
   f() catch {
     e => {
@@ -181,9 +186,12 @@ test "auto: resolve hints and search depth" {
   // even 10 needs 6 levels: auto does not fail but leaves the goal
   let pr = tt_run(tt_start(auto_t_even(tt_num(10))), auto_t_auto())
   inspect(pr.is_done(), content="false")
-  inspect(tt_goals(pr), content=(
-    #| |- (auto_t_even (S (S (S (S (S (S (S (S (S (S O)))))))))))
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #| |- (auto_t_even (S (S (S (S (S (S (S (S (S (S O)))))))))))
+    ),
+  )
   // ... and succeeds with depth 6
   let pr = tt_run(tt_start(auto_t_even(tt_num(10))), auto_t_auto(n=6))
   inspect(pr.is_done(), content="true")
@@ -209,7 +217,11 @@ test "auto: local hypotheses, intro and lemmas" {
     Prod(
       tt_na("H"),
       auto_t_even(Rel(1)),
-      auto_t_even(tt_app(tt_c("S"), [tt_app(tt_c("S"), [tt_app(tt_c("S"), [tt_app(tt_c("S"), [Rel(2)])])])])),
+      auto_t_even(
+        tt_app(tt_c("S"), [
+          tt_app(tt_c("S"), [tt_app(tt_c("S"), [tt_app(tt_c("S"), [Rel(2)])])]),
+        ]),
+      ),
     ),
   )
   let pr = tt_run(tt_start(goal), auto_t_auto())
@@ -233,9 +245,11 @@ test "auto: local hypotheses, intro and lemmas" {
   inspect(pr.is_done(), content="true")
   // a non-reference "using" term is ignored with a warning
   let msgs : Array[String] = []
-  let feeder = @lib.Feedback::add_feeder(fb => match fb.contents {
-    Message(Warning, _, _, pp) => msgs.push(@lib.string_of_ppcmds(pp))
-    _ => ()
+  let feeder = @lib.Feedback::add_feeder(fb => {
+    match fb.contents {
+      Message(Warning, _, _, pp) => msgs.push(@lib.string_of_ppcmds(pp))
+      _ => ()
+    }
   })
   let lems : @list.List[@proofs.DelayedOpenConstr] = @list.List([
     (_, sigma) => (sigma, tt_app(tt_c("S"), [tt_c("O")])),
@@ -265,9 +279,12 @@ test "trivial: only priority 0 hints, complete" {
   // auto_t_even_SS has priority 1: trivial leaves the goal
   let pr = tt_run(tt_start(auto_t_even(tt_num(2))), triv)
   inspect(pr.is_done(), content="false")
-  inspect(tt_goals(pr), content=(
-    #| |- (auto_t_even (S (S O)))
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #| |- (auto_t_even (S (S O)))
+    ),
+  )
   // intro and assumption
   let goal : @kernel.Constr = Prod(
     tt_na("n"),
@@ -276,16 +293,22 @@ test "trivial: only priority 0 hints, complete" {
   )
   let pr = tt_run(tt_start(goal), triv)
   inspect(pr.is_done(), content="true")
-  inspect(tt_term(pr), content=(
-    #|(fun (n : nat) (H : auto_t_even n) => H)
-  ))
+  inspect(
+    tt_term(pr),
+    content=(
+      #|(fun (n : nat) (H : auto_t_even n) => H)
+    ),
+  )
   // unknown database
   inspect(
     tt_err(() => {
       ignore(
         tt_run(
           tt_start(auto_t_even(tt_num(0))),
-          @tactics.gen_trivial(@list.List([]), Some(@list.List(["auto_t_nodb"]))),
+          @tactics.gen_trivial(
+            @list.List([]),
+            Some(@list.List(["auto_t_nodb"])),
+          ),
         ),
       )
     }),
@@ -302,19 +325,24 @@ test "auto: Hint Extern through concl_pattern" {
     auto_t_auto(),
   )
   inspect(pr.is_done(), content="true")
-  inspect(tt_term(pr), content=(
-    #|(auto_t_Pc (S (S (S O))))
-  ))
-  inspect(auto_t_ext_log.join("; "), content=(
-    #|(S (S (S O)))
-  ))
+  inspect(
+    tt_term(pr),
+    content=(
+      #|(auto_t_Pc (S (S (S O))))
+    ),
+  )
+  inspect(
+    auto_t_ext_log.join("; "),
+    content=(
+      #|(S (S (S O)))
+    ),
+  )
   // concl_pattern alone fails on a non-matching conclusion
   let env = @library.Global::env()
   let sigma = @engine.EvarMap::from_env(env)
-  let pat : @pretyping.ConstrPattern = PApp(
-    PRef(tt_ref("auto_t_P")),
-    [PMeta(Some("n"))],
-  )
+  let pat : @pretyping.ConstrPattern = PApp(PRef(tt_ref("auto_t_P")), [
+    PMeta(Some("n")),
+  ])
   let concl = auto_t_even(tt_num(0))
   ignore(sigma)
   inspect(
@@ -338,10 +366,7 @@ test "auto: Hint Extern through concl_pattern" {
 test "auto: info and debug traces" {
   let _ = auto_t_setup()
   let out = auto_t_notices(() => {
-    let pr = tt_run(
-      tt_start(auto_t_even(tt_num(2))),
-      auto_t_auto(debug=Info),
-    )
+    let pr = tt_run(tt_start(auto_t_even(tt_num(2))), auto_t_auto(debug=Info))
     inspect(pr.is_done(), content="true")
   })
   inspect(
@@ -414,9 +439,12 @@ test "eauto: existential instantiation and search" {
     @tactics.gen_eauto(@list.List([]), Some(auto_t_dbs)),
   )
   inspect(pr.is_done(), content="false")
-  inspect(tt_goals(pr), content=(
-    #| |- (auto_t_even (S (S (S O))))
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #| |- (auto_t_even (S (S (S O))))
+    ),
+  )
   // depth
   let pr = tt_run(
     tt_start(auto_t_even(tt_num(4))),
@@ -459,10 +487,12 @@ test "eauto: existential instantiation and search" {
   )
   // debug eauto: the position and depth of each explored state
   let msgs : Array[String] = []
-  let feeder = @lib.Feedback::add_feeder(fb => match fb.contents {
-    Message(Debug, _, _, pp) | Message(Notice, _, _, pp) =>
-      msgs.push(@lib.string_of_ppcmds(pp))
-    _ => ()
+  let feeder = @lib.Feedback::add_feeder(fb => {
+    match fb.contents {
+      Message(Debug, _, _, pp) | Message(Notice, _, _, pp) =>
+        msgs.push(@lib.string_of_ppcmds(pp))
+      _ => ()
+    }
   })
   let pr = tt_run(
     tt_start(goal),
@@ -534,9 +564,12 @@ test "eassumption and eexact" {
   let pr = tt_run(tt_start(goal), @tactics.intro())
   let pr = tt_run(pr, @tactics.intro())
   let pr = tt_run(pr, @tactics.eapply(tt_c("ex_intro")))
-  inspect(tt_goals(pr), content=(
-    #|n : nat, H : (auto_t_even n) |- (auto_t_even ?m)
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|n : nat, H : (auto_t_even n) |- (auto_t_even ?m)
+    ),
+  )
   let pr = tt_run(pr, @tactics.e_assumption())
   inspect(pr.is_done(), content="true")
   inspect(
@@ -575,14 +608,20 @@ test "autounfold" {
     tt_start(goal),
     @tactics.autounfold_tac(Some(auto_t_dbs), @pretyping.on_concl()),
   )
-  inspect(tt_goals(pr), content=(
-    #| |- (auto_t_even (S (S (S (S O)))))
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #| |- (auto_t_even (S (S (S (S O)))))
+    ),
+  )
   // autounfold_one
   let pr = tt_run(tt_start(goal), @tactics.autounfold_one(auto_t_dbs, None))
-  inspect(tt_goals(pr), content=(
-    #| |- (auto_t_even (S (S (S (S O)))))
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #| |- (auto_t_even (S (S (S (S O)))))
+    ),
+  )
   inspect(
     tt_err(() => ignore(tt_run(pr, @tactics.autounfold_one(auto_t_dbs, None)))),
     content="Tactic failure: Nothing to unfold.",
@@ -620,9 +659,12 @@ test "autounfold" {
   )
   let pr = tt_run(tt_start(goal2), @tactics.intro())
   let pr = tt_run(pr, @tactics.autounfold_one(auto_t_dbs, Some(("H", InHyp))))
-  inspect(tt_goals(pr), content=(
-    #|H : (auto_t_even (S (S (S (S O))))) |- (auto_t_even (S (S (S (S O)))))
-  ))
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|H : (auto_t_even (S (S (S (S O))))) |- (auto_t_even (S (S (S (S O)))))
+    ),
+  )
   // and auto then solves it by assumption
   let pr = tt_run(pr, auto_t_auto())
   inspect(pr.is_done(), content="true")

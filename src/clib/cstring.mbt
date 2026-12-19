@@ -379,7 +379,7 @@ pub fn CString::edit_distance_substring(
 /// bytes of [s]: printable ASCII characters other than [\"] and [\\] are
 /// kept, [\n], [\t], [\r], [\b] are named, other bytes are [\ddd].
 pub fn CString::escaped(s : String) -> String {
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   utf8_bytes_iter(s, b => {
     if b == 0x22 {
       buf.write_string("\\\"")
@@ -408,7 +408,7 @@ pub fn CString::escaped(s : String) -> String {
 ///|
 /// Calls [f] on each byte of the UTF-8 encoding of [s] (OCaml strings are
 /// byte strings).
-fn utf8_bytes_iter(s : String, f : (Int) -> Unit) -> Unit {
+fn utf8_bytes_iter(s : String, f : (Int32) -> Unit) -> Unit {
   for c in s {
     let k = c.to_int()
     if k < 0x80 {
@@ -432,7 +432,7 @@ fn utf8_bytes_iter(s : String, f : (Int) -> Unit) -> Unit {
 ///|
 /// CString.hash: [accu * 19 + c] over the bytes of the UTF-8 encoding,
 /// computed modulo 2^32 (the low 32 bits of OCaml's value).
-pub fn CString::hash(s : String) -> Int {
+pub fn CString::hash(s : String) -> Int32 {
   let mut accu = 0
   let n = s.length()
   let mut i = 0
@@ -467,7 +467,7 @@ pub fn CString::hash(s : String) -> Int {
 /// The scalar value starting at the code unit [i] of [s] (whose value is
 /// [u]) and its width in code units: a surrogate pair is one scalar value, a
 /// lone surrogate stands for itself (as [String] iteration gives it).
-fn cstring_scalar_at(s : String, i : Int, u : Int) -> (Int, Int) {
+fn cstring_scalar_at(s : String, i : Int32, u : Int32) -> (Int32, Int32) {
   if u >= 0xD800 && u < 0xDC00 && i + 1 < s.length() {
     let v = s.unsafe_charcode_at(i + 1)
     if v >= 0xDC00 && v < 0xE000 {
@@ -492,7 +492,7 @@ pub fn CString::ocaml_hash(s : String) -> Int64 {
     } else {
       let (k, w) = cstring_scalar_at(s, i, u)
       i += w
-      let add = (b : Int) => accu = accu * 19L + b.to_int64()
+      let add = (b : Int32) => accu = accu * 19L + b.to_int64()
       if k < 0x800 {
         add(0xC0 | (k >> 6))
         add(0x80 | (k & 0x3F))
@@ -519,11 +519,11 @@ let hstring : Hashcons[String] = Hashcons::make(s => (CString::hash(s), s), (
 ) => s1 == s2)
 
 ///|
-let cstring_hcons : (String) -> (Int, String) = simple_hcons(hstring)
+let cstring_hcons : (String) -> (Int32, String) = simple_hcons(hstring)
 
 ///|
 /// CString.hcons: hash-consing of strings.
-pub fn CString::hcons(s : String) -> (Int, String) {
+pub fn CString::hcons(s : String) -> (Int32, String) {
   cstring_hcons(s)
 }
 
@@ -541,7 +541,7 @@ pub fn CString::hcons(s : String) -> (Int, String) {
 /// are equal, so both strings are at the same position of a character,
 /// except after a common high surrogate, which pairs with a following low
 /// surrogate in one string and maybe not in the other.
-pub fn CString::compare(s1 : String, s2 : String) -> Int {
+pub fn CString::compare(s1 : String, s2 : String) -> Int32 {
   if physical_equal(s1, s2) {
     return 0
   }
@@ -590,7 +590,7 @@ pub fn CString::compare(s1 : String, s2 : String) -> Int {
 ///|
 /// OCaml's [String.length]: the number of UTF-8 bytes of [s] (MoonBit's
 /// [String::length] counts UTF-16 code units).
-pub fn CString::byte_length(s : String) -> Int {
+pub fn CString::byte_length(s : String) -> Int32 {
   let mut n = 0
   for c in s {
     let k = c.to_int()

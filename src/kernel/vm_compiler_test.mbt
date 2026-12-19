@@ -50,7 +50,7 @@ fn vmc_oib(
   consnames : Array[String],
   user_lc : Array[@kernel.Constr],
   nf_lc : Array[(@kernel.RelContext, @kernel.Constr)],
-  consnrealargs : Array[Int],
+  consnrealargs : Array[Int32],
   recargs_of : (@kernel.WfPaths) -> Array[Array[@kernel.WfPaths]],
 ) -> @kernel.OneInductiveBody {
   let rc : Array[@kernel.WfPaths] = @kernel.Rtree::mk_rec_calls(1)
@@ -121,7 +121,10 @@ fn vmc_env() -> @kernel.Env raise {
     vmc_bool_ind,
     ["true", "false"],
     [vmc_bool, vmc_bool],
-    [(@kernel.empty_rel_context, vmc_bool), (@kernel.empty_rel_context, vmc_bool)],
+    [
+      (@kernel.empty_rel_context, vmc_bool),
+      (@kernel.empty_rel_context, vmc_bool),
+    ],
     [0, 0],
     _ => [[], []],
   )
@@ -165,10 +168,10 @@ fn vmc_compile(
 /// every relocation is an operand.
 fn vmc_decode(tp : @kernel.ToPatch) -> Array[String] raise {
   let code = tp.tp_code
-  let starts : Array[Int] = []
+  let starts : Array[Int32] = []
   let names : Array[String] = []
   // (target, what)
-  let targets : Array[(Int, String)] = []
+  let targets : Array[(Int32, String)] = []
   let mut pc = 0
   while pc < code.length() {
     let op = code[pc]
@@ -279,8 +282,8 @@ test "vm compile: unused argument mask" {
 ///|
 test "vm compile: match on bool" {
   let env = vmc_env()
-  let tt = @kernel.mk_construct({ ind: vmc_bool_ind, idx: 1 })
-  let ff = @kernel.mk_construct({ ind: vmc_bool_ind, idx: 2 })
+  let tt = @kernel.mk_construct({ ind: vmc_bool_ind, idx: 1, })
+  let ff = @kernel.mk_construct({ ind: vmc_bool_ind, idx: 2, })
   let case_ = @kernel.Constr::Case(
     {
       ind: vmc_bool_ind,
@@ -291,10 +294,10 @@ test "vm compile: match on bool" {
     },
     @kernel.empty_instance,
     [],
-    { names: [@kernel.anon_relevant()], body: vmc_bool, relevance: Relevant },
+    { names: [@kernel.anon_relevant()], body: vmc_bool, relevance: Relevant, },
     NoInvert,
     Rel(1),
-    [{ names: [], body: ff }, { names: [], body: tt }],
+    [{ names: [], body: ff, }, { names: [], body: tt, }],
   )
   let neg = @kernel.Constr::Lambda(vmc_na("b"), vmc_bool, case_)
   let (mask, tp, pl) = vmc_compile(env, neg)
@@ -323,7 +326,7 @@ test "vm compile: match on bool" {
 ///|
 test "vm compile: fixpoint on nat" {
   let env = vmc_env()
-  let s = @kernel.mk_construct({ ind: vmc_nat_ind, idx: 2 })
+  let s = @kernel.mk_construct({ ind: vmc_nat_ind, idx: 2, })
   let case_ = @kernel.Constr::Case(
     {
       ind: vmc_nat_ind,
@@ -334,12 +337,12 @@ test "vm compile: fixpoint on nat" {
     },
     @kernel.empty_instance,
     [],
-    { names: [@kernel.anon_relevant()], body: vmc_nat, relevance: Relevant },
+    { names: [@kernel.anon_relevant()], body: vmc_nat, relevance: Relevant, },
     NoInvert,
     Rel(2),
     [
-      { names: [], body: Rel(1) },
-      { names: [vmc_na("p")], body: App(s, [App(Rel(4), [Rel(1), Rel(2)])]) },
+      { names: [], body: Rel(1), },
+      { names: [vmc_na("p")], body: App(s, [App(Rel(4), [Rel(1), Rel(2)])]), },
     ],
   )
   let body = @kernel.Constr::Lambda(
@@ -391,9 +394,11 @@ test "vm compile: primitive int63 add" {
     _ => fail("CHECKADDINT63 operand")
   }
   // patching replaces each relocation by the callback's value
-  let (ptr, _) = @kernel.patch((tp, pl), r => match r {
-    Reloc_getglobal(_) => 4242
-    _ => 7
+  let (ptr, _) = @kernel.patch((tp, pl), r => {
+    match r {
+      Reloc_getglobal(_) => 4242
+      _ => 7
+    }
   })
   assert_eq(@kernel.vm_code()[ptr + i + 1], 4242)
 }
@@ -401,7 +406,7 @@ test "vm compile: primitive int63 add" {
 ///|
 test "vm compile: constants, aliases and nested compilation" {
   let env = vmc_env()
-  let o = @kernel.mk_construct({ ind: vmc_nat_ind, idx: 1 })
+  let o = @kernel.mk_construct({ ind: vmc_nat_ind, idx: 1, })
   let id_ty = @kernel.Constr::Prod(vmc_na("n"), vmc_nat, vmc_nat)
   let id_body = @kernel.Constr::Lambda(vmc_na("n"), vmc_nat, Rel(1))
   let id_kn = vmc_kn("id_nat")
@@ -441,8 +446,8 @@ test "vm compile: constants, aliases and nested compilation" {
 ///|
 test "vm compile: long let chain and application spine" {
   let env = vmc_env()
-  let o = @kernel.mk_construct({ ind: vmc_nat_ind, idx: 1 })
-  let s = @kernel.mk_construct({ ind: vmc_nat_ind, idx: 2 })
+  let o = @kernel.mk_construct({ ind: vmc_nat_ind, idx: 1, })
+  let s = @kernel.mk_construct({ ind: vmc_nat_ind, idx: 2, })
   // fun x => let y1 := S x in ... let yn := S y(n-1) in yn
   let n = 300
   let mut body = @kernel.Constr::Rel(1)
@@ -454,11 +459,7 @@ test "vm compile: long let chain and application spine" {
   ignore(vmc_decode(tp))
   // f O O ... O with 50 arguments (a variable function)
   let args = Array::make(50, o)
-  let t = @kernel.Constr::Lambda(
-    vmc_na("f"),
-    @kernel.mk_set,
-    App(Rel(1), args),
-  )
+  let t = @kernel.Constr::Lambda(vmc_na("f"), @kernel.mk_set, App(Rel(1), args))
   let (_, tp, _) = vmc_compile(env, t)
   let names = vmc_decode(tp)
   assert_true(names.contains("APPTERM"))

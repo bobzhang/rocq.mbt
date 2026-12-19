@@ -51,9 +51,9 @@ pub type EReductionFunction = (@kernel.Env, @engine.EvarMap, @kernel.Constr) -> 
 let redexpr_warn_vm_disabled : @lib.WarnMsg[Unit] = @lib.CWarnings::create(
   name="vm-compute-disabled",
   category=@lib.CoreCategories::bytecode_compiler(),
-  (_ : Unit) => @lib.strbrk(
-    "vm_compute disabled at configure time; falling back to cbv.",
-  ),
+  (_ : Unit) => {
+    @lib.strbrk("vm_compute disabled at configure time; falling back to cbv.")
+  },
 )
 
 ///|
@@ -76,9 +76,11 @@ pub fn cbv_vm(
 ///|
 let redexpr_warn_native_compute_disabled : @lib.WarnMsg[Unit] = @lib.CWarnings::create_in(
   @kernel.w_native_disabled,
-  (_ : Unit) => @lib.strbrk(
-    "native_compute disabled at configure time; falling back to vm_compute.",
-  ),
+  (_ : Unit) => {
+    @lib.strbrk(
+      "native_compute disabled at configure time; falling back to vm_compute.",
+    )
+  },
 )
 
 ///|
@@ -233,13 +235,14 @@ fn redexpr_discharge_strategy(obj : StrategyObj) -> StrategyObj? {
 
 ///|
 let redexpr_in_strategy : (StrategyObj) -> @library.Obj = @library.declare_object({
-  ..@library.default_object("STRATEGY"),
-  cache_function: obj => redexpr_cache_strategy(obj),
-  load_function: (_, obj) => redexpr_cache_strategy(obj),
-  subst_function: redexpr_subst_strategy,
-  discharge_function: obj => redexpr_discharge_strategy(obj),
-  classify_function: redexpr_classify_strategy,
-})
+    ..@library.default_object("STRATEGY"),
+    cache_function: obj => redexpr_cache_strategy(obj),
+    load_function: (_, obj) => redexpr_cache_strategy(obj),
+    subst_function: redexpr_subst_strategy,
+    discharge_function: obj => redexpr_discharge_strategy(obj),
+    classify_function: redexpr_classify_strategy,
+  },
+)
 
 ///|
 fn redexpr_check_not_fully_opaque(
@@ -299,18 +302,17 @@ pub(all) struct UserRedSpec[R, G] {
 ///|
 /// [User.user_red]: a user-defined reduction, indexed by the kinds of
 /// payload it contains at the raw and glob levels.
-pub struct UserRed[R, G] {
-  priv tag : @clib.DynTag[(R, G)]
-  priv rtag : @clib.DynTag[R]
+struct UserRed[R, G] {
+  tag : @clib.DynTag[(R, G)]
+  rtag : @clib.DynTag[R]
 }
 
 ///|
 /// ['l user_red_expr]: [L] is [@pretyping.RLevel] ([RawRed]) or
 /// [@pretyping.GLevel] ([GlbRed]).
-pub struct UserRedExpr[L] {
-  priv tag : Int
-  priv v : @clib.Dyn
-
+struct UserRedExpr[L] {
+  tag : Int32
+  v : @clib.Dyn
 }
 
 ///|
@@ -333,7 +335,7 @@ let redexpr_user_level_dyn : @clib.DynRegistry = @clib.DynRegistry::new()
 
 ///|
 /// [User.map]
-let redexpr_user_map : Map[Int, RedexprUserSpecAny] = Map([])
+let redexpr_user_map : Map[Int32, RedexprUserSpecAny] = Map([])
 
 ///|
 /// Namespace of OCaml's [Redexpr.User].
@@ -354,13 +356,17 @@ pub fn[R : @clib.VoCodec, G : @clib.VoCodec] RedexprUser::create(
   let gtag : @clib.DynTag[G] = redexpr_user_level_dyn.create(name + "(glb)") catch {
     _ => abort("Dynamic tag collision: " + name)
   }
-  let prj_r = (d : @clib.Dyn) => match d.prj(rtag) {
-    Some(x) => x
-    None => abort("Redexpr.User: ill-typed raw payload")
+  let prj_r = (d : @clib.Dyn) => {
+    match d.prj(rtag) {
+      Some(x) => x
+      None => abort("Redexpr.User: ill-typed raw payload")
+    }
   }
-  let prj_g = (d : @clib.Dyn) => match d.prj(gtag) {
-    Some(x) => x
-    None => abort("Redexpr.User: ill-typed glob payload")
+  let prj_g = (d : @clib.Dyn) => {
+    match d.prj(gtag) {
+      Some(x) => x
+      None => abort("Redexpr.User: ill-typed glob payload")
+    }
   }
   let spec : RedexprUserSpecAny = {
     intern: (ist, d) => @clib.Dyn::inj((red.ured_intern)(ist, prj_r(d)), gtag),
@@ -373,12 +379,12 @@ pub fn[R : @clib.VoCodec, G : @clib.VoCodec] RedexprUser::create(
   redexpr_user_names[tag.id()] = name
   redexpr_user_codecs.register(rtag)
   redexpr_user_codecs.register(gtag)
-  { tag, rtag }
+  { tag, rtag, }
 }
 
 ///|
 /// The names of the user reductions, by tag id.
-let redexpr_user_names : Map[Int, String] = Map([])
+let redexpr_user_names : Map[Int32, String] = Map([])
 
 ///|
 /// The codecs of the raw and glob payloads of the user reductions (a
@@ -388,7 +394,7 @@ let redexpr_user_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs::new(
 )
 
 ///|
-pub impl[L : @pretyping.GenLevel] @clib.VoCodec for UserRedExpr[L] with vo_encode(
+pub impl[L : @pretyping.GenLevel] @clib.VoCodec for UserRedExpr[L] with fn vo_encode(
   self,
   w,
 ) {
@@ -400,7 +406,7 @@ pub impl[L : @pretyping.GenLevel] @clib.VoCodec for UserRedExpr[L] with vo_encod
 }
 
 ///|
-pub impl[L : @pretyping.GenLevel] @clib.VoCodec for UserRedExpr[L] with vo_decode(
+pub impl[L : @pretyping.GenLevel] @clib.VoCodec for UserRedExpr[L] with fn vo_decode(
   r,
 ) {
   let name = r.string()
@@ -413,7 +419,7 @@ pub impl[L : @pretyping.GenLevel] @clib.VoCodec for UserRedExpr[L] with vo_decod
     r,
     name + "(" + L::level_name() + ")",
   )
-  { tag, v }
+  { tag, v, }
 }
 
 ///|
@@ -423,12 +429,12 @@ pub fn[R, G] RedexprUser::make(
   tag : UserRed[R, G],
   v : R,
 ) -> UserRedExpr[@pretyping.RLevel] {
-  { tag: tag.tag.id(), v: @clib.Dyn::inj(v, tag.rtag) }
+  { tag: tag.tag.id(), v: @clib.Dyn::inj(v, tag.rtag), }
 }
 
 ///|
 /// [User.get tag]
-fn redexpr_user_get(tag : Int) -> RedexprUserSpecAny {
+fn redexpr_user_get(tag : Int32) -> RedexprUserSpecAny {
   match redexpr_user_map.get(tag) {
     Some(d) => d
     None => abort("Not_found: Redexpr.User.get")
@@ -449,7 +455,7 @@ pub type RedExpr = RedExprGen[
   @kernel.Constr,
   @pretyping.EvaluableRef,
   @pretyping.ConstrPattern,
-  Int,
+  Int32,
   UserRedExpr[@pretyping.GLevel],
 ]
 
@@ -459,7 +465,7 @@ pub type RedExprVal = RedExprGen0[
   @kernel.Constr,
   @pretyping.EvaluableRef,
   @pretyping.ConstrPattern,
-  Int,
+  Int32,
   (Strength, @kernel.Reds),
   UserRedExpr[@pretyping.GLevel],
 ]
@@ -471,7 +477,7 @@ fn redexpr_intern_user_red_expr(
   usr : UserRedExpr[@pretyping.RLevel],
 ) -> UserRedExpr[@pretyping.GLevel] raise {
   let decl = redexpr_user_get(usr.tag)
-  { tag: usr.tag, v: (decl.intern)(ist, usr.v) }
+  { tag: usr.tag, v: (decl.intern)(ist, usr.v), }
 }
 
 ///|
@@ -481,7 +487,7 @@ pub fn subst_user_red_expr(
   usr : UserRedExpr[@pretyping.GLevel],
 ) -> UserRedExpr[@pretyping.GLevel] {
   let decl = redexpr_user_get(usr.tag)
-  { tag: usr.tag, v: (decl.subst)(subst, usr.v) }
+  { tag: usr.tag, v: (decl.subst)(subst, usr.v), }
 }
 
 ///|
@@ -574,9 +580,9 @@ fn redexpr_make_flag(
 ///|
 /// Table of custom reduction functions, not synchronized, filled via ML
 /// calls to [declare_reduction].
-let redexpr_reduction_tab : Ref[@sorted_map.SortedMap[String, ReductionFunction]] = Ref(
-  @sorted_map.SortedMap::empty(),
-)
+let redexpr_reduction_tab : Ref[
+  @sorted_map.SortedMap[String, ReductionFunction],
+] = Ref(@sorted_map.SortedMap::empty())
 
 ///|
 /// Table of custom reduction expressions, synchronized, filled by the
@@ -609,10 +615,8 @@ pub fn declare_reduction(
 fn redexpr_check_custom(e : RedExpr) -> Unit raise @lib.UserError {
   match e {
     ExtraRedExpr(s) =>
-      if !(
-          redexpr_reduction_tab.val.contains(s) ||
-          redexpr_red_expr_tab.val.contains(s)
-        ) {
+      if !(redexpr_reduction_tab.val.contains(s) ||
+        redexpr_red_expr_tab.val.contains(s)) {
         @lib.CErrors::user_err(
           @lib.str("Reference to undefined reduction expression ") +
           @lib.str(s) +
@@ -641,10 +645,9 @@ fn redexpr_decl_red_expr(s : String, e : RedExpr) -> Unit raise @lib.UserError {
 // Occurrences -------------------------------------------------------------------
 
 ///|
-fn redexpr_out_arg(x : @pretyping.OrVar[Int]) -> Int raise @lib.Anomaly {
+fn redexpr_out_arg(x : @pretyping.OrVar[Int32]) -> Int32 raise @lib.Anomaly {
   match x {
-    ArgVar(_) =>
-      @lib.CErrors::anomaly(@lib.str("Unevaluated or_var variable."))
+    ArgVar(_) => @lib.CErrors::anomaly(@lib.str("Unevaluated or_var variable."))
     ArgArg(x) => x
   }
 }
@@ -672,7 +675,7 @@ pub fn out_occurrences(
   occs : @pretyping.OccurrencesExpr,
 ) -> @pretyping.Occurrences raise {
   let occs = @pretyping.occurrences_map(
-    (l : @list.List[@pretyping.OrVar[Int]]) => l.map(redexpr_out_arg),
+    (l : @list.List[@pretyping.OrVar[Int32]]) => l.map(redexpr_out_arg),
     occs,
   )
   redexpr_check_occurrences(occs)
@@ -698,14 +701,15 @@ fn redexpr_e_red(f : ReductionFunction) -> EReductionFunction {
 /// [contextualize f o]
 fn redexpr_contextualize(
   f : ReductionFunction,
-  o : RedContext[@pretyping.EvaluableRef, @pretyping.ConstrPattern, Int],
+  o : RedContext[@pretyping.EvaluableRef, @pretyping.ConstrPattern, Int32],
 ) -> EReductionFunction raise {
   match o {
     Some((occs, c)) => {
       let l = redexpr_check_occurrences(occs)
       (env, sigma, r) => {
         let (b, c) : (Bool, @pretyping.ConstrPattern) = match c {
-          Inl(r) => (true, PRef(@pretyping.global_of_evaluable_reference(env, r)))
+          Inl(r) =>
+            (true, PRef(@pretyping.global_of_evaluable_reference(env, r)))
           Inr(c) => (false, c)
         }
         (sigma, @pretyping.contextually(b, (l, c), _ => f)(env, sigma, r))
@@ -719,9 +723,9 @@ fn redexpr_contextualize(
 let redexpr_warn_simpl_unfolding_modifiers : @lib.WarnMsg[Unit] = @lib.CWarnings::create(
   name="simpl-unfolding-modifiers",
   category=@lib.CoreCategories::tactics(),
-  (_ : Unit) => @lib.strbrk(
-    "The legacy simpl ignores constant unfolding modifiers.",
-  ),
+  (_ : Unit) => {
+    @lib.strbrk("The legacy simpl ignores constant unfolding modifiers.")
+  },
 )
 
 ///|
@@ -775,9 +779,11 @@ fn redexpr_pattern_occs(
   occs : @list.List[(@pretyping.Occurrences, @kernel.Constr)],
 ) -> EReductionFunction {
   let f = @pretyping.pattern_occs(occs)
-  (env, sigma, c) => match f(env, sigma, c) {
-    NoChange => (sigma, c)
-    Changed((sigma, c)) => (sigma, c)
+  (env, sigma, c) => {
+    match f(env, sigma, c) {
+      NoChange => (sigma, c)
+      Changed((sigma, c)) => (sigma, c)
+    }
   }
 }
 
@@ -805,24 +811,16 @@ fn redexpr_reduction_of_red_expr_val0(
     }
     Cbv((Norm, f)) =>
       (
-        redexpr_e_red((env, sigma, c) => @pretyping.cbv_norm_flags(
-          f,
-          strong=true,
-          env,
-          sigma,
-          c,
-        )),
+        redexpr_e_red((env, sigma, c) => {
+          @pretyping.cbv_norm_flags(f, strong=true, env, sigma, c)
+        }),
         DEFAULTcast,
       )
     Cbv((Head, f)) =>
       (
-        redexpr_e_red((env, sigma, c) => @pretyping.cbv_norm_flags(
-          f,
-          strong=false,
-          env,
-          sigma,
-          c,
-        )),
+        redexpr_e_red((env, sigma, c) => {
+          @pretyping.cbv_norm_flags(f, strong=false, env, sigma, c)
+        }),
         DEFAULTcast,
       )
     Cbn((w, f)) => {
@@ -842,17 +840,17 @@ fn redexpr_reduction_of_red_expr_val0(
     Unfold(ubinds) => {
       let ubinds = ubinds.map(x => (redexpr_check_occurrences(x.0), x.1))
       (
-        redexpr_e_red((env, sigma, c) => @pretyping.unfoldn(
-          ubinds, env, sigma, c,
-        )),
+        redexpr_e_red((env, sigma, c) => {
+          @pretyping.unfoldn(ubinds, env, sigma, c)
+        }),
         DEFAULTcast,
       )
     }
     Fold(cl) =>
       (
-        redexpr_e_red((env, sigma, c) => @pretyping.fold_commands(
-          cl, env, sigma, c,
-        )),
+        redexpr_e_red((env, sigma, c) => {
+          @pretyping.fold_commands(cl, env, sigma, c)
+        }),
         DEFAULTcast,
       )
     Pattern(lp) => {
@@ -933,7 +931,7 @@ fn redexpr_has_at_clause(redexp : RedExprVal) -> Bool {
 ///|
 fn redexpr_bind_red_expr_occurrences(
   occs : @pretyping.Occurrences,
-  nbcl : Int,
+  nbcl : Int32,
   redexp : RedExprVal,
 ) -> RedExprVal raise @lib.UserError {
   if occs is AllOccurrences {
@@ -997,7 +995,7 @@ fn redexpr_bind_red_expr_occurrences(
 /// [reduction_of_red_expr_val ?occs r]: [occs] is the occurrence clause and
 /// the number of clauses it applies to.
 pub fn reduction_of_red_expr_val(
-  occs? : (@pretyping.Occurrences, Int),
+  occs? : (@pretyping.Occurrences, Int32),
   r : RedExprVal,
 ) -> (EReductionFunction, @kernel.CastKind) raise {
   let r = match occs {
@@ -1014,9 +1012,7 @@ fn redexpr_subst_mps(
   subst : @kernel.Substitution,
   c : @kernel.Constr,
 ) -> @kernel.Constr {
-  @engine.of_constr(
-    @kernel.subst_mps(subst, @engine.Unsafe::to_constr(c)),
-  )
+  @engine.of_constr(@kernel.subst_mps(subst, @engine.Unsafe::to_constr(c)))
 }
 
 ///|
@@ -1028,9 +1024,9 @@ pub fn subst_red_expr(
 ) -> RedExpr raise {
   let env = @library.Global::env()
   let sigma = @engine.EvarMap::from_env(env)
-  let f : (@kernel.Constr) -> @kernel.Constr raise = c => redexpr_subst_mps(
-    subs, c,
-  )
+  let f : (@kernel.Constr) -> @kernel.Constr raise = c => {
+    redexpr_subst_mps(subs, c)
+  }
   map_red_expr_gen(
     f,
     r => @pretyping.subst_evaluable_reference(subs, r),
@@ -1042,22 +1038,23 @@ pub fn subst_red_expr(
 
 ///|
 let redexpr_in_reduction : ((Bool, String, RedExpr)) -> @library.Obj = @library.declare_object({
-  ..@library.default_object("REDUCTION"),
-  cache_function: o => redexpr_decl_red_expr(o.1, o.2),
-  load_function: (_, o) => redexpr_decl_red_expr(o.1, o.2),
-  subst_function: (subs, o) => {
-    let (b, s, e) = o
-    let e = subst_red_expr(subs, e) catch {
-      err =>
-        abort(
-          "Redexpr: substitution of a reduction expression failed: " +
-          @lib.string_of_ppcmds(@lib.CErrors::print(err)),
-        )
-    }
-    (b, s, e)
+    ..@library.default_object("REDUCTION"),
+    cache_function: o => redexpr_decl_red_expr(o.1, o.2),
+    load_function: (_, o) => redexpr_decl_red_expr(o.1, o.2),
+    subst_function: (subs, o) => {
+      let (b, s, e) = o
+      let e = subst_red_expr(subs, e) catch {
+        err =>
+          abort(
+            "Redexpr: substitution of a reduction expression failed: " +
+            @lib.string_of_ppcmds(@lib.CErrors::print(err)),
+          )
+      }
+      (b, s, e)
+    },
+    classify_function: o => if o.0 { Dispose } else { Substitute },
   },
-  classify_function: o => if o.0 { Dispose } else { Substitute },
-})
+)
 
 ///|
 /// [declare_red_expr locality s expr]: adds a custom reduction (function to

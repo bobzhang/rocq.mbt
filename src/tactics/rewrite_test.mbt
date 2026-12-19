@@ -11,11 +11,9 @@ test "rewrite: RewriteFailure printer" {
   let env = tt_setup()
   let sigma = @engine.EvarMap::from_env(env)
   let c = tt_num(1)
-  let msg = tt_err(() => raise @tactics.RewriteFailure(
-    env,
-    sigma,
-    NoOccurrenceFound(c, None),
-  ))
+  let msg = tt_err(() => {
+    raise @tactics.RewriteFailure(env, sigma, NoOccurrenceFound(c, None))
+  })
   let expected = "setoid rewrite failed: " +
     @lib.string_of_ppcmds(
       @lib.CErrors::print(
@@ -68,17 +66,17 @@ test "rewrite: Result constructors and subst" {
   }
   // the substitution maps rewt_x to Rel 1 (a term with a free de Bruijn
   // index, which must be lifted under binders) and leaves rewt_y alone
-  let subst = (id : String) => if id == "rewt_x" {
-    Some(@kernel.Constr::Rel(1))
-  } else {
-    None
+  let subst = (id : String) => {
+    if id == "rewt_x" {
+      Some(@kernel.Constr::Rel(1))
+    } else {
+      None
+    }
   }
   match @tactics.RewriteResult::subst(sigma, subst, Success(info)) {
     Success(r) => {
       assert_true(@kernel.eq_constr(r.rew_rel, info.rew_rel))
-      assert_true(
-        @kernel.eq_constr(r.rew_to, tt_app(tt_c("S"), [Rel(1)])),
-      )
+      assert_true(@kernel.eq_constr(r.rew_to, tt_app(tt_c("S"), [Rel(1)])))
       let under2 = @engine.mk_lambda(
         tt_na("n"),
         nat,
@@ -107,7 +105,7 @@ test "rewrite: Result constructors and subst" {
 test "rewrite: is_applied_rewrite_relation" {
   let env = tt_setup()
   let sigma = @engine.EvarMap::from_env(env)
-  let rels : @kernel.RelContext = { decls: @list.List([]) }
+  let rels : @kernel.RelContext = { decls: @list.List([]), }
   // Leibniz equality is never a rewrite relation
   let eq01 = tt_eq_nat(tt_num(0), tt_num(1))
   assert_true(
@@ -115,8 +113,7 @@ test "rewrite: is_applied_rewrite_relation" {
   )
   // not an application of a relation
   assert_true(
-    @tactics.is_applied_rewrite_relation(env, sigma, rels, tt_c("True"))
-    is None,
+    @tactics.is_applied_rewrite_relation(env, sigma, rels, tt_c("True")) is None,
   )
   // [le] is not a declared RewriteRelation (and without RelationClasses the
   // lookup of the class fails, which is caught)
@@ -185,18 +182,20 @@ test "rewrite: init_rewrite without Morphisms" {
     let pr = tt_run(pr, @tactics.intro())
     let h = tt_goals(pr)
     assert_true(h.has_prefix("n : nat, H : "))
-    let msg = tt_err(() => ignore(
-      tt_run(
-        pr,
-        @tactics.general_s_rewrite(
-          None,
-          true,
-          AllOccurrences,
-          (Var("H"), NoBindings),
-          new_goals=@list.List([]),
+    let msg = tt_err(() => {
+      ignore(
+        tt_run(
+          pr,
+          @tactics.general_s_rewrite(
+            None,
+            true,
+            AllOccurrences,
+            (Var("H"), NoBindings),
+            new_goals=@list.List([]),
+          ),
         ),
-      ),
-    ))
+      )
+    })
     inspect(msg, content="Tactic failure: Setoid library not loaded.")
   }
 }

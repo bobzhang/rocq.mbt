@@ -8,8 +8,8 @@ priv enum DAstState[A] {
 
 ///|
 /// A possibly delayed value ([('a, 'b) DAst.thunk]).
-pub struct DAstThunk[A] {
-  priv state : Ref[DAstState[A]]
+struct DAstThunk[A] {
+  state : Ref[DAstState[A]]
 }
 
 ///|
@@ -94,6 +94,9 @@ pub fn[A, B] DAst::with_val(self : DAst[A], f : (A) -> B raise?) -> B raise? {
 }
 
 ///|
-pub fn[A, B] DAst::with_loc_val(self : DAst[A], f : (Loc?, A) -> B raise?) -> B raise? {
+pub fn[A, B] DAst::with_loc_val(
+  self : DAst[A],
+  f : (Loc?, A) -> B raise?,
+) -> B raise? {
   f(self.loc, self.get())
 }

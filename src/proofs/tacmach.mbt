@@ -157,7 +157,10 @@ pub fn pf_hnf_type_of(
 
 ///|
 /// Tacmach.pf_compute
-pub fn pf_compute(gl : @engine.Goal, t : @kernel.Constr) -> @kernel.Constr raise {
+pub fn pf_compute(
+  gl : @engine.Goal,
+  t : @kernel.Constr,
+) -> @kernel.Constr raise {
   @pretyping.compute(pf_env(gl), project(gl), t)
 }
 

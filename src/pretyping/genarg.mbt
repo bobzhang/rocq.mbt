@@ -105,9 +105,9 @@ let argt_level_registry : @clib.DynRegistry = @clib.DynRegistry::new()
 ///|
 /// Untyped base tag ([ArgT.any]).
 #derive(Eq, Compare, Hash)
-pub struct ArgTAny {
-  priv id : Int
-  priv name : String
+struct ArgTAny {
+  id : Int32
+  name : String
 }
 
 ///|
@@ -117,17 +117,17 @@ pub fn ArgTAny::repr(self : ArgTAny) -> String {
 }
 
 ///|
-pub impl Show for ArgTAny with output(self, logger) {
+pub impl Show for ArgTAny with fn output(self, logger) {
   logger.write_string(self.name)
 }
 
 ///|
 /// Typed base tag ([('a, 'b, 'c) ArgT.tag]).
-pub struct ArgTag[R, G, T] {
-  priv any : ArgTAny
-  priv raw : @clib.DynTag[R]
-  priv glb : @clib.DynTag[G]
-  priv top : @clib.DynTag[T]
+struct ArgTag[R, G, T] {
+  any : ArgTAny
+  raw : @clib.DynTag[R]
+  glb : @clib.DynTag[G]
+  top : @clib.DynTag[T]
 }
 
 ///|
@@ -157,13 +157,13 @@ pub fn[R1, G1, T1, R2, G2, T2] ArgTag::eq(
 pub fn Genarg::argt_name(s : String) -> ArgTAny? {
   match argt_registry.name(s) {
     None => None
-    Some(id) => Some({ id, name: s })
+    Some(id) => Some({ id, name: s, })
   }
 }
 
 ///|
 /// [ArgT.dump]
-pub fn Genarg::argt_dump() -> Array[(Int, String)] {
+pub fn Genarg::argt_dump() -> Array[(Int32, String)] {
   argt_registry.dump()
 }
 
@@ -191,15 +191,15 @@ enum GenVal {
 /// Generic types ([('raw, 'glb, 'top) genarg_type]): the first parameter is
 /// the raw level type, the second the globalized level and the third the
 /// interpreted (top) level.
-pub struct GenargType[R, G, T] {
-  priv repr : ArgumentType
-  priv tag : ArgTag[R, G, T]?
-  priv raw_inj : (R) -> GenVal
-  priv raw_prj : (GenVal) -> R?
-  priv glb_inj : (G) -> GenVal
-  priv glb_prj : (GenVal) -> G?
-  priv top_inj : (T) -> GenVal
-  priv top_prj : (GenVal) -> T?
+struct GenargType[R, G, T] {
+  repr : ArgumentType
+  tag : ArgTag[R, G, T]?
+  raw_inj : (R) -> GenVal
+  raw_prj : (GenVal) -> R?
+  glb_inj : (G) -> GenVal
+  glb_prj : (GenVal) -> G?
+  top_inj : (T) -> GenVal
+  top_prj : (GenVal) -> T?
 }
 
 ///|
@@ -217,9 +217,11 @@ fn[A] base_inj(tag : @clib.DynTag[A]) -> (A) -> GenVal {
 
 ///|
 fn[A] base_prj(tag : @clib.DynTag[A]) -> (GenVal) -> A? {
-  v => match v {
-    GVBase(d) => d.prj(tag)
-    _ => None
+  v => {
+    match v {
+      GVBase(d) => d.prj(tag)
+      _ => None
+    }
   }
 }
 
@@ -230,18 +232,20 @@ fn[A] list_inj(f : (A) -> GenVal) -> (@list.List[A]) -> GenVal {
 
 ///|
 fn[A] list_prj(f : (GenVal) -> A?) -> (GenVal) -> @list.List[A]? {
-  v => match v {
-    GVList(l) => {
-      let res = []
-      for x in l {
-        match f(x) {
-          Some(y) => res.push(y)
-          None => return None
+  v => {
+    match v {
+      GVList(l) => {
+        let res = []
+        for x in l {
+          match f(x) {
+            Some(y) => res.push(y)
+            None => return None
+          }
         }
+        Some(@list.List(res))
       }
-      Some(@list.List(res))
+      _ => None
     }
-    _ => None
   }
 }
 
@@ -252,14 +256,16 @@ fn[A] opt_inj(f : (A) -> GenVal) -> (A?) -> GenVal {
 
 ///|
 fn[A] opt_prj(f : (GenVal) -> A?) -> (GenVal) -> A?? {
-  v => match v {
-    GVOpt(None) => Some(None)
-    GVOpt(Some(x)) =>
-      match f(x) {
-        Some(y) => Some(Some(y))
-        None => None
-      }
-    _ => None
+  v => {
+    match v {
+      GVOpt(None) => Some(None)
+      GVOpt(Some(x)) =>
+        match f(x) {
+          Some(y) => Some(Some(y))
+          None => None
+        }
+      _ => None
+    }
   }
 }
 
@@ -273,13 +279,15 @@ fn[A, B] pair_prj(
   f : (GenVal) -> A?,
   g : (GenVal) -> B?,
 ) -> (GenVal) -> (A, B)? {
-  v => match v {
-    GVPair(x, y) =>
-      match (f(x), g(y)) {
-        (Some(a), Some(b)) => Some((a, b))
-        _ => None
-      }
-    _ => None
+  v => {
+    match v {
+      GVPair(x, y) =>
+        match (f(x), g(y)) {
+          (Some(a), Some(b)) => Some((a, b))
+          _ => None
+        }
+      _ => None
+    }
   }
 }
 
@@ -312,8 +320,8 @@ fn[R, G : @clib.VoCodec, T] genarg_create_arg_gen(
   let top : @clib.DynTag[T] = mk_level_tag(name, "top")
   register_raw(raw)
   genarg_codecs.register(glb)
-  let any : ArgTAny = { id, name }
-  let tag = { any, raw, glb, top }
+  let any : ArgTAny = { id, name, }
+  let tag = { any, raw, glb, top, }
   {
     repr: ExtraArgType(any),
     tag: Some(tag),
@@ -492,9 +500,7 @@ pub fn Genarg::pr_argument_type(t : ArgumentType) -> @lib.Pp {
 ///|
 /// [get_arg_tag]: the base tag of an [ExtraArg] generic type; any other
 /// generic type is an anomaly ([assert false] in OCaml).
-pub fn[R, G, T] Genarg::get_arg_tag(
-  w : GenargType[R, G, T],
-) -> ArgTag[R, G, T] {
+pub fn[R, G, T] Genarg::get_arg_tag(w : GenargType[R, G, T]) -> ArgTag[R, G, T] {
   match w.tag {
     Some(t) => t
     None => abort("Assert_failure: Genarg.get_arg_tag on a non-base type")
@@ -526,21 +532,21 @@ pub enum TLevel {}
 /// error instead of an ill-typed value.
 pub trait GenLevel {
   /// The suffix of the dynamic tags of the level ("raw", "glb", "top").
-  level_name() -> String
+  fn level_name() -> String
 }
 
 ///|
-pub impl GenLevel for RLevel with level_name() {
+pub impl GenLevel for RLevel with fn level_name() {
   "raw"
 }
 
 ///|
-pub impl GenLevel for GLevel with level_name() {
+pub impl GenLevel for GLevel with fn level_name() {
   "glb"
 }
 
 ///|
-pub impl GenLevel for TLevel with level_name() {
+pub impl GenLevel for TLevel with fn level_name() {
   "top"
 }
 
@@ -557,11 +563,11 @@ pub(all) enum ArgLevel {
 ///|
 /// Generic types at a fixed level ([('a, 'l) abstract_argument_type]).
 #warnings("-unused_type_variable")
-pub struct AbstractArgumentType[A, L] {
-  priv level : ArgLevel
-  priv repr : ArgumentType
-  priv inj : (A) -> GenVal
-  priv prj : (GenVal) -> A?
+struct AbstractArgumentType[A, L] {
+  level : ArgLevel
+  repr : ArgumentType
+  inj : (A) -> GenVal
+  prj : (GenVal) -> A?
 }
 
 ///|
@@ -589,7 +595,7 @@ pub fn[A, L] AbstractArgumentType::level(
 pub fn[R, G, T] Genarg::rawwit(
   w : GenargType[R, G, T],
 ) -> AbstractArgumentType[R, RLevel] {
-  { level: Rawwit, repr: w.repr, inj: w.raw_inj, prj: w.raw_prj }
+  { level: Rawwit, repr: w.repr, inj: w.raw_inj, prj: w.raw_prj, }
 }
 
 ///|
@@ -597,7 +603,7 @@ pub fn[R, G, T] Genarg::rawwit(
 pub fn[R, G, T] Genarg::glbwit(
   w : GenargType[R, G, T],
 ) -> AbstractArgumentType[G, GLevel] {
-  { level: Glbwit, repr: w.repr, inj: w.glb_inj, prj: w.glb_prj }
+  { level: Glbwit, repr: w.repr, inj: w.glb_inj, prj: w.glb_prj, }
 }
 
 ///|
@@ -605,7 +611,7 @@ pub fn[R, G, T] Genarg::glbwit(
 pub fn[R, G, T] Genarg::topwit(
   w : GenargType[R, G, T],
 ) -> AbstractArgumentType[T, TLevel] {
-  { level: Topwit, repr: w.repr, inj: w.top_inj, prj: w.top_prj }
+  { level: Topwit, repr: w.repr, inj: w.top_inj, prj: w.top_prj, }
 }
 
 ///|
@@ -631,9 +637,9 @@ pub fn[A, L] Genarg::unquote(t : AbstractArgumentType[A, L]) -> ArgumentType {
 /// ['l generic_argument]: a value of some type at level [L] together with
 /// the representation of this type.
 #warnings("-unused_type_variable")
-pub struct GenericArgument[L] {
-  priv repr : ArgumentType
-  priv v : GenVal
+struct GenericArgument[L] {
+  repr : ArgumentType
+  v : GenVal
 }
 
 ///|
@@ -654,7 +660,7 @@ pub fn[A, L] Genarg::in_gen(
   t : AbstractArgumentType[A, L],
   x : A,
 ) -> GenericArgument[L] {
-  { repr: t.repr, v: (t.inj)(x) }
+  { repr: t.repr, v: (t.inj)(x), }
 }
 
 ///|
@@ -733,10 +739,10 @@ pub(all) enum GenArgView[L] {
 pub fn[L] GenericArgument::view(self : GenericArgument[L]) -> GenArgView[L] {
   match (self.repr, self.v) {
     (ExtraArgType(t), GVBase(_)) => GAExtra(t)
-    (ListArgType(t), GVList(l)) => GAList(t, l.map(v => { repr: t, v }))
-    (OptArgType(t), GVOpt(o)) => GAOpt(t, o.map(v => { repr: t, v }))
+    (ListArgType(t), GVList(l)) => GAList(t, l.map(v => { repr: t, v, }))
+    (OptArgType(t), GVOpt(o)) => GAOpt(t, o.map(v => { repr: t, v, }))
     (PairArgType(t1, t2), GVPair(v1, v2)) =>
-      GAPair({ repr: t1, v: v1 }, { repr: t2, v: v2 })
+      GAPair({ repr: t1, v: v1, }, { repr: t2, v: v2, })
     _ => abort("Anomaly: Genarg: ill-formed generic argument")
   }
 }
@@ -754,7 +760,7 @@ pub fn[L] Genarg::list_of_genargs(
     }
     x.v
   })
-  { repr: ListArgType(elt), v: GVList(vs) }
+  { repr: ListArgType(elt), v: GVList(vs), }
 }
 
 ///|
@@ -772,7 +778,7 @@ pub fn[L] Genarg::opt_of_genarg(
       Some(x.v)
     }
   }
-  { repr: OptArgType(elt), v: GVOpt(v) }
+  { repr: OptArgType(elt), v: GVOpt(v), }
 }
 
 ///|
@@ -781,7 +787,7 @@ pub fn[L] Genarg::pair_of_genargs(
   x : GenericArgument[L],
   y : GenericArgument[L],
 ) -> GenericArgument[L] {
-  { repr: PairArgType(x.repr, y.repr), v: GVPair(x.v, y.v) }
+  { repr: PairArgType(x.repr, y.repr), v: GVPair(x.v, y.v), }
 }
 
 // ---------------------------------------------------------------------------
@@ -793,19 +799,19 @@ pub fn[L] Genarg::pair_of_genargs(
 /// Objects are stored in an erased form [E] that works on universal values
 /// (see the header of this file); concrete registries provide typed
 /// wrappers.
-pub struct GenRegister[E] {
-  priv name : String
-  priv default : (ArgTAny) -> E?
-  priv mut map : @sorted_map.SortedMap[ArgTAny, E]
+struct GenRegister[E] {
+  name : String
+  default : (ArgTAny) -> E?
+  mut map : @sorted_map.SortedMap[ArgTAny, E]
 }
 
 ///|
 /// Create a registry; [name] is [M.name] and [default] is [M.default].
 pub fn[E] GenRegister::new(
   name : String,
-  default? : (ArgTAny) -> E? = _ => None,
+  default~ : (ArgTAny) -> E? = _ => None,
 ) -> GenRegister[E] {
-  { name, default, map: @sorted_map.SortedMap::empty() }
+  { name, default, map: @sorted_map.SortedMap::empty(), }
 }
 
 ///|
@@ -836,11 +842,7 @@ pub fn[E] GenRegister::obj_of_tag(self : GenRegister[E], name : ArgTAny) -> E {
         Some(o) => o
         None =>
           abort(
-            "Anomaly: " +
-            self.name +
-            " function not found: " +
-            name.name +
-            ".",
+            "Anomaly: " + self.name + " function not found: " + name.name + ".",
           )
       }
   }
@@ -897,12 +899,12 @@ let genarg_codecs : @clib.VoDynCodecs = @clib.VoDynCodecs::new(
 )
 
 ///|
-pub impl @clib.VoCodec for ArgTAny with vo_encode(self, w) {
+pub impl @clib.VoCodec for ArgTAny with fn vo_encode(self, w) {
   w.string(self.name)
 }
 
 ///|
-pub impl @clib.VoCodec for ArgTAny with vo_decode(r) {
+pub impl @clib.VoCodec for ArgTAny with fn vo_decode(r) {
   let name = r.string()
   match Genarg::argt_name(name) {
     Some(t) => t
@@ -971,7 +973,7 @@ fn genval_vo_decode(
 }
 
 ///|
-pub impl[L : GenLevel] @clib.VoCodec for GenericArgument[L] with vo_encode(
+pub impl[L : GenLevel] @clib.VoCodec for GenericArgument[L] with fn vo_encode(
   self,
   w,
 ) {
@@ -980,8 +982,8 @@ pub impl[L : GenLevel] @clib.VoCodec for GenericArgument[L] with vo_encode(
 }
 
 ///|
-pub impl[L : GenLevel] @clib.VoCodec for GenericArgument[L] with vo_decode(r) {
+pub impl[L : GenLevel] @clib.VoCodec for GenericArgument[L] with fn vo_decode(r) {
   let repr : ArgumentType = @clib.vo_decode(r)
   let v = genval_vo_decode(r, repr, L::level_name())
-  { repr, v }
+  { repr, v, }
 }

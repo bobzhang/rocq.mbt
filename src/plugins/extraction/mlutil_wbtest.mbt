@@ -9,17 +9,20 @@ fn test_mp() -> @kernel.ModPath {
 
 ///|
 fn test_const(name : String) -> Global {
-  { glob: ConstRef(@kernel.KerPair::make2(test_mp(), name)), inst: InfvInst::empty() }
+  {
+    glob: ConstRef(@kernel.KerPair::make2(test_mp(), name)),
+    inst: InfvInst::empty(),
+  }
 }
 
 ///|
 fn test_ind() -> @kernel.Inductive {
-  { mind: @kernel.KerPair::make2(test_mp(), "t"), idx: 0 }
+  { mind: @kernel.KerPair::make2(test_mp(), "t"), idx: 0, }
 }
 
 ///|
-fn test_cons(j : Int) -> Global {
-  { glob: ConstructRef({ ind: test_ind(), idx: j }), inst: InfvInst::empty() }
+fn test_cons(j : Int32) -> Global {
+  { glob: ConstructRef({ ind: test_ind(), idx: j, }), inst: InfvInst::empty(), }
 }
 
 ///|
@@ -72,7 +75,11 @@ test "mlutil: non-linear redex becomes a let-in" {
     MLlam(Id("x"), MLapp(f, test_list([MLrel(1), MLrel(1)]))),
     test_list([arg]),
   )
-  let expected = MLletin(Id("x"), arg, MLapp(f, test_list([MLrel(1), MLrel(1)])))
+  let expected = MLletin(
+    Id("x"),
+    arg,
+    MLapp(f, test_list([MLrel(1), MLrel(1)])),
+  )
   assert_true(eq_ml_ast(normalize(t), expected))
 }
 
@@ -81,11 +88,9 @@ test "mlutil: iota reduction" {
   let a = MLglob(test_const("a"))
   let c1 = test_cons(1)
   // match C1 a with C1 y -> y  ~>  a
-  let t = MLcase(
-    Tunknown,
-    MLcons(Tunknown, c1, test_list([a])),
-    [(@list.List([Id("y")]), Pusual(c1), MLrel(1))],
-  )
+  let t = MLcase(Tunknown, MLcons(Tunknown, c1, test_list([a])), [
+    (@list.List([Id("y")]), Pusual(c1), MLrel(1)),
+  ])
   assert_true(eq_ml_ast(normalize(t), a))
 }
 
@@ -94,14 +99,10 @@ test "mlutil: factorisation of identical constant branches" {
   let b = MLglob(test_const("b"))
   let x = MLglob(test_const("x"))
   // match x with C1 -> b | C2 -> b  ~>  b
-  let t = MLcase(
-    Tunknown,
-    x,
-    [
-      (@list.List([]), Pusual(test_cons(1)), b),
-      (@list.List([]), Pusual(test_cons(2)), b),
-    ],
-  )
+  let t = MLcase(Tunknown, x, [
+    (@list.List([]), Pusual(test_cons(1)), b),
+    (@list.List([]), Pusual(test_cons(2)), b),
+  ])
   assert_true(eq_ml_ast(normalize(t), b))
 }
 
@@ -116,10 +117,17 @@ test "mlutil: dump_unused_vars" {
 
 ///|
 test "mlutil: de Bruijn operations" {
-  assert_true(eq_ml_ast(ast_lift(2, MLlam(Dummy, MLrel(2))), MLlam(Dummy, MLrel(4))))
-  assert_true(eq_ml_ast(ast_lift(2, MLlam(Dummy, MLrel(1))), MLlam(Dummy, MLrel(1))))
   assert_true(
-    eq_ml_ast(ast_subst(MLrel(5), MLlam(Dummy, MLrel(2))), MLlam(Dummy, MLrel(6))),
+    eq_ml_ast(ast_lift(2, MLlam(Dummy, MLrel(2))), MLlam(Dummy, MLrel(4))),
+  )
+  assert_true(
+    eq_ml_ast(ast_lift(2, MLlam(Dummy, MLrel(1))), MLlam(Dummy, MLrel(1))),
+  )
+  assert_true(
+    eq_ml_ast(
+      ast_subst(MLrel(5), MLlam(Dummy, MLrel(2))),
+      MLlam(Dummy, MLrel(6)),
+    ),
   )
   assert_true(ast_occurs(1, MLlam(Dummy, MLrel(2))))
   assert_false(ast_occurs(1, MLlam(Dummy, MLrel(1))))
@@ -142,7 +150,10 @@ test "mlutil: signatures and expunge" {
     is More(Kill(Kprop), tail=Empty),
   )
   // a logical function stays a function of one dummy argument
-  let t = term_expunge(@list.List([Kill(Kprop)]), (@list.List([Id("a")]), MLrel(2)))
+  let t = term_expunge(
+    @list.List([Kill(Kprop)]),
+    (@list.List([Id("a")]), MLrel(2)),
+  )
   assert_true(eq_ml_ast(t, MLlam(Dummy, MLrel(2))))
 }
 
@@ -201,7 +212,9 @@ test "mlutil: inlining decision for strictness" {
 ///|
 test "mlutil: optimize_fix of a toplevel fixpoint" {
   // fun n -> (fix f m := f m) n
-  let fix = MLfix(0, ["f"], [MLlam(Id("m"), MLapp(MLrel(2), test_list([MLrel(1)])))])
+  let fix = MLfix(0, ["f"], [
+    MLlam(Id("m"), MLapp(MLrel(2), test_list([MLrel(1)]))),
+  ])
   let t = MLlam(Id("n"), MLapp(fix, test_list([MLrel(1)])))
   assert_true(eq_ml_ast(optimize_fix(t), fix))
 }
@@ -217,11 +230,10 @@ test "modutil: searches and signatures" {
         (
           "f",
           SEdecl(
-            Dfix(
-              [test_const("f"), test_const("g")],
-              [MLrel(1), MLrel(2)],
-              [Tunknown, Taxiom],
-            ),
+            Dfix([test_const("f"), test_const("g")], [MLrel(1), MLrel(2)], [
+              Tunknown,
+              Taxiom,
+            ]),
           ),
         ),
       ]),
@@ -245,12 +257,12 @@ test "modutil: searches and signatures" {
 /// the elements from the last one down (and so is [Global.compare] on the
 /// same reference).
 test "miniml: InfvInst.compare compares from the last element" {
-  let tf : InfvInst = { inst: [true, false] }
-  let ft : InfvInst = { inst: [false, true] }
+  let tf : InfvInst = { inst: [true, false], }
+  let ft : InfvInst = { inst: [false, true], }
   assert_eq(InfvInst::compare(tf, ft), -1)
   assert_eq(InfvInst::compare(ft, tf), 1)
-  assert_eq(InfvInst::compare({ inst: [true] }, ft), -1)
-  assert_eq(InfvInst::compare(tf, { inst: [true, false] }), 0)
+  assert_eq(InfvInst::compare({ inst: [true], }, ft), -1)
+  assert_eq(InfvInst::compare(tf, { inst: [true, false], }), 0)
   let g = test_const("c").glob
-  assert_eq(Global::compare({ glob: g, inst: tf }, { glob: g, inst: ft }), -1)
+  assert_eq(Global::compare({ glob: g, inst: tf, }, { glob: g, inst: ft, }), -1)
 }

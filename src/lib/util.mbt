@@ -51,17 +51,26 @@ pub fn[A, B] Util::eq_pair(
 }
 
 ///|
-pub fn[A, B, C, D] Util::on_pi1(f : (A) -> D raise?, t : (A, B, C)) -> (D, B, C) raise? {
+pub fn[A, B, C, D] Util::on_pi1(
+  f : (A) -> D raise?,
+  t : (A, B, C),
+) -> (D, B, C) raise? {
   (f(t.0), t.1, t.2)
 }
 
 ///|
-pub fn[A, B, C, D] Util::on_pi2(f : (B) -> D raise?, t : (A, B, C)) -> (A, D, C) raise? {
+pub fn[A, B, C, D] Util::on_pi2(
+  f : (B) -> D raise?,
+  t : (A, B, C),
+) -> (A, D, C) raise? {
   (t.0, f(t.1), t.2)
 }
 
 ///|
-pub fn[A, B, C, D] Util::on_pi3(f : (C) -> D raise?, t : (A, B, C)) -> (A, B, D) raise? {
+pub fn[A, B, C, D] Util::on_pi3(
+  f : (C) -> D raise?,
+  t : (A, B, C),
+) -> (A, B, D) raise? {
   (t.0, t.1, f(t.2))
 }
 

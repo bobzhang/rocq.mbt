@@ -33,9 +33,12 @@ test "contradiction: False, negated unit type and A / ~A in the context" {
   )
   let pr1 = tt_run(pr, @tactics.contradiction(None))
   inspect(tt_goals(pr1), content="")
-  inspect(tt_term(pr1), content=(
-    #|(fun H : False => False_ind (eq nat O (S O)) H)
-  ))
+  inspect(
+    tt_term(pr1),
+    content=(
+      #|(fun H : False => False_ind (eq nat O (S O)) H)
+    ),
+  )
   // H : ~ True (the negation of a unit type)
   let pr = tt_start(
     Prod(
@@ -46,16 +49,22 @@ test "contradiction: False, negated unit type and A / ~A in the context" {
   )
   let pr2 = tt_run(pr, @tactics.contradiction(None))
   inspect(tt_goals(pr2), content="")
-  inspect(tt_term(pr2), content=(
-    #|(fun H : not True => False_ind (eq nat O (S O)) (H I))
-  ))
+  inspect(
+    tt_term(pr2),
+    content=(
+      #|(fun H : not True => False_ind (eq nat O (S O)) (H I))
+    ),
+  )
   // a : A, na : ~ A
   let pr = tt_start(contra_t_neg_goal())
   let pr3 = tt_run(pr, @tactics.contradiction(None))
   inspect(tt_goals(pr3), content="")
-  inspect(tt_term(pr3), content=(
-    #|(fun (A : Prop) (a : A) (na : not A) => False_ind (eq nat O (S O)) (na a))
-  ))
+  inspect(
+    tt_term(pr3),
+    content=(
+      #|(fun (A : Prop) (a : A) (na : not A) => False_ind (eq nat O (S O)) (na a))
+    ),
+  )
 }
 
 ///|
@@ -91,9 +100,12 @@ test "contradiction: errors" {
     pr,
     @tactics.contradiction(Some((@engine.mk_var("na"), NoBindings))),
   )
-  inspect(tt_goals(pr1), content=(
-    #|A : Prop, na : (not A) |- A
-  ))
+  inspect(
+    tt_goals(pr1),
+    content=(
+      #|A : Prop, na : (not A) |- A
+    ),
+  )
 }
 
 ///|
@@ -116,9 +128,12 @@ test "contradiction: with a term" {
     @tactics.contradiction(Some((@engine.mk_var("a"), NoBindings))),
   )
   inspect(tt_goals(pr2), content="")
-  inspect(tt_term(pr2), content=(
-    #|(fun (A : Prop) (a : A) (na : not A) => False_ind (eq nat O (S O)) (na a))
-  ))
+  inspect(
+    tt_term(pr2),
+    content=(
+      #|(fun (A : Prop) (a : A) (na : not A) => False_ind (eq nat O (S O)) (na a))
+    ),
+  )
   // with bindings, a non-empty type is not a contradiction
   inspect(
     contra_t_run_err(
@@ -140,13 +155,20 @@ test "contradiction: with a term" {
 ///|
 test "contradiction: absurd" {
   ignore(tt_setup())
-  let goal : @kernel.Constr = Prod(tt_na("A"), @engine.mk_prop, tt_eq_nat(tt_c("O"), tt_num(1)))
+  let goal : @kernel.Constr = Prod(
+    tt_na("A"),
+    @engine.mk_prop,
+    tt_eq_nat(tt_c("O"), tt_num(1)),
+  )
   let pr = tt_run(tt_start(goal), @tactics.intro())
   let pr1 = tt_run(pr, @tactics.absurd(@engine.mk_var("A")))
-  inspect(tt_goals(pr1), content=(
-    #|A : Prop |- (not A)
-    #|A : Prop |- A
-  ))
+  inspect(
+    tt_goals(pr1),
+    content=(
+      #|A : Prop |- (not A)
+      #|A : Prop |- A
+    ),
+  )
   // absurd on a term which is not a type
   // (the type error is printed by vernac's himsg, not registered here)
   inspect(

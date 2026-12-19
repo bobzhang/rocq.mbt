@@ -6,10 +6,10 @@
 
 ///|
 /// A registry of dynamic tags ([Dyn.Make ()] in OCaml).
-pub struct DynRegistry {
-  priv names : Map[String, Int32]
-  priv by_id : Map[Int32, String]
-  priv mut next : Int32
+struct DynRegistry {
+  names : Map[String, Int32]
+  by_id : Map[Int32, String]
+  mut next : Int32
 }
 
 ///|
@@ -19,17 +19,17 @@ pub fn DynRegistry::new() -> DynRegistry {
 
 ///|
 /// Type of dynamic tags for values of type [A].
-pub struct DynTag[A] {
-  priv id : Int32
-  priv name : String
-  priv slot : Ref[A?]
+struct DynTag[A] {
+  id : Int32
+  name : String
+  slot : Ref[A?]
 }
 
 ///|
 /// Type of dynamic values.
-pub struct Dyn {
-  priv tag : Int32
-  priv store : () -> Unit
+struct Dyn {
+  tag : Int32
+  store : () -> Unit
 }
 
 ///|

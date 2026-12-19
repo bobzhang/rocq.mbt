@@ -30,8 +30,8 @@
 /// [Lexer.loc]: byte offsets in the file.
 #derive(Eq, Debug)
 struct LexLoc {
-  loc_start : Int
-  loc_end : Int
+  loc_start : Int32
+  loc_end : Int32
 }
 
 ///|
@@ -60,7 +60,7 @@ suberror LexError {
 }
 
 ///|
-impl Show for LexError with output(self, logger) {
+impl Show for LexError with fn output(self, logger) {
   match self {
     FinFichier => logger.write_string("Coqdeplib__Lexer.Fin_fichier")
     SyntaxError(_) => logger.write_string("Coqdeplib__Lexer.Syntax_error(_)")
@@ -71,19 +71,19 @@ impl Show for LexError with output(self, logger) {
 /// The part of OCaml's [Lexing.lexbuf] the lexer uses.
 struct Lexbuf {
   buf : Bytes
-  mut start_pos : Int
-  mut curr_pos : Int
+  mut start_pos : Int32
+  mut curr_pos : Int32
 }
 
 ///|
 /// [Lexing.from_string] on the contents of a file.
 fn Lexbuf::from_bytes(buf : Bytes) -> Lexbuf {
-  { buf, start_pos: 0, curr_pos: 0 }
+  { buf, start_pos: 0, curr_pos: 0, }
 }
 
 ///|
 /// The byte at [i], or [-1] at the end of the input.
-fn Lexbuf::at(self : Lexbuf, i : Int) -> Int {
+fn Lexbuf::at(self : Lexbuf, i : Int32) -> Int32 {
   if i < self.buf.length() {
     self.buf[i].to_int()
   } else {
@@ -92,13 +92,13 @@ fn Lexbuf::at(self : Lexbuf, i : Int) -> Int {
 }
 
 ///|
-fn Lexbuf::len(self : Lexbuf) -> Int {
+fn Lexbuf::len(self : Lexbuf) -> Int32 {
   self.buf.length()
 }
 
 ///|
 /// Start a new token ([lex_start_pos <- lex_curr_pos]).
-fn Lexbuf::start(self : Lexbuf) -> Int {
+fn Lexbuf::start(self : Lexbuf) -> Int32 {
   self.start_pos = self.curr_pos
   self.curr_pos
 }
@@ -119,13 +119,13 @@ fn Lexbuf::lexeme_unquoted(self : Lexbuf) -> String {
 
 ///|
 /// [space = [' ' '\t' '\n' '\r']]
-fn is_space(c : Int) -> Bool {
+fn is_space(c : Int32) -> Bool {
   c == ' ' || c == '\t' || c == '\n' || c == '\r'
 }
 
 ///|
 /// The first character of [coq_ident].
-fn is_ident_start(c : Int) -> Bool {
+fn is_ident_start(c : Int32) -> Bool {
   (c >= 'A' && c <= 'Z') ||
   (c >= 'a' && c <= 'z') ||
   c == '_' ||
@@ -134,18 +134,18 @@ fn is_ident_start(c : Int) -> Bool {
 
 ///|
 /// The other characters of [coq_ident].
-fn is_ident_char(c : Int) -> Bool {
+fn is_ident_char(c : Int32) -> Bool {
   is_ident_start(c) || c == '\'' || (c >= '0' && c <= '9')
 }
 
 ///|
-fn is_digit(c : Int) -> Bool {
+fn is_digit(c : Int32) -> Bool {
   c >= '0' && c <= '9'
 }
 
 ///|
 /// Does the literal [s] (ASCII) occur at [i]?
-fn Lexbuf::lit(self : Lexbuf, i : Int, s : String) -> Bool {
+fn Lexbuf::lit(self : Lexbuf, i : Int32, s : String) -> Bool {
   if i + s.length() > self.len() {
     return false
   }
@@ -159,7 +159,7 @@ fn Lexbuf::lit(self : Lexbuf, i : Int, s : String) -> Bool {
 
 ///|
 /// [space*] from [i] (greedy): the position after it.
-fn Lexbuf::spaces(self : Lexbuf, i : Int) -> Int {
+fn Lexbuf::spaces(self : Lexbuf, i : Int32) -> Int32 {
   let mut j = i
   while is_space(self.at(j)) {
     j = j + 1
@@ -169,7 +169,7 @@ fn Lexbuf::spaces(self : Lexbuf, i : Int) -> Int {
 
 ///|
 /// [space+] from [i]: the position after it.
-fn Lexbuf::spaces1(self : Lexbuf, i : Int) -> Int? {
+fn Lexbuf::spaces1(self : Lexbuf, i : Int32) -> Int32? {
   let j = self.spaces(i)
   if j > i {
     Some(j)
@@ -180,7 +180,7 @@ fn Lexbuf::spaces1(self : Lexbuf, i : Int) -> Int? {
 
 ///|
 /// [coq_ident] from [i]: the position after it.
-fn Lexbuf::ident(self : Lexbuf, i : Int) -> Int? {
+fn Lexbuf::ident(self : Lexbuf, i : Int32) -> Int32? {
   if !is_ident_start(self.at(i)) {
     return None
   }
@@ -193,7 +193,7 @@ fn Lexbuf::ident(self : Lexbuf, i : Int) -> Int? {
 
 ///|
 /// [dot = '.' ( space+ | eof)] from [i]: the position after it.
-fn Lexbuf::dot(self : Lexbuf, i : Int) -> Int? {
+fn Lexbuf::dot(self : Lexbuf, i : Int32) -> Int32? {
   if self.at(i) != '.' {
     return None
   }
@@ -206,7 +206,7 @@ fn Lexbuf::dot(self : Lexbuf, i : Int) -> Int? {
 ///|
 /// [ '"' [^ '"']* '"' ] (or [+] when [nonempty]) from [i]: the position
 /// after it.
-fn Lexbuf::quoted(self : Lexbuf, i : Int, nonempty~ : Bool = false) -> Int? {
+fn Lexbuf::quoted(self : Lexbuf, i : Int32, nonempty~ : Bool = false) -> Int32? {
   if self.at(i) != '"' {
     return None
   }
@@ -233,7 +233,7 @@ priv enum Part {
 /// Match the sequence [parts] from [i] (each [+] is greedy, which is the
 /// only possible match since what follows it never starts with the same
 /// class): the position after it.
-fn Lexbuf::seq(self : Lexbuf, i : Int, parts : Array[Part]) -> Int? {
+fn Lexbuf::seq(self : Lexbuf, i : Int32, parts : Array[Part]) -> Int32? {
   let mut j = i
   for part in parts {
     match part {
@@ -278,7 +278,7 @@ fn Lexbuf::backtrack(self : Lexbuf) -> Unit {
 ///|
 /// [loc lexbuf]
 fn Lexbuf::loc(self : Lexbuf) -> LexLoc {
-  { loc_start: self.start_pos, loc_end: self.curr_pos }
+  { loc_start: self.start_pos, loc_end: self.curr_pos, }
 }
 
 ///|
@@ -481,7 +481,7 @@ fn extra_dep_rule(lb : Lexbuf, from : Array[String]) -> CoqToken raise {
 /// The rule [("Import" | "Export") space* ("-" space*)? ((space | "(") as
 /// p)] from [i]: the position after its longest match, and whether [p] is
 /// ['('].
-fn Lexbuf::import_export(self : Lexbuf, i : Int) -> (Int, Bool)? {
+fn Lexbuf::import_export(self : Lexbuf, i : Int32) -> (Int32, Bool)? {
   if !(self.lit(i, "Import") || self.lit(i, "Export")) {
     return None
   }
@@ -603,12 +603,14 @@ fn comment(lb : Lexbuf) -> Unit raise LexError {
       if c1 == '\\' {
         let c2 = lb.at(p + 2)
         // "'" '\\' ['\\' '\'' 'n' 't' 'b' 'r'] "'"
-        if (c2 == '\\' ||
-          c2 == '\'' ||
-          c2 == 'n' ||
-          c2 == 't' ||
-          c2 == 'b' ||
-          c2 == 'r') &&
+        if (
+            c2 == '\\' ||
+            c2 == '\'' ||
+            c2 == 'n' ||
+            c2 == 't' ||
+            c2 == 'b' ||
+            c2 == 'r'
+          ) &&
           lb.at(p + 3) == '\'' {
           lb.curr_pos = p + 4
           continue
@@ -697,7 +699,7 @@ fn require_file(lb : Lexbuf, from : Array[String]?) -> CoqToken raise LexError {
       let loc_start = lb.start_pos
       let name = coq_qual_id_tail(lb, [lb.get_ident()])
       let loc_end = lb.curr_pos
-      let qid = coq_qual_id_list(lb, [({ loc_start, loc_end }, name)])
+      let qid = coq_qual_id_list(lb, [({ loc_start, loc_end, }, name)])
       parse_dot(lb)
       return Require(from, qid)
     }
@@ -713,7 +715,7 @@ fn require_file(lb : Lexbuf, from : Array[String]?) -> CoqToken raise LexError {
 /// [fast_skip_to_dot]: the first position from [curr] that may stop the
 /// skipping: ['.'], ['"'], or ['('] followed by ['*'] or by the end of the
 /// buffer.
-fn Lexbuf::ignore_to_dot(self : Lexbuf, curr : Int) -> Int {
+fn Lexbuf::ignore_to_dot(self : Lexbuf, curr : Int32) -> Int32 {
   let len = self.len()
   let mut curr = curr
   while curr < len {
@@ -814,7 +816,10 @@ fn parse_dot(lb : Lexbuf) -> Unit raise LexError {
 ///|
 /// [rule coq_qual_id_tail module_name] ([module_name] in order, not
 /// reversed).
-fn coq_qual_id_tail(lb : Lexbuf, module_name : Array[String]) -> Array[String] raise LexError {
+fn coq_qual_id_tail(
+  lb : Lexbuf,
+  module_name : Array[String],
+) -> Array[String] raise LexError {
   while true {
     let p = lb.start()
     if lb.lit(p, "(*") {
@@ -869,7 +874,7 @@ fn coq_qual_id_list(
       let loc_start = lb.start_pos
       let name = coq_qual_id_tail(lb, [lb.get_ident()])
       let loc_end = lb.curr_pos
-      module_names.push(({ loc_start, loc_end }, name))
+      module_names.push(({ loc_start, loc_end, }, name))
       continue
     }
     if p >= lb.len() {

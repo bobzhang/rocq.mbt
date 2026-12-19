@@ -101,13 +101,11 @@ pub fn pattern_extension(
       Evar(e, args) => (e, args)
       _ => q.in_hole
     }
-    { in_hole, in_func: nf(q.in_func), in_patt: nf(q.in_patt) }
+    { in_hole, in_func: nf(q.in_func), in_patt: nf(q.in_patt), }
   }
-  let in_terms = (q : InPattern) => @list.List([
-    @engine.mk_evar(q.in_hole),
-    q.in_func,
-    q.in_patt,
-  ])
+  let in_terms = (q : InPattern) => {
+    @list.List([@engine.mk_evar(q.in_hole), q.in_func, q.in_patt])
+  }
   let (pext_pat, terms) : (
     SsrPattern[InPattern, @kernel.Constr],
     @list.List[@kernel.Constr],
@@ -153,7 +151,7 @@ pub fn extend_pattern(
   sigma : @engine.EvarMap,
   pext : PatternExtension,
 ) -> Pattern raise {
-  { pat_sigma: extend_evar_map(sigma, pext.pext_ext), pat_pat: pext.pext_pat }
+  { pat_sigma: extend_evar_map(sigma, pext.pext_ext), pat_pat: pext.pext_pat, }
 }
 
 ///|
@@ -215,7 +213,7 @@ pub fn mk_term(
   c : @interp.ConstrExpr,
   ist : @ltac.InterpSign?,
 ) -> Cpattern {
-  { kind: k, pattern: (mk_r_hole, Some(c)), interpretation: ist }
+  { kind: k, pattern: (mk_r_hole, Some(c)), interpretation: ist, }
 }
 
 ///|
@@ -228,9 +226,9 @@ pub fn mk_lterm(c : @interp.ConstrExpr, ist : @ltac.InterpSign?) -> Cpattern {
 /// [glob_ssrterm gs t]
 fn glob_ssrterm(gs : @interp.GlobSign, t : Cpattern) -> Cpattern raise {
   match t {
-    { kind, pattern: (_, Some(c)), interpretation: None } => {
+    { kind, pattern: (_, Some(c)), interpretation: None, } => {
       let x = @ltac.intern_constr(gs, c)
-      { kind, pattern: (x.0, Some(c)), interpretation: None }
+      { kind, pattern: (x.0, Some(c)), interpretation: None, }
     }
     ct => ct
   }
@@ -246,21 +244,23 @@ fn combineCG(
     @pretyping.GlobConstrR,
   ],
 ) -> Cpattern raise {
-  let mk_ist = (i1 : @ltac.InterpSign?, i2 : @ltac.InterpSign?) => match
-    (i1, i2) {
-    (None, Some(i)) => Some(i)
-    (Some(i), None) => Some(i)
-    (None, None) => None
-    (Some(i), Some(j)) if physical_equal(i, j) => Some(i)
-    _ => @lib.anomaly(@lib.str("combineCG: different ist"))
+  let mk_ist = (i1 : @ltac.InterpSign?, i2 : @ltac.InterpSign?) => {
+    match (i1, i2) {
+      (None, Some(i)) => Some(i)
+      (Some(i), None) => Some(i)
+      (None, None) => None
+      (Some(i), Some(j)) if physical_equal(i, j) => Some(i)
+      _ => @lib.anomaly(@lib.str("combineCG: different ist"))
+    }
   }
   match (t1, t2) {
     (
-      { kind: x, pattern: (t1, None), interpretation: i1 },
+      { kind: x, pattern: (t1, None), interpretation: i1, },
       { pattern: (t2, None), interpretation: i2, .. },
-    ) => { kind: x, pattern: (g(t1, t2), None), interpretation: mk_ist(i1, i2) }
+    ) =>
+      { kind: x, pattern: (g(t1, t2), None), interpretation: mk_ist(i1, i2), }
     (
-      { kind: x, pattern: (_, Some(t1)), interpretation: i1 },
+      { kind: x, pattern: (_, Some(t1)), interpretation: i1, },
       { pattern: (_, Some(t2)), interpretation: i2, .. },
     ) =>
       {
@@ -292,7 +292,9 @@ fn loc_ofCG(t : Cpattern) -> @lib.Loc? {
 ///   Reserved Notation "( a 'as' b 'in' c )" (at level 0).
 pub fn glob_cpattern(gs : @interp.GlobSign, p : Cpattern) -> Cpattern raise {
   pp(() => @lib.str("globbing pattern: ") + pr_term(p))
-  let glob = (x : @interp.ConstrExpr) => glob_ssrterm(gs, mk_lterm(x, None)).pattern
+  let glob = (x : @interp.ConstrExpr) => {
+    glob_ssrterm(gs, mk_lterm(x, None)).pattern
+  }
   let encode = (
     k : SsrTermKind,
     s : String,
@@ -302,7 +304,10 @@ pub fn glob_cpattern(gs : @interp.GlobSign, p : Cpattern) -> Cpattern raise {
     {
       kind: k,
       pattern: (
-        mk_r_cast(mk_r_hole, mk_r_lambda(name, mk_r_hole, mk_r_app(mk_r_hole, l))),
+        mk_r_cast(
+          mk_r_hole,
+          mk_r_lambda(name, mk_r_hole, mk_r_app(mk_r_hole, l)),
+        ),
         None,
       ),
       interpretation: None,
@@ -313,8 +318,10 @@ pub fn glob_cpattern(gs : @interp.GlobSign, p : Cpattern) -> Cpattern raise {
     let n = @kernel.Name::Name(dest_c_var(t1))
     glob(mk_c_cast(mk_c_hole, mk_c_lambda(n, mk_c_hole, t2))).0
   }
-  let check_var = (t2 : @interp.ConstrExpr) => if !is_c_var(t2) {
-    loc_error(@interp.constr_loc(t2), "Only identifiers are allowed here")
+  let check_var = (t2 : @interp.ConstrExpr) => {
+    if !is_c_var(t2) {
+      loc_error(@interp.constr_loc(t2), "Only identifiers are allowed here")
+    }
   }
   match p {
     { pattern: (_, None), .. } as x => x
@@ -329,8 +336,11 @@ pub fn glob_cpattern(gs : @interp.GlobSign, p : Cpattern) -> Cpattern raise {
       match t.v {
         CNotation(
           _,
-          { ntn_entry: InConstrEntry, ntn_key: "( _ in _ )" },
-          More(NtnTypeArg(NtnTypeArgConstr(t1)), tail=More(NtnTypeArg(NtnTypeArgConstr(t2)), tail=Empty))
+          { ntn_entry: InConstrEntry, ntn_key: "( _ in _ )", },
+          More(
+            NtnTypeArg(NtnTypeArgConstr(t1)),
+            tail=More(NtnTypeArg(NtnTypeArgConstr(t2)), tail=Empty),
+          ),
         ) =>
           (fn() raise {
             // [match glob t1, glob t2 with]: the scrutinee of a match on a
@@ -355,8 +365,14 @@ pub fn glob_cpattern(gs : @interp.GlobSign, p : Cpattern) -> Cpattern raise {
           }
         CNotation(
           _,
-          { ntn_entry: InConstrEntry, ntn_key: "( _ in _ in _ )" },
-          More(NtnTypeArg(NtnTypeArgConstr(t1)), tail=More(NtnTypeArg(NtnTypeArgConstr(t2)), tail=More(NtnTypeArg(NtnTypeArgConstr(t3)), tail=Empty)))
+          { ntn_entry: InConstrEntry, ntn_key: "( _ in _ in _ )", },
+          More(
+            NtnTypeArg(NtnTypeArgConstr(t1)),
+            tail=More(
+              NtnTypeArg(NtnTypeArgConstr(t2)),
+              tail=More(NtnTypeArg(NtnTypeArgConstr(t3)), tail=Empty),
+            ),
+          ),
         ) => {
           check_var(t2)
           // the list is evaluated from the right
@@ -365,16 +381,25 @@ pub fn glob_cpattern(gs : @interp.GlobSign, p : Cpattern) -> Cpattern raise {
         }
         CNotation(
           _,
-          { ntn_entry: InConstrEntry, ntn_key: "( _ as _ )" },
-          More(NtnTypeArg(NtnTypeArgConstr(t1)), tail=More(NtnTypeArg(NtnTypeArgConstr(t2)), tail=Empty))
+          { ntn_entry: InConstrEntry, ntn_key: "( _ as _ )", },
+          More(
+            NtnTypeArg(NtnTypeArgConstr(t1)),
+            tail=More(NtnTypeArg(NtnTypeArgConstr(t2)), tail=Empty),
+          ),
         ) => {
           let g2 = glob(t2).0
           encode(k, "As", @list.List([glob(t1).0, g2]))
         }
         CNotation(
           _,
-          { ntn_entry: InConstrEntry, ntn_key: "( _ as _ in _ )" },
-          More(NtnTypeArg(NtnTypeArgConstr(t1)), tail=More(NtnTypeArg(NtnTypeArgConstr(t2)), tail=More(NtnTypeArg(NtnTypeArgConstr(t3)), tail=Empty)))
+          { ntn_entry: InConstrEntry, ntn_key: "( _ as _ in _ )", },
+          More(
+            NtnTypeArg(NtnTypeArgConstr(t1)),
+            tail=More(
+              NtnTypeArg(NtnTypeArgConstr(t2)),
+              tail=More(NtnTypeArg(NtnTypeArgConstr(t3)), tail=Empty),
+            ),
+          ),
         ) => {
           check_var(t2)
           let b = bind_in(t2, t3)
@@ -442,8 +467,10 @@ pub fn subst_rpattern(s : @kernel.Substitution, p : Rpattern) -> Rpattern {
     In_T(t) => In_T(subst_ssrterm(s, t))
     X_In_T(p) => X_In_T(subst_in_pattern(s, p))
     In_X_In_T(p) => In_X_In_T(subst_in_pattern(s, p))
-    E_In_X_In_T(e, p) => E_In_X_In_T(subst_ssrterm(s, e), subst_in_pattern(s, p))
-    E_As_X_In_T(e, p) => E_As_X_In_T(subst_ssrterm(s, e), subst_in_pattern(s, p))
+    E_In_X_In_T(e, p) =>
+      E_In_X_In_T(subst_ssrterm(s, e), subst_in_pattern(s, p))
+    E_As_X_In_T(e, p) =>
+      E_As_X_In_T(subst_ssrterm(s, e), subst_in_pattern(s, p))
   }
 }
 
@@ -451,7 +478,7 @@ pub fn subst_rpattern(s : @kernel.Substitution, p : Rpattern) -> Rpattern {
 /// The first [interp_ssrterm ist t] of ssrmatching.ml (shadowed upstream
 /// by the 4-argument [interp_ssrterm]).
 fn interp_ssrterm0(ist : @ltac.InterpSign, t : Cpattern) -> Cpattern {
-  { kind: t.kind, pattern: t.pattern, interpretation: Some(ist) }
+  { kind: t.kind, pattern: t.pattern, interpretation: Some(ist), }
 }
 
 ///|
@@ -472,8 +499,10 @@ fn interp_rpattern_ist(s : @ltac.InterpSign, p : Rpattern) -> Rpattern {
     In_T(t) => In_T(interp_ssrterm0(s, t))
     X_In_T(p) => X_In_T(interp_inpattern(s, p))
     In_X_In_T(p) => In_X_In_T(interp_inpattern(s, p))
-    E_In_X_In_T(e, p) => E_In_X_In_T(interp_ssrterm0(s, e), interp_inpattern(s, p))
-    E_As_X_In_T(e, p) => E_As_X_In_T(interp_ssrterm0(s, e), interp_inpattern(s, p))
+    E_In_X_In_T(e, p) =>
+      E_In_X_In_T(interp_ssrterm0(s, e), interp_inpattern(s, p))
+    E_As_X_In_T(e, p) =>
+      E_As_X_In_T(interp_ssrterm0(s, e), interp_inpattern(s, p))
   }
 }
 
@@ -577,7 +606,11 @@ pub fn interp_term(
 
 ///|
 /// [thin id sigma goal]
-fn thin(id : String, sigma : @engine.EvarMap, goal : Int) -> @engine.EvarMap raise {
+fn thin(
+  id : String,
+  sigma : @engine.EvarMap,
+  goal : Int32,
+) -> @engine.EvarMap raise {
   let ids = @sorted_set.SortedSet::singleton(id)
   let evi = sigma.find_undefined(goal)
   let env = @engine.evar_filtered_env(@library.Global::env(), evi)
@@ -587,7 +620,9 @@ fn thin(id : String, sigma : @engine.EvarMap, goal : Int) -> @engine.EvarMap rai
     // Why can this get called with an unknown id?
     Some((sigma, env.named_context_val(), cl))
   } else {
-    Some(@engine.clear_hyps_in_evi(env, sigma, env.named_context_val(), cl, ids)) catch {
+    Some(
+      @engine.clear_hyps_in_evi(env, sigma, env.named_context_val(), cl, ids),
+    ) catch {
       e if @lib.Loc::strip(e) is @engine.ClearDependencyError(_) => None
       e => raise e
     }
@@ -605,10 +640,9 @@ fn thin(id : String, sigma : @engine.EvarMap, goal : Int) -> @engine.EvarMap rai
       )
       let sigma = sigma.remove_future_goal(evk)
       let sigma = sigma.transfer_name(goal, evk)
-      let proof = @engine.mk_evar((
-        evk,
-        @engine.evar_identity_subst(sigma.find_undefined(evk)),
-      ))
+      let proof = @engine.mk_evar(
+        (evk, @engine.evar_identity_subst(sigma.find_undefined(evk))),
+      )
       sigma.define(goal, proof)
     }
   }
@@ -624,24 +658,22 @@ fn decode_pattern(
 ) -> DPattern raise {
   pp(() => @lib.str("interpreting: ") + pr_rpattern(red))
   let xInT : (String, Cpattern) -> DPattern raise = (x, y) => X_In_T((x, y))
-  let inXInT : (String, Cpattern) -> DPattern raise = (x, y) => In_X_In_T((
-    x, y,
-  ))
+  let inXInT : (String, Cpattern) -> DPattern raise = (x, y) => {
+    In_X_In_T((x, y))
+  }
   let inT : (Cpattern) -> DPattern raise = x => In_T(x)
-  let eInXInT : (Cpattern) -> (String, Cpattern) -> DPattern raise = e => (
-    x,
-    t,
-  ) => E_In_X_In_T(e, (x, t))
-  let eAsXInT : (Cpattern) -> (String, Cpattern) -> DPattern raise = e => (
-    x,
-    t,
-  ) => E_As_X_In_T(e, (x, t))
+  let eInXInT : (Cpattern) -> (String, Cpattern) -> DPattern raise = e => {
+    (x, t) => E_In_X_In_T(e, (x, t))
+  }
+  let eAsXInT : (Cpattern) -> (String, Cpattern) -> DPattern raise = e => {
+    (x, t) => E_As_X_In_T(e, (x, t))
+  }
   // [mkG ?(k=NoFlag) x ist]: [k] is explicit
   let mkG = (
     k : SsrTermKind,
     x : @lib.DAst[@pretyping.GlobConstrR],
     ist : @ltac.InterpSign?,
-  ) => ({ kind: k, pattern: (x, None), interpretation: ist } : Cpattern)
+  ) => ({ kind: k, pattern: (x, None), interpretation: ist, } : Cpattern)
   // [decode t ?reccall f g]: [reccall] is explicit
   let decode = (
     t : Cpattern,
@@ -655,7 +687,7 @@ fn decode_pattern(
       match it.get() {
         GCast(t2, Some(DEFAULTcast), c) if is_g_hole(t2) && is_g_lambda(c) => {
           let (x, c) = dest_g_lambda(c)
-          f(x, { kind: NoFlag, pattern: (c, None), interpretation: ist })
+          f(x, { kind: NoFlag, pattern: (c, None), interpretation: ist, })
         }
         GVar(id) if (match ist {
             Some(ist) => ist.lfun.contains(id)
@@ -690,41 +722,46 @@ fn decode_pattern(
     f : (String, Cpattern) -> DPattern raise,
     g : (Cpattern) -> DPattern raise,
   ) => decode(mkG(NoFlag, t, ist), None, f, g)
-  let bad_enc = (id : String) => @lib.anomaly(
-    @lib.str("bad encoding for pattern ") + @lib.str(id) + @lib.str("."),
-  )
+  let bad_enc = (id : String) => {
+    @lib.anomaly(
+      @lib.str("bad encoding for pattern ") + @lib.str(id) + @lib.str("."),
+    )
+  }
   let t_ : (Cpattern) -> DPattern raise = x => T(x)
   fn decode_red(red : Rpattern) -> DPattern raise {
     match red {
-      T({ kind: k, pattern: (t, None), interpretation: ist }) =>
+      T({ kind: k, pattern: (t, None), interpretation: ist, }) =>
         match t.get() {
           GCast(c, Some(DEFAULTcast), t) if is_g_hole(c) &&
-            {
+            ({
               let (id, _) = dest_g_lambda(t)
               id.length() > 8 && id.has_prefix("_ssrpat_")
-            } => {
+            }) => {
             let (id, t) = dest_g_lambda(t)
             let len = id.length()
             match (id.exact_view(start=8, end=len).to_owned(), t.get()) {
               ("In", GApp(_, More(t, tail=Empty))) =>
                 decodeG(ist, t, xInT, x => T(x))
               ("In", GApp(_, More(e, tail=More(t, tail=Empty)))) =>
-                decodeG(ist, t, eInXInT(mkG(NoFlag, e, ist)), x => xInT(
-                  id_of_Cterm(mkG(NoFlag, e, ist)),
-                  x,
-                ))
-              ("In", GApp(_, More(e, tail=More(t, tail=More(e_in_t, tail=Empty))))) =>
-                decodeG(ist, t, eInXInT(mkG(NoFlag, e, ist)), _ => decodeG(
-                  ist,
-                  e_in_t,
-                  xInT,
-                  _ => abort("Ssrmatching.decode_pattern: assert false"),
-                ))
+                decodeG(ist, t, eInXInT(mkG(NoFlag, e, ist)), x => {
+                  xInT(id_of_Cterm(mkG(NoFlag, e, ist)), x)
+                })
+              (
+                "In",
+                GApp(_, More(e, tail=More(t, tail=More(e_in_t, tail=Empty)))),
+              ) =>
+                decodeG(ist, t, eInXInT(mkG(NoFlag, e, ist)), _ => {
+                  decodeG(ist, e_in_t, xInT, _ => {
+                    abort("Ssrmatching.decode_pattern: assert false")
+                  })
+                })
               ("As", GApp(_, More(e, tail=More(t, tail=Empty)))) =>
-                decodeG(ist, t, eAsXInT(mkG(NoFlag, e, ist)), _ => loc_error(
-                  @pretyping.loc_of_glob_constr(t),
-                  "Only patterns of the form X in T are allowed here",
-                ))
+                decodeG(ist, t, eAsXInT(mkG(NoFlag, e, ist)), _ => {
+                  loc_error(
+                    @pretyping.loc_of_glob_constr(t),
+                    "Only patterns of the form X in T are allowed here",
+                  )
+                })
               _ => bad_enc(id)
             }
           }
@@ -755,15 +792,17 @@ fn add_pattern_type(
 ) -> DPattern raise {
   let (ty, ist) = tyist
   let ist_of = (x : Cpattern) => x.interpretation
-  let mkG = (x : @lib.DAst[@pretyping.GlobConstrR], ist : @ltac.InterpSign?) => (
-    { kind: NoFlag, pattern: (x, None), interpretation: ist } : Cpattern)
-  let ty : Cpattern = { kind: NoFlag, pattern: ty, interpretation: Some(ist) }
-  let mk_c_cast_at = (loc : @lib.Loc?) => (
-    t : @interp.ConstrExpr,
-    ty : @interp.ConstrExpr,
-  ) => match loc {
-    Some(loc) => mk_c_cast(loc~, t, ty)
-    None => mk_c_cast(t, ty)
+  let mkG = (x : @lib.DAst[@pretyping.GlobConstrR], ist : @ltac.InterpSign?) => {
+    ({ kind: NoFlag, pattern: (x, None), interpretation: ist, } : Cpattern)
+  }
+  let ty : Cpattern = { kind: NoFlag, pattern: ty, interpretation: Some(ist), }
+  let mk_c_cast_at = (loc : @lib.Loc?) => {
+    (t : @interp.ConstrExpr, ty : @interp.ConstrExpr) => {
+      match loc {
+        Some(loc) => mk_c_cast(loc~, t, ty)
+        None => mk_c_cast(t, ty)
+      }
+    }
   }
   let red : DPattern = match red {
     T(t) => T(combineCG(t, ty, mk_c_cast_at(loc_ofCG(t)), mk_r_cast))
@@ -773,11 +812,17 @@ fn add_pattern_type(
     }
     E_In_X_In_T(e, (x, t)) => {
       let ty = mkG(pf_intern_term(env, sigma0, ty), ist_of(ty))
-      E_In_X_In_T(combineCG(e, ty, mk_c_cast_at(loc_ofCG(t)), mk_r_cast), (x, t))
+      E_In_X_In_T(
+        combineCG(e, ty, mk_c_cast_at(loc_ofCG(t)), mk_r_cast),
+        (x, t),
+      )
     }
     E_As_X_In_T(e, (x, t)) => {
       let ty = mkG(pf_intern_term(env, sigma0, ty), ist_of(ty))
-      E_As_X_In_T(combineCG(e, ty, mk_c_cast_at(loc_ofCG(t)), mk_r_cast), (x, t))
+      E_As_X_In_T(
+        combineCG(e, ty, mk_c_cast_at(loc_ofCG(t)), mk_r_cast),
+        (x, t),
+      )
     }
     red => red
   }
@@ -819,22 +864,24 @@ fn cleanup_XinE(
 ) -> @engine.EvarMap raise {
   let h_k = h.0
   // handle rename if x is already used
-  let (to_clean, update) : (Ref[String?], (Int) -> Unit raise) = {
+  let (to_clean, update) : (Ref[String?], (Int32) -> Unit raise) = {
     let ctx = @engine.named_context(env)
     let len = ctx.length()
     let name : Ref[String?] = Ref(None)
     (fn() raise {
       let _ = named_lookup(x, ctx)
-      let update : (Int) -> Unit raise = k => if name.val is None {
-        let evi = sigma.find(k)
-        let nctx = @engine.evar_context(evi)
-        let nlen = nctx.length()
-        if nlen > len {
-          name.val = Some(
-            named_decl_id(
-              nctx.nth(nlen - len - 1).unwrap_or_else(() => abort("List.nth")),
-            ),
-          )
+      let update : (Int32) -> Unit raise = k => {
+        if name.val is None {
+          let evi = sigma.find(k)
+          let nctx = @engine.evar_context(evi)
+          let nlen = nctx.length()
+          if nlen > len {
+            name.val = Some(
+              named_decl_id(
+                nctx.nth(nlen - len - 1).unwrap_or_else(() => abort("List.nth")),
+              ),
+            )
+          }
         }
       }
       (name, update)
@@ -844,7 +891,10 @@ fn cleanup_XinE(
     }
   }
   let new_evars = {
-    fn aux(acc : @list.List[Int], t : @kernel.Constr) -> @list.List[Int] raise {
+    fn aux(
+      acc : @list.List[Int32],
+      t : @kernel.Constr,
+    ) -> @list.List[Int32] raise {
       match @engine.kind(sigma, t) {
         Evar(k, _) =>
           if k == h_k || acc.contains(k) || sigma0.mem(k) {
@@ -859,15 +909,17 @@ fn cleanup_XinE(
 
     aux(@list.List([]), rp)
   }
-  new_evars.fold(init=sigma, (sigma, e) => if sigma.is_defined(e) {
-    // clear may be recursive
-    sigma
-  } else {
-    match to_clean.val {
-      None => sigma
-      Some(name) => {
-        pp(() => @printing.pr_id(name))
-        thin(name, sigma, e)
+  new_evars.fold(init=sigma, (sigma, e) => {
+    if sigma.is_defined(e) {
+      // clear may be recursive
+      sigma
+    } else {
+      match to_clean.val {
+        None => sigma
+        Some(name) => {
+          pp(() => @printing.pr_id(name))
+          thin(name, sigma, e)
+        }
       }
     }
   })
@@ -895,7 +947,7 @@ fn mk_in_pattern(
   let h = @engine.dest_evar(sigma, h)
   let sigma = cleanup_XinE(env, sigma0, h, x, rp0, sigma)
   let rp = @engine.Vars::subst1(@engine.mk_evar(h), @engine.nf_evar(sigma, rp0))
-  let in_pat = { in_hole: h, in_patt: rp, in_func: rp0 }
+  let in_pat = { in_hole: h, in_patt: rp, in_func: rp0, }
   (sigma, in_pat)
 }
 
@@ -917,11 +969,11 @@ fn interp_pattern(
   match red {
     T(t) => {
       let (sigma, t) = interp_term(env, sigma0, t)
-      { pat_sigma: sigma, pat_pat: T(t) }
+      { pat_sigma: sigma, pat_pat: T(t), }
     }
     In_T(t) => {
       let (sigma, t) = interp_term(env, sigma0, t)
-      { pat_sigma: sigma, pat_pat: In_T(t) }
+      { pat_sigma: sigma, pat_pat: In_T(t), }
     }
     X_In_T(p) | In_X_In_T(p) | E_In_X_In_T(_, p) | E_As_X_In_T(_, p) => {
       let (sigma, in_pat) = mk_in_pattern(env, sigma0, p)
@@ -939,7 +991,7 @@ fn interp_pattern(
         }
         T(_) | In_T(_) => abort("Ssrmatching.interp_pattern: assert false")
       }
-      { pat_sigma: sigma, pat_pat: p }
+      { pat_sigma: sigma, pat_pat: p, }
     }
   }
 }
@@ -999,7 +1051,7 @@ pub fn eval_pattern(
   occ : Occ,
   do_subst : Subst,
 ) -> (@kernel.Constr, @engine.UState) raise {
-  let rigid = (ev : Int) => sigma0.mem(ev)
+  let rigid = (ev : Int32) => sigma0.mem(ev)
   let unify_HO = (
     env : @kernel.Env,
     sigma : @engine.EvarMap,
@@ -1013,11 +1065,11 @@ pub fn eval_pattern(
     }
     unify_HO_gen(flags~, env, sigma, t1, t2)
   }
-  let fs = (sigma : @engine.EvarMap, x : @kernel.Constr) => @engine.nf_evar(
-    sigma, x,
-  )
+  let fs = (sigma : @engine.EvarMap, x : @kernel.Constr) => {
+    @engine.nf_evar(sigma, x)
+  }
   let pop_evar = (sigma : @engine.EvarMap, p0 : InPattern) => {
-    let { in_hole: (e, args), in_patt: p, in_func: fp } = p0
+    let { in_hole: (e, args), in_patt: p, in_func: fp, } = p0
     let e_def = sigma.find(e)
     let e_body = match @engine.evar_body(e_def) {
       EvarDefined(c) => c
@@ -1040,7 +1092,7 @@ pub fn eval_pattern(
   }
   let mk_upat_for = (
     hack : Bool,
-    rigid : (Int) -> Bool,
+    rigid : (Int32) -> Bool,
     sigma_t : (@engine.EvarMap, @kernel.Constr),
   ) => {
     let (sigma, t) = sigma_t
@@ -1056,7 +1108,7 @@ pub fn eval_pattern(
   }
   match pattern {
     None => do_subst(env0, sigma0.ustate(), concl0, concl0, 1)
-    Some({ pat_sigma: sigma, pat_pat: T(rp) | In_T(rp) }) => {
+    Some({ pat_sigma: sigma, pat_pat: T(rp) | In_T(rp), }) => {
       let rp = fs(sigma, rp)
       let ise = sigma.create_evar_defs()
       let occ = match pattern {
@@ -1064,17 +1116,12 @@ pub fn eval_pattern(
         _ => noindex
       }
       let rp = mk_upat_for(false, rigid, (ise, rp))
-      let (find_T, end_T) = mk_tpattern_matcher(
-        raise_NoMatch?,
-        sigma0,
-        occ,
-        rp,
-      )
+      let (find_T, end_T) = mk_tpattern_matcher(raise_NoMatch?, sigma0, occ, rp)
       let (concl, us) = find_T(env0, sigma.ustate(), concl0, 1, do_subst)
       let _ = end_T()
       (concl, us)
     }
-    Some({ pat_sigma: sigma, pat_pat: X_In_T(p) | In_X_In_T(p) }) => {
+    Some({ pat_sigma: sigma, pat_pat: X_In_T(p) | In_X_In_T(p), }) => {
       let p0 = p
       let { in_hole: hole, in_patt: p, .. } = p0
       let p = fs(sigma, p)
@@ -1104,16 +1151,16 @@ pub fn eval_pattern(
         let sigma = sigma.set_ustate(us)
         let p_sigma = unify_HO(env, sigma, c, p)
         let (p, e_body) = pop_evar(p_sigma, p0)
-        let (c, us) = find_X(env, p_sigma.ustate(), p, h, (env, us, _, c2, h2) => do_subst(
-          env, us, e_body, c2, h2,
-        ))
+        let (c, us) = find_X(env, p_sigma.ustate(), p, h, (env, us, _, c2, h2) => {
+          do_subst(env, us, e_body, c2, h2)
+        })
         (fs(p_sigma, c), us)
       })
       let _ = end_X()
       let _ = end_T()
       (concl, us)
     }
-    Some({ pat_sigma: sigma, pat_pat: E_In_X_In_T(e, p) }) => {
+    Some({ pat_sigma: sigma, pat_pat: E_In_X_In_T(e, p), }) => {
       let p0 = p
       let { in_hole: hole, in_patt: p, .. } = p0
       let e = fs(sigma, e)
@@ -1136,9 +1183,9 @@ pub fn eval_pattern(
         let sigma = sigma.set_ustate(us)
         let p_sigma = unify_HO(env, sigma, c, p)
         let (p, e_body) = pop_evar(p_sigma, p0)
-        let (c, us) = find_X(env, p_sigma.ustate(), p, h, (env, us, _, _, h) => find_E(
-          env, us, e_body, h, do_subst,
-        ))
+        let (c, us) = find_X(env, p_sigma.ustate(), p, h, (env, us, _, _, h) => {
+          find_E(env, us, e_body, h, do_subst)
+        })
         (fs(p_sigma, c), us)
       })
       let _ = end_E()
@@ -1146,9 +1193,9 @@ pub fn eval_pattern(
       let _ = end_T()
       (concl, us)
     }
-    Some({ pat_sigma: sigma, pat_pat: E_As_X_In_T(e, p) }) => {
+    Some({ pat_sigma: sigma, pat_pat: E_As_X_In_T(e, p), }) => {
       let p0 = p
-      let { in_hole: hole, in_patt: p, in_func: fp } = p0
+      let { in_hole: hole, in_patt: p, in_func: fp, } = p0
       let e = fs(sigma, e)
       let p = fs(sigma, p)
       let hole = @engine.mk_evar(hole)
@@ -1158,10 +1205,11 @@ pub fn eval_pattern(
       // universe that is never bounded from below, which could prevent
       // minimizing the universes of the goal ([e] is unified with the
       // instance of [X] below anyway).
-      let rp = mk_upat_for(true, rigid, (
-        sigma,
-        fs(sigma, @engine.Vars::subst1(e, fp)),
-      ))
+      let rp = mk_upat_for(
+        true,
+        rigid,
+        (sigma, fs(sigma, @engine.Vars::subst1(e, fp))),
+      )
       let (find_TE, end_TE) = mk_tpattern_matcher(sigma0, noindex, rp)
       let holep = mk_upat_for(false, ev => sigma.mem(ev), (sigma, hole))
       let (find_X, end_X) = mk_tpattern_matcher(sigma, occ, holep)
@@ -1225,7 +1273,7 @@ pub fn fill_occ_pattern(
   cl : @kernel.Constr,
   pat : Pattern,
   occ : Occ,
-  h : Int,
+  h : Int32,
 ) -> ((@kernel.Constr, @engine.UState), @kernel.Constr) raise {
   let (do_make_rel, occ) = if occ == Some((true, @list.List([]))) {
     (false, Some((false, @list.List([1]))))
@@ -1237,7 +1285,15 @@ pub fn fill_occ_pattern(
     do_once(r, () => c)
     (if do_make_rel { @engine.mk_rel(h2 + h - 1) } else { c }, us)
   }
-  let (cl, us) = eval_pattern(raise_NoMatch?, env, sigma, cl, Some(pat), occ, find_R)
+  let (cl, us) = eval_pattern(
+    raise_NoMatch?,
+    env,
+    sigma,
+    cl,
+    Some(pat),
+    occ,
+    find_R,
+  )
   let e = match r.val {
     None => redex_of_pattern_nf(env, pat).0
     Some(x) => x
@@ -1283,10 +1339,10 @@ fn pf_fill_occ(
   sigma0 : @engine.EvarMap,
   p : @kernel.Constr,
   sigma_t : (@engine.EvarMap, @kernel.Constr),
-  h : Int,
+  h : Int32,
 ) -> (Bool, @engine.EvarMap, @kernel.Constr, @kernel.Constr, @kernel.Constr) raise {
   let (sigma, t) = sigma_t
-  let rigid = (ev : Int) => sigma0.mem(ev)
+  let rigid = (ev : Int32) => sigma0.mem(ev)
   let u = mk_tpattern(
     rigid~,
     env,
@@ -1296,10 +1352,9 @@ fn pf_fill_occ(
     empty_tpatterns(sigma.create_evar_defs()),
   )
   let (find_U, end_U) = mk_tpattern_matcher(raise_NoMatch=true, sigma0, occ, u)
-  let (concl, us) = find_U(env, sigma.ustate(), concl, h, (_, us, _, _, n) => (
-    @engine.mk_rel(n),
-    us,
-  ))
+  let (concl, us) = find_U(env, sigma.ustate(), concl, h, (_, us, _, _, n) => {
+    (@engine.mk_rel(n), us)
+  })
   let (rdx, _, (c, sigma, p)) = end_U()
   (c, sigma.set_ustate(us), p, concl, rdx)
 }
@@ -1399,7 +1454,10 @@ fn ssrpatterntac(arg : Rpattern) -> @engine.Tactic[Unit] {
     let sigma = sigma0.set_ustate(uc)
     let (sigma, tty) = @pretyping.type_of(env, sigma, t)
     let concl = @engine.mk_letin(
-      @kernel.BinderAnnot::make(Name("selected"), @engine.ERelevance::relevant()),
+      @kernel.BinderAnnot::make(
+        Name("selected"),
+        @engine.ERelevance::relevant(),
+      ),
       t,
       tty,
       concl_x,
@@ -1437,7 +1495,7 @@ fn init_ssrmatching_2() -> Unit {
       (
         @list.List([@kernel.Name::Name("pattern")]),
         @lib.CAst::make(
-          TacML({ mltac_name: name, mltac_index: 0 }, @list.List([])),
+          TacML({ mltac_name: name, mltac_index: 0, }, @list.List([])),
         ),
       ),
     ),
@@ -1457,14 +1515,17 @@ pub fn ssrinstancesof(arg : Cpattern) -> @engine.Tactic[Unit] {
     let sigma = gl.sigma()
     let concl = gl.concl()
     let concl = @engine.nf_evar(sigma, concl)
-    let { pat_sigma: sigma0, pat_pat: cpat } = interp_cpattern(
-      env, sigma, arg, None,
+    let { pat_sigma: sigma0, pat_pat: cpat, } = interp_cpattern(
+      env,
+      sigma,
+      arg,
+      None,
     )
     let pat = match cpat {
       T(x) => x
       _ => errorstrm(@lib.str("Not supported"))
     }
-    let rigid = (ev : Int) => sigma.mem(ev)
+    let rigid = (ev : Int32) => sigma.mem(ev)
     let tpat = mk_tpattern(rigid~, env, pat, L2R, pat, empty_tpatterns(sigma0))
     let find = find_all_instances(sigma, tpat)
     let print : Subst = (env, us, p, c, _) => {

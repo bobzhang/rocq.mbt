@@ -59,25 +59,27 @@ pub(all) suberror AnomalyInConversion {
 
 ///|
 fn init_reductionops() -> Unit {
-  @lib.CErrors::register_handler(e => match e {
-    AnomalyInConversion(e) =>
-      Some(
-        @lib.str("Conversion test raised an anomaly:") +
-        @lib.spc() +
-        @lib.CErrors::print(e),
-      )
-    _ => None
+  @lib.CErrors::register_handler(e => {
+    match e {
+      AnomalyInConversion(e) =>
+        Some(
+          @lib.str("Conversion test raised an anomaly:") +
+          @lib.spc() +
+          @lib.CErrors::print(e),
+        )
+      _ => None
+    }
   })
 }
 
 ///|
 /// [meta_handler]
 pub(all) struct MetaHandler {
-  meta_value : (Int) -> @kernel.Constr?
+  meta_value : (Int32) -> @kernel.Constr?
 }
 
 ///|
-fn safe_meta_value(metas : MetaHandler?, ev : Int) -> @kernel.Constr? {
+fn safe_meta_value(metas : MetaHandler?, ev : Int32) -> @kernel.Constr? {
   match metas {
     None => None
     Some(f) => (f.meta_value)(ev)
@@ -187,8 +189,8 @@ pub fn set_reduction_effect(
 /// [ReductionBehaviour.when_flags]
 #derive(Eq, Debug)
 pub(all) struct WhenFlags {
-  recargs : @list.List[Int]
-  nargs : Int?
+  recargs : @list.List[Int32]
+  nargs : Int32?
 }
 
 ///|
@@ -201,12 +203,12 @@ pub(all) enum ReductionBehaviour {
 }
 
 ///|
-fn more_args_when(k : Int, w : WhenFlags) -> WhenFlags {
-  { nargs: w.nargs.map(n => n + k), recargs: w.recargs.map(n => n + k) }
+fn more_args_when(k : Int32, w : WhenFlags) -> WhenFlags {
+  { nargs: w.nargs.map(n => n + k), recargs: w.recargs.map(n => n + k), }
 }
 
 ///|
-fn more_args(k : Int, b : ReductionBehaviour) -> ReductionBehaviour {
+fn more_args(k : Int32, b : ReductionBehaviour) -> ReductionBehaviour {
   match b {
     NeverUnfold => NeverUnfold
     UnfoldWhen(x) => UnfoldWhen(more_args_when(k, x))
@@ -227,24 +229,24 @@ pub(all) struct ReductionBehaviourDb {
 ///|
 let red_behaviour_table : Ref[ReductionBehaviourDb] = @library.Summary::ref_(
   name="reductionbehaviour",
-  { never: @kernel.Pred::empty(), tbl: @sorted_map.SortedMap::empty() },
+  { never: @kernel.Pred::empty(), tbl: @sorted_map.SortedMap::empty(), },
 )
 
 ///|
 fn red_behaviour_load(
-  _i : Int,
+  _i : Int32,
   o : (Bool, (@kernel.Constant, ReductionBehaviour?)),
 ) -> Unit {
   let (r, b) = o.1
-  let { never, tbl } = red_behaviour_table.val
+  let { never, tbl, } = red_behaviour_table.val
   // [never] is a [Cpred] (canonical names), [tbl] a [QConstant.Map]
   // (canonized keys)
   let rc = r.canonical
   let r = r.canonize()
   red_behaviour_table.val = match b {
-    None => { never: never.remove(rc), tbl: tbl.remove(r) }
-    Some(NeverUnfold) => { never: never.add(rc), tbl: tbl.remove(r) }
-    Some(b) => { never: never.remove(rc), tbl: tbl.insert(r, b) }
+    None => { never: never.remove(rc), tbl: tbl.remove(r), }
+    Some(NeverUnfold) => { never: never.add(rc), tbl: tbl.remove(r), }
+    Some(b) => { never: never.remove(rc), tbl: tbl.insert(r, b), }
   }
 }
 
@@ -270,21 +272,22 @@ fn red_behaviour_discharge(
 
 ///|
 let in_red_behaviour : ((Bool, (@kernel.Constant, ReductionBehaviour?))) -> @clib.Dyn = @library.declare_object({
-  ..@library.default_object("REDUCTIONBEHAVIOUR"),
-  load_function: (i, o) => red_behaviour_load(i, o),
-  cache_function: o => red_behaviour_load(1, o),
-  classify_function: o => if o.0 { Dispose } else { Substitute },
-  subst_function: (subst, orig) => {
-    let (local_, (r, o)) = orig
-    let r2 = @kernel.subst_constant(subst, r)
-    if physical_equal(r2, r) {
-      orig
-    } else {
-      (local_, (r2, o))
-    }
+    ..@library.default_object("REDUCTIONBEHAVIOUR"),
+    load_function: (i, o) => red_behaviour_load(i, o),
+    cache_function: o => red_behaviour_load(1, o),
+    classify_function: o => if o.0 { Dispose } else { Substitute },
+    subst_function: (subst, orig) => {
+      let (local_, (r, o)) = orig
+      let r2 = @kernel.subst_constant(subst, r)
+      if physical_equal(r2, r) {
+        orig
+      } else {
+        (local_, (r2, o))
+      }
+    },
+    discharge_function: red_behaviour_discharge,
   },
-  discharge_function: red_behaviour_discharge,
-})
+)
 
 ///|
 /// [ReductionBehaviour.set ~local r b]
@@ -314,16 +317,16 @@ fn red_behaviour_print_from_db(
   table : ReductionBehaviourDb,
   r : @kernel.Constant,
 ) -> @lib.Pp raise {
-  let pr_global = () => @library.Nametab::pr_global_env(
-    @sorted_set.SortedSet::empty(),
-    ConstRef(r),
-  )
+  let pr_global = () => {
+    @library.Nametab::pr_global_env(@sorted_set.SortedSet::empty(), ConstRef(r))
+  }
   match ReductionBehaviour::get_from_db(table, r) {
     None => @lib.mt()
     Some(b) => {
       let pp_nomatch = @lib.spc() +
         @lib.str("but avoid exposing match constructs")
-      let pp_recargs = (recargs : @list.List[Int]) => @lib.spc() +
+      let pp_recargs = (recargs : @list.List[Int32]) => {
+        @lib.spc() +
         @lib.str("when the ") +
         @lib.pr_enum(x => @lib.pr_nth(x + 1), recargs) +
         @lib.str(@clib.CString::plural(recargs.length(), " argument")) +
@@ -338,25 +341,30 @@ fn red_behaviour_print_from_db(
           ),
         ) +
         @lib.str(" to a constructor")
-      let pp_nargs = (nargs : Int) => @lib.spc() +
+      }
+      let pp_nargs = (nargs : Int32) => {
+        @lib.spc() +
         @lib.str("when applied to ") +
         @lib.int(nargs) +
         @lib.str(@clib.CString::plural(nargs, " argument"))
-      let pp_when = (w : WhenFlags) => match w {
-        { recargs: Empty, nargs: Some(0) } =>
-          @lib.str("always unfold ") + pr_global()
-        { recargs: Empty, nargs: Some(n) } =>
-          @lib.str("unfold ") + pr_global() + pp_nargs(n)
-        { recargs: Empty, nargs: None } => @lib.str("unfold ") + pr_global()
-        { recargs, nargs: Some(n) } if n >
-          recargs.fold(init=0, (m, x) => if x > m { x } else { m }) =>
-          @lib.str("unfold ") +
-          pr_global() +
-          pp_recargs(recargs) +
-          @lib.str(" and") +
-          pp_nargs(n)
-        { recargs, .. } =>
-          @lib.str("unfold ") + pr_global() + pp_recargs(recargs)
+      }
+      let pp_when = (w : WhenFlags) => {
+        match w {
+          { recargs: Empty, nargs: Some(0), } =>
+            @lib.str("always unfold ") + pr_global()
+          { recargs: Empty, nargs: Some(n), } =>
+            @lib.str("unfold ") + pr_global() + pp_nargs(n)
+          { recargs: Empty, nargs: None, } => @lib.str("unfold ") + pr_global()
+          { recargs, nargs: Some(n), } if n >
+            recargs.fold(init=0, (m, x) => if x > m { x } else { m }) =>
+            @lib.str("unfold ") +
+            pr_global() +
+            pp_recargs(recargs) +
+            @lib.str(" and") +
+            pp_nargs(n)
+          { recargs, .. } =>
+            @lib.str("unfold ") + pr_global() + pp_recargs(recargs)
+        }
       }
       let pp_behavior = match b {
         NeverUnfold => @lib.str("never unfold ") + pr_global()
@@ -377,7 +385,7 @@ pub fn ReductionBehaviourDb::get() -> ReductionBehaviourDb {
 ///|
 /// [ReductionBehaviour.Db.empty]
 pub fn ReductionBehaviourDb::empty() -> ReductionBehaviourDb {
-  { never: @kernel.Pred::empty(), tbl: @sorted_map.SortedMap::empty() }
+  { never: @kernel.Pred::empty(), tbl: @sorted_map.SortedMap::empty(), }
 }
 
 ///|
@@ -432,14 +440,14 @@ pub fn mk_case_stk(
   iv : @kernel.CaseInvert,
   brs : Array[@kernel.CaseBranch],
 ) -> CaseStk {
-  { ci, u, pms, ret, iv, brs }
+  { ci, u, pms, ret, iv, brs, }
 }
 
 ///|
 /// [Stack.member]. [SApp(i, a, j)] is the app node of the arguments
 /// [a[i..j]] (invariant: [i <= j]; the array is never reallocated).
 pub(all) enum StackMember {
-  SApp(Int, Array[@kernel.Constr], Int)
+  SApp(Int32, Array[@kernel.Constr], Int32)
   SCase(CaseStk)
   SProj(@kernel.Projection, @kernel.Relevance)
   SFix(@kernel.Fixpoint, @list.List[StackMember])
@@ -447,7 +455,7 @@ pub(all) enum StackMember {
     @kernel.CPrimitive,
     (@kernel.Constant, @kernel.Instance),
     @list.List[StackMember],
-    @list.List[@kernel.ArgKind]
+    @list.List[@kernel.ArgKind],
   )
 }
 
@@ -459,9 +467,9 @@ pub type Stack = @list.List[StackMember]
 /// [Stack.pr_app_node]
 pub fn stack_pr_app_node(
   pr : (@kernel.Constr) -> @lib.Pp,
-  i : Int,
+  i : Int32,
   a : Array[@kernel.Constr],
-  j : Int,
+  j : Int32,
 ) -> @lib.Pp {
   @lib.surround(@lib.prvect_with_sep(@lib.pr_comma, pr, a[i:j + 1]))
 }
@@ -476,7 +484,11 @@ fn stack_pr_member(
     SApp(i, a, j) => @lib.str("ZApp") + stack_pr_app_node(pr_c, i, a, j)
     SCase(cs) =>
       @lib.str("ZCase(") +
-      @lib.prvect_with_sep(@lib.pr_bar, (b : @kernel.CaseBranch) => pr_c(b.body), cs.brs) +
+      @lib.prvect_with_sep(
+        @lib.pr_bar,
+        (b : @kernel.CaseBranch) => pr_c(b.body),
+        cs.brs,
+      ) +
       @lib.str(")")
     SProj(p, _) =>
       @lib.str("ZProj(") +
@@ -500,7 +512,11 @@ fn stack_pr_member(
 ///|
 /// [Stack.pr]
 pub fn stack_pr(pr_c : (@kernel.Constr) -> @lib.Pp, l : Stack) -> @lib.Pp {
-  @lib.prlist_with_sep(@lib.pr_semicolon, x => @lib.hov(1, stack_pr_member(pr_c, x)), l)
+  @lib.prlist_with_sep(
+    @lib.pr_semicolon,
+    x => @lib.hov(1, stack_pr_member(pr_c, x)),
+    l,
+  )
 }
 
 ///|
@@ -542,9 +558,9 @@ pub fn stack_decomp_rev(s : Stack) -> (@kernel.Constr, Stack)? {
 
 ///|
 fn stack_decomp_node_last(
-  i : Int,
+  i : Int32,
   l : Array[@kernel.Constr],
-  j : Int,
+  j : Int32,
   sk : Stack,
 ) -> (@kernel.Constr, Stack) {
   if i < j {
@@ -557,19 +573,23 @@ fn stack_decomp_node_last(
 ///|
 /// [Stack.compare_shape]
 pub fn stack_compare_shape(stk1 : Stack, stk2 : Stack) -> Bool {
-  fn compare_rec(bal : Int, stk1 : Stack, stk2 : Stack) -> Bool {
+  fn compare_rec(bal : Int32, stk1 : Stack, stk2 : Stack) -> Bool {
     match (stk1, stk2) {
       (Empty, Empty) => bal == 0
-      (More(SApp(i, _, j), tail=s1), _) => compare_rec(bal + j + 1 - i, s1, stk2)
-      (_, More(SApp(i, _, j), tail=s2)) => compare_rec(bal - j - 1 + i, stk1, s2)
+      (More(SApp(i, _, j), tail=s1), _) =>
+        compare_rec(bal + j + 1 - i, s1, stk2)
+      (_, More(SApp(i, _, j), tail=s2)) =>
+        compare_rec(bal - j - 1 + i, stk1, s2)
       (More(SCase(_), tail=s1), More(SCase(_), tail=s2)) =>
         bal == 0 && compare_rec(0, s1, s2)
       (More(SProj(_), tail=s1), More(SProj(_), tail=s2)) =>
         bal == 0 && compare_rec(0, s1, s2)
       (More(SFix(_, a1), tail=s1), More(SFix(_, a2), tail=s2)) =>
         bal == 0 && compare_rec(0, a1, a2) && compare_rec(0, s1, s2)
-      (More(SPrimitive(_, _, a1, _), tail=s1), More(SPrimitive(_, _, a2, _), tail=s2)) =>
-        bal == 0 && compare_rec(0, a1, a2) && compare_rec(0, s1, s2)
+      (
+        More(SPrimitive(_, _, a1, _), tail=s1),
+        More(SPrimitive(_, _, a2, _), tail=s2),
+      ) => bal == 0 && compare_rec(0, a1, a2) && compare_rec(0, s1, s2)
       _ => false
     }
   }
@@ -658,7 +678,7 @@ pub fn stack_append_app_list(
 
 ///|
 /// [Stack.args_size]
-pub fn stack_args_size(s : Stack) -> Int {
+pub fn stack_args_size(s : Stack) -> Int32 {
   let mut n = 0
   let mut s = s
   while s is More(SApp(i, _, j), tail=rest) {
@@ -684,7 +704,10 @@ pub fn stack_strip_app(s : Stack) -> (Stack, Stack) {
 ///|
 /// [Stack.strip_n_app n s]: the first [n] arguments, the [n+1]-th one and
 /// the remaining stack, if there are enough arguments.
-pub fn stack_strip_n_app(n : Int, s : Stack) -> (Stack, @kernel.Constr, Stack)? {
+pub fn stack_strip_n_app(
+  n : Int32,
+  s : Stack,
+) -> (Stack, @kernel.Constr, Stack)? {
   let out = []
   let mut n = n
   let mut s = s
@@ -723,22 +746,22 @@ pub fn stack_decomp(s : Stack) -> (@kernel.Constr, Stack)? {
 ///|
 /// [Stack.not_purely_applicative]
 pub fn stack_not_purely_applicative(args : Stack) -> Bool {
-  args.any(m => match m {
-    SFix(_) | SCase(_) | SProj(_) => true
-    SApp(_) | SPrimitive(_) => false
+  args.any(m => {
+    match m {
+      SFix(_) | SCase(_) | SProj(_) => true
+      SApp(_) | SPrimitive(_) => false
+    }
   })
 }
 
 ///|
 /// [Stack.list_of_app_stack s]: [Some] of the arguments if [s] is purely
 /// applicative.
-pub fn stack_list_of_app_stack(
-  s : Stack,
-) -> @list.List[@kernel.Constr]? {
+pub fn stack_list_of_app_stack(s : Stack) -> @list.List[@kernel.Constr]? {
   let out = []
   let mut s = s
   while s is More(SApp(i, a, j), tail=rest) {
-    for k in i..=j {
+    for k in i..<=j {
       out.push(a[k])
     }
     s = rest
@@ -752,7 +775,7 @@ pub fn stack_list_of_app_stack(
 ///|
 /// [Stack.tail n s]: drop [n] arguments; raises [Invalid_argument] when [s]
 /// has fewer.
-pub fn stack_tail(n0 : Int, s0 : Stack) -> Stack raise {
+pub fn stack_tail(n0 : Int32, s0 : Stack) -> Stack raise {
   let mut n = n0
   let mut s = s0
   while n != 0 {
@@ -775,7 +798,7 @@ pub fn stack_tail(n0 : Int, s0 : Stack) -> Stack raise {
 
 ///|
 /// [Stack.nth s p] ([None] for OCaml's [Not_found]).
-pub fn stack_nth(s : Stack, p : Int) -> @kernel.Constr? {
+pub fn stack_nth(s : Stack, p : Int32) -> @kernel.Constr? {
   match stack_strip_n_app(p, s) {
     Some((_, el, _)) => Some(el)
     None => None
@@ -784,7 +807,10 @@ pub fn stack_nth(s : Stack, p : Int) -> @kernel.Constr? {
 
 ///|
 /// [Stack.zip sigma (f, s)]
-pub fn stack_zip(sigma : @engine.EvarMap, fs : (@kernel.Constr, Stack)) -> @kernel.Constr {
+pub fn stack_zip(
+  sigma : @engine.EvarMap,
+  fs : (@kernel.Constr, Stack),
+) -> @kernel.Constr {
   let (f0, s0) = fs
   let mut f = f0
   let mut s = s0
@@ -878,7 +904,11 @@ pub type State = (@kernel.Constr, Stack)
 
 ///|
 /// [pr_state env sigma (tm, sk)]
-pub fn pr_state(env : @kernel.Env, sigma : @engine.EvarMap, s : State) -> @lib.Pp {
+pub fn pr_state(
+  env : @kernel.Env,
+  sigma : @engine.EvarMap,
+  s : State,
+) -> @lib.Pp {
   let pr = c => @engine.Internal::print_constr_env(env, sigma, c)
   @lib.h(pr(s.0) + @lib.str("|") + @lib.cut() + stack_pr(pr, s.1))
 }
@@ -946,7 +976,7 @@ pub fn contract_cofix(
   let nbodies = bodies.length()
   let closure = Array::makei(nbodies, j => {
     let ind = nbodies - j - 1
-    @engine.mk_cofix({ index: ind, decl: cofix.decl })
+    @engine.mk_cofix({ index: ind, decl: cofix.decl, })
   })
   @kernel.substl(closure, bodies[cofix.index])
 }
@@ -972,7 +1002,7 @@ pub fn contract_fix(
   let nbodies = fix.recindxs.length()
   let closure = Array::makei(nbodies, j => {
     let ind = nbodies - j - 1
-    @engine.mk_fix({ recindxs: fix.recindxs, index: ind, decl: fix.decl })
+    @engine.mk_fix({ recindxs: fix.recindxs, index: ind, decl: fix.decl, })
   })
   @kernel.substl(closure, fix.decl.bodies[fix.index])
 }
@@ -1001,21 +1031,29 @@ fn cnative_entries(
   sigma : @engine.EvarMap,
 ) -> @kernel.NativeEntries[@kernel.Constr] {
   {
-    get_int: e => match @engine.kind(sigma, e) {
-      Int(i) => Some(i)
-      _ => None
+    get_int: e => {
+      match @engine.kind(sigma, e) {
+        Int(i) => Some(i)
+        _ => None
+      }
     },
-    get_float: e => match @engine.kind(sigma, e) {
-      Float(f) => Some(f)
-      _ => None
+    get_float: e => {
+      match @engine.kind(sigma, e) {
+        Float(f) => Some(f)
+        _ => None
+      }
     },
-    get_string: e => match @engine.kind(sigma, e) {
-      String(s) => Some(s)
-      _ => None
+    get_string: e => {
+      match @engine.kind(sigma, e) {
+        String(s) => Some(s)
+        _ => None
+      }
     },
-    get_parray: e => match @engine.kind(sigma, e) {
-      Array(_, t, def, _) => Some((0, @kernel.Parray::of_array(t, def)))
-      _ => None
+    get_parray: e => {
+      match @engine.kind(sigma, e) {
+        Array(_, t, def, _) => Some((0, @kernel.Parray::of_array(t, def)))
+        _ => None
+      }
     },
     trivial_lift: _ => true,
     lift: (_, v) => v,
@@ -1048,11 +1086,15 @@ fn cnative_entries(
     mk_flt: env => cnative_construct(@kernel.get_f_cmp_constructors(env).1),
     mk_feq: env => cnative_construct(@kernel.get_f_cmp_constructors(env).0),
     mk_fgt: env => cnative_construct(@kernel.get_f_cmp_constructors(env).2),
-    mk_fnot_comparable: env => cnative_construct(
-      @kernel.get_f_cmp_constructors(env).3,
-    ),
-    mk_pnormal: env => cnative_construct(@kernel.get_f_class_constructors(env)[0]),
-    mk_nnormal: env => cnative_construct(@kernel.get_f_class_constructors(env)[1]),
+    mk_fnot_comparable: env => {
+      cnative_construct(@kernel.get_f_cmp_constructors(env).3)
+    },
+    mk_pnormal: env => {
+      cnative_construct(@kernel.get_f_class_constructors(env)[0])
+    },
+    mk_nnormal: env => {
+      cnative_construct(@kernel.get_f_class_constructors(env)[1])
+    },
     mk_psubn: env => cnative_construct(@kernel.get_f_class_constructors(env)[2]),
     mk_nsubn: env => cnative_construct(@kernel.get_f_class_constructors(env)[3]),
     mk_pzero: env => cnative_construct(@kernel.get_f_class_constructors(env)[4]),
@@ -1119,7 +1161,7 @@ priv struct EPSubst {
 }
 
 ///|
-fn epsubst_make(n : (Int, Int, Int)) -> EPSubst {
+fn epsubst_make(n : (Int32, Int32, Int32)) -> EPSubst {
   {
     terms: Array::make(n.0, None),
     quals: Array::make(n.1, None),
@@ -1128,7 +1170,7 @@ fn epsubst_make(n : (Int, Int, Int)) -> EPSubst {
 }
 
 ///|
-fn[A] epsubst_write_once(a : Array[A?], i : Int, v : A) -> Array[A?] {
+fn[A] epsubst_write_once(a : Array[A?], i : Int32, v : A) -> Array[A?] {
   guard a[i] is None else { abort("Partial_subst: already set") }
   let a = a.copy()
   a[i] = Some(v)
@@ -1136,39 +1178,41 @@ fn[A] epsubst_write_once(a : Array[A?], i : Int, v : A) -> Array[A?] {
 }
 
 ///|
-fn EPSubst::add_term(self : EPSubst, i : Int, t : @kernel.Constr) -> EPSubst {
-  { ..self, terms: epsubst_write_once(self.terms, i - 1, t) }
+fn EPSubst::add_term(self : EPSubst, i : Int32, t : @kernel.Constr) -> EPSubst {
+  { ..self, terms: epsubst_write_once(self.terms, i - 1, t), }
 }
 
 ///|
 fn EPSubst::maybe_add_quality(
   self : EPSubst,
-  io : Int?,
+  io : Int32?,
   q : @kernel.Quality,
 ) -> EPSubst {
   match io {
     None => self
-    Some(i) => { ..self, quals: epsubst_write_once(self.quals, i, q) }
+    Some(i) => { ..self, quals: epsubst_write_once(self.quals, i, q), }
   }
 }
 
 ///|
 fn EPSubst::maybe_add_univ(
   self : EPSubst,
-  io : Int?,
+  io : Int32?,
   u : @kernel.Level,
 ) -> EPSubst {
   match io {
     None => self
-    Some(i) => { ..self, univs: epsubst_write_once(self.univs, i, u) }
+    Some(i) => { ..self, univs: epsubst_write_once(self.univs, i, u), }
   }
 }
 
 ///|
 fn[A] epsubst_unwrap_all(a : Array[A?]) -> Array[A] {
-  a.map(x => match x {
-    Some(v) => v
-    None => abort("Partial_subst.to_arrays: missing value")
+  a.map(x => {
+    match x {
+      Some(v) => v
+      None => abort("Partial_subst.to_arrays: missing value")
+    }
   })
 }
 
@@ -1276,7 +1320,7 @@ fn rel_context_append(
   a : @list.List[@kernel.RelDecl],
   ctx : @kernel.RelContext,
 ) -> @kernel.RelContext {
-  { decls: a.concat(ctx.decls) }
+  { decls: a.concat(ctx.decls), }
 }
 
 ///|
@@ -1295,7 +1339,13 @@ fn match_arg_pattern(
     ERigid(he) => {
       let (t, stk) = whrec(ctx, (t, stack_empty()))
       let psubst = match_rigid_arg_pattern(
-        whrec, env, sigma, ctx, psubst, he.head, t,
+        whrec,
+        env,
+        sigma,
+        ctx,
+        psubst,
+        he.head,
+        t,
       )
       let (psubst, stk) = apply_rule(
         whrec,
@@ -1331,7 +1381,15 @@ fn match_binders_pattern(
   let mut psubst = psubst
   for i in 0..<na {
     let ctx_i = rel_context_append(ctx2.drop(na - i), ctx)
-    psubst = match_arg_pattern(whrec, env, sigma, ctx_i, psubst, ptys[i], tys[i])
+    psubst = match_arg_pattern(
+      whrec,
+      env,
+      sigma,
+      ctx_i,
+      psubst,
+      ptys[i],
+      tys[i],
+    )
   }
   (psubst, rel_context_append(ctx2, ctx))
 }
@@ -1413,7 +1471,7 @@ fn match_rigid_arg_pattern(
 
 ///|
 fn extract_n_stack(
-  n : Int,
+  n : Int32,
   s : Stack,
 ) -> (Array[@kernel.Constr], Stack) raise {
   let args = []
@@ -1448,7 +1506,13 @@ fn apply_rule(
       let mut psubst = psubst
       for i in 0..<np {
         psubst = match_arg_pattern(
-          whrec, env, sigma, ctx, psubst, pargs[i], args[i],
+          whrec,
+          env,
+          sigma,
+          ctx,
+          psubst,
+          pargs[i],
+          args[i],
         )
       }
       apply_rule(whrec, env, sigma, ctx, psubst, e, s)
@@ -1526,7 +1590,7 @@ pub fn apply_rules(
       let subst = epsubst_unwrap_all(psubst.terms)
       let qsubst = epsubst_unwrap_all(psubst.quals)
       let usubst = epsubst_unwrap_all(psubst.univs)
-      let usubst : @kernel.Instance = { quals: qsubst, univs: usubst }
+      let usubst : @kernel.Instance = { quals: qsubst, univs: usubst, }
       let rhsu = @engine.Vars::subst_instance_constr(usubst, rule.rhs)
       let rhs2 = @kernel.substl(subst, rhsu)
       Some((rhs2, stk))
@@ -1550,14 +1614,16 @@ fn debug_rakam_state(
 ) -> Unit raise {
   if debug_RAKAM_is_set() {
     let pr = c => @engine.Internal::print_constr_env(env, sigma, c)
-    debug_RAKAM(() => @lib.h(
-      @lib.str("<<") +
-      pr(x) +
-      @lib.str("|") +
-      @lib.cut() +
-      stack_pr(pr, stack) +
-      @lib.str(">>"),
-    ))
+    debug_RAKAM(() => {
+      @lib.h(
+        @lib.str("<<") +
+        pr(x) +
+        @lib.str("|") +
+        @lib.cut() +
+        stack_pr(pr, stack) +
+        @lib.str(">>"),
+      )
+    })
   }
 }
 
@@ -1602,10 +1668,9 @@ pub fn whd_state_gen(
       Const(c, u) => {
         let x0 = x
         let stack0 = stack
-        reduction_effect_hook(env, sigma, c, () => stack_zip(
-          sigma,
-          (x0, stack_strip_app(stack0).0),
-        ))
+        reduction_effect_hook(env, sigma, c, () => {
+          stack_zip(sigma, (x0, stack_strip_app(stack0).0))
+        })
         if flags.set(CONST(c)) {
           let r : Result[@kernel.Constr, @kernel.ConstEvaluationResult] = try
             @engine.constant_value_in(env, sigma, (c, u))
@@ -1632,7 +1697,9 @@ pub fn whd_state_gen(
                 let env = @engine.push_rel_context(ctx, env)
                 whd_state_gen(flags, env, sigma, st, metas?)
               }
-              let res = try apply_rules(red_fun, env, sigma, u, r, stack) catch {
+              let res = try
+                apply_rules(red_fun, env, sigma, u, r, stack)
+              catch {
                 PatternFailure => None
                 e => raise e
               } noraise {
@@ -1648,10 +1715,14 @@ pub fn whd_state_gen(
                     return fold(c0, stack)
                   }
                   match stack_strip_app(stack) {
-                    (args, More(SFix(f, s1), tail=s2)) if flags.set(@kernel.fFIX) => {
+                    (args, More(SFix(f, s1), tail=s2)) if flags.set(
+                        @kernel.fFIX,
+                      ) => {
                       let x2 = stack_zip(sigma, (x, args))
                       let out_sk = s1.concat(stack_append_app([x2], s2))
-                      let (nx, ns) = reduce_and_refold_fix(env, sigma, f, out_sk)
+                      let (nx, ns) = reduce_and_refold_fix(
+                        env, sigma, f, out_sk,
+                      )
                       x = nx
                       stack = ns
                     }
@@ -2049,7 +2120,13 @@ pub fn whd_betalet_stack(
   x : @kernel.Constr,
   metas? : MetaHandler,
 ) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise {
-  stack_red_of_state_red(local_state(@kernel.red_betazeta), metas, env, sigma, x)
+  stack_red_of_state_red(
+    local_state(@kernel.red_betazeta),
+    metas,
+    env,
+    sigma,
+    x,
+  )
 }
 
 ///|
@@ -2059,7 +2136,14 @@ pub fn whd_betalet(
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
 ) -> @kernel.Constr raise {
-  red_of_state_red(None, false, local_state(@kernel.red_betazeta), env, sigma, x)
+  red_of_state_red(
+    None,
+    false,
+    local_state(@kernel.red_betazeta),
+    env,
+    sigma,
+    x,
+  )
 }
 
 // 2. Delta Reduction Functions
@@ -2158,7 +2242,13 @@ pub fn whd_betaiota_stack(
   x : @kernel.Constr,
   metas? : MetaHandler,
 ) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise {
-  stack_red_of_state_red(local_state(@kernel.red_betaiota), metas, env, sigma, x)
+  stack_red_of_state_red(
+    local_state(@kernel.red_betaiota),
+    metas,
+    env,
+    sigma,
+    x,
+  )
 }
 
 ///|
@@ -2169,7 +2259,14 @@ pub fn whd_betaiota(
   x : @kernel.Constr,
   metas? : MetaHandler,
 ) -> @kernel.Constr raise {
-  red_of_state_red(metas, false, local_state(@kernel.red_betaiota), env, sigma, x)
+  red_of_state_red(
+    metas,
+    false,
+    local_state(@kernel.red_betaiota),
+    env,
+    sigma,
+    x,
+  )
 }
 
 ///|
@@ -2270,7 +2367,13 @@ pub fn whd_allnolet_stack(
   x : @kernel.Constr,
   metas? : MetaHandler,
 ) -> (@kernel.Constr, @list.List[@kernel.Constr]) raise {
-  stack_red_of_state_red(global_state(@kernel.red_allnolet), metas, env, sigma, x)
+  stack_red_of_state_red(
+    global_state(@kernel.red_allnolet),
+    metas,
+    env,
+    sigma,
+    x,
+  )
 }
 
 ///|
@@ -2280,7 +2383,14 @@ pub fn whd_allnolet(
   sigma : @engine.EvarMap,
   x : @kernel.Constr,
 ) -> @kernel.Constr raise {
-  red_of_state_red(None, true, global_state(@kernel.red_allnolet), env, sigma, x)
+  red_of_state_red(
+    None,
+    true,
+    global_state(@kernel.red_allnolet),
+    env,
+    sigma,
+    x,
+  )
 }
 
 ///|
@@ -2310,7 +2420,10 @@ pub fn is_head_evar(
 
 ///|
 /// [shrink_eta sigma c]
-pub fn shrink_eta(sigma : @engine.EvarMap, c : @kernel.Constr) -> @kernel.Constr {
+pub fn shrink_eta(
+  sigma : @engine.EvarMap,
+  c : @kernel.Constr,
+) -> @kernel.Constr {
   fn whrec(x : @kernel.Constr) -> @kernel.Constr {
     match @engine.kind(sigma, x) {
       Cast(c, _, _) => whrec(c)
@@ -2390,7 +2503,7 @@ pub fn clos_norm_flags(
   @kernel.norm_term(
     @engine.create_clos_infos(env, sigma, flgs),
     @kernel.create_tab(),
-    { subs: @kernel.subs_id(0), univs: @kernel.empty_instance },
+    { subs: @kernel.subs_id(0), univs: @kernel.empty_instance, },
     t,
   )
 }

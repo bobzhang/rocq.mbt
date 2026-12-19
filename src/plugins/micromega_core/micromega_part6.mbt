@@ -69,7 +69,7 @@ pub fn[A1] normalise(
   ceqb : (A1, A1) -> Bool,
   f : Formula[A1],
 ) -> NFormula[A1] {
-  let { flhs: lhs, fop: op, frhs: rhs } = f
+  let { flhs: lhs, fop: op, frhs: rhs, } = f
   let lhs0 = norm(cO, cI, cplus, ctimes, cminus, copp, ceqb, lhs)
   let rhs0 = norm(cO, cI, cplus, ctimes, cminus, copp, ceqb, rhs)
   match op {
@@ -128,10 +128,12 @@ pub fn[A1, A2] cnf_of_list(
   tg : A2,
 ) -> Cnf[NFormula[A1], A2] {
   fold_right(
-    (x, acc) => if check_inconsistent(cO, ceqb, cleb, x) {
-      acc
-    } else {
-      @list.List::cons(@list.List::cons((x, tg), @list.List([])), acc)
+    (x, acc) => {
+      if check_inconsistent(cO, ceqb, cleb, x) {
+        acc
+      } else {
+        @list.List::cons(@list.List::cons((x, tg), @list.List([])), acc)
+      }
     },
     cnf_tt(),
     l,
@@ -219,8 +221,8 @@ pub fn[A1, A2] map_pexpr(c_of_S : (A2) -> A1, e : PExpr[A2]) -> PExpr[A1] {
 ///|
 /// [map_Formula]
 pub fn[A1, A2] map_formula(c_of_S : (A2) -> A1, f : Formula[A2]) -> Formula[A1] {
-  let { flhs: l, fop: o, frhs: r } = f
-  { flhs: map_pexpr(c_of_S, l), fop: o, frhs: map_pexpr(c_of_S, r) }
+  let { flhs: l, fop: o, frhs: r, } = f
+  { flhs: map_pexpr(c_of_S, l), fop: o, frhs: map_pexpr(c_of_S, r), }
 }
 
 ///|
@@ -258,7 +260,12 @@ pub fn[A1] simpl_cone(
                   }
                 _ =>
                   match t2 {
-                    PsatzC(c) => if ceqb(cI, c) { t1 } else { PsatzMulE(t1, t2) }
+                    PsatzC(c) =>
+                      if ceqb(cI, c) {
+                        t1
+                      } else {
+                        PsatzMulE(t1, t2)
+                      }
                     PsatzZ => PsatzZ
                     _ => e
                   }
@@ -326,13 +333,13 @@ pub fn qplus(x : Q, y : Q) -> Q {
 ///|
 /// [qmult]
 pub fn qmult(x : Q, y : Q) -> Q {
-  { qnum: Z::mul(x.qnum, y.qnum), qden: Positive::mul(x.qden, y.qden) }
+  { qnum: Z::mul(x.qnum, y.qnum), qden: Positive::mul(x.qden, y.qden), }
 }
 
 ///|
 /// [qopp]
 pub fn qopp(x : Q) -> Q {
-  { qnum: Z::opp(x.qnum), qden: x.qden }
+  { qnum: Z::opp(x.qnum), qden: x.qden, }
 }
 
 ///|
@@ -345,9 +352,9 @@ pub fn qminus(x : Q, y : Q) -> Q {
 /// [qinv]
 pub fn qinv(x : Q) -> Q {
   match x.qnum {
-    Z0 => { qnum: Z0, qden: XH }
-    Zpos(p) => { qnum: Zpos(x.qden), qden: p }
-    Zneg(p) => { qnum: Zneg(x.qden), qden: p }
+    Z0 => { qnum: Z0, qden: XH, }
+    Zpos(p) => { qnum: Zpos(x.qden), qden: p, }
+    Zneg(p) => { qnum: Zneg(x.qden), qden: p, }
   }
 }
 
@@ -361,7 +368,7 @@ pub fn qpower_positive(q0 : Q, p : Positive) -> Q {
 /// [qpower]
 pub fn qpower(q0 : Q, z : Z) -> Q {
   match z {
-    Z0 => { qnum: Zpos(XH), qden: XH }
+    Z0 => { qnum: Zpos(XH), qden: XH, }
     Zpos(p) => qpower_positive(q0, p)
     Zneg(p) => qinv(qpower_positive(q0, p))
   }
@@ -424,11 +431,23 @@ pub fn zeval_const(e : PExpr[Z]) -> Z? {
     PEc(c) => Some(c)
     PEX(_) => None
     PEadd(e1, e2) =>
-      map_option2((x, y) => Some(Z::add(x, y)), zeval_const(e1), zeval_const(e2))
+      map_option2(
+        (x, y) => Some(Z::add(x, y)),
+        zeval_const(e1),
+        zeval_const(e2),
+      )
     PEsub(e1, e2) =>
-      map_option2((x, y) => Some(Z::sub(x, y)), zeval_const(e1), zeval_const(e2))
+      map_option2(
+        (x, y) => Some(Z::sub(x, y)),
+        zeval_const(e1),
+        zeval_const(e2),
+      )
     PEmul(e1, e2) =>
-      map_option2((x, y) => Some(Z::mul(x, y)), zeval_const(e1), zeval_const(e2))
+      map_option2(
+        (x, y) => Some(Z::mul(x, y)),
+        zeval_const(e1),
+        zeval_const(e2),
+      )
     PEopp(e0) => map_option(x => Some(Z::opp(x)), zeval_const(e0))
     PEpow(e1, n0) =>
       map_option(x => Some(Z::pow(x, Z::of_n(n0))), zeval_const(e1))

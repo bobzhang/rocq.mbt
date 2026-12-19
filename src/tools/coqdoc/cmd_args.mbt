@@ -53,7 +53,12 @@ fn name_of_path(
     if subdir == dirname {
       None
     } else {
-      name_of_path(p, name, subdir, [@boot.Filename::basename(dirname)] + suffix)
+      name_of_path(
+        p,
+        name,
+        subdir,
+        [@boot.Filename::basename(dirname)] + suffix,
+      )
     }
   }
 }
@@ -110,7 +115,7 @@ fn arg_file(f : (Prefs, String) -> Prefs raise) -> ArgSpec {
 }
 
 ///|
-fn arg_int(f : (Prefs, Int) -> Prefs) -> ArgSpec {
+fn arg_int(f : (Prefs, Int32) -> Prefs) -> ArgSpec {
   ArgInt(d => prefs.val = f(prefs.val, d))
 }
 
@@ -162,7 +167,7 @@ fn args_options() -> Array[(String, ArgSpec, String)] {
     latin1: true,
     utf8: false,
   }
-  let utf8 = { charset: "utf-8", inputenc: "utf8x", latin1: false, utf8: true }
+  let utf8 = { charset: "utf-8", inputenc: "utf8x", latin1: false, utf8: true, }
   fn out_file(p : Prefs, f : String) -> Prefs {
     {
       ..p,
@@ -178,21 +183,29 @@ fn args_options() -> Array[(String, ArgSpec, String)] {
   arg_align([
     (
       "--html",
-      arg_set(p => { ..p, targetlang: HTML }),
+      arg_set(p => { ..p, targetlang: HTML, }),
       " Produce a HTML document (default)",
     ),
-    ("--latex", arg_set(p => { ..p, targetlang: LaTeX }), " Produce a LaTeX document"),
+    (
+      "--latex",
+      arg_set(p => { ..p, targetlang: LaTeX, }),
+      " Produce a LaTeX document",
+    ),
     (
       "--texmacs",
-      arg_set(p => { ..p, targetlang: TeXmacs }),
+      arg_set(p => { ..p, targetlang: TeXmacs, }),
       " Produce a TeXmacs document",
     ),
     (
       "--alectryon",
-      arg_set(p => { ..p, targetlang: AlectryonMarkdown }),
+      arg_set(p => { ..p, targetlang: AlectryonMarkdown, }),
       " Produce a Markdown document for Alectryon",
     ),
-    ("--raw", arg_set(p => { ..p, targetlang: Raw }), " Produce a text document"),
+    (
+      "--raw",
+      arg_set(p => { ..p, targetlang: Raw, }),
+      " Produce a text document",
+    ),
     (
       "--dvi",
       arg_set(p => {
@@ -220,91 +233,106 @@ fn args_options() -> Array[(String, ArgSpec, String)] {
       }),
       " Output the Pdf",
     ),
-    ("--stdout", arg_set(p => { ..p, out_to: StdOut }), " Write output to stdout"),
-    ("-o", arg_string((p, f) => out_file(p, f)), "<file> Write output to file <file>"),
-    ("--output", arg_string((p, f) => out_file(p, f)), "<file> Write output to file <file>"),
+    (
+      "--stdout",
+      arg_set(p => { ..p, out_to: StdOut, }),
+      " Write output to stdout",
+    ),
+    (
+      "-o",
+      arg_string((p, f) => out_file(p, f)),
+      "<file> Write output to file <file>",
+    ),
+    (
+      "--output",
+      arg_string((p, f) => out_file(p, f)),
+      "<file> Write output to file <file>",
+    ),
     (
       "-d",
-      arg_string((p, f) => { ..p, output_dir: f }),
+      arg_string((p, f) => { ..p, output_dir: f, }),
       "<dir> Output files into directory <dir>",
     ),
     (
       "--directory",
-      arg_string((p, f) => { ..p, output_dir: f }),
+      arg_string((p, f) => { ..p, output_dir: f, }),
       "<dir> Output files into directory <dir>",
     ),
-    ("-g", arg_set(p => { ..p, gallina: true }), " Skip proofs (gallina)"),
-    ("--gallina", arg_set(p => { ..p, gallina: true }), " Skip proofs"),
-    ("-s", arg_set(p => { ..p, short: true }), " No titles for files (short)"),
-    ("--short", arg_set(p => { ..p, short: true }), " No titles for files"),
+    ("-g", arg_set(p => { ..p, gallina: true, }), " Skip proofs (gallina)"),
+    ("--gallina", arg_set(p => { ..p, gallina: true, }), " Skip proofs"),
+    ("-s", arg_set(p => { ..p, short: true, }), " No titles for files (short)"),
+    ("--short", arg_set(p => { ..p, short: true, }), " No titles for files"),
     (
       "-l",
-      arg_set(p => { ..p, gallina: true, light: true }),
+      arg_set(p => { ..p, gallina: true, light: true, }),
       " Light mode (only defs and statements)",
     ),
     (
       "--light",
-      arg_set(p => { ..p, gallina: true, light: true }),
+      arg_set(p => { ..p, gallina: true, light: true, }),
       " Light mode (only defs and statements)",
     ),
     (
       "-t",
-      arg_string((p, s) => { ..p, title: s }),
+      arg_string((p, s) => { ..p, title: s, }),
       "<string> Give a title to the document",
     ),
     (
       "--title",
-      arg_string((p, s) => { ..p, title: s }),
+      arg_string((p, s) => { ..p, title: s, }),
       "<string> Give a title to the document",
     ),
     (
       "--body-only",
-      arg_set(p => { ..p, header_trailer: false }),
+      arg_set(p => { ..p, header_trailer: false, }),
       " Suppress LaTeX/HTML header and trailer",
     ),
     (
       "--no-preamble",
-      arg_set(p => { ..p, header_trailer: false }),
+      arg_set(p => { ..p, header_trailer: false, }),
       " Suppress LaTeX/HTML header and trailer",
     ),
     (
       "--with-header",
-      arg_file((p, f) => { ..p, header_trailer: true, header_file: Some(f) }),
+      arg_file((p, f) => { ..p, header_trailer: true, header_file: Some(f), }),
       "<file> Prepend <file> as html header",
     ),
     (
       "--with-footer",
-      arg_file((p, f) => { ..p, header_trailer: true, footer_file: Some(f) }),
+      arg_file((p, f) => { ..p, header_trailer: true, footer_file: Some(f), }),
       "<file> append <file> as html footer",
     ),
-    ("--no-index", arg_set(p => { ..p, index: false }), " Do not output the index"),
+    (
+      "--no-index",
+      arg_set(p => { ..p, index: false, }),
+      " Do not output the index",
+    ),
     (
       "--binder-index",
-      arg_set(p => { ..p, binder_index: true }),
+      arg_set(p => { ..p, binder_index: true, }),
       " Include variable binders in index",
     ),
     (
       "--multi-index",
-      arg_set(p => { ..p, multi_index: true }),
+      arg_set(p => { ..p, multi_index: true, }),
       " Index split in multiple files",
     ),
     (
       "--index",
-      arg_string((p, s) => { ..p, index_name: s }),
+      arg_string((p, s) => { ..p, index_name: s, }),
       "<string> Set index name to <string> (default is index)",
     ),
-    ("--toc", arg_set(p => { ..p, toc: true }), " Output a table of contents"),
+    ("--toc", arg_set(p => { ..p, toc: true, }), " Output a table of contents"),
     (
       "--table-of-contents",
-      arg_set(p => { ..p, toc: true }),
+      arg_set(p => { ..p, toc: true, }),
       " Output a table of contents",
     ),
     (
       "--vernac-file",
-      arg_file((p, f) => with_files(
-        p,
-        [VernacFile(f, coq_module(f))] + prefs.val.files,
-      )),
+      arg_file((p, f) => {
+        with_files(p, [VernacFile(f, coq_module(f))] + prefs.val.files)
+      }),
       "<file> consider <file> as a .v file",
     ),
     (
@@ -327,23 +355,27 @@ fn args_options() -> Array[(String, ArgSpec, String)] {
       arg_file(files_from),
       "<file> Read file names to process in <file>",
     ),
-    ("--files", arg_file(files_from), "<file> Read file names to process in <file>"),
+    (
+      "--files",
+      arg_file(files_from),
+      "<file> Read file names to process in <file>",
+    ),
     (
       "--glob-from",
-      arg_file((p, f) => { ..p, glob_source: GlobFile(f) }),
+      arg_file((p, f) => { ..p, glob_source: GlobFile(f), }),
       "<file> Read globalization information from <file>",
     ),
     (
       "--no-glob",
-      arg_set(p => { ..p, glob_source: NoGlob }),
+      arg_set(p => { ..p, glob_source: NoGlob, }),
       " Don't use any globalization information (no links will be inserted at identifiers)",
     ),
-    ("-q", arg_set(p => { ..p, quiet: true }), " Quiet mode (default)"),
-    ("--quiet", arg_set(p => { ..p, quiet: true }), " Quiet mode (default)"),
-    ("--verbose", arg_set(p => { ..p, quiet: false }), " Verbose mode"),
+    ("-q", arg_set(p => { ..p, quiet: true, }), " Quiet mode (default)"),
+    ("--quiet", arg_set(p => { ..p, quiet: true, }), " Quiet mode (default)"),
+    ("--verbose", arg_set(p => { ..p, quiet: false, }), " Verbose mode"),
     (
       "--no-externals",
-      arg_set(p => { ..p, externals: false }),
+      arg_set(p => { ..p, externals: false, }),
       " No links to Rocq standard library",
     ),
     (
@@ -353,90 +385,101 @@ fn args_options() -> Array[(String, ArgSpec, String)] {
     ),
     (
       "--corelib_url",
-      arg_string((p, u) => { ..p, corelib_url: u }),
+      arg_string((p, u) => { ..p, corelib_url: u, }),
       "<url> Set URL for Rocq standard library (default: " + wwwcorelib + ")",
     ),
     (
       "--coqlib_url",
-      arg_string((p, u) => { ..p, corelib_url: u }),
+      arg_string((p, u) => { ..p, corelib_url: u, }),
       "<url> Set URL for Rocq standard library (default: " +
       wwwcorelib +
       ") (deprecated, use --corelib_url)",
     ),
     (
       "--coqlib",
-      arg_string((p, d) => { ..p, coqlib: Some(d) }),
+      arg_string((p, d) => { ..p, coqlib: Some(d), }),
       "<dir> Set the path where Rocq files are installed",
     ),
     (
       "-R",
-      arg_path((p, l) => { ..p, paths: [l] + prefs.val.paths }),
+      arg_path((p, l) => { ..p, paths: [l] + prefs.val.paths, }),
       "<dir>" + nbsp + "<coqdir> " + nbsp + "Map physical dir to Rocq dir",
     ),
     (
       "-Q",
-      arg_path((p, l) => { ..p, paths: [l] + prefs.val.paths }),
+      arg_path((p, l) => { ..p, paths: [l] + prefs.val.paths, }),
       "<dir>" + nbsp + "<coqdir> " + nbsp + "Map physical dir to Rocq dir",
     ),
     (
       "-package",
-      arg_string((p, s) => { ..p, packages: [s] + prefs.val.packages }),
+      arg_string((p, s) => { ..p, packages: [s] + prefs.val.packages, }),
       "<pkg> " + nbsp + "Add mapping for the given package and its dependencies",
     ),
-    ("--latin1", arg_set(p => { ..p, encoding: latin1 }), " Set ISO-8859-1 mode"),
-    ("--utf8", arg_set(p => { ..p, encoding: utf8 }), " Set UTF-8 mode"),
+    (
+      "--latin1",
+      arg_set(p => { ..p, encoding: latin1, }),
+      " Set ISO-8859-1 mode",
+    ),
+    ("--utf8", arg_set(p => { ..p, encoding: utf8, }), " Set UTF-8 mode"),
     (
       "--charset",
-      arg_string((p, s) => { ..p, encoding: { ..prefs.val.encoding, charset: s } }),
+      arg_string((p, s) => {
+        ..p,
+        encoding: { ..prefs.val.encoding, charset: s, },
+      }),
       "<string> Set HTML charset",
     ),
     (
       "--inputenc",
       arg_string((p, s) => {
         ..p,
-        encoding: { ..prefs.val.encoding, inputenc: s },
+        encoding: { ..prefs.val.encoding, inputenc: s, },
       }),
       "<string> Set LaTeX input encoding",
     ),
     (
       "--interpolate",
-      arg_set(p => { ..p, interpolate: true }),
+      arg_set(p => { ..p, interpolate: true, }),
       " Try to typeset identifiers in comments using definitions in the same module",
     ),
-    ("--raw-comments", arg_set(p => { ..p, raw_comments: true }), " Raw comments"),
+    (
+      "--raw-comments",
+      arg_set(p => { ..p, raw_comments: true, }),
+      " Raw comments",
+    ),
     (
       "--parse-comments",
-      arg_set(p => { ..p, parse_comments: true }),
+      arg_set(p => { ..p, parse_comments: true, }),
       " Parse regular comments",
     ),
     (
       "--plain-comments",
-      arg_set(p => { ..p, plain_comments: true }),
+      arg_set(p => { ..p, plain_comments: true, }),
       " Consider comments as non-literate text",
     ),
     (
       "--toc-depth",
-      arg_int((p, d) => { ..p, toc_depth: Some(d) }),
+      arg_int((p, d) => { ..p, toc_depth: Some(d), }),
       "<int> Don't include TOC entries for sections below level <int>",
     ),
     (
       "--no-lib-name",
-      arg_set(p => { ..p, lib_name: "" }),
+      arg_set(p => { ..p, lib_name: "", }),
       " Don't display \"Library\" before library names in the toc",
     ),
     (
       "--lib-name",
-      arg_string((p, s) => { ..p, lib_name: s }),
+      arg_string((p, s) => { ..p, lib_name: s, }),
       "<string> Call top level toc entries <string> instead of \"Library\"",
     ),
     (
       "--lib-subtitles",
-      arg_set(p => { ..p, lib_subtitles: true }),
+      arg_set(p => { ..p, lib_subtitles: true, }),
       " First line comments of the form (** * ModuleName : text *) will be interpreted as subtitles",
     ),
     (
       "--inline-notmono",
-      arg_set(p => { ..p, inline_notmono: true }),
+      arg_set(p => { ..p, inline_notmono: true, }),
       " Use a proportional width font for inline code (possibly with a different color)",
     ),
     ("--version", ArgUnit(() => cmd_banner()), " Display rocq doc version"),
@@ -455,12 +498,12 @@ let usage_msg : String = "rocq doc [options] <input file>...\nAvailable options 
 let single_hyphen_opts : Array[String] = [
   "-html", "-latex", "-texmacs", "-raw", "-dvi", "-ps", "-pdf", "-stdout", "-output",
   "-directory", "-gallina", "-short", "-light", "-title", "-body-only", "-no-preamble",
-  "-with-header", "-with-footer", "-no-index", "-multi-index", "-index", "-toc", "-table-of-contents",
-  "-vernac-file", "-tex-file", "-preamble", "-files-from", "-files", "-glob-from",
-  "-no-glob", "-quiet", "-verbose", "-no-externals", "-external", "-coqlib_url",
-  "-coqlib", "-latin1", "-utf8", "-charset", "-inputenc", "-interpolate", "-raw-comments",
-  "-parse-comments", "-plain-comments", "-toc-depth", "-no-lib-name", "-lib-name",
-  "-lib-subtitles", "-inline-notmono", "-version",
+  "-with-header", "-with-footer", "-no-index", "-multi-index", "-index", "-toc",
+  "-table-of-contents", "-vernac-file", "-tex-file", "-preamble", "-files-from",
+  "-files", "-glob-from", "-no-glob", "-quiet", "-verbose", "-no-externals", "-external",
+  "-coqlib_url", "-coqlib", "-latin1", "-utf8", "-charset", "-inputenc", "-interpolate",
+  "-raw-comments", "-parse-comments", "-plain-comments", "-toc-depth", "-no-lib-name",
+  "-lib-name", "-lib-subtitles", "-inline-notmono", "-version",
 ]
 
 ///|
@@ -492,9 +535,7 @@ fn parse_args(prog : String, args : Array[String]) -> Unit raise {
   let new_argv = [prog] + args.map(translate_arg)
   cmd_argv.val = new_argv
   arg_current.val = 0
-  try {
-    arg_parse_argv(new_argv, args_options(), add_input_files, usage_msg)
-  } catch {
+  arg_parse_argv(new_argv, args_options(), add_input_files, usage_msg) catch {
     ArgBad(s) => eprint(s)
     ArgHelp(s) => print_string(s)
     e => raise e
@@ -504,6 +545,6 @@ fn parse_args(prog : String, args : Array[String]) -> Unit raise {
   )
   for p in pkgs {
     let path = (normalize_path(bs(p.dir)), bs(p.logpath))
-    prefs.val = { ..prefs.val, paths: [path] + prefs.val.paths }
+    prefs.val = { ..prefs.val, paths: [path] + prefs.val.paths, }
   }
 }

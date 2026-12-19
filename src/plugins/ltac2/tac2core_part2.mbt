@@ -168,12 +168,12 @@ fn t2core_constr_make(
       let recs = to_array(to_int, recs)
       let i = to_int(i)
       let def = t2core_to_rec_declaration(nas, cs)
-      @engine.mk_fix({ recindxs: recs, index: i, decl: def })
+      @engine.mk_fix({ recindxs: recs, index: i, decl: def, })
     }
     (15, [i, nas, cs]) => {
       let i = to_int(i)
       let def = t2core_to_rec_declaration(nas, cs)
-      @engine.mk_cofix({ index: i, decl: def })
+      @engine.mk_cofix({ index: i, decl: def, })
     }
     (16, [p, r, c]) => {
       let p = to_projection(p)
@@ -231,11 +231,13 @@ fn t2core_constr_in_context(
               })
               (sigma, @engine.ESorts::relevance_of_sort(j.utj_type))
             }
-            let nenv = @engine.push_named(ProofVar, NLocalAssum(id, t_rel, t), env)
+            let nenv = @engine.push_named(
+              ProofVar,
+              NLocalAssum(id, t_rel, t),
+              env,
+            )
             let (sigma, (evt, s)) = @engine.new_type_evar(
-              nenv,
-              sigma,
-              @engine.univ_flexible,
+              nenv, sigma, @engine.univ_flexible,
             )
             let relevance = @engine.ESorts::relevance_of_sort(s)
             let (sigma, evk) = @engine.new_pure_evar(
@@ -291,7 +293,7 @@ fn[A] t2core_of_subterm_ans(
 ) -> @engine.Tactic[(@pretyping.MatchingContext, A)] {
   match s.peek() {
     INil => t2core_fail(err_matchfailure)
-    ICons({ m_sub: (_, sub), m_ctx }, s) => {
+    ICons({ m_sub: (_, sub), m_ctx, }, s) => {
       let ans = f(sub)
       @engine.tcl_or(t2core_return((m_ctx, ans)), _ => {
         t2core_of_subterm_ans(s, f)
@@ -353,22 +355,24 @@ fn init_tac2core_2() -> Unit {
     pf_apply(catch_exceptions=true, get_type)
   })
   // constr -> constr
-  t2core_define("constr_equal", arrow(constr, arrow(constr, tac(bool))), c1 => c2 => {
-    @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
-      t2core_return(@engine.eq_constr_e(sigma, c1, c2))
-    })
+  t2core_define("constr_equal", arrow(constr, arrow(constr, tac(bool))), c1 => {
+    c2 => {
+      @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+        t2core_return(@engine.eq_constr_e(sigma, c1, c2))
+      })
+    }
   })
-  t2core_define("constr_kind", arrow(constr, eret(valexpr)), c => (env, sigma) => {
-    t2core_constr_kind(c, env, sigma)
+  t2core_define("constr_kind", arrow(constr, eret(valexpr)), c => {
+    (env, sigma) => t2core_constr_kind(c, env, sigma)
   })
-  t2core_define("constr_make", arrow(valexpr, eret(constr)), knd => (env, sigma) => {
-    t2core_constr_make(knd, env, sigma)
+  t2core_define("constr_make", arrow(valexpr, eret(constr)), knd => {
+    (env, sigma) => t2core_constr_make(knd, env, sigma)
   })
   t2core_define("constr_check", arrow(constr, tac(valexpr)), c => {
     pf_apply((env, sigma) => {
-      let r : Result[(@engine.EvarMap, @kernel.Constr), Error] = try
-        Ok(@pretyping.type_of(env, sigma, c))
-      catch {
+      let r : Result[(@engine.EvarMap, @kernel.Constr), Error] = Ok(
+        @pretyping.type_of(env, sigma, c),
+      ) catch {
         e => Err(e)
       }
       match r {
@@ -399,24 +403,36 @@ fn init_tac2core_2() -> Unit {
   t2core_define(
     "constr_closenl",
     arrow(list(ident), arrow(int, arrow(constr, tac(constr)))),
-    ids => k => c => {
-      @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
-        t2core_return(@engine.Vars::substn_vars(sigma, k, ids.to_array(), c))
-      })
+    ids => {
+      k => {
+        c => {
+          @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+            t2core_return(
+              @engine.Vars::substn_vars(sigma, k, ids.to_array(), c),
+            )
+          })
+        }
+      }
     },
   )
-  t2core_define("constr_closedn", arrow(int, arrow(constr, tac(bool))), n => c => {
-    @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
-      t2core_return(@engine.Vars::closedn(sigma, n, c))
-    })
+  t2core_define("constr_closedn", arrow(int, arrow(constr, tac(bool))), n => {
+    c => {
+      @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+        t2core_return(@engine.Vars::closedn(sigma, n, c))
+      })
+    }
   })
   t2core_define(
     "constr_noccur_between",
     arrow(int, arrow(int, arrow(constr, tac(bool)))),
-    n => m => c => {
-      @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
-        t2core_return(@engine.Vars::noccur_between(sigma, n, m, c))
-      })
+    n => {
+      m => {
+        c => {
+          @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+            t2core_return(@engine.Vars::noccur_between(sigma, n, m, c))
+          })
+        }
+      }
     },
   )
   t2core_define("constr_case", arrow(inductive, tac(valexpr)), ind => {
@@ -446,22 +462,22 @@ fn init_tac2core_2() -> Unit {
   t2core_define(
     "pretype_flags_set_use_coercions",
     arrow(bool, arrow(pretype_flags, ret(pretype_flags))),
-    b => flags => { ..flags, use_coercions: b },
+    b => flags => { ..flags, use_coercions: b, },
   )
   t2core_define(
     "pretype_flags_set_use_typeclasses",
     arrow(bool, arrow(pretype_flags, ret(pretype_flags))),
-    b => flags => { ..flags, use_typeclasses: if b { UseTC } else { NoUseTC } },
+    b => flags => { ..flags, use_typeclasses: if b { UseTC } else { NoUseTC }, },
   )
   t2core_define(
     "pretype_flags_set_allow_evars",
     arrow(bool, arrow(pretype_flags, ret(pretype_flags))),
-    b => flags => { ..flags, fail_evar: !b },
+    b => flags => { ..flags, fail_evar: !b, },
   )
   t2core_define(
     "pretype_flags_set_nf_evars",
     arrow(bool, arrow(pretype_flags, ret(pretype_flags))),
-    b => flags => { ..flags, expand_evars: b },
+    b => flags => { ..flags, expand_evars: b, },
   )
   t2core_define("expected_istype", ret(expected_type), IsType)
   t2core_define("expected_oftype", arrow(constr, ret(expected_type)), c => {
@@ -475,58 +491,74 @@ fn init_tac2core_2() -> Unit {
   t2core_define(
     "constr_pretype",
     arrow(pretype_flags, arrow(expected_type, arrow(preterm, tac(constr)))),
-    flags => expected_type => c => {
-      let pretype = (env, sigma) => {
-        let (sigma, t) = @pretyping.understand_uconstr(
-          flags~,
-          expected_type~,
-          env,
-          sigma,
-          c,
-        )
-        @engine.tcl_then(@engine.PvUnsafe::tcl_evars(sigma), @engine.tcl_unit(t))
+    flags => {
+      expected_type => {
+        c => {
+          let pretype = (env, sigma) => {
+            let (sigma, t) = @pretyping.understand_uconstr(
+              flags~,
+              expected_type~,
+              env,
+              sigma,
+              c,
+            )
+            @engine.tcl_then(
+              @engine.PvUnsafe::tcl_evars(sigma),
+              @engine.tcl_unit(t),
+            )
+          }
+          pf_apply(catch_exceptions=true, pretype)
+        }
       }
-      pf_apply(catch_exceptions=true, pretype)
     },
   )
   t2core_define(
     "constr_binder_make",
     arrow(option(ident), arrow(constr, tac(binder))),
-    na => ty => {
-      pf_apply((env, sigma) => {
-        let r : Result[@kernel.Relevance, Error] = try
-          Ok(@pretyping.relevance_of_type(env, sigma, ty))
-        catch {
-          e => Err(e)
-        }
-        match r {
-          Ok(rel) => {
-            let na : @kernel.Name = match na {
-              None => Anonymous
-              Some(id) => Name(id)
-            }
-            t2core_return((@kernel.BinderAnnot::make(na, rel), ty))
+    na => {
+      ty => {
+        pf_apply((env, sigma) => {
+          let r : Result[@kernel.Relevance, Error] = Ok(
+            @pretyping.relevance_of_type(env, sigma, ty),
+          ) catch {
+            e => Err(e)
           }
-          Err(e) =>
-            if @lib.Loc::strip(e) is @pretyping.RetypeError(_) {
-              let (_, info) = exninfo_capture(e)
-              t2core_fail(info~, @lib.UserError(None, @lib.str("Not a type.")))
-            } else {
-              raise e
+          match r {
+            Ok(rel) => {
+              let na : @kernel.Name = match na {
+                None => Anonymous
+                Some(id) => Name(id)
+              }
+              t2core_return((@kernel.BinderAnnot::make(na, rel), ty))
             }
-        }
-      })
+            Err(e) =>
+              if @lib.Loc::strip(e) is @pretyping.RetypeError(_) {
+                let (_, info) = exninfo_capture(e)
+                t2core_fail(
+                  info~,
+                  @lib.UserError(None, @lib.str("Not a type.")),
+                )
+              } else {
+                raise e
+              }
+          }
+        })
+      }
     },
   )
   t2core_define(
     "constr_binder_unsafe_make",
     arrow(option(ident), arrow(t2core_relevance, arrow(constr, ret(binder)))),
-    na => rel => ty => {
-      let na : @kernel.Name = match na {
-        None => Anonymous
-        Some(id) => Name(id)
+    na => {
+      rel => {
+        ty => {
+          let na : @kernel.Name = match na {
+            None => Anonymous
+            Some(id) => Name(id)
+          }
+          (@kernel.BinderAnnot::make(na, @engine.ERelevance::make(rel)), ty)
+        }
       }
-      (@kernel.BinderAnnot::make(na, @engine.ERelevance::make(rel)), ty)
     },
   )
   t2core_define("constr_binder_name", arrow(binder, ret(option(ident))), b => {
@@ -536,30 +568,40 @@ fn init_tac2core_2() -> Unit {
     }
   })
   t2core_define("constr_binder_type", arrow(binder, ret(constr)), b => b.1)
-  t2core_define("constr_binder_relevance", arrow(binder, ret(t2core_relevance)), b => {
-    @engine.Unsafe::to_relevance(b.0.relevance)
-  })
+  t2core_define(
+    "constr_binder_relevance",
+    arrow(binder, ret(t2core_relevance)),
+    b => @engine.Unsafe::to_relevance(b.0.relevance),
+  )
   t2core_define(
     "constr_relevance_equal",
     arrow(t2core_relevance, arrow(t2core_relevance, eret(bool))),
-    r1 => r2 => (_, sigma) => {
-      @engine.ERelevance::equal(
-        sigma,
-        @engine.ERelevance::make(r1),
-        @engine.ERelevance::make(r2),
-      )
+    r1 => {
+      r2 => {
+        (_, sigma) => {
+          @engine.ERelevance::equal(
+            sigma,
+            @engine.ERelevance::make(r1),
+            @engine.ERelevance::make(r2),
+          )
+        }
+      }
     },
   )
   t2core_define("constr_relevance_relevant", ret(t2core_relevance), Relevant)
-  t2core_define("constr_relevance_irrelevant", ret(t2core_relevance), Irrelevant)
+  t2core_define(
+    "constr_relevance_irrelevant",
+    ret(t2core_relevance),
+    Irrelevant,
+  )
   t2core_define("constr_has_evar", arrow(constr, tac(bool)), c => {
     @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
       t2core_return(@engine.has_undefined_evars(sigma, c))
     })
   })
   // Uint63
-  t2core_define("uint63_compare", arrow(uint63, arrow(uint63, ret(int))), a => b => {
-    @kernel.uint63_compare(a, b)
+  t2core_define("uint63_compare", arrow(uint63, arrow(uint63, ret(int))), a => {
+    b => @kernel.uint63_compare(a, b)
   })
   t2core_define("uint63_of_int", arrow(int, ret(uint63)), n => {
     @kernel.uint63_of_int(n)
@@ -568,26 +610,26 @@ fn init_tac2core_2() -> Unit {
     @lib.str(@kernel.uint63_to_string(i))
   })
   // Extra equalities
-  t2core_define("evar_equal", arrow(evar, arrow(evar, ret(bool))), a => b => {
-    a == b
+  t2core_define("evar_equal", arrow(evar, arrow(evar, ret(bool))), a => {
+    b => a == b
   })
-  t2core_define("float_equal", arrow(float, arrow(float, ret(bool))), a => b => {
-    @kernel.float64_equal(a, b)
+  t2core_define("float_equal", arrow(float, arrow(float, ret(bool))), a => {
+    b => @kernel.float64_equal(a, b)
   })
-  t2core_define("uint63_equal", arrow(uint63, arrow(uint63, ret(bool))), a => b => {
-    @kernel.uint63_equal(a, b)
+  t2core_define("uint63_equal", arrow(uint63, arrow(uint63, ret(bool))), a => {
+    b => @kernel.uint63_equal(a, b)
   })
-  t2core_define("meta_equal", arrow(int, arrow(int, ret(bool))), a => b => a == b)
-  t2core_define("constr_cast_equal", arrow(cast, arrow(cast, ret(bool))), a => b => {
-    @pretyping.cast_kind_eq(a, b)
+  t2core_define("meta_equal", arrow(int, arrow(int, ret(bool))), a => {
+    b => a == b
   })
-  t2core_define(
-    "constant_equal",
-    arrow(constant, arrow(constant, ret(bool))),
-    a => b => a.user_equal(b),
-  )
-  t2core_define("constr_case_equal", arrow(case, arrow(case, ret(bool))), x => y => {
-    x.ind.user_equal(y.ind)
+  t2core_define("constr_cast_equal", arrow(cast, arrow(cast, ret(bool))), a => {
+    b => @pretyping.cast_kind_eq(a, b)
+  })
+  t2core_define("constant_equal", arrow(constant, arrow(constant, ret(bool))), a => {
+    b => a.user_equal(b)
+  })
+  t2core_define("constr_case_equal", arrow(case, arrow(case, ret(bool))), x => {
+    y => x.ind.user_equal(y.ind)
   })
   t2core_define(
     "constructor_equal",
@@ -608,20 +650,22 @@ fn init_tac2core_2() -> Unit {
   t2core_define(
     "pattern_matches",
     arrow(pattern, arrow(constr, tac(valexpr))),
-    pat => c => {
-      pf_apply((env, sigma) => {
-        let ans = t2core_matches_opt(env, sigma, pat, c)
-        match ans {
-          None => t2core_fail(err_matchfailure)
-          Some(ans) => {
-            let ans = @list.List(@kernel.id_map_bindings(ans))
-            let of_pair = (p : (String, @kernel.Constr)) => {
-              of_tuple([of_ident(p.0), of_constr(p.1)])
+    pat => {
+      c => {
+        pf_apply((env, sigma) => {
+          let ans = t2core_matches_opt(env, sigma, pat, c)
+          match ans {
+            None => t2core_fail(err_matchfailure)
+            Some(ans) => {
+              let ans = @list.List(@kernel.id_map_bindings(ans))
+              let of_pair = (p : (String, @kernel.Constr)) => {
+                of_tuple([of_ident(p.0), of_constr(p.1)])
+              }
+              t2core_return(of_list(of_pair, ans))
             }
-            t2core_return(of_list(of_pair, ans))
           }
-        }
-      })
+        })
+      }
     },
   )
   t2core_define(
@@ -630,52 +674,58 @@ fn init_tac2core_2() -> Unit {
       pattern,
       arrow(constr, tac(pair(matching_context, list(pair(ident, constr))))),
     ),
-    pat => c => {
-      pf_apply((env, sigma) => {
-        let ans = @pretyping.match_subterm(
-          env,
-          sigma,
-          (@sorted_set.SortedSet::empty(), pat),
-          c,
-        )
-        t2core_of_subterm_ans(ans, sub => {
-          @list.List(@kernel.id_map_bindings(sub))
+    pat => {
+      c => {
+        pf_apply((env, sigma) => {
+          let ans = @pretyping.match_subterm(
+            env,
+            sigma,
+            (@sorted_set.SortedSet::empty(), pat),
+            c,
+          )
+          t2core_of_subterm_ans(ans, sub => {
+            @list.List(@kernel.id_map_bindings(sub))
+          })
         })
-      })
+      }
     },
   )
   t2core_define(
     "pattern_matches_vect",
     arrow(pattern, arrow(constr, tac(valexpr))),
-    pat => c => {
-      pf_apply((env, sigma) => {
-        let ans = t2core_matches_opt(env, sigma, pat, c)
-        match ans {
-          None => t2core_fail(err_matchfailure)
-          Some(ans) => {
-            let ans = @kernel.id_map_bindings(ans)
-            let ans = ans.map(p => p.1)
-            t2core_return(of_array(of_constr, ans))
+    pat => {
+      c => {
+        pf_apply((env, sigma) => {
+          let ans = t2core_matches_opt(env, sigma, pat, c)
+          match ans {
+            None => t2core_fail(err_matchfailure)
+            Some(ans) => {
+              let ans = @kernel.id_map_bindings(ans)
+              let ans = ans.map(p => p.1)
+              t2core_return(of_array(of_constr, ans))
+            }
           }
-        }
-      })
+        })
+      }
     },
   )
   t2core_define(
     "pattern_matches_subterm_vect",
     arrow(pattern, arrow(constr, tac(pair(matching_context, array(constr))))),
-    pat => c => {
-      pf_apply((env, sigma) => {
-        let ans = @pretyping.match_subterm(
-          env,
-          sigma,
-          (@sorted_set.SortedSet::empty(), pat),
-          c,
-        )
-        t2core_of_subterm_ans(ans, sub => {
-          @kernel.id_map_bindings(sub).map(p => p.1)
+    pat => {
+      c => {
+        pf_apply((env, sigma) => {
+          let ans = @pretyping.match_subterm(
+            env,
+            sigma,
+            (@sorted_set.SortedSet::empty(), pat),
+            c,
+          )
+          t2core_of_subterm_ans(ans, sub => {
+            @kernel.id_map_bindings(sub).map(p => p.1)
+          })
         })
-      })
+      }
     },
   )
   t2core_define(
@@ -687,34 +737,38 @@ fn init_tac2core_2() -> Unit {
         arrow(t2core_match_pattern, tac(valexpr)),
       ),
     ),
-    rev => hp => cp => {
-      @engine.tcl_bind(t2core_assert_focussed(), _ => {
-        @engine.Goal::enter_one(gl => {
-          let env = gl.env()
-          let sigma = gl.sigma()
-          let concl = gl.concl()
-          @engine.tcl_bind(match_goal(env, sigma, concl, rev~, (hp, cp)), r => {
-            let (hyps, ctx, subst) = r
-            let empty_context = @pretyping.empty_context()
-            let of_ctxopt = (ctx : @pretyping.MatchingContext?) => {
-              of_matching_context(ctx.unwrap_or(empty_context))
-            }
-            let hids = of_array(of_ident, hyps.map(h => h.0).to_array())
-            let hbctx = of_array(
-              of_ctxopt,
-              hyps.filter_map(h => h.1).to_array(),
-            )
-            let hctx = of_array(of_ctxopt, hyps.map(h => h.2).to_array())
-            let subs = of_array(
-              of_constr,
-              @kernel.id_map_bindings(subst).map(p => p.1),
-            )
-            let cctx = of_ctxopt(ctx)
-            let ans = of_tuple([hids, hbctx, hctx, subs, cctx])
-            @engine.tcl_unit(ans)
+    rev => {
+      hp => {
+        cp => {
+          @engine.tcl_bind(t2core_assert_focussed(), _ => {
+            @engine.Goal::enter_one(gl => {
+              let env = gl.env()
+              let sigma = gl.sigma()
+              let concl = gl.concl()
+              @engine.tcl_bind(match_goal(env, sigma, concl, rev~, (hp, cp)), r => {
+                let (hyps, ctx, subst) = r
+                let empty_context = @pretyping.empty_context()
+                let of_ctxopt = (ctx : @pretyping.MatchingContext?) => {
+                  of_matching_context(ctx.unwrap_or(empty_context))
+                }
+                let hids = of_array(of_ident, hyps.map(h => h.0).to_array())
+                let hbctx = of_array(
+                  of_ctxopt,
+                  hyps.filter_map(h => h.1).to_array(),
+                )
+                let hctx = of_array(of_ctxopt, hyps.map(h => h.2).to_array())
+                let subs = of_array(
+                  of_constr,
+                  @kernel.id_map_bindings(subst).map(p => p.1),
+                )
+                let cctx = of_ctxopt(ctx)
+                let ans = of_tuple([hids, hbctx, hctx, subs, cctx])
+                @engine.tcl_unit(ans)
+              })
+            })
           })
-        })
-      })
+        }
+      }
     },
   )
   t2core_define(

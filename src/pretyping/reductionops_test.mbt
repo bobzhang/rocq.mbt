@@ -5,17 +5,17 @@
 
 ///|
 fn rdt_conat_ind() -> @kernel.Inductive {
-  { mind: cbvt_kn("conat"), idx: 0 }
+  { mind: cbvt_kn("conat"), idx: 0, }
 }
 
 ///|
 fn rdt_co() -> @kernel.Constr {
-  @kernel.mk_construct({ ind: rdt_conat_ind(), idx: 1 })
+  @kernel.mk_construct({ ind: rdt_conat_ind(), idx: 1, })
 }
 
 ///|
 fn rdt_cs() -> @kernel.Constr {
-  @kernel.mk_construct({ ind: rdt_conat_ind(), idx: 2 })
+  @kernel.mk_construct({ ind: rdt_conat_ind(), idx: 2, })
 }
 
 ///|
@@ -31,7 +31,10 @@ fn rdt_env() -> @kernel.Env raise {
         mind_entry_typename: "nat",
         mind_entry_arity: @kernel.mk_set,
         mind_entry_consnames: ["O", "S"],
-        mind_entry_lc: [Rel(1), @kernel.Constr::Prod(cbvt_na("n"), Rel(1), Rel(2))],
+        mind_entry_lc: [
+          Rel(1),
+          @kernel.Constr::Prod(cbvt_na("n"), Rel(1), Rel(2)),
+        ],
       },
     ],
     mind_entry_universes: Monomorphic_ind_entry,
@@ -48,7 +51,10 @@ fn rdt_env() -> @kernel.Env raise {
         mind_entry_typename: "conat",
         mind_entry_arity: @kernel.mk_set,
         mind_entry_consnames: ["co", "cs"],
-        mind_entry_lc: [Rel(1), @kernel.Constr::Prod(cbvt_na("n"), Rel(1), Rel(2))],
+        mind_entry_lc: [
+          Rel(1),
+          @kernel.Constr::Prod(cbvt_na("n"), Rel(1), Rel(2)),
+        ],
       },
     ],
     mind_entry_universes: Monomorphic_ind_entry,
@@ -89,12 +95,12 @@ fn rdt_conat_case(env : @kernel.Env, c : @kernel.Constr) -> @kernel.Constr {
     @pretyping.make_case_info(env, rdt_conat_ind(), MatchStyle),
     @kernel.empty_instance,
     [],
-    { names: [@kernel.anon_relevant()], body: cbvt_nat(), relevance: Relevant },
+    { names: [@kernel.anon_relevant()], body: cbvt_nat(), relevance: Relevant, },
     NoInvert,
     c,
     [
-      { names: [], body: cbvt_o() },
-      { names: [cbvt_na("p")], body: cbvt_num(1) },
+      { names: [], body: cbvt_o(), },
+      { names: [cbvt_na("p")], body: cbvt_num(1), },
     ],
   )
 }
@@ -171,7 +177,12 @@ test "reductionops: let-in" {
   let env = rdt_env()
   let sigma = @engine.EvarMap::from_env(env)
   // let x := O in S x
-  let t = @kernel.Constr::LetIn(cbvt_na("x"), cbvt_o(), cbvt_nat(), cbvt_s(Rel(1)))
+  let t = @kernel.Constr::LetIn(
+    cbvt_na("x"),
+    cbvt_o(),
+    cbvt_nat(),
+    cbvt_s(Rel(1)),
+  )
   assert_true(@kernel.eq_constr(@pretyping.whd_beta(env, sigma, t), t))
   assert_true(
     @kernel.eq_constr(@pretyping.whd_zeta(env, sigma, t), cbvt_num(1)),
@@ -193,12 +204,18 @@ test "reductionops: let-in" {
     cbvt_nat(),
     @kernel.Constr::LetIn(cbvt_na("x"), Rel(1), cbvt_nat(), cbvt_s(Rel(1))),
   )
-  let expected = @kernel.Constr::Lambda(cbvt_na("z"), cbvt_nat(), cbvt_s(Rel(1)))
+  let expected = @kernel.Constr::Lambda(
+    cbvt_na("z"),
+    cbvt_nat(),
+    cbvt_s(Rel(1)),
+  )
   assert_true(@kernel.eq_constr(@pretyping.nf_zeta(env, sigma, lam), expected))
   let beta = @kernel.Constr::Lambda(
     cbvt_na("z"),
     cbvt_nat(),
-    cbvt_app(@kernel.Constr::Lambda(cbvt_na("x"), cbvt_nat(), cbvt_s(Rel(1))), [Rel(1)]),
+    cbvt_app(@kernel.Constr::Lambda(cbvt_na("x"), cbvt_nat(), cbvt_s(Rel(1))), [
+      Rel(1),
+    ]),
   )
   assert_true(@kernel.eq_constr(@pretyping.nf_beta(env, sigma, beta), expected))
 }
@@ -211,16 +228,19 @@ test "reductionops: case and cofix" {
     @pretyping.make_case_info(env, cbvt_nat_ind(), MatchStyle),
     @kernel.empty_instance,
     [],
-    { names: [@kernel.anon_relevant()], body: cbvt_nat(), relevance: Relevant },
+    { names: [@kernel.anon_relevant()], body: cbvt_nat(), relevance: Relevant, },
     NoInvert,
     cbvt_num(2),
     [
-      { names: [], body: cbvt_o() },
-      { names: [cbvt_na("p")], body: @kernel.Constr::Rel(1) },
+      { names: [], body: cbvt_o(), },
+      { names: [cbvt_na("p")], body: @kernel.Constr::Rel(1), },
     ],
   )
   assert_true(
-    @kernel.eq_constr(@pretyping.whd_betaiota(env, sigma, nat_case), cbvt_num(1)),
+    @kernel.eq_constr(
+      @pretyping.whd_betaiota(env, sigma, nat_case),
+      cbvt_num(1),
+    ),
   )
   assert_true(
     @kernel.eq_constr(@pretyping.whd_beta(env, sigma, nat_case), nat_case),

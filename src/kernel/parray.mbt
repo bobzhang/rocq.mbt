@@ -11,8 +11,8 @@ priv enum PKind[A] {
 }
 
 ///|
-pub struct Parray[A] {
-  priv mut kind : PKind[A]
+struct Parray[A] {
+  mut kind : PKind[A]
 }
 
 ///|
@@ -115,7 +115,11 @@ pub fn[A] Parray::make(n : Int64, def : A) -> Parray[A] {
 }
 
 ///|
-pub fn[A] Parray::init(n : Int64, f : (Int32) -> A raise?, def : A) -> Parray[A] raise? {
+pub fn[A] Parray::init(
+  n : Int64,
+  f : (Int32) -> A raise?,
+  def : A,
+) -> Parray[A] raise? {
   { kind: PArr(Array::makei(trunc_size(n), f), def), }
 }
 
@@ -126,7 +130,10 @@ pub fn[A] Parray::copy(self : Parray[A]) -> Parray[A] {
 }
 
 ///|
-pub fn[A, B] Parray::map(self : Parray[A], f : (A) -> B raise?) -> Parray[B] raise? {
+pub fn[A, B] Parray::map(
+  self : Parray[A],
+  f : (A) -> B raise?,
+) -> Parray[B] raise? {
   let a = self.reroot()
   let def = self.default()
   { kind: PArr(a.map(f), f(def)), }

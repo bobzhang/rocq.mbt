@@ -154,7 +154,8 @@ pub fn[A1] padd_i(
     PX(p2, i, q_) =>
       match j {
         XI(j0) => PX(p2, i, padd_i(cadd, pop, q0, XO(j0), q_))
-        XO(j0) => PX(p2, i, padd_i(cadd, pop, q0, Positive::pred_double(j0), q_))
+        XO(j0) =>
+          PX(p2, i, padd_i(cadd, pop, q0, Positive::pred_double(j0), q_))
         XH => PX(p2, i, pop(q_, q0))
       }
   }
@@ -762,4 +763,3 @@ pub fn[A1] norm_aux(
       )
   }
 }
-

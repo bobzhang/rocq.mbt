@@ -50,9 +50,9 @@ fn dcl_proof_info_make(
 ///|
 /// [Proof.proof_object] (= [Proof_object.t]): a closed proof, not yet
 /// declared.
-pub struct ProofObject {
-  priv proof_object : DclProofObject
-  priv pinfo : DclProofInfo
+struct ProofObject {
+  proof_object : DclProofObject
+  pinfo : DclProofInfo
 }
 
 ///|
@@ -67,22 +67,22 @@ pub(all) enum LateInit {
 
 ///|
 /// [Proof.t]: construction of constants using interactive proofs.
-pub struct DeclareProof {
-  priv endline_tactic : @tactics.GlobGenericTactic?
-  priv using_ : DclProofUsing
+struct DeclareProof {
+  endline_tactic : @tactics.GlobGenericTactic?
+  using_ : DclProofUsing
   /// Explicit if Proof was used, Implicit if we started modifying the proof
   /// before Proof was used
-  priv has_late_init : LateInit?
-  priv proof : @proofs.Proof
+  has_late_init : LateInit?
+  proof : @proofs.Proof
   /// The initial universe context (for the statement)
-  priv initial_euctx : @engine.UState
-  priv pinfo : DclProofInfo
+  initial_euctx : @engine.UState
+  pinfo : DclProofInfo
   /// Local constants to replay at the end of the proof. Invariant: the
   /// global environment already contains these constants, including
   /// non-logical data such as nametab and the like. Note that the evarmap
   /// within Proof.t may also contain side-effects, but these ones are not
   /// yet globally registered.
-  priv sideff : DclSideEff
+  sideff : DclSideEff
 }
 
 // Proof Global manipulation -------------------------------------------------
@@ -783,18 +783,16 @@ fn init_declare_part4() -> Unit {
   })
   @lib.CErrors::register_handler(e => {
     himsg_wrap_unhandled(
-      e => match e {
-        NotGuarded(env, sigma, cofix_err, fix_errs, rec_declaration) =>
-          Some(
-            explain_not_guarded(
-              env,
-              sigma,
-              cofix_err,
-              fix_errs,
-              rec_declaration,
-            ),
-          )
-        _ => None
+      e => {
+        match e {
+          NotGuarded(env, sigma, cofix_err, fix_errs, rec_declaration) =>
+            Some(
+              explain_not_guarded(
+                env, sigma, cofix_err, fix_errs, rec_declaration,
+              ),
+            )
+          _ => None
+        }
       },
       e,
     )

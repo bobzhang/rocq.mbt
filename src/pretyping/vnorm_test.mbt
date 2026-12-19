@@ -76,15 +76,15 @@ test "cbv_vm errors" {
     enable_VM: false,
   })
   assert_eq(
-    vnormt_user_error_message(() => ignore(
-      @pretyping.cbv_vm(disabled, sigma, cbvt_num(1), nat),
-    )),
+    vnormt_user_error_message(() => {
+      ignore(@pretyping.cbv_vm(disabled, sigma, cbvt_num(1), nat))
+    }),
     "vm_compute reduction has been disabled.",
   )
   assert_eq(
-    vnormt_user_error_message(() => ignore(
-      @pretyping.cbv_vm(env, sigma, Meta(1), nat),
-    )),
+    vnormt_user_error_message(() => {
+      ignore(@pretyping.cbv_vm(env, sigma, Meta(1), nat))
+    }),
     "vm_compute does not support metas.",
   )
 }

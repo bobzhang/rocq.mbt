@@ -67,7 +67,7 @@ pub fn check_typeclasses_db(loc? : @lib.Loc) -> Unit raise {
 let ctac_typeclasses_depth_opt_name : Array[String] = ["Typeclasses", "Depth"]
 
 ///|
-let ctac_typeclasses_depth_getter : @library.Getter[Int?] = @library.declare_intopt_option_and_ref(
+let ctac_typeclasses_depth_getter : @library.Getter[Int32?] = @library.declare_intopt_option_and_ref(
   key=ctac_typeclasses_depth_opt_name,
   value=None,
 ) catch {
@@ -75,13 +75,13 @@ let ctac_typeclasses_depth_getter : @library.Getter[Int?] = @library.declare_int
 }
 
 ///|
-fn ctac_get_typeclasses_depth() -> Int? {
+fn ctac_get_typeclasses_depth() -> Int32? {
   (ctac_typeclasses_depth_getter.get)()
 }
 
 ///|
 /// [set_typeclasses_depth]
-pub fn set_typeclasses_depth(d : Int?) -> Unit raise {
+pub fn set_typeclasses_depth(d : Int32?) -> Unit raise {
   @library.set_int_option_value(ctac_typeclasses_depth_opt_name, d)
 }
 
@@ -136,7 +136,7 @@ fn ctac_get_typeclasses_iterative_deepening() -> Bool {
 // Module Debug ------------------------------------------------------------------
 
 ///|
-let ctac_typeclasses_debug : Ref[Int] = Ref(0)
+let ctac_typeclasses_debug : Ref[Int32] = Ref(0)
 
 ///|
 /// [set_typeclasses_debug]
@@ -154,7 +154,7 @@ fn ctac_get_typeclasses_debug() -> Bool {
 }
 
 ///|
-fn ctac_set_typeclasses_verbose(n : Int?) -> Unit {
+fn ctac_set_typeclasses_verbose(n : Int32?) -> Unit {
   match n {
     None => ctac_typeclasses_debug.val = 0
     Some(n) => ctac_typeclasses_debug.val = n
@@ -162,7 +162,7 @@ fn ctac_set_typeclasses_verbose(n : Int?) -> Unit {
 }
 
 ///|
-fn ctac_get_typeclasses_verbose() -> Int? {
+fn ctac_get_typeclasses_verbose() -> Int32? {
   if ctac_typeclasses_debug.val == 0 {
     None
   } else {
@@ -196,7 +196,7 @@ fn init_class_tactics() -> Unit {
 
 ///|
 /// [ppdebug lvl pp]
-fn ctac_ppdebug(lvl : Int, pp : () -> @lib.Pp raise) -> Unit raise {
+fn ctac_ppdebug(lvl : Int32, pp : () -> @lib.Pp raise) -> Unit raise {
   if ctac_typeclasses_debug.val > lvl {
     @lib.Feedback::msg_debug(@lib.hov(2, pp()))
   }
@@ -204,7 +204,7 @@ fn ctac_ppdebug(lvl : Int, pp : () -> @lib.Pp raise) -> Unit raise {
 
 ///|
 /// [get_debug ()]
-fn ctac_get_debug() -> Int {
+fn ctac_get_debug() -> Int32 {
   ctac_typeclasses_debug.val
 }
 
@@ -229,7 +229,7 @@ pub fn set_typeclasses_strategy(s : SearchStrategy) -> Unit raise {
 
 ///|
 /// [Evar.print]
-fn ctac_evar_print(ev : Int) -> @lib.Pp {
+fn ctac_evar_print(ev : Int32) -> @lib.Pp {
   @lib.str("?X") + @lib.int(ev)
 }
 
@@ -249,7 +249,7 @@ fn[A] ctac_prlist_with_sep(
 
 ///|
 /// [pr_ev evs ev]
-fn ctac_pr_ev(evs : @engine.EvarMap, ev : Int) -> @lib.Pp raise {
+fn ctac_pr_ev(evs : @engine.EvarMap, ev : Int32) -> @lib.Pp raise {
   let evi = match evs.find_undefined_opt(ev) {
     Some(evi) => evi
     None => raise @library.NotFound
@@ -260,7 +260,7 @@ fn ctac_pr_ev(evs : @engine.EvarMap, ev : Int) -> @lib.Pp raise {
 
 ///|
 /// [pr_ev_with_id evs ev]
-fn ctac_pr_ev_with_id(evs : @engine.EvarMap, ev : Int) -> @lib.Pp raise {
+fn ctac_pr_ev_with_id(evs : @engine.EvarMap, ev : Int32) -> @lib.Pp raise {
   ctac_evar_print(ev) + @lib.str(" : ") + ctac_pr_ev(evs, ev)
 }
 
@@ -291,7 +291,7 @@ fn ctac_auto_core_unif_flags(
 ///|
 /// [auto_unif_flags ?allowed_evars st]
 fn ctac_auto_unif_flags(
-  allowed_evars? : @pretyping.AllowedEvars = @pretyping.AllowedEvars::all(),
+  allowed_evars~ : @pretyping.AllowedEvars = @pretyping.AllowedEvars::all(),
   st : @kernel.TransparentState,
 ) -> @pretyping.UnificationFlags {
   let fl = ctac_auto_core_unif_flags(st, allowed_evars)
@@ -319,7 +319,7 @@ fn ctac_unify_resolve(
   with_evars~ : Bool,
   flags : @pretyping.UnificationFlags,
   h : Hint,
-  diff : (Int, @kernel.Constr)?,
+  diff : (Int32, @kernel.Constr)?,
 ) -> @engine.Tactic[Unit] {
   match diff {
     None => hint_res_pf(with_evars~, with_classes=false, flags~, h)
@@ -342,28 +342,32 @@ fn ctac_unify_resolve(
 /// [with_prods nprods h f]: dealing with goals of the form A -> B and hints
 /// of the form C -> A -> B.
 fn ctac_with_prods(
-  nprods : Int,
+  nprods : Int32,
   h : Hint,
-  f : ((Int, @kernel.Constr)?) -> @engine.Tactic[Unit],
+  f : ((Int32, @kernel.Constr)?) -> @engine.Tactic[Unit],
 ) -> @engine.Tactic[Unit] {
   if ctac_get_typeclasses_limit_intros() {
-    @engine.Goal::enter(gl => if hint_as_term(h).0 is Some(_) || nprods == 0 {
-      f(None)
-    } else {
-      let sigma = gl.sigma()
-      let ty = @pretyping.get_type_of(gl.env(), sigma, hint_as_term(h).1)
-      let diff = @engine.nb_prod(sigma, ty) - nprods
-      if diff >= 0 {
-        f(Some((diff, ty)))
+    @engine.Goal::enter(gl => {
+      if hint_as_term(h).0 is Some(_) || nprods == 0 {
+        f(None)
       } else {
-        tcl_zeromsg(@lib.str("Not enough premisses"))
+        let sigma = gl.sigma()
+        let ty = @pretyping.get_type_of(gl.env(), sigma, hint_as_term(h).1)
+        let diff = @engine.nb_prod(sigma, ty) - nprods
+        if diff >= 0 {
+          f(Some((diff, ty)))
+        } else {
+          tcl_zeromsg(@lib.str("Not enough premisses"))
+        }
       }
     })
   } else {
-    @engine.Goal::enter(_ => if nprods == 0 {
-      f(None)
-    } else {
-      tcl_zeromsg(@lib.str("Not enough premisses"))
+    @engine.Goal::enter(_ => {
+      if nprods == 0 {
+        f(None)
+      } else {
+        tcl_zeromsg(@lib.str("Not enough premisses"))
+      }
     })
   }
 }
@@ -381,22 +385,28 @@ fn ctac_with_prods(
 
 ///|
 /// [pr_gls sigma gls]
-fn ctac_pr_gls(sigma : @engine.EvarMap, gls : @list.List[Int]) -> @lib.Pp raise {
-  ctac_prlist_with_sep(@lib.spc, ev => @lib.int(ev) +
-    @lib.spc() +
-    ctac_pr_ev(sigma, ev), gls)
+fn ctac_pr_gls(
+  sigma : @engine.EvarMap,
+  gls : @list.List[Int32],
+) -> @lib.Pp raise {
+  ctac_prlist_with_sep(
+    @lib.spc,
+    ev => @lib.int(ev) + @lib.spc() + ctac_pr_ev(sigma, ev),
+    gls,
+  )
 }
 
 ///|
 /// [shelve_dependencies gls]: ensure the dependent subgoals are shelved
 /// after an apply/eapply.
-fn ctac_shelve_dependencies(gls : @list.List[Int]) -> @engine.Tactic[Unit] {
+fn ctac_shelve_dependencies(gls : @list.List[Int32]) -> @engine.Tactic[Unit] {
   if gls.is_empty() {
     @engine.tcl_unit(())
   } else {
     @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
-      ctac_ppdebug(1, () => @lib.str(" shelving dependent subgoals: ") +
-        ctac_pr_gls(sigma, gls))
+      ctac_ppdebug(1, () => {
+        @lib.str(" shelving dependent subgoals: ") + ctac_pr_gls(sigma, gls)
+      })
       @engine.shelve_goals(gls)
     })
   }
@@ -423,7 +433,7 @@ fn ctac_hintmap_of(
 /// [hint_v]
 priv struct CtacHintV {
   hint_tac : @engine.Tactic[Unit]
-  hint_prio : Int
+  hint_prio : Int32
   hint_extern : Bool
   hint_name : @kernel.GlobRef?
   hint_pp : () -> @lib.Pp raise
@@ -433,12 +443,14 @@ priv struct CtacHintV {
 /// A memoised thunk ([lazy e]).
 fn[A] ctac_lazy(f : () -> A raise) -> () -> A raise {
   let cell : Ref[A?] = Ref(None)
-  () => match cell.val {
-    Some(v) => v
-    None => {
-      let v = f()
-      cell.val = Some(v)
-      v
+  () => {
+    match cell.val {
+      Some(v) => v
+      None => {
+        let v = f()
+        cell.val = Some(v)
+        v
+      }
     }
   }
 }
@@ -485,7 +497,7 @@ fn ctac_named_context_equal(
 ///|
 /// [List.stable_sort cmp l]
 fn[A] ctac_stable_sort(
-  cmp : (A, A) -> Int,
+  cmp : (A, A) -> Int32,
   l : @list.List[A],
 ) -> @list.List[A] {
   let a = l.to_array()
@@ -576,8 +588,8 @@ fn ctac_e_my_find_search(
     Some((hd, _)) =>
       match @pretyping.class_info(env, hd) {
         Some(cl) if cl.cl_strict => {
-          let undefined : Ref[@sorted_set.SortedSet[Int]?] = Ref(None)
-          let allowed = (evk : Int) => {
+          let undefined : Ref[@sorted_set.SortedSet[Int32]?] = Ref(None)
+          let allowed = (evk : Int32) => {
             let u = match undefined.val {
               Some(u) => u
               None => {
@@ -595,74 +607,69 @@ fn ctac_e_my_find_search(
     _ => None
   }
   fn protect_frozen_evars(
-    frozen_evars : @sorted_set.SortedSet[Int],
+    frozen_evars : @sorted_set.SortedSet[Int32],
     tac : @engine.Tactic[Unit],
   ) -> @engine.Tactic[Unit] {
     if frozen_evars.is_empty() {
       tac
     } else {
-      @engine.tcl_bind(tac, _ => @engine.tcl_bind(@engine.tcl_evarmap(), sigma => if frozen_evars.all(
-          ev => sigma.is_undefined(ev),
-        ) {
-        @engine.tcl_unit(())
-      } else {
-        tcl_zeromsg(
-          @lib.str("Hint Extern instantiated an evar frozen by Hint Mode ="),
-        )
-      }))
+      @engine.tcl_bind(tac, _ => {
+        @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+          if frozen_evars.all(ev => sigma.is_undefined(ev)) {
+            @engine.tcl_unit(())
+          } else {
+            tcl_zeromsg(
+              @lib.str("Hint Extern instantiated an evar frozen by Hint Mode ="),
+            )
+          }
+        })
+      })
     }
   }
 
   fn tac_of_hint(
     flags : @pretyping.UnificationFlags,
-    frozen_evars : @sorted_set.SortedSet[Int],
+    frozen_evars : @sorted_set.SortedSet[Int32],
     h : FullHint,
   ) -> CtacHintV {
     let name = h.name()
-    let tac = (ast : HintAst) => match ast {
-      Res_pf(h) => {
-        let tac = ctac_with_prods(nprods, h, d => ctac_unify_resolve(
-          with_evars=false,
-          flags,
-          h,
-          d,
-        ))
-        @engine.tcl_bind(@engine.with_shelf(tac), r => ctac_shelve_dependencies(
-          r.0,
-        ))
-      }
-      ERes_pf(h) => {
-        let tac = ctac_with_prods(nprods, h, d => ctac_unify_resolve(
-          with_evars=true,
-          flags,
-          h,
-          d,
-        ))
-        @engine.tcl_bind(@engine.with_shelf(tac), r => ctac_shelve_dependencies(
-          r.0,
-        ))
-      }
-      Give_exact(h) => ctac_e_give_exact(flags, h)
-      Res_pf_THEN_trivial_fail(h) => {
-        let fst = ctac_with_prods(nprods, h, d => ctac_unify_resolve(
-          with_evars=true,
-          flags,
-          h,
-          d,
-        ))
-        let snd = if complete {
-          tcl_idtac()
-        } else {
-          ctac_e_trivial_fail_db(db_list, local_db, secvars)
+    let tac = (ast : HintAst) => {
+      match ast {
+        Res_pf(h) => {
+          let tac = ctac_with_prods(nprods, h, d => {
+            ctac_unify_resolve(with_evars=false, flags, h, d)
+          })
+          @engine.tcl_bind(@engine.with_shelf(tac), r => {
+            ctac_shelve_dependencies(r.0)
+          })
         }
-        tcl_then(fst, snd)
+        ERes_pf(h) => {
+          let tac = ctac_with_prods(nprods, h, d => {
+            ctac_unify_resolve(with_evars=true, flags, h, d)
+          })
+          @engine.tcl_bind(@engine.with_shelf(tac), r => {
+            ctac_shelve_dependencies(r.0)
+          })
+        }
+        Give_exact(h) => ctac_e_give_exact(flags, h)
+        Res_pf_THEN_trivial_fail(h) => {
+          let fst = ctac_with_prods(nprods, h, d => {
+            ctac_unify_resolve(with_evars=true, flags, h, d)
+          })
+          let snd = if complete {
+            tcl_idtac()
+          } else {
+            ctac_e_trivial_fail_db(db_list, local_db, secvars)
+          }
+          tcl_then(fst, snd)
+        }
+        Unfold_nth(c) =>
+          @engine.tcl_progress(
+            unfold_in_concl(@list.List::singleton((AllOccurrences, c))),
+          )
+        Extern(p, tacast) =>
+          protect_frozen_evars(frozen_evars, concl_pattern(concl0, p, tacast))
       }
-      Unfold_nth(c) =>
-        @engine.tcl_progress(
-          unfold_in_concl(@list.List::singleton((AllOccurrences, c))),
-        )
-      Extern(p, tacast) =>
-        protect_frozen_evars(frozen_evars, concl_pattern(concl0, p, tacast))
     }
     let tac = h.run(tac)
     let tac = if complete { tcl_complete(tac) } else { tac }
@@ -714,13 +721,10 @@ fn ctac_e_my_find_search(
     }
     fn make_tac(
       allowed_evars : @pretyping.AllowedEvars,
-      frozen_evars : @sorted_set.SortedSet[Int],
+      frozen_evars : @sorted_set.SortedSet[Int32],
       hint : FullHint,
     ) -> CtacHintV {
-      let flags = ctac_auto_unif_flags(
-        allowed_evars~,
-        db.transparent_state(),
-      )
+      let flags = ctac_auto_unif_flags(allowed_evars~, db.transparent_state())
       tac_of_hint(flags, frozen_evars, hint)
     }
 
@@ -729,7 +733,8 @@ fn ctac_e_my_find_search(
         // Extern tactics do not use the unification flags, but each
         // matching mode imposes its own frozen-evar postcondition.
         Extern(_, _) => {
-          let frozen : @clib.NeList[@sorted_set.SortedSet[Int]] = match modes {
+          let frozen : @clib.NeList[@sorted_set.SortedSet[Int32]] = match
+            modes {
             None => @clib.NeList::singleton(@sorted_set.SortedSet::empty())
             Some(modes) => modes.map(m => m.mode_frozen_evars)
           }
@@ -742,11 +747,9 @@ fn ctac_e_my_find_search(
             make_tac(allowed_evars.head(), @sorted_set.SortedSet::empty(), hint),
           )
         _ =>
-          allowed_evars.map(allowed_evars => make_tac(
-            allowed_evars,
-            @sorted_set.SortedSet::empty(),
-            hint,
-          ))
+          allowed_evars.map(allowed_evars => {
+            make_tac(allowed_evars, @sorted_set.SortedSet::empty(), hint)
+          })
       }
     }
 
@@ -777,9 +780,7 @@ fn ctac_e_trivial_resolve(
   sigma : @engine.EvarMap,
   concl : @kernel.Constr,
 ) -> @list.List[CtacHintV] raise {
-  let hd = Some(decompose_app_bound(env, sigma, concl)) catch {
-    Bound => None
-  }
+  let hd = Some(decompose_app_bound(env, sigma, concl)) catch { Bound => None }
   try {
     match
       ctac_e_my_find_search(
@@ -804,9 +805,7 @@ fn ctac_e_possible_resolve(
   sigma : @engine.EvarMap,
   concl : @kernel.Constr,
 ) -> (Bool, @list.List[CtacHintV])? raise {
-  let hd = Some(decompose_app_bound(env, sigma, concl)) catch {
-    Bound => None
-  }
+  let hd = Some(decompose_app_bound(env, sigma, concl)) catch { Bound => None }
   ctac_e_my_find_search(
     db_list, local_db, secvars, hd, false, env, sigma, concl,
   ) catch {
@@ -823,8 +822,8 @@ fn ctac_cut_of_hints(h : @list.List[HintDb]) -> HintsPath {
 
 ///|
 /// [pr_depth l]
-fn ctac_pr_depth(l : @list.List[Int]) -> @lib.Pp {
-  fn fmt(elts : @list.List[Int]) -> @list.List[String] {
+fn ctac_pr_depth(l : @list.List[Int32]) -> @lib.Pp {
+  fn fmt(elts : @list.List[Int32]) -> @list.List[String] {
     match elts {
       Empty => @list.List([])
       More(n, tail=Empty) => @list.List::singleton(n.to_string())
@@ -872,12 +871,12 @@ fn ctac_is_unique(
 /// least-dependent to most dependent.
 fn ctac_top_sort(
   evm : @engine.EvarMap,
-  undefs : @sorted_set.SortedSet[Int],
-) -> @list.List[Int] raise @library.NotFound {
-  let l : Ref[@list.List[Int]] = Ref(@list.List([]))
+  undefs : @sorted_set.SortedSet[Int32],
+) -> @list.List[Int32] raise @library.NotFound {
+  let l : Ref[@list.List[Int32]] = Ref(@list.List([]))
   let tosee = Ref(undefs)
   let cache = @engine.create_undefined_evars_cache()
-  fn visit(ev : Int, evi : @engine.EvarInfo) -> Unit raise @library.NotFound {
+  fn visit(ev : Int32, evi : @engine.EvarInfo) -> Unit raise @library.NotFound {
     let evs = @engine.filtered_undefined_evars_of_evar_info(cache~, evm, evi)
     tosee.val = tosee.val.remove(ev)
     for ev in evs {
@@ -900,9 +899,9 @@ fn ctac_top_sort(
 /// this resolution (according to predicate p) into goals. Invariant:
 /// function p only manipulates and returns undefined evars.
 fn ctac_evars_to_goals(
-  p : (@engine.EvarMap, Int) -> Bool raise,
+  p : (@engine.EvarMap, Int32) -> Bool raise,
   evm : @engine.EvarMap,
-) -> (@sorted_set.SortedSet[Int], @sorted_set.SortedSet[Int])? raise {
+) -> (@sorted_set.SortedSet[Int32], @sorted_set.SortedSet[Int32])? raise {
   let mut goals = @sorted_set.SortedSet::empty()
   let mut nongoals = @sorted_set.SortedSet::empty()
   for ev in evm.get_typeclass_evars() {

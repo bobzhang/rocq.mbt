@@ -37,8 +37,10 @@ fn tac_t_msg(e : Error) -> String {
     @engine.TacticFailure(e) => tac_t_msg(e)
     @kernel.TypeError(_, _) => "TypeError"
     @pretyping.NotInductive(_, _, _) => "NotInductive"
-    @proofs.RefinerError(_, _, IntroNeedsProduct) => "RefinerError(IntroNeedsProduct)"
-    @proofs.RefinerError(_, _, NoSuchHyp(id)) => "RefinerError(NoSuchHyp(" + id + "))"
+    @proofs.RefinerError(_, _, IntroNeedsProduct) =>
+      "RefinerError(IntroNeedsProduct)"
+    @proofs.RefinerError(_, _, NoSuchHyp(id)) =>
+      "RefinerError(NoSuchHyp(" + id + "))"
     e => @lib.string_of_ppcmds(@lib.CErrors::print(e))
   }
 }
@@ -70,7 +72,7 @@ fn tac_t_var(id : String) -> @kernel.Constr {
 ///|
 /// The clause [in |- *].
 fn tac_t_concl_clause() -> @pretyping.Clause {
-  { onhyps: Some(@list.List([])), concl_occs: AllOccurrences }
+  { onhyps: Some(@list.List([])), concl_occs: AllOccurrences, }
 }
 
 ///|
@@ -78,9 +80,12 @@ test "tactics: intro, intros, names and intros_until" {
   ignore(tt_setup())
   let pr = tt_start(tac_t_sym_goal())
   let pr1 = tac_t_run(pr, @tactics.intros())
-  inspect(tt_goals(pr1), content=(
-    #|n : nat, m : nat, H : (eq nat n m) |- (eq nat m n)
-  ))
+  inspect(
+    tt_goals(pr1),
+    content=(
+      #|n : nat, m : nat, H : (eq nat n m) |- (eq nat m n)
+    ),
+  )
   // intro one by one, the third one with a forced name
   let pr2 = tac_t_run(pr, @tactics.intro())
   inspect(
@@ -99,14 +104,14 @@ test "tactics: intro, intros, names and intros_until" {
     }),
   )
   inspect(seen.val, content="H")
-  inspect(tt_goals(pr2), content=(
-    #|n : nat, x : nat, H : (eq nat n x) |- (eq nat x n)
-  ))
-  // intros_until by name and by index
-  let pr3 = tac_t_run(
-    pr,
-    @tactics.intros_until(NamedHyp(@lib.CAst::make("m"))),
+  inspect(
+    tt_goals(pr2),
+    content=(
+      #|n : nat, x : nat, H : (eq nat n x) |- (eq nat x n)
+    ),
   )
+  // intros_until by name and by index
+  let pr3 = tac_t_run(pr, @tactics.intros_until(NamedHyp(@lib.CAst::make("m"))))
   inspect(
     tt_goals(pr3),
     content=(
@@ -115,9 +120,12 @@ test "tactics: intro, intros, names and intros_until" {
   )
   // [AnonHyp n] counts the non-dependent products only
   let pr4 = tac_t_run(pr, @tactics.intros_until(AnonHyp(1)))
-  inspect(tt_goals(pr4), content=(
-    #|n : nat, m : nat, H : (eq nat n m) |- (eq nat m n)
-  ))
+  inspect(
+    tt_goals(pr4),
+    content=(
+      #|n : nat, m : nat, H : (eq nat n m) |- (eq nat m n)
+    ),
+  )
   // intro_using_then refreshes the name
   let pr5 = tac_t_run(pr, @tactics.intro())
   let pr5 = tac_t_run(
@@ -128,9 +136,12 @@ test "tactics: intro, intros, names and intros_until" {
     }),
   )
   inspect(seen.val, content="n0")
-  inspect(tt_goals(pr5), content=(
-    #|n : nat, n0 : nat, H : (eq nat n n0) |- (eq nat n0 n)
-  ))
+  inspect(
+    tt_goals(pr5),
+    content=(
+      #|n : nat, n0 : nat, H : (eq nat n n0) |- (eq nat n0 n)
+    ),
+  )
   // intros_using_then
   let pr5b = tac_t_run(
     pr,
@@ -140,9 +151,12 @@ test "tactics: intro, intros, names and intros_until" {
     }),
   )
   inspect(seen.val, content="a b")
-  inspect(tt_goals(pr5b), content=(
-    #|a : nat, b : nat |- (forall _ : eq nat a b, eq nat b a)
-  ))
+  inspect(
+    tt_goals(pr5b),
+    content=(
+      #|a : nat, b : nat |- (forall _ : eq nat a b, eq nat b a)
+    ),
+  )
   // intro_move to the front, intros_move
   let pr6 = tac_t_run(pr, @tactics.intros_move(@list.List([("a", MoveLast)])))
   let pr6 = tac_t_run(pr6, @tactics.intro_move(Some("b"), MoveFirst))
@@ -157,9 +171,12 @@ test "tactics: intro, intros, names and intros_until" {
     pr,
     @tactics.auto_intros_tac(@list.List([Anonymous, Name("q"), Name("p")])),
   )
-  inspect(tt_goals(pr7), content=(
-    #|p : nat, q : nat, H : (eq nat p q) |- (eq nat q p)
-  ))
+  inspect(
+    tt_goals(pr7),
+    content=(
+      #|p : nat, q : nat, H : (eq nat p q) |- (eq nat q p)
+    ),
+  )
   // find_intro_names
   let env = tt_setup()
   let sigma = @engine.EvarMap::from_env(env)
@@ -170,9 +187,12 @@ test "tactics: intro, intros, names and intros_until" {
   )
   // introf goes through definitions
   let pr8 = tt_start(tt_app(tt_c("not"), [tt_c("True")]))
-  inspect(tac_t_run_err(pr8, @tactics.intro()), content=(
-    #|RefinerError(IntroNeedsProduct)
-  ))
+  inspect(
+    tac_t_run_err(pr8, @tactics.intro()),
+    content=(
+      #|RefinerError(IntroNeedsProduct)
+    ),
+  )
   let pr8 = tac_t_run(pr8, @tactics.introf())
   inspect(tt_goals(pr8), content="H : True |- False")
 }
@@ -219,9 +239,9 @@ test "tactics: intro errors" {
       #|No 2nd non dependent hypothesis in current goal even after head-reduction.
     ),
   )
-  let msg = tt_err(() => ignore(
-    @tactics.apply_clear_request(Some(true), false, None),
-  ))
+  let msg = tt_err(() => {
+    ignore(@tactics.apply_clear_request(Some(true), false, None))
+  })
   inspect(msg, content="keep/clear modifiers apply only to hypothesis names.")
 }
 
@@ -257,14 +277,20 @@ test "tactics: clear, rename_hyp and move_hyp" {
     content=" |- True",
   )
   let pr1 = tac_t_run(pr, @tactics.clear(@list.List(["H"])))
-  inspect(tt_goals(pr1), content=(
-    #|n : nat, m : nat |- (eq nat m n)
-  ))
+  inspect(
+    tt_goals(pr1),
+    content=(
+      #|n : nat, m : nat |- (eq nat m n)
+    ),
+  )
   // a missing hypothesis is only a warning
   let pr2 = tac_t_run(pr, @tactics.clear(@list.List(["zz", "H"])))
-  inspect(tt_goals(pr2), content=(
-    #|n : nat, m : nat |- (eq nat m n)
-  ))
+  inspect(
+    tt_goals(pr2),
+    content=(
+      #|n : nat, m : nat |- (eq nat m n)
+    ),
+  )
   inspect(
     tac_t_run_err(pr1, @tactics.clear(@list.List(["n"]))),
     content=(
@@ -272,24 +298,45 @@ test "tactics: clear, rename_hyp and move_hyp" {
     ),
   )
   // apply_clear_request
-  let pr3 = tac_t_run(pr, @tactics.apply_clear_request(Some(true), false, Some("H")))
-  inspect(tt_goals(pr3), content=(
-    #|n : nat, m : nat |- (eq nat m n)
-  ))
+  let pr3 = tac_t_run(
+    pr,
+    @tactics.apply_clear_request(Some(true), false, Some("H")),
+  )
+  inspect(
+    tt_goals(pr3),
+    content=(
+      #|n : nat, m : nat |- (eq nat m n)
+    ),
+  )
   let pr3 = tac_t_run(pr, @tactics.apply_clear_request(None, false, Some("H")))
-  inspect(tt_goals(pr3), content=(
-    #|n : nat, m : nat, H : (eq nat n m) |- (eq nat m n)
-  ))
+  inspect(
+    tt_goals(pr3),
+    content=(
+      #|n : nat, m : nat, H : (eq nat n m) |- (eq nat m n)
+    ),
+  )
   // rename_hyp
-  let pr4 = tac_t_run(pr, @tactics.rename_hyp(@list.List([("n", "k"), ("H", "E")])))
-  inspect(tt_goals(pr4), content=(
-    #|k : nat, m : nat, E : (eq nat k m) |- (eq nat m k)
-  ))
+  let pr4 = tac_t_run(
+    pr,
+    @tactics.rename_hyp(@list.List([("n", "k"), ("H", "E")])),
+  )
+  inspect(
+    tt_goals(pr4),
+    content=(
+      #|k : nat, m : nat, E : (eq nat k m) |- (eq nat m k)
+    ),
+  )
   // swapping names is allowed
-  let pr5 = tac_t_run(pr, @tactics.rename_hyp(@list.List([("n", "m"), ("m", "n")])))
-  inspect(tt_goals(pr5), content=(
-    #|m : nat, n : nat, H : (eq nat m n) |- (eq nat n m)
-  ))
+  let pr5 = tac_t_run(
+    pr,
+    @tactics.rename_hyp(@list.List([("n", "m"), ("m", "n")])),
+  )
+  inspect(
+    tt_goals(pr5),
+    content=(
+      #|m : nat, n : nat, H : (eq nat m n) |- (eq nat n m)
+    ),
+  )
   inspect(
     tac_t_run_err(pr, @tactics.rename_hyp(@list.List([("n", "a"), ("m", "a")]))),
     content="Not a one-to-one name mapping",
@@ -306,9 +353,12 @@ test "tactics: clear, rename_hyp and move_hyp" {
   )
   // move_hyp
   let pr6 = tac_t_run(pr, @tactics.move_hyp("m", MoveFirst))
-  inspect(tt_goals(pr6), content=(
-    #|m : nat, n : nat, H : (eq nat n m) |- (eq nat m n)
-  ))
+  inspect(
+    tt_goals(pr6),
+    content=(
+      #|m : nat, n : nat, H : (eq nat n m) |- (eq nat m n)
+    ),
+  )
   // the hypotheses depending on [n] are moved with it
   inspect(
     tt_goals(tac_t_run(pr, @tactics.move_hyp("n", MoveLast))),
@@ -327,7 +377,12 @@ test "tactics: clear, rename_hyp and move_hyp" {
   let pr7 = tac_t_run(
     pr4,
     @tactics.exact_no_check(
-      tt_app(tt_c("eq_sym"), [tt_nat(), tac_t_var("k"), tac_t_var("m"), tac_t_var("E")]),
+      tt_app(tt_c("eq_sym"), [
+        tt_nat(),
+        tac_t_var("k"),
+        tac_t_var("m"),
+        tac_t_var("E"),
+      ]),
     ),
   )
   inspect(
@@ -345,13 +400,19 @@ test "tactics: change, conversion and reduction" {
   let pr = tt_start(goal)
   // simpl / cbv / compute
   let pr1 = tac_t_run(pr, @tactics.simpl_in_concl())
-  inspect(tt_goals(pr1), content=(
-    #| |- (eq nat (S (S O)) (S (S O)))
-  ))
+  inspect(
+    tt_goals(pr1),
+    content=(
+      #| |- (eq nat (S (S O)) (S (S O)))
+    ),
+  )
   let pr2 = tac_t_run(pr, @tactics.normalise_in_concl())
-  inspect(tt_goals(pr2), content=(
-    #| |- (eq nat (S (S O)) (S (S O)))
-  ))
+  inspect(
+    tt_goals(pr2),
+    content=(
+      #| |- (eq nat (S (S O)) (S (S O)))
+    ),
+  )
   let all_flags : @tactics.GlobRedFlag[@pretyping.EvaluableRef] = {
     r_strength: Norm,
     r_beta: true,
@@ -363,9 +424,12 @@ test "tactics: change, conversion and reduction" {
     r_const: @list.List([]),
   }
   let pr3 = tac_t_run(pr, @tactics.reduce(Cbv(all_flags), tac_t_concl_clause()))
-  inspect(tt_goals(pr3), content=(
-    #| |- (eq nat (S (S O)) (S (S O)))
-  ))
+  inspect(
+    tt_goals(pr3),
+    content=(
+      #| |- (eq nat (S (S O)) (S (S O)))
+    ),
+  )
   // the cast inserted by reduct_in_concl is in the proof term
   let pr3b = tac_t_run(
     pr3,
@@ -384,13 +448,18 @@ test "tactics: change, conversion and reduction" {
   }
   let pr4 = tac_t_run(
     pr,
-    @tactics.unfold_in_concl(@list.List([(AllOccurrences, EvalConstRef(plus_kn))])),
+    @tactics.unfold_in_concl(
+      @list.List([(AllOccurrences, EvalConstRef(plus_kn))]),
+    ),
   )
   let g4 = tt_goals(pr4)
   // [unfold] also does beta/iota/fix/cofix/zeta
-  inspect(g4, content=(
-    #| |- (eq nat (S (S O)) (S (S O)))
-  ))
+  inspect(
+    g4,
+    content=(
+      #| |- (eq nat (S (S O)) (S (S O)))
+    ),
+  )
   let pr4b = tac_t_run(pr, @tactics.unfold_constr(ConstRef(plus_kn)))
   inspect(tt_goals(pr4b) == g4, content="true")
   inspect(
@@ -406,18 +475,27 @@ test "tactics: change, conversion and reduction" {
   )
   let notg = tt_start(tt_app(tt_c("not"), [tt_c("True")]))
   let pr5 = tac_t_run(notg, @tactics.red_in_concl())
-  inspect(tt_goals(pr5), content=(
-    #| |- (forall _ : True, False)
-  ))
+  inspect(
+    tt_goals(pr5),
+    content=(
+      #| |- (forall _ : True, False)
+    ),
+  )
   let pr6 = tac_t_run(notg, @tactics.hnf_in_concl())
-  inspect(tt_goals(pr6), content=(
-    #| |- (forall _ : True, False)
-  ))
+  inspect(
+    tt_goals(pr6),
+    content=(
+      #| |- (forall _ : True, False)
+    ),
+  )
   // change
   let pr7 = tac_t_run(pr, @tactics.change_concl(tt_eq_nat(two, two)))
-  inspect(tt_goals(pr7), content=(
-    #| |- (eq nat (S (S O)) (S (S O)))
-  ))
+  inspect(
+    tt_goals(pr7),
+    content=(
+      #| |- (eq nat (S (S O)) (S (S O)))
+    ),
+  )
   inspect(
     tac_t_run_err(pr, @tactics.change_concl(tt_eq_nat(two, one))),
     content=(
@@ -444,9 +522,12 @@ test "tactics: change, conversion and reduction" {
   let hgoal = tt_start(Prod(tt_na("H"), goal, tt_c("True")))
   let hgoal = tac_t_run(hgoal, @tactics.intro())
   let pr8 = tac_t_run(hgoal, @tactics.simpl_in_hyp(("H", InHyp)))
-  inspect(tt_goals(pr8), content=(
-    #|H : (eq nat (S (S O)) (S (S O))) |- True
-  ))
+  inspect(
+    tt_goals(pr8),
+    content=(
+      #|H : (eq nat (S (S O)) (S (S O))) |- True
+    ),
+  )
   let pr9 = tac_t_run(
     hgoal,
     @tactics.reduce(Cbv(all_flags), {
@@ -454,17 +535,23 @@ test "tactics: change, conversion and reduction" {
       concl_occs: NoOccurrences,
     }),
   )
-  inspect(tt_goals(pr9), content=(
-    #|H : (eq nat (S (S O)) (S (S O))) |- True
-  ))
+  inspect(
+    tt_goals(pr9),
+    content=(
+      #|H : (eq nat (S (S O)) (S (S O))) |- True
+    ),
+  )
   // all hypotheses and the conclusion
   let pr10 = tac_t_run(
     hgoal,
-    @tactics.reduce(Hnf, { onhyps: None, concl_occs: AllOccurrences }),
+    @tactics.reduce(Hnf, { onhyps: None, concl_occs: AllOccurrences, }),
   )
-  inspect(tt_goals(pr10), content=(
-    #|H : (eq nat (plus (S O) (S O)) (S (S O))) |- True
-  ))
+  inspect(
+    tt_goals(pr10),
+    content=(
+      #|H : (eq nat (plus (S O) (S O)) (S (S O))) |- True
+    ),
+  )
   inspect(
     tac_t_run_err(hgoal, @tactics.simpl_in_hyp(("H", InHypValueOnly))),
     content=(
@@ -490,9 +577,12 @@ test "tactics: change, conversion and reduction" {
       },
     ),
   )
-  inspect(tt_goals(pr11), content=(
-    #|H : (eq nat (plus (S O) (S O)) (S (S O))) |- True
-  ))
+  inspect(
+    tt_goals(pr11),
+    content=(
+      #|H : (eq nat (plus (S O) (S O)) (S (S O))) |- True
+    ),
+  )
   // pattern
   let pr12 = tac_t_run(
     pr,
@@ -563,12 +653,12 @@ test "tactics: cut and assert" {
   // the proof term of [cut]
   let pr5 = tac_t_run(
     pr1,
-    @engine.tcl_dispatch(@list.List([
-      @tactics.exact_no_check(
-        Lambda(tt_na("f"), tt_c("False"), tt_c("I")),
-      ),
-      @tactics.tcl_idtac(),
-    ])),
+    @engine.tcl_dispatch(
+      @list.List([
+        @tactics.exact_no_check(Lambda(tt_na("f"), tt_c("False"), tt_c("I"))),
+        @tactics.tcl_idtac(),
+      ]),
+    ),
   )
   inspect(
     tt_term(pr5),
@@ -623,10 +713,12 @@ test "tactics: elim and case on nat" {
   // finishing the base case of the induction
   let pr5 = tac_t_run(
     pr1,
-    @engine.tcl_dispatch(@list.List([
-      @tactics.exact_no_check(tt_app(tt_c("eq_refl"), [tt_nat(), tt_c("O")])),
-      @tactics.tcl_idtac(),
-    ])),
+    @engine.tcl_dispatch(
+      @list.List([
+        @tactics.exact_no_check(tt_app(tt_c("eq_refl"), [tt_nat(), tt_c("O")])),
+        @tactics.tcl_idtac(),
+      ]),
+    ),
   )
   inspect(
     tt_goals(pr5),
@@ -703,12 +795,18 @@ test "tactics: elim and case on nat" {
     tac_t_run(and_goal, @tactics.intro()),
     @tactics.elim(false, None, (tac_t_var("H"), NoBindings), None),
   )
-  inspect(tt_goals(pr7), content=(
-    #|H : (and True False) |- (forall (_ : True) (_ : False), False)
-  ))
-  inspect(tt_term(pr7), content=(
-    #|(fun H : and True False => and_ind True False False ?Goal H)
-  ))
+  inspect(
+    tt_goals(pr7),
+    content=(
+      #|H : (and True False) |- (forall (_ : True) (_ : False), False)
+    ),
+  )
+  inspect(
+    tt_term(pr7),
+    content=(
+      #|(fun H : and True False => and_ind True False False ?Goal H)
+    ),
+  )
 }
 
 ///|
@@ -732,7 +830,10 @@ test "tactics: destruction arguments" {
   }
   let pr1 = tac_t_run(
     pr,
-    @tactics.on_induction_arg(tac, (Some(false), ElimOnIdent(@lib.CAst::make("n")))),
+    @tactics.on_induction_arg(
+      tac,
+      (Some(false), ElimOnIdent(@lib.CAst::make("n"))),
+    ),
   )
   inspect(seen.val, content="Some(false) n")
   inspect(
@@ -752,10 +853,13 @@ test "tactics: destruction arguments" {
     @tactics.on_induction_arg(tac, (None, ElimOnAnonHyp(1))),
   )
   inspect(seen.val, content="None H")
-  inspect(tt_goals(pr2), content=(
-    #|H : nat |- True
-    #|H : nat |- (forall _ : nat, True)
-  ))
+  inspect(
+    tt_goals(pr2),
+    content=(
+      #|H : nat |- True
+      #|H : nat |- (forall _ : nat, True)
+    ),
+  )
   // try_intros_until
   let pr3 = tac_t_run(
     pr,
@@ -768,10 +872,9 @@ test "tactics: destruction arguments" {
   // force_destruction_arg / finish_evar_resolution
   let env = tt_setup()
   let sigma = @engine.EvarMap::from_env(env)
-  let delayed : @proofs.DelayedOpenConstrWithBindings = (_env, sigma) => (
-    sigma,
-    (tt_c("O"), NoBindings),
-  )
+  let delayed : @proofs.DelayedOpenConstrWithBindings = (_env, sigma) => {
+    (sigma, (tt_c("O"), NoBindings))
+  }
   let (_, arg) = @tactics.force_destruction_arg(
     false,
     env,

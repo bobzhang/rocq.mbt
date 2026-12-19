@@ -10,7 +10,9 @@
 fn eqdt_setup() -> Unit raise {
   ignore(eqt_setup())
   if !@tactics.current_db_names().contains("core") {
-    @tactics.create_hint_db(false, "core", @kernel.transparent_state_full, false)
+    @tactics.create_hint_db(
+      false, "core", @kernel.transparent_state_full, false,
+    )
   }
 }
 
@@ -24,7 +26,11 @@ fn eqdt_check_term(pr : @proofs.Proof, goal : @kernel.Constr) -> Unit raise {
 }
 
 ///|
-fn eqdt_neq(t : @kernel.Constr, x : @kernel.Constr, y : @kernel.Constr) -> @kernel.Constr raise {
+fn eqdt_neq(
+  t : @kernel.Constr,
+  x : @kernel.Constr,
+  y : @kernel.Constr,
+) -> @kernel.Constr raise {
   tt_app(tt_c("not"), [tt_app(tt_c("eq"), [t, x, y])])
 }
 
@@ -76,14 +82,16 @@ test "eqdecide: compare" {
     Prod(tt_na("n"), tt_nat(), Prod(tt_na("m"), tt_nat(), tt_c("True"))),
   )
   let pr = arwt_run(pr, () => @tactics.intros())
-  let pr = arwt_run(pr, () => @tactics.compare(
-    @engine.mk_var("n"),
-    @engine.mk_var("m"),
-  ))
-  inspect(tt_goals(pr), content=(
-    #|n : nat, m : nat |- (forall _ : eq nat n m, True)
-    #|n : nat, m : nat |- (forall _ : not (eq nat n m), True)
-  ))
+  let pr = arwt_run(pr, () => {
+    @tactics.compare(@engine.mk_var("n"), @engine.mk_var("m"))
+  })
+  inspect(
+    tt_goals(pr),
+    content=(
+      #|n : nat, m : nat |- (forall _ : eq nat n m, True)
+      #|n : nat, m : nat |- (forall _ : not (eq nat n m), True)
+    ),
+  )
 }
 
 ///|

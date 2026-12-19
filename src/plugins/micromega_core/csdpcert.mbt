@@ -37,7 +37,7 @@ pub(all) enum CsdpCertificate {
 
 ///|
 /// [provername]
-pub type ProverName = (String, Int?)
+pub type ProverName = (String, Int32?)
 
 ///|
 /// [M.expr_to_term]
@@ -73,12 +73,15 @@ fn csdpcert_expr_to_term(e : PExpr[Q]) -> Term raise {
 fn csdpcert_partition_expr(
   l : @list.List[(PExpr[Q], Op1)],
 ) -> (
-  @list.List[(PExpr[Q], Int)],
+  @list.List[(PExpr[Q], Int32)],
   @list.List[(PExpr[Q], Positivstellensatz)],
   @list.List[(PExpr[Q], Positivstellensatz)],
 ) {
-  fn f(i : Int, l : @list.List[(PExpr[Q], Op1)]) -> (
-    @list.List[(PExpr[Q], Int)],
+  fn f(
+    i : Int32,
+    l : @list.List[(PExpr[Q], Op1)],
+  ) -> (
+    @list.List[(PExpr[Q], Int32)],
     @list.List[(PExpr[Q], Positivstellensatz)],
     @list.List[(PExpr[Q], Positivstellensatz)],
   ) {
@@ -90,7 +93,8 @@ fn csdpcert_partition_expr(
           Equal => (eq.prepend((e, i)), ge, neq)
           NonStrict => (eq, ge.prepend((e, Axiom_le(i))), neq)
           // e > 0 == e >= 0 /\ e <> 0
-          Strict => (eq, ge.prepend((e, Axiom_lt(i))), neq.prepend((e, Axiom_lt(i))))
+          Strict =>
+            (eq, ge.prepend((e, Axiom_lt(i))), neq.prepend((e, Axiom_lt(i))))
           NonEqual => (eq, ge, neq.prepend((e, Axiom_eq(i))))
         }
       }
@@ -125,15 +129,15 @@ fn csdpcert_exn_to_string(e : Error) -> String {
 /// [real_nonlinear_prover d l] (the exploration is probably not complete -
 /// for simple cases, it works...)
 pub fn csdpcert_real_nonlinear_prover(
-  d : Int,
+  d : Int32,
   l : MicromegaPolys,
 ) -> CsdpCertificate {
   let l = l.map(eo => (denorm(eo.0), eo.1))
   try {
     let (eq, ge, neq) = csdpcert_partition_expr(l)
     fn elim_const(
-      l : @list.List[(PExpr[Q], Int)],
-    ) -> @list.List[(Poly, Int)] raise {
+      l : @list.List[(PExpr[Q], Int32)],
+    ) -> @list.List[(Poly, Int32)] raise {
       match l {
         Empty => @list.List([])
         More((x, y), tail=l) => {
@@ -175,19 +179,21 @@ pub fn csdpcert_real_nonlinear_prover(
     }
     let (cert_ideal, cert_cone, monoid) = deepen_until(
       d,
-      d => tryfind(
-        (m : (Poly, @list.List[Positivstellensatz])) => {
-          let (ci, cc) = real_positivnullstellensatz_general(
-            false,
-            d,
-            peq,
-            pge,
-            poly_neg(m.0),
-          )
-          (ci, cc, m.1)
-        },
-        monoids,
-      ),
+      d => {
+        tryfind(
+          (m : (Poly, @list.List[Positivstellensatz])) => {
+            let (ci, cc) = real_positivnullstellensatz_general(
+              false,
+              d,
+              peq,
+              pge,
+              poly_neg(m.0),
+            )
+            (ci, cc, m.1)
+          },
+          monoids,
+        )
+      },
       0,
     )
     let proofs_ideal = {

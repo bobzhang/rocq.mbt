@@ -73,7 +73,7 @@ pub type RelevanceInfoExpr = RelevanceExpr?
 /// [sort_expr]
 pub type SortExpr = (
   QualityExpr?,
-  @pretyping.GlobSortGen[@list.List[(SortNameExpr, Int)]],
+  @pretyping.GlobSortGen[@list.List[(SortNameExpr, Int32)]],
 )
 
 ///|
@@ -96,7 +96,11 @@ pub(all) enum ElimConstraintKind {
 ///|
 /// [univ_constraint_expr]: universe constraints don't have anonymous
 /// universes.
-pub type UnivConstraintExpr = (SortNameExpr, @kernel.ConstraintKind, SortNameExpr)
+pub type UnivConstraintExpr = (
+  SortNameExpr,
+  @kernel.ConstraintKind,
+  SortNameExpr,
+)
 
 ///|
 /// [elim_constraint_expr]
@@ -179,14 +183,14 @@ pub(all) enum Side {
 
 ///|
 /// [entry_level]
-pub type EntryLevel = Int
+pub type EntryLevel = Int32
 
 ///|
 /// [entry_relative_level]
 #derive(Eq, Compare, Hash, Debug)
 pub(all) enum EntryRelativeLevel {
-  LevelLt(Int)
-  LevelLe(Int)
+  LevelLt(Int32)
+  LevelLe(Int32)
   LevelSome
 }
 
@@ -208,7 +212,7 @@ pub type NotationEntry = NotationEntryGen[@library.CustomName]
 #derive(Eq, Compare, Hash, Debug)
 pub(all) struct NotationEntryLevel {
   notation_entry : NotationEntryGen[@library.CustomName]
-  notation_level : Int
+  notation_level : Int32
 }
 
 ///|
@@ -277,7 +281,7 @@ pub(all) enum NotationArgType[C, P, B] {
 pub(all) enum Explicitation {
   ExplByName(String)
   /// A reference to the n-th non-dependent implicit starting from left.
-  ExplByPos(Int)
+  ExplByPos(Int32)
 }
 
 ///|
@@ -325,7 +329,7 @@ pub(all) enum CasesPatternExprR {
   CPatCstr(
     @library.Qualid,
     @list.List[CasesPatternExpr]?,
-    @list.List[CasesPatternExpr]
+    @list.List[CasesPatternExpr],
   )
   CPatAtom(@library.Qualid?)
   CPatOr(@list.List[CasesPatternExpr])
@@ -337,7 +341,7 @@ pub(all) enum CasesPatternExprR {
     NotationWithOptionalScope?,
     Notation,
     NotationSubstitution,
-    @list.List[CasesPatternExpr]
+    @list.List[CasesPatternExpr],
   )
   CPatPrim(PrimToken)
   CPatRecord(@list.List[(@library.Qualid, CasesPatternExpr)])
@@ -368,7 +372,7 @@ pub(all) enum ConstrExprR {
     Bool,
     (@library.Qualid, InstanceExpr?),
     @list.List[(ConstrExpr, @lib.CAst[Explicitation]?)],
-    ConstrExpr
+    ConstrExpr,
   )
   CRecord(ConstrExpr?, @list.List[(@library.Qualid, ConstrExpr)])
   /// Representation of the "let" and "match" constructs: case style,
@@ -377,19 +381,19 @@ pub(all) enum ConstrExprR {
     @kernel.CaseStyle,
     ConstrExpr?,
     @list.List[CaseExpr],
-    @list.List[BranchExpr]
+    @list.List[BranchExpr],
   )
   CLetTuple(
     @list.List[@lib.CAst[@kernel.Name]],
     (@lib.CAst[@kernel.Name]?, ConstrExpr?),
     ConstrExpr,
-    ConstrExpr
+    ConstrExpr,
   )
   CIf(
     ConstrExpr,
     (@lib.CAst[@kernel.Name]?, ConstrExpr?),
     ConstrExpr,
-    ConstrExpr
+    ConstrExpr,
   )
   CHole(@engine.GlobEvarKind?)
   CGenarg(@pretyping.GenConstrRaw)
@@ -401,11 +405,7 @@ pub(all) enum ConstrExprR {
   CSort(SortExpr)
   CCast(ConstrExpr, @kernel.CastKind?, ConstrExpr)
   /// See [CPatNotation].
-  CNotation(
-    NotationWithOptionalScope?,
-    Notation,
-    NotationSubstitution
-  )
+  CNotation(NotationWithOptionalScope?, Notation, NotationSubstitution)
   CGeneralization(@pretyping.BindingKind, ConstrExpr)
   CPrim(PrimToken)
   CDelimiters(DelimiterDepth, String, ConstrExpr)
@@ -418,11 +418,7 @@ pub type ConstrExpr = @lib.CAst[ConstrExprR]
 
 ///|
 /// [case_expr]: expression that is being matched, as-clause, in-clause.
-pub type CaseExpr = (
-  ConstrExpr,
-  @lib.CAst[@kernel.Name]?,
-  CasesPatternExpr?,
-)
+pub type CaseExpr = (ConstrExpr, @lib.CAst[@kernel.Name]?, CasesPatternExpr?)
 
 ///|
 /// [branch_expr]
@@ -471,7 +467,7 @@ pub(all) enum LocalBinderExpr {
     @list.List[@lib.CAst[@kernel.Name]],
     RelevanceExpr?,
     BinderKind,
-    ConstrExpr
+    ConstrExpr,
   )
   CLocalDef(@lib.CAst[@kernel.Name], RelevanceExpr?, ConstrExpr, ConstrExpr?)
   CLocalPattern(CasesPatternExpr)
@@ -502,11 +498,7 @@ pub type ConstrPatternExpr = ConstrExpr
 /// [with_declaration_ast]
 pub(all) enum WithDeclarationAst {
   CWith_Module(@lib.CAst[@list.List[String]], @library.Qualid)
-  CWith_Definition(
-    @lib.CAst[@list.List[String]],
-    UniverseDeclExpr?,
-    ConstrExpr
-  )
+  CWith_Definition(@lib.CAst[@list.List[String]], UniverseDeclExpr?, ConstrExpr)
 }
 
 ///|

@@ -46,7 +46,7 @@ test "evd: existential_value" {
     et_set_ctx("x"),
     @kernel.Constr::Sort(Set),
   )
-  let ev : (Int, @clib.SList[@kernel.Constr]) = (
+  let ev : (Int32, @clib.SList[@kernel.Constr]) = (
     e,
     @clib.SList::cons(@kernel.Constr::Sort(Prop), @clib.SList::empty()),
   )
@@ -65,7 +65,7 @@ test "evd: existential_value" {
   let sigma = sigma.define(e, @kernel.Constr::Var("x"))
   assert_eq(sigma.existential_value(ev), @kernel.Constr::Sort(Prop))
   // With the identity instance, the value is the variable itself.
-  let id_ev : (Int, @clib.SList[@kernel.Constr]) = (
+  let id_ev : (Int32, @clib.SList[@kernel.Constr]) = (
     e,
     @engine.evar_identity_subst(sigma.find(e)),
   )
@@ -144,14 +144,13 @@ test "econstr: kind normalises through a defined evar" {
   // Undefined: kind is the evar itself.
   assert_true(@engine.is_evar(sigma, c))
   // ?e := fun (y : Set) => x
-  let body = @kernel.Constr::Lambda(
-    @engine.name_r("y"),
-    Sort(Set),
-    Var("x"),
-  )
+  let body = @kernel.Constr::Lambda(@engine.name_r("y"), Sort(Set), Var("x"))
   let sigma = sigma.define(e, body)
   let k = @engine.kind(sigma, c)
-  assert_eq(k, @kernel.Constr::Lambda(@engine.name_r("y"), Sort(Set), Sort(Prop)))
+  assert_eq(
+    k,
+    @kernel.Constr::Lambda(@engine.name_r("y"), Sort(Set), Sort(Prop)),
+  )
   assert_true(@engine.is_lambda(sigma, c))
   assert_false(@engine.is_evar(sigma, c))
   // Application of an evar head: the smart constructor beta-flattens.
@@ -216,7 +215,9 @@ test "ustate: new universe variables and constraints" {
   assert_true(uctx.universe_context_set().levels.contains(v))
   let su = @kernel.Sort::of_univ(@kernel.Universe::make(u))
   let sv = @kernel.Sort::of_univ(@kernel.Universe::make(v))
-  let uctx = uctx.add_constraints(@engine.UnivProblemSet::singleton(ULe(su, sv)))
+  let uctx = uctx.add_constraints(
+    @engine.UnivProblemSet::singleton(ULe(su, sv)),
+  )
   assert_true(
     uctx
     .ugraph()
@@ -239,9 +240,14 @@ test "ustate: minimisation of a flexible universe" {
   let su = @kernel.Sort::of_univ(@kernel.Universe::make(u))
   let sv = @kernel.Sort::of_univ(@kernel.Universe::make(v))
   // v <= u, u flexible: minimisation sets u := v.
-  let uctx = uctx.add_constraints(@engine.UnivProblemSet::singleton(ULe(sv, su)))
+  let uctx = uctx.add_constraints(
+    @engine.UnivProblemSet::singleton(ULe(sv, su)),
+  )
   let uctx = uctx.minimize()
-  assert_eq(uctx.nf_universe(@kernel.Universe::make(u)), @kernel.Universe::make(v))
+  assert_eq(
+    uctx.nf_universe(@kernel.Universe::make(u)),
+    @kernel.Universe::make(v),
+  )
   assert_false(uctx.universe_context_set().levels.contains(u))
 }
 
@@ -293,12 +299,12 @@ test "ustate: check_univ_decl" {
 
 ///|
 test "univgen: fresh instances" {
-  let names : @kernel.BoundNames = { quals: [], univs: [Name("u"), Name("v")] }
+  let names : @kernel.BoundNames = { quals: [], univs: [Name("u"), Name("v")], }
   // A named universe context, abstracted as UVars.abstract_universes does.
   let dp = @kernel.DirPath::make(["EngineTest"])
   let u = @kernel.Level::make(@kernel.UGlobal::make(dp, "", 1))
   let v = @kernel.Level::make(@kernel.UGlobal::make(dp, "", 2))
-  let inst : @kernel.Instance = { quals: [], univs: [u, v] }
+  let inst : @kernel.Instance = { quals: [], univs: [u, v], }
   let csts : @kernel.PConstraints = {
     elims: @sorted_set.SortedSet::empty(),
     univs: @kernel.enforce_leq_level(u, v, @sorted_set.SortedSet::empty()),

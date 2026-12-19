@@ -28,10 +28,7 @@ fn check_allowed_implicit(
 ) -> Unit raise {
   match bk {
     Generalized(_, _) | Default(MaxImplicit | NonMaxImplicit) =>
-      @lib.user_err(
-        loc?,
-        @lib.str("Unexpected implicit argument annotation."),
-      )
+      @lib.user_err(loc?, @lib.str("Unexpected implicit argument annotation."))
     Default(Explicit) => ()
   }
 }
@@ -115,9 +112,7 @@ fn derive_goals(
 
 ///|
 /// [extract_manual]: the manual implicit arguments of a binder.
-fn derive_extract_manual(
-  st : @interp.ImplicitStatus,
-) -> (@kernel.Name, Bool)? {
+fn derive_extract_manual(st : @interp.ImplicitStatus) -> (@kernel.Name, Bool)? {
   match st {
     Some({ impl_pos: (na, _, _), impl_expl: Manual, impl_max, .. }) =>
       Some((na, impl_max))
@@ -170,12 +165,7 @@ pub fn start_deriving(
   let kind : @interp.LogicalKind = IsDefinition(Definition)
   let info = @vernac.DeclareInfo::make(poly~, kind~)
   let cinfo = {
-    let last = @vernac.CInfo::make(
-      loc?=name.loc,
-      name=name.v,
-      typ=(),
-      impargs~,
-    )
+    let last = @vernac.CInfo::make(loc?=name.loc, name=name.v, typ=(), impargs~)
     let cinfos = []
     let locs = locs.to_array()
     for i, d in ctx2.to_array() {
@@ -184,13 +174,20 @@ pub fn start_deriving(
       let impargs = @interp.implicits_of_decl_in_internalization_env(
         name, impls_env,
       )
-      let impargs = impargs.map(derive_extract_manual).map(x => @lib.CAst::make(x))
+      let impargs = impargs
+        .map(derive_extract_manual)
+        .map(x => @lib.CAst::make(x))
       cinfos.push(@vernac.CInfo::make(loc?, name~, typ=(), impargs~))
     }
     cinfos.push(last)
     @list.List(cinfos)
   }
-  let lemma = @vernac.DeclareProof::start_derive(name=name.v, info~, cinfo~, goals)
+  let lemma = @vernac.DeclareProof::start_derive(
+    name=name.v,
+    info~,
+    cinfo~,
+    goals,
+  )
   lemma.map(f=p => {
     @proofs.Proof::run_tactic(env, @engine.tcl_focus(1, 1, @engine.shelve()), p).0
   })

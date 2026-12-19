@@ -50,7 +50,11 @@ pub fn[A] CArray::equal(
 }
 
 ///|
-fn check_len(n1 : Int32, n2 : Int32, name : String) -> Unit raise InvalidArgument {
+fn check_len(
+  n1 : Int32,
+  n2 : Int32,
+  name : String,
+) -> Unit raise InvalidArgument {
   if n1 != n2 {
     raise InvalidArgument(name)
   }
@@ -161,7 +165,10 @@ pub fn[A, B, C] CArray::find2_map(
 
 ///|
 /// [chop(i, a)] returns [(a1, a2)] with [a = a1 + a2] and [a1.length() = i].
-pub fn[A] CArray::chop(n : Int32, v : ArrayView[A]) -> (Array[A], Array[A]) raise Failure {
+pub fn[A] CArray::chop(
+  n : Int32,
+  v : ArrayView[A],
+) -> (Array[A], Array[A]) raise Failure {
   if n < 0 || n > v.length() {
     raise Failure("Array.chop")
   }

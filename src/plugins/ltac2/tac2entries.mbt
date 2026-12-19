@@ -253,7 +253,7 @@ fn[A] t2entries_list_smart_map(
 
 ///|
 /// [List.init n f]
-fn[A] t2entries_list_init(n : Int, f : (Int) -> A) -> @list.List[A] {
+fn[A] t2entries_list_init(n : Int32, f : (Int32) -> A) -> @list.List[A] {
   @list.List(Array::makei(n, f))
 }
 
@@ -270,7 +270,7 @@ priv struct T2entriesTacdef {
   tacdef_local : Bool
   tacdef_mutable : Bool
   tacdef_expr : GlbTacexpr
-  tacdef_type : (Int, GlbTypexpr[Int])
+  tacdef_type : (Int32, GlbTypexpr[Int32])
   tacdef_deprecation : @lib.Deprecation?
 }
 
@@ -302,7 +302,7 @@ fn t2entries_push_tacdef(
 
 ///|
 fn t2entries_load_tacdef(
-  i : Int,
+  i : Int32,
   obj : (@library.ObjectName, T2entriesTacdef),
 ) -> Unit raise {
   t2entries_push_tacdef(Until(i), obj)
@@ -311,7 +311,7 @@ fn t2entries_load_tacdef(
 
 ///|
 fn t2entries_open_tacdef(
-  i : Int,
+  i : Int32,
   obj : (@library.ObjectName, T2entriesTacdef),
 ) -> Unit raise {
   t2entries_push_tacdef(Exactly(i), obj)
@@ -340,20 +340,21 @@ fn t2entries_subst_tacdef(
     physical_equal(type2, def.tacdef_type) {
     def
   } else {
-    { ..def, tacdef_expr: expr2, tacdef_type: type2 }
+    { ..def, tacdef_expr: expr2, tacdef_type: type2, }
   }
 }
 
 ///|
 /// [inTacDef]
 let t2entries_in_tac_def : (String, T2entriesTacdef) -> @library.Obj = @library.declare_named_object({
-  ..@library.default_object("TAC2-DEFINITION"),
-  cache_function: t2entries_cache_tacdef,
-  load_function: t2entries_load_tacdef,
-  open_function: @library.filtered_open(t2entries_open_tacdef),
-  subst_function: t2entries_subst_tacdef,
-  classify_function: _ => Substitute,
-})
+    ..@library.default_object("TAC2-DEFINITION"),
+    cache_function: t2entries_cache_tacdef,
+    load_function: t2entries_load_tacdef,
+    open_function: @library.filtered_open(t2entries_open_tacdef),
+    subst_function: t2entries_subst_tacdef,
+    classify_function: _ => Substitute,
+  },
+)
 
 // Type definition -----------------------------------------------------------
 
@@ -362,7 +363,7 @@ let t2entries_in_tac_def : (String, T2entriesTacdef) -> @library.Obj = @library.
 priv struct T2entriesTypdef {
   typdef_local : Bool
   typdef_abstract : Bool
-  typdef_expr : (Int, GlbTypedef)
+  typdef_expr : (Int32, GlbTypedef)
 }
 
 ///|
@@ -388,7 +389,7 @@ fn t2entries_push_typedef_contents(
   visibility : @library.Visibility,
   sp : @library.FullPath,
   kn : @kernel.KerName,
-  qdef : (Int, GlbTypedef),
+  qdef : (Int32, GlbTypedef),
 ) -> Unit raise {
   match qdef.1 {
     GTydDef(_) => ()
@@ -417,14 +418,14 @@ fn t2entries_push_typedef(
   visibility : @library.Visibility,
   sp : @library.FullPath,
   kn : @kernel.KerName,
-  def : (Int, GlbTypedef),
+  def : (Int32, GlbTypedef),
 ) -> Unit raise {
   push_type(visibility, sp, kn)
   t2entries_push_typedef_contents(visibility, sp, kn, def)
 }
 
 ///|
-fn t2entries_next(i : Ref[Int]) -> Int {
+fn t2entries_next(i : Ref[Int32]) -> Int32 {
   let ans = i.val
   i.val = i.val + 1
   ans
@@ -433,7 +434,7 @@ fn t2entries_next(i : Ref[Int]) -> Int {
 ///|
 fn t2entries_define_typedef(
   kn : @kernel.KerName,
-  qdef : (Int, GlbTypedef),
+  qdef : (Int32, GlbTypedef),
 ) -> Unit {
   let (params, def) = qdef
   match def {
@@ -496,7 +497,7 @@ fn t2entries_perform_typdef(
 
 ///|
 fn t2entries_load_typdef(
-  i : Int,
+  i : Int32,
   obj : (@library.ObjectName, T2entriesTypdef),
 ) -> Unit raise {
   t2entries_perform_typdef(Until(i), obj)
@@ -504,7 +505,7 @@ fn t2entries_load_typdef(
 
 ///|
 fn t2entries_open_typdef(
-  i : Int,
+  i : Int32,
   obj : (@library.ObjectName, T2entriesTypdef),
 ) -> Unit raise {
   t2entries_perform_typdef(Exactly(i), obj)
@@ -528,20 +529,21 @@ fn t2entries_subst_typdef(
   if physical_equal(expr2, def.typdef_expr) {
     def
   } else {
-    { ..def, typdef_expr: expr2 }
+    { ..def, typdef_expr: expr2, }
   }
 }
 
 ///|
 /// [inTypDef]
 let t2entries_in_typ_def : (String, T2entriesTypdef) -> @library.Obj = @library.declare_named_object({
-  ..@library.default_object("TAC2-TYPE-DEFINITION"),
-  cache_function: t2entries_cache_typdef,
-  load_function: t2entries_load_typdef,
-  open_function: @library.filtered_open(t2entries_open_typdef),
-  subst_function: t2entries_subst_typdef,
-  classify_function: _ => Substitute,
-})
+    ..@library.default_object("TAC2-TYPE-DEFINITION"),
+    cache_function: t2entries_cache_typdef,
+    load_function: t2entries_load_typdef,
+    open_function: @library.filtered_open(t2entries_open_typdef),
+    subst_function: t2entries_subst_typdef,
+    classify_function: _ => Substitute,
+  },
+)
 
 // Type extension ------------------------------------------------------------
 
@@ -550,14 +552,14 @@ let t2entries_in_typ_def : (String, T2entriesTypdef) -> @library.Obj = @library.
 priv struct T2entriesExtensionData {
   edata_warn : @lib.UserWarn?
   edata_name : String
-  edata_args : @list.List[GlbTypexpr[Int]]
+  edata_args : @list.List[GlbTypexpr[Int32]]
 }
 
 ///|
 /// [typext]
 priv struct T2entriesTypext {
   typext_local : Bool
-  typext_prms : Int
+  typext_prms : Int32
   typext_type : @kernel.KerName
   typext_expr : @list.List[T2entriesExtensionData]
 }
@@ -577,10 +579,7 @@ fn t2entries_push_typext(
 }
 
 ///|
-fn t2entries_define_typext(
-  mp : @kernel.ModPath,
-  def : T2entriesTypext,
-) -> Unit {
+fn t2entries_define_typext(mp : @kernel.ModPath, def : T2entriesTypext) -> Unit {
   def.typext_expr.each(data => {
     let knc = @kernel.KerName::make(mp, data.edata_name)
     let cdata : ConstructorData = {
@@ -616,7 +615,7 @@ fn t2entries_perform_typext(
 
 ///|
 fn t2entries_load_typext(
-  i : Int,
+  i : Int32,
   obj : (@library.ObjectPrefix, T2entriesTypext),
 ) -> Unit raise {
   t2entries_perform_typext(Until(i), obj)
@@ -624,7 +623,7 @@ fn t2entries_load_typext(
 
 ///|
 fn t2entries_open_typext(
-  i : Int,
+  i : Int32,
   obj : (@library.ObjectPrefix, T2entriesTypext),
 ) -> Unit raise {
   t2entries_perform_typext(Exactly(i), obj)
@@ -653,20 +652,21 @@ fn t2entries_subst_typext(
     physical_equal(typext_expr, e.typext_expr) {
     e
   } else {
-    { ..e, typext_type, typext_expr }
+    { ..e, typext_type, typext_expr, }
   }
 }
 
 ///|
 /// [inTypExt]
 let t2entries_in_typ_ext : (T2entriesTypext) -> @library.Obj = @library.declare_named_object_gen({
-  ..@library.default_object("TAC2-TYPE-EXTENSION"),
-  cache_function: t2entries_cache_typext,
-  load_function: t2entries_load_typext,
-  open_function: @library.filtered_open(t2entries_open_typext),
-  subst_function: t2entries_subst_typext,
-  classify_function: _ => Substitute,
-})
+    ..@library.default_object("TAC2-TYPE-EXTENSION"),
+    cache_function: t2entries_cache_typext,
+    load_function: t2entries_load_typext,
+    open_function: @library.filtered_open(t2entries_open_typext),
+    subst_function: t2entries_subst_typext,
+    classify_function: _ => Substitute,
+  },
+)
 
 // Toplevel entries ----------------------------------------------------------
 
@@ -764,7 +764,7 @@ fn t2entries_check_value(loc? : @lib.Loc, e : GlbTacexpr) -> Unit raise {
 ///|
 fn t2entries_check_ltac_exists(lid : @lib.CAst[String]) -> Unit raise {
   let kn = @library.Lib::make_kn(lid.v)
-  let exists = {
+  let exists = try {
     let _ = interp_global(kn)
     true
   } catch {
@@ -782,8 +782,8 @@ fn t2entries_check_ltac_exists(lid : @lib.CAst[String]) -> Unit raise {
 /// [register_ltac ?deprecation ?local ?mut isrec tactics]
 pub fn register_ltac(
   deprecation? : @lib.Deprecation,
-  local_? : Bool = false,
-  mut_? : Bool = false,
+  local_~ : Bool = false,
+  mut_~ : Bool = false,
   isrec : Bool,
   tactics : @list.List[(@vernac.Lname, RawTacexpr)],
 ) -> Unit raise {
@@ -802,7 +802,11 @@ pub fn register_ltac(
     (@lib.CAst::make(loc?, id), e)
   }
   let tactics = tactics.map(map)
-  let tactics = if isrec { t2entries_inline_rec_tactic(tactics) } else { tactics }
+  let tactics = if isrec {
+    t2entries_inline_rec_tactic(tactics)
+  } else {
+    tactics
+  }
   let map = (p : (@lib.CAst[String], RawTacexpr)) => {
     let (lid, e) = p
     let eloc = e.loc
@@ -837,7 +841,7 @@ fn t2entries_qualid_to_ident(qid : @library.Qualid) -> @lib.CAst[String] raise {
 ///|
 fn t2entries_check_existing_ctor(id : @lib.CAst[String]) -> Unit raise {
   let (_, kn) = @library.Lib::make_foname(id.v)
-  let found = {
+  let found = try {
     let _ = interp_constructor(kn)
     true
   } catch {
@@ -852,8 +856,8 @@ fn t2entries_check_existing_ctor(id : @lib.CAst[String]) -> Unit raise {
 
 ///|
 fn t2entries_register_typedef(
-  local_? : Bool = false,
-  abstract_? : Bool = false,
+  local_~ : Bool = false,
+  abstract_~ : Bool = false,
   isrec : Bool,
   types : @list.List[(@lib.CAst[String], RawQuantTypedef)],
 ) -> Unit raise {
@@ -872,7 +876,7 @@ fn t2entries_register_typedef(
   types.each(t => {
     let (id, _) = t
     let (_, kn) = @library.Lib::make_foname(id.v)
-    let found = {
+    let found = try {
       let _ = interp_type(kn)
       true
     } catch {
@@ -887,8 +891,9 @@ fn t2entries_register_typedef(
   let check = (t : (@lib.CAst[String], RawQuantTypedef)) => {
     let (id, (params, def)) = t
     let loc = id.loc
-    let same_name = (id1 : @lib.CAst[String], id2 : @lib.CAst[String]) => id1.v ==
-      id2.v
+    let same_name = (id1 : @lib.CAst[String], id2 : @lib.CAst[String]) => {
+      id1.v == id2.v
+    }
     match t2entries_duplicates(same_name, params) {
       Empty => ()
       More(pid, ..) =>
@@ -987,14 +992,14 @@ fn t2entries_register_typedef(
 /// [register_primitive ?deprecation ?local lid t ml]
 pub fn register_primitive(
   deprecation? : @lib.Deprecation,
-  local_? : Bool = false,
+  local_~ : Bool = false,
   lid : @vernac.Lident,
   t : RawTypexpr,
   ml : MlTacticName,
 ) -> Unit raise {
   t2entries_check_ltac_exists(lid)
   let t = intern_open_type(t)
-  let registered = {
+  let registered = try {
     let _ = interp_primitive(ml)
     true
   } catch {
@@ -1022,7 +1027,7 @@ pub fn register_primitive(
 
 ///|
 fn t2entries_register_open(
-  local_? : Bool = false,
+  local_~ : Bool = false,
   qid : @library.Qualid,
   qdef : RawQuantTypedef,
 ) -> Unit raise {
@@ -1067,20 +1072,23 @@ fn t2entries_register_open(
       def.each(c => t2entries_check_existing_ctor(c.1))
       let intern_type = (t : RawTypexpr) => {
         let tpe = CTydDef(Some(t))
-        let (_, ans) = intern_typedef(@sorted_map.SortedMap::empty(), (
-          params, tpe,
-        ))
+        let (_, ans) = intern_typedef(
+          @sorted_map.SortedMap::empty(),
+          (params, tpe),
+        )
         match ans {
           GTydDef(Some(t)) => t
           _ => abort("Tac2entries.register_open: assertion failed")
         }
       }
-      let map = (c : (@vernac.VernacFlags, @lib.CAst[String], @list.List[RawTypexpr])) => {
+      let map = (
+        c : (@vernac.VernacFlags, @lib.CAst[String], @list.List[RawTypexpr]),
+      ) => {
         let (atts, id, tpe) = c
         t2entries_check_uppercase(id)
         let warn = @vernac.Attributes::parse(@vernac.attr_user_warns, atts)
         let tpe = tpe.map(intern_type)
-        { edata_warn: warn, edata_name: id.v, edata_args: tpe }
+        { edata_warn: warn, edata_name: id.v, edata_args: tpe, }
       }
       let def = def.map(map)
       let def : T2entriesTypext = {
@@ -1142,7 +1150,7 @@ pub fn register_type(
 
 ///|
 fn t2entries_load_import_type(
-  i : Int,
+  i : Int32,
   obj : (@library.ObjectName, @kernel.KerName),
 ) -> Unit raise {
   let ((sp, _kn), orig) = obj
@@ -1152,7 +1160,7 @@ fn t2entries_load_import_type(
 
 ///|
 fn t2entries_open_import_type(
-  i : Int,
+  i : Int32,
   obj : (@library.ObjectName, @kernel.KerName),
 ) -> Unit raise {
   let ((sp, _kn), orig) = obj
@@ -1170,14 +1178,15 @@ fn t2entries_cache_import_type(
 ///|
 /// [inImportType]
 let t2entries_in_import_type : (String, @kernel.KerName) -> @library.Obj = @library.declare_named_object({
-  ..@library.default_object("TAC2-IMPORT-TYPE"),
-  cache_function: t2entries_cache_import_type,
-  load_function: t2entries_load_import_type,
-  open_function: @library.filtered_open(t2entries_open_import_type),
-  subst_function: (subst, kn) => @kernel.subst_kn(subst, kn),
-  // NB don't bother supporting Local as it doesn't seem useful
-  classify_function: _ => Substitute,
-})
+    ..@library.default_object("TAC2-IMPORT-TYPE"),
+    cache_function: t2entries_cache_import_type,
+    load_function: t2entries_load_import_type,
+    open_function: @library.filtered_open(t2entries_open_import_type),
+    subst_function: (subst, kn) => @kernel.subst_kn(subst, kn),
+    // NB don't bother supporting Local as it doesn't seem useful
+    classify_function: _ => Substitute,
+  },
+)
 
 ///|
 /// [import_type qid as_id]
@@ -1200,7 +1209,10 @@ pub fn import_type(qid : @library.Qualid, as_id : String) -> Unit raise {
     e => raise e
   }
   let (params, _) = interp_type(orig)
-  let alias_def = GTypRef(Other(orig), t2entries_list_init(params, i => GTypVar(i)))
+  let alias_def = GTypRef(
+    Other(orig),
+    t2entries_list_init(params, i => GTypVar(i)),
+  )
   @library.Lib::add_leaf(
     t2entries_in_typ_def(as_id, {
       typdef_local: false,
@@ -1225,7 +1237,7 @@ fn t2entries_perform_abbreviation(
 
 ///|
 fn t2entries_load_abbreviation(
-  i : Int,
+  i : Int32,
   obj : (@library.ObjectName, AbbrevData),
 ) -> Unit raise {
   t2entries_perform_abbreviation(Until(i), obj)
@@ -1233,7 +1245,7 @@ fn t2entries_load_abbreviation(
 
 ///|
 fn t2entries_open_abbreviation(
-  i : Int,
+  i : Int32,
   obj : (@library.ObjectName, AbbrevData),
 ) -> Unit raise {
   t2entries_perform_abbreviation(Exactly(i), obj)
@@ -1259,23 +1271,24 @@ fn t2entries_subst_abbreviation(
     physical_equal(body2, abbr.abbrev_body) {
     abbr
   } else {
-    { ..abbr, abbrev_body: body2, abbrev_ty: ty2 }
+    { ..abbr, abbrev_body: body2, abbrev_ty: ty2, }
   }
 }
 
 ///|
 /// [inTac2Abbreviation]
 let t2entries_in_tac2_abbreviation : (String, AbbrevData) -> @library.Obj = @library.declare_named_object({
-  ..@library.default_object("TAC2-ABBREVIATION"),
-  cache_function: t2entries_cache_abbreviation,
-  load_function: t2entries_load_abbreviation,
-  open_function: @library.filtered_open(
-    cat=ltac2_notation_cat,
-    t2entries_open_abbreviation,
-  ),
-  subst_function: t2entries_subst_abbreviation,
-  classify_function: _ => Substitute,
-})
+    ..@library.default_object("TAC2-ABBREVIATION"),
+    cache_function: t2entries_cache_abbreviation,
+    load_function: t2entries_load_abbreviation,
+    open_function: @library.filtered_open(
+      cat=ltac2_notation_cat,
+      t2entries_open_abbreviation,
+    ),
+    subst_function: t2entries_subst_abbreviation,
+    classify_function: _ => Substitute,
+  },
+)
 
 ///|
 /// [('scope, 'body) notation_interpretation_data]
@@ -1315,9 +1328,11 @@ pub fn[S, B] register_abbreviation(
 let t2entries_warn_deprecated_notation_for_abbreviation : @lib.WarnMsg[Unit] = @lib.CWarnings::create(
   name="ltac2-notation-for-abbreviation",
   category=@lib.Deprecation::get_generic_cat("9.2"),
-  _ => @lib.strbrk(
-    "Use of \"Ltac2 Notation\" keyword for abbreviations is deprecated, use \"Ltac2 Abbreviation\" instead.",
-  ),
+  _ => {
+    @lib.strbrk(
+      "Use of \"Ltac2 Notation\" keyword for abbreviations is deprecated, use \"Ltac2 Abbreviation\" instead.",
+    )
+  },
 )
 
 ///|
@@ -1336,7 +1351,7 @@ pub fn[B] entries_register_notation(
   body : B,
 ) -> NotationInterpretationData[@library.Qualid?, B] raise {
   match (tkn, t2entries_is_abbrev_target(target)) {
-    (More(SexprRec(_, { loc, v: Some(id) }, Empty), tail=Empty), true) => {
+    (More(SexprRec(_, { loc, v: Some(id), }, Empty), tail=Empty), true) => {
       t2entries_warn_deprecated_notation_for_abbreviation.warn(())
       let id = if @library.qualid_is_ident(id) {
         @library.qualid_basename(id)
@@ -1415,7 +1430,7 @@ fn t2entries_perform_redefinition(
 
 ///|
 fn t2entries_load_redefinition(
-  _i : Int,
+  _i : Int32,
   o : (@library.ObjectPrefix, T2entriesRedefinition),
 ) -> Unit raise {
   match o.1.redef_local {
@@ -1469,13 +1484,14 @@ fn t2entries_classify_redefinition(
 ///|
 /// [inTac2Redefinition]
 let t2entries_in_tac2_redefinition : (T2entriesRedefinition) -> @library.Obj = @library.declare_named_object_gen({
-  ..@library.default_object("TAC2-REDEFINITION"),
-  cache_function: t2entries_perform_redefinition,
-  load_function: t2entries_load_redefinition,
-  open_function: @library.simple_open(t2entries_open_redefinition),
-  subst_function: t2entries_subst_redefinition,
-  classify_function: t2entries_classify_redefinition,
-})
+    ..@library.default_object("TAC2-REDEFINITION"),
+    cache_function: t2entries_perform_redefinition,
+    load_function: t2entries_load_redefinition,
+    open_function: @library.simple_open(t2entries_open_redefinition),
+    subst_function: t2entries_subst_redefinition,
+    classify_function: t2entries_classify_redefinition,
+  },
+)
 
 ///|
 fn t2entries_register_redefinition(
@@ -1565,7 +1581,12 @@ pub fn perform_eval(
     Some(pstate) => pstate.get()
   }
   let sigma = proof.data().sigma
-  let (e, ty) = intern(strict=false, sigma.universe_binders(), @list.List([]), e)
+  let (e, ty) = intern(
+    strict=false,
+    sigma.universe_binders(),
+    @list.List([]),
+    e,
+  )
   let v = interp(empty_environment, e)
   let (proof, _, ans) = @proofs.Proof::run_tactic(
     @library.Global::env(),
@@ -1592,11 +1613,13 @@ let t2entries_warn_modtype : @lib.WarnMsg[String] = @lib.CWarnings::create(
   name="ltac2-in-modtype",
   category=@lib.CoreCategories::ltac2(),
   default=AsError,
-  what => @lib.strbrk("Ltac2 ") +
+  what => {
+    @lib.strbrk("Ltac2 ") +
     @lib.str(what) +
     @lib.strbrk(
       " should not be defined inside module types: functor application to arguments of this module type will be unchecked",
-    ),
+    )
+  },
 )
 
 ///|
@@ -1620,8 +1643,7 @@ pub fn register_struct(atts : @vernac.VernacFlags, str : Strexpr) -> Unit raise 
       t2entries_check_modtype("definitions")
       let (deprecation, local_) = @vernac.Attributes::parse(
         @vernac.Attributes::combine(
-          @vernac.attr_deprecation,
-          @vernac.attr_locality,
+          @vernac.attr_deprecation, @vernac.attr_locality,
         ),
         atts,
       )
@@ -1642,8 +1664,7 @@ pub fn register_struct(atts : @vernac.VernacFlags, str : Strexpr) -> Unit raise 
       t2entries_check_modtype("externals")
       let (deprecation, local_) = @vernac.Attributes::parse(
         @vernac.Attributes::combine(
-          @vernac.attr_deprecation,
-          @vernac.attr_locality,
+          @vernac.attr_deprecation, @vernac.attr_locality,
         ),
         atts,
       )
@@ -1651,8 +1672,7 @@ pub fn register_struct(atts : @vernac.VernacFlags, str : Strexpr) -> Unit raise 
     }
     StrMut(qid, old, e) => {
       let local_ = @vernac.Attributes::parse(
-        @vernac.attr_explicit_hint_locality,
-        atts,
+        @vernac.attr_explicit_hint_locality, atts,
       )
       t2entries_register_redefinition(local_~, qid, old, e)
     }

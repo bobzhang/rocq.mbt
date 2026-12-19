@@ -7,7 +7,7 @@
 priv enum PatternClass {
   KpatFixed
   KpatConst
-  KpatEvar(Int)
+  KpatEvar(Int32)
   KpatLet
   KpatLam
   KpatRigid
@@ -32,8 +32,8 @@ priv struct UnivExtension {
 /// postponed unification problems on them (normalized) and a universe
 /// extension.
 struct EvarMapExtension {
-  ext_evars : @list.List[(Int, @engine.EvarInfo)]
-  ext_typeclass_evars : @sorted_set.SortedSet[Int]
+  ext_evars : @list.List[(Int32, @engine.EvarInfo)]
+  ext_typeclass_evars : @sorted_set.SortedSet[Int32]
   ext_conv_pbs : @list.List[@engine.EvarConstraint]
   ext_univs : UnivExtension
 }
@@ -65,7 +65,7 @@ struct Tpatterns {
 ///|
 /// [empty_tpatterns sigma]
 pub fn empty_tpatterns(sigma : @engine.EvarMap) -> Tpatterns {
-  { tpat_sigma: sigma, tpat_pats: @list.List([]) }
+  { tpat_sigma: sigma, tpat_pats: @list.List([]), }
 }
 
 ///|
@@ -116,9 +116,15 @@ pub fn nf_evars_univs(
 /// [EConstr.universes_of_constr], this does not expand the instances of
 /// evars.
 fn universes_of_nf(
-  acc : (@sorted_set.SortedSet[@kernel.Quality], @sorted_set.SortedSet[@kernel.Level]),
+  acc : (
+    @sorted_set.SortedSet[@kernel.Quality],
+    @sorted_set.SortedSet[@kernel.Level],
+  ),
   c : @kernel.Constr,
-) -> (@sorted_set.SortedSet[@kernel.Quality], @sorted_set.SortedSet[@kernel.Level]) {
+) -> (
+  @sorted_set.SortedSet[@kernel.Quality],
+  @sorted_set.SortedSet[@kernel.Level],
+) {
   let (qs, us) = @kernel.sort_and_universes_of_constr(c)
   (acc.0.union(qs), acc.1.union(us))
 }
@@ -149,7 +155,9 @@ fn empty_univ_extension() -> UnivExtension {
 fn univ_extension(
   base~ : @engine.EvarMap,
   sigma : @engine.EvarMap,
-) -> ((@sorted_set.SortedSet[@kernel.Quality], @sorted_set.SortedSet[@kernel.Level])) -> UnivExtension raise {
+) -> (
+  (@sorted_set.SortedSet[@kernel.Quality], @sorted_set.SortedSet[@kernel.Level]),
+) -> UnivExtension raise {
   if physical_equal(base.ustate(), sigma.ustate()) {
     return _ => empty_univ_extension()
   }
@@ -173,24 +181,27 @@ fn univ_extension(
       Ok(_) => @sorted_set.SortedSet::empty()
       Err(undeclared) => undeclared
     }
-    let new_qvars = qs.fold(init=@sorted_set.SortedSet::empty(), (acc, q) => match
-      q {
-      QVar(q) if !base_qvars.contains(q) => acc.insert(q)
-      _ => acc
+    let new_qvars = qs.fold(init=@sorted_set.SortedSet::empty(), (acc, q) => {
+      match q {
+        QVar(q) if !base_qvars.contains(q) => acc.insert(q)
+        _ => acc
+      }
     })
     // The new universes not in [new_levels] are removed, keeping the
     // transitive constraints between the remaining ones
     let ucst = @engine.restrict_universe_context(
-      { levels: delta_levels, constraints: delta_ucst },
-      new_levels,
-    ).constraints
+        { levels: delta_levels, constraints: delta_ucst, },
+        new_levels,
+      ).constraints
     let is_new = (l : @kernel.Level) => new_levels.contains(l)
-    let needed = (c : @kernel.UnivConstraint) => is_new(c.left) ||
-      is_new(c.right) ||
-      !base_graph.check_constraint(c)
-    let is_new_q = (q : @kernel.Quality) => match q {
-      QVar(q) => new_qvars.contains(q)
-      _ => false
+    let needed = (c : @kernel.UnivConstraint) => {
+      is_new(c.left) || is_new(c.right) || !base_graph.check_constraint(c)
+    }
+    let is_new_q = (q : @kernel.Quality) => {
+      match q {
+        QVar(q) => new_qvars.contains(q)
+        _ => false
+      }
     }
     let qcst = delta_qcst.filter(c => is_new_q(c.left) || is_new_q(c.right))
     let flexible = new_levels.filter(l => flex.mem(l))
@@ -221,7 +232,7 @@ fn extend_universes(
       sigma.merge_sort_context_set(UnivRigid, {
         qvars,
         levels: @sorted_set.SortedSet::empty(),
-        csts: { elims: qcst, univs: @sorted_set.SortedSet::empty() },
+        csts: { elims: qcst, univs: @sorted_set.SortedSet::empty(), },
       })
     }
   }
@@ -229,13 +240,15 @@ fn extend_universes(
     rigid : @engine.Rigid,
     levels : @sorted_set.SortedSet[@kernel.Level],
     sigma : @engine.EvarMap,
-  ) => if levels.is_empty() {
-    sigma
-  } else {
-    sigma.merge_universe_context_set(rigid, {
-      levels,
-      constraints: @sorted_set.SortedSet::empty(),
-    })
+  ) => {
+    if levels.is_empty() {
+      sigma
+    } else {
+      sigma.merge_universe_context_set(rigid, {
+        levels,
+        constraints: @sorted_set.SortedSet::empty(),
+      })
+    }
   }
   let sigma = declare_(UnivRigid, ext.ext_rigid, sigma)
   let sigma = declare_(UnivFlexible(false), ext.ext_flexible, sigma)
@@ -252,7 +265,7 @@ fn extend_universes(
 
 ///|
 /// [extension_counter]
-let extension_counter : Ref[Int] = Ref(0)
+let extension_counter : Ref[Int32] = Ref(0)
 
 ///|
 /// [in_extension_namespace sigma] is [sigma] generating its fresh universes
@@ -285,8 +298,8 @@ fn conv_pb_memq(
 ///|
 /// [Evar.Set.equal s1 s2]
 fn evar_set_equal(
-  s1 : @sorted_set.SortedSet[Int],
-  s2 : @sorted_set.SortedSet[Int],
+  s1 : @sorted_set.SortedSet[Int32],
+  s2 : @sorted_set.SortedSet[Int32],
 ) -> Bool {
   s1.is_subset(s2) && s2.is_subset(s1)
 }
@@ -326,28 +339,27 @@ pub fn evar_map_extension(
   cs => {
     fn reach(
       c : @kernel.Constr,
-      acc : @sorted_set.SortedSet[Int],
-    ) -> @sorted_set.SortedSet[Int] raise {
-      @engine.undefined_evars_of_term(sigma, c).fold(init=acc, (acc, ev) => if acc.contains(
-          ev,
-        ) ||
-        base.mem(ev) {
-        acc
-      } else {
-        reach(@engine.evar_concl(sigma.find_undefined(ev)), acc.insert(ev))
+      acc : @sorted_set.SortedSet[Int32],
+    ) -> @sorted_set.SortedSet[Int32] raise {
+      @engine.undefined_evars_of_term(sigma, c).fold(init=acc, (acc, ev) => {
+        if acc.contains(ev) || base.mem(ev) {
+          acc
+        } else {
+          reach(@engine.evar_concl(sigma.find_undefined(ev)), acc.insert(ev))
+        }
       })
     }
 
-    let evs = cs.fold(init=@sorted_set.SortedSet::empty(), (acc, c) => reach(
-      c, acc,
-    ))
+    let evs = cs.fold(init=@sorted_set.SortedSet::empty(), (acc, c) => {
+      reach(c, acc)
+    })
     // The problems on the evars of the terms, whose evars are then needed
     // too
     fn add_pbs(
-      evs : @sorted_set.SortedSet[Int],
+      evs : @sorted_set.SortedSet[Int32],
       pbs : @list.List[@engine.EvarConstraint],
-      l : @list.List[(@engine.EvarConstraint, @sorted_set.SortedSet[Int])],
-    ) -> (@sorted_set.SortedSet[Int], @list.List[@engine.EvarConstraint]) raise {
+      l : @list.List[(@engine.EvarConstraint, @sorted_set.SortedSet[Int32])],
+    ) -> (@sorted_set.SortedSet[Int32], @list.List[@engine.EvarConstraint]) raise {
       match l {
         Empty => (evs, pbs)
         More((pb, pb_evs), tail=rest) =>
@@ -375,35 +387,32 @@ pub fn evar_map_extension(
     // binders have a larger context, which may mention evars of [sigma]
     // defined during the interpretation of the terms: these are normalized
     // entirely.
-    let nf_concl = (evi : @engine.EvarInfo) => if !physical_equal(
-        @engine.evar_hyps(evi),
-        goal_hyps,
-      ) {
-      @engine.nf_evar_info(sigma, evi)
-    } else {
-      let concl = @engine.evar_concl(evi)
-      let concl2 = nf_evars_univs(sigma, concl)
-      if physical_equal(concl2, concl) {
-        evi
+    let nf_concl = (evi : @engine.EvarInfo) => {
+      if !physical_equal(@engine.evar_hyps(evi), goal_hyps) {
+        @engine.nf_evar_info(sigma, evi)
       } else {
-        @engine.map_evar_info(
-          c => if physical_equal(c, concl) { concl2 } else { c },
-          evi,
-        )
+        let concl = @engine.evar_concl(evi)
+        let concl2 = nf_evars_univs(sigma, concl)
+        if physical_equal(concl2, concl) {
+          evi
+        } else {
+          @engine.map_evar_info(
+            c => if physical_equal(c, concl) { concl2 } else { c },
+            evi,
+          )
+        }
       }
     }
-    let evars = evs.fold(init=@list.List([]), (acc, ev) => acc.prepend((
-      ev,
-      nf_concl(sigma.find_undefined(ev)),
-    )))
+    let evars = evs.fold(init=@list.List([]), (acc, ev) => {
+      acc.prepend((ev, nf_concl(sigma.find_undefined(ev))))
+    })
     let univs = cs.fold(
       init=(@sorted_set.SortedSet::empty(), @sorted_set.SortedSet::empty()),
       universes_of_nf,
     )
-    let univs = evars.fold(init=univs, (acc, evi) => universes_of_nf(
-      acc,
-      @engine.evar_concl(evi.1),
-    ))
+    let univs = evars.fold(init=univs, (acc, evi) => {
+      universes_of_nf(acc, @engine.evar_concl(evi.1))
+    })
     let univs = pbs.fold(init=univs, (acc, pb) => {
       let (_, _, t1, t2) = pb
       universes_of_nf(universes_of_nf(acc, t1), t2)
@@ -419,7 +428,7 @@ pub fn evar_map_extension(
 
 ///|
 /// [Evar.print ev]
-fn evar_print(ev : Int) -> @lib.Pp {
+fn evar_print(ev : Int32) -> @lib.Pp {
   @lib.str("?X") + @lib.int(ev)
 }
 
@@ -431,7 +440,7 @@ pub fn extend_evar_map(
   sigma : @engine.EvarMap,
   ext : EvarMapExtension,
 ) -> @engine.EvarMap raise {
-  let add = (sigma : @engine.EvarMap, evevi : (Int, @engine.EvarInfo)) => {
+  let add = (sigma : @engine.EvarMap, evevi : (Int32, @engine.EvarInfo)) => {
     let (ev, evi) = evevi
     if sigma.mem(ev) {
       @lib.anomaly(
@@ -450,9 +459,9 @@ pub fn extend_evar_map(
       ext.ext_typeclass_evars.union(sigma.get_typeclass_evars()),
     )
   }
-  let sigma = ext.ext_conv_pbs.fold(init=sigma, (sigma, pb) => sigma.add_conv_pb(
-    pb,
-  ))
+  let sigma = ext.ext_conv_pbs.fold(init=sigma, (sigma, pb) => {
+    sigma.add_conv_pb(pb)
+  })
   extend_universes(sigma, ext.ext_univs)
 }
 
@@ -465,7 +474,7 @@ fn all_ok(_c : @kernel.Constr, _sigma : @engine.EvarMap) -> Bool raise {
 
 ///|
 /// [proj_nparams env c]
-fn proj_nparams(env : @kernel.Env, c : @kernel.KerPair) -> Int {
+fn proj_nparams(env : @kernel.Env, c : @kernel.KerPair) -> Int32 {
   match @pretyping.Structure::projection_nparams(env, c) {
     Some(n) => 1 + n
     None => 0
@@ -554,10 +563,10 @@ pub fn pr_econstr_pat(
 
 ///|
 /// [List.firstn n l]
-fn[A] list_firstn(n : Int, ol : @list.List[A]) -> @list.List[A] raise {
+fn[A] list_firstn(n : Int32, ol : @list.List[A]) -> @list.List[A] raise {
   fn aux(
     acc : @list.List[A],
-    n : Int,
+    n : Int32,
     l : @list.List[A],
   ) -> @list.List[A] raise {
     match (n, l) {
@@ -575,7 +584,7 @@ fn[A] list_firstn(n : Int, ol : @list.List[A]) -> @list.List[A] raise {
 /// [evars_for_FO ~hack ~rigid env ise0 c0]: turn (new) evars into metas.
 fn evars_for_FO(
   hack~ : Bool,
-  rigid~ : (Int) -> Bool,
+  rigid~ : (Int32) -> Bool,
   env : @kernel.Env,
   ise0 : @engine.EvarMap,
   c0 : @kernel.Constr,
@@ -608,12 +617,18 @@ fn evars_for_FO(
             }
             NLocalAssum(x, r, t) => {
               let t = put(t)
-              (d.prepend(@engine.mk_var(x)), @engine.mk_named_prod(sigma.val, x, r, t, c))
+              (
+                d.prepend(@engine.mk_var(x)),
+                @engine.mk_named_prod(sigma.val, x, r, t, c),
+              )
             }
           }
         }
         // [Context.Named.fold_inside] is [List.fold_left]
-        let (a, t) = dc.fold(init=(@list.List([]), put(@engine.evar_concl(evi))), abs_dc)
+        let (a, t) = dc.fold(
+          init=(@list.List([]), put(@engine.evar_concl(evi))),
+          abs_dc,
+        )
         let m = @engine.new_meta()
         metas.val = @pretyping.Meta::meta_declare(m, t, metas.val)
         sigma.val = sigma.val.define(k, @engine.applist(@engine.mk_meta(m), a))
@@ -621,7 +636,12 @@ fn evars_for_FO(
       }
       // (not in upstream: deep applications by a loop)
       App(_) as tv =>
-        @kernel.map_app_spine_view(tv, c => @engine.kind(sigma.val, c), _ => true, put)
+        @kernel.map_app_spine_view(
+          tv,
+          c => @engine.kind(sigma.val, c),
+          _ => true,
+          put,
+        )
       _ => @engine.map_e(sigma.val, put, c)
     }
   }
@@ -639,14 +659,14 @@ fn mk_tpattern_gen(
   hack~ : Bool = false,
   ok~ : (@kernel.Constr, @engine.EvarMap) -> Bool raise = all_ok,
   ext? : EvarMapExtension,
-  rigid~ : (Int) -> Bool,
+  rigid~ : (Int32) -> Bool,
   env : @kernel.Env,
   t : @kernel.Constr,
   dir : SsrDir,
   p : @kernel.Constr,
   tpats : Tpatterns,
 ) -> Tpatterns raise {
-  let { tpat_sigma, tpat_pats: pats } = tpats
+  let { tpat_sigma, tpat_pats: pats, } = tpats
   let ise = match ext {
     None => tpat_sigma
     Some(ext) => extend_evar_map(tpat_sigma, ext)
@@ -704,13 +724,13 @@ fn mk_tpattern_gen(
     up_t: t,
     up_ext: ext,
   }
-  { tpat_sigma, tpat_pats: pats.concat(@list.List([pat])) }
+  { tpat_sigma, tpat_pats: pats.concat(@list.List([pat])), }
 }
 
 ///|
 /// [List.chop n l]
 fn[A] list_chop(
-  n : Int,
+  n : Int32,
   l : @list.List[A],
 ) -> (@list.List[A], @list.List[A]) raise {
   let acc = []
@@ -737,7 +757,7 @@ pub fn mk_tpattern(
   p_origin? : (SsrDir, @kernel.Constr),
   ok? : (@kernel.Constr, @engine.EvarMap) -> Bool raise,
   ext? : EvarMapExtension,
-  rigid~ : (Int) -> Bool,
+  rigid~ : (Int32) -> Bool,
   env : @kernel.Env,
   t : @kernel.Constr,
   dir : SsrDir,
@@ -765,25 +785,24 @@ fn ungen_upat(
   let k = match f {
     Var(_) | Ind(_) | Construct(_) => KpatFixed
     Const(_) => KpatConst
-    Evar(k, _) =>
-      if sigma.is_defined(k) {
-        raise NoMatch
-      } else {
-        KpatEvar(k)
-      }
+    Evar(k, _) => if sigma.is_defined(k) { raise NoMatch } else { KpatEvar(k) }
     // FIXME: why do we observe defined evars here?
     LetIn(_) => KpatLet
     Lambda(_) => KpatLam
     _ => KpatRigid
   }
-  (c, sigma, {
-    ..u,
-    up_k: k,
-    up_FO: (@pretyping.Meta::empty(), lhs),
-    up_f: f,
-    up_a: a,
-    up_t: t,
-  })
+  (
+    c,
+    sigma,
+    {
+      ..u,
+      up_k: k,
+      up_FO: (@pretyping.Meta::empty(), lhs),
+      up_f: f,
+      up_a: a,
+      up_t: t,
+    },
+  )
 }
 
 ///|
@@ -794,7 +813,7 @@ fn nb_cs_proj_args(
   pc : @kernel.KerPair,
   f : @kernel.Constr,
   _u : Tpattern,
-) -> Int raise {
+) -> Int32 raise {
   let na = (k : @pretyping.ValuePattern) => {
     let sol = match
       @pretyping.CanonicalSolution::find(env, ise, (ConstRef(pc), k)) {
@@ -803,10 +822,9 @@ fn nb_cs_proj_args(
     }
     let n = sol.cvalue_arguments.length()
     @pretyping.debug_canonical_structures(() => {
-      let field = (label : String, pp : @lib.Pp) => @lib.hov(
-        2,
-        @lib.str(label) + @lib.str(":") + @lib.spc() + pp,
-      )
+      let field = (label : String, pp : @lib.Pp) => {
+        @lib.hov(2, @lib.str(label) + @lib.str(":") + @lib.spc() + pp)
+      }
       @lib.v(
         0,
         @lib.str("ssrmatching canonical projection arity") +
@@ -823,7 +841,10 @@ fn nb_cs_proj_args(
         @lib.fnl() +
         field(
           "instance",
-          @lib.hov(1, @engine.Internal::print_constr_env(env, ise, sol.constant)),
+          @lib.hov(
+            1,
+            @engine.Internal::print_constr_env(env, ise, sol.constant),
+          ),
         ) +
         @lib.fnl() +
         field(
@@ -868,7 +889,7 @@ fn nb_cs_proj_args(
 
 ///|
 /// [isEvar_k ise k f]
-fn is_evar_k(ise : @engine.EvarMap, k : Int, f : @kernel.Constr) -> Bool {
+fn is_evar_k(ise : @engine.EvarMap, k : Int32, f : @kernel.Constr) -> Bool {
   match @engine.kind(ise, f) {
     Evar(k2, _) => k == k2
     _ => false
@@ -877,7 +898,7 @@ fn is_evar_k(ise : @engine.EvarMap, k : Int, f : @kernel.Constr) -> Bool {
 
 ///|
 /// [nb_args sigma c]
-fn nb_args(sigma : @engine.EvarMap, c : @kernel.Constr) -> Int {
+fn nb_args(sigma : @engine.EvarMap, c : @kernel.Constr) -> Int32 {
   match @engine.kind(sigma, c) {
     App(_, a) => a.length()
     _ => 0
@@ -886,7 +907,7 @@ fn nb_args(sigma : @engine.EvarMap, c : @kernel.Constr) -> Int {
 
 ///|
 /// [mkSubArg i a]
-fn mk_sub_arg(i : Int, a : Array[@kernel.Constr]) -> Array[@kernel.Constr] {
+fn mk_sub_arg(i : Int32, a : Array[@kernel.Constr]) -> Array[@kernel.Constr] {
   if i == a.length() {
     a
   } else {
@@ -898,7 +919,7 @@ fn mk_sub_arg(i : Int, a : Array[@kernel.Constr]) -> Array[@kernel.Constr] {
 /// [mkSubApp f i a]
 fn mk_sub_app(
   f : @kernel.Constr,
-  i : Int,
+  i : Int32,
   a : Array[@kernel.Constr],
 ) -> @kernel.Constr {
   if i == 0 {
@@ -937,12 +958,12 @@ fn splay_app(
 fn filter_upat(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  i0 : Ref[Int],
+  i0 : Ref[Int32],
   f : @kernel.Constr,
-  n : Int,
+  n : Int32,
   u : Tpattern,
-  fpats : @list.List[(Tpattern, Int)],
-) -> @list.List[(Tpattern, Int)] raise {
+  fpats : @list.List[(Tpattern, Int32)],
+) -> @list.List[(Tpattern, Int32)] raise {
   let na = u.up_a.length()
   if n < na {
     return fpats
@@ -998,7 +1019,7 @@ fn proj_nargs(
   sigma : @engine.EvarMap,
   pc : @kernel.KerPair,
   f : @kernel.Constr,
-) -> Int {
+) -> Int32 {
   match @engine.kind(sigma, f) {
     Proj(_) => 0
     _ => proj_nparams(env, pc)
@@ -1010,12 +1031,12 @@ fn proj_nargs(
 fn filter_upat_FO(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  i0 : Ref[Int],
+  i0 : Ref[Int32],
   f : @kernel.Constr,
-  n : Int,
+  n : Int32,
   u : Tpattern,
-  fpats : @list.List[(Tpattern, Int)],
-) -> @list.List[(Tpattern, Int)] {
+  fpats : @list.List[(Tpattern, Int32)],
+) -> @list.List[(Tpattern, Int32)] {
   let np = nb_args(sigma, u.up_FO.1)
   let np = match u.up_k {
     KpatProj(pc) if @engine.is_ref_x(env, sigma, ConstRef(pc), f) ||
@@ -1068,10 +1089,12 @@ fn dont_impact_evars_in(
   cl : @kernel.Constr,
 ) -> (@engine.EvarMap) -> Bool {
   let evs_in_cl = @engine.evars_of_term(sigma0, cl)
-  sigma => evs_in_cl.all(k => {
-    let _ = sigma.find_undefined(k) catch { _ => return false }
-    true
-  })
+  sigma => {
+    evs_in_cl.all(k => {
+      let _ = sigma.find_undefined(k) catch { _ => return false }
+      true
+    })
+  }
 }
 
 ///|
@@ -1083,21 +1106,23 @@ fn upat_ise(ise : @engine.EvarMap) -> (Tpattern) -> @engine.EvarMap? raise {
   let cache : Ref[@list.List[(Tpattern, @engine.EvarMap?)]] = Ref(
     @list.List([]),
   )
-  u => match u.up_ext {
-    None => Some(ise)
-    Some(ext) => {
-      // [List.assq_opt u !cache]
-      for entry in cache.val {
-        if physical_equal(entry.0, u) {
-          return entry.1
+  u => {
+    match u.up_ext {
+      None => Some(ise)
+      Some(ext) => {
+        // [List.assq_opt u !cache]
+        for entry in cache.val {
+          if physical_equal(entry.0, u) {
+            return entry.1
+          }
         }
+        let ise_u = Some(extend_evar_map(ise, ext)) catch {
+          e if @lib.CErrors::noncritical(e) => None
+          e => raise e
+        }
+        cache.val = cache.val.prepend((u, ise_u))
+        ise_u
       }
-      let ise_u = Some(extend_evar_map(ise, ext)) catch {
-        e if @lib.CErrors::noncritical(e) => None
-        e => raise e
-      }
-      cache.val = cache.val.prepend((u, ise_u))
-      ise_u
     }
   }
 }
@@ -1107,18 +1132,21 @@ fn upat_ise(ise : @engine.EvarMap) -> (Tpattern) -> @engine.EvarMap? raise {
 /// patterns are filtered from the last one)
 fn filter_upats(
   upat_ise : (Tpattern) -> @engine.EvarMap? raise,
-  filter : (@engine.EvarMap, Tpattern, @list.List[(Tpattern, Int)]) -> @list.List[
-    (Tpattern, Int),
+  filter : (@engine.EvarMap, Tpattern, @list.List[(Tpattern, Int32)]) -> @list.List[
+    (Tpattern, Int32),
   ] raise,
   upats : @list.List[Tpattern],
-) -> @list.List[(Tpattern, Int)] raise {
+) -> @list.List[(Tpattern, Int32)] raise {
   upats
   .rev()
-  .fold(init=@list.List([]), (fpats, u) => match upat_ise(u) {
-    None => fpats
-    Some(ise) => filter(ise, u, fpats)
+  .fold(init=@list.List([]), (fpats, u) => {
+    match upat_ise(u) {
+      None => fpats
+      Some(ise) => filter(ise, u, fpats)
+    }
   })
 }
+
 ///|
 /// [do_once r f] calls [f] and updates the ref only once.
 pub fn[A] do_once(r : Ref[A?], f : () -> A raise?) -> Unit raise? {
@@ -1142,13 +1170,10 @@ pub fn[A] assert_done(r : Ref[A?]) -> A raise {
 /// 'a * UState.t]: [findP env us t i k] finds the next occurrence of a
 /// tpattern and calls [k] to map the subterm matched (the labelled [~k] is
 /// the last positional argument).
-pub type FindP[A] = (
-  @kernel.Env,
+pub type FindP[A] = (@kernel.Env, @engine.UState, @kernel.Constr, Int32, Subst) -> (
+  A,
   @engine.UState,
-  @kernel.Constr,
-  Int,
-  Subst,
-) -> (A, @engine.UState) raise
+) raise
 
 ///|
 /// [type conclude = unit -> EConstr.t * ssrdir * (bool * evar_map *
@@ -1191,7 +1216,7 @@ fn match_upats_FO(
       let i = i0.val
       i0.val = -1
       let c2 = mk_sub_app(f, i, a)
-      let one_match = (unp : (Tpattern, Int)) => {
+      let one_match = (unp : (Tpattern, Int32)) => {
         let (u, np) = unp
         let skip = if i <= np {
           i < np
@@ -1214,14 +1239,16 @@ fn match_upats_FO(
             }
             match u.up_k {
               KpatFlex => {
-                let kludge = v => @engine.mk_lambda(
-                  @kernel.BinderAnnot::make(
-                    Anonymous,
-                    @engine.ERelevance::relevant(),
-                  ),
-                  @engine.mk_prop,
-                  v,
-                )
+                let kludge = v => {
+                  @engine.mk_lambda(
+                    @kernel.BinderAnnot::make(
+                      Anonymous,
+                      @engine.ERelevance::relevant(),
+                    ),
+                    @engine.mk_prop,
+                    v,
+                  )
+                }
                 let (metas, p_FO) = u.up_FO
                 unif_FO(env, ise, metas, kludge(p_FO), kludge(c2))
               }
@@ -1264,8 +1291,10 @@ fn match_upats_FO(
               ) {
               raise FoundUnif(ungen_upat(lhs, pt2, u))
             } else {
-              pp(() => @lib.str("not ground") +
-                pr_econstr_pat(env, ise2, @kernel.mk_app(u.up_f, u.up_a)))
+              pp(() => {
+                @lib.str("not ground") +
+                pr_econstr_pat(env, ise2, @kernel.mk_app(u.up_f, u.up_a))
+              })
               raise NoMatch
             }
           })() catch {
@@ -1323,7 +1352,7 @@ fn match_upats_HO(
     while i0.val >= 0 {
       let i = i0.val
       i0.val = -1
-      let one_match = (unp : (Tpattern, Int)) => {
+      let one_match = (unp : (Tpattern, Int32)) => {
         let (u, np) = unp
         let skip = if i <= np {
           i < np
@@ -1381,10 +1410,12 @@ fn match_upats_HO(
               }
               KpatFlex | KpatProj(_) => {
                 let fa = mk_sub_app(f, i - u.up_a.length(), a)
-                pp(() => @lib.str("FLEX ") +
+                pp(() => {
+                  @lib.str("FLEX ") +
                   @printing.pr_econstr_env(env, ise, u.up_f) +
                   @lib.str(" = ") +
-                  @printing.pr_econstr_env(env, ise, fa))
+                  @printing.pr_econstr_env(env, ise, fa)
+                })
                 match (@engine.kind(ise, f), @engine.kind(ise, u.up_f)) {
                   (Proj(_), _) | (_, Proj(_)) => {
                     // with primitive projections we "lose" parameters so we
@@ -1393,7 +1424,12 @@ fn match_upats_HO(
                     // structure inference may be what determines the
                     // parameters.
                     let unif_types = (ise : @engine.EvarMap) => {
-                      let tuf = @pretyping.get_type_of(lax=true, env, ise, u.up_f)
+                      let tuf = @pretyping.get_type_of(
+                        lax=true,
+                        env,
+                        ise,
+                        u.up_f,
+                      )
                       let tfa = @pretyping.get_type_of(lax=true, env, ise, fa)
                       unif_HO(env, ise, tuf, tfa)
                     }
@@ -1454,9 +1490,9 @@ fn uniquize(
     Empty => @list.List([])
     More(x, tail=xs) => {
       let (_, sigma, { up_f: f, up_a: a, up_t: t, .. }) = x
-      let nf_evar = (sigma : @engine.EvarMap, c : @kernel.Constr) => @engine.nf_evar(
-        sigma, c,
-      )
+      let nf_evar = (sigma : @engine.EvarMap, c : @kernel.Constr) => {
+        @engine.nf_evar(sigma, c)
+      }
       let equal = (
         sigma1 : @engine.EvarMap,
         sigma2 : @engine.EvarMap,
@@ -1466,8 +1502,8 @@ fn uniquize(
       let neq = (y : (Bool, @engine.EvarMap, Tpattern)) => {
         let (_, sigma1, { up_f: f1, up_a: a1, up_t: t1, .. }) = y
         !(equal(sigma, sigma1, t, t1) &&
-          equal(sigma, sigma1, f, f1) &&
-          array_for_all2((c1, c2) => equal(sigma, sigma1, c1, c2), a, a1))
+        equal(sigma, sigma1, f, f1) &&
+        array_for_all2((c1, c2) => equal(sigma, sigma1, c1, c2), a, a1))
       }
       uniquize(xs.filter(neq)).prepend(x)
     }
@@ -1476,7 +1512,11 @@ fn uniquize(
 
 ///|
 /// [CArray.for_all2 f v1 v2] (from the last index down)
-fn[A, B] array_for_all2(f : (A, B) -> Bool, v1 : Array[A], v2 : Array[B]) -> Bool {
+fn[A, B] array_for_all2(
+  f : (A, B) -> Bool,
+  v1 : Array[A],
+  v2 : Array[B],
+) -> Bool {
   if v1.length() != v2.length() {
     return false
   }
@@ -1491,8 +1531,8 @@ fn[A, B] array_for_all2(f : (A, B) -> Bool, v1 : Array[A], v2 : Array[B]) -> Boo
 ///|
 /// [occ_state]
 priv struct OccState {
-  max_occ : Int
-  nocc : Int
+  max_occ : Int32
+  nocc : Int32
   /// immutable after creation
   occ_set : Array[Bool]
   use_occ : Bool
@@ -1507,11 +1547,9 @@ fn create_occ_state(occ : Occ) -> OccState raise {
     Some((false, ol)) => (!ol.is_empty(), ol)
     None => (false, @list.List([]))
   }
-  let max_occ = occ_list.rev().fold(init=0, (acc, i) => if i > acc {
-    i
-  } else {
-    acc
-  })
+  let max_occ = occ_list
+    .rev()
+    .fold(init=0, (acc, i) => if i > acc { i } else { acc })
   let occ_set = Array::make(max_occ, !use_occ)
   occ_list.each(i => {
     if i < 1 {
@@ -1520,7 +1558,7 @@ fn create_occ_state(occ : Occ) -> OccState raise {
     occ_set[i - 1] = use_occ
   })
   let skip_occ = if max_occ == 0 { use_occ } else { false }
-  { max_occ, nocc: 0, occ_set, skip_occ, use_occ }
+  { max_occ, nocc: 0, occ_set, skip_occ, use_occ, }
 }
 
 ///|
@@ -1531,7 +1569,7 @@ fn subst_occ(occ_ref : Ref[OccState]) -> Bool {
   let nocc = nocc + 1
   occ_ref.val = { ..occ_ref.val, nocc, }
   if nocc == max_occ {
-    occ_ref.val = { ..occ_ref.val, skip_occ: use_occ }
+    occ_ref.val = { ..occ_ref.val, skip_occ: use_occ, }
   }
   if nocc <= max_occ {
     occ_set[nocc - 1]
@@ -1575,22 +1613,26 @@ fn match_EQ(
     KpatLet => {
       let (x, pv, t, pb) = @engine.dest_letin(sigma, u.up_f)
       let env2 = @engine.push_rel(LocalAssum(x, t), env)
-      let match_let = (f : @kernel.Constr) => match @engine.kind(ise, f) {
-        LetIn(_, v, _, b) =>
-          match unif_EQ(env, sigma, pv, v) {
-            Some(sigma2) => unif_EQ(env2, sigma2, pb, b)
-            None => None
-          }
-        _ => None
+      let match_let = (f : @kernel.Constr) => {
+        match @engine.kind(ise, f) {
+          LetIn(_, v, _, b) =>
+            match unif_EQ(env, sigma, pv, v) {
+              Some(sigma2) => unif_EQ(env2, sigma2, pb, b)
+              None => None
+            }
+          _ => None
+        }
       }
       match_let
     }
     KpatFixed => c => match_constr_universes(env, sigma, u.up_f, c)
     KpatConst => c => match_constr_universes(env, sigma, u.up_f, c)
     KpatLam =>
-      c => match @engine.kind(sigma, c) {
-        Lambda(_) => unif_EQ(env, sigma, u.up_f, c)
-        _ => None
+      c => {
+        match @engine.kind(sigma, c) {
+          Lambda(_) => unif_EQ(env, sigma, u.up_f, c)
+          _ => None
+        }
       }
     _ => c => unif_EQ(env, sigma, u.up_f, c)
   }
@@ -1645,7 +1687,7 @@ priv enum SsrmatchingFailure {
   SsrTCFail
   SsrMatchFail
   SsrProgressFail
-  SsrOccMissing(Int, Int, @kernel.Constr)
+  SsrOccMissing(Int32, Int32, @kernel.Constr)
 }
 
 ///|
@@ -1713,7 +1755,7 @@ priv suberror SsrMatchingFailure {
     @engine.EvarMap,
     (SsrDir, @kernel.Constr)?,
     @list.List[Tpattern],
-    SsrmatchingFailure
+    SsrmatchingFailure,
   )
 }
 
@@ -1723,17 +1765,19 @@ priv suberror SsrMatchingFailure {
 /// handler: an error raised while printing is printed as
 /// "<in exception printer>:" followed by the error.
 fn init_ssrmatching_1() -> Unit {
-  @lib.CErrors::register_handler(e => match e {
-    SsrMatchingFailure(env, sigma, upats_origin, upats, e) =>
-      Some(
-        pr_ssrmatching_failure(env, sigma, upats_origin, upats, e) catch {
-          e2 =>
-            @lib.str("<in exception printer>:") +
-            @lib.spc() +
-            @lib.CErrors::print(e2)
-        },
-      )
-    _ => None
+  @lib.CErrors::register_handler(e => {
+    match e {
+      SsrMatchingFailure(env, sigma, upats_origin, upats, e) =>
+        Some(
+          pr_ssrmatching_failure(env, sigma, upats_origin, upats, e) catch {
+            e2 =>
+              @lib.str("<in exception printer>:") +
+              @lib.spc() +
+              @lib.CErrors::print(e2)
+          },
+        )
+      _ => None
+    }
   })
 }
 
@@ -1764,7 +1808,7 @@ fn subst_tpattern(
   u : Tpattern,
   occ_state : Ref[OccState],
   c : @kernel.Constr,
-  h : Int,
+  h : Int32,
   k : Subst,
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
   let pa = u.up_a
@@ -1772,7 +1816,7 @@ fn subst_tpattern(
   let match_EQ_ = (f : @kernel.Constr) => match_EQ(env, evd.val, (ise, u))(f)
   let pn = pa.length()
   fn subst_loop(
-    acc : (@kernel.Env, Int),
+    acc : (@kernel.Env, Int32),
     c2 : @kernel.Constr,
   ) -> @kernel.Constr raise {
     if occ_state.val.skip_occ {
@@ -1780,16 +1824,18 @@ fn subst_tpattern(
     }
     let (env, h) = acc
     let (f, a) = splay_app(sigma, c2)
-    let test_ = () => match match_EQ_(f) {
-      Some(sigma) =>
-        match unif_EQ_args(env, sigma, pa, a) {
-          Some(sigma) => {
-            evd.val = sigma
-            true
+    let test_ = () => {
+      match match_EQ_(f) {
+        Some(sigma) =>
+          match unif_EQ_args(env, sigma, pa, a) {
+            Some(sigma) => {
+              evd.val = sigma
+              true
+            }
+            None => false
           }
-          None => false
-        }
-      None => false
+        None => false
+      }
     }
     if a.length() >= pn && test_() {
       let a1 = a[0:pn].to_owned()
@@ -1805,10 +1851,10 @@ fn subst_tpattern(
       @kernel.mk_app(f2, a2.map(x => subst_loop(acc, x)))
     } else {
       // TASSI: clear letin values to avoid unfolding
-      let inc_h : (@kernel.RelDecl, (@kernel.Env, Int)) -> (@kernel.Env, Int) raise = (
-        rd,
-        eh,
-      ) => {
+      let inc_h : (@kernel.RelDecl, (@kernel.Env, Int32)) -> (
+        @kernel.Env,
+        Int32,
+      ) raise = (rd, eh) => {
         let (env, h2) = eh
         let ctx_item = match rd {
           LocalAssum(_) => rd
@@ -1840,7 +1886,7 @@ pub fn find_all_instances(
   sigma0 : @engine.EvarMap,
   tpats : Tpatterns,
 ) -> FindP[Unit] {
-  let { tpat_sigma: ise, tpat_pats: upats } = tpats
+  let { tpat_sigma: ise, tpat_pats: upats, } = tpats
   // [create_occ_state None] cannot raise
   let occ_state = Ref(
     create_occ_state(None) catch {
@@ -1850,9 +1896,9 @@ pub fn find_all_instances(
   (env, us, c, h, k) => {
     let ise = ise.set_ustate(us)
     let instances = Ref(@list.List([]))
-    let on_instance : ((Bool, @engine.EvarMap, Tpattern)) -> Unit raise = x => instances.val = instances.val.concat(
-      @list.List([x]),
-    )
+    let on_instance : ((Bool, @engine.EvarMap, Tpattern)) -> Unit raise = x => {
+      instances.val = instances.val.concat(@list.List([x]))
+    }
     let _ = match_upats_HO(on_instance~, upats, env, sigma0, ise, c) catch {
       e =>
         match @lib.Loc::strip(e) {
@@ -1865,7 +1911,6 @@ pub fn find_all_instances(
     let iter = (x : (Bool, @engine.EvarMap, Tpattern)) => {
       let (_expl, sigma, u) = x
       let _ = subst_tpattern(env, sigma, ise, u, occ_state, c, h, k)
-
     }
     ans.each(iter)
     ((), us)
@@ -1890,9 +1935,9 @@ fn find_tpattern(
     let upat_that_matched = match upat_that_matched_ref.val {
       None => {
         let ise = ise.set_ustate(us)
-        let on_instance : ((Bool, @engine.EvarMap, Tpattern)) -> Unit raise = x => raise FoundUnif(
-          x,
-        )
+        let on_instance : ((Bool, @engine.EvarMap, Tpattern)) -> Unit raise = x => {
+          raise FoundUnif(x)
+        }
         let ans = (fn() -> (Bool, @engine.EvarMap, Tpattern) raise {
           if !disable_FO {
             match_upats_FO(upats, env, sigma0, ise, c)
@@ -1985,7 +2030,7 @@ pub fn mk_tpattern_matcher(
   occ : Occ,
   tpats : Tpatterns,
 ) -> (FindP[@kernel.Constr], Conclude) raise {
-  let { tpat_sigma: ise, tpat_pats: upats } = tpats
+  let { tpat_sigma: ise, tpat_pats: upats, } = tpats
   let occ_state = Ref(create_occ_state(occ))
   let upat_that_matched = Ref(None)
   let disable_FO = occ == Some((true, @list.List([1])))
@@ -2009,6 +2054,7 @@ pub fn mk_tpattern_matcher(
     ),
   )
 }
+
 ///|
 /// [pr_dir_side dir]
 pub fn pr_dir_side(dir : SsrDir) -> @lib.Pp {

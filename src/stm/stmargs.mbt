@@ -63,7 +63,7 @@ fn stmargs_int_of_string(s : String) -> Int32 raise {
 ///|
 /// [get_host_port opt s]
 fn stmargs_get_host_port(opt : String, s : String) -> SpawnedChandescr? raise {
-  match s.split(":").map(x => x.to_string()).to_array() {
+  match s.split(":").map(x => x.to_owned()).to_array() {
     [host, portr, portw] => {
       // OCaml evaluates the arguments of the constructor right to left
       let w = stmargs_int_of_string(portw)
@@ -84,7 +84,7 @@ fn stmargs_get_error_resilience(_opt : String, s : String) -> TacErrorFilter {
   match s {
     "on" | "all" | "yes" => FAll
     "off" | "no" => FNone
-    s => FOnly(@list.from_iter(s.split(",").map(x => x.to_string())))
+    s => FOnly(@list.from_iter(s.split(",").map(x => x.to_owned())))
   }
 }
 

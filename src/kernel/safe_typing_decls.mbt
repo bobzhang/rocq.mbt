@@ -351,7 +351,7 @@ fn add_constant_aux(
   senv : SafeEnvironment,
   kn : Constant,
   cb : ConstantBody,
-  hbody? : HConstr? = None,
+  hbody~ : HConstr? = None,
 ) -> SafeEnvironment raise {
   let cb = if senv.sections is Some(_) {
     cb

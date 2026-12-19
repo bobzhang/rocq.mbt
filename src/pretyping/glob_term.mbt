@@ -85,7 +85,7 @@ pub(all) struct GlobInstance {
 /// [glob_sort]: sort expressions.
 pub type GlobSort = (
   GlobQuality?,
-  GlobSortGen[@list.List[(GlobSortName, Int)]],
+  GlobSortGen[@list.List[(GlobSortName, Int32)]],
 )
 
 ///|
@@ -94,14 +94,14 @@ pub type GlobConstraint = (GlobSortName, @kernel.ConstraintKind, GlobSortName)
 
 ///|
 /// [glob_recarg]
-pub type GlobRecarg = Int?
+pub type GlobRecarg = Int32?
 
 ///|
 /// [glob_fix_kind]
 #derive(Eq, Debug)
 pub(all) enum GlobFixKind {
-  GFix(Array[Int?], Int)
-  GCoFix(Int)
+  GFix(Array[Int32?], Int32)
+  GCoFix(Int32)
 }
 
 ///|
@@ -110,7 +110,11 @@ pub(all) enum GlobFixKind {
 pub(all) enum CasesPatternR {
   PatVar(@kernel.Name)
   /// [PatCstr(C, l, x)] = "|'C' 'l' as 'x'"
-  PatCstr(@kernel.Constructor, @list.List[@lib.DAst[CasesPatternR]], @kernel.Name)
+  PatCstr(
+    @kernel.Constructor,
+    @list.List[@lib.DAst[CasesPatternR]],
+    @kernel.Name,
+  )
 }
 
 ///|
@@ -155,13 +159,13 @@ pub(all) enum GlobConstrR {
     @kernel.CaseStyle,
     GlobConstr?,
     @list.List[TomatchTuple],
-    @list.List[CasesClause]
+    @list.List[CasesClause],
   )
   GLetTuple(
     @list.List[@kernel.Name],
     (@kernel.Name, GlobConstr?),
     GlobConstr,
-    GlobConstr
+    GlobConstr,
   )
   GIf(GlobConstr, (@kernel.Name, GlobConstr?), GlobConstr, GlobConstr)
   GRec(
@@ -169,7 +173,7 @@ pub(all) enum GlobConstrR {
     Array[String],
     Array[@list.List[GlobDecl]],
     Array[GlobConstr],
-    Array[GlobConstr]
+    Array[GlobConstr],
   )
   GSort(GlobSort)
   GHole(@engine.GlobEvarKind)
@@ -245,7 +249,7 @@ pub(all) enum ExtendedGlobLocalBinderR {
     (@list.List[CasesPattern], @list.List[String]),
     String,
     BindingKind,
-    GlobConstr
+    GlobConstr,
   )
 }
 

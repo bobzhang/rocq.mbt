@@ -33,7 +33,7 @@
 struct XE2e {
   mut lst : @vernac.Vernacstate
   /// the position of the next script in the whole input
-  mut offset : Int
+  mut offset : Int32
 }
 
 ///|
@@ -123,9 +123,9 @@ fn xe2e_install() -> Unit {
     },
     stat: p => {
       if is_dir(p) {
-        { st_kind: StatDir, st_size: 4096L }
+        { st_kind: StatDir, st_size: 4096L, }
       } else if xe2e_is_file(xe2e_norm(p)) {
-        { st_kind: StatReg, st_size: 100L }
+        { st_kind: StatReg, st_size: 100L, }
       } else {
         raise @vernac.UnixError("ENOENT")
       }
@@ -193,7 +193,11 @@ fn xe2e_intern(
 
 ///|
 /// The console output of the messages (see the header).
-fn xe2e_print(lvl : @lib.FeedbackLevel, qf : Array[@lib.Quickfix], pp : @lib.Pp) -> String {
+fn xe2e_print(
+  lvl : @lib.FeedbackLevel,
+  qf : Array[@lib.Quickfix],
+  pp : @lib.Pp,
+) -> String {
   let buf = StringBuilder()
   let ft = @vernac.Formatter::of_out_channel(@vernac.OutChannel::of_buffer(buf))
   @vernac.set_dflt_gp(ft)
@@ -305,7 +309,7 @@ fn xe2e_fresh(name : String) -> XE2e raise {
   @vernac.start_library(xe2e_dp(name))
   // the default of Coqinit (-indices-matter not given)
   @library.Global::set_indices_matter(false)
-  { lst: @vernac.freeze_full_state(), offset: 0 }
+  { lst: @vernac.freeze_full_state(), offset: 0, }
 }
 
 ///|
@@ -425,11 +429,11 @@ fn xe2e_with(name : String, f : (XE2e) -> Unit raise) -> Unit raise {
   }
   ignore(xe2e_linked)
   if !xe2e_libs_compiled.val {
-    xe2e_compile("Corelib.Init.Datatypes", "/lib/Init/Datatypes.vo", xe2e_datatypes)
     xe2e_compile(
-      "Corelib.extraction.Extraction",
-      "/lib/extraction/Extraction.vo",
-      "Declare ML Module \"rocq-runtime.plugins.extraction\".",
+      "Corelib.Init.Datatypes", "/lib/Init/Datatypes.vo", xe2e_datatypes,
+    )
+    xe2e_compile(
+      "Corelib.extraction.Extraction", "/lib/extraction/Extraction.vo", "Declare ML Module \"rocq-runtime.plugins.extraction\".",
     )
     xe2e_libs_compiled.val = true
   }
@@ -1513,125 +1517,128 @@ test "extraction e2e: success/extraction_impl.v" {
       #|
       #|Recursive Extraction Food.Meal.
       #|Extraction TestCompile Food.Meal.
-    inspect(t.run(src), content=(
-      #|
-      #|type nat =
-      #|| O
-      #|| S of nat
-      #|
-      #|type dnat =
-      #|| D0
-      #|| Ds of nat * dnat
-      #|
-      #|(** val dnat_nat : nat -> dnat -> nat **)
-      #|
-      #|let rec dnat_nat _ = function
-      #|| D0 -> O
-      #|| Ds (n0, d1) -> S (dnat_nat n0 d1)
-      #|
-      #|Warning: The code was extracted but not compiled: running ocamlfind is not
-      #|supported. [extraction-test-compile-skipped,extraction,default]
-      #|
-      #|type nat =
-      #|| O
-      #|| S of nat
-      #|
-      #|type dnat =
-      #|| D0
-      #|| Ds of nat * dnat
-      #|
-      #|(** val dnat_nat : dnat -> nat **)
-      #|
-      #|let rec dnat_nat = function
-      #|| D0 -> O
-      #|| Ds (_, d1) -> S (dnat_nat d1)
-      #|
-      #|Warning: The code was extracted but not compiled: running ocamlfind is not
-      #|supported. [extraction-test-compile-skipped,extraction,default]
-      #|
-      #|type nat =
-      #|| O
-      #|| S of nat
-      #|
-      #|type dnat =
-      #|| D0
-      #|| Ds of nat * dnat
-      #|
-      #|(** val dnat_nat' : nat -> dnat -> nat **)
-      #|
-      #|let rec dnat_nat' _ = function
-      #|| D0 -> O
-      #|| Ds (n, d0) -> S (dnat_nat' n d0)
-      #|
-      #|Warning: The code was extracted but not compiled: running ocamlfind is not
-      #|supported. [extraction-test-compile-skipped,extraction,default]
-      #|
-      #|type nat =
-      #|| O
-      #|| S of nat
-      #|
-      #|type dnat =
-      #|| D0
-      #|| Ds of nat * dnat
-      #|
-      #|(** val dnat_nat' : dnat -> nat **)
-      #|
-      #|let rec dnat_nat' = function
-      #|| D0 -> O
-      #|| Ds (_, d0) -> S (dnat_nat' d0)
-      #|
-      #|Warning: The code was extracted but not compiled: running ocamlfind is not
-      #|supported. [extraction-test-compile-skipped,extraction,default]
-      #|
-      #|type nat =
-      #|| O
-      #|| S of nat
-      #|
-      #|type enat =
-      #|| E0
-      #|| Es of enat
-      #|
-      #|(** val enat_nat : enat -> nat **)
-      #|
-      #|let rec enat_nat = function
-      #|| E0 -> O
-      #|| Es e1 -> S (enat_nat e1)
-      #|
-      #|Warning: The code was extracted but not compiled: running ocamlfind is not
-      #|supported. [extraction-test-compile-skipped,extraction,default]
-      #|
-      #|type nat =
-      #|| O
-      #|| S of nat
-      #|
-      #|type enat =
-      #|| E0
-      #|| Es of enat
-      #|
-      #|(** val enat_nat' : enat -> nat **)
-      #|
-      #|let rec enat_nat' = function
-      #|| E0 -> O
-      #|| Es e0 -> S (enat_nat' e0)
-      #|
-      #|Warning: The code was extracted but not compiled: running ocamlfind is not
-      #|supported. [extraction-test-compile-skipped,extraction,default]
-      #|
-      #|type nat =
-      #|| O
-      #|| S of nat
-      #|
-      #|module Food =
-      #| struct
-      #|  type rocq_Meal =
-      #|  | Rocq_one_course of nat
-      #|  | Rocq_two_course of nat * rocq_Meal
-      #| end
-      #|
-      #|Warning: The code was extracted but not compiled: running ocamlfind is not
-      #|supported. [extraction-test-compile-skipped,extraction,default]
-      #|
-    ))
+    inspect(
+      t.run(src),
+      content=(
+        #|
+        #|type nat =
+        #|| O
+        #|| S of nat
+        #|
+        #|type dnat =
+        #|| D0
+        #|| Ds of nat * dnat
+        #|
+        #|(** val dnat_nat : nat -> dnat -> nat **)
+        #|
+        #|let rec dnat_nat _ = function
+        #|| D0 -> O
+        #|| Ds (n0, d1) -> S (dnat_nat n0 d1)
+        #|
+        #|Warning: The code was extracted but not compiled: running ocamlfind is not
+        #|supported. [extraction-test-compile-skipped,extraction,default]
+        #|
+        #|type nat =
+        #|| O
+        #|| S of nat
+        #|
+        #|type dnat =
+        #|| D0
+        #|| Ds of nat * dnat
+        #|
+        #|(** val dnat_nat : dnat -> nat **)
+        #|
+        #|let rec dnat_nat = function
+        #|| D0 -> O
+        #|| Ds (_, d1) -> S (dnat_nat d1)
+        #|
+        #|Warning: The code was extracted but not compiled: running ocamlfind is not
+        #|supported. [extraction-test-compile-skipped,extraction,default]
+        #|
+        #|type nat =
+        #|| O
+        #|| S of nat
+        #|
+        #|type dnat =
+        #|| D0
+        #|| Ds of nat * dnat
+        #|
+        #|(** val dnat_nat' : nat -> dnat -> nat **)
+        #|
+        #|let rec dnat_nat' _ = function
+        #|| D0 -> O
+        #|| Ds (n, d0) -> S (dnat_nat' n d0)
+        #|
+        #|Warning: The code was extracted but not compiled: running ocamlfind is not
+        #|supported. [extraction-test-compile-skipped,extraction,default]
+        #|
+        #|type nat =
+        #|| O
+        #|| S of nat
+        #|
+        #|type dnat =
+        #|| D0
+        #|| Ds of nat * dnat
+        #|
+        #|(** val dnat_nat' : dnat -> nat **)
+        #|
+        #|let rec dnat_nat' = function
+        #|| D0 -> O
+        #|| Ds (_, d0) -> S (dnat_nat' d0)
+        #|
+        #|Warning: The code was extracted but not compiled: running ocamlfind is not
+        #|supported. [extraction-test-compile-skipped,extraction,default]
+        #|
+        #|type nat =
+        #|| O
+        #|| S of nat
+        #|
+        #|type enat =
+        #|| E0
+        #|| Es of enat
+        #|
+        #|(** val enat_nat : enat -> nat **)
+        #|
+        #|let rec enat_nat = function
+        #|| E0 -> O
+        #|| Es e1 -> S (enat_nat e1)
+        #|
+        #|Warning: The code was extracted but not compiled: running ocamlfind is not
+        #|supported. [extraction-test-compile-skipped,extraction,default]
+        #|
+        #|type nat =
+        #|| O
+        #|| S of nat
+        #|
+        #|type enat =
+        #|| E0
+        #|| Es of enat
+        #|
+        #|(** val enat_nat' : enat -> nat **)
+        #|
+        #|let rec enat_nat' = function
+        #|| E0 -> O
+        #|| Es e0 -> S (enat_nat' e0)
+        #|
+        #|Warning: The code was extracted but not compiled: running ocamlfind is not
+        #|supported. [extraction-test-compile-skipped,extraction,default]
+        #|
+        #|type nat =
+        #|| O
+        #|| S of nat
+        #|
+        #|module Food =
+        #| struct
+        #|  type rocq_Meal =
+        #|  | Rocq_one_course of nat
+        #|  | Rocq_two_course of nat * rocq_Meal
+        #| end
+        #|
+        #|Warning: The code was extracted but not compiled: running ocamlfind is not
+        #|supported. [extraction-test-compile-skipped,extraction,default]
+        #|
+      ),
+    )
   })
 }
 
@@ -1654,16 +1661,19 @@ test "extraction e2e: success/extraction_polyprop.v" {
       #|Definition f_prop := f ((fun _ => I),I).
       #|
       #|Fail Extraction f_prop.
-    inspect(t.run(src), content=(
-      #|The command has indeed failed with message:
-      #|The informative inductive type prod has a Prop instance.
-      #|This happens when a sort-polymorphic singleton inductive type
-      #|has logical parameters, such as (I,I) : (True * True) : Prop.
-      #|Extraction cannot handle this situation yet.
-      #|Instead, use a sort-monomorphic type such as (True /\ True)
-      #|or extract to Haskell.
-      #|
-    ))
+    inspect(
+      t.run(src),
+      content=(
+        #|The command has indeed failed with message:
+        #|The informative inductive type prod has a Prop instance.
+        #|This happens when a sort-polymorphic singleton inductive type
+        #|has logical parameters, such as (I,I) : (True * True) : Prop.
+        #|Extraction cannot handle this situation yet.
+        #|Instead, use a sort-monomorphic type such as (True /\ True)
+        #|or extract to Haskell.
+        #|
+      ),
+    )
   })
 }
 
@@ -1727,51 +1737,54 @@ test "extraction e2e: success/sort_poly_extraction.v" {
       #|End Bar.
       #|
       #|Extraction TestCompile Bar.
-    inspect(t.run(src), content=(
-      #|(** val bar : unit0 **)
-      #|
-      #|let bar =
-      #|  foo__O
-      #|Warning: The code was extracted but not compiled: running ocamlfind is not
-      #|supported. [extraction-test-compile-skipped,extraction,default]
-      #|Warning: Support for Type@{s;l} is deprecated. Use "Univ@{s;l}" instead.
-      #|[deprecated-type-sort-poly-syntax,deprecated-since-9.3,deprecated,default]
-      #|Quickfix:
-      #|Replace Toplevel input, characters 635-639 with Univ
-      #|Warning: Support for Type@{s;l} is deprecated. Use "Univ@{s;l}" instead.
-      #|[deprecated-type-sort-poly-syntax,deprecated-since-9.3,deprecated,default]
-      #|Quickfix:
-      #|Replace Toplevel input, characters 763-767 with Univ
-      #|Warning: Support for Type@{s;l} is deprecated. Use "Univ@{s;l}" instead.
-      #|[deprecated-type-sort-poly-syntax,deprecated-since-9.3,deprecated,default]
-      #|Quickfix:
-      #|Replace Toplevel input, characters 830-834 with Univ
-      #|Warning: Support for Type@{s;l} is deprecated. Use "Univ@{s;l}" instead.
-      #|[deprecated-type-sort-poly-syntax,deprecated-since-9.3,deprecated,default]
-      #|Quickfix:
-      #|Replace Toplevel input, characters 850-854 with Univ
-      #|Warning: The code was extracted but not compiled: running ocamlfind is not
-      #|supported. [extraction-test-compile-skipped,extraction,default]
-      #|Warning: Support for Type@{s;l} is deprecated. Use "Univ@{s;l}" instead.
-      #|[deprecated-type-sort-poly-syntax,deprecated-since-9.3,deprecated,default]
-      #|Quickfix:
-      #|Replace Toplevel input, characters 1152-1156 with Univ
-      #|Warning: Support for Type@{s;l} is deprecated. Use "Univ@{s;l}" instead.
-      #|[deprecated-type-sort-poly-syntax,deprecated-since-9.3,deprecated,default]
-      #|Quickfix:
-      #|Replace Toplevel input, characters 1172-1176 with Univ
-      #|Warning: Support for Type@{s;l} is deprecated. Use "Univ@{s;l}" instead.
-      #|[deprecated-type-sort-poly-syntax,deprecated-since-9.3,deprecated,default]
-      #|Quickfix:
-      #|Replace Toplevel input, characters 1282-1286 with Univ
-      #|Warning: Support for Type@{s;l} is deprecated. Use "Univ@{s;l}" instead.
-      #|[deprecated-type-sort-poly-syntax,deprecated-since-9.3,deprecated,default]
-      #|Quickfix:
-      #|Replace Toplevel input, characters 1302-1306 with Univ
-      #|Warning: The code was extracted but not compiled: running ocamlfind is not
-      #|supported. [extraction-test-compile-skipped,extraction,default]
-      #|
-    ))
+    inspect(
+      t.run(src),
+      content=(
+        #|(** val bar : unit0 **)
+        #|
+        #|let bar =
+        #|  foo__O
+        #|Warning: The code was extracted but not compiled: running ocamlfind is not
+        #|supported. [extraction-test-compile-skipped,extraction,default]
+        #|Warning: Support for Type@{s;l} is deprecated. Use "Univ@{s;l}" instead.
+        #|[deprecated-type-sort-poly-syntax,deprecated-since-9.3,deprecated,default]
+        #|Quickfix:
+        #|Replace Toplevel input, characters 635-639 with Univ
+        #|Warning: Support for Type@{s;l} is deprecated. Use "Univ@{s;l}" instead.
+        #|[deprecated-type-sort-poly-syntax,deprecated-since-9.3,deprecated,default]
+        #|Quickfix:
+        #|Replace Toplevel input, characters 763-767 with Univ
+        #|Warning: Support for Type@{s;l} is deprecated. Use "Univ@{s;l}" instead.
+        #|[deprecated-type-sort-poly-syntax,deprecated-since-9.3,deprecated,default]
+        #|Quickfix:
+        #|Replace Toplevel input, characters 830-834 with Univ
+        #|Warning: Support for Type@{s;l} is deprecated. Use "Univ@{s;l}" instead.
+        #|[deprecated-type-sort-poly-syntax,deprecated-since-9.3,deprecated,default]
+        #|Quickfix:
+        #|Replace Toplevel input, characters 850-854 with Univ
+        #|Warning: The code was extracted but not compiled: running ocamlfind is not
+        #|supported. [extraction-test-compile-skipped,extraction,default]
+        #|Warning: Support for Type@{s;l} is deprecated. Use "Univ@{s;l}" instead.
+        #|[deprecated-type-sort-poly-syntax,deprecated-since-9.3,deprecated,default]
+        #|Quickfix:
+        #|Replace Toplevel input, characters 1152-1156 with Univ
+        #|Warning: Support for Type@{s;l} is deprecated. Use "Univ@{s;l}" instead.
+        #|[deprecated-type-sort-poly-syntax,deprecated-since-9.3,deprecated,default]
+        #|Quickfix:
+        #|Replace Toplevel input, characters 1172-1176 with Univ
+        #|Warning: Support for Type@{s;l} is deprecated. Use "Univ@{s;l}" instead.
+        #|[deprecated-type-sort-poly-syntax,deprecated-since-9.3,deprecated,default]
+        #|Quickfix:
+        #|Replace Toplevel input, characters 1282-1286 with Univ
+        #|Warning: Support for Type@{s;l} is deprecated. Use "Univ@{s;l}" instead.
+        #|[deprecated-type-sort-poly-syntax,deprecated-since-9.3,deprecated,default]
+        #|Quickfix:
+        #|Replace Toplevel input, characters 1302-1306 with Univ
+        #|Warning: The code was extracted but not compiled: running ocamlfind is not
+        #|supported. [extraction-test-compile-skipped,extraction,default]
+        #|
+      ),
+    )
   })
 }
 
@@ -1800,43 +1813,46 @@ test "extraction e2e: bugs/bug_3287.v" {
       #|Extraction TestCompile Foo'.bar.
       #|
       #|Extraction Foo'.bar.
-    inspect(t.run(src), content=(
-      #|
-      #|type bool =
-      #|| True
-      #|| False
-      #|
-      #|module Foo =
-      #| struct
-      #|  (** val bar : bool **)
-      #|
-      #|  let bar =
-      #|    True
-      #| end
-      #|
-      #|Warning: The code was extracted but not compiled: running ocamlfind is not
-      #|supported. [extraction-test-compile-skipped,extraction,default]
-      #|
-      #|type bool =
-      #|| True
-      #|| False
-      #|
-      #|module Foo' =
-      #| struct
-      #|  (** val bar : bool **)
-      #|
-      #|  let bar =
-      #|    True
-      #| end
-      #|
-      #|Warning: The code was extracted but not compiled: running ocamlfind is not
-      #|supported. [extraction-test-compile-skipped,extraction,default]
-      #|(** val bar : bool **)
-      #|
-      #|let bar =
-      #|  True
-      #|
-    ))
+    inspect(
+      t.run(src),
+      content=(
+        #|
+        #|type bool =
+        #|| True
+        #|| False
+        #|
+        #|module Foo =
+        #| struct
+        #|  (** val bar : bool **)
+        #|
+        #|  let bar =
+        #|    True
+        #| end
+        #|
+        #|Warning: The code was extracted but not compiled: running ocamlfind is not
+        #|supported. [extraction-test-compile-skipped,extraction,default]
+        #|
+        #|type bool =
+        #|| True
+        #|| False
+        #|
+        #|module Foo' =
+        #| struct
+        #|  (** val bar : bool **)
+        #|
+        #|  let bar =
+        #|    True
+        #| end
+        #|
+        #|Warning: The code was extracted but not compiled: running ocamlfind is not
+        #|supported. [extraction-test-compile-skipped,extraction,default]
+        #|(** val bar : bool **)
+        #|
+        #|let bar =
+        #|  True
+        #|
+      ),
+    )
   })
 }
 
@@ -1853,12 +1869,15 @@ test "extraction e2e: bugs/bug_4616.v" {
       #|Definition f := forall t : Foo', foo t.
       #|Extraction f.
       #|Extraction TestCompile f.
-    inspect(t.run(src), content=(
-      #|type f = foo' -> __
-      #|Warning: The code was extracted but not compiled: running ocamlfind is not
-      #|supported. [extraction-test-compile-skipped,extraction,default]
-      #|
-    ))
+    inspect(
+      t.run(src),
+      content=(
+        #|type f = foo' -> __
+        #|Warning: The code was extracted but not compiled: running ocamlfind is not
+        #|supported. [extraction-test-compile-skipped,extraction,default]
+        #|
+      ),
+    )
   })
 }
 
@@ -1925,15 +1944,18 @@ test "extraction e2e: bugs/bug_14100.v" {
       #|Extraction TestCompile Min.
       #|
       #|End ExampleWithLogicalDefinition.
-    inspect(t.run(src), content=(
-      #|Warning: The code was extracted but not compiled: running ocamlfind is not
-      #|supported. [extraction-test-compile-skipped,extraction,default]
-      #|Warning: The code was extracted but not compiled: running ocamlfind is not
-      #|supported. [extraction-test-compile-skipped,extraction,default]
-      #|Warning: The code was extracted but not compiled: running ocamlfind is not
-      #|supported. [extraction-test-compile-skipped,extraction,default]
-      #|
-    ))
+    inspect(
+      t.run(src),
+      content=(
+        #|Warning: The code was extracted but not compiled: running ocamlfind is not
+        #|supported. [extraction-test-compile-skipped,extraction,default]
+        #|Warning: The code was extracted but not compiled: running ocamlfind is not
+        #|supported. [extraction-test-compile-skipped,extraction,default]
+        #|Warning: The code was extracted but not compiled: running ocamlfind is not
+        #|supported. [extraction-test-compile-skipped,extraction,default]
+        #|
+      ),
+    )
   })
 }
 
@@ -1977,25 +1999,27 @@ test "extraction e2e: bugs/bug_22348.v" {
       #|  | make_pbox _ _ => O
       #|  end.
       #|Extraction TestCompile match_pbox.
-    inspect(t.run(src), content=(
-      #|Warning: The code was extracted but not compiled: running ocamlfind is not
-      #|supported. [extraction-test-compile-skipped,extraction,default]
-      #|Warning: The code was extracted but not compiled: running ocamlfind is not
-      #|supported. [extraction-test-compile-skipped,extraction,default]
-      #|The command has indeed failed with message:
-      #|An implicit occurs after extraction : 1st argument (value) of make_box.
-      #|Please check your Extraction Implicit declarations.
-      #|You might also try Unset Extraction SafeImplicits to force
-      #|the extraction of unsafe code and review it manually.
-      #|Warning: The code was extracted but not compiled: running ocamlfind is not
-      #|supported. [extraction-test-compile-skipped,extraction,default]
-      #|Warning: The code was extracted but not compiled: running ocamlfind is not
-      #|supported. [extraction-test-compile-skipped,extraction,default]
-      #|
-    ))
+    inspect(
+      t.run(src),
+      content=(
+        #|Warning: The code was extracted but not compiled: running ocamlfind is not
+        #|supported. [extraction-test-compile-skipped,extraction,default]
+        #|Warning: The code was extracted but not compiled: running ocamlfind is not
+        #|supported. [extraction-test-compile-skipped,extraction,default]
+        #|The command has indeed failed with message:
+        #|An implicit occurs after extraction : 1st argument (value) of make_box.
+        #|Please check your Extraction Implicit declarations.
+        #|You might also try Unset Extraction SafeImplicits to force
+        #|the extraction of unsafe code and review it manually.
+        #|Warning: The code was extracted but not compiled: running ocamlfind is not
+        #|supported. [extraction-test-compile-skipped,extraction,default]
+        #|Warning: The code was extracted but not compiled: running ocamlfind is not
+        #|supported. [extraction-test-compile-skipped,extraction,default]
+        #|
+      ),
+    )
   })
 }
-
 
 // Tests of the port (no upstream counterpart): the other backends, the
 // commands writing files, the table commands and the errors of the
@@ -2080,7 +2104,9 @@ test "extraction e2e: the four languages (Recursive Extraction)" {
       ),
     )
     inspect(
-      t.run("Extraction Language Haskell. Recursive Extraction length head M.quad pos."),
+      t.run(
+        "Extraction Language Haskell. Recursive Extraction length head M.quad pos.",
+      ),
       content=(
         #|module Main where
         #|
@@ -2136,7 +2162,9 @@ test "extraction e2e: the four languages (Recursive Extraction)" {
       ),
     )
     inspect(
-      t.run("Extraction Language Scheme. Recursive Extraction length head M.quad pos."),
+      t.run(
+        "Extraction Language Scheme. Recursive Extraction length head M.quad pos.",
+      ),
       content=(
         #|;; This extracted scheme code relies on some additional macros
         #|;; available at http://www.pps.univ-paris-diderot.fr/~letouzey/scheme
@@ -2438,80 +2466,89 @@ test "extraction e2e: the four languages (Recursive Extraction)" {
         #|
       ),
     )
-    inspect(t.run("Extraction Language Scheme. Extraction double."), content=(
-      #|(define double (lambda (n) (@ add n n)))
-      #|
-      #|
-      #|
-    ))
-    inspect(t.run("Extraction Language JSON. Extraction double."), content=(
-      #|{
-      #|  "what": "decl:term", "name": "double",
-      #|  "type": {
-      #|    "what": "type:arrow",
-      #|    "left": {
-      #|      "what": "type:glob", "name": "nat", "args": [
-      #|        
-      #|      ]
-      #|    }, "right": {
-      #|      "what": "type:glob", "name": "nat", "args": [
-      #|        
-      #|      ]
-      #|    }
-      #|  },
-      #|  "value": {
-      #|    "what": "expr:lambda", "argnames": [
-      #|      "n"
-      #|    ],
-      #|    "body": {
-      #|      "what": "expr:apply", "func": {
-      #|        "what": "expr:global", "name": "add"
-      #|      },
-      #|      "args": [
-      #|        {
-      #|          "what": "expr:rel", "name": "n"
-      #|        }, {
-      #|          "what": "expr:rel", "name": "n"
-      #|        }
-      #|      ]
-      #|    }
-      #|  }
-      #|}
-      #|
-    ))
-    inspect(t.run("Extraction Language OCaml. Extraction M."), content=(
-      #|
-      #|type nat =
-      #|| O
-      #|| S of nat
-      #|
-      #|(** val add : nat -> nat -> nat **)
-      #|
-      #|let rec add n m =
-      #|  match n with
-      #|  | O -> m
-      #|  | S p -> S (add p m)
-      #|
-      #|(** val double : nat -> nat **)
-      #|
-      #|let double n =
-      #|  add n n
-      #|
-      #|module M =
-      #| struct
-      #|  (** val twice : (nat -> nat) -> nat -> nat **)
-      #|
-      #|  let twice f x =
-      #|    f (f x)
-      #|
-      #|  (** val quad : nat -> nat **)
-      #|
-      #|  let quad =
-      #|    twice double
-      #| end
-      #|
-      #|
-    ))
+    inspect(
+      t.run("Extraction Language Scheme. Extraction double."),
+      content=(
+        #|(define double (lambda (n) (@ add n n)))
+        #|
+        #|
+        #|
+      ),
+    )
+    inspect(
+      t.run("Extraction Language JSON. Extraction double."),
+      content=(
+        #|{
+        #|  "what": "decl:term", "name": "double",
+        #|  "type": {
+        #|    "what": "type:arrow",
+        #|    "left": {
+        #|      "what": "type:glob", "name": "nat", "args": [
+        #|        
+        #|      ]
+        #|    }, "right": {
+        #|      "what": "type:glob", "name": "nat", "args": [
+        #|        
+        #|      ]
+        #|    }
+        #|  },
+        #|  "value": {
+        #|    "what": "expr:lambda", "argnames": [
+        #|      "n"
+        #|    ],
+        #|    "body": {
+        #|      "what": "expr:apply", "func": {
+        #|        "what": "expr:global", "name": "add"
+        #|      },
+        #|      "args": [
+        #|        {
+        #|          "what": "expr:rel", "name": "n"
+        #|        }, {
+        #|          "what": "expr:rel", "name": "n"
+        #|        }
+        #|      ]
+        #|    }
+        #|  }
+        #|}
+        #|
+      ),
+    )
+    inspect(
+      t.run("Extraction Language OCaml. Extraction M."),
+      content=(
+        #|
+        #|type nat =
+        #|| O
+        #|| S of nat
+        #|
+        #|(** val add : nat -> nat -> nat **)
+        #|
+        #|let rec add n m =
+        #|  match n with
+        #|  | O -> m
+        #|  | S p -> S (add p m)
+        #|
+        #|(** val double : nat -> nat **)
+        #|
+        #|let double n =
+        #|  add n n
+        #|
+        #|module M =
+        #| struct
+        #|  (** val twice : (nat -> nat) -> nat -> nat **)
+        #|
+        #|  let twice f x =
+        #|    f (f x)
+        #|
+        #|  (** val quad : nat -> nat **)
+        #|
+        #|  let quad =
+        #|    twice double
+        #| end
+        #|
+        #|
+      ),
+    )
   })
 }
 
@@ -2522,59 +2559,68 @@ test "extraction e2e: Extraction to files, Separate Extraction, Extraction Libra
     t.ok("Set Extraction Output Directory \"/out\".")
     // monolithic extraction to a file, with an interface
     inspect(t.run("Extraction \"mono.ml\" double M.quad."), content="")
-    inspect(xe2e_files(), content=(
-      #|[/out/mono.ml, /out/mono.mli]
-    ))
-    inspect(xe2e_file("/out/mono.ml"), content=(
-      #|
-      #|type nat =
-      #|| O
-      #|| S of nat
-      #|
-      #|(** val add : nat -> nat -> nat **)
-      #|
-      #|let rec add n m =
-      #|  match n with
-      #|  | O -> m
-      #|  | S p -> S (add p m)
-      #|
-      #|(** val double : nat -> nat **)
-      #|
-      #|let double n =
-      #|  add n n
-      #|
-      #|module M =
-      #| struct
-      #|  (** val twice : (nat -> nat) -> nat -> nat **)
-      #|
-      #|  let twice f x =
-      #|    f (f x)
-      #|
-      #|  (** val quad : nat -> nat **)
-      #|
-      #|  let quad =
-      #|    twice double
-      #| end
-      #|
-    ))
-    inspect(xe2e_file("/out/mono.mli"), content=(
-      #|
-      #|type nat =
-      #|| O
-      #|| S of nat
-      #|
-      #|val add : nat -> nat -> nat
-      #|
-      #|val double : nat -> nat
-      #|
-      #|module M :
-      #| sig
-      #|  val twice : (nat -> nat) -> nat -> nat
-      #|
-      #|  val quad : nat -> nat
-      #| end
-      #|
-    ))
+    inspect(
+      xe2e_files(),
+      content=(
+        #|[/out/mono.ml, /out/mono.mli]
+      ),
+    )
+    inspect(
+      xe2e_file("/out/mono.ml"),
+      content=(
+        #|
+        #|type nat =
+        #|| O
+        #|| S of nat
+        #|
+        #|(** val add : nat -> nat -> nat **)
+        #|
+        #|let rec add n m =
+        #|  match n with
+        #|  | O -> m
+        #|  | S p -> S (add p m)
+        #|
+        #|(** val double : nat -> nat **)
+        #|
+        #|let double n =
+        #|  add n n
+        #|
+        #|module M =
+        #| struct
+        #|  (** val twice : (nat -> nat) -> nat -> nat **)
+        #|
+        #|  let twice f x =
+        #|    f (f x)
+        #|
+        #|  (** val quad : nat -> nat **)
+        #|
+        #|  let quad =
+        #|    twice double
+        #| end
+        #|
+      ),
+    )
+    inspect(
+      xe2e_file("/out/mono.mli"),
+      content=(
+        #|
+        #|type nat =
+        #|| O
+        #|| S of nat
+        #|
+        #|val add : nat -> nat -> nat
+        #|
+        #|val double : nat -> nat
+        #|
+        #|module M :
+        #| sig
+        #|  val twice : (nat -> nat) -> nat -> nat
+        #|
+        #|  val quad : nat -> nat
+        #| end
+        #|
+      ),
+    )
     // the other languages (Haskell, Scheme, JSON: no interface)
     t.ok(
       (
@@ -2584,186 +2630,195 @@ test "extraction e2e: Extraction to files, Separate Extraction, Extraction Libra
         #|Extraction Language OCaml.
       ),
     )
-    inspect(xe2e_file("/out/mono.hs"), content=(
-      #|module Mono where
-      #|
-      #|import qualified Prelude
-      #|
-      #|data Nat =
-      #|   O
-      #| | S Nat
-      #|
-      #|add :: Nat -> Nat -> Nat
-      #|add n m =
-      #|  case n of {
-      #|   O -> m;
-      #|   S p -> S (add p m)}
-      #|
-      #|double :: Nat -> Nat
-      #|double n =
-      #|  add n n
-      #|
-      #|
-    ))
-    inspect(xe2e_file("/out/mono.scm"), content=(
-      #|;; This extracted scheme code relies on some additional macros
-      #|;; available at http://www.pps.univ-paris-diderot.fr/~letouzey/scheme
-      #|(load "macros_extr.scm")
-      #|
-      #|
-      #|(define add (lambdas (n m) (match n
-      #|                              ((O) m)
-      #|                              ((S p) `(S ,(@ add p m))))))
-      #|  
-      #|(define double (lambda (n) (@ add n n)))
-      #|
-      #|
-    ))
-    inspect(xe2e_file("/out/mono.json"), content=(
-      #|{
-      #|  "what": "module", "name": "Main", "need_magic": false, "need_dummy": false,
-      #|  "used_modules": [
-      #|    
-      #|  ],
-      #|  "declarations": [
-      #|    {
-      #|      "what": "decl:ind", "name": "nat", "argnames": [
-      #|        
-      #|      ],
-      #|      "constructors": [
-      #|        {
-      #|          "name": "O", "argtypes": [
-      #|            
-      #|          ]
-      #|        },
-      #|        {
-      #|          "name": "S",
-      #|          "argtypes": [
-      #|            {
-      #|              "what": "type:glob", "name": "nat", "args": [
-      #|                
-      #|              ]
-      #|            }
-      #|          ]
-      #|        }
-      #|      ]
-      #|    },
-      #|    {
-      #|      "what": "decl:fixgroup",
-      #|      "fixlist": [
-      #|        {
-      #|          "what": "fixgroup:item", "name": "add",
-      #|          "type": {
-      #|            "what": "type:arrow",
-      #|            "left": {
-      #|              "what": "type:glob", "name": "nat", "args": [
-      #|                
-      #|              ]
-      #|            },
-      #|            "right": {
-      #|              "what": "type:arrow",
-      #|              "left": {
-      #|                "what": "type:glob", "name": "nat", "args": [
-      #|                  
-      #|                ]
-      #|              },
-      #|              "right": {
-      #|                "what": "type:glob", "name": "nat", "args": [
-      #|                  
-      #|                ]
-      #|              }
-      #|            }
-      #|          },
-      #|          "value": {
-      #|            "what": "expr:lambda", "argnames": [
-      #|              "n", "m"
-      #|            ],
-      #|            "body": {
-      #|              "what": "expr:case",
-      #|              "expr": {
-      #|                "what": "expr:rel", "name": "n"
-      #|              },
-      #|              "cases": [
-      #|                {
-      #|                  "what": "case",
-      #|                  "pat": {
-      #|                    "what": "pat:constructor", "name": "O", "argnames": [
-      #|                      
-      #|                    ]
-      #|                  }, "body": {
-      #|                    "what": "expr:rel", "name": "m"
-      #|                  }
-      #|                },
-      #|                {
-      #|                  "what": "case",
-      #|                  "pat": {
-      #|                    "what": "pat:constructor", "name": "S",
-      #|                    "argnames": [
-      #|                      "p"
-      #|                    ]
-      #|                  },
-      #|                  "body": {
-      #|                    "what": "expr:constructor", "name": "S",
-      #|                    "args": [
-      #|                      {
-      #|                        "what": "expr:apply",
-      #|                        "func": {
-      #|                          "what": "expr:global", "name": "add"
-      #|                        },
-      #|                        "args": [
-      #|                          {
-      #|                            "what": "expr:rel", "name": "p"
-      #|                          }, {
-      #|                            "what": "expr:rel", "name": "m"
-      #|                          }
-      #|                        ]
-      #|                      }
-      #|                    ]
-      #|                  }
-      #|                }
-      #|              ]
-      #|            }
-      #|          }
-      #|        }
-      #|      ]
-      #|    },
-      #|    {
-      #|      "what": "decl:term", "name": "double",
-      #|      "type": {
-      #|        "what": "type:arrow",
-      #|        "left": {
-      #|          "what": "type:glob", "name": "nat", "args": [
-      #|            
-      #|          ]
-      #|        }, "right": {
-      #|          "what": "type:glob", "name": "nat", "args": [
-      #|            
-      #|          ]
-      #|        }
-      #|      },
-      #|      "value": {
-      #|        "what": "expr:lambda", "argnames": [
-      #|          "n"
-      #|        ],
-      #|        "body": {
-      #|          "what": "expr:apply",
-      #|          "func": {
-      #|            "what": "expr:global", "name": "add"
-      #|          },
-      #|          "args": [
-      #|            {
-      #|              "what": "expr:rel", "name": "n"
-      #|            }, {
-      #|              "what": "expr:rel", "name": "n"
-      #|            }
-      #|          ]
-      #|        }
-      #|      }
-      #|    }
-      #|  ]
-      #|}
-      #|
-    ))
+    inspect(
+      xe2e_file("/out/mono.hs"),
+      content=(
+        #|module Mono where
+        #|
+        #|import qualified Prelude
+        #|
+        #|data Nat =
+        #|   O
+        #| | S Nat
+        #|
+        #|add :: Nat -> Nat -> Nat
+        #|add n m =
+        #|  case n of {
+        #|   O -> m;
+        #|   S p -> S (add p m)}
+        #|
+        #|double :: Nat -> Nat
+        #|double n =
+        #|  add n n
+        #|
+        #|
+      ),
+    )
+    inspect(
+      xe2e_file("/out/mono.scm"),
+      content=(
+        #|;; This extracted scheme code relies on some additional macros
+        #|;; available at http://www.pps.univ-paris-diderot.fr/~letouzey/scheme
+        #|(load "macros_extr.scm")
+        #|
+        #|
+        #|(define add (lambdas (n m) (match n
+        #|                              ((O) m)
+        #|                              ((S p) `(S ,(@ add p m))))))
+        #|  
+        #|(define double (lambda (n) (@ add n n)))
+        #|
+        #|
+      ),
+    )
+    inspect(
+      xe2e_file("/out/mono.json"),
+      content=(
+        #|{
+        #|  "what": "module", "name": "Main", "need_magic": false, "need_dummy": false,
+        #|  "used_modules": [
+        #|    
+        #|  ],
+        #|  "declarations": [
+        #|    {
+        #|      "what": "decl:ind", "name": "nat", "argnames": [
+        #|        
+        #|      ],
+        #|      "constructors": [
+        #|        {
+        #|          "name": "O", "argtypes": [
+        #|            
+        #|          ]
+        #|        },
+        #|        {
+        #|          "name": "S",
+        #|          "argtypes": [
+        #|            {
+        #|              "what": "type:glob", "name": "nat", "args": [
+        #|                
+        #|              ]
+        #|            }
+        #|          ]
+        #|        }
+        #|      ]
+        #|    },
+        #|    {
+        #|      "what": "decl:fixgroup",
+        #|      "fixlist": [
+        #|        {
+        #|          "what": "fixgroup:item", "name": "add",
+        #|          "type": {
+        #|            "what": "type:arrow",
+        #|            "left": {
+        #|              "what": "type:glob", "name": "nat", "args": [
+        #|                
+        #|              ]
+        #|            },
+        #|            "right": {
+        #|              "what": "type:arrow",
+        #|              "left": {
+        #|                "what": "type:glob", "name": "nat", "args": [
+        #|                  
+        #|                ]
+        #|              },
+        #|              "right": {
+        #|                "what": "type:glob", "name": "nat", "args": [
+        #|                  
+        #|                ]
+        #|              }
+        #|            }
+        #|          },
+        #|          "value": {
+        #|            "what": "expr:lambda", "argnames": [
+        #|              "n", "m"
+        #|            ],
+        #|            "body": {
+        #|              "what": "expr:case",
+        #|              "expr": {
+        #|                "what": "expr:rel", "name": "n"
+        #|              },
+        #|              "cases": [
+        #|                {
+        #|                  "what": "case",
+        #|                  "pat": {
+        #|                    "what": "pat:constructor", "name": "O", "argnames": [
+        #|                      
+        #|                    ]
+        #|                  }, "body": {
+        #|                    "what": "expr:rel", "name": "m"
+        #|                  }
+        #|                },
+        #|                {
+        #|                  "what": "case",
+        #|                  "pat": {
+        #|                    "what": "pat:constructor", "name": "S",
+        #|                    "argnames": [
+        #|                      "p"
+        #|                    ]
+        #|                  },
+        #|                  "body": {
+        #|                    "what": "expr:constructor", "name": "S",
+        #|                    "args": [
+        #|                      {
+        #|                        "what": "expr:apply",
+        #|                        "func": {
+        #|                          "what": "expr:global", "name": "add"
+        #|                        },
+        #|                        "args": [
+        #|                          {
+        #|                            "what": "expr:rel", "name": "p"
+        #|                          }, {
+        #|                            "what": "expr:rel", "name": "m"
+        #|                          }
+        #|                        ]
+        #|                      }
+        #|                    ]
+        #|                  }
+        #|                }
+        #|              ]
+        #|            }
+        #|          }
+        #|        }
+        #|      ]
+        #|    },
+        #|    {
+        #|      "what": "decl:term", "name": "double",
+        #|      "type": {
+        #|        "what": "type:arrow",
+        #|        "left": {
+        #|          "what": "type:glob", "name": "nat", "args": [
+        #|            
+        #|          ]
+        #|        }, "right": {
+        #|          "what": "type:glob", "name": "nat", "args": [
+        #|            
+        #|          ]
+        #|        }
+        #|      },
+        #|      "value": {
+        #|        "what": "expr:lambda", "argnames": [
+        #|          "n"
+        #|        ],
+        #|        "body": {
+        #|          "what": "expr:apply",
+        #|          "func": {
+        #|            "what": "expr:global", "name": "add"
+        #|          },
+        #|          "args": [
+        #|            {
+        #|              "what": "expr:rel", "name": "n"
+        #|            }, {
+        #|              "what": "expr:rel", "name": "n"
+        #|            }
+        #|          ]
+        #|        }
+        #|      }
+        #|    }
+        #|  ]
+        #|}
+        #|
+      ),
+    )
     // an absolute path is kept, a relative one is in the output directory
     // (whose subdirectories are not created: Sys_error of open_out)
     inspect(
@@ -2773,91 +2828,118 @@ test "extraction e2e: Extraction to files, Separate Extraction, Extraction Libra
         #|
       ),
     )
-    inspect(xe2e_files(), content=(
-      #|[/abs.ml, /abs.mli, /out/mono.hs, /out/mono.ml, /out/mono.mli, /out/mono.scm, /out/mono.json]
-    ))
+    inspect(
+      xe2e_files(),
+      content=(
+        #|[/abs.ml, /abs.mli, /out/mono.hs, /out/mono.ml, /out/mono.mli, /out/mono.scm, /out/mono.json]
+      ),
+    )
     // Separate Extraction: one file per library
     xe2e_out_files.clear()
     inspect(t.run("Separate Extraction double M.quad."), content="")
-    inspect(xe2e_files(), content=(
-      #|[/out/Files.ml, /out/Files.mli, /out/Datatypes.ml, /out/Datatypes.mli]
-    ))
-    inspect(xe2e_file("/out/Datatypes.mli"), content=(
-      #|
-      #|type nat =
-      #|| O
-      #|| S of nat
-      #|
-      #|val add : nat -> nat -> nat
-      #|
-    ))
-    inspect(xe2e_file("/out/Files.ml"), content=(
-      #|open Datatypes
-      #|
-      #|(** val double : nat -> nat **)
-      #|
-      #|let double n =
-      #|  add n n
-      #|
-      #|module M =
-      #| struct
-      #|  (** val twice : (nat -> nat) -> nat -> nat **)
-      #|
-      #|  let twice f x =
-      #|    f (f x)
-      #|
-      #|  (** val quad : nat -> nat **)
-      #|
-      #|  let quad =
-      #|    twice double
-      #| end
-      #|
-    ))
-    inspect(xe2e_file("/out/Files.mli"), content=(
-      #|open Datatypes
-      #|
-      #|val double : nat -> nat
-      #|
-      #|module M :
-      #| sig
-      #|  val twice : (nat -> nat) -> nat -> nat
-      #|
-      #|  val quad : nat -> nat
-      #| end
-      #|
-    ))
+    inspect(
+      xe2e_files(),
+      content=(
+        #|[/out/Files.ml, /out/Files.mli, /out/Datatypes.ml, /out/Datatypes.mli]
+      ),
+    )
+    inspect(
+      xe2e_file("/out/Datatypes.mli"),
+      content=(
+        #|
+        #|type nat =
+        #|| O
+        #|| S of nat
+        #|
+        #|val add : nat -> nat -> nat
+        #|
+      ),
+    )
+    inspect(
+      xe2e_file("/out/Files.ml"),
+      content=(
+        #|open Datatypes
+        #|
+        #|(** val double : nat -> nat **)
+        #|
+        #|let double n =
+        #|  add n n
+        #|
+        #|module M =
+        #| struct
+        #|  (** val twice : (nat -> nat) -> nat -> nat **)
+        #|
+        #|  let twice f x =
+        #|    f (f x)
+        #|
+        #|  (** val quad : nat -> nat **)
+        #|
+        #|  let quad =
+        #|    twice double
+        #| end
+        #|
+      ),
+    )
+    inspect(
+      xe2e_file("/out/Files.mli"),
+      content=(
+        #|open Datatypes
+        #|
+        #|val double : nat -> nat
+        #|
+        #|module M :
+        #| sig
+        #|  val twice : (nat -> nat) -> nat -> nat
+        #|
+        #|  val quad : nat -> nat
+        #| end
+        #|
+      ),
+    )
     // Extraction Library (only the library), Recursive Extraction Library
     xe2e_out_files.clear()
     inspect(t.run("Extraction Library Datatypes."), content="")
-    inspect(xe2e_files(), content=(
-      #|[/out/Datatypes.ml, /out/Datatypes.mli]
-    ))
+    inspect(
+      xe2e_files(),
+      content=(
+        #|[/out/Datatypes.ml, /out/Datatypes.mli]
+      ),
+    )
     xe2e_out_files.clear()
     inspect(t.run("Recursive Extraction Library Extraction."), content="")
-    inspect(xe2e_files(), content=(
-      #|[]
-    ))
+    inspect(
+      xe2e_files(),
+      content=(
+        #|[]
+      ),
+    )
     // Haskell: one module per library
     xe2e_out_files.clear()
     inspect(
       t.run("Extraction Language Haskell. Separate Extraction double."),
       content="",
     )
-    inspect(xe2e_files(), content=(
-      #|[/out/Files.hs, /out/Datatypes.hs]
-    ))
-    inspect(xe2e_file("/out/Files.hs"), content=(
-      #|module Files where
-      #|
-      #|import qualified Prelude
-      #|import qualified Datatypes
-      #|
-      #|double :: Datatypes.Rocq_nat -> Datatypes.Rocq_nat
-      #|double n =
-      #|  Datatypes.add n n
-      #|
-      #|
-    ))
+    inspect(
+      xe2e_files(),
+      content=(
+        #|[/out/Files.hs, /out/Datatypes.hs]
+      ),
+    )
+    inspect(
+      xe2e_file("/out/Files.hs"),
+      content=(
+        #|module Files where
+        #|
+        #|import qualified Prelude
+        #|import qualified Datatypes
+        #|
+        #|double :: Datatypes.Rocq_nat -> Datatypes.Rocq_nat
+        #|double n =
+        #|  Datatypes.add n n
+        #|
+        #|
+      ),
+    )
     // the file comment and the extraction of a module
     xe2e_out_files.clear()
     t.ok(
@@ -2868,40 +2950,43 @@ test "extraction e2e: Extraction to files, Separate Extraction, Extraction Libra
         #|Extraction "withcomment" M.
       ),
     )
-    inspect(xe2e_file("/out/withcomment.ml"), content=(
-      #|(* a comment with spaces *)
-      #|
-      #|
-      #|type nat =
-      #|| O
-      #|| S of nat
-      #|
-      #|(** val add : nat -> nat -> nat **)
-      #|
-      #|let rec add n m =
-      #|  match n with
-      #|  | O -> m
-      #|  | S p -> S (add p m)
-      #|
-      #|(** val double : nat -> nat **)
-      #|
-      #|let double n =
-      #|  add n n
-      #|
-      #|module M =
-      #| struct
-      #|  (** val twice : (nat -> nat) -> nat -> nat **)
-      #|
-      #|  let twice f x =
-      #|    f (f x)
-      #|
-      #|  (** val quad : nat -> nat **)
-      #|
-      #|  let quad =
-      #|    twice double
-      #| end
-      #|
-    ))
+    inspect(
+      xe2e_file("/out/withcomment.ml"),
+      content=(
+        #|(* a comment with spaces *)
+        #|
+        #|
+        #|type nat =
+        #|| O
+        #|| S of nat
+        #|
+        #|(** val add : nat -> nat -> nat **)
+        #|
+        #|let rec add n m =
+        #|  match n with
+        #|  | O -> m
+        #|  | S p -> S (add p m)
+        #|
+        #|(** val double : nat -> nat **)
+        #|
+        #|let double n =
+        #|  add n n
+        #|
+        #|module M =
+        #| struct
+        #|  (** val twice : (nat -> nat) -> nat -> nat **)
+        #|
+        #|  let twice f x =
+        #|    f (f x)
+        #|
+        #|  (** val quad : nat -> nat **)
+        #|
+        #|  let quad =
+        #|    twice double
+        #| end
+        #|
+      ),
+    )
   })
 }
 
@@ -2909,14 +2994,20 @@ test "extraction e2e: Extraction to files, Separate Extraction, Extraction Libra
 test "extraction e2e: Extraction TestCompile writes no file" {
   xe2e_with("TestCompile", t => {
     t.ok(xe2e_dev)
-    inspect(t.run("Extraction TestCompile double."), content=(
-      #|Warning: The code was extracted but not compiled: running ocamlfind is not
-      #|supported. [extraction-test-compile-skipped,extraction,default]
-      #|
-    ))
-    inspect(xe2e_files(), content=(
-      #|[]
-    ))
+    inspect(
+      t.run("Extraction TestCompile double."),
+      content=(
+        #|Warning: The code was extracted but not compiled: running ocamlfind is not
+        #|supported. [extraction-test-compile-skipped,extraction,default]
+        #|
+      ),
+    )
+    inspect(
+      xe2e_files(),
+      content=(
+        #|[]
+      ),
+    )
     inspect(
       t.run("Extraction Language Haskell. Extraction TestCompile double."),
       content=(
@@ -3082,39 +3173,57 @@ test "extraction e2e: Extract Constant/Inlined/Inductive, Inline, Implicit, Blac
 test "extraction e2e: errors of the commands" {
   xe2e_with("Errors", t => {
     t.ok(xe2e_dev)
-    inspect(t.run("Extraction Language Foo."), content=(
-      #|Error: Unknown extraction language Foo (is the plugin providing it loaded?).
-      #|
-    ))
-    inspect(t.run("Extraction nosuchname."), content=(
-      #|Error: The reference nosuchname was not found in the current environment.
-      #|
-    ))
-    inspect(t.run("Extraction Library NoSuchLib."), content=(
-      #|Error: Module NoSuchLib not found.
-      #|
-    ))
-    inspect(t.run("Recursive Extraction Datatypes."), content=(
-      #|Error: Extraction of file Datatypes.v as a module is asked.
-      #|Monolithic Extraction cannot deal with this situation.
-      #|Please extract some objects of this module or
-      #|use (Recursive) Extraction Library instead.
-      #|
-      #|
-    ))
-    inspect(t.run("Section S. Extraction double."), content=(
-      #|Error: You can't do that within a section.
-      #|Close it and try again.
-      #|
-    ))
+    inspect(
+      t.run("Extraction Language Foo."),
+      content=(
+        #|Error: Unknown extraction language Foo (is the plugin providing it loaded?).
+        #|
+      ),
+    )
+    inspect(
+      t.run("Extraction nosuchname."),
+      content=(
+        #|Error: The reference nosuchname was not found in the current environment.
+        #|
+      ),
+    )
+    inspect(
+      t.run("Extraction Library NoSuchLib."),
+      content=(
+        #|Error: Module NoSuchLib not found.
+        #|
+      ),
+    )
+    inspect(
+      t.run("Recursive Extraction Datatypes."),
+      content=(
+        #|Error: Extraction of file Datatypes.v as a module is asked.
+        #|Monolithic Extraction cannot deal with this situation.
+        #|Please extract some objects of this module or
+        #|use (Recursive) Extraction Library instead.
+        #|
+        #|
+      ),
+    )
+    inspect(
+      t.run("Section S. Extraction double."),
+      content=(
+        #|Error: You can't do that within a section.
+        #|Close it and try again.
+        #|
+      ),
+    )
     t.ok("End S.")
-    inspect(t.run("Module N. Separate Extraction double."), content=(
-      #|Warning: Setting extraction output directory by default to "/". Use
-      #|"Set Extraction Output Directory" or command line option "-output-directory"
-      #|to set a different directory for extracted files to appear in.
-      #|[extraction-default-directory,extraction,default]
-      #|
-    ))
+    inspect(
+      t.run("Module N. Separate Extraction double."),
+      content=(
+        #|Warning: Setting extraction output directory by default to "/". Use
+        #|"Set Extraction Output Directory" or command line option "-output-directory"
+        #|to set a different directory for extracted files to appear in.
+        #|[extraction-default-directory,extraction,default]
+        #|
+      ),
+    )
     t.ok("End N.")
     inspect(
       t.run("Extraction Language Scheme. Extraction Library Datatypes."),
@@ -3131,13 +3240,18 @@ test "extraction e2e: errors of the commands" {
         #|
       ),
     )
-    inspect(t.run("Show Extraction."), content=(
-      #|Error: Command not supported (No proof-editing in progress).
-      #|
-    ))
+    inspect(
+      t.run("Show Extraction."),
+      content=(
+        #|Error: Command not supported (No proof-editing in progress).
+        #|
+      ),
+    )
     // a module and an object of the same name
     inspect(
-      t.run("Extraction Language OCaml. Module double. End double. Extraction double."),
+      t.run(
+        "Extraction Language OCaml. Module double. End double. Extraction double.",
+      ),
       content=(
         #|Warning: The name double is ambiguous, do you mean module Errors.double or
         #|object Errors.double ?
@@ -3201,24 +3315,30 @@ test "extraction e2e: type_sign reports the last domain" {
         #|Axiom u2 : K2 (Box True I) (I, I).
       ),
     )
-    inspect(t.run("Extraction u1."), content=(
-      #|Error: The informative inductive type box has a Prop instance.
-      #|This happens when a sort-polymorphic singleton inductive type
-      #|has logical parameters, such as (I,I) : (True * True) : Prop.
-      #|Extraction cannot handle this situation yet.
-      #|Instead, use a sort-monomorphic type such as (True /\ True)
-      #|or extract to Haskell.
-      #|
-    ))
-    inspect(t.run("Extraction u2."), content=(
-      #|Error: The informative inductive type prod has a Prop instance.
-      #|This happens when a sort-polymorphic singleton inductive type
-      #|has logical parameters, such as (I,I) : (True * True) : Prop.
-      #|Extraction cannot handle this situation yet.
-      #|Instead, use a sort-monomorphic type such as (True /\ True)
-      #|or extract to Haskell.
-      #|
-    ))
+    inspect(
+      t.run("Extraction u1."),
+      content=(
+        #|Error: The informative inductive type box has a Prop instance.
+        #|This happens when a sort-polymorphic singleton inductive type
+        #|has logical parameters, such as (I,I) : (True * True) : Prop.
+        #|Extraction cannot handle this situation yet.
+        #|Instead, use a sort-monomorphic type such as (True /\ True)
+        #|or extract to Haskell.
+        #|
+      ),
+    )
+    inspect(
+      t.run("Extraction u2."),
+      content=(
+        #|Error: The informative inductive type prod has a Prop instance.
+        #|This happens when a sort-polymorphic singleton inductive type
+        #|has logical parameters, such as (I,I) : (True * True) : Prop.
+        #|Extraction cannot handle this situation yet.
+        #|Instead, use a sort-monomorphic type such as (True /\ True)
+        #|or extract to Haskell.
+        #|
+      ),
+    )
   })
 }
 
@@ -3433,8 +3553,6 @@ test "extraction e2e: Show Extraction (after success/ShowExtraction.v)" {
         #|       | Right -> Right))
         #|  in decListA
         #|
-
-
       ),
     )
   })

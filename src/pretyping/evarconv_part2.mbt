@@ -26,9 +26,9 @@ priv enum CsOutcome {
 ///|
 /// The [conv_fun evar_conv_x] unifier used inside the main algorithm.
 fn evar_conv_x_unifier() -> Unifier {
-  conv_fun((flags, env, evd, pbty, t1, t2) => evar_conv_x_rec(
-    flags, env, evd, pbty, t1, t2,
-  ))
+  conv_fun((flags, env, evd, pbty, t1, t2) => {
+    evar_conv_x_rec(flags, env, evd, pbty, t1, t2)
+  })
 }
 
 ///|
@@ -79,7 +79,7 @@ fn evar_conv_x_rec(
             pbty,
             CsKeysCache::empty(),
             None,
-            { left: hd1, right: hd2 },
+            { left: hd1, right: hd2, },
             hd1,
             hd2,
           ) {
@@ -97,11 +97,13 @@ fn evar_conv_x_rec(
         (Evar(evk, args), _) if evd.is_undefined(evk) &&
           is_evar_allowed(flags, evd, evk) =>
           match
-            solve_simple_eqn(evar_conv_x_unifier(), flags, env, evd, (
-              position_problem(true, pbty),
-              (evk, args),
-              term2,
-            )) {
+            solve_simple_eqn(
+              evar_conv_x_unifier(),
+              flags,
+              env,
+              evd,
+              (position_problem(true, pbty), (evk, args), term2),
+            ) {
             UnifFailure(_, OccurCheck(_, _) | NotClean(_, _, _)) =>
               // Eta-expansion might apply
               // OccurCheck: eta-expansion could solve
@@ -114,11 +116,13 @@ fn evar_conv_x_rec(
         (_, Evar(evk, args)) if evd.is_undefined(evk) &&
           is_evar_allowed(flags, evd, evk) =>
           match
-            solve_simple_eqn(evar_conv_x_unifier(), flags, env, evd, (
-              position_problem(false, pbty),
-              (evk, args),
-              term1,
-            )) {
+            solve_simple_eqn(
+              evar_conv_x_unifier(),
+              flags,
+              env,
+              evd,
+              (position_problem(false, pbty), (evk, args), term1),
+            ) {
             UnifFailure(_, OccurCheck(_, _) | NotClean(_, _, _)) =>
               // OccurCheck: eta-expansion could solve
               //   ?X = {| foo := ?X.(foo) |}
@@ -153,9 +157,9 @@ fn evar_eqappr_x_rec(
 ) -> UnificationResult raise {
   let (term1, sk1) = appr1
   let (term2, sk2) = appr2
-  let conv_f : StackUnifier = (env, i, pb, a, b) => evar_conv_x_rec(
-    flags, env, i, pb, a, b,
-  )
+  let conv_f : StackUnifier = (env, i, pb, a, b) => {
+    evar_conv_x_rec(flags, env, i, pb, a, b)
+  }
   let quick_fail = (i : @engine.EvarMap) => UnifFailure(i, NotSameHead) // not costly, loses info
   // Evar must be undefined since we have flushed evars
   let cs_keys = keys.add(env, evd, true, appr1)
@@ -210,9 +214,11 @@ fn evar_eqappr_x_rec(
       } else {
         let x = keys.fold(
           !l2r,
-          (r, appr) => match r {
-            Success(_) => r
-            _ => check_key(r, appr)
+          (r, appr) => {
+            match r {
+              Success(_) => r
+              _ => check_key(r, appr)
+            }
           },
           UnifFailure(sigma, NoCanonicalStructure),
         )
@@ -265,21 +271,25 @@ fn evar_eqappr_x_rec(
   let miller_pfenning = (
     l2r : Bool,
     fallback : () -> UnificationResult raise,
-    ev : (Int, @clib.SList[@kernel.Constr]),
+    ev : (Int32, @clib.SList[@kernel.Constr]),
     lF : @list.List[@kernel.Constr],
     tM : @kernel.Constr,
     evd : @engine.EvarMap,
-  ) => match is_unification_pattern_evar(env, evd, ev, lF, tM) {
-    None => fallback()
-    Some(l1p) => {
-      // Miller-Pfenning's patterns unification
-      let t2 = tM
-      let t2 = solve_pattern_eqn(env, evd, l1p, t2)
-      solve_simple_eqn(evar_conv_x_unifier(), flags, env, evd, (
-        position_problem(l2r, pbty),
-        ev,
-        t2,
-      ))
+  ) => {
+    match is_unification_pattern_evar(env, evd, ev, lF, tM) {
+      None => fallback()
+      Some(l1p) => {
+        // Miller-Pfenning's patterns unification
+        let t2 = tM
+        let t2 = solve_pattern_eqn(env, evd, l1p, t2)
+        solve_simple_eqn(
+          evar_conv_x_unifier(),
+          flags,
+          env,
+          evd,
+          (position_problem(l2r, pbty), ev, t2),
+        )
+      }
     }
   }
   let consume_stack = (
@@ -296,28 +306,26 @@ fn evar_eqappr_x_rec(
     } else {
       ise_stack2(not_only_app, env, evd, conv_f, skO, skF)
     }
-    let switch_conv = (i2 : @engine.EvarMap, a : @kernel.Constr, b : @kernel.Constr) => if l2r {
-      evar_conv_x_rec(flags, env, i2, pbty, a, b)
-    } else {
-      evar_conv_x_rec(flags, env, i2, pbty, b, a)
+    let switch_conv = (
+      i2 : @engine.EvarMap,
+      a : @kernel.Constr,
+      b : @kernel.Constr,
+    ) => {
+      if l2r {
+        evar_conv_x_rec(flags, env, i2, pbty, a, b)
+      } else {
+        evar_conv_x_rec(flags, env, i2, pbty, b, a)
+      }
     }
     match res {
       (Some((l, r)), Success(i2)) if l2r && (not_only_app || l.is_empty()) =>
         // E[?n]=E'[redex] reduces to either l[?n]=r[redex] with
         // case/fix/proj in E' (why?) or ?n=r[redex]
-        switch_conv(
-          i2,
-          stack_zip(evd, (termF, l)),
-          stack_zip(evd, (termO, r)),
-        )
+        switch_conv(i2, stack_zip(evd, (termF, l)), stack_zip(evd, (termO, r)))
       (Some((r, l)), Success(i2)) if !l2r && (not_only_app || l.is_empty()) =>
         // E'[redex]=E[?n] reduces to either r[redex]=l[?n] with
         // case/fix/proj in E' (why?) or r[redex]=?n
-        switch_conv(
-          i2,
-          stack_zip(evd, (termF, l)),
-          stack_zip(evd, (termO, r)),
-        )
+        switch_conv(i2, stack_zip(evd, (termF, l)), stack_zip(evd, (termO, r)))
       (None, Success(i2)) => switch_conv(i2, termF, termO)
       (_, UnifFailure(_) as x) => x
       (Some(_), _) => UnifFailure(evd, NotSameArgSize)
@@ -342,10 +350,14 @@ fn evar_eqappr_x_rec(
       evd,
       (c1p, stack_empty()),
     )
-    let out2 = whd_nored_state(env2, evd, (
-      @engine.Vars::lift(1, stack_zip(evd, (termp, skp))),
-      stack_append_app([@engine.mk_rel(1)], stack_empty()),
-    ))
+    let out2 = whd_nored_state(
+      env2,
+      evd,
+      (
+        @engine.Vars::lift(1, stack_zip(evd, (termp, skp))),
+        stack_append_app([@engine.mk_rel(1)], stack_empty()),
+      ),
+    )
     if onleft {
       evar_eqappr_x_rec(
         rhs_is_already_stuck=false,
@@ -356,7 +368,7 @@ fn evar_eqappr_x_rec(
         CONV,
         keys,
         None,
-        { left: out1, right: out2 },
+        { left: out1, right: out2, },
         out1,
         out2,
       )
@@ -370,7 +382,7 @@ fn evar_eqappr_x_rec(
         CONV,
         keys.flip(),
         None,
-        { left: out2, right: out1 },
+        { left: out2, right: out1, },
         out2,
         out1,
       )
@@ -390,28 +402,27 @@ fn evar_eqappr_x_rec(
       UnifFailure(evd, NotSameArgSize)
     } else {
       ise_and(evd, [
-        i => compare_heads_gen(pbty, env, i, nargs=NumArgs(nargs), term, termp) catch {
-          @kernel.UniverseInconsistency(_) as p =>
-            UnifFailure(i, UnifUnivInconsistency(p))
-          e => raise e
+        i => {
+          compare_heads_gen(pbty, env, i, nargs=NumArgs(nargs), term, termp) catch {
+            @kernel.UniverseInconsistency(_) as p =>
+              UnifFailure(i, UnifUnivInconsistency(p))
+            e => raise e
+          }
         },
         i => exact_ise_stack2(env, i, conv_f, sk, skp),
       ])
     }
   }
-  let consume = (
-    l2r : Bool,
-    apprF : State,
-    apprM : State,
-    i : @engine.EvarMap,
-  ) => if !(stack_is_empty(apprF.1) && stack_is_empty(apprM.1)) {
-    consume_stack(l2r, apprF, apprM, i)
-  } else {
-    quick_fail(i)
+  let consume = (l2r : Bool, apprF : State, apprM : State, i : @engine.EvarMap) => {
+    if !(stack_is_empty(apprF.1) && stack_is_empty(apprM.1)) {
+      consume_stack(l2r, apprF, apprM, i)
+    } else {
+      quick_fail(i)
+    }
   }
   let miller = (
     l2r : Bool,
-    ev : (Int, @clib.SList[@kernel.Constr]),
+    ev : (Int32, @clib.SList[@kernel.Constr]),
     apprF : State,
     apprM : State,
     i : @engine.EvarMap,
@@ -425,13 +436,15 @@ fn evar_eqappr_x_rec(
         let tM = stack_zip(evd, apprM)
         miller_pfenning(
           l2r,
-          () => if not_only_app {
-            // Postpone the use of an heuristic
-            let tF = stack_zip(evd, apprF)
-            let (x, y) = if l2r { (tF, tM) } else { (tM, tF) }
-            Success(@engine.add_unification_pb((pbty, env, x, y), i))
-          } else {
-            quick_fail(i)
+          () => {
+            if not_only_app {
+              // Postpone the use of an heuristic
+              let tF = stack_zip(evd, apprF)
+              let (x, y) = if l2r { (tF, tM) } else { (tM, tF) }
+              Success(@engine.add_unification_pb((pbty, env, x, y), i))
+            } else {
+              quick_fail(i)
+            }
           },
           ev,
           lF,
@@ -443,7 +456,7 @@ fn evar_eqappr_x_rec(
   }
   let flex_maybeflex = (
     l2r : Bool,
-    ev : (Int, @clib.SList[@kernel.Constr]),
+    ev : (Int32, @clib.SList[@kernel.Constr]),
     apprF : State,
     apprM : State,
     vskM : State,
@@ -452,34 +465,36 @@ fn evar_eqappr_x_rec(
     // strategy)
     let (_, skF) = apprF
     let (termM, skM) = apprM
-    let switch_eqappr = (i : @engine.EvarMap, orig : Orig, a : State, b : State) => if l2r {
-      evar_eqappr_x_rec(
-        rhs_is_already_stuck=false,
-        tried_proj=None,
-        flags,
-        env,
-        i,
-        pbty,
-        keys,
-        None,
-        orig,
-        a,
-        b,
-      )
-    } else {
-      evar_eqappr_x_rec(
-        rhs_is_already_stuck=false,
-        tried_proj=None,
-        flags,
-        env,
-        i,
-        pbty,
-        keys,
-        None,
-        orig,
-        b,
-        a,
-      )
+    let switch_eqappr = (i : @engine.EvarMap, orig : Orig, a : State, b : State) => {
+      if l2r {
+        evar_eqappr_x_rec(
+          rhs_is_already_stuck=false,
+          tried_proj=None,
+          flags,
+          env,
+          i,
+          pbty,
+          keys,
+          None,
+          orig,
+          a,
+          b,
+        )
+      } else {
+        evar_eqappr_x_rec(
+          rhs_is_already_stuck=false,
+          tried_proj=None,
+          flags,
+          env,
+          i,
+          pbty,
+          keys,
+          None,
+          orig,
+          b,
+          a,
+        )
+      }
     }
     let delta : IseStep = i => {
       let vskM = match
@@ -496,15 +511,17 @@ fn evar_eqappr_x_rec(
       // We cheat here. Unfolding here means that we should not go back to
       // the heads when rediscovering the problem ?e=t, so we put the
       // unfolded term in place of the head.
-      let orig : Orig = { left: apprMp, right: apprMp }
+      let orig : Orig = { left: apprMp, right: apprMp, }
       switch_eqappr(i, orig, apprF, apprMp)
     }
-    let default_ : IseStep = i => ise_try(i, [
-      i => miller(l2r, ev, apprF, apprM, i),
-      i => consume(l2r, apprF, apprM, i),
-      i => cs_stuck_proj(l2r, apprF, apprM, i),
-      delta,
-    ])
+    let default_ : IseStep = i => {
+      ise_try(i, [
+        i => miller(l2r, ev, apprF, apprM, i),
+        i => consume(l2r, apprF, apprM, i),
+        i => cs_stuck_proj(l2r, apprF, apprM, i),
+        delta,
+      ])
+    }
     match @engine.kind(evd, termM) {
       Proj(p, _, c) if !stack_is_empty(skF) => {
         // Might be ?X args = p.c args', and we have to eta-expand the
@@ -527,17 +544,19 @@ fn evar_eqappr_x_rec(
             // back to the heads when rediscovering the problem ?e=t, so we
             // put the unfolded term in place of the head.
             let orig : Orig = if l2r {
-              { left: orig.right, right: apprMp }
+              { left: orig.right, right: apprMp, }
             } else {
-              { left: apprMp, right: orig.left }
+              { left: apprMp, right: orig.left, }
             }
             let deltap : IseStep = i => switch_eqappr(i, orig, apprF, apprMp)
-            i => ise_try(i, [
-              i => miller(l2r, ev, apprF, apprMp, i),
-              i => consume(l2r, apprF, apprMp, i),
-              i => cs_stuck_proj(l2r, apprF, apprMp, i),
-              deltap,
-            ])
+            i => {
+              ise_try(i, [
+                i => miller(l2r, ev, apprF, apprMp, i),
+                i => consume(l2r, apprF, apprMp, i),
+                i => cs_stuck_proj(l2r, apprF, apprMp, i),
+                deltap,
+              ])
+            }
           } catch {
             RetypeError(_) =>
               // Happens thanks to w_unify building ill-typed terms
@@ -552,7 +571,7 @@ fn evar_eqappr_x_rec(
   }
   let flex_rigid = (
     l2r : Bool,
-    ev : (Int, @clib.SList[@kernel.Constr]),
+    ev : (Int32, @clib.SList[@kernel.Constr]),
     apprF : State,
     apprR : State,
   ) => {
@@ -560,11 +579,14 @@ fn evar_eqappr_x_rec(
     // (see the OCaml comment for the strategy)
     let (_, skF) = apprF
     let (termR, skR) = apprR
-    let eta : IseStep = evd => match @engine.kind(evd, termR) {
-      Lambda(_) if skR.is_empty() => // if ever problem is ill-typed
-        eta_lambda(env, evd, false, termR, apprF)
-      Construct(cstr, cu) => eta_constructor(flags, env, evd, (cstr, cu), skR, apprF)
-      _ => UnifFailure(evd, NotSameHead)
+    let eta : IseStep = evd => {
+      match @engine.kind(evd, termR) {
+        Lambda(_) if skR.is_empty() => // if ever problem is ill-typed
+          eta_lambda(env, evd, false, termR, apprF)
+        Construct(cstr, cu) =>
+          eta_constructor(flags, env, evd, (cstr, cu), skR, apprF)
+        _ => UnifFailure(evd, NotSameHead)
+      }
     }
     match stack_list_of_app_stack(skF) {
       None =>
@@ -577,23 +599,28 @@ fn evar_eqappr_x_rec(
         let tR = stack_zip(evd, apprR)
         miller_pfenning(
           l2r,
-          () => ise_try(evd, [
-            eta,
-            // Postpone the use of an heuristic
-            i => if !occur_rigidly(flags, env, i, ev, tR) {
-              let (i, tF) = if @engine.is_rel(i, tR) || @engine.is_var(i, tR) {
-                // Optimization so as to generate candidates
-                let (i, ev) = evar_absorb_arguments(env, i, ev, lF)
-                (i, @engine.mk_evar(ev))
-              } else {
-                (i, stack_zip(evd, apprF))
-              }
-              let (x, y) = if l2r { (tF, tR) } else { (tR, tF) }
-              Success(@engine.add_unification_pb((pbty, env, x, y), i))
-            } else {
-              UnifFailure(evd, OccurCheck(ev.0, tR))
-            },
-          ]),
+          () => {
+            ise_try(evd, [
+              eta,
+              // Postpone the use of an heuristic
+              i => {
+                if !occur_rigidly(flags, env, i, ev, tR) {
+                  let (i, tF) = if @engine.is_rel(i, tR) ||
+                    @engine.is_var(i, tR) {
+                    // Optimization so as to generate candidates
+                    let (i, ev) = evar_absorb_arguments(env, i, ev, lF)
+                    (i, @engine.mk_evar(ev))
+                  } else {
+                    (i, stack_zip(evd, apprF))
+                  }
+                  let (x, y) = if l2r { (tF, tR) } else { (tR, tF) }
+                  Success(@engine.add_unification_pb((pbty, env, x, y), i))
+                } else {
+                  UnifFailure(evd, OccurCheck(ev.0, tR))
+                }
+              },
+            ])
+          },
           ev,
           lF,
           tR,
@@ -619,11 +646,13 @@ fn evar_eqappr_x_rec(
         // meantime
         let ev1p = @engine.whd_evar(i2, t1)
         if @engine.is_evar(i2, ev1p) {
-          solve_simple_eqn(evar_conv_x_unifier(), flags, env, i2, (
-            position_problem(true, pbty),
-            @engine.dest_evar(i2, ev1p),
-            term2,
-          ))
+          solve_simple_eqn(
+            evar_conv_x_unifier(),
+            flags,
+            env,
+            i2,
+            (position_problem(true, pbty), @engine.dest_evar(i2, ev1p), term2),
+          )
         } else {
           // HH: Why not to drop sk1 and sk2 since they unified
           evar_eqappr_x_rec(
@@ -646,11 +675,17 @@ fn evar_eqappr_x_rec(
         // we now unify r[?ev1] and ?ev2
         let ev2p = @engine.whd_evar(i2, t2)
         if @engine.is_evar(i2, ev2p) {
-          solve_simple_eqn(evar_conv_x_unifier(), flags, env, i2, (
-            position_problem(false, pbty),
-            @engine.dest_evar(i2, ev2p),
-            stack_zip(i2, (term1, r)),
-          ))
+          solve_simple_eqn(
+            evar_conv_x_unifier(),
+            flags,
+            env,
+            i2,
+            (
+              position_problem(false, pbty),
+              @engine.dest_evar(i2, ev2p),
+              stack_zip(i2, (term1, r)),
+            ),
+          )
         } else {
           evar_eqappr_x_rec(
             rhs_is_already_stuck=false,
@@ -673,11 +708,17 @@ fn evar_eqappr_x_rec(
         // we now unify ?ev1 and r[?ev2]
         let ev1p = @engine.whd_evar(i2, t1)
         if @engine.is_evar(i2, ev1p) {
-          solve_simple_eqn(evar_conv_x_unifier(), flags, env, i2, (
-            position_problem(true, pbty),
-            @engine.dest_evar(i2, ev1p),
-            stack_zip(i2, (term2, r)),
-          ))
+          solve_simple_eqn(
+            evar_conv_x_unifier(),
+            flags,
+            env,
+            i2,
+            (
+              position_problem(true, pbty),
+              @engine.dest_evar(i2, ev1p),
+              stack_zip(i2, (term2, r)),
+            ),
+          )
         } else {
           // HH: Why not to drop sk1 and sk2 since they unified
           evar_eqappr_x_rec(
@@ -729,13 +770,15 @@ fn evar_eqappr_x_rec(
   let app_empty = sk1.is_empty() && sk2.is_empty()
   // The recursive calls above do not use the keys of the current states
   let keys = cs_keys
-  debug_unification(() => @lib.v(
-    0,
-    pr_state(env, evd, appr1) +
-    @lib.cut() +
-    pr_state(env, evd, appr2) +
-    @lib.cut(),
-  ))
+  debug_unification(() => {
+    @lib.v(
+      0,
+      pr_state(env, evd, appr1) +
+      @lib.cut() +
+      pr_state(env, evd, appr2) +
+      @lib.cut(),
+    )
+  })
   match
     (
       flex_kind_of_term(flags, env, evd, term1, sk1),
@@ -766,35 +809,37 @@ fn evar_eqappr_x_rec(
         _ => {
           // Problem: E₁[?n₁[inst₁]] = E₂[?n₂[inst₂]]; the strategy is
           // first-order unification (see the OCaml comment).
-          let f1 : IseStep = i => first_order(
-            env, i, term1, term2, sk1, sk2, orig,
-          )
-          let f2 : IseStep = i => if sp1 == sp2 {
-            match ise_stack2(false, env, i, conv_f, sk1, sk2) {
-              (None, Success(i2)) =>
-                Success(
-                  solve_refl(
-                    (flags, p, env, i, pbty, a1, a2) => {
-                      let flags = match p {
-                        TypeUnification => default_flags(env)
-                        TermUnification => flags
-                      }
-                      is_success(evar_conv_x_rec(flags, env, i, pbty, a1, a2))
-                    },
-                    flags,
-                    env,
-                    i2,
-                    position_problem(true, pbty),
-                    sp1,
-                    al1,
-                    al2,
-                  ),
-                )
-              (_, UnifFailure(_) as x) => x
-              (Some(_), _) => UnifFailure(i, NotSameArgSize)
+          let f1 : IseStep = i => {
+            first_order(env, i, term1, term2, sk1, sk2, orig)
+          }
+          let f2 : IseStep = i => {
+            if sp1 == sp2 {
+              match ise_stack2(false, env, i, conv_f, sk1, sk2) {
+                (None, Success(i2)) =>
+                  Success(
+                    solve_refl(
+                      (flags, p, env, i, pbty, a1, a2) => {
+                        let flags = match p {
+                          TypeUnification => default_flags(env)
+                          TermUnification => flags
+                        }
+                        is_success(evar_conv_x_rec(flags, env, i, pbty, a1, a2))
+                      },
+                      flags,
+                      env,
+                      i2,
+                      position_problem(true, pbty),
+                      sp1,
+                      al1,
+                      al2,
+                    ),
+                  )
+                (_, UnifFailure(_) as x) => x
+                (Some(_), _) => UnifFailure(i, NotSameArgSize)
+              }
+            } else {
+              UnifFailure(i, NotSameHead)
             }
-          } else {
-            UnifFailure(i, NotSameHead)
           }
           let f3 : IseStep = i => miller(true, (sp1, al1), appr1, appr2, i)
           let f4 : IseStep = i => miller(false, (sp2, al2), appr2, appr1, i)
@@ -821,47 +866,59 @@ fn evar_eqappr_x_rec(
       }
     }
     (Flexible(ev1), MaybeFlexible(_)) =>
-      flex_maybeflex(true, ev1, appr1, appr2, if stack_not_purely_applicative(
-          sk1,
-        ) {
-        appr2
-      } else {
-        orig.right
-      })
+      flex_maybeflex(
+        true,
+        ev1,
+        appr1,
+        appr2,
+        if stack_not_purely_applicative(sk1) {
+          appr2
+        } else {
+          orig.right
+        },
+      )
     (MaybeFlexible(_), Flexible(ev2)) =>
-      flex_maybeflex(false, ev2, appr2, appr1, if stack_not_purely_applicative(
-          sk2,
-        ) {
-        appr1
-      } else {
-        orig.left
-      })
+      flex_maybeflex(
+        false,
+        ev2,
+        appr2,
+        appr1,
+        if stack_not_purely_applicative(sk2) {
+          appr1
+        } else {
+          orig.left
+        },
+      )
     (MaybeFlexible(vsk1p), MaybeFlexible(vsk2p)) => {
       let (v2p, sk2p) = vsk2p
       let (_, sk1p) = vsk1p
       match (@engine.kind(evd, term1), @engine.kind(evd, term2)) {
         (LetIn(na1, b1, t1, c1p), LetIn(na2, b2, t2, c2p)) => {
-          let f1 : IseStep = i => ise_and(i, [
-            i => ise_try(i, [
-              i => evar_conv_x_rec(flags, env, i, CUMUL, t1, t2),
-              i => evar_conv_x_rec(flags, env, i, CUMUL, t2, t1),
-            ]),
-            i => evar_conv_x_rec(flags, env, i, CONV, b1, b2),
-            i => {
-              let b = nf_evar(i, b1)
-              let t = nf_evar(i, t1)
-              let na = @engine.name_pick_annot(na1, na2)
-              evar_conv_x_rec(
-                flags,
-                env.push_rel(LocalDef(na, b, t)),
-                i,
-                pbty,
-                c1p,
-                c2p,
-              )
-            },
-            i => exact_ise_stack2(env, i, conv_f, sk1, sk2),
-          ])
+          let f1 : IseStep = i => {
+            ise_and(i, [
+              i => {
+                ise_try(i, [
+                  i => evar_conv_x_rec(flags, env, i, CUMUL, t1, t2),
+                  i => evar_conv_x_rec(flags, env, i, CUMUL, t2, t1),
+                ])
+              },
+              i => evar_conv_x_rec(flags, env, i, CONV, b1, b2),
+              i => {
+                let b = nf_evar(i, b1)
+                let t = nf_evar(i, t1)
+                let na = @engine.name_pick_annot(na1, na2)
+                evar_conv_x_rec(
+                  flags,
+                  env.push_rel(LocalDef(na, b, t)),
+                  i,
+                  pbty,
+                  c1p,
+                  c2p,
+                )
+              },
+              i => exact_ise_stack2(env, i, conv_f, sk1, sk2),
+            ])
+          }
           let f2 : IseStep = i => {
             let out1 = whd_betaiota_deltazeta_for_iota_state(
               flags.open_ts,
@@ -893,19 +950,23 @@ fn evar_eqappr_x_rec(
         }
         (Proj(p, _, c), Proj(pp, _, cp)) if p.repr == pp.repr => {
           let stacks_failed : Ref[(Stack, Stack)?] = Ref(None)
-          let f1 : IseStep = i => if known_stack_failure(tried_proj, sk1, sk2) {
-            quick_fail(i)
-          } else {
-            ise_and(i, [
-              i => evar_conv_x_rec(flags, env, i, CONV, c, cp),
-              i => match exact_ise_stack2(env, i, conv_f, sk1, sk2) {
-                Success(_) as x => x
-                UnifFailure(_) as x => {
-                  stacks_failed.val = Some((sk1, sk2))
-                  x
-                }
-              },
-            ])
+          let f1 : IseStep = i => {
+            if known_stack_failure(tried_proj, sk1, sk2) {
+              quick_fail(i)
+            } else {
+              ise_and(i, [
+                i => evar_conv_x_rec(flags, env, i, CONV, c, cp),
+                i => {
+                  match exact_ise_stack2(env, i, conv_f, sk1, sk2) {
+                    Success(_) as x => x
+                    UnifFailure(_) as x => {
+                      stacks_failed.val = Some((sk1, sk2))
+                      x
+                    }
+                  }
+                },
+              ])
+            }
           }
           let f2 : IseStep = i => {
             let tried_proj = match stacks_failed.val {
@@ -928,9 +989,9 @@ fn evar_eqappr_x_rec(
             // side is unfolded (see the OCaml comment).
             let canonical = CSTable::has_canonical_instances(env, i, p, c) ||
               CSTable::has_canonical_instances(env, i, pp, cp)
-            let stuck = (st : State) => canonical &&
-              @engine.is_evar(i, st.0) &&
-              has_stuck_proj(st.1)
+            let stuck = (st : State) => {
+              canonical && @engine.is_evar(i, st.0) && has_stuck_proj(st.1)
+            }
             if stuck(out2) && !stuck(out1) {
               evar_eqappr_x_rec(
                 rhs_is_already_stuck=false,
@@ -980,14 +1041,12 @@ fn evar_eqappr_x_rec(
         // Catch the p.c ~= p c' cases
         (Proj(p, _, c), Const(pp, _)) if env.projection_repr_constant(p.repr) ==
           pp => {
-          let res = try
-            Some(
-              @engine.dest_app(
-                evd,
-                expand_projection(env, evd, p, c, @list.List([])),
-              ),
-            )
-          catch {
+          let res = Some(
+            @engine.dest_app(
+              evd,
+              expand_projection(env, evd, p, c, @list.List([])),
+            ),
+          ) catch {
             RetypeError(_) => None
             e => raise e
           }
@@ -1011,14 +1070,12 @@ fn evar_eqappr_x_rec(
         }
         (Const(p, _), Proj(pp, _, cp)) if p ==
           env.projection_repr_constant(pp.repr) => {
-          let res = try
-            Some(
-              @engine.dest_app(
-                evd,
-                expand_projection(env, evd, pp, cp, @list.List([])),
-              ),
-            )
-          catch {
+          let res = Some(
+            @engine.dest_app(
+              evd,
+              expand_projection(env, evd, pp, cp, @list.List([])),
+            ),
+          ) catch {
             RetypeError(_) => None
             e => raise e
           }
@@ -1048,9 +1105,11 @@ fn evar_eqappr_x_rec(
           // unify: they are not unified again while the records under the
           // projection are unfolded.
           let stacks_failed : Ref[(Stack, Stack)?] = Ref(None)
-          let tried_next = () => match stacks_failed.val {
-            None => tried_proj
-            x => x
+          let tried_next = () => {
+            match stacks_failed.val {
+              None => tried_proj
+              x => x
+            }
           }
           let f1 : IseStep = i => {
             // Gather the universe constraints that would make term1 and
@@ -1062,11 +1121,13 @@ fn evar_eqappr_x_rec(
             match univs {
               Some(univs) =>
                 ise_and(i, [
-                  i => try Success(i.add_constraints(univs)) catch {
-                    @engine.UniversesDiffer => UnifFailure(i, NotSameHead)
-                    @kernel.UniverseInconsistency(_) as p =>
-                      UnifFailure(i, UnifUnivInconsistency(p))
-                    e => raise e
+                  i => {
+                    Success(i.add_constraints(univs)) catch {
+                      @engine.UniversesDiffer => UnifFailure(i, NotSameHead)
+                      @kernel.UniverseInconsistency(_) as p =>
+                        UnifFailure(i, UnifUnivInconsistency(p))
+                      e => raise e
+                    }
                   },
                   i => exact_ise_stack2(env, i, conv_f, sk1, sk2),
                 ])
@@ -1103,14 +1164,12 @@ fn evar_eqappr_x_rec(
                 // types of the records: they are unified first, as the
                 // parameters of a projection constant would be.
                 let params : IseStep = i => {
-                  let tys = try
-                    Some(
-                      (
-                        get_type_of(lax=true, env, i, c),
-                        get_type_of(lax=true, env, i, cp),
-                      ),
-                    )
-                  catch {
+                  let tys = Some(
+                    (
+                      get_type_of(lax=true, env, i, c),
+                      get_type_of(lax=true, env, i, cp),
+                    ),
+                  ) catch {
                     RetypeError(_) => None
                     e => raise e
                   }
@@ -1126,11 +1185,13 @@ fn evar_eqappr_x_rec(
                   ise_and(i, [
                     params,
                     i => evar_conv_x_rec(flags, env, i, CONV, c, cp),
-                    i => match exact_ise_stack2(env, i, conv_f, sk, skp) {
-                      Success(_) as x => x
-                      UnifFailure(_) as x => {
-                        stacks_failed.val = Some((sk, skp))
-                        x
+                    i => {
+                      match exact_ise_stack2(env, i, conv_f, sk, skp) {
+                        Success(_) as x => x
+                        UnifFailure(_) as x => {
+                          stacks_failed.val = Some((sk, skp))
+                          x
+                        }
                       }
                     },
                   ])
@@ -1139,26 +1200,36 @@ fn evar_eqappr_x_rec(
               _ => quick_fail(i)
             }
           }
-          let f3 : IseStep = i => if !flags.with_cs {
-            UnifFailure(i, NoCanonicalStructure)
-          } else {
-            match
-              get_cs(env, i, true, keys, last_unfolded == Some(true), appr1, appr2) {
-              CsResult(x) => x
-              CsNoResult(b) => {
-                no_cs1.val = b
-                match
-                  get_cs(
-                    env,
-                    i,
-                    false,
-                    keys,
-                    last_unfolded == Some(false),
-                    appr1,
-                    appr2,
-                  ) {
-                  CsResult(x) => x
-                  CsNoResult(_) => UnifFailure(i, NoCanonicalStructure)
+          let f3 : IseStep = i => {
+            if !flags.with_cs {
+              UnifFailure(i, NoCanonicalStructure)
+            } else {
+              match
+                get_cs(
+                  env,
+                  i,
+                  true,
+                  keys,
+                  last_unfolded == Some(true),
+                  appr1,
+                  appr2,
+                ) {
+                CsResult(x) => x
+                CsNoResult(b) => {
+                  no_cs1.val = b
+                  match
+                    get_cs(
+                      env,
+                      i,
+                      false,
+                      keys,
+                      last_unfolded == Some(false),
+                      appr1,
+                      appr2,
+                    ) {
+                    CsResult(x) => x
+                    CsNoResult(_) => UnifFailure(i, NoCanonicalStructure)
+                  }
                 }
               }
             }
@@ -1192,13 +1263,16 @@ fn evar_eqappr_x_rec(
                 }
                 LetIn(_, b, _, c) =>
                   is_unnamed(
-                    whd_betaiota_deltazeta_for_iota_state(flags.open_ts, env, i, (
-                      @engine.Vars::subst1(b, c),
-                      args,
-                    )),
+                    whd_betaiota_deltazeta_for_iota_state(
+                      flags.open_ts,
+                      env,
+                      i,
+                      (@engine.Vars::subst1(b, c), args),
+                    ),
                   )
                 Fix(_) => true // Partially applied fix can be the result of a whd call
-                Proj(p, _, _) => p.unfolded || stack_not_purely_applicative(args)
+                Proj(p, _, _) =>
+                  p.unfolded || stack_not_purely_applicative(args)
                 Case(_) | App(_) | Cast(_) =>
                   abort("Evarconv.evar_eqappr_x: is_unnamed")
               }
@@ -1207,9 +1281,12 @@ fn evar_eqappr_x_rec(
             let rhs_is_stuck_and_unnamed = () => {
               let applicative_stack = stack_strip_app(sk2p).0
               is_unnamed(
-                whd_betaiota_deltazeta_for_iota_state(flags.open_ts, env, i, (
-                  v2p, applicative_stack,
-                )),
+                whd_betaiota_deltazeta_for_iota_state(
+                  flags.open_ts,
+                  env,
+                  i,
+                  (v2p, applicative_stack),
+                ),
               )
             }
             let rhs_is_already_stuck = rhs_is_already_stuck ||
@@ -1217,49 +1294,53 @@ fn evar_eqappr_x_rec(
             let b = @engine.is_lambda(i, term1) ||
               (rhs_is_already_stuck && !stack_not_purely_applicative(sk1p))
             ise_try(i, [
-              i => if b || no_cs1.val {
-                evar_eqappr_x_rec(
-                  rhs_is_already_stuck=false,
-                  tried_proj=tried_next(),
-                  flags,
-                  env,
-                  i,
-                  pbty,
-                  keys,
-                  Some(false),
-                  orig,
-                  whd_betaiota_deltazeta_for_iota_state(
-                    flags.open_ts,
+              i => {
+                if b || no_cs1.val {
+                  evar_eqappr_x_rec(
+                    rhs_is_already_stuck=false,
+                    tried_proj=tried_next(),
+                    flags,
                     env,
                     i,
-                    vsk1p,
-                  ),
-                  appr2,
-                )
-              } else {
-                quick_fail(i)
+                    pbty,
+                    keys,
+                    Some(false),
+                    orig,
+                    whd_betaiota_deltazeta_for_iota_state(
+                      flags.open_ts,
+                      env,
+                      i,
+                      vsk1p,
+                    ),
+                    appr2,
+                  )
+                } else {
+                  quick_fail(i)
+                }
               },
-              i => if b {
-                quick_fail(i)
-              } else {
-                evar_eqappr_x_rec(
-                  rhs_is_already_stuck=false,
-                  tried_proj=tried_next(),
-                  flags,
-                  env,
-                  i,
-                  pbty,
-                  keys,
-                  Some(true),
-                  orig,
-                  appr1,
-                  whd_betaiota_deltazeta_for_iota_state(
-                    flags.open_ts,
+              i => {
+                if b {
+                  quick_fail(i)
+                } else {
+                  evar_eqappr_x_rec(
+                    rhs_is_already_stuck=false,
+                    tried_proj=tried_next(),
+                    flags,
                     env,
                     i,
-                    vsk2p,
-                  ),
-                )
+                    pbty,
+                    keys,
+                    Some(true),
+                    orig,
+                    appr1,
+                    whd_betaiota_deltazeta_for_iota_state(
+                      flags.open_ts,
+                      env,
+                      i,
+                      vsk2p,
+                    ),
+                  )
+                }
               },
             ])
           }
@@ -1316,51 +1397,59 @@ fn evar_eqappr_x_rec(
         }
       }
     (MaybeFlexible(vsk1p), FkRigid) => {
-      let f3 : IseStep = i => if !flags.with_cs {
-        UnifFailure(i, NoCanonicalStructure)
-      } else {
-        match get_cs(env, i, true, keys, false, appr1, appr2) {
-          CsResult(x) => x
-          CsNoResult(_) => UnifFailure(i, NoCanonicalStructure)
+      let f3 : IseStep = i => {
+        if !flags.with_cs {
+          UnifFailure(i, NoCanonicalStructure)
+        } else {
+          match get_cs(env, i, true, keys, false, appr1, appr2) {
+            CsResult(x) => x
+            CsNoResult(_) => UnifFailure(i, NoCanonicalStructure)
+          }
         }
       }
-      let f4 : IseStep = i => evar_eqappr_x_rec(
-        rhs_is_already_stuck=false,
-        tried_proj=None,
-        flags,
-        env,
-        i,
-        pbty,
-        keys,
-        Some(false),
-        orig,
-        whd_betaiota_deltazeta_for_iota_state(flags.open_ts, env, i, vsk1p),
-        appr2,
-      )
+      let f4 : IseStep = i => {
+        evar_eqappr_x_rec(
+          rhs_is_already_stuck=false,
+          tried_proj=None,
+          flags,
+          env,
+          i,
+          pbty,
+          keys,
+          Some(false),
+          orig,
+          whd_betaiota_deltazeta_for_iota_state(flags.open_ts, env, i, vsk1p),
+          appr2,
+        )
+      }
       ise_try(evd, [f3, f4])
     }
     (FkRigid, MaybeFlexible(vsk2p)) => {
-      let f3 : IseStep = i => if !flags.with_cs {
-        UnifFailure(i, NoCanonicalStructure)
-      } else {
-        match get_cs(env, i, false, keys, false, appr1, appr2) {
-          CsResult(x) => x
-          CsNoResult(_) => UnifFailure(i, NoCanonicalStructure)
+      let f3 : IseStep = i => {
+        if !flags.with_cs {
+          UnifFailure(i, NoCanonicalStructure)
+        } else {
+          match get_cs(env, i, false, keys, false, appr1, appr2) {
+            CsResult(x) => x
+            CsNoResult(_) => UnifFailure(i, NoCanonicalStructure)
+          }
         }
       }
-      let f4 : IseStep = i => evar_eqappr_x_rec(
-        rhs_is_already_stuck=false,
-        tried_proj=None,
-        flags,
-        env,
-        i,
-        pbty,
-        keys,
-        Some(true),
-        orig,
-        appr1,
-        whd_betaiota_deltazeta_for_iota_state(flags.open_ts, env, i, vsk2p),
-      )
+      let f4 : IseStep = i => {
+        evar_eqappr_x_rec(
+          rhs_is_already_stuck=false,
+          tried_proj=None,
+          flags,
+          env,
+          i,
+          pbty,
+          keys,
+          Some(true),
+          orig,
+          appr1,
+          whd_betaiota_deltazeta_for_iota_state(flags.open_ts, env, i, vsk2p),
+        )
+      }
       ise_try(evd, [f3, f4])
     }
     // Eta-expansion
@@ -1447,25 +1536,31 @@ fn evar_eqappr_x_rec(
           // Partially applied fixs
           if fix1.index == fix2.index && fix1.recindxs == fix2.recindxs {
             ise_and(evd, [
-              i => ise_array2(
-                i,
-                (ip, a, b) => evar_conv_x_rec(flags, env, ip, CONV, a, b),
-                fix1.decl.types,
-                fix2.decl.types,
-              ),
-              i => ise_array2(
-                i,
-                (ip, a, b) => evar_conv_x_rec(
-                  flags,
-                  env.push_rec_types(fix1.decl),
-                  ip,
-                  CONV,
-                  a,
-                  b,
-                ),
-                fix1.decl.bodies,
-                fix2.decl.bodies,
-              ),
+              i => {
+                ise_array2(
+                  i,
+                  (ip, a, b) => evar_conv_x_rec(flags, env, ip, CONV, a, b),
+                  fix1.decl.types,
+                  fix2.decl.types,
+                )
+              },
+              i => {
+                ise_array2(
+                  i,
+                  (ip, a, b) => {
+                    evar_conv_x_rec(
+                      flags,
+                      env.push_rec_types(fix1.decl),
+                      ip,
+                      CONV,
+                      a,
+                      b,
+                    )
+                  },
+                  fix1.decl.bodies,
+                  fix2.decl.bodies,
+                )
+              },
               i => exact_ise_stack2(env, i, conv_f, sk1, sk2),
             ])
           } else {
@@ -1474,25 +1569,31 @@ fn evar_eqappr_x_rec(
         (CoFix(cofix1), CoFix(cofix2)) =>
           if cofix1.index == cofix2.index {
             ise_and(evd, [
-              i => ise_array2(
-                i,
-                (i, a, b) => evar_conv_x_rec(flags, env, i, CONV, a, b),
-                cofix1.decl.types,
-                cofix2.decl.types,
-              ),
-              i => ise_array2(
-                i,
-                (i, a, b) => evar_conv_x_rec(
-                  flags,
-                  env.push_rec_types(cofix1.decl),
+              i => {
+                ise_array2(
                   i,
-                  CONV,
-                  a,
-                  b,
-                ),
-                cofix1.decl.bodies,
-                cofix2.decl.bodies,
-              ),
+                  (i, a, b) => evar_conv_x_rec(flags, env, i, CONV, a, b),
+                  cofix1.decl.types,
+                  cofix2.decl.types,
+                )
+              },
+              i => {
+                ise_array2(
+                  i,
+                  (i, a, b) => {
+                    evar_conv_x_rec(
+                      flags,
+                      env.push_rec_types(cofix1.decl),
+                      i,
+                      CONV,
+                      a,
+                      b,
+                    )
+                  },
+                  cofix1.decl.bodies,
+                  cofix2.decl.bodies,
+                )
+              },
               i => exact_ise_stack2(env, i, conv_f, sk1, sk2),
             ])
           } else {
@@ -1516,23 +1617,18 @@ fn evar_eqappr_x_rec(
         (Proj(p1, _, c1), Proj(p2, _, c2)) if p1.repr == p2.repr =>
           match ise_stack2(true, env, evd, conv_f, sk1, sk2) {
             (_, UnifFailure(_) as x) => x
-            (None, Success(i2)) =>
-              evar_conv_x_rec(flags, env, i2, CONV, c1, c2)
+            (None, Success(i2)) => evar_conv_x_rec(flags, env, i2, CONV, c1, c2)
             (Some(_), Success(_)) => UnifFailure(evd, NotSameHead)
           }
         // Catch the c.(p) ~= p c' cases
-        (Proj(p1, _, c1), Const(p2, _)) if env.projection_repr_constant(
-            p1.repr,
-          ) ==
+        (Proj(p1, _, c1), Const(p2, _)) if env.projection_repr_constant(p1.repr) ==
           p2 => {
-          let c1 = try
-            Some(
-              @engine.dest_app(
-                evd,
-                expand_projection(env, evd, p1, c1, @list.List([])),
-              ),
-            )
-          catch {
+          let c1 = Some(
+            @engine.dest_app(
+              evd,
+              expand_projection(env, evd, p1, c1, @list.List([])),
+            ),
+          ) catch {
             RetypeError(_) => None
             e => raise e
           }
@@ -1544,14 +1640,12 @@ fn evar_eqappr_x_rec(
         }
         (Const(p1, _), Proj(p2, _, c2)) if p1 ==
           env.projection_repr_constant(p2.repr) => {
-          let c2 = try
-            Some(
-              @engine.dest_app(
-                evd,
-                expand_projection(env, evd, p2, c2, @list.List([])),
-              ),
-            )
-          catch {
+          let c2 = Some(
+            @engine.dest_app(
+              evd,
+              expand_projection(env, evd, p2, c2, @list.List([])),
+            ),
+          ) catch {
             RetypeError(_) => None
             e => raise e
           }
@@ -1611,31 +1705,40 @@ fn conv_record(
   env : @kernel.Env,
   s : ConvRecordResult,
 ) -> UnificationResult raise {
-  let (evd, (h1, h2), c, bs, (params, params1), (us, us2), (sk1, sk2), c1, (
-      n,
-      t2,
-    )) = s
-  debug_canonical_unification(() => @lib.v(
-    0,
-    @lib.str("solve canonical projection") +
-    @lib.fnl() +
-    pr_cs_field("instance", pr_cs_constr(env, evd, c)) +
-    @lib.fnl() +
-    pr_cs_field("registered head", pr_cs_constr(env, evd, h1)) +
-    @lib.fnl() +
-    pr_cs_field("rhs head", pr_cs_constr(env, evd, h2)) +
-    @lib.fnl() +
-    pr_cs_field("stored key args", pr_cs_constr_list(env, evd, us)) +
-    @lib.fnl() +
-    pr_cs_field("matched rhs args", pr_cs_constr_list(env, evd, us2)) +
-    @lib.fnl() +
-    pr_cs_field("projection stack", pr_cs_stack(env, evd, sk1)) +
-    @lib.fnl() +
-    pr_cs_field("rhs stack", pr_cs_stack(env, evd, sk2)),
-  ))
-  let conv_f : StackUnifier = (env, i, pb, a, b) => evar_conv_x_rec(
-    flags, env, i, pb, a, b,
-  )
+  let (
+    evd,
+    (h1, h2),
+    c,
+    bs,
+    (params, params1),
+    (us, us2),
+    (sk1, sk2),
+    c1,
+    (n, t2),
+  ) = s
+  debug_canonical_unification(() => {
+    @lib.v(
+      0,
+      @lib.str("solve canonical projection") +
+      @lib.fnl() +
+      pr_cs_field("instance", pr_cs_constr(env, evd, c)) +
+      @lib.fnl() +
+      pr_cs_field("registered head", pr_cs_constr(env, evd, h1)) +
+      @lib.fnl() +
+      pr_cs_field("rhs head", pr_cs_constr(env, evd, h2)) +
+      @lib.fnl() +
+      pr_cs_field("stored key args", pr_cs_constr_list(env, evd, us)) +
+      @lib.fnl() +
+      pr_cs_field("matched rhs args", pr_cs_constr_list(env, evd, us2)) +
+      @lib.fnl() +
+      pr_cs_field("projection stack", pr_cs_stack(env, evd, sk1)) +
+      @lib.fnl() +
+      pr_cs_field("rhs stack", pr_cs_stack(env, evd, sk2)),
+    )
+  })
+  let conv_f : StackUnifier = (env, i, pb, a, b) => {
+    evar_conv_x_rec(flags, env, i, pb, a, b)
+  }
   let result = if stack_compare_shape(sk1, sk2) {
     let mut i = evd
     let mut ks : @list.List[@kernel.Constr] = @list.List([])
@@ -1645,14 +1748,16 @@ fn conv_record(
       if n == Some(m) {
         let ty = get_type_of(env, i, t2)
         let ksb = ks
-        test_step = i => evar_conv_x_rec(
-          flags,
-          env,
-          i,
-          CUMUL,
-          ty,
-          @engine.Vars::substl(ksb.to_array(), b),
-        )
+        test_step = i => {
+          evar_conv_x_rec(
+            flags,
+            env,
+            i,
+            CUMUL,
+            ty,
+            @engine.Vars::substl(ksb.to_array(), b),
+          )
+        }
         ks = ks.prepend(t2)
         m = m - 1
       } else {
@@ -1680,46 +1785,56 @@ fn conv_record(
       None => []
       Some(params1) =>
         [
-          i => ise_list2(
-            i,
-            (ip, x1, x) => evar_conv_x_rec(
+          i => {
+            ise_list2(
+              i,
+              (ip, x1, x) => {
+                evar_conv_x_rec(
+                  flags,
+                  env,
+                  ip,
+                  CONV,
+                  x1,
+                  @engine.Vars::substl(ksa, x),
+                )
+              },
+              params1,
+              params,
+            )
+          },
+        ]
+    }
+    let steps : Array[IseStep] = [
+      i => {
+        ise_list2(
+          i,
+          (ip, u1, u) => {
+            evar_conv_x_rec(
               flags,
               env,
               ip,
               CONV,
-              x1,
-              @engine.Vars::substl(ksa, x),
-            ),
-            params1,
-            params,
-          ),
-        ]
-    }
-    let steps : Array[IseStep] = [
-      i => ise_list2(
-        i,
-        (ip, u1, u) => evar_conv_x_rec(
-          flags,
-          env,
-          ip,
-          CONV,
-          u1,
-          @engine.Vars::substl(ksa, u),
-        ),
-        us2,
-        us,
-      ),
+              u1,
+              @engine.Vars::substl(ksa, u),
+            )
+          },
+          us2,
+          us,
+        )
+      },
       i => evar_conv_x_rec(flags, env, i, CONV, c1, app),
       i => exact_ise_stack2(env, i, conv_f, sk1, sk2),
       test_step,
-      i => evar_conv_x_rec(
-        flags,
-        env,
-        i,
-        CONV,
-        h2,
-        @engine.decompose_app_e(i, @engine.Vars::substl(ksa, h1)).0,
-      ),
+      i => {
+        evar_conv_x_rec(
+          flags,
+          env,
+          i,
+          CONV,
+          h2,
+          @engine.decompose_app_e(i, @engine.Vars::substl(ksa, h1)).0,
+        )
+      },
     ]
     let all_steps = unif_params.copy()
     all_steps.append(steps)
@@ -1727,9 +1842,11 @@ fn conv_record(
   } else {
     UnifFailure(evd, NotSameHead) // dummy
   }
-  debug_canonical_unification(() => match result {
-    Success(_) => @lib.str("canonical projection solved")
-    UnifFailure(_) => @lib.str("canonical projection failed")
+  debug_canonical_unification(() => {
+    match result {
+      Success(_) => @lib.str("canonical projection solved")
+      UnifFailure(_) => @lib.str("canonical projection failed")
+    }
   })
   result
 }
@@ -1770,18 +1887,24 @@ fn eta_constructor(
                     u,
                     @engine.ERelevance::make(r),
                   )
-                  @engine.mk_proj({ repr: p, unfolded: false }, r, term)
+                  @engine.mk_proj({ repr: p, unfolded: false, }, r, term)
                 }),
               )
             }
-            let f = (i : @engine.EvarMap, t1 : @kernel.Constr, t2 : @kernel.Constr) => evar_conv_x_rec(
-              { ..flags, with_cs: false },
-              env,
-              i,
-              CONV,
-              t1,
-              t2,
-            )
+            let f = (
+              i : @engine.EvarMap,
+              t1 : @kernel.Constr,
+              t2 : @kernel.Constr,
+            ) => {
+              evar_conv_x_rec(
+                { ..flags, with_cs: false, },
+                env,
+                i,
+                CONV,
+                t1,
+                t2,
+              )
+            }
             ise_list2(evd, f, l1p, l2p)
           }
       }
@@ -1794,7 +1917,7 @@ fn eta_constructor(
 /// [evar_eqappr_x ?rhs_is_already_stuck flags env evd pbty keys
 /// lastUnfolded orig appr1 appr2] (exposed for debugging).
 pub fn evar_eqappr_x(
-  rhs_is_already_stuck? : Bool = false,
+  rhs_is_already_stuck~ : Bool = false,
   flags : UnifyFlags,
   env : @kernel.Env,
   evd : @engine.EvarMap,
@@ -1830,14 +1953,16 @@ fn evar_conv_x_debug(
   term1 : @kernel.Constr,
   term2 : @kernel.Constr,
 ) -> UnificationResult raise {
-  debug_unification(() => @lib.str("Starting unification:") +
+  debug_unification(() => {
+    @lib.str("Starting unification:") +
     @lib.spc() +
     @engine.Internal::print_constr_env(env, evd, term1) +
     (match pbty {
       CONV => @lib.strbrk(" =~= ")
       CUMUL => @lib.strbrk(" <~= ")
     }) +
-    @engine.Internal::print_constr_env(env, evd, term2))
+    @engine.Internal::print_constr_env(env, evd, term2)
+  })
   let res = evar_conv_x_rec(flags, env, evd, pbty, term1, term2)
   debug_unification(() => {
     let success = match res {
@@ -1860,24 +1985,24 @@ pub fn evar_unify(
   term1 : @kernel.Constr,
   term2 : @kernel.Constr,
 ) -> UnificationResult raise {
-  (conv_fun((flags, env, evd, pbty, t1, t2) => evar_conv_x_debug(
-    flags, env, evd, pbty, t1, t2,
-  )))(flags, kind, env, evd, pbty, term1, term2)
+  conv_fun((flags, env, evd, pbty, t1, t2) => {
+    evar_conv_x_debug(flags, env, evd, pbty, t1, t2)
+  })(flags, kind, env, evd, pbty, term1, term2)
 }
 
 ///|
 /// [evar_unify] as an [Evarsolve.unifier] value.
 fn evar_unify_unifier() -> Unifier {
-  (flags, kind, env, evd, pbty, t1, t2) => evar_unify(
-    flags, kind, env, evd, pbty, t1, t2,
-  )
+  (flags, kind, env, evd, pbty, t1, t2) => {
+    evar_unify(flags, kind, env, evd, pbty, t1, t2)
+  }
 }
 
 ///|
 /// [evar_conv_hook]
-let evar_conv_hook : Ref[UnifyFun] = Ref((flags, env, evd, pbty, t1, t2) => evar_conv_x_debug(
-  flags, env, evd, pbty, t1, t2,
-))
+let evar_conv_hook : Ref[UnifyFun] = Ref((flags, env, evd, pbty, t1, t2) => {
+  evar_conv_x_debug(flags, env, evd, pbty, t1, t2)
+})
 
 ///|
 /// [set_evar_conv f]: override the default [evar_conv_x] algorithm.

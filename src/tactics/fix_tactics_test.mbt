@@ -3,7 +3,7 @@
 
 ///|
 fn fixtac_test_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
@@ -53,7 +53,11 @@ fn fixtac_test_stream() -> @kernel.Constr raise {
             mind_entry_arity: @kernel.mk_set,
             mind_entry_consnames: ["fixtac_scons"],
             mind_entry_lc: [
-              Prod(fixtac_test_na("h"), nat, Prod(fixtac_test_na("t"), Rel(2), Rel(3))),
+              Prod(
+                fixtac_test_na("h"),
+                nat,
+                Prod(fixtac_test_na("t"), Rel(2), Rel(3)),
+              ),
             ],
           },
         ],
@@ -62,7 +66,7 @@ fn fixtac_test_stream() -> @kernel.Constr raise {
         mind_entry_private: None,
       }
       let (kn, _) = @library.Global::add_mind("fixtac_stream", entry)
-      let i : @kernel.Inductive = { mind: kn, idx: 0 }
+      let i : @kernel.Inductive = { mind: kn, idx: 0, }
       fixtac_test_stream_ind.val = Some(i)
       @kernel.mk_ind(i)
     }
@@ -103,13 +107,17 @@ fn fixtac_test_run(
 fn fixtac_test_hyps(pr : @proofs.Proof) -> String raise {
   let { goals, sigma, .. } = pr.data()
   goals
-  .map(g => @engine.evar_context(sigma.find_undefined(g))
-    .map(d => match d {
-      NLocalAssum(id, _, _) | NLocalDef(id, _, _, _) => id
+  .map(g => {
+    @engine.evar_context(sigma.find_undefined(g))
+    .map(d => {
+      match d {
+        NLocalAssum(id, _, _) | NLocalDef(id, _, _, _) => id
+      }
     })
     .rev()
     .to_array()
-    .join(" "))
+    .join(" ")
+  })
   .to_array()
   .join(" | ")
 }
@@ -134,7 +142,7 @@ test "fix_tactics: fix" {
     content="true",
   )
   match pr.partial_proof() {
-    More(Fix({ recindxs, index, decl }), tail=Empty) => {
+    More(Fix({ recindxs, index, decl, }), tail=Empty) => {
       assert_eq(recindxs, [0])
       inspect(index, content="0")
       inspect(decl.names[0].name is Name("f"), content="true")
@@ -166,7 +174,7 @@ test "fix_tactics: mutual_fix" {
   inspect(pr.data().goals.length(), content="2")
   inspect(fixtac_test_hyps(pr), content="f g | f g")
   match pr.partial_proof() {
-    More(Fix({ recindxs, index, decl }), tail=Empty) => {
+    More(Fix({ recindxs, index, decl, }), tail=Empty) => {
       assert_eq(recindxs, [0, 0])
       inspect(index, content="0")
       inspect(decl.names.length(), content="2")
@@ -180,13 +188,17 @@ test "fix_tactics: mutual_fix" {
 test "fix_tactics: fix errors" {
   ignore(tt_setup())
   let goal = fixtac_test_goal()
-  let msg = (goal : @kernel.Constr, tac : @engine.Tactic[Unit]) => match
-    fixtac_test_run(goal, tac) {
-    Ok(_) => "no error"
-    Err(msg) => msg
+  let msg = (goal : @kernel.Constr, tac : @engine.Tactic[Unit]) => {
+    match fixtac_test_run(goal, tac) {
+      Ok(_) => "no error"
+      Err(msg) => msg
+    }
   }
   inspect(msg(goal, @tactics.fix("f", 2)), content="Not enough products.")
-  inspect(msg(fixtac_test_true(), @tactics.fix("f", 1)), content="Not enough products.")
+  inspect(
+    msg(fixtac_test_true(), @tactics.fix("f", 1)),
+    content="Not enough products.",
+  )
   let not_ind = @kernel.Constr::Prod(
     fixtac_test_na("P"),
     @kernel.mk_prop,
@@ -221,7 +233,7 @@ test "fix_tactics: cofix" {
   inspect(pr.data().goals.length(), content="1")
   inspect(fixtac_test_hyps(pr), content="s")
   match pr.partial_proof() {
-    More(CoFix({ index, decl }), tail=Empty) => {
+    More(CoFix({ index, decl, }), tail=Empty) => {
       inspect(index, content="0")
       inspect(decl.names[0].name is Name("s"), content="true")
       inspect(@kernel.eq_constr(decl.types[0], stream), content="true")
@@ -229,7 +241,11 @@ test "fix_tactics: cofix" {
     _ => fail("expected a cofixpoint")
   }
   // a product ending in a coinductive type
-  let goal2 = @kernel.Constr::Prod(fixtac_test_na("n"), fixtac_test_nat(), stream)
+  let goal2 = @kernel.Constr::Prod(
+    fixtac_test_na("n"),
+    fixtac_test_nat(),
+    stream,
+  )
   let pr2 = match
     fixtac_test_run(
       goal2,
@@ -239,10 +255,11 @@ test "fix_tactics: cofix" {
     Err(msg) => fail(msg)
   }
   inspect(fixtac_test_hyps(pr2), content="s t | s t")
-  let msg = (goal : @kernel.Constr, tac : @engine.Tactic[Unit]) => match
-    fixtac_test_run(goal, tac) {
-    Ok(_) => "no error"
-    Err(msg) => msg
+  let msg = (goal : @kernel.Constr, tac : @engine.Tactic[Unit]) => {
+    match fixtac_test_run(goal, tac) {
+      Ok(_) => "no error"
+      Err(msg) => msg
+    }
   }
   inspect(
     msg(fixtac_test_nat(), @tactics.cofix("s")),

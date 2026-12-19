@@ -5,20 +5,20 @@
 // types: StringPred OpenFilter ExportObj AlgebraicObjects KeepObjects EscapeObjects Locality ExtendedGlobalReference FullPath ImportStatus OptionLocality DefinitionScope
 
 ///|
-pub impl @clib.VoCodec for StringPred with vo_encode(self, w) {
+pub impl @clib.VoCodec for StringPred with fn vo_encode(self, w) {
   @clib.vo_encode(self.finite, w)
   @clib.vo_encode(self.set, w)
 }
 
 ///|
-pub impl @clib.VoCodec for StringPred with vo_decode(r) {
+pub impl @clib.VoCodec for StringPred with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  StringPred::{ finite: a0, set: a1 }
+  StringPred::{ finite: a0, set: a1, }
 }
 
 ///|
-pub impl @clib.VoCodec for OpenFilter with vo_encode(self, w) {
+pub impl @clib.VoCodec for OpenFilter with fn vo_encode(self, w) {
   match self {
     OpenFilter::Unfiltered => w.tag(0)
     OpenFilter::Filtered(a0) => {
@@ -29,7 +29,7 @@ pub impl @clib.VoCodec for OpenFilter with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for OpenFilter with vo_decode(r) {
+pub impl @clib.VoCodec for OpenFilter with fn vo_decode(r) {
   match r.tag() {
     0 => OpenFilter::Unfiltered
     1 => {
@@ -41,18 +41,18 @@ pub impl @clib.VoCodec for OpenFilter with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for ExportObj with vo_encode(self, w) {
+pub impl @clib.VoCodec for ExportObj with fn vo_encode(self, w) {
   @clib.vo_encode(self.mpl, w)
 }
 
 ///|
-pub impl @clib.VoCodec for ExportObj with vo_decode(r) {
+pub impl @clib.VoCodec for ExportObj with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
-  ExportObj::{ mpl: a0 }
+  ExportObj::{ mpl: a0, }
 }
 
 ///|
-pub impl @clib.VoCodec for AlgebraicObjects with vo_encode(self, w) {
+pub impl @clib.VoCodec for AlgebraicObjects with fn vo_encode(self, w) {
   match self {
     AlgebraicObjects::Objs(a0) => {
       w.tag(0)
@@ -67,7 +67,7 @@ pub impl @clib.VoCodec for AlgebraicObjects with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for AlgebraicObjects with vo_decode(r) {
+pub impl @clib.VoCodec for AlgebraicObjects with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -83,29 +83,29 @@ pub impl @clib.VoCodec for AlgebraicObjects with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for KeepObjects with vo_encode(self, w) {
+pub impl @clib.VoCodec for KeepObjects with fn vo_encode(self, w) {
   @clib.vo_encode(self.keep_objects, w)
 }
 
 ///|
-pub impl @clib.VoCodec for KeepObjects with vo_decode(r) {
+pub impl @clib.VoCodec for KeepObjects with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
-  KeepObjects::{ keep_objects: a0 }
+  KeepObjects::{ keep_objects: a0, }
 }
 
 ///|
-pub impl @clib.VoCodec for EscapeObjects with vo_encode(self, w) {
+pub impl @clib.VoCodec for EscapeObjects with fn vo_encode(self, w) {
   @clib.vo_encode(self.escape_objects, w)
 }
 
 ///|
-pub impl @clib.VoCodec for EscapeObjects with vo_decode(r) {
+pub impl @clib.VoCodec for EscapeObjects with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
-  EscapeObjects::{ escape_objects: a0 }
+  EscapeObjects::{ escape_objects: a0, }
 }
 
 ///|
-pub impl @clib.VoCodec for Locality with vo_encode(self, w) {
+pub impl @clib.VoCodec for Locality with fn vo_encode(self, w) {
   match self {
     Locality::Local => w.tag(0)
     Locality::Export => w.tag(1)
@@ -114,7 +114,7 @@ pub impl @clib.VoCodec for Locality with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for Locality with vo_decode(r) {
+pub impl @clib.VoCodec for Locality with fn vo_decode(r) {
   match r.tag() {
     0 => Locality::Local
     1 => Locality::Export
@@ -124,7 +124,7 @@ pub impl @clib.VoCodec for Locality with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for ExtendedGlobalReference with vo_encode(self, w) {
+pub impl @clib.VoCodec for ExtendedGlobalReference with fn vo_encode(self, w) {
   match self {
     ExtendedGlobalReference::TrueGlobal(a0) => {
       w.tag(0)
@@ -138,7 +138,7 @@ pub impl @clib.VoCodec for ExtendedGlobalReference with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for ExtendedGlobalReference with vo_decode(r) {
+pub impl @clib.VoCodec for ExtendedGlobalReference with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -153,20 +153,20 @@ pub impl @clib.VoCodec for ExtendedGlobalReference with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for FullPath with vo_encode(self, w) {
+pub impl @clib.VoCodec for FullPath with fn vo_encode(self, w) {
   @clib.vo_encode(self.dirpath, w)
   @clib.vo_encode(self.basename, w)
 }
 
 ///|
-pub impl @clib.VoCodec for FullPath with vo_decode(r) {
+pub impl @clib.VoCodec for FullPath with fn vo_decode(r) {
   let a0 = @clib.vo_decode(r)
   let a1 = @clib.vo_decode(r)
-  FullPath::{ dirpath: a0, basename: a1 }
+  FullPath::{ dirpath: a0, basename: a1, }
 }
 
 ///|
-pub impl @clib.VoCodec for ImportStatus with vo_encode(self, w) {
+pub impl @clib.VoCodec for ImportStatus with fn vo_encode(self, w) {
   match self {
     ImportStatus::ImportDefaultBehavior => w.tag(0)
     ImportStatus::ImportNeedQualified => w.tag(1)
@@ -174,7 +174,7 @@ pub impl @clib.VoCodec for ImportStatus with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for ImportStatus with vo_decode(r) {
+pub impl @clib.VoCodec for ImportStatus with fn vo_decode(r) {
   match r.tag() {
     0 => ImportStatus::ImportDefaultBehavior
     1 => ImportStatus::ImportNeedQualified
@@ -183,7 +183,7 @@ pub impl @clib.VoCodec for ImportStatus with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for OptionLocality with vo_encode(self, w) {
+pub impl @clib.VoCodec for OptionLocality with fn vo_encode(self, w) {
   match self {
     OptionLocality::OptDefault => w.tag(0)
     OptionLocality::OptLocal => w.tag(1)
@@ -193,7 +193,7 @@ pub impl @clib.VoCodec for OptionLocality with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for OptionLocality with vo_decode(r) {
+pub impl @clib.VoCodec for OptionLocality with fn vo_decode(r) {
   match r.tag() {
     0 => OptionLocality::OptDefault
     1 => OptionLocality::OptLocal
@@ -204,7 +204,7 @@ pub impl @clib.VoCodec for OptionLocality with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for DefinitionScope with vo_encode(self, w) {
+pub impl @clib.VoCodec for DefinitionScope with fn vo_encode(self, w) {
   match self {
     DefinitionScope::Discharge => w.tag(0)
     DefinitionScope::Global(a0) => {
@@ -215,7 +215,7 @@ pub impl @clib.VoCodec for DefinitionScope with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for DefinitionScope with vo_decode(r) {
+pub impl @clib.VoCodec for DefinitionScope with fn vo_decode(r) {
   match r.tag() {
     0 => DefinitionScope::Discharge
     1 => {

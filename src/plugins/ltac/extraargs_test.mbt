@@ -257,7 +257,7 @@ test "extraargs: generic quotations" {
     "let x := in_clause:(H |- *) in idtac", "let x := strategy_level:(opaque) in idtac",
     "let x := lconstr:(fun y => y) in idtac",
   ]
-  let out = StringBuilder::new()
+  let out = StringBuilder::StringBuilder()
   for s in cases {
     out.write_string(s + " => " + eargs_test_ltac(s) + "\n")
   }

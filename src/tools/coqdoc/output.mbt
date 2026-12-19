@@ -77,35 +77,35 @@ let is_keyword : (String) -> Bool = build_table([
   "Instance", "Global Instance", "Class", "Instantiation", "goal", "goals", "vm_compute",
   "Opaque", "Transparent", "Time", "Extraction", "Extract", "Variant",
   // Program
-  "Program Definition", "Program Example", "Program Fixpoint", "Program Lemma", "Obligation",
-  "Obligations", "Solve", "using", "Next Obligation", "Next", "Program Instance", "Equations",
-  "Equations_nocomp",
+   "Program Definition", "Program Example", "Program Fixpoint", "Program Lemma",
+  "Obligation", "Obligations", "Solve", "using", "Next Obligation", "Next", "Program Instance",
+  "Equations", "Equations_nocomp",
   // rocq terms
-  "forall", "match", "as", "in", "return", "with", "end", "let", "fun", "if", "then",
-  "else", "Prop", "Set", "Type", ":=", "where", "struct", "wf", "measure", "fix", "cofix",
-  "is",
+   "forall", "match", "as", "in", "return", "with", "end", "let", "fun", "if", "then",
+  "else", "Prop", "Set", "Type", ":=", "where", "struct", "wf", "measure", "fix",
+  "cofix", "is",
   // Ltac
-  "before", "after", "constr", "ltac", "goal", "context", "beta", "delta", "iota",
+   "before", "after", "constr", "ltac", "goal", "context", "beta", "delta", "iota",
   "zeta", "lazymatch", "type", "of", "rec",
   // Notations
-  "level", "associativity", "no",
+   "level", "associativity", "no",
 ])
 
 ///|
 let is_tactic : (String) -> Bool = build_table([
-  "intro", "intros", "apply", "rewrite", "refine", "case", "clear", "injection", "progress",
-  "setoid_rewrite", "left", "right", "constructor", "econstructor", "decide equality",
-  "abstract", "exists", "cbv", "simple destruct", "info", "field", "specialize", "evar",
-  "solve", "instantiate", "info_auto", "info_eauto", "quote", "eexact", "autorewrite",
+  "intro", "intros", "apply", "rewrite", "refine", "case", "clear", "injection",
+  "progress", "setoid_rewrite", "left", "right", "constructor", "econstructor", "decide equality",
+  "abstract", "exists", "cbv", "simple destruct", "info", "field", "specialize",
+  "evar", "solve", "instantiate", "info_auto", "info_eauto", "quote", "eexact", "autorewrite",
   "destruct", "destruction", "destruct_call", "dependent", "elim", "extensionality",
-  "f_equal", "generalize", "generalize_eqs", "generalize_eqs_vars", "induction", "rename",
-  "move", "set", "assert", "do", "repeat", "cut", "assumption", "exact", "split", "subst",
-  "try", "discriminate", "simpl", "unfold", "red", "compute", "at", "in", "by", "reflexivity",
-  "symmetry", "transitivity", "replace", "setoid_replace", "inversion", "inversion_clear",
-  "pattern", "intuition", "congruence", "fail", "fresh", "trivial", "tauto", "firstorder",
-  "ring", "clapply", "program_simpl", "program_simplify", "eapply", "auto", "eauto",
-  "change", "fold", "hnf", "lazy", "simple", "eexists", "debug", "idtac", "first",
-  "type of", "pose", "eval", "instantiate", "until",
+  "f_equal", "generalize", "generalize_eqs", "generalize_eqs_vars", "induction",
+  "rename", "move", "set", "assert", "do", "repeat", "cut", "assumption", "exact",
+  "split", "subst", "try", "discriminate", "simpl", "unfold", "red", "compute", "at",
+  "in", "by", "reflexivity", "symmetry", "transitivity", "replace", "setoid_replace",
+  "inversion", "inversion_clear", "pattern", "intuition", "congruence", "fail", "fresh",
+  "trivial", "tauto", "firstorder", "ring", "clapply", "program_simpl", "program_simplify",
+  "eapply", "auto", "eauto", "change", "fold", "hnf", "lazy", "simple", "eexists",
+  "debug", "idtac", "first", "type of", "pose", "eval", "instantiate", "until",
 ])
 
 // Current Rocq module
@@ -135,7 +135,7 @@ fn set_module(m : String, sub : String?) -> Unit {
 // Common to both LaTeX and HTML
 
 ///|
-let item_level : Ref[Int] = Ref(0)
+let item_level : Ref[Int32] = Ref(0)
 
 ///|
 let in_doc : Ref[Bool] = Ref(false)
@@ -177,10 +177,12 @@ let token_tree_html : Ref[TTree] = Ref(empty_ttree)
 
 ///|
 fn initialize_tex_html() -> Unit {
-  let if_utf8 = (x : String) => if prefs.val.encoding.utf8 {
-    Some(bs(x))
-  } else {
-    None
+  let if_utf8 = (x : String) => {
+    if prefs.val.encoding.utf8 {
+      Some(bs(x))
+    } else {
+      None
+    }
   }
   let l : Array[(String, String, String?)] = [
     ("*", "\\ensuremath{\\times}", if_utf8("×")),
@@ -240,7 +242,7 @@ fn out_remove_printing_token(s : String) -> Unit {
 ///|
 priv enum TocEntry {
   TocLibrary(String, String?)
-  TocSection(Int, () -> Unit raise, String)
+  TocSection(Int32, () -> Unit raise, String)
 }
 
 ///|
@@ -252,7 +254,7 @@ fn add_toc_entry(e : TocEntry) -> Unit {
 }
 
 ///|
-let label_counter : Ref[Int] = Ref(0)
+let label_counter : Ref[Int32] = Ref(0)
 
 ///|
 fn new_label() -> String {
@@ -358,10 +360,7 @@ fn out_start_coq() -> Unit {
 fn out_end_coq() -> Unit {
   match prefs.val.targetlang {
     LaTeX => output_string("\\end{coqdoccode}\n")
-    HTML =>
-      if !prefs.val.raw_comments {
-        output_string("</div>\n")
-      }
+    HTML => if !prefs.val.raw_comments { output_string("</div>\n") }
     TeXmacs | Raw => ()
     AlectryonMarkdown => output_string("```\n")
   }
@@ -422,16 +421,16 @@ fn out_end_inline_coq_block() -> Unit {
 }
 
 ///|
-fn out_indentation(n : Int) -> Unit {
+fn out_indentation(n : Int32) -> Unit {
   match prefs.val.targetlang {
     LaTeX => latex_indentation(n)
     HTML =>
-      for _ in 1..=n {
+      for _ in 1..<=n {
         output_string("&nbsp;")
       }
     TeXmacs => ()
     AlectryonMarkdown | Raw =>
-      for _ in 1..=n {
+      for _ in 1..<=n {
         output_string(" ")
       }
   }
@@ -464,7 +463,7 @@ fn out_empty_line_of_code() -> Unit {
 }
 
 ///|
-fn out_section(lev : Int, f : () -> Unit raise) -> Unit raise {
+fn out_section(lev : Int32, f : () -> Unit raise) -> Unit raise {
   match prefs.val.targetlang {
     LaTeX => latex_section(lev, f)
     HTML => html_section(lev, f)
@@ -498,13 +497,13 @@ fn out_section(lev : Int, f : () -> Unit raise) -> Unit raise {
 }
 
 ///|
-fn out_item(n : Int) -> Unit {
+fn out_item(n : Int32) -> Unit {
   match prefs.val.targetlang {
     LaTeX => latex_item(n)
     HTML => html_item(n)
     TeXmacs => texmacs_item(n)
     AlectryonMarkdown => {
-      for _ in 1..=((n - 1) * 2) {
+      for _ in 1..<=((n - 1) * 2) {
         output_string(" ")
       }
       if n % 2 == 1 {
@@ -528,7 +527,7 @@ fn out_stop_item() -> Unit {
 }
 
 ///|
-fn out_reach_item_level(n : Int) -> Unit {
+fn out_reach_item_level(n : Int32) -> Unit {
   match prefs.val.targetlang {
     LaTeX => latex_reach_item_level(n)
     HTML => html_reach_item_level(n)
@@ -568,7 +567,7 @@ fn out_char(c : Char) -> Unit {
 }
 
 ///|
-fn out_keyword(s : String, loc : Int) -> Unit {
+fn out_keyword(s : String, loc : Int32) -> Unit {
   match prefs.val.targetlang {
     LaTeX => latex_keyword(s, loc)
     HTML => html_keyword(s, loc)
@@ -578,7 +577,7 @@ fn out_keyword(s : String, loc : Int) -> Unit {
 }
 
 ///|
-fn out_ident(s : String, loc : Int?) -> Unit raise {
+fn out_ident(s : String, loc : Int32?) -> Unit raise {
   match prefs.val.targetlang {
     LaTeX => latex_ident(s, loc)
     HTML => html_ident(s, loc)
@@ -588,7 +587,7 @@ fn out_ident(s : String, loc : Int?) -> Unit raise {
 }
 
 ///|
-fn out_sublexer(c : Char, loc : Int) -> Unit raise {
+fn out_sublexer(c : Char, loc : Int32) -> Unit raise {
   match prefs.val.targetlang {
     LaTeX => latex_sublexer(c, loc)
     HTML => html_sublexer(c, loc)
@@ -890,13 +889,13 @@ fn out_stop_quote() -> Unit {
 
 ///|
 fn inf_rule_dumb(
-  assumptions : Array[(Int, String)],
-  middle : (Int, String, String?),
-  conclusions : Array[(Int, String)],
+  assumptions : Array[(Int32, String)],
+  middle : (Int32, String, String?),
+  conclusions : Array[(Int32, String)],
 ) -> Unit {
   let (midsp, midln, midnm) = middle
   out_start_verbatim(false)
-  let dumb_line = (sp : Int, ln : String) => {
+  let dumb_line = (sp : Int32, ln : String) => {
     let s = string_make(sp, ' ') + ln
     for i in 0..<s.length() {
       out_char(bch(s, i))
@@ -924,9 +923,9 @@ fn inf_rule_dumb(
 /// [inf_rule assumptions (midsp, midln, midnm) conclusions]: outputs an
 /// inference rule in one go.
 fn out_inf_rule(
-  assumptions : Array[(Int, String)],
-  middle : (Int, String, String?),
-  conclusions : Array[(Int, String)],
+  assumptions : Array[(Int32, String)],
+  middle : (Int32, String, String?),
+  conclusions : Array[(Int32, String)],
 ) -> Unit {
   match prefs.val.targetlang {
     HTML => html_inf_rule(assumptions, middle, conclusions)

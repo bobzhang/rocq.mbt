@@ -19,10 +19,10 @@
 
 ///|
 /// [Dag.Property.t]: a cluster of nodes, with some data.
-pub struct DagProperty[N, D] {
-  priv data : D
-  priv uid : Int32
-  priv having_it : @sorted_set.SortedSet[N]
+struct DagProperty[N, D] {
+  data : D
+  uid : Int32
+  having_it : @sorted_set.SortedSet[N]
 }
 
 ///|
@@ -65,10 +65,10 @@ pub fn[N, D] DagProperty::having_it(
 
 ///|
 /// [('edge, 'info, 'data) Dag.t]
-pub struct Dag[N, E, I, D] {
-  priv graph : @sorted_map.SortedMap[N, @list.List[(N, E)]]
-  priv properties : @sorted_map.SortedMap[N, @list.List[DagProperty[N, D]]]
-  priv infos : @sorted_map.SortedMap[N, I]
+struct Dag[N, E, I, D] {
+  graph : @sorted_map.SortedMap[N, @list.List[(N, E)]]
+  properties : @sorted_map.SortedMap[N, @list.List[DagProperty[N, D]]]
+  infos : @sorted_map.SortedMap[N, I]
 }
 
 ///|
@@ -181,13 +181,13 @@ pub fn[N : Compare, E, I, D] Dag::create_property(
   data : D,
 ) -> Dag[N, E, I, D] {
   dag_clid.val += 1
-  let having_it = l.rev_fold(init=@sorted_set.SortedSet::empty(), (s, x) => {
-    s.insert(x)
-  })
+  let having_it = l
+    .rev()
+    .fold(init=@sorted_set.SortedSet::empty(), (s, x) => s.insert(x))
   let property = { data, uid: dag_clid.val, having_it, }
-  let properties = l.rev_fold(init=self.properties, (ps, x) => {
-    dag_map_add_list(x, property, ps)
-  })
+  let properties = l
+    .rev()
+    .fold(init=self.properties, (ps, x) => dag_map_add_list(x, property, ps))
   { ..self, properties, }
 }
 

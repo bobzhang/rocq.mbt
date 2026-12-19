@@ -16,7 +16,7 @@ fn ssreq_simplintac(
   rdx : @ssrmatching.Pattern?,
   sim : SsrSimpl,
 ) -> @engine.Tactic[Unit] {
-  let simptac = (m : Int) => {
+  let simptac = (m : Int32) => {
     @engine.Goal::enter(gl => {
       if m != -1 {
         if rdx is Some(_) {
@@ -37,17 +37,9 @@ fn ssreq_simplintac(
           us : @engine.UState,
           c : @kernel.Constr,
           _ : @kernel.Constr,
-          _ : Int,
+          _ : Int32,
         ) => {
-          (
-            red_safe(
-              (e, s, c) => @pretyping.simpl(e, s, c),
-              env,
-              sigma0,
-              c,
-            ),
-            us,
-          )
+          (red_safe((e, s, c) => @pretyping.simpl(e, s, c), env, sigma0, c), us)
         }
         convert_concl_no_check(
           @ssrmatching.eval_pattern(
@@ -183,13 +175,11 @@ fn ssreq_unfoldintac(
       Const(c, _) if const_ => @pretyping.PrimitiveProjections::find_opt(c)
       _ => None
     }
-    let (unfold, conclude) : (
-      @ssrmatching.Subst,
-      () -> Unit raise,
-    ) = match (ssreq_classify_pattern(rdx), prim_proj) {
+    let (unfold, conclude) : (@ssrmatching.Subst, () -> Unit raise) = match
+      (ssreq_classify_pattern(rdx), prim_proj) {
       (None, Some(p)) => {
         // A [Const] pattern never matches [Proj] nodes, so unfold directly.
-        let occs : @pretyping.OccurrencesGen[Int] = match occ {
+        let occs : @pretyping.OccurrencesGen[Int32] = match occ {
           None | Some((false, Empty)) => AllOccurrences
           Some((false, l)) => OnlyOccurrences(l)
           Some((true, Empty)) => NoOccurrences
@@ -211,7 +201,7 @@ fn ssreq_unfoldintac(
         )
       }
       (None, None) => {
-        let rigid = (ev : Int) => sigma0.mem(ev)
+        let rigid = (ev : Int32) => sigma0.mem(ev)
         let u = @ssrmatching.mk_tpattern(
           env0,
           rigid~,
@@ -322,7 +312,9 @@ fn ssreq_unfoldintac(
               )
               let t_ = fs(sigma_, t)
               let c_ = @pretyping.unfoldn(
-                @list.List([(AllOccurrences, ssreq_get_evalref(env, sigma_, t_))]),
+                @list.List([
+                  (AllOccurrences, ssreq_get_evalref(env, sigma_, t_)),
+                ]),
                 env,
                 sigma_,
                 t_,
@@ -370,7 +362,7 @@ fn ssreq_foldtac(
       ssreq_classify_pattern(rdx) {
       None => {
         let ut = red_product_skip_id(env0, sigma, t)
-        let rigid = (ev : Int) => sigma0.mem(ev)
+        let rigid = (ev : Int32) => sigma0.mem(ev)
         let ut = @ssrmatching.mk_tpattern(
           rigid~,
           env0,
@@ -542,16 +534,15 @@ fn ssreq_pirrel_rewrite(
   ) raise,
 ) -> @engine.Tactic[Unit] {
   let (sigma, c) = sc
-  let map_redex : (
-    @kernel.Env,
+  let map_redex : (@kernel.Env, @engine.EvarMap, @kernel.Constr, @kernel.Constr) -> (
     @engine.EvarMap,
     @kernel.Constr,
-    @kernel.Constr,
-  ) -> (@engine.EvarMap, @kernel.Constr) raise = match map_redex {
+  ) raise = match map_redex {
     Some(f) => f
-    None => (env, sigma, before, after) => {
-      ssreq_id_map_redex(env, sigma, before, after)
-    }
+    None =>
+      (env, sigma, before, after) => {
+        ssreq_id_map_redex(env, sigma, before, after)
+      }
   }
   @engine.Goal::enter(gl => {
     let env = gl.env()
@@ -668,7 +659,7 @@ fn ssreq_pirrel_rewrite(
               fn aux(
                 env : @kernel.Env,
                 t : @kernel.Constr,
-                n : Int,
+                n : Int32,
               ) -> @list.List[@kernel.Name] raise {
                 if n == 0 {
                   return @list.List([])
@@ -697,11 +688,11 @@ fn ssreq_pirrel_rewrite(
               let evs = @engine.undefined_evars_of_term(sigma, t).to_array()
               let open_evs = evs.filter(k => {
                 !(@pretyping.get_sort_quality_of(
-                    env,
-                    sigma,
-                    @engine.evar_concl(sigma.find_undefined(k)),
-                  )
-                  is QConstant(QProp))
+                  env,
+                  sigma,
+                  @engine.evar_concl(sigma.find_undefined(k)),
+                )
+                is QConstant(QProp))
               })
               if !open_evs.is_empty() {
                 Some(name)
@@ -909,14 +900,12 @@ fn ssreq_lz_setoid_relation(env : @kernel.Env) -> @kernel.Constr? raise {
   match ssreq_last_srel.val {
     Some((env_, srel)) if physical_equal(env_, env) => srel
     _ => {
-      let srel = try {
-        Some(
-          @engine.constr_of_monomorphic_global(
-            @library.Global::env(),
-            @library.lib_ref("rewrite.prop.RewriteRelation"),
-          ),
-        )
-      } catch {
+      let srel = Some(
+        @engine.constr_of_monomorphic_global(
+          @library.Global::env(),
+          @library.lib_ref("rewrite.prop.RewriteRelation"),
+        ),
+      ) catch {
         e if @lib.CErrors::noncritical(e) => None
         e => raise e
       }
@@ -932,9 +921,7 @@ type SsreqIsSetoid = (@engine.EvarMap, @kernel.Constr, Array[@kernel.Constr]) ->
 
 ///|
 /// [ssr_is_setoid env]: the test of setoid relations in [env].
-fn ssreq_ssr_is_setoid_fn(
-  env : @kernel.Env,
-) -> SsreqIsSetoid raise {
+fn ssreq_ssr_is_setoid_fn(env : @kernel.Env) -> SsreqIsSetoid raise {
   match ssreq_lz_setoid_relation(env) {
     None => (_, _, _) => false
     Some(_srel) =>
@@ -981,7 +968,7 @@ fn ssreq_closed0_check(
 ///|
 /// [dir_org d]: the index of the left-hand side of an equation in the given
 /// direction (1 for [L2R], 2 for [R2L]).
-pub fn dir_org(d : SsrDir) -> Int {
+pub fn dir_org(d : SsrDir) -> Int32 {
   match d {
     L2R => 1
     R2L => 2
@@ -990,7 +977,7 @@ pub fn dir_org(d : SsrDir) -> Int {
 
 ///|
 /// [Array.sub a ofs len]
-fn[A] ssreq_array_sub(a : Array[A], ofs : Int, len : Int) -> Array[A] raise {
+fn[A] ssreq_array_sub(a : Array[A], ofs : Int32, len : Int32) -> Array[A] raise {
   if ofs < 0 || len < 0 || ofs > a.length() - len {
     raise @clib.InvalidArgument("Array.sub")
   }
@@ -1021,7 +1008,7 @@ fn ssreq_rwprocess_rule(
       r : @kernel.Constr,
       t0 : @kernel.Constr,
       rs : @list.List[(SsrDir, @kernel.Constr, @kernel.Constr, @kernel.Constr)],
-      red : Int,
+      red : Int32,
     ) -> (
       @engine.EvarMap,
       @list.List[(SsrDir, @kernel.Constr, @kernel.Constr, @kernel.Constr)],
@@ -1191,9 +1178,7 @@ fn ssreq_independent_rules(
   // which is not part of their extension
   let nf = (c : @kernel.Constr) => @ssrmatching.nf_evars_univs(r_sigma, c)
   let extension = @ssrmatching.evar_map_extension(env~, base=sigma0, r_sigma)
-  let rule_ext = (
-    rl : (SsrDir, @kernel.Constr, @kernel.Constr, @kernel.Constr),
-  ) => {
+  let rule_ext = (rl : (SsrDir, @kernel.Constr, @kernel.Constr, @kernel.Constr)) => {
     let (d, r, lhs, rhs) = rl
     let (r, lhs, rhs) = (nf(r), nf(lhs), nf(rhs))
     (d, r, lhs, rhs, extension(@list.List([r, lhs, rhs])))
@@ -1226,7 +1211,8 @@ fn ssreq_rwrxtac(
     // matching from the goal, the evars and universes of a rule being added
     // when it is tried
     let rdx_pat = match rdx_pat {
-      Some(p) => Some({ ..p, pat_sigma: p.pat_sigma.set_ustate(sigma0.ustate()) })
+      Some(p) =>
+        Some({ ..p, pat_sigma: p.pat_sigma.set_ustate(sigma0.ustate()), })
       None => None
     }
     let find_rule = (us : @engine.UState, rdx : @kernel.Constr) => {
@@ -1273,7 +1259,7 @@ fn ssreq_rwrxtac(
     }
     let env0 = env
     let concl0 = gl.concl()
-    let rigid = (ev : Int) => sigma0.mem(ev)
+    let rigid = (ev : Int32) => sigma0.mem(ev)
     let (find_R, conclude) : (
       @ssrmatching.Subst,
       (@kernel.Constr) -> (
@@ -1324,9 +1310,9 @@ fn ssreq_rwrxtac(
         )
       }
       Some((_, e)) => {
-        let r : Ref[((SsrDir, (@engine.EvarMap, @kernel.Constr)), @kernel.Constr)?] = Ref(
-          None,
-        )
+        let r : Ref[
+          ((SsrDir, (@engine.EvarMap, @kernel.Constr)), @kernel.Constr)?,
+        ] = Ref(None)
         (
           (_env, us, c, _, h) => {
             let us = match r.val {
@@ -1370,7 +1356,7 @@ pub fn ssrinstancesofrule(
     let env0 = gl.env()
     let sigma0 = gl.sigma()
     let concl0 = gl.concl()
-    let rigid = (ev : Int) => sigma0.mem(ev)
+    let rigid = (ev : Int32) => sigma0.mem(ev)
     let rule = interp_term(
       env0,
       @ssrmatching.in_extension_namespace(sigma0),
@@ -1378,9 +1364,7 @@ pub fn ssrinstancesofrule(
       arg,
     )
     let (r_sigma, rules) = ssreq_rwprocess_rule(env0, dir, rule)
-    let (sigma0, rules) = ssreq_independent_rules(
-      env0, sigma0, r_sigma, rules,
-    )
+    let (sigma0, rules) = ssreq_independent_rules(env0, sigma0, r_sigma, rules)
     let find = {
       let rpat = (
         pats : @ssrmatching.Tpatterns,
@@ -1412,7 +1396,7 @@ pub fn ssrinstancesofrule(
       us : @engine.UState,
       p : @kernel.Constr,
       c : @kernel.Constr,
-      _ : Int,
+      _ : Int32,
     ) => {
       @lib.Feedback::msg_info(
         @lib.hov(
@@ -1477,7 +1461,7 @@ fn ssreq_rwargtac(
       @ssrmatching.interp_rpattern(env, sigma, gc) catch {
         e if @lib.CErrors::noncritical(e) && mult.1 == May => {
           fail.val = true
-          { pat_sigma: sigma, pat_pat: T(@engine.mk_prop) }
+          { pat_sigma: sigma, pat_pat: T(@engine.mk_prop), }
         }
         e => raise e
       }
@@ -1548,7 +1532,9 @@ fn ssreq_rwargtac(
           )
       }
     })
-    let ctac = cleartac(interp_clr(sigma, (oclr, (gt.0, interp(env, sigma, gt).1))))
+    let ctac = cleartac(
+      interp_clr(sigma, (oclr, (gt.0, interp(env, sigma, gt).1))),
+    )
     if fail.val {
       ctac
     } else {
@@ -1622,10 +1608,7 @@ fn ssreq_unfoldtac(
     }
     @engine.tcl_then(
       @engine.PvUnsafe::tcl_evars(sigma),
-      convert_concl(
-        check=true,
-        @pretyping.clos_norm_flags(f, env, sigma, cl_),
-      ),
+      convert_concl(check=true, @pretyping.clos_norm_flags(f, env, sigma, cl_)),
     )
   })
 }

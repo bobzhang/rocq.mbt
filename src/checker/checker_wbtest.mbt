@@ -20,9 +20,9 @@ test "terms and contexts are compared with the kernel's equality" {
   let p2 : @kernel.Constr = Prod(ckt_annot("y"), pz, Rel(1))
   assert_true(chk_eq_constrs([p1], [p2]))
   // the names of the declarations of a context are compared
-  let ctx = (na : String, t : @kernel.Constr) => @kernel.RelContext::of_oldest_first([
-    LocalAssum(ckt_annot(na), t),
-  ])
+  let ctx = (na : String, t : @kernel.Constr) => {
+    @kernel.RelContext::of_oldest_first([LocalAssum(ckt_annot(na), t)])
+  }
   assert_true(chk_eq_rel_context(ctx("x", p1), ctx("x", p2)))
   assert_false(chk_eq_rel_context(ctx("x", p1), ctx("y", p1)))
   assert_false(chk_eq_rel_context(ctx("x", pz), ctx("x", nz)))
@@ -85,10 +85,7 @@ test "split_dirpath, exit codes" {
   inspect(r, content="Failure hd")
   inspect(chk_exit_code(@lib.UserError(None, @lib.str("u"))), content="1")
   inspect(chk_exit_code(Failure("x")), content="129")
-  inspect(
-    chk_exit_code(@lib.Anomaly(None, None, @lib.str("a"))),
-    content="129",
-  )
+  inspect(chk_exit_code(@lib.Anomaly(None, None, @lib.str("a"))), content="129")
   inspect(
     @lib.string_of_ppcmds(chk_print_other(@clib.Exit)),
     content=(
@@ -100,9 +97,11 @@ test "split_dirpath, exit codes" {
 
 ///|
 test "votour: int_of_string, String.escaped" {
-  let i = (s : String) => match vt_int_of_string(s) {
-    Some(v) => v.to_string()
-    None => "Failure"
+  let i = (s : String) => {
+    match vt_int_of_string(s) {
+      Some(v) => v.to_string()
+      None => "Failure"
+    }
   }
   inspect(i("12"), content="12")
   inspect(i("-3"), content="-3")
@@ -123,7 +122,10 @@ test "votour: int_of_string, String.escaped" {
   inspect(i("-"), content="Failure")
   inspect(i("0x"), content="Failure")
   inspect(i("12a"), content="Failure")
-  inspect(vt_escaped("a\"b\\c\n\t\r\u{08}\u{01}é"), content="a\\\"b\\\\c\\n\\t\\r\\b\\001\\195\\169")
+  inspect(
+    vt_escaped("a\"b\\c\n\t\r\u{08}\u{01}é"),
+    content="a\\\"b\\\\c\\n\\t\\r\\b\\001\\195\\169",
+  )
   // shortened to 1024 bytes, possibly in the middle of a character
   let s = String::make(1023, 'a') + "é"
   inspect(vt_escaped(s).length(), content="1027")

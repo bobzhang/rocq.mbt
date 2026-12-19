@@ -4,7 +4,7 @@
 
 ///|
 priv suberror RcFound {
-  RcFound(Int)
+  RcFound(Int32)
 }
 
 ///|
@@ -60,17 +60,20 @@ test "raise callbacks: EConstr fold_e / iter_with_binders_e propagate" {
   let sigma = @engine.EvarMap::empty()
   let a = @kernel.anon_relevant()
   let t : @kernel.Constr = Lambda(a, @kernel.mk_set, App(Rel(1), [Rel(3)]))
-  let r = try {
-    @engine.fold_e(sigma, (n, c) => if c is Lambda(_) { raise RcFound(n) } else { n + 1 }, 0, t)
-  } catch {
+  let r = @engine.fold_e(
+    sigma,
+    (n, c) => if c is Lambda(_) { raise RcFound(n) } else { n + 1 },
+    0,
+    t,
+  ) catch {
     RcFound(_) => -1
   }
   assert_eq(r, 2)
-  fn free(k : Int, c : @kernel.Constr) -> Unit raise RcFound {
+  fn free(k : Int32, c : @kernel.Constr) -> Unit raise RcFound {
     match c {
       Rel(n) if n > k => raise RcFound(n - k)
       _ => {
-        let g : (Int) -> Int raise RcFound = k => k + 1
+        let g : (Int32) -> Int32 raise RcFound = k => k + 1
         @engine.iter_with_binders_e(sigma, g, free, k, c)
       }
     }
@@ -92,11 +95,12 @@ test "raise callbacks: Termops and Evd traversals propagate" {
   let a = @kernel.anon_relevant()
   let t : @kernel.Constr = Lambda(a, @kernel.mk_set, App(Rel(1), [Rel(2)]))
   // The binder function sees the declaration of the binder.
-  let g : (@kernel.RelDecl, Int) -> Int raise RcFound = (d, n) => if d.get_type()
-    is Sort(Set) {
-    raise RcFound(n)
-  } else {
-    n + 1
+  let g : (@kernel.RelDecl, Int32) -> Int32 raise RcFound = (d, n) => {
+    if d.get_type() is Sort(Set) {
+      raise RcFound(n)
+    } else {
+      n + 1
+    }
   }
   let r = try {
     ignore(
@@ -107,18 +111,16 @@ test "raise callbacks: Termops and Evd traversals propagate" {
     RcFound(n) => n
   }
   assert_eq(r, 7)
-  let push : (@kernel.RelDecl, Int) -> Int raise RcFound = (_, n) => n + 1
-  let r2 = try {
-    @engine.fold_constr_with_full_binders(
-      env,
-      sigma,
-      push,
-      (_, acc, c) => if c is App(_) { raise RcFound(acc) } else { acc + 1 },
-      0,
-      0,
-      t,
-    )
-  } catch {
+  let push : (@kernel.RelDecl, Int32) -> Int32 raise RcFound = (_, n) => n + 1
+  let r2 = @engine.fold_constr_with_full_binders(
+    env,
+    sigma,
+    push,
+    (_, acc, c) => if c is App(_) { raise RcFound(acc) } else { acc + 1 },
+    0,
+    0,
+    t,
+  ) catch {
     RcFound(n) => -n
   }
   assert_eq(r2, -1)
@@ -128,9 +130,7 @@ test "raise callbacks: Termops and Evd traversals propagate" {
     @kernel.empty_named_context_val,
     @kernel.mk_set,
   )
-  let r3 = try {
-    sigma.fold_undefined((evk, _, _) => raise RcFound(evk), 0)
-  } catch {
+  let r3 = sigma.fold_undefined((evk, _, _) => raise RcFound(evk), 0) catch {
     RcFound(_) => -1
   }
   assert_eq(r3, -1)

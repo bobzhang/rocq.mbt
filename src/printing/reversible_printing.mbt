@@ -79,16 +79,20 @@ fn declare_mode_option(key : Array[String], mode : ReversibleMode) -> Unit {
     optstage: Interp,
     optdepr: None,
     optkey: key,
-    optread: () => match current_mode.val {
-      Some(m) => mode_eq(m, mode)
-      None => false
-    },
-    optwrite: b => if b {
-      current_mode.val = Some(mode)
-    } else {
+    optread: () => {
       match current_mode.val {
-        Some(m) if mode_eq(m, mode) => current_mode.val = None
-        _ => ()
+        Some(m) => mode_eq(m, mode)
+        None => false
+      }
+    },
+    optwrite: b => {
+      if b {
+        current_mode.val = Some(mode)
+      } else {
+        match current_mode.val {
+          Some(m) if mode_eq(m, mode) => current_mode.val = None
+          _ => ()
+        }
       }
     },
   }) catch {
@@ -114,15 +118,12 @@ fn init_reversible_printing() -> Unit {
     UpToConversionModuloSortsAndUniverses,
   )
   declare_mode_option(
-    [
-      "Printing", "Reversible", "Up", "To", "Conversion", "Modulo", "Universes",
-    ],
+    ["Printing", "Reversible", "Up", "To", "Conversion", "Modulo", "Universes"],
     UpToConversionModuloUniverses,
   )
   declare_mode_option(
     [
-      "Printing", "Reversible", "Up", "To", "Conversion", "Modulo", "Universe",
-      "Unification",
+      "Printing", "Reversible", "Up", "To", "Conversion", "Modulo", "Universe", "Unification",
     ],
     UpToConversionModuloUniverseUnification,
   )
@@ -148,11 +149,13 @@ fn pr_mode(m : ReversibleMode) -> @lib.Pp {
 ///|
 let warn_not_reversible : @lib.WarnMsg[ReversibleMode] = @lib.CWarnings::create(
   name="reversible-printing",
-  mode => @lib.strbrk(
+  mode => {
+    @lib.strbrk(
       "The printed form of this term could not be re-parsed and re-elaborated to an equal term (up to ",
     ) +
     pr_mode(mode) +
-    @lib.strbrk("), even with all printing options turned on."),
+    @lib.strbrk("), even with all printing options turned on.")
+  },
 )
 
 ///|
@@ -173,24 +176,24 @@ let lconstr_eoi : @parsing.Entry[@interp.ConstrExpr] = @parsing.Procq::eoi_entry
 /// flags (see [of_printing_flags]).
 fn ladder(flags : @pretyping.PrintingFlags) -> Array[@pretyping.PrintingFlags] {
   let e0 = flags.extern_
-  let e1 = { ..e0, coercions: true }
-  let e2 = { ..e1, implicits: true, implicits_defensive: true }
-  let e3 = { ..e2, notations: false }
-  let d4 = { ..flags.detype, universes: true }
-  let e5 = { ..e3, parentheses: true }
+  let e1 = { ..e0, coercions: true, }
+  let e2 = { ..e1, implicits: true, implicits_defensive: true, }
+  let e3 = { ..e2, notations: false, }
+  let d4 = { ..flags.detype, universes: true, }
+  let e5 = { ..e3, parentheses: true, }
   let raw = @pretyping.PrintingFlags::make_raw(flags)
   let raw : @pretyping.PrintingFlags = {
-    detype: { ..raw.detype, universes: true },
-    extern_: { ..raw.extern_, parentheses: true },
+    detype: { ..raw.detype, universes: true, },
+    extern_: { ..raw.extern_, parentheses: true, },
   }
   [
     flags,
-    { ..flags, extern_: e1 },
-    { ..flags, extern_: e2 },
-    { ..flags, extern_: e3 },
-    { detype: d4, extern_: e2 },
-    { detype: d4, extern_: e3 },
-    { detype: d4, extern_: e5 },
+    { ..flags, extern_: e1, },
+    { ..flags, extern_: e2, },
+    { ..flags, extern_: e3, },
+    { detype: d4, extern_: e2, },
+    { detype: d4, extern_: e3, },
+    { detype: d4, extern_: e5, },
     raw,
   ]
 }
@@ -201,12 +204,14 @@ fn ladder(flags : @pretyping.PrintingFlags) -> Array[@pretyping.PrintingFlags] {
 fn[A] no_warnings(f : () -> A raise) -> A raise {
   let saved = @lib.CWarnings::get_flags()
   @lib.CWarnings::set_flags("-all")
-  let restore = () => @lib.CWarnings::set_flags(saved) catch {
-    e =>
-      abort(
-        "ReversiblePrinting: cannot restore the warning flags: " +
-        @lib.string_of_ppcmds(@lib.CErrors::print(e)),
-      )
+  let restore = () => {
+    @lib.CWarnings::set_flags(saved) catch {
+      e =>
+        abort(
+          "ReversiblePrinting: cannot restore the warning flags: " +
+          @lib.string_of_ppcmds(@lib.CErrors::print(e)),
+        )
+    }
   }
   defer restore()
   f()
@@ -217,29 +222,26 @@ fn[A] no_warnings(f : () -> A raise) -> A raise {
 /// levels (and the level components of universe instances) are ignored,
 /// but sort qualities must agree.
 let modulo_universes_compare : @kernel.UniverseCompare[Unit, Unit] = {
-  compare_sorts: (_pb, s1, s2, _) => if @kernel.quality_eq(
-      s1.quality(),
-      s2.quality(),
-    ) {
-    Ok(())
-  } else {
-    Err(None)
+  compare_sorts: (_pb, s1, s2, _) => {
+    if @kernel.quality_eq(s1.quality(), s2.quality()) {
+      Ok(())
+    } else {
+      Err(None)
+    }
   },
-  compare_instances: (_flex, i1, i2, _) => if rev_quality_array_eq(
-      i1.quals,
-      i2.quals,
-    ) {
-    Ok(())
-  } else {
-    Err(None)
+  compare_instances: (_flex, i1, i2, _) => {
+    if rev_quality_array_eq(i1.quals, i2.quals) {
+      Ok(())
+    } else {
+      Err(None)
+    }
   },
-  compare_cumul_instances: (_pb, _variance, i1, i2, _) => if rev_quality_array_eq(
-      i1.quals,
-      i2.quals,
-    ) {
-    Ok(())
-  } else {
-    Err(None)
+  compare_cumul_instances: (_pb, _variance, i1, i2, _) => {
+    if rev_quality_array_eq(i1.quals, i2.quals) {
+      Ok(())
+    } else {
+      Err(None)
+    }
   },
 }
 
@@ -432,7 +434,9 @@ pub fn checked_extern(
       }
 
       in_check.val = true
-      defer { in_check.val = false }
+      defer {
+        in_check.val = false
+      }
       aux(ladder(flags)[:])
     }
   }

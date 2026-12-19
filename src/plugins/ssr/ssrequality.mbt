@@ -79,15 +79,13 @@ pub fn init_ssrequality() -> Unit {
 ///|
 /// [tacred_simpl env]: the reduction function of [simpl beta match zeta
 /// delta].
-fn ssreq_tacred_simpl(
-  env : @kernel.Env,
-) -> ReductionFunction raise {
+fn ssreq_tacred_simpl(env : @kernel.Env) -> ReductionFunction raise {
   let delta_but : @list.List[@pretyping.EvaluableRef] = @list.List([])
   let simpl_expr : @tactics.RedExprGen0[
     @kernel.Constr,
     @pretyping.EvaluableRef,
     @pretyping.ConstrPatternR[@pretyping.Empty],
-    Int,
+    Int32,
     @tactics.GlobRedFlag[@pretyping.EvaluableRef],
     @tactics.UserRedExpr[@pretyping.GLevel],
   ] = Simpl(
@@ -110,7 +108,7 @@ fn ssreq_tacred_simpl(
 ///|
 /// [safe_simpltac n]: [simpl] (if [n = -1], without zeta-converting the
 /// let-ins) or the Ltac [ssrsimpl<n>].
-fn ssreq_safe_simpltac(n : Int) -> @engine.Tactic[Unit] {
+fn ssreq_safe_simpltac(n : Int32) -> @engine.Tactic[Unit] {
   if n == -1 {
     @engine.Goal::enter(gl => {
       let env = gl.env()
@@ -153,10 +151,10 @@ fn ssreq_interp_congrarg_at(
   sigma : @engine.EvarMap,
   ist : Ist,
   concl~ : @kernel.Constr,
-  n : Int,
+  n : Int32,
   rf : @lib.DAst[@pretyping.GlobConstrR],
   ty : @lib.DAst[@pretyping.GlobConstrR],
-  m : Int,
+  m : Int32,
 ) -> (@engine.EvarMap, @kernel.Constr)? raise {
   debug_ssr(() => @lib.str("===interp_congrarg_at==="))
   let (congrn, _) : (@lib.DAst[@pretyping.GlobConstrR], Unit?) = mk_ssr_r_ref(
@@ -166,7 +164,7 @@ fn ssreq_interp_congrarg_at(
   let holes_ty = mk_r_holes(n).concat(@list.List::singleton(ty))
   let args1 = holes_ty.prepend(mk_rnat(n))
   let args2 = mk_r_holes(3 * n)
-  fn loop_(i : Int) -> (@engine.EvarMap, @kernel.Constr)? raise {
+  fn loop_(i : Int32) -> (@engine.EvarMap, @kernel.Constr)? raise {
     if i + n > m {
       return None
     }
@@ -197,7 +195,7 @@ let pattern_id : String = mk_internal_id("pattern value")
 /// [congrtac ((n, t), ty) ist]: the congruence step on the function [t]
 /// with [n] arguments (any number if [n <= 0]).
 fn ssreq_congrtac(
-  arg : ((Int, SsrTerm), @lib.DAst[@pretyping.GlobConstrR]),
+  arg : ((Int32, SsrTerm), @lib.DAst[@pretyping.GlobConstrR]),
   ist : Ist,
 ) -> @engine.Tactic[Unit] {
   let ((n, t), ty) = arg
@@ -234,7 +232,7 @@ fn ssreq_congrtac(
           )
       }
     } else {
-      fn loop_(i : Int) -> (@engine.EvarMap, @kernel.Constr) raise {
+      fn loop_(i : Int32) -> (@engine.EvarMap, @kernel.Constr) raise {
         if i > m {
           errorstrm(@lib.str("No congruence with ") + pr_term(t))
         } else {
@@ -248,10 +246,7 @@ fn ssreq_congrtac(
 
       loop_(1)
     }
-    @tactics.tcl_then(
-      refine_with(cf),
-      @tactics.tcl_try(@tactics.reflexivity()),
-    )
+    @tactics.tcl_then(refine_with(cf), @tactics.tcl_try(@tactics.reflexivity()))
   })
 }
 
@@ -304,12 +299,14 @@ fn ssreq_mk_evar(
 ///|
 /// [newssrcongrtac arg ist]: the "congr" tactic, on an equality or (through
 /// [ssr_congr_arrow]) an arrow.
-pub fn newssrcongrtac(arg : (Int, SsrTerm), ist : Ist) -> @engine.Tactic[Unit] {
+pub fn newssrcongrtac(
+  arg : (Int32, SsrTerm),
+  ist : Ist,
+) -> @engine.Tactic[Unit] {
   @engine.tcl_bind(
-    @engine.Goal::enter_one(
-      loc="plugins/ssr/ssrequality.ml newssrcongrtac",
-      _g => tac_mk_ssr_const("ssr_congr_arrow"),
-    ),
+    @engine.Goal::enter_one(loc="plugins/ssr/ssrequality.ml newssrcongrtac", _g => {
+      tac_mk_ssr_const("ssr_congr_arrow")
+    }),
     arr => {
       @engine.Goal::enter(gl => {
         let env = gl.env()
@@ -405,7 +402,7 @@ pub fn newssrcongrtac(arg : (Int, SsrTerm), ist : Ist) -> @engine.Tactic[Unit] {
 ///|
 /// [List.find_map_exn (fun (n, x, _) -> if n = 0 then Some x else None)]
 fn ssreq_find_arg0(
-  args : @list.List[(Int, @kernel.Constr, @kernel.Constr)],
+  args : @list.List[(Int32, @kernel.Constr, @kernel.Constr)],
 ) -> @kernel.Constr raise {
   for a in args {
     let (n, x, _) = a
@@ -446,7 +443,7 @@ pub type SsrRwarg = (
 
 ///|
 /// [notimes]
-pub let notimes : Int = 0
+pub let notimes : Int32 = 0
 
 ///|
 /// [nomult] (= [1, Once])
@@ -482,7 +479,7 @@ fn ssreq_is_rw_cut(rt : SsrWkind) -> Bool {
 /// [mk_rwarg (d, (n, _ as m)) ((clr, occ as docc), rx) (rt, _ as r)]: builds
 /// a rewrite argument, checking the consistency of its switches.
 pub fn mk_rwarg(
-  dm : (SsrDir, (Int, SsrMmod)),
+  dm : (SsrDir, (Int32, SsrMmod)),
   doccrx : ((SsrClear?, SsrOcc), @ssrmatching.Rpattern?),
   r : (SsrWkind, SsrTerm),
 ) -> SsrRwarg raise {

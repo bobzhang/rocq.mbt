@@ -84,12 +84,13 @@
 ///|
 /// [ssrtermkind]: the parsing/printing flag of ssreflect terms ([x], [@x],
 /// [(x)]); [Cpattern] is a temporary flag that becomes [InParens] ASAP.
+#derive(Eq, Show)
 pub(all) enum SsrTermKind {
   InParens
   WithAt
   NoFlag
   Cpattern
-} derive(Eq, Show)
+}
 
 ///|
 /// [cpattern]: the patterns of the [:] tactical, identifying a precise
@@ -144,14 +145,15 @@ pub type Rpattern = SsrPattern[(Cpattern, Cpattern), Cpattern]
 /// [occ]: the set of occurrences to be matched. The boolean is set to true
 /// to signal the complement of this set (i.e. [{-1 3}]); [Some (false,
 /// [])] ([noindex]) is the full occurrence set.
-pub type Occ = (Bool, @list.List[Int])?
+pub type Occ = (Bool, @list.List[Int32])?
 
 ///|
 /// [ssrdir]
+#derive(Eq, Show)
 pub(all) enum SsrDir {
   L2R
   R2L
-} derive(Eq, Show)
+}
 
 ///|
 /// [subst]: [subst env us p t i] maps the subterm [t] matched by [p] under
@@ -161,7 +163,7 @@ pub type Subst = (
   @engine.UState,
   @kernel.Constr,
   @kernel.Constr,
-  Int,
+  Int32,
 ) -> (@kernel.Constr, @engine.UState) raise
 
 ///|
@@ -173,7 +175,7 @@ fn[T] errorstrm(msg : @lib.Pp) -> T raise {
 ///|
 /// [loc_error loc msg]
 fn[T] loc_error(loc : @lib.Loc?, msg : String) -> T raise {
-  @lib.user_err(@lib.str(msg), loc?=loc)
+  @lib.user_err(@lib.str(msg), loc?)
 }
 
 ///|
@@ -220,7 +222,7 @@ fn option_legacy_fo_unif() -> Bool {
 
 ///|
 /// [env_size env]
-fn env_size(env : @kernel.Env) -> Int {
+fn env_size(env : @kernel.Env) -> Int32 {
   env.named_context().length()
 }
 
@@ -247,10 +249,10 @@ fn glob_constr(
 ) -> @lib.DAst[@pretyping.GlobConstrR] raise {
   match (t, ist) {
     ((_, Some(ce)), Some(ist)) => {
-      let vars = ist.lfun.fold(init=@sorted_set.SortedSet::empty(), (accu, x, _) => accu.insert(
-        x,
-      ))
-      let ltacvars = { ..@interp.empty_ltac_sign, ltac_vars: vars }
+      let vars = ist.lfun.fold(init=@sorted_set.SortedSet::empty(), (accu, x, _) => {
+        accu.insert(x)
+      })
+      let ltacvars = { ..@interp.empty_ltac_sign, ltac_vars: vars, }
       @interp.intern_gen(WithoutTypeConstraint, genv, sigma, ce, ltacvars~)
     }
     ((rc, None), _) => rc
@@ -270,7 +272,7 @@ fn[A] pr_paren(prx : (A) -> @lib.Pp raise, x : A) -> @lib.Pp raise {
 ///|
 /// [skip_wschars s i]: the first index from [i] whose character is not in
 /// ['\n'..' '] (string lexing utilities).
-fn skip_wschars(s : Array[Char], i : Int) -> Int {
+fn skip_wschars(s : Array[Char], i : Int32) -> Int32 {
   let mut i = i
   while s[i] >= '\n' && s[i] <= ' ' {
     i = i + 1
@@ -281,7 +283,7 @@ fn skip_wschars(s : Array[Char], i : Int) -> Int {
 ///|
 /// [guard_term kind s i]: we also guard characters that might interfere
 /// with the ssreflect tactic syntax.
-fn guard_term(kind : SsrTermKind, s : Array[Char], i : Int) -> Bool {
+fn guard_term(kind : SsrTermKind, s : Array[Char], i : Int32) -> Bool {
   match s[i] {
     '(' => false
     '{' | '/' | '=' => true
@@ -293,7 +295,7 @@ fn guard_term(kind : SsrTermKind, s : Array[Char], i : Int) -> Bool {
 /// [pr_guarded guard prc c] ([guard] is [guard_]): the call [guard s i] should return true if the
 /// contents of [s] starting at [i] need bracketing to avoid ambiguities.
 fn[A] pr_guarded(
-  guard_ : (Array[Char], Int) -> Bool,
+  guard_ : (Array[Char], Int32) -> Bool,
   prc : (A) -> @lib.Pp raise,
   c : A,
 ) -> @lib.Pp raise {
@@ -307,9 +309,7 @@ fn[A] pr_guarded(
 
 ///|
 /// [prl_glob_constr] ([with_global_env_evm pr_lglob_constr_env])
-fn prl_glob_constr(
-  c : @lib.DAst[@pretyping.GlobConstrR],
-) -> @lib.Pp raise {
+fn prl_glob_constr(c : @lib.DAst[@pretyping.GlobConstrR]) -> @lib.Pp raise {
   let env = @library.Global::env()
   let sigma = @engine.EvarMap::from_env(env)
   @printing.pr_lglob_constr_env(env, sigma, c)
@@ -359,9 +359,9 @@ fn[A : @clib.VoCodec] add_genarg(
 ) -> @pretyping.GenargType[A, A, A] {
   let wit : @pretyping.GenargType[A, A, A] = @pretyping.Genarg::make0(tag)
   let tag : @pretyping.ValTyp[A] = @pretyping.Geninterp::val_create(tag)
-  let glob : (@interp.GlobSign, A) -> (@interp.GlobSign, A) raise = (ist, x) => (
-    ist, x,
-  )
+  let glob : (@interp.GlobSign, A) -> (@interp.GlobSign, A) raise = (ist, x) => {
+    (ist, x)
+  }
   let subst = (_ : @kernel.Substitution, x : A) => x
   let interp : (@ltac.InterpSign, A) -> @engine.Tactic[@ltac.Focus[A]] raise = (
     _,
@@ -434,7 +434,7 @@ fn is_g_hole(c : @lib.DAst[@pretyping.GlobConstrR]) -> Bool {
 ///|
 /// [mkCHole ~loc]
 fn mk_c_hole(loc : @lib.Loc?) -> @interp.ConstrExpr {
-  @lib.CAst::make(CHole(None), loc?=loc)
+  @lib.CAst::make(CHole(None), loc?)
 }
 
 ///|
@@ -572,7 +572,7 @@ fn unif_EQ_args(
 ) -> @engine.EvarMap? raise {
   let n = pa.length()
   let ise = Ref(sigma)
-  fn loop_(i : Int) -> Bool raise {
+  fn loop_(i : Int32) -> Bool raise {
     i == n || (unif_EQ_ref(env, ise, pa[i], a[i]) && loop_(i + 1))
   }
 
@@ -608,7 +608,7 @@ fn unif_HO_args(
   env : @kernel.Env,
   ise0 : @engine.EvarMap,
   pa : Array[@kernel.Constr],
-  i : Int,
+  i : Int32,
   ca : Array[@kernel.Constr],
 ) -> @engine.EvarMap raise {
   let n = pa.length()
@@ -656,15 +656,18 @@ fn legacy_unif_FO(
   c : @kernel.Constr,
 ) -> Unit raise {
   let _ = @pretyping.w_unify(metas~, env, ise, CONV, flags=flags_FO(env), p, c)
-
 }
 
 ///|
 /// [hd_comparison]
 priv enum HdComparison {
-  CompareArgs(@engine.EvarMap, @pretyping.Meta, @list.List[@interp.ImplicitStatus])
+  CompareArgs(
+    @engine.EvarMap,
+    @pretyping.Meta,
+    @list.List[@interp.ImplicitStatus],
+  )
   CanonicalInfRequired
-  CanonicalRedRequired(@engine.EvarMap, @kernel.Constr, Int)
+  CanonicalRedRequired(@engine.EvarMap, @kernel.Constr, Int32)
   Different
 }
 
@@ -789,9 +792,11 @@ fn unif_FO_skip_impl(
           pp(() => @lib.str("Red in ") + @printing.pr_econstr_env(env, ise, c))
           let c2 = {
             let metas : @pretyping.MetaHandler = {
-              meta_value: i => match metas.meta_opt_fvalue(i) {
-                Some(x) => Some(x.rebus)
-                None => None
+              meta_value: i => {
+                match metas.meta_opt_fvalue(i) {
+                  Some(x) => Some(x.rebus)
+                  None => None
+                }
               },
             }
             @pretyping.stack_zip(
@@ -805,8 +810,7 @@ fn unif_FO_skip_impl(
               ),
             )
           }
-          pp(() => @lib.str("Red out ") +
-            @printing.pr_econstr_env(env, ise, c2))
+          pp(() => @lib.str("Red out ") + @printing.pr_econstr_env(env, ise, c2))
           if @engine.eq_constr_e(ise, c, c2) {
             failure_FO()
           } else {
@@ -835,11 +839,13 @@ fn unif_FO_skip_impl(
       }
     }
     _ => {
-      let kludge = v => @engine.mk_lambda(
-        @kernel.BinderAnnot::make(Anonymous, @engine.ERelevance::relevant()),
-        @engine.mk_prop,
-        v,
-      )
+      let kludge = v => {
+        @engine.mk_lambda(
+          @kernel.BinderAnnot::make(Anonymous, @engine.ERelevance::relevant()),
+          @engine.mk_prop,
+          v,
+        )
+      }
       @pretyping.w_unify(
         metas~,
         env,
@@ -865,25 +871,31 @@ fn unif_FO_skip_impl3(
 ) -> (@pretyping.Meta, @engine.EvarMap) raise {
   match (args1, args2, imp) {
     (More(a1, tail=args1), More(a2, tail=args2), More(Some(_), tail=imp)) => {
-      pp(() => @lib.str("skip impl ") +
+      pp(() => {
+        @lib.str("skip impl ") +
         @printing.pr_econstr_env(env, ise, a1) +
         @lib.str(" = ") +
-        @printing.pr_econstr_env(env, ise, a2))
+        @printing.pr_econstr_env(env, ise, a2)
+      })
       unif_FO_skip_impl3(env, ise, metas, args1, args2, imp)
     }
     (More(a1, tail=args1), More(a2, tail=args2), More(None, tail=imp)) => {
-      pp(() => @lib.str("do ") +
+      pp(() => {
+        @lib.str("do ") +
         @printing.pr_econstr_env(env, ise, a1) +
         @lib.str(" = ") +
-        @printing.pr_econstr_env(env, ise, a2))
+        @printing.pr_econstr_env(env, ise, a2)
+      })
       let (metas, ise) = unif_FO_skip_impl(env, ise, metas, a1, a2)
       unif_FO_skip_impl3(env, ise, metas, args1, args2, imp)
     }
     (More(a1, tail=args1), More(a2, tail=args2), Empty) => {
-      pp(() => @lib.str("do ") +
+      pp(() => {
+        @lib.str("do ") +
         @printing.pr_econstr_env(env, ise, a1) +
         @lib.str(" = ") +
-        @printing.pr_econstr_env(env, ise, a2))
+        @printing.pr_econstr_env(env, ise, a2)
+      })
       let (metas, ise) = unif_FO_skip_impl(env, ise, metas, a1, a2)
       unif_FO_skip_impl3(env, ise, metas, args1, args2, @list.List([]))
     }
@@ -907,12 +919,13 @@ fn new_unif_FO(
   p : @kernel.Constr,
   c : @kernel.Constr,
 ) -> Unit raise {
-  pp(() => @lib.str("NEW FO ") +
+  pp(() => {
+    @lib.str("NEW FO ") +
     @printing.pr_econstr_env(env, ise, p) +
     @lib.str(" = ") +
-    @printing.pr_econstr_env(env, ise, c))
+    @printing.pr_econstr_env(env, ise, c)
+  })
   let _ = unif_FO_skip_impl(env, ise, metas, p, c)
-
 }
 
 ///|
@@ -961,7 +974,7 @@ fn nf_open_term(
     }
   }
 
-  let copy_def = (k : Int, evi0 : @engine.EvarInfo, _ : Unit) => {
+  let copy_def = (k : Int32, evi0 : @engine.EvarInfo, _ : Unit) => {
     let evi = ise.find(k)
     match @engine.evar_body(evi) {
       EvarDefined(c2) => {
@@ -997,11 +1010,7 @@ fn unif_end(
   pt : @kernel.Constr,
   ok : (@engine.EvarMap) -> Bool raise,
 ) -> (Bool, @engine.EvarMap, @kernel.Constr) raise {
-  let ise = @pretyping.solve_unif_constraints_with_heuristics(
-    flags?,
-    env,
-    ise0,
-  )
+  let ise = @pretyping.solve_unif_constraints_with_heuristics(flags?, env, ise0)
   let tcs = ise.get_typeclass_evars()
   let (c, s, t) = nf_open_term(sigma0, ise, pt)
   let ise1 = s.create_evar_defs()
@@ -1032,7 +1041,9 @@ fn unify_HO_gen(
   t2 : @kernel.Constr,
 ) -> @engine.EvarMap raise {
   let sigma = unif_HO(flags?, env, sigma0, t1, t2)
-  let (_, sigma, _) = unif_end(flags?, solve_TC=false, env, sigma0, sigma, t2, _ => true)
+  let (_, sigma, _) = unif_end(flags?, solve_TC=false, env, sigma0, sigma, t2, _ => {
+    true
+  })
   sigma
 }
 

@@ -62,108 +62,111 @@ test "extraction e2e: success/extraction_dep.v" {
       #|
       #|Recursive Extraction testAter. (* with only: u v *)
       #|Extraction TestCompile testAter.
-    inspect(t.run(src), content=(
-      #|
-      #|type nat =
-      #|| O
-      #|| S of nat
-      #|
-      #|(** val add : nat -> nat -> nat **)
-      #|
-      #|let rec add n m =
-      #|  match n with
-      #|  | O -> m
-      #|  | S p -> S (add p m)
-      #|
-      #|module A =
-      #| struct
-      #|  (** val u : nat **)
-      #|
-      #|  let u =
-      #|    O
-      #|
-      #|  module B =
-      #|   struct
-      #|    (** val x : nat **)
-      #|
-      #|    let x =
-      #|      S (S (S O))
-      #|   end
-      #| end
-      #|
-      #|(** val testA : nat **)
-      #|
-      #|let testA =
-      #|  add A.u A.B.x
-      #|
-      #|Warning: The code was extracted but not compiled: running ocamlfind is not
-      #|supported. [extraction-test-compile-skipped,extraction,default]
-      #|
-      #|type nat =
-      #|| O
-      #|| S of nat
-      #|
-      #|(** val add : nat -> nat -> nat **)
-      #|
-      #|let rec add n m =
-      #|  match n with
-      #|  | O -> m
-      #|  | S p -> S (add p m)
-      #|
-      #|module Abis =
-      #| struct
-      #|  (** val u : nat **)
-      #|
-      #|  let u =
-      #|    O
-      #|
-      #|  (** val y : nat **)
-      #|
-      #|  let y =
-      #|    S (S (S (S O)))
-      #| end
-      #|
-      #|(** val testAbis : nat **)
-      #|
-      #|let testAbis =
-      #|  add Abis.u Abis.y
-      #|
-      #|Warning: The code was extracted but not compiled: running ocamlfind is not
-      #|supported. [extraction-test-compile-skipped,extraction,default]
-      #|
-      #|type nat =
-      #|| O
-      #|| S of nat
-      #|
-      #|module type SIG =
-      #| sig
-      #|  val u : nat
-      #|
-      #|  val v : nat
-      #| end
-      #|
-      #|module Ater =
-      #| struct
-      #|  (** val u : nat **)
-      #|
-      #|  let u =
-      #|    O
-      #|
-      #|  (** val v : nat **)
-      #|
-      #|  let v =
-      #|    S O
-      #| end
-      #|
-      #|(** val testAter : nat **)
-      #|
-      #|let testAter =
-      #|  Ater.u
-      #|
-      #|Warning: The code was extracted but not compiled: running ocamlfind is not
-      #|supported. [extraction-test-compile-skipped,extraction,default]
-      #|
-    ))
+    inspect(
+      t.run(src),
+      content=(
+        #|
+        #|type nat =
+        #|| O
+        #|| S of nat
+        #|
+        #|(** val add : nat -> nat -> nat **)
+        #|
+        #|let rec add n m =
+        #|  match n with
+        #|  | O -> m
+        #|  | S p -> S (add p m)
+        #|
+        #|module A =
+        #| struct
+        #|  (** val u : nat **)
+        #|
+        #|  let u =
+        #|    O
+        #|
+        #|  module B =
+        #|   struct
+        #|    (** val x : nat **)
+        #|
+        #|    let x =
+        #|      S (S (S O))
+        #|   end
+        #| end
+        #|
+        #|(** val testA : nat **)
+        #|
+        #|let testA =
+        #|  add A.u A.B.x
+        #|
+        #|Warning: The code was extracted but not compiled: running ocamlfind is not
+        #|supported. [extraction-test-compile-skipped,extraction,default]
+        #|
+        #|type nat =
+        #|| O
+        #|| S of nat
+        #|
+        #|(** val add : nat -> nat -> nat **)
+        #|
+        #|let rec add n m =
+        #|  match n with
+        #|  | O -> m
+        #|  | S p -> S (add p m)
+        #|
+        #|module Abis =
+        #| struct
+        #|  (** val u : nat **)
+        #|
+        #|  let u =
+        #|    O
+        #|
+        #|  (** val y : nat **)
+        #|
+        #|  let y =
+        #|    S (S (S (S O)))
+        #| end
+        #|
+        #|(** val testAbis : nat **)
+        #|
+        #|let testAbis =
+        #|  add Abis.u Abis.y
+        #|
+        #|Warning: The code was extracted but not compiled: running ocamlfind is not
+        #|supported. [extraction-test-compile-skipped,extraction,default]
+        #|
+        #|type nat =
+        #|| O
+        #|| S of nat
+        #|
+        #|module type SIG =
+        #| sig
+        #|  val u : nat
+        #|
+        #|  val v : nat
+        #| end
+        #|
+        #|module Ater =
+        #| struct
+        #|  (** val u : nat **)
+        #|
+        #|  let u =
+        #|    O
+        #|
+        #|  (** val v : nat **)
+        #|
+        #|  let v =
+        #|    S O
+        #| end
+        #|
+        #|(** val testAter : nat **)
+        #|
+        #|let testAter =
+        #|  Ater.u
+        #|
+        #|Warning: The code was extracted but not compiled: running ocamlfind is not
+        #|supported. [extraction-test-compile-skipped,extraction,default]
+        #|
+      ),
+    )
   })
 }
 
@@ -193,25 +196,28 @@ test "extraction e2e: bugs/bug_20989.v" {
       #|Module N := M(A).
       #|
       #|Recursive Extraction N.
-    inspect(t.run(src), content=(
-      #|module Main where
-      #|
-      #|import qualified Prelude
-      #|
-      #|data Nat =
-      #|   O
-      #| | S Nat
-      #|
-      #|n :: Nat
-      #|n =
-      #|  O
-      #|
-      #|n0 :: Nat
-      #|n0 =
-      #|  n
-      #|
-      #|
-      #|
-    ))
+    inspect(
+      t.run(src),
+      content=(
+        #|module Main where
+        #|
+        #|import qualified Prelude
+        #|
+        #|data Nat =
+        #|   O
+        #| | S Nat
+        #|
+        #|n :: Nat
+        #|n =
+        #|  O
+        #|
+        #|n0 :: Nat
+        #|n0 =
+        #|  n
+        #|
+        #|
+        #|
+      ),
+    )
   })
 }

@@ -23,7 +23,7 @@ fn coe2_fails(f : () -> Unit raise) -> Bool {
 
 ///|
 fn coe2_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
@@ -33,7 +33,7 @@ fn coe2_kn(l : String) -> @kernel.Constant {
 
 ///|
 fn coe2_ind(l : String) -> @kernel.Inductive {
-  { mind: coe2_kn(l), idx: 0 }
+  { mind: coe2_kn(l), idx: 0, }
 }
 
 ///|
@@ -43,7 +43,7 @@ fn coe2_ind_c(l : String) -> @kernel.Constr {
 
 ///|
 fn coe2_cstr(l : String) -> @kernel.Constructor {
-  { ind: coe2_ind(l), idx: 1 }
+  { ind: coe2_ind(l), idx: 1, }
 }
 
 ///|
@@ -241,18 +241,30 @@ test "coercion: inh_coerce_to_sort on a sort and on a non-type" {
   assert_true(tj.utj_val == a)
   assert_true(tj.utj_type is Set)
   // [a0 : A] is not a type, and coercions are disabled.
-  assert_true(coe2_fails(() => ignore(@pretyping.inh_coerce_to_sort(
-    use_coercions=false,
-    env,
-    sigma,
-    @kernel.make_judge(coe2_cstr_c("A"), a),
-  ))))
+  assert_true(
+    coe2_fails(() => {
+      ignore(
+        @pretyping.inh_coerce_to_sort(
+          use_coercions=false,
+          env,
+          sigma,
+          @kernel.make_judge(coe2_cstr_c("A"), a),
+        ),
+      )
+    }),
+  )
   // No coercion from A to Sortclass, no hook: not a type.
-  assert_true(coe2_fails(() => ignore(@pretyping.inh_coerce_to_sort(
-    env,
-    sigma,
-    @kernel.make_judge(coe2_cstr_c("A"), a),
-  ))))
+  assert_true(
+    coe2_fails(() => {
+      ignore(
+        @pretyping.inh_coerce_to_sort(
+          env,
+          sigma,
+          @kernel.make_judge(coe2_cstr_c("A"), a),
+        ),
+      )
+    }),
+  )
 }
 
 ///|
@@ -260,17 +272,26 @@ test "coercion: hooks" {
   let env = coe2_env()
   let sigma = @engine.EvarMap::from_env(env)
   let a = coe2_ind_c("A")
-  let hook : @pretyping.CoercionHook = (_env, sigma, _flags, _body, _inferred, expected) => match
-    expected {
-    ExpectedSort => Some((sigma, a, @kernel.mk_set))
-    _ => None
+  let hook : @pretyping.CoercionHook = (
+    _env,
+    sigma,
+    _flags,
+    _body,
+    _inferred,
+    expected,
+  ) => {
+    match expected {
+      ExpectedSort => Some((sigma, a, @kernel.mk_set))
+      _ => None
+    }
   }
   @pretyping.coercion_register_hook(name="coercion_test_sort", hook)
   // Registering twice is an anomaly, unless [override_] is set.
-  assert_true(coe2_fails(() => ignore(@pretyping.coercion_register_hook(
-    name="coercion_test_sort",
-    hook,
-  ))))
+  assert_true(
+    coe2_fails(() => {
+      ignore(@pretyping.coercion_register_hook(name="coercion_test_sort", hook))
+    }),
+  )
   @pretyping.coercion_register_hook(
     name="coercion_test_sort",
     override_=true,
@@ -278,13 +299,17 @@ test "coercion: hooks" {
   )
   let j = @kernel.make_judge(coe2_cstr_c("A"), a)
   // Not active yet.
-  assert_true(coe2_fails(() => ignore(@pretyping.inh_coerce_to_sort(env, sigma, j))))
+  assert_true(
+    coe2_fails(() => ignore(@pretyping.inh_coerce_to_sort(env, sigma, j))),
+  )
   @pretyping.coercion_activate_hook(name="coercion_test_sort")
   let (_, tj) = @pretyping.inh_coerce_to_sort(env, sigma, j)
   assert_true(tj.utj_val == a)
   assert_true(tj.utj_type is Set)
   @pretyping.coercion_deactivate_hook(name="coercion_test_sort")
-  assert_true(coe2_fails(() => ignore(@pretyping.inh_coerce_to_sort(env, sigma, j))))
+  assert_true(
+    coe2_fails(() => ignore(@pretyping.inh_coerce_to_sort(env, sigma, j))),
+  )
   // Deactivating an inactive hook does nothing.
   @pretyping.coercion_deactivate_hook(name="coercion_test_sort")
 }
@@ -321,9 +346,7 @@ test "coercion: delayed application bodies and empty traces" {
   assert_true(@pretyping.force_app_body(body) == h)
   let body = @pretyping.push_arg(@pretyping.push_arg(body, f0), a0)
   let body = @pretyping.reapply_coercions_body(
-    sigma,
-    @pretyping.empty_coercion_trace,
-    body,
+    sigma, @pretyping.empty_coercion_trace, body,
   )
   assert_true(@pretyping.force_app_body(body) == @kernel.mk_app(h, [f0, a0]))
   // Forcing twice is idempotent.
@@ -351,12 +374,7 @@ test "coercion: inh_coerce_to_base and remove_subset without subsets" {
 test "coercion: inh_pattern_coerce_to" {
   let env = coe2_env()
   let x : @pretyping.CasesPattern = @lib.DAst::make(PatVar(Name("x")))
-  let p = @pretyping.inh_pattern_coerce_to(
-    env,
-    x,
-    coe2_ind("A"),
-    coe2_ind("B"),
-  )
+  let p = @pretyping.inh_pattern_coerce_to(env, x, coe2_ind("A"), coe2_ind("B"))
   guard p is Some(p) else { fail("no pattern coercion") }
   guard p.get() is PatCstr(c, args, Anonymous) else { fail("not a PatCstr") }
   assert_true(c == coe2_cstr("B"))

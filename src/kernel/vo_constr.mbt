@@ -15,13 +15,13 @@
 //   nodes are not hash-consed again.
 
 ///|
-pub impl @clib.VoCodec for KerName with vo_encode(self, w) {
+pub impl @clib.VoCodec for KerName with fn vo_encode(self, w) {
   @clib.vo_encode(self.modpath, w)
   w.string(self.label)
 }
 
 ///|
-pub impl @clib.VoCodec for KerName with vo_decode(r) {
+pub impl @clib.VoCodec for KerName with fn vo_decode(r) {
   let mp : ModPath = @clib.vo_decode(r)
   let l = r.string()
   KerName::make(mp, l)
@@ -29,7 +29,7 @@ pub impl @clib.VoCodec for KerName with vo_decode(r) {
 
 ///|
 /// [KerPair]: OCaml's [Same kn] (tag 0) or [Dual (knu, knc)] (tag 1).
-pub impl @clib.VoCodec for KerPair with vo_encode(self, w) {
+pub impl @clib.VoCodec for KerPair with fn vo_encode(self, w) {
   if self.is_same() {
     w.tag(0)
     @clib.vo_encode(self.user, w)
@@ -41,7 +41,7 @@ pub impl @clib.VoCodec for KerPair with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for KerPair with vo_decode(r) {
+pub impl @clib.VoCodec for KerPair with fn vo_decode(r) {
   match r.tag() {
     0 => KerPair::make1(@clib.vo_decode(r))
     1 => {
@@ -54,12 +54,12 @@ pub impl @clib.VoCodec for KerPair with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for Level with vo_encode(self, w) {
+pub impl @clib.VoCodec for Level with fn vo_encode(self, w) {
   @clib.vo_encode(self.data, w)
 }
 
 ///|
-pub impl @clib.VoCodec for Level with vo_decode(r) {
+pub impl @clib.VoCodec for Level with fn vo_decode(r) {
   let raw : RawLevel = @clib.vo_decode(r)
   match raw {
     LSet => Level::set()
@@ -73,8 +73,8 @@ pub impl @clib.VoCodec for Level with vo_decode(r) {
 ///|
 priv struct VoTermOut {
   table : @clib.VoWriter
-  index : @hashmap.HashMap[Bytes, Int]
-  mut count : Int
+  index : @hashmap.HashMap[Bytes, Int32]
+  mut count : Int32
 }
 
 ///|
@@ -94,7 +94,9 @@ let vo_term_in_tag : @clib.DynTag[Array[Constr]] = @clib.vo_ext_registry.create(
 ///|
 fn vo_term_out(w : @clib.VoWriter) -> VoTermOut {
   w.ext(vo_term_out_tag, () => {
-    { table: w.side_table("constr"), index: @hashmap.HashMap([]), count: 0 }
+    table: w.side_table("constr"),
+    index: @hashmap.HashMap([]),
+    count: 0,
   })
 }
 
@@ -114,7 +116,7 @@ fn vo_put_annots(w : @clib.VoWriter, a : Array[BinderAnnot]) -> Unit {
 
 ///|
 /// The index of [c] in the table (written if new).
-fn vo_put_term(st : VoTermOut, c : Constr) -> Int {
+fn vo_put_term(st : VoTermOut, c : Constr) -> Int32 {
   let w = st.table.scratch()
   match c {
     Rel(n) => {
@@ -287,7 +289,7 @@ fn vo_put_term(st : VoTermOut, c : Constr) -> Int {
 }
 
 ///|
-fn vo_put_slist(st : VoTermOut, l : @clib.SList[Constr]) -> @clib.SList[Int] {
+fn vo_put_slist(st : VoTermOut, l : @clib.SList[Constr]) -> @clib.SList[Int32] {
   match l {
     Nil => Nil
     Cons(c, tl) => {
@@ -299,18 +301,21 @@ fn vo_put_slist(st : VoTermOut, l : @clib.SList[Constr]) -> @clib.SList[Int] {
 }
 
 ///|
-pub impl @clib.VoCodec for Constr with vo_encode(self, w) {
+pub impl @clib.VoCodec for Constr with fn vo_encode(self, w) {
   let st = vo_term_out(w)
   w.uvarint(vo_put_term(st, self))
 }
 
 ///|
-fn vo_get_terms(r : @clib.VoReader, n : Int) -> Array[Int] raise @clib.VoDecodeError {
+fn vo_get_terms(
+  r : @clib.VoReader,
+  n : Int32,
+) -> Array[Int32] raise @clib.VoDecodeError {
   let len = r.uvarint()
   if len < 0 || len > 0x3FFFFFFF {
     raise @clib.VoDecodeError("bad term array")
   }
-  let a : Array[Int] = []
+  let a : Array[Int32] = []
   for _ in 0..<len {
     a.push(vo_get_index(r, n))
   }
@@ -318,7 +323,10 @@ fn vo_get_terms(r : @clib.VoReader, n : Int) -> Array[Int] raise @clib.VoDecodeE
 }
 
 ///|
-fn vo_get_index(r : @clib.VoReader, n : Int) -> Int raise @clib.VoDecodeError {
+fn vo_get_index(
+  r : @clib.VoReader,
+  n : Int32,
+) -> Int32 raise @clib.VoDecodeError {
   let i = r.uvarint()
   if i < 0 || i >= n {
     raise @clib.VoDecodeError("bad term index")
@@ -329,15 +337,15 @@ fn vo_get_index(r : @clib.VoReader, n : Int) -> Int raise @clib.VoDecodeError {
 ///|
 fn vo_get_kind(
   r : @clib.VoReader,
-  n : Int,
-) -> KindOfTerm[Int] raise @clib.VoDecodeError {
+  n : Int32,
+) -> KindOfTerm[Int32] raise @clib.VoDecodeError {
   match r.tag() {
     0 => KRel(r.varint())
     1 => KVar(r.string())
     2 => KMeta(r.varint())
     3 => {
       let e = r.varint()
-      let l : @clib.SList[Int] = @clib.vo_decode(r)
+      let l : @clib.SList[Int32] = @clib.vo_decode(r)
       let mut cur = l
       while true {
         match cur {
@@ -461,8 +469,8 @@ fn vo_get_kind(
 
 ///|
 /// The term of a node whose children are the earlier nodes [t].
-fn vo_build(t : Array[Constr], k : KindOfTerm[Int]) -> Constr {
-  let c = (i : Int) => t[i]
+fn vo_build(t : Array[Constr], k : KindOfTerm[Int32]) -> Constr {
+  let c = (i : Int32) => t[i]
   match k {
     KRel(i) => Rel(i)
     KVar(id) => Var(id)
@@ -482,24 +490,24 @@ fn vo_build(t : Array[Constr], k : KindOfTerm[Int]) -> Constr {
         ci,
         u,
         pms.map(c),
-        { names: p.0, body: c(p.1), relevance: r },
+        { names: p.0, body: c(p.1), relevance: r, },
         match iv {
           KNoInvert => NoInvert
           KCaseInvert(a) => CaseInvert(a.map(c))
         },
         c(d),
-        bl.map(b => { names: b.0, body: c(b.1) }),
+        bl.map(b => { names: b.0, body: c(b.1), }),
       )
     KFix(ln, i, lna, tl, bl) =>
       Fix({
         recindxs: ln,
         index: i,
-        decl: { names: lna, types: tl.map(c), bodies: bl.map(c) },
+        decl: { names: lna, types: tl.map(c), bodies: bl.map(c), },
       })
     KCoFix(i, lna, tl, bl) =>
       CoFix({
         index: i,
-        decl: { names: lna, types: tl.map(c), bodies: bl.map(c) },
+        decl: { names: lna, types: tl.map(c), bodies: bl.map(c), },
       })
     KProj(p, r, a) => Proj(p, r, c(a))
     KInt(i) => Int(i)
@@ -526,7 +534,7 @@ fn vo_read_term_table(
 }
 
 ///|
-pub impl @clib.VoCodec for Constr with vo_decode(r) {
+pub impl @clib.VoCodec for Constr with fn vo_decode(r) {
   let tbl = r.ext(vo_term_in_tag, () => vo_read_term_table(r))
   let i = r.uvarint()
   if i < 0 || i >= tbl.length() {

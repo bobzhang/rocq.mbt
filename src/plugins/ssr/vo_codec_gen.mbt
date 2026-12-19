@@ -5,7 +5,7 @@
 // types: SsrHyp SsrHypOrId SsrSimpl SsrMmod AstAnnotation IdBlock AnonKind SsrIpat SsrIpatssOrBlock SsrBindFmt SsrFwdKind SsrClseq SsrWkind
 
 ///|
-pub impl @clib.VoCodec for SsrHyp with vo_encode(self, w) {
+pub impl @clib.VoCodec for SsrHyp with fn vo_encode(self, w) {
   match self {
     SsrHyp::SsrHyp(a0) => {
       w.tag(0)
@@ -15,7 +15,7 @@ pub impl @clib.VoCodec for SsrHyp with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for SsrHyp with vo_decode(r) {
+pub impl @clib.VoCodec for SsrHyp with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -26,7 +26,7 @@ pub impl @clib.VoCodec for SsrHyp with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for SsrHypOrId with vo_encode(self, w) {
+pub impl @clib.VoCodec for SsrHypOrId with fn vo_encode(self, w) {
   match self {
     SsrHypOrId::Hyp(a0) => {
       w.tag(0)
@@ -40,7 +40,7 @@ pub impl @clib.VoCodec for SsrHypOrId with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for SsrHypOrId with vo_decode(r) {
+pub impl @clib.VoCodec for SsrHypOrId with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -55,7 +55,7 @@ pub impl @clib.VoCodec for SsrHypOrId with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for SsrSimpl with vo_encode(self, w) {
+pub impl @clib.VoCodec for SsrSimpl with fn vo_encode(self, w) {
   match self {
     SsrSimpl::Simpl(a0) => {
       w.tag(0)
@@ -75,7 +75,7 @@ pub impl @clib.VoCodec for SsrSimpl with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for SsrSimpl with vo_decode(r) {
+pub impl @clib.VoCodec for SsrSimpl with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -96,7 +96,7 @@ pub impl @clib.VoCodec for SsrSimpl with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for SsrMmod with vo_encode(self, w) {
+pub impl @clib.VoCodec for SsrMmod with fn vo_encode(self, w) {
   match self {
     SsrMmod::May => w.tag(0)
     SsrMmod::Must => w.tag(1)
@@ -105,7 +105,7 @@ pub impl @clib.VoCodec for SsrMmod with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for SsrMmod with vo_decode(r) {
+pub impl @clib.VoCodec for SsrMmod with fn vo_decode(r) {
   match r.tag() {
     0 => SsrMmod::May
     1 => SsrMmod::Must
@@ -115,7 +115,7 @@ pub impl @clib.VoCodec for SsrMmod with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for AstAnnotation with vo_encode(self, w) {
+pub impl @clib.VoCodec for AstAnnotation with fn vo_encode(self, w) {
   match self {
     AstAnnotation::ANone => w.tag(0)
     AstAnnotation::AParens => w.tag(1)
@@ -125,7 +125,7 @@ pub impl @clib.VoCodec for AstAnnotation with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for AstAnnotation with vo_decode(r) {
+pub impl @clib.VoCodec for AstAnnotation with fn vo_decode(r) {
   match r.tag() {
     0 => AstAnnotation::ANone
     1 => AstAnnotation::AParens
@@ -136,7 +136,7 @@ pub impl @clib.VoCodec for AstAnnotation with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for IdBlock with vo_encode(self, w) {
+pub impl @clib.VoCodec for IdBlock with fn vo_encode(self, w) {
   match self {
     IdBlock::Prefix(a0) => {
       w.tag(0)
@@ -154,7 +154,7 @@ pub impl @clib.VoCodec for IdBlock with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for IdBlock with vo_decode(r) {
+pub impl @clib.VoCodec for IdBlock with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -173,7 +173,7 @@ pub impl @clib.VoCodec for IdBlock with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for AnonKind with vo_encode(self, w) {
+pub impl @clib.VoCodec for AnonKind with fn vo_encode(self, w) {
   match self {
     AnonKind::One(a0) => {
       w.tag(0)
@@ -186,7 +186,7 @@ pub impl @clib.VoCodec for AnonKind with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for AnonKind with vo_decode(r) {
+pub impl @clib.VoCodec for AnonKind with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -200,7 +200,7 @@ pub impl @clib.VoCodec for AnonKind with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for SsrIpat with vo_encode(self, w) {
+pub impl @clib.VoCodec for SsrIpat with fn vo_encode(self, w) {
   match self {
     SsrIpat::IPatNoop => w.tag(0)
     SsrIpat::IPatId(a0) => {
@@ -249,7 +249,7 @@ pub impl @clib.VoCodec for SsrIpat with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for SsrIpat with vo_decode(r) {
+pub impl @clib.VoCodec for SsrIpat with fn vo_decode(r) {
   match r.tag() {
     0 => SsrIpat::IPatNoop
     1 => {
@@ -299,7 +299,7 @@ pub impl @clib.VoCodec for SsrIpat with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for SsrIpatssOrBlock with vo_encode(self, w) {
+pub impl @clib.VoCodec for SsrIpatssOrBlock with fn vo_encode(self, w) {
   match self {
     SsrIpatssOrBlock::Block(a0) => {
       w.tag(0)
@@ -313,7 +313,7 @@ pub impl @clib.VoCodec for SsrIpatssOrBlock with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for SsrIpatssOrBlock with vo_decode(r) {
+pub impl @clib.VoCodec for SsrIpatssOrBlock with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -328,7 +328,7 @@ pub impl @clib.VoCodec for SsrIpatssOrBlock with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for SsrBindFmt with vo_encode(self, w) {
+pub impl @clib.VoCodec for SsrBindFmt with fn vo_encode(self, w) {
   match self {
     SsrBindFmt::BFvar => w.tag(0)
     SsrBindFmt::BFdecl(a0) => {
@@ -346,7 +346,7 @@ pub impl @clib.VoCodec for SsrBindFmt with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for SsrBindFmt with vo_decode(r) {
+pub impl @clib.VoCodec for SsrBindFmt with fn vo_decode(r) {
   match r.tag() {
     0 => SsrBindFmt::BFvar
     1 => {
@@ -365,7 +365,7 @@ pub impl @clib.VoCodec for SsrBindFmt with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for SsrFwdKind with vo_encode(self, w) {
+pub impl @clib.VoCodec for SsrFwdKind with fn vo_encode(self, w) {
   match self {
     SsrFwdKind::FwdHint(a0, a1) => {
       w.tag(0)
@@ -378,7 +378,7 @@ pub impl @clib.VoCodec for SsrFwdKind with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for SsrFwdKind with vo_decode(r) {
+pub impl @clib.VoCodec for SsrFwdKind with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -392,7 +392,7 @@ pub impl @clib.VoCodec for SsrFwdKind with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for SsrClseq with vo_encode(self, w) {
+pub impl @clib.VoCodec for SsrClseq with fn vo_encode(self, w) {
   match self {
     SsrClseq::InGoal => w.tag(0)
     SsrClseq::InHyps => w.tag(1)
@@ -406,7 +406,7 @@ pub impl @clib.VoCodec for SsrClseq with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for SsrClseq with vo_decode(r) {
+pub impl @clib.VoCodec for SsrClseq with fn vo_decode(r) {
   match r.tag() {
     0 => SsrClseq::InGoal
     1 => SsrClseq::InHyps
@@ -421,7 +421,7 @@ pub impl @clib.VoCodec for SsrClseq with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for SsrWkind with vo_encode(self, w) {
+pub impl @clib.VoCodec for SsrWkind with fn vo_encode(self, w) {
   match self {
     SsrWkind::RWred(a0) => {
       w.tag(0)
@@ -433,7 +433,7 @@ pub impl @clib.VoCodec for SsrWkind with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for SsrWkind with vo_decode(r) {
+pub impl @clib.VoCodec for SsrWkind with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)

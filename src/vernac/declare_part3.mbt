@@ -493,8 +493,8 @@ fn[A] dcl_err_not_transp() -> A raise {
 
 ///|
 /// [OblState.t] (= [Obls_.State.t]): the programs with pending obligations.
-pub struct OblState {
-  priv map : @sorted_map.SortedMap[String, ProgramDecl]
+struct OblState {
+  map : @sorted_map.SortedMap[String, ProgramDecl]
 }
 
 ///|
@@ -527,7 +527,7 @@ fn dcl_state_pending(
 
 ///|
 fn dcl_state_num_pending(pm : OblState) -> Int32 {
-  dcl_state_pending(pm).size()
+  dcl_state_pending(pm).length()
 }
 
 ///|
@@ -566,7 +566,7 @@ fn dcl_state_get_unique_open_prog(
           let keys : @sorted_set.SortedSet[String] = @sorted_set.SortedSet::empty()
           let mut keys = keys
           for k, _ in pm.map {
-            keys = keys.add(k)
+            keys = keys.insert(k)
           }
           Err(@list.List(@kernel.id_set_elements(keys)))
         }
@@ -763,7 +763,7 @@ fn dcl_obl_substitution(
 fn dcl_intset_to(n : Int32) -> @sorted_set.SortedSet[Int32] {
   let mut s : @sorted_set.SortedSet[Int32] = @sorted_set.SortedSet::empty()
   for i in 0..<=n {
-    s = s.add(i)
+    s = s.insert(i)
   }
   s
 }
@@ -949,7 +949,7 @@ fn dcl_dependencies(
   let mut res : @sorted_set.SortedSet[Int32] = @sorted_set.SortedSet::empty()
   for i, obl in obls {
     if i != n && obl.obl_deps.contains(n) {
-      res = res.add(i)
+      res = res.insert(i)
     }
   }
   res

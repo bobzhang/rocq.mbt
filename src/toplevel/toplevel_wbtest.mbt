@@ -13,7 +13,10 @@ test "os_io_error_message: the strerror of moonbitlang/x/fs messages" {
     os_io_error_message("No such file or directory"),
     "No such file or directory",
   )
-  assert_eq(os_io_error_message("read /a: unexpected end of file"), "read /a: unexpected end of file")
+  assert_eq(
+    os_io_error_message("read /a: unexpected end of file"),
+    "read /a: unexpected end of file",
+  )
   assert_eq(os_io_error_message("odd (x)"), "odd (x)")
 }
 

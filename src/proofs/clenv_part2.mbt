@@ -35,7 +35,7 @@ fn[A] error_unsupported_deep_meta() -> A raise @lib.UserError {
 
 ///|
 priv enum RfProof {
-  RfHole(Int)
+  RfHole(Int32)
   RfGround(@kernel.Constr)
   RfApp(RfProof, @list.List[RfProof])
   RfProj(@kernel.Projection, @kernel.Relevance, RfProof)
@@ -58,7 +58,7 @@ fn make_proof(
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
 ) -> RfProof raise {
-  let metas : Ref[@sorted_set.SortedSet[Int]] = Ref(
+  let metas : Ref[@sorted_set.SortedSet[Int32]] = Ref(
     @sorted_set.SortedSet::empty(),
   )
   // the cases of [make] but that of applications with arguments, given
@@ -147,7 +147,8 @@ fn as_constr(p : RfProof) -> @kernel.Constr {
   match p {
     RfHole(mv) => @engine.mk_meta(mv)
     RfGround(c) => c
-    RfApp(f, args) => @kernel.mk_app(as_constr(f), args.map(as_constr).to_array())
+    RfApp(f, args) =>
+      @kernel.mk_app(as_constr(f), args.map(as_constr).to_array())
     RfProj(p, r, c) => @engine.mk_proj(p, r, as_constr(c))
   }
 }
@@ -158,10 +159,10 @@ fn mk_goal(
   env : @kernel.Env,
   evars : @engine.EvarMap,
   name? : String,
-  parent? : Int,
+  parent? : Int32,
   hyps : @kernel.NamedContextVal,
   concl : @kernel.Constr,
-) -> (Int, @kernel.Constr, @engine.EvarMap) raise {
+) -> (Int32, @kernel.Constr, @engine.EvarMap) raise {
   // A goal created that way will not be used by refine and will not be
   // shelved. It must not appear as a future_goal, so the future goals are
   // restored to their initial value after the evar is created.
@@ -193,11 +194,11 @@ fn mk_refgoals(
   metas~ : @pretyping.Meta,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  goalacc : @list.List[Int],
-  parent? : Int,
+  goalacc : @list.List[Int32],
+  parent? : Int32,
   conclty : @kernel.Constr?,
   trm : RfProof,
-) -> (@list.List[Int], @kernel.Constr, @engine.EvarMap, @kernel.Constr) raise {
+) -> (@list.List[Int32], @kernel.Constr, @engine.EvarMap, @kernel.Constr) raise {
   match trm {
     RfGround(trm) => {
       let ty = @pretyping.get_type_of(env, sigma, trm)
@@ -272,11 +273,14 @@ fn mk_arggoals(
   metas~ : @pretyping.Meta,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  goalacc : @list.List[Int],
-  parent? : Int,
+  goalacc : @list.List[Int32],
+  parent? : Int32,
   funty : @kernel.Constr,
   allargs : @list.List[RfProof],
-) -> ((@list.List[Int], @kernel.Constr, @engine.EvarMap), @list.List[@kernel.Constr]) raise {
+) -> (
+  (@list.List[Int32], @kernel.Constr, @engine.EvarMap),
+  @list.List[@kernel.Constr],
+) raise {
   let mut goalacc = goalacc
   let mut funty = funty
   let mut sigma = sigma
@@ -311,9 +315,9 @@ fn treat_case(
   sigma : @engine.EvarMap,
   _ci : @kernel.CaseInfo,
   lbrty : Array[(String, @kernel.RelContext, @kernel.Constr)],
-  accu : @list.List[Int],
-  parent~ : Int,
-) -> ((@engine.EvarMap, @list.List[Int]), Array[@kernel.CaseBranch]) raise {
+  accu : @list.List[Int32],
+  parent~ : Int32,
+) -> ((@engine.EvarMap, @list.List[Int32]), Array[@kernel.CaseBranch]) raise {
   let mut sigma = sigma
   let mut accu = accu
   let brs : Array[@kernel.CaseBranch] = []
@@ -332,7 +336,7 @@ fn treat_case(
     let br2 = @kernel.mk_app(ev, args)
     sigma = sigma2
     accu = accu.prepend(gl)
-    brs.push({ names: brctx, body: br2 })
+    brs.push({ names: brctx, body: br2, })
   }
   ((sigma, accu), brs)
 }
@@ -342,10 +346,10 @@ fn std_refine(
   metas~ : @pretyping.Meta,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  parent? : Int,
+  parent? : Int32,
   cl : @kernel.Constr,
   r : @kernel.Constr,
-) -> (@engine.EvarMap, @list.List[Int], @kernel.Constr) raise {
+) -> (@engine.EvarMap, @list.List[Int32], @kernel.Constr) raise {
   let r = make_proof(env, sigma, r)
   let (sgl, _, sigma, trm) = mk_refgoals(
     metas~,
@@ -415,9 +419,9 @@ pub fn ClenvInternal::refiner(clenv : Clausenv) -> @engine.Tactic[Unit] raise {
 ///|
 /// Clenv.res_pf
 pub fn res_pf(
-  with_evars? : Bool = false,
-  with_classes? : Bool = true,
-  flags? : @pretyping.UnificationFlags = @pretyping.default_unify_flags(),
+  with_evars~ : Bool = false,
+  with_classes~ : Bool = true,
+  flags~ : @pretyping.UnificationFlags = @pretyping.default_unify_flags(),
   clenv : Clausenv,
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => {
@@ -462,8 +466,8 @@ priv enum CaseAnalysis {
 ///|
 fn set_rel_decl_name(na : @kernel.Name, d : @kernel.RelDecl) -> @kernel.RelDecl {
   match d {
-    LocalAssum(a, t) => LocalAssum({ ..a, name: na }, t)
-    LocalDef(a, b, t) => LocalDef({ ..a, name: na }, b, t)
+    LocalAssum(a, t) => LocalAssum({ ..a, name: na, }, t)
+    LocalDef(a, b, t) => LocalDef({ ..a, name: na, }, b, t)
   }
 }
 
@@ -487,7 +491,9 @@ fn build_case_analysis(
   let arsign = @pretyping.get_arity(env, indf)
   let r = @pretyping.relevance_of_inductive_family(env, indf)
   let depind = @pretyping.build_dependent_inductive(env, indf)
-  let deparsign = arsign.push(LocalAssum({ name: Anonymous, relevance: r }, depind))
+  let deparsign = arsign.push(
+    LocalAssum({ name: Anonymous, relevance: r, }, depind),
+  )
   let set_names = (env : @kernel.Env, l : @kernel.RelContext) => {
     let ident_hd = (
       env : @kernel.Env,
@@ -506,7 +512,7 @@ fn build_case_analysis(
       ids = ids.insert(id)
       out = out.prepend(set_rel_decl_name(Name(id), d))
     }
-    ({ decls: out } : @kernel.RelContext)
+    ({ decls: out, } : @kernel.RelContext)
   }
   let pctx = {
     let deparsign = set_names(env, deparsign)
@@ -517,7 +523,12 @@ fn build_case_analysis(
         More(_, tail=tl) => tl
         Empty => abort("Clenv.build_case_analysis: List.tl")
       }
-      ({ decls: tl.prepend(LocalAssum({ name: Anonymous, relevance: r }, depind)) } : @kernel.RelContext)
+      (
+        {
+          decls: tl.prepend(
+            LocalAssum({ name: Anonymous, relevance: r, }, depind),
+          ),
+        } : @kernel.RelContext)
     }
   }
   let pnas = pctx.decls.rev_map(d => d.annot()).to_array()
@@ -533,7 +544,7 @@ fn build_case_analysis(
             More(_, tail=tl) => tl
             Empty => abort("Clenv.build_case_analysis: List.tl")
           }
-          ({ decls: tl } : @kernel.RelContext).instance(1)
+          ({ decls: tl, } : @kernel.RelContext).instance(1)
         },
       )
       let iv = @pretyping.make_case_invert(
@@ -544,7 +555,7 @@ fn build_case_analysis(
         ci,
       )
       RealCase(
-        (ci, u, params, { names: pnas, body: pbody, relevance }, iv, indarg),
+        (ci, u, params, { names: pnas, body: pbody, relevance, }, iv, indarg),
       )
     }
     Some(ps) => {
@@ -554,7 +565,7 @@ fn build_case_analysis(
           u,
           @engine.ERelevance::make(r),
         )
-        @engine.mk_proj({ repr: p, unfolded: true }, r, indarg)
+        @engine.mk_proj({ repr: p, unfolded: true, }, r, indarg)
       })
       PrimitiveEta(args)
     }
@@ -564,7 +575,7 @@ fn build_case_analysis(
 ///|
 /// Clenv.case_pf
 pub fn case_pf(
-  with_evars? : Bool = false,
+  with_evars~ : Bool = false,
   dep~ : Bool,
   indarg_typ : (@kernel.Constr, @kernel.Constr),
 ) -> @engine.Tactic[Unit] {
@@ -584,9 +595,7 @@ pub fn case_pf(
     let indices = args[mib.mind_nparams:].to_owned()
     // check private
     if @kernel.is_private((mib, mip)) {
-      @lib.user_err(
-        @lib.str("case analysis on a private type is not allowed."),
-      )
+      @lib.user_err(@lib.str("case analysis on a private type is not allowed."))
     }
     // check dep elim
     if dep && !@pretyping.has_dependent_elim(sigma, (mib, mip), u) {
@@ -693,7 +702,7 @@ pub fn case_pf(
       RealCase((ci, u, pms, p, iv, c)) => {
         let c = nf_betaiota(c)
         let pms = pms.map(nf_betaiota)
-        let p = { ..p, body: nf_betaiota(p.body) }
+        let p = { ..p, body: nf_betaiota(p.body), }
         Case((ci, u, pms, p, iv, c), branches)
       }
       PrimitiveEta(args) => {
@@ -749,7 +758,7 @@ fn fail_quick_unif_flags() -> @pretyping.UnificationFlags {
 ///|
 /// Clenv.unify
 pub fn unify(
-  flags? : @pretyping.UnificationFlags = fail_quick_unif_flags(),
+  flags~ : @pretyping.UnificationFlags = fail_quick_unif_flags(),
   cv_pb~ : @kernel.ConvPb,
   m : @kernel.Constr,
 ) -> @engine.Tactic[Unit] {
@@ -782,7 +791,7 @@ pub fn unify(
 ///|
 fn make_clenv_binding_gen(
   hyps_only : Bool,
-  n : Int?,
+  n : Int32?,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   ct : (@kernel.Constr, @kernel.Constr),
@@ -808,7 +817,7 @@ fn make_clenv_binding_gen(
 pub fn make_clenv_binding_apply(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  n : Int?,
+  n : Int32?,
   ct : (@kernel.Constr, @kernel.Constr),
   b : Bindings[@kernel.Constr],
 ) -> Clausenv raise {
@@ -829,11 +838,9 @@ pub fn make_clenv_binding(
 ///|
 /// Clenv.pr_clenv (debug only)
 pub fn pr_clenv(clenv : Clausenv) -> @lib.Pp raise {
-  let prc = (c : @kernel.Constr) => @engine.Internal::print_constr_env(
-    clenv.env,
-    clenv.evd,
-    c,
-  )
+  let prc = (c : @kernel.Constr) => {
+    @engine.Internal::print_constr_env(clenv.env, clenv.evd, c)
+  }
   @lib.h(
     @lib.str("TEMPL: ") +
     prc(clenv.templval) +

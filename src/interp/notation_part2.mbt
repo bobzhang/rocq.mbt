@@ -13,7 +13,7 @@ pub type ScopeClass = @pretyping.ClTyp
 
 ///|
 /// [scope_class_compare]
-pub fn scope_class_compare(a : ScopeClass, b : ScopeClass) -> Int {
+pub fn scope_class_compare(a : ScopeClass, b : ScopeClass) -> Int32 {
   @pretyping.cl_typ_ord(a, b)
 }
 
@@ -65,10 +65,10 @@ pub fn declare_scope_class(
 ) -> Unit {
   let map = match where_ {
     None =>
-      ntn_scope_class_map.val.insert(cl, (
-        @list.List([(sc, local_)]),
-        @list.List([]),
-      ))
+      ntn_scope_class_map.val.insert(
+        cl,
+        (@list.List([(sc, local_)]), @list.List([])),
+      )
     Some(where_) => {
       let (scl1, scl2) = ntn_scope_class_map.val
         .get(cl)
@@ -112,7 +112,7 @@ fn ntn_find_scope_class_opt(
 ///|
 /// [CClosure.usubs_lift] (private in src/kernel).
 fn ntn_usubs_lift(e : @kernel.USubs) -> @kernel.USubs {
-  { subs: @kernel.subs_lift(e.subs), univs: e.univs }
+  { subs: @kernel.subs_lift(e.subs), univs: e.univs, }
 }
 
 ///|
@@ -201,9 +201,7 @@ pub fn current_type_scope_names() -> @list.List[String] {
 
 ///|
 /// [compute_glob_type_scope t]
-pub fn compute_glob_type_scope(
-  t : @pretyping.GlobConstr,
-) -> @list.List[String] {
+pub fn compute_glob_type_scope(t : @pretyping.GlobConstr) -> @list.List[String] {
   ntn_find_scope_class_opt(
     ntn_scope_class_map.val,
     @pretyping.find_class_glob_type(t),
@@ -283,7 +281,7 @@ let ntn_scope_class_map_table : @clib.VoSharedTable[NtnScopeClassMap] = @clib.Vo
 )
 
 ///|
-impl @clib.VoCodec for NtnArgumentsScopeObj with vo_encode(self, w) {
+impl @clib.VoCodec for NtnArgumentsScopeObj with fn vo_encode(self, w) {
   @clib.vo_encode(self.asc_discharge_request, w)
   @clib.vo_encode(self.asc_gref, w)
   @clib.vo_encode(self.asc_scopes, w)
@@ -292,7 +290,7 @@ impl @clib.VoCodec for NtnArgumentsScopeObj with vo_encode(self, w) {
 }
 
 ///|
-impl @clib.VoCodec for NtnArgumentsScopeObj with vo_decode(r) {
+impl @clib.VoCodec for NtnArgumentsScopeObj with fn vo_decode(r) {
   let asc_discharge_request = @clib.vo_decode(r)
   let asc_gref = @clib.vo_decode(r)
   let asc_scopes = @clib.vo_decode(r)
@@ -308,17 +306,19 @@ impl @clib.VoCodec for NtnArgumentsScopeObj with vo_decode(r) {
 }
 
 ///|
-fn ntn_load_arguments_scope(_i : Int, asc : NtnArgumentsScopeObj) -> Unit raise {
+fn ntn_load_arguments_scope(
+  _i : Int32,
+  asc : NtnArgumentsScopeObj,
+) -> Unit raise {
   asc.asc_scopes.each(l => l.each(p => ntn_check_scope(false, p.1)))
   // force recomputation to take into account the possible extra "Bind
   // Scope" of the current environment (e.g. so that after inlining of a
   // parameter in a functor, it takes the current environment into account
   let initial_stamp = ntn_initial_scope_class_map
-  ntn_arguments_scope.val = ntn_arguments_scope.val.insert(asc.asc_gref.canonize(), (
-    asc.asc_scopes,
-    asc.asc_classes,
-    initial_stamp,
-  ))
+  ntn_arguments_scope.val = ntn_arguments_scope.val.insert(
+    asc.asc_gref.canonize(),
+    (asc.asc_scopes, asc.asc_classes, initial_stamp),
+  )
 }
 
 ///|
@@ -391,20 +391,22 @@ fn ntn_subst_arguments_scope(
   asc : NtnArgumentsScopeObj,
 ) -> NtnArgumentsScopeObj {
   let asc_gref = @library.subst_global(subst, asc.asc_gref).0
-  let subst_cl = (ocl : ScopeClass?) => match ocl {
-    None => ocl
-    Some(cl) => {
-      let env = @library.Global::env()
-      let r = subst_scope_class(env, subst, cl) catch {
-        e =>
-          abort(
-            "Anomaly: subst_arguments_scope: " +
-            @lib.string_of_ppcmds(@lib.CErrors::print(e)),
-          )
-      }
-      match r {
-        Some(cl1) as ocl1 if !physical_equal(cl1, cl) => ocl1
-        _ => ocl
+  let subst_cl = (ocl : ScopeClass?) => {
+    match ocl {
+      None => ocl
+      Some(cl) => {
+        let env = @library.Global::env()
+        let r = subst_scope_class(env, subst, cl) catch {
+          e =>
+            abort(
+              "Anomaly: subst_arguments_scope: " +
+              @lib.string_of_ppcmds(@lib.CErrors::print(e)),
+            )
+        }
+        match r {
+          Some(cl1) as ocl1 if !physical_equal(cl1, cl) => ocl1
+          _ => ocl
+        }
       }
     }
   }
@@ -418,12 +420,7 @@ fn ntn_subst_arguments_scope(
     c1
   })
   let asc_classes = if changed { classes } else { asc.asc_classes }
-  {
-    ..asc,
-    asc_discharge_request: ArgsScopeNoDischarge,
-    asc_gref,
-    asc_classes,
-  }
+  { ..asc, asc_discharge_request: ArgsScopeNoDischarge, asc_gref, asc_classes, }
 }
 
 ///|
@@ -446,10 +443,7 @@ fn ntn_discharge_arguments_scope(
   asc : NtnArgumentsScopeObj,
 ) -> NtnArgumentsScopeObj? {
   if asc.asc_discharge_request == ArgsScopeNoDischarge ||
-    (
-      asc.asc_gref is VarRef(_) &&
-      @library.Global::is_in_section(asc.asc_gref)
-    ) {
+    (asc.asc_gref is VarRef(_) && @library.Global::is_in_section(asc.asc_gref)) {
     None
   } else {
     let n = @library.Global::section_instance(asc.asc_gref).length() catch {
@@ -465,7 +459,7 @@ fn ntn_discharge_arguments_scope(
     // Hack: use list asc_classes to encode an integer to pass to rebuild
     // for Manual case since asc_classes is anyway recomputed in rebuild
     let asc_classes = @list.List::repeat(n, None)
-    Some({ ..asc, asc_classes, asc_available_scopes })
+    Some({ ..asc, asc_classes, asc_available_scopes, })
   }
 }
 
@@ -481,7 +475,7 @@ fn ntn_classify_arguments_scope(
 }
 
 ///|
-fn[A] ntn_list_firstn(n : Int, l : @list.List[A]) -> @list.List[A] {
+fn[A] ntn_list_firstn(n : Int32, l : @list.List[A]) -> @list.List[A] {
   if n > l.length() {
     abort("Failure: List.firstn")
   }
@@ -506,7 +500,7 @@ fn ntn_rebuild_arguments_scope(
       )
       // Note: asc_classes is fixed, but asc_scopes can be recomputed in
       // find_arguments_scope
-      { ..asc, asc_scopes, asc_classes }
+      { ..asc, asc_scopes, asc_classes, }
     }
     ArgsScopeManual => {
       // Add to the manually given scopes the one found automatically for
@@ -527,21 +521,22 @@ fn ntn_rebuild_arguments_scope(
       // Note: the extra asc_classes is fixed, but its associated
       // asc_scopes can be recomputed on the undefined part of asc_classes,
       // asc_scopes is however fixed
-      { ..asc, asc_scopes, asc_classes }
+      { ..asc, asc_scopes, asc_classes, }
     }
   }
 }
 
 ///|
 let ntn_in_arguments_scope : (NtnArgumentsScopeObj) -> @clib.Dyn = @library.declare_object({
-  ..@library.default_object("ARGUMENTS-SCOPE"),
-  cache_function: ntn_cache_arguments_scope,
-  load_function: ntn_load_arguments_scope,
-  subst_function: ntn_subst_arguments_scope,
-  classify_function: ntn_classify_arguments_scope,
-  discharge_function: asc => ntn_discharge_arguments_scope(asc),
-  rebuild_function: ntn_rebuild_arguments_scope,
-})
+    ..@library.default_object("ARGUMENTS-SCOPE"),
+    cache_function: ntn_cache_arguments_scope,
+    load_function: ntn_load_arguments_scope,
+    subst_function: ntn_subst_arguments_scope,
+    classify_function: ntn_classify_arguments_scope,
+    discharge_function: asc => ntn_discharge_arguments_scope(asc),
+    rebuild_function: ntn_rebuild_arguments_scope,
+  },
+)
 
 ///|
 fn ntn_is_local(local_ : Bool, ref_ : @kernel.GlobRef) -> Bool {
@@ -600,9 +595,10 @@ pub fn find_arguments_scope(
       } else {
         // Recent changes in the Bind Scope base, we re-compute the scopes
         let scl1 = ntn_update_scopes(cls, scl)
-        ntn_arguments_scope.val = ntn_arguments_scope.val.insert(r, (
-          scl1, cls, cur_stamp,
-        ))
+        ntn_arguments_scope.val = ntn_arguments_scope.val.insert(
+          r,
+          (scl1, cls, cur_stamp),
+        )
         scl1
       }
     }
@@ -641,7 +637,7 @@ pub(all) enum Symbol {
   /// an expression "x sep .. sep y", remembering x (or y) and sep
   SProdList(String, @list.List[Symbol])
   /// a sequence of blanks > 1, e.g. "   "
-  Break(Int)
+  Break(Int32)
 }
 
 ///|
@@ -671,7 +667,9 @@ fn ntn_string_of_symbol(s : Symbol) -> @list.List[String] {
     Terminal(s) => @list.List([s])
     SProdList(_, l) => {
       let l = l.flat_map(ntn_string_of_symbol)
-      l.concat(@list.List([".."]).concat(l.concat(@list.List(["_"])))).prepend("_")
+      l
+      .concat(@list.List([".."]).concat(l.concat(@list.List(["_"]))))
+      .prepend("_")
     }
     Break(_) => @list.List([])
   }
@@ -691,12 +689,12 @@ pub fn make_notation_key(
     }
     b.write_string(t)
   })
-  { ntn_entry, ntn_key: b.to_string() }
+  { ntn_entry, ntn_key: b.to_string(), }
 }
 
 ///|
 /// [String.index_from s i c]
-fn ntn_index_from(s : String, i : Int, c : Char) -> Int? {
+fn ntn_index_from(s : String, i : Int32, c : Char) -> Int32? {
   for j in i..<s.length() {
     if s[j].to_int() == c.to_int() {
       return Some(j)
@@ -706,7 +704,7 @@ fn ntn_index_from(s : String, i : Int, c : Char) -> Int? {
 }
 
 ///|
-fn ntn_find_string_end(s : String, n : Int) -> Int {
+fn ntn_find_string_end(s : String, n : Int32) -> Int32 {
   let len = s.length()
   let next = match ntn_index_from(s, n + 1, '"') {
     Some(i) => i
@@ -779,7 +777,7 @@ pub fn level_of_notation(ntn : Notation) -> Level raise @library.NotFound {
   if is_prim_token_constant_in_constr(decompose_notation_key(ntn)) {
     // A primitive notation
     // TODO: string notations
-    ({ notation_entry: ntn.ntn_entry, notation_level: 0 }, @list.List([]))
+    ({ notation_entry: ntn.ntn_entry, notation_level: 0, }, @list.List([]))
   } else {
     match ntn_notation_level_map.val.get(ntn) {
       Some(l) => l
@@ -839,10 +837,12 @@ fn ntn_pr_scope_classes(sc : String) -> @lib.Pp raise {
 
 ///|
 fn ntn_pr_notation_status(on_parsing : Bool?, on_printing : Bool?) -> @lib.Pp {
-  let disabled = (b : Bool) => if b {
-    @list.List([])
-  } else {
-    @list.List(["disabled"])
+  let disabled = (b : Bool) => {
+    if b {
+      @list.List([])
+    } else {
+      @list.List(["disabled"])
+    }
   }
   let l = match (on_parsing, on_printing) {
     (Some(on), None) => disabled(on).prepend("only parsing")
@@ -921,9 +921,9 @@ fn ntn_pr_named_scope(
     @lib.fnl() +
     ntn_pr_delimiters_info(sc.delimiters)
   }
-  let datas = sc.notations.fold(init=@list.List([]), (l, _, data) => ntn_extract_notation_data(
-    data,
-  ).concat(l))
+  let datas = sc.notations.fold(init=@list.List([]), (l, _, data) => {
+    ntn_extract_notation_data(data).concat(l)
+  })
   let mut pp = head + ntn_pr_non_empty(@lib.fnl(), ntn_pr_scope_classes(scope))
   for a in datas {
     pp = pp + @lib.fnl() + ntn_pr_notation_data(prglob, a)
@@ -1003,15 +1003,15 @@ fn[A] ntn_factorize_entries(
 ///|
 /// [symbol_token]
 priv enum NtnSymbolToken {
-  NtnWhiteSpace(Int)
+  NtnWhiteSpace(Int32)
   NtnString(String)
 }
 
 ///|
 fn ntn_split_push_token(
   str : String,
-  beg : Int,
-  i : Int,
+  beg : Int32,
+  i : Int32,
   l : @list.List[NtnSymbolToken],
 ) -> @list.List[NtnSymbolToken] {
   if beg == i {
@@ -1023,8 +1023,8 @@ fn ntn_split_push_token(
 
 ///|
 fn ntn_split_push_whitespace(
-  beg : Int,
-  i : Int,
+  beg : Int32,
+  i : Int32,
   l : @list.List[NtnSymbolToken],
 ) -> @list.List[NtnSymbolToken] {
   if beg == i {
@@ -1037,8 +1037,8 @@ fn ntn_split_push_whitespace(
 ///|
 fn ntn_split_loop(
   str : String,
-  beg : Int,
-  i : Int,
+  beg : Int32,
+  i : Int32,
 ) -> @list.List[NtnSymbolToken] raise @lib.UserError {
   if i < str.length() {
     if str[i] == ' ' {
@@ -1061,8 +1061,8 @@ fn ntn_split_loop(
 ///|
 fn ntn_split_loop_on_whitespace(
   str : String,
-  beg : Int,
-  i : Int,
+  beg : Int32,
+  i : Int32,
 ) -> @list.List[NtnSymbolToken] raise @lib.UserError {
   if i < str.length() {
     if str[i] != ' ' {
@@ -1081,8 +1081,8 @@ fn ntn_split_loop_on_whitespace(
 /// followed either by a space or the end of the notation string
 fn ntn_split_loop_on_string(
   str : String,
-  beg : Int,
-  i : Int,
+  beg : Int32,
+  i : Int32,
 ) -> @list.List[NtnSymbolToken] raise @lib.UserError {
   if i < str.length() {
     if str[i] == '"' {
@@ -1100,7 +1100,9 @@ fn ntn_split_loop_on_string(
           )
         } else {
           @lib.user_err(
-            @lib.str("End of quoted string not followed by a space in notation."),
+            @lib.str(
+              "End of quoted string not followed by a space in notation.",
+            ),
           )
         }
       } else {
@@ -1135,8 +1137,7 @@ fn ntn_raw_analyze_notation_tokens(
     Empty => @list.List([])
     More(NtnString(".."), tail=sl) =>
       ntn_raw_analyze_notation_tokens(sl).prepend(NonTerminal(ldots_var))
-    More(NtnString("_"), tail=_) =>
-      @lib.user_err(@lib.str("_ must be quoted."))
+    More(NtnString("_"), tail=_) => @lib.user_err(@lib.str("_ must be quoted."))
     More(NtnString(x), tail=sl) if ntn_id_is_valid(x) =>
       ntn_raw_analyze_notation_tokens(sl).prepend(NonTerminal(x))
     More(NtnString(s), tail=sl) =>
@@ -1159,7 +1160,9 @@ fn ntn_raw_analyze_anonymous_notation_tokens(
         NonTerminal(ldots_var),
       )
     More(NtnString("_"), tail=sl) =>
-      ntn_raw_analyze_anonymous_notation_tokens(sl).prepend(NonTerminal("dummy"))
+      ntn_raw_analyze_anonymous_notation_tokens(sl).prepend(
+        NonTerminal("dummy"),
+      )
     More(NtnString(s), tail=sl) =>
       ntn_raw_analyze_anonymous_notation_tokens(sl).prepend(
         Terminal(@clib.CString::drop_simple_quotes(s)),
@@ -1206,7 +1209,8 @@ fn ntn_find_pattern(
       ntn_find_pattern(nt, xl.prepend(x), l, l1)
     (More(Terminal(s) as x, tail=l), More(Terminal(s1), tail=l1)) if s == s1 =>
       ntn_find_pattern(nt, xl.prepend(x), l, l1)
-    (Empty, More(NonTerminal(x1), tail=l1)) => ((ntn_out_nt(nt), x1, xl.rev()), l1)
+    (Empty, More(NonTerminal(x1), tail=l1)) =>
+      ((ntn_out_nt(nt), x1, xl.rev()), l1)
     (_, More(Break(_), tail=_)) | (More(Break(_), tail=_), _) =>
       @lib.user_err(
         @lib.str(
@@ -1219,7 +1223,8 @@ fn ntn_find_pattern(
         @lib.str(s) +
         @lib.str("\" occurs on one side of \"..\" but not on the other side."),
       )
-    (_, Empty) => @lib.user_err(@lib.str(ntn_msg_expected_form_of_recursive_notation))
+    (_, Empty) =>
+      @lib.user_err(@lib.str(ntn_msg_expected_form_of_recursive_notation))
     (More(SProdList(_) | NonTerminal(_), tail=_), _)
     | (_, More(SProdList(_), tail=_)) =>
       abort(
@@ -1255,11 +1260,18 @@ fn ntn_interp_list_parser(
       // We remember each pair of variable denoting a recursive part to
       // remove the second copy of it afterwards
       (
-        xyl.prepend((x, NtnRawTypeVarList(NtnRawTypeVar(NtnRawPair(NtnRawLeaf(x), NtnRawLeaf(y)))))),
+        xyl.prepend(
+          (
+            x,
+            NtnRawTypeVarList(
+              NtnRawTypeVar(NtnRawPair(NtnRawLeaf(x), NtnRawLeaf(y))),
+            ),
+          ),
+        ),
         tl2.prepend(SProdList(x, sl)),
       )
     }
-    More((Terminal(_) | Break(_)) as s, tail=tl) =>
+    More(Terminal(_) | Break(_) as s, tail=tl) =>
       if hd.is_empty() {
         let (yl, tl1) = ntn_interp_list_parser(
           @list.List([]),
@@ -1298,7 +1310,7 @@ pub fn decompose_raw_notation(
     symbols,
   )
   let (mainvars, maintypes) = mainvartyps.unzip()
-  { mainvars, maintypes, symbols }
+  { mainvars, maintypes, symbols, }
 }
 
 ///|
@@ -1317,11 +1329,7 @@ pub fn interpret_notation_string(ntn : String) -> String raise @lib.UserError {
     // format
     ntn_raw_analyze_notation_tokens(toks)
   }
-  let (_, toks) = ntn_interp_list_parser(
-    @list.List([]),
-    @list.List([]),
-    toks,
-  )
+  let (_, toks) = ntn_interp_list_parser(@list.List([]), @list.List([]), toks)
   let ntn1 = make_notation_key(InConstrEntry, toks)
   ntn1.ntn_key
 }
@@ -1369,7 +1377,10 @@ fn ntn_is_approximation_aux1(
 ///|
 /// [is_approximation ntn ntn']: tell if a non-recursive notation is an
 /// instance of a recursive one
-fn ntn_is_approximation(ntn : String, ntn1 : String) -> Bool raise @lib.UserError {
+fn ntn_is_approximation(
+  ntn : String,
+  ntn1 : String,
+) -> Bool raise @lib.UserError {
   let (_, toks) = ntn_interp_list_parser(
     @list.List([]),
     @list.List([]),
@@ -1397,9 +1408,11 @@ fn ntn_match_notation_key(
     }
   } else {
     let toks = ntn_decompose_notation_pure_key(ntn1)
-    let trms = toks.filter_map(t => match t {
-      Terminal(s) => Some(s)
-      _ => None
+    let trms = toks.filter_map(t => {
+      match t {
+        Terminal(s) => Some(s)
+        _ => None
+      }
     })
     if strict {
       trms.length() == 1 && trms.head() == Some(ntn)
@@ -1411,7 +1424,7 @@ fn ntn_match_notation_key(
 
 ///|
 /// OCaml's [String.compare] (see [@clib.CString::compare]).
-fn ntn_string_compare(s1 : String, s2 : String) -> Int {
+fn ntn_string_compare(s1 : String, s2 : String) -> Int32 {
   @clib.CString::compare(s1, s2)
 }
 
@@ -1426,24 +1439,19 @@ fn ntn_browse_notation(
   map : @sorted_map.SortedMap[String, Scope],
 ) -> @list.List[NtnBrowsed] raise @lib.UserError {
   let ntn = interpret_notation_string(ntn)
-  let find = (ntn1 : Notation) => ntn_match_notation_key(
-    strict,
-    ntn,
-    ntn1.ntn_key,
-  )
+  let find = (ntn1 : Notation) => {
+    ntn_match_notation_key(strict, ntn, ntn1.ntn_key)
+  }
   // [String.Map.fold]: in [String.compare] order
   let l = @kernel.id_map_bindings(map).fold(init=@list.List([]), (l, b) => {
     let (scope_name, sc) = b
-    sc.notations.fold(
-    init=l,
-    (l, ntn, data) => if find(ntn) {
-      ntn_extract_notation_data(data)
-      .map(d => (ntn, scope_name, d))
-      .concat(l)
-    } else {
-      l
-    },
-  )
+    sc.notations.fold(init=l, (l, ntn, data) => {
+      if find(ntn) {
+        ntn_extract_notation_data(data).map(d => (ntn, scope_name, d)).concat(l)
+      } else {
+        l
+      }
+    })
   })
   // [List.sort] is a stable merge sort
   let a = l.to_array()
@@ -1497,7 +1505,7 @@ pub(all) enum NotationAsReferenceErrorKind {
     @kernel.Env,
     @engine.EvarMap,
     String,
-    @list.List[(String, NotationConstr)]
+    @list.List[(String, NotationConstr)],
   )
 }
 
@@ -1557,10 +1565,12 @@ pub fn interp_notation_as_global_reference_expanded(
   }
   let ntns = ntn_browse_notation(true, ntn, scopes)
   let refs = ntns.map(b => ntn_global_reference_of_notation(head, test_, b))
-  let make_scope = (sc : String) => if sc == ntn_default_scope {
-    LastLonelyNotation
-  } else {
-    NotationInScope(sc)
+  let make_scope = (sc : String) => {
+    if sc == ntn_default_scope {
+      LastLonelyNotation
+    } else {
+      NotationInScope(sc)
+    }
   }
   match refs.filter_map(x => x) {
     More((Some(true), _, ntn1, df, sc, interp, ref_), tail=Empty) =>
@@ -1598,7 +1608,11 @@ pub fn interp_notation_as_global_reference(
   sc : String?,
 ) -> @kernel.GlobRef raise {
   let (_, _, _, _, ref_) = interp_notation_as_global_reference_expanded(
-    loc?, head~, test_, ntn, sc,
+    loc?,
+    head~,
+    test_,
+    ntn,
+    sc,
   )
   ref_
 }
@@ -1728,12 +1742,13 @@ pub fn locate_notation(
           let (ids, r) = data.not_interp
           let ((libpath, secpath, loc), df) = data.not_location
           let full_path = @kernel.DirPath::make(libpath.ids + secpath.ids)
-          let reserved = ntn_get_ntn_gram_locs(ntn, loc).to_array().rev_fold(
-            init=@lib.mt(),
-            (x, rloc) => x +
+          let reserved = ntn_get_ntn_gram_locs(ntn, loc)
+            .to_array()
+            .rev_fold(init=@lib.mt(), (x, rloc) => {
+              x +
               @lib.spc() +
-              @lib.surround(@lib.str("reserved in ") + rloc.pr_use_dp()),
-          )
+              @lib.surround(@lib.str("reserved in ") + rloc.pr_use_dp())
+            })
           items.push(
             @lib.hov(
               2,
@@ -1767,9 +1782,7 @@ pub fn locate_notation(
             ),
           )
         }
-        blocks.push(
-          @lib.prlist_with_sep(@lib.fnl, x => x, @list.List(items)),
-        )
+        blocks.push(@lib.prlist_with_sep(@lib.fnl, x => x, @list.List(items)))
       }
       @lib.prlist_with_sep(@lib.fnl, x => x, @list.List(blocks))
     }
@@ -1878,7 +1891,8 @@ pub fn pr_visibility(
   scope : String?,
 ) -> @lib.Pp raise {
   match scope {
-    Some(scope) => ntn_pr_scope_stack(prglob, push_scope(scope, ntn_scope_stack.val))
+    Some(scope) =>
+      ntn_pr_scope_stack(prglob, push_scope(scope, ntn_scope_stack.val))
     None => ntn_pr_scope_stack(prglob, ntn_scope_stack.val)
   }
 }
@@ -1891,7 +1905,10 @@ pub fn pr_visibility(
 /// specific notation) or an abbreviation (its path), with its
 /// interpretation.
 type NtnFound = @list.List[
-  (@clib.Union[(NotationLocation, SpecificNotation), @library.FullPath], Interpretation),
+  (
+    @clib.Union[(NotationLocation, SpecificNotation), @library.FullPath],
+    Interpretation,
+  ),
 ]
 
 ///|
@@ -1903,9 +1920,11 @@ fn ntn_toggle_main_notation(
   ntn_data : SpecificNotation,
   main : NtnParsingNotationData,
 ) -> NtnParsingNotationData raise {
-  let found_ = (d : NtnNotationData) => found.val = found.val.prepend(
-    (Inl((d.not_location, ntn_data)), d.not_interp),
-  )
+  let found_ = (d : NtnNotationData) => {
+    found.val = found.val.prepend(
+      (Inl((d.not_location, ntn_data)), d.not_interp),
+    )
+  }
   match (main, use_) {
     (OnlyParsingData(_, d), OnlyPrinting) if test_(d.not_interp) =>
       @lib.user_err(
@@ -2062,10 +2081,9 @@ fn ntn_toggle_notations_by_interpretation(
   data : (NtnParsingNotationData, @list.List[(Bool, NtnNotationData)]),
 ) -> (NtnParsingNotationData, @list.List[(Bool, NtnNotationData)]) raise {
   let use_ = ntn_pattern.use_pattern
-  let test_ = (pat : Interpretation) => ntn_match_notation_interpretation(
-    ntn_pattern.interpretation_pattern,
-    pat,
-  )
+  let test_ = (pat : Interpretation) => {
+    ntn_match_notation_interpretation(ntn_pattern.interpretation_pattern, pat)
+  }
   ntn_toggle_notation_data(on, use_, found, test_, ntn_data, data)
 }
 
@@ -2083,14 +2101,15 @@ fn ntn_toggle_notations_in_scope(
   Notation,
   (NtnParsingNotationData, @list.List[(Bool, NtnNotationData)]),
 ] raise {
-  match (ntn_pattern.notation_entry_pattern, ntn_pattern.interp_rule_key_pattern) {
+  match
+    (ntn_pattern.notation_entry_pattern, ntn_pattern.interp_rule_key_pattern) {
     // This is the table of notations, not of abbreviations
     (_, Some(Inr(_))) => ntns
     (More(_, tail=_) as ntn_entries, Some(Inl(ntn))) => {
       // shortcut ([List.fold_right]: the last entry first)
       let mut ntns = ntns
       for ntn_entry in ntn_entries.rev() {
-        let ntn : Notation = { ntn_entry, ntn_key: ntn }
+        let ntn : Notation = { ntn_entry, ntn_key: ntn, }
         match ntns.get(ntn) {
           Some(d) =>
             ntns = ntns.insert(
@@ -2110,20 +2129,19 @@ fn ntn_toggle_notations_in_scope(
     }
     // Deal with full notations
     (ntn_entries, ntn_rule) =>
-      ntns.map((ntn1, data) => if ntn_match_notation_entry(
-          ntn_entries,
-          ntn1.ntn_entry,
-        ) &&
-        ntn_match_notation_rule(ntn_rule, ntn1.ntn_key) {
-        ntn_toggle_notations_by_interpretation(
-          on,
-          found,
-          ntn_pattern,
-          (inscope, ntn1),
-          data,
-        )
-      } else {
-        data
+      ntns.map((ntn1, data) => {
+        if ntn_match_notation_entry(ntn_entries, ntn1.ntn_entry) &&
+          ntn_match_notation_rule(ntn_rule, ntn1.ntn_key) {
+          ntn_toggle_notations_by_interpretation(
+            on,
+            found,
+            ntn_pattern,
+            (inscope, ntn1),
+            data,
+          )
+        } else {
+          data
+        }
       })
   }
 }
@@ -2132,18 +2150,22 @@ fn ntn_toggle_notations_in_scope(
 let ntn_warn_abbreviation_not_bound_to_entry : @lib.WarnMsg[Unit] = @lib.CWarnings::create(
   name="conflicting-abbreviation-entry",
   category=@lib.CoreCategories::syntax(),
-  _ => @lib.strbrk(
-    "Activation of abbreviations does not expect mentioning a grammar entry.",
-  ),
+  _ => {
+    @lib.strbrk(
+      "Activation of abbreviations does not expect mentioning a grammar entry.",
+    )
+  },
 )
 
 ///|
 let ntn_warn_abbreviation_not_bound_to_scope : @lib.WarnMsg[Unit] = @lib.CWarnings::create(
   name="conflicting-abbreviation-scope",
   category=@lib.CoreCategories::syntax(),
-  _ => @lib.strbrk(
-    "Activation of abbreviations does not expect mentioning a scope.",
-  ),
+  _ => {
+    @lib.strbrk(
+      "Activation of abbreviations does not expect mentioning a scope.",
+    )
+  },
 )
 
 ///|
@@ -2302,7 +2324,12 @@ pub fn toggle_notations(
                   0,
                   @lib.str("Notation ") +
                   @library.pr_path(sp) +
-                  @lib.prlist((p : (String, NotationVarType)) => @lib.spc() + @lib.str(p.0), vars) +
+                  @lib.prlist(
+                    (p : (String, NotationVarType)) => {
+                      @lib.spc() + @lib.str(p.0)
+                    },
+                    vars,
+                  ) +
                   @lib.spc() +
                   @lib.str(":=") +
                   @lib.spc() +
@@ -2350,10 +2377,10 @@ priv struct NtnFrozen {
   ]
   entry_coercion_map : @sorted_map.SortedMap[
     (NotationEntry, NotationEntry),
-    @list.List[((Int, EntryRelativeLevel), EntryCoercion)],
+    @list.List[((Int32, EntryRelativeLevel), EntryCoercion)],
   ]
-  entry_has_global_map : @sorted_map.SortedMap[@kernel.KerName, Int]
-  entry_has_ident_map : @sorted_map.SortedMap[@kernel.KerName, Int]
+  entry_has_global_map : @sorted_map.SortedMap[@kernel.KerName, Int32]
+  entry_has_ident_map : @sorted_map.SortedMap[@kernel.KerName, Int32]
 }
 
 ///|

@@ -28,7 +28,7 @@ fn hipat_test_nat() -> @kernel.Constr raise {
 ///|
 fn hipat_test_o() -> @kernel.Constr raise {
   match @library.lib_ref("core.nat.type") {
-    IndRef(ind) => @kernel.mk_construct({ ind, idx: 1 })
+    IndRef(ind) => @kernel.mk_construct({ ind, idx: 1, })
     _ => fail("nat")
   }
 }
@@ -73,7 +73,7 @@ fn hipat_test_prl(
 
 ///|
 fn hipat_test_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
@@ -101,7 +101,10 @@ fn hipat_test_register_eq_data() -> Unit raise {
 test "hipattern: conjunctions and records" {
   let env = tt_setup()
   let sigma = @engine.EvarMap::from_env(env)
-  let t = hipat_test_app("core.and.type", [hipat_test_true(), hipat_test_false()])
+  let t = hipat_test_app("core.and.type", [
+    hipat_test_true(),
+    hipat_test_false(),
+  ])
   match @tactics.match_with_conjunction(env, sigma, t) {
     Some((hd, args)) => {
       inspect(hipat_test_pr(env, sigma, hd), content="and")
@@ -163,7 +166,10 @@ test "hipattern: disjunctions" {
     @tactics.is_disjunction(env, sigma, o, onlybinary=true),
     content="true",
   )
-  let a = hipat_test_app("core.and.type", [hipat_test_true(), hipat_test_false()])
+  let a = hipat_test_app("core.and.type", [
+    hipat_test_true(),
+    hipat_test_false(),
+  ])
   inspect(@tactics.is_disjunction(env, sigma, a), content="false")
   // [False] has no constructor: a (degenerate) disjunction, not binary
   inspect(
@@ -184,8 +190,14 @@ test "hipattern: disjunctions" {
 test "hipattern: empty, unit and equality types" {
   let env = tt_setup()
   let sigma = @engine.EvarMap::from_env(env)
-  inspect(@tactics.is_empty_type(env, sigma, hipat_test_false()), content="true")
-  inspect(@tactics.is_empty_type(env, sigma, hipat_test_true()), content="false")
+  inspect(
+    @tactics.is_empty_type(env, sigma, hipat_test_false()),
+    content="true",
+  )
+  inspect(
+    @tactics.is_empty_type(env, sigma, hipat_test_true()),
+    content="false",
+  )
   inspect(
     @tactics.is_unit_or_eq_type(env, sigma, hipat_test_true()),
     content="true",
@@ -228,20 +240,27 @@ test "hipattern: match_with_equation" {
   inspect(hipat_test_pr(env, sigma, hd), content="eq")
   match kind {
     PolymorphicLeibnizEq(t, x, y) =>
-      inspect(hipat_test_prl(env, sigma, @list.List([t, x, y])), content="[nat, O, O]")
+      inspect(
+        hipat_test_prl(env, sigma, @list.List([t, x, y])),
+        content="[nat, O, O]",
+      )
     _ => fail("expected a polymorphic Leibniz equality")
   }
   // not an application / not an equation
-  let no_eqn = (c : @kernel.Constr) => try {
-    ignore(@tactics.match_with_equation(env, sigma, c))
-    "found"
-  } catch {
-    @tactics.NoEquationFound => "NoEquationFound"
-    e => "\{e}"
+  let no_eqn = (c : @kernel.Constr) => {
+    try {
+      ignore(@tactics.match_with_equation(env, sigma, c))
+      "found"
+    } catch {
+      @tactics.NoEquationFound => "NoEquationFound"
+      e => "\{e}"
+    }
   }
   inspect(no_eqn(hipat_test_true()), content="NoEquationFound")
   inspect(
-    no_eqn(hipat_test_app("core.and.type", [hipat_test_true(), hipat_test_true()])),
+    no_eqn(
+      hipat_test_app("core.and.type", [hipat_test_true(), hipat_test_true()]),
+    ),
     content="NoEquationFound",
   )
   // A monomorphic equality [hipat_myeq (x : nat) : nat -> Prop := hipat_myrefl : hipat_myeq x x]
@@ -269,7 +288,7 @@ test "hipattern: match_with_equation" {
         mind_entry_private: None,
       }
       let (kn, _) = @library.Global::add_mind("hipat_myeq", entry)
-      let i : @kernel.Inductive = { mind: kn, idx: 0 }
+      let i : @kernel.Inductive = { mind: kn, idx: 0, }
       hipat_test_myeq.val = Some(i)
       @kernel.mk_ind(i)
     }
@@ -293,7 +312,7 @@ test "hipattern: find_eq_data" {
   let sigma = @engine.EvarMap::from_env(env)
   let s_o = @kernel.mk_app(
     match @library.lib_ref("core.nat.type") {
-      IndRef(ind) => @kernel.mk_construct({ ind, idx: 2 })
+      IndRef(ind) => @kernel.mk_construct({ ind, idx: 2, })
       _ => fail("nat")
     },
     [hipat_test_o()],
@@ -305,7 +324,10 @@ test "hipattern: find_eq_data" {
     data.refl == @library.lib_ref("core.eq.refl"),
     content="true",
   )
-  inspect(hipat_test_prl(env, sigma, @list.List([t, x, y])), content="[nat, O, (S O)]")
+  inspect(
+    hipat_test_prl(env, sigma, @list.List([t, x, y])),
+    content="[nat, O, (S O)]",
+  )
   let (_, _, k) = @tactics.find_eq_data(env, sigma, e)
   inspect(k is PolymorphicLeibnizEq(_, _, _), content="true")
   let r = try {
@@ -329,8 +351,12 @@ test "hipattern: find_eq_data" {
 test "hipattern: arrows, negation, forall" {
   let env = tt_setup()
   let sigma = @engine.EvarMap::from_env(env)
-  let anon : @kernel.BinderAnnot = { name: Anonymous, relevance: Relevant }
-  let not_true = @kernel.Constr::Prod(anon, hipat_test_true(), hipat_test_false())
+  let anon : @kernel.BinderAnnot = { name: Anonymous, relevance: Relevant, }
+  let not_true = @kernel.Constr::Prod(
+    anon,
+    hipat_test_true(),
+    hipat_test_false(),
+  )
   match @tactics.match_with_nottype(env, sigma, not_true) {
     Some((mind, arg)) => {
       inspect(hipat_test_pr(env, sigma, mind), content="False")
@@ -344,7 +370,10 @@ test "hipattern: arrows, negation, forall" {
     @tactics.match_with_nottype(env, sigma, hipat_test_true()) is None,
     content="true",
   )
-  inspect(@tactics.match_with_imp_term(env, sigma, imp) is Some(_), content="true")
+  inspect(
+    @tactics.match_with_imp_term(env, sigma, imp) is Some(_),
+    content="true",
+  )
   let dep = @kernel.Constr::Prod(
     hipat_test_na("n"),
     hipat_test_nat(),
@@ -364,7 +393,10 @@ test "hipattern: arrows, negation, forall" {
 test "hipattern: nodep inductives and sigma types" {
   let env = tt_setup()
   let sigma = @engine.EvarMap::from_env(env)
-  let a = hipat_test_app("core.and.type", [hipat_test_true(), hipat_test_false()])
+  let a = hipat_test_app("core.and.type", [
+    hipat_test_true(),
+    hipat_test_false(),
+  ])
   match @tactics.match_with_nodep_ind(env, sigma, a) {
     Some((_, params, nreal)) => {
       inspect(hipat_test_prl(env, sigma, params), content="[True, False]")
@@ -379,8 +411,14 @@ test "hipattern: nodep inductives and sigma types" {
   )
   let ex = hipat_test_app("core.ex.type", [hipat_test_nat(), p])
   inspect(@tactics.match_with_nodep_ind(env, sigma, ex) is None, content="true")
-  inspect(@tactics.match_with_sigma_type(env, sigma, ex) is Some(_), content="true")
-  inspect(@tactics.match_with_sigma_type(env, sigma, a) is Some(_), content="true")
+  inspect(
+    @tactics.match_with_sigma_type(env, sigma, ex) is Some(_),
+    content="true",
+  )
+  inspect(
+    @tactics.match_with_sigma_type(env, sigma, a) is Some(_),
+    content="true",
+  )
   inspect(
     @tactics.match_with_sigma_type(env, sigma, hipat_test_nat()) is None,
     content="true",
@@ -402,12 +440,20 @@ test "hipattern: is_homogeneous_relation" {
   let sigma = @engine.EvarMap::from_env(env)
   let eq_nat = hipat_test_app("core.eq.type", [hipat_test_nat()])
   inspect(
-    hipat_test_pr(env, sigma, @tactics.is_homogeneous_relation(env, sigma, eq_nat)),
+    hipat_test_pr(
+      env,
+      sigma,
+      @tactics.is_homogeneous_relation(env, sigma, eq_nat),
+    ),
     content="nat",
   )
   let and_ = hipat_test_ref("core.and.type")
   inspect(
-    hipat_test_pr(env, sigma, @tactics.is_homogeneous_relation(env, sigma, and_)),
+    hipat_test_pr(
+      env,
+      sigma,
+      @tactics.is_homogeneous_relation(env, sigma, and_),
+    ),
     content="Prop",
   )
   let msg = try {
@@ -429,7 +475,7 @@ test "hipattern: match_eqdec" {
   let not_ = if @library.lib_ref_opt("core.not.type") is Some(r) {
     r
   } else {
-    let anon : @kernel.BinderAnnot = { name: Anonymous, relevance: Relevant }
+    let anon : @kernel.BinderAnnot = { name: Anonymous, relevance: Relevant, }
     let body = @kernel.Constr::Lambda(
       hipat_test_na("A"),
       @kernel.mk_prop,
@@ -468,7 +514,10 @@ test "hipattern: match_eqdec" {
   let (eqonleft, op, c1, c2, typ) = @tactics.match_eqdec(env, sigma, t)
   inspect(eqonleft, content="false")
   inspect(op == @library.lib_ref("core.or.type"), content="true")
-  inspect(hipat_test_prl(env, sigma, @list.List([c1, c2, typ])), content="[O, O, nat]")
+  inspect(
+    hipat_test_prl(env, sigma, @list.List([c1, c2, typ])),
+    content="[O, O, nat]",
+  )
   let r = try {
     ignore(@tactics.match_eqdec(env, sigma, e))
     "matched"

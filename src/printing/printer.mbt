@@ -36,13 +36,10 @@ fn init_printer() -> Unit {
         @lib.string_of_ppcmds(@lib.CErrors::print(e)),
       )
   }
-  @engine.Internal::set_print_constr((env, sigma, t) => pr_leconstr_env(
-    flags=current_combined(),
-    env,
-    sigma,
-    t,
-  ) catch {
-    _ => @engine.Internal::debug_print_constr(sigma, t)
+  @engine.Internal::set_print_constr((env, sigma, t) => {
+    pr_leconstr_env(flags=current_combined(), env, sigma, t) catch {
+      _ => @engine.Internal::debug_print_constr(sigma, t)
+    }
   })
 }
 
@@ -67,9 +64,7 @@ fn combined_or_current(
 }
 
 ///|
-fn extern_or_current(
-  flags : @pretyping.ExternFlags?,
-) -> @pretyping.ExternFlags {
+fn extern_or_current(flags : @pretyping.ExternFlags?) -> @pretyping.ExternFlags {
   match flags {
     Some(f) => f
     None => current_extern()
@@ -102,14 +97,9 @@ fn checked_extern_constr(
 ) -> (@pretyping.PrintingFlags, @interp.ConstrExpr) raise {
   checked_extern(
     flags~,
-    extern_=flags => @interp.extern_constr(
-      flags~,
-      env,
-      sigma,
-      t,
-      inctx?,
-      scope?,
-    ),
+    extern_=flags => {
+      @interp.extern_constr(flags~, env, sigma, t, inctx?, scope?)
+    },
     kind=RTerm,
     env,
     sigma,
@@ -128,14 +118,9 @@ fn checked_extern_type(
 ) -> (@pretyping.PrintingFlags, @interp.ConstrExpr) raise {
   checked_extern(
     flags~,
-    extern_=flags => @interp.extern_type(
-      flags~,
-      env,
-      sigma,
-      t,
-      goal_concl_style?,
-      impargs?,
-    ),
+    extern_=flags => {
+      @interp.extern_type(flags~, env, sigma, t, goal_concl_style?, impargs?)
+    },
     kind=RType,
     env,
     sigma,
@@ -154,14 +139,7 @@ pub fn pr_econstr_n_env(
   t : @kernel.Constr,
 ) -> @lib.Pp raise {
   let flags = combined_or_current(flags)
-  let (flags, c) = checked_extern_constr(
-    inctx?,
-    scope?,
-    flags~,
-    env,
-    sigma,
-    t,
-  )
+  let (flags, c) = checked_extern_constr(inctx?, scope?, flags~, env, sigma, t)
   let ppflags = of_printing_flags(flags)
   pr_constr_expr_n(flags=ppflags, env, sigma, n, c)
 }
@@ -176,14 +154,7 @@ pub fn pr_econstr_env(
   t : @kernel.Constr,
 ) -> @lib.Pp raise {
   let flags = combined_or_current(flags)
-  let (flags, c) = checked_extern_constr(
-    inctx?,
-    scope?,
-    flags~,
-    env,
-    sigma,
-    t,
-  )
+  let (flags, c) = checked_extern_constr(inctx?, scope?, flags~, env, sigma, t)
   let ppflags = of_printing_flags(flags)
   pr_constr_expr(flags=ppflags, env, sigma, c)
 }
@@ -198,14 +169,7 @@ pub fn pr_leconstr_env(
   t : @kernel.Constr,
 ) -> @lib.Pp raise {
   let flags = combined_or_current(flags)
-  let (flags, c) = checked_extern_constr(
-    inctx?,
-    scope?,
-    flags~,
-    env,
-    sigma,
-    t,
-  )
+  let (flags, c) = checked_extern_constr(inctx?, scope?, flags~, env, sigma, t)
   let ppflags = of_printing_flags(flags)
   pr_lconstr_expr(flags=ppflags, env, sigma, c)
 }
@@ -261,11 +225,13 @@ fn pr_constr_under_binders_env_gen(
   under : (@list.List[String], @kernel.Constr),
 ) -> @lib.Pp raise {
   let (ids, c) = under
-  let assums = ids.map(id => (
-    ({ name: Name(id), relevance: Relevant } : @kernel.BinderAnnot),
-    // dummy
-    @kernel.mk_prop,
-  ))
+  let assums = ids.map(id => {
+    (
+      ({ name: Name(id), relevance: Relevant, } : @kernel.BinderAnnot),
+      // dummy
+      @kernel.mk_prop,
+    )
+  })
   pr(flags, @engine.push_rels_assum(assums, env), sigma, c)
 }
 
@@ -310,13 +276,7 @@ pub fn pr_etype_env(
   t : @kernel.Constr,
 ) -> @lib.Pp raise {
   let flags = combined_or_current(flags)
-  let (flags, c) = checked_extern_type(
-    goal_concl_style?,
-    flags~,
-    env,
-    sigma,
-    t,
-  )
+  let (flags, c) = checked_extern_type(goal_concl_style?, flags~, env, sigma, t)
   let ppflags = of_printing_flags(flags)
   pr_constr_expr(flags=ppflags, env, sigma, c)
 }
@@ -651,10 +611,10 @@ pub fn id_of_global(
 ) -> String raise @library.NotFound {
   match r {
     ConstRef(kn) => kn.label
-    IndRef({ mind: kn, idx: 0 }) => kn.label
-    IndRef({ mind: kn, idx: i }) =>
+    IndRef({ mind: kn, idx: 0, }) => kn.label
+    IndRef({ mind: kn, idx: i, }) =>
       lookup_mind_or_not_found(env, kn).mind_packets[i].mind_typename
-    ConstructRef({ ind: { mind: kn, idx: i }, idx: j }) =>
+    ConstructRef({ ind: { mind: kn, idx: i, }, idx: j, }) =>
       lookup_mind_or_not_found(env, kn).mind_packets[i].mind_consnames[j - 1]
     VarRef(v) => v
   }
@@ -664,7 +624,7 @@ pub fn id_of_global(
 pub fn dirpath_of_mp(mp : @kernel.ModPath) -> @kernel.DirPath {
   match mp {
     MPfile(sl) => sl
-    MPbound(uid) => { ids: [uid.id] }
+    MPbound(uid) => { ids: [uid.id], }
     MPdot(mp, l) => @library.add_dirpath_suffix(dirpath_of_mp(mp), l)
   }
 }
@@ -700,13 +660,15 @@ pub fn[A] safe_extern_wrapper(
   let orig_extern_ref = @interp.get_extern_reference()
   // OCaml: [try orig_extern_ref vars r with ...]: [?loc] only goes to the
   // fallback.
-  let extern_ref = (loc : @lib.Loc?, vars, r) => orig_extern_ref(None, vars, r) catch {
-    e =>
-      if @lib.CErrors::noncritical(e) {
-        qualid_of_global(loc?, env, r)
-      } else {
-        raise e
-      }
+  let extern_ref = (loc : @lib.Loc?, vars, r) => {
+    orig_extern_ref(None, vars, r) catch {
+      e =>
+        if @lib.CErrors::noncritical(e) {
+          qualid_of_global(loc?, env, r)
+        } else {
+          raise e
+        }
+    }
   }
   @interp.set_extern_reference(extern_ref)
   let p = f(env, sigma, c) catch {
@@ -742,7 +704,12 @@ pub fn safe_pr_lconstr_env(
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
 ) -> @lib.Pp raise {
-  safe_gen((env, sigma, c) => pr_lconstr_env(flags?, env, sigma, c), env, sigma, c)
+  safe_gen(
+    (env, sigma, c) => pr_lconstr_env(flags?, env, sigma, c),
+    env,
+    sigma,
+    c,
+  )
 }
 
 ///|
@@ -752,11 +719,16 @@ pub fn safe_pr_constr_env(
   sigma : @engine.EvarMap,
   c : @kernel.Constr,
 ) -> @lib.Pp raise {
-  safe_gen((env, sigma, c) => pr_constr_env(flags?, env, sigma, c), env, sigma, c)
+  safe_gen(
+    (env, sigma, c) => pr_constr_env(flags?, env, sigma, c),
+    env,
+    sigma,
+    c,
+  )
 }
 
 ///|
-fn int_max(a : Int, b : Int) -> Int {
+fn int_max(a : Int32, b : Int32) -> Int32 {
   if a >= b {
     a
   } else {
@@ -840,14 +812,14 @@ pub fn fill_names(
   user_names? : (@kernel.GlobRef, @engine.UnivNameList),
   uctx : @kernel.AbstractContext,
 ) -> @kernel.AbstractContext raise @engine.UniverseLengthMismatch {
-  let { quals, univs } = uctx.names
+  let { quals, univs, } = uctx.names
   let (user_qnames, user_unames) = match user_names {
     None =>
       (
         quals.map(_ => @kernel.Name::Anonymous),
         univs.map(_ => @kernel.Name::Anonymous),
       )
-    Some((gref, { qualities, ext_ql, univlevels, ext_ul })) => {
+    Some((gref, { qualities, ext_ql, univlevels, ext_ul, })) => {
       let quals = qualities.map(lname => lname.v)
       let univs = univlevels.map(lname => lname.v)
       let context_size = uctx.size()
@@ -881,7 +853,7 @@ pub fn fill_names(
   let (boundus, univs) = freshen_names(boundus, user_unames, univs)
   let quals = gen_names(q_ident, boundqs, quals)
   let univs = gen_names(u_ident, boundus, univs)
-  uctx.refine_names({ quals, univs })
+  uctx.refine_names({ quals, univs, })
 }
 
 ///|
@@ -958,7 +930,8 @@ pub fn pr_universes(
 ) -> @lib.Pp {
   match u {
     Monomorphic => @lib.mt()
-    Polymorphic(ctx) => pr_abstract_universe_ctx(sigma, variance?, private_?, ctx)
+    Polymorphic(ctx) =>
+      pr_abstract_universe_ctx(sigma, variance?, private_?, ctx)
   }
 }
 
@@ -1023,7 +996,7 @@ pub fn[A] pr_puniverses(
 pub fn pr_existential_key(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  evk : Int,
+  evk : Int32,
 ) -> @lib.Pp raise {
   @engine.pr_existential_key(env, sigma, evk)
 }
@@ -1033,7 +1006,7 @@ pub fn pr_existential(
   flags? : @pretyping.PrintingFlags,
   env : @kernel.Env,
   sigma : @engine.EvarMap,
-  ev : (Int, @clib.SList[@kernel.Constr]),
+  ev : (Int32, @clib.SList[@kernel.Constr]),
 ) -> @lib.Pp raise {
   pr_lconstr_env(flags?, env, sigma, @engine.mk_evar(ev))
 }
@@ -1103,6 +1076,6 @@ pub fn pr_notation_interpretation_env(
   sigma : @engine.EvarMap,
   c : @lib.DAst[@pretyping.GlobConstrR],
 ) -> @lib.Pp raise {
-  let flags = { ..@pretyping.ExternFlags::current(), notations: false }
+  let flags = { ..@pretyping.ExternFlags::current(), notations: false, }
   pr_glob_constr_env(flags~, env, sigma, c)
 }

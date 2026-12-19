@@ -8,7 +8,7 @@ fn cmw_atom(
   op : @micromega_core.Op2,
   r : @micromega_core.Positive,
 ) -> @micromega_core.BFormula[@micromega_core.Formula[@micromega_core.Z]] {
-  A(IsProp, { flhs: PEX(l), fop: op, frhs: PEX(r) }, Tt)
+  A(IsProp, { flhs: PEX(l), fop: op, frhs: PEX(r), }, Tt)
 }
 
 ///|
@@ -65,31 +65,28 @@ test "persistent cache: corrupted record lengths" {
   set_pcache_file_system({
     read: f => files.get(f).unwrap_or(b""),
     write: (f, b) => files[f] = b,
-    append: (f, b) => files[f] = Bytes::from_array([
-        ..files.get(f).unwrap_or(b""),
-        ..b,
-      ]),
+    append: (f, b) => {
+      files[f] = Bytes::from_array([..files.get(f).unwrap_or(b""), ..b])
+    },
   })
-  let key : PCacheKey[Int] = { equal: (x, y) => x == y, hash: x => x }
+  let key : PCacheKey[Int32] = { equal: (x, y) => x == y, hash: x => x, }
   let header = [
     ..pcache_int32(@lib.obj_magic_number),
     ..pcache_int32(pcache_version),
   ]
   // [open_in]: hash 1, then a length of 0x7FFFFFF8 (pos + 8 + len wraps)
-  files["c1"] = Bytes::from_array([
-    ..header,
-    ..pcache_int32(1),
-    ..pcache_int32(0x7FFFFFF8),
-  ])
-  let t : PHashtable[Int, Int] = PHashtable::open_in("c1", key)
+  files["c1"] = Bytes::from_array(
+    [..header, ..pcache_int32(1), ..pcache_int32(0x7FFFFFF8)],
+  )
+  let t : PHashtable[Int32, Int32] = PHashtable::open_in("c1", key)
   assert_true(t.htbl.is_empty())
   assert_eq(files["c1"].length(), 8)
   // [find]: a valid table, whose record length is then corrupted
-  let t : PHashtable[Int, Int] = PHashtable::open_in("c2", key)
+  let t : PHashtable[Int32, Int32] = PHashtable::open_in("c2", key)
   t.add(5, 50)
-  let t : PHashtable[Int, Int] = PHashtable::open_in("c2", key)
+  let t : PHashtable[Int32, Int32] = PHashtable::open_in("c2", key)
   assert_eq(t.find(5), 50)
-  let t : PHashtable[Int, Int] = PHashtable::open_in("c2", key)
+  let t : PHashtable[Int32, Int32] = PHashtable::open_in("c2", key)
   let b = files["c2"].to_array()
   let len = pcache_int32(0x7FFFFFFC)
   for i in 0..<4 {

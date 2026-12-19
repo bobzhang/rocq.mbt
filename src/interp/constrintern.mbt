@@ -135,7 +135,10 @@ pub fn get_asymmetric_patterns_no_implicits() -> Bool {
 
 ///|
 /// [List.chop n l]; [None] for OCaml's [Failure].
-fn[A] cint_chop(n : Int, l : @list.List[A]) -> (@list.List[A], @list.List[A])? {
+fn[A] cint_chop(
+  n : Int32,
+  l : @list.List[A],
+) -> (@list.List[A], @list.List[A])? {
   let acc = []
   let mut l = l
   for _ in 0..<n {
@@ -152,7 +155,7 @@ fn[A] cint_chop(n : Int, l : @list.List[A]) -> (@list.List[A], @list.List[A])? {
 
 ///|
 /// [List.skipn n l]; [None] for OCaml's [Failure].
-fn[A] cint_skipn(n : Int, l : @list.List[A]) -> @list.List[A]? {
+fn[A] cint_skipn(n : Int32, l : @list.List[A]) -> @list.List[A]? {
   let mut l = l
   for _ in 0..<n {
     match l {
@@ -165,7 +168,7 @@ fn[A] cint_skipn(n : Int, l : @list.List[A]) -> @list.List[A]? {
 
 ///|
 /// [List.skipn_at_best n l]
-fn[A] cint_skipn_at_best(n : Int, l : @list.List[A]) -> @list.List[A] {
+fn[A] cint_skipn_at_best(n : Int32, l : @list.List[A]) -> @list.List[A] {
   if n <= 0 {
     l
   } else {
@@ -214,7 +217,7 @@ fn[A] cint_sep_last(l : @list.List[A]) -> (A, @list.List[A]) {
 
 ///|
 /// [List.count]
-fn[A] cint_count(p : (A) -> Bool, l : @list.List[A]) -> Int {
+fn[A] cint_count(p : (A) -> Bool, l : @list.List[A]) -> Int32 {
   l.fold(init=0, (n, x) => if p(x) { n + 1 } else { n })
 }
 
@@ -310,7 +313,7 @@ fn[A] cint_extract_first(
 fn cint_capitalize_ascii(s : String) -> String {
   let chars = s.to_array()
   if chars.length() > 0 && chars[0] >= 'a' && chars[0] <= 'z' {
-    chars[0] = Int::unsafe_to_char(chars[0].to_int() - 32)
+    chars[0] = Int32::unsafe_to_char(chars[0].to_int() - 32)
     String::from_array(chars)
   } else {
     s
@@ -322,19 +325,19 @@ fn cint_capitalize_ascii(s : String) -> String {
 
 ///|
 /// [var_uid]: a unique id for coqdoc links.
-let cint_var_uid_count : Ref[Int] = Ref(0)
+let cint_var_uid_count : Ref[Int32] = Ref(0)
 
 ///|
 /// The counter of [var_uid] (not upstream: for tests running several
 /// compilations in one process, which reset it as a fresh process does;
 /// see src/toplevel/ccompile_wbtest.mbt).
-pub fn var_uid_counter_get() -> Int {
+pub fn var_uid_counter_get() -> Int32 {
   cint_var_uid_count.val
 }
 
 ///|
 /// Reset the counter of [var_uid] (see [var_uid_counter_get]).
-pub fn var_uid_counter_set(n : Int) -> Unit {
+pub fn var_uid_counter_set(n : Int32) -> Unit {
   cint_var_uid_count.val = n
 }
 
@@ -368,7 +371,7 @@ fn cint_make_var_data(
   var_scopes : @list.List[Subscopes],
   var_uid : String,
 ) -> VarInternalizationData {
-  { var_intern_typ, var_impls, var_scopes, var_uid }
+  { var_intern_typ, var_impls, var_scopes, var_uid, }
 }
 
 ///|
@@ -401,7 +404,7 @@ pub(all) enum InternalizationErrorKind {
   NotAConstructor(@library.Qualid)
   UnboundFixName(Bool, String)
   NonLinearPattern(String)
-  BadPatternsNumber(Int, Int)
+  BadPatternsNumber(Int32, Int32)
   NotAProjection(@library.Qualid)
   ProjectionsOfDifferentRecords(@pretyping.Structure, @pretyping.Structure)
 }
@@ -450,7 +453,7 @@ fn cint_explain_non_linear_pattern(id : String) -> @lib.Pp {
 }
 
 ///|
-fn cint_explain_bad_patterns_number(n1 : Int, n2 : Int) -> @lib.Pp {
+fn cint_explain_bad_patterns_number(n1 : Int32, n2 : Int32) -> @lib.Pp {
   @lib.str("Expecting ") +
   @lib.int(n1) +
   @lib.str(@clib.CString::plural(n1, " pattern")) +
@@ -509,19 +512,21 @@ fn cint_explain_internalization_error(
 
 ///|
 fn init_constrintern_1() -> Unit {
-  @lib.CErrors::register_handler(e => match e {
-    InternalizationError(e) => {
-      let pp = cint_explain_internalization_error(e) catch {
-        e2 =>
-          return Some(
-            @lib.str("<in exception printer>:") +
-            @lib.spc() +
-            @lib.CErrors::print(e2),
-          )
+  @lib.CErrors::register_handler(e => {
+    match e {
+      InternalizationError(e) => {
+        let pp = cint_explain_internalization_error(e) catch {
+          e2 =>
+            return Some(
+              @lib.str("<in exception printer>:") +
+              @lib.spc() +
+              @lib.CErrors::print(e2),
+            )
+        }
+        Some(pp)
       }
-      Some(pp)
+      _ => None
     }
-    _ => None
   })
 }
 
@@ -534,9 +539,11 @@ priv suberror CintParseError {
 
 ///|
 fn init_constrintern_2() -> Unit {
-  @lib.CErrors::register_handler(e => match e {
-    CintParseError(s) => Some(@lib.str(s))
-    _ => None
+  @lib.CErrors::register_handler(e => {
+    match e {
+      CintParseError(s) => Some(@lib.str(s))
+      _ => None
+    }
   })
 }
 
@@ -618,16 +625,19 @@ pub fn compute_internalization_env(
   names : @list.List[String],
   typs : @list.List[@kernel.Constr],
   impls_l : @list.List[ManualImplicits],
-  impls? : InternalizationEnv = empty_internalization_env,
+  impls~ : InternalizationEnv = empty_internalization_env,
   force? : @list.List[@sorted_set.SortedSet[String]],
 ) -> InternalizationEnv raise {
   let force = match force {
     None => names.map(_ => @sorted_set.SortedSet::empty())
     Some(l) => l
   }
-  let f = (force_ids : @sorted_set.SortedSet[String], impl_ : ImplicitStatusInfo) => {
+  let f = (
+    force_ids : @sorted_set.SortedSet[String],
+    impl_ : ImplicitStatusInfo,
+  ) => {
     match impl_.impl_pos.0 {
-      Name(id) if force_ids.contains(id) => { ..impl_, impl_force: false }
+      Name(id) if force_ids.contains(id) => { ..impl_, impl_force: false, }
       _ => impl_
     }
   }
@@ -651,7 +661,7 @@ pub fn compute_internalization_env(
       impls_l[i],
     )
     let impls = var_info.var_impls.map(o => o.map(x => f(force[i], x)))
-    map = map.insert(id, { ..var_info, var_impls: impls })
+    map = map.insert(id, { ..var_info, var_impls: impls, })
   }
   map
 }
@@ -678,7 +688,7 @@ priv struct CintLocalUnivs {
 
 ///|
 fn cint_empty_local_univs() -> CintLocalUnivs {
-  { bound: @engine.empty_binders, unb_univs: false }
+  { bound: @engine.empty_binders, unb_univs: false, }
 }
 
 ///|
@@ -691,23 +701,23 @@ priv enum CintAbstractionKind {
 
 ///|
 /// [intern_env]
-pub struct InternEnv {
-  priv ids : @sorted_set.SortedSet[String]
-  priv pattern_mode : Bool
+struct InternEnv {
+  ids : @sorted_set.SortedSet[String]
+  pattern_mode : Bool
   /// None = not passed via ltac yet: works as "true" unless when
   /// interpreting ltac:() in which case we assume the default Ltac value,
   /// that is "false"
-  priv strict_check : Bool?
-  priv local_univs : CintLocalUnivs
-  priv scopes : Subscopes
-  priv impls : InternalizationEnv
+  strict_check : Bool?
+  local_univs : CintLocalUnivs
+  scopes : Subscopes
+  impls : InternalizationEnv
   /// None = unknown
-  priv binder_block_names : Option[Option[CintAbstractionKind]]
+  binder_block_names : CintAbstractionKind??
   /// subset of ids that are notation variables
-  priv ntn_binding_ids : @sorted_set.SortedSet[String]
+  ntn_binding_ids : @sorted_set.SortedSet[String]
   /// for notations, tell that the current subterm is a constr even in
   /// notations for patterns
-  priv only_in_constr : Bool
+  only_in_constr : Bool
 }
 
 ///|
@@ -735,24 +745,30 @@ pub fn intern_subscopes(intenv : InternEnv) -> Subscopes {
 ///|
 /// [make_current_scope]: simplify scope stacks like %a%b%_a to %a%b.
 fn cint_make_current_scope(scopes : Subscopes) -> Subscopes {
-  let le = (dk : ScopeDelimiter, dk2 : ScopeDelimiter) => match (dk.0, dk2.0) {
-    (DelimUnboundedScope, DelimOnlyTmpScope) => false
-    _ => dk.1 == dk2.1
+  let le = (dk : ScopeDelimiter, dk2 : ScopeDelimiter) => {
+    match (dk.0, dk2.0) {
+      (DelimUnboundedScope, DelimOnlyTmpScope) => false
+      _ => dk.1 == dk2.1
+    }
   }
-  let aux = (r : Subscopes, dk : ScopeDelimiter) => if r.any(x => le(dk, x)) {
-    r
-  } else {
-    r.prepend(dk)
+  let aux = (r : Subscopes, dk : ScopeDelimiter) => {
+    if r.any(x => le(dk, x)) {
+      r
+    } else {
+      r.prepend(dk)
+    }
   }
   scopes.fold(init=@list.List([]), aux).rev()
 }
 
 ///|
 fn cint_pr_scope_stack(begin_of_sentence : Bool, l : Subscopes) -> @lib.Pp {
-  let bstr = (x : String) => if begin_of_sentence {
-    @lib.str(cint_capitalize_ascii(x))
-  } else {
-    @lib.str(x)
+  let bstr = (x : String) => {
+    if begin_of_sentence {
+      @lib.str(cint_capitalize_ascii(x))
+    } else {
+      @lib.str(x)
+    }
   }
   match l {
     Empty => bstr("the empty scope stack")
@@ -788,7 +804,9 @@ fn[T] cint_error_expect_binder_notation_type(
   @lib.user_err(
     loc?,
     @lib.str(id) +
-    @lib.str(" is expected to occur in binding position in the right-hand side."),
+    @lib.str(
+      " is expected to occur in binding position in the right-hand side.",
+    ),
   )
 }
 
@@ -847,17 +865,17 @@ fn cint_set_var_is_binder(id : String, ntnvars : CintNtnVars) -> Unit {
 
 ///|
 fn cint_set_only_in_constr(env : InternEnv) -> InternEnv {
-  { ..env, only_in_constr: true }
+  { ..env, only_in_constr: true, }
 }
 
 ///|
 fn cint_reset_tmp_scope(env : InternEnv) -> InternEnv {
-  { ..env, scopes: subscopes_unbounded(env.scopes) }
+  { ..env, scopes: subscopes_unbounded(env.scopes), }
 }
 
 ///|
 fn cint_set_env_scopes(env : InternEnv, subscopes : Subscopes) -> InternEnv {
-  { ..env, scopes: subscopes.concat(env.scopes) }
+  { ..env, scopes: subscopes.concat(env.scopes), }
 }
 
 ///|
@@ -867,7 +885,7 @@ fn cint_set_type_scope(env : InternEnv) -> InternEnv {
 
 ///|
 fn cint_env_for_pattern(env : InternEnv) -> CintPatternInternEnv {
-  { pat_scopes: env.scopes, pat_ids: Some(env.ids) }
+  { pat_scopes: env.scopes, pat_ids: Some(env.ids), }
 }
 
 ///|
@@ -897,21 +915,22 @@ fn cint_mk_glambda(
 let cint_warn_shadowed_implicit_name : @lib.WarnMsg[@kernel.Name] = @lib.CWarnings::create(
   name="shadowed-implicit-name",
   category=@lib.CoreCategories::syntax(),
-  _ => @lib.str(
-    "Making shadowed name of implicit argument accessible by position.",
-  ),
+  _ => {
+    @lib.str(
+      "Making shadowed name of implicit argument accessible by position.",
+    )
+  },
 )
 
 ///|
-fn cint_exists_name(
-  na : @kernel.Name,
-  l : @list.List[ImplicitStatus],
-) -> Bool {
+fn cint_exists_name(na : @kernel.Name, l : @list.List[ImplicitStatus]) -> Bool {
   match na {
     Name(id) =>
-      l.any(x => match x {
-        Some({ impl_pos: (Name(id2), _, _), .. }) => id == id2
-        _ => false
+      l.any(x => {
+        match x {
+          Some({ impl_pos: (Name(id2), _, _), .. }) => id == id2
+          _ => false
+        }
       })
     _ => false
   }
@@ -920,7 +939,7 @@ fn cint_exists_name(
 ///|
 fn cint_build_impls(
   loc : @lib.Loc?,
-  n : Int,
+  n : Int32,
   bk : @pretyping.BindingKind,
   na : @kernel.Name,
   acc : @list.List[ImplicitStatus],
@@ -949,9 +968,9 @@ fn cint_build_impls(
 ///|
 /// [impls_binder_list n bl]
 fn cint_impls_binder_list(
-  n : Int,
+  n : Int32,
   bl : @list.List[@pretyping.GlobDecl],
-) -> (Int, @list.List[ImplicitStatus]) raise {
+) -> (Int32, @list.List[ImplicitStatus]) raise {
   let mut acc = @list.List([])
   let mut n = n
   for b in bl {
@@ -967,9 +986,9 @@ fn cint_impls_binder_list(
 ///|
 /// [impls_type_list n ?args c]
 fn cint_impls_type_list(
-  n : Int,
+  n : Int32,
   c : @pretyping.GlobConstr,
-  args? : @list.List[ImplicitStatus] = @list.List([]),
+  args~ : @list.List[ImplicitStatus] = @list.List([]),
 ) -> @list.List[ImplicitStatus] raise {
   let mut acc = args
   let mut n = n
@@ -990,9 +1009,9 @@ fn cint_impls_type_list(
 ///|
 /// [impls_term_list n ?args c]
 fn cint_impls_term_list(
-  n : Int,
+  n : Int32,
   c : @pretyping.GlobConstr,
-  args? : @list.List[ImplicitStatus] = @list.List([]),
+  args~ : @list.List[ImplicitStatus] = @list.List([]),
 ) -> @list.List[ImplicitStatus] raise {
   let mut acc = args
   let mut n = n
@@ -1030,7 +1049,7 @@ fn cint_check_capture(
   nal : @list.List[@lib.CAst[@kernel.Name]],
 ) -> Unit raise {
   match nal {
-    More({ loc, v: Name(id) }, tail=More({ v: Name(id2), .. }, tail=_)) if @pretyping.occur_glob_constr(
+    More({ loc, v: Name(id), }, tail=More({ v: Name(id2), .. }, tail=_)) if @pretyping.occur_glob_constr(
         id, ty,
       ) =>
       @lib.Loc::raise_with_loc(
@@ -1047,19 +1066,19 @@ fn cint_check_capture(
 ///|
 /// Not in relation with the "Arguments" of a name.
 fn cint_restart_no_binders(env : InternEnv) -> InternEnv {
-  { ..env, binder_block_names: None }
+  { ..env, binder_block_names: None, }
 }
 
 ///|
 /// In a position binding a type to a name.
 fn cint_restart_prod_binders(env : InternEnv) -> InternEnv {
-  { ..env, binder_block_names: Some(Some(AbsPi)) }
+  { ..env, binder_block_names: Some(Some(AbsPi)), }
 }
 
 ///|
 /// In a position binding a body to a name.
 fn cint_restart_lambda_binders(env : InternEnv) -> InternEnv {
-  { ..env, binder_block_names: Some(Some(AbsLambda)) }
+  { ..env, binder_block_names: Some(Some(AbsLambda)), }
 }
 
 ///|
@@ -1337,27 +1356,31 @@ fn cint_intern_generalized_binder(
     Name(na) => env.ids.insert(na)
   }
   let (ty, ids2) = if t { (ty, ids) } else { implicit_application(ids, ty) }
-  let ty2 = intern_type({ ..env, ids, strict_check: Some(false) }, ty)
+  let ty2 = intern_type({ ..env, ids, strict_check: Some(false), }, ty)
   let fvs = generalizable_vars_of_glob_constr(bound=ids, allowed=ids2, ty2)
-  let env2 = fvs.fold(init=env, (env, lid) => cint_push_name_env(
-    dump~,
-    ntnvars,
-    @list.List([]),
-    env,
-    @lib.CAst::make(@kernel.Name::Name(lid.v), loc?=lid.loc),
-  ))
+  let env2 = fvs.fold(init=env, (env, lid) => {
+    cint_push_name_env(
+      dump~,
+      ntnvars,
+      @list.List([]),
+      env,
+      @lib.CAst::make(@kernel.Name::Name(lid.v), loc?=lid.loc),
+    )
+  })
   let b2 = cint_check_implicit_meaningful(loc, b2, env)
-  let bl = fvs.map(lid => @lib.CAst::make(
-    (
-      @kernel.Name::Name(lid.v),
-      @pretyping.BindingKind::MaxImplicit,
-      @lib.DAst::make(
-        @pretyping.GlobConstrR::GHole(GBinderType(Name(lid.v))),
-        loc?,
+  let bl = fvs.map(lid => {
+    @lib.CAst::make(
+      (
+        @kernel.Name::Name(lid.v),
+        @pretyping.BindingKind::MaxImplicit,
+        @lib.DAst::make(
+          @pretyping.GlobConstrR::GHole(GBinderType(Name(lid.v))),
+          loc?,
+        ),
       ),
-    ),
-    loc?=lid.loc,
-  ))
+      loc?=lid.loc,
+    )
+  })
   let na : @kernel.Name = match na {
     Anonymous => {
       let id = match ty.v {
@@ -1389,10 +1412,9 @@ fn cint_intern_assumption(
   bk : BinderKind,
   ty : ConstrExpr,
 ) -> (InternEnv, @list.List[CintLocBinder]) raise {
-  let intern_type : CintIntern = (env, c) => intern(
-    cint_restart_prod_binders(cint_set_type_scope(env)),
-    c,
-  )
+  let intern_type : CintIntern = (env, c) => {
+    intern(cint_restart_prod_binders(cint_set_type_scope(env)), c)
+  }
   match bk {
     Default(k) => {
       let ty = intern_type(env, ty)
@@ -1435,7 +1457,10 @@ fn cint_glob_local_binder_of_extended(
     GLocalAssum(na, _, bk, t) => (na, None, bk, None, t)
     GLocalDef(na, _, c, Some(t)) => (na, None, Explicit, Some(c), t)
     GLocalDef(na, _, c, None) => {
-      let t = @lib.DAst::make(@pretyping.GlobConstrR::GHole(GBinderType(na)), loc?)
+      let t = @lib.DAst::make(
+        @pretyping.GlobConstrR::GHole(GBinderType(na)),
+        loc?,
+      )
       (na, None, Explicit, Some(c), t)
     }
     GLocalPattern(_, _, _, _) =>
@@ -1454,10 +1479,7 @@ fn cint_intern_letin_binder(
   ntnvars : CintNtnVars,
   env : InternEnv,
   b : (@lib.CAst[@kernel.Name], ConstrExpr, ConstrExpr?),
-) -> (
-  InternEnv,
-  (@kernel.Name, @pretyping.GlobConstr, @pretyping.GlobConstr?),
-) raise {
+) -> (InternEnv, (@kernel.Name, @pretyping.GlobConstr, @pretyping.GlobConstr?)) raise {
   let (locna, def, ty) = b
   let term = intern(cint_reset_tmp_scope(cint_restart_lambda_binders(env)), def)
   let ty = match ty {
@@ -1524,13 +1546,15 @@ fn cint_intern_cases_pattern_as_binder(
   let na = @pretyping.alias_of_pat(cint_hd(disjpat))
   let env = il
     .rev()
-    .fold(init=env, (env, lid) => cint_push_name_env(
-      dump~,
-      ntnvars,
-      @list.List([]),
-      env,
-      @lib.CAst::make(@kernel.Name::Name(lid.v), loc?=lid.loc),
-    ))
+    .fold(init=env, (env, lid) => {
+      cint_push_name_env(
+        dump~,
+        ntnvars,
+        @list.List([]),
+        env,
+        @lib.CAst::make(@kernel.Name::Name(lid.v), loc?=lid.loc),
+      )
+    })
   let ienv = match na {
     Name(id) => env.ids.remove(id)
     Anonymous => env.ids
@@ -1642,10 +1666,11 @@ fn cint_intern_generalization(
   bk : @pretyping.BindingKind,
   c : ConstrExpr,
 ) -> @pretyping.GlobConstr raise {
-  let c = intern({ ..env, strict_check: Some(false) }, c)
+  let c = intern({ ..env, strict_check: Some(false), }, c)
   let fvs = generalizable_vars_of_glob_constr(bound=env.ids, c)
-  let pi = current_type_scope_names().any(ty_sc => env.scopes.any(s => ty_sc ==
-    s.1))
+  let pi = current_type_scope_names().any(ty_sc => {
+    env.scopes.any(s => ty_sc == s.1)
+  })
   let abs = (lid : @lib.CAst[String], acc : @pretyping.GlobConstr) => {
     let loc2 = lid.loc
     let id = lid.v
@@ -1704,10 +1729,9 @@ fn cint_expand_binders(
           let tm = @lib.DAst::make(@pretyping.GlobConstrR::GVar(id), loc?)
           // Distribute the disjunctive patterns over the shared right-hand
           // side
-          let eqnl = disjpat.map(pat => @lib.CAst::make(
-            (ids, @list.List([pat]), c),
-            loc?,
-          ))
+          let eqnl = disjpat.map(pat => {
+            @lib.CAst::make((ids, @list.List([pat]), c), loc?)
+          })
           let c = @lib.DAst::make(
             @pretyping.GlobConstrR::GCases(
               LetPatternStyle,

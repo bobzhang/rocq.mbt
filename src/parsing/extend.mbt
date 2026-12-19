@@ -252,7 +252,7 @@ pub struct TyUserSymbol[A, B, C] {
 pub fn[A, B, C] Extend::tulist1(
   s : TyUserSymbol[A, B, C],
 ) -> TyUserSymbol[@list.List[A], @list.List[B], @list.List[C]] {
-  { sym: Ulist1(s.sym), wit: @pretyping.Genarg::list_arg(s.wit) }
+  { sym: Ulist1(s.sym), wit: @pretyping.Genarg::list_arg(s.wit), }
 }
 
 ///|
@@ -261,7 +261,7 @@ pub fn[A, B, C] Extend::tulist1sep(
   s : TyUserSymbol[A, B, C],
   sep : String,
 ) -> TyUserSymbol[@list.List[A], @list.List[B], @list.List[C]] {
-  { sym: Ulist1sep(s.sym, sep), wit: @pretyping.Genarg::list_arg(s.wit) }
+  { sym: Ulist1sep(s.sym, sep), wit: @pretyping.Genarg::list_arg(s.wit), }
 }
 
 ///|
@@ -269,7 +269,7 @@ pub fn[A, B, C] Extend::tulist1sep(
 pub fn[A, B, C] Extend::tulist0(
   s : TyUserSymbol[A, B, C],
 ) -> TyUserSymbol[@list.List[A], @list.List[B], @list.List[C]] {
-  { sym: Ulist0(s.sym), wit: @pretyping.Genarg::list_arg(s.wit) }
+  { sym: Ulist0(s.sym), wit: @pretyping.Genarg::list_arg(s.wit), }
 }
 
 ///|
@@ -278,7 +278,7 @@ pub fn[A, B, C] Extend::tulist0sep(
   s : TyUserSymbol[A, B, C],
   sep : String,
 ) -> TyUserSymbol[@list.List[A], @list.List[B], @list.List[C]] {
-  { sym: Ulist0sep(s.sym, sep), wit: @pretyping.Genarg::list_arg(s.wit) }
+  { sym: Ulist0sep(s.sym, sep), wit: @pretyping.Genarg::list_arg(s.wit), }
 }
 
 ///|
@@ -286,7 +286,7 @@ pub fn[A, B, C] Extend::tulist0sep(
 pub fn[A, B, C] Extend::tuopt(
   s : TyUserSymbol[A, B, C],
 ) -> TyUserSymbol[A?, B?, C?] {
-  { sym: Uopt(s.sym), wit: @pretyping.Genarg::opt_arg(s.wit) }
+  { sym: Uopt(s.sym), wit: @pretyping.Genarg::opt_arg(s.wit), }
 }
 
 ///|
@@ -294,7 +294,7 @@ pub fn[A, B, C] Extend::tuopt(
 pub fn[A, B, C] Extend::tuentry(
   tag : @pretyping.ArgTag[A, B, C],
 ) -> TyUserSymbol[A, B, C] {
-  { sym: Uentry(tag.to_any()), wit: @pretyping.Genarg::extra_arg(tag) }
+  { sym: Uentry(tag.to_any()), wit: @pretyping.Genarg::extra_arg(tag), }
 }
 
 ///|
@@ -303,5 +303,5 @@ pub fn[A, B, C] Extend::tuentryl(
   tag : @pretyping.ArgTag[A, B, C],
   level : Int32,
 ) -> TyUserSymbol[A, B, C] {
-  { sym: Uentryl(tag.to_any(), level), wit: @pretyping.Genarg::extra_arg(tag) }
+  { sym: Uentryl(tag.to_any(), level), wit: @pretyping.Genarg::extra_arg(tag), }
 }

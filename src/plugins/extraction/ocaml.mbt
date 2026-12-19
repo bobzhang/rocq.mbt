@@ -81,10 +81,10 @@ let ocaml_keywords : @sorted_set.SortedSet[String] = @sorted_set.SortedSet([
   "and", "as", "assert", "begin", "class", "constraint", "do", "done", "downto",
   "effect", "else", "end", "exception", "external", "false", "for", "fun", "function",
   "functor", "if", "in", "include", "inherit", "initializer", "lazy", "let", "match",
-  "method", "module", "mutable", "new", "nonrec", "object", "of", "open", "or",
-  "parser", "private", "rec", "sig", "struct", "then", "to", "true", "try", "type",
-  "val", "virtual", "when", "while", "with", "mod", "land", "lor", "lxor", "lsl",
-  "lsr", "asr", "unit", "_", "__",
+  "method", "module", "mutable", "new", "nonrec", "object", "of", "open", "or", "parser",
+  "private", "rec", "sig", "struct", "then", "to", "true", "try", "type", "val",
+  "virtual", "when", "while", "with", "mod", "land", "lor", "lxor", "lsl", "lsr",
+  "asr", "unit", "_", "__",
 ])
 
 // Note: do not shorten [str "foo" ++ fnl ()] into [str "foo\n"], the '\n'
@@ -152,7 +152,10 @@ fn ocaml_preamble(
 ) -> @lib.Pp {
   ocaml_pp_header_comment(comment) +
   ocaml_then_nl(
-    @lib.prlist(o => ocaml_pp_open(table, o), @list.List(used_modules.to_array())),
+    @lib.prlist(
+      o => ocaml_pp_open(table, o),
+      @list.List(used_modules.to_array()),
+    ),
   ) +
   ocaml_then_nl(ocaml_pp_tdummy(usf) + ocaml_pp_mldummy(usf))
 }
@@ -168,7 +171,10 @@ fn ocaml_sig_preamble(
 ) -> @lib.Pp {
   ocaml_pp_header_comment(comment) +
   ocaml_then_nl(
-    @lib.prlist(o => ocaml_pp_open(table, o), @list.List(used_modules.to_array())),
+    @lib.prlist(
+      o => ocaml_pp_open(table, o),
+      @list.List(used_modules.to_array()),
+    ),
   ) +
   ocaml_then_nl(ocaml_pp_tdummy(usf))
 }
@@ -255,7 +261,7 @@ let ocaml_builtin_infixes : Array[String] = ["::", ","]
 /// bounds, OCaml's noncritical [Invalid_argument "index out of bounds"]
 /// (a custom string ["( )"] makes [is_infix] read the first character of
 /// an empty string).
-fn ocaml_string_get(s : String, i : Int) -> Char raise {
+fn ocaml_string_get(s : String, i : Int32) -> Char raise {
   if i < 0 || i >= s.length() {
     raise @clib.InvalidArgument("index out of bounds")
   }
@@ -265,7 +271,7 @@ fn ocaml_string_get(s : String, i : Int) -> Char raise {
 ///|
 /// [substring_all_opchars s start stop] (its callers pass [1 <= start] and
 /// [stop = String.length s]: the indices are in bounds)
-fn ocaml_substring_all_opchars(s : String, start : Int, stop : Int) -> Bool {
+fn ocaml_substring_all_opchars(s : String, start : Int32, stop : Int32) -> Bool {
   for i = start; i < stop; i = i + 1 {
     let c = s.code_unit_at(i).to_int().unsafe_to_char()
     if !ocaml_operator_chars.contains(c) {
@@ -279,11 +285,9 @@ fn ocaml_substring_all_opchars(s : String, start : Int, stop : Int) -> Bool {
 /// [String.trim s]: removes the leading and trailing [' '], ['\012'],
 /// ['\n'], ['\r'], ['\t'].
 fn ocaml_string_trim(s : String) -> String {
-  let is_space = (c : UInt16) => c == ' ' ||
-    c == '\u{0C}' ||
-    c == '\n' ||
-    c == '\r' ||
-    c == '\t'
+  let is_space = (c : UInt16) => {
+    c == ' ' || c == '\u{0C}' || c == '\n' || c == '\r' || c == '\t'
+  }
   let len = s.length()
   let mut i = 0
   while i < len && is_space(s.code_unit_at(i)) {
@@ -306,29 +310,33 @@ fn ocaml_string_trim(s : String) -> String {
 /// [is_infix r]
 fn ocaml_is_infix(r : Global) -> Bool raise {
   is_inline_custom(r) &&
-  {
+  ({
     let s = find_custom(r)
     let len = s.length()
     len >= 3 &&
     // parenthesized
     ocaml_string_get(s, 0) == '(' &&
     ocaml_string_get(s, len - 1) == ')' &&
-    {
+    ({
       let inparens = ocaml_string_trim(
         s.exact_view(start=1, end=len - 1).to_owned(),
       )
       let inparens_len = inparens.length()
       // either, begins with infix symbol, any remainder is all operator chars
-      (ocaml_infix_symbols.contains(ocaml_string_get(inparens, 0)) &&
-      ocaml_substring_all_opchars(inparens, 1, inparens_len)) ||
+      (
+        ocaml_infix_symbols.contains(ocaml_string_get(inparens, 0)) &&
+        ocaml_substring_all_opchars(inparens, 1, inparens_len)
+      ) ||
       // or, starts with #, at least one more char, all are operator chars
-      (ocaml_string_get(inparens, 0) == '#' &&
-      inparens_len >= 2 &&
-      ocaml_substring_all_opchars(inparens, 1, inparens_len)) ||
+      (
+        ocaml_string_get(inparens, 0) == '#' &&
+        inparens_len >= 2 &&
+        ocaml_substring_all_opchars(inparens, 1, inparens_len)
+      ) ||
       // or, is an OCaml built-in infix
       ocaml_builtin_infixes.contains(inparens)
-    }
-  }
+    })
+  })
 }
 
 ///|
@@ -346,7 +354,7 @@ fn ocaml_get_infix(r : Global) -> String raise {
 fn ocaml_get_ind(r : Global) -> Global {
   match r.glob {
     IndRef(_) => r
-    ConstructRef(c) => { glob: IndRef(c.ind), inst: r.inst }
+    ConstructRef(c) => { glob: IndRef(c.ind), inst: r.inst, }
     _ => abort("Ocaml.get_ind: assert false")
   }
 }
@@ -365,12 +373,17 @@ fn ocaml_kn_of_ind(r : Global) -> @kernel.KerName {
 fn ocaml_pp_one_field(
   table : State,
   r : Global,
-  i : Int,
+  i : Int32,
   f : Global?,
 ) -> @lib.Pp raise {
   match f {
     Some(r_) =>
-      ocaml_pp_global_with_key(table, Term, ocaml_kn_of_ind(ocaml_get_ind(r)), r_)
+      ocaml_pp_global_with_key(
+        table,
+        Term,
+        ocaml_kn_of_ind(ocaml_get_ind(r)),
+        r_,
+      )
     None =>
       ocaml_pp_global(table, Type, ocaml_get_ind(r)) +
       @lib.str("__") +
@@ -384,7 +397,7 @@ fn ocaml_pp_field(
   table : State,
   r : Global,
   fields : @list.List[Global?],
-  i : Int,
+  i : Int32,
 ) -> @lib.Pp raise {
   ocaml_pp_one_field(table, r, i, mlu_list_nth(fields, i))
 }
@@ -401,7 +414,7 @@ fn ocaml_pp_fields(
 
 ///|
 /// [List.nth l i] ([None] for [Failure _]).
-fn[A] ocaml_list_nth_opt(l : @list.List[A], i : Int) -> A? {
+fn[A] ocaml_list_nth_opt(l : @list.List[A], i : Int32) -> A? {
   if i < 0 {
     abort("List.nth: invalid argument")
   }
@@ -622,14 +635,9 @@ fn ocaml_pp_expr(
           dummy_lams(ast_lift(1, e), 1)
         }
       }
-      let pp_branch = (tr : MlBranch) => ocaml_pp_expr(
-          table,
-          true,
-          env,
-          nil,
-          mkfun(tr),
-        ) +
-        fnl()
+      let pp_branch = (tr : MlBranch) => {
+        ocaml_pp_expr(table, true, env, nil, mkfun(tr)) + fnl()
+      }
       // OCaml evaluates the operands of [++] right to left
       let pt = ocaml_pp_expr(table, true, env, nil, t)
       let pbr = bk_prvect(pp_branch, pv)
@@ -645,9 +653,7 @@ fn ocaml_pp_expr(
         ocaml_pp_expr(table, true, env, nil, t)
       }
       // First, can this match be printed as a mere record projection ?
-      let proj = try {
-        Some(ocaml_pp_record_proj(table, par, env, typ, t, pv, args))
-      } catch {
+      let proj = Some(ocaml_pp_record_proj(table, par, env, typ, t, pv, args)) catch {
         Impossible => None
         e => raise e
       }
@@ -748,8 +754,7 @@ fn ocaml_pp_cons(
         pp_tuple(x => ocaml_pp_expr(table, true, env, nil, x), a)
       pp_par(
         par,
-        @lib.str("lazy ") +
-        pp_par(ne, ocaml_pp_global(table, Cons, r) + tuple),
+        @lib.str("lazy ") + pp_par(ne, ocaml_pp_global(table, Cons, r) + tuple),
       )
     }
     Empty => ocaml_pp_global(table, Cons, r)
@@ -796,18 +801,29 @@ fn ocaml_pp_record_proj(
   }
   let (ids, pat, body) = pv[0]
   let n = ids.length()
-  let no_patvar = (a : @list.List[MlAst]) => !a.any(x => ast_occurs_itvl(1, n, x))
+  let no_patvar = (a : @list.List[MlAst]) => {
+    !a.any(x => ast_occurs_itvl(1, n, x))
+  }
   let (rel_i, a) = match body {
     MLrel(i) | MLmagic(MLrel(i)) if i <= n => (i, @list.List([]))
-    MLapp(MLrel(i), a) | MLmagic(MLapp(MLrel(i), a)) | MLapp(MLmagic(MLrel(i)), a) if i <=
-      n &&
-      no_patvar(a) => (i, a)
+    MLapp(MLrel(i), a)
+    | MLmagic(MLapp(MLrel(i), a))
+    | MLapp(MLmagic(MLrel(i)), a) if i <= n && no_patvar(a) => (i, a)
     _ => raise Impossible
   }
   let magic = body is (MLmagic(_) | MLapp(MLmagic(_), _))
-  fn lookup_rel(i : Int, idx : Int, l : @list.List[MlPattern]) -> Int raise {
+  fn lookup_rel(
+    i : Int32,
+    idx : Int32,
+    l : @list.List[MlPattern],
+  ) -> Int32 raise {
     match l {
-      More(Prel(j), tail=l) => if i == j { idx } else { lookup_rel(i, idx + 1, l) }
+      More(Prel(j), tail=l) =>
+        if i == j {
+          idx
+        } else {
+          lookup_rel(i, idx + 1, l)
+        }
       More(Pwild, tail=l) => lookup_rel(i, idx + 1, l)
       _ => raise Impossible
     }
@@ -960,14 +976,24 @@ fn ocaml_pp_one_pat(
   let (ids, p, t) = br
   let (ids_, env_) = push_vars(ids.rev_map(id_of_mlid), env)
   // OCaml evaluates the components of the pair right to left
-  let s2 = ocaml_pp_expr(table, ocaml_expr_needs_par(t), env_, @list.List([]), t)
+  let s2 = ocaml_pp_expr(
+    table,
+    ocaml_expr_needs_par(t),
+    env_,
+    @list.List([]),
+    t,
+  )
   let s1 = ocaml_pp_gen_pat(table, ids_.rev(), env_, p)
   (s1, s2)
 }
 
 ///|
 /// [pp_pat table env pv]
-fn ocaml_pp_pat(table : State, env : Env, pv : Array[MlBranch]) -> @lib.Pp raise {
+fn ocaml_pp_pat(
+  table : State,
+  env : Env,
+  pv : Array[MlBranch],
+) -> @lib.Pp raise {
   bk_prvecti(
     (i, x) => {
       let (s1, s2) = ocaml_pp_one_pat(table, env, x)
@@ -977,11 +1003,7 @@ fn ocaml_pp_pat(table : State, env : Env, pv : Array[MlBranch]) -> @lib.Pp raise
         @lib.spc() +
         @lib.hov(2, s2),
       ) +
-      (if i == pv.length() - 1 {
-        @lib.mt()
-      } else {
-        fnl()
-      })
+      (if i == pv.length() - 1 { @lib.mt() } else { fnl() })
     },
     pv,
   )
@@ -1025,7 +1047,7 @@ fn ocaml_pp_fix(
   table : State,
   par : Bool,
   env : Env,
-  i : Int,
+  i : Int32,
   fix : (Array[String], Array[MlAst]),
   args : @list.List[@lib.Pp],
 ) -> @lib.Pp raise {
@@ -1097,14 +1119,17 @@ fn ocaml_pp_Dfix(
   c : Array[MlAst],
   t : Array[MlType],
 ) -> @lib.Pp raise {
-  let names = rv.map(r => if is_inline_custom(r) {
-    @lib.mt()
-  } else {
-    ocaml_pp_global_name(table, Term, r)
+  let names = rv.map(r => {
+    if is_inline_custom(r) {
+      @lib.mt()
+    } else {
+      ocaml_pp_global_name(table, Term, r)
+    }
   })
-  let is_void = (i : Int) => is_inline_custom(rv[i]) ||
-    (!is_custom(rv[i]) && c[i] is MLexn("UNUSED"))
-  fn pp(init : Bool, i : Int) -> @lib.Pp raise {
+  let is_void = (i : Int32) => {
+    is_inline_custom(rv[i]) || (!is_custom(rv[i]) && c[i] is MLexn("UNUSED"))
+  }
+  fn pp(init : Bool, i : Int32) -> @lib.Pp raise {
     if i >= rv.length() {
       @lib.mt()
     } else if is_void(i) {
@@ -1128,10 +1153,12 @@ fn ocaml_pp_Dfix(
   }
 
   let callbacks = rv
-    .mapi((i, r) => if is_void(i) {
-      @lib.mt()
-    } else {
-      ocaml_pp_callback(r, names[i])
+    .mapi((i, r) => {
+      if is_void(i) {
+        @lib.mt()
+      } else {
+        ocaml_pp_callback(r, names[i])
+      }
     })
     .fold(init=@lib.mt(), (acc, p) => acc + p)
   pp(true, 0) + callbacks
@@ -1146,13 +1173,13 @@ fn ocaml_pp_equiv(
   param_list : @list.List[String],
   name : @lib.Pp,
   inst : InfvInst,
-  e : (Equiv, Int),
+  e : (Equiv, Int32),
 ) -> @lib.Pp raise {
   match e {
     (NoEquiv, _) => @lib.mt()
     (Equiv(kn), i) => {
       let r = {
-        glob: IndRef({ mind: @kernel.KerPair::make1(kn), idx: i }),
+        glob: IndRef({ mind: @kernel.KerPair::make1(kn), idx: i, }),
         inst,
       }
       @lib.str(" = ") +
@@ -1173,18 +1200,15 @@ fn ocaml_pp_one_ind(
   table : State,
   prefix : String,
   inst : InfvInst,
-  ip_equiv : (Equiv, Int),
+  ip_equiv : (Equiv, Int32),
   pl : @list.List[String],
   name : @lib.Pp,
   cnames : Array[@lib.Pp],
   ctyps : Array[@list.List[MlType]],
 ) -> @lib.Pp raise {
   let pl = rename_tvars(ocaml_keywords, pl)
-  let pp_constructor = (i : Int, typs : @list.List[MlType]) => (if i == 0 {
-      @lib.mt()
-    } else {
-      fnl()
-    }) +
+  let pp_constructor = (i : Int32, typs : @list.List[MlType]) => {
+    (if i == 0 { @lib.mt() } else { fnl() }) +
     @lib.hov(
       3,
       @lib.str("| ") +
@@ -1196,6 +1220,7 @@ fn ocaml_pp_one_ind(
         typs,
       ),
     )
+  }
   // OCaml evaluates the operands of [++] right to left
   let pcons = if ctyps.length() == 0 {
     @lib.str(" |")
@@ -1214,7 +1239,9 @@ fn ocaml_pp_one_ind(
 ///|
 /// [pp_logical_ind packet]
 fn ocaml_pp_logical_ind(packet : MlIndPacket) -> @lib.Pp {
-  ocaml_pp_comment(@lib.str(packet.ip_typename) + @lib.str(" : logical inductive")) +
+  ocaml_pp_comment(
+    @lib.str(packet.ip_typename) + @lib.str(" : logical inductive"),
+  ) +
   fnl() +
   ocaml_pp_comment(
     @lib.str("with constructors : ") +
@@ -1249,7 +1276,7 @@ fn ocaml_pp_singleton(table : State, packet : MlIndPacket) -> @lib.Pp raise {
 fn ocaml_pp_record(
   table : State,
   fields : @list.List[Global?],
-  ip_equiv : (Equiv, Int),
+  ip_equiv : (Equiv, Int32),
   packet : MlIndPacket,
 ) -> @lib.Pp raise {
   let ind = packet.ip_typename_ref
@@ -1260,9 +1287,9 @@ fn ocaml_pp_record(
   // OCaml evaluates the operands of [++] right to left
   let pfields = bk_prlist_with_sep(
     () => @lib.str(";") + @lib.spc(),
-    (pt : (@lib.Pp, MlType)) => pt.0 +
-      @lib.str(" : ") +
-      ocaml_pp_type(table, true, pl, pt.1),
+    (pt : (@lib.Pp, MlType)) => {
+      pt.0 + @lib.str(" : ") + ocaml_pp_type(table, true, pl, pt.1)
+    },
     l,
   )
   let peq = ocaml_pp_equiv(table, pl, name, ind.inst, ip_equiv)
@@ -1296,17 +1323,23 @@ fn ocaml_pp_ind(table : State, co : Bool, ind : MlInd) -> @lib.Pp raise {
   let prefix = if co { "__" } else { "" }
   let initkwd = @lib.str("type ")
   let nextkwd = fnl() + @lib.str("and ")
-  let names = ind.ind_packets.map(p => if p.ip_logical {
-    @lib.mt()
-  } else {
-    ocaml_pp_global_name(table, Type, p.ip_typename_ref)
+  let names = ind.ind_packets.map(p => {
+    if p.ip_logical {
+      @lib.mt()
+    } else {
+      ocaml_pp_global_name(table, Type, p.ip_typename_ref)
+    }
   })
-  let cnames = ind.ind_packets.map(p => if p.ip_logical {
-    []
-  } else {
-    p.ip_types.mapi((j, _) => ocaml_pp_global(table, Cons, p.ip_consnames_ref[j]))
+  let cnames = ind.ind_packets.map(p => {
+    if p.ip_logical {
+      []
+    } else {
+      p.ip_types.mapi((j, _) => {
+        ocaml_pp_global(table, Cons, p.ip_consnames_ref[j])
+      })
+    }
   })
-  fn pp(i : Int, kwd : @lib.Pp) -> @lib.Pp raise {
+  fn pp(i : Int32, kwd : @lib.Pp) -> @lib.Pp raise {
     if i >= ind.ind_packets.length() {
       @lib.mt()
     } else {
@@ -1368,8 +1401,7 @@ fn ocaml_pp_decl(table : State, d : MlDecl) -> @lib.Pp raise {
     Dtype(r, l, t) => {
       let name = ocaml_pp_global_name(table, Type, r)
       let l = rename_tvars(ocaml_keywords, l)
-      let (ids, def) = match
-        (try Some(find_type_custom(r)) catch { _ => None }) {
+      let (ids, def) = match (Some(find_type_custom(r)) catch { _ => None }) {
         Some((ids, s)) =>
           (
             ocaml_pp_string_parameters(ids),
@@ -1439,8 +1471,7 @@ fn ocaml_pp_spec(table : State, s : MlSpec) -> @lib.Pp raise {
     Stype(r, vl, ot) => {
       let name = ocaml_pp_global_name(table, Type, r)
       let l = rename_tvars(ocaml_keywords, vl)
-      let (ids, def) = match
-        (try Some(find_type_custom(r)) catch { _ => None }) {
+      let (ids, def) = match (Some(find_type_custom(r)) catch { _ => None }) {
         Some((ids, s)) =>
           (
             ocaml_pp_string_parameters(ids),
@@ -1452,7 +1483,10 @@ fn ocaml_pp_spec(table : State, s : MlSpec) -> @lib.Pp raise {
             None => (ids, @lib.mt())
             Some(Taxiom) => (ids, @lib.str(" (* AXIOM TO BE REALIZED *)"))
             Some(t) =>
-              (ids, @lib.str(" =") + @lib.spc() + ocaml_pp_type(table, false, l, t))
+              (
+                ids,
+                @lib.str(" =") + @lib.spc() + ocaml_pp_type(table, false, l, t),
+              )
           }
         }
       }
@@ -1472,7 +1506,9 @@ fn ocaml_pp_specif(table : State, x : (String, MlSpecif)) -> @lib.Pp raise {
         Some(ren) =>
           @lib.hov(
             1,
-            @lib.str("module " + ren + " : sig") + fnl() + ocaml_pp_spec(table, s),
+            @lib.str("module " + ren + " : sig") +
+            fnl() +
+            ocaml_pp_spec(table, s),
           ) +
           fnl() +
           @lib.str("end") +
@@ -1500,7 +1536,10 @@ fn ocaml_pp_specif(table : State, x : (String, MlSpecif)) -> @lib.Pp raise {
     (l, Smodtype(mt)) => {
       let def = ocaml_pp_module_type(table, @list.List([]), mt)
       let name = ocaml_pp_modname(table, MPdot(table.get_top_visible_mp(), l))
-      @lib.hov(1, @lib.str("module type ") + name + @lib.str(" =") + fnl() + def) +
+      @lib.hov(
+        1,
+        @lib.str("module type ") + name + @lib.str(" =") + fnl() + def,
+      ) +
       (match table.get_duplicate(table.get_top_visible_mp(), l) {
         None => @lib.mt()
         Some(ren) => fnl() + @lib.str("module type " + ren + " = ") + name
@@ -1559,12 +1598,10 @@ fn ocaml_pp_module_type(
       let mp_mt = msid_of_mt(mt)
       let (l, idl_) = modu_list_sep_last(idl)
       let mp_w = idl_.fold(init=mp_mt, (mp, l) => MPdot(mp, l))
-      let r = { glob: ConstRef(@kernel.KerPair::make2(mp_w, l)), inst: rlv }
-      let pp_w = table.with_visibility(mp_mt, @list.List([]), table => @lib.str(
-          " with type ",
-        ) +
-        ids +
-        ocaml_pp_global(table, Type, r))
+      let r = { glob: ConstRef(@kernel.KerPair::make2(mp_w, l)), inst: rlv, }
+      let pp_w = table.with_visibility(mp_mt, @list.List([]), table => {
+        @lib.str(" with type ") + ids + ocaml_pp_global(table, Type, r)
+      })
       // OCaml evaluates the operands of [++] right to left
       let ptyp = ocaml_pp_type(table, false, vl, typ)
       ocaml_pp_module_type(table, @list.List([]), mt) +
@@ -1575,10 +1612,9 @@ fn ocaml_pp_module_type(
     MTwith(mt, ML_With_module(idl, mp)) => {
       let mp_mt = msid_of_mt(mt)
       let mp_w = idl.fold(init=mp_mt, (mp, id) => MPdot(mp, id))
-      let pp_w = table.with_visibility(mp_mt, @list.List([]), table => @lib.str(
-          " with module ",
-        ) +
-        ocaml_pp_modname(table, mp_w))
+      let pp_w = table.with_visibility(mp_mt, @list.List([]), table => {
+        @lib.str(" with module ") + ocaml_pp_modname(table, mp_w)
+      })
       // OCaml evaluates the operands of [++] right to left
       let pmp = ocaml_pp_modname(table, mp)
       ocaml_pp_module_type(table, @list.List([]), mt) +
@@ -1620,7 +1656,8 @@ fn ocaml_pp_structure_elem(
     (l, SEmodule(m)) => {
       let typ = if table.get_phase() is Pre {
         // virtual printing of the type, in order to have a correct mli later
-        @lib.str(": ") + ocaml_pp_module_type(table, @list.List([]), m.ml_mod_type)
+        @lib.str(": ") +
+        ocaml_pp_module_type(table, @list.List([]), m.ml_mod_type)
       } else {
         @lib.mt()
       }
@@ -1643,7 +1680,10 @@ fn ocaml_pp_structure_elem(
     (l, SEmodtype(m)) => {
       let def = ocaml_pp_module_type(table, @list.List([]), m)
       let name = ocaml_pp_modname(table, MPdot(table.get_top_visible_mp(), l))
-      @lib.hov(1, @lib.str("module type ") + name + @lib.str(" =") + fnl() + def) +
+      @lib.hov(
+        1,
+        @lib.str("module type ") + name + @lib.str(" =") + fnl() + def,
+      ) +
       (match table.get_duplicate(table.get_top_visible_mp(), l) {
         None => @lib.mt()
         Some(ren) => fnl() + @lib.str("module type " + ren + " = ") + name
@@ -1763,11 +1803,9 @@ fn[A] ocaml_do_struct(
     // [MPfile] in names by artificially nesting these [MPfile]
     let ppl = (x : (@kernel.ModPath, @list.List[A])) => {
       let (mp, sel) = x
-      table.with_visibility(mp, @list.List([]), table => ocaml_prlist_sep_nonempty(
-        ocaml_cut2,
-        s => f(table, s),
-        sel,
-      ))
+      table.with_visibility(mp, @list.List([]), table => {
+        ocaml_prlist_sep_nonempty(ocaml_cut2, s => f(table, s), sel)
+      })
     }
     s.map(ppl)
   } else {

@@ -119,7 +119,7 @@ test "review: Set with an empty option name raises Failure List.last" {
 /// Run ["About ..."] with the goal selector [n:] (the selectors of query
 /// commands are parsed by the Ltac plugin's [toplevel_selector], which is
 /// not ported: the selector is put in the parsed command).
-fn review_about_nth(t : E2e, s : String, n : Int) -> String raise {
+fn review_about_nth(t : E2e, s : String, n : Int32) -> String raise {
   let cmd = match @parsing.Procq::parse_string(@vernac.main_entry(None), s) {
     Some(cmd) => cmd
     None => fail("\{s}: end of input")
@@ -154,7 +154,7 @@ test "review: About with goal selector 0 raises Invalid_argument" {
       #|Hypothesis of the goal context.
     ),
   )
-  let err = (n : Int) => {
+  let err = (n : Int32) => {
     try review_about_nth(t, "About n.", n) catch {
       e =>
         match @lib.Loc::strip(e) {

@@ -121,7 +121,10 @@ fn recdef_make_rewrite_list(
         @list.List([
           // x < S max proof
           @tactics.apply(recdef_le_lt_n_sm()),
-          recdef_observe_tac((_, _) => @lib.str("prove_le(2)"), recdef_prove_le()),
+          recdef_observe_tac(
+            (_, _) => @lib.str("prove_le(2)"),
+            recdef_prove_le(),
+          ),
         ]),
       )
       let first = recdef_make_rewrite_list(expr_info, max, l)
@@ -147,10 +150,9 @@ fn recdef_make_rewrite_list(
                   @engine.mk_var(hp),
                   ExplicitBindings(
                     @list.List([
-                      @lib.CAst::make((
-                        NamedHyp(@lib.CAst::make(def)),
-                        expr_info.f_constr,
-                      )),
+                      @lib.CAst::make(
+                        (NamedHyp(@lib.CAst::make(def)), expr_info.f_constr),
+                      ),
                       @lib.CAst::make((NamedHyp(@lib.CAst::make(k)), k_val)),
                     ]),
                   ),
@@ -231,10 +233,9 @@ fn recdef_make_rewrite(
               @engine.mk_var(hp),
               ExplicitBindings(
                 @list.List([
-                  @lib.CAst::make((
-                    NamedHyp(@lib.CAst::make(def)),
-                    expr_info.f_constr,
-                  )),
+                  @lib.CAst::make(
+                    (NamedHyp(@lib.CAst::make(def)), expr_info.f_constr),
+                  ),
                   @lib.CAst::make((NamedHyp(@lib.CAst::make(k)), k_val)),
                 ]),
               ),
@@ -269,10 +270,12 @@ fn recdef_compute_max(
             @engine.mk_app_e(recdef_max_constr(), [max, @engine.mk_var(p)]),
           ),
           @tactics.tcl_do(3, @tactics.intro()),
-          @tactics.on_n_last_hyps_id(3, lids => match lids {
-            More(_hle2, tail=More(_hle1, tail=More(pmax, tail=Empty))) =>
-              recdef_compute_max(rew_tac, @engine.mk_var(pmax), l)
-            _ => abort("Recdef.compute_max: assert false")
+          @tactics.on_n_last_hyps_id(3, lids => {
+            match lids {
+              More(_hle2, tail=More(_hle1, tail=More(pmax, tail=Empty))) =>
+                recdef_compute_max(rew_tac, @engine.mk_var(pmax), l)
+              _ => abort("Recdef.compute_max: assert false")
+            }
           }),
         ]),
       )
@@ -307,13 +310,19 @@ fn recdef_destruct_hex(
           @tactics.simplest_case(@engine.mk_var(hex)),
           @tactics.clear(@list.List([hex])),
           @tactics.tcl_do(2, @tactics.intro()),
-          @tactics.on_nth_hyp_id(1, hp => @tactics.on_nth_hyp_id(2, p => recdef_observe_tac(
-            (_, _) => @lib.str("destruct_hex after ") +
-              @lib.str(hp) +
-              @lib.spc() +
-              @lib.str(p),
-            recdef_destruct_hex(expr_info, @list.cons((v, p, hp), acc), l),
-          ))),
+          @tactics.on_nth_hyp_id(1, hp => {
+            @tactics.on_nth_hyp_id(2, p => {
+              recdef_observe_tac(
+                (_, _) => {
+                  @lib.str("destruct_hex after ") +
+                  @lib.str(hp) +
+                  @lib.spc() +
+                  @lib.str(p)
+                },
+                recdef_destruct_hex(expr_info, @list.cons((v, p, hp), acc), l),
+              )
+            })
+          }),
         ]),
       )
   }
@@ -334,10 +343,11 @@ fn recdef_intros_values_eq(
       (_, _) => @lib.str("intros_values_eq"),
       @list.List([
         @tactics.tcl_do(2, @tactics.intro()),
-        @tactics.on_nth_hyp_id(1, hex => @tactics.on_nth_hyp_id(2, v => recdef_intros_values_eq(
-          expr_info,
-          @list.cons((v, hex), acc),
-        ))),
+        @tactics.on_nth_hyp_id(1, hex => {
+          @tactics.on_nth_hyp_id(2, v => {
+            recdef_intros_values_eq(expr_info, @list.cons((v, hex), acc))
+          })
+        }),
       ]),
     ),
     second,
@@ -355,19 +365,25 @@ fn recdef_equation_others(
   if expr_info.is_final && expr_info.is_main_branch {
     // OCaml evaluates the arguments of [tclTHEN] right to left
     let second = recdef_observe_tac(
-      (env, sigma) => @lib.str("intros_values_eq equation_others ") +
-        @printing.pr_leconstr_env(env, sigma, expr_info.info),
+      (env, sigma) => {
+        @lib.str("intros_values_eq equation_others ") +
+        @printing.pr_leconstr_env(env, sigma, expr_info.info)
+      },
       recdef_intros_values_eq(expr_info, @list.List([])),
     )
     recdef_observe_tac(
-      (env, sigma) => @lib.str("equation_others (cont_tac +intros) ") +
-        @printing.pr_leconstr_env(env, sigma, expr_info.info),
+      (env, sigma) => {
+        @lib.str("equation_others (cont_tac +intros) ") +
+        @printing.pr_leconstr_env(env, sigma, expr_info.info)
+      },
       @tactics.tcl_then(continuation_tac(infos), second),
     )
   } else {
     recdef_observe_tac(
-      (env, sigma) => @lib.str("equation_others (cont_tac) ") +
-        @printing.pr_leconstr_env(env, sigma, expr_info.info),
+      (env, sigma) => {
+        @lib.str("equation_others (cont_tac) ") +
+        @printing.pr_leconstr_env(env, sigma, expr_info.info)
+      },
       continuation_tac(infos),
     )
   }
@@ -404,7 +420,7 @@ fn recdef_equation_app_rec(
     let sigma = g.sigma()
     try {
       let v = recdef_assoc_args(sigma, args, expr_info.args_assoc)
-      let new_infos = { ..expr_info, info: v }
+      let new_infos = { ..expr_info, info: v, }
       recdef_observe_tac(
         (_, _) => @lib.str("app_rec found"),
         continuation_tac(new_infos),
@@ -419,7 +435,10 @@ fn recdef_equation_app_rec(
           )
           let second = continuation_tac({
             ..expr_info,
-            args_assoc: @list.cons((args, recdef_rocq_o()), expr_info.args_assoc),
+            args_assoc: @list.cons(
+              (args, recdef_rocq_o()),
+              expr_info.args_assoc,
+            ),
           })
           recdef_observe_tcl_thenlist(
             (_, _) => @lib.str("equation_app_rec"),
@@ -485,7 +504,7 @@ fn recdef_prove_eq(
 /// [compute_terminate_type nb_args func]: computes the type of the
 /// Definition [f_terminate] from the type of [f_F].
 fn recdef_compute_terminate_type(
-  nb_args : Int,
+  nb_args : Int32,
   func : @kernel.GlobRef,
 ) -> @kernel.Constr raise {
   let a_arrow_b = match
@@ -523,7 +542,10 @@ fn recdef_compute_terminate_type(
     @kernel.lift(4, a_arrow_b),
     equality,
   )
-  let cond = @engine.mk_app_e(recdef_lt(), [@engine.mk_rel(2), @engine.mk_rel(1)])
+  let cond = @engine.mk_app_e(recdef_lt(), [
+    @engine.mk_rel(2),
+    @engine.mk_rel(1),
+  ])
   let nb_iter = {
     // OCaml evaluates the arguments of [mkApp] right to left
     let nat = recdef_nat()
@@ -558,7 +580,7 @@ fn recdef_compute_terminate_type(
 ///|
 /// [List.chop n l]
 fn[A] recdef_list_chop(
-  n : Int,
+  n : Int32,
   l : @list.List[A],
 ) -> (@list.List[A], @list.List[A]) raise {
   if n == 0 {
@@ -583,9 +605,11 @@ fn recdef_termination_proof_header(
   ids : @list.List[String],
   args_id : @list.List[String],
   relation : @kernel.Constr,
-  rec_arg_num : Int,
+  rec_arg_num : Int32,
   rec_arg_id : String,
-  tac : (String, String, String, () -> @kernel.Constr raise) -> @engine.Tactic[Unit] raise,
+  tac : (String, String, String, () -> @kernel.Constr raise) -> @engine.Tactic[
+    Unit,
+  ] raise,
   wf_tac : (Bool, @list.List[String]?) -> @engine.Tactic[Unit] raise,
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(_g => {
@@ -604,24 +628,30 @@ fn recdef_termination_proof_header(
       hrec_id,
       @list.cons(wf_rec_arg, @list.cons(wf_thm, ids)),
     )
-    let acc_inv = recdef_lazy(() => @engine.mk_app_e(acc_inv_id(), [
-      input_type,
-      relation,
-      @engine.mk_var(rec_arg_id),
-    ]))
+    let acc_inv = recdef_lazy(() => {
+      @engine.mk_app_e(acc_inv_id(), [
+        input_type,
+        relation,
+        @engine.mk_var(rec_arg_id),
+      ])
+    })
     // OCaml evaluates the lists of [tclTHENS] and the arguments right to left
     let rest_of_proof = recdef_observe_tcl_thenlist(
       (_, _) => @lib.str("rest of proof"),
       @list.List([
         recdef_observe_tac(
           (_, _) => @lib.str("generalize"),
-          @tactics.on_n_last_hyps_id(nargs + 1, lids => @tactics.tcl_map(
-            id => @tactics.tcl_then(
-              @tactics.generalize(@list.List([@engine.mk_var(id)])),
-              @tactics.clear(@list.List([id])),
-            ),
-            lids,
-          )),
+          @tactics.on_n_last_hyps_id(nargs + 1, lids => {
+            @tactics.tcl_map(
+              id => {
+                @tactics.tcl_then(
+                  @tactics.generalize(@list.List([@engine.mk_var(id)])),
+                  @tactics.clear(@list.List([id])),
+                )
+              },
+              lids,
+            )
+          }),
         ),
         recdef_observe_tac(
           (_, _) => @lib.str("fix"),
@@ -701,12 +731,12 @@ fn recdef_instantiate_lambda(
 /// rec_arg_num]
 fn recdef_whole_start(
   concl_tac : @engine.Tactic[Unit],
-  nb_args : Int,
+  nb_args : Int32,
   is_mes : Bool,
   func : @kernel.GlobRef,
   input_type : @kernel.Constr,
   relation : @kernel.Constr,
-  rec_arg_num : Int,
+  rec_arg_num : Int32,
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(g => {
     let sigma = g.sigma()
@@ -751,9 +781,8 @@ fn recdef_whole_start(
       relation,
       rec_arg_num,
       rec_arg_id,
-      (rec_arg_id, hrec, acc_id, acc_inv) => recdef_prove_terminate(
-        _infos => @engine.tcl_unit(()),
-        {
+      (rec_arg_id, hrec, acc_id, acc_inv) => {
+        recdef_prove_terminate(_infos => @engine.tcl_unit(()), {
           // we are on the main branche (i.e. still on a match ... with .... end
           is_main_branch: true,
           // and on leaf (more or less)
@@ -772,8 +801,8 @@ fn recdef_whole_start(
           eqs: @list.List([]),
           forbidden_ids: @list.List([]),
           args_assoc: @list.List([]),
-        },
-      ),
+        })
+      },
       (b, ids) => tcl_user_if_not_mes(concl_tac, b, ids),
     )
   })
@@ -784,7 +813,7 @@ fn recdef_whole_start(
 /// into account section variables.
 fn recdef_abstract_type(
   sigma : @engine.EvarMap,
-  gl : Int,
+  gl : Int32,
 ) -> @kernel.Constr raise {
   let genv = @library.Global::env()
   let evi = sigma.find_undefined(gl)
@@ -794,10 +823,12 @@ fn recdef_abstract_type(
     found is None
   }
   env.fold_named_context_reverse(
-    (t, decl) => if is_proof_var(decl) {
-      @engine.mk_named_prod_or_letin(sigma, decl, t)
-    } else {
-      t
+    (t, decl) => {
+      if is_proof_var(decl) {
+        @engine.mk_named_prod_or_letin(sigma, decl, t)
+      } else {
+        t
+      }
     },
     init=@engine.evar_concl(evi),
   )
@@ -828,15 +859,15 @@ priv suberror RecdefEmptySubgoals
 fn recdef_build_and_l(
   sigma : @engine.EvarMap,
   l : @list.List[@kernel.Constr],
-) -> (@kernel.Constr, @engine.Tactic[Unit], Int) raise {
+) -> (@kernel.Constr, @engine.Tactic[Unit], Int32) raise {
   let and_constr = @engine.constr_of_monomorphic_global(
     @library.Global::env(),
     @library.lib_ref("core.and.type"),
   )
   let conj_constr = @library.lib_ref("core.and.conj")
-  let mk_and = (p1, p2) => @engine.mk_app_e(@engine.of_constr(and_constr), [
-    p1, p2,
-  ])
+  let mk_and = (p1, p2) => {
+    @engine.mk_app_e(@engine.of_constr(and_constr), [p1, p2])
+  }
   fn is_well_founded(t : @kernel.Constr) -> Bool raise {
     match @engine.kind(sigma, t) {
       Prod(_, _, t2) => is_well_founded(t2)
@@ -864,7 +895,7 @@ fn recdef_build_and_l(
   }
   fn f(
     l : @list.List[@kernel.Constr],
-  ) -> (@kernel.Constr, @engine.Tactic[Unit], Int) raise {
+  ) -> (@kernel.Constr, @engine.Tactic[Unit], Int32) raise {
     match l {
       Empty => raise RecdefEmptySubgoals
       More(p, tail=Empty) => (p, @tactics.tcl_idtac(), 1)
@@ -915,7 +946,12 @@ fn recdef_clear_goals(
       }
       // (not in upstream: deep applications by a loop)
       App(_) as tv =>
-        @kernel.map_app_spine_view(tv, c => @engine.kind(sigma, c), _ => true, clear_goal)
+        @kernel.map_app_spine_view(
+          tv,
+          c => @engine.kind(sigma, c),
+          _ => true,
+          clear_goal,
+        )
       _ => @engine.map_e(sigma, clear_goal, t)
     }
   }
@@ -927,7 +963,7 @@ fn recdef_clear_goals(
 /// [build_new_goal_type lemma]
 fn recdef_build_new_goal_type(
   lemma : @vernac.DeclareProof,
-) -> (@engine.EvarMap, (@kernel.Constr, @engine.Tactic[Unit], Int)) raise {
+) -> (@engine.EvarMap, (@kernel.Constr, @engine.Tactic[Unit], Int32)) raise {
   let (sigma, sub_gls_types) = recdef_get_current_subgoals_types(lemma)
   let sub_gls_types = recdef_clear_goals(sigma, sub_gls_types)
   let res = recdef_build_and_l(sigma, sub_gls_types)
@@ -962,7 +998,7 @@ fn recdef_open_new_goal(
   using_lemmas : @list.List[@interp.ConstrExpr],
   ref_ : Ref[TccLemmaValue],
   goal_name : String?,
-  gls : (@kernel.Constr, @engine.Tactic[Unit], Int),
+  gls : (@kernel.Constr, @engine.Tactic[Unit], Int32),
 ) -> @vernac.DeclareProof? raise {
   let (gls_type, decompose_and_tac, _nb_goal) = gls
   let current_proof_name = lemma.get_name()
@@ -984,8 +1020,7 @@ fn recdef_open_new_goal(
       let na_global = @interp.global_with_alias(na_ref)
       match na_global {
         ConstRef(c) => recdef_is_opaque_constant(c)
-        _ =>
-          @lib.anomaly(label="equation_lemma", @lib.str("not a constant."))
+        _ => @lib.anomaly(label="equation_lemma", @lib.str("not a constant."))
       }
     }
     // funind does not support univ poly
@@ -993,8 +1028,8 @@ fn recdef_open_new_goal(
       @kernel.KerPair::make1(@library.Lib::make_kn(na)),
     )
     ref_.val = Value(lemma)
-    let lid : Ref[@list.List[String]] = { val: @list.List([]) }
-    let h_num : Ref[Int] = { val: -1 }
+    let lid : Ref[@list.List[String]] = { val: @list.List([]), }
+    let h_num : Ref[Int32] = { val: -1, }
     let env = @library.Global::env()
     let start_tac = @engine.Goal::enter(gl => {
       let hid = recdef_next_ident_away_in_goal(h_id, @proofs.pf_ids_of_hyps(gl))
@@ -1040,10 +1075,9 @@ fn recdef_open_new_goal(
           ]),
         )
         let first = @tactics.tcl_then(
-          @tactics.eapply_with_bindings((
-            @engine.mk_var(recdef_list_nth(lid.val, h_num.val)),
-            NoBindings,
-          )),
+          @tactics.eapply_with_bindings(
+            (@engine.mk_var(recdef_list_nth(lid.val, h_num.val)), NoBindings),
+          ),
           @tactics.e_assumption(),
         )
         @tactics.tcl_complete(@tactics.tcl_first(@list.List([first, second])))
@@ -1060,13 +1094,16 @@ fn recdef_open_new_goal(
       opaque_=opacity,
       idopt=None,
     )
-
   }
   let info = @vernac.DeclareInfo::make(hook=@vernac.DeclareHook::make(hook))
   let cinfo = @vernac.CInfo::make(name=na, typ=gls_type)
   let lemma = @vernac.DeclareProof::start(cinfo~, info~, sigma)
   let lemma = if is_strict_tcc() {
-    @vernac.DeclareProof::by(@library.Global::env(), @tactics.tcl_idtac(), lemma).0
+    @vernac.DeclareProof::by(
+      @library.Global::env(),
+      @tactics.tcl_idtac(),
+      lemma,
+    ).0
   } else {
     let alternatives = []
     for c in using_lemmas {
@@ -1119,10 +1156,10 @@ fn recdef_com_terminate(
   fonctional_ref : @kernel.GlobRef,
   input_type : @kernel.Constr,
   relation : @kernel.Constr,
-  rec_arg_num : Int,
+  rec_arg_num : Int32,
   thm_name : String,
   using_lemmas : @list.List[@interp.ConstrExpr],
-  nb_args : Int,
+  nb_args : Int32,
   ctx : @engine.EvarMap,
   hook : @vernac.DeclareHook,
 ) -> @vernac.DeclareProof? raise {
@@ -1141,22 +1178,16 @@ fn recdef_com_terminate(
     let info = @vernac.DeclareInfo::make(hook~)
     let lemma = @vernac.DeclareProof::start(cinfo~, info~, ctx)
     let lemma = @vernac.DeclareProof::by(
-      @library.Global::env(),
-      recdef_observe_tac((_, _) => @lib.str("starting_tac"), tac_start),
-      lemma,
-    ).0
+        @library.Global::env(),
+        recdef_observe_tac((_, _) => @lib.str("starting_tac"), tac_start),
+        lemma,
+      ).0
     @vernac.DeclareProof::by(
       @library.Global::env(),
       recdef_observe_tac(
         (_, _) => @lib.str("whole_start"),
         recdef_whole_start(
-          tac_end,
-          nb_args,
-          is_mes,
-          fonctional_ref,
-          input_type,
-          relation,
-          rec_arg_num,
+          tac_end, nb_args, is_mes, fonctional_ref, input_type, relation, rec_arg_num,
         ),
       ),
       lemma,
@@ -1218,7 +1249,10 @@ fn recdef_start_equation(
     )
     let x = recdef_n_x_id(ids, nargs)
     // OCaml evaluates the list right to left
-    let last = recdef_observe_tac((_, _) => @lib.str("prove_eq"), cont_tactic(x))
+    let last = recdef_observe_tac(
+      (_, _) => @lib.str("prove_eq"),
+      cont_tactic(x),
+    )
     recdef_observe_tac(
       (_, _) => @lib.str("start_equation"),
       recdef_observe_tcl_thenlist(
@@ -1249,7 +1283,7 @@ fn recdef_start_equation(
 /// equation_lemma_type]
 fn recdef_com_eqn(
   uctx : @engine.UState,
-  _nb_arg : Int,
+  _nb_arg : Int32,
   eq_name : String,
   functional_ref : @kernel.GlobRef,
   f_ref : @kernel.GlobRef,
@@ -1273,47 +1307,47 @@ fn recdef_com_eqn(
   )
   let lemma = @vernac.DeclareProof::start(cinfo~, evd, info~)
   let lemma = @vernac.DeclareProof::by(
-    @library.Global::env(),
-    recdef_start_equation(f_ref, terminate_ref, x => {
-      let info = recdef_instantiate_lambda(
-        @engine.EvarMap::empty(),
-        @engine.of_constr(
-          recdef_def_of_const(
-            @engine.constr_of_monomorphic_global(
-              @library.Global::env(),
-              functional_ref,
+      @library.Global::env(),
+      recdef_start_equation(f_ref, terminate_ref, x => {
+        let info = recdef_instantiate_lambda(
+          @engine.EvarMap::empty(),
+          @engine.of_constr(
+            recdef_def_of_const(
+              @engine.constr_of_monomorphic_global(
+                @library.Global::env(),
+                functional_ref,
+              ),
             ),
           ),
-        ),
-        @list.cons(@engine.of_constr(f_constr), recdef_map_mk_var(x)),
-      )
-      let f_terminate = @engine.of_constr(
-        @engine.constr_of_monomorphic_global(
-          @library.Global::env(),
-          terminate_ref,
-        ),
-      )
-      recdef_prove_eq(_ => @engine.tcl_unit(()), {
-        f_terminate,
-        f_constr: @engine.of_constr(f_constr),
-        concl_tac: @tactics.tcl_idtac(),
-        func: functional_ref,
-        info,
-        is_main_branch: true,
-        is_final: true,
-        values_and_bounds: @list.List([]),
-        eqs: @list.List([]),
-        forbidden_ids: @list.List([]),
-        acc_inv: recdef_lazy(() => abort("Recdef.com_eqn: assert false")),
-        acc_id: "____",
-        args_assoc: @list.List([]),
-        f_id: "______",
-        rec_arg_id: "______",
-        ih: "______",
-      })
-    }),
-    lemma,
-  ).0
+          @list.cons(@engine.of_constr(f_constr), recdef_map_mk_var(x)),
+        )
+        let f_terminate = @engine.of_constr(
+          @engine.constr_of_monomorphic_global(
+            @library.Global::env(),
+            terminate_ref,
+          ),
+        )
+        recdef_prove_eq(_ => @engine.tcl_unit(()), {
+          f_terminate,
+          f_constr: @engine.of_constr(f_constr),
+          concl_tac: @tactics.tcl_idtac(),
+          func: functional_ref,
+          info,
+          is_main_branch: true,
+          is_final: true,
+          values_and_bounds: @list.List([]),
+          eqs: @list.List([]),
+          forbidden_ids: @list.List([]),
+          acc_inv: recdef_lazy(() => abort("Recdef.com_eqn: assert false")),
+          acc_id: "____",
+          args_assoc: @list.List([]),
+          f_id: "______",
+          rec_arg_id: "______",
+          ih: "______",
+        })
+      }),
+      lemma,
+    ).0
   @lib.Flags::silently(
     _ => {
       let _ : @list.List[@kernel.GlobRef] = @vernac.DeclareProof::save_regular(
@@ -1321,7 +1355,6 @@ fn recdef_com_eqn(
         opaque_=opacity,
         idopt=None,
       )
-
     },
     (),
   )
@@ -1334,11 +1367,13 @@ fn recdef_check_relation_type(
   evd : @engine.EvarMap,
   relation : @kernel.Constr,
 ) -> Unit raise {
-  let err = () => @lib.user_err(
-    @lib.strbrk(
-      "a well-founded relation is expected to be of type A->A->Prop for some type A.",
-    ),
-  )
+  let err = () => {
+    @lib.user_err(
+      @lib.strbrk(
+        "a well-founded relation is expected to be of type A->A->Prop for some type A.",
+      ),
+    )
+  }
   let (evd, t) = @pretyping.type_of(env, evd, relation)
   match @engine.kind(evd, @pretyping.whd_all(env, evd, t)) {
     Prod(_, typ, _) => {
@@ -1364,16 +1399,16 @@ pub fn recursive_definition(
   rec_impls : @interp.InternalizationEnv,
   type_of_f : @interp.ConstrExpr,
   r : @interp.ConstrExpr,
-  rec_arg_num : Int,
+  rec_arg_num : Int32,
   eq : @interp.ConstrExpr,
   generate_induction_principle : (
     (@kernel.KerPair, @kernel.Instance),
     Ref[TccLemmaValue],
     (@kernel.KerPair, @kernel.Instance),
     (@kernel.KerPair, @kernel.Instance),
-    Int,
+    Int32,
     @kernel.Constr,
-    Int,
+    Int32,
     @kernel.Constr,
   ) -> Unit raise,
   using_lemmas : @list.List[@interp.ConstrExpr],
@@ -1424,7 +1459,10 @@ pub fn recursive_definition(
       @engine.mk_lambda(
         @kernel.BinderAnnot::make(Name(function_name), Relevant),
         function_type,
-        @kernel.subst_vars([function_name], @kernel.compose_lam(res_vars, eq_fix)),
+        @kernel.subst_vars(
+          [function_name],
+          @kernel.compose_lam(res_vars, eq_fix),
+        ),
       )
     _ => raise Failure("Recursive Definition (res not eq)")
   }
@@ -1457,7 +1495,7 @@ pub fn recursive_definition(
   recdef_check_relation_type(env_with_pre_rec_args, evd, relation)
   let evd = @engine.EvarMap::from_ustate(evuctx)
   let tcc_lemma_name = @engine.add_suffix(function_name, "_tcc")
-  let tcc_lemma_constr : Ref[TccLemmaValue] = { val: Undefined }
+  let tcc_lemma_constr : Ref[TccLemmaValue] = { val: Undefined, }
   let hook = (s : @vernac.DeclareHookS) => {
     let uctx = s.uctx
     let dref = s.dref
@@ -1536,21 +1574,23 @@ pub fn recursive_definition(
   }
   // XXX STATE Why do we need this... why is the toplevel protection not enough
   funind_purify(
-    _ => recdef_com_terminate(
-      interactive_proof,
-      tcc_lemma_name,
-      tcc_lemma_constr,
-      is_mes,
-      functional_ref,
-      @engine.of_constr(rec_arg_type),
-      relation,
-      rec_arg_num,
-      term_id,
-      using_lemmas,
-      res_vars.length(),
-      evd,
-      @vernac.DeclareHook::make(hook),
-    ),
+    _ => {
+      recdef_com_terminate(
+        interactive_proof,
+        tcc_lemma_name,
+        tcc_lemma_constr,
+        is_mes,
+        functional_ref,
+        @engine.of_constr(rec_arg_type),
+        relation,
+        rec_arg_num,
+        term_id,
+        using_lemmas,
+        res_vars.length(),
+        evd,
+        @vernac.DeclareHook::make(hook),
+      )
+    },
     (),
   )
 }

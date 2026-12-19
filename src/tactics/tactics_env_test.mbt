@@ -35,12 +35,12 @@ let tt_univ : Ref[@kernel.Universe?] = Ref(None)
 
 ///|
 fn tt_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
 fn tt_anon() -> @kernel.BinderAnnot {
-  { name: Anonymous, relevance: Relevant }
+  { name: Anonymous, relevance: Relevant, }
 }
 
 ///|
@@ -94,10 +94,10 @@ fn tt_add_ind(
     mind_entry_private: None,
   }
   let (kn, _) = @library.Global::add_mind(name, e)
-  let ind : @kernel.Inductive = { mind: kn, idx: 0 }
+  let ind : @kernel.Inductive = { mind: kn, idx: 0, }
   tt_push(name, IndRef(ind))
   for i, c in cons {
-    tt_push(c, ConstructRef({ ind, idx: i + 1 }))
+    tt_push(c, ConstructRef({ ind, idx: i + 1, }))
   }
   ind
 }
@@ -144,7 +144,10 @@ fn tt_default_schemes(
       (@engine.quality_or_set_sprop, "_sind"),
     ]
   } else {
-    [(@engine.quality_or_set_prop, "_ind"), (@engine.quality_or_set_sprop, "_sind")]
+    [
+      (@engine.quality_or_set_prop, "_ind"),
+      (@engine.quality_or_set_sprop, "_sind"),
+    ]
   }
   for k in kinds {
     @tactics.define_individual_scheme(
@@ -174,10 +177,10 @@ fn tt_nat_case(
     },
     @kernel.empty_instance,
     [],
-    { names: [tt_anon()], body: @kernel.mk_ind(nat_ind), relevance: Relevant },
+    { names: [tt_anon()], body: @kernel.mk_ind(nat_ind), relevance: Relevant, },
     NoInvert,
     scrut,
-    [{ names: [], body: o_branch }, { names: [tt_na("p")], body: s_branch }],
+    [{ names: [], body: o_branch, }, { names: [tt_na("p")], body: s_branch, }],
   )
 }
 
@@ -206,25 +209,25 @@ fn tt_setup() -> @kernel.Env raise {
       Prod(tt_na("n"), Rel(1), Rel(2)),
     ])
     let nat = @kernel.mk_ind(nat_ind)
-    let s_c = @kernel.mk_construct({ ind: nat_ind, idx: 2 })
+    let s_c = @kernel.mk_construct({ ind: nat_ind, idx: 2, })
     tt_register("core.nat.type", IndRef(nat_ind))
-    tt_register("core.nat.O", ConstructRef({ ind: nat_ind, idx: 1 }))
-    tt_register("core.nat.S", ConstructRef({ ind: nat_ind, idx: 2 }))
+    tt_register("core.nat.O", ConstructRef({ ind: nat_ind, idx: 1, }))
+    tt_register("core.nat.S", ConstructRef({ ind: nat_ind, idx: 2, }))
     tt_register("num.nat.type", IndRef(nat_ind))
-    tt_register("num.nat.O", ConstructRef({ ind: nat_ind, idx: 1 }))
-    tt_register("num.nat.S", ConstructRef({ ind: nat_ind, idx: 2 }))
+    tt_register("num.nat.O", ConstructRef({ ind: nat_ind, idx: 1, }))
+    tt_register("num.nat.S", ConstructRef({ ind: nat_ind, idx: 2, }))
     // bool
     let bool_ind = tt_add_ind("bool", [], set, ["true", "false"], [
       Rel(1),
       Rel(1),
     ])
     tt_register("core.bool.type", IndRef(bool_ind))
-    tt_register("core.bool.true", ConstructRef({ ind: bool_ind, idx: 1 }))
-    tt_register("core.bool.false", ConstructRef({ ind: bool_ind, idx: 2 }))
+    tt_register("core.bool.true", ConstructRef({ ind: bool_ind, idx: 1, }))
+    tt_register("core.bool.false", ConstructRef({ ind: bool_ind, idx: 2, }))
     // unit
     let unit_ind = tt_add_ind("unit", [], set, ["tt"], [Rel(1)])
     tt_register("core.unit.type", IndRef(unit_ind))
-    tt_register("core.unit.tt", ConstructRef({ ind: unit_ind, idx: 1 }))
+    tt_register("core.unit.tt", ConstructRef({ ind: unit_ind, idx: 1, }))
     // list (A : Set) : Set
     let list_ind = tt_add_ind(
       "list",
@@ -241,12 +244,12 @@ fn tt_setup() -> @kernel.Env raise {
       ],
     )
     tt_register("core.list.type", IndRef(list_ind))
-    tt_register("core.list.nil", ConstructRef({ ind: list_ind, idx: 1 }))
-    tt_register("core.list.cons", ConstructRef({ ind: list_ind, idx: 2 }))
+    tt_register("core.list.nil", ConstructRef({ ind: list_ind, idx: 1, }))
+    tt_register("core.list.cons", ConstructRef({ ind: list_ind, idx: 2, }))
     // True, False
     let true_ind = tt_add_ind("True", [], prop, ["I"], [Rel(1)])
     tt_register("core.True.type", IndRef(true_ind))
-    tt_register("core.True.I", ConstructRef({ ind: true_ind, idx: 1 }))
+    tt_register("core.True.I", ConstructRef({ ind: true_ind, idx: 1, }))
     let false_ind = tt_add_ind("False", [], prop, [], [])
     tt_register("core.False.type", IndRef(false_ind))
     // eq (A : Type@{u}) (x : A) : A -> Prop
@@ -258,7 +261,7 @@ fn tt_setup() -> @kernel.Env raise {
       [App(Rel(3), [Rel(2), Rel(1), Rel(1)])],
     )
     tt_register("core.eq.type", IndRef(eq_ind))
-    tt_register("core.eq.refl", ConstructRef({ ind: eq_ind, idx: 1 }))
+    tt_register("core.eq.refl", ConstructRef({ ind: eq_ind, idx: 1, }))
     // and (A B : Prop) : Prop
     let and_ind = tt_add_ind(
       "and",
@@ -274,7 +277,7 @@ fn tt_setup() -> @kernel.Env raise {
       ],
     )
     tt_register("core.and.type", IndRef(and_ind))
-    tt_register("core.and.conj", ConstructRef({ ind: and_ind, idx: 1 }))
+    tt_register("core.and.conj", ConstructRef({ ind: and_ind, idx: 1, }))
     // or (A B : Prop) : Prop
     let or_ind = tt_add_ind(
       "or",
@@ -287,8 +290,8 @@ fn tt_setup() -> @kernel.Env raise {
       ],
     )
     tt_register("core.or.type", IndRef(or_ind))
-    tt_register("core.or.introl", ConstructRef({ ind: or_ind, idx: 1 }))
-    tt_register("core.or.intror", ConstructRef({ ind: or_ind, idx: 2 }))
+    tt_register("core.or.introl", ConstructRef({ ind: or_ind, idx: 1, }))
+    tt_register("core.or.intror", ConstructRef({ ind: or_ind, idx: 2, }))
     // ex (A : Type@{u}) (P : A -> Prop) : Prop
     let ex_ind = tt_add_ind(
       "ex",
@@ -307,7 +310,7 @@ fn tt_setup() -> @kernel.Env raise {
       ],
     )
     tt_register("core.ex.type", IndRef(ex_ind))
-    tt_register("core.ex.intro", ConstructRef({ ind: ex_ind, idx: 1 }))
+    tt_register("core.ex.intro", ConstructRef({ ind: ex_ind, idx: 1, }))
     // sumbool (A B : Prop) : Set
     let sumbool_ind = tt_add_ind(
       "sumbool",
@@ -320,10 +323,13 @@ fn tt_setup() -> @kernel.Env raise {
       ],
     )
     tt_register("core.sumbool.type", IndRef(sumbool_ind))
-    tt_register("core.sumbool.left", ConstructRef({ ind: sumbool_ind, idx: 1 }))
+    tt_register(
+      "core.sumbool.left",
+      ConstructRef({ ind: sumbool_ind, idx: 1, }),
+    )
     tt_register(
       "core.sumbool.right",
-      ConstructRef({ ind: sumbool_ind, idx: 2 }),
+      ConstructRef({ ind: sumbool_ind, idx: 2, }),
     )
     // le (n : nat) : nat -> Prop
     let le_ind = tt_add_ind(
@@ -358,7 +364,7 @@ fn tt_setup() -> @kernel.Env raise {
     tt_default_schemes("sumbool", sumbool_ind, false, true)
     tt_default_schemes("le", le_ind, true, false)
     let eq = @kernel.mk_ind(eq_ind)
-    let eq_refl = @kernel.mk_construct({ ind: eq_ind, idx: 1 })
+    let eq_refl = @kernel.mk_construct({ ind: eq_ind, idx: 1, })
     let eq_ind_c = tt_c("eq_ind")
     tt_register("core.eq.ind", tt_ref("eq_ind"))
     tt_register("core.eq.rect", tt_ref("eq_rect"))
@@ -368,7 +374,11 @@ fn tt_setup() -> @kernel.Env raise {
     // not
     let not_kn = tt_add_def(
       "not",
-      Lambda(tt_na("A"), prop, Prod(tt_anon(), Rel(1), @kernel.mk_ind(false_ind))),
+      Lambda(
+        tt_na("A"),
+        prop,
+        Prod(tt_anon(), Rel(1), @kernel.mk_ind(false_ind)),
+      ),
     )
     tt_register("core.not.type", ConstRef(not_kn))
     // plus
@@ -533,11 +543,7 @@ fn tt_setup() -> @kernel.Env raise {
                 Prod(
                   tt_anon(),
                   App(eq, [Rel(5), Rel(2), Rel(1)]),
-                  App(eq, [
-                    Rel(5),
-                    App(Rel(4), [Rel(3)]),
-                    App(Rel(4), [Rel(2)]),
-                  ]),
+                  App(eq, [Rel(5), App(Rel(4), [Rel(3)]), App(Rel(4), [Rel(2)])]),
                 ),
               ),
             ),
@@ -621,7 +627,7 @@ fn tt_nat() -> @kernel.Constr raise {
 
 ///|
 /// The numeral [n] as [S (... O)].
-fn tt_num(n : Int) -> @kernel.Constr raise {
+fn tt_num(n : Int32) -> @kernel.Constr raise {
   let mut c = tt_c("O")
   for _ in 0..<n {
     c = tt_app(tt_c("S"), [c])

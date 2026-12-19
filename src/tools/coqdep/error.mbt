@@ -57,7 +57,10 @@ fn[T] cannot_open_project_file(msg : String) -> T raise CoqdepError {
 
 ///|
 /// [Error.cannot_parse_project_file file msg]
-fn[T] cannot_parse_project_file(file : String, msg : String) -> T raise CoqdepError {
+fn[T] cannot_parse_project_file(
+  file : String,
+  msg : String,
+) -> T raise CoqdepError {
   raise CannotParseProjectFile(file, msg)
 }
 

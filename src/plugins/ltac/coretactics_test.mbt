@@ -77,7 +77,7 @@ test "coretactics: parsing and printing" {
     "show ltac profile \"foo\"", "restart_timer", "restart_timer \"t\"", "finish_timing",
     "finish_timing \"t\"", "finish_timing ( \"p\" ) \"t\"",
   ]
-  let out = StringBuilder::new()
+  let out = StringBuilder::StringBuilder()
   for s in cases {
     out.write_string(s + " => " + coretac_test_raw(s) + "\n")
   }

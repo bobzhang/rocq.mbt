@@ -42,13 +42,13 @@ pub(all) struct Trace {}
 ///|
 /// Trace.empty_incr
 pub fn[A] Trace::empty_incr() -> TraceIncr[A] {
-  { head: @list.List([]), opened: @list.List([]) }
+  { head: @list.List([]), opened: @list.List([]), }
 }
 
 ///|
 /// Trace.opn
 pub fn[A] Trace::opn(a : A, s : TraceIncr[A]) -> TraceIncr[A] {
-  { head: s.head, opened: s.opened.prepend(Seq(a, @list.List([]))) }
+  { head: s.head, opened: s.opened.prepend(Seq(a, @list.List([]))), }
 }
 
 ///|
@@ -56,9 +56,9 @@ pub fn[A] Trace::opn(a : A, s : TraceIncr[A]) -> TraceIncr[A] {
 /// [close] when no tag is open.
 pub fn[A] Trace::close(s : TraceIncr[A]) -> TraceIncr[A] {
   match s.opened {
-    More(a, tail=Empty) => { head: s.head.prepend(a), opened: @list.List([]) }
+    More(a, tail=Empty) => { head: s.head.prepend(a), opened: @list.List([]), }
     More(a, tail=More(Seq(b, f), tail=opened)) =>
-      { head: s.head, opened: opened.prepend(Seq(b, f.prepend(a))) }
+      { head: s.head, opened: opened.prepend(Seq(b, f.prepend(a))), }
     Empty => abort("Trace.close: no opened tag")
   }
 }
@@ -220,12 +220,13 @@ pub fn Info::print(
 }
 
 ///|
-fn info_collapse_tree(n : Int, t : TraceTree[InfoTag]) -> InfoTree {
+fn info_collapse_tree(n : Int32, t : TraceTree[InfoTag]) -> InfoTree {
   match (n, t) {
     (0, t) => @list.List([t])
     (_, Seq(Tactic(_), Empty) as t) => @list.List([t])
     (n, Seq(Tactic(_), f)) => Info::collapse(n - 1, f)
-    (n, Seq(Dispatch, brs)) => @list.List([Seq(Dispatch, Info::collapse(n, brs))])
+    (n, Seq(Dispatch, brs)) =>
+      @list.List([Seq(Dispatch, Info::collapse(n, brs))])
     (n, Seq(DBranch, br)) => @list.List([Seq(DBranch, Info::collapse(n, br))])
     (_, Seq(Msg(_), _) as t) => @list.List([t])
   }
@@ -233,7 +234,7 @@ fn info_collapse_tree(n : Int, t : TraceTree[InfoTag]) -> InfoTree {
 
 ///|
 /// Info.collapse
-pub fn Info::collapse(n : Int, f : InfoTree) -> InfoTree {
+pub fn Info::collapse(n : Int32, f : InfoTree) -> InfoTree {
   f.flat_map(t => info_collapse_tree(n, t))
 }
 
@@ -241,11 +242,11 @@ pub fn Info::collapse(n : Int, f : InfoTree) -> InfoTree {
 
 ///|
 /// Proofview_monad.goal_with_state
-pub type GoalWithState = (Int, Store)
+pub type GoalWithState = (Int32, Store)
 
 ///|
 /// Proofview_monad.drop_state
-pub fn drop_state(g : GoalWithState) -> Int {
+pub fn drop_state(g : GoalWithState) -> Int32 {
   g.0
 }
 
@@ -257,19 +258,22 @@ pub fn get_state(g : GoalWithState) -> Store {
 
 ///|
 /// Proofview_monad.goal_with_state
-pub fn goal_with_state(g : Int, s : Store) -> GoalWithState {
+pub fn goal_with_state(g : Int32, s : Store) -> GoalWithState {
   (g, s)
 }
 
 ///|
 /// Proofview_monad.with_empty_state
-pub fn with_empty_state(g : Int) -> GoalWithState {
+pub fn with_empty_state(g : Int32) -> GoalWithState {
   (g, store_empty)
 }
 
 ///|
 /// Proofview_monad.map_goal_with_state
-pub fn map_goal_with_state(f : (Int) -> Int, g : GoalWithState) -> GoalWithState {
+pub fn map_goal_with_state(
+  f : (Int32) -> Int32,
+  g : GoalWithState,
+) -> GoalWithState {
   (f(g.0), g.1)
 }
 
@@ -345,13 +349,13 @@ pub fn Solution::get() -> Proof[EvarMap] {
 ///|
 /// Solution.set
 pub fn Solution::set(s : EvarMap) -> Proof[Unit] {
-  Pv::modify(pv => { ..pv, solution: s })
+  Pv::modify(pv => { ..pv, solution: s, })
 }
 
 ///|
 /// Solution.modify
 pub fn Solution::modify(f : (EvarMap) -> EvarMap raise) -> Proof[Unit] {
-  Pv::modify(pv => { ..pv, solution: f(pv.solution) })
+  Pv::modify(pv => { ..pv, solution: f(pv.solution), })
 }
 
 ///|
@@ -367,7 +371,7 @@ pub fn Comb::get() -> Proof[@list.List[GoalWithState]] {
 ///|
 /// Comb.set
 pub fn Comb::set(c : @list.List[GoalWithState]) -> Proof[Unit] {
-  Pv::modify(pv => { ..pv, comb: c })
+  Pv::modify(pv => { ..pv, comb: c, })
 }
 
 ///|
@@ -375,7 +379,7 @@ pub fn Comb::set(c : @list.List[GoalWithState]) -> Proof[Unit] {
 pub fn Comb::modify(
   f : (@list.List[GoalWithState]) -> @list.List[GoalWithState] raise,
 ) -> Proof[Unit] {
-  Pv::modify(pv => { ..pv, comb: f(pv.comb) })
+  Pv::modify(pv => { ..pv, comb: f(pv.comb), })
 }
 
 ///|
@@ -423,17 +427,21 @@ pub fn InfoL::recording() -> Proof[Bool] {
 ///|
 /// InfoL.if_recording
 pub fn InfoL::if_recording(t : Proof[Unit]) -> Proof[Unit] {
-  BackState::bind(InfoL::recording(), r => if r {
-    t
-  } else {
-    BackState::return_(())
+  BackState::bind(InfoL::recording(), r => {
+    if r {
+      t
+    } else {
+      BackState::return_(())
+    }
   })
 }
 
 ///|
 /// InfoL.record_trace
 pub fn[A] InfoL::record_trace(t : Proof[A]) -> Proof[A] {
-  BackState::bind(logical_current(), s => logical_local({ ..s, trace: true }, t))
+  BackState::bind(logical_current(), s => {
+    logical_local({ ..s, trace: true, }, t)
+  })
 }
 
 ///|
@@ -469,15 +477,19 @@ pub fn InfoL::leaf(a : InfoTag) -> Proof[Unit] {
 ///|
 /// InfoL.tag
 pub fn[A] InfoL::tag(a : InfoTag, t : Proof[A]) -> Proof[A] {
-  BackState::bind(InfoL::recording(), r => if r {
-    BackState::seq(
-      InfoL::raw_update(s => Trace::opn(a, s)),
-      BackState::bind(t, x => BackState::seq(
-        InfoL::raw_update(s => Trace::close(s)),
-        BackState::return_(x),
-      )),
-    )
-  } else {
-    t
+  BackState::bind(InfoL::recording(), r => {
+    if r {
+      BackState::seq(
+        InfoL::raw_update(s => Trace::opn(a, s)),
+        BackState::bind(t, x => {
+          BackState::seq(
+            InfoL::raw_update(s => Trace::close(s)),
+            BackState::return_(x),
+          )
+        }),
+      )
+    } else {
+      t
+    }
   })
 }

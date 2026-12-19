@@ -17,7 +17,7 @@ pub(all) enum GoalSelect {
 
 ///|
 /// Goal_select.select_nth
-pub fn select_nth(n : Int) -> GoalSelect {
+pub fn select_nth(n : Int32) -> GoalSelect {
   SelectList(@list.List::singleton(NthSelector(n)))
 }
 
@@ -102,16 +102,18 @@ pub fn[A] tcl_select(
     SelectList(l) => @engine.tcl_focusselectorlist(nosuchgoal?, l, tac)
     SelectAll => tac
     SelectAlreadyFocused =>
-      @engine.tcl_bind(@engine.numgoals(), n => if n == 1 {
-        tac
-      } else {
-        let e = @lib.UserError(
-          None,
-          @lib.str("Expected a single focused goal but ") +
-          @lib.int(n) +
-          @lib.str(" goals are focused."),
-        )
-        @engine.tcl_zero(e)
+      @engine.tcl_bind(@engine.numgoals(), n => {
+        if n == 1 {
+          tac
+        } else {
+          let e = @lib.UserError(
+            None,
+            @lib.str("Expected a single focused goal but ") +
+            @lib.int(n) +
+            @lib.str(" goals are focused."),
+          )
+          @engine.tcl_zero(e)
+        }
       })
   }
 }

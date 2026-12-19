@@ -544,7 +544,9 @@ fn himsg_explain_evar_kind(
       @lib.str(" for the variable ") +
       @lib.str(id)
     SubEvar(_, evk_) => {
-      fn find_source(evk : Int32) -> (@engine.EvarInfo, @engine.EvarKind) raise {
+      fn find_source(
+        evk : Int32,
+      ) -> (@engine.EvarInfo, @engine.EvarKind) raise {
         let evi = sigma.find(evk)
         match @engine.evar_source(evi).1 {
           SubEvar(_, evk) => find_source(evk)

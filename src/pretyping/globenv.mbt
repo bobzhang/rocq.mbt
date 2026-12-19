@@ -37,7 +37,7 @@ struct GlobEnvLazyExt {
 fn GlobEnvLazyExt::make(
   thunk : () -> @engine.ExtNamedContext raise @library.NotFound,
 ) -> GlobEnvLazyExt {
-  { value: None, thunk }
+  { value: None, thunk, }
 }
 
 ///|
@@ -58,14 +58,14 @@ fn GlobEnvLazyExt::force(
 ///|
 /// [GlobEnv.t]: an environment extended with naming and Ltac interpretation
 /// data.
-pub struct GlobEnv {
+struct GlobEnv {
   /// For locating indices.
-  priv static_env : @kernel.Env
+  static_env : @kernel.Env
   /// For name management.
-  priv renamed_env : @kernel.Env
+  renamed_env : @kernel.Env
   /// Delay the computation of the evar extended environment.
-  priv extra : GlobEnvLazyExt
-  priv lvar : LtacVarMap
+  extra : GlobEnvLazyExt
+  lvar : LtacVarMap
 }
 
 ///|
@@ -79,9 +79,9 @@ pub fn GlobEnv::make(
   {
     static_env: env,
     renamed_env: env,
-    extra: GlobEnvLazyExt::make(() => @engine.ext_named_context_of_env(
-      env, sigma,
-    )),
+    extra: GlobEnvLazyExt::make(() => {
+      @engine.ext_named_context_of_env(env, sigma)
+    }),
     lvar,
   }
 }
@@ -167,7 +167,7 @@ fn globenv_map_decl_name(
       if physical_equal(n, na.name) {
         d
       } else {
-        LocalAssum({ ..na, name: n }, t)
+        LocalAssum({ ..na, name: n, }, t)
       }
     }
     LocalDef(na, b, t) => {
@@ -175,7 +175,7 @@ fn globenv_map_decl_name(
       if physical_equal(n, na.name) {
         d
       } else {
-        LocalDef({ ..na, name: n }, b, t)
+        LocalDef({ ..na, name: n, }, b, t)
       }
     }
   }
@@ -195,12 +195,9 @@ pub fn GlobEnv::push_rel(
   let env : GlobEnv = {
     static_env: self.static_env.push_rel(d),
     renamed_env: self.renamed_env.push_rel(d2),
-    extra: GlobEnvLazyExt::make(() => @engine.push_rel_decl_to_named_context(
-      renamed,
-      sigma,
-      d2,
-      extra.force(),
-    )),
+    extra: GlobEnvLazyExt::make(() => {
+      @engine.push_rel_decl_to_named_context(renamed, sigma, d2, extra.force())
+    }),
     lvar,
   }
   (d2, env)
@@ -210,7 +207,7 @@ pub fn GlobEnv::push_rel(
 /// [push_rel_context ?force_names sigma ctx env]
 pub fn GlobEnv::push_rel_context(
   self : GlobEnv,
-  force_names? : Bool = false,
+  force_names~ : Bool = false,
   sigma : @engine.EvarMap,
   ctx : @kernel.RelContext,
 ) -> (@kernel.RelContext, GlobEnv) raise {
@@ -225,7 +222,7 @@ pub fn GlobEnv::push_rel_context(
     decls.push(d2)
   }
   let ctx2 : @kernel.RelContext = if changed {
-    { decls: @list.List(decls) }
+    { decls: @list.List(decls), }
   } else {
     ctx
   }
@@ -245,7 +242,12 @@ pub fn GlobEnv::push_rel_context(
       let arr = ctx2.decls.to_array()
       let mut acc = extra.force()
       for i = arr.length() - 1; i >= 0; i = i - 1 {
-        acc = @engine.push_rel_decl_to_named_context(renamed, sigma, arr[i], acc)
+        acc = @engine.push_rel_decl_to_named_context(
+          renamed,
+          sigma,
+          arr[i],
+          acc,
+        )
       }
       acc
     }),
@@ -287,7 +289,7 @@ pub fn GlobEnv::new_evar(
   sigma : @engine.EvarMap,
   src? : (@lib.Loc?, @engine.EvarKind),
   rrpat? : Bool,
-  naming? : @engine.IntroPatternNamingExpr = IntroAnonymous,
+  naming~ : @engine.IntroPatternNamingExpr = IntroAnonymous,
   relevance? : @kernel.Relevance,
   typ : @kernel.Constr,
 ) -> (@engine.EvarMap, @kernel.Constr) raise {
@@ -388,12 +390,7 @@ pub fn GlobEnv::interp_ltac_variable(
           sigma,
           {
             uj_val: c,
-            uj_type: reinterpret_get_type_of(
-              src=id,
-              self.renamed_env,
-              sigma,
-              c,
-            ),
+            uj_type: reinterpret_get_type_of(src=id, self.renamed_env, sigma, c),
           },
         ),
       )
@@ -401,7 +398,7 @@ pub fn GlobEnv::interp_ltac_variable(
     None => ()
   }
   match self.lvar.ltac_uconstrs.get(id) {
-    Some({ closure, term }) => {
+    Some({ closure, term, }) => {
       let lvar : LtacVarMap = {
         ltac_constrs: closure.typed,
         ltac_uconstrs: closure.untyped,
@@ -412,7 +409,7 @@ pub fn GlobEnv::interp_ltac_variable(
       // the call to the main pretyping function is caught inside the try
       // but I want to avoid refactoring this function too much for now.
       return Some(
-        typing_fun({ ..self, lvar, static_env: self.renamed_env }, term) catch {
+        typing_fun({ ..self, lvar, static_env: self.renamed_env, }, term) catch {
           // a [Not_found] escaping the pretyper may have been located
           e if @lib.Loc::strip(e) is @library.NotFound => return None
           e => raise e
@@ -460,7 +457,10 @@ pub fn GlobEnv::interp_ltac_id(self : GlobEnv, id : String) -> String raise {
 ///|
 /// [lookup_renamed globenv id]: the term (Var or Rel) valid in
 /// [renamed_env] that an evar of this environment would use for [id].
-pub fn GlobEnv::lookup_renamed(self : GlobEnv, id : String) -> @kernel.Constr raise {
+pub fn GlobEnv::lookup_renamed(
+  self : GlobEnv,
+  id : String,
+) -> @kernel.Constr raise {
   let env = self.renamed_env
   // optimization: if id is in the original named context it will be the
   // same in the extended context

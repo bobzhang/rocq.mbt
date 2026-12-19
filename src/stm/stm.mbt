@@ -110,7 +110,7 @@ pub fn Stm::init_core() -> Unit {
 ///|
 /// [Str.split_delim (Str.regexp c) s]
 fn stm_split_delim(s : String, c : String) -> Array[String] {
-  s.split(c).map(x => x.to_string()).to_array()
+  s.split(c).map(x => x.to_owned()).to_array()
 }
 
 ///|
@@ -1115,14 +1115,14 @@ pub fn Stm::restore(d : StmVcs) -> Unit {
 /// ([AsyncOpts.cur_opt], see [set_nested_options]). Tests that run several
 /// compilations in one process (separate processes upstream, e.g.
 /// src/toplevel/ccompile_wbtest.mbt) save and restore it around each one.
-pub struct StmGlobals {
-  priv vcs : StmVcs
-  priv doc_type : StmDocType
-  priv ldir : @kernel.DirPath
-  priv cur_id : @lib.Stateid
-  priv hints : AuxFile
-  priv queue : Array[(ProofTaskBuild, Ref[Bool])]?
-  priv cur_opt : StmOpt?
+struct StmGlobals {
+  vcs : StmVcs
+  doc_type : StmDocType
+  ldir : @kernel.DirPath
+  cur_id : @lib.Stateid
+  hints : AuxFile
+  queue : Array[(ProofTaskBuild, Ref[Bool])]?
+  cur_opt : StmOpt?
 }
 
 ///|

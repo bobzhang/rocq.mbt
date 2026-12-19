@@ -42,7 +42,7 @@ fn to_relative_path(full_path : String) -> String {
   while i < cwd.length() && i < path.length() && cwd[i] == path[i] {
     i = i + 1
   }
-  let rest_path = path[i:].to_array().join("/")
+  let rest_path = path[i:].to_owned().join("/")
   let mut res = rest_path
   for _ in i..<cwd.length() {
     res = @boot.Filename::concat("..", res)

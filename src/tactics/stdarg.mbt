@@ -34,10 +34,14 @@ pub let wit_bool : @pretyping.GenargType[Bool, Bool, Bool] = stdarg_make0(
 )
 
 ///|
-pub let wit_int : @pretyping.GenargType[Int, Int, Int] = stdarg_make0("int")
+pub let wit_int : @pretyping.GenargType[Int32, Int32, Int32] = stdarg_make0(
+  "int",
+)
 
 ///|
-pub let wit_nat : @pretyping.GenargType[Int, Int, Int] = stdarg_make0("nat")
+pub let wit_nat : @pretyping.GenargType[Int32, Int32, Int32] = stdarg_make0(
+  "nat",
+)
 
 ///|
 pub let wit_string : @pretyping.GenargType[String, String, String] = stdarg_make0(
@@ -51,9 +55,9 @@ pub let wit_pre_ident : @pretyping.GenargType[String, String, String] = stdarg_m
 
 ///|
 pub let wit_int_or_var : @pretyping.GenargType[
-  @pretyping.OrVar[Int],
-  @pretyping.OrVar[Int],
-  Int,
+  @pretyping.OrVar[Int32],
+  @pretyping.OrVar[Int32],
+  Int32,
 ] = stdarg_make0(
   dyn_=@pretyping.Geninterp::val_tag(@pretyping.Genarg::topwit(wit_int)),
   "int_or_var",
@@ -61,9 +65,9 @@ pub let wit_int_or_var : @pretyping.GenargType[
 
 ///|
 pub let wit_nat_or_var : @pretyping.GenargType[
-  @pretyping.OrVar[Int],
-  @pretyping.OrVar[Int],
-  Int,
+  @pretyping.OrVar[Int32],
+  @pretyping.OrVar[Int32],
+  Int32,
 ] = stdarg_make0(
   dyn_=@pretyping.Geninterp::val_tag(@pretyping.Genarg::topwit(wit_nat)),
   "nat_or_var",
@@ -156,10 +160,10 @@ pub let wit_open_binders : @pretyping.GenargType[
 // Aliases for compatibility
 
 ///|
-pub let wit_integer : @pretyping.GenargType[Int, Int, Int] = wit_int
+pub let wit_integer : @pretyping.GenargType[Int32, Int32, Int32] = wit_int
 
 ///|
-pub let wit_natural : @pretyping.GenargType[Int, Int, Int] = wit_nat
+pub let wit_natural : @pretyping.GenargType[Int32, Int32, Int32] = wit_nat
 
 ///|
 pub let wit_preident : @pretyping.GenargType[String, String, String] = wit_pre_ident
@@ -199,8 +203,7 @@ fn init_stdarg() -> Unit {
   @parsing.Procq::register_grammar(wit_ref, @parsing.reference)
   @parsing.Procq::register_grammar(wit_smart_global, @parsing.smart_global)
   @parsing.Procq::register_grammar(
-    wit_sort_quality_or_set,
-    @parsing.sort_quality_or_set,
+    wit_sort_quality_or_set, @parsing.sort_quality_or_set,
   )
   @parsing.Procq::register_grammar(wit_constr, @parsing.constr)
   @parsing.Procq::register_grammar(wit_open_binders, @parsing.open_binders)

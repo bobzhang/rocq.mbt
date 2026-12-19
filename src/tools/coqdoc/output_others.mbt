@@ -91,7 +91,7 @@ fn texmacs_sublexer(c : Char) -> Unit raise {
 }
 
 ///|
-fn texmacs_reach_item_level(n : Int) -> Unit {
+fn texmacs_reach_item_level(n : Int32) -> Unit {
   while true {
     if item_level.val < n {
       output_string("\n<\\itemize>\n<item>")
@@ -106,7 +106,7 @@ fn texmacs_reach_item_level(n : Int) -> Unit {
 }
 
 ///|
-fn texmacs_item(n : Int) -> Unit {
+fn texmacs_item(n : Int32) -> Unit {
   let old_level = item_level.val
   texmacs_reach_item_level(n)
   if n <= old_level {
@@ -133,7 +133,7 @@ fn texmacs_end_doc() -> Unit {
 }
 
 ///|
-fn texmacs_section(lev : Int, f : () -> Unit raise) -> Unit raise {
+fn texmacs_section(lev : Int32, f : () -> Unit raise) -> Unit raise {
   texmacs_stop_item()
   output_string("<")
   output_string(

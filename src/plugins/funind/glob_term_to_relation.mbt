@@ -130,7 +130,7 @@ fn[A, B, C] gtr_list_fold_left2(
 ///|
 /// [CList.chop n l]
 fn[A] gtr_list_chop(
-  n : Int,
+  n : Int32,
   l : @list.List[A],
 ) -> (@list.List[A], @list.List[A]) raise {
   let acc = []
@@ -151,7 +151,7 @@ fn[A] gtr_list_chop(
 
 ///|
 /// [a.(i)]
-fn[A] gtr_array_get(a : Array[A], i : Int) -> A raise {
+fn[A] gtr_array_get(a : Array[A], i : Int32) -> A raise {
   if i < 0 || i >= a.length() {
     raise @clib.InvalidArgument("index out of bounds")
   }
@@ -258,9 +258,9 @@ fn gtr_change_vars_in_binder(
   match ctxt {
     Empty => @list.List([])
     More((bt, t), tail=l) => {
-      let new_mapping = gtr_ids_of_binder(bt).fold(init=mapping, (m, id) => m.remove(
-        id,
-      ))
+      let new_mapping = gtr_ids_of_binder(bt).fold(init=mapping, (m, id) => {
+        m.remove(id)
+      })
       let rest = if new_mapping.is_empty() {
         l
       } else {
@@ -309,49 +309,55 @@ fn gtr_apply_args(
   body : @pretyping.GlobConstr,
   args : @list.List[@pretyping.GlobConstr],
 ) -> (GtrGlobContext, @pretyping.GlobConstr) raise {
-  let need_convert_id = (avoid : @sorted_set.SortedSet[String], id : String) => args.any(
-      a => is_free_in(id, a),
-    ) ||
-    avoid.contains(id)
-  let need_convert = (avoid : @sorted_set.SortedSet[String], bt : GtrBinderType) => gtr_ids_of_binder(
-      bt,
-    ).any(id => need_convert_id(avoid, id))
+  let need_convert_id = (avoid : @sorted_set.SortedSet[String], id : String) => {
+    args.any(a => is_free_in(id, a)) || avoid.contains(id)
+  }
+  let need_convert = (avoid : @sorted_set.SortedSet[String], bt : GtrBinderType) => {
+    gtr_ids_of_binder(bt).any(id => need_convert_id(avoid, id))
+  }
   let next_name_away = (
     na : @kernel.Name,
     mapping : @sorted_map.SortedMap[String, String],
     avoid : @sorted_set.SortedSet[String],
-  ) => match na {
-    Name(id) if avoid.contains(id) => {
-      let new_id = @engine.next_ident_away(id, avoid)
-      (@kernel.Name::Name(new_id), mapping.insert(id, new_id), avoid.insert(new_id))
+  ) => {
+    match na {
+      Name(id) if avoid.contains(id) => {
+        let new_id = @engine.next_ident_away(id, avoid)
+        (
+          @kernel.Name::Name(new_id),
+          mapping.insert(id, new_id),
+          avoid.insert(new_id),
+        )
+      }
+      _ => (na, mapping, avoid)
     }
-    _ => (na, mapping, avoid)
   }
-  let next_bt_away = (bt : GtrBinderType, avoid : @sorted_set.SortedSet[String]) => match
-    bt {
-    BtLetIn(na) => {
-      let (new_na, mapping, new_avoid) = next_name_away(
-        na,
-        @sorted_map.SortedMap::empty(),
-        avoid,
-      )
-      (BtLetIn(new_na), mapping, new_avoid)
-    }
-    BtProd(na) => {
-      let (new_na, mapping, new_avoid) = next_name_away(
-        na,
-        @sorted_map.SortedMap::empty(),
-        avoid,
-      )
-      (BtProd(new_na), mapping, new_avoid)
-    }
-    BtLambda(na) => {
-      let (new_na, mapping, new_avoid) = next_name_away(
-        na,
-        @sorted_map.SortedMap::empty(),
-        avoid,
-      )
-      (BtLambda(new_na), mapping, new_avoid)
+  let next_bt_away = (bt : GtrBinderType, avoid : @sorted_set.SortedSet[String]) => {
+    match bt {
+      BtLetIn(na) => {
+        let (new_na, mapping, new_avoid) = next_name_away(
+          na,
+          @sorted_map.SortedMap::empty(),
+          avoid,
+        )
+        (BtLetIn(new_na), mapping, new_avoid)
+      }
+      BtProd(na) => {
+        let (new_na, mapping, new_avoid) = next_name_away(
+          na,
+          @sorted_map.SortedMap::empty(),
+          avoid,
+        )
+        (BtProd(new_na), mapping, new_avoid)
+      }
+      BtLambda(na) => {
+        let (new_na, mapping, new_avoid) = next_name_away(
+          na,
+          @sorted_map.SortedMap::empty(),
+          avoid,
+        )
+        (BtLambda(new_na), mapping, new_avoid)
+      }
     }
   }
   fn do_apply(
@@ -495,7 +501,7 @@ fn[A] gtr_mk_result(
   value : A,
   avoid : @list.List[String],
 ) -> GtrReturn[A] {
-  { result: @list.List([{ context: ctxt, value }]), to_avoid: avoid }
+  { result: @list.List([{ context: ctxt, value, }]), to_avoid: avoid, }
 }
 
 // Some functions to deal with overlapping patterns
@@ -526,7 +532,7 @@ fn gtr_make_discr_match_el(
 /// matching on the ith expression ([True] for [pat_i], [False] for the
 /// others).
 fn gtr_make_discr_match_brl(
-  i : Int,
+  i : Int32,
   brl : @pretyping.CasesClauses,
 ) -> @pretyping.CasesClauses raise {
   brl.mapi((j, br) => {
@@ -547,7 +553,7 @@ fn gtr_make_discr_match_brl(
 fn gtr_make_discr_match(
   brl : @pretyping.CasesClauses,
   el : @list.List[@pretyping.GlobConstr],
-  i : Int,
+  i : Int32,
 ) -> @pretyping.GlobConstr raise {
   // OCaml evaluates the tuple right to left
   let brl1 = gtr_make_discr_match_brl(i, brl)
@@ -568,7 +574,7 @@ fn gtr_build_constructors_of_type(
   let npar = mib.mind_nparams
   let res = []
   for i, _ in ind.mind_consnames {
-    let construct : @kernel.Constructor = { ind: ind1, idx: i + 1 }
+    let construct : @kernel.Constructor = { ind: ind1, idx: i + 1, }
     let constructref : @kernel.GlobRef = ConstructRef(construct)
     let _implicit_positions_of_cst = @interp.implicits_of_global(constructref)
     let cst_narg = @pretyping.constructor_nallargs(env, construct)
@@ -578,10 +584,12 @@ fn gtr_build_constructors_of_type(
       @list.List::repeat(npar, mk_ghole()).concat(argl)
     }
     let pat_as_term = mk_gapp(
-      mk_gref(ConstructRef({ ind: ind1, idx: i + 1 })),
+      mk_gref(ConstructRef({ ind: ind1, idx: i + 1, })),
       argl,
     )
-    res.push(@pretyping.cases_pattern_of_glob_constr(env, Anonymous, pat_as_term))
+    res.push(
+      @pretyping.cases_pattern_of_glob_constr(env, Anonymous, pat_as_term),
+    )
   }
   res
 }
@@ -668,8 +676,9 @@ fn gtr_add_pat_variables(
           Some(cs) => cs
           None => raise @clib.NotFound
         }
-        let cs_args_types : @list.List[@kernel.Constr] = cstr_summary.cs_args.decls.map(
-          d => d.get_type(),
+        let cs_args_types : @list.List[@kernel.Constr] = cstr_summary.cs_args.decls.map(d => {
+            d.get_type()
+          },
         )
         gtr_list_fold_left2(add_pat_variables, env, patl, cs_args_types.rev())
       }
@@ -686,7 +695,7 @@ fn gtr_add_pat_variables(
       LocalAssum({ name: Anonymous, .. }, _)
       | LocalDef({ name: Anonymous, .. }, _, _) =>
         abort("Glob_term_to_relation.add_pat_variables: assert false")
-      LocalAssum({ name: Name(id), relevance }, t) => {
+      LocalAssum({ name: Name(id), relevance, }, t) => {
         let new_t = @kernel.substl(ctxt.to_array(), t)
         let p_new_t = @printing.pr_lconstr_env(env, sigma, new_t)
         let p_t = @printing.pr_lconstr_env(env, sigma, t)
@@ -704,7 +713,7 @@ fn gtr_add_pat_variables(
         acc_env = env.push_named(ProofVar, NLocalAssum(id, relevance, new_t))
         ctxt = ctxt.prepend(@kernel.Constr::Var(id))
       }
-      LocalDef({ name: Name(id), relevance }, v, t) => {
+      LocalDef({ name: Name(id), relevance, }, v, t) => {
         let new_t = @kernel.substl(ctxt.to_array(), t)
         let new_v = @kernel.substl(ctxt.to_array(), v)
         let p_new_v = @printing.pr_lconstr_env(env, sigma, new_v)
@@ -764,8 +773,9 @@ fn gtr_pattern_to_term_and_type(
         Some(cs) => cs
         None => raise @clib.NotFound
       }
-      let cs_args_types : @list.List[@kernel.Constr] = cstr_summary.cs_args.decls.map(
-        d => d.get_type(),
+      let cs_args_types : @list.List[@kernel.Constr] = cstr_summary.cs_args.decls.map(d => {
+          d.get_type()
+        },
       )
       let (_, cstl) = @pretyping.dest_ind_family(indf)
       let csta = cstl.to_array()
@@ -925,7 +935,8 @@ fn gtr_build_entry_lc(
               More(u, tail=l) =>
                 gtops_mk(
                   match t.get() {
-                    GLambda(na, _, _, _, b) => GLetIn(na, None, u, None, aux(b, l))
+                    GLambda(na, _, _, _, b) =>
+                      GLetIn(na, None, u, None, aux(b, l))
                     _ => GApp(t, l)
                   },
                 )
@@ -960,17 +971,24 @@ fn gtr_build_entry_lc(
                 mk_gapp(res_rt, arg_res.value.prepend(mk_gvar(id))),
               ),
             ])
-            { context: arg_res.context.concat(new_hyps), value: res_rt }
+            { context: arg_res.context.concat(new_hyps), value: res_rt, }
           })
-          { result: new_result, to_avoid: new_avoid }
+          { result: new_result, to_avoid: new_avoid, }
         }
-        GVar(_) | GEvar(_) | GPatVar(_) | GHole(_) | GGenarg(_) | GSort(_) | GRef(_) =>
+        GVar(_)
+        | GEvar(_)
+        | GPatVar(_)
+        | GHole(_)
+        | GGenarg(_)
+        | GSort(_)
+        | GRef(_) =>
           // if have [g t1 ... tn] with [g] not appearing in [funnames] then
           // foreach [ctxt,v1 ... vn] in [args_res] we return
           // [ctxt, g v1 .... vn]
           {
             result: args_res.result.map(args_res => {
-              { context: args_res.context, value: mk_gapp(f, args_res.value) }
+              context: args_res.context,
+              value: mk_gapp(f, args_res.value),
             }),
             to_avoid: args_res.to_avoid,
           }
@@ -1045,7 +1063,7 @@ fn gtr_build_entry_lc(
             Empty => raise Failure("sep_last")
             More(hd, tail=tl) => (hd, tl.rev())
           }
-          { context: args_res.context, value: gtops_mk(GProj(f, params, c)) }
+          { context: args_res.context, value: gtops_mk(GProj(f, params, c)), }
         }),
       }
     }
@@ -1070,11 +1088,7 @@ fn gtr_build_entry_lc(
       let new_env = gtr_raw_push_named(n, None, t, env)
       let b_res = gtr_build_entry_lc(new_env, sigma, funnames, avoid, b)
       if t_res.result.length() == 1 && b_res.result.length() == 1 {
-        gtr_combine_results(
-          (t, b) => gtr_combine_prod2(n, t, b),
-          t_res,
-          b_res,
-        )
+        gtr_combine_results((t, b) => gtr_combine_prod2(n, t, b), t_res, b_res)
       } else {
         gtr_combine_results((t, b) => gtr_combine_prod(n, t, b), t_res, b_res)
       }
@@ -1115,19 +1129,13 @@ fn gtr_build_entry_lc(
       let (b_as_constr, _) = gtr_understand(env, b)
       let b_typ = gtr_get_type_of(env, b_as_constr)
       let (ind, _) = gtr_find_inductive_or_err(env, b, rt, b_typ)
-      let case_pats = gtr_build_constructors_of_type(
-        env,
-        ind.0,
-        @list.List([]),
-      )
+      let case_pats = gtr_build_constructors_of_type(env, ind.0, @list.List([]))
       if case_pats.length() != 2 {
         abort("Glob_term_to_relation.build_entry_lc: assertion failed")
       }
-      let brl = @list.List([lhs, rhs]).mapi((i, x) => @lib.CAst::make((
-        @list.List([]),
-        @list.List([case_pats[i]]),
-        x,
-      )))
+      let brl = @list.List([lhs, rhs]).mapi((i, x) => {
+        @lib.CAst::make((@list.List([]), @list.List([case_pats[i]]), x))
+      })
       let match_expr = mk_gcases(
         None,
         @list.List([(b, (@kernel.Name::Anonymous, None))]),
@@ -1136,9 +1144,11 @@ fn gtr_build_entry_lc(
       gtr_build_entry_lc(env, sigma, funnames, avoid, match_expr)
     }
     GLetTuple(nal, _, b, e) => {
-      let nal_as_glob_constr = nal.map(na => match na {
-        Name(id) => mk_gvar(id)
-        Anonymous => mk_ghole()
+      let nal_as_glob_constr = nal.map(na => {
+        match na {
+          Name(id) => mk_gvar(id)
+          Anonymous => mk_ghole()
+        }
       })
       let (b_as_constr, _) = gtr_understand(env, b)
       let b_typ = gtr_get_type_of(env, b_as_constr)
@@ -1171,7 +1181,7 @@ fn gtr_build_entry_lc_from_case(
   env : @kernel.Env,
   sigma : @engine.EvarMap,
   funname : @sorted_set.SortedSet[String],
-  make_discr : (@list.List[@pretyping.GlobConstr], Int) -> @pretyping.GlobConstr raise,
+  make_discr : (@list.List[@pretyping.GlobConstr], Int32) -> @pretyping.GlobConstr raise,
   el : @pretyping.TomatchTuples,
   brl : @pretyping.CasesClauses,
   avoid : @list.List[String],
@@ -1215,11 +1225,9 @@ fn gtr_build_entry_lc_from_case(
       })
       {
         result: results.map(r => r.result).flatten(),
-        to_avoid: results.fold(init=@list.List([]), (acc, r) => list_union_eq(
-          (a, b) => a == b,
-          acc,
-          r.to_avoid,
-        )),
+        to_avoid: results.fold(init=@list.List([]), (acc, r) => {
+          list_union_eq((a, b) => a == b, acc, r.to_avoid)
+        }),
       }
     }
   }
@@ -1233,7 +1241,7 @@ fn gtr_build_entry_lc_from_case_term(
   sigma : @engine.EvarMap,
   types : @list.List[@kernel.Constr],
   funname : @sorted_set.SortedSet[String],
-  make_discr : (@list.List[@pretyping.GlobConstr], Int) -> @pretyping.GlobConstr raise,
+  make_discr : (@list.List[@pretyping.GlobConstr], Int32) -> @pretyping.GlobConstr raise,
   patterns_to_prevent : @list.List[
     (
       @list.List[(@pretyping.CasesPattern) -> (Bool, Bool) raise],
@@ -1248,7 +1256,7 @@ fn gtr_build_entry_lc_from_case_term(
 ) -> GtrReturn[@pretyping.GlobConstr] raise {
   match brl {
     // computed_branches
-    Empty => { result: @list.List([]), to_avoid: avoid }
+    Empty => { result: @list.List([]), to_avoid: avoid, }
     More(br, tail=brl1) => {
       // alpha conversion to prevent name clashes
       let (idl, patl, return_) = alpha_br(avoid, br).v
@@ -1265,25 +1273,27 @@ fn gtr_build_entry_lc_from_case_term(
       let not_those_patterns : @list.List[
         (@list.List[String], @pretyping.GlobConstr) -> @pretyping.GlobConstr raise,
       ] = gtr_list_map2(
-        (pat, typ) => (avoid : @list.List[String], pat1_as_term : @pretyping.GlobConstr) => {
-          let (renamed_pat, _, _) = alpha_pat(avoid, pat)
-          let pat_ids = get_pattern_id(renamed_pat)
-          let env_with_pat_ids = gtr_add_pat_variables(
-            sigma, pat, typ, new_env,
-          )
-          let init = glob_make_neq(pat1_as_term, pattern_to_term(renamed_pat))
-          pat_ids
-          .rev()
-          .fold(init~, (acc, id) => {
-            let typ_of_id = @pretyping.type_of_variable(env_with_pat_ids, id)
-            // XXX should we use full printing flags?
-            let raw_typ_of_id = gtops_detype_now(
-              env_with_pat_ids,
-              @engine.EvarMap::from_env(env),
-              typ_of_id,
+        (pat, typ) => {
+          (avoid : @list.List[String], pat1_as_term : @pretyping.GlobConstr) => {
+            let (renamed_pat, _, _) = alpha_pat(avoid, pat)
+            let pat_ids = get_pattern_id(renamed_pat)
+            let env_with_pat_ids = gtr_add_pat_variables(
+              sigma, pat, typ, new_env,
             )
-            mk_gprod(Name(id), raw_typ_of_id, acc)
-          })
+            let init = glob_make_neq(pat1_as_term, pattern_to_term(renamed_pat))
+            pat_ids
+            .rev()
+            .fold(init~, (acc, id) => {
+              let typ_of_id = @pretyping.type_of_variable(env_with_pat_ids, id)
+              // XXX should we use full printing flags?
+              let raw_typ_of_id = gtops_detype_now(
+                env_with_pat_ids,
+                @engine.EvarMap::from_env(env),
+                typ_of_id,
+              )
+              mk_gprod(Name(id), raw_typ_of_id, acc)
+            })
+          }
         },
         patl,
         types,
@@ -1292,10 +1302,12 @@ fn gtr_build_entry_lc_from_case_term(
       // recursive calls)
       let unify_with_those_patterns : @list.List[
         (@pretyping.CasesPattern) -> (Bool, Bool) raise,
-      ] = patl.map(pat => pat1 => {
-        // OCaml evaluates the pair right to left
-        let eq = eq_cases_pattern(env, pat, pat1)
-        (are_unifiable(env, pat, pat1), eq)
+      ] = patl.map(pat => {
+        pat1 => {
+          // OCaml evaluates the pair right to left
+          let eq = eq_cases_pattern(env, pat, pat1)
+          (are_unifiable(env, pat, pat1), eq)
+        }
       })
       // we first compute the other branch result (in ordrer to keep the
       // order of the matching as much as possible)
@@ -1344,8 +1356,7 @@ fn gtr_build_entry_lc_from_case_term(
         raise @clib.InvalidArgument("List.map3")
       }
       let pattern_preconds = []
-      for
-        x in patl.zip(matched_expr.value).zip(types) {
+      for x in patl.zip(matched_expr.value).zip(types) {
         let ((pat, e), typ_as_constr) = x
         let this_pat_ids = ids_of_pat(pat)
         // XXX should we use full printing flags?
@@ -1363,23 +1374,23 @@ fn gtr_build_entry_lc_from_case_term(
         pattern_preconds.push(
           idl
           .rev()
-          .fold(init~, (acc, id) => if this_pat_ids.contains(id) {
-            let typ_of_id = @pretyping.type_of_variable(new_env, id)
-            // XXX should we use full printing flags?
-            let raw_typ_of_id = gtops_detype_now(
-              new_env,
-              @engine.EvarMap::from_env(env),
-              typ_of_id,
-            )
-            acc.prepend((BtProd(Name(id)), raw_typ_of_id))
-          } else {
-            acc
+          .fold(init~, (acc, id) => {
+            if this_pat_ids.contains(id) {
+              let typ_of_id = @pretyping.type_of_variable(new_env, id)
+              // XXX should we use full printing flags?
+              let raw_typ_of_id = gtops_detype_now(
+                new_env,
+                @engine.EvarMap::from_env(env),
+                typ_of_id,
+              )
+              acc.prepend((BtProd(Name(id)), raw_typ_of_id))
+            } else {
+              acc
+            }
           }),
         )
       }
-      let those_pattern_preconds : GtrGlobContext = @list.List(
-        pattern_preconds,
-      )
+      let those_pattern_preconds : GtrGlobContext = @list.List(pattern_preconds)
         .flatten()
         .concat(discr_preconds)
       // We compute the result of the value returned by the branch
@@ -1389,11 +1400,11 @@ fn gtr_build_entry_lc_from_case_term(
       // and combine it with the preconds computed for this branch
       let this_branch_res = return_res.result.map(res => {
         context: matched_expr.context
-          .concat(those_pattern_preconds)
-          .concat(res.context),
+        .concat(those_pattern_preconds)
+        .concat(res.context),
         value: res.value,
       })
-      { ..brl1_res, result: this_branch_res.concat(brl1_res.result) }
+      { ..brl1_res, result: this_branch_res.concat(brl1_res.result), }
     }
   }
 }

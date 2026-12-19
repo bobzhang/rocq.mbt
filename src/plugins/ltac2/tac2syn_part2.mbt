@@ -14,7 +14,7 @@ pub struct ParsedNota {
 
 ///|
 /// [ParsedNota.compare]
-pub impl Compare for ParsedNota with compare(a, b) {
+pub impl Compare for ParsedNota with fn compare(a, b) {
   let c = match (a.entry, b.entry) {
     (None, None) => 0
     (None, Some(_)) => -1
@@ -29,7 +29,7 @@ pub impl Compare for ParsedNota with compare(a, b) {
 }
 
 ///|
-pub impl Eq for ParsedNota with equal(a, b) {
+pub impl Eq for ParsedNota with fn equal(a, b) {
   Compare::compare(a, b) == 0
 }
 
@@ -45,12 +45,12 @@ pub struct TacSyn {
 
 ///|
 /// Notation uses are expanded by globalization, so they are never stored.
-pub impl @clib.VoCodec for TacSyn with vo_encode(_, _) {
+pub impl @clib.VoCodec for TacSyn with fn vo_encode(_, _) {
   abort("Tac2syn: notation uses (CTacSyn) are never stored")
 }
 
 ///|
-pub impl @clib.VoCodec for TacSyn with vo_decode(_) {
+pub impl @clib.VoCodec for TacSyn with fn vo_decode(_) {
   raise @clib.VoDecodeError("Tac2syn: notation uses (CTacSyn) are never stored")
 }
 
@@ -78,14 +78,14 @@ pub fn[A] syntax_rule(
   act : (A) -> RawTacexpr raise,
 ) -> SyntaxClassRule {
   let prj = s.prj
-  { rule_syntax: { repr: s.repr, prj: v => v }, rule_act: v => act(prj(v)) }
+  { rule_syntax: { repr: s.repr, prj: v => v, }, rule_act: v => act(prj(v)), }
 }
 
 ///|
 /// [used_levels]
 pub type UsedLevels = @sorted_map.SortedMap[
   @kernel.KerName,
-  @sorted_set.SortedSet[Int],
+  @sorted_set.SortedSet[Int32],
 ]
 
 ///|
@@ -128,13 +128,13 @@ pub struct SyntaxClass {
 }
 
 ///|
-pub impl @clib.VoCodec for SyntaxClass with vo_encode(self, w) {
+pub impl @clib.VoCodec for SyntaxClass with fn vo_encode(self, w) {
   t2syn_synclass_codecs.encode(self.synclass_dyn, w)
 }
 
 ///|
-pub impl @clib.VoCodec for SyntaxClass with vo_decode(r) {
-  { synclass_dyn: t2syn_synclass_codecs.decode(r) }
+pub impl @clib.VoCodec for SyntaxClass with fn vo_decode(r) {
+  { synclass_dyn: t2syn_synclass_codecs.decode(r), }
 }
 
 ///|
@@ -157,9 +157,10 @@ let t2syn_syntax_class_interns : Ref[
 
 ///|
 /// [syntax_class_interps] ([SynclassInterpMap], keyed by the tag id)
-let t2syn_syntax_class_interps : Map[Int, (@clib.Dyn) -> SyntaxClassRule raise] = Map(
-  [],
-)
+let t2syn_syntax_class_interps : Map[
+  Int32,
+  (@clib.Dyn) -> SyntaxClassRule raise,
+] = Map([])
 
 ///|
 fn[G] t2syn_add_interp(
@@ -219,7 +220,7 @@ pub fn[G : @clib.VoCodec] register_syntax_class(
   let tag : @clib.DynTag[G] = t2syn_synclass_create(id)
   let intern = (args : @list.List[Sexpr]) => {
     let (used, data) = (s.intern_synclass)(args)
-    (used, { synclass_dyn: @clib.Dyn::inj(data, tag) })
+    (used, { synclass_dyn: @clib.Dyn::inj(data, tag), })
   }
   t2syn_syntax_class_interns.val = t2syn_syntax_class_interns.val.insert(
     id, intern,
@@ -228,7 +229,7 @@ pub fn[G : @clib.VoCodec] register_syntax_class(
 }
 
 ///|
-fn t2syn_level_name(lev : Int) -> String {
+fn t2syn_level_name(lev : Int32) -> String {
   lev.to_string()
 }
 
@@ -255,7 +256,7 @@ fn init_tac2syn_3() -> Unit {
 /// [custom_synclass_data]
 priv struct T2synCustomSynclassData {
   custom_synclass_name : @kernel.KerName
-  custom_synclass_level : Int?
+  custom_synclass_level : Int32?
 }
 
 ///|
@@ -279,9 +280,7 @@ let t2syn_custom_synclass_tag : @clib.DynTag[T2synCustomSynclassData] = t2syn_sy
 /// [let () = syntax_class_interps := SynclassInterpMap.add
 /// custom_synclass_tag interp_custom_entry !syntax_class_interps]
 fn init_tac2syn_4() -> Unit {
-  t2syn_add_interp(t2syn_custom_synclass_tag, d => {
-    t2syn_interp_custom_entry(d)
-  })
+  t2syn_add_interp(t2syn_custom_synclass_tag, d => t2syn_interp_custom_entry(d))
 }
 
 ///|
@@ -310,7 +309,7 @@ fn t2syn_intern_custom_entry(
         @sorted_set.SortedSet::singleton(lev),
       )
   }
-  (used, { custom_synclass_name: ename, custom_synclass_level: lev })
+  (used, { custom_synclass_name: ename, custom_synclass_level: lev, })
 }
 
 ///|
@@ -338,7 +337,7 @@ fn t2syn_intern_syntactic_class(
         e => raise e
       }
       let (used, data) = t2syn_intern_custom_entry(loc?, qid, kn, args)
-      (used, { synclass_dyn: @clib.Dyn::inj(data, t2syn_custom_synclass_tag) })
+      (used, { synclass_dyn: @clib.Dyn::inj(data, t2syn_custom_synclass_tag), })
     }
   }
 }
@@ -365,7 +364,7 @@ pub fn intern_syntax_class(tok : Sexpr) -> (UsedLevels, SyntaxClass) raise {
     SexprStr(str) =>
       (
         no_used_levels,
-        { synclass_dyn: @clib.Dyn::inj(str.v, t2syn_terminal_synclass_tag) },
+        { synclass_dyn: @clib.Dyn::inj(str.v, t2syn_terminal_synclass_tag), },
       )
     tok => {
       let loc = t2syn_loc_of_token(tok)
@@ -393,11 +392,9 @@ fn t2syn_check_name(na : @lib.CAst[@library.Qualid?]) -> @kernel.Name raise {
 
 ///|
 /// [ParseToken.parse_token]
-fn t2syn_parse_token(
-  tok : Sexpr,
-) -> (UsedLevels, NotaToken[SyntaxClass]) raise {
+fn t2syn_parse_token(tok : Sexpr) -> (UsedLevels, NotaToken[SyntaxClass]) raise {
   match tok {
-    SexprStr({ loc, v: s }) => {
+    SexprStr({ loc, v: s, }) => {
       if s.iter().all(c => c == ' ') {
         @lib.user_err(loc?, @lib.str("Invalid empty string."))
       }
@@ -418,9 +415,11 @@ fn t2syn_parse_token(
 ///|
 /// [ParseToken.print_syntax_class]
 fn t2syn_print_syntax_class(tok : Sexpr) -> @lib.Pp {
-  let pr_na = (na : @library.Qualid?) => match na {
-    Some(q) => @library.pr_qualid(q)
-    None => @lib.str("_")
+  let pr_na = (na : @library.Qualid?) => {
+    match na {
+      Some(q) => @library.pr_qualid(q)
+      None => @lib.str("_")
+    }
   }
   match tok {
     SexprStr(s) => @lib.str(s.v)
@@ -451,7 +450,7 @@ fn t2syn_print_token(tok : Sexpr) -> @lib.Pp {
 priv struct T2synSynext {
   synext_used : UsedLevels
   synext_tok : ParsedNota
-  synext_level : Int
+  synext_level : Int32
   synext_local : Bool
 }
 
@@ -508,7 +507,7 @@ let t2syn_ltac2_levels : @clib.DynTag[UsedLevels] = @parsing.GramState::field(
 fn t2syn_fresh_level(
   st : @parsing.GramState,
   entry : @kernel.KerName?,
-  lev : Int,
+  lev : Int32,
 ) -> (@parsing.GramState, @gramlib.Position?) {
   match entry {
     None => (st, None)
@@ -520,7 +519,7 @@ fn t2syn_fresh_level(
         .get(entry)
         .unwrap_or(@sorted_set.SortedSet::empty())
       // Int.Set.find_first_opt (fun lev' -> lev' >= lev)
-      let mut last_before : Int? = None
+      let mut last_before : Int32? = None
       for lev_ in entry_levels {
         if lev_ >= lev {
           last_before = Some(lev_)
@@ -583,7 +582,7 @@ fn t2syn_perform_notation(
     ],
   ) = t2syn_seq_to_rule(parsing.seq, x => SVRaw(x))
   let g : (SynValue, @lib.Loc) -> RawTacexpr raise = (args, loc) => {
-    @lib.CAst::make(CTacSyn({ parsing, args }), loc~)
+    @lib.CAst::make(CTacSyn({ parsing, args, }), loc~)
   }
   let rule = @parsing.Procq::production_make(rule, g)
   let lev = syn.synext_level
@@ -607,7 +606,7 @@ fn t2syn_perform_notation(
 /// [ltac2_notation]
 let t2syn_ltac2_notation : @parsing.GrammarCommand[T2synSynext] = @parsing.Procq::create_grammar_command(
   "ltac2-notation",
-  { gext_fun: t2syn_perform_notation, gext_eq: physical_equal }, // FIXME
+  { gext_fun: t2syn_perform_notation, gext_eq: physical_equal, }, // FIXME
 )
 
 ///|
@@ -629,25 +628,26 @@ pub let ltac2_notation_cat : @library.Category = @library.create_category(
 /// [inTac2Notation]. XXX missing subst on custom entries, including
 /// recursively in SynclassDyn.t.
 let t2syn_in_tac2_notation : (T2synSynext) -> @clib.Dyn = @library.declare_object({
-  ..@library.default_object(stage=Synterp, "TAC2-NOTATION"),
-  cache_function: t2syn_cache_synext,
-  open_function: @library.simple_open(
-    cat=ltac2_notation_cat,
-    t2syn_cache_synext,
-  ),
-  subst_function: (_, syn) => syn,
-  classify_function: o => if o.synext_local { Dispose } else { Substitute },
-})
+    ..@library.default_object(stage=Synterp, "TAC2-NOTATION"),
+    cache_function: t2syn_cache_synext,
+    open_function: @library.simple_open(
+      cat=ltac2_notation_cat,
+      t2syn_cache_synext,
+    ),
+    subst_function: (_, syn) => syn,
+    classify_function: o => if o.synext_local { Dispose } else { Substitute },
+  },
+)
 
 ///|
 /// [notation_data]
 pub(all) enum NotationData {
   UntypedNota(RawTacexpr)
   TypedNota(
-    nota_prms~ : Int,
-    nota_argtys~ : @sorted_map.SortedMap[String, GlbTypexpr[Int]],
-    nota_ty~ : GlbTypexpr[Int],
-    nota_body~ : GlbTacexpr
+    nota_prms~ : Int32,
+    nota_argtys~ : @sorted_map.SortedMap[String, GlbTypexpr[Int32]],
+    nota_ty~ : GlbTypexpr[Int32],
+    nota_body~ : GlbTacexpr,
   )
 }
 
@@ -694,16 +694,15 @@ fn t2syn_interp_notation_args(
     (SynSnoc(hd, _), More(TacTerm(_), tail=toks), SVPair(args, _)) =>
       t2syn_interp_notation_args(hd, toks, args)
     (SynSnoc(hd, x), More(TacNonTerm(na, tok), tail=toks), SVPair(args, arg)) => {
-      let { rule_syntax: x_, rule_act: inj } = interp_syntax_class(tok)
+      let { rule_syntax: x_, rule_act: inj, } = interp_syntax_class(tok)
       if !t2syn_equal(x, x_.repr) {
         abort("Assert_failure: Tac2syn.interp_notation_args")
       }
       let arg = inj(arg)
       // XXX loc (only used for untyped notations though)
-      t2syn_interp_notation_args(hd, toks, args).prepend((
-        @lib.CAst::make(na),
-        arg,
-      ))
+      t2syn_interp_notation_args(hd, toks, args).prepend(
+        (@lib.CAst::make(na), arg),
+      )
     }
     _ => t2syn_ill_typed("notation arguments")
   }
@@ -718,7 +717,7 @@ pub fn interp_notation(
   scopes : @list.List[@kernel.KerName],
   syn : TacSyn,
 ) -> (NotationData, @list.List[(@vernac.Lname, RawTacexpr)]) raise {
-  let { parsing, args } = syn
+  let { parsing, args, } = syn
   // NB no Reserve Notation for ltac2 so can't have a notation without
   // interp data
   let data = match t2syn_notation_data.val.get(parsing) {
@@ -828,12 +827,7 @@ fn t2syn_subst_notation_data(
         physical_equal(ty_, nota_ty) {
         n
       } else {
-        TypedNota(
-          nota_body=body_,
-          nota_argtys=argtys_,
-          nota_ty=ty_,
-          nota_prms~,
-        )
+        TypedNota(nota_body=body_, nota_argtys=argtys_, nota_ty=ty_, nota_prms~)
       }
     }
   }
@@ -849,7 +843,7 @@ fn t2syn_subst_synext_interp(
   if physical_equal(body_, data.nota_body) {
     data
   } else {
-    { ..data, nota_body: body_ }
+    { ..data, nota_body: body_, }
   }
 }
 
@@ -871,7 +865,7 @@ let t2syn_in_tac2_notation_interp : (
 /// [notation_target]
 pub(all) struct NotationTarget {
   target_entry : @library.Qualid?
-  target_level : Int?
+  target_level : Int32?
   target_scope : @library.Qualid?
 }
 
@@ -986,7 +980,7 @@ pub fn[B] register_notation(
   let tokens = tokens.map(p => p.1)
   let used = used.fold(init=no_used_levels, union_used_levels)
   let parsing = t2syn_get_nota_parsing(tokens)
-  let parsing = { seq: parsing, entry }
+  let parsing = { seq: parsing, entry, }
   let ext = {
     synext_used: used,
     synext_tok: parsing,

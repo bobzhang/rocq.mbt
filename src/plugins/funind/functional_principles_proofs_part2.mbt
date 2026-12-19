@@ -9,12 +9,12 @@
 ///|
 /// [type static_fix_info]
 priv struct FppStaticFixInfo {
-  idx : Int
+  idx : Int32
   name : String
   types : @kernel.Constr
-  nb_realargs : Int
+  nb_realargs : Int32
   body_with_param : @kernel.Constr
-  num_in_block : Int
+  num_in_block : Int32
 }
 
 ///|
@@ -113,10 +113,10 @@ fn fpp_generate_equation_lemma(
   evd : @engine.EvarMap,
   fnames : Array[@kernel.Constr],
   f : @kernel.Constr,
-  _fun_num : Int,
-  nb_params : Int,
-  nb_args : Int,
-  rec_args_num : Int,
+  _fun_num : Int32,
+  nb_params : Int32,
+  nb_args : Int32,
+  rec_args_num : Int32,
 ) -> @engine.EvarMap raise {
   //   observe (str "nb_args := " ++ str (string_of_int nb_args));
   //   observe (str "nb_params := " ++ str (string_of_int nb_params));
@@ -124,9 +124,9 @@ fn fpp_generate_equation_lemma(
   let f_def = env.lookup_constant(@engine.dest_const(evd, f).0)
   let eq_lhs = @engine.mk_app_e(
     f,
-    Array::makei(nb_params + nb_args, i => @engine.mk_rel(
-      nb_params + nb_args - i,
-    )),
+    Array::makei(nb_params + nb_args, i => {
+      @engine.mk_rel(nb_params + nb_args - i)
+    }),
   )
   let f_body = match f_def.const_body {
     Def(d) => d
@@ -155,9 +155,9 @@ fn fpp_generate_equation_lemma(
     evd,
     @engine.mk_app_e(
       compose_lam(params, f_body_with_params_and_other_fun),
-      Array::makei(nb_params + nb_args, i => @engine.mk_rel(
-        nb_params + nb_args - i,
-      )),
+      Array::makei(nb_params + nb_args, i => {
+        @engine.mk_rel(nb_params + nb_args - i)
+      }),
     ),
   )
   //   observe (str "eq_rhs " ++  pr_lconstr eq_rhs);
@@ -174,19 +174,21 @@ fn fpp_generate_equation_lemma(
       @tactics.tcl_do(nb_params + rec_args_num + 1, @tactics.intro()),
       fpp_observe_tac(
         "",
-        @tactics.on_nth_hyp_id(1, rec_id => @tactics.tcl_thenlist(
-          @list.List([
-            fpp_observe_tac(
-              "generalize_non_dep in generate_equation_lemma",
-              fpp_generalize_non_dep(rec_id),
-            ),
-            fpp_observe_tac(
-              "h_case",
-              @tactics.simplest_case(@engine.mk_var(rec_id)),
-            ),
-            @tactics.intros_reflexivity(),
-          ]),
-        )),
+        @tactics.on_nth_hyp_id(1, rec_id => {
+          @tactics.tcl_thenlist(
+            @list.List([
+              fpp_observe_tac(
+                "generalize_non_dep in generate_equation_lemma",
+                fpp_generalize_non_dep(rec_id),
+              ),
+              fpp_observe_tac(
+                "h_case",
+                @tactics.simplest_case(@engine.mk_var(rec_id)),
+              ),
+              @tactics.intros_reflexivity(),
+            ]),
+          )
+        }),
       ),
     ]),
   )
@@ -217,10 +219,10 @@ priv suberror FppNoLemma
 fn fpp_do_replace(
   evd : Ref[@engine.EvarMap],
   params : @list.List[@kernel.RelDecl],
-  rec_arg_num : Int,
+  rec_arg_num : Int32,
   rev_args_id : @list.List[String],
   f : @kernel.Constr,
-  fun_num : Int,
+  fun_num : Int32,
   all_funs : Array[@kernel.Constr],
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(g => {
@@ -268,7 +270,7 @@ fn fpp_do_replace(
                 ConstRef(c) => c
                 _ => @lib.anomaly(@lib.str("Not a constant."))
               }
-              update_function({ ..finfos, equation_lemma: Some(c) })
+              update_function({ ..finfos, equation_lemma: Some(c), })
             }
             _ => ()
           }
@@ -317,12 +319,12 @@ fn fpp_fresh_princ_info(
   princ_info : @tactics.ElimScheme,
   fresh_id : (@kernel.Name) -> @kernel.Name,
 ) -> @tactics.ElimScheme {
-  let fresh_decl = (decl : @kernel.RelDecl) => match decl {
-    LocalAssum(x, t) => @kernel.RelDecl::LocalAssum(
-      { ..x, name: fresh_id(x.name) },
-      t,
-    )
-    LocalDef(x, v, t) => LocalDef({ ..x, name: fresh_id(x.name) }, v, t)
+  let fresh_decl = (decl : @kernel.RelDecl) => {
+    match decl {
+      LocalAssum(x, t) =>
+        @kernel.RelDecl::LocalAssum({ ..x, name: fresh_id(x.name), }, t)
+      LocalDef(x, v, t) => LocalDef({ ..x, name: fresh_id(x.name), }, v, t)
+    }
   }
   let fresh_ctx = (ctx : @kernel.RelContext) => @kernel.RelContext::{
     decls: ctx.decls.map(fresh_decl),
@@ -331,7 +333,7 @@ fn fpp_fresh_princ_info(
   let branches = fresh_ctx(princ_info.branches)
   let predicates = fresh_ctx(princ_info.predicates)
   let params = fresh_ctx(princ_info.params)
-  { ..princ_info, params, predicates, branches, args }
+  { ..princ_info, params, predicates, branches, args, }
 }
 
 ///|
@@ -355,10 +357,10 @@ fn fpp_make_fresh_id(gl : @engine.Goal) -> (@kernel.Name) -> @kernel.Name {
 pub fn prove_princ_for_struct(
   evd : Ref[@engine.EvarMap],
   interactive_proof : Bool,
-  fun_num : Int,
+  fun_num : Int32,
   fnames : Array[@kernel.KerPair],
   all_funs : Array[@kernel.Constr],
-  _nparams : Int,
+  _nparams : Int32,
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(g => {
     let princ_type = g.concl()
@@ -392,8 +394,7 @@ pub fn prove_princ_for_struct(
     let (f_ctxt, f_body) = @engine.decompose_lambda_e(sigma, fbody)
     let f_ctxt_length = f_ctxt.length()
     let diff_params = princ_info.nparams - f_ctxt_length
-    let (full_params, princ_params, fbody_with_full_params) = if diff_params >
-      0 {
+    let (full_params, princ_params, fbody_with_full_params) = if diff_params > 0 {
       let (princ_params, full_params) = fpp_list_chop(
         diff_params,
         princ_info.params.decls,
@@ -420,40 +421,49 @@ pub fn prove_princ_for_struct(
         ),
       )
     }
-    observe(() => @lib.str("full_params := ") +
+    observe(() => {
+      @lib.str("full_params := ") +
       prlist_with_sep_r(
         @lib.spc,
         (d : @kernel.RelDecl) => @printing.pr_id(@engine.name_get_id(d.name())),
         full_params,
-      ))
-    observe(() => @lib.str("princ_params := ") +
+      )
+    })
+    observe(() => {
+      @lib.str("princ_params := ") +
       prlist_with_sep_r(
         @lib.spc,
         (d : @kernel.RelDecl) => @printing.pr_id(@engine.name_get_id(d.name())),
         princ_params,
-      ))
-    observe(() => @lib.str("fbody_with_full_params := ") +
+      )
+    })
+    observe(() => {
+      @lib.str("fbody_with_full_params := ") +
       @printing.pr_leconstr_env(
         @library.Global::env(),
         evd.val,
         fbody_with_full_params,
-      ))
-    let all_funs_with_full_params = all_funs.map(f => @engine.applist(
-      f,
-      full_params.rev_map(fpp_var_of_decl),
-    ))
+      )
+    })
+    let all_funs_with_full_params = all_funs.map(f => {
+      @engine.applist(f, full_params.rev_map(fpp_var_of_decl))
+    })
     let fix_offset = princ_params.length()
     let (ptes_to_fix, infos) = match
       @engine.kind(sigma, fbody_with_full_params) {
-      Fix({ recindxs: idxs, index: _, decl: { names, types: typess, bodies } }) => {
-        let bodies_with_all_params = bodies.map(body => @pretyping.nf_betaiota(
-          env,
-          sigma,
-          @engine.applist(
-            @engine.Vars::substl(all_funs_with_full_params.rev(), body),
-            princ_params.rev_map(fpp_var_of_decl),
-          ),
-        ))
+      Fix(
+        { recindxs: idxs, index: _, decl: { names, types: typess, bodies, }, },
+      ) => {
+        let bodies_with_all_params = bodies.map(body => {
+          @pretyping.nf_betaiota(
+            env,
+            sigma,
+            @engine.applist(
+              @engine.Vars::substl(all_funs_with_full_params.rev(), body),
+              princ_params.rev_map(fpp_var_of_decl),
+            ),
+          )
+        })
         let info_array = typess.mapi((i, types) => {
           let types = @engine.prod_applist(
             sigma,
@@ -470,7 +480,7 @@ pub fn prove_princ_for_struct(
             fix_offset
           let name = @engine.name_get_id(fresh_id(fpp_aget(names, i).name))
           let idx = fpp_aget(idxs, i) - fix_offset
-          { idx, name, types, nb_realargs, body_with_param, num_in_block }
+          { idx, name, types, nb_realargs, body_with_param, num_in_block, }
         })
         let (pte_to_fix, rev_info) = {
           let mut acc = (@sorted_map.SortedMap::empty(), @list.List([]))
@@ -567,32 +577,33 @@ pub fn prove_princ_for_struct(
         }
       }
     }
-    let first_tac : @engine.Tactic[Unit] =
+    let first_tac : @engine.Tactic[
+      Unit,
       // every operations until fix creations
       // names are already refreshed
-      @tactics.tcl_thenlist(
-        @list.List([
-          fpp_observe_tac(
-            "introducing params",
-            @tactics.intros_mustbe_force(
-              princ_info.params.decls.rev_map(fpp_id_of_decl),
-            ),
+    ] = @tactics.tcl_thenlist(
+      @list.List([
+        fpp_observe_tac(
+          "introducing params",
+          @tactics.intros_mustbe_force(
+            princ_info.params.decls.rev_map(fpp_id_of_decl),
           ),
-          fpp_observe_tac(
-            "introducing predicates",
-            @tactics.intros_mustbe_force(
-              princ_info.predicates.decls.rev_map(fpp_id_of_decl),
-            ),
+        ),
+        fpp_observe_tac(
+          "introducing predicates",
+          @tactics.intros_mustbe_force(
+            princ_info.predicates.decls.rev_map(fpp_id_of_decl),
           ),
-          fpp_observe_tac(
-            "introducing branches",
-            @tactics.intros_mustbe_force(
-              princ_info.branches.decls.rev_map(fpp_id_of_decl),
-            ),
+        ),
+        fpp_observe_tac(
+          "introducing branches",
+          @tactics.intros_mustbe_force(
+            princ_info.branches.decls.rev_map(fpp_id_of_decl),
           ),
-          fpp_observe_tac("building fixes", mk_fixes),
-        ]),
-      )
+        ),
+        fpp_observe_tac("building fixes", mk_fixes),
+      ]),
+    )
     let intros_after_fixes : @engine.Tactic[Unit] = @engine.Goal::enter(gl => {
       let sigma = gl.sigma()
       let ccl = gl.concl()
@@ -629,12 +640,14 @@ pub fn prove_princ_for_struct(
                   let ptes = ptes_to_fix.map((_, v) => fpp_prove_rec_hyp(v))
                   let do_prove : (FppDynamicInfo[@kernel.Constr]) -> @engine.Tactic[
                     Unit,
-                  ] raise = d => fpp_build_proof(
-                    interactive_proof,
-                    @list.List(fnames),
-                    ptes,
-                    d,
-                  )
+                  ] raise = d => {
+                    fpp_build_proof(
+                      interactive_proof,
+                      @list.List(fnames),
+                      ptes,
+                      d,
+                    )
+                  }
                   let prove_tac : (@list.List[String]) -> @engine.Tactic[Unit] raise = branches => {
                     let dyn_infos = {
                       ..dyn_infos,
@@ -719,12 +732,14 @@ pub fn prove_princ_for_struct(
                   let ptes = ptes_to_fix.map((_, v) => fpp_prove_rec_hyp(v))
                   let do_prove : (FppDynamicInfo[@kernel.Constr]) -> @engine.Tactic[
                     Unit,
-                  ] raise = d => fpp_build_proof(
-                    interactive_proof,
-                    @list.List(fnames),
-                    ptes,
-                    d,
-                  )
+                  ] raise = d => {
+                    fpp_build_proof(
+                      interactive_proof,
+                      @list.List(fnames),
+                      ptes,
+                      d,
+                    )
+                  }
                   let prove_tac : (@list.List[String]) -> @engine.Tactic[Unit] raise = branches => {
                     let dyn_infos = {
                       ..dyn_infos,
@@ -838,21 +853,23 @@ fn fpp_rewrite_eqs_in_eqs(eqs : @list.List[String]) -> @engine.Tactic[Unit] {
     More(eq, tail=eqs) =>
       @tactics.tcl_then(
         @tactics.tcl_map(
-          id => fpp_observe_tac(
-            "rewrite \{eq} in \{id} ",
-            @tactics.tcl_try(
-              @tactics.general_rewrite(
-                where_=Some(id),
-                l2r=true,
-                AllOccurrences,
-                freeze=true,
-                // dep proofs also:
-                dep=true,
-                with_evars=false,
-                (@engine.mk_var(eq), NoBindings),
+          id => {
+            fpp_observe_tac(
+              "rewrite \{eq} in \{id} ",
+              @tactics.tcl_try(
+                @tactics.general_rewrite(
+                  where_=Some(id),
+                  l2r=true,
+                  AllOccurrences,
+                  freeze=true,
+                  // dep proofs also:
+                  dep=true,
+                  with_evars=false,
+                  (@engine.mk_var(eq), NoBindings),
+                ),
               ),
-            ),
-          ),
+            )
+          },
           eqs,
         ),
         fpp_rewrite_eqs_in_eqs(eqs),
@@ -872,9 +889,7 @@ fn fpp_new_prove_with_tcc(
   // OCaml evaluates the list right to left
   let unfold_tac = if is_mes {
     @tactics.unfold_in_concl(
-      @list.List([
-        (AllOccurrences, evaluable_of_global_reference(ltof_ref())),
-      ]),
+      @list.List([(AllOccurrences, evaluable_of_global_reference(ltof_ref()))]),
     )
   } else {
     @engine.tcl_unit(())
@@ -898,7 +913,10 @@ fn fpp_new_prove_with_tcc(
                 @tactics.tcl_thenlist(
                   @list.List([
                     @tactics.tcl_try(
-                      list_rewrite(false, eqs.map(v => (@engine.mk_var(v), true))),
+                      list_rewrite(
+                        false,
+                        eqs.map(v => (@engine.mk_var(v), true)),
+                      ),
                     ),
                     fpp_observe_tac(
                       "rewrite_eqs_in_eqs",
@@ -912,8 +930,7 @@ fn fpp_new_prove_with_tcc(
                           @list.List([(_, sigma) => (sigma, refl_equal())]),
                           @list.List([
                             @tactics.HintDb::empty(
-                              @kernel.transparent_state_empty,
-                              false,
+                              @kernel.transparent_state_empty, false,
                             ),
                           ]),
                         ),
@@ -939,15 +956,17 @@ fn fpp_is_valid_hypothesis(
   let predicates_name = predicates_name
     .to_array()
     .rev_fold(init=@sorted_set.SortedSet::empty(), (s, id) => s.insert(id))
-  let is_pte = (typ : @kernel.Constr) => if @engine.is_app(sigma, typ) {
-    let (pte, _) = @engine.dest_app(sigma, typ)
-    if @engine.is_var(sigma, pte) {
-      predicates_name.contains(@engine.dest_var(sigma, pte))
+  let is_pte = (typ : @kernel.Constr) => {
+    if @engine.is_app(sigma, typ) {
+      let (pte, _) = @engine.dest_app(sigma, typ)
+      if @engine.is_var(sigma, pte) {
+        predicates_name.contains(@engine.dest_var(sigma, pte))
+      } else {
+        false
+      }
     } else {
       false
     }
-  } else {
-    false
   }
   fn is_valid_hypothesis(typ : @kernel.Constr) -> Bool raise {
     is_pte(typ) ||
@@ -967,7 +986,7 @@ pub fn prove_principle_for_gen(
   refs : (@kernel.KerPair, @kernel.KerPair, @kernel.KerPair),
   tcc_lemma_ref : Ref[TccLemmaValue],
   is_mes : Bool,
-  rec_arg_num : Int,
+  rec_arg_num : Int32,
   rec_arg_type : @kernel.Constr,
   relation : @kernel.Constr,
 ) -> @engine.Tactic[Unit] {
@@ -1002,7 +1021,10 @@ pub fn prove_principle_for_gen(
         | LocalDef({ name: Name(id), .. }, _, _),
         ..
       ) => id
-      _ => abort("Functional_principles_proofs.prove_principle_for_gen: assert false")
+      _ =>
+        abort(
+          "Functional_principles_proofs.prove_principle_for_gen: assert false",
+        )
     }
     //   observe (str "rec_arg_id := " ++ pr_lconstr (mkVar rec_arg_id));
     let subst_constrs = pre_rec_arg
@@ -1015,22 +1037,21 @@ pub fn prove_principle_for_gen(
     let acc_rec_arg_id = @engine.name_get_id(
       fresh_id(Name("Acc_" + rec_arg_id)),
     )
-    let revert = (l : @list.List[String]) => @tactics.tcl_then(
-      @tactics.generalize(l.map(@engine.mk_var)),
-      @tactics.clear(l),
-    )
+    let revert = (l : @list.List[String]) => {
+      @tactics.tcl_then(
+        @tactics.generalize(l.map(@engine.mk_var)),
+        @tactics.clear(l),
+      )
+    }
     let fix_id = @engine.name_get_id(fresh_id(Name(hrec_id)))
     let prove_rec_arg_acc = {
       // observe_tac "prove_rec_arg_acc"
       // OCaml evaluates the arguments right to left
-      let apply_wf =
-        // observe_tac
-        //                 "apply wf_thm"
-        @tactics.Simple::apply(
-          @engine.mk_app_e(@engine.mk_var(wf_thm_id), [
-            @engine.mk_var(rec_arg_id),
-          ]),
-        )
+      // observe_tac
+      //                 "apply wf_thm"
+      let apply_wf = @tactics.Simple::apply(
+        @engine.mk_app_e(@engine.mk_var(wf_thm_id), [@engine.mk_var(rec_arg_id)]),
+      )
       let wf = @tactics.tcl_complete(wf_tac(is_mes))
       @tactics.tcl_complete(
         @tactics.tcl_then(
@@ -1130,17 +1151,19 @@ pub fn prove_principle_for_gen(
             eq_hyps: @list.List([]),
             info: body,
           }
-          let acc_inv = () => @engine.mk_app_e(acc_inv_id(), [
-            input_type,
-            relation,
-            @engine.mk_var(rec_arg_id),
-          ])
-          let acc_inv = () => @engine.mk_app_e(acc_inv(), [
-            @engine.mk_var(acc_rec_arg_id),
-          ])
-          let predicates_names = princ_info.predicates.decls.map(d => @engine.name_get_id(
-            d.name(),
-          ))
+          let acc_inv = () => {
+            @engine.mk_app_e(acc_inv_id(), [
+              input_type,
+              relation,
+              @engine.mk_var(rec_arg_id),
+            ])
+          }
+          let acc_inv = () => {
+            @engine.mk_app_e(acc_inv(), [@engine.mk_var(acc_rec_arg_id)])
+          }
+          let predicates_names = princ_info.predicates.decls.map(d => {
+            @engine.name_get_id(d.name())
+          })
           let pte_info : FppPteInfo = {
             proving_tac: eqs => {
               //                msgnl (str "tcc_list := "++ prlist_with_sep spc Ppconstr.pr_id  !tcc_list);
@@ -1170,12 +1193,14 @@ pub fn prove_principle_for_gen(
             init=@sorted_map.SortedMap::empty(),
             (map, pte_id) => map.insert(pte_id, pte_info),
           )
-          let make_proof : (@list.List[String]) -> @engine.Tactic[Unit] raise = rec_hyps => fpp_build_proof(
-            false,
-            @list.List([f_ref]),
-            ptes_info,
-            body_info(rec_hyps),
-          )
+          let make_proof : (@list.List[String]) -> @engine.Tactic[Unit] raise = rec_hyps => {
+            fpp_build_proof(
+              false,
+              @list.List([f_ref]),
+              ptes_info,
+              body_info(rec_hyps),
+            )
+          }
           // observe_tac "instantiate_hyps_with_args"
           fpp_instantiate_hyps_with_args(
             make_proof,

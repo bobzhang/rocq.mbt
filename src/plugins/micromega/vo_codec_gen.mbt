@@ -5,7 +5,10 @@
 // types: CertificateRes
 
 ///|
-pub impl[P : @clib.VoCodec, M : @clib.VoCodec] @clib.VoCodec for CertificateRes[P, M] with vo_encode(self, w) {
+pub impl[P : @clib.VoCodec, M : @clib.VoCodec] @clib.VoCodec for CertificateRes[
+  P,
+  M,
+] with fn vo_encode(self, w) {
   match self {
     CertificateRes::Prf(a0) => {
       w.tag(0)
@@ -20,7 +23,10 @@ pub impl[P : @clib.VoCodec, M : @clib.VoCodec] @clib.VoCodec for CertificateRes[
 }
 
 ///|
-pub impl[P : @clib.VoCodec, M : @clib.VoCodec] @clib.VoCodec for CertificateRes[P, M] with vo_decode(r) {
+pub impl[P : @clib.VoCodec, M : @clib.VoCodec] @clib.VoCodec for CertificateRes[
+  P,
+  M,
+] with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)

@@ -37,7 +37,7 @@ fn iq_declare_generalizable_ident(
   table : @library.StringPred,
   lid : @lib.CAst[String],
 ) -> @library.StringPred raise @lib.UserError {
-  let { loc, v: id } = lid
+  let { loc, v: id, } = lid
   if id != @engine.root_of_id(id) {
     @lib.user_err(
       loc?,
@@ -67,9 +67,9 @@ fn iq_add_generalizable(
     None => @library.StringPred::empty()
     Some(Empty) => @library.StringPred::empty().complement()
     Some(l) =>
-      l.fold(init=table, (table, lid) => iq_declare_generalizable_ident(
-        table, lid,
-      ))
+      l.fold(init=table, (table, lid) => {
+        iq_declare_generalizable_ident(table, lid)
+      })
   }
 }
 
@@ -86,7 +86,7 @@ fn iq_cache_generalizable_type(
 
 ///|
 fn iq_load_generalizable_type(
-  _i : Int,
+  _i : Int32,
   o : (Bool, @list.List[@lib.CAst[String]]?),
 ) -> Unit raise @lib.UserError {
   let (_, cmd) = o
@@ -98,11 +98,12 @@ fn iq_load_generalizable_type(
 
 ///|
 let iq_in_generalizable : ((Bool, @list.List[@lib.CAst[String]]?)) -> @clib.Dyn = @library.declare_object({
-  ..@library.default_object("GENERALIZED-IDENT"),
-  load_function: (i, o) => iq_load_generalizable_type(i, o),
-  cache_function: o => iq_cache_generalizable_type(o),
-  classify_function: o => if o.0 { Dispose } else { Keep },
-})
+    ..@library.default_object("GENERALIZED-IDENT"),
+    load_function: (i, o) => iq_load_generalizable_type(i, o),
+    cache_function: o => iq_cache_generalizable_type(o),
+    classify_function: o => if o.0 { Dispose } else { Keep },
+  },
+)
 
 ///|
 /// [declare_generalizable ~local gen]
@@ -146,7 +147,10 @@ fn iq_is_freevar(
 // Auxiliary functions for the inference of implicitly quantified variables.
 
 ///|
-fn[T] iq_ungeneralizable(loc : @lib.Loc?, id : String) -> T raise @lib.UserError {
+fn[T] iq_ungeneralizable(
+  loc : @lib.Loc?,
+  id : String,
+) -> T raise @lib.UserError {
   @lib.user_err(
     loc?,
     @lib.str("Unbound and ungeneralizable variable ") +
@@ -176,8 +180,8 @@ fn iq_generalizable_vars(
     }
     _ => {
       let g : (String, @sorted_set.SortedSet[String]) -> @sorted_set.SortedSet[
-          String,
-        ] raise = (id, s) => s.insert(id)
+        String,
+      ] raise = (id, s) => s.insert(id)
       @pretyping.fold_glob_constr_with_binders(
         g,
         (bound, vs, c) => iq_generalizable_vars(bound, vs, c),
@@ -194,14 +198,15 @@ fn iq_generalizable_vars(
 /// generalizable free ids in left-to-right order with the location of
 /// their first occurrence.
 pub fn generalizable_vars_of_glob_constr(
-  bound? : @sorted_set.SortedSet[String] = @sorted_set.SortedSet::empty(),
-  allowed? : @sorted_set.SortedSet[String] = @sorted_set.SortedSet::empty(),
+  bound~ : @sorted_set.SortedSet[String] = @sorted_set.SortedSet::empty(),
+  allowed~ : @sorted_set.SortedSet[String] = @sorted_set.SortedSet::empty(),
   rt : @pretyping.GlobConstr,
 ) -> @list.List[@lib.CAst[String]] raise {
   let vars = iq_generalizable_vars(bound, @list.List([]), rt).rev()
-  vars.each(lid => if !(allowed.contains(lid.v) ||
-    iq_find_generalizable_ident(lid.v)) {
-    iq_ungeneralizable(lid.loc, lid.v)
+  vars.each(lid => {
+    if !(allowed.contains(lid.v) || iq_find_generalizable_ident(lid.v)) {
+      iq_ungeneralizable(lid.loc, lid.v)
+    }
   })
   vars
 }
@@ -284,7 +289,8 @@ fn iq_combine_params_aux(
     More(LocalDef(_), tail=need) =>
       iq_combine_params_aux(env, named, ids, avoid, app, need)
     More(LocalAssum({ name: Name(id), .. }, _), tail=need) if named.lookup(id)
-      is Some(t) => iq_combine_params_aux(env, named, ids.prepend(t), avoid, app, need)
+      is Some(t) =>
+      iq_combine_params_aux(env, named, ids.prepend(t), avoid, app, need)
     More(decl, tail=need) =>
       match (app, iq_is_class_arg(env, decl.get_type())) {
         (More((x, _), tail=app), false) =>
@@ -320,9 +326,10 @@ fn iq_combine_params(
   let rest = []
   for x in applied {
     match x {
-      (t, Some({ loc, v: ExplByName(id) })) => {
-        let is_id = (decl : @kernel.RelDecl) => @kernel.Name::Name(id) ==
-          decl.name()
+      (t, Some({ loc, v: ExplByName(id), })) => {
+        let is_id = (decl : @kernel.RelDecl) => {
+          @kernel.Name::Name(id) == decl.name()
+        }
         if !needed.any(is_id) {
           @lib.user_err(loc?, @lib.str("Wrong argument name: ") + @lib.str(id))
         }
@@ -356,7 +363,8 @@ fn iq_dest_class_app_expl(
   match cl.v {
     CApp({ v: CRef(ref_, inst), .. }, l) =>
       Some(@lib.CAst::make(loc?, (ref_, l, inst)))
-    CRef(ref_, inst) => Some(@lib.CAst::make(loc?, (ref_, @list.List([]), inst)))
+    CRef(ref_, inst) =>
+      Some(@lib.CAst::make(loc?, (ref_, @list.List([]), inst)))
     _ => None
   }
 }
@@ -365,9 +373,11 @@ fn iq_dest_class_app_expl(
 let iq_warn_ignoring_implicit_status : @lib.WarnMsg[@kernel.Name] = @lib.CWarnings::create(
   name="ignoring-implicit-status",
   category=@lib.CoreCategories::implicits(),
-  (na : @kernel.Name) => @lib.strbrk("Ignoring implicit status of product binder ") +
+  (na : @kernel.Name) => {
+    @lib.strbrk("Ignoring implicit status of product binder ") +
     @lib.str(na.to_string()) +
-    @lib.strbrk(" and following binders"),
+    @lib.strbrk(" and following binders")
+  },
 )
 
 ///|
@@ -392,7 +402,12 @@ fn iq_implicits_of_glob_constr_aux(
   match c.get() {
     GProd(na, _, bk, _, b) =>
       if with_products {
-        iq_add_impl(None, na, bk, iq_implicits_of_glob_constr_aux(with_products, b))
+        iq_add_impl(
+          None,
+          na,
+          bk,
+          iq_implicits_of_glob_constr_aux(with_products, b),
+        )
       } else {
         match bk {
           NonMaxImplicit | MaxImplicit =>
@@ -416,16 +431,13 @@ fn iq_implicits_of_glob_constr_aux(
       }
       args[nb]
       .rev()
-      .fold(
-        init=iq_implicits_of_glob_constr_aux(with_products, bds[nb]),
-        (l, d) => {
-          let (na, _, bk, t, _) = d
-          match t {
-            Some(_) => l
-            None => iq_add_impl(c.loc, na, bk, l)
-          }
-        },
-      )
+      .fold(init=iq_implicits_of_glob_constr_aux(with_products, bds[nb]), (l, d) => {
+        let (na, _, bk, t, _) = d
+        match t {
+          Some(_) => l
+          None => iq_add_impl(c.loc, na, bk, l)
+        }
+      })
     }
     _ => @list.List([])
   }
@@ -434,7 +446,7 @@ fn iq_implicits_of_glob_constr_aux(
 ///|
 /// [implicits_of_glob_constr ?with_products l]
 pub fn implicits_of_glob_constr(
-  with_products? : Bool = true,
+  with_products~ : Bool = true,
   l : @pretyping.GlobConstr,
 ) -> @list.List[@lib.CAst[(@kernel.Name, Bool)?]] raise {
   iq_implicits_of_glob_constr_aux(with_products, l)

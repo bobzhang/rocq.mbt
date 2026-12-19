@@ -41,15 +41,25 @@ test "tcl_compile_ipats and pr_ipatop" {
     ),
   )
   // {H} glued to an identifier: must clear H, may clear the new one
-  let ops = tcl_compile_ipats(@list.List([IPatClear(@list.List([h])), IPatId("H")]))
-  inspect(ssrip_test_ops(ops), content=(
-    #| {H}(try  {H}) H
-  ))
+  let ops = tcl_compile_ipats(
+    @list.List([IPatClear(@list.List([h])), IPatId("H")]),
+  )
+  inspect(
+    ssrip_test_ops(ops),
+    content=(
+      #| {H}(try  {H}) H
+    ),
+  )
   // {H} alone
-  let ops = tcl_compile_ipats(@list.List([IPatClear(@list.List([h])), IPatAnon(Drop)]))
-  inspect(ssrip_test_ops(ops), content=(
-    #| {H} _
-  ))
+  let ops = tcl_compile_ipats(
+    @list.List([IPatClear(@list.List([h])), IPatAnon(Drop)]),
+  )
+  inspect(
+    ssrip_test_ops(ops),
+    content=(
+      #| {H} _
+    ),
+  )
 }
 
 ///|
@@ -62,9 +72,12 @@ test "split_at_first_case, ssr_exception and eqmoveipats" {
     IOpId("b"),
   ])
   let (before, case, after) = ssrip_split_at_first_case(ops)
-  inspect(ssrip_test_ops(before), content=(
-    #| {H} /1=
-  ))
+  inspect(
+    ssrip_test_ops(before),
+    content=(
+      #| {H} /1=
+    ),
+  )
   inspect(ssrip_test_ops(ssrip_option_to_list(case)), content="[a|]")
   inspect(ssrip_test_ops(after), content="b")
   inspect(
@@ -92,14 +105,20 @@ test "split_at_first_case, ssr_exception and eqmoveipats" {
   )
   inspect(ssrip_test_ops(before), content="")
   assert_true(case is None)
-  inspect(ssrip_test_ops(after), content=(
-    #|a [^x]
-  ))
+  inspect(
+    ssrip_test_ops(after),
+    content=(
+      #|a [^x]
+    ),
+  )
   // the equation name goes after the first introduction
   let eq = @list.List([IOpId("E")])
   inspect(
     ssrip_test_ops(
-      ssrip_eqmoveipats(eq, @list.List([IOpSimpl(Simpl(1)), IOpId("a"), IOpId("b")])),
+      ssrip_eqmoveipats(
+        eq,
+        @list.List([IOpSimpl(Simpl(1)), IOpId("a"), IOpId("b")]),
+      ),
     ),
     content=(
       #|/1= a E b
@@ -166,11 +185,11 @@ fn ssrip_test_msg(f : () -> Unit raise) -> String {
 ///|
 /// [forall A : Prop, A -> A]
 fn ssrip_test_id_type() -> @kernel.Constr {
-  Prod({ name: Name("A"), relevance: Relevant }, Sort(Prop), Prod(
-    { name: Anonymous, relevance: Relevant },
-    Rel(1),
-    Rel(2),
-  ))
+  Prod(
+    { name: Name("A"), relevance: Relevant, },
+    Sort(Prop),
+    Prod({ name: Anonymous, relevance: Relevant, }, Rel(1), Rel(2)),
+  )
 }
 
 ///|
@@ -209,9 +228,12 @@ test "tcl_ipat: names, drop, temporary, inaccessible" {
   )
   // [*] introduces everything
   let r = ssrip_test_run([], t, tcl_ipat(@list.List([IOpInaccessibleAll])))
-  inspect(r, content=(
-    #|‗A‗ ‗Hyp‗ |- ‗A‗
-  ))
+  inspect(
+    r,
+    content=(
+      #|‗A‗ ‗Hyp‗ |- ‗A‗
+    ),
+  )
   // [>] introduces only the dependent premises
   inspect(
     ssrip_test_run([], t, tcl_ipat(@list.List([IOpFastNondep]))),
@@ -265,10 +287,12 @@ test "tcl_ipat_ssr: clears" {
 ///|
 test "ssrsmovetac and ssrmovetac without arguments" {
   let t = ssrip_test_id_type()
-  inspect(ssrip_test_run([], t, ssrsmovetac), content=(
-    #| |- (forall (A : Prop) (_ : A), A)
-
-  ))
+  inspect(
+    ssrip_test_run([], t, ssrsmovetac),
+    content=(
+      #| |- (forall (A : Prop) (_ : A), A)
+    ),
+  )
   let dgens : SsrDgens = {
     dgens: @list.List([]),
     gens: @list.List([]),
@@ -311,19 +335,30 @@ test "ssrfwd: check_numgoals, ncons, pretty_rename, is_app_evar" {
   )
   let sigma = @engine.EvarMap::from_env(@kernel.Env::empty())
   let lam : @kernel.Constr = Lambda(
-    { name: Name("x"), relevance: Relevant },
+    { name: Name("x"), relevance: Relevant, },
     Sort(Prop),
-    Lambda({ name: Name("y"), relevance: Relevant }, Sort(Prop), Rel(2)),
+    Lambda({ name: Name("y"), relevance: Relevant, }, Sort(Prop), Rel(2)),
   )
   match ssrf_pretty_rename(sigma, lam, @list.List([Name("a"), Anonymous])) {
-    Lambda({ name: Name("a"), .. }, _, Lambda({ name: Name("y"), .. }, _, Rel(2))) =>
-      ()
+    Lambda(
+      { name: Name("a"), .. },
+      _,
+      Lambda({ name: Name("y"), .. }, _, Rel(2)),
+    ) => ()
     _ => fail("pretty_rename")
   }
   // extra names are ignored (the innermost non-lambda is kept)
-  match ssrf_pretty_rename(sigma, lam, @list.List([Name("a"), Name("b"), Name("c")])) {
-    Lambda({ name: Name("a"), .. }, _, Lambda({ name: Name("b"), .. }, _, Rel(2))) =>
-      ()
+  match
+    ssrf_pretty_rename(
+      sigma,
+      lam,
+      @list.List([Name("a"), Name("b"), Name("c")]),
+    ) {
+    Lambda(
+      { name: Name("a"), .. },
+      _,
+      Lambda({ name: Name("b"), .. }, _, Rel(2)),
+    ) => ()
     _ => fail("pretty_rename (too many names)")
   }
   assert_false(ssrf_is_app_evar(sigma, Rel(1)))
@@ -333,14 +368,24 @@ test "ssrfwd: check_numgoals, ncons, pretty_rename, is_app_evar" {
 test "ssrfwd: basecuttac" {
   // Have needs the ssreflect library
   let msg = ssrip_test_msg(() => {
-    ignore(ssrip_test_run([("B", Sort(Prop))], Sort(Prop), basecuttac(Have, Var("B"))))
+    ignore(
+      ssrip_test_run(
+        [("B", Sort(Prop))],
+        Sort(Prop),
+        basecuttac(Have, Var("B")),
+      ),
+    )
   })
   inspect(msg.has_prefix("other: "), content="true")
   // not a type
   inspect(
     ssrip_test_msg(() => {
       ignore(
-        ssrip_test_run([("B", Sort(Prop))], Sort(Prop), basecuttac(Have, Rel(5))),
+        ssrip_test_run(
+          [("B", Sort(Prop))],
+          Sort(Prop),
+          basecuttac(Have, Rel(5)),
+        ),
       )
     }),
     content="Not a proposition or a type.",

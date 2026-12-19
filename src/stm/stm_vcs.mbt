@@ -35,8 +35,8 @@ pub(all) suberror VcsExpired
 ///|
 /// [type doc]: a document (there is only one, [dummy_doc]).
 #derive(Eq, Debug)
-pub struct Doc {
-  priv id : Int32
+struct Doc {
+  id : Int32
 }
 
 ///|
@@ -56,12 +56,12 @@ let dummy_doc : Doc = { id: 0, }
 
 ///|
 /// [aast]
-pub struct Aast {
-  priv verbose : Bool
-  priv indentation : Int32
-  priv strlen : Int32
+struct Aast {
+  verbose : Bool
+  indentation : Int32
+  strlen : Int32
   /// mutable: Proof using hinted by aux file
-  priv mut expr : @vernac.VernacControl
+  mut expr : @vernac.VernacControl
 }
 
 ///|
@@ -99,16 +99,16 @@ enum CQueue {
 
 ///|
 /// [cmd_t]
-pub struct CmdT {
+struct CmdT {
   /// is a tactic
-  priv ctac : Bool
+  ctac : Bool
   /// is a side-effecting command in the middle of a proof
-  priv ceff : Bool
-  priv cast : Aast
-  priv cids : @list.List[String]
-  priv cblock : String?
-  priv cqueue : CQueue
-  priv cancel_switch : Ref[Bool]
+  ceff : Bool
+  cast : Aast
+  cids : @list.List[String]
+  cblock : String?
+  cqueue : CQueue
+  cancel_switch : Ref[Bool]
 }
 
 ///|
@@ -121,12 +121,12 @@ pub type FutureProof = @vernac.Future[@vernac.ClosedProofOutput?]
 
 ///|
 /// [qed_t]
-pub struct QedT {
-  priv qast : Aast
-  priv keep : @vernac.VernacQedType
-  priv mut fproof : (FutureProof?, Ref[Bool])?
-  priv brname : Branch
-  priv brinfo : BranchInfo[@lib.Stateid, BranchType]
+struct QedT {
+  qast : Aast
+  keep : @vernac.VernacQedType
+  mut fproof : (FutureProof?, Ref[Bool])?
+  brname : Branch
+  brinfo : BranchInfo[@lib.Stateid, BranchType]
 }
 
 ///|
@@ -216,9 +216,9 @@ pub type BranchPair = (Branch, BranchInfo[@lib.Stateid, BranchType])
 
 ///|
 /// [backup]
-pub struct Backup {
-  priv mine : BranchPair
-  priv others : @list.List[BranchPair]
+struct Backup {
+  mine : BranchPair
+  others : @list.List[BranchPair]
 }
 
 ///|
@@ -247,9 +247,9 @@ pub(all) struct StaticBlockDeclaration {
 
 ///|
 /// [pt]
-pub struct Pt {
-  priv lemma : @lib.Stateid
-  priv qed : @lib.Stateid
+struct Pt {
+  lemma : @lib.Stateid
+  qed : @lib.Stateid
 }
 
 ///|
@@ -266,15 +266,15 @@ pub type StmVcs = Vcs[@lib.Stateid, BranchType, Transaction, StateInfo, Box]
 
 ///|
 /// [VCS.state_info]
-pub struct StateInfo {
+struct StateInfo {
   /// debug cache: how many times was computed
-  priv mut n_reached : Int32
+  mut n_reached : Int32
   /// open goals: indentation
-  priv mut n_goals : Int32
+  mut n_goals : Int32
   /// state value
-  priv mut state : CachedState
-  priv proof_mode : String?
-  priv mut vcs_backup : (StmVcs?, Backup?)
+  mut state : CachedState
+  proof_mode : String?
+  mut vcs_backup : (StmVcs?, Backup?)
 }
 
 ///|
@@ -777,9 +777,9 @@ fn VCS::nodes_in_slice(
 
 ///|
 fn VCS::topo_invariant(l : @list.List[@lib.Stateid]) -> Bool {
-  let all = l.rev_fold(init=@sorted_set.SortedSet::empty(), (s, x) => {
-    s.insert(x)
-  })
+  let all = l
+    .rev()
+    .fold(init=@sorted_set.SortedSet::empty(), (s, x) => s.insert(x))
   l.all(x => {
     let props = vcs_cur.val.property_of(x)
     let sets = props.map(p => p.having_it())

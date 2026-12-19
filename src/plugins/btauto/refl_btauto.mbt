@@ -142,7 +142,7 @@ fn RocqPositive::xi() -> @kernel.Constr raise {
 
 ///|
 /// [RocqPositive.of_int n]: a Rocq positive from an int
-fn RocqPositive::of_int(n : Int) -> @kernel.Constr raise {
+fn RocqPositive::of_int(n : Int32) -> @kernel.Constr raise {
   if n <= 1 {
     RocqPositive::xh()
   } else {
@@ -164,26 +164,26 @@ priv struct BtConstrKey {
 }
 
 ///|
-impl Eq for BtConstrKey with equal(self, other) {
+impl Eq for BtConstrKey with fn equal(self, other) {
   @engine.ConstrData::equal(self.c, other.c)
 }
 
 ///|
-impl Hash for BtConstrKey with hash_combine(self, hasher) {
+impl Hash for BtConstrKey with fn hash_combine(self, hasher) {
   hasher.combine_int(@engine.ConstrData::hash(self.c))
 }
 
 ///|
 /// [Env.t]: the atoms met so far, with their index, and the next index.
 priv struct BtEnv {
-  tbl : @hashmap.HashMap[BtConstrKey, Int]
-  off : Ref[Int]
+  tbl : @hashmap.HashMap[BtConstrKey, Int32]
+  off : Ref[Int32]
 }
 
 ///|
 /// [Env.add env t]: the index of the atom [t], added if new.
-fn BtEnv::add(self : BtEnv, t : @kernel.Constr) -> Int {
-  let key = { c: t }
+fn BtEnv::add(self : BtEnv, t : @kernel.Constr) -> Int32 {
+  let key = { c: t, }
   match self.tbl.get(key) {
     Some(i) => i
     None => {
@@ -198,7 +198,7 @@ fn BtEnv::add(self : BtEnv, t : @kernel.Constr) -> Int {
 ///|
 /// [Env.empty ()]
 fn BtEnv::empty() -> BtEnv {
-  { tbl: @hashmap.HashMap([], capacity=16), off: Ref(1) }
+  { tbl: @hashmap.HashMap([], capacity=16), off: Ref(1), }
 }
 
 ///|
@@ -218,7 +218,7 @@ fn BtEnv::to_list(self : BtEnv) -> @list.List[@kernel.Constr] {
 ///|
 /// [Bool.t]: boolean formulas.
 priv enum BtBool {
-  Var(Int)
+  Var(Int32)
   Const(Bool)
   Andb(BtBool, BtBool)
   Orb(BtBool, BtBool)
@@ -358,7 +358,13 @@ fn BtBool::quote(
   let orb = BtBool::orb()
   let xorb = BtBool::xorb()
   let negb = BtBool::negb()
-  BtBool::quote_aux({ trueb, falseb, andb, orb, xorb, negb }, env, genv, sigma, c)
+  BtBool::quote_aux(
+    { trueb, falseb, andb, orb, xorb, negb, },
+    env,
+    genv,
+    sigma,
+    c,
+  )
 }
 
 // Btauto
@@ -479,7 +485,9 @@ fn Btauto::convert(b : BtBool) -> @kernel.Constr raise {
 
 ///|
 /// [Btauto.convert_env env]: the Rocq list of the atoms.
-fn Btauto::convert_env(env : @list.List[@kernel.Constr]) -> @kernel.Constr raise {
+fn Btauto::convert_env(
+  env : @list.List[@kernel.Constr],
+) -> @kernel.Constr raise {
   RocqList::of_list(BtBool::typ(), env)
 }
 
@@ -496,7 +504,7 @@ fn Btauto::reify(
 
 ///|
 /// [CList.firstn n l]
-fn[A] bt_firstn(n : Int, l : @list.List[A]) -> @list.List[A] raise Failure {
+fn[A] bt_firstn(n : Int32, l : @list.List[A]) -> @list.List[A] raise Failure {
   let acc = []
   let mut l = l
   for i = n; i > 0; i = i - 1 {
@@ -596,14 +604,16 @@ fn Btauto::print_counterexample(
     let env = gl.env()
     let sigma = gl.sigma()
     let cache : Ref[@lib.Pp?] = Ref(None)
-    let msg = () => match cache.val {
-      Some(m) => m
-      None => {
-        let m = Btauto::print_counterexample_msg(env, sigma, p, penv) catch {
-          e => @lib.CErrors::print(e)
+    let msg = () => {
+      match cache.val {
+        Some(m) => m
+        None => {
+          let m = Btauto::print_counterexample_msg(env, sigma, p, penv) catch {
+            e => @lib.CErrors::print(e)
+          }
+          cache.val = Some(m)
+          m
         }
-        cache.val = Some(m)
-        m
       }
     }
     @engine.tcl_zero(@tactics.FailError(0, msg))

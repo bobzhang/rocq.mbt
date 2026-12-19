@@ -36,9 +36,9 @@
 
 ///|
 fn eqdec_clear_last() -> @engine.Tactic[Unit] {
-  @engine.tcl_bind(@engine.tcl_evarmap(), sigma => on_last_hyp(c => clear(
-    @list.List::singleton(@engine.dest_var(sigma, c)),
-  )))
+  @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+    on_last_hyp(c => clear(@list.List::singleton(@engine.dest_var(sigma, c))))
+  })
 }
 
 ///|
@@ -80,7 +80,7 @@ fn eqdec_mk_dectype(
   x : @kernel.Constr,
   y : @kernel.Constr,
 ) -> @kernel.Constr {
-  let { eqonleft, op, eq1, eq2, noteq } = dty
+  let { eqonleft, op, eq1, eq2, noteq, } = dty
   let eq = @kernel.mk_app(eq1, [t, x, y])
   let neq = @kernel.mk_app(noteq, [@kernel.mk_app(eq2, [t, x, y])])
   if eqonleft {
@@ -110,7 +110,7 @@ fn eqdec_generalize_right(
       )
       let r = @pretyping.relevance_of_type(env, sigma, typ)
       let newconcl : @kernel.Constr = Prod(
-        { name: na, relevance: r },
+        { name: na, relevance: r, },
         typ,
         eqdec_mk_dectype(dty, typ, c1, Rel(1)),
       )
@@ -151,14 +151,12 @@ let eqdec_inj_flags : InjFlags? = Some({
 ///|
 /// [discrHyp id]
 fn eqdec_discr_hyp(id : String) -> @engine.Tactic[Unit] {
-  let c : @proofs.DelayedOpenConstrWithBindings = (_env, sigma) => (
-    sigma,
-    (@engine.mk_var(id), @proofs.NoBindings),
-  )
-  let tac = (c : (@kernel.Constr, @proofs.Bindings[@kernel.Constr])) => discr_tac(
-    false,
-    Some((None, ElimOnConstr(c))),
-  )
+  let c : @proofs.DelayedOpenConstrWithBindings = (_env, sigma) => {
+    (sigma, (@engine.mk_var(id), @proofs.NoBindings))
+  }
+  let tac = (c : (@kernel.Constr, @proofs.Bindings[@kernel.Constr])) => {
+    discr_tac(false, Some((None, ElimOnConstr(c))))
+  }
   tcl_delayedwithholes(false, c, tac)
 }
 
@@ -232,9 +230,7 @@ fn eqdec_mk_gen_decide_eq_goal(
 
 ///|
 /// [rewrite_and_clear hyps]
-fn eqdec_rewrite_and_clear(
-  hyps : @list.List[String],
-) -> @engine.Tactic[Unit] {
+fn eqdec_rewrite_and_clear(hyps : @list.List[String]) -> @engine.Tactic[Unit] {
   match hyps {
     Empty => @engine.tcl_unit(())
     More(id, tail=hyps) =>
@@ -259,16 +255,12 @@ fn eqdec_eq_case(
 ///|
 /// [injHyp id]
 fn eqdec_inj_hyp(id : String) -> @engine.Tactic[Unit] {
-  let c : @proofs.DelayedOpenConstrWithBindings = (_env, sigma) => (
-    sigma,
-    (@engine.mk_var(id), @proofs.NoBindings),
-  )
-  let tac = (c : (@kernel.Constr, @proofs.Bindings[@kernel.Constr])) => inj_clause(
-    eqdec_inj_flags,
-    None,
-    false,
-    Some((None, ElimOnConstr(c))),
-  )
+  let c : @proofs.DelayedOpenConstrWithBindings = (_env, sigma) => {
+    (sigma, (@engine.mk_var(id), @proofs.NoBindings))
+  }
+  let tac = (c : (@kernel.Constr, @proofs.Bindings[@kernel.Constr])) => {
+    inj_clause(eqdec_inj_flags, None, false, Some((None, ElimOnConstr(c))))
+  }
   tcl_delayedwithholes(false, c, tac)
 }
 
@@ -280,22 +272,23 @@ fn eqdec_diseq_case(
 ) -> @engine.Tactic[Unit] {
   let diseq = "diseq"
   let absurd = "absurd"
-  intro_using_then(diseq, diseq => tcl_then(
-    eqdec_choose_noteq(eqonleft),
+  intro_using_then(diseq, diseq => {
     tcl_then(
-      eqdec_rewrite_and_clear(hyps.rev()),
+      eqdec_choose_noteq(eqonleft),
       tcl_then(
-        red_in_concl(),
-        intro_using_then(absurd, absurd => tcl_then(
-          Simple::apply(@engine.mk_var(diseq)),
-          tcl_then(
-            eqdec_inj_hyp(absurd),
-            gen_trivial(@list.List([]), None),
-          ),
-        )),
+        eqdec_rewrite_and_clear(hyps.rev()),
+        tcl_then(
+          red_in_concl(),
+          intro_using_then(absurd, absurd => {
+            tcl_then(
+              Simple::apply(@engine.mk_var(diseq)),
+              tcl_then(eqdec_inj_hyp(absurd), gen_trivial(@list.List([]), None)),
+            )
+          }),
+        ),
       ),
-    ),
-  ))
+    )
+  })
 }
 
 ///|
@@ -327,7 +320,7 @@ fn eqdec_match_eqdec(
     }
     _ => abort("Assert_failure: Eqdecide.match_eqdec")
   }
-  let dty = { eqonleft, op, eq1, eq2, noteq }
+  let dty = { eqonleft, op, eq1, eq2, noteq, }
   @engine.tcl_unit((dty, c1, c2, ty))
 }
 
@@ -390,12 +383,9 @@ fn eqdec_solve_arg(
         let env = gl.env()
         let sigma = gl.sigma()
         let (sigma, rectype) = @pretyping.type_of(env, sigma, a1)
-        let tac = (hyp : String) => eqdec_solve_arg(
-          hyps.prepend(hyp),
-          dty,
-          largs,
-          rargs,
-        )
+        let tac = (hyp : String) => {
+          eqdec_solve_arg(hyps.prepend(hyp), dty, largs, rargs)
+        }
         let subtacs = if dty.eqonleft {
           @list.List([
             eqdec_eq_case(tac),
@@ -443,10 +433,12 @@ fn eqdec_solve_eq_branch(rectype : @kernel.Inductive) -> @engine.Tactic[Unit] {
         eqdec_solve_arg(@list.List([]), dty, largs, rargs)
       })
     }),
-    e => match e {
-      @pretyping.PatternMatchingFailure =>
-        tcl_zeromsg(@lib.str("Unexpected conclusion!"))
-      e => @engine.tcl_zero(e)
+    e => {
+      match e {
+        @pretyping.PatternMatchingFailure =>
+          tcl_zeromsg(@lib.str("Unexpected conclusion!"))
+        e => @engine.tcl_zero(e)
+      }
     },
   )
 }
@@ -484,23 +476,27 @@ fn eqdec_decide_gral_equality() -> @engine.Tactic[Unit] {
               ),
             )
         }
-        @engine.tcl_bind(rectype_tac, rectype => tcl_then(
-          eqdec_mk_branches(data),
-          tcl_orelse(
-            eqdec_solve_noteq_branch(dty.eqonleft),
-            eqdec_solve_eq_branch(rectype),
-          ),
-        ))
+        @engine.tcl_bind(rectype_tac, rectype => {
+          tcl_then(
+            eqdec_mk_branches(data),
+            tcl_orelse(
+              eqdec_solve_noteq_branch(dty.eqonleft),
+              eqdec_solve_eq_branch(rectype),
+            ),
+          )
+        })
       })
     }),
-    e => match e {
-      @pretyping.PatternMatchingFailure =>
-        tcl_zeromsg(
-          @lib.str(
-            "The goal must be of the form {x<>y}+{x=y} or {x=y}+{x<>y}.",
-          ),
-        )
-      e => @engine.tcl_zero(e)
+    e => {
+      match e {
+        @pretyping.PatternMatchingFailure =>
+          tcl_zeromsg(
+            @lib.str(
+              "The goal must be of the form {x<>y}+{x=y} or {x=y}+{x<>y}.",
+            ),
+          )
+        e => @engine.tcl_zero(e)
+      }
     },
   )
 }
@@ -520,10 +516,7 @@ fn eqdec_decide_equality(
 ) -> @engine.Tactic[Unit] {
   @engine.Goal::enter(gl => {
     let decide = eqdec_mk_gen_decide_eq_goal(rectype, ops, gl)
-    tcl_thens(
-      cut(decide),
-      @list.List([default_auto(), decide_equality_goal()]),
-    )
+    tcl_thens(cut(decide), @list.List([default_auto(), decide_equality_goal()]))
   })
 }
 
@@ -533,13 +526,10 @@ pub fn compare(
   c1 : @kernel.Constr,
   c2 : @kernel.Constr,
 ) -> @engine.Tactic[Unit] raise {
-  @engine.tcl_bind(
-    pf_constr_of_global(@library.lib_ref("core.sumbool.type")),
-    opc => @engine.tcl_bind(
-      pf_constr_of_global(@library.lib_ref("core.eq.type")),
-      eqc => @engine.tcl_bind(
-        pf_constr_of_global(@library.lib_ref("core.not.type")),
-        notc => @engine.Goal::enter(gl => {
+  @engine.tcl_bind(pf_constr_of_global(@library.lib_ref("core.sumbool.type")), opc => {
+    @engine.tcl_bind(pf_constr_of_global(@library.lib_ref("core.eq.type")), eqc => {
+      @engine.tcl_bind(pf_constr_of_global(@library.lib_ref("core.not.type")), notc => {
+        @engine.Goal::enter(gl => {
           let env = gl.env()
           let sigma = gl.sigma()
           let (sigma, rectype) = @pretyping.type_of(env, sigma, c1)
@@ -552,14 +542,17 @@ pub fn compare(
               @list.List([
                 tcl_then(
                   intro(),
-                  tcl_then(on_last_hyp(c => simplest_case(c)), eqdec_clear_last()),
+                  tcl_then(
+                    on_last_hyp(c => simplest_case(c)),
+                    eqdec_clear_last(),
+                  ),
                 ),
                 eqdec_decide_equality(rectype, ops),
               ]),
             ),
           )
-        }),
-      ),
-    ),
-  )
+        })
+      })
+    })
+  })
 }

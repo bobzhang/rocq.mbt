@@ -268,13 +268,13 @@ pub fn Vernacextend::classify_as_proofstep() -> VernacClassification {
 ///|
 /// [('r, 's) ty_sig]: the typed signature of a rule; [R] is the type of
 /// its interpretation function and [S] that of its classifier.
-pub struct TySig[R, S] {
+struct TySig[R, S] {
   /// [untype_grammar]
-  priv grammar : () -> @list.List[GrammarProdItem[VernacExpr]]
+  grammar : () -> @list.List[GrammarProdItem[VernacExpr]]
   /// [untype_command]
-  priv command : (R, PluginArgs) -> VernacCommand
+  command : (R, PluginArgs) -> VernacCommand
   /// [untype_classifier]
-  priv classifier : (S, PluginArgs) -> (VernacFlags) -> VernacClassification raise
+  classifier : (S, PluginArgs) -> (VernacFlags) -> VernacClassification raise
 }
 
 ///|
@@ -359,11 +359,11 @@ pub fn[A, B, C, R, S] Vernacextend::ty_non_terminal(
 
 ///|
 /// [ty_ml]: a rule of a VERNAC EXTEND, with its types erased.
-pub struct TyML {
-  priv depr : Bool
-  priv grammar : () -> @list.List[GrammarProdItem[VernacExpr]]
-  priv command : (PluginArgs) -> VernacCommand
-  priv classifier : Classifier?
+struct TyML {
+  depr : Bool
+  grammar : () -> @list.List[GrammarProdItem[VernacExpr]]
+  command : (PluginArgs) -> VernacCommand
+  classifier : Classifier?
 }
 
 ///|

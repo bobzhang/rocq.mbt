@@ -1106,7 +1106,11 @@ pub fn universe_subgraph(
   let csts = univ.constraints_for(kept=kept.insert(@kernel.Level::set()))
   let mut newgraph = @kernel.UGraph::initial()
   for u in kept {
-    let strict = univ.check_constraint({ left: @kernel.Level::set(), kind: Lt, right: u, })
+    let strict = univ.check_constraint({
+      left: @kernel.Level::set(),
+      kind: Lt,
+      right: u,
+    })
     newgraph = newgraph.add_universe(u, strict~)
   }
   newgraph.merge_constraints(csts)

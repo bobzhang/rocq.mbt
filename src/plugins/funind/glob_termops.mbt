@@ -106,7 +106,9 @@ fn[A, B] gtops_option_map(f : (A) -> B raise?, o : A?) -> B? raise? {
 
 ///|
 /// [Id.Set.of_list l]
-fn gtops_id_set_of_list(l : @list.List[String]) -> @sorted_set.SortedSet[String] {
+fn gtops_id_set_of_list(
+  l : @list.List[String],
+) -> @sorted_set.SortedSet[String] {
   @sorted_set.SortedSet::from_iter(l.iter())
 }
 
@@ -218,10 +220,7 @@ pub fn glob_make_eq(
     Some(t) => t
     None => mk_ghole()
   }
-  mk_gapp(
-    mk_gref(@library.lib_ref("core.eq.type")),
-    @list.List([typ, t2, t1]),
-  )
+  mk_gapp(mk_gref(@library.lib_ref("core.eq.type")), @list.List([typ, t2, t1]))
 }
 
 ///|
@@ -268,83 +267,88 @@ pub fn change_vars(
   }
 
   gtops_dast_map_with_loc(
-    (loc, r : @pretyping.GlobConstrR) => match r {
-      GRef(_) as x => x
-      GVar(id) => {
-        let new_id = match mapping.get(id) {
-          Some(i) => i
-          None => id
+    (loc, r : @pretyping.GlobConstrR) => {
+      match r {
+        GRef(_) as x => x
+        GVar(id) => {
+          let new_id = match mapping.get(id) {
+            Some(i) => i
+            None => id
+          }
+          GVar(new_id)
         }
-        GVar(new_id)
+        GEvar(_) as x => x
+        GPatVar(_) as x => x
+        GApp(rt1, rtl) => {
+          let rtl = rtl.map(x => change_vars(mapping, x))
+          let rt1 = change_vars(mapping, rt1)
+          GApp(rt1, rtl)
+        }
+        GProj(f, rtl, rt1) => {
+          let rt1 = change_vars(mapping, rt1)
+          let rtl = rtl.map(x => change_vars(mapping, x))
+          GProj(f, rtl, rt1)
+        }
+        GLambda(name, r, k, t, b) => {
+          let b = change_vars(gtops_remove_name_from_mapping(mapping, name), b)
+          let t = change_vars(mapping, t)
+          GLambda(name, r, k, t, b)
+        }
+        GProd(name, r, k, t, b) => {
+          let b = change_vars(gtops_remove_name_from_mapping(mapping, name), b)
+          let t = change_vars(mapping, t)
+          GProd(name, r, k, t, b)
+        }
+        GLetIn(name, r, def, typ, b) => {
+          let b = change_vars(gtops_remove_name_from_mapping(mapping, name), b)
+          let typ = gtops_option_map(x => change_vars(mapping, x), typ)
+          let def = change_vars(mapping, def)
+          GLetIn(name, r, def, typ, b)
+        }
+        GLetTuple(nal, (na, rto), b, e) => {
+          let new_mapping = nal.fold(
+            init=mapping,
+            gtops_remove_name_from_mapping,
+          )
+          let e = change_vars(new_mapping, e)
+          let b = change_vars(mapping, b)
+          let rto = gtops_option_map(x => change_vars(mapping, x), rto)
+          GLetTuple(nal, (na, rto), b, e)
+        }
+        GCases(sty, infos, el, brl) => {
+          let brl = brl.map(br => change_vars_br(mapping, br))
+          let el = el.map(ex => {
+            let (e, x) = ex
+            (change_vars(mapping, e), x)
+          })
+          GCases(sty, infos, el, brl)
+        }
+        GIf(b, (na, e_option), lhs, rhs) => {
+          let rhs = change_vars(mapping, rhs)
+          let lhs = change_vars(mapping, lhs)
+          let e_option = gtops_option_map(
+            x => change_vars(mapping, x),
+            e_option,
+          )
+          let b = change_vars(mapping, b)
+          GIf(b, (na, e_option), lhs, rhs)
+        }
+        GRec(_) =>
+          @lib.user_err(@lib.str("Local (co)fixes are not supported"), loc?)
+        GFloat(_) as x => x
+        GCast(b, k, c) => {
+          let c = change_vars(mapping, c)
+          let b = change_vars(mapping, b)
+          GCast(b, k, c)
+        }
+        GArray(u, t, def, ty) => {
+          let ty = change_vars(mapping, ty)
+          let def = change_vars(mapping, def)
+          let t = t.map(x => change_vars(mapping, x))
+          GArray(u, t, def, ty)
+        }
+        GSort(_) | GHole(_) | GGenarg(_) | GInt(_) | GString(_) as x => x
       }
-      GEvar(_) as x => x
-      GPatVar(_) as x => x
-      GApp(rt1, rtl) => {
-        let rtl = rtl.map(x => change_vars(mapping, x))
-        let rt1 = change_vars(mapping, rt1)
-        GApp(rt1, rtl)
-      }
-      GProj(f, rtl, rt1) => {
-        let rt1 = change_vars(mapping, rt1)
-        let rtl = rtl.map(x => change_vars(mapping, x))
-        GProj(f, rtl, rt1)
-      }
-      GLambda(name, r, k, t, b) => {
-        let b = change_vars(gtops_remove_name_from_mapping(mapping, name), b)
-        let t = change_vars(mapping, t)
-        GLambda(name, r, k, t, b)
-      }
-      GProd(name, r, k, t, b) => {
-        let b = change_vars(gtops_remove_name_from_mapping(mapping, name), b)
-        let t = change_vars(mapping, t)
-        GProd(name, r, k, t, b)
-      }
-      GLetIn(name, r, def, typ, b) => {
-        let b = change_vars(gtops_remove_name_from_mapping(mapping, name), b)
-        let typ = gtops_option_map(x => change_vars(mapping, x), typ)
-        let def = change_vars(mapping, def)
-        GLetIn(name, r, def, typ, b)
-      }
-      GLetTuple(nal, (na, rto), b, e) => {
-        let new_mapping = nal.fold(
-          init=mapping,
-          gtops_remove_name_from_mapping,
-        )
-        let e = change_vars(new_mapping, e)
-        let b = change_vars(mapping, b)
-        let rto = gtops_option_map(x => change_vars(mapping, x), rto)
-        GLetTuple(nal, (na, rto), b, e)
-      }
-      GCases(sty, infos, el, brl) => {
-        let brl = brl.map(br => change_vars_br(mapping, br))
-        let el = el.map(ex => {
-          let (e, x) = ex
-          (change_vars(mapping, e), x)
-        })
-        GCases(sty, infos, el, brl)
-      }
-      GIf(b, (na, e_option), lhs, rhs) => {
-        let rhs = change_vars(mapping, rhs)
-        let lhs = change_vars(mapping, lhs)
-        let e_option = gtops_option_map(x => change_vars(mapping, x), e_option)
-        let b = change_vars(mapping, b)
-        GIf(b, (na, e_option), lhs, rhs)
-      }
-      GRec(_) =>
-        @lib.user_err(@lib.str("Local (co)fixes are not supported"), loc?)
-      GFloat(_) as x => x
-      GCast(b, k, c) => {
-        let c = change_vars(mapping, c)
-        let b = change_vars(mapping, b)
-        GCast(b, k, c)
-      }
-      GArray(u, t, def, ty) => {
-        let ty = change_vars(mapping, ty)
-        let def = change_vars(mapping, def)
-        let t = t.map(x => change_vars(mapping, x))
-        GArray(u, t, def, ty)
-      }
-      (GSort(_) | GHole(_) | GGenarg(_) | GInt(_) | GString(_)) as x => x
     },
     rt,
   )
@@ -476,7 +480,7 @@ pub fn alpha_rt(
 ) -> @pretyping.GlobConstr raise {
   let loc = rt.loc
   let new_rt : @pretyping.GlobConstrR = match rt.get() {
-    (GRef(_) | GVar(_) | GEvar(_) | GPatVar(_)) as rt => rt
+    GRef(_) | GVar(_) | GEvar(_) | GPatVar(_) as rt => rt
     GLambda(Anonymous, r, k, t, b) => {
       let new_id = @engine.next_ident_away("_x", gtops_id_set_of_list(excluded))
       let new_excluded = excluded.prepend(new_id)
@@ -536,11 +540,7 @@ pub fn alpha_rt(
     }
     GLetTuple(nal, (na, rto), t, b) => {
       let (rev_new_nal, new_excluded, mapping) = nal.fold(
-        init=(
-          @list.List([]),
-          excluded,
-          @sorted_map.SortedMap::empty(),
-        ),
+        init=(@list.List([]), excluded, @sorted_map.SortedMap::empty()),
         (acc, na : @kernel.Name) => {
           let (nal, excluded, mapping) = acc
           match na {
@@ -591,7 +591,7 @@ pub fn alpha_rt(
       GIf(alpha_rt(excluded, b), (na, e_o), lhs, rhs)
     }
     GRec(_) => @lib.user_err(@lib.str("Not handled GRec"))
-    (GSort(_) | GInt(_) | GFloat(_) | GString(_) | GHole(_) | GGenarg(_)) as rt =>
+    GSort(_) | GInt(_) | GFloat(_) | GString(_) | GHole(_) | GGenarg(_) as rt =>
       rt
     GCast(b, k, c) => {
       let c = alpha_rt(excluded, c)
@@ -668,9 +668,11 @@ pub fn is_free_in(id : String, rt : @pretyping.GlobConstr) -> Bool raise {
     GCases(_, _, el, brl) =>
       el.any(x => is_free_in(id, x.0)) || brl.any(is_free_in_br)
     GLetTuple(nal, _, b, t) => {
-      let check_in_nal = !nal.any(na => match na {
-        Name(id1) => id1 == id
-        _ => false
+      let check_in_nal = !nal.any(na => {
+        match na {
+          Name(id1) => id1 == id
+          _ => false
+        }
       })
       is_free_in(id, t) || (check_in_nal && is_free_in(id, b))
     }
@@ -708,14 +710,9 @@ pub fn pattern_to_term(
       if n < 0 {
         raise @clib.InvalidArgument("Array.init")
       }
-      let implicit_args = @list.List(
-        Array::makei(n, _ => mk_ghole()),
-      )
+      let implicit_args = @list.List(Array::makei(n, _ => mk_ghole()))
       let patl_as_term = patternl.map(pattern_to_term)
-      mk_gapp(
-        mk_gref(ConstructRef(constr)),
-        implicit_args.concat(patl_as_term),
-      )
+      mk_gapp(mk_gref(ConstructRef(constr)), implicit_args.concat(patl_as_term))
     }
   }
 }
@@ -743,74 +740,84 @@ pub fn replace_var_by_term(
 
   let replace_var_by_pattern = x => replace_var_by_term(x_id, term, x)
   gtops_dast_map(
-    (r : @pretyping.GlobConstrR) => match r {
-      GVar(id) if id == x_id => term.get()
-      (GRef(_) | GVar(_) | GEvar(_) | GPatVar(_)) as rt => rt
-      GApp(rt1, rtl) =>
-        GApp(replace_var_by_pattern(rt1), rtl.map(replace_var_by_pattern))
-      GProj(f, rtl, rt1) =>
-        GProj(f, rtl.map(replace_var_by_pattern), replace_var_by_pattern(rt1))
-      GLambda(Name(id), _, _, _, _) as rt if id == x_id => rt
-      GLambda(name, r, k, t, b) =>
-        GLambda(
-          name,
-          r,
-          k,
-          replace_var_by_pattern(t),
-          replace_var_by_pattern(b),
-        )
-      GProd(Name(id), _, _, _, _) as rt if id == x_id => rt
-      GProd(name, r, k, t, b) =>
-        GProd(name, r, k, replace_var_by_pattern(t), replace_var_by_pattern(b))
-      GLetIn(Name(id), _, _, _, _) as rt if id == x_id => rt
-      GLetIn(name, r, def, typ, b) =>
-        GLetIn(
-          name,
-          r,
-          replace_var_by_pattern(def),
-          gtops_option_map(replace_var_by_pattern, typ),
-          replace_var_by_pattern(b),
-        )
-      GLetTuple(nal, _, _, _) as rt if nal.any(na => match na {
-          Name(id) => id == x_id
-          _ => false
-        }) => rt
-      GLetTuple(nal, (na, rto), def, b) =>
-        GLetTuple(
-          nal,
-          (na, gtops_option_map(replace_var_by_pattern, rto)),
-          replace_var_by_pattern(def),
-          replace_var_by_pattern(b),
-        )
-      GCases(sty, infos, el, brl) =>
-        GCases(
-          sty,
-          infos,
-          el.map(ex => (replace_var_by_pattern(ex.0), ex.1)),
-          brl.map(replace_var_by_pattern_br),
-        )
-      GIf(b, (na, e_option), lhs, rhs) =>
-        GIf(
-          replace_var_by_pattern(b),
-          (na, gtops_option_map(replace_var_by_pattern, e_option)),
-          replace_var_by_pattern(lhs),
-          replace_var_by_pattern(rhs),
-        )
-      GRec(_) => @lib.user_err(@lib.str("Not handled GRec"))
-      // is this correct for GGenarg?
-      (GSort(_) | GHole(_) | GGenarg(_)) as rt => rt
-      GInt(_) as rt => rt
-      GFloat(_) as rt => rt
-      GString(_) as rt => rt
-      GArray(u, t, def, ty) =>
-        GArray(
-          u,
-          t.map(replace_var_by_pattern),
-          replace_var_by_pattern(def),
-          replace_var_by_pattern(ty),
-        )
-      GCast(b, k, c) =>
-        GCast(replace_var_by_pattern(b), k, replace_var_by_pattern(c))
+    (r : @pretyping.GlobConstrR) => {
+      match r {
+        GVar(id) if id == x_id => term.get()
+        GRef(_) | GVar(_) | GEvar(_) | GPatVar(_) as rt => rt
+        GApp(rt1, rtl) =>
+          GApp(replace_var_by_pattern(rt1), rtl.map(replace_var_by_pattern))
+        GProj(f, rtl, rt1) =>
+          GProj(f, rtl.map(replace_var_by_pattern), replace_var_by_pattern(rt1))
+        GLambda(Name(id), _, _, _, _) as rt if id == x_id => rt
+        GLambda(name, r, k, t, b) =>
+          GLambda(
+            name,
+            r,
+            k,
+            replace_var_by_pattern(t),
+            replace_var_by_pattern(b),
+          )
+        GProd(Name(id), _, _, _, _) as rt if id == x_id => rt
+        GProd(name, r, k, t, b) =>
+          GProd(
+            name,
+            r,
+            k,
+            replace_var_by_pattern(t),
+            replace_var_by_pattern(b),
+          )
+        GLetIn(Name(id), _, _, _, _) as rt if id == x_id => rt
+        GLetIn(name, r, def, typ, b) =>
+          GLetIn(
+            name,
+            r,
+            replace_var_by_pattern(def),
+            gtops_option_map(replace_var_by_pattern, typ),
+            replace_var_by_pattern(b),
+          )
+        GLetTuple(nal, _, _, _) as rt if nal.any(na => {
+            match na {
+              Name(id) => id == x_id
+              _ => false
+            }
+          }) => rt
+        GLetTuple(nal, (na, rto), def, b) =>
+          GLetTuple(
+            nal,
+            (na, gtops_option_map(replace_var_by_pattern, rto)),
+            replace_var_by_pattern(def),
+            replace_var_by_pattern(b),
+          )
+        GCases(sty, infos, el, brl) =>
+          GCases(
+            sty,
+            infos,
+            el.map(ex => (replace_var_by_pattern(ex.0), ex.1)),
+            brl.map(replace_var_by_pattern_br),
+          )
+        GIf(b, (na, e_option), lhs, rhs) =>
+          GIf(
+            replace_var_by_pattern(b),
+            (na, gtops_option_map(replace_var_by_pattern, e_option)),
+            replace_var_by_pattern(lhs),
+            replace_var_by_pattern(rhs),
+          )
+        GRec(_) => @lib.user_err(@lib.str("Not handled GRec"))
+        // is this correct for GGenarg?
+        GSort(_) | GHole(_) | GGenarg(_) as rt => rt
+        GInt(_) as rt => rt
+        GFloat(_) as rt => rt
+        GString(_) as rt => rt
+        GArray(u, t, def, ty) =>
+          GArray(
+            u,
+            t.map(replace_var_by_pattern),
+            replace_var_by_pattern(def),
+            replace_var_by_pattern(ty),
+          )
+        GCast(b, k, c) =>
+          GCast(replace_var_by_pattern(b), k, replace_var_by_pattern(c))
+      }
     },
     rt,
   )
@@ -847,10 +854,7 @@ fn gtops_are_unifiable_aux(
             raise GtopsNotUnifiable
           } else {
             let eqs1 = gtops_combine_patterns(
-              "are_unifiable_aux.",
-              cpl1,
-              cpl2,
-              eqs,
+              "are_unifiable_aux.", cpl1, cpl2, eqs,
             )
             gtops_are_unifiable_aux(env, eqs1)
           }
@@ -888,10 +892,7 @@ fn gtops_eq_cases_pattern_aux(
             raise GtopsNotUnifiable
           } else {
             let eqs1 = gtops_combine_patterns(
-              "eq_cases_pattern_aux.",
-              cpl1,
-              cpl2,
-              eqs,
+              "eq_cases_pattern_aux.", cpl1, cpl2, eqs,
             )
             gtops_eq_cases_pattern_aux(env, eqs1)
           }
@@ -916,7 +917,9 @@ pub fn eq_cases_pattern(
 
 ///|
 /// [ids_of_pat pat]: the set of variables of a pattern.
-pub fn ids_of_pat(pat : @pretyping.CasesPattern) -> @sorted_set.SortedSet[String] {
+pub fn ids_of_pat(
+  pat : @pretyping.CasesPattern,
+) -> @sorted_set.SortedSet[String] {
   fn ids_of_pat_aux(
     ids : @sorted_set.SortedSet[String],
     pat : @pretyping.CasesPattern,
@@ -955,80 +958,82 @@ fn gtops_expand_as(
 ) -> @pretyping.GlobConstr raise {
   let ex = x => gtops_expand_as(map, x)
   gtops_dast_map(
-    (r : @pretyping.GlobConstrR) => match r {
-      (GRef(_)
-      | GEvar(_)
-      | GPatVar(_)
-      | GSort(_)
-      | GHole(_)
-      | GGenarg(_)
-      | GInt(_)
-      | GFloat(_)
-      | GString(_)) as rt => rt
-      GVar(id) as rt =>
-        match map.get(id) {
-          Some(t) => t.get()
-          None => rt
+    (r : @pretyping.GlobConstrR) => {
+      match r {
+        GRef(_)
+        | GEvar(_)
+        | GPatVar(_)
+        | GSort(_)
+        | GHole(_)
+        | GGenarg(_)
+        | GInt(_)
+        | GFloat(_)
+        | GString(_) as rt => rt
+        GVar(id) as rt =>
+          match map.get(id) {
+            Some(t) => t.get()
+            None => rt
+          }
+        // the components of each node are computed right to left, as OCaml
+        // evaluates constructor arguments (lists and arrays are mapped left
+        // to right)
+        GApp(f, args) => {
+          let args = args.map(ex)
+          let f = ex(f)
+          GApp(f, args)
         }
-      // the components of each node are computed right to left, as OCaml
-      // evaluates constructor arguments (lists and arrays are mapped left
-      // to right)
-      GApp(f, args) => {
-        let args = args.map(ex)
-        let f = ex(f)
-        GApp(f, args)
-      }
-      GProj(f, args, c) => {
-        let c = ex(c)
-        let args = args.map(ex)
-        GProj(f, args, c)
-      }
-      GLambda(na, r, k, t, b) => {
-        let b = ex(b)
-        let t = ex(t)
-        GLambda(na, r, k, t, b)
-      }
-      GProd(na, r, k, t, b) => {
-        let b = ex(b)
-        let t = ex(t)
-        GProd(na, r, k, t, b)
-      }
-      GLetIn(na, r, v, typ, b) => {
-        let b = ex(b)
-        let typ = gtops_option_map(ex, typ)
-        let v = ex(v)
-        GLetIn(na, r, v, typ, b)
-      }
-      GLetTuple(nal, (na, po), v, b) => {
-        let b = ex(b)
-        let v = ex(v)
-        let po = gtops_option_map(ex, po)
-        GLetTuple(nal, (na, po), v, b)
-      }
-      GIf(e, (na, po), br1, br2) => {
-        let br2 = ex(br2)
-        let br1 = ex(br1)
-        let po = gtops_option_map(ex, po)
-        let e = ex(e)
-        GIf(e, (na, po), br1, br2)
-      }
-      GRec(_) => @lib.user_err(@lib.str("Not handled GRec"))
-      GCast(b, k, c) => {
-        let c = ex(c)
-        let b = ex(b)
-        GCast(b, k, c)
-      }
-      GCases(sty, po, el, brl) => {
-        let brl = brl.map(br => gtops_expand_as_br(map, br))
-        let el = el.map(x => (ex(x.0), x.1))
-        let po = gtops_option_map(ex, po)
-        GCases(sty, po, el, brl)
-      }
-      GArray(u, t, def, ty) => {
-        let ty = ex(ty)
-        let def = ex(def)
-        let t = t.map(ex)
-        GArray(u, t, def, ty)
+        GProj(f, args, c) => {
+          let c = ex(c)
+          let args = args.map(ex)
+          GProj(f, args, c)
+        }
+        GLambda(na, r, k, t, b) => {
+          let b = ex(b)
+          let t = ex(t)
+          GLambda(na, r, k, t, b)
+        }
+        GProd(na, r, k, t, b) => {
+          let b = ex(b)
+          let t = ex(t)
+          GProd(na, r, k, t, b)
+        }
+        GLetIn(na, r, v, typ, b) => {
+          let b = ex(b)
+          let typ = gtops_option_map(ex, typ)
+          let v = ex(v)
+          GLetIn(na, r, v, typ, b)
+        }
+        GLetTuple(nal, (na, po), v, b) => {
+          let b = ex(b)
+          let v = ex(v)
+          let po = gtops_option_map(ex, po)
+          GLetTuple(nal, (na, po), v, b)
+        }
+        GIf(e, (na, po), br1, br2) => {
+          let br2 = ex(br2)
+          let br1 = ex(br1)
+          let po = gtops_option_map(ex, po)
+          let e = ex(e)
+          GIf(e, (na, po), br1, br2)
+        }
+        GRec(_) => @lib.user_err(@lib.str("Not handled GRec"))
+        GCast(b, k, c) => {
+          let c = ex(c)
+          let b = ex(b)
+          GCast(b, k, c)
+        }
+        GCases(sty, po, el, brl) => {
+          let brl = brl.map(br => gtops_expand_as_br(map, br))
+          let el = el.map(x => (ex(x.0), x.1))
+          let po = gtops_option_map(ex, po)
+          GCases(sty, po, el, brl)
+        }
+        GArray(u, t, def, ty) => {
+          let ty = ex(ty)
+          let def = ex(def)
+          let t = t.map(ex)
+          GArray(u, t, def, ty)
+        }
       }
     },
     rt,
@@ -1066,9 +1071,9 @@ pub fn resolve_and_replace_implicits(
 ) -> @pretyping.GlobConstr raise {
   // we first (pseudo) understand [rt] and get back the computed evar_map
   let implicit_holes : Ref[
-    @list.List[((@lib.Loc?, @kernel.GlobRef, (Int, String), Bool), Int)],
-  ] = { val: @list.List([]) }
-  let binder_holes : Ref[@list.List[((@lib.Loc?, @kernel.Name), Int)]] = {
+    @list.List[((@lib.Loc?, @kernel.GlobRef, (Int32, String), Bool), Int32)],
+  ] = { val: @list.List([]), }
+  let binder_holes : Ref[@list.List[((@lib.Loc?, @kernel.Name), Int32)]] = {
     val: @list.List([]),
   }
   let ctx = {
@@ -1076,15 +1081,17 @@ pub fn resolve_and_replace_implicits(
     let register_evar = (
       kind : @engine.GlobEvarKind,
       loc : @lib.Loc?,
-      evk : Int,
-    ) => match kind {
-      GImplicitArg(grk, pk, bk) =>
-        implicit_holes.val = implicit_holes.val.prepend(
-          ((loc, grk, pk, bk), evk),
-        )
-      GBinderType(na) =>
-        binder_holes.val = binder_holes.val.prepend(((loc, na), evk))
-      _ => ()
+      evk : Int32,
+    ) => {
+      match kind {
+        GImplicitArg(grk, pk, bk) =>
+          implicit_holes.val = implicit_holes.val.prepend(
+            ((loc, grk, pk, bk), evk),
+          )
+        GBinderType(na) =>
+          binder_holes.val = binder_holes.val.prepend(((loc, na), evk))
+        _ => ()
+      }
     }
     let pretype_hole = (
       self : @pretyping.Pretyper,
@@ -1131,7 +1138,11 @@ pub fn resolve_and_replace_implicits(
       unconstrained_sorts: false,
     }
     let genv = @pretyping.GlobEnv::make(env, sigma, @pretyping.empty_lvar)
-    let pretyper = { ..@pretyping.default_pretyper, pretype_hole, pretype_type }
+    let pretyper = {
+      ..@pretyping.default_pretyper,
+      pretype_hole,
+      pretype_type,
+    }
     let (sigma1, _) = @pretyping.eval_pretyper(
       pretyper,
       flags=pretype_flags,
@@ -1144,18 +1155,19 @@ pub fn resolve_and_replace_implicits(
   }
   let ctx = ctx.minimize_universes()
   let f = c => @engine.nf_evars_universes(ctx, c)
-  let expand_hole = (evopt : Int?, default : @pretyping.GlobConstr) => match
-    evopt {
-    None => default
-    Some(evk) => {
-      // we found the evar corresponding to this hole
-      let evi = ctx.find(evk)
-      match @engine.evar_body(evi) {
-        // we just have to lift the solution in glob_term
-        // XXX should we use full printing flags?
-        EvarDefined(c) => gtops_detype_now(env, ctx, f(c))
-        // the hole was not solved : we do nothing
-        EvarEmpty => default
+  let expand_hole = (evopt : Int32?, default : @pretyping.GlobConstr) => {
+    match evopt {
+      None => default
+      Some(evk) => {
+        // we found the evar corresponding to this hole
+        let evi = ctx.find(evk)
+        match @engine.evar_body(evi) {
+          // we just have to lift the solution in glob_term
+          // XXX should we use full printing flags?
+          EvarDefined(c) => gtops_detype_now(env, ctx, f(c))
+          // the hole was not solved : we do nothing
+          EvarEmpty => default
+        }
       }
     }
   }

@@ -26,9 +26,11 @@ test "primnotations: float64_of_string" {
 
 ///|
 test "primnotations: interp_float64" {
-  let f = (s : String) => match prim_interp_float64(None, signed_of_string(s)) {
-    Float(f) => f
-    _ => abort("not a float")
+  let f = (s : String) => {
+    match prim_interp_float64(None, signed_of_string(s)) {
+      Float(f) => f
+      _ => abort("not a float")
+    }
   }
   assert_eq(f("0.5"), 0.5)
   assert_eq(f("0.1"), 0.1)

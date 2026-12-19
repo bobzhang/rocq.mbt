@@ -25,22 +25,22 @@
 
 ///|
 /// Genlambda.reloc_table: for each constructor, its tag and its arity.
-pub type LamRelocTable = Array[(Int, Int)]
+pub type LamRelocTable = Array[(Int32, Int32)]
 
 ///|
 /// Genlambda.case_annot
 pub(all) struct CaseAnnot {
   ci : CaseInfo
-  rtbl : Array[(Int, Int)]
+  rtbl : Array[(Int32, Int32)]
   finite : RecursivityKind
 }
 
 ///|
 /// Genlambda.node
 pub(all) enum LamNode[V] {
-  Lrel(Name, Int)
+  Lrel(Name, Int32)
   Lvar(String)
-  Levar(Int, Array[Lambda[V]]) // arguments
+  Levar(Int32, Array[Lambda[V]]) // arguments
   Lprod(Lambda[V], Lambda[V])
   Llam(Array[BinderAnnot], Lambda[V])
   Llet(BinderAnnot, Lambda[V], Lambda[V])
@@ -51,12 +51,12 @@ pub(all) enum LamNode[V] {
   /// annotations, term being matched, accu, branches
   Lcase(CaseAnnot, Lambda[V], Lambda[V], LamBranches[V])
   /// ((rec args, inductives, index), declarations)
-  Lfix(Array[Int], Array[Inductive], Int, FixDecl[V])
-  Lcofix(Int, FixDecl[V])
-  Lint(Int)
+  Lfix(Array[Int32], Array[Inductive], Int32, FixDecl[V])
+  Lcofix(Int32, FixDecl[V])
+  Lint(Int32)
   Lparray(Array[Lambda[V]], Lambda[V])
   /// inductive name, constructor tag, arguments
-  Lmakeblock(Inductive, Int, Array[Lambda[V]])
+  Lmakeblock(Inductive, Int32, Array[Lambda[V]])
   Luint(Int64)
   Lfloat(Double)
   Lstring(Bytes)
@@ -96,23 +96,25 @@ pub(all) struct GenlambdaEvars {
 ///|
 /// Genlambda.empty_evars
 pub fn empty_evars(env : Env) -> GenlambdaEvars {
-  { evars_val: default_evar_handler(env) }
+  { evars_val: default_evar_handler(env), }
 }
 
 ///|
 /// Indtypes' computation of [mind_reloc_tbl]: constant constructors get the
 /// tags 0, 1, ..., the others 1, 2, ... (tag 0 is the accumulator).
-pub fn mind_reloc_tbl(oib : OneInductiveBody) -> Array[(Int, Int)] {
+pub fn mind_reloc_tbl(oib : OneInductiveBody) -> Array[(Int32, Int32)] {
   let mut nconst = 0
   let mut nblock = 0
-  oib.mind_consnrealargs.map(arity => if arity == 0 {
-    let p = (nconst, 0)
-    nconst += 1
-    p
-  } else {
-    let p = (nblock + 1, arity)
-    nblock += 1
-    p
+  oib.mind_consnrealargs.map(arity => {
+    if arity == 0 {
+      let p = (nconst, 0)
+      nconst += 1
+      p
+    } else {
+      let p = (nblock + 1, arity)
+      nblock += 1
+      p
+    }
   })
 }
 
@@ -137,7 +139,7 @@ fn gl_pp_names(ids : Array[BinderAnnot]) -> @lib.Pp {
 }
 
 ///|
-fn gl_pp_rel(name : Name, n : Int) -> @lib.Pp {
+fn gl_pp_rel(name : Name, n : Int32) -> @lib.Pp {
   gl_pr_name(name) + @lib.str("##") + @lib.int(n)
 }
 
@@ -227,7 +229,11 @@ pub fn[V] pp_lam(lam : Lambda[V]) -> @lib.Pp {
     Lapp(f, args) =>
       @lib.hov(
         1,
-        @lib.str("(") + pp_lam(f) + @lib.spc() + gl_pp_list(args) + @lib.str(")"),
+        @lib.str("(") +
+        pp_lam(f) +
+        @lib.spc() +
+        gl_pp_list(args) +
+        @lib.str(")"),
       )
     Lconst(kn, _) => gl_pr_con(kn)
     Lcase(_, t, a, branches) => {
@@ -237,7 +243,11 @@ pub fn[V] pp_lam(lam : Lambda[V]) -> @lib.Pp {
         () => @lib.str(""),
         c => {
           ic += 1
-          @lib.cut() + @lib.str("| ") + @lib.int(ic) + @lib.str(" => ") + pp_lam(c)
+          @lib.cut() +
+          @lib.str("| ") +
+          @lib.int(ic) +
+          @lib.str(" => ") +
+          pp_lam(c)
         },
         @list.List(branches.constant_branches),
       )
@@ -285,14 +295,16 @@ pub fn[V] pp_lam(lam : Lambda[V]) -> @lib.Pp {
           0,
           @lib.prlist_with_sep(
             @lib.spc,
-            j => gl_pr_annot(decl.names[j]) +
+            j => {
+              gl_pr_annot(decl.names[j]) +
               @lib.str("/") +
               @lib.int(t[j]) +
               @lib.str(":") +
               pp_lam(decl.types[j]) +
               @lib.cut() +
               @lib.str(":=") +
-              pp_lam(decl.bodies[j]),
+              pp_lam(decl.bodies[j])
+            },
             @list.List(fixl),
           ),
         ) +
@@ -311,12 +323,14 @@ pub fn[V] pp_lam(lam : Lambda[V]) -> @lib.Pp {
           0,
           @lib.prlist_with_sep(
             @lib.spc,
-            j => gl_pr_annot(decl.names[j]) +
+            j => {
+              gl_pr_annot(decl.names[j]) +
               @lib.str(":") +
               pp_lam(decl.types[j]) +
               @lib.cut() +
               @lib.str(":=") +
-              pp_lam(decl.bodies[j]),
+              pp_lam(decl.bodies[j])
+            },
             @list.List(fixl),
           ),
         ) +
@@ -378,7 +392,7 @@ pub fn[V] pp_lam(lam : Lambda[V]) -> @lib.Pp {
 
 ///|
 fn[V] mknode(t : LamNode[V]) -> Lambda[V] {
-  { node: t }
+  { node: t, }
 }
 
 ///|
@@ -416,13 +430,16 @@ pub fn[V] mk_llam(ids : Array[BinderAnnot], body : Lambda[V]) -> Lambda[V] {
 ///|
 fn gl_dummy_inductive() -> Inductive {
   let dummy = KerName::make(MPfile(DirPath::empty()), "dummy")
-  { mind: KerPair::make1(dummy), idx: 0 }
+  { mind: KerPair::make1(dummy), idx: 0, }
 }
 
 ///|
 /// Genlambda.unsafe_mkPArray. Hack: brutally pierce through the abstraction
 /// of PArray.
-pub fn[V] unsafe_mk_parray(args : Array[Lambda[V]], def : Lambda[V]) -> Lambda[V] {
+pub fn[V] unsafe_mk_parray(
+  args : Array[Lambda[V]],
+  def : Lambda[V],
+) -> Lambda[V] {
   let dummy = gl_dummy_inductive()
   let ar = mknode(Lmakeblock(dummy, 0, args))
   let kind = mknode(Lmakeblock(dummy, 0, [ar, def])) // Parray.Array
@@ -461,14 +478,22 @@ fn[V, A] gl_smart_map(
 
 ///|
 fn[V, A] map_lam_with_binders(
-  g : (Int, A) -> A,
+  g : (Int32, A) -> A,
   f : (A, Lambda[V]) -> Lambda[V],
   n : A,
   lam : Lambda[V],
 ) -> Lambda[V] {
   match lam.node {
-    Lrel(_) | Lvar(_) | Lconst(_) | Lval(_) | Lsort(_) | Lind(_) | Lint(_)
-    | Luint(_) | Lfloat(_) | Lstring(_) => lam
+    Lrel(_)
+    | Lvar(_)
+    | Lconst(_)
+    | Lval(_)
+    | Lsort(_)
+    | Lind(_)
+    | Lint(_)
+    | Luint(_)
+    | Lfloat(_)
+    | Lstring(_) => lam
     Levar(evk, args) => {
       let args1 = gl_smart_map(f, n, args)
       if physical_equal(args, args1) {
@@ -534,7 +559,7 @@ fn[V, A] map_lam_with_binders(
         physical_equal(nonconst, nonconst1) {
         branches
       } else {
-        { constant_branches: const1, nonconstant_branches: nonconst1 }
+        { constant_branches: const1, nonconstant_branches: nonconst1, }
       }
       if physical_equal(t, t1) &&
         physical_equal(a, a1) &&
@@ -568,7 +593,7 @@ fn[V, A] map_lam_with_binders(
         lam
       } else {
         mknode(
-          Lcofix(init, { names: decl.names, types: ltypes1, bodies: lbodies1 }),
+          Lcofix(init, { names: decl.names, types: ltypes1, bodies: lbodies1, }),
         )
       }
     }
@@ -612,11 +637,15 @@ fn[V, A] map_lam_with_binders(
 
 ///|
 fn[V] free_rels_aux(
-  k : Int,
-  accu : @sorted_set.SortedSet[Int],
+  k : Int32,
+  accu : @sorted_set.SortedSet[Int32],
   lam : Lambda[V],
-) -> @sorted_set.SortedSet[Int] {
-  let fold = (k : Int, accu : @sorted_set.SortedSet[Int], l : Array[Lambda[V]]) => {
+) -> @sorted_set.SortedSet[Int32] {
+  let fold = (
+    k : Int32,
+    accu : @sorted_set.SortedSet[Int32],
+    l : Array[Lambda[V]],
+  ) => {
     let mut accu = accu
     for x in l {
       accu = free_rels_aux(k, accu, x)
@@ -625,12 +654,20 @@ fn[V] free_rels_aux(
   }
   match lam.node {
     Lrel(_, n) => if n >= k { accu.insert(n - k + 1) } else { accu }
-    Lvar(_) | Lconst(_) | Lval(_) | Lsort(_) | Lind(_) | Lint(_) | Luint(_)
-    | Lfloat(_) | Lstring(_) => accu
+    Lvar(_)
+    | Lconst(_)
+    | Lval(_)
+    | Lsort(_)
+    | Lind(_)
+    | Lint(_)
+    | Luint(_)
+    | Lfloat(_)
+    | Lstring(_) => accu
     Levar(_, args) => fold(k, accu, args)
     Lprod(dom, codom) => free_rels_aux(k, free_rels_aux(k, accu, dom), codom)
     Llam(ids, body) => free_rels_aux(k + ids.length(), accu, body)
-    Llet(_, def, body) => free_rels_aux(k + 1, free_rels_aux(k, accu, def), body)
+    Llet(_, def, body) =>
+      free_rels_aux(k + 1, free_rels_aux(k, accu, def), body)
     Lapp(fct, args) => fold(k, free_rels_aux(k, accu, fct), args)
     Lcase(_, t, a, branches) => {
       let mut accu = free_rels_aux(k, accu, t)
@@ -655,7 +692,7 @@ fn[V] free_rels_aux(
 
 ///|
 /// Genlambda.free_rels
-pub fn[V] free_rels(lam : Lambda[V]) -> @sorted_set.SortedSet[Int] {
+pub fn[V] free_rels(lam : Lambda[V]) -> @sorted_set.SortedSet[Int32] {
   free_rels_aux(1, @sorted_set.SortedSet::empty(), lam)
 }
 
@@ -678,7 +715,7 @@ fn[V] lam_exlift(el : Lift, lam : Lambda[V]) -> Lambda[V] {
 
 ///|
 /// Genlambda.lam_lift
-pub fn[V] lam_lift(k : Int, lam : Lambda[V]) -> Lambda[V] {
+pub fn[V] lam_lift(k : Int32, lam : Lambda[V]) -> Lambda[V] {
   if k == 0 {
     lam
   } else {
@@ -690,7 +727,7 @@ pub fn[V] lam_lift(k : Int, lam : Lambda[V]) -> Lambda[V] {
 fn[V] lam_subst_rel(
   lam : Lambda[V],
   id : Name,
-  n : Int,
+  n : Int32,
   subst : Subs[Lambda[V]],
 ) -> Lambda[V] {
   match expand_rel(n, subst) {
@@ -735,9 +772,20 @@ fn[V] can_subst(lam : Lambda[V]) -> Bool {
   match lam.node {
     Lrel(_) | Lvar(_) | Lconst(_) | Luint(_) | Lval(_) | Lsort(_) | Lind(_) =>
       true
-    Levar(_) | Lprod(_) | Llam(_) | Llet(_) | Lapp(_) | Lcase(_) | Lfix(_)
-    | Lcofix(_) | Lparray(_) | Lmakeblock(_) | Lfloat(_) | Lstring(_)
-    | Lprim(_) | Lproj(_) => false
+    Levar(_)
+    | Lprod(_)
+    | Llam(_)
+    | Llet(_)
+    | Lapp(_)
+    | Lcase(_)
+    | Lfix(_)
+    | Lcofix(_)
+    | Lparray(_)
+    | Lmakeblock(_)
+    | Lfloat(_)
+    | Lstring(_)
+    | Lprim(_)
+    | Lproj(_) => false
     Lint(_) => false // TODO: allow substitution of integers
   }
 }
@@ -781,7 +829,7 @@ fn[V] simplify_app(
   match f.node {
     Lrel(id, i) =>
       match lam_subst_rel(f, id, i, substf) {
-        { node: Llam(ids, body) } =>
+        { node: Llam(ids, body), } =>
           reduce_lapp(subs_id(0), ids, 0, body, substa, args, 0)
         f1 => mk_lapp(f1, simplify_args(substa, args))
       }
@@ -822,11 +870,11 @@ fn[V] simplify_args(
 fn[V] reduce_lapp(
   substf : Subs[Lambda[V]],
   lids : Array[BinderAnnot],
-  i : Int,
+  i : Int32,
   body : Lambda[V],
   substa : Subs[Lambda[V]],
   largs : Array[Lambda[V]],
-  j : Int,
+  j : Int32,
 ) -> Lambda[V] {
   let nids = lids.length() - i
   let nargs = largs.length() - j
@@ -874,7 +922,11 @@ fn[V] simplify(lam : Lambda[V]) -> Lambda[V] {
 priv suberror GlNotFound
 
 ///|
-fn[V] occurrence(k : Int, kind : Bool, lam : Lambda[V]) -> Bool raise GlNotFound {
+fn[V] occurrence(
+  k : Int32,
+  kind : Bool,
+  lam : Lambda[V],
+) -> Bool raise GlNotFound {
   match lam.node {
     Lrel(_, n) =>
       if n == k {
@@ -886,8 +938,15 @@ fn[V] occurrence(k : Int, kind : Bool, lam : Lambda[V]) -> Bool raise GlNotFound
       } else {
         kind
       }
-    Lvar(_) | Lconst(_) | Lval(_) | Lsort(_) | Lind(_) | Lint(_) | Luint(_)
-    | Lfloat(_) | Lstring(_) => kind
+    Lvar(_)
+    | Lconst(_)
+    | Lval(_)
+    | Lsort(_)
+    | Lind(_)
+    | Lint(_)
+    | Luint(_)
+    | Lfloat(_)
+    | Lstring(_) => kind
     Levar(_, args) => occurrence_args(k, kind, args)
     Lprod(dom, codom) => occurrence(k, occurrence(k, kind, dom), codom)
     Llam(ids, body) => {
@@ -922,7 +981,7 @@ fn[V] occurrence(k : Int, kind : Bool, lam : Lambda[V]) -> Bool raise GlNotFound
 
 ///|
 fn[V] occurrence_args(
-  k : Int,
+  k : Int32,
   kind : Bool,
   args : Array[Lambda[V]],
 ) -> Bool raise GlNotFound {
@@ -950,10 +1009,28 @@ fn[V] occur_once(lam : Lambda[V]) -> Bool {
 ///|
 fn[V] gl_is_value(lam : Lambda[V]) -> Bool {
   match lam.node {
-    Lrel(_) | Lvar(_) | Lconst(_) | Luint(_) | Lval(_) | Lsort(_) | Lind(_)
-    | Lint(_) | Llam(_) | Lfix(_) | Lcofix(_) | Lfloat(_) | Lstring(_) => true
-    Levar(_) | Lprod(_) | Llet(_) | Lapp(_) | Lcase(_) | Lparray(_)
-    | Lmakeblock(_) | Lprim(_) | Lproj(_) => false
+    Lrel(_)
+    | Lvar(_)
+    | Lconst(_)
+    | Luint(_)
+    | Lval(_)
+    | Lsort(_)
+    | Lind(_)
+    | Lint(_)
+    | Llam(_)
+    | Lfix(_)
+    | Lcofix(_)
+    | Lfloat(_)
+    | Lstring(_) => true
+    Levar(_)
+    | Lprod(_)
+    | Llet(_)
+    | Lapp(_)
+    | Lcase(_)
+    | Lparray(_)
+    | Lmakeblock(_)
+    | Lprim(_)
+    | Lproj(_) => false
   }
 }
 
@@ -1024,16 +1101,16 @@ pub fn lookup_constant_handler(
 // Translation of constructors ---------------------------------------------------------
 
 ///|
-fn[V] make_args(start : Int, end_ : Int) -> Array[Lambda[V]] {
+fn[V] make_args(start : Int32, end_ : Int32) -> Array[Lambda[V]] {
   Array::makei(start - end_ + 1, i => mknode(Lrel(Anonymous, start - i)))
 }
 
 ///|
 fn[V] expand_constructor(
   ind : Inductive,
-  tag : Int,
-  nparams : Int,
-  arity : Int,
+  tag : Int32,
+  nparams : Int32,
+  arity : Int32,
 ) -> Lambda[V] {
   let anon = BinderAnnot::make(Anonymous, Relevant) // TODO relevance
   let ids = Array::make(nparams + arity, anon)
@@ -1047,11 +1124,11 @@ fn[V] expand_constructor(
 
 ///|
 fn[V] gl_makeblock(
-  as_val : (Int, Array[Lambda[V]]) -> V?,
+  as_val : (Int32, Array[Lambda[V]]) -> V?,
   ind : Inductive,
-  tag : Int,
-  nparams : Int,
-  arity : Int,
+  tag : Int32,
+  nparams : Int32,
+  arity : Int32,
   args : Array[Lambda[V]],
 ) -> Lambda[V] {
   let nargs = args.length()
@@ -1085,7 +1162,7 @@ fn[V] expand_prim(
   kn : Constant,
   u : Instance,
   op : CPrimitive,
-  arity : Int,
+  arity : Int32,
 ) -> Lambda[V] {
   // primitives are always Relevant
   let ids = Array::make(arity, anon_relevant())
@@ -1118,7 +1195,7 @@ fn[V] lambda_of_prim(
 pub(all) struct GenlambdaVal[V] {
   /// [as_value tag args]: the structured value of the block [tag] with
   /// fields [args], when they are all values.
-  as_value : (Int, Array[Lambda[V]]) -> V?
+  as_value : (Int32, Array[Lambda[V]]) -> V?
   check_inductive : (Inductive, MutualInductiveBody) -> Unit raise
 }
 
@@ -1126,7 +1203,7 @@ pub(all) struct GenlambdaVal[V] {
 priv struct GlCtx[V] {
   val : GenlambdaVal[V]
   /// Cache.ConstrTable: tag, number of parameters, arity
-  cache : @hashmap.HashMap[(KerPair, Int, Int), (Int, Int, Int)]
+  cache : @hashmap.HashMap[(KerPair, Int32, Int32), (Int32, Int32, Int32)]
 }
 
 ///|
@@ -1135,7 +1212,7 @@ fn[V] get_construct_info(
   ctx : GlCtx[V],
   env : Env,
   c : Constructor,
-) -> (Int, Int, Int) raise {
+) -> (Int32, Int32, Int32) raise {
   let key = (c.ind.mind, c.ind.idx, c.idx)
   match ctx.cache.get(key) {
     Some(r) => r
@@ -1161,7 +1238,7 @@ fn[V] get_construct_info(
 fn get_fix_struct(
   env : Env,
   evars : EvarHandler,
-  i : Int,
+  i : Int32,
   t : Constr,
   accu : @list.List[BinderAnnot],
 ) -> (Inductive, @list.List[BinderAnnot]) {
@@ -1258,7 +1335,7 @@ fn[V] gl_lambda_of_constr(
       let oib = mib.mind_packets[i]
       let rtbl = mind_reloc_tbl(oib)
       // Building info
-      let annot_sw = { ci, rtbl, finite: mib.mind_finite }
+      let annot_sw = { ci, rtbl, finite: mib.mind_finite, }
       // translation of the argument
       let la = gl_lambda_of_constr(ctx, env, sigma, a)
       // translation of the type
@@ -1294,7 +1371,10 @@ fn[V] gl_lambda_of_constr(
           blocks[tag - 1] = b
         }
       }
-      let branches = { constant_branches: consts, nonconstant_branches: blocks }
+      let branches = {
+        constant_branches: consts,
+        nonconstant_branches: blocks,
+      }
       mknode(Lcase(annot_sw, lt, la, branches))
     }
     Fix(fx) => {
@@ -1304,13 +1384,15 @@ fn[V] gl_lambda_of_constr(
       let type_bodies = fx.decl.types
       let rec_bodies = fx.decl.bodies
       let ltypes = gl_lambda_of_args(ctx, env, sigma, 0, type_bodies)
-      let structs = Array::makei(pos.length(), j => get_fix_struct(
-        env,
-        sigma.evars_val,
-        pos[j],
-        type_bodies[j],
-        @list.List([]),
-      ))
+      let structs = Array::makei(pos.length(), j => {
+        get_fix_struct(
+          env,
+          sigma.evars_val,
+          pos[j],
+          type_bodies[j],
+          @list.List([]),
+        )
+      })
       let inds = structs.map(s => s.0)
       let nas = structs.map(s => s.1)
       let env = env.push_rec_types(fx.decl)
@@ -1331,9 +1413,7 @@ fn[V] gl_lambda_of_constr(
           mk_llam(ids + rem, lbody)
         }
       })
-      mknode(
-        Lfix(pos, inds, i, { names, types: ltypes, bodies: lbodies }),
-      )
+      mknode(Lfix(pos, inds, i, { names, types: ltypes, bodies: lbodies, }))
     }
     CoFix(cfx) => {
       let init = cfx.index
@@ -1343,13 +1423,15 @@ fn[V] gl_lambda_of_constr(
       let ltypes = gl_lambda_of_args(ctx, env, sigma, 0, type_bodies)
       let env = env.push_rec_types(cfx.decl)
       let ndef = type_bodies.length()
-      let rec_bodies = Array::makei(ndef, j => env.eta_expand(
-        evars=sigma.evars_val,
-        rec_bodies[j],
-        lift(ndef, type_bodies[j]),
-      ))
+      let rec_bodies = Array::makei(ndef, j => {
+        env.eta_expand(
+          evars=sigma.evars_val,
+          rec_bodies[j],
+          lift(ndef, type_bodies[j]),
+        )
+      })
       let lbodies = gl_lambda_of_args(ctx, env, sigma, 0, rec_bodies)
-      mknode(Lcofix(init, { names, types: ltypes, bodies: lbodies }))
+      mknode(Lcofix(init, { names, types: ltypes, bodies: lbodies, }))
     }
     Int(i) => mknode(Luint(i))
     Float(f) => mknode(Lfloat(f))
@@ -1391,7 +1473,7 @@ fn[V] gl_lambda_of_app(
     }
   }
   for i = pending.length() - 1; i >= 0; i = i - 1 {
-    r = (pending[i])(r)
+    r = pending[i](r)
   }
   r
 }
@@ -1415,12 +1497,18 @@ fn[V] gl_lambda_of_args_last(
   ctx : GlCtx[V],
   env : Env,
   sigma : GenlambdaEvars,
-  start : Int,
+  start : Int32,
   args : Array[Constr],
   k : (Array[Lambda[V]]) -> Lambda[V] raise,
 ) -> GlAppStep[V] raise {
   let nargs = args.length()
-  let pre = gl_lambda_of_args(ctx, env, sigma, start, args[:nargs - 1].to_owned())
+  let pre = gl_lambda_of_args(
+    ctx,
+    env,
+    sigma,
+    start,
+    args[:nargs - 1].to_owned(),
+  )
   GlAppLast(args[nargs - 1], l => {
     pre.push(l)
     k(pre)
@@ -1444,12 +1532,9 @@ fn[V] gl_lambda_of_app_step(
       match cb.const_body {
         Primitive(op) =>
           if nargs > 0 {
-            gl_lambda_of_args_last(ctx, env, sigma, 0, args, args => lambda_of_prim(
-              kn0,
-              u,
-              op,
-              args,
-            ))
+            gl_lambda_of_args_last(ctx, env, sigma, 0, args, args => {
+              lambda_of_prim(kn0, u, op, args)
+            })
           } else {
             GlAppDone(lambda_of_prim(kn0, u, op, []))
           }
@@ -1460,11 +1545,19 @@ fn[V] gl_lambda_of_app_step(
             GlAppInline(csubst, args)
           } else {
             // Erase unused arguments
-            let keep = (i : Int) => if i < mask.length() { mask[i] } else { true }
-            let arg = (i : Int) => if keep(i) {
-              gl_lambda_of_constr(ctx, env, sigma, args[i])
-            } else {
-              mknode(Lint(0)) // dummy
+            let keep = (i : Int32) => {
+              if i < mask.length() {
+                mask[i]
+              } else {
+                true
+              }
+            }
+            let arg = (i : Int32) => {
+              if keep(i) {
+                gl_lambda_of_constr(ctx, env, sigma, args[i])
+              } else {
+                mknode(Lint(0)) // dummy
+              }
             }
             if nargs > 0 && keep(nargs - 1) {
               let pre = Array::makei(nargs - 1, arg)
@@ -1473,15 +1566,16 @@ fn[V] gl_lambda_of_app_step(
                 mk_lapp(mknode(Lconst(kn, u)), pre)
               })
             } else {
-              GlAppDone(mk_lapp(mknode(Lconst(kn, u)), Array::makei(nargs, arg)))
+              GlAppDone(
+                mk_lapp(mknode(Lconst(kn, u)), Array::makei(nargs, arg)),
+              )
             }
           }
         OpaqueDef(_) | Undef(_) | Symbol(_) =>
           if nargs > 0 {
-            gl_lambda_of_args_last(ctx, env, sigma, 0, args, args => mk_lapp(
-              mknode(Lconst(kn, u)),
-              args,
-            ))
+            gl_lambda_of_args_last(ctx, env, sigma, 0, args, args => {
+              mk_lapp(mknode(Lconst(kn, u)), args)
+            })
           } else {
             GlAppDone(mk_lapp(mknode(Lconst(kn, u)), []))
           }
@@ -1492,14 +1586,9 @@ fn[V] gl_lambda_of_app_step(
       let (tag, nparams, arity) = get_construct_info(ctx, env, c)
       if nparams < nargs {
         // got all parameters
-        gl_lambda_of_args_last(ctx, env, sigma, nparams, args, args => gl_makeblock(
-          ctx.val.as_value,
-          ind,
-          tag,
-          0,
-          arity,
-          args,
-        ))
+        gl_lambda_of_args_last(ctx, env, sigma, nparams, args, args => {
+          gl_makeblock(ctx.val.as_value, ind, tag, 0, arity, args)
+        })
       } else {
         GlAppDone(
           gl_makeblock(ctx.val.as_value, ind, tag, nparams - nargs, arity, []),
@@ -1509,7 +1598,9 @@ fn[V] gl_lambda_of_app_step(
     _ => {
       let f = gl_lambda_of_constr(ctx, env, sigma, f)
       if nargs > 0 {
-        gl_lambda_of_args_last(ctx, env, sigma, 0, args, args => mk_lapp(f, args))
+        gl_lambda_of_args_last(ctx, env, sigma, 0, args, args => {
+          mk_lapp(f, args)
+        })
       } else {
         GlAppDone(mk_lapp(f, []))
       }
@@ -1522,17 +1613,14 @@ fn[V] gl_lambda_of_args(
   ctx : GlCtx[V],
   env : Env,
   sigma : GenlambdaEvars,
-  start : Int,
+  start : Int32,
   args : Array[Constr],
 ) -> Array[Lambda[V]] raise {
   let nargs = args.length()
   if start < nargs {
-    Array::makei(nargs - start, i => gl_lambda_of_constr(
-      ctx,
-      env,
-      sigma,
-      args[start + i],
-    ))
+    Array::makei(nargs - start, i => {
+      gl_lambda_of_constr(ctx, env, sigma, args[start + i])
+    })
   } else {
     []
   }
@@ -1547,6 +1635,6 @@ pub fn[V] lambda_of_constr(
   sigma : GenlambdaEvars,
   c : Constr,
 ) -> Lambda[V] raise {
-  let ctx = { val, cache: @hashmap.HashMap([], capacity=91) }
+  let ctx = { val, cache: @hashmap.HashMap([], capacity=91), }
   gl_lambda_of_constr(ctx, env, sigma, c)
 }

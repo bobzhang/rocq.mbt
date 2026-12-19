@@ -65,11 +65,13 @@ pub fn locate_global_with_alias(
   qid : @library.Qualid,
 ) -> @kernel.GlobRef raise {
   let ref_ = @library.Nametab::locate_extended(qid)
-  (if head {
-    sloc_global_of_extended_global_head(ref_)
-  } else {
-    sloc_global_of_extended_global_exn(ref_)
-  }) catch {
+  try {
+    if head {
+      sloc_global_of_extended_global_head(ref_)
+    } else {
+      sloc_global_of_extended_global_exn(ref_)
+    }
+  } catch {
     @library.NotFound =>
       @lib.user_err(
         loc?=qid.loc,
@@ -97,14 +99,14 @@ pub fn global_constant_with_alias(
 ) -> @kernel.Constant raise {
   try {
     match locate_global_with_alias(qid) {
-    ConstRef(c) => c
-    _ =>
-      @lib.user_err(
-        loc?=qid.loc,
-        @library.pr_qualid(qid) +
-        @lib.spc() +
-        @lib.str("is not a reference to a constant."),
-      )
+      ConstRef(c) => c
+      _ =>
+        @lib.user_err(
+          loc?=qid.loc,
+          @library.pr_qualid(qid) +
+          @lib.spc() +
+          @lib.str("is not a reference to a constant."),
+        )
     }
   } catch {
     @library.NotFound => @library.Nametab::error_global_not_found(qid)
@@ -119,14 +121,14 @@ pub fn global_inductive_with_alias(
 ) -> @kernel.Inductive raise {
   try {
     match locate_global_with_alias(qid) {
-    IndRef(ind) => ind
-    _ =>
-      @lib.user_err(
-        loc?=qid.loc,
-        @library.pr_qualid(qid) +
-        @lib.spc() +
-        @lib.str("is not an inductive type."),
-      )
+      IndRef(ind) => ind
+      _ =>
+        @lib.user_err(
+          loc?=qid.loc,
+          @library.pr_qualid(qid) +
+          @lib.spc() +
+          @lib.str("is not an inductive type."),
+        )
     }
   } catch {
     @library.NotFound => @library.Nametab::error_global_not_found(qid)
@@ -141,14 +143,14 @@ pub fn global_constructor_with_alias(
 ) -> @kernel.Constructor raise {
   try {
     match locate_global_with_alias(qid) {
-    ConstructRef(c) => c
-    _ =>
-      @lib.user_err(
-        loc?=qid.loc,
-        @library.pr_qualid(qid) +
-        @lib.spc() +
-        @lib.str("is not a constructor of an inductive type."),
-      )
+      ConstructRef(c) => c
+      _ =>
+        @lib.user_err(
+          loc?=qid.loc,
+          @library.pr_qualid(qid) +
+          @lib.spc() +
+          @lib.str("is not a constructor of an inductive type."),
+        )
     }
   } catch {
     @library.NotFound => @library.Nametab::error_global_not_found(qid)
@@ -206,9 +208,11 @@ pub fn smart_global_constant(
 ) -> @kernel.Constant raise {
   sloc_smart_global_kind(
     qid => global_constant_with_alias(qid),
-    gr => match gr {
-      ConstRef(c) => c
-      _ => abort("Anomaly: destConstRef")
+    gr => {
+      match gr {
+        ConstRef(c) => c
+        _ => abort("Anomaly: destConstRef")
+      }
     },
     gr => gr is ConstRef(_),
     r,
@@ -222,9 +226,11 @@ pub fn smart_global_inductive(
 ) -> @kernel.Inductive raise {
   sloc_smart_global_kind(
     qid => global_inductive_with_alias(qid),
-    gr => match gr {
-      IndRef(i) => i
-      _ => abort("Anomaly: destIndRef")
+    gr => {
+      match gr {
+        IndRef(i) => i
+        _ => abort("Anomaly: destIndRef")
+      }
     },
     gr => gr is IndRef(_),
     r,
@@ -238,9 +244,11 @@ pub fn smart_global_constructor(
 ) -> @kernel.Constructor raise {
   sloc_smart_global_kind(
     qid => global_constructor_with_alias(qid),
-    gr => match gr {
-      ConstructRef(c) => c
-      _ => abort("Anomaly: destConstructRef")
+    gr => {
+      match gr {
+        ConstructRef(c) => c
+        _ => abort("Anomaly: destConstructRef")
+      }
     },
     gr => gr is ConstructRef(_),
     r,

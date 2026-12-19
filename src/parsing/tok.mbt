@@ -178,7 +178,7 @@ pub fn Tok::peoi() -> TokP[Unit] {
 /// plugins/ltac2's Tac2syn, which stores token patterns erased and projects
 /// their values afterwards with the projection of the typed pattern).
 pub fn Tok::of_pattern(p : TokPattern) -> TokP[@gramlib.Obj] {
-  { pat: p, prj: o => o }
+  { pat: p, prj: o => o, }
 }
 
 // ---------------------------------------------------------------------------

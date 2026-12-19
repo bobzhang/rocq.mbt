@@ -60,16 +60,16 @@ let timeout_deadlines : Array[Double] = []
 
 ///|
 /// Calls of [check_for_interrupt] since the clock was last read.
-let timeout_steps : Ref[Int] = Ref(0)
+let timeout_steps : Ref[Int32] = Ref(0)
 
 ///|
 /// How often (in calls) [check_for_interrupt] reads the clock.
-let timeout_check_period : Int = 64
+let timeout_check_period : Int32 = 64
 
 ///|
 /// The index in [timeout_deadlines] of the timeout whose deadline raised
 /// the last [Break], or -1.
-let timeout_expired : Ref[Int] = Ref(-1)
+let timeout_expired : Ref[Int32] = Ref(-1)
 
 ///|
 fn control_now() -> Double {
@@ -80,7 +80,10 @@ fn control_now() -> Double {
 /// [Control.timeout n f x]: [Ok (f x)], or [Error] if the computation was
 /// interrupted because it lasted more than [n] seconds, or if it ended after
 /// [n] seconds (see the header).
-pub fn[A] Control::timeout(n : Double, f : () -> A raise) -> Result[A, Unit] raise {
+pub fn[A] Control::timeout(
+  n : Double,
+  f : () -> A raise,
+) -> Result[A, Unit] raise {
   let init = control_now()
   let k = timeout_deadlines.length()
   timeout_deadlines.push(init + n)

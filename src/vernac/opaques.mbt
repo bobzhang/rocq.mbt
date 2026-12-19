@@ -61,8 +61,8 @@ fn opq_proof_of_certificate(
 
 ///|
 /// [Opaques.Summary.t]
-pub struct OpaquesTable {
-  priv map : @sorted_map.SortedMap[@kernel.OpaqueHandle, OpaqueResult]
+struct OpaquesTable {
+  map : @sorted_map.SortedMap[@kernel.OpaqueHandle, OpaqueResult]
 }
 
 ///|
@@ -147,8 +147,8 @@ pub fn OpaquesSummary::inline(
 ///|
 /// A table of opaque proofs. Each entry also records whether the kernel did
 /// not check the proof.
-pub struct OpaqueDisk {
-  priv table : Array[((@kernel.Constr, @kernel.DelayedUniverses), Bool)?]
+struct OpaqueDisk {
+  table : Array[((@kernel.Constr, @kernel.DelayedUniverses), Bool)?]
 }
 
 ///|

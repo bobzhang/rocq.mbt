@@ -30,7 +30,7 @@ pub(all) enum NotationConstr {
   NProj(
     (@kernel.Constant, @pretyping.GlobInstance?),
     @list.List[NotationConstr],
-    NotationConstr
+    NotationConstr,
   )
   NHole(@engine.GlobEvarKind)
   NGenarg(@pretyping.GenConstrGlb)
@@ -49,26 +49,26 @@ pub(all) enum NotationConstr {
         (@kernel.Name, (@kernel.Inductive, @list.List[@kernel.Name])?),
       ),
     ],
-    @list.List[(@list.List[@pretyping.CasesPattern], NotationConstr)]
+    @list.List[(@list.List[@pretyping.CasesPattern], NotationConstr)],
   )
   NLetTuple(
     @list.List[@kernel.Name],
     (@kernel.Name, NotationConstr?),
     NotationConstr,
-    NotationConstr
+    NotationConstr,
   )
   NIf(
     NotationConstr,
     (@kernel.Name, NotationConstr?),
     NotationConstr,
-    NotationConstr
+    NotationConstr,
   )
   NRec(
     @pretyping.GlobFixKind,
     Array[String],
     Array[@list.List[(@kernel.Name, NotationConstr?, NotationConstr)]],
     Array[NotationConstr],
-    Array[NotationConstr]
+    Array[NotationConstr],
   )
   NSort(@pretyping.GlobSort)
   NCast(NotationConstr, @kernel.CastKind?, NotationConstr)
@@ -182,7 +182,10 @@ pub type InterpretationGen[A] = (@list.List[(String, A)], NotationConstr)
 ///|
 /// [interpretation]: [(var_types, n)] is a pair with a notation [n] and the
 /// type of its non terminals.
-pub type Interpretation = (@list.List[(String, NotationVarType)], NotationConstr)
+pub type Interpretation = (
+  @list.List[(String, NotationVarType)],
+  NotationConstr,
+)
 
 ///|
 /// [forgetfulness]

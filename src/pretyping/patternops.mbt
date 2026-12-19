@@ -37,16 +37,17 @@ pub fn constr_pattern_eq(
   p1 : ConstrPattern,
   p2 : ConstrPattern,
 ) -> Bool {
-  let eq = (c1 : ConstrPattern, c2 : ConstrPattern) => constr_pattern_eq(
-    env, c1, c2,
-  )
+  let eq = (c1 : ConstrPattern, c2 : ConstrPattern) => {
+    constr_pattern_eq(env, c1, c2)
+  }
   match (p1, p2) {
     (PRef(r1), PRef(r2)) => r1 == r2
     (PVar(v1), PVar(v2)) => v1 == v2
     (PEvar(ev1, ctx1), PEvar(ev2, ctx2)) =>
       ev1 == ev2 && list_equal(eq, ctx1, ctx2)
     (PRel(i1), PRel(i2)) => i1 == i2
-    (PApp(t1, arg1), PApp(t2, arg2)) => eq(t1, t2) && array_equal(eq, arg1, arg2)
+    (PApp(t1, arg1), PApp(t2, arg2)) =>
+      eq(t1, t2) && array_equal(eq, arg1, arg2)
     (PSoApp(id1, arg1), PSoApp(id2, arg2)) =>
       id1 == id2 && list_equal(eq, arg1, arg2)
     (PLambda(v1, t1, b1), PLambda(v2, t2, b2)) =>
@@ -61,10 +62,10 @@ pub fn constr_pattern_eq(
     (PCase(info1, p1, r1, l1), PCase(info2, p2, r2, l2)) =>
       case_info_pattern_eq(env, info1, info2) &&
       option_equal(
-        (a : (Array[@kernel.Name], ConstrPattern), b : (
-          Array[@kernel.Name],
-          ConstrPattern,
-        )) => array_equal((x, y) => x == y, a.0, b.0) && eq(a.1, b.1),
+        (
+          a : (Array[@kernel.Name], ConstrPattern),
+          b : (Array[@kernel.Name], ConstrPattern),
+        ) => array_equal((x, y) => x == y, a.0, b.0) && eq(a.1, b.1),
         p1,
         p2,
       ) &&
@@ -91,8 +92,8 @@ pub fn constr_pattern_eq(
 /// [pattern_eq env (i1, j1, p1) (i2, j2, p2)]
 fn pattern_eq(
   env : @kernel.Env,
-  a : (Int, Array[@kernel.Name], ConstrPattern),
-  b : (Int, Array[@kernel.Name], ConstrPattern),
+  a : (Int32, Array[@kernel.Name], ConstrPattern),
+  b : (Int32, Array[@kernel.Name], ConstrPattern),
 ) -> Bool {
   a.0 == b.0 &&
   array_equal((x, y) => x == y, a.1, b.1) &&
@@ -105,9 +106,9 @@ fn rec_declaration_eq(
   a : (Array[@kernel.Name], Array[ConstrPattern], Array[ConstrPattern]),
   b : (Array[@kernel.Name], Array[ConstrPattern], Array[ConstrPattern]),
 ) -> Bool {
-  let eq = (c1 : ConstrPattern, c2 : ConstrPattern) => constr_pattern_eq(
-    env, c1, c2,
-  )
+  let eq = (c1 : ConstrPattern, c2 : ConstrPattern) => {
+    constr_pattern_eq(env, c1, c2)
+  }
   array_equal((x, y) => x == y, a.0, b.0) &&
   array_equal(eq, a.1, b.1) &&
   array_equal(eq, a.2, b.2)
@@ -115,7 +116,7 @@ fn rec_declaration_eq(
 
 ///|
 /// [occurn_pattern n p]
-pub fn[I] occurn_pattern(n : Int, p : ConstrPatternR[I]) -> Bool {
+pub fn[I] occurn_pattern(n : Int32, p : ConstrPatternR[I]) -> Bool {
   match p {
     PRel(p) => n == p
     PApp(f, args) =>
@@ -155,13 +156,15 @@ pub fn[I] occurn_pattern(n : Int, p : ConstrPatternR[I]) -> Bool {
 
 ///|
 /// [noccurn_pattern n c]
-pub fn[I] noccurn_pattern(n : Int, c : ConstrPatternR[I]) -> Bool {
+pub fn[I] noccurn_pattern(n : Int32, c : ConstrPatternR[I]) -> Bool {
   !occurn_pattern(n, c)
 }
 
 ///|
 /// [head_pattern_bound t]
-pub fn head_pattern_bound(t : ConstrPattern) -> @kernel.GlobRef raise BoundPattern {
+pub fn head_pattern_bound(
+  t : ConstrPattern,
+) -> @kernel.GlobRef raise BoundPattern {
   match t {
     PProd(_, _, b) => head_pattern_bound(b)
     PLetIn(_, _, _, b) => head_pattern_bound(b)
@@ -170,13 +173,8 @@ pub fn head_pattern_bound(t : ConstrPattern) -> @kernel.GlobRef raise BoundPatte
     PCase(_, _, c, _) => head_pattern_bound(c)
     PRef(r) => r
     PVar(id) => VarRef(id)
-    PEvar(_)
-    | PRel(_)
-    | PMeta(_)
-    | PSoApp(_)
-    | PSort(_)
-    | PFix(_)
-    | PProj(_) => raise BoundPattern
+    PEvar(_) | PRel(_) | PMeta(_) | PSoApp(_) | PSort(_) | PFix(_) | PProj(_) =>
+      raise BoundPattern
     // Perhaps they were arguments, but we don't beta-reduce
     PLambda(_) => raise BoundPattern
     PCoFix(_) | PInt(_) | PFloat(_) | PString(_) | PArray(_) =>
@@ -187,7 +185,10 @@ pub fn head_pattern_bound(t : ConstrPattern) -> @kernel.GlobRef raise BoundPatte
 
 ///|
 /// [mkPRef env gr]
-pub fn[I] mk_pref(_env : @kernel.Env, gr : @kernel.GlobRef) -> ConstrPatternR[I] {
+pub fn[I] mk_pref(
+  _env : @kernel.Env,
+  gr : @kernel.GlobRef,
+) -> ConstrPatternR[I] {
   PRef(gr.canonize())
 }
 
@@ -198,10 +199,12 @@ fn pattern_of_constr_gen(
   sigma : @engine.EvarMap,
   t : @kernel.Constr,
 ) -> ConstrPattern raise {
-  let kind = (c : @kernel.Constr) => if broken {
-    c
-  } else {
-    @engine.kind_upto(sigma, c)
+  let kind = (c : @kernel.Constr) => {
+    if broken {
+      c
+    } else {
+      @engine.kind_upto(sigma, c)
+    }
   }
   // the cases of [aux] but that of applications with arguments, given [aux]
   fn aux_node(
@@ -281,9 +284,10 @@ fn pattern_of_constr_gen(
         }
       Case(ci, u, pms, p0, iv, a, br0) => {
         let ec = @kernel.expand_case(env, ci, u, pms, p0, iv, a, br0)
-        let pattern_of_ctx = (c : @kernel.Constr, nas : Array[
-          @kernel.BinderAnnot,
-        ]) => {
+        let pattern_of_ctx = (
+          c : @kernel.Constr,
+          nas : Array[@kernel.BinderAnnot],
+        ) => {
           let (ctx, c) = @kernel.decompose_lambda_n_decls(nas.length(), c)
           let env = env.push_rel_context(ctx)
           let c = aux(env, c)
@@ -303,7 +307,7 @@ fn pattern_of_constr_gen(
         PCase(cip, Some(p), aux(env, ec.scrutinee), @list.List(branches))
       }
       Fix(f) => {
-        let { names: lna, types: tl, bodies: bl } = f.decl
+        let { names: lna, types: tl, bodies: bl, } = f.decl
         let mut env2 = env
         for i in 0..<lna.length() {
           env2 = env2.push_rel(LocalAssum(lna[i], tl[i]))
@@ -319,7 +323,7 @@ fn pattern_of_constr_gen(
         PFix((f.recindxs, f.index), (lna.map(na => na.name), tl2, bl2))
       }
       CoFix(f) => {
-        let { names: lna, types: tl, bodies: bl } = f.decl
+        let { names: lna, types: tl, bodies: bl, } = f.decl
         let mut env2 = env
         for i in 0..<lna.length() {
           env2 = env2.push_rel(LocalAssum(lna[i], tl[i]))
@@ -392,7 +396,6 @@ fn pattern_of_constr_gen(
     }
     r
   }
-
 
   aux(env, t)
 }
@@ -512,8 +515,8 @@ pub fn[A, L] map_pattern_with_binders(
 ///|
 /// [liftn_pattern k n p]
 pub fn[I] liftn_pattern(
-  k : Int,
-  n : Int,
+  k : Int32,
+  n : Int32,
   p : ConstrPatternR[I],
 ) -> ConstrPatternR[I] {
   match p {
@@ -530,7 +533,7 @@ pub fn[I] liftn_pattern(
 
 ///|
 /// [lift_pattern k p]
-pub fn[I] lift_pattern(k : Int, p : ConstrPatternR[I]) -> ConstrPatternR[I] {
+pub fn[I] lift_pattern(k : Int32, p : ConstrPatternR[I]) -> ConstrPatternR[I] {
   liftn_pattern(k, 1, p)
 }
 
@@ -568,7 +571,7 @@ fn subst_projection(
   if physical_equal(mind, ind.mind) {
     p
   } else {
-    { ..p, repr: { ..p.repr, ind: { ..ind, mind, } } }
+    { ..p, repr: { ..p.repr, ind: { ..ind, mind, }, }, }
   }
 }
 
@@ -581,9 +584,9 @@ pub fn[A] subst_pattern_gen(
   subst : @kernel.Substitution,
   pat : ConstrPatternR[A],
 ) -> ConstrPatternR[A] raise {
-  let sub = (c : ConstrPatternR[A]) => subst_pattern_gen(
-    gsubst, env, sigma, subst, c,
-  )
+  let sub = (c : ConstrPatternR[A]) => {
+    subst_pattern_gen(gsubst, env, sigma, subst, c)
+  }
   match pat {
     PRef(ref_) => {
       let (ref2, t) = @library.subst_global(subst, ref_)
@@ -698,7 +701,7 @@ pub fn[A] subst_pattern_gen(
       let cip2 = if physical_equal(ind2, ind) {
         cip
       } else {
-        { ..cip, cip_ind: ind2 }
+        { ..cip, cip_ind: ind2, }
       }
       let typ2 = match typ {
         None => typ
@@ -941,10 +944,7 @@ fn[A] error_instantiate_pattern(
 }
 
 ///|
-fn list_index_name(
-  na : @kernel.Name,
-  l : @list.List[@kernel.Name],
-) -> Int? {
+fn list_index_name(na : @kernel.Name, l : @list.List[@kernel.Name]) -> Int32? {
   let mut i = 1
   for x in l {
     if x == na {
@@ -963,9 +963,9 @@ pub fn interp_pattern(
   ist : LtacVarMap,
   p : UninstantiatedPattern,
 ) -> ConstrPattern raise {
-  let fgen = (_ : @list.List[@kernel.Name], g : GenConstrGlb) => interp_pat(
-    g.tag(),
-  )(env, sigma, ist, g)
+  let fgen = (_ : @list.List[@kernel.Name], g : GenConstrGlb) => {
+    interp_pat(g.tag())(env, sigma, ist, g)
+  }
   fn aux(
     vars : @list.List[@kernel.Name],
     p : UninstantiatedPattern,
@@ -990,9 +990,11 @@ pub fn interp_pattern(
               let c = @kernel.substl(inst, c)
               pattern_of_constr(env, sigma, c)
             } else {
-              let vars = vars.filter_map(na => match na {
-                Name(id) => Some(id)
-                Anonymous => None
+              let vars = vars.filter_map(na => {
+                match na {
+                  Name(id) => Some(id)
+                  Anonymous => None
+                }
               })
               error_instantiate_pattern(
                 id,
@@ -1066,7 +1068,9 @@ fn name_iter_push_meta(
 }
 
 ///|
-fn non_supported_pattern(loc : @lib.Loc?) -> UninstantiatedPattern raise @lib.UserError {
+fn non_supported_pattern(
+  loc : @lib.Loc?,
+) -> UninstantiatedPattern raise @lib.UserError {
   @lib.user_err(loc?, @lib.str("Non supported pattern."))
 }
 
@@ -1078,9 +1082,9 @@ fn pat_of_raw(
   c : GlobConstr,
 ) -> UninstantiatedPattern raise {
   let loc = c.loc
-  let rec_ = (vars : @list.List[@kernel.Name], c : GlobConstr) => pat_of_raw(
-    env, metas, vars, c,
-  )
+  let rec_ = (vars : @list.List[@kernel.Name], c : GlobConstr) => {
+    pat_of_raw(env, metas, vars, c)
+  }
   match c.get() {
     GVar(id) =>
       match list_index_name(Name(id), vars) {
@@ -1107,7 +1111,7 @@ fn pat_of_raw(
     GProj((p, _), cl, c) =>
       if PrimitiveProjections::mem(p) {
         let p = PrimitiveProjections::find_opt(p).unwrap()
-        let p : @kernel.Projection = { repr: p, unfolded: false }
+        let p : @kernel.Projection = { repr: p, unfolded: false, }
         PProj(p, rec_(vars, c))
       } else {
         let args = cl.concat(@list.List([c])).map(x => rec_(vars, x))
@@ -1165,7 +1169,7 @@ fn pat_of_raw(
       PIf(pc, p1, rec_(vars, b2))
     }
     GLetTuple(nal, (_, None), b, c) => {
-      let cip = { cip_style: LetStyle, cip_ind: None, cip_extensible: false }
+      let cip = { cip_style: LetStyle, cip_ind: None, cip_extensible: false, }
       // Approximation which can be without let-ins...
       let tags = nal.to_array()
       let pb = rec_(vars, b)
@@ -1177,13 +1181,15 @@ fn pat_of_raw(
       )
     }
     GCases(sty, p, More((c, (na, indnames)), tail=Empty), brs) => {
-      let get_ind = (brs : @list.List[CasesClause]) => match brs {
-        More({ v: (_, More(p, tail=Empty), _), .. }, tail=_) =>
-          match p.get() {
-            PatCstr(cstr, _, _) => Some(cstr.ind)
-            _ => None
-          }
-        _ => None
+      let get_ind = (brs : @list.List[CasesClause]) => {
+        match brs {
+          More({ v: (_, More(p, tail=Empty), _), .. }, tail=_) =>
+            match p.get() {
+              PatCstr(cstr, _, _) => Some(cstr.ind)
+              _ => None
+            }
+          _ => None
+        }
       }
       let ind = match indnames {
         Some({ v: (ind, _), .. }) => Some(ind)
@@ -1209,18 +1215,20 @@ fn pat_of_raw(
               )
           }
       }
-      let info = { cip_style: sty, cip_ind: ind, cip_extensible: ext }
+      let info = { cip_style: sty, cip_ind: ind, cip_extensible: ext, }
       // Nota : when we have a non-trivial predicate, the inductive type is
       // known. Same when we have at least one non-trivial branch. These
       // facts are used in [Constrextern].
       PCase(info, pred, rec_(vars, c), brs)
     }
     GRec(GFix(ln, n), ids, decls, tl, cl) => {
-      let ln = ln.map(x => match x {
-        Some(n) => n
-        // TODO why can't the annotation be omitted?
-        None =>
-          @lib.user_err(loc?, @lib.str("\"struct\" annotation is expected."))
+      let ln = ln.map(x => {
+        match x {
+          Some(n) => n
+          // TODO why can't the annotation be omitted?
+          None =>
+            @lib.user_err(loc?, @lib.str("\"struct\" annotation is expected."))
+        }
       })
       let tl2 = []
       for i in 0..<decls.length() {
@@ -1296,22 +1304,24 @@ fn pats_of_glob_branches(
   vars : @list.List[@kernel.Name],
   ind : @kernel.Inductive?,
   brs : @list.List[CasesClause],
-) -> (Bool, @list.List[(Int, Array[@kernel.Name], UninstantiatedPattern)]) raise {
-  let get_arg = (p : CasesPattern) => match p.get() {
-    PatVar(na) => {
-      name_iter_push_meta(metas, na)
-      na
+) -> (Bool, @list.List[(Int32, Array[@kernel.Name], UninstantiatedPattern)]) raise {
+  let get_arg = (p : CasesPattern) => {
+    match p.get() {
+      PatVar(na) => {
+        name_iter_push_meta(metas, na)
+        na
+      }
+      PatCstr(_) =>
+        @lib.user_err(loc?=p.loc, @lib.str("Non supported pattern."))
     }
-    PatCstr(_) =>
-      @lib.user_err(loc?=p.loc, @lib.str("Non supported pattern."))
   }
   fn get_pat(
-    indexes : @sorted_set.SortedSet[Int],
+    indexes : @sorted_set.SortedSet[Int32],
     brs : @list.List[CasesClause],
-  ) -> (Bool, @list.List[(Int, Array[@kernel.Name], UninstantiatedPattern)]) raise {
+  ) -> (Bool, @list.List[(Int32, Array[@kernel.Name], UninstantiatedPattern)]) raise {
     match brs {
       Empty => (false, @list.List([]))
-      More({ loc: loc2, v: (_, More(p, tail=Empty), br) }, tail=brs) =>
+      More({ loc: loc2, v: (_, More(p, tail=Empty), br), }, tail=brs) =>
         match (p.get(), br.get(), brs) {
           (PatVar(Anonymous), GHole(_), Empty) => (true, @list.List([])) // ends with _ => _
           (PatCstr(cstr, lv, _), _, _) => {
@@ -1322,7 +1332,9 @@ fn pats_of_glob_branches(
               _ =>
                 @lib.user_err(
                   loc?,
-                  @lib.str("All constructors must be in the same inductive type."),
+                  @lib.str(
+                    "All constructors must be in the same inductive type.",
+                  ),
                 )
             }
             if indexes.contains(j - 1) {
@@ -1340,8 +1352,7 @@ fn pats_of_glob_branches(
             let (ext, pats) = get_pat(indexes.insert(j - 1), brs)
             (ext, pats.prepend((j - 1, tags, pat)))
           }
-          _ =>
-            @lib.user_err(loc?=loc2, @lib.str("Non supported pattern."))
+          _ => @lib.user_err(loc?=loc2, @lib.str("Non supported pattern."))
         }
       More({ loc: loc2, .. }, tail=_) =>
         @lib.user_err(loc?=loc2, @lib.str("Non supported pattern."))

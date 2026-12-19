@@ -198,10 +198,7 @@ fn[A] ind_list_nth(l : @list.List[A], n : Int32) -> A raise {
 ///|
 /// CList.chop on the list of an array (OCaml chops the argument list):
 /// [Failure] if the array is too short.
-fn[A] ind_array_chop(
-  n : Int32,
-  a : Array[A],
-) -> (Array[A], Array[A]) raise {
+fn[A] ind_array_chop(n : Int32, a : Array[A]) -> (Array[A], Array[A]) raise {
   if n < 0 || a.length() < n {
     raise Failure("List.chop")
   }
@@ -552,7 +549,10 @@ fn cons_default_subst(
   let usubst = match ubind {
     None => s.usubst
     Some(ubind) => {
-      let u = subst_instance_universe(defaults, Universe::make(Level::make_var(ubind)))
+      let u = subst_instance_universe(
+        defaults,
+        Universe::make(Level::make_var(ubind)),
+      )
       match s.usubst.get(ubind) {
         None => s.usubst.insert(ubind, u)
         Some(_) => abort("cons_default_subst found non linear template level.")
@@ -1494,7 +1494,7 @@ pub fn is_primitive_positive_container(env : Env, c : Constant) -> Bool {
 /// The implicit universe used to abstract parameters of nested types.
 let dummy_implicit_sort : Constr = mk_type(
   Universe::make(
-    Level::make({ uid: 0, library: { ids: ["implicit"] }, process: "" }),
+    Level::make({ uid: 0, library: { ids: ["implicit"], }, process: "", }),
   ),
 )
 
@@ -3499,11 +3499,7 @@ pub fn check_fix_pre_sorts(
 ///|
 /// Inductive.check_fix: checks a fixpoint, along with sort elimination
 /// constraints.
-pub fn check_fix(
-  env : Env,
-  fix : Fixpoint,
-  evars? : EvarHandler,
-) -> Unit raise {
+pub fn check_fix(env : Env, fix : Fixpoint, evars? : EvarHandler) -> Unit raise {
   let sorts_opts = check_fix_pre_sorts(env, fix, evars?)
   let g = env.qualities()
   let elim_to = (q1 : Quality, q2 : Quality) => g.eliminates_to(q1, q2)

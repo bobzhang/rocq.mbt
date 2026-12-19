@@ -884,7 +884,7 @@ fn crr_evar_subst(
         }
       }
     _ => {
-      let succ : (Int) -> Int raise = k => k + 1
+      let succ : (Int32) -> Int32 raise = k => k + 1
       @engine.map_with_binders_e(
         evd,
         succ,
@@ -1065,7 +1065,9 @@ fn crr_originals_evar_subst(
       }
     // (not in upstream: deep applications by a loop)
     App(_) as tv =>
-      @kernel.map_app_spine_view(tv, c => @engine.kind(evd, c), _ => true, c => crr_originals_evar_subst(evmap, evd, c))
+      @kernel.map_app_spine_view(tv, c => @engine.kind(evd, c), _ => true, c => {
+        crr_originals_evar_subst(evmap, evd, c)
+      })
     _ => @engine.map_e(evd, c => crr_originals_evar_subst(evmap, evd, c), t)
   }
 }

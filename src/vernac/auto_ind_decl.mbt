@@ -455,8 +455,9 @@ fn aid_deps_aux(
     | Float(_)
     | String(_)
     | Array(_) => {
-      let g : (@kernel.RelDecl, @kernel.Env) -> @kernel.Env raise = (d, e) =>
+      let g : (@kernel.RelDecl, @kernel.Env) -> @kernel.Env raise = (d, e) => {
         e.push_rel(d)
+      }
       @engine.fold_constr_with_full_binders(
         env,
         sigma,
@@ -958,7 +959,7 @@ fn aid_translate_type_eq(
           match aid_translate_type_eq(b, env_lift_, na, Rel(1), br.body) {
             None => None
             Some(t_eq) =>
-              Some({ names: br.names, body: Lambda(na, br.body, t_eq) })
+              Some({ names: br.names, body: Lambda(na, br.body, t_eq), })
           },
         )
       }

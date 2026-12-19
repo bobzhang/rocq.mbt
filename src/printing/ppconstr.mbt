@@ -97,51 +97,51 @@ pub fn pr_tight_coma() -> @lib.Pp {
 }
 
 ///|
-let latom : Int = 0
+let latom : Int32 = 0
 
 ///|
-let lprod : Int = 200
+let lprod : Int32 = 200
 
 ///|
-let llambda : Int = 200
+let llambda : Int32 = 200
 
 ///|
-let lif : Int = 200
+let lif : Int32 = 200
 
 ///|
-let lletin : Int = 200
+let lletin : Int32 = 200
 
 ///|
-let lletpattern : Int = 200
+let lletpattern : Int32 = 200
 
 ///|
-let lfix : Int = 200
+let lfix : Int32 = 200
 
 ///|
-let lcast : Int = 100
+let lcast : Int32 = 100
 
 ///|
-let larg : Int = 9
+let larg : Int32 = 9
 
 ///|
-let lapp : Int = @interp.app_level
+let lapp : Int32 = @interp.app_level
 
 ///|
-let lposint : Int = 0
+let lposint : Int32 = 0
 
 ///|
 /// Must be consistent with Notation "- x".
-let lnegint : Int = 35
+let lnegint : Int32 = 35
 
 ///|
 /// [ltop]
 pub let ltop : @interp.EntryRelativeLevel = LevelLe(200)
 
 ///|
-let lproj : Int = 1
+let lproj : Int32 = 1
 
 ///|
-let ldelim : Int = 1
+let ldelim : Int32 = 1
 
 ///|
 let lcase_type : @interp.EntryRelativeLevel = LevelLe(100)
@@ -154,10 +154,10 @@ pub let lsimpleconstr : @interp.EntryRelativeLevel = LevelLe(8)
 let lsimplepatt : @interp.EntryRelativeLevel = LevelLe(1)
 
 ///|
-let no_after : Int? = None
+let no_after : Int32? = None
 
 ///|
-let max_int : Int = 2147483647
+let max_int : Int32 = 2147483647
 
 ///|
 /// [Ppconstr.flags]
@@ -169,7 +169,7 @@ pub(all) struct PpFlags {
 ///|
 /// [of_extern_flags]
 pub fn of_extern_flags(f : @pretyping.ExternFlags) -> PpFlags {
-  { parentheses: f.parentheses }
+  { parentheses: f.parentheses, }
 }
 
 ///|
@@ -198,7 +198,7 @@ fn[A] sep_last(l : @list.List[A]) -> (A, @list.List[A]) {
 fn overlap_right_left(
   which : @interp.NotationWithOptionalScope?,
   s : @interp.Notation,
-  lev_after : Int?,
+  lev_after : Int32?,
 ) -> Bool raise @library.NotFound {
   let unpl = find_notation_printing_rule(which, s).notation_printing_unparsing
   fn aux(l : @list.List[Unparsing]) -> Bool {
@@ -224,7 +224,7 @@ fn overlap_right_left(
 }
 
 ///|
-fn prec_of_prim_token(t : @interp.PrimToken) -> Int {
+fn prec_of_prim_token(t : @interp.PrimToken) -> Int32 {
   match t {
     Number((SPlus, _)) => lposint
     Number((SMinus, _)) => lnegint
@@ -236,10 +236,10 @@ fn prec_of_prim_token(t : @interp.PrimToken) -> Int {
 fn adjust_level(
   flags~ : PpFlags,
   side : @interp.Side?,
-  lev_after : Int?,
-  l_not : Int,
+  lev_after : Int32?,
+  l_not : Int32,
   prec : @interp.EntryRelativeLevel,
-) -> (Int?, @interp.EntryRelativeLevel) {
+) -> (Int32?, @interp.EntryRelativeLevel) {
   match side {
     Some(_) if flags.parentheses => (no_after, LevelLe(0))
     Some(Right) =>
@@ -258,7 +258,7 @@ fn adjust_level(
 
 ///|
 /// Printer of the constr arguments of a notation: [pr lev_after prec c].
-type PrConstr = (Int?, @interp.EntryRelativeLevel, @interp.ConstrExpr) -> @lib.Pp raise
+type PrConstr = (Int32?, @interp.EntryRelativeLevel, @interp.ConstrExpr) -> @lib.Pp raise
 
 ///|
 /// Printer of the pattern/binder arguments of a notation:
@@ -283,8 +283,8 @@ type PrBinders = (
 ///|
 fn print_hunks(
   flags~ : PpFlags,
-  l_not : Int,
-  lev_after : Int?,
+  l_not : Int32,
+  lev_after : Int32?,
   pr : PrConstr,
   pr_patt : PrPattBinder,
   pr_binders : PrBinders,
@@ -307,7 +307,7 @@ fn print_hunks(
   }
 
   fn pr_constr(
-    lev_after : Int?,
+    lev_after : Int32?,
     prec : @interp.EntryRelativeLevel,
     a : @interp.NotationArgKind[
       @interp.ConstrExpr,
@@ -364,9 +364,11 @@ fn print_hunks(
         )
         let cl = match pop() {
           NtnTypeArgList(l) =>
-            l.map(x => match x {
-              NtnTypeArg(c) => c
-              _ => abort("Assert_failure: Ppconstr.print_hunks")
+            l.map(x => {
+              match x {
+                NtnTypeArg(c) => c
+                _ => abort("Assert_failure: Ppconstr.print_hunks")
+              }
             })
           _ => abort("Assert_failure: Ppconstr.print_hunks")
         }
@@ -434,7 +436,7 @@ fn print_hunks(
 ///|
 fn pr_notation(
   flags~ : PpFlags,
-  lev_after : Int?,
+  lev_after : Int32?,
   pr : PrConstr,
   pr_patt : PrPattBinder,
   pr_binders : PrBinders,
@@ -442,7 +444,7 @@ fn pr_notation(
   s : @interp.Notation,
   env : @interp.NotationSubstitution,
 ) -> @lib.Pp raise {
-  let { notation_printing_unparsing: unpl, notation_printing_level: level } = find_notation_printing_rule(
+  let { notation_printing_unparsing: unpl, notation_printing_level: level, } = find_notation_printing_rule(
     which, s,
   )
   print_hunks(flags~, level, lev_after, pr, pr_patt, pr_binders, env, unpl)
@@ -470,7 +472,7 @@ fn pr_generalization(bk : @pretyping.BindingKind, c : @lib.Pp) -> @lib.Pp {
 
 ///|
 /// [pr_com_at n]: the comments ending before position [n].
-pub fn pr_com_at(n : Int) -> @lib.Pp {
+pub fn pr_com_at(n : Int32) -> @lib.Pp {
   if n != 0 {
     @lib.comment(extract_comments(n))
   } else {
@@ -560,7 +562,7 @@ pub fn pr_univ_level_expr(l : @interp.UnivLevelExpr) -> @lib.Pp {
 }
 
 ///|
-fn pr_univ_expr(x : (@interp.SortNameExpr, Int)) -> @lib.Pp {
+fn pr_univ_expr(x : (@interp.SortNameExpr, Int32)) -> @lib.Pp {
   let (u, n) = x
   tag_type(pr_sort_name_expr(u)) +
   (match n {
@@ -571,7 +573,7 @@ fn pr_univ_expr(x : (@interp.SortNameExpr, Int)) -> @lib.Pp {
 
 ///|
 fn pr_univ(
-  l : @pretyping.GlobSortGen[@list.List[(@interp.SortNameExpr, Int)]],
+  l : @pretyping.GlobSortGen[@list.List[(@interp.SortNameExpr, Int32)]],
 ) -> @lib.Pp {
   match l {
     UNamed(More(x, tail=Empty)) => pr_univ_expr(x)
@@ -626,7 +628,7 @@ fn pr_relevance_info(r : @interp.RelevanceExpr?) -> @lib.Pp {
 fn pr_quality_univ(
   x : (
     @interp.QualityExpr?,
-    @pretyping.GlobSortGen[@list.List[(@interp.SortNameExpr, Int)]],
+    @pretyping.GlobSortGen[@list.List[(@interp.SortNameExpr, Int32)]],
   ),
 ) -> @lib.Pp {
   let (q, l) = x
@@ -646,16 +648,18 @@ fn[A] pr_univ_annot(pr : (A) -> @lib.Pp, x : A) -> @lib.Pp {
 /// [pr_sort_expr]
 pub fn pr_sort_expr(s : @interp.SortExpr) -> @lib.Pp {
   match s {
-    (None, UNamed(More((CSProp, 0), tail=Empty))) =>
-      tag_type(@lib.str("SProp"))
+    (None, UNamed(More((CSProp, 0), tail=Empty))) => tag_type(@lib.str("SProp"))
     (None, UNamed(More((CProp, 0), tail=Empty))) => tag_type(@lib.str("Prop"))
     (None, UNamed(More((CSet, 0), tail=Empty))) => tag_type(@lib.str("Set"))
     (None, UAnonymous(rigid=UnivRigid)) => tag_type(@lib.str("Type"))
     (None, l) =>
       @lib.hov(0, tag_type(@lib.str("Type")) + pr_univ_annot(pr_univ, l))
-    (Some(CQAnon(_)), UAnonymous(rigid=UnivRigid)) =>
-      tag_type(@lib.str("Univ"))
-    u => @lib.hov(0, tag_type(@lib.str("Univ")) + pr_univ_annot(pr_quality_univ, u))
+    (Some(CQAnon(_)), UAnonymous(rigid=UnivRigid)) => tag_type(@lib.str("Univ"))
+    u =>
+      @lib.hov(
+        0,
+        tag_type(@lib.str("Univ")) + pr_univ_annot(pr_quality_univ, u),
+      )
   }
 }
 
@@ -699,7 +703,7 @@ fn pr_cref(r : @library.Qualid, us : @interp.InstanceExpr?) -> @lib.Pp {
 ///|
 fn pr_expl_args(
   pr : PrConstr,
-  lev_after : Int?,
+  lev_after : Int32?,
   arg : (@interp.ConstrExpr, @lib.CAst[@interp.Explicitation]?),
 ) -> @lib.Pp raise {
   let (a, expl) = arg
@@ -843,13 +847,13 @@ pub fn[A] pr_record_body(
 }
 
 ///|
-let las : Int = lapp
+let las : Int32 = lapp
 
 ///|
-let lpator : Int = 0
+let lpator : Int32 = 0
 
 ///|
-let lpatrec : Int = 0
+let lpatrec : Int32 = 0
 
 ///|
 let lpatcast : @interp.EntryRelativeLevel = LevelLe(100)
@@ -861,14 +865,21 @@ let lpattop : @interp.EntryRelativeLevel = LevelLe(200)
 fn pr_patt_args(
   flags~ : PpFlags,
   pr : PrConstr,
-  lev_after : Int?,
+  lev_after : Int32?,
   args : @list.List[@interp.CasesPatternExpr],
 ) -> @lib.Pp raise {
   match args {
     Empty => @lib.mt()
     args => {
       let (last, args) = sep_last(args)
-      let plast = pr_patt_gen(flags~, @lib.spc, pr, lev_after, LevelLt(lapp), last)
+      let plast = pr_patt_gen(
+        flags~,
+        @lib.spc,
+        pr,
+        lev_after,
+        LevelLt(lapp),
+        last,
+      )
       let pargs = prlist_r(
         p => pr_patt_gen(flags~, @lib.spc, pr, Some(lapp), LevelLt(lapp), p),
         args,
@@ -884,11 +895,11 @@ fn pr_patt_gen(
   flags~ : PpFlags,
   sep : () -> @lib.Pp,
   pr : PrConstr,
-  lev_after : Int?,
+  lev_after : Int32?,
   inh : @interp.EntryRelativeLevel,
   p : @interp.CasesPatternExpr,
 ) -> @lib.Pp raise {
-  fn ret(cmds : (Int?) -> @lib.Pp raise, prec : Int) -> @lib.Pp raise {
+  fn ret(cmds : (Int32?) -> @lib.Pp raise, prec : Int32) -> @lib.Pp raise {
     let no_surround = @interp.prec_less(prec, inh)
     let lev_after = if no_surround { lev_after } else { no_after }
     let pp = cmds(lev_after)
@@ -900,13 +911,15 @@ fn pr_patt_gen(
   match p.v {
     CPatRecord(l) =>
       ret(
-        _ => pr_record_body(
-          "{|",
-          "|}",
-          p => pr_patt_gen(flags~, @lib.spc, pr, no_after, lpattop, p),
-          None,
-          l,
-        ),
+        _ => {
+          pr_record_body(
+            "{|",
+            "|}",
+            p => pr_patt_gen(flags~, @lib.spc, pr, no_after, lpattop, p),
+            None,
+            l,
+          )
+        },
         lpatrec,
       )
     CPatAlias(p, na) =>
@@ -949,10 +962,9 @@ fn pr_patt_gen(
     CPatOr(pl) =>
       ret(
         lev_after => {
-          let pp = (p : @interp.CasesPatternExpr) => @lib.hov(
-            0,
-            pr_patt_gen(flags~, @lib.mt, pr, lev_after, lpattop, p),
-          )
+          let pp = (p : @interp.CasesPatternExpr) => {
+            @lib.hov(0, pr_patt_gen(flags~, @lib.mt, pr, lev_after, lpattop, p))
+          }
           @lib.surround(@lib.hov(0, prlist_with_sep_r(@lib.pr_spcbar, pp, pl)))
         },
         lpator,
@@ -961,11 +973,13 @@ fn pr_patt_gen(
       _,
       { ntn_key: "( _ )", .. },
       More(NtnTypeArg(NtnTypeArgPattern((p, _bk))), tail=Empty),
-      Empty
+      Empty,
     ) =>
       ret(
-        _ => pr_patt_gen(flags~, () => @lib.str("("), pr, no_after, lpattop, p) +
-          @lib.str(")"),
+        _ => {
+          pr_patt_gen(flags~, () => @lib.str("("), pr, no_after, lpattop, p) +
+          @lib.str(")")
+        },
         latom,
       )
     CPatNotation(which, s, l, args) => {
@@ -974,12 +988,18 @@ fn pr_patt_gen(
         @interp.prec_less(l_not, LevelLt(lapp))
       ret(
         lev_after => {
-          let lev_after_ = if no_inner_surrounding { lev_after } else { no_after }
+          let lev_after_ = if no_inner_surrounding {
+            lev_after
+          } else {
+            no_after
+          }
           let strm_not = pr_notation(
             flags~,
             lev_after,
             pr,
-            (prec, style, bk, c) => pr_patt_binder(flags~, pr, prec, style, bk, c),
+            (prec, style, bk, c) => {
+              pr_patt_binder(flags~, pr, prec, style, bk, c)
+            },
             (_, _, _, _) => abort("Assert_failure: Ppconstr.pr_patt"),
             which,
             s,
@@ -1009,11 +1029,13 @@ fn pr_patt_gen(
     CPatPrim(p) => ret(_ => pr_prim_token(p), latom)
     CPatDelimiters(depth, k, p) =>
       ret(
-        _ => pr_delimiters(
-          depth,
-          k,
-          pr_patt_gen(flags~, @lib.mt, pr, Some(1), lsimplepatt, p),
-        ),
+        _ => {
+          pr_delimiters(
+            depth,
+            k,
+            pr_patt_gen(flags~, @lib.mt, pr, Some(1), lsimplepatt, p),
+          )
+        },
         1,
       )
     CPatCast(p, t) =>
@@ -1061,7 +1083,7 @@ fn pr_patt_binder(
 fn pr_patt(
   flags~ : PpFlags,
   pr : PrConstr,
-  lev_after : Int?,
+  lev_after : Int32?,
   inh : @interp.EntryRelativeLevel,
   p : @interp.CasesPatternExpr,
 ) -> @lib.Pp raise {
@@ -1078,10 +1100,12 @@ fn pr_eqn(
   let prhs = pr_sep_com(@lib.spc, c => pr(no_after, ltop, c), rhs)
   let ppl = prlist_with_sep_r(
     @lib.pr_spcbar,
-    (p : @list.List[@interp.CasesPatternExpr]) => @lib.hov(
-      0,
-      prlist_with_sep_r(sep_v, p => pr_patt(flags~, pr, no_after, ltop, p), p),
-    ),
+    (p : @list.List[@interp.CasesPatternExpr]) => {
+      @lib.hov(
+        0,
+        prlist_with_sep_r(sep_v, p => pr_patt(flags~, pr, no_after, ltop, p), p),
+      )
+    },
     pl,
   )
   @lib.spc() +
@@ -1095,10 +1119,12 @@ fn pr_eqn(
 }
 
 ///|
-fn begin_of_binder(l_bi : @interp.LocalBinderExpr) -> Int {
-  let b_loc = (l : @lib.Loc?) => match l {
-    Some(l) => l.unloc().0
-    None => 0
+fn begin_of_binder(l_bi : @interp.LocalBinderExpr) -> Int32 {
+  let b_loc = (l : @lib.Loc?) => {
+    match l {
+      Some(l) => l.unloc().0
+      None => 0
+    }
   }
   match l_bi {
     CLocalDef({ loc, .. }, _, _, _) => b_loc(loc)
@@ -1109,7 +1135,7 @@ fn begin_of_binder(l_bi : @interp.LocalBinderExpr) -> Int {
 }
 
 ///|
-fn begin_of_binders(l : @list.List[@interp.LocalBinderExpr]) -> Int {
+fn begin_of_binders(l : @list.List[@interp.LocalBinderExpr]) -> Int32 {
   match l {
     More(b, tail=_) => begin_of_binder(b)
     _ => 0
@@ -1154,17 +1180,11 @@ fn pr_binder(
             @lib.str("`") +
             surround_impl(
               b_,
-              r +
-              (if t_ {
-                @lib.str("!")
-              } else {
-                @lib.mt()
-              }) +
-              pt,
+              r + (if t_ { @lib.str("!") } else { @lib.mt() }) + pt,
             ),
           )
         }
-        More({ loc, v: Name(id) }, tail=Empty) => {
+        More({ loc, v: Name(id), }, tail=Empty) => {
           let pt = pr(t)
           let pid = pr_lident(@lib.CAst::make(id, loc?))
           @lib.hov(
@@ -1175,11 +1195,7 @@ fn pr_binder(
               pid +
               @lib.str(" : ") +
               r +
-              (if t_ {
-                @lib.str("!")
-              } else {
-                @lib.mt()
-              }) +
+              (if t_ { @lib.str("!") } else { @lib.mt() }) +
               pt,
             ),
           )
@@ -1270,7 +1286,7 @@ fn pr_undelimited_binders(
 ///|
 fn pr_delimited_binders(
   flags~ : PpFlags,
-  kw : (Int) -> @lib.Pp,
+  kw : (Int32) -> @lib.Pp,
   sep : () -> @lib.Pp raise,
   withquote : Bool,
   pr_c : PrConstr,

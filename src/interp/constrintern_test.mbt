@@ -121,9 +121,9 @@ fn cit_match(
       None,
       @list.List(tms.map(t => (t, None, None))),
       @list.List(
-        branches.map(b => @lib.CAst::make(
-          (@list.List(b.0.map(pl => @list.List(pl))), b.1),
-        )),
+        branches.map(b => {
+          @lib.CAst::make((@list.List(b.0.map(pl => @list.List(pl))), b.1))
+        }),
       ),
     ),
   )
@@ -139,11 +139,16 @@ test "constrintern: references and applications" {
   assert_true(@kernel.eq_constr(cit_interp(cit_ref("O")), cit_o()))
   assert_true(@kernel.eq_constr(cit_interp(cit_ref("nat")), it_nat()))
   // CApp
-  let c = cit_interp(cit_app(cit_ref("S"), [cit_app(cit_ref("S"), [cit_ref("O")])]))
+  let c = cit_interp(
+    cit_app(cit_ref("S"), [cit_app(cit_ref("S"), [cit_ref("O")])]),
+  )
   assert_true(@kernel.eq_constr(c, cit_s(cit_s(cit_o()))))
   let c = cit_interp(cit_app(cit_ref("plus_one"), [cit_ref("O")]))
   assert_true(
-    @kernel.eq_constr(c, @kernel.mk_app(@kernel.mk_const(it_plus_one_kn()), [cit_o()])),
+    @kernel.eq_constr(
+      c,
+      @kernel.mk_app(@kernel.mk_const(it_plus_one_kn()), [cit_o()]),
+    ),
   )
   // locate_reference / is_global / intern_reference
   assert_eq(
@@ -200,7 +205,12 @@ test "constrintern: binders" {
   // a let-in binder in a binder list: fun (x : nat) (y := x) => y
   let lam2 = @interp.mk_clambda_n(
     @list.List([
-      CLocalAssum(@list.List([cit_lname("x")]), None, Default(Explicit), cit_ref("nat")),
+      CLocalAssum(
+        @list.List([cit_lname("x")]),
+        None,
+        Default(Explicit),
+        cit_ref("nat"),
+      ),
       CLocalDef(cit_lname("y"), None, cit_ref("x"), None),
     ]),
     cit_ref("y"),
@@ -238,7 +248,11 @@ test "constrintern: holes and implicit arguments" {
   assert_true(@kernel.eq_constr(c, @kernel.mk_app(idi_c, [it_nat(), cit_o()])))
   let env = cit_setup()
   let sigma = @engine.EvarMap::from_env(env)
-  let g = @interp.intern_constr(env, sigma, cit_app(cit_ref("cit_idi"), [cit_ref("O")]))
+  let g = @interp.intern_constr(
+    env,
+    sigma,
+    cit_app(cit_ref("cit_idi"), [cit_ref("O")]),
+  )
   match g.get() {
     GApp(_, More(h, tail=More(_, tail=Empty))) =>
       assert_true(h.get() is GHole(GImplicitArg(_, (1, "A"), _)))
@@ -252,27 +266,39 @@ test "constrintern: holes and implicit arguments" {
     ),
   )
   assert_true(
-    @kernel.eq_constr(cit_interp(expl), @kernel.mk_app(idi_c, [it_nat(), cit_o()])),
+    @kernel.eq_constr(
+      cit_interp(expl),
+      @kernel.mk_app(idi_c, [it_nat(), cit_o()]),
+    ),
   )
   // cit_idi (A := nat) O
   let named = @lib.CAst::make(
     @interp.ConstrExprR::CApp(
       cit_ref("cit_idi"),
       @list.List([
-        (cit_ref("nat"), Some(@lib.CAst::make(@interp.Explicitation::ExplByName("A")))),
+        (
+          cit_ref("nat"),
+          Some(@lib.CAst::make(@interp.Explicitation::ExplByName("A"))),
+        ),
         (cit_ref("O"), None),
       ]),
     ),
   )
   assert_true(
-    @kernel.eq_constr(cit_interp(named), @kernel.mk_app(idi_c, [it_nat(), cit_o()])),
+    @kernel.eq_constr(
+      cit_interp(named),
+      @kernel.mk_app(idi_c, [it_nat(), cit_o()]),
+    ),
   )
   // cit_idi (B := nat) O: wrong argument name
   let wrong = @lib.CAst::make(
     @interp.ConstrExprR::CApp(
       cit_ref("cit_idi"),
       @list.List([
-        (cit_ref("nat"), Some(@lib.CAst::make(@interp.Explicitation::ExplByName("B")))),
+        (
+          cit_ref("nat"),
+          Some(@lib.CAst::make(@interp.Explicitation::ExplByName("B"))),
+        ),
         (cit_ref("O"), None),
       ]),
     ),
@@ -286,8 +312,14 @@ test "constrintern: holes and implicit arguments" {
     @interp.ConstrExprR::CApp(
       cit_ref("cit_idi"),
       @list.List([
-        (cit_ref("nat"), Some(@lib.CAst::make(@interp.Explicitation::ExplByName("A")))),
-        (cit_ref("nat"), Some(@lib.CAst::make(@interp.Explicitation::ExplByName("A")))),
+        (
+          cit_ref("nat"),
+          Some(@lib.CAst::make(@interp.Explicitation::ExplByName("A"))),
+        ),
+        (
+          cit_ref("nat"),
+          Some(@lib.CAst::make(@interp.Explicitation::ExplByName("A"))),
+        ),
         (cit_ref("O"), None),
       ]),
     ),
@@ -306,7 +338,10 @@ test "constrintern: holes and implicit arguments" {
         cit_ref("x"),
       ),
       @list.List([
-        (cit_ref("O"), Some(@lib.CAst::make(@interp.Explicitation::ExplByName("x")))),
+        (
+          cit_ref("O"),
+          Some(@lib.CAst::make(@interp.Explicitation::ExplByName("x"))),
+        ),
       ]),
     ),
   )
@@ -322,7 +357,7 @@ test "constrintern: holes and implicit arguments" {
     sigma,
     cit_hole(),
     it_nat(),
-    flags={ ..@pretyping.all_no_fail_flags, use_typeclasses: NoUseTC },
+    flags={ ..@pretyping.all_no_fail_flags, use_typeclasses: NoUseTC, },
   )
   assert_true(c is Evar(_))
 }
@@ -411,9 +446,14 @@ test "constrintern: pattern matching" {
   assert_eq(pl.length(), 1)
   // an unknown constructor with arguments
   assert_eq(
-    cit_error_of(() => ignore(
-      @interp.intern_pattern(env, cit_pat_cstr("cit_foo", [cit_pat_atom("k")])),
-    )),
+    cit_error_of(() => {
+      ignore(
+        @interp.intern_pattern(
+          env,
+          cit_pat_cstr("cit_foo", [cit_pat_atom("k")]),
+        ),
+      )
+    }),
     "Unknown constructor: cit_foo.",
   )
 }
@@ -476,9 +516,18 @@ test "constrintern: fixpoints" {
   let fix_expr : @interp.FixExpr = (
     @lib.CAst::make("f"),
     None,
-    Some(@lib.CAst::make(@interp.FixpointOrderExprR::CStructRec(@lib.CAst::make("n")))),
+    Some(
+      @lib.CAst::make(
+        @interp.FixpointOrderExprR::CStructRec(@lib.CAst::make("n")),
+      ),
+    ),
     @list.List([
-      CLocalAssum(@list.List([cit_lname("n")]), None, Default(Explicit), cit_ref("nat")),
+      CLocalAssum(
+        @list.List([cit_lname("n")]),
+        None,
+        Default(Explicit),
+        cit_ref("nat"),
+      ),
     ]),
     cit_ref("nat"),
     body,
@@ -543,7 +592,13 @@ test "constrintern: sorts, casts and errors" {
     "Metavariables allowed only in patterns.",
   )
   // in pattern mode it is a pattern variable
-  let g = @interp.intern_gen(WithoutTypeConstraint, env, sigma, pv, pattern_mode=true)
+  let g = @interp.intern_gen(
+    WithoutTypeConstraint,
+    env,
+    sigma,
+    pv,
+    pattern_mode=true,
+  )
   assert_true(g.get() is GPatVar(SecondOrderPatVar("x")))
   // intern_constr_pattern
   let (_, pat) = @interp.intern_constr_pattern(
@@ -565,10 +620,11 @@ test "constrintern: sorts, casts and errors" {
   // check_duplicate
   let q = @library.qualid_of_ident("cit_f")
   assert_eq(
-    cit_error_of(() => @interp.check_duplicate(@list.List([
-      (q, cit_ref("O")),
-      (q, cit_ref("O")),
-    ]))),
+    cit_error_of(() => {
+      @interp.check_duplicate(
+        @list.List([(q, cit_ref("O")), (q, cit_ref("O"))]),
+      )
+    }),
     "This record defines several times the field cit_f.",
   )
 }
@@ -645,7 +701,9 @@ test "constrintern: notations and primitive tokens" {
                 @interp.CasesPatternExprR::CPatNotation(
                   None,
                   ntn,
-                  @list.List([NtnTypeArg(NtnTypeArgPattern((cit_pat_atom("k"), Explicit)))]),
+                  @list.List([
+                    NtnTypeArg(NtnTypeArgPattern((cit_pat_atom("k"), Explicit))),
+                  ]),
                   @list.List([]),
                 ),
               ),
@@ -655,7 +713,10 @@ test "constrintern: notations and primitive tokens" {
       ],
       cit_ref("k"),
     ),
-    ([[@lib.CAst::make(@interp.CasesPatternExprR::CPatAtom(None))]], cit_ref("O")),
+    (
+      [[@lib.CAst::make(@interp.CasesPatternExprR::CPatAtom(None))]],
+      cit_ref("O"),
+    ),
   ])
   let g = @interp.intern_constr(env, sigma, m)
   match g.get() {
@@ -691,9 +752,10 @@ test "constrintern: notations and primitive tokens" {
     g
   }
   let uninterp : @interp.PrimTokenUninterpreter[@bigint.BigInt] = _ => None
-  let uid = @interp.register_bignumeral_interpretation("cit_nat_uid", (
-    interp, uninterp,
-  ))
+  let uid = @interp.register_bignumeral_interpretation(
+    "cit_nat_uid",
+    (interp, uninterp),
+  )
   @interp.enable_prim_token_interpretation({
     pt_local: false,
     pt_scope: "cit_num_scope",
@@ -770,30 +832,54 @@ test "constrintern: contexts and universe declarations" {
     univdecl_qualities: @list.List([]),
     univdecl_extensible_qualities: false,
     univdecl_elim_constraints: @list.List([]),
-    univdecl_instance: @list.List([@lib.CAst::make("cit_u"), @lib.CAst::make("cit_v")]),
+    univdecl_instance: @list.List([
+      @lib.CAst::make("cit_u"),
+      @lib.CAst::make("cit_v"),
+    ]),
     univdecl_extensible_instance: false,
-    univdecl_univ_constraints: @list.List([(CType(@library.qualid_of_ident("cit_u")), Lt, CType(@library.qualid_of_ident("cit_v")))]),
+    univdecl_univ_constraints: @list.List([
+      (
+        CType(@library.qualid_of_ident("cit_u")),
+        Lt,
+        CType(@library.qualid_of_ident("cit_v")),
+      ),
+    ]),
     univdecl_extensible_constraints: false,
   }
   let (sigma2, udecl) = @interp.interp_univ_decl(env, decl)
   assert_eq(udecl.univdecl_instance.length(), 2)
   assert_eq(udecl.univdecl_univ_constraints.length(), 1)
-  let u = @interp.interp_known_level(sigma2, CType(@library.qualid_of_ident("cit_u")))
+  let u = @interp.interp_known_level(
+    sigma2,
+    CType(@library.qualid_of_ident("cit_u")),
+  )
   assert_eq(u, udecl.univdecl_instance[0])
   // undeclared universe
   assert_eq(
-    cit_error_of(() => ignore(
-      @interp.interp_known_level(sigma2, CType(@library.qualid_of_ident("cit_w"))),
-    )),
+    cit_error_of(() => {
+      ignore(
+        @interp.interp_known_level(
+          sigma2,
+          CType(@library.qualid_of_ident("cit_w")),
+        ),
+      )
+    }),
     "Undeclared universe cit_w.",
   )
   // mutual declarations must agree
-  let decl2 = { ..decl, univdecl_instance: @list.List([@lib.CAst::make("cit_w")]) }
+  let decl2 = {
+    ..decl,
+    univdecl_instance: @list.List([@lib.CAst::make("cit_w")]),
+  }
   assert_eq(
-    cit_error_of(() => ignore(
-      @interp.interp_mutual_univ_decl_opt(env, @list.List([Some(decl), Some(decl2)])),
-    )),
+    cit_error_of(() => {
+      ignore(
+        @interp.interp_mutual_univ_decl_opt(
+          env,
+          @list.List([Some(decl), Some(decl2)]),
+        ),
+      )
+    }),
     "Mutual definitions should all have the same universe binders.",
   )
 }
-

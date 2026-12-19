@@ -90,7 +90,10 @@ fn init_fl() -> Unit {
             @lib.str(p) +
             @lib.str(" not found in:") +
             @lib.cut() +
-            @lib.v(0, @lib.prlist_with_sep(@lib.cut, @lib.str, @list.List(paths))) +
+            @lib.v(
+              0,
+              @lib.prlist_with_sep(@lib.cut, @lib.str, @list.List(paths)),
+            ) +
             @lib.fnl() +
             @lib.str(msg),
           ),
@@ -150,8 +153,9 @@ fn findlib_deep_resolve_inner(
   package~ : String,
 ) -> (Array[String], Array[String]) raise {
   let packages = package_deep_ancestors(coqc_predicates, [package])
-  let packages = packages.filter(package => !static_libs().contains(package) &&
-    !find_package(package).linked)
+  let packages = packages.filter(package => {
+    !static_libs().contains(package) && !find_package(package).linked
+  })
   let metas = []
   let mut cmxss : Array[String] = []
   for package in packages {

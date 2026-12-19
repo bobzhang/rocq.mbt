@@ -30,7 +30,7 @@ pub fn PolyFlags::make(
       ),
     )
   }
-  { collapse_sort_variables, univ_poly, cumulative }
+  { collapse_sort_variables, univ_poly, cumulative, }
 }
 
 ///|
@@ -50,7 +50,7 @@ pub fn PolyFlags::default() -> PolyFlags {
 ///|
 /// PolyFlags.of_univ_poly
 pub fn PolyFlags::of_univ_poly(b : Bool) -> PolyFlags {
-  { ..poly_flags_default, univ_poly: b }
+  { ..poly_flags_default, univ_poly: b, }
 }
 
 ///|

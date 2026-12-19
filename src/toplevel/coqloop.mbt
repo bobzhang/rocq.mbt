@@ -80,20 +80,20 @@ pub fn set_coqloop_input(f : () -> Char?) -> Unit {
 /// [Coqloop.input_buffer]: a buffer for the characters read from a
 /// channel. We store the command entered to be able to report errors
 /// without pretty-printing.
-pub struct InputBuffer {
-  priv mut prompt : (@stm.Doc) -> String raise
+struct InputBuffer {
+  mut prompt : (@stm.Doc) -> String raise
   /// buffer of already read characters (UTF-8 bytes)
-  priv mut str : FixedArray[Byte]
+  mut str : FixedArray[Byte]
   /// number of bytes in the buffer
-  priv mut len : Int32
+  mut len : Int32
   /// offsets in [str] of beginning of lines
-  priv mut bols : @list.List[Int32]
+  mut bols : @list.List[Int32]
   /// stream of chars
-  priv mut stream : @gramlib.Stream[Unit, Char]
+  mut stream : @gramlib.Stream[Unit, Char]
   /// stream of tokens
-  priv mut tokens : @parsing.Parsable
+  mut tokens : @parsing.Parsable
   /// stream count of the first char of the buffer
-  priv mut start : Int32
+  mut start : Int32
 }
 
 ///|

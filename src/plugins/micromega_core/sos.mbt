@@ -64,7 +64,7 @@ fn sos_qlt(x : @zarith.Q, y : @zarith.Q) -> Bool {
 
 ///|
 /// [int_of_float] (see the header)
-fn sos_int_of_float(x : Double) -> Int {
+fn sos_int_of_float(x : Double) -> Int32 {
   if x.is_nan() || x.is_inf() {
     0
   } else {
@@ -78,7 +78,7 @@ fn sos_int_of_float(x : Double) -> Int {
 
 ///|
 /// [normalize] of [decimalize]
-fn decimalize_normalize(y : @zarith.Q) -> Int {
+fn decimalize_normalize(y : @zarith.Q) -> Int32 {
   if sos_qlt(y.abs(), sos_q1() / NumQ::ten()) {
     decimalize_normalize(NumQ::ten() * y) - 1
   } else if @zarith.Q::geq(y.abs(), sos_q1()) {
@@ -90,7 +90,7 @@ fn decimalize_normalize(y : @zarith.Q) -> Int {
 
 ///|
 /// [decimalize]: [x] as a decimal string with [d] significant digits
-fn decimalize(d : Int, x : @zarith.Q) -> String raise {
+fn decimalize(d : Int32, x : @zarith.Q) -> String raise {
   if sos_qeq(x, sos_q0()) {
     "0.0"
   } else {
@@ -111,9 +111,9 @@ fn decimalize(d : Int, x : @zarith.Q) -> String raise {
 ///|
 /// [itern]
 fn[A, B] itern(
-  k : Int,
+  k : Int32,
   l : @list.List[A],
-  f : (A, Int, B) -> B raise?,
+  f : (A, Int32, B) -> B raise?,
   a : B,
 ) -> B raise? {
   let mut k = k
@@ -129,7 +129,7 @@ fn[A, B] itern(
 
 ///|
 /// [iter]
-fn[A] iter(mn : (Int, Int), f : (Int, A) -> A raise?, a : A) -> A raise? {
+fn[A] iter(mn : (Int32, Int32), f : (Int32, A) -> A raise?, a : A) -> A raise? {
   let (m, n) = mn
   let mut m = m
   let mut a = a
@@ -146,19 +146,19 @@ fn[A] iter(mn : (Int, Int), f : (Int, A) -> A raise?, a : A) -> A raise? {
 
 ///|
 /// [vector]
-type Vector = (Int, Func[Int, @zarith.Q])
+type Vector = (Int32, Func[Int32, @zarith.Q])
 
 ///|
 /// [matrix]
-type Matrix = ((Int, Int), Func[(Int, Int), @zarith.Q])
+type Matrix = ((Int32, Int32), Func[(Int32, Int32), @zarith.Q])
 
 ///|
 /// [monomial]
-type Monomial = Func[Vname, Int]
+type Monomial = Func[Vname, Int32]
 
 ///|
 /// [Sos.poly]
-pub type Poly = Func[Func[Vname, Int], @zarith.Q]
+pub type Poly = Func[Func[Vname, Int32], @zarith.Q]
 
 // ---------------------------------------------------------------------------
 // Assignment avoiding zeros.
@@ -210,23 +210,26 @@ fn[D, K] is_zero(dv : (D, Func[K, @zarith.Q])) -> Bool {
 
 ///|
 /// [vector_0]
-fn vector_0(n : Int) -> Vector {
+fn vector_0(n : Int32) -> Vector {
   (n, undefined())
 }
 
 ///|
 /// [dim]
-fn dim(v : Vector) -> Int {
+fn dim(v : Vector) -> Int32 {
   v.0
 }
 
 ///|
 /// [vector_const]
-fn vector_const(c : @zarith.Q, n : Int) -> Vector {
+fn vector_const(c : @zarith.Q, n : Int32) -> Vector {
   if sos_qeq(c, sos_q0()) {
     vector_0(n)
   } else {
-    (n, lfold_right((k, a) => fpf_update(k, c, a), int_range(1, n), undefined()))
+    (
+      n,
+      lfold_right((k, a) => fpf_update(k, c, a), int_range(1, n), undefined()),
+    )
   }
 }
 
@@ -245,7 +248,15 @@ fn vector_cmul(c : @zarith.Q, v : Vector) -> Vector {
 /// [vector_of_list]
 fn vector_of_list(l : @list.List[@zarith.Q]) -> Vector raise {
   let n = llength(l)
-  (n, lfold_right2((k, c, a) => fpf_update(k, c, a), int_range(1, n), l, undefined()))
+  (
+    n,
+    lfold_right2(
+      (k, c, a) => fpf_update(k, c, a),
+      int_range(1, n),
+      l,
+      undefined(),
+    ),
+  )
 }
 
 // ---------------------------------------------------------------------------
@@ -254,13 +265,13 @@ fn vector_of_list(l : @list.List[@zarith.Q]) -> Vector raise {
 
 ///|
 /// [matrix_0]
-fn matrix_0(mn : (Int, Int)) -> Matrix {
+fn matrix_0(mn : (Int32, Int32)) -> Matrix {
   (mn, undefined())
 }
 
 ///|
 /// [dimensions]
-fn dimensions(m : Matrix) -> (Int, Int) {
+fn dimensions(m : Matrix) -> (Int32, Int32) {
   m.0
 }
 
@@ -295,12 +306,18 @@ fn matrix_add(m1 : Matrix, m2 : Matrix) -> Matrix raise {
 
 ///|
 /// [row]
-fn row(k : Int, m : Matrix) -> Vector {
+fn row(k : Int32, m : Matrix) -> Vector {
   let (_, j) = dimensions(m)
   (
     j,
     foldl(
-      (a, ij : (Int, Int), c) => if ij.0 == k { fpf_update(ij.1, c, a) } else { a },
+      (a, ij : (Int32, Int32), c) => {
+        if ij.0 == k {
+          fpf_update(ij.1, c, a)
+        } else {
+          a
+        }
+      },
       undefined(),
       m.1,
     ),
@@ -309,12 +326,18 @@ fn row(k : Int, m : Matrix) -> Vector {
 
 ///|
 /// [column]
-fn column(k : Int, m : Matrix) -> Vector {
+fn column(k : Int32, m : Matrix) -> Vector {
   let (i, _) = dimensions(m)
   (
     i,
     foldl(
-      (a, ij : (Int, Int), c) => if ij.1 == k { fpf_update(ij.0, c, a) } else { a },
+      (a, ij : (Int32, Int32), c) => {
+        if ij.1 == k {
+          fpf_update(ij.0, c, a)
+        } else {
+          a
+        }
+      },
       undefined(),
       m.1,
     ),
@@ -352,13 +375,13 @@ fn monomial_mul(m1 : Monomial, m2 : Monomial) -> Monomial {
 
 ///|
 /// [monomial_degree]
-fn monomial_degree(x : Vname, m : Monomial) -> Int {
+fn monomial_degree(x : Vname, m : Monomial) -> Int32 {
   tryapplyd(m, x, 0)
 }
 
 ///|
 /// [monomial_multidegree]
-fn monomial_multidegree(m : Monomial) -> Int {
+fn monomial_multidegree(m : Monomial) -> Int32 {
   foldl((a, _, k) => k + a, 0, m)
 }
 
@@ -459,7 +482,7 @@ fn poly_square(p : Poly) -> Poly {
 
 ///|
 /// [Sos.poly_pow]
-pub fn poly_pow(p : Poly, k : Int) -> Poly {
+pub fn poly_pow(p : Poly, k : Int32) -> Poly {
   if k == 0 {
     poly_const(sos_q1())
   } else if k == 1 {
@@ -476,13 +499,13 @@ pub fn poly_pow(p : Poly, k : Int) -> Poly {
 
 ///|
 /// [degree]
-fn degree(x : Vname, p : Poly) -> Int {
+fn degree(x : Vname, p : Poly) -> Int32 {
   foldl((a, m, _) => sos_max_int(monomial_degree(x, m), a), 0, p)
 }
 
 ///|
 /// [multidegree]
-fn multidegree(p : Poly) -> Int {
+fn multidegree(p : Poly) -> Int32 {
   foldl((a, m, _) => sos_max_int(monomial_multidegree(m), a), 0, p)
 }
 
@@ -498,7 +521,7 @@ fn poly_variables(p : Poly) -> @list.List[Vname] {
 
 ///|
 /// [humanorder_varpow]
-fn humanorder_varpow(xk1 : (Vname, Int), xk2 : (Vname, Int)) -> Bool {
+fn humanorder_varpow(xk1 : (Vname, Int32), xk2 : (Vname, Int32)) -> Bool {
   let (x1, k1) = xk1
   let (x2, k2) = xk2
   let c = @clib.CString::compare(x1, x2)
@@ -508,7 +531,10 @@ fn humanorder_varpow(xk1 : (Vname, Int), xk2 : (Vname, Int)) -> Bool {
 ///|
 /// [humanorder_monomial]
 fn humanorder_monomial(m1 : Monomial, m2 : Monomial) -> Bool {
-  fn ord(l1 : @list.List[(Vname, Int)], l2 : @list.List[(Vname, Int)]) -> Bool {
+  fn ord(
+    l1 : @list.List[(Vname, Int32)],
+    l2 : @list.List[(Vname, Int32)],
+  ) -> Bool {
     match (l1, l2) {
       (_, Empty) => true
       (Empty, _) => false
@@ -533,7 +559,7 @@ fn string_of_vname(v : Vname) -> String {
 
 ///|
 /// [string_of_varpow]
-fn string_of_varpow(x : Vname, k : Int) -> String {
+fn string_of_varpow(x : Vname, k : Int32) -> String {
   if k == 1 {
     string_of_vname(x)
   } else {
@@ -548,7 +574,9 @@ fn string_of_monomial(m : Monomial) -> String {
     "1"
   } else {
     let vps = lfold_right(
-      (xk : (Vname, Int), a) => @list.List::cons(string_of_varpow(xk.0, xk.1), a),
+      (xk : (Vname, Int32), a) => {
+        @list.List::cons(string_of_varpow(xk.0, xk.1), a)
+      },
       sort(humanorder_varpow, graph(m)),
       @list.List([]),
     )
@@ -576,10 +604,9 @@ pub fn string_of_poly(p : Poly) -> String {
     "<<0>>"
   } else {
     let cms = sort(
-      (mc1 : (Monomial, @zarith.Q), mc2 : (Monomial, @zarith.Q)) => humanorder_monomial(
-        mc1.0,
-        mc2.0,
-      ),
+      (mc1 : (Monomial, @zarith.Q), mc2 : (Monomial, @zarith.Q)) => {
+        humanorder_monomial(mc1.0, mc2.0)
+      },
       graph(p),
     )
     let s = lfold_left(
@@ -637,29 +664,36 @@ fn sdpa_of_vector(v : Vector) -> String raise {
 
 ///|
 /// [sdpa_of_matrix]
-fn sdpa_of_matrix(k : Int, m : Matrix) -> String raise {
+fn sdpa_of_matrix(k : Int32, m : Matrix) -> String raise {
   let pfx = k.to_string() + " 1 "
   let ms = foldr(
-    (ij : (Int, Int), c, a) => if ij.0 > ij.1 {
-      a
-    } else {
-      @list.List::cons((ij, c), a)
+    (ij : (Int32, Int32), c, a) => {
+      if ij.0 > ij.1 {
+        a
+      } else {
+        @list.List::cons((ij, c), a)
+      }
     },
     m.1,
     @list.List([]),
   )
   let mss = sort(
-    (x : ((Int, Int), @zarith.Q), y : ((Int, Int), @zarith.Q)) => increasing(
-      (p : ((Int, Int), @zarith.Q)) => p.0,
-      x,
-      y,
-    ),
+    (x : ((Int32, Int32), @zarith.Q), y : ((Int32, Int32), @zarith.Q)) => {
+      increasing((p : ((Int32, Int32), @zarith.Q)) => p.0, x, y)
+    },
     ms,
   )
   lfold_right(
-    (ijc : ((Int, Int), @zarith.Q), a) => {
+    (ijc : ((Int32, Int32), @zarith.Q), a) => {
       let ((i, j), c) = ijc
-      pfx + i.to_string() + " " + j.to_string() + " " + decimalize(20, c) + "\n" + a
+      pfx +
+      i.to_string() +
+      " " +
+      j.to_string() +
+      " " +
+      decimalize(20, c) +
+      "\n" +
+      a
     },
     mss,
     "",
@@ -675,10 +709,21 @@ fn sdpa_of_matrix(k : Int, m : Matrix) -> String raise {
 
 ///|
 /// [sdpa_of_problem]
-fn sdpa_of_problem(comment : String, obj : Vector, mats : @list.List[Matrix]) -> String raise {
+fn sdpa_of_problem(
+  comment : String,
+  obj : Vector,
+  mats : @list.List[Matrix],
+) -> String raise {
   let m = llength(mats) - 1
   let (n, _) = dimensions(lhd(mats))
-  "\"" + comment + "\"\n" + m.to_string() + "\n" + "1\n" + n.to_string() + "\n" +
+  "\"" +
+  comment +
+  "\"\n" +
+  m.to_string() +
+  "\n" +
+  "1\n" +
+  n.to_string() +
+  "\n" +
   sdpa_of_vector(obj) +
   lfold_right2(
     (k, m, a) => sdpa_of_matrix(k - 1, m) + a,
@@ -700,35 +745,39 @@ type SosParser[A] = (@list.List[String]) -> (A, @list.List[String]) raise
 /// [decimal]
 let decimal : SosParser[@zarith.Q] = {
   let numeral : SosParser[String] = some(c => isnum(c))
-  let decimalint : SosParser[@zarith.Q] = parser_map(atleast(1, numeral), s => @zarith.Q::of_string(
-    implode(s),
-  ))
-  let decimalfrac : SosParser[@zarith.Q] = parser_map(atleast(1, numeral), s => @zarith.Q::of_string(
-      implode(s),
-    ) /
-    NumQ::pow10(llength(s)))
+  let decimalint : SosParser[@zarith.Q] = parser_map(atleast(1, numeral), s => {
+    @zarith.Q::of_string(implode(s))
+  })
+  let decimalfrac : SosParser[@zarith.Q] = parser_map(atleast(1, numeral), s => {
+    @zarith.Q::of_string(implode(s)) / NumQ::pow10(llength(s))
+  })
   let decimalsig : SosParser[@zarith.Q] = parser_map(
     parser_seq(
       decimalint,
       possibly(parser_map(parser_seq(a("."), decimalfrac), x => x.1)),
     ),
-    hx => match hx {
-      (h, More(x, tail=Empty)) => h + x
-      (h, _) => h
+    hx => {
+      match hx {
+        (h, More(x, tail=Empty)) => h + x
+        (h, _) => h
+      }
     },
   )
-  let signed = (prs : SosParser[@zarith.Q]) => parser_or(
-    parser_map(parser_seq(a("-"), prs), x => -x.1),
-    parser_or(parser_map(parser_seq(a("+"), prs), x => x.1), prs),
-  )
+  let signed = (prs : SosParser[@zarith.Q]) => {
+    parser_or(
+      parser_map(parser_seq(a("-"), prs), x => -x.1),
+      parser_or(parser_map(parser_seq(a("+"), prs), x => x.1), prs),
+    )
+  }
   let exponent : SosParser[@zarith.Q] = parser_map(
     parser_seq(parser_or(a("e"), a("E")), signed(decimalint)),
     x => x.1,
   )
-  parser_map(parser_seq(signed(decimalsig), possibly(exponent)), hx => match
-    hx {
-    (h, More(x, tail=Empty)) => h * NumQ::power(10, x)
-    (h, _) => h
+  parser_map(parser_seq(signed(decimalsig), possibly(exponent)), hx => {
+    match hx {
+      (h, More(x, tail=Empty)) => h * NumQ::power(10, x)
+      (h, _) => h
+    }
   })
 }
 
@@ -754,7 +803,10 @@ let csdpoutput : SosParser[Vector] = {
   parser_map(
     parser_seq(
       parser_map(
-        parser_seq(decimal, many(parser_map(parser_seq(a(" "), decimal), x => x.1))),
+        parser_seq(
+          decimal,
+          many(parser_map(parser_seq(a(" "), decimal), x => x.1)),
+        ),
         ht => @list.List::cons(ht.0, ht.1),
       ),
       parser_seq(parser_seq(a(" "), a("\n")), ignore),
@@ -802,13 +854,13 @@ let csdp_params : String = csdp_default_parameters
 
 ///|
 /// [Sys.command] (see the header)
-let sos_sys_command : Ref[(String) -> Int] = Ref(_ => 127)
+let sos_sys_command : Ref[(String) -> Int32] = Ref(_ => 127)
 
 ///|
 /// Not in upstream: sets the function running the shell commands of the
 /// SOS code (OCaml's [Sys.command]: the command line, run by the shell, to
 /// its exit status), which run CSDP. The default returns 127.
-pub fn set_sos_sys_command(f : (String) -> Int) -> Unit {
+pub fn set_sos_sys_command(f : (String) -> Int32) -> Unit {
   sos_sys_command.val = f
 }
 
@@ -821,7 +873,9 @@ fn csdp_files(
   dbg : Bool,
 ) -> (String, String, String) raise {
   let input_file = sos_temp_file("sos", ".dat-s")
-  let output_file = input_file.clamped_view(start=0, end=input_file.length() - 6).to_owned() +
+  let output_file = input_file
+    .clamped_view(start=0, end=input_file.length() - 6)
+    .to_owned() +
     ".out"
   let params_file = sos_filename_concat(temp_path(), "param.csdp")
   file_of_string(input_file, problem())
@@ -838,7 +892,11 @@ fn csdp_files(
 
 ///|
 /// [run_csdp] (non-block)
-fn run_csdp(dbg : Bool, obj : Vector, mats : @list.List[Matrix]) -> (Int, Vector) raise {
+fn run_csdp(
+  dbg : Bool,
+  obj : Vector,
+  mats : @list.List[Matrix],
+) -> (Int32, Vector) raise {
   let (input_file, output_file, cmd) = csdp_files(
     () => sdpa_of_problem("", obj, mats),
     dbg,
@@ -947,8 +1005,8 @@ fn linear_program_basic(a : Matrix) -> Bool raise {
 ///|
 /// [in_convex_hull]
 fn in_convex_hull(
-  pts : @list.List[@list.List[Int]],
-  pt : @list.List[Int],
+  pts : @list.List[@list.List[Int32]],
+  pt : @list.List[Int32],
 ) -> Bool raise {
   let pts1 = @list.List::cons(
     @list.List::cons(1, pt),
@@ -963,13 +1021,19 @@ fn in_convex_hull(
     itern(
       1,
       pts2,
-      (pts, j, acc) => itern(
-        1,
-        pts,
-        (x, i, acc) => fpf_update((i, j), @zarith.Q::of_int(x), acc),
-        acc,
+      (pts, j, acc) => {
+        itern(
+          1,
+          pts,
+          (x, i, acc) => fpf_update((i, j), @zarith.Q::of_int(x), acc),
+          acc,
+        )
+      },
+      iter(
+        (1, n),
+        (i, acc) => fpf_update((v + i, i + 1), sos_q1(), acc),
+        undefined(),
       ),
-      iter((1, n), (i, acc) => fpf_update((v + i, i + 1), sos_q1(), acc), undefined()),
     ),
   )
   linear_program_basic(mat)
@@ -981,7 +1045,9 @@ fn in_convex_hull(
 
 ///|
 /// [augment1] of [minimal_convex_hull]
-fn augment1(l : @list.List[@list.List[Int]]) -> @list.List[@list.List[Int]] raise {
+fn augment1(
+  l : @list.List[@list.List[Int32]],
+) -> @list.List[@list.List[Int32]] raise {
   match l {
     Empty => abort("assert false")
     More(m, tail=ms) =>
@@ -996,8 +1062,8 @@ fn augment1(l : @list.List[@list.List[Int]]) -> @list.List[@list.List[Int]] rais
 ///|
 /// [minimal_convex_hull]
 fn minimal_convex_hull(
-  mons : @list.List[@list.List[Int]],
-) -> @list.List[@list.List[Int]] raise {
+  mons : @list.List[@list.List[Int32]],
+) -> @list.List[@list.List[Int32]] raise {
   let augment = (m, ms) => funpow(3, augment1, @list.List::cons(m, ms))
   let hd = lhd(mons)
   let mons1 = lfold_right(augment, ltl(mons), @list.List([hd]))
@@ -1010,7 +1076,10 @@ fn minimal_convex_hull(
 
 ///|
 /// [equation_cmul]
-fn[K] equation_cmul(c : @zarith.Q, eq : Func[K, @zarith.Q]) -> Func[K, @zarith.Q] {
+fn[K] equation_cmul(
+  c : @zarith.Q,
+  eq : Func[K, @zarith.Q],
+) -> Func[K, @zarith.Q] {
   if sos_qeq(c, sos_q0()) {
     Func::Empty
   } else {
@@ -1115,12 +1184,14 @@ fn newton_polytope(pol : Poly) -> @list.List[Monomial] raise {
   let mons1 = minimal_convex_hull(mons)
   let all1 = lfilter(m => in_convex_hull(mons1, lmap(x => 2 * x, m)), all)
   lmap(
-    m => lfold_right2(
-      (v, i, a) => if i == 0 { a } else { fpf_update(v, i, a) },
-      vars,
-      m,
-      monomial_1(),
-    ),
+    m => {
+      lfold_right2(
+        (v, i, a) => if i == 0 { a } else { fpf_update(v, i, a) },
+        vars,
+        m,
+        monomial_1(),
+      )
+    },
     all1.rev(),
   )
 }
@@ -1158,15 +1229,19 @@ fn diag(m : Matrix) -> @list.List[(@zarith.Q, Vector)] raise {
         (n, n),
         iter(
           (i + 1, n),
-          (j, acc) => iter(
-            (i + 1, n),
-            (k, acc) => fpf_update_nz(
-              (j, k),
-              element(mi, (j, k)) - element(v, j) * element(v1, k),
+          (j, acc) => {
+            iter(
+              (i + 1, n),
+              (k, acc) => {
+                fpf_update_nz(
+                  (j, k),
+                  element(mi, (j, k)) - element(v, j) * element(v1, k),
+                  acc,
+                )
+              },
               acc,
-            ),
-            acc,
-          ),
+            )
+          },
           undefined(),
         ),
       )
@@ -1193,15 +1268,31 @@ fn deration(
     let adj = (cl : (@zarith.Q, Vector)) => {
       let (c, l) = cl
       let a = @zarith.Q::make(
-        foldl((a, _, c : @zarith.Q) => NumZ::lcm(a, c.den()), @zarith.z_one(), l.1),
-        foldl((a, _, c : @zarith.Q) => @zarith.z_gcd(a, c.num()), @zarith.z_zero(), l.1),
+        foldl(
+          (a, _, c : @zarith.Q) => NumZ::lcm(a, c.den()),
+          @zarith.z_one(),
+          l.1,
+        ),
+        foldl(
+          (a, _, c : @zarith.Q) => @zarith.z_gcd(a, c.num()),
+          @zarith.z_zero(),
+          l.1,
+        ),
       )
       (c / (a * a), mapa(x => a * x, l))
     }
     let d1 = lmap(adj, d)
     let a = @zarith.Q::make(
-      lfold_right((x : (@zarith.Q, Vector), acc) => NumZ::lcm(x.0.den(), acc), d1, @zarith.z_one()),
-      lfold_right((x : (@zarith.Q, Vector), acc) => @zarith.z_gcd(x.0.num(), acc), d1, @zarith.z_zero()),
+      lfold_right(
+        (x : (@zarith.Q, Vector), acc) => NumZ::lcm(x.0.den(), acc),
+        d1,
+        @zarith.z_one(),
+      ),
+      lfold_right(
+        (x : (@zarith.Q, Vector), acc) => @zarith.z_gcd(x.0.num(), acc),
+        d1,
+        @zarith.z_zero(),
+      ),
     )
     (sos_q1() / a, lmap((cl : (@zarith.Q, Vector)) => (a * cl.0, cl.1), d1))
   }
@@ -1213,7 +1304,10 @@ fn deration(
 
 ///|
 /// [enumerate_monomials]
-fn enumerate_monomials(d : Int, vars : @list.List[Vname]) -> @list.List[Monomial] raise {
+fn enumerate_monomials(
+  d : Int32,
+  vars : @list.List[Vname],
+) -> @list.List[Monomial] raise {
   if d < 0 {
     @list.List([])
   } else if d == 0 {
@@ -1224,10 +1318,7 @@ fn enumerate_monomials(d : Int, vars : @list.List[Vname]) -> @list.List[Monomial
     let alts = lmap(
       k => {
         let oths = enumerate_monomials(d - k, ltl(vars))
-        lmap(
-          ks => if k == 0 { ks } else { fpf_update(lhd(vars), k, ks) },
-          oths,
-        )
+        lmap(ks => if k == 0 { ks } else { fpf_update(lhd(vars), k, ks) }, oths)
       },
       int_range(0, d),
     )
@@ -1244,7 +1335,7 @@ fn enumerate_monomials(d : Int, vars : @list.List[Vname]) -> @list.List[Monomial
 ///|
 /// [enumerate_products]
 fn enumerate_products(
-  d : Int,
+  d : Int32,
   pols : @list.List[(Poly, Positivstellensatz)],
 ) -> @list.List[(Poly, Positivstellensatz)] {
   if d == 0 {
@@ -1261,7 +1352,9 @@ fn enumerate_products(
         } else {
           // [@]'s arguments are evaluated right to left (no effect here)
           let r = lmap(
-            (qc : (Poly, Positivstellensatz)) => (poly_mul(p, qc.0), Product(b, qc.1)),
+            (qc : (Poly, Positivstellensatz)) => {
+              (poly_mul(p, qc.0), Product(b, qc.1))
+            },
             enumerate_products(d - e, ps),
           )
           lappend(enumerate_products(d, ps), r)
@@ -1283,15 +1376,17 @@ fn[K : SosKey] epoly_pmul(
   acc : Func[Monomial, Func[K, @zarith.Q]],
 ) -> Func[Monomial, Func[K, @zarith.Q]] {
   foldl(
-    (a, m1, c) => foldl(
-      (b, m2, e) => {
-        let m = monomial_mul(m1, m2)
-        let es = tryapplyd(b, m, undefined())
-        fpf_update(m, equation_add(equation_cmul(c, e), es), b)
-      },
-      a,
-      q,
-    ),
+    (a, m1, c) => {
+      foldl(
+        (b, m2, e) => {
+          let m = monomial_mul(m1, m2)
+          let es = tryapplyd(b, m, undefined())
+          fpf_update(m, equation_add(equation_cmul(c, e), es), b)
+        },
+        a,
+        q,
+      )
+    },
     acc,
     p,
   )
@@ -1303,7 +1398,9 @@ fn[K : SosKey] epoly_pmul(
 
 ///|
 /// [epoly_of_poly]
-fn epoly_of_poly(p : Poly) -> Func[Monomial, Func[(Int, Int, Int), @zarith.Q]] {
+fn epoly_of_poly(
+  p : Poly,
+) -> Func[Monomial, Func[(Int32, Int32, Int32), @zarith.Q]] {
   foldl(
     (a, m, c : @zarith.Q) => fpf_update(m, fpf_single((0, 0, 0), -c), a),
     undefined(),
@@ -1318,32 +1415,41 @@ fn epoly_of_poly(p : Poly) -> Func[Monomial, Func[(Int, Int, Int), @zarith.Q]] {
 ///|
 /// [sdpa_of_blockdiagonal]
 fn sdpa_of_blockdiagonal(
-  k : Int,
-  m : Func[(Int, Int, Int), @zarith.Q],
+  k : Int32,
+  m : Func[(Int32, Int32, Int32), @zarith.Q],
 ) -> String raise {
   let pfx = k.to_string() + " "
   let ents = foldl(
-    (a, bij : (Int, Int, Int), c) => if bij.1 > bij.2 {
-      a
-    } else {
-      @list.List::cons((bij, c), a)
+    (a, bij : (Int32, Int32, Int32), c) => {
+      if bij.1 > bij.2 {
+        a
+      } else {
+        @list.List::cons((bij, c), a)
+      }
     },
     @list.List([]),
     m,
   )
   let entss = sort(
-    (x : ((Int, Int, Int), @zarith.Q), y : ((Int, Int, Int), @zarith.Q)) => increasing(
-      (p : ((Int, Int, Int), @zarith.Q)) => p.0,
-      x,
-      y,
-    ),
+    (
+      x : ((Int32, Int32, Int32), @zarith.Q),
+      y : ((Int32, Int32, Int32), @zarith.Q),
+    ) => increasing((p : ((Int32, Int32, Int32), @zarith.Q)) => p.0, x, y),
     ents,
   )
   lfold_right(
-    (bijc : ((Int, Int, Int), @zarith.Q), a) => {
+    (bijc : ((Int32, Int32, Int32), @zarith.Q), a) => {
       let ((b, i, j), c) = bijc
-      pfx + b.to_string() + " " + i.to_string() + " " + j.to_string() + " " +
-      decimalize(20, c) + "\n" + a
+      pfx +
+      b.to_string() +
+      " " +
+      i.to_string() +
+      " " +
+      j.to_string() +
+      " " +
+      decimalize(20, c) +
+      "\n" +
+      a
     },
     entss,
     "",
@@ -1358,14 +1464,20 @@ fn sdpa_of_blockdiagonal(
 /// [sdpa_of_blockproblem]
 fn sdpa_of_blockproblem(
   comment : String,
-  nblocks : Int,
-  blocksizes : @list.List[Int],
+  nblocks : Int32,
+  blocksizes : @list.List[Int32],
   obj : Vector,
-  mats : @list.List[Func[(Int, Int, Int), @zarith.Q]],
+  mats : @list.List[Func[(Int32, Int32, Int32), @zarith.Q]],
 ) -> String raise {
   let m = llength(mats) - 1
-  "\"" + comment + "\"\n" + m.to_string() + "\n" + nblocks.to_string() + "\n" +
-  sos_string_concat(" ", lmap((x : Int) => x.to_string(), blocksizes)) +
+  "\"" +
+  comment +
+  "\"\n" +
+  m.to_string() +
+  "\n" +
+  nblocks.to_string() +
+  "\n" +
+  sos_string_concat(" ", lmap((x : Int32) => x.to_string(), blocksizes)) +
   "\n" +
   sdpa_of_vector(obj) +
   lfold_right2(
@@ -1384,11 +1496,11 @@ fn sdpa_of_blockproblem(
 /// [run_csdp] (block version)
 fn run_csdp_block(
   dbg : Bool,
-  nblocks : Int,
-  blocksizes : @list.List[Int],
+  nblocks : Int32,
+  blocksizes : @list.List[Int32],
   obj : Vector,
-  mats : @list.List[Func[(Int, Int, Int), @zarith.Q]],
-) -> (Int, Vector) raise {
+  mats : @list.List[Func[(Int32, Int32, Int32), @zarith.Q]],
+) -> (Int32, Vector) raise {
   let (input_file, output_file, cmd) = csdp_files(
     () => sdpa_of_blockproblem("", nblocks, blocksizes, obj, mats),
     dbg,
@@ -1406,10 +1518,10 @@ fn run_csdp_block(
 ///|
 /// [csdp] (block version)
 fn csdp_block(
-  nblocks : Int,
-  blocksizes : @list.List[Int],
+  nblocks : Int32,
+  blocksizes : @list.List[Int32],
   obj : Vector,
-  mats : @list.List[Func[(Int, Int, Int), @zarith.Q]],
+  mats : @list.List[Func[(Int32, Int32, Int32), @zarith.Q]],
 ) -> Vector raise {
   let (rv, res) = run_csdp_block(debugging.val, nblocks, blocksizes, obj, mats)
   if rv == 1 || rv == 2 {
@@ -1429,9 +1541,9 @@ fn csdp_block(
 ///|
 /// [bmatrix_add]
 fn bmatrix_add(
-  m1 : Func[(Int, Int, Int), @zarith.Q],
-  m2 : Func[(Int, Int, Int), @zarith.Q],
-) -> Func[(Int, Int, Int), @zarith.Q] {
+  m1 : Func[(Int32, Int32, Int32), @zarith.Q],
+  m2 : Func[(Int32, Int32, Int32), @zarith.Q],
+) -> Func[(Int32, Int32, Int32), @zarith.Q] {
   combine((x, y) => x + y, x => sos_qeq(x, sos_q0()), m1, m2)
 }
 
@@ -1439,8 +1551,8 @@ fn bmatrix_add(
 /// [bmatrix_cmul]
 fn bmatrix_cmul(
   c : @zarith.Q,
-  bm : Func[(Int, Int, Int), @zarith.Q],
-) -> Func[(Int, Int, Int), @zarith.Q] {
+  bm : Func[(Int32, Int32, Int32), @zarith.Q],
+) -> Func[(Int32, Int32, Int32), @zarith.Q] {
   if sos_qeq(c, sos_q0()) {
     undefined()
   } else {
@@ -1451,8 +1563,8 @@ fn bmatrix_cmul(
 ///|
 /// [bmatrix_neg]
 fn bmatrix_neg(
-  bm : Func[(Int, Int, Int), @zarith.Q],
-) -> Func[(Int, Int, Int), @zarith.Q] {
+  bm : Func[(Int32, Int32, Int32), @zarith.Q],
+) -> Func[(Int32, Int32, Int32), @zarith.Q] {
   bmatrix_cmul(@zarith.Q::minus_one(), bm)
 }
 
@@ -1463,17 +1575,19 @@ fn bmatrix_neg(
 ///|
 /// [blocks]
 fn blocks(
-  blocksizes : @list.List[Int],
-  bm : Func[(Int, Int, Int), @zarith.Q],
+  blocksizes : @list.List[Int32],
+  bm : Func[(Int32, Int32, Int32), @zarith.Q],
 ) -> @list.List[Matrix] raise {
   lmap(
-    (bsb0 : (Int, Int)) => {
+    (bsb0 : (Int32, Int32)) => {
       let (bs, b0) = bsb0
       let m = foldl(
-        (a, bij : (Int, Int, Int), c) => if bij.0 == b0 {
-          fpf_update((bij.1, bij.2), c, a)
-        } else {
-          a
+        (a, bij : (Int32, Int32, Int32), c) => {
+          if bij.0 == b0 {
+            fpf_update((bij.1, bij.2), c, a)
+          } else {
+            a
+          }
         },
         undefined(),
         bm,
@@ -1486,7 +1600,7 @@ fn blocks(
 
 ///|
 /// OCaml's [max] on integers
-fn sos_max_int(x : Int, y : Int) -> Int {
+fn sos_max_int(x : Int32, y : Int32) -> Int32 {
   if x >= y {
     x
   } else {

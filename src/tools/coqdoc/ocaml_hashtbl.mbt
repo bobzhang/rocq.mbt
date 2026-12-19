@@ -12,7 +12,7 @@
 // observable use MoonBit maps.
 
 ///|
-fn caml_hash_mix(h : UInt, d : UInt) -> UInt {
+fn caml_hash_mix(h : UInt32, d : UInt32) -> UInt32 {
   let mut d = d * 0xcc9e2d51U
   d = (d << 15) | (d >> 17)
   d = d * 0x1b873593U
@@ -22,7 +22,7 @@ fn caml_hash_mix(h : UInt, d : UInt) -> UInt {
 }
 
 ///|
-fn caml_hash_final(h : UInt) -> Int {
+fn caml_hash_final(h : UInt32) -> Int32 {
   let mut h = h ^ (h >> 16)
   h = h * 0x85ebca6bU
   h = h ^ (h >> 13)
@@ -33,9 +33,9 @@ fn caml_hash_final(h : UInt) -> Int {
 
 ///|
 /// [Hashtbl.hash s] for a string (a byte string).
-fn caml_hash_string(s : String) -> Int {
+fn caml_hash_string(s : String) -> Int32 {
   let len = s.length()
-  let b = (i : Int) => bch(s, i).to_int().reinterpret_as_uint()
+  let b = (i : Int32) => bch(s, i).to_int().reinterpret_as_uint()
   let mut h = 0U
   let mut i = 0
   while i + 4 <= len {
@@ -56,7 +56,7 @@ fn caml_hash_string(s : String) -> Int {
 ///|
 /// [Hashtbl.hash n] for an immediate value (an integer, a constant
 /// constructor of index [n]): the tagged value [2n+1] is mixed.
-fn caml_hash_int(n : Int) -> Int {
+fn caml_hash_int(n : Int32) -> Int32 {
   let d = n.to_int64() * 2L + 1L
   let x = ((d >> 32) ^ (d >> 63) ^ d).to_int().reinterpret_as_uint()
   caml_hash_final(caml_hash_mix(0U, x))
@@ -66,22 +66,22 @@ fn caml_hash_int(n : Int) -> Int {
 /// An OCaml hash table (see the header).
 priv struct OHashtbl[K, V] {
   mut data : Array[Array[(K, V)]]
-  mut size : Int
-  hash : (K) -> Int
+  mut size : Int32
+  hash : (K) -> Int32
 }
 
 ///|
 /// [Hashtbl.create n]
-fn[K, V] OHashtbl::create(n : Int, hash : (K) -> Int) -> OHashtbl[K, V] {
+fn[K, V] OHashtbl::create(n : Int32, hash : (K) -> Int32) -> OHashtbl[K, V] {
   let mut s = 16
   while s < n {
     s = s * 2
   }
-  { data: Array::makei(s, _ => []), size: 0, hash }
+  { data: Array::makei(s, _ => []), size: 0, hash, }
 }
 
 ///|
-fn[K, V] OHashtbl::index(self : OHashtbl[K, V], k : K) -> Int {
+fn[K, V] OHashtbl::index(self : OHashtbl[K, V], k : K) -> Int32 {
   (self.hash)(k) & (self.data.length() - 1)
 }
 
@@ -161,4 +161,3 @@ fn[K, V, A] OHashtbl::fold(
   }
   acc
 }
-

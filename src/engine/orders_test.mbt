@@ -8,7 +8,11 @@ test "orders: pr_sort_context prints qvars and levels in OCaml order" {
   )
   let ctx : @engine.SortContextSet = {
     qvars: @sorted_set.SortedSet([QUnif("a", 2), QUnif("b", 1)]),
-    levels: @sorted_set.SortedSet([@kernel.Level::set(), @kernel.Level::make_var(0), top1]),
+    levels: @sorted_set.SortedSet([
+      @kernel.Level::set(),
+      @kernel.Level::make_var(0),
+      top1,
+    ]),
     csts: @kernel.empty_pconstraints,
   }
   let printer : @engine.SortPrinter = {

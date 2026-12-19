@@ -94,9 +94,9 @@ let grammar : @gramlib.Grammar[KeywordState, Tok, TokPattern, LexerState] = @gra
 ///|
 /// Injection of the values of type [T] into gramlib's universal values,
 /// and projection back.
-pub struct Codec[T] {
-  priv inj : (T) -> @gramlib.Obj
-  priv prj : (@gramlib.Obj) -> T
+struct Codec[T] {
+  inj : (T) -> @gramlib.Obj
+  prj : (@gramlib.Obj) -> T
 }
 
 ///|
@@ -140,14 +140,14 @@ pub struct Rule[S, A, R] {
 
 ///|
 /// ['a Production.t]
-pub struct Production[R] {
-  priv make : (Codec[R]) -> @gramlib.Production[TokPattern]
+struct Production[R] {
+  make : (Codec[R]) -> @gramlib.Production[TokPattern]
 }
 
 ///|
 /// ['a Rules.t]
-pub struct Rules[R] {
-  priv make : (Codec[R]) -> @gramlib.Rules[TokPattern]
+struct Rules[R] {
+  make : (Codec[R]) -> @gramlib.Rules[TokPattern]
 }
 
 ///|
@@ -450,8 +450,8 @@ fn[A] dyn_create(registry : @clib.DynRegistry, s : String) -> @clib.DynTag[A] {
 ///|
 /// [GramState.t]: auxiliary state of the grammar (an extensible record).
 /// Not marshallable.
-pub struct GramState {
-  priv map : @sorted_map.SortedMap[Int32, @clib.Dyn]
+struct GramState {
+  map : @sorted_map.SortedMap[Int32, @clib.Dyn]
 }
 
 ///|
@@ -742,8 +742,8 @@ pub fn[T] Procq::grammar_extend(
 ///|
 /// [extend_rule] ([ExtendRule : 'a Entry.t * 'a extend_statement ->
 /// extend_rule]).
-pub struct ExtendRule {
-  priv apply : (Bool, GState) -> GState raise
+struct ExtendRule {
+  apply : (Bool, GState) -> GState raise
 }
 
 ///|
@@ -792,9 +792,9 @@ pub(all) struct EntryExtension[A, B] {
 
 ///|
 /// [('a,'b) entry_command]: type of synchronized entry creation.
-pub struct EntryCommand[A, B] {
-  priv tag : @clib.DynTag[A]
-  priv interp : EntryExtension[A, B]
+struct EntryCommand[A, B] {
+  tag : @clib.DynTag[A]
+  interp : EntryExtension[A, B]
 }
 
 ///|
@@ -831,8 +831,8 @@ fn[A, B] extend_entry_sync(cmd : EntryCommand[A, B], data : A) -> Unit raise {
 
 ///|
 /// [Parsable.t]
-pub struct Parsable {
-  priv pa : @gramlib.Parsable[KeywordState, Tok, LexerState]
+struct Parsable {
+  pa : @gramlib.Parsable[KeywordState, Tok, LexerState]
 }
 
 ///|

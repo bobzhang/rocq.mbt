@@ -24,7 +24,7 @@ fn[A] t2intern_tl(l : @list.List[A]) -> @list.List[A] {
 
 ///|
 /// [List.nth]
-fn[A] t2intern_nth(l : @list.List[A], n : Int) -> A {
+fn[A] t2intern_nth(l : @list.List[A], n : Int32) -> A {
   match l.nth(n) {
     Some(x) => x
     None => abort("Tac2intern: List.nth")
@@ -50,7 +50,7 @@ fn[A, B, C] t2intern_map2(
 
 ///|
 /// [List.filteri (fun j' _ -> not (Int.equal j j'))]
-fn[A] t2intern_remove_nth(l : @list.List[A], j : Int) -> @list.List[A] {
+fn[A] t2intern_remove_nth(l : @list.List[A], j : Int32) -> @list.List[A] {
   let res = []
   for i, x in l {
     if i != j {
@@ -149,15 +149,15 @@ fn t2intern_make_ctor(
   ctyp : @kernel.KerName?,
   tdata : GlbAlgType,
   is_const : Bool,
-  n : Int,
+  n : Int32,
 ) -> CtorDataForPatterns {
   let cnargs = if is_const {
     0
   } else {
     fn find(
-      n : Int,
-      l : @list.List[(@lib.UserWarn?, String, @list.List[GlbTypexpr[Int]])],
-    ) -> Int {
+      n : Int32,
+      l : @list.List[(@lib.UserWarn?, String, @list.List[GlbTypexpr[Int32]])],
+    ) -> Int32 {
       match l {
         Empty => abort("Tac2intern.make_ctor: assertion failed")
         More((_, _, Empty), tail=rem) => find(n, rem)
@@ -172,12 +172,12 @@ fn t2intern_make_ctor(
 
     find(n, tdata.galg_constructors)
   }
-  { ctyp, cindx: Closed(n), cnargs }
+  { ctyp, cindx: Closed(n), cnargs, }
 }
 
 ///|
 /// [make_int_example ints]
-fn t2intern_make_int_example(ints : @sorted_set.SortedSet[Int]) -> Int {
+fn t2intern_make_int_example(ints : @sorted_set.SortedSet[Int32]) -> Int32 {
   let mut i = 0
   while ints.contains(i) {
     i += 1
@@ -187,7 +187,9 @@ fn t2intern_make_int_example(ints : @sorted_set.SortedSet[Int]) -> Int {
 
 ///|
 /// [make_string_example strings]
-fn t2intern_make_string_example(strings : @sorted_set.SortedSet[String]) -> String {
+fn t2intern_make_string_example(
+  strings : @sorted_set.SortedSet[String],
+) -> String {
   let mut s = ""
   while strings.contains(s) {
     s = s + "*"
@@ -230,7 +232,7 @@ fn t2intern_make_atom_example(l : @list.List[T2internGeneralizedCtor]) -> Atom {
 /// list are from the same type t.
 fn t2intern_missing_ctors_from(
   env : TypingEnv,
-  t : GlbTypexpr[Int],
+  t : GlbTypexpr[Int32],
   ctors : @list.List[T2internGeneralizedCtor],
 ) -> T2internMaybeMissingCtors raise {
   match ctors {
@@ -270,7 +272,7 @@ fn t2intern_missing_ctors_from(
           }
           let fold = (
             is_const : Bool,
-            i : Int,
+            i : Int32,
             acc : (
               @list.List[CtorDataForPatterns],
               @list.List[CtorDataForPatterns],
@@ -308,41 +310,37 @@ fn t2intern_missing_ctors_from(
 /// [specialized_types env ts ctor]
 fn t2intern_specialized_types(
   env : TypingEnv,
-  ts : @list.List[GlbTypexpr[Int]],
+  ts : @list.List[GlbTypexpr[Int32]],
   ctor : T2internGeneralizedCtor,
-) -> @list.List[GlbTypexpr[Int]] raise {
+) -> @list.List[GlbTypexpr[Int32]] raise {
   match ts {
     Empty => abort("Tac2intern.specialized_types: assertion failed")
     More(t, tail=rest) => {
       let argts = match ctor {
         AtomCtor(_) => @list.List([])
         OtherCtor({ ctyp: None, cnargs: n, .. }) => {
-          let argts = @list.List(
-            Array::makei(n, _ => GTypVar(fresh_id(env))),
-          )
+          let argts = @list.List(Array::makei(n, _ => GTypVar(fresh_id(env))))
           typing_env_unify(env, t, GTypRef(Tuple(n), argts))
           argts
         }
         OtherCtor({ cindx: Open(kn), .. }) => {
           let data = interp_constructor(kn)
           let subst = Array::makei(data.cdata_prms, _ => fresh_id(env))
-          let substf = (i : Int) => GTypVar(subst[i])
+          let substf = (i : Int32) => GTypVar(subst[i])
           let types = data.cdata_args.map(t => typing_env_subst_type(substf, t))
-          let targs = @list.List(
-            Array::makei(data.cdata_prms, substf),
-          )
+          let targs = @list.List(Array::makei(data.cdata_prms, substf))
           let ans = GTypRef(Other(data.cdata_type), targs)
           typing_env_unify(env, t, ans)
           types
         }
-        OtherCtor({ ctyp: Some(ctyp), cnargs, cindx: Closed(i) }) => {
+        OtherCtor({ ctyp: Some(ctyp), cnargs, cindx: Closed(i), }) => {
           let (ntargs, tdata) = interp_type(ctyp)
           match tdata {
             GTydOpn | GTydDef(_) =>
               abort("Tac2intern.specialized_types: assertion failed")
             GTydRec(tdata) => {
               let subst = Array::makei(ntargs, _ => fresh_id(env))
-              let substf = (i : Int) => GTypVar(subst[i])
+              let substf = (i : Int32) => GTypVar(subst[i])
               let types = tdata.map(f => typing_env_subst_type(substf, f.2))
               let targs = @list.List(Array::makei(ntargs, substf))
               let ans = GTypRef(Other(ctyp), targs)
@@ -360,7 +358,7 @@ fn t2intern_specialized_types(
               })
               let (_, _, argts) = t2intern_nth(ctors, i)
               let subst = Array::makei(ntargs, _ => fresh_id(env))
-              let substf = (i : Int) => GTypVar(subst[i])
+              let substf = (i : Int32) => GTypVar(subst[i])
               let types = argts.map(t => typing_env_subst_type(substf, t))
               let targs = @list.List(Array::makei(ntargs, substf))
               let ans = GTypRef(Other(ctyp), targs)
@@ -378,36 +376,38 @@ fn t2intern_specialized_types(
 ///|
 /// [specialized_multi_matrix (patsP, patsQ, patsR) ctor]
 fn[Q, R] t2intern_specialized_multi_matrix(
-  pats : (
-    @list.List[@list.List[T2internWipPat]],
-    @list.List[Q],
-    @list.List[R],
-  ),
+  pats : (@list.List[@list.List[T2internWipPat]], @list.List[Q], @list.List[R]),
   ctor : T2internGeneralizedCtor,
 ) -> (@list.List[@list.List[T2internWipPat]], @list.List[Q], @list.List[R]) {
   let (patsP, patsQ, patsR) = pats
-  let same_atom = (atm : Atom, atm_ : Atom) => match (atm, atm_) {
-    (AtmInt(i), AtmInt(j)) => i == j
-    (AtmStr(i), AtmStr(j)) => i == j
-    (AtmInt(_), AtmStr(_)) | (AtmStr(_), AtmInt(_)) =>
-      // by typing
-      abort("Tac2intern.specialized_multi_matrix: assertion failed")
+  let same_atom = (atm : Atom, atm_ : Atom) => {
+    match (atm, atm_) {
+      (AtmInt(i), AtmInt(j)) => i == j
+      (AtmStr(i), AtmStr(j)) => i == j
+      (AtmInt(_), AtmStr(_)) | (AtmStr(_), AtmInt(_)) =>
+        // by typing
+        abort("Tac2intern.specialized_multi_matrix: assertion failed")
+    }
   }
-  let same_ctor_indx = (i : CtorIndx, j : CtorIndx) => match (i, j) {
-    (Closed(i), Closed(j)) => i == j
-    (Open(kn), Open(kn_)) => kn == kn_
-    (Closed(_), Open(_)) | (Open(_), Closed(_)) => false
+  let same_ctor_indx = (i : CtorIndx, j : CtorIndx) => {
+    match (i, j) {
+      (Closed(i), Closed(j)) => i == j
+      (Open(kn), Open(kn_)) => kn == kn_
+      (Closed(_), Open(_)) | (Open(_), Closed(_)) => false
+    }
   }
   let same_ctor = (
     ctor : T2internGeneralizedCtor,
     ctor_ : T2internGeneralizedCtor,
-  ) => match (ctor, ctor_) {
-    (AtomCtor(atm), AtomCtor(atm_)) => same_atom(atm, atm_)
-    (OtherCtor(ctor), OtherCtor(ctor_)) =>
-      ctor.cnargs == ctor_.cnargs && same_ctor_indx(ctor.cindx, ctor_.cindx)
-    (AtomCtor(_), OtherCtor(_)) | (OtherCtor(_), AtomCtor(_)) =>
-      // by typing
-      abort("Tac2intern.specialized_multi_matrix: assertion failed")
+  ) => {
+    match (ctor, ctor_) {
+      (AtomCtor(atm), AtomCtor(atm_)) => same_atom(atm, atm_)
+      (OtherCtor(ctor), OtherCtor(ctor_)) =>
+        ctor.cnargs == ctor_.cnargs && same_ctor_indx(ctor.cindx, ctor_.cindx)
+      (AtomCtor(_), OtherCtor(_)) | (OtherCtor(_), AtomCtor(_)) =>
+        // by typing
+        abort("Tac2intern.specialized_multi_matrix: assertion failed")
+    }
   }
   fn special_row(
     rowP : @list.List[T2internWipPat],
@@ -510,9 +510,9 @@ fn t2intern_lift_interned_pat_r(p : T2internWipPatR) -> PartialPatR {
 /// is row i)
 fn t2intern_missing_matches(
   env : TypingEnv,
-  ts : @list.List[GlbTypexpr[Int]],
+  ts : @list.List[GlbTypexpr[Int32]],
   pats : @list.List[@list.List[T2internWipPat]],
-  n : Int,
+  n : Int32,
 ) -> @list.List[PartialPat]? raise {
   match n {
     0 =>
@@ -580,9 +580,9 @@ fn t2intern_missing_matches(
 /// [specialized_missing_matches env ts pats n ctors]
 fn t2intern_specialized_missing_matches(
   env : TypingEnv,
-  ts : @list.List[GlbTypexpr[Int]],
+  ts : @list.List[GlbTypexpr[Int32]],
   pats : @list.List[@list.List[T2internWipPat]],
-  n : Int,
+  n : Int32,
   ctors : @list.List[CtorDataForPatterns],
 ) -> @list.List[PartialPat]? raise {
   match ctors {
@@ -614,7 +614,7 @@ fn t2intern_specialized_missing_matches(
 /// [check_no_missing_pattern env t pats]
 fn t2intern_check_no_missing_pattern(
   env : TypingEnv,
-  t : GlbTypexpr[Int],
+  t : GlbTypexpr[Int32],
   pats : @list.List[T2internWipPat],
 ) -> Unit raise {
   match
@@ -661,15 +661,15 @@ fn t2intern_combine_utilities(
     match u {
       (_, None) => (false, useless_locs)
       (loc, Some(Useless)) =>
-        (all_useless, @list.List::cons(@list.List::singleton(loc), useless_locs))
+        (
+          all_useless,
+          @list.List::cons(@list.List::singleton(loc), useless_locs),
+        )
       (_, Some(PartiallyUseless(locs))) =>
         (false, @list.List::cons(locs, useless_locs))
     }
   }
-  let (all_useless, useless_locs) = us.fold(
-    init=(true, @list.List([])),
-    fold,
-  )
+  let (all_useless, useless_locs) = us.fold(init=(true, @list.List([])), fold)
   if useless_locs.is_empty() {
     None
   } else if all_useless {
@@ -683,7 +683,7 @@ fn t2intern_combine_utilities(
 /// [simple_utility env ts pats q]
 fn t2intern_simple_utility(
   env : TypingEnv,
-  ts : @list.List[GlbTypexpr[Int]],
+  ts : @list.List[GlbTypexpr[Int32]],
   pats : @list.List[@list.List[T2internWipPat]],
   q : @list.List[T2internWipPat],
 ) -> Bool raise {
@@ -716,12 +716,9 @@ fn t2intern_simple_utility(
           )
         }
         WPatOr(ps) =>
-          ps.any(p => t2intern_simple_utility(
-            env,
-            ts,
-            pats,
-            @list.List::cons(p, q),
-          ))
+          ps.any(p => {
+            t2intern_simple_utility(env, ts, pats, @list.List::cons(p, q))
+          })
         WPatVar(_) => {
           let root_ctors = t2intern_map_append(
             t2intern_root_ctors,
@@ -735,9 +732,7 @@ fn t2intern_simple_utility(
                   env,
                   t2intern_specialized_types(env, ts, gctor),
                   t2intern_specialized_matrix(pats, gctor),
-                  @list.List::repeat(ctor.cnargs, t2intern_catchall()).concat(
-                    q,
-                  ),
+                  @list.List::repeat(ctor.cnargs, t2intern_catchall()).concat(q),
                 )
               })
             Missing(_) =>
@@ -764,9 +759,9 @@ type T2internMatrix = @list.List[@list.List[T2internWipPat]]
 fn t2intern_utility(
   env : TypingEnv,
   t : (
-    @list.List[GlbTypexpr[Int]],
-    @list.List[GlbTypexpr[Int]],
-    @list.List[GlbTypexpr[Int]],
+    @list.List[GlbTypexpr[Int32]],
+    @list.List[GlbTypexpr[Int32]],
+    @list.List[GlbTypexpr[Int32]],
   ),
   prefix : (T2internMatrix, T2internMatrix, T2internMatrix),
   pqr : (
@@ -905,7 +900,7 @@ let t2intern_warn_redundant_pattern : @lib.WarnMsg[Bool] = @lib.CWarnings::creat
 /// [check_redundant_clauses env t pats]
 fn t2intern_check_redundant_clauses(
   env : TypingEnv,
-  t : GlbTypexpr[Int],
+  t : GlbTypexpr[Int32],
   pats : @list.List[T2internWipPat],
 ) -> Unit raise {
   let mut prefix : T2internMatrix = @list.List([])
@@ -949,7 +944,8 @@ fn t2intern_to_patexpr(
 ) -> T2internGlbPatexpr raise T2internHardCase {
   match pat.v {
     WPatVar(na) => GEPatVar(na)
-    WPatRef(ctor, pl) => GEPatRef(ctor, pl.map(p => t2intern_to_patexpr(env, p)))
+    WPatRef(ctor, pl) =>
+      GEPatRef(ctor, pl.map(p => t2intern_to_patexpr(env, p)))
     WPatAtm(_) | WPatOr(_) | WPatAs(_) => raise T2internHardCase
   }
 }
@@ -1019,7 +1015,7 @@ fn[A] t2intern_get_branch(o : A?) -> A {
 fn t2intern_to_simple_case(
   env : TypingEnv,
   loc? : @lib.Loc,
-  et : (GlbTacexpr, GlbTypexpr[Int]),
+  et : (GlbTacexpr, GlbTypexpr[Int32]),
   pl : @list.List[(T2internWipPat, GlbTacexpr)],
 ) -> GlbTacexpr raise {
   let (e, t) = et
@@ -1053,7 +1049,8 @@ fn t2intern_to_simple_case(
       }
       let const_ : Array[GlbTacexpr?] = Array::make(nconst, None)
       let nonconst : Array[(Array[@kernel.Name], GlbTacexpr)?] = Array::make(
-        nnonconst, None,
+        nnonconst,
+        None,
       )
       for branch in pl {
         let (pat, br) = branch
@@ -1085,9 +1082,11 @@ fn t2intern_to_simple_case(
               // Open in PKind_variant is forbidden by typing
               Open(_) => abort("Tac2intern.to_simple_case: assertion failed")
             }
-            let get_id = (pat : T2internWipPat) => match pat.v {
-              WPatVar(na) => na
-              _ => t2intern_todo()
+            let get_id = (pat : T2internWipPat) => {
+              match pat.v {
+                WPatVar(na) => na
+                _ => t2intern_todo()
+              }
             }
             let ids = args.map(get_id)
             if args.is_empty() {
@@ -1130,9 +1129,11 @@ fn t2intern_to_simple_case(
                 (map, def)
               }
               GEPatRef(knc, args) => {
-                let get = (p : T2internGlbPatexpr) => match p {
-                  GEPatVar(na) => na
-                  GEPatRef(_) => t2intern_todo()
+                let get = (p : T2internGlbPatexpr) => {
+                  match p {
+                    GEPatVar(na) => na
+                    GEPatRef(_) => t2intern_todo()
+                  }
                 }
                 let knc = match knc.cindx {
                   Open(knc) => knc
@@ -1153,7 +1154,7 @@ fn t2intern_to_simple_case(
       }
 
       let (map, def) = intern_branch(@sorted_map.SortedMap::empty(), pl)
-      GTacWth({ opn_match: e, opn_branch: map, opn_default: def })
+      GTacWth({ opn_match: e, opn_branch: map, opn_default: def, })
     }
   }
 }

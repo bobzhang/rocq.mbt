@@ -34,12 +34,12 @@
 
 ///|
 /// [Vect.var_]
-pub type VectVar = Int
+pub type VectVar = Int32
 
 ///|
 /// [Vect.mono]
 pub(all) struct VectMono {
-  var_ : Int
+  var_ : Int32
   coe : @zarith.Q
 }
 
@@ -84,27 +84,27 @@ pub fn Vect::equal(v1 : Vect, v2 : Vect) -> Bool {
 
 ///|
 /// [Vect.hash] (see the header)
-pub fn Vect::hash_vect(v : Vect) -> Int {
+pub fn Vect::hash_vect(v : Vect) -> Int32 {
   v.0.fold(init=0, (i, m) => i + (m.var_ * 31 + m.coe.hash_q()))
 }
 
 ///|
-pub impl Eq for Vect with equal(self, other) {
+pub impl Eq for Vect with fn equal(self, other) {
   Vect::equal(self, other)
 }
 
 ///|
-pub impl Compare for Vect with compare(self, other) {
+pub impl Compare for Vect with fn compare(self, other) {
   Vect::compare(self, other)
 }
 
 ///|
-pub impl Hash for Vect with hash_combine(self, hasher) {
+pub impl Hash for Vect with fn hash_combine(self, hasher) {
   hasher.combine_int(Vect::hash_vect(self))
 }
 
 ///|
-pub impl Show for Vect with output(self, logger) {
+pub impl Show for Vect with fn output(self, logger) {
   let o = StringBuilder()
   Vect::pp(o, self)
   logger.write_string(o.to_string())
@@ -121,7 +121,7 @@ pub fn Vect::null() -> Vect {
 pub fn Vect::is_null(v : Vect) -> Bool {
   match v.0 {
     Empty => true
-    More({ var_: 0, coe: x }, tail=Empty) if @zarith.Q::zero().equal(x) => true
+    More({ var_: 0, coe: x, }, tail=Empty) if @zarith.Q::zero().equal(x) => true
     _ => false
   }
 }
@@ -129,11 +129,11 @@ pub fn Vect::is_null(v : Vect) -> Bool {
 ///|
 /// [pp_var_num]
 fn vect_pp_var_num(
-  pp_var : (StringBuilder, Int) -> Unit raise?,
+  pp_var : (StringBuilder, Int32) -> Unit raise?,
   o : StringBuilder,
   m : VectMono,
 ) -> Unit raise? {
-  let { var_: v, coe: n } = m
+  let { var_: v, coe: n, } = m
   if v == 0 {
     if @zarith.Q::zero().equal(n) {
       ()
@@ -157,11 +157,11 @@ fn vect_pp_var_num(
 ///|
 /// [pp_var_num_smt]
 fn vect_pp_var_num_smt(
-  pp_var : (StringBuilder, Int) -> Unit,
+  pp_var : (StringBuilder, Int32) -> Unit,
   o : StringBuilder,
   m : VectMono,
 ) -> Unit {
-  let { var_: v, coe: n } = m
+  let { var_: v, coe: n, } = m
   let pp_num = (o : StringBuilder, _q : @zarith.Q) => {
     let nn = n.num()
     let dn = n.den()
@@ -199,7 +199,7 @@ fn vect_pp_var_num_smt(
 ///|
 /// [Vect.pp_gen]
 pub fn Vect::pp_gen(
-  pp_var : (StringBuilder, Int) -> Unit raise?,
+  pp_var : (StringBuilder, Int32) -> Unit raise?,
   o : StringBuilder,
   v : Vect,
 ) -> Unit raise? {
@@ -216,7 +216,7 @@ pub fn Vect::pp_gen(
 
 ///|
 /// [pp_var]
-fn vect_pp_var(o : StringBuilder, v : Int) -> Unit {
+fn vect_pp_var(o : StringBuilder, v : Int32) -> Unit {
   o.write_string("x\{v}")
 }
 
@@ -240,12 +240,12 @@ pub fn Vect::pp_smt(o : StringBuilder, v : Vect) -> Unit {
 ///|
 /// [Vect.from_list]
 pub fn Vect::from_list(l : @list.List[@zarith.Q]) -> Vect {
-  fn xfrom_list(i : Int, l : @list.List[@zarith.Q]) -> @list.List[VectMono] {
+  fn xfrom_list(i : Int32, l : @list.List[@zarith.Q]) -> @list.List[VectMono] {
     match l {
       Empty => @list.List([])
       More(e, tail=l) =>
         if !e.equal(@zarith.Q::zero()) {
-          xfrom_list(i + 1, l).prepend({ var_: i, coe: e })
+          xfrom_list(i + 1, l).prepend({ var_: i, coe: e, })
         } else {
           xfrom_list(i + 1, l)
         }
@@ -258,21 +258,21 @@ pub fn Vect::from_list(l : @list.List[@zarith.Q]) -> Vect {
 ///|
 /// [cons]
 fn vect_cons(
-  i : Int,
+  i : Int32,
   v : @zarith.Q,
   rst : @list.List[VectMono],
 ) -> @list.List[VectMono] {
   if v.equal(@zarith.Q::zero()) {
     rst
   } else {
-    rst.prepend({ var_: i, coe: v })
+    rst.prepend({ var_: i, coe: v, })
   }
 }
 
 ///|
 /// [Vect.update]
 pub fn Vect::update(
-  i : Int,
+  i : Int32,
   f : (@zarith.Q) -> @zarith.Q raise?,
   t : Vect,
 ) -> Vect raise? {
@@ -297,7 +297,7 @@ pub fn Vect::update(
 
 ///|
 /// [Vect.set]
-pub fn Vect::set(i : Int, n : @zarith.Q, t : Vect) -> Vect {
+pub fn Vect::set(i : Int32, n : @zarith.Q, t : Vect) -> Vect {
   fn set(t : @list.List[VectMono]) -> @list.List[VectMono] {
     match t {
       Empty => vect_cons(i, n, @list.List([]))
@@ -323,7 +323,7 @@ pub fn Vect::cst(n : @zarith.Q) -> Vect {
   if n.equal(@zarith.Q::zero()) {
     Vect(@list.List([]))
   } else {
-    Vect(@list.singleton({ var_: 0, coe: n }))
+    Vect(@list.singleton({ var_: 0, coe: n, }))
   }
 }
 
@@ -335,7 +335,7 @@ pub fn Vect::mul(z : @zarith.Q, t : Vect) -> Vect {
   } else if z.equal(@zarith.Q::one()) {
     t
   } else {
-    Vect(t.0.map(m => { var_: m.var_, coe: z * m.coe }))
+    Vect(t.0.map(m => { var_: m.var_, coe: z * m.coe, }))
   }
 }
 
@@ -343,7 +343,7 @@ pub fn Vect::mul(z : @zarith.Q, t : Vect) -> Vect {
 /// [Vect.div]
 pub fn Vect::div(z : @zarith.Q, t : Vect) -> Vect {
   if !z.equal(@zarith.Q::one()) {
-    Vect(t.0.map(m => { var_: m.var_, coe: m.coe / z }))
+    Vect(t.0.map(m => { var_: m.var_, coe: m.coe / z, }))
   } else {
     t
   }
@@ -352,7 +352,7 @@ pub fn Vect::div(z : @zarith.Q, t : Vect) -> Vect {
 ///|
 /// [Vect.uminus]
 pub fn Vect::uminus(t : Vect) -> Vect {
-  Vect(t.0.map(m => { var_: m.var_, coe: m.coe.neg() }))
+  Vect(t.0.map(m => { var_: m.var_, coe: m.coe.neg(), }))
 }
 
 ///|
@@ -369,7 +369,7 @@ fn vect_add_list(
         if @zarith.Q::zero().equal(s) {
           vect_add_list(l1, l2)
         } else {
-          vect_add_list(l1, l2).prepend({ var_: m1.var_, coe: s })
+          vect_add_list(l1, l2).prepend({ var_: m1.var_, coe: s, })
         }
       } else if cmp < 0 {
         vect_add_list(l1, ve2).prepend(m1)
@@ -403,12 +403,18 @@ fn vect_xmul_add(
         if @zarith.Q::zero().equal(s) {
           vect_xmul_add(n1, l1, n2, l2)
         } else {
-          vect_xmul_add(n1, l1, n2, l2).prepend({ var_: m1.var_, coe: s })
+          vect_xmul_add(n1, l1, n2, l2).prepend({ var_: m1.var_, coe: s, })
         }
       } else if cmp < 0 {
-        vect_xmul_add(n1, l1, n2, ve2).prepend({ var_: m1.var_, coe: n1 * m1.coe })
+        vect_xmul_add(n1, l1, n2, ve2).prepend({
+          var_: m1.var_,
+          coe: n1 * m1.coe,
+        })
       } else {
-        vect_xmul_add(n1, ve1, n2, l2).prepend({ var_: m2.var_, coe: n2 * m2.coe })
+        vect_xmul_add(n1, ve1, n2, l2).prepend({
+          var_: m2.var_,
+          coe: n2 * m2.coe,
+        })
       }
     }
   }
@@ -432,7 +438,7 @@ pub fn Vect::mul_add(
 ///|
 /// [Vect.compare]: [Mutils.Cmp.compare_list] of the lexical order on
 /// (variable, coefficient).
-pub fn Vect::compare(v1 : Vect, v2 : Vect) -> Int {
+pub fn Vect::compare(v1 : Vect, v2 : Vect) -> Int32 {
   @micromega_core.Cmp::compare_list(
     (x : VectMono, y : VectMono) => {
       let c = x.var_.compare(y.var_)
@@ -449,9 +455,12 @@ pub fn Vect::compare(v1 : Vect, v2 : Vect) -> Int {
 
 ///|
 /// [tail v vect]
-fn vect_tail(v : Int, vect : @list.List[VectMono]) -> (@zarith.Q, @list.List[VectMono])? {
+fn vect_tail(
+  v : Int32,
+  vect : @list.List[VectMono],
+) -> (@zarith.Q, @list.List[VectMono])? {
   let mut l = vect
-  while l is More({ var_: vp, coe: vl }, tail=vectp) {
+  while l is More({ var_: vp, coe: vl, }, tail=vectp) {
     let c = vp.compare(v)
     if c == 0 {
       return Some((vl, l)) // Ok, found
@@ -466,7 +475,7 @@ fn vect_tail(v : Int, vect : @list.List[VectMono]) -> (@zarith.Q, @list.List[Vec
 
 ///|
 /// [Vect.get]
-pub fn Vect::get(v : Int, vect : Vect) -> @zarith.Q {
+pub fn Vect::get(v : Int32, vect : Vect) -> @zarith.Q {
   match vect_tail(v, vect.0) {
     None => @zarith.Q::zero()
     Some((vl, _)) => vl
@@ -486,23 +495,23 @@ pub fn Vect::is_constant(v : Vect) -> Bool {
 /// [Vect.get_cst]
 pub fn Vect::get_cst(vect : Vect) -> @zarith.Q {
   match vect.0 {
-    More({ var_: 0, coe: v }, ..) => v
+    More({ var_: 0, coe: v, }, ..) => v
     _ => @zarith.Q::zero()
   }
 }
 
 ///|
 /// [Vect.choose]
-pub fn Vect::choose(v : Vect) -> (Int, @zarith.Q, Vect)? {
+pub fn Vect::choose(v : Vect) -> (Int32, @zarith.Q, Vect)? {
   match v.0 {
     Empty => None
-    More({ var_: vr, coe: vl }, tail=rst) => Some((vr, vl, Vect(rst)))
+    More({ var_: vr, coe: vl, }, tail=rst) => Some((vr, vl, Vect(rst)))
   }
 }
 
 ///|
 /// [Vect.fresh]
-pub fn Vect::fresh(v : Vect) -> Int {
+pub fn Vect::fresh(v : Vect) -> Int32 {
   let mut l = v.0
   while true {
     match l {
@@ -516,7 +525,7 @@ pub fn Vect::fresh(v : Vect) -> Int {
 
 ///|
 /// [Vect.variables]
-pub fn Vect::variables(v : Vect) -> @sorted_set.SortedSet[Int] {
+pub fn Vect::variables(v : Vect) -> @sorted_set.SortedSet[Int32] {
   v.0.fold(init=@sorted_set.SortedSet::empty(), (acc, m) => acc.insert(m.var_))
 }
 
@@ -524,14 +533,14 @@ pub fn Vect::variables(v : Vect) -> @sorted_set.SortedSet[Int] {
 /// [Vect.decomp_cst]
 pub fn Vect::decomp_cst(v : Vect) -> (@zarith.Q, Vect) {
   match v.0 {
-    More({ var_: 0, coe: vl }, tail=v) => (vl, Vect(v))
+    More({ var_: 0, coe: vl, }, tail=v) => (vl, Vect(v))
     _ => (@zarith.Q::zero(), v)
   }
 }
 
 ///|
 /// [Vect.decomp_fst]
-pub fn Vect::decomp_fst(v : Vect) -> ((Int, @zarith.Q), Vect) {
+pub fn Vect::decomp_fst(v : Vect) -> ((Int32, @zarith.Q), Vect) {
   match v.0 {
     Empty => ((0, @zarith.Q::zero()), Vect(@list.List([])))
     More(x, tail=v) => ((x.var_, x.coe), Vect(v))
@@ -540,10 +549,10 @@ pub fn Vect::decomp_fst(v : Vect) -> ((Int, @zarith.Q), Vect) {
 
 ///|
 /// [Vect.subst]
-pub fn Vect::subst(vr : Int, e : Vect, v : Vect) -> Vect {
+pub fn Vect::subst(vr : Int32, e : Vect, v : Vect) -> Vect {
   match v.0 {
     Empty => Vect(@list.List([]))
-    More({ var_: x, coe: n }, tail=vp) => {
+    More({ var_: x, coe: n, }, tail=vp) => {
       let c = vr.compare(x)
       if c == 0 {
         Vect::mul_add(n, e, @zarith.Q::one(), Vect(vp))
@@ -551,7 +560,7 @@ pub fn Vect::subst(vr : Int, e : Vect, v : Vect) -> Vect {
         v
       } else {
         Vect::add(
-          Vect(@list.singleton({ var_: x, coe: n })),
+          Vect(@list.singleton({ var_: x, coe: n, })),
           Vect::subst(vr, e, Vect(vp)),
         )
       }
@@ -562,7 +571,7 @@ pub fn Vect::subst(vr : Int, e : Vect, v : Vect) -> Vect {
 ///|
 /// [Vect.fold]
 pub fn[A] Vect::fold(
-  f : (A, Int, @zarith.Q) -> A raise?,
+  f : (A, Int32, @zarith.Q) -> A raise?,
   acc : A,
   v : Vect,
 ) -> A raise? {
@@ -571,9 +580,12 @@ pub fn[A] Vect::fold(
 
 ///|
 /// [Vect.find]
-pub fn[C] Vect::find(p : (Int, @zarith.Q) -> C? raise?, v : Vect) -> C? raise? {
+pub fn[C] Vect::find(
+  p : (Int32, @zarith.Q) -> C? raise?,
+  v : Vect,
+) -> C? raise? {
   let mut l = v.0
-  while l is More({ var_: v, coe: n }, tail=vp) {
+  while l is More({ var_: v, coe: n, }, tail=vp) {
     match p(v, n) {
       None => l = vp
       Some(r) => return Some(r)
@@ -584,20 +596,23 @@ pub fn[C] Vect::find(p : (Int, @zarith.Q) -> C? raise?, v : Vect) -> C? raise? {
 
 ///|
 /// [Vect.for_all]
-pub fn Vect::for_all(p : (Int, @zarith.Q) -> Bool raise?, l : Vect) -> Bool raise? {
+pub fn Vect::for_all(
+  p : (Int32, @zarith.Q) -> Bool raise?,
+  l : Vect,
+) -> Bool raise? {
   l.0.all(m => p(m.var_, m.coe))
 }
 
 ///|
 /// [Vect.decr_var]
-pub fn Vect::decr_var(i : Int, v : Vect) -> Vect {
-  Vect(v.0.map(x => { var_: x.var_ - i, coe: x.coe }))
+pub fn Vect::decr_var(i : Int32, v : Vect) -> Vect {
+  Vect(v.0.map(x => { var_: x.var_ - i, coe: x.coe, }))
 }
 
 ///|
 /// [Vect.incr_var]
-pub fn Vect::incr_var(i : Int, v : Vect) -> Vect {
-  Vect(v.0.map(x => { var_: x.var_ + i, coe: x.coe }))
+pub fn Vect::incr_var(i : Int32, v : Vect) -> Vect {
+  Vect(v.0.map(x => { var_: x.var_ + i, coe: x.coe, }))
 }
 
 ///|
@@ -624,7 +639,11 @@ pub fn Vect::gcd(v : Vect) -> @bigint.BigInt {
 /// [Vect.normalise]
 pub fn Vect::normalise(v : Vect) -> Vect {
   let ppcm = Vect::fold(
-    (c, _, n) => @micromega_core.NumZ::ppcm(c, n.den()) catch { _ => abort("unreachable") },
+    (c, _, n) => {
+      @micromega_core.NumZ::ppcm(c, n.den()) catch {
+        _ => abort("unreachable")
+      }
+    },
     @zarith.z_one(),
     v,
   )
@@ -654,13 +673,16 @@ pub fn Vect::exists2(
   p : (@zarith.Q, @zarith.Q) -> Bool raise?,
   vect1 : Vect,
   vect2 : Vect,
-) -> (Int, @zarith.Q, @zarith.Q)? raise? {
+) -> (Int32, @zarith.Q, @zarith.Q)? raise? {
   let mut l1 = vect1.0
   let mut l2 = vect2.0
   while true {
     match (l1, l2) {
       (_, Empty) | (Empty, _) => return None
-      (More({ var_: v1, coe: n1 }, tail=vect1p), More({ var_: v2, coe: n2 }, tail=vect2p)) =>
+      (
+        More({ var_: v1, coe: n1, }, tail=vect1p),
+        More({ var_: v2, coe: n2, }, tail=vect2p),
+      ) =>
         if v1 == v2 {
           if p(n1, n2) {
             return Some((v1, n1, n2))
@@ -687,7 +709,10 @@ pub fn Vect::dotproduct(v1 : Vect, v2 : Vect) -> @zarith.Q {
   while true {
     match (l1, l2) {
       (Empty, _) | (_, Empty) => break
-      (More({ var_: x1, coe: n1 }, tail=v1p), More({ var_: x2, coe: n2 }, tail=v2p)) =>
+      (
+        More({ var_: x1, coe: n1, }, tail=v1p),
+        More({ var_: x2, coe: n2, }, tail=v2p),
+      ) =>
         if x1 == x2 {
           acc = acc + n1 * n2
           l1 = v1p
@@ -706,7 +731,7 @@ pub fn Vect::dotproduct(v1 : Vect, v2 : Vect) -> @zarith.Q {
 /// [Vect.Bound.t]: represents a0 + ai.xi
 pub(all) struct VectBound {
   cst : @zarith.Q
-  var_ : Int
+  var_ : Int32
   coeff : @zarith.Q
 }
 
@@ -714,14 +739,14 @@ pub(all) struct VectBound {
 /// [Vect.Bound.of_vect]
 pub fn VectBound::of_vect(v : Vect) -> VectBound? {
   match v.0 {
-    More({ var_: x, coe: v }, tail=Empty) =>
+    More({ var_: x, coe: v, }, tail=Empty) =>
       if x == 0 {
         None
       } else {
-        Some({ cst: @zarith.Q::zero(), var_: x, coeff: v })
+        Some({ cst: @zarith.Q::zero(), var_: x, coeff: v, })
       }
-    More({ var_: 0, coe: v }, tail=More({ var_: x, coe: vp }, tail=Empty)) =>
-      Some({ cst: v, var_: x, coeff: vp })
+    More({ var_: 0, coe: v, }, tail=More({ var_: x, coe: vp, }, tail=Empty)) =>
+      Some({ cst: v, var_: x, coeff: vp, })
     _ => None
   }
 }
@@ -729,14 +754,14 @@ pub fn VectBound::of_vect(v : Vect) -> VectBound? {
 ///|
 /// [Vect.Bound.to_vect]
 pub fn VectBound::to_vect(b : VectBound) -> Vect {
-  let { cst: k, var_: v, coeff: c } = b
+  let { cst: k, var_: v, coeff: c, } = b
   if c.equal(@zarith.Q::zero()) {
     abort("Assert_failure vect.ml: Vect.Bound.to_vect")
   }
   if k.equal(@zarith.Q::zero()) {
-    Vect(@list.singleton({ var_: v, coe: c }))
+    Vect(@list.singleton({ var_: v, coe: c, }))
   } else {
-    Vect(@list.List([{ var_: 0, coe: k }, { var_: v, coe: c }]))
+    Vect(@list.List([{ var_: 0, coe: k, }, { var_: v, coe: c, }]))
   }
 }
 
@@ -768,7 +793,10 @@ fn vect_printf(s : String) -> Unit {
 
 ///|
 /// [Printf.fprintf o "%a" pp x] as a string.
-fn[A] vect_sprint(pp : (StringBuilder, A) -> Unit raise?, x : A) -> String raise? {
+fn[A] vect_sprint(
+  pp : (StringBuilder, A) -> Unit raise?,
+  x : A,
+) -> String raise? {
   let o = StringBuilder()
   pp(o, x)
   o.to_string()

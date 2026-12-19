@@ -94,14 +94,14 @@ pub(all) struct DeclareHookS {
 
 ///|
 /// ['a Hook.g]: a hook threading a value of type [A].
-pub struct DeclareHookG[A] {
-  priv hook : (DeclareHookS, A) -> A raise
+struct DeclareHookG[A] {
+  hook : (DeclareHookS, A) -> A raise
 }
 
 ///|
 /// [Hook.t]: a hook run when a constant is saved.
-pub struct DeclareHook {
-  priv hook : (DeclareHookS) -> Unit raise
+struct DeclareHook {
+  hook : (DeclareHookS) -> Unit raise
 }
 
 ///|

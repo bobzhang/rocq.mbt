@@ -5,8 +5,7 @@
 test "numtok: unsigned parse_string round trips" {
   for
     s in [
-      "0", "42", "1_000", "3.14", "1e10", "1E+5", "2.5e-3", "0x1F", "0xa.8p3",
-      "0X_ff",
+      "0", "42", "1_000", "3.14", "1e10", "1E+5", "2.5e-3", "0x1F", "0xa.8p3", "0X_ff",
     ] {
     match @interp.NumUnsigned::parse_string(s) {
       Some(n) => assert_eq(n.sprint(), s)

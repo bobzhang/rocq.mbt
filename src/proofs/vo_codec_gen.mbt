@@ -5,7 +5,10 @@
 // types: IntroPatternExpr IntroPatternActionExpr OrAndIntroPatternExpr QuantifiedHypothesis Bindings GoalSelect
 
 ///|
-pub impl[C : @clib.VoCodec] @clib.VoCodec for IntroPatternExpr[C] with vo_encode(self, w) {
+pub impl[C : @clib.VoCodec] @clib.VoCodec for IntroPatternExpr[C] with fn vo_encode(
+  self,
+  w,
+) {
   match self {
     IntroPatternExpr::IntroForthcoming(a0) => {
       w.tag(0)
@@ -23,7 +26,9 @@ pub impl[C : @clib.VoCodec] @clib.VoCodec for IntroPatternExpr[C] with vo_encode
 }
 
 ///|
-pub impl[C : @clib.VoCodec] @clib.VoCodec for IntroPatternExpr[C] with vo_decode(r) {
+pub impl[C : @clib.VoCodec] @clib.VoCodec for IntroPatternExpr[C] with fn vo_decode(
+  r,
+) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -42,7 +47,10 @@ pub impl[C : @clib.VoCodec] @clib.VoCodec for IntroPatternExpr[C] with vo_decode
 }
 
 ///|
-pub impl[C : @clib.VoCodec] @clib.VoCodec for IntroPatternActionExpr[C] with vo_encode(self, w) {
+pub impl[C : @clib.VoCodec] @clib.VoCodec for IntroPatternActionExpr[C] with fn vo_encode(
+  self,
+  w,
+) {
   match self {
     IntroPatternActionExpr::IntroWildcard => w.tag(0)
     IntroPatternActionExpr::IntroOrAndPattern(a0) => {
@@ -66,7 +74,9 @@ pub impl[C : @clib.VoCodec] @clib.VoCodec for IntroPatternActionExpr[C] with vo_
 }
 
 ///|
-pub impl[C : @clib.VoCodec] @clib.VoCodec for IntroPatternActionExpr[C] with vo_decode(r) {
+pub impl[C : @clib.VoCodec] @clib.VoCodec for IntroPatternActionExpr[C] with fn vo_decode(
+  r,
+) {
   match r.tag() {
     0 => IntroPatternActionExpr::IntroWildcard
     1 => {
@@ -91,7 +101,10 @@ pub impl[C : @clib.VoCodec] @clib.VoCodec for IntroPatternActionExpr[C] with vo_
 }
 
 ///|
-pub impl[C : @clib.VoCodec] @clib.VoCodec for OrAndIntroPatternExpr[C] with vo_encode(self, w) {
+pub impl[C : @clib.VoCodec] @clib.VoCodec for OrAndIntroPatternExpr[C] with fn vo_encode(
+  self,
+  w,
+) {
   match self {
     OrAndIntroPatternExpr::IntroOrPattern(a0) => {
       w.tag(0)
@@ -105,7 +118,9 @@ pub impl[C : @clib.VoCodec] @clib.VoCodec for OrAndIntroPatternExpr[C] with vo_e
 }
 
 ///|
-pub impl[C : @clib.VoCodec] @clib.VoCodec for OrAndIntroPatternExpr[C] with vo_decode(r) {
+pub impl[C : @clib.VoCodec] @clib.VoCodec for OrAndIntroPatternExpr[C] with fn vo_decode(
+  r,
+) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -120,7 +135,7 @@ pub impl[C : @clib.VoCodec] @clib.VoCodec for OrAndIntroPatternExpr[C] with vo_d
 }
 
 ///|
-pub impl @clib.VoCodec for QuantifiedHypothesis with vo_encode(self, w) {
+pub impl @clib.VoCodec for QuantifiedHypothesis with fn vo_encode(self, w) {
   match self {
     QuantifiedHypothesis::AnonHyp(a0) => {
       w.tag(0)
@@ -134,7 +149,7 @@ pub impl @clib.VoCodec for QuantifiedHypothesis with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for QuantifiedHypothesis with vo_decode(r) {
+pub impl @clib.VoCodec for QuantifiedHypothesis with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -149,7 +164,10 @@ pub impl @clib.VoCodec for QuantifiedHypothesis with vo_decode(r) {
 }
 
 ///|
-pub impl[A : @clib.VoCodec] @clib.VoCodec for Bindings[A] with vo_encode(self, w) {
+pub impl[A : @clib.VoCodec] @clib.VoCodec for Bindings[A] with fn vo_encode(
+  self,
+  w,
+) {
   match self {
     Bindings::ImplicitBindings(a0) => {
       w.tag(0)
@@ -164,7 +182,7 @@ pub impl[A : @clib.VoCodec] @clib.VoCodec for Bindings[A] with vo_encode(self, w
 }
 
 ///|
-pub impl[A : @clib.VoCodec] @clib.VoCodec for Bindings[A] with vo_decode(r) {
+pub impl[A : @clib.VoCodec] @clib.VoCodec for Bindings[A] with fn vo_decode(r) {
   match r.tag() {
     0 => {
       let a0 = @clib.vo_decode(r)
@@ -180,7 +198,7 @@ pub impl[A : @clib.VoCodec] @clib.VoCodec for Bindings[A] with vo_decode(r) {
 }
 
 ///|
-pub impl @clib.VoCodec for GoalSelect with vo_encode(self, w) {
+pub impl @clib.VoCodec for GoalSelect with fn vo_encode(self, w) {
   match self {
     GoalSelect::SelectAlreadyFocused => w.tag(0)
     GoalSelect::SelectList(a0) => {
@@ -192,7 +210,7 @@ pub impl @clib.VoCodec for GoalSelect with vo_encode(self, w) {
 }
 
 ///|
-pub impl @clib.VoCodec for GoalSelect with vo_decode(r) {
+pub impl @clib.VoCodec for GoalSelect with fn vo_decode(r) {
   match r.tag() {
     0 => GoalSelect::SelectAlreadyFocused
     1 => {

@@ -427,7 +427,7 @@ fn check_cast_k(
   env : Env,
   c : Constr,
   ct : Constr,
-  k? : CastKind = DEFAULTcast,
+  k~ : CastKind = DEFAULTcast,
   expected_type : Constr,
 ) -> Unit raise {
   let ok = match k {
@@ -1085,11 +1085,7 @@ fn execute_case(
       LocalAssum({ name: Anonymous, relevance: mip.mind_relevance, }, self_),
     )
     let realdecls = typeops_instantiate_context(
-      env,
-      u,
-      paramsubst,
-      nas,
-      realdecls,
+      env, u, paramsubst, nas, realdecls,
     ) catch {
       ArgumentsMismatch =>
         raise TypeError(env, ElimArity(ci.ind, u, c.self_(), None))
@@ -1152,7 +1148,7 @@ fn execute_recdef(
   }
   let vdef_c = vdef.map(hself)
   // vdef is ignored
-  let env1 = env.push_rec_types({ names, types: lar, bodies: vdef_c })
+  let env1 = env.push_rec_types({ names, types: lar, bodies: vdef_c, })
   let vdeft = execute_array(tbl, env1, vdef)
   check_fixpoint(env1, names, lar, vdef_c, vdeft)
   lar[i]

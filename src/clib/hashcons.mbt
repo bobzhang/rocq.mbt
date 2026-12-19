@@ -23,7 +23,7 @@
 ///|
 /// Hashcons.S: a hash-consing table for values of type [T].
 pub struct Hashcons[T] {
-  hashcons : ((T) -> (Int, T), T) -> (Int, T)
+  hashcons : ((T) -> (Int32, T), T) -> (Int32, T)
   tab : Hashset[T]
 }
 
@@ -33,25 +33,25 @@ pub struct Hashcons[T] {
 /// those sub-structures. [eq(x, y)] must imply that [x] and [y] have the
 /// same hash.
 pub fn[T] Hashcons::make(
-  hashcons : (T) -> (Int, T),
+  hashcons : (T) -> (Int32, T),
   eq : (T, T) -> Bool,
 ) -> Hashcons[T] {
-  { hashcons: (_, x) => hashcons(x), tab: Hashset::create(97, eq) }
+  { hashcons: (_, x) => hashcons(x), tab: Hashset::create(97, eq), }
 }
 
 ///|
 /// Hashcons.MakeRec(X).generate: [hashcons(hcons, x)] hash-conses the
 /// children of [x] with [hcons], the resulting hash-consing function.
 pub fn[T] Hashcons::make_rec(
-  hashcons : ((T) -> (Int, T), T) -> (Int, T),
+  hashcons : ((T) -> (Int32, T), T) -> (Int32, T),
   eq : (T, T) -> Bool,
 ) -> Hashcons[T] {
-  { hashcons, tab: Hashset::create(97, eq) }
+  { hashcons, tab: Hashset::create(97, eq), }
 }
 
 ///|
 /// Hashcons.S.hcons: the canonical representative of [x] and its hash.
-pub fn[T] Hashcons::hcons(self : Hashcons[T], x : T) -> (Int, T) {
+pub fn[T] Hashcons::hcons(self : Hashcons[T], x : T) -> (Int32, T) {
   let (h, y) = (self.hashcons)(z => self.hcons(z), x)
   (h, self.tab.repr(h, y))
 }
@@ -95,7 +95,7 @@ pub fn clear_hashcons_tables() -> Unit {
 /// Hashcons.simple_hcons: typically used as
 /// [let hcons = simple_hcons(Hashcons::make(..))]; the table is created once
 /// and for all (and registered for [clear_hashcons_tables]).
-pub fn[T] simple_hcons(tab : Hashcons[T]) -> (T) -> (Int, T) {
+pub fn[T] simple_hcons(tab : Hashcons[T]) -> (T) -> (Int32, T) {
   register_hashcons_table(() => tab.clear())
   x => tab.hcons(x)
 }
@@ -103,9 +103,7 @@ pub fn[T] simple_hcons(tab : Hashcons[T]) -> (T) -> (Int, T) {
 ///|
 /// Hashcons.Hlist(D): hash-consing of lists, sharing the elements with
 /// [hcons] and the spines with the table.
-pub fn[A] Hashcons::hlist(
-  hcons : (A) -> (Int, A),
-) -> Hashcons[@list.List[A]] {
+pub fn[A] Hashcons::hlist(hcons : (A) -> (Int32, A)) -> Hashcons[@list.List[A]] {
   fn eq(l1 : @list.List[A], l2 : @list.List[A]) -> Bool {
     physical_equal(l1, l2) ||
     (match (l1, l2) {
@@ -117,12 +115,14 @@ pub fn[A] Hashcons::hlist(
   }
 
   Hashcons::make_rec(
-    (rec_hcons, l) => match l {
-      Empty => (0, l)
-      More(x, tail=r) => {
-        let (hx, x) = hcons(x)
-        let (h, r) = rec_hcons(r)
-        (Combine::combine(hx, h), r.prepend(x))
+    (rec_hcons, l) => {
+      match l {
+        Empty => (0, l)
+        More(x, tail=r) => {
+          let (hx, x) = hcons(x)
+          let (h, r) = rec_hcons(r)
+          (Combine::combine(hx, h), r.prepend(x))
+        }
       }
     },
     eq,
@@ -133,7 +133,10 @@ pub fn[A] Hashcons::hlist(
 /// Hashcons.hashcons_array: shares the elements of [a] with [hcons],
 /// producing a new array only if needed (the array is not mutated, and is
 /// not shared itself). The hash combines the hashes of the elements.
-pub fn[V] hashcons_array(hcons : (V) -> (Int, V), a : Array[V]) -> (Int, Array[V]) {
+pub fn[V] hashcons_array(
+  hcons : (V) -> (Int32, V),
+  a : Array[V],
+) -> (Int32, Array[V]) {
   CArray::smart_fold_left_map(
     (acc, x) => {
       let (hx, x) = hcons(x)
@@ -150,7 +153,7 @@ pub fn[V] hashcons_array(hcons : (V) -> (Int, V), a : Array[V]) -> (Int, Array[V
 /// sequence of their elements (compared physically, as they are
 /// hash-consed with [hcons]).
 pub fn[T : Compare] Hashcons::set(
-  hcons : (T) -> (Int, T),
+  hcons : (T) -> (Int32, T),
 ) -> Hashcons[@sorted_set.SortedSet[T]] {
   fn eq(s1 : @sorted_set.SortedSet[T], s2 : @sorted_set.SortedSet[T]) -> Bool {
     if physical_equal(s1, s2) {

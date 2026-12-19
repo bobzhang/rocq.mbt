@@ -13,8 +13,8 @@ test "registration: summaries and library objects of top-level lets" {
   let objects = @library.libobject_dump().map(p => p.1)
   let expected = [
     "register-zify-EInj", "register-zify-BinOp", "register-zify-UnOp", "register-zify-CstOp",
-    "register-zify-BinRel", "register-zify-PropBinOp", "register-zify-PropUOp",
-    "register-zify-Saturate", "register-zify-UnopSpec", "register-zify-BinOpSpec",
+    "register-zify-BinRel", "register-zify-PropBinOp", "register-zify-PropUOp", "register-zify-Saturate",
+    "register-zify-UnopSpec", "register-zify-BinOpSpec",
   ]
   let positions = expected.map(name => {
     match objects.search(name) {
@@ -36,7 +36,10 @@ test "registration: the debug flag zify" {
 test "registration: the TACTIC EXTENDs of g_zify.mlg" {
   for name in [("ITER", 0), ("TRANS", 0), ("TRANS", 3)] {
     let entry : @ltac.MlTacticEntry = {
-      mltac_name: { mltac_plugin: "rocq-runtime.plugins.zify", mltac_tactic: name.0 },
+      mltac_name: {
+        mltac_plugin: "rocq-runtime.plugins.zify",
+        mltac_tactic: name.0,
+      },
       mltac_index: name.1,
     }
     ignore(@ltac.interp_ml_tactic(entry)) catch {

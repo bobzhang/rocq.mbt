@@ -42,7 +42,9 @@ test "try_rewrite looks through located errors and keeps their location" {
   )
   inspect(
     describe(
-      eqwb_fail(eq_try_rewrite(@engine.tcl_zero(@pretyping.PatternMatchingFailure))),
+      eqwb_fail(
+        eq_try_rewrite(@engine.tcl_zero(@pretyping.PatternMatchingFailure)),
+      ),
     ),
     content="Not a primitive equality here.",
   )

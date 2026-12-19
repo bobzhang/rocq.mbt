@@ -48,10 +48,10 @@ test "registration: summaries and objects of top-level lets" {
 /// PrintingFlags, Detyping; see init_order.mbt).
 test "registration order: Print Tables" {
   let printed = @lib.string_of_ppcmds(@library.print_tables())
-  let tables = printed.split("Tables:").collect()[1].to_string()
+  let tables = printed.split("Tables:").collect()[1].to_owned()
   let names = tables
     .split("\n")
-    .map(l => l.trim().to_string())
+    .map(l => l.trim().to_owned())
     .filter(l => {
       l
       is ("Printing Coercion"
@@ -104,7 +104,8 @@ test "registration: CDebug flags of top-level lets" {
     .split(",")
     .map(s => s.to_owned())
     .collect()
-  for name in [
+  for
+    name in [
       "RAKAM", "Cbv", "canonical", "unification", "ho-unification", "tactic-unification",
       "API", "strpos", "generate_eliminators",
     ] {

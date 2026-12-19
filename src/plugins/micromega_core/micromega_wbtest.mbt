@@ -3,7 +3,7 @@
 // computed by hand from the OCaml code.
 
 ///|
-fn mmt_pos(n : Int) -> Positive {
+fn mmt_pos(n : Int32) -> Positive {
   if n <= 1 {
     XH
   } else if n % 2 == 0 {
@@ -14,7 +14,7 @@ fn mmt_pos(n : Int) -> Positive {
 }
 
 ///|
-fn mmt_int_of_pos(p : Positive) -> Int {
+fn mmt_int_of_pos(p : Positive) -> Int32 {
   match p {
     XH => 1
     XO(p) => 2 * mmt_int_of_pos(p)
@@ -23,7 +23,7 @@ fn mmt_int_of_pos(p : Positive) -> Int {
 }
 
 ///|
-fn mmt_z(n : Int) -> Z {
+fn mmt_z(n : Int32) -> Z {
   if n == 0 {
     Z0
   } else if n > 0 {
@@ -34,7 +34,7 @@ fn mmt_z(n : Int) -> Z {
 }
 
 ///|
-fn mmt_int_of_z(z : Z) -> Int {
+fn mmt_int_of_z(z : Z) -> Int32 {
   match z {
     Z0 => 0
     Zpos(p) => mmt_int_of_pos(p)
@@ -43,7 +43,7 @@ fn mmt_int_of_z(z : Z) -> Int {
 }
 
 ///|
-fn mmt_nat(n : Int) -> Nat {
+fn mmt_nat(n : Int32) -> Nat {
   if n <= 0 {
     O
   } else {
@@ -52,8 +52,8 @@ fn mmt_nat(n : Int) -> Nat {
 }
 
 ///|
-fn mmt_q(n : Int, d : Int) -> Q {
-  { qnum: mmt_z(n), qden: mmt_pos(d) }
+fn mmt_q(n : Int32, d : Int32) -> Q {
+  { qnum: mmt_z(n), qden: mmt_pos(d), }
 }
 
 ///|
@@ -63,13 +63,13 @@ fn[A] mmt_list(a : Array[A]) -> @list.List[A] {
 
 ///|
 /// The variable [x_i] as a [PExpr].
-fn[C] mmt_x(i : Int) -> PExpr[C] {
+fn[C] mmt_x(i : Int32) -> PExpr[C] {
   PEX(mmt_pos(i))
 }
 
 ///|
 fn mmt_fz(l : PExpr[Z], op : Op2, r : PExpr[Z]) -> Formula[Z] {
-  { flhs: l, fop: op, frhs: r }
+  { flhs: l, fop: op, frhs: r, }
 }
 
 ///|
@@ -99,7 +99,7 @@ test "Positive arithmetic" {
   assert_eq(N::of_nat(mmt_nat(0)), N0)
   assert_eq(N::of_nat(mmt_nat(6)), Npos(mmt_pos(6)))
   assert_eq(add(mmt_nat(2), mmt_nat(3)), mmt_nat(5))
-  assert_eq(pow_pos((x : Int, y : Int) => x * y, 3, mmt_pos(4)), 81)
+  assert_eq(pow_pos((x : Int32, y : Int32) => x * y, 3, mmt_pos(4)), 81)
 }
 
 ///|
@@ -181,10 +181,7 @@ test "norm_z" {
   // (x1 + 1)^2 = (x1 + 2) * x1 + 1 in Horner form
   let sq = norm_z(PEpow(PEadd(x1, one), Npos(mmt_pos(2))))
   assert_eq(sq, PX(PX(Pc(mmt_z(1)), XH, Pc(mmt_z(2))), XH, Pc(mmt_z(1))))
-  let expanded = PEadd(
-    PEadd(PEmul(x1, x1), PEmul(PEc(mmt_z(2)), x1)),
-    one,
-  )
+  let expanded = PEadd(PEadd(PEmul(x1, x1), PEmul(PEc(mmt_z(2)), x1)), one)
   assert_eq(norm_z(expanded), sq)
   // x1^2 = PX(1, 2, 0)
   assert_eq(norm_z(PEmul(x1, x1)), PX(Pc(mmt_z(1)), mmt_pos(2), Pc(Z0)))
@@ -223,9 +220,7 @@ test "xnnormalise and cutting planes" {
     (PX(Pc(mmt_z(-1)), XH, Pc(Z0)), NonStrict),
   )
   // 2 x1 - 1 >= 0 is tightened to x1 - 1 >= 0
-  let cp = gen_cutting_plane(
-    (PX(Pc(mmt_z(2)), XH, Pc(mmt_z(-1))), NonStrict),
-  )
+  let cp = gen_cutting_plane((PX(Pc(mmt_z(2)), XH, Pc(mmt_z(-1))), NonStrict))
   assert_eq(cp, Some(((PX(Pc(mmt_z(1)), XH, Pc(Z0)), mmt_z(-1)), NonStrict)))
   assert_eq(
     nformula_of_cutting_plane(cp.unwrap()),
@@ -284,10 +279,7 @@ test "z_weak_checker and z_checker" {
 test "simpl_cone" {
   let sc = (e : Psatz[Z]) => simpl_cone(Z0, mmt_z(1), Z::mul, Z::eqb, e)
   assert_eq(sc(PsatzAdd(PsatzZ, PsatzIn(O))), PsatzIn(O))
-  assert_eq(
-    sc(PsatzMulE(PsatzC(mmt_z(2)), PsatzC(mmt_z(3)))),
-    PsatzC(mmt_z(6)),
-  )
+  assert_eq(sc(PsatzMulE(PsatzC(mmt_z(2)), PsatzC(mmt_z(3)))), PsatzC(mmt_z(6)))
   assert_eq(sc(PsatzMulE(PsatzC(mmt_z(1)), PsatzIn(O))), PsatzIn(O))
   assert_eq(sc(PsatzSquare(Pc(mmt_z(3)))), PsatzC(mmt_z(9)))
   assert_eq(sc(PsatzSquare(Pc(Z0))), PsatzZ)
@@ -297,7 +289,7 @@ test "simpl_cone" {
 test "cnf_z" {
   let x1 : PExpr[Z] = mmt_x(1)
   let fm = mmt_fz(x1, OpGe, PEc(mmt_z(1)))
-  let f : GFormula[Formula[Z], Unit, Int, Unit] = A(IsProp, fm, 7)
+  let f : GFormula[Formula[Z], Unit, Int32, Unit] = A(IsProp, fm, 7)
   // the negation of x1 >= 1 is -x1 >= 0
   let (cnf, tr) = cnf_z(IsProp, f)
   assert_eq(
@@ -305,12 +297,12 @@ test "cnf_z" {
     mmt_list([mmt_list([((PX(Pc(mmt_z(-1)), XH, Pc(Z0)), NonStrict), 7)])]),
   )
   assert_eq(tr, Null)
-  let tt : GFormula[Formula[Z], Unit, Int, Unit] = TT(IsProp)
-  let ff : GFormula[Formula[Z], Unit, Int, Unit] = FF(IsProp)
+  let tt : GFormula[Formula[Z], Unit, Int32, Unit] = TT(IsProp)
+  let ff : GFormula[Formula[Z], Unit, Int32, Unit] = FF(IsProp)
   assert_eq(cnf_z(IsProp, tt), (mmt_list([]), Null))
   assert_eq(cnf_z(IsProp, ff), (mmt_list([mmt_list([])]), Null))
   // an unsatisfiable atom (1 >= 2) gives cnf_ff and its tag in the trace
-  let bad : GFormula[Formula[Z], Unit, Int, Unit] = A(
+  let bad : GFormula[Formula[Z], Unit, Int32, Unit] = A(
     IsProp,
     mmt_fz(PEc(mmt_z(1)), OpGe, PEc(mmt_z(2))),
     3,
@@ -318,7 +310,7 @@ test "cnf_z" {
   assert_eq(cnf_z(IsProp, bad), (mmt_list([mmt_list([])]), Push(3, Null)))
   // x1 >= 1 \/ x1 <= 0 is valid: its negation is refuted by deduce
   let fm2 = mmt_fz(x1, OpLe, PEc(Z0))
-  let or_f : GFormula[Formula[Z], Unit, Int, Unit] = OR(
+  let or_f : GFormula[Formula[Z], Unit, Int32, Unit] = OR(
     IsProp,
     f,
     A(IsProp, fm2, 8),
@@ -405,8 +397,9 @@ test "q arithmetic and q_tauto_checker" {
   assert_true(q_tauto_checker(tt, mmt_list([])))
   let x1 : PExpr[Q] = mmt_x(1)
   let x2 : PExpr[Q] = mmt_x(2)
-  let atom = (l : PExpr[Q], op : Op2, r : PExpr[Q]) => (
-    A(IsProp, { flhs: l, fop: op, frhs: r }, Tt) : BFormula[Formula[Q]])
+  let atom = (l : PExpr[Q], op : Op2, r : PExpr[Q]) => {
+    (A(IsProp, { flhs: l, fop: op, frhs: r, }, Tt) : BFormula[Formula[Q]])
+  }
   let half = PEc(mmt_q(1, 2))
   // x1 >= 1/2 /\ x2 >= 1/2 /\ x1 + x2 < 1 -> False
   let hyps = AND(
@@ -428,8 +421,9 @@ test "q arithmetic and q_tauto_checker" {
   let goal2 : BFormula[Formula[Q]] = IMPL(IsProp, hyps2, None, FF(IsProp))
   assert_false(q_tauto_checker(goal2, mmt_list([sum3])))
   // the same goal with real constants
-  let ratom = (l : PExpr[Rcst], op : Op2, r : PExpr[Rcst]) => (
-    A(IsProp, { flhs: l, fop: op, frhs: r }, Tt) : BFormula[Formula[Rcst]])
+  let ratom = (l : PExpr[Rcst], op : Op2, r : PExpr[Rcst]) => {
+    (A(IsProp, { flhs: l, fop: op, frhs: r, }, Tt) : BFormula[Formula[Rcst]])
+  }
   let y1 : PExpr[Rcst] = mmt_x(1)
   let y2 : PExpr[Rcst] = mmt_x(2)
   let rhalf = PEc(CInv(CPlus(C1, C1)))
@@ -445,7 +439,7 @@ test "q arithmetic and q_tauto_checker" {
 
 ///|
 test "VarMap" {
-  let m0 : VarMap[Int] = Empty
+  let m0 : VarMap[Int32] = Empty
   let m1 = vm_add(0, XH, 5, m0)
   assert_eq(m1, Elt(5))
   assert_eq(find(0, m1, XH), 5)
@@ -459,14 +453,17 @@ test "VarMap" {
   let m3 = vm_add(0, mmt_pos(3), 9, m2)
   assert_eq(m3, Branch(Elt(7), 5, Elt(9)))
   assert_eq(find(0, m3, mmt_pos(3)), 9)
-  assert_eq(singleton(0, mmt_pos(4), 1), Branch(Branch(Elt(1), 0, Empty), 0, Empty))
+  assert_eq(
+    singleton(0, mmt_pos(4), 1),
+    Branch(Branch(Elt(1), 0, Empty), 0, Empty),
+  )
   assert_eq(find(0, vm_add(0, mmt_pos(4), 2, m0), mmt_pos(4)), 2)
   assert_eq(find(0, vm_add(0, XH, 3, m3), XH), 3)
 }
 
 ///|
 test "formula traversals" {
-  let f : GFormula[Int, String, Int, String] = IMPL(
+  let f : GFormula[Int32, String, Int32, String] = IMPL(
     IsProp,
     AND(IsProp, A(IsProp, 1, 10), X(IsProp, "x")),
     Some("h"),

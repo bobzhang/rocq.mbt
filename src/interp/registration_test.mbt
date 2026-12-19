@@ -31,9 +31,7 @@ test "registration: library objects of top-level lets" {
 
 ///|
 test "registration: options and import category of top-level lets" {
-  assert_true(
-    @library.get_option_value(["Asymmetric", "Patterns"]) is Some(_),
-  )
+  assert_true(@library.get_option_value(["Asymmetric", "Patterns"]) is Some(_))
   assert_true(
     @library.get_option_value(["Asymmetric", "Patterns", "No", "Implicits"])
     is Some(_),

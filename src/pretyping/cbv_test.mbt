@@ -6,7 +6,7 @@
 
 ///|
 fn cbvt_na(s : String) -> @kernel.BinderAnnot {
-  { name: Name(s), relevance: Relevant }
+  { name: Name(s), relevance: Relevant, }
 }
 
 ///|
@@ -21,7 +21,7 @@ fn cbvt_kn(l : String) -> @kernel.Constant {
 
 ///|
 fn cbvt_nat_ind() -> @kernel.Inductive {
-  { mind: cbvt_kn("nat"), idx: 0 }
+  { mind: cbvt_kn("nat"), idx: 0, }
 }
 
 ///|
@@ -31,16 +31,16 @@ fn cbvt_nat() -> @kernel.Constr {
 
 ///|
 fn cbvt_o() -> @kernel.Constr {
-  @kernel.mk_construct({ ind: cbvt_nat_ind(), idx: 1 })
+  @kernel.mk_construct({ ind: cbvt_nat_ind(), idx: 1, })
 }
 
 ///|
 fn cbvt_s(c : @kernel.Constr) -> @kernel.Constr {
-  @kernel.mk_app(@kernel.mk_construct({ ind: cbvt_nat_ind(), idx: 2 }), [c])
+  @kernel.mk_app(@kernel.mk_construct({ ind: cbvt_nat_ind(), idx: 2, }), [c])
 }
 
 ///|
-fn cbvt_num(n : Int) -> @kernel.Constr {
+fn cbvt_num(n : Int32) -> @kernel.Constr {
   let mut c = cbvt_o()
   for _ in 0..<n {
     c = cbvt_s(c)
@@ -80,10 +80,10 @@ fn cbvt_nat_case(
     },
     @kernel.empty_instance,
     [],
-    { names: [@kernel.anon_relevant()], body: cbvt_nat(), relevance: Relevant },
+    { names: [@kernel.anon_relevant()], body: cbvt_nat(), relevance: Relevant, },
     NoInvert,
     Rel(2),
-    [{ names: [], body: o_branch }, { names: [cbvt_na("p")], body: s_branch }],
+    [{ names: [], body: o_branch, }, { names: [cbvt_na("p")], body: s_branch, }],
   )
 }
 
@@ -265,10 +265,9 @@ test "cbv_norm with restricted flags" {
   let env = cbvt_env()
   let sigma = @engine.EvarMap::from_env(env)
   // without delta, constants are not unfolded: (fun x => x) (plus 1 1)
-  let t = cbvt_app(
-    Lambda(cbvt_na("x"), cbvt_nat(), Rel(1)),
-    [cbvt_app(cbvt_plus(), [cbvt_num(1), cbvt_num(1)])],
-  )
+  let t = cbvt_app(Lambda(cbvt_na("x"), cbvt_nat(), Rel(1)), [
+    cbvt_app(cbvt_plus(), [cbvt_num(1), cbvt_num(1)]),
+  ])
   let v = @pretyping.cbv_norm(
     @pretyping.create_cbv_infos(@kernel.red_betaiota, strong=true, env, sigma),
     t,
@@ -309,9 +308,11 @@ test "cbv: the debug flag Cbv reports unfoldings" {
   let env = cbvt_env()
   let sigma = @engine.EvarMap::from_env(env)
   let msgs : Array[String] = []
-  let feeder = @lib.Feedback::add_feeder(fb => match fb.contents {
-    Message(Debug, _, _, pp) => msgs.push(@lib.string_of_ppcmds(pp))
-    _ => ()
+  let feeder = @lib.Feedback::add_feeder(fb => {
+    match fb.contents {
+      Message(Debug, _, _, pp) => msgs.push(@lib.string_of_ppcmds(pp))
+      _ => ()
+    }
   })
   defer @lib.Feedback::del_feeder(feeder)
   let t = cbvt_app(cbvt_plus(), [cbvt_num(1), cbvt_num(1)])
@@ -319,11 +320,7 @@ test "cbv: the debug flag Cbv reports unfoldings" {
   ignore(cbvt_strong(env, sigma, t))
   assert_eq(msgs.length(), 0)
   @lib.CDebug::set_flags("Cbv")
-  defer {
-    @lib.CDebug::set_flags("-Cbv") catch {
-      _ => ()
-    }
-  }
+  defer (@lib.CDebug::set_flags("-Cbv") catch { _ => () })
   assert_true(@kernel.eq_constr(cbvt_strong(env, sigma, t), cbvt_num(2)))
   assert_true(msgs.length() > 0)
   assert_eq(msgs[0], "[Cbv] Unfolding CbvTest.plus")

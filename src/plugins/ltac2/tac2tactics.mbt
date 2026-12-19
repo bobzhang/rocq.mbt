@@ -85,9 +85,13 @@ pub fn mk_intro_pattern(ipat : IntroPattern) -> @proofs.IntroPattern {
   match ipat {
     IntroForthcoming(b) => @lib.CAst::make(@proofs.IntroForthcoming(b))
     IntroNaming(ipat) =>
-      @lib.CAst::make(@proofs.IntroNaming(t2tactics_mk_intro_pattern_naming(ipat)))
+      @lib.CAst::make(
+        @proofs.IntroNaming(t2tactics_mk_intro_pattern_naming(ipat)),
+      )
     IntroAction(ipat) =>
-      @lib.CAst::make(@proofs.IntroAction(t2tactics_mk_intro_pattern_action(ipat)))
+      @lib.CAst::make(
+        @proofs.IntroAction(t2tactics_mk_intro_pattern_action(ipat)),
+      )
   }
 }
 
@@ -126,7 +130,8 @@ fn t2tactics_mk_or_and_intro_pattern(
   match ipat {
     IntroOrPattern(ipatss) =>
       @proofs.IntroOrPattern(ipatss.map(ipat => ipat.map(mk_intro_pattern)))
-    IntroAndPattern(ipats) => @proofs.IntroAndPattern(ipats.map(mk_intro_pattern))
+    IntroAndPattern(ipats) =>
+      @proofs.IntroAndPattern(ipats.map(mk_intro_pattern))
   }
 }
 
@@ -140,7 +145,7 @@ fn t2tactics_mk_intro_patterns(
 ///|
 fn t2tactics_mk_occurrences(
   occs : Occurrences,
-) -> @pretyping.OccurrencesGen[Int] {
+) -> @pretyping.OccurrencesGen[Int32] {
   match occs {
     AllOccurrences => @pretyping.OccurrencesGen::AllOccurrences
     AllOccurrencesBut(l) => @pretyping.OccurrencesGen::AllOccurrencesBut(l)
@@ -152,7 +157,7 @@ fn t2tactics_mk_occurrences(
 ///|
 fn t2tactics_mk_occurrences_expr(
   occs : Occurrences,
-) -> @pretyping.OccurrencesGen[@pretyping.OrVar[Int]] {
+) -> @pretyping.OccurrencesGen[@pretyping.OrVar[Int32]] {
   let occs = t2tactics_mk_occurrences(occs)
   @pretyping.occurrences_map(l => l.map(i => @pretyping.OrVar::ArgArg(i)), occs)
 }
@@ -161,7 +166,7 @@ fn t2tactics_mk_occurrences_expr(
 fn t2tactics_mk_hyp_location(
   h : HypLocation,
 ) -> (
-  (@pretyping.OccurrencesGen[@pretyping.OrVar[Int]], String),
+  (@pretyping.OccurrencesGen[@pretyping.OrVar[Int32]], String),
   @pretyping.HypLocationFlag,
 ) {
   let (id, occs, h) = h
@@ -300,8 +305,8 @@ pub fn general_case_analysis(
 /// [constructor_tac ev n i bnd]
 pub fn constructor_tac(
   ev : Bool,
-  n : Int?,
-  i : Int,
+  n : Int32?,
+  i : Int32,
   bnd : Bindings,
 ) -> @engine.Tactic[Unit] {
   let bnd = t2tactics_mk_bindings(bnd)
@@ -310,30 +315,21 @@ pub fn constructor_tac(
 
 ///|
 /// [left_with_bindings ev bnd]
-pub fn left_with_bindings(
-  ev : Bool,
-  bnd : Bindings,
-) -> @engine.Tactic[Unit] {
+pub fn left_with_bindings(ev : Bool, bnd : Bindings) -> @engine.Tactic[Unit] {
   let bnd = t2tactics_mk_bindings(bnd)
   @tactics.left_with_bindings(ev, bnd)
 }
 
 ///|
 /// [right_with_bindings ev bnd]
-pub fn right_with_bindings(
-  ev : Bool,
-  bnd : Bindings,
-) -> @engine.Tactic[Unit] {
+pub fn right_with_bindings(ev : Bool, bnd : Bindings) -> @engine.Tactic[Unit] {
   let bnd = t2tactics_mk_bindings(bnd)
   @tactics.right_with_bindings(ev, bnd)
 }
 
 ///|
 /// [split_with_bindings ev bnd]
-pub fn split_with_bindings(
-  ev : Bool,
-  bnd : Bindings,
-) -> @engine.Tactic[Unit] {
+pub fn split_with_bindings(ev : Bool, bnd : Bindings) -> @engine.Tactic[Unit] {
   let bnd = t2tactics_mk_bindings(bnd)
   @tactics.split_with_bindings(ev, @list.List([bnd]))
 }
@@ -359,7 +355,9 @@ pub fn change(
   @engine.Goal::enter(_gl => {
     let c : @tactics.ChangeArg = (subst, env, sigma) => {
       let subst = @kernel.id_map_bindings(subst).map(x => x.1)
-      @pretyping.Change::Changed(t2tactics_delayed_of_tactic(c(subst), env, sigma))
+      @pretyping.Change::Changed(
+        t2tactics_delayed_of_tactic(c(subst), env, sigma),
+      )
     }
     let cl = t2tactics_mk_clause(cl)
     @tactics.change(check=true, pat, c, cl)
@@ -390,10 +388,7 @@ pub fn rewrite(
     None => None
     Some(tac) =>
       Some(
-        (
-          @tactics.tcl_complete(t2tactics_thaw(tac)),
-          @tactics.Conditions::Naive,
-        ),
+        (@tactics.tcl_complete(t2tactics_thaw(tac)), @tactics.Conditions::Naive),
       )
   }
   @tactics.general_multi_rewrite(ev, rw, cl, by)
@@ -434,9 +429,14 @@ pub enum RewriteStrats {}
 
 ///|
 /// [RewriteStrats.fix f]
-pub fn RewriteStrats::fix(f : Closure) -> @engine.Tactic[@tactics.Strategy] raise {
+pub fn RewriteStrats::fix(
+  f : Closure,
+) -> @engine.Tactic[@tactics.Strategy] raise {
   let f = (s : @tactics.Strategy) => {
-    @engine.tcl_map(v => to_rewstrategy(v), apply(f, @list.List([of_rewstrategy(s)])))
+    @engine.tcl_map(
+      v => to_rewstrategy(v),
+      apply(f, @list.List([of_rewstrategy(s)])),
+    )
   }
   @tactics.Strategies::fix_tac(f)
 }
@@ -496,7 +496,7 @@ pub fn symmetry(cl : Clause) -> @engine.Tactic[Unit] {
 /// [forward fst tac ipat c]
 pub fn forward(
   fst : Bool,
-  tac : Option[@engine.Tactic[Unit]?],
+  tac : @engine.Tactic[Unit]??,
   ipat : IntroPattern?,
   c : @kernel.Constr,
 ) -> @engine.Tactic[Unit] {
@@ -550,7 +550,7 @@ pub fn letin_pat_tac(
 fn t2tactics_map_pattern_with_occs(
   po : (@pretyping.ConstrPattern, Occurrences),
 ) -> (
-  @pretyping.OccurrencesGen[Int],
+  @pretyping.OccurrencesGen[Int32],
   @clib.Union[@pretyping.EvaluableRef, @pretyping.ConstrPattern],
 ) {
   let (pat, occ) = po
@@ -595,10 +595,7 @@ fn t2tactics_mk_flags(
 
 ///|
 /// [reduce_in red cl]
-pub fn reduce_in(
-  red : @tactics.RedExpr,
-  cl : Clause,
-) -> @engine.Tactic[Unit] {
+pub fn reduce_in(red : @tactics.RedExpr, cl : Clause) -> @engine.Tactic[Unit] {
   let cl = t2tactics_mk_clause(cl)
   @tactics.reduce(red, cl)
 }
@@ -713,68 +710,76 @@ fn t2tactics_on_destruction_arg(
   ev : Bool,
   arg : (Bool?, DestructionArg)?,
 ) -> @engine.Tactic[Unit] {
-  @engine.Goal::enter(gl => match arg {
-    None => tac(ev, None)
-    Some((clear, arg)) => {
-      let arg : @engine.Tactic[
-        (
-          @engine.EvarMap?,
-          @tactics.CoreDestructionArg[
-            (@kernel.Constr, @proofs.Bindings[@kernel.Constr]),
-          ],
-        ),
-      ] = match arg {
-        ElimOnConstr(c) => {
-          let env = gl.env()
-          @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
-            @engine.tcl_bind(c, cl => {
-              let (c, lbind) = cl
-              let lbind = t2tactics_mk_bindings(lbind)
-              @engine.tcl_bind(@engine.tcl_evarmap(), sigma_ => {
-                let flags = t2tactics_tactic_infer_flags(ev)
-                let (sigma_, c) = @tactics.finish_evar_resolution(
-                  flags~,
-                  env,
-                  sigma_,
-                  (Some(sigma), c),
-                )
-                @engine.tcl_unit(
-                  (
-                    Some(sigma_),
-                    @tactics.CoreDestructionArg::ElimOnConstr((c, lbind)),
-                  ),
-                )
+  @engine.Goal::enter(gl => {
+    match arg {
+      None => tac(ev, None)
+      Some((clear, arg)) => {
+        let arg : @engine.Tactic[
+          (
+            @engine.EvarMap?,
+            @tactics.CoreDestructionArg[
+              (@kernel.Constr, @proofs.Bindings[@kernel.Constr]),
+            ],
+          ),
+        ] = match arg {
+          ElimOnConstr(c) => {
+            let env = gl.env()
+            @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+              @engine.tcl_bind(c, cl => {
+                let (c, lbind) = cl
+                let lbind = t2tactics_mk_bindings(lbind)
+                @engine.tcl_bind(@engine.tcl_evarmap(), sigma_ => {
+                  let flags = t2tactics_tactic_infer_flags(ev)
+                  let (sigma_, c) = @tactics.finish_evar_resolution(
+                    flags~,
+                    env,
+                    sigma_,
+                    (Some(sigma), c),
+                  )
+                  @engine.tcl_unit(
+                    (
+                      Some(sigma_),
+                      @tactics.CoreDestructionArg::ElimOnConstr((c, lbind)),
+                    ),
+                  )
+                })
               })
             })
-          })
+          }
+          ElimOnIdent(id) =>
+            @engine.tcl_unit(
+              (
+                None,
+                @tactics.CoreDestructionArg::ElimOnIdent(@lib.CAst::make(id)),
+              ),
+            )
+          ElimOnAnonHyp(n) =>
+            @engine.tcl_unit(
+              (None, @tactics.CoreDestructionArg::ElimOnAnonHyp(n)),
+            )
         }
-        ElimOnIdent(id) =>
-          @engine.tcl_unit(
-            (None, @tactics.CoreDestructionArg::ElimOnIdent(@lib.CAst::make(id))),
-          )
-        ElimOnAnonHyp(n) =>
-          @engine.tcl_unit((None, @tactics.CoreDestructionArg::ElimOnAnonHyp(n)))
+        @engine.tcl_bind(arg, r => {
+          let (sigma_, arg) = r
+          let arg = Some((clear, arg))
+          match sigma_ {
+            None => tac(ev, arg)
+            Some(sigma_) => @tactics.tcl_withholes(ev, tac(ev, arg), sigma_)
+          }
+        })
       }
-      @engine.tcl_bind(arg, r => {
-        let (sigma_, arg) = r
-        let arg = Some((clear, arg))
-        match sigma_ {
-          None => tac(ev, arg)
-          Some(sigma_) => @tactics.tcl_withholes(ev, tac(ev, arg), sigma_)
-        }
-      })
     }
   })
 }
 
 ///|
 /// [discriminate ev arg]
-pub fn discriminate(
-  ev : Bool,
-  arg : DestructionArg?,
-) -> @engine.Tactic[Unit] {
+pub fn discriminate(ev : Bool, arg : DestructionArg?) -> @engine.Tactic[Unit] {
   let arg = arg.map(arg => ((None : Bool?), arg))
-  t2tactics_on_destruction_arg((ev, arg) => @tactics.discr_tac(ev, arg), ev, arg)
+  t2tactics_on_destruction_arg(
+    (ev, arg) => @tactics.discr_tac(ev, arg),
+    ev,
+    arg,
+  )
 }
 
 ///|
@@ -794,7 +799,7 @@ pub fn injection(
 /// [autorewrite ~all ?forward by ids cl]
 pub fn autorewrite(
   all~ : Bool,
-  forward? : Bool = true,
+  forward~ : Bool = true,
   by : Thunk[Unit]?,
   ids : @list.List[String],
   cl : Clause,
@@ -834,7 +839,7 @@ pub fn trivial(
 /// [auto debug n lems dbs]
 pub fn auto(
   debug : @tactics.HintsDebug,
-  n : Int?,
+  n : Int32?,
   lems : @list.List[@kernel.GlobRef],
   dbs : @list.List[String]?,
 ) -> @engine.Tactic[Unit] {
@@ -846,7 +851,7 @@ pub fn auto(
 /// [eauto debug n lems dbs]
 pub fn eauto(
   debug : @tactics.HintsDebug,
-  n : Int?,
+  n : Int32?,
   lems : @list.List[@kernel.GlobRef],
   dbs : @list.List[String]?,
 ) -> @engine.Tactic[Unit] raise {
@@ -858,14 +863,12 @@ pub fn eauto(
 /// [typeclasses_eauto strategy depth dbs]
 pub fn typeclasses_eauto(
   strategy : @tactics.SearchStrategy?,
-  depth : Int?,
+  depth : Int32?,
   dbs : @list.List[String]?,
 ) -> @engine.Tactic[Unit] {
   let (only_classes, dbs) = match dbs {
     None => (true, @list.List([@tactics.typeclasses_db]))
-    Some(dbs) => {
-          (false, dbs)
-    }
+    Some(dbs) => (false, dbs)
   }
   @tactics.typeclasses_eauto(only_classes~, strategy?, depth~, dbs)
 }
@@ -925,9 +928,13 @@ pub fn inversion(
   let pat : @engine.Tactic[@proofs.OrAndIntroPattern?] = match pat {
     None => @engine.tcl_unit(None)
     Some(IntroAction(IntroOrAndPattern(p))) =>
-      @engine.tcl_unit(Some(@lib.CAst::make(t2tactics_mk_or_and_intro_pattern(p))))
+      @engine.tcl_unit(
+        Some(@lib.CAst::make(t2tactics_mk_or_and_intro_pattern(p))),
+      )
     Some(_) =>
-      @tactics.tcl_zeromsg(@lib.str("Inversion only accept disjunctive patterns"))
+      @tactics.tcl_zeromsg(
+        @lib.str("Inversion only accept disjunctive patterns"),
+      )
   }
   @engine.tcl_bind(pat, pat => {
     let inversion = (
@@ -935,26 +942,38 @@ pub fn inversion(
       arg : @tactics.DestructionArg[
         (@kernel.Constr, @proofs.Bindings[@kernel.Constr]),
       ]?,
-    ) => match arg {
-      None => abort("Tac2tactics.inversion: assertion failed")
-      Some((_, ElimOnAnonHyp(n))) =>
-        @tactics.inv_clause(knd, pat, ids, @proofs.QuantifiedHypothesis::AnonHyp(n))
-      Some((_, ElimOnIdent(id))) =>
-        @tactics.inv_clause(knd, pat, ids, @proofs.QuantifiedHypothesis::NamedHyp(id))
-      Some((_, ElimOnConstr(c))) => {
-        let anon = @lib.CAst::make(
-          @proofs.IntroNaming(@engine.IntroPatternNamingExpr::IntroAnonymous),
-        )
-        @engine.tcl_bind(@tactics.specialize(c, Some(anon)), _ => {
-          @tactics.on_last_hyp_id(id => {
-            @tactics.inv_clause(
-              knd,
-              pat,
-              ids,
-              @proofs.QuantifiedHypothesis::NamedHyp(@lib.CAst::make(id)),
-            )
+    ) => {
+      match arg {
+        None => abort("Tac2tactics.inversion: assertion failed")
+        Some((_, ElimOnAnonHyp(n))) =>
+          @tactics.inv_clause(
+            knd,
+            pat,
+            ids,
+            @proofs.QuantifiedHypothesis::AnonHyp(n),
+          )
+        Some((_, ElimOnIdent(id))) =>
+          @tactics.inv_clause(
+            knd,
+            pat,
+            ids,
+            @proofs.QuantifiedHypothesis::NamedHyp(id),
+          )
+        Some((_, ElimOnConstr(c))) => {
+          let anon = @lib.CAst::make(
+            @proofs.IntroNaming(@engine.IntroPatternNamingExpr::IntroAnonymous),
+          )
+          @engine.tcl_bind(@tactics.specialize(c, Some(anon)), _ => {
+            @tactics.on_last_hyp_id(id => {
+              @tactics.inv_clause(
+                knd,
+                pat,
+                ids,
+                @proofs.QuantifiedHypothesis::NamedHyp(@lib.CAst::make(id)),
+              )
+            })
           })
-        })
+        }
       }
     }
     t2tactics_on_destruction_arg(inversion, true, Some((None, arg)))
@@ -971,7 +990,7 @@ pub fn contradiction(c : ConstrWithBindings?) -> @engine.Tactic[Unit] {
 ///|
 /// [congruence n l]
 pub fn congruence(
-  n : Int?,
+  n : Int32?,
   l : @list.List[@kernel.Constr]?,
 ) -> @engine.Tactic[Unit] {
   @cc_core.congruence_tac(n, l.unwrap_or(@list.List([])))
@@ -980,7 +999,7 @@ pub fn congruence(
 ///|
 /// [simple_congruence n l]
 pub fn simple_congruence(
-  n : Int?,
+  n : Int32?,
   l : @list.List[@kernel.Constr]?,
 ) -> @engine.Tactic[Unit] {
   @cc_core.simple_congruence_tac(n, l.unwrap_or(@list.List([])))
@@ -1006,56 +1025,58 @@ pub fn wrap_tactic_call(
     carrier : @kernel.Constr,
     lhs : @kernel.Constr,
     rel : @kernel.Constr?,
-  ) => @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
-    let ectx = @engine.ext_named_context_of_env(env, sigma)
-    let subst = @engine.ext_csubst(ectx)
-    let carriern = @engine.csubst_subst(sigma, subst, carrier)
-    let lhsn = @engine.csubst_subst(sigma, subst, lhs)
-    let reln = rel.map(c => @engine.csubst_subst(sigma, subst, c))
-    let (sigma, unit) = sigma.fresh_global(
-      env,
-      @library.lib_ref("core.unit.type"),
-    )
-    let (sigma, unitval) = sigma.fresh_global(
-      env,
-      @library.lib_ref("core.unit.tt"),
-    )
-    let (sigma, goalev) = @engine.new_pure_evar(
-      relevance=@kernel.Relevant,
-      @engine.ext_named_context_val(ectx),
-      sigma,
-      unit,
-    )
-    @engine.tcl_then(
-      @engine.PvUnsafe::tcl_evars(sigma),
+  ) => {
+    @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+      let ectx = @engine.ext_named_context_of_env(env, sigma)
+      let subst = @engine.ext_csubst(ectx)
+      let carriern = @engine.csubst_subst(sigma, subst, carrier)
+      let lhsn = @engine.csubst_subst(sigma, subst, lhs)
+      let reln = rel.map(c => @engine.csubst_subst(sigma, subst, c))
+      let (sigma, unit) = sigma.fresh_global(
+        env,
+        @library.lib_ref("core.unit.type"),
+      )
+      let (sigma, unitval) = sigma.fresh_global(
+        env,
+        @library.lib_ref("core.unit.tt"),
+      )
+      let (sigma, goalev) = @engine.new_pure_evar(
+        relevance=@kernel.Relevant,
+        @engine.ext_named_context_val(ectx),
+        sigma,
+        unit,
+      )
       @engine.tcl_then(
-        @engine.PvUnsafe::tcl_newgoals(
-          @list.List([@engine.with_empty_state(goalev)]),
-        ),
-        @engine.tcl_bind(f(carriern, lhsn, reln), res => {
-          @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
-            if sigma.is_defined(goalev) {
-              @tactics.tcl_zeromsg(
-                @lib.str(
-                  "The tactic called by Ltac2.Rewrite.Strategy.tactic should not solve the goal, it is provided as read-only information.",
-                ),
-              )
-            } else {
-              let rev_subst = (id : String) => {
-                try Some(@engine.ext_rev_subst(ectx, id)) catch {
-                  @library.NotFound => None
+        @engine.PvUnsafe::tcl_evars(sigma),
+        @engine.tcl_then(
+          @engine.PvUnsafe::tcl_newgoals(
+            @list.List([@engine.with_empty_state(goalev)]),
+          ),
+          @engine.tcl_bind(f(carriern, lhsn, reln), res => {
+            @engine.tcl_bind(@engine.tcl_evarmap(), sigma => {
+              if sigma.is_defined(goalev) {
+                @tactics.tcl_zeromsg(
+                  @lib.str(
+                    "The tactic called by Ltac2.Rewrite.Strategy.tactic should not solve the goal, it is provided as read-only information.",
+                  ),
+                )
+              } else {
+                let rev_subst = (id : String) => {
+                  Some(@engine.ext_rev_subst(ectx, id)) catch {
+                    @library.NotFound => None
+                  }
                 }
+                let res = @tactics.RewriteResult::subst(sigma, rev_subst, res)
+                @engine.tcl_then(
+                  @engine.PvUnsafe::tcl_evars(sigma.define(goalev, unitval)),
+                  @engine.tcl_unit(res),
+                )
               }
-              let res = @tactics.RewriteResult::subst(sigma, rev_subst, res)
-              @engine.tcl_then(
-                @engine.PvUnsafe::tcl_evars(sigma.define(goalev, unitval)),
-                @engine.tcl_unit(res),
-              )
-            }
-          })
-        }),
-      ),
-    )
-  })
+            })
+          }),
+        ),
+      )
+    })
+  }
   @tactics.Strategies::tactic_call(wrapf)
 }

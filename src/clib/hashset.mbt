@@ -27,10 +27,10 @@
 /// Hashset.statistics
 #derive(Eq, Debug)
 pub(all) struct HashsetStats {
-  num_bindings : Int
-  num_buckets : Int
-  max_bucket_length : Int
-  bucket_histogram : Array[Int]
+  num_bindings : Int32
+  num_buckets : Int32
+  max_bucket_length : Int32
+  bucket_histogram : Array[Int32]
 }
 
 ///|
@@ -38,22 +38,22 @@ pub(all) struct HashsetStats {
 pub struct Hashset[T] {
   eq : (T, T) -> Bool
   mut table : Array[Array[T]]
-  mut hashes : Array[Array[Int]]
-  mut count : Int
+  mut hashes : Array[Array[Int32]]
+  mut count : Int32
 }
 
 ///|
-let hashset_max_int : Int = 0x7FFFFFFF
+let hashset_max_int : Int32 = 0x7FFFFFFF
 
 ///|
-fn hashset_get_index(len : Int, h : Int) -> Int {
+fn hashset_get_index(len : Int32, h : Int32) -> Int32 {
   (h & hashset_max_int) % len
 }
 
 ///|
 /// Hashset.Make(E).create: a fresh hashset with initial size [sz] (at
 /// least 7).
-pub fn[T] Hashset::create(sz : Int, eq : (T, T) -> Bool) -> Hashset[T] {
+pub fn[T] Hashset::create(sz : Int32, eq : (T, T) -> Bool) -> Hashset[T] {
   let sz = if sz < 7 { 7 } else { sz }
   {
     eq,
@@ -76,12 +76,12 @@ pub fn[T] Hashset::clear(self : Hashset[T]) -> Unit {
 
 ///|
 /// Number of elements stored in the set.
-pub fn[T] Hashset::count(self : Hashset[T]) -> Int {
+pub fn[T] Hashset::count(self : Hashset[T]) -> Int32 {
   self.count
 }
 
 ///|
-fn next_sz(n : Int) -> Int {
+fn next_sz(n : Int32) -> Int32 {
   3 * n / 2 + 3
 }
 
@@ -90,7 +90,7 @@ fn[T] Hashset::resize(self : Hashset[T]) -> Unit {
   let oldlen = self.table.length()
   let newlen = next_sz(oldlen)
   let table : Array[Array[T]] = Array::makei(newlen, _ => [])
-  let hashes : Array[Array[Int]] = Array::makei(newlen, _ => [])
+  let hashes : Array[Array[Int32]] = Array::makei(newlen, _ => [])
   for i in 0..<oldlen {
     let bucket = self.table[i]
     let hbucket = self.hashes[i]
@@ -110,7 +110,7 @@ fn[T] Hashset::resize(self : Hashset[T]) -> Unit {
 /// the set. If an element [eq] to [d] is present, it is returned (it is the
 /// canonical representative); otherwise [d] is stored and returned, and will
 /// be the canonical representative of its class from now on.
-pub fn[T] Hashset::repr(self : Hashset[T], h : Int, d : T) -> T {
+pub fn[T] Hashset::repr(self : Hashset[T], h : Int32, d : T) -> T {
   let index = hashset_get_index(self.table.length(), h)
   let bucket = self.table[index]
   let hbucket = self.hashes[index]
@@ -165,38 +165,44 @@ pub fn[T] Hashset::stats(self : Hashset[T]) -> HashsetStats {
 pub enum Combine {}
 
 ///|
-let combine_alpha : Int = 65599
+let combine_alpha : Int32 = 65599
 
 ///|
-let combine_beta : Int = 7
+let combine_beta : Int32 = 7
 
 ///|
 /// Hashset.Combine.combine
-pub fn Combine::combine(x : Int, y : Int) -> Int {
+pub fn Combine::combine(x : Int32, y : Int32) -> Int32 {
   x * combine_alpha + y
 }
 
 ///|
 /// Hashset.Combine.combine3
-pub fn Combine::combine3(x : Int, y : Int, z : Int) -> Int {
+pub fn Combine::combine3(x : Int32, y : Int32, z : Int32) -> Int32 {
   Combine::combine(x, Combine::combine(y, z))
 }
 
 ///|
 /// Hashset.Combine.combine4
-pub fn Combine::combine4(x : Int, y : Int, z : Int, t : Int) -> Int {
+pub fn Combine::combine4(x : Int32, y : Int32, z : Int32, t : Int32) -> Int32 {
   Combine::combine(x, Combine::combine3(y, z, t))
 }
 
 ///|
 /// Hashset.Combine.combine5
-pub fn Combine::combine5(x : Int, y : Int, z : Int, t : Int, u : Int) -> Int {
+pub fn Combine::combine5(
+  x : Int32,
+  y : Int32,
+  z : Int32,
+  t : Int32,
+  u : Int32,
+) -> Int32 {
   Combine::combine(x, Combine::combine4(y, z, t, u))
 }
 
 ///|
 /// Hashset.Combine.combinesmall
-pub fn Combine::combinesmall(x : Int, y : Int) -> Int {
+pub fn Combine::combinesmall(x : Int32, y : Int32) -> Int32 {
   combine_beta * x + y
 }
 
@@ -213,7 +219,7 @@ pub fn Combine::combinesmall(x : Int, y : Int) -> Int {
 /// The OCaml native-integer value of [x] taken modulo 2^63 (sign-extends
 /// bit 62).
 pub fn ocaml_int(x : Int64) -> Int64 {
-  (x << 1) >> 1
+  x << 1 >> 1
 }
 
 ///|

@@ -349,7 +349,7 @@ fn dynamic_indent(
   match is_focused_goal_simple(doc~, id) {
     Simple(Empty) => Leaks
     Simple(focused) => {
-      let but_last = focused.rev().tail()
+      let but_last = focused.rev().unsafe_tail()
       ValidBlock({
         base_state: id,
         goals_to_admit: but_last,

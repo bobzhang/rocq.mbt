@@ -26,19 +26,19 @@ pub(all) enum OccurrencesGen[A] {
 
 ///|
 /// [occurrences_expr]
-pub type OccurrencesExpr = OccurrencesGen[OrVar[Int]]
+pub type OccurrencesExpr = OccurrencesGen[OrVar[Int32]]
 
 ///|
 /// ['a with_occurrences_expr]
-pub type WithOccurrencesExpr[A] = (OccurrencesGen[OrVar[Int]], A)
+pub type WithOccurrencesExpr[A] = (OccurrencesGen[OrVar[Int32]], A)
 
 ///|
 /// [occurrences]
-pub type Occurrences = OccurrencesGen[Int]
+pub type Occurrences = OccurrencesGen[Int32]
 
 ///|
 /// ['a with_occurrences]
-pub type WithOccurrences[A] = (OccurrencesGen[Int], A)
+pub type WithOccurrences[A] = (OccurrencesGen[Int32], A)
 
 ///|
 /// [hyp_location_flag]: in a hypothesis, occurrences can refer to the body
@@ -53,7 +53,7 @@ pub(all) enum HypLocationFlag {
 ///|
 /// ['a hyp_location_expr]
 pub type HypLocationExpr[A] = (
-  (OccurrencesGen[OrVar[Int]], A),
+  (OccurrencesGen[OrVar[Int32]], A),
   HypLocationFlag,
 )
 
@@ -62,8 +62,8 @@ pub type HypLocationExpr[A] = (
 /// way. [onhyps = None] means on every hypothesis.
 #derive(Eq, Debug)
 pub(all) struct ClauseExpr[Id] {
-  onhyps : @list.List[((OccurrencesGen[OrVar[Int]], Id), HypLocationFlag)]?
-  concl_occs : OccurrencesGen[OrVar[Int]]
+  onhyps : @list.List[((OccurrencesGen[OrVar[Int32]], Id), HypLocationFlag)]?
+  concl_occs : OccurrencesGen[OrVar[Int32]]
 }
 
 ///|
@@ -74,8 +74,8 @@ pub type Clause = ClauseExpr[String]
 /// [clause_atom]: some occurrences in a hypothesis or in the conclusion.
 #derive(Eq, Debug)
 pub(all) enum ClauseAtom {
-  OnHyp(String, OccurrencesGen[OrVar[Int]], HypLocationFlag)
-  OnConcl(OccurrencesGen[OrVar[Int]])
+  OnHyp(String, OccurrencesGen[OrVar[Int32]], HypLocationFlag)
+  OnConcl(OccurrencesGen[OrVar[Int32]])
 }
 
 ///|

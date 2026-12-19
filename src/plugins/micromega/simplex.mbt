@@ -47,21 +47,21 @@ let simplex_debug : Bool = false
 ///|
 /// [profile_info] (exploiting profiling information): the reference of
 /// the plugin whose provers are running (see the header)
-let simplex_profile_info : Ref[Ref[@list.List[(Bool, Int)]]] = {
-  val: { val: @list.List([]) },
+let simplex_profile_info : Ref[Ref[@list.List[(Bool, Int32)]]] = {
+  val: { val: @list.List([]), },
 }
 
 ///|
 /// A fresh [profile_info] (not upstream: for the copies of this module, see
 /// the header).
-pub fn Simplex::new_profile_info() -> Ref[@list.List[(Bool, Int)]] {
-  { val: @list.List([]) }
+pub fn Simplex::new_profile_info() -> Ref[@list.List[(Bool, Int32)]] {
+  { val: @list.List([]), }
 }
 
 ///|
 /// [f ()] with [p] as [profile_info] (not upstream: see the header).
 pub fn[T] Simplex::with_profile_info(
-  p : Ref[@list.List[(Bool, Int)]],
+  p : Ref[@list.List[(Bool, Int32)]],
   f : () -> T raise,
 ) -> T raise {
   let saved = simplex_profile_info.val
@@ -74,18 +74,18 @@ pub fn[T] Simplex::with_profile_info(
 
 ///|
 /// [nb_pivot]
-let simplex_nb_pivot : Ref[Int] = { val: 0 }
+let simplex_nb_pivot : Ref[Int32] = { val: 0, }
 
 ///|
 /// [Simplex.profile_info]
 #derive(Eq, Debug)
 pub(all) struct ProfileInfo {
-  number_of_successes : Int
-  number_of_failures : Int
-  success_pivots : Int
-  failure_pivots : Int
-  average_pivots : Int
-  maximum_pivots : Int
+  number_of_successes : Int32
+  number_of_failures : Int32
+  success_pivots : Int32
+  failure_pivots : Int32
+  average_pivots : Int32
+  maximum_pivots : Int32
 }
 
 ///|
@@ -103,7 +103,7 @@ pub fn Simplex::get_profile_info() -> ProfileInfo {
     average_pivots: 0,
     maximum_pivots: 0,
   }
-  let update_profile = (p : ProfileInfo, bi : (Bool, Int)) => {
+  let update_profile = (p : ProfileInfo, bi : (Bool, Int32)) => {
     let (b, i) = bi
     {
       number_of_successes: p.number_of_successes + (if b { 1 } else { 0 }),
@@ -111,7 +111,11 @@ pub fn Simplex::get_profile_info() -> ProfileInfo {
       success_pivots: p.success_pivots + (if b { i } else { 0 }),
       failure_pivots: p.failure_pivots + (if b { 0 } else { i }),
       average_pivots: p.average_pivots + 1, // number of proofs
-      maximum_pivots: if p.maximum_pivots >= i { p.maximum_pivots } else { i },
+      maximum_pivots: if p.maximum_pivots >= i {
+        p.maximum_pivots
+      } else {
+        i
+      },
     }
   }
   let p = simplex_profile_info.val.val.fold(init=init_profile, update_profile)
@@ -129,13 +133,13 @@ pub fn Simplex::get_profile_info() -> ProfileInfo {
 ///|
 /// [type tableau = Vect.t IMap.t]: mapping basic variables to their
 /// equation.
-pub type SimplexTableau = @sorted_map.SortedMap[Int, Vect]
+pub type SimplexTableau = @sorted_map.SortedMap[Int32, Vect]
 
 ///|
 /// [Restricted.t]
 priv struct SimplexRestricted {
-  base : Int // All variables above [base] are restricted
-  exc : Int? // Except [exc] which is currently optimised
+  base : Int32 // All variables above [base] are restricted
+  exc : Int32? // Except [exc] which is currently optimised
 }
 
 ///|
@@ -155,7 +159,7 @@ fn SimplexRestricted::pp(o : StringBuilder, r : SimplexRestricted) -> Unit {
 
 ///|
 /// [Restricted.is_exception]
-fn SimplexRestricted::is_exception(x : Int, r : SimplexRestricted) -> Bool {
+fn SimplexRestricted::is_exception(x : Int32, r : SimplexRestricted) -> Bool {
   match r.exc {
     None => false
     Some(xp) => x == xp
@@ -164,9 +168,12 @@ fn SimplexRestricted::is_exception(x : Int, r : SimplexRestricted) -> Bool {
 
 ///|
 /// [Restricted.restrict]
-fn SimplexRestricted::restrict(x : Int, rst : SimplexRestricted) -> SimplexRestricted raise Failure {
+fn SimplexRestricted::restrict(
+  x : Int32,
+  rst : SimplexRestricted,
+) -> SimplexRestricted raise Failure {
   if SimplexRestricted::is_exception(x, rst) {
-    { base: rst.base, exc: None }
+    { base: rst.base, exc: None, }
   } else {
     raise Failure("Cannot restrict \{x}")
   }
@@ -174,28 +181,31 @@ fn SimplexRestricted::restrict(x : Int, rst : SimplexRestricted) -> SimplexRestr
 
 ///|
 /// [Restricted.is_restricted]
-fn SimplexRestricted::is_restricted(x : Int, r0 : SimplexRestricted) -> Bool {
+fn SimplexRestricted::is_restricted(x : Int32, r0 : SimplexRestricted) -> Bool {
   x >= r0.base && !SimplexRestricted::is_exception(x, r0)
 }
 
 ///|
 /// [Restricted.make]
-fn SimplexRestricted::make(x : Int) -> SimplexRestricted {
-  { base: x, exc: None }
+fn SimplexRestricted::make(x : Int32) -> SimplexRestricted {
+  { base: x, exc: None, }
 }
 
 ///|
 /// [Restricted.set_exc]
-fn SimplexRestricted::set_exc(x : Int, rst : SimplexRestricted) -> SimplexRestricted {
-  { base: rst.base, exc: Some(x) }
+fn SimplexRestricted::set_exc(
+  x : Int32,
+  rst : SimplexRestricted,
+) -> SimplexRestricted {
+  { base: rst.base, exc: Some(x), }
 }
 
 ///|
 /// [Restricted.fold]
 fn[A, B] SimplexRestricted::fold(
   rst : SimplexRestricted,
-  f : (Int, A, B) -> B raise?,
-  m : @sorted_map.SortedMap[Int, A],
+  f : (Int32, A, B) -> B raise?,
+  m : @sorted_map.SortedMap[Int32, A],
   acc : B,
 ) -> B raise? {
   @micromega_core.imap_from(rst.base, m).fold(init=acc, (acc, k, v) => {
@@ -228,7 +238,7 @@ fn simplex_output_tableau(o : StringBuilder, t : SimplexTableau) -> Unit {
 /// [output_env]
 fn simplex_output_env(
   o : StringBuilder,
-  t : @sorted_map.SortedMap[Int, WithProof],
+  t : @sorted_map.SortedMap[Int32, WithProof],
 ) -> Unit raise @clib.NotFound {
   t.each((k, v) => {
     o.write_string("\{k} : ")
@@ -239,7 +249,10 @@ fn simplex_output_env(
 
 ///|
 /// [output_vars]
-fn[A] simplex_output_vars(o : StringBuilder, m : @sorted_map.SortedMap[Int, A]) -> Unit {
+fn[A] simplex_output_vars(
+  o : StringBuilder,
+  m : @sorted_map.SortedMap[Int32, A],
+) -> Unit {
   m.each((k, _) => {
     LinPoly::pp_var(o, k)
     o.write_string(" ")
@@ -252,13 +265,15 @@ fn[A] simplex_output_vars(o : StringBuilder, m : @sorted_map.SortedMap[Int, A]) 
 fn simplex_unfeasible(
   rst : SimplexRestricted,
   tbl : SimplexTableau,
-) -> @sorted_map.SortedMap[Int, Unit] {
+) -> @sorted_map.SortedMap[Int32, Unit] {
   SimplexRestricted::fold(
     rst,
-    (k, v, m) => if Vect::get_cst(v).geq(@zarith.Q::zero()) {
-      m
-    } else {
-      m.insert(k, ())
+    (k, v, m) => {
+      if Vect::get_cst(v).geq(@zarith.Q::zero()) {
+        m
+      } else {
+        m.insert(k, ())
+      }
     },
     tbl,
     @sorted_map.SortedMap::empty(),
@@ -275,10 +290,12 @@ fn simplex_is_feasible(rst : SimplexRestricted, tb : SimplexTableau) -> Bool {
 /// [is_maximised_vect rst v]
 fn simplex_is_maximised_vect(rst : SimplexRestricted, v : Vect) -> Bool {
   Vect::for_all(
-    (xi, ai) => if ai.gt(@zarith.Q::zero()) {
-      false
-    } else {
-      SimplexRestricted::is_restricted(xi, rst)
+    (xi, ai) => {
+      if ai.gt(@zarith.Q::zero()) {
+        false
+      } else {
+        SimplexRestricted::is_restricted(xi, rst)
+      }
     },
     v,
   )
@@ -300,7 +317,7 @@ fn simplex_is_maximised(rst : SimplexRestricted, v : Vect) -> @zarith.Q? {
 /// [result]
 priv enum SimplexResult {
   Max(@zarith.Q) // Maximum is reached
-  Ubnd(Int) // Problem is unbounded
+  Ubnd(Int32) // Problem is unbounded
   Feas // Problem is feasible
 }
 
@@ -308,12 +325,15 @@ priv enum SimplexResult {
 /// [pivot]
 priv enum SimplexPivot {
   Done(SimplexResult)
-  Pivot(Int, Int, @zarith.Q)
+  Pivot(Int32, Int32, @zarith.Q)
 }
 
 ///|
 /// [find_pivot_column rst r]: the entering variable
-fn simplex_find_pivot_column(rst : SimplexRestricted, r : Vect) -> (Int, Int) raise Failure {
+fn simplex_find_pivot_column(
+  rst : SimplexRestricted,
+  r : Vect,
+) -> (Int32, Int32) raise Failure {
   match Vect::choose(r) {
     None => raise Failure("find_pivot_column")
     Some((xi, ai, rp)) =>
@@ -333,9 +353,9 @@ fn simplex_find_pivot_column(rst : SimplexRestricted, r : Vect) -> (Int, Int) ra
 ///|
 /// [min_score]
 fn simplex_min_score(
-  s : (Int, @zarith.Q)?,
-  isc : (Int, @zarith.Q),
-) -> (Int, @zarith.Q)? {
+  s : (Int32, @zarith.Q)?,
+  isc : (Int32, @zarith.Q),
+) -> (Int32, @zarith.Q)? {
   let (i1, sc1) = isc
   match s {
     None => Some((i1, sc1))
@@ -357,9 +377,9 @@ fn simplex_min_score(
 fn simplex_find_pivot_row(
   rst : SimplexRestricted,
   tbl : SimplexTableau,
-  j : Int,
-  sgn : Int,
-) -> (Int, @zarith.Q)? {
+  j : Int32,
+  sgn : Int32,
+) -> (Int32, @zarith.Q)? {
   SimplexRestricted::fold(
     rst,
     (ip, v, res) => {
@@ -379,7 +399,11 @@ fn simplex_find_pivot_row(
 
 ///|
 /// [safe_find err x t]
-fn simplex_safe_find(err : String, x : Int, t : SimplexTableau) -> Vect raise Failure {
+fn simplex_safe_find(
+  err : String,
+  x : Int32,
+  t : SimplexTableau,
+) -> Vect raise Failure {
   match t.get(x) {
     Some(v) => v
     None => {
@@ -399,7 +423,7 @@ fn simplex_safe_find(err : String, x : Int, t : SimplexTableau) -> Vect raise Fa
 /// [find_pivot vr rst tbl] aims at improving the objective function of the
 /// basic variable vr
 fn simplex_find_pivot(
-  vr : Int,
+  vr : Int32,
   rst : SimplexRestricted,
   tbl : SimplexTableau,
 ) -> SimplexPivot raise Failure {
@@ -421,7 +445,7 @@ fn simplex_find_pivot(
 
 ///|
 /// [solve_column c r e]: c = (r - e')/ai where r = ai.c + e'
-fn simplex_solve_column(c : Int, r : Int, e : Vect) -> Vect raise Failure {
+fn simplex_solve_column(c : Int32, r : Int32, e : Vect) -> Vect raise Failure {
   let a = Vect::get(c, e)
   if a.equal(@zarith.Q::zero()) {
     raise Failure("Cannot solve column")
@@ -436,7 +460,7 @@ fn simplex_solve_column(c : Int, r : Int, e : Vect) -> Vect raise Failure {
 
 ///|
 /// [pivot_row row c e]: g.e+r' where row = g.c + r'
-fn simplex_pivot_row(row : Vect, c : Int, e : Vect) -> Vect {
+fn simplex_pivot_row(row : Vect, c : Int32, e : Vect) -> Vect {
   let g = Vect::get(c, row)
   if g.equal(@zarith.Q::zero()) {
     row
@@ -447,13 +471,21 @@ fn simplex_pivot_row(row : Vect, c : Int, e : Vect) -> Vect {
 
 ///|
 /// [pivot_with]
-fn simplex_pivot_with(m : SimplexTableau, v : Int, p : Vect) -> SimplexTableau {
+fn simplex_pivot_with(
+  m : SimplexTableau,
+  v : Int32,
+  p : Vect,
+) -> SimplexTableau {
   polynomial_map_map(r => simplex_pivot_row(r, v, p), m)
 }
 
 ///|
 /// [pivot m r c]
-fn simplex_pivot(m : SimplexTableau, r : Int, c : Int) -> SimplexTableau raise Failure {
+fn simplex_pivot(
+  m : SimplexTableau,
+  r : Int32,
+  c : Int32,
+) -> SimplexTableau raise Failure {
   simplex_nb_pivot.val = simplex_nb_pivot.val + 1
   let row = simplex_safe_find("pivot", r, m)
   let piv = simplex_solve_column(c, r, row)
@@ -463,8 +495,8 @@ fn simplex_pivot(m : SimplexTableau, r : Int, c : Int) -> SimplexTableau raise F
 ///|
 /// [adapt_unbounded]
 fn simplex_adapt_unbounded(
-  vr : Int,
-  x : Int,
+  vr : Int32,
+  x : Int32,
   tbl : SimplexTableau,
 ) -> SimplexTableau raise {
   let v = match tbl.get(vr) {
@@ -480,7 +512,7 @@ fn simplex_adapt_unbounded(
 
 ///|
 /// [get_base]
-fn simplex_get_base(tbl : SimplexTableau) -> Array[Int] {
+fn simplex_get_base(tbl : SimplexTableau) -> Array[Int32] {
   tbl.keys().collect()
 }
 
@@ -488,11 +520,11 @@ fn simplex_get_base(tbl : SimplexTableau) -> Array[Int] {
 /// [simplex opt vr rst tbl]
 fn simplex_simplex(
   opt : Bool,
-  vr : Int,
+  vr : Int32,
   rst : SimplexRestricted,
   tbl : SimplexTableau,
 ) -> (SimplexTableau, SimplexResult) raise {
-  let b : Array[Array[Int]] = []
+  let b : Array[Array[Int32]] = []
   let mut tbl = tbl
   while true {
     if simplex_debug {
@@ -507,9 +539,13 @@ fn simplex_simplex(
       let m = simplex_unfeasible(rst, tbl)
       vect_printf("Simplex error\n")
       vect_printf("The current tableau is not feasible\n")
-      vect_printf("Restricted >= " + vect_sprint(SimplexRestricted::pp, rst) + "\n")
+      vect_printf(
+        "Restricted >= " + vect_sprint(SimplexRestricted::pp, rst) + "\n",
+      )
       vect_printf(vect_sprint(simplex_output_tableau, tbl))
-      vect_printf("Error for variables " + vect_sprint(simplex_output_vars, m) + "\n")
+      vect_printf(
+        "Error for variables " + vect_sprint(simplex_output_vars, m) + "\n",
+      )
     }
     if !opt {
       let v = match tbl.get(vr) {
@@ -547,7 +583,7 @@ fn simplex_simplex(
 /// [certificate]
 priv enum SimplexCertificate {
   Unsat(Vect)
-  Sat(SimplexTableau, Int?)
+  Sat(SimplexTableau, Int32?)
 }
 
 ///|
@@ -555,9 +591,11 @@ priv enum SimplexCertificate {
 /// the vector v
 fn simplex_normalise_row(t : SimplexTableau, v : Vect) -> Vect {
   let vp = Vect::fold(
-    (acc, vr, ai) => match t.get(vr) {
-      Some(e) => Vect::add(Vect::mul(ai, e), acc)
-      None => Vect::add(Vect::set(vr, ai, Vect::null()), acc)
+    (acc, vr, ai) => {
+      match t.get(vr) {
+        Some(e) => Vect::add(Vect::mul(ai, e), acc)
+        None => Vect::add(Vect::set(vr, ai, Vect::null()), acc)
+      }
     },
     Vect::null(),
     v,
@@ -570,7 +608,7 @@ fn simplex_normalise_row(t : SimplexTableau, v : Vect) -> Vect {
 
 ///|
 /// [add_row]
-fn simplex_add_row(nw : Int, t : SimplexTableau, v : Vect) -> SimplexTableau {
+fn simplex_add_row(nw : Int32, t : SimplexTableau, v : Vect) -> SimplexTableau {
   t.insert(nw, simplex_normalise_row(t, v))
 }
 
@@ -578,13 +616,15 @@ fn simplex_add_row(nw : Int, t : SimplexTableau, v : Vect) -> SimplexTableau {
 /// [push_real] performs reasoning over the rationals
 fn simplex_push_real(
   opt : Bool,
-  nw : Int,
+  nw : Int32,
   v : Vect,
   rst : SimplexRestricted,
   t : SimplexTableau,
 ) -> SimplexCertificate raise {
   if simplex_debug {
-    vect_printf("Current Tableau\n" + vect_sprint(simplex_output_tableau, t) + "\n")
+    vect_printf(
+      "Current Tableau\n" + vect_sprint(simplex_output_tableau, t) + "\n",
+    )
     vect_printf(
       "Optimising " +
       vect_sprint(LinPoly::pp_var, nw) +
@@ -629,7 +669,11 @@ fn simplex_push_real(
           Vect::set(
             nw,
             @zarith.Q::one(),
-            Vect::set(0, @zarith.Q::zero(), Vect::mul(@zarith.Q::minus_one(), vp)),
+            Vect::set(
+              0,
+              @zarith.Q::zero(),
+              Vect::mul(@zarith.Q::minus_one(), vp),
+            ),
           ),
         )
       }
@@ -651,23 +695,28 @@ fn simplex_find_solution(rst : SimplexRestricted, tbl : SimplexTableau) -> Vect 
 
 ///|
 /// [find_full_solution]
-fn simplex_find_full_solution(_rst : SimplexRestricted, tbl : SimplexTableau) -> Vect {
-  tbl.fold(init=Vect::null(), (res, vr, v) => Vect::set(vr, Vect::get_cst(v), res))
+fn simplex_find_full_solution(
+  _rst : SimplexRestricted,
+  tbl : SimplexTableau,
+) -> Vect {
+  tbl.fold(init=Vect::null(), (res, vr, v) => {
+    Vect::set(vr, Vect::get_cst(v), res)
+  })
 }
 
 ///|
 /// [choose_conflict sol l]
 fn simplex_choose_conflict(
   sol : Vect,
-  l : @list.List[(Int, Vect)],
-) -> ((Int, Vect), @list.List[(Int, Vect)])? {
+  l : @list.List[(Int32, Vect)],
+) -> ((Int32, Vect), @list.List[(Int32, Vect)])? {
   let esol = Vect::set(0, @zarith.Q::one(), sol)
   fn most_violating(
-    l : @list.List[(Int, Vect)],
+    l : @list.List[(Int32, Vect)],
     e : @zarith.Q,
-    xv : (Int, Vect),
-    rst : @list.List[(Int, Vect)],
-  ) -> ((Int, Vect), @list.List[(Int, Vect)])? {
+    xv : (Int32, Vect),
+    rst : @list.List[(Int32, Vect)],
+  ) -> ((Int32, Vect), @list.List[(Int32, Vect)])? {
     match l {
       Empty => Some((xv, rst))
       More((xp, vp), tail=l) => {
@@ -694,15 +743,16 @@ fn simplex_choose_conflict(
 /// [solve opt l rst t]
 fn simplex_solve(
   opt : Bool,
-  l : @list.List[(Int, Vect)],
+  l : @list.List[(Int32, Vect)],
   rst : SimplexRestricted,
   t : SimplexTableau,
-) -> SimplexSum[(SimplexRestricted, SimplexTableau, Int?), Vect] raise {
+) -> SimplexSum[(SimplexRestricted, SimplexTableau, Int32?), Vect] raise {
   let sol = simplex_find_solution(rst, t)
   match simplex_choose_conflict(sol, l) {
     None => Inl((rst, t, None))
     Some(((vr, v), l)) =>
-      match simplex_push_real(opt, vr, v, SimplexRestricted::set_exc(vr, rst), t) {
+      match
+        simplex_push_real(opt, vr, v, SimplexRestricted::set_exc(vr, rst), t) {
         Sat(tp, x) =>
           match l {
             Empty => Inl((rst, tp, x))
@@ -715,7 +765,7 @@ fn simplex_solve(
 
 ///|
 /// [fresh_var l]
-fn simplex_fresh_var(l : @list.List[Cstr]) -> Int {
+fn simplex_fresh_var(l : @list.List[Cstr]) -> Int32 {
   let s = l.fold(init=@sorted_set.SortedSet::empty(), (acc, c) => {
     acc.union(Vect::variables(c.coeffs))
   })
@@ -734,8 +784,8 @@ priv enum SimplexPrfEnv {}
 /// [PrfEnv.register]
 fn SimplexPrfEnv::register(
   prf : WithProof,
-  env : @sorted_map.SortedMap[Int, WithProof],
-) -> (Int, @sorted_map.SortedMap[Int, WithProof]) {
+  env : @sorted_map.SortedMap[Int32, WithProof],
+) -> (Int32, @sorted_map.SortedMap[Int32, WithProof]) {
   let fr = MonT::get_fresh()
   (fr, env.insert(fr, prf))
 }
@@ -743,8 +793,8 @@ fn SimplexPrfEnv::register(
 ///|
 /// [PrfEnv.find]
 fn SimplexPrfEnv::find(
-  idx : Int,
-  env : @sorted_map.SortedMap[Int, WithProof],
+  idx : Int32,
+  env : @sorted_map.SortedMap[Int32, WithProof],
 ) -> WithProof raise @clib.NotFound {
   match env.get(idx) {
     Some(wp) => wp
@@ -755,10 +805,10 @@ fn SimplexPrfEnv::find(
 ///|
 /// [PrfEnv.of_list acc env l]
 fn SimplexPrfEnv::of_list(
-  acc : @list.List[(Int, Vect)],
-  env : @sorted_map.SortedMap[Int, WithProof],
+  acc : @list.List[(Int32, Vect)],
+  env : @sorted_map.SortedMap[Int32, WithProof],
   l : @list.List[WithProof],
-) -> (@list.List[(Int, Vect)], @sorted_map.SortedMap[Int, WithProof]) raise {
+) -> (@list.List[(Int32, Vect)], @sorted_map.SortedMap[Int32, WithProof]) raise {
   match l {
     Empty => (acc, env)
     More(wp, tail=l) => {
@@ -776,7 +826,11 @@ fn SimplexPrfEnv::of_list(
           let wpp = WithProof::neg(wp)
           let (f2, env) = SimplexPrfEnv::register(wpp, env)
           let ((lpp, _), _) = WithProof::repr(wpp)
-          SimplexPrfEnv::of_list(acc.prepend((f2, lpp)).prepend((f1, lp)), env, l)
+          SimplexPrfEnv::of_list(
+            acc.prepend((f2, lpp)).prepend((f1, lp)),
+            env,
+            l,
+          )
         }
       }
     }
@@ -787,7 +841,7 @@ fn SimplexPrfEnv::of_list(
 /// [make_env l]
 fn simplex_make_env(
   l : @list.List[Cstr],
-) -> (@list.List[(Int, Vect)], @sorted_map.SortedMap[Int, WithProof]) raise {
+) -> (@list.List[(Int32, Vect)], @sorted_map.SortedMap[Int32, WithProof]) raise {
   SimplexPrfEnv::of_list(
     @list.List([]),
     @sorted_map.SortedMap::empty(),
@@ -801,7 +855,13 @@ pub fn Simplex::find_point(l : @list.List[Cstr]) -> Vect? raise {
   let vr = simplex_fresh_var(l)
   MonT::safe_reserve(vr)
   let (lp, _) = simplex_make_env(l)
-  match simplex_solve(false, lp, SimplexRestricted::make(vr), @sorted_map.SortedMap::empty()) {
+  match
+    simplex_solve(
+      false,
+      lp,
+      SimplexRestricted::make(vr),
+      @sorted_map.SortedMap::empty(),
+    ) {
     Inl((rst, t, _)) => Some(simplex_find_solution(rst, t))
     _ => None
   }
@@ -811,7 +871,7 @@ pub fn Simplex::find_point(l : @list.List[Cstr]) -> Vect? raise {
 /// [make_certificate env l]: each proof of the environment is assumed to be
 /// either an hypothesis [Hyp i] or its negation [MulC(-1,Hyp i)]
 fn simplex_make_certificate(
-  env : @sorted_map.SortedMap[Int, WithProof],
+  env : @sorted_map.SortedMap[Int32, WithProof],
   l : Vect,
 ) -> Vect raise {
   Vect::normalise(
@@ -835,7 +895,13 @@ fn simplex_make_certificate(
 pub fn Simplex::find_unsat_certificate(l : @list.List[Cstr]) -> Vect? raise {
   let (lp, env) = simplex_make_env(l)
   let vr = simplex_fresh_var(l)
-  match simplex_solve(false, lp, SimplexRestricted::make(vr), @sorted_map.SortedMap::empty()) {
+  match
+    simplex_solve(
+      false,
+      lp,
+      SimplexRestricted::make(vr),
+      @sorted_map.SortedMap::empty(),
+    ) {
     Inr(c) => Some(simplex_make_certificate(env, c))
     Inl(_) => None
   }
@@ -844,13 +910,16 @@ pub fn Simplex::find_unsat_certificate(l : @list.List[Cstr]) -> Vect? raise {
 ///|
 /// [make_farkas_certificate env v]
 fn simplex_make_farkas_certificate(
-  env : @sorted_map.SortedMap[Int, WithProof],
+  env : @sorted_map.SortedMap[Int32, WithProof],
   v : Vect,
 ) -> PrfRule raise @clib.NotFound {
   Vect::fold(
     (acc, x, n) => {
       let wp = SimplexPrfEnv::find(x, env)
-      ProofFormat::add_proof(acc, ProofFormat::mul_cst_proof(n, WithProof::proof(wp)))
+      ProofFormat::add_proof(
+        acc,
+        ProofFormat::mul_cst_proof(n, WithProof::proof(wp)),
+      )
     },
     Zero,
     v,
@@ -860,14 +929,16 @@ fn simplex_make_farkas_certificate(
 ///|
 /// [make_farkas_proof env v]
 fn simplex_make_farkas_proof(
-  env : @sorted_map.SortedMap[Int, WithProof],
+  env : @sorted_map.SortedMap[Int32, WithProof],
   v : Vect,
 ) -> WithProof raise @clib.NotFound {
   Vect::fold(
-    (wp, x, n) => WithProof::addition(
-      wp,
-      WithProof::mul_cst(n, SimplexPrfEnv::find(x, env)),
-    ),
+    (wp, x, n) => {
+      WithProof::addition(
+        wp,
+        WithProof::mul_cst(n, SimplexPrfEnv::find(x, env)),
+      )
+    },
     WithProof::zero(),
     v,
   )
@@ -902,13 +973,13 @@ fn simplex_violation(sol : Vect, vect : Vect) -> @zarith.Q {
 ///|
 /// [cut env rmin sol rst tbl (x, v)]
 fn simplex_cut(
-  env : @sorted_map.SortedMap[Int, WithProof],
-  _rmin : Int?,
+  env : @sorted_map.SortedMap[Int32, WithProof],
+  _rmin : Int32?,
   sol : Vect,
   rst : SimplexRestricted,
   _tbl : SimplexTableau,
-  xv : (Int, Vect),
-) -> SimplexHit[(Int, WithProof), (Int, Vect)] raise {
+  xv : (Int32, Vect),
+) -> SimplexHit[(Int32, WithProof), (Int32, Vect)] raise {
   let (x, v) = xv
   let (n, r) = Vect::decomp_cst(v)
   let fn_ = simplex_frac_num(n.abs())
@@ -934,15 +1005,19 @@ fn simplex_cut(
       ("Prop2", (v : @zarith.Q) => simplex_frac_num(v * tmin))
     }
     let ccoeff = ccoeff_prop2
-    let cut_vector = (ccoeff : (@zarith.Q) -> @zarith.Q) => Vect::fold(
-      (acc, x, n) => if SimplexRestricted::is_restricted(x, rst) {
-        Vect::set(x, ccoeff(n), acc)
-      } else {
-        acc
-      },
-      Vect::null(),
-      r,
-    )
+    let cut_vector = (ccoeff : (@zarith.Q) -> @zarith.Q) => {
+      Vect::fold(
+        (acc, x, n) => {
+          if SimplexRestricted::is_restricted(x, rst) {
+            Vect::set(x, ccoeff(n), acc)
+          } else {
+            acc
+          }
+        },
+        Vect::null(),
+        r,
+      )
+    }
     let lcut = (
       ccoeff.0,
       simplex_make_farkas_proof(env, Vect::normalise(cut_vector(ccoeff.1))),
@@ -973,7 +1048,9 @@ fn simplex_cut(
             )
             vect_printf(
               "(viol " +
-              simplex_violation(sol, WithProof::polynomial(wp)).to_float().to_string() +
+              simplex_violation(sol, WithProof::polynomial(wp))
+              .to_float()
+              .to_string() +
               ") " +
               vect_sprint(WithProof::output, wp) +
               "\n",
@@ -1044,13 +1121,13 @@ fn[A, B] simplex_merge_best(
 ///|
 /// [find_cut nb env u sol rst tbl]
 fn simplex_find_cut(
-  nb : Int,
-  env : @sorted_map.SortedMap[Int, WithProof],
-  u : Int?,
+  nb : Int32,
+  env : @sorted_map.SortedMap[Int32, WithProof],
+  u : Int32?,
   sol : Vect,
   rst : SimplexRestricted,
   tbl : SimplexTableau,
-) -> SimplexHit[(Int, WithProof), (Int, Vect)] raise {
+) -> SimplexHit[(Int32, WithProof), (Int32, Vect)] raise {
   if nb == 0 {
     tbl.fold(init=Forget, (acc, x, v) => {
       simplex_merge_result_old(
@@ -1060,7 +1137,7 @@ fn simplex_find_cut(
       )
     })
   } else {
-    let lt = (a : (Int, WithProof), b : (Int, WithProof)) => {
+    let lt = (a : (Int32, WithProof), b : (Int32, WithProof)) => {
       ProofFormat::pr_size(WithProof::proof(a.1)).lt(
         ProofFormat::pr_size(WithProof::proof(b.1)),
       )
@@ -1074,11 +1151,11 @@ fn simplex_find_cut(
 ///|
 /// [find_split env tbl rst]
 fn simplex_find_split(
-  env : @sorted_map.SortedMap[Int, WithProof],
+  env : @sorted_map.SortedMap[Int32, WithProof],
   tbl : SimplexTableau,
   rst : SimplexRestricted,
 ) -> (Vect, @zarith.Q)? raise @clib.NotFound {
-  let is_split = (x : Int, v : Vect) => {
+  let is_split = (x : Int32, v : Vect) => {
     let (v, n) = {
       let (n, _) = Vect::decomp_cst(v)
       if SimplexRestricted::is_restricted(x, rst) {
@@ -1118,7 +1195,7 @@ fn simplex_find_split(
 
 ///|
 /// [var_of_vect]
-fn simplex_var_of_vect(v : Vect) -> Int {
+fn simplex_var_of_vect(v : Vect) -> Int32 {
   Vect::decomp_fst(v).0.0
 }
 
@@ -1126,14 +1203,14 @@ fn simplex_var_of_vect(v : Vect) -> Int {
 /// [eliminate_variable (bounded, env, tbl) x]
 fn simplex_eliminate_variable(
   acc : (
-    @sorted_map.SortedMap[Int, (Int, Int, Int)],
-    @sorted_map.SortedMap[Int, WithProof],
+    @sorted_map.SortedMap[Int32, (Int32, Int32, Int32)],
+    @sorted_map.SortedMap[Int32, WithProof],
     SimplexTableau,
   ),
-  x : Int,
+  x : Int32,
 ) -> (
-  @sorted_map.SortedMap[Int, (Int, Int, Int)],
-  @sorted_map.SortedMap[Int, WithProof],
+  @sorted_map.SortedMap[Int32, (Int32, Int32, Int32)],
+  @sorted_map.SortedMap[Int32, WithProof],
   SimplexTableau,
 ) raise @clib.NotFound {
   let (bounded, env, tbl) = acc
@@ -1192,12 +1269,12 @@ fn simplex_eliminate_variable(
 
 ///|
 /// The result of [push_real] seen by [integer_solver].
-type SimplexIRes = SimplexSum[(SimplexRestricted, SimplexTableau, Int?), Vect]
+type SimplexIRes = SimplexSum[(SimplexRestricted, SimplexTableau, Int32?), Vect]
 
 ///|
 /// [insert_row vr v rst tbl]
 fn simplex_insert_row(
-  vr : Int,
+  vr : Int32,
   v : Vect,
   rst : SimplexRestricted,
   tbl : SimplexTableau,
@@ -1211,9 +1288,9 @@ fn simplex_insert_row(
 ///|
 /// [isolve env cr res] of [integer_solver]
 fn simplex_isolve(
-  nb : Ref[Int],
-  env : @sorted_map.SortedMap[Int, WithProof],
-  cr : Int?,
+  nb : Ref[Int32],
+  env : @sorted_map.SortedMap[Int32, WithProof],
+  cr : Int32?,
   res : SimplexIRes,
 ) -> Proof? raise {
   nb.val = nb.val + 1
@@ -1225,7 +1302,9 @@ fn simplex_isolve(
     Inl((rst, tbl, _x)) => {
       if simplex_debug {
         vect_printf("Looking for a cut\n")
-        vect_printf("Restricted " + vect_sprint(SimplexRestricted::pp, rst) + " ...\n")
+        vect_printf(
+          "Restricted " + vect_sprint(SimplexRestricted::pp, rst) + " ...\n",
+        )
         vect_printf(
           "Current Tableau\n" + vect_sprint(simplex_output_tableau, tbl) + "\n",
         )
@@ -1236,7 +1315,11 @@ fn simplex_isolve(
           Some((v, s)) => {
             let vr = MonT::get_fresh()
             let wp1 = WithProof::def(v, Ge, vr)
-            let wp2 = WithProof::def(Vect::mul(@zarith.Q::minus_one(), v), Ge, vr)
+            let wp2 = WithProof::def(
+              Vect::mul(@zarith.Q::minus_one(), v),
+              Ge,
+              vr,
+            )
             // the scrutinee of a match on a tuple is evaluated from the left
             let c1 = WithProof::cutting_plane(wp1)
             let c2 = WithProof::cutting_plane(wp2)
@@ -1260,7 +1343,9 @@ fn simplex_isolve(
                   WithProof::polynomial(wp2),
                 )
                 if simplex_debug {
-                  vect_printf("Solving with " + vect_sprint(LinPoly::pp, v1p) + "\n")
+                  vect_printf(
+                    "Solving with " + vect_sprint(LinPoly::pp, v1p) + "\n",
+                  )
                 }
                 let res1 = simplex_insert_row(
                   vr,
@@ -1282,7 +1367,9 @@ fn simplex_isolve(
                       Some(prfp)
                     } else {
                       if simplex_debug {
-                        vect_printf("Solving with " + vect_sprint(Vect::pp, v2p) + "\n")
+                        vect_printf(
+                          "Solving with " + vect_sprint(Vect::pp, v2p) + "\n",
+                        )
                       }
                       let res2 = simplex_insert_row(
                         vr,
@@ -1343,10 +1430,12 @@ fn simplex_isolve(
               )
             }
             let (bounded, env, tbl) = Vect::fold(
-              (acc, x, _) => if x != 0 && !SimplexRestricted::is_restricted(x, rst) {
-                simplex_eliminate_variable(acc, x)
-              } else {
-                acc
+              (acc, x, _) => {
+                if x != 0 && !SimplexRestricted::is_restricted(x, rst) {
+                  simplex_eliminate_variable(acc, x)
+                } else {
+                  acc
+                }
               },
               (@sorted_map.SortedMap::empty(), env, tbl),
               v,
@@ -1380,7 +1469,7 @@ fn simplex_integer_solver_rec(lp : @list.List[WithProof]) -> Proof? raise {
     @sorted_map.SortedMap::empty(),
     lp.rev(),
   )
-  let nb : Ref[Int] = { val: 0 }
+  let nb : Ref[Int32] = { val: 0, }
   let res = simplex_solve(
     true,
     lpp,
@@ -1395,23 +1484,25 @@ fn simplex_integer_solver_rec(lp : @list.List[WithProof]) -> Proof? raise {
 pub fn Simplex::integer_solver(lp : @list.List[WithProof]) -> Proof? raise {
   simplex_nb_pivot.val = 0
   if simplex_debug {
-    vect_printf("Input integer solver\n" + vect_sprint(WithProof::output_sys, lp) + "\n")
+    vect_printf(
+      "Input integer solver\n" + vect_sprint(WithProof::output_sys, lp) + "\n",
+    )
   }
   match simplex_integer_solver_rec(lp) {
     None => {
-      simplex_profile_info.val.val = simplex_profile_info.val.val.prepend((
-        false,
-        simplex_nb_pivot.val,
-      ))
+      simplex_profile_info.val.val = simplex_profile_info.val.val.prepend(
+        (false, simplex_nb_pivot.val),
+      )
       None
     }
     Some(prf) => {
-      simplex_profile_info.val.val = simplex_profile_info.val.val.prepend((
-        true,
-        simplex_nb_pivot.val,
-      ))
+      simplex_profile_info.val.val = simplex_profile_info.val.val.prepend(
+        (true, simplex_nb_pivot.val),
+      )
       if simplex_debug {
-        vect_printf("Proof " + vect_sprint(ProofFormat::output_proof, prf) + "\n")
+        vect_printf(
+          "Proof " + vect_sprint(ProofFormat::output_proof, prf) + "\n",
+        )
       }
       Some(prf)
     }

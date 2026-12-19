@@ -552,10 +552,7 @@ test "files: any byte is copied, open_in's errors" {
   @fs.create_dir(dir + "/locked")
   ignore(@sysio.command("chmod 000 '" + dir + "/locked'"))
   if @sysio.command("test -r '" + dir + "/locked'") != 0 {
-    assert_eq(
-      parsing_error(dir, ["-f", "locked"]),
-      "locked: Permission denied",
-    )
+    assert_eq(parsing_error(dir, ["-f", "locked"]), "locked: Permission denied")
     let r = try read_whole_file(dir + "/locked") catch {
       SysError(m) => m.replace_all(old=dir, new="D")
     } noraise {

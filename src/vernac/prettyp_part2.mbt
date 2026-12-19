@@ -847,7 +847,7 @@ fn ppr_canonize_ref(r : @kernel.GlobRef) -> @kernel.GlobRef? {
       if ind.mind.user == kn {
         None
       } else {
-        Some(IndRef({ ..ind, mind: @kernel.KerPair::make1(kn) }))
+        Some(IndRef({ ..ind, mind: @kernel.KerPair::make1(kn), }))
       }
     }
     ConstructRef(c) => {
@@ -858,7 +858,7 @@ fn ppr_canonize_ref(r : @kernel.GlobRef) -> @kernel.GlobRef? {
         Some(
           ConstructRef({
             ..c,
-            ind: { ..c.ind, mind: @kernel.KerPair::make1(kn) },
+            ind: { ..c.ind, mind: @kernel.KerPair::make1(kn), },
           }),
         )
       }
